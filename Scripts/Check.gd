@@ -97,6 +97,24 @@ static func side(bonus: int, kind := Kind.CONTEST) -> Check:
 	return check(bonus, 0, kind)
 
 
+# How much of a `blurry` effect lands (Glossary: Blurry) when a save came out `margin` (total - DC) against `dc`: a clear fail
+# (short by BLUR of the DC or more) all of it, a clear pass (over by that much) none, and within that band either side a share that
+# slides with the margin (just failing: more than half; just passing: less). docs/plans/w25-grievance.md.
+const BLUR := 0.33
+
+static func blur(margin: int, dc: int) -> float:
+	var band := maxf(float(dc) * BLUR, 1.0)
+	return clampf((band - float(margin)) / (2.0 * band), 0.0, 1.0)
+
+
+# What a save (a Contest: the saver's side `mine` against the DC) lets through of an effect carrying `tags`: blur() for a `blurry`
+# one, else all or nothing (a pass stops it).
+static func blurred(tags: Array, vs: Contest) -> float:
+	if &"blurry" in tags:
+		return blur(vs.mine.total - vs.theirs.total, vs.theirs.total)
+	return 0.0 if vs.won else 1.0
+
+
 # A side that doesn't roll: the total `n` an earlier roll made, for a check to meet or beat (Battle.check()
 # given a number to go against). Resolving it spends no die.
 static func fixed(n: int) -> Check:

@@ -670,6 +670,21 @@ static func perceives(o: Unit) -> bool:
 	return o.stat(&"wisdom") >= Difficulty.stat_at(PERCEIVE)
 
 
+# What a skill tagged `subtle` (Grievance) shows an onlooker who has not noticed it: a mood, not a skill (docs/plans/w25-grievance.md).
+const EMOTE_MAD := "mad"
+const SUBTLE_DC := &"easy"
+
+
+# Whether `viewer` makes out a `subtle` skill for what it is: an easy hybrid wis/cha check (the mean of the two mods), not rolled
+# (the HUD asks every frame, a roll would move the rng): its odds (Battle.odds) against a number fixed for that viewer, caster and
+# skill. The caster always knows its own; any other skill is plain to everyone.
+static func noticed(viewer: Unit, caster: Unit, skill: Skill) -> bool:
+	if &"subtle" not in skill.tags or viewer == caster:
+		return true
+	var luck := float(hash("%d:%d:%s" % [viewer.get_instance_id(), caster.get_instance_id(), skill.name]) % 1000) / 1000.0
+	return luck < Battle.odds(viewer, [&"wisdom", &"charisma"], null, Difficulty.dc(SUBTLE_DC), {hybrid = true})
+
+
 # The word a perceiver reads off t for what `skill` just put on it (EMOTES; any other status a hostile
 # skill put on: upset): "" for nothing it can name.
 static func emote(skill: Skill, t: Unit) -> String:

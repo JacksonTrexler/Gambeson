@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/grievance.gd" id="b_grievance"]
+
+[sub_resource type="Resource" id="Behaviour_grievance"]
+script = ExtResource("b_grievance")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Grievance"
+glyph = "Gr"
+tags = Array[StringName]([&"magical", &"cha", &"curse", &"subtle", &"blurry"])
+costs = "high cost"
+radius_per_rank = 1.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_grievance")])
+radius_mod = &"charisma"
+rolls = false
+turns_per_rank = 1

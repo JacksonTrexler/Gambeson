@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://Skills/nadira.tres" id="s_nadira"]
 [ext_resource type="Resource" path="res://Skills/umbral_step.tres" id="s_umbral_step"]
 [ext_resource type="Resource" path="res://Skills/eclipse.tres" id="s_eclipse"]
+[ext_resource type="Resource" path="res://Skills/grievance.tres" id="s_grievance"]
 
 [sub_resource type="Resource" id="Branch_darkstone"]
 script = ExtResource("branch")
@@ -23,8 +24,13 @@ script = ExtResource("branch")
 skill = ExtResource("s_eclipse")
 after = Array[ExtResource("skill")]([ExtResource("s_darkstone")])
 
+[sub_resource type="Resource" id="Branch_grievance"]
+script = ExtResource("branch")
+skill = ExtResource("s_grievance")
+after = Array[ExtResource("skill")]([ExtResource("s_darkstone")])
+
 [resource]
 script = ExtResource("root")
 name = "Shadow"
 tag = &"magical"
-branches = Array[ExtResource("branch")]([SubResource("Branch_darkstone"), SubResource("Branch_umbral_step"), SubResource("Branch_eclipse")])
+branches = Array[ExtResource("branch")]([SubResource("Branch_darkstone"), SubResource("Branch_umbral_step"), SubResource("Branch_eclipse"), SubResource("Branch_grievance")])

@@ -398,6 +398,7 @@ func _ready() -> void:
 	battle.gripped.connect(_on_gripped)
 	battle.discovered.connect(_on_discovered)
 	battle.wary_passed.connect(_on_wary)
+	battle.strained.connect(_on_strained)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
 	battle.vanished.connect(_on_vanished)
@@ -1810,6 +1811,19 @@ func _on_wary(u: Unit, alerted: Array[Unit]) -> void:
 		overlay.flash(u, WARY_YELLOW)
 
 
+# A subtle skill (Battle.strained: Grievance) that strained units' ties: where the player's side follows it, _on_used() says so. Where
+# it doesn't (none of the side that witnesses it passes the easy check), just a mood: "X seems uninterested" / "X and Y aren't
+# getting along", and a mad emote over each it sees (Perception.EMOTE_MAD).
+func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
+	if units.is_empty() or _understood(caster, skill, units[0]):
+		return
+	var names := units.map(func(u: Unit): return _tag(u))
+	_log("%s seems uninterested" % names[0] if names.size() == 1 else "%s and %s aren't getting along" % [", ".join(names.slice(0, -1)), names[-1]])
+	for u in units:
+		if unit_seen(u.cell) == u:
+			overlay.float_text(u, Perception.EMOTE_MAD.capitalize() + "!", FOE)
+
+
 func _on_unmasked(by: Unit, of: Variant, was: Read) -> void:
 	if known(by):
 		var then := (was.name if was.name else ("a %s" % was.looks if was.looks else "Something")) if of is Unit else \
@@ -2197,7 +2211,7 @@ func _understood(caster: Unit, skill: Skill, t: Unit) -> bool:
 	var witnessed := false
 	for o in battle.members(command.faction()):
 		if o == t or battle.read(o, caster).located() or battle.read(o, t).located():
-			if Perception.understands(o, caster, skill):
+			if Perception.understands(o, caster, skill) and Perception.noticed(o, caster, skill):  # a subtle one: seen through, too
 				return true
 			witnessed = true
 	return not witnessed
@@ -2207,6 +2221,8 @@ func _understood(caster: Unit, skill: Skill, t: Unit) -> bool:
 # them. One that perceives (Perception.perceives()) still tells t was hurt (the HP floater, as ever)
 # and roughly how: an emote over t (Perception.emote(): sick, cursed, upset).
 func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
+	if &"subtle" in skill.tags:
+		return  # it tells itself, as a mood (_on_strained())
 	var text := "%s does something%s" % [_tag(caster), (" to " + _tag(t)) if t != caster else ""]
 	if not hit:
 		_log(text + ", to no effect")

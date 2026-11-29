@@ -156,6 +156,8 @@ const TERMS := {
 	&"wary": ["Wary", &"condition", "Alert to a hidden presence nearby: it can't be ambushed, and rests half as well. A unit of high wisdom checks for one as its turn starts, against the least concealment of a hidden foe in its sight, at advantage; passing, it and its friends within its cha mod in tiles become Wary until its next turn ends. Checks tagged Wary are those."],
 	&"lancin": ["Lancin", &"target", "Sworn to the Lancin: starts each battle bonded with every unit of that side or sworn to it."],
 	&"nemes": ["Nemes", &"target", "Sworn to the Nemes: starts each battle bonded with every unit of that side or sworn to it."],
+	&"blurry": ["Blurry", &"check", "A save that nearly came out the other way half-works: within a third of its DC either side, the effect lands in part (Check.blur)."],
+	&"subtle": ["Subtle", &"condition", "Few notice it: only a unit passing an easy wis/cha check sees what it was; the rest see a mood (Perception.noticed)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

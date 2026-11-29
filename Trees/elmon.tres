@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://Skills/disturbance.tres" id="s_disturbance"]
 [ext_resource type="Resource" path="res://Skills/thesis_of_theseus.tres" id="s_thesis_of_theseus"]
 [ext_resource type="Resource" path="res://Skills/paranoia.tres" id="s_paranoia"]
+[ext_resource type="Resource" path="res://Skills/grievance.tres" id="s_grievance"]
 
 [sub_resource type="Resource" id="Branch_analysis_dialysis"]
 script = ExtResource("7_branch")
@@ -40,6 +41,11 @@ script = ExtResource("7_branch")
 skill = ExtResource("s_paranoia")
 after = Array[ExtResource("5_skill")]([ExtResource("s_brainfog")])
 
+[sub_resource type="Resource" id="Branch_grievance"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_grievance")
+after = Array[ExtResource("5_skill")]([ExtResource("s_paranoia")])
+
 [sub_resource type="Resource" id="Branch_haluca"]
 script = ExtResource("7_branch")
 skill = ExtResource("s_haluca")
@@ -64,4 +70,4 @@ needs = 5
 script = ExtResource("6_root")
 name = "Elmon"
 tag = &"magical"
-branches = Array[ExtResource("7_branch")]([SubResource("Branch_analysis_dialysis"), SubResource("Branch_wauaw"), SubResource("Branch_brainfog"), SubResource("Branch_disturbance"), SubResource("Branch_paranoia"), SubResource("Branch_haluca"), SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_thesis_of_theseus")])
+branches = Array[ExtResource("7_branch")]([SubResource("Branch_analysis_dialysis"), SubResource("Branch_wauaw"), SubResource("Branch_brainfog"), SubResource("Branch_disturbance"), SubResource("Branch_paranoia"), SubResource("Branch_grievance"), SubResource("Branch_haluca"), SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_thesis_of_theseus")])

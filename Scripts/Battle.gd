@@ -65,6 +65,7 @@ signal passive_fired(u: Unit, skill: Skill, amount: int, stat: StringName, round
 signal interrupt_began(u: Unit)  # u acts out of turn (grant_interrupt(): Final Act); the turn under way waits
 signal interrupt_ended(u: Unit)  # ...and the interrupted turn resumes
 signal wary_passed(u: Unit, alerted: Array[Unit])  # u passed a Wary check (_wary_check()): it and alerted (u among them) are Wary
+signal strained(caster: Unit, skill: Skill, units: Array[Unit])  # a subtle skill soured these units' ties (Grievance): the HUD narrates it as a mood unless its side notices
 signal brought_back(u: Unit, by: Unit)  # rescued(): by brought u back from down or dead - saved its life (Bonds)
 signal objective_changed  # something a map objective counts moved (the Meadows' kills, its portal's clock): the HUD redraws its objective panel
 
