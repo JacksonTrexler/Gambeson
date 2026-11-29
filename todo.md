@@ -2,7 +2,7 @@
 
 Open questions to the user only. Decided rules: `requirements.md` (the short list) and `docs/done/rules.md` (with the numbers). What is built: `completed.md` and `docs/done/`. What a builder can do without you: `docs/queue.md`. Every call ever made (?57 to ?184) and the user's annotations on them: `docs/agents/todo-archive-2026-11-19.md`, each also in its `docs/todo/`, `docs/done/` or `docs/plans/` file. The user's answers, verbatim: `docs/agents/answers-*.md`.
 
-Questions are numbered across all the files; the next is 410. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
+Questions are numbered across all the files; the next is 415. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
 
 Everything under "Open" is optional: where you say nothing, the call stays as built and no card in `docs/queue.md` waits on it. Ordered by how much an answer unblocks.
 
@@ -36,6 +36,7 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 26. **Wave 24 (?393 to ?399):** landing on void only with Ctrl (?393); the siphon as a Con check, on-source gain (?394); the Nexus layout, bridges, difficulty and the rare Starnest princess (?395); fog ranks (?396); flippant 18%, Power Hungry's gate, Ramut's Ire cost and `exhausting`, the Princess grudge (?397); group AI (?398); the Assault skill (?399). Open readings in `follow-up.md` F103 to F111.
 27. **Wave 25 (2026-11-29, ?400 to ?403):** Grudge renamed Enmity and the mage-school lore (?400); Starpower regenerating like Mana (?401); Ambush as a base mechanic, Backstab and `directional` (?402); Knave, Ruffianism and Snatch (?403). Open readings in `follow-up.md` F112 to F115.
 28. **Wave 25, second half (2026-11-29, ?404 to ?409):** Pet and the command stats, with Wildcaller moved a depth (?404); Field Training, the Dog, Loyal (?405); Wary, Hypervigilance, Paranoia (?406); bonds (?407); perceiving without understanding and catching a failed try (?408); Grievance (?409). Open readings in `follow-up.md` F116 to F122.
+29. **Wave 26 (2026-11-29, ?410 to ?414):** seeded fights repeat through `Battle.luck` (?410); bond emotes and a sheet tie row (?411); the AI weighing Grievance and Paranoia (?412); the Druid's pet (?413); the Dog as a Pet and in Meadows (?414). Open readings in `follow-up.md` F123 to F127.
 
 ## Built on judgement, open for review (newest last; append here)
 
@@ -268,6 +269,11 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 - 407 Bonds (w25-bonds) (2026-11-29): Answers the 20/80 bond system. `Bonds.gd`, `Difficulty.COMPARE`, tags `lancin` / `nemes`, a command bonus, a unit card line (F120). Detail: `docs/todo/systems.md`. `docs/plans/w25-bonds.md`.
 - 408 Perceiving without understanding, catching a failed try (w25-perceive) (2026-11-29): Answers the perceive notes. int 8 / wis 12, `Perception.EMOTES`, `Battle._caught` DC 12 (F121). Detail: `docs/todo/systems.md`. `docs/plans/w25-perceive.md`.
 - 409 Grievance (w25-grievance) (2026-11-29): Answers the Grievance note. Foes only, cha mod on the DC, `blurry` ramp, `subtle`, Elmon and Shadow trees (F122). Detail: `docs/todo/classes.md`. `docs/plans/w25-grievance.md`.
+- 410 Seeded fights repeat: `Battle.luck` (w26-rng) (2026-11-29): Answers the suite's varying check count (not reproduced). One helper `Battle.luck(key)` rolls [0,1) from a hash of names; `Perception.noticed` / `scramble` and `Bonds.seen` hash names, not instance ids (Bonds.seen sorts as Strings). The persona alias stays on the global `pick_random` and the HUD dice display is left random (F123). Detail: `docs/todo/systems.md`. `docs/plans/w26-rng.md`.
+- 411 Bond emotes and a sheet tie row (w26-bond-emotes) (2026-11-29): Answers F120. `Battle.bond_shifted` from `Bonds.add` on a whole-rung change; `Bonds.EMOTES` (friendly, loving, frustrated, mad), HUD floats only if the leader makes the bond out; `Bonds.line()` shared by unit card and Character Sheet "Tie" rows (F124). Detail: `docs/todo/systems.md`. `docs/plans/w26-bond-emotes.md`.
+- 412 The AI casts Grievance and Paranoia (w26-ai-curses) (2026-11-29): Answers F119 and F122 (AI never cast them). `Behaviour.foresee` gains an AI-only `worth` key; Grievance 2.0 HP a rung times the fail chance, Paranoia 1.0 a foe less 1.5 per ally ambush lost to Wary, not cast when an ally would ambush (F125). Detail: `docs/todo/systems.md`. `docs/plans/w26-ai-curses.md`.
+- 413 The Druid's pet (w26-druid-pet) (2026-11-29): Answers F118. Pet reused on Sylvan at depth 3, Field Training moved 3 to 4; a Druid with no Sylvan biome has no pet (F126). Detail: `docs/todo/classes.md`. `docs/plans/w26-druid-pet.md`.
+- 414 The Dog as a Pet, in Meadows (w26-dog-scene) (2026-11-29): Answers F118. Dog is Pet only on `tall` tiles (plain grass stays Rabbit), not a Beastshape form, unaligned in Meadows (a lancin side broke 6 tests), not in the museum (F127). Detail: `docs/todo/classes.md`. `docs/plans/w26-dog-scene.md`.
 
 ## Files
 

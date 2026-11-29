@@ -271,3 +271,5 @@ Plan and calls: `docs/plans/slayer.md`. `slayer_test` and one test per skill. (?
 - [x] **Pet** (`Skills/pet.tres`, `Behaviours/pet.gd`, `Unit.keeper` / `pet`, `Battle.stow` / `bring`, `Command.stat_for`, units Rabbit, Squirrel, Mole, Wisp; Wildcaller moved to depth 4): plan `docs/plans/w25-pet.md`. `pet_test`, `command_test.test_commanding_stat`. (?404)
 - [x] **Field Training, the Dog, `coordinated` and `loyal`** (`Skills/field_training.tres`, `Scenes/dog.tscn`, Perceptive, Following Closely): plan `docs/plans/w25-field-dogs.md`. `field_training_test`, `bio_test.test_dog_loyal`. (?405)
 - [x] **Grievance** (`Skills/grievance.tres`, `Behaviours/grievance.gd`, `Trees/elmon.tres`, `Trees/shadow.tres`, `Check.blur`, tags `blurry`, `subtle`): plan `docs/plans/w25-grievance.md`. `grievance_test` (3 tests). (?409)
+- [x] **The Druid's pet** (`Trees/sylvan.tres`: Pet at depth 3, Field Training at 4): plan `docs/plans/w26-druid-pet.md`. `field_training_test.test_druid_pet`. (?413)
+- [x] **The Dog as a Pet, in Meadows** (`Behaviours/pet.gd` `DOG_GROUND` / `kind_for`, `Scenes/meadows.tscn`): plan `docs/plans/w26-dog-scene.md`. `pet_test.test_dog_pet`. (?414)

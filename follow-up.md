@@ -41,6 +41,7 @@ Follow-ups built 2026-11-24: ?386 to ?389 (HUD polish, the repeated-cast refusal
 Follow-ups built 2026-11-24: ?393 to ?399 (Wave 24: Ctrl to fall, the siphon check, the Nexus layout, fog ranks, tempers, group AI, Assault); open readings F103 to F111.
 Follow-ups built 2026-11-29: ?400 to ?403 (Wave 25: Enmity, Starpower regen, Ambush base and Backstab, Snatch); open readings F112 to F115.
 Follow-ups built 2026-11-29: ?404 to ?409 (Wave 25 second half: Pet, Field Training and the Dog, Wary, Hypervigilance and Paranoia, bonds, perceiving effects, Grievance); open readings F116 to F122.
+Follow-ups built 2026-11-29: ?410 to ?414 (Wave 26: seeded fights, bond emotes, the AI casting Grievance and Paranoia, the Druid's pet, the Dog in Meadows); open readings F123 to F127.
 
 
 
@@ -816,6 +817,26 @@ Answer: ____
 
 **F122. Grievance's calls (wave 25; see ?409).** Foes only (no souring your own side); the caster's cha mod raises the wis save's DC rather than an opposed roll; `blurry` reads your 33% as one ramp across the DC (a close fail applies more than half, a close pass less); the Shadow school is the only place besides Elmon (no priest or dark mage tree), reaching wizard, cleric and mage; `subtle` is a plain tag without `??`; the AI never casts it. Best guess: keep.
 Ref: `Behaviours/grievance.gd`, `Scripts/Check.gd blur`, `docs/plans/w25-grievance.md`.
+Answer: ____
+
+**F123. Seeded fights (wave 26; see ?410).** `Battle.luck` hashes names, so a viewer, caster and skill always roll the same notice or scramble; the persona alias (`Unit._pick_alias`) still uses the global `pick_random` and the HUD dice display is random: derive the alias from the unit's name? Best guess: keep the alias random (text only).
+Ref: `Scripts/Battle.gd luck`, `Scripts/Unit.gd _pick_alias`, `docs/plans/w26-rng.md`.
+Answer: ____
+
+**F124. Bond emotes (wave 26; see ?411).** Emote words by rung and the HUD showing them only when the leader makes the bond out are my reading. Undone: no screenshot, a between-battle party-screen row (`Game.bonds` only), and an emote for dampened (Grievance) bonds. Best guess: keep.
+Ref: `Scripts/Bonds.gd EMOTES`, `docs/plans/w26-bond-emotes.md`.
+Answer: ____
+
+**F125. The AI and the curses (wave 26; see ?412).** Grievance is worth 2.0 HP a rung times the fail chance; Paranoia 1.0 a foe less a flat 1.5 for each ally ambush it would cost, so it is held when an ally would ambush. Undone: no price for Hypervigilance's false positives; the 1.5 is a guess, not the ally's damage times advantage; group members get GROUPED +4 on any blow before the worth gate, so a zero-worth skill is cast on a group's target. Best guess: keep; price the quirk later.
+Ref: `Scripts/AI.gd`, `Behaviours/grievance.gd`, `Behaviours/paranoia.gd`, `docs/plans/w26-ai-curses.md`.
+Answer: ____
+
+**F126. The Druid's pet (wave 26; see ?413).** Pet sits on Sylvan at depth 3 with Field Training at 4, so a Druid without the Sylvan tree has no pet. Best guess: keep; offer Pet elsewhere if you want it for every Druid.
+Ref: `Trees/sylvan.tres`, `docs/plans/w26-druid-pet.md`.
+Answer: ____
+
+**F127. The Dog's scene (wave 26; see ?414).** The Dog is a Pet on tall tiles only (plain grass stays a Rabbit), not a Beastshape form, and stands unaligned in Meadows (a lancin side broke 6 tests), not in the museum. Undone: a dog bite skill and personality variants. Best guess: keep.
+Ref: `Behaviours/pet.gd`, `Scenes/meadows.tscn`, `docs/plans/w26-dog-scene.md`.
 Answer: ____
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
