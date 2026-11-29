@@ -25,6 +25,7 @@ vibe = "Smouldering"
 aura = -1
 role = ExtResource("2_wizard")
 title = "of Red"
+tags = Array[StringName]([&"nemes"])
 level = 5
 learned = Array[ExtResource("9_slot")]([SubResource("Slot_hex"), SubResource("Slot_arcanist")])
 max_hp = 14

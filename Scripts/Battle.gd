@@ -65,6 +65,7 @@ signal passive_fired(u: Unit, skill: Skill, amount: int, stat: StringName, round
 signal interrupt_began(u: Unit)  # u acts out of turn (grant_interrupt(): Final Act); the turn under way waits
 signal interrupt_ended(u: Unit)  # ...and the interrupted turn resumes
 signal wary_passed(u: Unit, alerted: Array[Unit])  # u passed a Wary check (_wary_check()): it and alerted (u among them) are Wary
+signal brought_back(u: Unit, by: Unit)  # rescued(): by brought u back from down or dead - saved its life (Bonds)
 signal objective_changed  # something a map objective counts moved (the Meadows' kills, its portal's clock): the HUD redraws its objective panel
 
 enum Phase { INITIATIVE, TURNS, OVER, PREP }  # PREP: before the initiative roll, the player looks the field over (prepare()), then begin()s
@@ -210,6 +211,7 @@ var stalled_turns: Dictionary[Faction, int] = {}  # each side's turns in a row e
 var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait for the Ire (Pray, to Ramut)
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
+var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
 var ranks := Ranks.new()  # each side's units by HP, physical and magical Defense, lowest first (Scripts/Ranks.gd: AI._herd_plan())
 var stalling: Array[Unit] = []  # units stalling the fight as the last turn ended: Ramut's Ire builds on them (_check_stall())
 var snares: Dictionary[Vector2i, Snare] = {}  # traps units have laid (lay()), over the ground
@@ -440,6 +442,7 @@ func _ready() -> void:
 		_listen(u)
 	if player:
 		_field_party()
+	bonds.start(units.values())
 	for u: Unit in units.values():
 		for t: Unit in units.values():
 			if u.faction and t.faction and not Faction.friends(u.faction, t.faction) and Perception.cover(self, t) == 0:
@@ -675,6 +678,9 @@ func _field_party() -> void:
 		move(u, spot)
 		_listen(u)
 		Game.fielded[i] = u
+	for i in Game.fielded:
+		bonds.roster[Game.fielded[i]] = i
+	bonds.load_roster()  # what the party's pairs built in earlier battles (Game.bonds)
 
 
 # A level 1 unit of a class: its stats and reserves, on side f.
@@ -6915,6 +6921,8 @@ func _award(u: Unit) -> void:
 # side standing near shares its worth (_share()), two shares to `by`. A unit pays out for this only
 # once. Hearts and a Red Spinel Ring get a unit up on their own: nobody brings it back.
 func rescued(u: Unit, by: Unit) -> void:
+	if by and by != u and is_instance_valid(by):
+		brought_back.emit(u, by)  # every time: a life saved again is saved again
 	if u.paid_rise:
 		return
 	u.paid_rise = true

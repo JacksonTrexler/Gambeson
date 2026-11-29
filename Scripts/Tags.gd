@@ -136,6 +136,8 @@ const COLOR := {
 
 	&"disarmed": Color("#b08a5a"),
 	&"wary": Color("#e8d26a"),
+	&"lancin": Color("#2e5cd6"),
+	&"nemes": Color("#b0303a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

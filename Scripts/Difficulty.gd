@@ -64,6 +64,30 @@ const MAGNITUDE := {
 }
 
 
+# How one number stands to another, in words (the user, 2026-11-29: "use / expand table for converting adjectives into numeric
+# modifiers (much higher might be *2.5 or *3)"): word -> [ratio, times]. x is that word over base at ratio x base or more, and
+# whatever goes by it is multiplied by times. First what a takedown's bond reads (Bonds: a foe's BST over its taker's).
+const COMPARE := {
+	&"higher": [1.1, 1.5],
+	&"much higher": [1.25, 2.5],
+	&"far higher": [1.5, 3.0],
+}
+
+
+# The strongest word x earns over base (COMPARE), &"" for none.
+static func compared(x: float, base: float) -> StringName:
+	var best := &""
+	for w: StringName in COMPARE:
+		if base > 0.0 and x >= base * COMPARE[w][0]:
+			best = w
+	return best
+
+
+# What a comparative word multiplies by (COMPARE); 1 for none.
+static func times(w: StringName) -> float:
+	return COMPARE[w][1] if w in COMPARE else 1.0
+
+
 # The rung a word names (a rung itself, or any of its synonyms: hard, very high...), or &"" for none.
 static func word(name: Variant) -> StringName:
 	var key := StringName(" ".join(String(name).to_lower().replace("_", " ").split(" ", false)))

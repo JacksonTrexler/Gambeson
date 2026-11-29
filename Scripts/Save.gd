@@ -44,6 +44,7 @@ static func pack() -> Dictionary:
 		out.lapses = Game.lapses
 	out.roster = Game.roster
 	out.party = Game.party_now()
+	out.bonds = Game.bonds
 	return out
 
 
@@ -102,6 +103,10 @@ static func unpack(d: Dictionary) -> void:
 		migrate(d)
 	Game.party.assign((d.get("party") if d.get("party") is Array else []).map(func(i): return int(i)))
 	Game.party = Game.party_now()
+	var bo: Variant = d.get("bonds")
+	Game.bonds = {}
+	for k in (bo if bo is Dictionary else {}):
+		Game.bonds[str(k)] = float(bo[k])  # a file from before them: no bonds
 
 
 # A version 1 file (no roster): its hero, with its level, XP, hearts, outfit, bar and lapses, as the roster's one entry.

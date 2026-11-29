@@ -17,6 +17,8 @@ extends RefCounted
 # What it commands by goes by who is commanded (stat_for()): a beast or a pet by wisdom, a summon by
 # intelligence, anyone else by charisma. A kept unit (a Pet: Unit.keeper) takes orders only from its
 # keeper; any other leader orders it through the keeper (via()), an order to each, by the keeper's mod.
+# A bond (Scripts/Bonds.gd) between whoever gives the order and u adds its rungs (Bonds.mod(), either way) to that mod for u
+# (cha_for()): seasoned partners rarely get in each other's way; a pair at odds works badly together.
 
 const PARTY_REACH := 2.0
 
@@ -90,13 +92,18 @@ func cha() -> int:
 
 
 # The mod the leader commands u by: its own (cha()), or the best any of its passives offer in its place
-# for u (Behaviour.command_mod()), plus command_mod (Grand Design) on that too. No u: cha().
+# for u (Behaviour.command_mod()), plus command_mod (Grand Design) on that too, plus the bond with u (bond()). No u: cha().
 func cha_for(u: Unit = null) -> int:
 	if u == null or u == leader:
 		return cha()
 	if via(u):
-		return cha_of(via(u), u)  # its keeper gives the order
-	return cha_of(leader, u) + maxi(stand_in(u) - leader.mod(stat_for(u)), 0)
+		return cha_of(via(u), u) + bond(via(u), u)  # its keeper gives the order
+	return cha_of(leader, u) + maxi(stand_in(u) - leader.mod(stat_for(u)), 0) + bond(leader, u)
+
+
+# Whole rungs of the bond between l and u (Bonds.mod()): + seasoned partners, - a pair at odds.
+func bond(l: Unit, u: Unit) -> int:
+	return battle.bonds.mod(l, u) if battle else 0
 
 
 # The best mod the leader's passives offer in place of its charisma for ordering u; NO_MOD if none.

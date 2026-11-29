@@ -544,7 +544,7 @@ static func assault(b: Battle, units: Array[Unit], targets: Array[Unit], per := 
 
 # No free tile beside t that u's blow s reaches t from (a melee blow: within s's range of t): each ally of u's on one of them
 # (nearest u first) that can act may step aside - a medium hybrid wisdom + dexterity check (Battle.check, hybrid: the mean of
-# the two) - onto a free tile beside itself, one still beside t if it can, put there without paying movement. Returns the
+# the two; + their bond's rungs, Bonds.mod()) - onto a free tile beside itself, one still beside t if it can, put there without paying movement. Returns the
 # tile it freed, or t's own (room enough, a blow reaching farther than beside, or none stepped aside).
 static func _make_way(b: Battle, u: Unit, s: Skill, t: Unit, log: Array[String]) -> Vector2i:
 	var span := b.skill_range(u, s, t)
@@ -565,7 +565,7 @@ static func _make_way(b: Battle, u: Unit, s: Skill, t: Unit, log: Array[String])
 		if aside == o.cell:
 			continue
 		var was := o.cell
-		var won := b.check(o, [&"wisdom", &"dexterity"], null, Difficulty.dc(&"medium"), {"hybrid": true}).won
+		var won := b.check(o, [&"wisdom", &"dexterity"], null, Difficulty.dc(&"medium"), {"hybrid": true, "bonus": b.bonds.mod(o, u)}).won  # partners step aside for each other (Bonds)
 		log.append("%s %s for %s" % [o.name, "steps aside" if won else "fails to step aside", u.name])
 		if won and b.place(o, aside):
 			return was

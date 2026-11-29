@@ -42,6 +42,7 @@ vibe = "Unyielding"
 aura = 1
 race = ExtResource("3_golem")
 look = ExtResource("2_look")
+tags = Array[StringName]([&"lancin"])
 level = 5
 learned = Array[ExtResource("9_slot")]([SubResource("Slot_strike"), SubResource("Slot_stoneskin"), SubResource("Slot_stonegift"), SubResource("Slot_relay"), SubResource("Slot_hardy")])
 max_hp = 30

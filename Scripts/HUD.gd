@@ -3404,6 +3404,8 @@ func _info(u: Unit) -> Dictionary:
 		info.note = (info.note + "\n" if info.note else "") + "Claims to be doing %s." % r.boon.to_lower()
 	if r.temper:
 		info.note = (info.note + "\n" if info.note else "") + "Seems %s." % r.temper
+	for p: Array in battle.bonds.seen(command.leader, u):  # a bond the leader makes out (an easy wis check: Bonds.seen())
+		info.note = (info.note + "\n" if info.note else "") + Bonds.BOND_WORDS[clampi(p[1], -3, 3) + 3] % _name(p[0])
 	if r.intention or not r.strategy.is_empty():
 		info.note = (info.note + "\n" if info.note else "") + "Intends to %s%s." % [r.intention.to_lower() if r.intention else "fight",
 				"; goes for the %s" % " and ".join(r.strategy) if not r.strategy.is_empty() else ""]
