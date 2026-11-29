@@ -2,7 +2,7 @@
 
 Open questions to the user only. Decided rules: `requirements.md` (the short list) and `docs/done/rules.md` (with the numbers). What is built: `completed.md` and `docs/done/`. What a builder can do without you: `docs/queue.md`. Every call ever made (?57 to ?184) and the user's annotations on them: `docs/agents/todo-archive-2026-11-19.md`, each also in its `docs/todo/`, `docs/done/` or `docs/plans/` file. The user's answers, verbatim: `docs/agents/answers-*.md`.
 
-Questions are numbered across all the files; the next is 415. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
+Questions are numbered across all the files; the next is 417. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
 
 Everything under "Open" is optional: where you say nothing, the call stays as built and no card in `docs/queue.md` waits on it. Ordered by how much an answer unblocks.
 
@@ -37,6 +37,7 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 27. **Wave 25 (2026-11-29, ?400 to ?403):** Grudge renamed Enmity and the mage-school lore (?400); Starpower regenerating like Mana (?401); Ambush as a base mechanic, Backstab and `directional` (?402); Knave, Ruffianism and Snatch (?403). Open readings in `follow-up.md` F112 to F115.
 28. **Wave 25, second half (2026-11-29, ?404 to ?409):** Pet and the command stats, with Wildcaller moved a depth (?404); Field Training, the Dog, Loyal (?405); Wary, Hypervigilance, Paranoia (?406); bonds (?407); perceiving without understanding and catching a failed try (?408); Grievance (?409). Open readings in `follow-up.md` F116 to F122.
 29. **Wave 26 (2026-11-29, ?410 to ?414):** seeded fights repeat through `Battle.luck` (?410); bond emotes and a sheet tie row (?411); the AI weighing Grievance and Paranoia (?412); the Druid's pet (?413); the Dog as a Pet and in Meadows (?414). Open readings in `follow-up.md` F123 to F127.
+30. **Wave 26, second half (2026-11-29, ?415, ?416):** the AI prices Hypervigilance and drops the hunted bonus on a worthless skill (?415); a party-screen tie row and an emote for a dampened bond (?416). Open reading in `follow-up.md` F128.
 
 ## Built on judgement, open for review (newest last; append here)
 
@@ -274,6 +275,8 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 - 412 The AI casts Grievance and Paranoia (w26-ai-curses) (2026-11-29): Answers F119 and F122 (AI never cast them). `Behaviour.foresee` gains an AI-only `worth` key; Grievance 2.0 HP a rung times the fail chance, Paranoia 1.0 a foe less 1.5 per ally ambush lost to Wary, not cast when an ally would ambush (F125). Detail: `docs/todo/systems.md`. `docs/plans/w26-ai-curses.md`.
 - 413 The Druid's pet (w26-druid-pet) (2026-11-29): Answers F118. Pet reused on Sylvan at depth 3, Field Training moved 3 to 4; a Druid with no Sylvan biome has no pet (F126). Detail: `docs/todo/classes.md`. `docs/plans/w26-druid-pet.md`.
 - 414 The Dog as a Pet, in Meadows (w26-dog-scene) (2026-11-29): Answers F118. Dog is Pet only on `tall` tiles (plain grass stays Rabbit), not a Beastshape form, unaligned in Meadows (a lancin side broke 6 tests), not in the museum (F127). Detail: `docs/todo/classes.md`. `docs/plans/w26-dog-scene.md`.
+- 415 AI prices Hypervigilance, no hunted bonus on a worthless skill (w26-ai-hypervigilance) (2026-11-29): Answers F125. `Paranoia.foresee` adds FALSE_POSITIVE 0.5 HP per landed foe with a hidden non-enemy in range (a guess); `AI._strike` adds `_hunted()` only when score + focus + hate > 0, so it also gates grudge and order bonuses (F128). Detail: `docs/todo/systems.md`. `docs/plans/w26-ai-hypervigilance.md`.
+- 416 Party-screen tie rows, a dampened-bond emote (w26-bond-party-row) (2026-11-29): Answers F124. `Bonds.roster_lines`, PartyPanel "Tie" labels with no wisdom check between battles, `Bonds.dampen` emits `bond_shifted` on a rung loss, a lapse stays quiet. Detail: `docs/todo/systems.md`. `docs/plans/w26-bond-party-row.md`.
 
 ## Files
 

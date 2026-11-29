@@ -389,3 +389,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Seeded fights repeat** (`Battle.luck`; `Perception.noticed` / `scramble` and `Bonds.seen` hash names): plan `docs/plans/w26-rng.md`. `perceive_test.test_seeded_repeats`. (?410)
 - [x] **Bond emotes and a sheet tie row** (`Battle.bond_shifted`, `Bonds.EMOTES`, `Bonds.line`, `CharacterSheet.ties`): plan `docs/plans/w26-bond-emotes.md`. `bonds_test.test_shift_and_sheet`. (?411)
 - [x] **The AI casts Grievance and Paranoia** (`Behaviour.foresee` `worth`, `AI.score`): plan `docs/plans/w26-ai-curses.md`. `ai_curses_test`. (?412)
+- [x] **AI prices Hypervigilance, no hunted bonus on a worthless skill** (`Behaviours/paranoia.gd` FALSE_POSITIVE, `AI._strike`): plan `docs/plans/w26-ai-hypervigilance.md`. `ai_curses_test`. (?415)
+- [x] **Party-screen tie rows, a dampened-bond emote** (`Bonds.roster_lines`, `Bonds.dampen`, PartyPanel "Tie" labels): plan `docs/plans/w26-bond-party-row.md`. `bonds_test.test_shift_and_sheet`. (?416)

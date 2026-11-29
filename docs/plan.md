@@ -301,6 +301,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Bond emotes, a sheet tie row (?411) | `bonds_test.gd` |
 | — | The AI casts Grievance and Paranoia (?412) | `ai_curses_test.gd` |
 | — | The Druid's pet, the Dog (?413, ?414) | `field_training_test.gd`, `pet_test.gd` |
+| — | AI prices Hypervigilance, party tie rows (?415, ?416) | `ai_curses_test.gd`, `bonds_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
