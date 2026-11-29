@@ -1134,6 +1134,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_lose_cover(target)
 			_lose_cover(caster)
 			_miss(acts)
+			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
 		drag(caster, target, spot, skill.drags())
@@ -1143,6 +1144,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if not vs.won:
 			_lose_cover(caster)
 			_miss(acts)
+			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
 		engulf(caster, target)
@@ -1153,9 +1155,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		contested.emit(caster, target, mine, vs.theirs.total)
 		if not vs.won:  # the caster wins ties
 			_lose_cover(caster)
-			if read(target, caster).located():
-				suspect(target, caster)  # it felt something try
 			_miss(acts)
+			_caught(caster, skill, target, read(target, caster).located())  # saving, it felt something try: caught without a roll
 			used.emit(caster, skill, target, 0)
 			return true
 		saved_against = mine
@@ -1164,6 +1165,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_land(acts)
 		else:
 			_miss(acts)
+			_caught(caster, skill, target)
 		used.emit(caster, skill, target, 0)
 		return true
 	if foe and skill.kills:
@@ -1171,6 +1173,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_land(acts)
 		else:
 			_miss(acts)
+			_caught(caster, skill, target)
 		used.emit(caster, skill, target, before - target.hp)
 		return true
 	for g in fog:
@@ -1188,6 +1191,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				bh.dealt(acts, before - target.hp)
 		elif landed == 0:
 			_miss(acts)
+			_caught(caster, skill, target)
 		if target.hp < before:
 			expose(target.cell, tags, caster)  # blows land on what it stands on too
 		_lose_cover(target)
@@ -1218,6 +1222,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if not hit.hit:
 			_lose_cover(target)
 			_miss(acts)
+			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
 	if foe and skill.hostile and target != caster:  # hit: reactions before its damage (Interject)
@@ -1231,6 +1236,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				attack_rolled.emit(caster, target, rolled)
 				_lose_cover(target)
 				_miss(acts)
+				_caught(caster, skill, target)
 				used.emit(caster, skill, target, 0)  # the roll that hit its first target misses its new one
 				return true
 	if acts:
@@ -1378,6 +1384,20 @@ func _miss(c: Behaviour.Cast) -> void:
 		bh.missed(c)
 
 
+# A hostile skill caster tried on t failed (cast()'s paths that _miss(), an area blow dodged): t, not of
+# the caster's side, makes one medium wis check (Perception.PERCEIVE's rung) to catch the try. Passing,
+# it holds it against the caster as a blow landed (Unit.wrongs: a vindictive one's grudge) and grows a
+# stack more suspicious of it (suspect()): a caster posing as a friend or a neutral shows what it meant.
+# felt: it caught it already, no roll (a save passed against a caster it makes out).
+func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
+	if t == caster or not t.is_alive() or Faction.friends(t.faction, caster.faction) or not (skill.hostile or felt):
+		return
+	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.PERCEIVE)).won:
+		if skill.hostile:
+			caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
+		suspect(t, caster)
+
+
 # Whether reaction r swapped its cast's target: the cast's tags are taken afresh for the new one
 # (an ambush is against whom it lands on).
 func _swapped(c: Behaviour.Cast, r: Behaviour.Reaction) -> bool:
@@ -1411,6 +1431,7 @@ func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable()
 		rc.hit = true
 	else:
 		_miss(rc)  # it dodged: the skill's behaviours hear of it
+		_caught(caster, c.skill, u)
 	strike.call(u, share)
 	_resolving.resize(depth)
 
