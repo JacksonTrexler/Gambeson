@@ -1454,7 +1454,9 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 				continue  # not one it can be used on (Gank: no ally near it; Sutemi: no way through)
 			if s.drags() and (b.drag_spot(u, s, t) == null or s.effects.any(func(e: Effect): return e in t.timed)):
 				continue
-			var v := score(u, s, r, b, t) + FOCUS * u.focus_forecast(s) - (1.0 if s.hostile and not s.effects.is_empty() and s.effects[0] in r.effects else 0.0) + _hunted(u, t, r)
+			var v := score(u, s, r, b, t) + FOCUS * u.focus_forecast(s) - (1.0 if s.hostile and not s.effects.is_empty() and s.effects[0] in r.effects else 0.0)
+			if v + _hate(r) > 0.0:
+				v += _hunted(u, t, r)  # (a skill worth nothing here isn't made one by the group's aim or a grudge: it only pulls blows that are worth something)
 			v = _smitten(u, s, r, v)
 			v = _hungry(b, u, s, r, t, v)
 			if v > 0.0:

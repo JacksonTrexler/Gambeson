@@ -32,6 +32,7 @@ static func _fits(b: Battle, c: Cast, o: Unit) -> bool:
 
 
 const AMBUSH := 1.5  # the AI's price (Behaviour.foresee() `worth`), in HP, of an ally's ambush on a foe it makes Wary (an ambush is at advantage)
+const FALSE_POSITIVE := 0.5  # what Hypervigilance is worth on a foe with a hidden unit that is no enemy of its own in its sight (a neutral, an allied side's): the Wary check keeps passing on it after Paranoia lapses, resting half as well and cutting off ambushes; a guess
 const SPITE := 1.0  # what each foe past the aimed one adds, as Skill-with-effects on a foe does in AI.score(): they rest half as well
 
 
@@ -49,11 +50,22 @@ func foresee(c: Cast) -> Dictionary:
 		if u.wary():
 			continue
 		worth += SPITE if u != c.target else 0.0
+		worth += FALSE_POSITIVE if u.stat(&"hypervigilance") <= 0.0 and _false_positive(b, u) else 0.0
 		for a: Unit in b.units.values():
 			if a != u and a.is_alive() and Faction.friends(a.faction, c.caster.faction) and b.ambushes(a, u):
 				worth -= AMBUSH
 				lost += 1
 	return {notes = ["Costs %d ambush%s" % [lost, "" if lost == 1 else "es"]] as Array[String] if lost > 0 else [] as Array[String], riders = 0.0, worth = worth}
+
+
+# Whether u would take a hidden unit that is no foe of its own for a threat (Battle._wary_check(), hypervigilance): one in its perception range, not of its own side (no concealment from it).
+static func _false_positive(b: Battle, u: Unit) -> bool:
+	var reach := b.perception_range(u)
+	for t: Unit in b.units.values():
+		if t != u and t.is_alive() and (reach < 0.0 or Command.tiles(u.cell, t.cell) <= reach) and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)) \
+				and b._hidden_from(u, t) > 0:
+			return true
+	return false
 
 
 func picks(c: Cast) -> int:
