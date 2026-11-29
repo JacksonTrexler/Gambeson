@@ -293,6 +293,10 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Enmity renamed, Starpower regenerates like Mana (?400, ?401) | `resources_test.gd`, `stars_test.gd` |
 | — | Ambush as a base mechanic, Backstab, `directional` (?402) | `ambush_test.gd`, `backstab_test.gd` |
 | — | Knave, Ruffianism, Snatch (?403) | `snatch_test.gd` |
+| — | Pet, Field Training and the Dog (?404, ?405) | `pet_test.gd`, `field_training_test.gd`, `command_test.gd` |
+| — | Wary, Hypervigilance, Paranoia (?406) | `wary_test.gd` |
+| — | Bonds, perceiving without understanding (?407, ?408) | `bonds_test.gd`, `perceive_test.gd` |
+| — | Grievance (?409) | `grievance_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 

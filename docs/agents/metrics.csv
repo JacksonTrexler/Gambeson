@@ -139,3 +139,10 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-11-29,w25-starpower-regen,sonnet,high,74637,19,276346,landed
 2026-11-29,w25-ambush-base,sonnet,high,163891,74,680245,landed
 2026-11-29,w25-snatch,sonnet,high,176144,58,767891,landed
+2026-11-29,w25-pet,opus,medium,135168,62,740672,landed
+2026-11-29,w25-docs1,sonnet,medium,81445,12,86265,landed
+2026-11-29,w25-field-dogs,opus,medium,181747,78,1028808,landed
+2026-11-29,w25-wary,opus,medium,192237,102,1147944,landed
+2026-11-29,w25-bonds,opus,medium,140762,61,828123,landed
+2026-11-29,w25-perceive,opus,medium,137926,65,795755,landed
+2026-11-29,w25-grievance,sonnet,high,156399,63,663001,landed

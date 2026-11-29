@@ -40,6 +40,7 @@ Follow-ups built 2026-11-24: ?379 to ?385 (HUD signal, Stardust arc, locked mark
 Follow-ups built 2026-11-24: ?386 to ?389 (HUD polish, the repeated-cast refusal explained as Exhaustion, reach across a Starway, the AI leaving a lapsing bridge).
 Follow-ups built 2026-11-24: ?393 to ?399 (Wave 24: Ctrl to fall, the siphon check, the Nexus layout, fog ranks, tempers, group AI, Assault); open readings F103 to F111.
 Follow-ups built 2026-11-29: ?400 to ?403 (Wave 25: Enmity, Starpower regen, Ambush base and Backstab, Snatch); open readings F112 to F115.
+Follow-ups built 2026-11-29: ?404 to ?409 (Wave 25 second half: Pet, Field Training and the Dog, Wary, Hypervigilance and Paranoia, bonds, perceiving effects, Grievance); open readings F116 to F122.
 
 
 
@@ -137,19 +138,28 @@ Ref: `Scripts/AI.gd:87`, `Scripts/HUD.gd:2181`, `Scripts/Command.gd:63`, `Script
 Answer: **I like "herds" and "tempers", yeah we should be careful of that good catch, rename skill "Grudge" to "Enmity"**
 Answered 2026-11-29: built as ?400 (skill Grudge renamed Enmity; the pop-up and `vindictive` keep the word).
 **spin up a fast / 20/80 bond system. these bonds should be somewhat invisible / subtly indicated and developed through the games progression / as a means of discovering things about units and characters in a fun way. skilled leaders foment and start out with bonds. Give Alabaster and Icor bonds with any units properly associated with their faction (has faction tag "Lancin" or "Nemes"). Taking down units, fighting, and assisting units builds bonds with whoever their partners are (need not be next too eachother, but fighting side by side also builds bond). Bonds are built somewhat slowly, not as slowly as one might think though.  a lot can happen over the course of a fight. taking out a foe with a much higher BST or saving a units life is huge. use / expand table for converting adjectives into numeric modifiers, (much higher might be *2.5 or *3. Units add their bond with another unit / their commanding leader when coordinating with one another: two seasoned fighting partners rarely get in eachother's way. It works the other way too. two units with negative bond (when clocked on a wis check) will not synergize well.**
+Answered 2026-11-29: built as ?407 (Bonds.gd, Difficulty.COMPARE, `lancin` and `nemes`, the command bonus); calls in F120.
 **mid t warlock, dark mage priest, wizard skill: Grievance: select a unit, or up to rank units. selected singular unit temporarily loses bond with their teammates (scale on rank). for multiple selected units lose bond temporarily with one another (additional units dilute effect, strongest for a pair). Can be partially or fully resisted (`blurry`, close failures (within 33%) apply partial effect based on overage. Near misses (within 33% apply parital effect based on gap)), imposes difficult wis check opposed by caster's cha. This effect is only visible to units passing an easy hybrid wis/cha check, otherwise it just appears that units aren't synergizing well (X seems uninterested, X and Y aren't getting along) skill pop-ups in this case just show as mad faces / frustration emotes**
+Answered 2026-11-29: built as ?409 (Grievance, `blurry`, `subtle`, Elmon and Shadow trees); calls in F122.
 
 **when units aren't capable of understanding the impact of effects on units (often int, sometimes cha) but *are* capapble of percieving it (wis, decent stat for stats impacted or utilized), they don't see the skill pop-up but will still see things like health/resource updates, a unit becoming *sick*, or *cursed*, or *upset* in the form of emotes, dialogue pop-ups. the minutia of using a skill on a unit, as percieved by a dog, will absolutely be lost on it, but it can still tell the unit was hurt and roughly how it was hurt thanks to its refined senses**
+Answered 2026-11-29: built as ?408 (`Perception.understands` / `perceives`, `EMOTES`); calls in F121.
 
 **dogs: they have good wisdom, decent dex, good con, better strength. good charisma, very low intelligence. they have trait: perceptive: adds rank to checks made to observe and scrutinize. may have a variety of behaviors depending on its personality, but most often it'll have Loyal included**
+Answered 2026-11-29: built as ?405 (the Dog unit, Perceptive trait); calls in F118.
 
 **Loyal: Leader's 
+Answered 2026-11-29: cut off mid-sentence; built conservatively as part of ?405, see F117.
 
 **ranger t3 Pet: Ranger selects a pet of rank level based on their current tile. See Druid wildhape options. Ranger can recast to dismiss pet. Dismissed pets can be resummoned without the needed tile. Commanding a pet / beasts requires wisdom instead of cha**
+Answered 2026-11-29: built as ?404 (Pet, `Unit.keeper` / `pet`, Command.stat_for wisdom for beasts and pets); calls in F116.
 **pets only take orders from their owner, you can order an owner to give a pet an order though**
+Answered 2026-11-29: built as ?404 (owner-only orders, relayed through the keeper).
 
 **commanding summons like skeletons requires int instead of cha**
+Answered 2026-11-29: built as ?404 (intelligence for the `summon` tag).
 ** ranger, druid, specialist tamer t3: Field Training: Pets stick close to their owner by default, mirroring movement / moving near simultaniously when possible. Pet behaviors are suppressed within rank tiles in favor of behavior: coordinated (attack same unit partner attacks, follow closely). Triggers within rank tiles before pet is stranded and needs orders / will act in own alignment. While following closely, gain rank movement, allowing more ground to be covered spending less dex ap / regular ap (lost if ordered or separated)
+Answered 2026-11-29: built as ?405 (Field Training, `coordinated`, `loyal`, Following Closely); calls in F117 and F118.
 
 **?269. Ambush as built.** Stretch = since its side's turn began, a miss uses it up, Sally 20% a rank, Fusillade's rank extra rolls, the Ambush skill a flat melee dex blow. Spelling: you typed "Fussilade", built as "Fusillade".
 Best guess: keep all; keep "Fusillade".
@@ -163,12 +173,16 @@ Answered 2026-11-29: built as ?402 (Backstab through `Behaviour.rolls`, tag `dir
 **`Directional`
 
 **`Wary`: units with high wis make a check on lowest percieved enemy concealment with advantage at the start of their turn with advantage. Passing this check produces a subtle fading radial wary _\|/_ emote from the unit itself, Unit and unit within cha tiles flash lighter yellow briefly (up to 25% opacity) and become `Wary`. units cannot be ambushed while `Wary`, they'll briefly flash yellow (up to to 25% opacity) if a concealed unit percieves the noticing unit passed a check to determine if there was a nearby hidden hostile presense.**
+Answered 2026-11-29: built as ?406 (Wary status and start-of-turn check); calls in F119.
 
 **`Wary` units rest efficiency is halved.**
+Answered 2026-11-29: built as ?406 (rest halved).
 
 **General skill t4 / trait: Hypervigilance: lower wis units can still attempt `Wary` checks within perception range, but they'll become `Wary` of neutral units and allies. This prevents ambushes all the same, but can create false positives. Add rank to `Wary` checks.**
+Answered 2026-11-29: built as ?406 (Hypervigilance, General tier 4); calls in F119.
 
 **Curse, Paranoia: Select rank units in rank + mod range. they become `Wary`, and gain rank Hypervigilance for rank rounds**
+Answered 2026-11-29: built as ?406 (Paranoia on the Elmon tree); calls in F119.
 ^ this can be a warlock wizard cleric spell etc wherever it makes sense. Don't need to confirm calls if the school or domain makes sense
 
 **the mage schools / arcane schools of magic should be stanrdard mmo / rpg fair, generally healing is off the table though.**
@@ -179,6 +193,7 @@ Answered 2026-11-29: built as ?402 (Backstab through `Behaviour.rolls`, tag `dir
 
 **Standing calls (AI):** ?130 a unit with one toggle and no pool holding enough stays put; ?233 `AI.LOST` 0.35 (`Scripts/AI.gd:43`); ?244 `AI.BLOCKS` 3 (`:75`); ?252 `AI.STRUCK` 0.5 (`:79`); ?253 a striker counts only if it can fund its skill, AP not asked; ?246 Opportunist's "ran into" = a walk ending beside it, first active, faction not read; ?250 the react filter by the `reaction` tag; ?206 cc priced `BLOW` 5, `CC` 0.5 (`:74,76`); ?260 `HUNT_FAR` 2.0 (`:84`); ?264 `SUSPECT_TILES` 3 and stacks 3 (`Scripts/Battle.gd:244-245`); ?261 Detective observes inside `survey()`; ?217 Skeleton's AI numbers; ?238 the Disturbed soft cap leaves a low-int caster no summons; ?262 and ?255 closed by ?269. Best guess: keep all as built.
 Answer: **if it can be implemented efficiently, medium wis `perception` check on units that try and fail to use a skill on them. Passing the check generates agro / may inform true intentions of a "neutral" or "friendly unit" as if an attack or debuff attempt was made: unit caught them even if it didn't work.**
+Answered 2026-11-29: built as ?408 (`Battle._caught` on every failed hostile try); calls in F121.
 **Rogue, specialist knave tree, martial prowess Ruffianism: t4 Snatch: adjacent only. attack unit with low damage. On a hit, impose dex contest on target. On a success target is disarmed for rank rounds (`disarm` weapon slot is disabled). add skill rank to user's weapon while opponent is disarmed this way. Disarm ends if target or an ally no further than the lower of their dex mod tiles way lands a hit on the thief.**
 Answered 2026-11-29: built as ?403 (Knave tree, Ruffianism, Snatch); calls in F115.
 **Rogue, specialist knave tree, martial prowess Ruffianism: Filch: **
@@ -773,6 +788,34 @@ Answer: ____
 
 **F115. Snatch's calls (wave 25; see ?403).** Ruffianism is offered only in Luun's god pool (Ramut broke paladin_test's exact list); a foe with no weapon is not disarmed and nothing is rolled; "+rank to the user's weapon" is weapon rank and +rank damage on strength attacks, one Plunder per thief; the effect name `plunder` is `Plunder ??`, the stat `weapon_rank ??`; the lower of the dex mods sets how far a friend may be and still end it; the AI only foresees the disarm. Best guess: keep.
 Ref: `docs/plans/w25-snatch.md`, `Behaviours/snatch.gd`, `Unit.wielding`.
+Answer: ____
+
+**F116. Pet and the Wildcaller (wave 25; see ?404).** Pet sits on the Forester tree after Field Experience, so Wildcaller (the capstone) moved from depth 3 to 4 to make room: is that the order you want? Also built: Pet reads the tile alone (the Druid's Beastshape still asks for a biome); Rabbit, Squirrel, Mole and Wisp are new beasts with invented stats and none of the form traits; a pet arrives with its AP spent; relaying an order costs the keeper an order; a keeper's fall leaves its pet orderless; pets do not persist between battles. Best guess: keep.
+Ref: `Skills/pet.tres`, `Behaviours/pet.gd`, `Scripts/Command.gd stat_for`, the Ranger's Forester tree, `docs/plans/w25-pet.md`.
+Answer: ____
+
+**F117. Loyal is cut off (wave 25; see ?405).** Your line reads "Loyal: Leader's" and stops. Built conservatively: a Loyal unit goes for the foe its leader (else its keeper) struck last or aims at, defends against whoever last struck its leader, and with no foe in sight keeps up with it; nothing else. What was the rest of the sentence? Field Training's `coordinated` and Following Closely (+rank movement, lost when ordered or separated) are built as read. Best guess: keep until you finish the line.
+Ref: `Scripts/AI.gd`, `Skills/field_training.tres`, `docs/plans/w25-field-dogs.md`.
+Answer: ____
+
+**F118. Dogs and Field Training, unplaced (wave 25; see ?405).** The Dog is built (your stats, level 2, Strike only, Perceptive rank I as the survey and inquire check tags) but is not a Pet option and is in no scene; the Druid has no pet, so Field Training on its Sylvan tree does nothing yet; there is no specialist tamer tree, so Field Training sits on the general Specialist tree (tier 3). Personality variants are not built. Best guess: add the Dog to the Pet list and a scene; wait for the tamer tree.
+Ref: `Scenes/dog.tscn`, `Trees/general_specialist.tres`, `docs/plans/w25-field-dogs.md`.
+Answer: ____
+
+**F119. Wary, Hypervigilance, Paranoia (wave 25; see ?406).** The existing Wary skill kept its ambush and trap effects and now adds its rank to the check, and any bonus to Wary checks lets its holder check whatever its wis (so villagers check too): should the skill only add rank? The check range is perception range for everyone. Paranoia picks foes only, and the AI never casts it (it reads as a buff on a foe). Wary halves rest; own-side units never count even with Hypervigilance. Best guess: keep.
+Ref: `Scripts/Battle.gd _wary_check`, `Skills/wary.tres`, `Behaviours/paranoia.gd`, `docs/plans/w25-wary.md`.
+Answer: ____
+
+**F120. Bonds as built (wave 25; see ?407).** New neutral faction tags `lancin` and `nemes` (Alabaster, Icor) start Sworn with their side; a negative bond always hurts coordination (the wis check only decides whether the player sees it, as one unit-card line); the bonus is whole rungs on a unit's charisma for orders, slots and reach. Group AI and Synergy do not read bonds; a block that prevents death is not counted; no bond emotes and no Character Sheet row. Best guess: keep; bond emotes next.
+Ref: `Scripts/Bonds.gd`, `Scripts/Difficulty.gd COMPARE`, `docs/plans/w25-bonds.md`.
+Answer: ____
+
+**F121. Perceiving without understanding (wave 25; see ?408).** Understanding is int 8 (`low`), perceiving is wis 12 (`medium`), cha for a cha skill; a perceiver sees an emote (sick, cursed, upset) and HP changes, not the skill name. A failed hostile try is caught by one wis check at DC 12 per use: a pass gives aggro and one suspicion stack, and replaces the old free "felt something" on a passed save. Skill names in passive signs are not hidden yet; the AI does not read it. Best guess: keep.
+Ref: `Scripts/Perception.gd`, `Battle._caught`, `docs/plans/w25-perceive.md`.
+Answer: ____
+
+**F122. Grievance's calls (wave 25; see ?409).** Foes only (no souring your own side); the caster's cha mod raises the wis save's DC rather than an opposed roll; `blurry` reads your 33% as one ramp across the DC (a close fail applies more than half, a close pass less); the Shadow school is the only place besides Elmon (no priest or dark mage tree), reaching wizard, cleric and mage; `subtle` is a plain tag without `??`; the AI never casts it. Best guess: keep.
+Ref: `Behaviours/grievance.gd`, `Scripts/Check.gd blur`, `docs/plans/w25-grievance.md`.
 Answer: ____
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
