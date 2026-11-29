@@ -36,4 +36,6 @@ orders from their owner, you can order an owner to give a pet an order though"; 
 
 ## Tests
 - `Tests/pet_test.gd` (summon, dismiss, resummon, owner-only, relay cost, keeper by wis); `command_test.test_commanding_stat` table.
-- Mutations: see below.
+- Mutations (each failed, reverted): M1 drop via() in could_order/in_range -> owner-only check fails; M2 stat_for always charisma ->
+  table fails 3; M3 no stow on recast -> dismiss check fails; M4 no relay charge -> keeper-order check fails.
+- Suite 12060 -> 12086 checks, 0 failed (1118 tests). skill/unit/mechanic check ok; launch log clean (8 resources at exit only).
