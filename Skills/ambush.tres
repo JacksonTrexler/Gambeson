@@ -1,14 +1,7 @@
 [gd_resource type="Resource" script_class="Skill" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
-[ext_resource type="Script" path="res://Scripts/Requirement.gd" id="5_requirement"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
-
-[sub_resource type="Resource" id="Requirement_1"]
-script = ExtResource("5_requirement")
-test = &"ambush"
-share = 0.3
-edge = 1
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -21,7 +14,6 @@ script = ExtResource("1_skill")
 name = "Ambush"
 glyph = "Am"
 tags = Array[StringName]([&"physical", &"dex", &"martial", &"offensive"])
-requires = SubResource("Requirement_1")
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
 dice_per_rank = true
 weapon_tag = true

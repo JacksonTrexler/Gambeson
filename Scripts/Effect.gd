@@ -315,7 +315,7 @@ func marked(rank := 1) -> String:
 		v = "on its last life, death put off %d round%s (once a battle) - what harmed it in the last %d replayed in order as each ends - then a %s against an %s at rank %d" % [
 				n, "" if n == 1 else "s", n, Glossary.term(&"check", "check"), Glossary.term(&"execute", "execute"), n]
 	v = _MOD.sub(v, "{o:$1 mod}", true)
-	if per_rank:
+	if per_rank and not v.contains(" per rank"):  # (a "per rank" figure is the same at every rank: not gold)
 		v = _NUM.sub(v, "{r:$0}")
 	return v
 
@@ -409,6 +409,8 @@ func value(rank := 1) -> String:
 		text = "held: must break free to move; drowning while submerged hurts it each turn it ends held"
 	elif stat == "ire":
 		text = "%s rank%s of its concealment and trickery defeated, against everyone" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+	elif stat == "damage" and per_rank:
+		text = _signed(amount * 100.0) + "% per rank"  # (the user's words for Sally: "+20% damage per rank"; the rank's total is what Unit.stat() sums)
 	elif stat in ["ap", "dex_ap", "damage", "betrayal"]:
 		text = _signed(x * 100.0) + "%"
 	elif stat == "check":

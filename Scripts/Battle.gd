@@ -1289,7 +1289,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			if acts:
 				for bh in skill.behaviours:
 					bonus += bh.bonus(acts)  # Spike: + rank
-			var power := maxi(roundi((t.power + roll(t.dice) + bonus + int(req[1])) * (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill))), 1)
+			var power := maxi(roundi((t.power + damage_dice(caster, t.dice, tags) + bonus + int(req[1])) * (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill))), 1)
 			power = as_rolled(power, rolled)
 			if rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
 				power = _strike_hit(caster, skill, target, rolled, power, tags, rolled_with[0], rolled_with[1], rolled_with[2])
@@ -1461,13 +1461,15 @@ func defaults_of(caster: Unit, skill: Skill) -> Array[Unit]:
 # d20 + bonus against defense, at edge (summed, then held to one either way), with what its roller's stats
 # say of any attack it makes: its crit range (crit_range(): Backstab, Discipline), glancing (Glancing Strike,
 # its effects asking for the strike tag: a Strike skill's attack at disadvantage, a miss whose better die would
-# land a glance), opening_rolls (+ that to its first that many rolls a use) and its friction (Unit.friction,
+# land a glance), advantage if `tags` has ambush, opening_rolls (+ that to its first that many rolls a use) and its friction (Unit.friction,
 # loops(): at disadvantage, - that). `tags` the attack's (hit_tags(): its skill's among them, strike for a
 # Strike skill). The attacker's modifier itself is the caller's: Unit.attack_mod(skill).
 static func attack_check(u: Unit, s: Skill, bonus: int, defense: int, edge: int, tags: Array[StringName] = [], friction := -1) -> Check:
 	var glancing := u.stat(&"glancing", tags) > 0.0
 	if glancing:
 		edge -= 1
+	if &"ambush" in tags:
+		edge += 1  # an ambush (ambushes()) is at advantage by default: the foe was caught out
 	var rub := u.friction if friction < 0 else friction  # a forecast names the friction of a roll still to come
 	if rub > 0:
 		edge -= 1
@@ -1516,7 +1518,7 @@ func _plate_blocks(caster: Unit, target: Unit, c: Check, hit: Check.Roll, v: Beh
 	var power := 0
 	if t:
 		var tags := hit_tags(caster, v.skill, target, self)
-		power = maxi(roundi((t.power + roll(t.dice) + (caster.mod(caster.wielded(t.stat, tags), tags) if t.stat else 0)) * (1.0 + caster.stat(&"damage", tags))), 1)
+		power = maxi(roundi((t.power + damage_dice(caster, t.dice, tags) + (caster.mod(caster.wielded(t.stat, tags), tags) if t.stat else 0)) * (1.0 + caster.stat(&"damage", tags))), 1)
 	for pair in target.plated_defense():
 		if pair[1] > 0 and Check.outcome(c, hit.d20, maxi(hit.d20, hit.other), hit.target - pair[1]) != Check.MISS:
 			for bh in pair[0].behaviours:
@@ -1748,11 +1750,13 @@ func aimed(o: Unit, t: Unit) -> int:
 	return _aimed.get(o, {}).get(t, 0)
 
 
-# Whether caster's attack on target ambushes it: its first attack roll out of concealment - as it attacks,
-# the target can't place it, or it's concealed from the target or unseen (Read) - and none made as one
+# Whether caster's attack on target ambushes it: its first attack roll out of concealment or a disguise - as it
+# attacks, the target can't place it, or it's concealed from the target or unseen (Read), or its trickery
+# fools the target (Read.deceived: Clever Disguise, a persona, a front) - and none made as one
 # since its side's turn began (Unit.ambush_rolls, counted by roll_attack()); then its next `fusillade`
 # rolls too (Ambush Fusillade), seen or not. An ambushing hit carries the ambush tag (hit_tags()), so
-# effects, contingencies and rules keyed on ambush count on it (Gank, Sally, Wary, Ambush's advantage).
+# effects, contingencies and rules keyed on ambush count on it (Gank, Sally, Wary); and attack_check() gives
+# every attack carrying it advantage, no skill needed.
 func ambushes(caster: Unit, target: Unit) -> bool:
 	if caster.ambush_rolls > 0:
 		return caster.ambush_rolls <= roundi(caster.stat(&"fusillade"))
@@ -1760,7 +1764,7 @@ func ambushes(caster: Unit, target: Unit) -> bool:
 	if held != null and held[1] == caster.cell and held[2] == target.cell:
 		return held[0]
 	var r := read(target, caster)
-	var out := not r.located() or r.concealed or not r.seen
+	var out := not r.located() or r.concealed or not r.seen or (r.deceived and not Faction.friends(target.faction, caster.faction))  # or out of a disguise: its lie fools a foe (Read.deceived)
 	caster.hold(target, [out, caster.cell, target.cell])
 	return out
 
@@ -2949,10 +2953,16 @@ static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) ->
 		bonus += int(b.requirement(u, s, t, r)[1])
 	if b:
 		bonus += b.impact_ahead(u, s)  # First Chair and the like: every blow of the use carries it (impact_of())
-	var more := u.stat(&"damage", hit_tags(u, s, t, b)) if b and t else 0.0  # its damage effects on the blow's tags, as cast() multiplies (Sally on an ambush)
+	var blow := hit_tags(u, s, t, b) if b and t else u.skill_tags(s)
+	var more := u.stat(&"damage", blow) if b and t else 0.0  # its damage effects on the blow's tags, as cast() multiplies (Sally on an ambush)
 	var lo := maxi(roundi(maxi(tier.power + count + bonus, 1) * (1.0 + more)), 1) * hits
 	var hi := maxi(roundi(maxi(tier.power + count * tier.dice.y + bonus, 1) * (1.0 + more)), 1) * hits
-	return {lo = lo, hi = hi, avg = (lo + hi) / 2.0}
+	var avg := (lo + hi) / 2.0
+	var kept := damage_rolls(u, blow) if b and t else 1  # the best of this many rolls of the dice (Backstab)
+	if kept > 1:
+		var dice := Vector2i(count, tier.dice.y)
+		avg += (best_average(dice, kept) - best_average(dice, 1)) * (1.0 + more) * hits
+	return {lo = lo, hi = hi, avg = avg}
 
 
 # What a hit with s by u on t would do beyond damage_range(), as its behaviours foresee it
@@ -3530,6 +3540,46 @@ func roll(dice: Vector2i) -> int:
 	for i in dice.x:
 		sum += rng.randi_range(1, dice.y)
 	return sum
+
+
+# The damage dice of a blow by caster carrying tags, rolled damage_rolls() times, the highest kept
+# (Behaviour.rolls(): Backstab). One roll draws exactly as roll() does.
+func damage_dice(caster: Unit, dice: Vector2i, tags: Array[StringName]) -> int:
+	var best := roll(dice)
+	for i in damage_rolls(caster, tags) - 1:
+		best = maxi(best, roll(dice))
+	return best
+
+
+# How many times caster's blow carrying tags rolls its damage dice: the most any of its switched-on passives
+# asks (Behaviour.rolls()), at least 1. What the forecast (damage_range()) reads too.
+static func damage_rolls(caster: Unit, tags: Array[StringName]) -> int:
+	var n := 1
+	for x in caster.on_passives:
+		for h in x.skill.behaviours:
+			n = maxi(n, h.rolls(caster, x.rank, tags))
+	return n
+
+
+# The average of the best of n rolls of dice (the blow's damage dice kept highest: damage_rolls()): the sum of
+# dice.x dice of dice.y faces, n times over - exact, from the sum's distribution.
+static func best_average(dice: Vector2i, n: int) -> float:
+	var pmf := {0: 1.0}  # sum -> chance, of dice.x dice
+	for i in dice.x:
+		var next := {}
+		for k in pmf:
+			for f in range(1, dice.y + 1):
+				next[k + f] = next.get(k + f, 0.0) + pmf[k] / dice.y
+		pmf = next
+	var sums := pmf.keys()
+	sums.sort()
+	var below := 0.0  # P(one roll <= the sum before this one)
+	var avg := 0.0
+	for k in sums:
+		var upto: float = below + pmf[k]
+		avg += k * (pow(upto, n) - pow(below, n))  # P(best == k)
+		below = upto
+	return avg
 
 
 # Skill range (Skill.span(): the starter spells' grows with int mod) + the caster's reach (its reach
@@ -6388,7 +6438,7 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		var stat := tier.stat
 		if decisive and stat and caster.mod(&"dexterity", tags) > caster.mod(caster.wielded(stat, tags), tags):
 			stat = &"dexterity"
-		var power := tier.power + roll(tier.dice) - penalty + int(req[1])
+		var power := tier.power + damage_dice(caster, tier.dice, blow) - penalty + int(req[1])
 		if stat:
 			power += m.stat(caster.mod(caster.wielded(stat, tags), tags), &"stat_impact") + caster.weapon_bonus(stat) + (zeal if stat == skill.stat() else 0)
 		power += impact_of(caster)

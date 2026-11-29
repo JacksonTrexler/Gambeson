@@ -417,6 +417,13 @@ func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
 	return d
 
 
+# The holder's blow, carrying `tags` (Battle.hit_tags()), rolls its damage dice this many times and keeps the highest
+# (Battle.damage_dice(), damage_range()'s forecast): 1, the usual; a passive that says more takes the most of them
+# (Backstab: rank, on an ambush from the rear).
+func rolls(_holder: Unit, _rank: int, _tags: Array[StringName]) -> int:
+	return 1
+
+
 # u was taken out of the fight (Battle.neutralize(): how is &"downed", &"down" or &"killed"; by, who last hit it, may
 # be null), anywhere on the field; the holder is another unit, standing (Deathlust: one dying near it
 # eases its exhaustion).

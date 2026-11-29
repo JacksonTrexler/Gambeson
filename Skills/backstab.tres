@@ -1,18 +1,16 @@
 [gd_resource type="Resource" script_class="Skill" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/backstab.gd" id="b_backstab"]
 
-[sub_resource type="Resource" id="Effect_1"]
-script = ExtResource("2_effect")
-stat = "crit_range"
-amount = 1.0
-per_rank = true
+[sub_resource type="Resource" id="Behaviour_backstab"]
+script = ExtResource("b_backstab")
 
 [resource]
 script = ExtResource("1_skill")
 name = "Backstab"
 glyph = "Bs"
 passive = true
-tags = Array[StringName]([&"martial"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+tags = Array[StringName]([&"martial", &"directional"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_backstab")])
