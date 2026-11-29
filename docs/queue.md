@@ -1,14 +1,15 @@
 # Queue: the ready backlog for host sessions
-Wave 18 is all built (?280 to ?333), Wave 21 (?334 to ?368) and Wave 22 (?369 to ?392) and Wave 24 (?393 to ?399); only the follow-ups below remain. Open calls are under "Needs the user".
+Wave 18 is all built (?280 to ?333), Wave 21 (?334 to ?368) and Wave 22 (?369 to ?392) and Wave 24 (?393 to ?399) and Wave 25's first four (?400 to ?403); only the follow-ups below remain. Open calls are under "Needs the user".
 
 Tasks that need nothing from the user, as cards a host can launch straight into builders (`.claude/skills/coordinate/SKILL.md`).
-Maintained by the docs keeper after each merge batch: built cards removed, follow-ups that need no user input added. Date: 2026-11-24. Reconciled against the code after ?192 to ?399 (the next question is 400).
+Maintained by the docs keeper after each merge batch: built cards removed, follow-ups that need no user input added. Date: 2026-11-24. Reconciled against the code after ?192 to ?403 (the next question is 404).
 
 Before launching a wave, drop any card whose source line is now `[x]`. Built and gone: Wave 18 cards A to J (HScroll, the camera, the leak list, the Nexus circuit and Power Siphon, flex trees and Scout, the astral void with Hop, Floaty and the starmen tempers, the Jester with its inverted page and Jovia, fog of war, the Monster class, Thesis of Theseus, ?280 to ?306) and its follow-ups w18-skillpy, w18-ai-siphon, w18-hud-also, w18-fog-ai, w18-flex-ai, w18-fog-frozen, w18-monster-ai, w18-undead-rank, w18-picker-es and w18-flip-test (?307 to ?326), and the wave 20 follow-ups w20-siphon-gain, w20-hud-foe-also, w20-fog-seen and w20-fog-effects (?327 to ?333), Waves 15 and 16 cards A to E and Ire (tempers, herds and ranks, tile suspicion priced, the crowd stare, the Astral Nexus, the test audit, Ambush as the first roll, Ramut's Ire, ?264 to ?270), Wave 14 (the cheaper museum, far reads, Detective observing and tile word, the AI waylaying with Ambush and its visual check, Opportunist shared Energy, ?259 to ?263), Wave 13 (the investigation layer rebuilt, calm followers and the 200 ms budget, the looser tests, ?255 to ?258), Wave 12 (the AI pricing Opportunist's cost and weighing it in `_line_up` and `_retreat`, the warm-read speedups, ?253, ?254), Wave 11 (the AI turn cost cast in part, the icon check, the AI weighing Opportunist, ?250 to ?252), Wave 10 (the AI turn cost per-read floor in part, Opportunist, shows_boon and Restless Dead on the unit, typing the 27 declarations, ?245 to ?248), Wave 9 cards 1 to 7 (the behaviour rule, Disturbed, undead and Restless Dead, Grave Aura, icon states, the Siren trait, the typing pilot, ?235 to ?240) and the follow-ups built (Utumno third pass, Deathlust log and plate slot, the band row test and 16:9 columns, the Party button and pack loot, the AI turn cost in part, ?241 to ?244); the user's third batch (answers-2026-11-20c) is all built (?226 to ?231 and the follow-ups: First Chair forecast, prep tests, a `pack` unit, the Skeleton sim, the `AI.LOST` retune, rounding on heals and the log, party outfits, ?232 to ?234), Wave 8 cards 1 to 4 (party size without the floor, unique names and ?? on tags, free lends and the band, coloured icons) and the follow-ups w8-layout and w8-ai1 built (a wider multi-slot slot, a column break off spans, Deathlust's float and pricing, plate tolls, crit loops in the forecast, a defensive cc read), Wave 7 cards A to H (passive signage, widescreen and verbiage, facing and level in the glow, studies UX, preparation uses, the Bard skills, utumno art), Wave 6 (equipment links, multi-slot skills, the Party, the audit), Wave 2 (traits, facing, glance, Striking Features and Intellect, cost profiles, parameterized skills), traits, facing by move or aim, glance and its skills, test stubs Option A, the Meadows HUD tally, edge-pan, the cheaper unseen summon, allies' retreat tie-break, the AI findings from the sim (hunt-still, Poach, the line-up test), the AI casts Skeleton, Interject's and Snapping Turtle's bonus, the near hunt sim, Deathlust (its AI unwear), the big sims, the dictionary and glossary, unbounded maps, AI walks, the AI sim and tuning, forced moves, Warcry's preview, Guide rings, AI tuning, path foresight, the checks tail, equip follow-ups, tooling guards, AI support 2, param rest, save follow-ups, AI prices, search clues and the older cards. Run cards in parallel only where "Collides with" says none.
 
 ## In flight (not here to launch)
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
+Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
 Built 2026-11-24 (?393 to ?399): w24-fall, w24-siphon, w24-layout, w24-fog, w24-tempers, w24-group, w24-assault.
 Built 2026-11-24 (?390 to ?392): w22-tree-open, w22-chain-portals, w22-bar-reshoot.
 Built 2026-11-24 (?386 to ?389): w22-reach-stars, w22-lapse-leave, w22-hud-polish, w22-cast-at (a cast-at investigation: Exhaustion, not a bug).
@@ -35,6 +36,16 @@ Built 2026-11-22 (?235 to ?244): w9-disturb, w9-icons, w9-siren, w9-undead, w9-t
 Built 2026-11-21 (?232 to ?234): w8-fc, w8-misc, w8-outfits.
 Built 2026-11-21 (?226 to ?231): Wave 8 cards 1 to 4 and the follow-ups of w8-layout and w8-ai1.
 Built 2026-11-20 (?218 to ?225): Wave 7 cards A to H. Built 2026-11-20 (?214 to ?217): Wave 6 (equipment links `innate` / `optional`, multi-slot skills, the persistent roster and Party, the queue audit). Built 2026-11-19 (?198 to ?213): Wave 3 cards 5, 6, 8, 9, Wave 4 cards A to D and Wave 5 (cc and shove, save lapses, museum sim, Chaser and Heavy Strike, density, plating, friction, Coyote, the Floater card, Student, Journeyman, difficulty words).
+
+## Wave 25: ready cards (the user's answers of 2026-11-29; they need nothing from the user)
+Cards and their files are in the scratchpad `wave25-cards.md` (host copy); next question is 404, max 2 builders at once. Built: Enmity, Starpower regen, Ambush base, Snatch (?400 to ?403). Still to build, in order:
+- **E1 w25-pet** (opus medium): Ranger t3 Pet; pets take orders only from their owner; beasts and pets commanded by wisdom, summons by int (`Scripts/Command.gd`, `Behaviours/pet.gd`). Collides: Command, AI.
+- **E2 w25-field-training-dogs** (opus medium, after E1): Field Training t3 (ranger, druid, specialist tamer), the `coordinated ??` behaviour, the Dog unit (Perceptive trait, conservative Loyal; its text is cut off, floater adds an F-item). Collides: AI.gd.
+- **F w25-bonds** (opus medium, after E1/E2): a fast 20/80 bond system, subtle, built by fighting, assisting and takedowns; leaders start with bonds; Alabaster and Icor start bonded with Lancin / Nemes. Collides: Command, AI, Unit.
+- **G w25-grievance** (sonnet high, after F): Grievance for warlock, dark mage, priest, wizard: units lose bond, opposed wis check, `blurry`.
+- **H w25-wary** (opus medium; Ambush base is built): `Wary` status, Hypervigilance, Paranoia curse; Wary units cannot be ambushed (`Battle.ambushes()`).
+- **I w25-perceive** (opus medium, last): perceiving effects (units that perceive but do not understand see HP changes and emotes, not skill pop-ups); failed skills perceived by a medium wis check, only if cheap.
+Filch (Knave) has no spec: not a card (F112).
 
 ## Wave 4: the user's answers of 2026-11-19 (docs/agents/answers-2026-11-19.md; cards A to D built, ?202 to ?205)
 
@@ -66,7 +77,7 @@ The user's third batch (docs/agents/answers-2026-11-20c.md) is all built (?226 t
 Cards 1 to 7 are built (?235 to ?240); the follow-up cards (Opportunist, typing, shows_boon) are built (?246 to ?248). Run 2-3 at a time, Sonnet unless noted. One card per builder; each keeps `docs/plans/<branch>.md`. Land on `origin/main` (SKILL.md).
 
 ## Wave 18 follow-ups (the user's answers of 2026-11-23, third batch: docs/agents/answers-2026-11-23c.md)
-Names the user gave went in as-is (`--human`). Each builder keeps `docs/plans/<branch>.md` (compact) and records every guess as a question (next is 400).
+Names the user gave went in as-is (`--human`). Each builder keeps `docs/plans/<branch>.md` (compact) and records every guess as a question (next is 404).
 
 Follow-ups from the built Wave 18 batches (need nothing from the user; one builder each):
 Nothing queued: the wave 20 follow-ups are built (?327 to ?333); the open calls are under "Needs the user".
@@ -74,6 +85,7 @@ Wave 22 follow-ups (need nothing from the user; one builder each, Sonnet high; B
 
 
 ## Needs the user (not queued)
+- Wave 25 (?400 to ?403; F112 to F115): **Filch has no spec (F112); the Ambush skill now a plain blow, `directional` a marker, Backstab rank I rolling once (F113, F114); Snatch's calls: Ruffianism only in Luun's pool, no weapon no disarm, "+rank to the weapon", Plunder ?? (F115)**; all built as guessed.
 - Wave 24 (?393 to ?399; F103 to F111): **Ctrl landing on void slaying the caster with no hint (F103); one Con roll a unit a turn (F104); Starnest = the Nexus with a 4% neutral princess (F105); fog on the observer's tile only (F106); the Power Hungry "dares" rule, Starmen already oblivious (F107); the `exhausting` tag (F108); the Princess grudge and flippant 18% (F109); group AI (F110); Assault's caster not attacking, ranged never yielding, the AI never casting it, no content bearing `assault` (F111)**; all built as guessed.
 - Wave 22 follow-ups, third batch (?390 to ?392; F101, F102): **the grid opening at the highest learned tier, item-lent counted (F101); `ported` once per hop of a Starway chain (F102)**; all built as guessed.
 - Wave 22 follow-ups, second batch (?386 to ?389; F97 to F100): **the 4 px hotbar name font (F97); Wizard on the entry screen (F98); Exhaustion refusing a repeat Startile cast, no change (F99); the AI always leaving a lapsing bridge before striking (F100)**; all built as guessed.

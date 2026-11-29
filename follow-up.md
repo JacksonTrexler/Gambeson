@@ -39,6 +39,7 @@ Answered 2026-11-24: built in wave 22 as ?369 to ?378 (signal field and Stardust
 Follow-ups built 2026-11-24: ?379 to ?385 (HUD signal, Stardust arc, locked marker, mid-walk Starway, bridge fall, AI star terrain, mending from the field, bar fixes, screenshots in the scratchpad).
 Follow-ups built 2026-11-24: ?386 to ?389 (HUD polish, the repeated-cast refusal explained as Exhaustion, reach across a Starway, the AI leaving a lapsing bridge).
 Follow-ups built 2026-11-24: ?393 to ?399 (Wave 24: Ctrl to fall, the siphon check, the Nexus layout, fog ranks, tempers, group AI, Assault); open readings F103 to F111.
+Follow-ups built 2026-11-29: ?400 to ?403 (Wave 25: Enmity, Starpower regen, Ambush base and Backstab, Snatch); open readings F112 to F115.
 
 
 
@@ -134,6 +135,7 @@ Answered 2026-11-24: Assault built as ?399 (`Skills/assault.tres`, `AI.assault`,
 Best guess: keep; add a `leader` Glossary tag and one soft-strike test when next in the file.
 Ref: `Scripts/AI.gd:87`, `Scripts/HUD.gd:2181`, `Scripts/Command.gd:63`, `Scripts/Battle.gd:1873 first_time()`.
 Answer: **I like "herds" and "tempers", yeah we should be careful of that good catch, rename skill "Grudge" to "Enmity"**
+Answered 2026-11-29: built as ?400 (skill Grudge renamed Enmity; the pop-up and `vindictive` keep the word).
 **spin up a fast / 20/80 bond system. these bonds should be somewhat invisible / subtly indicated and developed through the games progression / as a means of discovering things about units and characters in a fun way. skilled leaders foment and start out with bonds. Give Alabaster and Icor bonds with any units properly associated with their faction (has faction tag "Lancin" or "Nemes"). Taking down units, fighting, and assisting units builds bonds with whoever their partners are (need not be next too eachother, but fighting side by side also builds bond). Bonds are built somewhat slowly, not as slowly as one might think though.  a lot can happen over the course of a fight. taking out a foe with a much higher BST or saving a units life is huge. use / expand table for converting adjectives into numeric modifiers, (much higher might be *2.5 or *3. Units add their bond with another unit / their commanding leader when coordinating with one another: two seasoned fighting partners rarely get in eachother's way. It works the other way too. two units with negative bond (when clocked on a wis check) will not synergize well.**
 **mid t warlock, dark mage priest, wizard skill: Grievance: select a unit, or up to rank units. selected singular unit temporarily loses bond with their teammates (scale on rank). for multiple selected units lose bond temporarily with one another (additional units dilute effect, strongest for a pair). Can be partially or fully resisted (`blurry`, close failures (within 33%) apply partial effect based on overage. Near misses (within 33% apply parital effect based on gap)), imposes difficult wis check opposed by caster's cha. This effect is only visible to units passing an easy hybrid wis/cha check, otherwise it just appears that units aren't synergizing well (X seems uninterested, X and Y aren't getting along) skill pop-ups in this case just show as mad faces / frustration emotes**
 
@@ -153,8 +155,10 @@ Answer: **I like "herds" and "tempers", yeah we should be careful of that good c
 Best guess: keep all; keep "Fusillade".
 Ref: `Scripts/Unit.gd:392 ambush_rolls`, `docs/plans/w16-ambush.md`.
 Answer: **obvious typos are always ok to correct, thank you. Stretch =? what do you mean by that? sally 20% a rank is correct, i'm just going to shorten it as +20% damage per rank going forward. I think `ambush` should be more of a base mechanic: it triggers when attacking out of concealment or a disguise and by default, grants advantage**
+Answered 2026-11-29: built as ?402 (Ambush base advantage and disguise, Sally text "+20% per rank", Backstab, `directional`).
 
 **Rogue, martial slayer mid t `directional`: Backstab: Roll damage rank times and take highest when `Ambush`ing from behind (use direciton system, whichever way a unit is facing)
+Answered 2026-11-29: built as ?402 (Backstab through `Behaviour.rolls`, tag `directional`); see F113, F114.
 
 **`Directional`
 
@@ -176,7 +180,9 @@ Answer: **obvious typos are always ok to correct, thank you. Stretch =? what do 
 **Standing calls (AI):** ?130 a unit with one toggle and no pool holding enough stays put; ?233 `AI.LOST` 0.35 (`Scripts/AI.gd:43`); ?244 `AI.BLOCKS` 3 (`:75`); ?252 `AI.STRUCK` 0.5 (`:79`); ?253 a striker counts only if it can fund its skill, AP not asked; ?246 Opportunist's "ran into" = a walk ending beside it, first active, faction not read; ?250 the react filter by the `reaction` tag; ?206 cc priced `BLOW` 5, `CC` 0.5 (`:74,76`); ?260 `HUNT_FAR` 2.0 (`:84`); ?264 `SUSPECT_TILES` 3 and stacks 3 (`Scripts/Battle.gd:244-245`); ?261 Detective observes inside `survey()`; ?217 Skeleton's AI numbers; ?238 the Disturbed soft cap leaves a low-int caster no summons; ?262 and ?255 closed by ?269. Best guess: keep all as built.
 Answer: **if it can be implemented efficiently, medium wis `perception` check on units that try and fail to use a skill on them. Passing the check generates agro / may inform true intentions of a "neutral" or "friendly unit" as if an attack or debuff attempt was made: unit caught them even if it didn't work.**
 **Rogue, specialist knave tree, martial prowess Ruffianism: t4 Snatch: adjacent only. attack unit with low damage. On a hit, impose dex contest on target. On a success target is disarmed for rank rounds (`disarm` weapon slot is disabled). add skill rank to user's weapon while opponent is disarmed this way. Disarm ends if target or an ally no further than the lower of their dex mod tiles way lands a hit on the thief.**
+Answered 2026-11-29: built as ?403 (Knave tree, Ruffianism, Snatch); calls in F115.
 **Rogue, specialist knave tree, martial prowess Ruffianism: Filch: **
+Answered 2026-11-29: no spec, not built; see F112.
 ^ thats any rogue, any unit with specialist tree: Knave, and units choosing the Ruffianism prowess
 
 **F31. Void, jumps and Hop as built (wave 18 E; see ?288).** A jump lands only where its jumper can stand (never on void unless it floats or flies); walkers keep void as enter 99; units with a jump skill leap on their approach when it brings them nearer. Hop is an innate active (1 AP, 1 Power, radius 2) rather than a trait, because a trait is always-on.
@@ -599,6 +605,7 @@ Answer: ____
 Best guess: keep as built.
 Ref: `Unit.grant_power`, `Trees/stars.tres`, `docs/plans/w22-starpower.md`.
 Answer: **Rather has the better regenerative qualities of both (can be recharged like power from items and abilities, tiles, but otherwise regenerates like Mana)**
+Answered 2026-11-29: built as ?401 (Starpower regenerates like Mana, `grant_energy` forwards to `grant_power`).
 
 **F81. The Power-skill gate and the power tag colour (wave 22; see ?373, ?375).** Tag `power` marks skills only Power can pay: a powered unit's Energy or Starpower. Plain Mana, Stamina and unpowered Energy never pay it, so Stamina never pays and no skill outside Starbuilding carries it yet. Colours: `power` keeps its orange (#f2a93b); `starpower` is teal (#26b89a, your "greenish teal"); the teal first tried for `power` is dropped.
 Best guess: keep as built.
@@ -753,6 +760,19 @@ Answer: ____
 **F111. Assault's guesses (wave 24; see ?399).** The caster directs and does not attack; picks are rank + 1 allies then rank foes, one foe is enough; ranged attacks never ask anyone to yield (they find their own tile); the yield is a flat DC 12 wis + dex mean (`hybrid` option on `Battle.check`), one success per attacker, no HUD signal; the AI never casts Assault (no worth hook); no content bears the `assault` tag yet, so sharing is latent. Cost "low cost" (4 AP, 1 Energy).
 Best guess: keep.
 Ref: `Behaviours/assault.gd`, `AI.assault`, `docs/plans/w24-assault.md`.
+Answer: ____
+
+**F112. Filch has no spec (wave 25; see ?403).** Your Filch line under "Rogue, specialist knave tree, martial prowess Ruffianism" is blank, so nothing was built; the Knave tree holds Snatch only. Best guess: wait for the text. Ref: `Trees/knave.tres`, `docs/plans/w25-snatch.md`.
+Answer: ____
+
+**F113. Ambush skill, `directional` and Backstab rank I (wave 25; see ?402).** With ambush now giving advantage by default, the Ambush skill lost its redundant `test=ambush edge=1` contingency and is a plain dex blow (1d10 a rank plus the weapon tag), adding nothing a Strike does not: what should it add? `directional` is a marker tag nothing reads: should a Glossary or HUD filter or a rule read it? Backstab rolls damage rank times, so rank I rolls once (no effect): should it be rank + 1 rolls? Best guess: keep as built until you say.
+Ref: `Skills/ambush.tres`, `Behaviours/backstab.gd`, `Behaviour.rolls`, `docs/plans/w25-ambush-base.md`.
+Answer: ____
+
+**F114. Per-rank damage text (wave 25; see ?402).** Sally's text now reads "+20% per rank" at rank I and "+60% (+20% per rank)" above; every per-rank `damage` effect (Interdict, Frenzy, Flamedance, Inner Fire, Wauaw) shows it too. Best guess: keep. Ref: `Effect.describe`. Answer: ____
+
+**F115. Snatch's calls (wave 25; see ?403).** Ruffianism is offered only in Luun's god pool (Ramut broke paladin_test's exact list); a foe with no weapon is not disarmed and nothing is rolled; "+rank to the user's weapon" is weapon rank and +rank damage on strength attacks, one Plunder per thief; the effect name `plunder` is `Plunder ??`, the stat `weapon_rank ??`; the lower of the dex mods sets how far a friend may be and still end it; the AI only foresees the disarm. Best guess: keep.
+Ref: `docs/plans/w25-snatch.md`, `Behaviours/snatch.gd`, `Unit.wielding`.
 Answer: ____
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
