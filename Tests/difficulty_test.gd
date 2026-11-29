@@ -40,7 +40,7 @@ func test_words() -> void:
 	ok(cost.keys().all(func(w): return Pricing.level_weight(StringName(w)) == cost[w]), "cost levels, old words and new, weigh what they did")
 	ok(Pricing.profile("very hard ap, light mana")[&"ap"] == 2.0 and Pricing.profile("extreme ap")[&"error"] != "" and Pricing.profile("moderate low ap")[&"error"] != "", "a profile reads the shared words; a rung with no weight is no level")
 	# who sees the knobs: very high int, 16
-	ok(Difficulty.stat_at(Modifiers.KNOB_SIGHT) == 16 and Difficulty.stat_at(&"very high") == 16 and Difficulty.stat_at(&"low") == 0, "very high is an int of 16 (the adventurer's)")
+	ok(Difficulty.stat_at(Modifiers.KNOB_SIGHT) == 16 and Difficulty.stat_at(&"very high") == 16 and Difficulty.stat_at(&"trivial") == 0, "very high is an int of 16 (the adventurer's)")
 
 
 func test_evade() -> void:

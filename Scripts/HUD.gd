@@ -2149,6 +2149,10 @@ func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 			_log("%s is setting something up" % _tag(caster))
 		return  # where, and what, is theirs to know
 	var hit: bool = roll.is_empty() or roll.hit
+	if at is Unit and not _understood(caster, skill, at):
+		_sensed(caster, skill, at, hit)
+		_flush_falls()
+		return
 	var text := "%s %s %s" % [_tag(caster), caster.skill_name(skill), Skill.roman(caster.rank(skill))]
 	if at is Unit and at != caster:
 		text += _arrow(hit) + _tag(at)
@@ -2182,6 +2186,37 @@ func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 		_log("%s investigates%s%s%s" % [_tag(l[0]), _arrow(l[1] >= l[2]), _tag(at) if at is Unit else _tag(caster),
 				_rolls(l[1], l[2] if l[3] else null)])
 	_flush_falls()
+
+
+# Whether the player's side follows caster's skill on t (docs/plans/w25-perceive.md): its own side's,
+# or one of its side that makes out the caster or t understands it (Perception.understands()). With
+# no one of its side there to see, as before: the line is the log's.
+func _understood(caster: Unit, skill: Skill, t: Unit) -> bool:
+	if known(caster):
+		return true
+	var witnessed := false
+	for o in battle.members(command.faction()):
+		if o == t or battle.read(o, caster).located() or battle.read(o, t).located():
+			if Perception.understands(o, caster, skill):
+				return true
+			witnessed = true
+	return not witnessed
+
+
+# A skill on t that none of the player's side there understands (_understood()): its name is lost on
+# them. One that perceives (Perception.perceives()) still tells t was hurt (the HP floater, as ever)
+# and roughly how: an emote over t (Perception.emote(): sick, cursed, upset).
+func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
+	var text := "%s does something%s" % [_tag(caster), (" to " + _tag(t)) if t != caster else ""]
+	if not hit:
+		_log(text + ", to no effect")
+		return
+	var word := Perception.emote(skill, t) if battle.members(command.faction()).any(Perception.perceives) else ""
+	if word:
+		text += ": %s looks %s" % ["it" if t == caster else _tag(t), word]
+		if unit_seen(t.cell) == t:
+			overlay.float_text(t, word.capitalize() + "!", FOE)
+	_log(text)
 
 
 # Logs the units that fell, after whatever felled them: a skill's line (_on_used()), else - a grip,

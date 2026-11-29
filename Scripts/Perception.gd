@@ -639,3 +639,47 @@ static func _other(b: Battle, f: Faction) -> Faction:
 
 static func _chance(o: Unit, t: Unit, field: StringName) -> float:
 	return float(absi(hash([String(o.name), String(t.name), field])) % 1000) / 1000.0
+
+
+# Understanding a skill against perceiving what it did (docs/plans/w25-perceive.md). One with int at
+# UNDERSTAND (cha for a skill tagged cha: a song, a word) follows a skill used before it: the HUD names
+# it. One that doesn't but has the wis to PERCEIVE (a dog) still tells a unit was hurt, and roughly how
+# (emote()): the skill's name is lost on it. Rungs of Difficulty's ladder (stat_at(): 8 and 12).
+const UNDERSTAND := &"low"
+const PERCEIVE := &"medium"
+# What a perceiver makes of a status it sees put on a unit, by the first tag (skill's or the status's
+# stat) found here, in this order: the user's words (sick, cursed, upset). One table, any tag may join.
+const EMOTES := [
+	[&"curse", "cursed"], [&"malevolent", "cursed"],
+	[&"rotting", "sick"], [&"asphyxia", "sick"], [&"wound", "sick"], [&"poison", "sick"],
+	[&"fear", "upset"], [&"enraptured", "upset"], [&"cc", "upset"], [&"detrimental", "upset"],
+]
+
+
+# Whether o follows `skill` as it is used (the minutiae, its name): int at UNDERSTAND, or cha there for
+# a cha skill. A unit always knows its own.
+static func understands(o: Unit, caster: Unit, skill: Skill) -> bool:
+	if o == caster:
+		return true
+	var need := Difficulty.stat_at(UNDERSTAND)
+	return o.stat(&"intelligence") >= need or (&"cha" in skill.tags and o.stat(&"charisma") >= need)
+
+
+# Whether o's senses catch what a skill did to a unit (hurt, sick, cursed, upset): wis at PERCEIVE.
+static func perceives(o: Unit) -> bool:
+	return o.stat(&"wisdom") >= Difficulty.stat_at(PERCEIVE)
+
+
+# The word a perceiver reads off t for what `skill` just put on it (EMOTES; any other status a hostile
+# skill put on: upset): "" for nothing it can name.
+static func emote(skill: Skill, t: Unit) -> String:
+	var tags: Array[StringName] = skill.tags.duplicate()
+	var put := false
+	for e in skill.effects:
+		if e in t.timed and t.timed[e].skill == skill:
+			tags.append(StringName(e.stat))
+			put = true
+	for pair in EMOTES:
+		if pair[0] in tags and (put or not skill.effects):
+			return pair[1]
+	return "upset" if put and skill.hostile else ""
