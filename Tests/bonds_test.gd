@@ -132,3 +132,10 @@ func test_shift_and_sheet() -> void:
 	var t := sheet.find_child("Tie", true, false) as Label
 	ok(t != null and t.text == Bonds.BOND_WORDS[5] % String(v(2).name), "the sheet's tie row: %s" % (t.text if t else "none"))
 	sheet.free()
+	# a dampen that costs a rung emits too (the Grievance emote); the party screen's rows come from the kept bonds
+	got.clear()
+	b.bonds.set_bond(v(1), v(2), 0.0)
+	b.bonds.dampen(v(1), v(2), -Bonds.STEP, 2)
+	ok(got.size() == 1 and got[0][2] == 0 and got[0][3] == -1, "a dampened rung: once (%s)" % [got])
+	var rows := Bonds.roster_lines({"0:1": Bonds.STEP * 2, "1:2": -Bonds.STEP * 3, "0:2": Bonds.STEP - 1}, ["Ann", "Bo", "Cy"])
+	ok(rows == ["Bo: Can't stand Cy.", "Ann: Close to Bo."], "party rows, strongest first, none under a rung: %s" % [rows])

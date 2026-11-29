@@ -106,8 +106,12 @@ func add(a: Unit, c: Unit, n: float) -> void:
 
 # A temporary change to a and c's bond for `rounds` rounds (Grievance: a negative amount). The bond itself is untouched.
 func dampen(a: Unit, c: Unit, amount: float, rounds: int) -> void:
+	var was := mod(a, c)
 	_damp = _damp.filter(func(d: Array): return d[2] > battle.turns_begun)
 	_damp.append([key(a, c), amount, battle.turns_begun + rounds * maxi(battle.order.size(), 1)])
+	var now := mod(a, c)
+	if now != was:  # a rung lost to it shows as an emote like any other shift (the lapse is quiet)
+		battle.bond_shifted.emit(a, c, was, now)
 
 
 # A skilled leader of their side (one of them, or another) has both within its reach.
@@ -248,3 +252,16 @@ func _roster_key(a: Unit, c: Unit) -> String:
 	if a == c or a not in roster or c not in roster:
 		return ""
 	return "%d:%d" % [mini(roster[a], roster[c]), maxi(roster[a], roster[c])]
+
+
+# The party screen's rows (Game.bonds, "i:j" by roster index): each pair of a rung or more either way, as "A: Close to B." (line()),
+# strongest first. Between battles nobody hides a tie, so no wis check (seen() is the battle's).
+static func roster_lines(kept: Dictionary, names: Array) -> Array:
+	var rows := []
+	for k: String in kept:
+		var ij := k.split(":")
+		var n := int(float(kept[k]) / STEP)
+		if n != 0 and ij.size() == 2 and int(ij[0]) < names.size() and int(ij[1]) < names.size():
+			rows.append([absi(n), "%s: %s" % [names[int(ij[0])], line(n, names[int(ij[1])])]])
+	rows.sort_custom(func(x: Array, y: Array): return x[0] > y[0])
+	return rows.map(func(r: Array): return r[1])

@@ -60,6 +60,13 @@ func _ready() -> void:
 		wear.text = "Outfit"
 		wear.pressed.connect(outfit.bind(i))
 		grid.add_child(wear)
+	var names := Game.roster.map(func(d: Dictionary): return str(d.get("name", "?")))
+	for row: String in Bonds.roster_lines(Game.bonds, names):  # the ties kept between battles (Game.bonds)
+		var tie := Label.new()
+		tie.name = &"Tie"
+		tie.text = row
+		tie.modulate = Color(1, 1, 1, 0.7)
+		col.add_child(tie)
 	var done := Button.new()
 	done.name = &"Done"
 	done.text = "Done"
