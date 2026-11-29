@@ -1149,10 +1149,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		contested.emit(caster, target, mine, vs.theirs.total)
 		if not vs.won:  # the caster wins ties
 			_lose_cover(caster)
-			if read(target, caster).located():
-				suspect(target, caster)  # it felt something try
 			_miss(acts)
-			_caught(caster, skill, target)
+			_caught(caster, skill, target, read(target, caster).located())  # saving, it felt something try: caught without a roll
 			used.emit(caster, skill, target, 0)
 			return true
 		saved_against = mine
@@ -1384,11 +1382,13 @@ func _miss(c: Behaviour.Cast) -> void:
 # the caster's side, makes one medium wis check (Perception.PERCEIVE's rung) to catch the try. Passing,
 # it holds it against the caster as a blow landed (Unit.wrongs: a vindictive one's grudge) and grows a
 # stack more suspicious of it (suspect()): a caster posing as a friend or a neutral shows what it meant.
-func _caught(caster: Unit, skill: Skill, t: Unit) -> void:
-	if not skill.hostile or t == caster or not t.is_alive() or Faction.friends(t.faction, caster.faction):
+# felt: it caught it already, no roll (a save passed against a caster it makes out).
+func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
+	if t == caster or not t.is_alive() or Faction.friends(t.faction, caster.faction) or not (skill.hostile or felt):
 		return
-	if check(t, &"wisdom", null, Difficulty.dc(Perception.PERCEIVE)).won:
-		caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
+	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.PERCEIVE)).won:
+		if skill.hostile:
+			caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
 		suspect(t, caster)
 
 
