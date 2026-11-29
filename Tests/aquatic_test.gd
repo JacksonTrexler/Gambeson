@@ -76,6 +76,7 @@ func test_rake_trusting() -> void:
 	var rake: Skill = load("res://Skills/rake.tres")
 	stage(nemes, {siren: Vector2i(5, 3), v(1): Vector2i(5, 4)})
 	siren.strength = 40  # it hits
+	v(1).wisdom = 1  # it never doubts the Siren mid-test (a doubt would end the betrayal on a later blow, by whichever dice the roll drew: a disguised Siren now ambushes, at advantage)
 	var raked := func() -> int:
 		b.rng.seed = 11
 		soak(v(1))

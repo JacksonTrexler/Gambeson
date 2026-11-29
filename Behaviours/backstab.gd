@@ -24,5 +24,5 @@ func describe(rank: int) -> String:
 
 func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
-	return "A blow that is an %s from its target's %s rolls its damage dice {r:%d} time%s and keeps the highest" % [
+	return "A blow that is an %s from its target's %s takes the best of {r:%d} draw%s of its damage dice" % [
 			Glossary.term(&"ambush"), Glossary.term(&"rear", "rear"), n, "" if n == 1 else "s"]
