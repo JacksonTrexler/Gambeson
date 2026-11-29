@@ -1,6 +1,6 @@
 extends Behaviour
 
-# Pet: its caster calls the beast its ground suits (Battle.form_for() among PETS, by the tile alone, no
+# Pet: its caster calls the beast its ground suits (kind_for(): a Dog on tall grass, else Battle.form_for() among PETS, by the tile alone, no
 # biome asked) to its side, beside it: a unit of that kind at its rank (level), its keeper's (Unit.keeper,
 # Unit.pet) - it takes orders only from its keeper, and anyone else orders it through the keeper
 # (Command.via()), by the keeper's wisdom (Command.stat_for(): a beast). Recast with the pet out, it's
@@ -11,8 +11,19 @@ extends Behaviour
 const PETS := {
 	&"rabbit": preload("res://Scenes/rabbit.tscn"), &"squirrel": preload("res://Scenes/squirrel.tscn"),
 	&"mole": preload("res://Scenes/mole.tscn"), &"wisp": preload("res://Scenes/wisp.tscn"),
-	&"pike": preload("res://Scenes/pike.tscn"),
+	&"pike": preload("res://Scenes/pike.tscn"), &"dog": preload("res://Scenes/dog.tscn"),
 }
+# Ground a dog hunts on (tile tags): checked before Battle.FORMS, so tall grass calls a Dog where plain
+# grass calls a Rabbit. A dog isn't a Beastshape form.
+const DOG_GROUND: Array[StringName] = [&"tall"]
+
+
+# The pet kind this caster's ground calls (a PETS key), or &"" for none.
+static func kind_for(b: Battle, u: Unit) -> StringName:
+	if DOG_GROUND.any(func(t: StringName): return t in u.ground):
+		return &"dog"
+	var f := b.form_for(u, PETS.keys())
+	return &"" if f.is_empty() else f[0]
 
 
 # Its pet, alive, on the map or dismissed; null for none.
@@ -27,7 +38,7 @@ static func out(u: Unit) -> bool:
 
 # One out (to dismiss) or dismissed (to call back), or ground some pet thrives on.
 func fits(b: Battle, caster: Unit, _target: Unit) -> bool:
-	return pet_of(caster) != null or not b.form_for(caster, PETS.keys()).is_empty()
+	return pet_of(caster) != null or kind_for(b, caster) != &""
 
 
 func unfit() -> String:
@@ -49,10 +60,10 @@ func apply(c: Cast) -> void:
 		c.battle.stow(p)
 		return
 	if p == null:
-		var f := c.battle.form_for(u, PETS.keys())
-		if f.is_empty():
+		var f := kind_for(c.battle, u)
+		if f == &"":
 			return
-		p = (PETS[f[0]] as PackedScene).instantiate()
+		p = (PETS[f] as PackedScene).instantiate()
 		p.level = c.impact_rank()
 		p.keeper = u
 	if c.battle.bring(p, u.faction, u.cell) == null:

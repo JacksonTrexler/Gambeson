@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/alabaster.tscn" id="u_alabaster"]
 [ext_resource type="PackedScene" path="res://Scenes/icor.tscn" id="u_icor"]
 [ext_resource type="PackedScene" path="res://Scenes/villager.tscn" id="u_villager"]
+[ext_resource type="PackedScene" path="res://Scenes/dog.tscn" id="u_dog"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_meadows"]
 texture = ExtResource("2_tiles")
@@ -91,6 +92,9 @@ with_player = true
 cell = Vector2i(-1, -1)
 faction = ExtResource("5_lancin")
 with_player = true
+
+[node name="Dog" parent="Battle/Units" instance=ExtResource("u_dog")]
+cell = Vector2i(0, 2)
 
 [node name="Meadows" type="Node" parent="Battle"]
 script = ExtResource("4_meadows")

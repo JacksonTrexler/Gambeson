@@ -39,3 +39,20 @@ func test_pet() -> void:
 	var own := Command.new(b, v(1))
 	ok(own.via(p) == null and own.can_order(p) and own.cha_for(p) == v(1).mod(&"wisdom"), "its keeper orders it itself, by its wisdom")
 	ok(pet.describe(2).contains("only from it"), pet.describe(2))
+
+
+# A Dog is a Pet option: tall grass calls one (before the Beastshape forms: plain grass still a Rabbit),
+# a plain Dog unit kept by its caster; the Meadows scene has one.
+func test_dog_pet() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(1, 5)})
+	v(1).learned.append(slot(pet, 1)); roomy(v(1)); v(1).sync_bar()
+	v(1).ground = [&"grass", &"shrubbery", &"tall"] as Array[StringName]
+	ok(b.cast(v(1), pet, v(1)), "tall grass casts")
+	var d := v(1).pet
+	ok(d != null and d.name.begins_with("Dog") and d.has_tag(&"beast") and d.keeper == v(1) and b.units.values().has(d), "a Dog, kept by it, on the map")
+	var m: Node = load("res://Scenes/meadows.tscn").instantiate()
+	var found := false
+	for u in m.get_node("Battle/Units").get_children():
+		found = found or u.name == "Dog"
+	m.free()
+	ok(found, "the Meadows scene has a Dog")
