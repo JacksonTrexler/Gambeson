@@ -17,6 +17,7 @@ const SLOTS := ["weapon", "armor", "trinket"]
 var unit: Unit
 var between := false  # a roster member's between battles (PartyPanel): nothing to restore yet, so a potion can't be used - a Heart still can
 var ap_of := func(_it: Item, _u: Unit) -> float: return 0.0  # AP an item takes its unit to put on or use now (HUD: Battle.item_ap())
+var ties := func(_u: Unit) -> Array: return []  # the bonds u's viewer makes out, as lines (HUD: Bonds.line())
 var _column: VBoxContainer
 
 
@@ -61,6 +62,10 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.text = Glossary.rich(bio)
 		_column.add_child(l)
+	for line: String in ties.call(u) if r == null else []:
+		var t := _muted(line)
+		t.name = "Tie"
+		_column.add_child(t)
 	for slot in (SLOTS + u.plate_slots()) if r == null else []:
 		var it: Item = u.get(slot)
 		var row := HBoxContainer.new()

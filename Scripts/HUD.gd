@@ -399,6 +399,8 @@ func _ready() -> void:
 	battle.discovered.connect(_on_discovered)
 	battle.wary_passed.connect(_on_wary)
 	battle.strained.connect(_on_strained)
+	battle.bond_shifted.connect(_on_bond_shifted)
+	sheet.ties = func(u: Unit) -> Array: return _ties(u)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
 	battle.vanished.connect(_on_vanished)
@@ -1822,6 +1824,24 @@ func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
 	for u in units:
 		if unit_seen(u.cell) == u:
 			overlay.float_text(u, Perception.EMOTE_MAD.capitalize() + "!", FOE)
+
+
+# u's bonds the leader makes out (Bonds.seen()), as the card and the sheet word them.
+func _ties(u: Unit) -> Array:
+	var out := []
+	for p: Array in battle.bonds.seen(command.leader, u):
+		out.append(Bonds.line(p[1], _name(p[0])))
+	return out
+
+
+# A pair's bond moved a rung (Battle.bond_shifted): where the leader makes the bond out (Bonds.seen()), an emote over each of them seen.
+func _on_bond_shifted(a: Unit, c: Unit, was: int, now: int) -> void:
+	var word := Bonds.emote(was, now)
+	if word == "" or not battle.bonds.seen(command.leader, a).any(func(p: Array): return p[0] == c):
+		return
+	for u in [a, c]:
+		if unit_seen(u.cell) == u:
+			overlay.float_text(u, word.capitalize() + "!", FRIEND if now > 0 else FOE)
 
 
 func _on_unmasked(by: Unit, of: Variant, was: Read) -> void:
@@ -3455,8 +3475,8 @@ func _info(u: Unit) -> Dictionary:
 		info.note = (info.note + "\n" if info.note else "") + "Claims to be doing %s." % r.boon.to_lower()
 	if r.temper:
 		info.note = (info.note + "\n" if info.note else "") + "Seems %s." % r.temper
-	for p: Array in battle.bonds.seen(command.leader, u):  # a bond the leader makes out (an easy wis check: Bonds.seen())
-		info.note = (info.note + "\n" if info.note else "") + Bonds.BOND_WORDS[clampi(p[1], -3, 3) + 3] % _name(p[0])
+	for line: String in _ties(u):  # a bond the leader makes out (an easy wis check: Bonds.seen())
+		info.note = (info.note + "\n" if info.note else "") + line
 	if r.intention or not r.strategy.is_empty():
 		info.note = (info.note + "\n" if info.note else "") + "Intends to %s%s." % [r.intention.to_lower() if r.intention else "fight",
 				"; goes for the %s" % " and ".join(r.strategy) if not r.strategy.is_empty() else ""]

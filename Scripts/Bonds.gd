@@ -34,6 +34,10 @@ const SWORN := 50.0  # two
 # How the card puts a bond of -3..3 rungs (seen(): never 0).
 const BOND_WORDS := ["Can't stand %s.", "At odds with %s.", "Doesn't get on with %s.", "", "Gets on with %s.", "Close to %s.", "Devoted to %s."]
 
+# What a viewer reads of a pair whose bond just moved a rung away from 0 (Battle.bond_shifted -> HUD float): by the new rung, -3..3
+# (the user: "hints through emotes"; loving/friendly up, mad/frustrated down). A rung back toward 0 shows nothing.
+const EMOTES := ["mad", "mad", "frustrated", "", "friendly", "friendly", "loving"]
+
 var battle: Battle
 var _bond: Dictionary[String, float] = {}  # pair key (key()) -> bond
 var _damp: Array = []  # [key, amount, until: battle.turns_begun] (dampen())
@@ -92,8 +96,12 @@ func add(a: Unit, c: Unit, n: float) -> void:
 	if n > 0.0 and fomented(a, c):
 		n *= FOMENT
 	var k := key(a, c)
+	var was := int(_bond.get(k, 0.0) / STEP)
 	_bond[k] = clampf(_bond.get(k, 0.0) + n, -MAX, MAX)
 	_keep(a, c)
+	var now := int(_bond[k] / STEP)
+	if now != was:
+		battle.bond_shifted.emit(a, c, was, now)
 
 
 # A temporary change to a and c's bond for `rounds` rounds (Grievance: a negative amount). The bond itself is untouched.
@@ -201,6 +209,16 @@ func seen(viewer: Unit, u: Unit) -> Array:
 		if viewer == u or viewer == o or Battle.luck(pair + [viewer.name]) < Battle.odds(viewer, &"wisdom", null, Difficulty.dc(&"easy")):
 			out.append([o, int(n / STEP)])
 	return out
+
+
+# The card's / sheet's words for a bond of `rungs` with a unit called `who` ("" for none).
+static func line(rungs: int, who: String) -> String:
+	return BOND_WORDS[clampi(rungs, -3, 3) + 3] % who if rungs != 0 else ""
+
+
+# The emote for a bond going from rung `was` to `now`: "" when it moved toward 0.
+static func emote(was: int, now: int) -> String:
+	return EMOTES[clampi(now, -3, 3) + 3] if absi(now) > absi(was) else ""
 
 
 func of_key(k: String) -> float:

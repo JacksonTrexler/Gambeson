@@ -112,3 +112,23 @@ func seen(viewer: Unit, u: Unit, o: Unit) -> int:
 		if p[0] == o:
 			return p[1]
 	return 0
+
+
+# A rung crossed emits Battle.bond_shifted once (not within a rung); the emote word goes by direction; the sheet's tie row words it.
+func test_shift_and_sheet() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3)})
+	var got := []
+	b.bond_shifted.connect(func(x: Unit, y: Unit, was: int, now: int): got.append([x, y, was, now]))
+	b.bonds.add(v(1), v(2), Bonds.STEP - 1)
+	ok(got.is_empty(), "within a rung: no signal")
+	b.bonds.add(v(1), v(2), 1.0)
+	ok(got.size() == 1 and got[0][2] == 0 and got[0][3] == 1, "a rung up: once (%s)" % [got])
+	ok(Bonds.emote(0, 1) == "friendly" and Bonds.emote(1, 2) == "friendly" and Bonds.emote(2, 3) == "loving" and Bonds.emote(0, -1) == "frustrated" \
+			and Bonds.emote(-1, -2) == "mad" and Bonds.emote(2, 1) == "", "emote words by rung and direction")
+	b.bonds.set_bond(v(1), v(2), Bonds.STEP * 2)
+	var sheet := CharacterSheet.new()
+	sheet.ties = func(u: Unit) -> Array: return b.bonds.seen(v(1), u).map(func(p: Array): return Bonds.line(p[1], String(p[0].name)))
+	sheet.open(v(1), false)
+	var t := sheet.find_child("Tie", true, false) as Label
+	ok(t != null and t.text == Bonds.BOND_WORDS[5] % String(v(2).name), "the sheet's tie row: %s" % (t.text if t else "none"))
+	sheet.free()
