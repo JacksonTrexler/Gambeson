@@ -825,6 +825,13 @@ func _passed(u: Unit) -> void:
 			h[0].passed(self, o, h[1], u)
 
 
+# A number in [0, 1) fixed by `key` (unit names, a skill's name, a field: never an instance id, which moves with every earlier
+# allocation, so a seeded fight would play out differently run to run): the die a check that must not be rolled (the HUD asks every
+# frame) is weighed against. Rolls proper go through Battle.rng (docs/plans/w26-rng.md).
+static func luck(key: Array) -> float:
+	return float(hash(key.map(func(k: Variant) -> String: return str(k))) % 1000) / 1000.0
+
+
 # The chance (0-1) `a` wins check(a, stat, b, against, o), without rolling.
 static func odds(a: Unit, stat: Variant, b: Unit, against: Variant, o := {}) -> float:
 	var s := sides(a, stat, b, against, o)
