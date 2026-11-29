@@ -24,4 +24,6 @@ New: `ambush_test.test_base_advantage` (table seam + disguise), `Tests/backstab_
 Mutations: attack_check +1 off -> 5 fail; disguise term off -> 2 fail; Backstab rolls 1 -> 6 fail; needs only ambush (no rear) -> 2 fail. All reverted.
 
 ## As built
-(see git log; suite line in the report)
+Suite 12026 checks, 0 failed (1112 tests; start 11953/1108). skill.py check, mechanic.py check ok; launch log clean (only 'resources still in use').
+Also changed: `Tests/aquatic_test.test_rake_trusting` (v(1).wisdom=1: a disguised Siren now ambushes at advantage, drawing different dice, so a doubt check could end the betrayal mid-test); Util/skill.py HOOKS gains `rolls`; Backstab text avoids the word 'rolls' (glossary_test).
+Questions: Ambush skill now adds nothing over a plain blow (what should it?); `directional` is a marker only; Backstab I = 1 draw (rank+1?); per-rank damage text now shows on 5 other skills.
