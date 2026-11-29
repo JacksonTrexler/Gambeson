@@ -224,3 +224,22 @@ func test_flirty_supports_fancied() -> void:
 	v(2).faction = lancin
 	v(3).learned.pop_back(); v(3).sync_bar()
 	v(3).refresh()
+
+
+# The Dog (Scenes/dog.tscn): a beast, Loyal, Perceptive (its rank on checks to observe and scrutinize: survey, inquire).
+# Loyal (AI._orders()): goes for whom its leader (or keeper) struck or goes for, and whoever last struck it; nothing in sight, keeps up.
+func test_dog_loyal() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2), v(4): Vector2i(4, 4)})
+	var d := b.bring(load("res://Scenes/dog.tscn").instantiate(), lancin, Vector2i(1, 6))
+	var p: Skill = load("res://Skills/perceptive.tres")
+	ok(d.has_tag(&"beast") and d.temper() == &"loyal" and d.traits().has(p), "a beast, Loyal, Perceptive")
+	ok(d.check_bonus(&"wisdom", &"offensive", [&"inquire"] as Array[StringName]) == 1 and d.check_bonus(&"wisdom", &"offensive", [&"survey"] as Array[StringName]) == 1
+			and d.check_bonus(&"wisdom", &"offensive") == 0, "Perceptive I: +1 to inquire and survey checks, nothing else")
+	ok(AI._orders(d, v(3)) == 0.0 and AI._orders(d, v(4)) == 0.0, "no leader: no one in particular")
+	d.keeper = v(1)
+	v(3).last_hit_by = v(1); v(1).last_hit_by = v(4)
+	ok(AI._orders(d, v(3)) == AI.ORDERED and AI._orders(d, v(4)) == AI.ORDERED, "its keeper's: whom it struck, and whoever struck it")
+	v(3).last_hit_by = null; v(1).last_hit_by = null
+	stage(lancin, {v(1): v(1).cell, d: d.cell})  # the foes off the map
+	AI.act(b, d)
+	ok(Command.tiles(d.cell, v(1).cell) <= 1, "no foe about: at its keeper's side")
