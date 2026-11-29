@@ -44,3 +44,16 @@ func test_coordinated() -> void:
 	var log := AI.act(b, v(2))
 	ok(Command.tiles(v(2).cell, v(4).cell) <= 1, "its keeper struck v(4): it goes for it, past the nearer v(3): %s" % [log])
 	ok(field_training.describe(2).contains("coordinate"), field_training.describe(2))  # data: the coordinates stat says it (Effect)
+
+
+# The Druid's seam: Sylvan offers Pet (after First Aid) and Field Training behind it, so a Druid's own pet coordinates.
+func test_druid_pet() -> void:
+	var sylvan: SkillRoot = load("res://Trees/sylvan.tres")
+	var pet: Skill = load("res://Skills/pet.tres")
+	ok(sylvan.depth(pet) == 3 and sylvan.depth(field_training) == 4, "Sylvan: Pet, then Field Training after it")
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(8, 6)})
+	v(1).learned.append(slot(pet, 1)); v(1).learned.append(slot(field_training, 2)); roomy(v(1)); v(1).sync_bar()
+	v(1).ground = [&"grass"] as Array[StringName]
+	ok(b.cast(v(1), pet, v(1)) and v(1).pet != null and v(1).pet.keeper == v(1), "a Druid's Pet comes, kept by it")
+	var p := v(1).pet
+	ok(p.partner() == v(1) and p.temper() == &"coordinated", "Field Training on it: coordinated within rank tiles")

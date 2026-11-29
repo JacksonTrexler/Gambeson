@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://Skills/snare.tres" id="s_snare"]
 [ext_resource type="Resource" path="res://Skills/barkskin.tres" id="s_barkskin"]
 [ext_resource type="Resource" path="res://Skills/draw_from_the_land.tres" id="s_draw_from_the_land"]
+[ext_resource type="Resource" path="res://Skills/pet.tres" id="s_pet"]
 [ext_resource type="Resource" path="res://Skills/field_training.tres" id="s_field_training"]
 
 [sub_resource type="Resource" id="Branch_regeneration_pulse"]
@@ -33,13 +34,19 @@ after = Array[ExtResource("skill")]([ExtResource("s_first_aid")])
 script = ExtResource("branch")
 skill = ExtResource("s_draw_from_the_land")
 after = Array[ExtResource("skill")]([ExtResource("s_snare")])
+
+[sub_resource type="Resource" id="Branch_pet"]
+script = ExtResource("branch")
+skill = ExtResource("s_pet")
+after = Array[ExtResource("skill")]([ExtResource("s_first_aid")])
+
 [sub_resource type="Resource" id="Branch_field_training"]
 script = ExtResource("branch")
 skill = ExtResource("s_field_training")
-after = Array[ExtResource("skill")]([ExtResource("s_first_aid")])
+after = Array[ExtResource("skill")]([ExtResource("s_pet")])
 
 [resource]
 script = ExtResource("root")
 name = "Sylvan"
 tag = &"magical"
-branches = Array[ExtResource("branch")]([SubResource("Branch_regeneration_pulse"), SubResource("Branch_first_aid"), SubResource("Branch_snare"), SubResource("Branch_barkskin"), SubResource("Branch_draw_from_the_land"), SubResource("Branch_field_training")])
+branches = Array[ExtResource("branch")]([SubResource("Branch_regeneration_pulse"), SubResource("Branch_first_aid"), SubResource("Branch_snare"), SubResource("Branch_barkskin"), SubResource("Branch_draw_from_the_land"), SubResource("Branch_pet"), SubResource("Branch_field_training")])
