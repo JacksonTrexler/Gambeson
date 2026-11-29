@@ -455,7 +455,7 @@ var _seen_sig := -1  # _skill_sig() when _seen was last brought up to date (sync
 static var auto_equip := true  # Settings: new skills, and skills for new slots, go on the bar by themselves (HUD sets it from Prefs)
 var hearts_used := 0  # hearts spent getting back up this battle
 var reviving := false  # down at 0 HP with a heart spent: it gets up as the turn ends (Battle._on_downed())
-var dbno: Downed.State  # Downed, down but not out (a Downed skill on its last life: Tenacity, Grudge): its rounds left and what it has done since; null while it isn't
+var dbno: Downed.State  # Downed, down but not out (a Downed skill on its last life: Tenacity, Enmity): its rounds left and what it has done since; null while it isn't
 var endurance := 0  # Recovery Endurance (RE): recoveries it takes before it bites (Scripts/RecoveryEndurance.gd); may run below 0
 var burnt := {}  # pool (&"hp", &"energy" or a Reserve) -> max it has lost to Recovery Endurance's rule, for good (refit(), pools())
 var fury_acts := 0  # skill uses this turn while helpless, under a permit (Mindless Fury: its rank a turn; stopped())
@@ -4289,7 +4289,7 @@ func pay_for(s: Skill, cut := 0.0) -> bool:
 	paid_for = s
 	paid_with = fund
 	if dbno:
-		dbno.acted += 1  # Downed: a skill use against its allowance (Grudge)
+		dbno.acted += 1  # Downed: a skill use against its allowance (Enmity)
 	_count_fury()
 	var wear := Exhaustion.Wear.new()
 	wear.skill = s

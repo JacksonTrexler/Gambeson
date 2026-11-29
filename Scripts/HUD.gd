@@ -3436,7 +3436,7 @@ func _card_info() -> Dictionary:
 
 
 # Its hearts, if it has any: how many lives it has left, and whether it's down. And whether it's Downed
-# (down but not out): the rounds it has left, and for one that fights on (Grudge) the skill uses left
+# (down but not out): the rounds it has left, and for one that fights on (Enmity) the skill uses left
 # to it and the melee attack it owes this round.
 func _heart_chips(u: Unit, chips: Array) -> void:
 	if u.reviving:

@@ -11,7 +11,7 @@ melee = true
 
 [resource]
 script = ExtResource("1_skill")
-name = "Grudge"
+name = "Enmity"
 passive = true
 tags = Array[StringName]([&"martial", &"con", &"offensive"])
 classes = Array[StringName]([&"berserker"])

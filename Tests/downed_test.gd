@@ -3,11 +3,11 @@ extends Test
 # Downed, down but not out (Scripts/Downed.gd): on its last life, a unit with a Downed skill taken to
 # 0 HP lingers for rank rounds (its side's turns), its HP running below 0 as far as 20% x rank of its
 # max - past that it dies at once; healed above 0 it's saved (Battle.rescued()), and it dies as its
-# last round ends. Tenacity (Adventurer, Fighter): helpless meanwhile. Grudge (Berserker): it goes on
+# last round ends. Tenacity (Adventurer, Fighter): helpless meanwhile. Enmity (Berserker): it goes on
 # acting, but dies of more than rank skill uses, or of a round without a melee attack. Hearts first.
 
 var tenacity: Skill = load("res://Skills/tenacity.tres")
-var grudge: Skill = load("res://Skills/grudge.tres")
+var enmity: Skill = load("res://Skills/enmity.tres")
 var first_aid: Skill = load("res://Skills/first_aid.tres")
 
 
@@ -133,21 +133,21 @@ func test_channel() -> void:
 	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(8, 6)})
 	var metea: Skill = load("res://Skills/metea.tres")
 	give(v(3), tenacity, 1)
-	give(v(4), grudge, 1)
+	give(v(4), enmity, 1)
 	for u in [v(3), v(4)]:
 		u.channel = Unit.Channel.new(metea, Vector2i(2, 2))
 		u.damage(999)
 	ok(v(3).helpless() and v(3).channel == null, "Tenacity: down and helpless, its channel ends")
-	ok(v(4).dbno != null and not v(4).helpless() and v(4).channel != null, "Grudge: down but still acting, it keeps it")
+	ok(v(4).dbno != null and not v(4).helpless() and v(4).channel != null, "Enmity: down but still acting, it keeps it")
 
 
-func test_grudge_actions() -> void:
+func test_enmity_actions() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(1, 1), v(3): Vector2i(5, 3), v(4): Vector2i(8, 6)})
-	give(v(3), grudge, 2)
+	give(v(3), enmity, 2)
 	v(1).armor = bulwark()
 	var got := told()
 	v(3).hit(999.0, [], v(1))
-	ok(v(3).dbno != null and not v(3).helpless() and v(3).dbno.spare() == 2, "Grudge II: down, but it goes on acting - 2 skill uses to spare")
+	ok(v(3).dbno != null and not v(3).helpless() and v(3).dbno.spare() == 2, "Enmity II: down, but it goes on acting - 2 skill uses to spare")
 	b.end_turn()
 	ok(not b.travel(v(3), Vector2i(6, 3)).is_empty() and not b.travel(v(3), Vector2i(5, 3)).is_empty() and v(3).dbno != null and v(3).dbno.acted == 0, "walking is no action (%d)" % v(3).hp)
 	v(3).refresh()
@@ -158,10 +158,10 @@ func test_grudge_actions() -> void:
 	ok(b.cast(v(3), strike, v(1)) and not v(3).is_alive() and got[-1] == [v(3), &"actions"], "one more is done, and it dies at once (%s)" % [got])
 
 
-func test_grudge_melee() -> void:
+func test_enmity_melee() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(1, 1), v(3): Vector2i(5, 3), v(4): Vector2i(5, 4)})
-	give(v(3), grudge, 3)
-	give(v(4), grudge, 3)
+	give(v(3), enmity, 3)
+	give(v(4), enmity, 3)
 	v(1).armor = bulwark()
 	var got := told()
 	v(3).damage(999)
@@ -216,12 +216,12 @@ func test_skills() -> void:
 		u.skill_points = 5
 	ok(tenacity in fighter.options()[&"class"] and tenacity in shrike.options()[&"class"], "Tenacity: on offer to a Fighter and an Adventurer")
 	ok(fighter.unlock(tenacity) and shrike.unlock(tenacity) and Downed.slot_of(fighter) != null, "they learn it")
-	ok(brute.missing(grudge) == "" and brute.tier(grudge) == 1 and brute.unlock(grudge) and Downed.slot_of(brute).skill == grudge, "Grudge: a Berserker's, low on Fury (%s)" % brute.missing(grudge))
-	ok(fighter.missing(grudge) != "" and tenacity.passive and grudge.passive and not tenacity.ai and not grudge.ai, "nobody else's (%s)" % fighter.missing(grudge))
+	ok(brute.missing(enmity) == "" and brute.tier(enmity) == 1 and brute.unlock(enmity) and Downed.slot_of(brute).skill == enmity, "Enmity: a Berserker's, low on Fury (%s)" % brute.missing(enmity))
+	ok(fighter.missing(enmity) != "" and tenacity.passive and enmity.passive and not tenacity.ai and not enmity.ai, "nobody else's (%s)" % fighter.missing(enmity))
 	var t := tenacity.describe(2)
 	ok("Downed instead of dying, for 2 rounds: helpless" in t and "as far as 40% of its max HP" in t and "Healed above 0 HP it is saved" in t, "Tenacity II described: %s" % t)
-	var g := grudge.describe(3)
-	ok("for 3 rounds: it goes on acting" in g and "more than 3 skills" in g and "without a melee attack" in g, "Grudge III described: %s" % g)
+	var g := enmity.describe(3)
+	ok("for 3 rounds: it goes on acting" in g and "more than 3 skills" in g and "without a melee attack" in g, "Enmity III described: %s" % g)
 	ok(Glossary.name_of(&"downed") == "Downed", "a glossary term")
 
 
@@ -236,15 +236,15 @@ func test_ai_finishes_last() -> void:
 	ok(v(3).dbno != null and log.any(func(l: String): return "on Villager3" in l) or not v(3).is_alive(), "only the helpless one left: it goes over and finishes it (%s)" % [log])
 
 
-func test_ai_grudge() -> void:
+func test_ai_enmity() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(1, 1), v(3): Vector2i(5, 3), v(4): Vector2i(8, 6)})
-	give(v(3), grudge, 2)
-	give(v(4), grudge, 1)
+	give(v(3), enmity, 2)
+	give(v(4), enmity, 1)
 	v(1).armor = bulwark()
 	v(3).damage(999)
 	b.end_turn()
 	var log := AI.act(b, v(3))
-	ok(Battle.next_to(v(3).cell, v(1).cell) and v(3).dbno != null and v(3).dbno.meleed and v(3).dbno.acted in [1, 2], "Downed under Grudge, on its own: it closes in and strikes, within its allowance (%s)" % [log])
+	ok(Battle.next_to(v(3).cell, v(1).cell) and v(3).dbno != null and v(3).dbno.meleed and v(3).dbno.acted in [1, 2], "Downed under Enmity, on its own: it closes in and strikes, within its allowance (%s)" % [log])
 	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(1, 1), v(4): Vector2i(5, 3)})
 	v(4).damage(999)
 	b.end_turn()
@@ -268,11 +268,11 @@ func test_hud() -> void:
 	var text: String = h.log_box.get_parsed_text()
 	ok("Villager2 is saved" in text and "XP for saving" in text and not h._info(v(2)).chips.any(func(c): return c[0].begins_with("Downed")), "saved, with the XP for it: %s" % text)
 	v(2).learned.clear(); v(2).sync_bar()
-	give(v(2), grudge, 2)
+	give(v(2), enmity, 2)
 	v(2).hit(999.0, [], v(3))
 	v(2).dbno.fresh = false
 	var chips: Array = h._info(v(2)).chips.map(func(c): return c[0])
-	ok("Downed: 2 rounds left" in chips and "2 skill uses left" in chips and "Owes a melee attack" in chips, "under Grudge: what it has left, and owes (%s)" % [chips])
+	ok("Downed: 2 rounds left" in chips and "2 skill uses left" in chips and "Owes a melee attack" in chips, "under Enmity: what it has left, and owes (%s)" % [chips])
 	v(2).damage(999)
 	await tree.process_frame
 	text = h.log_box.get_parsed_text()

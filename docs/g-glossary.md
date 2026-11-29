@@ -13,3 +13,15 @@ The faction (a republic; Center was its capital). Lancin Proper is the part of L
 ## Lancela
 
 The city in Lancin Proper that is now Lancin's seat of power.
+
+## Healing and the schools of magic
+
+Doctors, Mages and Wizards should be able to use magic to heal in theory: it used to be a component of White Magic and Green Magic. Proud gods seem to have used their domain to restrict access to devout divine practitioners, though nobody really knows why. [user 2026-11-29]
+
+## White Magic
+
+Once a healing school: its spells mended flesh and bone with radiant light. Knowledge oriented White Mage monasteries have since fallen into disrepair, and what White Magic spells should have mended flesh and bone with radiant light now only burn and agitate. [user 2026-11-29]
+
+## Green Magic
+
+Once, with White Magic, a component of magical healing for Doctors, Mages and Wizards; now restricted by the gods' domains to devout divine practitioners. [user 2026-11-29]

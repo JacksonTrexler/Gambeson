@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="skill"]
 [ext_resource type="Resource" path="res://Skills/second_wind.tres" id="s_second_wind"]
 [ext_resource type="Resource" path="res://Skills/frenzy.tres" id="s_frenzy"]
-[ext_resource type="Resource" path="res://Skills/grudge.tres" id="s_grudge"]
+[ext_resource type="Resource" path="res://Skills/enmity.tres" id="s_enmity"]
 [ext_resource type="Resource" path="res://Skills/stamina.tres" id="s_stamina"]
 [ext_resource type="Resource" path="res://Skills/mindless_fury.tres" id="s_mindless_fury"]
 
@@ -13,9 +13,9 @@
 script = ExtResource("branch")
 skill = ExtResource("s_second_wind")
 
-[sub_resource type="Resource" id="Branch_grudge"]
+[sub_resource type="Resource" id="Branch_enmity"]
 script = ExtResource("branch")
-skill = ExtResource("s_grudge")
+skill = ExtResource("s_enmity")
 
 [sub_resource type="Resource" id="Branch_frenzy"]
 script = ExtResource("branch")
@@ -25,7 +25,7 @@ after = Array[ExtResource("skill")]([ExtResource("s_second_wind")])
 [sub_resource type="Resource" id="Branch_mindless_fury"]
 script = ExtResource("branch")
 skill = ExtResource("s_mindless_fury")
-after = Array[ExtResource("skill")]([ExtResource("s_grudge"), ExtResource("s_frenzy")])
+after = Array[ExtResource("skill")]([ExtResource("s_enmity"), ExtResource("s_frenzy")])
 needs = 3
 
 [sub_resource type="Resource" id="Branch_stamina"]
@@ -36,4 +36,4 @@ skill = ExtResource("s_stamina")
 script = ExtResource("root")
 name = "Fury"
 tag = &"martial"
-branches = Array[ExtResource("branch")]([SubResource("Branch_second_wind"), SubResource("Branch_grudge"), SubResource("Branch_frenzy"), SubResource("Branch_mindless_fury"), SubResource("Branch_stamina")])
+branches = Array[ExtResource("branch")]([SubResource("Branch_second_wind"), SubResource("Branch_enmity"), SubResource("Branch_frenzy"), SubResource("Branch_mindless_fury"), SubResource("Branch_stamina")])

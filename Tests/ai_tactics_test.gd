@@ -4,7 +4,7 @@ extends Test
 # chance the player sees (Gank's ambush, Spike's Defense, Poach's advantage), what its behaviours foresee
 # (Kick's tile), what they give back or cost it (refunds(): Poach, Slam Jam; unguarded(): Sutemi's Off
 # Balance); resting for Focus rather than a poor shot; Resuscitate before Heal on the Downed; and the cheap
-# halves of playing against Grudge (starving it of melee) and as it (healing itself back up).
+# halves of playing against Enmity (starving it of melee) and as it (healing itself back up).
 
 var gank: Skill = load("res://Skills/gank.tres")
 var spike: Skill = load("res://Skills/spike.tres")
@@ -14,7 +14,7 @@ var slam_jam: Skill = load("res://Skills/slam_jam.tres")
 var kick: Skill = untuned("kick")  # as written: these are Kick's rules at rank II, not its balance (Skills/kick.tres scales its range at half)
 var heal: Skill = load("res://Skills/heal.tres")
 var resuscitate: Skill = load("res://Skills/resuscitate.tres")
-var grudge: Skill = load("res://Skills/grudge.tres")
+var enmity: Skill = load("res://Skills/enmity.tres")
 var focus: Skill = load("res://Skills/focus.tres")
 var focus_pool: Reserve = load("res://Reserves/focus.tres")
 var missile: Skill = load("res://Skills/energy_missile.tres")
@@ -162,9 +162,9 @@ func test_resuscitate_before_heal() -> void:
 	ok(not AI._revives(b, v(1), heal, v(2)), "Heal doesn't revive")
 
 
-# v(3), Nemes, Downed under Grudge with its melee owed, the last foe v(1) has.
-func grudged(near: Vector2i) -> Unit:
-	v(3).learned.append(slot(grudge, 2)); v(3).sync_bar()
+# v(3), Nemes, Downed under Enmity with its melee owed, the last foe v(1) has.
+func enmitied(near: Vector2i) -> Unit:
+	v(3).learned.append(slot(enmity, 2)); v(3).sync_bar()
 	stage(lancin, {v(1): near, v(3): Vector2i(1, 1)})
 	v(3).refresh()
 	v(1).refresh()
@@ -173,8 +173,8 @@ func grudged(near: Vector2i) -> Unit:
 	return v(3)
 
 
-func test_starves_grudge() -> void:
-	var g := grudged(Vector2i(3, 3))
+func test_starves_enmity() -> void:
+	var g := enmitied(Vector2i(3, 3))
 	v(1).strength = 0
 	var reach := ceili(g.stat(&"movement")) + 1
 	b.move(v(1), Vector2i(8, 6))
@@ -194,10 +194,10 @@ func test_starves_grudge() -> void:
 	ok(not log.any(func(l: String): return "starving" in l), "...no keeping away")
 
 
-# docs/plans/ai-tuning.md. Keeping from a Grudge unit's reach, it backs into a tile it can back off from again next
+# docs/plans/ai-tuning.md. Keeping from an Enmity unit's reach, it backs into a tile it can back off from again next
 # round, not the corner furthest away (where the next round has it cornered, handing over the blow).
 func test_starving_keeps_room_to_retreat() -> void:
-	var g := grudged(Vector2i(4, 3))
+	var g := enmitied(Vector2i(4, 3))
 	v(1).strength = 0
 	var from: Array[Vector2i] = [g.cell]
 	var gap := func(c: Vector2i) -> int: return Command.tiles(g.cell, c)
@@ -216,10 +216,10 @@ func test_starving_keeps_room_to_retreat() -> void:
 	ok(log.any(func(l: String): return "starving" in l) and went == v(1).cell and went != start, "the starving turn backs off there (%s, %s from %s, to %s)" % [log, went, start, wise])
 
 
-# docs/plans/ai-findings.md. Backing off a Grudge unit together: among tiles alike in distance and room, u leaves the one an ally
+# docs/plans/ai-findings.md. Backing off an Enmity unit together: among tiles alike in distance and room, u leaves the one an ally
 # still to move would choose for itself (the room count can't say it: the ally stands elsewhere now), and an ally that has moved claims none.
 func test_retreat_leaves_an_allys_tile() -> void:
-	var g := grudged(Vector2i(5, 3))
+	var g := enmitied(Vector2i(5, 3))
 	v(1).strength = 0
 	var from: Array[Vector2i] = [g.cell]
 	var safe := ceili(g.stat(&"movement")) + 2
@@ -241,15 +241,15 @@ func test_retreat_leaves_an_allys_tile() -> void:
 	ok(AI._retreat(b, v(1), from, safe) == alone, "an ally that has already moved claims nothing")
 
 
-func test_grudge_heals_itself() -> void:
+func test_enmity_heals_itself() -> void:
 	roomy(v(3))
-	v(3).learned.append(slot(grudge, 2)); v(3).sync_bar()
+	v(3).learned.append(slot(enmity, 2)); v(3).sync_bar()
 	v(3).learned.append(slot(heal, 2)); v(3).sync_bar()
 	stage(lancin, {v(1): Vector2i(5, 3), v(3): Vector2i(4, 3)})
 	v(3).refresh()
 	v(3).energy = v(3).max_energy
 	v(3).damage(999)
-	ok(v(3).dbno != null, "Downed under Grudge")
+	ok(v(3).dbno != null, "Downed under Enmity")
 	b.end_turn()
 	var log := AI.act(b, v(3))
 	ok(v(3).dbno == null and v(3).hp > 0 and log.any(func(l: String): return "heals itself back up" in l), "it heals itself back above 0 rather than spend itself (%d, %s)" % [v(3).hp, log])
@@ -387,10 +387,10 @@ func test_retreat_weighs_shoves_and_price() -> void:
 	ok(again != plain and again != Vector2i(6, 3), "a trap on the furthest tile: it backs off to another (%s, not %s)" % [again, plain])
 
 
-# docs/plans/ai-walks.md. A Downed Grudge unit makes its blow this round or dies of it: it goes for the foe it can
+# docs/plans/ai-walks.md. A Downed Enmity unit makes its blow this round or dies of it: it goes for the foe it can
 # walk up to, not the one it would otherwise want most (the strongest, here, out of its reach).
-func test_grudge_goes_for_what_it_reaches() -> void:
-	var g := grudged(Vector2i(2, 3))
+func test_enmity_goes_for_what_it_reaches() -> void:
+	var g := enmitied(Vector2i(2, 3))
 	roomy(g)
 	g.strategy = [&"strongest"]
 	g.refresh()
@@ -407,11 +407,11 @@ func test_grudge_goes_for_what_it_reaches() -> void:
 	ok(Battle.next_to(g.cell, v(1).cell), "and it closes with it (%s at %s)" % [log, g.cell])
 
 
-# docs/plans/ai-prices.md. Starving a Grudge unit is worth a kill shared by the allies in its reach, nothing
+# docs/plans/ai-prices.md. Starving an Enmity unit is worth a kill shared by the allies in its reach, nothing
 # when it dies of its rounds anyway, and is weighed against the strikes it gives up.
 func test_starve_worth() -> void:
-	var g := grudged(Vector2i(3, 3))
-	ok(g.dbno.left > 1, "Grudge II lingers %d rounds" % g.dbno.left)
+	var g := enmitied(Vector2i(3, 3))
+	ok(g.dbno.left > 1, "Enmity II lingers %d rounds" % g.dbno.left)
 	var alone := AI.starve_worth(b, v(1), g)
 	ok(alone == AI.STARVE, "alone in its reach: a whole kill (%.2f)" % alone)
 	b.move(v(2), Vector2i(2, 2))

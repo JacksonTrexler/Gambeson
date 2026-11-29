@@ -74,7 +74,7 @@ const GUESS_DEFENSE := 12  # the Defense it takes a foe to have when it can't ma
 const BODY := 5.0  # what a body a summon adds is worth, in the HP a blow takes (a Skeleton: 6 HP and a weak Strike; two of them repay its 4 AP, 3 cost)
 const SUMMON_SEEN := 10  # tiles a foe it makes out may stand for it to raise a host (_summon())
 const POINT := 0.5  # what a point of Energy or other cost it gets back is worth, in the HP a blow takes (a 3 AP strike costs a few)
-const STARVE := 5.0  # what starving a Grudge unit to death is worth, as a kill (KILL), shared by the allies it must keep from its reach (_starve())
+const STARVE := 5.0  # what starving an Enmity unit to death is worth, as a kill (KILL), shared by the allies it must keep from its reach (_starve())
 const WORN := 0.8  # the most of a blow's worth the extra its cost has risen by (exhaustion) can take off it in its reckoning (_wear()): a worn skill is still better than none
 const CC := 0.5  # the share of a foe's next turn a cc takes when what carries it can't say (no foresee() afflicts: Brainfog, Interdict, a grip's drowning): a guess (_afflicting())
 const BLOCKS := 3  # the blows a plate is taken to block before its holder rests (_plated(): a slot that lapses part way is worth that share)
@@ -155,7 +155,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"group_aim", aim)  # its group's pick: _hunted() pulls its walk and its blows to it
 	if b.held_by(u):
 		_escape(b, u, log)
-	if u.dbno:  # Downed and fighting on (Grudge): what's left of it goes into blows
+	if u.dbno:  # Downed and fighting on (Enmity): what's left of it goes into blows
 		_last_blows(b, u, reads, log)
 		return log
 	if b.posing(u):
@@ -666,7 +666,7 @@ static func _tend(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 	_heal(b, u, reads, log)
 
 
-# Downed and still acting (Grudge; Scripts/Downed.gd): it closes with the nearest foe and strikes one
+# Downed and still acting (Enmity; Scripts/Downed.gd): it closes with the nearest foe and strikes one
 # beside it - the melee attack each of its rounds asks for - with no more skill uses than its rule
 # leaves it, but in its last round, when one too many costs it nothing.
 static func _last_blows(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
@@ -684,7 +684,7 @@ static func _last_blows(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: 
 
 
 # The foes it could walk up to this round, of reads: the ones beside it, and those with a tile beside them its walk (as
-# it expects it) ends on (_approach()). A Grudge unit makes its blow this round or dies of it, so it goes for what it
+# it expects it) ends on (_approach()). A Enmity unit makes its blow this round or dies of it, so it goes for what it
 # can reach rather than the foe it would otherwise want most (the nearest, the strongest). With none in reach: all of them.
 static func _reachable(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionary[Unit, Read]:
 	var out: Dictionary[Unit, Read] = {}
@@ -702,7 +702,7 @@ static func _reachable(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dic
 	return reads if out.is_empty() else out
 
 
-# Downed and acting (Grudge) with a heal that, by what it declares it restores, would bring it back above 0
+# Downed and acting (Enmity) with a heal that, by what it declares it restores, would bring it back above 0
 # HP: it casts the strongest, saved and standing rather than spent in its last rounds. A use against its
 # allowance, but the one that saves it. False if it has none, or none enough (a gamble it doesn't take).
 static func _save_self(b: Battle, u: Unit, log: Array[String]) -> bool:
@@ -721,7 +721,7 @@ static func _save_self(b: Battle, u: Unit, log: Array[String]) -> bool:
 	return false
 
 
-# A foe Downed and fighting on (Grudge) that must make a melee attack this round or die of it
+# A foe Downed and fighting on (Enmity) that must make a melee attack this round or die of it
 # (Downed.rule.melee), which u can place.
 static func _starving(u: Unit, reads: Dictionary[Unit, Read]) -> Array[Unit]:
 	var out: Array[Unit] = []
@@ -731,7 +731,7 @@ static func _starving(u: Unit, reads: Dictionary[Unit, Read]) -> Array[Unit]:
 	return out
 
 
-# Starving a Grudge unit of melee: it must make one this round or die (Downed.rule.melee), so u doesn't hand it
+# Starving an Enmity unit of melee: it must make one this round or die (Downed.rule.melee), so u doesn't hand it
 # the blow - it keeps beyond its walk and one tile (its movement + 1), or, out of its reach already, holds
 # where it stands rather than close - unless it can finish it with a blow (its low roll past the Downed limit)
 # or shoot from beyond that reach. Whether that is worth the strikes it gives up (starve_worth()): the foes
@@ -765,10 +765,10 @@ static func _starve(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 	return false
 
 
-# What starving the Downed Grudge unit g of its melee is worth u, in the score's own HP: STARVE (a kill, as
+# What starving the Downed Enmity unit g of its melee is worth u, in the score's own HP: STARVE (a kill, as
 # KILL is) shared by the units of u's side, itself too, standing in g's reach (its movement + 1): each
 # would have to keep out of it, or g takes the blow from one of them. Nothing once g dies of its rounds
-# anyway (Downed.State.left: 1 or fewer, the several rounds a longer Grudge lasts are starved one by one,
+# anyway (Downed.State.left: 1 or fewer, the several rounds a longer Enmity lasts are starved one by one,
 # each as this one is, since the turn is judged afresh).
 static func starve_worth(b: Battle, u: Unit, g: Unit) -> float:
 	if g.dbno == null or g.dbno.left <= 1:
@@ -782,7 +782,7 @@ static func starve_worth(b: Battle, u: Unit, g: Unit) -> float:
 
 
 # The best strike u could make now at a standing foe it reads other than `besides`, by score(): what holding
-# back from a Grudge unit gives up. 0 with none.
+# back from an Enmity unit gives up. 0 with none.
 static func _best_strike(b: Battle, u: Unit, besides: Array[Unit], reads: Dictionary[Unit, Read]) -> float:
 	var best := 0.0
 	for s: Skill in u.foe_actives(true):

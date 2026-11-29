@@ -7,7 +7,7 @@ extends Test
 # Every skill parameterized here: eligible for at least one modifier.
 const PARAMETERIZED := ["acceptance", "bargaining", "quarry", "survivalist", "wildcaller", "bandwagon", "illusionist",
 		"molothrus", "telepathy", "word_to_the_wise", "energize", "heal", "megaheal", "move", "resuscitate", "clairvoyance",
-		"manifest", "sweet_nothings", "mana", "grudge", "tenacity",
+		"manifest", "sweet_nothings", "mana", "enmity", "tenacity",
 		"favour", "hazard_expert", "move_plus_one", "magic_slot", "martial_slot", "specialist_slot", "final_act", "gallantry", "stonegift"]
 
 

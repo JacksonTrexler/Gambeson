@@ -15,7 +15,7 @@ extends Resource
 @export var classes: Array[StringName] = []  # a class feature: only units of these classes learn it (Paladin: Smite), tagged with them; anyone else meeting it on a tree it borrows (a Cleric's or Wizard's Eros) sees it locked (Unit.missing())
 @export var rank_cost := 0  # skill points for rank II, times rank_growth for each rank after (Clever Disguise: 4, 8, 16...); 0: the usual 1 + r^2
 @export var rank_growth := 2.0
-@export var downed: Downed  # passive: on its last life, its holder lingers Downed at 0 HP rather than dying, by this rule x rank (Tenacity, Grudge; Scripts/Downed.gd)
+@export var downed: Downed  # passive: on its last life, its holder lingers Downed at 0 HP rather than dying, by this rule x rank (Tenacity, Enmity; Scripts/Downed.gd)
 @export var behaviours: Array[Behaviour] = []  # what it does beyond these flags, each saying so itself: run in order as it lands (Kick; Scripts/Behaviour.gd, Behaviours/)
 
 @export_group("Active")

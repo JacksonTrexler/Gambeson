@@ -6,14 +6,14 @@ extends Resource
 # `rounds` x rank of its side's turns. Meanwhile its HP runs below 0, as far as `limit` x rank of its
 # max HP: past that it dies at once. Healed above 0 it's saved (Battle.rescued()); still at 0 or below
 # as its last round ends, it dies. Unless it `acts`, it's helpless (Unit.helpless()): it can't act,
-# move or take orders. One that acts (Grudge) may be held to `actions` x rank skill uses in all - one
+# move or take orders. One that acts (Enmity) may be held to `actions` x rank skill uses in all - one
 # more, and it dies once that's done - and to a `melee` attack every round: a round ending without
 # one, it dies.
 # Not the hearts' going down (Unit.downed, Unit.reviving, Battle.fallen): hearts are spent first.
 
 @export var rounds := 1  # x rank: how many of its side's turns it lingers
 @export var limit := 0.2  # x rank: the share of its max HP its HP may run below 0
-@export var acts := false  # it goes on acting as if it weren't down (Grudge); otherwise it's helpless (Tenacity)
+@export var acts := false  # it goes on acting as if it weren't down (Enmity); otherwise it's helpless (Tenacity)
 @export var actions := 0  # x rank: the skill uses it may pay for while down, one more killing it; 0: no limit
 @export var melee := false  # each round it must make a melee attack: a round ending without one, it dies
 

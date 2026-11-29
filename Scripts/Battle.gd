@@ -413,7 +413,7 @@ class Layer:
 
 
 func _ready() -> void:
-	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Grudge)
+	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
 	for c in starpower:
 		charge[c] = roundi(clampf(starpower[c], 0.0, 1.0) * STAR_CAPACITY)
 		lay_layer(c, STARTILE, true)  # an overlay: the ground beneath still counts
