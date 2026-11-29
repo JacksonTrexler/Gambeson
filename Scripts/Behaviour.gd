@@ -424,6 +424,14 @@ func rolls(_holder: Unit, _rank: int, _tags: Array[StringName]) -> int:
 	return 1
 
 
+# `u`, who put a status on `held` with this skill (e: its Effect, a: its Applied, a.by == u), was hit by blow.by
+# (Unit.taking_hit, Battle._on_taking_hit()): the skill may end the status or change it (Snatch: a hit from its
+# victim, or a friend of it close by, ends the disarm). Called for each such status on any unit; blow.damage
+# is what u is about to take.
+func answered(_b: Battle, _held: Unit, _e: Effect, _a: Unit.Applied, _u: Unit, _blow: Dictionary) -> void:
+	pass
+
+
 # u was taken out of the fight (Battle.neutralize(): how is &"downed", &"down" or &"killed"; by, who last hit it, may
 # be null), anywhere on the field; the holder is another unit, standing (Deathlust: one dying near it
 # eases its exhaustion).

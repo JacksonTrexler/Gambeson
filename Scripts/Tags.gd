@@ -133,6 +133,8 @@ const COLOR := {
 	&"exhausting": Color("#c47a3a"),
 	&"assault": Color("#c8503c"),
 	&"directional": Color("#8a6f4e"),
+
+	&"disarmed": Color("#b08a5a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
