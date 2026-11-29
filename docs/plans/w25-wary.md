@@ -23,3 +23,4 @@ User (follow-up, 23317a8): Wary check at turn start (high wis, advantage, vs low
 - Tests/wary_test.gd (5 tests: check/pass/spread/duration, no ambush, rest halved, Hypervigilance false positive, Paranoia reach + duration). Changed: ambush_test.test_first_roll_only (clears a Wary v(3)'s check caught), equip_test.test_traits (list + hypervigilance).
 - Mutations (each failed its test, reverted): ambush gate off; rest halving off; hyper not counting neutrals; neutrals counting without hyper; aided check off (3 fail); Paranoia only on the aimed one (2 fail).
 - Suite: start 12086 checks / 1118 tests (fca02f9); end below.
+- Suite end: 12127 checks, 0 failed (1123 tests). skill/mechanic/role check ok; launch log clean (only resources still in use).
