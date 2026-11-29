@@ -267,3 +267,4 @@ Plan and calls: `docs/plans/slayer.md`. `slayer_test` and one test per skill. (?
 - [x] **Meathead** (the old `physical_intelligence` skill renamed by the user; no `??`). (?204, ?208)
 - [x] **String Theory, Conductor, Symphony (Bard)** (`Skills/string_theory`, `conductor`, `symphony_bard`, `Effects/cadence.tres`; id clash with the Wizard's `symphony`): plan `docs/plans/w7-bard.md`. `symphony_bard_test`. (?220)
 - [x] **Surveyor, Evaluator, Inquisitor** (Specialist general tier 2; offered to Fighter, Druid, Cleric, Paladin): plan `docs/plans/w7-prep.md`. `prep_test`. (?222)
+- [x] **Knave, Ruffianism and Snatch** (`Trees/knave.tres`, `Gods/tabs/ruffianism.tres`, `Skills/snatch.tres`, `Behaviours/snatch.gd`, `Unit.wielding`, `Behaviour.answered`, stats `disarm` and `weapon_rank`, effects `disarmed` and `plunder`): plan `docs/plans/w25-snatch.md`. `snatch_test` (4 tests). (?403)

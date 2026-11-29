@@ -135,3 +135,7 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-11-24,w22-tree-open,sonnet,medium,53550,26,383508,landed
 2026-11-24,w22-chain-portals,sonnet,medium,65290,37,445474,landed
 2026-11-24,w22-bar-reshoot,sonnet,medium,51142,12,67764,landed
+2026-11-29,w25-enmity-docs,sonnet,medium,59567,11,128429,landed
+2026-11-29,w25-starpower-regen,sonnet,high,74637,19,276346,landed
+2026-11-29,w25-ambush-base,sonnet,high,163891,74,680245,landed
+2026-11-29,w25-snatch,sonnet,high,176144,58,767891,landed
