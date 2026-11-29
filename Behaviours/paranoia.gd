@@ -55,5 +55,5 @@ func describe(rank: int) -> String:
 
 func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
-	return "Lands on {r:%d} unit%s in range, no roll: the one it is aimed at and up to {r:%d} more foes you pick, else the nearest. Each takes all of the above" % [
+	return "Lands on {r:%d} unit%s in range, sure to land: the one it is aimed at and up to {r:%d} more foes you pick, else the nearest. Each takes all of the above" % [
 			n, "" if n == 1 else "s", n - 1]

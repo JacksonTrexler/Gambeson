@@ -10,3 +10,16 @@ User (follow-up, 23317a8): Wary check at turn start (high wis, advantage, vs low
 6. Rest: Unit.recover() rate halved while wary() (Energy and with_energy reserves); Exhaustion's resting relief untouched (call).
 7. Hypervigilance: general tree (Trees/general.tres) tier 4, passive trait (always on); effects check +1/rank tagged wary, hypervigilance 1 (stat: above 0 any unit counts, any wis checks).
 8. Paranoia: Elmon (warlock's mind-curse patron tree, beside Disturbance, after Brainfog). Curse, hostile, no roll; range rank + cha mod (radius_per_rank 1, radius_mod charisma); picks rank units (the aimed one + rank-1 picked foes in range; none picked: nearest foes in range); each gets Wary + Hypervigilance's effects (grants) at rank for rank turns. Foes only (picks seam has no "any"): QUESTION whether allies may be picked.
+9. Own side never counts even with Hypervigilance: Perception._levels gives a unit no concealment from its own faction ("its allies know where it hides"); "allies" = allied factions' hidden units.
+10. Villagers (museum) and every Wary-skill holder now make Wary checks at any wis (call 2): many more units check than "high wis" alone. QUESTION: should the Wary passive only add rank, not unlock the check?
+11. The check range is perception range for everyone (the user named it only for Hypervigilance).
+12. AI: no new planning. Ambush pricing follows ambushes() (hit_tags), so a hider's AI sees a Wary foe's lost advantage. The AI does not weigh casting Paranoia (Wary/hypervigilance aren't HARMFUL: helps() > 0, so it is read as a buff on a foe). QUESTION: is Paranoia a debuff (rest halved, false positives) the AI should cast, or mostly an ally tool?
+13. HUD: "_\|/_" float_text + Overlay.flash() (modulate rgb toward #fff3a0, 25%, 0.6 s) on seen alerted units; a player unit the noticer can't see through that locates it: noticer flashes #ffd23a 25%. Log line for the player's own. No screenshot taken.
+
+## As built
+- Effects/wary.tres (stat wary, bears wary); stats wary, hypervigilance (Effect.gd docs, TITLES, value text); tag/Glossary wary (#e8d26a, condition).
+- Unit.wary(); Unit.recover() rate x0.5 while wary. Battle.ambushes(): Wary target -> false (first line). Battle._wary_check() at the end of _look_harder(); signal wary_passed(u, alerted). HUD._on_wary(); Overlay.flash().
+- Skills/wary.tres + check +1/rank tagged wary. Skills/hypervigilance.tres (General t4, trait: check +1/rank wary, hypervigilance 1). Skills/paranoia.tres (Elmon, after Brainfog beside Disturbance; rolls false, range rank + cha mod, turns rank, effects [wary], grants Hypervigilance) + Behaviours/paranoia.gd (picks rank - 1 more foes; puts the same on them).
+- Tests/wary_test.gd (5 tests: check/pass/spread/duration, no ambush, rest halved, Hypervigilance false positive, Paranoia reach + duration). Changed: ambush_test.test_first_roll_only (clears a Wary v(3)'s check caught), equip_test.test_traits (list + hypervigilance).
+- Mutations (each failed its test, reverted): ambush gate off; rest halving off; hyper not counting neutrals; neutrals counting without hyper; aided check off (3 fail); Paranoia only on the aimed one (2 fail).
+- Suite: start 12086 checks / 1118 tests (fca02f9); end below.
