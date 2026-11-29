@@ -46,6 +46,7 @@ func test_commanding_stat() -> void:
 func test_slots() -> void:
 	var al := unit("Alabaster")
 	var c := Command.new(b, v(1))
+	b.bonds.set_bond(al, v(1), 0.0)  # its sworn bond (+2) aside: charisma alone here (bonds_test.test_coordination)
 	ok(c.slots() == 0 and not c.slot_open(al, 0) and c.slot_open(v(1), 3), "cha 8: allies take move orders only; the leader uses everything")
 	v(1).charisma = 12
 	ok(c.slots() == 1 and c.slot_open(al, 0) and not c.slot_open(al, 1), "cha 12 (+1): slot 1")

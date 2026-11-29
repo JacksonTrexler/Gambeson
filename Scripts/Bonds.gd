@@ -51,6 +51,15 @@ func _init(b: Battle) -> void:
 	b.brought_back.connect(func(u: Unit, by: Unit): add(u, by, SAVE))
 
 
+# No bonds at all, nothing counted yet (a test's fresh stage).
+func clear() -> void:
+	_bond.clear()
+	_damp.clear()
+	_fought.clear()
+	_hit.clear()
+	_taken.clear()
+
+
 static func key(a: Unit, c: Unit) -> String:
 	var x := a.get_instance_id()
 	var y := c.get_instance_id()
