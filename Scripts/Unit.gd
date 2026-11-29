@@ -2593,7 +2593,10 @@ func conspiring() -> int:
 
 
 # How its AI behaves (Bio.BEHAVIOURS): its bio's behaviour (a flippant one hurt enough this fight: aggressive); a craven unit's timid.
+# A pet near a keeper trained to work with it (partner(): Field Training) coordinates, whatever its own.
 func temper() -> StringName:
+	if keeper and partner():
+		return &"coordinated"
 	if bio and bio.behaviour == &"flippant" and harmed >= Bio.FLIPPANT * max_hp:
 		return &"aggressive"  # punished for it: it presses now, for the rest of the fight
 	if bio and bio.behaviour:
@@ -2617,7 +2620,50 @@ func fancy(offered: Array[Dictionary]) -> Dictionary:
 
 # Whether it has temper t: its lead one (temper()) or one its bio adds (Bio.also: a Starman's vindictive, power hungry).
 func tempered(t: StringName) -> bool:
-	return temper() == t or (bio != null and t in bio.also)
+	var m := temper()
+	return m == t or (m != &"coordinated" and bio != null and t in bio.also)  # coordinating sets them all aside
+
+
+# Its keeper while it coordinates with it: alive, on the map and within the keeper's coordinates tiles (Field Training's rank:
+# Bio coordinated, AI._coordinate()). null: none, or stranded beyond them - on its own (its temper, or orders).
+func partner() -> Unit:
+	if keeper == null or not is_instance_valid(keeper) or not keeper.is_alive() or not keeper.is_inside_tree() or not is_inside_tree():
+		return null
+	var r := keeper.stat(&"coordinates")
+	return keeper if r >= 1.0 and Command.tiles(cell, keeper.cell) <= r else null
+
+
+const FOLLOWING: Effect = preload("res://Effects/following_closely.tres")
+var _heel_ap: AP  # the move AP Following Closely gave it this turn (heel()), what's left of it lost with it (unheel())
+
+
+# Following its partner closely (AI._coordinate()): Following Closely for the turn, its coordinates (rank) more movement,
+# and that much more dex (move) AP to walk it. Again the same turn: nothing more.
+func heel() -> void:
+	var p := partner()
+	if p == null or FOLLOWING in timed:
+		return
+	var r := roundi(p.stat(&"coordinates"))
+	afflict(FOLLOWING, 1, r)
+	_heel_ap = AP.new(float(r), &"move")
+	ap.append(_heel_ap)
+
+
+# After a walk (Battle.travel()): it, or the pet it keeps, apart from its partner now - Following Closely ends (unheel()).
+func strays() -> void:
+	for x: Unit in [self, pet if is_instance_valid(pet) else null]:
+		if x and FOLLOWING in x.timed and x.partner() == null:
+			x.unheel()
+
+
+# Ordered (Command.order()) or separated from its partner: Following Closely ends, and the move AP it gave goes unspent.
+func unheel() -> void:
+	if FOLLOWING not in timed:
+		return
+	timed.erase(FOLLOWING)
+	if _heel_ap:
+		_heel_ap.amount = 0.0
+		_heel_ap = null
 
 
 # Its standing with side f (Bio.clout): to f's units its persona goes this much further, or its

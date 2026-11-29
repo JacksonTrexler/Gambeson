@@ -283,6 +283,7 @@ func order(u: Unit) -> void:
 	if not within_caps(u):
 		u.overdriven = true  # a Drone past the caps: reduced capacity for the turn (Unit.reduced())
 	ordered[u] = ordered.get(u, 0) + 1
+	u.unheel()  # told what to do: no longer just following closely (Field Training)
 	if via(u):
 		ordered[via(u)] = ordered.get(via(u), 0) + 1  # the keeper passes it on: an order to it too
 	if u != leader:

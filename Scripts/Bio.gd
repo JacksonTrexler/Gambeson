@@ -12,7 +12,10 @@ extends Resource
 #               fight (Unit.harmed), then turns aggressive (Unit.temper()); power hungry steps beside whoever holds
 #               the most Power (else Energy, else reserves) and drains it, foes and neutrals alike (AI._feed());
 #               pragmatic heals by cost (Unit.tends); compliant goes for whom its leader goes for, or would (AI._orders());
-#               hungry wants skills that give back what they take (drain, siphon) on whoever they take most from (AI._hungry()).
+#               hungry wants skills that give back what they take (drain, siphon) on whoever they take most from (AI._hungry());
+#               coordinated goes for whom its partner (keeper) goes for, else follows closely - what any pet near a keeper with
+#               Field Training does, its own temper set aside (Unit.partner(), AI._coordinate()); loyal goes for whom its leader
+#               (or keeper) goes for and whoever last struck it, and keeps up with it (AI._orders()).
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
 #   appearance  what it looks like at a glance (Soldier, Knight, Caster): who can't make out its class
@@ -28,7 +31,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 const FLIPPANT := 0.18  # the share of its max HP a flippant unit loses in a fight before it turns aggressive (Unit.temper())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
@@ -36,7 +39,8 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"helpful": "heals the wounded", &"stoic": "holds, strikes what comes", &"vindictive": "goes after whoever hurt it or its own",
 	&"flirty": "aids, and only softly strikes, whom it fancies", &"flippant": "skirts the field aimlessly until it has lost 18% of its HP, then presses",
 	&"power_hungry": "drains whoever holds the most Power, if confident or oblivious", &"pragmatic": "heals by cost, where it counts",
-	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back"}
+	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back",
+	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it"}
 # How much stronger than itself an observer takes one of each appearance to be, in levels, when it
 # can't read the level (AI._level()). Unlisted: as strong as itself.
 const STANDING := {"knight": 2, "soldier": 1, "brute": 1, "beast": 1, "caster": 0, "scout": 0, "tradefolk": -1, "everyman": -1}

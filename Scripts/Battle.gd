@@ -3662,6 +3662,7 @@ func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 				_mark_seen(u, passed[i])
 		var blind := obscured(passed[-1])  # what's under the leaves it walks onto, it can't see
 		move(u, passed[-1])
+		u.strays()  # walked apart from its partner, or its pet from it: no longer following closely (Field Training)
 		_tow(u, from, passed[-1])
 		u.blind_on = passed[-1] if blind else null
 		for i in touched:  # stepping in happens on the unit's own turn, which isn't one of those counted

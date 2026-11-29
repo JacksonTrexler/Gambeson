@@ -177,6 +177,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			return log
 		_foresee(b, u, reads, log)  # a wise unit's look ahead: heals or restores itself, or asks (wis mod 0: nothing)
 	var temper := u.temper() if posture == &"" else &""  # a self-directed turn goes by its temper (Bio)
+	if temper == &"coordinated" and u.partner():
+		_coordinate(b, u, reads, log)
+		return log
 	if posture != &"offensive" and temper != &"aggressive":  # a full turn, or HELP: heal and support (the aggressive strike first)
 		var healed := log.size()
 		_heal(b, u, reads, log)
@@ -249,6 +252,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			var looked := _search(b, u, log)  # it looks where the clues point, then heads for where its side last saw a foe
 			if not looked and _scry(b, u, log):
 				pass
+			elif not rooted and u.tempered(&"loyal") and _leader(u):
+				_keep_up(b, u, log)  # no foe in sight: at its leader's side
 			elif not rooted and _emboldened(u, reads):
 				_hunt(b, u, reads, log)
 	while _strike(b, u, reads, log):
@@ -482,11 +487,13 @@ static func _group_aim(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Uni
 
 
 # Whether a and o are kin: one group's, or one herd's (_kind()).
+# A pet following on from its keeper counts too (in_groups()).
 static func kin(a: Unit, o: Unit) -> bool:
-	return a != null and o != null and _kind(a) == _kind(o)
+	return a != null and o != null and (_kind(a) == _kind(o) or o.keeper == a)
 
 
-# units in the order they came, each kind's together where its first stood (HUD._act_alone(): a group acts back to back).
+# units in the order they came, each kind's together where its first stood (HUD._act_alone(): a group acts back to back),
+# and a pet right after its keeper among them (Field Training: it moves near simultaneously).
 static func in_groups(units: Array[Unit]) -> Array[Unit]:
 	var kinds := {}
 	for u: Unit in units:
@@ -494,6 +501,10 @@ static func in_groups(units: Array[Unit]) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for k in kinds:
 		out.assign(out + kinds[k])
+	for u: Unit in out.duplicate():
+		if u.keeper and u.keeper in out:
+			out.erase(u)
+			out.insert(out.find(u.keeper) + 1, u)
 	return out
 
 
@@ -1071,14 +1082,50 @@ static func _grudge(u: Unit, t: Unit, r: Read) -> float:
 # A compliant unit's want of t: ORDERED if t is whom its leader (Unit.follows) is after - its aim, what it last went for (meta `aim`, set by
 # _strike() and the leader's approach) while that stands - else, the leader having none, half of it for a foe at the leader's side (within 2
 # tiles: what it would want dealt with first). 0 for any other temper, or with no leader.
+# Coordinated (a pet by its keeper: Field Training) and loyal ones want it as compliant ones do, and as much a foe their leader
+# struck last (Unit.last_hit_by: a player's blows set no aim); a loyal one, whoever last struck its leader too (it defends it).
 static func _orders(u: Unit, t: Unit) -> float:
-	var l := u.follows if u.follows else u.keeper  # a Pet goes for whom its keeper goes for
-	if not u.tempered(&"compliant") or l == null or not is_instance_valid(l) or not l.is_alive() or t == l:
+	var l := _leader(u)
+	if not (u.tempered(&"compliant") or u.tempered(&"coordinated") or u.tempered(&"loyal")) or l == null or t == l:
 		return 0.0
+	if (u.tempered(&"coordinated") or u.tempered(&"loyal")) and not Faction.friends(u.faction, t.faction) \
+			and (t.last_hit_by == l or (u.tempered(&"loyal") and t == l.last_hit_by)):
+		return ORDERED
 	var aim: Variant = l.get_meta(&"aim") if l.has_meta(&"aim") else null
 	if is_instance_valid(aim) and aim.is_alive():
 		return ORDERED if aim == t else 0.0
 	return ORDERED / 2.0 if Command.tiles(l.cell, t.cell) <= 2 else 0.0
+
+
+# Whom it takes its lead from: the leader whose party it's in (Unit.follows), else its keeper (a Pet's), alive. null: none.
+static func _leader(u: Unit) -> Unit:
+	var l := u.follows if u.follows else u.keeper
+	return l if l != null and is_instance_valid(l) and l.is_alive() else null
+
+
+# A coordinated turn (Bio coordinated: a pet within its Field Trained keeper's coordinates tiles, Unit.partner()): Following Closely
+# (Unit.heel(): more movement and move AP), it walks to whom its partner struck last or went for (its aim) and strikes it (_orders());
+# with no such foe, strikes what it can and follows closely (_keep_up()). A walk that ends beyond those tiles strands it (Unit.strays()).
+static func _coordinate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
+	var p := u.partner()
+	u.heel()
+	var aim: Variant = p.get_meta(&"aim") if p.has_meta(&"aim") else null
+	var target: Unit = aim if is_instance_valid(aim) and aim.is_alive() and aim in reads and _foe(u, reads[aim]) else null
+	for t: Unit in reads:  # whom it struck last, first (a player's blows set no aim)
+		if t.last_hit_by == p and t.is_alive() and _foe(u, reads[t]) and (target == null or target.last_hit_by != p or Command.tiles(u.cell, t.cell) < Command.tiles(u.cell, target.cell)):
+			target = t
+	var rooted := _rooted(b, u)
+	if target and not rooted:
+		var to := _approach(b, u, target, reads)
+		if to != u.cell:
+			log.append("%s goes with %s %s" % [u.name, p.name, b.travel(u, to)])
+			reads[target] = b.read(u, target)
+	elif not _strike(b, u, reads, log) and not rooted:
+		_keep_up(b, u, log)
+	while _strike(b, u, reads, log):
+		pass
+	if target == null and not rooted:
+		_keep_up(b, u, log)
 
 
 # v, the worth of s on t (read as r), as a hungry unit weighs it: a skill tagged drain or siphon gives back GAIN of what it takes, as
@@ -2237,8 +2284,8 @@ static func _channel(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 
 # A traitor posing in another side's party, on that side's turn: it stays beside its leader.
 static func _keep_up(b: Battle, u: Unit, log: Array[String]) -> void:
-	var lead := u.follows
-	if Command.tiles(u.cell, lead.cell) <= 1:
+	var lead := u.follows if u.follows else u.keeper  # a Pet keeps up with its keeper
+	if lead == null or Command.tiles(u.cell, lead.cell) <= 1:
 		return
 	var p := b.travel(u, _approach(b, u, lead, {lead: b.read(u, lead)}))
 	log.append("%s keeps up %s" % [u.name, p])
