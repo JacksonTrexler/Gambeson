@@ -10,5 +10,14 @@ User (follow-up.md 23317a8, "Grievance"): mid-t warlock / dark mage / priest / w
 6. Pair scale: the mean of its two units' scales (one that resisted halves it).
 7. Seen (tag `subtle`, user's word from the bond card "subtle", no ??; a marker, no Skill.gd field): `Perception.noticed(b, viewer, caster, skill)` = the Bonds.seen pattern: Battle.odds(viewer, [wisdom, charisma] hybrid, easy DC) against a number hashed from viewer + caster + skill (not rolled: the HUD asks every frame). `HUD._understood` takes a `subtle` skill from a foe only through a viewer that noticed. Not noticed: `_sensed` says nothing; the strain signal's handler logs "X seems uninterested" (one) / "X and Y aren't getting along" (several) and floats a `Mad!` emote (Perception.EMOTE_MAD) over each seen target. Noticed: the normal skill line.
 8. New signal `Battle.strained(caster, skill, units)` (emitted by the behaviour: units emit, HUD listens).
-9. Trees (3): Elmon (warlock's patron tree), Mortis Arcalis?? (dark mage; mage role), Shadow school (wizard + cleric via Domain, dark mage via Commitment). Mid tier: tier 5-ish by position after Paranoia/Disturbance. QUESTION: a priest's own (god) tree.
-10. AI: nothing beyond the sweep.
+9. Trees (2): Elmon (warlock patron), after Paranoia; Shadow school (after Darkstone, beside Eclipse): the School tab is what wizard (School), cleric (Domain) and mage (dark mage) all borrow, so one placement reaches wizard, priest and dark mage. Not on Mortis Arcalis (mage only, two skills). QUESTION: a priest/dark-mage own tree.
+10. Cost "high cost" (no reserve: warlock sweet nothings, mage mana both pay), AP 2 / cost 2 flat; tags magical, cha, curse, subtle, blurry (no class tag: it sits on several classes' trees).
+11. Reuses Paranoia.others() for the extra picks (preload; Paranoia has no class_name). Foes' teammates = living units of friendly factions on the board.
+12. AI: nothing beyond the sweep.
+
+## As built
+- Scripts/Check.gd: BLUR 0.33, blur(margin, dc), blurred(tags, contest). Scripts/Perception.gd: EMOTE_MAD, SUBTLE_DC, noticed(). Scripts/Battle.gd: signal strained. Scripts/HUD.gd: _understood (noticed), _sensed (subtle: silent), _on_strained. Tags blurry, subtle (mechanic.py, --human; Glossary + Tags colours).
+- Skills/grievance.tres, Behaviours/grievance.gd, Trees/elmon.tres, Trees/shadow.tres (hand-wired second tree: skill.py wires one), Tests/grievance_test.gd (3 tests, 17 checks).
+- Mutations (each failed its test, reverted): no n-1 dilution; blur off; noticed always true (2); HUD gate off; pair uses one unit's share.
+- Suite: start 12101 checks (1130 tests); end 12129 checks, 0 failed (1133 tests). skill.py / mechanic.py check ok.
+- Undone: AI never weighs it; mad emote is a float, no sprite face; no screenshot; the strained line names units via _tag (known names), not what the viewer reads.
