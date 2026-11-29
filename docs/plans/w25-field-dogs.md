@@ -14,7 +14,7 @@ of behaviors depending on its personality, but most often it'll have Loyal inclu
 - `Unit.partner()`: its keeper, alive, within keeper.stat(coordinates) tiles; else null. `Unit.temper()` -> `coordinated`
   then (suppresses its own temper and `also`, via tempered()).
 - Status `Effects/following_closely.tres` (movement +1 per rank, name Following Closely, user's words): put on by AI at the
-  start of a coordinated turn (rank = coordinates), with a `regain` of rank dex (move) AP; `Unit.unheel()` takes it off and
+  start of a coordinated turn (rank = coordinates), with rank more move-only AP (regain only refunds spent AP); `Unit.unheel()` takes it off and
   the unspent granted move AP: on Command.order(u) (ordered) and when it ends its moves beyond range (separated).
 - AI: coordinated turn `_coordinate()`: keeper's aim (meta aim) -> approach + strike it; else keep up (_keep_up: keeper as lead)
   and strike what's in reach. `_orders` counts coordinated and loyal like compliant; loyal adds whoever last hit its leader.
