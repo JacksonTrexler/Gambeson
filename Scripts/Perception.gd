@@ -198,7 +198,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 # Tags o sees on t under Haluca: n of them, drawn from what units can be, the same each time it looks.
 static func scramble(o: Unit, t: Unit, n: int) -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([String(o.name), String(t.name), o.scrambled().since])  # names, not instance ids: those change with what was allocated before
+	rng.seed = hash([o.get_instance_id(), t.get_instance_id(), o.scrambled().since])
 	var pool: Array = PersonaPanel.TAGS.duplicate()
 	var out: Array[StringName] = []
 	for i in mini(n, pool.size()):
@@ -638,8 +638,7 @@ static func _other(b: Battle, f: Faction) -> Faction:
 
 
 static func _chance(o: Unit, t: Unit, field: StringName) -> float:
-	return Battle.luck([o.name, t.name, field])
-
+	return float(absi(hash([String(o.name), String(t.name), field])) % 1000) / 1000.0
 
 
 # Understanding a skill against perceiving what it did (docs/plans/w25-perceive.md). One with int at
@@ -682,7 +681,8 @@ const SUBTLE_DC := &"easy"
 static func noticed(viewer: Unit, caster: Unit, skill: Skill) -> bool:
 	if &"subtle" not in skill.tags or viewer == caster:
 		return true
-	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, [&"wisdom", &"charisma"], null, Difficulty.dc(SUBTLE_DC), {hybrid = true})
+	var luck := float(hash("%d:%d:%s" % [viewer.get_instance_id(), caster.get_instance_id(), skill.name]) % 1000) / 1000.0
+	return luck < Battle.odds(viewer, [&"wisdom", &"charisma"], null, Difficulty.dc(SUBTLE_DC), {hybrid = true})
 
 
 # The word a perceiver reads off t for what `skill` just put on it (EMOTES; any other status a hostile

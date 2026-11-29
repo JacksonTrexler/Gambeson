@@ -196,7 +196,7 @@ func seen(viewer: Unit, u: Unit) -> Array:
 		var o := instance_from_id(int(ids[0]) if ids[1] == str(u.get_instance_id()) else int(ids[1])) as Unit
 		if o == null or not is_instance_valid(o) or o == u:
 			continue
-		var pair := [u.name, o.name]
+		var pair := [String(u.name), String(o.name)]  # as Strings: StringNames sort by where they live in memory
 		pair.sort()
 		if viewer == u or viewer == o or Battle.luck(pair + [viewer.name]) < Battle.odds(viewer, &"wisdom", null, Difficulty.dc(&"easy")):
 			out.append([o, int(n / STEP)])

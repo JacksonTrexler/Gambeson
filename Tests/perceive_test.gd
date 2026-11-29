@@ -61,3 +61,54 @@ func test_caught_trying() -> void:
 	ok(hex_until(v(1), false), "Hex misses again")
 	ok(v(3).wrongs.get(lancin, 0) == hits[0] + 1 and v(1).suspects(v(3)) >= 1, "caught: a wrong held against the caster, and suspicion (%s)" % [v(3).wrongs])
 	ok(b.read(v(1), v(3)).attitude(v(1)) != &"ally", "its true intent shows: no longer an ally")
+
+
+# Seeded play repeats: the same seed plays a failed-skill catch (Battle._caught()) out the same, rng draws included; and what the
+# HUD asks every frame, so can't roll (Perception.noticed(), scramble(), Bonds.seen()), is fixed by names, not by instance ids,
+# which move with every earlier allocation: a fresh pair of the same names gets the same answers (docs/plans/w26-rng.md).
+func test_seeded_repeats() -> void:
+	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	v(3).afflict(effect("persona", 3), 99)
+	v(3).afflict(effect("trickery", 1), 99)
+	v(3).stance = "Friendly"
+	v(1).armor = bulwark()
+	soak(v(1))
+	v(1).wisdom = 10
+	var play := func() -> Array:
+		var out := []
+		for seed in 12:
+			b.rng.seed = seed
+			v(3).refresh()
+			v(3).energy = 10
+			v(3).wrongs.clear()
+			v(1).suspicion.clear()
+			v(1).timed.erase(hex.effects[0])
+			v(1).hp = v(1).max_hp
+			b.cast(v(3), hex, v(1))
+			out.append([v(1).hp, v(3).wrongs.get(lancin, 0), v(1).suspects(v(3)), b.rng.state])
+		return out
+	var first: Array = play.call()
+	ok(first == play.call() and first.any(func(r: Array): return r[2] > 0) and first.any(func(r: Array): return r[2] == 0), "a seed plays the same: caught and not (%s)" % [first])
+	var grievance := sk("grievance")
+	var fresh := func() -> Array:
+		Node.new().free()  # moves every instance id on
+		var us: Array[Unit] = []
+		for n in 3:
+			var u: Unit = load("res://Scenes/villager.tscn").instantiate()
+			u.name = "Probe%d" % n
+			us.append(u)
+		b.bonds.set_bond(us[1], us[2], Bonds.STEP * 2)
+		us[0].afflict(effect("scrambled", 1), 9)
+		var out := []
+		var tags := Perception.scramble(us[0], us[1], 4)
+		for i in 40:
+			us[0].name = "Viewer%d" % i
+			us[0].wisdom = i - 10
+			us[0].charisma = i - 10
+			out.append([Perception.noticed(us[0], us[1], grievance), b.bonds.seen(us[0], us[1]).size()])
+		for u in us:
+			u.free()
+		return [tags, out]
+	var a: Array = fresh.call()
+	var c: Array = fresh.call()
+	ok(a == c and a[1].any(func(r): return r[0]) and a[1].any(func(r): return not r[0]) and a[1].any(func(r): return r[1] > 0), "the same names get the same answers on fresh units (%s)" % [a])
