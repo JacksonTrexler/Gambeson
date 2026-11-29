@@ -153,6 +153,7 @@ const TERMS := {
 	&"directional": ["Directional", &"check", "A skill whose effect reads which way its target faces: front, flank or rear (Unit.side_of())."],
 
 	&"disarmed": ["Disarmed", &"condition", "Its weapon slot is disabled for a few rounds: the weapon lends it no effects, skills, tags, damage tag or weapon bonus, and weighs nothing, as if it hadn't one. A hit on whoever disarmed it, from it or a friend close by, ends it."],
+	&"wary": ["Wary", &"condition", "Alert to a hidden presence nearby: it can't be ambushed, and rests half as well. A unit of high wisdom checks for one as its turn starts, against the least concealment of a hidden foe in its sight, at advantage; passing, it and its friends within its cha mod in tiles become Wary until its next turn ends. Checks tagged Wary are those."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

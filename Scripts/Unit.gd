@@ -4519,11 +4519,11 @@ func walked(n: int, cost: float, compelled := false) -> void:
 
 # Energy back as its side's turn ends, by activity() - but never Power (powered()). Resting: (con mod + wis mod) / 2 a turn,
 # rounded down (up while lucky), at least 1; below 0, a point every (1 - that) turns rested
-# instead (-2: one every 3). Light activity: half as fast. Busy: none. Returns what it got back.
+# instead (-2: one every 3). Light activity: half as fast. Busy: none. Wary: half again (wary()). Returns what it got back.
 # Its reserves come back too (_recover_reserves()).
 func recover() -> int:
 	var k := rounded((mod(&"constitution") + mod(&"wisdom")) / 2.0)
-	var rate := float(maxi(k, 1)) if k >= 0 else 1.0 / (1 - k)
+	var rate := (float(maxi(k, 1)) if k >= 0 else 1.0 / (1 - k)) * (0.5 if wary() else 1.0)
 	var how := activity()
 	if how == &"rest" and full_resource():
 		endurance = maxi(endurance, endurance_max())  # RE comes back only resting at full
@@ -4960,6 +4960,12 @@ func stopped() -> bool:
 # disturbed stat, so any status, property or item may lend it (Command.could_order(), Command.idle(), HUD.autopilot()).
 func disturbed() -> bool:
 	return stat(&"disturbed") > 0.0
+
+
+# Wary (Effects/wary.tres, the Wary check: Battle._wary_check(); Paranoia): alert to a hidden presence, it can't be
+# ambushed (Battle.ambushes()) and rests half as well (recover()). Read from the wary stat: any status, property or item may lend it.
+func wary() -> bool:
+	return stat(&"wary") > 0.0
 
 
 # Restless Dead ??: undead and Disturbed, from any source of either. It attacks the nearest living unit it sees

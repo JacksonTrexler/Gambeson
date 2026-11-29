@@ -227,6 +227,10 @@ extends Resource
 # like an enchantment (Unit.weapon_rank(); Snatch's Plunder)
 # coordinates: tiles within which a unit it keeps (its pet) coordinates with it, its own temper
 # set aside (Unit.partner(), Bio coordinated: Field Training)
+# wary: above 0, it is Wary: it can't be ambushed (Battle.ambushes()) and rests half as well
+# (Unit.recover()); Effects/wary.tres, the Wary check (Battle._wary_check())
+# hypervigilance: above 0, it makes Wary checks whatever its wisdom, and any unit hidden from it
+# counts, neutrals and allies too: false positives (Battle._wary_check(); Hypervigilance)
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -237,7 +241,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"chant", "breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
@@ -283,7 +287,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"per_tile": "Damage per tile walked", "regain": "Regain ??", "fear": "Fear", "shove": "Shove", "entrance": "Entrance", "unshape": "Unshape ??",
 		"crit_range": "Crit range ??", "glancing": "Glancing ??", "opening_rolls": "Opening attacks ??", "no_traits": "Traits suppressed ??", "attack_stat": "Attack stat ??",
 		"postpone": "Disablings postponed ??", "overcome": "To be overcome ??", "seal": "Seal", "debt": "Debt",
-		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??"}
+		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??", "wary": "Wary", "hypervigilance": "Hypervigilance"}
 static var _MOD := RegEx.create_from_string("\\b(str|dex|con|int|wis|cha) mod\\b")
 static var _NUM := RegEx.create_from_string("[+-]?\\d+(\\.\\d+)?%?")
 const ENDLESS := 999.0  # a command bonus this big has no limit (Quartz Ring)
@@ -409,6 +413,10 @@ func value(rank := 1) -> String:
 		text = "%s attacks may use %s for the attack mod if it is higher" % ["its" if skills.is_empty() else ", ".join(skills.map(func(k): return k.name + "s")), ", ".join(checks.map(func(k): return String(k).left(3) + " mod"))] if not checks.is_empty() else "attacks use a stat of its choice"
 	elif stat == "no_traits":
 		text = "its traits are suppressed: they do nothing while it lasts"
+	elif stat == "wary":
+		text = "%s: it can't be ambushed, and rests half as well" % Glossary.term(&"wary", "Wary")
+	elif stat == "hypervigilance":
+		text = "makes %s checks at any wisdom, and every unit hidden from it counts, neutral or friend (false positives)" % Glossary.term(&"wary", "Wary")
 	elif stat == "disarm":
 		text = "disarmed: its weapon slot is disabled, so its weapon does nothing while it lasts"
 	elif stat == "weapon_rank":

@@ -44,6 +44,7 @@ func test_first_roll_only() -> void:
 	ok(AI.score(v(1), ambush, b.read(v(1), v(3)), b, v(3)) < p, "the AI prices the ambush, then its loss")
 	b.end_turn()
 	b.end_turn()
+	v(3).timed.erase(Battle.WARY)  # its Wary passive's check as its turn began may have caught a presence (wary_test): not this rule
 	ok(v(1).ambush_rolls == 0 and b.ambushes(v(1), v(3)), "its side's turn again, still hidden: a fresh one")
 
 
