@@ -70,6 +70,7 @@ func test_ends_on_a_hit() -> void:
 	b.move(ally, Vector2i(7, 3))  # 3 tiles off
 	v(1).hit(3, [&"pierce"] as Array[StringName], ally)
 	ok(t.disarmed(), "a friend past that reach doesn't")
+	b.move(t, Vector2i(9, 3))  # 5 tiles off
 	v(1).hit(3, [&"slash"] as Array[StringName], t)
 	ok(not t.disarmed() and t.wielding() == dagger, "its own hit does, wherever it stands")
 

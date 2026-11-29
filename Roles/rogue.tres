@@ -168,6 +168,7 @@ affinity = -1
 [sub_resource type="Resource" id="Tab_knave"]
 script = ExtResource("8_tab")
 name = "Knave"
+color = Color(0.69, 0.54, 0.35, 1)
 roots = Array[ExtResource("6_root")]([ExtResource("knave")])
 
 [resource]
