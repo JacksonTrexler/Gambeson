@@ -823,11 +823,11 @@ Answer: ____
 Ref: `Scripts/Battle.gd luck`, `Scripts/Unit.gd _pick_alias`, `docs/plans/w26-rng.md`.
 Answer: ____
 
-**F124. Bond emotes (wave 26; see ?411).** Emote words by rung and the HUD showing them only when the leader makes the bond out are my reading. The party-screen row and the dampened-bond emote are built (?416). Best guess: keep.
+**F124. Bond emotes (wave 26; see ?411).** Emote words by rung and the HUD showing them only when the leader makes the bond out are my reading. Undone: no screenshot, a between-battle party-screen row (`Game.bonds` only), and an emote for dampened (Grievance) bonds. Best guess: keep.
 Ref: `Scripts/Bonds.gd EMOTES`, `docs/plans/w26-bond-emotes.md`.
 Answer: ____
 
-**F125. The AI and the curses (wave 26; see ?412).** Grievance is worth 2.0 HP a rung times the fail chance; Paranoia 1.0 a foe less a flat 1.5 for each ally ambush it would cost, so it is held when an ally would ambush. Hypervigilance is priced since ?415 (F128). Undone: the 1.5 is a guess, not the ally's damage times advantage; the GROUPED quirk is fixed (F128). Best guess: keep; price the quirk later.
+**F125. The AI and the curses (wave 26; see ?412).** Grievance is worth 2.0 HP a rung times the fail chance; Paranoia 1.0 a foe less a flat 1.5 for each ally ambush it would cost, so it is held when an ally would ambush. Undone: no price for Hypervigilance's false positives; the 1.5 is a guess, not the ally's damage times advantage; group members get GROUPED +4 on any blow before the worth gate, so a zero-worth skill is cast on a group's target. Best guess: keep; price the quirk later.
 Ref: `Scripts/AI.gd`, `Behaviours/grievance.gd`, `Behaviours/paranoia.gd`, `docs/plans/w26-ai-curses.md`.
 Answer: ____
 
