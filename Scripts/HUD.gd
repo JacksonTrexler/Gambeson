@@ -397,6 +397,7 @@ func _ready() -> void:
 	battle.struggled.connect(_on_struggled)
 	battle.gripped.connect(_on_gripped)
 	battle.discovered.connect(_on_discovered)
+	battle.wary_passed.connect(_on_wary)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
 	battle.vanished.connect(_on_vanished)
@@ -1788,6 +1789,25 @@ func _on_discovered(by: Unit, of: Variant) -> void:
 	if known(by):
 		_log("%s [color=#%s]?[/color] %s" % [_tag(by), GOLD.to_html(false), _seen_as(by, of)])
 		_mark()
+
+
+# A Wary check passed (Battle.wary_passed): where the player's side sees it, a faint fading \\|/ over the noticer and a light
+# yellow flash (25%) on it and each it alerted. A unit of the player's hidden from the noticer that still makes it out
+# sees it flash yellow: it sensed something.
+const WARY_LIGHT := Color("#fff3a0")
+const WARY_YELLOW := Color("#ffd23a")
+
+
+func _on_wary(u: Unit, alerted: Array[Unit]) -> void:
+	if unit_seen(u.cell) == u:
+		overlay.float_text(u, "_\\|/_", WARY_LIGHT)
+		for o in alerted:
+			if unit_seen(o.cell) == o:
+				overlay.flash(o, WARY_LIGHT)
+		if known(u):
+			_log("%s grows [color=#%s]Wary[/color]" % [_tag(u), WARY_LIGHT.to_html(false)])
+	if not known(u) and battle.members(command.faction()).any(func(o: Unit): return battle.read(u, o).concealed and battle.read(o, u).located()):
+		overlay.flash(u, WARY_YELLOW)
 
 
 func _on_unmasked(by: Unit, of: Variant, was: Read) -> void:

@@ -64,6 +64,7 @@ signal reacted(u: Unit, skill: Skill, r: Behaviour.Reaction)  # u's passive reac
 signal passive_fired(u: Unit, skill: Skill, amount: int, stat: StringName, rounded: int)  # a passive (or what a skill put on: regen) acted on u: amount of stat (&"hp", or &"exhaustion" for a passive that eased its holder's count; null skill: the stat itself acted, &"luck"), rounded -1 down, 1 up, 0 exact (passive()); the HUD signs it
 signal interrupt_began(u: Unit)  # u acts out of turn (grant_interrupt(): Final Act); the turn under way waits
 signal interrupt_ended(u: Unit)  # ...and the interrupted turn resumes
+signal wary_passed(u: Unit, alerted: Array[Unit])  # u passed a Wary check (_wary_check()): it and alerted (u among them) are Wary
 signal objective_changed  # something a map objective counts moved (the Meadows' kills, its portal's clock): the HUD redraws its objective panel
 
 enum Phase { INITIATIVE, TURNS, OVER, PREP }  # PREP: before the initiative roll, the player looks the field over (prepare()), then begin()s
@@ -1763,8 +1764,10 @@ func aimed(o: Unit, t: Unit) -> int:
 # since its side's turn began (Unit.ambush_rolls, counted by roll_attack()); then its next `fusillade`
 # rolls too (Ambush Fusillade), seen or not. An ambushing hit carries the ambush tag (hit_tags()), so
 # effects, contingencies and rules keyed on ambush count on it (Gank, Sally, Wary); and attack_check() gives
-# every attack carrying it advantage, no skill needed.
+# every attack carrying it advantage, no skill needed. A Wary target (Unit.wary(): _wary_check(), Paranoia) is never ambushed.
 func ambushes(caster: Unit, target: Unit) -> bool:
+	if target.wary():
+		return false
 	if caster.ambush_rolls > 0:
 		return caster.ambush_rolls <= roundi(caster.stat(&"fusillade"))
 	var held: Variant = caster.held(target)  # asked for each skill it weighs on the same target, in a planning stretch: once, while neither has moved
@@ -2365,6 +2368,52 @@ func _look_harder(u: Unit) -> void:
 	var near := suspicious(u, seen)  # in the same stretch: nothing has changed since the last read
 	Unit.end_read()
 	_inspect_first(u, near)
+	_wary_check(u)
+
+
+# The Wary check (Glossary: wary), as u's side's turn starts (_look_harder()). Who makes it: a unit of high wisdom
+# (Difficulty.stat_at(WARY_WIS): 14), or any with something adding to Wary checks (a check effect tagged wary: the
+# Wary passive, Hypervigilance) or with hypervigilance. Against what: the least concealment (_hidden_from()) among
+# the units hidden from it within its perception range - foes only (not friends, not a neutral side); with
+# hypervigilance any unit at all, neutrals and allies too (false positives). None hidden: no check, nothing rolled.
+# It rolls d20 + wis mod, at advantage, against d20 + that concealment, as inspect() does. Passing, it and its
+# friends within its cha mod in tiles (at least 1) become Wary (WARY) until its next turn ends - never cutting a
+# longer Wary short (Paranoia's) - and wary_passed tells the HUD.
+const WARY: Effect = preload("res://Effects/wary.tres")
+const WARY_WIS := &"high"
+const WARY_TAGS: Array[StringName] = [&"wary"]
+
+
+func _wary_check(u: Unit) -> void:
+	if not u.is_alive() or u.asleep():
+		return
+	Unit.begin_read()
+	var hyper := u.stat(&"hypervigilance") > 0.0
+	var keen := hyper or u.stat(&"wisdom") >= Difficulty.stat_at(WARY_WIS) or u.check_bonus(&"wisdom", &"offensive", WARY_TAGS) > 0
+	var low := -1
+	var reach := perception_range(u)
+	if keen:
+		for t: Unit in units.values():
+			if t == u or not t.is_alive() or (reach >= 0.0 and Command.tiles(u.cell, t.cell) > reach):
+				continue
+			if not hyper and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)):
+				continue
+			var hid := _hidden_from(u, t)
+			if hid > 0 and (low < 0 or hid < low):
+				low = hid
+	Unit.end_read()
+	if low < 0 or not check(u, &"wisdom", null, &"", {edge = 1, their_bonus = low, tags = WARY_TAGS}).won:
+		return
+	var alerted: Array[Unit] = [u]
+	var near := maxi(u.mod(&"charisma"), 1)
+	for o: Unit in units.values():
+		if o != u and o.is_alive() and Faction.friends(o.faction, u.faction) and Command.tiles(u.cell, o.cell) <= near:
+			alerted.append(o)
+	for o in alerted:
+		var n := 1 + (1 if o.faction == turn else 0)  # through the turns to come, until its next one ends (tick(): its side's turn doesn't count)
+		if not (WARY in o.timed and o.timed[WARY].turns >= n):
+			o.afflict(WARY, n)
+	wary_passed.emit(u, alerted)
 
 
 # Tiles where o makes out something suspicious but not what: a hint (a vague shape, a vibe) of a

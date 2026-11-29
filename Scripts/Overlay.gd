@@ -699,6 +699,17 @@ static func face(base: Font, rounded: int) -> FontVariation:
 	return f
 
 
+# u's sprite tinted toward col, share of the way (25%: a faint wash), and back, briefly (HUD._on_wary()).
+func flash(u: Unit, col: Color, share := 0.25) -> void:
+	var to := Color.WHITE.lerp(col, share)
+	var tw := u.create_tween().set_speed_scale(_speed)
+	for ch in ["r", "g", "b"]:
+		tw.parallel().tween_property(u, "modulate:" + ch, to[ch], 0.15)
+	tw.chain()
+	for ch in ["r", "g", "b"]:
+		tw.parallel().tween_property(u, "modulate:" + ch, 1.0, 0.45)
+
+
 # A roll an ally's Self-evaluation saw, tallied up above u like the initiative dice: the d20
 # spins, lands, then its mods take it to the total, which holds a moment and fades.
 func float_roll(u: Unit, d20: int, total: int) -> void:

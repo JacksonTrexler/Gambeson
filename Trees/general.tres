@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://Skills/strike_bang.tres" id="s_strike_bang"]
 [ext_resource type="Resource" path="res://Skills/move.tres" id="s_move"]
 [ext_resource type="Resource" path="res://Skills/energize.tres" id="s_energize"]
+[ext_resource type="Resource" path="res://Skills/hypervigilance.tres" id="s_hypervigilance"]
 
 [sub_resource type="Resource" id="Branch_generalist"]
 script = ExtResource("3_branch")
@@ -48,11 +49,16 @@ script = ExtResource("3_branch")
 skill = ExtResource("s_energize")
 tier = 4
 
+[sub_resource type="Resource" id="Branch_hypervigilance"]
+script = ExtResource("3_branch")
+skill = ExtResource("s_hypervigilance")
+tier = 4
+
 [sub_resource type="Resource" id="Root_main"]
 script = ExtResource("2_root")
 name = "General"
 tag = &""
-branches = Array[ExtResource("3_branch")]([SubResource("Branch_generalist"), SubResource("Branch_martialist"), SubResource("Branch_thaumaturgist"), SubResource("Branch_journeyman"), SubResource("Branch_strike_bang"), SubResource("Branch_move"), SubResource("Branch_energize")])
+branches = Array[ExtResource("3_branch")]([SubResource("Branch_generalist"), SubResource("Branch_martialist"), SubResource("Branch_thaumaturgist"), SubResource("Branch_journeyman"), SubResource("Branch_strike_bang"), SubResource("Branch_move"), SubResource("Branch_energize"), SubResource("Branch_hypervigilance")])
 
 [resource]
 script = ExtResource("1_tab")

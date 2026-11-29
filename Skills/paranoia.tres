@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/paranoia.gd" id="b_paranoia"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://Effects/wary.tres" id="e_wary"]
+[ext_resource type="Resource" path="res://Skills/hypervigilance.tres" id="s_hypervigilance"]
+
+[sub_resource type="Resource" id="Behaviour_paranoia"]
+script = ExtResource("b_paranoia")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Paranoia"
+tags = Array[StringName]([&"warlock", &"magical", &"cha", &"curse"])
+costs = "high sweet nothings"
+effects = Array[ExtResource("2_effect")]([ExtResource("e_wary")])
+grants = ExtResource("s_hypervigilance")
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_paranoia")])
+rolls = false
+turns_per_rank = 1
+radius_per_rank = 1.0
+radius_mod = &"charisma"
