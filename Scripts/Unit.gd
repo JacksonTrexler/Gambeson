@@ -917,7 +917,7 @@ func skill_stat(attr: StringName, s: Skill, base := 0.0) -> float:
 
 # Whether it wears anything putting modifiers on its skills (Item.emblem): the fast way past mods().
 func emblems() -> bool:
-	for it: Item in [weapon, armor, trinket]:
+	for it: Item in [wielding(), armor, trinket]:
 		if it and it.emblem != &"":
 			return true
 	return false
@@ -1356,7 +1356,7 @@ func slot_cost(s: Skill) -> int:
 # items: free beats optional.
 func link(s: Skill) -> StringName:
 	var how := &""
-	for it: Item in [weapon, armor, trinket]:  # (items(), less the ones lending nothing: most)
+	for it: Item in [wielding(), armor, trinket]:  # (items(), less the ones lending nothing: most)
 		if it == null or it.skills.is_empty():
 			continue
 		match it.link(s):
@@ -2825,7 +2825,7 @@ func armor_skills(item: Item = armor) -> Array[Skill]:
 
 # Damage its weapon adds to attacks scaling on s: an enchanted weapon's +1 a rank, on strength attacks.
 func weapon_bonus(s: StringName) -> int:
-	return weapon.enchant if weapon and s == &"strength" else 0
+	return (weapon.enchant + weapon_rank()) if wielding() and s == &"strength" else 0
 
 
 # Pray, to Urlo: enchants up to n of its unenchanted, unhoned items, weapon first, then armor, then trinket: what
@@ -2901,7 +2901,7 @@ func attack_stat(s: Skill) -> StringName:
 # The stat it really uses where one is asked for: for strength, a weapon may allow others, and it
 # uses the best (a rapier: dexterity).
 func wielded(s: StringName, tags: Array[StringName] = []) -> StringName:
-	if s != &"strength" or not weapon:
+	if s != &"strength" or not wielding():
 		return s
 	var best := s
 	for x in weapon.attack_stats:
@@ -2942,10 +2942,44 @@ func lives_left() -> int:
 	return maxi(lives() - hearts_used, 0)
 
 
+# Its weapon, unless a disarm status has its weapon slot disabled (Snatch): then null, and nothing the weapon does
+# (effects, lent skills, tags, damage tag, attack stats, weapon bonus, weight) reaches it - it stays equipped, ready to
+# work again as the status ends. Pure: read from its timed statuses alone, as traits_suppressed() is.
+func wielding() -> Item:
+	return null if disarmed() else weapon
+
+
+# Whether a disarm status (Effects/disarmed.tres) is on it now.
+func disarmed() -> bool:
+	for e in timed:
+		if e.stat == "disarm":
+			return true
+	return false
+
+
+# What its wielded weapon's rank is raised by: its weapon_rank statuses, x their ranks - each counting only while
+# whoever it was taken from (Applied.by) is still disarmed by it, so the loot goes when the disarm does (Snatch's
+# Plunder). Read from its timed statuses alone: the weapon's effects are gathered with it.
+func weapon_rank() -> int:
+	var n := 0
+	for e in timed:
+		if e.stat == "weapon_rank" and (timed[e].by == null or timed[e].by.disarmed_by(self)):
+			n += roundi(e.amount * (timed[e].rank if e.per_rank else 1))
+	return n if weapon and not disarmed() else 0
+
+
+# Whether a disarm status on it was put there by u.
+func disarmed_by(u: Unit) -> bool:
+	for e in timed:
+		if e.stat == "disarm" and timed[e].by == u:
+			return true
+	return false
+
+
 # What it has equipped: weapon, armor, trinket.
 func items() -> Array[Item]:
 	var out: Array[Item] = []
-	for it in [weapon, armor, trinket]:
+	for it in [wielding(), armor, trinket]:
 		if it:
 			out.append(it)
 	return out
@@ -3153,7 +3187,7 @@ func _sync_granted() -> void:
 func has_tag(t: StringName) -> bool:
 	if t in tags or (role and t in role.tags):
 		return true
-	for it: Item in [weapon, armor, trinket]:
+	for it: Item in [wielding(), armor, trinket]:
 		if it and t in it.tags:
 			return true
 	var modded := emblems()
@@ -4687,9 +4721,9 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
 	timed[e] = Applied.new(turns, r)
-	if e.stat == "level":
-		_arrange()  # its slots follow
-	if e.stat in ["level", "constitution", "hardy"]:
+	if e.stat in ["level", "disarm"]:
+		_arrange()  # its slots follow (a disarmed weapon's granted slots are gone)
+	if e.stat in ["level", "disarm", "constitution", "hardy"]:
 		refit()  # and its max HP
 	return timed[e]
 
@@ -5092,7 +5126,7 @@ func _gather_effects(viewer: Unit, passives: Variant = null) -> Array:
 			out.append([e, 1, 1.0])
 	for it in items():
 		for e in it.effects:
-			out.append([e, it.ranked(), 1.0])
+			out.append([e, it.ranked() + (weapon_rank() if it == weapon else 0), 1.0])
 	if bio:
 		for p in bio.properties:
 			for e in p.effects:

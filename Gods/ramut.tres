@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://Gods/tabs/slayer.tres" id="t_slayer"]
 
 [ext_resource type="Resource" path="res://Trees/ramut.tres" id="r_own"]
+[ext_resource type="Resource" path="res://Gods/tabs/ruffianism.tres" id="ruffianism"]
 
 [sub_resource type="Resource" id="Tab_own"]
 script = ExtResource("tab")
@@ -25,4 +26,4 @@ id = &"ramut"
 domains = "war, power"
 tag = &"physical"
 own = SubResource("Tab_own")
-pool = Array[ExtResource("tab")]([ExtResource("t_vanguard"), ExtResource("t_brawn"), ExtResource("t_fury"), ExtResource("t_havoc"), ExtResource("t_slayer")])
+pool = Array[ExtResource("tab")]([ExtResource("t_vanguard"), ExtResource("t_brawn"), ExtResource("t_fury"), ExtResource("t_havoc"), ExtResource("t_slayer"), ExtResource("ruffianism")])

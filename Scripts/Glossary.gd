@@ -150,6 +150,7 @@ const TERMS := {
 	&"power": ["Power", &"target", "Exclusive to Power: only Power pays for it (a powered unit's Energy, or a reserve acting as Power: Starpower), never ordinary Energy."],
 	&"exhausting": ["Exhausting ??", &"condition", "Each use wears its user out as four: the next costs far more, so it can be used about once a turn."],
 	&"assault": ["Assault", &"target", "Lasts one Assault: a status bearing it that one participant gains is shared with every participant, and it ends with the Assault."],
+	&"disarmed": ["Disarmed", &"condition", "Its weapon slot is disabled for a few rounds: the weapon lends it no effects, skills, tags, damage tag or weapon bonus, and weighs nothing, as if it hadn't one. A hit on whoever disarmed it, from it or a friend close by, ends it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

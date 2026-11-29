@@ -10,7 +10,7 @@ const BLUNT_DIE := Vector2i(1, 4)
 
 # Whether u's blows are blunt already: a blunt weapon, or none.
 static func bludgeoning(u: Unit) -> bool:
-	return (u.weapon.damage_tag if u.weapon else &"blunt") == &"blunt"
+	return (u.wielding().damage_tag if u.wielding() else &"blunt") == &"blunt"
 
 
 func bonus(c: Cast) -> int:

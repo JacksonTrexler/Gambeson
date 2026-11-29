@@ -556,6 +556,13 @@ func _listen(u: Unit) -> void:
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 	_note_attack(u, blow)
+	if blow.by != null and blow.by != u:  # a status u put on someone (Applied.by) with a skill hears of it (Behaviour.answered(): Snatch)
+		for x: Unit in units.values():
+			for e in x.timed.keys():
+				var a: Unit.Applied = x.timed[e]
+				if a.by == u and a.skill:
+					for h in a.skill.behaviours:
+						h.answered(self, x, e, a, u, blow)
 	for x in u.on_passives:  # (Unit.hooks(), with the skill each comes from: one that spares it some signs it)
 		for h in x.skill.behaviours:
 			var was: int = blow.damage
@@ -2035,7 +2042,7 @@ static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = n
 		if side != &"front":
 			out.append(side)
 	if skill.weapon_tag:
-		var blow: StringName = (caster.weapon.damage_tag if caster.weapon else &"blunt")
+		var blow: StringName = (caster.wielding().damage_tag if caster.wielding() else &"blunt")
 		if blow and blow not in out:
 			out.append(blow)
 	var god := God.tag_of(caster.deity())
@@ -2115,7 +2122,7 @@ func disenchant(t: Unit, n: int) -> int:
 # Starblade: a melee hit gives its wielder back Power - (gross damage / the target's base stat total)
 # x the weapon's refills x (1 + its enchantment) of its max, rounded by luck.
 func _refill(u: Unit, t: Unit, gross: int) -> void:
-	if u.weapon and u.weapon.refills > 0.0:
+	if u.wielding() and u.wielding().refills > 0.0:
 		var share := float(gross) / maxi(t.base_total(), 1) * u.weapon.refills * (1 + u.weapon.enchant)
 		u.grant_energy(Luck.settle(share * u.max_energy, u.luck, true))
 
@@ -6398,7 +6405,7 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		if i < featured:
 			power += clampi(caster.mod(&"charisma"), 0, featured)
 		if i == 0:
-			power += (brutal + (caster.weapon.ranked() if caster.weapon else 0)) if brutal > 0 else 0
+			power += (brutal + (caster.wielding().ranked() + caster.weapon_rank() if caster.wielding() else 0)) if brutal > 0 else 0
 			power += mental * (int(imbued) + int(elemental))
 		var dealt := as_rolled(maxi(roundi(power * (1.0 + caster.stat(&"damage", blow) + discipline_damage(caster, skill))), 1), hit)
 		dealt = _strike_hit(caster, skill, t, hit, dealt, blow, bonus, defense, edge)  # Heavy Strike holds it back
