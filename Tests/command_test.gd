@@ -27,6 +27,22 @@ func test_reach() -> void:
 	ok(c.reach() == 3 and c.party_size() == 4, "command and party effects add on")
 
 
+# Whom it commands sets the stat (Command.stat_for()): a beast or a kept pet by wisdom, a summon by
+# intelligence, the rest by charisma - orders, slots and the HUD's words follow; the leader's own caps stay charisma.
+func test_commanding_stat() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3)})
+	var c := Command.new(b, v(1))
+	v(1).charisma = 8; v(1).wisdom = 16; v(1).intelligence = 14  # -1, +3, +2
+	for row: Array in [[[], &"charisma", -1], [[&"beast"], &"wisdom", 3], [[&"undead", &"summon"], &"intelligence", 2]]:
+		v(2).tags.assign(row[0])
+		ok(Command.stat_for(v(2)) == row[1] and c.cha_for(v(2)) == row[2] and c.slots(v(2)) == maxi(row[2], 0) and c.order_cap(v(2)) == maxi(row[2], 1)
+				and Command.reach_of(v(1), v(2)) == maxi(row[2], 1) and c.basis(0, v(2)) == "%s %+d" % [row[1], row[2]], "%s: %s" % [row[0], c.basis(0, v(2))])
+	v(2).tags.clear()
+	v(2).keeper = v(1)
+	ok(c.cha_for(v(2)) == 3, "kept (a Pet): wisdom, whatever its tags")
+	ok(c.cha() == -1 and c.ally_cap() == 1 and c.party_size() == 1, "the leader's own caps still go by charisma")
+
+
 func test_slots() -> void:
 	var al := unit("Alabaster")
 	var c := Command.new(b, v(1))

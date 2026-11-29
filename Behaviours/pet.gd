@@ -1,0 +1,77 @@
+extends Behaviour
+
+# Pet: its caster calls the beast its ground suits (Battle.form_for() among PETS, by the tile alone, no
+# biome asked) to its side, beside it: a unit of that kind at its rank (level), its keeper's (Unit.keeper,
+# Unit.pet) - it takes orders only from its keeper, and anyone else orders it through the keeper
+# (Command.via()), by the keeper's wisdom (Command.stat_for(): a beast). Recast with the pet out, it's
+# dismissed: off the map, its state kept (Battle.stow()). Recast with one dismissed, that one comes back
+# beside it, anywhere, no suited ground needed. A fallen pet is gone: the next cast calls a new one.
+# Its arrival spends its AP for the turn. Its rank (the level) is rank impact.
+
+const PETS := {
+	&"rabbit": preload("res://Scenes/rabbit.tscn"), &"squirrel": preload("res://Scenes/squirrel.tscn"),
+	&"mole": preload("res://Scenes/mole.tscn"), &"wisp": preload("res://Scenes/wisp.tscn"),
+	&"pike": preload("res://Scenes/pike.tscn"),
+}
+
+
+# Its pet, alive, on the map or dismissed; null for none.
+static func pet_of(u: Unit) -> Unit:
+	return u.pet if is_instance_valid(u.pet) and u.pet.is_alive() else null
+
+
+static func out(u: Unit) -> bool:
+	var p := pet_of(u)
+	return p != null and p.is_inside_tree()
+
+
+# One out (to dismiss) or dismissed (to call back), or ground some pet thrives on.
+func fits(b: Battle, caster: Unit, _target: Unit) -> bool:
+	return pet_of(caster) != null or not b.form_for(caster, PETS.keys()).is_empty()
+
+
+func unfit() -> String:
+	return "No beast thrives here"
+
+
+func whole(_c: Cast) -> bool:
+	return true
+
+
+func bodies(c: Cast) -> int:
+	return 0 if out(c.caster) else 1
+
+
+func apply(c: Cast) -> void:
+	var u := c.caster
+	var p := pet_of(u)
+	if p and p.is_inside_tree():
+		c.battle.stow(p)
+		return
+	if p == null:
+		var f := c.battle.form_for(u, PETS.keys())
+		if f.is_empty():
+			return
+		p = (PETS[f[0]] as PackedScene).instantiate()
+		p.level = c.impact_rank()
+		p.keeper = u
+	if c.battle.bring(p, u.faction, u.cell) == null:
+		u.pet = null  # no room anywhere: bring() freed it
+		return
+	u.pet = p
+	for x in p.ap:  # arrived this turn: nothing left to spend
+		x.amount = 0.0
+
+
+func terms(t: SkillTerms) -> void:
+	t.add(&"rank_impact", "pet")
+	if t.impact == &"":
+		t.impact = &"impactful"
+
+
+func describe(rank: int) -> String:
+	return "Calls the beast its ground suits to its side, at rank {r:%d}: a Pet that takes orders only from it (others order it through its keeper), by its keeper's wisdom. Used with it out, it's dismissed, kept as it was; used then, it comes back anywhere" % rank
+
+
+func describe_as(c: Cast) -> String:
+	return describe(c.impact_rank())

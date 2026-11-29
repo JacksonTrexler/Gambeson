@@ -14,6 +14,9 @@ extends RefCounted
 # and command_mod (Grand Design) to the charisma mod itself, here and nowhere else (cha_of()). For one
 # ally, a leader's passives may offer a mod to count instead of its charisma (cha_for(): Telepathy, Word
 # to the Wise, through Behaviour.command_mod()); the best wins for that ally's reach, orders and slots.
+# What it commands by goes by who is commanded (stat_for()): a beast or a pet by wisdom, a summon by
+# intelligence, anyone else by charisma. A kept unit (a Pet: Unit.keeper) takes orders only from its
+# keeper; any other leader orders it through the keeper (via()), an order to each, by the keeper's mod.
 
 const PARTY_REACH := 2.0
 
@@ -52,10 +55,28 @@ func party_reach() -> float:
 	return party_reach_of(leader)
 
 
-# A leader's charisma mod as it commands: its own, plus its command_mod stat (Grand Design: +1 a
-# rank). Everything here that goes by charisma goes by this.
-static func cha_of(l: Unit) -> int:
-	return l.mod(&"charisma") + roundi(l.stat(&"command_mod"))
+# A leader's charisma mod as it commands (u: whom; stat_for() may swap charisma for another), plus its
+# command_mod stat (Grand Design: +1 a rank). Everything here that goes by charisma goes by this.
+static func cha_of(l: Unit, u: Unit = null) -> int:
+	return l.mod(stat_for(u)) + roundi(l.stat(&"command_mod"))
+
+
+# The stat a leader commands u by (the user, 2026-11-29): wisdom for a beast (the beast tag) or a kept
+# unit (Unit.keeper: a Pet), intelligence for a summon (the summon tag: a Skeleton), charisma for the rest
+# and for no one in particular.
+static func stat_for(u: Unit) -> StringName:
+	if u == null:
+		return &"charisma"
+	if is_instance_valid(u.keeper) or u.has_tag(&"beast"):
+		return &"wisdom"
+	if u.has_tag(&"summon"):
+		return &"intelligence"
+	return &"charisma"
+
+
+# Who passes the leader's orders to u: its keeper (a Pet's), when that isn't the leader; null if none.
+func via(u: Unit) -> Unit:
+	return u.keeper if u != null and is_instance_valid(u.keeper) and u.keeper != leader else null
 
 
 # A skilled leader: one tagged leader, or whose command charisma (cha_of()) reads high on the ladder (Difficulty.stat_at("high"):
@@ -73,7 +94,9 @@ func cha() -> int:
 func cha_for(u: Unit = null) -> int:
 	if u == null or u == leader:
 		return cha()
-	return cha() + maxi(stand_in(u) - leader.mod(&"charisma"), 0)
+	if via(u):
+		return cha_of(via(u), u)  # its keeper gives the order
+	return cha_of(leader, u) + maxi(stand_in(u) - leader.mod(stat_for(u)), 0)
 
 
 # The best mod the leader's passives offer in place of its charisma for ordering u; NO_MOD if none.
@@ -84,14 +107,15 @@ func stand_in(u: Unit) -> int:
 	return best
 
 
-# How far a leader's orders carry: its cha mod + its command stat (a Quartz Ring: no limit), at least 1.
-static func reach_of(l: Unit) -> int:
-	return maxi(cha_of(l) + roundi(l.stat(&"command")), 1)
+# How far a leader's orders carry (to u: by the stat it commands u by): its cha mod + its command stat
+# (a Quartz Ring: no limit), at least 1.
+static func reach_of(l: Unit, u: Unit = null) -> int:
+	return maxi(cha_of(l, u) + roundi(l.stat(&"command")), 1)
 
 
 # ...and to its party: PARTY_REACH times as far (Synergy's reach too: Battle.synergized()).
-static func party_reach_of(l: Unit) -> float:
-	return reach_of(l) * PARTY_REACH
+static func party_reach_of(l: Unit, u: Unit = null) -> float:
+	return reach_of(l, u) * PARTY_REACH
 
 
 func party_size() -> int:
@@ -123,11 +147,18 @@ func order_bonus() -> int:
 # Design), "charisma -1, +2 from skills and items"; for u, a stand-in mod that beats charisma (Telepathy):
 # "+3 for this ally".
 func basis(bonus := 0, u: Unit = null) -> String:
-	var text := "charisma %+d" % cha()
-	if cha() != leader.mod(&"charisma"):
+	var who := u if u != leader else null
+	var by := via(who) if who else null
+	by = by if by else leader
+	var st := stat_for(who)
+	var base := cha_of(by, who)
+	var text := "%s %+d" % [st, base]
+	if base != by.mod(st):
 		text += " as it commands"
-	if cha_for(u) != cha():
-		text += ", %+d for this ally" % cha_for(u)
+	if by != leader:
+		text += " (%s's)" % by.name
+	if cha_for(who) != base:
+		text += ", %+d for this ally" % cha_for(who)
 	if bonus != 0:
 		text += ", %+d from skills and items" % bonus
 	return text
@@ -189,6 +220,8 @@ func ours(u: Unit) -> bool:
 # Close enough to the leader to hear its orders (whoever's turn it is): an ally, or a traitor of
 # another side posing as one in its party (Battle.posing()).
 func in_range(u: Unit) -> bool:
+	if via(u):
+		return in_range(via(u)) and hears(via(u), u)  # the leader reaches its keeper, and the keeper it
 	return hears(leader, u, reach_for(u))
 
 
@@ -201,7 +234,7 @@ static func hears(l: Unit, u: Unit, reach := 0) -> bool:
 	if not l.is_alive() or l.disturbed() or u.disturbed() or (u.faction != l.faction and u.follows != l):  # a Disturbed leader gives no orders, a Disturbed unit takes none
 		return false
 	var d := tiles(l.cell, u.cell)
-	return d <= (party_reach_of(l) if u.follows == l else float(reach_of(l))) or d <= reach
+	return d <= (party_reach_of(l, u) if u.follows == l else float(reach_of(l, u))) or d <= reach
 
 
 # How far the leader's orders carry to u by the mod it commands u by (cha_for()): a stand-in mod
@@ -220,7 +253,8 @@ func can_order(u: Unit) -> bool:
 # out of range stays in colour on the map, its glow weaker (HUD.command_state()).
 func could_order(u: Unit) -> bool:
 	return u != null and u.is_alive() and not tapped(u) and not u.uncontrolled and not u.disturbed() and leader.is_alive() and not leader.stopped() and not leader.disturbed() \
-			and battle.phase == Battle.Phase.TURNS and battle.turn == leader.faction and battle.teammates(leader, u)
+			and battle.phase == Battle.Phase.TURNS and battle.turn == leader.faction and battle.teammates(leader, u) \
+			and (via(u) == null or could_order(via(u)))  # a kept unit: only through a keeper that takes one too
 
 
 # Allies join from within plain order range while there's room, if each takes the other for a
@@ -249,6 +283,8 @@ func order(u: Unit) -> void:
 	if not within_caps(u):
 		u.overdriven = true  # a Drone past the caps: reduced capacity for the turn (Unit.reduced())
 	ordered[u] = ordered.get(u, 0) + 1
+	if via(u):
+		ordered[via(u)] = ordered.get(via(u), 0) + 1  # the keeper passes it on: an order to it too
 	if u != leader:
 		for h in leader.hooks():  # Behaviour.ordered(): Telepathy binds to the ally it carried this order to
 			h[0].ordered(self, leader, h[1], u)

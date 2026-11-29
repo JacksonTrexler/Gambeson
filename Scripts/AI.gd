@@ -1072,7 +1072,7 @@ static func _grudge(u: Unit, t: Unit, r: Read) -> float:
 # _strike() and the leader's approach) while that stands - else, the leader having none, half of it for a foe at the leader's side (within 2
 # tiles: what it would want dealt with first). 0 for any other temper, or with no leader.
 static func _orders(u: Unit, t: Unit) -> float:
-	var l := u.follows
+	var l := u.follows if u.follows else u.keeper  # a Pet goes for whom its keeper goes for
 	if not u.tempered(&"compliant") or l == null or not is_instance_valid(l) or not l.is_alive() or t == l:
 		return 0.0
 	var aim: Variant = l.get_meta(&"aim") if l.has_meta(&"aim") else null

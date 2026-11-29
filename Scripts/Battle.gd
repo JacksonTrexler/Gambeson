@@ -4958,10 +4958,21 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 		u.free()
 		return null
 	move(u, spot)
-	_listen(u)
+	if not u.died.is_connected(_on_died):  # back from stow(): it still hears
+		_listen(u)
 	if f == turn:
 		u.refresh()
 	return u
+
+
+# Takes u off the map, whole and still listened to, to come back later through bring() (a dismissed Pet).
+func stow(u: Unit) -> void:
+	if inside.has(u):
+		inside.erase(u)
+	elif unit_at(u.cell) == u:
+		units.erase(u.cell)
+		_vacated(u.cell)
+	$Units.remove_child(u)
 
 
 # The free tile on the map nearest c (c itself if it's free), or null: looked for in widening boxes,
@@ -6532,11 +6543,14 @@ const TUNNELS: Array[StringName] = [&"stone", &"dirt", &"rock"]
 
 
 # The beast u could become where it stands: [form, element] for the first of FORMS of a biome it
-# picked thriving on its ground (a mote: the first elemental tag there), or [] for none.
-func form_for(u: Unit) -> Array:
+# picked thriving on its ground (a mote: the first elemental tag there), or [] for none. `among`: only
+# these forms, whatever its biomes (a Pet: the ground alone picks, Behaviours/pet.gd).
+func form_for(u: Unit, among: Array = []) -> Array:
 	var biomes := u.biomes()
 	for f: StringName in FORMS:
-		if not (FORMS[f][1] as Array).any(func(b: StringName): return b in biomes):
+		if among.is_empty() and not (FORMS[f][1] as Array).any(func(b: StringName): return b in biomes):
+			continue
+		if not among.is_empty() and f not in among:
 			continue
 		if f == &"mote":
 			for t in u.ground:

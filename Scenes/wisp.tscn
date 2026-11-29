@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Wisp.png" id="3_wisp"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+
+[sub_resource type="Resource" id="Bio_wisp"]
+script = ExtResource("4_bio")
+behaviour = &"compliant"
+appearance = "Beast"
+text = "A drifting light of star and void, astral and curious. A Ranger's Pet there, or the shape a Druid takes."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[node name="Wisp" instance=ExtResource("1_unit")]
+faction = ExtResource("2_unaligned")
+level = 1
+look = ExtResource("3_wisp")
+tags = Array[StringName]([&"beast"])
+bio = SubResource("Bio_wisp")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])
+max_hp = 4
+strength = 3
+dexterity = 14
+constitution = 6
+intelligence = 8
+wisdom = 13
+charisma = 10

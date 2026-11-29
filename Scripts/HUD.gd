@@ -3955,6 +3955,8 @@ func _why_no_orders(u: Unit) -> String:
 		return "Wait for your turn"
 	if not u.is_alive():
 		return "Fallen"
+	if command.via(u) and not command.can_order(command.via(u)):  # a Pet: only its keeper orders it (Command.via())
+		return "Takes orders only from %s" % _name(command.via(u))
 	if u.stopped() or u.ap_left() <= 0.001:
 		return _why_tapped(u)
 	if not command.under_caps(u):

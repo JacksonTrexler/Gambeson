@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Rabbit.png" id="3_rabbit"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+
+[sub_resource type="Resource" id="Bio_rabbit"]
+script = ExtResource("4_bio")
+behaviour = &"compliant"
+appearance = "Beast"
+text = "A quick hare of grass and open dirt: it bolts, doubles back, and bites. A Ranger's Pet there, or the shape a Druid takes."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[node name="Rabbit" instance=ExtResource("1_unit")]
+faction = ExtResource("2_unaligned")
+level = 1
+look = ExtResource("3_rabbit")
+tags = Array[StringName]([&"beast"])
+bio = SubResource("Bio_rabbit")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])
+max_hp = 5
+strength = 6
+dexterity = 15
+constitution = 8
+intelligence = 2
+wisdom = 12
+charisma = 6
