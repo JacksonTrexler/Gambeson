@@ -21,3 +21,6 @@ prompt.md
 
 # Python bytecode from Util/ tools
 __pycache__/
+
+# Experimental agent side-orders are intentionally local-only
+/side-orders/

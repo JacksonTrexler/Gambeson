@@ -133,15 +133,51 @@ Answered 2026-11-24: Assault built as ?399 (`Skills/assault.tres`, `AI.assault`,
 **?271, ?272. Tempers and herds, as built.** "Grudge" pop-up shares the Grudge skill's name; weight 2 a blow cap 3; flirty cut cha 14; `SIGN_HOLD` 0.3 s; "skilled leader" = tag `leader` or cha 14 (no unit has the tag, no Glossary entry); herd size 3, `COHESION` 3 tiles, herd members in a fight take full turns; no test for the soft strike.
 Best guess: keep; add a `leader` Glossary tag and one soft-strike test when next in the file.
 Ref: `Scripts/AI.gd:87`, `Scripts/HUD.gd:2181`, `Scripts/Command.gd:63`, `Scripts/Battle.gd:1873 first_time()`.
-Answer: ____
+Answer: **I like "herds" and "tempers", yeah we should be careful of that good catch, rename skill "Grudge" to "Enmity"**
+**spin up a fast / 20/80 bond system. these bonds should be somewhat invisible / subtly indicated and developed through the games progression / as a means of discovering things about units and characters in a fun way. skilled leaders foment and start out with bonds. Give Alabaster and Icor bonds with any units properly associated with their faction (has faction tag "Lancin" or "Nemes"). Taking down units, fighting, and assisting units builds bonds with whoever their partners are (need not be next too eachother, but fighting side by side also builds bond). Bonds are built somewhat slowly, not as slowly as one might think though.  a lot can happen over the course of a fight. taking out a foe with a much higher BST or saving a units life is huge. use / expand table for converting adjectives into numeric modifiers, (much higher might be *2.5 or *3. Units add their bond with another unit / their commanding leader when coordinating with one another: two seasoned fighting partners rarely get in eachother's way. It works the other way too. two units with negative bond (when clocked on a wis check) will not synergize well.**
+**mid t warlock, dark mage priest, wizard skill: Grievance: select a unit, or up to rank units. selected singular unit temporarily loses bond with their teammates (scale on rank). for multiple selected units lose bond temporarily with one another (additional units dilute effect, strongest for a pair). Can be partially or fully resisted (`blurry`, close failures (within 33%) apply partial effect based on overage. Near misses (within 33% apply parital effect based on gap)), imposes difficult wis check opposed by caster's cha. This effect is only visible to units passing an easy hybrid wis/cha check, otherwise it just appears that units aren't synergizing well (X seems uninterested, X and Y aren't getting along) skill pop-ups in this case just show as mad faces / frustration emotes**
+
+**when units aren't capable of understanding the impact of effects on units (often int, sometimes cha) but *are* capapble of percieving it (wis, decent stat for stats impacted or utilized), they don't see the skill pop-up but will still see things like health/resource updates, a unit becoming *sick*, or *cursed*, or *upset* in the form of emotes, dialogue pop-ups. the minutia of using a skill on a unit, as percieved by a dog, will absolutely be lost on it, but it can still tell the unit was hurt and roughly how it was hurt thanks to its refined senses**
+
+**dogs: they have good wisdom, decent dex, good con, better strength. good charisma, very low intelligence. they have trait: perceptive: adds rank to checks made to observe and scrutinize. may have a variety of behaviors depending on its personality, but most often it'll have Loyal included**
+
+**Loyal: Leader's 
+
+**ranger t3 Pet: Ranger selects a pet of rank level based on their current tile. See Druid wildhape options. Ranger can recast to dismiss pet. Dismissed pets can be resummoned without the needed tile. Commanding a pet / beasts requires wisdom instead of cha**
+**pets only take orders from their owner, you can order an owner to give a pet an order though**
+
+**commanding summons like skeletons requires int instead of cha**
+** ranger, druid, specialist tamer t3: Field Training: Pets stick close to their owner by default, mirroring movement / moving near simultaniously when possible. Pet behaviors are suppressed within rank tiles in favor of behavior: coordinated (attack same unit partner attacks, follow closely). Triggers within rank tiles before pet is stranded and needs orders / will act in own alignment. While following closely, gain rank movement, allowing more ground to be covered spending less dex ap / regular ap (lost if ordered or separated)
 
 **?269. Ambush as built.** Stretch = since its side's turn began, a miss uses it up, Sally 20% a rank, Fusillade's rank extra rolls, the Ambush skill a flat melee dex blow. Spelling: you typed "Fussilade", built as "Fusillade".
 Best guess: keep all; keep "Fusillade".
 Ref: `Scripts/Unit.gd:392 ambush_rolls`, `docs/plans/w16-ambush.md`.
-Answer: ____
+Answer: **obvious typos are always ok to correct, thank you. Stretch =? what do you mean by that? sally 20% a rank is correct, i'm just going to shorten it as +20% damage per rank going forward. I think `ambush` should be more of a base mechanic: it triggers when attacking out of concealment or a disguise and by default, grants advantage**
+
+**Rogue, martial slayer mid t `directional`: Backstab: Roll damage rank times and take highest when `Ambush`ing from behind (use direciton system, whichever way a unit is facing)
+
+**`Directional`
+
+**`Wary`: units with high wis make a check on lowest percieved enemy concealment with advantage at the start of their turn with advantage. Passing this check produces a subtle fading radial wary _\|/_ emote from the unit itself, Unit and unit within cha tiles flash lighter yellow briefly (up to 25% opacity) and become `Wary`. units cannot be ambushed while `Wary`, they'll briefly flash yellow (up to to 25% opacity) if a concealed unit percieves the noticing unit passed a check to determine if there was a nearby hidden hostile presense.**
+
+**`Wary` units rest efficiency is halved.**
+
+**General skill t4 / trait: Hypervigilance: lower wis units can still attempt `Wary` checks within perception range, but they'll become `Wary` of neutral units and allies. This prevents ambushes all the same, but can create false positives. Add rank to `Wary` checks.**
+
+**Curse, Paranoia: Select rank units in rank + mod range. they become `Wary`, and gain rank Hypervigilance for rank rounds**
+^ this can be a warlock wizard cleric spell etc wherever it makes sense. Don't need to confirm calls if the school or domain makes sense
+
+**the mage schools / arcane schools of magic should be stanrdard mmo / rpg fair, generally healing is off the table though.**
+
+**Doctors, Mages, Wizards should be able to use magic to heal in theory, it used to be a component of White Magic and Green Magic. Proud gods seem to have used their domain to restrict access to devout divine practitioners, though nobody really knows why**
+
+**Knowledge oriented White Mage monestaries have since fallen into disrepair: what White Magic spells that should have mended flesh and bone with radiant light now only burn and agitate**
 
 **Standing calls (AI):** ?130 a unit with one toggle and no pool holding enough stays put; ?233 `AI.LOST` 0.35 (`Scripts/AI.gd:43`); ?244 `AI.BLOCKS` 3 (`:75`); ?252 `AI.STRUCK` 0.5 (`:79`); ?253 a striker counts only if it can fund its skill, AP not asked; ?246 Opportunist's "ran into" = a walk ending beside it, first active, faction not read; ?250 the react filter by the `reaction` tag; ?206 cc priced `BLOW` 5, `CC` 0.5 (`:74,76`); ?260 `HUNT_FAR` 2.0 (`:84`); ?264 `SUSPECT_TILES` 3 and stacks 3 (`Scripts/Battle.gd:244-245`); ?261 Detective observes inside `survey()`; ?217 Skeleton's AI numbers; ?238 the Disturbed soft cap leaves a low-int caster no summons; ?262 and ?255 closed by ?269. Best guess: keep all as built.
-Answer: ____
+Answer: **if it can be implemented efficiently, medium wis `perception` check on units that try and fail to use a skill on them. Passing the check generates agro / may inform true intentions of a "neutral" or "friendly unit" as if an attack or debuff attempt was made: unit caught them even if it didn't work.**
+**Rogue, specialist knave tree, martial prowess Ruffianism: t4 Snatch: adjacent only. attack unit with low damage. On a hit, impose dex contest on target. On a success target is disarmed for rank rounds (`disarm` weapon slot is disabled). add skill rank to user's weapon while opponent is disarmed this way. Disarm ends if target or an ally no further than the lower of their dex mod tiles way lands a hit on the thief.**
+**Rogue, specialist knave tree, martial prowess Ruffianism: Filch: **
+^ thats any rogue, any unit with specialist tree: Knave, and units choosing the Ruffianism prowess
 
 **F31. Void, jumps and Hop as built (wave 18 E; see ?288).** A jump lands only where its jumper can stand (never on void unless it floats or flies); walkers keep void as enter 99; units with a jump skill leap on their approach when it brings them nearer. Hop is an innate active (1 AP, 1 Power, radius 2) rather than a trait, because a trait is always-on.
 Best guess: keep as built.
@@ -562,7 +598,7 @@ Answer: ____
 **F80. Starpower: "regenerates like Power" and "astral mage" (wave 22; see ?373).** Built: Starpower has no own regen and comes back only by the star lattice (the x2 to x5 boost) and by restoring that reserve, not by Energy grants. "Astral mage" is read as the Mage's school `Trees/stars.tres` (not the Druid's `Trees/astral.tres`), placed after Starfall as t3. "+Rank Starpower" is +1 max a rank. Mana Resonance sits on both the Mage and Wizard.
 Best guess: keep as built.
 Ref: `Unit.grant_power`, `Trees/stars.tres`, `docs/plans/w22-starpower.md`.
-Answer: ____
+Answer: **Rather has the better regenerative qualities of both (can be recharged like power from items and abilities, tiles, but otherwise regenerates like Mana)**
 
 **F81. The Power-skill gate and the power tag colour (wave 22; see ?373, ?375).** Tag `power` marks skills only Power can pay: a powered unit's Energy or Starpower. Plain Mana, Stamina and unpowered Energy never pay it, so Stamina never pays and no skill outside Starbuilding carries it yet. Colours: `power` keeps its orange (#f2a93b); `starpower` is teal (#26b89a, your "greenish teal"); the teal first tried for `power` is dropped.
 Best guess: keep as built.
