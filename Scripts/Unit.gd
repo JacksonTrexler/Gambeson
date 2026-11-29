@@ -3321,6 +3321,7 @@ func siphon_order() -> Array:
 func grant_energy(n: int, heard := true) -> int:
 	var was := energy
 	energy += maxi(n, 0)
+	grant_power(n)  # a reserve acting as Power (Starpower) is refilled by what refills Power: items, abilities, tiles
 	if heard:
 		note_recovery(&"energy", energy - was)
 	var over := maxi(n, 0) - (energy - was) if was >= 0 else 0  # what didn't fit: a powered wearer's soaking trinket keeps its share (Power Star)
@@ -3329,7 +3330,7 @@ func grant_energy(n: int, heard := true) -> int:
 	return energy - was
 
 
-# n points into every reserve that acts as Power (view().powered: Starpower), up to its max: the star lattice's (Battle._starlight()).
+# n points into every reserve that acts as Power (view().powered: Starpower), up to its max: what grant_energy() forwards, and the star lattice's extra (Battle._starlight()).
 func grant_power(n: int) -> void:
 	for r in pools():
 		if view(r).powered:

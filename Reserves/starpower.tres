@@ -9,4 +9,6 @@ name = "Starpower"
 abbr = "SP"
 color = Color(0.15, 0.72, 0.6, 1)
 only = Array[StringName]([&"power"])
+with_energy = true
+steady = 0.5
 powered = true
