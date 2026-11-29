@@ -285,7 +285,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"per_tile": "Damage per tile walked", "regain": "Regain ??", "fear": "Fear", "shove": "Shove", "entrance": "Entrance", "unshape": "Unshape ??",
 		"crit_range": "Crit range ??", "glancing": "Glancing ??", "opening_rolls": "Opening attacks ??", "no_traits": "Traits suppressed ??", "attack_stat": "Attack stat ??",
 		"postpone": "Disablings postponed ??", "overcome": "To be overcome ??", "seal": "Seal", "debt": "Debt",
-		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??"}
+		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??", "wary": "Wary", "hypervigilance": "Hypervigilance"}
 static var _MOD := RegEx.create_from_string("\\b(str|dex|con|int|wis|cha) mod\\b")
 static var _NUM := RegEx.create_from_string("[+-]?\\d+(\\.\\d+)?%?")
 const ENDLESS := 999.0  # a command bonus this big has no limit (Quartz Ring)
@@ -411,6 +411,10 @@ func value(rank := 1) -> String:
 		text = "%s attacks may use %s for the attack mod if it is higher" % ["its" if skills.is_empty() else ", ".join(skills.map(func(k): return k.name + "s")), ", ".join(checks.map(func(k): return String(k).left(3) + " mod"))] if not checks.is_empty() else "attacks use a stat of its choice"
 	elif stat == "no_traits":
 		text = "its traits are suppressed: they do nothing while it lasts"
+	elif stat == "wary":
+		text = "%s: it can't be ambushed, and rests half as well" % Glossary.term(&"wary", "Wary")
+	elif stat == "hypervigilance":
+		text = "makes %s checks at any wisdom, and every unit hidden from it counts, neutral or friend (false positives)" % Glossary.term(&"wary", "Wary")
 	elif stat == "disarm":
 		text = "disarmed: its weapon slot is disabled, so its weapon does nothing while it lasts"
 	elif stat == "weapon_rank":
