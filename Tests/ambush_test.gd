@@ -3,8 +3,9 @@ extends Test
 # The ambush (Battle.ambushes(), the ambush hit tag): the first attack roll out of concealment since its
 # side's turn began (Unit.ambush_rolls, counted by Battle.roll_attack(), a miss too); later rolls aren't,
 # but for Ambush Fusillade's rank more (Effect stat fusillade). Ambush (Skills/ambush.tres): a blow with a
-# contingency test=ambush (Requirement): advantage as one. Sally: + 20% damage a rank on one. The AI's
-# forecast prices it (AI.score() reads hit_tags() and the contingency).
+# a plain blow now: advantage comes with the ambush itself (Battle.attack_check()), whatever the skill, from
+# concealment or a disguise (Read.deceived). Sally: + 20% damage a rank on one. The AI's forecast prices it
+# (AI.score() reads hit_tags() and attack_odds()).
 
 var ambush: Skill = load("res://Skills/ambush.tres")
 var sally: Skill = load("res://Skills/sally.tres")
@@ -21,14 +22,18 @@ func setup(skills: Array) -> void:
 	v(1).afflict(effect("concealment", 9), 9)  # deep: still concealed after its blows erode it
 
 
+# The edge a roll of s by v(1) on v(3) is made at: what cast() hands attack_check() (skill, behaviours, contingency),
+# then attack_check()'s own (the ambush tag's advantage).
 func edge(s: Skill) -> int:
-	return Battle.edge_of(s, b.cast_of(v(1), s, v(3), 1, true)) + int(b.requirement(v(1), s, v(3), 1)[2])
+	var tags := Battle.hit_tags(v(1), s, v(3), b)
+	var c := b.cast_of(v(1), s, v(3), 1, true)
+	return Battle.attack_check(v(1), s, 0, 10, Battle.edge_of(s, c) + int(b.requirement(v(1), s, v(3), 1)[2]), tags).advantage
 
 
 func test_first_roll_only() -> void:
 	setup([[ambush, 1], [sally, 3]])
 	ok(b.ambushes(v(1), v(3)) and &"ambush" in Battle.hit_tags(v(1), ambush, v(3), b), "concealed, no roll yet: an ambush")
-	ok(edge(ambush) == 1, "Ambush: advantage as one")
+	ok(edge(ambush) == 1, "an ambush: advantage, the Ambush skill's own contingency no longer what gives it")
 	ok(is_equal_approx(v(1).stat(&"damage", Battle.hit_tags(v(1), ambush, v(3), b)), 0.6) and v(1).stat(&"damage") == 0.0,
 			"Sally III: + 60% damage on an ambush, none otherwise")
 	var p := AI.score(v(1), ambush, b.read(v(1), v(3)), b, v(3))
@@ -69,3 +74,21 @@ func test_who() -> void:
 	ok(slayer.branches.any(func(x: Branch): return x.skill == sally) and slayer.branches.any(func(x: Branch): return x.skill == fusillade), "on the Slayer tree")
 	ok((load("res://Roles/rogue.tres") as Role).trees()[0].offers(sally), "on the Rogue's own tree (Blade)")
 	ok([ambush, sally, fusillade].all(func(s: Skill): return not s.ai and s.stub == ""), "the user's, built")
+
+
+# The one rule: an attack that ambushes (its tags carry ambush) is at advantage, whatever skill makes it,
+# and only then - concealment or a disguise (Read.deceived) makes it, plain view or a doubted lie doesn't.
+func test_base_advantage() -> void:
+	setup([[strike, 1]])
+	var tags := Battle.hit_tags(v(1), strike, v(3), b)
+	ok(&"ambush" in tags and edge(strike) == 1, "concealed: a plain Strike ambushes, at advantage, no Ambush skill")
+	var plain: Array[StringName] = [&"physical"]
+	ok(Battle.attack_check(v(1), strike, 0, 10, 0, plain).advantage == 0 and Battle.attack_check(v(1), strike, 0, 10, 0, [&"ambush"] as Array[StringName]).advantage == 1, "the tag alone decides, at the one place a roll is built")
+	ok(Battle.attack_check(v(1), strike, 0, 10, -1, [&"ambush"] as Array[StringName]).advantage == 0 and Battle.attack_check(v(1), strike, 0, 10, 1, [&"ambush"] as Array[StringName]).advantage == 1, "it sums with a skill's edge, held to one: disadvantage cancels it, a skill's own advantage doesn't double")
+	# out of a disguise: seen, but its lie fools the foe
+	v(1).timed.clear()
+	v(1).afflict(effect("trickery", 99), 9)
+	ok(not b.read(v(3), v(1)).concealed and b.read(v(3), v(1)).deceived and b.ambushes(v(1), v(3)), "visible but disguised (its lie fools the foe): an ambush")
+	ok(edge(strike) == 1, "...at advantage")
+	v(1).timed.clear()
+	ok(not b.ambushes(v(1), v(3)) and edge(strike) == 0, "in plain view, no lie: no ambush, no advantage")

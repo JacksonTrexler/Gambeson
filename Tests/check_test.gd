@@ -241,7 +241,7 @@ func test_glance_outcomes() -> void:
 	ok(is_equal_approx(o[0], 0.51) and is_equal_approx(o[2], 0.42) and is_equal_approx(o[1], 1.0 / 400.0), "glancing vs 15 at +0: lands when the better die reaches it, 51%%, 42%% as a glance (%s)" % [o])
 
 
-# The crit range hook (Effect stat crit_range: Backstab) on a real cast: faces in range that miss land as
+# The crit range hook (Effect stat crit_range: a crit_keen() passive here; Backstab used to be one) on a real cast: faces in range that miss land as
 # glances for half damage (Battle.as_rolled()), and the forecast (hit_chance(), attack_odds()) says so.
 func test_crit_range_glances() -> void:
 	var s: Skill = strike.duplicate()
@@ -254,8 +254,8 @@ func test_crit_range_glances() -> void:
 	v(3).afflict(effect("defense", 200), 99)  # nothing reaches it
 	soak(v(3), 100000)
 	ok(is_equal_approx(Battle.hit_chance(v(1), s, v(3), b), 0.05), "only a natural 20 lands (%s)" % Battle.hit_chance(v(1), s, v(3), b))
-	v(1).learned.append(slot(sk("backstab"), 4)); v(1).sync_bar()
-	ok(Battle.crit_range(v(1)) == 4, "Backstab IV: crit range 4 faces wider (%d)" % Battle.crit_range(v(1)))
+	v(1).learned.append(slot(crit_keen(), 4)); v(1).sync_bar()
+	ok(Battle.crit_range(v(1)) == 4, "crit_range IV: crit range 4 faces wider (%d)" % Battle.crit_range(v(1)))
 	var odds := Battle.attack_odds(v(1), s, v(3), b)
 	ok(is_equal_approx(odds[0], 0.25) and is_equal_approx(odds[2], 0.25), "16 and up land, all as glances (%s)" % [odds])
 	var seen: Array[Check.Roll] = []

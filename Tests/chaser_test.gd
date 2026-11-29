@@ -24,8 +24,8 @@ func _kit(rank: int) -> Array[Skill]:
 	row[0].chain = false
 	row[1].chain = false
 	v(1).learned.append(slot(chaser, rank)); v(1).sync_bar()
-	v(1).learned.append(slot(sk("backstab"), 18)); v(1).sync_bar()
-	v(1).hotbar.assign([chaser, sk("backstab")] + row)  # passives among them don't count
+	v(1).learned.append(slot(crit_keen(), 18)); v(1).sync_bar()
+	v(1).hotbar.assign([chaser, crit_keen()] + row)  # passives among them don't count
 	v(1).strength = 30
 	v(1).weapon = null
 	soak(v(3), 5000)
@@ -75,7 +75,7 @@ func test_ai_picks_the_best_in_reach() -> void:
 # opens; the AI prices the rolls of a Strike's use from there (_use_ratio(): each later roll at more), a plain use at 1.
 func test_forecast_counts_friction() -> void:
 	var row := _kit(1)
-	v(1).learned = v(1).learned.filter(func(x: Slot): return x.skill != sk("backstab") and x.skill != chaser); v(1).sync_bar()  # its crit range would make every roll a hit; its chases are priced by test_forecast_counts_crit_loops
+	v(1).learned = v(1).learned.filter(func(x: Slot): return x.skill != crit_keen() and x.skill != chaser); v(1).sync_bar()  # its crit range would make every roll a hit; its chases are priced by test_forecast_counts_crit_loops
 	v(1).refresh()
 	v(3).afflict(effect("defense", 16), 99)  # a roll that can miss
 	b.directed = func(u: Unit): return u == v(1)
@@ -130,7 +130,7 @@ func test_forecast_counts_crit_loops() -> void:
 	var sure_score := AI.score(v(1), k, read, b, v(3))
 	var plain_score := AI.score(v(1), sure, read, b, v(3))
 	ok(sure_score > plain_score * 1.6 and sure_score < plain_score * 2.05, "a use whose hits all crit is priced at double the damage of its hits (not its glances): %.2f against %.2f" % [sure_score, plain_score])
-	v(1).learned = v(1).learned.filter(func(x: Slot): return x.skill != sk("backstab")); v(1).sync_bar()
+	v(1).learned = v(1).learned.filter(func(x: Slot): return x.skill != crit_keen()); v(1).sync_bar()
 	v(1).refresh()
 	ok(ratio.call(j) < recasts - 0.05, "with only a natural 20 to crit on, it counts far fewer (x%.2f)" % ratio.call(j))
 

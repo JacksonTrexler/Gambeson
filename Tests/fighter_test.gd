@@ -138,8 +138,7 @@ func test_jugular_recasts() -> void:
 	ok(twenties > 0 and rolls.size() == 200 + twenties, "each natural 20 casts it again at once, free (%d rolls, %d twenties)" % [rolls.size(), twenties])
 	# Tagged friction (Battle.loops()): every hit a critical (crit range 2+), its recasts past the first (rank I)
 	# roll at disadvantage, worse each time - so the chain is tamped down well before RECAST_LIMIT.
-	var keen: Skill = load("res://Skills/backstab.tres")
-	v(1).learned.append(slot(keen, 18)); v(1).sync_bar()
+	v(1).learned.append(slot(crit_keen(), 18)); v(1).sync_bar()
 	var seen := {}  # use -> [two dice, ...] in order
 	b.attack_rolled.connect(func(_c, _t, r: Check.Roll): seen.get_or_add(r.use, []).append(r.other != 0))
 	for i in 20:

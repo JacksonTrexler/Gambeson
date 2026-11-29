@@ -106,6 +106,23 @@ func sk(id: String) -> Skill:
 	return load("res://Skills/%s.tres" % id)
 
 
+# A passive that widens its holder's crit range by a point a rank (Effect stat crit_range): what Backstab was
+# before it became a damage roll (Behaviours/backstab.gd). One skill, so a test can drop it from `learned`.
+static var _crit_keen: Skill
+
+func crit_keen() -> Skill:
+	if _crit_keen == null:
+		_crit_keen = Skill.new()
+		_crit_keen.name = "Keen test"
+		_crit_keen.passive = true
+		var e := Effect.new()
+		e.stat = "crit_range"
+		e.amount = 1.0
+		e.per_rank = true
+		_crit_keen.effects = [e] as Array[Effect]
+	return _crit_keen
+
+
 # A skill by id without its balance knobs (docs/plans/w4-knobs.md): a test of its rules at ranks II and up
 # (Kick's riders, from 2 tiles at rank II) reads it as written, not as tuned; param_test.test_knobs pins the knobs.
 static func untuned(id: String) -> Skill:
