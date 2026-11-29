@@ -68,8 +68,9 @@ func describe(rank: int) -> String:
 func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
 	var r := c.impact_rank()
-	return ("Sours the bonds of {r:%d} foe%s in range for {r:%d} round%s, subtly (an onlooker passing an easy wis/cha check sees only a mood): " + \
+	var rounds := c.skill.lasts(c.rank, c.caster) if c.skill else r
+	return ("Sours the bonds of {r:%d} foe%s in range for {t:%d round%s}, subtly (an onlooker passing an easy wis/cha check sees only a mood): " + \
 			"one, with each teammate; several you pick, with one another, the more the weaker (a pair the most): up to {r:%d} rung%s of bond. " + \
 			"Each makes a %s %s save (DC %d + your %s); %s, a near miss either way half-works") % [
-			n, "" if n == 1 else "s", r, "" if r == 1 else "s", r, "" if r == 1 else "s",
+			n, "" if n == 1 else "s", rounds, "" if rounds == 1 else "s", r, "" if r == 1 else "s",
 			Glossary.term(&"difficult"), Glossary.mod(&"wis", true), Difficulty.dc(&"difficult", r), c.mod_text(&"charisma"), Glossary.term(&"blurry")]
