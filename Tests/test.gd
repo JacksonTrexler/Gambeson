@@ -78,6 +78,7 @@ func stage(f: Faction, placed: Dictionary) -> void:
 		b.move(u, placed[u])
 		u.facing = Vector2.ZERO  # facing no way: front from every side, till a test turns it (facing_test)
 	b.order.assign([lancin, nemes])
+	b.bonds.clear()  # a fresh fight: no one starts bonded (Alabaster's sworn bonds; bonds_test.test_start reads the museum's)
 	b.turn = null
 	b.turn = f
 	calm()
