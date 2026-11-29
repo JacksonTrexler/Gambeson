@@ -3066,7 +3066,7 @@ func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		return {}
 	var foe := t != u and not Faction.friends(t.faction, u.faction)
 	var c := cast_of(u, s, t, u.rank(s), foe)
-	var out := {lo = 0, hi = 0, notes = [] as Array[String], riders = 0.0, spill = 0.0, afflicts = 0.0}
+	var out := {lo = 0, hi = 0, notes = [] as Array[String], riders = 0.0, spill = 0.0, afflicts = 0.0, worth = 0.0}
 	var found: Array[Dictionary] = []
 	for bh in s.behaviours:
 		found.append(bh.foresee(c))
@@ -3083,8 +3083,9 @@ func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		out.notes.append_array(notes)
 		out.riders += float(f.get("riders", notes.size()))
 		out.spill += float(f.get("spill", 0.0))
+		out.worth += float(f.get("worth", 0.0))
 		out.afflicts = minf(out.afflicts + float(f.get("afflicts", 0.0)), 1.0)
-	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 else {}
+	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 or out.worth != 0.0 else {}
 
 
 # What f reads with u standing on c, where it could walk to, rather than where it is (foresee() from there: the AI

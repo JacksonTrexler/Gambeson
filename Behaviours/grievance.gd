@@ -32,6 +32,41 @@ static func amount(c: Cast, n: int) -> float:
 	return Bonds.STEP * c.impact_rank() / float(maxi(n - 1, 1))
 
 
+const RUNG := 2.0  # the AI's price (Behaviour.foresee() `worth`), in HP, of a rung of a foe pair's bond lost for the rounds: a point of cha on their orders, a step aside (Bonds.mod())
+
+
+# What it would do to a cast aimed here, for the AI: each target's chance its save fails (Battle.odds(): a near miss's half share ignored,
+# as likely either way), the bonds it would take (apply()'s own amounts) in rungs, RUNG each; a bond already at the floor gives nothing.
+func foresee(c: Cast) -> Dictionary:
+	if not c.foe:
+		return {}
+	var b := c.battle
+	var hit := targets(c).filter(func(u: Unit): return u.is_alive() and u.faction)
+	var fail := {}  # unit -> the chance its save fails
+	var odds := 0.0
+	for u: Unit in hit:
+		fail[u] = 1.0 - Battle.odds(u, &"wisdom", null, dc(c), save_opts(c))
+		odds += fail[u] / hit.size()
+	var per := amount(c, hit.size())
+	var worth := 0.0
+	if hit.size() == 1:
+		var u: Unit = hit[0]
+		for o: Unit in b.units.values():
+			if o != u and o.is_alive() and Faction.friends(u.faction, o.faction):
+				worth += _lost(b, u, o, per * fail[u])
+	else:
+		for i in hit.size():
+			for j in range(i + 1, hit.size()):
+				worth += _lost(b, hit[i], hit[j], per * (fail[hit[i]] + fail[hit[j]]) / 2.0)
+	return {notes = ["Sours bonds (%d%%)" % roundi(odds * 100.0)] as Array[String], riders = 0.0, worth = worth}
+
+
+# RUNG for each rung of a and o's bond (now, dampen()s running too) that `amount` takes off, none below -MAX.
+static func _lost(b: Battle, a: Unit, o: Unit, amount: float) -> float:
+	var now := b.bonds.of(a, o)
+	return RUNG * (now - maxf(now - amount, -Bonds.MAX)) / Bonds.STEP
+
+
 func picks(c: Cast) -> int:
 	return maxi(c.range_rank() - 1, 0)
 

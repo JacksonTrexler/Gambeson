@@ -1,0 +1,14 @@
+# w26-ai-curses (card w25-ai-curses): the AI casts Grievance and Paranoia (2026-11-29)
+Read: both are hostile skills with no damage; AI._strike() scored Grievance 0 (no effects) and Paranoia a flat +1 (any hostile skill with effects), so neither was priced on what it does.
+
+## Calls (each a question for the user)
+1. Generic hook, no per-skill branch in AI.gd: `Behaviour.foresee()` gains an AI-only key `worth` (HP, as likely as it lands, negative when it costs the caster's side). Battle.foresee() sums it and returns the dict when it is nonzero; AI.score() adds it to `value` (so it is times the hit chance, like the rest). Any later behaviour can price itself so.
+2. Grievance (`Behaviours/grievance.gd`): worth = RUNG (2.0 HP) per rung of bond it would take off the foe pairs it lands on (apply()'s own amounts and pairs), each at the target's chance its wis save fails (Battle.odds). The blurry half-share of a near miss is ignored (it is symmetric: fail chance ~ mean share). A pair already at -Bonds.MAX gives nothing (floor). Counts bonds as `bonds.of()` so a running dampen counts: recasting stacks until the floor (a caster with nothing better may keep souring). QUESTION: RUNG 2.0 (a rung is a cha point on a pair's orders for rank rounds); is a pair with no positive bond worth that much (a negative bond hurts coordination too)?
+3. Paranoia (`Behaviours/paranoia.gd`): worth = SPITE (1.0, what score() already gives the aimed foe for an effect) for each extra foe it lands on, less AMBUSH (1.5 HP) for each ally of the caster's (the caster too) whose attack on a landed foe is an ambush now (Battle.ambushes()): the Wary foe can't be ambushed. A foe already Wary: nothing. So it is cast when no hider's side would lose an ambush, and not when one would. QUESTION: the AI treats Paranoia as a debuff on foes (rest halved, false positives) worth ~1 HP a foe; the plan w25-wary asked if it is mostly an ally tool (it lands on foes only here).
+4. Notes (HUD forecast, `Sours bonds (N%)`, `Costs N ambushes`) given with `riders = 0.0` so the AI counts no rider for them.
+5. Not done: no price for Hypervigilance's false positives; AMBUSH is a flat guess, not the ally's damage x advantage.
+
+## As built
+- Scripts/Behaviour.gd (doc), Scripts/Battle.gd (foresee sums worth), Scripts/AI.gd (score adds worth), Behaviours/grievance.gd + paranoia.gd (foresee).
+- Tests/ai_curses_test.gd, 1 test (8 checks): worth of Grievance (fails, saves, floor), AI casts / holds it; Paranoia cast with no ambusher, kept with a hidden ally. v(2).behaviour set so no group aim (AI._grouped adds GROUPED 4 to any blow of a group member before the v > 0 gate: a pre-existing quirk, a zero-worth skill is cast on a group's target).
+- Mutations (each failed, reverted): worth dropped from score (2 fail); AMBUSH 0 (2); floor removed (1); save odds ignored (1).

@@ -857,6 +857,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var toll := 0
 	var cc := 0.0
 	var blocked := 0.0
+	var worth := 0.0  # what its behaviours count it worth besides (Behaviour.foresee() `worth`)
 	if b and t:
 		p = _chance(u, s, r, b, t)
 		if s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down and p > 0.0:
@@ -870,6 +871,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			dmg += (more.lo + more.hi) / 2.0
 			riders = more.riders
 			spill = more.spill
+			worth = more.worth
 		if not s.behaviours.is_empty():
 			var c := b.cast_of(u, s, t, u.rank(s), true)
 			var share := 0.0
@@ -880,7 +882,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			saved = minf(share, 1.0) * (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT)
 	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
 	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((1.0 if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
-			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill  # into the water: the Siren's favourite
+			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
 
 

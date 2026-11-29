@@ -31,6 +31,31 @@ static func _fits(b: Battle, c: Cast, o: Unit) -> bool:
 			and b.in_reach(c.caster, c.skill, o)
 
 
+const AMBUSH := 1.5  # the AI's price (Behaviour.foresee() `worth`), in HP, of an ally's ambush on a foe it makes Wary (an ambush is at advantage)
+const SPITE := 1.0  # what each foe past the aimed one adds, as Skill-with-effects on a foe does in AI.score(): they rest half as well
+
+
+# For the AI: each foe it lands on that an ally of the caster's would ambush now (Battle.ambushes()) is an ambush lost, AMBUSH each; the
+# aimed foe's own SPITE is score()'s, the others' added here (a Wary one already: nothing).
+func foresee(c: Cast) -> Dictionary:
+	if not c.foe:
+		return {}
+	var b := c.battle
+	var hit: Array[Unit] = [c.target]
+	hit.append_array(others(c))
+	var worth := 0.0
+	var lost := 0
+	for u: Unit in hit:
+		if u.wary():
+			continue
+		worth += SPITE if u != c.target else 0.0
+		for a: Unit in b.units.values():
+			if a != u and a.is_alive() and Faction.friends(a.faction, c.caster.faction) and b.ambushes(a, u):
+				worth -= AMBUSH
+				lost += 1
+	return {notes = ["Costs %d ambush%s" % [lost, "" if lost == 1 else "es"]] as Array[String] if lost > 0 else [] as Array[String], riders = 0.0, worth = worth}
+
+
 func picks(c: Cast) -> int:
 	return maxi(c.range_rank() - 1, 0)
 

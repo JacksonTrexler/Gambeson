@@ -243,7 +243,9 @@ func foils(_r: Reaction, _holder: Unit, _rank: int) -> float:
 # count on, expected: a rider that lands one time in two is 0.5, a note that only reports is 0; default,
 # one for each note), `afflicts` (a cc it puts on the target - a status bearing the cc tag - as the share of the
 # target's next turn it takes, 0-1, as likely as it lands: Stun's helpless is all of it, Jam's lost reactions a
-# part; the AI prices it by what that turn is worth, AI._afflicting(), not as a rider) and `spill` (HP it takes off others net, the caster's foes' less its friends': Kick's
+# part; the AI prices it by what that turn is worth, AI._afflicting(), not as a rider), `worth` (what the AI counts the cast worth beyond all
+# that, in HP, as likely as it lands, negative when it costs the caster's side: Grievance's bonds soured, Paranoia's lost ambushes; added to the
+# score's value, so a skill with no damage and no effect still has one) and `spill` (HP it takes off others net, the caster's foes' less its friends': Kick's
 # trap blast and slam). Pure (no rolls spent). Empty: nothing more.
 func foresee(_c: Cast) -> Dictionary:
 	return {}
