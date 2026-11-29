@@ -65,6 +65,9 @@ func test_starlight() -> void:
 	v(1).afflict(load("res://Skills/starpower.tres").effects[0], 9)
 	b._starlight(v(1))
 	ok(v(1).store(mana) == v(1).rounded(2 * 5.0), "Starpower: x5 the resting rate (%d)" % v(1).store(mana))
+	v(1).set_store(mana, 0)
+	v(1).grant_energy(3)  # what refills Power (items, abilities, tiles: grant_energy) refills Starpower too, the same points
+	ok(v(1).store(mana) == 3, "an Energy grant reaches Starpower (%d)" % v(1).store(mana))
 
 
 # Power Siphon: a live source with at_end (a starpower generator) puts it on whoever ends a turn in its

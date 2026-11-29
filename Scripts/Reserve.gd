@@ -20,7 +20,7 @@ extends Resource
 @export var rest_rank := 1.0  # with_energy: the resting bonus, x the rank of the passive giving or opening it (Stamina: 2)
 @export var burns := 1.0  # Burnout: exhaustion's wear on an int skill's cost paid from it, multiplied by this too (Mana: 1.5; Burnout.on_cost())
 @export var steady := 0.0  # with_energy: the share of that resting bonus it gets on a turn its holder doesn't rest (Mana: 0.5)
-@export var powered := false  # acts as Power: never comes back on its own (a view: Unit.view()), only on the star lattice (Battle._starlight()); and it alone pays a skill tagged power (Starpower)
+@export var powered := false  # acts as Power (a view: Unit.view()): refilled by whatever refills Power (Unit.grant_energy() forwards to it) and by the star lattice's whole boost (Battle._starlight()); and it alone pays a skill tagged power (Starpower). Whether it also regenerates is its own with_energy (Starpower: like Mana)
 
 
 # Its HUD label: abbr, else its name's first two letters, upper case.

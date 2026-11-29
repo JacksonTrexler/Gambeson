@@ -364,7 +364,7 @@ func value(rank := 1) -> String:
 	elif stat == "debt":
 		text = "may owe up to %s%% of its max below 0; debt is paid before gains count, at an efficiency of 1 less half the debt's share of max" % Skill.num(x * 100.0)
 	elif stat == "acts_as" and tags.size() > 1:
-		text = "its %s acts as %s%s" % [tags[0], tags[1], " (Power: it never comes back on its own, only on the star lattice, and pays only Power skills)" if tags[1] == &"starpower" else ""]
+		text = "its %s acts as %s%s" % [tags[0], tags[1], " (Power: refilled by what refills Power, the star lattice most, and by itself as Mana is; pays only Power skills)" if tags[1] == &"starpower" else ""]
 	elif stat == "pool_max":
 		text = "+%s max %s" % [Skill.num(x), ", ".join(tags)]
 	elif stat == "cost_ap":
