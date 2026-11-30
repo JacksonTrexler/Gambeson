@@ -201,11 +201,14 @@ static func term(id: StringName, shown := "") -> String:
 	return "{k:%s%s}" % [id, "|" + shown if shown else ""]
 
 
+static var viewer: Unit  # whose int a readout reads by when no one is named (the HUD sets it to the unit it sees through)
+
+
 # A stat's mod, by its full or short name: "{o:str mod}" (the user's), "{d:wis mod}" (the target's).
 # A group of stats (Hybrid) reads as its name (and stats, by the viewer's int: Hybrid.label()) plus "mod".
-static func mod(stat: StringName, defending := false, viewer: Object = null) -> String:
+static func mod(stat: StringName, defending := false, seen_by: Object = null) -> String:
 	if Hybrid.is_hybrid(stat):
-		return "%s mod" % Hybrid.label(stat, viewer, "check")
+		return "%s mod" % Hybrid.label(stat, seen_by if seen_by else (viewer if is_instance_valid(viewer) else null), "check")
 	return "{%s:%s mod}" % ["d" if defending else "o", String(stat).left(3)]
 
 

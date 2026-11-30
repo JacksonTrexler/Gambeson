@@ -28,3 +28,6 @@ func test_weakest_link() -> void:
 	ok(Battle.odds(balanced, &"fitness", null, dc) > Battle.odds(lopsided, &"fitness", null, dc), "the balanced unit has better odds")
 	ok(Battle._side_mod(lopsided, &"fitness", &"offensive", [] as Array[StringName], &"mean") > low, "the mean mode lifts the lopsided one")
 	ok(Hybrid.label(&"fitness", null) == "fitness" and Hybrid.label(&"fitness", lopsided) == "fitness (str, dex, con)", "int 15+ sees the stats")
+	Glossary.viewer = lopsided
+	ok(Glossary.mod(&"fitness") == "fitness (str, dex, con) mod", "a readout names no viewer reads by the HUD's one")
+	Glossary.viewer = null

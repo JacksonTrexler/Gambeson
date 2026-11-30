@@ -2615,6 +2615,7 @@ func _show_units() -> void:
 	var o := eyes()
 	var quiet := o != _viewer and _viewer != null and not marks.has(o)  # a first look through new eyes: noted, not popped
 	_viewer = o
+	Glossary.viewer = o  # hybrid checks in readouts read by this unit's int (Hybrid.label)
 	if o and not marks.has(o):
 		marks[o] = {}
 	for u: Unit in battle.get_node("Units").get_children():
