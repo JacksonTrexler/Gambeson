@@ -3,7 +3,7 @@
 
   python3 Util/sprites.py cut sortme/sheet-*.png [--out Assets/sorted] [--min-size 4] [--dry-run]
   python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--zoom 8] [--out <dir>]
-  python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--dry-run]
+  python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--source <cut folder>] [--dry-run]
   python3 Util/sprites.py check                    # synthetic sheet through both decoders; Assets/sorted names and imports
 
 A sprite is an 8-connected island (diagonals attach) of pixels with alpha > 0, clipped to its bounding box.
@@ -260,10 +260,13 @@ def contact(a):
     return 0
 
 
-def plan_names(folder, rows, to=None):
-    """Validate a names.csv; (problems, [(original, new)] still to apply). Missing original with its new already there is done."""
+def plan_names(folder, rows, to=None, source=None):
+    """Validate a names.csv; (problems, [(original, new)] still to apply). Missing original with its new already there is done.
+    In place, a missing original whose new is also missing was renamed by a person: with `source` (the folder it was copied
+    from) its pixels find the file under its human name, which is kept and written back to the row (r["human"]); else skipped."""
     problems, todo, seen_new, seen_old = [], [], set(), set()
     here = set(pngs(folder))
+    claimed = {(r.get("original") or "").strip() for r in rows} | {(r.get("new") or "").strip() for r in rows}
     for r in rows:
         o, n = (r.get("original") or "").strip(), (r.get("new") or "").strip()
         if not KEBAB_NAME.match(n):
@@ -276,8 +279,18 @@ def plan_names(folder, rows, to=None):
         seen_old.add(o)
         if o in here:
             todo.append((o, n))
-        elif to is not None or n not in here:
+        elif to is not None:
             problems.append("%s: not in %s" % (o, folder))
+        elif n not in here:  # human-renamed (or lost): never a failure, never overwritten
+            r["human"] = ""
+            if source and os.path.isfile(os.path.join(source, o)):
+                with open(os.path.join(source, o), "rb") as fh:
+                    want = fh.read()
+                for h in sorted(here - claimed):
+                    with open(os.path.join(folder, h), "rb") as fh:
+                        if fh.read() == want:
+                            r["human"] = h
+                            break
     if to is None:  # a new name must not land on a file the csv does not move away
         movers = {o for o, _ in todo}
         for o, n in todo:
@@ -287,11 +300,24 @@ def plan_names(folder, rows, to=None):
 
 
 def name(a):
-    problems, todo = plan_names(a.folder, read_csv(a.csv), a.to)
+    rows = read_csv(a.csv)
+    problems, todo = plan_names(a.folder, rows, a.to, getattr(a, "source", None))
     if problems:
         for p in problems:
             print(p)
         die("%d problem(s) in %s; nothing changed" % (len(problems), a.csv))
+    for r in rows:
+        if "human" in r:
+            print("%s: %s" % (r["original"], "human-named %s, kept%s" % (r["human"], "" if a.dry_run else " (csv updated)") if r["human"]
+                              else "not in %s under any known name, skipped" % a.folder))
+            if r["human"] and not a.dry_run:
+                r["new"] = r["human"]
+    if not a.dry_run and any(r.get("human") for r in rows):
+        cols = list(read_csv(a.csv)[0])
+        with open(a.csv, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows)
     if a.to is None:
         if not a.dry_run:
             stage = []
@@ -393,6 +419,25 @@ def check(_a=None):
         with open(os.path.join(d, "unit-head-b.png"), "rb") as fh:
             if decode_plain(fh.read())[2][0] != 1 or sorted(os.listdir(d)) != ["unit-head-a.png", "unit-head-b.png"]:
                 problems.append("name in place did not rename aaaaaa-gray.png -> unit-head-b.png cleanly: %s" % sorted(os.listdir(d)))
+        # a person renamed a file in the -auto folder: kept, csv updated, no failure
+        os.rename(os.path.join(d, "unit-head-b.png"), os.path.join(d, "unit-sm-head-sandy.png"))
+        with open(os.path.join(d, "unit-head-b.png.import"), "w"):
+            pass
+        os.remove(os.path.join(d, "unit-head-b.png.import"))
+        human = argparse.Namespace(folder=d, csv=swap, to=None, dry_run=False, source=os.path.join(tmp, "src"))
+        os.makedirs(human.source)
+        with open(os.path.join(human.source, "aaaaaa-gray.png"), "wb") as fh:
+            fh.write(encode(1, 1, bytes((1, 0, 0, 255))))
+        with open(swap, "w") as fh:
+            fh.write("original,new,confidence\naaaaaa-gray.png,unit-head-b.png,high\n")
+        with open(os.devnull, "w") as dn:
+            sys.stdout, real = dn, sys.stdout
+            try:
+                name(human)
+            finally:
+                sys.stdout = real
+        if "unit-sm-head-sandy.png" not in open(swap).read() or sorted(os.listdir(d)) != ["unit-head-a.png", "unit-sm-head-sandy.png"]:
+            problems.append("name overwrote or lost a human-renamed file: %s" % sorted(os.listdir(d)))
     # the committed output: every name is <hex>-<colour>[-n].png or descriptive kebab-case, and imported
     sorted_dir = os.path.join(ROOT, OUT)
     for dirpath, _, files in os.walk(sorted_dir):
@@ -429,6 +474,7 @@ def main():
     n.add_argument("folder")
     n.add_argument("--csv", required=True)
     n.add_argument("--to", help="copy into this folder instead of renaming; the source is untouched")
+    n.add_argument("--source", help="the folder the sprites were copied from: finds a file a person renamed, by its pixels, and keeps its name")
     n.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="synthetic sheet through both decoders; Assets/sorted names and imports")
     a = ap.parse_args()
