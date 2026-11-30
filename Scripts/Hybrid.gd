@@ -100,7 +100,7 @@ static func combine(mods: Array, how := DEFAULT_MODE, round_mean := Callable()) 
 
 
 # u's bonus in a check of this word: its check mods in each stat (kind: offensive or defensive), combined. `how` overrides the word's mode.
-static func bonus(u: Unit, word: Variant, kind: StringName, tags: Array[StringName] = [], how := &"") -> int:
+static func bonus(u: Object, word: Variant, kind: StringName, tags: Array[StringName] = [], how := &"") -> int:
 	var g := stats(word)
 	var mods := g.map(func(s): return u.check_mod(s, kind, tags))
 	return combine(mods, how if how else mode(word), Callable(u, "rounded"))
@@ -112,11 +112,11 @@ static func covers(word: Variant, s: StringName) -> bool:
 
 
 # What a viewer sees of a hybrid word in a readout (the user: int 10-14 see the name, 15-20 also the stats; below, the plain readout).
-static func label(word: Variant, viewer: Unit = null, plain := "check") -> String:
+static func label(word: Variant, viewer: Object = null, plain := "check") -> String:
 	var g := stats(word)
 	if g.size() < 2:
 		return String(word)
-	var score := viewer.stat(&"intelligence") if viewer else float(SEE_NAME)
+	var score: float = viewer.stat(&"intelligence") if viewer else float(SEE_NAME)
 	if score < SEE_NAME:
 		return plain
 	var n := name_of(word)

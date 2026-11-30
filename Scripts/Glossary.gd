@@ -202,7 +202,7 @@ static func term(id: StringName, shown := "") -> String:
 
 # A stat's mod, by its full or short name: "{o:str mod}" (the user's), "{d:wis mod}" (the target's).
 # A group of stats (Hybrid) reads as its name (and stats, by the viewer's int: Hybrid.label()) plus "mod".
-static func mod(stat: StringName, defending := false, viewer: Unit = null) -> String:
+static func mod(stat: StringName, defending := false, viewer: Object = null) -> String:
 	if Hybrid.is_hybrid(stat):
 		return "%s mod" % Hybrid.label(stat, viewer, "check")
 	return "{%s:%s mod}" % ["d" if defending else "o", String(stat).left(3)]
