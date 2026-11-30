@@ -159,6 +159,20 @@ func test_look_over() -> void:
 
 # Vindictive (AI._grudge()): of two foes alike, it goes after the one that landed a blow on its side this fight (Unit.wrongs),
 # or the one its grudges name (Bio.grudges); it signs "Grudge" the first time only (Battle.first_time()).
+# A temper's rank scales its numbers (Bio.param(), STEPS): defaults at rank 1, and a higher rank moves the thresholds the AI reads.
+func test_temper_rank() -> void:
+	var x := bio(&"flippant")
+	x.also = [&"power_hungry", &"vindictive"] as Array[StringName]
+	ok(is_equal_approx(Bio.param(x, &"flippant", &"harm", Bio.FLIPPANT), 0.18) and is_equal_approx(Bio.param(null, &"flippant", &"harm", 0.18), 0.18), "rank 1 keeps the default")
+	x.ranks = {&"flippant": 3, &"power_hungry": 3, &"vindictive": 3}
+	var u: Unit = load("res://Scenes/villager.tscn").instantiate()
+	u.bio = x
+	b.get_node("Units").add_child(u)
+	u.damage(ceili(u.max_hp * Bio.FLIPPANT))
+	ok(u.temper() == &"flippant", "rank 3 flippant takes more than 18%% before it turns (%.2f)" % Bio.param(x, &"flippant", &"harm", Bio.FLIPPANT))
+	ok(Bio.param(x, &"power_hungry", &"feed", AI.FEED) < AI.FEED and Bio.param(x, &"vindictive", &"grudge", AI.GRUDGE) > AI.GRUDGE, "rank 3: hungrier (lower feed bar), grudge weightier")
+
+
 func test_vindictive_grudge() -> void:
 	stage(nemes, {v(1): Vector2i(5, 2), v(2): Vector2i(5, 6), v(3): Vector2i(3, 4), v(4): Vector2i(8, 8)})
 	for u in [v(1), v(2), v(3), v(4)]:

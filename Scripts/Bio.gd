@@ -45,6 +45,9 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 # can't read the level (AI._level()). Unlisted: as strong as itself.
 const STANDING := {"knight": 2, "soldier": 1, "brute": 1, "beast": 1, "caster": 0, "scout": 0, "tradefolk": -1, "everyman": -1}
 # What an adjective makes an observer guess: aura (as Unit.aura, -2 ominous .. +2 benevolent) where it
+# How much a temper's rank moves each of its numbers, a share of the default per rank above 1: value = default * (1 + step * (rank - 1)).
+# Keyed by the number's name; the defaults live beside the rule that reads them (AI.FEED, AI.GRUDGE, FLIPPANT). The template for balancing.
+const STEPS := {&"harm": 0.25, &"feed": -0.2, &"hunger": 0.25, &"grudge": 0.25, &"grudged": 0.25, &"grudges": 0.34}
 # can't read one, standing (levels, on top of the appearance's), hurt (taken for bloodied).
 const ADJECTIVES := {
 	"beautiful": {aura = 1}, "precious": {aura = 1}, "radiant": {aura = 1},
@@ -54,6 +57,7 @@ const ADJECTIVES := {
 
 @export var behaviour := &""  # one of BEHAVIOURS; empty: none in particular (Unit.behaviour's specials still apply)
 @export var also: Array[StringName] = []  # more of BEHAVIOURS, beside `behaviour` (Unit.tempered())
+@export var ranks: Dictionary[StringName, int] = {}  # temper -> rank (default 1): scales that temper's numbers (param(), STEPS)
 @export var appearance := ""  # "Knight"; empty: its class's noun (Role.noun)
 @export var adjectives: Array[String] = []  # "Beautiful", "Horrific", "Injured", "Repulsive"
 @export var properties: Array[Property] = []  # Properties/*.tres: Aquatic, Energized, Radiant, Rotting
@@ -82,6 +86,12 @@ static func holds(b: Bio, t: Dictionary) -> bool:
 		&"favours":
 			return t.word in b.favours
 	return true
+
+
+# The number `key` of temper t for bio b (null: rank 1), its default `base` scaled by the temper's rank (STEPS), never below 0.
+static func param(b: Bio, t: StringName, key: StringName, base: float) -> float:
+	var rank: int = b.ranks.get(t, 1) if b else 1
+	return maxf(base * (1.0 + STEPS.get(key, 0.0) * (rank - 1)), 0.0)
 
 
 # A copy of b (a scene's bio is shared among its units; null: a fresh one) with tweak t on it: a behaviour is its lead temper if it

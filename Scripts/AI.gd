@@ -1078,7 +1078,8 @@ static func _grudge(u: Unit, t: Unit, r: Read) -> float:
 	for f: Faction in t.wrongs:
 		if Faction.friends(u.faction, f):
 			n += t.wrongs[f]
-	return GRUDGE * mini(n, GRUDGES) + (GRUDGED if u.bio and not Faction.friends(u.faction, t.faction) and Bio.names(u.bio.grudges, r) else 0.0)
+	var bio := u.bio
+	return Bio.param(bio, &"vindictive", &"grudge", GRUDGE) * mini(n, roundi(Bio.param(bio, &"vindictive", &"grudges", GRUDGES))) + (Bio.param(bio, &"vindictive", &"grudged", GRUDGED) if u.bio and not Faction.friends(u.faction, t.faction) and Bio.names(u.bio.grudges, r) else 0.0)
 
 
 # A compliant unit's want of t: ORDERED if t is whom its leader (Unit.follows) is after - its aim, what it last went for (meta `aim`, set by
@@ -1144,7 +1145,7 @@ static func _hungry(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, v: float) ->
 
 # A power hungry unit's appetite for t (read as r): HUNGER times the share of its bar t holds (_fill()). 0 for any other temper.
 static func _hunger(u: Unit, t: Unit, r: Read) -> float:
-	return HUNGER * _fill(t, r)[1] if u.tempered(&"power_hungry") and _dares(u, r) else 0.0
+	return Bio.param(u.bio, &"power_hungry", &"hunger", HUNGER) * _fill(t, r)[1] if u.tempered(&"power_hungry") and _dares(u, r) else 0.0
 
 
 # Whether a power hungry unit dares steal from the unit it reads as r - harassment, not worth dying over: it is confident (its BST +
@@ -1187,7 +1188,7 @@ static func _richest(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
 		if o == u or not o.is_alive() or not r.located() or Faction.friends(u.faction, o.faction) or r.attitude(u) == &"ignore":
 			continue
 		var f := _fill(o, r)
-		if f[0] >= 0 and f[1] >= FEED and _dares(u, r) and (f[0] > best_fill[0] or (f[0] == best_fill[0] and f[1] > best_fill[1])):
+		if f[0] >= 0 and f[1] >= Bio.param(u.bio, &"power_hungry", &"feed", FEED) and _dares(u, r) and (f[0] > best_fill[0] or (f[0] == best_fill[0] and f[1] > best_fill[1])):
 			best = o
 			best_fill = f
 	return best
@@ -1221,7 +1222,7 @@ static func _feed(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 	while s and Vector2(u.cell).distance_to(Vector2(t.cell)) <= b.skill_range(u, s, t) + 0.0001 and b.cast(u, s, t):
 		log.append("%s drains %s" % [u.name, t.name])
 		acted = true
-		s = _siphon(u) if t.is_alive() and _fill(t, b.read(u, t))[1] >= FEED else null
+		s = _siphon(u) if t.is_alive() and _fill(t, b.read(u, t))[1] >= Bio.param(u.bio, &"power_hungry", &"feed", FEED) else null
 	return acted
 
 
