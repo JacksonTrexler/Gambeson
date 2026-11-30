@@ -140,6 +140,12 @@ const COLOR := {
 	&"nemes": Color("#b0303a"),
 	&"blurry": Color("#9aa7c7"),
 	&"subtle": Color("#8a8f9a"),
+	&"fitness": Color("#e0a35a"),
+	&"mindfulness": Color("#8fb8e0"),
+	&"bodymind": Color("#c8c8d8"),
+	&"bst": Color("#b0b0c0"),
+	&"endurance": Color("#d9935e"),
+	&"vibe": Color("#d6a8d0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

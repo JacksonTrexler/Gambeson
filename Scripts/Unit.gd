@@ -4659,7 +4659,7 @@ func check_bonus(s: StringName, kind: StringName, tags: Array[StringName] = []) 
 			continue
 		if e.stat == "check" and not e.tags.is_empty() and not e.tags.any(func(x): return x in t):
 			continue
-		if not (s in e.checks or (&"mental" in e.checks and s in MENTAL) or (e.stat == "check" and e.checks.is_empty())):
+		if not (s in e.checks or (&"mental" in e.checks and s in MENTAL) or (e.stat == "check" and e.checks.is_empty()) or e.checks.any(func(w): return Hybrid.covers(w, s))):
 			continue
 		if e.stat == "check" and e.per_mod:  # one stat's mod adds to another's checks, up to the rank (Physical Intelligence: int to str; Muscle Memory: wis to str)
 			total += roundi(e.amount * clampi(mod(e.per_mod, tags), 0, pair[1]) * pair[2])

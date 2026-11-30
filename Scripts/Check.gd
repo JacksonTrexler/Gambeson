@@ -88,8 +88,9 @@ static func check(bonus: int, dc: int, kind := Kind.CHECK) -> Check:
 
 
 # A check against a difficulty tag at a rank (Difficulty: approachable, unfair...); rank 0: its flat DC.
-static func versus(bonus: int, difficulty: StringName, rank := 0, kind := Kind.CHECK) -> Check:
-	return check(bonus, Difficulty.dc(difficulty, rank), kind)
+# A hybrid one names `stats` stats (Difficulty.dc() eases it).
+static func versus(bonus: int, difficulty: StringName, rank := 0, kind := Kind.CHECK, stats := 1) -> Check:
+	return check(bonus, Difficulty.dc(difficulty, rank, stats), kind)
 
 
 # One side of a Contest: d20 + `bonus`, to be compared with the other side's (Battle.beats()).

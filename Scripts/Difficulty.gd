@@ -53,6 +53,10 @@ static func area(x: float) -> StringName:
 	return AREA.get(snappedf(clampf(x, 0.5, 1.5), 0.5), &"standard")
 
 
+# Rungs a hybrid check's difficulty drops per stat past the first (Difficulty.dc()).
+const EASE_BY := 1
+
+
 # tag -> share of rank (rounded up): how far, how many, how much.
 const MAGNITUDE := {
 	&"faint": 0.5,
@@ -115,13 +119,18 @@ static func stat_at(name: Variant) -> int:
 
 
 # The DC of a check of this difficulty (any word for it) imposed at `rank` (below 1: its flat DC, with no rank to scale by).
-static func dc(tag: StringName, rank := 0) -> int:
+# A hybrid check naming `stats` stats eases it: a rung down the ladder for each past the first (Hybrid), and where the ladder runs out
+# (below trivial) the DC by 1 for each more, to 0 at least.
+static func dc(tag: StringName, rank := 0, stats := 1) -> int:
 	tag = word(tag)
 	assert(tag in LADDER, "no difficulty %s" % tag)
+	var left := maxi(stats - 1, 0) * EASE_BY
+	var at := LADDER.keys().find(tag)
+	var step := mini(left, at)
+	tag = LADDER.keys()[at - step]
 	var d: Array = LADDER[tag]
-	if rank < 1:
-		return d[2]
-	return (rank + d[0]) + rank * d[1]
+	var base: int = d[2] if rank < 1 else (rank + d[0]) + rank * d[1]
+	return maxi(base - (left - step), 0)
 
 
 # A magnitude at a rank: rank x its share, rounded up, at least 1.

@@ -857,8 +857,11 @@ static func sides(a: Unit, stat: Variant, b: Unit, against: Variant, o := {}) ->
 	return [mine_side, Check.side(theirs, k).edge(int(o.get("their_edge", 0))).cut(cut)]
 
 
-# u's check mod in stat as kind; the better of several stats (hybrid: their mean, luck rounding); none for &"".
-static func _side_mod(u: Unit, stat: Variant, kind: StringName, tags: Array[StringName], hybrid := false) -> int:
+# u's check mod in stat as kind; the better of several stats (hybrid: their mean, luck rounding); none for &"". A stat word for a
+# group (Hybrid: fitness, str_con) counts its stats combined, weakest link by default (a hybrid of &"mean" or &"weakest" says how).
+static func _side_mod(u: Unit, stat: Variant, kind: StringName, tags: Array[StringName], hybrid: Variant = false) -> int:
+	if stat is StringName and Hybrid.is_hybrid(stat):
+		return Hybrid.bonus(u, stat, kind, tags, hybrid if hybrid is StringName else &"")
 	if stat is Array and hybrid and not stat.is_empty():
 		return u.rounded(stat.reduce(func(sum: int, s: StringName) -> int: return sum + u.check_mod(s, kind, tags), 0) / float(stat.size()))
 	if stat is Array:

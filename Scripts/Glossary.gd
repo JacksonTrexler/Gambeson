@@ -158,6 +158,12 @@ const TERMS := {
 	&"nemes": ["Nemes", &"target", "Sworn to the Nemes: starts each battle bonded with every unit of that side or sworn to it."],
 	&"blurry": ["Blurry", &"check", "A save that nearly came out the other way half-works: within a third of its DC either side, the effect lands in part (Check.blur)."],
 	&"subtle": ["Subtle", &"condition", "Few notice it: only a unit passing an easy wis/cha check sees what it was; the rest see a mood (Perception.noticed)."],
+	&"fitness": ["Fitness", &"check", "A check in strength, dexterity and constitution at once: the weakest of their mods counts, and the difficulty is eased a rung for each stat past the first."],
+	&"mindfulness": ["Mindfulness", &"check", "A check in charisma, wisdom and intelligence at once (weakest mod; eased two rungs)."],
+	&"bodymind": ["Bodymind", &"check", "A check in all six core stats at once (weakest mod; eased five rungs)."],
+	&"bst": ["BST", &"check", "A check in all six core stats by their base stat total: the mean mod counts, and the difficulty is eased five rungs."],
+	&"endurance": ["Endurance", &"check", "A check in strength and constitution at once (weakest mod; eased a rung)."],
+	&"vibe": ["Vibe", &"check", "A check in wisdom and charisma at once (weakest mod; eased a rung)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
@@ -180,6 +186,8 @@ static func kind(id: StringName) -> StringName:
 		return added[id][1]
 	if id in DAMAGE_TAGS:
 		return &"damage"
+	if Hybrid.is_hybrid(id):  # every group of stats (Hybrid) is a check word
+		return &"check"
 	return &""
 
 
@@ -193,7 +201,10 @@ static func term(id: StringName, shown := "") -> String:
 
 
 # A stat's mod, by its full or short name: "{o:str mod}" (the user's), "{d:wis mod}" (the target's).
-static func mod(stat: StringName, defending := false) -> String:
+# A group of stats (Hybrid) reads as its name (and stats, by the viewer's int: Hybrid.label()) plus "mod".
+static func mod(stat: StringName, defending := false, viewer: Unit = null) -> String:
+	if Hybrid.is_hybrid(stat):
+		return "%s mod" % Hybrid.label(stat, viewer, "check")
 	return "{%s:%s mod}" % ["d" if defending else "o", String(stat).left(3)]
 
 
