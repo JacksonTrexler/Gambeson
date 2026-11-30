@@ -20,5 +20,7 @@ Categories: unit-head, unit-body, monster, weapon, armor, shield, item, icon, ef
 
 - A person's rename wins: a file in `-auto` whose name differs from both `original` and `new` is human-given. `name --source <cut folder>` finds it by pixels, keeps it, writes it into the CSV, and skips (never fails) a row it cannot find. Never overwrite it.
 - Unsure is `misc-unknown-N`, not a wild guess; low confidence goes to the second pass.
+- Armor and shield only for a clear wearable piece or held shield: glyphs, crests, teardrops and emblems are `icon-*` or `effect-*` (the astral sheet's first pass got this wrong).
+- A sprite with floating parts may have been cut into pieces: name them `<category>-part-N` and move on. 20/80: one pass, a close look only at the near-misses.
 - No ` ??` in a filename (names are paths). The `-auto` folder marks the names as AI-picked until a person reviews them; review is moving or renaming files into place.
 - `check` accepts the hex form or this kebab form in Assets/sorted.
