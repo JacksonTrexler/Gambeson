@@ -43,6 +43,27 @@ func test_ctrl_lands_on_void() -> void:
 	b.paint(Vector2i(4, 3), was)
 
 
+func test_unrestricted_targeting_key() -> void:
+	ok(&"unrestricted_targeting" in KeyBinds.actions() and KeyBinds.key_of(&"unrestricted_targeting") == "Ctrl", "Unrestricted Targeting is a rebindable key, Ctrl by default (%s)" % KeyBinds.key_of(&"unrestricted_targeting"))
+
+
+func test_forced_onto_void_falls() -> void:
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(4, 3), v(2): Vector2i(8, 8)})
+	var was := b.terrain(Vector2i(5, 3))
+	var told := []
+	b.fell_through.connect(func(u: Unit): told.append(u))
+	b.paint(Vector2i(5, 3), void_t)
+	soak(v(3))
+	b.push(v(3), v(1), 1)
+	ok(not v(3).is_alive() and told == [v(3)], "a push onto void: it falls through, told once")
+	stage(lancin, {v(1): Vector2i(2, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 8)})
+	b.paint(Vector2i(5, 3), void_t)
+	v(2).learned.append(slot(floaty)); v(2).sync_bar(); v(2).refresh()
+	b.push(v(2), v(1), 1)
+	ok(v(2).is_alive() and v(2).cell == Vector2i(5, 3), "a floater pushed onto void stays up (%s %s %s)" % [v(2).is_alive(), v(2).cell, v(2).has_tag(&"floating")])
+	b.paint(Vector2i(5, 3), was)
+
+
 func test_floaty_scales() -> void:
 	stage(lancin, {v(1): Vector2i(2, 3)})
 	var u := v(1)
