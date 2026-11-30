@@ -391,3 +391,8 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The AI casts Grievance and Paranoia** (`Behaviour.foresee` `worth`, `AI.score`): plan `docs/plans/w26-ai-curses.md`. `ai_curses_test`. (?412)
 - [x] **AI prices Hypervigilance, no hunted bonus on a worthless skill** (`Behaviours/paranoia.gd` FALSE_POSITIVE, `AI._strike`): plan `docs/plans/w26-ai-hypervigilance.md`. `ai_curses_test`. (?415)
 - [x] **Party-screen tie rows, a dampened-bond emote** (`Bonds.roster_lines`, `Bonds.dampen`, PartyPanel "Tie" labels): plan `docs/plans/w26-bond-party-row.md`. `bonds_test.test_shift_and_sheet`. (?416)
+- [x] **Hybrid checks, 57 named groups** (`Scripts/Hybrid.gd`, `Difficulty.dc` stats, `Battle._side_mod`): plan `docs/plans/w27-hybrid-checks.md`. `hybrid_test`. (?417)
+- [x] **Brain Drain** (`Behaviours/brain_drain.gd`, `Unit.forgetting`, `Battle.forgotten`, `memories`): plan `docs/plans/w27-brain-drain.md`. `brain_drain_test`. (?418)
+- [x] **Fog looks: desaturated memory, darkness, translucent fog** (`Overlay.gd` consts, `weather_shade`): plan `docs/plans/w27-fog-looks.md`. `sight_test.test_fog`. (?419)
+- [x] **Unrestricted targeting key, falling through void** (`unrestricted_targeting`, `Battle._fall_through`): plan `docs/plans/w27-unrestricted-targeting.md`. `hop_test`. (?420)
+- [x] **Temper parameters scaled by rank** (`Bio.ranks`, `Bio.param`, `Bio.STEPS`): plan `docs/plans/w27-temper-params.md`. `bio_test.test_temper_rank`. (?421)

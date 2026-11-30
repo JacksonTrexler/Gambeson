@@ -2,7 +2,7 @@
 
 Open questions to the user only. Decided rules: `requirements.md` (the short list) and `docs/done/rules.md` (with the numbers). What is built: `completed.md` and `docs/done/`. What a builder can do without you: `docs/queue.md`. Every call ever made (?57 to ?184) and the user's annotations on them: `docs/agents/todo-archive-2026-11-19.md`, each also in its `docs/todo/`, `docs/done/` or `docs/plans/` file. The user's answers, verbatim: `docs/agents/answers-*.md`.
 
-Questions are numbered across all the files; the next is 417. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
+Questions are numbered across all the files; the next is 422. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
 
 Everything under "Open" is optional: where you say nothing, the call stays as built and no card in `docs/queue.md` waits on it. Ordered by how much an answer unblocks.
 
@@ -38,6 +38,7 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 28. **Wave 25, second half (2026-11-29, ?404 to ?409):** Pet and the command stats, with Wildcaller moved a depth (?404); Field Training, the Dog, Loyal (?405); Wary, Hypervigilance, Paranoia (?406); bonds (?407); perceiving without understanding and catching a failed try (?408); Grievance (?409). Open readings in `follow-up.md` F116 to F122.
 29. **Wave 26 (2026-11-29, ?410 to ?414):** seeded fights repeat through `Battle.luck` (?410); bond emotes and a sheet tie row (?411); the AI weighing Grievance and Paranoia (?412); the Druid's pet (?413); the Dog as a Pet and in Meadows (?414). Open readings in `follow-up.md` F123 to F127.
 30. **Wave 26, second half (2026-11-29, ?415, ?416):** the AI prices Hypervigilance and drops the hunted bonus on a worthless skill (?415); a party-screen tie row and an emote for a dampened bond (?416). Open reading in `follow-up.md` F128.
+31. **Wave 27 (2026-11-30, ?417 to ?421):** hybrid checks (?417); Brain Drain (?418); the three fog looks (?419); the unrestricted targeting key and falling through void (?420); temper parameters (?421). Open readings in `follow-up.md` F129 to F132.
 
 ## Built on judgement, open for review (newest last; append here)
 
@@ -277,6 +278,11 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 - 414 The Dog as a Pet, in Meadows (w26-dog-scene) (2026-11-29): Answers F118. Dog is Pet only on `tall` tiles (plain grass stays Rabbit), not a Beastshape form, unaligned in Meadows (a lancin side broke 6 tests), not in the museum (F127). Detail: `docs/todo/classes.md`. `docs/plans/w26-dog-scene.md`.
 - 415 AI prices Hypervigilance, no hunted bonus on a worthless skill (w26-ai-hypervigilance) (2026-11-29): Answers F125. `Paranoia.foresee` adds FALSE_POSITIVE 0.5 HP per landed foe with a hidden non-enemy in range (a guess); `AI._strike` adds `_hunted()` only when score + focus + hate > 0, so it also gates grudge and order bonuses (F128). Detail: `docs/todo/systems.md`. `docs/plans/w26-ai-hypervigilance.md`.
 - 416 Party-screen tie rows, a dampened-bond emote (w26-bond-party-row) (2026-11-29): Answers F124. `Bonds.roster_lines`, PartyPanel "Tie" labels with no wisdom check between battles, `Bonds.dampen` emits `bond_shifted` on a rung loss, a lapse stays quiet. Detail: `docs/todo/systems.md`. `docs/plans/w26-bond-party-row.md`.
+- 417 Hybrid checks (w27-hybrid-checks) (2026-11-30): Answers the hybrid-check words. `Scripts/Hybrid.gd` 57 named groups, weakest link default, one rung easier per extra stat (floor 0), int sees names or stats; no skill uses one yet, HUD readout lacks the viewer (F130). Detail: `docs/todo/systems.md`. `docs/plans/w27-hybrid-checks.md`.
+- 418 Brain Drain (w27-brain-drain) (2026-11-30): Answers the Brain Drain words. Hard int check, `memories` tag, Forgotten ?? status, turns clamp(ceil(blur * rank), 1, rank), a side's pool goes only when nobody remembers; on Elmon and general caster t3 (F132). Detail: `docs/todo/systems.md`. `docs/plans/w27-brain-drain.md`.
+- 419 Fog looks (w27-fog-looks) (2026-11-30): Answers F37. Remembered ground desaturated (0.2), darkness `DARK_SHADE` 0.3 a level, fog white 0.18 a rank, all Overlay consts (F131). Detail: `docs/todo/systems.md`. `docs/plans/w27-fog-looks.md`.
+- 420 Unrestricted targeting key, falling through void (w27-unrestricted-targeting) (2026-11-30): Answers F31. Input action default Ctrl, `Battle._fall_through` slays a unit left on void; guide text still says Ctrl-click. Detail: `docs/todo/systems.md`. `docs/plans/w27-unrestricted-targeting.md`.
+- 421 Temper parameters (w27-temper-params) (2026-11-30): Answers F32. `Bio.param` scales each temper number by rank with guessed STEPS; Flippant stays 18% (F129). Detail: `docs/todo/systems.md`. `docs/plans/w27-temper-params.md`.
 
 ## Files
 

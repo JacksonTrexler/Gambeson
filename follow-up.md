@@ -206,16 +206,19 @@ Best guess: keep as built.
 Ref: `docs/plans/w18-starmen.md`, `Scripts/Battle.gd` `footing`, `Behaviours/jump.gd`, `Skills/hop.tres`.
 Answer: Hold ctrl ('Unrestricted Targeting' keybind) to target tiles causing degenerate effects.
 Units that enter touching tile (not flying or floating etc) fall through.
+Answered 2026-11-30: built as ?420 (an `unrestricted_targeting` keybind, default Ctrl; units pushed or landed on void fall through and are slain); the guide text still says Ctrl-click.
 
 **F32. Starmen tempers: weights and thresholds as built (wave 18 E; see ?290, ?291).** Several tempers a unit (`Bio.also`); the astral grudge is weight 5 (a standing grudge) against 2 a blow cap 3 = 6, so a foe that strikes it three times outweighs the astral grudge; Flippant turns aggressive at 25% HP lost, Power Hungry skips targets under 25% of their reserve, and takes from neutrals without making them hostile.
 Best guess: keep as built (no balancing now).
 Ref: `Scripts/Bio.gd`, `Scripts/AI.gd` `_feed`, `_richest`, `_skirt`.
 Answer: Parametize it: should have reasonable defaults but configurable by ranking the behavior, good default for most balancing questions.
+Answered 2026-11-30: built as ?421 (temper numbers read through `Bio.param`, rank scales them, defaults as built); the per-rank steps are guesses (F129).
 
 **F37. Fog of war as built (wave 18 F; see ?297, ?298).** The fog radius is the unit's sight (wisdom total, the full ring), union over your side; clear in sight, dimmed (0.45) where seen before, darker (0.75) never seen, terrain faintly visible; "remembered" is only the dim shade, not a frozen copy of the ground. The AI needed no change (already sight-gated), though it does not yet path by explored ground.
 Best guess: keep as built; frozen look and AI pathing are later cards.
 Ref: `docs/plans/w18-fog.md`, `Scripts/Overlay.gd` `fog_of_war`, `Scripts/Battle.gd` `sight_cells`.
 Answer: previously viewed terrain should be desaturated rather than dimmed for fog of war, darkened for darkness (cave, magical darkness) and obscured by transparent white / translucent fog tile or sprite for actual fog (spell, environment, tile). terrain outside of current view is not updated.
+Answered 2026-11-30: built as ?419 (remembered ground desaturated, darkness darkens, fog a translucent white, frozen to last seen); the shade numbers are guesses (F131).
 
 t3 warlock, dark mage/wizard/sorc spell: Brain Drain: Hard int check. Unit loses their `memories`, they recover in rank turn, dependent on how close to passing it they were. Rank range.
 
@@ -238,6 +241,7 @@ vibe: wis-cha
 
 
 units with 10-14 int can see the permutations. Units with 15-20 int can see their source stats
+Answered 2026-11-30: Brain Drain built as ?418 (Hard int check, `memories` tag, Forgotten ?? status); hybrid checks built as ?417 (`Scripts/Hybrid.gd`, 57 named groups, one rung easier per extra stat, int sight of names); parametized and composition-first held. Readings in F130 and F132.
 
 
 **F42. The AI and Power Siphon as built (wave 18 follow-ups; see ?310 to ?312).** The AI prices the siphon as turn-end HP on a live-circuit tile (through `Battle.hazard`, so the HUD forecast shows it too); the Power it gives is not weighed, generators do not recharge from it, and the price reads the true circuit.
@@ -865,6 +869,22 @@ Answer: ____
 
 **F128. Hypervigilance's price and the hunted gate (wave 26; see ?415).** Paranoia counts 0.5 HP per landed foe with a hidden non-enemy in range, a guess. The hunted bonus (grudge, orders, hunger, GROUPED) now needs a skill worth above zero, which is broader than the GROUPED complaint, so a worthless blow no longer climbs on a grudge or order either. Undone: the flat 1.5 AMBUSH guess (not damage times advantage). Best guess: keep.
 Ref: `Behaviours/paranoia.gd`, `Scripts/AI.gd`, `docs/plans/w26-ai-hypervigilance.md`.
+Answer: ____
+
+**F129. Temper rank steps (wave 27; see ?421).** `Bio.STEPS` are guessed per-rank percentages: harm +25%, feed -20%, hunger +25%, grudge +25%, grudged +25%, grudge blow cap +34%. Flippant stays 18% in code, not the card's 25%. Best guess: keep.
+Ref: `Scripts/Bio.gd STEPS`, `docs/plans/w27-temper-params.md`.
+Answer: ____
+
+**F130. Hybrid check easing (wave 27; see ?417).** Each stat past the first is one rung easier (`EASE_BY` 1); at or below trivial the DC drops 1 per extra stat with a floor of 0 (not 1). Default mode weakest link, BST mean. Undone: the HUD readout does not pass the viewer to `Hybrid.label`; no skill uses a hybrid yet. Best guess: keep.
+Ref: `Scripts/Hybrid.gd`, `Scripts/Difficulty.gd`, `docs/plans/w27-hybrid-checks.md`.
+Answer: ____
+
+**F131. Fog look shades (wave 27; see ?419).** Overlay constants are guesses: `MEMORY_SATURATION` 0.2, `DARK_SHADE` 0.3 a level (cap 0.75), `HAZE_SHADE` 0.18 a rank (cap 0.6). Best guess: keep.
+Ref: `Scripts/Overlay.gd`, `docs/plans/w27-fog-looks.md`.
+Answer: ____
+
+**F132. Brain Drain's length (wave 27; see ?418).** Turns = clamp(ceil(blur * rank), 1, rank), so a near miss is shorter. A side's pooled memory goes only when no living member keeps it. Undone: per-unit explored fog is not tracked. Best guess: keep.
+Ref: `Behaviours/brain_drain.gd`, `docs/plans/w27-brain-drain.md`.
 Answer: ____
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
