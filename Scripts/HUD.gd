@@ -228,6 +228,7 @@ func _ready() -> void:
 	battle.contested.connect(_on_contested)
 	battle.used.connect(_on_used)
 	battle.sprung.connect(_on_sprung)
+	battle.fell_through.connect(func(u: Unit): _log("%s falls through the void" % _tag(u)))
 	battle.marked.connect(_on_marked)
 	battle.toll_paid.connect(_on_toll)
 	battle.investigated.connect(func(by: Unit, of: Unit, s: Skill, total: int, against: int, _close: bool):
@@ -517,7 +518,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_pending.clear()
 			_close_panels()
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			press(_cell_at(e.position), e.ctrl_pressed or e.meta_pressed, e.shift_pressed, e.alt_pressed, e.double_click)
+			press(_cell_at(e.position), Input.is_action_pressed(&"unrestricted_targeting") or e.meta_pressed, e.shift_pressed, e.alt_pressed, e.double_click)
 		else:
 			right_click(_cell_at(e.position))
 		get_viewport().set_input_as_handled()

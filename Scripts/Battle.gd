@@ -25,6 +25,7 @@ signal contested(caster: Unit, target: Unit, total: int, against: int)  # a cont
 signal investigated(by: Unit, of: Unit, skill: Skill, total: int, against: int, close: bool)  # investigate(): seen through when total >= against
 signal stalled(u: Unit, rank: int)  # u stalls the fight: Ramut's Ire builds on it, to this rank (_check_stall())
 signal struggled(u: Unit, by: Unit, total: int, against: int)  # u, held, tries to move away from by's grip (_break_free()): free when total > against
+signal fell_through(u: Unit)  # u was put on void with nothing to bear it (a push, a draw, a teleport, a Ctrl-landing): it falls, as at 0 HP (_fall_through())
 signal driven(u: Unit, by: Unit, tags: Array[StringName], went: int, hit: bool)  # u was forced to move (displace()): went tiles, its tags (shove, fear, entrance) riding on it; hit: it was stopped short by a unit or the edge and took the blow
 signal gripped(u: Unit, by: Unit, dealt: int)  # u, still held as its turn ends, takes by's grip (_grip())
 signal inspected(by: Unit, at: Vector2i, total: int, against: int)  # inspect(): by grows suspicious of the tile when total >= against
@@ -5921,6 +5922,9 @@ func displace(t: Unit, from: Vector2i, dir: int, n: int, teleport := false, tags
 				if dir > 0:
 					hit = _slam(t, c, n - went, tags, by)
 				break
+			if _fall_through(t, c):
+				went += 1
+				break
 			if own:
 				cost += stride(t, prev, c, terrain(prev), terrain(c), {}, null)
 			went += 1
@@ -5968,8 +5972,21 @@ func send(t: Unit, from: Unit, n: int) -> bool:
 func place(u: Unit, c: Vector2i) -> bool:
 	if not move(u, c):
 		return false
+	if _fall_through(u, c):
+		return true
 	_arrive(u, c)
 	_portal(u)
+	return true
+
+
+# u was just put on c by something other than its own walking (forced move, teleport, jump). With no footing there (void,
+# and it neither floats nor flies) it falls through: slain as at 0 HP, by the one route downed or removed units take, and
+# told (fell_through). True if it fell. Walkers never path onto void (_cost() 99), so only forced moves reach this.
+func _fall_through(u: Unit, c: Vector2i) -> bool:
+	if not u.is_alive() or footing(u, c):
+		return false
+	fell_through.emit(u)
+	u.slay()
 	return true
 
 
