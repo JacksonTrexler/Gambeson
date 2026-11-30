@@ -28,7 +28,13 @@ const GLASS := Color("#cfeaff")
 const PIP := 2.0  # a pip of AP or movement on a unit's bars (_pips()): its size, with one pixel between
 const PIPS := 8  # as many as fit over its bars
 const FOG_UNSEEN := 0.75  # the fog of war's shade over ground the player's side has never seen
-const FOG_EXPLORED := 0.45  # and over ground it saw once (Battle.explored), out of its sight now
+const FOG_EXPLORED := 0.0  # and over ground it saw once (Battle.explored), out of its sight now: no dimming; it is desaturated instead (MEMORY_SATURATION)
+const MEMORY_SATURATION := 0.2  # remembered ground's colour kept (1 full, 0 grey): the look of ground seen once, out of sight now
+const DARK_SHADE := 0.3  # darkness (a dark zone) darkens ground in sight: black at this alpha per level, capped at DARK_MAX
+const DARK_MAX := 0.75
+const HAZE_SHADE := 0.18  # actual fog (fog_at(): area rank, fog zones) lays translucent white on ground in sight: this alpha per rank, capped at HAZE_MAX
+const HAZE_MAX := 0.6
+const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
 var top: Node2D
@@ -68,6 +74,7 @@ func _draw() -> void:
 	for c in hud.suspect:  # concealed ground it suspects is more than it looks: a translucent ? placeholder
 		_suspect_mark(c, GOLD, pulse, loud, eye.suspects(c) if eye else 0)
 	_layers(b)
+	_weather(b)
 	_lattice(b, pulse)
 	for c in b.marks:
 		if _sighted(c):
@@ -318,6 +325,9 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		memory.name = &"Memory"
 		memory.tile_set = b.map.tile_set
 		memory.texture_filter = b.map.texture_filter
+		memory.material = ShaderMaterial.new()
+		memory.material.shader = DESATURATE
+		(memory.material as ShaderMaterial).set_shader_parameter(&"saturation", MEMORY_SATURATION)
 		get_parent().add_child(memory)
 		get_parent().move_child(memory, get_index())
 	memory.position = b.map.position
@@ -533,6 +543,42 @@ func _lattice(b: Battle, pulse: float) -> void:
 # stands in them: they're see-through then), glass as a pale sheen, a cracked startile as cracked
 # glass with its repair's progress; one with art (Terrain.look) as that. Starpanes and startiles are drawn
 # as the lattice (_lattice()).
+# The two looks over ground in sight, apart from the fog of war's own (remembered ground is desaturated, never dimmed):
+# darkness (dark zones) darkens it; actual fog (Battle.fog_at(): area rank and fog zones) lays translucent white.
+func _weather(b: Battle) -> void:
+	var cells: Dictionary[Vector2i, bool] = {}
+	for z: Battle.Zone in b.zones:
+		if z.kind == &"dark" or z.kind == &"fog":
+			for c: Vector2i in z.levels:
+				cells[c] = true
+	if b.fog_rank > 0 or &"fog" in b.conditions:
+		if fog and fog.visible:
+			for c: Vector2i in _fog_clear:
+				cells[c] = true
+		else:  # no fog of war: one wash over the whole used rect, not a loop over its cells
+			var r := b.map.get_used_rect()
+			var area := Rect2(_rect(r.position, 0).position, Vector2(r.size) * TILE)
+			draw_rect(area, Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(Vector2i(-99999, -99999)), HAZE_MAX)))
+	for c in cells:
+		if not _sighted(c):
+			continue
+		var col := weather_shade(b, c)
+		if col.a > 0.0:
+			draw_rect(_rect(c, 0), col)
+
+
+# The wash over c in sight: black at DARK_SHADE per level of a dark zone (darkness darkens), white at HAZE_SHADE per
+# fog rank (fog is a translucent white); clear where neither. Darkness wins where both lie.
+func weather_shade(b: Battle, c: Vector2i) -> Color:
+	var dark := 0
+	for z: Battle.Zone in b.zones:
+		if z.kind == &"dark" and not z.allied:
+			dark = maxi(dark, z.levels.get(c, 0))
+	if dark > 0:
+		return Color(0, 0, 0, minf(DARK_SHADE * dark, DARK_MAX))
+	return Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(c), HAZE_MAX))
+
+
 func _layers(b: Battle) -> void:
 	for c: Vector2i in b.layers:
 		if _sighted(c):

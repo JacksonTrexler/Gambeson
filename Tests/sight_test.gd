@@ -81,7 +81,17 @@ func test_fog() -> void:
 	ok(h.overlay.fog_at(Vector2i(1, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(8, 2)) - Overlay.FOG_UNSEEN) < 0.01, "fog over what it has never seen")
 	b.move(v(1), Vector2i(6, 2))
 	h._refresh()
-	ok(h.overlay.fog_at(Vector2i(8, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(1, 2)) - Overlay.FOG_EXPLORED) < 0.01, "in sight now clear; seen once, dimmed")
+	ok(h.overlay.fog_at(Vector2i(8, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(1, 2)) - Overlay.FOG_EXPLORED) < 0.01, "in sight now clear; seen once, not dimmed")
+	var mat := h.overlay.memory.material as ShaderMaterial
+	ok(h.overlay.memory.get_cell_source_id(Vector2i(1, 2)) >= 0 and absf(float(mat.get_shader_parameter(&"saturation")) - Overlay.MEMORY_SATURATION) < 0.01, "seen once: the frozen ground is desaturated")
+	var wz: Dictionary[Vector2i, int] = {Vector2i(1, 2): 2}
+	var fz: Dictionary[Vector2i, int] = {Vector2i(2, 2): 1}
+	b.zones.append(Battle.Zone.new(&"dark", wz, 3, null))
+	b.zones.append(Battle.Zone.new(&"fog", fz, 3, null))
+	var dk: Color = h.overlay.weather_shade(b, Vector2i(1, 2))
+	var fg: Color = h.overlay.weather_shade(b, Vector2i(2, 2))
+	ok(dk.r == 0.0 and dk.a > 0.0 and fg.r == 1.0 and fg.a > 0.0 and h.overlay.weather_shade(b, Vector2i(3, 2)).a == 0.0, "darkness darkens, fog is translucent white, else clear")
+	b.zones.clear()
 	var far := Vector2i(1, 2)
 	var old := b.map.get_cell_atlas_coords(far)
 	var src := b.map.get_cell_source_id(far)
