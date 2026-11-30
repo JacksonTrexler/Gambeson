@@ -269,8 +269,8 @@ def plan_names(folder, rows, to=None, source=None):
     claimed = {(r.get("original") or "").strip() for r in rows} | {(r.get("new") or "").strip() for r in rows}
     for r in rows:
         o, n = (r.get("original") or "").strip(), (r.get("new") or "").strip()
-        if not KEBAB_NAME.match(n):
-            problems.append("%s: bad name %r (lowercase kebab-case category-kind-descriptor.png)" % (o, n))
+        if not (KEBAB_NAME.match(n) or HEX_NAME.match(n)):  # as check accepts: an identity row (new == the cut name) is fine
+            problems.append("%s: bad name %r (lowercase kebab-case category-kind-descriptor.png, or the cut <hex>-<colour>.png)" % (o, n))
         if n in seen_new:
             problems.append("%s: duplicate new name %s" % (o, n))
         if o in seen_old:
@@ -412,6 +412,8 @@ def check(_a=None):
                 name(ns)  # re-run: nothing left to do
                 if plan_names(d, read_csv(bad))[0] == []:
                     problems.append("name accepted the bad name Unit_Head.png")
+                if any("bad name" in x for x in plan_names(d, [{"original": "aaaaaa-gray.png", "new": "aaaaaa-gray.png"}])[0]):
+                    problems.append("name rejected an identity row (new is the <hex>-<colour>.png cut name)")
             finally:
                 sys.stdout = real
         if copied != ["unit-head-a.png", "unit-head-b.png"]:
