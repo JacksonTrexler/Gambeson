@@ -412,7 +412,7 @@ def check(_a=None):
                 name(ns)  # re-run: nothing left to do
                 if plan_names(d, read_csv(bad))[0] == []:
                     problems.append("name accepted the bad name Unit_Head.png")
-                if any("bad name" in x for x in plan_names(d, [{"original": "aaaaaa-gray.png", "new": "aaaaaa-gray.png"}])[0]):
+                if any("bad name" in x for x in plan_names(d, [{"original": "729f95-gray.png", "new": "729f95-gray.png"}])[0]):
                     problems.append("name rejected an identity row (new is the <hex>-<colour>.png cut name)")
             finally:
                 sys.stdout = real
