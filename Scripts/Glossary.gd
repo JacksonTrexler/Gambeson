@@ -164,6 +164,7 @@ const TERMS := {
 	&"bst": ["BST", &"check", "A check in all six core stats by their base stat total: the mean mod counts, and the difficulty is eased five rungs."],
 	&"endurance": ["Endurance", &"check", "A check in strength and constitution at once (weakest mod; eased a rung)."],
 	&"vibe": ["Vibe", &"check", "A check in wisdom and charisma at once (weakest mod; eased a rung)."],
+	&"memories": ["Memories ??", &"condition", "What a unit remembers: ground it explored, foes it sighted, what it noticed. Anything that holds such state lets go of it when the unit forgets, and gets it back as it remembers."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

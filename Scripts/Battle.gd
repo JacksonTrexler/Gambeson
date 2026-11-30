@@ -554,6 +554,7 @@ func _listen(u: Unit) -> void:
 	u.being_healed.connect(_on_being_healed)
 	u.recovered.connect(_on_recovered)
 	u.disabling.connect(_on_disabling)
+	u.forgetting.connect(_on_forgetting)
 	u.slaying.connect(_on_slaying)
 	u.endurance = u.endurance_max()  # Recovery Endurance, fresh each battle (RecoveryEndurance)
 	u.wrongs.clear()  # grudges are this fight's (AI._grudge())
@@ -579,6 +580,40 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 
 # u's skills are about to be disabled (Unit.disabling, d): the passives of whoever disables it, then its own,
 # have their say (Behaviour.disabling(): Coyote Scepter, Coyote Charm).
+# u lost its memories (Unit.forgetting, now true) or got them back. The memories tag's holders: what u itself noticed (noticed[u]), and
+# the ground, sightings and foes' trails its side pools (MEMORIES) once no living member of the side remembers (a side keeps what any
+# one of them holds). What is let go is set aside in `forgotten`, and merged back under what was learned meanwhile. A store joins
+# MEMORIES (or this) to be let go.
+const MEMORIES: Array[StringName] = [&"explored", &"sightings", &"sighted_when"]  # the side's stores (Faction -> Dictionary); noticed is each unit's own
+var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
+
+
+func _on_forgetting(u: Unit, now: bool) -> void:
+	if not now:
+		var kept: Dictionary = forgotten.get(u, {})
+		forgotten.erase(u)
+		if &"noticed" in kept:
+			kept[&"noticed"].merge(noticed.get(u, {}), true)
+			noticed[u] = kept[&"noticed"]
+		for store in MEMORIES:
+			if store in kept:
+				var held: Dictionary = get(store)
+				kept[store].merge(held.get(u.faction, {}), true)
+				held[u.faction] = kept[store]
+		return
+	var lost := {}
+	if u in noticed:
+		lost[&"noticed"] = noticed[u]
+		noticed.erase(u)
+	if members(u.faction).all(func(o: Unit): return o == u or o.forgotten()):
+		for store in MEMORIES:
+			var held: Dictionary = get(store)
+			if u.faction in held:
+				lost[store] = held[u.faction]
+				held[u.faction] = {}
+	forgotten[u] = lost
+
+
 func _on_disabling(u: Unit, d: Dictionary) -> void:
 	var by: Unit = d.by
 	for o: Unit in ([by, u] if by and by != u else [u]):

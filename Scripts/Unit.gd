@@ -15,6 +15,7 @@ signal falling(u: Unit, hold: Dictionary)  # _landed(): it reached 0 HP; a liste
 signal lost_skills(u: Unit, skills: Array[Skill])  # skills stopped being equipped (an item taken off, a slot lost, unequipped: _sync_granted(), _arrange(), bar_clear()): Battle ends a channel on one
 signal paid(u: Unit, s: Skill, wear: Exhaustion.Wear)  # pay_for(): one use of s, now counted in its exhaustion (Battle holds it open until its cast is over: Behaviour.wearing())
 signal disabling(u: Unit, d: Dictionary)  # disable(): d.skills are about to be switched off for d.turns by d.by (null: nobody); d.curse a curse's - listeners may change d.turns (Battle: Behaviour.disabling(): Coyote Charm, Coyote Scepter)
+signal forgetting(u: Unit, now: bool)  # sync_forgotten(): it lost its memories (now true: the forgotten stat came on it) or got them back (false) - whoever holds a unit's memories lets go and returns them (Battle: _on_forgetting())
 signal slaying(u: Unit, d: Dictionary)  # slay(): an instant death, with HP left; a listener may set d.defer to put it on borrowed time for that many rounds instead (Battle: Behaviour.slain(): an enchanted Coyote Charm)
 signal dbno_changed(u: Unit, how: StringName)  # Downed (Scripts/Downed.gd), not the hearts' going down: &"down", &"saved", or what it died of (Downed.succumb())
 
@@ -194,6 +195,7 @@ static var hard := false  # Settings "Hard": every unit spends its own points as
 @export var skill_points := 0  # one per level gained, spent unlocking skills (unlock())
 var last_hit_by: Unit  # who last struck it (hit()): whoever's blow kills it gets two shares of its XP (Battle._award())
 var harmed := 0  # HP it has lost this fight, from anything (damage(): cleared by Battle._listen()): what punishes a flippant unit (temper())
+var _forgot := false  # forgotten() as sync_forgotten() last said
 var wrongs: Dictionary[Faction, int] = {}  # blows it has landed on each side this fight (hit(): cleared by Battle._listen()): who a vindictive unit holds a grudge against (AI._grudge())
 var paid_fall := false  # it has paid out its XP for falling (Battle._award()): a unit pays once...
 var paid_rise := false  # ...and once more for being brought back (Battle.rescued())
@@ -4754,6 +4756,19 @@ func pay(n: float, use: StringName) -> bool:
 
 # Puts an effect on this unit for some of its faction's turns. Re-applying refreshes the timer
 # (keeping the higher rank) rather than stacking.
+# Forgotten (Effects/forgotten.tres, Brain Drain): the stat is on it, so it has lost its memories (the tag).
+func forgotten() -> bool:
+	return stat(&"forgotten") > 0.0
+
+
+# Say so once as it loses its memories or gets them back: `forgetting` (afflict() and tick() call it).
+func sync_forgotten() -> void:
+	var now := forgotten()
+	if now != _forgot:
+		_forgot = now
+		forgetting.emit(self, now)
+
+
 func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> Applied:
 	if e.stat == "seal":  # a lock on a pool, held by `source` (seal()): not a timed effect, so each seal stacks
 		var id: StringName = e.tags.filter(func(t): return t != DEBT_TAG).front() if e.tags.any(func(t): return t != DEBT_TAG) else &"energy"
@@ -4769,6 +4784,8 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
 	timed[e] = Applied.new(turns, r)
+	if e.stat == "forgotten":
+		sync_forgotten()
 	if e.stat in ["level", "disarm"]:
 		_arrange()  # its slots follow (a disarmed weapon's granted slots are gone)
 	if e.stat in ["level", "disarm", "constitution", "hardy"]:
@@ -4909,6 +4926,7 @@ func tick() -> void:
 			timed.erase(e)
 	if OVERCHARGE not in timed:
 		overcharge = 0
+	sync_forgotten()
 	changed = changed or not postponed.is_empty()
 	release()
 	sync_alt_bar()

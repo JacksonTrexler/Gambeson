@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/brain_drain.gd" id="b_brain_drain"]
+
+[sub_resource type="Resource" id="Behaviour_brain_drain"]
+script = ExtResource("b_brain_drain")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Brain Drain"
+glyph = "BD"
+tags = Array[StringName]([&"curse", &"magical", &"warlock", &"int"])
+costs = "high sweet nothings"
+radius_per_rank = 1.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_brain_drain")])
+rolls = false
