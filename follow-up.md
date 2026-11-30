@@ -204,17 +204,41 @@ Answered 2026-11-29: no spec, not built; see F112.
 **F31. Void, jumps and Hop as built (wave 18 E; see ?288).** A jump lands only where its jumper can stand (never on void unless it floats or flies); walkers keep void as enter 99; units with a jump skill leap on their approach when it brings them nearer. Hop is an innate active (1 AP, 1 Power, radius 2) rather than a trait, because a trait is always-on.
 Best guess: keep as built.
 Ref: `docs/plans/w18-starmen.md`, `Scripts/Battle.gd` `footing`, `Behaviours/jump.gd`, `Skills/hop.tres`.
-Answer: ____
+Answer: Hold ctrl ('Unrestricted Targeting' keybind) to target tiles causing degenerate effects.
+Units that enter touching tile (not flying or floating etc) fall through.
 
 **F32. Starmen tempers: weights and thresholds as built (wave 18 E; see ?290, ?291).** Several tempers a unit (`Bio.also`); the astral grudge is weight 5 (a standing grudge) against 2 a blow cap 3 = 6, so a foe that strikes it three times outweighs the astral grudge; Flippant turns aggressive at 25% HP lost, Power Hungry skips targets under 25% of their reserve, and takes from neutrals without making them hostile.
 Best guess: keep as built (no balancing now).
 Ref: `Scripts/Bio.gd`, `Scripts/AI.gd` `_feed`, `_richest`, `_skirt`.
-Answer: ____
+Answer: Parametize it: should have reasonable defaults but configurable by ranking the behavior, good default for most balancing questions.
 
 **F37. Fog of war as built (wave 18 F; see ?297, ?298).** The fog radius is the unit's sight (wisdom total, the full ring), union over your side; clear in sight, dimmed (0.45) where seen before, darker (0.75) never seen, terrain faintly visible; "remembered" is only the dim shade, not a frozen copy of the ground. The AI needed no change (already sight-gated), though it does not yet path by explored ground.
 Best guess: keep as built; frozen look and AI pathing are later cards.
 Ref: `docs/plans/w18-fog.md`, `Scripts/Overlay.gd` `fog_of_war`, `Scripts/Battle.gd` `sight_cells`.
-Answer: ____
+Answer: previously viewed terrain should be desaturated rather than dimmed for fog of war, darkened for darkness (cave, magical darkness) and obscured by transparent white / translucent fog tile or sprite for actual fog (spell, environment, tile). terrain outside of current view is not updated.
+
+t3 warlock, dark mage/wizard/sorc spell: Brain Drain: Hard int check. Unit loses their `memories`, they recover in rank turn, dependent on how close to passing it they were. Rank range.
+
+**I'm going to have you just make best guesses as to how skills should scale if I dont specify / going to be more vague on the specifics for the most part. you dont' need to confirm, particularly if no weird scaling rules are added / no magic-numbers are used.
+
+everything should be parametized and composition oriented. if there is a LoS targeting sytem needed for a skill, it will probably come up again. hybrid checks will likely come up again.
+
+For hybrid checks, reduce check difficulty by one level (or overall check by 1 if alreadya t lowest level) for every stat added to the check. a hard dex int wis check would likely become medium-easy, an impossible str con dex check is approachable for units with well balanced physical fitness (14s and 16s), but a unit with 20 str, 14 con, 8 dex would likely have a dififcult time with it
+
+give each hybrid permutation a name / tag so they can easily be mixed and matched, applied to skills and effects later
+strength: str
+dexterity: dex
+etc. for singles
+fitness: str-dex-con
+mindfulness: cha-wis-int
+bodymind: all core stats
+BST: standard BST calculation, modfied as needed for checks.
+endurance: str-con
+vibe: wis-cha
+
+
+units with 10-14 int can see the permutations. Units with 15-20 int can see their source stats
+
 
 **F42. The AI and Power Siphon as built (wave 18 follow-ups; see ?310 to ?312).** The AI prices the siphon as turn-end HP on a live-circuit tile (through `Battle.hazard`, so the HUD forecast shows it too); the Power it gives is not weighed, generators do not recharge from it, and the price reads the true circuit.
 Best guess: keep as built; weighing the gain and the recharge are later cards.
