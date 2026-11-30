@@ -2,6 +2,8 @@
 """Gambeson sprite sheet cutter: one PNG per sprite, named by its average colour so a folder sorts by hue.
 
   python3 Util/sprites.py cut sortme/sheet-*.png [--out Assets/sorted] [--min-size 4] [--dry-run]
+  python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--zoom 8] [--out <dir>]
+  python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--dry-run]
   python3 Util/sprites.py check                    # synthetic sheet through both decoders; Assets/sorted names and imports
 
 A sprite is an 8-connected island (diagonals attach) of pixels with alpha > 0, clipped to its bounding box.
@@ -12,11 +14,18 @@ The sheet is only read (decoded to RGBA in memory, never edited); re-running ove
 stale files. Pillow decodes if importable (any mode); else a plain zlib reader (8-bit PNG only). Output is
 always written with zlib. Godot imports the new PNGs on the next `godot --headless --path . --import`; commit
 the .png.import beside each.
+
+`contact` writes labelled, nearest-neighbour upscaled contact sheets (scratch, default a temp dir, never Assets/)
+and an index.txt, for an agent to read and name sprites from; needs Pillow for the text labels. `name` applies a
+names.csv (original,new[,confidence]) by copying (--to) or renaming in place; names must be lowercase kebab-case
+(category-kind-descriptor.png), unique, every original present; re-running is a no-op. See .claude/skills/name-sprites.
 """
-import argparse, os, re, struct, sys, tempfile, zlib
+import argparse, csv, os, re, shutil, struct, sys, tempfile, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = "Assets/sorted"
+HEX_NAME = re.compile(r"^[0-9a-f]{6}-(red|orange|yellow|green|cyan|blue|purple|pink|brown|gray|black|white)(-\d+)?\.png$")
+KEBAB_NAME = re.compile(r"^[a-z]+(-[a-z0-9]+)+\.png$")  # category-kind-descriptor.png
 PALETTE = {  # name: a typical RGB; nearest (redmean distance) wins
     "red": (200, 40, 40), "orange": (230, 140, 30), "yellow": (230, 210, 50), "green": (50, 160, 60),
     "cyan": (60, 200, 210), "blue": (50, 80, 200), "purple": (140, 60, 170), "pink": (240, 150, 190),
@@ -181,6 +190,132 @@ def cut(a):
     return 0
 
 
+# ---- naming: contact sheets and names.csv ------------------------------------------------------------
+
+def pngs(folder):
+    os.path.isdir(folder) or die("no folder " + folder)
+    return sorted(f for f in os.listdir(folder) if f.endswith(".png"))
+
+
+def read_csv(path):
+    os.path.isfile(path) or die("no csv " + path)
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or not {"original", "new"} <= set(rows[0]):
+        die("%s needs a header with original,new[,confidence]" % path)
+    return rows
+
+
+def contact(a):
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        die("contact needs Pillow for the labels (pip install pillow)")
+    files = pngs(a.folder)
+    info = {}
+    if a.csv:
+        info = {r["original"]: r for r in read_csv(a.csv)}
+        if a.only:
+            files = [f for f in files if f in info and (info[f].get("confidence") or "").strip().lower() == a.only]
+    if not files:
+        die("no sprites to show")
+    ims = {f: Image.open(os.path.join(a.folder, f)).convert("RGBA") for f in files}
+    cap = 224  # largest sprite edge in a cell, after zoom
+    cell = min(cap, max(max(im.size) for im in ims.values()) * a.zoom)
+    lab, pad = 40, 6
+    cw, ch = cell + pad * 2, cell + lab + pad * 2
+    per = a.cols * a.rows
+    out = a.out or tempfile.mkdtemp(prefix="contact-")
+    os.makedirs(out, exist_ok=True)
+    index, paths = [], []
+    for n in range(0, len(files), per):
+        page = files[n:n + per]
+        rows = (len(page) + a.cols - 1) // a.cols
+        sheet = Image.new("RGBA", (cw * a.cols, ch * rows), (128, 128, 128, 255))
+        d = ImageDraw.Draw(sheet)
+        for k, f in enumerate(page):
+            x0, y0 = (k % a.cols) * cw, (k // a.cols) * ch
+            for cy in range(0, cell, 8):  # checker so dark and light sprites both show
+                for cx in range(0, cell, 8):
+                    if (cx // 8 + cy // 8) % 2:
+                        d.rectangle([x0 + pad + cx, y0 + pad + cy, x0 + pad + cx + 7, y0 + pad + cy + 7], fill=(150, 150, 150, 255))
+            im = ims[f]
+            z = max(1, min(a.zoom, cell // max(im.size)))
+            big = im.resize((im.width * z, im.height * z), Image.NEAREST)
+            sheet.alpha_composite(big, (x0 + pad + (cell - big.width) // 2, y0 + pad + (cell - big.height) // 2))
+            r = info.get(f, {})
+            text = [f[:-4][:cw // 6], "%dx%d x%d" % (im.width, im.height, z)]
+            if r.get("new"):
+                text = [f[:-4][:cw // 6], "%s [%s]" % (r["new"][:-4][:cw // 6 - 6], r.get("confidence", ""))]
+            d.text((x0 + pad, y0 + pad + cell + 4), "\n".join(text), fill=(0, 0, 0, 255))
+            index.append("%s\tsheet-%02d.png\tr%dc%d\t%dx%d" % (f, n // per + 1, k // a.cols + 1, k % a.cols + 1, im.width, im.height))
+        path = os.path.join(out, "sheet-%02d.png" % (n // per + 1))
+        sheet.convert("RGB").save(path)
+        paths.append(path)
+    with open(os.path.join(out, "index.txt"), "w") as fh:
+        fh.write("file\tcontact sheet\tcell\tsize\n" + "\n".join(index) + "\n")
+    print("%d sprite(s) on %d sheet(s):" % (len(files), len(paths)))
+    for p in paths + [os.path.join(out, "index.txt")]:
+        print(p)
+    return 0
+
+
+def plan_names(folder, rows, to=None):
+    """Validate a names.csv; (problems, [(original, new)] still to apply). Missing original with its new already there is done."""
+    problems, todo, seen_new, seen_old = [], [], set(), set()
+    here = set(pngs(folder))
+    for r in rows:
+        o, n = (r.get("original") or "").strip(), (r.get("new") or "").strip()
+        if not KEBAB_NAME.match(n):
+            problems.append("%s: bad name %r (lowercase kebab-case category-kind-descriptor.png)" % (o, n))
+        if n in seen_new:
+            problems.append("%s: duplicate new name %s" % (o, n))
+        if o in seen_old:
+            problems.append("duplicate original %s" % o)
+        seen_new.add(n)
+        seen_old.add(o)
+        if o in here:
+            todo.append((o, n))
+        elif to is not None or n not in here:
+            problems.append("%s: not in %s" % (o, folder))
+    if to is None:  # a new name must not land on a file the csv does not move away
+        movers = {o for o, _ in todo}
+        for o, n in todo:
+            if n in here and n not in movers and n != o:
+                problems.append("%s: %s already exists" % (o, n))
+    return problems, [(o, n) for o, n in todo if o != n or to is not None]
+
+
+def name(a):
+    problems, todo = plan_names(a.folder, read_csv(a.csv), a.to)
+    if problems:
+        for p in problems:
+            print(p)
+        die("%d problem(s) in %s; nothing changed" % (len(problems), a.csv))
+    if a.to is None:
+        if not a.dry_run:
+            stage = []
+            for i, (o, n) in enumerate(todo):  # via temporary names so swaps and chains are safe
+                t = os.path.join(a.folder, ".tmp-%d.png" % i)
+                os.rename(os.path.join(a.folder, o), t)
+                stage.append((t, n))
+                if os.path.exists(os.path.join(a.folder, o + ".import")):
+                    os.remove(os.path.join(a.folder, o + ".import"))  # orphan: Godot writes a new one on import
+            for t, n in stage:
+                os.rename(t, os.path.join(a.folder, n))
+    else:
+        if not a.dry_run:
+            os.makedirs(a.to, exist_ok=True)
+        for o, n in todo:
+            a.dry_run or shutil.copyfile(os.path.join(a.folder, o), os.path.join(a.to, n))  # the .import is never copied
+    for o, n in todo:
+        print("%s -> %s" % (o, n))
+    print("%d sprite(s) %s%s" % (len(todo), "copied" if a.to else "renamed", " (dry run)" if a.dry_run else ""))
+    if not a.dry_run and todo:
+        print("next: godot --headless --path . --import, then commit the PNGs and their .import files")
+    return 0
+
+
 # ---- check ---------------------------------------------------------------------------------------
 
 def check(_a=None):
@@ -226,15 +361,46 @@ def check(_a=None):
                 problems.append("diagonal pair clipped to %s, wanted 2x2" % (size,))
             if f.startswith("c80000-red.png") and size != (2, 2):
                 problems.append("block clipped to %s, wanted 2x2" % (size,))
-    # the committed output: every name is <hex>-<colour>[-n].png, and imported
+    # name: a swap through temporary names, a copy that skips .import, a no-op re-run, and a bad name rejected
+    with tempfile.TemporaryDirectory() as tmp:
+        d = os.path.join(tmp, "s")
+        os.makedirs(d)
+        for f, c in (("aaaaaa-gray.png", 1), ("bbbbbb-gray.png", 2)):
+            with open(os.path.join(d, f), "wb") as fh:
+                fh.write(encode(1, 1, bytes((c, 0, 0, 255))))
+        open(os.path.join(d, "aaaaaa-gray.png.import"), "w").close()
+        swap = os.path.join(tmp, "swap.csv")
+        with open(swap, "w") as fh:
+            fh.write("original,new,confidence\naaaaaa-gray.png,unit-head-b.png,high\nbbbbbb-gray.png,unit-head-a.png,low\n")
+        bad = os.path.join(tmp, "bad.csv")
+        with open(bad, "w") as fh:
+            fh.write("original,new\naaaaaa-gray.png,Unit_Head.png\nbbbbbb-gray.png,unit-head-a.png\n")
+        ns = argparse.Namespace(folder=d, csv=swap, to=os.path.join(tmp, "auto"), dry_run=False)
+        with open(os.devnull, "w") as dn:
+            sys.stdout, real = dn, sys.stdout
+            try:
+                name(ns)
+                copied = sorted(os.listdir(ns.to))
+                ns.to = None
+                name(ns)
+                name(ns)  # re-run: nothing left to do
+                if plan_names(d, read_csv(bad))[0] == []:
+                    problems.append("name accepted the bad name Unit_Head.png")
+            finally:
+                sys.stdout = real
+        if copied != ["unit-head-a.png", "unit-head-b.png"]:
+            problems.append("name --to copied %s" % copied)
+        with open(os.path.join(d, "unit-head-b.png"), "rb") as fh:
+            if decode_plain(fh.read())[2][0] != 1 or sorted(os.listdir(d)) != ["unit-head-a.png", "unit-head-b.png"]:
+                problems.append("name in place did not rename aaaaaa-gray.png -> unit-head-b.png cleanly: %s" % sorted(os.listdir(d)))
+    # the committed output: every name is <hex>-<colour>[-n].png or descriptive kebab-case, and imported
     sorted_dir = os.path.join(ROOT, OUT)
-    pat = re.compile(r"^[0-9a-f]{6}-(%s)(-\d+)?\.png$" % "|".join(PALETTE))
     for dirpath, _, files in os.walk(sorted_dir):
         for f in files:
             if f.endswith(".png"):
                 rel = os.path.relpath(os.path.join(dirpath, f), ROOT)
-                if not pat.match(f):
-                    problems.append("%s: not named <hex>-<colour>.png (python3 Util/sprites.py cut)" % rel)
+                if not (HEX_NAME.match(f) or KEBAB_NAME.match(f)):
+                    problems.append("%s: not named <hex>-<colour>.png or category-kind-descriptor.png (Util/sprites.py cut, name)" % rel)
                 if not os.path.exists(os.path.join(dirpath, f + ".import")):
                     problems.append("%s: not imported (godot --headless --path . --import)" % rel)
     for p in problems:
@@ -251,9 +417,22 @@ def main():
     c.add_argument("--out", default=os.path.join(ROOT, OUT), help="output root (default Assets/sorted; a folder per sheet)")
     c.add_argument("--min-size", type=int, default=4, help="skip islands under this many pixels, so area < 4 is skipped by default (1 keeps every speck)")
     c.add_argument("--dry-run", action="store_true", help="list, write nothing")
+    t = sub.add_parser("contact", help="labelled, upscaled contact sheets of a sprite folder (scratch output; needs Pillow)")
+    t.add_argument("folder")
+    t.add_argument("--csv", help="names.csv (original,new,confidence): labels show the proposed name")
+    t.add_argument("--only", choices=["low", "medium", "high"], help="with --csv: only rows of this confidence")
+    t.add_argument("--cols", type=int, default=6)
+    t.add_argument("--rows", type=int, default=4, help="rows per sheet")
+    t.add_argument("--zoom", type=int, default=8)
+    t.add_argument("--out", help="output dir (default: a new temp dir)")
+    n = sub.add_parser("name", help="copy (--to) or rename in place each original to its new name from a names.csv")
+    n.add_argument("folder")
+    n.add_argument("--csv", required=True)
+    n.add_argument("--to", help="copy into this folder instead of renaming; the source is untouched")
+    n.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="synthetic sheet through both decoders; Assets/sorted names and imports")
     a = ap.parse_args()
-    sys.exit(cut(a) if a.cmd == "cut" else check(a))
+    sys.exit({"cut": cut, "contact": contact, "name": name, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":

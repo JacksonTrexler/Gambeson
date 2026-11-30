@@ -16,3 +16,4 @@ python3 Util/sprites.py check
 - `--min-size N` skips islands under N pixels (default 4: islands under 4 pixels are skipped; `--min-size 1` keeps every speck). Re-runs overwrite by name; stale files stay.
 - Then `godot --headless --path . --import` and commit the PNGs with their `.png.import`. `check` (run by `Tests/tooling_test.gd`) cuts a
   synthetic sheet through both decoders and fails a name in Assets/sorted that is not `<hex>-<colour>.png` or lacks its import.
+- Then name them: `.claude/skills/name-sprites` (`contact` sheets, `name` from a CSV).
