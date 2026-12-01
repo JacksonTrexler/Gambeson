@@ -42,6 +42,28 @@ func test_perceives_not_understands() -> void:
 	h.free()
 
 
+# The ability table and a unit's information (Difficulty.ability(), Unit.information(), Perception.judge()): levels at their
+# scores; the mean of int, wis and cha, or a lead stat; the `information` stat takes from it and from what reads it.
+func test_information() -> void:
+	var lv := [5, 6, 8, 11, 12, 14].map(func(n): return Difficulty.ability(n))
+	ok(lv == [&"nonexistent", &"low", &"middling", &"middling", &"serviceable", &"high"], "a score reads as its level (%s)" % [lv])
+	var u := v(1)
+	u.intelligence = 6
+	u.wisdom = 12
+	u.charisma = 12
+	ok(is_equal_approx(u.information(), 10.0) and u.information(&"wisdom") == 12.0, "the mean of int, wis and cha; a lead stat alone")
+	ok(Perception.perceives(u) and not Perception.understands(u, v(3), hex), "wis 12 perceives; int 6 doesn't understand")
+	var fog := effect("information", -3)
+	u.afflict(fog, 1)
+	ok(u.information() == 7.0 and not Perception.perceives(u), "an information effect lowers it, and what reads it")
+	u.timed.erase(fog)
+	u.intelligence = 12
+	ok(is_equal_approx(Perception.judge(u, 12.0), 12.0 * 12.0 / 12.0) and Perception.judge(u, 12.0, true) == 12.0, "serviceable information judges a hit whole")
+	u.wisdom = 3
+	u.charisma = 3
+	ok(Perception.judge(u, 12.0) < 8.0 and Perception.judge(u, 12.0, true) == 12.0, "poor wis and cha misjudge a hit on another, not their own")
+
+
 # A foe posing as a friend (Friendly stance, a light trick: one stack of suspicion sees through it) misses a Hex on v(1): with the wis to catch it, v(1)
 # holds it against it (wrongs) and grows suspicious - no longer an ally to it; without, nothing.
 func test_caught_trying() -> void:

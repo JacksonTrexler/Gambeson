@@ -1433,14 +1433,14 @@ func _miss(c: Behaviour.Cast) -> void:
 
 
 # A hostile skill caster tried on t failed (cast()'s paths that _miss(), an area blow dodged): t, not of
-# the caster's side, makes one medium wis check (Perception.PERCEIVE's rung) to catch the try. Passing,
+# the caster's side, makes one medium wis check (Perception.CATCH) to catch the try. Passing,
 # it holds it against the caster as a blow landed (Unit.wrongs: a vindictive one's grudge) and grows a
 # stack more suspicious of it (suspect()): a caster posing as a friend or a neutral shows what it meant.
 # felt: it caught it already, no roll (a save passed against a caster it makes out).
 func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
 	if t == caster or not t.is_alive() or Faction.friends(t.faction, caster.faction) or not (skill.hostile or felt):
 		return
-	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.PERCEIVE)).won:
+	if felt or check(t, &"wisdom", null, Difficulty.dc(Perception.CATCH)).won:
 		if skill.hostile:
 			caster.wrongs[t.faction] = caster.wrongs.get(t.faction, 0) + 1
 		suspect(t, caster)

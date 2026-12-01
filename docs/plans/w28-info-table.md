@@ -1,0 +1,5 @@
+# w28-info-table (F121 foundation)
+Built: Difficulty.ABILITY {low 6, middling 8, serviceable 12, high 14} + ability()/ability_at()/able() (below 6 = nonexistent); Effect stat `information` (mechanic.py, --human); Unit.information(lead="") = mean(int,wis,cha) or lead stat, + stat(&"information"), floor 0; Perception.UNDERSTAND=middling (8), PERCEIVE=serviceable (12), EMOTE_LEVEL, CATCH (&"medium", the DC word Battle._caught() had used from PERCEIVE), JUDGE_FULL; understands() int (or cha for cha skills) and perceives() wis now read information(lead); Perception.judge(o, amount, own) scales a hit on another by information/12 (linear, capped 1).
+Calls (all guesses): low 6 / middling 8; nonexistent <6; judge linear underestimate; mean unweighted; ability "low"/"high" are separate from ladder words of stat_at(). Brainfog/Numbed lower via an effect with stat information.
+Test: perceive_test.test_information (mutation: dropping the information effect fails it).
+Undone: judge() not yet wired into a HUD/AI readout (no consumer exists yet); other int/wis readers (HEADING_SIGHT, WARY_WIS, KNOB_SIGHT, Command skilled) still read stats directly.

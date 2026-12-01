@@ -5465,6 +5465,14 @@ func see_reach(r: float) -> void:
 	glow_param(&"reach", r)
 
 
+# How much a unit takes in (docs/plans/w28-info-table.md): the mean of its int, wis and cha, or with `lead` that
+# one stat (what the read leans on: int to understand, wis to perceive), plus its `information` effects (Effect
+# stat; Brainfog, Numbed take from it). Never below 0. Read against Difficulty.ability() levels.
+func information(lead: StringName = &"") -> float:
+	var base := stat(lead) if lead != &"" else (stat(&"intelligence") + stat(&"wisdom") + stat(&"charisma")) / 3.0
+	return maxf(0.0, base + stat(&"information"))
+
+
 # Whether a viewer reads which way a unit faces: wisdom at HEADING_SIGHT.
 static func reads_heading(viewer: Unit) -> bool:
 	return viewer != null and viewer.stat(&"wisdom") >= Difficulty.stat_at(HEADING_SIGHT)

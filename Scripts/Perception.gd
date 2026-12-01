@@ -644,9 +644,15 @@ static func _chance(o: Unit, t: Unit, field: StringName) -> float:
 # Understanding a skill against perceiving what it did (docs/plans/w25-perceive.md). One with int at
 # UNDERSTAND (cha for a skill tagged cha: a song, a word) follows a skill used before it: the HUD names
 # it. One that doesn't but has the wis to PERCEIVE (a dog) still tells a unit was hurt, and roughly how
-# (emote()): the skill's name is lost on it. Rungs of Difficulty's ladder (stat_at(): 8 and 12).
-const UNDERSTAND := &"low"
-const PERCEIVE := &"medium"
+# (emote()): the skill's name is lost on it. Levels of Difficulty.ABILITY (8 and 12), read off the unit's
+# information (Unit.information(): int, wis or cha to lead, less what clouds it: Brainfog, Numbed).
+const UNDERSTAND := &"middling"
+const PERCEIVE := &"serviceable"
+const CATCH := &"medium"  # the check difficulty (a ladder word) of catching a failed try (Battle._caught())
+const EMOTE_LEVEL := PERCEIVE  # the level that still reads emotes (what Brainfog can't lower information below)
+# How a unit judges the weight of a skill on others (judge()): at JUDGE_FULL its information (the mean of int, wis
+# and cha) sees a hit whole; below it a share of it, linear to nothing. First guess.
+const JUDGE_FULL := &"serviceable"
 # What a perceiver makes of a status it sees put on a unit, by the first tag (skill's or the status's
 # stat) found here, in this order: the user's words (sick, cursed, upset). One table, any tag may join.
 const EMOTES := [
@@ -661,13 +667,24 @@ const EMOTES := [
 static func understands(o: Unit, caster: Unit, skill: Skill) -> bool:
 	if o == caster:
 		return true
-	var need := Difficulty.stat_at(UNDERSTAND)
-	return o.stat(&"intelligence") >= need or (&"cha" in skill.tags and o.stat(&"charisma") >= need)
+	var lead := o.information(&"intelligence")
+	if &"cha" in skill.tags:
+		lead = maxf(lead, o.information(&"charisma"))
+	return Difficulty.able(lead, UNDERSTAND)
 
 
 # Whether o's senses catch what a skill did to a unit (hurt, sick, cursed, upset): wis at PERCEIVE.
 static func perceives(o: Unit) -> bool:
-	return o.stat(&"wisdom") >= Difficulty.stat_at(PERCEIVE)
+	return Difficulty.able(o.information(&"wisdom"), PERCEIVE)
+
+
+# How heavy o judges a hit of `amount` on another unit: all of it at JUDGE_FULL information, less below
+# (poor wis and cha: it can't take in the full gravity of a skill), by the share of that score it has. It
+# never reads a unit's own hit differently: pass o's own through unchanged (judge(o, a, true)).
+static func judge(o: Unit, amount: float, own := false) -> float:
+	if own:
+		return amount
+	return amount * clampf(o.information() / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
 
 
 # What a skill tagged `subtle` (Grievance) shows an onlooker who has not noticed it: a mood, not a skill (docs/plans/w25-grievance.md).

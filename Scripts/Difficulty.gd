@@ -42,6 +42,35 @@ const WORDS := {
 # skill did, int to understand it); a flat DC isn't a score (very high is 20 as a DC), so these are named entries, not derived.
 const STAT_SCORE := {&"easy": 8, &"standard": 12, &"difficult": 14, &"unfair": 16}
 
+# How able a unit is at a thing (perceiving, understanding, persuading), by its ability score: nonexistent below
+# the first threshold, then low, middling, serviceable, high at each score listed. One table, so any rule that
+# asks "can it do this" names a level instead of a number (ability_at()); an adult averages 10 (middling), the
+# adventurer's 12 is serviceable, 14 high. Scores match STAT_SCORE where the two name one (middling 8 = easy,
+# serviceable 12 = standard, high 14 = difficult). Not the ladder's "low"/"high": those are check words
+# (stat_at()), these are levels (First guesses for low 6.)
+const ABILITY := {&"low": 6, &"middling": 8, &"serviceable": 12, &"high": 14}
+const NONEXISTENT := &"nonexistent"
+
+
+# The score a level stands for (0 for nonexistent or a word that isn't one).
+static func ability_at(level: StringName) -> int:
+	return ABILITY.get(level, 0)
+
+
+# The level a score reaches: the highest in ABILITY whose score it meets, else nonexistent.
+static func ability(score: float) -> StringName:
+	var got := NONEXISTENT
+	for level: StringName in ABILITY:
+		if score >= ABILITY[level]:
+			got = level
+	return got
+
+
+# Whether a score reaches a level (nonexistent: always).
+static func able(score: float, level: StringName) -> bool:
+	return score >= ability_at(level)
+
+
 # An area's difficulty (Battle.difficulty: dungeons, scenarios) -> the rung its own checks sit on, and
 # how much of everything it throws at you (the Meadows: live spawns, how long its portal takes).
 const AREA := {0.5: &"approachable", 1.0: &"standard", 1.5: &"difficult"}
