@@ -678,6 +678,21 @@ static func perceives(o: Unit) -> bool:
 	return Difficulty.able(o.information(&"wisdom"), PERCEIVE)
 
 
+# How much its own condition is clouded to u: the information it is short (Numbed, Brainfog: a negative `information`
+# effect), 0 when clear. The HUD reads its own HP and ailments through it (felt()).
+static func blur_of(u: Unit) -> int:
+	return maxi(0, -roundi(u.stat(&"information")))
+
+
+# A number about u's own self (its HP) as u makes it out: rounded to the nearest multiple of 1 + blur_of(u), so the
+# more it is numbed the cruder its sense of it; never 0 while the truth is above 0. Exact when clear.
+static func felt(u: Unit, n: int) -> int:
+	var step := 1 + blur_of(u)
+	if step == 1 or n <= 0:
+		return n
+	return maxi(step if n > 0 else 0, roundi(float(n) / step) * step)
+
+
 # How heavy o judges a hit of `amount` on another unit: all of it at JUDGE_FULL information, less below
 # (poor wis and cha: it can't take in the full gravity of a skill), by the share of that score it has. It
 # never reads a unit's own hit differently: pass o's own through unchanged (judge(o, a, true)).

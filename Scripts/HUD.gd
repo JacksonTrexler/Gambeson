@@ -3285,13 +3285,13 @@ func _refresh_side() -> void:
 		b.custom_minimum_size.y = 14
 		b.clip_text = true
 		b.disabled = not u.is_alive()
-		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), u.hp, u.max_hp, "Leader" if u == command.leader else
+		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), "Leader" if u == command.leader else
 				"Party member: hears orders from %s" % _tiles(command.party_reach())]
 		b.pressed.connect(select.bind(u))
 		var hp := ProgressBar.new()
 		hp.show_percentage = false
-		hp.max_value = u.max_hp
-		hp.value = u.hp
+		hp.max_value = Perception.felt(u, u.max_hp)
+		hp.value = Perception.felt(u, u.hp)
 		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(hp)
 		hp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -3370,7 +3370,7 @@ func _info(u: Unit) -> Dictionary:
 					chips.append([String(t).capitalize(), MUTED])
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
-		var rows := [["HP", u.hp, u.max_hp, Unit.HP_COLOR]]
+		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 			rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 		if u.holds_energy(u.energy):
@@ -3668,7 +3668,7 @@ func _tip_text() -> String:
 
 func _unit_line(u: Unit) -> String:
 	if u == command.leader:
-		return "%s\nHP %d/%d" % [_name(u), u.hp, u.max_hp]
+		return "%s\nHP %d/%d" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp)]
 	var r := view(u)
 	var text: String = r.name if r.name else "Something"
 	if r.faction == null and r.hint:
