@@ -1824,7 +1824,7 @@ func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
 	_log("%s seems uninterested" % names[0] if names.size() == 1 else "%s and %s aren't getting along" % [", ".join(names.slice(0, -1)), names[-1]])
 	for u in units:
 		if unit_seen(u.cell) == u:
-			overlay.float_text(u, Perception.EMOTE_MAD.capitalize() + "!", FOE)
+			overlay.float_emote(u, Perception.EMOTE_MAD)
 
 
 # u's bonds the leader makes out (Bonds.seen()), as the card and the sheet word them.
@@ -1842,7 +1842,7 @@ func _on_bond_shifted(a: Unit, c: Unit, was: int, now: int) -> void:
 		return
 	for u in [a, c]:
 		if unit_seen(u.cell) == u:
-			overlay.float_text(u, word.capitalize() + "!", FRIEND if now > 0 else FOE)
+			overlay.float_emote(u, word)
 
 
 func _on_unmasked(by: Unit, of: Variant, was: Read) -> void:
@@ -2252,7 +2252,7 @@ func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
 	if word:
 		text += ": %s looks %s" % ["it" if t == caster else _tag(t), word]
 		if unit_seen(t.cell) == t:
-			overlay.float_text(t, word.capitalize() + "!", FOE)
+			overlay.float_emote(t, word)
 	_log(text)
 
 

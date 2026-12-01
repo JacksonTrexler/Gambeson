@@ -85,7 +85,7 @@ func grievance_seen(sharp: bool) -> void:
 	var text := h.log_box.get_parsed_text()
 	var labels := h.overlay.top.get_children().filter(func(f): return f is Label).map(func(f): return f.text)
 	if sharp:
-		ok("Grievance" in text and "getting along" not in text and "Mad!" not in labels, "a sharp eye follows it: its name (%s)" % text)
+		ok("Grievance" in text and "getting along" not in text and Emotes.symbol("mad") not in labels, "a sharp eye follows it: its name (%s)" % text)
 	else:
-		ok("Grievance" not in text and "getting along" in text and "Mad!" in labels, "a dull one: a mood and a mad face (%s) %s" % [text, labels])
+		ok("Grievance" not in text and "getting along" in text and Emotes.symbol("mad") in labels, "a dull one: a mood and a mad face (%s) %s" % [text, labels])
 	h.free()
