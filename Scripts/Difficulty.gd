@@ -162,6 +162,16 @@ static func dc(tag: StringName, rank := 0, stats := 1) -> int:
 	return maxi(base - (left - step), 0)
 
 
+# The DC of a check of this difficulty moved `rungs` rungs on the ladder: positive easier (as a hybrid eases it: dc() with that many
+# stats more), negative harder, up to impossible and then 1 more DC for each rung left (Evade: rank rungs easier, a tile a rung harder).
+static func shifted(tag: StringName, rank := 0, rungs := 0) -> int:
+	if rungs >= 0:
+		return dc(tag, rank, 1 + rungs)
+	var at := LADDER.keys().find(word(tag))
+	var up := mini(-rungs, LADDER.size() - 1 - at)
+	return dc(LADDER.keys()[at + up], rank) + (-rungs - up)
+
+
 # A magnitude at a rank: rank x its share, rounded up, at least 1.
 static func scaled(tag: StringName, rank: int) -> int:
 	assert(tag in MAGNITUDE, "no magnitude %s" % tag)

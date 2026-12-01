@@ -14,6 +14,7 @@ signal attack_rolled(caster: Unit, target: Unit, roll: Check.Roll)  # the same r
 signal layer_broke(c: Vector2i, what: Terrain, by: Unit)  # a brittle layer broke (expose(), _teeter())
 signal layer_lifted(c: Vector2i, what: Terrain, why: StringName)  # a layer burned (fire) or blew (wind) away
 signal teetered(u: Unit, total: int, dc: int, kept: bool)  # glass gave way under u; kept: it caught itself
+signal evasion_moved(u: Unit, from: Vector2i, to: Vector2i)  # u moved out of an area to Evade it (evade_moving())
 signal evaded(u: Unit, total: int, dc: int, share: float)  # u tried to dodge: share is how much still landed (evade())
 signal meditated(u: Unit, room: int)  # a Meditation done: u may shift each stat up to room (respec())
 signal respecced(u: Unit, changes: Dictionary)
@@ -1462,7 +1463,7 @@ func _swapped(c: Behaviour.Cast, r: Behaviour.Reaction) -> bool:
 # `strike(victim, share)` does the damage, always, 0 when it missed. A reaction may swap the victim
 # (retarget()): the one that steps in takes it, as in cast(). Allies, the caster and the unaimed get no
 # moment: only a foe is an attack's target. docs/plans/gaps-react-marks.md.
-func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable()) -> void:
+func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable(), danger: Array[Vector2i] = []) -> void:
 	var caster := c.caster
 	if not c.skill.hostile or u == caster or Faction.friends(u.faction, caster.faction):
 		strike.call(u, float(tries.call(u)) if tries.is_valid() else 1.0)
@@ -1472,7 +1473,7 @@ func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable()
 	_resolving.append(rc)
 	if _swapped(rc, react(&"attacked", u, caster, rc)):
 		u = rc.target
-	var share := float(tries.call(u)) if tries.is_valid() else 1.0
+	var share := _area_share(c, u, tries, danger)
 	if share > 0.0:
 		if _swapped(rc, react(&"hit", u, caster, rc)):
 			u = rc.target
@@ -1482,6 +1483,24 @@ func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable()
 		_caught(caster, c.skill, u)
 	strike.call(u, share)
 	_resolving.resize(depth)
+
+
+# How much of an area's blow lands on foe u: its Evade first, when `danger` (the tiles the blow covers) is given and u has a
+# passive that lets it move out of the way (evasion_for()): a dex check in place of the area's own `tries`. Else tries(), or all of it.
+func _area_share(c: Behaviour.Cast, u: Unit, tries: Callable, danger: Array[Vector2i]) -> float:
+	if not danger.is_empty():
+		var s := evade_moving(evasion_for(u, danger), area_difficulty(c.skill, u), c.impact_rank(), c.check_shift())
+		if s >= 0.0:
+			return s
+	return float(tries.call(u)) if tries.is_valid() else 1.0
+
+
+# The rung an area skill's check on u is set at: impossible for its bane, else the skill's own, else EVADE_DIFFICULTY (an area with no
+# check of its own that a unit may still Evade).
+func area_difficulty(skill: Skill, u: Unit) -> StringName:
+	if skill.bane != &"" and u.has_tag(skill.bane):
+		return &"impossible"
+	return skill.difficulty if skill.difficulty != &"" else EVADE_DIFFICULTY
 
 
 # The one Cast a skill's behaviours share as it's used (Skill.behaviours: Kick), from its payment on:
@@ -3346,17 +3365,19 @@ func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
 	var t := skill.tier(ri)
 	var hit := {}
 	var blasting := cast_of(caster, skill, null, r, skill.hostile)
+	var danger: Array[Vector2i] = []
+	danger.assign(cells_near(c, blast).filter(func(at: Vector2i): return Vector2(at).distance_to(Vector2(c)) <= blast + 0.0001))
 	for o: Unit in units.values():
 		if o == caster or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(c)) > blast + 0.0001:
 			continue
-		area_blow(blasting, o, func(w: Unit, _share: float):
+		area_blow(blasting, o, func(w: Unit, share: float):
 			var power := maxi(t.power + roll(t.dice) * (ri if skill.dice_per_rank else 1) + (m.stat(caster.mod(t.stat, tags), &"stat_impact") if t.stat else 0) + int(requirement(caster, skill, w, r)[1]), 1) if t else 0
 			var was := w.hp
-			w.hit(power * (1.0 + caster.stat(&"damage", tags)), tags, caster)
+			w.hit(power * share * (1.0 + caster.stat(&"damage", tags)), tags, caster)  # (share: what its Evade left)
 			hit[w] = hit.get(w, 0) + was - w.hp
 			_lose_cover(w)
 			if not w.is_alive() and w.faction != caster.faction:
-				caster.gain(&"kill", 1))
+				caster.gain(&"kill", 1), Callable(), danger)
 	_lose_cover(caster)
 	for at in cells_near(c, blast):
 		if Vector2(at).distance_to(Vector2(c)) <= blast + 0.0001:
@@ -6731,6 +6752,76 @@ func evade(u: Unit, dc: int) -> float:
 	var roll := check(u, &"dexterity", null, dc, {role = &"defensive"})
 	var share := 0.0 if roll.won else (0.5 if roll.mine.total >= ceili(dc * 0.75) else 1.0)
 	evaded.emit(u, roll.mine.total, dc, share)
+	return share
+
+
+# --- Evade (docs/plans/w28-evade-core.md)
+
+# Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier, a rung harder for each tile it
+# must travel (Evasion.rungs()), its movement paid. Walking further than its movement allows is owed against its next turns' (Unit.owe_overage()).
+const EVADE_DIFFICULTY := &"standard"  # what an area with no difficulty of its own sets for an Evade
+
+# What u can do to Evade the tiles `danger`: an Evasion shaped by its passives (Behaviour.evading()), starting at `reach` tiles
+# (card 9: a unit that escapes only by its armor's dex part gets 1 or more here). reach 0 at the end: it can't.
+func evasion_for(u: Unit, danger: Array[Vector2i], reach := 0) -> Evasion:
+	var ev := Evasion.new()
+	ev.unit = u
+	ev.danger = danger
+	ev.reach = reach
+	for h in u.hooks():
+		h[0].evading(self, u, h[1], ev)
+	return ev
+
+
+# Fills in ev's untargeted tile: the nearest one within its reach that u can stand on and pay to reach (its move AP, a walk's price
+# tile by tile along the line, stride()), fewest tiles then cheapest. False: none (not reacting, held, no reach, no tile, no AP).
+func plan_evasion(ev: Evasion) -> bool:
+	var u := ev.unit
+	if ev.reach <= 0 or not u.is_alive() or not u.reacts() or held_by(u) or u.cell not in ev.danger:
+		return false
+	var best := []
+	for c in cells_near(u.cell, ev.reach):
+		var n := Command.tiles(u.cell, c)
+		if n < 1 or n > ev.reach or c in ev.danger or unit_at(c) != null or not footing(u, c) or terrain(c).is_trap():
+			continue
+		var cost := 0.0
+		var prev := u.cell
+		var from := terrain(u.cell)
+		for at in line(u.cell, c, u.luck, u):
+			var t := terrain(at)
+			cost += stride(u, prev, at, from, t, {}, unit_at(at))
+			prev = at
+			from = t
+		cost /= 1.0 + ev.efficiency
+		if cost > u.ap_for(&"move") + 0.0001:
+			continue
+		if best.is_empty() or n < best[0] or (n == best[0] and cost < best[1] - 0.0001):
+			best = [n, cost, c]
+	if best.is_empty():
+		return false
+	ev.tiles = best[0]
+	ev.cost = best[1]
+	ev.cell = best[2]
+	return true
+
+
+# u Evades: plans (plan_evasion()), rolls its dex check against a `tag` difficulty at `rank` (+ flat) moved evasion.rungs() rungs
+# (Difficulty.shifted()), and pays for the move whatever comes of it. Passing, or failing by a quarter of the DC or less, it ends on
+# the tile it made for (unless it stays: Limbo); failing worse, it's caught where it stood, all of it landing (evade()).
+# Returns the share that lands, or -1 when it can't Evade at all (the area's own check applies).
+func evade_moving(ev: Evasion, tag: StringName, rank: int, flat := 0) -> float:
+	if not plan_evasion(ev):
+		return -1.0
+	var u := ev.unit
+	var share := evade(u, Difficulty.shifted(tag, rank, ev.rungs()) + flat)
+	var from := u.cell
+	var before := u.moved
+	u.walked(0 if ev.stay else ev.tiles, ev.cost, true)
+	u.owe_overage(before)
+	if share < 1.0 and not ev.stay and move(u, ev.cell):
+		_arrive(u, ev.cell)
+		u.turn(ev.cell - from)
+		evasion_moved.emit(u, from, ev.cell)
 	return share
 
 

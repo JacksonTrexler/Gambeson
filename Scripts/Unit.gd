@@ -413,6 +413,7 @@ var seals: Array[Seal] = []  # what is locked out of its pools (seal()); each li
 var gain_carry: Dictionary = {}  # pool_id() -> the fraction of a point a gain made in debt left over (_level_to())
 var ap: Array[AP] = []  # refilled at the start of each of this unit's faction turns
 var moved := 0.0  # movement spent this turn
+var move_owed := 0.0  # movement it overspent (Evade: Battle.evade_moving()) and still owes: its next turns' movement starts that far spent, which may leave it below 0 (refresh())
 var steps := 0  # tiles walked this turn (still())
 var ground: Array[StringName] = []  # tags of the tile it stands on (Battle keeps this current)
 var footing: Terrain  # the tile it stands on, whose effects it has while there (Battle keeps this current)
@@ -4424,7 +4425,8 @@ func refresh() -> void:
 	ap = _pools()
 	_ap_start.assign(ap.map(func(p: AP): return p.amount))
 	_walk_ap.assign(ap.map(func(_p: AP): return 0.0))
-	moved = 0.0
+	moved = move_owed  # (what it overspent evading, to pay off first)
+	move_owed = maxf(move_owed - maxf(stat(&"movement"), 0.0), 0.0)  # more than a turn's walking owed carries on
 	steps = 0
 	exposed = 0
 	ambush_rolls = 0
@@ -4721,6 +4723,12 @@ func ap_left() -> float:
 func ap_share() -> float:
 	var start: float = _ap_start.reduce(func(sum: float, a: float): return sum + a, 0.0)
 	return clampf(ap_left() / start, 0.0, 1.0) if start > 0.0001 else 1.0
+
+
+# Walked on past its movement since `before` (its `moved` then): what's beyond what it had is owed against the next turn's
+# movement (move_owed; Evade).
+func owe_overage(before: float) -> void:
+	move_owed += maxf(moved - maxf(stat(&"movement"), before), 0.0)
 
 
 # Gains n tiles of movement this turn: n move AP, and n further than its movement allows (Move).

@@ -165,6 +165,7 @@ const TERMS := {
 	&"endurance": ["Endurance", &"check", "A check in strength and constitution at once (weakest mod; eased a rung)."],
 	&"vibe": ["Vibe", &"check", "A check in wisdom and charisma at once (weakest mod; eased a rung)."],
 	&"memories": ["Memories ??", &"condition", "What a unit remembers: ground it explored, foes it sighted, what it noticed. Anything that holds such state lets go of it when the unit forgets, and gets it back as it remembers."],
+	&"evade": ["Evade", &"check", "Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier and a rung harder for each tile it must travel; the movement is paid, and what goes past its allowance is owed against its next turn's."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
