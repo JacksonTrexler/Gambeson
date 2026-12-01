@@ -5,7 +5,7 @@ extends Test
 # rounds outside the signal; a Starway pair relocates a unit stepping onto a powered end (Battle.portals).
 
 var void_t: Terrain = load("res://Terrain/astral_void.tres")
-var gen_t: Terrain = load("res://Terrain/starpower_generator.tres")
+var gen_t: Terrain = load("res://Terrain/generator.tres")
 
 
 # v(1) at (4,3) with the skill learned at rank r and Power to spend (powered: its Energy is Power).
@@ -67,9 +67,9 @@ func test_place_seals_and_lapses() -> void:
 
 
 func test_shapes() -> void:
-	var u := _caster("starpower_generator", 3)
+	var u := _caster("generator", 3)
 	var g := Vector2i(6, 3)
-	ok(_cast(u, "starpower_generator", g) and b.signal_at(g) == 3 and b.signal_at(g + Vector2i(3, 0)) == 0 and b.signal_at(g + Vector2i(4, 0)) == -1, "a generator shares its skill's rank: signal 3 tiles")
+	ok(_cast(u, "generator", g) and b.signal_at(g) == 3 and b.signal_at(g + Vector2i(3, 0)) == 0 and b.signal_at(g + Vector2i(4, 0)) == -1, "a generator shares its skill's rank: signal 3 tiles")
 	ok(u.locked(&"energy") == 1 + ceili(0.3 * u.max_energy - 0.0001), "...sealing 1 + 10%% x rank of max Power (%d)" % u.locked(&"energy"))
 	ok(b.top_layer(g).lapse == 0, "a source needs no signal to stay")
 	b.expose(g, [&"blunt"] as Array[StringName])
@@ -313,7 +313,7 @@ func test_ai_waits_for_stardust() -> void:
 # The tree is a tab on four casters. Tiers 1, 2, 2, 3 by what comes first (Role.tier: 1 + its prerequisites); the user's t6 Starway
 # is min_tier 6 (Unit.tier()), as the t7 Manifest Starchitecture and t9 Starnest after it are (D2).
 func test_tree() -> void:
-	var ids := ["startile", "starbridge", "starpanel", "starpower_generator", "starway", "manifest_starchitecture", "starnest"]
+	var ids := ["startile", "starbridge", "starpanel", "generator", "starway", "manifest_starchitecture", "starnest"]
 	for who in ["wizard", "mage", "sorcerer", "adventurer"]:
 		var role: Role = load("res://Roles/%s.tres" % who)
 		var u := b.from_role(lancin, role, "Tester")

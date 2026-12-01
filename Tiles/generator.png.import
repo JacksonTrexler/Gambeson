@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtknof024smaf"
-path="res://.godot/imported/starpower_generator.png-a34077c9e991d8ef944091aabe2557c6.ctex"
+uid="uid://5t7t6q5hyh5n"
+path="res://.godot/imported/generator.png-fd915b6096249a4310e7f0c1b21de9bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Icons/Skills/starpower_generator.png"
-dest_files=["res://.godot/imported/starpower_generator.png-a34077c9e991d8ef944091aabe2557c6.ctex"]
+source_file="res://Tiles/generator.png"
+dest_files=["res://.godot/imported/generator.png-fd915b6096249a4310e7f0c1b21de9bf.ctex"]
 
 [params]
 

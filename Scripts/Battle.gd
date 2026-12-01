@@ -6298,7 +6298,7 @@ func _starlight(u: Unit) -> void:
 
 
 # The at_end of each live source feeding c's signal (_field(): its own reach, or through the powered
-# wiring of its circuit), c itself aside (its own ground already counts): a starpower generator's Power
+# wiring of its circuit), c itself aside (its own ground already counts): a generator's Power
 # Siphon reaches whoever ends a turn on its platform or beside its wires.
 func circuit_ends(c: Vector2i) -> Array[Effect]:
 	var out: Array[Effect] = []
@@ -6326,7 +6326,7 @@ func signal_rank(c: Vector2i) -> int:
 
 
 # --- Signal: astral power as a field (docs/plans/w22-signal.md)
-# Sources radiate signal (radiate()): a starpower generator its charge's worth (a tile per 20%, up to
+# Sources radiate signal (radiate()): a generator its charge's worth (a tile per 20%, up to
 # its rank), a starpane its rank while its circuit is live. Star flooring needs it: Stardust regrows in
 # it (_repair_tiles()). Worked out again only when layers or charge change (_signal_key), never per read.
 

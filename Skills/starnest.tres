@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/star_place.gd" id="b_star_place"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
-[ext_resource type="Resource" path="res://Terrain/starpower_generator.tres" id="9_terrain"]
+[ext_resource type="Resource" path="res://Terrain/generator.tres" id="9_terrain"]
 
 [sub_resource type="Resource" id="Effect_seal"]
 script = ExtResource("2_effect")

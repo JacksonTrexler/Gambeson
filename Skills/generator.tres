@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/star_place.gd" id="b_star_place"]
 
-[ext_resource type="Resource" path="res://Terrain/starpower_generator.tres" id="9_terrain"]
+[ext_resource type="Resource" path="res://Terrain/generator.tres" id="9_terrain"]
 
 [sub_resource type="Resource" id="Behaviour_star_place"]
 script = ExtResource("b_star_place")
@@ -14,7 +14,7 @@ share = 0.1
 
 [resource]
 script = ExtResource("1_skill")
-name = "Starpower Generator"
+name = "Generator"
 glyph = "Sg"
 tags = Array[StringName]([&"astral", &"power", &"int"])
 costs = "moderate cost, moderate ap"

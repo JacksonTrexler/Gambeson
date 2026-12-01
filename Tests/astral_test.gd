@@ -171,7 +171,7 @@ func test_signal() -> void:
 	var f := Battle.radiate({Vector2i(5, 5): 3})
 	ok(f[Vector2i(5, 5)][0] == 3 and f[Vector2i(6, 5)][0] == 2 and f[Vector2i(8, 5)][0] == 0 and Vector2i(9, 5) not in f, "decays a tile at a time: 3, 2, .. 0 at 3 tiles, none past")
 	ok(f[Vector2i(6, 6)][0] == 1 and f[Vector2i(6, 6)][1] == 2 and f[Vector2i(7, 6)][0] == 0 and Vector2i(8, 6) not in f, "a diagonal counts for two")
-	var gen: Terrain = load("res://Terrain/starpower_generator.tres")
+	var gen: Terrain = load("res://Terrain/generator.tres")
 	var g := Vector2i(1, 1)
 	b.lay_layer(g, gen)
 	var steps := []

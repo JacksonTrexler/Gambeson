@@ -2,7 +2,7 @@ extends Behaviour
 
 # The Starbuilding verb (docs/plans/w22-astral1.md): lays star tiles on a cell the caster aims at, paid in Power (Unit.pays_power()), each
 # tile sealing some of its Power until the tile is destroyed (Battle.lay_star()). `shape` says where:
-#   point   the cell (Startile; Starpower Generator: `layer` the generator, its power the skill's rank)
+#   point   the cell (Startile; Generator: `layer` the generator, its power the skill's rank)
 #   line    from the caster toward the cell, every tile of it (Starpanel)
 #   bridge  between the powered star tile aimed at and the nearest one beyond the gap toward the caster, rank tiles wide (Starbridge)
 #   pair    the cell and the startile its caster stands on, paired portals (Starway)

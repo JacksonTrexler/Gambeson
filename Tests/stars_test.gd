@@ -70,12 +70,12 @@ func test_starlight() -> void:
 	ok(v(1).store(mana) == 3, "an Energy grant reaches Starpower (%d)" % v(1).store(mana))
 
 
-# Power Siphon: a live source with at_end (a starpower generator) puts it on whoever ends a turn in its
+# Power Siphon: a live source with at_end (a generator) puts it on whoever ends a turn in its
 # signal - its own reach, or beside the powered wires of its circuit (Battle.circuit_ends()); power_siphon
 # takes its share of max HP and gives that share of max Power.
 func test_siphon() -> void:
 	lattice(0.0)
-	var gen: Terrain = load("res://Terrain/starpower_generator.tres")
+	var gen: Terrain = load("res://Terrain/generator.tres")
 	b.lay_layer(Vector2i(6, 1), gen)
 	b.charge[Vector2i(6, 1)] = 4  # 20%: a tile of reach of its own
 	stage(lancin, {v(1): Vector2i(3, 2), v(2): Vector2i(3, 3), v(3): Vector2i(8, 4)})  # v(1) beside the wire, v(2) off it
@@ -115,7 +115,7 @@ func test_siphon() -> void:
 # route()'s price for ending there is higher than for ending off it, and a broken circuit owes nothing.
 func test_siphon_priced() -> void:
 	lattice(0.0)
-	b.lay_layer(Vector2i(6, 1), load("res://Terrain/starpower_generator.tres"))
+	b.lay_layer(Vector2i(6, 1), load("res://Terrain/generator.tres"))
 	b.charge[Vector2i(6, 1)] = 4  # 20%: a tile of reach of its own
 	stage(lancin, {v(1): Vector2i(3, 2), v(2): Vector2i(3, 3), v(3): Vector2i(8, 4)})
 	var on := Vector2i(4, 1)

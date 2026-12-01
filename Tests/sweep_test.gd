@@ -161,7 +161,7 @@ func _pose(s: Skill, learn := true) -> Variant:
 func _star_ground(s: Skill, u: Unit) -> void:
 	u.afflict(effect("powered", 1.0), 9)
 	u.energy = u.max_energy
-	b.lay_layer(Vector2i(4, 5), load("res://Terrain/starpower_generator.tres"))
+	b.lay_layer(Vector2i(4, 5), load("res://Terrain/generator.tres"))
 	b.charge[Vector2i(4, 5)] = Battle.STAR_CAPACITY
 	var shape: Variant = s.behaviours[0].get(&"shape") if not s.behaviours.is_empty() else null
 	if shape in [&"bridge", &"pair"]:

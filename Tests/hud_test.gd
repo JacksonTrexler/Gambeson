@@ -1480,7 +1480,7 @@ func test_layer_pane() -> void:
 func test_signal_and_lock() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
 	var g := Vector2i(6, 6)
-	b.lay_layer(g, load("res://Terrain/starpower_generator.tres"))
+	b.lay_layer(g, load("res://Terrain/generator.tres"))
 	b.charge[g] = Battle.STAR_CAPACITY
 	var h := await hud(v(1))
 	var read := func(c: Vector2i) -> Array:
