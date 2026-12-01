@@ -841,50 +841,107 @@ Answer: ____
 
 **F121. Perceiving without understanding (wave 25; see ?408).** Understanding is int 8 (`low`), perceiving is wis 12 (`medium`), cha for a cha skill; a perceiver sees an emote (sick, cursed, upset) and HP changes, not the skill name. A failed hostile try is caught by one wis check at DC 12 per use: a pass gives aggro and one suspicion stack, and replaces the old free "felt something" on a passed save. Skill names in passive signs are not hidden yet; the AI does not read it. Best guess: keep.
 Ref: `Scripts/Perception.gd`, `Battle._caught`, `docs/plans/w25-perceive.md`.
-Answer: ____
+Answer: **this is a good opportunity to expand the reference table: what is a unit with high, servicable, middling, low, nonexistent perception / ability to do a certain thing? table should codify it. that code can be used in the context of thresholds to percieve certain things.
+
+percievers with less than stellar wis & cha will struggle to evaluate the full gravity skills have on other units.
+
+warlock, dark wizard mage cleric: Numbing: easy to hit attack with lowest damage in rank + mod range. On a hit, target rolls a very difficult `Blur` con check. On a failure, applies 'Numbed'
+
+Numbed: unit percieves effects and HP loss as if they were someone else: they will have a more difficult time accurately determining their own health and debuffs. Add rank as penalty to checks made to percieve and evaluate effects and debuffs applied to target.
+
 
 **F122. Grievance's calls (wave 25; see ?409).** Foes only (no souring your own side); the caster's cha mod raises the wis save's DC rather than an opposed roll; `blurry` reads your 33% as one ramp across the DC (a close fail applies more than half, a close pass less); the Shadow school is the only place besides Elmon (no priest or dark mage tree), reaching wizard, cleric and mage; `subtle` is a plain tag without `??`; the AI never casts it. Best guess: keep.
 Ref: `Behaviours/grievance.gd`, `Scripts/Check.gd blur`, `docs/plans/w25-grievance.md`.
-Answer: ____
+Answer: player specific effects and mechanics should be kept to a minimum: what if pvp is added? co-op?
+
+blurry tag makes adjustment on a skill's impact, by default linearly. 33% is fine for now but parametize it to be configured later. a success is a sucess, a near miss could be worse (likely as if caster had very low rank and mod) a clear cut miss will be impactful whether or not a skill targets a large area.
+
+high t ire mage, wizard, fire cleric: fireball: medium difficulty check, range mod + rank, creates fire explosion effect with size 1 + log(rank) (decays with more rank). Deals high damage.
 
 **F123. Seeded fights (wave 26; see ?410).** `Battle.luck` hashes names, so a viewer, caster and skill always roll the same notice or scramble; the persona alias (`Unit._pick_alias`) still uses the global `pick_random` and the HUD dice display is random: derive the alias from the unit's name? Best guess: keep the alias random (text only).
 Ref: `Scripts/Battle.gd luck`, `Scripts/Unit.gd _pick_alias`, `docs/plans/w26-rng.md`.
-Answer: ____
+Answer: keep, not a problem till it's a problem
 
 **F124. Bond emotes (wave 26; see ?411).** Emote words by rung and the HUD showing them only when the leader makes the bond out are my reading. Undone: no screenshot, a between-battle party-screen row (`Game.bonds` only), and an emote for dampened (Grievance) bonds. Best guess: keep.
 Ref: `Scripts/Bonds.gd EMOTES`, `docs/plans/w26-bond-emotes.md`.
-Answer: ____
+Answer: symbols instead of words for emotes, use a nerd font, wing dings etc or simple text if placeholders are needed.
+
+:), >:(, :o < display these rotated if needed
+
+big picture I'd like them to be short animations / icons to indicate a unit is aggitated, happy, relieved, startled, sleepy etc.
+
+warlock, dark mage wizard sorc "Brainfog": within rank + mod tiles from targeted location within rank + mod range, tiles whose centers are contained get a new top layer: "Brainfog", a translucent light pink. Units standing in "brainfog" tiles have difficulty processing information, and may not attempt to understand which skills are being used or what their full implications are (`information` - rank, no lower than ability to see emotes). Victims roll a very difficult con check to mitigate or avoid effect.
+
+rogue, ranger, martial prowess Skirmisher: Evasive Technique: Unit attempts to avoid area effects by moving up to rank tiles with left-over AP from their last turn by rolling a dex check instead of usual check. the skill's dex check is rank rungs easier than the usual check, +1 rung more difficult for every tile that needs to be traveled. Progressive failure still applies, with units failing the check miserably taking the full effect.
+
+If unit runs out of movement (not dex / base ap, movement) the overage is applied as a penalty to next turn's movement. can be negative, preventing unit from moving efficiently until they catch their breath.
+
+The mechanic of moving to avoid or mitigate an effect is called 'Evade'. Evasive Technique allows units to 'Evade' area effects that the vast marjority of units would be caught out by and forced to immediately roll other stats for.
+___
+**Units that only escape an attack due to their dexterity (armor equipment gives 15 + dex mod, unit has +2 dex mod, attack rolled on them is 16) must move to an untargeted tile to physically avoid the attack. The inability to do so restricts dex component of armor calculations / can turn near misses into confirmed hits**
+
+martial skirmisher, rogue skill: limbo: No actual movement requirement to `Evade`. difficulty penalty of distance the unit would have had to move still applies, but is alleviated by rank -1. Movement cost still applies
+
+Bard, specialist dancer flex: Blade Dance: 'Movement efficiency +1' for movement spent to `Evade`
+
+^ build and utilize other composable systems as much as possible for these. the same information level used to determine if units are competent to see skill pop-ups and percieve consequences for other units accurately is the same information level brainfog acts on.
+
 
 **F125. The AI and the curses (wave 26; see ?412).** Grievance is worth 2.0 HP a rung times the fail chance; Paranoia 1.0 a foe less a flat 1.5 for each ally ambush it would cost, so it is held when an ally would ambush. Undone: no price for Hypervigilance's false positives; the 1.5 is a guess, not the ally's damage times advantage; group members get GROUPED +4 on any blow before the worth gate, so a zero-worth skill is cast on a group's target. Best guess: keep; price the quirk later.
 Ref: `Scripts/AI.gd`, `Behaviours/grievance.gd`, `Behaviours/paranoia.gd`, `docs/plans/w26-ai-curses.md`.
-Answer: ____
+Answer: **keep for now, parametize behaviors for easy tweaking later. the major cost of hypervigilance is "Rest Efficiency -1", units don't rest well while anticipating disaster and recover health and energy more slowly while resting**
 
 **F126. The Druid's pet (wave 26; see ?413).** Pet sits on Sylvan at depth 3 with Field Training at 4, so a Druid without the Sylvan tree has no pet. Best guess: keep; offer Pet elsewhere if you want it for every Druid.
 Ref: `Trees/sylvan.tres`, `docs/plans/w26-druid-pet.md`.
-Answer: ____
+Answer: **keep, not all druids will pursue connections with animals and that's fine**
 
 **F127. The Dog's scene (wave 26; see ?414).** The Dog is a Pet on tall tiles only (plain grass stays a Rabbit), not a Beastshape form, and stands unaligned in Meadows (a lancin side broke 6 tests), not in the museum. Undone: a dog bite skill and personality variants. Best guess: keep.
 Ref: `Behaviours/pet.gd`, `Scenes/meadows.tscn`, `docs/plans/w26-dog-scene.md`.
-Answer: ____
+Answer: **Give meadows dog instances `Demon`, `Dark` tag, they spawn in packs of 2-6 (difficulty dependent) and have `Opportunist`, they'll attempt evading hostiles while staying close enough to dash and attack themselves, choosing to strike when they think they have a chance to secure a kill safely, gradually becoming more aggressive the longer they exist for**
+
+**Opportunist grants up to 1 nonstacking trickery and persona: 'Curious'**
+
+**long-term memory: units that rest build long term memories. they are less likely to be tricked by the same unit twice, and will get better at finding hiders that reuse the same strategies in similar circumstances (suspicious rocks > rockpiercers, disturbed foliage > hostile rangers etc)**
+
+**thus: a unit who percieves dogs as hostile when they originally presented as "curious" will be more wary of "curious" beasts in the future: checks to defeat trickery become 1 rung easier**
 
 **F128. Hypervigilance's price and the hunted gate (wave 26; see ?415).** Paranoia counts 0.5 HP per landed foe with a hidden non-enemy in range, a guess. The hunted bonus (grudge, orders, hunger, GROUPED) now needs a skill worth above zero, which is broader than the GROUPED complaint, so a worthless blow no longer climbs on a grudge or order either. Undone: the flat 1.5 AMBUSH guess (not damage times advantage). Best guess: keep.
 Ref: `Behaviours/paranoia.gd`, `Scripts/AI.gd`, `docs/plans/w26-ai-hypervigilance.md`.
-Answer: ____
+Answer: **I don't have particular opinions on the inner mechanics yet, but paranoia/hypervigilance makes units less prone / protected to surprise, more hostile and wary of allies, and less restful passively**
 
 **F129. Temper rank steps (wave 27; see ?421).** `Bio.STEPS` are guessed per-rank percentages: harm +25%, feed -20%, hunger +25%, grudge +25%, grudged +25%, grudge blow cap +34%. Flippant stays 18% in code, not the card's 25%. Best guess: keep.
 Ref: `Scripts/Bio.gd STEPS`, `docs/plans/w27-temper-params.md`.
-Answer: ____
+Answer: these are fine for now, but parametize them: they should be tweaked for more natural behavior, while testing that needs to happen outside of fresh compile. I should be able to click on a unit instance in editor and adjust their stats, skills, bio, persona, behavior via mouse and keyboard.
 
 **F130. Hybrid check easing (wave 27; see ?417).** Each stat past the first is one rung easier (`EASE_BY` 1); at or below trivial the DC drops 1 per extra stat with a floor of 0 (not 1). Default mode weakest link, BST mean. Undone: the HUD readout does not pass the viewer to `Hybrid.label`; no skill uses a hybrid yet. Best guess: keep.
 Ref: `Scripts/Hybrid.gd`, `Scripts/Difficulty.gd`, `docs/plans/w27-hybrid-checks.md`.
-Answer: ____
+Answer: keep? there are definitely a few skills that use hybrid by now when imposing checks unless they were forgotten. any check that acts on "dex and str" or similar is a hybrid check.
 
 **F131. Fog look shades (wave 27; see ?419).** Overlay constants are guesses: `MEMORY_SATURATION` 0.2, `DARK_SHADE` 0.3 a level (cap 0.75), `HAZE_SHADE` 0.18 a rank (cap 0.6). Best guess: keep.
 Ref: `Scripts/Overlay.gd`, `docs/plans/w27-fog-looks.md`.
-Answer: ____
+Answer: keep, make sure they're parametized. would be interesting to make some maps gloomier or hazier than others.
 
 **F132. Brain Drain's length (wave 27; see ?418).** Turns = clamp(ceil(blur * rank), 1, rank), so a near miss is shorter. A side's pooled memory goes only when no living member keeps it. Undone: per-unit explored fog is not tracked. Best guess: keep.
 Ref: `Behaviours/brain_drain.gd`, `docs/plans/w27-brain-drain.md`.
-Answer: ____
+Answer: keep. I do want units to track known tiles individually but that sounds like performance hell.
+
+Units may remember the locations of wisdom mod + int mod special tiles/locales, and up to wisdom mod + cha mod units/squads.
+
+so an adventurer may remember that there's a pit in front of a chest, and that the urlo shrine is trapped to high hell, just not particularly where returning to the area / getting their bearings after a debuff.
+
+Locale: a place units may remember, often a setpiece in a larger map
+
+the same adventurer may remember there was a pack of orcs north of the shrine, remembering the rough number and that they looked exhausted (low HP)
+
+squads: a way to keep track of combat groups. the player's party is a squad, they'll often team up with an allied faction squad, facing an opposing faction squad. also a way to build out encounters with configurable enemy unit sizes that can scale with difficulty or luck.
+
+Off-screen there's little need to keep track of individual units if they stick to their squad for the most part. upon units getting closer the squad "explodes" into it's composed units off-screen spawning units performing their usual behavior. squads may explode early if scryed / information skills used on them etc.
+
+squads can be as small as 1-3 sirens spawning together or as large as a lancin commander and his 30+ troops or a necromancer and their army of the dead
+
+specialist skills:
+rogue, ranger, flex scout spy: add rank to unit/squad placements that can be remembered, with refined and additional detail.
+ranger, flex scout, berserker Surveyor: add rank to tile/locale placements that can be remembered, with refined and additional detail.
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
+**rename it "Generator" as well as the tile it creates via refactor**
