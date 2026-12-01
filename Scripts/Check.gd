@@ -102,10 +102,28 @@ static func side(bonus: int, kind := Kind.CONTEST) -> Check:
 # (short by BLUR of the DC or more) all of it, a clear pass (over by that much) none, and within that band either side a share that
 # slides with the margin (just failing: more than half; just passing: less). docs/plans/w25-grievance.md.
 const BLUR := 0.33
+static var blur_band := BLUR  # the share of the DC either side that is blurry; tune here (a skill or mode may set it)
+static var blur_curve := 1.0  # the ramp's shape: 1 linear (the default), above 1 favours the pass side's end, below 1 the fail side's
 
 static func blur(margin: int, dc: int) -> float:
-	var band := maxf(float(dc) * BLUR, 1.0)
-	return clampf((band - float(margin)) / (2.0 * band), 0.0, 1.0)
+	var band := maxf(float(dc) * blur_band, 1.0)
+	var t := clampf((band - float(margin)) / (2.0 * band), 0.0, 1.0)
+	return t if blur_curve == 1.0 else pow(t, blur_curve)
+
+
+# A roll that aims (a spell's own check, an attack): how it came out against `dc`. A hit is a hit (margin 0 or more); a near
+# miss is short by under blur_band of the DC; a clear miss is short by more. A `blurry` effect (Fireball) lands a near miss as
+# if its caster had NEAR_RANK and NEAR_MOD, and a clear miss not at all, however wide its area; others hit or miss.
+enum Aim { HIT, NEAR, MISS }
+const NEAR_RANK := 1  # the rank a near miss lands at: very low
+const NEAR_MOD := 0  # and the mod it adds
+
+static func aim(margin: int, dc: int, tags: Array = [&"blurry"]) -> Aim:
+	if margin >= 0:
+		return Aim.HIT
+	if &"blurry" in tags and -margin < maxf(float(dc) * blur_band, 1.0):
+		return Aim.NEAR
+	return Aim.MISS
 
 
 # What a save (a Contest: the saver's side `mine` against the DC) lets through of an effect carrying `tags`: blur() for a `blurry`
