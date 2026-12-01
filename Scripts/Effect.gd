@@ -192,7 +192,7 @@ extends Resource
 # fusillade: attack rolls after its first ambush that ambush too, seen or not (Battle.ambushes():
 # Ambush Fusillade)
 # power_siphon: as its side's turn ends, it loses this share of its max HP and gains this share of its
-# max Power (Energy if not powered), each at least 1 (Power Siphon: a starpower generator's
+# max Power (Energy if not powered), each at least 1 (Power Siphon: a generator's
 # circuit; Battle._siphon()). Standing on a source (generator, startile, starpane) it gains only; beside
 # one it is put on only by a failed medium Constitution check, the source's rank a penalty (end_turn())
 # healed: share more HP a heal tagged like its tags gives it, x rank (Undead: dark and undead

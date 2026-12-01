@@ -1,7 +1,7 @@
 class_name AstralNexus
 extends Node
 
-# The Astral Nexus (Scenes/astral_nexus.tscn), a child of its Battle: starpower generators (dark orange,
+# The Astral Nexus (Scenes/astral_nexus.tscn), a child of its Battle: generators (dark orange,
 # a star, full: rank 5, signal 5 tiles out) sprinkled through it, wired into one circuit of the Astral
 # Envoy's lattice tiles. Star flooring lies only where signal reaches (Battle.radiate(),
 # docs/plans/w22-signal.md): each generator stands on a startile platform (PLATFORM tiles out, Manhattan),
@@ -36,7 +36,7 @@ const DUST := 0.3  # of the rest of its reach's floor lying as Stardust
 const WALK := Vector2(0.4, 0.3)  # beside a wire: startile walkway, Stardust (the rest floor)
 const FLOOR := 2  # stone floor this far round the circuit
 const VOIDED := 0.3  # of that floor left void
-const GENERATOR: Terrain = preload("res://Terrain/starpower_generator.tres")
+const GENERATOR: Terrain = preload("res://Terrain/generator.tres")
 const STARDUST: Terrain = preload("res://Terrain/stardust.tres")
 const STONE := Vector2i(4, 0)  # the ground under the lattice: its tile in the scene's set (source 0: Tiles/placeholder.png; source 1: the void's own)
 const STARMAN := "res://Scenes/starman.tscn"

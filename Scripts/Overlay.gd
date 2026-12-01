@@ -591,7 +591,7 @@ func _stack(c: Vector2i, st: Array, trodden: bool) -> void:
 	for i in range(st.size() - 1, -1, -1):
 		var l: Battle.Layer = st[i]
 		var t := l.terrain
-		if t.look:  # a layer with art of its own shows it (a starpower generator)
+		if t.look:  # a layer with art of its own shows it (a generator)
 			draw_texture_rect(t.look, _rect(c, 0), false)
 		if t.pane or t.source:
 			continue
