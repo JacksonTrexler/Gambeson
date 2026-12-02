@@ -114,6 +114,7 @@ func test_hypervigilance_price() -> void:
 	u.constitution = 18
 	u.wisdom = 18  # 4 Energy a resting turn
 	u.max_hp = 100
+	Vigil.REST_HP = 0.05
 	var back := func() -> Array:
 		u.energy = 0
 		u.rest = 0.0
@@ -131,4 +132,5 @@ func test_hypervigilance_price() -> void:
 	v(3).faction = wanderers
 	v(3).stance = &"passive"
 	v(3).timed.clear()  # out of its concealment: its side shows
+	Vigil.REST_HP = 0.0
 	ok(b.read(u, v(3)).attitude(u) == &"foe" and not b.teammates(u, v(2)) and not b.ambushes(v(3), u), "a passive neutral is a foe, an ally no teammate, no ambush")
