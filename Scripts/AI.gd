@@ -565,7 +565,7 @@ static func _make_way(b: Battle, u: Unit, s: Skill, t: Unit, log: Array[String])
 		if aside == o.cell:
 			continue
 		var was := o.cell
-		var won := b.check(o, [&"wisdom", &"dexterity"], null, Difficulty.dc(&"medium"), {"hybrid": true, "bonus": b.bonds.mod(o, u)}).won  # partners step aside for each other (Bonds)
+		var won := b.check(o, &"wis_dex", null, Hybrid.dc(&"medium", &"wis_dex"), {"bonus": b.bonds.mod(o, u)}).won  # partners step aside for each other (Bonds)
 		log.append("%s %s for %s" % [o.name, "steps aside" if won else "fails to step aside", u.name])
 		if won and b.place(o, aside):
 			return was

@@ -157,7 +157,7 @@ const TERMS := {
 	&"lancin": ["Lancin", &"target", "Sworn to the Lancin: starts each battle bonded with every unit of that side or sworn to it."],
 	&"nemes": ["Nemes", &"target", "Sworn to the Nemes: starts each battle bonded with every unit of that side or sworn to it."],
 	&"blurry": ["Blurry", &"check", "A save that nearly came out the other way half-works: within a third of its DC either side, the effect lands in part (Check.blur)."],
-	&"subtle": ["Subtle", &"condition", "Few notice it: only a unit passing an easy wis/cha check sees what it was; the rest see a mood (Perception.noticed)."],
+	&"subtle": ["Subtle", &"condition", "Few notice it: only a unit passing an easy vibe (wis + cha) check sees what it was; the rest see a mood (Perception.noticed)."],
 	&"fitness": ["Fitness", &"check", "A check in strength, dexterity and constitution at once: the weakest of their mods counts, and the difficulty is eased a rung for each stat past the first."],
 	&"mindfulness": ["Mindfulness", &"check", "A check in charisma, wisdom and intelligence at once (weakest mod; eased two rungs)."],
 	&"bodymind": ["Bodymind", &"check", "A check in all six core stats at once (weakest mod; eased five rungs)."],

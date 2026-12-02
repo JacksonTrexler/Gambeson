@@ -6,7 +6,7 @@ extends Behaviour
 # amount shared out over the others (n - 1): a pair takes all of it, three units half on each of their three pairs, and so on.
 # Each target makes a difficult wis save against the caster's cha (its mod adds to the DC); `blurry` (Check.blur()) turns the
 # save into a share of the effect, a near miss either way half-working. A pair's share is the mean of its two units'.
-# It is `subtle` (Perception.noticed()): the HUD tells it only to a viewer passing an easy wis/cha check; the others see a mood.
+# It is `subtle` (Perception.noticed()): the HUD tells it only to a viewer passing an easy vibe (wis + cha) check; the others see a mood.
 
 const PARANOIA := preload("res://Behaviours/paranoia.gd")  # its pick of the rest of the units (others())
 
@@ -104,7 +104,7 @@ func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
 	var r := c.impact_rank()
 	var rounds := c.skill.lasts(c.rank, c.caster) if c.skill else r
-	return ("Sours the bonds of {r:%d} foe%s in range for {t:%d round%s}, subtly (an onlooker passing an easy wis/cha check sees only a mood): " + \
+	return ("Sours the bonds of {r:%d} foe%s in range for {t:%d round%s}, subtly (an onlooker passing an easy vibe (wis + cha) check sees only a mood): " + \
 			"one, with each teammate; several you pick, with one another, the more the weaker (a pair the most): up to {r:%d} rung%s of bond. " + \
 			"Each makes a %s %s save (DC %d + your %s); %s, a near miss either way half-works") % [
 			n, "" if n == 1 else "s", rounds, "" if rounds == 1 else "s", r, "" if r == 1 else "s",
