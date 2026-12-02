@@ -413,6 +413,13 @@ func step_cost(_b: Battle, _holder: Unit, _rank: int, _from: Vector2i, _to: Vect
 	return cost
 
 
+# The holder may Evade an area it stands in (Battle.evasion_for(): moving out of it to escape its blow, with a dex check): this
+# passive says how, by changing `ev` - its reach in tiles (Evasive Technique), rungs easier (ease), a Limbo's stay, a Blade Dance's
+# efficiency. A unit no passive gives a reach can't Evade.
+func evading(_b: Battle, _holder: Unit, _rank: int, _ev: Evasion) -> void:
+	pass
+
+
 # The holder is about to take damage d from a hit (Unit.taking_hit, Battle._on_taking_hit()): how much it still takes
 # (Molothrus passes some on).
 func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:

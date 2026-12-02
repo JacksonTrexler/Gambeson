@@ -34,6 +34,7 @@
 [ext_resource type="Resource" path="res://Skills/ambush.tres" id="s_ambush"]
 [ext_resource type="Resource" path="res://Skills/pet.tres" id="s_pet"]
 [ext_resource type="Resource" path="res://Skills/field_training.tres" id="s_field_training"]
+[ext_resource type="Resource" path="res://Trees/skirmisher.tres" id="skirmisher"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -159,10 +160,16 @@ name = "Slayer"
 kind = "Prowess"
 roots = Array[ExtResource("7_root")]([ExtResource("slayer")])
 
+[sub_resource type="Resource" id="Tab_skirmisher"]
+script = ExtResource("skilltab")
+name = "Skirmisher"
+kind = "Prowess"
+roots = Array[ExtResource("7_root")]([ExtResource("skirmisher")])
+
 [sub_resource type="Resource" id="Choice_prowess"]
 script = ExtResource("6_choice")
 name = "Prowess"
-tabs = Array[ExtResource("skilltab")]([SubResource("Tab_slayer")])
+tabs = Array[ExtResource("skilltab")]([SubResource("Tab_slayer"), SubResource("Tab_skirmisher")])
 by = ExtResource("s_quarry")
 affinity = -1
 

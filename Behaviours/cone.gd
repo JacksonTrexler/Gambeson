@@ -65,10 +65,11 @@ func _evadable(c: Cast, cell: Vector2i) -> void:
 		var power := (t.power + b.roll(dice) + (c.stat_mod(caster.mod(t.stat, tags)) if t.stat else 0) + int(b.requirement(caster, skill, w, c.rank)[1])) * (2 if bane else 1)
 		hit[w] = hit.get(w, 0) + w.hit(power * share * (1.0 + caster.stat(&"damage", tags)), tags, caster)
 		b._lose_cover(w)
+	var fp := footprint(c, cell)
 	for u: Unit in b.units.values():
 		if u == caster or not u.is_alive() or not b.in_cone(caster.cell, u.cell, aim, half, long):
 			continue
-		b.area_blow(c, u, strike, tries)
+		b.area_blow(c, u, strike, tries, fp)
 	b._lose_cover(caster)
 	for at in b.map.get_used_cells():
 		if at != caster.cell and b.in_cone(caster.cell, at, aim, half, long):
@@ -84,11 +85,12 @@ func _plain(c: Cast, cell: Vector2i) -> void:
 	var long := b.area_reach(caster, c.skill)
 	var hit := {}
 	var dice := Vector2i(c.impact_rank(), 20)  # a d20 a rank, through its caster's modifiers
-	var strike := func(w: Unit, _share: float) -> void:
-		hit[w] = hit.get(w, 0) + w.hit(b.roll(dice) + roundi(caster.stat(&"wisdom")), [&"fire"] as Array[StringName], caster)
+	var strike := func(w: Unit, share: float) -> void:
+		hit[w] = hit.get(w, 0) + w.hit((b.roll(dice) + roundi(caster.stat(&"wisdom"))) * share, [&"fire"] as Array[StringName], caster)  # (share: what its Evade left)
+	var fp := footprint(c, cell)
 	for u: Unit in b.units.values():
 		if u == caster or (u.is_alive() and b.in_cone(caster.cell, u.cell, aim, half, long)):
-			b.area_blow(c, u, strike)
+			b.area_blow(c, u, strike, Callable(), fp)
 	for at in b.map.get_used_cells():
 		if at != caster.cell and b.in_cone(caster.cell, at, aim, half, long):
 			b.expose(at, [&"fire"] as Array[StringName], caster)

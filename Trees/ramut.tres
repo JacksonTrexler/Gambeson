@@ -5,14 +5,20 @@
 [ext_resource type="Script" path="res://Scripts/Branch.gd" id="2_branch"]
 [ext_resource type="Resource" path="res://Skills/pray.tres" id="s_pray"]
 [ext_resource type="Resource" path="res://Skills/ramuts_ire.tres" id="s_ire"]
+[ext_resource type="Resource" path="res://Skills/fireball.tres" id="s_fireball"]
 
 [sub_resource type="Resource" id="Branch_ire"]
 script = ExtResource("2_branch")
 skill = ExtResource("s_ire")
 after = Array[ExtResource("1_skill")]([ExtResource("s_pray")])
 
+[sub_resource type="Resource" id="Branch_fireball"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_fireball")
+after = Array[ExtResource("1_skill")]([ExtResource("s_ire")])
+
 [resource]
 script = ExtResource("1_skillroot")
 name = "Ramut"
 tag = &"physical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_ire")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_ire"), SubResource("Branch_fireball")])

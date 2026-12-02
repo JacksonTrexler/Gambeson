@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://Skills/flamedance.tres" id="s_flamedance"]
 [ext_resource type="Resource" path="res://Skills/solar.tres" id="s_solar"]
 [ext_resource type="Resource" path="res://Skills/wildfire.tres" id="s_wildfire"]
+[ext_resource type="Resource" path="res://Skills/fireball.tres" id="s_fireball"]
 [ext_resource type="Resource" path="res://Skills/judgement.tres" id="s_judgement"]
 [ext_resource type="Resource" path="res://Skills/flamecharmed.tres" id="s_flamecharmed"]
 
@@ -70,6 +71,11 @@ script = ExtResource("7_branch")
 skill = ExtResource("s_wildfire")
 after = Array[ExtResource("5_skill")]([ExtResource("s_solar")])
 
+[sub_resource type="Resource" id="Branch_fireball"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_fireball")
+after = Array[ExtResource("5_skill")]([ExtResource("s_wildfire")])
+
 [sub_resource type="Resource" id="Branch_judgement"]
 script = ExtResource("7_branch")
 skill = ExtResource("s_judgement")
@@ -78,4 +84,4 @@ skill = ExtResource("s_judgement")
 script = ExtResource("6_root")
 name = "Sol"
 tag = &"magical"
-branches = Array[ExtResource("7_branch")]([SubResource("Branch_igna"), SubResource("Branch_flamewall"), SubResource("Branch_flamecharmed"), SubResource("Branch_inner_fire"), SubResource("Branch_burning_bag"), SubResource("Branch_flamecharm"), SubResource("Branch_cindering"), SubResource("Branch_level_up"), SubResource("Branch_flamedance"), SubResource("Branch_solar"), SubResource("Branch_wildfire"), SubResource("Branch_judgement")])
+branches = Array[ExtResource("7_branch")]([SubResource("Branch_igna"), SubResource("Branch_flamewall"), SubResource("Branch_flamecharmed"), SubResource("Branch_inner_fire"), SubResource("Branch_burning_bag"), SubResource("Branch_flamecharm"), SubResource("Branch_cindering"), SubResource("Branch_level_up"), SubResource("Branch_flamedance"), SubResource("Branch_solar"), SubResource("Branch_wildfire"), SubResource("Branch_judgement"), SubResource("Branch_fireball")])
