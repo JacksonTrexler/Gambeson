@@ -975,6 +975,10 @@ Answer: ____
 Ref: `Scripts/Memories.gd`, `Scripts/Squad.gd`, `docs/plans/w28-memory-locales.md`.
 Answer: ____
 
+**F139. Where Locales and squads are declared (wave 28; see ?445).** No map declares Locales, and only Meadows musters squads (by export), so remembered places and forces only come from special tiles and chance sightings. Which maps should name Locales (a name, an area, tags), and which should start with squads placed? Best guess: leave out until you pick places.
+Ref: `Scripts/Locale.gd`, `Scripts/Squad.gd`, `Scripts/Battle.gd`, `docs/todo/systems.md` ?445.
+Answer: ____
+
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
 **rename it "Generator" as well as the tile it creates via refactor**
 Answered 2026-12-01: built as ?423 (skill and tile ids and shown names are now Generator).

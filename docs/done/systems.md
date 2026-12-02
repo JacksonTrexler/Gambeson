@@ -411,3 +411,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Memory of places and forces** (plan `docs/plans/w28-memory-locales.md`). (?434)
 - [x] **Temper tuning resource** (plan `docs/plans/w28-unit-inspector.md`). (?435)
 - [x] **Squads** (plan `docs/plans/w28-squads.md`). (?436)
+- [x] **Wire judged reads, near miss and recalls into play** (commits b7fcdac, 1ea22f7). (?437 to ?445)
