@@ -1608,7 +1608,7 @@ func odds(it: Dictionary) -> StringName:
 		return &""
 	if not _defense_shows(t):
 		return &"unknown"
-	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed())
+	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed(), true)
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
 
 
@@ -3662,8 +3662,8 @@ func _tip_text() -> String:
 		return ""
 	var line := _unit_line(u)
 	if show_odds and odds(it) not in [&"", &"unknown"]:
-		line += "\n%d%% to %s" % [roundi(Battle.hit_chance(it.unit, it.skill, u, battle, view(u).believed()) * 100.0), "win" if _contests(it.skill) else "hit"]
-		var glance := Battle.attack_odds(it.unit, it.skill, u, battle, view(u).believed())[2] if it.skill.attacks() and not _contests(it.skill) else 0.0
+		line += "\n%d%% to %s" % [roundi(Battle.hit_chance(it.unit, it.skill, u, battle, view(u).believed(), true) * 100.0), "win" if _contests(it.skill) else "hit"]
+		var glance := Battle.attack_odds(it.unit, it.skill, u, battle, view(u).believed(), 0, 0, -1, true)[2] if it.skill.attacks() and not _contests(it.skill) else 0.0
 		if glance >= 0.005:
 			line += " (%d%% a glance)" % roundi(glance * 100.0)
 	var seen := _seen(it, u)

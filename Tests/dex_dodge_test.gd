@@ -90,3 +90,24 @@ func test_limbo_and_blade_dance() -> void:
 	var dance := b.evasion_for(v(3), [v(3).cell], Battle.DEX_REACH)
 	b.plan_evasion(dance)
 	ok(dance.efficiency == 1.0 and is_equal_approx(dance.cost, plain.cost / 2.0), "Blade Dance: the same step for half the price (%s vs %s)" % [dance.cost, plain.cost])
+
+
+# The forecast reads the dodge (Battle.dodge_stakes(), attack_odds()) as its viewer judges: a unit that can't Evade is hit more often
+# than the old forecast said, a poor judge reads less of it, a nimble one with room reads none.
+func test_forecast_reads_the_dodge() -> void:
+	var atk: Skill = load("res://Skills/strike.tres")
+	ready(16)
+	var open := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	v(3).ap.clear()
+	var stuck := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	var old := Battle.attack_odds(v(1), atk, v(3), b)[0]  # (the AI's unaware odds)
+	ok(stuck > old + 0.01, "no move AP: the dex part stops counting, hits %.2f > %.2f" % [stuck, old])
+	ok(open >= old and open < stuck, "room to Evade: between (%.2f)" % open)
+	var tune := ForecastTuning.current()
+	var was := tune.read_curve
+	tune.read_curve = 1.0
+	v(1).intelligence = 3; v(1).wisdom = 3; v(1).charisma = 3
+	v(1).refresh()
+	var blind := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	tune.read_curve = was
+	ok(blind < stuck - 0.01 and blind >= old - 0.001, "a poor judge reads less of it (%.2f, %.2f, %.2f)" % [old, blind, stuck])

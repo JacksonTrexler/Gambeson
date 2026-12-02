@@ -3094,9 +3094,10 @@ func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 # range that don't (a glance: attack_odds()). Given the battle, its behaviours' say on the roll too (edge(), guard(): Gank, Spike).
 # A skill whose declared check stands in place of the roll (a save, Drown's drag): the chance it wins
 # that (skill_odds(), the one check helper's odds), a drag's penalty over the tiles to its spot.
+# `seen`: the player's forecast (the HUD): reads the dex dodge (dodge_stakes(), as u judges it); the AI's own odds don't yet.
 # `guess` >= 0: the Defense the viewer takes t to have (Read.believed(): what it makes out, a lie too, or a stand-in
 # when it can't; the AI and the HUD both pass it); a tagged Defense (rear, magical) still moves it as it moves t's own.
-static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1) -> float:
+static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, seen := false) -> float:
 	if s.check and not s.check.suspicion and t != u and not Faction.friends(t.faction, u.faction):
 		var spot: Variant = b.drag_spot(u, s, t) if b and s.drags() else null
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
@@ -3104,7 +3105,7 @@ static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1
 		return level_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
 	if not s.attacks():
 		return 1.0
-	return attack_odds(u, s, t, b, guess)[0]
+	return attack_odds(u, s, t, b, guess, 0, 0, -1, seen)[0]
 
 
 # The chances (0-1) of an attack with s by u on t, unrolled as cast() rolls it (attack_check(): its crit range,
@@ -3112,13 +3113,29 @@ static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1
 # forecast and the AI read the glance share (half damage). `guess` as hit_chance()'s. `ahead`: the roll that many
 # rolls on in the use (friction_ahead(): the AI weighs a Strike's later rolls, a chase's first), `plus` to hit on it; `rub` (not -1): the
 # friction it has, whatever the chain says (a follow-up a crit would set off, not begun: Behaviour.Forecast.loops).
-static func attack_odds(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, ahead := 0, plus := 0, rub := -1) -> Array[float]:
+static func attack_odds(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, ahead := 0, plus := 0, rub := -1, seen := false) -> Array[float]:
 	var c: Behaviour.Cast = b.cast_of(u, s, t, u.rank(s), true) if b and not s.behaviours.is_empty() else null
 	var req: Array = b.requirement(u, s, t, u.rank(s)) if b else [0, 0, 0, 0, 0.0]  # its contingency, as cast() reads it
 	var tags := c.tags if c else hit_tags(u, s, t, b)
 	var defense := (t.defense(tags) if guess < 0 else guess + t.defense(tags) - t.defense()) + guard_of(c)
 	var bonus := u.attack_mod(s) + s.roll_per_rank * u.mods(s).irank(u.rank(s), &"rank_impact") + s.roll_bonus + int(req[0]) + passion(u, t) + u.check_bonus(u.attack_stat(s), &"offensive") + u.focus_forecast(s) + plus
-	return Check.outcomes(attack_check(u, s, bonus, defense, edge_of(s, c) + int(req[2]), tags, rub if rub >= 0 else (b.friction_ahead(u, ahead) if b else u.friction + ahead)))
+	var edge := edge_of(s, c) + int(req[2])
+	var friction: int = rub if rub >= 0 else (b.friction_ahead(u, ahead) if b else u.friction + ahead)
+	var out := Check.outcomes(attack_check(u, s, bonus, defense, edge, tags, friction))
+	if not b or not seen:
+		return out
+	var dodge := b.dodge_stakes(u, s, t)  # the dex dodge (F135): [caught, unable, dex part lost]
+	if dodge[0] + dodge[1] <= 0.0:
+		return out
+	var dex := roundi(dodge[2])
+	var mix: Array[float] = [0.0, 0.0, 0.0]
+	for pair in [[1.0 - dodge[0] - dodge[1], 0], [dodge[0], dex], [dodge[1], floori(dex * dex_lost + 0.0001)]]:
+		if pair[0] <= 0.0:
+			continue
+		var o := out if pair[1] == 0 else Check.outcomes(attack_check(u, s, bonus, defense - pair[1], edge, tags, friction))
+		for i in 3:
+			mix[i] += o[i] * pair[0]
+	return mix
 
 
 # What s deals in u's hands, before the target's Defense and mitigation: {lo, hi, avg}
@@ -6944,6 +6961,29 @@ func _dex_dodge(caster: Unit, target: Unit, hit: Check.Roll) -> void:
 	if share < 0.0 or share >= 1.0:  # it couldn't move, or was caught moving: the dex part is restricted
 		if short <= floori(dex * dex_lost + 0.0001) or share >= 1.0:
 			hit.judge(Check.HIT)
+
+
+# What a forecast of u's attack with s on t makes of the dex dodge (_dex_dodge(): the target must Evade to keep a near miss), as u
+# judges it (Perception.judge(): a poor judge reads less of it, ForecastTuning). [chance the Evade is caught moving (the whole dex
+# part stops counting), chance it can't Evade at all (dex_dodges' dex_lost share of it stops counting), the dex part]; zeros when
+# nothing is at stake. The chances are as the dodge would roll them: the same Evasion, difficulty at s's rank, the target's dex check.
+func dodge_stakes(u: Unit, s: Skill, t: Unit) -> Array[float]:
+	var none: Array[float] = [0.0, 0.0, 0.0]
+	if not dex_dodges or u == t or Faction.friends(u.faction, t.faction) or not s.attacks():
+		return none
+	var dex := t.armor_dex()
+	if dex <= 0 or not t.is_alive():
+		return none
+	var ev := evasion_for(t, [t.cell] as Array[Vector2i], DEX_REACH)
+	var caught := 0.0
+	var unable := 1.0
+	if plan_evasion(ev):
+		var dc := Difficulty.shifted(EVADE_DIFFICULTY, maxi(u.rank(s), 1), ev.rungs())
+		caught = 1.0 - Battle.odds(t, &"dexterity", null, ceili(dc * 0.75), {role = &"defensive"})  # (evade(): under a quarter off the DC is only half)
+		unable = 0.0
+	var tune := ForecastTuning.current()
+	var read := clampf(tune.read_floor + (1.0 - tune.read_floor) * pow(clampf(Perception.judge(u, 1.0), 0.0, 1.0), tune.read_curve), 0.0, 1.0)
+	return [caught * read, unable * read, float(dex)]
 
 
 # Using a skill from a burning slot (Unit.burning_slots()) burns its user.
