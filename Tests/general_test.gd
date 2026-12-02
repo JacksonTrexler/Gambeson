@@ -118,8 +118,8 @@ func test_granted_trees() -> void:
 # none it has natively), picked through Unit.pick() into its general trees. A row: class, level, slots, offered.
 func test_flex_cadence() -> void:
 	for row in [["fighter", 10, 1, []], ["paladin", 9, 0, ["Scout"]], ["paladin", 20, 2, ["Scout"]], ["rogue", 5, 1, ["Scout"]],
-			["rogue", 20, 4, ["Scout"]], ["bard", 4, 0, ["Student"]], ["bard", 15, 3, ["Student"]], ["adventurer", 3, 1, ["Student", "Scout"]],
-			["adventurer", 18, 6, ["Student", "Scout"]], ["ranger", 20, 2, []], ["mage", 10, 1, []]]:
+			["rogue", 20, 4, ["Scout"]], ["bard", 4, 0, ["Student", "Dancer"]], ["bard", 15, 3, ["Student", "Dancer"]], ["adventurer", 3, 1, ["Student", "Scout", "Dancer"]],
+			["adventurer", 18, 6, ["Student", "Scout", "Dancer"]], ["ranger", 20, 2, []], ["mage", 10, 1, []]]:
 		var u := unit_of(row[0])
 		u.level = row[1]
 		ok(u.flex_slots() == row[2] and u.flex_options().map(func(t: SkillTab): return t.name) == row[3],

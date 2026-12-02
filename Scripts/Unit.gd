@@ -27,7 +27,8 @@ const REAR_EDGE := 1  # Defense an attack from behind takes off its target: +1 t
 const GENERAL_TREES: Array[SkillTab] = [preload("res://Trees/general.tres"), preload("res://Trees/general_martial.tres"),
 		preload("res://Trees/general_specialist.tres"), preload("res://Trees/general_caster.tres"),
 		preload("res://Trees/general_student.tres"), preload("res://Trees/general_journeyman.tres"),
-		preload("res://Trees/general_scout.tres")]  # the general trees, on the far right of the skills screen (general_trees())
+		preload("res://Trees/general_scout.tres"),
+		preload("res://Trees/general_dancer.tres")]  # the general trees, on the far right of the skills screen (general_trees())
 const POSTURES: Array[StringName] = [&"offensive", &"supportive", &"defensive"]  # how a skill can be used (Skill.serves())
 const FURY_MOD := -5  # the mod of a stat of 1: a mental stat under Mindless Fury (mod())
 const MENTAL: Array[StringName] = [&"intelligence", &"wisdom", &"charisma"]  # the stats of mental checks (bracing)
@@ -2848,6 +2849,24 @@ func armor_defense() -> int:
 		sum += pair[1]
 		set = true
 	return sum if set else mod(&"dexterity") + mod(&"constitution")
+
+
+# The part of its armor_defense() that is its dexterity: what armor_dex() of each equipment skill its worn armor lends adds
+# (unarmored: its dex mod). Only a bonus counts (a penalty always bites). An attack that falls short by no more than this only
+# missed by being nimble: Battle.dex_dodge() makes it move to earn that.
+func armor_dex() -> int:
+	var sum := 0
+	var set := false
+	var worn: Array[Item] = [armor]
+	for pair in plates():
+		worn.append(pair[1])
+	for it in worn:
+		for s in armor_skills(it):
+			for b in s.behaviours:
+				if b and b.armor(self, it.skill_rank(s), it) != Behaviour.NO_ARMOR:
+					sum += b.armor_dex(self, it.skill_rank(s), it)
+					set = true
+	return maxi(sum if set else mod(&"dexterity"), 0)
 
 
 # What the equipment skills item lends set its wearer's Defense to, added up (NO_ARMOR: none do).

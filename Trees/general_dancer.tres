@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillTab" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SkillTab.gd" id="1_skilltab"]
+[ext_resource type="Resource" path="res://Trees/dancer.tres" id="2_dancer"]
+[ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="3_skillroot"]
+
+[resource]
+script = ExtResource("1_skilltab")
+name = "Dancer"
+kind = "General"
+category = &"specialist"
+grant = &"dancer"
+needs = Dictionary[StringName, int]({})
+roots = Array[ExtResource("3_skillroot")]([ExtResource("2_dancer")])

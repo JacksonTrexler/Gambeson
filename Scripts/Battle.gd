@@ -1593,6 +1593,8 @@ func roll_attack(caster: Unit, target: Unit, c: Check) -> Check.Roll:
 	var rub := caster.friction  # (what c was made with: attack_check())
 	var hit := resolve(c)
 	hit.friction = rub
+	if not hit.hit:
+		_dex_dodge(caster, target, hit)
 	if ambushes(caster, target):
 		caster.ambush_rolls += 1  # (a miss spends it too)
 	caster.rolls_made += 1
@@ -6823,6 +6825,31 @@ func evade_moving(ev: Evasion, tag: StringName, rank: int, flat := 0) -> float:
 		u.turn(ev.cell - from)
 		evasion_moved.emit(u, from, ev.cell)
 	return share
+
+
+# The dex part of armor (Unit.armor_dex()): a foe's attack that missed u by no more than that only missed because u is nimble, and
+# nimble means moving: u must Evade to a tile the blow doesn't target (evasion_for(), reach DEX_REACH, a dex check against an
+# EVADE_DIFFICULTY at the attacker's rank, its passives easing it: Evasive Technique, Limbo, Blade Dance). Making it, the miss stands;
+# caught, or unable to move at all (no move AP, no free tile, held, not reacting), the dex part is restricted - DEX_LOST of it
+# stops counting - and the near miss is a hit. docs/plans/w28-dex-dodge.md.
+const DEX_REACH := 1  # tiles every unit may step to dodge by its armor's dex
+static var dex_dodges := true  # off: dex always armors (a sim or test may switch it)
+static var dex_lost := 1.0  # the share of the dex part a unit that can't Evade loses (1: all of it)
+
+func _dex_dodge(caster: Unit, target: Unit, hit: Check.Roll) -> void:
+	if not dex_dodges or caster == target or not hit.check or hit.check.is_fixed or Faction.friends(caster.faction, target.faction):
+		return
+	var dex := target.armor_dex()
+	var short := -hit.margin()
+	if dex <= 0 or short > dex or not target.is_alive():
+		return
+	var v := use_of(caster)
+	var rank := caster.rank(v.skill) if v and v.skill else 1
+	var danger: Array[Vector2i] = [target.cell]
+	var share := evade_moving(evasion_for(target, danger, DEX_REACH), EVADE_DIFFICULTY, maxi(rank, 1))
+	if share < 0.0 or share >= 1.0:  # it couldn't move, or was caught moving: the dex part is restricted
+		if short <= floori(dex * dex_lost + 0.0001) or share >= 1.0:
+			hit.judge(Check.HIT)
 
 
 # Using a skill from a burning slot (Unit.burning_slots()) burns its user.

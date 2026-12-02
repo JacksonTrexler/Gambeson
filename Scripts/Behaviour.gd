@@ -308,6 +308,12 @@ func armor(_holder: Unit, _rank: int, _item: Item) -> int:
 	return NO_ARMOR
 
 
+# The part of that Defense which is its holder's dexterity (Armor: the dex mod it adds): the part that only holds while it can move
+# (Unit.armor_dex(), Battle.dex_dodge()).
+func armor_dex(_holder: Unit, _rank: int, _item: Item) -> int:
+	return 0
+
+
 # An armor slot its passive gives its holder beyond the first (Unit.plate_skills(), Unit.plating): one armor more
 # worn in it, its Defense added to what the armor proper sets and its AP drag and weight to what that costs. The
 # rest of the slot's rules are these hooks, each defaulting to a plain slot. Power Armor, Scrap Plating.

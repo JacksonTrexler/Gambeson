@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/blade_dance.gd" id="b_blade_dance"]
+
+[sub_resource type="Resource" id="Behaviour_blade_dance"]
+script = ExtResource("b_blade_dance")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Blade Dance"
+glyph = "Bd"
+passive = true
+tags = Array[StringName]([&"specialist", &"dex", &"evade"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_blade_dance")])
+no_density = "a flat halving of the price of Evading: it has no rank to trade"

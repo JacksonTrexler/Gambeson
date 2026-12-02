@@ -136,4 +136,4 @@ items = Array[ExtResource("i_item")]([ExtResource("i_gambeson"), ExtResource("i_
 general = Array[StringName]([&"specialist", &"magical", &"journeyman"])
 tags = Array[StringName]([&"generalist"])
 flex_every = 5
-flex = Array[StringName]([&"student"])
+flex = Array[StringName]([&"student", &"dancer"])
