@@ -408,3 +408,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Hybrid adoption** (plan `docs/plans/w28-hybrid-adopt.md`). (?431)
 - [x] **Meadows Dogs, Opportunist temper, memories** (plan `docs/plans/w28-meadows-dogs.md`). (?432)
 - [x] **Fog gloom and haze** (plan `docs/plans/w28-fog-params.md`). (?433)
+- [x] **Memory of places and forces** (plan `docs/plans/w28-memory-locales.md`). (?434)
+- [x] **Temper tuning resource** (plan `docs/plans/w28-unit-inspector.md`). (?435)
+- [x] **Squads** (plan `docs/plans/w28-squads.md`). (?436)
