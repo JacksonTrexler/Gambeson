@@ -7,10 +7,24 @@ extends RefCounted
 # rests (settle(), as its side's turn ends having rested), so a hurried fight teaches nothing lasting.
 # A settled lesson makes the same unit, or the same kind of trick, easier to see through: familiar().
 # slots() is the one cap on the list (-1: none) for whatever limits memory to bound.
+#
+# Places and forces (F132), a second store, Unit.recalls: roughly where things were, not tile by tile (no per-unit
+# explored map: it would cost too much). A place is a special tile (a trap, a shrine: anything Terrain acts on whoever
+# stands there) or a Locale; the most a unit keeps is its wisdom mod + intelligence mod, + its Surveyor rank. A force is
+# a squad (Unit.squad; a unit with none is a squad of one) of those not on its side; its wisdom mod + charisma mod,
+# + its Spy rank. Each is {kind, key, name, cell, since, detail} (+ count, share for a force): the rank is also its
+# detail, how nearly the place is right (fuzz()), how well the count and condition are told (count(), condition()).
+# Brain Drain sets the lot aside (Battle._on_forgetting()).
 
 const SLOTS := -1  # how many memories a unit keeps; -1: unlimited. The oldest go first when a new one needs room.
 const EASIER := 1  # rungs easier a check against a known trick is (Battle.doubt(), Difficulty.shifted())
 const RUNG_AT := &"difficult"  # the rung the easing is measured on: the check's DC at the trick's rank
+const FUZZ := 3  # tiles a recalled place is off by with no detail; each rank of detail takes one off
+const SIGHT := 6.0  # tiles a unit takes in at a turn's end where sight isn't limited
+const COUNT_STEP := 4  # a count is told to the nearest of this many with no detail; each rank of detail takes one off
+const CONDITION_STEPS := 2  # a condition (HP share) is told to the nearest 1/(this + detail): 2 with no detail is whole, half, spent
+const PLACE := &"place"
+const FORCE := &"force"
 const DEFEATED := 1.0  # ranks of a known trick's trickery that a viewer sees through outright (Perception.trickery())
 
 
@@ -71,3 +85,147 @@ static func ease(u: Unit, t: Unit, rank: int) -> int:
 	if not familiar(u, t):
 		return 0
 	return Difficulty.dc(RUNG_AT, rank) - Difficulty.shifted(RUNG_AT, rank, EASIER)
+
+
+# --- Places and forces (F132) ---
+
+# Whether ground is worth remembering: it does something to whoever stands on it (a trap, a shrine, a power source).
+static func special(t: Terrain) -> bool:
+	return t != null and (t.is_trap() or not (t.effects.is_empty() and t.afflicts.is_empty() and t.at_end.is_empty()) or t.source)
+
+
+# How many places and how many forces u keeps: its mods (never below none) + its Surveyor / Spy rank.
+static func place_slots(u: Unit) -> int:
+	return maxi(0, u.mod(&"wisdom") + u.mod(&"intelligence")) + roundi(u.stat(&"surveyor"))
+
+
+static func force_slots(u: Unit) -> int:
+	return maxi(0, u.mod(&"wisdom") + u.mod(&"charisma")) + roundi(u.stat(&"spy"))
+
+
+static func detail(u: Unit, kind: StringName) -> int:
+	return roundi(u.stat(&"surveyor" if kind == PLACE else &"spy"))
+
+
+# What u recalls of one kind, newest last.
+static func recalled(u: Unit, kind: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for m in u.recalls:
+		if m.kind == kind:
+			out.append(m)
+	return out
+
+
+# u takes in what it can see: the special ground and locales within its sight, the squads of others in it. Called as its
+# side's turn ends. The work is the sight's area (cells_near()), and nothing for a unit that has no slots.
+static func take(b: Battle, u: Unit) -> void:
+	if u.forgotten() or not u.is_alive():
+		return
+	var places := place_slots(u)
+	var forces := force_slots(u)
+	if places > 0:
+		_take_places(b, u, places)
+	if forces > 0:
+		_take_forces(b, u, forces)
+	_trim(u, PLACE, places)
+	_trim(u, FORCE, forces)
+
+
+static func _take_places(b: Battle, u: Unit, cap: int) -> void:
+	var reach := b.perception_range(u)
+	var seen := b.cells_near(u.cell, reach if reach >= 0.0 else SIGHT)
+	seen.sort_custom(func(x: Vector2i, y: Vector2i): return Vector2(x).distance_to(Vector2(u.cell)) < Vector2(y).distance_to(Vector2(u.cell)))
+	var d := detail(u, PLACE)
+	for c in seen:
+		var l := b.locale_at(c)
+		if l:
+			note(u, {kind = PLACE, key = "locale:" + l.name, name = l.name, cell = l.center(), detail = d}, b.turns_begun)
+			continue
+		var t := b.known_ground(u, c)
+		if special(t) and not _has(u, PLACE, t.name, c, maxi(1, fuzz(d))):
+			note(u, {kind = PLACE, key = "tile:%s:%d,%d" % [t.name, c.x, c.y], name = t.name, cell = c, detail = d}, b.turns_begun)
+		if recalled(u, PLACE).size() > cap + seen.size():
+			break
+
+
+static func _take_forces(b: Battle, u: Unit, _cap: int) -> void:
+	var groups := {}
+	for o: Unit in b.units.values():
+		if o == u or not o.is_alive() or Faction.friends(u.faction, o.faction) or b.in_range(u, o) < 1:
+			continue
+		var key: String = String(o.squad) if o.squad != &"" else "unit:" + String(o.name)
+		groups.get_or_add(key, []).append(o)
+	var d := detail(u, FORCE)
+	for key in groups:
+		var g: Array = groups[key]
+		var at := Vector2.ZERO
+		var share := 0.0
+		for o: Unit in g:
+			at += Vector2(o.cell)
+			share += o.hp / float(maxi(o.max_hp, 1))
+		var name := String(g[0].squad) if g[0].squad != &"" else String(g[0].name)
+		note(u, {kind = FORCE, key = key, name = name, cell = Vector2i((at / g.size()).round()), count = g.size(), share = share / g.size(), detail = d}, b.turns_begun)
+
+
+# Keep m among u's recalls (the same key: updated in place and made newest).
+static func note(u: Unit, m: Dictionary, now: int) -> void:
+	m.since = now
+	for i in u.recalls.size():
+		if u.recalls[i].key == m.key:
+			u.recalls.remove_at(i)
+			break
+	u.recalls.append(m)
+
+
+static func _has(u: Unit, kind: StringName, what: String, c: Vector2i, within: int) -> bool:
+	for m in u.recalls:
+		if m.kind == kind and m.name == what and Vector2(m.cell).distance_to(Vector2(c)) <= within:
+			return true
+	return false
+
+
+# Past its slots, the oldest of a kind go first.
+static func _trim(u: Unit, kind: StringName, cap: int) -> void:
+	var over := recalled(u, kind).size() - cap
+	var i := 0
+	while over > 0 and i < u.recalls.size():
+		if u.recalls[i].kind == kind:
+			u.recalls.remove_at(i)
+			over -= 1
+		else:
+			i += 1
+
+
+# How many tiles off a recalled place is, at detail d.
+static func fuzz(d: int) -> int:
+	return maxi(0, FUZZ - d)
+
+
+# A force's number as u tells it: to the nearest COUNT_STEP - detail (a handful, fewer than that, is counted).
+static func count(m: Dictionary) -> int:
+	var step := maxi(1, COUNT_STEP - m.detail)
+	if m.count < step:
+		return m.count  # a handful is counted
+	return maxi(1, roundi(m.count / float(step)) * step)
+
+
+# Its condition as u tells it: the HP share to the nearest 1/(CONDITION_STEPS + detail).
+static func condition(m: Dictionary) -> float:
+	var n := float(CONDITION_STEPS + m.detail)
+	return roundf(m.share * n) / n
+
+
+# Put what u recalls aside (Brain Drain) and take it back, under what it learned meanwhile.
+static func set_aside(u: Unit) -> Array[Dictionary]:
+	var out := u.recalls
+	u.recalls = []
+	return out
+
+
+static func give_back(u: Unit, kept: Array[Dictionary]) -> void:
+	var now := u.recalls
+	u.recalls = kept
+	for m in now:
+		note(u, m, m.since)
+	_trim(u, PLACE, place_slots(u))
+	_trim(u, FORCE, force_slots(u))

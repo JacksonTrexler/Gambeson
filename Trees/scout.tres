@@ -5,7 +5,9 @@
 [ext_resource type="Resource" path="res://Skills/stamina.tres" id="3_stamina"]
 [ext_resource type="Resource" path="res://Skills/eyes_forward.tres" id="4_eyes_forward"]
 [ext_resource type="Resource" path="res://Skills/wary.tres" id="5_wary"]
+[ext_resource type="Resource" path="res://Skills/surveyor.tres" id="s_surveyor"]
 [ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="6_skillroot"]
+[ext_resource type="Resource" path="res://Skills/spy.tres" id="s_spy"]
 
 [sub_resource type="Resource" id="Branch_hide"]
 script = ExtResource("2_branch")
@@ -27,8 +29,18 @@ script = ExtResource("2_branch")
 skill = ExtResource("5_wary")
 tier = 2
 
+[sub_resource type="Resource" id="Branch_spy"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_spy")
+tier = 2
+
+[sub_resource type="Resource" id="Branch_surveyor"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_surveyor")
+tier = 2
+
 [resource]
 script = ExtResource("6_skillroot")
 name = "Scout"
 tag = &""
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_hide"), SubResource("Branch_stamina"), SubResource("Branch_eyes_forward"), SubResource("Branch_wary")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_hide"), SubResource("Branch_stamina"), SubResource("Branch_eyes_forward"), SubResource("Branch_wary"), SubResource("Branch_spy"), SubResource("Branch_surveyor")])

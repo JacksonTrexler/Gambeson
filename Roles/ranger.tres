@@ -35,6 +35,8 @@
 [ext_resource type="Resource" path="res://Skills/pet.tres" id="s_pet"]
 [ext_resource type="Resource" path="res://Skills/field_training.tres" id="s_field_training"]
 [ext_resource type="Resource" path="res://Trees/skirmisher.tres" id="skirmisher"]
+[ext_resource type="Resource" path="res://Skills/spy.tres" id="opt_spy"]
+[ext_resource type="Resource" path="res://Skills/surveyor.tres" id="opt_surveyor"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -185,5 +187,6 @@ knack = Array[ExtResource("5_skill")]([ExtResource("s_discipline")])
 stats = Dictionary[StringName, int]({&"strength": 11, &"dexterity": 14, &"constitution": 12, &"intelligence": 10, &"wisdom": 13, &"charisma": 9})
 items = Array[ExtResource("i_item")]([ExtResource("i_gambeson"), ExtResource("i_rapier"), ExtResource("i_health_potion")])
 general = Array[StringName]([&"specialist", &"martial", &"journeyman", &"scout"])
+options = Array[ExtResource("5_skill")]([ExtResource("opt_spy"), ExtResource("opt_surveyor")])
 roots = Array[ExtResource("7_root")]([SubResource("Root_Bounty"), SubResource("Root_Scout"), SubResource("Root_Forester")])
 choices = Array[ExtResource("6_choice")]([SubResource("Choice_prowess"), SubResource("Choice_survival"), SubResource("Choice_Nature")])
