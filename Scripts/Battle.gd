@@ -118,6 +118,7 @@ const STAR_ENERGY := 0.3  # regular Energy gets this share of what the boost add
 const STAR_CAPACITY := 20  # Power a starpower source holds full
 static var STARPANE: Terrain = load("res://Terrain/starpane.tres")
 static var STARTILE: Terrain = load("res://Terrain/startile.tres")
+static var BRAINFOG: Terrain = load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank
 static var FLOOD: Terrain = load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth
 static var STONE: Terrain = load("res://Terrain/stone.tres")  # an Emergency Exit's pocket
 const POCKETS := Vector2i(1000, 0)  # where pockets lie: on the map, out of reach but through their doors
@@ -3791,8 +3792,7 @@ func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 		_tow(u, from, passed[-1])
 		u.blind_on = passed[-1] if blind else null
 		for i in touched:  # stepping in happens on the unit's own turn, which isn't one of those counted
-			for e in terrain(passed[i]).afflicts:
-				u.afflict(e, (e.turns if e.turns else terrain(passed[i]).turns) + 1)
+			ground_afflicts(u, terrain(passed[i]))
 		u.turn(passed[-1] - from)  # the vector of the whole walk, start to finish
 		u.striding = true
 		for c in passed:  # trodden into the ground
@@ -4651,6 +4651,10 @@ func _compose(c: Vector2i) -> Terrain:
 		v.effects.append_array(t.effects)
 		v.afflicts.append_array(t.afflicts)
 		v.at_end.append_array(t.at_end)
+		v.level = maxi(v.level, t.level)
+		if t.save_stat != &"":  # a layer's save, over the ground's (Brainfog)
+			v.save_stat = t.save_stat
+			v.save_diff = t.save_diff
 	return v
 
 
@@ -4742,8 +4746,7 @@ func expose(c: Vector2i, tags: Array[StringName], by: Unit = null) -> bool:
 # u lands on what's now beneath it: that ground takes it as if it had stepped in.
 func _drop(u: Unit) -> void:
 	var t := terrain(u.cell)
-	for e in t.afflicts:
-		u.afflict(e, (e.turns if e.turns else t.turns) + 1)
+	ground_afflicts(u, t)
 	if t.is_trap():
 		spring(u.cell, u)
 
@@ -5863,7 +5866,7 @@ func flood(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
 	if rank <= 0 or not on_map(c):
 		return
 	for l: Layer in layers.get(c, []):
-		if l.rank > 0:
+		if l.rank > 0 and &"flood" in l.terrain.tags:
 			if rank > l.rank:
 				l.rank = rank
 				l.terrain = _flood_terrain(rank)
@@ -5889,6 +5892,52 @@ func _flood_terrain(rank: int) -> Terrain:
 		t.name = "Flood %s" % Skill.roman(rank)
 		_floods[rank] = t
 	return _floods[rank]
+
+
+# Lays Brainfog over c at `rank` for `turns` of its setter's side's turns (Fogbank): a layer over what's there. Laid
+# again, it keeps the stronger and the longer. Whoever it meets there (ground_afflicts()) saves or has its
+# information clouded.
+func fog(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
+	if rank <= 0 or not on_map(c):
+		return
+	for l: Layer in layers.get(c, []):
+		if l.rank > 0 and &"brainfog" in l.terrain.tags:
+			if rank > l.rank:
+				l.rank = rank
+				l.terrain = _fog_terrain(rank)
+			l.turns = maxi(l.turns, turns)
+			_restack(c)
+			return
+	var l := lay_layer(c, _fog_terrain(rank), true)
+	l.rank = rank
+	l.turns = turns
+	l.faction = by.faction if by else turn
+
+
+var _fogs := {}  # rank -> the Brainfog terrain at that rank
+
+
+func _fog_terrain(rank: int) -> Terrain:
+	if rank not in _fogs:
+		var t: Terrain = BRAINFOG.duplicate()
+		t.level = rank  # the afflicted effects' rank and the save's difficulty
+		var fx: Array[Effect] = []
+		for e: Effect in t.afflicts:
+			var f: Effect = e.duplicate()
+			f.turns = rank  # lasts as long as the fog
+			fx.append(f)
+		t.afflicts = fx
+		_fogs[rank] = t
+	return _fogs[rank]
+
+
+# What c's ground puts on u as it steps or lands there: its afflicts, for their turns, unless u saves
+# (Terrain.save_stat: a check at save_diff imposed at the ground's level). `at`: the cell if not u's own.
+func ground_afflicts(u: Unit, t: Terrain) -> void:
+	if t.afflicts.is_empty() or (t.save_stat != &"" and check(u, t.save_stat, null, Difficulty.dc(t.save_diff, t.level)).won):
+		return
+	for e in t.afflicts:
+		u.afflict(e, (e.turns if e.turns else t.turns) + 1, t.level)
 
 
 # Puts out fire on c (water, a Flood).

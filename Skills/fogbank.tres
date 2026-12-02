@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/fog_bank.gd" id="b_fog_bank"]
+
+[sub_resource type="Resource" id="Behaviour_fog_bank"]
+script = ExtResource("b_fog_bank")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Fogbank"
+ai = true
+tags = Array[StringName]([&"curse", &"magical", &"warlock", &"cha"])
+ap = 3.0
+cost = 2
+radius = 0.0
+radius_per_rank = 1.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_fog_bank")])
+radius_mod = &"charisma"
+rolls = false
