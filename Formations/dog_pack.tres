@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Formation" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Formation.gd" id="1_form"]
+[ext_resource type="PackedScene" path="res://Scenes/meadows_dog.tscn" id="u_dog"]
+
+[resource]
+script = ExtResource("1_form")
+name = "A pack of Meadows Dogs ??"
+units = Array[PackedScene]([ExtResource("u_dog"), ExtResource("u_dog"), ExtResource("u_dog"), ExtResource("u_dog")])
+offsets = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0)])
+weight = 1.0
+least = 2
+most = 6

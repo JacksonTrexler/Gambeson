@@ -201,19 +201,26 @@ func test_ramuts_ire() -> void:
 	ok(b.stalled_turns[lancin] >= 10 and ire not in siren().timed, "< 0: never")
 
 
+# A turn's end with no lessons kept (a doubt won teaches the doubter to see through the same trick next time: Memories, opportunist_test).
+func _turn() -> void:
+	for u: Unit in b.units.values():
+		u.memories.clear()
+	b.end_turn()
+
+
 func test_stall_lifts() -> void:
 	stage(nemes, {siren(): Vector2i(8, 6), v(1): Vector2i(1, 1)})
 	siren().extra_dissonance = -2  # its lie as believable as before far lies cost more: Lancin's seeded doubt doesn't see through it
-	b.end_turn()
+	_turn()
 	ok(b.stalling.is_empty() and b.stalled_turns[nemes] == 0, "Nemes sees its foes: its turn isn't stalled")
-	b.end_turn()
+	_turn()
 	ok(b.stalling.has(siren()) and b.stalled_turns[lancin] == 1, "Lancin can't make out one: stalled, by the Siren")
-	b.end_turn()
-	b.end_turn()
+	_turn()
+	_turn()
 	ok(b.stalled_turns[lancin] == 2, "two in a row")
 	v(1).afflict(effect("recon", 3), 9)
-	b.end_turn()
-	b.end_turn()
+	_turn()
+	_turn()
 	ok(not b.stalling.has(siren()) and b.stalled_turns[lancin] == 0, "seen through by its turn's end: let off, and the count starts over")
 
 

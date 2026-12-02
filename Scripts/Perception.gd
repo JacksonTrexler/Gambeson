@@ -467,7 +467,7 @@ static func tile(b: Battle, o: Unit, c: Vector2i, extra := 0.0) -> Read:
 
 # Trickery, doubled per its kind: sound when heard but not seen, sight when unheard. Against
 # `viewer`, without what it saw through (Clever Disguise, investigated), less a rank for each stack of
-# suspicion it has of t (`doubt` false: as if it had none). With a battle, Conspire adds (rank - 1) for each ally it fools. Ramut's Ire
+# suspicion it has of t and one for a trick it remembers (Memories) (`doubt` false: as if it had none). With a battle, Conspire adds (rank - 1) for each ally it fools. Ramut's Ire
 # takes off its ranks, against everyone.
 static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, doubt := true) -> float:
 	var plain := t.stat(&"trickery", [], viewer)
@@ -478,6 +478,8 @@ static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, do
 	if viewer and not Faction.friends(viewer.faction, t.faction):
 		plain += t.clout(viewer.faction)  # standing with the viewer's side lends its lies weight
 	var defeated := t.stat(&"ire") + (viewer.suspects(t) if viewer and doubt else 0)
+	if viewer and doubt and Memories.familiar(viewer, t):
+		defeated += Memories.DEFEATED  # a trick it has learned of (Memories)
 	return maxf(plain + sound * (2.0 if r.heard and not r.seen else 1.0) + sight * (2.0 if not r.heard else 1.0) - defeated, 0.0)
 
 

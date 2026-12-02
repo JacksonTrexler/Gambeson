@@ -437,6 +437,8 @@ var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (
 var suspicion := {}  # stacks against the units (and tiles: Vector2i) it's grown suspicious of: each sees through a rank of their trickery and concealment (Battle.suspect())
 var noticed := {}  # tiles where it has inspected something suspicious (Battle._first_look())
 var assumed := {}  # units that vanished before its eyes -> the side they seemed to be of: it goes on taking them for that (Battle._vanish(), Perception)
+var turns_lived := 0  # its side's turns it has seen this battle (Battle._end_turn): what an opportunist grows bolder by (Bio.boldness())
+var memories: Array[Dictionary] = []  # what it carries from rest to rest, in one shared list (Memories: lessons about tricks and hiders); capped by Memories.slots()
 var rested_turns := 0  # its side's turns in a row it has rested through: it looks further and better (Battle.survey())
 var unwatched := 0  # its turns since it last looked around (Battle._watch(): wis mod 0 or less looks only every few)
 var facing := Vector2.ZERO:  # the way it faces (a direction; zero: none yet): set by its steps, by what it aims at (face()), by Shields Up!; side_of() reads it
@@ -2450,7 +2452,7 @@ func stat(s: StringName, tags: Array[StringName] = [], viewer: Unit = null, of: 
 	elif s in CORE:
 		sum = get(s)
 	if reading == 0 and not lends(s):
-		return sum  # nothing it carries touches s (lends(): cheaper than gathering every effect to find none)
+		return maxf(sum, Bio.granted(bio, s)) if bio and s in Bio.GRANT_STATS else sum  # nothing it carries touches s (lends(): cheaper than gathering every effect to find none)
 	var factor := 1.0
 	for pair in _stat_fx(s, viewer) if reading > 0 else _effects(viewer):
 		var e: Effect = pair[0]
@@ -2483,7 +2485,7 @@ func stat(s: StringName, tags: Array[StringName] = [], viewer: Unit = null, of: 
 			factor /= maxf(1.0 + amount, 0.01)
 		else:
 			sum += amount
-	return sum * factor
+	return maxf(sum * factor, Bio.granted(bio, s)) if bio and s in Bio.GRANT_STATS else sum * factor  # a temper's grant (Bio.GRANTS) is the least, never added
 
 
 # The first tree it has picked of its class's choice named so (Prowess, School), or null.

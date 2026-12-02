@@ -204,6 +204,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			if not (u.tempered(&"power_hungry") and _feed(b, u, reads, log, true)) and not rooted:
 				_skirt(b, u, reads, log)
 			return log
+		if temper == &"opportunist" and not rooted and _opportunist(b, u, reads, log):
+			return log
 		_channel(b, u, reads, log)
 		if u.channel and u.channel.turns > 0 and not u.channel.skill.behaviours.any(func(x: Behaviour): return x.senses()):  # still holding one it began before (Clairvoyance isn't held: it acts on what it sensed): moving or acting would end it (Battle.end_turn())
 			log.append("%s holds still, channeling %s" % [u.name, u.channel.skill.name])
@@ -1337,6 +1339,53 @@ static func _skirt(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 		from.append(f[0])
 	if not from.is_empty() and _away(b, u, from, 0, reads):
 		log.append("%s skirts away" % u.name)
+
+
+# Opportunist: keeps just beyond its foes' reach (their walk and a tile) and strikes only when it pays: a blow in reach worth KILL x (1 - boldness)
+# or more is taken where it stands; a foe it would likely kill (a blow worth KILL) it dashes in on, if no more than floor(boldness x risk) of the
+# others could reach that tile. Boldness grows with the turns it has lived (Bio.boldness()); at 1 it takes an ordinary turn (false: nothing done).
+static func _opportunist(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	var bold := Bio.boldness(u.bio, u.turns_lived)
+	if bold >= 1.0:
+		return false
+	var foes: Array[Unit] = []
+	for o: Unit in reads:
+		if o.is_alive() and _foe(u, reads[o]):
+			foes.append(o)
+	if foes.is_empty():
+		return false
+	var did := false
+	while _strike(b, u, reads, log, false, KILL * (1.0 - bold)):
+		did = true
+	if did:
+		return true
+	var allowed := floori(bold * Bio.param(u.bio, &"opportunist", &"risk", Bio.OPPORTUNIST.risk))
+	var reach := ceili(u.move_left()) + 1
+	for t: Unit in foes:
+		var r: Read = reads[t]
+		if Command.tiles(u.cell, r.cell) > reach + 1 + _reach(b, u):
+			continue
+		if not u.foe_actives().any(func(s: Skill): return score(u, s, r, b, t) >= KILL):
+			continue
+		var others := foes.filter(func(o: Unit): return o != t and Command.tiles(reads[o].cell, r.cell) <= ceili(o.stat(&"movement")) + 1).size()
+		if others > allowed:
+			continue
+		log.append("%s dashes in on %s" % [u.name, t.name])
+		log.append("%s moves %s" % [u.name, b.travel(u, _approach(b, u, t, reads))])
+		reads[t] = b.read(u, t)
+		while _strike(b, u, reads, log):
+			pass
+		return true
+	var out := []
+	for o in foes:
+		out.append([reads[o].cell, ceili(o.stat(&"movement")) + 1])
+	if not out.is_empty() and out.any(func(f: Array): return Command.tiles(u.cell, f[0]) <= f[1]):
+		var from: Array[Vector2i] = []
+		for f in out:
+			from.append(f[0])
+		if _away(b, u, from, out.map(func(f: Array): return f[1]).max() + 1, reads):
+			log.append("%s keeps away" % u.name)
+	return true  # holds beyond their reach, waiting for a chance
 
 
 # Whether a flirty unit feels for the unit it reads as r: its fancies name it (Bio.fancies), or, naming none, its charisma as read
