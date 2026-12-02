@@ -241,6 +241,8 @@ var _marked_at: Dictionary = {}  # unit -> the cell its sight last joined explor
 var explored: Dictionary[Faction, Dictionary] = {}  # side -> {tile: true}: ground its sight has reached this battle (sight_cells(); the fog of war remembers it, Overlay)
 @export var conditions: Array[StringName] = []  # the area's conditions: &"fog" is fog_rank 1 (older maps)
 @export_range(0, 5) var fog_rank := 0  # area-wide fog: sight is divided by 1 + rank for all (0 none); fog zones add theirs over the tiles they cover (fog_at())
+@export_range(0.0, 3.0, 0.05) var gloom := 1.0  # how dark this map looks: multiplies the fog of war's unseen shade and darkness zones' shade (Overlay.FOG_UNSEEN, DARK_SHADE, DARK_MAX; 1 as designed, 0 none, more gloomier); looks only
+@export_range(0.0, 3.0, 0.05) var haze := 1.0  # how hazy this map looks: multiplies the white wash of fog (Overlay.HAZE_SHADE, HAZE_MAX); looks only, sight is fog_rank's
 @export_range(0.5, 1.5, 0.5) var difficulty := 1.0  # the area's difficulty (Difficulty.area()): 0.5 gentle, 1 standard, 1.5 harsh - spawn caps, portals (the Meadows)
 var winner: Faction  # a side that won outright (escape()), whoever's still standing
 @export var area_tags: Array[StringName] = []  # what the whole battlefield is (indoors, city, forest, desert...): debris where its tiles say nothing

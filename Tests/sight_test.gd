@@ -91,6 +91,15 @@ func test_fog() -> void:
 	var dk: Color = h.overlay.weather_shade(b, Vector2i(1, 2))
 	var fg: Color = h.overlay.weather_shade(b, Vector2i(2, 2))
 	ok(dk.r == 0.0 and dk.a > 0.0 and fg.r == 1.0 and fg.a > 0.0 and h.overlay.weather_shade(b, Vector2i(3, 2)).a == 0.0, "darkness darkens, fog is translucent white, else clear")
+	b.gloom = 1.5
+	b.haze = 0.5
+	b.zones.append(Battle.Zone.new(&"dark", wz, 3, null))
+	b.fog_rank = 1
+	ok(absf(h.overlay.weather_shade(b, Vector2i(1, 2)).a - Overlay.DARK_SHADE * 2 * 1.5) < 0.01, "a gloomier map: darkness deeper")
+	ok(absf(h.overlay.weather_shade(b, Vector2i(3, 2)).a - Overlay.HAZE_SHADE * 0.5) < 0.01, "a less hazy map: a thinner wash")
+	b.gloom = 1.0
+	b.haze = 1.0
+	b.fog_rank = 0
 	b.zones.clear()
 	var far := Vector2i(1, 2)
 	var old := b.map.get_cell_atlas_coords(far)
