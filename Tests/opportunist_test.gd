@@ -1,6 +1,6 @@
 extends Test
 
-# The Meadows' dogs (F127): packs of 2-6 by difficulty, Demon and Dark, an Opportunist temper that keeps out of reach and dashes in
+# The Meadows' dogs (F127): packs of 2-6 by difficulty, Demon and Dark, an Opportunistic temper that keeps out of reach and dashes in
 # only for a safe kill, bolder as it ages (AI._opportunist()), and grants a Curious persona and trickery that never stack; long-term
 # memory (Scripts/Memories.gd): a trick seen through is a lesson that settles on rest, then eases the next check 1 rung.
 
@@ -16,7 +16,7 @@ func test_pack_and_grant() -> void:
 	ok([f.count(0.5), f.count(1.0), f.count(1.5), f.count(3.0)] == [2, 4, 6, 6], "packs of 2 to 6 by difficulty (%d %d %d %d)" % [f.count(0.5), f.count(1.0), f.count(1.5), f.count(3.0)])
 	ok((load("res://Scenes/meadows.tscn") as PackedScene).instantiate().get_node("Battle/Meadows").formations.has(f), "the Meadows spawns it")
 	var d := dog(Vector2i(6, 3))
-	ok(d.has_tag(&"demon") and d.has_tag(&"dark") and d.temper() == &"opportunist", "a Demon, Dark, Opportunist")
+	ok(d.has_tag(&"demon") and d.has_tag(&"dark") and d.temper() == &"opportunistic", "a Demon, Dark, Opportunistic")
 	ok(d.stat(&"persona") == 1.0 and d.stat(&"trickery") == 1.0 and d.shows_vibe == (["Curious"] as Array[String]), "it grants persona 1 and trickery 1, and it looks Curious")
 	d.afflict(effect("persona", 1), 9)
 	ok(d.stat(&"persona") == 1.0, "the grant never stacks with the same from elsewhere (%s)" % d.stat(&"persona"))
@@ -28,7 +28,7 @@ func test_boldness() -> void:
 	var d := dog(Vector2i(6, 3))
 	ok(Bio.boldness(d.bio, 0) == 0.25 and Bio.boldness(d.bio, 3) > Bio.boldness(d.bio, 1) and Bio.boldness(d.bio, 30) == 1.0, "bolder each turn it lives, to 1")
 	d.bio = d.bio.duplicate()
-	d.bio.ranks = {&"opportunist": 3}
+	d.bio.ranks = {&"opportunistic": 3}
 	ok(Bio.boldness(d.bio, 2) > 0.25 + 0.2, "a higher rank emboldens faster (%.2f)" % Bio.boldness(d.bio, 2))
 
 

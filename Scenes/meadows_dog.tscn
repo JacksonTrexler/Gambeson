@@ -10,7 +10,7 @@
 
 [sub_resource type="Resource" id="Bio_meadows_dog"]
 script = ExtResource("4_bio")
-behaviour = &"opportunist"
+behaviour = &"opportunistic"
 appearance = "Beast"
 text = "A demon of the Meadows in a dog's shape: it shadows what it means to kill, curious and harmless until the moment it is not."
 

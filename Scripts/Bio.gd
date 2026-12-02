@@ -16,7 +16,7 @@ extends Resource
 #               coordinated goes for whom its partner (keeper) goes for, else follows closely - what any pet near a keeper with
 #               Field Training does, its own temper set aside (Unit.partner(), AI._coordinate()); loyal goes for whom its leader
 #               (or keeper) goes for and whoever last struck it, and keeps up with it (AI._orders());
-#               opportunist keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer
+#               opportunistic keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer
 #               it has lived (Tuning/temper.tres, AI._opportunist()); it also grants a Curious persona and trickery (GRANTS, Unit.stat()).
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
@@ -33,7 +33,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunist"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
@@ -42,13 +42,13 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"power_hungry": "drains whoever holds the most Power, if confident or oblivious", &"pragmatic": "heals by cost, where it counts",
 	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back",
 	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it",
-	&"opportunist": "keeps out of reach, dashes in for a safe kill, bolder with age"}
+	&"opportunistic": "keeps out of reach, dashes in for a safe kill, bolder with age"}
 # Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.
 # What a temper gives a unit as stats: the most of each, never added to what it has from elsewhere (Unit.stat()). Opportunist: 1 persona
 # and 1 trickery, so a Curious look (Unit.shows_vibe) fools those it meets once.
-const GRANTS := {&"opportunist": {&"persona": 1.0, &"trickery": 1.0}}
+const GRANTS := {&"opportunistic": {&"persona": 1.0, &"trickery": 1.0}}
 const GRANT_STATS: Array[StringName] = [&"persona", &"trickery"]  # every stat a GRANTS entry names (Unit.stat() asks this first)
 # How much stronger than itself an observer takes one of each appearance to be, in levels, when it
 # can't read the level (AI._level()). Unlisted: as strong as itself.
@@ -225,7 +225,7 @@ static func line(t: Unit, r: Read = null) -> String:
 
 # How bold an opportunist is after `lived` of its side's turns: its START and then GROW a turn (rank-scaled), to 1.
 static func boldness(b: Bio, lived: int) -> float:
-	return clampf(param(b, &"opportunist", &"start", tuning().opportunist_start) + param(b, &"opportunist", &"grow", tuning().opportunist_grow) * lived, 0.0, 1.0)
+	return clampf(param(b, &"opportunistic", &"start", tuning().opportunist_start) + param(b, &"opportunistic", &"grow", tuning().opportunist_grow) * lived, 0.0, 1.0)
 
 
 # The most stat s is granted by temper t, as a unit's bio sets them (GRANTS): its lead temper's and the ones beside it. 0: none.
