@@ -143,7 +143,7 @@ static func _take_places(b: Battle, u: Unit, cap: int) -> void:
 			continue
 		var t := b.known_ground(u, c)
 		if special(t) and not _has(u, PLACE, t.name, c, maxi(1, fuzz(d))):
-			note(u, {kind = PLACE, key = "tile:%s:%d,%d" % [t.name, c.x, c.y], name = t.name, cell = c, detail = d}, b.turns_begun)
+			note(u, {kind = PLACE, key = "tile:%s:%d,%d" % [t.name, c.x, c.y], name = t.name, cell = c, detail = d, bad = t.is_trap() or not t.afflicts.is_empty()}, b.turns_begun)
 		if recalled(u, PLACE).size() > cap + seen.size():
 			break
 
@@ -213,6 +213,31 @@ static func count(m: Dictionary) -> int:
 static func condition(m: Dictionary) -> float:
 	var n := float(CONDITION_STEPS + m.detail)
 	return roundf(m.share * n) / n
+
+
+const PULL_REACH := 6.0  # tiles within which a recalled force draws or repels a unit (AI._approach()); a guess
+const PULL := 2.0  # the most it weighs, in tiles of walking, at the force's remembered spot; a guess
+
+
+# How dreadful tile c is to u by what it recalls: a remembered harmful place (a trap, ground that afflicts) within its fuzz of c, as
+# dread() weighs a known trap (Battle._route(), only for ground it can't make out now). 0 with nothing recalled.
+static func dread(u: Unit, c: Vector2i) -> float:
+	for m in u.recalls:
+		if m.kind == PLACE and m.get(&"bad", false) and Vector2(m.cell).distance_to(Vector2(c)) <= maxf(fuzz(m.detail), 0.0) + 0.5:
+			return Battle.SUSPECT_TILES
+	return 0.0
+
+
+# What the forces u recalls add to the price of ending a walk on c: `toward` (-1 it seeks them: a bold temper, 1 it shuns them,
+# 0 neither) times PULL, falling off to nothing at PULL_REACH tiles from where each was left (AI._approach()).
+static func pull(u: Unit, c: Vector2i, toward: int) -> float:
+	if toward == 0:
+		return 0.0
+	var n := 0.0
+	for m in u.recalls:
+		if m.kind == FORCE:
+			n += clampf(1.0 - Vector2(m.cell).distance_to(Vector2(c)) / PULL_REACH, 0.0, 1.0)
+	return toward * PULL * n
 
 
 # Put what u recalls aside (Brain Drain) and take it back, under what it learned meanwhile.

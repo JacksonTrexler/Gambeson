@@ -62,6 +62,11 @@ func test_information() -> void:
 	u.wisdom = 3
 	u.charisma = 3
 	ok(Perception.judge(u, 12.0) < 8.0 and Perception.judge(u, 12.0, true) == 12.0, "poor wis and cha misjudge a hit on another, not their own")
+	stage(nemes, {u: Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	v(3).max_hp = 40
+	v(3).hp = 37
+	var seen := b.read(u, v(3))
+	ok(seen.hp != 37 and b.read(v(3), v(3)).hp == 37, "the same poor judge reads another's HP roughly (Perception.unit: the HUD and the AI both), its own exactly")
 
 
 # A foe posing as a friend (Friendly stance, a light trick: one stack of suspicion sees through it) misses a Hex on v(1): with the wis to catch it, v(1)

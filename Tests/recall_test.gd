@@ -44,3 +44,10 @@ func test_recall() -> void:
 		b.end_turn()
 		n += 1
 	ok(not u.forgotten() and u.recalls.size() >= kept - 1, "they come back: %d of %d" % [u.recalls.size(), kept])
+
+
+# What it recalls steers the AI: a harmful place it can't see costs a walk (Memories.dread()), a force pulls the bold and repels the timid (pull()).
+func test_recalls_steer() -> void:
+	var u := v(1)
+	u.recalls = [{kind = Memories.PLACE, key = "p", name = "Pit", cell = Vector2i(3, 3), detail = 3, bad = true, since = 0}, {kind = Memories.FORCE, key = "f", name = "orcs", cell = Vector2i(6, 3), detail = 0, since = 0, count = 3, share = 1.0}] as Array[Dictionary]
+	ok(Memories.dread(u, Vector2i(3, 3)) == Battle.SUSPECT_TILES and Memories.dread(u, Vector2i(5, 3)) == 0.0 and Memories.pull(u, Vector2i(6, 3), -1) < 0.0 and Memories.pull(u, Vector2i(6, 3), 1) > 0.0 and Memories.pull(u, Vector2i(30, 3), 1) == 0.0, "a remembered pit weighs on a walk, a remembered force draws or repels")

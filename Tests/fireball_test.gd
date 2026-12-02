@@ -27,6 +27,7 @@ func test_blast() -> void:
 	ok(Blast.tiles(b, Vector2i(4, 3), 1.0).size() == 5 and Blast.tiles(b, Vector2i(4, 3), 1.5).size() == 9, "round: a plus, then the square at 1.5")
 	ok(Check.aim(0, 12) == Check.Aim.HIT and Check.aim(-3, 12) == Check.Aim.NEAR and Check.aim(-4, 12) == Check.Aim.MISS, "hit, near (under 33% of the DC), clear miss")
 	ok(Check.aim(-1, 12, []) == Check.Aim.MISS, "unblurry: a miss is a miss")
+	ok(b._near(null, fireball, -3, 12) and not b._near(null, fireball, -4, 12) and not b._near(null, load("res://Skills/hex.tres"), -3, 12), "Battle._near: the shared near-miss path of every blurry skill's roll")
 	Check.blur_curve = 2.0
 	ok(Check.blur(0, 20) < 0.5 and Check.blur(-9, 20) == 1.0, "the blur ramp's curve is a parameter (default 1: linear)")
 	Check.blur_curve = 1.0

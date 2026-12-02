@@ -133,6 +133,10 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 		r.faction = t.faction
 		r.hp = t.hp
 		r.max_hp = t.max_hp
+		if o != t:
+			var step := judged_step(o, t.max_hp)  # poor wis and cha: HP only roughly (F121); the HUD and the AI both read it here
+			r.hp = judged(t.hp, step)
+			r.max_hp = judged(t.max_hp, step)
 		r.energy = t.energy
 		r.stores = t.stores.duplicate()
 	elif o != t and o.assumed.has(t):  # it vanished before o's eyes: o takes it for what it seemed (a lie still fools it: _lie())
@@ -173,6 +177,8 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 		r.kit = t.kit
 	if shown.call(3, 99):
 		r.effects.assign(t.timed.keys())
+		if o != t and r.effects.size() > 0:
+			r.effects = r.effects.slice(0, floori(r.effects.size() * clampf(judge(o, 1.0), 0.0, 1.0)))  # it makes out only so many of them (they still read as "something's on it")
 		r.suspects = t.suspicion.duplicate()
 	if r.deceived:
 		_lie(b, o, t, r, p)
@@ -702,6 +708,18 @@ static func judge(o: Unit, amount: float, own := false) -> float:
 	if own:
 		return amount
 	return amount * clampf(o.information() / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
+
+
+# The step o reads another unit's HP in (F121): 1 (exact) at full judgement, up to a quarter of `max_hp` at none: the less it judges,
+# the coarser (quartiles of its health). judged() rounds a number to it.
+static func judged_step(o: Unit, max_hp: int) -> int:
+	return 1 + roundi((1.0 - clampf(judge(o, 1.0), 0.0, 1.0)) * max_hp / 4.0)
+
+
+static func judged(n: int, step: int) -> int:
+	if step <= 1 or n <= 0:
+		return n
+	return maxi(step, roundi(float(n) / step) * step)
 
 
 # What a skill tagged `subtle` (Grievance) shows an onlooker who has not noticed it: a mood, not a skill (docs/plans/w25-grievance.md).

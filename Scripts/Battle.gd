@@ -1218,7 +1218,10 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
-		if not vs.won:  # the caster wins ties
+		if not vs.won and _near(acts, skill, mine - vs.theirs.total, vs.theirs.total):
+			r = Check.NEAR_RANK  # a near miss of a blurry skill lands as if cast at very low rank (F122)
+			ri = Check.NEAR_RANK
+		elif not vs.won:  # the caster wins ties
 			_lose_cover(caster)
 			_miss(acts)
 			_caught(caster, skill, target, read(target, caster).located())  # saving, it felt something try: caught without a roll
@@ -1284,6 +1287,10 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			hit.crit = true
 		_evaluate(caster, skill, hit.d20, hit.total)
 		rolled = hit
+		if not hit.hit and _near(acts, skill, hit.margin(), hit.target):
+			hit.hit = true  # a near miss of a blurry skill still lands, as if cast at very low rank (F122)
+			r = Check.NEAR_RANK
+			ri = Check.NEAR_RANK
 		if not hit.hit:
 			_lose_cover(target)
 			_miss(acts)
@@ -1441,6 +1448,18 @@ func _land(c: Behaviour.Cast, at: Variant = null) -> void:
 # The skill a Cast is for failed: a roll missed, a save or contest lost, a Strike with no hit, a level
 # or a life not taken. The counterpart of _land(): its behaviours' missed() run (a refund, a rider on a
 # miss), and c.hit stays false. Called before `used`, on every path of cast() that lost.
+# Whether a roll of a blurry skill that came up short (`margin` under 0 against `dc`) is only a near miss (Check.aim()): it then lands as if its
+# caster had Check.NEAR_RANK, and its cast is marked `near`. A clear miss, or a skill that isn't blurry, is a miss. The one place blurry
+# skills' rolls (a skill check, an attack) read it; Fireball's own aim reads Check.aim() the same way.
+func _near(c: Behaviour.Cast, skill: Skill, margin: int, dc: int) -> bool:
+	if &"blurry" not in skill.tags or Check.aim(margin, dc, skill.tags) != Check.Aim.NEAR:
+		return false
+	if c:
+		c.rank = Check.NEAR_RANK
+		c.bag[&"near"] = true
+	return true
+
+
 func _miss(c: Behaviour.Cast) -> void:
 	if not c:
 		return
@@ -4191,6 +4210,8 @@ func _route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null)
 		if key not in dreads:
 			var r := _tile_read(u, c)
 			dreads[key] = dread(hazard(u, c, r, nth if wards > 0 else 0, c == dest, false), r, r.marks.any(func(m: Mark): return m.harms(u)), wards > 0 and u.passes_by(terrain(c), nth), wary, u.suspects(c) if wary else 0)
+			if not u.recalls.is_empty() and r.net < 0:  # ground it can't make out now, but remembers as harmful (F132)
+				dreads[key] = maxf(dreads[key], Memories.dread(u, c))
 		return dreads[key]
 	var danger := 0.0
 	var pulled := false  # a known helpful mark on the line's ground, or near enough to bend it

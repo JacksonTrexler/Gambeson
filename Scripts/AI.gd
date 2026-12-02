@@ -2400,6 +2400,7 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 	var stunners := _stunners(b, u, reads)  # the foes whose cc is likely to land on it where it ends
 	Unit.begin_read()  # planning only (route() asks the same of every neighbour): each unit's effects are found once
 	var strikers := _strikers(b, u, t.cell, 2, reads)
+	var toward := 0 if u.recalls.is_empty() else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
 	for dx: int in [-1, 0, 1]:
 		for dy: int in [-1, 0, 1]:
 			var c: Vector2i = r.cell + Vector2i(dx, dy)
@@ -2408,7 +2409,7 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 			var price := {&"wary": true}  # it weighs what it only suspects, too
 			b.route(u, c, b.line(u.cell, c, u.luck, u), price)
 			var away := Vector2(u.cell).distance_to(Vector2(c))
-			var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0)
+			var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0)
 			for o: Unit in reads:
 				var ro: Read = reads[o]
 				if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:

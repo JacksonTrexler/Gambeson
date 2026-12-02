@@ -2406,16 +2406,25 @@ func _hurt_colour(u: Unit) -> Color:
 	return Tags.color(t) if t else FOE
 
 
+# A hit or heal of `n` on u as the viewing unit judges it (Perception.judge(), F121): its own as it is, another's lighter the poorer its
+# wis and cha (its information), never under 1 for something that happened.
+func _judged(u: Unit, n: int) -> int:
+	var o := eyes()
+	if o == null or not is_instance_valid(o):
+		return n
+	return maxi(1, roundi(Perception.judge(o, float(n), o == u)))
+
+
 func _on_hp(was: int, now: int, u: Unit) -> void:
 	_mark()
 	if not _hp_shows(u):
 		return
 	if now < was:
 		var blow: Variant = _blows.get(u)  # rounded as the blow it came from was, if it all came from one (Unit.hit())
-		overlay.float_text(u, "-%d" % (was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
+		overlay.float_text(u, "-%d" % _judged(u, was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
 	elif now > was:
 		# (rounded as the heal was, if it was the whole of the change)
-		overlay.float_text(u, "+%d" % (now - was), FRIEND, _healed_rounded(u, now - was))
+		overlay.float_text(u, "+%d" % _judged(u, now - was), FRIEND, _healed_rounded(u, now - was))
 
 
 # Signs for what isn't the stat itself (null skill: Luck, Regen): their colours. Anything else takes the tag colour of its name.
