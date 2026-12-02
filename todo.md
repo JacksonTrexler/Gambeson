@@ -2,7 +2,7 @@
 
 Open questions to the user only. Decided rules: `requirements.md` (the short list) and `docs/done/rules.md` (with the numbers). What is built: `completed.md` and `docs/done/`. What a builder can do without you: `docs/queue.md`. Every call ever made (?57 to ?184) and the user's annotations on them: `docs/agents/todo-archive-2026-11-19.md`, each also in its `docs/todo/`, `docs/done/` or `docs/plans/` file. The user's answers, verbatim: `docs/agents/answers-*.md`.
 
-Questions are numbered across all the files; the next is 422. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
+Questions are numbered across all the files; the next is 434. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
 
 Everything under "Open" is optional: where you say nothing, the call stays as built and no card in `docs/queue.md` waits on it. Ordered by how much an answer unblocks.
 
@@ -39,6 +39,7 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 29. **Wave 26 (2026-11-29, ?410 to ?414):** seeded fights repeat through `Battle.luck` (?410); bond emotes and a sheet tie row (?411); the AI weighing Grievance and Paranoia (?412); the Druid's pet (?413); the Dog as a Pet and in Meadows (?414). Open readings in `follow-up.md` F123 to F127.
 30. **Wave 26, second half (2026-11-29, ?415, ?416):** the AI prices Hypervigilance and drops the hunted bonus on a worthless skill (?415); a party-screen tie row and an emote for a dampened bond (?416). Open reading in `follow-up.md` F128.
 31. **Wave 27 (2026-11-30, ?417 to ?421):** hybrid checks (?417); Brain Drain (?418); the three fog looks (?419); the unrestricted targeting key and falling through void (?420); temper parameters (?421). Open readings in `follow-up.md` F129 to F132.
+32. **Wave 28 (2026-12-01, ?422 to ?433):** the information table and Numbing (?422, ?424); the Generator rename (?423); the blur band and Fireball (?425); the Brainfog tile and Fogbank ?? (?426); emote symbols (?427); Evade, Evasive Technique, the dex dodge, Limbo and Blade Dance (?428, ?430); Rest Efficiency and Hypervigilance (?429); hybrid adoption (?431); Meadows Dogs, Opportunist and memories (?432); fog gloom and haze (?433). Real questions for you: Brainfog curse vs Fogbank name (F133, ?426); resting HP rate (F134, ?429); dex-dodge forecast and HUD (F135, ?430); the Opportunist name clash (F136, ?432).
 
 ## Built on judgement, open for review (newest last; append here)
 
@@ -283,6 +284,18 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 - 419 Fog looks (w27-fog-looks) (2026-11-30): Answers F37. Remembered ground desaturated (0.2), darkness `DARK_SHADE` 0.3 a level, fog white 0.18 a rank, all Overlay consts (F131). Detail: `docs/todo/systems.md`. `docs/plans/w27-fog-looks.md`.
 - 420 Unrestricted targeting key, falling through void (w27-unrestricted-targeting) (2026-11-30): Answers F31. Input action default Ctrl, `Battle._fall_through` slays a unit left on void; guide text still says Ctrl-click. Detail: `docs/todo/systems.md`. `docs/plans/w27-unrestricted-targeting.md`.
 - 421 Temper parameters (w27-temper-params) (2026-11-30): Answers F32. `Bio.param` scales each temper number by rank with guessed STEPS; Flippant stays 18% (F129). Detail: `docs/todo/systems.md`. `docs/plans/w27-temper-params.md`.
+- 422 Information level table (w28-info-table) (w28-info-table) (2026-12-01): Answers F121. `Difficulty.ABILITY` low 6 / middling 8 / serviceable 12 / high 14 (guessed), `Unit.information`, `Perception.judge` has no consumer yet (F133). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-info-table.md`.
+- 423 Generator rename (w28-generator-rename) (w28-generator-rename) (2026-12-01): Answers the 2026-12-01 "rename it Generator" line. Skill and tile renamed "Generator", ids too; glyph "Sg" kept. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-generator-rename.md`.
+- 424 Numbing (w28-numbing) (w28-numbing) (2026-12-01): Answers F121. Numbing and Numbed, `Perception.felt` fuzzes own HP; unfair con save as "very difficult". Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-numbing.md`.
+- 425 Blur band and Fireball (w28-blur-fireball) (w28-blur-fireball) (2026-12-01): Answers F122 and the Fireball words. `Check.aim` HIT/NEAR/MISS with `blur_band` 0.33 static, `Blast.gd` size 1 + ln(rank), Fireball on three trees. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-blur-fireball.md`.
+- 426 Brainfog tile and Fogbank ?? (w28-brainfog) (w28-brainfog) (2026-12-01): Answers F124. QUESTION for you: the name clash below. Tile "Brainfog", skill "Fogbank ??" (name clash with the old curse, F133). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-brainfog.md`.
+- 427 Emote symbols (w28-emote-symbols) (w28-emote-symbols) (2026-12-01): Answers F124. `Emotes.LOOKS` symbols, one draw function, ready for icons or animations. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-emote-symbols.md`.
+- 428 Evade and Evasive Technique (w28-evade-core) (w28-evade-core) (2026-12-01): Answers F124. `Evasion.gd`, `Battle.evasion_for`/`evade_moving`, owed movement, Evasive Technique, Skirmisher tree. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-evade-core.md`.
+- 429 Rest Efficiency and Hypervigilance (w28-hypervigilance-rest) (w28-hypervigilance-rest) (2026-12-01): Answers F125 and F128. QUESTION for you: resting HP, below. `Vigil.gd` constants, Rest Efficiency stat; resting HP left off (F134). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-hypervigilance-rest.md`.
+- 430 Dex dodge, Limbo, Blade Dance (w28-dex-dodge) (w28-dex-dodge) (2026-12-01): Answers F124. Open for review: forecast and HUD, below. `Battle._dex_dodge`, Limbo, Blade Dance, Dancer flex tree; forecast does not know (F135). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-dex-dodge.md`.
+- 431 Hybrid adoption (w28-hybrid-adopt) (w28-hybrid-adopt) (2026-12-01): Answers F130. Assault step-aside and `Perception.noticed` now hybrid (`wis_dex`, `vibe`). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-hybrid-adopt.md`.
+- 432 Meadows Dogs, Opportunist temper, memories (w28-meadows-dogs) (w28-meadows-dogs) (2026-12-01): Answers F127. QUESTION for you: the name clash below. Opportunist temper (name clash with the siren skill, F136), `Memories.gd`, Meadows Dog pack. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-meadows-dogs.md`.
+- 433 Fog gloom and haze (w28-fog-params) (w28-fog-params) (2026-12-01): Answers F131. Per-map `gloom` and `haze` exports on Battle. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w28-fog-params.md`.
 
 ## Files
 
