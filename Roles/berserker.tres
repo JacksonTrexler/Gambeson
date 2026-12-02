@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://Trees/havoc.tres" id="r_havoc"]
 [ext_resource type="Resource" path="res://Trees/fury.tres" id="r_fury"]
 [ext_resource type="Resource" path="res://Trees/brawn.tres" id="r_brawn"]
+[ext_resource type="Resource" path="res://Skills/surveyor.tres" id="opt_surveyor"]
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("6_slot")
 skill = ExtResource("4_strike")
@@ -54,3 +55,4 @@ stats = Dictionary[StringName, int]({&"strength": 15, &"dexterity": 12, &"consti
 items = Array[ExtResource("i_item")]([ExtResource("i_half_plate"), ExtResource("i_broadsword"), ExtResource("i_health_potion")])
 general = Array[StringName]([&"martial", &"journeyman"])
 tabs = Array[ExtResource("9_tab")]([SubResource("Tab_Brawn"), SubResource("Tab_Fury"), SubResource("Tab_Havoc")])
+options = Array[ExtResource("5_skill")]([ExtResource("opt_surveyor")])

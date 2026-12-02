@@ -591,6 +591,7 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 # one of them holds). What is let go is set aside in `forgotten`, and merged back under what was learned meanwhile. A store joins
 # MEMORIES (or this) to be let go.
 const MEMORIES: Array[StringName] = [&"explored", &"sightings", &"sighted_when"]  # the side's stores (Faction -> Dictionary); noticed is each unit's own
+@export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 
 
@@ -601,6 +602,8 @@ func _on_forgetting(u: Unit, now: bool) -> void:
 		if &"noticed" in kept:
 			kept[&"noticed"].merge(noticed.get(u, {}), true)
 			noticed[u] = kept[&"noticed"]
+		if &"recalls" in kept:
+			Memories.give_back(u, kept[&"recalls"])
 		for store in MEMORIES:
 			if store in kept:
 				var held: Dictionary = get(store)
@@ -608,6 +611,8 @@ func _on_forgetting(u: Unit, now: bool) -> void:
 				held[u.faction] = kept[store]
 		return
 	var lost := {}
+	if not u.recalls.is_empty():
+		lost[&"recalls"] = Memories.set_aside(u)
 	if u in noticed:
 		lost[&"noticed"] = noticed[u]
 		noticed.erase(u)
@@ -618,6 +623,14 @@ func _on_forgetting(u: Unit, now: bool) -> void:
 				lost[store] = held[u.faction]
 				held[u.faction] = {}
 	forgotten[u] = lost
+
+
+# The Locale that covers c, if the map has one there.
+func locale_at(c: Vector2i) -> Locale:
+	for l in locales:
+		if l.covers(c):
+			return l
+	return null
 
 
 func _on_disabling(u: Unit, d: Dictionary) -> void:
@@ -5216,6 +5229,7 @@ func end_turn() -> void:
 			Memories.settle(u)  # what it learned stays (Memories)
 		if not u.asleep():
 			_watch(u)
+		Memories.take(self, u)  # what it makes of the ground and others in sight stays, as far as its slots go
 		if not u.idle() and posing(u):
 			_refuse(u)
 	for u in side:

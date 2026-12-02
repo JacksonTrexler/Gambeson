@@ -848,7 +848,7 @@ percievers with less than stellar wis & cha will struggle to evaluate the full g
 warlock, dark wizard mage cleric: Numbing: easy to hit attack with lowest damage in rank + mod range. On a hit, target rolls a very difficult `Blur` con check. On a failure, applies 'Numbed'
 
 Numbed: unit percieves effects and HP loss as if they were someone else: they will have a more difficult time accurately determining their own health and debuffs. Add rank as penalty to checks made to percieve and evaluate effects and debuffs applied to target.
-
+Answered 2026-12-01: built as ?422 (the information table, `Difficulty.ABILITY`) and ?424 (Numbing and Numbed); thresholds are guesses.
 
 **F122. Grievance's calls (wave 25; see ?409).** Foes only (no souring your own side); the caster's cha mod raises the wis save's DC rather than an opposed roll; `blurry` reads your 33% as one ramp across the DC (a close fail applies more than half, a close pass less); the Shadow school is the only place besides Elmon (no priest or dark mage tree), reaching wizard, cleric and mage; `subtle` is a plain tag without `??`; the AI never casts it. Best guess: keep.
 Ref: `Behaviours/grievance.gd`, `Scripts/Check.gd blur`, `docs/plans/w25-grievance.md`.
@@ -857,6 +857,7 @@ Answer: player specific effects and mechanics should be kept to a minimum: what 
 blurry tag makes adjustment on a skill's impact, by default linearly. 33% is fine for now but parametize it to be configured later. a success is a sucess, a near miss could be worse (likely as if caster had very low rank and mod) a clear cut miss will be impactful whether or not a skill targets a large area.
 
 high t ire mage, wizard, fire cleric: fireball: medium difficulty check, range mod + rank, creates fire explosion effect with size 1 + log(rank) (decays with more rank). Deals high damage.
+Answered 2026-12-01: built as ?425 (`Check.blur_band` 0.33 configurable, `Check.aim` near miss, Fireball); the near/clear rule is wired for Fireball only.
 
 **F123. Seeded fights (wave 26; see ?410).** `Battle.luck` hashes names, so a viewer, caster and skill always roll the same notice or scramble; the persona alias (`Unit._pick_alias`) still uses the global `pick_random` and the HUD dice display is random: derive the alias from the unit's name? Best guess: keep the alias random (text only).
 Ref: `Scripts/Battle.gd luck`, `Scripts/Unit.gd _pick_alias`, `docs/plans/w26-rng.md`.
@@ -885,11 +886,12 @@ martial skirmisher, rogue skill: limbo: No actual movement requirement to `Evade
 Bard, specialist dancer flex: Blade Dance: 'Movement efficiency +1' for movement spent to `Evade`
 
 ^ build and utilize other composable systems as much as possible for these. the same information level used to determine if units are competent to see skill pop-ups and percieve consequences for other units accurately is the same information level brainfog acts on.
-
+Answered 2026-12-01: built as ?426 (Brainfog tile, Fogbank ?? skill), ?427 (emote symbols), ?428 (Evade, Evasive Technique), ?430 (dex dodge, Limbo, Blade Dance); open readings F133 and F135.
 
 **F125. The AI and the curses (wave 26; see ?412).** Grievance is worth 2.0 HP a rung times the fail chance; Paranoia 1.0 a foe less a flat 1.5 for each ally ambush it would cost, so it is held when an ally would ambush. Undone: no price for Hypervigilance's false positives; the 1.5 is a guess, not the ally's damage times advantage; group members get GROUPED +4 on any blow before the worth gate, so a zero-worth skill is cast on a group's target. Best guess: keep; price the quirk later.
 Ref: `Scripts/AI.gd`, `Behaviours/grievance.gd`, `Behaviours/paranoia.gd`, `docs/plans/w26-ai-curses.md`.
 Answer: **keep for now, parametize behaviors for easy tweaking later. the major cost of hypervigilance is "Rest Efficiency -1", units don't rest well while anticipating disaster and recover health and energy more slowly while resting**
+Answered 2026-12-01: built as ?429 (Rest Efficiency, Hypervigilance -1); open reading F134.
 
 **F126. The Druid's pet (wave 26; see ?413).** Pet sits on Sylvan at depth 3 with Field Training at 4, so a Druid without the Sylvan tree has no pet. Best guess: keep; offer Pet elsewhere if you want it for every Druid.
 Ref: `Trees/sylvan.tres`, `docs/plans/w26-druid-pet.md`.
@@ -904,10 +906,12 @@ Answer: **Give meadows dog instances `Demon`, `Dark` tag, they spawn in packs of
 **long-term memory: units that rest build long term memories. they are less likely to be tricked by the same unit twice, and will get better at finding hiders that reuse the same strategies in similar circumstances (suspicious rocks > rockpiercers, disturbed foliage > hostile rangers etc)**
 
 **thus: a unit who percieves dogs as hostile when they originally presented as "curious" will be more wary of "curious" beasts in the future: checks to defeat trickery become 1 rung easier**
+Answered 2026-12-01: built as ?432 (Meadows Dog packs of 2 to 6, Opportunist temper, Curious, memories); open reading F136.
 
 **F128. Hypervigilance's price and the hunted gate (wave 26; see ?415).** Paranoia counts 0.5 HP per landed foe with a hidden non-enemy in range, a guess. The hunted bonus (grudge, orders, hunger, GROUPED) now needs a skill worth above zero, which is broader than the GROUPED complaint, so a worthless blow no longer climbs on a grudge or order either. Undone: the flat 1.5 AMBUSH guess (not damage times advantage). Best guess: keep.
 Ref: `Behaviours/paranoia.gd`, `Scripts/AI.gd`, `docs/plans/w26-ai-hypervigilance.md`.
 Answer: **I don't have particular opinions on the inner mechanics yet, but paranoia/hypervigilance makes units less prone / protected to surprise, more hostile and wary of allies, and less restful passively**
+Answered 2026-12-01: built as ?429 (Hypervigilance: unambushable, hostile to non-side units, trusts no one, rests worse).
 
 **F129. Temper rank steps (wave 27; see ?421).** `Bio.STEPS` are guessed per-rank percentages: harm +25%, feed -20%, hunger +25%, grudge +25%, grudged +25%, grudge blow cap +34%. Flippant stays 18% in code, not the card's 25%. Best guess: keep.
 Ref: `Scripts/Bio.gd STEPS`, `docs/plans/w27-temper-params.md`.
@@ -916,10 +920,12 @@ Answer: these are fine for now, but parametize them: they should be tweaked for 
 **F130. Hybrid check easing (wave 27; see ?417).** Each stat past the first is one rung easier (`EASE_BY` 1); at or below trivial the DC drops 1 per extra stat with a floor of 0 (not 1). Default mode weakest link, BST mean. Undone: the HUD readout does not pass the viewer to `Hybrid.label`; no skill uses a hybrid yet. Best guess: keep.
 Ref: `Scripts/Hybrid.gd`, `Scripts/Difficulty.gd`, `docs/plans/w27-hybrid-checks.md`.
 Answer: keep? there are definitely a few skills that use hybrid by now when imposing checks unless they were forgotten. any check that acts on "dex and str" or similar is a hybrid check.
+Answered 2026-12-01: built as ?431 (the Assault step-aside and `Perception.noticed` use hybrid checks; no other multi-stat check found).
 
 **F131. Fog look shades (wave 27; see ?419).** Overlay constants are guesses: `MEMORY_SATURATION` 0.2, `DARK_SHADE` 0.3 a level (cap 0.75), `HAZE_SHADE` 0.18 a rank (cap 0.6). Best guess: keep.
 Ref: `Scripts/Overlay.gd`, `docs/plans/w27-fog-looks.md`.
 Answer: keep, make sure they're parametized. would be interesting to make some maps gloomier or hazier than others.
+Answered 2026-12-01: built as ?433 (Battle exports `gloom` and `haze`).
 
 **F132. Brain Drain's length (wave 27; see ?418).** Turns = clamp(ceil(blur * rank), 1, rank), so a near miss is shorter. A side's pooled memory goes only when no living member keeps it. Undone: per-unit explored fog is not tracked. Best guess: keep.
 Ref: `Behaviours/brain_drain.gd`, `docs/plans/w27-brain-drain.md`.
@@ -943,5 +949,22 @@ specialist skills:
 rogue, ranger, flex scout spy: add rank to unit/squad placements that can be remembered, with refined and additional detail.
 ranger, flex scout, berserker Surveyor: add rank to tile/locale placements that can be remembered, with refined and additional detail.
 
+**F133. Brainfog the curse or Fogbank the skill (wave 28; see ?426).** The tile is "Brainfog" as you named it, but the Elmon curse already has that name, so the skill that lays the tile is "Fogbank ??". Rename the old curse to free the name, or keep Fogbank? Best guess: keep.
+Ref: `Skills/fogbank.tres`, `Skills/brainfog.tres`, `docs/plans/w28-brainfog.md`.
+Answer: ____
+
+**F134. Resting heals HP? (wave 28; see ?429).** Resting never healed HP, so Rest Efficiency only moves Energy and recovery. The path is built (`Vigil.REST_HP`, default 0); 5% a rest broke two tests (idle units healed). Should resting heal HP, and at what rate? Best guess: keep off.
+Ref: `Scripts/Vigil.gd`, `docs/plans/w28-hypervigilance-rest.md`.
+Answer: ____
+
+**F135. Dex dodge in the forecast (wave 28; see ?430).** The dodge (an armor dex miss turned into an Evade) is not in the forecast, HUD odds or the AI, and has no marker. Show it, or leave it as a surprise? Best guess: keep; add a forecast note later.
+Ref: `Battle._dex_dodge`, `docs/plans/w28-dex-dodge.md`.
+Answer: ____
+
+**F136. Opportunist, the temper or the skill (wave 28; see ?432).** The Meadows Dogs' Opportunist is a `Bio` temper, but a siren reaction skill "Opportunist" already exists, and skill names are unique. Rename one, or keep both (one a temper, one a skill)? Best guess: keep both.
+Ref: `Skills/opportunist.tres`, `Scripts/Bio.gd`, `docs/plans/w28-meadows-dogs.md`.
+Answer: ____
+
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
 **rename it "Generator" as well as the tile it creates via refactor**
+Answered 2026-12-01: built as ?423 (skill and tile ids and shown names are now Generator).

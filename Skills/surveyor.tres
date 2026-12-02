@@ -19,10 +19,17 @@ per_rank = true
 tags = Array[StringName]([&"survey"])
 name = "Surveying"
 
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+stat = "surveyor"
+amount = 1.0
+per_rank = true
+name = "Remembers places"
+
 [resource]
 script = ExtResource("1_skill")
 name = "Surveyor"
 glyph = "Sv"
 passive = true
 tags = Array[StringName]([&"specialist"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
