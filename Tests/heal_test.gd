@@ -100,6 +100,7 @@ func test_snare_bleeds() -> void:
 	ok(b.cast_at(v(3), snare, Vector2i(2, 2)), "a snare, laid")
 	b.end_turn()
 	soak(v(1), 99)
+	Vigil.tuning().hp_max = 0.0  # isolate the bleed from natural rest healing
 	b.travel(v(1), Vector2i(2, 2))
 	var bleed: Effect = snare.lays.wounds[0]
 	ok(bleed in v(1).timed and v(1).timed[bleed].rank == 2 and v(1).timed[bleed].turns == 2 + 2 + 1,
@@ -116,6 +117,7 @@ func test_snare_bleeds() -> void:
 	b.end_turn()
 	medic(v(2), first_aid, 2)
 	ok(b.cast(v(2), first_aid, v(1)) and bleed not in v(1).timed, "First Aid II binds it")
+	Vigil.tuning().hp_max = RestTuning.new().hp_max
 
 
 func test_fooled_support() -> void:

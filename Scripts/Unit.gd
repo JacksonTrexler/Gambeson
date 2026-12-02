@@ -4552,14 +4552,14 @@ func walked(n: int, cost: float, compelled := false) -> void:
 # Energy back as its side's turn ends, by activity() - but never Power (powered()). Resting: (con mod + wis mod) / 2 a turn,
 # rounded down (up while lucky), at least 1; below 0, a point every (1 - that) turns rested
 # instead (-2: one every 3). Light activity: half as fast. Busy: none. All x Vigil.rest_mult(rest_efficiency()) (Wary, Hypervigilance: half), and a
-# resting turn heals Vigil.REST_HP of max HP too. Returns the Energy it got back.
+# resting turn heals Vigil.rest_hp() (con mod) of max HP too. Returns the Energy it got back.
 # Its reserves come back too (_recover_reserves()).
 func recover() -> int:
 	var k := rounded((mod(&"constitution") + mod(&"wisdom")) / 2.0)
 	var rate := (float(maxi(k, 1)) if k >= 0 else 1.0 / (1 - k)) * Vigil.rest_mult(rest_efficiency())
 	var how := activity()
 	if how == &"rest" and hp > 0 and hp < max_hp:
-		hp_rest += Vigil.REST_HP * max_hp * Vigil.rest_mult(rest_efficiency())
+		hp_rest += Vigil.rest_hp(mod(&"constitution")) * max_hp * Vigil.rest_mult(rest_efficiency())
 		var back := floori(hp_rest + 0.0001)
 		hp_rest -= back
 		hp = mini(hp + back, max_hp)

@@ -114,7 +114,10 @@ func test_hypervigilance_price() -> void:
 	u.constitution = 18
 	u.wisdom = 18  # 4 Energy a resting turn
 	u.max_hp = 100
-	Vigil.REST_HP = 0.05
+	var t := Vigil.tuning()
+	t.hp_base = 0.05  # flat 5%: con 18 would add its own
+	t.hp_per_con = 0.0
+	t.hp_max = 1.0
 	var back := func() -> Array:
 		u.energy = 0
 		u.rest = 0.0
@@ -132,5 +135,8 @@ func test_hypervigilance_price() -> void:
 	v(3).faction = wanderers
 	v(3).stance = &"passive"
 	v(3).timed.clear()  # out of its concealment: its side shows
-	Vigil.REST_HP = 0.0
+	t.hp_base = RestTuning.new().hp_base
+	t.hp_per_con = RestTuning.new().hp_per_con
+	t.hp_max = RestTuning.new().hp_max
+	ok(Vigil.rest_hp(0) == 0.01 and Vigil.rest_hp(4) == 0.03 and Vigil.rest_hp(-5) == 0.0 and Vigil.rest_hp(20) == 0.05, "rest HP share by con mod, clamped: 1% at 0, 3% at +4")
 	ok(b.read(u, v(3)).attitude(u) == &"foe" and not b.teammates(u, v(2)) and not b.ambushes(v(3), u), "a passive neutral is a foe, an ally no teammate, no ambush")

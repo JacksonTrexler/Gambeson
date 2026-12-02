@@ -18,6 +18,7 @@ func test_worth() -> void:
 
 func test_shrine_heals() -> void:
 	stage(lancin, {v(1): Vector2i(5, 2), v(3): Vector2i(8, 2)})
+	Vigil.tuning().hp_max = 0.0  # isolate the shrine from natural rest healing (idle units mend a little)
 	ok(v(1).stat(&"regen") == 0.1, "standing on the shrine: Heal 10%")
 	v(1).damage(5)
 	b.end_turn()
@@ -29,6 +30,7 @@ func test_shrine_heals() -> void:
 	b.end_turn()
 	b.end_turn()
 	ok(v(1).hp == 6, "and no more healing")
+	Vigil.tuning().hp_max = RestTuning.new().hp_max
 
 
 func test_poison() -> void:
