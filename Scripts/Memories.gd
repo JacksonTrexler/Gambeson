@@ -153,7 +153,7 @@ static func _take_forces(b: Battle, u: Unit, _cap: int) -> void:
 	for o: Unit in b.units.values():
 		if o == u or not o.is_alive() or Faction.friends(u.faction, o.faction) or b.in_range(u, o) < 1:
 			continue
-		var key: String = String(o.squad) if o.squad != &"" else "unit:" + String(o.name)
+		var key := Squad.key(o)
 		groups.get_or_add(key, []).append(o)
 	var d := detail(u, FORCE)
 	for key in groups:
@@ -163,7 +163,7 @@ static func _take_forces(b: Battle, u: Unit, _cap: int) -> void:
 		for o: Unit in g:
 			at += Vector2(o.cell)
 			share += o.hp / float(maxi(o.max_hp, 1))
-		var name := String(g[0].squad) if g[0].squad != &"" else String(g[0].name)
+		var name := Squad.label(g[0])
 		note(u, {kind = FORCE, key = key, name = name, cell = Vector2i((at / g.size()).round()), count = g.size(), share = share / g.size(), detail = d}, b.turns_begun)
 
 

@@ -21,11 +21,14 @@ const TILES := {&"grass": [Vector2i(0, 0), 0], &"brush": [Vector2i(0, 0), 3], &"
 @export var formations: Array[Formation] = []
 @export var kills_needed := 30
 @export var seed := 0  # 0: a fresh plane each time
+@export var offscreen := true  # a formation arrives as a Squad, one entity off screen that explodes into its units as the party nears or one scries it
 @export var spawns := true  # demons keep coming (off for tests that place their own)
 
 var battle: Battle
 var map: TileMapLayer  # the battle's (its own @onready isn't set until after this one's _ready)
 var kills := 0
+var squads: Array[Squad] = []  # the demons not yet exploded into units
+var _made := 0
 var portal: Variant = null  # where the escape portal forms (Vector2i), once enough have fallen
 var portal_turns := 0  # its side's turns left before it opens
 var opened := false
@@ -64,6 +67,8 @@ func _ready() -> void:
 	battle.driven.connect(func(u: Unit, _by: Unit, _tags: Array[StringName], _went: int, _hit: bool): _explore(u))  # pushed, pulled, sent
 	battle.turn_changed.connect(_on_turn)
 	battle.objectives.append(objective)
+	battle.scried.connect(_on_scried)
+	_mark_party()
 
 
 # --- The plane
@@ -115,7 +120,10 @@ func party() -> Array[Unit]:
 
 
 func alive_demons() -> int:
-	return battle.members(demons).size() if demons else 0
+	var n := battle.members(demons).size() if demons else 0
+	for s in squads:
+		n += s.size()  # a squad off screen counts its units
+	return n
 
 
 # How many demons may be alive at once: the party's count x the area's difficulty, doubled while the
@@ -185,6 +193,59 @@ func spawn(f: Formation) -> Array[Unit]:
 	return out
 
 
+# Formation f as a Squad at its spot, off screen (explodes into its units by advance() or scry).
+func muster(f: Formation) -> Squad:
+	var at: Variant = spot_for(f)
+	if at == null:
+		return null
+	_made += 1
+	var s := Squad.of(f, battle.difficulty, demons, at, StringName("%s %d" % [f.name, _made]))
+	squads.append(s)
+	return s
+
+
+# Each squad off screen closes on the nearest of the party, and explodes where one of them perceives it.
+func advance() -> void:
+	_mark_party()
+	var eyes := party()
+	for s in squads.duplicate():
+		var goal: Vector2i = s.cell
+		var best := INF
+		for u in eyes:
+			var d := Vector2(u.cell).distance_to(Vector2(s.cell))
+			if d < best:
+				best = d
+				goal = u.cell
+		s.step(goal)
+		if s.near(battle, eyes):
+			_explode(s, battle.player.faction if battle.player else null)
+
+
+func _mark_party() -> void:
+	for u in party():
+		if u.squad == &"":
+			u.squad = &"party"  # the party is a squad
+
+
+func _explode(s: Squad, unseen_by: Faction = null) -> void:
+	squads.erase(s)
+	_arrived(s.explode(battle, unseen_by))
+
+
+# An information skill reached out `reach` tiles from `by`: the squads of others in it explode, in plain sight.
+func _on_scried(by: Unit, reach: int) -> void:
+	for s in squads.duplicate():
+		if not Faction.friends(by.faction, s.faction) and Vector2(by.cell).distance_to(Vector2(s.cell)) <= reach:
+			_explode(s)
+
+
+func _arrived(units: Array[Unit]) -> void:
+	for u in units:
+		u.died.connect(_on_kill)
+	for p in party():
+		battle.sighted(demons, p, p.cell)  # they arrive knowing where the living are
+
+
 func _pick() -> Formation:
 	var total := 0.0
 	for f in formations:
@@ -201,9 +262,14 @@ func _pick() -> Formation:
 # portal forms. As the party's turn opens, a forming portal comes a turn closer.
 func _on_turn(_was: Faction, now: Faction) -> void:
 	if now == demons and spawns and not formations.is_empty():
+		advance()
 		for i in (2 if portal != null and not opened else 1):
 			if alive_demons() < cap():
-				spawn(_pick())
+				var f := _pick()
+				if offscreen:
+					muster(f)
+				else:
+					spawn(f)
 	elif battle.player and now == battle.player.faction and portal != null and not opened:
 		portal_turns -= 1
 		if portal_turns <= 0:

@@ -6,6 +6,7 @@ signal turn_changed(was: Faction, now: Faction)
 signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
+signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
 signal sprung(c: Vector2i, by: Unit)
 signal marked(c: Vector2i, u: Unit, mark: Mark)  # u triggered a mark on c (_trigger()): its effects went on
 signal toll_paid(u: Unit, hp: int)  # u lost hp walking (a per_tile effect, travel())
@@ -5776,6 +5777,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 # tile - its side then knows where it is and nothing more (Perception.unit(), HUD.view()) - and u grows
 # `stacks` more suspicious of that tile (Clairvoyance: rank impact). The channel's pings before are dropped.
 func ping(u: Unit, reach: int, stacks := 1) -> void:
+	scried.emit(u, reach)
 	var ch := u.channel
 	ch.pings.clear()
 	if u not in _seers:

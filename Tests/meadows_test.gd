@@ -257,3 +257,38 @@ class Eyes:
 		b = battle
 	func view(u: Unit) -> Read:
 		return b.read(b.player, u)
+
+
+# Squads (F132): a formation arrives as one entity off screen, counted against the cap, closing on the party, exploding into
+# its units as one nears or an information skill (Battle.scried) reaches it; the units carry its id, one force to Memories.
+func test_squads() -> void:
+	var m: Node = await meadows()
+	var mb: Battle = m.get_node("Battle")
+	var md: Meadows = mb.get_node("Meadows")
+	md.spawns = false
+	var pack: Formation = load("res://Formations/dog_pack.tres")
+	var s := md.muster(pack)
+	ok(s != null and md.squads == [s] and mb.members(demons).is_empty() and s.size() == 4 and md.alive_demons() == 4, "mustered: one entity off screen, its 4 units counted")
+	s.cell = mb.player.cell + Vector2i(30, 0)
+	md.advance()
+	ok(md.party().all(func(u: Unit): return u.squad == &"party"), "the party is a squad")
+	var from := s.cell
+	md.advance()
+	ok(s.cell != from and not s.exploded, "it closes on the party a turn at a time")
+	var far := md.muster(pack)
+	far.cell = mb.player.cell + Vector2i(40, 0)
+	for i in 40:
+		md.advance()
+		if s.exploded:
+			break
+	ok(s.exploded and md.squads == [far] and s.members.size() == 4 and s.members.all(func(u: Unit): return u.squad == s.id and u.faction == demons), "nearing the party's perception it explodes into its units, marked with its id")
+	mb.scried.emit(mb.player, 60)
+	ok(far.exploded and md.squads.is_empty() and mb.members(demons).size() == 8, "an information skill's reach explodes it early")
+	mb.player.cell = s.members[0].cell + Vector2i(1, 0)
+	mb.player.hp = mb.player.max_hp
+	for u in [mb.player]:
+		u.wisdom = 14; u.intelligence = 10; u.charisma = 10
+	Memories.take(mb, mb.player)
+	var forces := Memories.recalled(mb.player, Memories.FORCE)
+	ok(forces.any(func(f: Dictionary): return f.name == String(s.id) and f.count == 4), "Memories recalls a squad as one force: %s" % [forces])
+	m.free()
