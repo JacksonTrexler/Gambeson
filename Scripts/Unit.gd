@@ -427,6 +427,7 @@ var timed: Dictionary[Effect, Applied] = {}  # effects others put on this unit
 var exposed := 0  # concealment levels lost to attacking or being hit (Battle.cast); back as its side's turn starts
 var ambush_rolls := 0  # attack rolls it made as ambushes since its side's turn began (Battle.ambushes(): the first out of concealment, + Ambush Fusillade's)
 var shown: Read  # how the player's side sees it (see appear()); null: as it is
+var hp_rest := 0.0  # HP recovered towards the next whole point (recover())
 var rest := 0.0  # energy recovered towards the next whole point (recover())
 var alias := ""  # the name its persona goes by (rank 3), picked from its pools as it's set up: "Radiant Lady"
 var alias_face := ""  # the stand-in sprite of that name's noun: ";)"
@@ -4544,12 +4545,18 @@ func walked(n: int, cost: float, compelled := false) -> void:
 
 # Energy back as its side's turn ends, by activity() - but never Power (powered()). Resting: (con mod + wis mod) / 2 a turn,
 # rounded down (up while lucky), at least 1; below 0, a point every (1 - that) turns rested
-# instead (-2: one every 3). Light activity: half as fast. Busy: none. Wary: half again (wary()). Returns what it got back.
+# instead (-2: one every 3). Light activity: half as fast. Busy: none. All x Vigil.rest_mult(rest_efficiency()) (Wary, Hypervigilance: half), and a
+# resting turn heals Vigil.REST_HP of max HP too. Returns the Energy it got back.
 # Its reserves come back too (_recover_reserves()).
 func recover() -> int:
 	var k := rounded((mod(&"constitution") + mod(&"wisdom")) / 2.0)
-	var rate := (float(maxi(k, 1)) if k >= 0 else 1.0 / (1 - k)) * (0.5 if wary() else 1.0)
+	var rate := (float(maxi(k, 1)) if k >= 0 else 1.0 / (1 - k)) * Vigil.rest_mult(rest_efficiency())
 	var how := activity()
+	if how == &"rest" and hp > 0 and hp < max_hp:
+		hp_rest += Vigil.REST_HP * max_hp * Vigil.rest_mult(rest_efficiency())
+		var back := floori(hp_rest + 0.0001)
+		hp_rest -= back
+		hp = mini(hp + back, max_hp)
 	if how == &"rest" and full_resource():
 		endurance = maxi(endurance, endurance_max())  # RE comes back only resting at full
 	_recover_reserves(how, rate)
@@ -5013,6 +5020,16 @@ func disturbed() -> bool:
 # ambushed (Battle.ambushes()) and rests half as well (recover()). Read from the wary stat: any status, property or item may lend it.
 func wary() -> bool:
 	return stat(&"wary") > 0.0
+
+
+# The Rest Efficiency stat (a user's name), Wary's price (Vigil.WARY_REST) in it: how well it recovers resting (recover()).
+func rest_efficiency() -> float:
+	return stat(&"rest_efficiency") + (Vigil.WARY_REST if wary() else 0.0)
+
+
+# At or above `at` hypervigilance (Vigil.PROOF, HOSTILE, DISTRUST): its perks are parameters, not a switch.
+func vigilant(at: float) -> bool:
+	return stat(&"hypervigilance") >= at
 
 
 # Restless Dead ??: undead and Disturbed, from any source of either. It attacks the nearest living unit it sees
@@ -5496,10 +5513,12 @@ func see_reach(r: float) -> void:
 
 # How much a unit takes in (docs/plans/w28-info-table.md): the mean of its int, wis and cha, or with `lead` that
 # one stat (what the read leans on: int to understand, wis to perceive), plus its `information` effects (Effect
-# stat; Brainfog, Numbed take from it). Never below 0. Read against Difficulty.ability() levels.
+# stat; Brainfog, Numbed take from it; Brainfog, tagged so, no lower than emote-reading). Never below 0. Read against Difficulty.ability() levels.
 func information(lead: StringName = &"") -> float:
 	var base := stat(lead) if lead != &"" else (stat(&"intelligence") + stat(&"wisdom") + stat(&"charisma")) / 3.0
-	return maxf(0.0, base + stat(&"information"))
+	var level := maxf(0.0, base + stat(&"information"))
+	var fog := stat(&"information", [&"brainfog"]) - stat(&"information")  # Brainfog's: it can't take it below emote-reading
+	return level if fog >= 0.0 else maxf(level + fog, minf(level, float(Difficulty.ability_at(Perception.EMOTE_LEVEL))))
 
 
 # Whether a viewer reads which way a unit faces: wisdom at HEADING_SIGHT.

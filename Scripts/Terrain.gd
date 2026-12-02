@@ -24,6 +24,8 @@ extends Resource
 @export var at_end: Array[Effect] = []  # put on whoever ends its side's turn here, likewise (Magic Stew)
 @export var turns := 0  # unless an effect sets its own; counted from the unit's next turn
 @export var level := 1  # how strong what it does to whoever steps on it is (afflicts, its trap): a unit standing still at this Meander rank or above passes it by
+@export var save_stat := &""  # whoever steps on it (afflicts) saves with this stat, or the effects land: a check at difficulty `save_diff` imposed at `level` (Brainfog: constitution, unfair); empty: no save
+@export var save_diff := &"unfair"
 
 @export_group("Trap")  # sprung when a unit steps on it
 @export var dice := Vector2i.ZERO  # damage: the roll x `times`, + `bonus`

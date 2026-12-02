@@ -684,6 +684,21 @@ func float_text(u: Unit, text: String, col: Color, rounded := 0) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+# An emote over u (Emotes.look(): a symbol like ">:(", turned where it reads as a face), rising and fading as a number does.
+# The label's meta "emote" is the word.
+func float_emote(u: Unit, word: String) -> void:
+	var look := Emotes.look(word)
+	var l := _float(u, look["symbol"], look["col"])
+	l.set_meta(&"emote", word)
+	l.add_theme_font_size_override(&"font_size", 12)
+	l.pivot_offset = l.size / 2.0
+	l.rotation_degrees = look["turn"]
+	var tw := _paced(l)
+	tw.tween_property(l, "position:y", l.position.y - 10, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
+	tw.tween_callback(l.queue_free)
+
+
 # A passive's sign over u (HUD._on_passive(), Battle.passive_fired): its icon before "Name amount", in its colour, rising
 # and fading as a number does. sparkle: a small glint beside it (Luck: pulling its weight without undue attention).
 func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0, sparkle := false) -> void:

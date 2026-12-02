@@ -114,6 +114,16 @@ func seen(viewer: Unit, u: Unit, o: Unit) -> int:
 	return 0
 
 
+# Every emote word a source can return has a look in the one table (Emotes.LOOKS), else it would draw as "?".
+func test_emote_looks() -> void:
+	var words := {Perception.EMOTE_MAD: 1}
+	for w in Bonds.EMOTES + Perception.EMOTES.map(func(p: Array): return p[1]) + ["upset"]:
+		if w != "":
+			words[w] = 1
+	for w in words:
+		ok(Emotes.LOOKS.has(w), "a look for '%s'" % w)
+
+
 # A rung crossed emits Battle.bond_shifted once (not within a rung); the emote word goes by direction; the sheet's tie row words it.
 func test_shift_and_sheet() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3)})

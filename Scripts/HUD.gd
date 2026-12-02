@@ -1824,7 +1824,7 @@ func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
 	_log("%s seems uninterested" % names[0] if names.size() == 1 else "%s and %s aren't getting along" % [", ".join(names.slice(0, -1)), names[-1]])
 	for u in units:
 		if unit_seen(u.cell) == u:
-			overlay.float_text(u, Perception.EMOTE_MAD.capitalize() + "!", FOE)
+			overlay.float_emote(u, Perception.EMOTE_MAD)
 
 
 # u's bonds the leader makes out (Bonds.seen()), as the card and the sheet word them.
@@ -1842,7 +1842,7 @@ func _on_bond_shifted(a: Unit, c: Unit, was: int, now: int) -> void:
 		return
 	for u in [a, c]:
 		if unit_seen(u.cell) == u:
-			overlay.float_text(u, word.capitalize() + "!", FRIEND if now > 0 else FOE)
+			overlay.float_emote(u, word)
 
 
 func _on_unmasked(by: Unit, of: Variant, was: Read) -> void:
@@ -2252,7 +2252,7 @@ func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
 	if word:
 		text += ": %s looks %s" % ["it" if t == caster else _tag(t), word]
 		if unit_seen(t.cell) == t:
-			overlay.float_text(t, word.capitalize() + "!", FOE)
+			overlay.float_emote(t, word)
 	_log(text)
 
 
@@ -3285,13 +3285,13 @@ func _refresh_side() -> void:
 		b.custom_minimum_size.y = 14
 		b.clip_text = true
 		b.disabled = not u.is_alive()
-		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), u.hp, u.max_hp, "Leader" if u == command.leader else
+		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), "Leader" if u == command.leader else
 				"Party member: hears orders from %s" % _tiles(command.party_reach())]
 		b.pressed.connect(select.bind(u))
 		var hp := ProgressBar.new()
 		hp.show_percentage = false
-		hp.max_value = u.max_hp
-		hp.value = u.hp
+		hp.max_value = Perception.felt(u, u.max_hp)
+		hp.value = Perception.felt(u, u.hp)
 		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(hp)
 		hp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -3370,7 +3370,7 @@ func _info(u: Unit) -> Dictionary:
 					chips.append([String(t).capitalize(), MUTED])
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
-		var rows := [["HP", u.hp, u.max_hp, Unit.HP_COLOR]]
+		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 			rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 		if u.holds_energy(u.energy):
@@ -3668,7 +3668,7 @@ func _tip_text() -> String:
 
 func _unit_line(u: Unit) -> String:
 	if u == command.leader:
-		return "%s\nHP %d/%d" % [_name(u), u.hp, u.max_hp]
+		return "%s\nHP %d/%d" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp)]
 	var r := view(u)
 	var text: String = r.name if r.name else "Something"
 	if r.faction == null and r.hint:

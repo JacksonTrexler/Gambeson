@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://Skills/paranoia.tres" id="s_paranoia"]
 [ext_resource type="Resource" path="res://Skills/grievance.tres" id="s_grievance"]
 [ext_resource type="Resource" path="res://Skills/brain_drain.tres" id="s_brain_drain"]
+[ext_resource type="Resource" path="res://Skills/numbing.tres" id="s_numbing"]
+[ext_resource type="Resource" path="res://Skills/fogbank.tres" id="s_fogbank"]
 
 [sub_resource type="Resource" id="Branch_analysis_dialysis"]
 script = ExtResource("7_branch")
@@ -32,9 +34,17 @@ script = ExtResource("7_branch")
 skill = ExtResource("s_brainfog")
 after = Array[ExtResource("5_skill")]([ExtResource("s_hex")])
 
+[sub_resource type="Resource" id="Branch_fogbank"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_fogbank")
+
 [sub_resource type="Resource" id="Branch_brain_drain"]
 script = ExtResource("7_branch")
 skill = ExtResource("s_brain_drain")
+
+[sub_resource type="Resource" id="Branch_numbing"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_numbing")
 
 [sub_resource type="Resource" id="Branch_disturbance"]
 script = ExtResource("7_branch")
@@ -75,4 +85,4 @@ needs = 5
 script = ExtResource("6_root")
 name = "Elmon"
 tag = &"magical"
-branches = Array[ExtResource("7_branch")]([SubResource("Branch_analysis_dialysis"), SubResource("Branch_wauaw"), SubResource("Branch_brainfog"), SubResource("Branch_brain_drain"), SubResource("Branch_disturbance"), SubResource("Branch_paranoia"), SubResource("Branch_grievance"), SubResource("Branch_haluca"), SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_thesis_of_theseus")])
+branches = Array[ExtResource("7_branch")]([SubResource("Branch_analysis_dialysis"), SubResource("Branch_wauaw"), SubResource("Branch_brainfog"), SubResource("Branch_brain_drain"), SubResource("Branch_numbing"), SubResource("Branch_fogbank"), SubResource("Branch_disturbance"), SubResource("Branch_paranoia"), SubResource("Branch_grievance"), SubResource("Branch_haluca"), SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_thesis_of_theseus")])
