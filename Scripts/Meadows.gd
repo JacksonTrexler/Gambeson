@@ -119,6 +119,17 @@ func party() -> Array[Unit]:
 	return battle.members(battle.player.faction) if battle.player else ([] as Array[Unit])
 
 
+# The party's luck, averaged and rounded: what trims (or, unlucky, swells) a spawning group (Formation.count()).
+func party_luck() -> int:
+	var ps := party()
+	if ps.is_empty():
+		return 0
+	var sum := 0
+	for u in ps:
+		sum += u.luck
+	return roundi(float(sum) / ps.size())
+
+
 func alive_demons() -> int:
 	var n := battle.members(demons).size() if demons else 0
 	for s in squads:
@@ -181,7 +192,7 @@ func spawn(f: Formation) -> Array[Unit]:
 	var at: Variant = spot_for(f)
 	if at == null:
 		return out
-	var roster := f.roster(battle.difficulty)
+	var roster := f.roster(battle.difficulty, party_luck())
 	for i in roster.size():
 		var off: Vector2i = f.offsets[i] if i < f.offsets.size() else Vector2i(i % 3, i / 3)
 		var u := battle.summon(roster[i], demons, at + off, battle.player.faction if battle.player else null)  # out of the party's sight
@@ -199,7 +210,7 @@ func muster(f: Formation) -> Squad:
 	if at == null:
 		return null
 	_made += 1
-	var s := Squad.of(f, battle.difficulty, demons, at, StringName("%s %d" % [f.name, _made]))
+	var s := Squad.of(f, battle.difficulty, demons, at, StringName("%s %d" % [f.name, _made]), party_luck())
 	squads.append(s)
 	return s
 

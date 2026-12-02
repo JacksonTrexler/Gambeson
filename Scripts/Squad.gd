@@ -21,11 +21,11 @@ var exploded := false
 
 
 # A squad of formation f's roster at difficulty d (a harder area brings more: Formation.count()), under faction, at c.
-static func of(f: Formation, d: float, under: Faction, c: Vector2i, key: StringName) -> Squad:
+static func of(f: Formation, d: float, under: Faction, c: Vector2i, key: StringName, luck := 0) -> Squad:
 	var s := Squad.new()
 	s.name = f.name
 	s.faction = under
-	s.scenes = f.roster(d)
+	s.scenes = f.roster(d, luck)
 	s.offsets = f.offsets
 	s.cell = c
 	s.id = key

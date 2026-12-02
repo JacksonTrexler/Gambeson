@@ -292,3 +292,22 @@ func test_squads() -> void:
 	var forces := Memories.recalled(mb.player, Memories.FORCE)
 	ok(forces.any(func(f: Dictionary): return f.name == String(s.id) and f.count == 4), "Memories recalls a squad as one force: %s" % [forces])
 	m.free()
+
+
+# Spawn luck (F137, Tuning/spawn.tres): luck trims a group by at most 1 (unlucky adds, to the same limit); a group of challenge
+# seekers gains instead, never past most; the party's luck is what Meadows passes down.
+func test_spawn_luck() -> void:
+	var pack: Formation = load("res://Formations/dog_pack.tres")
+	var t := Formation.tuning()
+	ok(not pack.seeking() and pack.count(1.0) == 4 and pack.count(1.0, 1) == 4 and pack.count(1.0, 2) == 3 and pack.count(1.0, 40) == 3, "luck trims one at most: %d" % pack.count(1.0, 40))
+	ok(pack.count(1.0, -4) == 5 and pack.count(1.0, 0) == 4, "bad luck adds one at most")
+	ok(pack.count(0.5, 40) == pack.least, "never below its least")
+	t.seek_behaviours = [&"opportunistic"]  # dogs, for the test, seek a challenge
+	Formation._seeking.clear()
+	ok(pack.seeking() and pack.count(1.0, 40) == 5 and pack.count(2.0, 0) == 6, "seekers gain one instead of the luck cut, up to most")
+	t.seek_behaviours = [&"aggressive", &"brave", &"power_hungry"]
+	Formation._seeking.clear()
+	var m: Node = await meadows()
+	var md: Meadows = m.get_node("Battle/Meadows")
+	ok(md.party_luck() == roundi(md.party()[0].luck), "Meadows passes the party's luck")
+	m.free()
