@@ -88,11 +88,9 @@ const LINE_UP_MARGIN := 2.0  # tiles past its walk and a skill's reach a foe may
 const APPROACH_FAR := 3.0  # tiles past its walk a foe must stand for _approach() to take the nearest free tile beside it, unpriced: where it ends this turn is short of it either way
 const HUNT_FAR := 2.0  # tiles past its walk a hunt's goal must lie for it to head straight there (_hunt()), not by the tile beside it (_approach())
 const DRILL_MARGIN := 2.0  # tiles past its walk and its longest reach a drilling follower still reads units within (_drill())
-const HERD := 3  # like units (_kind()) a side must field, alive, to move as a herd on one plan a side turn (_herd_plan())
 const GROUP := 2  # like units (_kind()) a side must field, alive and in step (_in_step()), to share one target a side turn (_group_aim())
 const GROUPED := 4.0  # how much more a group member wants its group's target (_grouped()): as ORDERED, under a likely kill (KILL)
 const ALONE: Array[StringName] = [&"timid", &"flippant"]  # tempers that act alone, out of any group
-const COHESION := 3.0  # tiles a herd member may get ahead of its herd's centre toward the goal before it waits for the rest (_herd())
 
 
 # What u makes out of every other unit now.
@@ -349,6 +347,25 @@ static func _kind(u: Unit) -> Array:
 	return [u.faction, u.role, u.race]
 
 
+# What a herd is for a plan: a squad's units (Unit.squad, whatever their classes) when SwarmTuning.squad_herds, else its kind.
+static func _herd_kind(u: Unit) -> Array:
+	return [u.faction, u.squad] if u.squad != &"" and SwarmTuning.current().squad_herds else _kind(u)
+
+
+# A squad's commander: its member highest in charisma (the first of them), null for a herd of one kind.
+static func _commander(members: Array) -> Unit:
+	var best: Unit = null
+	for m: Unit in members:
+		if best == null or m.charisma > best.charisma:
+			best = m
+	return best
+
+
+# Whether a commander can still command: alive, not Downed, cc'd, held or Restless (a broken line of command: its squad takes its own turns).
+static func _commands(b: Battle, c: Unit) -> bool:
+	return c != null and c.is_alive() and c.dbno == null and not c.restless() and c.afflicted(&"cc").is_empty() and not b.held_by(c)
+
+
 # u's herd's plan this side turn, made once for all of its kind (_kind()) by the first of them to ask: its members (HERD or
 # more, alive), their centre, the foes its side can place (Battle.in_range() >= 1), the longest walk and reach of a member,
 # and its goal: the foe its side plainly sees within that walk and reach (plus COHESION) of the centre that is lowest in
@@ -360,21 +377,25 @@ static func _herd_plan(b: Battle, u: Unit) -> Dictionary:
 		var kinds := {}
 		for m: Unit in b.members(u.faction):
 			if m.is_alive():
-				kinds.get_or_add(_kind(m), []).append(m)
+				kinds.get_or_add(_herd_kind(m), []).append(m)
 		cache = {&"turn": b.turns_begun, &"side": u.faction, &"kinds": kinds, &"plans": {}}
 		b.set_meta(&"herds", cache)
-	var k := _kind(u)
+	var k := _herd_kind(u)
 	if not cache.plans.has(k):
-		cache.plans[k] = _plan(b, cache.kinds.get(k, []))
+		cache.plans[k] = _plan(b, cache.kinds.get(k, []), u.squad != &"" and SwarmTuning.current().squad_herds)
 	return cache.plans[k]
 
 
-static func _plan(b: Battle, members: Array) -> Dictionary:
-	if members.size() < HERD:
+static func _plan(b: Battle, members: Array, squad := false) -> Dictionary:
+	if members.size() < SwarmTuning.current().herd_min:
 		return {}
-	var rep: Unit = members[0]
+	var cmd: Unit = _commander(members) if squad else null  # a squad's commander sets the plan (its strategy, its eyes); a herd's first member stands for all
+	var rep: Unit = cmd if cmd else members[0]
 	var centre := Vector2.ZERO
 	var walk := rep.stat(&"movement") + _reach(b, rep)  # its kind's (they share a class), whether or not rep has walked yet
+	if squad:  # classes differ: the longest walk and reach of any
+		for m: Unit in members:
+			walk = maxf(walk, m.stat(&"movement") + _reach(b, m))
 	var key := &"hp" if &"weakest" in rep.strategy else &""
 	var magic := 0
 	for m: Unit in members:
@@ -396,7 +417,7 @@ static func _plan(b: Battle, members: Array) -> Dictionary:
 	var best := INF
 	for f: Faction in sides:
 		for t: Unit in b.ranks.lowest(b, f, key):  # lowest first: the first in the herd's reach is its pick from that side
-			if t.is_alive() and t in foes and centre.distance_to(Vector2(t.cell)) <= walk + COHESION and b.in_range(rep, t) == 2:
+			if t.is_alive() and t in foes and centre.distance_to(Vector2(t.cell)) <= walk + SwarmTuning.current().cohesion and b.in_range(rep, t) == 2:
 				if Ranks.value(t, key) < best:
 					best = Ranks.value(t, key)
 					target = t
@@ -416,7 +437,7 @@ static func _plan(b: Battle, members: Array) -> Dictionary:
 				goal = seen[t]
 	if goal == null:
 		return {}
-	return {&"members": members, &"centre": centre, &"foes": foes, &"walk": walk, &"target": target, &"goal": goal, &"key": key}
+	return {&"members": members, &"centre": centre, &"foes": foes, &"walk": walk, &"target": target, &"goal": goal, &"key": key, &"commander": cmd}
 
 
 # A herd member that can take its herd's plan (_herd_plan()) in place of a turn of its own: ordinary (_ordinary()), not hurt
@@ -426,15 +447,26 @@ static func _plan(b: Battle, members: Array) -> Dictionary:
 static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 	if not _ordinary(b, u) or not u.hunts.is_empty() or u.strategy.any(func(x: StringName): return x != &"weakest"):
 		return false
-	if u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or (u.last_hit_by != null and u.last_hit_by != u and u.last_hit_by.faction == u.faction):
+	var tune := SwarmTuning.current()
+	if u.hp < tune.low_hp_share * u.max_hp or (tune.hurt_breaks and u.hp < int(u.get_meta(&"calm_hp", u.max_hp))) or (u.last_hit_by != null and u.last_hit_by != u and u.last_hit_by.faction == u.faction):
 		return false
 	var p := _herd_plan(b, u)
 	if p.is_empty() or u not in p.members or (p.target != null and not p.target.is_alive()):  # its pick fell this turn: a turn of its own
 		return false
+	if p.commander != null and not _commands(b, p.commander):  # a broken line of command
+		return false
+	var threatened := false
 	for t: Unit in p.foes:
-		if t.is_alive() and Command.tiles(u.cell, t.cell) <= p.walk + 1.0:
-			return false
+		if t.is_alive():
+			var d := Command.tiles(u.cell, t.cell)
+			if d <= tune.adjacent:
+				return false  # a threat beside it
+			threatened = threatened or d <= p.walk + tune.alert_margin
+	var strike: bool = tune.strike_plan and p.target != null and Command.tiles(u.cell, p.target.cell) <= u.stat(&"movement") + _reach(b, u)
+	if threatened and not strike:
+		return false
 	plan.merge(p)
+	plan[&"strike"] = strike  # the herd's pick is within this member's walk and blow: it strikes it (assault()), no reads
 	return true
 
 
@@ -447,7 +479,10 @@ static func _herd(b: Battle, u: Unit, plan: Dictionary, log: Array[String]) -> v
 	var ahead := centre.distance_to(Vector2(goal)) - Vector2(u.cell).distance_to(Vector2(goal))
 	if plan.target:
 		u.set_meta(&"aim", plan.target)
-	if ahead > COHESION:
+		if plan.strike:
+			log.append_array(assault(b, [u] as Array[Unit], [plan.target] as Array[Unit]))
+			return
+	if ahead > SwarmTuning.current().cohesion:
 		log.append("%s waits for its herd" % u.name)
 		return
 	if not _rooted(b, u) and Command.tiles(u.cell, goal) > 1:

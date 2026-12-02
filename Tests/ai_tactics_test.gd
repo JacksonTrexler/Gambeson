@@ -1063,10 +1063,41 @@ func test_herds() -> void:
 	ok(" herds " not in " ".join(AI.act(b, h[1])), "hurt: a full turn, not the herd's")
 
 
+# Squads and the shortcut's exceptions (Tuning/swarm.tres; AI._herd_kind(), _commander(), _herded()): a squad's units of mixed
+# classes herd on one plan its commander (highest charisma) sets; low HP, a foe beside a member, a commander cc'd or fallen
+# (a broken line of command) each give a full turn; a member with the plan's pick in its own walk and blow strikes it, no reads.
+func test_squad_shortcuts() -> void:
+	var h := herd_of(nemes, 3)
+	h[2].role = load("res://Roles/mage.tres")  # a squad needn't share a class
+	for u in h:
+		u.squad = &"sq"
+		u.movement = 1
+	h[1].charisma = 16
+	stage(nemes, {h[0]: Vector2i(8, 2), h[1]: Vector2i(9, 3), h[2]: Vector2i(8, 4), v(1): Vector2i(0, 3)})
+	var plan := AI._herd_plan(b, h[0])
+	ok(plan.members.size() == 3 and plan.commander == h[1], "one plan for a mixed squad, its commander highest in charisma")
+	ok(AI._herded(b, h[0], {}), "a squad member herds")
+	var cases := {
+		"low HP": [func(): h[0].hp = 1, func(): h[0].hp = h[0].max_hp],
+		"a foe beside it": [func(): b.move(v(1), Vector2i(7, 2)), func(): b.move(v(1), Vector2i(0, 3))],
+		"a commander cc'd": [func(): h[1].afflict(cc_effect(), 2), func(): h[1].timed.clear()],
+	}
+	for why: String in cases:
+		cases[why][0].call()
+		ok(not AI._herded(b, h[0], {}), "a full turn: %s" % why)
+		cases[why][1].call()
+		ok(AI._herded(b, h[0], {}), "herded again after: %s" % why)
+	b.remove_meta(&"herds")  # a new plan from where they stand
+	var strikes := {}
+	stage(nemes, {h[0]: Vector2i(8, 2), h[1]: Vector2i(9, 3), h[2]: Vector2i(8, 4), v(1): Vector2i(6, 2)})
+	ok(AI._herded(b, h[0], strikes) and strikes.strike, "the pick in its walk and blow: it strikes it")
+
+
 # Groups (AI._group_aim(), _grouped(); docs/plans/w24-group.md): like units of a side in a fight share one target a side turn,
 # decided once by the first to act from the group's mean distance - so a member nearer another foe still goes for the group's -
 # a timid one acts alone, a lone unit has no group; HUD's order puts kin back to back; AI.assault() is the Assault seam.
 func test_groups() -> void:
+	SwarmTuning.current().strike_plan = false  # the group's aim is the full turn's rule; a herd's strike shortcut (test_squad_shortcuts) would take the pick instead
 	var h := herd_of(nemes, 5)
 	for u in h:
 		u.movement = 6
@@ -1096,6 +1127,7 @@ func test_groups() -> void:
 	var log := AI.assault(b, [a[1], a[0]] as Array[Unit], [v(1)] as Array[Unit])
 	ok(log.size() == 4 and log[0].begins_with(a[1].name + " moves") and " uses Strike on Villager1" in log[1] and log[2].begins_with(a[0].name + " moves") \
 			and " uses Strike on Villager1" in log[3] and v(1).hp < hp, "assault: each in order walks up and uses its leftmost attack (%s)" % [log])
+	SwarmTuning.current().strike_plan = true
 
 
 # Assault (Behaviours/assault.gd; docs/plans/w24-assault.md): rank + 1 picked allies, in pick order (more are dropped),

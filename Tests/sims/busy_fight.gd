@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Busy AI-vs-AI fights, timed (docs/plans/r-sims.md). Not in the suite. Run:
-#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [swarm=60] [debug]
+#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [squads] [swarm=60] [debug]
 # Each side fields N class units (a mix of the 12 classes, `skills` open skills each on their bar, level 1) on a 32 x 26 field,
 # 12 tiles apart with sight on; both sides see the others drawn up in the open, as a battle's start does. The sides play by the
 # AI (AI.act per unit, then end_turn) until one falls or `rounds`. Per fight size it prints the time of every unit's AI turn
@@ -25,6 +25,7 @@ const SLOWDOWN := 4.0  # target device = this machine's time x 4
 const TURN_BUDGET_MS := 200.0  # a unit's AI turn on the target before it shows: it plans in its own frame while the units before it walk and their numbers show (HUD._act_alone), and a 3-tile walk is 0.21 s (was 100 before a frame per unit; docs/plans/w13-aifast.md)
 const SIDE_BUDGET_MS := 1000.0  # a side's end_turn, a whole round of AI turns, or a side's stare (nothing showing) on the target, before it reads as a freeze
 const PARTY := 5
+const SQUAD := 10  # squads: units to a squad
 const LEADER_CHA := 14  # mod +2: high (Command.skilled()), a skilled leader (AI._calm())
 const SHOWN := 0.9  # s a used skill's number shows (Overlay.float_text)
 const STEP := 0.07  # s a tile of walking shows (Overlay.STEP_TIME)
@@ -41,6 +42,7 @@ var _first: Test = null  # named first: scripts load in the order ai_sim's `exte
 var _debug := false
 var _lead := false
 var _swarm := 0  # swarm=M: Lancin's rats
+var _squads := false  # squads: each side's units in squads of SQUAD (Unit.squad), mixed classes, one plan a turn (AI._herd_plan)
 var _fails: Array[String] = []
 var _windowed := DisplayServer.get_name() != "headless"
 
@@ -49,6 +51,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	_debug = "debug" in args
 	_lead = "lead" in args
+	_squads = "squads" in args
 	var n := 2
 	var rounds := 10
 	var skills := 4
@@ -110,6 +113,8 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 				var role: Resource = load("res://Roles/%s.tres" % ROLES[(i + (3 if s[0] == f.nemes else 0)) % ROLES.size()])
 				var c := Vector2i(s[1] + i / 5, 2 + (i % 5) * 4) if not _lead else Vector2i(s[1] + i % PARTY % 3, 2 + i / PARTY * 4 + i % PARTY / 3)  # lead: each party in a 3 x 2 block
 				var u: Unit = f.add(s[0], role, c, "%s%d" % [s[0].name.left(1), i], skills)
+				if _squads:
+					u.squad = StringName("%ssq%d" % [s[0].name.left(1), i / SQUAD])
 				if _lead and i % PARTY == 0:
 					u.charisma = LEADER_CHA
 					head = u
