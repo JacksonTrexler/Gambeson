@@ -2406,13 +2406,13 @@ func _hurt_colour(u: Unit) -> Color:
 	return Tags.color(t) if t else FOE
 
 
-# A hit or heal of `n` on u as the viewing unit judges it (Perception.judge(), F121): its own as it is, another's lighter the poorer its
+# A hit or heal of `n` on u as the viewing unit judges it (Perception.judged_step(), F121): its own as it is, another's cruder the poorer its
 # wis and cha (its information), never under 1 for something that happened.
 func _judged(u: Unit, n: int) -> int:
 	var o := eyes()
 	if o == null or not is_instance_valid(o):
 		return n
-	return maxi(1, roundi(Perception.judge(o, float(n), o == u)))
+	return n if o == u else maxi(1, Perception.judged(n, Perception.judged_step(o, u.max_hp)))  # as it reads another's HP (Perception.unit)
 
 
 func _on_hp(was: int, now: int, u: Unit) -> void:

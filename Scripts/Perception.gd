@@ -178,7 +178,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	if shown.call(3, 99):
 		r.effects.assign(t.timed.keys())
 		if o != t and r.effects.size() > 0:
-			r.effects = r.effects.slice(0, floori(r.effects.size() * clampf(judge(o, 1.0), 0.0, 1.0)))  # it makes out only so many of them (they still read as "something's on it")
+			r.effects = r.effects.slice(0, roundi(r.effects.size() * clampf(judge(o, 1.0), 0.0, 1.0)))  # it makes out only so many of them (they still read as "something's on it")
 		r.suspects = t.suspicion.duplicate()
 	if r.deceived:
 		_lie(b, o, t, r, p)
@@ -713,7 +713,7 @@ static func judge(o: Unit, amount: float, own := false) -> float:
 # The step o reads another unit's HP in (F121): 1 (exact) at full judgement, up to a quarter of `max_hp` at none: the less it judges,
 # the coarser (quartiles of its health). judged() rounds a number to it.
 static func judged_step(o: Unit, max_hp: int) -> int:
-	return 1 + roundi((1.0 - clampf(judge(o, 1.0), 0.0, 1.0)) * max_hp / 4.0)
+	return 1 + roundi(pow(1.0 - clampf(judge(o, 1.0), 0.0, 1.0), 2.0) * max_hp / 4.0)  # squared: an average unit reads exactly, only a poor one is crude (a guess)
 
 
 static func judged(n: int, step: int) -> int:
