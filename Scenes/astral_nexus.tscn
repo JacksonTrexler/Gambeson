@@ -38,6 +38,8 @@ script = ExtResource("4_camera")
 
 [node name="Battle" type="Node2D" parent="."]
 script = ExtResource("1_battle")
+gloom = 1.3
+haze = 1.5
 spawns = Dictionary[ExtResource("8_faction"), Vector2i]({ExtResource("6_lancin"): Vector2i(1, 8), ExtResource("7_nemes"): Vector2i(1, 8)})
 
 [node name="Map" type="TileMapLayer" parent="Battle"]

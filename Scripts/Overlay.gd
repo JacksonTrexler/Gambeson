@@ -335,7 +335,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	if rect != _fog_rect or _fog_img == null:
 		_fog_rect = rect
 		_fog_img = Image.create(maxi(rect.size.x, 1), maxi(rect.size.y, 1), false, Image.FORMAT_LA8)
-		_fog_img.fill(Color(0, 0, 0, FOG_UNSEEN))
+		_fog_img.fill(Color(0, 0, 0, minf(FOG_UNSEEN * b.gloom, 1.0)))
 		for c: Vector2i in seen:
 			_fog_px(c, FOG_EXPLORED)
 		_fog_clear.clear()
@@ -558,7 +558,7 @@ func _weather(b: Battle) -> void:
 		else:  # no fog of war: one wash over the whole used rect, not a loop over its cells
 			var r := b.map.get_used_rect()
 			var area := Rect2(_rect(r.position, 0).position, Vector2(r.size) * TILE)
-			draw_rect(area, Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(Vector2i(-99999, -99999)), HAZE_MAX)))
+			draw_rect(area, Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(Vector2i(-99999, -99999)) * b.haze, minf(HAZE_MAX * b.haze, 1.0))))
 	for c in cells:
 		if not _sighted(c):
 			continue
@@ -575,8 +575,8 @@ func weather_shade(b: Battle, c: Vector2i) -> Color:
 		if z.kind == &"dark" and not z.allied:
 			dark = maxi(dark, z.levels.get(c, 0))
 	if dark > 0:
-		return Color(0, 0, 0, minf(DARK_SHADE * dark, DARK_MAX))
-	return Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(c), HAZE_MAX))
+		return Color(0, 0, 0, minf(DARK_SHADE * dark * b.gloom, minf(DARK_MAX * b.gloom, 1.0)))
+	return Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(c) * b.haze, minf(HAZE_MAX * b.haze, 1.0)))
 
 
 func _layers(b: Battle) -> void:
