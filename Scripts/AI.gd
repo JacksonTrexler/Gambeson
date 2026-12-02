@@ -204,7 +204,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			if not (u.tempered(&"power_hungry") and _feed(b, u, reads, log, true)) and not rooted:
 				_skirt(b, u, reads, log)
 			return log
-		if temper == &"opportunist" and not rooted and _opportunist(b, u, reads, log):
+		if temper == &"opportunistic" and not rooted and _opportunist(b, u, reads, log):
 			return log
 		_channel(b, u, reads, log)
 		if u.channel and u.channel.turns > 0 and not u.channel.skill.behaviours.any(func(x: Behaviour): return x.senses()):  # still holding one it began before (Clairvoyance isn't held: it acts on what it sensed): moving or acting would end it (Battle.end_turn())
@@ -1359,7 +1359,7 @@ static func _opportunist(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log:
 		did = true
 	if did:
 		return true
-	var allowed := floori(bold * Bio.param(u.bio, &"opportunist", &"risk", Bio.tuning().opportunist_risk))
+	var allowed := floori(bold * Bio.param(u.bio, &"opportunistic", &"risk", Bio.tuning().opportunist_risk))
 	var reach := ceili(u.move_left()) + 1
 	for t: Unit in foes:
 		var r: Read = reads[t]
