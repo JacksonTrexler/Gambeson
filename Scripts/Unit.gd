@@ -24,11 +24,15 @@ const CORE: Array[StringName] = [&"strength", &"dexterity", &"constitution", &"i
 		&"wisdom", &"charisma", &"movement", &"reach", &"size"]
 const BASE_AP := 10.0
 const REAR_EDGE := 1  # Defense an attack from behind takes off its target: +1 to hit (defense(), side_of())
-const GENERAL_TREES: Array[SkillTab] = [preload("res://Trees/general.tres"), preload("res://Trees/general_martial.tres"),
-		preload("res://Trees/general_specialist.tres"), preload("res://Trees/general_caster.tres"),
-		preload("res://Trees/general_student.tres"), preload("res://Trees/general_journeyman.tres"),
-		preload("res://Trees/general_scout.tres"),
-		preload("res://Trees/general_dancer.tres")]  # the general trees, on the far right of the skills screen (general_trees())
+# The general trees, on the far right of the skills screen (general_trees()). Loaded on first use, not by a
+# class-level preload: a preload here made Unit.gd's compile load the trees, their skills and Behaviour.gd,
+# which needs Unit back - a cycle that left ~18 skills unloadable (Behaviour.gd "non-existent").
+static var _general_trees: Array[SkillTab] = []
+static func general_tree_list() -> Array[SkillTab]:
+	if _general_trees.is_empty():
+		for n in ['general', 'general_martial', 'general_specialist', 'general_caster', 'general_student', 'general_journeyman', 'general_scout', 'general_dancer']:
+			_general_trees.append(load("res://Trees/" + n + ".tres"))
+	return _general_trees
 const POSTURES: Array[StringName] = [&"offensive", &"supportive", &"defensive"]  # how a skill can be used (Skill.serves())
 const FURY_MOD := -5  # the mod of a stat of 1: a mental stat under Mindless Fury (mod())
 const MENTAL: Array[StringName] = [&"intelligence", &"wisdom", &"charisma"]  # the stats of mental checks (bracing)
@@ -1769,7 +1773,7 @@ func missing(s: Skill) -> String:
 			if x.skill != s and x.skill.exclusive == s.exclusive and x.rank > 0:
 				return "Not with %s" % x.skill.name
 	var gtier := -1
-	for g in GENERAL_TREES:
+	for g in general_tree_list():
 		gtier = g.tier_of(s)
 		if gtier >= 0:
 			break
@@ -3783,7 +3787,7 @@ func opened(r: Reserve) -> int:
 func tier(s: Skill) -> int:
 	var t := role.tier(s) if role else -1
 	if t < 0:
-		for g in GENERAL_TREES:
+		for g in general_tree_list():
 			t = g.tier_of(s)
 			if t >= 0:
 				break
@@ -3794,7 +3798,7 @@ func tier(s: Skill) -> int:
 # those its class gets (Role.general), and those a skill of its opens (Martialist, Thaumaturgist).
 func general_trees() -> Array[SkillTab]:
 	var out: Array[SkillTab] = []
-	for g in GENERAL_TREES:
+	for g in general_tree_list():
 		var k := g.key()
 		if k == &"" or (role and k in role.general) or k in trees_granted or _opener(k) != null or (g.grant and _flex_key(g) in picked):
 			out.append(g)
@@ -3804,7 +3808,7 @@ func general_trees() -> Array[SkillTab]:
 # Opens a general tree to it that its class doesn't (SkillTab.grant: Student, Journeyman): what an adventure's reward
 # or a flex choice calls. False if it has it already or no general tree has that key.
 func grant_tree(key: StringName) -> bool:
-	if key in trees_granted or not GENERAL_TREES.any(func(g: SkillTab): return g.grant == key):
+	if key in trees_granted or not general_tree_list().any(func(g: SkillTab): return g.grant == key):
 		return false
 	trees_granted.append(key)
 	return true
@@ -3827,7 +3831,7 @@ func flex_slots() -> int:
 func flex_options() -> Array[SkillTab]:
 	var out: Array[SkillTab] = []
 	var jack := has_tag(&"jack")
-	for g in GENERAL_TREES:
+	for g in general_tree_list():
 		if g.grant and not (role and g.grant in role.general) and g.grant not in trees_granted and (jack or (role and g.grant in role.flex)):
 			out.append(g)
 	return out
@@ -3891,7 +3895,7 @@ func inverted() -> bool:
 # The flex trees an inverted page sells it: every general tree with a grant key its class hasn't natively.
 func invert_options() -> Array[SkillTab]:
 	var out: Array[SkillTab] = []
-	for g in GENERAL_TREES:
+	for g in general_tree_list():
 		if g.grant and not (role and g.grant in role.general) and g.grant not in trees_granted:
 			out.append(g)
 	return out

@@ -13,4 +13,9 @@ OUT=$($H/t.sh $W); echo "$OUT" | tail -15
 echo "$OUT" | grep -q " checks, 0 failed" || { echo "SUITE DID NOT PASS (no '0 failed' line)"; exit 1; }
 godot --path . --quit-after 120 > $L/launch-$N.log 2>&1
 grep -E "ERROR|SCRIPT ERROR" $L/launch-$N.log | grep -v "resources still in use at exit" | head -5
+# a script cycle leaves skills unloadable without failing the suite: any load or parse error fails the launch
+if grep -qE "Failed loading resource|Parse Error" $L/launch-$N.log; then
+  echo "LAUNCH FAILED: load errors in the launch log:"; grep -E "Failed loading resource|Parse Error" $L/launch-$N.log | sort -u | head -5
+  echo "check FAILED (launch)"; exit 1
+fi
 echo "launch done"

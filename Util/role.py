@@ -341,7 +341,7 @@ def _set_keys(text, prop, keys, after="general"):  # writes a Role's Array[Strin
 
 def flex(a):
     """A flex tree (a background, profession, hobby): a general tab with a grant key (SkillTab.grant) over a root of
-    existing skills at set tiers, its base-stat floors (SkillTab.needs), listed in Unit.GENERAL_TREES; a class's own
+    existing skills at set tiers, its base-stat floors (SkillTab.needs), listed in Unit.general_tree_list(); a class's own
     general tree (--native: Role.general) and a flex option levelling others offers (--offer: Role.flex)."""
     tid = a.id
     re.fullmatch(r"[a-z][a-z0-9_]*", tid) or die("the id is a file name: lower_snake")
@@ -373,9 +373,11 @@ def flex(a):
     write(root, d.text(), a.dry_run)
     write(tab, t.text(), a.dry_run)
     u = read(UNIT_GD)
-    m = re.search(r"^const GENERAL_TREES: Array\[SkillTab\] = \[.*?\]", u, re.M | re.S) or die("Unit.gd: no GENERAL_TREES")
-    if 'res://%s"' % tab not in m.group(0):
-        u = u[:m.end() - 1] + ',\n\t\tpreload("res://%s")]' % tab + u[m.end():]
+    m = re.search(r"for n in \[[^\]]*\]:\n\t\t\t_general_trees", u) or die("Unit.gd: no general_tree_list()")
+    name = tab.split("/")[-1][:-len(".tres")]
+    if "'%s'" % name not in m.group(0):
+        i = m.group(0).index("]")
+        u = u[:m.start() + i] + ", '%s'" % name + u[m.start() + i:]
         write(UNIT_GD, u, a.dry_run)
     return _wire(a, tid)
 
@@ -430,8 +432,8 @@ def check(_a=None):
         g = re.search(r'^grant = &"([^"]+)"', text, re.M)
         if 'kind = "General"' in text and g:
             grants.add(g.group(1))
-        if 'kind = "General"' in text and 'res://%s"' % p not in unit:
-            problems.append("%s: a general tree not in Unit.GENERAL_TREES (role.py flex adds it)" % p)
+        if 'kind = "General"' in text and "'%s'" % p.split("/")[-1][:-len(".tres")] not in unit:
+            problems.append("%s: a general tree not in Unit.general_tree_list() (role.py flex adds it)" % p)
     for p in files("Roles", ".tres"):
         for k in _keys(read(p), "flex"):
             k in grants or problems.append("%s: flex %s names no general tree's grant (SkillTab.grant)" % (p, k))

@@ -97,7 +97,7 @@ func trees() -> Array[SkillTab]:
 	own.center = center
 	for x in innate:
 		if x and x.skill and x.skill not in own.core and x.skill not in shared and not all_tabs().any(func(t: SkillTab): return t.offers(x.skill)) \
-				and not Unit.GENERAL_TREES.any(func(g: SkillTab): return g.offers(x.skill)):  # Strike is the General tree's
+				and not Unit.general_tree_list().any(func(g: SkillTab): return g.offers(x.skill)):  # Strike is the General tree's
 			own.core.append(x.skill)
 	for s in core + options:  # a class without a tree: its options, by tier
 		if s and s not in own.core:
