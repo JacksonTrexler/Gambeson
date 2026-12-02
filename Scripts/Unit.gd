@@ -5467,10 +5467,12 @@ func see_reach(r: float) -> void:
 
 # How much a unit takes in (docs/plans/w28-info-table.md): the mean of its int, wis and cha, or with `lead` that
 # one stat (what the read leans on: int to understand, wis to perceive), plus its `information` effects (Effect
-# stat; Brainfog, Numbed take from it). Never below 0. Read against Difficulty.ability() levels.
+# stat; Brainfog, Numbed take from it; Brainfog, tagged so, no lower than emote-reading). Never below 0. Read against Difficulty.ability() levels.
 func information(lead: StringName = &"") -> float:
 	var base := stat(lead) if lead != &"" else (stat(&"intelligence") + stat(&"wisdom") + stat(&"charisma")) / 3.0
-	return maxf(0.0, base + stat(&"information"))
+	var level := maxf(0.0, base + stat(&"information"))
+	var fog := stat(&"information", [&"brainfog"]) - stat(&"information")  # Brainfog's: it can't take it below emote-reading
+	return level if fog >= 0.0 else maxf(level + fog, minf(level, float(Difficulty.ability_at(Perception.EMOTE_LEVEL))))
 
 
 # Whether a viewer reads which way a unit faces: wisdom at HEADING_SIGHT.
