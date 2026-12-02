@@ -2,7 +2,7 @@
 
 Open questions to the user only. Decided rules: `requirements.md` (the short list) and `docs/done/rules.md` (with the numbers). What is built: `completed.md` and `docs/done/`. What a builder can do without you: `docs/queue.md`. Every call ever made (?57 to ?184) and the user's annotations on them: `docs/agents/todo-archive-2026-11-19.md`, each also in its `docs/todo/`, `docs/done/` or `docs/plans/` file. The user's answers, verbatim: `docs/agents/answers-*.md`.
 
-Questions are numbered across all the files; the next is 446. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
+Questions are numbered across all the files; the next is 452. A builder's call goes in as a numbered line under "Built on judgement" (what it is, the date, the user's words it answers, the files holding the detail, names to review). When you answer, say so on the line and move the rule to `requirements.md` and `docs/done/rules.md`. In progress: none (see `docs/queue.md`).
 
 Everything under "Open" is optional: where you say nothing, the call stays as built and no card in `docs/queue.md` waits on it. Ordered by how much an answer unblocks.
 
@@ -40,6 +40,7 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 30. **Wave 26, second half (2026-11-29, ?415, ?416):** the AI prices Hypervigilance and drops the hunted bonus on a worthless skill (?415); a party-screen tie row and an emote for a dampened bond (?416). Open reading in `follow-up.md` F128.
 31. **Wave 27 (2026-11-30, ?417 to ?421):** hybrid checks (?417); Brain Drain (?418); the three fog looks (?419); the unrestricted targeting key and falling through void (?420); temper parameters (?421). Open readings in `follow-up.md` F129 to F132.
 32. **Wave 28 (2026-12-01, ?422 to ?445):** the information table and Numbing (?422, ?424); the Generator rename (?423); the blur band and Fireball (?425); the Brainfog tile and Fogbank ?? (?426); emote symbols (?427); Evade, Evasive Technique, the dex dodge, Limbo and Blade Dance (?428, ?430); Rest Efficiency and Hypervigilance (?429); hybrid adoption (?431); Meadows Dogs, Opportunist and memories (?432); fog gloom and haze (?433); recalls of places and forces (?434); the temper tuning resource (?435); squads (?436); judged HP, effects and pop-ups, near misses, remembered harm and forces wired into play (?437 to ?445). Real questions for you: Brainfog curse vs Fogbank name (F133, ?426); resting HP rate (F134, ?429); dex-dodge forecast and HUD (F135, ?430); the Opportunist name clash (F136, ?432); squad size by luck (F137, ?436).
+33. **Wave 29 (2026-12-02, ?446 to ?451):** resting heals HP from con (?446); the Opportunistic temper rename (?447); the dex dodge in the forecast (?448); spawn luck (?449); short and long memory tiers (?450); swarm shortcuts (?451). Real questions for you: the AI ignores the dodge (F140); a predator tag (F141); memory constants (F142); swarm gain, squad outcome drift and no commander promotion (F143).
 
 ## Built on judgement, open for review (newest last; append here)
 
@@ -308,6 +309,12 @@ Everything under "Open" is optional: where you say nothing, the call stays as bu
 - 443 Remembered harm costs dread (w28-wire-judge) (2026-12-01): `SUSPECT_TILES` 3, ignored once seen. Detail: `docs/todo/systems.md`.
 - 444 Remembered-force pull (w28-wire-judge) (2026-12-01): Only `AI._approach`; bold drawn, timid repelled, 6 tiles up to 2. Detail: `docs/todo/systems.md`.
 - 445 Wave 28 wiring, not done (w28-wire-judge) (2026-12-01): No HUD recall of condition; no map declares Locales or squads (F139). Detail: `docs/todo/systems.md`.
+- 446 Resting heals HP (w29-rest-hp) (w29-rest-hp) (2026-12-02): Answers F134. `Tuning/rest.tres`: 1% max HP at con mod 0, +0.5% a mod, cap 5%; rest x Rest Efficiency. Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-rest-hp.md`.
+- 447 Names: Opportunistic temper (w29-names) (w29-names) (2026-12-02): Answers F133, F136. Temper id opportunist to opportunistic; names left alone (tiles, skills, effects may share one). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-names.md`.
+- 448 Dex dodge in the forecast (w29-forecast-dodge) (w29-forecast-dodge) (2026-12-02): Answers F135. `Battle.dodge_stakes`, `seen` flag on odds, read by `Perception.judge`; AI unaware; no HUD marker (F140). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-forecast-dodge.md`.
+- 449 Spawn luck (w29-spawn-luck) (w29-spawn-luck) (2026-12-02): Answers F137. `Tuning/spawn.tres`: 0.25 a luck point, cap 1, unlucky adds, seekers (predator) raised (F141). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-spawn-luck.md`.
+- 450 Memory tiers (w29-memory-tiers) (w29-memory-tiers) (2026-12-02): Answers the 2026-12-02 memory note. `Unit.long_recalls`, 5x slots, settle on rest, `Tuning/memory.tres` (F142). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-memory-tiers.md`.
+- 451 Swarm shortcuts (w29-swarm-shortcuts) (w29-swarm-shortcuts) (2026-12-02): Answers the 2026-12-02 swarm note. `Tuning/swarm.tres`: commander = highest cha, herd breaks, strike shortcut; AI turn 35.1 to 30.7 ms in squads (F143). Detail: `docs/todo/systems.md`. Plan: `docs/plans/w29-swarm-shortcuts.md`.
 
 ## Files
 
