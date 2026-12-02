@@ -163,14 +163,35 @@ func test_look_over() -> void:
 func test_temper_rank() -> void:
 	var x := bio(&"flippant")
 	x.also = [&"power_hungry", &"vindictive"] as Array[StringName]
-	ok(is_equal_approx(Bio.param(x, &"flippant", &"harm", Bio.FLIPPANT), 0.18) and is_equal_approx(Bio.param(null, &"flippant", &"harm", 0.18), 0.18), "rank 1 keeps the default")
+	ok(is_equal_approx(Bio.param(x, &"flippant", &"harm", Bio.tuning().flippant), 0.18) and is_equal_approx(Bio.param(null, &"flippant", &"harm", 0.18), 0.18), "rank 1 keeps the default")
 	x.ranks = {&"flippant": 3, &"power_hungry": 3, &"vindictive": 3}
 	var u: Unit = load("res://Scenes/villager.tscn").instantiate()
 	u.bio = x
 	b.get_node("Units").add_child(u)
-	u.damage(ceili(u.max_hp * Bio.FLIPPANT))
-	ok(u.temper() == &"flippant", "rank 3 flippant takes more than 18%% before it turns (%.2f)" % Bio.param(x, &"flippant", &"harm", Bio.FLIPPANT))
+	u.damage(ceili(u.max_hp * Bio.tuning().flippant))
+	ok(u.temper() == &"flippant", "rank 3 flippant takes more than 18%% before it turns (%.2f)" % Bio.param(x, &"flippant", &"harm", Bio.tuning().flippant))
 	ok(Bio.param(x, &"power_hungry", &"feed", AI.FEED) < AI.FEED and Bio.param(x, &"vindictive", &"grudge", AI.GRUDGE) > AI.GRUDGE, "rank 3: hungrier (lower feed bar), grudge weightier")
+
+
+# The temper numbers are one resource (Tuning/temper.tres), editable live in the Inspector or Remote tree: a change takes effect at once.
+func test_tuning_live() -> void:
+	var t := Bio.tuning()
+	var was := t.flippant
+	var x := bio(&"flippant")
+	var u: Unit = load("res://Scenes/villager.tscn").instantiate()
+	u.bio = x
+	b.get_node("Units").add_child(u)
+	t.flippant = 0.5
+	u.damage(ceili(u.max_hp * 0.2))
+	ok(u.temper() == &"flippant" and is_equal_approx(Bio.param(x, &"flippant", &"harm", t.flippant), 0.5), "flippant raised to 50%%: 20%% lost, still skirting")
+	t.flippant = 0.1
+	ok(u.temper() != &"flippant", "lowered to 10%%: it has turned")
+	t.flippant = was
+	var ws: float = t.steps[&"feed"]
+	x.ranks = {&"power_hungry": 3}
+	t.steps[&"feed"] = -0.4
+	ok(is_equal_approx(Bio.param(x, &"power_hungry", &"feed", 0.25), 0.25 * 0.2), "a step edited live moves a rank 3 number")
+	t.steps[&"feed"] = ws
 
 
 func test_vindictive_grudge() -> void:

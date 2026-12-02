@@ -2604,7 +2604,7 @@ func conspiring() -> int:
 func temper() -> StringName:
 	if keeper and partner():
 		return &"coordinated"
-	if bio and bio.behaviour == &"flippant" and harmed >= Bio.param(bio, &"flippant", &"harm", Bio.FLIPPANT) * max_hp:
+	if bio and bio.behaviour == &"flippant" and harmed >= Bio.param(bio, &"flippant", &"harm", Bio.tuning().flippant) * max_hp:
 		return &"aggressive"  # punished for it: it presses now, for the rest of the fight
 	if bio and bio.behaviour:
 		return bio.behaviour

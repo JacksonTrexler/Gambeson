@@ -17,7 +17,7 @@ extends Resource
 #               Field Training does, its own temper set aside (Unit.partner(), AI._coordinate()); loyal goes for whom its leader
 #               (or keeper) goes for and whoever last struck it, and keeps up with it (AI._orders());
 #               opportunist keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer
-#               it has lived (OPPORTUNIST, AI._opportunist()); it also grants a Curious persona and trickery (GRANTS, Unit.stat()).
+#               it has lived (Tuning/temper.tres, AI._opportunist()); it also grants a Curious persona and trickery (GRANTS, Unit.stat()).
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
 #   appearance  what it looks like at a glance (Soldier, Knight, Caster): who can't make out its class
@@ -35,7 +35,6 @@ extends Resource
 
 const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunist"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
-const FLIPPANT := 0.18  # the share of its max HP a flippant unit loses in a fight before it turns aggressive (Unit.temper())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
 	&"helpful": "heals the wounded", &"stoic": "holds, strikes what comes", &"vindictive": "goes after whoever hurt it or its own",
@@ -44,10 +43,9 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back",
 	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it",
 	&"opportunist": "keeps out of reach, dashes in for a safe kill, bolder with age"}
-# Opportunist's numbers (AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
+# Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.
-const OPPORTUNIST := {start = 0.25, grow = 0.1, risk = 3.0}
 # What a temper gives a unit as stats: the most of each, never added to what it has from elsewhere (Unit.stat()). Opportunist: 1 persona
 # and 1 trickery, so a Curious look (Unit.shows_vibe) fools those it meets once.
 const GRANTS := {&"opportunist": {&"persona": 1.0, &"trickery": 1.0}}
@@ -56,9 +54,8 @@ const GRANT_STATS: Array[StringName] = [&"persona", &"trickery"]  # every stat a
 # can't read the level (AI._level()). Unlisted: as strong as itself.
 const STANDING := {"knight": 2, "soldier": 1, "brute": 1, "beast": 1, "caster": 0, "scout": 0, "tradefolk": -1, "everyman": -1}
 # What an adjective makes an observer guess: aura (as Unit.aura, -2 ominous .. +2 benevolent) where it
-# How much a temper's rank moves each of its numbers, a share of the default per rank above 1: value = default * (1 + step * (rank - 1)).
-# Keyed by the number's name; the defaults live beside the rule that reads them (AI.FEED, AI.GRUDGE, FLIPPANT). The template for balancing.
-const STEPS := {&"harm": 0.25, &"feed": -0.2, &"hunger": 0.25, &"grudge": 0.25, &"grudged": 0.25, &"grudges": 0.34, &"grow": 0.25}
+# A temper's rank steps, its flippant share and Opportunist's numbers live in Tuning/temper.tres (TemperTuning): tweak them there or live in the Remote tree.
+static var _tuning: TemperTuning
 # can't read one, standing (levels, on top of the appearance's), hurt (taken for bloodied).
 const ADJECTIVES := {
 	"beautiful": {aura = 1}, "precious": {aura = 1}, "radiant": {aura = 1},
@@ -68,7 +65,7 @@ const ADJECTIVES := {
 
 @export var behaviour := &""  # one of BEHAVIOURS; empty: none in particular (Unit.behaviour's specials still apply)
 @export var also: Array[StringName] = []  # more of BEHAVIOURS, beside `behaviour` (Unit.tempered())
-@export var ranks: Dictionary[StringName, int] = {}  # temper -> rank (default 1): scales that temper's numbers (param(), STEPS)
+@export var ranks: Dictionary[StringName, int] = {}  # temper -> rank (default 1): scales that temper's numbers (param(), TemperTuning.steps)
 @export var appearance := ""  # "Knight"; empty: its class's noun (Role.noun)
 @export var adjectives: Array[String] = []  # "Beautiful", "Horrific", "Injured", "Repulsive"
 @export var properties: Array[Property] = []  # Properties/*.tres: Aquatic, Energized, Radiant, Rotting
@@ -99,10 +96,16 @@ static func holds(b: Bio, t: Dictionary) -> bool:
 	return true
 
 
-# The number `key` of temper t for bio b (null: rank 1), its default `base` scaled by the temper's rank (STEPS), never below 0.
+static func tuning() -> TemperTuning:
+	if _tuning == null:
+		_tuning = load("res://Tuning/temper.tres")
+	return _tuning
+
+
+# The number `key` of temper t for bio b (null: rank 1), its default `base` scaled by the temper's rank (tuning().steps), never below 0.
 static func param(b: Bio, t: StringName, key: StringName, base: float) -> float:
 	var rank: int = b.ranks.get(t, 1) if b else 1
-	return maxf(base * (1.0 + STEPS.get(key, 0.0) * (rank - 1)), 0.0)
+	return maxf(base * (1.0 + tuning().steps.get(key, 0.0) * (rank - 1)), 0.0)
 
 
 # A copy of b (a scene's bio is shared among its units; null: a fresh one) with tweak t on it: a behaviour is its lead temper if it
@@ -222,7 +225,7 @@ static func line(t: Unit, r: Read = null) -> String:
 
 # How bold an opportunist is after `lived` of its side's turns: its START and then GROW a turn (rank-scaled), to 1.
 static func boldness(b: Bio, lived: int) -> float:
-	return clampf(param(b, &"opportunist", &"start", OPPORTUNIST.start) + param(b, &"opportunist", &"grow", OPPORTUNIST.grow) * lived, 0.0, 1.0)
+	return clampf(param(b, &"opportunist", &"start", tuning().opportunist_start) + param(b, &"opportunist", &"grow", tuning().opportunist_grow) * lived, 0.0, 1.0)
 
 
 # The most stat s is granted by temper t, as a unit's bio sets them (GRANTS): its lead temper's and the ones beside it. 0: none.
