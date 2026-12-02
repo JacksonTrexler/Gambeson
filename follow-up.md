@@ -953,23 +953,24 @@ Answered 2026-12-01: built as ?434 (recalls: places by wis + int mod, forces by 
 
 **F133. Brainfog the curse or Fogbank the skill (wave 28; see ?426).** The tile is "Brainfog" as you named it, but the Elmon curse already has that name, so the skill that lays the tile is "Fogbank ??". Rename the old curse to free the name, or keep Fogbank? Best guess: keep.
 Ref: `Skills/fogbank.tres`, `Skills/brainfog.tres`, `docs/plans/w28-brainfog.md`.
-Answer: ____
+Answer: Tiles, skills, effects can have the same string name, I'd imagine that'd come up quite a lot for effects that create tiles.
 
 **F134. Resting heals HP? (wave 28; see ?429).** Resting never healed HP, so Rest Efficiency only moves Energy and recovery. The path is built (`Vigil.REST_HP`, default 0); 5% a rest broke two tests (idle units healed). Should resting heal HP, and at what rate? Best guess: keep off.
 Ref: `Scripts/Vigil.gd`, `docs/plans/w28-hypervigilance-rest.md`.
-Answer: ____
+Answer: Yes resting does recover HP based on con / max HP %, usually a small amount, as natural regeneration.
 
 **F135. Dex dodge in the forecast (wave 28; see ?430).** The dodge (an armor dex miss turned into an Evade) is not in the forecast, HUD odds or the AI, and has no marker. Show it, or leave it as a surprise? Best guess: keep; add a forecast note later.
 Ref: `Battle._dex_dodge`, `docs/plans/w28-dex-dodge.md`.
-Answer: ____
+Answer: account for it, dependent on a unit's evalutation and prediction skills and abilities of course
 
 **F136. Opportunist, the temper or the skill (wave 28; see ?432).** The Meadows Dogs' Opportunist is a `Bio` temper, but a siren reaction skill "Opportunist" already exists, and skill names are unique. Rename one, or keep both (one a temper, one a skill)? Best guess: keep both.
 Ref: `Skills/opportunist.tres`, `Scripts/Bio.gd`, `docs/plans/w28-meadows-dogs.md`.
-Answer: ____
+Answer: yes bio tempers can be the same as a skill, but yes in this case lets rename temper  to "Opportunistic"
 
 **F137. Squad size by luck (wave 28; see ?436).** You asked for encounter sizes that scale with difficulty or luck. Squad size is `Formation.count(difficulty)` only; luck is not read. Which luck (the party's, `Battle.luck` seed, a stat), and should better luck mean smaller or larger foe squads? Best guess: leave out until you say.
 Ref: `Scripts/Squad.gd`, `Scripts/Formation.gd`, `docs/plans/w28-squads.md`.
-Answer: ____
+Answer: parametize spawning to be reduced slightly by luck (max 1 per group). If unit has challenge seeking bio/persona traits eg: predator, the spawn rates are increased instead.
+as with everything, parametize the hell out of it to make everything as easy to tweak, modify, and alter by both devs and players
 
 **F138. Recall and squad numbers (wave 28; see ?434, ?436).** Guessed: detail = rank (position fuzz 3 - rank tiles, counts rounded to 4 - rank, condition to 1/(2 + rank)), sight 6 for noticing forces, squads march 2 tiles a turn and explode 1 tile past perception, the oldest recall goes first when slots are full. Nothing reads recalls yet and unexploded squads are not remembered. Best guess: keep.
 Ref: `Scripts/Memories.gd`, `Scripts/Squad.gd`, `docs/plans/w28-memory-locales.md`.
