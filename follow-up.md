@@ -916,6 +916,7 @@ Answered 2026-12-01: built as ?429 (Hypervigilance: unambushable, hostile to non
 **F129. Temper rank steps (wave 27; see ?421).** `Bio.STEPS` are guessed per-rank percentages: harm +25%, feed -20%, hunger +25%, grudge +25%, grudged +25%, grudge blow cap +34%. Flippant stays 18% in code, not the card's 25%. Best guess: keep.
 Ref: `Scripts/Bio.gd STEPS`, `docs/plans/w27-temper-params.md`.
 Answer: these are fine for now, but parametize them: they should be tweaked for more natural behavior, while testing that needs to happen outside of fresh compile. I should be able to click on a unit instance in editor and adjust their stats, skills, bio, persona, behavior via mouse and keyboard.
+Answered 2026-12-01: built as ?435 (`Tuning/temper.tres`, a `TemperTuning` resource editable in the Inspector or Remote tree; the steps, Flippant and Opportunist numbers moved out of `Bio` consts; a unit's own stats, skills and bio were already exported).
 
 **F130. Hybrid check easing (wave 27; see ?417).** Each stat past the first is one rung easier (`EASE_BY` 1); at or below trivial the DC drops 1 per extra stat with a floor of 0 (not 1). Default mode weakest link, BST mean. Undone: the HUD readout does not pass the viewer to `Hybrid.label`; no skill uses a hybrid yet. Best guess: keep.
 Ref: `Scripts/Hybrid.gd`, `Scripts/Difficulty.gd`, `docs/plans/w27-hybrid-checks.md`.
@@ -948,6 +949,7 @@ squads can be as small as 1-3 sirens spawning together or as large as a lancin c
 specialist skills:
 rogue, ranger, flex scout spy: add rank to unit/squad placements that can be remembered, with refined and additional detail.
 ranger, flex scout, berserker Surveyor: add rank to tile/locale placements that can be remembered, with refined and additional detail.
+Answered 2026-12-01: built as ?434 (recalls: places by wis + int mod, forces by wis + cha mod, Spy and Surveyor add rank; Brain Drain sets them aside) and ?436 (squads that explode on approach or scrying); open readings F137 and F138.
 
 **F133. Brainfog the curse or Fogbank the skill (wave 28; see ?426).** The tile is "Brainfog" as you named it, but the Elmon curse already has that name, so the skill that lays the tile is "Fogbank ??". Rename the old curse to free the name, or keep Fogbank? Best guess: keep.
 Ref: `Skills/fogbank.tres`, `Skills/brainfog.tres`, `docs/plans/w28-brainfog.md`.
@@ -963,6 +965,14 @@ Answer: ____
 
 **F136. Opportunist, the temper or the skill (wave 28; see ?432).** The Meadows Dogs' Opportunist is a `Bio` temper, but a siren reaction skill "Opportunist" already exists, and skill names are unique. Rename one, or keep both (one a temper, one a skill)? Best guess: keep both.
 Ref: `Skills/opportunist.tres`, `Scripts/Bio.gd`, `docs/plans/w28-meadows-dogs.md`.
+Answer: ____
+
+**F137. Squad size by luck (wave 28; see ?436).** You asked for encounter sizes that scale with difficulty or luck. Squad size is `Formation.count(difficulty)` only; luck is not read. Which luck (the party's, `Battle.luck` seed, a stat), and should better luck mean smaller or larger foe squads? Best guess: leave out until you say.
+Ref: `Scripts/Squad.gd`, `Scripts/Formation.gd`, `docs/plans/w28-squads.md`.
+Answer: ____
+
+**F138. Recall and squad numbers (wave 28; see ?434, ?436).** Guessed: detail = rank (position fuzz 3 - rank tiles, counts rounded to 4 - rank, condition to 1/(2 + rank)), sight 6 for noticing forces, squads march 2 tiles a turn and explode 1 tile past perception, the oldest recall goes first when slots are full. Nothing reads recalls yet and unexploded squads are not remembered. Best guess: keep.
+Ref: `Scripts/Memories.gd`, `Scripts/Squad.gd`, `docs/plans/w28-memory-locales.md`.
 Answer: ____
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).

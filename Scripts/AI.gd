@@ -1359,7 +1359,7 @@ static func _opportunist(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log:
 		did = true
 	if did:
 		return true
-	var allowed := floori(bold * Bio.param(u.bio, &"opportunist", &"risk", Bio.OPPORTUNIST.risk))
+	var allowed := floori(bold * Bio.param(u.bio, &"opportunist", &"risk", Bio.tuning().opportunist_risk))
 	var reach := ceili(u.move_left()) + 1
 	for t: Unit in foes:
 		var r: Read = reads[t]

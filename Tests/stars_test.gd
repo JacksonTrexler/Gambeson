@@ -260,7 +260,7 @@ func test_neutral() -> void:
 
 
 # Flippant (AI._skirt()): unpunished, a Starman skirts off away from a foe rather than striking it; once it has lost
-# Bio.FLIPPANT of its max HP this fight (Unit.harmed), it is aggressive and closes in.
+# Bio.tuning().flippant of its max HP this fight (Unit.harmed), it is aggressive and closes in.
 func test_flippant() -> void:
 	stage(starmen, {v(1): Vector2i(4, 4)})
 	v(1).energy = 0  # nothing to drain (Power Hungry)
@@ -271,8 +271,8 @@ func test_flippant() -> void:
 	var was := Command.tiles(s.cell, v(1).cell)
 	AI.act(b, s)
 	ok(s.temper() == &"flippant" and v(1).hp == hp and Command.tiles(s.cell, v(1).cell) > was, "it skirts off, striking nothing (%s, %d tiles)" % [s.cell, Command.tiles(s.cell, v(1).cell)])
-	ok(is_equal_approx(Bio.FLIPPANT, 0.18), "turns on at 18% of its max HP lost")
-	s.damage(ceili(s.max_hp * Bio.FLIPPANT) - 1)
+	ok(is_equal_approx(Bio.tuning().flippant, 0.18), "turns on at 18% of its max HP lost")
+	s.damage(ceili(s.max_hp * Bio.tuning().flippant) - 1)
 	ok(s.temper() == &"flippant", "a scratch doesn't punish it")
 	s.damage(1)
 	s.refresh()

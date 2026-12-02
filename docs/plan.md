@@ -305,6 +305,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Hybrid checks, Brain Drain, fog looks, unrestricted targeting, temper parameters (?417 to ?421) | `hybrid_test.gd`, `brain_drain_test.gd`, `sight_test.gd`, `hop_test.gd`, `bio_test.gd` |
 | — | Information table, Numbing, Fireball, Brainfog tile and Fogbank, emote symbols (?422, ?424 to ?427) | `perceive_test.gd`, `numbing_test.gd`, `fireball_test.gd`, `fogbank_test.gd`, `bonds_test.gd` |
 | — | Evade, Rest Efficiency, dex dodge, hybrid adoption, Meadows Dogs, fog gloom (?428 to ?433) and the Generator rename (?423) | `evasive_technique_test.gd`, `wary_test.gd`, `dex_dodge_test.gd`, `ai_tactics_test.gd`, `opportunist_test.gd`, `sight_test.gd` |
+| — | Recalls, temper tuning resource, squads (?434 to ?436) | `recall_test.gd`, `bio_test.gd`, `meadows_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
