@@ -4227,7 +4227,7 @@ func _route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null)
 		if key not in dreads:
 			var r := _tile_read(u, c)
 			dreads[key] = dread(hazard(u, c, r, nth if wards > 0 else 0, c == dest, false), r, r.marks.any(func(m: Mark): return m.harms(u)), wards > 0 and u.passes_by(terrain(c), nth), wary, u.suspects(c) if wary else 0)
-			if not u.recalls.is_empty() and r.net < 0:  # ground it can't make out now, but remembers as harmful (F132)
+			if Memories.any(u) and r.net < 0:  # ground it can't make out now, but remembers as harmful (F132)
 				dreads[key] = maxf(dreads[key], Memories.dread(u, c))
 		return dreads[key]
 	var danger := 0.0

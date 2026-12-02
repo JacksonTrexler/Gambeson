@@ -14,7 +14,10 @@ extends RefCounted
 # a squad (Unit.squad; a unit with none is a squad of one) of those not on its side; its wisdom mod + charisma mod,
 # + its Spy rank. Each is {kind, key, name, cell, since, detail} (+ count, share for a force): the rank is also its
 # detail, how nearly the place is right (fuzz()), how well the count and condition are told (count(), condition()).
-# Brain Drain sets the lot aside (Battle._on_forgetting()).
+# Two tiers (w29, Tuning/memory.tres): Unit.recalls is short-term (the slots above), Unit.long_recalls long-term, `long_factor` times
+# as many slots. Both fill from what a unit takes in; a rest consolidates the short into the long (settle()), which a new look
+# does not replace but updates (the same key). Brain Drain sets aside the short only (Battle._on_forgetting()): the long stays, so
+# dread() and pull() read both. Spy and Surveyor raise both (the rank is in the short slots, which the long ones multiply).
 
 const SLOTS := -1  # how many memories a unit keeps; -1: unlimited. The oldest go first when a new one needs room.
 const EASIER := 1  # rungs easier a check against a known trick is (Battle.doubt(), Difficulty.shifted())
@@ -26,6 +29,15 @@ const CONDITION_STEPS := 2  # a condition (HP share) is told to the nearest 1/(t
 const PLACE := &"place"
 const FORCE := &"force"
 const DEFEATED := 1.0  # ranks of a known trick's trickery that a viewer sees through outright (Perception.trickery())
+
+
+static var _tuning: MemoryTuning
+
+
+static func tuning() -> MemoryTuning:
+	if _tuning == null:
+		_tuning = load("res://Tuning/memory.tres")
+	return _tuning
 
 
 static func slots(_u: Unit) -> int:
@@ -77,6 +89,12 @@ static func learn(u: Unit, t: Unit) -> void:
 static func settle(u: Unit) -> void:
 	for m in u.memories:
 		m.settled = true
+	if u.forgotten():
+		return
+	for m in u.recalls:
+		_keep(u.long_recalls, m.duplicate())  # the short-term is consolidated into the long-term
+	_trim(u.long_recalls, PLACE, long_place_slots(u))
+	_trim(u.long_recalls, FORCE, long_force_slots(u))
 
 
 # What a known trick costs the one who knows it, in check points: the DC gap of EASIER rungs at `rank` (Difficulty.shifted()), taken off the trick's
@@ -96,24 +114,53 @@ static func special(t: Terrain) -> bool:
 
 # How many places and how many forces u keeps: its mods (never below none) + its Surveyor / Spy rank.
 static func place_slots(u: Unit) -> int:
-	return maxi(0, u.mod(&"wisdom") + u.mod(&"intelligence")) + roundi(u.stat(&"surveyor"))
+	var t := tuning()
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"intelligence")) * t.place_mod_weight)) + roundi(u.stat(&"surveyor") * t.rank_slots) + t.place_floor
 
 
 static func force_slots(u: Unit) -> int:
-	return maxi(0, u.mod(&"wisdom") + u.mod(&"charisma")) + roundi(u.stat(&"spy"))
+	var t := tuning()
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"charisma")) * t.force_mod_weight)) + roundi(u.stat(&"spy") * t.rank_slots) + t.force_floor
+
+
+# The long-term tier: long_factor times the short-term slots (so the Surveyor and Spy ranks raise it too), at least long_floor.
+static func long_place_slots(u: Unit) -> int:
+	return maxi(tuning().long_floor, roundi(place_slots(u) * tuning().long_factor))
+
+
+static func long_force_slots(u: Unit) -> int:
+	return maxi(tuning().long_floor, roundi(force_slots(u) * tuning().long_factor))
 
 
 static func detail(u: Unit, kind: StringName) -> int:
 	return roundi(u.stat(&"surveyor" if kind == PLACE else &"spy"))
 
 
-# What u recalls of one kind, newest last.
-static func recalled(u: Unit, kind: StringName) -> Array[Dictionary]:
+# What u recalls of one kind, newest last: the long-term, then the short-term (where a key is in both, the short one, which is fresher).
+# `tier` &"short" or &"long" asks for one only.
+static func recalled(u: Unit, kind: StringName, tier := &"") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for m in u.recalls:
+	for m in all(u, tier):
 		if m.kind == kind:
 			out.append(m)
 	return out
+
+
+static func all(u: Unit, tier := &"") -> Array[Dictionary]:
+	if tier == &"short":
+		return u.recalls
+	if tier == &"long":
+		return u.long_recalls
+	var out: Array[Dictionary] = []
+	for m in u.long_recalls:
+		if not u.recalls.any(func(s: Dictionary): return s.key == m.key):
+			out.append(m)
+	out.append_array(u.recalls)
+	return out
+
+
+static func any(u: Unit) -> bool:
+	return not (u.recalls.is_empty() and u.long_recalls.is_empty())
 
 
 # u takes in what it can see: the special ground and locales within its sight, the squads of others in it. Called as its
@@ -127,8 +174,8 @@ static func take(b: Battle, u: Unit) -> void:
 		_take_places(b, u, places)
 	if forces > 0:
 		_take_forces(b, u, forces)
-	_trim(u, PLACE, places)
-	_trim(u, FORCE, forces)
+	_trim(u.recalls, PLACE, places)
+	_trim(u.recalls, FORCE, forces)
 
 
 static func _take_places(b: Battle, u: Unit, cap: int) -> void:
@@ -170,11 +217,15 @@ static func _take_forces(b: Battle, u: Unit, _cap: int) -> void:
 # Keep m among u's recalls (the same key: updated in place and made newest).
 static func note(u: Unit, m: Dictionary, now: int) -> void:
 	m.since = now
-	for i in u.recalls.size():
-		if u.recalls[i].key == m.key:
-			u.recalls.remove_at(i)
+	_keep(u.recalls, m)
+
+
+static func _keep(store: Array[Dictionary], m: Dictionary) -> void:
+	for i in store.size():
+		if store[i].key == m.key:
+			store.remove_at(i)
 			break
-	u.recalls.append(m)
+	store.append(m)
 
 
 static func _has(u: Unit, kind: StringName, what: String, c: Vector2i, within: int) -> bool:
@@ -185,12 +236,12 @@ static func _has(u: Unit, kind: StringName, what: String, c: Vector2i, within: i
 
 
 # Past its slots, the oldest of a kind go first.
-static func _trim(u: Unit, kind: StringName, cap: int) -> void:
-	var over := recalled(u, kind).size() - cap
+static func _trim(store: Array[Dictionary], kind: StringName, cap: int) -> void:
+	var over := store.filter(func(m: Dictionary): return m.kind == kind).size() - cap
 	var i := 0
-	while over > 0 and i < u.recalls.size():
-		if u.recalls[i].kind == kind:
-			u.recalls.remove_at(i)
+	while over > 0 and i < store.size():
+		if store[i].kind == kind:
+			store.remove_at(i)
 			over -= 1
 		else:
 			i += 1
@@ -222,7 +273,7 @@ const PULL := 2.0  # the most it weighs, in tiles of walking, at the force's rem
 # How dreadful tile c is to u by what it recalls: a remembered harmful place (a trap, ground that afflicts) within its fuzz of c, as
 # dread() weighs a known trap (Battle._route(), only for ground it can't make out now). 0 with nothing recalled.
 static func dread(u: Unit, c: Vector2i) -> float:
-	for m in u.recalls:
+	for m in all(u):
 		if m.kind == PLACE and m.get(&"bad", false) and Vector2(m.cell).distance_to(Vector2(c)) <= maxf(fuzz(m.detail), 0.0) + 0.5:
 			return Battle.SUSPECT_TILES
 	return 0.0
@@ -234,13 +285,13 @@ static func pull(u: Unit, c: Vector2i, toward: int) -> float:
 	if toward == 0:
 		return 0.0
 	var n := 0.0
-	for m in u.recalls:
+	for m in all(u):
 		if m.kind == FORCE:
 			n += clampf(1.0 - Vector2(m.cell).distance_to(Vector2(c)) / PULL_REACH, 0.0, 1.0)
 	return toward * PULL * n
 
 
-# Put what u recalls aside (Brain Drain) and take it back, under what it learned meanwhile.
+# Put what u recalls in the short term aside (Brain Drain) and take it back, under what it learned meanwhile.
 static func set_aside(u: Unit) -> Array[Dictionary]:
 	var out := u.recalls
 	u.recalls = []
@@ -252,5 +303,5 @@ static func give_back(u: Unit, kept: Array[Dictionary]) -> void:
 	u.recalls = kept
 	for m in now:
 		note(u, m, m.since)
-	_trim(u, PLACE, place_slots(u))
-	_trim(u, FORCE, force_slots(u))
+	_trim(u.recalls, PLACE, place_slots(u))
+	_trim(u.recalls, FORCE, force_slots(u))

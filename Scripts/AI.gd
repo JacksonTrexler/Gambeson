@@ -2400,7 +2400,7 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 	var stunners := _stunners(b, u, reads)  # the foes whose cc is likely to land on it where it ends
 	Unit.begin_read()  # planning only (route() asks the same of every neighbour): each unit's effects are found once
 	var strikers := _strikers(b, u, t.cell, 2, reads)
-	var toward := 0 if u.recalls.is_empty() else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
+	var toward := 0 if not Memories.any(u) else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
 	for dx: int in [-1, 0, 1]:
 		for dy: int in [-1, 0, 1]:
 			var c: Vector2i = r.cell + Vector2i(dx, dy)

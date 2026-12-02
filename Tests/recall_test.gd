@@ -2,7 +2,7 @@ extends Test
 
 # Places and forces remembered (Memories.take(), F132; Unit.recalls): special ground and Locales up to wisdom mod + int mod
 # (+ Surveyor rank), squads of others up to wisdom mod + cha mod (+ Spy rank), told roughly (fuzz, count, condition) until
-# rank refines them; Brain Drain sets them aside and they come back.
+# rank refines them; a rest moves short-term into the (5x bigger) long-term tier; Brain Drain sets aside the short only.
 
 func test_recall() -> void:
 	var u := v(1)
@@ -36,9 +36,14 @@ func test_recall() -> void:
 	var rough := Memories.count(f)
 	f.detail = 3
 	ok(rough == 8 and Memories.count(f) == 9 and Memories.condition(f) != Memories.condition({share = f.share, detail = 0}), "detail refines the count and the condition")
+	ok(u.long_recalls.is_empty() and Memories.long_place_slots(u) == 25, "nothing is long-term until a rest; its slots are long_factor times the short ones (Surveyor raises both)")
+	Memories.settle(u)
+	var long_n := u.long_recalls.size()
+	ok(long_n == u.recalls.size() and long_n > 0, "a rest consolidates the short-term into the long-term")
 	var kept := u.recalls.size()
 	u.afflict(load("res://Effects/forgotten.tres"), 1)
-	ok(u.recalls.is_empty() and b.forgotten[u][&"recalls"].size() == kept, "Brain Drain sets them aside")
+	ok(u.recalls.is_empty() and b.forgotten[u][&"recalls"].size() == kept and u.long_recalls.size() == long_n, "Brain Drain sets the short-term aside; the long-term stays")
+	ok(Memories.recalled(u, Memories.PLACE).size() > 0 and Memories.any(u), "what is long-term is still recalled meanwhile")
 	var n := 0
 	while u.forgotten() and n < 20:
 		b.end_turn()
