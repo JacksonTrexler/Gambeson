@@ -104,3 +104,31 @@ func test_paranoia() -> void:
 	ok(both.call(), "still on through their second turn")
 	b.end_turn()
 	ok(not v(3).wary() and not v(4).wary() and v(3).stat(&"hypervigilance") == 0.0, "gone after rank (2) of their turns")
+
+
+# Hypervigilance's price and perks (Vigil): Rest Efficiency -1 halves resting recovery (Energy and HP), Wary on top
+# quarters it; never ambushed, every other side a foe (Read.attitude()), no one trusted, allies included (teammates()).
+func test_hypervigilance_price() -> void:
+	setup()
+	var u := v(1)
+	u.constitution = 18
+	u.wisdom = 18  # 4 Energy a resting turn
+	u.max_hp = 100
+	var back := func() -> Array:
+		u.energy = 0
+		u.rest = 0.0
+		u.hp = 50
+		u.hp_rest = 0.0
+		return [u.recover(), u.hp - 50]
+	var plain: Array = back.call()
+	ok(plain[0] == 4 and plain[1] == 5, "rested: %s (4 Energy, 5 HP)" % [plain])
+	u.learned.append(slot(hyper, 1)); u.sync_bar()
+	var hv: Array = back.call()
+	ok(hv[0] == 2 and hv[1] == 2, "Rest Efficiency -1: %s (half; 2.5 HP rounds down)" % [hv])
+	u.afflict(WARY, 2)
+	var both: Array = back.call()
+	ok(both[0] == 1 and both[1] == 1, "Wary too: %s (a quarter)" % [both])
+	v(3).faction = wanderers
+	v(3).stance = &"passive"
+	v(3).timed.clear()  # out of its concealment: its side shows
+	ok(b.read(u, v(3)).attitude(u) == &"foe" and not b.teammates(u, v(2)) and not b.ambushes(v(3), u), "a passive neutral is a foe, an ally no teammate, no ambush")

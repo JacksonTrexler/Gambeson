@@ -17,10 +17,16 @@ stat = "hypervigilance"
 amount = 1.0
 name = "Hypervigilance"
 
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+stat = "rest_efficiency"
+amount = -1.0
+name = "Hypervigilance"
+
 [resource]
 script = ExtResource("1_skill")
 name = "Hypervigilance"
 passive = true
 tags = Array[StringName]([&"wis", &"defensive", &"trait"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
 no_density = "a trait: no slot a foe can disable, no range, check or cost, so Density would be all gain"
