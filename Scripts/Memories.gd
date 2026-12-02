@@ -168,6 +168,7 @@ static func any(u: Unit) -> bool:
 static func take(b: Battle, u: Unit) -> void:
 	if u.forgotten() or not u.is_alive():
 		return
+	Unit.begin_read()  # it only reads (what it keeps is in u.recalls): each unit's effects and its side's eyes are found once, not for every foe and tile
 	var places := place_slots(u)
 	var forces := force_slots(u)
 	if places > 0:
@@ -176,6 +177,7 @@ static func take(b: Battle, u: Unit) -> void:
 		_take_forces(b, u, forces)
 	_trim(u.recalls, PLACE, places)
 	_trim(u.recalls, FORCE, forces)
+	Unit.end_read()
 
 
 static func _take_places(b: Battle, u: Unit, cap: int) -> void:
@@ -183,15 +185,21 @@ static func _take_places(b: Battle, u: Unit, cap: int) -> void:
 	var seen := b.cells_near(u.cell, reach if reach >= 0.0 else SIGHT)
 	seen.sort_custom(func(x: Vector2i, y: Vector2i): return Vector2(x).distance_to(Vector2(u.cell)) < Vector2(y).distance_to(Vector2(u.cell)))
 	var d := detail(u, PLACE)
+	var plain_special := special(Battle.PLAIN)
+	b.known_ground(u, u.cell)  # marks what u sees as explored, as the first look at a tile does
+	var held := recalled(u, PLACE).size()  # only a note changes it: counted again then, not per cell (it merges both tiers: slow)
 	for c in seen:
 		var l := b.locale_at(c)
 		if l:
 			note(u, {kind = PLACE, key = "locale:" + l.name, name = l.name, cell = l.center(), detail = d}, b.turns_begun)
+			held = recalled(u, PLACE).size()
 			continue
-		var t := b.known_ground(u, c)
+		# known_ground() is the ground or plain: it reads the tile's visibility (slow), so only special ground is asked (what plain holds is the same)
+		var t: Terrain = Battle.PLAIN if not (plain_special or special(b.terrain(c))) else b.known_ground(u, c)
 		if special(t) and not _has(u, PLACE, t.name, c, maxi(1, fuzz(d))):
 			note(u, {kind = PLACE, key = "tile:%s:%d,%d" % [t.name, c.x, c.y], name = t.name, cell = c, detail = d, bad = t.is_trap() or not t.afflicts.is_empty()}, b.turns_begun)
-		if recalled(u, PLACE).size() > cap + seen.size():
+			held = recalled(u, PLACE).size()
+		if held > cap + seen.size():
 			break
 
 
