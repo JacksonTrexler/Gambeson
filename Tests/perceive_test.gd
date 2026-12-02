@@ -34,7 +34,7 @@ func test_perceives_not_understands() -> void:
 	var text := h.log_box.get_parsed_text()
 	ok("Hex" not in text and "does something to" in text and "looks upset" in text, "no one of int there: no skill name, what it looks like (%s)" % text)
 	var labels := h.overlay.top.get_children().filter(func(f): return f is Label).map(func(f): return f.text)
-	ok("Upset!" in labels and labels.any(func(x: String): return x.begins_with("-")), "an emote and the HP floater (%s)" % [labels])
+	ok(Emotes.symbol("upset") in labels and labels.any(func(x: String): return x.begins_with("-")), "an emote and the HP floater (%s)" % [labels])
 	v(1).intelligence = 10
 	h.log_box.clear()
 	ok(hex_until(v(2), true), "Hex lands again")
