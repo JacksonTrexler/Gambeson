@@ -1100,7 +1100,7 @@ func test_groups() -> void:
 
 # Assault (Behaviours/assault.gd; docs/plans/w24-assault.md): rank + 1 picked allies, in pick order (more are dropped),
 # each walk and use their leftmost attack; with no free tile beside the foe, an ally there steps aside on a medium
-# wis + dex hybrid check (the mean, not the better); a status bearing `assault` is shared by them all and ends with it.
+# wis-dex hybrid check (the weaker mod, eased a rung); a status bearing `assault` is shared by them all and ends with it.
 func test_assault() -> void:
 	var assault: Skill = load("res://Skills/assault.tres")
 	var h := herd_of(nemes, 5)  # h[0] leads; h[1], h[2] join; h[3] is one too many; h[4] blocks, not picked
@@ -1112,7 +1112,9 @@ func test_assault() -> void:
 	h[0].learned.append(slot(assault, 1)); h[0].sync_bar()
 	h[4].wisdom = 30
 	h[4].dexterity = 30
-	ok(Battle.odds(h[4], [&"wisdom", &"strength"], null, 12, {"hybrid": true}) < Battle.odds(h[4], [&"wisdom", &"strength"], null, 12), "a hybrid check rolls the mean of the mods, not the better")
+	h[4].wisdom = 8
+	ok(Battle.odds(h[4], &"wis_dex", null, 12) < Battle.odds(h[4], [&"wisdom", &"dexterity"], null, 12), "a hybrid check rolls the weaker mod, not the better")
+	h[4].wisdom = 30
 	var mark := Effect.new()
 	mark.stat = "damage"
 	mark.amount = 0.0

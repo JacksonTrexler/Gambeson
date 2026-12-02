@@ -690,15 +690,16 @@ static func judge(o: Unit, amount: float, own := false) -> float:
 # What a skill tagged `subtle` (Grievance) shows an onlooker who has not noticed it: a mood, not a skill (docs/plans/w25-grievance.md).
 const EMOTE_MAD := "mad"
 const SUBTLE_DC := &"easy"
+const SUBTLE_CHECK := &"vibe"  # wis + cha, a hybrid check (Hybrid)
 
 
-# Whether `viewer` makes out a `subtle` skill for what it is: an easy hybrid wis/cha check (the mean of the two mods), not rolled
+# Whether `viewer` makes out a `subtle` skill for what it is: an easy vibe (wis + cha hybrid) check (Hybrid: the weaker mod, eased a rung), not rolled
 # (the HUD asks every frame, a roll would move the rng): its odds (Battle.odds) against a number fixed for that viewer, caster and
 # skill. The caster always knows its own; any other skill is plain to everyone.
 static func noticed(viewer: Unit, caster: Unit, skill: Skill) -> bool:
 	if &"subtle" not in skill.tags or viewer == caster:
 		return true
-	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, [&"wisdom", &"charisma"], null, Difficulty.dc(SUBTLE_DC), {hybrid = true})
+	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, SUBTLE_CHECK, null, Hybrid.dc(SUBTLE_DC, SUBTLE_CHECK))
 
 
 # The word a perceiver reads off t for what `skill` just put on it (EMOTES; any other status a hostile

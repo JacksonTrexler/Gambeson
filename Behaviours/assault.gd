@@ -3,7 +3,7 @@ extends Behaviour
 # Assault: its caster picks up to rank + 1 allies, in order, then up to rank foes (else the nearest of each), and
 # they assault at once (AI.assault()): each in the order picked walks and uses its leftmost attack on up to rank
 # of the foes, the nearest to it first. Each pays its own movement, AP and cost. With no free tile beside its
-# foe, an ally standing there may step aside (a medium wis + dex hybrid check); statuses bearing `assault` that one
+# foe, an ally standing there may step aside (a medium wis-dex hybrid check (Hybrid: the weaker mod, eased a rung)); statuses bearing `assault` that one
 # gains are shared by them all for the assault.
 
 
@@ -77,4 +77,4 @@ func describe_as(c: Cast) -> String:
 
 
 func _say(rank: int) -> String:
-	return "Pick up to {r:%d} allies, in order, then up to {r:%d} foe%s (else the nearest of each): at once each ally, in that order, moves and uses its leftmost {k:attack} on up to {r:%d} of the foes, the nearest to it first, paying its own way. With no free tile beside its foe, an ally standing there may step aside (a medium wis + dex hybrid {k:check}). A status bearing {k:assault} that one gains is shared by all of them, and ends with the assault" % [rank + 1, rank, "" if rank == 1 else "s", rank]
+	return "Pick up to {r:%d} allies, in order, then up to {r:%d} foe%s (else the nearest of each): at once each ally, in that order, moves and uses its leftmost {k:attack} on up to {r:%d} of the foes, the nearest to it first, paying its own way. With no free tile beside its foe, an ally standing there may step aside (a medium wis-dex hybrid {k:check}, eased a rung). A status bearing {k:assault} that one gains is shared by all of them, and ends with the assault" % [rank + 1, rank, "" if rank == 1 else "s", rank]

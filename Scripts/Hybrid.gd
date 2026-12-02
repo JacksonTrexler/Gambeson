@@ -106,6 +106,11 @@ static func bonus(u: Object, word: Variant, kind: StringName, tags: Array[String
 	return combine(mods, how if how else mode(word), Callable(u, "rounded"))
 
 
+# The DC of a check of `tag` difficulty in this word's stats, eased a rung for each stat past the first (Difficulty.dc).
+static func dc(tag: StringName, word: Variant, rank := 0) -> int:
+	return Difficulty.dc(tag, rank, maxi(stats(word).size(), 1))
+
+
 # Whether a check in stat `s` counts for something that names `word` (an Effect's checks): s is in its group.
 static func covers(word: Variant, s: StringName) -> bool:
 	return s in stats(word)
