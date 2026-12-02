@@ -561,6 +561,7 @@ func _listen(u: Unit) -> void:
 	u.endurance = u.endurance_max()  # Recovery Endurance, fresh each battle (RecoveryEndurance)
 	u.wrongs.clear()  # grudges are this fight's (AI._grudge())
 	u.harmed = 0  # and so is a flippant unit's patience (Unit.temper())
+	u.turns_lived = 0  # and an opportunist's age (Bio.boldness())
 
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
@@ -2400,8 +2401,10 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 	var lie := roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
 	lie += t.clout(o.faction)  # standing with o's side: its word carries
 	var close := Command.tiles(o.cell, t.cell) <= o.mod(&"wisdom") - lie
-	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty(), tags = [&"inquire"], their_tags = []})
+	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), tags = [&"inquire"], their_tags = []})
 	if vs.won:
+		if lie > 0 and o.faction != t.faction:
+			Memories.learn(o, t)  # a trick seen through: a lesson, kept once it rests
 		suspect(o, t)
 	doubted.emit(o, t, vs.mine.total, vs.theirs.total)
 	return vs.won
@@ -5201,6 +5204,9 @@ func end_turn() -> void:
 		u.exhaustion.recover(rested, u.mod(&"constitution"))
 		_starlight(u)
 		u.rested_turns = u.rested_turns + 1 if rested else 0
+		u.turns_lived += 1
+		if rested:
+			Memories.settle(u)  # what it learned stays (Memories)
 		if not u.asleep():
 			_watch(u)
 		if not u.idle() and posing(u):

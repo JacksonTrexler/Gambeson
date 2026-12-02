@@ -12,9 +12,15 @@ extends Resource
 @export var scales := true  # more units at a harder area (Battle.difficulty), fewer at an easier one
 
 
-# How many it brings at difficulty d: its own count scaled, at least 1.
+@export var least := 1  # fewest it brings at any difficulty (a pack: 2)
+@export var most := 0  # most it brings; 0: no limit (a pack: 6)
+
+
+# How many it brings at difficulty d: its own count scaled, within least and most (most 0: unlimited), at least 1.
 func count(d: float) -> int:
-	return maxi(roundi(units.size() * d), 1) if scales else units.size()
+	var n := maxi(roundi(units.size() * d), 1) if scales else units.size()
+	n = maxi(n, least)
+	return mini(n, most) if most > 0 else n
 
 
 # The unit scenes it brings at difficulty d, in order: its own, repeated as it scales up.

@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://Formations/siren_by_water.tres" id="f_1"]
 [ext_resource type="Resource" path="res://Formations/sirens_by_water.tres" id="f_2"]
 [ext_resource type="Resource" path="res://Formations/undine_and_sirens.tres" id="f_3"]
+[ext_resource type="Resource" path="res://Formations/dog_pack.tres" id="f_4"]
 [ext_resource type="PackedScene" path="res://Scenes/alabaster.tscn" id="u_alabaster"]
 [ext_resource type="PackedScene" path="res://Scenes/icor.tscn" id="u_icor"]
 [ext_resource type="PackedScene" path="res://Scenes/villager.tscn" id="u_villager"]
@@ -99,4 +100,4 @@ cell = Vector2i(0, 2)
 [node name="Meadows" type="Node" parent="Battle"]
 script = ExtResource("4_meadows")
 demons = ExtResource("7_demons")
-formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3")])
+formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3"), ExtResource("f_4")])

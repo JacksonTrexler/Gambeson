@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/demons.tres" id="2_demons"]
+[ext_resource type="Texture2D" path="res://Units/Dog.png" id="3_dog"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Skills/perceptive.tres" id="7_perceptive"]
+
+[sub_resource type="Resource" id="Bio_meadows_dog"]
+script = ExtResource("4_bio")
+behaviour = &"opportunist"
+appearance = "Beast"
+text = "A demon of the Meadows in a dog's shape: it shadows what it means to kill, curious and harmless until the moment it is not."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_perceptive"]
+script = ExtResource("6_slot")
+skill = ExtResource("7_perceptive")
+rank = 1
+
+[node name="Meadows Dog" instance=ExtResource("1_unit")]
+faction = ExtResource("2_demons")
+level = 2
+look = ExtResource("3_dog")
+tags = Array[StringName]([&"beast", &"demon", &"dark"])
+bio = SubResource("Bio_meadows_dog")
+innate = Array[ExtResource("6_slot")]([SubResource("Slot_perceptive")])
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])
+max_hp = 10
+strength = 15
+dexterity = 12
+constitution = 14
+intelligence = 3
+wisdom = 14
+charisma = 13
+shows_vibe = Array[String](["Curious"])
