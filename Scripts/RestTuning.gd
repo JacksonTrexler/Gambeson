@@ -7,3 +7,8 @@ extends Resource
 @export var hp_per_con := 0.005  # more (or less, below 0) share per point of con mod
 @export var hp_min := 0.0  # the least share a resting turn heals, whatever its con
 @export var hp_max := 0.05  # the most share a resting turn heals
+@export var rest_rung := 2.0  # recovery a resting turn x this ^ Rest Efficiency (+1 doubles, -1 halves, -2 a quarter)
+@export var wary_rest := -1.0  # Rest Efficiency a Wary unit loses (Unit.wary(): it rests half as well)
+@export var proof := 1.0  # hypervigilance at or above: it can't be ambushed, a hidden foe never gets the drop (Battle.ambushes())
+@export var hostile := 1.0  # hypervigilance at or above: it takes every unit not of its side for a foe (Read.attitude())
+@export var distrust := 1.0  # hypervigilance at or above: it trusts no other unit, allies included (Battle._trusts())

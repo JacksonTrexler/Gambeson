@@ -1,0 +1,23 @@
+class_name LookTuning
+extends Resource
+
+# How the map overlay shades ground (Overlay; Tuning/look.tres): edit it in the Inspector, or live in the Remote scene tree.
+# Looks only, none of it touches the rules. Values are as first drawn.
+@export var shade_safe := 0.16  # reach shading strength over safe ground
+@export var shade_unsure := 0.26  # over unsure ground
+@export var shade_bad := 0.45  # over bad ground
+@export var fog_unseen := 0.75  # the fog of war's shade over ground the player's side has never seen
+@export var fog_explored := 0.0  # and over ground it saw once, out of its sight now
+@export var memory_saturation := 0.2  # remembered ground's colour kept (1 full, 0 grey)
+@export var dark_shade := 0.3  # darkness darkens ground in sight: black at this alpha per level, capped at dark_max
+@export var dark_max := 0.75
+@export var haze_shade := 0.18  # fog lays translucent white on ground in sight: this alpha per rank, capped at haze_max
+@export var haze_max := 0.6
+
+static var _current: LookTuning
+
+
+static func current() -> LookTuning:
+	if _current == null:
+		_current = load("res://Tuning/look.tres")
+	return _current

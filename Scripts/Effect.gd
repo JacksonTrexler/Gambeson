@@ -236,7 +236,7 @@ extends Resource
 # its int, wis and cha, or the stat a read leads with (Unit.information()); Brainfog and Numbed
 # lower it
 # rest_efficiency: above 0 it recovers faster while resting, below 0 slower: Energy, reserves and
-# HP a resting turn scale by Vigil.REST_RUNG to the power of it (Unit.recover(); Hypervigilance
+# HP a resting turn scale by Vigil.tuning().rest_rung to the power of it (Unit.recover(); Hypervigilance
 # -1, Wary -1)
 # spy: ranks of Spy: slots (and detail) added to the units/squads it can remember
 # (Memories.force_slots(), Memories.detail())

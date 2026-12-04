@@ -22,18 +22,16 @@ const DEBRIS := Color("#c9a66b")
 const EARTH := Color("#8a6a45")
 const STAR := Color("#bfe3ff")  # the star lattice: panes and their links
 const STARPOWER := Color("#ffe48a")
-const SHADE := {&"safe": 0.16, &"unsure": 0.26, &"bad": 0.45}  # reach shading strength by ground
 const LEAF := [Color("#7d9a3c"), Color("#a3842f"), Color("#5f7d33"), Color("#b0662e")]  # leaves' greens and browns
+# The reach shading strength over a kind of ground (&"safe", &"unsure", &"bad"; Tuning/look.tres).
+static func _shade(kind: StringName) -> float:
+	var t := LookTuning.current()
+	return t.shade_safe if kind == &"safe" else (t.shade_unsure if kind == &"unsure" else t.shade_bad)
+
+
 const GLASS := Color("#cfeaff")
 const PIP := 2.0  # a pip of AP or movement on a unit's bars (_pips()): its size, with one pixel between
 const PIPS := 8  # as many as fit over its bars
-const FOG_UNSEEN := 0.75  # the fog of war's shade over ground the player's side has never seen
-const FOG_EXPLORED := 0.0  # and over ground it saw once (Battle.explored), out of its sight now: no dimming; it is desaturated instead (MEMORY_SATURATION)
-const MEMORY_SATURATION := 0.2  # remembered ground's colour kept (1 full, 0 grey): the look of ground seen once, out of sight now
-const DARK_SHADE := 0.3  # darkness (a dark zone) darkens ground in sight: black at this alpha per level, capped at DARK_MAX
-const DARK_MAX := 0.75
-const HAZE_SHADE := 0.18  # actual fog (fog_at(): area rank, fog zones) lays translucent white on ground in sight: this alpha per rank, capped at HAZE_MAX
-const HAZE_MAX := 0.6
 const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
@@ -140,7 +138,7 @@ func _draw_reach(sel: Unit) -> void:
 	for c in hud.reach:
 		var r := _rect(c)
 		var kind: StringName = hud.grounds.get(c, &"safe")
-		draw_rect(r.grow(-1), Color(HUD.GROUND[kind], SHADE[kind]))
+		draw_rect(r.grow(-1), Color(HUD.GROUND[kind], _shade(kind)))
 		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 		for s in sides:
 			if not inside.call(c + s[0]):
@@ -327,7 +325,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		memory.texture_filter = b.map.texture_filter
 		memory.material = ShaderMaterial.new()
 		memory.material.shader = DESATURATE
-		(memory.material as ShaderMaterial).set_shader_parameter(&"saturation", MEMORY_SATURATION)
+		(memory.material as ShaderMaterial).set_shader_parameter(&"saturation", LookTuning.current().memory_saturation)
 		get_parent().add_child(memory)
 		get_parent().move_child(memory, get_index())
 	memory.position = b.map.position
@@ -335,9 +333,9 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	if rect != _fog_rect or _fog_img == null:
 		_fog_rect = rect
 		_fog_img = Image.create(maxi(rect.size.x, 1), maxi(rect.size.y, 1), false, Image.FORMAT_LA8)
-		_fog_img.fill(Color(0, 0, 0, minf(FOG_UNSEEN * b.gloom, 1.0)))
+		_fog_img.fill(Color(0, 0, 0, minf(LookTuning.current().fog_unseen * b.gloom, 1.0)))
 		for c: Vector2i in seen:
-			_fog_px(c, FOG_EXPLORED)
+			_fog_px(c, LookTuning.current().fog_explored)
 		_fog_clear.clear()
 		memory.clear()
 		_ghost.clear()
@@ -346,7 +344,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 				_freeze(b, c)
 	for c in _fog_clear:
 		if not now.has(c):
-			_fog_px(c, FOG_EXPLORED)
+			_fog_px(c, LookTuning.current().fog_explored)
 			_freeze(b, c)
 	for c in now:
 		_fog_px(c, 0.0)
@@ -558,7 +556,7 @@ func _weather(b: Battle) -> void:
 		else:  # no fog of war: one wash over the whole used rect, not a loop over its cells
 			var r := b.map.get_used_rect()
 			var area := Rect2(_rect(r.position, 0).position, Vector2(r.size) * TILE)
-			draw_rect(area, Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(Vector2i(-99999, -99999)) * b.haze, minf(HAZE_MAX * b.haze, 1.0))))
+			draw_rect(area, Color(1, 1, 1, minf(LookTuning.current().haze_shade * b.fog_at(Vector2i(-99999, -99999)) * b.haze, minf(LookTuning.current().haze_max * b.haze, 1.0))))
 	for c in cells:
 		if not _sighted(c):
 			continue
@@ -575,8 +573,8 @@ func weather_shade(b: Battle, c: Vector2i) -> Color:
 		if z.kind == &"dark" and not z.allied:
 			dark = maxi(dark, z.levels.get(c, 0))
 	if dark > 0:
-		return Color(0, 0, 0, minf(DARK_SHADE * dark * b.gloom, minf(DARK_MAX * b.gloom, 1.0)))
-	return Color(1, 1, 1, minf(HAZE_SHADE * b.fog_at(c) * b.haze, minf(HAZE_MAX * b.haze, 1.0)))
+		return Color(0, 0, 0, minf(LookTuning.current().dark_shade * dark * b.gloom, minf(LookTuning.current().dark_max * b.gloom, 1.0)))
+	return Color(1, 1, 1, minf(LookTuning.current().haze_shade * b.fog_at(c) * b.haze, minf(LookTuning.current().haze_max * b.haze, 1.0)))
 
 
 func _layers(b: Battle) -> void:

@@ -4,13 +4,12 @@ class_name Blast
 # tiles it covers, and the blow on each unit in it through Battle.area_blow() (the reaction moments of an area skill), every tile
 # exposed to its tags (Battle.expose()). The caller says what a blow does (`strike`) and what share of it gets through (`tries`).
 
-static var base := 1.0  # the size at rank 1 (and the least)
-static var curve := 1.0  # x the natural log of the rank, added: size 1 + log(rank), widening ever more slowly
 
 
 # The explosion's radius in tiles at a rank: base + curve x ln(rank).
 static func size(rank: int, extra := 0.0) -> float:
-	return base + curve * log(float(maxi(rank, 1))) + extra
+	var t := AreaTuning.current()
+	return t.blast_base + t.blast_curve * log(float(maxi(rank, 1))) + extra
 
 
 # The tiles within `radius` of `cell` (round, as Battle.cells_near() with the same cut).

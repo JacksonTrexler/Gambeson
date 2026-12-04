@@ -79,7 +79,7 @@ func attitude(o: Unit) -> StringName:
 		return &"ally" if kin or &"undead" in tags else &"foe"
 	if restless:
 		return &"foe"
-	if o.vigilant(Vigil.HOSTILE) and not Faction.friends(faction, o.faction):
+	if o.vigilant(Vigil.tuning().hostile) and not Faction.friends(faction, o.faction):
 		return &"foe"  # Hypervigilance: every other side is a threat, even one that would leave it be
 	if stance == &"passive":
 		return &"ignore"

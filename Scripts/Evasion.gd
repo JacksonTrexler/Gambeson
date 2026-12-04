@@ -10,7 +10,7 @@ var unit: Unit
 var danger: Array[Vector2i] = []  # the tiles the blow lands on
 var reach := 0  # tiles it may move to get clear: 0, it can't Evade
 var ease := 0  # rungs easier than the usual check (Evasive Technique: its rank)
-var per_tile := 1  # rungs harder for each tile it must travel
+var per_tile := AreaTuning.current().evade_per_tile  # rungs harder for each tile it must travel
 var stay := false  # it needn't move, only pay (Limbo): the distance still counts against the check
 var slack := 0  # rungs off the distance's penalty when it stays (Limbo: rank - 1)
 var efficiency := 0.0  # each tile's price is divided by 1 + this (Blade Dance: 1, half price)

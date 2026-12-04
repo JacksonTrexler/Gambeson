@@ -72,7 +72,7 @@ func test_memory() -> void:
 	Memories.settle(v(1))
 	var other := dog(Vector2i(7, 3))
 	ok(Memories.familiar(v(1), d) and Memories.familiar(v(1), other), "settled: the same trick on another unit is known too")
-	ok(Memories.ease(v(1), other, 3) == Difficulty.dc(Memories.RUNG_AT, 3) - Difficulty.shifted(Memories.RUNG_AT, 3, 1) and Memories.ease(v(1), other, 3) > 0, "a known trick is a rung easier to see through")
+	ok(Memories.ease(v(1), other, 3) == Difficulty.dc(Memories.tuning().rung_at, 3) - Difficulty.shifted(Memories.tuning().rung_at, 3, 1) and Memories.ease(v(1), other, 3) > 0, "a known trick is a rung easier to see through")
 	Memories.learn(v(1), other)
 	ok(v(1).memories.size() == 1, "the same lesson isn't stored twice")
 	ok(Memories.familiar(v(2), d) == false, "others have learned nothing")
