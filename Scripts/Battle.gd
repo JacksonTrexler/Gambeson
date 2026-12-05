@@ -1196,7 +1196,10 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if spot != null:
 		var vs := skill_check(caster, skill, target, {tiles = Command.tiles(target.cell, spot)})
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
-		if not vs.won:
+		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
+			r = Check.NEAR_RANK  # a near miss of a blurry drag still drags, at very low rank (?442)
+			ri = Check.NEAR_RANK
+		elif not vs.won:
 			_lose_cover(target)
 			_lose_cover(caster)
 			_miss(acts)
@@ -1207,7 +1210,10 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if foe and skill.engulfs:
 		var vs := check(caster, skill.stat(), target, skill.stat(), {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
-		if not vs.won:
+		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
+			r = Check.NEAR_RANK  # a near miss of a blurry engulf still engulfs, at very low rank (?442)
+			ri = Check.NEAR_RANK
+		elif not vs.won:
 			_lose_cover(caster)
 			_miss(acts)
 			_caught(caster, skill, target)
@@ -6713,6 +6719,10 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		var edge := edge_of(skill, acts) + int(req[2])
 		var hit := roll_attack(caster, t, attack_check(caster, skill, bonus - penalty, defense, edge, blow).sure(sure))
 		_evaluate(caster, skill, hit.d20, hit.total)
+		var blow_tier := tier
+		if not hit.hit and _near(acts, skill, hit.margin(), hit.target):
+			hit.hit = true  # a near miss of a blurry strike still lands, as the tier of very low rank (?442)
+			blow_tier = skill.tier(Check.NEAR_RANK) if skill.tier(Check.NEAR_RANK) else tier
 		if hit.hit and acts and skill.hostile and t != caster:  # hit: reactions before its damage (Interject)
 			var rh := react(&"hit", t, caster, acts)
 			if _swapped(acts, rh):
@@ -6732,10 +6742,10 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 			break
 		if hit.crit and decisive:
 			sure = true
-		var stat := tier.stat
+		var stat := blow_tier.stat
 		if decisive and stat and caster.mod(&"dexterity", tags) > caster.mod(caster.wielded(stat, tags), tags):
 			stat = &"dexterity"
-		var power := tier.power + damage_dice(caster, tier.dice, blow) - penalty + int(req[1])
+		var power := blow_tier.power + damage_dice(caster, blow_tier.dice, blow) - penalty + int(req[1])
 		if stat:
 			power += m.stat(caster.mod(caster.wielded(stat, tags), tags), &"stat_impact") + caster.weapon_bonus(stat) + (zeal if stat == skill.stat() else 0)
 		power += impact_of(caster)

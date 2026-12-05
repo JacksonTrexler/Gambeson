@@ -45,3 +45,66 @@ func test_fireball() -> void:
 	ok(fire(2, -60), "a clear miss still spends the cast")
 	ok(v(3).hp == v(3).max_hp and v(4).hp == v(4).max_hp, "a clear miss: nobody hurt, however wide")
 	ok(fireball.describe(2).contains("ln") or fireball.describe(2).contains("blast"), fireball.describe(2))
+
+
+# Every roll of a blurry skill reads the one near-miss path (Battle._near, ?442), not only Fireball's: a drag's contest, an engulf's
+# contest and each blow of a Strike chain. Over seeded casts of each, blurry: a contest lost (an attack short of its Defense) by a
+# near margin still lands, a clear one doesn't; the same skill unblurry never lands a lost roll. (Table: path -> [skill, one cast]).
+func test_near_paths() -> void:
+	var lost := [false]
+	b.contested.connect(func(_c, _t, mine: int, theirs: int): lost[0] = lost[0] or mine < theirs)
+	b.attacked.connect(func(_c, _t, _d20: int, total: int, dc: int): lost[0] = lost[0] or total < dc)
+	var drown := sk("drown")
+	var coal := sk("coalescing")
+	var mist := [null]  # the one Undine, reused
+	var paths := {
+		&"drag": [drown, func() -> Array:
+			var siren: Unit = b.get_node("Units/Siren")
+			stage(nemes, {siren: Vector2i(8, 6), v(1): Vector2i(8, 5)})
+			v(1).timed.clear()
+			return [siren, v(1), func() -> bool: return drown.effects[0] in v(1).timed]],
+		&"engulf": [coal, func() -> Array:
+			if not mist[0]:
+				mist[0] = b.summon(load("res://Scenes/undine.tscn"), nemes, Vector2i(5, 4))
+				mist[0].toggle(sk("vaporize"))
+			var u: Unit = mist[0]
+			b.inside.erase(u)
+			stage(nemes, {v(1): Vector2i(4, 4), u: Vector2i(5, 4)})
+			return [u, v(1), func() -> bool: return b.inside.has(u)]],
+		&"chain": [strike, func() -> Array:
+			var t := duel(strike)
+			return [v(1), t, func() -> bool: return t.hp < t.max_hp]],
+	}
+	for path in paths:
+		var s: Skill = paths[path][0]
+		var got := {}
+		for blurry in [false, true]:
+			if blurry:
+				s.tags.append(&"blurry")
+			var landed_lost := 0
+			var missed_lost := 0
+			for seed_i in 40:
+				b.rng.seed = seed_i + 100
+				var rig: Array = paths[path][1].call()
+				var caster: Unit = rig[0]
+				var t: Unit = rig[1]
+				for u in [caster, t]:
+					u.strength = 10
+					u.refresh()
+					soak(u)
+					u.energy = 99
+				if path == &"chain":
+					t.dexterity = 26  # defense high enough to miss now and then
+					t.refresh()
+				lost[0] = false
+				b.cast(caster, s, t)
+				if lost[0]:
+					if rig[2].call():
+						landed_lost += 1
+					else:
+						missed_lost += 1
+			if blurry:
+				s.tags.erase(&"blurry")
+			got[blurry] = [landed_lost, missed_lost]
+		ok(got[false][0] == 0 and got[false][1] > 0, "%s: unblurry, a lost roll never lands (%s)" % [path, got[false]])
+		ok(got[true][0] > 0 and got[true][1] > 0, "%s: blurry, a near miss lands and a clear one still misses (%s)" % [path, got[true]])
