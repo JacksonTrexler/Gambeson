@@ -39,12 +39,12 @@ grow_vertical = 2
 
 [node name="Column" type="VBoxContainer" parent="Root/Left"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 1
 
 [node name="Card" type="VBoxContainer" parent="Root/Left/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 1
 script = ExtResource("3_card")
 
 [node name="Head" type="HBoxContainer" parent="Root/Left/Column/Card"]
