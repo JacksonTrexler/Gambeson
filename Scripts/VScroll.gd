@@ -18,12 +18,18 @@ extends ScrollContainer
 # In a column with other things under it (a unit card over its hotbar and buttons): their height counts toward `reserve`,
 # so the column stays inside its panel and this part is what scrolls. It scrolls without a visible bar (wheel or drag),
 # because a bar's width would narrow a card in a narrow panel, wrapping its text and making it taller than it needs.
+# With no bar to say so, a soft fade and a chevron sit on its bottom edge while there is more below (more_below()).
 @export var beside := false:
 	set(v):
 		beside = v
 		vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if v else ScrollContainer.SCROLL_MODE_AUTO
+		_hint_on(v)
 		if is_node_ready():
 			_fit()
+
+
+const HINT_HEIGHT := 14.0  # px of the fade at the bottom edge
+var _hint: Control  # the fade (a top-level child: the scroll leaves it where it is, not scrolling it with the content)
 
 
 func _init() -> void:
@@ -66,7 +72,7 @@ static func wrap(content: Control, keep := 16.0) -> VScroll:
 func _fit() -> void:
 	var need := 0.0
 	for c in get_children():
-		if c is Control and c.visible:
+		if c is Control and c.visible and c != _hint:
 			need = maxf(need, c.get_combined_minimum_size().y)
 	var room := get_viewport_rect().size.y - reserve
 	var col := get_parent() as BoxContainer
@@ -77,3 +83,50 @@ func _fit() -> void:
 			if c != self and c is Control and c.visible and not c.size_flags_vertical & Control.SIZE_EXPAND:
 				room -= maxf(c.get_combined_minimum_size().y, c.size.y) + col.get_theme_constant(&"separation")
 	custom_minimum_size.y = minf(need, maxf(room, 0.0))
+
+
+# Whether content is hidden below the bottom edge.
+func more_below() -> bool:
+	var need := 0.0
+	for c in get_children():
+		if c is Control and c.visible and c != _hint:
+			need = maxf(need, c.get_combined_minimum_size().y)
+	return need - size.y - scroll_vertical > 1.0
+
+
+func _hint_on(on: bool) -> void:
+	if on and _hint == null:
+		_hint = Control.new()
+		_hint.top_level = true
+		_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hint.draw.connect(_draw_hint)
+		add_child(_hint)
+		set_process(true)
+	elif not on and _hint != null:
+		_hint.queue_free()
+		_hint = null
+		set_process(false)
+
+
+func _process(_d: float) -> void:
+	if _hint == null:
+		return
+	var show_it := more_below() and is_visible_in_tree()
+	_hint.visible = show_it
+	if show_it:
+		var h := minf(HINT_HEIGHT, size.y)
+		_hint.global_position = global_position + Vector2(0.0, size.y - h)
+		_hint.size = Vector2(size.x, h)
+		_hint.queue_redraw()
+
+
+func _draw_hint() -> void:
+	var w := _hint.size.x
+	var h := _hint.size.y
+	var ink := get_theme_color(&"font_color", &"Label")
+	var back := Color(0.06, 0.07, 0.09, 0.0)
+	var pts := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)])
+	var cols := PackedColorArray([back, back, Color(back, 0.85), Color(back, 0.85)])
+	_hint.draw_polygon(pts, cols)
+	var mid := Vector2(w / 2.0, h - 4.0)
+	_hint.draw_polyline(PackedVector2Array([mid + Vector2(-4, -2), mid + Vector2(0, 2), mid + Vector2(4, -2)]), Color(ink, 0.8), 1.5)

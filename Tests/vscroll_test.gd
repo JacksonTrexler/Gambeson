@@ -92,3 +92,28 @@ func test_menus() -> void:
 	ok(h.skills.get_global_rect().size.y <= _screen() and h.skills.get_global_rect().position.y >= -0.5, "and so does the skills screen with a tall tree (its title and Close in view)")
 	h.free()
 	_restore()
+
+
+# A `beside` scroll has no bar, so a hint (a fade and chevron on its bottom edge) shows while there is more below, and only then.
+func test_beside_hint() -> void:
+	_short()
+	var panel := PanelContainer.new()  # beside reads its panel (hud.tscn: the left card)
+	var holder := VBoxContainer.new()
+	panel.add_child(holder)
+	tree.root.add_child(panel)
+	var s := VScroll.new()
+	s.beside = true
+	var tall := Control.new()
+	tall.custom_minimum_size = Vector2(20, 600)
+	s.add_child(tall)
+	holder.add_child(s)
+	s.custom_minimum_size.y = 80.0
+	await tree.process_frame
+	await tree.process_frame
+	ok(s._hint != null and s._hint.visible and s.more_below(), "hidden content below: the hint shows")
+	s.scroll_vertical = 100000
+	await tree.process_frame
+	await tree.process_frame
+	ok(not s.more_below() and not s._hint.visible, "scrolled to the end: it goes")
+	panel.free()
+	_restore()
