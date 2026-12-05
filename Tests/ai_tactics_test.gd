@@ -1080,13 +1080,17 @@ func test_squad_shortcuts() -> void:
 	var cases := {
 		"low HP": [func(): h[0].hp = 1, func(): h[0].hp = h[0].max_hp],
 		"a foe beside it": [func(): b.move(v(1), Vector2i(7, 2)), func(): b.move(v(1), Vector2i(0, 3))],
-		"a commander cc'd": [func(): h[1].afflict(cc_effect(), 2), func(): h[1].timed.clear()],
+		"every member able to command cc'd": [func(): for u in h: u.afflict(cc_effect(), 2), func(): for u in h: u.timed.clear()],
 	}
 	for why: String in cases:
 		cases[why][0].call()
 		ok(not AI._herded(b, h[0], {}), "a full turn: %s" % why)
 		cases[why][1].call()
 		ok(AI._herded(b, h[0], {}), "herded again after: %s" % why)
+	h[2].charisma = 12
+	h[1].afflict(cc_effect(), 2)  # the commander cc'd: the next highest in charisma takes the plan up, the squad still herds
+	ok(AI._herded(b, h[0], {}) and AI._herd_plan(b, h[0]).commander == h[2], "a cc'd commander is promoted from, not a full turn: the next highest in charisma commands")
+	h[1].timed.clear()
 	b.remove_meta(&"herds")  # a new plan from where they stand
 	var strikes := {}
 	stage(nemes, {h[0]: Vector2i(8, 2), h[1]: Vector2i(9, 3), h[2]: Vector2i(8, 4), v(1): Vector2i(6, 2)})
