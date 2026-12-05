@@ -148,6 +148,7 @@ const COLOR := {
 	&"vibe": Color("#d6a8d0"),
 	&"memories": Color("#b48ad0"),
 	&"brainfog": Color("#f2b6d0"),
+	&"gaseous": Color("#b9b4c9"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://Scripts/TreeChoice.gd" id="treechoice"]
 [ext_resource type="Resource" path="res://Trees/monster_sirens.tres" id="monster_sirens"]
 [ext_resource type="Resource" path="res://Trees/monster_skeletons.tres" id="monster_skeletons"]
+[ext_resource type="Resource" path="res://Trees/demon.tres" id="demon"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("5_slot")
@@ -37,11 +38,17 @@ name = "Skeletons"
 kind = "Path"
 roots = Array[ExtResource("skillroot")]([ExtResource("monster_skeletons")])
 
+[sub_resource type="Resource" id="Tab_demon"]
+script = ExtResource("skilltab")
+name = "Demon"
+kind = "Path"
+roots = Array[ExtResource("skillroot")]([ExtResource("demon")])
+
 [sub_resource type="Resource" id="Choice_path"]
 script = ExtResource("treechoice")
 name = "Path"
 free = true
-tabs = Array[ExtResource("skilltab")]([SubResource("Tab_starmen"), SubResource("Tab_sirens"), SubResource("Tab_skeletons")])
+tabs = Array[ExtResource("skilltab")]([SubResource("Tab_starmen"), SubResource("Tab_sirens"), SubResource("Tab_skeletons"), SubResource("Tab_demon")])
 
 [resource]
 script = ExtResource("1_role")

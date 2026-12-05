@@ -35,6 +35,7 @@ const TABLE := {
 	&"ap_per": 0.5,
 	&"ap_max": 12.0,
 	&"energy_per": 0.5,
+	&"rung": 0.5,  # of a skill's AP and cost each rung of Skill Cost Efficiency lost adds (cost_efficiency: Surge); each rung gained takes off, to nothing
 	# Cost profiles (Skill.costs): "[level] [only|needs|prefers] <dimension>" clauses, or "<word> rank", or "even".
 	# The weight of each Difficulty rung a profile can name (none/low/moderate/high/very high and every synonym
 	# Difficulty.WORDS has for them); LEVEL_WORDS adds what only a cost says.
@@ -216,6 +217,21 @@ static func ap_for(u: Unit, s: Skill) -> float:
 # ...at rank r (a description of s at some rank, as u holds it: Skill.spec()).
 static func ap_at(u: Unit, s: Skill, rank: int) -> float:
 	var r := maxi(rank, 1)
+	var rungs := rungs_of(u, s)
+	if rungs != 1.0:
+		var base := _ap_at(u, s, r)
+		return maxf(snappedf(base * rungs, 0.5), 0.5 if base > 0.0 else 0.0)
+	return _ap_at(u, s, r)
+
+
+# What u's Skill Cost Efficiency does to s's AP and cost: x(1 + rung per rung lost), at least 0 (cost_efficiency; 1 when it has none).
+static func rungs_of(u: Unit, s: Skill) -> float:
+	if not u or not u.lends(&"cost_efficiency"):
+		return 1.0
+	return maxf(1.0 - TABLE[&"rung"] * u.skill_stat(&"cost_efficiency", s), 0.0)
+
+
+static func _ap_at(u: Unit, s: Skill, r: int) -> float:
 	var m := u.mods(s).priced()  # without the skill's own balance knobs: a tweak doesn't change its price
 	if s.priced():
 		return ap(s, r, m)
@@ -231,6 +247,13 @@ static func cost_for(u: Unit, s: Skill) -> int:
 
 static func cost_at(u: Unit, s: Skill, rank: int) -> int:
 	var r := maxi(rank, 1)
+	var rungs := rungs_of(u, s)
+	if rungs != 1.0:
+		return ceili(_cost_at(u, s, r) * rungs - 0.0001)
+	return _cost_at(u, s, r)
+
+
+static func _cost_at(u: Unit, s: Skill, r: int) -> int:
 	var m := u.mods(s).priced()  # without the skill's own balance knobs: a tweak doesn't change its price
 
 	if s.priced():

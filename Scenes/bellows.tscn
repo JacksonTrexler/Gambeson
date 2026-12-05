@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/demons.tres" id="2_demons"]
+[ext_resource type="Resource" path="res://Roles/monster.tres" id="3_monster"]
+[ext_resource type="Texture2D" path="res://Units/Bellows.png" id="4_bellows"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/heavy_strike.tres" id="8_heavy_strike"]
+[ext_resource type="Resource" path="res://Skills/surge.tres" id="9_surge"]
+[ext_resource type="Resource" path="res://Skills/lurch.tres" id="10_lurch"]
+[ext_resource type="Resource" path="res://Skills/dark_form.tres" id="11_dark_form"]
+
+[sub_resource type="Resource" id="Bio_bellows"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Brute"
+adjectives = Array[String](["Horrific"])
+text = "A big red demon of the Meadows, all sword and smoke: it wades in, hits once, and hits hard."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_heavy_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_heavy_strike")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_surge"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_surge")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_lurch"]
+script = ExtResource("7_slot")
+skill = ExtResource("10_lurch")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_dark_form"]
+script = ExtResource("7_slot")
+skill = ExtResource("11_dark_form")
+rank = 2
+
+[node name="Bellows" instance=ExtResource("1_unit")]
+faction = ExtResource("2_demons")
+role = ExtResource("3_monster")
+level = 6
+look = ExtResource("4_bellows")
+tags = Array[StringName]([&"demon", &"dark"])
+bio = SubResource("Bio_bellows")
+innate = Array[ExtResource("7_slot")]([SubResource("Slot_dark_form")])
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike"), SubResource("Slot_heavy_strike"), SubResource("Slot_surge"), SubResource("Slot_lurch")])
+max_hp = 40
+max_energy = 14
+strength = 16
+dexterity = 12
+constitution = 18
+intelligence = 8
+wisdom = 8
+charisma = 12
+movement = 4

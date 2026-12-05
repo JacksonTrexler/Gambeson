@@ -3,9 +3,10 @@
 [ext_resource type="Script" path="res://Scripts/SkillTab.gd" id="tab"]
 [ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="rs"]
 [ext_resource type="Resource" path="res://Trees/knave.tres" id="root"]
+[ext_resource type="Resource" path="res://Trees/skirmisher.tres" id="skirmisher"]
 
 [resource]
 script = ExtResource("tab")
 name = "Ruffianism"
 kind = "Prowess"
-roots = Array[ExtResource("rs")]([ExtResource("root")])
+roots = Array[ExtResource("rs")]([ExtResource("root"), ExtResource("skirmisher")])

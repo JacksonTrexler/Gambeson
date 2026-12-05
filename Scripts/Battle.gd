@@ -1547,7 +1547,7 @@ func cast_of(caster: Unit, skill: Skill, target: Unit, r: int, foe: bool) -> Beh
 	c.target = target
 	c.meant = target
 	c.skill = skill
-	c.rank = r
+	c.rank = r + (maxi(roundi(target.stat(&"boon", skill.query())), 0) if target and not foe and target.lends(&"boon") else 0)  # a boon on a friend it's used on (Dark Form: dark support)
 	c.foe = foe
 	c.mods = caster.mods(skill)  # read scaled values through them (impact_rank(), stat_mod())
 	c.tags = hit_tags(caster, skill, target if foe else null, self)
@@ -1808,6 +1808,7 @@ func _end_use(v: Behaviour.Volley) -> void:
 		if v.dealt > 0 and is_instance_valid(t) and t.is_alive():
 			_blow(v.caster, t, v.dealt, v.tags)
 	v.caster.friction = 0
+	v.caster.uses_turn += 1  # a skill used this turn (first_use effects stop: Surge)
 	_uses.erase(v.caster)
 
 

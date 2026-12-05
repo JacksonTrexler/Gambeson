@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Formation" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Formation.gd" id="1_form"]
+[ext_resource type="PackedScene" path="res://Scenes/bellows.tscn" id="u_bellows"]
+
+[resource]
+script = ExtResource("1_form")
+name = "A Bellows"
+units = Array[PackedScene]([ExtResource("u_bellows")])
+offsets = Array[Vector2i]([Vector2i(0, 0)])
+weight = 0.5
+least = 1
+most = 2

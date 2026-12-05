@@ -168,6 +168,7 @@ const TERMS := {
 	&"brainfog": ["Brainfog", &"condition", "Clouds the mind: an information effect carrying it can't lower the one it clouds below the level that still reads emotes (Brainfog ground)."],
 
 	&"evade": ["Evade", &"check", "Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier and a rung harder for each tile it must travel; the movement is paid, and what goes past its allowance is owed against its next turn's."],
+	&"gaseous": ["Gaseous", &"target", "Made of gas, not flesh: a body with no solid shape. Dark Form gives it; no rule reads it yet, so later skills can."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

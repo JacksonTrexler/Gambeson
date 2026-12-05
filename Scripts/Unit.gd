@@ -474,6 +474,7 @@ var reviving := false  # down at 0 HP with a heart spent: it gets up as the turn
 var dbno: Downed.State  # Downed, down but not out (a Downed skill on its last life: Tenacity, Enmity): its rounds left and what it has done since; null while it isn't
 var endurance := 0  # Recovery Endurance (RE): recoveries it takes before it bites (Scripts/RecoveryEndurance.gd); may run below 0
 var burnt := {}  # pool (&"hp", &"energy" or a Reserve) -> max it has lost to Recovery Endurance's rule, for good (refit(), pools())
+var uses_turn := 0  # skill uses it has finished this turn (Battle._end_use(); first_use effects: Surge)
 var fury_acts := 0  # skill uses this turn while helpless, under a permit (Mindless Fury: its rank a turn; stopped())
 var overdriven := false  # ordered past its leader's command caps this turn, under a permit (Drone; Command.order())
 var healed_by: Unit  # who last healed it since it went Downed (Battle sets it): whoever saves it gets two shares of its XP (Battle.rescued())
@@ -632,6 +633,7 @@ var banner: Node2D  # its trinket's trim (Item.trim()) as a little banner over i
 func _init() -> void:
 	exhaustion.ease = func() -> float: return 1.0 + maxf(stat(&"stamina"), 0.0)  # Stamina: its counts / (rank + 1)
 	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty()  # Burnout: int skills wear harder
+	exhaustion.weight = func(s: Skill) -> float: return skill_stat(&"exhaust", s) if lends(&"exhaust") else 1.0  # Surge: a use counts x its rank
 
 
 func _ready() -> void:
@@ -2479,7 +2481,7 @@ func stat(s: StringName, tags: Array[StringName] = [], viewer: Unit = null, of: 
 			continue
 		if e.above_hp > 0 and hp <= e.above_hp * max_hp:
 			continue
-		if pair[1] < e.min_rank or (e.rested and rested_turns <= 0) or e.unless_on.any(func(x): return x in ground):
+		if pair[1] < e.min_rank or (e.rested and rested_turns <= 0) or (e.first_use and (uses_turn > 0 or (of != null and of.passive))) or e.unless_on.any(func(x): return x in ground):
 			continue
 		if not e.only_on.is_empty() and not e.only_on.any(func(x): return x in ground):
 			continue
@@ -2858,13 +2860,24 @@ func armor_defense() -> int:
 	for pair in plated_defense():  # the armor in its other slots adds its own, by each slot's rules
 		sum += pair[1]
 		set = true
-	return sum if set else mod(&"dexterity") + mod(&"constitution")
+	return (sum if set else mod(&"dexterity") + mod(&"constitution")) - dex_lost_by()
+
+
+# The dex part of its armor it can't use: the dex_lost share (Lurch) of armor_dex() as it would stand, rounded down.
+func dex_lost_by() -> int:
+	if not lends(&"dex_lost"):
+		return 0
+	return floori(_armor_dex_whole() * clampf(stat(&"dex_lost"), 0.0, 1.0) + 0.0001)
 
 
 # The part of its armor_defense() that is its dexterity: what armor_dex() of each equipment skill its worn armor lends adds
 # (unarmored: its dex mod). Only a bonus counts (a penalty always bites). An attack that falls short by no more than this only
 # missed by being nimble: Battle.dex_dodge() makes it move to earn that.
 func armor_dex() -> int:
+	return _armor_dex_whole() - dex_lost_by()
+
+
+func _armor_dex_whole() -> int:
 	var sum := 0
 	var set := false
 	var worn: Array[Item] = [armor]
@@ -4460,6 +4473,7 @@ func refresh() -> void:
 	exposed = 0
 	ambush_rolls = 0
 	fury_acts = 0
+	uses_turn = 0
 	overdriven = false
 	tally.clear()
 	winded()

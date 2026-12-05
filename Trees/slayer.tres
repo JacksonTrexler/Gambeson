@@ -20,6 +20,7 @@
 [ext_resource type="Resource" path="res://Skills/backstab.tres" id="s_backstab"]
 [ext_resource type="Resource" path="res://Skills/sally.tres" id="s_sally"]
 [ext_resource type="Resource" path="res://Skills/ambush_fusillade.tres" id="s_ambush_fusillade"]
+[ext_resource type="Resource" path="res://Skills/surge.tres" id="s_surge"]
 
 [sub_resource type="Resource" id="Branch_jugular"]
 script = ExtResource("branch")
@@ -98,8 +99,12 @@ skill = ExtResource("s_stamina")
 script = ExtResource("branch")
 skill = ExtResource("s_deathlust")
 
+[sub_resource type="Resource" id="Branch_surge"]
+script = ExtResource("branch")
+skill = ExtResource("s_surge")
+
 [resource]
 script = ExtResource("root")
 name = "Slayer"
 tag = &"martial"
-branches = Array[ExtResource("branch")]([SubResource("Branch_jugular"), SubResource("Branch_backstab"), SubResource("Branch_gank"), SubResource("Branch_sally"), SubResource("Branch_ambush_fusillade"), SubResource("Branch_spike"), SubResource("Branch_sutemi"), SubResource("Branch_poach"), SubResource("Branch_jam"), SubResource("Branch_slam_jam"), SubResource("Branch_peel"), SubResource("Branch_hitch"), SubResource("Branch_bludgeon"), SubResource("Branch_sundering"), SubResource("Branch_silent_strike"), SubResource("Branch_stamina"), SubResource("Branch_deathlust")])
+branches = Array[ExtResource("branch")]([SubResource("Branch_jugular"), SubResource("Branch_backstab"), SubResource("Branch_gank"), SubResource("Branch_sally"), SubResource("Branch_ambush_fusillade"), SubResource("Branch_spike"), SubResource("Branch_sutemi"), SubResource("Branch_poach"), SubResource("Branch_jam"), SubResource("Branch_slam_jam"), SubResource("Branch_peel"), SubResource("Branch_hitch"), SubResource("Branch_bludgeon"), SubResource("Branch_sundering"), SubResource("Branch_silent_strike"), SubResource("Branch_stamina"), SubResource("Branch_deathlust"), SubResource("Branch_surge")])

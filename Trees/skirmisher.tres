@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Branch.gd" id="2_branch"]
 [ext_resource type="Resource" path="res://Skills/evasive_technique.tres" id="s_evasive_technique"]
 [ext_resource type="Resource" path="res://Skills/limbo.tres" id="s_limbo"]
+[ext_resource type="Resource" path="res://Skills/lurch.tres" id="s_lurch"]
 
 [sub_resource type="Resource" id="Branch_evasive_technique"]
 script = ExtResource("2_branch")
@@ -13,8 +14,12 @@ skill = ExtResource("s_evasive_technique")
 script = ExtResource("2_branch")
 skill = ExtResource("s_limbo")
 
+[sub_resource type="Resource" id="Branch_lurch"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_lurch")
+
 [resource]
 script = ExtResource("1_skillroot")
 name = "Skirmisher"
 tag = &"martial"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_evasive_technique"), SubResource("Branch_limbo")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_evasive_technique"), SubResource("Branch_limbo"), SubResource("Branch_lurch")])

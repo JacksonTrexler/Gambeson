@@ -242,6 +242,14 @@ extends Resource
 # (Memories.force_slots(), Memories.detail())
 # surveyor: ranks of Surveyor: slots (and detail) added to the tiles/locales it can remember
 # (Memories.place_slots(), Memories.detail())
+# cost_efficiency: rungs of Skill Cost Efficiency: below 0 a skill costs more AP and reserve, each
+# rung Pricing.TABLE rung of its price more, per rank (Surge; Pricing.ap_at(), cost_at())
+# exhaust: a use of a skill counts as this many uses toward its exhaustion, 1 or less: as one
+# (Surge: x its rank; Exhaustion.used())
+# boon: rank added to a beneficial skill used on its holder, tagged like its tags (Dark Form: dark
+# support; Battle.cast_of())
+# dex_lost: share of the dex part of its armor (Unit.armor_dex()) that stops counting while it
+# lasts, 1: all of it (Lurch's Lurched; Unit.armor_defense())
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -252,7 +260,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"chant", "breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
@@ -269,6 +277,7 @@ extends Resource
 @export var per_rank := false  # amount x the skill's rank (Hex III: luck -3)
 @export var min_rank := 0  # only from this rank of the skill up (Wary V: traps hit enemies harder)
 @export var above_hp := 0.0  # only while hp is above this fraction of max (Stoneskin: 0.85)
+@export var first_use := false  # only before its holder has used a skill this turn (Unit.uses_turn: Surge)
 @export var rested := false  # only while its holder rested through its last turn (Unit.rested_turns: Conductor's command limits and range)
 @export var unless_on: Array[StringName] = []  # off while the unit stands on ground with these tags (Oceanic: water, wet)
 @export var only_on: Array[StringName] = []  # only while the unit stands on ground with one of these tags (Seaborn: water); empty: anywhere. Unit.stat() reads it
@@ -298,11 +307,11 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"per_tile": "Damage per tile walked", "regain": "Regain ??", "fear": "Fear", "shove": "Shove", "entrance": "Entrance", "unshape": "Unshape ??",
 		"crit_range": "Crit range ??", "glancing": "Glancing ??", "opening_rolls": "Opening attacks ??", "no_traits": "Traits suppressed ??", "attack_stat": "Attack stat ??",
 		"postpone": "Disablings postponed ??", "overcome": "To be overcome ??", "seal": "Seal", "debt": "Debt",
-		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??", "wary": "Wary", "hypervigilance": "Hypervigilance", "rest_efficiency": "Rest Efficiency"}
+		"acts_as": "Acts as ??", "pool_max": "Max ??", "cost_ap": "Paid in AP ??", "wear": "Wear ??", "alt_bar": "Second hotbar ??", "cost_div": "Cost divided ??", "disarm": "Disarmed", "weapon_rank": "Weapon rank ??", "wary": "Wary", "hypervigilance": "Hypervigilance", "rest_efficiency": "Rest Efficiency", "cost_efficiency": "Skill Cost Efficiency", "exhaust": "Exhaustion weight ??", "boon": "Boon ??", "dex_lost": "Dex armor lost ??"}
 static var _MOD := RegEx.create_from_string("\\b(str|dex|con|int|wis|cha) mod\\b")
 static var _NUM := RegEx.create_from_string("[+-]?\\d+(\\.\\d+)?%?")
 const ENDLESS := 999.0  # a command bonus this big has no limit (Quartz Ring)
-const HARMFUL := ["move_cost", "per_tile", "poison", "sleep", "ire", "bleed", "grappled", "scrambled", "sickness", "asphyxia", "humble", "cinders", "shackled", "jammed", "helpless", "fear", "entrance", "shove", "no_traits", "overcome", "disturbed", "disarm"]  # more of these is worse for whoever has them
+const HARMFUL := ["move_cost", "per_tile", "poison", "sleep", "ire", "bleed", "grappled", "scrambled", "sickness", "asphyxia", "humble", "cinders", "shackled", "jammed", "helpless", "fear", "entrance", "shove", "no_traits", "overcome", "disturbed", "disarm", "dex_lost"]  # more of these is worse for whoever has them
 
 
 # "Luck: -3", "Damage taken: -40% (physical), above 85% HP", "Heal: 10% each turn", at a skill rank.
@@ -579,6 +588,8 @@ func value(rank := 1) -> String:
 		text += ", only on %s" % " or ".join(only_on)
 	if rested:
 		text += ", if it rested last turn"
+	if first_use:
+		text += ", on its first skill of a turn"
 	if wound:
 		text += "; a wound, healed away"
 	if ease > 1:
