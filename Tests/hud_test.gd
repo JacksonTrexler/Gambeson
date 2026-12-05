@@ -1175,7 +1175,7 @@ func test_a_lied_defense_is_believed() -> void:
 	var lie := maxi(Perception.MIRROR - truth, 0)
 	ok(r.twist == 1.0 and lie != truth and r.defense == lie, "the read has the mirrored Defense (%s, true %d)" % [r.defense, truth])
 	var chance := AI._chance(v(1), strike, r, b, v(3))
-	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie)) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
+	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, true)) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
 	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]).begins_with("%d " % lie)), "the card shows it")
 	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 - %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
 	h.free()
