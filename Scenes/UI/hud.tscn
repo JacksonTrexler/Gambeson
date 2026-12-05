@@ -45,7 +45,7 @@ theme_override_constants/separation = 1
 layout_mode = 2
 horizontal_scroll_mode = 0
 script = ExtResource("10_vscroll")
-reserve = 24.0
+reserve = 0.0
 beside = true
 
 [node name="Card" type="VBoxContainer" parent="Root/Left/Column/CardScroll"]
