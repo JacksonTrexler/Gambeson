@@ -21,6 +21,8 @@ func test_travel_time() -> void:
 	var mb: Battle = m.get_node("Battle")
 	var md: Meadows = mb.get_node("Meadows")
 	md.spawns = false
+	Formation.tuning().seek_tags = []  # plain packs of two squads' size, not predators' raised ones
+	Formation._seeking.clear()
 	var u := mb.player
 	u.learned.append(slot(scout, 2))
 	u.extra_slots += 4
@@ -45,4 +47,6 @@ func test_travel_time() -> void:
 	var short := Memories.recalled(u, Memories.FORCE, &"short")
 	ok(Departure.of(mb, u) == null and u.is_inside_tree() and u.cell == here, "back where it left, after exactly its travel time")
 	ok(long.size() == 2 and short.size() == 2 and long.all(func(f: Dictionary): return f.detail == rank and f.count == 4), "it reports 2 squads (rank 2) in both tiers, at detail rank")
+	Formation.tuning().seek_tags = [&"predator"]
+	Formation._seeking.clear()
 	m.free()

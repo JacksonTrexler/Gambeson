@@ -13,7 +13,11 @@ func dog(cell: Vector2i) -> Unit:
 
 func test_pack_and_grant() -> void:
 	var f: Formation = load("res://Formations/dog_pack.tres")
+	Formation.tuning().seek_tags = []  # the dogs are predators (a raised pack); this counts the plain size
+	Formation._seeking.clear()
 	ok([f.count(0.5), f.count(1.0), f.count(1.5), f.count(3.0)] == [2, 4, 6, 6], "packs of 2 to 6 by difficulty (%d %d %d %d)" % [f.count(0.5), f.count(1.0), f.count(1.5), f.count(3.0)])
+	Formation.tuning().seek_tags = [&"predator"]
+	Formation._seeking.clear()
 	ok((load("res://Scenes/meadows.tscn") as PackedScene).instantiate().get_node("Battle/Meadows").formations.has(f), "the Meadows spawns it")
 	var d := dog(Vector2i(6, 3))
 	ok(d.has_tag(&"demon") and d.has_tag(&"dark") and d.temper() == &"opportunistic", "a Demon, Dark, Opportunistic")
