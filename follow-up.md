@@ -979,7 +979,10 @@ Answered 2026-12-02: built as ?449.
 
 **F138. Recall and squad numbers (wave 28; see ?434, ?436).** Guessed: detail = rank (position fuzz 3 - rank tiles, counts rounded to 4 - rank, condition to 1/(2 + rank)), sight 6 for noticing forces, squads march 2 tiles a turn and explode 1 tile past perception, the oldest recall goes first when slots are full. Nothing reads recalls yet and unexploded squads are not remembered. Best guess: keep.
 Ref: `Scripts/Memories.gd`, `Scripts/Squad.gd`, `docs/plans/w28-memory-locales.md`.
-Answer: ____
+Answer: "that should be fine"
+Skill: Scout: Unit `Departs`, visits rank squads in a chosen direction, then reports back in tiles traveled / (dex total + (rank * dex mod) turns (`travel time`).
+Gives rank intel on targets.
+
 
 **F139. Where Locales and squads are declared (wave 28; see ?445).** No map declares Locales, and only Meadows musters squads (by export), so remembered places and forces only come from special tiles and chance sightings. Which maps should name Locales (a name, an area, tags), and which should start with squads placed? Best guess: leave out until you pick places.
 Ref: `Scripts/Locale.gd`, `Scripts/Squad.gd`, `Scripts/Battle.gd`, `docs/todo/systems.md` ?445.
