@@ -43,11 +43,12 @@ func test_item_tool() -> void:
 	var text := "".join(out)
 	ok(code == 0, "item.py new runs: %s" % text)
 	var body := text.get_slice("--- would write Items/zz_probe.tres ---\n", 1).get_slice("\n--- would write", 0)
-	var f := FileAccess.open("user://zz_probe.tres", FileAccess.WRITE)
+	var probe := "user://zz_probe_%d.tres" % OS.get_process_id()  # this process's own file: two suites at once share user://
+	var f := FileAccess.open(probe, FileAccess.WRITE)
 	f.store_string(body)
 	f.close()
-	var it := ResourceLoader.load("user://zz_probe.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as Item
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://zz_probe.tres"))
+	var it := ResourceLoader.load(probe, "", ResourceLoader.CACHE_MODE_IGNORE) as Item
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(probe))
 	ok(it != null and it.name == "Zz Probe ??" and it.slot == "trinket" and it.rarity == "rare", "an Item, its made-up name marked ??")
 	ok(it != null and it.enchanted() and &"sigil" in it.tags and it.emblem == &"rho_up" and it.ranked() == 2, "enchanted (rank +1), an emblem with its scope as a tag")
 	ok(it != null and it.skills.size() == 1 and it.skills[0].resource_path == "res://Skills/kick.tres", "it lends the skill")

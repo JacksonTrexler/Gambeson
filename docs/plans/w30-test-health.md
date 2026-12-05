@@ -1,0 +1,3 @@
+# w30-test-health
+- reverse: 12526 checks, 0 failed. soak: 12702, 0 failed. No order leaks found.
+- Flake causes (guesses): (1) verify.sh ran skill/mechanic checks BEFORE `--import`: after a merge, new scripts lack fresh .uid/class cache, so check_uids/godot-run checks fail once, pass after import. Fixed: import first (scratchpad verify.sh). (2) land.sh showed only tail -12, hiding which check failed: now prints the 6 lines after "check FAILED". (3) Tests/tooling_test.gd wrote fixed user://zz_probe.tres (user:// is shared by all worktrees): two suites at once could clobber it; now per-process name.
