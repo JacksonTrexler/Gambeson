@@ -15,6 +15,14 @@ extends ScrollContainer
 		if is_node_ready():
 			_fit()
 
+# In a column with other things under it (a unit card over its hotbar and buttons): their height counts toward `reserve`,
+# so the column stays inside its panel and this part is what scrolls.
+@export var beside := false:
+	set(v):
+		beside = v
+		if is_node_ready():
+			_fit()
+
 
 func _init() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -27,6 +35,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
+	if beside:
+		for c in get_parent().get_children():
+			if c != self and c is Control:
+				c.minimum_size_changed.connect(_fit)
+				c.visibility_changed.connect(_fit)
 	_fit()
 
 
@@ -51,4 +64,10 @@ func _fit() -> void:
 	for c in get_children():
 		if c is Control and c.visible:
 			need = maxf(need, c.get_combined_minimum_size().y)
-	custom_minimum_size.y = minf(need, maxf(get_viewport_rect().size.y - reserve, 0.0))
+	var room := get_viewport_rect().size.y - reserve
+	if beside and get_parent() is BoxContainer:
+		var gap: int = get_parent().get_theme_constant(&"separation")
+		for c in get_parent().get_children():
+			if c != self and c is Control and c.visible:
+				room -= c.get_combined_minimum_size().y + gap
+	custom_minimum_size.y = minf(need, maxf(room, 0.0))
