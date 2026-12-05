@@ -41,7 +41,7 @@ for try in 1 2 3; do
   merge_in origin/main || exit 1
   OUT=$(caffeinate -dims $H/verify.sh $W 2>&1); echo "$OUT" | tail -12
   echo "$OUT" | grep -q " checks, 0 failed" || { echo "STOP: verify did not pass"; exit 1; }
-  echo "$OUT" | grep -q "check FAILED" && { echo "STOP: a tool check failed"; exit 1; }
+  echo "$OUT" | grep -q "check FAILED" && { echo "STOP: a tool check failed"; echo "$OUT" | grep -A6 "check FAILED"; exit 1; }
   if git -C $W push -q origin HEAD:main; then
     echo "landed $(git -C $W log --oneline -1) on origin/main"
     for b in $@; do
