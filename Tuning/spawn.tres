@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_spawn")
+seek_tags = Array[StringName]([&"predator"])

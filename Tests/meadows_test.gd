@@ -267,6 +267,8 @@ func test_squads() -> void:
 	var md: Meadows = mb.get_node("Meadows")
 	md.spawns = false
 	var pack: Formation = load("res://Formations/dog_pack.tres")
+	Formation.tuning().seek_tags = []  # the dogs are predators (they would muster 5); this counts a plain 4
+	Formation._seeking.clear()
 	var s := md.muster(pack)
 	ok(s != null and md.squads == [s] and mb.members(demons).is_empty() and s.size() == 4 and md.alive_demons() == 4, "mustered: one entity off screen, its 4 units counted")
 	s.cell = mb.player.cell + Vector2i(30, 0)
@@ -291,6 +293,8 @@ func test_squads() -> void:
 	Memories.take(mb, mb.player)
 	var forces := Memories.recalled(mb.player, Memories.FORCE)
 	ok(forces.any(func(f: Dictionary): return f.name == String(s.id) and f.count == 4), "Memories recalls a squad as one force: %s" % [forces])
+	Formation.tuning().seek_tags = [&"predator"]
+	Formation._seeking.clear()
 	m.free()
 
 
@@ -299,14 +303,14 @@ func test_squads() -> void:
 func test_spawn_luck() -> void:
 	var pack: Formation = load("res://Formations/dog_pack.tres")
 	var t := Formation.tuning()
+	t.seek_tags = []  # the dogs bear predator (a seeker by tag); with no tag read they are not seekers
+	Formation._seeking.clear()
 	ok(not pack.seeking() and pack.count(1.0) == 4 and pack.count(1.0, 1) == 4 and pack.count(1.0, 2) == 3 and pack.count(1.0, 40) == 3, "luck trims one at most: %d" % pack.count(1.0, 40))
 	ok(pack.count(1.0, -4) == 5 and pack.count(1.0, 0) == 4, "bad luck adds one at most")
 	ok(pack.count(0.5, 40) == pack.least, "never below its least")
-	t.seek_behaviours = [&"opportunistic"]  # dogs, for the test, seek a challenge
+	t.seek_tags = [&"predator"]  # the Meadows dogs bear it
 	Formation._seeking.clear()
 	ok(pack.seeking() and pack.count(1.0, 40) == 5 and pack.count(2.0, 0) == 6, "seekers gain one instead of the luck cut, up to most")
-	t.seek_behaviours = [&"aggressive", &"brave", &"power_hungry"]
-	Formation._seeking.clear()
 	var m: Node = await meadows()
 	var md: Meadows = m.get_node("Battle/Meadows")
 	ok(md.party_luck() == roundi(md.party()[0].luck), "Meadows passes the party's luck")
