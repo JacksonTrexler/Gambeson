@@ -992,10 +992,12 @@ Answer: ____
 **F140. The AI and the dex dodge (wave 29; see ?448).** The forecast now accounts for the dodge as the viewer judges it, but the AI still prices attacks as if no dodge exists (passing it broke `ai_tactics` and the starmen no-stall test). Should the AI read the dodge too, at the cost of shifted fights? Best guess: keep unaware until a card retunes those tests.
 Ref: `Battle.attack_odds`, `Tuning/forecast.tres`, `docs/plans/w29-forecast-dodge.md`.
 Answer: ____
+Answered 2026-12-05: built as ?472 (own-attack odds judged); threat estimates are F147.
 
 **F141. A predator tag (wave 29; see ?449).** Spawn luck raises groups with challenge-seeking units (aggressive, brave, power_hungry) by `seek_raise`; the tag `predator` is read as a knob but does not exist as a tag or Glossary term. Create it, and which units bear it? Best guess: leave until you name them.
 Ref: `Scripts/SpawnTuning.gd`, `Formation.seeks`, `docs/plans/w29-spawn-luck.md`.
 Answer: ____
+Answered 2026-12-05: built as ?474 (the `predator` tag).
 
 **F142. Memory constants (wave 29; see ?450).** Slots and the long factor (5x) are on `Tuning/memory.tres`, but `FUZZ`, `SIGHT` and the other numbers in `Memories.gd` are still constants. Move all of them onto the resource? Best guess: yes, later.
 Ref: `Scripts/Memories.gd`, `docs/plans/w29-memory-tiers.md`.
@@ -1018,7 +1020,13 @@ Answer: ____
 **F145. Left HUD panel with many items (wave 30; see ?463).** The leader card and hotbar column fits a 4-item leader after cutting separation to 1, but 5+ worn items or 3 chip rows would overflow again. Scroll it, show fewer rows, or widen the column? Best guess: scroll.
 Ref: `Scenes/UI/hud.tscn`, `docs/plans/w30-screens.md`.
 Answer: ____
+Answered 2026-12-05: built as ?468 (the card scrolls, with a hint ?475).
 
 **F146. Numbed has no skill or status (wave 30; see ?461).** The Glossary defines Numbed as a concept only; no skill or status applies it by name (Numbing exists as an effect). Should a status "Numbed" exist and which skills lay it? Best guess: leave until you name them.
 Ref: `docs/plans/w30-glossary.md`.
+Answer: ____
+Answered 2026-12-05: effect names lead with their Glossary term (?471); whether a Numbed status exists is unanswered.
+
+**F147. Should threat estimates be judged too (polish 3; see ?472).** The AI's own-attack odds read the dex dodge through `Perception.judge`, but threat estimates (`_blow`, `_struck`) still use the unaware odds. Judge them as well? Best guess: keep unaware until the AI misjudges a fight.
+Ref: `Scripts/AI.gd`, `Tuning/forecast.tres`.
 Answer: ____
