@@ -201,6 +201,7 @@ var unit_rolls: Dictionary[Unit, int] = {}  # the same d20s, by who rolled them
 var units: Dictionary[Vector2i, Unit] = {}
 var restless := {}  # the Restless Dead ?? -> the allies that have noticed it (Scripts/Undead.gd)
 const UNDEAD := preload("res://Scripts/Undead.gd")
+var away: Array[Departure] = []  # units that Depart: off the field for a time, then back (Departure; Scout)
 var inside: Dictionary[Unit, Unit] = {}  # a mist sharing another unit's tile -> that unit (Coalescing: engulf()); units[] keeps the other
 
 var rng := RandomNumberGenerator.new()
@@ -5317,6 +5318,7 @@ func end_turn() -> void:
 				flames.erase(c)
 	_drain(turn)
 	_tick_pockets(turn)
+	Departure.tick(self, turn)
 	if not order.is_empty() and turn == order[-1]:
 		_repair_tiles()  # a round has passed
 	for c in marks.keys():

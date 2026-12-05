@@ -220,6 +220,11 @@ static func note(u: Unit, m: Dictionary, now: int) -> void:
 	_keep(u.recalls, m)
 
 
+# Keep m among u's long-term recalls too (a report that is not a thing seen on the spot: Scout).
+static func keep_long(u: Unit, m: Dictionary) -> void:
+	_keep(u.long_recalls, m)
+
+
 static func _keep(store: Array[Dictionary], m: Dictionary) -> void:
 	for i in store.size():
 		if store[i].key == m.key:

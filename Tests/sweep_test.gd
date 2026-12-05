@@ -17,6 +17,7 @@ extends Test
 const NOT_CAST := {
 	"beastshape": "turns into a beast its tile suits: a biome has to be staged (route_test, nature_test)",
 	"resuscitate": "only a Downed ally takes it (downed_test)",
+	"scout": "needs squads off screen (a Meadows) in the aimed direction (scout_test)",
 	"ramuts_ire": "never cast: Battle applies it as a stalled turn goes by (lure_test); applied below instead",
 }
 

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="ScoutTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/ScoutTuning.gd" id="1_scout"]
+
+[resource]
+script = ExtResource("1_scout")
