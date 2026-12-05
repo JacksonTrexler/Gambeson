@@ -2747,7 +2747,8 @@ func _tile_effects(c: Vector2i, r: Read) -> Array:
 	for when in [[r.afflicts, &"on_enter", "on entering"], [r.at_end, &"turn_end", "at turn end"]]:
 		for group in Effect.conditions(when[0]):
 			var n: int = group[0].turns if group[0].turns else battle.terrain(c).turns
-			out.append(["%s · {t:%d turn%s} · %s" % [Effect.summarize(group, true), n, "" if n == 1 else "s", Glossary.term(when[1], when[2])], _tone(group)])
+			var span := " · {t:%d turn%s}" % [n, "" if n == 1 else "s"] if n > 0 else ""  # no turns: it lasts only while its holder stands in it
+			out.append(["%s%s · %s" % [Effect.summarize(group, true), span, Glossary.term(when[1], when[2])], _tone(group)])
 	if r.exit:
 		out.append(["%s: +%d to leave" % [Glossary.term(&"sticky"), r.exit], MUTED])
 	for t in r.tags.filter(func(t): return t not in [&"trap", &"sticky"] and String(t) not in r.name.to_lower() and not Battle.material(t)):
@@ -2816,7 +2817,7 @@ func _tile_notes(c: Vector2i, r: Read) -> Array:
 	var there := unit_seen(c)
 	if u and there and there != u:
 		var extra := battle.pass_cost(u, there)
-		out.append(["%s through %s: %s%s move" % [_name(u), _name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
+		out.append(["%s moving through %s: %s%s MV" % [_name(u), _name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
 				FRIEND if extra < 0.0 else MUTED])
 	if u and r.cost != null:
 		var t := battle.terrain(c)

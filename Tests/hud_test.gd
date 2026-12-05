@@ -978,7 +978,7 @@ func test_skills_screen() -> void:
 	h._close_panels()
 	h.hover_cell(Vector2i(1, 3))
 	var notes: Array = h.get_node("%TileNotes").get_children().map(func(l): return l.get_parsed_text())
-	ok(notes.has("Pip through Villager1: +2.4 move"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
+	ok(notes.has("Pip moving through Villager1: +2.4 MV"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
 	h.free()
 
 

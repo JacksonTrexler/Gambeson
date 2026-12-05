@@ -4,7 +4,7 @@
   python3 Util/icon.py skill kick [--text Kk]      # Icons/Skills/kick.png: its mark (Skill.mark()) in pixel letters
   python3 Util/icon.py skills                      # every skill still missing one
   python3 Util/icon.py star starpower --color "#26b89a" [--behind "#f2c93b"]  # Icons/Skills/<id>.png: a coloured five-point star, a disc behind it
-  python3 Util/icon.py tile sand --color "#d8c48a" [--text Sa]   # Tiles/sand.png: 32x32 ground, flat colour
+  python3 Util/icon.py tile sand --color "#d8c48a" [--text Sa]   # Tiles/sand.png: 32x32 ground, flat colour (#rrggbbaa: translucent, no label)
   python3 Util/icon.py unit Blinthe --color "#b07acc" [--text B]  # Units/Blinthe.png: a 20x25 figure
   python3 Util/icon.py item dagger                # Icons/Items/dagger.png: 32x32 drawn off Items/dagger.tres (slot, weapon's damage tag, trim)
   python3 Util/icon.py items                       # every item still missing one
@@ -77,9 +77,9 @@ def png(w, h, px):  # px: rows of (r, g, b, a) tuples
 
 
 def colour(hexs):
-    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", hexs or "") or die('a colour is "#rrggbb", not %r' % hexs)
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})([0-9a-fA-F]{2})?", hexs or "") or die('a colour is "#rrggbb" (or "#rrggbbaa" for a translucent one), not %r' % hexs)
     v = m.group(1)
-    return tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+    return tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (int(m.group(2), 16) if m.group(2) else 255,)
 
 
 def letters(px, text, scale, ink, outline=None, cy=None):
@@ -395,11 +395,11 @@ def glyph(gid, shape, dry=False):
 # --- tiles and units
 
 def tile(tid, rgb, text=None, dry=False):
-    dark = tuple(int(c * 0.7) for c in rgb[:3]) + (255,)
+    dark = tuple(int(c * 0.7) for c in rgb[:3]) + (rgb[3],)
     px = blank(32, 32, rgb)
     for i in range(32):
         px[0][i] = px[31][i] = px[i][0] = px[i][31] = dark
-    if text:
+    if text and rgb[3] == 255:  # a translucent layer (fog, dust) draws no label: it'd show on every tile under the tint
         letters(px, text[:2], 1, dark)
     save("Tiles/%s.png" % tid, 32, 32, px, dry)
 
