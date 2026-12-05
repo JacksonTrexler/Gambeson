@@ -44,6 +44,20 @@ func test_dark_form() -> void:
 	ok(b.cast_of(v(1), holy, u, 1, false).rank == 1 and b.cast_of(v(1), dark, v(3), 1, false).rank == 1 and b.cast_of(v(1), dark, u, 1, true).rank == 1, "not a light one, not on others, not against it")
 
 
+# Dark Form's frail: each rank, a rung (CheckTuning.rung_dc) harder on its defensive checks and saves against light, only light.
+func test_dark_form_is_frail_to_light() -> void:
+	var u := v(2)
+	var plain := v(3)
+	u.learned.append(slot(dark_form, 2)); u.sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), u: Vector2i(5, 3), plain: Vector2i(6, 3)})
+	var light: Array[StringName] = [&"light"]
+	var fire: Array[StringName] = [&"fire"]
+	var rung := CheckTuning.rung()
+	ok(u.check_bonus(&"wisdom", &"defensive", light) == -2 * rung, "a defensive check against light: 2 ranks x %d less (%d)" % [rung, u.check_bonus(&"wisdom", &"defensive", light)])
+	ok(u.check_bonus(&"wisdom", &"defensive", fire) == 0 and u.check_bonus(&"wisdom", &"offensive", light) == 0 and plain.check_bonus(&"wisdom", &"defensive", light) == 0, "not another tag, not its own rolls, not others")
+	ok(Battle.odds(v(1), &"wisdom", u, &"wisdom", {tags = light}) > Battle.odds(v(1), &"wisdom", plain, &"wisdom", {tags = light}), "so the odds against it are better")
+
+
 func test_lurch_takes_the_dex_part_of_armor() -> void:
 	var t := v(3)
 	t.dexterity = 16  # mod +3, unarmored: its dex part

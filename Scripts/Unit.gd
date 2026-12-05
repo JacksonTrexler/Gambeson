@@ -4708,6 +4708,10 @@ func check_bonus(s: StringName, kind: StringName, tags: Array[StringName] = []) 
 	var t := Tags.expand(tags) if not tags.is_empty() else ([] as Array[StringName])
 	for pair in _effects():
 		var e: Effect = pair[0]
+		if e.stat == "frail":  # rungs harder against effects carrying its tags, on its defensive checks, whatever the stat
+			if kind == &"defensive" and e.tags.any(func(x): return x in t):
+				total -= roundi(e.amount * (pair[1] if e.per_rank else 1) * pair[2] * CheckTuning.rung())
+			continue
 		if e.stat not in ["brace", "check"] or (e.kind and e.kind != kind):
 			continue
 		if e.stat == "check" and not e.tags.is_empty() and not e.tags.any(func(x): return x in t):
