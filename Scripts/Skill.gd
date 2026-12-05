@@ -476,6 +476,12 @@ func title() -> String:
 	return name + " ??" if ai else name
 
 
+# title() as a Glossary link when the skill is itself a term (Surge, Lurch, Dark Form): a tooltip's heading reaches its definition.
+func linked_title() -> String:
+	var id := StringName(resource_path.get_file().get_basename())
+	return Glossary.term(id, title()) if id in Glossary.TERMS else title()
+
+
 # Its icon: Icons/Skills/<its file>.png, a white placeholder the skills screen tints by state, or coloured art (is_coloured()). Until
 # art replaces the file it's a placeholder of its mark (Util/icon.py draws one); null: none, the mark's
 # drawn as text instead.

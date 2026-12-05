@@ -99,7 +99,7 @@ func set_state(i: int, s: Skill, r: int, is_armed: bool, is_on: bool, can_use: b
 	elif sense == 1:
 		tooltip_text = "%s %s\nYour side can't make out more of it" % [key, s.name]
 	else:
-		tooltip_text = "%s %s %s%s\n%s" % [key, s.title(), Skill.roman(r), "  " + mods if mods else "", s.markup(r, true, holder)]  # its modifiers, as symbols (Modifiers.label())
+		tooltip_text = "%s %s %s%s\n%s" % [key, s.linked_title(), Skill.roman(r), "  " + mods if mods else "", s.markup(r, true, holder)]  # its modifiers, as symbols (Modifiers.label())
 	queue_redraw()
 
 

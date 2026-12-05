@@ -26,6 +26,13 @@ func test_markup() -> void:
 	ok(Glossary.page(&"save") == &"checks" and Glossary.page(&"burning") == &"ground" and Glossary.page(&"held") == &"conditions", "each term has its Guide page")
 
 
+func test_skill_name_links() -> void:
+	var surge: Skill = load("res://Skills/surge.tres")
+	ok(Glossary.rich(surge.linked_title()).contains("[url=term:surge]"), "a skill that is a Glossary term links its name")
+	var plain: Skill = load("res://Skills/accord.tres")
+	ok(&"accord" in Glossary.TERMS or plain.linked_title() == plain.title(), "one that isn't a term stays plain")
+
+
 func test_no_dice_in_skills() -> void:
 	var rolling: Array = []
 	for s in all_skills():

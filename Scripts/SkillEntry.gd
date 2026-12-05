@@ -20,7 +20,7 @@ func _init(s: Skill, rank: int, on: bool, can_drag: bool, can_switch: bool, hold
 	skill = s
 	draggable = can_drag and (holder.slot_cost(s) > 0 if holder else s.fits_bar())
 	theme_type_variation = &"Card"
-	tooltip_text = "%s %s\n%s" % [s.name, Skill.roman(rank), s.markup(rank, true, holder)]  # as its holder has it: its modifiers, its price
+	tooltip_text = "%s %s\n%s" % [s.linked_title(), Skill.roman(rank), s.markup(rank, true, holder)]  # as its holder has it: its modifiers, its price
 	if holder and holder.slot_cost(s) == 0:
 		tooltip_text += "\nAlways on: it takes no hotbar slot, so it can't be slotted or unslotted." if SkillSlot.muted(s) else \
 				"\nFree: it takes no hotbar slot; use it from beside the hotbar, where it sits keyed."
