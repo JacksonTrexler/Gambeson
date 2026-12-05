@@ -982,6 +982,7 @@ Ref: `Scripts/Memories.gd`, `Scripts/Squad.gd`, `docs/plans/w28-memory-locales.m
 Answer: "that should be fine"
 Skill: Scout: Unit `Departs`, visits rank squads in a chosen direction, then reports back in tiles traveled / (dex total + (rank * dex mod) turns (`travel time`).
 Gives rank intel on targets.
+Answered 2026-12-04: built as ?460 (the Scout skill).
 
 
 **F139. Where Locales and squads are declared (wave 28; see ?445).** No map declares Locales, and only Meadows musters squads (by export), so remembered places and forces only come from special tiles and chance sightings. Which maps should name Locales (a name, an area, tags), and which should start with squads placed? Best guess: leave out until you pick places.
@@ -999,11 +1000,25 @@ Answer: ____
 **F142. Memory constants (wave 29; see ?450).** Slots and the long factor (5x) are on `Tuning/memory.tres`, but `FUZZ`, `SIGHT` and the other numbers in `Memories.gd` are still constants. Move all of them onto the resource? Best guess: yes, later.
 Ref: `Scripts/Memories.gd`, `docs/plans/w29-memory-tiers.md`.
 Answer: ____
+Answered 2026-12-04: built as ?458 (onto `Tuning/memory.tres`, `rest.tres`, `area.tres`, `look.tres`).
 
 **F143. Swarm shortcuts' gain, outcomes and promotion (wave 29; see ?451).** The saving is modest (AI turn mean 35.1 to 30.7 ms in squads; plain 30 a side unchanged), squad fights drift in outcome (8v3.5 to 0.5v14 on the busy_fight), and when a commander falls its squad reverts to full turns (no promotion of the next highest charisma). Keep, or promote a successor and retune the drift? Best guess: keep.
 Ref: `Tuning/swarm.tres`, `AI._commander`, `docs/plans/w29-swarm-shortcuts.md`.
 Answer: ____
+Answered 2026-12-04: promotion built as ?459; the outcome drift is unanswered.
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
 **rename it "Generator" as well as the tile it creates via refactor**
 Answered 2026-12-01: built as ?423 (skill and tile ids and shown names are now Generator).
+
+**F144. Frail rung and Scout numbers (wave 30; see ?457, ?460).** Guessed: a Frail rung is 3 DC (`Tuning/check.tres` `rung_dc`), so Dark Form at rank II is 6 DC worse against light checks; Scout's cone is 60 degrees, squads and detail equal rank, the report goes to the scout alone, away n full own turns. Keep, or give numbers? Best guess: keep.
+Ref: `Scripts/CheckTuning.gd`, `Tuning/scout.tres`, `docs/plans/w30-light-weakness.md`, `docs/plans/w30-scout-skill.md`.
+Answer: ____
+
+**F145. Left HUD panel with many items (wave 30; see ?463).** The leader card and hotbar column fits a 4-item leader after cutting separation to 1, but 5+ worn items or 3 chip rows would overflow again. Scroll it, show fewer rows, or widen the column? Best guess: scroll.
+Ref: `Scenes/UI/hud.tscn`, `docs/plans/w30-screens.md`.
+Answer: ____
+
+**F146. Numbed has no skill or status (wave 30; see ?461).** The Glossary defines Numbed as a concept only; no skill or status applies it by name (Numbing exists as an effect). Should a status "Numbed" exist and which skills lay it? Best guess: leave until you name them.
+Ref: `docs/plans/w30-glossary.md`.
+Answer: ____
