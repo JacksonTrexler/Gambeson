@@ -27,7 +27,7 @@ signal contested(caster: Unit, target: Unit, total: int, against: int)  # a cont
 signal investigated(by: Unit, of: Unit, skill: Skill, total: int, against: int, close: bool)  # investigate(): seen through when total >= against
 signal stalled(u: Unit, rank: int)  # u stalls the fight: Ramut's Ire builds on it, to this rank (_check_stall())
 signal struggled(u: Unit, by: Unit, total: int, against: int)  # u, held, tries to move away from by's grip (_break_free()): free when total > against
-signal fell_through(u: Unit)  # u was put on void with nothing to bear it (a push, a draw, a teleport, a Ctrl-landing): it falls, as at 0 HP (_fall_through())
+signal fell_through(u: Unit)  # u was put on void with nothing to bear it (a push, a draw, a teleport, an unrestricted landing): it falls, as at 0 HP (_fall_through())
 signal driven(u: Unit, by: Unit, tags: Array[StringName], went: int, hit: bool)  # u was forced to move (displace()): went tiles, its tags (shove, fear, entrance) riding on it; hit: it was stopped short by a unit or the edge and took the blow
 signal gripped(u: Unit, by: Unit, dealt: int)  # u, still held as its turn ends, takes by's grip (_grip())
 signal inspected(by: Unit, at: Vector2i, total: int, against: int)  # inspect(): by grows suspicious of the tile when total >= against
@@ -3283,7 +3283,7 @@ func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport
 
 
 # A hostile skill aimed at a tile rather than at a unit the caster can make out (the player's
-# Ctrl-click): whoever is there takes it as an ordinary cast. If it doesn't land - nobody there, or
+# Unrestricted-click): whoever is there takes it as an ordinary cast. If it doesn't land - nobody there, or
 # not quite in reach of what is - it's spent on thin air, as long as the tile itself was in reach
 # of a Medium target. Returns &"hit", &"miss", or &"" when it couldn't be tried at all.
 func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
@@ -3366,7 +3366,7 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 		_land(cast_of(caster, skill, null, caster.rank(skill), skill.hostile), c)  # its behaviours' apply_at() (Flamewall, Solar, Observe...)
 	caster.striding = false
 	if fall and caster.is_alive() and not footing(caster, caster.cell):
-		caster.slay()  # it meant to land on void and did (Ctrl): it falls, as _restack() has it
+		caster.slay()  # it meant to land on void and did (unrestricted): it falls, as _restack() has it
 	used.emit(caster, skill, c, 0)
 	return true
 
@@ -4574,7 +4574,7 @@ func on_map(c: Vector2i) -> bool:
 
 
 # Whether u could stand on c, put down there (a jump's landing: Behaviours/jump.gd): on the map and not void, unless it
-# floats or flies (_cost()). `fall` (the player's Ctrl-click on a landing): void will do, the unit means to fall. Who
+# floats or flies (_cost()). `fall` (the player's unrestricted click on a landing): void will do, the unit means to fall. Who
 # stands there already is the caller's to ask. No unit lands on void otherwise (the AI never passes fall).
 func footing(u: Unit, c: Vector2i, fall := false) -> bool:
 	return on_map(c) and (fall or &"void" not in terrain(c).tags or u.has_tag(&"floating") or u.has_tag(&"flight"))

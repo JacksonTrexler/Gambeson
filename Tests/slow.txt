@@ -81,7 +81,7 @@ meadows_test.test_tower_difficulty
 sol_test.test_tiers
 hud_test.test_toggle_from_bar
 lure_test.test_ally_kit
-hud_test.test_ctrl_click
+hud_test.test_unrestricted_click
 hud_test.test_hide_ui
 hud_test.test_orders_in_range
 hud_test.test_check_odds
