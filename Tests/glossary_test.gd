@@ -79,3 +79,17 @@ func test_tab_colours() -> void:
 				seen[tab.title()] = tab.tone()
 	ok(seen.values().all(func(c: Color): return c != Color(0.6, 0.63, 0.7)), "every class's tabs have a colour of their own: %s" % [seen.keys()])
 	ok(seen["Divinity: Sol"] != seen["Divinity: Luun"] and seen["Patron: Elmon"] != seen["Patron: Hogel"], "gods and patrons apart")
+
+
+# Every mechanic of waves 27-30 is defined and on a Guide page, and the Effect stats among them link their title to it.
+func test_wave_terms() -> void:
+	var terms: Array[StringName] = [&"hybrid", &"fitness", &"vibe", &"information", &"numbed", &"brainfog", &"evade", &"dex_dodge", &"rest_efficiency",
+			&"memories", &"short_memory", &"long_memory", &"locale", &"squad", &"opportunistic", &"surge", &"lurch", &"dark_form", &"gaseous",
+			&"cost_efficiency", &"exhaust", &"boon", &"dex_lost", &"frail"]
+	for t in terms:
+		ok(t in Glossary.TERMS and Glossary.name_of(t) in Guide.text(Glossary.page(t)), "%s is in the Guide" % t)
+	for stat: String in Effect.TITLE_TERMS:
+		var e := Effect.new()
+		e.stat = stat
+		e.amount = 1.0
+		ok("{k:%s|" % Effect.TITLE_TERMS[stat] in e.markup(), "%s links to its term: %s" % [stat, e.markup()])

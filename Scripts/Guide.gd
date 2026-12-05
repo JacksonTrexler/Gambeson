@@ -65,8 +65,9 @@ Attacks and the other checks are a d20 plus a mod; the forecast gives the chance
 	&"checks": ["Checks", ""],
 	&"conditions": ["Conditions", ""],
 	&"ground": ["Ground", ""],
+	&"terms": ["Terms", ""],
 }
-const GLOSSARY := {&"checks": [&"check", &"damage"], &"conditions": [&"condition"], &"ground": [&"ground"]}
+const GLOSSARY := {&"checks": [&"check", &"damage"], &"conditions": [&"condition"], &"ground": [&"ground"], &"terms": [&"target"]}
 
 
 static func ids() -> Array:

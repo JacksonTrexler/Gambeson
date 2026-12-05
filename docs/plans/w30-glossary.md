@@ -1,0 +1,6 @@
+# w30-glossary
+Goal: every wave 27-30 mechanic has a Glossary term on a Guide page, reachable from tooltips.
+Built: 18 terms via mechanic.py tag (hybrid, information, numbed, dex_dodge, rest_efficiency, short_memory, long_memory, locale, squad (incl. commander promotion), opportunistic, surge, lurch, dark_form, frail, cost_efficiency, exhaust, boon, dex_lost); existing: fitness..vibe names, memories, brainfog, evade, gaseous. Effect.TITLE_TERMS: an Effect line's title links its term (Effect.linked_title()). New Guide page "Terms" lists target-kind terms (they had no page; gaseous was unreachable).
+Calls (guesses, ?-questions): names the user gave or said (Hybrid check, Information, Numbed, Dex-dodge, Rest Efficiency, Short/Long-term memory, Locale, Squad, Opportunistic, Surge, Lurch, Dark Form, Skill Cost Efficiency) plain; AI-made stat names keep ?? (Frail, Exhaustion weight, Boon, Dex armor lost); kinds: temper/squad/skills as target (new Guide page Terms), Locale ground, rest are conditions/checks; colours picked by hand; definitions are my wording.
+Test: glossary_test.test_wave_terms (mutation: linked_title returning title() fails it).
+Undone: skill names themselves (Surge, Lurch, Dark Form) do not link from a skill's tooltip header, only their effect lines do; Numbed has no skill/status yet, defined as a concept.

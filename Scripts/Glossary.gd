@@ -19,7 +19,7 @@ const RANK := Color("#e8c547")
 const TIME := Color("#9fd6c8")
 const KINDS := {&"check": Color("#f0d48a"), &"damage": Color("#ff9e8a"), &"condition": Color("#d8a6e6"),
 		&"ground": Color("#b9cf8a"), &"target": Color("#c8d0dc")}
-const PAGES := {&"check": &"checks", &"damage": &"checks", &"condition": &"conditions", &"ground": &"ground", &"target": &"skills"}
+const PAGES := {&"check": &"checks", &"damage": &"checks", &"condition": &"conditions", &"ground": &"ground", &"target": &"terms"}
 # Each term's and tag's colour is Tags.COLOR's (Tags.color()); KINDS is the palette generic terms take.
 
 # id -> [name, kind, definition]. Definitions keep clear of square brackets (BBCode).
@@ -169,6 +169,24 @@ const TERMS := {
 
 	&"evade": ["Evade", &"check", "Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier and a rung harder for each tile it must travel; the movement is paid, and what goes past its allowance is owed against its next turn's."],
 	&"gaseous": ["Gaseous", &"target", "Made of gas, not flesh: a body with no solid shape. Dark Form gives it; no rule reads it yet, so later skills can."],
+	&"hybrid": ["Hybrid check", &"check", "A check that names several stats at once, by a group name (Fitness, Vibe, Endurance, Mindfulness, Bodymind, BST) or the stats themselves. Its bonus is the weakest of their mods (BST: the mean), and its difficulty eases a rung for each stat past the first. How much of a group's name and stats a viewer sees of it grows with its int."],
+	&"information": ["Information", &"condition", "How much a unit takes in: the mean of its int, wis and cha, or the one stat a read leans on, plus any Information bonus, never below 0. Low, middling, serviceable and high are its levels; what a read needs is set against them. Brainfog and Numbed take from it."],
+	&"numbed": ["Numbed", &"condition", "Dulled senses: it lowers Information, so a numbed unit reads less of the world and makes out its own HP only roughly, rounded to coarser steps the more it is numbed."],
+	&"dex_dodge": ["Dex-dodge", &"check", "A blow that missed by no more than the dex part of the target's armor only missed because it is nimble, and nimble means moving: the target must Evade out of the way. If it does, the miss stands; if it is caught or cannot move at all, the dex part of its armor stops counting (Dex armor lost) and the near miss is a hit."],
+	&"rest_efficiency": ["Rest Efficiency", &"condition", "How well a resting turn restores: Energy, reserves and HP come back by 2 to the power of it, so +1 doubles and -1 halves. Wary and Hypervigilance lower it."],
+	&"short_memory": ["Short-term memory", &"condition", "What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier."],
+	&"long_memory": ["Long-term memory", &"condition", "What a rest has settled out of short-term memory: five times as many slots, kept when a unit forgets. A new look updates a remembered place or force rather than replacing it, and dread and pull read both tiers."],
+	&"locale": ["Locale", &"ground", "A set piece within a larger map, such as a shrine and its yard, that a unit remembers as one place however many of its tiles it saw. It carries tags for what kind of place it is."],
+	&"squad": ["Squad", &"target", "A combat group: a party, an allied faction's or a foe's. Off screen it is one entity moving as one; it breaks into its units when someone it is not friends with comes near or an information skill reaches it. Its member highest in charisma commands it and sets its plan; if the commander falls, is held or is crowd controlled, the next highest in charisma takes over, and with no one left each member takes its own turns."],
+	&"opportunistic": ["Opportunistic", &"target", "A temper: it keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer it has lived. It also grants a Curious persona and trickery."],
+	&"surge": ["Surge", &"target", "A Slayer's passive: the first skill used each turn gains rank and costs less AP and reserve (a rung of Skill Cost Efficiency per rank), but counts as that many uses toward exhaustion."],
+	&"lurch": ["Lurch", &"target", "A Skirmisher's strike at footing: the target saves with wisdom, and failing it loses the dex part of its armor (Dex armor lost) for a couple of turns. It costs a lot of AP and little reserve."],
+	&"dark_form": ["Dark Form", &"target", "A trait of dark, gaseous things: floating, hurt more by light (Frail), and helped more by dark support used on it (Boon)."],
+	&"frail": ["Frail ??", &"condition", "Its defensive checks and saves against effects carrying the tags named are a rung harder per rank, and light damage hits harder (Dark Form). Each rung is a step of the check difficulty set in Tuning/check.tres."],
+	&"cost_efficiency": ["Skill Cost Efficiency", &"condition", "Rungs on what a skill costs: below 0 it costs more AP and reserve, a rung of the price table for each; above 0, less. Surge lowers it for the first skill of a turn."],
+	&"exhaust": ["Exhaustion weight ??", &"condition", "A use of a skill counts as this many uses toward exhaustion, instead of one (Surge: its rank). Exhaustion bites sooner for it."],
+	&"boon": ["Boon ??", &"condition", "Rank added to a beneficial skill used on its holder, if the skill carries one of the tags it names (Dark Form: dark support)."],
+	&"dex_lost": ["Dex armor lost ??", &"condition", "The share of the dex part of its armor that stops counting while it lasts, 1 being all of it. Lurch puts it on; a unit that cannot Evade suffers it as well (Dex-dodge)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

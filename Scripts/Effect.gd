@@ -323,7 +323,7 @@ func describe(rank := 1) -> String:
 
 # describe() in Glossary markup.
 func markup(rank := 1) -> String:
-	return "%s: %s" % [title(), marked(rank)]
+	return "%s: %s" % [linked_title(), marked(rank)]
 
 
 # value() in Glossary markup: the mods it names are its holder's own (offense), a number growing with
@@ -358,6 +358,16 @@ func title() -> String:
 	return TITLES.get(stat, stat.capitalize())
 
 
+# Stats whose title links to their Glossary term (the stat's own id, bar these): a tooltip reaches its definition.
+const TITLE_TERMS := {"information": &"information", "rest_efficiency": &"rest_efficiency", "cost_efficiency": &"cost_efficiency",
+		"exhaust": &"exhaust", "boon": &"boon", "dex_lost": &"dex_lost", "frail": &"frail", "forgotten": &"memories"}
+
+
+# title() as a Glossary link when its stat has a term (TITLE_TERMS), else plain.
+func linked_title() -> String:
+	return Glossary.term(TITLE_TERMS[stat], title()) if stat in TITLE_TERMS else title()
+
+
 # What it's shown under: the condition it's part of, or its stat.
 func label() -> String:
 	return name if name else title()
@@ -368,7 +378,7 @@ func label() -> String:
 static func summarize(group: Array[Effect], marked_up := false) -> String:
 	var parts := group.map(func(e: Effect):
 		var v := e.marked() if marked_up else e.value()
-		return v if e.title() == e.label() else "%s %s" % [e.title(), v])
+		return v if e.title() == e.label() else "%s %s" % [e.linked_title() if marked_up else e.title(), v])
 	return "%s: %s" % [group[0].label(), ", ".join(parts)]
 
 
