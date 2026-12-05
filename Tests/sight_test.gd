@@ -78,12 +78,12 @@ func test_fog() -> void:
 	var h := await hud(v(1))
 	h._refresh()
 	ok(not h.pickable(v(1), v(3)) and not h.view(v(3)).located(), "past its side's sight: not shown, not pickable")
-	ok(h.overlay.fog_at(Vector2i(1, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(8, 2)) - Overlay.FOG_UNSEEN) < 0.01, "fog over what it has never seen")
+	ok(h.overlay.fog_at(Vector2i(1, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(8, 2)) - LookTuning.current().fog_unseen) < 0.01, "fog over what it has never seen")
 	b.move(v(1), Vector2i(6, 2))
 	h._refresh()
-	ok(h.overlay.fog_at(Vector2i(8, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(1, 2)) - Overlay.FOG_EXPLORED) < 0.01, "in sight now clear; seen once, not dimmed")
+	ok(h.overlay.fog_at(Vector2i(8, 2)) == 0.0 and absf(h.overlay.fog_at(Vector2i(1, 2)) - LookTuning.current().fog_explored) < 0.01, "in sight now clear; seen once, not dimmed")
 	var mat := h.overlay.memory.material as ShaderMaterial
-	ok(h.overlay.memory.get_cell_source_id(Vector2i(1, 2)) >= 0 and absf(float(mat.get_shader_parameter(&"saturation")) - Overlay.MEMORY_SATURATION) < 0.01, "seen once: the frozen ground is desaturated")
+	ok(h.overlay.memory.get_cell_source_id(Vector2i(1, 2)) >= 0 and absf(float(mat.get_shader_parameter(&"saturation")) - LookTuning.current().memory_saturation) < 0.01, "seen once: the frozen ground is desaturated")
 	var wz: Dictionary[Vector2i, int] = {Vector2i(1, 2): 2}
 	var fz: Dictionary[Vector2i, int] = {Vector2i(2, 2): 1}
 	b.zones.append(Battle.Zone.new(&"dark", wz, 3, null))
@@ -95,8 +95,8 @@ func test_fog() -> void:
 	b.haze = 0.5
 	b.zones.append(Battle.Zone.new(&"dark", wz, 3, null))
 	b.fog_rank = 1
-	ok(absf(h.overlay.weather_shade(b, Vector2i(1, 2)).a - Overlay.DARK_SHADE * 2 * 1.5) < 0.01, "a gloomier map: darkness deeper")
-	ok(absf(h.overlay.weather_shade(b, Vector2i(3, 2)).a - Overlay.HAZE_SHADE * 0.5) < 0.01, "a less hazy map: a thinner wash")
+	ok(absf(h.overlay.weather_shade(b, Vector2i(1, 2)).a - LookTuning.current().dark_shade * 2 * 1.5) < 0.01, "a gloomier map: darkness deeper")
+	ok(absf(h.overlay.weather_shade(b, Vector2i(3, 2)).a - LookTuning.current().haze_shade * 0.5) < 0.01, "a less hazy map: a thinner wash")
 	b.gloom = 1.0
 	b.haze = 1.0
 	b.fog_rank = 0

@@ -19,16 +19,8 @@ extends RefCounted
 # does not replace but updates (the same key). Brain Drain sets aside the short only (Battle._on_forgetting()): the long stays, so
 # dread() and pull() read both. Spy and Surveyor raise both (the rank is in the short slots, which the long ones multiply).
 
-const SLOTS := -1  # how many memories a unit keeps; -1: unlimited. The oldest go first when a new one needs room.
-const EASIER := 1  # rungs easier a check against a known trick is (Battle.doubt(), Difficulty.shifted())
-const RUNG_AT := &"difficult"  # the rung the easing is measured on: the check's DC at the trick's rank
-const FUZZ := 3  # tiles a recalled place is off by with no detail; each rank of detail takes one off
-const SIGHT := 6.0  # tiles a unit takes in at a turn's end where sight isn't limited
-const COUNT_STEP := 4  # a count is told to the nearest of this many with no detail; each rank of detail takes one off
-const CONDITION_STEPS := 2  # a condition (HP share) is told to the nearest 1/(this + detail): 2 with no detail is whole, half, spent
 const PLACE := &"place"
 const FORCE := &"force"
-const DEFEATED := 1.0  # ranks of a known trick's trickery that a viewer sees through outright (Perception.trickery())
 
 
 static var _tuning: MemoryTuning
@@ -41,7 +33,7 @@ static func tuning() -> MemoryTuning:
 
 
 static func slots(_u: Unit) -> int:
-	return SLOTS
+	return tuning().slots
 
 
 # What a unit's trick looks like, in lowercase words: the vibe and identity it advertises, and the kinds of cover it holds
@@ -102,7 +94,7 @@ static func settle(u: Unit) -> void:
 static func ease(u: Unit, t: Unit, rank: int) -> int:
 	if not familiar(u, t):
 		return 0
-	return Difficulty.dc(RUNG_AT, rank) - Difficulty.shifted(RUNG_AT, rank, EASIER)
+	return Difficulty.dc(tuning().rung_at, rank) - Difficulty.shifted(tuning().rung_at, rank, tuning().easier)
 
 
 # --- Places and forces (F132) ---
@@ -182,7 +174,7 @@ static func take(b: Battle, u: Unit) -> void:
 
 static func _take_places(b: Battle, u: Unit, cap: int) -> void:
 	var reach := b.perception_range(u)
-	var seen := b.cells_near(u.cell, reach if reach >= 0.0 else SIGHT)
+	var seen := b.cells_near(u.cell, reach if reach >= 0.0 else tuning().sight)
 	seen.sort_custom(func(x: Vector2i, y: Vector2i): return Vector2(x).distance_to(Vector2(u.cell)) < Vector2(y).distance_to(Vector2(u.cell)))
 	var d := detail(u, PLACE)
 	var plain_special := special(Battle.PLAIN)
@@ -257,12 +249,12 @@ static func _trim(store: Array[Dictionary], kind: StringName, cap: int) -> void:
 
 # How many tiles off a recalled place is, at detail d.
 static func fuzz(d: int) -> int:
-	return maxi(0, FUZZ - d)
+	return maxi(0, tuning().fuzz - d)
 
 
 # A force's number as u tells it: to the nearest COUNT_STEP - detail (a handful, fewer than that, is counted).
 static func count(m: Dictionary) -> int:
-	var step := maxi(1, COUNT_STEP - m.detail)
+	var step := maxi(1, tuning().count_step - m.detail)
 	if m.count < step:
 		return m.count  # a handful is counted
 	return maxi(1, roundi(m.count / float(step)) * step)
@@ -270,12 +262,10 @@ static func count(m: Dictionary) -> int:
 
 # Its condition as u tells it: the HP share to the nearest 1/(CONDITION_STEPS + detail).
 static func condition(m: Dictionary) -> float:
-	var n := float(CONDITION_STEPS + m.detail)
+	var n := float(tuning().condition_steps + m.detail)
 	return roundf(m.share * n) / n
 
 
-const PULL_REACH := 6.0  # tiles within which a recalled force draws or repels a unit (AI._approach()); a guess
-const PULL := 2.0  # the most it weighs, in tiles of walking, at the force's remembered spot; a guess
 
 
 # How dreadful tile c is to u by what it recalls: a remembered harmful place (a trap, ground that afflicts) within its fuzz of c, as
@@ -295,8 +285,8 @@ static func pull(u: Unit, c: Vector2i, toward: int) -> float:
 	var n := 0.0
 	for m in all(u):
 		if m.kind == FORCE:
-			n += clampf(1.0 - Vector2(m.cell).distance_to(Vector2(c)) / PULL_REACH, 0.0, 1.0)
-	return toward * PULL * n
+			n += clampf(1.0 - Vector2(m.cell).distance_to(Vector2(c)) / tuning().pull_reach, 0.0, 1.0)
+	return toward * tuning().pull * n
 
 
 # Put what u recalls in the short term aside (Brain Drain) and take it back, under what it learned meanwhile.

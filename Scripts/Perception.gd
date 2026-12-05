@@ -485,7 +485,7 @@ static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, do
 		plain += t.clout(viewer.faction)  # standing with the viewer's side lends its lies weight
 	var defeated := t.stat(&"ire") + (viewer.suspects(t) if viewer and doubt else 0)
 	if viewer and doubt and Memories.familiar(viewer, t):
-		defeated += Memories.DEFEATED  # a trick it has learned of (Memories)
+		defeated += Memories.tuning().defeated  # a trick it has learned of (Memories)
 	return maxf(plain + sound * (2.0 if r.heard and not r.seen else 1.0) + sight * (2.0 if not r.heard else 1.0) - defeated, 0.0)
 
 

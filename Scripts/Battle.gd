@@ -1898,7 +1898,7 @@ func aimed(o: Unit, t: Unit) -> int:
 # effects, contingencies and rules keyed on ambush count on it (Gank, Sally, Wary); and attack_check() gives
 # every attack carrying it advantage, no skill needed. A Wary target (Unit.wary(): _wary_check(), Paranoia) is never ambushed.
 func ambushes(caster: Unit, target: Unit) -> bool:
-	if target.wary() or target.vigilant(Vigil.PROOF):
+	if target.wary() or target.vigilant(Vigil.tuning().proof):
 		return false
 	if caster.ambush_rolls > 0:
 		return caster.ambush_rolls <= roundi(caster.stat(&"fusillade"))
@@ -3738,7 +3738,7 @@ func teammates(a: Unit, c: Unit) -> bool:
 
 
 func _trusts(o: Unit, t: Unit) -> bool:
-	if o != t and o.vigilant(Vigil.DISTRUST):
+	if o != t and o.vigilant(Vigil.tuning().distrust):
 		return false  # Hypervigilance: it trusts no one
 	if o.stance == "Traitor" and o.faction != t.faction:
 		return true  # it pretends to

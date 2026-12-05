@@ -47,7 +47,7 @@ func foresee(c: Cast) -> Dictionary:
 	var worth := 0.0
 	var lost := 0
 	for u: Unit in hit:
-		if u.wary() or u.vigilant(Vigil.PROOF):
+		if u.wary() or u.vigilant(Vigil.tuning().proof):
 			continue
 		worth += SPITE if u != c.target else 0.0
 		worth += FALSE_POSITIVE if u.stat(&"hypervigilance") <= 0.0 and _false_positive(b, u) else 0.0

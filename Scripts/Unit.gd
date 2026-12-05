@@ -5043,9 +5043,9 @@ func wary() -> bool:
 	return stat(&"wary") > 0.0
 
 
-# The Rest Efficiency stat (a user's name), Wary's price (Vigil.WARY_REST) in it: how well it recovers resting (recover()).
+# The Rest Efficiency stat (a user's name), Wary's price (Vigil.tuning().wary_rest) in it: how well it recovers resting (recover()).
 func rest_efficiency() -> float:
-	return stat(&"rest_efficiency") + (Vigil.WARY_REST if wary() else 0.0)
+	return stat(&"rest_efficiency") + (Vigil.tuning().wary_rest if wary() else 0.0)
 
 
 # At or above `at` hypervigilance (Vigil.PROOF, HOSTILE, DISTRUST): its perks are parameters, not a switch.
