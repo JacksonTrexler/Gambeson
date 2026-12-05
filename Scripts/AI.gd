@@ -352,10 +352,13 @@ static func _herd_kind(u: Unit) -> Array:
 	return [u.faction, u.squad] if u.squad != &"" and SwarmTuning.current().squad_herds else _kind(u)
 
 
-# A squad's commander: its member highest in charisma (the first of them), null for a herd of one kind.
-static func _commander(members: Array) -> Unit:
+# A squad's commander: its member highest in charisma (the first of them), null for a herd of one kind. With a battle,
+# only a member that can still command counts (_commands): a fallen or cc'd commander hands the squad to the next highest.
+static func _commander(members: Array, b: Battle = null) -> Unit:
 	var best: Unit = null
 	for m: Unit in members:
+		if b != null and not _commands(b, m):
+			continue
 		if best == null or m.charisma > best.charisma:
 			best = m
 	return best
@@ -389,7 +392,7 @@ static func _herd_plan(b: Battle, u: Unit) -> Dictionary:
 static func _plan(b: Battle, members: Array, squad := false) -> Dictionary:
 	if members.size() < SwarmTuning.current().herd_min:
 		return {}
-	var cmd: Unit = _commander(members) if squad else null  # a squad's commander sets the plan (its strategy, its eyes); a herd's first member stands for all
+	var cmd: Unit = _commander(members, b) if squad else null  # a squad's commander sets the plan (its strategy, its eyes); a herd's first member stands for all
 	var rep: Unit = cmd if cmd else members[0]
 	var centre := Vector2.ZERO
 	var walk := rep.stat(&"movement") + _reach(b, rep)  # its kind's (they share a class), whether or not rep has walked yet
@@ -453,8 +456,11 @@ static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 	var p := _herd_plan(b, u)
 	if p.is_empty() or u not in p.members or (p.target != null and not p.target.is_alive()):  # its pick fell this turn: a turn of its own
 		return false
-	if p.commander != null and not _commands(b, p.commander):  # a broken line of command
-		return false
+	if p.commander != null and not _commands(b, p.commander):  # a broken line of command: the next highest in charisma takes it up
+		var next := _commander(p.members, b)
+		if next == null:
+			return false  # no one left to command: its squad takes its own turns
+		p.commander = next  # the cached plan itself, so the squad's other members see the promotion
 	var threatened := false
 	for t: Unit in p.foes:
 		if t.is_alive():
