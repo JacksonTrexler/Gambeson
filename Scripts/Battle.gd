@@ -3102,7 +3102,7 @@ func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 # range that don't (a glance: attack_odds()). Given the battle, its behaviours' say on the roll too (edge(), guard(): Gank, Spike).
 # A skill whose declared check stands in place of the roll (a save, Drown's drag): the chance it wins
 # that (skill_odds(), the one check helper's odds), a drag's penalty over the tiles to its spot.
-# `seen`: the player's forecast (the HUD): reads the dex dodge (dodge_stakes(), as u judges it); the AI's own odds don't yet.
+# `seen`: the player's forecast (the HUD): reads the dex dodge (dodge_stakes(), as u judges it); the AI reads it the same way, through its own judgement.
 # `guess` >= 0: the Defense the viewer takes t to have (Read.believed(): what it makes out, a lie too, or a stand-in
 # when it can't; the AI and the HUD both pass it); a tagged Defense (rear, magical) still moves it as it moves t's own.
 static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, seen := false) -> float:

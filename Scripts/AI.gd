@@ -879,7 +879,7 @@ static func _defend(b: Battle, u: Unit, log: Array[String]) -> void:
 # GUESS_DEFENSE where u can't make it out (Read.defense: its armor doesn't show). A lie about it (Perception._lie())
 # is believed, as the HUD's odds believe it.
 static func _chance(u: Unit, s: Skill, r: Read, b: Battle, t: Unit) -> float:
-	return Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE))
+	return Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE), true)
 
 
 # Perceived worth of using a hostile skill on a unit read as `r`. Given the battle and the unit (`t`, the
@@ -904,7 +904,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	if b and t:
 		p = _chance(u, s, r, b, t)
 		if s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down and p > 0.0:
-			var glance := Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE))[2] / p  # (the share of its hits that are glances)
+			var glance := Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, true)[2] / p  # (the share of its hits that are glances)
 			dmg *= (2.0 if s.sure_crit else 1.0) * (1.0 - glance) + 0.5 * glance  # a glance lands half; a use whose hits all crit (Jugular) lands the rest double, as_rolled() does
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
@@ -1001,13 +1001,13 @@ static func _blocks(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, dmg: float) 
 	if t.plating.is_empty() or r.defense == null or not s.attacks() or (s.check and not s.check.suspicion) or s.levels_down:
 		return 0.0
 	var worth := 0.0
-	var with := Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE))
+	var with := Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE), true)
 	for pair in t.plated_defense():
 		var toll := 0
 		for bh in pair[0].behaviours:
 			toll += bh.slot_toll(t, t.own_rank(pair[0]), roundi(dmg)) if bh else 0
 		if toll > 0 and pair[1] > 0:
-			worth += maxf(Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE) - pair[1]) - with, 0.0) * toll * POINT
+			worth += maxf(Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE) - pair[1], true) - with, 0.0) * toll * POINT
 	return worth
 
 

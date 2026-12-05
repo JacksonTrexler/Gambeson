@@ -111,3 +111,19 @@ func test_forecast_reads_the_dodge() -> void:
 	var blind := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
 	tune.read_curve = was
 	ok(blind < stuck - 0.01 and blind >= old - 0.001, "a poor judge reads less of it (%.2f, %.2f, %.2f)" % [old, blind, stuck])
+
+
+# The AI prices its attack through the same judged read (AI._chance()): a sound judge's estimate counts the dodge the forecast shows,
+# a poor judge's is nearer the old unaware one (F140).
+func test_ai_reads_the_dodge() -> void:
+	var atk: Skill = load("res://Skills/strike.tres")
+	ready(16)
+	v(3).ap.clear()
+	var seen := Battle.hit_chance(v(1), atk, v(3), b, -1, true)
+	var old := Battle.hit_chance(v(1), atk, v(3), b)
+	ok(seen > old + 0.01, "the setup has a dodge to read (%.2f > %.2f)" % [seen, old])
+	ok(is_equal_approx(AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3)), Battle.hit_chance(v(1), atk, v(3), b, b.read(v(1), v(3)).believed(AI.GUESS_DEFENSE), true)), "the AI's chance is the judged forecast")
+	v(1).intelligence = 3; v(1).wisdom = 3; v(1).charisma = 3
+	v(1).refresh()
+	var poor := AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3))
+	ok(poor < seen - 0.01, "a poor judge's estimate counts less of it (%.2f < %.2f)" % [poor, seen])

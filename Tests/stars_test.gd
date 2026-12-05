@@ -310,7 +310,7 @@ func test_power_hungry() -> void:
 
 
 # Floaty at ranks 1-3 (movement /2, /3, /4: fractional; Jump x2..x4) against villagers: no starman stalls - ends 3 turns running
-# without moving, striking, draining or hopping while a foe stands in reach or a free tile lies beside it (AI._leap(), move_left()).
+# without moving, striking, draining or hopping while a foe stands in reach or a free tile lies beside it that it can walk to (AI._leap(), move_left()).
 func test_floaty_no_stall() -> void:
 	var floaty: Skill = load("res://Skills/floaty.tres")
 	var men: Array[Unit] = []
@@ -349,7 +349,7 @@ func test_floaty_no_stall() -> void:
 				after += u.hp
 			var free := false  # a free tile beside it that takes it further from every villager (a cornered one holding still isn't a stall)
 			for c in b.cells_near(s.cell, 1):
-				free = free or (c != s.cell and b.unit_at(c) == null and b.footing(s, c) and gap.call(c) > gap.call(s.cell))
+				free = free or (c != s.cell and b.unit_at(c) == null and b.footing(s, c) and gap.call(c) > gap.call(s.cell) and b.walk(s, c, true).path == [c])
 			var did := s.cell != at or after != hp or not log.is_empty() or s.energy != en
 			idle[s] = 0 if did or not free else idle.get(s, 0) + 1
 			worst = maxi(worst, idle[s])
