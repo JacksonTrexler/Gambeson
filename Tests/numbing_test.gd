@@ -31,3 +31,8 @@ func test_numbing() -> void:
 	ok(Perception.felt(v(2), hp) == hp, "a clear unit reads its HP exactly")
 	ok(Perception.felt(v(3), hp) != hp and absi(Perception.felt(v(3), hp) - hp) <= 1 + Perception.blur_of(v(3)), "a numbed one's is rounded by its penalty")
 	ok(numbing.describe(2) != "", "it says what it does: %s" % numbing.describe(2))
+
+
+func test_numbed_is_a_named_status() -> void:
+	var e: Effect = load("res://Effects/numbed.tres")
+	ok("{k:numbed|Numbed}" in e.markup(3) and "{k:information|" in e.markup(3) and e.describe(3).begins_with("Numbed"), "the status reads as Numbed, linked to its term: %s" % e.describe(3))

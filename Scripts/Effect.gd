@@ -323,6 +323,9 @@ func describe(rank := 1) -> String:
 
 # describe() in Glossary markup.
 func markup(rank := 1) -> String:
+	var id := StringName(name.to_lower())
+	if name and id in Glossary.TERMS and name != title():  # a status with a term of its own (Numbed) wears it
+		return "%s (%s: %s)" % [Glossary.term(id, name), linked_title(), marked(rank)]
 	return "%s: %s" % [linked_title(), marked(rank)]
 
 
