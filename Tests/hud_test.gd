@@ -387,7 +387,7 @@ func test_sight_by_unit() -> void:
 	ok(not h.commanding() and h.eyes() == v(1) and glow.call(v(3)) != nemes.primary, "off the player's turn, the leader's eyes too")
 	h.free()
 
-func test_ctrl_click() -> void:
+func test_unrestricted_click() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(9, 0)})
 	v(3).afflict(effect("concealment", 4), 9)
 	var h := await hud(v(1))
@@ -395,9 +395,9 @@ func test_ctrl_click() -> void:
 	h.click(Vector2i(5, 3))
 	ok(v(3).hp == 10 and h.armed == strike, "a plain click finds nothing to strike")
 	h.click(Vector2i(5, 3), true)
-	ok(v(3).hp == 8 and v(3).exposed == 1 and not h.aiming(), "Ctrl-click strikes the tile and lands")
+	ok(v(3).hp == 8 and v(3).exposed == 1 and not h.aiming(), "Unrestricted-click strikes the tile and lands")
 	h.click(Vector2i(4, 4), true)
-	ok(is_equal_approx(v(1).ap_left(), 6.0) and h._note == "Nothing there", "without a skill armed, Ctrl-click uses slot 1; at air, it's spent")
+	ok(is_equal_approx(v(1).ap_left(), 6.0) and h._note == "Nothing there", "without a skill armed, Unrestricted-click uses slot 1; at air, it's spent")
 	h.free()
 
 
@@ -566,7 +566,7 @@ func test_skill_glow() -> void:
 	var plain: Dictionary = h.intent(Vector2i(4, 3))
 	var forced: Dictionary = h.intent(Vector2i(4, 3), true)
 	ok(h.skill_glow(v(1), aid, v(2)) == Unit.Intensity.SOMEWHAT and plain.kind == &"refuse" and forced.kind == &"use" and forced.ready and forced.dest == Vector2i(3, 3),
-			"somewhat: a click refuses, Ctrl-click walks the unsure way and uses it (%s)" % [forced])
+			"somewhat: a click refuses, Unrestricted-click walks the unsure way and uses it (%s)" % [forced])
 	b.zones.clear()
 	h._mark()
 	h._refresh()

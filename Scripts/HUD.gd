@@ -4,7 +4,7 @@ extends CanvasLayer
 # The player's side of a battle. Click a unit to select it. With a unit that takes orders selected,
 # hover a tile to plan a move and click to walk there; click a foe to walk into reach and use the
 # primary skill (slot 1) on it; or press a hotbar number (or click the slot) to arm a skill, then
-# click its target. A toggled passive switches instead. Ctrl-click strikes at a tile whatever seems
+# click its target. A toggled passive switches instead. Unrestricted-click (Unrestricted Targeting held) strikes at a tile whatever seems
 # to be there - empty, or only suspected - Shift-click selects a foe instead of attacking it, and
 # Alt-click casts a Rift unchanneled.
 # B opens the spellbook, S the skills (spending skill points), H holds an ally where it is, P invites
@@ -587,7 +587,7 @@ func select(u: Unit) -> void:
 	_mark()
 
 
-# A click on the map: does what intent() says it means. force (Ctrl): strike at the tile, whatever
+# A click on the map: does what intent() says it means. force (Unrestricted Targeting): strike at the tile, whatever
 # seems to be there. inspect (Shift): select a foe rather than attack it. alt: a Rift cast unchanneled.
 func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 	_pending.clear()
@@ -597,7 +597,7 @@ func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 
 # A left click or tap from the pointer: it targets after TARGET_HOLD, so a second click on the same tile
 # inside it (a double click or tap) focuses instead, and a right click does too (right_click()). At once
-# when the tile is already focused (the look is over: act), with a modifier held (a deliberate Ctrl, Shift
+# when the tile is already focused (the look is over: act), with a modifier held (a deliberate Unrestricted Targeting, Shift
 # or Alt click), in preparation, off the map, or when the OS calls it a double click. A click on another
 # tile settles the one waiting first. Code and tests call click() and have no delay.
 func press(c: Vector2i, force := false, inspect := false, alt := false, double := false) -> void:
@@ -1440,7 +1440,7 @@ func intent(c: Vector2i, force := false, inspect := false, alt := false) -> Dict
 		it.skill = s
 		it.target = t
 		return it
-	if mine and force and not (t and known(t)):  # Ctrl: strike at the tile, whatever seems to be there
+	if mine and force and not (t and known(t)):  # Unrestricted Targeting: strike at the tile, whatever seems to be there
 		var p := s if s and s.for_foes() and not s.on_tile() and not self_skill(me, s) else _primary(me)
 		if p:
 			it.skill = p
@@ -1481,7 +1481,7 @@ func intent(c: Vector2i, force := false, inspect := false, alt := false) -> Dict
 
 
 # Using s on t: from here; after a walk it can count on into reach; refused when only a walk it can't
-# count on gets there (unsure: a click refuses, a forced one (Ctrl) walks it anyway); or, out of reach this
+# count on gets there (unsure: a click refuses, a forced one (Unrestricted Targeting) walks it anyway); or, out of reach this
 # turn, a walk as close as it gets (not ready).
 func _use_intent(it: Dictionary, s: Skill, t: Unit, force := false) -> Dictionary:
 	var me: Unit = it.unit
