@@ -33,3 +33,5 @@ User: "are encounters using / testing out features to the extent that they shoul
 - Olent as neutral wanderers in Meadows and the Nexus (outside the Envoy).
 - A scout unit with a squad in Meadows (Scout is Olent-only); Squads in the Nexus.
 - Museum has no area_tags (indoors).
+
+Tags `camp`, `lattice`, `perch` dropped from the scene Locales: mechanic.py check wants a colour per tag, and a new tag is a F-item (user call).

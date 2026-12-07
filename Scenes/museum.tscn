@@ -75,7 +75,7 @@ tags = Array[StringName]([&"shrine"])
 script = ExtResource("24_locale")
 name = "Siren's pond"
 area = Rect2i(6, 6, 4, 2)
-tags = Array[StringName]([&"perch", &"siren", &"water"])
+tags = Array[StringName]([&"siren", &"water"])
 
 [node name="Museum" type="Node2D" unique_id=1010804797]
 
