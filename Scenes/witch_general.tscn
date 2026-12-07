@@ -37,7 +37,6 @@ faction = ExtResource("2_olent")
 role = ExtResource("3_wizard")
 level = 12
 look = ExtResource("4_witchgeneral")
-tags = Array[StringName]([&"leader"])
 bio = SubResource("Bio_witch_general")
 learned = Array[ExtResource("7_slot")]([SubResource("Slot_energy_missile"), SubResource("Slot_hex"), SubResource("Slot_brainfog")])
 max_hp = 40
