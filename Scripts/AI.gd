@@ -336,8 +336,8 @@ static func _far(b: Battle, u: Unit) -> bool:
 
 # Nothing in it or on it that a shortcut turn would miss: no nature or temper (Unit.behaviour, temper()), a side and
 # no assumed one, not Downed, channeling, Restless or posing, not cc'd, held or holding (_far(), _herded()).
-static func _ordinary(b: Battle, u: Unit) -> bool:
-	if u.behaviour != &"" or u.temper() != &"" or u.dbno != null or u.channel or u.faction == null or not u.assumed.is_empty() or u.restless() or b.posing(u):
+static func _ordinary(b: Battle, u: Unit, craven := false) -> bool:
+	if u.behaviour != &"" or (u.temper() != &"" and not (craven and u.temper() == &"timid")) or u.dbno != null or u.channel or u.faction == null or not u.assumed.is_empty() or u.restless() or b.posing(u):
 		return false
 	return u.afflicted(&"cc").is_empty() and not b.held_by(u) and b.holding(u).is_empty()
 
@@ -381,6 +381,8 @@ static func _herd_plan(b: Battle, u: Unit) -> Dictionary:
 		for m: Unit in b.members(u.faction):
 			if m.is_alive():
 				kinds.get_or_add(_herd_kind(m), []).append(m)
+				if m.squad != &"":
+					_note_leader(b, m.faction, m.squad)
 		cache = {&"turn": b.turns_begun, &"side": u.faction, &"kinds": kinds, &"plans": {}}
 		b.set_meta(&"herds", cache)
 	var k := _herd_kind(u)
@@ -448,9 +450,12 @@ static func _plan(b: Battle, members: Array, squad := false) -> Dictionary:
 # but the weakest (the plan's pick), and no foe its side can place within the herd's walk and reach (plus a tile) of it:
 # that is a fight, and a full turn. Fills `plan`.
 static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
-	if not _ordinary(b, u) or not u.hunts.is_empty() or u.strategy.any(func(x: StringName): return x != &"weakest"):
-		return false
 	var tune := SwarmTuning.current()
+	var craven := tune.craven_herds and u.temper() == &"timid"  # a craven member keeps the shortcut only while it shares its herd's circumstances (below)
+	if not _ordinary(b, u, craven) or not u.hunts.is_empty() or u.strategy.any(func(x: StringName): return x != &"weakest"):
+		return false
+	if craven and (u.hp < tune.craven_hp_share * u.max_hp or u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or _leader_fell(b, u)):
+		return false  # hurt, or its leader down: its own skin first (a full turn: _flee())
 	if u.hp < tune.low_hp_share * u.max_hp or (tune.hurt_breaks and u.hp < int(u.get_meta(&"calm_hp", u.max_hp))) or (u.last_hit_by != null and u.last_hit_by != u and u.last_hit_by.faction == u.faction):
 		return false
 	var p := _herd_plan(b, u)
@@ -1511,6 +1516,29 @@ static func _leave(b: Battle, u: Unit, log: Array[String]) -> bool:
 	return true
 
 
+# Whether u's leader has fallen: its party's leader (Unit.follows) dead, or its squad's original commander (the highest in
+# charisma of the squad when the herd first planned: b meta `leaders`) no longer able to command (_commands()).
+static func _leader_fell(b: Battle, u: Unit) -> bool:
+	if u.follows != null and (not is_instance_valid(u.follows) or not u.follows.is_alive()):
+		return true
+	if u.squad == &"":
+		return false
+	var l := _note_leader(b, u.faction, u.squad)
+	return l != null and l != u and not _commands(b, l)
+
+
+# A squad's original leader: noted the first time any of it is asked after (each side turn's herd plan does, _herd_plan()), so
+# that it is still known once it has fallen.
+static func _note_leader(b: Battle, side: Faction, squad: StringName) -> Unit:
+	var leaders: Dictionary = b.get_meta(&"leaders") if b.has_meta(&"leaders") else {}
+	var key := [side, squad]
+	if not leaders.has(key):
+		var members: Array = b.members(side).filter(func(m: Unit): return m.is_alive() and m.squad == squad)
+		leaders[key] = _commander(members, b)
+		b.set_meta(&"leaders", leaders)
+	return leaders[key]
+
+
 # A craven unit backs away from units it takes for aggressive within CRAVEN_REACH tiles: to the
 # tile it can reach (as it expects the walk to go) furthest from the nearest of them. False if
 # there's none near, or nowhere better.
@@ -1518,9 +1546,10 @@ static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 	if u.temper() != &"timid":
 		return false
 	var scary: Array[Vector2i] = []
+	var reach := CRAVEN_REACH * (SwarmTuning.current().leader_fell_reach if _leader_fell(b, u) else 1.0)  # its leader fallen, it sees danger farther off
 	for o: Unit in reads:
 		var r: Read = reads[o]
-		if o.is_alive() and not o.stopped() and r.located() and r.attitude(u) == &"avoid" and Command.tiles(r.cell, u.cell) <= CRAVEN_REACH:
+		if o.is_alive() and not o.stopped() and r.located() and r.attitude(u) == &"avoid" and Command.tiles(r.cell, u.cell) <= reach:
 			scary.append(r.cell)
 	if scary.is_empty() or not _away(b, u, scary, 0, reads):
 		return false

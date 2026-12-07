@@ -13,6 +13,9 @@ extends Resource
 @export var adjacent := 1.5  # tiles within which a foe is a threat beside a member (a full turn whatever else): 1.5 reaches the diagonal
 @export var strike_plan := true  # a member whose herd's pick is within its own walk and blow strikes it (AI.assault: its leftmost attack, no reads) in place of a full turn
 @export var hurt_breaks := true  # a member hurt since its last turn takes a turn of its own
+@export var craven_herds := true  # a craven (timid) member in the same circumstances as its herd (healthy, its leader standing) keeps the herd's shortcut; false: always a full turn
+@export var craven_hp_share := 0.8  # a craven member below this share of its max HP takes a turn of its own (its own skin: AI._herded())
+@export var leader_fell_reach := 2.0  # x CRAVEN_REACH: how far off a craven unit backs away from the aggressive once its leader has fallen (AI._flee())
 
 static var _current: SwarmTuning
 

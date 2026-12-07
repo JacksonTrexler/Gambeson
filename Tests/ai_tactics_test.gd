@@ -1097,6 +1097,35 @@ func test_squad_shortcuts() -> void:
 	ok(AI._herded(b, h[0], strikes) and strikes.strike, "the pick in its walk and blow: it strikes it")
 
 
+# True colors (docs/plans/w32-true-colors.md): a craven (timid) squad member keeps the herd's shortcut only in the herd's
+# circumstances - healthy, its leader standing; hurt, or its leader fallen, it takes its own turn (and backs off from farther);
+# a scout's report also goes to its squad's commander.
+func test_true_colors() -> void:
+	var h := herd_of(nemes, 4)
+	for u in h:
+		u.squad = &"sq"
+		u.movement = 1
+	h[1].charisma = 16  # the leader
+	h[0].bio = Bio.new()
+	h[0].bio.behaviour = &"timid"
+	stage(nemes, {h[0]: Vector2i(8, 2), h[1]: Vector2i(9, 3), h[2]: Vector2i(8, 4), h[3]: Vector2i(9, 5), v(1): Vector2i(0, 3)})
+	ok(h[0].temper() == &"timid" and AI._herded(b, h[0], {}), "a healthy craven member with its leader standing keeps the shortcut")
+	h[0].hp = int(h[0].max_hp * 0.7)
+	ok(not AI._herded(b, h[0], {}), "hurt (under craven_hp_share): its own turn")
+	h[0].hp = h[0].max_hp
+	ok(AI._herded(b, h[0], {}) and not AI._leader_fell(b, h[0]), "healthy again: herded")
+	var scout: GDScript = load("res://Behaviours/scout.gd")
+	ok(scout.recipients(b, h[0]) == ([h[0], h[1]] as Array[Unit]), "a scout's report goes to it and its squad's commander")
+	h[1].damage(h[1].max_hp + 99)
+	ok(AI._leader_fell(b, h[0]) and not AI._herded(b, h[0], {}), "its leader fallen: its own turn, backing off from farther")
+	ok(h[2].temper() == &"" and AI._herded(b, h[2], {}), "an ordinary member is herded all the same: the herd still has its plan")
+	h[2].charisma = 14
+	ok(scout.recipients(b, h[0]) == ([h[0], h[2]] as Array[Unit]), "a fallen commander hears nothing; the next highest does")
+	ScoutTuning.current().report_up = false
+	ok(scout.recipients(b, h[0]) == ([h[0]] as Array[Unit]), "report_up off: the scout alone")
+	ScoutTuning.current().report_up = true
+
+
 # Groups (AI._group_aim(), _grouped(); docs/plans/w24-group.md): like units of a side in a fight share one target a side turn,
 # decided once by the first to act from the group's mean distance - so a member nearer another foe still goes for the group's -
 # a timid one acts alone, a lone unit has no group; HUD's order puts kin back to back; AI.assault() is the Assault seam.

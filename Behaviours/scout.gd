@@ -22,6 +22,18 @@ static func squads_toward(b: Battle, by: Unit, cell: Vector2i) -> Array[Squad]:
 	return out
 
 
+# Who hears the report: the scout, and (ScoutTuning.report_up) its squad's commander and its party's leader, alive and not the scout.
+static func recipients(b: Battle, scout: Unit) -> Array[Unit]:
+	var out: Array[Unit] = [scout]
+	if not ScoutTuning.current().report_up:
+		return out
+	var squad: Array = b.members(scout.faction).filter(func(m: Unit): return m.is_alive() and scout.squad != &"" and m.squad == scout.squad)
+	for up: Unit in [AI._commander(squad, b), scout.follows]:
+		if up != null and is_instance_valid(up) and up.is_alive() and up not in out:
+			out.append(up)
+	return out
+
+
 # How many of them rank takes in.
 static func visits(rank: int) -> int:
 	return maxi(1, roundi(rank * ScoutTuning.current().squads_per_rank))
@@ -67,9 +79,10 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 	var away := travel_time(tiles(u.cell, stops), u.stat(&"dexterity"), u.mod(&"dexterity"), rank)
 	var now := c.battle.turns_begun
 	Departure.start(c.battle, u, away, func(back: Unit):
-		for m in report:
-			Memories.note(back, m.duplicate(), now)
-			Memories.keep_long(back, m.duplicate()))
+		for to in recipients(c.battle, back):
+			for m in report:
+				Memories.note(to, m.duplicate(), now)
+				Memories.keep_long(to, m.duplicate()))
 
 
 func unfit() -> String:
