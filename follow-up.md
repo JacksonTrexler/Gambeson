@@ -987,12 +987,26 @@ Answered 2026-12-04: built as ?460 (the Scout skill).
 
 **F139. Where Locales and squads are declared (wave 28; see ?445).** No map declares Locales, and only Meadows musters squads (by export), so remembered places and forces only come from special tiles and chance sightings. Which maps should name Locales (a name, an area, tags), and which should start with squads placed? Best guess: leave out until you pick places.
 Ref: `Scripts/Locale.gd`, `Scripts/Squad.gd`, `Scripts/Battle.gd`, `docs/todo/systems.md` ?445.
-Answer: ____
+Answer: your call, but 
+
+Meadow locales
+Lake: Blobs of water tiles, surrounded by shallows and patches of reeds.
+
+Undines may spawn with Lakes (1-2)
+
+Siren's perch
+small rocks may spawn close to shore (2-5 tiles total) with a Siren (1-3) attempting to lure units into the water.
+
+
+Reeds are like shallows but as `brush` they provide a rank bonus to concealment block line of sight, have an additional movment penalty, and units that rest there attempt to conceal.
+
 
 **F140. The AI and the dex dodge (wave 29; see ?448).** The forecast now accounts for the dodge as the viewer judges it, but the AI still prices attacks as if no dodge exists (passing it broke `ai_tactics` and the starmen no-stall test). Should the AI read the dodge too, at the cost of shifted fights? Best guess: keep unaware until a card retunes those tests.
 Ref: `Battle.attack_odds`, `Tuning/forecast.tres`, `docs/plans/w29-forecast-dodge.md`.
-Answer: ____
+Answer: Yes dodge should be included with forcasts.
 Answered 2026-12-05: built as ?472 (own-attack odds judged); threat estimates are F147.
+
+**Forcasts should ideally, forcast unless performance inhibiting: include dodge / dexterity ac to the best of a predicting unit's ability
 
 **F141. A predator tag (wave 29; see ?449).** Spawn luck raises groups with challenge-seeking units (aggressive, brave, power_hungry) by `seek_raise`; the tag `predator` is read as a knob but does not exist as a tag or Glossary term. Create it, and which units bear it? Best guess: leave until you name them.
 Ref: `Scripts/SpawnTuning.gd`, `Formation.seeks`, `docs/plans/w29-spawn-luck.md`.
@@ -1006,7 +1020,7 @@ Answered 2026-12-04: built as ?458 (onto `Tuning/memory.tres`, `rest.tres`, `are
 
 **F143. Swarm shortcuts' gain, outcomes and promotion (wave 29; see ?451).** The saving is modest (AI turn mean 35.1 to 30.7 ms in squads; plain 30 a side unchanged), squad fights drift in outcome (8v3.5 to 0.5v14 on the busy_fight), and when a commander falls its squad reverts to full turns (no promotion of the next highest charisma). Keep, or promote a successor and retune the drift? Best guess: keep.
 Ref: `Tuning/swarm.tres`, `AI._commander`, `docs/plans/w29-swarm-shortcuts.md`.
-Answer: ____
+Answer: if we're measuring in ms we're doing something right. Swarms of units with similar behavior / if it doesn't make sense to promote, may still save time if units would all make the same choice anyways. Will say, expecially with modest savings: we don't want units in different circumstances not showing their true colors to save time. for example: craven units that are injured should highly prioritize saving their own skin, especially if their leader falls.
 Answered 2026-12-04: promotion built as ?459; the outcome drift is unanswered.
 
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
@@ -1015,7 +1029,9 @@ Answered 2026-12-01: built as ?423 (skill and tile ids and shown names are now G
 
 **F144. Frail rung and Scout numbers (wave 30; see ?457, ?460).** Guessed: a Frail rung is 3 DC (`Tuning/check.tres` `rung_dc`), so Dark Form at rank II is 6 DC worse against light checks; Scout's cone is 60 degrees, squads and detail equal rank, the report goes to the scout alone, away n full own turns. Keep, or give numbers? Best guess: keep.
 Ref: `Scripts/CheckTuning.gd`, `Tuning/scout.tres`, `docs/plans/w30-light-weakness.md`, `docs/plans/w30-scout-skill.md`.
-Answer: ____
+Answer: not sure what frail rung is exactly, your call. rung scaling doesn't preclude a skill from stat, skill, rank, situational etc impact, but gives a baseline for how difficult a check is to pass, usually based on consequences or deviation from conventional solution
+
+Scouts report to their commanders as well. 
 
 **F145. Left HUD panel with many items (wave 30; see ?463).** The leader card and hotbar column fits a 4-item leader after cutting separation to 1, but 5+ worn items or 3 chip rows would overflow again. Scroll it, show fewer rows, or widen the column? Best guess: scroll.
 Ref: `Scenes/UI/hud.tscn`, `docs/plans/w30-screens.md`.
@@ -1024,9 +1040,15 @@ Answered 2026-12-05: built as ?468 (the card scrolls, with a hint ?475).
 
 **F146. Numbed has no skill or status (wave 30; see ?461).** The Glossary defines Numbed as a concept only; no skill or status applies it by name (Numbing exists as an effect). Should a status "Numbed" exist and which skills lay it? Best guess: leave until you name them.
 Ref: `docs/plans/w30-glossary.md`.
-Answer: ____
+Answer: Monsters, Warlocks, druids, clerics, rogues, specialist flex trees may learn: Sting, if appropriate in skill tree. It applies numb. rank scaling up to you.
+Passive: Venemous Sting: Sting skills
+Weapon: blowgun: Sting gets weapon rank range.
 Answered 2026-12-05: effect names lead with their Glossary term (?471); whether a Numbed status exists is unanswered.
 
 **F147. Should threat estimates be judged too (polish 3; see ?472).** The AI's own-attack odds read the dex dodge through `Perception.judge`, but threat estimates (`_blow`, `_struck`) still use the unaware odds. Judge them as well? Best guess: keep unaware until the AI misjudges a fight.
 Ref: `Scripts/AI.gd`, `Tuning/forecast.tres`.
-Answer: ____
+Answer: try to avoid players thinking "oh that doesn't make sense" where possible. Units that are capable of percieving a dexterous threat and guessing it will have a hard time being able to hit it (at least on its own) should act accordingly.
+
+I'd like both players and AI to have limited amounts of time to think: units can only guess results of a given action (Move, attack, skill use etc) ceil(Wis mod, assocaited stat (str for str martial skills, dex for movement etc.) times per turn.
+
+Game is getting bigger: it's getting more important to follow best software dev practices to avoid system creep getting out of hand: prediction should use shared systems wherever DRY is best applied.
