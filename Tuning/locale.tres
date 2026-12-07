@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LocaleTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/LocaleTuning.gd" id="1_locale"]
+[ext_resource type="Resource" path="res://Skills/hide.tres" id="2_hide"]
+
+[resource]
+script = ExtResource("1_locale")
+lie_low = ExtResource("2_hide")

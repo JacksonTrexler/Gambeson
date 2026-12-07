@@ -2,7 +2,7 @@ class_name Meadows
 extends Node
 
 # Infernal Meadows (Scenes/meadows.tscn), a child of its Battle: a "Paradise" of grass, light brush, a
-# few ponds and thin streams, generated in chunks around the party as it goes. Demons spawn beyond the
+# few ponds and thin streams, lakes with reeds and Siren's perches, generated in chunks around the party as it goes. Demons spawn beyond the
 # whole party's perception in formations (Formation) beside the ground they keep to, up to the party's
 # count x the area's difficulty alive at once. Once `kills_needed` are slain, the escape portal forms
 # where the last one fell; it opens after more turns the higher the difficulty, spawning ramping up
@@ -15,7 +15,9 @@ const CHUNK := 12  # tiles a side
 const NEAR := 1  # chunks kept generated around each of the party
 const CLEAR := 4.0  # the landing kept dry: grass this far around the origin
 const TILES := {&"grass": [Vector2i(0, 0), 0], &"brush": [Vector2i(0, 0), 3], &"pond": [Vector2i(3, 0), 0],
-		&"shallows": [Vector2i(3, 0), 2], &"stream": [Vector2i(3, 0), 3]}  # ground -> [atlas coords, alternative] in its tile set
+		&"shallows": [Vector2i(3, 0), 2], &"stream": [Vector2i(3, 0), 3], &"reeds": [Vector2i(0, 0), 0, 1], &"rock": [Vector2i(0, 0), 4]}  # ground -> [atlas coords, alternative, source (0)] in its tile set
+const SIREN: PackedScene = preload("res://Scenes/siren.tscn")
+const UNDINE: PackedScene = preload("res://Scenes/undine.tscn")
 
 @export var demons: Faction
 @export var formations: Array[Formation] = []
@@ -38,6 +40,13 @@ var _chunks := {}  # chunk -> true: generated
 var _water := FastNoiseLite.new()
 var _streams := FastNoiseLite.new()
 var _brush := FastNoiseLite.new()
+var _shore := FastNoiseLite.new()  # a lake's shore strays from a circle by it
+var _reeds := FastNoiseLite.new()  # where reeds grow in and round a lake
+var _lake_seed := 0
+var _lakes := {}  # chunk -> its lake (lake_of(): a Dictionary) or null
+var _lakes_made := 0
+var residents: Array[Unit] = []  # what a lake and a perch brought: demons that stay put, not counted against the spawn cap
+var _due: Array[Array] = []  # [scene, cell] of residents not yet placed (populate())
 
 
 func _ready() -> void:
@@ -56,6 +65,11 @@ func _ready() -> void:
 	_streams.frequency = 0.025
 	_brush.seed = rng.randi()
 	_brush.frequency = 0.18
+	_shore.seed = rng.randi()
+	_shore.frequency = 0.2
+	_reeds.seed = rng.randi()
+	_reeds.frequency = 0.35
+	_lake_seed = rng.randi()
 	if demons and demons not in battle.lasting:
 		battle.lasting.append(demons)
 	for c in battle.spawns.values():
@@ -92,15 +106,28 @@ func _generate(k: Vector2i) -> void:
 	for x in CHUNK:
 		for y in CHUNK:
 			var c := k * CHUNK + Vector2i(x, y)
-			var t: Array = TILES[ground_at(c)]
-			map.set_cell(c, 0, t[0], t[1])
+			var g := ground_at(c)
+			var t: Array = TILES[g]
+			map.set_cell(c, t[2] if t.size() > 2 else 0, t[0], t[1])
+			battle.screens = battle.screens or g == &"reeds"
+	var lake: Variant = lake_of(k)
+	if lake != null and not lake.found:
+		_found(lake)
 
 
 # What the plane is at c: mostly grass; a pond where the water noise runs high, shallows round it; a
-# thin stream along the stream noise's zero line; light brush in patches.
+# thin stream along the stream noise's zero line; light brush in patches; and lakes (lake_of()) over all but the landing.
 func ground_at(c: Vector2i) -> StringName:
 	if Vector2(c).length() < CLEAR:
 		return &"grass"
+	var k := _chunk_of(c)
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var lake: Variant = lake_of(k + Vector2i(dx, dy))
+			if lake != null and lake.area.has_point(c):
+				var g := _lake_ground(lake, c)
+				if g != &"":
+					return g
 	var w := _water.get_noise_2d(c.x, c.y)
 	if w > 0.6:
 		return &"pond"
@@ -111,6 +138,135 @@ func ground_at(c: Vector2i) -> StringName:
 	if _brush.get_noise_2d(c.x, c.y) > 0.5:
 		return &"brush"
 	return &"grass"
+
+
+# --- Locales (F139)
+# A Lake: a blob of pond with shallows round it and reed patches among them and on the bank. Each chunk may centre one (lake_of(),
+# from the seed and the chunk alone, so the plane stays the same whichever order it's reached in); some have a Siren's perch, rocks
+# a little off shore, with Sirens on them. Lakes and perches are Locales (Battle.locales) a unit remembers as places, and
+# bring their dwellers (SpawnTuning) when their chunk is made. Numbers: Tuning/locale.tres.
+
+# The lake centred in chunk k, a Dictionary {center, water: radius, area: Rect2i, rocks: perch rocks, undines: how many, sirens, found},
+# or null.
+func lake_of(k: Vector2i) -> Variant:
+	if k in _lakes:
+		return _lakes[k]
+	_lakes[k] = null
+	var t := LocaleTuning.tuning()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([_lake_seed, k.x, k.y])
+	if r.randf() >= t.lake_chance:
+		return null
+	var water := r.randf_range(t.lake_radius.x, t.lake_radius.y)
+	var center := k * CHUNK + Vector2i(Vector2(r.randf_range(0.3, 0.7), r.randf_range(0.3, 0.7)) * CHUNK)
+	var reach := water + t.shallows + t.reed_band + t.wobble
+	if Vector2(center).length() < CLEAR + reach:
+		return null  # the landing is kept dry
+	var n := ceili(reach) + 1
+	var lake := {center = center, water = water, area = Rect2i(center - Vector2i(n, n), Vector2i(2 * n + 1, 2 * n + 1)), rocks = [] as Array[Vector2i],
+			undines = 0, sirens = 0, found = false}
+	_lakes[k] = lake
+	var spawn := Formation.tuning()
+	if r.randf() < t.undine_chance:
+		lake.undines = r.randi_range(spawn.lake_undines.x, spawn.lake_undines.y)
+	if r.randf() < t.perch_chance:
+		lake.rocks = _perch(lake, r.randi_range(spawn.perch_rocks.x, spawn.perch_rocks.y), r)
+		if not lake.rocks.is_empty():
+			lake.sirens = r.randi_range(spawn.perch_sirens.x, spawn.perch_sirens.y)
+	return lake
+
+
+# What the lake is at c, or &"" when c is past its bank: pond, shallows (reeds among them), reeds on the bank, a perch's rock.
+func _lake_ground(lake: Dictionary, c: Vector2i) -> StringName:
+	if c in lake.rocks:
+		return &"rock"
+	return _lake_shape(lake, c)
+
+
+func _lake_shape(lake: Dictionary, c: Vector2i) -> StringName:
+	var t := LocaleTuning.tuning()
+	var d := Vector2(c).distance_to(Vector2(lake.center)) + _shore.get_noise_2d(c.x, c.y) * t.wobble
+	var patch := _reeds.get_noise_2d(c.x, c.y)
+	if d <= lake.water:
+		return &"pond"
+	if d <= lake.water + t.shallows:
+		return &"reeds" if patch > t.reed_inner else &"shallows"
+	if d <= lake.water + t.shallows + t.reed_band and patch > t.reed_patch:
+		return &"reeds"
+	return &""
+
+
+# A perch's `count` rocks: a clump of the lake's water joining the first one found beside the bank, so they stand a little off shore.
+func _perch(lake: Dictionary, count: int, r: RandomNumberGenerator) -> Array[Vector2i]:
+	var shore: Array[Vector2i] = []
+	for x in range(lake.area.position.x, lake.area.end.x):
+		for y in range(lake.area.position.y, lake.area.end.y):
+			var c := Vector2i(x, y)
+			if _lake_shape(lake, c) == &"pond" and _banks(lake, c):
+				shore.append(c)
+	var rocks: Array[Vector2i] = []
+	if shore.is_empty():
+		return rocks
+	rocks.append(shore[r.randi_range(0, shore.size() - 1)])
+	while rocks.size() < count:
+		var edge: Array[Vector2i] = []
+		for rock in rocks:
+			for off in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var c: Vector2i = rock + off
+				if c not in rocks and c not in edge and _lake_shape(lake, c) == &"pond":
+					edge.append(c)
+		if edge.is_empty():
+			break
+		rocks.append(edge[r.randi_range(0, edge.size() - 1)])
+	return rocks
+
+
+# Whether a tile of the lake's shallows or reeds is beside c.
+func _banks(lake: Dictionary, c: Vector2i) -> bool:
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var g := _lake_shape(lake, c + Vector2i(dx, dy))
+			if g == &"shallows" or g == &"reeds":
+				return true
+	return false
+
+
+# The lake is made with its chunk: its Locales (the perch's first, being within the lake's), and its dwellers due.
+func _found(lake: Dictionary) -> void:
+	lake.found = true
+	_lakes_made += 1
+	if not lake.rocks.is_empty():
+		var box := Rect2i(lake.rocks[0], Vector2i.ONE)
+		for rock: Vector2i in lake.rocks:
+			box = box.expand(rock).expand(rock + Vector2i.ONE)
+		var perch := Locale.new()
+		perch.name = "Siren's perch %d" % _lakes_made
+		perch.area = box.grow(1)
+		perch.tags = [&"perch", &"siren"] as Array[StringName]
+		battle.locales.append(perch)
+	var l := Locale.new()
+	l.name = "Lake %d" % _lakes_made
+	l.area = lake.area
+	l.tags = [&"lake", &"water"] as Array[StringName]
+	battle.locales.append(l)
+	for i in lake.sirens:
+		_due.append([SIREN, lake.rocks[i % lake.rocks.size()]])
+	for i in lake.undines:
+		_due.append([UNDINE, lake.center + Vector2i(i, 0)])
+
+
+# Puts the dwellers due onto the plane as the demons' turn opens (a chunk is made as the scene loads, before the battle is up; and
+# a test that places its own turns spawns off). They arrive unnoticed: no one is told where the living are, and a Siren lures
+# what comes near (bio: lure).
+func _populate() -> void:
+	if demons == null:
+		return
+	for d in _due:
+		var u := battle.summon(d[0], demons, d[1])
+		if u:
+			u.died.connect(_on_kill)
+			residents.append(u)
+	_due.clear()
 
 
 # --- The party and the demons
@@ -132,6 +288,7 @@ func party_luck() -> int:
 
 func alive_demons() -> int:
 	var n := battle.members(demons).size() if demons else 0
+	n -= residents.filter(func(u: Unit): return is_instance_valid(u) and u.is_alive()).size()
 	for s in squads:
 		n += s.size()  # a squad off screen counts its units
 	return n
@@ -272,6 +429,8 @@ func _pick() -> Formation:
 # As the demons' turn opens: a formation joins them while they're under the cap - two while the
 # portal forms. As the party's turn opens, a forming portal comes a turn closer.
 func _on_turn(_was: Faction, now: Faction) -> void:
+	if now == demons and spawns:
+		_populate()
 	if now == demons and spawns and not formations.is_empty():
 		advance()
 		for i in (2 if portal != null and not opened else 1):

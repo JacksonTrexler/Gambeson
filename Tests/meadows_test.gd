@@ -40,6 +40,29 @@ func test_plane() -> void:
 	m.free()
 
 
+# Lakes (F139): a blob of pond ringed with shallows and reeds, found among the chunks (lake_of(), from the seed alone), some with a
+# Siren's perch of rocks off shore; each a Locale a unit remembers, bringing Undines (1-2) and Sirens (1-3) on the demons' turn - not
+# counted against the spawn cap.
+func test_lakes() -> void:
+	var m: Node = await meadows()
+	var mb: Battle = m.get_node("Battle")
+	var md: Meadows = mb.get_node("Meadows")
+	md.ensure_around(Vector2i(3, -18))
+	var lake: Dictionary = md.lake_of(Vector2i(0, -2))
+	ok(not lake.is_empty() and lake.rocks.size() in range(2, 6) and lake.sirens in range(1, 4), "seed 7 has a lake with a perch: %s" % [lake])
+	var kinds := {}
+	for c in mb.cells_near(lake.center, lake.water + 4.0):
+		kinds[mb.terrain(c).name] = true
+	ok(kinds.has("Pond") and kinds.has("Shallows") and kinds.has("Reeds") and kinds.has("Wet Rock") and mb.screens, "pond, shallows, reeds and the perch's rocks: %s" % [kinds.keys()])
+	ok(mb.locale_at(lake.rocks[0]).name.begins_with("Siren's perch") and mb.locale_at(lake.center + Vector2i(0, 4)).name.begins_with("Lake"), "the perch within the lake, both places a unit may remember")
+	ok(mb.members(demons).is_empty(), "its dwellers wait for the demons' turn")
+	md._populate()
+	var sirens := mb.members(demons).filter(func(u: Unit): return u.has_tag(&"siren"))
+	ok(sirens.size() >= lake.sirens and sirens.any(func(u: Unit): return u.cell in lake.rocks) and md.residents.size() == mb.members(demons).size() and md.alive_demons() == 0,
+			"Sirens on the rocks, Undines in the water, none against the cap (%d)" % md.residents.size())
+	m.free()
+
+
 # The plane streams: a chunk is the same whichever order it's reached in (its seed's noise alone), and
 # what loops over "the tiles near here" walks only the box around it (Battle.cells_near()), so the work
 # stays the area's as the plane grows - no whole-map get_used_cells() loop in Battle or the AI.
