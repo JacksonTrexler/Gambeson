@@ -71,17 +71,23 @@ func test_phases() -> void:
 	var inc: Incursion = mb.get_node("Incursion")
 	var s := inc.squads[0]
 	var heads := s.scenes.size()
+	mb.roll_initiative()
+	ok(mb.rolls[inc.invaders].size() == inc.total, "the army off screen rolls initiative a head, so its side's figure shows its strength")
+	s.cell = inc.landing + Vector2i(1, 0)  # perceived right beside the party: it still arrives at a distance
 	inc.arrive(s)
+	ok(s.members.all(func(u: Unit): return inc.hostile_to(inc.invaders).all(func(p: Unit): return Vector2(p.cell).distance_to(Vector2(u.cell)) >= VoidTuning.current().standoff)), "an army unit arrives at least the standoff from the party")
+	mb.summon(load("res://Scenes/olent_floater.tscn"), inc.invaders, inc.landing + Vector2i(0, 1))  # an Olent that is not of the army
+	ok(inc.left() <= inc.total and mb.objective_lines(mb.player.faction)[0].begins_with("Hold against the Olent: 0 / %d" % inc.total), "someone else fighting for the Olent is not an army head: never a negative count")
 	ok(s.exploded and s.members.size() == heads and s.members.all(func(u: Unit): return u.faction == inc.invaders and mb.footing(u, u.cell)), "a squad explodes into its units, all on footing")
-	var all := mb.members(inc.invaders)
+	var all := inc.heads.duplicate()
 	for q in inc.squads.duplicate():
 		inc.arrive(q)
-	ok(inc.phase == &"defend" and inc.left() == mb.members(inc.invaders).size() and inc.left() >= all.size(), "the army still stands: the portals are dormant")
+	ok(inc.phase == &"defend" and inc.left() == inc.heads.size() and inc.left() >= all.size(), "the army still stands: the portals are dormant")
 	mb.move(mb.player, inc.portals[0])
 	inc._step(mb.player, [] as Array[Vector2i])
 	ok(mb.phase != Battle.Phase.OVER, "a dormant portal does nothing")
 	mb.move(mb.player, inc.landing)
-	for u in mb.members(inc.invaders):
+	for u in mb.members(inc.invaders):  # (the floater too)
 		u.slay()
 		Downed.succumb(u, &"slain")  # a Knight's Tenacity puts it down, not out
 	inc._check()

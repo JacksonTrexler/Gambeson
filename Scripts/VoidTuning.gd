@@ -26,6 +26,7 @@ extends Resource
 @export var army: Army  # the attackers (Armies/olent_vanguard.tres)
 @export var army_scale := 0.8  # their squads' budget against an army's own (Army.muster() scale)
 @export var portals := 2  # material portals that open once the army is beaten
+@export var standoff := 6  # tiles at least between an army unit arriving and any of the party: a defence opens with distance
 @export var spread := 5  # tiles at least between two portals
 
 static var _current: VoidTuning

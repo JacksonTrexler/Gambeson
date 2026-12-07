@@ -40,6 +40,7 @@ var portals: Array[Vector2i] = []
 var marks: Array[PortalMark] = []
 var squads: Array[Squad] = []  # the army not yet exploded into units
 var total := 0  # the army's head count
+var heads: Array[Unit] = []  # the army's units once exploded: what it counts, not whoever else fights for the Olent
 var phase := &"defend"  # &"defend", then &"exit"
 
 
@@ -150,6 +151,7 @@ func _begin() -> void:
 	total = 0
 	for s in squads:
 		total += s.scenes.size()
+	battle.reserves[invaders] = total
 	for c in portals:
 		var m := PortalMark.new()
 		m.turns = -1  # dormant: it opens when the army is beaten
@@ -204,15 +206,31 @@ func advance() -> void:
 # Squad s explodes into its units on the platform nearest where it is, those the offsets left on void moved to footing.
 func arrive(s: Squad) -> void:
 	squads.erase(s)
+	var eyes := hostile_to(invaders)
+	var reach := 0  # how far its offsets spread the units from its cell
+	for o in s.offsets:
+		reach = maxi(reach, maxi(absi(o.x), absi(o.y)))
 	var nearest := platforms[0]
+	var best := INF
 	for c in platforms:
-		if Vector2(c).distance_to(Vector2(s.cell)) < Vector2(nearest).distance_to(Vector2(s.cell)):
+		var d := Vector2(c).distance_to(Vector2(s.cell))
+		if d < best and eyes.all(func(u: Unit) -> bool: return Vector2(u.cell).distance_to(Vector2(c)) >= tuning.standoff + reach * 1.5 + 1.0):
 			nearest = c
+			best = d
+	if best == INF:  # no platform far enough (a small map): the nearest
+		for c in platforms:
+			if Vector2(c).distance_to(Vector2(s.cell)) < Vector2(nearest).distance_to(Vector2(s.cell)):
+				nearest = c
 	s.cell = nearest
-	for u in s.explode(battle):
+	var made := s.explode(battle)
+	total -= s.scenes.size() - made.size()  # a unit with no room to stand was never one of the army
+	for u in made:
+		heads.append(u)
 		u.died.connect(_on_slain)
 		if not battle.footing(u, u.cell):
-			var spot: Variant = battle.free_near(u.cell, func(x: Vector2i) -> bool: return battle.footing(u, x))
+			var spot: Variant = battle.free_near(u.cell, func(x: Vector2i) -> bool: return battle.footing(u, x) and eyes.all(func(p: Unit) -> bool: return Vector2(p.cell).distance_to(Vector2(x)) >= tuning.standoff))
+			if spot == null:
+				spot = battle.free_near(u.cell, func(x: Vector2i) -> bool: return battle.footing(u, x))
 			if spot != null:
 				battle.move(u, spot)
 	for p in hostile_to(invaders):
@@ -236,7 +254,7 @@ func left() -> int:
 	var n := 0
 	for s in squads:
 		n += s.scenes.size()
-	return n + battle.members(invaders).filter(func(u: Unit) -> bool: return u.is_alive()).size()
+	return n + heads.filter(func(u: Unit) -> bool: return is_instance_valid(u) and u.is_alive()).size()
 
 
 func _check() -> void:

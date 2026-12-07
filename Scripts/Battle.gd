@@ -236,6 +236,7 @@ var _views: Dictionary[Vector2i, Terrain] = {}  # terrain() of a stacked cell, u
 @export var stacked: Array[TileStack] = []  # layers the scene lays at the start, bottom-up (leaves, glass...)
 var marks: Dictionary[Vector2i, Array] = {}  # cell -> the Marks laid on it, oldest first (lay_mark()): one-use tile effects, disturbed earth
 var objectives: Array[Callable] = []  # what a map asks of the player's side besides the last foe standing: each takes the side's Faction and returns its status text ("" for none; lines split on \n). The HUD's objective panel lists them (Meadows adds its kill tally)
+var reserves: Dictionary[Faction, int] = {}  # per lasting side: heads still off screen, each of which rolls initiative with the standing (Incursion's squads), so the side's figure shows its strength
 @export var lasting: Array[Faction] = []  # sides that stay in the fight with nobody standing (the Meadows' demons, who keep coming): the battle doesn't end for want of them
 @export var sight := true  # units perceive only within their wisdom total in tiles, and make out appearances within half that, the range shared across their side (in_range(); Perception.unit()). Off: no limit
 var screens := false  # some ground here is brush (set by paint() and the Meadows as it makes some): in_range() walks the line between eyes and target only then (screened())
@@ -817,6 +818,9 @@ func roll_initiative() -> Array[Faction]:
 	for f in lasting:
 		if f not in rolls:
 			rolls[f] = []  # in the order with nobody standing yet (the Meadows' demons)
+	for f in reserves:
+		for i in reserves[f]:
+			rolls[f].append(roundi(resolve(Check.check(0, 0)).d20))  # an army off screen rolls a d20 a head
 	var o: Array[Faction] = []
 	o.assign(contest(rolls.keys(), [total]))
 	print("Initiative: ", ", ".join(o.map(func(f): return "%s %d" % [f.name, total(f)])))
