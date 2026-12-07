@@ -9,6 +9,7 @@ extends Resource
 @export var detail_per_rank := 1.0  # the detail of what it reports of each squad = rank x this (Memories: how nearly its count and condition are told)
 @export var min_turns := 1  # the fewest turns it is away, however fast it travels
 @export var round_trip := true  # the tiles it travels include the way back to where it set out from
+@export var report_up := true  # what it reports also goes to its commander (the squad's, AI._commander) and its party's leader (Unit.follows), not just the scout
 
 static var _current: ScoutTuning
 
