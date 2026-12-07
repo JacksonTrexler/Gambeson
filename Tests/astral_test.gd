@@ -127,6 +127,7 @@ func test_envoy() -> void:
 	ok(e.player.faction == nemes and shade.faction == nemes and e.get_node("Units/Villager1").faction == nemes, "the villagers and shades join the player's side")
 	ok(shade.uncontrolled and e.get_node("Units/AstralPrincess").faction.name == "Stellar Order", "the shades act on their own; the Princess is of the Stellar Order")
 	ok(e.terrain(Vector2i(4, 4)).name == "Tall grass" and e.terrain(Vector2i(5, 2)).name == "Rough", "a meadow with tall grass and rocks")
+	ok(e.locale_at(Vector2i(6, 5)).name == "Olent camp" and e.get_node("Units/OlentBrute").faction.name == "Olent" and e.get_node("Units/OlentJelly") != null, "the Olent camp is a place to remember; the brute and the jelly stand with the Olent")
 	var turns := 0
 	var revivals := 0
 	e.revived.connect(func(_u: Unit, _c: Unit): revivals += 1)

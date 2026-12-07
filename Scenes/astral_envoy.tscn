@@ -33,6 +33,9 @@
 [ext_resource type="PackedScene" path="res://Scenes/olent_mage.tscn" id="u_olent_mage"]
 [ext_resource type="PackedScene" path="res://Scenes/olent_floater.tscn" id="u_olent_floater"]
 [ext_resource type="PackedScene" path="res://Scenes/olent_scout.tscn" id="u_olent_scout"]
+[ext_resource type="PackedScene" path="res://Scenes/olent_brute.tscn" id="u_olent_brute"]
+[ext_resource type="PackedScene" path="res://Scenes/olent_jelly.tscn" id="u_olent_jelly"]
+[ext_resource type="Script" path="res://Scripts/Locale.gd" id="l_locale"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_placeholder"]
 texture = ExtResource("2_tiles")
@@ -51,6 +54,18 @@ custom_data_layer_0/name = "terrain"
 custom_data_layer_0/type = 24
 sources/0 = SubResource("Atlas_placeholder")
 
+[sub_resource type="Resource" id="Locale_camp"]
+script = ExtResource("l_locale")
+name = "Olent camp"
+area = Rect2i(5, 3, 3, 4)
+tags = Array[StringName]([&"camp", &"void"])
+
+[sub_resource type="Resource" id="Locale_lattice"]
+script = ExtResource("l_locale")
+name = "Starpane lattice"
+area = Rect2i(4, 0, 9, 10)
+tags = Array[StringName]([&"lattice", &"star"])
+
 [node name="AstralEnvoy" type="Node2D"]
 
 [node name="Camera" type="Camera2D" parent="."]
@@ -61,6 +76,7 @@ script = ExtResource("1_battle")
 spawns = Dictionary[ExtResource("9_faction"), Vector2i]({ExtResource("4_lancin"): Vector2i(1, 4), ExtResource("8_nemes"): Vector2i(1, 5)})
 rewards = Array[ExtResource("13_item")]([ExtResource("14_starblade")])
 area_tags = Array[StringName]([&"outdoors", &"grass"])
+locales = Array[ExtResource("l_locale")]([SubResource("Locale_camp"), SubResource("Locale_lattice")])
 companions = Array[ExtResource("18_role")]([ExtResource("r_adventurer"), ExtResource("r_fighter"), ExtResource("r_paladin"), ExtResource("r_rogue"), ExtResource("r_bard"), ExtResource("r_warlock"), ExtResource("r_cleric")])
 companion_side = ExtResource("17_wayfarers")
 companion_cells = Array[Vector2i]([Vector2i(0, 2), Vector2i(0, 4), Vector2i(0, 5), Vector2i(0, 7), Vector2i(2, 2), Vector2i(2, 7), Vector2i(0, 9)])
@@ -139,4 +155,12 @@ faction = ExtResource("f_olent")
 
 [node name="OlentScout" parent="Battle/Units" instance=ExtResource("u_olent_scout")]
 cell = Vector2i(9, 5)
+faction = ExtResource("f_olent")
+
+[node name="OlentBrute" parent="Battle/Units" instance=ExtResource("u_olent_brute")]
+cell = Vector2i(7, 7)
+faction = ExtResource("f_olent")
+
+[node name="OlentJelly" parent="Battle/Units" instance=ExtResource("u_olent_jelly")]
+cell = Vector2i(4, 6)
 faction = ExtResource("f_olent")
