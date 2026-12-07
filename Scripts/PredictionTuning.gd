@@ -1,13 +1,14 @@
 class_name PredictionTuning
 extends Resource
 
-# How many guesses a unit makes a turn (Prediction.budget(); Tuning/prediction.tres): edit in the Inspector.
-# The user (F147): "units can only guess results of a given action (Move, attack, skill use etc) ceil(Wis mod, associated stat
-# (str for str martial skills, dex for movement etc.) times per turn", players and AI alike. The formula is a guess (F148):
-# max(least, ceil(wis mod x wis_weight + its associated stat's mod x stat_weight)).
-@export var least := 1  # guesses of each kind a unit always has
-@export var wis_weight := 0.5  # how much of its wis mod counts
-@export var stat_weight := 0.5  # ...and of the mod of the stat the action runs on (the skill's, dex for a move)
+# How many guesses a unit makes a turn (Prediction.pool(), scoped(); Tuning/prediction.tres): edit in the Inspector.
+# The user (F148): "at +6 str +4 wis, unit can evaluate first 6 attack actions OR 2 attack actions and 4 move actions at +0 dex: the
+# specific stat mod overage grants bonus estimates to scoped activities". A shared pool of wis mod x wis_weight (any kind), plus
+# per kind max(0, its stat's mod - wis mod) x stat_weight spendable only on it, spent first. Weights are guesses.
+@export var least := 1  # guesses a unit always has in all (the shared pool's floor)
+@export var wis_weight := 1.0  # how much of its wis mod is the shared pool
+@export var stat_weight := 1.0  # ...and of a stat mod's overage of wis is that kind's own (the skill's stat, dex for a move)
+
 
 static var _current: PredictionTuning
 

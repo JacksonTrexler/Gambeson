@@ -19,32 +19,46 @@ func ready() -> void:
 	v(3).ap.clear()
 
 
-# What a turn's guesses are: the half of wis mod and of the action's stat mod each, rounded up, never below the floor (a knob).
+# What a turn's guesses are (F148): a shared pool of the wis mod, and per kind the stat mod's overage of wis, spent first.
 func test_budget() -> void:
 	ready()
 	var u := v(1)
 	ok(Prediction.kind_of(atk) == &"strength" and Prediction.kind_of(null) == Prediction.MOVE, "an action's kind is its stat, a walk's is move")
 	ok(Prediction.budget(u, &"strength") == 1, "mods 0 and 0: the floor of 1")
-	u.wisdom = 14; u.strength = 16; u.dexterity = 12  # +2, +3, +1
-	ok(Prediction.budget(u, &"strength") == 3 and Prediction.budget(u, Prediction.MOVE) == 2, "(2+3)/2 rounds up to 3; a move runs on dex: (2+1)/2 to 2")
+	u.wisdom = 18; u.strength = 22; u.dexterity = 10  # wis +4, str +6, dex +0: the user's example
+	var p := b.prediction
+	ok(Prediction.pool(u) == 4 and Prediction.scoped(u, &"strength") == 2 and Prediction.scoped(u, Prediction.MOVE) == 0, "4 shared, 2 scoped to attacks, none to moves")
+	ok(Prediction.budget(u, &"strength") == 6, "six attack guesses")
+	for i in 6:
+		ok(p.guess(u, &"strength", i), "attack guess %d" % i)
+	ok(not p.guess(u, &"strength", 6) and not p.guess(u, Prediction.MOVE, &"m"), "a seventh is refused, and the pool is gone for moves")
+	u.rounds += 1
+	ok(p.guess(u, &"strength", 0) and p.guess(u, &"strength", 1) and p.guess(u, Prediction.MOVE, 0) and p.guess(u, Prediction.MOVE, 1), "a new turn: 2 attacks, then 2 moves from the pool")
+	ok(p.left(u, &"strength") == 2 and p.left(u, Prediction.MOVE) == 2, "the pool's other 2 are open to either")
+	ok(p.guess(u, Prediction.MOVE, 2) and p.guess(u, Prediction.MOVE, 3) and not p.guess(u, &"strength", 2), "4 moves and 2 attacks in all, no more")
 	var tune := PredictionTuning.current()
+	u.wisdom = 10; u.strength = 22
 	tune.least = 4
-	ok(Prediction.budget(u, &"strength") == 4, "the floor is a knob")
+	ok(Prediction.pool(u) == 4, "the floor is a knob")
 	tune.least = 1
-	tune.wis_weight = 0.0
-	ok(Prediction.budget(u, &"strength") == 2, "and so are the weights: the stat alone, 3 x 0.5")
+	tune.stat_weight = 0.5
+	ok(Prediction.scoped(u, &"strength") == 3, "and so are the weights: the overage 6 x 0.5")
+	tune.stat_weight = 1.0
 	tune.wis_weight = 0.5
+	u.wisdom = 18
+	ok(Prediction.pool(u) == 2, "the pool's too: 4 x 0.5")
+	tune.wis_weight = 1.0
 
 
-# A guess is spent once per distinct key and kind, and comes back when the unit's rounds move on.
+# A guess is spent once per distinct key, and comes back when the unit's rounds move on.
 func test_guess_is_spent_once_a_turn() -> void:
 	ready()
 	var u := v(1)
-	u.wisdom = 14; u.strength = 12; u.refresh()  # (2 + 1) / 2: two a turn
+	u.wisdom = 14; u.refresh()  # +2: two shared
 	var p := b.prediction
 	ok(p.guess(u, &"strength", &"a") and p.guess(u, &"strength", &"b") and not p.guess(u, &"strength", &"c"), "two guesses, the third is refused")
 	ok(p.guess(u, &"strength", &"a") and p.left(u, &"strength") == 0 and not p.guess(u, &"strength", &"c"), "thinking again of one it made is free; still none for a new one")
-	ok(p.guess(u, Prediction.MOVE, &"c"), "each kind has its own")
+	ok(not p.guess(u, Prediction.MOVE, &"c"), "the pool is shared between kinds")
 	u.rounds += 1
 	ok(p.guess(u, &"strength", &"c"), "a new turn, a new budget")
 
