@@ -104,7 +104,9 @@ func muster(d: float, under: Faction, c: Vector2i, key: StringName, rng: RandomN
 		if pool.is_empty():
 			break
 		var lead: PackedScene = pool[rng.randi() % pool.size()]
-		var units: Array[PackedScene] = [lead] if solo else fill(lead, t.squad_budget * d * scale, rng)
+		var units: Array[PackedScene] = [lead]
+		if not solo:
+			units = fill(lead, t.squad_budget * d * scale, rng)
 		var keepers: Array[int] = []
 		keepers.resize(units.size())
 		keepers.fill(-1)

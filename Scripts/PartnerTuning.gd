@@ -12,6 +12,7 @@ extends Resource
 @export var per_over := 0.3  # ...each whole multiple of the keeper's strength that it outstrips it by takes this (twice as strong: -0.3)
 @export var least := 0.1  # it never obeys less often than this
 @export var most := 0.97  # ...nor more often
+@export var start_bond := 50.0  # the bond a general and its partner start with (Squad.explode(): two rungs, a trained pair)
 @export var turns := 1  # how long it goes its own way (Disturbed, its own turns)
 
 static var _current: PartnerTuning

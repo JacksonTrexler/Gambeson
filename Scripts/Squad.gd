@@ -85,4 +85,5 @@ func explode(b: Battle, unseen_by: Faction = null) -> Array[Unit]:
 			if k >= 0 and made[k]:
 				u.keeper = made[k]
 				made[k].pet = u
+				b.bonds.set_bond(made[k], u, PartnerTuning.current().start_bond)
 	return members

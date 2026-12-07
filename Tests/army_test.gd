@@ -1,0 +1,146 @@
+extends Test
+
+# Armies (Scripts/Army.gd, ArmyFocus, Armies/*.tres, Tuning/army.tres): a squad is filled by strength, not head count ("8 goblins vs 1
+# dragon or 2 trolls"); the focus keeps the troops to its kinds; the general (and its Ranger partner) stands in the first squad.
+# Ranger partners (Scripts/Partners.gd): a kept unit stronger than its keeper goes its own way more as the bond sours.
+# Meadows draws an army in place of a formation, smaller.
+
+var jelly: PackedScene = load("res://Scenes/olent_jelly.tscn")
+var dragon: PackedScene = load("res://Scenes/young_dragon.tscn")
+var tamer: PackedScene = load("res://Scenes/void_tamer.tscn")
+
+
+func rng(seed := 5) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	return r
+
+
+# A plain army of one focus (monstrous), commanded by a Void Tamer, of these troops.
+func pool(troops: Array[PackedScene]) -> Army:
+	var a := Army.new()
+	a.focus = load("res://Armies/focus_monstrous.tres")
+	a.commanders = [tamer]
+	a.troops = troops
+	return a
+
+
+func kinds(squad: Squad, skip := 1) -> Array:
+	return squad.scenes.slice(skip).map(func(s: PackedScene): return Army.profile(s).kind)
+
+
+func test_squad_size() -> void:
+	var budget := ArmyTuning.current().squad_budget
+	var weak := pool([jelly]).fill(tamer, budget, rng())
+	var strong := pool([dragon]).fill(tamer, budget, rng())
+	var w := float(Army.profile(jelly).strength)
+	var s := float(Army.profile(dragon).strength)
+	var c := float(Army.profile(tamer).strength)
+	ok(weak.size() - 1 > strong.size() - 1 and strong.size() - 1 >= 1, "weak units fill a squad, strong ones few: %d jellies (%d each) vs %d dragons (%d)" % [weak.size() - 1, w, strong.size() - 1, s])
+	ok(absf((weak.size() - 1) * w - (budget - c)) <= w and absf((strong.size() - 1) * s - (budget - c)) <= s, "each squad spends what the commander leaves, to within a unit")
+	ok(pool([dragon]).fill(tamer, budget * 1.5, rng()).size() > strong.size() and weak.size() - 1 <= ArmyTuning.current().squad_most, "a harder area brings more, to a limit")
+	ok(pool([dragon]).fill(dragon, s, rng()).size() == 1, "a commander worth the whole budget stands alone")
+	# The shipped templates, mustered at difficulty 1.
+	for id in ["witch_corp", "reach_defenders", "voidriders", "hexbound_host"]:
+		var a: Army = load("res://Armies/%s.tres" % id)
+		var made := a.muster(1.0, null, Vector2i.ZERO, StringName(id), rng())
+		ok(made.size() in range(3, 6) and made.all(func(q: Squad): return q.faction == a.faction and q.army == StringName(id)), "%s: 3-5 squads of its side" % a.name)
+		ok(made[0].scenes[0] == a.general and made.slice(1).all(func(q: Squad): return a.general not in q.scenes), "%s: its general leads from the first squad only" % a.name)
+		var cap := a.focus.outside if a.outside < 0.0 else a.outside
+		for q in made:
+			var units := q.scenes.slice(2 if q == made[0] and a.partner else 1 if q == made[0] else 0)  # the commander and troops
+			var troops := units.slice(1)
+			var odd := troops.filter(func(t: PackedScene): return Army.profile(t).kind not in a.focus.kinds).size()
+			ok(odd <= cap * troops.size() + 0.001 and troops.size() <= ArmyTuning.current().squad_most, "%s: %d troops, %d of another kind (at most %s)" % [q.name, troops.size(), odd, cap])
+	var voidriders: Army = load("res://Armies/voidriders.tres")
+	var first := voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng())[0]
+	ok(first.scenes[1] == voidriders.partner and first.keepers[1] == 0, "the Ranger general's partner stands beside it, kept by it")
+	var small := voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng(), 0.5)
+	ok(small.map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0) < voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng()).map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0), "scaled down, an army is fewer")
+
+
+func test_partner_control() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3), v(3): Vector2i(1, 5)})
+	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))
+	p.keeper = v(1)
+	v(1).pet = p
+	v(3).keeper = p  # a villager kept by the dragon: weaker than its keeper
+	p.pet = v(3)
+	ok(Partners.is_partner(p) and not Partners.is_partner(v(3)), "a kept unit stronger than its keeper is a partner; a weaker one is a plain pet")
+	var par := b.partners
+	v(1).wisdom = 10
+	b.bonds.set_bond(v(1), p, 0.0)
+	var mid := par.control(p)
+	b.bonds.set_bond(v(1), p, 3 * Bonds.STEP)
+	var good := par.control(p)
+	b.bonds.set_bond(v(1), p, -3 * Bonds.STEP)
+	var bad := par.control(p)
+	ok(bad < mid and mid < good and bad >= PartnerTuning.current().least and good <= PartnerTuning.current().most, "a better bond, more control: %s < %s < %s" % [bad, mid, good])
+	b.bonds.set_bond(v(1), p, 0.0)
+	v(1).wisdom = 16
+	ok(par.control(p) > mid, "so does a keeper of higher wisdom")
+	# Over many turns, a souring bond sees it go its own way (Disturbed, on its own by its behaviour) far more often.
+	var rate := func(rungs: int) -> int:
+		b.bonds.set_bond(v(1), p, rungs * Bonds.STEP)
+		var n := 0
+		var gone := [0]
+		var on := func(u: Unit, _l: Unit) -> void: gone[0] += 1
+		b.refused.connect(on)
+		for i in 100:
+			p.timed.clear()
+			b.turn = nemes
+			b.turn = lancin
+			if p.disturbed():
+				n += 1
+				ok(AI._leader(p) == null, "Disturbed, it follows no one")
+		b.refused.disconnect(on)
+		ok(gone[0] == n, "each time it is said (refused)")
+		return n
+	var sour: int = rate.call(-3)
+	var fond: int = rate.call(3)
+	ok(sour > 60 and fond < 40 and sour > fond * 2, "bond -3 rungs: %d of 100 turns on its own; +3: %d" % [sour, fond])
+	ok(AI._leader(p) == v(1) or p.disturbed(), "otherwise it follows its keeper")
+	var t := PartnerTuning.current()
+	t.base = 5.0
+	t.most = 1.0
+	ok(rate.call(-3) == 0, "obedience capped at 1: never")
+	t.base = 0.7
+	t.most = 0.97
+
+
+func meadows() -> Node:
+	Game.starter = {faction = lancin, role = load("res://Roles/fighter.tres"), name = "Brick"}
+	Game.difficulty = 0.0
+	var m: Node = load("res://Scenes/meadows.tscn").instantiate()
+	m.get_node("Battle/Meadows").seed = 7
+	tree.root.add_child(m)
+	await tree.process_frame
+	return m
+
+
+# The Meadows' scene lists the armies; with no formations, a demons' turn draws one: squads off screen, fewer than its own
+# (room under the cap), exploding into their units with the general's partner kept by it.
+func test_encounter() -> void:
+	var m: Node = await meadows()
+	var mb: Battle = m.get_node("Battle")
+	var md: Meadows = mb.get_node("Meadows")
+	ok(md.armies.size() == 4 and md.armies.all(func(a: Army): return a.general != null), "the Meadows' scene lists its armies")
+	md.formations = []
+	var riders: Army = load("res://Armies/voidriders.tres")
+	md.armies = [riders]
+	var heads := func() -> int: return md.alive_demons()
+	md._on_turn(null, md.demons)
+	ok(not md.squads.is_empty() and md.squads.all(func(s: Squad): return s.faction == md.demons and s.army != &""), "a demons' turn musters an army as squads off screen")
+	ok(md.squads.size() == 1 or heads.call() <= md.cap() + md.squads[0].size(), "as many squads as the cap has room for (one always comes): %d squads, %d heads, cap %d" % [md.squads.size(), heads.call(), md.cap()])
+	var general: Unit = null
+	for _i in 12:  # until the general's encounter comes (it joins a small one by chance)
+		for s in md.squads.duplicate():
+			md._explode(s)
+		general = mb.members(md.demons).filter(func(u: Unit): return u.pet != null).front() if mb.members(md.demons).any(func(u: Unit): return u.pet != null) else null
+		if general:
+			break
+		md._made += 1
+		md.squads.append_array(riders.muster(1.0, md.demons, mb.player.cell + Vector2i(20, 0), &"x", md.rng, 0.5))
+	ok(general != null and general.pet.keeper == general and general.pet.squad == general.squad and general.faction == md.demons, "the exploded general keeps its partner, both on the demons' side in one squad")
+	ok(general != null and mb.bonds.mod(general, general.pet) == 2, "bonded two rungs to begin with")
+	m.free()
