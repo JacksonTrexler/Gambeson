@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://di88ulh6f72to"
+
+[deps]
+
+files=["res://Assets/sorted/sheet-rough-effect-lines-demons-symbols-auto/names.new.translation", "res://Assets/sorted/sheet-rough-effect-lines-demons-symbols-auto/names.confidence.translation"]
+
+source_file="res://Assets/sorted/sheet-rough-effect-lines-demons-symbols-auto/names.csv"
+dest_files=["res://Assets/sorted/sheet-rough-effect-lines-demons-symbols-auto/names.new.translation", "res://Assets/sorted/sheet-rough-effect-lines-demons-symbols-auto/names.confidence.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
