@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Texture2D" path="res://Units/OlentFloater.png" id="3_olentfloater"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Skills/floaty.tres" id="7_floaty"]
+
+[sub_resource type="Resource" id="Bio_olent_floater"]
+script = ExtResource("4_bio")
+appearance = "Floater"
+text = "A drifting void bladder that bears itself up over nothing."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_floaty"]
+script = ExtResource("6_slot")
+skill = ExtResource("7_floaty")
+rank = 1
+
+[node name="Olent Floater" instance=ExtResource("1_unit")]
+nick = "Olent Floater ??"
+faction = ExtResource("2_olent")
+level = 2
+look = ExtResource("3_olentfloater")
+tags = Array[StringName]([&"monster"])
+bio = SubResource("Bio_olent_floater")
+innate = Array[ExtResource("6_slot")]([SubResource("Slot_floaty")])
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])
+max_hp = 10
+strength = 8
+dexterity = 10
+constitution = 10
+intelligence = 4
+wisdom = 10
+charisma = 4

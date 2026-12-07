@@ -567,6 +567,30 @@ func _listen(u: Unit) -> void:
 	u.wrongs.clear()  # grudges are this fight's (AI._grudge())
 	u.harmed = 0  # and so is a flippant unit's patience (Unit.temper())
 	u.turns_lived = 0  # and an opportunist's age (Bio.boldness())
+	issue(u)
+
+
+# What u's faction gives it as it joins the field, once (meta `issued`): a temperament drawn from its pool (Faction.temperaments) - the word
+# an adjective on a Bio of its own (a scene's is shared), its temper the unit's if it has none, else one beside it - and the faction's
+# standing issue (Faction.wears) in each slot it has nothing in. The draw is luck() of its name and cell, so a seeded fight is the same each run.
+func issue(u: Unit) -> void:
+	var f := u.faction
+	if f == null or u.has_meta(&"issued"):
+		return
+	u.set_meta(&"issued", true)
+	if not f.temperaments.is_empty():
+		var words: Array = f.temperaments.keys()
+		var word: String = words[mini(int(luck([u.name, u.cell, f.name]) * words.size()), words.size() - 1)]
+		var t: StringName = f.temperaments[word]
+		u.bio = u.bio.duplicate(true) if u.bio else Bio.new()
+		u.bio.adjectives.append(word)
+		if u.bio.behaviour == &"":
+			u.bio.behaviour = t
+		elif t != u.bio.behaviour and t not in u.bio.also:
+			u.bio.also.append(t)
+	for it: Item in f.wears:
+		if it and it.slot in ["armor", "weapon", "trinket"] and u.get(it.slot) == null:
+			u.equip(it)
 
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
@@ -3266,7 +3290,7 @@ func course(t: Unit, from: Vector2i, dir: int, n: int, teleport := false) -> Dic
 
 # The forecast of a forced move by `by` (Behaviour.foresee()'s shape, from course()): a line saying how far
 # and where t ends; its tiles are riders at PUSH each; a push stopped short slams (`lo`, `hi`, as _slam()
-# deals it, and `spill` for the unit it struck, an ally of `by` counting against).
+# deals it, and `spill` for the unit it struck, an ally of `by` or an aloof neutral counting against).
 func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport := false, verb := "Drives it") -> Dictionary:
 	var run := course(t, from, dir, n, teleport)
 	var out := {lo = 0, hi = 0, notes = [] as Array[String], riders = PUSH * run.went}
@@ -3277,7 +3301,8 @@ func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport
 		out.hi = slam
 		line += ", then slams %s (%d each)" % [run.into.name if run.into else "the edge", slam]
 		if run.into:
-			out.spill = slam * (-1.0 if Faction.friends(run.into.faction, by.faction) else 1.0)
+			var spared: bool = Faction.friends(run.into.faction, by.faction) or (run.into.faction != null and run.into.faction.aloof and not grudge(by, run.into))  # an ally, or a neutral that leaves it be
+			out.spill = slam * (-1.0 if spared else 1.0)
 	out.notes.append(line)
 	return out
 
@@ -3696,7 +3721,24 @@ func _read(o: Unit, target: Variant, extra := 0.0) -> Read:
 	r.dead_eye = o.restless()
 	r.kin = r.dead_eye and target.has_tag(&"undead")
 	r.restless = target in restless and o in restless[target]
+	r.grudge = grudge(o, target)
 	return r
+
+
+# Whether blows have passed this fight between o's side and t's (Unit.wrongs, set by Unit.hit(): each side struck, by whom): either
+# struck the other's. An aloof side (Faction.aloof) leaves everyone be till then, and is left be (Read.attitude()); the one who struck it,
+# and whoever it struck, are its foes, nobody else.
+static func grudge(o: Unit, t: Unit) -> bool:
+	var aloof := (o.faction != null and o.faction.aloof) or (t.faction != null and t.faction.aloof)
+	if o == t or not aloof:
+		return false
+	for f: Faction in t.wrongs:
+		if Faction.friends(o.faction, f):
+			return true
+	for f: Faction in o.wrongs:
+		if Faction.friends(t.faction, f):
+			return true
+	return false
 
 
 # o gains n recon levels on k (a unit or a tile), its own, for the battle (_read()): bumping into a unit

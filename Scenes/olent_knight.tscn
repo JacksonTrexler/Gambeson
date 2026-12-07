@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/OlentKnight.png" id="4_olentknight"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/shields_up.tres" id="6_shields_up"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/tenacity.tres" id="8_tenacity"]
+[ext_resource type="Resource" path="res://Items/void_hammer.tres" id="9_void_hammer"]
+
+[sub_resource type="Resource" id="Bio_olent_knight"]
+script = ExtResource("5_bio")
+appearance = "Knight"
+text = "A void knight behind a shield and hammer: it holds where it stands and is let be."
+
+[sub_resource type="Resource" id="Slot_shields_up"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_shields_up")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_tenacity"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_tenacity")
+rank = 1
+
+[node name="Olent Knight" instance=ExtResource("1_unit")]
+nick = "Olent Knight ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_fighter")
+level = 4
+look = ExtResource("4_olentknight")
+bio = SubResource("Bio_olent_knight")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_shields_up"), SubResource("Slot_tenacity")])
+weapon = ExtResource("9_void_hammer")
+max_hp = 16
+strength = 14
+dexterity = 10
+constitution = 14
+intelligence = 6
+wisdom = 10
+charisma = 6

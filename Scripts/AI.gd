@@ -2348,6 +2348,20 @@ static func _recover(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 			pass
 
 
+# What a unit u reads as r is worth caught in an area u casts: +1 a foe, a cost for an ally and for one that leaves it be (a neutral that a
+# blow would turn on it: Faction.aloof), nothing for any other (AreaTuning.ally_cost, neutral_cost). The one place an area weighs who is in it.
+static func _spill(u: Unit, r: Read) -> float:
+	if _foe(u, r):
+		return 1.0
+	var t := AreaTuning.current()
+	match r.attitude(u):
+		&"ally":
+			return -t.ally_cost
+		&"ignore":
+			return -t.neutral_cost
+	return 0.0
+
+
 # A channeled skill (Metea): holding one, it strikes the tile it can that takes in the most foes it can
 # place (less its allies); not yet, it begins where foes gather within its reach - where a blast
 # would take in the most of them, a tile further out to allow for their moving.
@@ -2367,7 +2381,7 @@ static func _channel(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 			for o: Unit in reads:
 				var r: Read = reads[o]
 				if o.is_alive() and r.located() and Vector2(r.cell).distance_to(Vector2(c)) <= radius + (0.0 if striking else 1.0) + 0.0001:
-					v += 1.0 if _foe(u, r) else (-1.0 if r.attitude(u) == &"ally" else 0.0)
+					v += _spill(u, r)
 			if v > most:
 				best = c
 				most = v

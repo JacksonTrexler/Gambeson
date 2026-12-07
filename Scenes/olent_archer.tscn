@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/ranger.tres" id="3_ranger"]
+[ext_resource type="Texture2D" path="res://Units/OlentArcher.png" id="4_olentarcher"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/hide.tres" id="6_hide"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/wary.tres" id="8_wary"]
+[ext_resource type="Resource" path="res://Items/void_bow.tres" id="9_void_bow"]
+
+[sub_resource type="Resource" id="Bio_olent_archer"]
+script = ExtResource("5_bio")
+appearance = "Scout"
+text = "A void-born archer that stands off and draws; it asks nothing of anyone and is let be."
+
+[sub_resource type="Resource" id="Slot_hide"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_hide")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_wary"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_wary")
+rank = 1
+
+[node name="Olent Archer" instance=ExtResource("1_unit")]
+nick = "Olent Archer ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_ranger")
+level = 3
+look = ExtResource("4_olentarcher")
+bio = SubResource("Bio_olent_archer")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_hide"), SubResource("Slot_wary")])
+weapon = ExtResource("9_void_bow")
+max_hp = 10
+strength = 10
+dexterity = 14
+constitution = 10
+intelligence = 8
+wisdom = 12
+charisma = 6

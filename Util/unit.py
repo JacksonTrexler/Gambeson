@@ -9,7 +9,8 @@ placed in a battle.
       [--strategy weakest] [--intention "Purge evil"] [--hp 30] [--energy 12] [--look Doebour | --color "#b07acc"] \\
       [--into museum --at 5,3 [--side nemes]] [--dry-run]
   python3 Util/unit.py trait siren alluring[:4] [--off]   # a unit's innate trait: always on, no slot (declared, never inferred)
-  python3 Util/unit.py faction blinthe --name "Blinthe's Own" --color "#b07acc" [--allies lancin] [--human]
+  python3 Util/unit.py faction blinthe --name "Blinthe's Own" --color "#b07acc" [--allies lancin] [--human] \\
+      [--neutral] [--aloof] [--tags void] [--temper sullen=vindictive,calm=compliant] [--wears gambeson]
   python3 Util/unit.py check
 
 Bio (Scripts/Bio.gd): behaviour (timid, brave, aggressive, helpful, stoic, vindictive, flirty, flippant, power_hungry, pragmatic, compliant, hungry, coordinated, loyal, opportunistic) drives its AI,
@@ -133,6 +134,11 @@ def unit_tscn(a, sprite):
         room = 4 + (a.level or 1) // 4
         if len(slots) > room and not any(kv.startswith("extra_slots=") for kv in a.set):
             p.append("extra_slots = %d" % (len(slots) - room))  # room for all its skills: only equipped ones work
+    for slot in ("weapon", "armor"):
+        it = getattr(a, slot)
+        if it:
+            exists("Items/%s.tres" % it) or die("--%s %s: no Items/%s.tres" % (slot, it, it))
+            p.append("%s = %s" % (slot, d.res("Resource", "res://Items/%s.tres" % it)))
     if a.hp:
         p.append("max_hp = %d" % a.hp)
     if a.energy:
@@ -294,6 +300,24 @@ def new_faction(a):
     allies = [x for x in (a.allies or "").split(",") if x]
     if allies:
         d.props.append("allies = " + typed(FACTION, d, [faction_ref(d, f) for f in allies]))
+    if a.neutral or a.aloof:
+        d.props.append("neutral = true")  # (aloof is a kind of neutral: a side in the field, not the fight)
+    if a.aloof:
+        d.props.append("aloof = true")
+    if a.tags:
+        d.props.append("tags = " + names(a.tags))
+    if a.temper:
+        moods = []
+        for kv in a.temper.split(","):
+            word, _, t = kv.partition("=")
+            t in BEHAVIOURS or die("--temper %s: %r isn't a temper the AI knows (%s)" % (kv, t, ", ".join(BEHAVIOURS)))
+            moods.append('"%s": &"%s"' % (word.strip(), t))
+        d.props.append("temperaments = Dictionary[String, StringName]({%s})" % ", ".join(moods))
+    wears = [x for x in (a.wears or "").split(",") if x]
+    for w in wears:
+        exists("Items/%s.tres" % w) or die("--wears %s: no Items/%s.tres" % (w, w))
+    if wears:
+        d.props.append("wears = " + typed("res://Scripts/Item.gd", d, [d.res("Resource", "res://Items/%s.tres" % w) for w in wears]))
     write("Factions/%s.tres" % fid, d.text(), a.dry_run)
     return 0
 
@@ -346,8 +370,9 @@ def check(_a=None):
             for what, rx in (("a faction", r"^faction = ExtResource"), ("a look", r"^look = ExtResource"), ("a bio", r"^bio = SubResource")):
                 if not re.search(rx, node, re.M):
                     problems.append("%s: no %s" % (p, what))
+            moody = any("temperaments = " in read(q) for q in re.findall(r'path="res://(Factions/\w+\.tres)"', text) if exists(q))  # its side hands out the temper (Faction.temperaments)
             for what, rx in (("behaviour", r'^behaviour = &"\w+"'), ("appearance", r'^appearance = "[^"]+"')):
-                if not re.search(rx, text, re.M):
+                if not re.search(rx, text, re.M) and not (what == "behaviour" and moody):
                     problems.append("%s: its bio has no %s" % (p, what))
             paths = {i: pth for pth, i in re.findall(r'path="([^"]+)" id="(\w+)"', text)}
             for m in re.finditer(r'ExtResource\("(\w+)"\): -?\d+', text):  # clout: each key a Factions/ file
@@ -362,6 +387,9 @@ def check(_a=None):
         if b and "Bio_" in text and b.group(1) not in BEHAVIOURS:
             problems.append('%s: behaviour "%s" isn\'t one the AI knows (%s)' % (p, b.group(1), ", ".join(BEHAVIOURS)))
         problems.extend(_slot_room(p, text))
+    for p in files("Factions", ".tres"):
+        for m in re.finditer(r'"[^"]+": &"(\w+)"', "\n".join(re.findall(r'^temperaments = .*$', read(p), re.M))):
+            m.group(1) in BEHAVIOURS or problems.append("%s: temperament %s isn't a temper the AI knows" % (p, m.group(1)))
     known = set(re.findall(r'&"(\w+)"', read("Scripts/Bio.gd")))
     for x in SPECS:
         x in known or problems.append("Util/unit.py: spec %s is gone from Bio.SPECS - keep the two together" % x)
@@ -406,6 +434,8 @@ def main():
     n.add_argument("--tends", choices=("benevolent", "pragmatic", "loyal"))
     n.add_argument("--strategy", help="closest, strongest, weakest")
     n.add_argument("--intention")
+    n.add_argument("--weapon", help="Items/<x>.tres it wields")
+    n.add_argument("--armor", help="Items/<x>.tres it wears")
     n.add_argument("--set", action="append", default=[], help="any other Unit field: key=value")
     n.add_argument("--look", help="an existing sprite: Units/<Look>.png")
     n.add_argument("--color", help="a placeholder sprite in this colour")
@@ -425,6 +455,11 @@ def main():
     f.add_argument("--human", action="store_true")
     f.add_argument("--color", required=True, help='its glow: "#rrggbb"')
     f.add_argument("--allies", help="sides it fights beside, comma separated")
+    f.add_argument("--neutral", action="store_true", help="in the field, not the fight (Faction.neutral)")
+    f.add_argument("--aloof", action="store_true", help="neutral and peaceable: leaves everyone be, is left be, till blows pass (Faction.aloof)")
+    f.add_argument("--tags", help="what every unit of it counts as, comma separated (Faction.tags)")
+    f.add_argument("--temper", help='the moods its units draw from, word=temper comma separated: "sullen=vindictive" (Faction.temperaments)')
+    f.add_argument("--wears", help="items each of its units wears where it has none, comma separated (Faction.wears)")
     f.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="sprites there, behaviours known")
     a = ap.parse_args()

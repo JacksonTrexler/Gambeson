@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/mage.tres" id="3_mage"]
+[ext_resource type="Texture2D" path="res://Units/OlentMage.png" id="4_olentmage"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/energy_missile.tres" id="6_energy_missile"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Items/staff.tres" id="8_staff"]
+
+[sub_resource type="Resource" id="Bio_olent_mage"]
+script = ExtResource("5_bio")
+appearance = "Caster"
+text = "A robed void caster that murmurs to itself and keeps its spells to itself."
+
+[sub_resource type="Resource" id="Slot_energy_missile"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_energy_missile")
+rank = 1
+
+[node name="Olent Mage" instance=ExtResource("1_unit")]
+nick = "Olent Mage ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_mage")
+level = 3
+look = ExtResource("4_olentmage")
+bio = SubResource("Bio_olent_mage")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_energy_missile")])
+weapon = ExtResource("8_staff")
+max_hp = 9
+max_energy = 12
+strength = 6
+dexterity = 10
+constitution = 10
+intelligence = 14
+wisdom = 12
+charisma = 12

@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/rogue.tres" id="3_rogue"]
+[ext_resource type="Texture2D" path="res://Units/OlentScout.png" id="4_olentscout"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/hide.tres" id="6_hide"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/ambush.tres" id="8_ambush"]
+[ext_resource type="Resource" path="res://Items/dagger.tres" id="9_dagger"]
+
+[sub_resource type="Resource" id="Bio_olent_scout"]
+script = ExtResource("5_bio")
+appearance = "Scout"
+text = "A small void wanderer that comes and goes unseen."
+
+[sub_resource type="Resource" id="Slot_hide"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_hide")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_ambush"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_ambush")
+rank = 1
+
+[node name="Olent Scout" instance=ExtResource("1_unit")]
+nick = "Olent Scout ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_rogue")
+level = 2
+look = ExtResource("4_olentscout")
+bio = SubResource("Bio_olent_scout")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_hide"), SubResource("Slot_ambush")])
+weapon = ExtResource("9_dagger")
+max_hp = 8
+strength = 8
+dexterity = 14
+constitution = 10
+intelligence = 8
+wisdom = 12
+charisma = 10

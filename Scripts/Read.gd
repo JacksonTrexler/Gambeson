@@ -67,10 +67,11 @@ var at_end: Array[Effect] = []  # tile: put on whoever ends its turn there (0)
 var dead_eye := false  # the observer is Restless Dead (Unit.restless()): every living thing it makes out is its foe (attitude())
 var kin := false  # dead_eye: the dead know their own - it is undead, however little else the observer makes out
 var restless := false  # unit: Restless Dead, and this observer has noticed it turn (Scripts/Undead.gd): its foe, whatever its side
+var grudge := false  # unit: blows have passed this fight between it and the observer's side (Battle.grudge()): an aloof side (Faction.aloof) stops leaving them be
 var marks: Array = []  # tile: the Battle.Marks laid on it that this observer knows of (Battle.lay_mark(): told, plainly visible, or read well enough)
 
 
-# How observer o takes it: &"ally", &"foe", &"avoid" (aggressive), &"ignore" (passive), or &""
+# How observer o takes it: &"ally", &"foe", &"avoid" (aggressive), &"ignore" (passive, or aloof: Faction.aloof), or &""
 # when it can't tell its side.
 func attitude(o: Unit) -> StringName:
 	if faction == null:
@@ -85,6 +86,8 @@ func attitude(o: Unit) -> StringName:
 		return &"ignore"
 	if Faction.friends(faction, o.faction):
 		return &"ally"
+	if (faction.aloof or (o.faction != null and o.faction.aloof)) and not grudge:
+		return &"ignore"  # an aloof side (the Olent): it leaves them be and is left be, till a blow passes between them
 	return &"avoid" if stance == &"aggressive" else &"foe"
 
 

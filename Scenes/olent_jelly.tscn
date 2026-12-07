@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/monster.tres" id="3_monster"]
+[ext_resource type="Texture2D" path="res://Units/OlentJelly.png" id="4_olentjelly"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/hardy.tres" id="6_hardy"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+
+[sub_resource type="Resource" id="Bio_olent_jelly"]
+script = ExtResource("5_bio")
+appearance = "Jelly"
+text = "A purple void jelly that wobbles where it likes."
+
+[sub_resource type="Resource" id="Slot_hardy"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_hardy")
+rank = 1
+
+[node name="Olent Jelly" instance=ExtResource("1_unit")]
+nick = "Olent Jelly ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_monster")
+level = 2
+look = ExtResource("4_olentjelly")
+tags = Array[StringName]([&"monster"])
+bio = SubResource("Bio_olent_jelly")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_hardy")])
+max_hp = 14
+strength = 8
+dexterity = 8
+constitution = 14
+intelligence = 2
+wisdom = 6
+charisma = 2

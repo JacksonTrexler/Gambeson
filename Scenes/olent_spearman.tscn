@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/OlentSpearman.png" id="4_olentspearman"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/interdict.tres" id="6_interdict"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Items/void_spear.tres" id="8_void_spear"]
+
+[sub_resource type="Resource" id="Bio_olent_spearman"]
+script = ExtResource("5_bio")
+appearance = "Soldier"
+text = "A void shade with a spear that reaches a tile further than it needs to."
+
+[sub_resource type="Resource" id="Slot_interdict"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_interdict")
+rank = 1
+
+[node name="Olent Spearman" instance=ExtResource("1_unit")]
+nick = "Olent Spearman ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_fighter")
+level = 3
+look = ExtResource("4_olentspearman")
+bio = SubResource("Bio_olent_spearman")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_interdict")])
+weapon = ExtResource("8_void_spear")
+max_hp = 12
+strength = 12
+dexterity = 12
+constitution = 12
+intelligence = 6
+wisdom = 10
+charisma = 6

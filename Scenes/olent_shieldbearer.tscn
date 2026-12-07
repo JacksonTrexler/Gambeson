@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/OlentShieldbearer.png" id="4_olentshieldbearer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/shields_up.tres" id="6_shields_up"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/bulwark.tres" id="8_bulwark"]
+[ext_resource type="Resource" path="res://Skills/obstruct.tres" id="9_obstruct"]
+
+[sub_resource type="Resource" id="Bio_olent_shieldbearer"]
+script = ExtResource("5_bio")
+appearance = "Soldier"
+text = "A void shade that stands behind its shield, and lets others stand behind it."
+
+[sub_resource type="Resource" id="Slot_shields_up"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_shields_up")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_bulwark"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_bulwark")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_obstruct"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_obstruct")
+rank = 1
+
+[node name="Olent Shieldbearer" instance=ExtResource("1_unit")]
+nick = "Olent Shieldbearer ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_fighter")
+level = 3
+look = ExtResource("4_olentshieldbearer")
+bio = SubResource("Bio_olent_shieldbearer")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_shields_up"), SubResource("Slot_bulwark"), SubResource("Slot_obstruct")])
+max_hp = 14
+strength = 12
+dexterity = 10
+constitution = 14
+intelligence = 6
+wisdom = 10
+charisma = 6

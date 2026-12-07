@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Faction.gd" id="1_faction"]
+[ext_resource type="Resource" path="res://Items/gambeson.tres" id="2_gambeson"]
+[ext_resource type="Texture2D" path="res://Units/OlentKnight.png" id="4_icon"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="3_item"]
+
+[resource]
+script = ExtResource("1_faction")
+name = "Olent"
+primary = Color(0.353, 0.247, 0.620, 1)
+secondary = Color(0.124, 0.086, 0.217, 1)
+icon = ExtResource("4_icon")
+neutral = true
+aloof = true
+tags = Array[StringName]([&"void"])
+temperaments = Dictionary[String, StringName]({"sullen": &"vindictive", "serious": &"brave", "anxious": &"timid", "composed": &"opportunistic", "reserved": &"stoic", "agitated": &"aggressive", "calm": &"compliant"})
+wears = Array[ExtResource("3_item")]([ExtResource("2_gambeson")])

@@ -3278,7 +3278,7 @@ func _sync_granted() -> void:
 # Whether it carries tag t, from what it is (its tags), what it wears, what it knows (Wildfire's
 # bane: earth; a passive only while equipped, and a toggle only while on: Hollow Bones' flight), or the beast it's shaped into (Battle.FORMS' traits: a pike is aquatic).
 func has_tag(t: StringName) -> bool:
-	if t in tags or (role and t in role.tags):
+	if t in tags or (role and t in role.tags) or (faction and t in faction.tags):
 		return true
 	for it: Item in [wielding(), armor, trinket]:
 		if it and t in it.tags:
