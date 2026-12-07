@@ -17,3 +17,9 @@ Goal: Meadows locales: Lake (pond blob, shallows, reed patches; Undines 1-2), Si
 - Lake water is `pond`; perch rocks are Wet Rock tiles on water next to shore.
 
 ## Done / next
+- Built: tag `brush` (Glossary, Tags); Terrain/reeds.tres + Tiles/reeds.png, in meadows tile set (source 1; wet_rock as alt 4 of source 0); Tuning/locale.tres (LocaleTuning.gd: lake/brush numbers); SpawnTuning lake_undines/perch_rocks/perch_sirens.
+- Battle: `screens` flag, `screened()`, in_range() skips screened eyes; `lie_low()` from end_turn's rested branch (Hide effects, rolled and watched like a cast, free).
+- Meadows: lake_of(chunk) pure from seed; ground_at reads lakes of the 3x3 chunks; rocks part of ground_at (order-independent); _found adds Locales (perch first) when the home chunk is made; dwellers queued, placed on the first demon turn (_populate; tests with spawns off see none); residents excluded from alive_demons.
+- Extra guesses: lake chance 0.3/chunk, undine_chance 0.6, perch_chance 0.5, radius 2-3.5, shallows 1.6, reed band 1.4, wobble 1.2; locales named "Lake N", "Siren's perch N" (N unique: Memories keys places by name); tile art is a flat placeholder.
+- Tests: Tests/reeds_test.gd (rest-conceal, sight screen: both mutation-checked), meadows_test.test_lakes. Suite 12643 -> 12656 checks, 0 failed (1182 -> 1185 tests).
+- Undone: Tall grass not brush; HUD/overlay of the sight screen; AI avoiding reeds when hunting.
