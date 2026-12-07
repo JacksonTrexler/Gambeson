@@ -25,7 +25,7 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
-const BAR_SHARE := 0.45  # of the window's width, the most the left panel takes before its slot columns squeeze
+const BAR_SHARE := 0.4  # of the window's width, the most the left panel takes before its slot columns squeeze
 const MIN_ROWS := 4  # the hotbar never wraps into shorter columns than this
 const GOLD := Color("#e8c547")
 const MUTED := Color("#9aa0ae")
@@ -3067,6 +3067,7 @@ func _rebuild_bar() -> void:
 
 var _fit_key: Array = []  # what _fit_bar last fitted for, and the room it gave
 var _fit_room := INF
+var _fit_settled := false  # the one fresh look at the room (above) has been asked for this key
 
 
 # The hotbar and the traits wrap into columns when the left panel (as tall as the window) can't hold them in one: a
@@ -3083,8 +3084,15 @@ func _fit_bar() -> void:
 	var key := [view, selected, bar.get_child_count(), trait_bar.get_child_count(), bar.visible, trait_bar.visible]
 	if key == _fit_key:  # the panel's own wrapping (a hint, a name) answers to the columns: only ever tighten, so they can't flip back and forth
 		room = minf(room, _fit_room)
+	else:
+		_fit_settled = false
 	_fit_key = key
 	_fit_room = room
+	if not _fit_settled:  # ...but the room it tightened to while the card was still laying out (a selection's rows arriving) is too small once it settles: look again, once, a frame on
+		_fit_settled = true
+		get_tree().process_frame.connect(func() -> void:
+			_fit_room = INF
+			_fit_bar(), CONNECT_ONE_SHOT)
 	var wide := view.x * BAR_SHARE - panel.offset_left - pad.x
 	trait_bar.set_limits(trait_bar.max_height, wide)  # (its width first: how many rows its names need stand in it)
 	var tall := _bar_height(trait_bar.standing_rows()) if trait_bar.visible else 0.0  # the band reserves the rows its whole names need: it never starves the bar

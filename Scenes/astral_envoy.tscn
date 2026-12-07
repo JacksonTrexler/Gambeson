@@ -1,6 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://Scripts/Battle.gd" id="1_battle"]
+[ext_resource type="Script" path="res://Scripts/BattleCamera.gd" id="99_camera"]
 [ext_resource type="Texture2D" path="res://Tiles/placeholder.png" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://Scenes/villager.tscn" id="3_villager"]
 [ext_resource type="Resource" path="res://Factions/lancin.tres" id="4_lancin"]
@@ -70,6 +71,7 @@ tags = Array[StringName]([&"star"])
 
 [node name="Camera" type="Camera2D" parent="."]
 position = Vector2(224, 160)
+script = ExtResource("99_camera")
 
 [node name="Battle" type="Node2D" parent="."]
 script = ExtResource("1_battle")

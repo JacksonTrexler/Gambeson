@@ -237,7 +237,8 @@ func test_camera() -> void:
 	swipe.position = Vector2(300, 100)
 	at = cam.global_position
 	cam._input(swipe)
-	ok(cam.global_position == at + BattleCamera.gesture_by(swipe.delta, cam.zoom.x, BattleCamera.map_gain(cam.map_size(), cam.get_viewport_rect().size)) and cam.global_position.y > at.y, "a two-finger trackpad scroll pans the view")
+	ok(cam.global_position == at + BattleCamera.gesture_by(swipe.delta, cam.zoom.x, BattleCamera.map_gain(cam.map_size(), cam.get_viewport_rect().size), cam.gesture_speed()) and cam.global_position.y > at.y, "a two-finger trackpad scroll pans the view")
+	cam._gesture_until = 0  # (a platform sending native gestures and touches both: the touches wait a moment after one)
 	var touch := func(i: int, down: bool) -> void:
 		var t := InputEventScreenTouch.new()
 		t.index = i

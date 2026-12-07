@@ -1138,3 +1138,15 @@ Answer: ____
 **F167. The lore of the void (wave 33; see ?503, ?505).** The glossary text on the void (no stars, gravity among the astral, no light escapes), the darkness levels (sky 1, pit 3, gloom 1.4), the nebulous placeholder art and the three-cloud ring layout are mine from your two sentences. Right in spirit? Best guess: keep.
 Ref: `docs/g-glossary.md`, `Tuning/void.tres`.
 Answer: ____
+
+**F168. Licence and author for the addon (wave 34; see ?513).** `addons/smooth_pan_zoom/` is ready to publish but has no LICENSE and an empty `author` in `plugin.cfg`. Which licence (MIT is usual for Godot addons), and under what name? Best guess: leave it until you choose.
+Ref: `addons/smooth_pan_zoom/plugin.cfg`, `addons/smooth_pan_zoom/README.md`.
+Answer: ____
+
+**F169. Pan feel numbers and Android (wave 34; see ?510, ?511).** Slop 8 px mouse and 18 px finger, friction 5/s, glide min 40 and max 6000 px/s, trackpad scroll following the fingers 1:1 are guesses, tested with synthetic events only (no real trackpad or phone). Does it feel right on your Mac, and on a phone (does Android send touches as well as the pan gesture the 250 ms mute guards against)? Best guess: keep until you try it.
+Ref: `addons/smooth_pan_zoom/pan_zoom_settings.gd`, `Tuning/camera.tres`.
+Answer: ____
+
+**F170. The left panel at tall windows (wave 34; see ?514).** At a 480x293 design view (a big hi-DPI window) a unit's hotbar of five fits one column, so the panel is 74 px (15%) with names cut ("Working Knowl") and the title wrapped; at 480x270 it is two columns, 192 px. Should one column be as wide as its longest name instead, up to the cap? Best guess: keep.
+Ref: `Scripts/HUD.gd` (`_fit_bar`, `BAR_SHARE`).
+Answer: ____

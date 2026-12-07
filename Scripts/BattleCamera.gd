@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 			global_position = at
 			_arrived = true
 		global_position = global_position.lerp(at, 1.0 - exp(-EASE * delta))
-		clamp_view()
+	clamp_view()  # (a panel opening or growing moves the safe rect)
 
 
 # How hard, and which way, a pointer at p pushes the view (length 0..1): out from the view's centre, the
@@ -116,6 +116,8 @@ func _pointer_in_window() -> bool:
 
 func hud_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	if not hud:
+		return out
 	for n in ["Root/Left", "Root/Right"]:
 		var c := hud.get_node_or_null(n) as Control
 		if c and c.visible:
@@ -134,6 +136,21 @@ func _input(e: InputEvent) -> void:
 
 func accepts(at: Vector2) -> bool:
 	return _free_of_hud(at)
+
+
+# The screen between the HUD's side panels: the map is kept inside the bounds there, so it can be panned out from under them.
+func safe_rect() -> Rect2:
+	var safe := super.safe_rect()
+	var left := safe.position.x
+	var right := safe.end.x
+	for r in hud_panels():
+		if r.get_center().x < safe.get_center().x:
+			left = maxf(left, r.end.x + EDGE)
+		else:
+			right = minf(right, r.position.x - EDGE)
+	if right - left < 16.0:  # panels all but meeting: never an empty view
+		return safe
+	return Rect2(left, safe.position.y, right - left, safe.size.y)
 
 
 # Is p clear of the HUD's panels and screens (so a scroll there is the camera's, not a list's)?

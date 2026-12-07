@@ -1765,3 +1765,24 @@ func test_band_rows() -> void:
 	ok(h.bar.get_combined_minimum_size().y + tall <= h._fit_room, "bar and band together fit the room: %s + %s in %s" % [h.bar.get_combined_minimum_size().y, tall, h._fit_room])
 	h.free()
 	tree.root.size = was
+
+
+# The room the hotbar may take only ever tightens while nothing changes (so its wrapping can't flip back and forth), but a
+# selection's card lays out in stages: the room it tightened to meanwhile must be looked at again once, not kept for good
+# (a hotbar of five stayed in two columns, the panel two fifths of the window, with the room for one).
+func test_fit_looks_again() -> void:
+	stage(lancin, {v(1): Vector2i(4, 3)})
+	var u := roomy(v(1), 6)
+	var h := await hud(u)
+	h.select(u)
+	for i in 4:
+		await tree.process_frame
+	var settled: float = h.bar.max_height
+	h._fit_room = 1.0  # as if a stage of the card's layout had left it this tight
+	h._fit_settled = false
+	h._fit_bar()
+	ok(h.bar.max_height < settled, "stuck tight, the bar gets fewer rows (%s of %s)" % [h.bar.max_height, settled])
+	for i in 3:
+		await tree.process_frame
+	ok(is_equal_approx(h.bar.max_height, settled), "a frame later it looks again and gets its room back (%s, was %s)" % [h.bar.max_height, settled])
+	h.free()

@@ -472,3 +472,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Void Sky, Void Pit and darkness (w33-incursion)**. (?503)
 - [x] **Olent as attackers, Olent Vanguard and Warden (w33-incursion)**. (?504)
 - [x] **Olentian Incursion scenario (w33-incursion)**. (?505)
+- [x] **Pan and zoom camera as an addon, drag and inertia, left panel width (w34-panzoom)**. (?509 to ?514)

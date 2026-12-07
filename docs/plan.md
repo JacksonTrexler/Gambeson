@@ -400,3 +400,4 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 2. Phases 2 and 3 next, so the Fighter and Paladin roots can be built (with ?12 and ?13 answered).
 3. Phase 5's small items (15 to 19) fit between larger pieces.
 4. Phase 4's equipping skills once ?3 is settled.
+- [x] **Pan and zoom camera as an addon, drag and inertia, left panel width (w34-panzoom)**. (?509 to ?514)
