@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://Scripts/TreeChoice.gd" id="c_choice"]
 [ext_resource type="Resource" path="res://Skills/inquisitor.tres" id="opt_inquisitor"]
 [ext_resource type="Resource" path="res://Skills/sting.tres" id="opt_sting"]
+[ext_resource type="Resource" path="res://Skills/venomous_sting.tres" id="opt_venomous_sting"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -69,4 +70,4 @@ swaps = Dictionary[StringName, StringName]({&"charisma": &"wisdom", &"intelligen
 items = Array[ExtResource("i_item")]([ExtResource("i_robe"), ExtResource("i_staff"), ExtResource("i_energy_potion")])
 general = Array[StringName]([&"magical"])
 choices = Array[ExtResource("c_choice")]([SubResource("Choice_God"), SubResource("Choice_Domain")])
-options = Array[ExtResource("5_skill")]([ExtResource("opt_inquisitor"), ExtResource("opt_sting")])
+options = Array[ExtResource("5_skill")]([ExtResource("opt_inquisitor"), ExtResource("opt_sting"), ExtResource("opt_venomous_sting")])

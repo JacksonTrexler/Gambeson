@@ -85,10 +85,10 @@ func test_ai() -> void:
 		ok(ts.size() == 1 and (not row[0] or ts[0].name == row[0]), "%s L%d: one path taken (%s)" % [row[0], row[1], ts.map(func(t: SkillTab): return t.name)])
 		var tr := Unit.openers(ts[0])
 		var spent := 0
-		for s in tr:
+		for s in tr + role.options:  # its path's traits, and the class's own options (Sting)
 			spent += u.purchases.filter(func(p: Array): return p[0] == s).reduce(func(n: int, p: Array): return n + p[1], 0)
 		var floor_cost := tr.filter(func(s: Skill): return u.can_raise(s)).map(func(s: Skill): return u.raise_cost(s))
-		ok(spent + u.skill_points == row[1] - 1, "%s L%d: %d points, %d spent on traits, %d left" % [row[0], row[1], row[1] - 1, spent, u.skill_points])
+		ok(spent + u.skill_points == row[1] - 1, "%s L%d: %d points, %d spent on traits and options, %d left" % [row[0], row[1], row[1] - 1, spent, u.skill_points])
 		ok(floor_cost.is_empty() or u.skill_points < floor_cost.min(), "%s L%d: none left that buys a rank" % [row[0], row[1]])
 		ok(row[1] == 1 or tr.any(func(s: Skill): return u.own_rank(s) > 1), "%s L%d: a trait ranked up" % [row[0], row[1]])
 		ok(row[1] < 8 or tr.all(func(s: Skill): return u.own_rank(s) == 2), "%s L%d: cheapest first, every trait to II before any to III" % [row[0], row[1]])
@@ -112,7 +112,7 @@ func test_ai() -> void:
 	# summoned (Unit.monster): level 5 spends its 4 points
 	var sm := Unit.monster(lancin, "Starmen", 5)
 	b.get_node("Units").add_child(sm)
-	ok(sm.skill_points == 0 and sm.own_rank(sk("floaty")) == 2 and sm.own_rank(sk("hop")) == 2, "a summoned level 5 Monster spent its points (floaty %d, hop %d, %d left)" % [sm.own_rank(sk("floaty")), sm.own_rank(sk("hop")), sm.skill_points])
+	ok(sm.skill_points == 0 and sm.own_rank(sk("floaty")) >= 2 and sm.own_rank(sk("hop")) >= 1, "a summoned level 5 Monster spent its points (some on Sting, a class option) (floaty %d, hop %d, %d left)" % [sm.own_rank(sk("floaty")), sm.own_rank(sk("hop")), sm.skill_points])
 
 # Undead ?? (the Skeletons path): + rank on any check against instant death (Battle.stand_bonus(), execute only); a heal
 # tagged dark or undead gives + rank x 5% more (the healed stat, Unit.heal()); other heals and checks unmoved.

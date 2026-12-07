@@ -19,4 +19,5 @@ tags = Array[StringName]([&"physical", &"pierce", &"dex", &"finesse", &"sting", 
 costs = "even"
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
 effects = Array[ExtResource("2_effect")]([ExtResource("e_numbed")])
+radius = 1.0
 turns_per_rank = 1

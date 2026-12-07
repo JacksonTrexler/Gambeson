@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://Trees/demon.tres" id="demon"]
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="skill_script"]
 [ext_resource type="Resource" path="res://Skills/sting.tres" id="opt_sting"]
+[ext_resource type="Resource" path="res://Skills/venomous_sting.tres" id="opt_venomous_sting"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("5_slot")
@@ -64,4 +65,4 @@ stats = Dictionary[StringName, int]({&"strength": 14, &"dexterity": 11, &"consti
 items = Array[ExtResource("8_item")]([ExtResource("6_gambeson"), ExtResource("7_dagger")])
 general = Array[StringName]([&"martial"])
 choices = Array[ExtResource("treechoice")]([SubResource("Choice_path")])
-options = Array[ExtResource("skill_script")]([ExtResource("opt_sting")])
+options = Array[ExtResource("skill_script")]([ExtResource("opt_sting"), ExtResource("opt_venomous_sting")])
