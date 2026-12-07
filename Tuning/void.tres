@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VoidTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/VoidTuning.gd" id="1_void"]
+[ext_resource type="Resource" path="res://Armies/olent_vanguard.tres" id="2_army"]
+
+[resource]
+script = ExtResource("1_void")
+army = ExtResource("2_army")

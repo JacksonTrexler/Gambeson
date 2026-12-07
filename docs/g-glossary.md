@@ -25,3 +25,11 @@ Once a healing school: its spells mended flesh and bone with radiant light. Know
 ## Green Magic
 
 Once, with White Magic, a component of magical healing for Doctors, Mages and Wizards; now restricted by the gods' domains to devout divine practitioners. [user 2026-11-29]
+
+## The void
+
+The void has no stars. It creates gravity throughout the astral: astral platforms orbit around clouds of void. No light escapes the void: sky and pit tiles are nebulous and shapeless where the astral would have traditional space and stars. [user 2026-12-07]
+
+The Olent are of the void (their humanoid faction; many are standard bipeds, the rest trend monstrous). In the Olentian Incursion they come through it as an army, and the players, having defended, return to the material portals lying in the void. [user 2026-12-07]
+
+In play (builder's reading, ?questions in the plan): a Void Sky tile is the open void between platforms, a Void Pit the core of a cloud; both are dark and light-swallowing (a permanent darkness over them, a gloomier map). A cloud pulls loose and floating units, and any unit without footing, a tile a turn toward it from within a radius (`Tuning/void.tres`). Platforms lie in rings around clouds, joined by causeways.

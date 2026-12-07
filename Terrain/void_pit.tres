@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Texture2D" path="res://Tiles/void_pit.png" id="2_void_pit"]
+
+[resource]
+script = ExtResource("1_terrain")
+name = "Void Pit"
+look = ExtResource("2_void_pit")
+enter = 99
+tags = Array[StringName]([&"void", &"detrimental", &"pit", &"gravity"])

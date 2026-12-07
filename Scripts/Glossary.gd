@@ -190,6 +190,7 @@ const TERMS := {
 	&"predator": ["Predator", &"condition", "Hunts what it can overcome and seeks the fight: a challenge-seeking trait. A band with one is likelier to come at a luckless party (spawn luck)."],
 	&"brush": ["Brush", &"ground", "Thick growth that hides what stands in it: it blocks sight from beyond it, drags at whoever wades through, adds to concealment, and a unit that rests in it tries to hide."],
 	&"sting": ["Sting", &"condition", "A Sting skill: a small, sharp jab that lays a toxin or a numbness (Sting). Rules named Sting (Venomous Sting, a Blowgun's reach) act on any skill carrying it."],
+	&"gravity": ["Gravity", &"ground", "Ground that pulls: a void cloud draws loose and floating units, and any unit without footing, a tile a turn toward it from within its radius (Void Tuning). Only the void has it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

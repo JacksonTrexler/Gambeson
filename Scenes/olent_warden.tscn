@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/OlentWarden.png" id="4_olentwarden"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/shields_up.tres" id="8_shields_up"]
+[ext_resource type="Resource" path="res://Skills/tenacity.tres" id="9_tenacity"]
+
+[ext_resource type="Resource" path="res://Items/void_hammer.tres" id="10_void_hammer"]
+
+[sub_resource type="Resource" id="Bio_olent_warden"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Knight"
+adjectives = Array[String](["Imposing"])
+text = "Leads the Olent that come through the void: it holds the line and has its squads follow."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_shields_up"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_shields_up")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_tenacity"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_tenacity")
+rank = 2
+
+[node name="Olent Warden" instance=ExtResource("1_unit")]
+nick = "Olent Warden ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_fighter")
+level = 8
+look = ExtResource("4_olentwarden")
+weapon = ExtResource("10_void_hammer")
+bio = SubResource("Bio_olent_warden")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike"), SubResource("Slot_shields_up"), SubResource("Slot_tenacity")])
+max_hp = 34
+strength = 15
+constitution = 15
+charisma = 14

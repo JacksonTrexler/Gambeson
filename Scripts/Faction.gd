@@ -14,6 +14,15 @@ extends Resource
 @export var wears: Array[Item] = []  # worn by each of its units with nothing in that slot (Battle.outfit_faction()): a faction's standing issue (Olent: a gambeson, no trinket)
 
 
+# A copy of this side in a different stance, for one scenario to field: the Olent are neutral and aloof everywhere but the Olentian
+# Incursion, where they attack. The shared resource is untouched.
+func stance(is_neutral: bool, is_aloof: bool) -> Faction:
+	var f: Faction = duplicate()
+	f.neutral = is_neutral
+	f.aloof = is_aloof
+	return f
+
+
 # The same side, or allied ones (either listing the other).
 static func friends(a: Faction, b: Faction) -> bool:
 	return a == b or (a != null and b != null and (b in a.allies or a in b.allies))
