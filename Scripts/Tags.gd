@@ -169,6 +169,7 @@ const COLOR := {
 	&"dex_lost": Color("#7fb4d8"),
 	&"predator": Color("#b5532f"),
 	&"brush": Color("#5f8a3a"),
+	&"sting": Color("#8fc95a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

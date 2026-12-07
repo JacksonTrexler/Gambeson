@@ -42,6 +42,7 @@
 [ext_resource type="Resource" path="res://Trees/knave.tres" id="knave"]
 [ext_resource type="Resource" path="res://Trees/skirmisher.tres" id="skirmisher"]
 [ext_resource type="Resource" path="res://Skills/spy.tres" id="opt_spy"]
+[ext_resource type="Resource" path="res://Skills/sting.tres" id="opt_sting"]
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
 skill = ExtResource("s_strike")
@@ -187,7 +188,7 @@ look = ExtResource("2_sprite")
 race = ExtResource("3_race")
 innate = Array[ExtResource("4_slot")]([SubResource("Slot_strike"), SubResource("Slot_move_plus_one")])
 stats = Dictionary[StringName, int]({&"strength": 10, &"dexterity": 15, &"constitution": 10, &"intelligence": 11, &"wisdom": 12, &"charisma": 11})
-options = Array[ExtResource("5_skill")]([ExtResource("opt_spy")])
+options = Array[ExtResource("5_skill")]([ExtResource("opt_spy"), ExtResource("opt_sting")])
 roots = Array[ExtResource("6_root")]([SubResource("Root_Blade")])
 tabs = Array[ExtResource("8_tab")]([SubResource("Tab_Freedom"), SubResource("Tab_trickster"), SubResource("Tab_knave"), SubResource("Tab_skirmisher")])
 items = Array[ExtResource("i_item")]([ExtResource("i_gambeson"), ExtResource("i_dagger"), ExtResource("i_energy_potion")])

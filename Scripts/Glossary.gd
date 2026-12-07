@@ -189,6 +189,7 @@ const TERMS := {
 	&"dex_lost": ["Dex armor lost ??", &"condition", "The share of the dex part of its armor that stops counting while it lasts, 1 being all of it. Lurch puts it on; a unit that cannot Evade suffers it as well (Dex-dodge)."],
 	&"predator": ["Predator", &"condition", "Hunts what it can overcome and seeks the fight: a challenge-seeking trait. A band with one is likelier to come at a luckless party (spawn luck)."],
 	&"brush": ["Brush", &"ground", "Thick growth that hides what stands in it: it blocks sight from beyond it, drags at whoever wades through, adds to concealment, and a unit that rests in it tries to hide."],
+	&"sting": ["Sting", &"condition", "A Sting skill: a small, sharp jab that lays a toxin or a numbness (Sting). Rules named Sting (Venomous Sting, a Blowgun's reach) act on any skill carrying it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
