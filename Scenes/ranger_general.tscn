@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/ranger.tres" id="3_ranger"]
+[ext_resource type="Texture2D" path="res://Units/RangerGeneral.png" id="4_rangergeneral"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+
+[sub_resource type="Resource" id="Bio_ranger_general"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Knight"
+adjectives = Array[String](["Imposing"])
+text = "Leads the Voidriders from the saddle of a Young Dragon, his partner."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 3
+
+[node name="Ranger General" instance=ExtResource("1_unit")]
+faction = ExtResource("2_olent")
+role = ExtResource("3_ranger")
+level = 10
+look = ExtResource("4_rangergeneral")
+tags = Array[StringName]([&"leader"])
+bio = SubResource("Bio_ranger_general")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+max_hp = 38
+max_energy = 20
+strength = 11
+dexterity = 14
+constitution = 12
+intelligence = 10
+wisdom = 14
+charisma = 14

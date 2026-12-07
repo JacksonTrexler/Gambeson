@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/warlock.tres" id="3_warlock"]
+[ext_resource type="Texture2D" path="res://Units/Witch.png" id="4_witch"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/hex.tres" id="6_hex"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/brainfog.tres" id="8_brainfog"]
+
+[sub_resource type="Resource" id="Bio_witch"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Caster"
+adjectives = Array[String](["Hooded"])
+text = "A rank and file hexer: low hexes and curses, cast again and again from the back of the line."
+
+[sub_resource type="Resource" id="Slot_hex"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_hex")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_brainfog"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_brainfog")
+rank = 1
+
+[node name="Witch" instance=ExtResource("1_unit")]
+faction = ExtResource("2_olent")
+role = ExtResource("3_warlock")
+level = 3
+look = ExtResource("4_witch")
+bio = SubResource("Bio_witch")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_hex"), SubResource("Slot_brainfog")])
+max_hp = 9
+max_energy = 12
+strength = 6
+dexterity = 10
+constitution = 9
+intelligence = 12
+wisdom = 12
+charisma = 14

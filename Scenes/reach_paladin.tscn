@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/paladin.tres" id="3_paladin"]
+[ext_resource type="Texture2D" path="res://Units/ReachPaladin.png" id="4_reachpaladin"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+
+[sub_resource type="Resource" id="Bio_reach_paladin"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Knight"
+adjectives = Array[String](["Imposing"])
+text = "Leads the Reach Defenders: martial, with a little divinity."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 3
+
+[node name="Reach Paladin" instance=ExtResource("1_unit")]
+nick = "Reach Paladin ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_paladin")
+level = 12
+look = ExtResource("4_reachpaladin")
+tags = Array[StringName]([&"leader"])
+bio = SubResource("Bio_reach_paladin")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+max_hp = 52
+max_energy = 14
+strength = 16
+dexterity = 10
+constitution = 16
+intelligence = 8
+wisdom = 12
+charisma = 16

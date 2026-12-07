@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/ranger.tres" id="3_ranger"]
+[ext_resource type="Texture2D" path="res://Units/VoidTamer.png" id="4_voidtamer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+
+[sub_resource type="Resource" id="Bio_void_tamer"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Soldier"
+adjectives = Array[String](["Grim"])
+text = "Commands a squad of void monsters by wisdom and a firm hand."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 2
+
+[node name="Void Tamer" instance=ExtResource("1_unit")]
+nick = "Void Tamer ??"
+faction = ExtResource("2_olent")
+role = ExtResource("3_ranger")
+level = 6
+look = ExtResource("4_voidtamer")
+bio = SubResource("Bio_void_tamer")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+max_hp = 22
+max_energy = 12
+strength = 10
+dexterity = 13
+constitution = 12
+intelligence = 10
+wisdom = 14
+charisma = 14

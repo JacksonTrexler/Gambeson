@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="2_olent"]
+[ext_resource type="Resource" path="res://Roles/wizard.tres" id="3_wizard"]
+[ext_resource type="Texture2D" path="res://Units/WitchGeneral.png" id="4_witchgeneral"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/energy_missile.tres" id="6_energy_missile"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/hex.tres" id="8_hex"]
+[ext_resource type="Resource" path="res://Skills/brainfog.tres" id="9_brainfog"]
+
+[sub_resource type="Resource" id="Bio_witch_general"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Caster"
+adjectives = Array[String](["Imposing"])
+text = "Leads a Witch Corp.: a high level caster over mid level casters and the rank and file of hexers."
+
+[sub_resource type="Resource" id="Slot_energy_missile"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_energy_missile")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_hex"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_hex")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_brainfog"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_brainfog")
+rank = 2
+
+[node name="Witch General" instance=ExtResource("1_unit")]
+faction = ExtResource("2_olent")
+role = ExtResource("3_wizard")
+level = 12
+look = ExtResource("4_witchgeneral")
+tags = Array[StringName]([&"leader"])
+bio = SubResource("Bio_witch_general")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_energy_missile"), SubResource("Slot_hex"), SubResource("Slot_brainfog")])
+max_hp = 40
+max_energy = 40
+strength = 8
+dexterity = 10
+constitution = 12
+intelligence = 18
+wisdom = 16
+charisma = 18
