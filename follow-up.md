@@ -1061,6 +1061,8 @@ Answered 2026-12-07: built as ?490 and ?491 (threats judged, plus the guess budg
 Ref: `Scripts/Prediction.gd`, `Tuning/prediction.tres`, `docs/plans/w32-prediction.md`.
 Answer: ____
 
+Answered 2026-12-07: built as ?493 (scoped guesses: a shared wis pool plus each kind's stat overage); the HUD readout is F164.
+
 **F149. Olent aloofness, grudges and kit (wave 32; see ?480 to ?483).** Olent are neutral and aloof (peaceable until struck; Starmen are neutral but hunt). Kit applied at spawn: tag `void`, a temperament from sullen=vindictive, serious=brave, anxious=timid, composed=opportunistic, reserved=stoic, agitated=aggressive, calm=compliant, one gambeson, and one role weapon per scene, no trinket. A blow sets a grudge that makes the striker and every Olent mutual foes with no decay. Questions: should every neutral side be aloof; does the striker's whole side count; can a grudge be soothed (Sing, bond, time); should an attack be witnessed before it provokes; what do Olent do on their own turn (they idle); a per-role basic template for gear; the unused void sprites. Best guess: keep.
 Ref: `Factions/olent.tres`, `Scripts/Read.gd`, `docs/plans/w32-olent.md`.
 Answer: ____
@@ -1095,4 +1097,44 @@ Answer: ____
 
 **F157. Craven numbers (wave 32; see ?488).** Guessed: a craven herds only at 80 percent HP or more, not hurt since last turn and with its leader standing; flight reach doubles once the leader falls; a leader is the squad's top-charisma commander or the party leader. Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/swarm.tres`, `docs/plans/w32-true-colors.md`.
+Answer: ____
+
+**F158. The 1/3 'mac' reading (wave 33; see ?494, ?495).** You wrote '1/3 caster or specialist mac' for Reach Defenders. Read as MAX: at most 1/3 (`outside` 0.34) of a squad's rank and file may be part-casters, specialists or rangers; the rest martial. Right reading? Best guess: keep.
+Ref: `Tuning/army.tres`, `Armies/reach_defenders.tres`, `docs/plans/w33-armies.md`.
+Answer: ____
+
+**F159. Army and squad numbers (wave 33; see ?494, ?504).** Guessed: strength = worth (BST + level) squared, so 8 goblins ~ 1 dragon ~ 2 trolls; squad budget 400 at difficulty 1, a unit joins at 0.5 of its strength covered, at most 8 rank and file, 3 to 5 squads 4 tiles apart; the Olent Vanguard at 0.8 of the budget (20 heads). Keep, or give numbers? Best guess: keep.
+Ref: `Tuning/army.tres`, `Tuning/void.tres`.
+Answer: ____
+
+**F160. Army draw rate in random encounters (wave 33; see ?497).** A Meadows demon spawn draws an army 20% of the time, at half the squad budget, with its general 25% of the time. Luck does not size armies. Keep? Best guess: keep.
+Ref: `Tuning/army.tres`, `Scripts/Meadows.gd`.
+Answer: ____
+
+**F161. Partner control numbers (wave 33; see ?498).** A partner stronger than its keeper obeys at 70% + 10% a bond rung + 4% a keeper wis mod, minus 30% per whole multiple it outstrips the keeper (clamped 10 to 97%); a refusal Disturbs it for a turn so it acts on its own. Rabbit and Dog are never affected; the pair starts at bond 50. Keep, or give numbers? Best guess: keep.
+Ref: `Tuning/partner.tres`, `Scripts/Partners.gd`.
+Answer: ____
+
+**F162. Army and unit names (wave 33; see ?496, ?504).** Your names went in as given (Witch Corp., Reach Defenders, Voidriders, Witch, Witch General, Young Dragon, Ranger General). AI-made with ??: Void Tamer ??, Reach Paladin ??, Hexbound Host ??, Olent Vanguard ??, Olent Warden ??. Rename any? Best guess: keep until you pick.
+Ref: `Armies/`, `Scenes/`.
+Answer: ____
+
+**F163. Void gravity radius and pull (wave 33; see ?502).** Guessed: a loose or floating unit (or one on void) within 9 tiles of a Void Pit is drawn 1 tile a turn toward it and falls if it ends without footing; fliers are loose only over void. Keep, or give radius, pull and who counts as loose? Best guess: keep.
+Ref: `Tuning/void.tres`, `Scripts/Gravity.gd`.
+Answer: ____
+
+**F164. HUD guesses-left readout (wave 33; see ?493).** The prediction budget has no readout of guesses left on the HUD (no cheap place in HUD.gd; `Prediction.left()` is the hook). Where should it show? Best guess: a small counter by the forecast.
+Ref: `Scripts/Prediction.gd`, `docs/plans/w33-prediction-scoped.md`.
+Answer: ____
+
+**F165. Skill-design lint thresholds and inferred renames (wave 33; see ?501).** `skill.py check` flags a rank numeral in a name and names over 5 words (guessed). The 8 recorded renames (Generator, Enmity, Meathead, Divinity, Grappled, Opportunistic, Fixation, Personify) were read from the history and your answers; Personify and Fixation are only 'user-chosen-ish' (Fixation is AI-named, only moved off Focus). Confirm the thresholds and the list? Best guess: keep.
+Ref: `docs/skill-design.md`, `Util/skill.py`.
+Answer: ____
+
+**F166. Sprite recategorizing by eye (wave 33; see ?499).** 7 monsters became units (dark or non-yellow eyes, human body) and 9 void bipeds unit-olent-*, all judged by eye on contact sheets, skin tone and eye colour. Anything wrong (a unit that should stay a monster, or the reverse)? Best guess: review the 16 renames listed in the plan.
+Ref: `docs/plans/w33-sprite-recat.md`, `Assets/sorted/*-auto/names.csv`.
+Answer: ____
+
+**F167. The lore of the void (wave 33; see ?503, ?505).** The glossary text on the void (no stars, gravity among the astral, no light escapes), the darkness levels (sky 1, pit 3, gloom 1.4), the nebulous placeholder art and the three-cloud ring layout are mine from your two sentences. Right in spirit? Best guess: keep.
+Ref: `docs/g-glossary.md`, `Tuning/void.tres`.
 Answer: ____

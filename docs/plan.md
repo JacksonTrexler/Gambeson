@@ -310,6 +310,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Bellows, Demon tree, Surge, Dark Form, Lurch, frail, Tuning constants, commander promotion, Scout, Glossary terms, near-miss paths, HUD panel, test health (?452 to ?465) | `bellows_test.gd`, `scout_test.gd`, `ai_tactics_test.gd`, `glossary_test.gd`, `fireball_test.gd`, `tooling_test.gd` |
 | — | Polish rounds 2 and 3: tooling, Glossary links, left card scroll, AI reads the dex dodge, predator tag (?466 to ?475) | `hud_test.gd`, `dex_dodge_test.gd`, `meadows_test.gd`, `stars_test.gd` |
 | — | Wave 32: sprite split, heads, placeholders, camera, Olent, Meadows Lakes and Reeds, Sting, true colors, prediction budget, encounter polish (?476 to ?492) | `olent_test.gd`, `reeds_test.gd`, `venomous_sting_test.gd`, `prediction_test.gd`, `ai_tactics_test.gd`, `meadows_test.gd` |
+| — | Wave 33: scoped prediction budget, armies and partner control, sprite recategorizing, skill design rules, the Olentian Incursion (?493 to ?505) | `prediction_test.gd`, `army_test.gd`, `incursion_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
