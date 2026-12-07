@@ -999,7 +999,7 @@ small rocks may spawn close to shore (2-5 tiles total) with a Siren (1-3) attemp
 
 
 Reeds are like shallows but as `brush` they provide a rank bonus to concealment block line of sight, have an additional movment penalty, and units that rest there attempt to conceal.
-
+Answered 2026-12-07: built as ?484 and ?485 (Lakes, Siren's perch, Reeds); other maps' Locales stay F154.
 
 **F140. The AI and the dex dodge (wave 29; see ?448).** The forecast now accounts for the dodge as the viewer judges it, but the AI still prices attacks as if no dodge exists (passing it broke `ai_tactics` and the starmen no-stall test). Should the AI read the dodge too, at the cost of shifted fights? Best guess: keep unaware until a card retunes those tests.
 Ref: `Battle.attack_odds`, `Tuning/forecast.tres`, `docs/plans/w29-forecast-dodge.md`.
@@ -1026,12 +1026,14 @@ Answered 2026-12-04: promotion built as ?459; the outcome drift is unanswered.
 Optional (each under about 5% value; not queued): wrap "Starpower Generator" onto two lines on the hotbar if the 4 px name feels small (?392, `docs/plans/w22-bar-reshoot.md`).
 **rename it "Generator" as well as the tile it creates via refactor**
 Answered 2026-12-01: built as ?423 (skill and tile ids and shown names are now Generator).
+Answered 2026-12-07: built as ?488 (craven true colors).
 
 **F144. Frail rung and Scout numbers (wave 30; see ?457, ?460).** Guessed: a Frail rung is 3 DC (`Tuning/check.tres` `rung_dc`), so Dark Form at rank II is 6 DC worse against light checks; Scout's cone is 60 degrees, squads and detail equal rank, the report goes to the scout alone, away n full own turns. Keep, or give numbers? Best guess: keep.
 Ref: `Scripts/CheckTuning.gd`, `Tuning/scout.tres`, `docs/plans/w30-light-weakness.md`, `docs/plans/w30-scout-skill.md`.
 Answer: not sure what frail rung is exactly, your call. rung scaling doesn't preclude a skill from stat, skill, rank, situational etc impact, but gives a baseline for how difficult a check is to pass, usually based on consequences or deviation from conventional solution
 
 Scouts report to their commanders as well. 
+Answered 2026-12-07: built as ?489 (reports go up to the commander and leader).
 
 **F145. Left HUD panel with many items (wave 30; see ?463).** The leader card and hotbar column fits a 4-item leader after cutting separation to 1, but 5+ worn items or 3 chip rows would overflow again. Scroll it, show fewer rows, or widen the column? Best guess: scroll.
 Ref: `Scenes/UI/hud.tscn`, `docs/plans/w30-screens.md`.
@@ -1044,6 +1046,7 @@ Answer: Monsters, Warlocks, druids, clerics, rogues, specialist flex trees may l
 Passive: Venemous Sting: Sting skills
 Weapon: blowgun: Sting gets weapon rank range.
 Answered 2026-12-05: effect names lead with their Glossary term (?471); whether a Numbed status exists is unanswered.
+Answered 2026-12-07: built as ?486 (Sting) and ?487 (Venomous Sting, Blowgun); the user's 'Venemous' is spelled Venomous (F150).
 
 **F147. Should threat estimates be judged too (polish 3; see ?472).** The AI's own-attack odds read the dex dodge through `Perception.judge`, but threat estimates (`_blow`, `_struck`) still use the unaware odds. Judge them as well? Best guess: keep unaware until the AI misjudges a fight.
 Ref: `Scripts/AI.gd`, `Tuning/forecast.tres`.
@@ -1052,3 +1055,44 @@ Answer: try to avoid players thinking "oh that doesn't make sense" where possibl
 I'd like both players and AI to have limited amounts of time to think: units can only guess results of a given action (Move, attack, skill use etc) ceil(Wis mod, assocaited stat (str for str martial skills, dex for movement etc.) times per turn.
 
 Game is getting bigger: it's getting more important to follow best software dev practices to avoid system creep getting out of hand: prediction should use shared systems wherever DRY is best applied.
+Answered 2026-12-07: built as ?490 and ?491 (threats judged, plus the guess budget, F148).
+
+**F148. Prediction budget formula (wave 32; see ?490).** Built from your rule 'ceil(Wis mod, associated stat) times per turn': guesses a turn for an action kind = max(1, ceil(0.5 x wis mod + 0.5 x stat mod)), the three numbers on `Tuning/prediction.tres`. One pool per stat (str skills share one, dex covers moves), not per skill. A guess is keyed (user, skill, target, target's cell), so the attacker's tile is free to change and re-hovering is free. Hovering spends a guess at once, with no dwell delay, so a mouse sweep across foes burns them; past the budget the HUD shows unknown. Keep, or: average vs the lower of the two mods, a pool per skill, a dwell delay, a HUD counter of guesses left (needs a name)? Best guess: keep.
+Ref: `Scripts/Prediction.gd`, `Tuning/prediction.tres`, `docs/plans/w32-prediction.md`.
+Answer: ____
+
+**F149. Olent aloofness, grudges and kit (wave 32; see ?480 to ?483).** Olent are neutral and aloof (peaceable until struck; Starmen are neutral but hunt). Kit applied at spawn: tag `void`, a temperament from sullen=vindictive, serious=brave, anxious=timid, composed=opportunistic, reserved=stoic, agitated=aggressive, calm=compliant, one gambeson, and one role weapon per scene, no trinket. A blow sets a grudge that makes the striker and every Olent mutual foes with no decay. Questions: should every neutral side be aloof; does the striker's whole side count; can a grudge be soothed (Sing, bond, time); should an attack be witnessed before it provokes; what do Olent do on their own turn (they idle); a per-role basic template for gear; the unused void sprites. Best guess: keep.
+Ref: `Factions/olent.tres`, `Scripts/Read.gd`, `docs/plans/w32-olent.md`.
+Answer: ____
+
+**F150. Venomous spelling and Venom numbers (wave 32; see ?486, ?487).** Your text read 'Venemous Sting: Sting skills' (cut off). Built as Venomous Sting (spelling corrected): Sting skills also poison, Venom 0.04 max HP a turn per rank for rank turns, Blowgun +1 range per item rank to sting-tagged skills. Sting is on monster, warlock, druid, cleric, rogue by Role.options and on the specialist flex tree, 3 AP. Confirm the spelling and the passive's effect. Best guess: keep.
+Ref: `Skills/venomous_sting.tres`, `Effects/venom.tres`, `docs/plans/w32-sting.md`.
+Answer: ____
+
+**F151. Sprite piece names to review (wave 32; see ?476).** The split tool named 12 pieces by sight (medium or low confidence): monster-void-shade-blue, monster-void-robed-mage-staff, monster-void-knight-sword, monster-soldier-gray-helm, monster-cultist-red-blade, monster-brawler-brown-spear, monster-archer-brown-bow, monster-void-knight-purple-shield, monster-wildling-red, weapon-wood-bow-2, item-box-gray, icon-orb-orange. Loose fragments are misc-part-1 to misc-part-6. Rename any in names.csv. Best guess: leave until you review.
+Ref: `Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/names.csv`.
+Answer: ____
+
+**F152. Placeholder swaps that were guesses (wave 32; see ?479).** Skeleton, Sorcerer and Cleric took your renamed sprites. Guesses: Blinthe from unit-halfling-leather-suave, Bulwarker from monster-gray-armored-knight, Scrapper from unit-body-swordsman-gray. Keep or revert (the old drawn placeholders are in git). Best guess: keep.
+Ref: `Units/Blinthe.png`, `Units/Bulwarker.png`, `Units/Scrapper.png`, `docs/plans/w32-placeholders.md`.
+Answer: ____
+
+**F153. New Locale tags (wave 32; see ?492).** Encounter Locales wanted tags `camp`, `lattice` and `perch`; mechanic.py needs a colour per tag and a new tag is your call, so they were dropped and the Locales carry only coloured tags. Add them? Best guess: leave until a rule reads them.
+Ref: `Scripts/Locale.gd`, `docs/plans/w32-encounter-polish.md`.
+Answer: ____
+
+**F154. Encounter gaps not built (wave 32; see ?492).** The audit found: no Brainfog patches (the tile sets need a source edit) in Museum, Meadows or Envoy; no encounter with dark zones or a darkvision or lightvision user (a Wraith or Seraph encounter, or a gloom setting); Olent only in the Envoy (neutral wanderers in Meadows or the Nexus?); Scout only on Olent, no Scout squad in Meadows and no Squads in the Nexus; Museum has no area_tags (indoors). Which do you want? Best guess: leave.
+Ref: `docs/plans/w32-encounter-polish.md`.
+Answer: ____
+
+**F155. Camera numbers (wave 32; see ?477).** Guessed on `Tuning/camera.tres`: zoom 0.5 to 3.0, damping 14/s, wheel step 1.12, pan gain 1.5, bounds margin 48 px; zooming about an off-centre point stops follow, a hand pan. No keyboard zoom action and no Settings entry yet. Hand-check on a trackpad and touch. Best guess: keep.
+Ref: `Tuning/camera.tres`, `Scripts/Lib/PanZoomCamera.gd`.
+Answer: ____
+
+**F156. Reeds have no sight-screen cue (wave 32; see ?484, ?485).** Reeds block line of sight (`Battle.screened`) and conceal a resting unit, but nothing on the HUD shows that a shot or sight is screened, and the AI does not avoid or seek reeds. Tall grass is not brush (you said reeds only). Add a cue, and should Tall grass screen too? Best guess: leave until you see it in play.
+Ref: `Scripts/Battle.gd`, `docs/plans/w32-meadow-locales.md`.
+Answer: ____
+
+**F157. Craven numbers (wave 32; see ?488).** Guessed: a craven herds only at 80 percent HP or more, not hurt since last turn and with its leader standing; flight reach doubles once the leader falls; a leader is the squad's top-charisma commander or the party leader. Keep, or give numbers? Best guess: keep.
+Ref: `Tuning/swarm.tres`, `docs/plans/w32-true-colors.md`.
+Answer: ____
