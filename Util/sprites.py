@@ -3,6 +3,7 @@
 
   python3 Util/sprites.py cut sortme/sheet-*.png [--out Assets/sorted] [--min-size 4] [--dry-run]
   python3 Util/sprites.py split <part.png...> [--out <dir>] [--min-size 8] [--replace]   # cut at one-pixel bridges
+  python3 Util/sprites.py heads <folder|png...> [--out Assets/heads] [--match "unit-*,monster-*"] [--skip "*-head-*"] [--fraction 0.4] [--neck 0.75] [--all-parts]
   python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--zoom 8] [--out <dir>]
   python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--source <cut folder>] [--dry-run]
   python3 Util/sprites.py check                    # synthetic sheet through both decoders; Assets/sorted names and imports
@@ -270,6 +271,68 @@ def split(a):
             print("  removed %s" % p)
     if not a.dry_run:
         print("next: name the pieces (contact, names.csv, name), then godot --headless --path . --import")
+    return 0
+
+
+# ---- heads ------------------------------------------------------------------------------------------
+
+def head_rows(w, h, rgba, fraction=0.4, neck=0.75):
+    """(top, bottom, how) rows of the opaque bbox holding the head: down to the neck, the narrowest row below the head's
+    widest row (in the top 60%) when it is under `neck` x that width; else `fraction` of the height (how = "fraction")."""
+    cnt = [sum(1 for x in range(w) if rgba[(y * w + x) * 4 + 3] > 0) for y in range(h)]
+    rows = [y for y in range(h) if cnt[y]]
+    if not rows:
+        return None
+    top, bot = rows[0], rows[-1]
+    H = bot - top + 1
+    widest = max(range(top, top + max(1, int(H * 0.45))), key=lambda y: (cnt[y], -y))
+    lim = top + max(widest - top + 2, int(H * 0.6))
+    window = range(widest + 1, min(lim, bot))
+    if window:
+        n = min(window, key=lambda y: (cnt[y], y))
+        if 0 < cnt[n] <= cnt[widest] * neck and n - top >= max(2, H * 0.15):
+            return top, n - 1, "neck"
+    return top, top + max(1, round(H * fraction)) - 1, "fraction"
+
+
+def head_files(inputs, match, skip="*-head-*"):
+    pats = [m.strip() for m in match.split(",") if m.strip()]
+    out = []
+    for i in inputs:
+        if os.path.isdir(i):
+            out += [os.path.join(i, f) for f in pngs(i)]
+        else:
+            os.path.isfile(i) or die("no PNG or folder " + i)
+            out.append(i)
+    import fnmatch
+    nots = [m.strip() for m in skip.split(",") if m.strip()]
+    return [f for f in out if (not pats or any(fnmatch.fnmatch(os.path.basename(f), q) for q in pats))
+            and not any(fnmatch.fnmatch(os.path.basename(f), q) for q in nots)]
+
+
+def heads(a):
+    """Crop each unit sprite's head (top rows down to the neck) into <out>/<source-sheet>/<name>-head.png."""
+    files = head_files(a.inputs, a.match, a.skip)
+    files or die("no sprites match --match " + a.match)
+    n = 0
+    for f in files:
+        w, h, rgba = load(f)
+        r = head_rows(w, h, rgba, a.fraction, a.neck)
+        if not r:
+            continue
+        y0, y1, how = r
+        sub = rgba[y0 * w * 4:(y1 + 1) * w * 4]
+        isl = islands(w, y1 - y0 + 1, sub)
+        sp = sprite_of(max(isl, key=len) if a.main_only else [i for p in isl for i in p], w, sub)
+        out = os.path.join(a.out, os.path.basename(os.path.dirname(os.path.abspath(f))))
+        name = os.path.basename(f)[:-4] + "-head.png"
+        print("%s: rows %d-%d of %d (%s) -> %s %dx%d" % (os.path.basename(f), y0, y1, h, how, name, *sp["size"]))
+        if not a.dry_run:
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, name), "wb") as fh:
+                fh.write(encode(*sp["size"], sp["crop"]))
+        n += 1
+    print("%d head(s)%s; check with: contact <out>/<sheet> and reject bad crops" % (n, " (dry run)" if a.dry_run else ""))
     return 0
 
 
@@ -577,6 +640,15 @@ def main():
     sp.add_argument("--min-size", type=int, default=8, help="a piece needs at least this many pixels to be cut off; smaller fragments join their neighbour")
     sp.add_argument("--replace", action="store_true", help="delete each source PNG once it is split")
     sp.add_argument("--dry-run", action="store_true")
+    hd = sub.add_parser("heads", help="crop each unit sprite's head (down to the neck) into Assets/heads/<sheet>/<name>-head.png")
+    hd.add_argument("inputs", nargs="+", help="sprite folders or PNGs")
+    hd.add_argument("--out", default=os.path.join(ROOT, "Assets/heads"), help="output root (gitignored; a folder per source sheet)")
+    hd.add_argument("--match", default="unit-*,monster-*", help="comma list of filename globs to take (default unit-*,monster-*; '' = all)")
+    hd.add_argument("--skip", default="*-head-*", help="globs to leave out (default *-head-*: sprites that already are heads)")
+    hd.add_argument("--fraction", type=float, default=0.4, help="fallback head height as a fraction of the sprite when no neck is found")
+    hd.add_argument("--neck", type=float, default=0.75, help="a neck is a row narrower than this x the head's widest row")
+    hd.add_argument("--all-parts", dest="main_only", action="store_false", help="keep every island in the crop (default: only the largest, which drops a held weapon or loose hand)")
+    hd.add_argument("--dry-run", action="store_true")
     t = sub.add_parser("contact", help="labelled, upscaled contact sheets of a sprite folder (scratch output; needs Pillow)")
     t.add_argument("folder")
     t.add_argument("--csv", help="names.csv (original,new,confidence): labels show the proposed name")
@@ -593,7 +665,7 @@ def main():
     n.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="synthetic sheet through both decoders; Assets/sorted names and imports")
     a = ap.parse_args()
-    sys.exit({"cut": cut, "split": split, "contact": contact, "name": name, "check": check}[a.cmd](a))
+    sys.exit({"cut": cut, "split": split, "heads": heads, "contact": contact, "name": name, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":
