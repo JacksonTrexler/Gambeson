@@ -12,6 +12,8 @@ Follow the steps in order; each ends in something you can check.
    Energy). Is it active (cast) or passive (always on, or switched on)? If the user named it, it's
    `--human`; anything you named gets `??` (the tool marks it `ai = true`; CLAUDE.md).
 
+   **Draft the name and effects by `docs/skill-design.md`** (the user's renames lead it) so they are less likely to be changed later. Name: one word if it can be, never a phrase; no god, setting or class prefix ("Pact of Elmon" became Divinity, "Starpower Generator" became Generator); a bare verb for an active, an abstract noun for a passive, `-ed`/`-ing` for a status; blunt over descriptive (Meathead, Gank); never a rule word (Focus, Mana, a stat or tag); no rank numeral; a family variant is adjective + family word (Heavy Strike, Combat Bracing). Effect: one tagged blow, a status, a buff or a passive modifier through existing fields; rank growth in a priced channel; one cost shape near its band (attack 3-4 AP, capstone `flat rank`, reaction 0 AP); tags that other skills can read. Note each guess as a question.
+
 2. **Say it in terms** (`Scripts/SkillTerms.gd`, `docs/plans/skill-modifiers.md`), so the cost calculator
    prices it and modifiers (the six symbols, tag emblems) can act on it:
    - **intensity** of its damage: `low`, `moderate_low`, `moderate`, `high`, `extreme` (`--intensity`,
