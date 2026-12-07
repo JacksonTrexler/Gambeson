@@ -88,6 +88,7 @@ func test_nexus() -> void:
 	ok(nx.starmen.size() >= 3 and nx.starmen.size() <= 5 and nx.princess == null and nx.starmen.all(func(u: Unit): return not Faction.friends(u.faction, lancin)), "3 to 5 hostile starmen at difficulty 1 (%d)" % nx.starmen.size())
 	ok(nx.generators.size() >= 2 and nx.generators.size() <= 3 and nx.generators.all(func(c: Vector2i): return nb.charge[c] == Battle.STAR_CAPACITY * nx.gen_rank / 5 and nb.top_layer(c).terrain.name == "Generator"), "2 to 3 full generators (%d)" % nx.generators.size())
 	ok(nx.width == 33 and nx.height == 21 and nx.gen_rank == 4 and nx.pane_rank == 2 and nx.bridges.size() % 2 == 0 and nx.bridges.all(func(c: Vector2i): return nb.top_layer(c).terrain.name == "Startile"), "difficulty 1: a 33 x 21 map, rank 4 generators, rank 2 starpanes, bridges of startiles only (%d tiles)" % nx.bridges.size())
+	ok(nb.locales.size() == nx.generators.size() and nx.generators.all(func(g: Vector2i): return nb.locale_at(g) != null and nb.locale_at(g).name.begins_with("Generator")), "each generator is a Locale a unit may remember")
 	var lattice: Array[Vector2i] = nx.generators + nx.startiles + nx.panes
 	ok(lattice.all(func(c: Vector2i): return c.x >= 0 and c.y >= 0 and c.x < nx.width and c.y < nx.height and nb.on_lattice(c)), "the circuit in bounds, all lattice")
 	ok(lattice.all(func(c: Vector2i): return nb.star_source(c) != null and not nb.circuit_ends(c).is_empty() or c in nx.generators), "one live circuit: every tile joined to a generator")

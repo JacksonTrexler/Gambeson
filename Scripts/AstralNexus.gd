@@ -97,6 +97,12 @@ func _lay() -> void:
 	gen_rank = clampi(GEN_RANK.x + roundi(GEN_RANK.y * (d - 1.0)), 1, Battle.SIGNAL_FULL)
 	pane_rank = clampi(PANE_RANK.x + roundi(PANE_RANK.y * (d - 1.0)), 1, Battle.SIGNAL_FULL)
 	_sprinkle()
+	for i in generators.size():  # each generator's platform is a place a unit may remember (Locale; Memories.take())
+		var gl := Locale.new()
+		gl.name = "Generator %d" % (i + 1)
+		gl.area = Rect2i(generators[i] - Vector2i.ONE * PLATFORM, Vector2i.ONE * (PLATFORM * 2 + 1))
+		gl.tags = [&"generator", &"star"] as Array[StringName]
+		battle.locales.append(gl)
 	var lattice := {start: true}
 	startiles.append(start)
 	for g in generators:
