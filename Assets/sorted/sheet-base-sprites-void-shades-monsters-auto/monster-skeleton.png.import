@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjs7k7kwox3m3"
-path="res://.godot/imported/monster-part-3.png-b71a2aa85e2fb281bc96eea5ede8980a.ctex"
+uid="uid://ba14frhtoeyko"
+path="res://.godot/imported/monster-skeleton.png-9fda632c5632a4d2f592550a0376e339.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-part-3.png"
-dest_files=["res://.godot/imported/monster-part-3.png-b71a2aa85e2fb281bc96eea5ede8980a.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-skeleton.png"
+dest_files=["res://.godot/imported/monster-skeleton.png-9fda632c5632a4d2f592550a0376e339.ctex"]
 
 [params]
 

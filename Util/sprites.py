@@ -2,6 +2,7 @@
 """Gambeson sprite sheet cutter: one PNG per sprite, named by its average colour so a folder sorts by hue.
 
   python3 Util/sprites.py cut sortme/sheet-*.png [--out Assets/sorted] [--min-size 4] [--dry-run]
+  python3 Util/sprites.py split <part.png...> [--out <dir>] [--min-size 8] [--replace]   # cut at one-pixel bridges
   python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--zoom 8] [--out <dir>]
   python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--source <cut folder>] [--dry-run]
   python3 Util/sprites.py check                    # synthetic sheet through both decoders; Assets/sorted names and imports
@@ -111,12 +112,13 @@ def encode(w, h, rgba):
 
 # ---- finding and naming sprites ---------------------------------------------------------------------
 
-def find(w, h, rgba):
-    """Sprites as dicts (box, count, avg RGB, RGBA crop), in reading order of their first pixel."""
+def islands(w, h, rgba, keep=None, edges_only=False):
+    """Lists of pixel indices, one per island of opaque pixels (pixels in `keep`, if given), in reading order.
+    Islands are 8-connected (corner touches join), or 4-connected with edges_only."""
     seen = bytearray(w * h)
-    sprites = []
+    out = []
     for start in range(w * h):
-        if seen[start] or rgba[start * 4 + 3] == 0:
+        if seen[start] or rgba[start * 4 + 3] == 0 or (keep is not None and start not in keep):
             continue
         seen[start] = 1
         stack, px = [start], []
@@ -128,24 +130,80 @@ def find(w, h, rgba):
                 if 0 <= ny < h:
                     for nx in (x - 1, x, x + 1):
                         j = ny * w + nx
-                        if 0 <= nx < w and not seen[j] and rgba[j * 4 + 3]:
+                        if edges_only and nx != x and ny != y:
+                            continue
+                        if 0 <= nx < w and not seen[j] and rgba[j * 4 + 3] and (keep is None or j in keep):
                             seen[j] = 1
                             stack.append(j)
-        xs, ys = [i % w for i in px], [i // w for i in px]
-        x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-        crop = bytearray((x1 - x0 + 1) * (y1 - y0 + 1) * 4)
-        wsum = [0, 0, 0]
-        weight = 0
-        for i in px:
-            a = rgba[i * 4 + 3]
-            o = ((i // w - y0) * (x1 - x0 + 1) + i % w - x0) * 4
-            crop[o:o + 4] = rgba[i * 4:i * 4 + 4]
-            weight += a
-            for c in range(3):
-                wsum[c] += rgba[i * 4 + c] * a
-        avg = tuple(int(round(s / weight)) for s in wsum)
-        sprites.append({"box": (x0, y0, x1, y1), "count": len(px), "avg": avg, "size": (x1 - x0 + 1, y1 - y0 + 1), "crop": bytes(crop)})
-    return sprites
+        out.append(px)
+    return out
+
+
+def sprite_of(px, w, rgba):
+    """One sprite dict (box, count, avg RGB, size, RGBA crop) for a list of pixel indices."""
+    xs, ys = [i % w for i in px], [i // w for i in px]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    crop = bytearray((x1 - x0 + 1) * (y1 - y0 + 1) * 4)
+    wsum = [0, 0, 0]
+    weight = 0
+    for i in px:
+        a = rgba[i * 4 + 3]
+        o = ((i // w - y0) * (x1 - x0 + 1) + i % w - x0) * 4
+        crop[o:o + 4] = rgba[i * 4:i * 4 + 4]
+        weight += a
+        for c in range(3):
+            wsum[c] += rgba[i * 4 + c] * a
+    avg = tuple(int(round(s / weight)) for s in wsum)
+    return {"box": (x0, y0, x1, y1), "count": len(px), "avg": avg, "size": (x1 - x0 + 1, y1 - y0 + 1), "crop": bytes(crop)}
+
+
+def find(w, h, rgba):
+    """Sprites as dicts (box, count, avg RGB, RGBA crop), in reading order of their first pixel."""
+    return [sprite_of(px, w, rgba) for px in islands(w, h, rgba)]
+
+
+def split_islands(w, h, rgba, min_size=8):
+    """Pieces of each island cut at its bridges: a pixel whose removal leaves two or more parts of at least
+    min_size pixels each (two units touching by one pixel). The bridge pixel joins the part it touches most.
+    Pieces are re-checked, so a chain of bridges splits fully. Returns lists of pixel indices."""
+    def neighbours(i):
+        x, y = i % w, i // w
+        for ny in (y - 1, y, y + 1):
+            for nx in (x - 1, x, x + 1):
+                if (nx != x or ny != y) and 0 <= nx < w and 0 <= ny < h and rgba[(ny * w + nx) * 4 + 3]:
+                    yield ny * w + nx
+
+    def parts_without(px, cut):  # edge-connected: a corner touch is already a cut
+        return islands(w, h, rgba, set(px) - {cut}, edges_only=True)
+
+    todo, done = [list(p) for p in islands(w, h, rgba, edges_only=True)], []
+    while todo:
+        px = todo.pop()
+        found = None
+        if len(px) >= 2 * min_size:
+            for cut in px:
+                parts = parts_without(px, cut)
+                if len(parts) >= 2 and sum(len(p) >= min_size for p in parts) >= 2:
+                    found = (cut, [p for p in parts if len(p) >= min_size] + [p for p in parts if len(p) < min_size])
+                    break
+        if found is None:
+            done.append(px)
+            continue
+        cut, parts = found
+        touch = [sum(1 for n in neighbours(cut) if n in set(p)) for p in parts]  # the bridge joins the part it touches most
+        parts[max(range(len(parts)), key=lambda k: (touch[k], len(parts[k])))].append(cut)
+        todo.extend(parts)
+    # a fragment under min_size (a stray pixel, a thin edge) joins the piece it touches most, not a piece of its own
+    for piece in [p for p in done if len(p) < min_size]:
+        others = [q for q in done if q is not piece and len(q) >= min_size]
+        if not others:
+            continue
+        mine = set(piece)
+        best = max(others, key=lambda q: sum(1 for i in piece for n in neighbours(i) if n in set(q)))
+        if any(n in set(best) for i in piece for n in neighbours(i)):
+            best.extend(piece)
+            done = [q for q in done if q is not piece]
+    return sorted(done, key=lambda p: min(p))
 
 
 def colour_name(rgb):
@@ -187,6 +245,31 @@ def cut(a):
         cut_sheet(p, a.out, a.min_size, a.dry_run)
     if not a.dry_run:
         print("next: godot --headless --path . --import, then commit the PNGs and their .import files")
+    return 0
+
+
+def split(a):
+    """Cut each PNG at its one-pixel bridges (split_islands), writing the pieces as <hex>-<colour>.png beside it (or --out)."""
+    for p in a.pngs:
+        os.path.isfile(p) or die("no PNG " + p)
+        w, h, rgba = load(p)
+        pieces = [sprite_of(px, w, rgba) for px in split_islands(w, h, rgba, a.min_size)]
+        out = a.out or os.path.dirname(os.path.abspath(p))
+        files = names(pieces)
+        print("%s: %d piece(s) -> %s%s" % (p, len(pieces), out, " (dry run)" if a.dry_run else ""))
+        for s, f in zip(pieces, files):
+            print("  %s %dx%d" % (f, *s["size"]))
+            if not a.dry_run:
+                os.makedirs(out, exist_ok=True)
+                with open(os.path.join(out, f), "wb") as fh:
+                    fh.write(encode(*s["size"], s["crop"]))
+        if a.replace and not a.dry_run and pieces:
+            os.remove(p)
+            if os.path.exists(p + ".import"):
+                os.remove(p + ".import")  # orphan: Godot writes new ones on import
+            print("  removed %s" % p)
+    if not a.dry_run:
+        print("next: name the pieces (contact, names.csv, name), then godot --headless --path . --import")
     return 0
 
 
@@ -299,6 +382,18 @@ def plan_names(folder, rows, to=None, source=None):
     return problems, [(o, n) for o, n in todo if o != n or to is not None]
 
 
+def keep_csv(path):
+    """Godot would import names.csv as a translation (*.translation beside it); a keep import stops that."""
+    if not keep_ok(path):
+        with open(path + ".import", "w") as fh:
+            fh.write('[remap]\n\nimporter="keep"\n')
+
+
+def keep_ok(path):
+    imp = path + ".import"
+    return os.path.isfile(imp) and 'importer="keep"' in open(imp).read()
+
+
 def name(a):
     rows = read_csv(a.csv)
     problems, todo = plan_names(a.folder, rows, a.to, getattr(a, "source", None))
@@ -318,6 +413,8 @@ def name(a):
             w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(rows)
+    if not a.dry_run and a.to is None:
+        keep_csv(a.csv)
     if a.to is None:
         if not a.dry_run:
             stage = []
@@ -440,6 +537,14 @@ def check(_a=None):
                 sys.stdout = real
         if "unit-sm-head-sandy.png" not in open(swap).read() or sorted(os.listdir(d)) != ["unit-head-a.png", "unit-sm-head-sandy.png"]:
             problems.append("name overwrote or lost a human-renamed file: %s" % sorted(os.listdir(d)))
+    # split: two 3x3 blocks joined by one pixel come apart, and every pixel is kept (the bridge joins one side)
+    w, h = 7, 3
+    px = bytearray(w * h * 4)
+    for x, y in [(x, y) for x in range(3) for y in range(3)] + [(3, 1)] + [(x, y) for x in range(4, 7) for y in range(3)]:
+        px[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes((9, 9, 9, 255))
+    pieces = split_islands(w, h, bytes(px), 4)
+    if len(pieces) != 2 or sum(len(p) for p in pieces) != 19 or min(len(p) for p in pieces) < 9:
+        problems.append("split: 3x3 + bridge + 3x3 gave %s, wanted two pieces keeping all 19 pixels" % [len(p) for p in pieces])
     # the committed output: every name is <hex>-<colour>[-n].png or descriptive kebab-case, and imported
     sorted_dir = os.path.join(ROOT, OUT)
     for dirpath, _, files in os.walk(sorted_dir):
@@ -448,7 +553,9 @@ def check(_a=None):
                 rel = os.path.relpath(os.path.join(dirpath, f), ROOT)
                 if not (HEX_NAME.match(f) or KEBAB_NAME.match(f)):
                     problems.append("%s: not named <hex>-<colour>.png or category-kind-descriptor.png (Util/sprites.py cut, name)" % rel)
-                if not os.path.exists(os.path.join(dirpath, f + ".import")):
+                if f == "names.csv" and not keep_ok(os.path.join(dirpath, f)):
+                    problems.append("%s: not a keep import (Godot would write *.translation; sprites.py name sets it)" % rel)
+                if not os.path.exists(os.path.join(dirpath, f + ".import")) and f != "names.csv":
                     problems.append("%s: not imported (godot --headless --path . --import)" % rel)
     for p in problems:
         print(p)
@@ -464,6 +571,12 @@ def main():
     c.add_argument("--out", default=os.path.join(ROOT, OUT), help="output root (default Assets/sorted; a folder per sheet)")
     c.add_argument("--min-size", type=int, default=4, help="skip islands under this many pixels, so area < 4 is skipped by default (1 keeps every speck)")
     c.add_argument("--dry-run", action="store_true", help="list, write nothing")
+    sp = sub.add_parser("split", help="cut PNGs at one-pixel bridges (two sprites touching by a pixel) into one PNG per piece")
+    sp.add_argument("pngs", nargs="+", help="sprite PNGs (a folder's parts, e.g. monster-part-1.png)")
+    sp.add_argument("--out", help="output folder (default: beside each PNG)")
+    sp.add_argument("--min-size", type=int, default=8, help="a piece needs at least this many pixels to be cut off; smaller fragments join their neighbour")
+    sp.add_argument("--replace", action="store_true", help="delete each source PNG once it is split")
+    sp.add_argument("--dry-run", action="store_true")
     t = sub.add_parser("contact", help="labelled, upscaled contact sheets of a sprite folder (scratch output; needs Pillow)")
     t.add_argument("folder")
     t.add_argument("--csv", help="names.csv (original,new,confidence): labels show the proposed name")
@@ -480,7 +593,7 @@ def main():
     n.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="synthetic sheet through both decoders; Assets/sorted names and imports")
     a = ap.parse_args()
-    sys.exit({"cut": cut, "contact": contact, "name": name, "check": check}[a.cmd](a))
+    sys.exit({"cut": cut, "split": split, "contact": contact, "name": name, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":

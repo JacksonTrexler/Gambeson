@@ -9,6 +9,7 @@ description: Give cut sprites readable names (unit-head-messy.png, weapon-wood-b
 python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--rows 4] [--zoom 8] [--out <dir>]
 python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--dry-run]
 ```
+0. Parts that touch by a pixel: `python3 Util/sprites.py split <part.png...> [--out <folder>] [--replace]` cuts each PNG at its one-pixel bridges and writes the pieces as <hex>-<colour>.png (fragments under --min-size 8 join their neighbour). Then name the pieces as below; a piece still a fragment is `<category>-part-N`.
 1. Copy, never touch the source: write an identity CSV (`original,new,confidence`, new = original) and run `name <sheet> --csv id.csv --to Assets/sorted/<sheet>-auto`.
 2. `contact <sheet>-auto` (needs Pillow): labelled, zoomed sheets plus index.txt in a temp dir (scratch, never Assets/). Haiku agent reads them and writes `names.csv` with `original,new,confidence` (low / medium / high).
 3. Sonnet agent: `contact <folder> --csv names.csv --only low --zoom 16`, re-reads those sprite by sprite, fixes the rows.
@@ -23,4 +24,5 @@ Categories: unit-head, unit-body, monster, weapon, armor, shield, item, icon, ef
 - Armor and shield only for a clear wearable piece or held shield: glyphs, crests, teardrops and emblems are `icon-*` or `effect-*` (the astral sheet's first pass got this wrong).
 - A sprite with floating parts may have been cut into pieces: name them `<category>-part-N` and move on. 20/80: one pass, a close look only at the near-misses.
 - No ` ??` in a filename (names are paths). The `-auto` folder marks the names as AI-picked until a person reviews them; review is moving or renaming files into place.
+- `name` writes `names.csv.import` as a `keep` import: Godot would otherwise import the CSV as a translation (`*.translation` files beside it). `check` fails a committed names.csv without it.
 - `check` accepts the hex form or this kebab form in Assets/sorted.

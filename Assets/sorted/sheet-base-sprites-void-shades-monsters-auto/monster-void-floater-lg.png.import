@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cprnhjq00414e"
-path="res://.godot/imported/misc-chest-part-1.png-fd2015525bb50b95e4ef772a716bfa7d.ctex"
+uid="uid://cokftxtiqgb26"
+path="res://.godot/imported/monster-void-floater-lg.png-07d04ddc9fc50e8d72145ee267f4344b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/misc-chest-part-1.png"
-dest_files=["res://.godot/imported/misc-chest-part-1.png-fd2015525bb50b95e4ef772a716bfa7d.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-floater-lg.png"
+dest_files=["res://.godot/imported/monster-void-floater-lg.png-07d04ddc9fc50e8d72145ee267f4344b.ctex"]
 
 [params]
 

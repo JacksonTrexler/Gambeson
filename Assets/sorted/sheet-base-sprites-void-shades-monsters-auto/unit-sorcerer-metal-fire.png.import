@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmtboma1pm537"
-path="res://.godot/imported/monster-part-2.png-8ee15b5ca4bd184a283094025a719043.ctex"
+uid="uid://dljbghfbqv212"
+path="res://.godot/imported/unit-sorcerer-metal-fire.png-b51e4540c2439fab876fb57974e002d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-part-2.png"
-dest_files=["res://.godot/imported/monster-part-2.png-8ee15b5ca4bd184a283094025a719043.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-sorcerer-metal-fire.png"
+dest_files=["res://.godot/imported/unit-sorcerer-metal-fire.png-b51e4540c2439fab876fb57974e002d6.ctex"]
 
 [params]
 

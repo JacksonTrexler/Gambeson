@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clr1ejfthqpae"
-path="res://.godot/imported/monster-part-1.png-2f97138585cd0ae2672743e392a94a05.ctex"
+uid="uid://d3li8l0xeracp"
+path="res://.godot/imported/unit-mountaineer.png-4867a0559d170d5abcb289c482e7ecbf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-part-1.png"
-dest_files=["res://.godot/imported/monster-part-1.png-2f97138585cd0ae2672743e392a94a05.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-mountaineer.png"
+dest_files=["res://.godot/imported/unit-mountaineer.png-4867a0559d170d5abcb289c482e7ecbf.ctex"]
 
 [params]
 
