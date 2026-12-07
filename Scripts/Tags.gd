@@ -171,6 +171,7 @@ const COLOR := {
 	&"brush": Color("#5f8a3a"),
 	&"sting": Color("#8fc95a"),
 	&"gravity": Color("#4a3a8e"),
+	&"pit": Color("#3a2a70"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
