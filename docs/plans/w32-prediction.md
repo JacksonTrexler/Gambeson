@@ -24,7 +24,7 @@ Goal (user): forecasts include dodge/dex armor "to the best of a predicting unit
 - `astral_test` runs 659 checks, was 884: its battle loop ends sooner (a check per unit per turn).
 
 ## Timing (busy_fight 15 30 lead n=2, M3, unit turn mean/p95/max ms, before -> after)
-15v15 24.1/69.4/84.9 -> 25.1/70.0/117.6; 30v30 33.1/91.7/159.3 -> 33.0/94.4/162.1. No measurable cost; outcome ok both (15v15 rounds 8 -> 9, 30v30 same). Judged reads are rationed and the cheap path skips dodge_stakes.
+15v15 24.1/69.4/84.9 -> 23.3/66.0/108.1; 30v30 33.1/91.7/159.3 -> 29.9/87.2/149.4 (a first run before the `_struck` key fix: 25.1/70.0/117.6 and 33.0/94.4/162.1). No cost, a few % faster at 30v30: rationed judged reads skip dodge_stakes. Outcome ok both (15v15 rounds 8 -> 9). Suite 13043 checks/1190 tests before -> 12834/1195, 0 failed.
 
 ## Undone
 - No HUD sign for the budget (no "guesses left" counter; a card row would need a `??` name). No dwell delay on hover.
