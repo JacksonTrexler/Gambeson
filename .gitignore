@@ -24,3 +24,4 @@ __pycache__/
 
 # Experimental agent side-orders are intentionally local-only
 /side-orders/
+/Assets/heads/
