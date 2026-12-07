@@ -813,19 +813,23 @@ func roll_initiative() -> Array[Faction]:
 		if u.faction and u.is_alive():
 			if u.faction not in rolls:
 				rolls[u.faction] = []
-			unit_rolls[u] = roundi(resolve(Check.check(0, 0)).d20 * (1.0 + u.stat(&"opening_ap")))  # a Dagger's edge counts here too
+			unit_rolls[u] = roundi(d20() * (1.0 + u.stat(&"opening_ap")))  # a Dagger's edge counts here too
 			rolls[u.faction].append(unit_rolls[u])
 	for f in lasting:
 		if f not in rolls:
 			rolls[f] = []  # in the order with nobody standing yet (the Meadows' demons)
 	for f in reserves:
 		for i in reserves[f]:
-			rolls[f].append(roundi(resolve(Check.check(0, 0)).d20))  # an army off screen rolls a d20 a head
+			rolls[f].append(roundi(d20()))  # an army off screen rolls a d20 a head
 	var o: Array[Faction] = []
 	o.assign(contest(rolls.keys(), [total]))
 	print("Initiative: ", ", ".join(o.map(func(f): return "%s %d" % [f.name, total(f)])))
 	initiative_rolled.emit(rolls)
 	return o
+
+
+func d20() -> float:  # one initiative die
+	return resolve(Check.check(0, 0)).d20
 
 
 func total(f: Faction) -> int:
