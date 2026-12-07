@@ -265,5 +265,5 @@ func _step(u: Unit, path: Array[Vector2i]) -> void:
 
 func objective(_f: Faction) -> String:
 	if phase == &"defend":
-		return "Hold against the Olent: %d / %d down" % [total - left(), total]
+		return "Hold against the Olent: %d / %d down" % [maxi(total - left(), 0), total]
 	return "The portals are open\nReach a material portal"

@@ -24,7 +24,7 @@ extends Resource
 
 @export_group("Incursion")  # the Olentian Incursion's two phases
 @export var army: Army  # the attackers (Armies/olent_vanguard.tres)
-@export var army_scale := 0.6  # their squads' budget against an army's own (Army.muster() scale)
+@export var army_scale := 0.8  # their squads' budget against an army's own (Army.muster() scale)
 @export var portals := 2  # material portals that open once the army is beaten
 @export var spread := 5  # tiles at least between two portals
 
