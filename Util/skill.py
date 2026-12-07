@@ -65,6 +65,16 @@ def check_names(problems):
             problems.append('Skills/%s.tres: the shown name "%s" is also on %s - a skill name is unique (rename one; its id and icon with it)' % (ids[0], n, ", ".join(ids[1:])))
 
 
+def check_name_shape(problems):
+    """docs/skill-design.md: rank is a field, never a numeral on the name; a name is a word or two, not a sentence."""
+    for sid, n in sorted(skill_names().items()):
+        bare = n.replace(" ??", "")
+        if re.search(r"\s(I|II|III|IV|V|VI|VII|VIII|IX|X)$", bare):
+            problems.append('Skills/%s.tres: the name "%s" ends in a rank numeral - rank is a field (docs/skill-design.md)' % (sid, n))
+        if len(bare.split()) > 5:
+            problems.append('Skills/%s.tres: the name "%s" is over five words (docs/skill-design.md)' % (sid, n))
+
+
 def check_refs(problems):
     for p in files(".", ".tres"):
         text = read(p)
@@ -463,7 +473,7 @@ def check_density(problems):  # Density's one rule (SkillTerms.density_why()) ag
 
 def check(_args=None):
     problems = []
-    for f in (check_refs, check_names, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words):
+    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words):
         f(problems)
     problems.extend(composition_problems())  # SkillRoot.includes: the trees a tree is composed of (role.py check too)
     for p in problems:
