@@ -27,7 +27,7 @@ import argparse, csv, os, re, shutil, struct, sys, tempfile, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = "Assets/sorted"
 HEX_NAME = re.compile(r"^[0-9a-f]{6}-(red|orange|yellow|green|cyan|blue|purple|pink|brown|gray|black|white)(-\d+)?\.png$")
-KEBAB_NAME = re.compile(r"^[a-z]+(-[a-z0-9]+)+\.png$")  # category-kind-descriptor.png
+KEBAB_NAME = re.compile(r"^[a-z]+(-[A-Za-z0-9]+)+\.png$")  # category-kind-descriptor.png
 PALETTE = {  # name: a typical RGB; nearest (redmean distance) wins
     "red": (200, 40, 40), "orange": (230, 140, 30), "yellow": (230, 210, 50), "green": (50, 160, 60),
     "cyan": (60, 200, 210), "blue": (50, 80, 200), "purple": (140, 60, 170), "pink": (240, 150, 190),
