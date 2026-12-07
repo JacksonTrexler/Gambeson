@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://socg1hf6klqc"
-path="res://.godot/imported/monster-void-robed-mage.png-49e3d680684992813f35bbb8e96baa4b.ctex"
+uid="uid://do26rkx76cv73"
+path="res://.godot/imported/unit-olent-shade-spear.png-9b6d6331b47555274f32719adef72701.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-robed-mage.png"
-dest_files=["res://.godot/imported/monster-void-robed-mage.png-49e3d680684992813f35bbb8e96baa4b.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-shade-spear.png"
+dest_files=["res://.godot/imported/unit-olent-shade-spear.png-9b6d6331b47555274f32719adef72701.ctex"]
 
 [params]
 

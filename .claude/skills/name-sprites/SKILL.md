@@ -26,3 +26,9 @@ Categories: unit-head, unit-body, monster, weapon, armor, shield, item, icon, ef
 - No ` ??` in a filename (names are paths). The `-auto` folder marks the names as AI-picked until a person reviews them; review is moving or renaming files into place.
 - `name` writes `names.csv.import` as a `keep` import: Godot would otherwise import the CSV as a translation (`*.translation` files beside it). `check` fails a committed names.csv without it.
 - `check` accepts the hex form or this kebab form in Assets/sorted.
+
+Unit or monster (the user, 2026-12-07; check each unit-* / monster-* pick against these):
+- Skin tone: take special care never to call a unit with a darker skin tone a monster.
+- Eyes: a sprite whose eyes are not bright yellow is probably fully sapient, so `unit-*`; bright yellow eyes lean `monster-*` (still look at the body: a biped is a unit first).
+- Void: void sprites trend monstrous, but many are standard biped units whose humanoid faction is Olent: name those `unit-olent-<kind>` (`unit-olent-knight-sword`). Winged, floating, many-eyed or shapeless ones stay `monster-void-*`.
+- A name the user gave never changes, even if it breaks these rules (e.g. `monster-void-halfling`).

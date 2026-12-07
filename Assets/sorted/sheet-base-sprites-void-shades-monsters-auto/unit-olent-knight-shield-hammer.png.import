@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmj6jmsjyq0lu"
-path="res://.godot/imported/monster-void-robed-mage-staff.png-7449feb64d5a9714676a3adbbecae124.ctex"
+uid="uid://ys1pw7fq43rf"
+path="res://.godot/imported/unit-olent-knight-shield-hammer.png-0403f6fd30dec4e5c89de32f96a525a8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-robed-mage-staff.png"
-dest_files=["res://.godot/imported/monster-void-robed-mage-staff.png-7449feb64d5a9714676a3adbbecae124.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-knight-shield-hammer.png"
+dest_files=["res://.godot/imported/unit-olent-knight-shield-hammer.png-0403f6fd30dec4e5c89de32f96a525a8.ctex"]
 
 [params]
 

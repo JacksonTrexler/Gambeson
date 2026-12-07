@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://do26rkx76cv73"
-path="res://.godot/imported/monster-void-shade-spear.png-e52ecd85000d74be5fe17125d35a4461.ctex"
+uid="uid://uaxjcgeclewh"
+path="res://.godot/imported/unit-cultist-red-blade.png-bd9b8b4f5f129fb0b3ddb9f2c818de4d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-shade-spear.png"
-dest_files=["res://.godot/imported/monster-void-shade-spear.png-e52ecd85000d74be5fe17125d35a4461.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-cultist-red-blade.png"
+dest_files=["res://.godot/imported/unit-cultist-red-blade.png-bd9b8b4f5f129fb0b3ddb9f2c818de4d.ctex"]
 
 [params]
 

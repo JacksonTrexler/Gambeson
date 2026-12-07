@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxwpqocwuq7cs"
-path="res://.godot/imported/monster-void-shade-blue.png-f122e6c0e15cb62b4112b40a80f33f42.ctex"
+uid="uid://dsp4x0rvp8r1t"
+path="res://.godot/imported/unit-brawler-brown-spear.png-1ac54f29f4dbdc72e8aa0d16caac9c4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-shade-blue.png"
-dest_files=["res://.godot/imported/monster-void-shade-blue.png-f122e6c0e15cb62b4112b40a80f33f42.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-brawler-brown-spear.png"
+dest_files=["res://.godot/imported/unit-brawler-brown-spear.png-1ac54f29f4dbdc72e8aa0d16caac9c4a.ctex"]
 
 [params]
 

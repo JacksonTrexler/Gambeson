@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfxprj3udfv6m"
-path="res://.godot/imported/monster-soldier-gray-helm.png-1fc4c67179092d898a61159157d599ea.ctex"
+uid="uid://cxwpqocwuq7cs"
+path="res://.godot/imported/unit-olent-shade-blue.png-723a43955ffa4033254e7d51c03c3193.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-soldier-gray-helm.png"
-dest_files=["res://.godot/imported/monster-soldier-gray-helm.png-1fc4c67179092d898a61159157d599ea.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-shade-blue.png"
+dest_files=["res://.godot/imported/unit-olent-shade-blue.png-723a43955ffa4033254e7d51c03c3193.ctex"]
 
 [params]
 

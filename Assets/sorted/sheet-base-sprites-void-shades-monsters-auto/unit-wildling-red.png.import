@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ys1pw7fq43rf"
-path="res://.godot/imported/monster-void-knight-shield-hammer.png-908d3455a70e95e8bdfa3f1faa7c1ee5.ctex"
+uid="uid://dqcemi5rwpg55"
+path="res://.godot/imported/unit-wildling-red.png-786d0bd9267c908ec5e3a9c047170863.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-knight-shield-hammer.png"
-dest_files=["res://.godot/imported/monster-void-knight-shield-hammer.png-908d3455a70e95e8bdfa3f1faa7c1ee5.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-wildling-red.png"
+dest_files=["res://.godot/imported/unit-wildling-red.png-786d0bd9267c908ec5e3a9c047170863.ctex"]
 
 [params]
 

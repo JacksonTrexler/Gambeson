@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd7sl88jiuydp"
-path="res://.godot/imported/monster-void-knight-sword.png-0f894e645a7156f7b1fadcd53e403f49.ctex"
+uid="uid://wb4ylrxqfou2"
+path="res://.godot/imported/unit-archer-brown-bow.png-9f9cd04b0bbeff628306a699fc514dc6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-knight-sword.png"
-dest_files=["res://.godot/imported/monster-void-knight-sword.png-0f894e645a7156f7b1fadcd53e403f49.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-archer-brown-bow.png"
+dest_files=["res://.godot/imported/unit-archer-brown-bow.png-9f9cd04b0bbeff628306a699fc514dc6.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsp4x0rvp8r1t"
-path="res://.godot/imported/monster-brawler-brown-spear.png-c57618453eca2d1683f629fe33281907.ctex"
+uid="uid://bmj6jmsjyq0lu"
+path="res://.godot/imported/unit-olent-robed-mage-staff.png-e8015cb2099e7f6daf4747d80273e4cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-brawler-brown-spear.png"
-dest_files=["res://.godot/imported/monster-brawler-brown-spear.png-c57618453eca2d1683f629fe33281907.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-robed-mage-staff.png"
+dest_files=["res://.godot/imported/unit-olent-robed-mage-staff.png-e8015cb2099e7f6daf4747d80273e4cc.ctex"]
 
 [params]
 

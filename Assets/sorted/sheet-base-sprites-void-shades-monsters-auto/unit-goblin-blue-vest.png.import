@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddmqdyyt0yn5g"
-path="res://.godot/imported/monster-void-shade-shield.png-dd8dd4aeb6e43dec9169cecfb0b2cba9.ctex"
+uid="uid://qil8w5o4jk0g"
+path="res://.godot/imported/unit-goblin-blue-vest.png-f4548587cb0dc11bdfe046088e91d3c4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-shade-shield.png"
-dest_files=["res://.godot/imported/monster-void-shade-shield.png-dd8dd4aeb6e43dec9169cecfb0b2cba9.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-goblin-blue-vest.png"
+dest_files=["res://.godot/imported/unit-goblin-blue-vest.png-f4548587cb0dc11bdfe046088e91d3c4.ctex"]
 
 [params]
 

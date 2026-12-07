@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://70xsc85jiixk"
-path="res://.godot/imported/monster-dryad-green.png-9edaad664d8938c954f02b8da7396f7d.ctex"
+uid="uid://socg1hf6klqc"
+path="res://.godot/imported/unit-olent-robed-mage.png-a6acbb18f3f4186b133e8663d3671567.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-dryad-green.png"
-dest_files=["res://.godot/imported/monster-dryad-green.png-9edaad664d8938c954f02b8da7396f7d.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-robed-mage.png"
+dest_files=["res://.godot/imported/unit-olent-robed-mage.png-a6acbb18f3f4186b133e8663d3671567.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://i1wqo4n2ebov"
-path="res://.godot/imported/monster-void-knight-purple-shield.png-0b88f478879ac37f15f21e61127ca6ca.ctex"
+uid="uid://70xsc85jiixk"
+path="res://.godot/imported/unit-dryad-green.png-617cd3bff261e9f933a3e86147d45d7c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-void-knight-purple-shield.png"
-dest_files=["res://.godot/imported/monster-void-knight-purple-shield.png-0b88f478879ac37f15f21e61127ca6ca.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-dryad-green.png"
+dest_files=["res://.godot/imported/unit-dryad-green.png-617cd3bff261e9f933a3e86147d45d7c.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://uaxjcgeclewh"
-path="res://.godot/imported/monster-cultist-red-blade.png-cb5064e3db81f05f243999477cac91db.ctex"
+uid="uid://i1wqo4n2ebov"
+path="res://.godot/imported/unit-olent-knight-purple-shield.png-1e225390f93d279a36c5a587761b09f4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-cultist-red-blade.png"
-dest_files=["res://.godot/imported/monster-cultist-red-blade.png-cb5064e3db81f05f243999477cac91db.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-knight-purple-shield.png"
+dest_files=["res://.godot/imported/unit-olent-knight-purple-shield.png-1e225390f93d279a36c5a587761b09f4.ctex"]
 
 [params]
 

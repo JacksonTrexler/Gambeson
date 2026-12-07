@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqcemi5rwpg55"
-path="res://.godot/imported/monster-wildling-red.png-76d65c9d194689980354114633501137.ctex"
+uid="uid://ddmqdyyt0yn5g"
+path="res://.godot/imported/unit-olent-shade-shield.png-5ad4625c7621800280fc58254f1fe5ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/monster-wildling-red.png"
-dest_files=["res://.godot/imported/monster-wildling-red.png-76d65c9d194689980354114633501137.ctex"]
+source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-shade-shield.png"
+dest_files=["res://.godot/imported/unit-olent-shade-shield.png-5ad4625c7621800280fc58254f1fe5ce.ctex"]
 
 [params]
 
