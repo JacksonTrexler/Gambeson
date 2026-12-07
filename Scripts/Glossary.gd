@@ -188,6 +188,7 @@ const TERMS := {
 	&"boon": ["Boon ??", &"condition", "Rank added to a beneficial skill used on its holder, if the skill carries one of the tags it names (Dark Form: dark support)."],
 	&"dex_lost": ["Dex armor lost ??", &"condition", "The share of the dex part of its armor that stops counting while it lasts, 1 being all of it. Lurch puts it on; a unit that cannot Evade suffers it as well (Dex-dodge)."],
 	&"predator": ["Predator", &"condition", "Hunts what it can overcome and seeks the fight: a challenge-seeking trait. A band with one is likelier to come at a luckless party (spawn luck)."],
+	&"brush": ["Brush", &"ground", "Thick growth that hides what stands in it: it blocks sight from beyond it, drags at whoever wades through, adds to concealment, and a unit that rests in it tries to hide."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

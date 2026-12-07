@@ -236,6 +236,7 @@ var marks: Dictionary[Vector2i, Array] = {}  # cell -> the Marks laid on it, old
 var objectives: Array[Callable] = []  # what a map asks of the player's side besides the last foe standing: each takes the side's Faction and returns its status text ("" for none; lines split on \n). The HUD's objective panel lists them (Meadows adds its kill tally)
 @export var lasting: Array[Faction] = []  # sides that stay in the fight with nobody standing (the Meadows' demons, who keep coming): the battle doesn't end for want of them
 @export var sight := true  # units perceive only within their wisdom total in tiles, and make out appearances within half that, the range shared across their side (in_range(); Perception.unit()). Off: no limit
+var screens := false  # some ground here is brush (set by paint() and the Meadows as it makes some): in_range() walks the line between eyes and target only then (screened())
 var sighted_when: Dictionary[Faction, Dictionary] = {}  # side -> {foe: {since: turns_begun then, moves: its movement as read, 0 unread}}: how stale a sighting is, and how far the foe could have got since (AI.clues())
 var attacks: Dictionary[Faction, Array] = {}  # side -> [{tiles: where an attacker it couldn't place could have struck from, since}] (_note_attack())
 var swept: Dictionary[Faction, Dictionary] = {}  # side -> {tile: turns_begun when one of its units last searched it} (search())
@@ -5307,6 +5308,7 @@ func end_turn() -> void:
 		var rested := u.activity() == &"rest"
 		if rested:
 			_chant(u)
+			lie_low(u)
 			if u.devotions().any(func(vow: SkillTab): return vow.satisfied_by == &"rest_whole") and u.hp >= u.max_hp:
 				u.gain(&"patron", 1)  # Hogel: resting whole
 		u.recover()
@@ -5538,18 +5540,34 @@ func in_range(o: Unit, t: Unit) -> int:
 	var eyes := _eyes(o)
 	for e: Array in eyes[0]:
 		var d: float = e[0].distance_to(at)
+		if d > e[1] + 0.0001 or (screens and screened(Vector2i(e[0]), t.cell)):
+			continue
 		if d <= e[1] / 2.0 + 0.0001:
 			return 2
-		if d <= e[1] + 0.0001:
-			best = 1
+		best = 1
 	if not eyes[1]:  # o stands outside its side's list (an unplaced one, or a faction of none)
 		var d := Vector2(o.cell).distance_to(at)
 		var reach := perception_range(o)
-		if d <= reach / 2.0 + 0.0001:
-			return 2
-		if d <= reach + 0.0001:
+		if d <= reach + 0.0001 and not (screens and screened(o.cell, t.cell)):
+			if d <= reach / 2.0 + 0.0001:
+				return 2
 			best = 1
 	return best
+
+
+# Whether brush (the tag: reeds) stands between a and b - LocaleTuning.screen_tiles of its tiles on the straight line, not
+# counting either end - so neither makes out the other beyond it, whatever the distance (in_range()). The one line of sight the game has.
+func screened(a: Vector2i, b: Vector2i) -> bool:
+	var n := ceili(Vector2(a).distance_to(Vector2(b)) - 0.0001)
+	var need := LocaleTuning.tuning().screen_tiles
+	var got := 0
+	for k in range(1, n):
+		var c := Vector2i(Vector2(a).lerp(Vector2(b), float(k) / n).round())
+		if c != a and c != b and &"brush" in terrain(c).tags:
+			got += 1
+			if got >= need:
+				return true
+	return false
 
 
 # o's side's eyes for in_range(): [[cell as Vector2, perception range] of each member, whether o is among them].
@@ -5729,6 +5747,7 @@ static func rift_difficulty(rank: int) -> float:
 # Paints terrain t onto c: a tile of the map's tile set that carries it, made at run time if there's
 # none - from its own art (Terrain.look), else the placeholder tinted.
 func paint(c: Vector2i, t: Terrain, tint := Color.WHITE) -> void:
+	screens = screens or &"brush" in t.tags
 	var ts := map.tile_set
 	for n in ts.get_source_count():
 		var id := ts.get_source_id(n)
@@ -7107,6 +7126,35 @@ func _chant(u: Unit) -> void:
 		u.chant_gains = maxi(u.chant_gains, r)
 		u.chant_up = true
 		chanted.emit(u, r)
+
+
+# A unit that rests on brush (the tag: reeds) tries to hide, as if it had cast Hide there for free (LocaleTuning.lie_low, at its own rank in
+# it or lie_low_rank): rolled against those watching it, which may see through it, its trail scattered and those who saw it
+# step into cover noting it (cast(), investigated). Resting turn's end (end_turn()).
+func lie_low(u: Unit) -> void:
+	var hide := LocaleTuning.tuning().lie_low
+	if hide == null or not u.is_alive() or &"brush" not in terrain(u.cell).tags:
+		return
+	var r := maxi(u.rank(hide), LocaleTuning.tuning().lie_low_rank)
+	var ri := u.mods(hide).irank(r, &"rank_impact")
+	var eyes := watchers(u)
+	var sights := _sightings(u)
+	var g := resolve(guise(u, hide, u, ri, covered(u.cell)))
+	var seen := _evaluate(u, hide, g.d20, g.total)
+	for e in hide.effects:
+		var n := e.turns if e.turns else hide.lasts(r, u)
+		var a := u.afflict(e, n, ri if e.per_rank else r)
+		a.total = n
+		a.fades = hide.fades
+		a.until_move = hide.until_move
+		a.skill = hide
+		a.by = u
+		a.since = turns_begun
+		a.roll = g.total
+		a.evaluated = seen
+	investigate(u, hide, eyes, g.total)
+	_scatter(u, g.total)
+	_vanish(u, sights)
 
 
 # --- Last stands, Level Down and Death
