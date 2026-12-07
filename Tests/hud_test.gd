@@ -1175,7 +1175,7 @@ func test_a_lied_defense_is_believed() -> void:
 	var lie := maxi(Perception.MIRROR - truth, 0)
 	ok(r.twist == 1.0 and lie != truth and r.defense == lie, "the read has the mirrored Defense (%s, true %d)" % [r.defense, truth])
 	var chance := AI._chance(v(1), strike, r, b, v(3))
-	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, true)) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
+	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, v(1))) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
 	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]).begins_with("%d " % lie)), "the card shows it")
 	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 - %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
 	h.free()
@@ -1573,7 +1573,7 @@ func test_facing_in_the_glow() -> void:
 
 
 # "Will consume": a planned walk drains its movement off the bars and, for a known trap on the way, its
-# estimated damage off HP - while the unit has foresight left (int mod a turn, spent only by acting on an
+# estimated damage off HP - while the unit has foresight left (its move guesses a turn, spent only by acting on an
 # estimate). Out of it, or at +0, HP gets a flashing "?" instead; below 0, nothing: it plans as if safe.
 func test_will_consume() -> void:
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
@@ -1622,7 +1622,7 @@ func test_forecast_fire_and_wounds() -> void:
 	var walk := {path = [Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4)], costs = [1.0, 1.0, 1.0]}
 	var d := h.drain({kind = &"walk", unit = v(1), walk = walk})
 	ok(is_equal_approx(d.get(&"hp", 0.0), here.hp + fire.hp) and d.get(&"ap") == 2.0 and d.estimated and d.move == 3.0, "the walk sums fire and the trap through the one estimate (%s)" % d)
-	h.foresight_used[v(1)] = 1  # none left
+	b.prediction.guess(v(1), Prediction.MOVE, &"another walk")  # its one guess a turn gone
 	d = h.drain({kind = &"walk", unit = v(1), walk = walk})
 	ok(not d.has(&"hp") and not d.has(&"ap") and &"hp" in d.unsure and &"ap" in d.unsure and d.move == 3.0, "out of foresight: a ? on each pool they'd take, no numbers (%s)" % d)
 	h.free()
@@ -1633,12 +1633,12 @@ func test_foresight_stat() -> void:
 	var u := v(1)
 	u.intelligence = 10  # +0
 	var h := await hud(u)
-	ok(u.stat(&"foresight") == 0.0 and h.foresight_allowance(u) == 0 and h.foresight(u) == 0, "the base is the int mod")
+	ok(u.stat(&"foresight") == 0.0 and h.foresight_allowance(u) == 0 and h.foresight(u) == 1, "the gate is the int mod; the guesses a turn, the move budget's floor of 1")
 	u.afflict(effect("foresight", 2.0), 9)
-	ok(h.foresight_allowance(u) == 2 and h.foresight(u) == 2, "an effect raises the allowance")
-	h.foresight_used[u] = 1
-	ok(h.foresight(u) == 1, "and what it has acted on comes off")
-	u.intelligence = 6  # -2: the stat lifts it to 0, not below
+	ok(h.foresight_allowance(u) == 2 and h.foresight(u) == 3, "an effect raises both")
+	b.prediction.guess(u, Prediction.MOVE, &"a walk", 2)
+	ok(h.foresight(u) == 2, "and what it has acted on comes off")
+	u.intelligence = 6  # -2: the stat lifts the gate to 0, not below
 	ok(h.foresight_allowance(u) == 0, "added to the int mod, so it can lift a negative one")
 	h.free()
 

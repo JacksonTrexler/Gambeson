@@ -47,6 +47,8 @@ func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
 	var broke := {}
 	var turns := 0
 	peak = {}
+	b.driven.connect(func(u: Unit, _by: Unit, _tags: Array[StringName], _went: int, _hit: bool):  # a shove or a pull walks it by force, and what that costs counts as moved: it may take it past its movement
+		peak[u] = maxf(peak.get(u, u.stat(&"movement")), u.moved))
 	while b.phase == Battle.Phase.TURNS and turns < max_turns:
 		for other in b.units.values():
 			if other.faction != b.turn:

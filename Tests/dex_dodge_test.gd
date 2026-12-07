@@ -97,9 +97,9 @@ func test_limbo_and_blade_dance() -> void:
 func test_forecast_reads_the_dodge() -> void:
 	var atk: Skill = load("res://Skills/strike.tres")
 	ready(16)
-	var open := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	var open := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, v(1))[0]
 	v(3).ap.clear()
-	var stuck := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	var stuck := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, v(1))[0]
 	var old := Battle.attack_odds(v(1), atk, v(3), b)[0]  # (the AI's unaware odds)
 	ok(stuck > old + 0.01, "no move AP: the dex part stops counting, hits %.2f > %.2f" % [stuck, old])
 	ok(open >= old and open < stuck, "room to Evade: between (%.2f)" % open)
@@ -108,7 +108,7 @@ func test_forecast_reads_the_dodge() -> void:
 	tune.read_curve = 1.0
 	v(1).intelligence = 3; v(1).wisdom = 3; v(1).charisma = 3
 	v(1).refresh()
-	var blind := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, true)[0]
+	var blind := Battle.attack_odds(v(1), atk, v(3), b, -1, 0, 0, -1, v(1))[0]
 	tune.read_curve = was
 	ok(blind < stuck - 0.01 and blind >= old - 0.001, "a poor judge reads less of it (%.2f, %.2f, %.2f)" % [old, blind, stuck])
 
@@ -119,10 +119,10 @@ func test_ai_reads_the_dodge() -> void:
 	var atk: Skill = load("res://Skills/strike.tres")
 	ready(16)
 	v(3).ap.clear()
-	var seen := Battle.hit_chance(v(1), atk, v(3), b, -1, true)
+	var seen := Battle.hit_chance(v(1), atk, v(3), b, -1, v(1))
 	var old := Battle.hit_chance(v(1), atk, v(3), b)
 	ok(seen > old + 0.01, "the setup has a dodge to read (%.2f > %.2f)" % [seen, old])
-	ok(is_equal_approx(AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3)), Battle.hit_chance(v(1), atk, v(3), b, b.read(v(1), v(3)).believed(AI.GUESS_DEFENSE), true)), "the AI's chance is the judged forecast")
+	ok(is_equal_approx(AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3)), Battle.hit_chance(v(1), atk, v(3), b, b.read(v(1), v(3)).believed(AI.GUESS_DEFENSE), v(1))), "the AI's chance is the judged forecast")
 	v(1).intelligence = 3; v(1).wisdom = 3; v(1).charisma = 3
 	v(1).refresh()
 	var poor := AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3))

@@ -808,6 +808,7 @@ func test_warm_read_answers_as_before() -> void:
 # A foe's Opportunist (Behaviour.strikes(): its first active at a walker that ends beside it) is priced into a walk (AI._struck(): the
 # expected blow x STRUCK, tiles of walking), as _approach() plans it: with the Siren read, it closes on its target from a tile her first active doesn't reach.
 func test_approach_weighs_opportunist() -> void:
+	Battle.dex_dodges = false  # (this rule is the walk's price: the blow's odds are not the dodge's, which now cuts a threat's average below the price's rounding: dex_dodge_test)
 	var siren: Unit = b.get_node("Units/Siren")
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 3)})
 	siren.faction = nemes
@@ -862,6 +863,7 @@ func test_approach_weighs_opportunist() -> void:
 	ok(not AI._line_up(b, v(1), AI.reads_from({v(3): b.read(v(1), v(3)), v(4): b.read(v(1), v(4)), siren: b.read(v(1), siren)}), log) and v(1).cell == Vector2i(4, 4), "lining up, it stays out of her reach rather than take her blow for the slam (%s)" % [v(1).cell])
 	ok(AI._line_up(b, v(1), AI.reads_from({v(3): b.read(v(1), v(3)), v(4): b.read(v(1), v(4))}), log) and v(1).cell == Vector2i(5, 3), "not reading her, it takes the tile (%s)" % [v(1).cell])
 	siren.faction = lancin
+	Battle.dex_dodges = true
 
 
 # A calm follower of a skilled leader drills (AI._calm(), _drill()): no preferences weighed, so a stoic one

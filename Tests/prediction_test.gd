@@ -1,0 +1,90 @@
+extends Test
+
+# The prediction budget (Prediction, Tuning/prediction.tres; docs/plans/w32-prediction.md, F147/F148): a unit guesses what an action would
+# do ceil(wis mod and the action's stat mod, halved each) times a turn, once per (action, target, cell), and past it the HUD shows the
+# forecast unknown and the AI reads the cheap estimate. One rule per test.
+
+var atk: Skill = load("res://Skills/strike.tres")
+
+
+# v(3) a dodger with no move AP left (its Evade is impossible: the dodge reading shows in every viewer's odds), v(1) its foe.
+func ready() -> void:
+	v(3).learned.clear()
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	for u in [v(1), v(3)]:
+		u.wisdom = 10
+		u.strength = 10
+		u.dexterity = 10 if u == v(1) else 16
+		u.refresh()
+	v(3).ap.clear()
+
+
+# What a turn's guesses are: the half of wis mod and of the action's stat mod each, rounded up, never below the floor (a knob).
+func test_budget() -> void:
+	ready()
+	var u := v(1)
+	ok(Prediction.kind_of(atk) == &"strength" and Prediction.kind_of(null) == Prediction.MOVE, "an action's kind is its stat, a walk's is move")
+	ok(Prediction.budget(u, &"strength") == 1, "mods 0 and 0: the floor of 1")
+	u.wisdom = 14; u.strength = 16; u.dexterity = 12  # +2, +3, +1
+	ok(Prediction.budget(u, &"strength") == 3 and Prediction.budget(u, Prediction.MOVE) == 2, "(2+3)/2 rounds up to 3; a move runs on dex: (2+1)/2 to 2")
+	var tune := PredictionTuning.current()
+	tune.least = 4
+	ok(Prediction.budget(u, &"strength") == 4, "the floor is a knob")
+	tune.least = 1
+	tune.wis_weight = 0.0
+	ok(Prediction.budget(u, &"strength") == 2, "and so are the weights: the stat alone, 3 x 0.5")
+	tune.wis_weight = 0.5
+
+
+# A guess is spent once per distinct key and kind, and comes back when the unit's rounds move on.
+func test_guess_is_spent_once_a_turn() -> void:
+	ready()
+	var u := v(1)
+	u.wisdom = 14; u.strength = 12; u.refresh()  # (2 + 1) / 2: two a turn
+	var p := b.prediction
+	ok(p.guess(u, &"strength", &"a") and p.guess(u, &"strength", &"b") and not p.guess(u, &"strength", &"c"), "two guesses, the third is refused")
+	ok(p.guess(u, &"strength", &"a") and p.left(u, &"strength") == 0 and not p.guess(u, &"strength", &"c"), "thinking again of one it made is free; still none for a new one")
+	ok(p.guess(u, Prediction.MOVE, &"c"), "each kind has its own")
+	u.rounds += 1
+	ok(p.guess(u, &"strength", &"c"), "a new turn, a new budget")
+
+
+# Past its guesses a unit reads the cheap odds, without the dodge; one it can still make is the judged forecast (the HUD's and the AI's).
+func test_hit_past_the_budget_is_the_cheap_estimate() -> void:
+	ready()
+	var judged := Battle.hit_chance(v(1), atk, v(3), b, -1, v(1))
+	var cheap := Battle.hit_chance(v(1), atk, v(3), b)
+	ok(judged > cheap + 0.01, "(setup) the dodge shows in the judged odds (%.2f > %.2f)" % [judged, cheap])
+	ok(is_equal_approx(b.prediction.hit(v(1), v(1), atk, v(3), b), judged), "with a guess: judged")
+	ok(is_equal_approx(b.prediction.hit(v(1), v(1), atk, v(3), b), judged), "and again, free")
+	v(1).rounds += 1
+	b.prediction.guess(v(1), &"strength", &"spent elsewhere")
+	ok(is_equal_approx(b.prediction.hit(v(1), v(1), atk, v(3), b), cheap), "its one guess gone: the cheap estimate")
+	ok(is_equal_approx(AI._chance(v(1), atk, b.read(v(1), v(3)), b, v(3)), Battle.hit_chance(v(1), atk, v(3), b, b.read(v(1), v(3)).believed(AI.GUESS_DEFENSE))), "the AI's own odds follow it")
+
+
+# A threat is weighed through the same path (AI._blow(): a foe's blow on u, as u judges it, reading its own dodge whole).
+func test_threat_reads_its_own_dodge() -> void:
+	ready()
+	sharp(v(3))  # it makes out its foe's skills
+	var r := b.read(v(3), v(1))
+	ok(atk in r.skills, "(setup) it reads Strike")
+	var avg := float(Battle.damage_range(v(1), atk, v(3), b).get("avg", 0.0))
+	var blow := AI._blow(b, v(3), r, v(1))
+	ok(is_equal_approx(blow, avg * Battle.hit_chance(v(1), atk, v(3), b, -1, v(3))) and blow > avg * Battle.hit_chance(v(1), atk, v(3), b) + 0.01, "a foe's blow on a unit that cannot Evade: the dodge it cannot make counts (%.2f)" % blow)
+	v(3).rounds += 1
+	b.prediction.guess(v(3), &"strength", &"spent elsewhere")
+	ok(is_equal_approx(AI._blow(b, v(3), r, v(1)), avg * Battle.hit_chance(v(1), atk, v(3), b)), "past its guesses: the cheap estimate")
+
+
+# The HUD's forecast of the hovered attack: judged while a guess is left (re-hovering is free), unknown and no damage span past it.
+func test_hud_forecast_past_the_budget() -> void:
+	ready()
+	var h := await hud(v(1))
+	h._refresh()
+	var it := {kind = &"use", unit = v(1), skill = atk, target = v(3), ready = true}
+	ok(h.odds(it) != &"unknown" and not h._hurt(it).is_empty() and h.odds(it) != &"unknown", "hovered: its chance and its span, once spent")
+	v(1).rounds += 1
+	b.prediction.guess(v(1), &"strength", &"spent elsewhere")
+	ok(h.odds(it) == &"unknown" and h._hurt(it).is_empty(), "no guess left: its brackets waver, no span")
+	h.free()

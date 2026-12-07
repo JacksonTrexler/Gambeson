@@ -22,7 +22,7 @@ func reprisal(r: Reaction, holder: Unit, rank: int) -> float:
 	var best := 0.0
 	for s in holder.foe_actives():
 		var d := Battle.damage_range(holder, s, r.by, r.battle)
-		best = maxf(best, Battle.hit_chance(holder, s, r.by, r.battle) * float(d.get("avg", 0.0)))
+		best = maxf(best, r.battle.prediction.hit(holder, holder, s, r.by, r.battle) * float(d.get("avg", 0.0)))
 	return best * holder_rank(holder, rank)
 
 

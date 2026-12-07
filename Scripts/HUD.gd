@@ -89,7 +89,6 @@ var hovered := {}  # what a click on the hovered tile means (intent())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
 var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes} (notes: what rides on a hit, Battle.foresee())
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
-var foresight_used: Dictionary[Unit, int] = {}  # hazard estimates each unit has acted on this turn (foresight())
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
 var dubious: Dictionary[Vector2i, String] = {}  # tiles where something is only suspected, and the hint
@@ -1506,15 +1505,21 @@ func _use_intent(it: Dictionary, s: Skill, t: Unit, force := false) -> Dictionar
 	return _walk_to(it, &"use", a.dest, false)
 
 
-# How many hazard estimates u can make a turn (Battle.foresight_allowance(): its int mod and its
-# foresight stat). Below 0 it doesn't even know what it doesn't know (drain(): no "?").
+# Whether u thinks about hazards at all (Battle.foresight_allowance(): its int mod and its foresight stat). Below 0 it doesn't
+# even know what it doesn't know (drain(): no "?").
 func foresight_allowance(u: Unit) -> int:
 	return battle.foresight_allowance(u)
 
 
-# How many it has left this turn: its allowance, less those it acted on (foresight_used).
+# How many hazard estimates it has left this turn: its move guesses (Prediction.budget(): wis and dex mods) and its foresight stat,
+# less the walks it acted on (Prediction: one each).
 func foresight(u: Unit) -> int:
-	return foresight_allowance(u) - foresight_used.get(u, 0)
+	return battle.prediction.left(u, Prediction.MOVE, roundi(u.stat(&"foresight")))
+
+
+# The key of u's guess at a walk ending at c (acting on it spends one, once).
+static func _walk_key(u: Unit, c: Vector2i) -> Array:
+	return [u.cell, c]
 
 
 # What stepping onto c would cost u that the player's side can foresee, by pool (&"hp", &"ap"): the
@@ -1541,7 +1546,7 @@ func drain(it: Dictionary) -> Dictionary:
 	if not w.is_empty() and not w.path.is_empty():
 		d[&"move"] = w.costs.reduce(func(sum, x): return sum + x, 0.0)
 		if foresight_allowance(u) >= 0:  # below 0 it plans as if the way were safe
-			var ahead := foresight(u) > 0
+			var ahead := foresight(u) > 0 or battle.prediction.can(u, Prediction.MOVE, _walk_key(u, w.path[-1]), roundi(u.stat(&"foresight")))
 			for i in w.path.size():
 				var owed := hazard(u, w.path[i], i + 1, i == w.path.size() - 1)  # (the nth tile: its own per_tile tolls, and Meander's passing by; the last: what ending a turn there puts on it)
 				for key in owed:
@@ -1575,7 +1580,7 @@ func _hurt(it: Dictionary) -> Dictionary:
 	var u: Unit = it.get("unit")
 	if it.get("kind") != &"use" or not it.ready or not (t is Unit) or t == u or not s or not s.for_foes() or not foe(t):
 		return {}
-	if not known(t) and view(t).hp == null:
+	if (not known(t) and view(t).hp == null) or not _guessed(it):
 		return {}
 	var d := Battle.damage_range(u, s, t, battle)  # as Battle.cast() deals it: through its modifiers
 	var more := battle.foresee(u, s, t)  # what its behaviours add (Kick's trap), and say of what rides on it
@@ -1597,6 +1602,12 @@ func _aspect(it: Dictionary) -> Dictionary:
 	return {} if side == &"front" else {unit = t, side = side}
 
 
+# Whether the unit has a guess at the hovered attack's forecast (Prediction): one a turn is spent per skill on a target where it
+# stands; past its budget the forecast stays unknown (odds(), _hurt()).
+func _guessed(it: Dictionary) -> bool:
+	return battle.prediction.eyes(it.unit, it.unit, it.skill, it.target) != null
+
+
 # How likely the hovered attack is to land, as the target's brackets show it: &"likely" (solid),
 # &"even" (broken), &"unlikely" (faint), &"unknown" (its Defense can't be made out: wavering), or &""
 # (not an attack roll). A skill whose check stands in place of the roll (a save, a drag) shows the chance
@@ -1606,9 +1617,9 @@ func odds(it: Dictionary) -> StringName:
 	var s: Skill = it.get("skill")
 	if it.get("kind") != &"use" or not (t is Unit) or not s or not (s.attacks() or _contests(s)) or not foe(t):
 		return &""
-	if not _defense_shows(t):
+	if not _defense_shows(t) or not _guessed(it):
 		return &"unknown"
-	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed(), true)
+	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed(), it.unit)
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
 
 
@@ -1675,7 +1686,7 @@ func _run(it: Dictionary) -> void:
 	var u: Unit = it.unit
 	var s: Skill = it.skill
 	if it.kind in [&"walk", &"use", &"strike_at", &"command_walk"] and drain(it).get("estimated", false):
-		foresight_used[u] = foresight_used.get(u, 0) + 1  # it acted on a hazard estimate: one of its turn's spent
+		battle.prediction.guess(u, Prediction.MOVE, _walk_key(u, it.get("dest", u.cell)), roundi(u.stat(&"foresight")))  # it acted on a hazard estimate: one of its turn's guesses spent
 	match it.kind:
 		&"study":
 			_study(it.cell)
@@ -2104,7 +2115,6 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 	_transition(now, mine)
 	if mine:
 		command.new_turn()
-		foresight_used.clear()
 		select(command.leader)
 		clock = turn_seconds() + (TRANSITION if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
 		clock_on = true
@@ -3663,8 +3673,8 @@ func _tip_text() -> String:
 		return ""
 	var line := _unit_line(u)
 	if show_odds and odds(it) not in [&"", &"unknown"]:
-		line += "\n%d%% to %s" % [roundi(Battle.hit_chance(it.unit, it.skill, u, battle, view(u).believed(), true) * 100.0), "win" if _contests(it.skill) else "hit"]
-		var glance := Battle.attack_odds(it.unit, it.skill, u, battle, view(u).believed(), 0, 0, -1, true)[2] if it.skill.attacks() and not _contests(it.skill) else 0.0
+		line += "\n%d%% to %s" % [roundi(Battle.hit_chance(it.unit, it.skill, u, battle, view(u).believed(), it.unit) * 100.0), "win" if _contests(it.skill) else "hit"]
+		var glance := Battle.attack_odds(it.unit, it.skill, u, battle, view(u).believed(), 0, 0, -1, it.unit)[2] if it.skill.attacks() and not _contests(it.skill) else 0.0
 		if glance >= 0.005:
 			line += " (%d%% a glance)" % roundi(glance * 100.0)
 	var seen := _seen(it, u)

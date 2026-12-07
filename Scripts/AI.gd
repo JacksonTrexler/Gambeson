@@ -884,7 +884,7 @@ static func _defend(b: Battle, u: Unit, log: Array[String]) -> void:
 # GUESS_DEFENSE where u can't make it out (Read.defense: its armor doesn't show). A lie about it (Perception._lie())
 # is believed, as the HUD's odds believe it.
 static func _chance(u: Unit, s: Skill, r: Read, b: Battle, t: Unit) -> float:
-	return Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE), true)
+	return b.prediction.hit(u, u, s, t, b, r.believed(GUESS_DEFENSE))
 
 
 # Perceived worth of using a hostile skill on a unit read as `r`. Given the battle and the unit (`t`, the
@@ -909,7 +909,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	if b and t:
 		p = _chance(u, s, r, b, t)
 		if s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down and p > 0.0:
-			var glance := Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, true)[2] / p  # (the share of its hits that are glances)
+			var glance := Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, b.prediction.eyes(u, u, s, t))[2] / p  # (the share of its hits that are glances)
 			dmg *= (2.0 if s.sure_crit else 1.0) * (1.0 - glance) + 0.5 * glance  # a glance lands half; a use whose hits all crit (Jugular) lands the rest double, as_rolled() does
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
@@ -1006,13 +1006,13 @@ static func _blocks(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, dmg: float) 
 	if t.plating.is_empty() or r.defense == null or not s.attacks() or (s.check and not s.check.suspicion) or s.levels_down:
 		return 0.0
 	var worth := 0.0
-	var with := Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE), true)
+	var with := b.prediction.hit(u, u, s, t, b, r.believed(GUESS_DEFENSE))
 	for pair in t.plated_defense():
 		var toll := 0
 		for bh in pair[0].behaviours:
 			toll += bh.slot_toll(t, t.own_rank(pair[0]), roundi(dmg)) if bh else 0
 		if toll > 0 and pair[1] > 0:
-			worth += maxf(Battle.hit_chance(u, s, t, b, r.believed(GUESS_DEFENSE) - pair[1], true) - with, 0.0) * toll * POINT
+			worth += maxf(b.prediction.hit(u, u, s, t, b, r.believed(GUESS_DEFENSE) - pair[1]) - with, 0.0) * toll * POINT
 	return worth
 
 
@@ -1051,7 +1051,7 @@ static func _blow(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 	var best := -1.0
 	for s: Skill in r.skills:
 		if s.hostile and s.attacks():
-			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * Battle.hit_chance(t, s, u, b))
+			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * b.prediction.hit(u, t, s, u, b))
 	if best < 0.0:
 		best = BLOW
 		for k in ATTACK_STATS:
@@ -2540,6 +2540,7 @@ static func _strikers(b: Battle, u: Unit, at: Vector2i, within: int, reads: Dict
 # of each skill Behaviour.strikes() names (damage x hit chance), never more than u has left.
 static func _struck(b: Battle, u: Unit, c: Vector2i, strikers: Array) -> float:
 	var hp := 0.0
+	var home := u.cell  # (where u stands, not the tile it is being priced at: the blows' guess is one whatever tile it walks to)
 	var spent := {}  # [holder, pool] -> what the blows counted so far take from it: a pool is shared by a holder's skills
 	for f in strikers:
 		if c == u.cell or not Battle.next_to(f[0].cell, c):
@@ -2563,7 +2564,7 @@ static func _struck(b: Battle, u: Unit, c: Vector2i, strikers: Array) -> float:
 			if (f[0].store(fund) if fund is Reserve else f[0].energy) - spent.get(key, 0) < cost:
 				return 0.0
 			spent[key] = spent.get(key, 0) + cost
-			return float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0)) * Battle.hit_chance(f[0], s, u, b))
+			return float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0)) * b.prediction.hit(u, f[0], s, u, b, -1, home))
 		hp += worth if worth != null else 0.0
 	return minf(hp, float(u.hp))
 
@@ -2591,7 +2592,7 @@ static func _stunners(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Arra
 				share = CC
 			if share <= 0.0:
 				continue
-			var odds := Battle.hit_chance(o, s, u, b) * share / borne
+			var odds := b.prediction.hit(u, o, s, u, b) * share / borne
 			if odds > best[0]:
 				best = [odds, ceili(o.stat(&"movement")) + b.skill_range(o, s, u)]
 		if best[0] > 0.0:
