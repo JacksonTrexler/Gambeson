@@ -1,5 +1,5 @@
 class_name BattleCamera
-extends Camera2D
+extends PanZoomCamera
 
 # Follows the fight on a map bigger than the screen (the Meadows): centred on the player's unit (its
 # side's commander, once the player's down), or on the active unit once it's far enough off centre -
@@ -7,7 +7,8 @@ extends Camera2D
 # doesn't draw the view: that would give it away). The arrow keys pan it (camera_left/right/up/down,
 # rebindable in KeyBinds), and so does the mouse pushed to the screen's edge (edge_pan, a Setting; not
 # over the HUD's side panels, nor with one open, nor when it's likely outside the window), a middle-drag
-# (sideways, past the panels), a trackpad two-finger scroll and a two-finger touch drag; a panned view stays
+# (sideways, past the panels), a trackpad two-finger scroll and a two-finger touch drag (PanZoomCamera, which also
+# zooms: pinch, two-finger touch pinch, the wheel - about the pointer, within the map; Tuning/camera.tres); a panned view stays
 # put until someone acts, the turn or the selection changes, or Home. Home refocuses on the selected unit; Home again goes back to the player's unit.
 
 const FAR := 110.0  # how far off centre (world pixels) the active unit gets before the view goes to it
@@ -15,7 +16,6 @@ const EASE := 8.0  # how quickly it glides there
 const PAN := 360.0  # how fast the keys pan it, world pixels a second
 const EDGE := 3.0  # how far past a HUD panel's rect (design pixels) still counts as over it
 const EDGE_DEAD := 0.88  # the edge zone starts outside this ellipse (a fraction of the view's half-size) and reaches full speed at 1.0
-const GESTURE := 1.5  # world pixels a trackpad scroll's delta unit moves the view (before the map's gain)
 const WINDOW_RING := 2  # screen pixels at a window's rim where windowed panning pauses (the cursor is likely off it)
 
 static var edge_pan := true  # Settings: the mouse at the screen's edge pans (HUD sets it from Prefs)
@@ -28,11 +28,13 @@ var panned := false  # moved by hand: it holds there
 var _chasing: Unit  # the active unit it went to once far off centre, kept to till another takes over
 var _selected: Unit  # the HUD's pick, as last seen
 var _arrived := false
-var _touches := {}  # finger index -> where it went down (a touch screen)
 var _mouse: Variant = null  # the pointer in screen (HUD) space; null when it's left the window or hasn't moved
 
 
 func _ready() -> void:
+	if settings == null:
+		settings = load("res://Tuning/camera.tres")
+	super._ready()
 	battle = get_parent().get_node_or_null("Battle")
 	position_smoothing_enabled = false
 	if battle:
@@ -42,6 +44,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	super._process(delta)
+	if bounds.size == Vector2.ZERO and map_size() != Vector2.ZERO:  # the map's rect, once there is one
+		bounds = Rect2(Vector2(battle.map.get_used_rect().position * battle.map.tile_set.tile_size), map_size())
 	if not hud:
 		for n in get_tree().get_nodes_in_group(&"hud"):
 			hud = n
@@ -63,6 +68,7 @@ func _process(delta: float) -> void:
 			global_position = at
 			_arrived = true
 		global_position = global_position.lerp(at, 1.0 - exp(-EASE * delta))
+		clamp_view()
 
 
 # How hard, and which way, a pointer at p pushes the view (length 0..1): out from the view's centre, the
@@ -86,9 +92,8 @@ static func map_gain(map_px: Vector2, view: Vector2) -> float:
 	return clampf(sqrt(maxf(map_px.x / view.x, map_px.y / view.y)), 0.75, 2.0)
 
 
-# How far a trackpad scroll of `delta` moves the view (world pixels).
-static func gesture_by(delta: Vector2, zoom_x: float, gain: float) -> Vector2:
-	return delta * GESTURE * gain / zoom_x
+func pan_gain() -> float:
+	return map_gain(map_size(), get_viewport_rect().size)
 
 
 func map_size() -> Vector2:  # world pixels
@@ -123,15 +128,12 @@ func _input(e: InputEvent) -> void:
 		_mouse = e.position
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:  # the side panels cover the left and right edges: drag the view sideways too
 		pan(drag_by(e.relative, zoom.x))
-	elif e is InputEventPanGesture and _free_of_hud(e.position):  # two fingers on a trackpad
-		pan(gesture_by(e.delta, zoom.x, map_gain(map_size(), get_viewport_rect().size)))
-	elif e is InputEventScreenTouch:  # fingers on a touch screen: two or more drag the view
-		if e.pressed:
-			_touches[e.index] = e.position
-		else:
-			_touches.erase(e.index)
-	elif e is InputEventScreenDrag and _touches.size() >= 2:
-		pan(drag_by(e.relative / _touches.size(), zoom.x))
+	else:
+		super._input(e)
+
+
+func accepts(at: Vector2) -> bool:
+	return _free_of_hud(at)
 
 
 # Is p clear of the HUD's panels and screens (so a scroll there is the camera's, not a list's)?
@@ -144,11 +146,6 @@ func _free_of_hud(p: Vector2) -> bool:
 	return true
 
 
-# How far a middle-drag of `rel` design pixels moves the view: the ground follows the pointer.
-static func drag_by(rel: Vector2, zoom_x: float) -> Vector2:
-	return -rel / zoom_x
-
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_mouse = null
@@ -159,7 +156,7 @@ func pan(by: Vector2) -> void:
 	panned = true
 	focus = null
 	_arrived = true
-	global_position += by
+	super.pan(by)
 
 
 # u acted (moved, used a skill) or was selected: the active unit, if the player's side makes it out.

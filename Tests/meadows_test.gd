@@ -242,6 +242,36 @@ func test_camera() -> void:
 	at = cam.global_position
 	cam._input(drag)
 	ok(cam.global_position == at, "a motion with no middle button held doesn't pan")
+	# PanZoomCamera: a pinch zooms about the pointer, the point under it staying put; limits; a view-changed signal
+	cam.pan(Vector2.ZERO)
+	var size := cam.get_viewport_rect().size
+	var cursor := Vector2(size.x * 0.75, size.y * 0.25)
+	var under := func() -> Vector2: return cam.global_position + (cursor - size / 2.0) / cam.zoom.x
+	var seen := []
+	cam.view_changed.connect(func(_c: Vector2, z: float): seen.append(z))
+	var world: Vector2 = under.call()
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.position = cursor
+	pinch.factor = 1.5
+	cam._input(pinch)
+	cam.step_zoom(0.016)
+	ok(cam.zoom.x > 1.0 and cam.zoom.x < 1.5, "a pinch glides toward its zoom, not at once")
+	cam.step_zoom(10.0)
+	ok(is_equal_approx(cam.zoom.x, 1.5) and (under.call() - world).length() < 0.01 and not seen.is_empty() and is_equal_approx(seen[-1], 1.5), "a pinch zooms about the cursor: the ground under it stays, and the view says it changed")
+	pinch.factor = 100.0
+	cam._input(pinch)
+	cam.step_zoom(10.0)
+	ok(cam.zoom.x == cam.settings.zoom_max, "zoom stops at its limit")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = cursor
+	cam._input(wheel)
+	cam.step_zoom(10.0)
+	ok(cam.zoom.x < cam.settings.zoom_max and cam.zoom.x > cam.settings.zoom_min, "the wheel zooms too")
+	cam.zoom_to(cam.settings.zoom_min, size / 2.0)
+	cam.pan(Vector2(100000, 100000))
+	ok(cam.global_position.x <= cam.bounds.end.x + cam.settings.bounds_margin, "the view stays within the map's bounds")
 	mb.turn_changed.emit(lancin, demons)
 	ok(not cam.panned and cam.target() == mb.player, "a new turn: back to the player's unit")
 	cam.hud.free()
