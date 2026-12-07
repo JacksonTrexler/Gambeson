@@ -220,6 +220,7 @@ var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait 
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
 var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
+var partners := Partners.new(self)  # a Ranger's partner may go its own way each turn (Scripts/Partners.gd)
 var ranks := Ranks.new()  # each side's units by HP, physical and magical Defense, lowest first (Scripts/Ranks.gd: AI._herd_plan())
 var stalling: Array[Unit] = []  # units stalling the fight as the last turn ended: Ramut's Ire builds on them (_check_stall())
 var snares: Dictionary[Vector2i, Snare] = {}  # traps units have laid (lay()), over the ground

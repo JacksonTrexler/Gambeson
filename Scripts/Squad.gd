@@ -14,6 +14,8 @@ const UNLIMITED_SIGHT := 12.0  # the perception taken where sight isn't limited
 @export var faction: Faction
 @export var scenes: Array[PackedScene] = []  # its units, in order
 @export var offsets: Array[Vector2i] = []  # where each stands from the squad's cell once it explodes
+@export var keepers: Array[int] = []  # per unit: the index of the unit that keeps it (a general's Ranger partner: Unit.keeper), -1 none; short: none
+var army: StringName = &""  # the army it is one of (Army.muster()), empty: none
 var id: StringName = &""
 var cell := Vector2i.ZERO
 var members: Array[Unit] = []  # its units once exploded
@@ -71,10 +73,16 @@ func explode(b: Battle, unseen_by: Faction = null) -> Array[Unit]:
 	if exploded:
 		return []
 	exploded = true
+	var made: Array[Unit] = []  # by scene index (null where there was no room)
 	for i in scenes.size():
 		var off: Vector2i = offsets[i] if i < offsets.size() else Vector2i(i % 3, i / 3)
 		var u := b.summon(scenes[i], faction, cell + off, unseen_by)
+		made.append(u)
 		if u:
 			u.squad = id
 			members.append(u)
+			var k: int = keepers[i] if i < keepers.size() else -1
+			if k >= 0 and made[k]:
+				u.keeper = made[k]
+				made[k].pet = u
 	return members

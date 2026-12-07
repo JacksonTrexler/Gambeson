@@ -21,6 +21,7 @@ const UNDINE: PackedScene = preload("res://Scenes/undine.tscn")
 
 @export var demons: Faction
 @export var formations: Array[Formation] = []
+@export var armies: Array[Army] = []  # armies a spawn may draw instead of a formation (ArmyTuning.encounter_chance), smaller (encounter_scale), as Squads off screen
 @export var kills_needed := 30
 @export var seed := 0  # 0: a fresh plane each time
 @export var offscreen := true  # a formation arrives as a Squad, one entity off screen that explodes into its units as the party nears or one scries it
@@ -312,7 +313,7 @@ func unseen(c: Vector2i) -> bool:
 
 # A spot for formation f: dry, free, out of every party member's perception, beside the ground it keeps
 # to (water within 2 tiles), a ring or so beyond the party. Null when no try finds one.
-func spot_for(f: Formation) -> Variant:
+func spot_for(f: Variant) -> Variant:  # a Formation or an Army: both say what ground they keep to (near)
 	var members := party()
 	if members.is_empty():
 		return null
@@ -370,6 +371,30 @@ func muster(f: Formation) -> Squad:
 	var s := Squad.of(f, battle.difficulty, demons, at, StringName("%s %d" % [f.name, _made]), party_luck())
 	squads.append(s)
 	return s
+
+
+# Army a as Squads off screen at its spot, as many of them as the demons have room for (cap() less those alive; one always comes),
+# each smaller than the army's own (ArmyTuning.encounter_scale). Empty when no spot is found.
+func muster_army(a: Army) -> Array[Squad]:
+	var at: Variant = spot_for(a)
+	if at == null:
+		return []
+	_made += 1
+	var made := a.muster(battle.difficulty, demons, at, StringName("%s %d" % [a.name, _made]), rng, ArmyTuning.current().encounter_scale, cap() - alive_demons())
+	squads.append_array(made)
+	return made
+
+
+func _pick_army() -> Army:
+	var total := 0.0
+	for a in armies:
+		total += a.weight
+	var roll := rng.randf() * total
+	for a in armies:
+		roll -= a.weight
+		if roll <= 0.0:
+			return a
+	return armies[-1]
 
 
 # Each squad off screen closes on the nearest of the party, and explodes where one of them perceives it.
@@ -431,10 +456,13 @@ func _pick() -> Formation:
 func _on_turn(_was: Faction, now: Faction) -> void:
 	if now == demons and spawns:
 		_populate()
-	if now == demons and spawns and not formations.is_empty():
+	if now == demons and spawns and not (formations.is_empty() and armies.is_empty()):
 		advance()
 		for i in (2 if portal != null and not opened else 1):
 			if alive_demons() < cap():
+				if not armies.is_empty() and (formations.is_empty() or rng.randf() < ArmyTuning.current().encounter_chance):
+					muster_army(_pick_army())
+					continue
 				var f := _pick()
 				if offscreen:
 					muster(f)

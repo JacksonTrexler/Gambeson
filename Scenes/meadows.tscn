@@ -19,6 +19,11 @@
 [ext_resource type="Resource" path="res://Formations/undine_and_sirens.tres" id="f_3"]
 [ext_resource type="Resource" path="res://Formations/dog_pack.tres" id="f_4"]
 [ext_resource type="Resource" path="res://Formations/bellows.tres" id="f_5"]
+[ext_resource type="Script" path="res://Scripts/Army.gd" id="9_army"]
+[ext_resource type="Resource" path="res://Armies/witch_corp.tres" id="a_1"]
+[ext_resource type="Resource" path="res://Armies/reach_defenders.tres" id="a_2"]
+[ext_resource type="Resource" path="res://Armies/voidriders.tres" id="a_3"]
+[ext_resource type="Resource" path="res://Armies/hexbound_host.tres" id="a_4"]
 [ext_resource type="PackedScene" path="res://Scenes/alabaster.tscn" id="u_alabaster"]
 [ext_resource type="PackedScene" path="res://Scenes/icor.tscn" id="u_icor"]
 [ext_resource type="PackedScene" path="res://Scenes/villager.tscn" id="u_villager"]
@@ -115,3 +120,4 @@ cell = Vector2i(0, 2)
 script = ExtResource("4_meadows")
 demons = ExtResource("7_demons")
 formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3"), ExtResource("f_4"), ExtResource("f_5")])
+armies = Array[ExtResource("9_army")]([ExtResource("a_1"), ExtResource("a_2"), ExtResource("a_3"), ExtResource("a_4")])

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="PartnerTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/PartnerTuning.gd" id="1_partner"]
+
+[resource]
+script = ExtResource("1_partner")

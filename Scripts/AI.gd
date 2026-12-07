@@ -1148,8 +1148,10 @@ static func _orders(u: Unit, t: Unit) -> float:
 	return ORDERED / 2.0 if Command.tiles(l.cell, t.cell) <= 2 else 0.0
 
 
-# Whom it takes its lead from: the leader whose party it's in (Unit.follows), else its keeper (a Pet's), alive. null: none.
+# Whom it takes its lead from: the leader whose party it's in (Unit.follows), else its keeper (a Pet's), alive. null: none, or it's Disturbed.
 static func _leader(u: Unit) -> Unit:
+	if u.disturbed():
+		return null  # Disturbed (a partner going its own way: Partners): it takes its lead from no one
 	var l := u.follows if u.follows else u.keeper
 	return l if l != null and is_instance_valid(l) and l.is_alive() else null
 

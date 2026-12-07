@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArmyFocus" format=3]
+
+[ext_resource type="Script" path="res://Scripts/ArmyFocus.gd" id="1_focus"]
+
+[resource]
+script = ExtResource("1_focus")
+name = "Ranged"
+kinds = Array[StringName]([&"ranged"])
+outside = 0.34
+comp = Dictionary[StringName, float]({&"front": 0.3, &"back": 0.6, &"support": 0.1})
