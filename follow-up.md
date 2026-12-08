@@ -1141,12 +1141,14 @@ Answer: ____
 
 **F168. Licence and author for the addon (wave 34; see ?513).** `addons/smooth_pan_zoom/` is ready to publish but has no LICENSE and an empty `author` in `plugin.cfg`. Which licence (MIT is usual for Godot addons), and under what name? Best guess: leave it until you choose.
 Ref: `addons/smooth_pan_zoom/plugin.cfg`, `addons/smooth_pan_zoom/README.md`.
-Answer: ____
+Answer: cc0: no strings, hold off on publish until polish
 
 **F169. Pan feel numbers and Android (wave 34; see ?510, ?511).** Slop 8 px mouse and 18 px finger, friction 5/s, glide min 40 and max 6000 px/s, trackpad scroll following the fingers 1:1 are guesses, tested with synthetic events only (no real trackpad or phone). Does it feel right on your Mac, and on a phone (does Android send touches as well as the pan gesture the 250 ms mute guards against)? Best guess: keep until you try it.
 Ref: `addons/smooth_pan_zoom/pan_zoom_settings.gd`, `Tuning/camera.tres`.
-Answer: ____
+Answer: mac scroll is way too slow, reasonably smooth I think?, can't speak on android but use best practice.
+
+configurable pan and zoom sens from settings, zoom is pretty good / little high sens but ok default
 
 **F170. The left panel at tall windows (wave 34; see ?514).** At a 480x293 design view (a big hi-DPI window) a unit's hotbar of five fits one column, so the panel is 74 px (15%) with names cut ("Working Knowl") and the title wrapped; at 480x270 it is two columns, 192 px. Should one column be as wide as its longest name instead, up to the cap? Best guess: keep.
 Ref: `Scripts/HUD.gd` (`_fit_bar`, `BAR_SHARE`).
-Answer: ____
+Answer: keep that's fine, marquee scroll names that are cut off though. there should be an exisisting component for that, if not make one / ensure it is easily reusable wherever it may be needed
