@@ -35,8 +35,7 @@ static func pool(u: Unit) -> int:
 # overage grants bonus estimates to scoped activities"). Spent before the shared pool.
 static func scoped(u: Unit, kind: StringName) -> int:
 	var t := PredictionTuning.current()
-	var over := u.mod(MOVE_STAT if kind == MOVE else kind) - maxi(0, u.mod(&"wisdom"))
-	return ceili(maxi(0, over) * t.stat_weight - 0.0001)
+	return ceili(Insight.over(u, MOVE_STAT if kind == MOVE else kind) * t.stat_weight - 0.0001)
 
 
 # How many guesses of `kind` u has a turn if it spends them all there: its scoped bonus and the shared pool.

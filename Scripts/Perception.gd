@@ -728,10 +728,11 @@ static func felt(u: Unit, n: int) -> int:
 # (poor wis and cha: it can't take in the full gravity of a skill), by the share of that score it has. It
 # never reads a unit's own hit differently: pass o's own through unchanged (judge(o, a, true)).
 # `lead`: the one stat its information reads by (Judgement: a stat's worth by its wisdom), else the mean of int, wis and cha.
-static func judge(o: Unit, amount: float, own := false, lead := &"") -> float:
+# `ability`: that score instead of its information (Judgement.ability(): its own stat lifts its wisdom).
+static func judge(o: Unit, amount: float, own := false, lead := &"", ability := -1.0) -> float:
 	if own:
 		return amount
-	return amount * clampf(o.information(lead) / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
+	return amount * clampf((o.information(lead) if ability < 0.0 else ability) / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
 
 
 # The step o reads another unit's HP in (F121): 1 (exact) at full judgement, up to a quarter of `max_hp` at none: the less it judges,

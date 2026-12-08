@@ -53,6 +53,33 @@ func test_tier_ladder() -> void:
 	o.wisdom = 12
 
 
+# Evaluation by stat (the user, 2026-12-08; Insight, Judgement.ability()): a middling wisdom with a good stat judges that stat better, 2:1 (half
+# the stat's mods over its wisdom's, a mod over lifting a score point), and Trained Eye makes its first `rank` mods count 1:1. A fighter sizes up a fighter.
+func test_evaluation_by_stat() -> void:
+	var pair := foes()
+	var o := pair[0]
+	var f := pair[1]  # str 16
+	o.wisdom = 8
+	o.strength = 10
+	var str_of := func() -> float: return b.read(o, f).judged.stats.get(&"strength", -1.0)
+	o.strength = 16  # a fighter: str mod +3 over wis mod -1 (taken as 0) is 3 mods over
+	ok(Insight.over(o, &"strength") == 3 and Insight.bonus(o, &"strength") == 3.0, "3 mods over wis: 3 score points (2:1)")
+	ok(str_of.call() == roundf(16.0 * 11.0 / 12.0), "a fighter with middling wis reads a fighter's str as at wis 11, not 8 (%s)" % str_of.call())
+	var rank := effect("trained_eye", 2)
+	o.afflict(rank, 9)
+	ok(Insight.bonus(o, &"strength") == 5.0, "Trained Eye 2: the first 2 mods count 1:1, the third 2:1 (%s)" % Insight.bonus(o, &"strength"))
+	ok(str_of.call() == 16.0, "...and wis 13 reads it exactly (%s)" % str_of.call())
+	o.timed.erase(rank)
+	o.strength = 10
+	ok(Insight.bonus(o, &"strength") == 0.0, "an average stat lends nothing to a poor wis")
+	o.wisdom = 6
+	o.strength = 16
+	var j: Judgement = b.read(o, f).judged
+	ok(j.tier == Judgement.SOME and j.stats.keys() == [&"strength"], "wis 6 alone is a triad reader; with a str it lifts to 9 it reads that stat (%s)" % [j.stats])
+	o.strength = 10
+	ok(b.read(o, f).judged.tier == Judgement.TRIAD, "...and without it, the triad again")
+
+
 # A Sycophant partner's report to the leader reading through it (Battle.read, Perception.report()): a foe seems weaker by the skew, the Sycophant
 # itself (and any ally) stronger, unless the leader's wisdom check sees through it; and it guesses whom its leader would go for (AI._flatter()).
 func test_sycophant() -> void:

@@ -30,9 +30,16 @@ var triad := {}  # TRIAD: affinity -> its share of 1
 var words: Array[String] = []  # WORDS: one or two; GENERAL: one
 
 
-# The tier a viewer's wisdom reaches: the first of JudgementTuning's cut-offs (level words) it meets, else GENERAL.
-static func tier_for(o: Unit) -> StringName:
-	var wis := o.information(&"wisdom")
+# How well o judges `stat` in another unit: its wisdom (Unit.information(&"wisdom")) plus what its own stat lends (Insight.bonus(): the user,
+# 2026-12-08, "stats themselves make up for poor wis at a 2:1 ratio for evaluation abilities"; Trained Eye makes the first mods 1:1).
+static func ability(o: Unit, stat: StringName) -> float:
+	return o.information(&"wisdom") + Insight.bonus(o, stat)
+
+
+# The tier a viewer's wisdom reaches (or, with `score`, that score instead): the first of JudgementTuning's cut-offs (level words) it meets,
+# else GENERAL.
+static func tier_for(o: Unit, score := -1.0) -> StringName:
+	var wis := o.information(&"wisdom") if score < 0.0 else score
 	var t := JudgementTuning.current()
 	for pair: Array in [[FULL, t.full], [SOME, t.some], [TRIAD, t.triad], [WORDS, t.words]]:
 		if StatScale.able(wis, pair[1]):
@@ -40,19 +47,35 @@ static func tier_for(o: Unit) -> StringName:
 	return GENERAL
 
 
-# What o makes of t's stats `seen` (Read.stats: as they seem to it, a front and all), as o's wisdom lets it. r: o's read of t.
+# Whether o judges a target's `stat` (its tier by ability(o, stat)): exactly at FULL, at SOME only a stat in `near` (near_best(): the stats
+# nearest its own best); below that not at all.
+static func judges(o: Unit, stat: StringName, near: Array[StringName]) -> bool:
+	var t := tier_for(o, ability(o, stat))
+	return t == FULL or (t == SOME and stat in near)
+
+
+# What o makes of t's stats `seen` (Read.stats: as they seem to it, a front and all), as o's wisdom lets it, each stat by o's own ability in it
+# (w36: a middling wisdom with a good stat still judges that stat; a TRIAD or lower reader that judges any stat reads the hexagon at SOME).
+# r: o's read of t.
 static func of(o: Unit, t: Unit, seen: Dictionary, r: Read = null) -> Judgement:
 	var j := Judgement.new()
 	j.tier = tier_for(o)
+	var near := near_best(o)
+	var made: Array[StringName] = []
+	if j.tier != FULL:
+		for s: StringName in StatScale.RING:
+			if s in seen and judges(o, s, near):
+				made.append(s)
+		if not made.is_empty() and TIERS.find(j.tier) > TIERS.find(SOME):
+			j.tier = SOME
 	match j.tier:
 		FULL:
 			for s: StringName in StatScale.RING:
 				if s in seen:
 					j.stats[s] = seen[s]
 		SOME:
-			for s: StringName in near_best(o):
-				if s in seen:
-					j.stats[s] = roundi(Perception.judge(o, float(seen[s]), false, &"wisdom"))  # a middling reader sees them short (F121's linear underestimate)
+			for s: StringName in made:
+				j.stats[s] = roundi(Perception.judge(o, float(seen[s]), false, &"wisdom", ability(o, s)))  # a middling reader sees them short (F121's linear underestimate), less so by its own stat
 		TRIAD:
 			j.triad = affinity(t, seen)
 		WORDS:
