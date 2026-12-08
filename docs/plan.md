@@ -311,6 +311,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Polish rounds 2 and 3: tooling, Glossary links, left card scroll, AI reads the dex dodge, predator tag (?466 to ?475) | `hud_test.gd`, `dex_dodge_test.gd`, `meadows_test.gd`, `stars_test.gd` |
 | — | Wave 32: sprite split, heads, placeholders, camera, Olent, Meadows Lakes and Reeds, Sting, true colors, prediction budget, encounter polish (?476 to ?492) | `olent_test.gd`, `reeds_test.gd`, `venomous_sting_test.gd`, `prediction_test.gd`, `ai_tactics_test.gd`, `meadows_test.gd` |
 | — | Wave 33: scoped prediction budget, armies and partner control, sprite recategorizing, skill design rules, the Olentian Incursion (?493 to ?505) | `prediction_test.gd`, `army_test.gd`, `incursion_test.gd` |
+| — | Wave 35: camera settings and reset key, the Skills bar, Party window and AP bar, judgement tiers and the hexagon, prediction blur, Tea Talk and rest skills, Sirens and Illusion spells (?515 to ?541) | `pan_zoom_test.gd`, `skills_bar_test.gd`, `judgement_test.gd`, `prediction_test.gd`, `tea_talk_test.gd`, `rest_test.gd`, `illusion_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
@@ -401,3 +402,4 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 3. Phase 5's small items (15 to 19) fit between larger pieces.
 4. Phase 4's equipping skills once ?3 is settled.
 - [x] **Pan and zoom camera as an addon, drag and inertia, left panel width (w34-panzoom)**. (?509 to ?514)
+- [x] **Wave 35: camera settings, Skills bar, judgement, prediction blur, Tea Talk and rest, Sirens and Illusion spells (w35-*)**. (?515 to ?541)

@@ -1143,12 +1143,70 @@ Answer: ____
 Ref: `addons/smooth_pan_zoom/plugin.cfg`, `addons/smooth_pan_zoom/README.md`.
 Answer: cc0: no strings, hold off on publish until polish
 
+Answered 2026-12-08: built as ?520 (CC0 licence).
+
 **F169. Pan feel numbers and Android (wave 34; see ?510, ?511).** Slop 8 px mouse and 18 px finger, friction 5/s, glide min 40 and max 6000 px/s, trackpad scroll following the fingers 1:1 are guesses, tested with synthetic events only (no real trackpad or phone). Does it feel right on your Mac, and on a phone (does Android send touches as well as the pan gesture the 250 ms mute guards against)? Best guess: keep until you try it.
 Ref: `addons/smooth_pan_zoom/pan_zoom_settings.gd`, `Tuning/camera.tres`.
 Answer: mac scroll is way too slow, reasonably smooth I think?, can't speak on android but use best practice.
 
 configurable pan and zoom sens from settings, zoom is pretty good / little high sens but ok default
 
+Answered 2026-12-08: built as ?515 to ?517 (sensitivity, mouse drag, reset key).
+
 **F170. The left panel at tall windows (wave 34; see ?514).** At a 480x293 design view (a big hi-DPI window) a unit's hotbar of five fits one column, so the panel is 74 px (15%) with names cut ("Working Knowl") and the title wrapped; at 480x270 it is two columns, 192 px. Should one column be as wide as its longest name instead, up to the cap? Best guess: keep.
 Ref: `Scripts/HUD.gd` (`_fit_bar`, `BAR_SHARE`).
 Answer: keep that's fine, marquee scroll names that are cut off though. there should be an exisisting component for that, if not make one / ensure it is easily reusable wherever it may be needed
+
+Answered 2026-12-08: built as ?519 and ?521 to ?524 (marquee, Skills bar, Party, AP bar; the roster and title still clip, F174).
+
+**F171. Pan and zoom curves (wave 35; see ?515, ?516).** Pan slider 0 = today (x1), x16 at 100, default 50 = x4; zoom 0 = x0.2, 75 = today, 100 = x1.5, default 60. Synthetic events only. Does the default pan and zoom feel right on your Mac? Best guess: keep.
+Ref: `Tuning/camera_feel.tres`, `Scripts/CameraTuning.gd`.
+Answer: ____
+
+**F172. The reset key and the long hold (wave 35; see ?517).** `\` short press resets pan and zoom; a hold of 0.5 s (a guess) goes back to the battle view and closes every window through cancel(), the same as Esc. You wrote "may confirm options / end skill uses": no option panel confirms anything today, so nothing is confirmed. Should a long hold confirm something? Best guess: keep as Esc.
+Ref: `Scripts/HUD.gd` (`back_to_battle`), `docs/plans/w35-camera-settings.md`.
+Answer: ____
+
+**F173. Leader selected by default and the left bar fade (wave 35; see ?518).** The leader is selected at start; Esc steps back to the leader then to nothing; the left bar fades when nothing is selected. A known wart: when the bar hides the camera's safe rect widens and the map shifts a little. Acceptable? Best guess: keep; a card could stop the shift.
+Ref: `Scripts/HUD.gd`.
+Answer: ____
+
+**F174. Names that still clip (wave 35; see ?519).** `MarqueeLabel` scrolls cut skill slot names only. The right column's party roster names and the unit card title (which wraps) still clip or wrap, so F170 is partly done. Should the title scroll rather than wrap? Best guess: roster names scroll in the Party window, the title keeps wrapping.
+Ref: `Scripts/MarqueeLabel.gd`, `Scripts/SkillSlot.gd`.
+Answer: ____
+
+**F175. The Skills bar and Party window (wave 35; see ?521 to ?523).** Skill points light the Skills button with a count; heading is SKILLS; a Settings option puts the bar along the bottom (hotkey bottom left, muted); Party is its own panel beside the left panel (you said "left side"). The Guide page and code still say "hotbar", Party has no key of its own (P is invite), and the damage flash was only node-tested. Rename the Guide page? Best guess: yes, and keep P as it is.
+Ref: `Scripts/HUD.gd`, `Scripts/SlotColumns.gd`, `docs/plans/w35-skills-bar.md`.
+Answer: ____
+
+**F176. The integrated AP bar reading (wave 35; see ?524).** Read as one bar [skill | base | dex] with the planned pool at the front (full strength, others soft) and 25% of the neighbour fading in; planned spend drains the front pool first, then base. Colours #7cc4ff, #f0e08c, #f2b274. Matches your picture? Best guess: keep.
+Ref: `Scripts/SegmentedBar.gd`, `Tuning/hud.tres`.
+Answer: ____
+
+**F177. Judgement tiers and "those stats" (wave 35; see ?525 to ?526).** Your text breaks off at "with middling wis units may only be able to evaluate certain stats, those stats": read as the viewer's own best stat plus its two ring neighbours (alternative: the physical three). Cut-offs by the level words: serviceable 12 full, middling 8 some, low 6 triad, negative 3 two adjectives, below that one. Two finer words, negative and dismal, now sit under "nonexistent". A low-wis ally still shows traits, not tiers (old rule). Which reading? Best guess: keep.
+Ref: `Scripts/StatScale.gd`, `Scripts/Judgement.gd`, `Tuning/judgement.tres`.
+Answer: ____
+
+**F178. Sycophant and poor charisma (wave 35; see ?527, ?528).** Skew 0.25 (allies and itself x1.25, foes x0.75, stats only), the leader's wis check at the standard DC, near 6 tiles; poor charisma drops shared detail one level per cha level below serviceable and shares nothing at low. No Sycophant unit exists yet (`unit.py --behaviour sycophant`). Numbers right, and should one be made? Best guess: keep; add a Sycophant unit when an encounter wants one.
+Ref: `Tuning/judgement.tres`, `Scripts/AI.gd`.
+Answer: ____
+
+**F179. Prediction blur and self-awareness (wave 35; see ?529 to ?531).** Spread = max(0.3 - 0.05 x wis mod, 0.05) + 0.15 per guess past the budget; self-aware = wis mod >= 1 (no property or tag yet); flash 6 -> 2 rad/s, strength 1 -> 0.4. Not built: blur on the likely/even/unlikely brackets, and target reserves taken (`Battle.foresee` is HP only). Should self-awareness be a tag, and blur the brackets? Best guess: a tag later; blur the brackets.
+Ref: `Tuning/prediction.tres`, `Scripts/Prediction.gd`.
+Answer: ____
+
+**F180. Gossip, rest and "aggravated" (wave 35; see ?533 to ?535).** "Tea Time" read as Tea Talk; "aggravated but not outright hostile" read as the `avoid` attitude (very hard); a foe can never be gossiped with; combat Gossip at -1; flat DC; one charge per rank, at most cha mod. The in-battle prep uses (Surveyor etc.) are spendable through `Battle.prepare` only: the HUD click is not wired, as a click in battle already means walk, select or cast. Wire it? Best guess: a button on the card while the unit is rest-eligible.
+Ref: `Scripts/Battle.gd` (`gossip`, `prepare`), `docs/plans/w35-gossip-rest.md`.
+Answer: ____
+
+**F181. Leaders' reach (wave 35; see ?532).** Read as: at end of turn, a leader (the player's unit and each squad commander) hears forces beyond its sight from allies within its cha mod, only those within its cha total tiles, kept at the ally's detail; forces only, not places. Right? Best guess: keep.
+Ref: `Scripts/Memories.gd`.
+Answer: ____
+
+**F182. The Siren's Sing look (wave 35; see ?536).** Sing now makes a tricked viewer read an ally Healer ?? with Heal in its kit (`shows_skills`), needing Alluring's persona to reach. Claimed tags were tried and dropped (they made the Siren easier to see through). Is Heal the right support skill to show, and is a skill list the right shape? Best guess: keep. Also undone: no HUD marker tells you an illusion is one once you see through it.
+Ref: `Skills/sing.tres`, `Scripts/Perception.gd`.
+Answer: ____
+
+**F183. The Illusion spells (wave 35; see ?537 to ?541).** Lure +2 movement a tile within rank - 1 (applies to the tricked only), duration 3 + 1 a rank, trickery rank + cast stat mod; Gamut stuns for 1 turn on a failed final look; Puck's stats are really 15 + rank (so "inflated BST" is literal). All three sit on the Illusion school tree, no prerequisite. Names for review: Cherub ??, Lure Siren ??, Perfect Person ??, Illusory ??, Convincing ??, Healer ??. Right? Best guess: keep; rename on your word.
+Ref: `Tuning/illusion.tres`, `Trees/illusion.tres`, `docs/plans/w35-siren-illusions.md`.
+Answer: ____
