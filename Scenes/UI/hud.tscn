@@ -687,6 +687,57 @@ focus_mode = 0
 tooltip_text = "Pushing the mouse to the edge of the screen pans the camera (the arrow keys always do)"
 text = "Edge-pan the camera"
 
+[node name="MousePan" type="CheckButton" parent="Root/Settings/Column/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Pressing and dragging the mouse pans the camera (a finger always does; the trackpad scroll and the arrow keys always do)"
+text = "Drag the map with the mouse"
+
+[node name="PanRow" type="HBoxContainer" parent="Root/Settings/Column/Options"]
+layout_mode = 2
+
+[node name="PanLabel" type="Label" parent="Root/Settings/Column/Options/PanRow"]
+layout_mode = 2
+text = "Pan sensitivity"
+
+[node name="PanSens" type="HSlider" parent="Root/Settings/Column/Options/PanRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "How far a trackpad scroll pans the camera (0 is the slowest, as it was before this slider)"
+step = 1.0
+value = 50.0
+
+[node name="PanValue" type="Label" parent="Root/Settings/Column/Options/PanRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "50"
+
+[node name="ZoomRow" type="HBoxContainer" parent="Root/Settings/Column/Options"]
+layout_mode = 2
+
+[node name="ZoomLabel" type="Label" parent="Root/Settings/Column/Options/ZoomRow"]
+layout_mode = 2
+text = "Zoom sensitivity"
+
+[node name="ZoomSens" type="HSlider" parent="Root/Settings/Column/Options/ZoomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "How far a pinch or the wheel zooms the camera (75 is as it was before this slider)"
+step = 1.0
+value = 60.0
+
+[node name="ZoomValue" type="Label" parent="Root/Settings/Column/Options/ZoomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "60"
+
 [node name="Hard" type="CheckButton" parent="Root/Settings/Column/Options"]
 unique_name_in_owner = true
 layout_mode = 2

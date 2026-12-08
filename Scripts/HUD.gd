@@ -366,6 +366,25 @@ func _ready() -> void:
 	%EdgePan.toggled.connect(func(on: bool) -> void:
 		BattleCamera.edge_pan = on
 		Prefs.put("edge_pan", on))
+	var feel := CameraTuning.current()
+	BattleCamera.mouse_pan = Prefs.get_pref("mouse_pan", feel.mouse_pan_default)
+	%MousePan.set_pressed_no_signal(BattleCamera.mouse_pan)
+	%MousePan.toggled.connect(func(on: bool) -> void:
+		BattleCamera.mouse_pan = on
+		Prefs.put("mouse_pan", on))
+	BattleCamera.pan_slider = Prefs.get_pref("pan_sens", feel.pan_default)
+	BattleCamera.zoom_slider = Prefs.get_pref("zoom_sens", feel.zoom_default)
+	for row: Array in [[%PanSens, %PanValue, "pan_sens"], [%ZoomSens, %ZoomValue, "zoom_sens"]]:
+		var sl: HSlider = row[0]
+		sl.set_value_no_signal(BattleCamera.pan_slider if row[2] == "pan_sens" else BattleCamera.zoom_slider)
+		(row[1] as Label).text = str(int(sl.value))
+		sl.value_changed.connect(func(v: float) -> void:
+			if row[2] == "pan_sens":
+				BattleCamera.pan_slider = int(v)
+			else:
+				BattleCamera.zoom_slider = int(v)
+			(row[1] as Label).text = str(int(v))
+			Prefs.put(row[2], int(v)))
 	hand_over = Prefs.get_pref("hand_over", hand_over)
 	%HandOver.button_pressed = hand_over
 	%HandOver.toggled.connect(func(on: bool) -> void:

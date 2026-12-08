@@ -19,6 +19,9 @@ const EDGE_DEAD := 0.88  # the edge zone starts outside this ellipse (a fraction
 const WINDOW_RING := 2  # screen pixels at a window's rim where windowed panning pauses (the cursor is likely off it)
 
 static var edge_pan := true  # Settings: the mouse at the screen's edge pans (HUD sets it from Prefs)
+static var pan_slider := CameraTuning.current().pan_default  # Settings: trackpad pan sensitivity, 0..100 (0 is how it was before the slider; CameraTuning.pan_mult())
+static var zoom_slider := CameraTuning.current().zoom_default  # Settings: zoom sensitivity, 0..100 (75 is how it was; CameraTuning.zoom_mult())
+static var mouse_pan := CameraTuning.current().mouse_pan_default  # Settings: a mouse press-and-drag pans the view (fingers always do)
 
 var hud: Node  # HUD: who's the player's, who's selected
 var battle: Battle
@@ -33,7 +36,8 @@ var _mouse: Variant = null  # the pointer in screen (HUD) space; null when it's 
 
 func _ready() -> void:
 	if settings == null:
-		settings = load("res://Tuning/camera.tres")
+		settings = (load("res://Tuning/camera.tres") as PanZoomSettings).duplicate()  # its own copy: the Settings sliders write into it
+	feel()
 	super._ready()
 	battle = get_parent().get_node_or_null("Battle")
 	position_smoothing_enabled = false
@@ -43,7 +47,26 @@ func _ready() -> void:
 		battle.turn_changed.connect(func(_was: Faction, _now: Faction): _let_go())
 
 
+# The Settings sliders and the mouse option, as the camera's settings (every frame: a slider may move at any time).
+func feel() -> void:
+	var t := CameraTuning.current()
+	settings.pan_sensitivity = t.pan_mult(pan_slider)
+	settings.zoom_sensitivity = t.zoom_mult(zoom_slider)
+	settings.mouse_drag = mouse_pan
+
+
+# The reset key's short press: back to the battle view - the zoom it began with, the player's unit centred, nothing held by Home or a pan.
+func reset_view() -> void:
+	reset_zoom()
+	focus = null
+	actor = null
+	_chasing = null
+	panned = false
+	_arrived = false  # the next frame goes straight to the unit: a reset is not a glide
+
+
 func _process(delta: float) -> void:
+	feel()
 	super._process(delta)
 	if bounds.size == Vector2.ZERO and map_size() != Vector2.ZERO:  # the map's rect, once there is one
 		bounds = Rect2(Vector2(battle.map.get_used_rect().position * battle.map.tile_set.tile_size), map_size())
@@ -134,6 +157,7 @@ func _input(e: InputEvent) -> void:
 		super._input(e)
 
 
+# TODO: panning (the trackpad, a drag) should work even when the pointer is over a menu or panel; today a gesture there is the menu's (_free_of_hud()).
 func accepts(at: Vector2) -> bool:
 	return _free_of_hud(at)
 

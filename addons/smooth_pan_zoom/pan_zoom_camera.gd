@@ -25,6 +25,7 @@ const REPLAY := &"smooth_pan_zoom_replay"  # meta on the press and release it re
 const GESTURE_QUIET := 250  # ms after a native pan or pinch gesture during which two-finger touch drags are ignored (a platform may send both)
 
 var _zoom_to := 1.0  # the zoom it's gliding to
+var home_zoom := 1.0  # the zoom it began with: reset_zoom() returns to it
 var _anchor := Vector2.ZERO  # the screen point that stays put as it zooms
 var _touches := {}  # finger index -> where it is (a touch screen)
 var _seen_centre := Vector2.INF
@@ -42,6 +43,7 @@ func _ready() -> void:
 	if settings == null:
 		settings = PanZoomSettings.new()
 	_zoom_to = zoom.x
+	home_zoom = zoom.x
 	set_notify_transform(true)
 
 
@@ -102,6 +104,12 @@ func zoom_to(level: float, at: Vector2) -> void:
 	step_zoom(INF)
 
 
+# Back to the zoom it began with (glides there about the screen's centre), and any glide stopped.
+func reset_zoom() -> void:
+	_fling = Vector2.ZERO
+	zoom_by(home_zoom / _zoom_to, get_viewport_rect().size / 2.0)
+
+
 func zoom_target() -> float:
 	return _zoom_to
 
@@ -156,7 +164,7 @@ func gesture_speed() -> float:
 	var unit := settings.pan_gesture_unit
 	if unit <= 0.0:
 		unit = DisplayServer.screen_get_scale() if OS.get_name() == "macOS" else 1.0  # macOS reports points, not pixels
-	return settings.pan_gesture_speed * unit / _px()
+	return settings.pan_gesture_speed * settings.pan_sensitivity * unit / _px()
 
 
 # Window pixels a screen (viewport) pixel is: the stretch (and any hi-DPI scale) between them.
@@ -175,7 +183,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMagnifyGesture and accepts(e.position):
 		_gesture_until = Time.get_ticks_msec() + GESTURE_QUIET
 		_fling = Vector2.ZERO
-		zoom_by(pow(e.factor, settings.magnify_gain), e.position)
+		zoom_by(pow(e.factor, settings.magnify_gain * settings.zoom_sensitivity), e.position)
 	elif e is InputEventPanGesture and accepts(e.position):  # two fingers on a trackpad (macOS sends its own momentum too)
 		_gesture_until = Time.get_ticks_msec() + GESTURE_QUIET
 		_fling = Vector2.ZERO
@@ -183,8 +191,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN) and accepts(e.position):
 		_fling = Vector2.ZERO
 		var n: float = e.factor if e.factor > 0.0 else 1.0
-		zoom_by(pow(settings.wheel_step, n if e.button_index == MOUSE_BUTTON_WHEEL_UP else -n), e.position)
-	elif e is InputEventMouseButton and e.button_index == settings.drag_button and settings.drag_enabled:
+		zoom_by(pow(settings.wheel_step, (n if e.button_index == MOUSE_BUTTON_WHEEL_UP else -n) * settings.zoom_sensitivity), e.position)
+	elif e is InputEventMouseButton and e.button_index == settings.drag_button and _drags(e):
 		if e.pressed:
 			if accepts(e.position) and _touches.size() < 2:
 				_fling = Vector2.ZERO
@@ -222,7 +230,12 @@ func _input(e: InputEvent) -> void:
 		pan(drag_by(e.relative / _touches.size(), zoom.x))  # the fingers' midpoint moves by a share of this one's move
 		_sample(_midpoint())
 		if _touches.size() == 2 and apart > 1.0:
-			zoom_by(pow(_spread() / apart, settings.pinch_gain), _midpoint())
+			zoom_by(pow(_spread() / apart, settings.pinch_gain * settings.zoom_sensitivity), _midpoint())
+
+
+# Does a press-and-drag by this button event pan (drag_enabled, and mouse_drag unless it's a finger's emulated mouse)?
+func _drags(e: InputEventMouseButton) -> bool:
+	return settings.drag_enabled and (settings.mouse_drag or e.device == InputEvent.DEVICE_ID_EMULATION)
 
 
 # A press-and-drag moved: past the slop it's a drag, and the view follows from where it began.

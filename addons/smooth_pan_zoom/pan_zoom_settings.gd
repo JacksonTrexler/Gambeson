@@ -11,13 +11,17 @@ extends Resource
 @export var magnify_gain := 1.0  # a trackpad pinch's ratio ^ this: above 1 zooms more per pinch
 @export var wheel_step := 1.12  # the zoom ratio of one mouse-wheel notch
 @export var pinch_gain := 1.0  # a two-finger touch pinch's ratio ^ this
+@export var zoom_sensitivity := 1.0  # a master dial on every zoom input (pinch, touch pinch, wheel): each ratio ^ this, so 0.5 zooms half as far in log terms, 2 twice
+
 
 @export_group("Trackpad scroll")
 @export var pan_gesture_speed := 1.0  # how far the ground goes for a two-finger trackpad scroll, as a share of the fingers' own travel (1: it follows them)
+@export var pan_sensitivity := 1.0  # a master dial on the trackpad scroll's pan: it multiplies pan_gesture_speed (a dragged press stays under the pointer)
 @export var pan_gesture_unit := 0.0  # window pixels one unit of a trackpad scroll event is (0: automatic - a point on macOS, a pixel elsewhere)
 
 @export_group("Drag")
 @export var drag_enabled := true  # a press and drag with the mouse, a pen or one finger pans the view; a short press is still a click
+@export var mouse_drag := true  # a real mouse or pen drags too (off: only a finger, so a game can leave the mouse to its own UI)
 @export var drag_button: MouseButton = MOUSE_BUTTON_LEFT  # the mouse button that drags
 @export var drag_slop := 8.0  # window pixels a mouse or pen may move before a press becomes a drag (less is a click)
 @export var touch_slop := 18.0  # the same for a finger (it wobbles more)
