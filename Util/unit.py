@@ -13,7 +13,7 @@ placed in a battle.
       [--neutral] [--aloof] [--tags void] [--temper sullen=vindictive,calm=compliant] [--wears gambeson]
   python3 Util/unit.py check
 
-Bio (Scripts/Bio.gd): behaviour (timid, brave, aggressive, helpful, stoic, vindictive, flirty, flippant, power_hungry, pragmatic, compliant, hungry, coordinated, loyal, opportunistic) drives its AI,
+Bio (Scripts/Bio.gd): behaviour (timid, brave, aggressive, helpful, stoic, vindictive, flirty, flippant, power_hungry, pragmatic, compliant, hungry, coordinated, loyal, opportunistic, sycophant) drives its AI,
 with more beside it (--also); grudges name whom a vindictive one hunts on sight (--grudges astral); appearance and
 adjectives are how it looks to whoever can't make out its class; properties (Properties/*.tres:
 mechanic.py property) are always on it; clout is its standing with sides. An AI-made name gets " ??"
@@ -26,15 +26,26 @@ import icon
 
 UNIT, BIO, SLOT, FACTION = "res://Scenes/unit.tscn", "res://Scripts/Bio.gd", "res://Scripts/Slot.gd", "res://Scripts/Faction.gd"
 SPECS = ("exploratory", "training", "remedial")  # Bio.SPECS: how it spends skill points (Unit.auto_spec())
-BEHAVIOURS = ("timid", "brave", "aggressive", "helpful", "stoic", "vindictive", "flirty", "flippant", "power_hungry", "pragmatic", "compliant", "hungry", "coordinated", "loyal", "opportunistic")
+BEHAVIOURS = ("timid", "brave", "aggressive", "helpful", "stoic", "vindictive", "flirty", "flippant", "power_hungry", "pragmatic", "compliant", "hungry", "coordinated", "loyal", "opportunistic", "sycophant")
 SHORT = {"str": "strength", "dex": "dexterity", "con": "constitution", "int": "intelligence", "wis": "wisdom", "cha": "charisma"}
 
 
-def pairs(v, what):
+def stat_levels():
+    """StatScale.LEVELS (Scripts/StatScale.gd, the one table of what a score is called): {word: typical score}, read from the .gd, never restated."""
+    m = re.search(r"const LEVELS := \{(.*?)\n\}", read("Scripts/StatScale.gd"), re.S) or die("Scripts/StatScale.gd: no LEVELS")
+    return {w: int(typ) for w, _, typ in re.findall(r'&"(\w+)":\s*\[(\d+),\s*(\d+)\]', m.group(1))}
+
+
+def pairs(v, what, words=False):
+    """name=number pairs; with words, a level word (StatScale: dismal, negative, low, middling, serviceable, high) stands for its typical score."""
     out = []
+    levels = stat_levels() if words else {}
     for kv in filter(None, (v or "").split(",")):
         k, _, n = kv.partition("=")
-        re.fullmatch(r"-?\d+", n.strip()) or die("%s: want name=number, not %r" % (what, kv))
+        n = n.strip()
+        if n in levels:
+            n = str(levels[n])
+        re.fullmatch(r"-?\d+", n) or die("%s: want name=number%s, not %r" % (what, " or a level word (%s)" % ", ".join(stat_levels()) if words else "", kv))
         out.append((k.strip(), int(n)))
     return out
 
@@ -143,7 +154,7 @@ def unit_tscn(a, sprite):
         p.append("max_hp = %d" % a.hp)
     if a.energy:
         p.append("max_energy = %d" % a.energy)
-    for k, v in pairs(a.stats, "--stats"):
+    for k, v in pairs(a.stats, "--stats", True):
         k = SHORT.get(k, k)
         k in SHORT.values() or die("--stats: %s isn't a core stat" % k)
         p.append("%s = %d" % (k, v))
@@ -425,7 +436,7 @@ def main():
     n.add_argument("--spec", help="how it spends them: %s (default: its class tree, cheapest first)" % ", ".join(SPECS))
     n.add_argument("--skill", action="append", default=[], help="a skill it has learned: id[:rank]")
     n.add_argument("--trait", action="append", default=[], help="an innate trait (a skill declared one: skill.py trait): always on, takes no slot; id[:rank]")
-    n.add_argument("--stats", help='"str=12,cha=18"')
+    n.add_argument("--stats", help='"str=12,cha=18", or a level word (StatScale: dismal, negative, low, middling, serviceable, high) for its typical score: "wis=low"')
     n.add_argument("--hp", type=int)
     n.add_argument("--energy", type=int)
     n.add_argument("--tags")

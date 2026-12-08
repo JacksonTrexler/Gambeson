@@ -3616,8 +3616,8 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
 		rows.append(["MV", maxf(u.move_left(), 0.0), u.stat(&"movement"), MOVE_COLOR])
 		rows.append(["DF", _defense_line(u), null, MOVE_COLOR])
-		rows.append(["ST", _bst_line(Unit.CORE.slice(0, 6).map(func(x): return u.stat(x))), null, MUTED])
 		info.rows = rows
+		info.judged = Judgement.own(u).card()
 		info.effects = effect_icons(u) + suspicion_icons(u, u.suspicion)
 		info.trims = trims(u)
 		info.chips = chips
@@ -3693,9 +3693,9 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["MV", maxf(u.move_left(), 0.0), u.stat(&"movement"), MOVE_COLOR])
 	if r.net >= 0:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
-	if not r.stats.is_empty():
-		rows.append(["ST", _bst_line(Unit.CORE.slice(0, 6).map(func(x): return r.stats[x])), null, MUTED])
 	info.rows = rows
+	if r.judged:
+		info.judged = r.judged.card()
 	if not info.silhouette and not info.face and _defense_shows(u):  # its gear can be made out
 		info.trims = trims(u)
 	if known(u):
@@ -3890,11 +3890,6 @@ func _time_left(a: Unit.Applied) -> String:
 	if a.until_move and a.turns == 0:
 		return " · until it moves"
 	return " · %d turn%s left%s" % [a.turns, "" if a.turns == 1 else "s", ", then fading" if a.fades and a.rank > 1 else ""]
-
-
-# "76 BST": its six core stats added up (what Embellish inflates).
-func _bst_line(stats: Array) -> String:
-	return "%d BST" % roundi(stats.reduce(func(sum, x): return sum + x, 0.0))
 
 
 # "11 · Gambeson", "2 · unarmored", with tagged Defense after: "+2 vs magical".

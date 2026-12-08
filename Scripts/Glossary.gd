@@ -170,7 +170,7 @@ const TERMS := {
 	&"evade": ["Evade", &"check", "Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier and a rung harder for each tile it must travel; the movement is paid, and what goes past its allowance is owed against its next turn's."],
 	&"gaseous": ["Gaseous", &"target", "Made of gas, not flesh: a body with no solid shape. Dark Form gives it; no rule reads it yet, so later skills can."],
 	&"hybrid": ["Hybrid check", &"check", "A check that names several stats at once, by a group name (Fitness, Vibe, Endurance, Mindfulness, Bodymind, BST) or the stats themselves. Its bonus is the weakest of their mods (BST: the mean), and its difficulty eases a rung for each stat past the first. How much of a group's name and stats a viewer sees of it grows with its int."],
-	&"information": ["Information", &"condition", "How much a unit takes in: the mean of its int, wis and cha, or the one stat a read leans on, plus any Information bonus, never below 0. Low, middling, serviceable and high are its levels; what a read needs is set against them. Brainfog and Numbed take from it."],
+	&"information": ["Information", &"condition", "How much a unit takes in: the mean of its int, wis and cha, or the one stat a read leans on, plus any Information bonus, never below 0. Its levels, by score: {levels} (StatScale); what a read needs is set against them. Brainfog and Numbed take from it."],
 	&"numbed": ["Numbed", &"condition", "Dulled senses: it lowers Information, so a numbed unit reads less of the world and makes out its own HP only roughly, rounded to coarser steps the more it is numbed."],
 	&"dex_dodge": ["Dex-dodge", &"check", "A blow that missed by no more than the dex part of the target's armor only missed because it is nimble, and nimble means moving: the target must Evade out of the way. If it does, the miss stands; if it is caught or cannot move at all, the dex part of its armor stops counting (Dex armor lost) and the near miss is a hit."],
 	&"rest_efficiency": ["Rest Efficiency", &"condition", "How well a resting turn restores: Energy, reserves and HP come back by 2 to the power of it, so +1 doubles and -1 halves. Wary and Hypervigilance lower it."],
@@ -178,6 +178,8 @@ const TERMS := {
 	&"long_memory": ["Long-term memory", &"condition", "What a rest has settled out of short-term memory: five times as many slots, kept when a unit forgets. A new look updates a remembered place or force rather than replacing it, and dread and pull read both tiers."],
 	&"locale": ["Locale", &"ground", "A set piece within a larger map, such as a shrine and its yard, that a unit remembers as one place however many of its tiles it saw. It carries tags for what kind of place it is."],
 	&"squad": ["Squad", &"target", "A combat group: a party, an allied faction's or a foe's. Off screen it is one entity moving as one; it breaks into its units when someone it is not friends with comes near or an information skill reaches it. Its member highest in charisma commands it and sets its plan; if the commander falls, is held or is crowd controlled, the next highest in charisma takes over, and with no one left each member takes its own turns."],
+	&"judgement": ["Judgement", &"condition", "What a unit makes of another's stats, by its wisdom (Information) against the levels ({levels}): serviceable or more, the whole hexagon (STR DEX CON on top, INT WIS CHA below); middling, only the stats nearest its own best, and reads them short; low, only the triad (specialist, caster, martial); negative, an adjective or two (smart, dumb, strong, weak); dismal, one word (scary, annoyance, friend, liability). A poor charisma passes on less of what it knows to others."],
+	&"sycophant": ["Sycophant", &"target", "A temper: it guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are, until the leader's wisdom check sees through it."],
 	&"opportunistic": ["Opportunistic", &"target", "A temper: it keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer it has lived. It also grants a Curious persona and trickery."],
 	&"surge": ["Surge", &"target", "A Slayer's passive: the first skill used each turn gains rank and costs less AP and reserve (a rung of Skill Cost Efficiency per rank), but counts as that many uses toward exhaustion."],
 	&"lurch": ["Lurch", &"target", "A Skirmisher's strike at footing: the target saves with wisdom, and failing it loses the dex part of its armor (Dex armor lost) for a couple of turns. It costs a lot of AP and little reserve."],
@@ -246,7 +248,7 @@ static func name_of(id: StringName) -> String:
 
 
 static func define(id: StringName) -> String:
-	return TERMS[id][2] if id in TERMS else ""
+	return TERMS[id][2].replace("{levels}", StatScale.text()) if id in TERMS else ""
 
 
 static func colour(id: StringName) -> Color:

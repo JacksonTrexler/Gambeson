@@ -185,6 +185,8 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	var f := _seem(b, o, t, r)
 	if o != t and o.faction == t.faction:
 		_dim(o, t, r, p, f)
+	if o != t and not r.stats.is_empty():
+		r.judged = Judgement.of(o, t, r.stats, r)  # what o makes of those stats, by its wisdom (Judgement)
 	if r.net >= 0 and o != t and o.insightful():
 		r.insight = insight(t, r)
 	if r.net >= 2 and o != t and o.insightful():
@@ -199,6 +201,29 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	if o.scrambles(t) and not r.tags.is_empty():
 		r.tags = scramble(o, t, r.tags.size())
 	return r
+
+
+# A Sycophant's report (Bio sycophant; the user, 2026-12-08: "They will report allies and themselves as more capable than they are, and
+# enemies as less capable than they are. (leader wis check to correct)"): `r` is what `liar` makes out of unit `t` (itself or another),
+# as it tells `reader`: t's stats seem JudgementTuning.sycophant_skew more to a friend of the reader (the Sycophant's own side), less to a
+# foe. The reader's wisdom check (sees_through()) hands back the truth. Skews the read it is given (a fresh one) and returns it.
+static func report(b: Battle, liar: Unit, reader: Unit, t: Unit, r: Read) -> Read:
+	if reader == liar or sees_through(b, reader, liar, t):
+		return r
+	var k := 1.0 + JudgementTuning.current().sycophant_skew if Faction.friends(reader.faction, t.faction) else 1.0 - JudgementTuning.current().sycophant_skew
+	for s: StringName in r.stats:
+		if s in StatScale.RING:
+			r.stats[s] = maxf(roundf(r.stats[s] * k), 1.0)
+	if r.judged != null:
+		for s: StringName in r.judged.stats:
+			r.judged.stats[s] = maxf(roundf(r.judged.stats[s] * k), 1.0)
+	return r
+
+
+# Whether reader catches liar's tale of t: a wisdom check at JudgementTuning.sycophant_dc, its chance (Battle.odds) against a number fixed for
+# the pair and the turn (the HUD and the AI read every frame: a roll would move the rng), so a reader keeps seeing through, or not, all turn.
+static func sees_through(b: Battle, reader: Unit, liar: Unit, what: Variant) -> bool:
+	return Battle.luck([reader.name, liar.name, what.name if what is Unit else what, b.turns_begun]) < Battle.odds(reader, &"wisdom", null, Difficulty.dc(JudgementTuning.current().sycophant_dc))
 
 
 # Tags o sees on t under Haluca: n of them, drawn from what units can be, the same each time it looks.
@@ -702,10 +727,11 @@ static func felt(u: Unit, n: int) -> int:
 # How heavy o judges a hit of `amount` on another unit: all of it at JUDGE_FULL information, less below
 # (poor wis and cha: it can't take in the full gravity of a skill), by the share of that score it has. It
 # never reads a unit's own hit differently: pass o's own through unchanged (judge(o, a, true)).
-static func judge(o: Unit, amount: float, own := false) -> float:
+# `lead`: the one stat its information reads by (Judgement: a stat's worth by its wisdom), else the mean of int, wis and cha.
+static func judge(o: Unit, amount: float, own := false, lead := &"") -> float:
 	if own:
 		return amount
-	return amount * clampf(o.information() / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
+	return amount * clampf(o.information(lead) / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
 
 
 # The step o reads another unit's HP in (F121): 1 (exact) at full judgement, up to a quarter of `max_hp` at none: the less it judges,

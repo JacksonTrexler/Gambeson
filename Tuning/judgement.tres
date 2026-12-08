@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="JudgementTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/JudgementTuning.gd" id="1_judge"]
+
+[resource]
+script = ExtResource("1_judge")

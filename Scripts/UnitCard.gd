@@ -9,6 +9,7 @@ var _fills := {}  # Color -> StyleBoxFlat, one per bar colour
 var face: Label  # a persona's stand-in sprite (";)"), over the portrait in place of its look
 var effects: HFlowContainer  # what's timed on it, an icon each, under the chips
 const ICON_SIZE := 20  # an item's icon beside its banner (trim_mark), on the character sheet
+const HUD_MUTED := Color("#9aa0ae")  # HUD.MUTED (the card does not reach back into the HUD)
 const CARD_ICON := 16  # on the card: smaller than the sheet's, the banner beside it
 var trims: HFlowContainer  # an icon per item it wears with its trim banner (Item.trim()), a row of its own under the head, wrapping so none overlaps another or the name block
 var note: Label  # an insightful read of how true its presentation is, under the rows
@@ -78,8 +79,34 @@ func set_info(info: Dictionary) -> void:
 	effects.visible = effects.get_child_count() > 0
 	for r in info.get("rows", []):
 		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null))
+	if info.has("judged"):
+		rows.add_child(_judged(info.judged))
 	note.text = info.get("note", "")
 	note.visible = note.text != ""
+
+
+# What the card shows of its stats (Judgement.card()): the hexagon, the triad's triangle, or the word or two a poor judge has (chips).
+func _judged(card: Dictionary) -> Control:
+	var tier: StringName = card.tier
+	if tier in [Judgement.WORDS, Judgement.GENERAL]:
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override(&"h_separation", 3)
+		flow.tooltip_text = "All it can make of its stats"
+		flow.mouse_filter = MOUSE_FILTER_PASS
+		for w: String in card.words:
+			var l := Label.new()
+			l.theme_type_variation = &"Chip"
+			l.text = w.capitalize()
+			l.add_theme_color_override(&"font_color", HUD_MUTED)
+			l.mouse_filter = MOUSE_FILTER_PASS
+			flow.add_child(l)
+		return flow
+	var hex := StatHexagon.new()
+	if tier == Judgement.TRIAD:
+		hex.set_triad(card.triad)
+	else:
+		hex.set_stats(card.stats)
+	return hex
 
 
 # An item's trim as a little banner (Item.draw_banner()), its tooltip the item: the unit card, the

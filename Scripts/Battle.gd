@@ -587,7 +587,7 @@ func gossip(o: Unit, t: Unit, edge := 0) -> bool:
 	if rung == &"impossible" or not t.is_alive():
 		return false
 	var vs := check(o, &"charisma", null, Difficulty.dc(rung), {bonus = Prep.rank(o, &"gossip"), edge = edge, tags = [&"gossip"]})
-	var told := Memories.tell(t, o) if vs.won else 0
+	var told := Memories.tell(t, o, self) if vs.won else 0
 	gossiped.emit(o, t, vs.won, told)
 	return vs.won
 
@@ -3758,8 +3758,8 @@ func hidden(c: Vector2i) -> bool:
 
 # What o makes out of a unit or a tile. Linked by Coordinate, it makes out as much as the best of the
 # others in its link do, up to the link's rank in levels better than it would alone (linked()).
-func _linked_read(o: Unit, target: Variant) -> Read:
-	var r := _read(o, target)
+func _linked_read(o: Unit, target: Variant, shared := 0.0) -> Read:
+	var r := _read(o, target, shared)
 	var link := o.linked()
 	if link == null or (target is Unit and target == o):
 		return r
@@ -3768,10 +3768,12 @@ func _linked_read(o: Unit, target: Variant) -> Read:
 		if not (target is Unit and p == target):
 			best = maxi(best, _read(p, target).net)
 	var lift := mini(best - r.net, link.rank)
-	return r if lift <= 0 else _read(o, target, lift)
+	return r if lift <= 0 else _read(o, target, lift + shared)
 
 
-# What o makes out, with what its synergized partners make out filling the gaps: the clearest of them.
+# What o makes out, with what its synergized partners make out filling the gaps: the clearest of them. What a partner passes on is less
+# the poorer its charisma (Judgement.shares(): a recon level lost per level of it short, none at all from the very poor), and a Sycophant's
+# report is skewed (Perception.report()): the more capable allies and itself, the less foes, unless o's wisdom sees through it.
 func read(o: Unit, target: Variant) -> Read:
 	Unit.begin_read()  # its effects held still for the read's length (Unit._effects())
 	if target is Unit and target != o and sight and not Faction.friends(o.faction, target.faction):
@@ -3782,10 +3784,16 @@ func read(o: Unit, target: Variant) -> Read:
 	var r := _linked_read(o, target)
 	if not (target is Unit and target == o):
 		for p in synergized(o):
-			if not (target is Unit and p == target):
-				var pr := _linked_read(p, target)
-				if clearer(pr, r):
-					r = pr
+			if target is Unit and p == target:
+				if p.tempered(&"sycophant"):
+					r = Perception.report(self, p, o, p, r)  # it brags
+				continue
+			var drop := Judgement.shares(p)
+			if drop < 0:
+				continue  # too poor a speaker to pass anything on
+			var pr := _linked_read(p, target, -float(drop * JudgementTuning.current().share_drop))
+			if clearer(pr, r):
+				r = Perception.report(self, p, o, target, pr) if p.tempered(&"sycophant") and target is Unit else pr
 	Unit.end_read()
 	return r
 

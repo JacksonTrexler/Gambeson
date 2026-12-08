@@ -18,6 +18,9 @@ extends Resource
 #               (or keeper) goes for and whoever last struck it, and keeps up with it (AI._orders());
 #               opportunistic keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer
 #               it has lived (Tuning/temper.tres, AI._opportunist()); it also grants a Curious persona and trickery (GRANTS, Unit.stat()).
+#               sycophant (the user's name) guesses whom its leader, else the nearest ally, would go for and wants them too (AI._flatter()),
+#               and when its leader reads through it, reports allies and itself more capable than they are and foes less (Perception.report());
+#               the leader's wisdom check sees through it (Tuning/judgement.tres).
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
 #   appearance  what it looks like at a glance (Soldier, Knight, Caster): who can't make out its class
@@ -33,7 +36,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
@@ -42,7 +45,8 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"power_hungry": "drains whoever holds the most Power, if confident or oblivious", &"pragmatic": "heals by cost, where it counts",
 	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back",
 	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it",
-	&"opportunistic": "keeps out of reach, dashes in for a safe kill, bolder with age"}
+	&"opportunistic": "keeps out of reach, dashes in for a safe kill, bolder with age",
+	&"sycophant": "guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are"}
 # Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.

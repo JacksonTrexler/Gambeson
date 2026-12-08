@@ -39,6 +39,7 @@ var trick := false  # unit, doubted: it would fool the observer but for that sus
 
 var tags: Array[StringName] = []  # identity: race, role, unit tags (Halfling Paladin, holy); tile: what the ground is (water, sticky)
 var stats := {}
+var judged: Judgement  # what it makes of those stats as its wisdom lets it (Judgement: the whole hexagon, some stats, the triad, a word or two); null: no stats made out
 var strengths: Array[StringName] = []
 var weaknesses: Array[StringName] = []
 var vibe := ""

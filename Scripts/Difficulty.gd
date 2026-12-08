@@ -42,28 +42,23 @@ const WORDS := {
 # skill did, int to understand it); a flat DC isn't a score (very high is 20 as a DC), so these are named entries, not derived.
 const STAT_SCORE := {&"easy": 8, &"standard": 12, &"difficult": 14, &"unfair": 16}
 
-# How able a unit is at a thing (perceiving, understanding, persuading), by its ability score: nonexistent below
-# the first threshold, then low, middling, serviceable, high at each score listed. One table, so any rule that
-# asks "can it do this" names a level instead of a number (ability_at()); an adult averages 10 (middling), the
-# adventurer's 12 is serviceable, 14 high. Scores match STAT_SCORE where the two name one (middling 8 = easy,
-# serviceable 12 = standard, high 14 = difficult). Not the ladder's "low"/"high": those are check words
-# (stat_at()), these are levels (First guesses for low 6.)
-const ABILITY := {&"low": 6, &"middling": 8, &"serviceable": 12, &"high": 14}
+# How able a unit is at a thing (perceiving, understanding, persuading), by its ability score: the levels are StatScale's one table
+# (dismal, negative, low, middling, serviceable, high), so any rule that asks "can it do this" names a level instead of a number
+# (ability_at()); an adult averages 10 (middling), the adventurer's 12 is serviceable, 14 high. Scores match STAT_SCORE where the two
+# name one (middling 8 = easy, serviceable 12 = standard, high 14 = difficult). Not the ladder's "low"/"high": those are check words
+# (stat_at()), these are levels. Below `low` an ability is nonexistent here (the finer words under it are Judgement's).
 const NONEXISTENT := &"nonexistent"
 
 
 # The score a level stands for (0 for nonexistent or a word that isn't one).
 static func ability_at(level: StringName) -> int:
-	return ABILITY.get(level, 0)
+	return StatScale.at(level) if level != NONEXISTENT else 0
 
 
-# The level a score reaches: the highest in ABILITY whose score it meets, else nonexistent.
+# The level a score reaches: the highest in StatScale whose score it meets, else nonexistent (below low).
 static func ability(score: float) -> StringName:
-	var got := NONEXISTENT
-	for level: StringName in ABILITY:
-		if score >= ABILITY[level]:
-			got = level
-	return got
+	var got := StatScale.level(score)
+	return got if StatScale.rank(got) >= StatScale.rank(&"low") else NONEXISTENT
 
 
 # Whether a score reaches a level (nonexistent: always).

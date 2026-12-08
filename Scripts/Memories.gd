@@ -251,8 +251,9 @@ static func reach(b: Battle, leader: Unit) -> int:
 			if m.kind != FORCE:
 				continue
 			var d := Vector2(m.cell).distance_to(Vector2(leader.cell))
-			if d > sight and d <= far:
-				note(leader, m.duplicate(), m.since)
+			var said := shared(b, a, leader, m)
+			if d > sight and d <= far and not said.is_empty():
+				note(leader, said, m.since)
 				told += 1
 	_trim(leader.recalls, FORCE, force_slots(leader))
 	return told
@@ -260,15 +261,35 @@ static func reach(b: Battle, leader: Unit) -> int:
 
 # Gossip (Tea Talk): `from` tells `to` what it recalls, places and forces both, kept among its short-term recalls as told (its
 # own slots trim them). Returns how many were new to it.
-static func tell(from: Unit, to: Unit) -> int:
+static func tell(from: Unit, to: Unit, b: Battle = null) -> int:
 	var fresh := 0
 	for m in all(from):
+		var said := shared(b, from, to, m)
+		if said.is_empty():
+			continue
 		if not to.recalls.any(func(x: Dictionary): return x.key == m.key) and not to.long_recalls.any(func(x: Dictionary): return x.key == m.key):
 			fresh += 1
-		note(to, m.duplicate(), m.since)
+		note(to, said, m.since)
 	_trim(to.recalls, PLACE, place_slots(to))
 	_trim(to.recalls, FORCE, force_slots(to))
 	return fresh
+
+
+# What `from` passes on of recall m to `to` (the user, 2026-12-08: "units with poor charisma share a lower level of their insights with others, if
+# any at all"): a copy told at less detail the poorer its charisma (Judgement.shares(): `share_drop` of detail per level short), nothing ({}) from the
+# very poor. A Sycophant tells of a force as weaker than it is (its count and condition, JudgementTuning.sycophant_skew less) unless `to`'s wisdom
+# sees through it (Perception.sees_through(); needs the battle, for the turn). The one place a recall is said, for reach(), tell() and Scout.
+static func shared(b: Battle, from: Unit, to: Unit, m: Dictionary) -> Dictionary:
+	var drop := Judgement.shares(from)
+	if drop < 0:
+		return {}
+	var out := m.duplicate()
+	out.detail = m.detail - drop * JudgementTuning.current().share_drop
+	if b != null and from.tempered(&"sycophant") and m.kind == FORCE and from != to and not Perception.sees_through(b, to, from, m.key):
+		var k := 1.0 - JudgementTuning.current().sycophant_skew
+		out.count = maxi(1, roundi(m.count * k))
+		out.share = m.share * k
+	return out
 
 
 # Keep m among u's recalls (the same key: updated in place and made newest).
@@ -324,7 +345,7 @@ static func count(m: Dictionary) -> int:
 
 # Its condition as u tells it: the HP share to the nearest 1/(CONDITION_STEPS + detail).
 static func condition(m: Dictionary) -> float:
-	var n := float(tuning().condition_steps + m.detail)
+	var n := maxf(1.0, float(tuning().condition_steps + m.detail))  # a detail told below none (a poor speaker's) still leaves whole, half, spent
 	return roundf(m.share * n) / n
 
 

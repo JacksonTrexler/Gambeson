@@ -81,8 +81,10 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 	Departure.start(c.battle, u, away, func(back: Unit):
 		for to in recipients(c.battle, back):
 			for m in report:
-				Memories.note(to, m.duplicate(), now)
-				Memories.keep_long(to, m.duplicate()))
+				var said := m.duplicate() if to == back else Memories.shared(c.battle, back, to, m)  # to others, a poor speaker's word is thinner (Memories.shared())
+				if not said.is_empty():
+					Memories.note(to, said.duplicate(), now)
+					Memories.keep_long(to, said.duplicate()))
 
 
 func unfit() -> String:

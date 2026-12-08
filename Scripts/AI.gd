@@ -130,6 +130,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 		return log
 	var herd := {}
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
+	u.remove_meta(&"flatter_aim")  # ...and a Sycophant's guess (_flatter())
 	if posture == &"" and _calm(b, u):
 		_drill(b, u, log)
 	elif posture == &"" and _herded(b, u, herd):
@@ -151,6 +152,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		var aim := _group_aim(b, u, reads)
 		if aim:
 			u.set_meta(&"group_aim", aim)  # its group's pick: _hunted() pulls its walk and its blows to it
+		var guess := _flatter(b, u, reads)
+		if guess:
+			u.set_meta(&"flatter_aim", guess)  # a Sycophant's guess at what its leader would go for: _hunted() pulls to it too
 	if b.held_by(u):
 		_escape(b, u, log)
 	if u.dbno:  # Downed and fighting on (Enmity): what's left of it goes into blows
@@ -1108,7 +1112,33 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 
 
 static func _hunted(u: Unit, t: Unit, r: Read) -> float:
-	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t)
+	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _flattering(u, t)
+
+
+# A Sycophant's want of t: JudgementTuning.sycophant_want if t is the foe it guessed its leader would go for (_flatter(), meta flatter_aim), else 0.
+static func _flattering(u: Unit, t: Unit) -> float:
+	return JudgementTuning.current().sycophant_want if u.has_meta(&"flatter_aim") and is_same(u.get_meta(&"flatter_aim"), t) else 0.0
+
+
+# The foe a Sycophant guesses whom it would please goes for (the user, 2026-12-08: "unit attempts to guess which units a nearby ally / leader would
+# attack and prioritizes those"): the one its leader (Unit.follows, else the nearest ally within sycophant_near tiles) would pick, weighed as that ally
+# weighs targets (_targeting(), its temper and all) over what the Sycophant itself reads. null: not one, or no ally near or no foe it makes out.
+static func _flatter(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
+	if not u.tempered(&"sycophant"):
+		return null
+	var near := JudgementTuning.current().sycophant_near
+	var to: Unit = _leader(u)
+	if to == null or Command.tiles(u.cell, to.cell) > near:
+		to = null
+		for a: Unit in b.members(u.faction):
+			if a != u and a.is_alive() and Command.tiles(u.cell, a.cell) <= near and (to == null or Command.tiles(u.cell, a.cell) < Command.tiles(u.cell, to.cell)):
+				to = a
+	if to == null:
+		return null
+	Unit.begin_read()
+	var aim := _targeting(to, reads)
+	Unit.end_read()
+	return aim
 
 
 # A group member's want of t: GROUPED if t is its group's target this side turn (_group_aim(), meta group_aim), else 0.

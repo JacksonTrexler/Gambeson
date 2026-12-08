@@ -175,6 +175,8 @@ const COLOR := {
 	&"illusion": Color("#c58fd0"),
 	&"rest": Color("#8aa7c7"),
 	&"gossip": Color("#c79a8a"),
+	&"judgement": Color("#8fc7e8"),
+	&"sycophant": Color("#d09ab8"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
