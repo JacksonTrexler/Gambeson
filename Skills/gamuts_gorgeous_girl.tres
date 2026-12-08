@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/illusion.gd" id="b_illusion"]
+
+[ext_resource type="PackedScene" path="res://Scenes/lure_siren.tscn" id="u_siren"]
+[ext_resource type="Resource" path="res://Effects/stunned.tres" id="e_stunned"]
+
+[sub_resource type="Resource" id="Behaviour_illusion"]
+script = ExtResource("b_illusion")
+scene = ExtResource("u_siren")
+touch = ExtResource("e_stunned")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Gamut's Gorgeous Girl"
+glyph = "GG"
+tags = Array[StringName]([&"illusion", &"summon", &"magical", &"cha", &"taps"])
+costs = "even"
+radius = 3.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_illusion")])
+hostile = false
+turns = 3
+turns_per_rank = 1

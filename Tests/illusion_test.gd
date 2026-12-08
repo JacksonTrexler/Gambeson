@@ -1,0 +1,74 @@
+extends Test
+
+# Illusions (Behaviours/illusion.gd, Battle.hollow() / lure_cost() / _contact(), the three Illusion spells): one summon whose
+# read goes by the viewer. Fooled (its trickery against recon), a foe pays to pass it and the lure round it, won't harm it, and a
+# last look at it can fail. Seen through, it has no substance: passed through free, no hurt either way. It fades with its spell.
+
+func raise(skill: Skill, rank: int, at: Vector2i) -> Unit:
+	var caster := v(1)
+	caster.learned.append(slot(skill, rank)); caster.sync_bar()
+	roomy(caster)
+	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(10, 3), v(4): Vector2i(10, 4)})
+	ok(b.cast_at(caster, skill, at), "%s cast on %s" % [skill.name, at])
+	var made := b.members(lancin).filter(func(u: Unit): return u.illusion != null)
+	ok(made.size() == 1 and &"illusion" in made[0].tags and &"summon" in made[0].tags, "one illusion, tagged Illusion and Summon")
+	return made[0]
+
+
+# Blinthe's Beautiful Boy II: those it fools pay to walk through it and within one tile of it, refuse to hit it, and
+# can't be hurt... while one that sees through it walks through free, and nothing passes between them.
+func test_walk_through() -> void:
+	var boy := raise(sk("blinthes_beautiful_boy"), 2, Vector2i(7, 3))
+	var fooled := v(3)
+	var seeing := sharp(v(4))
+	ok(b.read(fooled, boy).deceived and b.read(fooled, boy).faction == nemes, "fooled, it reads as its own side's ally")
+	ok(not b.hollow(fooled, boy) and b.hollow(seeing, boy) and b.hollow(v(2), boy), "seen through by recon, and by the caster's side")
+	var lure := IllusionTuning.current().lure_cost
+	ok(b.pass_cost(fooled, boy) > 0.0 and b.pass_cost(seeing, boy) == 0.0, "a body to pass for the fooled, none for one who sees through it")
+	ok(b.lure_cost(fooled, Vector2i(8, 3)) == lure and b.lure_cost(fooled, Vector2i(9, 3)) == 0.0, "its lure: rank 2 reaches 1 tile, at the tuning's cost")
+	ok(b.lure_cost(seeing, Vector2i(8, 3)) == 0.0, "none for the one who sees through it")
+	var step := func(u: Unit) -> float:  # entering its tile from the next one, as walk() prices it
+		return b.stride(u, Vector2i(8, 3), Vector2i(7, 3), b.terrain(Vector2i(8, 3)), b.terrain(Vector2i(7, 3)), {}, boy)
+	var plain: float = step.call(seeing)
+	ok(is_equal_approx(plain, b._cost(seeing, b.terrain(Vector2i(8, 3)), b.terrain(Vector2i(7, 3)))) and step.call(fooled) >= plain + lure + b.pass_cost(fooled, boy),
+			"stepping onto it: plain ground for the one, the body and the lure on top for the other (%s vs %s)" % [plain, step.call(fooled)])
+	seeing.movement = 30
+	seeing.refresh()
+	ok(b.walk(seeing, Vector2i(5, 3)).path.has(Vector2i(7, 3)), "walks right through where it stands")
+	fooled.wisdom = 1  # as its turn starts a fooled unit looks harder at what fools it (doubt()): this one fails
+	boy.charisma = 60
+	boy.refresh()
+	b.end_turn()
+	fooled.learned.append(slot(sk("strike"))); fooled.sync_bar()
+	b.move(fooled, Vector2i(8, 3))
+	fooled.ap[0].amount = 99.0
+	var hp := boy.hp
+	ok(not b.cast(fooled, sk("strike"), boy) and boy.hp == hp, "the fooled won't raise a hand against it")
+	ok(boy.hit(9, [] as Array[StringName], seeing) == 0 and boy.hit(9, [] as Array[StringName], fooled) > 0 and boy.hp < hp, "a blow from one who sees through it does nothing; the fooled's would")
+	hp = seeing.hp
+	ok(seeing.hit(9, [] as Array[StringName], boy) == 0 and seeing.hp == hp, "and it can't hurt that one")
+
+
+# Gamut's Gorgeous Girl: a fooled foe that reaches it makes a last look at it; failing, it is stunned, passing it grows
+# suspicious. And it fades once its spell has run out, with no fall to pay out.
+func test_final_look() -> void:
+	var girl := raise(sk("gamuts_gorgeous_girl"), 1, Vector2i(7, 3))
+	girl.charisma = 60
+	girl.refresh()
+	b.end_turn()
+	var lost := v(3)
+	lost.wisdom = 1
+	b.travel(lost, Vector2i(8, 3))
+	ok(lost.timed.keys().any(func(e: Effect): return e.stat == "helpless"), "fooled, it reaches her and fails its last look: stunned")
+	var wise := v(4)
+	wise.wisdom = 60
+	wise.charisma = 1
+	girl.charisma = 1
+	girl.refresh()
+	b.travel(wise, Vector2i(8, 4))
+	ok(not wise.timed.keys().any(func(e: Effect): return e.stat == "helpless") and wise.suspects(girl) == 1, "passing it, it isn't stunned, and grows suspicious of her")
+	var spoils := b.spoils.size()
+	for i in 12:
+		if is_instance_valid(girl) and b.unit_at(Vector2i(7, 3)) == girl:
+			b.end_turn()
+	ok(b.unit_at(Vector2i(7, 3)) != girl and b.spoils.size() == spoils, "gone when its spell runs out, nothing dropped")

@@ -8,6 +8,9 @@
 [ext_resource type="Resource" path="res://Skills/mirror_image.tres" id="s_mirror_image"]
 [ext_resource type="Resource" path="res://Skills/phantasmal_force.tres" id="s_phantasmal_force"]
 [ext_resource type="Resource" path="res://Skills/invisibility.tres" id="s_invisibility"]
+[ext_resource type="Resource" path="res://Skills/blinthes_beautiful_boy.tres" id="s_blinthes_beautiful_boy"]
+[ext_resource type="Resource" path="res://Skills/gamuts_gorgeous_girl.tres" id="s_gamuts_gorgeous_girl"]
+[ext_resource type="Resource" path="res://Skills/pucks_perfect_person.tres" id="s_pucks_perfect_person"]
 
 [sub_resource type="Resource" id="Branch_blur"]
 script = ExtResource("2_branch")
@@ -32,8 +35,20 @@ script = ExtResource("2_branch")
 skill = ExtResource("s_phantasmal_force")
 after = Array[ExtResource("skill")]([ExtResource("s_disguise_self")])
 
+[sub_resource type="Resource" id="Branch_blinthes_beautiful_boy"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_blinthes_beautiful_boy")
+
+[sub_resource type="Resource" id="Branch_gamuts_gorgeous_girl"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_gamuts_gorgeous_girl")
+
+[sub_resource type="Resource" id="Branch_pucks_perfect_person"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_pucks_perfect_person")
+
 [resource]
 script = ExtResource("1_skillroot")
 name = "Illusion"
 tag = &"magical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_phantasmal_force")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_phantasmal_force"), SubResource("Branch_blinthes_beautiful_boy"), SubResource("Branch_gamuts_gorgeous_girl"), SubResource("Branch_pucks_perfect_person")])

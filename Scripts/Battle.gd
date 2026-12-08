@@ -599,6 +599,8 @@ func issue(u: Unit) -> void:
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 	_note_attack(u, blow)
+	if blow.by != null and blow.by != u and (hollow(blow.by, u) or hollow(u, blow.by)):
+		blow.damage = 0  # an illusion has no substance for one who sees through it: it can't hurt it, nor it the illusion
 	if blow.by != null and blow.by != u:  # a status u put on someone (Applied.by) with a skill hears of it (Behaviour.answered(): Snatch)
 		for x: Unit in units.values():
 			for e in x.timed.keys():
@@ -1138,6 +1140,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		for t in to:
 			cast(caster, skill, t, true)
 		return true
+	if skill.hostile and target != caster and &"illusion" in target.tags and not hollow(caster, target):
+		return false  # it takes the illusion for an ally (it fools it): it won't raise a hand against it
 	if posing(caster) and target.faction == caster.faction and target != caster and skill.hostile:
 		if caster.mod(&"charisma") <= 0 or not in_reach(caster, skill, target):
 			_refuse(caster)
@@ -3061,6 +3065,9 @@ func _contact(u: Unit, passed: Array[Vector2i]) -> void:
 			_feel(u, o)  # u brushes past o
 		if next_to(u.cell, o.cell):
 			_feel(o, u)  # o finds u beside it
+	for o: Unit in units.values():  # an illusion it came beside (or passed by) it takes a last look at
+		if o.illusion and o != u and o.is_alive() and not Faction.friends(o.faction, u.faction) and (next_to(u.cell, o.cell) or passed.any(func(c: Vector2i): return next_to(c, o.cell) or c == o.cell)):
+			o.illusion.touched(self, o, u)
 
 
 # o, in contact with h, looks into the hiding skill on h it hasn't already seen through, against its roll.
@@ -4123,7 +4130,7 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 # can't disagree. Entering and leaving the ground, wading, obstruction, its passives' step_cost() hooks
 # (Peel; `bag` is their scratch for the walk so far) and moving through the unit in the way.
 func stride(u: Unit, prev: Vector2i, c: Vector2i, from: Terrain, t: Terrain, bag: Dictionary, other: Unit, expected := false) -> float:
-	var cost := _cost(u, from, t) * wading(u, c, expected) + mark_cost(u, c, expected) + obstruction(u, c, expected)
+	var cost := _cost(u, from, t) * wading(u, c, expected) + mark_cost(u, c, expected) + obstruction(u, c, expected) + lure_cost(u, c)
 	for h in u.hooks():
 		cost = h[0].step_cost(self, u, h[1], prev, c, cost, bag)  # Peel
 	return cost + (pass_cost(u, other) if other else 0.0)
@@ -4398,11 +4405,35 @@ func _hops(u: Unit, lo: Vector2i, hi: Vector2i) -> Dictionary:
 # and o's too if they're allies (it steps aside) - and per point of strength mod with Relay (u's,
 # and an ally o's: it gives u a shove). Only Relay can take it below 0, a boost onward.
 func pass_cost(u: Unit, o: Unit) -> float:
+	if hollow(u, o):
+		return 0.0  # an illusion it sees through: nothing there to pass
 	var ally := o.faction == u.faction
 	var off := PASS_SHARE * (u.mod(&"dexterity") + (o.mod(&"dexterity") if ally else 0))
 	var relay := _relay(u) + (_relay(o) if ally else 0.0)
 	var cost := o.stat(&"size") * (1.0 - off - relay)
 	return cost if relay > 0.0 else maxf(cost, 0.0)
+
+
+# Whether o is an illusion (a unit tagged illusion) that u sees right through: the caster's own side always does, any other
+# unless o's trickery still fools it (Perception.fools(): its recon, less its suspicion). To u it has no substance: u passes
+# through it at no cost (pass_cost()) and neither can hurt the other (_on_taking_hit()).
+func hollow(u: Unit, o: Unit) -> bool:
+	return &"illusion" in o.tags and (Faction.friends(u.faction, o.faction) or not Perception.fools(self, u, o))
+
+
+# What entering c costs a foe u on top, within the reach of each lure (a unit with placate: its stat less the tuning's offset,
+# in tiles) that still fools it: IllusionTuning.lure_cost, the most of them and not summed. One that sees through it, or its
+# side, pays nothing (Blinthe's Beautiful Boy).
+func lure_cost(u: Unit, c: Vector2i) -> float:
+	if not u:
+		return 0.0
+	var tuning := IllusionTuning.current()
+	for o: Unit in units.values():
+		if o == u or not o.is_alive() or not o.lends(&"placate") or hollow(u, o):
+			continue
+		if Command.tiles(o.cell, c) <= roundi(o.stat(&"placate")) - tuning.lure_reach_offset:
+			return tuning.lure_cost
+	return 0.0
 
 
 func _relay(u: Unit) -> float:
@@ -5236,6 +5267,12 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 	return u
 
 
+# An illusion's spell ran out: it's gone from the map and the battle, with no fall to pay out (no XP, no drops).
+func _fade(u: Unit) -> void:
+	stow(u)
+	u.queue_free()
+
+
 # Takes u off the map, whole and still listened to, to come back later through bring() (a dismissed Pet).
 func stow(u: Unit) -> void:
 	if inside.has(u):
@@ -5362,6 +5399,9 @@ func end_turn() -> void:
 			u.wake()
 	for u in side:
 		u.tick()
+	for u in side:
+		if u.illusion and Illusion.ILLUSORY not in u.timed:
+			_fade(u)  # its spell has run out
 	UNDEAD.settle(self)  # a Disturbed that ran out lays its undead to rest
 	for u in members(turn):
 		_siphon(u)

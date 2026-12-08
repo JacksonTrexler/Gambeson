@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Siren.png" id="3_siren"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+
+[sub_resource type="Resource" id="Bio_lure_siren"]
+script = ExtResource("4_bio")
+behaviour = &"stoic"
+appearance = "Siren"
+adjectives = Array[String](["Beautiful", "Serene"])
+text = "A siren that is not there, singing a foe in."
+
+[node name="Lure Siren" instance=ExtResource("1_unit")]
+nick = "Lure Siren ??"
+faction = ExtResource("2_unaligned")
+level = 1
+look = ExtResource("3_siren")
+tags = Array[StringName]([&"illusion", &"summon"])
+vibe = "Harmless, beautiful"
+aura = 2
+bio = SubResource("Bio_lure_siren")
+max_hp = 8
+strength = 8
+dexterity = 8
+constitution = 8
+intelligence = 8
+wisdom = 8
+charisma = 18
+movement = 0
+stance = "Friendly"

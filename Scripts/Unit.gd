@@ -175,7 +175,7 @@ class Applied:
 # from rank 3 it can claim the wrong team - Enemy (hostile), Aggressive (to be avoided), Passive
 # (mostly ignored), Traitor (against its real allies, for its real enemies).
 @export var stance := ""  # "", Friendly, Enemy, Aggressive, Passive or Traitor
-@export var shows_boon := ""  # what it claims to be doing for those it fools ("Something extremely beneficial": Read.boon)
+@export var shows_skills: Array[Skill] = []  # rank 2: the skills it passes for its own to those it fools (Sing: Heal; Read.skills)
 @export var shows_level := 0  # rank 2: the level it claims to those it fools (0: it advertises its own)
 @export var shows_vibe: Array[String] = []  # rank 1
 @export var shows_tags: Array[StringName] = []  # rank 3: identity
@@ -437,6 +437,7 @@ var alias := ""  # the name its persona goes by (rank 3), picked from its pools 
 var alias_face := ""  # the stand-in sprite of that name's noun: ";)"
 var alias_noun := ""  # that name's noun: "Lady"
 var follows: Unit  # the leader whose party it's in (Command.join())
+var illusion: Illusion  # the spell that projected it, if it is an illusion (Behaviours/illusion.gd; Battle.hollow())
 var raised_by: Unit  # who summoned it (Behaviours/summon_per_rank.gd: the soft cap counts a summoner's own)
 var keeper: Unit  # its owner, the only one it takes orders from (Command.via(): others order it through its keeper): a Pet's Ranger
 var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (off it, its state kept); null: none
@@ -5321,8 +5322,9 @@ func _take_looks() -> void:
 			if w not in shows_adjectives:
 				shows_adjectives.append(w)
 		shows_nouns.merge(s.shows_nouns)
-		if shows_boon == "":
-			shows_boon = s.shows_boon
+		for k in s.shows_skills:
+			if k not in shows_skills:
+				shows_skills.append(k)
 
 
 # The name its persona goes by: an adjective and a noun from its pools, at random ("Serene

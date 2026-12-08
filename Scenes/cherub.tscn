@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Blinthe.png" id="3_blinthe"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+
+[sub_resource type="Resource" id="Bio_cherub"]
+script = ExtResource("4_bio")
+behaviour = &"stoic"
+appearance = "Cherub"
+adjectives = Array[String](["Sweet", "Smiling"])
+text = "A cherub that is not there: Blinthe's trick to lull foes into trust."
+
+[node name="Cherub" instance=ExtResource("1_unit")]
+nick = "Cherub ??"
+faction = ExtResource("2_unaligned")
+level = 1
+look = ExtResource("3_blinthe")
+tags = Array[StringName]([&"illusion", &"summon"])
+vibe = "Sweet, trusting"
+aura = 2
+bio = SubResource("Bio_cherub")
+max_hp = 8
+strength = 8
+dexterity = 8
+constitution = 8
+intelligence = 8
+wisdom = 8
+charisma = 14
+movement = 0
+stance = "Friendly"

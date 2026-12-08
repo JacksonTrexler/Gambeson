@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Scripts/SkillCheck.gd" id="6_skill_check"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/displace.gd" id="b_displace"]
+[ext_resource type="Resource" path="res://Skills/heal.tres" id="s_heal"]
 
 [sub_resource type="Resource" id="Effect_movement"]
 script = ExtResource("2_effect")
@@ -35,3 +36,8 @@ auto = true
 check = SubResource("SkillCheck_1")
 behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_displace")])
 costs = "high ap, high cost, flat rank"
+stance = "Friendly"
+shows_nouns = Dictionary[String, String]({
+"Healer": "+"
+})
+shows_skills = Array[ExtResource("1_script")]([ExtResource("s_heal")])

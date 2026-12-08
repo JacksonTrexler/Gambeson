@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Recruit.png" id="3_recruit"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+
+[sub_resource type="Resource" id="Bio_perfect_person"]
+script = ExtResource("4_bio")
+behaviour = &"aggressive"
+appearance = "Person"
+adjectives = Array[String](["Perfect", "Radiant"])
+text = "A person who is not there, flawless in every way."
+
+[node name="Perfect Person" instance=ExtResource("1_unit")]
+nick = "Perfect Person ??"
+faction = ExtResource("2_unaligned")
+level = 1
+look = ExtResource("3_recruit")
+tags = Array[StringName]([&"illusion", &"summon"])
+vibe = "Capable, trusted"
+aura = 2
+bio = SubResource("Bio_perfect_person")
+max_hp = 16
+strength = 16
+dexterity = 16
+constitution = 16
+intelligence = 16
+wisdom = 16
+charisma = 16
+stance = "Friendly"

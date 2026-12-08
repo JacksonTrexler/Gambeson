@@ -64,9 +64,10 @@ func test_seaborn() -> void:
 	ok(siren.stat(&"strength") == dry + 4, "wet but not water: only Oceanic's lift")
 	stage(nemes, {siren: Vector2i(5, 3), v(1): Vector2i(5, 4)})
 	var fooled := b.read(v(1), siren)
-	ok(fooled.deceived and fooled.boon == "Something extremely beneficial", "the fooled hear of something extremely beneficial (deceived %s, '%s')" % [fooled.deceived, fooled.boon])
+	ok(fooled.deceived and fooled.stance == &"friendly" and fooled.skills == [sk("heal")] and "Healer" in siren.shows_nouns,
+			"the fooled see an ally support caster using a support skill (Sing's look: friendly, Heal)")
 	v(1).afflict(effect("recon", 3), 9)
-	ok(b.read(v(1), siren).boon == "", "no boasting to one who sees through it")
+	ok(not b.read(v(1), siren).deceived and sk("heal") not in b.read(v(1), siren).skills, "one who sees through it reads its real skills")
 
 
 # Rake: more damage (betrayal, tags slash) to a target that trusts its attacker. Same seed, so the same rolls:
