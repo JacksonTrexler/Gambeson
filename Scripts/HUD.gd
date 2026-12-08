@@ -521,6 +521,7 @@ func _process(delta: float) -> void:
 	_fade_pane(delta)
 	_tick_reset(delta)
 	_fade_left(delta)
+	_place_windows()
 	if pane.visible:
 		_place_pane()
 	objective.visible = _objective_on and not _panel_open()  # a menu over the top-left would hide it: it waits
@@ -929,6 +930,22 @@ func _fade_left(delta: float) -> void:
 	left.visible = a > 0.01 or want
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
 	bottom_bar.visible = bar_bottom and (a > 0.01 or want)
+
+
+# The Party window and the bottom skills bar stand beside the left panel, which is as wide as its skill columns make it, and (the bar) up
+# to the right panel.
+func _place_windows() -> void:
+	if not (party_panel.visible or bottom_bar.visible):
+		return
+	var left := $Root/Left as Control
+	var x := left.position.x + left.size.x + 3.0
+	if party_panel.visible:
+		party_panel.position = Vector2(x, left.position.y)
+		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
+	if bottom_bar.visible:
+		var right := $Root/Right as Control
+		bottom_bar.offset_left = x
+		bottom_bar.offset_right = right.position.x - ($Root as Control).size.x - 3.0
 
 
 func hold() -> void:
@@ -2737,8 +2754,10 @@ func _refresh() -> void:
 		else:
 			skills.hide()
 	var lead := command.leader
-	var owed := func(u: Unit) -> int: return u.skill_points + u.flex_due() + u.free_due()  # a flex tree or a free choice (a Monster's Path) to take up too
-	%SkillsIcon.badge = (owed.call(lead) if lead.is_alive() else 0) + command.party.reduce(func(n: int, u: Unit) -> int: return n + owed.call(u), 0)
+	var who: Array = ([lead] if lead.is_alive() else []) + command.party
+	var points: int = who.reduce(func(n: int, u: Unit) -> int: return n + u.skill_points, 0)
+	var picks: int = who.reduce(func(n: int, u: Unit) -> int: return n + u.flex_due() + u.free_due(), 0)  # a flex tree or a free choice (a Monster's Path) to take up too: counted when no points are owed
+	%SkillsIcon.badge = points if points > 0 else picks
 	_update_tip()
 
 

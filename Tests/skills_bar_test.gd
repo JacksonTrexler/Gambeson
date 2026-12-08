@@ -89,7 +89,7 @@ func test_skill_points_button() -> void:
 	var icon: IconButton = h.get_node("%SkillsIcon")
 	v(1).skill_points = 3
 	h._refresh()
-	ok(icon.badge >= 3, "unspent skill points show their number on the Skills button (%d)" % icon.badge)
+	ok(icon.badge == 3, "unspent skill points show their number on the Skills button (%d)" % icon.badge)
 	ok(not h._info(v(1)).chips.any(func(c): return "skill point" in c[0]), "and no badge under the unit")
 	v(1).skill_points = 0
 	h._refresh()
