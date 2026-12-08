@@ -77,7 +77,7 @@ func set_info(info: Dictionary) -> void:
 		effects.add_child(_effect(e[0], e[1], e[2], e[3]))
 	effects.visible = effects.get_child_count() > 0
 	for r in info.get("rows", []):
-		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0))
+		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null))
 	note.text = info.get("note", "")
 	note.visible = note.text != ""
 
@@ -156,8 +156,9 @@ func _effect(mark: Variant, color: Color, tip: String, roll: String) -> Control:
 
 
 # drain: what a planned action would consume of it (HUD.drain()): a pulsing segment at the end of its
-# bar; "?": it can't be foreseen - the row goes muted and a ? flashes after the number.
-func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0) -> Control:
+# bar; "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
+# side by side, SegmentedBar.set_segments(); the AP row's) - its bar is a SegmentedBar, which draws the drain in its segments.
+func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0, split: Variant = null) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override(&"separation", 3)
 	var k := Label.new()
@@ -172,15 +173,27 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 		t.add_theme_color_override(&"font_color", color)
 		h.add_child(t)
 		return h
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = maxf(top, 0.001)
-	bar.value = value
-	bar.custom_minimum_size = Vector2(0, 3)
-	bar.size_flags_horizontal = SIZE_EXPAND_FILL
-	bar.size_flags_vertical = SIZE_SHRINK_CENTER
-	bar.mouse_filter = MOUSE_FILTER_IGNORE
-	bar.add_theme_stylebox_override(&"fill", _fill(color))
+	var bar: Control
+	if split is Dictionary:
+		var seg := SegmentedBar.new()
+		var t := HudTuning.current()
+		seg.overlap = t.ap_overlap
+		seg.soft = t.ap_soft
+		seg.shared = t.ap_shared
+		seg.custom_minimum_size = Vector2(0, 4)
+		seg.set_segments(split.segments, split.front)
+		bar = seg
+	else:
+		var plain := ProgressBar.new()
+		plain.show_percentage = false
+		plain.max_value = maxf(top, 0.001)
+		plain.value = value
+		plain.custom_minimum_size = Vector2(0, 3)
+		plain.size_flags_horizontal = SIZE_EXPAND_FILL
+		plain.size_flags_vertical = SIZE_SHRINK_CENTER
+		plain.mouse_filter = MOUSE_FILTER_IGNORE
+		plain.add_theme_stylebox_override(&"fill", _fill(color))
+		bar = plain
 	h.add_child(bar)
 	var n := Label.new()
 	n.theme_type_variation = &"Muted"
@@ -189,15 +202,16 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)
 	if drain is float or drain is int:
-		var seg := ColorRect.new()  # the part about to be spent
-		seg.color = Color(1, 1, 1, 0.9)
-		seg.mouse_filter = MOUSE_FILTER_IGNORE
-		seg.anchor_left = clampf((value - drain) / maxf(top, 0.001), 0.0, 1.0)
-		seg.anchor_right = clampf(value / maxf(top, 0.001), 0.0, 1.0)
-		seg.anchor_bottom = 1.0
-		seg.name = &"Drain"
-		bar.add_child(seg)
-		_pulse(seg, 0.25)
+		if not split is Dictionary:
+			var seg := ColorRect.new()  # the part about to be spent
+			seg.color = Color(1, 1, 1, 0.9)
+			seg.mouse_filter = MOUSE_FILTER_IGNORE
+			seg.anchor_left = clampf((value - drain) / maxf(top, 0.001), 0.0, 1.0)
+			seg.anchor_right = clampf(value / maxf(top, 0.001), 0.0, 1.0)
+			seg.anchor_bottom = 1.0
+			seg.name = &"Drain"
+			bar.add_child(seg)
+			_pulse(seg, 0.25)
 		if (on_hit is float or on_hit is int) and on_hit > 0:
 			var hit := Label.new()  # a refund the roll decides: "on hit: -N"
 			hit.theme_type_variation = &"Muted"

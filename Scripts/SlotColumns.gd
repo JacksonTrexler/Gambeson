@@ -20,7 +20,12 @@ const MIN_WIDTH := 62.0  # a column of slots, wrapped; narrower and names are cu
 const FLOOR_WIDTH := 40.0  # even squeezed into max_width, no narrower than this
 const WANT := &"want"
 const RUN := &"run"
+const CELL := &"cell"  # set on each child in a horizontal bar: the width of one card (a run's child spans RUN of them)
 
+var horizontal := false  # the skills bar along the bottom of the screen: one row of cards side by side (a run takes that many cards' width), narrowing to share the room, never past card_min..card_max wide
+var card_min := 20.0
+var card_max := 30.0
+var card_h := 34.0
 var max_height := INF  # the tallest the stack may stand before it wraps
 var max_width := INF  # the widest all its columns may be together (before FLOOR_WIDTH)
 var _want := 0.0  # the widest WANT among the slots, as last planned
@@ -201,6 +206,9 @@ func _rows(starts_: Array[int], n: int) -> int:
 
 
 func _get_minimum_size() -> Vector2:
+	if horizontal:
+		var n := _slots().size()
+		return Vector2(n * card_min + GAP * maxi(n - 1, 0), card_h) if n > 0 else Vector2.ZERO
 	var kids := _slots()
 	var row_h := _row_height()
 	var st := _plan(kids, row_h)
@@ -212,6 +220,9 @@ func _get_minimum_size() -> Vector2:
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_SORT_CHILDREN:
+		return
+	if horizontal:
+		_sort_row()
 		return
 	var kids := _slots()
 	var row_h := _row_height()
@@ -233,3 +244,26 @@ func _notification(what: int) -> void:
 				for j in range(i + 1, i + run):
 					kids[j].self_modulate.a = 0.0
 			fit_child_in_rect(kids[i], rect)
+
+
+# The horizontal bar: every child a card of one width (as many as fit at card_max, narrower to share the room down to card_min), a run
+# one wide card over the cells it covers.
+func _sort_row() -> void:
+	var kids := _slots()
+	if kids.is_empty():
+		return
+	var n := kids.size()
+	var w := clampf((size.x - GAP * (n - 1)) / n, card_min, card_max)
+	for i in n:
+		var c := kids[i]
+		c.self_modulate.a = 1.0
+		c.z_index = 0
+		c.set_meta(CELL, w)
+	for i in n:
+		var run := mini(maxi(1, int(kids[i].get_meta(RUN, 1))), n - i)
+		var rect := Rect2(i * (w + GAP), 0.0, run * w + (run - 1) * GAP, card_h)
+		if run > 1:
+			kids[i].z_index = 1
+			for j in range(i + 1, i + run):
+				kids[j].self_modulate.a = 0.0
+		fit_child_in_rect(kids[i], rect)
