@@ -2,18 +2,22 @@ class_name IconButton
 extends Button
 
 # A small square button that draws its own glyph, standing in for icon art: branch (skills), cog
-# (settings), character, book (spellbook). `badge` lights a dot in its corner (points to spend).
+# (settings), character, book (spellbook), party. `badge` is a count (points to spend): above 0 the whole button lights up in
+# gold with the number on it (the user, 2026-12-08: not a dot, the button fully highlighted).
 
 const BADGE := Color("#e8c547")
+const INK := Color("#1d1a12")
 
-@export_enum("branch", "cog", "character", "book") var glyph := "branch":
+@export_enum("branch", "cog", "character", "book", "party") var glyph := "branch":
 	set(v):
 		glyph = v
 		queue_redraw()
-var badge := false:
+var badge := 0:
 	set(v):
-		badge = v
-		queue_redraw()
+		v = maxi(v, 0)
+		if v != badge:
+			badge = v
+			queue_redraw()
 
 
 func _init() -> void:
@@ -23,6 +27,9 @@ func _init() -> void:
 
 func _draw() -> void:
 	var col := get_theme_color(&"font_disabled_color" if disabled else (&"font_hover_color" if is_hovered() else &"font_color"))
+	if badge > 0:  # lit: gold ground, dark glyph
+		draw_rect(Rect2(Vector2.ZERO, size), BADGE.lerp(Color.WHITE, 0.25 if is_hovered() else 0.0))
+		col = INK
 	var c := (size / 2.0).round() + Vector2(0.5, 0.5)
 	match glyph:
 		"branch":  # a trunk splitting into two, with a skill at each tip
@@ -47,5 +54,13 @@ func _draw() -> void:
 			draw_line(r.position + Vector2(2, 0), r.position + Vector2(2, r.size.y), col, 1.0)
 			for y in [2.5, 4.5, 6.5]:
 				draw_line(r.position + Vector2(3.5, y), r.position + Vector2(6.5, y), col, 1.0)
-	if badge:
-		draw_circle(Vector2(size.x - 3, 3), 2.0, BADGE)
+		"party":  # two heads side by side
+			for dx in [-2.6, 2.6]:
+				draw_circle(c + Vector2(dx, -2.2), 1.7, col)
+				draw_arc(c + Vector2(dx, 4.6), 3.2, PI, TAU, 10, col, 1.4)
+	if badge > 0:  # the count, in the lower right over the glyph
+		var font := get_theme_font(&"font")
+		var text := str(badge) if badge < 10 else "9+"
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
+		draw_rect(Rect2(size.x - w - 2.0, size.y - 7.0, w + 2.0, 7.0), Color(INK, 0.9))
+		draw_string(font, Vector2(size.x - w - 1.0, size.y - 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, BADGE)

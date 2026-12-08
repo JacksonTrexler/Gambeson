@@ -1,0 +1,30 @@
+class_name HudTuning
+extends Resource
+
+# How the HUD's newer parts look, as one resource to tweak (Tuning/hud.tres; HudTuning.current()): edit it in the Inspector or live
+# in the Remote scene tree, no recompile. All guesses until tuned in play (w35: parametize everything).
+
+@export_group("AP bar")
+@export var ap_overlap := 0.25  # of its neighbour's width, how far the pool a use draws on fades its colour into the shared one (the user, 2026-12-08: "25%")
+@export var ap_soft := 0.5  # opacity of an AP pool that isn't at the front while another is
+@export var ap_shared := 0.8  # ...and of the one beside the front (the shared middle: base AP)
+@export var ap_skill := Color("#7cc4ff")  # skill AP: the card's blue as it was, soft
+@export var ap_base := Color("#f0e08c")  # base AP: a soft, light yellow
+@export var ap_dex := Color("#f2b274")  # dex AP: a soft, light orange
+
+@export_group("Party")
+@export var party_flash := 0.16  # opacity of a party row's flash as its unit takes damage: muted, a tint rather than a blink (the user's cut-off line, read: "more muted when units take damage")
+@export var party_flash_secs := 1.4  # and how long it takes to fade
+
+@export_group("Skills bar along the bottom")
+@export var card_width := 30.0  # a card of it, at most (they narrow to share the room)
+@export var card_min_width := 20.0
+@export var card_height := 34.0
+
+static var _current: HudTuning
+
+
+static func current() -> HudTuning:
+	if _current == null:
+		_current = load("res://Tuning/hud.tres")
+	return _current

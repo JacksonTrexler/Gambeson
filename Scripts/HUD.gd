@@ -70,6 +70,7 @@ var slot := 0  # the selected hotbar slot of the selected unit: always set (the 
 var aim := false  # an area or trap skill in the slot is aimed: tile clicks cast it (its key again, or a right click, steps back)
 var picked: Array[Unit] = []  # picking(): the foes chosen so far, by click (empty: the skill chooses; Behaviour.picks())
 var chose := ""  # the armed tile skill's choice (Behaviour.choices(): a path), asked before it aims ("": the skill chooses)
+var bar_bottom := false  # Settings: the skills bar runs along the bottom of the screen, a card each (place_bar())
 var keep_slot := false  # Settings: a unit keeps the slot it last used, rather than starting on the first
 var _last_slot: Dictionary[Unit, int] = {}  # keep_slot: each unit's last used slot
 var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing selected)
@@ -86,6 +87,8 @@ var caught: Array[Unit] = []  # the units an aimed area skill would catch at the
 var reach: Dictionary[Vector2i, float] = {}  # tiles the selected unit expects to reach, and the cost
 var charge := NOWHERE  # the hovered foe a click would walk up to and use a skill on
 var hovered := {}  # what a click on the hovered tile means (intent())
+var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
+var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
 var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes} (notes: what rides on a hit, Battle.foresee())
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
@@ -150,6 +153,8 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var order_list: VBoxContainer = %Order
 @onready var party_title: Label = %PartyTitle
 @onready var roster: VBoxContainer = %Roster
+@onready var party_panel: PanelContainer = %PartyPanel  # the party, a window of its own on the left (toggle_party_panel())
+@onready var bottom_bar: PanelContainer = %BottomBar  # where the skills bar stands when Settings moves it to the bottom of the screen (place_bar())
 @onready var log_box: RichTextLabel = %Log
 @onready var end_button: Button = %EndTurn
 @onready var banner: Label = %Banner
@@ -313,6 +318,8 @@ func _ready() -> void:
 	skills.leveled.connect(_on_leveled)
 	skills.auto_specced.connect(_on_auto_spec)
 	%SkillsIcon.pressed.connect(toggle_skills)
+	%PartyIcon.pressed.connect(toggle_party_panel)
+	%PartyClose.pressed.connect(toggle_party_panel)
 	%BookIcon.pressed.connect(toggle_spellbook)
 	%CogIcon.pressed.connect(toggle_settings)
 	%SettingsClose.pressed.connect(_close_panels)
@@ -348,6 +355,13 @@ func _ready() -> void:
 	%SuspiciousMarks.toggled.connect(func(on: bool) -> void:
 		suspicious_marks = on
 		Prefs.put("suspicious_marks", on)
+		_mark())
+	bar_bottom = Prefs.get_pref("skills_bottom", false)
+	%SkillsBottom.set_pressed_no_signal(bar_bottom)
+	place_bar(bar_bottom)
+	%SkillsBottom.toggled.connect(func(on: bool) -> void:
+		Prefs.put("skills_bottom", on)
+		place_bar(on)
 		_mark())
 	keep_slot = Prefs.get_pref("keep_slot", keep_slot)
 	%KeepSlot.set_pressed_no_signal(keep_slot)
@@ -913,6 +927,8 @@ func _fade_left(delta: float) -> void:
 	var a := move_toward(left.modulate.a, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
 	left.modulate.a = a
 	left.visible = a > 0.01 or want
+	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
+	bottom_bar.visible = bar_bottom and (a > 0.01 or want)
 
 
 func hold() -> void:
@@ -954,6 +970,7 @@ func toggle_spellbook() -> void:
 	else:
 		skills.hide()
 		settings.hide()
+		party_panel.hide()
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -970,6 +987,7 @@ func toggle_skills() -> void:
 	else:
 		spellbook.hide()
 		settings.hide()
+		party_panel.hide()
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -978,7 +996,17 @@ func toggle_skills() -> void:
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or persona.visible or sheet.visible
+	return spellbook.visible or skills.visible or settings.visible or persona.visible or sheet.visible or party_panel.visible
+
+
+# The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
+# windows it stands alone: opening one closes the rest (the user, 2026-12-08: "Party its own modal on the left side").
+func toggle_party_panel() -> void:
+	var open := not party_panel.visible
+	_close_panels()
+	party_panel.visible = open
+	_refresh_side()
+	_update_tip()
 
 
 # The character icon: the selected unit's sheet (else the leader's), its items changeable on its side's
@@ -1147,6 +1175,7 @@ func _close_panels() -> void:
 	settings.hide()
 	persona.hide()
 	sheet.hide()
+	party_panel.hide()
 	_mark()
 	_update_tip()
 
@@ -2512,6 +2541,8 @@ func _judged(u: Unit, n: int) -> int:
 
 func _on_hp(was: int, now: int, u: Unit) -> void:
 	_mark()
+	if now < was and u.faction == command.faction():
+		_pain[u] = Time.get_ticks_msec() / 1000.0
 	if not _hp_shows(u):
 		return
 	if now < was:
@@ -2706,7 +2737,8 @@ func _refresh() -> void:
 		else:
 			skills.hide()
 	var lead := command.leader
-	%SkillsIcon.badge = lead.is_alive() and (lead.skill_points > 0 or lead.flex_due() + lead.free_due() > 0) or command.party.any(func(u: Unit): return u.skill_points > 0 or u.flex_due() + u.free_due() > 0)  # a flex tree or a free choice (a Monster's Path) to take up too
+	var owed := func(u: Unit) -> int: return u.skill_points + u.flex_due() + u.free_due()  # a flex tree or a free choice (a Monster's Path) to take up too
+	%SkillsIcon.badge = (owed.call(lead) if lead.is_alive() else 0) + command.party.reduce(func(n: int, u: Unit) -> int: return n + owed.call(u), 0)
 	_update_tip()
 
 
@@ -3147,7 +3179,40 @@ func _rebuild_bar() -> void:
 		s.pressed.connect(use_slot.bind(i))
 		s.dropped.connect(_on_dropped)
 		s.cleared.connect(_on_cleared)
+		s.set_card(bar_bottom)
 		bar.add_child(s)
+
+
+# Moves the skills bar (its heading, the bar and the band after it) between the left panel and a horizontal bar along the bottom of
+# the screen, where each skill is a card (Settings; the user, 2026-12-08). Both are the same nodes, so nothing else changes.
+func place_bar(bottom: bool) -> void:
+	bar_bottom = bottom
+	var t := HudTuning.current()
+	var col: Control = $Root/Left/Column
+	var box: Container = %Box
+	var target: Control = box if bottom else col
+	for n: Control in [%BarTitle, bar, trait_bar]:
+		if n.get_parent() != target:
+			n.reparent(target, false)
+	if not bottom:
+		col.move_child(%BarTitle, 2)
+		col.move_child(bar, 3)
+		col.move_child(trait_bar, 4)
+	else:
+		box.move_child(bar, 0)
+		box.move_child(trait_bar, 1)
+	for sc: SlotColumns in [bar, trait_bar]:
+		sc.horizontal = bottom
+		sc.card_min = t.card_min_width
+		sc.card_max = t.card_width
+		sc.card_h = t.card_height
+		for c: SkillSlot in sc.get_children():
+			c.set_card(bottom)
+		sc.update_minimum_size()
+		sc.queue_sort()
+	bottom_bar.visible = bottom and $Root/Left.visible
+	_fit_key = []
+	_dirty = true
 
 
 var _fit_key: Array = []  # what _fit_bar last fitted for, and the room it gave
@@ -3159,6 +3224,10 @@ var _fit_settled := false  # the one fresh look at the room (above) has been ask
 # widescreen window is wider, not taller. Each gets what the panel's other rows leave; the panel may take up to
 # BAR_SHARE of the window's width before the columns squeeze.
 func _fit_bar() -> void:
+	if bar_bottom:  # a row of cards: as wide as the room, one row
+		bar.set_limits(INF, INF)
+		trait_bar.set_limits(INF, INF)
+		return
 	var col: Control = $Root/Left/Column
 	var view: Vector2 = ($Root as Control).size
 	var panel := $Root/Left as Control
@@ -3210,7 +3279,7 @@ func _refresh_bar() -> void:
 	bar.visible = u != null or not selected  # other sides' skills aren't the player's to see
 	_refresh_traits(u if bar.visible else null)
 	trait_bar.visible = bar.visible
-	%BarTitle.visible = bar.visible
+	%BarTitle.visible = bar.visible and not bar_bottom
 	var orders := u != null and _orders(u)
 	var edit := u != null and _editable(u)
 	var r := view(u) if u and u != command.leader else null
@@ -3254,6 +3323,7 @@ func _refresh_traits(u: Unit) -> void:
 		for k in list.size():
 			var t := SkillSlot.new()
 			t.trait_slot = true
+			t.set_card(bar_bottom)
 			t.pressed.connect(_use_band.bind(k))
 			trait_bar.add_child(t)
 	var r := view(u) if u and u != command.leader else null
@@ -3401,6 +3471,7 @@ func _refresh_side() -> void:
 		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), "Leader" if u == command.leader else
 				"Party member: hears orders from %s" % _tiles(command.party_reach())]
 		b.pressed.connect(select.bind(u))
+		_roster_flash(b, u)
 		var hp := ProgressBar.new()
 		hp.show_percentage = false
 		hp.max_value = Perception.felt(u, u.max_hp)
@@ -3423,6 +3494,22 @@ func _refresh_side() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.tooltip_text = help
 		roster.add_child(l)
+
+
+# A party row's flash as its unit takes damage: a red tint, muted (HudTuning.party_flash) and slow to fade, not a blink. The row is
+# rebuilt on every refresh, so the tint carries on from where the last one's fade had got to.
+func _roster_flash(row: Control, u: Unit) -> void:
+	var t := HudTuning.current()
+	var left: float = t.party_flash_secs - (Time.get_ticks_msec() / 1000.0 - _pain.get(u, -100.0))
+	if left <= 0.0 or not u.is_alive():
+		return
+	var tint := ColorRect.new()
+	tint.name = &"Flash"
+	tint.color = Color(FOE, t.party_flash * left / t.party_flash_secs)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tint)
+	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tint.create_tween().tween_property(tint, "color:a", 0.0, left)
 
 
 # How the party and orders work, for the party header's tooltip.
@@ -3467,8 +3554,6 @@ func _info(u: Unit) -> Dictionary:
 		var kind := " ".join([u.race.name if u.race else "", u.role.name if u.role else ""]).strip_edges()
 		info.sub = "Lv %d %s" % [u.lv(), kind if kind else ", ".join(u.tags)]
 		chips.append(["Leader", GOLD])
-		if u.skill_points > 0:
-			chips.append(["%d skill point%s" % [u.skill_points, "" if u.skill_points == 1 else "s"], GOLD])
 		if u.asleep():
 			chips.append(["Asleep", SLEEP])
 		if u.restless():
@@ -3533,8 +3618,6 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Friendly", FRIEND])
 	else:
 		chips.append(["Enemy", FOE])
-	if command.ours(u) and u.skill_points > 0:
-		chips.append(["%d skill point%s" % [u.skill_points, "" if u.skill_points == 1 else "s"], GOLD])
 	if command.ours(u):
 		_burnt_chips(u, chips)
 	for word in r.traits:
@@ -3616,6 +3699,57 @@ static func trims(u: Unit) -> Array:
 # drains a segment off the row's bar; "?" (an effect it can't foresee) mutes the row and flashes a ?.
 func _card_info() -> Dictionary:
 	var held := focused_unit()
+	var info := _card_rows(held)
+	var u: Unit = held if held and held != selected else selected
+	if u == null:
+		return info
+	for r: Array in info.get("rows", []):
+		if r[0] == "AP" and r[2] != null:  # its pools side by side (ap_bar()); what the plan drains rides the same row
+			while r.size() < 6:
+				r.append(null if r.size() == 4 else 0)
+			r.append(ap_bar(u))
+	return info
+
+
+# Its AP as a segmented bar's data (SegmentedBar.set_segments(), for the unit card's AP row): skill AP (blue), base AP, dex AP
+# (soft yellow, orange), each its share of the whole. The pool the hovered plan or aimed skill draws on comes to the front
+# (ap_front()), and what the plan would spend drains out of that pool first, then the shared base (Unit.pay()).
+func ap_bar(u: Unit) -> Dictionary:
+	var t := HudTuning.current()
+	var split := u.ap_split()
+	var cut := {&"skill": 0.0, &"": 0.0, &"move": 0.0}
+	if u == selected and not spend.is_empty():
+		var uses := [[spend_skill.pays_with if spend_skill and spend_skill.pays_with else &"skill", spend.get(&"ap", 0.0)], [&"move", spend.get(&"move", 0.0)]]
+		var shared: float = split[&""][0]
+		for use: Array in uses:
+			var own := minf(use[1], split[use[0]][0] if use[0] in split else 0.0)
+			cut[use[0]] = cut.get(use[0], 0.0) + own
+			var rest: float = use[1] - own
+			cut[&""] += minf(rest, maxf(shared - cut[&""], 0.0))
+	var free := battle.free_ap(u)  # an interrupt's own pool isn't the card's
+	var segs := []
+	for row: Array in [[&"skill", "Skill AP", t.ap_skill], [&"", "Base AP", t.ap_base], [&"move", "Dex AP", t.ap_dex]]:
+		var pair: Array = split.get(row[0], [0.0, 0.0])
+		var left: float = maxf(pair[0] - (free if row[0] == &"" else 0.0), 0.0)
+		segs.append({id = &"base" if row[0] == &"" else row[0], color = row[2], value = left, max = maxf(pair[1], left), drain = cut.get(row[0], 0.0), tip = row[1]})
+	return {segments = segs, front = ap_front(u)}
+
+
+# The AP pool at the front of u's bar: the one the hovered plan draws on (its skill's pays_with, else skill AP; a walk's dex AP; a
+# skill with both takes its skill's), or with nothing hovered the aimed skill's. &"": neither (idle).
+func ap_front(u: Unit) -> StringName:
+	if u != selected or not _orders(u):
+		return &""
+	if spend.get(&"ap", 0.0) > 0.0 and spend_skill:
+		return spend_skill.pays_with if spend_skill.pays_with else &"skill"
+	if spend.get(&"move", 0.0) > 0.0:
+		return &"move"
+	if aiming() and armed:
+		return armed.pays_with if armed.pays_with else &"skill"
+	return &""
+
+
+func _card_rows(held: Unit) -> Dictionary:
 	if held and held != selected:
 		return _info(held)
 	if not selected:
@@ -4244,6 +4378,7 @@ func _replan() -> void:
 	if (it.is_empty() or it.kind not in [&"walk", &"use", &"strike_at", &"command_walk"]) and selected and self_skill(selected, armed) and _orders(selected):
 		it = intent(selected.cell)  # a self skill selected: its use, previewed
 	spend = drain(it)
+	spend_skill = it.get("skill")
 	hurt = _hurt(it)
 	aspect = _aspect(it)
 	if card:

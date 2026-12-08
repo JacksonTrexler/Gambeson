@@ -20,6 +20,7 @@ const MUTED_TEXT := Color(0.6, 0.63, 0.7)  # an always-on passive's name and num
 const MUTED_GOLD := Color("#a8996a")
 const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim
+const CARD_KEY := Color(0.62, 0.65, 0.72, 0.55)  # the card's key: muted, bottom left, uncircled (the user, 2026-12-08)
 const ROW := 13.0  # a slot's height; one that spans several is drawn as one tall button
 
 var index := 0
@@ -48,6 +49,8 @@ var modded := false  # a worn emblem puts a modifier on its skill (Unit.mods()):
 var lent := ""  # the item lending its skill (Unit.lent_by()): a small pale ring at the slot's lower right, and its tooltip says whose
 var cover: Skill  # the skill before it that spans this slot (Unit.skill_at(): one that takes several), whose continuation it draws; skill is null
 var trait_slot := false  # in the band after the hotbar (HUD.band(): a trait, a free lend): no drag, no clearing, drawn in the trait colour; a number only if its skill is cast or switched (keyed())
+var card := false  # drawn as a card (the skills bar along the bottom of the screen): icon over name, its key bottom left, muted and uncircled, its rank bottom right, a corner (top right) for a badge
+var badge := 0  # a count in a circle in the card's top right (set_badge(): charges left, ...); 0 none
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
 var _dragging := false
 var _marquee: MarqueeLabel
@@ -211,6 +214,9 @@ func _mark() -> Variant:
 
 
 func _draw() -> void:
+	if card:
+		_draw_card()
+		return
 	var scrolls := false  # the name is shown by the marquee child, not drawn here (below)
 	var font := get_theme_font(&"font")
 	var fs := 6
@@ -297,6 +303,121 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
 
 
+# A count in a circle in the top right corner of a card (and of a plain slot): what a skill has left to spend (a charge). 0: none.
+func set_badge(n: int) -> void:
+	if n != badge:
+		badge = n
+		queue_redraw()
+
+
+# Turns the card look on (the skills bar along the bottom) or off (the left bar's rows).
+func set_card(on: bool) -> void:
+	if on == card:
+		return
+	card = on
+	custom_minimum_size = Vector2(HudTuning.current().card_min_width, HudTuning.current().card_height) if on else Vector2(0, ROW)
+	_marquee.visible = false
+	queue_redraw()
+
+
+# How many cells wide it is drawn now in the bottom bar (SlotColumns lays a skill that takes several as one wide card).
+func cells() -> int:
+	var one: float = get_meta(SlotColumns.CELL, size.x)
+	return maxi(1, roundi((size.x + SlotColumns.GAP) / (one + SlotColumns.GAP)))
+
+
+# The card: the skill's icon over its name (the marquee when it is cut), the key bottom left, the rank bottom right, a badge's corner top
+# right. The same states as the row (usable, armed, switched, locked, disabled), in the same colours.
+func _draw_card() -> void:
+	var font := get_theme_font(&"font")
+	var tone: Variant = _mark()
+	var fade := 1.0 if works and not sealed else 0.4
+	if cursed:
+		var t := Time.get_ticks_msec() / 1000.0
+		draw_set_transform(Vector2(sin(t * 23.0) * 0.6, sin(t * 17.0 + 1.3) * 0.35))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(tone, 0.12 * fade) if tone != null else Color(1, 1, 1, 0.05))
+	if tone != null:
+		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(tone, 0.5 * fade), false, 1.0)
+	if bonus != &"":
+		_dashed_rim(Color(TYPES.get(bonus, PLAIN_TINT), 0.85 * fade))
+	var low := size.y - 2.0
+	if trait_slot and not keyed():
+		pass  # no key to show
+	elif locked:
+		_lock(Vector2(5.0, low - 2.0))
+	else:
+		draw_string(font, Vector2(2.0, low), _key(), HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color(CARD_KEY, fade))
+	_marquee.visible = false
+	if not skill and cover:
+		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(cover) * Color(1, 1, 1, 0.5))
+		draw_string(font, Vector2(2.0, size.y / 2.0), "(cont.)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 3.0, 5, Color(0.92, 0.93, 0.96, 0.4))
+		return
+	if not skill:
+		draw_string(font, Vector2(0.0, size.y / 2.0), "empty", HORIZONTAL_ALIGNMENT_CENTER, size.x, 5, Color(1, 1, 1, 0.22))
+		return
+	var dim := brightness()
+	if sense == 0:
+		draw_string(font, Vector2(0.0, size.y / 2.0 + 2.0), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(1, 1, 1, 0.35))
+		return
+	draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
+	var hush := 1.0 - _glow() if muted(skill) else 0.0
+	var side := minf(size.y - 17.0, size.x - 6.0)
+	var tex := skill.icon()
+	var top := 4.0
+	if tex:
+		Skill.draw_icon(self, tex, Rect2((size.x - side) / 2.0, top, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
+		top += side + 1.0
+	var shown := label if label else skill.name
+	var name_fs := 5
+	var room := size.x - 3.0
+	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
+	var tall := font.get_height(name_fs)
+	var row := Rect2(1.5, top, room, tall)
+	if font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > room + 0.5:
+		_marquee.show_in(row, shown, name_fs, name_col, font)
+		_marquee.visible = true
+	else:
+		draw_string(font, Vector2(1.5, top + font.get_ascent(name_fs)), shown, HORIZONTAL_ALIGNMENT_CENTER, room, name_fs, name_col)
+	if sense == 2:
+		var numeral := Skill.roman(rank)
+		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x
+		draw_string(font, Vector2(size.x - nw - 2.0, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
+	if shows_switch():
+		draw_circle(Vector2(4.0, 5.0), 1.6, ON if on else Color(1, 1, 1, 0.25))
+		if switching:
+			var t := Time.get_ticks_msec() / 1000.0
+			draw_arc(Vector2(4.0, 5.0), 3.2, t * 5.0, t * 5.0 + PI * 1.3, 10, GOLD, 1.0)
+	if lent != "" and sense == 2:
+		draw_arc(Vector2(size.x / 2.0, low - 1.5), 1.5, 0.0, TAU, 10, Color(LENT, 0.95), 1.0)
+	if exhausted > 0.0001:
+		var whole := floori(exhausted + 0.0001)
+		var x := size.x / 2.0 - 1.5 * mini(whole, 6)
+		for i in mini(whole, 6):
+			draw_circle(Vector2(x + 3.0 * i + 1.5, size.y - 1.2), 0.9, Color("#ff9a5e"))
+	if modded and sense == 2:
+		var at := Vector2(size.x - 4.0, 5.0 if badge <= 0 else 14.0)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -2), at + Vector2(2, 0), at + Vector2(0, 2), at + Vector2(-2, 0)]), Color(GOLD, 0.85))
+	if switching:
+		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, 0.35 + 0.25 * sin(Time.get_ticks_msec() / 220.0)), false, 1.0)
+	if armed:
+		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
+	elif _rim and _glow() > 0.0:
+		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
+	_draw_badge()
+
+
+# The badge: a filled circle in the top right with its count in it.
+func _draw_badge() -> void:
+	if badge <= 0:
+		return
+	var font := get_theme_font(&"font")
+	var at := Vector2(size.x - 4.5, 4.5)
+	draw_circle(at, 3.6, Color("#1d1a12"))
+	draw_arc(at, 3.6, 0.0, TAU, 14, GOLD, 0.8)
+	var text := str(badge) if badge < 10 else "9+"
+	draw_string(font, at + Vector2(-5.0, 1.8), text, HORIZONTAL_ALIGNMENT_CENTER, 10.0, 5, GOLD)
+
+
 # How brightly its skill is drawn: dimmed for a skill that can't be used now, a switched-off toggle, a disabled or
 # sealed one. An always-on passive says nothing of on or off (the user, 2026-11-18): it is drawn the same whether or not
 # its unit can act now, so only a disabling (or a clover slot without luck) dims it. A trait is its own: dim while suppressed.
@@ -365,6 +486,9 @@ func rows() -> int:
 # The slot under y (in this control): its own for a plain one, else the slot of the span it's over: a tall button answers
 # for every slot it covers, so a drop, a right-click or a tooltip there is as on that slot.
 func slot_at(y: float) -> int:
+	if card:  # (a wide card's cells run across: y is x here, see _drop_data())
+		var one: float = get_meta(SlotColumns.CELL, size.x)
+		return index + clampi(floori(y / (one + SlotColumns.GAP)), 0, cells() - 1)
 	var n := rows()
 	return index + clampi(floori(y / (ROW + SlotColumns.GAP)), 0, n - 1)
 
@@ -416,7 +540,7 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(at: Vector2, data: Variant) -> void:
-	dropped.emit(slot_at(at.y), data.skill, data.from)
+	dropped.emit(slot_at(at.x if card else at.y), data.skill, data.from)
 
 
 func _notification(what: int) -> void:
@@ -428,7 +552,7 @@ func _notification(what: int) -> void:
 
 func _on_gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and (skill or cover) and editable:
-		cleared.emit(slot_at(e.position.y))
+		cleared.emit(slot_at(e.position.x if card else e.position.y))
 		accept_event()
 
 

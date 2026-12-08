@@ -4773,6 +4773,17 @@ func ap_left() -> float:
 	return ap.reduce(func(sum: float, p: AP): return sum + p.amount, 0.0)
 
 
+# Its AP by what pays: {&"skill": [left, started with], &"": [...] (the general pool), &"move": [...]} - the unit card's segmented
+# bar. Pools it gained mid-turn (stride()) start with what they hold.
+func ap_split() -> Dictionary:
+	var out := {&"skill": [0.0, 0.0], &"": [0.0, 0.0], &"move": [0.0, 0.0]}
+	for i in ap.size():
+		var pair: Array = out.get_or_add(ap[i].only, [0.0, 0.0])
+		pair[0] += ap[i].amount
+		pair[1] += _ap_start[i] if i < _ap_start.size() else ap[i].amount
+	return out
+
+
 # The share of its turn's AP it has left: 1 as its turn starts (or with none to spend), 0 spent.
 func ap_share() -> float:
 	var start: float = _ap_start.reduce(func(sum: float, a: float): return sum + a, 0.0)

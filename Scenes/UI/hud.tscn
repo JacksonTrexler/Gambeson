@@ -97,7 +97,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Muted"
-text = "HOTBAR"
+text = "SKILLS"
 
 [node name="Hotbar" type="Container" parent="Root/Left/Column"]
 unique_name_in_owner = true
@@ -182,20 +182,6 @@ theme_override_constants/separation = 0
 [node name="Sep" type="HSeparator" parent="Root/Right/Column"]
 layout_mode = 2
 
-[node name="PartyTitle" type="Label" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Muted"
-mouse_filter = 1
-
-[node name="Roster" type="VBoxContainer" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 1
-
-[node name="Sep2" type="HSeparator" parent="Root/Right/Column"]
-layout_mode = 2
-
 [node name="LogGap" type="Control" parent="Root/Right/Column"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -263,6 +249,15 @@ tooltip_text = "Spellbook (B)"
 script = ExtResource("5_icon")
 glyph = "book"
 
+[node name="PartyIcon" type="Button" parent="Root/Right/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(15, 15)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Party"
+script = ExtResource("5_icon")
+glyph = "party"
+
 [node name="SkillsIcon" type="Button" parent="Root/Right/Column/Dock"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(15, 15)
@@ -270,6 +265,61 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "Skills: spend skill points (S)"
 script = ExtResource("5_icon")
+
+[node name="PartyPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 80.0
+offset_top = 3.0
+offset_right = 168.0
+offset_bottom = 30.0
+
+[node name="Column" type="VBoxContainer" parent="Root/PartyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Head" type="HBoxContainer" parent="Root/PartyPanel/Column"]
+layout_mode = 2
+
+[node name="PartyTitle" type="Label" parent="Root/PartyPanel/Column/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+mouse_filter = 1
+
+[node name="PartyClose" type="Button" parent="Root/PartyPanel/Column/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Close"
+text = "x"
+
+[node name="Roster" type="VBoxContainer" parent="Root/PartyPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="BottomBar" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -44.0
+offset_right = -80.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Box" type="VBoxContainer" parent="Root/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
 
 [node name="Banner" type="Label" parent="Root"]
 unique_name_in_owner = true
@@ -666,6 +716,13 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Keep the last used skill selected"
+
+[node name="SkillsBottom" type="CheckButton" parent="Root/Settings/Column/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "The skills bar runs along the bottom of the screen, a card each, rather than down the left side"
+text = "Skills bar along the bottom"
 
 [node name="HandOver" type="CheckButton" parent="Root/Settings/Column/Options"]
 unique_name_in_owner = true
