@@ -13,6 +13,9 @@ extends Resource
 @export var reed_inner := 0.35  # the same among the shallows (higher: fewer)
 @export var perch_chance := 0.5  # chance a lake has a Siren's perch
 @export var undine_chance := 0.6  # chance a lake has Undines (how many: SpawnTuning.lake_undines)
+@export_group("Meadow growth")  # Weeds and Foliage on dry ground (guesses)
+@export var weeds_above := 0.55  # the fine noise above which weeds grow on open grass (higher: fewer)
+@export var foliage_above := 0.62  # the patch noise above which tall grass thickens to Foliage (higher: fewer; 0.5 is where tall grass starts)
 @export_group("Brush")
 @export var screen_tiles := 1  # brush tiles between two units that hide each from the other (Battle.screened())
 @export var lie_low: Skill  # what a unit resting on brush tries (Battle.lie_low(): Hide)

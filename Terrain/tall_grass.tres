@@ -11,4 +11,5 @@ stat = "concealment"
 script = ExtResource("1_terrain")
 name = "Tall grass"
 tags = Array[StringName]([&"grass", &"shrubbery", &"tall"])
+enter = 2
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_cover")])

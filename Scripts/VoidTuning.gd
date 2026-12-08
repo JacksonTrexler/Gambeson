@@ -6,7 +6,9 @@ extends Resource
 # escapes the void: sky / pit tiles are nebulous and shapeless". Every number is a guess until tuned in play (w33: parametize everything).
 @export_group("Gravity")  # the host's reading: a cloud pulls what has no footing, a tile a turn, from within its reach
 @export var pull := 1  # tiles a turn toward the nearest gravity tile (Terrain tag gravity)
-@export var radius := 9.0  # tiles from a gravity tile within which it pulls
+@export var resist := &"standard"  # the difficulty of the str-dex check (Hybrid) a pulled unit makes to hold fast; a hybrid eases it a rung
+@export var resist_rank := 0.34  # the share of the source's rank that sets the check's rank (a pit of rank 9: 3); the pull's reach is the whole rank in tiles
+@export var resist_stat := &"str_dex"  # the hybrid stat word the check is made in (the user, F163: "unit gets a dex-strength check")
 @export var loose: Array[StringName] = [&"floating"]  # tags that make a unit loose wherever it is, over footing too (the Olent Floater drifts to the cloud); a unit on void is loose whatever it carries
 
 @export_group("Darkness")  # no light escapes the void: a permanent dark zone over its tiles (Battle.zones, Overlay.weather_shade) and a gloomier map (Battle.gloom)

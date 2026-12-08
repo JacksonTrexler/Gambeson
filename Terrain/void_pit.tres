@@ -9,3 +9,4 @@ name = "Void Pit"
 look = ExtResource("2_void_pit")
 enter = 99
 tags = Array[StringName]([&"void", &"detrimental", &"pit", &"gravity"])
+gravity_rank = 9
