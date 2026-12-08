@@ -34,6 +34,7 @@ signal inspected(by: Unit, at: Vector2i, total: int, against: int)  # inspect():
 signal prayed(u: Unit, god: StringName, rank: int)  # pray(): u prays to its god (Pray)
 signal untangled(by: Unit, of: Unit, total: int, against: int)  # inspect(): by, under Haluca, sees of's tags straight when total >= against
 signal refused(u: Unit, leader: Unit)  # a traitor in leader's party won't do as it's told, or acted on its own side's turn (_refuse())
+signal gossiped(by: Unit, of: Unit, won: bool, told: int)  # gossip(): by asked of for word; won, of told it what it recalls (told: how much was new)
 signal doubted(by: Unit, of: Unit, total: int, against: int)  # doubt(): by grows suspicious of `of` when total >= against
 signal told(by: Unit, to: Unit, of: Variant, heard: bool)  # spread(): by told an ally it suspects `of` (a unit or a tile); heard: the word got through
 signal discovered(by: Unit, of: Variant)  # suspect(): by's first stack of suspicion of a unit or tile: something odd about it ("?")
@@ -489,7 +490,12 @@ func begin() -> void:
 
 # Uses of kind `id` (Prep.USES) o may still make in preparation: its count (Prep.total()) less those spent.
 func uses_left(o: Unit, id: StringName) -> int:
-	return maxi(Prep.total(o, id) - prepped.get(o.faction, {}).get(id, []).size(), 0)
+	return maxi(Prep.total(o, id) - prepped.get(o.faction, {}).get(_spent_key(o, id), []).size(), 0)
+
+
+# Where o's uses of kind `id` are kept in `prepped`: the side's, or - a use that is its holder's own (Prep.USES' `tell`: Gossip) - its own.
+func _spent_key(o: Unit, id: StringName) -> StringName:
+	return StringName("%s:%s" % [id, o.name]) if Prep.USES[id].get("tell", false) else id
 
 
 # Studies o may still make in preparation: allies up to its cha mod, foes and tiles up to its wis mod
@@ -518,14 +524,17 @@ func _studies_ally(o: Unit, k: Variant) -> bool:
 # has one left, wasn't spent on k, and still gives it something - intel k hasn't had, or suspicion for a
 # use that gives only that.
 func prep_use(o: Unit, k: Variant) -> StringName:
-	if phase != Phase.PREP or (k is Unit and (k == o or not is_instance_valid(k))) or (k is Vector2i and not on_map(k)):
+	if not (phase == Phase.PREP or (phase == Phase.TURNS and o.faction == turn and o.rest_eligible())) or (k is Unit and (k == o or not is_instance_valid(k))) or (k is Vector2i and not on_map(k)):
 		return &""
 	var kind := prep_kind(o, k)
 	var mine: Dictionary = prepped.get(o.faction, {})
 	var had: bool = k in studied.get(o.faction, {})
 	for id: StringName in Prep.USES:
 		var use: Dictionary = Prep.USES[id]
-		if kind in use.of and uses_left(o, id) > 0 and k not in mine.get(id, []) and (not had or not use.intel):
+		if phase == Phase.TURNS and not (Prep.granted(id) and not use.get("tell", false)):
+			continue  # in battle, only the uses a skill grants (Tea Talk's Gossip is its skill's own, tea_talk())
+		if kind in use.of and uses_left(o, id) > 0 and k not in mine.get(_spent_key(o, id), []) and (not had or not use.intel) \
+				and (not use.get("tell", false) or (k is Unit and gossip_rung(o, k) != &"impossible" and gossip_reach(o) >= Command.tiles(o.cell, k.cell))):
 			return id
 	return &""
 
@@ -540,7 +549,7 @@ func prepare(o: Unit, k: Variant) -> StringName:
 	if id == &"":
 		return id
 	var use: Dictionary = Prep.USES[id]
-	prepped.get_or_add(o.faction, {}).get_or_add(id, []).append(k)
+	prepped.get_or_add(o.faction, {}).get_or_add(_spent_key(o, id), []).append(k)
 	if use.intel:
 		studied.get_or_add(o.faction, {})[k] = 1
 	if use.suspicion:
@@ -548,7 +557,39 @@ func prepare(o: Unit, k: Variant) -> StringName:
 			inspect(o, k, null, 0, use.edge)
 		elif read(o, k).deceived:
 			doubt(o, k, use.edge)
+	if use.get("tell", false):
+		gossip(o, k)
+	if phase == Phase.TURNS:
+		o.resting = true  # a use taken in battle commits it to resting (a `rest` skill's, Unit.resting)
 	return id
+
+
+const GOSSIP_RUNGS := {&"ally": &"standard", &"ignore": &"difficult", &"": &"difficult", &"avoid": &"unfair"}  # Read.attitude() -> the Difficulty rung of a Gossip (a side it can't tell: a stranger, difficult); a foe: impossible
+
+
+# How o's Gossip with t is rated, by how t takes it (Read.attitude(), as o reads it): a friend &"standard" ("medium"), a neutral that
+# leaves it be (or whose side it can't tell: a stranger) &"difficult", one aggravated but not outright hostile (aggressive: &"avoid") &"unfair" ("very hard"), a foe
+# &"impossible": no roll, no word. The user: "neutral units ... difficult; aggrivated but not outright hostile ... very hard; hostile ... impossible".
+func gossip_rung(o: Unit, t: Unit) -> StringName:
+	return GOSSIP_RUNGS.get(read(o, t).attitude(o), &"impossible")
+
+
+# How many tiles from where it stands o's Gossip carries: its Gossip rank + its cha mod (Tea Talk's reach, its radius).
+func gossip_reach(o: Unit) -> int:
+	return Prep.rank(o, &"gossip") + o.mod(&"charisma")
+
+
+# o gossips with t: a charisma check, + its Gossip rank (the Tea Talk it has, and what else adds to a `gossip` check), against gossip_rung()'s
+# DC, at `edge` (-1 in battle: leftovers are used at disadvantage). Won, t tells o what it recalls (Memories.tell()). Returns whether it did.
+# Spends nothing: the caller counts the use (prepare(), Tea Talk's cast).
+func gossip(o: Unit, t: Unit, edge := 0) -> bool:
+	var rung := gossip_rung(o, t)
+	if rung == &"impossible" or not t.is_alive():
+		return false
+	var vs := check(o, &"charisma", null, Difficulty.dc(rung), {bonus = Prep.rank(o, &"gossip"), edge = edge, tags = [&"gossip"]})
+	var told := Memories.tell(t, o) if vs.won else 0
+	gossiped.emit(o, t, vs.won, told)
+	return vs.won
 
 
 # Hears what a unit on the field goes through: its falling, and the hits and heals its passives and
@@ -1093,6 +1134,8 @@ func _flip(g: Array) -> Array:
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
 func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
+	if not rest_allows(caster, skill):
+		return false
 	var depth := _resolving.size()
 	if _casting == 0:
 		_picked = picked
@@ -1112,7 +1155,21 @@ func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: 
 		_chosen = ""
 	_resolving.resize(depth)
 	_done_casting(caster, done)
+	if done:
+		_commit_rest(caster, skill)
 	return done
+
+
+# Whether caster may use skill as far as resting goes: a `rest` skill only while it is rest-eligible (Unit.rest_tapped()), and anything
+# but one only while it isn't committed to resting this turn (Unit.resting, set by _commit_rest()). Every skill passes with no rest about it.
+func rest_allows(caster: Unit, skill: Skill) -> bool:
+	return not caster.rest_tapped(skill) and not caster.rest_blocks(skill)
+
+
+# A `rest` skill used: the unit is committed to resting for the turn (it may not walk or use another skill that isn't one).
+func _commit_rest(caster: Unit, skill: Skill) -> void:
+	if &"rest" in skill.tags:
+		caster.resting = true
 
 
 # The outermost cast() or cast_at() is over: one of an interrupter's actions spent, if it was its; an
@@ -3358,6 +3415,8 @@ func _lose_cover(u: Unit) -> void:
 # channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
 func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
+	if not rest_allows(caster, skill):
+		return false
 	if _casting == 0:
 		_chosen = chose
 	_casting += 1
@@ -3371,6 +3430,8 @@ func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "",
 	if _casting == 0:
 		_chosen = ""
 	_done_casting(caster, done)
+	if done:
+		_commit_rest(caster, skill)
 	return done
 
 
@@ -4094,6 +4155,8 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 	var left := u.move_left() - escape_cost(u)
 	if held_by(u) and not expected:
 		left = 0.0  # held: travel() breaks it free first
+	if u.resting:
+		left = minf(left, float(maxi(maxi(u.meander(), u.rest_move()) - u.steps, 0)))  # committed to resting (a rest skill used): it walks no further than still() allows
 	var ln := route(u, dest, line(u.cell, dest, u.luck, u))  # the straight line, bent round what it knows is bad (route())
 	var from: Terrain = ground.call(u.cell)
 	for c in ln:
@@ -5371,6 +5434,8 @@ func end_turn() -> void:
 		Memories.take(self, u)  # what it makes of the ground and others in sight stays, as far as its slots go
 		if not u.idle() and posing(u):
 			_refuse(u)
+	for l in Memories.leaders(self, ending):
+		Memories.reach(self, l)  # the allies near a leader tell it of forces past its sight, now they have taken in theirs
 	for u in side:
 		_grip(u)
 		_bleed(u)

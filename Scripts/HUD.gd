@@ -1450,6 +1450,10 @@ func targets() -> Array[Unit]:
 # Why using s on target (a Unit, or a cell for area skills) wouldn't work, as far as the player can
 # tell; "" if it looks like it would.
 func why_not(u: Unit, s: Skill, target: Variant) -> String:
+	if u.rest_tapped(s):
+		return "%s takes a rested unit: it has moved or acted" % s.name
+	if u.rest_blocks(s):
+		return "Committed to resting this turn"
 	if target is Unit:
 		if not target.is_alive():
 			return "Already fallen"

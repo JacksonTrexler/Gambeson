@@ -214,6 +214,63 @@ static func _take_forces(b: Battle, u: Unit, _cap: int) -> void:
 		note(u, {kind = FORCE, key = key, name = name, cell = Vector2i((at / g.size()).round()), count = g.size(), share = share / g.size(), detail = d}, b.turns_begun)
 
 
+# What a unit on u's side that leads it carries: the player's unit, and each squad's commander (AI._commander()). These get word of
+# forces past their own sight (reach()).
+static func leaders(b: Battle, side: Faction) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var squads := {}
+	for u: Unit in b.members(side):
+		if not u.is_alive():
+			continue
+		if u == b.player:
+			out.append(u)
+		if u.squad != &"":
+			squads.get_or_add(u.squad, []).append(u)
+	for g: Array in squads.values():
+		var c := AI._commander(g, b)
+		if c != null and c not in out:
+			out.append(c)
+	return out
+
+
+# Leaders' reach (w35): after commanding, a leader hears of the forces beyond its own sight from the allies near it: only from allies
+# within its charisma mod in tiles (as it commands them: Command.cha_of()), only of forces within its charisma total in tiles. What an
+# ally recalls (either tier) of a force that far from the leader and past its perception range is kept among the leader's recalls as
+# the ally told it (its own slots trim them). Returns how many forces were told. Nothing where sight isn't limited: it sees all.
+static func reach(b: Battle, leader: Unit) -> int:
+	var sight := b.perception_range(leader)
+	if sight < 0.0 or not leader.is_alive() or leader.forgotten():
+		return 0
+	var near := maxi(Command.cha_of(leader), 0)
+	var far := roundi(leader.stat(&"charisma"))
+	var told := 0
+	for a: Unit in b.members(leader.faction):
+		if a == leader or not a.is_alive() or Command.tiles(leader.cell, a.cell) > near:
+			continue
+		for m in all(a):
+			if m.kind != FORCE:
+				continue
+			var d := Vector2(m.cell).distance_to(Vector2(leader.cell))
+			if d > sight and d <= far:
+				note(leader, m.duplicate(), m.since)
+				told += 1
+	_trim(leader.recalls, FORCE, force_slots(leader))
+	return told
+
+
+# Gossip (Tea Talk): `from` tells `to` what it recalls, places and forces both, kept among its short-term recalls as told (its
+# own slots trim them). Returns how many were new to it.
+static func tell(from: Unit, to: Unit) -> int:
+	var fresh := 0
+	for m in all(from):
+		if not to.recalls.any(func(x: Dictionary): return x.key == m.key) and not to.long_recalls.any(func(x: Dictionary): return x.key == m.key):
+			fresh += 1
+		note(to, m.duplicate(), m.since)
+	_trim(to.recalls, PLACE, place_slots(to))
+	_trim(to.recalls, FORCE, force_slots(to))
+	return fresh
+
+
 # Keep m among u's recalls (the same key: updated in place and made newest).
 static func note(u: Unit, m: Dictionary, now: int) -> void:
 	m.since = now

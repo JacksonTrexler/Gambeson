@@ -10,6 +10,9 @@ class_name Prep
 #   mod         how many it has: the mod of this stat of its user (Study), else the Effect stat `prep_use` tagged
 #               with the use's id (Surveyor, Evaluator, Inquisitor: a rank each), so one tag is both the use and
 #               the in-battle checks of its kind that the same skill adds a rank to (Battle.inspect(), doubt())
+#   tell        a Gossip (Tea Talk): the target tells what it recalls (Battle.gossip()) if a charisma check against how it takes the user (Battle.gossip_rung()) is won; a target
+#               it would never tell (a foe) is passed over. Not intel or suspicion
+#   cap         the stat whose mod caps the count (at least 1, if it has any): Gossip's rank in charges, no more than the cha mod
 #   label, noun, verb   how the HUD says it: a line "Surveys: 2 tiles", a log "X surveys Y"
 # The click spends the first row that fits and still gives the target something (Battle.prep_use()).
 const USES := {
@@ -18,13 +21,24 @@ const USES := {
 	&"survey": {label = "Surveys", noun = "tile", verb = "surveys", of = [&"tile"], intel = true, suspicion = false, edge = 1},
 	&"evaluate": {label = "Evaluates", noun = "unit", verb = "evaluates", of = [&"ally", &"foe"], intel = true, suspicion = false, edge = 1},
 	&"inquire": {label = "Inquisitions", noun = "unit", verb = "inquires about", of = [&"ally", &"foe"], intel = false, suspicion = true, edge = 1},
+	&"gossip": {label = "Gossips", noun = "unit", verb = "gossips with", of = [&"ally", &"foe"], intel = false, suspicion = false, edge = 0, tell = true, cap = &"charisma"},
 }
 
 
 # How many of use `id` o has: its mod in the use's stat (none below 0), or its ranks of the skills that grant it.
 static func total(o: Unit, id: StringName) -> int:
 	var use: Dictionary = USES[id]
-	return maxi(o.mod(use.mod) if use.has("mod") else roundi(o.stat(&"prep_use", [id])), 0)
+	var n := maxi(o.mod(use.mod) if use.has("mod") else rank(o, id), 0)
+	return mini(n, maxi(o.mod(use.cap), 1)) if use.has("cap") else n
+
+
+# The ranks of the skills that grant use `id`, added up (Tea Talk's, for a Gossip: what adds to its roll).
+static func rank(o: Unit, id: StringName) -> int:
+	var n := roundi(o.stat(&"prep_use", [id]))
+	for s: Skill in o.actives:  # an active skill grants its use by its behaviour (Behaviour.grants_use())
+		if s.behaviours.any(func(b: Behaviour): return b.grants_use() == id):
+			n += o.rank(s)
+	return n
 
 
 # Whether the use is one a skill grants (it gets a line of its own in the top box, and says so in the skill).

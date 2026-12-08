@@ -420,6 +420,7 @@ var ap: Array[AP] = []  # refilled at the start of each of this unit's faction t
 var moved := 0.0  # movement spent this turn
 var move_owed := 0.0  # movement it overspent (Evade: Battle.evade_moving()) and still owes: its next turns' movement starts that far spent, which may leave it below 0 (refresh())
 var steps := 0  # tiles walked this turn (still())
+var resting := false  # a rest skill was used this turn: it is committed to resting, and may neither walk nor use a skill that isn't a rest one (rest_blocks())
 var ground: Array[StringName] = []  # tags of the tile it stands on (Battle keeps this current)
 var footing: Terrain  # the tile it stands on, whose effects it has while there (Battle keeps this current)
 var blind_on: Variant = null  # a cell it walked onto this turn without seeing under its leaves (Battle.obscured()): checks there come at disadvantage
@@ -4471,6 +4472,7 @@ func refresh() -> void:
 	moved = move_owed  # (what it overspent evading, to pay off first)
 	move_owed = maxf(move_owed - maxf(stat(&"movement"), 0.0), 0.0)  # more than a turn's walking owed carries on
 	steps = 0
+	resting = false
 	exposed = 0
 	ambush_rolls = 0
 	fury_acts = 0
@@ -4524,12 +4526,32 @@ func _spent() -> PackedFloat64Array:
 # Whether it's still technically standing still this turn, `extra` tiles on: no tiles walked, or no
 # more than its Meander rank (switched on).
 func still(extra := 0) -> bool:
-	return steps + extra <= meander()
+	return steps + extra <= maxi(meander(), rest_move())
 
 
 # How many tiles a turn it can walk while standing still (Meander, while on).
 func meander() -> int:
 	return roundi(stat(&"meander"))
+
+
+# How many tiles a turn it can walk and still count as resting (the rest_move stat); still() takes the larger of this and Meander.
+func rest_move() -> int:
+	return roundi(stat(&"rest_move"))
+
+
+# Whether it could still rest this turn, which is what a `rest` skill asks: it has spent no AP and walked no further than still() allows.
+func rest_eligible() -> bool:
+	return idle()
+
+
+# Whether skill s (a `rest` one) is tapped: it has done something this turn that rules resting out. A skill without the tag never is.
+func rest_tapped(s: Skill) -> bool:
+	return &"rest" in s.tags and not rest_eligible()
+
+
+# Whether it is committed to resting (a rest skill used) and s, a skill that isn't a rest one, would break it.
+func rest_blocks(s: Skill) -> bool:
+	return resting and &"rest" not in s.tags
 
 
 # How many tiles off it sees an ally's rolls, its own among them (Self-evaluation; Battle.evaluators()).

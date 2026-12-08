@@ -10,7 +10,7 @@ script = ExtResource("b_observe")
 [resource]
 script = ExtResource("1_skill")
 name = "Observe"
-tags = Array[StringName]([&"specialist", &"wis"])
+tags = Array[StringName]([&"specialist", &"wis", &"rest"])
 hostile = false
 radius_mod = &"wisdom"
 radius_per_rank = 1.0

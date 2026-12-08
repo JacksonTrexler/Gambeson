@@ -183,6 +183,12 @@ func fits(_b: Battle, _caster: Unit, _target: Unit) -> bool:
 	return true
 
 
+# The preparation use (Prep.USES id) its skill grants its holder at its rank, as a passive's `prep_use` effect does (Tea Talk: &"gossip"); &"" none.
+# An active can't put effects on its holder, so it says so here, and Prep.rank() adds its rank.
+func grants_use() -> StringName:
+	return &""
+
+
 # The reason shown when fits() says no.
 func unfit() -> String:
 	return "Not for that one"

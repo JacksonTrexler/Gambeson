@@ -56,3 +56,31 @@ func test_recalls_steer() -> void:
 	var u := v(1)
 	u.recalls = [{kind = Memories.PLACE, key = "p", name = "Pit", cell = Vector2i(3, 3), detail = 3, bad = true, since = 0}, {kind = Memories.FORCE, key = "f", name = "orcs", cell = Vector2i(6, 3), detail = 0, since = 0, count = 3, share = 1.0}] as Array[Dictionary]
 	ok(Memories.dread(u, Vector2i(3, 3)) == Battle.SUSPECT_TILES and Memories.dread(u, Vector2i(5, 3)) == 0.0 and Memories.pull(u, Vector2i(6, 3), -1) < 0.0 and Memories.pull(u, Vector2i(6, 3), 1) > 0.0 and Memories.pull(u, Vector2i(30, 3), 1) == 0.0, "a remembered pit weighs on a walk, a remembered force draws or repels")
+
+
+# Leaders' reach (w35, Memories.reach()): after commanding, a leader hears of forces past its sight from allies within its cha mod in tiles,
+# and only of those within its cha total in tiles of it; what is in its own sight, or past that, or told by a far ally, is not.
+func test_leaders_reach() -> void:
+	var l := v(1)
+	var ally := v(2)
+	stage(lancin, {l: Vector2i(2, 3), ally: Vector2i(4, 3), v(3): Vector2i(9, 7), v(4): Vector2i(9, 6)})
+	b.sight = true
+	l.wisdom = 8; l.charisma = 14  # sight 8, cha mod 2, total 14
+	l.afflict(effect("spy", 2), 9)
+	var force := func(key: String, at: Vector2i) -> Dictionary:
+		return {kind = Memories.FORCE, key = key, name = key, cell = at, detail = 1, since = 0, count = 3, share = 1.0}
+	ally.recalls = [force.call("far", Vector2i(2 + 11, 3)), force.call("near", Vector2i(2 + 4, 3)), force.call("beyond", Vector2i(2 + 20, 3))] as Array[Dictionary]
+	b.player = l
+	ok(Memories.leaders(b, lancin).has(l), "the player's unit is a leader")
+	ok(Memories.reach(b, l) == 1 and Memories.recalled(l, Memories.FORCE).map(func(m): return m.key) == ["far"], "a force past its sight (8) and within its cha total (14), told by an ally within its cha mod (2): only that one")
+	l.recalls.clear()
+	ally.cell = Vector2i(5, 3)
+	ok(Memories.reach(b, l) == 0 and l.recalls.is_empty(), "an ally 3 tiles off (cha mod 2) tells it nothing")
+	ally.cell = Vector2i(4, 3)
+	b.sight = false
+	ok(Memories.reach(b, l) == 0, "where sight isn't limited, it sees all: nothing to hear")
+	b.sight = true
+	b.turn = lancin
+	ally.afflict(effect("spy", 3), 9)  # room for what it recalls through its own turn's end
+	b.end_turn()
+	ok(Memories.recalled(l, Memories.FORCE).any(func(m): return m.key == "far"), "and it is done as its side's turn ends (end_turn)")

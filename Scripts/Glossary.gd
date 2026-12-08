@@ -192,6 +192,8 @@ const TERMS := {
 	&"sting": ["Sting", &"condition", "A Sting skill: a small, sharp jab that lays a toxin or a numbness (Sting). Rules named Sting (Venomous Sting, a Blowgun's reach) act on any skill carrying it."],
 	&"gravity": ["Gravity", &"ground", "Ground that pulls: a void cloud draws loose and floating units, and any unit without footing, a tile a turn toward it from within its radius (Void Tuning). Only the void has it."],
 	&"illusion": ["Illusion", &"target", "Not there: a unit or spell that is only a trick. Those it fools take it for real; those who see through it pass through it, and it can't hurt or be hurt by them."],
+	&"rest": ["Rest", &"target", "A skill that takes a resting unit: one that has not moved or attacked this turn. Using it commits the unit to resting that turn; once it has done otherwise the skill is tapped."],
+	&"gossip": ["Gossip", &"check", "A check made to get word from another unit: Tea Talk's. Whatever helps with such checks helps with every one of them; a use of preparation by the same name spends a Gossip on a unit for what it knows."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
