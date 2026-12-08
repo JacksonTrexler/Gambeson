@@ -1343,7 +1343,9 @@ func test_default_selection_and_reset_key() -> void:
 	ok(h.selected == null, "Esc again unselects")
 	for i in 60:
 		h._fade_left(0.1)
-	ok(not (h.get_node("Root/Left") as Control).visible, "with nothing selected the left bar fades out")
+	var left := h.get_node("Root/Left") as Control
+	ok(left.modulate.a < 0.01 and left.visible, "with nothing selected the left bar fades out by modulate, keeping its place (the map does not shift)")
+	ok(left.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED, "and unseen it takes no clicks")
 	h.select(null)
 	h._fade_left(0.1)
 	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
@@ -1754,70 +1756,28 @@ func test_glow_by_level() -> void:
 	h.free()
 
 
-# The panel's room at 16:9 (the 480x270 design): the band keeps the rows its whole names stand in, and a bar of spans takes a column
-# more rather than rows or a cut span, so neither is starved (docs/plans/w9-band.md).
-func test_band_rows() -> void:
+# The left panel keeps one column of slots, however many skills and long names there are (it scrolls instead, and names marquee): at
+# 16:9 (the 480x270 design) neither the bar nor the band wraps into more columns, and the panel stays slim (the user: "UI is a bit too wide on left side").
+func test_left_one_column() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
-	var u := roomy(v(1), 5)
-	var spans: Array[Skill] = []
-	for n in [2, 3, 2]:
-		spans.append(load("res://Skills/strike.tres").duplicate())
-		spans[-1].name = "Span %d ??" % n
-		spans[-1].tags = spans[-1].tags + ([[&"", &"", &"rare", &"epic"][n]] as Array[StringName])
-		u.learned.append(slot(spans[-1])); u.sync_bar()
-	u.get_equipped()
-	for i in u.bar_size():
-		u.bar_clear(i)
-	var at := 2
-	for s in spans:
-		ok(u.bar_place(s, at), "%s goes on the bar at slot %d" % [s.name, at])
-		at += s.slots_taken()
-	u.hotbar[0] = load("res://Skills/strike.tres")
-	u.hotbar[1] = load("res://Skills/kick.tres")
+	var u := roomy(v(1), 6)
 	var ring := Item.new()
 	ring.name = "Ring ??"
 	ring.slot = "trinket"
-	for lent in ["Hollow Bones ??", "Darkvision ??", "Night Sight ??", "Long Names ??"]:
+	for lent in ["Hollow Bones ??", "Darkvision ??", "Night Sight ??", "A Very Long Lent Name ??"]:
 		var t: Skill = load("res://Skills/darkvision.tres").duplicate()
 		t.name = lent
 		ring.skills.append(t)
 	u.equip(ring)
 	var was := tree.root.size
-	tree.root.size = Vector2i(480, 270)  # 16:9, the design's own size
+	tree.root.size = Vector2i(480, 270)
 	var h := await hud(u)
 	h._refresh_bar()
 	for i in 4:
 		await tree.process_frame
 	var band: SlotColumns = h.get_node("%Traits")
-	var want := h._bar_height(band.standing_rows())
-	var tall := band.get_combined_minimum_size().y
-	ok(band.get_children().size() >= 4 and band.standing_rows() > 0, "the band has its names to hold (%d)" % band.get_children().size())
-	ok(tall >= want - 0.5, "the band stands as tall as its whole names need: %d rows' height %s, has %s (room %s, bar %s)" % [band.standing_rows(), want, tall, h._fit_room, h.bar.get_combined_minimum_size().y])
-	var kids := h.bar._slots()
-	var runs: Array = kids.map(func(c: Control): return int(c.get_meta(SlotColumns.RUN, 1)))
-	var plan := h.bar._plan(kids, 13.0)
-	ok(runs.max() == 3 and SlotColumns.whole(runs, plan), "a bar of spans is cut between them, never inside (runs %s, columns at %s)" % [runs, plan])
-	ok(h.bar.get_combined_minimum_size().y + tall <= h._fit_room, "bar and band together fit the room: %s + %s in %s" % [h.bar.get_combined_minimum_size().y, tall, h._fit_room])
+	ok(band.get_child_count() >= 4 and h.bar.get_child_count() >= 6, "there is a bar and a band to hold (%d, %d)" % [h.bar.get_child_count(), band.get_child_count()])
+	ok(h.bar._plan(h.bar._slots(), 13.0).size() == 1 and band._plan(band._slots(), 13.0).size() == 1, "each stands in one column")
+	ok(((h.get_node("Root/Left") as Control)).size.x <= 480.0 * 0.5, "and the panel stays well under half the window (%s of 480)" % (h.get_node("Root/Left") as Control).size.x)
 	h.free()
 	tree.root.size = was
-
-
-# The room the hotbar may take only ever tightens while nothing changes (so its wrapping can't flip back and forth), but a
-# selection's card lays out in stages: the room it tightened to meanwhile must be looked at again once, not kept for good
-# (a hotbar of five stayed in two columns, the panel two fifths of the window, with the room for one).
-func test_fit_looks_again() -> void:
-	stage(lancin, {v(1): Vector2i(4, 3)})
-	var u := roomy(v(1), 6)
-	var h := await hud(u)
-	h.select(u)
-	for i in 4:
-		await tree.process_frame
-	var settled: float = h.bar.max_height
-	h._fit_room = 1.0  # as if a stage of the card's layout had left it this tight
-	h._fit_settled = false
-	h._fit_bar()
-	ok(h.bar.max_height < settled, "stuck tight, the bar gets fewer rows (%s of %s)" % [h.bar.max_height, settled])
-	for i in 3:
-		await tree.process_frame
-	ok(is_equal_approx(h.bar.max_height, settled), "a frame later it looks again and gets its room back (%s, was %s)" % [h.bar.max_height, settled])
-	h.free()

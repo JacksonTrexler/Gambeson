@@ -67,4 +67,4 @@ func describe(rank: int) -> String:
 
 func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
-	return "{k:reaction|Reaction}: rolling a {k:critical} hit, it may use one of the rightmost {r:%d} active skill%s on its hotbar out of turn, at no more than rank {r:%d}; once a skill use, {r:%d} time%s a chain of them ({k:friction})." % [n, "" if n == 1 else "s", n, n, "" if n == 1 else "s"]
+	return "{k:reaction|Reaction}: rolling a {k:critical} hit, it may use one of the rightmost {r:%d} active skill%s on its Skills bar out of turn, at no more than rank {r:%d}; once a skill use, {r:%d} time%s a chain of them ({k:friction})." % [n, "" if n == 1 else "s", n, n, "" if n == 1 else "s"]

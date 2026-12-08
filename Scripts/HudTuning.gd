@@ -13,7 +13,7 @@ extends Resource
 @export var ap_dex := Color("#f2b274")  # dex AP: a soft, light orange
 
 @export_group("Party")
-@export var party_flash := 0.16  # opacity of a party row's flash as its unit takes damage: muted, a tint rather than a blink (the user's cut-off line, read: "more muted when units take damage")
+@export var party_flash := 0.4  # opacity of a party row's flash as its unit takes damage: visible but muted, a tint rather than a blink (0.16 could not be seen) (the user's cut-off line, read: "more muted when units take damage")
 @export var party_flash_secs := 1.4  # and how long it takes to fade
 
 @export_group("Skills bar along the bottom")

@@ -124,7 +124,7 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the hotbar. (B)"
+tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (B)"
 text = "Spellbook  (B)"
 
 [node name="Orders" type="HBoxContainer" parent="Root/Left/Column"]
@@ -734,7 +734,7 @@ text = "Next unit when one is spent"
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Skills your units learn or are lent, and skills for slots they gain, go on the hotbar by themselves"
+tooltip_text = "Skills your units learn or are lent, and skills for slots they gain, go on the Skills bar by themselves"
 text = "Auto-equip new skills"
 
 [node name="EdgePan" type="CheckButton" parent="Root/Settings/Column/Options"]

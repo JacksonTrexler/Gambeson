@@ -13,4 +13,4 @@ func slots_taken() -> int:
 
 
 func describe(_rank: int) -> String:
-	return Skill.slots_line(slots) if slots > 1 else "Takes 1 hotbar slot, whatever its rarity"
+	return Skill.slots_line(slots) if slots > 1 else "Takes 1 Skills slot, whatever its rarity"

@@ -255,7 +255,7 @@ func test_multi_slot() -> void:
 	var both := fat("Both", &"rare")
 	both.tags = both.tags + ([&"legendary"] as Array[StringName])
 	ok(two.slots_taken() == 2 and cheap.slots_taken() == 1 and pillar.slots_taken() == 1 and both.slots_taken() == 4, "SlotCost stands over the rarity either way; a pillar always takes 1; two rarities, the dearer")
-	ok("Takes 2 hotbar slots" in two.markup(1) and "Takes 4 hotbar slots" in both.markup(1) and "hotbar slots" not in strike.markup(1), "the description says the cost, from a rarity or from SlotCost")
+	ok("Takes 2 Skills slots" in two.markup(1) and "Takes 4 Skills slots" in both.markup(1) and "Skills slots" not in strike.markup(1), "the description says the cost, from a rarity or from SlotCost")
 	var u := roomy(v(1), 6)
 	var rare := fat("Rare", &"rare")
 	var epic := fat("Epic", &"epic")

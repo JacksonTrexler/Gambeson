@@ -13,6 +13,7 @@ const HUD_MUTED := Color("#9aa0ae")  # HUD.MUTED (the card does not reach back i
 const CARD_ICON := 16  # on the card: smaller than the sheet's, the banner beside it
 var trims: HFlowContainer  # an icon per item it wears with its trim banner (Item.trim()), a row of its own under the head, wrapping so none overlaps another or the name block
 var note: Label  # an insightful read of how true its presentation is, under the rows
+var name_marquee: MarqueeLabel  # the title as the card shows it: a long name scrolls rather than wrapping (title keeps the text, hidden)
 var _shown: Variant = null  # the info last shown (set_info())
 
 @onready var portrait: TextureRect = $Head/Portrait
@@ -23,6 +24,14 @@ var _shown: Variant = null  # the info last shown (set_info())
 
 
 func _ready() -> void:
+	name_marquee = MarqueeLabel.new()
+	name_marquee.font = title.get_theme_font(&"font")
+	name_marquee.font_size = title.get_theme_font_size(&"font_size")
+	name_marquee.color = title.get_theme_color(&"font_color")
+	name_marquee.custom_minimum_size.y = name_marquee.font.get_height(name_marquee.font_size) + 1
+	title.get_parent().add_child(name_marquee)
+	title.get_parent().move_child(name_marquee, title.get_index())
+	title.visible = false
 	face = Label.new()
 	face.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -62,6 +71,7 @@ func set_info(info: Dictionary) -> void:
 	portrait.texture = null if face.text else info.get("look")
 	portrait.modulate = Color(0.03, 0.03, 0.03) if info.get("silhouette", false) else Color.WHITE
 	title.text = info.get("name", "")
+	name_marquee.text = title.text
 	sub.text = info.get("sub", "Nothing selected")
 	for c in chips.get_children() + effects.get_children() + rows.get_children() + trims.get_children():
 		c.get_parent().remove_child(c)

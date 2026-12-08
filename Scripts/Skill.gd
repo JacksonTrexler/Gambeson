@@ -267,7 +267,7 @@ func slots_taken() -> int:
 
 # What a skill taking n hotbar slots says of it (n above 1).
 static func slots_line(n: int) -> String:
-	return "Takes %d hotbar slots, side by side: each must fit it, it works only while all of them do, and disabling one slot's worth disables it whole" % n
+	return "Takes %d Skills slots, side by side: each must fit it, it works only while all of them do, and disabling one slot's worth disables it whole" % n
 
 
 # Goes on the hotbar to work: everything but a trait, which takes no slot (a skill an item lends free takes none
@@ -728,7 +728,7 @@ static func base_note(u: Unit, s: Skill) -> String:
 		return ""
 	var note := ""
 	if not u.mods(s).empty():
-		note = "\nBase values: %s changes them (the spellbook and hotbar show them as %s has it)" % [u.mods(s).label(), u.name]
+		note = "\nBase values: %s changes them (the spellbook and Skills bar show them as %s has it)" % [u.mods(s).label(), u.name]
 	var worn := u.exhaustion.note(s) if u.exhaustion and not s.passive else ""
 	if worn:
 		note += "\nCosts more now: " + worn
@@ -760,7 +760,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 	var ri := m.irank(rank, &"rank_impact")  # rank for what it does
 	var rr := m.irank(rank, &"rank_range")  # rank for how far it reaches
 	if with_spec:
-		lines.append(spec_line(u, rank) if not passive or not is_trait() else "Trait: always equipped at the far right of the hotbar, takes no slot, and can't be disabled")
+		lines.append(spec_line(u, rank) if not passive or not is_trait() else "Trait: always equipped at the far right of the Skills bar, takes no slot, and can't be disabled")
 	if with_spec and slots_taken() > 1 and not is_trait() and not behaviours.any(func(b: Behaviour): return b and b.slots_taken() > 0):
 		lines.append(slots_line(slots_taken()))  # by its rarity: a SlotCost says its own
 	if requires:

@@ -136,7 +136,7 @@ static func state(u: Unit, s: Skill) -> String:
 static func _worn(u: Unit, s: Skill) -> String:
 	if u.slot_cost(s) == 0:
 		return ""
-	return " · Equipped" if u.equipped(s) else " · Not equipped: drag it onto the hotbar"
+	return " · Equipped" if u.equipped(s) else " · Not equipped: drag it onto the Skills bar"
 
 
 func _fill_spec(s: Skill, u: Unit = null, r := 1) -> void:
