@@ -1085,59 +1085,60 @@ Answer: ____
 
 **F154. Encounter gaps not built (wave 32; see ?492).** The audit found: no Brainfog patches (the tile sets need a source edit) in Museum, Meadows or Envoy; no encounter with dark zones or a darkvision or lightvision user (a Wraith or Seraph encounter, or a gloom setting); Olent only in the Envoy (neutral wanderers in Meadows or the Nexus?); Scout only on Olent, no Scout squad in Meadows and no Squads in the Nexus; Museum has no area_tags (indoors). Which do you want? Best guess: leave.
 Ref: `docs/plans/w32-encounter-polish.md`.
-Answer: ____
+Answer: leave, give museum a holy temple area with multiple healing shrines, and an unholy temple area with hidden traps, visible stew, and a sinigular energizing shrine at the center. each are locales
 
 **F155. Camera numbers (wave 32; see ?477).** Guessed on `Tuning/camera.tres`: zoom 0.5 to 3.0, damping 14/s, wheel step 1.12, pan gain 1.5, bounds margin 48 px; zooming about an off-centre point stops follow, a hand pan. No keyboard zoom action and no Settings entry yet. Hand-check on a trackpad and touch. Best guess: keep.
 Ref: `Tuning/camera.tres`, `Scripts/Lib/PanZoomCamera.gd`.
-Answer: ____
+Answer: panning from drag needs to be much, much more sensitive, current should be absolute least sensitive, configurable in settings. zoom is oK
 
 **F156. Reeds have no sight-screen cue (wave 32; see ?484, ?485).** Reeds block line of sight (`Battle.screened`) and conceal a resting unit, but nothing on the HUD shows that a shot or sight is screened, and the AI does not avoid or seek reeds. Tall grass is not brush (you said reeds only). Add a cue, and should Tall grass screen too? Best guess: leave until you see it in play.
 Ref: `Scripts/Battle.gd`, `docs/plans/w32-meadow-locales.md`.
-Answer: ____
+Answer: tall grass isn't brush it's difficult terrain. new tiles Weeds / Foliage: like reeds but doesn't get units wet / doesn't count as water.
 
 **F157. Craven numbers (wave 32; see ?488).** Guessed: a craven herds only at 80 percent HP or more, not hurt since last turn and with its leader standing; flight reach doubles once the leader falls; a leader is the squad's top-charisma commander or the party leader. Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/swarm.tres`, `docs/plans/w32-true-colors.md`.
-Answer: ____
+Answer: for most behaviors have them tunable by rank, this is a fine rank 1 default
 
 **F158. The 1/3 'mac' reading (wave 33; see ?494, ?495).** You wrote '1/3 caster or specialist mac' for Reach Defenders. Read as MAX: at most 1/3 (`outside` 0.34) of a squad's rank and file may be part-casters, specialists or rangers; the rest martial. Right reading? Best guess: keep.
 Ref: `Tuning/army.tres`, `Armies/reach_defenders.tres`, `docs/plans/w33-armies.md`.
-Answer: ____
+Answer: keep not super important on specifics here just make sure it's dynamic: if I add new  units later they should spawn as part of  existing armies no problem if they're both tagged correctly
 
 **F159. Army and squad numbers (wave 33; see ?494, ?504).** Guessed: strength = worth (BST + level) squared, so 8 goblins ~ 1 dragon ~ 2 trolls; squad budget 400 at difficulty 1, a unit joins at 0.5 of its strength covered, at most 8 rank and file, 3 to 5 squads 4 tiles apart; the Olent Vanguard at 0.8 of the budget (20 heads). Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/army.tres`, `Tuning/void.tres`.
-Answer: ____
+Answer: that's the right direction
 
 **F160. Army draw rate in random encounters (wave 33; see ?497).** A Meadows demon spawn draws an army 20% of the time, at half the squad budget, with its general 25% of the time. Luck does not size armies. Keep? Best guess: keep.
 Ref: `Tuning/army.tres`, `Scripts/Meadows.gd`.
-Answer: ____
+Answer: not into specifics but make sure it's easy to change later / adaptive when more units are added without too much manual tuning: spawn pool weight instead of raw %?
 
 **F161. Partner control numbers (wave 33; see ?498).** A partner stronger than its keeper obeys at 70% + 10% a bond rung + 4% a keeper wis mod, minus 30% per whole multiple it outstrips the keeper (clamped 10 to 97%); a refusal Disturbs it for a turn so it acts on its own. Rabbit and Dog are never affected; the pair starts at bond 50. Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/partner.tres`, `Scripts/Partners.gd`.
-Answer: ____
+Answer: the specifics don't concern me yet. Behavior adds modifiers. Loyal being the highest bonus and defiant being the highest penalty.
+Defiant: prio to what a leader *doesn't* want to do (invert), though with bravery. Defiant behaving units get advantage on trickery checks and have a knack for also knowing what *enemy* leaders don't want either, also assigning inverse prio based on percieved enemy leaders: opposes authority
 
 **F162. Army and unit names (wave 33; see ?496, ?504).** Your names went in as given (Witch Corp., Reach Defenders, Voidriders, Witch, Witch General, Young Dragon, Ranger General). AI-made with ??: Void Tamer ??, Reach Paladin ??, Hexbound Host ??, Olent Vanguard ??, Olent Warden ??. Rename any? Best guess: keep until you pick.
 Ref: `Armies/`, `Scenes/`.
-Answer: ____
+Answer: Hexbinder instead of hexbound host, 
 
 **F163. Void gravity radius and pull (wave 33; see ?502).** Guessed: a loose or floating unit (or one on void) within 9 tiles of a Void Pit is drawn 1 tile a turn toward it and falls if it ends without footing; fliers are loose only over void. Keep, or give radius, pull and who counts as loose? Best guess: keep.
 Ref: `Tuning/void.tres`, `Scripts/Gravity.gd`.
-Answer: ____
+Answer: rank radius, unit gets a dex-strength check
 
 **F164. HUD guesses-left readout (wave 33; see ?493).** The prediction budget has no readout of guesses left on the HUD (no cheap place in HUD.gd; `Prediction.left()` is the hook). Where should it show? Best guess: a small counter by the forecast.
 Ref: `Scripts/Prediction.gd`, `docs/plans/w33-prediction-scoped.md`.
-Answer: ____
+Answer: yeah small circle by forcast. counters should tick down smoothly with bottom number dropping and fading quickly, replaced by new number fading in, for each use in rapid sequence fo 
 
 **F165. Skill-design lint thresholds and inferred renames (wave 33; see ?501).** `skill.py check` flags a rank numeral in a name and names over 5 words (guessed). The 8 recorded renames (Generator, Enmity, Meathead, Divinity, Grappled, Opportunistic, Fixation, Personify) were read from the history and your answers; Personify and Fixation are only 'user-chosen-ish' (Fixation is AI-named, only moved off Focus). Confirm the thresholds and the list? Best guess: keep.
 Ref: `docs/skill-design.md`, `Util/skill.py`.
-Answer: ____
+Answer: keep
 
 **F166. Sprite recategorizing by eye (wave 33; see ?499).** 7 monsters became units (dark or non-yellow eyes, human body) and 9 void bipeds unit-olent-*, all judged by eye on contact sheets, skin tone and eye colour. Anything wrong (a unit that should stay a monster, or the reverse)? Best guess: review the 16 renames listed in the plan.
 Ref: `docs/plans/w33-sprite-recat.md`, `Assets/sorted/*-auto/names.csv`.
-Answer: ____
+Answer: don't suppose these could be thrown into a .md file with integrated images visible in visual studio code so i can check more easily? probably not in which case text file for corrections and basic html with name image refs so I can lightning round make corrections to each set side by side
 
 **F167. The lore of the void (wave 33; see ?503, ?505).** The glossary text on the void (no stars, gravity among the astral, no light escapes), the darkness levels (sky 1, pit 3, gloom 1.4), the nebulous placeholder art and the three-cloud ring layout are mine from your two sentences. Right in spirit? Best guess: keep.
 Ref: `docs/g-glossary.md`, `Tuning/void.tres`.
-Answer: ____
+Answer: probably keep? create a initial scenario / gamut tower entry for Olent Incursion
 
 **F168. Licence and author for the addon (wave 34; see ?513).** `addons/smooth_pan_zoom/` is ready to publish but has no LICENSE and an empty `author` in `plugin.cfg`. Which licence (MIT is usual for Godot addons), and under what name? Best guess: leave it until you choose.
 Ref: `addons/smooth_pan_zoom/plugin.cfg`, `addons/smooth_pan_zoom/README.md`.
