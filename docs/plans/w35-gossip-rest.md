@@ -24,5 +24,8 @@ User text: docs/agents/answers-2026-12-08.md (lines 47-65). Base: origin/main 5f
 ## Tests
 `tea_talk_test` (gossip ladder, charges, tell, reach; battle cast + commit), `rest_test` (tapped, rest_move, uses in battle), `recall_test.test_leaders_reach`. Mutations that failed a test: ignore rung -> standard; `rest_allows` without tapped; reach without the sight floor.
 
+## Badge (after w35-skills-bar landed, merged origin/main f85fac1)
+`SkillSlot.set_badge(n)` was B's; `HUD._charges(u, s)` feeds it: `Prep.use_of(s)` (new: a passive's prep_use effect or an active's `grants_use`) uses left, only in PREP/TURNS while the unit is rest-eligible. `SkillSlot._draw_badge(at)` now also draws in a left-bar row (left of the rank numeral). `HUD` usable = false for tapped or committed-out rest skills (card greys). Shots: scratchpad `shots-w35-gossip/{left,bottom}/{1-rested,2-gossiped,3-tapped}.png`. Test: `rest_test.test_bar_badge`.
+
 ## Left
-Charge badge (reusable ChargeBadge Control on the Skills bar card, top right, shown while resting): needs w35-skills-bar. HUD click for in-battle prep uses / greying tapped cards.
+HUD click-spend of in-battle prep uses (Surveyor etc.): Battle API only (`prepare` in battle); a click in battle already means walk/select/use, so left for a call.

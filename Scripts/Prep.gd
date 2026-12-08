@@ -41,6 +41,17 @@ static func rank(o: Unit, id: StringName) -> int:
 	return n
 
 
+# The use (USES id) skill s grants its holder, a passive's `prep_use` effect or an active's behaviour (Behaviour.grants_use()): &"" none.
+static func use_of(s: Skill) -> StringName:
+	for b: Behaviour in s.behaviours:
+		if b.grants_use() != &"":
+			return b.grants_use()
+	for e: Effect in s.effects:
+		if e.stat == "prep_use" and not e.tags.is_empty() and e.tags[0] in USES:
+			return e.tags[0]
+	return &""
+
+
 # Whether the use is one a skill grants (it gets a line of its own in the top box, and says so in the skill).
 static func granted(id: StringName) -> bool:
 	return not USES[id].has("mod")

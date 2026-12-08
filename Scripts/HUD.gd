@@ -3313,9 +3313,10 @@ func _refresh_bar() -> void:
 		var works := u == null or u.slot_works(i)
 		var sense := skill_sense(u, s, r)
 		var off: int = u.disabled.get(s, 0) if u and s else 0
-		var usable := orders and s != null and sense > 0 and not locked and works and off == 0 and not u.bonus_off(i) and (s.passive or u.can_afford(s))
+		var usable := orders and s != null and sense > 0 and not locked and works and off == 0 and not u.bonus_off(i) and (s.passive or u.can_afford(s)) and not (s and (u.rest_tapped(s) or u.rest_blocks(s)))  # a rest skill is tapped once it could no longer rest
 		slot.set_state(i, s, u.rank(s) if s else 0, s != null and s == armed, s != null and u.is_on(s), usable, edit and not (s and s.pillar()), locked, sense, u.mods(s).label() if s else "", u)
 		var holder: Skill = u.skill_at(i) if u and not s else null  # a slot another skill spans
+		slot.set_badge(_charges(u, s))
 		slot.set_cover(holder, holder.slots_taken() if holder else 0)
 		slot.set_kind(u.slot_kind(i) if u else &"", works)
 		var bonus: Variant = u.bonus_slots().get(i) if u else null  # Cram's caster bonus slots
@@ -3332,6 +3333,15 @@ func _refresh_bar() -> void:
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 		slot.set_meta(SlotColumns.WANT, slot.want_width())  # and a column is wide enough for the whole name, room allowing
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
+
+
+# The charges s has left to spend while its unit rests (the badge on its card): its preparation use's count left (Prep.use_of(): Tea Talk's
+# Gossips, a Surveyor's Surveys) while the unit could still rest, 0 otherwise (none shown).
+func _charges(u: Unit, s: Skill) -> int:
+	if u == null or s == null or battle.phase not in [Battle.Phase.PREP, Battle.Phase.TURNS] or not u.rest_eligible():
+		return 0
+	var id := Prep.use_of(s)
+	return battle.uses_left(u, id) if id != &"" else 0
 
 
 # The band after the hotbar's last slot (band()): one SkillSlot each, drawn apart (SkillSlot.trait_slot). They take no slot,
@@ -3359,7 +3369,8 @@ func _refresh_traits(u: Unit) -> void:
 		var off: int = u.disabled.get(s, 0)
 		var on := u.is_on(s) if s.toggle else true
 		var usable := not u.traits_suppressed() if SkillSlot.muted(s) else \
-				(orders and sense > 0 and command.slot_open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)))
+				(orders and sense > 0 and command.slot_open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
+		t.set_badge(_charges(u, s))
 		t.set_state(bar.get_child_count() + k if not SkillSlot.muted(s) else -1, s, u.rank(s), s == armed and i == slot, on, usable, false, false, sense, u.mods(s).label(), u)
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)

@@ -54,3 +54,23 @@ func test_uses_in_battle() -> void:
 	u.refresh()
 	b.travel(u, Vector2i(2, 5))
 	ok(b.prep_use(u, Vector2i(6, 4)) == &"" and b.uses_left(u, &"survey") == 1, "once it has moved the use is tapped")
+
+
+# The Skills bar: a rest skill with charges shows them in the card's badge while the unit could rest, and a tapped one is not usable.
+func test_bar_badge() -> void:
+	var tea: Skill = load("res://Skills/tea_talk.tres")
+	stage(lancin, {v(1): Vector2i(2, 3), v(2): Vector2i(3, 3), v(3): Vector2i(8, 5)})
+	v(1).learned.append(slot(tea, 2)); v(1).sync_bar()
+	v(1).charisma = 16
+	var h := await hud(v(1))
+	h._refresh()
+	var card: SkillSlot = h.bar.get_children().filter(func(s: SkillSlot): return s.skill == tea)[0]
+	ok(card.badge == 2 and card.usable, "Tea Talk's card shows its two Gossips left while it could rest")
+	b.cast(v(1), tea, v(2))
+	h._refresh()
+	ok(card.badge == 1, "one left after a Gossip")
+	v(1).resting = false
+	b.travel(v(1), Vector2i(2, 5))
+	h._refresh()
+	ok(card.badge == 0 and not card.usable, "once it has moved: no badge, and the card is tapped")
+	h.free()

@@ -301,6 +301,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
 	elif _rim and _glow() > 0.0:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
+	_draw_badge(Vector2(size.x - 24.0, size.y / 2.0))  # (a row of the left bar has one too, left of its rank)
 
 
 # A count in a circle in the top right corner of a card (and of a plain slot): what a skill has left to spend (a charge). 0: none.
@@ -407,11 +408,10 @@ func _draw_card() -> void:
 
 
 # The badge: a filled circle in the top right with its count in it.
-func _draw_badge() -> void:
+func _draw_badge(at := Vector2(size.x - 4.5, 4.5)) -> void:
 	if badge <= 0:
 		return
 	var font := get_theme_font(&"font")
-	var at := Vector2(size.x - 4.5, 4.5)
 	draw_circle(at, 3.6, Color("#1d1a12"))
 	draw_arc(at, 3.6, 0.0, TAU, 14, GOLD, 0.8)
 	var text := str(badge) if badge < 10 else "9+"
