@@ -274,6 +274,7 @@ func test_camera() -> void:
 	var seen := []
 	cam.view_changed.connect(func(_c: Vector2, z: float): seen.append(z))
 	var world: Vector2 = under.call()
+	cam.settings.zoom_sensitivity = 1.0  # (the player's slider is another test's)
 	var pinch := InputEventMagnifyGesture.new()
 	pinch.position = cursor
 	pinch.factor = 1.5
@@ -298,6 +299,11 @@ func test_camera() -> void:
 	ok(cam.global_position.x <= cam.bounds.end.x + cam.settings.bounds_margin, "the view stays within the map's bounds")
 	mb.turn_changed.emit(lancin, demons)
 	ok(not cam.panned and cam.target() == mb.player, "a new turn: back to the player's unit")
+	cam.zoom_to(2.0, size / 2.0)
+	cam.pan(Vector2(30, 0))
+	cam.reset_view()
+	cam.step_zoom(INF)
+	ok(is_equal_approx(cam.zoom.x, cam.home_zoom) and not cam.panned and cam.focus == null, "the reset key: the starting zoom, the hold on a pan or on Home let go")
 	cam.hud.free()
 	m.free()
 

@@ -102,6 +102,8 @@ var _icons := {}  # [source id, atlas coords] -> AtlasTexture, for the tile pane
 var _pane_list := ""  # what the pane's effect list last showed (a new one scrolls from the start)
 var _scroll_t := 0.0  # seconds into the effect list's auto-scroll
 var _pane_cell := NOWHERE  # the tile the pane last showed: it stays there while the pointer's off the map (over a panel)
+var _reset_held := -1.0  # seconds the reset key (camera_reset, backslash) has been down; -1 up (reset_key())
+var _reset_long := false  # ...and its long press has already fired
 var _view_at: Variant = null  # where the camera's view was last frame (the pane fades while it moves)
 var _still := 1.0  # seconds since the view last moved
 var _objective_on := false  # the objective panel has something to say
@@ -119,6 +121,7 @@ var study_cursor: TextureRect  # a magnifying glass by the pointer over what a c
 signal intro_done
 signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying one word (_refuse())
 signal prepared  # preparation's over: the battle begins (begin_battle())
+signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
 var overlay: Overlay
@@ -435,7 +438,7 @@ func _ready() -> void:
 		_log("[color=#6b7180]Initiative: %s[/color]" % ", ".join(battle.order.map(
 				func(f: Faction): return "%s %d" % [f.name, battle.total(f)])))
 	_log("You lead %s" % _tag(command.leader))
-	_rebuild_bar()
+	select(null)  # your own unit, to start with (even in preparation)
 	_begin.call_deferred()
 
 
@@ -502,6 +505,8 @@ func _process(delta: float) -> void:
 		var room := tip.get_viewport_rect().size - tip.size
 		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
 	_fade_pane(delta)
+	_tick_reset(delta)
+	_fade_left(delta)
 	if pane.visible:
 		_place_pane()
 	objective.visible = _objective_on and not _panel_open()  # a menu over the top-left would hide it: it waits
@@ -540,6 +545,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			right_click(_cell_at(e.position))
 		get_viewport().set_input_as_handled()
+		return
+	if e.is_action(&"camera_reset") and not e.is_echo():
+		reset_key(e.is_pressed())
 		return
 	if not e.is_pressed() or e.is_echo():
 		return
@@ -592,8 +600,19 @@ func _cell_at(p: Vector2) -> Vector2i:
 func select(u: Unit) -> void:
 	picked.clear()
 	focus_cell = NOWHERE
-	if u == null and command and command.leader.is_alive() and battle.phase == Battle.Phase.TURNS:
-		u = command.leader
+	if u == null and command and command.leader.is_alive() and battle.phase != Battle.Phase.OVER:
+		u = command.leader  # nobody in particular: the player's own unit (deselect() is for nobody at all)
+	_set_selected(u)
+
+
+# Nobody selected (Esc, once there's nothing else to step back from): the card is empty and the left bar fades (_fade_left()).
+func deselect() -> void:
+	picked.clear()
+	focus_cell = NOWHERE
+	_set_selected(null)
+
+
+func _set_selected(u: Unit) -> void:
 	var was := selected
 	selected = u if u and u.is_alive() else null
 	if selected != was or not keep_slot:
@@ -847,8 +866,53 @@ func cancel() -> void:
 		unfocus()
 	elif aiming() or picking():
 		disarm()
+	elif selected != null and selected != command.leader and command.leader.is_alive():
+		select(null)  # back to the player's own unit
 	else:
-		select(null)
+		deselect()
+
+
+# The reset key (camera_reset, backslash) went down or up. Released inside CameraTuning.reset_hold: the camera goes back to the battle view. Held that long
+# (_tick_reset()): the same, and every window closes and what's being aimed or looked at steps back (back_to_battle()).
+func reset_key(down: bool) -> void:
+	if down:
+		if _reset_held < 0.0:
+			_reset_held = 0.0
+			_reset_long = false
+	elif _reset_held >= 0.0:
+		var long := _reset_long
+		_reset_held = -1.0
+		if not long:
+			view_reset_asked.emit()
+
+
+func _tick_reset(delta: float) -> void:
+	if _reset_held < 0.0 or _reset_long:
+		return
+	_reset_held += delta
+	if _reset_held >= CameraTuning.current().reset_hold:
+		_reset_long = true
+		back_to_battle()
+
+
+# The reset key's long press: every window shut and the aim, pick or look stepped back from - each through cancel(), as Esc
+# would confirm or end it - then the camera's battle view. The selection stays.
+func back_to_battle() -> void:
+	for i in 8:
+		if not (_panel_open() or focus_cell != NOWHERE or aiming() or picking()):
+			break
+		cancel()
+	view_reset_asked.emit()
+
+
+# The left bar fades out while nothing is selected (nor held up for a look), and comes back when something is.
+func _fade_left(delta: float) -> void:
+	var left := $Root/Left as Control
+	var t := CameraTuning.current()
+	var want := selected != null or focus_cell != NOWHERE
+	var a := move_toward(left.modulate.a, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
+	left.modulate.a = a
+	left.visible = a > 0.01 or want
 
 
 func hold() -> void:
@@ -941,6 +1005,8 @@ func look_over(c: Vector2i) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Save.save()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_reset_held = -1.0  # a release the window never sees
 
 
 func _outfits(u: Unit) -> bool:

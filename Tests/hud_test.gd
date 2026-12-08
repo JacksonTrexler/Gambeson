@@ -1330,6 +1330,39 @@ func test_typed_slot_bar() -> void:
 	h.free()
 
 
+# The leader is selected from the first frame (preparation too); Esc steps back to it, then deselects, and the left bar fades;
+# the reset key (backslash): a short press asks the camera for the battle view, a long one closes every window first.
+func test_default_selection_and_reset_key() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	ok(h.selected == v(1), "the leader is selected by default (in preparation, before any click)")
+	h.select(v(3))
+	h.cancel()
+	ok(h.selected == v(1), "Esc from another unit goes back to the leader")
+	h.cancel()
+	ok(h.selected == null, "Esc again unselects")
+	for i in 60:
+		h._fade_left(0.1)
+	ok(not (h.get_node("Root/Left") as Control).visible, "with nothing selected the left bar fades out")
+	h.select(null)
+	h._fade_left(0.1)
+	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
+	var asked := []
+	h.view_reset_asked.connect(func() -> void: asked.append(1))
+	h.reset_key(true)
+	h._tick_reset(0.1)
+	h.reset_key(false)
+	ok(asked.size() == 1, "a short press asks for the battle view")
+	h.toggle_settings()
+	h.aim = true
+	h.reset_key(true)
+	h._tick_reset(CameraTuning.current().reset_hold)
+	ok(asked.size() == 2 and not h._panel_open() and not h.aiming(), "held long: every window closed, the aim stepped back from, the view asked for")
+	h.reset_key(false)
+	ok(asked.size() == 2, "...and the release after a long press asks for nothing more")
+	h.free()
+
+
 func test_hide_ui() -> void:
 	var hide: Skill = load("res://Skills/hide.tres")
 	v(1).learned.append(slot(hide)); v(1).sync_bar()

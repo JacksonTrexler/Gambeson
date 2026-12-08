@@ -73,6 +73,8 @@ func _process(delta: float) -> void:
 	if not hud:
 		for n in get_tree().get_nodes_in_group(&"hud"):
 			hud = n
+		if hud and hud.has_signal(&"view_reset_asked"):
+			hud.view_reset_asked.connect(reset_view)
 	var picked: Unit = hud.selected if hud else null
 	if picked != _selected:
 		_selected = picked

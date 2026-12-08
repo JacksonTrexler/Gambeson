@@ -98,6 +98,39 @@ func test_safe_rect() -> void:
 	cam.free()
 
 
+# The sensitivity dials, the mouse option and the reset: pure settings of the addon, then the game's slider curves (CameraTuning).
+func test_feel() -> void:
+	var cam := _camera()
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.position = Vector2(100, 100)
+	pinch.factor = 2.0
+	cam._input(pinch)
+	var full := cam.zoom_target()
+	cam.reset_zoom()
+	cam.step_zoom(INF)
+	cam.settings.zoom_sensitivity = 0.5
+	cam._input(pinch)
+	ok(is_equal_approx(full, 2.0) and is_equal_approx(cam.zoom_target(), sqrt(2.0)), "zoom sensitivity 0.5 halves a pinch in log terms (x2 becomes x1.41)")
+	cam.reset_zoom()
+	cam.step_zoom(INF)
+	ok(is_equal_approx(cam.zoom.x, 1.0), "reset_zoom goes back to the zoom it began with")
+	var one := PanZoomCamera.gesture_by(Vector2(10, 0), 1.0, 1.0, cam.gesture_speed())
+	cam.settings.pan_sensitivity = 4.0
+	ok(is_equal_approx(PanZoomCamera.gesture_by(Vector2(10, 0), 1.0, 1.0, cam.gesture_speed()).x, one.x * 4.0), "pan sensitivity multiplies a trackpad scroll")
+	cam.settings.mouse_drag = false
+	cam._input(_button(Vector2(100, 100), true))
+	ok(not cam._held, "mouse_drag off: a mouse press is left alone")
+	var finger := _button(Vector2(100, 100), true)
+	finger.device = InputEvent.DEVICE_ID_EMULATION
+	cam._input(finger)
+	ok(cam._held != null, "...but a finger (the emulated mouse) still drags")
+	cam.free()
+	var t := CameraTuning.new()
+	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), 4.0) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is today's speed, 50 is x4")
+	ok(is_equal_approx(t.zoom_mult(t.zoom_today), 1.0) and t.zoom_mult(t.zoom_default) < 1.0 and t.zoom_mult(0) < t.zoom_mult(30) and t.zoom_mult(100) > 1.0, "zoom slider: 75 is today's, the default a little under, rising")
+	ok(not BattleCamera.mouse_pan and BattleCamera.pan_slider == t.pan_default and BattleCamera.zoom_slider == t.zoom_default, "a new player: mouse drag off, the default sliders")
+
+
 func test_apart() -> void:
 	var seen := 0
 	for dir in ["res://addons/smooth_pan_zoom"]:
@@ -109,9 +142,9 @@ func test_apart() -> void:
 			for m in RegEx.create_from_string("res://[A-Za-z_./0-9]+").search_all(src):
 				ok(m.get_string().begins_with("res://addons/smooth_pan_zoom"), "%s reaches outside the folder: %s" % [f, m.get_string()])
 	ok(seen >= 6, "the folder's scripts, scene, config and README were all read (%d)" % seen)
-	for id in ["pan_zoom_camera.gd", "pan_zoom_settings.gd", "plugin.cfg", "README.md"]:
+	for id in ["pan_zoom_camera.gd", "pan_zoom_settings.gd", "plugin.cfg", "README.md", "LICENSE"]:
 		ok(FileAccess.file_exists("res://addons/smooth_pan_zoom/" + id), "the asset has its %s" % id)
-	ok(not FileAccess.file_exists("res://addons/smooth_pan_zoom/LICENSE"), "no licence is chosen for it yet (the user's call)")
+	ok("CC0 1.0 Universal" in FileAccess.get_file_as_string("res://addons/smooth_pan_zoom/LICENSE") and "CC0" in FileAccess.get_file_as_string("res://addons/smooth_pan_zoom/README.md"), "the asset is CC0, and its README says so (F168)")
 
 
 # Every file under dir that is text: scripts, scenes, resources, config, notes.
