@@ -1647,7 +1647,7 @@ func foresight_allowance(u: Unit) -> int:
 
 
 # How many hazard estimates it has left this turn: its move guesses (Prediction.budget(): wis and dex mods) and its foresight stat,
-# less the walks it acted on (Prediction: one each).
+# less the walks it acted on (Prediction: one each). Past 0 the player's estimates still show, blurrier (Prediction.spread()).
 func foresight(u: Unit) -> int:
 	return battle.prediction.left(u, Prediction.MOVE, roundi(u.stat(&"foresight")))
 
@@ -1668,10 +1668,11 @@ func hazard(u: Unit, c: Vector2i, nth := 0, ends := false) -> Dictionary:
 # as a draining segment on its own bars and card rows, and as pips for AP and movement on the map:
 # {move, ap, hp, energy, <Reserve>: amount;
 # unsure: [keys whose cost it can't foresee: a flashing "?" after the number]; estimated: true when a
-# hazard estimate went into it (acting on it spends foresight())}. The walk's movement and the skill's
+# hazard estimate went into it (acting on it spends foresight()); read: {pool: Prediction.read() of that
+# estimate: its range, blurrier the further past its guesses}}. The walk's movement and the skill's
 # AP and cost (after exhaustion) always show; what known hazards on the way would do (hazard()) is an
-# estimate: with foresight left, their average on whatever pools they take; with none (or at +0), only
-# "?" on those pools; below 0, nothing - the walk looks safe.
+# estimate: their average on whatever pools they take, blurred (the player has no hard cap on estimates:
+# past foresight() they are only less sure); below 0, nothing - the walk looks safe.
 func drain(it: Dictionary) -> Dictionary:
 	var d := {}
 	var u: Unit = it.get("unit")
@@ -1681,15 +1682,18 @@ func drain(it: Dictionary) -> Dictionary:
 	if not w.is_empty() and not w.path.is_empty():
 		d[&"move"] = w.costs.reduce(func(sum, x): return sum + x, 0.0)
 		if foresight_allowance(u) >= 0:  # below 0 it plans as if the way were safe
-			var ahead := foresight(u) > 0 or battle.prediction.can(u, Prediction.MOVE, _walk_key(u, w.path[-1]), roundi(u.stat(&"foresight")))
+			var guessed := {}  # what the hazards on the way come to, by pool
 			for i in w.path.size():
 				var owed := hazard(u, w.path[i], i + 1, i == w.path.size() - 1)  # (the nth tile: its own per_tile tolls, and Meander's passing by; the last: what ending a turn there puts on it)
 				for key in owed:
-					if ahead:
-						d[key] = d.get(key, 0.0) + owed[key]
-						d.estimated = true
-					elif key not in d.get("unsure", []):
-						d.get_or_add("unsure", []).append(key)
+					d[key] = d.get(key, 0.0) + owed[key]
+					guessed[key] = guessed.get(key, 0.0) + owed[key]
+					d.estimated = true
+			if not guessed.is_empty():  # no hard cap for the player: past its guesses the estimate only blurs (Prediction.read())
+				var over := battle.prediction.over_for(u, Prediction.MOVE, _walk_key(u, w.path[-1]), roundi(u.stat(&"foresight")))
+				d[&"read"] = {}
+				for key in guessed:
+					d[&"read"][key] = Prediction.read(u, guessed[key], guessed[key], 1.0, over)
 	var s: Skill = it.get("skill")
 	if s and (it.ready or it.kind == &"strike_at"):
 		var t: Variant = it.get("target")
@@ -1704,6 +1708,10 @@ func drain(it: Dictionary) -> Dictionary:
 			d[&"on_hit"] = {&"ap": u.ap_cost(s, fund, rb.x) * rb.y}
 			if cost:
 				d[&"on_hit"][key] = floori(cost * rb.y + 0.0001)
+				if t is Unit:  # what it may cost is a range: the whole price, or less when the blow lands (its chance: the other variance)
+					var rd := Prediction.read(u, cost - d[&"on_hit"][key], cost, Battle.hit_chance(u, s, t, battle, view(t).believed(), u), battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)))
+					rd.phi = minf(rd.phi, cost)
+					d.get_or_add(&"read", {})[key] = rd
 	return d
 
 
@@ -1721,7 +1729,10 @@ func _hurt(it: Dictionary) -> Dictionary:
 	var more := battle.foresee(u, s, t)  # what its behaviours add (Kick's trap), and say of what rides on it
 	if d.is_empty() and more.is_empty():
 		return {}
-	return {unit = t, lo = d.get("lo", 0) + more.get("lo", 0), hi = d.get("hi", 0) + more.get("hi", 0), notes = more.get("notes", [] as Array[String])}
+	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
+	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)))
+	span.merge({unit = t, notes = more.get("notes", [] as Array[String])})
+	return span
 
 
 
@@ -1738,9 +1749,9 @@ func _aspect(it: Dictionary) -> Dictionary:
 
 
 # Whether the unit has a guess at the hovered attack's forecast (Prediction): one a turn is spent per skill on a target where it
-# stands; past its budget the forecast stays unknown (odds(), _hurt()).
+# stands. The player's side has no hard cap (soft): past its budget the forecast still shows, each guess blurrier (_hurt()'s span).
 func _guessed(it: Dictionary) -> bool:
-	return battle.prediction.eyes(it.unit, it.unit, it.skill, it.target) != null
+	return battle.prediction.eyes(it.unit, it.unit, it.skill, it.target, null, true) != null
 
 
 # How likely the hovered attack is to land, as the target's brackets show it: &"likely" (solid),
@@ -1821,7 +1832,7 @@ func _run(it: Dictionary) -> void:
 	var u: Unit = it.unit
 	var s: Skill = it.skill
 	if it.kind in [&"walk", &"use", &"strike_at", &"command_walk"] and drain(it).get("estimated", false):
-		battle.prediction.guess(u, Prediction.MOVE, _walk_key(u, it.get("dest", u.cell)), roundi(u.stat(&"foresight")))  # it acted on a hazard estimate: one of its turn's guesses spent
+		battle.prediction.guess(u, Prediction.MOVE, _walk_key(u, it.get("dest", u.cell)), roundi(u.stat(&"foresight")), true)  # it acted on a hazard estimate: one of its turn's guesses spent
 	match it.kind:
 		&"study":
 			_study(it.cell)

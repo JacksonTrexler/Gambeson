@@ -8,11 +8,16 @@ extends RefCounted
 # runs on (a skill's, dex for a move), has its stat mod's overage of wis as guesses only it spends, first), once per
 # distinct key (action, target, cells): thinking it over again is free. Past the budget the HUD shows the forecast unknown and the
 # AI falls back to its cheap estimate (no judging). Battle.prediction holds the ledger; the HUD and the AI both go through it.
+# w35 (the user, 2026-12-08: "remove hard prediction cap for players for estimates, but increase blur for estimate accuracy"): the AI keeps
+# the cap, the player's HUD guesses `soft`: past the budget a guess is still made, but each one past it is blurrier (spread()), never hidden.
+# Two variances ride on an estimate (read()): how likely the action is to succeed (the chance, which a self-aware unit folds into the
+# floor of its range) and how accurate the unit's own estimate is (its spread). A self-aware unit (aware(): wis mod) knows both, so shows a
+# confirmed range inside a possible one and flashes the loss by how sure it is (flash()); one that is not shows only one blurred range.
 
 const MOVE := &"move"  # the kind of a walk's guess (its stat is dex)
 const MOVE_STAT := &"dexterity"
 
-var _ledger: Dictionary[Unit, Dictionary] = {}  # viewer -> {at: its rounds, kinds: {kind: {key: true}}}: reset as its rounds move on
+var _ledger: Dictionary[Unit, Dictionary] = {}  # viewer -> {at: its rounds, kinds: {kind: {key: how many guesses past its budget it was made}}}: reset as its rounds move on
 
 
 # What an action of s is guessed by (the stat it runs on); a walk's is MOVE.
@@ -70,14 +75,22 @@ func left(u: Unit, kind: StringName, extra := 0) -> int:
 
 
 # Whether u has guessed `key` this turn (or can: it has one left, and this spends it). False: past its budget, so no judging.
-func guess(u: Unit, kind: StringName, key: Variant, extra := 0) -> bool:
+# `soft` (the player's side): never refused; a guess past the budget is made all the same and remembers how far past (over_for()).
+func guess(u: Unit, kind: StringName, key: Variant, extra := 0, soft := false) -> bool:
 	var keys := _keys(u, kind, extra)
 	if keys.has(key):
 		return true
-	if left(u, kind, extra) <= 0:
+	var over := maxi(0, 1 - left(u, kind, extra))
+	if over > 0 and not soft:
 		return false
-	keys[key] = true
+	keys[key] = over
 	return true
+
+
+# How many guesses past its budget u made (or, for a new key, would make) `key`: what blurs its estimate (spread()).
+func over_for(u: Unit, kind: StringName, key: Variant, extra := 0) -> int:
+	var keys := _keys(u, kind, extra)
+	return int(keys[key]) if keys.has(key) else maxi(0, 1 - left(u, kind, extra))
 
 
 # Whether u could guess `key` without spending (its guess made already, or one to spare); what a pure read asks.
@@ -93,8 +106,8 @@ static func attack_key(a: Unit, s: Skill, t: Unit, at: Variant = null) -> Array:
 
 # `viewer` as the eyes that judge a's s on t (Battle.hit_chance() `eyes`) while it has a guess for it (spending one on a new key);
 # null once it has none left: the cheap estimate.
-func eyes(viewer: Unit, a: Unit, s: Skill, t: Unit, at: Variant = null) -> Unit:
-	return viewer if guess(viewer, kind_of(s), attack_key(a, s, t, at)) else null
+func eyes(viewer: Unit, a: Unit, s: Skill, t: Unit, at: Variant = null, soft := false) -> Unit:
+	return viewer if guess(viewer, kind_of(s), attack_key(a, s, t, at), 0, soft) else null
 
 
 # The chance a's s hits t as `viewer` reads it (Battle.hit_chance()): judged, dodge included, while it has a guess for it, else
@@ -102,3 +115,41 @@ func eyes(viewer: Unit, a: Unit, s: Skill, t: Unit, at: Variant = null) -> Unit:
 # one weighing a foe's blow on itself is (viewer == t), and reads its own dodge whole.
 func hit(viewer: Unit, a: Unit, s: Skill, t: Unit, b: Battle, guess_defense := -1, at: Variant = null) -> float:
 	return Battle.hit_chance(a, s, t, b, guess_defense, eyes(viewer, a, s, t, at))
+
+
+# --- how blurry an estimate is (w35) ---
+
+# The share an estimate of u's may be off by, either way: its base, less its wis mod's sharpening (never below the floor), plus a step for
+# each guess made past its budget (`over`); at most `spread_max`.
+static func spread(u: Unit, over := 0) -> float:
+	var t := PredictionTuning.current()
+	var s := t.base_spread - maxi(0, u.mod(&"wisdom")) * t.wis_sharpen
+	return clampf(maxf(s, t.spread_floor) + over * t.over_spread, 0.0, t.spread_max)
+
+
+# How sure u is of an estimate, 1 (exact) down to 0 (at the widest spread).
+static func sureness(u: Unit, over := 0) -> float:
+	return clampf(1.0 - spread(u, over) / maxf(PredictionTuning.current().spread_max, 0.0001), 0.0, 1.0)
+
+
+# Whether u can judge its own analytical ability (self-awareness: a wis mod of `aware_wis` or more): it knows its estimate's spread and
+# the chance its action succeeds, so it shows a confirmed range and a possible one, and flashes as sure as it is.
+static func aware(u: Unit) -> bool:
+	return u.mod(&"wisdom") >= PredictionTuning.current().aware_wis
+
+
+# One estimate, as u reads it: a confirmed range {lo, hi} (what the numbers say), widened to the possible range {plo, phi} by how off its
+# own estimate may be (the spread: less sure, wider), and, when u is aware, the floor lowered by how likely the action is to fail
+# (`chance`, the first variance; a unit that is not aware reads it as sure). Also {spread, sure, aware}.
+static func read(u: Unit, lo: float, hi: float, chance := 1.0, over := 0) -> Dictionary:
+	var s := spread(u, over)
+	var aw := aware(u)
+	return {lo = lo, hi = hi, plo = lo * (1.0 - s) * (clampf(chance, 0.0, 1.0) if aw else 1.0), phi = hi * (1.0 + s),
+			spread = s, sure = sureness(u, over), aware = aw}
+
+
+# How a loss flashes on a bar: {rate, alpha, colour}, by how sure the estimate is (1: the fast, full flash; 0: slow, muted, greyed).
+static func flash(sure: float) -> Dictionary:
+	var t := PredictionTuning.current()
+	var k := clampf(sure, 0.0, 1.0)
+	return {rate = lerpf(t.flash_rate_unsure, t.flash_rate_sure, k), alpha = lerpf(t.flash_mute, 1.0, k), colour = t.flash_unsure_colour.lerp(t.flash_colour, k)}

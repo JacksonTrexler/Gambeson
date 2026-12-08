@@ -406,10 +406,15 @@ func draw_top() -> void:
 	var font := ThemeDB.fallback_font
 	var sel := hud.selected
 	if sel and sel.is_alive() and not hud.spend.is_empty():
+		var reads: Dictionary = hud.spend.get(&"read", {})
 		for key in hud.spend:
 			var bar := _bar_for(sel, key)
 			if bar and bar.visible:
-				_drain_bar(sel, bar, float(hud.spend[key]), Color.WHITE)
+				var r: Dictionary = reads.get(key, {})
+				var sure := maxf(float(hud.spend[key]) - float(r.get("hi", 0.0)), 0.0)  # what is certain, then the estimate's layers
+				_drain_bar(sel, bar, sure, Color.WHITE)
+				if not r.is_empty():
+					_loss_layers(sel, bar, sure, r)
 		for key in hud.spend.get("unsure", []):
 			var bar := _bar_for(sel, key)
 			if bar and bar.visible:
@@ -418,8 +423,7 @@ func draw_top() -> void:
 	if not hud.hurt.is_empty():
 		var t: Unit = hud.hurt.unit
 		if t.hp_bar.visible:
-			_drain_bar(t, t.hp_bar, float(hud.hurt.hi), Color(1, 1, 1, 0.45))
-			_drain_bar(t, t.hp_bar, float(hud.hurt.lo), Color.WHITE)
+			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
 		var t: Unit = hud.aspect.unit
 		var word := String(hud.aspect.side)
@@ -478,13 +482,32 @@ func _pips(u: Unit) -> void:
 
 # A pulsing segment at the end of one of u's bars: the `amount` about to come off it.
 func _drain_bar(u: Unit, bar: ProgressBar, amount: float, col: Color) -> void:
-	if amount <= 0.0 or bar.max_value <= 0.0:
+	_band(u, bar, 0.0, amount, col, 6.0, 1.0)
+
+
+# A pulsing segment of one of u's bars from `from` to `to` off its end (the part between those amounts of loss), flashing at `rate`.
+func _band(u: Unit, bar: ProgressBar, from: float, to: float, col: Color, rate: float, mute: float) -> void:
+	if to <= from or bar.max_value <= 0.0:
 		return
-	var a := 0.45 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 6.0)
+	var a := (0.45 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * rate)) * mute
 	var r := Rect2(u.position + bar.position, bar.size)
-	var hi := r.size.x * clampf(bar.value / bar.max_value, 0.0, 1.0)
-	var lo := r.size.x * clampf((bar.value - amount) / bar.max_value, 0.0, 1.0)
+	var hi := r.size.x * clampf((bar.value - from) / bar.max_value, 0.0, 1.0)
+	var lo := r.size.x * clampf((bar.value - to) / bar.max_value, 0.0, 1.0)
 	top.draw_rect(Rect2(r.position.x + lo, r.position.y, hi - lo, r.size.y), Color(col, col.a * a))
+
+
+# A predicted loss (Prediction.read(): lo/hi confirmed, plo/phi possible) as nested translucent layers from `base` off the bar's end, the
+# surer the part, the more layers on it. A self-aware unit shows all four edges and flashes by how sure it is (Prediction.flash():
+# slower, more muted and greyer the less sure, its band wider); one that is not shows only the blurred range, flashing as if sure.
+func _loss_layers(u: Unit, bar: ProgressBar, base: float, r: Dictionary) -> void:
+	var aware: bool = r.aware
+	var f := Prediction.flash(float(r.sure) if aware else 1.0)
+	var edges: Array = [r.plo, r.lo, r.hi, r.phi] if aware else [r.plo, r.phi]
+	edges.sort()
+	var col: Color = f.colour
+	col.a = 0.5 if aware else 0.7
+	for e: float in edges:
+		_band(u, bar, base, base + e, col, f.rate, f.alpha)
 
 
 # A muted, flashing ? just right of one of u's bars: a cost there it can't foresee.

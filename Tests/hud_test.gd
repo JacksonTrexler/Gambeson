@@ -1607,7 +1607,7 @@ func test_facing_in_the_glow() -> void:
 
 # "Will consume": a planned walk drains its movement off the bars and, for a known trap on the way, its
 # estimated damage off HP - while the unit has foresight left (its move guesses a turn, spent only by acting on an
-# estimate). Out of it, or at +0, HP gets a flashing "?" instead; below 0, nothing: it plans as if safe.
+# estimate). Out of it the estimate still shows, blurrier (no hard cap for the player: Prediction.spread()); below 0, nothing: it plans as if safe.
 func test_will_consume() -> void:
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
 	b.revealed[Vector2i(5, 4)] = true  # the trap there, known
@@ -1620,13 +1620,14 @@ func test_will_consume() -> void:
 	ok(h.spend.get(&"move") == 3.0 and is_equal_approx(h.spend.get(&"hp", 0.0), avg) and h.spend.get("estimated", false), "a trap on the way: its average damage drains off HP (%s)" % h.spend)
 	var card_hp: Array = h._card_info().rows.filter(func(r): return r[0] == "HP")[0]
 	ok(card_hp.size() == 5 and is_equal_approx(card_hp[4], avg), "the card's HP row drains too")
+	var sharp: float = h.spend.read.hp.spread
 	h.click(Vector2i(5, 4))
 	ok(h.foresight(v(1)) == 0 and v(1).cell == Vector2i(5, 4), "acting on it spends its one estimate")
 	var plain := h.drain({kind = &"walk", unit = v(1), walk = {path = [Vector2i(5, 4)], costs = [1.0]}})
-	ok(plain.get(&"move") == 1.0 and not plain.has(&"hp") and &"hp" in plain.get("unsure", []), "out of foresight: no estimate, a '?' on HP (%s)" % plain)
+	ok(plain.get(&"move") == 1.0 and is_equal_approx(plain.get(&"hp", 0.0), avg) and not plain.has("unsure") and plain.read.hp.spread > sharp, "out of foresight: the estimate stays, blurrier (%.2f > %.2f), no '?'" % [plain.read.hp.spread, sharp])
 	h.spend = plain
 	var info := h._card_info()
-	ok(info.rows.filter(func(r): return r[0] == "HP")[0][4] == "?", "the card's HP row: muted, a flashing ?")
+	ok(is_equal_approx(info.rows.filter(func(r): return r[0] == "HP")[0][4], avg), "the card's HP row drains the same")
 	v(1).intelligence = 8  # -1
 	plain = h.drain({kind = &"walk", unit = v(1), walk = {path = [Vector2i(5, 4)], costs = [1.0]}})
 	ok(not plain.has(&"hp") and not plain.has("unsure"), "below 0: not even a '?'; the walk looks safe")
@@ -1656,8 +1657,9 @@ func test_forecast_fire_and_wounds() -> void:
 	var d := h.drain({kind = &"walk", unit = v(1), walk = walk})
 	ok(is_equal_approx(d.get(&"hp", 0.0), here.hp + fire.hp) and d.get(&"ap") == 2.0 and d.estimated and d.move == 3.0, "the walk sums fire and the trap through the one estimate (%s)" % d)
 	b.prediction.guess(v(1), Prediction.MOVE, &"another walk")  # its one guess a turn gone
-	d = h.drain({kind = &"walk", unit = v(1), walk = walk})
-	ok(not d.has(&"hp") and not d.has(&"ap") and &"hp" in d.unsure and &"ap" in d.unsure and d.move == 3.0, "out of foresight: a ? on each pool they'd take, no numbers (%s)" % d)
+	var blurred := h.drain({kind = &"walk", unit = v(1), walk = walk})
+	ok(is_equal_approx(blurred.get(&"hp", 0.0), d.hp) and blurred.ap == 2.0 and not blurred.has("unsure") and blurred.read.hp.spread > d.read.hp.spread and blurred.move == 3.0,
+			"out of foresight: the same numbers, blurrier (%s)" % blurred.read.hp)
 	h.free()
 
 

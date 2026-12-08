@@ -91,14 +91,42 @@ func test_threat_reads_its_own_dodge() -> void:
 	ok(is_equal_approx(AI._blow(b, v(3), r, v(1)), avg * Battle.hit_chance(v(1), atk, v(3), b)), "past its guesses: the cheap estimate")
 
 
-# The HUD's forecast of the hovered attack: judged while a guess is left (re-hovering is free), unknown and no damage span past it.
-func test_hud_forecast_past_the_budget() -> void:
+# No hard cap for the player (w35): its HUD guesses soft, past the budget the forecast still shows and each guess is blurrier; the AI's
+# guesses stay capped (the same ledger).
+func test_no_hard_cap_for_players() -> void:
 	ready()
-	var h := await hud(v(1))
+	var u := v(1)
+	var p := b.prediction
+	ok(p.guess(u, &"strength", 0) and not p.guess(u, &"strength", 1), "(setup) the AI's one guess, then refused")
+	for i in range(1, 5):
+		ok(p.guess(u, &"strength", i, 0, true) and p.over_for(u, &"strength", i) == i, "soft guess %d past the budget is made, %d over" % [i, i])
+	ok(p.over_for(u, &"strength", 0) == 0 and p.over_for(u, &"strength", &"new") == 5 and not p.guess(u, &"strength", &"capped"), "an earlier one keeps its blur, the next is 5 over, and a hard guess is still refused")
+	var h := await hud(u)
 	h._refresh()
-	var it := {kind = &"use", unit = v(1), skill = atk, target = v(3), ready = true}
-	ok(h.odds(it) != &"unknown" and not h._hurt(it).is_empty() and h.odds(it) != &"unknown", "hovered: its chance and its span, once spent")
-	v(1).rounds += 1
-	b.prediction.guess(v(1), &"strength", &"spent elsewhere")
-	ok(h.odds(it) == &"unknown" and h._hurt(it).is_empty(), "no guess left: its brackets waver, no span")
+	var it := {kind = &"use", unit = u, skill = atk, target = v(3), ready = true}
+	var first: Dictionary = h._hurt(it)
+	ok(h.odds(it) != &"unknown" and not first.is_empty() and not h._hurt({kind = &"use", unit = u, skill = atk, target = v(3), ready = true}).is_empty(), "hovered past its guesses: its chance and its span still show")
+	u.rounds += 1
+	p.guess(u, &"strength", &"spent elsewhere")
+	ok(h.odds(it) != &"unknown" and h._hurt(it).spread > Prediction.spread(u) and h._hurt(it).spread < first.spread, "a turn on, its one guess gone: shown all the same, blurrier than a sure one, sharper than the 6th")
 	h.free()
+
+
+# The range widens with uncertainty (w35): a less wise unit, and each guess past the budget, widen the possible range round the confirmed
+# one; a self-aware unit also reads the chance it fails into its floor and flashes slower and more muted the less sure it is.
+func test_range_widens_with_uncertainty() -> void:
+	ready()
+	var u := v(1)
+	u.wisdom = 16; u.refresh()  # +3
+	var sharp := Prediction.read(u, 4.0, 8.0, 0.5)
+	ok(sharp.aware and sharp.lo == 4.0 and sharp.hi == 8.0 and sharp.plo < 4.0 * 0.5 + 0.01 and sharp.phi > 8.0, "aware: a possible range round the confirmed one (%s)" % sharp)
+	var over := Prediction.read(u, 4.0, 8.0, 1.0, 2)
+	var blind := Prediction.read(u, 4.0, 8.0, 1.0, 0)
+	ok(over.phi > blind.phi and over.plo < blind.plo and over.spread > blind.spread and over.sure < blind.sure, "two guesses past the budget: wider, less sure")
+	u.wisdom = 6; u.refresh()  # -2
+	var dull := Prediction.read(u, 4.0, 8.0, 0.5)
+	ok(not dull.aware and dull.spread > sharp.spread and dull.phi > sharp.phi and dull.plo == dull.lo * (1.0 - dull.spread), "a less wise unit: wider, and not aware of its chance of failing or its own spread")
+	ok(Prediction.spread(u, 99) == PredictionTuning.current().spread_max and Prediction.sureness(u, 99) == 0.0, "the widest has a ceiling (a knob)")
+	var sure := Prediction.flash(1.0)
+	var vague := Prediction.flash(0.2)
+	ok(vague.rate < sure.rate and vague.alpha < sure.alpha and vague.colour != sure.colour, "a less sure unit flashes slower and more muted")
