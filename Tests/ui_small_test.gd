@@ -80,3 +80,24 @@ func test_modded_mark() -> void:
 	slot_ui.set_state(0, load("res://Skills/strike.tres"), 1, false, false, true, true, false, 2, "F")
 	ok(slot_ui.modded, "a worn emblem's modifier marks the slot")
 	slot_ui.free()
+
+
+# A name cut off even at the smallest size scrolls (MarqueeLabel); one that fits is drawn as ever, and the marquee waits, then runs to the end and back.
+func test_marquee_names() -> void:
+	ok(MarqueeLabel.offset(0.0, 5.0, 10.0, 1.0) == 0.0 and MarqueeLabel.offset(20.0, 0.5, 10.0, 1.0) == 0.0, "it waits at the start")
+	ok(is_equal_approx(MarqueeLabel.offset(20.0, 2.0, 10.0, 1.0), 10.0) and is_equal_approx(MarqueeLabel.offset(20.0, 3.5, 10.0, 1.0), 20.0), "it runs to the end at its speed, and waits there")
+	ok(is_equal_approx(MarqueeLabel.offset(20.0, 5.0, 10.0, 1.0), 10.0) and MarqueeLabel.offset(20.0, 6.5, 10.0, 1.0) == 0.0, "then runs back, and goes again")
+	var slot_ui := SkillSlot.new()
+	slot_ui.size = Vector2(40, 13)
+	tree.root.add_child(slot_ui)
+	var long_name: Skill = load("res://Skills/strike.tres").duplicate()
+	long_name.name = "A Name Far Too Long For This Slot"
+	slot_ui.set_state(0, long_name, 1, false, false, true, true, false, 2, "")
+	await tree.process_frame
+	await tree.process_frame
+	ok(slot_ui._marquee.visible and slot_ui._marquee.text == long_name.name and slot_ui._marquee.overflowing() and slot_ui._marquee.is_processing(), "a name cut off even shrunk scrolls")
+	slot_ui.size = Vector2(300, 13)
+	await tree.process_frame
+	await tree.process_frame
+	ok(not slot_ui._marquee.visible and not slot_ui._marquee.is_processing(), "room enough: no marquee, and nothing runs")
+	slot_ui.free()

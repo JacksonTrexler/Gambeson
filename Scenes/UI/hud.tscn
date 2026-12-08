@@ -703,7 +703,7 @@ text = "Pan sensitivity"
 
 [node name="PanSens" type="HSlider" parent="Root/Settings/Column/Options/PanRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 0)
+custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -725,7 +725,7 @@ text = "Zoom sensitivity"
 
 [node name="ZoomSens" type="HSlider" parent="Root/Settings/Column/Options/ZoomRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 0)
+custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0

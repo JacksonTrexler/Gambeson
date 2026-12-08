@@ -50,6 +50,7 @@ var cover: Skill  # the skill before it that spans this slot (Unit.skill_at(): o
 var trait_slot := false  # in the band after the hotbar (HUD.band(): a trait, a free lend): no drag, no clearing, drawn in the trait colour; a number only if its skill is cast or switched (keyed())
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
 var _dragging := false
+var _marquee: MarqueeLabel
 var _lit := -100.0  # when (s) its passive last acted (flash()); -100: not lately
 var _rim := false  # ...and whether that lighting draws a gold rim (not when it acts often)
 
@@ -75,6 +76,9 @@ static func chip(s: Skill, th: Theme) -> Control:
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 13)
 	focus_mode = FOCUS_NONE
+	_marquee = MarqueeLabel.new()  # the name, when it is wider than its room even shrunk: it scrolls (_draw())
+	_marquee.visible = false
+	add_child(_marquee)
 	gui_input.connect(_on_gui_input)
 
 
@@ -207,6 +211,7 @@ func _mark() -> Variant:
 
 
 func _draw() -> void:
+	var scrolls := false  # the name is shown by the marquee child, not drawn here (below)
 	var font := get_theme_font(&"font")
 	var fs := 6
 	var h := minf(size.y, ROW)  # a slot spanning several (rows()) draws its content as one row's, centred
@@ -234,14 +239,17 @@ func _draw() -> void:
 	if not skill and cover:
 		draw_rect(Rect2(12, 2, 1.5, size.y - 4), tint(cover) * Color(1, 1, 1, 0.5))
 		draw_string(font, Vector2(15, mid + 0.5), "(continued)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, 7, Color(0.92, 0.93, 0.96, 0.4))
+		_marquee.visible = false
 		return
 	if not skill:
 		var blank := "sealed" if sealed else "needs luck" if not works else ("%s only" % Skill.CATEGORIES[kind].to_lower() if kind in TYPES else "%s bonus" % ("caster" if bonus == &"magical" else String(bonus)) if bonus != &"" else "empty")
 		draw_string(font, Vector2(15, mid), blank, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.22))
+		_marquee.visible = false
 		return
 	var dim := brightness()
 	if sense == 0:
 		draw_string(font, Vector2(16, mid + 0.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1, 1, 1, 0.35))
+		_marquee.visible = false
 		return
 	draw_rect(Rect2(12, 2, 1.5, size.y - 4), tint(skill) * Color(1, 1, 1, dim))
 	var right := size.x - 3
@@ -267,8 +275,15 @@ func _draw() -> void:
 		Skill.draw_icon(self, tex, Rect2(15, top + 2, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
 		left += side + 1.0
 	var shown := label if label else skill.name
-	draw_string(font, Vector2(left, mid + 0.5), shown, HORIZONTAL_ALIGNMENT_LEFT, right - left, name_font(font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, right - left),
-			Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim))
+	var name_fs := name_font(font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x, right - left)
+	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
+	if font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > right - left + 0.5:  # still cut at the smallest size: it scrolls
+		var tall := font.get_height(name_fs)
+		scrolls = true
+		_marquee.show_in(Rect2(left, mid + 0.5 - font.get_ascent(name_fs), right - left, tall), shown, name_fs, name_col, font)
+	else:
+		draw_string(font, Vector2(left, mid + 0.5), shown, HORIZONTAL_ALIGNMENT_LEFT, right - left, name_fs, name_col)
+	_marquee.visible = scrolls
 	if exhausted > 0.0001:
 		_pips()
 	if modded and sense == 2:
