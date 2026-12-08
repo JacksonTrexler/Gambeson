@@ -37,7 +37,6 @@ check = SubResource("SkillCheck_1")
 behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_displace")])
 costs = "high ap, high cost, flat rank"
 stance = "Friendly"
-shows_tags = Array[StringName]([&"magical", &"supportive"])
 shows_nouns = Dictionary[String, String]({
 "Healer": "+"
 })
