@@ -15,3 +15,19 @@ User text: docs/agents/answers-2026-12-08.md lines 31-41. Base: origin/main 15db
 
 ## Tests
 `judgement_test` (tier ladder; Sycophant skew and the correcting check; poor-cha sharing) - one per rule.
+
+## As built
+- `Scripts/StatScale.gd` (LEVELS dismal 0 / negative 3 / low 6 / middling 8 / serviceable 12 / high 14, typical 1/4/7/10/12/15; RING, SHORT). Difficulty.ability()/ability_at() read it (the old `ABILITY` const is gone; nonexistent = below low still). Util/unit.py `--stats "wis=low"` reads it from the .gd (`stat_levels()`). Glossary `{levels}` in `information` and the new `judgement` term prints `StatScale.text()`. Terms `judgement` (user's word, no ??) and `sycophant` coloured with mechanic.py color.
+- `Scripts/Judgement.gd`, `Scripts/JudgementTuning.gd` + `Tuning/judgement.tres` (all knobs), `Read.judged` filled in `Perception.unit` (after `_dim`, so a low-wis ally still gets traits, not a tier). `Perception.judge(o, n, own, lead)` gained `lead` (middling stats read through it, wisdom).
+- `Scripts/StatHexagon.gd` (Control, 34 px tall; the card's "ST 67 BST" row and `HUD._bst_line` removed; the leader's own card shows its full hexagon via `Judgement.own`). A taller one (44-58) squeezed the hotbar band at 480x270 (hud_test.test_band_rows), so 34 with side labels. `UnitCard._judged` draws hexagon / triangle / word chips from `Judgement.card()` (plain dict so the card is not rebuilt for the same judgement).
+- Sycophant: `Bio.BEHAVIOURS` + TEMPERS + Glossary + unit.py; AI `_flatter` / `_flattering` (meta `flatter_aim`, set in `_full`); report skew `Perception.report` + `sees_through` (Battle.read partner loop, brag path) and `Memories.shared` (foe forces weaker).
+- Poor charisma: `Judgement.shares` -> `Memories.shared` (reach, tell/Gossip, Scout reports to others) and Battle.read partner recon (`-share_drop` per level). Memories.condition() clamps its steps to 1 (a detail told below none). `Memories.tell(from, to, b = null)`.
+- Test: `Tests/judgement_test.gd` (3 tests: tier_ladder, sycophant, poor_charisma_shares). Mutations that failed a test: triad cut-off to `some`; no `sees_through` in report; `shares` always 0; Battle.read without `report`.
+- Suite: 13613 checks, 0 failed (1227 tests). Launch log clean (only the 9 resources note). Shots: scratchpad `shots-w35-judgement/{1-good,2-middling,3-low,4-negative,5-dismal}.png` (driver `drv-judge.gd`, `shoot-judge.sh`).
+
+## Left / calls to confirm
+- A viewer's judged HEXAGON for allies of wis mod < 0 stays the old rule (`_dim`: traits, no stats) so the new low tiers show on foes and wis >= 10 allies only.
+- Sycophant skew touches stats only (not HP or Defense) and reaches the leader through the synergy partner read (Battle.read), force recalls (Memories.shared) and the sycophant's own bragging; the AI reads those stats too. Commands carry no judged information, so nothing to lower there.
+- Skew 0.25, DC `standard`, near 6 tiles, want 4.0, share_drop 1, `share_none` low, `liability_below` 0.75, `word_gap` 2 are guesses (Tuning/judgement.tres).
+- No Sycophant unit exists yet (the behaviour is available: `unit.py --behaviour sycophant`).
+- `Glossary.viewer` was not needed: the viewer's tier rides on the Read the HUD already builds per eyes.
