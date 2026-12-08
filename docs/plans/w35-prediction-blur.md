@@ -15,3 +15,10 @@ Goal (user 2026-12-08): "remove hard prediction cap for players for estimates, b
 ## Tests
 - `prediction_test`: `test_no_hard_cap_for_players` (replaces `test_hud_forecast_past_the_budget`, which encoded the cap), `test_range_widens_with_uncertainty`.
 - `hud_test`: `test_will_consume`, `test_forecast_fire_and_wounds` updated: "?" past foresight -> same numbers, wider spread.
+
+## As built
+- Files: `Scripts/Prediction.gd` (soft guess, `over_for`, `spread`, `sureness`, `aware`, `read`, `flash`), `PredictionTuning.gd` (knobs), `HUD.gd` (`_guessed`, `_hurt`, `drain` read), `Overlay.gd` (`_loss_layers`, `_band`), tests.
+- Mutation spot-check: soft guesses refused + over-blur removed: `test_no_hard_cap_for_players` and `test_range_widens_with_uncertainty` fail; reverted.
+- Suite: 13624 checks, 0 failed (1228 tests). Launch log clean.
+- Frames: `scratchpad/shots-w35-blur/` (crop-sheet.png target HP: sure, unsure, unaware, aware-unsure; crop-self-sheet.png self HP + energy bars, sure vs unsure; the self-bar frames use a faked `hud.spend`, no skill in the starting kit has a reserve rebate or a hazard on hand).
+- Undone: no tag/property for self-awareness (wis only); no blur on the likely/even/unlikely brackets; target reserves taken (no skill foresees them yet: `Battle.foresee` is HP only).

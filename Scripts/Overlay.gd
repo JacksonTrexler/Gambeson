@@ -485,11 +485,12 @@ func _drain_bar(u: Unit, bar: ProgressBar, amount: float, col: Color) -> void:
 	_band(u, bar, 0.0, amount, col, 6.0, 1.0)
 
 
-# A pulsing segment of one of u's bars from `from` to `to` off its end (the part between those amounts of loss), flashing at `rate`.
+# A pulsing segment of one of u's bars from `from` to `to` off its end (the part between those amounts of loss), flashing at `rate`;
+# `mute` 1 is the full swing, less a smaller one.
 func _band(u: Unit, bar: ProgressBar, from: float, to: float, col: Color, rate: float, mute: float) -> void:
 	if to <= from or bar.max_value <= 0.0:
 		return
-	var a := (0.45 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * rate)) * mute
+	var a := lerpf(0.3, 0.45 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * rate), mute)  # (muted: a smaller swing round a steady glow, never gone)
 	var r := Rect2(u.position + bar.position, bar.size)
 	var hi := r.size.x * clampf((bar.value - from) / bar.max_value, 0.0, 1.0)
 	var lo := r.size.x * clampf((bar.value - to) / bar.max_value, 0.0, 1.0)
