@@ -31,6 +31,10 @@
 [ext_resource type="Texture2D" path="res://Tiles/reeds.png" id="tile_reeds"]
 [ext_resource type="Resource" path="res://Terrain/reeds.tres" id="t_reeds"]
 [ext_resource type="Resource" path="res://Terrain/wet_rock.tres" id="t_rock"]
+[ext_resource type="Texture2D" path="res://Tiles/weeds.png" id="tile_weeds"]
+[ext_resource type="Resource" path="res://Terrain/weeds.tres" id="t_weeds"]
+[ext_resource type="Texture2D" path="res://Tiles/foliage.png" id="tile_foliage"]
+[ext_resource type="Resource" path="res://Terrain/foliage.tres" id="t_foliage"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_meadows"]
 texture = ExtResource("2_tiles")
@@ -59,12 +63,26 @@ texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
 0:0/0/custom_data_0 = ExtResource("t_reeds")
 
+[sub_resource type="TileSetAtlasSource" id="Atlas_weeds"]
+texture = ExtResource("tile_weeds")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("t_weeds")
+
+[sub_resource type="TileSetAtlasSource" id="Atlas_foliage"]
+texture = ExtResource("tile_foliage")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("t_foliage")
+
 [sub_resource type="TileSet" id="TileSet_meadows"]
 tile_size = Vector2i(32, 32)
 custom_data_layer_0/name = "terrain"
 custom_data_layer_0/type = 24
 sources/0 = SubResource("Atlas_meadows")
 sources/1 = SubResource("Atlas_reeds")
+sources/2 = SubResource("Atlas_weeds")
+sources/3 = SubResource("Atlas_foliage")
 
 [node name="InfernalMeadows" type="Node2D"]
 

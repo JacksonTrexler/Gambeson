@@ -102,6 +102,7 @@ func _initialize() -> void:
 			var before := root.get_children()  # what a test adds to the root itself (a HUD, a scene) goes with it, below
 			var scene: Node = museum.instantiate()
 			scene.get_node("Battle").rng.seed = 1
+			scene.get_node("Battle").lay_locales = false  # the museum's temples would widen the arena the tests are written on
 			root.add_child(scene)
 			await process_frame
 			t.b = scene.get_node("Battle")

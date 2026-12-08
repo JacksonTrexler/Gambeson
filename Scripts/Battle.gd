@@ -439,6 +439,9 @@ func _ready() -> void:
 	for st in stacked:
 		for c in st.cells:
 			lay_layer(c, st.terrain, st.passes())
+	if lay_locales:
+		for l in locales:
+			l.lay(self)
 	if Game.starter:
 		prep = prep or Game.starter.get("prep", false)
 		player = starter(Game.starter)
@@ -664,6 +667,7 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 # one of them holds). What is let go is set aside in `forgotten`, and merged back under what was learned meanwhile. A store joins
 # MEMORIES (or this) to be let go.
 const MEMORIES: Array[StringName] = [&"explored", &"sightings", &"sighted_when"]  # the side's stores (Faction -> Dictionary); noticed is each unit's own
+var lay_locales := true  # lay each Locale's ground (Locale.rows) on _ready: the tests' museum stays its small arena (Tests/run.gd turns it off)
 @export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 

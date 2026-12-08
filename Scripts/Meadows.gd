@@ -15,7 +15,8 @@ const CHUNK := 12  # tiles a side
 const NEAR := 1  # chunks kept generated around each of the party
 const CLEAR := 4.0  # the landing kept dry: grass this far around the origin
 const TILES := {&"grass": [Vector2i(0, 0), 0], &"brush": [Vector2i(0, 0), 3], &"pond": [Vector2i(3, 0), 0],
-		&"shallows": [Vector2i(3, 0), 2], &"stream": [Vector2i(3, 0), 3], &"reeds": [Vector2i(0, 0), 0, 1], &"rock": [Vector2i(0, 0), 4]}  # ground -> [atlas coords, alternative, source (0)] in its tile set
+		&"shallows": [Vector2i(3, 0), 2], &"stream": [Vector2i(3, 0), 3], &"reeds": [Vector2i(0, 0), 0, 1], &"weeds": [Vector2i(0, 0), 0, 2], &"foliage": [Vector2i(0, 0), 0, 3], &"rock": [Vector2i(0, 0), 4]}  # ground -> [atlas coords, alternative, source (0)] in its tile set
+const BRUSH: Array[StringName] = [&"reeds", &"weeds", &"foliage"]  # the grounds that screen sight (the brush tag)
 const SIREN: PackedScene = preload("res://Scenes/siren.tscn")
 const UNDINE: PackedScene = preload("res://Scenes/undine.tscn")
 
@@ -110,7 +111,7 @@ func _generate(k: Vector2i) -> void:
 			var g := ground_at(c)
 			var t: Array = TILES[g]
 			map.set_cell(c, t[2] if t.size() > 2 else 0, t[0], t[1])
-			battle.screens = battle.screens or g == &"reeds"
+			battle.screens = battle.screens or g in BRUSH
 	var lake: Variant = lake_of(k)
 	if lake != null and not lake.found:
 		_found(lake)
@@ -136,8 +137,14 @@ func ground_at(c: Vector2i) -> StringName:
 		return &"shallows"
 	if absf(_streams.get_noise_2d(c.x, c.y)) < 0.02:
 		return &"stream"
-	if _brush.get_noise_2d(c.x, c.y) > 0.5:
+	var b := _brush.get_noise_2d(c.x, c.y)
+	var t := LocaleTuning.tuning()
+	if b > t.foliage_above:
+		return &"foliage"  # the heart of a tall grass patch: thick, screens sight
+	if b > 0.5:
 		return &"brush"
+	if _reeds.get_noise_2d(c.x, c.y) > t.weeds_above:
+		return &"weeds"  # scattered on open grass
 	return &"grass"
 
 

@@ -35,3 +35,36 @@ func test_screens_sight() -> void:
 	ok(b.in_range(v(1), v(3)) > 0, "standing in the reeds, not beyond them: seen")
 	b.move(v(3), Vector2i(6, 6))
 	ok(b.in_range(v(1), v(3)) > 0, "another way round the reeds: seen")
+
+
+# Weeds and Foliage (F156) are reeds without the water; tall grass is difficult ground, not brush. The museum's temples (F154) are Locales.
+func test_weeds_foliage_tall_grass() -> void:
+	stage(lancin, {v(1): Vector2i(1, 3), v(3): Vector2i(6, 3)})
+	for id in ["weeds", "foliage"]:
+		var t: Terrain = load("res://Terrain/%s.tres" % id)
+		ok(&"brush" in t.tags and &"water" not in t.tags and &"wet" not in t.tags and t.depth == 0 and not t.douses and t.enter == load("res://Terrain/reeds.tres").enter, "%s: reeds' brush rules, no water" % id)
+	var tall: Terrain = load("res://Terrain/tall_grass.tres")
+	ok(&"brush" not in tall.tags and tall.enter > 1, "tall grass is difficult, not brush")
+	b.sight = true
+	v(1).wisdom = 10
+	b.paint(Vector2i(3, 3), load("res://Terrain/foliage.tres"))
+	ok(b.in_range(v(1), v(3)) == 0, "foliage screens sight like reeds")
+	var holy: Locale
+	var unholy: Locale
+	for l in b.locales:
+		holy = l if l.name == "Holy temple" else holy
+		unholy = l if l.name == "Unholy temple" else unholy
+	ok(holy != null and unholy != null, "the museum has both temples as Locales")
+	holy.lay(b)  # the tests' museum doesn't lay them on its own (Battle.lay_locales)
+	unholy.lay(b)
+	ok(_count(holy, "shrine") >= 3 and _count(holy, "trap") == 0, "the holy temple: several healing shrines")
+	ok(_count(unholy, "energizing_shrine") == 1 and b.terrain(unholy.center()).name == "Energizing shrine" and _count(unholy, "trap") > 0 and _count(unholy, "stew") > 0 and _count(unholy, "shrine") == 0, "the unholy temple: hidden traps, stew, one energizing shrine at its centre")
+
+
+func _count(l: Locale, id: String) -> int:
+	var n := 0
+	for x in range(l.area.position.x, l.area.end.x):
+		for y in range(l.area.position.y, l.area.end.y):
+			var t := b.terrain(Vector2i(x, y))
+			n += int(t.resource_path.get_file() == "%s.tres" % id)
+	return n

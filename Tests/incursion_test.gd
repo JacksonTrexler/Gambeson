@@ -53,6 +53,10 @@ func test_gravity() -> void:
 	u.learned.append(slot(load("res://Skills/floaty.tres")))
 	u.sync_bar()
 	u.refresh()
+	var easy := t.resist
+	t.resist = &"impossible"  # a weakling cannot hold fast: the pull always lands (the resist check is below)
+	u.strength = 1
+	u.dexterity = 1
 	var was := Vector2(u.cell).distance_to(Vector2(cloud))
 	var told := []
 	mb.driven.connect(func(x: Unit, _by: Unit, tags: Array[StringName], _went: int, _hit: bool): told.append([x, tags]))
@@ -62,6 +66,13 @@ func test_gravity() -> void:
 	ok(g.pull(walker) == 0 and walker.cell == at, "a walker on a platform is not pulled")
 	mb.move(u, Vector2i(0, 0))
 	ok(g.pull(u) == 0, "past the radius, no pull")
+	t.resist = easy
+	ok(g.rank_of(cloud) == mb.terrain(cloud).gravity_rank and g.rank_of(cloud) > 0, "a pit's reach is its rank in tiles")
+	mb.move(u, sky)
+	u.strength = 40  # a strong, nimble unit holds fast (str-dex hybrid save against the pit's rank)
+	u.dexterity = 40
+	var held := u.cell
+	ok(g.pull(u) == 0 and u.cell == held, "a unit that passes the str-dex check is not drawn")
 	m.free()
 
 
