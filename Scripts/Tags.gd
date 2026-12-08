@@ -172,6 +172,7 @@ const COLOR := {
 	&"sting": Color("#8fc95a"),
 	&"gravity": Color("#4a3a8e"),
 	&"pit": Color("#3a2a70"),
+	&"illusion": Color("#c58fd0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

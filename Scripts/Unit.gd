@@ -437,6 +437,7 @@ var alias := ""  # the name its persona goes by (rank 3), picked from its pools 
 var alias_face := ""  # the stand-in sprite of that name's noun: ";)"
 var alias_noun := ""  # that name's noun: "Lady"
 var follows: Unit  # the leader whose party it's in (Command.join())
+var illusion: Illusion  # the spell that projected it, if it is an illusion (Behaviours/illusion.gd; Battle.hollow())
 var raised_by: Unit  # who summoned it (Behaviours/summon_per_rank.gd: the soft cap counts a summoner's own)
 var keeper: Unit  # its owner, the only one it takes orders from (Command.via(): others order it through its keeper): a Pet's Ranger
 var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (off it, its state kept); null: none
