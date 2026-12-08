@@ -23,7 +23,7 @@ var font_size := 6
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 34)
+	custom_minimum_size = Vector2(0, 40)
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_filter = MOUSE_FILTER_PASS
 
@@ -52,7 +52,7 @@ static func spoke(i: int) -> Vector2:
 # and a few pixels, and the width leaves a side label (three letters) room.
 func _frame() -> Array:
 	var wide := get_theme_default_font().get_string_size("WWW", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	return [Vector2(size.x / 2.0, size.y / 2.0), maxf(minf(size.y / 2.0 - 3.0, (size.x / 2.0 - wide - 3.0) / 0.866), 6.0)]
+	return [Vector2(size.x / 2.0, size.y / 2.0), maxf(minf(size.y / 2.0 - 7.0, (size.x / 2.0 - wide - 3.0) / 0.866), 6.0)]
 
 
 func _draw() -> void:

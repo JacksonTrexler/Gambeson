@@ -25,8 +25,6 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
-const BAR_SHARE := 0.4  # of the window's width, the most the left panel takes before its slot columns squeeze
-const MIN_ROWS := 4  # the hotbar never wraps into shorter columns than this
 const GOLD := Color("#e8c547")
 const MUTED := Color("#9aa0ae")
 const FOE := Color("#ff6b5e")
@@ -184,9 +182,6 @@ static func shade(c: Color) -> Color:
 
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
-	var col: Control = $Root/Left/Column
-	col.minimum_size_changed.connect(_fit_bar, CONNECT_DEFERRED)  # what the panel holds besides the bar changes (a hint wraps, a card row appears)
-	$Root.resized.connect(_fit_bar, CONNECT_DEFERRED)  # ...and the window does
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
 	for box: RichTextLabel in [log_box, %LogLine]:  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
 		var base := box.get_theme_font(&"normal_font")
@@ -499,7 +494,6 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_tick_clock(delta)
 	tick_press(delta)
-	_fit_bar()  # what wraps in the panel settles over a few frames (a hint, a name): cheap once it has
 	_hurry()
 	for l in _spinning:
 		l.text = str(randi_range(1, 20))
@@ -926,10 +920,10 @@ func _fade_left(delta: float) -> void:
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
 	var a := move_toward(left.modulate.a, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
-	left.modulate.a = a
-	left.visible = a > 0.01 or want
+	left.modulate.a = a  # (modulate only: the panel keeps its place, so the map and the camera's safe rect don't shift as it fades)
+	left.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
-	bottom_bar.visible = bar_bottom and (a > 0.01 or want)
+	bottom_bar.visible = bar_bottom and bar.visible and (a > 0.01 or want)  # and has nothing to stand empty for (an enemy's skills aren't shown)
 
 
 # The Party window and the bottom skills bar stand beside the left panel, which is as wide as its skill columns make it, and (the bar) up
@@ -3244,54 +3238,10 @@ func place_bar(bottom: bool) -> void:
 			c.set_card(bottom)
 		sc.update_minimum_size()
 		sc.queue_sort()
-	bottom_bar.visible = bottom and $Root/Left.visible
-	_fit_key = []
+	bottom_bar.visible = bottom and bar.visible
 	_dirty = true
 
 
-var _fit_key: Array = []  # what _fit_bar last fitted for, and the room it gave
-var _fit_room := INF
-var _fit_settled := false  # the one fresh look at the room (above) has been asked for this key
-
-
-# The hotbar and the traits wrap into columns when the left panel (as tall as the window) can't hold them in one: a
-# widescreen window is wider, not taller. Each gets what the panel's other rows leave; the panel may take up to
-# BAR_SHARE of the window's width before the columns squeeze.
-func _fit_bar() -> void:
-	if bar_bottom:  # a row of cards: as wide as the room, one row
-		bar.set_limits(INF, INF)
-		trait_bar.set_limits(INF, INF)
-		return
-	var col: Control = $Root/Left/Column
-	var view: Vector2 = ($Root as Control).size
-	var panel := $Root/Left as Control
-	var pad := panel.get_combined_minimum_size() - col.get_combined_minimum_size()
-	var others := col.get_combined_minimum_size().y - (bar.get_combined_minimum_size().y if bar.visible else 0.0) \
-			- (trait_bar.get_combined_minimum_size().y if trait_bar.visible else 0.0)
-	var room := view.y - panel.offset_top + panel.offset_bottom - pad.y - others  # (the offsets: its position drifts while it overflows)
-	var key := [view, selected, bar.get_child_count(), trait_bar.get_child_count(), bar.visible, trait_bar.visible]
-	if key == _fit_key:  # the panel's own wrapping (a hint, a name) answers to the columns: only ever tighten, so they can't flip back and forth
-		room = minf(room, _fit_room)
-	else:
-		_fit_settled = false
-	_fit_key = key
-	_fit_room = room
-	if not _fit_settled:  # ...but the room it tightened to while the card was still laying out (a selection's rows arriving) is too small once it settles: look again, once, a frame on
-		_fit_settled = true
-		get_tree().process_frame.connect(func() -> void:
-			_fit_room = INF
-			_fit_bar(), CONNECT_ONE_SHOT)
-	var wide := view.x * BAR_SHARE - panel.offset_left - pad.x
-	trait_bar.set_limits(trait_bar.max_height, wide)  # (its width first: how many rows its names need stand in it)
-	var tall := _bar_height(trait_bar.standing_rows()) if trait_bar.visible else 0.0  # the band reserves the rows its whole names need: it never starves the bar
-	var floor_rows := mini(bar.get_child_count(), MIN_ROWS if bar.tallest_run() <= 1 else mini(MIN_ROWS, bar.tallest_run()))  # (spans: a column as tall as its tallest, and the bar takes a column more instead of rows)
-	var bar_room := maxf(room - tall, _bar_height(floor_rows))
-	bar.set_limits(bar_room, wide)
-	trait_bar.set_limits(maxf(room - bar.get_combined_minimum_size().y, _bar_height(1)), wide)  # (`room` is the rows' own height: the gaps between rows of the panel are in `others`)
-
-
-func _bar_height(n: int) -> float:
-	return n * 13.0 + maxi(n - 1, 0) * SlotColumns.GAP
 
 
 # Hotbar slots shown for u: all of them, but its clover slot (the last) only while it's lucky - unlucky,
@@ -3342,7 +3292,6 @@ func _refresh_bar() -> void:
 			slot.tooltip_text += "\n" + _why_locked(u)
 		slot.set_exhausted(u.exhaustion.of(s) if u and s and sense == 2 and not s.passive else 0.0)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
-		slot.set_meta(SlotColumns.WANT, slot.want_width())  # and a column is wide enough for the whole name, room allowing
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
 
@@ -3385,7 +3334,6 @@ func _refresh_traits(u: Unit) -> void:
 		t.set_state(bar.get_child_count() + k if not SkillSlot.muted(s) else -1, s, u.rank(s), s == armed and i == slot, on, usable, false, false, sense, u.mods(s).label(), u)
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)
-		t.set_meta(SlotColumns.WANT, t.want_width())
 		if u.traits_suppressed():
 			t.tooltip_text = "Suppressed: it does nothing while its traits are\n" + t.tooltip_text
 	trait_bar.update_minimum_size()
@@ -3505,14 +3453,20 @@ func _refresh_side() -> void:
 	_clear(roster)
 	for u in [command.leader] + command.party:
 		var b := Button.new()
-		b.text = _name(u)
 		b.icon = u.sprite.sprite_frames.get_frame_texture(&"default", 0)
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.y = 14
-		b.clip_text = true
 		b.disabled = not u.is_alive()
+		var nm := MarqueeLabel.new()  # a long name scrolls instead of clipping
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm.text = _name(u)
+		nm.color = b.get_theme_color(&"font_disabled_color" if b.disabled else &"font_color", &"Button")
+		b.add_child(nm)
+		nm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		nm.offset_left = 18
+		nm.offset_right = -3
 		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), "Leader" if u == command.leader else
 				"Party member: hears orders from %s" % _tiles(command.party_reach())]
 		b.pressed.connect(select.bind(u))
@@ -3565,7 +3519,7 @@ func _party_help() -> String:
 		"Your party: up to %d %s (%s's charisma)." % [command.party_size(), "ally" if command.party_size() == 1 else "allies", leader],
 		"Select an ally within %s of %s and press P to invite it; P again lets it go." % [_tiles(command.reach()), leader],
 		"Orders reach allies within %s of %s; party members hear them from %s." % [_tiles(command.reach()), leader, _tiles(command.party_reach())],
-		"Commanded allies use hotbar slot%s 1%s." % ["" if n == 1 else "s", "" if n == 1 else "-%d" % n] if n > 0
+		"Commanded allies use Skills slot%s 1%s." % ["" if n == 1 else "s", "" if n == 1 else "-%d" % n] if n > 0
 				else "Commanded allies only take move orders.",
 	])
 
