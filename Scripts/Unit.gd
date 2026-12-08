@@ -175,7 +175,7 @@ class Applied:
 # from rank 3 it can claim the wrong team - Enemy (hostile), Aggressive (to be avoided), Passive
 # (mostly ignored), Traitor (against its real allies, for its real enemies).
 @export var stance := ""  # "", Friendly, Enemy, Aggressive, Passive or Traitor
-@export var shows_boon := ""  # what it claims to be doing for those it fools ("Something extremely beneficial": Read.boon)
+@export var shows_skills: Array[Skill] = []  # rank 2: the skills it passes for its own to those it fools (Sing: Heal; Read.skills)
 @export var shows_level := 0  # rank 2: the level it claims to those it fools (0: it advertises its own)
 @export var shows_vibe: Array[String] = []  # rank 1
 @export var shows_tags: Array[StringName] = []  # rank 3: identity
@@ -5321,8 +5321,9 @@ func _take_looks() -> void:
 			if w not in shows_adjectives:
 				shows_adjectives.append(w)
 		shows_nouns.merge(s.shows_nouns)
-		if shows_boon == "":
-			shows_boon = s.shows_boon
+		for k in s.shows_skills:
+			if k not in shows_skills:
+				shows_skills.append(k)
 
 
 # The name its persona goes by: an adjective and a noun from its pools, at random ("Serene

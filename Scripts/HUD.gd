@@ -3501,8 +3501,6 @@ func _info(u: Unit) -> Dictionary:
 		if info.effects.is_empty() and r.affected == true:  # it can tell something's on it, not what
 			info.effects = [["?", MUTED, "Something's affecting %s; your side can't make out what" % _name(u), ""]]
 	info.note = "" if known(u) and r.insight.ends_with("appear otherwise.") else r.insight  # an honest ally goes without saying
-	if r.boon:  # what a deceiver says it's doing for the observer (shows_boon)
-		info.note = (info.note + "\n" if info.note else "") + "Claims to be doing %s." % r.boon.to_lower()
 	if r.temper:
 		info.note = (info.note + "\n" if info.note else "") + "Seems %s." % r.temper
 	for line: String in _ties(u):  # a bond the leader makes out (an easy wis check: Bonds.seen())

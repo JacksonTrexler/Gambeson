@@ -35,5 +35,4 @@ glyph = "Sb"
 passive = true
 tags = Array[StringName]([&"aquatic", &"trait"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
-shows_boon = "Something extremely beneficial"
 no_density = "a trait: no slot a foe can disable, no range, check or cost, so Density would be all gain"
