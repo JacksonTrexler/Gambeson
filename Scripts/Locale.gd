@@ -6,6 +6,8 @@ extends Resource
 @export var name := ""
 @export var area := Rect2i()  # the tiles it covers
 @export var tags: Array[StringName] = []  # what kind of place it is (shrine, camp, ruin...): shared tags, as everything's
+@export var rows: PackedStringArray = []  # ground to lay when the map is made, a row a line from the area's corner: a character per tile, a space leaves it as painted
+@export var key: Dictionary[String, Terrain] = {}  # what each character of `rows` is
 
 
 func covers(c: Vector2i) -> bool:
@@ -14,3 +16,12 @@ func covers(c: Vector2i) -> bool:
 
 func center() -> Vector2i:
 	return area.position + area.size / 2
+
+
+# Paints `rows` onto the battle's map (Battle._ready(); w36: the museum's temples).
+func lay(battle: Battle) -> void:
+	for y in rows.size():
+		for x in rows[y].length():
+			var ch := rows[y][x]
+			if key.has(ch):
+				battle.paint(area.position + Vector2i(x, y), key[ch])

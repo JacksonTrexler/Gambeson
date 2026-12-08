@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Texture2D" path="res://Tiles/energizing_shrine.png" id="2_energizing_shrine"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="3_effect"]
+
+[sub_resource type="Resource" id="Effect_effects_1"]
+script = ExtResource("3_effect")
+stat = "ap"
+amount = 0.2
+
+[resource]
+script = ExtResource("1_terrain")
+name = "Energizing shrine"
+look = ExtResource("2_energizing_shrine")
+tags = Array[StringName]([&"beneficial", &"shrine", &"stone"])
+effects = Array[ExtResource("3_effect")]([SubResource("Effect_effects_1")])
