@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Resource" path="res://Roles/adventurer.tres" id="3_adventurer"]
+[ext_resource type="Texture2D" path="res://Units/Dean.png" id="4_dean"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+
+[sub_resource type="Resource" id="Bio_dean"]
+script = ExtResource("5_bio")
+behaviour = &"pragmatic"
+appearance = "Halfling"
+adjectives = Array[String](["Wary"])
+text = "A halfling who minds his own business and the exits."
+
+[node name="Dean" instance=ExtResource("1_unit")]
+faction = ExtResource("2_unaligned")
+role = ExtResource("3_adventurer")
+level = 4
+look = ExtResource("4_dean")
+bio = SubResource("Bio_dean")

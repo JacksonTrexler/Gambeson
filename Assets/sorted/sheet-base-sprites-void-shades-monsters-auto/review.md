@@ -113,7 +113,7 @@ Fill `corrections.csv` (`file,new_name`; blank = keep). 156 sprites.
 | ![unit-body-brawler-red.png](unit-body-brawler-red.png) | `unit-body-brawler-red.png` | medium |
 | ![unit-body-dwarf-bearded.png](unit-body-dwarf-bearded.png) | `unit-body-dwarf-bearded.png` | medium |
 | ![unit-body-elf-bow.png](unit-body-elf-bow.png) | `unit-body-elf-bow.png` |  |
-| ![unit-body-swordsman-gray.png](unit-body-swordsman-gray.png) | `unit-body-swordsman-gray.png` | medium |
+| ![unit-mercenary-chain-2h-sword.png](unit-mercenary-chain-2h-sword.png) | `unit-mercenary-chain-2h-sword.png` | medium |
 | ![unit-brawler-brown-spear.png](unit-brawler-brown-spear.png) | `unit-brawler-brown-spear.png` | medium |
 | ![unit-civillian-halfing.png](unit-civillian-halfing.png) | `unit-civillian-halfing.png` |  |
 | ![unit-cleric-holy.png](unit-cleric-holy.png) | `unit-cleric-holy.png` |  |

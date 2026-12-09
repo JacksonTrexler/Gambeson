@@ -35,6 +35,8 @@
 [ext_resource type="Resource" path="res://Terrain/weeds.tres" id="t_weeds"]
 [ext_resource type="Texture2D" path="res://Tiles/foliage.png" id="tile_foliage"]
 [ext_resource type="Resource" path="res://Terrain/foliage.tres" id="t_foliage"]
+[ext_resource type="PackedScene" path="res://Scenes/dean.tscn" id="u_dean"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="f_unaligned"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_meadows"]
 texture = ExtResource("2_tiles")
@@ -139,3 +141,7 @@ script = ExtResource("4_meadows")
 demons = ExtResource("7_demons")
 formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3"), ExtResource("f_4"), ExtResource("f_5")])
 armies = Array[ExtResource("9_army")]([ExtResource("a_1"), ExtResource("a_2"), ExtResource("a_3"), ExtResource("a_4")])
+
+[node name="Dean" parent="Battle/Units" instance=ExtResource("u_dean")]
+cell = Vector2i(3, 2)
+faction = ExtResource("f_unaligned")
