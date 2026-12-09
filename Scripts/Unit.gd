@@ -4844,14 +4844,17 @@ func move_pools(list: Array[AP] = ap) -> Array[AP]:
 	return out
 
 
-# Movement points `list`'s pools buy: each pool's AP over what a point costs from it.
+# Movement points `list`'s pools buy: each pool's AP over what a point costs from it (the order they pay in makes no difference to the sum).
 func tiles_for(list: Array[AP]) -> float:
+	var fx := MoveTuning.current().efficiency
 	var rate := move_rate()
 	var sum := 0.0
-	for p in move_pools(list):
-		var price := move_price(p, rate)
-		if price < INF:
-			sum += p.amount / price
+	if rate < 0.0001:
+		return sum
+	for p in list:
+		var e: float = fx.get(p.only, -1.0)
+		if e >= 0.0 and p.amount > 0.0:
+			sum += p.amount * rate / e
 	return sum
 
 

@@ -94,6 +94,28 @@ func test_ap_limits() -> void:
 	ok(b.travel(v(3), Vector2i(9, 7)).size() == 2 and is_equal_approx(v(3).ap_for(&"move"), 0.5) and is_equal_approx(v(3).move_left(), 1.0 / 3.0), "luck 0: two tiles, and its last half point of AP buys a third of one")
 
 
+# The one count of tiles AP buys (Unit.move_left(), MoveTuning): dex AP a point each, the base 1.5, all over the pace (the movement stat
+# against its norm); what the walk, the HUD's reach and the AI's reach and afford-checks (can_afford_after()) all read, and a planner's
+# walk_range() is the same count of a whole turn's pools.
+func test_tiles_affordable() -> void:
+	stage(lancin, {v(1): Vector2i(0, 7)})
+	v(1).refresh()
+	ok(is_equal_approx(v(1).move_left(), 1.0 + 10.0 / 1.5) and is_equal_approx(v(1).walk_range(), v(1).move_left()), "dex 1 AP at 1 a tile, base 10 at 1.5: 7 2/3, whole turn's the same")
+	ok(v(1).can_afford_after(strike, 2.0) and not v(1).can_afford_after(strike, v(1).move_left()), "the walk and the blow share the pools: 2 tiles leave AP for a Strike, every tile does not")
+	var hasten := effect("movement", 5.0)  # a pace of 10: every step half the AP
+	v(1).afflict(hasten, 3)
+	ok(is_equal_approx(v(1).move_left(), 2.0 * (1.0 + 10.0 / 1.5)), "a pace of 10: twice the tiles from the same AP")
+	v(1).timed.erase(hasten)
+	v(1).afflict(effect("movement", -5.0), 3)
+	ok(v(1).move_left() == 0.0 and b.travel(v(1), Vector2i(5, 7)).is_empty(), "a pace of 0: no tile at any price")
+	v(1).timed.clear()
+	var before := v(1).ap_for(&"move")
+	var draw := v(1).move_draw(4.0)
+	b.travel(v(1), Vector2i(4, 7))
+	ok(is_equal_approx(before - v(1).ap_for(&"move"), draw.get(&"move", 0.0) + draw.get(&"", 0.0)) and is_equal_approx(draw[&"move"], 1.0) and is_equal_approx(draw[&""], 4.5), "4 tiles: the plan said 1 AP of dex and 4.5 of base, and the walk spent exactly that")
+	ok(is_equal_approx(v(1).walk_range(), 1.0 + 10.0 / 1.5), "walk_range() is a whole turn's, not what's left")
+
+
 func test_blockers() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(3, 2), v(3): Vector2i(9, 0)})
 	ok(b.travel(v(1), Vector2i(3, 2)) == cells([Vector2i(2, 2)]) and v(1).moved == 1.0, "stops short of a unit, paying only for tiles kept")
