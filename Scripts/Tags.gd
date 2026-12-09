@@ -188,6 +188,10 @@ const COLOR := {
 	&"insolent": Color("#d0a04a"),
 	&"arrogant": Color("#c76a9a"),
 	&"bleeding_heart": Color("#d05a6a"),
+
+	&"camp": Color("#c89a62"),
+	&"lattice": Color("#9ad0e8"),
+	&"perch": Color("#9bb0a0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

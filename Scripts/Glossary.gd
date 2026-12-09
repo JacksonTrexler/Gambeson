@@ -206,6 +206,9 @@ const TERMS := {
 
 	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],
 	&"commander": ["Commander", &"target", "A unit that leads a squad of an army. An army draws its commanders from the units carrying this tag. A commander may also stand in a squad's ranks, or alone."],
+	&"camp": ["Camp", &"ground", "A place where a band has made itself at home: tents, fires and watchers."],
+	&"lattice": ["Lattice", &"ground", "A place of interwoven starpanes: panes carry starpower between them."],
+	&"perch": ["Perch", &"ground", "A high or watched spot a unit can rest on and see from."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

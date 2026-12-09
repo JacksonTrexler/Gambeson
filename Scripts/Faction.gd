@@ -8,7 +8,7 @@ extends Resource
 @export var allies: Array[Faction] = []  # sides it fights beside: neither attacks the other, and they win together - but neither's leaders command the other's units
 @export var sides_with_player := false  # allied with whichever side the player's starter is on (the Astral Envoy's Wayfarers; Battle._ready())
 @export var neutral := false  # a side in the field but not the fight: the battle ends once one other side is left standing (Starmen)
-@export var aloof := false  # it and its units leave everyone be, and are left be, until blows pass between them (Read.attitude(): ignore; Read.grudge): Olent
+@export var aloof := false  # it and its units leave everyone be, and are left be, until blows on it have cost the striker enough bond, by temper (Bonds.provoke(), Bonds.turned(); Read.attitude(): ignore; Read.grudge): Olent
 @export var tags: Array[StringName] = []  # what every unit of it counts as (Unit.has_tag()): Olent are void
 @export var temperaments: Dictionary[String, StringName] = {}  # the moods its units draw from, one each as they join the field (Battle.temper()): the word becomes an adjective, its Bio temper the unit's own or one beside it
 @export var wears: Array[Item] = []  # worn by each of its units with nothing in that slot (Battle.outfit_faction()): a faction's standing issue (Olent: a gambeson, no trinket)

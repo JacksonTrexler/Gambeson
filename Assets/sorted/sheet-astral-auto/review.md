@@ -158,8 +158,8 @@ Fill `corrections.csv` (`file,new_name`; blank = keep). 234 sprites.
 | ![monster-eyeball-pair.png](monster-eyeball-pair.png) | `monster-eyeball-pair.png` | medium |
 | ![monster-goblin.png](monster-goblin.png) | `monster-goblin.png` | medium |
 | ![monster-golden-humanoid.png](monster-golden-humanoid.png) | `monster-golden-humanoid.png` | medium |
-| ![monster-gray-armored-knight-faded.png](monster-gray-armored-knight-faded.png) | `monster-gray-armored-knight-faded.png` | medium |
-| ![monster-gray-armored-knight.png](monster-gray-armored-knight.png) | `monster-gray-armored-knight.png` | medium |
+| ![monster-alloyed-golem-faded.png](monster-alloyed-golem-faded.png) | `monster-alloyed-golem-faded.png` | medium |
+| ![monster-alloyed-golem.png](monster-alloyed-golem.png) | `monster-alloyed-golem.png` | medium |
 | ![monster-hooded-shade-purple.png](monster-hooded-shade-purple.png) | `monster-hooded-shade-purple.png` | medium |
 | ![monster-ice-golem.png](monster-ice-golem.png) | `monster-ice-golem.png` | medium |
 | ![monster-jellyfish-cyan.png](monster-jellyfish-cyan.png) | `monster-jellyfish-cyan.png` | medium |

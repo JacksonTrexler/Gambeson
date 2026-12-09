@@ -16,6 +16,9 @@ extends RefCounted
 # aside (AI._make_way) adds it to the check. Seen only as a line on the unit card, by a viewer that passes an easy wis check (seen()).
 # A pair of roster units keeps its bond in Game.bonds between battles and in the save. dampen() is the hook for a temporary change
 # (Grievance): it counts in of() for its rounds, then lapses, the bond itself untouched.
+# A blow on a neutral (aloof) side's unit (Faction.aloof) costs the striker WRONG with it and a share of that with each of its side
+# nearby (provoke(); Tuning/neutral.tres). A neutral turns on the striker's side once its bond with one of it is NeutralTuning.limit()
+# rungs down, by its temper; so do the rest of its side once enough of them have, all but its individualists (turned(), Battle.grudge()).
 
 const MAX := 100.0
 const STEP := 25.0  # a rung: a normal fight moves a pair that fights side by side about half of one
@@ -44,6 +47,8 @@ var _damp: Array = []  # [key, amount, until: battle.turns_begun] (dampen())
 var _fought: Dictionary[Unit, bool] = {}  # used a skill this side turn
 var _hit: Dictionary = {}  # foe -> {unit: true}: who has hurt it
 var _taken: Dictionary[Unit, bool] = {}  # foes already counted as taken down
+var _turned: Dictionary = {}  # turned() answers, since the last change to a bond: "unit id:faction id" -> bool
+var _turned_at := -1  # battle.turns_begun they were asked at (a dampen() lapses with the turns)
 var roster: Dictionary[Unit, int] = {}  # a fielded roster unit -> its Game.roster index (Battle._field_party())
 
 
@@ -62,6 +67,7 @@ func clear() -> void:
 	_fought.clear()
 	_hit.clear()
 	_taken.clear()
+	_turned.clear()
 
 
 static func key(a: Unit, c: Unit) -> String:
@@ -86,6 +92,7 @@ func set_bond(a: Unit, c: Unit, n: float) -> void:
 	if a == null or c == null or a == c:
 		return
 	_bond[key(a, c)] = clampf(n, -MAX, MAX)
+	_turned.clear()
 	_keep(a, c)
 
 
@@ -98,6 +105,7 @@ func add(a: Unit, c: Unit, n: float) -> void:
 	var k := key(a, c)
 	var was := int(_bond.get(k, 0.0) / STEP)
 	_bond[k] = clampf(_bond.get(k, 0.0) + n, -MAX, MAX)
+	_turned.clear()
 	_keep(a, c)
 	var now := int(_bond[k] / STEP)
 	if now != was:
@@ -109,6 +117,7 @@ func dampen(a: Unit, c: Unit, amount: float, rounds: int) -> void:
 	var was := mod(a, c)
 	_damp = _damp.filter(func(d: Array): return d[2] > battle.turns_begun)
 	_damp.append([key(a, c), amount, battle.turns_begun + rounds * maxi(battle.order.size(), 1)])
+	_turned.clear()
 	var now := mod(a, c)
 	if now != was:  # a rung lost to it shows as an emote like any other shift (the lapse is quiet)
 		battle.bond_shifted.emit(a, c, was, now)
@@ -165,6 +174,47 @@ func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 		add(caster, t, SAVE if dealt < 0 and was <= t.max_hp * CLOSE_CALL else ASSIST)
 	elif dealt > 0:
 		(_hit.get_or_add(t, {}) as Dictionary)[caster] = true
+		provoke(caster, t)
+
+
+# A blow of a's on t, of a neutral side: a's bond with t, and with each of t's side near it who saw, drops.
+func provoke(a: Unit, t: Unit) -> void:
+	if t.faction == null or not t.faction.aloof or Faction.friends(a.faction, t.faction):
+		return
+	var tune := NeutralTuning.current()
+	add(a, t, -tune.wrong)
+	for o: Unit in battle.members(t.faction):
+		if o != t and Command.tiles(o.cell, t.cell) <= tune.witness_range:
+			add(a, o, -tune.wrong * tune.witness)
+
+
+# Whether neutral unit n has turned on f's side (everything of it is its foe, and it theirs): it has lost its limit of rungs with a unit
+# of f (its temper's: NeutralTuning.limit()), or - unless it goes its own way (solitary()) - enough of its side have (side_share).
+func turned(n: Unit, f: Faction) -> bool:
+	if _bond.is_empty() and _damp.is_empty():
+		return false
+	if _turned_at != battle.turns_begun:
+		_turned.clear()
+		_turned_at = battle.turns_begun
+	var k := "%d:%d" % [n.get_instance_id(), f.get_instance_id()]
+	if not _turned.has(k):
+		var tune := NeutralTuning.current()
+		_turned[k] = _lost(n, f) or (not tune.solitary(n) and _side_turned(n.faction, f))
+	return _turned[k]
+
+
+func _lost(n: Unit, f: Faction) -> bool:
+	var limit := NeutralTuning.current().limit(n)
+	return battle.members(f).any(func(a: Unit): return mod(n, a) <= -limit)
+
+
+func _side_turned(side: Faction, f: Faction) -> bool:
+	var of_side := battle.members(side)
+	var share := 0
+	for u: Unit in of_side:
+		if _lost(u, f):
+			share += 1
+	return not of_side.is_empty() and float(share) / of_side.size() >= NeutralTuning.current().side_share
 
 
 func _on_neutralized(u: Unit, by: Unit, how: StringName) -> void:
