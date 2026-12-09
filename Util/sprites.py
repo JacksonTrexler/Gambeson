@@ -460,7 +460,7 @@ def keep_ok(path):
 
 
 def name(a):
-    if a.corrections:
+    if getattr(a, "corrections", None):
         return corrections(a)
     a.csv or die("name needs --csv or --corrections")
     rows = read_csv(a.csv)
@@ -542,7 +542,7 @@ def review(a):
         print("kept existing %s (--force to blank it)" % cpath)
     else:
         with open(cpath, "w", newline="") as fh:
-            w = csv.writer(fh)
+            w = csv.writer(fh, lineterminator="\n")
             w.writerow(["file", "new_name"])
             w.writerows([f, ""] for f, _ in rows)
     keep_csv(cpath)
