@@ -1096,58 +1096,86 @@ Answer: you can give the locales their own colors, colour doesn't have to be uni
 Ref: `docs/plans/w32-encounter-polish.md`.
 Answer: leave, give museum a holy temple area with multiple healing shrines, and an unholy temple area with hidden traps, visible stew, and a sinigular energizing shrine at the center. each are locales
 
+Answered 2026-12-08: built as ?551, ?552 (temples, Energizing shrine; weeds and foliage ?550).
+
 **F155. Camera numbers (wave 32; see ?477).** Guessed on `Tuning/camera.tres`: zoom 0.5 to 3.0, damping 14/s, wheel step 1.12, pan gain 1.5, bounds margin 48 px; zooming about an off-centre point stops follow, a hand pan. No keyboard zoom action and no Settings entry yet. Hand-check on a trackpad and touch. Best guess: keep.
 Ref: `Tuning/camera.tres`, `Scripts/Lib/PanZoomCamera.gd`.
 Answer: panning from drag needs to be much, much more sensitive, current should be absolute least sensitive, configurable in settings. zoom is oK
+
+Answered 2026-12-08: built as ?566 (one pan slider for drags too, default x8).
 
 **F156. Reeds have no sight-screen cue (wave 32; see ?484, ?485).** Reeds block line of sight (`Battle.screened`) and conceal a resting unit, but nothing on the HUD shows that a shot or sight is screened, and the AI does not avoid or seek reeds. Tall grass is not brush (you said reeds only). Add a cue, and should Tall grass screen too? Best guess: leave until you see it in play.
 Ref: `Scripts/Battle.gd`, `docs/plans/w32-meadow-locales.md`.
 Answer: tall grass isn't brush it's difficult terrain. new tiles Weeds / Foliage: like reeds but doesn't get units wet / doesn't count as water.
 
+Answered 2026-12-08: built as ?549 and ?550 (tall grass, Weeds, Foliage as sight cues).
+
 **F157. Craven numbers (wave 32; see ?488).** Guessed: a craven herds only at 80 percent HP or more, not hurt since last turn and with its leader standing; flight reach doubles once the leader falls; a leader is the squad's top-charisma commander or the party leader. Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/swarm.tres`, `docs/plans/w32-true-colors.md`.
 Answer: for most behaviors have them tunable by rank, this is a fine rank 1 default
+
+Answered 2026-12-08: built as ?554 (rank-scaled craven and other behaviour numbers).
 
 **F158. The 1/3 'mac' reading (wave 33; see ?494, ?495).** You wrote '1/3 caster or specialist mac' for Reach Defenders. Read as MAX: at most 1/3 (`outside` 0.34) of a squad's rank and file may be part-casters, specialists or rangers; the rest martial. Right reading? Best guess: keep.
 Ref: `Tuning/army.tres`, `Armies/reach_defenders.tres`, `docs/plans/w33-armies.md`.
 Answer: keep not super important on specifics here just make sure it's dynamic: if I add new  units later they should spawn as part of  existing armies no problem if they're both tagged correctly
 
+Answered 2026-12-08: built as ?546 to ?548 (evaluation by stat, Trained Eye).
+
 **F159. Army and squad numbers (wave 33; see ?494, ?504).** Guessed: strength = worth (BST + level) squared, so 8 goblins ~ 1 dragon ~ 2 trolls; squad budget 400 at difficulty 1, a unit joins at 0.5 of its strength covered, at most 8 rank and file, 3 to 5 squads 4 tiles apart; the Olent Vanguard at 0.8 of the budget (20 heads). Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/army.tres`, `Tuning/void.tres`.
 Answer: that's the right direction
 
+Answered 2026-12-08: built as ?559 and ?560 (army knobs, leads, Hexbinder).
+
 **F160. Army draw rate in random encounters (wave 33; see ?497).** A Meadows demon spawn draws an army 20% of the time, at half the squad budget, with its general 25% of the time. Luck does not size armies. Keep? Best guess: keep.
 Ref: `Tuning/army.tres`, `Scripts/Meadows.gd`.
 Answer: not into specifics but make sure it's easy to change later / adaptive when more units are added without too much manual tuning: spawn pool weight instead of raw %?
+
+Answered 2026-12-08: built as ?562 (the weighted Meadows draw).
 
 **F161. Partner control numbers (wave 33; see ?498).** A partner stronger than its keeper obeys at 70% + 10% a bond rung + 4% a keeper wis mod, minus 30% per whole multiple it outstrips the keeper (clamped 10 to 97%); a refusal Disturbs it for a turn so it acts on its own. Rabbit and Dog are never affected; the pair starts at bond 50. Keep, or give numbers? Best guess: keep.
 Ref: `Tuning/partner.tres`, `Scripts/Partners.gd`.
 Answer: the specifics don't concern me yet. Behavior adds modifiers. Loyal being the highest bonus and defiant being the highest penalty.
 Defiant: prio to what a leader *doesn't* want to do (invert), though with bravery. Defiant behaving units get advantage on trickery checks and have a knack for also knowing what *enemy* leaders don't want either, also assigning inverse prio based on percieved enemy leaders: opposes authority
 
+Answered 2026-12-08: built as ?555 (control modifiers) and ?556 (Defiant).
+
 **F162. Army and unit names (wave 33; see ?496, ?504).** Your names went in as given (Witch Corp., Reach Defenders, Voidriders, Witch, Witch General, Young Dragon, Ranger General). AI-made with ??: Void Tamer ??, Reach Paladin ??, Hexbound Host ??, Olent Vanguard ??, Olent Warden ??. Rename any? Best guess: keep until you pick.
 Ref: `Armies/`, `Scenes/`.
 Answer: Hexbinder instead of hexbound host, 
+
+Answered 2026-12-08: built as ?558 and ?560 (tags, Hexbinder).
 
 **F163. Void gravity radius and pull (wave 33; see ?502).** Guessed: a loose or floating unit (or one on void) within 9 tiles of a Void Pit is drawn 1 tile a turn toward it and falls if it ends without footing; fliers are loose only over void. Keep, or give radius, pull and who counts as loose? Best guess: keep.
 Ref: `Tuning/void.tres`, `Scripts/Gravity.gd`.
 Answer: rank radius, unit gets a dex-strength check
 
+Answered 2026-12-08: built as ?553 (gravity rank and resist).
+
 **F164. HUD guesses-left readout (wave 33; see ?493).** The prediction budget has no readout of guesses left on the HUD (no cheap place in HUD.gd; `Prediction.left()` is the hook). Where should it show? Best guess: a small counter by the forecast.
 Ref: `Scripts/Prediction.gd`, `docs/plans/w33-prediction-scoped.md`.
 Answer: yeah small circle by forcast. counters should tick down smoothly with bottom number dropping and fading quickly, replaced by new number fading in, for each use in rapid sequence fo 
+
+Answered 2026-12-08: built as ?565 (guesses-left circle) and ?564 (TickCounter).
 
 **F165. Skill-design lint thresholds and inferred renames (wave 33; see ?501).** `skill.py check` flags a rank numeral in a name and names over 5 words (guessed). The 8 recorded renames (Generator, Enmity, Meathead, Divinity, Grappled, Opportunistic, Fixation, Personify) were read from the history and your answers; Personify and Fixation are only 'user-chosen-ish' (Fixation is AI-named, only moved off Focus). Confirm the thresholds and the list? Best guess: keep.
 Ref: `docs/skill-design.md`, `Util/skill.py`.
 Answer: keep
 
+Answered 2026-12-08: keep (no build).
+
 **F166. Sprite recategorizing by eye (wave 33; see ?499).** 7 monsters became units (dark or non-yellow eyes, human body) and 9 void bipeds unit-olent-*, all judged by eye on contact sheets, skin tone and eye colour. Anything wrong (a unit that should stay a monster, or the reverse)? Best guess: review the 16 renames listed in the plan.
 Ref: `docs/plans/w33-sprite-recat.md`, `Assets/sorted/*-auto/names.csv`.
 Answer: don't suppose these could be thrown into a .md file with integrated images visible in visual studio code so i can check more easily? probably not in which case text file for corrections and basic html with name image refs so I can lightning round make corrections to each set side by side
 
+Answered 2026-12-08: built as ?569 (sprite review tool).
+
 **F167. The lore of the void (wave 33; see ?503, ?505).** The glossary text on the void (no stars, gravity among the astral, no light escapes), the darkness levels (sky 1, pit 3, gloom 1.4), the nebulous placeholder art and the three-cloud ring layout are mine from your two sentences. Right in spirit? Best guess: keep.
 Ref: `docs/g-glossary.md`, `Tuning/void.tres`.
 Answer: probably keep? create a initial scenario / gamut tower entry for Olent Incursion
+
+Answered 2026-12-08: built as ?563 (the Incursion in Gamut's Tower).
 
 **F168. Licence and author for the addon (wave 34; see ?513).** `addons/smooth_pan_zoom/` is ready to publish but has no LICENSE and an empty `author` in `plugin.cfg`. Which licence (MIT is usual for Godot addons), and under what name? Best guess: leave it until you choose.
 Ref: `addons/smooth_pan_zoom/plugin.cfg`, `addons/smooth_pan_zoom/README.md`.
@@ -1219,4 +1247,48 @@ Answer: ____
 
 **F183. The Illusion spells (wave 35; see ?537 to ?541).** Lure +2 movement a tile within rank - 1 (applies to the tricked only), duration 3 + 1 a rank, trickery rank + cast stat mod; Gamut stuns for 1 turn on a failed final look; Puck's stats are really 15 + rank (so "inflated BST" is literal). All three sit on the Illusion school tree, no prerequisite. Names for review: Cherub ??, Lure Siren ??, Perfect Person ??, Illusory ??, Convincing ??, Healer ??. Right? Best guess: keep; rename on your word.
 Ref: `Tuning/illusion.tres`, `Trees/illusion.tres`, `docs/plans/w35-siren-illusions.md`.
+Answer: ____
+
+**F184. Evaluation by stat and Trained Eye (wave 36; see ?546 to ?548).** Overage counts only above a wis mod of 0 (an average stat lends nothing); the lent wisdom is 1 score point a mod (2:1); Trained Eye 1:1 for mods up to rank; a SOME reader judges its best stat and the two ring neighbours; Prediction does not use Trained Eye. Right readings?
+Ref: `Scripts/Insight.gd`, `Scripts/Judgement.gd`, `Skills/trained_eye.tres`.
+Answer: ____
+
+**F185. Terrain numbers and temples (wave 36; see ?549 to ?552).** Tall grass 2, Weeds and Foliage 3 (identical but art), foliage where noise > 0.62, weeds where noise > 0.55, Energizing shrine +0.2 AP, the holy temple (5 shrines) and unholy temple (6 hidden spikes, 5 stew, 1 Energizing shrine) at (11,1,7,6) and (20,1,7,6). Should Weeds and Foliage differ in rules (sight, speed)? Other maps' Locales stay open (F154).
+Ref: `Tuning/locale.tres`, `Terrain/`, `Scripts/Locale.gd`.
+Answer: ____
+
+**F186. Gravity resist (wave 36; see ?553).** Gravity reach is its rank in tiles (void pit 9); a pulled unit resists on a Hybrid str_dex check (weakest mod, eased a rung) against a standard DC at rank 3. Right feel?
+Ref: `Scripts/Terrain.gd`, `Tuning/void.tres`.
+Answer: ____
+
+**F187. Rank-scaled behaviours, control modifiers, Defiant and the shared intent (wave 36; see ?554 to ?557).** Step sizes (craven_hp 0.1, craven_reach 0.34, others 0.25); control modifiers (loyal +0.25 to defiant -0.3); Defiant's guard fraction 0.5 and its edge on trickery; the guide read (leader, else nearest ally within 6). Not done: stoic, helpful and pragmatic have no numbers.
+Ref: `Tuning/temper.tres`, `Tuning/judgement.tres`, `Scripts/AI.gd`.
+Answer: ____
+
+**F188. Army knobs, leads and draws (wave 36; see ?558 to ?562).** pick_power 0.5, tag_weights (summon 0, dangerous 0.5), army_pool_power 0.5, encounter_weight 0.25 (was 20%); leads and partner kinds per army; Hexbinder solos at 25%; and Reach Defenders can now draw an Olent Warden as general because armies are tag-driven. Limit armies to their own faction, or keep the mix?
+Ref: `Scripts/ArmyTuning.gd`, `Armies/`, `Scripts/Meadows.gd`.
+Answer: ____
+
+**F189. The Incursion in Gamut's Tower (wave 36; see ?563).** The Olentian Incursion is the third portal of Gamut's Tower with no rewards listed; the Astral Envoy stays hand-placed. Rewards, and the Envoy as an Army?
+Ref: `Dungeons/olentian_incursion.tres`, `Scripts/Incursion.gd`.
+Answer: ____
+
+**F190. Counter timings (wave 36; see ?564, ?565).** Tick out 0.22 s, in 0.3 s, drop 4 px; the guesses-left ring 3.6 and gap 3; 9+ from ten. Does the tick read right at speed (rapid skill uses)?
+Ref: `Scripts/TickCounter.gd`, `Tuning/hud.tres`.
+Answer: ____
+
+**F191. Pan default x8, one slider for drags (wave 36; see ?566).** The Pan sensitivity slider now also scales drags and the glide; the default went from 50 (x4) to 75 (x8). A saved choice is kept. Right default?
+Ref: `Tuning/camera_feel.tres`, `addons/smooth_pan_zoom/pan_zoom_settings.gd`.
+Answer: ____
+
+**F192. The compact left card (wave 36; see ?567).** Skill rows 11 px, item icons 10 px, the hexagon 36 to 40 px, long names marquee at full size, so HP to MV, the hexagon and six skills fit at 1440x810. The hexagon is a little small; trade a skill row for it?
+Ref: `Scripts/UnitCard.gd`, `Scripts/SkillSlot.gd`.
+Answer: ____
+
+**F193. The sprite review tool (wave 36; see ?569).** `sprites.py review` writes cards (review.html, review.md) and a corrections.csv for you to fill in; `sprites.py name --corrections` applies it. Cards 160 px, ordered by name (`--low-first` for the doubtful ones). Try it on the three -auto folders and say if the layout helps.
+Ref: `Util/sprites.py`, `Assets/sorted/`.
+Answer: ____
+
+**F194. Army knobs into Tuning/army.tres (wave 36; see ?559).** pick_power, tag_weights, army_pool_power and encounter_weight sit as defaults in the ArmyTuning script, not in a `Tuning/army.tres`, so they cannot be edited in the inspector like the other Tuning resources. Move them (a follow-up card, needs nothing from you unless you want different numbers)?
+Ref: `Scripts/ArmyTuning.gd`.
 Answer: ____
