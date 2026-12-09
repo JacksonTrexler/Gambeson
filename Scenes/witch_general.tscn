@@ -35,6 +35,7 @@ rank = 2
 [node name="Witch General" instance=ExtResource("1_unit")]
 faction = ExtResource("2_olent")
 role = ExtResource("3_wizard")
+tags = Array[StringName]([&"general"])
 level = 12
 look = ExtResource("4_witchgeneral")
 bio = SubResource("Bio_witch_general")

@@ -178,6 +178,9 @@ const COLOR := {
 	&"judgement": Color("#8fc7e8"),
 	&"sycophant": Color("#d09ab8"),
 	&"defiant": Color("#c75a4a"),
+
+	&"general": Color("#d4af37"),
+	&"commander": Color("#c9a24a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
