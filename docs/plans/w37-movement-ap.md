@@ -30,7 +30,7 @@ The user, 2026-12-08: "would it be possible / difficult to phase out base moveme
 - Mutation spot-checks: base efficiency 1.5 -> 1.0 fails terrain_costs, ap_limits, tiles_affordable; halving `pay_move`'s take fails 6 checks.
 
 ## Numbers
-- Suite: 13985 checks, 0 failed (1234 tests) vs 13984 before; ~106 s wall (CPU shared with sims), unchanged otherwise.
+- Suite: 13991 checks, 0 failed (1235 tests) vs 13984 (1234) before.
 - busy_fight `15 n=6 lead` (base 0fb3d29 -> now): unit turn mean 25.7 -> 29.5 ms (p95 68 -> 82), side turn mean 253 -> 359 ms (target frame-per-unit acts 148 -> 173 ms), rounds played 9.7 -> 7.7, fallen 27.7 -> 22.8 a fight, alive at end 1.0 v 1.3 -> 6.2 v 1.0: fights are shorter and stompier (units close faster, less attrition). Both OUTCOME ok. The slower turn is AI work (bigger reach radii: cells_near(move_left())), not the new functions (tiles_for unsorted changed nothing).
 
 ## Undone
