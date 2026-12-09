@@ -3817,20 +3817,14 @@ func _read(o: Unit, target: Variant, extra := 0.0) -> Read:
 	return r
 
 
-# Whether blows have passed this fight between o's side and t's (Unit.wrongs, set by Unit.hit(): each side struck, by whom): either
-# struck the other's. An aloof side (Faction.aloof) leaves everyone be till then, and is left be (Read.attitude()); the one who struck it,
-# and whoever it struck, are its foes, nobody else.
-static func grudge(o: Unit, t: Unit) -> bool:
-	var aloof := (o.faction != null and o.faction.aloof) or (t.faction != null and t.faction.aloof)
-	if o == t or not aloof:
+# Whether an aloof side (Faction.aloof) has turned on the other's: o and t, one of them a unit of a neutral side, the neutral unit has
+# lost enough bond to the other's side to take it for a foe (Bonds.turned(): its temper's limit, its side following, bar its individualists).
+# Till then it leaves everyone be and is left be (Read.attitude()); after, it and that whole side are foes both ways, nobody else.
+func grudge(o: Unit, t: Unit) -> bool:
+	if o == t or Faction.friends(o.faction, t.faction):
 		return false
-	for f: Faction in t.wrongs:
-		if Faction.friends(o.faction, f):
-			return true
-	for f: Faction in o.wrongs:
-		if Faction.friends(t.faction, f):
-			return true
-	return false
+	return (o.faction != null and o.faction.aloof and t.faction != null and bonds.turned(o, t.faction)) \
+			or (t.faction != null and t.faction.aloof and o.faction != null and bonds.turned(t, o.faction))
 
 
 # o gains n recon levels on k (a unit or a tile), its own, for the battle (_read()): bumping into a unit
