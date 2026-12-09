@@ -3330,8 +3330,8 @@ func _refresh_traits(u: Unit) -> void:
 		var on := u.is_on(s) if s.toggle else true
 		var usable := not u.traits_suppressed() if SkillSlot.muted(s) else \
 				(orders and sense > 0 and command.slot_open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
-		t.set_badge(_charges(u, s))
 		t.set_state(bar.get_child_count() + k if not SkillSlot.muted(s) else -1, s, u.rank(s), s == armed and i == slot, on, usable, false, false, sense, u.mods(s).label(), u)
+		t.set_badge(_charges(u, s))
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)
 		if u.traits_suppressed():

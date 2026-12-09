@@ -50,10 +50,12 @@ var lent := ""  # the item lending its skill (Unit.lent_by()): a small pale ring
 var cover: Skill  # the skill before it that spans this slot (Unit.skill_at(): one that takes several), whose continuation it draws; skill is null
 var trait_slot := false  # in the band after the hotbar (HUD.band(): a trait, a free lend): no drag, no clearing, drawn in the trait colour; a number only if its skill is cast or switched (keyed())
 var card := false  # drawn as a card (the skills bar along the bottom of the screen): icon over name, its key bottom left, muted and uncircled, its rank bottom right, a corner (top right) for a badge
-var badge := 0  # a count in a circle in the card's top right (set_badge(): charges left, ...); 0 none
+var badge := 0  # a count in a circle in the card's top right (set_badge(): charges left, ...); 0 none. A TickCounter: it ticks as it changes
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
 var _dragging := false
 var _marquee: MarqueeLabel
+var _tick: TickCounter  # the badge
+var _badge_of: Array = []  # [holder, skill] the badge was last set for: a count that changes under another unit or skill is shown, not ticked
 var _lit := -100.0  # when (s) its passive last acted (flash()); -100: not lately
 var _rim := false  # ...and whether that lighting draws a gold rim (not when it acts often)
 
@@ -82,6 +84,8 @@ func _init() -> void:
 	_marquee = MarqueeLabel.new()  # the name, when it is wider than its room even shrunk: it scrolls (_draw())
 	_marquee.visible = false
 	add_child(_marquee)
+	_tick = TickCounter.new()
+	add_child(_tick)
 	gui_input.connect(_on_gui_input)
 
 
@@ -301,13 +305,17 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
 	elif _rim and _glow() > 0.0:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
-	_draw_badge(Vector2(size.x - 24.0, size.y / 2.0))  # (a row of the left bar has one too, left of its rank)
+	_place_badge(Vector2(size.x - 24.0, size.y / 2.0))  # (a row of the left bar has one too, left of its rank)
 
 
 # A count in a circle in the top right corner of a card (and of a plain slot): what a skill has left to spend (a charge). 0: none.
 func set_badge(n: int) -> void:
+	var of := [holder, skill]
+	var same := of == _badge_of
+	_badge_of = of
 	if n != badge:
 		badge = n
+		_tick.set_value(n, same)
 		queue_redraw()
 
 
@@ -404,18 +412,12 @@ func _draw_card() -> void:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), GOLD, false, 1.0)
 	elif _rim and _glow() > 0.0:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
-	_draw_badge()
+	_place_badge()
 
 
-# The badge: a filled circle in the top right with its count in it.
-func _draw_badge(at := Vector2(size.x - 4.5, 4.5)) -> void:
-	if badge <= 0:
-		return
-	var font := get_theme_font(&"font")
-	draw_circle(at, 3.6, Color("#1d1a12"))
-	draw_arc(at, 3.6, 0.0, TAU, 14, GOLD, 0.8)
-	var text := str(badge) if badge < 10 else "9+"
-	draw_string(font, at + Vector2(-5.0, 1.8), text, HORIZONTAL_ALIGNMENT_CENTER, 10.0, 5, GOLD)
+# The badge: a TickCounter circle in the top right with its count in it, put where this look keeps it.
+func _place_badge(at := Vector2(size.x - 4.5, 4.5)) -> void:
+	_tick.position = at - _tick.size / 2.0
 
 
 # How brightly its skill is drawn: dimmed for a skill that can't be used now, a switched-off toggle, a disabled or

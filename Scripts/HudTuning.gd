@@ -21,6 +21,13 @@ extends Resource
 @export var card_min_width := 20.0
 @export var card_height := 34.0
 
+@export_group("Counters")
+@export var tick_out := 0.22  # seconds the old number takes to drop and fade as a TickCounter ticks (the user, F164: "dropping and fading quickly")
+@export var tick_in := 0.3  # ...and the new one to fade in
+@export var tick_drop := 4.0  # pixels the old drops (the new rises half of it into place)
+@export var guess_ring := 3.6  # radius of the circle of guesses left by a forecast, world pixels
+@export var guess_gap := 3.0  # pixels between it and the forecast's bar
+
 static var _current: HudTuning
 
 
