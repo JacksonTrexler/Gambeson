@@ -199,6 +199,10 @@ const TERMS := {
 	&"rest": ["Rest", &"target", "A skill that takes a resting unit: one that has not moved or attacked this turn. Using it commits the unit to resting that turn; once it has done otherwise the skill is tapped."],
 	&"gossip": ["Gossip", &"check", "A check made to get word from another unit: Tea Talk's. Whatever helps with such checks helps with every one of them; a use of preparation by the same name spends a Gossip on a unit for what it knows."],
 	&"defiant": ["Defiant", &"target", "A temper: it goes for what its leader (or a near ally) would want least, and for the enemy leaders it makes out and their guard, bold as the brave are. It rolls trickery checks at advantage, and is the hardest of partners to keep."],
+	&"modest": ["Modest", &"target", "A temper: it habitually over-reports what its actions will cost in AP, so its forecast shows more spent than will be, and it keeps some AP back rather than spend the last of it."],
+	&"insolent": ["Insolent", &"target", "A temper: it underestimates other units, allies and foes alike: their stats and their armor read short, so it takes on a blow it should not and misjudges what comes back."],
+	&"arrogant": ["Arrogant", &"target", "A temper: it overestimates itself, so the blows it plans read as stronger than they are."],
+	&"bleeding_heart": ["Bleeding heart", &"target", "A temper: it sees its allies as more wounded than they are, and so leans toward mending and guarding them."],
 
 	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],
 	&"commander": ["Commander", &"target", "A unit that leads a squad of an army. An army draws its commanders from the units carrying this tag. A commander may also stand in a squad's ranks, or alone."],

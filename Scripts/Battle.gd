@@ -1977,9 +1977,11 @@ func price_cut(caster: Unit, skill: Skill, targets: Array[Unit]) -> float:
 
 # Whether caster could pay for skill on target (after walking `steps` first): at the price a behaviour
 # takes a share off (price_cut(), Poach), the one _cast() would pay. What the HUD's reach and the AI's
-# strike both ask, with a target to ask.
-func can_afford(caster: Unit, skill: Skill, target: Unit, steps := 0.0) -> bool:
-	return caster.can_afford_after(skill, steps, price_cut(caster, skill, [target] as Array[Unit]))
+# strike both ask, with a target to ask. `believed`: by what the caster takes its AP cost to be (a Modest one over-reports it, Perception.skew():
+# it keeps some AP back once it has begun spending, never refusing its first action), what the AI plans by; the cast itself pays the true price.
+func can_afford(caster: Unit, skill: Skill, target: Unit, steps := 0.0, believed := false) -> bool:
+	var margin := Perception.skew(caster, &"cost", Perception.SELF) if believed else 1.0
+	return caster.can_afford_after(skill, steps, price_cut(caster, skill, [target] as Array[Unit]), 1.0 if margin == 1.0 or caster.idle() else margin)
 
 
 # Defense a cast's behaviours give its target against it (Spike).
@@ -7183,7 +7185,7 @@ func dodge_stakes(u: Unit, s: Skill, t: Unit, eyes: Unit = null) -> Array[float]
 		caught = 1.0 - Battle.odds(t, &"dexterity", null, ceili(dc * 0.75), {role = &"defensive"})  # (evade(): under a quarter off the DC is only half)
 		unable = 0.0
 	var tune := ForecastTuning.current()
-	var read := clampf(tune.read_floor + (1.0 - tune.read_floor) * pow(clampf(Perception.judge(eyes if eyes else u, 1.0, eyes == t), 0.0, 1.0), tune.read_curve), 0.0, 1.0)
+	var read := clampf(tune.read_floor + (1.0 - tune.read_floor) * pow(clampf(Perception.judge(eyes if eyes else u, 1.0, eyes == t, &"", -1.0, t), 0.0, 1.0), tune.read_curve), 0.0, 1.0)
 	return [caught * read, unable * read, float(dex)]
 
 

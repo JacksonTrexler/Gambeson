@@ -184,6 +184,10 @@ const COLOR := {
 
 	&"general": Color("#d4af37"),
 	&"commander": Color("#c9a24a"),
+	&"modest": Color("#9ab8d0"),
+	&"insolent": Color("#d0a04a"),
+	&"arrogant": Color("#c76a9a"),
+	&"bleeding_heart": Color("#d05a6a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

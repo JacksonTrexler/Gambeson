@@ -277,7 +277,7 @@ static func tell(from: Unit, to: Unit, b: Battle = null) -> int:
 
 # What `from` passes on of recall m to `to` (the user, 2026-12-08: "units with poor charisma share a lower level of their insights with others, if
 # any at all"): a copy told at less detail the poorer its charisma (Judgement.shares(): `share_drop` of detail per level short), nothing ({}) from the
-# very poor. A Sycophant tells of a force as weaker than it is (its count and condition, JudgementTuning.sycophant_skew less) unless `to`'s wisdom
+# very poor. A Sycophant tells of a force as weaker than it is (its count and condition, as much less as it tells a foe weaker: Perception.skew() told power) unless `to`'s wisdom
 # sees through it (Perception.sees_through(); needs the battle, for the turn). The one place a recall is said, for reach(), tell() and Scout.
 static func shared(b: Battle, from: Unit, to: Unit, m: Dictionary) -> Dictionary:
 	var drop := Judgement.shares(from)
@@ -286,7 +286,7 @@ static func shared(b: Battle, from: Unit, to: Unit, m: Dictionary) -> Dictionary
 	var out := m.duplicate()
 	out.detail = m.detail - drop * JudgementTuning.current().share_drop
 	if b != null and from.tempered(&"sycophant") and m.kind == FORCE and from != to and not Perception.sees_through(b, to, from, m.key):
-		var k := 1.0 - JudgementTuning.current().sycophant_skew
+		var k := Perception.skew(from, &"power", Perception.FOE, true)
 		out.count = maxi(1, roundi(m.count * k))
 		out.share = m.share * k
 	return out

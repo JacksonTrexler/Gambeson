@@ -90,7 +90,6 @@ func test_sycophant() -> void:
 	syc.afflict(effect("synergy", 1), 9)
 	sharp(syc)
 	v(3).strength = 16
-	var skew := JudgementTuning.current().sycophant_skew
 	var blind := effect("check", -40)  # a wisdom check it cannot win: the report stands
 	blind.checks = [&"wisdom"] as Array[StringName]
 	lead.afflict(blind, 9)
@@ -98,10 +97,13 @@ func test_sycophant() -> void:
 	ok(str_of.call(v(3)) == 16.0, "an honest partner: the foe as it is")
 	syc.bio = Bio.new()
 	syc.bio.behaviour = &"sycophant"
-	ok(str_of.call(v(3)) == roundf(16.0 * (1.0 - skew)), "a Sycophant's report: the foe weaker (%s)" % str_of.call(v(3)))
+	var weaker := Perception.skew(syc, &"power", Perception.FOE, true)
+	var boasts := Perception.skew(syc, &"power", Perception.ALLY, true)
+	ok(weaker < 1.0 and boasts > 1.0, "its tale is told by the one skew hook (%s foes, %s allies)" % [weaker, boasts])
+	ok(str_of.call(v(3)) == roundf(16.0 * weaker), "a Sycophant's report: the foe weaker (%s)" % str_of.call(v(3)))
 	sharp(lead)
 	var boast: float = str_of.call(syc)
-	ok(boast == roundf(syc.stat(&"strength") * (1.0 + skew)) and b.read(lead, syc).judged.stats[&"strength"] == boast, "and itself stronger (%s of %s), in the judged hexagon too" % [boast, syc.stat(&"strength")])
+	ok(boast == roundf(syc.stat(&"strength") * boasts) and b.read(lead, syc).judged.stats[&"strength"] == boast, "and itself stronger (%s of %s), in the judged hexagon too" % [boast, syc.stat(&"strength")])
 	lead.timed.erase(blind)
 	var keen := effect("check", 40)
 	keen.checks = [&"wisdom"] as Array[StringName]

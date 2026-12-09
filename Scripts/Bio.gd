@@ -24,6 +24,10 @@ extends Resource
 #               defiant (the user's name) inverts that guess: it goes for the foe its leader (else a near ally) would want least (AI._intent()), and for the
 #               enemy leaders it makes out and their followers; it is bold as the brave are and rolls trickery checks at advantage (Bio.edge());
 #               it is the worst of partners to keep (Bio.modifier(), Partners.control()), loyal the best.
+#               modest, insolent, arrogant and bleeding heart (the user's names) skew an estimate through the one hook (Perception.skew(),
+#               skew_read(); the numbers are TemperTuning.modifiers): modest over-reports its AP cost (what the forecast shows, and the AP it
+#               keeps back: Battle.can_afford(believed)); insolent reads other units' stats and Defense short; arrogant reads its own blows
+#               stronger; a bleeding heart reads its allies' HP lower.
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
 #   appearance  what it looks like at a glance (Soldier, Knight, Caster): who can't make out its class
@@ -39,7 +43,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant", &"defiant"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant", &"defiant", &"modest", &"insolent", &"arrogant", &"bleeding_heart"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
@@ -50,7 +54,9 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it",
 	&"opportunistic": "keeps out of reach, dashes in for a safe kill, bolder with age",
 	&"sycophant": "guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are",
-	&"defiant": "goes for what its leader (or a near ally) would not, and for enemy leaders and their guard; bold, and hard to see through"}
+	&"defiant": "goes for what its leader (or a near ally) would not, and for enemy leaders and their guard; bold, and hard to see through",
+	&"modest": "over-reports what its actions will cost in AP, and leaves some of it unspent", &"insolent": "underestimates other units: their strength, their armor",
+	&"arrogant": "overestimates itself: what its own blows will do", &"bleeding_heart": "sees its allies as more wounded than they are"}
 # Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.

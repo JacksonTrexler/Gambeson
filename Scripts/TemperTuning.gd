@@ -12,8 +12,21 @@ extends Resource
 # What a behaviour adds to or takes from a number a system asks of every unit (Bio.modifier(bio, kind)): the sum over the tempers a bio holds,
 # each scaled by its rank (steps.modifier). The user, 2026-12-08 (F161): "Behavior adds modifiers. Loyal being the highest bonus and defiant being
 # the highest penalty." control: the chance a partner does as its keeper bids (Partners.control()). Guesses.
+# w37 (the user, 2026-12-08: "Modest ... Insolent ... Arrogant ... Bleeding heart", and "over/under estimations have bearing on cost, outcome prediction"):
+# the kinds `<what>_<relation>` are the share an estimate is skewed (Perception.skew(), the one hook), `what` power (a unit's stats, the damage
+# it seems to deal), defense, wounds (its HP read as less), cost (the AP its own action seems to take), `relation` self, ally or foe of the one
+# judging; `told_` ones are what a unit tells its reader (Sycophant). Rank-scaled like the rest. All guesses; no temper's row names code.
 @export var modifiers: Dictionary = {
 	&"control": {&"loyal": 0.25, &"compliant": 0.15, &"coordinated": 0.1, &"sycophant": 0.1, &"vindictive": -0.1, &"opportunistic": -0.1, &"flippant": -0.1, &"defiant": -0.3},
+	&"cost_self": {&"modest": 0.2},
+	&"power_ally": {&"insolent": -0.15},
+	&"power_foe": {&"insolent": -0.15},
+	&"defense_ally": {&"insolent": -0.15},
+	&"defense_foe": {&"insolent": -0.15},
+	&"power_self": {&"arrogant": 0.15},
+	&"wounds_ally": {&"bleeding_heart": 0.25},
+	&"told_power_ally": {&"sycophant": 0.25},
+	&"told_power_foe": {&"sycophant": -0.25},
 }
 # What a behaviour gives a unit at advantage on a kind of check (Bio.edge(u, kind)): Defiant, on trickery (Battle.doubt()). The user (F161): "Defiant behaving units get advantage on trickery checks".
 @export var edges: Dictionary = {&"defiant": [&"trickery"]}

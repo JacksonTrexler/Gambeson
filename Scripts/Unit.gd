@@ -4384,7 +4384,8 @@ func can_afford(s: Skill, cut := 0.0) -> bool:
 
 # Whether it could still pay for s after walking `steps` movement first (which takes the cheapest walking pools'
 # AP, dex then the shared base: move_draw()).
-func can_afford_after(s: Skill, steps: float, cut := 0.0) -> bool:
+# `margin`: the factor its estimate of s's AP cost is over the true one (Perception.skew()); 1 is exact.
+func can_afford_after(s: Skill, steps: float, cut := 0.0, margin := 1.0) -> bool:
 	var fund: Variant = funding(s, cut)
 	if fund == null or steps > move_left() + 0.0001:
 		return false
@@ -4395,7 +4396,7 @@ func can_afford_after(s: Skill, steps: float, cut := 0.0) -> bool:
 		for k: StringName in draw:
 			if k == use or k == &"":
 				walk += draw[k]
-	return ap_for(use) - walk >= ap_cost(s, fund, cut) - 0.0001
+	return ap_for(use) - walk >= ap_cost(s, fund, cut) * margin - 0.0001
 
 
 # Pays a skill's AP and cost from its funding: one use of it (Exhaustion.used()). False (and nothing
