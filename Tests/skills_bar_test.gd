@@ -13,6 +13,16 @@ func test_segmented_bar() -> void:
 	var rs := sb.rects()
 	ok(rs.size() == 2 and is_equal_approx(rs[1].size.x, 2.0 * rs[0].size.x) and is_equal_approx(rs[1].end.x, 100.5), "segments share the width by max, and one holding nothing is left out (%s)" % [rs])
 	ok(sb.tooltip_text == "A 2/4\nB 1/8", "its tooltip lists what each holds: %s" % sb.tooltip_text)
+	# layers: the plain one at the left, the layered ones sharing the rest from one start; the bar as wide as plain + the longest layer
+	sb.set_segments([{id = &"base", color = Color.YELLOW, value = 2.0, max = 4.0}, {id = &"dex", color = Color.ORANGE, value = 1.0, max = 2.0, layer = true},
+			{id = &"wis", color = Color.BLUE, value = 1.0, max = 4.0, layer = true}], &"")
+	rs = sb.rects()
+	var dex := sb.lanes(1)
+	var wis := sb.lanes(2)
+	ok(is_equal_approx(rs[1].position.x, rs[2].position.x) and is_equal_approx(rs[2].end.x, 100.5) and is_equal_approx(rs[2].size.x, rs[0].size.x), "layers start together, and the bar ends where the longest does (base 4 + wis 4)")
+	ok(dex.size() == 1 and is_equal_approx(dex[0].size.y, 2.0) and wis.size() == 2 and is_equal_approx(wis[0].size.y, 2.0) and is_equal_approx(wis[1].size.y, 4.0) and wis[0].position.y > dex[0].position.y, "where both reach they split the height (dex above wis), where one reaches alone it takes it all: %s %s" % [dex, wis])
+	sb.set_segments(sb.segments, &"dex")
+	ok(is_equal_approx(sb.lanes(1)[0].size.y, 4.0), "the front takes the full height")
 	sb.free()
 
 
@@ -26,18 +36,22 @@ func test_ap_bar() -> void:
 	var bar: Dictionary = h.ap_bar(u)
 	ok(bar.segments.size() == 3 and bar.front == &"" and bar.segments.all(func(s: Dictionary): return s.drain == 0.0), "idle: three pools, none at the front, nothing draining")
 	ok(is_equal_approx(seg.call(&"skill").max + seg.call(&"base").max + seg.call(&"move").max, u.full_ap()), "and together they are all its AP")
+	ok(not seg.call(&"base").get("layer", false) and seg.call(&"move").layer and seg.call(&"skill").layer and bar.segments[0].id == &"base", "base AP stands at the left, dex and wis AP layered to its right")
 	var dex: float = split[&"move"][0]
 	h.hover_cell(Vector2i(4, 5))  # a walk of 2
 	var w: float = h.spend.get(&"move", 0.0)
 	ok(w > 0.0 and h.ap_bar(u).front == &"move", "planning a move: dex AP at the front")
 	ok(is_equal_approx(seg.call(&"move").drain, minf(w, dex)) and is_equal_approx(seg.call(&"base").drain, maxf(w - dex, 0.0) * MoveTuning.current().efficiency[&""]), "it drains dex AP first, then the shared base AP, which pays more a tile")
+	var unused: Array = h.ap_bar(u).segments.filter(func(s: Dictionary): return s.id == &"skill")
+	ok(unused[0].drain == 0.0, "a pool the walk won't draw on shows no drain")
 	h.hover_cell(Vector2i(5, 3))  # the foe, Strike armed
 	ok(h.spend.get(&"ap", 0.0) > 0.0 and h.ap_bar(u).front == &"skill", "aiming a skill: skill AP at the front")
+	ok(seg.call(&"move").drain == 0.0, "and dex AP, which it won't spend, shows none")
 	var rows: Array = h._card_info().rows.filter(func(r): return r[0] == "AP")
 	ok(rows.size() == 1 and rows[0].size() == 7 and rows[0][6].front == &"skill", "the card's AP row carries the bar")
 	h.hover_cell(Vector2i(-9999, -9999))
 	u.ap.append(AP.new(2.0, AP.CON))  # a unit with Con AP: its own whiteish segment, no part of the AP a skill can spend
-	ok(h.ap_bar(u).segments.size() == 4 and seg.call(AP.CON).color == ApTuning.current().con_color and seg.call(AP.CON).value == 2.0, "Con AP shows as a fourth segment")
+	ok(h.ap_bar(u).segments.size() == 4 and seg.call(AP.CON).color == ApTuning.current().con_color and seg.call(AP.CON).value == 2.0 and seg.call(AP.CON).layer, "Con AP shows as a fourth segment, a layer beside dex and wis")
 	h.free()
 
 

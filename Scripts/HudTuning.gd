@@ -8,6 +8,8 @@ extends Resource
 @export var ap_overlap := 0.25  # of its neighbour's width, how far the pool a use draws on fades its colour into the shared one (the user, 2026-12-08: "25%")
 @export var ap_soft := 0.5  # opacity of an AP pool that isn't at the front while another is
 @export var ap_shared := 0.8  # ...and of the one beside the front (the shared middle: base AP)
+@export var ap_border := 0.7  # opacity of the outline marking where a layer shorter than the longest of dex, wis and Con AP ends (the user, 2026-12-08: "a subtle border indicator")
+@export var ap_height := 6.0  # pixels tall the AP bar stands: two layers share it, so a little more than the plain 4
 @export var ap_skill := Color("#7cc4ff")  # skill AP: the card's blue as it was, soft
 @export var ap_base := Color("#f0e08c")  # base AP: a soft, light yellow
 @export var ap_dex := Color("#f2b274")  # dex AP: a soft, light orange
