@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/load_bearing.gd" id="b_load_bearing"]
+
+[sub_resource type="Resource" id="Behaviour_load_bearing"]
+script = ExtResource("b_load_bearing")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Load Bearing"
+glyph = "Lb"
+passive = true
+tags = Array[StringName]([&"specialist", &"con"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_load_bearing")])
+no_density = "its rank widens whom it covers, not how much: what its Con AP holds is Constitution AP's"

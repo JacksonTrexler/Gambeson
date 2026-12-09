@@ -36,6 +36,8 @@ func test_ap_bar() -> void:
 	var rows: Array = h._card_info().rows.filter(func(r): return r[0] == "AP")
 	ok(rows.size() == 1 and rows[0].size() == 7 and rows[0][6].front == &"skill", "the card's AP row carries the bar")
 	h.hover_cell(Vector2i(-9999, -9999))
+	u.ap.append(AP.new(2.0, AP.CON))  # a unit with Con AP: its own whiteish segment, no part of the AP a skill can spend
+	ok(h.ap_bar(u).segments.size() == 4 and seg.call(AP.CON).color == ApTuning.current().con_color and seg.call(AP.CON).value == 2.0, "Con AP shows as a fourth segment")
 	h.free()
 
 

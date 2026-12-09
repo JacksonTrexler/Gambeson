@@ -5,8 +5,8 @@ extends Resource
 # for in AP. The user, 2026-12-08: "would it be possible / difficult to phase out base movement as a concept? instead dex AP should be more
 # efficient for movement than base AP". Guesses until tuned in play.
 # AP a point of movement costs, by the pool paying it (AP.only: &"move" is dex AP, &"" the shared base AP). A pool with no entry can't
-# pay for walking (wis AP: &"skill"); cheaper pools pay first. Later pools (Con AP, Endurance Runner) join here.
-@export var efficiency: Dictionary[StringName, float] = {&"move": 1.0, &"": 1.5}
+# pay for walking (wis AP: &"skill"); cheaper pools pay first. Con AP (&"con") walks only for a unit whose movement_ap stat names it (Endurance Runner; Unit._walks()).
+@export var efficiency: Dictionary[StringName, float] = {&"move": 1.0, &"": 1.5, &"con": 1.25}
 @export var pace_norm := 5.0  # the `movement` stat (pace) that walks at the pools' own efficiency: a stat of 10 halves each step's AP, 2.5 doubles it, 0 can't walk (Haste, Soaked, Floaty act on it)
 
 static var _current: MoveTuning

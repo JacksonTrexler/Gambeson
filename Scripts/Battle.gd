@@ -607,6 +607,7 @@ func _listen(u: Unit) -> void:
 	u.paid.connect(_on_paid)
 	u.lost_skills.connect(_on_lost_skills)
 	u.being_healed.connect(_on_being_healed)
+	u.docking.connect(_on_docking)
 	u.recovered.connect(_on_recovered)
 	u.disabling.connect(_on_disabling)
 	u.forgetting.connect(_on_forgetting)
@@ -738,6 +739,19 @@ func _on_being_healed(u: Unit, got: Dictionary) -> void:
 					got.hp = h.healing(self, o, x.rank, u, was)
 					if got.hp < was:
 						passive(o, x.skill, was - got.hp, &"hp")
+
+
+# A penalty is about to take AP off u (Unit.docking): its allies' passives may take some into their Con AP (Behaviour.docking(): Load Bearing).
+func _on_docking(u: Unit, d: Dictionary) -> void:
+	for o: Unit in units.values():
+		if o != u and o.is_alive():
+			for x in o.on_passives:
+				for h in x.skill.behaviours:
+					if d.left > 0.0:
+						var was: float = d.left
+						d.left = h.docking(self, o, x.rank, u, was)
+						if d.left < was:
+							passive(o, x.skill, roundi(was - d.left), &"ap")
 
 
 func unit_at(c: Vector2i) -> Unit:

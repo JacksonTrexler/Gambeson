@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SkillRoot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="1_skillroot"]
+[ext_resource type="Script" path="res://Scripts/Branch.gd" id="2_branch"]
+[ext_resource type="Resource" path="res://Skills/constitution_ap.tres" id="s_constitution_ap"]
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="skill"]
+[ext_resource type="Resource" path="res://Skills/endurance_runner.tres" id="s_endurance_runner"]
+[ext_resource type="Resource" path="res://Skills/load_bearing.tres" id="s_load_bearing"]
+[ext_resource type="Resource" path="res://Skills/sprint.tres" id="s_sprint"]
+
+[sub_resource type="Resource" id="Branch_constitution_ap"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_constitution_ap")
+tier = 1
+
+[sub_resource type="Resource" id="Branch_sprint"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_sprint")
+tier = 2
+after = Array[ExtResource("skill")]([ExtResource("s_constitution_ap")])
+
+[sub_resource type="Resource" id="Branch_load_bearing"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_load_bearing")
+tier = 3
+after = Array[ExtResource("skill")]([ExtResource("s_constitution_ap")])
+
+[sub_resource type="Resource" id="Branch_endurance_runner"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_endurance_runner")
+tier = 3
+after = Array[ExtResource("skill")]([ExtResource("s_constitution_ap")])
+
+[resource]
+script = ExtResource("1_skillroot")
+name = "Athlete ??"
+tag = &"specialist"
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_constitution_ap"), SubResource("Branch_sprint"), SubResource("Branch_load_bearing"), SubResource("Branch_endurance_runner")])

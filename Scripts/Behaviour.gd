@@ -586,6 +586,12 @@ func healing(_b: Battle, _holder: Unit, _rank: int, _t: Unit, n: int) -> int:
 	return n
 
 
+# t, any unit (the holder too, past its own Con AP), is about to lose `left` AP to a penalty (Unit.dock_ap(), Battle._on_docking()): how much
+# of it t still loses (Load Bearing takes some into its holder's Con AP, for allies near).
+func docking(_b: Battle, _holder: Unit, _rank: int, _t: Unit, left: float) -> float:
+	return left
+
+
 # The Affinity a learned passive's holder has for s, a skill on tree t of a choice it picked, where
 # the choice alone gives it `a` (Unit.guest_affinity(); Illusionist: none of the guest penalty for
 # the first rank of its school's spells). Read off its slot, whether or not it's switched on.

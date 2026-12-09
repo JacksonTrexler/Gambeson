@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = "movement_ap"
+amount = 1.0
+tags = Array[StringName]([&"con"])
+
+[resource]
+script = ExtResource("1_skill")
+name = "Endurance Runner"
+glyph = "Er"
+passive = true
+tags = Array[StringName]([&"specialist", &"con"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+no_density = "its rank buys nothing more: Con AP walks or it does not, at the price Tuning/move.tres sets"

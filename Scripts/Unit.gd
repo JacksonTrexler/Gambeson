@@ -14,6 +14,7 @@ signal downed(u: Unit)  # it took mortal damage with a heart left: it gets up ag
 signal falling(u: Unit, hold: Dictionary)  # _landed(): it reached 0 HP; a listener may set hold.stay to hold it up there (Battle: Final Act)
 signal lost_skills(u: Unit, skills: Array[Skill])  # skills stopped being equipped (an item taken off, a slot lost, unequipped: _sync_granted(), _arrange(), bar_clear()): Battle ends a channel on one
 signal paid(u: Unit, s: Skill, wear: Exhaustion.Wear)  # pay_for(): one use of s, now counted in its exhaustion (Battle holds it open until its cast is over: Behaviour.wearing())
+signal docking(u: Unit, d: Dictionary)  # dock_ap(): d.left AP are about to come off it past its own Con AP; listeners may absorb some, lowering d.left (Battle: Behaviour.docking(): Load Bearing)
 signal disabling(u: Unit, d: Dictionary)  # disable(): d.skills are about to be switched off for d.turns by d.by (null: nobody); d.curse a curse's - listeners may change d.turns (Battle: Behaviour.disabling(): Coyote Charm, Coyote Scepter)
 signal forgetting(u: Unit, now: bool)  # sync_forgotten(): it lost its memories (now true: the forgotten stat came on it) or got them back (false) - whoever holds a unit's memories lets go and returns them (Battle: _on_forgetting())
 signal slaying(u: Unit, d: Dictionary)  # slay(): an instant death, with HP left; a listener may set d.defer to put it on borrowed time for that many rounds instead (Battle: Behaviour.slain(): an enchanted Coyote Charm)
@@ -4463,7 +4464,8 @@ func refresh() -> void:
 		form_turns -= 1
 		if form_turns <= 0:
 			unshape()
-	ap = _pools()
+	ap = _pools(false)
+	dock_ap(ap_penalty())  # what its stats take off its AP (Interdict) is a penalty like any other: Con AP first
 	_ap_start.assign(ap.map(func(p: AP): return p.amount))
 	_walk_ap.assign(ap.map(func(_p: AP): return 0.0))
 	moved = 0.0
@@ -4478,12 +4480,10 @@ func refresh() -> void:
 	winded()
 
 
-# Winded (the winded stat: Bludgeon): it loses that much AP - at once, if it has AP to lose, as its turn
+# Winded (the winded stat: Bludgeon, Sprint's debt): it loses that much AP (dock_ap()) - at once, if it has AP to lose, as its turn
 # opens otherwise.
 func winded() -> void:
-	var n := stat(&"winded")
-	if n > 0.0:
-		pay(minf(n, ap_for(&"")), &"")
+	dock_ap(stat(&"winded"))
 
 
 # How hard it worked this turn: &"rest" (idle(), holding no channel), &"light" (it only spent its
@@ -4661,23 +4661,75 @@ func giver_rank(r: Reserve) -> int:
 
 # What refresh() hands out: every pool together.
 func full_ap() -> float:
-	return _pools().reduce(func(sum: float, p: AP): return sum + p.amount, 0.0)
+	return _pools().reduce(func(sum: float, p: AP): return sum + (p.amount if _spendable(p) else 0.0), 0.0)
 
 
 # General, then dex (moving only), then wis (skills only); negative mods cut the general pool. Heavy
 # armor drags the dex and wis pools (armor_drag()); move_ap and skill_ap add to them (Aethendine,
 # Ignauldron, Invigorating Bracing).
 # Haste: ap adds that fraction to the general and wis pools, dex_ap to the dex pool.
-func _pools() -> Array[AP]:
+func _pools(penalised := true) -> Array[AP]:
 	var dex := mod(&"dexterity")
 	var wis := mod(&"wisdom")
 	var more := 1.0 + stat(&"ap")
 	var opening := stat(&"opening_ap") if turns_taken <= 1 else 0.0  # a Dagger, on its first turn
 	var moving := maxf(maxi(dex, 0) * (1.0 + stat(&"dex_ap")) - armor_drag(&"move") + stat(&"move_ap"), 0.0)
 	var casting := maxf(maxi(wis, 0) * more - armor_drag(&"skill") + stat(&"skill_ap"), 0.0)
-	var out: Array[AP] = [AP.new(maxf((BASE_AP + mini(dex, 0) + mini(wis, 0)) * (more + opening) + stat(&"base_ap"), 0.0)),
+	var out: Array[AP] = [AP.new(maxf((BASE_AP + mini(dex, 0) + mini(wis, 0)) * (more + opening) + maxf(stat(&"base_ap"), 0.0), 0.0)),
 			AP.new(moving, &"move"), AP.new(casting, &"skill")]
+	var con := stat(&"con_ap")
+	if con > 0.0:
+		var t := ApTuning.current()
+		out.append(AP.new(con * (t.con_flat + t.con_per_mod * maxi(mod(&"constitution"), 0)), AP.CON))
+	if penalised:  # what refresh() would dock (its own Con AP only: allies' Load Bearing isn't looked for here)
+		var lost := ap_penalty()
+		for p in out:
+			if p.only == AP.CON:
+				var took := minf(lost, p.amount)
+				p.amount -= took
+				lost -= took
+		out[0].amount = maxf(out[0].amount - lost, 0.0)
 	return out
+
+
+# What its stats take off its general AP each turn (a base_ap below 0: Interdict), docked as its turn opens (refresh()).
+func ap_penalty() -> float:
+	return maxf(-stat(&"base_ap"), 0.0)
+
+
+# THE AP penalty path: everything that takes AP off a unit by an effect, not by its spending it (Winded, Sprint's debt, Interdict's
+# base_ap) comes off through here. Its own Con AP takes it first, then others' (the docking signal: Load Bearing), and what's
+# left is the loss, from its general AP. Returns that loss.
+func dock_ap(n: float) -> float:
+	if n <= 0.0:
+		return 0.0
+	var d := {left = n - absorb_ap(n)}
+	if d.left > 0.0:
+		docking.emit(self, d)
+	var lost := minf(maxf(d.left, 0.0), ap_for(&""))
+	pay(lost, &"")
+	return lost
+
+
+# Its Con AP takes up to n of a penalty, and goes down by it: returns what it took.
+func absorb_ap(n: float) -> float:
+	var took := 0.0
+	for p in ap:
+		if p.only == AP.CON:
+			var t := minf(p.amount, n - took)
+			p.amount -= t
+			took += t
+	return took
+
+
+# Whether AP pool p can pay for anything it's asked (Con AP can't, but for walking with Endurance Runner: it is kept to take penalties).
+func _spendable(p: AP) -> bool:
+	return p.only != AP.CON or _walks(p)
+
+
+# Whether pool p may pay for walking: it has a price (MoveTuning.efficiency), and a pool beyond dex and base AP is one a stat opens (movement_ap, by its tags).
+func _walks(p: AP) -> bool:
+	return MoveTuning.current().efficiency.has(p.only) and (p.only in [&"", &"move"] or stat(&"movement_ap", [p.only] as Array[StringName]) > 0.0)
 
 
 # What armor takes off its dex (pool &"move") or wis (&"skill") AP each turn: heavy armor its rank less
@@ -4788,7 +4840,7 @@ func regain(n: float, pool := &"") -> float:
 
 
 func ap_left() -> float:
-	return ap.reduce(func(sum: float, p: AP): return sum + p.amount, 0.0)
+	return ap.reduce(func(sum: float, p: AP): return sum + (p.amount if _spendable(p) else 0.0), 0.0)
 
 
 # Its AP by what pays: {&"skill": [left, started with], &"": [...] (the general pool), &"move": [...]} - the unit card's segmented
@@ -4804,7 +4856,10 @@ func ap_split() -> Dictionary:
 
 # The share of its turn's AP it has left: 1 as its turn starts (or with none to spend), 0 spent.
 func ap_share() -> float:
-	var start: float = _ap_start.reduce(func(sum: float, a: float): return sum + a, 0.0)
+	var start := 0.0
+	for i in _ap_start.size():
+		if i >= ap.size() or _spendable(ap[i]):
+			start += _ap_start[i]
 	return clampf(ap_left() / start, 0.0, 1.0) if start > 0.0001 else 1.0
 
 
@@ -4827,7 +4882,7 @@ func move_price(p: AP, rate := -1.0) -> float:
 	var e: float = MoveTuning.current().efficiency.get(p.only, -1.0)
 	if rate < 0.0:
 		rate = move_rate()
-	return INF if e < 0.0 or rate < 0.0001 else e / rate
+	return INF if e < 0.0 or rate < 0.0001 or not _walks(p) else e / rate
 
 
 # The pools of `list` that can pay for walking, the cheapest first (dex AP, then the shared base).
@@ -4835,7 +4890,7 @@ func move_pools(list: Array[AP] = ap) -> Array[AP]:
 	var fx := MoveTuning.current().efficiency
 	var keyed := []
 	for i in list.size():
-		if fx.has(list[i].only):
+		if _walks(list[i]):
 			keyed.append([fx[list[i].only], i])
 	keyed.sort()
 	var out: Array[AP] = []
@@ -4853,7 +4908,7 @@ func tiles_for(list: Array[AP]) -> float:
 		return sum
 	for p in list:
 		var e: float = fx.get(p.only, -1.0)
-		if e >= 0.0 and p.amount > 0.0:
+		if e >= 0.0 and p.amount > 0.0 and _walks(p):
 			sum += p.amount * rate / e
 	return sum
 

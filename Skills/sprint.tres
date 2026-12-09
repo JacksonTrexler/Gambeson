@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/sprint.gd" id="b_sprint"]
+
+[sub_resource type="Resource" id="Behaviour_sprint"]
+script = ExtResource("b_sprint")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Sprint"
+glyph = "Sp"
+tags = Array[StringName]([&"specialist", &"dex", &"exhausting"])
+ap = 0.0
+cost = 2
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_sprint")])
+self_only = true
+hostile = false
+rolls = false

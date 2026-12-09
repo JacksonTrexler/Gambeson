@@ -21,7 +21,7 @@ func apply(c: Cast) -> void:
 	if not c.foe or not c.target.is_alive():
 		return
 	if c.target.faction == c.battle.turn:
-		c.target.pay(minf(c.impact_rank(), c.target.ap_for(&"")), &"")  # acting: at once
+		c.target.dock_ap(c.impact_rank())  # acting: at once (the AP penalty path)
 	else:
 		c.put(WINDED, 1)
 
