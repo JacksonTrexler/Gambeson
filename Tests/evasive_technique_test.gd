@@ -2,7 +2,7 @@ extends Test
 
 # Evade (Battle.evasion_for(), plan_evasion(), evade_moving(); docs/plans/w28-evade-core.md) through Evasive Technique
 # (Skills/evasive_technique.tres): a unit moves out of an area for a dex check, rungs easier by rank and harder by tile,
-# and what it walks past its movement is owed against its next turns'.
+# and the walk is paid in AP (no cap on tiles, nothing owed: docs/plans/w37-movement-ap.md).
 
 var evasive_technique: Skill = load("res://Skills/evasive_technique.tres")
 
@@ -20,7 +20,6 @@ func ready(r: int) -> void:
 	if r > 0:
 		v(1).learned.append(slot(evasive_technique, r)); v(1).sync_bar()
 	v(1).dexterity = 18
-	v(1).movement = 1
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(9, 3)})
 	v(1).refresh()
 
@@ -44,9 +43,9 @@ func test_evade() -> void:
 	var share := b.evade_moving(ev, &"trivial", 1)
 	ok(share >= 0.0 and (v(1).cell == ev.cell or share == 1.0), "it ends on that tile unless it was caught (%s)" % share)
 	ok(v(1).cell == from or not (v(1).cell in danger()), "and never in the area")
-	ok(is_equal_approx(v(1).move_owed, ev.cost - 1.0), "walking 2 on a movement of 1 owes the rest (%s)" % v(1).move_owed)
+	ok(is_equal_approx(v(1).moved, ev.cost) and ev.cost > 1.0, "walking 2 tiles: the walk's price is spent as movement, and paid in AP (%s)" % v(1).moved)
 	v(1).refresh()
-	ok(is_equal_approx(v(1).moved, ev.cost - 1.0) and v(1).move_left() < 1.0, "next turn starts that far spent (%s)" % v(1).moved)
+	ok(is_zero_approx(v(1).moved), "and nothing is owed: the next turn starts unspent (%s)" % v(1).moved)
 	ready(1)
 	ev = b.evasion_for(v(1), danger())
 	ok(not b.plan_evasion(ev), "rank I reaches 1 tile: still in the area, no Evade")

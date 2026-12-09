@@ -9,7 +9,7 @@ const MAX_TURNS := 100
 const SEEDS := 8
 const SOAK_SEEDS := 30
 const REPLAY_TURNS := 5
-const INVARIANTS: Array[String] = ["hp/energy in range", "moved within its movement", "AP never negative",
+const INVARIANTS: Array[String] = ["hp/energy in range", "a walk costs AP", "AP never negative",
 		"on the board iff alive", "board and positions agree", "over exactly when one faction is left",
 		"only the turn's faction moves"]
 
@@ -46,9 +46,6 @@ func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
 	var log: Array[String] = []
 	var broke := {}
 	var turns := 0
-	peak = {}
-	b.driven.connect(func(u: Unit, _by: Unit, _tags: Array[StringName], _went: int, _hit: bool):  # a shove or a pull walks it by force, and what that costs counts as moved: it may take it past its movement
-		peak[u] = maxf(peak.get(u, u.stat(&"movement")), u.moved))
 	while b.phase == Battle.Phase.TURNS and turns < max_turns:
 		for other in b.units.values():
 			if other.faction != b.turn:
@@ -69,18 +66,12 @@ func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
 	return result
 
 
-var peak := {}  # unit -> the most movement it has had since its moved count last reset (check())
-
-
 # Notes into `broke` the first time each invariant fails ("turn N, who").
 func check(broke: Dictionary, turn: int) -> void:
 	for u: Unit in b.get_node("Units").get_children():
-		# Movement is live (a tile's bonus left behind, a slow, a fall), so what it spent is held to the
-		# most it had since its count last reset, not to what it has now.
-		var mv := u.stat(&"movement")
-		peak[u] = mv if u.moved == 0.0 else maxf(peak.get(u, mv), mv)
+		# Walking is paid in AP alone (MoveTuning), no tile cap: what it has walked this turn took AP off its pools.
 		_note(broke, 0, turn, u.name, u.hp >= 0 and u.hp <= u.max_hp and u.energy >= 0 and u.energy <= u.max_energy)
-		_note(broke, 1, turn, u.name, u.moved <= peak[u] + 0.0001)
+		_note(broke, 1, turn, u.name, u.moved < 0.0001 or u.ap_left() < u.full_ap() - 0.0001)
 		_note(broke, 2, turn, u.name, u.ap.all(func(p: AP): return p.amount >= -0.0001))
 		_note(broke, 3, turn, u.name, u.is_alive() == (b.unit_at(u.cell) == u))
 	for c in b.units:

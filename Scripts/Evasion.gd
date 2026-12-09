@@ -17,7 +17,7 @@ var efficiency := 0.0  # each tile's price is divided by 1 + this (Blade Dance: 
 # set by plan_evasion():
 var cell := Vector2i.ZERO  # the untargeted tile it would reach
 var tiles := 0  # how far that is
-var cost := 0.0  # its move AP (and movement) price
+var cost := 0.0  # its movement price (Unit.walked() pays it in AP)
 
 
 # How many rungs easier (negative: harder) than the usual check its Evade is, with the tiles it has to cross.

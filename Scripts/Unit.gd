@@ -257,7 +257,7 @@ var plating: Dictionary[StringName, Item] = {}  # the armor worn in the slots it
 @export var intelligence := 5
 @export var wisdom := 5
 @export var charisma := 5
-@export var movement := 5  # movement points per turn
+@export var movement := 5  # its pace (MoveTuning.pace_norm: 5 walks at the pools' own efficiency); no cap on tiles, AP buys them (move_left())
 @export var reach := 0.0  # added to skill ranges; weapons and passives raise it
 @export var size := 3  # Medium, when the unit has no race
 
@@ -417,8 +417,7 @@ var stores: Dictionary[Reserve, int] = {}  # current amount of each reserve (bel
 var seals: Array[Seal] = []  # what is locked out of its pools (seal()); each lifts as its source is gone (locked())
 var gain_carry: Dictionary = {}  # pool_id() -> the fraction of a point a gain made in debt left over (_level_to())
 var ap: Array[AP] = []  # refilled at the start of each of this unit's faction turns
-var moved := 0.0  # movement spent this turn
-var move_owed := 0.0  # movement it overspent (Evade: Battle.evade_moving()) and still owes: its next turns' movement starts that far spent, which may leave it below 0 (refresh())
+var moved := 0.0  # movement points walked this turn (the AP they cost: walked())
 var steps := 0  # tiles walked this turn (still())
 var resting := false  # a rest skill was used this turn: it is committed to resting, and may neither walk nor use a skill that isn't a rest one (rest_blocks())
 var ground: Array[StringName] = []  # tags of the tile it stands on (Battle keeps this current)
@@ -4383,22 +4382,20 @@ func can_afford(s: Skill, cut := 0.0) -> bool:
 	return can_afford_after(s, 0.0, cut)
 
 
-# Whether it could still pay for s after walking `steps` movement first (which takes move-only AP,
-# then general AP the skill might have needed).
+# Whether it could still pay for s after walking `steps` movement first (which takes the cheapest walking pools'
+# AP, dex then the shared base: move_draw()).
 func can_afford_after(s: Skill, steps: float, cut := 0.0) -> bool:
 	var fund: Variant = funding(s, cut)
-	if fund == null:
+	if fund == null or steps > move_left() + 0.0001:
 		return false
-	var general := 0.0
-	var move_only := 0.0
-	for p in ap:
-		if p.only == &"":
-			general += p.amount
-		elif p.only == &"move":
-			move_only += p.amount
 	var use := s.pays_with if s.pays_with else &"skill"  # Meditate: movement first
-	var left := ap_for(use) - (steps if use == &"move" else maxf(steps - move_only, 0.0))
-	return general >= maxf(steps - move_only, 0.0) - 0.0001 and left >= ap_cost(s, fund, cut) - 0.0001
+	var walk := 0.0  # of the AP that walk takes, what skill AP for `use` would have been
+	if steps > 0.0:
+		var draw := move_draw(steps)
+		for k: StringName in draw:
+			if k == use or k == &"":
+				walk += draw[k]
+	return ap_for(use) - walk >= ap_cost(s, fund, cut) - 0.0001
 
 
 # Pays a skill's AP and cost from its funding: one use of it (Exhaustion.used()). False (and nothing
@@ -4469,8 +4466,7 @@ func refresh() -> void:
 	ap = _pools()
 	_ap_start.assign(ap.map(func(p: AP): return p.amount))
 	_walk_ap.assign(ap.map(func(_p: AP): return 0.0))
-	moved = move_owed  # (what it overspent evading, to pay off first)
-	move_owed = maxf(move_owed - maxf(stat(&"movement"), 0.0), 0.0)  # more than a turn's walking owed carries on
+	moved = 0.0
 	steps = 0
 	resting = false
 	exposed = 0
@@ -4572,12 +4568,12 @@ func wards(level: int, extra: int, began := -1) -> bool:
 	return (steps if began < 0 else began) + extra <= meander() and level <= meander()
 
 
-# Pays for walking n tiles that took `cost` movement (and as much move AP), counting them towards
+# Pays for walking n tiles that took `cost` movement (its AP: pay_move()), counting them towards
 # still(). Once it's walked further than standing still allows, what lasts until it moves ends (Hide).
-func walked(n: int, cost: float, compelled := false) -> void:
+func walked(n: int, cost: float) -> void:
 	var before := ap.map(func(p: AP): return p.amount)
-	moved += cost  # a Relay boost can take it below what it's walked
-	pay(minf(maxf(cost, 0.0), ap_for(&"move")) if compelled else maxf(cost, 0.0), &"move")  # compelled (fear): pays what it has, and goes anyway
+	moved += cost
+	pay_move(cost)  # a forced walk (fear) that its AP can't cover goes anyway, paying what it has
 	for i in mini(ap.size(), _walk_ap.size()):
 		_walk_ap[i] += before[i] - ap[i].amount
 	steps += n
@@ -4812,21 +4808,119 @@ func ap_share() -> float:
 	return clampf(ap_left() / start, 0.0, 1.0) if start > 0.0001 else 1.0
 
 
-# Walked on past its movement since `before` (its `moved` then): what's beyond what it had is owed against the next turn's
-# movement (move_owed; Evade).
-func owe_overage(before: float) -> void:
-	move_owed += maxf(moved - maxf(stat(&"movement"), before), 0.0)
-
-
-# Gains n tiles of movement this turn: n move AP, and n further than its movement allows (Move).
+# Gains n tiles of movement this turn: the dex AP that walks n plain tiles (Move).
 func stride(n: float) -> void:
-	ap.append(AP.new(n, &"move"))
-	moved -= n
+	var price := move_price(AP.new(0.0, &"move"))
+	if price < INF:
+		ap.append(AP.new(n * price, &"move"))
 
 
-# Movement it can still make this turn: what's left of its movement, as far as its AP allows.
+# --- Walking is paid in AP only (MoveTuning): move_left() is the one count of the tiles its pools buy, for the walk, the AI and the HUD.
+
+# How fast it walks against the norm: its pace (the movement stat: Haste, Soaked, Floaty) over MoveTuning.pace_norm. Each step's AP is divided by it.
+func move_rate() -> float:
+	return maxf(stat(&"movement"), 0.0) / MoveTuning.current().pace_norm
+
+
+# AP a point of movement costs from pool p: its efficiency (MoveTuning.efficiency) over move_rate(); INF where it can't pay (wis AP, or no pace).
+func move_price(p: AP, rate := -1.0) -> float:
+	var e: float = MoveTuning.current().efficiency.get(p.only, -1.0)
+	if rate < 0.0:
+		rate = move_rate()
+	return INF if e < 0.0 or rate < 0.0001 else e / rate
+
+
+# The pools of `list` that can pay for walking, the cheapest first (dex AP, then the shared base).
+func move_pools(list: Array[AP] = ap) -> Array[AP]:
+	var fx := MoveTuning.current().efficiency
+	var keyed := []
+	for i in list.size():
+		if fx.has(list[i].only):
+			keyed.append([fx[list[i].only], i])
+	keyed.sort()
+	var out: Array[AP] = []
+	for k in keyed:
+		out.append(list[k[1]])
+	return out
+
+
+# Movement points `list`'s pools buy: each pool's AP over what a point costs from it (the order they pay in makes no difference to the sum).
+func tiles_for(list: Array[AP]) -> float:
+	var fx := MoveTuning.current().efficiency
+	var rate := move_rate()
+	var sum := 0.0
+	if rate < 0.0001:
+		return sum
+	for p in list:
+		var e: float = fx.get(p.only, -1.0)
+		if e >= 0.0 and p.amount > 0.0:
+			sum += p.amount * rate / e
+	return sum
+
+
+# What it can still walk this turn, in movement points (a plain tile is 1): what its AP buys.
 func move_left() -> float:
-	return minf(stat(&"movement") - moved, ap_for(&"move"))
+	return tiles_for(ap)
+
+
+# What a turn's fresh pools would buy it (walk_range() of a unit that hasn't walked or acted): how far a planner reckons another unit walks.
+func walk_range() -> float:
+	var kept: Variant = held(&"walk_range")
+	if kept == null:
+		kept = tiles_for(_pools())
+		hold(&"walk_range", kept)
+	return kept
+
+
+# What a turn's base AP buys at pace `pace` (a read of a foe's movement stat): the tiles a planner guesses it walks.
+static func pace_range(pace: float) -> float:
+	var t := MoveTuning.current()
+	return BASE_AP / t.efficiency.get(&"", 1.0) * maxf(pace, 0.0) / t.pace_norm
+
+
+# Whether, after paying `cost` AP for `use` and gaining n tiles of movement (a stretch: Move), it could walk `gap` movement points and
+# then pay `blow` AP for `blow_use`: its pools tried on a copy, as the real ones would pay (AI._stretch()).
+func can_stretch(use: StringName, cost: float, n: float, gap: float, blow: float, blow_use: StringName) -> bool:
+	var real := ap
+	var copy: Array[AP] = []
+	for p in real:
+		copy.append(AP.new(p.amount, p.only))
+	ap = copy
+	var fits := pay(cost, use)
+	if fits:
+		stride(n)
+		fits = gap <= move_left() + 0.0001
+		if fits:
+			pay_move(gap)
+			fits = ap_for(blow_use) >= blow - 0.0001
+	ap = real
+	return fits
+
+
+# The AP that walking `mp` movement points takes from each kind of pool (AP.only -> AP), cheapest first; short where its pools run out.
+func move_draw(mp: float) -> Dictionary:
+	var out := {}
+	var rate := move_rate()
+	for p in move_pools():
+		var price := move_price(p, rate)
+		if mp <= 0.0 or price == INF:
+			continue
+		var take := minf(p.amount, mp * price)
+		out[p.only] = out.get(p.only, 0.0) + take
+		mp -= take / price
+	return out
+
+
+# Pays AP for walking `mp` movement points: the cheapest pools first, as far as they go.
+func pay_move(mp: float) -> void:
+	var rate := move_rate()
+	for p in move_pools():
+		var price := move_price(p, rate)
+		if mp <= 0.0 or price == INF:
+			continue
+		var take := minf(p.amount, mp * price)
+		p.amount -= take
+		mp -= take / price
 
 
 # AP available for a use (&"move" or &"skill").

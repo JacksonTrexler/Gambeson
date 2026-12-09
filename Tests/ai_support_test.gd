@@ -51,6 +51,7 @@ func test_energizes() -> void:
 	v(1).learned.append(slot(energize, 2)); v(1).sync_bar()
 	v(1).refresh()
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 6)})
+	v(1).ap = [AP.new(2.0, &"skill")] as Array[AP]  # its walk would take all its other AP now that nothing caps the tiles: only the pair Energize costs is spare
 	v(1).max_energy = 10
 	v(1).energy = 3
 	var log := AI.act(b, v(1))

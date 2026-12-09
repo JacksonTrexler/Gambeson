@@ -32,20 +32,22 @@ func test_line_shape() -> void:
 func test_terrain_costs() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
 	var p := b.travel(v(1), Vector2i(6, 2))
-	ok(p == cells([Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]), "bramble 1, leaving it 1 + 1, grass 1, shrine 1 = 5: stops before the rough")
-	ok(v(1).cell == Vector2i(5, 2) and v(1).moved == 5.0, "5 movement spent")
-	ok(v(1).ap[1].amount == 0 and v(1).ap[0].amount == 6, "5 AP: the dex (move-only) pool first, then 4 general")
-	ok(b.travel(v(1), Vector2i(5, 3)).is_empty(), "no movement left this turn")
+	ok(p == cells([Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]), "bramble 1, leaving it 1 + 1, grass 1, shrine 1, rough 2: nothing caps the tiles, AP buys all of them")
+	ok(v(1).cell == Vector2i(6, 2) and v(1).moved == 7.0, "7 movement spent")
+	ok(v(1).ap[1].amount == 0 and v(1).ap[0].amount == 1, "the dex (move-only) pool first, 1 AP a point; then 6 points from the base at 1.5 AP: 9 of its 10")
+	ok(is_equal_approx(v(1).move_left(), 1.0 / 1.5), "the 1 AP left buys 2/3 of a tile")
+	v(1).pay(v(1).ap_for(&"move"), &"move")
+	ok(b.travel(v(1), Vector2i(5, 3)).is_empty(), "no AP left: no movement left this turn")
 	stage(nemes, {v(3): Vector2i(5, 1)})
 	ok(b.travel(v(3), Vector2i(8, 1)) == cells([Vector2i(6, 1), Vector2i(7, 1), Vector2i(8, 1)]), "rough 2 + rough 2 + grass 1")
 
 
 func test_squeeze() -> void:
 	stage(lancin, {v(1): Vector2i(5, 1)})
-	v(1).moved = 4.0
-	ok(b.travel(v(1), Vector2i(6, 1)) == cells([Vector2i(6, 1)]) and v(1).moved == 5.0, "1 left for rough (2): lucky rounds 0.5 up and squeezes in")
+	tiles_left(v(1), 1.0)
+	ok(b.travel(v(1), Vector2i(6, 1)) == cells([Vector2i(6, 1)]) and v(1).moved == 1.0 and v(1).ap_for(&"move") < 0.0001, "1 tile of AP left for rough (2): lucky rounds 0.5 up and squeezes in, paying what it had")
 	stage(nemes, {v(3): Vector2i(5, 1)})
-	v(3).moved = 4.0
+	tiles_left(v(3), 1.0)
 	ok(b.travel(v(3), Vector2i(6, 1)).is_empty(), "luck 0: standard, stops short")
 	v(3).afflict(hex.effects[0], 3)
 	ok(b.travel(v(3), Vector2i(6, 1)).is_empty(), "unlucky: stops short too")
@@ -53,13 +55,13 @@ func test_squeeze() -> void:
 
 func test_trap() -> void:
 	stage(lancin, {v(1): Vector2i(4, 4)})
-	v(1).moved = 4.5
+	tiles_left(v(1), 0.5)
 	ok(b.travel(v(1), Vector2i(5, 4)).is_empty(), "lucky won't squeeze onto a hidden trap")
 	stage(lancin, {v(1): Vector2i(4, 3)})
-	v(1).moved = 4.5
+	tiles_left(v(1), 0.5)
 	ok(b.travel(v(1), Vector2i(5, 3)) == cells([Vector2i(5, 3)]), "...but squeezes onto plain grass")
 	stage(nemes, {v(3): Vector2i(4, 4)})
-	v(3).moved = 4.5
+	tiles_left(v(3), 0.5)
 	ok(b.travel(v(3), Vector2i(5, 4)).is_empty(), "luck 0 stops short")
 	v(3).afflict(hex.effects[0], 3)
 	ok(b.travel(v(3), Vector2i(5, 4)) == cells([Vector2i(5, 4)]), "unlucky stumbles onto it")
@@ -85,9 +87,33 @@ func test_tie_luck() -> void:
 func test_ap_limits() -> void:
 	stage(lancin, {v(1): Vector2i(0, 7)})
 	v(1).pay(9, &"skill")  # wis 1 + general 8
-	ok(is_equal_approx(v(1).ap_for(&"move"), 3.0), "3 AP left that can move (dex 1 + general 2)")
-	ok(b.travel(v(1), Vector2i(9, 7)).size() == 3 and v(1).cell == Vector2i(3, 7), "AP caps the move at 3 tiles")
-	ok(v(1).ap_for(&"move") == 0.0, "spent")
+	ok(is_equal_approx(v(1).ap_for(&"move"), 3.0) and is_equal_approx(v(1).move_left(), 1.0 + 2.0 / 1.5), "3 AP left that can move (dex 1 + general 2): 1 tile at 1 AP, then 1 1/3 at 1.5")
+	ok(b.travel(v(1), Vector2i(9, 7)).size() == 3 and v(1).cell == Vector2i(3, 7) and v(1).ap_for(&"move") < 0.0001, "AP caps the move at 3 tiles: two, then the last half point squeezed into a third (a lucky unit rounds the fraction up)")
+	stage(nemes, {v(3): Vector2i(0, 7)})
+	v(3).pay(9, &"skill")
+	ok(b.travel(v(3), Vector2i(9, 7)).size() == 2 and is_equal_approx(v(3).ap_for(&"move"), 0.5) and is_equal_approx(v(3).move_left(), 1.0 / 3.0), "luck 0: two tiles, and its last half point of AP buys a third of one")
+
+
+# The one count of tiles AP buys (Unit.move_left(), MoveTuning): dex AP a point each, the base 1.5, all over the pace (the movement stat
+# against its norm); what the walk, the HUD's reach and the AI's reach and afford-checks (can_afford_after()) all read, and a planner's
+# walk_range() is the same count of a whole turn's pools.
+func test_tiles_affordable() -> void:
+	stage(lancin, {v(1): Vector2i(0, 7)})
+	v(1).refresh()
+	ok(is_equal_approx(v(1).move_left(), 1.0 + 10.0 / 1.5) and is_equal_approx(v(1).walk_range(), v(1).move_left()), "dex 1 AP at 1 a tile, base 10 at 1.5: 7 2/3, whole turn's the same")
+	ok(v(1).can_afford_after(strike, 2.0) and not v(1).can_afford_after(strike, v(1).move_left()), "the walk and the blow share the pools: 2 tiles leave AP for a Strike, every tile does not")
+	var hasten := effect("movement", 5.0)  # a pace of 10: every step half the AP
+	v(1).afflict(hasten, 3)
+	ok(is_equal_approx(v(1).move_left(), 2.0 * (1.0 + 10.0 / 1.5)), "a pace of 10: twice the tiles from the same AP")
+	v(1).timed.erase(hasten)
+	v(1).afflict(effect("movement", -5.0), 3)
+	ok(v(1).move_left() == 0.0 and b.travel(v(1), Vector2i(5, 7)).is_empty(), "a pace of 0: no tile at any price")
+	v(1).timed.clear()
+	var before := v(1).ap_for(&"move")
+	var draw := v(1).move_draw(4.0)
+	b.travel(v(1), Vector2i(4, 7))
+	ok(is_equal_approx(before - v(1).ap_for(&"move"), draw.get(&"move", 0.0) + draw.get(&"", 0.0)) and is_equal_approx(draw[&"move"], 1.0) and is_equal_approx(draw[&""], 4.5), "4 tiles: the plan said 1 AP of dex and 4.5 of base, and the walk spent exactly that")
+	ok(is_equal_approx(v(1).walk_range(), 1.0 + 10.0 / 1.5), "walk_range() is a whole turn's, not what's left")
 
 
 func test_blockers() -> void:
@@ -123,5 +149,6 @@ func test_moving_through() -> void:
 	v(1).learned.append(slot(load("res://Skills/relay.tres"))); v(1).sync_bar()
 	ok(is_equal_approx(b.pass_cost(v(1), v(2)), 3 * (1 - 1.5 - 0.1 - 0.1)), "with Relay it can go below 0")
 	stage(lancin, {v(1): Vector2i(0, 3), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
-	ok(b.travel(v(1), Vector2i(2, 3)).size() == 2 and v(1).moved < 0.0 and v(1).move_left() > v(1).stat(&"movement"),
-			"a boost: it's further to go than it started with")
+	var before := v(1).move_left()
+	ok(b.travel(v(1), Vector2i(2, 3)).size() == 2 and v(1).moved < 0.0 and is_equal_approx(v(1).move_left(), before),
+			"a boost: a walk that costs less than nothing takes no AP (and gives none back)")

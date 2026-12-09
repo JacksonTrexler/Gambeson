@@ -291,7 +291,7 @@ func test_power_hungry() -> void:
 	v(2).faction = others
 	v(2).energy = v(2).max_energy
 	var e2 := v(2).energy
-	var s := spawn(starman, starmen, Vector2i(7, 5))
+	var s := spawn(starman, starmen, Vector2i(9, 5))  # (a tile of walking costs this Floaty-halved starman 3 AP: from (7, 5) its AP bought it a 2 tile walk, short of the neutral, and no jump brought it nearer)
 	s.energy = 10
 	s.refresh()
 	AI.act(b, s)
@@ -335,6 +335,8 @@ func test_floaty_no_stall() -> void:
 		for s in men:
 			if not s.is_alive():
 				continue
+			if not [v(1), v(2), v(3), v(4)].any(func(u: Unit): return u.is_alive()):
+				break  # every villager has fallen (starmen reach them sooner now that AP buys every tile): nobody left to stall against
 			b.phase = Battle.Phase.TURNS  # a villager's fall ends the battle (one side left): the sim goes on
 			b.turn = starmen
 			s.refresh()
@@ -354,6 +356,8 @@ func test_floaty_no_stall() -> void:
 			idle[s] = 0 if did or not free else idle.get(s, 0) + 1
 			worst = maxi(worst, idle[s])
 			ok(idle[s] < 3, "round %d: %s (Floaty) stalled at %s for %d turns" % [round, s.name, s.cell, idle[s]])
+		if not [v(1), v(2), v(3), v(4)].any(func(u: Unit): return u.is_alive()):
+			break
 		b.phase = Battle.Phase.TURNS
 		b.turn = lancin
 		for u: Unit in [v(1), v(2), v(3), v(4)]:

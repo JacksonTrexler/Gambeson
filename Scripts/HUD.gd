@@ -3583,7 +3583,7 @@ func _info(u: Unit) -> Dictionary:
 			rows.append(["OC", "+%d" % u.overcharge, null, Unit.OVERCHARGE_COLOR])
 		rows.append(["RE", "%d/%d" % [u.endurance, u.endurance_max()], null, FOE if u.endurance <= 0 else MUTED])  # Recovery Endurance
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), u.stat(&"movement"), MOVE_COLOR])
+		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 		rows.append(["DF", _defense_line(u), null, MOVE_COLOR])
 		info.rows = rows
 		info.judged = Judgement.own(u).card()
@@ -3659,7 +3659,7 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["PW" if u.powered() else "EN", r.energy, null, Unit.POWER_COLOR if u.powered() else Unit.ENERGY_COLOR])
 	if known(u) and command.can_order(u):  # what it has left to follow orders with
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), u.stat(&"movement"), MOVE_COLOR])
+		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 	if r.net >= 0:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
@@ -3722,7 +3722,10 @@ func ap_bar(u: Unit) -> Dictionary:
 	var split := u.ap_split()
 	var cut := {&"skill": 0.0, &"": 0.0, &"move": 0.0}
 	if u == selected and not spend.is_empty():
-		var uses := [[spend_skill.pays_with if spend_skill and spend_skill.pays_with else &"skill", spend.get(&"ap", 0.0)], [&"move", spend.get(&"move", 0.0)]]
+		var uses := [[spend_skill.pays_with if spend_skill and spend_skill.pays_with else &"skill", spend.get(&"ap", 0.0)]]
+		var walk := u.move_draw(spend.get(&"move", 0.0))  # a walk's tiles cost AP by the pool paying them: dex first, then base (Unit.move_draw())
+		for k: StringName in walk:
+			uses.append([k, walk[k]])
 		var shared: float = split[&""][0]
 		for use: Array in uses:
 			var own := minf(use[1], split[use[0]][0] if use[0] in split else 0.0)

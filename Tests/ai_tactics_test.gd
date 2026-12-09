@@ -166,6 +166,7 @@ func test_resuscitate_before_heal() -> void:
 func enmitied(near: Vector2i) -> Unit:
 	v(3).learned.append(slot(enmity, 2)); v(3).sync_bar()
 	stage(lancin, {v(1): near, v(3): Vector2i(1, 1)})
+	v(3).movement = 3  # a pace of 3: its AP buys it 4 3/5 tiles (reach 6, what a movement of 5 gave before AP bought every tile)
 	v(3).refresh()
 	v(1).refresh()
 	v(3).damage(999)
@@ -176,7 +177,7 @@ func enmitied(near: Vector2i) -> Unit:
 func test_starves_enmity() -> void:
 	var g := enmitied(Vector2i(3, 3))
 	v(1).strength = 0
-	var reach := ceili(g.stat(&"movement")) + 1
+	var reach := ceili(g.walk_range()) + 1
 	b.move(v(1), Vector2i(8, 6))
 	ok(Command.tiles(v(1).cell, g.cell) > reach, "set well out of its reach (%d tiles, its reach %d)" % [Command.tiles(v(1).cell, g.cell), reach])
 	var at := v(1).cell
@@ -201,7 +202,7 @@ func test_starving_keeps_room_to_retreat() -> void:
 	v(1).strength = 0
 	var from: Array[Vector2i] = [g.cell]
 	var gap := func(c: Vector2i) -> int: return Command.tiles(g.cell, c)
-	var reach := ceili(g.stat(&"movement")) + 1
+	var reach := ceili(g.walk_range()) + 1
 	var far := AI._retreat(b, v(1), from)
 	var wise := AI._retreat(b, v(1), from, reach + 1)
 	ok(gap.call(wise) > reach, "out of its reach (%s, %d tiles, its reach %d)" % [wise, gap.call(wise), reach])
@@ -222,7 +223,7 @@ func test_retreat_leaves_an_allys_tile() -> void:
 	var g := enmitied(Vector2i(5, 3))
 	v(1).strength = 0
 	var from: Array[Vector2i] = [g.cell]
-	var safe := ceili(g.stat(&"movement")) + 2
+	var safe := ceili(g.walk_range()) + 2
 	var alone := AI._retreat(b, v(1), from, safe)
 	var theirs := Vector2i(-1, -1)
 	for c in b.cells_near(v(1).cell, 3):  # an ally standing where its own retreat is that same tile
@@ -237,7 +238,7 @@ func test_retreat_leaves_an_allys_tile() -> void:
 	var shared := AI._retreat(b, v(1), from, safe)
 	ok(shared != alone and mini(gap.call(shared), safe) == mini(gap.call(alone), safe) and AI._room(b, v(1), shared, gap) == AI._room(b, v(1), alone, gap),
 			"it takes another as good (%s for %s: gap %d, room %d)" % [shared, alone, gap.call(shared), AI._room(b, v(1), shared, gap)])
-	v(2).moved = v(2).stat(&"movement")
+	v(2).walked(1, 1.0)
 	ok(AI._retreat(b, v(1), from, safe) == alone, "an ally that has already moved claims nothing")
 
 
@@ -613,6 +614,7 @@ func test_dreads_a_cc() -> void:
 	var stun := sk("stun")
 	v(4).learned.append(slot(stun, 2)); v(4).sync_bar()
 	stage(lancin, {v(1): Vector2i(4, 6), v(3): Vector2i(7, 3), v(4): Vector2i(0, 3)})
+	v(4).movement = 3  # a pace of 3: 4 3/5 tiles from a turn's AP, the reach of 5 a movement of 5 had before AP bought every tile
 	soak(v(1), 500)
 	soak(v(3), 500)
 	v(4).refresh()
@@ -843,7 +845,7 @@ func test_approach_weighs_opportunist() -> void:
 	ok(AI._strikers(b, v(1), v(3).cell, 2, AI.reads_from({v(3): reads[v(3)], siren: b.read(v(1), siren)})).is_empty(), "an ally's reaction is none to weigh")
 	# the other walks: backing off and lining up end beside her reaction too
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 9)})
-	v(1).moved = v(1).stat(&"movement") - 2.0  # two tiles of walk left: the furthest it can get from v(3) is a row beside her
+	tiles_left(v(1), 2.0)  # two tiles of walk left: the furthest it can get from v(3) is a row beside her
 	siren.faction = nemes
 	var from: Array[Vector2i] = [v(3).cell]
 	var wide := AI.reads_from({v(3): b.read(v(1), v(3)), siren: b.read(v(1), siren)})
@@ -1002,6 +1004,7 @@ func test_crowd_shortcuts() -> void:
 	var f := v(3)
 	var a := v(2)
 	stage(lancin, {o: Vector2i(0, 4), f: Vector2i(9, 4), a: Vector2i(9, 7)})  # the test map is 10 x 8: 9 tiles is past its 5 and APPROACH_FAR
+	tiles_left(o, 5.0)  # (5 tiles of AP: it would walk 7 2/3 on a whole turn's)
 	var reads := AI._reads(b, o, AI._reach(b, o) + 1.0)
 	ok(f in reads and a not in reads, "a foe is always read, an ally past its reach is not")
 	ok(a in AI._reads(b, o) and a in AI._reads(b, o, 99.0), "a full read (or a long reach) takes every unit")
@@ -1135,7 +1138,7 @@ func test_groups() -> void:
 	SwarmTuning.current().strike_plan = false  # the group's aim is the full turn's rule; a herd's strike shortcut (test_squad_shortcuts) would take the pick instead
 	var h := herd_of(nemes, 5)
 	for u in h:
-		u.movement = 6
+		u.movement = 9  # a pace of 9: a tile costs 5/6 AP, so a walk of 6 leaves AP for the blow (at 6 it was 1 1/4 a tile and left none: the walk is paid in AP now)
 	stage(nemes, {h[0]: Vector2i(8, 1), h[1]: Vector2i(8, 4), h[2]: Vector2i(8, 5), h[3]: Vector2i(8, 6), h[4]: Vector2i(8, 7), v(1): Vector2i(6, 0), v(2): Vector2i(5, 6)})
 	for t in [v(1), v(2)]:
 		t.max_hp = 300

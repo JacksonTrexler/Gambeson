@@ -41,6 +41,8 @@ func test_boldness() -> void:
 func test_opportunist_turns() -> void:
 	var d := dog(Vector2i(9, 3))
 	stage(nemes, {d: Vector2i(9, 3), v(1): Vector2i(1, 3)})
+	v(1).movement = 3  # a pace of 3: a turn's AP buys 4 3/5 tiles, a reach of 6 as a movement of 5 gave before AP bought every tile (the dog keeps out of it on this small map)
+	v(2).movement = 3
 	sharp(d)
 	soak(v(1), 300)
 	var was := v(1).hp
@@ -49,7 +51,7 @@ func test_opportunist_turns() -> void:
 	d.cell = Vector2i(9, 3)
 	stage(nemes, {d: Vector2i(4, 3), v(1): Vector2i(1, 3)})
 	AI.act(b, d)
-	ok(Command.tiles(d.cell, v(1).cell) > ceili(v(1).stat(&"movement")) + 1, "inside a foe's reach it backs off beyond it (%s)" % d.cell)
+	ok(Command.tiles(d.cell, v(1).cell) > ceili(v(1).walk_range()) + 1, "inside a foe's reach it backs off beyond it (%s)" % d.cell)
 	v(1).hp = 1
 	stage(nemes, {d: Vector2i(5, 3), v(1): Vector2i(3, 3), v(2): Vector2i(3, 4)})
 	AI.act(b, d)

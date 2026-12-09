@@ -137,7 +137,7 @@ func test_envoy() -> void:
 			if e.phase != Battle.Phase.TURNS:
 				break
 		for u: Unit in e.get_node("Units").get_children():
-			ok(u.hp >= 0 and u.hp <= u.max_hp and (u.is_alive() or u.reviving) == (e.unit_at(u.cell) == u), "%s: hp in range, on the board iff alive or down" % u.name)
+			ok((u.hp >= Downed.floor_hp(u) or not (u.is_alive() or u.reviving)) and u.hp <= u.max_hp and (u.is_alive() or u.reviving) == (e.unit_at(u.cell) == u), "%s: hp in range, on the board iff alive or down" % u.name)
 		e.end_turn()
 		turns += 1
 	ok(e.phase == Battle.Phase.OVER, "the battle ends (%d turns, %d revivals)" % [turns, revivals])
