@@ -153,7 +153,7 @@ class Applied:
 @export var vibe := ""  # the impression it gives off ("Smouldering", "Reeking")
 @export var aura := 0  # -2 ominous .. +2 benevolent
 # How its AI acts beyond the usual: craven (won't advance without an ally it reads as higher-level
-# near: AI.CRAVEN_REACH); lure (serene and still until unmasked, singing, drowning and raking what comes into reach: AI._ambush()).
+# near: SwarmTuning.craven_reach, AI._craven()); lure (serene and still until unmasked, singing, drowning and raking what comes into reach: AI._ambush()).
 @export var behaviour := &""
 # Whom it heals first (AI._heal()): benevolent (the default: those most in need), pragmatic (its MVPs,
 # by the level it reads, when a heal wouldn't go to waste) or loyal (its party first).

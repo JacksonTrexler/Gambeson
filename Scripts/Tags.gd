@@ -179,6 +179,11 @@ const COLOR := {
 	&"sycophant": Color("#d09ab8"),
 	&"weeds": Color("#7aa845"),
 	&"foliage": Color("#4f8a3c"),
+
+	&"defiant": Color("#c75a4a"),
+
+	&"general": Color("#d4af37"),
+	&"commander": Color("#c9a24a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

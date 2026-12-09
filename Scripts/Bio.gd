@@ -18,9 +18,12 @@ extends Resource
 #               (or keeper) goes for and whoever last struck it, and keeps up with it (AI._orders());
 #               opportunistic keeps just out of its foes' reach and dashes in to strike only when a kill looks safe, bolder the longer
 #               it has lived (Tuning/temper.tres, AI._opportunist()); it also grants a Curious persona and trickery (GRANTS, Unit.stat()).
-#               sycophant (the user's name) guesses whom its leader, else the nearest ally, would go for and wants them too (AI._flatter()),
+#               sycophant (the user's name) guesses whom its leader, else the nearest ally, would go for and wants them too (AI._intent()),
 #               and when its leader reads through it, reports allies and itself more capable than they are and foes less (Perception.report());
 #               the leader's wisdom check sees through it (Tuning/judgement.tres).
+#               defiant (the user's name) inverts that guess: it goes for the foe its leader (else a near ally) would want least (AI._intent()), and for the
+#               enemy leaders it makes out and their followers; it is bold as the brave are and rolls trickery checks at advantage (Bio.edge());
+#               it is the worst of partners to keep (Bio.modifier(), Partners.control()), loyal the best.
 #   also        further behaviours beside `behaviour`, each as it would add to that one (Unit.tempered(): a Starman is
 #               flippant, and vindictive and power hungry besides)
 #   appearance  what it looks like at a glance (Soldier, Knight, Caster): who can't make out its class
@@ -36,7 +39,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant", &"defiant"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
@@ -46,7 +49,8 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"compliant": "goes for whom its leader goes for", &"hungry": "feeds on what its blows give back",
 	&"coordinated": "goes for whom its partner goes for, else follows closely", &"loyal": "follows its leader, goes for whom it goes for and whoever strikes it",
 	&"opportunistic": "keeps out of reach, dashes in for a safe kill, bolder with age",
-	&"sycophant": "guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are"}
+	&"sycophant": "guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are",
+	&"defiant": "goes for what its leader (or a near ally) would not, and for enemy leaders and their guard; bold, and hard to see through"}
 # Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.
@@ -110,6 +114,34 @@ static func tuning() -> TemperTuning:
 static func param(b: Bio, t: StringName, key: StringName, base: float) -> float:
 	var rank: int = b.ranks.get(t, 1) if b else 1
 	return maxf(base * (1.0 + tuning().steps.get(key, 0.0) * (rank - 1)), 0.0)
+
+
+# Every temper a bio holds, by its own character: its lead behaviour and those it adds (not the moment's Unit.temper()).
+static func held(b: Bio) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if b != null:
+		if b.behaviour != &"":
+			out.append(b.behaviour)
+		out.append_array(b.also)
+	return out
+
+
+# What b's tempers add up to for `kind` (tuning().modifiers: control, ...), each scaled by its own rank as param() does, signs kept.
+static func modifier(b: Bio, kind: StringName) -> float:
+	var table: Dictionary = tuning().modifiers.get(kind, {})
+	var sum := 0.0
+	for t in held(b):
+		var v: float = table.get(t, 0.0)
+		sum += signf(v) * param(b, t, &"modifier", absf(v))
+	return sum
+
+
+# Advantage (1) on a kind of check (tuning().edges: trickery) by what u's temper or bio gives it, else 0.
+static func edge(u: Unit, kind: StringName) -> int:
+	for t: StringName in tuning().edges:
+		if kind in tuning().edges[t] and u.tempered(t):
+			return 1
+	return 0
 
 
 # A copy of b (a scene's bio is shared among its units; null: a fresh one) with tweak t on it: a behaviour is its lead temper if it

@@ -24,6 +24,7 @@ rank = 3
 nick = "Reach Paladin ??"
 faction = ExtResource("2_olent")
 role = ExtResource("3_paladin")
+tags = Array[StringName]([&"general"])
 level = 12
 look = ExtResource("4_reachpaladin")
 bio = SubResource("Bio_reach_paladin")

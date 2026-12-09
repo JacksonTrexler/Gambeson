@@ -17,7 +17,10 @@ extends Resource
 @export var sycophant_skew := 0.25  # the share a Sycophant's report puts on an ally's (and its own) stats, and takes off a foe's
 @export var sycophant_dc := &"standard"  # the rung of the wisdom check that lets a reader see through the report (Perception.report())
 @export var sycophant_want := 4.0  # how much more a Sycophant wants the foe it guesses its leader (or a near ally) would go for: as AI.ORDERED
-@export var sycophant_near := 6  # tiles within which a Sycophant guesses what a nearby ally would go for (AI._flatter())
+@export var sycophant_near := 6  # tiles within which a Sycophant guesses what a nearby ally would go for (AI._intent())
+
+@export var defiant_want := 4.0  # how much more a Defiant wants the foe its leader (or a near ally) would want least, and each enemy leader it makes out (AI._intent()): as AI.ORDERED
+@export var defiant_guard := 0.5  # the share of that want an enemy leader's followers carry: what the leader least wants hurt
 
 static var _current: JudgementTuning
 

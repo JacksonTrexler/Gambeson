@@ -3,18 +3,11 @@
 [ext_resource type="Script" path="res://Scripts/Army.gd" id="1_army"]
 [ext_resource type="Resource" path="res://Armies/focus_martial.tres" id="f_focus"]
 [ext_resource type="Resource" path="res://Factions/olent.tres" id="f_olent"]
-[ext_resource type="PackedScene" path="res://Scenes/reach_paladin.tscn" id="u_reach_paladin"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_knight.tscn" id="u_olent_knight"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_spearman.tscn" id="u_olent_spearman"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_shieldbearer.tscn" id="u_olent_shieldbearer"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_archer.tscn" id="u_olent_archer"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_scout.tscn" id="u_olent_scout"]
 
 [resource]
 script = ExtResource("1_army")
 name = "Reach Defenders"
 focus = ExtResource("f_focus")
 faction = ExtResource("f_olent")
-general = ExtResource("u_reach_paladin")
-commanders = Array[PackedScene]([ExtResource("u_olent_knight")])
-troops = Array[PackedScene]([ExtResource("u_olent_spearman"), ExtResource("u_olent_shieldbearer"), ExtResource("u_olent_knight"), ExtResource("u_olent_archer"), ExtResource("u_olent_scout")])
+lead_kinds = Array[StringName]([&"martial", &"hybrid"])
+outside_kinds = Array[StringName]([&"ranged", &"specialist"])

@@ -23,6 +23,7 @@ rank = 1
 nick = "Olent Mage ??"
 faction = ExtResource("2_olent")
 role = ExtResource("3_mage")
+tags = Array[StringName]([&"commander"])
 level = 3
 look = ExtResource("4_olentmage")
 bio = SubResource("Bio_olent_mage")

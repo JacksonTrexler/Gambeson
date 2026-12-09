@@ -173,6 +173,22 @@ func test_temper_rank() -> void:
 	ok(Bio.param(x, &"power_hungry", &"feed", AI.FEED) < AI.FEED and Bio.param(x, &"vindictive", &"grudge", AI.GRUDGE) > AI.GRUDGE, "rank 3: hungrier (lower feed bar), grudge weightier")
 
 
+# F157: a number a behaviour is written with is its rank 1 default and Bio.param() scales it by rank, through one step table: craven reach and
+# a loyal unit's orders and control modifier alike.
+func test_rank_scales_behaviours() -> void:
+	var x := bio(&"timid")
+	var reach := func(): return Bio.param(x, &"timid", &"craven_reach", SwarmTuning.current().craven_reach)
+	ok(is_equal_approx(reach.call(), SwarmTuning.current().craven_reach), "rank 1 craven keeps today's reach")
+	x.ranks = {&"timid": 3}
+	var u: Unit = load("res://Scenes/villager.tscn").instantiate()
+	u.bio = x
+	ok(reach.call() > SwarmTuning.current().craven_reach and AI._craven(u, &"craven_reach", SwarmTuning.current().craven_reach) == reach.call(), "rank 3 craven sees danger and company farther off (%s)" % reach.call())
+	var l := bio(&"loyal")
+	var m1 := Bio.modifier(l, &"control")
+	l.ranks = {&"loyal": 3}
+	ok(m1 == Bio.tuning().modifiers[&"control"][&"loyal"] and Bio.modifier(l, &"control") > m1, "a loyal partner's control bonus grows with rank (%s -> %s)" % [m1, Bio.modifier(l, &"control")])
+
+
 # The temper numbers are one resource (Tuning/temper.tres), editable live in the Inspector or Remote tree: a change takes effect at once.
 func test_tuning_live() -> void:
 	var t := Bio.tuning()

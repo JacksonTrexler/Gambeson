@@ -22,7 +22,7 @@ const UNDINE: PackedScene = preload("res://Scenes/undine.tscn")
 
 @export var demons: Faction
 @export var formations: Array[Formation] = []
-@export var armies: Array[Army] = []  # armies a spawn may draw instead of a formation (ArmyTuning.encounter_chance), smaller (encounter_scale), as Squads off screen
+@export var armies: Array[Army] = []  # armies a spawn may draw instead of a formation (ArmyTuning.encounter_weight against each formation's weight), smaller (encounter_scale), as Squads off screen
 @export var kills_needed := 30
 @export var seed := 0  # 0: a fresh plane each time
 @export var offscreen := true  # a formation arrives as a Squad, one entity off screen that explodes into its units as the party nears or one scries it
@@ -392,16 +392,27 @@ func muster_army(a: Army) -> Array[Squad]:
 	return made
 
 
-func _pick_army() -> Army:
+# One draw from formations (their weight) and armies (Army.draw_weight() x ArmyTuning.encounter_weight) together: a Formation or an Army.
+func _draw() -> Variant:
+	var list: Array = []
+	var weights: Array[float] = []
 	var total := 0.0
+	for f in formations:
+		list.append(f)
+		weights.append(f.weight)
 	for a in armies:
-		total += a.weight
+		list.append(a)
+		weights.append(a.draw_weight() * ArmyTuning.current().encounter_weight)
+	for w in weights:
+		total += w
+	if total <= 0.0:
+		return null
 	var roll := rng.randf() * total
-	for a in armies:
-		roll -= a.weight
+	for i in list.size():
+		roll -= weights[i]
 		if roll <= 0.0:
-			return a
-	return armies[-1]
+			return list[i]
+	return list[-1]
 
 
 # Each squad off screen closes on the nearest of the party, and explodes where one of them perceives it.
@@ -446,18 +457,6 @@ func _arrived(units: Array[Unit]) -> void:
 		battle.sighted(demons, p, p.cell)  # they arrive knowing where the living are
 
 
-func _pick() -> Formation:
-	var total := 0.0
-	for f in formations:
-		total += f.weight
-	var roll := rng.randf() * total
-	for f in formations:
-		roll -= f.weight
-		if roll <= 0.0:
-			return f
-	return formations[-1] if not formations.is_empty() else null
-
-
 # As the demons' turn opens: a formation joins them while they're under the cap - two while the
 # portal forms. As the party's turn opens, a forming portal comes a turn closer.
 func _on_turn(_was: Faction, now: Faction) -> void:
@@ -467,10 +466,13 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 		advance()
 		for i in (2 if portal != null and not opened else 1):
 			if alive_demons() < cap():
-				if not armies.is_empty() and (formations.is_empty() or rng.randf() < ArmyTuning.current().encounter_chance):
-					muster_army(_pick_army())
+				var drawn: Variant = _draw()
+				if drawn is Army:
+					muster_army(drawn)
 					continue
-				var f := _pick()
+				if drawn == null:
+					continue
+				var f: Formation = drawn
 				if offscreen:
 					muster(f)
 				else:

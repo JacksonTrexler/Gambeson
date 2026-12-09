@@ -16,12 +16,36 @@ func rng(seed := 5) -> RandomNumberGenerator:
 	return r
 
 
-# A plain army of one focus (monstrous), commanded by a Void Tamer, of these troops.
+# A copy of unit scene s carrying `tag` too, in the unit pool until the test ends (made like a unit the user adds later).
+func tagged(s: PackedScene, tag: StringName) -> PackedScene:
+	var u: Unit = s.instantiate()
+	u.tags.append(tag)
+	var c := PackedScene.new()
+	c.pack(u)
+	u.free()
+	Army.pool_add(c)
+	added.append(c)
+	return c
+
+
+var added: Array[PackedScene] = []
+
+
+func release() -> void:
+	for c in added:
+		Army.pool_remove(c)
+	added.clear()
+
+
+# A plain army of one focus (monstrous), commanded by a Void Tamer, of these troops (each tagged into a pool of its own).
 func pool(troops: Array[PackedScene]) -> Army:
 	var a := Army.new()
 	a.focus = load("res://Armies/focus_monstrous.tres")
-	a.commanders = [tamer]
-	a.troops = troops
+	a.faction = load("res://Factions/olent.tres")
+	var tag := StringName("test_pool_%d" % added.size())
+	a.troop_tags = [tag]
+	for s in troops:
+		tagged(s, tag)
 	return a
 
 
@@ -40,21 +64,22 @@ func test_squad_size() -> void:
 	ok(absf((weak.size() - 1) * w - (budget - c)) <= w and absf((strong.size() - 1) * s - (budget - c)) <= s, "each squad spends what the commander leaves, to within a unit")
 	ok(pool([dragon]).fill(tamer, budget * 1.5, rng()).size() > strong.size() and weak.size() - 1 <= ArmyTuning.current().squad_most, "a harder area brings more, to a limit")
 	ok(pool([dragon]).fill(dragon, s, rng()).size() == 1, "a commander worth the whole budget stands alone")
+	release()
 	# The shipped templates, mustered at difficulty 1.
-	for id in ["witch_corp", "reach_defenders", "voidriders", "hexbound_host"]:
+	for id in ["witch_corp", "reach_defenders", "voidriders", "hexbinder", "olent_vanguard"]:
 		var a: Army = load("res://Armies/%s.tres" % id)
 		var made := a.muster(1.0, null, Vector2i.ZERO, StringName(id), rng())
 		ok(made.size() in range(3, 6) and made.all(func(q: Squad): return q.faction == a.faction and q.army == StringName(id)), "%s: 3-5 squads of its side" % a.name)
-		ok(made[0].scenes[0] == a.general and made.slice(1).all(func(q: Squad): return a.general not in q.scenes), "%s: its general leads from the first squad only" % a.name)
+		ok(made[0].scenes[0] in a.generals() and made.slice(1).all(func(q: Squad): return q.scenes[0] not in a.generals()), "%s: its general leads from the first squad only" % a.name)
 		var cap := a.focus.outside if a.outside < 0.0 else a.outside
 		for q in made:
-			var units := q.scenes.slice(2 if q == made[0] and a.partner else 1 if q == made[0] else 0)  # the commander and troops
+			var units := q.scenes.slice(2 if q == made[0] and not a.partners().is_empty() else 1 if q == made[0] else 0)  # the commander and troops
 			var troops := units.slice(1)
 			var odd := troops.filter(func(t: PackedScene): return Army.profile(t).kind not in a.focus.kinds).size()
 			ok(odd <= cap * troops.size() + 0.001 and troops.size() <= ArmyTuning.current().squad_most, "%s: %d troops, %d of another kind (at most %s)" % [q.name, troops.size(), odd, cap])
 	var voidriders: Army = load("res://Armies/voidriders.tres")
 	var first := voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng())[0]
-	ok(first.scenes[1] == voidriders.partner and first.keepers[1] == 0, "the Ranger general's partner stands beside it, kept by it")
+	ok(first.scenes[1] in voidriders.partners() and first.keepers[1] == 0, "the Ranger general's partner stands beside it, kept by it")
 	var small := voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng(), 0.5)
 	ok(small.map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0) < voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng()).map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0), "scaled down, an army is fewer")
 
@@ -70,7 +95,10 @@ func test_partner_control() -> void:
 	var par := b.partners
 	v(1).wisdom = 10
 	b.bonds.set_bond(v(1), p, 0.0)
+	var loyal := par.control(p)  # the dragon is Loyal: a temper's modifier (Bio.modifier(), F161) on top of the bond and wisdom
+	p.bio = Bio.new()  # a neutral temper for the rest, so the bond's own sway is what's measured
 	var mid := par.control(p)
+	ok(loyal > mid, "a Loyal partner does as it's bid more (%s over %s)" % [loyal, mid])
 	b.bonds.set_bond(v(1), p, 3 * Bonds.STEP)
 	var good := par.control(p)
 	b.bonds.set_bond(v(1), p, -3 * Bonds.STEP)
@@ -124,7 +152,7 @@ func test_encounter() -> void:
 	var m: Node = await meadows()
 	var mb: Battle = m.get_node("Battle")
 	var md: Meadows = mb.get_node("Meadows")
-	ok(md.armies.size() == 4 and md.armies.all(func(a: Army): return a.general != null), "the Meadows' scene lists its armies")
+	ok(md.armies.size() == 4 and md.armies.all(func(a: Army): return not a.generals().is_empty()), "the Meadows' scene lists its armies")
 	md.formations = []
 	var riders: Army = load("res://Armies/voidriders.tres")
 	md.armies = [riders]
@@ -144,3 +172,26 @@ func test_encounter() -> void:
 	ok(general != null and general.pet.keeper == general and general.pet.squad == general.squad and general.faction == md.demons, "the exploded general keeps its partner, both on the demons' side in one squad")
 	ok(general != null and mb.bonds.mod(general, general.pet) == 2, "bonded two rungs to begin with")
 	m.free()
+
+
+# Armies draw by tags over the whole unit pool: a unit added later, tagged right, joins the army that wants it with no edit; and the draw
+# is weighted by strength (weaker commoner), so it needs no hand-tuned share.
+func test_pool_draw() -> void:
+	var host: Army = load("res://Armies/hexbinder.tres")
+	var mage: PackedScene = load("res://Scenes/witch.tscn")
+	ok(host.generals().size() >= 1 and host.commanders().size() >= 1 and not host.troops().is_empty(), "its general, commanders and troops are queries that find units")
+	var newcomer := tagged(mage, &"newcomer")
+	ok(newcomer in host.troops() and newcomer not in host.commanders(), "a unit added later with a magic class and the side joins its troops, unlisted")
+	var seen := false
+	for sd in 30:
+		for q in host.muster(1.0, null, Vector2i.ZERO, &"h", rng(sd)):
+			seen = seen or newcomer in q.scenes
+	ok(seen, "and is drawn into its squads")
+	var chief := tagged(mage, &"general")
+	ok(chief in host.generals() and chief not in host.troops(), "tagged general: a general candidate, never in the ranks")
+	ok(Army.pick_weight(jelly) > Army.pick_weight(dragon), "weaker units are the commoner picks")
+	var shy := tagged(mage, &"summon")
+	ok(Army.pick_weight(shy) == 0.0, "a tag weighted 0 (summon) is never drawn")
+	var armies: Array[Army] = [host]
+	ok(host.draw_weight() > 0.0 and armies[0].draw_weight() == host.weight * pow(float(host.troops().size()), ArmyTuning.current().army_pool_power), "an army's draw weight follows its pool")
+	release()
