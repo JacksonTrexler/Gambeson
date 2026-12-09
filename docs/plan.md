@@ -313,6 +313,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 33: scoped prediction budget, armies and partner control, sprite recategorizing, skill design rules, the Olentian Incursion (?493 to ?505) | `prediction_test.gd`, `army_test.gd`, `incursion_test.gd` |
 | — | Wave 35: camera settings and reset key, the Skills bar, Party window and AP bar, judgement tiers and the hexagon, prediction blur, Tea Talk and rest skills, Sirens and Illusion spells (?515 to ?541) | `pan_zoom_test.gd`, `skills_bar_test.gd`, `judgement_test.gd`, `prediction_test.gd`, `tea_talk_test.gd`, `rest_test.gd`, `illusion_test.gd` |
 | — | Wave 36: evaluation by stat and Trained Eye, terrain (Weeds, Foliage, temples, gravity rank), rank-scaled behaviours and Defiant, tag-driven armies and Hexbinder, tick counters and the compact left card, the sprite review tool (?546 to ?569) | `judgement_test.gd`, `reeds_test.gd`, `incursion_test.gd`, `bio_test.gd`, `army_test.gd`, `tick_counter_test.gd`, `hud_test.gd` |
+| — | Wave 37: walking paid in AP only, the layered AP bar, Con AP and the Athlete tree, estimation skews, prediction confirm time and Trailblazer, neutral bonds, art names (?570 to ?592) | `movement_test.gd`, `skills_bar_test.gd`, `athlete_test.gd`, `estimation_test.gd`, `prediction_test.gd`, `olent_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
@@ -405,3 +406,4 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 - [x] **Pan and zoom camera as an addon, drag and inertia, left panel width (w34-panzoom)**. (?509 to ?514)
 - [x] **Wave 35: camera settings, Skills bar, judgement, prediction blur, Tea Talk and rest, Sirens and Illusion spells (w35-*)**. (?515 to ?541)
 - [x] **Wave 36: evaluation by stat, terrain, behaviours, dynamic armies, counters, sprite review (w36-*)**. (?546 to ?569)
+- [x] **Wave 37: movement AP, AP bar, Athlete, estimation, prediction time, neutral bonds, art names (w37-*)**. (?570 to ?592)

@@ -1069,9 +1069,13 @@ Ranger, scoute etc. passive Trailblazer: Make rank additional movement predictio
 
 Answered 2026-12-07: built as ?493 (scoped guesses: a shared wis pool plus each kind's stat overage); the HUD readout is F164.
 
+Answered 2026-12-09: built as ?582 to ?585 (confirm time, free re-checks, Trailblazer; the AI path cap is F200).
+
 **F149. Olent aloofness, grudges and kit (wave 32; see ?480 to ?483).** Olent are neutral and aloof (peaceable until struck; Starmen are neutral but hunt). Kit applied at spawn: tag `void`, a temperament from sullen=vindictive, serious=brave, anxious=timid, composed=opportunistic, reserved=stoic, agitated=aggressive, calm=compliant, one gambeson, and one role weapon per scene, no trinket. A blow sets a grudge that makes the striker and every Olent mutual foes with no decay. Questions: should every neutral side be aloof; does the striker's whole side count; can a grudge be soothed (Sing, bond, time); should an attack be witnessed before it provokes; what do Olent do on their own turn (they idle); a per-role basic template for gear; the unused void sprites. Best guess: keep.
 Ref: `Factions/olent.tres`, `Scripts/Read.gd`, `docs/plans/w32-olent.md`.
 Answer: attacking neutrals should result in negative bond. push a side hard enough depending on their temperment and yes they should turn hostile. whether or not the entire side turns against a faction should depend on the unit temperments themselves: individualist / more selfish behaviors
+
+Answered 2026-12-09: built as ?586 to ?588 (neutral bonds, turning by temperament).
 
 **F150. Venomous spelling and Venom numbers (wave 32; see ?486, ?487).** Your text read 'Venemous Sting: Sting skills' (cut off). Built as Venomous Sting (spelling corrected): Sting skills also poison, Venom 0.04 max HP a turn per rank for rank turns, Blowgun +1 range per item rank to sting-tagged skills. Sting is on monster, warlock, druid, cleric, rogue by Role.options and on the specialist flex tree, 3 AP. Confirm the spelling and the passive's effect. Best guess: keep.
 Ref: `Skills/venomous_sting.tres`, `Effects/venom.tres`, `docs/plans/w32-sting.md`.
@@ -1088,9 +1092,13 @@ Answer: I think Blinthe has his own sprite elsewhere, call the new halfling "Dea
 Scrapper > Mercenary-chain-2h-sword
 Bulwarker > Alloyed Golem
 
+Answered 2026-12-09: built as ?589 to ?591 (placeholders restored, the rename, Dean).
+
 **F153. New Locale tags (wave 32; see ?492).** Encounter Locales wanted tags `camp`, `lattice` and `perch`; mechanic.py needs a colour per tag and a new tag is your call, so they were dropped and the Locales carry only coloured tags. Add them? Best guess: leave until a rule reads them.
 Ref: `Scripts/Locale.gd`, `docs/plans/w32-encounter-polish.md`.
 Answer: you can give the locales their own colors, colour doesn't have to be unique right? use best judgmeent
+
+Answered 2026-12-09: built as ?592 (the tags with their own colours).
 
 **F154. Encounter gaps not built (wave 32; see ?492).** The audit found: no Brainfog patches (the tile sets need a source edit) in Museum, Meadows or Envoy; no encounter with dark zones or a darkvision or lightvision user (a Wraith or Seraph encounter, or a gloom setting); Olent only in the Envoy (neutral wanderers in Meadows or the Nexus?); Scout only on Olent, no Scout squad in Meadows and no Squads in the Nexus; Museum has no area_tags (indoors). Which do you want? Best guess: leave.
 Ref: `docs/plans/w32-encounter-polish.md`.
@@ -1291,4 +1299,44 @@ Answer: ____
 
 **F194. Army knobs into Tuning/army.tres (wave 36; see ?559).** pick_power, tag_weights, army_pool_power and encounter_weight sit as defaults in the ArmyTuning script, not in a `Tuning/army.tres`, so they cannot be edited in the inspector like the other Tuning resources. Move them (a follow-up card, needs nothing from you unless you want different numbers)?
 Ref: `Scripts/ArmyTuning.gd`.
+Answer: ____
+
+**F195. Movement AP prices and the pace stat (wave 37; see ?570 to ?572).** Dex AP 1.0 and base AP 1.5 a movement point (`Tuning/move.tres`), the `movement` stat kept as pace (`pace_norm` 5; Haste and slows are an efficiency), a lucky unit squeezing the last fraction, AI reach = a whole fresh turn's pools + 1. Keep, or delete `movement` and give slows a flat `move_cost` multiplier? Undone: Glossary and skill text still say 'movement' for the pace; `walk_range()` is an upper bound with no share reserved for a blow.
+Ref: `Tuning/move.tres`, `Scripts/Unit.gd`, `docs/plans/w37-movement-ap.md`.
+Answer: ____
+
+**F196. Fights are shorter after Movement AP (wave 37; see ?573).** busy_fight 15 n=6 lead: rounds 9.7 to 7.7, alive at end 1.0 v 1.3 to 6.2 v 1.0, unit turn 25.7 to 29.5 ms. Units close faster, less attrition. Retune (prices, reach, army power) or keep?
+Ref: `docs/plans/w37-movement-ap.md`.
+Answer: ____
+
+**F197. The layered AP bar (wave 37; see ?574, ?575).** Con AP a third layer, the front pool full height and the rest soft, order dex, wis, Con, border 0.7, height 6 px. Undone: Guide and Glossary text untouched; Con AP has no front of its own (walking with Endurance Runner keeps dex in front). Look right in play?
+Ref: `Scripts/SegmentedBar.gd`, `Scripts/HUD.gd`, `docs/plans/w37-ap-bar.md`.
+Answer: ____
+
+**F198. Athlete numbers (wave 37; see ?576 to ?579).** Con AP size rank x (1 + 0.5 x con mod), Con walking price 1.25, Sprint Energy 2 and debt share 1.0 as a cleansable 'Sprint Debt ??' status, tiers 1/2/3/3 on 'Athlete ??', only a negative `base_ap` and `winded` count as inorganic AP loss. Undone: no Glossary terms for Con AP and dex AP, no Guide text; Con AP refresh, regain and rest rules untouched; the AI plans around Con AP only through `strides()` for Sprint; Sprint Debt and Athlete names to review.
+Ref: `Tuning/ap.tres`, `Behaviours/sprint.gd`, `Behaviours/load_bearing.gd`, `docs/plans/w37-athlete.md`.
+Answer: ____
+
+**F199. Estimation skew numbers (wave 37; see ?580, ?581).** Modest cost +0.20, Insolent -0.15, Arrogant +0.15, Bleeding heart wounds +0.25; Insolent reads allies short too, Arrogant only its own blow, Modest makes its first action at true cost then holds back x1.2. Undone: no Modest, Insolent, Arrogant or Bleeding heart unit placed anywhere (`unit.py --behaviour modest`); no screenshot; no soak run for the AI-level shift. Keep?
+Ref: `Scripts/Perception.gd`, `Tuning/temper.tres`, `docs/plans/w37-estimation.md`.
+Answer: ____
+
+**F200. Prediction confirm times and the AI path cap (wave 37; see ?582 to ?585).** Confirm 0.12 s + 0.01 a guess + 0.3 x over^1.3, max 3 s (about 2 s at 5 over), only hazard walks count as move predictions, Trailblazer on Scout tier 2, a gold confirm ring. Not built: the AI path-check cap by wisdom and the stat (the AI spends no move guesses yet, so Trailblazer's foresight does not touch it). Hand-check the feel; and should the AI gain move guesses?
+Ref: `Tuning/prediction.tres`, `Scripts/ConfirmRing.gd`, `docs/plans/w37-prediction-time.md`.
+Answer: ____
+
+**F201. Neutral bond numbers (wave 37; see ?586 to ?588).** A blow on a neutral costs 15 bond (witnesses 0.5 within 4 tiles, a rung 25); turn limits by temper (1 to 3 rungs), side share 0.5, individualists turn alone, the whole striker faction becomes foes. Undone: witnesses ignore sight; no gossip or soothing to restore a neutral's bond; bonds with neutrals are not kept past the battle. Keep?
+Ref: `Tuning/neutral.tres`, `Scripts/Bonds.gd`, `docs/plans/w37-neutral-bonds.md`.
+Answer: ____
+
+**F202. Blinthe's own sprite (wave 37; see ?589).** Blinthe's own sprite was not found in the repo; the placeholder stands. Please point at it.
+Ref: `Units/Blinthe.png`, `docs/plans/w37-art-names.md`.
+Answer: ____
+
+**F203. Mercenary and Alloyed Golem rename (wave 37; see ?590).** Read 'Scrapper > Mercenary-chain-2h-sword', 'Bulwarker > Alloyed Golem' as those sprites not being a Scrapper or Bulwarker, so they were renamed and the two units went back to placeholders. Right reading, or should Scrapper and Bulwarker use them?
+Ref: `Assets/sorted/`, `docs/plans/w37-art-names.md`.
+Answer: ____
+
+**F204. Dean and the camp, lattice, perch tags (wave 37; see ?591, ?592).** Dean: adventurer level 4, unaligned, pragmatic, Halfling/Wary, at meadows (3,2). Tags camp, lattice, perch exist on three Locales but no rule reads them. Keep, or give a rule?
+Ref: `Scenes/dean.tscn`, `docs/plans/w37-art-names.md`.
 Answer: ____
