@@ -4,7 +4,8 @@
 [ext_resource type="Script" path="res://Scripts/Dungeon.gd" id="2_dungeon"]
 [ext_resource type="Resource" path="res://Dungeons/infernal_meadows.tres" id="3_meadows"]
 [ext_resource type="Resource" path="res://Dungeons/astral_nexus.tres" id="4_nexus"]
+[ext_resource type="Resource" path="res://Dungeons/olentian_incursion.tres" id="5_incursion"]
 
 [node name="GamutsTower" type="Node2D"]
 script = ExtResource("1_tower")
-dungeons = Array[ExtResource("2_dungeon")]([ExtResource("3_meadows"), ExtResource("4_nexus")])
+dungeons = Array[ExtResource("2_dungeon")]([ExtResource("3_meadows"), ExtResource("4_nexus"), ExtResource("5_incursion")])

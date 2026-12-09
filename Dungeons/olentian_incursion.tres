@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Dungeon" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dungeon.gd" id="1_dungeon"]
+[ext_resource type="PackedScene" path="res://Scenes/olent_warden.tscn" id="2_warden"]
+[ext_resource type="PackedScene" path="res://Scenes/olent_knight.tscn" id="3_knight"]
+[ext_resource type="PackedScene" path="res://Scenes/olent_mage.tscn" id="4_mage"]
+
+[resource]
+script = ExtResource("1_dungeon")
+name = "Olentian Incursion"
+scene = "res://Scenes/olentian_incursion_play.tscn"
+blurb = "Platforms of stone orbit clouds of void, where no light escapes and the pull of the dark draws the loose and the floating in. An Olent army comes through the gloom."
+goal = "Hold against the Olent army, then reach a material portal."
+enemies = Array[PackedScene]([ExtResource("2_warden"), ExtResource("3_knight"), ExtResource("4_mage")])
+color = Color(0.45, 0.3, 0.8, 1)

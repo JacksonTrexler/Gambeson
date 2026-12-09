@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Army" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Army.gd" id="1_army"]
+[ext_resource type="Resource" path="res://Armies/focus_magic.tres" id="f_focus"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="f_olent"]
+
+[resource]
+script = ExtResource("1_army")
+name = "Hexbinder"
+focus = ExtResource("f_focus")
+faction = ExtResource("f_olent")
+lead_kinds = Array[StringName]([&"magic"])
+outside_kinds = Array[StringName]([&"monstrous"])
+solo_tags = Array[StringName]([&"monster", &"commander"])
+solo_chance = 0.25
+outside = 0.5
+weight = 0.5
