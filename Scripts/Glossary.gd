@@ -191,6 +191,8 @@ const TERMS := {
 	&"dex_lost": ["Dex armor lost ??", &"condition", "The share of the dex part of its armor that stops counting while it lasts, 1 being all of it. Lurch puts it on; a unit that cannot Evade suffers it as well (Dex-dodge)."],
 	&"predator": ["Predator", &"condition", "Hunts what it can overcome and seeks the fight: a challenge-seeking trait. A band with one is likelier to come at a luckless party (spawn luck)."],
 	&"brush": ["Brush", &"ground", "Thick growth that hides what stands in it: it blocks sight from beyond it, drags at whoever wades through, adds to concealment, and a unit that rests in it tries to hide."],
+	&"weeds": ["Weeds", &"ground", "Reeds that grow on dry ground (the user's tile): {k:brush} that screens sight and hides whoever rests in it, but wets no one and is not water."],
+	&"foliage": ["Foliage", &"ground", "Leafy undergrowth, like reeds but on dry ground (the user's tile): {k:brush} that screens sight and hides whoever rests in it, but wets no one and is not water."],
 	&"sting": ["Sting", &"condition", "A Sting skill: a small, sharp jab that lays a toxin or a numbness (Sting). Rules named Sting (Venomous Sting, a Blowgun's reach) act on any skill carrying it."],
 	&"gravity": ["Gravity", &"ground", "Ground that pulls: a void cloud draws loose and floating units, and any unit without footing, a tile a turn toward it from within its rank in tiles. A pulled unit may hold fast with a strength-dexterity check. Only the void has it."],
 	&"illusion": ["Illusion", &"target", "Not there: a unit or spell that is only a trick. Those it fools take it for real; those who see through it pass through it, and it can't hurt or be hurt by them."],
