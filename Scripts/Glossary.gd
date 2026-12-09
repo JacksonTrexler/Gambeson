@@ -196,6 +196,8 @@ const TERMS := {
 	&"illusion": ["Illusion", &"target", "Not there: a unit or spell that is only a trick. Those it fools take it for real; those who see through it pass through it, and it can't hurt or be hurt by them."],
 	&"rest": ["Rest", &"target", "A skill that takes a resting unit: one that has not moved or attacked this turn. Using it commits the unit to resting that turn; once it has done otherwise the skill is tapped."],
 	&"gossip": ["Gossip", &"check", "A check made to get word from another unit: Tea Talk's. Whatever helps with such checks helps with every one of them; a use of preparation by the same name spends a Gossip on a unit for what it knows."],
+	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],
+	&"commander": ["Commander", &"target", "A unit that leads a squad of an army. An army draws its commanders from the units carrying this tag. A commander may also stand in a squad's ranks, or alone."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

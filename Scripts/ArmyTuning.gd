@@ -12,7 +12,10 @@ extends Resource
 @export var gap := 4  # tiles between the squads of an army as they arrive
 @export var encounter_scale := 0.5  # a random encounter (Meadows) fields this share of an army's squad budget...
 @export var encounter_general := 0.25  # ...the general of one comes this often
-@export var encounter_chance := 0.2  # ...and draws an army this often, in place of a formation, as the demons' turn opens
+@export var encounter_weight := 0.25  # ...and an army enters a spawn's draw (Meadows) at its draw_weight() x this, against each formation's own weight: no percentage to retune as units or formations are added
+@export var pick_power := 0.5  # a candidate's pick weight is its strength to the power minus this (Army.pick_weight()): 0 all alike, 1 weak ones far likelier
+@export var tag_weights: Dictionary[StringName, float] = {&"summon": 0.0, &"dangerous": 0.5}  # x a candidate's pick weight for each tag it carries (0: never drawn)
+@export var army_pool_power := 0.5  # an army's draw weight grows with the troops it has to draw on to this power (Army.draw_weight())
 # What a class is, to fill a focus: role file name -> kind (martial, hybrid, ranged, specialist, magic, monstrous). A unit tagged
 # monster is monstrous whatever its class; no class: martial.
 @export var role_kinds: Dictionary[StringName, StringName] = {
