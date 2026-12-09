@@ -140,7 +140,13 @@ static func aware(u: Unit) -> bool:
 # One estimate, as u reads it: a confirmed range {lo, hi} (what the numbers say), widened to the possible range {plo, phi} by how off its
 # own estimate may be (the spread: less sure, wider), and, when u is aware, the floor lowered by how likely the action is to fail
 # (`chance`, the first variance; a unit that is not aware reads it as sure). Also {spread, sure, aware}.
-static func read(u: Unit, lo: float, hi: float, chance := 1.0, over := 0) -> Dictionary:
+# `what`: a habit of misjudging that skews the numbers themselves (Perception.skew(), w37: the one skew hook, `power` of its own blow: Arrogant
+# reads it stronger) about `of` (default u), before the blur; the AI's estimates and the forecast both go through it.
+static func read(u: Unit, lo: float, hi: float, chance := 1.0, over := 0, what := &"", of: Unit = null) -> Dictionary:
+	if what != &"":
+		var k := Perception.skewed(u, of if of else u, what)
+		lo *= k
+		hi *= k
 	var s := spread(u, over)
 	var aw := aware(u)
 	return {lo = lo, hi = hi, plo = lo * (1.0 - s) * (clampf(chance, 0.0, 1.0) if aw else 1.0), phi = hi * (1.0 + s),

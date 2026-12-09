@@ -899,7 +899,7 @@ static func _chance(u: Unit, s: Skill, r: Read, b: Battle, t: Unit) -> float:
 # Slam Jam; a cost point is worth POINT) and the Defense it costs its caster (unguarded(): Sutemi's Off Balance).
 static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) -> float:
 	var d := Battle.damage_range(u, s, t, b) if b and t else Battle.damage_range(u, s)  # as cast() deals it: through u's modifiers
-	var dmg: float = d.get("avg", 0.0)
+	var dmg: float = d.get("avg", 0.0) * Perception.skew(u, &"power", Perception.SELF)  # (an Arrogant one reads its own blows stronger)
 	var hp: float = maxf(r.hp, 1.0) if r.hp != null else GUESS_HP  # (one Downed, at 0 or below: any blow may be its last)
 	var p := 1.0
 	var riders := 0.0
@@ -1054,7 +1054,7 @@ static func _blow(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 	var best := -1.0
 	for s: Skill in r.skills:
 		if s.hostile and s.attacks():
-			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * b.prediction.hit(u, t, s, u, b))
+			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * b.prediction.hit(u, t, s, u, b) * Perception.skewed(u, t, &"power"))  # (an Insolent one reads another's blow weaker)
 	if best < 0.0:
 		best = BLOW
 		for k in ATTACK_STATS:
@@ -1640,7 +1640,7 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 	for s: Skill in u.foe_actives().filter(func(x: Skill): return not (attacks_only and x.dual)):
 		for t: Unit in reads:
 			var r: Read = reads[t]
-			if not _foe(u, r) or not t.is_alive() or not b.in_reach(u, s, t) or not b.can_afford(u, s, t):
+			if not _foe(u, r) or not t.is_alive() or not b.in_reach(u, s, t) or not b.can_afford(u, s, t, 0.0, true):
 				continue
 			if not s.behaviours.all(func(x: Behaviour): return x.fits(b, u, t)):
 				continue  # not one it can be used on (Gank: no ally near it; Sutemi: no way through)
@@ -2760,7 +2760,7 @@ static func _could_strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> 
 static func _striking(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> bool:
 	for s: Skill in u.foe_actives():
 		for t: Unit in reads:
-			if t.is_alive() and _foe(u, reads[t]) and b.in_reach(u, s, t) and b.can_afford(u, s, t):
+			if t.is_alive() and _foe(u, reads[t]) and b.in_reach(u, s, t) and b.can_afford(u, s, t, 0.0, true):
 				return true
 	return false
 
@@ -2784,7 +2784,7 @@ static func _steadying(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: A
 	var weak := false
 	for s: Skill in u.foe_actives():
 		for t: Unit in reads:
-			if t.is_alive() and _foe(u, reads[t]) and b.in_reach(u, s, t) and b.can_afford(u, s, t):
+			if t.is_alive() and _foe(u, reads[t]) and b.in_reach(u, s, t) and b.can_afford(u, s, t, 0.0, true):
 				if not u.ranged(s) or _chance(u, s, reads[t], b, t) >= SHOT:
 					return false
 				weak = true

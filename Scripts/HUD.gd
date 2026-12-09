@@ -1676,9 +1676,10 @@ func drain(it: Dictionary) -> Dictionary:
 	var u: Unit = it.get("unit")
 	if not u or not _orders(u) or it.get("kind") not in [&"walk", &"use", &"strike_at", &"command_walk"]:
 		return d
+	var modesty := Perception.skew(u, &"cost", Perception.SELF)  # a Modest unit reports the AP it will spend as more than it is
 	var w: Dictionary = it.get("walk", {})
 	if not w.is_empty() and not w.path.is_empty():
-		d[&"move"] = w.costs.reduce(func(sum, x): return sum + x, 0.0)
+		d[&"move"] = w.costs.reduce(func(sum, x): return sum + x, 0.0) * modesty
 		if foresight_allowance(u) >= 0:  # below 0 it plans as if the way were safe
 			var guessed := {}  # what the hazards on the way come to, by pool
 			for i in w.path.size():
@@ -1697,13 +1698,13 @@ func drain(it: Dictionary) -> Dictionary:
 		var t: Variant = it.get("target")
 		var rb := battle.rebate(u, s, t, foe(t)) if t is Unit and t != u and it.kind == &"use" else Vector2.ZERO  # the price a behaviour cuts (sure), or gives back on a hit
 		var fund: Variant = u.funding(s, rb.x)
-		d[&"ap"] = d.get(&"ap", 0.0) + u.ap_cost(s, fund, rb.x)
+		d[&"ap"] = d.get(&"ap", 0.0) + u.ap_cost(s, fund, rb.x) * modesty
 		var cost := u.cost_from(s, fund, rb.x)
 		var key: Variant = fund if fund is Reserve else &"energy"
 		if cost:
 			d[key] = d.get(key, 0.0) + cost
 		if rb.y > 0.0:  # "on hit: -N" beside each number
-			d[&"on_hit"] = {&"ap": u.ap_cost(s, fund, rb.x) * rb.y}
+			d[&"on_hit"] = {&"ap": u.ap_cost(s, fund, rb.x) * rb.y * modesty}
 			if cost:
 				d[&"on_hit"][key] = floori(cost * rb.y + 0.0001)
 				if t is Unit:  # what it may cost is a range: the whole price, or less when the blow lands (its chance: the other variance)
@@ -1728,7 +1729,7 @@ func _hurt(it: Dictionary) -> Dictionary:
 	if d.is_empty() and more.is_empty():
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
-	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)))
+	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 

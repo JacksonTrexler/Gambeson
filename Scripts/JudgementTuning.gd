@@ -14,7 +14,6 @@ extends Resource
 @export var share_at := &"serviceable"  # charisma at this level or more passes on everything it makes out; each level below passes on less
 @export var share_none := &"low"  # ...at this level or below, nothing at all
 @export var share_drop := 1  # per level below share_at: the detail a Memories report loses, and the recon a shared read loses
-@export var sycophant_skew := 0.25  # the share a Sycophant's report puts on an ally's (and its own) stats, and takes off a foe's
 @export var sycophant_dc := &"standard"  # the rung of the wisdom check that lets a reader see through the report (Perception.report())
 @export var sycophant_want := 4.0  # how much more a Sycophant wants the foe it guesses its leader (or a near ally) would go for: as AI.ORDERED
 @export var sycophant_near := 6  # tiles within which a Sycophant guesses what a nearby ally would go for (AI._intent())

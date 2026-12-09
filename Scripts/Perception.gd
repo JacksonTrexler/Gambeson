@@ -200,23 +200,77 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 			r.also.assign(t.bio.also)
 	if o.scrambles(t) and not r.tags.is_empty():
 		r.tags = scramble(o, t, r.tags.size())
-	return r
+	return skew_read(o, t, r)  # its habits of misjudging (Modest... Insolent, Arrogant, Bleeding heart): the one hook
 
 
 # A Sycophant's report (Bio sycophant; the user, 2026-12-08: "They will report allies and themselves as more capable than they are, and
 # enemies as less capable than they are. (leader wis check to correct)"): `r` is what `liar` makes out of unit `t` (itself or another),
-# as it tells `reader`: t's stats seem JudgementTuning.sycophant_skew more to a friend of the reader (the Sycophant's own side), less to a
-# foe. The reader's wisdom check (sees_through()) hands back the truth. Skews the read it is given (a fresh one) and returns it.
+# as it tells `reader`: the one skew hook (skew_read(), `told`) with the liar's say on the reader's side: t's stats seem more to a friend of
+# the reader (the Sycophant's own side), less to a foe. The reader's wisdom check (sees_through()) hands back the truth. Skews the read it
+# is given (a fresh one) and returns it.
 static func report(b: Battle, liar: Unit, reader: Unit, t: Unit, r: Read) -> Read:
 	if reader == liar or sees_through(b, reader, liar, t):
 		return r
-	var k := 1.0 + JudgementTuning.current().sycophant_skew if Faction.friends(reader.faction, t.faction) else 1.0 - JudgementTuning.current().sycophant_skew
-	for s: StringName in r.stats:
-		if s in StatScale.RING:
-			r.stats[s] = maxf(roundf(r.stats[s] * k), 1.0)
-	if r.judged != null:
-		for s: StringName in r.judged.stats:
-			r.judged.stats[s] = maxf(roundf(r.judged.stats[s] * k), 1.0)
+	return skew_read(liar, t, r, reader, true)
+
+
+# --- estimation skews (w37; the user, 2026-12-08: Modest, Insolent, Arrogant, Bleeding heart) ---
+# One hook for every habit of misjudging: a temper's modifier (TemperTuning.modifiers, Bio.modifier(): rank-scaled, summed over the tempers
+# a bio holds) on a kind of estimate about a unit, by how that unit stands to the one judging, read as a factor (1 + the modifier).
+# what: power (its stats), defense (the Defense it seems to have), wounds (how hurt it seems: its HP read as hp / factor), cost (the AP an
+# action of its own seems to take). relation: SELF, ALLY, FOE. `told`: the skew of what it tells others rather than what it believes
+# (Sycophant). The table is data: a temper joins by a row of modifiers, no code. Every estimate the AI or the forecast makes of a unit
+# goes through skew_read() (its Read), judge() (a read dodge), Prediction.read() (a forecast's range) or skewed() (a number), never a
+# per-temper branch.
+const SELF := &"self"
+const ALLY := &"ally"
+const FOE := &"foe"
+
+
+# How t stands to `to` (default who, the one judging): itself, an ally (a friend of its side), or a foe.
+static func relation(who: Unit, t: Unit, to: Unit = null) -> StringName:
+	var from := to if to else who
+	if t == from:
+		return SELF
+	return ALLY if Faction.friends(from.faction, t.faction) else FOE
+
+
+# The factor `who` skews an estimate of `what` about a unit standing as `rel` to the one judging: 1 for the honest.
+static func skew(who: Unit, what: StringName, rel: StringName, told := false) -> float:
+	if who == null or who.bio == null:
+		return 1.0
+	var key := StringName(("told_" if told else "") + what + "_" + rel)
+	return maxf(1.0 + Bio.modifier(who.bio, key), 0.0)
+
+
+# ...of `what` about t, as `who` judges it (to: whose side the relation is read from, for a tale told to another).
+static func skewed(who: Unit, t: Unit, what: StringName, told := false, to: Unit = null) -> float:
+	return skew(who, what, relation(who, t, to), told)
+
+
+# `who`'s habit of misjudging applied to what it makes out of t (`r`, a fresh Read: skews it in place and returns it): its stats (the judged
+# hexagon too) by power, its Defense, its HP by wounds. Called for what `who` believes (Perception.unit()) and, with `told`, for the
+# tale it tells `to` (report()).
+static func skew_read(who: Unit, t: Unit, r: Read, to: Unit = null, told := false) -> Read:
+	if who.bio == null or t == null:
+		return r
+	var rel := relation(who, t, to)
+	var power := skew(who, &"power", rel, told)
+	if power != 1.0:
+		for s: StringName in r.stats:
+			if s in StatScale.RING:
+				r.stats[s] = maxf(roundf(r.stats[s] * power), 1.0)
+		if r.judged != null:
+			for s: StringName in r.judged.stats:
+				r.judged.stats[s] = maxf(roundf(r.judged.stats[s] * power), 1.0)
+	var armor := skew(who, &"defense", rel, told)
+	if armor != 1.0 and r.defense != null:
+		r.defense = maxi(roundi(r.defense * armor), 0)
+	var wounds := skew(who, &"wounds", rel, told)
+	if wounds != 1.0 and r.hp != null:
+		r.hp = maxi(roundi(r.hp / maxf(wounds, 0.01)), 1 if r.hp > 0 else 0)
+		if r.healthy != null:
+			r.healthy = r.hp * 2 > r.max_hp
 	return r
 
 
@@ -729,10 +783,12 @@ static func felt(u: Unit, n: int) -> int:
 # never reads a unit's own hit differently: pass o's own through unchanged (judge(o, a, true)).
 # `lead`: the one stat its information reads by (Judgement: a stat's worth by its wisdom), else the mean of int, wis and cha.
 # `ability`: that score instead of its information (Judgement.ability(): its own stat lifts its wisdom).
-static func judge(o: Unit, amount: float, own := false, lead := &"", ability := -1.0) -> float:
+# `of`: the unit it is judging, when it is one (a dodge it reads): its power seems as o's habit of misjudging has it (skew_read()'s power).
+static func judge(o: Unit, amount: float, own := false, lead := &"", ability := -1.0, of: Unit = null) -> float:
+	var k := skewed(o, of, &"power") if of != null else 1.0
 	if own:
-		return amount
-	return amount * clampf((o.information(lead) if ability < 0.0 else ability) / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
+		return amount * k
+	return amount * k * clampf((o.information(lead) if ability < 0.0 else ability) / float(Difficulty.ability_at(JUDGE_FULL)), 0.0, 1.0)
 
 
 # The step o reads another unit's HP in (F121): 1 (exact) at full judgement, up to a quarter of `max_hp` at none: the less it judges,
