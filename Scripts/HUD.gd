@@ -3785,9 +3785,10 @@ func _card_info() -> Dictionary:
 	return info
 
 
-# Its AP as a segmented bar's data (SegmentedBar.set_segments(), for the unit card's AP row): skill AP (blue), base AP, dex AP
-# (soft yellow, orange), each its share of the whole. The pool the hovered plan or aimed skill draws on comes to the front
-# (ap_front()), and what the plan would spend drains out of that pool first, then the shared base (Unit.pay()).
+# Its AP as a segmented bar's data (SegmentedBar.set_segments(), for the unit card's AP row): base AP (soft yellow) at the left; dex
+# AP (orange), wis AP ("skill", blue) and Con AP (whiteish yellow) layered over one another to its right (`layer`), the bar as wide as
+# base AP and the longest of them. The pool the hovered plan or aimed skill draws on comes to the front (ap_front()), and what the plan
+# would spend drains out of that pool first, then the shared base (Unit.pay()); a pool it won't draw on shows no drain.
 func ap_bar(u: Unit) -> Dictionary:
 	var t := HudTuning.current()
 	var split := u.ap_split()
@@ -3805,13 +3806,13 @@ func ap_bar(u: Unit) -> Dictionary:
 			cut[&""] += minf(rest, maxf(shared - cut[&""], 0.0))
 	var free := battle.free_ap(u)  # an interrupt's own pool isn't the card's
 	var segs := []
-	var rows := [[&"skill", "Skill AP", t.ap_skill], [&"", "Base AP", t.ap_base], [&"move", "Dex AP", t.ap_dex]]
-	if split.has(AP.CON):  # Con AP (Constitution AP): the penalty buffer, whiteish yellow
+	var rows := [[&"", "Base AP", t.ap_base], [&"move", "Dex AP", t.ap_dex], [&"skill", "Wis AP", t.ap_skill]]
+	if split.has(AP.CON):  # Con AP (Constitution AP): the penalty buffer, whiteish yellow, a layer beside dex and wis
 		rows.append([AP.CON, "Con AP", ApTuning.current().con_color])
 	for row: Array in rows:
 		var pair: Array = split.get(row[0], [0.0, 0.0])
 		var left: float = maxf(pair[0] - (free if row[0] == &"" else 0.0), 0.0)
-		segs.append({id = &"base" if row[0] == &"" else row[0], color = row[2], value = left, max = maxf(pair[1], left), drain = cut.get(row[0], 0.0), tip = row[1]})
+		segs.append({id = &"base" if row[0] == &"" else row[0], color = row[2], value = left, max = maxf(pair[1], left), drain = cut.get(row[0], 0.0), tip = row[1], layer = row[0] != &""})
 	return {segments = segs, front = ap_front(u)}
 
 

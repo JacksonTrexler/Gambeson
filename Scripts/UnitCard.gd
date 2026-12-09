@@ -222,7 +222,8 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 		seg.overlap = t.ap_overlap
 		seg.soft = t.ap_soft
 		seg.shared = t.ap_shared
-		seg.custom_minimum_size = Vector2(0, 4)
+		seg.border = t.ap_border
+		seg.custom_minimum_size = Vector2(0, t.ap_height)
 		seg.set_segments(split.segments, split.front)
 		bar = seg
 	else:
