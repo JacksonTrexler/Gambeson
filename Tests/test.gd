@@ -49,6 +49,22 @@ func hurt_to(u: Unit, left := 2) -> Unit:
 	return u
 
 
+# Leaves u exactly `n` movement points of AP to walk with (its dex AP spent, the rest in the base pool at that pool's price): the stand-in
+# for a walk already made, now that nothing caps the tiles (Unit.move_left(), MoveTuning).
+func tiles_left(u: Unit, n: float) -> Unit:
+	for p in u.ap:
+		if p.only == &"move":
+			p.amount = 0.0
+	var base: AP = u.ap.filter(func(p: AP): return p.only == &"").front()
+	base.amount = n * u.move_price(base)
+	return u
+
+
+# The tiles u's dex (move-only) pools walk: what Move and the like add, apart from the AP a cast takes off the base.
+func dex_tiles(u: Unit) -> float:
+	return u.tiles_for(u.ap.filter(func(p: AP): return p.only == &"move"))
+
+
 # Gives u n more sure slots, so skills a test hands it go on the bar (only equipped skills work: Unit.equipped()).
 func roomy(u: Unit, n := 4) -> Unit:
 	u.extra_slots += n

@@ -51,7 +51,7 @@ func test_the_three_effects() -> void:
 	var ap := v(3).ap_for(&"move")
 	v(3).facing = Vector2(-1, 0)
 	ok(b.cast(v(1), s, v(3)) and v(3).cell == Vector2i(7, 3) and moves[0][2] == [&"fear"], "fear drives it away, x rank (%s)" % v(3).cell)
-	ok(v(3).facing == Vector2(1, 0) and is_equal_approx(v(3).ap_for(&"move"), ap - 2.0) and is_equal_approx(v(3).moved, 2.0), "it fled by itself: it faces the way it went and paid 2 tiles of movement AP (%s, %s of %s)" % [v(3).facing, v(3).ap_for(&"move"), ap])
+	ok(v(3).facing == Vector2(1, 0) and is_equal_approx(v(3).ap_for(&"move"), ap - 2.5) and is_equal_approx(v(3).moved, 2.0), "it fled by itself: it faces the way it went and paid 2 tiles in AP (dex 1, then the base at 1.5) (%s, %s of %s)" % [v(3).facing, v(3).ap_for(&"move"), ap])
 	b.move(v(1), Vector2i(7, 4))
 	b.end_turn()
 	ok(v(3).cell == Vector2i(7, 2) or v(3).cell.y < 3, "and again as its turn starts, from where its source stands then (%s)" % v(3).cell)

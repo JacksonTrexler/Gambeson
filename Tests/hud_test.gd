@@ -638,6 +638,7 @@ func test_command_glow() -> void:
 	h._refresh()
 	ok(h.command_glow(al) == Unit.Intensity.SOMEWHAT and a.call(al) < Unit.GLOW, "the way toward it unsure: somewhat (%.2f)" % a.call(al))
 	b.zones.clear()
+	tiles_left(v(1), 4.0)  # (AP buys the leader 4 tiles of walk now, not a cap of 5)
 	b.move(al, Vector2i(9, 0))
 	h._mark()
 	h._refresh()

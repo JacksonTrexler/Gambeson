@@ -35,7 +35,7 @@ func test_battle_signs() -> void:
 	b._mend(v(2))
 	ok(fired.is_empty(), "nothing healed: no sign")
 
-	v(1).moved = 4.0
+	tiles_left(v(1), 1.0)
 	b.walk(v(1), Vector2i(6, 1), true)
 	ok(fired.is_empty(), "a planned walk (expected) signs nothing, though luck would squeeze the step in")
 	ok(b.travel(v(1), Vector2i(6, 1)).size() == 1 and fired == [[v(1), null, v(1).luck, &"luck", 0]], "the real walk: luck squeezed it in, Luck +%d: %s" % [v(1).luck, fired])

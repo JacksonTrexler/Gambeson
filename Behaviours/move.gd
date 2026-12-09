@@ -1,7 +1,6 @@
 extends Behaviour
 
-# Move: its user gains rank tiles of movement this turn (rank move AP, and rank tiles past what its
-# movement allows: Unit.stride()) - and rank more if it was paid with Stamina (the stamina tag's extra:
+# Move: its user gains rank tiles of movement this turn (the dex AP that walks them: Unit.stride()) - and rank more if it was paid with Stamina (the stamina tag's extra:
 # Unit.paid_as(), an Adventurer's Energy counting as Stamina through Field Experience or Everyman).
 
 const STAMINA: Reserve = preload("res://Reserves/stamina.tres")

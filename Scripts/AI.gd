@@ -400,10 +400,10 @@ static func _plan(b: Battle, members: Array, squad := false) -> Dictionary:
 	var cmd: Unit = _commander(members, b) if squad else null  # a squad's commander sets the plan (its strategy, its eyes); a herd's first member stands for all
 	var rep: Unit = cmd if cmd else members[0]
 	var centre := Vector2.ZERO
-	var walk := rep.stat(&"movement") + _reach(b, rep)  # its kind's (they share a class), whether or not rep has walked yet
+	var walk := rep.walk_range() + _reach(b, rep)  # its kind's (they share a class), whether or not rep has walked yet
 	if squad:  # classes differ: the longest walk and reach of any
 		for m: Unit in members:
-			walk = maxf(walk, m.stat(&"movement") + _reach(b, m))
+			walk = maxf(walk, m.walk_range() + _reach(b, m))
 	var key := &"hp" if &"weakest" in rep.strategy else &""
 	var magic := 0
 	for m: Unit in members:
@@ -476,7 +476,7 @@ static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 			if d <= tune.adjacent:
 				return false  # a threat beside it
 			threatened = threatened or d <= p.walk + tune.alert_margin
-	var strike: bool = tune.strike_plan and p.target != null and Command.tiles(u.cell, p.target.cell) <= u.stat(&"movement") + _reach(b, u)
+	var strike: bool = tune.strike_plan and p.target != null and Command.tiles(u.cell, p.target.cell) <= u.walk_range() + _reach(b, u)
 	if threatened and not strike:
 		return false
 	plan.merge(p)
@@ -812,7 +812,7 @@ static func _starve(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		worth += starve_worth(b, u, g)
 	if worth <= _best_strike(b, u, owing, reads):
 		return false
-	var threat := func(g: Unit) -> bool: return Command.tiles(u.cell, g.cell) <= ceili(g.stat(&"movement")) + 1
+	var threat := func(g: Unit) -> bool: return Command.tiles(u.cell, g.cell) <= ceili(g.walk_range()) + 1
 	if not owing.any(threat):
 		return not _could_strike(b, u, reads)  # out of its reach: shoot if it can, else wait
 	var from: Array[Vector2i] = []
@@ -820,7 +820,7 @@ static func _starve(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		from.append(g.cell)
 	var safe := 0  # beyond the farthest reach among them it is out of all; short of that, room to back off wins
 	for g in owing:
-		safe = maxi(safe, ceili(g.stat(&"movement")) + 2)
+		safe = maxi(safe, ceili(g.walk_range()) + 2)
 	if _away(b, u, from, safe, reads):
 		log.append("%s keeps from %s's reach, starving it of a blow" % [u.name, owing[0].name])
 		return true
@@ -835,7 +835,7 @@ static func _starve(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 static func starve_worth(b: Battle, u: Unit, g: Unit) -> float:
 	if g.dbno == null or g.dbno.left <= 1:
 		return 0.0
-	var reach := ceili(g.stat(&"movement")) + 1
+	var reach := ceili(g.walk_range()) + 1
 	var n := 0
 	for o: Unit in b.units.values():
 		if o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and Command.tiles(o.cell, g.cell) <= reach:
@@ -1426,7 +1426,7 @@ static func _skirt(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 	var foes := []
 	for o: Unit in reads:
 		if o.is_alive() and _foe(u, reads[o]):
-			foes.append([reads[o].cell, ceili(o.stat(&"movement")) + 1])
+			foes.append([reads[o].cell, ceili(o.walk_range()) + 1])
 	var safe := func(c: Vector2i) -> bool: return foes.all(func(f: Array): return Command.tiles(c, f[0]) > f[1])
 	var picks: Array[Vector2i] = []
 	for c in b.cells_near(u.cell, u.move_left()):
@@ -1480,7 +1480,7 @@ static func _opportunist(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log:
 			continue
 		if not u.foe_actives().any(func(s: Skill): return score(u, s, r, b, t) >= KILL):
 			continue
-		var others := foes.filter(func(o: Unit): return o != t and Command.tiles(reads[o].cell, r.cell) <= ceili(o.stat(&"movement")) + 1).size()
+		var others := foes.filter(func(o: Unit): return o != t and Command.tiles(reads[o].cell, r.cell) <= ceili(o.walk_range()) + 1).size()
 		if others > allowed:
 			continue
 		log.append("%s dashes in on %s" % [u.name, t.name])
@@ -1491,7 +1491,7 @@ static func _opportunist(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log:
 		return true
 	var out := []
 	for o in foes:
-		out.append([reads[o].cell, ceili(o.stat(&"movement")) + 1])
+		out.append([reads[o].cell, ceili(o.walk_range()) + 1])
 	if not out.is_empty() and out.any(func(f: Array): return Command.tiles(u.cell, f[0]) <= f[1]):
 		var from: Array[Vector2i] = []
 		for f in out:
@@ -2009,7 +2009,7 @@ static func clues(b: Battle, u: Unit) -> Dictionary[Vector2i, float]:
 	for t: Unit in seen:
 		var at: Vector2i = seen[t]
 		var info: Dictionary = b.sighted_when.get(u.faction, {}).get(t, {since = b.turns_begun, moves = 0.0})
-		var moves: float = info.moves if info.moves > 0.0 else u.stat(&"movement")  # as far as it walks itself, unless it read it
+		var moves: float = info.moves if info.moves > 0.0 else u.walk_range()  # as far as it walks itself, unless it read it
 		var tiles := b.reckon_reach(u, t, at, moves * mini(b.rounds_since(info.since), REACH_TURNS))
 		_clue(guess, at, LAST_SEEN)
 		for c: Vector2i in tiles:
@@ -2043,7 +2043,7 @@ static func _remember(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> void
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		if o.is_alive() and (_foe(u, r) or (r.located() and r.faction == null)):
-			b.sighted(u.faction, o, r.cell, float(r.stats.get(&"movement", 0.0)))
+			b.sighted(u.faction, o, r.cell, Unit.pace_range(float(r.stats.get(&"movement", 0.0))))
 
 
 # No foe in sight: it heads for where its side last made one out, the nearest first. Reaching the spot
@@ -2374,7 +2374,7 @@ static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads
 static func _claimed(b: Battle, u: Unit, from: Array[Vector2i], safe: int, reads: Dictionary[Unit, Read]) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for o: Unit in b.units.values():
-		if o != u and o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and o.move_left() >= o.stat(&"movement") and from.any(func(x: Vector2i): return Command.tiles(x, o.cell) < safe):
+		if o != u and o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and o.move_left() >= o.walk_range() - 0.0001 and from.any(func(x: Vector2i): return Command.tiles(x, o.cell) < safe):
 			var c := _retreat(b, o, from, safe, reads, false)
 			if c != o.cell:
 				out.append(c)
@@ -2405,7 +2405,7 @@ static func _shoved(b: Battle, u: Unit, c: Vector2i, reads: Dictionary[Unit, Rea
 			if not s.hostile or s.on_tile() or not (not s.behaviours.is_empty() or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat)))):
 				continue
 			var at := o.cell if away.length() < 1.5 and (away.x == 0.0 or away.y == 0.0) else c + (Vector2i(signi(roundi(away.x)), 0) if absf(away.x) >= absf(away.y) else Vector2i(0, signi(roundi(away.y))))  # square beside it, from the way it comes
-			if at != o.cell and (not b.on_map(at) or b.unit_at(at) or Vector2(at).distance_to(Vector2(o.cell)) > ceili(o.stat(&"movement")) + 0.0001):
+			if at != o.cell and (not b.on_map(at) or b.unit_at(at) or Vector2(at).distance_to(Vector2(o.cell)) > ceili(o.walk_range()) + 0.0001):
 				continue  # it can't get to where it would shove from
 			var more: Variant = b.standing(o, at, func(): return b.standing(u, c, func(): return b.foresee(o, s, u)))
 			if more != null and not more.is_empty():
@@ -2417,7 +2417,7 @@ static func _shoved(b: Battle, u: Unit, c: Vector2i, reads: Dictionary[Unit, Rea
 # where it could back off to next round. 0 at a corner or an edge, where whatever it keeps from would
 # have it cornered. Straight lines and bare ground stand in for the walk, as in starve_worth().
 static func _room(b: Battle, u: Unit, c: Vector2i, gap: Callable) -> int:
-	var reach := ceili(u.stat(&"movement"))
+	var reach := ceili(u.walk_range())
 	var here: int = gap.call(c)
 	var n := 0
 	for dx: int in range(-reach, reach + 1):
@@ -2670,7 +2670,7 @@ static func _stunners(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Arra
 				continue
 			var odds := b.prediction.hit(u, o, s, u, b) * share / borne
 			if odds > best[0]:
-				best = [odds, ceili(o.stat(&"movement")) + b.skill_range(o, s, u)]
+				best = [odds, ceili(o.walk_range()) + b.skill_range(o, s, u)]
 		if best[0] > 0.0:
 			out.append([o, best[1], best[0]])
 	return out
@@ -2837,7 +2837,7 @@ static func _stretch(b: Battle, u: Unit, t: Unit, log: Array[String]) -> bool:
 		var ap := u.ap_cost(s, u.funding(s))
 		if n > 0 and ap < best_ap:
 			for i in blows.size():
-				if gaps[i] <= u.move_left() + n and u.ap_left() - ap + n - gaps[i] >= costs[i] - 0.0001:
+				if u.can_stretch(s.pays_with if s.pays_with else &"skill", ap, n, gaps[i], costs[i], blows[i].pays_with if blows[i].pays_with else &"skill"):
 					best = s
 					best_ap = ap
 	if best and b.cast(u, best, u):
@@ -2942,7 +2942,7 @@ static func _onslaught(b: Battle, u: Unit, reads: Dictionary[Unit, Read], h: int
 				reach = maxf(reach, b.skill_reach(t, s))
 		if not known:
 			guessed += 1
-		var first := ceili(maxf(Command.tiles(u.cell, r.cell) - reach, 0.0) / maxf(t.stat(&"movement"), 1.0) - 0.0001)
+		var first := ceili(maxf(Command.tiles(u.cell, r.cell) - reach, 0.0) / maxf(t.walk_range(), 1.0) - 0.0001)
 		if first >= h:
 			continue
 		var blow := _blow(b, u, r, t)
@@ -3013,7 +3013,7 @@ static func _aid(b: Battle, u: Unit, pool: Variant, h: int) -> int:
 			continue
 		var d := Command.tiles(u.cell, o.cell)
 		for s: Skill in o.actives:
-			if s.hostile or s.self_only or s.for_foes() or d > o.stat(&"movement") * h + b.skill_reach(o, s):
+			if s.hostile or s.self_only or s.for_foes() or d > o.walk_range() * h + b.skill_reach(o, s):
 				continue
 			most = maxi(most, _restores(b, o, s, u).get(pool, 0))
 	return most

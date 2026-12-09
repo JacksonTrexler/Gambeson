@@ -23,10 +23,10 @@ func test_coordinated() -> void:
 	b.move(v(2), Vector2i(5, 3))
 	var order := AI.in_groups([v(2), v(4), v(1)] as Array[Unit])
 	ok(order.find(v(2)) == order.find(v(1)) + 1 and AI.kin(v(1), v(2)), "it acts right after its keeper, no pause: %s" % [order])
-	# Following closely: rank more movement and move AP, lost when ordered.
+	# Following closely: rank more pace and move AP, lost when ordered.
 	var walk := v(2).move_left()
 	v(2).heel()
-	ok(Unit.FOLLOWING in v(2).timed and is_equal_approx(v(2).move_left(), walk + 2.0), "Following Closely: 2 more tiles (%s -> %s)" % [walk, v(2).move_left()])
+	ok(Unit.FOLLOWING in v(2).timed and v(2).move_left() >= walk + 2.0 and is_equal_approx(dex_tiles(v(2)), 3.0 * 1.4), "Following Closely: rank 2 dex AP and a pace of 7 (x1.4), so at least 2 more tiles (%s -> %s)" % [walk, v(2).move_left()])
 	Command.new(b, v(1)).order(v(2))
 	ok(Unit.FOLLOWING not in v(2).timed and is_equal_approx(v(2).move_left(), walk), "ordered: lost, movement and AP")
 	v(2).refresh(); v(2).heel()

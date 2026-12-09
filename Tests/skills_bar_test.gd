@@ -30,7 +30,7 @@ func test_ap_bar() -> void:
 	h.hover_cell(Vector2i(4, 5))  # a walk of 2
 	var w: float = h.spend.get(&"move", 0.0)
 	ok(w > 0.0 and h.ap_bar(u).front == &"move", "planning a move: dex AP at the front")
-	ok(is_equal_approx(seg.call(&"move").drain, minf(w, dex)) and is_equal_approx(seg.call(&"base").drain, maxf(w - dex, 0.0)), "it drains dex AP first, then the shared base AP")
+	ok(is_equal_approx(seg.call(&"move").drain, minf(w, dex)) and is_equal_approx(seg.call(&"base").drain, maxf(w - dex, 0.0) * MoveTuning.current().efficiency[&""]), "it drains dex AP first, then the shared base AP, which pays more a tile")
 	h.hover_cell(Vector2i(5, 3))  # the foe, Strike armed
 	ok(h.spend.get(&"ap", 0.0) > 0.0 and h.ap_bar(u).front == &"skill", "aiming a skill: skill AP at the front")
 	var rows: Array = h._card_info().rows.filter(func(r): return r[0] == "AP")

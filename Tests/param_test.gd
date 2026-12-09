@@ -33,8 +33,8 @@ func test_move() -> void:
 	var move: Skill = load("res://Skills/move.tres")
 	duel(move, 2)
 	v(1).trinket = emblem(&"rho_up", &"insignia", 1)  # x1.5: rank II reads as 3
-	var before := v(1).move_left()
-	ok(b.cast(v(1), move, v(1)) and is_equal_approx(v(1).move_left() - before, 3.0), "Density: Move II gains 3 tiles (%s)" % (v(1).move_left() - before))
+	var before := dex_tiles(v(1))
+	ok(b.cast(v(1), move, v(1)) and is_equal_approx(dex_tiles(v(1)) - before, 3.0), "Density: Move II gains 3 tiles (%s)" % (dex_tiles(v(1)) - before))
 	ok(Modifiers.eligible(&"rho_down", move) and not Modifiers.eligible(&"rho_down", load("res://Skills/powerful.tres")), "Diluted fits it (rank impact to tamp, a slot to defend); not Powerful, with no rank impact")
 
 

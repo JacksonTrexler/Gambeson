@@ -6298,7 +6298,7 @@ func displace(t: Unit, from: Vector2i, dir: int, n: int, teleport := false, tags
 	if went > 0:
 		if own:
 			t.turn(t.cell - start)
-			t.walked(went, cost, true)
+			t.walked(went, cost)
 		_break_grips(t)
 	if went > 0 or hit:
 		driven.emit(t, by, tags, went, hit)
@@ -6440,13 +6440,14 @@ func mend(t: Unit, hp: int, power: int, per_wound := 0, rounded := 0, tags: Arra
 
 
 # Where a dragging skill (Drown) would take t: the nearest free ground with its tag, by how far t
-# must be dragged, that the caster could walk to (within its movement); null if there's none.
+# must be dragged, that the caster could walk to (within what its AP buys); null if there's none.
 func drag_spot(caster: Unit, skill: Skill, t: Unit) -> Variant:
 	var best: Variant = null
-	for c in cells_near(caster.cell, caster.stat(&"movement")):
+	var walk := caster.move_left()
+	for c in cells_near(caster.cell, walk):
 		if skill.drags() not in terrain(c).tags or (unit_at(c) and unit_at(c) != t):
 			continue
-		if Command.tiles(caster.cell, c) > caster.stat(&"movement"):
+		if Command.tiles(caster.cell, c) > walk:
 			continue
 		if best == null or Command.tiles(t.cell, c) < Command.tiles(t.cell, best) or (Command.tiles(t.cell, c) == Command.tiles(t.cell, best)
 				and Command.tiles(caster.cell, c) < Command.tiles(caster.cell, best)):
@@ -7073,7 +7074,7 @@ func evade(u: Unit, dc: int) -> float:
 # --- Evade (docs/plans/w28-evade-core.md)
 
 # Moving out of an area to escape its blow: a dex check in place of the usual one, rank rungs easier, a rung harder for each tile it
-# must travel (Evasion.rungs()), its movement paid. Walking further than its movement allows is owed against its next turns' (Unit.owe_overage()).
+# must travel (Evasion.rungs()), its movement paid in AP (Unit.walked()).
 const EVADE_DIFFICULTY := &"standard"  # what an area with no difficulty of its own sets for an Evade
 
 # What u can do to Evade the tiles `danger`: an Evasion shaped by its passives (Behaviour.evading()), starting at `reach` tiles
@@ -7088,7 +7089,7 @@ func evasion_for(u: Unit, danger: Array[Vector2i], reach := 0) -> Evasion:
 	return ev
 
 
-# Fills in ev's untargeted tile: the nearest one within its reach that u can stand on and pay to reach (its move AP, a walk's price
+# Fills in ev's untargeted tile: the nearest one within its reach that u can stand on and pay to reach (what its AP buys, move_left(): a walk's price
 # tile by tile along the line, stride()), fewest tiles then cheapest. False: none (not reacting, held, no reach, no tile, no AP).
 func plan_evasion(ev: Evasion) -> bool:
 	var u := ev.unit
@@ -7108,7 +7109,7 @@ func plan_evasion(ev: Evasion) -> bool:
 			prev = at
 			from = t
 		cost /= 1.0 + ev.efficiency
-		if cost > u.ap_for(&"move") + 0.0001:
+		if cost > u.move_left() + 0.0001:
 			continue
 		if best.is_empty() or n < best[0] or (n == best[0] and cost < best[1] - 0.0001):
 			best = [n, cost, c]
@@ -7130,9 +7131,7 @@ func evade_moving(ev: Evasion, tag: StringName, rank: int, flat := 0) -> float:
 	var u := ev.unit
 	var share := evade(u, Difficulty.shifted(tag, rank, ev.rungs()) + flat)
 	var from := u.cell
-	var before := u.moved
-	u.walked(0 if ev.stay else ev.tiles, ev.cost, true)
-	u.owe_overage(before)
+	u.walked(0 if ev.stay else ev.tiles, ev.cost)
 	if share < 1.0 and not ev.stay and move(u, ev.cell):
 		_arrive(u, ev.cell)
 		u.turn(ev.cell - from)
