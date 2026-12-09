@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpkl5410wt41f"
-path="res://.godot/imported/monster-gray-armored-knight-faded.png-8598bf48dd542e9103a5afbd5d7c8d6a.ctex"
+path="res://.godot/imported/monster-alloyed-golem-faded.png-14d572591b3eb311b7c711bda531c8ed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-astral-auto/monster-gray-armored-knight-faded.png"
-dest_files=["res://.godot/imported/monster-gray-armored-knight-faded.png-8598bf48dd542e9103a5afbd5d7c8d6a.ctex"]
+source_file="res://Assets/sorted/sheet-astral-auto/monster-alloyed-golem-faded.png"
+dest_files=["res://.godot/imported/monster-alloyed-golem-faded.png-14d572591b3eb311b7c711bda531c8ed.ctex"]
 
 [params]
 

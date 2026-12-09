@@ -86,7 +86,7 @@ tags = Array[StringName]([&"shrine"])
 script = ExtResource("24_locale")
 name = "Siren's pond"
 area = Rect2i(6, 6, 4, 2)
-tags = Array[StringName]([&"siren", &"water"])
+tags = Array[StringName]([&"siren", &"water", &"perch"])
 
 [sub_resource type="Resource" id="Locale_holy"]
 script = ExtResource("24_locale")

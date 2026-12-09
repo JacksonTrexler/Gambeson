@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwepmhmryk32c"
-path="res://.godot/imported/unit-body-swordsman-gray.png-cccd91f986b511fa557962e8348ccd16.ctex"
+uid="uid://ccpbfo2jw6jx0"
+path="res://.godot/imported/Dean.png-4da42de4e6de48a41faa448c44b4b4fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-swordsman-gray.png"
-dest_files=["res://.godot/imported/unit-body-swordsman-gray.png-cccd91f986b511fa557962e8348ccd16.ctex"]
+source_file="res://Units/Dean.png"
+dest_files=["res://.godot/imported/Dean.png-4da42de4e6de48a41faa448c44b4b4fc.ctex"]
 
 [params]
 

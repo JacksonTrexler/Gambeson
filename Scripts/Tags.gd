@@ -184,6 +184,9 @@ const COLOR := {
 
 	&"general": Color("#d4af37"),
 	&"commander": Color("#c9a24a"),
+	&"camp": Color("#c89a62"),
+	&"lattice": Color("#9ad0e8"),
+	&"perch": Color("#9bb0a0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

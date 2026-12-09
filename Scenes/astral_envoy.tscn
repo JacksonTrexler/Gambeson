@@ -59,13 +59,13 @@ sources/0 = SubResource("Atlas_placeholder")
 script = ExtResource("l_locale")
 name = "Olent camp"
 area = Rect2i(5, 3, 3, 4)
-tags = Array[StringName]([&"void"])
+tags = Array[StringName]([&"void", &"camp"])
 
 [sub_resource type="Resource" id="Locale_lattice"]
 script = ExtResource("l_locale")
 name = "Starpane lattice"
 area = Rect2i(4, 0, 9, 10)
-tags = Array[StringName]([&"star"])
+tags = Array[StringName]([&"star", &"lattice"])
 
 [node name="AstralEnvoy" type="Node2D"]
 
