@@ -122,6 +122,33 @@ func test_sycophant() -> void:
 	syc.remove_meta(&"intent")
 
 
+# A Defiant inverts that read (AI._intent(), the one read it shares with Sycophant): it wants the foe its leader would want least, over the one the
+# leader would go for, and an enemy leader it makes out (and, less, its followers); it rolls trickery checks at advantage (Bio.edge()).
+func test_defiant() -> void:
+	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(6, 3), v(3): Vector2i(2, 3), v(4): Vector2i(8, 3)})
+	var lead := v(1)
+	var def := v(2)
+	def.follows = lead
+	sharp(def)
+	def.bio = Bio.new()
+	def.bio.behaviour = &"sycophant"
+	var reads := AI._reads(b, def)
+	var follow := AI._intent(b, def, reads)
+	ok(follow.keys() == [v(3)], "a Sycophant reads the foe its leader would go for (%s)" % [follow])
+	def.bio.behaviour = &"defiant"
+	var oppose := AI._intent(b, def, reads)
+	ok(oppose.keys() == [v(4)] and oppose[v(4)] == JudgementTuning.current().defiant_want, "a Defiant wants the other: the foe its leader would want least (%s)" % [oppose])
+	def.set_meta(&"intent", oppose)
+	ok(AI._best_target(def, reads) == v(4), "...and goes for it over the one its leader is after")
+	def.remove_meta(&"intent")
+	v(4).follows = v(3)  # an enemy leader (v(3)) with a follower: opposed whoever its own leader would go for
+	oppose = AI._intent(b, def, AI._reads(b, def))
+	var guard := JudgementTuning.current().defiant_guard * JudgementTuning.current().defiant_want
+	ok(oppose.get(v(3), 0.0) == JudgementTuning.current().defiant_want and oppose.get(v(4), 0.0) == JudgementTuning.current().defiant_want + guard, "an enemy leader it makes out draws its want, its follower a share besides (%s)" % [oppose])
+	ok(Bio.edge(def, &"trickery") == 1 and Bio.edge(lead, &"trickery") == 0, "a Defiant has advantage on trickery checks; others do not")
+	ok(Bio.modifier(def.bio, &"control") < Bio.modifier(null, &"control") and Bio.modifier(def.bio, &"control") < 0.0, "and is the worst of partners (Bio.modifier control)")
+
+
 # Poor charisma passes on less (Judgement.shares(), Memories.shared()): detail down a rung per level short, nothing from the very poor; a Sycophant
 # tells of a foe force as weaker unless the hearer's wisdom sees through it. Gossip (Memories.tell) goes through the same.
 func test_poor_charisma_shares() -> void:

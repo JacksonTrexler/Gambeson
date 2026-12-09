@@ -70,7 +70,10 @@ func test_partner_control() -> void:
 	var par := b.partners
 	v(1).wisdom = 10
 	b.bonds.set_bond(v(1), p, 0.0)
+	var loyal := par.control(p)  # the dragon is Loyal: a temper's modifier (Bio.modifier(), F161) on top of the bond and wisdom
+	p.bio = Bio.new()  # a neutral temper for the rest, so the bond's own sway is what's measured
 	var mid := par.control(p)
+	ok(loyal > mid, "a Loyal partner does as it's bid more (%s over %s)" % [loyal, mid])
 	b.bonds.set_bond(v(1), p, 3 * Bonds.STEP)
 	var good := par.control(p)
 	b.bonds.set_bond(v(1), p, -3 * Bonds.STEP)
