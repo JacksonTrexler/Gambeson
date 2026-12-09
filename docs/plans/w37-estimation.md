@@ -21,7 +21,7 @@ The user, 2026-12-08 (answers-2026-12-08c): Modest "habitually somewhat over rep
 3. Arrogant: only its own blow (AI score, forecast range) is read stronger, not its Defense, HP or dodge; its own dodge read is clamped at 1 anyway.
 4. Bleeding heart: wounds read at full HP too (a hale ally seems 80%), so it mends / guards allies earlier. Foes unaffected.
 5. Modest: a unit that has spent no AP yet reads true costs (idle()), so it always makes its first action; once it has begun it holds back `cost x 1.2`. Only the AI's strike checks use it; every other `can_afford` (utility skills, HUD gating) stays exact. The HUD's planned-AP bar shows the over-reported number, incl. walks.
-6. Sycophant now uses the Read's Defense/HP too? No: its tale rows are power only (as w35), so only stats skew; the hook could skew a tale's Defense by adding `told_defense_*` rows.
+6. Sycophant's tale stays power only (as w35: stats, not Defense or HP); adding `told_defense_*` / `told_wounds_*` rows would widen it, no code.
 7. Touches `Unit.can_afford_after` (one new `margin` arg) in the athlete sibling's file: a one-line signature change.
 
 ## Undone
