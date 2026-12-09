@@ -1059,13 +1059,19 @@ Answered 2026-12-07: built as ?490 and ?491 (threats judged, plus the guess budg
 
 **F148. Prediction budget formula (wave 32; see ?490).** Built from your rule 'ceil(Wis mod, associated stat) times per turn': guesses a turn for an action kind = max(1, ceil(0.5 x wis mod + 0.5 x stat mod)), the three numbers on `Tuning/prediction.tres`. One pool per stat (str skills share one, dex covers moves), not per skill. A guess is keyed (user, skill, target, target's cell), so the attacker's tile is free to change and re-hovering is free. Hovering spends a guess at once, with no dwell delay, so a mouse sweep across foes burns them; past the budget the HUD shows unknown. Keep, or: average vs the lower of the two mods, a pool per skill, a dwell delay, a HUD counter of guesses left (needs a name)? Best guess: keep.
 Ref: `Scripts/Prediction.gd`, `Tuning/prediction.tres`, `docs/plans/w32-prediction.md`.
-Answer: ____
+Answer: think that's ok? instead of a hard cap, predictions take longer the more of them are made (no consume for standard tiles). no delay to cap but afterwards starts taking longer and longer. a player who has planned out multiple move paths before moving may need to waste 2 precious seconds of their turn timer to make a decision. ai units should feel similar pressure: the number of paths they can check are constrained by their wisdom and the stat itself, as well as skills.
+
+Movement plan cost is not spent when evaluating old tiles. skill plan cost is not spent when evaluating the same skills on the same target
+
+short hover confirm before spending while targeting / movement planning. **the confirm takes longer the more predictions made** but for the most part only meaningfully so after soft cap. should feel similar to skill use exhaustion, though can be spammed more of course
+
+Ranger, scoute etc. passive Trailblazer: Make rank additional movement predictions
 
 Answered 2026-12-07: built as ?493 (scoped guesses: a shared wis pool plus each kind's stat overage); the HUD readout is F164.
 
 **F149. Olent aloofness, grudges and kit (wave 32; see ?480 to ?483).** Olent are neutral and aloof (peaceable until struck; Starmen are neutral but hunt). Kit applied at spawn: tag `void`, a temperament from sullen=vindictive, serious=brave, anxious=timid, composed=opportunistic, reserved=stoic, agitated=aggressive, calm=compliant, one gambeson, and one role weapon per scene, no trinket. A blow sets a grudge that makes the striker and every Olent mutual foes with no decay. Questions: should every neutral side be aloof; does the striker's whole side count; can a grudge be soothed (Sing, bond, time); should an attack be witnessed before it provokes; what do Olent do on their own turn (they idle); a per-role basic template for gear; the unused void sprites. Best guess: keep.
 Ref: `Factions/olent.tres`, `Scripts/Read.gd`, `docs/plans/w32-olent.md`.
-Answer: ____
+Answer: attacking neutrals should result in negative bond. push a side hard enough depending on their temperment and yes they should turn hostile. whether or not the entire side turns against a faction should depend on the unit temperments themselves: individualist / more selfish behaviors
 
 **F150. Venomous spelling and Venom numbers (wave 32; see ?486, ?487).** Your text read 'Venemous Sting: Sting skills' (cut off). Built as Venomous Sting (spelling corrected): Sting skills also poison, Venom 0.04 max HP a turn per rank for rank turns, Blowgun +1 range per item rank to sting-tagged skills. Sting is on monster, warlock, druid, cleric, rogue by Role.options and on the specialist flex tree, 3 AP. Confirm the spelling and the passive's effect. Best guess: keep.
 Ref: `Skills/venomous_sting.tres`, `Effects/venom.tres`, `docs/plans/w32-sting.md`.
@@ -1077,11 +1083,14 @@ Answer: ____
 
 **F152. Placeholder swaps that were guesses (wave 32; see ?479).** Skeleton, Sorcerer and Cleric took your renamed sprites. Guesses: Blinthe from unit-halfling-leather-suave, Bulwarker from monster-gray-armored-knight, Scrapper from unit-body-swordsman-gray. Keep or revert (the old drawn placeholders are in git). Best guess: keep.
 Ref: `Units/Blinthe.png`, `Units/Bulwarker.png`, `Units/Scrapper.png`, `docs/plans/w32-placeholders.md`.
-Answer: ____
+Answer: I think Blinthe has his own sprite elsewhere, call the new halfling "Dean". 
+
+Scrapper > Mercenary-chain-2h-sword
+Bulwarker > Alloyed Golem
 
 **F153. New Locale tags (wave 32; see ?492).** Encounter Locales wanted tags `camp`, `lattice` and `perch`; mechanic.py needs a colour per tag and a new tag is your call, so they were dropped and the Locales carry only coloured tags. Add them? Best guess: leave until a rule reads them.
 Ref: `Scripts/Locale.gd`, `docs/plans/w32-encounter-polish.md`.
-Answer: ____
+Answer: you can give the locales their own colors, colour doesn't have to be unique right? use best judgmeent
 
 **F154. Encounter gaps not built (wave 32; see ?492).** The audit found: no Brainfog patches (the tile sets need a source edit) in Museum, Meadows or Envoy; no encounter with dark zones or a darkvision or lightvision user (a Wraith or Seraph encounter, or a gloom setting); Olent only in the Envoy (neutral wanderers in Meadows or the Nexus?); Scout only on Olent, no Scout squad in Meadows and no Squads in the Nexus; Museum has no area_tags (indoors). Which do you want? Best guess: leave.
 Ref: `docs/plans/w32-encounter-polish.md`.
