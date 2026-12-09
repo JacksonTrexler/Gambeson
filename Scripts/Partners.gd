@@ -31,7 +31,7 @@ func control(p: Unit) -> float:
 	var t := PartnerTuning.current()
 	var k := p.keeper
 	var outstrips := Army.strength_of(p) / maxf(Army.strength_of(k), 1.0) - 1.0
-	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips
+	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + Bio.modifier(p.bio, &"control")
 	return clampf(c, t.least, t.most)
 
 

@@ -4,7 +4,7 @@ class_name AI
 # an ally (sparing the beloved), takes the hit worth most - perceived damage, a likely kill, an
 # ominous aura (the hated) - and walks around ground it knows or suspects is bad. Units presenting
 # as Aggressive it keeps clear of, and Passive ones it leaves be (Read.attitude()). A craven unit
-# (timid) won't advance without an ally it reads as a higher level within CRAVEN_REACH tiles, and backs
+# (timid) won't advance without an ally it reads as a higher level within its craven reach (SwarmTuning, rank-scaled: _craven()), and backs
 # away from the Aggressive within that reach before anything else. A unit's bio sets its temper
 # (Bio.BEHAVIOURS): timid as craven; brave and aggressive charge, going for the strongest and the
 # weakest; aggressive heals last; helpful goes to the wounded to heal them; stoic holds its ground.
@@ -45,7 +45,6 @@ const REACH := 0.5  # shared among the tiles that foe could have reached since
 const HIT := 1.0  # shared among the tiles an unseen attacker could have struck from
 const REACH_TURNS := 3  # the most turns of a foe's walking it reckons on
 const WORTH := 0.5  # the least a look must take in to be cast
-const CRAVEN_REACH := 3  # tiles within which a craven unit wants a higher-level ally before it advances
 const COMMANDER := 0.25  # how much most healers favour a commander
 const PARTY := 1.0  # how much a loyal healer favours its party
 const WOUND := 0.25  # how much a healer wants to clear a wound it can see
@@ -59,7 +58,7 @@ const HUNGER := 4.0  # how much more a power hungry unit wants a target, at a fu
 const ORDERED := 4.0  # how much more a compliant unit wants the target its leader is after (_orders()): under a grudge's HUNT, over a few tiles' walk; half for one it reckons the leader would want
 const GAIN := 0.5  # the share of its damage a hungry unit takes a draining skill to give back, in HP-worth (_hungry(): w20's siphon is 0.5 HP a Power too)
 const FEED := 0.25  # the share of its bar a target must hold for a power hungry unit to go and drain it (_richest())
-const BOLD: Array[StringName] = [&"brave", &"aggressive"]  # tempers that walk up to the aggressive regardless
+const BOLD: Array[StringName] = [&"brave", &"aggressive", &"defiant"]  # tempers that walk up to the aggressive regardless
 const LAST := 1000.0  # how much less a unit wants to go after a helpless, Downed foe: the standing come first
 const FINISH := 0.5  # the most a blow at a helpless, Downed foe is worth: only when no standing foe is worth one
 const FOCUS := 1.0  # per point of attack bonus the Focus a shot would spend the last of gives it (Unit.focus_forecast()), what it is worth over another blow
@@ -130,7 +129,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 		return log
 	var herd := {}
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
-	u.remove_meta(&"flatter_aim")  # ...and a Sycophant's guess (_flatter())
+	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
 	if posture == &"" and _calm(b, u):
 		_drill(b, u, log)
 	elif posture == &"" and _herded(b, u, herd):
@@ -152,9 +151,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		var aim := _group_aim(b, u, reads)
 		if aim:
 			u.set_meta(&"group_aim", aim)  # its group's pick: _hunted() pulls its walk and its blows to it
-		var guess := _flatter(b, u, reads)
-		if guess:
-			u.set_meta(&"flatter_aim", guess)  # a Sycophant's guess at what its leader would go for: _hunted() pulls to it too
+		var guess := _intent(b, u, reads)
+		if not guess.is_empty():
+			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
 	if b.held_by(u):
 		_escape(b, u, log)
 	if u.dbno:  # Downed and fighting on (Enmity): what's left of it goes into blows
@@ -458,7 +457,7 @@ static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 	var craven := tune.craven_herds and u.temper() == &"timid"  # a craven member keeps the shortcut only while it shares its herd's circumstances (below)
 	if not _ordinary(b, u, craven) or not u.hunts.is_empty() or u.strategy.any(func(x: StringName): return x != &"weakest"):
 		return false
-	if craven and (u.hp < tune.craven_hp_share * u.max_hp or u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or _leader_fell(b, u)):
+	if craven and (u.hp < minf(_craven(u, &"craven_hp", tune.craven_hp_share), 1.0) * u.max_hp or u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or _leader_fell(b, u)):
 		return false  # hurt, or its leader down: its own skin first (a full turn: _flee())
 	if u.hp < tune.low_hp_share * u.max_hp or (tune.hurt_breaks and u.hp < int(u.get_meta(&"calm_hp", u.max_hp))) or (u.last_hit_by != null and u.last_hit_by != u and u.last_hit_by.faction == u.faction):
 		return false
@@ -1112,33 +1111,67 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 
 
 static func _hunted(u: Unit, t: Unit, r: Read) -> float:
-	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _flattering(u, t)
+	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _intended(u, t)
 
 
-# A Sycophant's want of t: JudgementTuning.sycophant_want if t is the foe it guessed its leader would go for (_flatter(), meta flatter_aim), else 0.
-static func _flattering(u: Unit, t: Unit) -> float:
-	return JudgementTuning.current().sycophant_want if u.has_meta(&"flatter_aim") and is_same(u.get_meta(&"flatter_aim"), t) else 0.0
+# u's want of t from its read of its leader's intent (_intent(), meta `intent`: foe -> want), else 0.
+static func _intended(u: Unit, t: Unit) -> float:
+	return u.get_meta(&"intent").get(t, 0.0) if u.has_meta(&"intent") else 0.0
 
 
-# The foe a Sycophant guesses whom it would please goes for (the user, 2026-12-08: "unit attempts to guess which units a nearby ally / leader would
-# attack and prioritizes those"): the one its leader (Unit.follows, else the nearest ally within sycophant_near tiles) would pick, weighed as that ally
-# weighs targets (_targeting(), its temper and all) over what the Sycophant itself reads. null: not one, or no ally near or no foe it makes out.
-static func _flatter(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
-	if not u.tempered(&"sycophant"):
-		return null
-	var near := JudgementTuning.current().sycophant_near
+# Whom u reads the intent of: its leader (Unit.follows, else its keeper), else the nearest ally within `near` tiles. null: none.
+static func _guide(b: Battle, u: Unit, near: int) -> Unit:
 	var to: Unit = _leader(u)
 	if to == null or Command.tiles(u.cell, to.cell) > near:
 		to = null
 		for a: Unit in b.members(u.faction):
 			if a != u and a.is_alive() and Command.tiles(u.cell, a.cell) <= near and (to == null or Command.tiles(u.cell, a.cell) < Command.tiles(u.cell, to.cell)):
 				to = a
-	if to == null:
-		return null
+	return to
+
+
+# The foe `whose` would go for, weighed as it weighs targets (_targeting(), its temper and all) over what u reads; worst: the one it would want least.
+static func _intent_of(whose: Unit, reads: Dictionary[Unit, Read], worst := false) -> Unit:
 	Unit.begin_read()
-	var aim := _targeting(to, reads)
+	var aim := _targeting(whose, reads, [], worst)
 	Unit.end_read()
 	return aim
+
+
+# What u guesses its leader (else a near ally) intends, as foe -> how much more u wants it: the one read two tempers use (the user, 2026-12-08: a
+# Sycophant "attempts to guess which units a nearby ally / leader would attack and prioritizes those"; F161: a Defiant "prio to what a leader
+# *doesn't* want to do (invert)", and "also assigning inverse prio based on percieved enemy leaders: opposes authority").
+#   sycophant  the foe the guide would go for: JudgementTuning.sycophant_want.
+#   defiant    the foe the guide would want least (helpless foes aside), and every enemy leader it makes out (a foe some other foe follows) and,
+#              by defiant_guard of it, that leader's followers: defiant_want. Both rank-scaled (steps.want).
+# Empty: neither temper, no one to read, or no foe it makes out.
+static func _intent(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionary:
+	var out := {}
+	var tune := JudgementTuning.current()
+	var follow := u.tempered(&"sycophant")
+	var oppose := u.tempered(&"defiant")
+	if not (follow or oppose):
+		return out
+	var to := _guide(b, u, tune.sycophant_near)
+	if to != null:
+		if follow:
+			var aim := _intent_of(to, reads)
+			if aim:
+				out[aim] = Bio.param(u.bio, &"sycophant", &"want", tune.sycophant_want)
+		if oppose:
+			var aim := _intent_of(to, reads, true)
+			if aim:
+				out[aim] = out.get(aim, 0.0) + Bio.param(u.bio, &"defiant", &"want", tune.defiant_want)
+	if oppose:
+		var want := Bio.param(u.bio, &"defiant", &"want", tune.defiant_want)
+		for e: Unit in reads:
+			if not (e.is_alive() and _foe(u, reads[e])) or not reads.keys().any(func(o: Unit) -> bool: return o != e and o.follows == e and o.is_alive() and _foe(u, reads[o])):
+				continue
+			out[e] = out.get(e, 0.0) + want
+			for o: Unit in reads:
+				if o.follows == e and o.is_alive() and _foe(u, reads[o]):
+					out[o] = out.get(o, 0.0) + want * tune.defiant_guard
+	return out
 
 
 # A group member's want of t: GROUPED if t is its group's target this side turn (_group_aim(), meta group_aim), else 0.
@@ -1169,13 +1202,15 @@ static func _orders(u: Unit, t: Unit) -> float:
 	var l := _leader(u)
 	if not (u.tempered(&"compliant") or u.tempered(&"coordinated") or u.tempered(&"loyal")) or l == null or t == l:
 		return 0.0
+	var obeys: StringName = &"loyal" if u.tempered(&"loyal") else (&"coordinated" if u.tempered(&"coordinated") else &"compliant")
+	var ordered := Bio.param(u.bio, obeys, &"orders", ORDERED)  # rank-scaled (F157)
 	if (u.tempered(&"coordinated") or u.tempered(&"loyal")) and not Faction.friends(u.faction, t.faction) \
 			and (t.last_hit_by == l or (u.tempered(&"loyal") and t == l.last_hit_by)):
-		return ORDERED
+		return ordered
 	var aim: Variant = l.get_meta(&"aim") if l.has_meta(&"aim") else null
 	if is_instance_valid(aim) and aim.is_alive():
-		return ORDERED if aim == t else 0.0
-	return ORDERED / 2.0 if Command.tiles(l.cell, t.cell) <= 2 else 0.0
+		return ordered if aim == t else 0.0
+	return ordered / 2.0 if Command.tiles(l.cell, t.cell) <= 2 else 0.0
 
 
 # Whom it takes its lead from: the leader whose party it's in (Unit.follows), else its keeper (a Pet's), alive. null: none, or it's Disturbed.
@@ -1487,7 +1522,7 @@ static func _soft(u: Unit, s: Skill) -> bool:
 static func _smitten(u: Unit, s: Skill, r: Read, v: float) -> float:
 	if not _fancies(u, r):
 		return v
-	return v + SMITTEN if _soft(u, s) else v * 0.5
+	return v + Bio.param(u.bio, &"flirty", &"smitten", SMITTEN) if _soft(u, s) else v * 0.5
 
 
 static func _hate(r: Read) -> float:
@@ -1506,6 +1541,11 @@ static func _foe(u: Unit, r: Read) -> bool:
 	return r.located() and r.attitude(u) == &"foe"
 
 
+# A craven number (SwarmTuning: its rank 1 default `base`) for u, scaled by the rank of its timid temper (Bio.param(): TemperTuning.steps[key], F157).
+static func _craven(u: Unit, key: StringName, base: float) -> float:
+	return Bio.param(u.bio, &"timid", key, base)
+
+
 # Ready to advance: not timid (craven), or an ally it takes for one is near, of a level it reads as
 # higher (it must make out the level, have it advertised - Persona II - or guess it from how the ally
 # looks: _level()).
@@ -1515,7 +1555,7 @@ static func _emboldened(u: Unit, reads: Dictionary[Unit, Read]) -> bool:
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		var lv: Variant = _level(u, r)
-		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= CRAVEN_REACH:
+		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= _craven(u, &"craven_reach", SwarmTuning.current().craven_reach):
 			return true
 	return false
 
@@ -1571,14 +1611,14 @@ static func _note_leader(b: Battle, side: Faction, squad: StringName) -> Unit:
 	return leaders[key]
 
 
-# A craven unit backs away from units it takes for aggressive within CRAVEN_REACH tiles: to the
+# A craven unit backs away from units it takes for aggressive within its craven reach (_craven()): to the
 # tile it can reach (as it expects the walk to go) furthest from the nearest of them. False if
 # there's none near, or nowhere better.
 static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
 	if u.temper() != &"timid":
 		return false
 	var scary: Array[Vector2i] = []
-	var reach := CRAVEN_REACH * (SwarmTuning.current().leader_fell_reach if _leader_fell(b, u) else 1.0)  # its leader fallen, it sees danger farther off
+	var reach := _craven(u, &"craven_reach", SwarmTuning.current().craven_reach) * (_craven(u, &"fell", SwarmTuning.current().leader_fell_reach) if _leader_fell(b, u) else 1.0)  # its leader fallen, it sees danger farther off
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		if o.is_alive() and not o.stopped() and r.located() and r.attitude(u) == &"avoid" and Command.tiles(r.cell, u.cell) <= reach:
@@ -2470,8 +2510,8 @@ static func _best_target(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
 	return out
 
 
-# `from`: the cells whose mean distance counts (a group's members: _group_aim()), else u's own.
-static func _targeting(u: Unit, reads: Dictionary[Unit, Read], from: Array = []) -> Unit:
+# `from`: the cells whose mean distance counts (a group's members: _group_aim()), else u's own. worst: the foe it wants least (_intent()).
+static func _targeting(u: Unit, reads: Dictionary[Unit, Read], from: Array = [], worst := false) -> Unit:
 	var best: Unit = null
 	var best_score := -INF
 	for t: Unit in reads:
@@ -2487,6 +2527,10 @@ static func _targeting(u: Unit, reads: Dictionary[Unit, Read], from: Array = [])
 			far /= from.size()
 		var v: float = -far - _hate(reads[t]) + _hunted(u, t, reads[t]) \
 				+ STRONG * lv * _leaning(u) - (LAST if t.dbno != null and t.stopped() else 0.0)
+		if worst:  # the one it would want least (a helpless foe is no one's last pick)
+			if t.dbno != null and t.stopped():
+				continue
+			v = -v
 		if v > best_score:
 			best = t
 			best_score = v

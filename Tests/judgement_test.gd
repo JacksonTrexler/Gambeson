@@ -81,7 +81,7 @@ func test_evaluation_by_stat() -> void:
 
 
 # A Sycophant partner's report to the leader reading through it (Battle.read, Perception.report()): a foe seems weaker by the skew, the Sycophant
-# itself (and any ally) stronger, unless the leader's wisdom check sees through it; and it guesses whom its leader would go for (AI._flatter()).
+# itself (and any ally) stronger, unless the leader's wisdom check sees through it; and it guesses whom its leader would go for (AI._intent()).
 func test_sycophant() -> void:
 	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(2, 3), v(3): Vector2i(8, 3)})
 	var lead := v(1)
@@ -114,12 +114,12 @@ func test_sycophant() -> void:
 	sharp(syc)
 	syc.bio.behaviour = &""
 	var reads := AI._reads(b, syc)
-	ok(AI._best_target(syc, reads) == v(4) and AI._flatter(b, syc, reads) == null, "no Sycophant: the foe nearer to it")
+	ok(AI._best_target(syc, reads) == v(4) and AI._intent(b, syc, reads).is_empty(), "no Sycophant: the foe nearer to it")
 	syc.bio.behaviour = &"sycophant"
-	var guess := AI._flatter(b, syc, reads)
-	syc.set_meta(&"flatter_aim", guess)
-	ok(guess == v(3) and AI._flattering(syc, v(3)) == JudgementTuning.current().sycophant_want and AI._best_target(syc, reads) == v(3), "a Sycophant guesses its leader's foe and wants it over the nearer one")
-	syc.remove_meta(&"flatter_aim")
+	var guess := AI._intent(b, syc, reads)
+	syc.set_meta(&"intent", guess)
+	ok(guess.keys() == [v(3)] and AI._intended(syc, v(3)) == JudgementTuning.current().sycophant_want and AI._best_target(syc, reads) == v(3), "a Sycophant guesses its leader's foe and wants it over the nearer one")
+	syc.remove_meta(&"intent")
 
 
 # Poor charisma passes on less (Judgement.shares(), Memories.shared()): detail down a rung per level short, nothing from the very poor; a Sycophant

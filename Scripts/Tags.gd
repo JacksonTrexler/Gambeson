@@ -177,6 +177,7 @@ const COLOR := {
 	&"gossip": Color("#c79a8a"),
 	&"judgement": Color("#8fc7e8"),
 	&"sycophant": Color("#d09ab8"),
+	&"defiant": Color("#c75a4a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
