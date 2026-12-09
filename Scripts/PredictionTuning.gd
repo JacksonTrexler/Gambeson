@@ -22,6 +22,15 @@ extends Resource
 @export var flash_colour := Color(1.0, 1.0, 1.0)  # its colour when sure...
 @export var flash_unsure_colour := Color(0.72, 0.72, 0.8)  # ...and greyed toward this as it is less sure
 
+# w37 (the user, F148: "instead of a hard cap, predictions take longer the more of them are made ... a player who has planned out multiple move
+# paths may need to waste 2 precious seconds of their turn timer"): a new guess waits out a hover confirm first (Prediction.confirm(); all guesses).
+@export var confirm_base := 0.12  # seconds a hover waits before a new guess is spent, within the budget
+@export var confirm_ramp := 0.01  # ...plus this for each guess of the kind already made
+@export var confirm_over := 0.3  # ...plus this x (guesses past the budget)^confirm_curve: the soft cap
+@export var confirm_curve := 1.3  # >1: each guess past the budget takes longer than the last
+@export var confirm_max := 3.0  # never longer than this
+@export var confirm_ring_from := 0.2  # the confirm ring by the pointer shows for a wait this long or more
+
 
 static var _current: PredictionTuning
 

@@ -86,6 +86,19 @@ func guess(u: Unit, kind: StringName, key: Variant, extra := 0, soft := false) -
 	return true
 
 
+# Whether u has guessed `key` this turn already: thinking it over again is free (the user, F148), so a hover that only re-checks needs no confirm.
+func known(u: Unit, kind: StringName, key: Variant) -> bool:
+	return _row(u).kinds.get(kind, {}).has(key)
+
+
+# Seconds a hover must hold before u's next new guess of `kind` is spent (the user, F148: short, and longer the more are made, mostly past the
+# soft cap that is its budget; like skill-use exhaustion, but spammable). `extra` as left()'s. Players only: the AI has the hard cap and no clock.
+func confirm(u: Unit, kind: StringName, extra := 0) -> float:
+	var t := PredictionTuning.current()
+	var over := maxi(0, 1 - left(u, kind, extra))
+	return minf(t.confirm_max, t.confirm_base + t.confirm_ramp * _row(u).kinds.get(kind, {}).size() + t.confirm_over * pow(over, t.confirm_curve))
+
+
 # How many guesses past its budget u made (or, for a new key, would make) `key`: what blurs its estimate (spread()).
 func over_for(u: Unit, kind: StringName, key: Variant, extra := 0) -> int:
 	var keys := _keys(u, kind, extra)

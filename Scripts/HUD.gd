@@ -133,6 +133,10 @@ var _ways: Dictionary[Vector2i, Array] = {}  # the tiles its walk to each tile i
 var _unsure: Dictionary[Vector2i, bool] = {}  # tiles a walk can't be counted on to cross (_sure_walk()), as looked up since `reach` was found
 var _note := ""  # a passing message for the hint line ("Out of reach")
 var _signs := 0  # signs shown so far (_on_passive()): how interesting a unit's turn was (_act_alone())
+var _gate := false  # _replan() is judging a hover: a new guess waits out its confirm (_confirmed()); other readers (drain() for an action) don't
+var _waits := {}  # [unit, kind, key] -> {t, need}: the new guesses the hover is confirming, seconds held so far and wanted (tick_confirm())
+var _waited := {}  # the waits the current _replan() met (the rest are dropped: the hover moved on)
+var confirm_ring: ConfirmRing  # by the pointer while a wait is long enough to see
 var _mouse := Vector2.ZERO  # last pointer position, in screen (HUD) space
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
@@ -216,6 +220,10 @@ func _ready() -> void:
 	study_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	study_cursor.hide()
 	$Root.add_child(study_cursor)
+	confirm_ring = ConfirmRing.new()
+	confirm_ring.name = &"ConfirmRing"
+	confirm_ring.hide()
+	$Root.add_child(confirm_ring)
 	overlay = Overlay.new()
 	overlay.hud = self
 	battle.add_child(overlay)
@@ -497,6 +505,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_tick_clock(delta)
+	tick_confirm(delta)
 	tick_press(delta)
 	_hurry()
 	for l in _spinning:
@@ -1685,14 +1694,19 @@ func drain(it: Dictionary) -> Dictionary:
 			for i in w.path.size():
 				var owed := hazard(u, w.path[i], i + 1, i == w.path.size() - 1)  # (the nth tile: its own per_tile tolls, and Meander's passing by; the last: what ending a turn there puts on it)
 				for key in owed:
-					d[key] = d.get(key, 0.0) + owed[key]
 					guessed[key] = guessed.get(key, 0.0) + owed[key]
-					d.estimated = true
 			if not guessed.is_empty():  # no hard cap for the player: past its guesses the estimate only blurs (Prediction.read())
-				var over := battle.prediction.over_for(u, Prediction.MOVE, _walk_key(u, w.path[-1]), roundi(u.stat(&"foresight")))
-				d[&"read"] = {}
-				for key in guessed:
-					d[&"read"][key] = Prediction.read(u, guessed[key], guessed[key], 1.0, over)
+				var gkey := _walk_key(u, w.path[-1])
+				var extra := roundi(u.stat(&"foresight"))
+				if _confirmed(u, Prediction.MOVE, gkey, extra, false):  # (a new path waits out its hover confirm: until then the cost reads "?")
+					var over := battle.prediction.over_for(u, Prediction.MOVE, gkey, extra)
+					d[&"read"] = {}
+					for key in guessed:
+						d[key] = d.get(key, 0.0) + guessed[key]
+						d[&"read"][key] = Prediction.read(u, guessed[key], guessed[key], 1.0, over)
+					d.estimated = true
+				else:
+					d[&"unsure"] = guessed.keys()
 	var s: Skill = it.get("skill")
 	if s and (it.ready or it.kind == &"strike_at"):
 		var t: Variant = it.get("target")
@@ -1747,10 +1761,66 @@ func _aspect(it: Dictionary) -> Dictionary:
 	return {} if side == &"front" else {unit = t, side = side}
 
 
+# Whether the hovered intent forecasts an attack or a check on a foe (and so makes a guess): _hurt() and odds() read it.
+func _predicts(it: Dictionary) -> bool:
+	var t: Variant = it.get("target")
+	var s: Skill = it.get("skill")
+	return it.get("kind") == &"use" and t is Unit and t != it.get("unit") and s != null and foe(t) and (s.attacks() or _contests(s) or s.for_foes())
+
+
 # Whether the unit has a guess at the hovered attack's forecast (Prediction): one a turn is spent per skill on a target where it
 # stands. The player's side has no hard cap (soft): past its budget the forecast still shows, each guess blurrier (_hurt()'s span).
 func _guessed(it: Dictionary) -> bool:
-	return battle.prediction.eyes(it.unit, it.unit, it.skill, it.target, null, true) != null
+	var u: Unit = it.unit
+	return _confirmed(u, Prediction.kind_of(it.skill), Prediction.attack_key(u, it.skill, it.target), 0, true)
+
+
+# Whether the hover may read u's guess `key` of `kind`: one made already is free (re-checking an old tile, the same skill on the same
+# target: the user, F148); a new one waits out Prediction.confirm() of the hover first, then is spent (soft: no hard cap for the player).
+# Only a hover (_replan()) waits: a read for an action (drain() from _run) never does. `spend`: whether reading it spends the guess
+# (an attack's forecast does; a walk's is spent when acted on, or when its hover confirms).
+func _confirmed(u: Unit, kind: StringName, key: Variant, extra: int, spend := true) -> bool:
+	var p := battle.prediction
+	if p.known(u, kind, key):
+		return true
+	if not _gate:
+		if spend:
+			p.guess(u, kind, key, extra, true)
+		return true
+	var k := [u, kind, key]
+	_waited[k] = true
+	var w: Dictionary = _waits.get_or_add(k, {t = 0.0, need = p.confirm(u, kind, extra)})
+	if w.t + 0.0001 < w.need:
+		return false
+	_waits.erase(k)
+	p.guess(u, kind, key, extra, true)
+	return true
+
+
+# Time passes on the hover's confirms (_process(); a test calls it with a span): once one is held long enough, the forecast it was holding back shows.
+func tick_confirm(delta: float) -> void:
+	if _waits.is_empty():
+		return
+	var done := false
+	for k in _waits:
+		_waits[k].t += delta
+		done = done or _waits[k].t + 0.0001 >= _waits[k].need
+	if done:
+		_replan()
+	else:
+		_show_ring()
+
+
+# The confirm ring by the pointer: the longest wait's progress, once it is long enough to see (PredictionTuning.confirm_ring_from).
+func _show_ring() -> void:
+	var best: Dictionary = {}
+	for w in _waits.values():
+		if best.is_empty() or w.need > best.need:
+			best = w
+	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from
+	if confirm_ring.visible:
+		confirm_ring.progress = best.t / best.need
+		confirm_ring.position = _mouse + Vector2(9, -16)
 
 
 # How likely the hovered attack is to land, as the target's brackets show it: &"likely" (solid),
@@ -1762,7 +1832,7 @@ func odds(it: Dictionary) -> StringName:
 	var s: Skill = it.get("skill")
 	if it.get("kind") != &"use" or not (t is Unit) or not s or not (s.attacks() or _contests(s)) or not foe(t):
 		return &""
-	if not _defense_shows(t) or not _guessed(it):
+	if not _defense_shows(t) or [it.unit, Prediction.kind_of(s), Prediction.attack_key(it.unit, s, t)] in _waits or not _guessed(it):  # (not while the hover is still confirming it: the overlay asks every frame)
 		return &"unknown"
 	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed(), it.unit)
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
@@ -4377,6 +4447,8 @@ func _find_reach() -> void:
 # What hovering shows: the intent of a click on the hovered tile (intent()), its walk as `plan` and the
 # unit it would be used on as `charge`.
 func _replan() -> void:
+	_gate = true
+	_waited.clear()
 	hovered = intent(hover) if hover != NOWHERE else {}
 	plan = hovered.get("walk", {})
 	var it := hovered
@@ -4384,8 +4456,15 @@ func _replan() -> void:
 		it = intent(selected.cell)  # a self skill selected: its use, previewed
 	spend = drain(it)
 	spend_skill = it.get("skill")
+	if _predicts(it):
+		_guessed(it)  # (the brackets' odds() only reads: the hover confirms the guess itself)
 	hurt = _hurt(it)
 	aspect = _aspect(it)
+	_gate = false
+	for k in _waits.keys():
+		if k not in _waited:
+			_waits.erase(k)  # the hover moved off what it was confirming: a fresh wait next time
+	_show_ring()
 	if card:
 		card.set_info(_card_info())
 	charge = hovered.cell if hovered.get("kind") == &"use" and hovered.target is Unit and hovered.target != selected else NOWHERE

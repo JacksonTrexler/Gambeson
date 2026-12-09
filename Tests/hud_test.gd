@@ -83,6 +83,7 @@ func test_keys_and_targets() -> void:
 	ok(h.armed == strike and not h.aiming(), "1 selects it; a unit skill doesn't aim")
 	ok(h.targets().size() == 1 and h.targets()[0] == v(3), "the enemy in reach is its one target")
 	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)  # (a new guess waits out its hover confirm first: prediction_test)
 	ok(h.spend.get(&"ap") == 3.0 and h.hurt.unit == v(3) and h.hurt.lo == 2 and h.hurt.hi == 2 and h.odds(h.hovered) == &"likely",
 			"hovering it drains 3 AP off the bars, 2 HP off the foe's, and its brackets are solid (%s %s)" % [h.spend, h.hurt])
 	h.click(Vector2i(5, 3))
@@ -1077,6 +1078,7 @@ func test_attack_feedback() -> void:
 	ok(h._info(v(3)).rows.any(func(r): return r[0] == "DF" and r[1] == "20 · Bulwark"), "...and a foe's it can make out: Bulwark, 20")
 	h.use_slot(0)
 	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
 	ok(h.odds(h.hovered) == &"unlikely" and "to hit" not in h.tip_label.text, "faint brackets against Defense 20, no number")
 	h.show_odds = true
 	h._update_tip()
@@ -1319,6 +1321,7 @@ func test_dual_spell_ui() -> void:
 	h.hover_cell(Vector2i(5, 3))
 	ok(h.spend.get(&"ap") == 3.0 and h.spend.get(&"energy") == 2.0 and h.hurt.is_empty() and h.odds(h.hovered) == &"", "on the ally: its cost drains, no odds or harm (%s)" % h.spend)
 	h.hover_cell(Vector2i(4, 4))
+	h.tick_confirm(1.0)
 	ok(h.odds(h.hovered) != &"" and h.hurt.lo == 4 and h.hurt.hi == 7, "on the foe: odds brackets, and 4-7 off its HP (1d4 + int mod 3) (%s)" % h.hurt)
 	h.click(Vector2i(5, 3))
 	ok(v(1).stat(&"persona") == 1.0 and h.slot == 0, "clicked on the ally: it gets the persona")
@@ -1635,6 +1638,8 @@ func test_will_consume() -> void:
 	var h := await hud(v(1))
 	h._refresh()
 	h.hover_cell(Vector2i(5, 4))  # onto the trap itself: a route would steer round it on the way (path_test)
+	ok(h.spend.get(&"unsure") == [&"hp"] and not h.spend.has(&"hp") and h.spend.get(&"move") == 3.0, "a new path's hazard waits on the hover confirm: '?' on HP, the walk's own cost sure (%s)" % h.spend)
+	h.tick_confirm(1.0)
 	var t := b.terrain(Vector2i(5, 4))
 	var avg := t.times * t.dice.x * (t.dice.y + 1) / 2.0 + t.bonus
 	ok(h.spend.get(&"move") == 3.0 and is_equal_approx(h.spend.get(&"hp", 0.0), avg) and h.spend.get("estimated", false), "a trap on the way: its average damage drains off HP (%s)" % h.spend)

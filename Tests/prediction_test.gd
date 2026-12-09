@@ -105,10 +105,11 @@ func test_no_hard_cap_for_players() -> void:
 	h._refresh()
 	var it := {kind = &"use", unit = u, skill = atk, target = v(3), ready = true}
 	var first: Dictionary = h._hurt(it)
-	ok(h.odds(it) != &"unknown" and not first.is_empty() and not h._hurt({kind = &"use", unit = u, skill = atk, target = v(3), ready = true}).is_empty(), "hovered past its guesses: its chance and its span still show")
+	ok(not first.is_empty() and h.odds(it) != &"unknown" and not h._hurt({kind = &"use", unit = u, skill = atk, target = v(3), ready = true}).is_empty(), "hovered past its guesses: its chance and its span still show")
 	u.rounds += 1
 	p.guess(u, &"strength", &"spent elsewhere")
-	ok(h.odds(it) != &"unknown" and h._hurt(it).spread > Prediction.spread(u) and h._hurt(it).spread < first.spread, "a turn on, its one guess gone: shown all the same, blurrier than a sure one, sharper than the 6th")
+	var again: Dictionary = h._hurt(it)
+	ok(h.odds(it) != &"unknown" and again.spread > Prediction.spread(u) and again.spread < first.spread, "a turn on, its one guess gone: shown all the same, blurrier than a sure one, sharper than the 6th")
 	h.free()
 
 
@@ -130,3 +131,41 @@ func test_range_widens_with_uncertainty() -> void:
 	var sure := Prediction.flash(1.0)
 	var vague := Prediction.flash(0.2)
 	ok(vague.rate < sure.rate and vague.alpha < sure.alpha and vague.colour != sure.colour, "a less sure unit flashes slower and more muted")
+
+
+# w37 (F148): re-checking costs nothing, and a new guess waits out a hover confirm first; the wait grows with the guesses made, most past the
+# soft cap (the budget). A hover only (HUD._replan()); an action reads without waiting.
+func test_hover_confirm_and_free_rechecks() -> void:
+	ready()
+	var u := v(1)
+	var h := await hud(u)
+	h._refresh()
+	var tune := PredictionTuning.current()
+	var p := b.prediction
+	h.hover_cell(Vector2i(5, 3))
+	ok(h.hurt.is_empty() and h.odds(h.hovered) == &"unknown" and not p.known(u, Prediction.kind_of(atk), Prediction.attack_key(u, atk, v(3))), "a new target: the forecast waits on the confirm, nothing spent")
+	h.tick_confirm(tune.confirm_base * 0.5)
+	ok(h.hurt.is_empty(), "half the confirm: still waiting")
+	h.tick_confirm(tune.confirm_base)
+	ok(not h.hurt.is_empty() and p.spent(u, Prediction.kind_of(atk)) == 1, "held long enough: it shows, and the guess is spent")
+	h.hover_cell(Vector2i.ZERO)
+	h.hover_cell(Vector2i(5, 3))
+	ok(not h.hurt.is_empty() and h._waits.is_empty(), "the same skill on the same target again: free, no wait")
+	h.free()
+
+
+func test_confirm_grows_past_the_soft_cap() -> void:
+	ready()
+	var u := v(1)
+	var p := b.prediction
+	var kind := Prediction.kind_of(atk)
+	var tune := PredictionTuning.current()
+	var times: Array[float] = []
+	for i in 6:
+		times.append(p.confirm(u, kind))
+		p.guess(u, kind, i, 0, true)  # budget 1: the first is within it, the rest past it
+	ok(is_equal_approx(times[0], tune.confirm_base) and times[1] > times[0], "within the budget: the short base; the next, past it, is longer")
+	var steps: Array[float] = []
+	for i in range(1, 6):
+		steps.append(times[i] - times[i - 1])
+	ok(steps[1] > steps[0] and steps[2] > steps[1] and steps[3] > steps[2] and times[5] >= 2.0 and times[5] <= tune.confirm_max, "past the cap each takes longer than the last, a few paths in costing seconds, never more than the max (%s)" % [times])
