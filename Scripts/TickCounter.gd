@@ -13,12 +13,16 @@ const GOLD := Color("#e8c547")
 const GROUND := Color("#1d1a12")
 
 var value := 0:
+	get:
+		return _value
 	set(v):
 		set_value(v)
 var hide_zero := true  # no circle at 0 (a charge badge); off: 0 shows (the guesses left)
 var ink := GOLD
 var radius := 3.6:
 	set(v):
+		if v == radius and size != Vector2.ZERO:
+			return
 		radius = v
 		custom_minimum_size = Vector2.ONE * radius * 2.0
 		size = custom_minimum_size
@@ -26,6 +30,7 @@ var radius := 3.6:
 var font_size := 5
 var font: Font  # null: the theme's, else the default
 
+var _value := 0
 var _ghosts: Array[Dictionary] = []  # numbers on their way out: {text, age, alpha (what it had when it began to drop)}
 var _in := 1.0  # seconds since the current number began to fade in, as a share of tick_in (1: done)
 
@@ -45,11 +50,16 @@ func text_for(n: int) -> String:
 
 # Sets the count; a change ticks (set_value(n, false) just sets it: a count first shown, or a reset).
 func set_value(n: int, tick := true) -> void:
-	if n == value:
+	if not tick:
+		_ghosts.clear()
+		_in = 1.0
+	if n == _value:
+		set_process(ticking())
+		queue_redraw()
 		return
-	var was := text_for(value)
+	var was := text_for(_value)
 	var shown_alpha := _alpha_in()
-	value = n
+	_value = n
 	if tick and was != "" and was != text_for(n):
 		_ghosts.append({text = was, age = 0.0, alpha = shown_alpha})
 	_in = 0.0 if tick and text_for(n) != "" else 1.0
@@ -84,7 +94,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var t := HudTuning.current()
-	var now := text_for(value)
+	var now := text_for(_value)
 	var circle := 1.0
 	if hide_zero and now == "":  # the circle goes with the last number out
 		circle = 0.0

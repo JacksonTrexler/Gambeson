@@ -23,6 +23,7 @@ extends Resource
 @export var drag_enabled := true  # a press and drag with the mouse, a pen or one finger pans the view; a short press is still a click
 @export var mouse_drag := true  # a real mouse or pen drags too (off: only a finger, so a game can leave the mouse to its own UI)
 @export var drag_button: MouseButton = MOUSE_BUTTON_LEFT  # the mouse button that drags
+@export var drag_sensitivity := 1.0  # a master dial on a drag's pan (mouse, pen, one finger, two-finger touch) and the glide it leaves: the ground goes this many times the pointer's own travel (1: it stays under the pointer)
 @export var drag_slop := 8.0  # window pixels a mouse or pen may move before a press becomes a drag (less is a click)
 @export var touch_slop := 18.0  # the same for a finger (it wobbles more)
 

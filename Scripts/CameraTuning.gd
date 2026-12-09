@@ -7,8 +7,8 @@ extends Resource
 # sliders (the user, 2026-12-08: today's pan is "0/100", today's zoom "75/100, a little sensitive").
 
 @export_group("Pan sensitivity")
-@export var pan_at_max := 16.0  # the trackpad pan's multiplier at slider 100 (slider 0 is x1, today's); between them it grows geometrically, so the middle (50) is its square root, x4
-@export var pan_default := 50  # a new player's slider
+@export var pan_at_max := 16.0  # the pan's multiplier (trackpad scroll, mouse and touch drag, a drag's glide) at slider 100 (slider 0 is x1, how the camera was before the sliders: "absolute least sensitive"); between them it grows geometrically, so the middle (50) is its square root, x4
+@export var pan_default := 75  # a new player's slider: x8, "much, much more sensitive" (the user, 2026-12-08 F155); pan_mult(75) = pan_at_max ^ 0.75
 
 @export_group("Zoom sensitivity")
 @export var zoom_at_min := 0.2  # the zoom's multiplier at slider 0

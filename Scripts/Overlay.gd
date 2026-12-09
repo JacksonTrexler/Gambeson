@@ -36,6 +36,8 @@ const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
 var top: Node2D
+var _guesses: TickCounter  # the circle of guesses left by the hovered forecast (_guess_counter())
+var _guesses_by: Variant = null  # [viewer, kind] it counts: another's count is shown, not ticked
 var _recent: Dictionary[Unit, Array] = {}  # [time, how many] to stack numbers popping together
 var _walks: Dictionary[Unit, Tween] = {}
 var _walk_len: Dictionary[Unit, float] = {}  # each walk's length, in seconds at speed 1 (walking_left())
@@ -424,6 +426,7 @@ func draw_top() -> void:
 		var t: Unit = hud.hurt.unit
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
+	_guess_counter()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
 		var t: Unit = hud.aspect.unit
 		var word := String(hud.aspect.side)
@@ -437,6 +440,29 @@ func draw_top() -> void:
 		for z in [["z", Vector2.ZERO, 6], ["Z", Vector2(3, -4), 8]]:
 			top.draw_string_outline(font, at + z[1], z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, z[2], 2, Color(0, 0, 0, 0.7))
 			top.draw_string(font, at + z[1], z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, z[2], col)
+
+
+# A small circle by the target's HP bar with the guesses its viewer has left, while a forecast shows (HUD.hurt): a TickCounter, so a run of
+# hovers ticks it down (the user, F164). It is shown, not ticked, when it first appears or counts another viewer's or kind's guesses.
+func _guess_counter() -> void:
+	if _guesses == null:
+		_guesses = TickCounter.new()
+		_guesses.hide_zero = false
+		_guesses.visible = false
+		top.add_child(_guesses)
+	var h: Dictionary = hud.hurt
+	var t: Variant = h.get("unit")
+	if h.is_empty() or not (t is Unit) or not t.hp_bar.visible:
+		_guesses.visible = false
+		_guesses_by = null
+		return
+	var tune := HudTuning.current()
+	_guesses.radius = tune.guess_ring
+	var bar: ProgressBar = t.hp_bar
+	_guesses.position = t.position + bar.position + Vector2(bar.size.x + tune.guess_gap + tune.guess_ring, bar.size.y / 2.0) - _guesses.size / 2.0
+	_guesses.set_value(int(h.left), _guesses.visible and h.by == _guesses_by)
+	_guesses_by = h.by
+	_guesses.visible = true
 
 
 # The bar u shows a pool on: HP, Energy, or a reserve it holds (the first, the second, or one of the

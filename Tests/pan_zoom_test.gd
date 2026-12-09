@@ -117,6 +117,12 @@ func test_feel() -> void:
 	var one := PanZoomCamera.gesture_by(Vector2(10, 0), 1.0, 1.0, cam.gesture_speed())
 	cam.settings.pan_sensitivity = 4.0
 	ok(is_equal_approx(PanZoomCamera.gesture_by(Vector2(10, 0), 1.0, 1.0, cam.gesture_speed()).x, one.x * 4.0), "pan sensitivity multiplies a trackpad scroll")
+	cam.settings.drag_sensitivity = 4.0
+	var x0 := cam.global_position.x
+	cam._input(_button(Vector2(100, 100), true))
+	cam._input(_motion(Vector2(140, 100), Vector2(40, 0)))
+	ok(is_equal_approx(cam.global_position.x - x0, -160.0 / cam.zoom.x), "drag sensitivity multiplies a drag: the ground goes 4x the pointer's travel")
+	cam._input(_button(Vector2(140, 100), false))
 	cam.settings.mouse_drag = false
 	cam._input(_button(Vector2(100, 100), true))
 	ok(not cam._held, "mouse_drag off: a mouse press is left alone")
@@ -126,7 +132,8 @@ func test_feel() -> void:
 	ok(cam._held != null, "...but a finger (the emulated mouse) still drags")
 	cam.free()
 	var t := CameraTuning.new()
-	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), 4.0) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is today's speed, 50 is x4")
+	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), 4.0) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is the old speed (the least), 50 is x4")
+	ok(is_equal_approx(t.pan_mult(t.pan_default), 8.0), "...and the default is x8, much faster")
 	ok(is_equal_approx(t.zoom_mult(t.zoom_today), 1.0) and t.zoom_mult(t.zoom_default) < 1.0 and t.zoom_mult(0) < t.zoom_mult(30) and t.zoom_mult(100) > 1.0, "zoom slider: 75 is today's, the default a little under, rising")
 	ok(not BattleCamera.mouse_pan and BattleCamera.pan_slider == t.pan_default and BattleCamera.zoom_slider == t.zoom_default, "a new player: mouse drag off, the default sliders")
 

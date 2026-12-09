@@ -88,7 +88,7 @@ var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
-var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes} (notes: what rides on a hit, Battle.foresee())
+var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -183,6 +183,10 @@ static func shade(c: Color) -> Color:
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
+	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
+	tight.content_margin_top = 3.0
+	tight.content_margin_bottom = 3.0
+	($Root/Left as PanelContainer).add_theme_stylebox_override(&"panel", tight)
 	for box: RichTextLabel in [log_box, %LogLine]:  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
 		var base := box.get_theme_font(&"normal_font")
 		box.add_theme_font_override(&"italics_font", Overlay.face(base, -1))
@@ -1725,7 +1729,7 @@ func _hurt(it: Dictionary) -> Dictionary:
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)))
-	span.merge({unit = t, notes = more.get("notes", [] as Array[String])})
+	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
 

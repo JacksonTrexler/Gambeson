@@ -36,6 +36,24 @@ func test_select_and_move() -> void:
 	h.free()
 
 
+# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a six-slot Skills column, no scroll
+# (the user, w36); a long skill name scrolls rather than shrinking.
+func test_left_card_fits() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2)})
+	var h := await hud(v(1))
+	await tree.process_frame
+	var rows := h.card.rows
+	var labels: Array = rows.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).map(func(c: Node) -> String: return (c.get_child(0) as Label).text)
+	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
+	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon), "and the hexagon")
+	var column := h.get_node("Root/Left/Column") as Control
+	var short := maxi(6 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of six
+	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
+	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
+	ok(needs <= room, "the whole card beside six slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	h.free()
+
+
 # A refused cast short of AP says what it needs against what's held: the price it really charges, Exhaustion's rise included.
 func test_short_says_ap() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3)})
@@ -1409,7 +1427,8 @@ func test_self_evaluation_ui() -> void:
 	ok(icons[0][3] == str(a.roll) and "Rolled %d" % a.roll in icons[0][2], "and its icon is labelled with it (%s)" % [icons])
 	h._refresh()
 	var card: UnitCard = h.card
-	ok(card.effects.visible and card.effects.get_child_count() == 1 and card.effects.get_child(0).get_child(0).get_child(1).text == str(a.roll),
+	var marks := card.effects.get_children().filter(func(c: Node) -> bool: return c is PanelContainer)  # (the chips' row: effects follow the chips)
+	ok(card.effects.visible and marks.size() == 1 and marks[0].get_child(0).get_child(1).text == str(a.roll),
 			"on the card: the disguise's icon, its roll in the corner")
 	v(1).afflict(load("res://Effects/jammed.tres"), 2)
 	var jm: Array = h.effect_icons(v(1)).filter(func(i: Array) -> bool: return not i[0].begins_with("C"))
@@ -1505,8 +1524,6 @@ func test_layer_pane() -> void:
 	var plain := h._tile_icon(dust)
 	b.lay_layer(dust, load("res://Terrain/stardust.tres"))
 	ok(h._tile_icon(dust).get_image().get_data() != plain.get_image().get_data(), "a Stardust tile's swatch is the ground with the stardust on it")
-	ok(SkillSlot.name_font(40.0, 40.0) == 7 and SkillSlot.name_font(80.0, 40.0) == 4 and SkillSlot.name_font(50.0, 40.0) == 5 and SkillSlot.name_font(45.0, 40.0) == 6,
-			"a name too wide for its slot shrinks (to 4 at most), not cut")
 	h.free()
 
 

@@ -91,6 +91,7 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="Sep" type="HSeparator" parent="Root/Left/Column"]
+visible = false
 layout_mode = 2
 
 [node name="BarTitle" type="Label" parent="Root/Left/Column"]
@@ -764,14 +765,14 @@ custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-tooltip_text = "How far a trackpad scroll pans the camera (0 is the slowest, as it was before this slider)"
+tooltip_text = "How far a drag (mouse, pen or finger, and its glide) or a trackpad scroll pans the camera (0 is the slowest, as it was before this slider; 75, the default, is 8x)"
 step = 1.0
-value = 50.0
+value = 75.0
 
 [node name="PanValue" type="Label" parent="Root/Settings/Column/Options/PanRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "50"
+text = "75"
 
 [node name="ZoomRow" type="HBoxContainer" parent="Root/Settings/Column/Options"]
 layout_mode = 2

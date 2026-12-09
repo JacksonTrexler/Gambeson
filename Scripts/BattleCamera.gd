@@ -19,7 +19,7 @@ const EDGE_DEAD := 0.88  # the edge zone starts outside this ellipse (a fraction
 const WINDOW_RING := 2  # screen pixels at a window's rim where windowed panning pauses (the cursor is likely off it)
 
 static var edge_pan := true  # Settings: the mouse at the screen's edge pans (HUD sets it from Prefs)
-static var pan_slider := CameraTuning.current().pan_default  # Settings: trackpad pan sensitivity, 0..100 (0 is how it was before the slider; CameraTuning.pan_mult())
+static var pan_slider := CameraTuning.current().pan_default  # Settings: pan sensitivity (trackpad, mouse and touch drag), 0..100 (0 is how it was before the slider; CameraTuning.pan_mult())
 static var zoom_slider := CameraTuning.current().zoom_default  # Settings: zoom sensitivity, 0..100 (75 is how it was; CameraTuning.zoom_mult())
 static var mouse_pan := CameraTuning.current().mouse_pan_default  # Settings: a mouse press-and-drag pans the view (fingers always do)
 
@@ -51,6 +51,7 @@ func _ready() -> void:
 func feel() -> void:
 	var t := CameraTuning.current()
 	settings.pan_sensitivity = t.pan_mult(pan_slider)
+	settings.drag_sensitivity = t.pan_mult(pan_slider)  # the one slider: trackpad scroll, mouse and finger drags (and their glide) alike
 	settings.zoom_sensitivity = t.zoom_mult(zoom_slider)
 	settings.mouse_drag = mouse_pan
 
@@ -154,7 +155,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouse:
 		_mouse = e.position
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:  # the side panels cover the left and right edges: drag the view sideways too
-		pan(drag_by(e.relative, zoom.x))
+		pan(drag_by(e.relative, zoom.x, settings.drag_sensitivity))
 	else:
 		super._input(e)
 

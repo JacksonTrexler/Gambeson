@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 
 # The inertia: carries the view on at the speed the drag let go with, slowing by friction, stopping at a bound.
 func _glide(delta: float) -> void:
-	var by := drag_by(_fling * delta, zoom.x)
+	var by := drag_by(_fling * delta, zoom.x, settings.drag_sensitivity)
 	var before := global_position
 	pan(by)
 	var got := global_position - before
@@ -172,9 +172,9 @@ func _px() -> float:
 	return maxf(get_viewport().get_final_transform().get_scale().x, 0.0001)
 
 
-# How far a drag of `rel` screen pixels moves the view: the ground follows the pointer.
-static func drag_by(rel: Vector2, zoom_x: float) -> Vector2:
-	return -rel / zoom_x
+# How far a drag of `rel` screen pixels moves the view: the ground follows the pointer, `gain` times (settings.drag_sensitivity).
+static func drag_by(rel: Vector2, zoom_x: float, gain := 1.0) -> Vector2:
+	return -rel * gain / zoom_x
 
 
 func _input(e: InputEvent) -> void:
@@ -227,7 +227,7 @@ func _input(e: InputEvent) -> void:
 		var apart := _spread()
 		_touches[e.index] = e.position
 		_two = true
-		pan(drag_by(e.relative / _touches.size(), zoom.x))  # the fingers' midpoint moves by a share of this one's move
+		pan(drag_by(e.relative / _touches.size(), zoom.x, settings.drag_sensitivity))  # the fingers' midpoint moves by a share of this one's move
 		_sample(_midpoint())
 		if _touches.size() == 2 and apart > 1.0:
 			zoom_by(pow(_spread() / apart, settings.pinch_gain * settings.zoom_sensitivity), _midpoint())
@@ -246,9 +246,9 @@ func _drag(e: InputEventMouseMotion) -> void:
 		if moved.length() < slop:
 			return
 		_dragging = true
-		pan(drag_by(moved, zoom.x))
+		pan(drag_by(moved, zoom.x, settings.drag_sensitivity))
 	else:
-		pan(drag_by(e.relative, zoom.x))
+		pan(drag_by(e.relative, zoom.x, settings.drag_sensitivity))
 	_sample(e.position)
 	get_viewport().set_input_as_handled()
 

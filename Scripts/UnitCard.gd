@@ -7,13 +7,14 @@ extends VBoxContainer
 
 var _fills := {}  # Color -> StyleBoxFlat, one per bar colour
 var face: Label  # a persona's stand-in sprite (";)"), over the portrait in place of its look
-var effects: HFlowContainer  # what's timed on it, an icon each, under the chips
+var effects: HFlowContainer  # what's timed on it, an icon each: the chips' own row, after them (one row less in the narrow left panel)
 const ICON_SIZE := 20  # an item's icon beside its banner (trim_mark), on the character sheet
 const HUD_MUTED := Color("#9aa0ae")  # HUD.MUTED (the card does not reach back into the HUD)
-const CARD_ICON := 16  # on the card: smaller than the sheet's, the banner beside it
+const CARD_ICON := 10  # on the card: smaller than the sheet's, the banner beside it (three to a row of the left panel)
 var trims: HFlowContainer  # an icon per item it wears with its trim banner (Item.trim()), a row of its own under the head, wrapping so none overlaps another or the name block
 var note: Label  # an insightful read of how true its presentation is, under the rows
 var name_marquee: MarqueeLabel  # the title as the card shows it: a long name scrolls rather than wrapping (title keeps the text, hidden)
+var sub_marquee: MarqueeLabel  # ...and the line under it (level, kind), the same
 var _shown: Variant = null  # the info last shown (set_info())
 
 @onready var portrait: TextureRect = $Head/Portrait
@@ -24,14 +25,8 @@ var _shown: Variant = null  # the info last shown (set_info())
 
 
 func _ready() -> void:
-	name_marquee = MarqueeLabel.new()
-	name_marquee.font = title.get_theme_font(&"font")
-	name_marquee.font_size = title.get_theme_font_size(&"font_size")
-	name_marquee.color = title.get_theme_color(&"font_color")
-	name_marquee.custom_minimum_size.y = name_marquee.font.get_height(name_marquee.font_size) + 1
-	title.get_parent().add_child(name_marquee)
-	title.get_parent().move_child(name_marquee, title.get_index())
-	title.visible = false
+	name_marquee = _marquee_for(title)
+	sub_marquee = _marquee_for(sub)
 	face = Label.new()
 	face.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -43,15 +38,24 @@ func _ready() -> void:
 	trims.add_theme_constant_override(&"v_separation", 1)
 	add_child(trims)
 	move_child(trims, $Head.get_index() + 1)
-	effects = HFlowContainer.new()
-	effects.add_theme_constant_override(&"h_separation", 2)
-	effects.add_theme_constant_override(&"v_separation", 2)
-	add_child(effects)
-	move_child(effects, chips.get_index() + 1)
+	effects = chips
 	note = Label.new()
 	note.theme_type_variation = &"Muted"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(note)
+
+
+# A MarqueeLabel standing in for `label` (hidden, keeping the text): one line, scrolling when cut rather than wrapping or shrinking.
+func _marquee_for(label: Label) -> MarqueeLabel:
+	var m := MarqueeLabel.new()
+	m.font = label.get_theme_font(&"font")
+	m.font_size = label.get_theme_font_size(&"font_size")
+	m.color = label.get_theme_color(&"font_color")
+	m.custom_minimum_size.y = m.font.get_height(m.font_size) + 1
+	label.get_parent().add_child(m)
+	label.get_parent().move_child(m, label.get_index())
+	label.visible = false
+	return m
 
 
 # info: {name, sub, look: Texture2D, face: String, shape: bool, chips: [[text, Color]], effects:
@@ -73,7 +77,8 @@ func set_info(info: Dictionary) -> void:
 	title.text = info.get("name", "")
 	name_marquee.text = title.text
 	sub.text = info.get("sub", "Nothing selected")
-	for c in chips.get_children() + effects.get_children() + rows.get_children() + trims.get_children():
+	sub_marquee.text = sub.text
+	for c in chips.get_children() + rows.get_children() + trims.get_children():
 		c.get_parent().remove_child(c)
 		c.queue_free()
 	for chip in info.get("chips", []):
@@ -86,7 +91,7 @@ func set_info(info: Dictionary) -> void:
 		trims.add_child(trim_mark(t[0], t[1], t[2] if t.size() > 2 else null, CARD_ICON))
 	for e in info.get("effects", []):
 		effects.add_child(_effect(e[0], e[1], e[2], e[3]))
-	effects.visible = effects.get_child_count() > 0
+	chips.visible = chips.get_child_count() > 0
 	for r in info.get("rows", []):
 		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null))
 	if info.has("judged"):
