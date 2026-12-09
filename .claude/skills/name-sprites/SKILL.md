@@ -15,6 +15,8 @@ python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--dry-run]
 3. Sonnet agent: `contact <folder> --csv names.csv --only low --zoom 16`, re-reads those sprite by sprite, fixes the rows.
 4. `name <sheet>-auto --csv names.csv --source <sheet>` renames in place (validates first; re-running is a no-op), then `godot --headless --path . --import` and commit PNGs with their `.import`.
 
+5. Review (a person, lightning round): `python3 Util/sprites.py review Assets/sorted/<sheet>-auto [--low-first]` writes `review.md` (images inline, for VS Code's Markdown preview), `review.html` (large, pixelated, side by side) and a blank `corrections.csv` (`file,new_name`). The person fills the rows they want changed; then `name <folder> --corrections <folder>/corrections.csv [--dry-run]` renames the png and .import, updates names.csv and `res://` references; re-run `review --force` and commit. A blank `new_name` keeps the file.
+
 Scheme: lowercase kebab-case `category-kind-descriptor.png`, broad to specific: `unit-head-smooth`, `unit-head-messy`, `monster-penguin`, `weapon-mythril-shortsword`, `weapon-wood-bow`, `item-die-6`, `tile-purple-checker`, `icon-cross-yellow-2`, `misc-unknown-12`, `misc-fragment-3`.
 A size tier may follow the category (`unit-sm-head-sandy`); optional.
 Categories: unit-head, unit-body, monster, weapon, armor, shield, item, icon, effect, tile, misc (extend when a sheet needs it). Clashes take a number.

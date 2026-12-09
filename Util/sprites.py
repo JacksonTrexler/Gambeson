@@ -6,6 +6,8 @@
   python3 Util/sprites.py heads <folder|png...> [--out Assets/heads] [--match "unit-*,monster-*"] [--skip "*-head-*"] [--fraction 0.4] [--neck 0.75] [--all-parts]
   python3 Util/sprites.py contact <folder> [--csv names.csv --only low] [--cols 6] [--zoom 8] [--out <dir>]
   python3 Util/sprites.py name <folder> --csv names.csv [--to <dest>] [--source <cut folder>] [--dry-run]
+  python3 Util/sprites.py review <folder>          # review.md + review.html + corrections.csv for a person to check names
+  python3 Util/sprites.py name <folder> --corrections corrections.csv [--dry-run]   # apply the filled rows
   python3 Util/sprites.py check                    # synthetic sheet through both decoders; Assets/sorted names and imports
 
 A sprite is an 8-connected island (diagonals attach) of pixels with alpha > 0, clipped to its bounding box.
@@ -458,6 +460,9 @@ def keep_ok(path):
 
 
 def name(a):
+    if a.corrections:
+        return corrections(a)
+    a.csv or die("name needs --csv or --corrections")
     rows = read_csv(a.csv)
     problems, todo = plan_names(a.folder, rows, a.to, getattr(a, "source", None))
     if problems:
@@ -499,6 +504,134 @@ def name(a):
     print("%d sprite(s) %s%s" % (len(todo), "copied" if a.to else "renamed", " (dry run)" if a.dry_run else ""))
     if not a.dry_run and todo:
         print("next: godot --headless --path . --import, then commit the PNGs and their .import files")
+    return 0
+
+
+# ---- review --------------------------------------------------------------------------------------
+
+def confidences(folder):
+    path = os.path.join(folder, "names.csv")
+    if not os.path.isfile(path):
+        return {}
+    return {(r.get("new") or "").strip(): (r.get("confidence") or "").strip() for r in read_csv(path)}
+
+
+def review(a):
+    """review.md (VS Code preview), review.html (large pixelated, side by side) and a blank corrections.csv."""
+    from html import escape
+    files, conf = pngs(a.folder), confidences(a.folder)
+    rows = [(f, conf.get(f, "")) for f in files]
+    if a.low_first:
+        order = {"low": 0, "medium": 1, "high": 2, "": 3}
+        rows.sort(key=lambda r: (order.get(r[1], 3), r[0]))
+    with open(os.path.join(a.folder, "review.md"), "w") as fh:
+        fh.write("# Sprite review: %s\n\nFill `corrections.csv` (`file,new_name`; blank = keep). %d sprites.\n\n" % (os.path.basename(a.folder.rstrip("/")), len(rows)))
+        fh.write("| image | name | confidence |\n|---|---|---|\n")
+        for f, c in rows:
+            fh.write("| ![%s](%s) | `%s` | %s |\n" % (f, f, f, c))
+    with open(os.path.join(a.folder, "review.html"), "w") as fh:
+        fh.write("<!doctype html><meta charset=utf-8><title>Sprite review</title><style>body{font:14px sans-serif;background:#ddd}"
+                 ".g{display:flex;flex-wrap:wrap;gap:8px}.c{background:#fff;padding:6px;width:%dpx;text-align:center}"
+                 ".c img{image-rendering:pixelated;max-width:100%%;max-height:%dpx;min-height:64px;object-fit:contain}"
+                 ".low{outline:3px solid #d44}.medium{outline:3px solid #db4}</style><div class=g>\n" % (a.size, a.size))
+        for f, c in rows:
+            fh.write('<div class="c %s"><img src="%s"><br><b>%s</b><br><small>%s</small></div>\n' % (escape(c), escape(f, True), escape(f), escape(c)))
+        fh.write("</div>\n")
+    cpath = os.path.join(a.folder, "corrections.csv")
+    if os.path.isfile(cpath) and not a.force:
+        print("kept existing %s (--force to blank it)" % cpath)
+    else:
+        with open(cpath, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["file", "new_name"])
+            w.writerows([f, ""] for f, _ in rows)
+    keep_csv(cpath)
+    print("wrote review.md, review.html, corrections.csv in %s (%d sprites)" % (a.folder, len(rows)))
+    return 0
+
+
+def text_files():
+    """Text files that may name a sprite by path (skips .git, .godot)."""
+    for d, ds, fs in os.walk(ROOT):
+        ds[:] = [x for x in ds if x not in (".git", ".godot")]
+        for f in fs:
+            if f.endswith((".tres", ".tscn", ".gd", ".cfg", ".md", ".json", ".godot", ".txt")):
+                yield os.path.join(d, f)
+
+
+def corrections(a):
+    """Apply filled corrections.csv rows (file,new_name): rename the png + .import, names.csv, and res:// references."""
+    os.path.isfile(a.corrections) or die("no csv " + a.corrections)
+    with open(a.corrections, newline="") as f:
+        allrows = list(csv.DictReader(f))
+    if allrows and not {"file", "new_name"} <= set(allrows[0]):
+        die("%s needs a header file,new_name" % a.corrections)
+    rows = [r for r in allrows if (r["new_name"] or "").strip()]
+    here, problems, todo = set(pngs(a.folder)), [], []
+    for r in rows:
+        o, n = r["file"].strip(), r["new_name"].strip()
+        if not n.endswith(".png"):
+            n += ".png"
+        if o not in here:
+            problems.append("%s: not in %s" % (o, a.folder))
+        elif not (KEBAB_NAME.match(n) or HEX_NAME.match(n)):
+            problems.append("%s: bad name %r" % (o, n))
+        elif n != o:
+            todo.append((o, n))
+    movers = {o for o, _ in todo}
+    news = [n for _, n in todo]
+    for o, n in todo:
+        if news.count(n) > 1:
+            problems.append("%s: duplicate new name %s" % (o, n))
+        if n in here and n not in movers:
+            problems.append("%s: %s already exists" % (o, n))
+    if problems:
+        for p in problems:
+            print(p)
+        die("%d problem(s); nothing changed" % len(problems))
+    for o, n in todo:
+        print("%s -> %s" % (o, n))
+    print("%d sprite(s) %s" % (len(todo), "to rename (dry run)" if a.dry_run else "renamed"))
+    if a.dry_run or not todo:
+        return 0
+    stage = []
+    for i, (o, n) in enumerate(todo):
+        t = os.path.join(a.folder, ".tmp-%d.png" % i)
+        os.rename(os.path.join(a.folder, o), t)
+        imp = os.path.join(a.folder, o + ".import")
+        if os.path.exists(imp):
+            os.remove(imp)  # orphan: Godot writes a new one on import
+        stage.append((t, n))
+    for t, n in stage:
+        os.rename(t, os.path.join(a.folder, n))
+    mapping = dict(todo)
+    cpath = os.path.join(a.folder, "names.csv")
+    if os.path.isfile(cpath):
+        crow = read_csv(cpath)
+        for r in crow:
+            if r["new"] in mapping:
+                r["new"] = mapping[r["new"]]
+        with open(cpath, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(crow[0]), extrasaction="ignore", lineterminator="\n")
+            w.writeheader()
+            w.writerows(crow)
+    rel = os.path.relpath(os.path.abspath(a.folder), ROOT).replace(os.sep, "/")
+    refs = 0
+    for path in text_files():
+        if path.startswith(os.path.abspath(a.folder) + os.sep):
+            continue
+        try:
+            txt = open(path).read()
+        except (UnicodeDecodeError, OSError):
+            continue
+        new = txt
+        for o, n in todo:
+            new = new.replace("%s/%s" % (rel, o), "%s/%s" % (rel, n))
+        if new != txt:
+            open(path, "w").write(new)
+            refs += 1
+            print("updated references in %s" % os.path.relpath(path, ROOT))
+    print("%d file(s) with references updated; next: `review --force`, godot --headless --path . --import, commit" % refs)
     return 0
 
 
@@ -659,13 +792,19 @@ def main():
     t.add_argument("--out", help="output dir (default: a new temp dir)")
     n = sub.add_parser("name", help="copy (--to) or rename in place each original to its new name from a names.csv")
     n.add_argument("folder")
-    n.add_argument("--csv", required=True)
+    n.add_argument("--csv")
+    n.add_argument("--corrections", help="a filled corrections.csv (file,new_name) from `review`: renames in place, updates names.csv and res:// references")
     n.add_argument("--to", help="copy into this folder instead of renaming; the source is untouched")
     n.add_argument("--source", help="the folder the sprites were copied from: finds a file a person renamed, by its pixels, and keeps its name")
     n.add_argument("--dry-run", action="store_true")
+    rv = sub.add_parser("review", help="review.md, review.html and a blank corrections.csv for a person to check a folder's names")
+    rv.add_argument("folder")
+    rv.add_argument("--size", type=int, default=160, help="html card size in px (default 160)")
+    rv.add_argument("--low-first", action="store_true", help="list low-confidence sprites first (default: by name)")
+    rv.add_argument("--force", action="store_true", help="blank an existing corrections.csv")
     sub.add_parser("check", help="synthetic sheet through both decoders; Assets/sorted names and imports")
     a = ap.parse_args()
-    sys.exit({"cut": cut, "split": split, "heads": heads, "contact": contact, "name": name, "check": check}[a.cmd](a))
+    sys.exit({"cut": cut, "split": split, "heads": heads, "contact": contact, "name": name, "review": review, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":
