@@ -226,6 +226,8 @@ const COLOR := {
 	&"turtle": Color("#c9b8e8"),
 	&"unleash": Color("#c9b8e8"),
 	&"wrangle": Color("#c9b8e8"),
+
+	&"stacking": Color("#b08a4a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

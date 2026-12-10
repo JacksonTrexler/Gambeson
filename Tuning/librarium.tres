@@ -9,6 +9,18 @@
 [ext_resource type="PackedScene" path="res://Scenes/golem_statue.tscn" id="7_statue"]
 [ext_resource type="Resource" path="res://Loot/librarium_shelf.tres" id="8_shelf"]
 [ext_resource type="Resource" path="res://Loot/librarium_vault.tres" id="9_vault"]
+[ext_resource type="PackedScene" path="res://Scenes/battlestack.tscn" id="20_stack"]
+[ext_resource type="Resource" path="res://Loot/librarium_stack.tres" id="21_stackloot"]
+[ext_resource type="Resource" path="res://Roles/berserker.tres" id="r_berserker"]
+[ext_resource type="Resource" path="res://Roles/cleric.tres" id="r_cleric"]
+[ext_resource type="Resource" path="res://Roles/druid.tres" id="r_druid"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="r_fighter"]
+[ext_resource type="Resource" path="res://Roles/mage.tres" id="r_mage"]
+[ext_resource type="Resource" path="res://Roles/paladin.tres" id="r_paladin"]
+[ext_resource type="Resource" path="res://Roles/ranger.tres" id="r_ranger"]
+[ext_resource type="Resource" path="res://Roles/rogue.tres" id="r_rogue"]
+[ext_resource type="Resource" path="res://Roles/warlock.tres" id="r_warlock"]
+[ext_resource type="Resource" path="res://Roles/wizard.tres" id="r_wizard"]
 
 [resource]
 script = ExtResource("1_t")
@@ -17,3 +29,6 @@ scholar = ExtResource("6_scholar")
 statue = ExtResource("7_statue")
 shelf_loot = ExtResource("8_shelf")
 vault_loot = ExtResource("9_vault")
+battlestack = ExtResource("20_stack")
+stack_loot = ExtResource("21_stackloot")
+stack_roles = Array[Role]([ExtResource("r_berserker"), ExtResource("r_cleric"), ExtResource("r_druid"), ExtResource("r_fighter"), ExtResource("r_mage"), ExtResource("r_paladin"), ExtResource("r_ranger"), ExtResource("r_rogue"), ExtResource("r_warlock"), ExtResource("r_wizard")])

@@ -314,6 +314,10 @@ func man() -> Array[Unit]:
 				_place(tuning.scholar, c, tuning.shelf_loot)
 			else:
 				_golem(rung, c, rng.randf() < tuning.statues, tuning.shelf_loot)
+	for r in atria.slice(1):
+		if tuning.battlestack:
+			for n in rng.randi_range(tuning.stacks.x, tuning.stacks.y):
+				_stack(_spot(r))
 	for d in doors:
 		if d.kind == &"atrium" and d.rect != atria[0] and rng.randf() < tuning.mouth_pair:  # a pair at the mouth: a golem to a tile of the gate
 			for c: Vector2i in d.gate:
@@ -339,6 +343,43 @@ func _place(scene: PackedScene, c: Vector2i, loot: Loot) -> Unit:
 		u.loot = loot
 		made.append(u)
 	return u
+
+
+# A stack of battlestacks on c (usually a few, now and then a tall one): the first lands on c, the rest ride it (Battle.ride()). Each knows a random
+# class skill or two, poorly.
+func _stack(c: Vector2i) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var n := rng.randi_range(tuning.tall_height.x, tuning.tall_height.y) if rng.randf() < tuning.tall_chance else rng.randi_range(tuning.stack_height.x, tuning.stack_height.y)
+	for i in n:
+		var u := _place(tuning.battlestack, c, tuning.stack_loot)
+		if u == null:
+			break
+		_dress(u)
+		if not out.is_empty() and not battle.ride(u, out[0]):
+			battle.release(u)  # no room on the stack: not at all (the next bare floor would only scatter them)
+			made.erase(u)
+			break
+		out.append(u)
+	return out
+
+
+# Gives a book a few random class skills (tuning.stack_roles' options), at tuning.stack_rank.
+func _dress(u: Unit) -> void:
+	var pool: Array[Skill] = []
+	for r in tuning.stack_roles:
+		for s in r.options:
+			if s and not s.passive and s not in pool and s not in u.slots.map(func(x: Slot) -> Skill: return x.skill):
+				pool.append(s)
+	var learned := u.learned.duplicate()
+	for i in rng.randi_range(tuning.stack_skills.x, tuning.stack_skills.y):
+		if pool.is_empty():
+			break
+		var x := Slot.new()
+		x.skill = pool.pop_at(rng.randi() % pool.size())
+		x.rank = tuning.stack_rank
+		learned.append(x)
+	u.learned.assign(learned)
+	u.sync_bar()
 
 
 # A golem of rung `rung`, or a statue of one (a Statue wearing its look, and remembering what it depicts in the meta `depicts`: nothing animates it).
