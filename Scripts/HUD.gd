@@ -75,6 +75,7 @@ var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing 
 	get:
 		var u := selected
 		return _skill_in(u, slot) if u and hand(u) else null
+var suggest_glow := true  # Settings: show what the selected unit would prefer to do (the glow); SuggestionTuning.enabled is the designer's master switch
 var suggestion: Suggestion  # what the selected unit would prefer to do (_suggest(); drawn as a pulsing glow: Overlay._draw_suggestion())
 var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
@@ -415,6 +416,19 @@ func _ready() -> void:
 				BattleCamera.zoom_slider = int(v)
 			(row[1] as Label).text = str(int(v))
 			Prefs.put(row[2], int(v)))
+	suggest_glow = Prefs.get_pref("suggest_glow", suggest_glow)  # Settings: the suggestion glow
+	var glow_box := CheckButton.new()
+	glow_box.name = "SuggestGlow"
+	glow_box.text = "Suggestion glow"
+	glow_box.tooltip_text = "Selected units softly glow where they would walk and whom they would strike or help"
+	glow_box.focus_mode = Control.FOCUS_NONE
+	glow_box.set_pressed_no_signal(suggest_glow)
+	glow_box.toggled.connect(func(on: bool) -> void:
+		suggest_glow = on
+		Prefs.put("suggest_glow", on)
+		_mark())
+	%HandOver.get_parent().add_child(glow_box)
+	%HandOver.get_parent().move_child(glow_box, %HandOver.get_index() + 1)
 	hand_over = Prefs.get_pref("hand_over", hand_over)
 	%HandOver.button_pressed = hand_over
 	%HandOver.toggled.connect(func(on: bool) -> void:
@@ -2821,7 +2835,7 @@ func _shown_cells() -> Array[Vector2i]:
 func _suggest() -> void:
 	var u := selected
 	suggestion = null
-	if u and u.is_alive() and my_turn() and u.faction == command.faction() and battle.phase == Battle.Phase.TURNS and SuggestionTuning.current().enabled:
+	if u and u.is_alive() and my_turn() and u.faction == command.faction() and battle.phase == Battle.Phase.TURNS and suggest_glow and SuggestionTuning.current().enabled:
 		suggestion = Suggestion.make(battle, u, command)
 
 

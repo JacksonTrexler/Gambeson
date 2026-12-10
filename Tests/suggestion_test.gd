@@ -54,3 +54,15 @@ func test_trust_and_no_spend() -> void:
 	s.sound[&"tile"] = false
 	v(2).remove_meta(&"trusted_at")
 	ok(not s.follow(b, cmd, s.tile), "an unsound one earns nothing")
+
+
+# With nobody to mend, a unit with a boon (a buff) points at the ally lacking it, not one that has it.
+func test_boon() -> void:
+	var cmd := ready()
+	v(2).intelligence = 16
+	v(2).refresh()
+	v(2).learned.append(slot(load("res://Skills/rally.tres")))
+	v(2).sync_bar()
+	var s := Suggestion.make(b, v(2), cmd)
+	ok(s.friend == v(1) and s.friend_skill == load("res://Skills/rally.tres"), "a boon: the ally lacking it (%s)" % [s.friend])
+	ok(AI._gives(v(2)).has(load("res://Skills/rally.tres")), "Rally is a boon the planner gives")

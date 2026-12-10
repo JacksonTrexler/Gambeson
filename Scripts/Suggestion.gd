@@ -55,6 +55,12 @@ static func make(b: Battle, u: Unit, cmd: Command = null) -> Suggestion:
 		s.friend = heal.friend
 		s.friend_skill = heal.skill
 		s.sound[&"friend"] = heal.want >= t.sound_want
+	else:
+		var boon := _boon(b, u, reads)  # nobody to mend: an ally to give a boon to (AI._support())
+		if not boon.is_empty():
+			s.friend = boon.friend
+			s.friend_skill = boon.skill
+			s.sound[&"friend"] = true  # the planner's own pick: an ally without it, worth the energy
 	if s.foe and strike.is_empty() and s.clarity >= t.tile_clarity:
 		var dest := AI._approach(b, u, s.foe, reads)
 		var w := b.walk(u, dest, true) if dest != u.cell else {}
@@ -91,6 +97,22 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictio
 				best_v = v
 				best = {foe = o, skill = sk, worth = v}
 	return best
+
+
+# The ally it would give a boon (a grant or a kindly effect) to (AI._support()'s own order and test): {friend, skill}, empty for none lacking one.
+static func _boon(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionary:
+	var gives := AI._gives(u)
+	var order := range(gives.size())
+	order.sort_custom(func(i: int, j: int): return AI._fresh(u, gives[i]) > AI._fresh(u, gives[j]) or (AI._fresh(u, gives[i]) == AI._fresh(u, gives[j]) and i < j))
+	for i in order:
+		var sk: Skill = gives[i]
+		var e: Effect = sk.grants.effects[0] if sk.grants else sk.effects[0]
+		for o: Unit in reads:
+			var r: Read = reads[o]
+			if o != u and o.is_alive() and r.attitude(u) == &"ally" and e not in r.effects and b.in_reach(u, sk, o) \
+					and sk.behaviours.all(func(x: Behaviour): return x.fits(b, u, o)):
+				return {friend = o, skill = sk}
+	return {}
 
 
 # The ally it would mend or help most (AI._heal()'s weighing): {friend, skill, want}, empty for none that needs it.
