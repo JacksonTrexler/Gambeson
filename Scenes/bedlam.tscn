@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Battle.gd" id="1_battle"]
+[ext_resource type="Texture2D" path="res://Tiles/placeholder.png" id="2_tiles"]
+[ext_resource type="Script" path="res://Scripts/BattleCamera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://Scripts/Bedlam.gd" id="4_bedlam"]
+[ext_resource type="Resource" path="res://Factions/lancin.tres" id="5_lancin"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="6_nemes"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="7_olent"]
+[ext_resource type="Script" path="res://Scripts/Faction.gd" id="11_faction"]
+[ext_resource type="Resource" path="res://Terrain/grass.tres" id="8_grass"]
+[ext_resource type="Resource" path="res://Terrain/rough.tres" id="9_rough"]
+[ext_resource type="Resource" path="res://Terrain/bramble.tres" id="10_bramble"]
+
+[sub_resource type="TileSetAtlasSource" id="Atlas_placeholder"]
+texture = ExtResource("2_tiles")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("8_grass")
+0:0/1 = 1
+0:0/2 = 2
+0:0/2/modulate = Color(0.55, 0.75, 0.4, 1)
+0:0/2/custom_data_0 = ExtResource("10_bramble")
+1:0/0 = 0
+1:0/0/custom_data_0 = ExtResource("9_rough")
+
+[sub_resource type="TileSet" id="TileSet_bedlam"]
+tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "terrain"
+custom_data_layer_0/type = 24
+sources/0 = SubResource("Atlas_placeholder")
+
+[node name="Bedlam" type="Node2D"]
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("3_camera")
+
+[node name="Battle" type="Node2D" parent="."]
+script = ExtResource("1_battle")
+
+[node name="Map" type="TileMapLayer" parent="Battle"]
+tile_set = SubResource("TileSet_bedlam")
+
+[node name="Units" type="Node2D" parent="Battle"]
+
+[node name="Bedlam" type="Node" parent="Battle"]
+script = ExtResource("4_bedlam")
+sides = Array[ExtResource("11_faction")]([ExtResource("5_lancin"), ExtResource("6_nemes"), ExtResource("7_olent")])

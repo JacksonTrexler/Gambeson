@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/lancin.tres" id="2_lancin"]
+[ext_resource type="Resource" path="res://Roles/bard.tres" id="3_bard"]
+[ext_resource type="Texture2D" path="res://Units/SenatorErving.png" id="4_senatorerving"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+
+[sub_resource type="Resource" id="Bio_senator_erving"]
+script = ExtResource("5_bio")
+behaviour = &"power_hungry"
+appearance = "Noble"
+adjectives = Array[String](["Imposing"])
+text = "Lancin's highest leader: a senator over generals."
+
+[node name="Senator Erving" instance=ExtResource("1_unit")]
+faction = ExtResource("2_lancin")
+role = ExtResource("3_bard")
+level = 16
+look = ExtResource("4_senatorerving")
+tags = Array[StringName]([&"general"])
+bio = SubResource("Bio_senator_erving")
+max_hp = 60
+charisma = 18
+wisdom = 16
+intelligence = 16

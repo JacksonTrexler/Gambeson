@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="2_nemes"]
+[ext_resource type="Resource" path="res://Roles/berserker.tres" id="3_berserker"]
+[ext_resource type="Texture2D" path="res://Units/NemesMarshal.png" id="4_nemesmarshal"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+
+[sub_resource type="Resource" id="Bio_nemes_marshal"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Knight"
+adjectives = Array[String](["Imposing"])
+text = "Placeholder: Nemes' highest leader, until the user names one (Bedlam)."
+
+[node name="Nemes Marshal" instance=ExtResource("1_unit")]
+faction = ExtResource("2_nemes")
+role = ExtResource("3_berserker")
+level = 16
+look = ExtResource("4_nemesmarshal")
+tags = Array[StringName]([&"general"])
+bio = SubResource("Bio_nemes_marshal")
+max_hp = 70
+strength = 18
+constitution = 16
+charisma = 16
