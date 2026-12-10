@@ -12,3 +12,10 @@ Goal: one knowledge system (profile, per place, 4 categories, ??? until found), 
 3. Found: met (side first sights it), killed, dropped, won investigation (+0 extra), won inspect -> next secret, trap sprung -> next mechanic, victory spoils -> drops.
 4. Name "Dungeoneering Guide" (user's "Dungeoneering/Exploration Guide"), id exploration_guide; no ?? (user's words).
 5. Mechanics/secrets lines for the three dungeons are mine (data, not names).
+## Envoy
+`Scripts/ArmyCamp.gd` (child of Battle): Olent Vanguard ?? army musters at Battle.ready, squads at 3 spots, `heads` 9, scale 0.5 (guesses); the nine hand-placed Olent nodes removed; astral_test.test_envoy updated.
+## Tests
+knowledge_test.test_knowledge (new, one); tower_test.test_portal_menu, meadows_test.test_tower_difficulty, astral_test.test_envoy updated; run.gd resets Game.knowledge/place. Mutation: killed-> downed fails it. Suite 14444 checks, 0 failed (1279 tests).
+## Undone
+Stash/HUD item lists show "Brochure" not "<place> Brochure" (title() only in the portal menu); no in-battle HUD Read button (use_item works); size-up rolls (Perception) beyond investigated/inspected; Entry-screen scenario places key by scene name only.
+Shots: scratchpad/shots-w42-discovery/portal-before.png, portal-after.png.
