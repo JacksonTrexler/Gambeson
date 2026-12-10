@@ -207,6 +207,8 @@ const COLOR := {
 	&"scholar": Color("#8a6fb0"),
 	&"shelf": Color("#8a5a2e"),
 	&"statue": Color("#b8b8c0"),
+
+	&"bond": Color("#e58fb0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

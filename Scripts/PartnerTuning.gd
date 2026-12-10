@@ -20,6 +20,10 @@ extends Resource
 @export var devote_loss := 2.0  # ...and loses this when not (a friendly blow drops the bond: respect is lost faster than it is won)
 @export var devote_at := 8.0  # at this much devotion it is Loyal (Unit.devoted: the AI's loyal follow, tempered(loyal))...
 @export var devote_keep := 4.0  # ...and stays so until it falls to this
+@export var bond_free := 1  # Bond (the tag: worn gear and skills that carry it, by rank; F221): a pet can reach this loyalty rank with none (each takes devote_at rapport)...
+@export var bond_per_rank := 1.0  # ...and one more for each this much of its keeper and its own Bond
+@export var bond_weight := 0.5  # a loyalty rank above the first adds this to how much loyalty counts for (its temper's control bonus x(1 + this per rank above 1), a loyal healer's PARTY regard)
+@export var bond_check := 1.0  # each point of Bond adds this to the pair's defensive wisdom checks, and to perceiving what passes between them
 @export var turns := 1  # how long it goes its own way (Disturbed, its own turns)
 
 static var _current: PartnerTuning

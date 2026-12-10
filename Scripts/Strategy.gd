@@ -36,6 +36,7 @@ extends Resource
 @export var react := 0  # > 0: its goal is only a foe within this many tiles of the anchor (it holds for the rest), and want() favours them
 @export var mission := false  # its goal is the order's target (a unit, or a cell), at all costs: want() pulls to it
 @export var directional := false  # its target is only a direction: the ray from the orderer through it, StrategyTuning.ray_tiles long, ends in the cell it goes for (Unleash)
+@export var ray := 0  # a directional strategy's own reach in tiles (0: StrategyTuning.ray_tiles)
 @export var locked := false  # a unit under it takes no further order but a `release` one (Unleash: "they accept no further commands, except to disincorporate")
 @export var release := false  # it ends the unit's place on the field instead (Release: summons disappear); it ignores a lock
 @export_group("Choosing")
@@ -121,7 +122,8 @@ func price(u: Unit, order: Dictionary, c: Vector2i, ctx: Dictionary) -> float:
 	var w: float = order.get("weight", 1.0)
 	var p := t.step * float(Command.tiles(u.cell, c))
 	var goal: Variant = ctx.goal
-	var pull := -maxf(absf(engage), 1.0) if fallback > 0.0 and float(u.hp) < fallback * float(u.max_hp) else engage  # hurt: away from it
+	var hurt := fallback > 0.0 and float(u.hp) < fallback * float(u.max_hp)
+	var pull := -maxf(absf(engage), t.retreat_pull) if hurt else engage  # hurt: away from it
 	if goal != null and pull != 0.0:
 		p += w * pull * Vector2(c).distance_to(Vector2(goal))
 	if anchor_pull > 0.0 and ctx.anchor != null:
@@ -142,7 +144,7 @@ func price(u: Unit, order: Dictionary, c: Vector2i, ctx: Dictionary) -> float:
 		var x := Exposure.at(ctx.known, c)
 		p += w * exposure * (float(x.count) * t.count_tiles + minf(x.damage, float(u.hp)) / maxf(float(u.hp), 1.0) * t.damage_tiles)
 	if poke != 0.0 and ctx.foes.any(func(f: Vector2i) -> bool: return Vector2(c).distance_to(Vector2(f)) <= ctx.reach + 0.0001):
-		p -= w * poke
+		p -= w * poke * ((t.hurt_poke if hurt else t.fresh_poke) if fallback > 0.0 else 1.0)
 	return p
 
 

@@ -11,7 +11,9 @@ extends Behaviour
 #               (Generalship.squad_of()), which count against it unless `reports_free` (Marshal). Picks are units of `who`, then a foe if a
 #               strategy needs a target (a Mission, Haunt, the direction of Unleash), else the nearest it makes out.
 #   weight      the pull of its order: base + per_rank x rank + per_mod x its `weight_stats` mods, x species_factor for another race.
-#   unease      Marshal's: the unease each unit gains (Anxiety.unsettle()), per rank.
+#   leader_cost how much a picked leader (tag leader) counts against the count: Marshal's relaxed cap on party leaders (F225).
+#   shakes      each unit ordered makes a composure check, as wasting a skill does (Anxiety.note(): Marshal, F225).
+# Every command also unsettles and wearies the units it orders a little: StrategyTuning.order_unease and order_strain (Anxiety.unsettle(), Exhaustion.strain()).
 # Every number is an export (F185): tune it on the skill's resource in the Inspector.
 
 const WARCRY := preload("res://Behaviours/warcry.gd")
@@ -27,7 +29,8 @@ const WARCRY := preload("res://Behaviours/warcry.gd")
 @export var weight_stats: Array[StringName] = []
 @export var weight_per_mod := 0.0
 @export var species_factor := 1.0  # x weight for a unit of another race than its caster's (a beast takes a ranger's word)
-@export var unease_per_rank := 0.0  # unease each ordered unit gains, per rank
+@export var leader_cost := 1.0  # what a picked leader counts as against the count (below 1: a relaxed cap on leaders)
+@export var shakes := false  # each unit ordered makes a composure check (Anxiety.note()), failing it adds unease
 
 
 # The units of `who` the caster could command.
@@ -140,19 +143,19 @@ func targets(c: Cast) -> Array[Unit]:
 		else:
 			seeds.sort_custom(func(x: Unit, y: Unit) -> bool: return from.distance_squared_to(Vector2(x.cell)) < from.distance_squared_to(Vector2(y.cell)))
 	var out: Array[Unit] = []
-	var spent := 0
+	var spent := 0.0
 	for u in seeds:
 		if u in out:
 			continue
 		if spent >= cap:
 			break
 		out.append(u)
-		spent += 1
+		spent += leader_cost if u.has_tag(&"leader") else 1.0
 		for r in reports_of(b, u, pool):
 			if r not in out and (reports_free or spent < cap):
 				out.append(r)
 				if not reports_free:
-					spent += 1
+					spent += 1.0
 	return out
 
 
@@ -206,9 +209,12 @@ func apply(c: Cast) -> void:
 		var opts := {options = picks_, target = foe, weight = weight_for(c, u)}
 		if Generalship.issue(c.battle, picks_[0], [u], c.caster, opts) > 0 and is_instance_valid(u) and u.directive.get("by") == c.caster:
 			ordered.append(u)
-	if unease_per_rank > 0.0:
-		for u in ordered:
-			c.battle.anxiety.unsettle(u, unease_per_rank * float(c.impact_rank()))
+	var t := StrategyTuning.current()
+	for u in ordered:
+		c.battle.anxiety.unsettle(u, t.order_unease)
+		u.exhaustion.strain(c.skill, t.order_strain)
+		if shakes:
+			c.battle.anxiety.note(u)
 
 
 # Its terms: how many units it commands (range) and how hard it presses them (impact) grow with rank.
@@ -245,8 +251,7 @@ func _say(c: Cast) -> String:
 		line += ", each to one of up to {r:%d} strategies you choose from %s" % [c.impact_rank(), ", ".join(names)]
 	if offered_foe():
 		line += "; a Mission, Haunt or the like needs a foe, picked or the nearest"
-	if unease_per_rank > 0.0:
-		line += ". They grow uneasy"
+	line += ". They grow a little uneasy and wearier" if not shakes else ". They grow uneasy as a wasted skill makes one"
 	line += ". Its weight grows with rank"
 	if not weight_stats.is_empty():
 		line += " and with %s" % " and ".join(weight_stats.map(func(s: StringName) -> String: return c.mod_text(s)))

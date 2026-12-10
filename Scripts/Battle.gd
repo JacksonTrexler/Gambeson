@@ -5497,7 +5497,11 @@ func _fade(u: Unit, how := &"faded") -> void:
 
 
 # A summoner lets u go (Release: "summons disappear"): off the map as an illusion's end is, with no fall to pay out.
-func release(u: Unit) -> void:
+# Its releaser earns StrategyTuning.release_xp of its worth as XP.
+func release(u: Unit, by: Unit = null) -> void:
+	var share := StrategyTuning.current().release_xp
+	if by and is_instance_valid(by) and by.is_alive() and share > 0.0:
+		_pay(by, maxi(roundi(u.xp_worth() * share), 1), u, false)
 	_fade(u, &"released")
 
 

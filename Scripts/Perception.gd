@@ -873,7 +873,7 @@ const SUBTLE_CHECK := &"vibe"  # wis + cha, a hybrid check (Hybrid)
 static func noticed(viewer: Unit, caster: Unit, skill: Skill) -> bool:
 	if &"subtle" not in skill.tags or viewer == caster:
 		return true
-	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, SUBTLE_CHECK, null, Hybrid.dc(SUBTLE_DC, SUBTLE_CHECK))
+	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, SUBTLE_CHECK, null, Hybrid.dc(SUBTLE_DC, SUBTLE_CHECK), {bonus = Partners.bonded(viewer) if viewer.mate() == caster else 0})  # a pet and its keeper catch each other's (Bond)
 
 
 # The word a perceiver reads off t for what `skill` just put on it (EMOTES; any other status a hostile
