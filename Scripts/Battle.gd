@@ -431,6 +431,8 @@ class Layer:
 	var dark := 0  # rounds it has gone unpowered in a row
 	var brittle := false  # breaks to blunt damage even where its terrain doesn't (a generator its skill laid)
 	var power := 0  # a signal source's rank where its skill sets one (a generator it laid: the skill's rank); 0: its terrain's power_rank
+	var by: Unit  # an illusion's caster (Mirage; its faction is `faction`, its rank the trickery it carries, its turns how long it holds)
+	var seen: Dictionary[Unit, int] = {}  # per viewer, an illusion: 1 unmasked, 2 immune (Mirage.level()); none: fooled
 
 	func _init(t: Terrain, through: bool) -> void:
 		terrain = t
@@ -2724,6 +2726,7 @@ func _look_harder(u: Unit) -> void:
 				Unit.begin_read()
 	var near := suspicious(u, seen)  # in the same stretch: nothing has changed since the last read
 	Unit.end_read()
+	Mirage.glance(self, u)
 	_inspect_first(u, near)
 	_wary_check(u)
 
@@ -4145,6 +4148,8 @@ func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 		_through(u)
 		if terrain(u.cell).is_trap() and passed.size() - 1 in touched:
 			spring(u.cell, u)
+		if passed.size() - 1 in touched and u.is_alive():
+			Mirage.step(self, u, u.cell)  # an illusion laid as ground (Illusory Spikes)
 		if hop.is_empty() or passed[-1] != hop[-1]:
 			_portal(u)  # a powered portal where the walk ends (Starway)
 		if u.is_alive():
@@ -4938,6 +4943,17 @@ func lay_layer(c: Vector2i, t: Terrain, through := t.passes) -> Layer:
 	return l
 
 
+# An illusion laid as ground at c (Mirage): a layer of `t` (tagged illusion) that its caster's side `by` sees through. `rank`: the trickery it
+# carries (0: the terrain's level); `turns`: of its caster's side's turns it holds (0, or no caster: it lasts).
+func lay_mirage(c: Vector2i, t: Terrain, by: Unit = null, rank := 0, turns := 0) -> Layer:
+	var l := lay_layer(c, t, true)
+	l.by = by
+	l.faction = by.faction if by else null
+	l.rank = rank if rank > 0 else maxi(t.level, 1)
+	l.turns = turns
+	return l
+
+
 # A star tile an astral skill lays at c for `by` (Starbuilding: Behaviours/star_place.gd): an overlay over ground, on its
 # own over void (it bridges it). It seals `points` + `share` of max of `by`'s Power until this layer is destroyed (broken,
 # cracked or lifted: Unit.seal(), its source the layer still being what was laid); `lapse` rounds unpowered it breaks
@@ -5119,6 +5135,7 @@ func _lift(c: Vector2i, l: Layer, why: StringName) -> void:
 func expose(c: Vector2i, tags: Array[StringName], by: Unit = null) -> bool:
 	var hit := Tags.expand(tags)
 	var changed := false
+	Mirage.struck(self, c, by)  # a blow goes right through an illusion on the tile
 	for l in reached(c):
 		var t := l.terrain
 		if (t.brittle or l.brittle) and &"blunt" in hit:
@@ -6598,6 +6615,8 @@ func _fall_through(u: Unit, c: Vector2i) -> bool:
 func _arrive(u: Unit, c: Vector2i) -> void:
 	if terrain(c).is_trap():
 		spring(c, u)
+	if u.is_alive():
+		Mirage.step(self, u, c)
 	if c in marks and u.is_alive():
 		_trigger(u, c, &"enter")
 	if u.is_alive():

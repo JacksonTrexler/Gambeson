@@ -7,5 +7,5 @@ extends Resource
 @export var tags: Array[StringName] = []
 @export var locale: Locale  # the set piece: copied and placed clear of the keep-clear points and of other pieces; its tags are the place's
 @export var count := Vector2i(1, 1)  # how many copies, least and most
-@export var terrain: Terrain  # scattered ground
+@export var terrain: Terrain  # scattered ground (tagged illusion: laid as an illusion over the ground, Battle.lay_mirage(): the Danger Zone piece's Illusory Spikes)
 @export_range(0.0, 1.0, 0.01) var share := 0.0  # of the free tiles (of the place's tiles when `locale` is set)

@@ -106,6 +106,8 @@ var _pane_list := ""  # what the pane's effect list last showed (a new one scrol
 var _scroll_t := 0.0  # seconds into the effect list's auto-scroll
 var _pane_cell := NOWHERE  # the tile the pane last showed: it stays there while the pointer's off the map (over a panel)
 var _reset_held := -1.0  # seconds the reset key (camera_reset, backslash) has been down; -1 up (reset_key())
+var _auto_held := -1.0  # seconds the auto battle key has been down; -1 up (auto_key())
+var _auto_long := false  # ...and its hold has already toggled the party
 var _reset_long := false  # ...and its long press has already fired
 var _view_at: Variant = null  # where the camera's view was last frame (the pane fades while it moves)
 var _still := 1.0  # seconds since the view last moved
@@ -150,6 +152,8 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
 @onready var book_button: Button = %BookButton
 @onready var hold_button: Button = %HoldButton
+@onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto())
+@onready var auto_party_button: Button = %AutoParty  # the whole party on auto (toggle_auto_party())
 @onready var party_button: Button = %PartyButton
 @onready var hint: Label = %Hint
 @onready var round_label: Label = %Round
@@ -320,6 +324,8 @@ func _ready() -> void:
 		_watch_unit(u)
 	book_button.pressed.connect(toggle_spellbook)
 	hold_button.pressed.connect(hold)
+	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
+	auto_party_button.toggled.connect(func(_on: bool): toggle_auto_party())
 	party_button.pressed.connect(toggle_party)
 	end_button.pressed.connect(_end_pressed)
 	spellbook.switched.connect(func(s: Skill): switch(spellbook.unit, s))
@@ -549,6 +555,7 @@ func _process(delta: float) -> void:
 		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
 	_fade_pane(delta)
 	_tick_reset(delta)
+	_tick_auto(delta)
 	_fade_left(delta)
 	_place_windows()
 	if pane.visible:
@@ -589,6 +596,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			right_click(_cell_at(e.position))
 		get_viewport().set_input_as_handled()
+		return
+	if e.is_action(&"auto_battle") and not e.is_echo():
+		auto_key(e.is_pressed())
 		return
 	if e.is_action(&"camera_reset") and not e.is_echo():
 		reset_key(e.is_pressed())
@@ -921,6 +931,57 @@ func cancel() -> void:
 		select(null)  # back to the player's own unit
 	else:
 		deselect()
+
+
+# The auto battle key went down or up: held HudTuning.auto_hold, the whole party goes on (or off) auto (toggle_auto_party()).
+func auto_key(down: bool) -> void:
+	if down:
+		if _auto_held < 0.0:
+			_auto_held = 0.0
+			_auto_long = false
+	else:
+		_auto_held = -1.0
+
+
+func _tick_auto(delta: float) -> void:
+	if _auto_held < 0.0 or _auto_long:
+		return
+	_auto_held += delta
+	if _auto_held >= HudTuning.current().auto_hold:
+		_auto_long = true
+		toggle_auto_party()
+
+
+# u (one of the player's) is left to its own behaviour, or taken back: it acts as AI.act() picks, as any unit not player-controlled,
+# from now (an ally with AP, on the player's turn) and as each turn ends (Command.idle()). The leader's own toggle is the party's:
+# it is who gives the orders.
+func toggle_auto(u: Unit) -> void:
+	if u == null or not is_instance_valid(u) or u.faction != command.faction() or not u.is_alive():
+		return
+	if u == command.leader:
+		toggle_auto_party()
+		return
+	if command.auto_units.has(u):
+		command.auto_units.erase(u)
+		_log("%s is yours to command again" % _tag(u))
+	else:
+		command.auto_units[u] = true
+		_log("%s acts on its own" % _tag(u))
+		if my_turn() and u not in command.locked:
+			AI.act(battle, u)
+			command.lock(u)
+	_mark()
+
+
+# The whole party on auto, or back to the player's hand. On, on the player's own turn: the side acts at once, as it does each turn after.
+func toggle_auto_party() -> void:
+	var was := my_turn()
+	command.auto_party = not command.auto_party
+	_log("[color=#6b7180]%s[/color]" % ("Your party plays itself" if command.auto_party else "Your party is yours to command"))
+	if command.auto_party and was:
+		clock_on = false
+		_act_alone.call_deferred(command.faction(), battle.members(command.faction()))
+	_mark()
 
 
 # The reset key (camera_reset, backslash) went down or up. Released inside CameraTuning.reset_hold: the camera goes back to the battle view. Held that long
@@ -1500,7 +1561,7 @@ func _choose(title: String, picks: Array) -> PanelContainer:
 # player gets back up (a heart, a Red Spinel Ring). Or Disturbed: no one is at the helm, and the same
 # holds while it lasts (Unit.disturbed()).
 func autopilot() -> bool:
-	return battle.player != null and (not is_instance_valid(battle.player) or not battle.player.is_alive() or battle.player.disturbed())
+	return (command != null and command.autoed(command.leader)) or (battle.player != null and (not is_instance_valid(battle.player) or not battle.player.is_alive() or battle.player.disturbed()))
 
 
 # Someone on the player's side still standing: the leader if it can be.
@@ -2428,7 +2489,7 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 		clock = turn_seconds() + (TRANSITION if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
 		clock_on = true
 	elif auto or now == command.faction():  # the player's down: its side fights on (autopilot())
-		if now == command.faction() and autopilot():
+		if now == command.faction() and autopilot() and not command.autoed(command.leader):
 			_log("[color=#6b7180]%s: your side fights on without you[/color]" % ("Your mind is Disturbed" if battle.player.is_alive() else "You're down"))
 		_act_alone(now, battle.members(now), TRANSITION)
 	_mark()
@@ -3585,6 +3646,12 @@ func _refresh_buttons() -> void:
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	end_button.disabled = not (my_turn() or prepping)
+	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
+	auto_button.disabled = not runs
+	auto_button.set_pressed_no_signal(runs and command.autoed(u))
+	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
+	auto_party_button.set_pressed_no_signal(command.auto_party)
+	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
 	end_button.text = "Begin  (Space)" if prepping else "End turn  (Space)"
 
 

@@ -1,8 +1,8 @@
 extends Test
 
 # Danger Zone and Hazard (Behaviours/danger_zone.gd, hazard.gd): Hazard raises an illusory hazard image (a Pitfall, or the battle's default nature)
-# that a recast on it turns into the next nature; Danger Zone fills a Locale with them by rank, and aimed outside any Locale first makes a
-# Point of Interest about the aim.
+# that a recast on it turns into the next nature; Danger Zone lays illusory ground (Mirage) over a Locale by rank, and aimed outside any Locale
+# first makes a Point of Interest about the aim.
 
 func test_danger_zone() -> void:
 	var zone := sk("danger_zone")
@@ -15,15 +15,21 @@ func test_danger_zone() -> void:
 	ok(b.cast_at(caster, zone, Vector2i(5, 5)), "Danger Zone cast")
 	var poi := b.locale_at(Vector2i(5, 5))
 	ok(b.locales.size() == places + 1 and poi != null and poi.name == "Point of Interest" and &"poi" in poi.tags, "aimed outside a Locale, it makes a Point of Interest about the aim")
-	var images := b.members(lancin).filter(func(u: Unit): return u.illusion is Hazard)
 	var tuning := IllusionTuning.current()
-	ok(images.size() > 0 and images.size() <= tuning.danger_cap and images.all(func(u: Unit): return poi.covers(u.cell) and Hazard.nature_of(u) == tuning.hazard_fallback),
-			"and fills it with illusory hazards, a Pitfall by default (%d of them)" % images.size())
-	images.sort_custom(func(x: Unit, y: Unit): return x.cell.distance_squared_to(caster.cell) < y.cell.distance_squared_to(caster.cell))
-	var first: Unit = images[0]
+	var cells: Array[Vector2i] = []
+	for l in b.layers:
+		if not Mirage.mirages(b, l).is_empty():
+			cells.append(l)
+	ok(cells.size() > 0 and cells.size() <= tuning.danger_cap and cells.all(func(c: Vector2i) -> bool: return poi.covers(c)), "and fills it with illusory hazards laid as ground (%d of them)" % cells.size())
+	var layer: Battle.Layer = Mirage.mirages(b, cells[0])[0]
+	ok(layer.by == caster and layer.faction == lancin and layer.turns >= 2 and layer.rank >= 1, "each carries its caster, side, turns and trickery (rank + mod): %s %s %d %d" % [layer.by, layer.faction, layer.turns, layer.rank])
 	caster.refresh()
-	ok(b.cast_at(caster, zone, first.cell) and b.locales.size() == places + 1, "aimed inside one, it makes none more")
+	ok(b.cast_at(caster, zone, cells[0]) and b.locales.size() == places + 1, "aimed inside one, it makes none more")
 	caster.refresh()
-	ok(b.cast_at(caster, sk("hazard"), first.cell), "Hazard recast on one of its own images")
-	var natures := b.members(lancin).filter(func(u: Unit): return u.illusion is Hazard).map(func(u: Unit): return Hazard.nature_of(u))
-	ok(natures.all(func(n: String): return n == natures[0]) and natures[0] != tuning.hazard_fallback and first.nick == natures[0], "turns every image of its caster into the next nature (%s)" % natures[0])
+	ok(b.cast_at(caster, sk("hazard"), Vector2i(7, 5)), "Hazard still raises its image on a free tile")
+	var image := b.members(lancin).filter(func(u: Unit): return u.illusion is Hazard)
+	ok(image.size() == 1 and Hazard.nature_of(image[0]) == tuning.hazard_fallback, "a Pitfall by default")
+	caster.refresh()
+	caster.energy += 50.0
+	ok(b.cast_at(caster, sk("hazard"), image[0].cell), "Hazard recast on one of its own images")
+	ok(Hazard.nature_of(image[0]) != tuning.hazard_fallback and image[0].nick == Hazard.nature_of(image[0]), "turns it into the next nature (%s)" % Hazard.nature_of(image[0]))

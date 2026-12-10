@@ -55,7 +55,7 @@ func test_shared_generator() -> void:
 	var pois: Array = a.arena.result.pieces.filter(func(l: Locale) -> bool: return &"poi" in l.tags and l.rows.is_empty())
 	ok(pois.size() >= 2 and pois.all(func(l: Locale) -> bool: return b.locale_at(l.center()) == l), "a modifier tag places a Point of Interest through SetPieces.make(), the generator Danger Zone uses")
 	var zones: Array = pois.filter(func(l: Locale) -> bool: return &"danger" in l.tags)
-	ok(zones.size() >= 1 and zones.all(func(l: Locale) -> bool: return Array(SetPieces.current()._cells(l.area)).any(func(c: Vector2i) -> bool: return b.terrain(c).name == "Spike Trap")), "a danger piece sows its own place with traps")
+	ok(zones.size() >= 1 and zones.all(func(l: Locale) -> bool: return Array(SetPieces.current()._cells(l.area)).any(func(c: Vector2i) -> bool: return not Mirage.mirages(b, c).is_empty())), "a danger piece sows its own place with illusory traps (Mirage tiles)")
 	var direct := SetPieces.current().make(b, [&"poi"], b.rng, {at = Vector2i(20, 15), size = Vector2i(3, 3), bounds = Rect2i(0, 0, 40, 30)})
 	ok(direct.pieces.size() == 1 and direct.pieces[0].area == Rect2i(19, 14, 3, 3), "called on its own, it centres a piece on a cell at a given size")
 	a.node.free()

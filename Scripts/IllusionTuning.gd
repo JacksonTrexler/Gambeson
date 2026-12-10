@@ -25,6 +25,12 @@ extends Resource
 @export var unsure_step := 1  # HP rounding step added for others reading a unit's HP per point of hp_doubt (a brave face)
 @export var aware_stacks := 2  # suspicion stacks on the source of its Illusion Damage that make a unit (or a viewer) sure it is only that; fewer leave a "?"
 
+@export var unmask_ease := 2  # ranks an unmasked viewer's Blur save against an illusory tile (Mirage) is easier by
+@export var immune_hardness := 4  # trickery more a look at an illusion it has already unmasked rolls against, to be immune to it
+@export var struck_bonus := 5  # added to the look an attacker takes at an illusion its blow went through (Mirage.struck())
+@export var struck_edge := 1  # ...and its edge (1: at advantage)
+@export var glance_reach := 3  # tiles (+ wis mod) within which a viewer takes a look at an illusory tile as its turn starts (Mirage.glance())
+
 static var _current: IllusionTuning
 
 
