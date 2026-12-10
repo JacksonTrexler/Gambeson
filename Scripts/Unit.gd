@@ -445,7 +445,9 @@ var follows: Unit  # the leader whose party it's in (Command.join())
 var illusion: Illusion  # the spell that projected it, if it is an illusion (Behaviours/illusion.gd; Battle.hollow())
 var raised_by: Unit  # who summoned it (Behaviours/summon_per_rank.gd: the soft cap counts a summoner's own)
 var keeper: Unit  # its owner, the only one it takes orders from (Command.via(): others order it through its keeper): a Pet's Ranger
+var landed_turn := -1  # turns_taken when it last landed an attack skill on a foe (Partners: a Friendship Disc's pet_ap reads the turn before)
 var rapport := 0.0  # a kept unit's growing trust in its keeper (Partners._devote(): turns of a bond and partner skills that hold)
+var loyalty := 0  # its loyalty rank (Partners._devote()): its rapport in devote_at steps, up to what its keeper's Bond allows (Partners.cap()); 1 once devoted
 var devoted := false  # it has earned Loyal (rapport reached PartnerTuning.devote_at; lost again below devote_keep): a kept unit is Loyal only so
 var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (off it, its state kept); null: none
 var suspicion := {}  # stacks against the units (and tiles: Vector2i) it's grown suspicious of: each sees through a rank of their trickery and concealment (Battle.suspect())
@@ -649,7 +651,7 @@ var banner: Node2D  # its trinket's trim (Item.trim()) as a little banner over i
 
 func _init() -> void:
 	exhaustion.ease = func() -> float: return 1.0 + maxf(stat(&"stamina"), 0.0)  # Stamina: its counts / (rank + 1)
-	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty()  # Burnout: int skills wear harder
+	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty() * groomed()  # Burnout: int skills wear harder
 	exhaustion.weight = func(s: Skill) -> float: return skill_stat(&"exhaust", s) if lends(&"exhaust") else 1.0  # Surge: a use counts x its rank
 
 
@@ -3663,6 +3665,32 @@ func wear_penalty() -> float:
 	return out
 
 
+# What a keeper's grooming (Effect groom: Heavy-duty Grooming Kit, its rank) divides this kept unit's exhaustion wear by: 1 for none.
+func groomed() -> float:
+	if keeper == null or not is_instance_valid(keeper) or not keeper.lends(&"groom"):
+		return 1.0
+	return 1.0 / maxf(keeper.stat(&"groom"), 1.0)
+
+
+# Its other half of a keeper and pet: the keeper that keeps it, or the pet it keeps; alive, else null.
+func mate() -> Unit:
+	var m: Unit = keeper if keeper != null else pet
+	return m if is_instance_valid(m) and m.is_alive() and (m.pet == self or m.keeper == self) else null
+
+
+# What it adds to Bond (a tag: gear and passives that carry it): the ranks of its worn items and its known skills tagged &"bond".
+# A keeper and its pet's total (Partners.bond()) caps the pet's loyalty and adds to the pair's wisdom checks.
+func bond_points() -> float:
+	var n := 0.0
+	for it in items():
+		if &"bond" in it.tags:
+			n += it.ranked()
+	for x: Slot in slots:
+		if x.rank > 0 and &"bond" in x.skill.tags and (not x.skill.passive or (x.on and equipped(x.skill))):
+			n += x.rank
+	return n
+
+
 # Whether it spends from r now: unless the passive that gives it, or stands in for Energy with it
 # (replacer(): Mana), is switched off (Sweet Nothings' toggle), disabled or not equipped.
 func spends(r: Reserve) -> bool:
@@ -4749,7 +4777,7 @@ func _pools(penalised := true) -> Array[AP]:
 	var wis := mod(&"wisdom")
 	var more := 1.0 + stat(&"ap")
 	var opening := stat(&"opening_ap") if turns_taken <= 1 else 0.0  # a Dagger, on its first turn
-	var moving := maxf(maxi(dex, 0) * (1.0 + stat(&"dex_ap")) - armor_drag(&"move") + stat(&"move_ap"), 0.0)
+	var moving := maxf(maxi(dex, 0) * (1.0 + stat(&"dex_ap")) - armor_drag(&"move") + stat(&"move_ap") + _pet_ap(), 0.0)
 	var casting := maxf(maxi(wis, 0) * more - armor_drag(&"skill") + stat(&"skill_ap"), 0.0)
 	var out: Array[AP] = [AP.new(maxf((BASE_AP + mini(dex, 0) + mini(wis, 0)) * (more + opening) + maxf(stat(&"base_ap"), 0.0), 0.0)),
 			AP.new(moving, &"move"), AP.new(casting, &"skill")]
@@ -4766,6 +4794,13 @@ func _pools(penalised := true) -> Array[AP]:
 				lost -= took
 		out[0].amount = maxf(out[0].amount - lost, 0.0)
 	return out
+
+
+# The dex AP its keeper's pet_ap gives it (Friendship Disc): on its first turn, and as a turn opens after it landed an attack on a foe the turn before.
+func _pet_ap() -> float:
+	if keeper == null or not is_instance_valid(keeper) or not keeper.lends(&"pet_ap") or not (turns_taken <= 1 or landed_turn == turns_taken - 1):
+		return 0.0
+	return maxf(keeper.stat(&"pet_ap"), 0.0)
 
 
 # What its stats take off its general AP each turn (a base_ap below 0: Interdict), docked as its turn opens (refresh()).
@@ -4851,7 +4886,7 @@ func check_mod(s: StringName, kind: StringName, tags: Array[StringName] = []) ->
 # taps carries `taps`, an execute's carries `execute`, so one effect can help with every such check).
 func check_bonus(s: StringName, kind: StringName, tags: Array[StringName] = []) -> int:
 	var w := armor.weight_class() if armored() else &""
-	var total := 0
+	var total := Partners.bonded(self) if s == &"wisdom" and kind == &"defensive" else 0  # a pet and its keeper steady each other (Bond)
 	var t := Tags.expand(tags) if not tags.is_empty() else ([] as Array[StringName])
 	for pair in _effects():
 		var e: Effect = pair[0]

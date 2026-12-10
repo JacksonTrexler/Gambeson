@@ -215,6 +215,7 @@ const TERMS := {
 	&"pro_social": ["Pro-social", &"target", "A behaviour that looks after others: helping, following, sparing. High wisdom and charisma weigh it more, low ones less."],
 	&"anti_social": ["Anti-social", &"target", "A behaviour that works against others: grudges, plunder, defiance, contempt. High wisdom and charisma weigh it less, low ones more."],
 	&"heroic": ["Heroic", &"target", "A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down."],
+	&"bond": ["Bond", &"condition", "What deepens the tie between a keeper and its pet. Worn gear and known skills that carry it add their rank to the keeper's cumulative Bond: it caps how high the pet's loyalty rank can climb, and adds to wisdom checks the pair makes."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

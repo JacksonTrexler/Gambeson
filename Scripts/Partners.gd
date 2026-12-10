@@ -18,6 +18,7 @@ var _seeded := false
 func _init(b: Battle) -> void:
 	battle = b
 	b.turn_changed.connect(_on_turn)
+	b.used.connect(_on_used)
 
 
 # Whether u is a partner: kept by a living keeper (still its pet) and stronger than it by PartnerTuning.over.
@@ -33,6 +34,30 @@ func trusts(k: Unit, p: Unit) -> bool:
 	return battle.bonds.mod(k, p) >= t.trust_rung and k.stat(t.trust_stat) >= t.trust_rank
 
 
+# The cumulative Bond of a keeper and its pet (Unit.bond_points(): their worn gear and skills tagged bond, by rank).
+static func bond(a: Unit, b: Unit) -> float:
+	return a.bond_points() + b.bond_points()
+
+
+# What u's keeper-and-pet pair adds to its defensive wisdom checks (and to perceiving what passes between them: Perception.noticed()):
+# their Bond x PartnerTuning.bond_check, rounded. 0: it has no living mate.
+static func bonded(u: Unit) -> int:
+	var m := u.mate()
+	return 0 if m == null else roundi(bond(u, m) * PartnerTuning.current().bond_check)
+
+
+# The highest loyalty rank a pet of keeper k can reach: PartnerTuning.bond_free, and one more for each bond_per_rank of their Bond.
+static func cap(k: Unit, p: Unit) -> int:
+	var t := PartnerTuning.current()
+	return t.bond_free + floori(bond(k, p) / maxf(t.bond_per_rank, 0.01))
+
+
+# How much u's loyalty counts for: x1 at rank 1, PartnerTuning.bond_weight more for each rank above (its temper's control bonus; a loyal
+# healer's regard for its party, AI.want()). A loyal unit that is not kept (follows) counts as rank 1.
+static func weight(u: Unit) -> float:
+	return 1.0 + PartnerTuning.current().bond_weight * maxf(maxf(u.loyalty, 1.0) - 1.0, 0.0)
+
+
 # The chance partner p does as its keeper bids this turn.
 func control(p: Unit) -> float:
 	var t := PartnerTuning.current()
@@ -41,6 +66,8 @@ func control(p: Unit) -> float:
 	var temper := Bio.modifier(p.bio, &"control")
 	if temper > 0.0 and not trusts(k, p):
 		temper = 0.0
+	elif temper > 0.0 and p.devoted:
+		temper *= weight(p)  # a deeper Bond: its good nature goes further
 	temper = Anxiety.damp(p, temper)  # an anxious partner leans less on its good nature
 	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + temper
 	return clampf(c, t.least, t.most)
@@ -52,11 +79,19 @@ func _devote(u: Unit) -> void:
 	var t := PartnerTuning.current()
 	var k := u.keeper
 	var kept := is_instance_valid(k) and k.is_alive() and k.pet == u
-	u.rapport = clampf(u.rapport + (t.devote_gain if kept and trusts(k, u) else -t.devote_loss), 0.0, t.devote_at)
-	if u.rapport >= t.devote_at:
+	var top := t.devote_at * (cap(k, u) if kept else 1)  # Bond caps how deep it goes: a rank takes devote_at more
+	u.rapport = clampf(u.rapport + (t.devote_gain if kept and trusts(k, u) else -t.devote_loss), 0.0, top)
+	var rank := floori(u.rapport / t.devote_at)
+	if rank >= 1:
 		u.devoted = true
 	elif u.rapport <= t.devote_keep:
 		u.devoted = false
+	u.loyalty = maxi(rank, 1 if u.devoted else 0)
+
+
+func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	if at is Unit and dealt > 0 and skill.attacks() and not Faction.friends(caster.faction, at.faction):
+		caster.landed_turn = caster.turns_taken  # a Friendship Disc's pet_ap reads it the turn after
 
 
 func _on_turn(_was: Faction, now: Faction) -> void:
