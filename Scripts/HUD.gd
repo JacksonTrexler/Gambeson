@@ -1888,6 +1888,8 @@ func _hurt(it: Dictionary) -> Dictionary:
 		return {}
 	var d := Battle.damage_range(u, s, t, battle)  # as Battle.cast() deals it: through its modifiers
 	var more := battle.foresee(u, s, t)  # what its behaviours add (Kick's trap), and say of what rides on it
+	if more.has("taken"):
+		d = {}  # a blow that takes Energy and reserves (siphon, drain) takes no HP: its note says what
 	if d.is_empty() and more.is_empty():
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
@@ -1983,6 +1985,7 @@ func odds(it: Dictionary) -> StringName:
 	if not _defense_shows(t) or [it.unit, Prediction.kind_of(s), Prediction.attack_key(it.unit, s, t)] in _waits or not _guessed(it):  # (not while the hover is still confirming it: the overlay asks every frame)
 		return &"unknown"
 	var p := Battle.hit_chance(it.unit, s, t, battle, view(t).believed(), it.unit)
+	p = Prediction.blur(it.unit, p, [it.unit.name, s.name, t.name, "odds"], battle.prediction.over_for(it.unit, Prediction.kind_of(s), Prediction.attack_key(it.unit, s, t)))  # as sure of the odds as of the HP (F179)
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
 
 

@@ -217,3 +217,25 @@ func test_the_ai_heads_for_the_cheaper_cell() -> void:
 	b.revealed[TRAP] = true
 	var reads := AI.reads_from({v(1): b.read(v(3), v(1))})
 	ok(AI._approach(b, v(3), v(1), reads) != TRAP, "not the trap's own tile, though it's the nearest (%s)" % AI._approach(b, v(3), v(1), reads))
+
+
+# w42 (F200): the AI's planning (a `price`) spends the unit's move guesses on the walks it finds hazards on, the same Prediction budget the HUD
+# draws on (key [cell, dest]); with none left it takes the line as if safe. The player's walk (no price) spends none. Foresight widens it.
+func test_the_ai_spends_move_guesses_on_hazard_walks() -> void:
+	walker()
+	b.revealed[TRAP] = true
+	var u := v(1)
+	u.wisdom = 10
+	u.dexterity = 10
+	u.refresh()
+	var a := Vector2i(7, 4)
+	var c := Vector2i(8, 4)
+	var plan := func(dest: Vector2i, price: Variant = {}) -> Array[Vector2i]: return b.route(u, dest, b.line(u.cell, dest, u.luck, u), price)
+	ok(TRAP not in plan.call(a, null) and b.prediction.spent(u, Prediction.MOVE) == 0, "the player's walk spends none")
+	ok(TRAP not in plan.call(a) and b.prediction.spent(u, Prediction.MOVE) == 1, "an AI hazard walk is judged: round it, one guess spent")
+	ok(TRAP in plan.call(c) and b.prediction.spent(u, Prediction.MOVE) == 1, "a second: none left (the pool is 1), it takes the line")
+	ok(TRAP not in plan.call(a), "thinking the same walk over again is free")
+	u.afflict(effect("foresight", 1), 9)  # Trailblazer's stat: one more
+	ok(TRAP not in plan.call(c), "a foresight stat buys another")
+	u.rounds += 1
+	ok(b.prediction.left(u, Prediction.MOVE) == 1, "a new turn refills the pool")
