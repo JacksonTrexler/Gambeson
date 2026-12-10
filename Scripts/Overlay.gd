@@ -8,6 +8,7 @@ extends Node2D
 # earth and the star lattice.
 # Floating numbers and sleepers' "zZ" go on `top`, above the units; walking is animated here too.
 
+const FLOOD := Color(0.15, 0.4, 0.85)  # a Flood's wash
 const TILE := 32.0
 const CASTER_SIZE := 0.05  # tiles a point of the caster's size adds to a skill's range (Battle.skill_range()), drawn as its circle
 const TARGET_SIZE := 0.02  # and of the target's
@@ -663,6 +664,8 @@ func _stack(c: Vector2i, st: Array, trodden: bool) -> void:
 		var t := l.terrain
 		if t.look:  # a layer with art of its own shows it (a generator)
 			draw_texture_rect(t.look, _rect(c, 0), false)
+		elif &"flood" in t.tags:  # water laid over a tile (Well Up, an Arena's flood): bluer the deeper (rank)
+			draw_rect(_rect(c, 0), Color(FLOOD, minf(0.25 + 0.1 * l.rank, 0.75)))
 		if t.pane or t.source:
 			continue
 		if t.regrows and l.repair_goal > 0:  # Stardust regrowing: rounds done of its signal distance

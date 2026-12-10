@@ -15,6 +15,16 @@ func covers(c: Vector2i) -> bool:
 	return area.has_point(c)
 
 
+# The tiles `rows` span (the area's size when it has no rows).
+func footprint() -> Vector2i:
+	if rows.is_empty():
+		return area.size
+	var w := 0
+	for r in rows:
+		w = maxi(w, r.length())
+	return Vector2i(w, rows.size())
+
+
 func center() -> Vector2i:
 	return area.position + area.size / 2
 
