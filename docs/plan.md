@@ -318,6 +318,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 39: stats collection and meta sim, Bedlam, pro-social weights, Arena, meta advice and hunches (?625 to ?643) | `stats_test.gd`, `social_test.gd`, `arena_test.gd`, `meta_advice_test.gd` |
 | — | Wave 40: AI hot paths, one set-piece generator, boon suggestions, earned Loyal, burst effect (?644 to ?648) | `ai_tactics_test.gd`, `arena_test.gd`, `suggestion_test.gd`, `army_test.gd`, `bio_test.gd` |
 | — | Wave 41: army strategies and Generalship, command skills and the strategy picker (?649, ?650) | `strategy_test.gd`, `orders_test.gd`, `army_test.gd`, `sweep_test.gd` |
+| — | Wave 42: order costs, Bond, discovery and charts, the Librarium and Battlestack, the Demonologist and Skill Tomes, auto battle, AI command skills, illusion tiles, knobs onto Tuning, foresight, social damping, meta advice screens (?651 to ?664) | `orders_test.gd`, `army_test.gd`, `knowledge_test.gd`, `librarium_test.gd`, `battlestack_test.gd`, `tomes_test.gd`, `auto_battle_test.gd`, `mirage_test.gd`, `social_test.gd`, `prediction_test.gd`, `meta_advice_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
