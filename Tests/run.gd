@@ -33,6 +33,8 @@ const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file 
 
 
 func _initialize() -> void:
+	AiTuning.current().leader_ms = 0  # no wall-clock cut-offs: a cold or loaded run must decide as a warm one (AI._out_of_time())
+	AiTuning.current().unit_ms = 0
 	var args := OS.get_cmdline_user_args()
 	var quick := "quick" in args
 	var times := "times" in args
