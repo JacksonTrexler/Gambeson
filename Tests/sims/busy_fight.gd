@@ -115,7 +115,7 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 					rat.hp = RAT_HP
 				continue
 			for i in size:
-				var role: Resource = load("res://Roles/%s.tres" % ROLES[(i + (3 if s[0] == f.nemes else 0)) % ROLES.size()])
+				var role: Resource = load("res://Roles/%s.tres" % ROLES[i % ROLES.size()])
 				var c := Vector2i(s[1] + i / 5, 2 + (i % 5) * 4) if not _lead else Vector2i(s[1] + i % PARTY % 3, 2 + i / PARTY * 4 + i % PARTY / 3)  # lead: each party in a 3 x 2 block
 				var u: Unit = f.add(s[0], role, c, "%s%d" % [s[0].name.left(1), i], skills)
 				if _squads:
