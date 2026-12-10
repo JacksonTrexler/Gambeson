@@ -4,24 +4,12 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/danger_zone.gd" id="b_danger_zone"]
 
-[ext_resource type="PackedScene" path="res://Scenes/hazard_image.tscn" id="u_scene"]
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="t_script"]
-[ext_resource type="Resource" path="res://Terrain/trap.tres" id="t_trap"]
-[ext_resource type="Resource" path="res://Terrain/bramble.tres" id="t_bramble"]
-[ext_resource type="Resource" path="res://Terrain/void_pit.tres" id="t_void_pit"]
-
-[sub_resource type="Resource" id="Effect_placate"]
-script = ExtResource("2_effect")
-stat = "placate"
-amount = 1.0
-per_rank = true
+[ext_resource type="Resource" path="res://Terrain/illusory_spikes.tres" id="t_spikes"]
 
 [sub_resource type="Resource" id="Behaviour_danger_zone"]
 script = ExtResource("b_danger_zone")
-scene = ExtResource("u_scene")
-bearing = Array[ExtResource("2_effect")]([SubResource("Effect_placate")])
-natures = Array[ExtResource("t_script")]([ExtResource("t_trap"), ExtResource("t_bramble"), ExtResource("t_void_pit")])
+trap = ExtResource("t_spikes")
 
 [resource]
 script = ExtResource("1_skill")

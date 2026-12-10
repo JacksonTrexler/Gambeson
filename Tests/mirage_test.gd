@@ -1,0 +1,64 @@
+extends Test
+
+# Illusory ground (Scripts/Mirage.gd, Terrain/illusory_spikes.tres): one state per viewer and illusion (Layer.seen).
+
+const SPIKES := "res://Terrain/illusory_spikes.tres"
+
+
+func _layer(c: Vector2i, rank: int, by: Unit) -> Battle.Layer:
+	return b.lay_mirage(c, load(SPIKES), by, rank, 4)
+
+
+func test_attack_eases_look() -> void:
+	var seer := v(3)
+	var caster := v(1)
+	stage(lancin, {caster: Vector2i(1, 2), seer: Vector2i(5, 5)})
+	var cell := Vector2i(5, 6)
+	var plain := 0
+	var struck := 0
+	for i in 60:
+		var l := _layer(cell, 7, caster)
+		seer.suspicion.clear()
+		plain += int(Mirage.look(b, seer, cell, l))
+		l.seen.clear()
+		seer.suspicion.clear()
+		var t := IllusionTuning.current()
+		struck += int(Mirage.look(b, seer, cell, l, t.struck_bonus, t.struck_edge))
+		b.layers.erase(cell)
+	ok(struck > plain + 10, "a blow through an illusion makes it much easier to look at (%d plain, %d struck of 60)" % [plain, struck])
+	var l := _layer(cell, 1, caster)  # via Battle.expose: the attacker looks as the blow goes through
+	var hits := 0
+	for i in 20:
+		l.seen.clear()
+		seer.suspicion.clear()
+		b.expose(cell, [&"pierce"], seer)
+		hits += int(Mirage.level(seer, cell, l) > 0)
+	ok(hits > 15, "expose() sends its attacker's look (%d of 20 unmasked at rank 1)" % hits)
+
+
+func test_unmasked_is_not_immune() -> void:
+	var victim := v(3)
+	var caster := v(1)
+	stage(lancin, {caster: Vector2i(1, 2), victim: Vector2i(5, 5)})
+	var cell := Vector2i(5, 5)
+	victim.max_hp = 400
+	var l := _layer(cell, 4, caster)
+	var lost := {0: 0, 1: 0, 2: 0}
+	for lvl in 3:
+		for i in 30:
+			victim.hp = victim.max_hp
+			victim.illusory = 0
+			victim.suspicion.clear()
+			l.seen.clear()
+			if lvl > 0:
+				l.seen[victim] = lvl
+			Mirage.step(b, victim, cell)
+			lost[lvl] += victim.max_hp - victim.hp
+	ok(lost[0] > 0 and lost[1] > 0 and lost[1] * 10 < lost[0] * 8, "unmasked, it takes well under what fooled does of the illusion (%d vs %d vs %d)" % [lost[1], lost[0], lost[2]])
+	ok(lost[2] == 0, "immune, nothing")
+	victim.hp = victim.max_hp
+	victim.illusory = 0
+	l.seen.clear()
+	Mirage.step(b, victim, cell)
+	ok(victim.illusory > 0 and Mirage.level(victim, cell, l) == 1, "fooled, the blow is Illusion Damage, and it knows now (unmasked)")
+	ok(Mirage.level(caster, cell, l) == 2, "the caster's side is always immune")

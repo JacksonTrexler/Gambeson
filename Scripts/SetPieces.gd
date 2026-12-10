@@ -59,7 +59,10 @@ func make(battle: Battle, tags: Array, rng: RandomNumberGenerator, where := {}) 
 						cells.append(c)
 			for c in cells:
 				if rng.randf() < p.share:
-					battle.paint(c, p.terrain)
+					if &"illusion" in p.terrain.tags:
+						battle.lay_mirage(c, p.terrain)  # an illusion is laid over the ground, as ambient trickery (the terrain's level), lasting
+					else:
+						battle.paint(c, p.terrain)
 					scatters += 1
 	return {pieces = made, scatters = scatters}
 

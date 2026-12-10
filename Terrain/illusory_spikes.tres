@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Texture2D" path="res://Tiles/illusory_spikes.png" id="2_illusory_spikes"]
+
+[resource]
+script = ExtResource("1_terrain")
+name = "Illusory Spikes ??"
+look = ExtResource("2_illusory_spikes")
+tags = Array[StringName]([&"detrimental", &"illusion"])
+dice = Vector2i(1,6)
+level = 3
+passes = true
+damage_tags = Array[StringName]([&"trap", &"pierce"])

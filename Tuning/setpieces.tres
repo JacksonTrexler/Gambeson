@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://Terrain/shrine.tres" id="shrine"]
 [ext_resource type="Resource" path="res://Terrain/rough.tres" id="rough"]
 [ext_resource type="Resource" path="res://Terrain/bramble.tres" id="bramble"]
+[ext_resource type="Resource" path="res://Terrain/illusory_spikes.tres" id="spikes"]
 [ext_resource type="Resource" path="res://Terrain/reeds.tres" id="reeds"]
 [ext_resource type="Resource" path="res://Terrain/trap.tres" id="trap"]
 [ext_resource type="Resource" path="res://Terrain/wet_rock.tres" id="wet_rock"]
@@ -113,7 +114,7 @@ count = Vector2i(1, 2)
 script = ExtResource("p")
 tags = Array[StringName]([&"danger", &"dangerous"])
 locale = SubResource("Locale_danger")
-terrain = ExtResource("trap")
+terrain = ExtResource("spikes")
 share = 0.2
 
 [sub_resource type="Resource" id="Locale_pillared"]
