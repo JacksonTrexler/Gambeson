@@ -44,6 +44,20 @@ static func budget(u: Unit, kind: StringName) -> int:
 	return scoped(u, kind) + pool(u)
 
 
+# The ledger as it stands, and back to it: a free look (Suggestion.make() plans as a unit would, spending nothing of its turn's guesses).
+func snapshot() -> Dictionary:
+	var out := {}
+	for u in _ledger:
+		out[u] = _ledger[u].duplicate(true)
+	return out
+
+
+func restore(was: Dictionary) -> void:
+	_ledger.clear()
+	for u in was:
+		_ledger[u] = was[u]
+
+
 func _row(u: Unit) -> Dictionary:
 	var row: Dictionary = _ledger.get(u, {})
 	if row.get("at", -1) != u.rounds:
