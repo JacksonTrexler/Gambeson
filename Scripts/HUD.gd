@@ -3606,7 +3606,7 @@ func _hint() -> String:
 	if picking() and _orders(u):
 		var n := picks_of(u, armed)
 		return "%s: %s (click %s, its key again casts)" % [armed.name,
-				"%d of %d picked" % [picked.size(), n] if not picked.is_empty() else "the nearest %d" % n, "allies, then foes" if _ally_picks(u) > 0 else "foes"]
+				"%d of %d picked" % [picked.size(), n] if not picked.is_empty() else "its default %d" % n, "allies, then foes" if _ally_picks(u) > 0 else "foes"]
 	if not u or not hand(u) or _orders(u):
 		return ""
 	if u.asleep():

@@ -107,3 +107,30 @@ func test_marshal_and_heel() -> void:
 	u = caster("heel", 2, 5, 18, 14)
 	b.cast(u, heel, u)
 	ok(ordered(u)[0].directive.weight > w0 + 0.1, "a wiser, stronger keeper's word weighs more (%.2f over %.2f)" % [ordered(u)[0].directive.weight, w0])
+
+
+# The summon strategies' pulls, one row each: Wrangle closes on whoever ordered it, Roam spreads from its mates and its post, Stay holds its post,
+# Haunt goes for its target.
+func test_summon_strategies_move() -> void:
+	var gap := func(a: Vector2i, c: Vector2i) -> float: return Vector2(a).distance_to(Vector2(c))
+	var u := v(1)
+	var m := v(2)  # the one under orders, at (7,4) with a mate beside it at (8,4); the orderer at (1,4), a foe at (7,0)
+	var rows := {&"wrangle": [Vector2i(1, 4), true], &"roam": [Vector2i(8, 4), false], &"stay": [Vector2i(7, 4), null], &"haunt": [Vector2i(7, 0), true]}
+	for id: StringName in rows:
+		stage(lancin, {u: Vector2i(1, 4), m: Vector2i(7, 4), v(4): Vector2i(8, 4), v(3): Vector2i(7, 0)})
+		tiles_left(m, 5)
+		sharp(m)
+		var s := Strategy.find(id)
+		var foe: Variant = v(3) if s.mission else null
+		Generalship.issue(b, s, [m, v(4)], u, {target = foe, cell = m.cell})
+		var at := Generalship.stand(b, m, AI._reads(b, m))
+		var from: Vector2i = rows[id][0]
+		match id:
+			&"wrangle":
+				ok(gap.call(at, from) < gap.call(m.cell, from), "Wrangle closes on whoever ordered it (%s)" % [at])
+			&"roam":
+				ok(gap.call(at, from) > gap.call(m.cell, from) + 2.0 and gap.call(at, m.cell) >= 3.0, "Roam spreads away from its mate and its post (%s)" % [at])
+			&"stay":
+				ok(gap.call(at, m.cell) <= 1.01, "Stay holds its post (%s)" % [at])
+			&"haunt":
+				ok(gap.call(at, from) < gap.call(m.cell, from), "Haunt goes for its target (%s)" % [at])
