@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DeathFxTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/DeathFxTuning.gd" id="1_t"]
+[ext_resource type="Script" path="res://Scripts/Faction.gd" id="2_f"]
+[ext_resource type="Script" path="res://addons/sprite_fx/effect.gd" id="3_e"]
+[ext_resource type="Resource" path="res://Factions/astral.tres" id="4_astral"]
+[ext_resource type="Resource" path="res://addons/sprite_fx/effects/retrieved.tres" id="5_ret"]
+[ext_resource type="Resource" path="res://addons/sprite_fx/effects/supernova.tres" id="6_nova"]
+
+[resource]
+script = ExtResource("1_t")
+by_faction = Dictionary[ExtResource("2_f"), ExtResource("3_e")]({
+ExtResource("4_astral"): ExtResource("5_ret")
+})
+by_tag = Dictionary[StringName, ExtResource("3_e")]({
+&"astral": ExtResource("6_nova")
+})

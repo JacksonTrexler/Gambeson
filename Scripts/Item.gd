@@ -13,6 +13,7 @@ extends Resource
 @export var skills: Array[Skill] = []  # skills its wearer has while it's worn (Unit.granted()): on loan, so they can't be ranked; they rank with the item (skill_rank()) and come off with it. Free by default: no hotbar slot, equipped while worn (an always-on passive greyed beside the bar, anything cast or switched usable there: Unit.link(), ?214)
 @export var optional: Array[Skill] = []  # of `skills`, the ones lent for a slot: they take their hotbar slots like any skill, and aren't put on the bar by themselves - its wearer slots them or not (the user's robe lending Igna as an optional slot-in skill). The flag is on the link, not the skill (Unit.link())
 @export var requires := &""  # it can only be worn with a positive mod in this (Heart Up-Link: constitution)
+@export var death_effect: SpriteFXEffect  # how its wearer leaves the map, over its own and its type's (Unit.death_fx(): a cosmetic, usually a rare drop's)
 @export var hearts := 0  # extra lives: while it's worn (Heart Up), or given for good as it's used (a Heart)
 @export var hearts_mod := &""  # ...plus its wearer's mod in this, while positive (Heart Up-Link: con mod)
 @export var rank := 1  # how good it is: what its effects scale by (per_rank)

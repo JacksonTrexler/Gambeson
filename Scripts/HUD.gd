@@ -447,6 +447,7 @@ func _ready() -> void:
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
 	battle.vanished.connect(_on_vanished)
+	battle.left.connect(func(u: Unit, _how: StringName) -> void: overlay.leave(u, battle))
 	battle.bumped.connect(_on_bumped)
 	battle.untangled.connect(_on_untangled)
 	battle.refused.connect(_on_refused)

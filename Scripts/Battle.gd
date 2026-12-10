@@ -39,6 +39,7 @@ signal doubted(by: Unit, of: Unit, total: int, against: int)  # doubt(): by grow
 signal told(by: Unit, to: Unit, of: Variant, heard: bool)  # spread(): by told an ally it suspects `of` (a unit or a tile); heard: the word got through
 signal discovered(by: Unit, of: Variant)  # suspect(): by's first stack of suspicion of a unit or tile: something odd about it ("?")
 signal unmasked(by: Unit, of: Variant, was: Read)  # suspect(): by now sees through what fooled or hid it; was: by's read before ("!")
+signal left(u: Unit, how: StringName)  # u is gone from the map without a fall, as it stands: &"faded" (an illusion's spell ran out: _fade()) - the HUD plays its death effect on a copy
 signal vanished(by: Unit, of: Unit, was: Read)  # of slipped from by's sight before its very eyes (_vanish()); was: by's read before ("!?")
 signal bumped(u: Unit, into: Unit)  # u's walk was stopped short by `into`, a unit it couldn't place: a recon level on it (travel(), note())
 signal evaluated(u: Unit, skill: Skill, d20: int, total: int)  # an ally's Self-evaluation saw a roll u made using skill (evaluators())
@@ -5354,6 +5355,7 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 
 # An illusion's spell ran out: it's gone from the map and the battle, with no fall to pay out (no XP, no drops).
 func _fade(u: Unit) -> void:
+	left.emit(u, &"faded")
 	stow(u)
 	u.queue_free()
 
