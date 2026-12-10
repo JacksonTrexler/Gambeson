@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+[ext_resource type="Resource" path="res://Strategies/tactical.tres" id="2_tac"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Mission"
+parent = ExtResource("2_tac")
+text = "Accomplish a goal, a unit to remove or ground to hold, at all costs."
+lead = &"brave"
+engage = 1.5
+mission = true
+odds_best = 1.5
+odds_spread = 1.5
+suits = Dictionary[StringName, float]({&"brave": 0.6, &"aggressive": 0.4})

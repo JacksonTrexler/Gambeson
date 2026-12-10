@@ -463,6 +463,8 @@ var memories: Array[Dictionary] = []  # what it carries from rest to rest, in on
 var long_recalls: Array[Dictionary] = []  # the long-term tier of recalls: the same shape, much bigger, filled by a rest (Memories.settle()); Brain Drain leaves it
 var recalls: Array[Dictionary] = []  # the short-term tier: the places and forces it remembers (Memories.take(): special ground and Locales within wisdom mod + int mod, squads of others within wisdom mod + cha mod)
 @export var squad := &""  # the combat group it fights in (F132): units that share one are remembered as one force (Memories); empty: a squad of one
+var army := &""  # the army it musters from (Squad.army, set as its squad explodes), empty: none (Generalship: its general orders it)
+var directive := {}  # the strategy it is under, if any (Generalship.issue(): strategy, by, weight, cell, target, lead, lent; Unit.temper(), AI._station()); empty: none
 var rested_turns := 0  # its side's turns in a row it has rested through: it looks further and better (Battle.survey())
 var unwatched := 0  # its turns since it last looked around (Battle._watch(): wis mod 0 or less looks only every few)
 var facing := Vector2.ZERO:  # the way it faces (a direction; zero: none yet): set by its steps, by what it aims at (face()), by Shields Up!; side_of() reads it
@@ -2640,6 +2642,8 @@ func temper() -> StringName:
 		return &"aggressive"  # punished for it: it presses now, for the rest of the fight
 	if bio and bio.behaviour:
 		return bio.behaviour
+	if not directive.is_empty() and directive.lead != &"":
+		return directive.lead  # a strategy lends the nature a unit has none of (Strategy.lead)
 	return &"timid" if behaviour == &"craven" else &""
 
 
@@ -2662,7 +2666,7 @@ func tempered(t: StringName) -> bool:
 	var m := temper()
 	if t == &"loyal" and keeper != null and not devoted:
 		return false  # a kept unit's loyalty is earned, not given (F187: Partners._devote())
-	return m == t or (m != &"coordinated" and ((bio != null and t in bio.also) or (t == &"loyal" and devoted)))  # coordinating sets them all aside
+	return m == t or (m != &"coordinated" and ((bio != null and t in bio.also) or (t == &"loyal" and devoted) or (not directive.is_empty() and t in directive.lent)))  # coordinating sets them all aside (a strategy adds tempers: Strategy.tempers)
 
 
 # Its keeper while it coordinates with it: alive, on the map and within the keeper's coordinates tiles (Field Training's rank:

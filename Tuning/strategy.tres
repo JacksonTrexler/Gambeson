@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="StrategyTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/StrategyTuning.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+level_weight = 1.0
+charisma_weight = 2.0
+leadership_weight = 1.0
+tag_weights = Dictionary[StringName, float]({&"commander": 3.0, &"general": 6.0, &"leader": 3.0})
+general_weight = 0.5
+report_weight = 1.0
+switch = 0.4
+odds_weight = 1.0
+suits_weight = 1.0
+count_tiles = 1.0
+damage_tiles = 4.0
+step = 0.05
+mission_want = 8.0
+react_want = 3.0

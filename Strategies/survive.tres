@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Survive"
+text = "Avoid conflict; hold ground when cornered; make room to be safe."
+engage = -1.0
+exposure = 2.0
+odds_best = 0.3
+odds_spread = 0.8
+suits = Dictionary[StringName, float]({&"timid": 1.5, &"magic": 0.3, &"support": 0.4})

@@ -35,19 +35,7 @@ static func shortlist(u: Unit, cells: Array[Vector2i]) -> Array[Vector2i]:
 
 # The foes u weighs replies from: [cell, reach, walk, blow] for each it has located and reads as a foe (AI._blow(): its best blow on u).
 static func foes(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Array:
-	var out := []
-	if depth(u) <= 0:
-		return out
-	for t: Unit in reads:
-		var r: Read = reads[t]
-		if not t.is_alive() or not r.located() or not AI._foe(u, r) or t.stopped():
-			continue
-		var reach := AI.MELEE
-		for s: Skill in r.skills:
-			if s.hostile and s.attacks():
-				reach = maxf(reach, b.skill_reach(t, s))
-		out.append([r.cell, reach, maxf(t.walk_range(), 1.0), AI._blow(b, u, r, t)])
-	return out
+	return Exposure.foes(b, u, reads) if depth(u) > 0 else []
 
 
 # What ending a walk at c is expected to cost u over its next depth(u) plies, in tiles of walking (`foes()` read once): each ply k the foes
@@ -71,11 +59,7 @@ static func _cost(u: Unit, c: Vector2i, known: Array) -> Array:
 	var weight := 1.0
 	var total := 0.0
 	for k in range(1, depth(u) + 1):
-		var hp := 0.0
-		for f in known:
-			if float(Command.tiles(f[0], c)) <= f[1] + f[2] * k:
-				hp += f[3]
-		cost += weight * minf(hp, float(u.hp))
+		cost += weight * minf(Exposure.at(known, c, k).damage, float(u.hp))  # (the strategies read the same: Exposure)
 		total += weight
 		weight *= t.reply_discount
 	return [cost, total]

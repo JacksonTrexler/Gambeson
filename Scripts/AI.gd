@@ -131,6 +131,8 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
 	u.remove_meta(&"heroics")
 	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
+	if posture == &"":
+		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
 	if posture == &"" and _calm(b, u):
 		_drill(b, u, log)
 	elif posture == &"" and _herded(b, u, herd):
@@ -197,6 +199,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	var rooted := _rooted(b, u)
 	if not rooted and _leave(b, u, log):  # already on a bridge about to break over void: off it before anything else
 		reads = _reads(b, u)
+	var stood := posture == &"" and not rooted and _station(b, u, reads, log)  # under a strategy that holds it to a tile (Generalship.stand()): it has walked there, and walks no more
 	if posture == &"":  # phases for a self-directed turn only - an ATTACK order presses on regardless
 		if u.behaviour == &"skittish":
 			_keep_away(b, u, reads, log)
@@ -241,7 +244,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			pass
 	if temper != &"stoic" and not rooted and _emboldened(u, reads):
 		_line_up(b, u, reads, log)  # to the tile its shoves tell most from, if there is one
-	if not _strike(b, u, reads, log) and temper != &"stoic":  # the stoic hold, striking only what comes into reach
+	if not _strike(b, u, reads, log) and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
 		var target := _best_target(u, reads)
 		if target and _emboldened(u, reads) and not rooted:
 			_rally(b, u, log)  # lay its marks first, then walk onto them
@@ -273,6 +276,20 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	return log
 
 
+# Walks u to the tile its strategy prices best among those it can reach (Generalship.stand(), Strategy.price()), when its strategy holds it to a
+# tile at all (Strategy.stations()): true then, whether it moved or stayed, so it does not walk on at a target. False for a unit with no order, or
+# under one that only closes (Blitz: the AI's own approach, with the want its target gets).
+static func _station(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	if u.directive.is_empty() or not u.directive.strategy.stations():
+		return false
+	var dest := Generalship.stand(b, u, reads)
+	if dest != u.cell:
+		var path := b.travel(u, dest)
+		if not path.is_empty():
+			log.append("%s holds to %s: moves %s" % [u.name, u.directive.strategy.name, path])
+	return true
+
+
 # A follower calm enough to drill (_drill()) rather than weigh its every preference: in the party (Unit.follows)
 # of a skilled leader on its own side (Command.skilled(): tagged leader, or high charisma), one that
 # is up, not Disturbed, and whose orders carry to it (Command.hears()), and that it makes out. Not calm, and so a
@@ -282,8 +299,8 @@ static func _calm(b: Battle, u: Unit) -> bool:
 	var l := u.follows
 	if l == null or l.faction != u.faction or not l.is_alive() or l.stopped() or not Command.skilled(l) or not Command.hears(l, u):
 		return false
-	if u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or u.dbno != null or u.channel or u.behaviour != &"" or u.restless():
-		return false
+	if u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or u.dbno != null or u.channel or u.behaviour != &"" or u.restless() or not u.directive.is_empty():
+		return false  # (a unit under a strategy weighs its own turn: Generalship)
 	var by := u.last_hit_by
 	if by != null and by != u and (by.faction == u.faction or by.follows == l or by == l):
 		return false
@@ -343,7 +360,7 @@ static func _far(b: Battle, u: Unit) -> bool:
 # Nothing in it or on it that a shortcut turn would miss: no nature or temper (Unit.behaviour, temper()), a side and
 # no assumed one, not Downed, channeling, Restless or posing, not cc'd, held or holding (_far(), _herded()).
 static func _ordinary(b: Battle, u: Unit, craven := false) -> bool:
-	if u.behaviour != &"" or (u.temper() != &"" and not (craven and u.temper() == &"timid")) or u.dbno != null or u.channel or u.faction == null or not u.assumed.is_empty() or u.restless() or b.posing(u):
+	if u.behaviour != &"" or (u.temper() != &"" and not (craven and u.temper() == &"timid")) or u.dbno != null or u.channel or u.faction == null or not u.assumed.is_empty() or u.restless() or b.posing(u) or not u.directive.is_empty():
 		return false
 	return u.afflicted(&"cc").is_empty() and not b.held_by(u) and b.holding(u).is_empty()
 
@@ -1120,7 +1137,7 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 
 
 static func _hunted(u: Unit, t: Unit, r: Read) -> float:
-	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _intended(u, t)
+	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _intended(u, t) + Generalship.want(u, t)
 
 
 # u's want of t from its read of its leader's intent (_intent(), meta `intent`: foe -> want), else 0.

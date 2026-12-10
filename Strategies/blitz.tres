@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Blitz"
+text = "Hard, mobile offence as defence."
+lead = &"aggressive"
+engage = 1.0
+odds_best = 2.0
+odds_spread = 0.8
+suits = Dictionary[StringName, float]({&"aggressive": 1.0, &"brave": 0.8, &"martial": 0.8, &"monstrous": 1.0})

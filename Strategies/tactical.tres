@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Tactical"
+text = "Leaders and their parties do what they are best at, with more independence."
+odds_best = 1.0
+odds_spread = 1.2
+suits = Dictionary[StringName, float]({&"specialist": 0.5})

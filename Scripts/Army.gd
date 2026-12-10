@@ -60,6 +60,19 @@ static func _key(s: PackedScene) -> String:
 	return s.resource_path if s.resource_path != "" else str(s.get_instance_id())
 
 
+# A unit's kind (ArmyTuning.role_kinds: martial, hybrid, ranged, specialist, magic, monstrous) and its place in a team (front, back, support).
+# What profile() reads off a scene, and what a battle reads off a unit on the map (Generalship: what its army, or a squad, is best at).
+static func kind_of(u: Unit) -> StringName:
+	var r := StringName(u.role.resource_path.get_file().get_basename()) if u.role else &""
+	return &"monstrous" if u.has_tag(&"monster") else ArmyTuning.current().role_kinds.get(r, &"martial")
+
+
+static func comp_of(u: Unit) -> StringName:
+	var t := ArmyTuning.current()
+	var r := StringName(u.role.resource_path.get_file().get_basename()) if u.role else &""
+	return t.role_comps.get(r, t.kind_comps.get(kind_of(u), &"front"))
+
+
 # What a unit scene is, read off its stats and class: its strength (worth to ArmyTuning.strength_power), kind and place in a team,
 # and the tags it counts as (Unit.has_tag(): its own, its class's and side's, its skills' and gear's).
 static func profile(s: PackedScene) -> Dictionary:
@@ -67,9 +80,7 @@ static func profile(s: PackedScene) -> Dictionary:
 	if _profiles.has(k):
 		return _profiles[k]
 	var u: Unit = s.instantiate()
-	var t := ArmyTuning.current()
-	var r := StringName(u.role.resource_path.get_file().get_basename()) if u.role else &""
-	var kind: StringName = &"monstrous" if u.has_tag(&"monster") else t.role_kinds.get(r, &"martial")
+	var kind := kind_of(u)
 	var tags: Array[StringName] = u.tags.duplicate()
 	if u.role:
 		tags.append_array(u.role.tags)
@@ -81,7 +92,7 @@ static func profile(s: PackedScene) -> Dictionary:
 	for x: Slot in u.learned:
 		if x and x.skill and x.rank > 0:
 			tags.append_array(x.skill.tags)
-	var p := {strength = strength_of(u), kind = kind, comp = t.role_comps.get(r, t.kind_comps.get(kind, &"front")), tags = tags, faction = u.faction}
+	var p := {strength = strength_of(u), kind = kind, comp = comp_of(u), tags = tags, faction = u.faction}
 	u.free()
 	_profiles[k] = p
 	return p

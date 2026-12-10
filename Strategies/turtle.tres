@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Turtle"
+text = "Hold position and poke; keep the front line safe, standing and freshly rotated."
+tempers = Array[StringName]([&"stoic"])
+fallback = 0.5
+exposure = 1.0
+anchor = "post"
+leash = 1
+anchor_pull = 1.5
+poke = 1.0
+odds_best = 0.6
+odds_spread = 0.9
+suits = Dictionary[StringName, float]({&"stoic": 1.0, &"timid": 0.4, &"ranged": 0.8, &"magic": 0.6, &"hybrid": 0.6})

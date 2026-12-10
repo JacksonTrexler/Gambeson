@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+[ext_resource type="Resource" path="res://Strategies/tactical.tres" id="2_tac"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Quash"
+parent = ExtResource("2_tac")
+text = "Answer enemy forces in a place: reactive defence that disrupts."
+engage = 1.0
+exposure = 0.5
+anchor = "post"
+leash = 3
+anchor_pull = 1.0
+react = 6
+odds_best = 0.9
+odds_spread = 1.2
+suits = Dictionary[StringName, float]({&"martial": 0.5, &"hybrid": 0.6, &"stoic": 0.5, &"vindictive": 0.4})

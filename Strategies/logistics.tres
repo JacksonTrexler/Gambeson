@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+[ext_resource type="Resource" path="res://Strategies/tactical.tres" id="2_tac"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Logistics"
+parent = ExtResource("2_tac")
+text = "Support other squads from safety."
+tempers = Array[StringName]([&"helpful"])
+engage = -0.8
+exposure = 1.5
+anchor = "allies"
+leash = 2
+anchor_pull = 1.0
+odds_best = 0.9
+odds_spread = 1.5
+suits = Dictionary[StringName, float]({&"support": 1.5, &"magic": 0.5, &"helpful": 1.0, &"pragmatic": 0.5})

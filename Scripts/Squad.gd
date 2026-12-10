@@ -80,6 +80,7 @@ func explode(b: Battle, unseen_by: Faction = null) -> Array[Unit]:
 		made.append(u)
 		if u:
 			u.squad = id
+			u.army = army
 			members.append(u)
 			var k: int = keepers[i] if i < keepers.size() else -1
 			if k >= 0 and made[k]:

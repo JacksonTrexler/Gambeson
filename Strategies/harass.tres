@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+[ext_resource type="Resource" path="res://Strategies/tactical.tres" id="2_tac"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Harass"
+parent = ExtResource("2_tac")
+text = "Keep a presence and a heavy poke; force the foe's attention."
+tempers = Array[StringName]([&"opportunistic"])
+exposure = 0.5
+standoff = -1
+standoff_pull = 1.0
+poke = 2.0
+odds_best = 1.2
+odds_spread = 1.2
+suits = Dictionary[StringName, float]({&"ranged": 1.2, &"specialist": 0.6, &"opportunistic": 1.0, &"flippant": 0.5})
