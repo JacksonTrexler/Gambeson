@@ -39,6 +39,7 @@ var _held_at := -1
 @onready var scroll: ScrollContainer = %TreeScroll
 @onready var detail: SkillDetail = %DetailCol
 @onready var act: CostButton = detail.act
+var advice: Label  # what the unit recommends from the meta (MetaAdvice.line()), under the heading
 
 
 func _ready() -> void:
@@ -50,6 +51,15 @@ func _ready() -> void:
 			auto_specced.emit()
 			fill(_title, can_spend)
 		_held_at = -1)
+	advice = Label.new()
+	advice.theme_type_variation = &"Muted"
+	advice.add_theme_font_size_override(&"font_size", 6)
+	advice.add_theme_color_override(&"font_color", MetaAdviceTuning.current().hunch_color.lightened(0.3))
+	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	advice.visible = false
+	var column := heading.get_parent().get_parent()
+	column.add_child(advice)
+	column.move_child(advice, heading.get_parent().get_index() + 1)
 	wheel.picked.connect(pick)
 	grid.picked.connect(pick)
 	grid.chose.connect(choose)
@@ -101,6 +111,21 @@ func tabs() -> Array[SkillTab]:
 	return out
 
 
+# Every skill on the tabs the unit could unlock or rank up: what it weighs against the meta.
+func choices_of(all: Array[SkillTab]) -> Array:
+	var out: Array = []
+	for t in all:
+		var here: Array = [t.center] if t.center else []
+		here.append_array(t.core)
+		for r in t.roots:
+			if r:
+				here.append_array(r.skills())
+		for s: Skill in here:
+			if s not in out and MetaAdvice.how(unit, s) != &"":
+				out.append(s)
+	return out
+
+
 # The tree view showing now: the wheel (the Adventurer's own tab) or the grid.
 func view() -> Control:
 	return wheel if wheel.visible else grid
@@ -118,6 +143,18 @@ func fill(title: String, spend: bool) -> void:
 	_fill_tabs(all)
 	var t := all[tab]
 	_tint(t.tone())
+	var choices := choices_of(all)
+	var m := MetaAdvice.source()
+	var hunch: Array[Skill] = []
+	if not m.is_empty():
+		for s in choices:
+			if MetaAdvice.hunch(unit, s, m):
+				hunch.append(s)
+	wheel.hunches = hunch
+	grid.hunches = hunch
+	var rec := MetaAdvice.line(unit, choices, m) if not m.is_empty() else ""
+	advice.text = rec
+	advice.visible = rec != ""
 	wheel.visible = t.radial
 	scroll.visible = not t.radial
 	if t.radial:

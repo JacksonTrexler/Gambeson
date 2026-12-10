@@ -43,6 +43,13 @@ func _init() -> void:
 		queue_redraw())
 
 
+var hunches: Array[Skill] = []  # skills u has a hunch for (MetaAdvice.hunch()): a pulsing ring
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
 # Draws u's class tree, its tab `on` (its own, given none).
 func show_unit(u: Unit, can_spend: bool, pick: Skill, on: SkillTab = null) -> void:
 	unit = u
@@ -50,6 +57,7 @@ func show_unit(u: Unit, can_spend: bool, pick: Skill, on: SkillTab = null) -> vo
 	spend = can_spend
 	selected = pick
 	_layout()
+	set_process(not hunches.is_empty())
 	queue_redraw()
 
 
@@ -257,6 +265,8 @@ func _node(s: Skill, at: Vector2, tone: Color, font: Font) -> void:
 		draw_arc(at, R, 0.0, TAU, 24, edge, 1.0)
 	if state == &"open" and spend:
 		draw_arc(at, R + 1.5, 0.0, TAU, 24, Color(GOLD, 0.75), 1.0)
+	if s in hunches:
+		draw_arc(at, R + 3.5, 0.0, TAU, 24, Color(MetaAdviceTuning.current().hunch_color, MetaAdvice.pulse()), 1.0)
 	if s == selected:
 		draw_arc(at, R + 2.5, 0.0, TAU, 24, Color.WHITE, 1.0)
 	elif s == _hover:
