@@ -438,6 +438,12 @@ func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
 	return d
 
 
+# `holder` (or an illusion it raised) is about to hurt `victim` with `blow` (Unit.taking_hit, Battle._on_taking_hit()): what share
+# 0..1 of it is Illusion Damage (Unit.hold_illusory()), the rest real. 0, the usual; it may set blow.rounds (Mentalist: rank).
+func illusory(_b: Battle, _holder: Unit, _rank: int, _victim: Unit, _blow: Dictionary) -> float:
+	return 0.0
+
+
 # The holder's blow, carrying `tags` (Battle.hit_tags()), rolls its damage dice this many times and keeps the highest
 # (Battle.damage_dice(), damage_range()'s forecast): 1, the usual; a passive that says more takes the most of them
 # (Backstab: rank, on an ambush from the rear).

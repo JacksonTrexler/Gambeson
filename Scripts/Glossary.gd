@@ -211,6 +211,7 @@ const TERMS := {
 	&"camp": ["Camp", &"ground", "A place where a band has made itself at home: tents, fires and watchers."],
 	&"lattice": ["Lattice", &"ground", "A place of interwoven starpanes: panes carry starpower between them."],
 	&"perch": ["Perch", &"ground", "A high or watched spot a unit can rest on and see from."],
+	&"illusory": ["Illusory", &"damage", "Its damage is Illusion Damage: it hurts as if real but is only in the mind, held for a few rounds and recoverable (Unit.illusory)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

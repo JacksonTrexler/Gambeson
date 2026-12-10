@@ -134,16 +134,19 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 		r.hp = t.hp
 		r.max_hp = t.max_hp
 		if o != t:
-			var step := judged_step(o, t.max_hp)  # poor wis and cha: HP only roughly (F121); the HUD and the AI both read it here
-			r.hp = judged(t.hp, step)
+			var step := judged_step(o, t.max_hp) + doubt_step(t)  # poor wis and cha: HP only roughly (F121); the HUD and the AI both read it here
+			var known := illusory_known(b, o, t)
+			r.hp = judged(t.hp + (0 if known else t.illusory), step)  # Illusion Damage it can't tell is one reads as health still there
 			r.max_hp = judged(t.max_hp, step)
+			r.pale = t.illusory if known else 0
+		r.unsure = hp_unsure(b, o, t)
 		r.energy = t.energy
 		r.stores = t.stores.duplicate()
 	elif o != t and o.assumed.has(t):  # it vanished before o's eyes: o takes it for what it seemed (a lie still fools it: _lie())
 		r.faction = o.assumed[t]
 		r.assumed = true
 	if shown.call(0, 1):
-		r.healthy = t.hp * 2 > t.max_hp
+		r.healthy = (t.hp + (0 if o == t or illusory_known(b, o, t) else t.illusory)) * 2 > t.max_hp
 	if shown.call(1, 1):
 		r.vibe = t.vibe
 		var best: Variant = t.held(&"strengths")  # [best, worst]: the same for every reader of t in a stretch
@@ -778,6 +781,50 @@ static func perceives(o: Unit) -> bool:
 # effect), 0 when clear. The HUD reads its own HP and ailments through it (felt()).
 static func blur_of(u: Unit) -> int:
 	return maxi(0, -roundi(u.stat(&"information")))
+
+
+# Whether o knows that t's Illusion Damage (Unit.illusory) is only that: t itself once it has seen through it (Unit.illusory_aware: Lunaire passed
+# by a Blur save), the side of whoever dealt it, anyone who sees through the source (an illusion or a front that no longer fools it), or
+# anyone who has grown suspicious of it enough (IllusionTuning.aware_stacks). Unaware, it looks like ordinary harm to t and like no harm to others.
+static func illusory_known(b: Battle, o: Unit, t: Unit) -> bool:
+	if t.illusory <= 0:
+		return false
+	if o == t and t.illusory_aware:
+		return true
+	var src := t.illusory_by
+	if src == null or not is_instance_valid(src) or not src.is_alive():
+		return false
+	if o != t and Faction.friends(o.faction, src.faction):
+		return true
+	if o.suspects(src) >= IllusionTuning.current().aware_stacks:
+		return true
+	var tricky := &"illusion" in src.tags or trickery(src, Read.new(), null, b) > 0.0
+	return tricky and not fools(b, o, src)
+
+
+# How coarsely others read t's HP for a brave face it wears (the hp_doubt stat, IllusionTuning.unsure_step a point).
+static func doubt_step(t: Unit) -> int:
+	return maxi(roundi(t.stat(&"hp_doubt")), 0) * IllusionTuning.current().unsure_step
+
+
+# The one state many sources set: o can only guess t's HP. Numbness (o is t, Numbed: blur_of()), a brave face (others reading t: hp_doubt),
+# and Illusion Damage o has grown suspicious of but is not yet sure is only that (a healer whose heal fell short). It shows as a "?" and,
+# where a source rounds it, a cruder number (felt(), judged()).
+static func hp_unsure(b: Battle, o: Unit, t: Unit) -> bool:
+	if o == t and blur_of(t) > 0:
+		return true
+	if o != t and doubt_step(t) > 0:
+		return true
+	return t.illusory > 0 and t.illusory_by != null and not illusory_known(b, o, t) and o.suspects(t.illusory_by) > 0
+
+
+# HP segment o sees of t's Illusion Damage (the recoverable pale part of its bar), and the HP text o reads: n, with the mark after it when unsure.
+static func pale(b: Battle, o: Unit, t: Unit) -> int:
+	return t.illusory if illusory_known(b, o, t) else 0
+
+
+static func marked(n: Variant, unsure: bool) -> String:
+	return "%s%s" % [n, IllusionTuning.current().unsure_mark if unsure else ""]
 
 
 # A number about u's own self (its HP) as u makes it out: rounded to the nearest multiple of 1 + blur_of(u), so the

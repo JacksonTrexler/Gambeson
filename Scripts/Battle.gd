@@ -610,6 +610,7 @@ func _listen(u: Unit) -> void:
 	u.paid.connect(_on_paid)
 	u.lost_skills.connect(_on_lost_skills)
 	u.being_healed.connect(_on_being_healed)
+	u.healed_short.connect(_on_healed_short)
 	u.docking.connect(_on_docking)
 	u.recovered.connect(_on_recovered)
 	u.disabling.connect(_on_disabling)
@@ -649,6 +650,7 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 	_note_attack(u, blow)
 	if blow.by != null and blow.by != u and (hollow(blow.by, u) or hollow(u, blow.by)):
 		blow.damage = 0  # an illusion has no substance for one who sees through it: it can't hurt it, nor it the illusion
+	_make_illusory(u, blow)
 	if blow.by != null and blow.by != u:  # a status u put on someone (Applied.by) with a skill hears of it (Behaviour.answered(): Snatch)
 		for x: Unit in units.values():
 			for e in x.timed.keys():
@@ -745,6 +747,61 @@ func _on_being_healed(u: Unit, got: Dictionary) -> void:
 					got.hp = h.healing(self, o, x.rank, u, was)
 					if got.hp < was:
 						passive(o, x.skill, was - got.hp, &"hp")
+
+
+# A blow on u from a Mentalist or an illusion it raised (Behaviour.illusory()): the share the passives name of it is Illusion Damage, the most
+# of them (blow.illusory, blow.rounds: Unit.hit() holds it).
+func _make_illusory(u: Unit, blow: Dictionary) -> void:
+	var by: Unit = blow.by
+	if by == null or by == u or blow.damage <= 0:
+		return
+	if &"illusory" in blow.tags:  # a skill tagged so (Lunaire): its rank is how long it lasts, and a blurry one gives its victim a save
+		var v := use_of(by)
+		var rank := by.rank(v.skill) if v and v.skill else 1
+		if v and v.skill:
+			blow.rounds = maxi(rank, 1)
+		if &"blurry" in blow.tags:
+			var t := IllusionTuning.current()
+			var bar := Difficulty.dc(t.blur_difficulty, rank)
+			var vs := check(u, &"wisdom", null, bar, {role = &"defensive", kind = Check.Kind.SAVE, tags = blow.tags})
+			var share := maxf(Check.blurred(blow.tags, vs), t.blur_floor) if vs.won else maxf(Check.blurred(blow.tags, vs), 0.0)
+			blow.damage = maxi(roundi(blow.damage * share), 1 if blow.damage > 0 else 0)
+			blow.aware = vs.won  # it takes the true measure of it
+	var owners: Array[Unit] = [by]
+	if by.raised_by != null and is_instance_valid(by.raised_by):
+		owners.append(by.raised_by)
+	for o in owners:
+		for x in o.on_passives:
+			for h in x.skill.behaviours:
+				var share := h.illusory(self, o, x.rank, u, blow)
+				if share > blow.illusory:
+					blow.illusory = share
+
+
+# A heal on u came up short because of its Illusion Damage (Unit.healed_short): the healer, who thinks it should have healed more, grows
+# suspicious of the source and takes a free look at it (doubt()); a "?" is on u's HP for it until it is sure (Perception.hp_unsure()).
+func _on_healed_short(u: Unit, _wasted: int) -> void:
+	var healer := u.healed_by
+	var src := u.illusory_by
+	if healer == null or not is_instance_valid(healer) or not healer.is_alive() or src == null or not is_instance_valid(src) or not src.is_alive():
+		return
+	suspect(healer, src, 1)
+	doubt(healer, src)
+
+
+# A resting unit that knows its Illusion Damage is only that gets some back: its wis mod of it, or 1 every IllusionTuning.rest_every rests when that is 0 or
+# below (the usual rest rules for HP, but by wis). Returns how much.
+func recover_illusory(u: Unit) -> int:
+	if u.illusory <= 0 or not Perception.illusory_known(self, u, u):
+		return 0
+	var n := u.mod(&"wisdom")
+	if n <= 0:
+		u.illusory_rests += 1
+		if u.illusory_rests < IllusionTuning.current().rest_every:
+			return 0
+		u.illusory_rests = 0
+		n = 1
+	return u.mend_illusory(n)
 
 
 # A penalty is about to take AP off u (Unit.docking): its allies' passives may take some into their Con AP (Behaviour.docking(): Load Bearing).
@@ -5472,6 +5529,7 @@ func end_turn() -> void:
 		if rested:
 			_chant(u)
 			lie_low(u)
+			recover_illusory(u)
 			if u.devotions().any(func(vow: SkillTab): return vow.satisfied_by == &"rest_whole") and u.hp >= u.max_hp:
 				u.gain(&"patron", 1)  # Hogel: resting whole
 		u.recover()

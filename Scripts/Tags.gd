@@ -199,6 +199,7 @@ const COLOR := {
 	&"source_hexbinder": Color("#a8a8b8"),
 	&"source_olent_vanguard": Color("#a8a8b8"),
 	&"source_reach_defenders": Color("#a8a8b8"),
+	&"illusory": Color("#bfe3f5"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

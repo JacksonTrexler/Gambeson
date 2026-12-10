@@ -2862,7 +2862,7 @@ func _show_units() -> void:
 		if not u.is_alive():
 			continue
 		if known(u):
-			u.appear(null)
+			u.appear(null, Perception.pale(battle, o, u) if o else 0, Perception.hp_unsure(battle, o, u) if o else false)  # an aware viewer sees its Illusion Damage as a pale segment
 			continue
 		var r := view(u)
 		u.appear(r)
@@ -3643,7 +3643,8 @@ func _info(u: Unit) -> Dictionary:
 					chips.append([String(t).capitalize(), MUTED])
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
-		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed)
+		var unsure := Perception.hp_unsure(battle, u, u)
+		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR, null, 0, null, {pale = Perception.pale(battle, u, u), unsure = unsure}]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 			rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 		if u.holds_energy(u.energy):
@@ -3722,7 +3723,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 	var rows := []
 	if r.hp != null:
-		rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR])
+		rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR, null, 0, null, {pale = r.pale, unsure = r.unsure}])
 	elif r.healthy != null:
 		rows.append(["HP", "Healthy" if r.healthy else "Bloodied", null, Unit.HP_COLOR if r.healthy else FOE])
 	else:

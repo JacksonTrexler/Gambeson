@@ -8,6 +8,7 @@ signal reserve_changed(r: Reserve, was: int, now: int)
 signal died(u: Unit)
 signal leveled_up(u: Unit)  # level_up(): it gained a level (its glow flashes: _on_leveled_up(); the HUD sizes the glow by level)
 signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags); listeners may change it (Battle: Molothrus)
+signal healed_short(u: Unit, wasted: int)  # heal(): wasted HP of a heal could not land, for Illusion Damage holds that room (u.healed_by is the healer: Battle makes it suspicious)
 signal being_healed(u: Unit, heal: Dictionary)  # heal(): about to get heal.hp back; listeners may take a cut (Battle: Molothrus)
 signal recovered(u: Unit, pool: Variant, n: int)  # n came back to pool (&"hp", &"energy" or a Reserve) by heal(), grant_energy() or note_recovery() - never regen (Battle: RecoveryEndurance)
 signal downed(u: Unit)  # it took mortal damage with a heart left: it gets up again as the turn ends (Battle._on_downed())
@@ -444,6 +445,13 @@ var raised_by: Unit  # who summoned it (Behaviours/summon_per_rank.gd: the soft 
 var keeper: Unit  # its owner, the only one it takes orders from (Command.via(): others order it through its keeper): a Pet's Ranger
 var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (off it, its state kept); null: none
 var suspicion := {}  # stacks against the units (and tiles: Vector2i) it's grown suspicious of: each sees through a rank of their trickery and concealment (Battle.suspect())
+var illusory := 0  # HP of what it has lost that is Illusion Damage (a blow tagged illusory, a Mentalist's): real to it, but only in its mind. It lasts illusory_turns, heals no other way than resting aware (Battle.recover_illusory()) and fades whole after (hold_illusory(), tick())
+var illusory_turns := 0
+var illusory_by: Unit  # whose blow it came from (its viewers' awareness reads that source: Perception.illusory_known())
+var _pale := 0  # as shown (appear())
+var _unsure := false
+var illusory_aware := false  # it has seen through it itself (Lunaire passed by a Blur save): to it, it reads as what it is
+var illusory_rests := 0  # rests since it last recovered some at wis mod 0 or less (IllusionTuning.rest_every)
 var noticed := {}  # tiles where it has inspected something suspicious (Battle._first_look())
 var assumed := {}  # units that vanished before its eyes -> the side they seemed to be of: it goes on taking them for that (Battle._vanish(), Perception)
 var turns_lived := 0  # its side's turns it has seen this battle (Battle._end_turn): what an opportunist grows bolder by (Bio.boldness())
@@ -2741,9 +2749,35 @@ func damage(d: int) -> void:
 	hp -= maxi(d, 0)
 
 
+# n of the HP just lost is Illusion Damage, for `rounds` (the longest of what it holds), from `by`'s blow. It never holds more than it is
+# missing: a unit healed meanwhile has less of it.
+func hold_illusory(n: int, rounds: int, by: Unit = null) -> void:
+	n = mini(n, max_hp - maxi(hp, 0) - illusory)
+	if n <= 0:
+		return
+	illusory += n
+	illusory_turns = maxi(illusory_turns, rounds)
+	if by != null and by != self:
+		illusory_by = by
+
+
+# Gets back up to n of its Illusion Damage as HP (resting aware of it, or it fading): returns how much.
+func mend_illusory(n: int) -> int:
+	n = mini(n, illusory)
+	if n <= 0:
+		return 0
+	illusory -= n
+	if illusory <= 0:
+		illusory_turns = 0
+		illusory_by = null
+		illusory_aware = false
+	heal(n, false)
+	return n
+
+
 # A tagged attack. Mitigation applies, then net luck (mine minus the attacker's) rounds what's
 # left: up (against me) unless I'm luckier. Returns the damage taken.
-func hit(raw: float, tags: Array[StringName], by: Unit = null) -> int:
+func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> int:
 	var charmed := roundi(stat(&"flamecharmed"))
 	if by and by != self and charmed > 4 and &"fire" in tags and Faction.friends(by.faction, faction):
 		heal(roundi(raw * 0.25 * (charmed - 4)))  # Flamecharmed: an ally's fire feeds it
@@ -2756,10 +2790,14 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null) -> int:
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)
 	if by and by != self:
 		last_hit_by = by
-	var blow := {damage = taken, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken)}  # rounded: how luck rounded it (its floater's face)
+	var blow := {damage = taken, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken), illusory = 1.0 if &"illusory" in tags else 0.0, rounds = rounds if rounds > 0 else IllusionTuning.current().damage_rounds}  # rounded: how luck rounded it (its floater's face); illusory: the share that is Illusion Damage, rounds: how long
 	taking_hit.emit(self, blow)  # its battle lets its passives have their say (Molothrus passes some on)
 	taken = blow.damage
 	damage(taken)
+	if taken > 0 and blow.illusory > 0.0:
+		hold_illusory(roundi(taken * clampf(blow.illusory, 0.0, 1.0)), blow.rounds, by)
+		if blow.get("aware", false) and illusory > 0:
+			illusory_aware = true
 	if taken > 0:
 		animate(&"hit")
 	if by and by != self and taken > 0:
@@ -3534,6 +3572,11 @@ func heal(h: int, heard := true, rounded := 0, tags: Array[StringName] = []) -> 
 		being_healed.emit(self, got)
 		h = got.hp
 	var was := hp
+	if heard and illusory > 0:  # the mind's wound is no healer's to mend: only what is missing besides it
+		var room := maxi(max_hp - illusory - maxi(hp, 0), 0)
+		if h > room:
+			healed_short.emit(self, h - room)
+			h = room
 	hp += maxi(h, 0)
 	if heard:
 		note_recovery(&"hp", hp - was)
@@ -5165,6 +5208,11 @@ func tick() -> void:
 			cursed.erase(s)
 			changed = true
 	prune_seals()
+	if illusory > 0:
+		illusory_turns -= 1
+		if illusory_turns <= 0:
+			mend_illusory(illusory)  # a mind's wound fades whole
+			changed = true
 	var oc: Applied = timed.get(OVERCHARGE)
 	if oc and oc.turns <= oc.total:  # Overcharge: what's left / turns left, rounded up - none on a turn that doesn't count
 		overcharge -= ceili(overcharge / float(maxi(oc.turns, 1)))
@@ -5759,8 +5807,10 @@ func see_heading(on: bool) -> void:
 		_show_heading()
 
 
-func appear(r: Read) -> void:
+func appear(r: Read, own_pale := 0, own_unsure := false) -> void:
 	shown = r
+	_pale = r.pale if r else own_pale  # the recoverable segment of its bar, and the "?" on its HP, as this viewer reads it (Perception.pale(), hp_unsure())
+	_unsure = r.unsure if r else own_unsure
 	visible = r == null or r.located()
 	var doubt := r != null and r.mark() == Read.Mark.DOUBT  # a trick it suspects: as if unaffiliated
 	if r == null:
@@ -5817,6 +5867,7 @@ func _show_bars() -> void:
 			_lock_mark(more, held[i + 2])
 	hp_bar.max_value = r.max_hp if r and r.hp != null else max_hp
 	hp_bar.value = r.hp if r and r.hp != null else hp
+	_show_pale()
 	energy_bar.max_value = maxi(max_energy, 1)
 	energy_bar.value = r.energy if r and r.energy != null else energy
 	_debt_back(energy_bar, r.energy if r and r.energy != null else energy)
@@ -5827,6 +5878,40 @@ func _show_bars() -> void:
 		_debt_back(reserve_bar, r.stores.get(main, 0) if r else store(main))
 		_lock_mark(reserve_bar, main)
 	_stack()
+
+
+# The pale, recoverable segment of Illusion Damage past the filled part of the HP bar (meta `pale`: its share of the bar, drawn by _draw_pale()), and a
+# "?" after it while the HP is a guess (Perception.hp_unsure()).
+func _show_pale() -> void:
+	hp_bar.set_meta(&"pale", _pale / float(maxi(hp_bar.max_value, 1)) if hp_bar.visible else 0.0)
+	var cb := _draw_pale.bind(hp_bar)
+	if not hp_bar.draw.is_connected(cb):
+		hp_bar.draw.connect(cb)
+	hp_bar.queue_redraw()
+	var mark: Label = hp_bar.get_node_or_null("Unsure")
+	if _unsure and mark == null:
+		mark = Label.new()
+		mark.name = "Unsure"
+		mark.text = IllusionTuning.current().unsure_mark
+		mark.add_theme_font_size_override(&"font_size", 8)
+		mark.add_theme_constant_override(&"outline_size", 3)
+		mark.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.position = Vector2(hp_bar.size.x + 1.0, -6.0)
+		hp_bar.add_child(mark)
+	if mark:
+		mark.visible = _unsure
+		mark.position.x = hp_bar.size.x + 1.0
+
+
+func _draw_pale(bar: ProgressBar) -> void:
+	var share := float(bar.get_meta(&"pale", 0.0))
+	if share <= 0.0:
+		return
+	var from := bar.size.x * (bar.value / maxf(bar.max_value, 1.0))
+	var w := minf(bar.size.x * share, bar.size.x - from)
+	if w > 0.0:
+		bar.draw_rect(Rect2(from, 0.0, w, bar.size.y), IllusionTuning.current().pale_color)
 
 
 # A bar of a pool in debt (Negative Energy) is empty, with a red back (_colour_pools() restores the usual one as it

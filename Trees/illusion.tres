@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://Skills/projection.tres" id="s_projection"]
 [ext_resource type="Resource" path="res://Skills/hazard.tres" id="s_hazard"]
 [ext_resource type="Resource" path="res://Skills/danger_zone.tres" id="s_danger_zone"]
+[ext_resource type="Resource" path="res://Skills/mentalist.tres" id="s_mentalist"]
+[ext_resource type="Resource" path="res://Skills/lunaire.tres" id="s_lunaire"]
 
 [sub_resource type="Resource" id="Branch_blur"]
 script = ExtResource("2_branch")
@@ -32,6 +34,14 @@ after = Array[ExtResource("skill")]([ExtResource("s_mirror_image")])
 [sub_resource type="Resource" id="Branch_disguise_self"]
 script = ExtResource("2_branch")
 skill = ExtResource("s_disguise_self")
+
+[sub_resource type="Resource" id="Branch_mentalist"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_mentalist")
+
+[sub_resource type="Resource" id="Branch_lunaire"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_lunaire")
 
 [sub_resource type="Resource" id="Branch_phantasmal_force"]
 script = ExtResource("2_branch")
@@ -66,4 +76,4 @@ skill = ExtResource("s_danger_zone")
 script = ExtResource("1_skillroot")
 name = "Illusion"
 tag = &"magical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_phantasmal_force"), SubResource("Branch_blinthes_beautiful_boy"), SubResource("Branch_gamuts_gorgeous_girl"), SubResource("Branch_pucks_perfect_person"), SubResource("Branch_projection"), SubResource("Branch_hazard"), SubResource("Branch_danger_zone")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_mentalist"), SubResource("Branch_lunaire"), SubResource("Branch_phantasmal_force"), SubResource("Branch_blinthes_beautiful_boy"), SubResource("Branch_gamuts_gorgeous_girl"), SubResource("Branch_pucks_perfect_person"), SubResource("Branch_projection"), SubResource("Branch_hazard"), SubResource("Branch_danger_zone")])

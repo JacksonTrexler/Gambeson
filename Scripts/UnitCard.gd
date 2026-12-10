@@ -93,7 +93,7 @@ func set_info(info: Dictionary) -> void:
 		effects.add_child(_effect(e[0], e[1], e[2], e[3]))
 	chips.visible = chips.get_child_count() > 0
 	for r in info.get("rows", []):
-		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null))
+		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null, r[7] if r.size() > 7 else null))
 	if info.has("judged"):
 		rows.add_child(_judged(info.judged))
 	note.text = info.get("note", "")
@@ -200,7 +200,7 @@ func _effect(mark: Variant, color: Color, tip: String, roll: String) -> Control:
 # drain: what a planned action would consume of it (HUD.drain()): a pulsing segment at the end of its
 # bar; "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
 # side by side, SegmentedBar.set_segments(); the AP row's) - its bar is a SegmentedBar, which draws the drain in its segments.
-func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0, split: Variant = null) -> Control:
+func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0, split: Variant = null, doubt: Variant = null) -> Control:  # doubt: {pale: HP of Illusion Damage shown as a pale segment, unsure: a ? after its value}
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override(&"separation", 3)
 	var k := Label.new()
@@ -236,11 +236,15 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 		plain.size_flags_vertical = SIZE_SHRINK_CENTER
 		plain.mouse_filter = MOUSE_FILTER_IGNORE
 		plain.add_theme_stylebox_override(&"fill", _fill(color))
+		if doubt is Dictionary and doubt.get("pale", 0) > 0:
+			plain.draw.connect(func() -> void:
+				var from := plain.size.x * plain.value / plain.max_value
+				plain.draw_rect(Rect2(from, 0.0, minf(plain.size.x * float(doubt.pale) / plain.max_value, plain.size.x - from), plain.size.y), IllusionTuning.current().pale_color))
 		bar = plain
 	h.add_child(bar)
 	var n := Label.new()
 	n.theme_type_variation = &"Muted"
-	n.text = "%s/%s" % [Skill.num(value), Skill.num(top)]
+	n.text = "%s/%s" % [Perception.marked(Skill.num(value), doubt is Dictionary and doubt.get("unsure", false)), Skill.num(top)]
 	n.custom_minimum_size.x = 22
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)

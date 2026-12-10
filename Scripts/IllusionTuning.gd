@@ -15,6 +15,16 @@ extends Resource
 @export var danger_reach := 3  # half the side, in tiles, of the Point of Interest a Danger Zone makes outside any locale (a 7 x 7 square about the caster's aim)
 @export var poi_name := "Point of Interest"  # what the locale it makes is called (PoI; the user's word)
 @export var hazard_fallback := "Pitfall"  # the nature of a Hazard image when neither the battle nor a recast names one (the user's word)
+@export var damage_share := 1.0  # share of a blow from an illusion its Mentalist raised, on a victim it fools, that is Illusion Damage (Behaviours/mentalist.gd)
+@export var front_share := 0.5  # ...of a blow from a Mentalist that fronts to a victim it fools (a persona front hits "as if honest": less of it is in the mind)
+@export var damage_rounds := 1  # rounds a bare Illusion Damage lasts (a blow tagged illusory with no rank behind it); Mentalist and Lunaire give rank
+@export var blur_difficulty := &"hard"  # the DC word of the wis save a blurry illusory blow (Lunaire) gives its victim, at the skill's rank (Difficulty)
+@export var blur_floor := 0.25  # least share of Lunaire's blow a victim that passes its Blur save still takes (the blur's share scales it above this)
+@export var rest_every := 3  # rests a unit aware of its Illusion Damage needs to recover 1 of it when its wis mod is 0 or below (above: wis mod each rest)
+@export var pale_color := Color("#bfe6ff")  # the bar segment an aware viewer sees for Illusion Damage, recoverable
+@export var unsure_mark := "?"  # shown after an HP it is unsure of (Perception.hp_unsure())
+@export var unsure_step := 1  # HP rounding step added for others reading a unit's HP per point of hp_doubt (a brave face)
+@export var aware_stacks := 2  # suspicion stacks on the source of its Illusion Damage that make a unit (or a viewer) sure it is only that; fewer leave a "?"
 
 static var _current: IllusionTuning
 
