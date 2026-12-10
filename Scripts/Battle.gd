@@ -5569,9 +5569,27 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 	move(u, spot)
 	if not u.died.is_connected(_on_died):  # back from stow(): it still hears
 		_listen(u)
+	_enlist(f)
 	if f == turn:
 		u.refresh()
 	return u
+
+
+# Side f has a unit on the field mid-fight and needs a place in the turn order. The order is rolled once, from the units there at the time;
+# a side that came after (a camp mustering as the Battle is ready, a second wave on a side that had fallen out of the order) was never in it,
+# so its units never took a turn (the stall of w43-stalls). It rolls its d20 (its old roll stands if it had one) and takes its place by
+# its total, after any tie.
+func _enlist(f: Faction) -> void:
+	if f == null or f in order or phase != Phase.TURNS:
+		return
+	if f not in rolls:
+		rolls[f] = [roundi(d20())]
+	var at := order.size()
+	for i in order.size():
+		if total(order[i]) < total(f):
+			at = i
+			break
+	order.insert(at, f)
 
 
 # An illusion's spell ran out: it's gone from the map and the battle, with no fall to pay out (no XP, no drops).

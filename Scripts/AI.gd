@@ -498,7 +498,7 @@ static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 			if d <= tune.adjacent:
 				return false  # a threat beside it
 			threatened = threatened or d <= p.walk + tune.alert_margin
-	var strike: bool = tune.strike_plan and p.target != null and Command.tiles(u.cell, p.target.cell) <= u.walk_range() + _reach(b, u)
+	var strike: bool = tune.strike_plan and p.target != null and Command.tiles(u.cell, p.target.cell) <= u.walk_range() + _reach(b, u) and b.read(u, p.target).located()  # (a shape it can't place is no target to walk at: assault() reads a cell)
 	if threatened and not strike:
 		return false
 	plan.merge(p)
@@ -599,6 +599,9 @@ static func assault(b: Battle, units: Array[Unit], targets: Array[Unit], per := 
 			continue
 		left.sort_custom(func(x: Unit, y: Unit): return Command.tiles(u.cell, x.cell) < Command.tiles(u.cell, y.cell))
 		var first: Unit = left[0]
+		if not b.read(u, first).located():
+			log.append("%s cannot place %s" % [u.name, first.name])  # a foe it only suspects has no cell to walk to
+			continue
 		if not b.in_reach(u, s, first) and not _rooted(b, u):
 			var to := _make_way(b, u, s, first, log)
 			if to == first.cell:  # room enough, or none made

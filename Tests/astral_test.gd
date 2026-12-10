@@ -117,10 +117,14 @@ func test_strategy() -> void:
 	ok(b.read(v(1), p).intention == "", "without it, nothing")
 
 
+const ENVOY_TURNS := 80  # a side's turn each: seeded, it ends in 36 (camp seeds 1 to 42 ran 23 to 114 once the camp acted)
+
+
 func test_envoy() -> void:
 	Game.starter = {faction = nemes, role = load("res://Roles/warlock.tres"), name = "Vex"}
 	var scene: Node = load("res://Scenes/astral_envoy.tscn").instantiate()
 	scene.get_node("Battle").rng.seed = 3
+	scene.get_node("Battle/Camp").seed = 3  # its army's draw too: 0 is a fresh camp each time, and the turns it took ranged 31 to 120
 	tree.root.add_child(scene)
 	var e: Battle = scene.get_node("Battle")
 	await tree.process_frame  # the camp musters as the Battle is ready
@@ -130,10 +134,11 @@ func test_envoy() -> void:
 	ok(shade.uncontrolled and e.get_node("Units/AstralPrincess").faction.name == "Stellar Order", "the shades act on their own; the Princess is of the Stellar Order")
 	ok(e.terrain(Vector2i(4, 4)).name == "Tall grass" and e.terrain(Vector2i(5, 2)).name == "Rough", "a meadow with tall grass and rocks")
 	ok(e.locale_at(Vector2i(6, 5)).name == "Olent camp" and camp.size() >= 3 and camp.size() <= 9 and camp.all(func(u: Unit): return u.faction.name == "Olent" and u.squad != &""), "the Olent camp is a place to remember; an army musters there (ArmyCamp), up to its heads, in squads of the Olent")
+	ok(camp.all(func(u: Unit): return u.faction in e.order), "the camp's side is in the turn order, though it mustered after the roll (it never took a turn before w43-stalls)")
 	var turns := 0
 	var revivals := 0
 	e.revived.connect(func(_u: Unit, _c: Unit): revivals += 1)
-	while e.phase == Battle.Phase.TURNS and turns < 120:
+	while e.phase == Battle.Phase.TURNS and turns < ENVOY_TURNS:
 		for u in e.members(e.turn):
 			AI.act(e, u)
 			if e.phase != Battle.Phase.TURNS:
@@ -142,7 +147,7 @@ func test_envoy() -> void:
 			ok((u.hp >= Downed.floor_hp(u) or not (u.is_alive() or u.reviving)) and u.hp <= u.max_hp and (u.is_alive() or u.reviving) == (e.unit_at(u.cell) == u), "%s: hp in range, on the board iff alive or down" % u.name)
 		e.end_turn()
 		turns += 1
-	ok(e.phase == Battle.Phase.OVER, "the battle ends (%d turns, %d revivals)" % [turns, revivals])
+	ok(e.phase == Battle.Phase.OVER, "the battle ends within %d turns (%d turns, %d revivals)" % [ENVOY_TURNS, turns, revivals])
 	print("  envoy: %d turns, %d revivals, %s left" % [turns, revivals, ", ".join(e.units.values().map(func(u: Unit): return u.name))])
 	scene.free()
 

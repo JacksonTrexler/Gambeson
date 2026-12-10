@@ -14,11 +14,12 @@ const GAP := 9  # tiles between the party and each wave
 const PARTY := ["fighter", "cleric", "ranger", "mage"]
 
 
-# One seeded run. Returns {won, waves, alive, rounds}.
-func run(t: SceneTree, seed: int, waves := 1, d := 1.0, skills := 4, rounds := 25) -> Dictionary:
+# One seeded run. Returns {won, waves, alive, rounds, foe_turns}: `foe_turns` the turns the foes took, a count a wave (one that
+# never gets its turn, as when its side had fallen out of the turn order, is 0). `formation` is the waves' Formation resource path.
+func run(t: SceneTree, seed: int, waves := 1, d := 1.0, skills := 4, rounds := 25, formation := FORMATION) -> Dictionary:
 	var f: Variant = load(FIELD_SCRIPT).new()
 	await f.open(t, seed, FIELD.x, FIELD.y)
-	var form: Formation = load(FORMATION)
+	var form: Formation = load(formation)
 	var party: Array[Unit] = []
 	for i in PARTY.size():
 		party.append(f.add(f.lancin, load("res://Roles/%s.tres" % PARTY[i]), Vector2i(2, 4 + i * 2), PARTY[i], skills))
@@ -26,6 +27,7 @@ func run(t: SceneTree, seed: int, waves := 1, d := 1.0, skills := 4, rounds := 2
 	command.auto_party = true
 	var wave := 0
 	var spent := 0
+	var foe_turns: Array[int] = []
 	while wave < waves and not f.b.members(f.lancin).is_empty():
 		f.b.phase = Battle.Phase.TURNS  # the last wave ended the fight: the next one reopens it
 		var front := 0  # each wave comes at the party's front, GAP tiles on
@@ -41,6 +43,7 @@ func run(t: SceneTree, seed: int, waves := 1, d := 1.0, skills := 4, rounds := 2
 					f.b.sighted(f.nemes, p, p.cell)
 					f.b.sighted(f.lancin, u, u.cell)
 		var r := 0
+		foe_turns.append(0)
 		while r < rounds and f.b.phase == Battle.Phase.TURNS and not f.b.members(f.nemes).is_empty() and not f.b.members(f.lancin).is_empty():
 			f.b.turn = f.lancin
 			command.new_turn()
@@ -55,12 +58,13 @@ func run(t: SceneTree, seed: int, waves := 1, d := 1.0, skills := 4, rounds := 2
 			if f.b.phase == Battle.Phase.TURNS and f.b.turn == f.nemes:
 				for u in f.b.members(f.nemes):
 					AI.act(f.b, u)
+				foe_turns[-1] += 1
 				f.b.end_turn()
 			r += 1
 		spent += r
 		if not f.b.members(f.nemes).is_empty():
 			break
 		wave += 1
-	var out := {won = wave >= waves and not f.b.members(f.lancin).is_empty(), waves = wave, alive = f.b.members(f.lancin).size(), rounds = spent}
+	var out := {won = wave >= waves and not f.b.members(f.lancin).is_empty(), waves = wave, alive = f.b.members(f.lancin).size(), rounds = spent, foe_turns = foe_turns}
 	f.close()
 	return out
