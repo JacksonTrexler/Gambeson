@@ -6,4 +6,4 @@
 script = ExtResource("1_effect")
 stat = "persona"
 amount = 2.0
-name = "Convincing ??"
+name = "Convincing"
