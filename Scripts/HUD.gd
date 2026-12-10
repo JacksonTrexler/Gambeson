@@ -75,6 +75,7 @@ var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing 
 	get:
 		var u := selected
 		return _skill_in(u, slot) if u and hand(u) else null
+var suggestion: Suggestion  # what the selected unit would prefer to do (_suggest(); drawn as a pulsing glow: Overlay._draw_suggestion())
 var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
 var _pending: Dictionary = {}  # a left click waiting out TARGET_HOLD: {cell, force, inspect, alt, wait} (press())
@@ -237,6 +238,7 @@ func _ready() -> void:
 	battle.phase_changed.connect(_on_phase, CONNECT_DEFERRED)
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
+	battle.traveled.connect(_on_followed_walk)
 	battle.attacked.connect(_on_attacked)
 	battle.attack_rolled.connect(_on_attack_rolled)
 	battle.contested.connect(_on_contested)
@@ -2411,6 +2413,8 @@ func _on_contested(caster: Unit, target: Unit, total: int, against: int) -> void
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	if suggestion and suggestion.unit == caster:
+		suggestion.follow(battle, command, null, at)
 	_mark()
 	var looks := _looks
 	_looks = []
@@ -2813,6 +2817,20 @@ func _shown_cells() -> Array[Vector2i]:
 	return out.keys()
 
 
+# What the selected unit of the player's side would prefer (Suggestion), on its own turn, while it is theirs to act.
+func _suggest() -> void:
+	var u := selected
+	suggestion = null
+	if u and u.is_alive() and my_turn() and u.faction == command.faction() and battle.phase == Battle.Phase.TURNS and SuggestionTuning.current().enabled:
+		suggestion = Suggestion.make(battle, u, command)
+
+
+# A walk (or a use) that went where the standing suggestion pointed: a sound one earns the leader's trust (Suggestion.follow()).
+func _on_followed_walk(u: Unit, _from: Vector2i, path: Array[Vector2i]) -> void:
+	if suggestion and suggestion.unit == u and not path.is_empty():
+		suggestion.follow(battle, command, path[-1])
+
+
 func _mark() -> void:
 	_dirty = true
 	_reach_of = null
@@ -2820,6 +2838,7 @@ func _mark() -> void:
 
 func _refresh() -> void:
 	_find_reach()
+	_suggest()
 	_show_units()
 	overlay.fog_of_war(battle, command.faction() if battle.phase != Battle.Phase.OVER else null)
 	grounds.clear()

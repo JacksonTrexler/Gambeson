@@ -289,7 +289,7 @@ func test_dog_loyal() -> void:
 	ok(AI._orders(d, v(3)) == 0.0 and AI._orders(d, v(4)) == 0.0, "no leader: no one in particular")
 	d.keeper = v(1)
 	v(3).last_hit_by = v(1); v(1).last_hit_by = v(4)
-	ok(AI._orders(d, v(3)) == AI.ORDERED and AI._orders(d, v(4)) == AI.ORDERED, "its keeper's: whom it struck, and whoever struck it")
+	ok(AI._orders(d, v(3)) == Social.weigh(d, &"loyal", AI.ORDERED) and AI._orders(d, v(4)) == Social.weigh(d, &"loyal", AI.ORDERED), "its keeper's: whom it struck, and whoever struck it")
 	v(3).last_hit_by = null; v(1).last_hit_by = null
 	stage(lancin, {v(1): v(1).cell, d: d.cell})  # the foes off the map
 	AI.act(b, d)

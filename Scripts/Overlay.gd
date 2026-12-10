@@ -118,6 +118,7 @@ func _draw() -> void:
 	if cmd.leader.is_alive():
 		_badge(cmd.leader.cell, true)
 	if sel and sel.is_alive():
+		_draw_suggestion(hud.suggestion)
 		_brackets(_rect(sel.cell, 0.5), Color(GOLD if hud.known(sel) else Color.WHITE, pulse), 7.0)
 
 
@@ -146,6 +147,27 @@ func _draw_reach(sel: Unit) -> void:
 		for s in sides:
 			if not inside.call(c + s[0]):
 				draw_line(corners[s[1]], corners[s[2]], Color(MOVE, 0.7), 1.0)
+
+
+# What the selected unit would prefer (Suggestion): a pulsing, subtle glow on the tile it would move to and on the foe and the ally it would use
+# its offensive and supportive skills on. Brightness, rate and colours: Tuning/suggestion.tres.
+func _draw_suggestion(sg: Suggestion) -> void:
+	var t := SuggestionTuning.current()
+	if sg == null or not t.enabled or sg.empty():
+		return
+	var wave := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * t.pulse_rate)
+	var a := t.intensity * sg.share * (t.floor_share + (1.0 - t.floor_share) * wave)
+	var glows := []
+	if sg.tile != null:
+		glows.append([sg.tile, t.tile_color])
+	if sg.foe and is_instance_valid(sg.foe) and sg.foe.is_alive():
+		glows.append([sg.foe.cell, t.foe_color])
+	if sg.friend and is_instance_valid(sg.friend) and sg.friend.is_alive():
+		glows.append([sg.friend.cell, t.friend_color])
+	for g in glows:
+		var r := _rect(g[0], 1.0)
+		draw_rect(r, Color(g[1], a))
+		_brackets(_rect(g[0], 1.0), Color(g[1], minf(a * 2.2, 1.0)), 4.0, 1.0)
 
 
 func _draw_plan(sel: Unit) -> void:

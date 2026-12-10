@@ -212,6 +212,9 @@ const TERMS := {
 	&"lattice": ["Lattice", &"ground", "A place of interwoven starpanes: panes carry starpower between them."],
 	&"perch": ["Perch", &"ground", "A high or watched spot a unit can rest on and see from."],
 	&"illusory": ["Illusory", &"damage", "Its damage is Illusion Damage: it hurts as if real but is only in the mind, held for a few rounds and recoverable (Unit.illusory)."],
+	&"pro_social": ["Pro-social", &"target", "A behaviour that looks after others: helping, following, sparing. High wisdom and charisma weigh it more, low ones less."],
+	&"anti_social": ["Anti-social", &"target", "A behaviour that works against others: grudges, plunder, defiance, contempt. High wisdom and charisma weigh it less, low ones more."],
+	&"heroic": ["Heroic", &"target", "A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
