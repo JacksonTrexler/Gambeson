@@ -467,6 +467,7 @@ func _ready() -> void:
 				sighted(u.faction, t, t.cell)  # each side knows where the others drew up in the open
 	for u: Unit in units.values():
 		_line_up(u)
+	Stats.watch(self)  # statistics (Scripts/Stats.gd): listens from here on, writes a week's bucket when the battle ends
 	if prep:
 		phase = Phase.PREP  # held there till begin()
 	else:
