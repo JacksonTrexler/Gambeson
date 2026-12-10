@@ -1,0 +1,109 @@
+extends Test
+
+# Command skills (Behaviours/command.gd; docs/plans/w41-command-skills.md, F188): Order, Compel, Release, Marshal and a ranger's Heel are one
+# behaviour with different numbers, all through Generalship.issue(). One rule per test.
+
+const SKELETON: PackedScene = preload("res://Scenes/skeleton.tscn")
+
+
+# v(1) knows `id` at `rank`, with charisma 14 (mod 2), strength and wisdom as given, on its own at (1,1) with `n` skeletons of its side around it.
+func caster(id: String, rank: int, n: int, wis := 10, str_ := 10) -> Unit:
+	var s: Skill = load("res://Skills/%s.tres" % id)
+	var u := v(1)
+	u.learned.clear()
+	u.sync_bar()
+	u.learned.append(slot(s, rank))
+	u.sync_bar()
+	u.charisma = 14
+	u.intelligence = 14
+	u.wisdom = wis
+	u.strength = str_
+	stage(lancin, {u: Vector2i(1, 1), v(3): Vector2i(8, 4)})
+	sharp(u)
+	for x in [v(2), v(4)]:
+		x.army = &"other"
+	for i in n:
+		var m: Unit = b.summon(SKELETON, lancin, Vector2i(2 + i % 4, 2 + i / 4))
+		m.raised_by = u
+		m.keeper = u
+		m.directive = {}
+	u.refresh()
+	return u
+
+
+func ordered(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for m: Unit in b.units.values():
+		if m.raised_by == u and not m.directive.is_empty() and m.directive.by == u:
+			out.append(m)
+	return out
+
+
+# Order: rank + cha mod units, as many different strategies as its rank, each unit the one that suits it; a picked leader brings its squad's reports.
+func test_order_commands_rank_plus_charisma() -> void:
+	var u := caster("order", 2, 7)
+	for m: Unit in b.units.values():
+		if m.raised_by == u:
+			m.raised_by = null  # an army, not summons: Order commands its own army (no army key: the caster's own)
+	ok(b.cast(u, load("res://Skills/order.tres"), u, false, [], "turtle,survive,blitz"), "Order casts")
+	var got: Array[Unit] = []
+	for m: Unit in b.units.values():
+		if m != u and not m.directive.is_empty() and m.directive.by == u:
+			got.append(m)
+	ok(got.size() == 4, "rank 2 + cha mod 2 = 4 units ordered (%d)" % got.size())
+	ok(got.all(func(m: Unit) -> bool: return m.directive.strategy.id() in [&"turtle", &"survive"]), "...each to one of the first 2 strategies chosen (up to rank): %s" % [got.map(func(m: Unit): return m.directive.strategy.id())])
+	ok(got.all(func(m: Unit) -> bool: return is_equal_approx(m.directive.weight, 1.0 + 0.1 * 2.0)), "...at the order's weight (1 + 0.1 a rank)")
+	# a picked leader brings its squad's reports against the count
+	u = caster("order", 1, 6)
+	var squad: Array[Unit] = []
+	for m: Unit in b.units.values():
+		m.raised_by = null
+		if m != u and m.army == u.army and squad.size() < 4:
+			m.squad = &"alpha"
+			squad.append(m)
+	squad[0].tags.append(&"leader")
+	b.cast(u, load("res://Skills/order.tres"), u, false, [squad[0]], "")
+	var n := squad.filter(func(m: Unit) -> bool: return not m.directive.is_empty()).size()
+	ok(n == 3, "rank 1 + cha mod 2 = 3: a picked leader and 2 of its 3 reports (%d)" % n)
+
+
+# Unleash: summons sent in a direction accept no further command but Release, which sends them off the field.
+func test_unleash_locks_until_released() -> void:
+	var u := caster("compel", 2, 3)
+	ok(b.cast(u, load("res://Skills/compel.tres"), u, false, [], "unleash"), "Compel casts Unleash")
+	var sent := ordered(u)
+	ok(sent.size() == 3 and sent.all(func(m: Unit) -> bool: return m.directive.strategy.id() == &"unleash" and m.directive.locked), "its summons are unleashed (%d)" % sent.size())
+	var far: Vector2i = sent[0].directive.target
+	ok(Command.tiles(far, u.cell) > 8, "...toward a cell along the ray to the foe, far off (%s)" % [far])
+	ok(Generalship.issue(b, Strategy.find(&"blitz"), sent, u) == 0 and sent.all(func(m: Unit) -> bool: return m.directive.strategy.id() == &"unleash"), "a later order does not take")
+	u.refresh()
+	var rel: Skill = load("res://Skills/release.tres")
+	u.learned.append(slot(rel, 1))
+	u.sync_bar()
+	ok(b.cast(u, rel, u), "Release casts")
+	ok(ordered(u).is_empty() and b.units.values().all(func(m: Unit) -> bool: return m.raised_by != u), "...and they are gone")
+
+
+# Marshal's reports are free and its units uneasy; a ranger's Heel counts rank only, its weight growing with wisdom, cha and str.
+func test_marshal_and_heel() -> void:
+	var u := caster("marshal", 1, 0)
+	var crew: Array[Unit] = []
+	for i in 6:
+		var m: Unit = b.summon(SKELETON, lancin, Vector2i(2 + i % 4, 2 + i / 4))
+		m.army = u.army
+		m.squad = &"band"
+		crew.append(m)
+	crew[0].tags.append(&"leader")
+	u.refresh()
+	ok(b.cast(u, load("res://Skills/marshal.tres"), u, false, [crew[0]], ""), "Marshal casts")
+	ok(crew.all(func(m: Unit) -> bool: return not m.directive.is_empty() and m.directive.strategy.groups.has(&"aggressive")), "a leader's whole squad, past the count, is given an aggressive strategy")
+	ok(crew.all(func(m: Unit) -> bool: return m.unease > 0.0), "...and they are uneasy")
+	var heel: Skill = load("res://Skills/heel.tres")
+	u = caster("heel", 2, 5, 10)
+	ok(b.cast(u, heel, u), "Heel casts")
+	var weak := ordered(u)
+	var w0: float = weak[0].directive.weight
+	ok(weak.size() == 2, "rank 2 companions, no stat added (%d)" % weak.size())
+	u = caster("heel", 2, 5, 18, 14)
+	b.cast(u, heel, u)
+	ok(ordered(u)[0].directive.weight > w0 + 0.1, "a wiser, stronger keeper's word weighs more (%.2f over %.2f)" % [ordered(u)[0].directive.weight, w0])

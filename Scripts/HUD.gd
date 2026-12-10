@@ -791,6 +791,12 @@ func use_slot(i: int) -> void:
 			_refuse(u, _short(u, s))
 		else:
 			_pick_choice(u, s)
+	elif not s.on_tile() and chose == "" and battle.strategies_of(u, s).size() > 1:
+		if not u.can_afford(s):
+			_refuse(u, _short(u, s))
+		else:
+			_pick_slot(u, i)
+			_pick_strategies(u, s)
 	else:
 		_pick_slot(u, i)
 		if not u.can_afford(s):
@@ -886,6 +892,7 @@ func _ally_picks(u: Unit) -> int:
 func disarm() -> void:
 	aim = false
 	picked.clear()
+	chose = ""
 	_replan()
 	_mark()
 
@@ -1397,6 +1404,64 @@ func _pick_choice(u: Unit, s: Skill) -> void:
 			_replan()
 			_mark()])
 	_choose(s.name, picks)
+
+
+# A skill that gives strategies (Behaviour.strategies(): Order, Compel, Marshal): the picker lists what it offers, built from the strategy data
+# (Strategy.name and text), up to as many as it takes (Behaviour.chooses()), none for each unit's squad to say; then it aims, the units to order
+# picked by click (picking()), and its key again casts with them (Cast.chose: the ids, "auto" for none picked).
+func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
+	var options := battle.strategies_of(u, s)
+	var most := mini(battle.chooses_of(u, s), options.size())
+	var panel := PanelContainer.new()
+	panel.name = "Strategies"
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 2)
+	var head := Label.new()
+	head.theme_type_variation = &"Title"
+	head.text = s.name
+	col.add_child(head)
+	var hint := Label.new()
+	col.add_child(hint)
+	var boxes: Array[Button] = []
+	var tick := func() -> void:
+		var n := boxes.filter(func(x: Button) -> bool: return x.button_pressed).size()
+		hint.text = "Choose up to %d (%d chosen); none: each squad decides" % [most, n]
+		for x in boxes:
+			x.disabled = n >= most and not x.button_pressed
+	for o in options:
+		var b := Button.new()
+		b.text = o.name
+		b.tooltip_text = o.text
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.toggled.connect(func(_on: bool) -> void: tick.call())
+		boxes.append(b)
+		col.add_child(b)
+	tick.call()
+	var go := Button.new()
+	go.text = "Order"
+	go.focus_mode = Control.FOCUS_NONE
+	go.pressed.connect(func() -> void:
+		var ids: Array[String] = []
+		for i in boxes.size():
+			if boxes[i].button_pressed:
+				ids.append(String(options[i].id()))
+		chose = ",".join(ids) if not ids.is_empty() else "auto"
+		aim = true
+		panel.queue_free()
+		_replan()
+		_mark())
+	col.add_child(go)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.pressed.connect(panel.queue_free)
+	col.add_child(cancel)
+	panel.add_child(col)
+	settings.get_parent().add_child(panel)
+	panel.reset_size()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	return panel
 
 
 # A small themed choice panel in the HUD (a popup window would miss its theme and scale): a title, a
@@ -1960,7 +2025,7 @@ func _run(it: Dictionary) -> void:
 			var why := why_not(u, s, target)
 			var took := false
 			if why == "" or not walked:
-				took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false)) if s.on_tile() else (target != null and battle.cast(u, s, target, false, picked))
+				took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false)) if s.on_tile() else (target != null and battle.cast(u, s, target, false, picked, chose))
 			if took:
 				_done(u, walked)
 				return
@@ -2151,6 +2216,7 @@ func _done(u: Unit, counted := false) -> void:
 		command.order(u)
 	aim = false
 	picked.clear()
+	chose = ""
 	if not keep_slot:
 		slot = 0
 	_note = ""
