@@ -164,6 +164,7 @@ class Applied:
 @export var with_player := false  # joins whichever side the player's starter is on (Battle._ready(): the Astral Envoy's villagers and shades)
 @export var hearts := 0  # extra lives of its own, on top of its items' (lives())
 @export var loot: Loot  # what it may drop as it falls (Battle._on_died())
+@export var death_effect: SpriteFXEffect  # how it leaves the map instead of the plain fade (death_fx()); null: its items', then its type's (Tuning/death_fx.tres)
 @export var pack: Array[Item] = []  # armor it carries to put on in a plate slot it has empty (AI._dress(): what it does with a spare turn); not worn, so it counts for nothing till it is
 @export var summons: PackedScene  # comes with each heart it spends, as it gets up (the Astral Princess: a Regeneration Probe)
 @export_file("*.tscn") var reverts_to := ""  # what it falls back into as it dies, on its tile (a Starman: a Starmote; Battle._on_died()) - a path: the two scenes name each other
@@ -3069,6 +3070,17 @@ func disarmed_by(u: Unit) -> bool:
 		if e.stat == "disarm" and timed[e].by == u:
 			return true
 	return false
+
+
+# How it leaves the map: the first item it wears that has a death effect, else its own, else its type's default
+# (DeathFxTuning), else null - the plain fade (Overlay.fade()).
+func death_fx() -> SpriteFXEffect:
+	for it in items():
+		if it.death_effect:
+			return it.death_effect
+	if death_effect:
+		return death_effect
+	return DeathFxTuning.current().of(self)
 
 
 # What it has equipped: weapon, armor, trinket.

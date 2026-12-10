@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="SpriteFXGroup" format=3]
+
+[ext_resource type="Script" path="res://addons/sprite_fx/group_effect.gd" id="1_g"]
+[ext_resource type="Script" path="res://addons/sprite_fx/tween_effect.gd" id="2_t"]
+
+[sub_resource type="Resource" id="swell"]
+script = ExtResource("2_t")
+property = "scale"
+value = Vector2(1.35, 1.35)
+how = 2
+duration = 0.3
+trans = 4
+easing = 1
+
+[sub_resource type="Resource" id="pop_scale"]
+script = ExtResource("2_t")
+property = "scale"
+value = Vector2(2.2, 2.2)
+how = 2
+duration = 0.18
+trans = 4
+easing = 0
+
+[sub_resource type="Resource" id="pop_fade"]
+script = ExtResource("2_t")
+property = "modulate:a"
+value = 0.0
+duration = 0.18
+trans = 1
+easing = 0
+
+[sub_resource type="Resource" id="pop_bright"]
+script = ExtResource("2_t")
+property = "modulate"
+value = Color(2, 2, 2, 1)
+how = 2
+duration = 0.1
+trans = 1
+easing = 0
+
+[sub_resource type="Resource" id="pop"]
+script = ExtResource("1_g")
+effects = Array[Resource]([SubResource("pop_scale"), SubResource("pop_fade"), SubResource("pop_bright")])
+parallel = true
+
+[resource]
+script = ExtResource("1_g")
+effects = Array[Resource]([SubResource("swell"), SubResource("pop")])

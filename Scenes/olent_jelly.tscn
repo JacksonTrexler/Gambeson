@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
 [ext_resource type="Resource" path="res://Skills/hardy.tres" id="6_hardy"]
 [ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://addons/sprite_fx/effects/burst.tres" id="8_burst"]
 
 [sub_resource type="Resource" id="Bio_olent_jelly"]
 script = ExtResource("5_bio")
@@ -25,6 +26,7 @@ role = ExtResource("3_monster")
 level = 2
 look = ExtResource("4_olentjelly")
 tags = Array[StringName]([&"monster"])
+death_effect = ExtResource("8_burst")
 bio = SubResource("Bio_olent_jelly")
 learned = Array[ExtResource("7_slot")]([SubResource("Slot_hardy")])
 max_hp = 14

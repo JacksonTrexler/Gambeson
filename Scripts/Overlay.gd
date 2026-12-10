@@ -903,5 +903,24 @@ func hurry(s: float) -> void:
 		tw.set_speed_scale(s)
 
 
+# A unit that fell leaves the map: by its death effect if it has one (Unit.death_fx(): the sprite plays it, its bars go at once),
+# else it fades.
 func fade(u: Unit) -> void:
-	u.create_tween().tween_property(u, "modulate:a", 0.0, 0.6)
+	var fx := u.death_fx()
+	if fx == null:
+		u.create_tween().tween_property(u, "modulate:a", 0.0, 0.6)
+		return
+	for c in u.get_children():
+		if c != u.sprite and c is CanvasItem:
+			c.hide()
+	fx.play(u.sprite)
+	var tw := u.create_tween()
+	tw.tween_interval(fx.total())
+	tw.tween_property(u, "modulate:a", 0.0, 0.1)
+
+
+# A unit gone from the battle without a fall (an illusion that ran out: Battle.left): its death effect plays on a copy of its sprite.
+func leave(u: Unit, parent: Node) -> void:
+	var fx := u.death_fx()
+	if fx:
+		SpriteFX.play_on_ghost(fx, u.sprite, parent)
