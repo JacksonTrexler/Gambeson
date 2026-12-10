@@ -212,6 +212,12 @@ func test_encounter() -> void:
 		md.squads.append_array(riders.muster(1.0, md.demons, mb.player.cell + Vector2i(20, 0), &"x", md.rng, 0.5))
 	ok(general != null and general.pet.keeper == general and general.pet.squad == general.squad and general.faction == md.demons, "the exploded general keeps its partner, both on the demons' side in one squad")
 	ok(general != null and mb.bonds.mod(general, general.pet) == 2, "bonded two rungs to begin with")
+	var host_army := mb.members(md.demons).filter(func(u: Unit): return u.army != &"")
+	ok(general != null and general.army != &"" and host_army.size() >= 2, "an exploded squad's units carry their army's key")
+	if general:
+		for u: Unit in host_army:
+			AI.act(mb, u)  # the general's orders reach the army, and its units play a turn under them (Generalship.plan() from AI.act())
+		ok(host_army.all(func(u: Unit): return not u.directive.is_empty()), "an army's general orders every unit of it (%d)" % host_army.size())
 	m.free()
 
 
