@@ -114,3 +114,17 @@ func test_battle() -> void:
 	ok(wins > 0 and losses > 0, "both sides got a result (%d wins, %d losses)" % [wins, losses])
 	ok(s.cost_us / maxi(s.events, 1) <= StatsTuning.current().event_budget_us, "an event costs under its budget (%d us each over %d)" % [s.cost_us / maxi(s.events, 1), s.events])
 	_clean()
+
+
+func test_meta_view() -> void:
+	var t := {}
+	for i in 30:
+		Stats.add_use(t, "skill:strike", 3)
+	Stats.row(t, "role:fighter")[Stats.FIELDED] = 30
+	Stats.row(t, "role:fighter")[Stats.WINS] = 21
+	Stats.row(t, "role:fighter")[Stats.LOSSES] = 9
+	var m := Stats.meta({games = 30, rows = t}, 20)
+	ok(m.size() == 1 and absf(m["role:fighter"].rate - 0.7) < 0.001, "win rate is wins over decided games, and rows under min_games are left out")
+	var text := StatsView.lines({games = 30, rows = t})
+	ok("fighter 70%" in text and "strike 30" in text, "the view lists the top numbers (%s)" % text)
+	ok(StatsView.lines({games = 0, rows = {}}).ends_with("nothing yet"), "an empty store says so")

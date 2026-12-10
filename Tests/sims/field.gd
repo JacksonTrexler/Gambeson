@@ -24,9 +24,10 @@ func isolate() -> void:
 func clean_up() -> void:
 	var save: GDScript = load("res://Scripts/Save.gd")
 	var keys: GDScript = load("res://Scripts/KeyBinds.gd")
-	for fn in DirAccess.get_files_at(Stats.root):
-		DirAccess.remove_absolute("%s/%s" % [Stats.root, fn])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Stats.root))
+	if DirAccess.dir_exists_absolute(Stats.root):
+		for fn in DirAccess.get_files_at(Stats.root):
+			DirAccess.remove_absolute("%s/%s" % [Stats.root, fn])
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Stats.root))
 	for p in [Prefs.SAVE, keys.get("SAVE"), save.get("PATH"), save.get("PATH") + ".bad", save.get("PATH") + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 

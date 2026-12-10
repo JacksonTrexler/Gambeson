@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Busy AI-vs-AI fights, timed (docs/plans/r-sims.md). Not in the suite. Run:
-#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [squads] [swarm=60] [debug]
+#   godot --headless --path . -s Tests/sims/busy_fight.gd -- [15|20 ...] [n=2] [rounds=10] [skills=4] [lead] [squads] [swarm=60] [stats=off] [debug]
 # Each side fields N class units (a mix of the 12 classes, `skills` open skills each on their bar, level 1) on a 32 x 26 field,
 # 12 tiles apart with sight on; both sides see the others drawn up in the open, as a battle's start does. The sides play by the
 # AI (AI.act per unit, then end_turn) until one falls or `rounds`. Per fight size it prints the time of every unit's AI turn
@@ -44,6 +44,8 @@ var _lead := false
 var _swarm := 0  # swarm=M: Lancin's rats
 var _squads := false  # squads: each side's units in squads of SQUAD (Unit.squad), mixed classes, one plan a turn (AI._herd_plan)
 var _fails: Array[String] = []
+var _stat_events := 0  # the Stats collectors' events and the microseconds they took (stats=off leaves them out)
+var _stat_us := 0
 var _windowed := DisplayServer.get_name() != "headless"
 
 
@@ -52,6 +54,7 @@ func _initialize() -> void:
 	_debug = "debug" in args
 	_lead = "lead" in args
 	_squads = "squads" in args
+	Stats.enabled = "stats=off" not in args
 	var n := 2
 	var rounds := 10
 	var skills := 4
@@ -79,6 +82,8 @@ func _initialize() -> void:
 	keys.sort_custom(func(a: String, b: String): return perf[a] > perf[b])
 	for k in keys:
 		print("PERF %-24s %9.1f ms %7d calls %8.3f ms each" % [k, perf[k] / 1000.0, perf[k + "#"], perf[k] / 1000.0 / perf[k + "#"]])
+	if Stats.enabled:
+		print("STATS %d events, %.1f us each (budget %d)" % [_stat_events, float(_stat_us) / maxi(_stat_events, 1), StatsTuning.current().event_budget_us])
 	print("OUTCOME ok" if _fails.is_empty() else "OUTCOME FAIL: " + "; ".join(_fails))
 	probe.clean_up()
 	quit()
@@ -205,6 +210,10 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 			_fails.append("size %d seed %d: no one left standing" % [size, seed])
 		if not idle.is_empty():
 			_fails.append("size %d seed %d: %d sat it out (%s)" % [size, seed, idle.size(), idle[0].name])
+		var st: Variant = f.b.get_node_or_null("Stats")
+		if st:
+			_stat_events += st.events
+			_stat_us += st.cost_us
 		f.close()
 		await process_frame
 	print("SIM busy-%dv%d%s fights=%d rounds_played=%.1f alive_at_end=%.1f v %.1f (of %d v %d) fallen %.1f a fight" % [_swarm if _swarm else size, size, (" swarm %d" % _swarm) if _swarm else (" lead" if _lead else ""), n, float(played) / n, float(left_l) / n, float(left_n) / n, _swarm if _swarm else size, size, float(fallen) / n])
