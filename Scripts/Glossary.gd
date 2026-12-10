@@ -36,7 +36,6 @@ const TERMS := {
 	&"quash": ["Quash", &"target", "A strategy (see {k:strategy}). Answer enemy forces in a place: reactive defence that disrupts."],
 	&"release": ["Release", &"target", "A strategy (see {k:strategy}). Let them go: they disappear."],
 	&"roam": ["Roam", &"target", "A strategy (see {k:strategy}). Spread out and explore."],
-	&"stay": ["Stay ??", &"target", "A strategy (see {k:strategy}). Hold where it stands, and answer what comes at it."],
 	&"subjugate": ["Subjugate", &"target", "A strategy (see {k:strategy}). Slow and steady: assault without overextending."],
 	&"survive": ["Survive", &"target", "A strategy (see {k:strategy}). Avoid conflict; hold ground when cornered; make room to be safe."],
 	&"tactical": ["Tactical", &"target", "A strategy (see {k:strategy}). Leaders and their parties do what they are best at, with more independence."],
