@@ -1703,7 +1703,7 @@ Answer: ____
 
 **F240. The sim load guard is not in verify.sh (wave 43, see ?665).** `tooling_test.test_sims_load` loads every `Tests/sims/*.gd` cold, so the suite catches a load cycle, but `verify.sh` (under `.claude/`, off limits to builders) does not run it. Should verify.sh run `Tests/sims/load_only.gd` directly as an early quick check (about 4 s)?
 Ref: `docs/plans/w43-load-cycle.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: verify.sh already runs the full suite, which includes `tooling_test.test_sims_load`, so a load cycle fails the merge gate; no separate step needed.
 
 **F241. Demonologist art (wave 43, see ?666).** The Demonologist, the Meadow Portal gate unit and the Skill Tomes use placeholder art. Do you have art or a direction for them (a robed summoner, a portal shape, a tome cover per skill)?
 Ref: `docs/plans/w43-librarium-finish.md`.
