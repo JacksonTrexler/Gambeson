@@ -247,17 +247,17 @@ Answered 2026-11-30: Brain Drain built as ?418 (Hard int check, `memories` tag, 
 **F42. The AI and Power Siphon as built (wave 18 follow-ups; see ?310 to ?312).** The AI prices the siphon as turn-end HP on a live-circuit tile (through `Battle.hazard`, so the HUD forecast shows it too); the Power it gives is not weighed, generators do not recharge from it, and the price reads the true circuit.
 Best guess: keep as built; weighing the gain and the recharge are later cards.
 Ref: `Scripts/Battle.gd` `hazard`, `_owe_wound`, `docs/plans/w18-ai-siphon.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the Power gain is weighed, built as ?327, ?328 (F50); the recharge is F49.
 
 **F44. The AI and the fog (wave 18 follow-ups; see ?315, ?316, ?319, ?326).**
 Best guess: keep as built. The AI reads `explored` (never-seen ground by the unknown-terrain rule), filled lazily from the disc it plans from, so ground walked past but never planned from stays unmarked (card w18-fog-seen); the fog freezes terrain only, not ground effects, and not timed (card w18-fog-effects).
 Ref: `Battle.known_ground`, `_mark_seen`, `Overlay.memory`, `docs/plans/w18-fog-ai.md`, `docs/plans/w18-fog-frozen.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: ground walked past is marked, built as ?330; frozen ground effects built as ?331 to ?333.
 
 **F45. A cornered Flippant starman holds still (wave 18 follow-ups; see ?325, ?326).**
 Best guess: keep; Floaty never stalls, and a Flippant starman with every tile unsafe holds 3 to 4 turns until struck.
 Ref: `Tests/stars_test.gd` `test_floaty_no_stall`, `docs/plans/w18-flip-test.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F49. Generators recharging from siphoned Power (wave 18 follow-ups; see ?311).** The card w18-siphon-recharge (a starpower generator recharging from the Power siphoned on its circuit) was not built; you never asked for it, and it adds a mechanic.
 Best guess: do not build.
@@ -267,12 +267,12 @@ Answer: ____
 **F50. The AI weighs a siphon's Power gain at 0.5 HP a Power (wave 20; see ?327, ?328).** A powered unit's siphon price drops by `SIPHON_POWER_HP` (0.5) HP for each Power it gains, never below 0 (a gain over the loss is a free tile, not a lure); Energy units unchanged. The 0.5 is a guess.
 Best guess: keep as built.
 Ref: `Scripts/Battle.gd` `_owe_wound`, `docs/plans/w20-siphon-gain.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F51. The fog hides what is laid out of sight (wave 20; see ?331 to ?333).** Layers and marks laid on a tile out of sight, or never seen, are now hidden (they used to show live through the fog); a fire lit in the dark is not seen until the tile is seen again. Layers, trodden ground and marks freeze to their last-seen look; the lattice, debris and traps do not. No screenshot has been taken.
 Best guess: keep as built.
 Ref: `Scripts/Overlay.gd` `_ghost`, `_sighted`, `docs/plans/w20-fog-effects.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 ---
 
@@ -281,47 +281,47 @@ Answer: ____
 **F11. Flex trees: the prerequisites (blocks G, H).** "Flex trees have prereqs, slackened for Rogues and Bards (`generalist`), none for Adventurers and Jesters (`jack`)". What is a prerequisite here?
 Best guess: a flex tree needs one skill from the class's own root tree (or a minimum level / one rank in the tree's tier-1 skill), set per flex tree in its `.tres`; `generalist` halves it (rank 1 of any skill in the tab), `jack` skips it. Cadence as you said: one flex tree per 10 levels (Rogue, Bard 5; Adventurer 3).
 Ref: `Scripts/Unit.gd:757` (flex slots, `burned()`), `:3031 grant_tree()`, `Scripts/Role.gd`, `Trees/general_student.tres`, `general_journeyman.tres`; the flex picker is still missing (?208).
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?285 (flex trees and their prerequisites, w18-flex).
 
 **F12. Scout flex tree: who and what.** "Ranger General, Scout Martial; Rogues, Paladins have Scout Martial as a flex option." Is Scout the Ranger's general tab itself, or a new martial flex tree the Ranger gets free while Rogue and Paladin choose it?
 Best guess: a new martial flex tree `Trees/scout.tres`, free on the Ranger's General tab, a flex option for Rogue and Paladin; seed it with Perception-flavoured skills only (a stub like Student started, ?199).
 Ref: `Trees/general_martial.tres`, `Roles/ranger.tres`, `Util/role.py include`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?286 (Scout tree and who offers it).
 
 **F13. Which trees count as martial, specialist, caster flex?** Needed for the Jester's costs (F14). Student, Journeyman, Scout: which type each?
 Best guess: Scout martial; Journeyman specialist (it sits on the martial and specialist tabs); Student caster.
 Ref: `Trees/general_*.tres`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?295 (`flex_kind`: Scout martial, Journeyman specialist, Student caster; see F35).
 
 **F14. Jester's inverted page: cost size.** Unlock a flex tree by spending base stats: martial costs a chosen mental stat, specialist str or int, caster a chosen physical stat. How many points, permanent, and can a stat fall below a floor?
 Best guess: 1 point of the stat per flex tree, permanent, floor 6 (below 6 refused); the tree still follows its normal cadence, `jack` (no prerequisites). The inverted page is its own tab mirroring the class page.
 Ref: `Util/role.py`, `Scripts/Role.gd`; no `Jester` anywhere in the repo yet (grep).
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?292 (1 point a tree, permanent, floor 6; see F34).
 
 **F15. Jovia, the new warlock patron.** "Allows warlocks to use the inverted Jester tree." Does the warlock pay stats too, and what is Jovia's flavour (domain, tag)?
 Best guess: yes, same stat costs; Jovia a trickster patron with `suit` neutral, tag `jest`; she burns one flex slot of the patron tree (like the other patrons).
 Ref: `Gods/`, `Util/role.py god --patron`, `Roles/warlock.tres`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?294 (Jovia; see F35).
 
 **F16. Monster class (blocks I, J).** Level-1 path chosen or preselected: starmen, Sirens, skeletons. "Monsters get their traits for free and may rank them up with skill points." Are these player-selectable, or NPC-only, and where do their other skills come from?
 Best guess: playable and NPC; a path is one `Trees/monster_<path>.tres` whose traits are granted at level 1 (Floaty and Hop for starmen; the Siren's `Starkind` etc., existing traits ?185); other skills from the unit's own skills; the Siren, Skeleton and Starman scenes keep working unchanged.
 Ref: `Scenes/starman.tscn`, `Scenes/siren.tscn`, `Scenes/skeleton.tscn`, `Util/role.py`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?299 to ?301 (Monster class and paths; see F38).
 
 **F17. Floaty and Hop numbers.** "Floaty": Jump distance x (rank + 1), movement / (rank + 1). "Hop": an active movement skill, a small Power cost, performs a Jump. Whose rank, and which numbers?
 Best guess: the trait's own rank (a starman has rank 1, so Jump x2, move /2, rounded up, at least 1); Hop costs 1 Power, 1 AP, Jump base distance 2, so a starman hops 4 tiles and walks half as far. Hop is the only Jump source until a Jump skill exists.
 Ref: new traits next to `Skills/` trait files (`skill.py new --trait`); `Scripts/Unit.gd` movement.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?288, ?289 (Floaty and Hop; see F33).
 
 **F18. Thesis of Theseus: which classes (blocks J).** "Wizards, warlocks, dark mages, dark clerics": there are no dark mage or dark cleric classes (no `dark` tree; `Roles/` has wizard, warlock, mage, cleric). Where does it go, and what is "rank level"?
 Best guess: a t6 skill (tags `dark`, `nature`) on the Wizard and Warlock trees only; "dark mage" and "dark cleric" read as a Mage or Cleric who took the Necromancy / death route (a tree not yet made, see ?240's death-cleric tree) so it waits; "rank level" = the summoned Monster's level equals the skill's rank; it uses the summon soft cap (?238).
 Ref: `Roles/wizard.tres`, `Roles/warlock.tres`, `Skills/skeleton.tres`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?302 (Thesis of Theseus placed; see F39).
 
 **F19. Thesis of Theseus: the design step.** "Designing" a monster: just pick a path, or also choose its traits?
 Best guess: pick a path only (starman, Siren, skeleton), the AI picks its own by what it lacks; the summon lasts the fight, uses summon AP rules (?197).
 Ref: `Behaviours/` summon hook `summon_ap`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?303 (path pick; see F40, F47).
 
 **Standing calls (skills):** ?185 more traits, whether `insignia` / `badge` reach a trait; ?186 tier placement of Backstab, Glancing, Heavy Strike and the natural-20 reading; ?189 Striking Intellect's placement and `attack_stat`; ?190 the 26 flat-rank profiles, 38 hand prices; ?191 the 22 concrete skills and Gallantry's check; ?192 to ?197 (cc audit edges, Chaser tier, Skill Slot +1 gating, exhaustion numbers, Wake and Rake); ?198 to ?201 (Cram, Defense adds, `postpone` / `overcome`); ?202 to ?204, ?206, ?208 (Journeyman tier 2 and max rank 5; the flex picker now rides F11); ?209 recoveries add Exhaustion uses; ?215 and ?216 roster, a fallen member; ?240 a death-cleric tree for Grave Aura (rides F18). Best guess: keep as built; ?209 no.
 Answer: ____
@@ -335,7 +335,7 @@ Answer: ____
 **F33. Floaty: movement stays fractional (wave 18 E; see ?289).** Movement /(rank + 1) at rank 1 on 5 is 2.5, left unrounded, and Jump x2 makes Hop 4 tiles.
 Best guess: keep fractional; round only if a unit stalls.
 Ref: `docs/plans/w18-starmen.md`, `Scripts/Effect.gd` ops `scale`, `divide`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F34. Jester's inverted page: the stat lists and the skills (wave 18 H; see ?292, ?293).** Mental stats read as int, wis, cha; physical as str, dex, con. 1 point per tree, permanent, floor 6. The Jester's seven skills are data only (Jape, Heckle, Tumble, Juggle, Read the Room, Fool's Luck, Pratfall), all `??`.
 Best guess: keep; behaviours for the skills are a later card once you pick the names.
@@ -345,12 +345,12 @@ Answer: ____
 **F35. Jovia and `flex_kind` (wave 18 H; see ?294, ?295).** Jovia's tree is the Jester's Inverted root itself; the warlock pays the same stat costs and must meet each tree's prereq floors (checked before paying). Types: Scout martial, Journeyman specialist, Student caster. No `jest` tag, no suit yet.
 Best guess: keep as built.
 Ref: `Gods/jovia.tres`, `Trees/inverted.tres`, `Scripts/SkillTab.gd`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F38. Monster paths and class as built (wave 18 I; see ?299 to ?301).** Playable and on the starting screen; the path is picked free on the skills screen at level 1 (a Monster may enter battle unpicked, no traits); Starmen = Floaty, Hop; Sirens = Alluring, Seaborn ??, Opportunist; Skeletons = a new invented trait Undead ?? (no effect per rank yet). Class stats str 14 dex 11 con 14 int 8 wis 10 cha 9, human, gambeson and dagger.
 Best guess: keep as built; Undead ?? keeps its `??` and gets a per-rank effect on a later card.
 Ref: `docs/plans/w18-monster.md`, `Roles/monster.tres`, `Skills/undead.tres`, `Trees/monster_*.tres`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?299 to ?301, Undead rank per your rule as ?347, ?348 (line above).
 Answered 2026-11-23d: the Undead rank effect is now the user's rule: the rank is added to any check defending against instant death, and healing tagged `dark` or `undead` is boosted rank * 5% (built, ?347, ?348; `Undead ??` keeps its `??`).
 
 **F39. Thesis of Theseus: where it sits and who casts it (wave 18 J; see ?302).** Placed on the Wizard's Transgression root and on Elmon (the Warlock's patron tree), both at t6. Not placed: a dark mage (Mortis Arcalis holds 2 skills, no t6) and a dark cleric (no death-cleric tree, ?240).
@@ -361,24 +361,24 @@ Answer: ____
 **F40. Thesis of Theseus: level, design, price (wave 18 J; see ?303 to ?305).** The Monster's level is the cast's rank, one a cast; "design" is picking a path (its level - 1 skill points stay unspent); 4 AP and 3 cost at every rank; the AI picks the path fewest on its side and values a level L Monster as L + 1 Skeletons.
 Best guess: keep as built; trait-level design waits for your word.
 Ref: `docs/plans/w18-theseus.md`, `Behaviours/theseus.gd`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; the AI now spends the Monster's points (F47).
 
 **F46. NPC flex trees (wave 18 follow-ups; see ?317, ?318).**
 Best guess: keep as built. An NPC (has a bio) takes the first offered flex tree when a slot is due, an authored pick stands, and a Jester pays with its lowest stat above floor 6.
 Ref: `Unit.take_flex`, `docs/plans/w18-flex-ai.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F47. Monster AI spends points, reversing ?303 (wave 18 follow-ups; see ?320 to ?322).**
 Best guess: keep as built. An NPC or summoned Monster picks the path fewest on its side and spends its level - 1 points on that path's traits, cheapest first, so a Theseus Monster arrives with them spent (?303 said unspent). A player's Monster is left alone (card w18-monster-ai-player). Undead ?? is +1 pierce Defense a rank, a guess.
 Ref: `Unit.take_path`, `fewest_path`, `path_auto`, `Skills/undead.tres`, `docs/plans/w18-monster-ai.md`, `docs/plans/w18-undead-rank.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: superseded by `Unit.auto_spec()` from your words, built as ?354, ?355 (lines above).
 Answered 2026-11-23d: the user's "AI should pick skills when they have points to spend based on their bio, otherwise sticking to their class tree" generalises this: every NPC now spends through one `Unit.auto_spec()`, a Monster's default pool being its path traits as before (built, ?354, ?355).
 Answered 2026-11-23d: the +1 pierce Defense a rank guess is replaced by the user's rule (rank added to checks against instant death; dark or undead healing +rank * 5%); built, ?347, ?348.
 
 **F52. Auto-playing a player's Monster (wave 18 follow-ups; see ?320).** The card w18-monster-ai-player (a player-side Monster left on auto picking its path and spending its points) was not built: it takes the choice away from the player.
 Best guess: do not build.
 Ref: `Unit.take_path`, `path_auto`, `docs/plans/w18-monster-ai.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: your "Player auto AI doesn't spec on their behalf", built as ?355, ?357 (line above).
 Answered 2026-11-23d: "Player auto AI doesn't spec on their behalf": a player's unit never auto-specs unless the player long-presses Spec Automatically or Hard is on (built, ?355, ?357); the best guess stands.
 
 ---
@@ -388,28 +388,28 @@ Answered 2026-11-23d: "Player auto AI doesn't spec on their behalf": a player's 
 **F20. Horizontal scroll: the shared container (blocks A).** "On the parent menu so it can be used for any nonbreaking horizontal list." Name and inputs?
 Best guess: a `HScroller` Control in `Scripts/` (one scene node you drop under any menu): wheel and shift-wheel, trackpad two-finger pan, click-drag, edge arrow buttons; first user is the class picker in `Scenes/entry.tscn`; the selected item scrolls into view with the arrow keys.
 Ref: `Scenes/entry.tscn`, `Scripts/HUD.gd` (band / bar rows are the other long lists).
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?280 (HScroll), and VScroll as ?334 to ?336 (line above).
 Answered 2026-11-23d: menus also scroll vertically as needed (the demo start screen did not fit in landscape): built as `VScroll`, a twin of the HScroll container (?334 to ?336).
 
 **F21. Camera: multitouch.** "Allow scrolling using multitouch." A trackpad two-finger pan, or touchscreen drag too?
 Best guess: both: `InputEventPanGesture` (macOS trackpad) and a one-finger drag on touch, speed follows the gesture's speed; the existing middle-drag and arrow keys stay.
 Ref: `Scripts/BattleCamera.gd:17,49` (`edge_pan`, the edge branch), `PAN := 360`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?281 (w18-camera), since replaced by the pan-zoom addon (?510, ?511).
 
 **F22. Camera: the edge zone's shape and speed.** "Rectangular elliptical (rounded) pan radius; same total velocity at top-middle and top-right; adjust dead zones; speed from distance to edge, tempered by map size."
 Best guess: normalise the push vector so the corner is not faster than the middle (|v| capped at 1, direction from the cursor's depth into a rounded rectangle, corner radius = 1/4 of the short side); depth = 0 at an inner edge ~48 px, 1 at the edge (the `EDGE` 3 px band becomes this); max speed scaled by sqrt(map width in screens), at most 2x; the HUD side panels still block it.
 Ref: `Scripts/BattleCamera.gd:19 EDGE`, `:49`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?281 (w18-camera edge zone).
 
 **F23. Camera: edge pause out of full screen.** "At the very edge outside full screen, pause: it's likely outside the screen."
 Best guess: pause when the cursor is within 1 px of the window edge and the window is not fullscreen; also stop on `NOTIFICATION_WM_MOUSE_EXIT` / window focus loss (the better signal where the OS sends it), resume on `MOUSE_ENTER`.
 Ref: `Scripts/BattleCamera.gd:49`, `Scripts/HUD.gd` where `edge_pan` is set from Prefs.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?281 (w18-camera edge pause).
 
 **F24. The camera's null `hud.selected` guard (?279).** The camera is being rewritten (F21 to F23); fold the guard in.
 Best guess: yes, no separate card.
 Ref: `Scripts/BattleCamera.gd` `hud` group lookup; `docs/plans/w17-reverse.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: folded into the camera rewrite, ?281.
 
 **?241. The band at level 20 on 16:9.** Whole band names or whole bar names.
 Best guess: whole bar names (a long row scrolls via F20 if it must).
@@ -427,7 +427,7 @@ Answer: ____
 **F48. One HUD picker for any skill with choices (wave 18 follow-ups; see ?323, ?324).**
 Best guess: keep. Any non-tile skill whose behaviour has `choices` asks through the one HUD picker and casts at once; Elemental Strike migrated, and `Battle.cast` takes a `chose` argument.
 Ref: `Scripts/HUD.gd` `_pick_choice`, `docs/plans/w18-picker-es.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in CLAUDE.md: "prefer shared tags and one generic hook over bespoke counters"] Keep: one HUD picker for every skill with choices.
 
 ---
 
@@ -441,7 +441,7 @@ Answer: ____
 **F26. The leak list (blocks C).** Each swept leak is appended to a running list "solved in batches later".
 Best guess: `Tests/leaks.txt`, committed, one line per `test | node class | path`, deduped, sorted; kept even after a clean run (it only grows until a batch fix empties it); never fails the run. The same list also gets orphan nodes counted at exit if Godot reports them.
 Ref: `Tests/run.gd:62,119-131` (the sweep, `leaked`).
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?282 (`Tests/leaks.txt`).
 
 **?275, ?274, ?277. Equip follow-ups.** The mechanical 545-line test diff (each test calls `sync_bar()` after handing skills); the fill-order quirk kept (Icor's bar order, Mana before Hex, ?259); the gain was ~4%, the refit / `_take_looks` setup not pursued.
 Best guess: all fine as built.
@@ -463,7 +463,7 @@ Answer: ____
 **F41. `skill.py` fix as built (wave 18 follow-ups; see ?307 to ?309).** `new` now writes `intensity` only with an explicit `--tier`, `check` fails a skill with a field `Skill.gd` does not declare (`check_declared`), and a stray `description` left `Skills/undead.tres`. Default-valued fields are not checked.
 Best guess: keep as built.
 Ref: `Util/skill.py`, `docs/plans/w18-skillpy.md`. This closes F36.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?307 to ?309.
 
 ---
 
@@ -472,7 +472,7 @@ Answer: ____
 **F27. Suit system, recorded as your words (wave 18 K).** diamond = non-divine, non-natural magic, magical, evoker; heart = divine / natural, spiritual, invoker; red = caster colour; spade = offensive, martial; club = defensive, specialist; black = physical colour; invokers (clerics, druids, warlocks, sometimes wizards, paladins, rangers) blue; evokers (mages, sorcerers, sometimes wizards, monsters) purple. Your text says "Suite system"; I write "Suit".
 Best guess: record verbatim under a "Suit system" heading in `requirements.md`, no code or tags yet; wizards (and a Ranger / Paladin) are "sometimes" so no fixed suit on their `.tres`.
 Ref: `requirements.md`, `docs/g-glossary.md` (a Glossary entry each).
-Answer: ____
+Answer: [host 2026-12-10] closed: recorded under "Suit system" in `requirements.md`.
 
 **F28. Are suits tags later?** Will `diamond`, `heart`, `spade`, `club` become skill tags (like `magical`, `strike`)?
 Best guess: yes eventually, on skills and trees; not now.
@@ -480,7 +480,7 @@ Answer: ____
 
 **F29. Names taken as given.** Scout, Jester, Jovia, Floaty, Hop, Jump, Flippant, Vindictive, Power Hungry, Power Siphon, Thesis of Theseus, Monster, starpower generator, astral void, startile, starpane. None carries `??`. Any collide with an existing name? (grep found no skill, tree or class called Scout, Jester, Jovia, Jump, Hop or Floaty; `Monster` is a tag word already used on units.)
 Best guess: no `??` on any.
-Answer: ____
+Answer: [host 2026-12-10, from your words in CLAUDE.md: "a name the user gave goes in as it is"] No `??` on any of these names.
 
 **F30. Pane and tile in the code.** You wrote "pane" and "tile"; the files are `startile` and `starpane`. Rename?
 Best guess: keep the file names, say "pane" and "tile" in comments and the Glossary as the short words.
@@ -500,7 +500,7 @@ Answer: ____
 **F36. The `skill.py` `intensity` line (wave 18 H; see ?296).** `skill.py` wrote `intensity = &"faint"` on Juggle, a field no other skill has; the builder removed it. Fix the tool?
 Best guess: yes, a tooling card (w18-skillpy) stops it writing the field unless set.
 Ref: `Util/skill.py`, `docs/plans/w18-jester.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the tooling card was built as ?307 (see F41).
 
 ---
 
@@ -511,12 +511,12 @@ Note: you suggested "a .py script for class authoring". `Util/role.py` already d
 **F53. Vertical scroll: a twin class, `reserve` 16, the menus covered (wave 21; see ?334 to ?336).** `VScroll` is a separate ScrollContainer, not a generalised HScroll; it asks for min(content, screen - 16), the screen never being under 270 tall. Applied to the entry page, Party grid, the whole skills screen and the portal menu body; the battle HUD's side panels, sheet, settings and spellbook fit and were left. No drag scroll, no scroll-to-Unlock. HScroll `max_width` 440 to 420, and an idle row passes the wheel.
 Best guess: keep as built.
 Ref: `Scripts/VScroll.gd`, `docs/plans/w21-vscroll.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?334 to ?336, at your request in F20.
 
 **F54. Sprite extractor as built (wave 21; see ?337 to ?339).** One folder per sheet in `Assets/sorted/<sheet-stem>/`; alpha above 0 counts as sprite, so 48 one-pixel specks among the 718 PNGs (275, 147, 296) were kept (default `--min-size 1`; `--min-size 2` would cut them); colour word is the nearest of 12 by redmean, so light grays read pink or white; clashes `-2`, `-3`.
 Best guess: keep; delete the 48 specks and default `--min-size` to 2 if they are clutter.
 Ref: `Util/sprites.py`, `docs/plans/w21-sprites.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: specks removed and `--min-size` 4, built as ?358 (line above).
 Built 2026-11-23 (not an answer; your "update follow-up.md as needed"): the default `--min-size` is now 4 and the 104 specks under 4 px (48 one-pixel, 56 of 2 or 3) were deleted; survivors kept their names, so `-n` suffixes have gaps (?358, F67).
 
 **F55. Animation: pose to state mapping, frame rates, triggers (wave 21; see ?340 to ?343).** attacking = left then right, hit = left, investigating = right, waiting = the numbered cycle else neutral; rates 6, 6, 3 and 4 a second; attacking fires on any finished outermost cast, hit on damage over 0, investigating on `inspect` / `investigate`; frames in `Units/<Name>.tres` beside the sprite. No posed art exists yet, so none of it has been seen in play.
@@ -527,7 +527,7 @@ Answer: ____
 **F56. Animation pace multipliers (wave 21; see ?342).** Wounded (HP under half, or a `wound` status) and slowed (a status lowering movement or initiative) play at 0.6; hasted (raising either) and frightened (a `fear` status) at 1.5; all multiply. The numbers and the half-HP line are guesses.
 Best guess: keep as built.
 Ref: `Unit.ANIM_PACE`, `docs/plans/w21-anim.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F57. Objective panel (wave 21; see ?344, ?345).** Top left of the visible map; "Foes left: N", or `?` ("? (3 seen)") with the fog on, dropped when a foe side is `lasting`; a map adds its own lines (Meadows: demons slain, the portal clock; its old tally label is gone). Hidden under menus and after victory; it does not fade.
 Best guess: keep as built.
@@ -542,7 +542,7 @@ Answer: ____
 **F59. Undead rank rule as built (wave 21; see ?347, ?348).** The rank adds to every check against instant death through an `execute`-tagged defensive check effect (the shared last-stand and Death check); Luun's Smite execute is a HP threshold and is untouched. Healing tagged `dark` or `undead` is boosted rank * 5% by a new Effect stat `healed`; untagged heals (items, pulse, regen) are not; the boost lands before `being_healed` listeners.
 Best guess: keep as built.
 Ref: `Skills/undead.tres`, `Unit.heal`, `docs/plans/w21-undead.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: your Undead rule, built as ?347, ?348.
 
 
 **F60. Focus state and the pointer hold-off (wave 21; see ?349, ?350).** A left click or tap on a tile waits 0.2 s before it targets; a second click, a double tap or a right click in that time focuses the tile (the card and tile pane show it, white brackets), without changing the selected unit or the armed skill. No wait when the tile is already focused, when Ctrl, Meta, Shift or Alt is held, in preparation, or off the map; every tile waits, walks too.
@@ -558,37 +558,37 @@ Answer: ____
 **F62. AI foresight: horizon, projection and margin (wave 21; see ?352).** A unit with wis mod above 0 looks wis mod turns ahead (cap 4) with a cheap projection (each located foe walks to it, then deals its read blow each turn), and misjudges by up to clamp(0.3 - 0.1 x int mod, 0.05, 0.6) + 0.3 x the share of foes whose blows it can only guess, from a deterministic local RNG. Energy is projected with no error. It runs on self-directed full turns only; villagers (wis under 12) never use it, and no cost was measurable.
 Best guess: keep as built; the 0.3 base, the guess share and the cap 4 are guesses.
 Ref: `AI.horizon`, `margin`, `_foresee`, `docs/plans/w21-foresight.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F63. Foresight: pleas, orders, and Energy pleas that never fire (wave 21; see ?353).** A unit that a heal would keep alive longer heals itself, else pleads (`PLEA` 2.0 to a healer that reaches it); its skilled leader's plea adds `ORDER` 2.0 ("command healers"). No skill restores an ally's Energy, so an Energy plea can never be answered and none is raised; the answer code waits for the first such skill. No HUD sign (log lines only). The 30-a-side unit turn p95 is 258 ms at M3 x 4, over 200 before this branch too.
 Best guess: keep as built; design an ally-Energize skill when you want Energy pleas.
 Ref: `AI._aid`, `_answer`, `docs/plans/w21-foresight.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F64. Autospec by bio: scoring and the pool (wave 21; see ?354, ?355).** Bio gains `prefers` (tags, postures, kinds) and `spec` (exploratory, training, remedial). A purchase scores 10 per preference met plus 5 for the mode (unlock, raise, or the thinnest bucket); class skills are always in the pool, other trees only when a preference matches; with neither, the class tree cheapest first. Every non-player NPC now spends at ready and each level-up (before, only Monsters). A player's unit with a bio never auto-specs by itself.
 Best guess: keep as built; the 10 and 5 weights are guesses.
 Ref: `Unit.auto_spec`, `Bio.prefers`, `docs/plans/w21-autospec.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F65. Autospec refund under enforced auto (wave 21; see ?356).** Points spent while a unit is Disturbed or uncontrolled are refunded newest first at its side's next turn once control returns, and at battle end. A save written mid-fight while it is still Disturbed keeps the auto-spent skills (not fixed; card w21-autospec-save).
 Best guess: keep; the save card fixes the gap.
 Ref: `Unit.unspend`, `refund_auto`, `docs/plans/w21-autospec.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the save gap was fixed, built as ?367 (F73).
 
 **F66. Hard toggle and Spec Automatically (wave 21; see ?357).** Hard (a settings check button) makes every unit, the player's too, auto-spec at level-up (not at battle start) and never refunds the player's. Spec Automatically is a button at the left of the skills footer, 500 ms long press, disabled at 0 points.
 Best guess: keep as built.
 Ref: `Unit.hard`, `HUD._on_auto_spec`, `docs/plans/w21-autospec.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: your "Player auto AI doesn't spec on their behalf" (F52), built as ?357.
 
 **F67. Sprite specks removed, `--min-size` 4 (wave 21; see ?358).** The extractor now skips islands under 4 px and 104 specks (48 of 1 px, 56 of 2 to 3 px) were deleted from `Assets/sorted`; survivors keep their names, so `-n` suffixes have gaps in two sheets (astral, rough). Re-running would rename them.
 Best guess: keep; leave the gaps.
 Ref: `Util/sprites.py`, `docs/plans/w21-minsize.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?358.
 
 **F68. Books: Read, consumed pass or fail (wave 21; see ?359, ?360).** Four common books (Applied Charizzmatics, Sensible Approaches, Life by the Gavel, Dungeoneer Delicacies) drop from the Meadows champion's table at weight 1. Read costs 1 AP and rolls a medium charisma and a medium intelligence check (flat DC 12), both always; the book is gone whether or not the reader passes; on a pass the player picks one tweak or none. Life by the Gavel offers two tweaks (you gave it no preference+). Books cannot be read between battles. The bio is now saved with the unit (an optional save key).
 Best guess: keep as built; say if a failed read should keep the book.
 Ref: `Battle.study`, `HUD._read`, `Item.blurb`, `docs/plans/w21-books.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; a failed read still consumes the book.
 
 **F69. Deity+ is a guess (wave 21; see ?362).** Bio gains `favours`, gods it holds dear. A godless unit with a favoured god can Pray to the first one; autospec leans toward the favoured god's domain tag (Eros love, Urlo energy, Ramut physical, Drael water). A class god is unchanged. `Bio.line` shows favours nowhere.
 Best guess: keep; say what a favoured deity should do.
@@ -603,17 +603,17 @@ Answer: ____
 **F71. Compliant and Hungry as built (wave 21; see ?365, ?366).** Compliant: the aim of the leader it follows is worth ORDERED 4.0 (half for a foe within 2 tiles of an aimless leader); no leader, 0. Hungry: a skill tagged `siphon` or `drain` is worth + 0.5 x hit chance x min(average damage, what the target has); only in the strike pick. No lifesteal skill exists yet. No HUD sign for either.
 Best guess: keep as built.
 Ref: `AI._orders`, `_hungry`, `docs/plans/w21-books.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F72. AI units never read books yet (wave 21; see ?363).** The AI's tweak pick (`Unit.fancy`) exists, but no AI turn uses an item, so only the player reads books. Card w21-books-ai is queued.
 Best guess: build the card: an AI unit with a readable book reads it on a calm turn.
 Ref: `Unit.fancy`, `Battle.study`, `docs/plans/w21-books.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?368 (F74).
 
 **F73. Mid-fight save writes the refunded state (wave 21; see ?367, F65).** A save written while a unit is Disturbed shows it as if its auto-spent points were refunded; the live unit is untouched. Saved learned rows now use `points_in()`.
 Best guess: keep as built.
 Ref: `Unit.to_dict`, `_lowered`, `docs/plans/w21-autospec-save.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F74. AI units read books on calm turns (wave 21; see ?368, F72).** The first readable book in `Unit.pack` is read at the nothing-to-strike branch or the start of a prowl; consumed pass or fail. Not read in the `_dress` tail or `_drill`. No scene gives any NPC a book, so it never fires in play yet.
 Best guess: a later scene gives one named NPC (a scholar or a champion) a book to show it.
@@ -633,7 +633,7 @@ Answer: ____
 **F77. Mana Resonance: 0.5 AP per Mana point, forced (wave 22; see ?374).** "Abilities that use energy consume AP instead" is built as 0.5 AP per Energy point (the effect's amount is the knob); the Mana toggle is moot (Energy always acts as Mana); a spell with its Mana short is not paid in AP.
 Best guess: keep 0.5 AP a point.
 Ref: `Effect cost_ap`, `Unit.runs_on`, `docs/plans/w22-starpower.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (0.5 AP a point is the effect's amount).
 
 **F78. Unpowered star flooring does not decay (wave 22; see ?369).** Your rule says signal is needed for star flooring to "exist, build out, and maintain itself". Built: flooring needs signal to be laid and to regrow, but an existing unpowered startile stays (decaying them would wreck the Envoy, which has no generators). Only skill-placed startiles lapse unpowered.
 Best guess: keep: no decay of the Nexus or Envoy flooring.
@@ -643,7 +643,7 @@ Answer: ____
 **F79. Panes give 1 tile of signal, only with a charged generator in the circuit (wave 22; see ?370).** A starpane (rank 1) radiates only when powered: on a lattice component (side-on) holding a ranked source with charge > 0. Wiring carries power, not strength: each powered pane re-emits 1 (the walkway), generators their own reach (the platform).
 Best guess: as built.
 Ref: `Battle._field`, `radiate`, `docs/plans/w22-signal.md` call 2.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F80. Starpower: "regenerates like Power" and "astral mage" (wave 22; see ?373).** Built: Starpower has no own regen and comes back only by the star lattice (the x2 to x5 boost) and by restoring that reserve, not by Energy grants. "Astral mage" is read as the Mage's school `Trees/stars.tres` (not the Druid's `Trees/astral.tres`), placed after Starfall as t3. "+Rank Starpower" is +1 max a rank. Mana Resonance sits on both the Mage and Wizard.
 Best guess: keep as built.
@@ -654,22 +654,22 @@ Answered 2026-11-29: built as ?401 (Starpower regenerates like Mana, `grant_ener
 **F81. The Power-skill gate and the power tag colour (wave 22; see ?373, ?375).** Tag `power` marks skills only Power can pay: a powered unit's Energy or Starpower. Plain Mana, Stamina and unpowered Energy never pay it, so Stamina never pays and no skill outside Starbuilding carries it yet. Colours: `power` keeps its orange (#f2a93b); `starpower` is teal (#26b89a, your "greenish teal"); the teal first tried for `power` is dropped.
 Best guess: keep as built.
 Ref: `Unit.pays_power`, `Tags.gd`, `docs/plans/w22-astral1.md` calls 3, 13.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F1: "`Starpower` is greenish teal"] Keep: `starpower` teal #26b89a, `power` keeps its orange, and the Power-skill gate as built.
 
 **F82. Starway: min_tier 6, no seal, teleport timing (wave 22; see ?376).** Starway sits at t6 through a new `min_tier` (needing Generator and Starbridge alone would be t5). No seal or lapse (you gave none). "Powered" = the entered tile in signal; the unit relocates only when a walk ends on it (or `place`), not on passing through it mid-walk; the partner must be free; arrival is not chained; the range is the casting mod + rank. The AI is blind to Starways.
 Best guess: keep; later make a mid-walk Starway teleport.
 Ref: `Battle._portal`, `docs/plans/w22-astral1.md` calls 10, 18.
-Answer: ____
+Answer: [host 2026-12-10] closed: the mid-walk hop was built as ?381 (F93), and chains as ?391 (F102).
 
 **F83. Skill costs are guessed (wave 22; see ?375, ?376, ?378).** You gave none. Startile, Starbridge, Starpanel and Generator: 2 AP and 1 Energy; Starway 3 AP and 1; Starnest 3 AP and 1 Power; Manifest 1 AP and 1 to switch on (off is free). The seals are the real price. A skill-laid generator starts charged at rank/5 and lapses if never fed.
 Best guess: keep.
 Ref: `Skills/startile.tres` and siblings, `docs/plans/w22-astral1.md` call 20.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F84. Starnest: 6-tile spacing and its seal (wave 22; see ?378).** Generators grow 6 tiles apart (`AstralNexus.SPACING`) from a random earlier one in a cardinal direction, linked by starpanes; rank 5 rarely fits all five on a small map (fewer are laid). The seal is one per cast: 20% x rank of max Power, with debt, lifted when any tile it laid is gone.
 Best guess: keep 6; try 4 if small maps stay bare.
 Ref: `Behaviours/star_place.gd` shape nest, `docs/plans/w22-astral2.md` calls 7, 9.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F85. The icon reading for Mana Resonance (wave 22; see ?374).** "Blue star with yellow circle behind" is a blue star in front of a yellow disc (`Util/icon.py star`). Coloured, not white-on-clear, so the skills screen's tint reads weakly. Starpower's icon is a plain teal star. Manifest and Starnest have glyph placeholders.
 Best guess: as built; no screenshot was taken yet.
@@ -684,7 +684,7 @@ Answer: ____
 **F87. Debt: floor, efficiency and what pays (wave 22; see ?371, ?372).** Floor is -max where allowed (a `debt` effect or a seal bearing `debt`); gain efficiency 1 - 0.5 x debt/max read at the start of a gain, debt filled first, the part past 0 whole; fractions carry. A skill cannot pay a cost with a pool at or below 0 (only seals and effects take it negative). Your "-100% of energy means 0.5" is the same line.
 Best guess: keep.
 Ref: `Unit._level_to`, `docs/plans/w22-negative.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F88. A unit on a breaking bridge dies: `slay()`, not fall damage (wave 22; see ?382).** As built a unit with no footing after a layer change (a bridge broken to Stardust over void) falls as at 0 HP: Downed, death, Final Act reactions. No existing pit rule existed. Flyers and floaters stay up. You might want damage, or placement on the nearest ground.
 Best guess: keep the kill; offer fall damage if you want survivors.
@@ -694,32 +694,32 @@ Answer: ____
 **F89. A cracked startile still bears a unit (wave 22; see ?382).** A startile breaks to a cracked startile (still solid, the unit teeters) and only the next break leaves Stardust and void. So a bridge gives one warning step before a fall.
 Best guess: keep.
 Ref: `Battle.break_layer`, `docs/plans/w22-bridge-break.md` call 3.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F90. Mending rate and the dropped repair cost (wave 22; see ?380).** A cracked startile mends a round by the signal on it (0 at a source's edge, 5 on the source) toward 5, so a full source mends in 1 round and the edge never. The old 5% charge to begin repairs is dropped: mending is free. Charge now has no sink there.
 Best guess: keep free; if you want a price, a small charge draw per mend.
 Ref: `Battle._repair_tiles`, `docs/plans/w22-starfield.md` calls 1, 2.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; mending stays free.
 
 **F91. A charged Envoy startile radiates signal and feeds panes (wave 22; see ?380).** So Envoy flooring has a source to mend from, a charged `starpower` startile radiates 1 tile per 20% charge (to 5). Side effects: it also feeds panes, regrows Stardust near it and powers lapsing startiles beside it.
 Best guess: keep.
 Ref: `Battle._rank`, `docs/plans/w22-starfield.md` call 3.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F92. The AI's lapsing-bridge hazard and Stardust wait (wave 22; see ?383).** Ending a walk on a bridge with 1 round or less before it gives way is priced at the unit's whole HP (the AI never ends there; the HUD forecast shows it); powered Stardust mending within `DUST_WAIT` 3 rounds counts as no gap, so the AI waits at the edge. A unit already standing on one is not moved off.
 Best guess: keep 3 rounds and full HP; make the AI leave a lapsing tile next.
 Ref: `Battle.hazard`, `AI.DUST_WAIT`, `docs/plans/w22-ai-stars.md` calls 3, 4.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185). Leaving a lapsing tile was built as ?389 (F100).
 
 **F93. Starway hops: first portal only, no chaining, cost 0 (wave 22; see ?381, ?383).** A walk crossing a powered Starway hops at once to its pair at no move cost, and only the first portal on a walk fires (no chain). The walk continues from the pair only if its next tile is beside it, else it ends there. The AI's route has the same hop edge.
 Best guess: keep.
 Ref: `Battle._cross`, `_exit_of`, `docs/plans/w22-starway-walk.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: superseded: chained Starways are walked whole, built as ?391 (F102).
 
 **F94. Second bar and the auto-equip rule (wave 22; see ?384).** Disabling Manifest (Brainfog) drops the Starchitect bar and it returns when the disabling ends. A newly learned skill the bar takes (a power skill) goes on it; any other goes to the regular layout and is left unequipped if that is full.
 Best guess: keep.
 Ref: `Unit.want_bar`, `Unit._auto_put`, `docs/plans/w22-bar-fixes.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F95. The "LK" locked row shows on the leader's card only (wave 22; see ?379).** Seals on other units are unread, so only the leader's info row lists "LK locked N" per sealed pool; the map bar's hatched segment shows for any unit with a seal.
 Best guess: keep.
@@ -734,7 +734,7 @@ Answer: ____
 **F97. Hotbar names shrink to 4 px (wave 22; see ?386).** The 5-slot bar clipped "Mana Reson" and "Starpower G"; the name font now shrinks from 7 to 4 px so the whole name shows (5 px still cut "Starpower Generator"). Tiny but complete. Alternatives: wrap onto two lines, or shorter display names.
 Best guess: keep.
 Ref: `SkillSlot.name_font`, `docs/plans/w22-hud-polish.md` call 1.
-Answer: ____
+Answer: [host 2026-12-10] closed: superseded: cut names scroll in a MarqueeLabel, built as ?519.
 
 **F98. Wizard is on the entry screen (wave 22; see ?386).** `role.py`'s `NPC_ONLY` no longer lists wizard (the Icor still uses the role), so it is the 14th playable role, scrolling right. You may want it NPC-only again.
 Best guess: keep it playable.
@@ -744,12 +744,12 @@ Answer: ____
 **F99. A repeat Startile cast is refused by Exhaustion, as designed (wave 22; see ?387).** Each use of a skill in a battle adds 0.5 x pressure to its AP and cost, so Startile's second cast costs 6.5 AP against a 4-AP pool and `Unit.pay` fails. Not a bug, no change; tests turn Exhaustion off (`Test.calm()`). The HUD now says "Not enough AP for X (needs N, has M)" (?389). You might want cheap, low-AP builders like Startile to be exempt or to cost less.
 Best guess: keep.
 Ref: `Scripts/Exhaustion.gd`, `docs/plans/w22-cast-at.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (Exhaustion stays as designed).
 
 **F100. The AI always steps off a lapsing bridge before it strikes (wave 22; see ?389).** `AI._leave` runs first: from a `gives_way` tile it walks to the nearest safe tile (least HP owed by `hazard`, then fewest steps), even where it could have struck from the bridge. It picks the nearest safe tile, not the best tactical one. Player units are untouched.
 Best guess: keep; offer strike-then-leave if you want bolder foes.
 Ref: `AI._leave`, `docs/plans/w22-lapse-leave.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F101. The skills grid opens at the highest learned tier (wave 22; see ?390).** Your words: "open at the highest unlocked tier, or at the top if none are unlocked". Read "unlocked" as learned, item-lent ranks counted; the learned row's bottom sits at the bottom of the view (above the scrollbar) so the tiers above it show; none learned opens at the top. You may mean "tier you could learn next" (unlocked by prerequisites), which would open one row higher.
 Best guess: keep.
@@ -759,7 +759,7 @@ Answer: ____
 **F102. A Starway chain emits `ported` once per hop (wave 22; see ?391).** Reach and the AI route already followed chains; the walk now does too: each entry/exit pair gives one `ported` event, hops free, walking costs as before.
 Best guess: keep.
 Ref: `Battle._cross`, `docs/plans/w22-chain-portals.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F103. Ctrl on a void landing slays the caster (wave 24; see ?393).** A tile skill aimed at void with Ctrl lands there and the caster falls as `slay()`, the existing fall rule; there is no HUD hint or tooltip that Ctrl does it. Only the landing check takes the flag, so any behaviour using `footing()` / `fits_at` inherits it; Switcheroo and displace stay as they were.
 Best guess: keep; add a hint ("Ctrl: land on void") if wanted.
@@ -769,42 +769,42 @@ Answer: ____
 **F104. Siphon: one Con roll a unit per turn end (wave 24; see ?394).** Not one per source: the penalty is the highest rank among feeding sources (rank 5 generator -5, rank 1 pane -1), a pass spares the drain. Units near that fail still gain as before; units on a source skip the drain and keep the gain (5% max Energy, or Power, min 1). The AI still prices the siphon as if every near unit lost HP.
 Best guess: keep.
 Ref: `Battle.end_turn`, `signal_rank`, `_siphon`, `docs/plans/w24-siphon.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F184: "Predicting success / best actions should ideally be something ai is good at"] Keep the one Con roll. The AI should price the siphon by its chance of failing that roll, not as a sure loss (w42-self-foresight).
 
 **F105. Starnest = the Nexus, with a 4% neutral princess (wave 24; see ?395).** Read "starnests" as the Nexus itself (the Starnest skill is unchanged). Scaling by difficulty d: map 33x21 + (8,6) x (d-1), generator rank 4 + (d-1), pane rank 2 + (d-1), starmen 3 to 5 x d. A 4% chance (`rare`) of one Astral Princess in a new neutral faction `Factions/wanderers.tres` and the horde x1.75; starmen hunt her by grudge.
 Best guess: keep; the 4% and 1.75 are guesses.
 Ref: `Scripts/AstralNexus.gd`, `Factions/wanderers.tres`, `docs/plans/w24-layout.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F106. Fog only on the observer's own tile (wave 24; see ?396).** Sight is divided by 1 + rank for a unit standing in fog; fog on the target's tile or between does nothing. A scene's old `fog` condition now means rank 1, and Undine's Waltz of Vapors (level = rank) halves sight inside it. The strongest of area or zone counts.
 Best guess: keep; fog on the target's tile as well is a small change.
 Ref: `Battle.fog_rank`, `Battle.fog_at`, `docs/plans/w24-fog.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F107. Power hungry "dares" rule (wave 24; see ?397).** A unit steals only if oblivious (wis or cha mod below 0) or confident: its BST + wis beats the target's times (1 + its int error); a target with no known stats is read from level, with no idea it is not confident. Starmen (cha about 8) are already oblivious, so nothing changed for them; only sharper units are gated.
 Best guess: keep; say if Starmen should be gated too.
 Ref: `AI._dares`, `docs/plans/w24-tempers.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; Starmen stay ungated (oblivious).
 
 **F108. Ramut's Ire: `exhausting` tag (wave 24; see ?397).** Hand price 1 AP, 1 Energy; the new tag `exhausting ??` makes one use count 4 for Exhaustion, so a second cast the same turn costs x3. Ire is applied by `Battle._ire` and never paid, so this only bites if it is ever cast or lent. A shared tag so any skill can join.
 Best guess: keep.
 Ref: `Skills/ramuts_ire.tres`, `Scripts/Exhaustion.gd`, `docs/plans/w24-tempers.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in CLAUDE.md: "prefer shared tags and one generic hook over bespoke counters"] Keep `exhausting ??` as a shared tag any skill can join.
 
 **F109. Princess grudges astral and starman; flippant 18% (wave 24; see ?397).** She carries vindictive with grudges ["astral", "starman"] ("starman" because tags are only read once a unit is recon'd); `AI._grudge` now skips friendly factions, so allied astral units are not hunted. Neutral starmen count as foes already. Flippant switches at 18% of max HP (you said 15% to 20%).
 Best guess: keep.
 Ref: `Scenes/astral_princess.tscn`, `Bio.FLIPPANT`, `docs/plans/w24-tempers.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F110. Group AI as built (wave 24; see ?398).** A group is kin (faction, role, race) of 2 or more alive "in step" units (no behaviour, not Restless, Downed, posing, timid or flippant). One target a side turn, picked by the first member from the members' mean distance; a pull of 4.0 on top of the usual scoring, so a likely kill or a foe only in reach still wins. Kin act back to back with no `pace` wait between them.
 Best guess: keep.
 Ref: `AI._group_aim`, `AI.in_groups`, `docs/plans/w24-group.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185).
 
 **F111. Assault's guesses (wave 24; see ?399).** The caster directs and does not attack; picks are rank + 1 allies then rank foes, one foe is enough; ranged attacks never ask anyone to yield (they find their own tile); the yield is a flat DC 12 wis + dex mean (`hybrid` option on `Battle.check`), one success per attacker, no HUD signal; the AI never casts Assault (no worth hook); no content bears the `assault` tag yet, so sharing is latent. Cost "low cost" (4 AP, 1 Energy).
 Best guess: keep.
 Ref: `Behaviours/assault.gd`, `AI.assault`, `docs/plans/w24-assault.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats (still-hardcoded ones move onto `Tuning/` in w42-self-knobs, per F185). The AI casting Assault rides w42-ai-command (F222).
 
 **F112. Filch has no spec (wave 25; see ?403).** Your Filch line under "Rogue, specialist knave tree, martial prowess Ruffianism" is blank, so nothing was built; the Knave tree holds Snatch only. Best guess: wait for the text. Ref: `Trees/knave.tres`, `docs/plans/w25-snatch.md`.
 Answer: ____
@@ -817,7 +817,7 @@ Answer: ____
 
 **F115. Snatch's calls (wave 25; see ?403).** Ruffianism is offered only in Luun's god pool (Ramut broke paladin_test's exact list); a foe with no weapon is not disarmed and nothing is rolled; "+rank to the user's weapon" is weapon rank and +rank damage on strength attacks, one Plunder per thief; the effect name `plunder` is `Plunder ??`, the stat `weapon_rank ??`; the lower of the dex mods sets how far a friend may be and still end it; the AI only foresees the disarm. Best guess: keep.
 Ref: `docs/plans/w25-snatch.md`, `Behaviours/snatch.gd`, `Unit.wielding`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; `Plunder ??` and `weapon_rank ??` keep their marks until you review them.
 
 **F116. Pet and the Wildcaller (wave 25; see ?404).** Pet sits on the Forester tree after Field Experience, so Wildcaller (the capstone) moved from depth 3 to 4 to make room: is that the order you want? Also built: Pet reads the tile alone (the Druid's Beastshape still asks for a biome); Rabbit, Squirrel, Mole and Wisp are new beasts with invented stats and none of the form traits; a pet arrives with its AP spent; relaying an order costs the keeper an order; a keeper's fall leaves its pet orderless; pets do not persist between battles. Best guess: keep.
 Ref: `Skills/pet.tres`, `Behaviours/pet.gd`, `Scripts/Command.gd stat_for`, the Ranger's Forester tree, `docs/plans/w25-pet.md`.
@@ -825,19 +825,19 @@ Answer: ____
 
 **F117. Loyal is cut off (wave 25; see ?405).** Your line reads "Loyal: Leader's" and stops. Built conservatively: a Loyal unit goes for the foe its leader (else its keeper) struck last or aims at, defends against whoever last struck its leader, and with no foe in sight keeps up with it; nothing else. What was the rest of the sentence? Field Training's `coordinated` and Following Closely (+rank movement, lost when ordered or separated) are built as read. Best guess: keep until you finish the line.
 Ref: `Scripts/AI.gd`, `Skills/field_training.tres`, `docs/plans/w25-field-dogs.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: Loyal is earned in play, built as ?647 (F205); Bond caps it next (F221, w42-bond).
 
 **F118. Dogs and Field Training, unplaced (wave 25; see ?405).** The Dog is built (your stats, level 2, Strike only, Perceptive rank I as the survey and inquire check tags) but is not a Pet option and is in no scene; the Druid has no pet, so Field Training on its Sylvan tree does nothing yet; there is no specialist tamer tree, so Field Training sits on the general Specialist tree (tier 3). Personality variants are not built. Best guess: add the Dog to the Pet list and a scene; wait for the tamer tree.
 Ref: `Scenes/dog.tscn`, `Trees/general_specialist.tres`, `docs/plans/w25-field-dogs.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the Dog is a Pet option (`Behaviours/pet.gd`) and is placed in Meadows; Rangers command companions through Heel (?650).
 
 **F119. Wary, Hypervigilance, Paranoia (wave 25; see ?406).** The existing Wary skill kept its ambush and trap effects and now adds its rank to the check, and any bonus to Wary checks lets its holder check whatever its wis (so villagers check too): should the skill only add rank? The check range is perception range for everyone. Paranoia picks foes only, and the AI never casts it (it reads as a buff on a foe). Wary halves rest; own-side units never count even with Hypervigilance. Best guess: keep.
 Ref: `Scripts/Battle.gd _wary_check`, `Skills/wary.tres`, `Behaviours/paranoia.gd`, `docs/plans/w25-wary.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F120. Bonds as built (wave 25; see ?407).** New neutral faction tags `lancin` and `nemes` (Alabaster, Icor) start Sworn with their side; a negative bond always hurts coordination (the wis check only decides whether the player sees it, as one unit-card line); the bonus is whole rungs on a unit's charisma for orders, slots and reach. Group AI and Synergy do not read bonds; a block that prevents death is not counted; no bond emotes and no Character Sheet row. Best guess: keep; bond emotes next.
 Ref: `Scripts/Bonds.gd`, `Scripts/Difficulty.gd COMPARE`, `docs/plans/w25-bonds.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F121. Perceiving without understanding (wave 25; see ?408).** Understanding is int 8 (`low`), perceiving is wis 12 (`medium`), cha for a cha skill; a perceiver sees an emote (sick, cursed, upset) and HP changes, not the skill name. A failed hostile try is caught by one wis check at DC 12 per use: a pass gives aggro and one suspicion stack, and replaces the old free "felt something" on a passed save. Skill names in passive signs are not hidden yet; the AI does not read it. Best guess: keep.
 Ref: `Scripts/Perception.gd`, `Battle._caught`, `docs/plans/w25-perceive.md`.
@@ -1010,12 +1010,12 @@ Answered 2026-12-05: built as ?472 (own-attack odds judged); threat estimates ar
 
 **F141. A predator tag (wave 29; see ?449).** Spawn luck raises groups with challenge-seeking units (aggressive, brave, power_hungry) by `seek_raise`; the tag `predator` is read as a knob but does not exist as a tag or Glossary term. Create it, and which units bear it? Best guess: leave until you name them.
 Ref: `Scripts/SpawnTuning.gd`, `Formation.seeks`, `docs/plans/w29-spawn-luck.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?474 (line below).
 Answered 2026-12-05: built as ?474 (the `predator` tag).
 
 **F142. Memory constants (wave 29; see ?450).** Slots and the long factor (5x) are on `Tuning/memory.tres`, but `FUZZ`, `SIGHT` and the other numbers in `Memories.gd` are still constants. Move all of them onto the resource? Best guess: yes, later.
 Ref: `Scripts/Memories.gd`, `docs/plans/w29-memory-tiers.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?458 (line below).
 Answered 2026-12-04: built as ?458 (onto `Tuning/memory.tres`, `rest.tres`, `area.tres`, `look.tres`).
 
 **F143. Swarm shortcuts' gain, outcomes and promotion (wave 29; see ?451).** The saving is modest (AI turn mean 35.1 to 30.7 ms in squads; plain 30 a side unchanged), squad fights drift in outcome (8v3.5 to 0.5v14 on the busy_fight), and when a commander falls its squad reverts to full turns (no promotion of the next highest charisma). Keep, or promote a successor and retune the drift? Best guess: keep.
@@ -1037,7 +1037,7 @@ Answered 2026-12-07: built as ?489 (reports go up to the commander and leader).
 
 **F145. Left HUD panel with many items (wave 30; see ?463).** The leader card and hotbar column fits a 4-item leader after cutting separation to 1, but 5+ worn items or 3 chip rows would overflow again. Scroll it, show fewer rows, or widen the column? Best guess: scroll.
 Ref: `Scenes/UI/hud.tscn`, `docs/plans/w30-screens.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?468 (line below).
 Answered 2026-12-05: built as ?468 (the card scrolls, with a hint ?475).
 
 **F146. Numbed has no skill or status (wave 30; see ?461).** The Glossary defines Numbed as a concept only; no skill or status applies it by name (Numbing exists as an effect). Should a status "Numbed" exist and which skills lay it? Best guess: leave until you name them.
@@ -1219,11 +1219,11 @@ Answer: ____
 
 **F174. Names that still clip (wave 35; see ?519).** `MarqueeLabel` scrolls cut skill slot names only. The right column's party roster names and the unit card title (which wraps) still clip or wrap, so F170 is partly done. Should the title scroll rather than wrap? Best guess: roster names scroll in the Party window, the title keeps wrapping.
 Ref: `Scripts/MarqueeLabel.gd`, `Scripts/SkillSlot.gd`.
-Answer: ____
+Answer: [host 2026-12-10] closed: roster names and the card title marquee-scroll, built as ?544.
 
 **F175. The Skills bar and Party window (wave 35; see ?521 to ?523).** Skill points light the Skills button with a count; heading is SKILLS; a Settings option puts the bar along the bottom (hotkey bottom left, muted); Party is its own panel beside the left panel (you said "left side"). The Guide page and code still say "hotbar", Party has no key of its own (P is invite), and the damage flash was only node-tested. Rename the Guide page? Best guess: yes, and keep P as it is.
 Ref: `Scripts/HUD.gd`, `Scripts/SlotColumns.gd`, `docs/plans/w35-skills-bar.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in answers-2026-12-08.md: "rename hotbar to: skills"] Yes: rename the Guide page "Hotbar" to "Skills" (UI text only, code names stay); P stays invite.
 
 **F176. The integrated AP bar reading (wave 35; see ?524).** Read as one bar [skill | base | dex] with the planned pool at the front (full strength, others soft) and 25% of the neighbour fading in; planned spend drains the front pool first, then base. Colours #7cc4ff, #f0e08c, #f2b274. Matches your picture? Best guess: keep.
 Ref: `Scripts/SegmentedBar.gd`, `Tuning/hud.tres`.
@@ -1235,11 +1235,11 @@ Answer: ____
 
 **F178. Sycophant and poor charisma (wave 35; see ?527, ?528).** Skew 0.25 (allies and itself x1.25, foes x0.75, stats only), the leader's wis check at the standard DC, near 6 tiles; poor charisma drops shared detail one level per cha level below serviceable and shares nothing at low. No Sycophant unit exists yet (`unit.py --behaviour sycophant`). Numbers right, and should one be made? Best guess: keep; add a Sycophant unit when an encounter wants one.
 Ref: `Tuning/judgement.tres`, `Scripts/AI.gd`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; add a Sycophant unit when an encounter wants one.
 
 **F179. Prediction blur and self-awareness (wave 35; see ?529 to ?531).** Spread = max(0.3 - 0.05 x wis mod, 0.05) + 0.15 per guess past the budget; self-aware = wis mod >= 1 (no property or tag yet); flash 6 -> 2 rad/s, strength 1 -> 0.4. Not built: blur on the likely/even/unlikely brackets, and target reserves taken (`Battle.foresee` is HP only). Should self-awareness be a tag, and blur the brackets? Best guess: a tag later; blur the brackets.
 Ref: `Tuning/prediction.tres`, `Scripts/Prediction.gd`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F184: "Ideally should be composed of the same system so improvements to one carry over to the other"] Blur the likely/even/unlikely brackets with the same spread, and take target reserves into the forecast. Self-awareness stays the wis-mod rule, with no tag until something else needs one.
 
 **F180. Gossip, rest and "aggravated" (wave 35; see ?533 to ?535).** "Tea Time" read as Tea Talk; "aggravated but not outright hostile" read as the `avoid` attitude (very hard); a foe can never be gossiped with; combat Gossip at -1; flat DC; one charge per rank, at most cha mod. The in-battle prep uses (Surveyor etc.) are spendable through `Battle.prepare` only: the HUD click is not wired, as a click in battle already means walk, select or cast. Wire it? Best guess: a button on the card while the unit is rest-eligible.
 Ref: `Scripts/Battle.gd` (`gossip`, `prepare`), `docs/plans/w35-gossip-rest.md`.
@@ -1247,7 +1247,7 @@ Answer: ____
 
 **F181. Leaders' reach (wave 35; see ?532).** Read as: at end of turn, a leader (the player's unit and each squad commander) hears forces beyond its sight from allies within its cha mod, only those within its cha total tiles, kept at the ally's detail; forces only, not places. Right? Best guess: keep.
 Ref: `Scripts/Memories.gd`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F182. The Siren's Sing look (wave 35; see ?536).** Sing now makes a tricked viewer read an ally Healer ?? with Heal in its kit (`shows_skills`), needing Alluring's persona to reach. Claimed tags were tried and dropped (they made the Siren easier to see through). Is Heal the right support skill to show, and is a skill list the right shape? Best guess: keep. Also undone: no HUD marker tells you an illusion is one once you see through it.
 Ref: `Skills/sing.tres`, `Scripts/Perception.gd`.
@@ -1431,15 +1431,15 @@ Answer: ____
 
 **F194. Army knobs into Tuning/army.tres (wave 36; see ?559).** pick_power, tag_weights, army_pool_power and encounter_weight sit as defaults in the ArmyTuning script, not in a `Tuning/army.tres`, so they cannot be edited in the inspector like the other Tuning resources. Move them (a follow-up card, needs nothing from you unless you want different numbers)?
 Ref: `Scripts/ArmyTuning.gd`.
-Answer: ____
+Answer: [host 2026-12-10] closed: `Tuning/army.tres` made explicit in w38-tuning (?593).
 
 **F195. Movement AP prices and the pace stat (wave 37; see ?570 to ?572).** Dex AP 1.0 and base AP 1.5 a movement point (`Tuning/move.tres`), the `movement` stat kept as pace (`pace_norm` 5; Haste and slows are an efficiency), a lucky unit squeezing the last fraction, AI reach = a whole fresh turn's pools + 1. Keep, or delete `movement` and give slows a flat `move_cost` multiplier? Undone: Glossary and skill text still say 'movement' for the pace; `walk_range()` is an upper bound with no share reserved for a blow.
 Ref: `Tuning/move.tres`, `Scripts/Unit.gd`, `docs/plans/w37-movement-ap.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; `movement` stays as pace.
 
 **F196. Fights are shorter after Movement AP (wave 37; see ?573).** busy_fight 15 n=6 lead: rounds 9.7 to 7.7, alive at end 1.0 v 1.3 to 6.2 v 1.0, unit turn 25.7 to 29.5 ms. Units close faster, less attrition. Retune (prices, reach, army power) or keep?
 Ref: `docs/plans/w37-movement-ap.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep; retune from the stats once they are collected, not by hand now.
 
 **F197. The layered AP bar (wave 37; see ?574, ?575).** Con AP a third layer, the front pool full height and the rest soft, order dex, wis, Con, border 0.7, height 6 px. Undone: Guide and Glossary text untouched; Con AP has no front of its own (walking with Endurance Runner keeps dex in front). Look right in play?
 Ref: `Scripts/SegmentedBar.gd`, `Scripts/HUD.gd`, `docs/plans/w37-ap-bar.md`.
@@ -1447,19 +1447,19 @@ Answer: ____
 
 **F198. Athlete numbers (wave 37; see ?576 to ?579).** Con AP size rank x (1 + 0.5 x con mod), Con walking price 1.25, Sprint Energy 2 and debt share 1.0 as a cleansable 'Sprint Debt ??' status, tiers 1/2/3/3 on 'Athlete ??', only a negative `base_ap` and `winded` count as inorganic AP loss. Undone: no Glossary terms for Con AP and dex AP, no Guide text; Con AP refresh, regain and rest rules untouched; the AI plans around Con AP only through `strides()` for Sprint; Sprint Debt and Athlete names to review.
 Ref: `Tuning/ap.tres`, `Behaviours/sprint.gd`, `Behaviours/load_bearing.gd`, `docs/plans/w37-athlete.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats; `Sprint Debt ??` and `Athlete ??` keep their marks until you review them.
 
 **F199. Estimation skew numbers (wave 37; see ?580, ?581).** Modest cost +0.20, Insolent -0.15, Arrogant +0.15, Bleeding heart wounds +0.25; Insolent reads allies short too, Arrogant only its own blow, Modest makes its first action at true cost then holds back x1.2. Undone: no Modest, Insolent, Arrogant or Bleeding heart unit placed anywhere (`unit.py --behaviour modest`); no screenshot; no soak run for the AI-level shift. Keep?
 Ref: `Scripts/Perception.gd`, `Tuning/temper.tres`, `docs/plans/w37-estimation.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F200. Prediction confirm times and the AI path cap (wave 37; see ?582 to ?585).** Confirm 0.12 s + 0.01 a guess + 0.3 x over^1.3, max 3 s (about 2 s at 5 over), only hazard walks count as move predictions, Trailblazer on Scout tier 2, a gold confirm ring. Not built: the AI path-check cap by wisdom and the stat (the AI spends no move guesses yet, so Trailblazer's foresight does not touch it). Hand-check the feel; and should the AI gain move guesses?
 Ref: `Tuning/prediction.tres`, `Scripts/ConfirmRing.gd`, `docs/plans/w37-prediction-time.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F184: "Basically units plan moves like chess engines but to a dramatically limited extent"] Yes, the AI spends move guesses through the shared Prediction/Anticipation budget (w42-self-foresight). The confirm-time numbers are knobs (F224).
 
 **F201. Neutral bond numbers (wave 37; see ?586 to ?588).** A blow on a neutral costs 15 bond (witnesses 0.5 within 4 tiles, a rung 25); turn limits by temper (1 to 3 rungs), side share 0.5, individualists turn alone, the whole striker faction becomes foes. Undone: witnesses ignore sight; no gossip or soothing to restore a neutral's bond; bonds with neutrals are not kept past the battle. Keep?
 Ref: `Tuning/neutral.tres`, `Scripts/Bonds.gd`, `docs/plans/w37-neutral-bonds.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats.
 
 **F202. Blinthe's own sprite (wave 37; see ?589).** Blinthe's own sprite was not found in the repo; the placeholder stands. Please point at it.
 Ref: `Units/Blinthe.png`, `docs/plans/w37-art-names.md`.
@@ -1475,37 +1475,37 @@ Answer: ____
 
 **F205. Tuning leftovers and earned Loyal (wave 38; see ?593 to ?596).** Generals carry `source_<army id>` tags; ranges are on the Locale, Army and Void tunings only (not Hud, Camera, Judgement, Look, Swarm or Prediction); per-instance terrain overrides exist only for gravity rank (`Battle.tile_ranks`); Loyal is earned through `Partners.trusts()` (bond rung 1, Field Training rank 2) for every positive control temper. Not built: gaining Loyal as a temper through play, and gating the AI's Loyal follow (only partner control is gated); Loyal is still authored on the dog and dragon scenes. Keep? Which tunings next, and should Loyal be gainable?
 Ref: `Scripts/Partners.gd`, `Tuning/army.tres`, `docs/plans/w38-tuning.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: Loyal gainable and the follow gated, built as ?647; army knobs in `Tuning/army.tres` (?593).
 
 Answered 2026-12-10: Loyal gainable and the AI's Loyal follow gated, built as ?647.
 
 **F206. Sprite FX and death effects (wave 38; see ?597 to ?599).** Addon 'Sprite FX' (SpriteFXEffect, Tween, Shader, Group; composed supernova); resolution item, unit, type default, fade; astral faction retrieved, astral tag supernova, Olent Jelly burst, no slime tag; Gravedust Locket ?? (dust). Not built: any retreat hook (no retreat exists); Overlay speed-up does not reach effect tweens. Keep the name and the defaults?
 Ref: `addons/sprite_fx/`, `Tuning/death_fx.tres`, `docs/plans/w38-sprite-fx.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the burst effect was retimed, built as ?648 (line below); the names and defaults stay.
 
 Answered 2026-12-10: the burst effect retimed in ?648.
 
 **F207. The illusion spells, Subtle and names (wave 38; see ?600 to ?607).** Siren, Distraction and Decoy read from Lure Siren ??, Cherub ?? and Perfect Person ??; 'Convincing ??' left as is (the user's Mentalist text says 'convincing a unit of something': rename?); tip-off rule 1 stack for a non-Subtle non-hostile skill outside the shown kit; Projection displaces the image by the caster's displacement (not a reflection); dissonance ease 2 and vibe edge 1; Hazard natures Pitfall, Spike Trap, Bramble, Void Pit with no biome default (`Battle.hazard_nature` only); Danger Zone 5% of tiles a rank, cap 24, PoI 7x7. Keep?
 Ref: `Tuning/illusion.tres`, `Scripts/Illusion.gd`, `docs/plans/w38-illusion-spells.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F183: "Convincing a unit of something makes it more true in their mind"] Keep; the numbers are knobs (F224). "Convincing" is your word, so it drops its `??` (w42-self-small).
 
 **F208. Anticipation (wave 38; see ?608 to ?611).** Prediction now shares Trained Eye; depth = int mod (cap 3), breadth = 3 + 2 per wis mod + move guesses (cap 8); a reply priced 0.15 tiles an HP, x0.6 a ply. The AI still spends no move guesses (F200 stays open: should it?). The Wave 37 busy_fight shift was the sim's rosters, not a bug. Keep the numbers?
 Ref: `Tuning/anticipation.tres`, `Scripts/Anticipation.gd`, `docs/plans/w38-anticipation.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: built as ?608 to ?611 and ?648 (line below); the numbers are knobs (F224); the AI's move guesses are F200.
 
 Answered 2026-12-10: the busy_fight roster shift closed as the sim's offsets, built as ?648.
 
 **F209. Illusion Damage, Mentalist and Lunaire (wave 38; see ?612 to ?617).** Illusion Damage is real HP loss that fades after rank rounds; Mentalist 100% of illusion blows and 50% of fronting blows; Lunaire's Blur floor 25%; aware at 2 suspicion stacks; rest recovery wis mod or 1 in 3 rests; unsure HP merged into one state (numbness, Brave Face, suspected illusion damage). Not built: no skill or persona gives Brave Face; the AI does not weigh Illusion Damage; roster tooltips show no mark. Keep, and where should Brave Face come from?
 Ref: `Tuning/illusion.tres`, `Behaviours/mentalist.gd`, `docs/plans/w38-illusion-damage.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F183: "partial persona front success of unit putting on a brave face"] Keep; the numbers are knobs. Brave Face comes from a partial Persona front success and feeds the shared unsure-HP state (w42-self-social).
 
 **F210. Anxiety (wave 38; see ?618 to ?620).** Wide margin 5, difficulty standard (easy with 3 members), check rank 0.5 a check and 1.0 an unease, gain 1 cap 8, calm 0.5 a side turn; wellbeing hp 4, tired 0.5, debuff 1.0; combine = mean; int loss 0.5 an unease, good-behaviour damping 0.1 a point. Not built: only the leader sees the emote; anxiety is not carried between fights; damping only reaches `Partners.control`, not the AI's temper weights. Keep?
 Ref: `Tuning/anxiety.tres`, `Scripts/Anxiety.gd`, `docs/plans/w38-anxiety.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F184: "Anxiety restricts prediction depth and intelligence, and reduces weight of good behaviors for descision-making"] Keep the numbers as knobs. Unease should damp the AI's good-temper weights and Anticipation depth, not only `Partners.control` (w42-self-social).
 
 **F211. Suggestions (wave 38; see ?621 to ?624).** Gold tile, red foe, green friend at .28 opacity and 1.2 pulses a second; clarity = base + 0.5 own cha + 0.5 leader command + 0.25 leader wis; trust nudge of 3 bond points once a turn. Supportive covers heals only (not buffs) and there is no settings toggle (Tuning `enabled` only). Hand-check the feel; keep?
 Ref: `Tuning/suggestion.tres`, `Scripts/Suggestion.gd`, `docs/plans/w38-suggestions.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: buff suggestions and a Settings toggle, built as ?646 (line below).
 
 Answered 2026-12-10: buff suggestions and a Settings toggle built as ?646.
 
@@ -1521,21 +1521,21 @@ Answered 2026-12-10: the Brute turn and Bedlam timing built as ?644 (p95 still o
 
 **F214. Social weights (wave 39; see ?635 to ?637).** 0.1 a mod (cha and wis mean), clamp 0.25 to 2.0; the tagging of tempers as pro-social, anti-social and heroic; Sycophant trust 1.5 and waive 0.75; heroics damped from success under 0.5, 0.15 an int mod, max 0.9. Not scaled yet: `Partners.control`, craven and helpful heals, insolent and arrogant; Sycophant's reports do not outweigh its own shared reads. Keep?
 Ref: `Tuning/social.tres`, `Scripts/Social.gd`, `docs/plans/w39-social-weights.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in answers-2026-12-10.md: "low wis / charisma suppress pro-social behaviors: they are weighted lower"] Keep the numbers as knobs. Extend the scaling to `Partners.control`, craven, helpful heals, insolent and arrogant (w42-self-social).
 
 **F215. Arena (wave 39; see ?638 to ?640).** Tag-matched pieces (existing Locale set pieces and scatters), flood by level (depth = level - height, max 5, never drains), three presets. It did not reuse the Danger Zone / PoI generation (Locale and terrain tags instead). Heights show only through water. Not built: per-side gear or army musters. Should the Arena take the PoI route, and what modifier tags and pieces next?
 Ref: `Scripts/Arena.gd`, `Tuning/arena.tres`, `docs/plans/w39-arena.md`.
-Answer: ____
+Answer: [host 2026-12-10] closed: the Arena takes the set-piece (PoI) route and heights show, built as ?645 (line below).
 
 Answered 2026-12-10: the Arena now takes the shared set-piece (PoI) route and heights show, built as ?645.
 
 **F216. Meta advice and hunches (wave 39; see ?641 to ?643).** Source: this patch's last week if >= 20 own games, else shipped meta; skill rows need >= 10 games; int recommends 1 + 0.5 a mod above 1 (max 4), each beating average by >= 1%; wis plus skill-stat hunch, margin 10% less 1% a feel point (min 2%), violet ring. Covers the skills screen only (not class or tree choices, items or builds). Keep, and which screens next?
 Ref: `Tuning/meta_advice.tres`, `Scripts/MetaAdvice.gd`, `docs/plans/w39-meta-advice.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test and tweak it so it's configurable as part of build"] Keep as built; the guessed numbers are knobs to tune from play and stats. Other screens are F217.
 
 **F217. Meta advice on other screens (waves 40, see ?646).** Suggestions' card skipped meta advice on the class, tree and unit-build screens: not cheap, as they have no shared choice list. Add one (a shared list of choices those screens could offer to MetaAdvice), or leave it to the skills screen?
 Ref: `docs/plans/w40-suggestions.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in answers-2026-12-10.md: "can give player recommendations when completing builds"] Add one shared choice list that the class, tree and unit-build screens offer to MetaAdvice (w42-self-meta-screens).
 
 **F218. Subjugate (wave 41, see ?649).** You wrote 'Subjigate'; it is built as Subjugate (Strategies/subjugate.tres). Confirm the spelling?
 Ref: `docs/plans/w41-strategies.md`.
@@ -1547,7 +1547,7 @@ Answer: ____
 
 **F220. The Nemes Marshal ?? unit (wave 41, see ?650).** Per your word the Nemes Marshal ?? unit stays unrenamed (the Marshal skill is separate from it). Note only; confirm?
 Ref: `docs/plans/w41-command-skills.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in answers-2026-12-10b.md: "unit <-> skill clashes are fine"] Confirmed: the Nemes Marshal ?? unit and the Marshal skill keep their names.
 
 **F221. Loyal persistence (wave 40, see ?647).** Rapport and devoted are not saved across battles; there is no HUD readout of rapport; the partner control bonus still uses `trusts()` rather than devoted. The innate Loyal dog and dragon must now earn it too. Keep, and should devotion persist and show?
 Ref: `docs/plans/w40-loyalty.md`.
@@ -1587,4 +1587,4 @@ have all order commands build up small levels of anxiety / increased exhaustion 
 
 **F226. Wait time p95 (wave 40, see ?644).** The p95 unit turn is still over budget (about 67 ms here, 270 on target against 200): a flat profile of 3 to 4 Strike turns. The next targets are `b.cast`, `score()`, `Unit.lends()` scans and `synergized`. Worth a deeper pass (a per-Unit structure-version cache), or is the budget wrong?
 Ref: `docs/plans/w40-ai-perf.md`.
-Answer: ____
+Answer: [host 2026-12-10, from your words in F222: "200ms OK for now per leader ... don't go overboard on performance yet"] The budget stands. No deeper pass for now beyond w42-ai-command's timeboxed thread spike.
