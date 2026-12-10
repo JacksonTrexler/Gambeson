@@ -1581,7 +1581,7 @@ static func _emboldened(u: Unit, reads: Dictionary[Unit, Read]) -> bool:
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		var lv: Variant = _level(u, r)
-		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= _craven(u, &"craven_reach", SwarmTuning.current().craven_reach):
+		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= Social.weigh(u, &"timid", _craven(u, &"craven_reach", SwarmTuning.current().craven_reach)):  # how far it will look for company: a pro-social reach (Social)
 			return true
 	return false
 
@@ -2311,7 +2311,7 @@ static func want(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 	v += WOUND * wounds
 	if t == b.player or b.units.values().any(func(o: Unit): return o.follows == t):
 		v += COMMANDER
-	return v
+	return Social.weigh(u, &"helpful", v) if u.tempered(&"helpful") else v  # a helpful unit's care follows its cha, wis and unease (Social)
 
 
 # Sings where it stands (an automatic skill that pulls: Sing), when the nearest units it would reach

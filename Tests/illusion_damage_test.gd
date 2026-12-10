@@ -106,3 +106,32 @@ func test_lunaire() -> void:
 	var whole := lost.illusory
 	b.cast(v(1), lunaire, wise)
 	ok(wise.illusory > 0 and wise.illusory_aware and wise.illusory < whole, "a passed save: less of it (%d vs %d), and it knows what it is" % [wise.illusory, whole])
+
+
+# Brave Face from a partial Persona front (F209): a reader whose own senses fall just short (net -1) but whom the persona's advertising fills in on
+# HP is unsure of it, like the other sources; one that sees clearly (net 0 or more) reads it plain, and the knob turns the source off.
+func test_partial_front_is_brave_face() -> void:
+	var foe := sturdy(v(3))
+	var reader := v(4)
+	foe.afflict(effect("persona", 3), 9)
+	var partial: Read = null
+	var at := 0
+	var clear: Read = null
+	for d in range(-8, 9):
+		reader.timed.clear()
+		reader.afflict(effect("recon", d), 9)
+		var r := Perception.unit(b, reader, foe)
+		if r.net < 0 and r.net >= -1 and partial == null:
+			partial = r
+			at = d
+		elif r.net >= 0 and clear == null:
+			clear = r
+	ok(partial != null and clear != null, "(both a half and a full read were found)")
+	ok(partial.hp != null and partial.unsure, "a partial front: HP read from the persona, with a ?")
+	ok(not clear.unsure, "a clear read is plain")
+	var t := IllusionTuning.current()
+	t.front_unsure = false
+	reader.timed.clear()
+	reader.afflict(effect("recon", at), 9)
+	ok(not Perception.unit(b, reader, foe).unsure, "the knob turns it off")
+	t.front_unsure = true

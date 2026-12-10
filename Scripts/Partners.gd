@@ -63,12 +63,11 @@ func control(p: Unit) -> float:
 	var t := PartnerTuning.current()
 	var k := p.keeper
 	var outstrips := Army.strength_of(p) / maxf(Army.strength_of(k), 1.0) - 1.0
-	var temper := Bio.modifier(p.bio, &"control")
+	var temper := Bio.modifier(p.bio, &"control", p)  # weighed by its cha, wis and unease (Social)
 	if temper > 0.0 and not trusts(k, p):
 		temper = 0.0
 	elif temper > 0.0 and p.devoted:
 		temper *= weight(p)  # a deeper Bond: its good nature goes further
-	temper = Anxiety.damp(p, temper)  # an anxious partner leans less on its good nature
 	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + temper
 	return clampf(c, t.least, t.most)
 

@@ -21,6 +21,7 @@ extends Resource
 @export_group("What it costs")
 @export var int_per_unease := 0.5  # points off its intelligence mod for each point of unease (floored: Unit.mod); depth follows from it
 @export var int_cap := 4  # ...at most this many
+@export var depth_per_unease := 0.25  # plies of foe replies it stops weighing for each point of unease, on top of the intelligence it loses (Anticipation.depth)
 @export var good_per_unease := 0.1  # the share a good behaviour's weight shrinks for each point of unease (Anxiety.damp)
 @export var good_floor := 0.0  # ...never below this share of it
 @export_group("Wellbeing (a unit's own sense of how it is doing)")
