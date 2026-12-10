@@ -68,7 +68,7 @@ func _ready() -> void:
 	form.add_child(_label("Modifiers (tags)"))
 	var tags := HFlowContainer.new()
 	form.add_child(tags)
-	for t in ArenaTuning.current().known_tags():
+	for t in SetPieces.current().known_tags():
 		var cb := CheckBox.new()
 		cb.text = String(t)
 		cb.toggled.connect(_tag_toggled.bind(t))

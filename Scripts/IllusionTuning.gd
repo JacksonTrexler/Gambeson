@@ -12,8 +12,6 @@ extends Resource
 @export var mark := "?"  # added to the end of the shown names of a caster and its projection for a viewer that senses the illusion (suspects either)
 @export var danger_cap := 24  # most images a Danger Zone raises at once, however many tiles it covers
 @export var danger_density := 0.05  # share of a locale's tiles a Danger Zone raises an image on, a rank (5% at rank 1)
-@export var danger_reach := 3  # half the side, in tiles, of the Point of Interest a Danger Zone makes outside any locale (a 7 x 7 square about the caster's aim)
-@export var poi_name := "Point of Interest"  # what the locale it makes is called (PoI; the user's word)
 @export var hazard_fallback := "Pitfall"  # the nature of a Hazard image when neither the battle nor a recast names one (the user's word)
 @export var damage_share := 1.0  # share of a blow from an illusion its Mentalist raised, on a victim it fools, that is Illusion Damage (Behaviours/mentalist.gd)
 @export var front_share := 0.5  # ...of a blow from a Mentalist that fronts to a victim it fools (a persona front hits "as if honest": less of it is in the mind)

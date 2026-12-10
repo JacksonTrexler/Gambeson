@@ -14,6 +14,12 @@ extends Resource
 @export var haze_shade := 0.18  # fog lays translucent white on ground in sight: this alpha per rank, capped at haze_max
 @export var haze_max := 0.6
 
+@export_group("Height")  # ground height (Battle.heights, an Arena's) as shading
+@export var height_flat := 3  # the height drawn as is; above it brightens, below it darkens
+@export var height_step := 0.07  # alpha of the white (above) or black (below) wash, per level from height_flat
+@export var cliff_shade := 0.45  # alpha of the dark line on a tile's edge that drops to a lower neighbour (times the drop, at most cliff_max)
+@export var cliff_max := 0.8
+
 static var _current: LookTuning
 
 

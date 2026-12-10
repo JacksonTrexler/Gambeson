@@ -2548,12 +2548,20 @@ func class_trees() -> Array[SkillTab]:
 func deity() -> StringName:
 	if god:
 		return god
+	var kept: Variant = held(&"deity")  # a planning stretch asks it for every skill and target it weighs (Battle.hit_tags()): found once
+	if kept != null:
+		return kept
+	var out: StringName = &""
 	for d in devotions():
 		if d.god:
-			return d.god
-	if role and role.god:
-		return role.god
-	return bio.favours[0] if bio and not bio.favours.is_empty() else &""
+			out = d.god
+			break
+	if out == &"" and role and role.god:
+		out = role.god
+	if out == &"" and bio and not bio.favours.is_empty():
+		out = bio.favours[0]
+	hold(&"deity", out)
+	return out
 
 
 # Stacks of suspicion it has of t, a unit or a tile (Battle.suspect()).

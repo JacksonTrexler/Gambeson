@@ -1,6 +1,6 @@
 extends Test
 
-# Arena (Arena.generate(), ArenaSetup, Tuning/arena.tres): a flood level fills the tiles below it to the depth of the gap, never the
+# Arena (Arena.generate(), ArenaSetup, Tuning/arena.tres, SetPieces): a flood level fills the tiles below it to the depth of the gap, never the
 # sides' ground; modifier tags place what pieces answer to them, a set piece as a Locale a unit remembers.
 
 
@@ -47,3 +47,23 @@ func test_modifier_pieces() -> void:
 	ok(a.battle.members(a.arena.setup.sides[0].faction).size() == 4 and a.battle.members(a.arena.setup.sides[1].faction).size() == 4, "each side fields its count")
 	a.node.free()
 	none.node.free()
+
+
+func test_shared_generator() -> void:
+	var a := await arena([&"poi", &"danger"])
+	var b: Battle = a.battle
+	var pois: Array = a.arena.result.pieces.filter(func(l: Locale) -> bool: return &"poi" in l.tags and l.rows.is_empty())
+	ok(pois.size() >= 2 and pois.all(func(l: Locale) -> bool: return b.locale_at(l.center()) == l), "a modifier tag places a Point of Interest through SetPieces.make(), the generator Danger Zone uses")
+	var zones: Array = pois.filter(func(l: Locale) -> bool: return &"danger" in l.tags)
+	ok(zones.size() >= 1 and zones.all(func(l: Locale) -> bool: return Array(SetPieces.current()._cells(l.area)).any(func(c: Vector2i) -> bool: return b.terrain(c).name == "Spike Trap")), "a danger piece sows its own place with traps")
+	var direct := SetPieces.current().make(b, [&"poi"], b.rng, {at = Vector2i(20, 15), size = Vector2i(3, 3), bounds = Rect2i(0, 0, 40, 30)})
+	ok(direct.pieces.size() == 1 and direct.pieces[0].area == Rect2i(19, 14, 3, 3), "called on its own, it centres a piece on a cell at a given size")
+	a.node.free()
+
+
+func test_heights_shown() -> void:
+	var a := await arena([])
+	ok(a.battle.heights == a.arena.result.heights and not a.battle.heights.is_empty(), "the battle keeps the arena's heights for the overlay")
+	var flat := LookTuning.current().height_flat
+	ok(Overlay.height_shade(flat).a == 0.0 and Overlay.height_shade(flat + 2).r == 1.0 and Overlay.height_shade(flat - 2).r == 0.0 and Overlay.height_shade(flat + 2).a > Overlay.height_shade(flat + 1).a, "higher ground washes whiter, lower darker, flat clear")
+	a.node.free()

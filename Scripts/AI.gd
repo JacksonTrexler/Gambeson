@@ -913,9 +913,15 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var blocked := 0.0
 	var worth := 0.0  # what its behaviours count it worth besides (Behaviour.foresee() `worth`)
 	if b and t:
-		p = _chance(u, s, r, b, t)
-		if s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down and p > 0.0:
-			var glance := Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, b.prediction.eyes(u, u, s, t))[2] / p  # (the share of its hits that are glances)
+		var rolls := s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
+		var odds: Array[float] = []
+		if rolls:
+			odds = Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, b.prediction.eyes(u, u, s, t))
+			p = odds[0]
+		else:
+			p = _chance(u, s, r, b, t)
+		if rolls and p > 0.0:
+			var glance := odds[2] / p  # (the share of its hits that are glances)
 			dmg *= (2.0 if s.sure_crit else 1.0) * (1.0 - glance) + 0.5 * glance  # a glance lands half; a use whose hits all crit (Jugular) lands the rest double, as_rolled() does
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
@@ -1640,10 +1646,14 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 	var best_score := least
 	var spared := []
 	Unit.begin_read()  # weighing only, nothing changes until it casts: each unit's effects are found once (Unit._effects())
+	var foes: Array[Unit] = []  # (found once, not for every skill)
+	for t: Unit in reads:
+		if _foe(u, reads[t]) and t.is_alive():
+			foes.append(t)
 	for s: Skill in u.foe_actives().filter(func(x: Skill): return not (attacks_only and x.dual)):
-		for t: Unit in reads:
+		for t: Unit in foes:
 			var r: Read = reads[t]
-			if not _foe(u, r) or not t.is_alive() or not b.in_reach(u, s, t) or not b.can_afford(u, s, t, 0.0, true):
+			if not b.in_reach(u, s, t) or not b.can_afford(u, s, t, 0.0, true):
 				continue
 			if not s.behaviours.all(func(x: Behaviour): return x.fits(b, u, t)):
 				continue  # not one it can be used on (Gank: no ally near it; Sutemi: no way through)
@@ -2340,18 +2350,24 @@ static func _away(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: D
 # corner is a tile `from` need only close on); on a tie, one an ally still to back off wouldn't choose for itself (_claimed();
 # `claim` is off for that ally's own reckoning). Where it stands if nowhere is better.
 static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads: Dictionary[Unit, Read] = {}, claim := true) -> Vector2i:
+	Unit.begin_read()  # planning only (the walks and routes it prices ask the same of every tile): each unit's effects are found once
+	var gaps := {}  # tile -> its distance to the nearest of `from` (_room() asks about the same tiles for each it weighs)
 	var gap := func(c: Vector2i) -> int:
-		return from.map(func(x: Vector2i): return Command.tiles(x, c)).min()
-	var claimed: Array[Vector2i] = []
-	if safe > 0 and claim:
-		claimed = _claimed(b, u, from, safe, reads)
+		var g: Variant = gaps.get(c)
+		if g == null:
+			g = 1 << 30
+			for x in from:
+				g = mini(g, Command.tiles(x, c))
+			gaps[c] = g
+		return g
 	var stunners := _stunners(b, u, reads)
 	var strikers := _strikers(b, u, u.cell, ceili(u.move_left()) + 1, reads)
 	var key := func(c: Vector2i, extra: float) -> Array:
 		var g: int = gap.call(c)
-		return [-roundi(_shoved(b, u, c, reads) + (_struck(b, u, c, strikers) if not strikers.is_empty() else 0.0)), -roundi(DREAD * _dread(stunners, c)), (g if safe <= 0 else mini(g, safe)) - snappedf(maxf(extra, 0.0), 0.01), 0 if safe <= 0 else _room(b, u, c, gap), 0 if c in claimed else 1]
+		return [-roundi(_shoved(b, u, c, reads) + (_struck(b, u, c, strikers) if not strikers.is_empty() else 0.0)), -roundi(DREAD * _dread(stunners, c)), (g if safe <= 0 else mini(g, safe)) - snappedf(maxf(extra, 0.0), 0.01), 0 if safe <= 0 else _room(b, u, c, gap)]
 	var best := u.cell
 	var best_key: Array = key.call(best, 0.0)
+	var tied: Array[Vector2i] = [best]  # the tiles whose key equals best_key's, in the order tried: only these need the claim to break the tie
 	var state := b.rng.state  # pricing a line draws on the rng: planning mustn't use up the battle's
 	var seen := {}
 	var reach := ceili(u.move_left())
@@ -2373,19 +2389,42 @@ static func _retreat(b: Battle, u: Unit, from: Array[Vector2i], safe := 0, reads
 			if _later(k, best_key):
 				best = path[-1]
 				best_key = k
+				tied = [best]
+			elif k == best_key:
+				tied.append(path[-1])
 	b.rng.state = state
+	if safe > 0 and claim and tied.size() > 1:  # a tie: one an ally still to back off wouldn't choose for itself (_claimed(), asked only now)
+		var claimed := _claimed(b, u, from, safe, reads)
+		for c: Vector2i in tied:
+			if c not in claimed:
+				best = c
+				break
+		if best in claimed:
+			best = tied[0]
+	else:
+		best = tied[0]
+	Unit.end_read()
 	return best
 
 
 # The tiles u's allies that are yet to move this turn, and within `safe` of `from` too, would back off to (_retreat(), each
 # on its own: the choice they would make if u weren't there to take one first). What coordinates a retreat: u leaves them theirs when it can.
+# Only an ally whose walk could end where u's could (their reaches overlap) matters, and of those the nearest AiTuning.claim_allies (each
+# runs a retreat of its own: a crowd of them was seconds).
 static func _claimed(b: Battle, u: Unit, from: Array[Vector2i], safe: int, reads: Dictionary[Unit, Read]) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
+	var near: Array[Unit] = []
+	var mine := ceili(u.move_left())
 	for o: Unit in b.units.values():
 		if o != u and o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and o.move_left() >= o.walk_range() - 0.0001 and from.any(func(x: Vector2i): return Command.tiles(x, o.cell) < safe):
-			var c := _retreat(b, o, from, safe, reads, false)
-			if c != o.cell:
-				out.append(c)
+			var d := o.cell - u.cell
+			if maxi(absi(d.x), absi(d.y)) <= mine + ceili(o.move_left()):  # (farther apart, both can't end on one tile)
+				near.append(o)
+	near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
+	var out: Array[Vector2i] = []
+	for o: Unit in near.slice(0, AiTuning.current().claim_allies):
+		var c := _retreat(b, o, from, safe, reads, false)
+		if c != o.cell:
+			out.append(c)
 	return out
 
 
