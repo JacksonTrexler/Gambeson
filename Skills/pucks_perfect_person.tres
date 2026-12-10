@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/illusion.gd" id="b_illusion"]
 
-[ext_resource type="PackedScene" path="res://Scenes/perfect_person.tscn" id="u_person"]
+[ext_resource type="PackedScene" path="res://Scenes/decoy.tscn" id="u_person"]
 
 [sub_resource type="Resource" id="Behaviour_illusion"]
 script = ExtResource("b_illusion")
@@ -20,5 +20,4 @@ costs = "even"
 radius = 3.0
 behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_illusion")])
 hostile = false
-turns = 3
 turns_per_rank = 1

@@ -100,7 +100,7 @@ func test_siren_fools() -> void:
 	ok(r.faction == lancin and r.vibe == "Harmless, Beautiful, Serene, Safe" and r.aura == 2 and r.tags == [&"holy"], "reads as a harmless, holy ally")
 	ok(r.healthy == false and r.hp == 1, "unpresented fields are inverted (full health reads as nearly dead)")
 	var s := siren()
-	ok(r.name == s.alias and r.face == s.alias_face and r.skills == [sk("heal")], "posing as someone else, it goes by a made-up name (%s) and shows only a support skill" % r.name)
+	ok(r.name == s.alias and r.face == s.alias_face and r.skills == [sk("sing")], "posing as someone else, it goes by a made-up name (%s) and shows only the skill it presents" % r.name)
 	var words := s.alias.split(" ")
 	ok(words.size() == 2 and words[0] in s.shows_adjectives and s.shows_nouns.get(words[1]) == s.alias_face,
 			"an adjective and a noun from its pools, with the noun's stand-in sprite (%s %s)" % [s.alias, s.alias_face])

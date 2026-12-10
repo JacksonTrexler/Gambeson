@@ -169,3 +169,42 @@ func test_confirm_grows_past_the_soft_cap() -> void:
 	for i in range(1, 6):
 		steps.append(times[i] - times[i - 1])
 	ok(steps[1] > steps[0] and steps[2] > steps[1] and steps[3] > steps[2] and times[5] >= 2.0 and times[5] <= tune.confirm_max, "past the cap each takes longer than the last, a few paths in costing seconds, never more than the max (%s)" % [times])
+
+
+# w38 (F184): Prediction counts a stat's guesses by Insight.bonus(), the reading Judgement judges by: Trained Eye lifts both.
+func test_trained_eye_lends_guesses() -> void:
+	ready()
+	var u := v(1)
+	u.wisdom = 10; u.strength = 22  # str +6 over wis +0
+	ok(Prediction.scoped(u, &"strength") == 6 and Prediction.scoped(u, &"strength") == int(Insight.bonus(u, &"strength")), "6 mods over: 6 guesses, as Insight counts them")
+	u.afflict(effect("trained_eye", 2), 9)
+	ok(Prediction.scoped(u, &"strength") == 8 and Prediction.scoped(u, &"strength") == int(Insight.bonus(u, &"strength")), "Trained Eye 2 adds 2 more, the same as it lends evaluation (%d)" % Prediction.scoped(u, &"strength"))
+
+
+# w38 (F184, F200): a unit plans as far as its int mod and as wide as its wis mod (and move guesses); replies are weighed to that depth.
+func test_depth_and_breadth_follow_mods() -> void:
+	ready()
+	var u := v(1)
+	var t := AnticipationTuning.current()
+	u.intelligence = 10; u.wisdom = 10; u.dexterity = 10
+	ok(Anticipation.depth(u) == 0 and Anticipation.breadth(u) == 3, "mods 0: no replies, the 3 nearest tiles")
+	u.intelligence = 14; u.wisdom = 14
+	ok(Anticipation.depth(u) == 2 and Anticipation.breadth(u) == 7, "int +2: 2 plies; wis +2: 3 + 2 x 2 = 7 tiles")
+	u.intelligence = 30; u.wisdom = 30
+	ok(Anticipation.depth(u) == t.depth_cap and Anticipation.breadth(u) == t.breadth_cap, "capped however sharp")
+	u.wisdom = 10; u.dexterity = 18  # dex +4 over wis +0: 4 move guesses widen it
+	ok(Anticipation.breadth(u) == 7, "a good move stat widens it: 3 + 4 (%d)" % Anticipation.breadth(u))
+	var cells: Array[Vector2i] = [Vector2i(9, 9), Vector2i(5, 4), Vector2i(4, 4), Vector2i(8, 8), Vector2i(6, 6), Vector2i(7, 7), Vector2i(3, 3), Vector2i(2, 2)]
+	u.dexterity = 10
+	var near := Anticipation.shortlist(u, cells)
+	ok(near.size() == 3 and near[0] == Vector2i(4, 4), "it prices the 3 nearest of the ring (%s)" % [near])
+	var known := [[Vector2i(10, 3), 1.5, 3.0, 8.0]]  # a foe 6 tiles from the tile, walking 3, reaching 1.5
+	var c := Vector2i(4, 3)
+	u.intelligence = 10
+	ok(Anticipation.replies(u, c, known) == 0.0, "depth 0: no reply weighed")
+	u.intelligence = 12
+	ok(Anticipation.replies(u, c, known) == 0.0, "depth 1: a foe 6 tiles off cannot strike it next turn")
+	u.intelligence = 14
+	var two := Anticipation.replies(u, c, known)
+	ok(is_equal_approx(two, minf(8.0, float(u.hp)) * t.reply_discount * t.reply_weight), "depth 2: its blow lands a ply later, discounted (%s)" % two)
+	ok(Anticipation.replies(u, Vector2i(0, 0), known) == 0.0 and Anticipation.replies(u, Vector2i(9, 3), known) > two, "a far tile is spared it; a tile beside the foe takes it at once")

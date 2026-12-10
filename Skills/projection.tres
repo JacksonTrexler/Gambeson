@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/projection.gd" id="b_projection"]
+
+[ext_resource type="PackedScene" path="res://Scenes/projection_image.tscn" id="u_scene"]
+
+[sub_resource type="Resource" id="Behaviour_projection"]
+script = ExtResource("b_projection")
+scene = ExtResource("u_scene")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Projection"
+tags = Array[StringName]([&"illusion", &"summon", &"magical", &"int"])
+costs = "even"
+radius = 3.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_projection")])
+hostile = false
+turns_per_rank = 1

@@ -2560,23 +2560,28 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 	var stunners := _stunners(b, u, reads)  # the foes whose cc is likely to land on it where it ends
 	Unit.begin_read()  # planning only (route() asks the same of every neighbour): each unit's effects are found once
 	var strikers := _strikers(b, u, t.cell, 2, reads)
+	var known := Anticipation.foes(b, u, reads)  # what its foes' replies could cost it on each tile, as far as it looks ahead (int mod)
 	var toward := 0 if not Memories.any(u) else (-1 if u.temper() in BOLD else (1 if u.temper() == &"timid" else 0))  # the forces it recalls draw the bold and repel the timid (Memories.pull(), F132)
+	var ring: Array[Vector2i] = []
 	for dx: int in [-1, 0, 1]:
 		for dy: int in [-1, 0, 1]:
-			var c: Vector2i = r.cell + Vector2i(dx, dy)
-			if c == r.cell or c == u.cell or not b.on_map(c) or b.unit_at(c):
-				continue
-			var price := {&"wary": true}  # it weighs what it only suspects, too
-			b.route(u, c, b.line(u.cell, c, u.luck, u), price)
-			var away := Vector2(u.cell).distance_to(Vector2(c))
-			var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0)
-			for o: Unit in reads:
-				var ro: Read = reads[o]
-				if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:
-					v += WARY
-			if v < best_cost:
-				best = c
-				best_cost = v
+			var ci: Vector2i = r.cell + Vector2i(dx, dy)
+			if ci != r.cell and ci != u.cell and b.on_map(ci) and not b.unit_at(ci):
+				ring.append(ci)
+	for c: Vector2i in Anticipation.shortlist(u, ring):  # as many as its wis lets it weigh (the nearest to it)
+		var dx: int = c.x - r.cell.x
+		var dy: int = c.y - r.cell.y
+		var price := {&"wary": true}  # it weighs what it only suspects, too
+		b.route(u, c, b.line(u.cell, c, u.luck, u), price)
+		var away := Vector2(u.cell).distance_to(Vector2(c))
+		var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0) + Anticipation.replies(u, c, known)
+		for o: Unit in reads:
+			var ro: Read = reads[o]
+			if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:
+				v += WARY
+		if v < best_cost:
+			best = c
+			best_cost = v
 	Unit.end_read()
 	b.rng.state = state
 	return best

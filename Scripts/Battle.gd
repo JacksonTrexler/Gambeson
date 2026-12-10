@@ -432,6 +432,8 @@ class Layer:
 
 func _ready() -> void:
 	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
+	used.connect(_tip_off)
+	traveled.connect(_mirror)
 	for c in starpower:
 		charge[c] = roundi(clampf(starpower[c], 0.0, 1.0) * STAR_CAPACITY)
 		lay_layer(c, STARTILE, true)  # an overlay: the ground beneath still counts
@@ -672,6 +674,8 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 const MEMORIES: Array[StringName] = [&"explored", &"sightings", &"sighted_when"]  # the side's stores (Faction -> Dictionary); noticed is each unit's own
 var lay_locales := true  # lay each Locale's ground (Locale.rows) on _ready: the tests' museum stays its small arena (Tests/run.gd turns it off)
 var tile_ranks: Dictionary[Vector2i, int] = {}  # per-tile rank overrides over the terrain's own (Terrain.gravity_rank): a set piece or scenario lays a tile stronger or weaker than the base (Locale.rank; Incursion clouds: VoidTuning.cloud_rank)
+var projections: Array[Unit] = []  # the images a Projection spell has raised (ProjectionSpell.of(): asked by every read, so not a walk of the units)
+@export var hazard_nature: Terrain  # what a Hazard spell's images are shown as here (the biome's, tileset's or battle's own default); none: a Pitfall (IllusionTuning.hazard_fallback)
 @export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 
@@ -2564,6 +2568,8 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 	var lie := roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
 	lie += t.clout(o.faction)  # standing with o's side: its word carries
 	var close := Command.tiles(o.cell, t.cell) <= o.mod(&"wisdom") - lie
+	if edge >= 0 and ProjectionSpell.of(self, t) != null:
+		edge = maxi(edge, IllusionTuning.current().vibe_edge)  # a projection and its caster give it away to a keen eye: a vibe
 	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = [&"inquire"], their_tags = []})
 	if vs.won:
 		if lie > 0 and o.faction != t.faction:
@@ -4507,6 +4513,27 @@ func pass_cost(u: Unit, o: Unit) -> float:
 # through it at no cost (pass_cost()) and neither can hurt the other (_on_taking_hit()).
 func hollow(u: Unit, o: Unit) -> bool:
 	return &"illusion" in o.tags and (Faction.friends(u.faction, o.faction) or not Perception.fools(self, u, o))
+
+
+# A caster that presents a kit (Perception.tips_off()) used a skill outside it: each viewer it fools that sees it do it grows suspicious.
+func _tip_off(caster: Unit, skill: Skill, _at: Variant, _dealt: int) -> void:
+	if caster.shows_skills.is_empty() or skill.hostile or skill in caster.shows_skills or &"subtle" in skill.tags:
+		return
+	for o: Unit in units.values():
+		if o.is_alive() and Perception.tips_off(self, o, caster, skill):
+			suspect(o, caster, IllusionTuning.current().tip_stacks)
+
+
+# A projection's caster walked: its image goes the same way (ProjectionSpell.mirror()).
+func _mirror(u: Unit, from: Vector2i, _path: Array[Vector2i]) -> void:
+	var image := ProjectionSpell.of(self, u)
+	if image != null and image != u:
+		image.illusion.mirror(self, image, u.cell - from)
+
+
+# An illusion is gone from the map and the battle before its spell runs out (a recast replaces it): as it fades, no fall to pay out.
+func end_illusion(u: Unit) -> void:
+	_fade(u)
 
 
 # What entering c costs a foe u on top, within the reach of each lure (a unit with placate: its stat less the tuning's offset,

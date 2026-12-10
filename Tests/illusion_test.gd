@@ -72,3 +72,25 @@ func test_final_look() -> void:
 		if is_instance_valid(girl) and b.unit_at(Vector2i(7, 3)) == girl:
 			b.end_turn()
 	ok(b.unit_at(Vector2i(7, 3)) != girl and b.spoils.size() == spoils, "gone when its spell runs out, nothing dropped")
+
+
+# Projection: an image of the caster set rank tiles off that walks where the caster does. Where the caster couldn't follow (void) it is dissonant
+# (Illusion.dissonance()), and Perception.trickery() takes the tuning's ease off: a viewer sees through it more easily. The pair sense as one:
+# once a viewer suspects either, both names end in a "?"; its own side sees the image as Illusory.
+func test_dissonance() -> void:
+	var caster := v(1)
+	var spell := sk("projection")
+	var image := raise(spell, 2, Vector2i(5, 3))
+	ok(image.cell == Vector2i(6, 3) and ProjectionSpell.of(b, caster) == image and ProjectionSpell.of(b, image) == image, "rank 2 sets the image 2 tiles off toward the aim")
+	var viewer := v(3)
+	var plain := Perception.trickery(image, Read.new(), viewer, b)
+	ok(plain > 0.0 and image.illusion.dissonance(b, image) == 0, "on ground its kind could stand on there is no dissonance")
+	b.paint(Vector2i(7, 3), load("res://Terrain/void_pit.tres"))
+	b.travel(caster, Vector2i(5, 3))
+	ok(image.cell == Vector2i(7, 3), "the caster walked 1 east and the image did too")
+	var eased := Perception.trickery(image, Read.new(), viewer, b)
+	ok(image.illusion.dissonance(b, image) == 1 and is_equal_approx(eased, maxf(plain - IllusionTuning.current().dissonance_ease, 0.0)) and eased < plain,
+			"over void it does what its caster couldn't, and fools less (%s to %s)" % [plain, eased])
+	ok(b.read(v(2), image).name.begins_with(IllusionTuning.current().adjective + " ") and not b.read(viewer, caster).name.ends_with(IllusionTuning.current().mark), "its own side reads Illusory; a viewer that suspects nothing has no mark")
+	viewer.suspicion[image] = 1
+	ok(b.read(viewer, caster).name.ends_with(IllusionTuning.current().mark), "suspecting the image, a viewer marks the caster too")

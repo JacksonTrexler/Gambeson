@@ -11,6 +11,9 @@
 [ext_resource type="Resource" path="res://Skills/blinthes_beautiful_boy.tres" id="s_blinthes_beautiful_boy"]
 [ext_resource type="Resource" path="res://Skills/gamuts_gorgeous_girl.tres" id="s_gamuts_gorgeous_girl"]
 [ext_resource type="Resource" path="res://Skills/pucks_perfect_person.tres" id="s_pucks_perfect_person"]
+[ext_resource type="Resource" path="res://Skills/projection.tres" id="s_projection"]
+[ext_resource type="Resource" path="res://Skills/hazard.tres" id="s_hazard"]
+[ext_resource type="Resource" path="res://Skills/danger_zone.tres" id="s_danger_zone"]
 
 [sub_resource type="Resource" id="Branch_blur"]
 script = ExtResource("2_branch")
@@ -47,8 +50,20 @@ skill = ExtResource("s_gamuts_gorgeous_girl")
 script = ExtResource("2_branch")
 skill = ExtResource("s_pucks_perfect_person")
 
+[sub_resource type="Resource" id="Branch_projection"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_projection")
+
+[sub_resource type="Resource" id="Branch_hazard"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_hazard")
+
+[sub_resource type="Resource" id="Branch_danger_zone"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_danger_zone")
+
 [resource]
 script = ExtResource("1_skillroot")
 name = "Illusion"
 tag = &"magical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_phantasmal_force"), SubResource("Branch_blinthes_beautiful_boy"), SubResource("Branch_gamuts_gorgeous_girl"), SubResource("Branch_pucks_perfect_person")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_blur"), SubResource("Branch_mirror_image"), SubResource("Branch_invisibility"), SubResource("Branch_disguise_self"), SubResource("Branch_phantasmal_force"), SubResource("Branch_blinthes_beautiful_boy"), SubResource("Branch_gamuts_gorgeous_girl"), SubResource("Branch_pucks_perfect_person"), SubResource("Branch_projection"), SubResource("Branch_hazard"), SubResource("Branch_danger_zone")])

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Hazard.png" id="3_hazard"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+
+[sub_resource type="Resource" id="Bio_hazard_image"]
+script = ExtResource("4_bio")
+behaviour = &"stoic"
+appearance = "Hazard"
+adjectives = Array[String](["Treacherous"])
+text = "A hazard that is not there, dreaded all the same."
+
+[node name="Hazard" instance=ExtResource("1_unit")]
+faction = ExtResource("2_unaligned")
+look = ExtResource("3_hazard")
+tags = Array[StringName]([&"illusion", &"summon"])
+vibe = "Dreadful"
+aura = -1
+bio = SubResource("Bio_hazard_image")
+max_hp = 8
+strength = 8
+dexterity = 8
+constitution = 8
+intelligence = 8
+wisdom = 8
+charisma = 12
+movement = 0
+level = 1
+stance = "Friendly"

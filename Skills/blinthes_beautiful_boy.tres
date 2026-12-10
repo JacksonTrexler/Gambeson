@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/illusion.gd" id="b_illusion"]
 
-[ext_resource type="PackedScene" path="res://Scenes/cherub.tscn" id="u_cherub"]
+[ext_resource type="PackedScene" path="res://Scenes/distraction.tscn" id="u_cherub"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Effect_placate"]
@@ -27,5 +27,4 @@ costs = "even"
 radius = 3.0
 behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_illusion")])
 hostile = false
-turns = 3
 turns_per_rank = 1
