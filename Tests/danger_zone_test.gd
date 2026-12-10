@@ -14,7 +14,7 @@ func test_danger_zone() -> void:
 	ok(b.locale_at(Vector2i(5, 5)) == null, "no Locale where it is aimed")
 	ok(b.cast_at(caster, zone, Vector2i(5, 5)), "Danger Zone cast")
 	var poi := b.locale_at(Vector2i(5, 5))
-	ok(b.locales.size() == places + 1 and poi != null and poi.name == IllusionTuning.current().poi_name and &"poi" in poi.tags, "aimed outside a Locale, it makes a Point of Interest about the aim")
+	ok(b.locales.size() == places + 1 and poi != null and poi.name == "Point of Interest" and &"poi" in poi.tags, "aimed outside a Locale, it makes a Point of Interest about the aim")
 	var images := b.members(lancin).filter(func(u: Unit): return u.illusion is Hazard)
 	var tuning := IllusionTuning.current()
 	ok(images.size() > 0 and images.size() <= tuning.danger_cap and images.all(func(u: Unit): return poi.covers(u.cell) and Hazard.nature_of(u) == tuning.hazard_fallback),

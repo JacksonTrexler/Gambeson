@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="SetPieces" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SetPieces.gd" id="t"]
+[ext_resource type="Script" path="res://Scripts/SetPiece.gd" id="p"]
+[ext_resource type="Script" path="res://Scripts/Locale.gd" id="l"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="ts"]
+[ext_resource type="Resource" path="res://Terrain/pond.tres" id="pond"]
+[ext_resource type="Resource" path="res://Terrain/shallows.tres" id="shallows"]
+[ext_resource type="Resource" path="res://Terrain/stone.tres" id="stone"]
+[ext_resource type="Resource" path="res://Terrain/shrine.tres" id="shrine"]
+[ext_resource type="Resource" path="res://Terrain/rough.tres" id="rough"]
+[ext_resource type="Resource" path="res://Terrain/bramble.tres" id="bramble"]
+[ext_resource type="Resource" path="res://Terrain/reeds.tres" id="reeds"]
+[ext_resource type="Resource" path="res://Terrain/trap.tres" id="trap"]
+[ext_resource type="Resource" path="res://Terrain/wet_rock.tres" id="wet_rock"]
+
+[sub_resource type="Resource" id="Locale_pond"]
+script = ExtResource("l")
+name = "Pond"
+tags = Array[StringName]([&"pond", &"lake", &"water"])
+rows = PackedStringArray(" ,,,,, ", ",,~~~,,", ",~~~~~,", ",~~~~~,", ",~~~~~,", ",,~~~,,", " ,,,,, ")
+key = Dictionary[String, ExtResource("ts")]({"~": ExtResource("pond"), ",": ExtResource("shallows")})
+
+[sub_resource type="Resource" id="Locale_ruin"]
+script = ExtResource("l")
+name = "Ruin"
+tags = Array[StringName]([&"ruin", &"stone"])
+rows = PackedStringArray("#### ##", "#     #", "#     #", "# s   #", "###  ##")
+key = Dictionary[String, ExtResource("ts")]({"#": ExtResource("stone"), "s": ExtResource("shrine")})
+
+[sub_resource type="Resource" id="Locale_shrine"]
+script = ExtResource("l")
+name = "Shrine"
+tags = Array[StringName]([&"shrine"])
+rows = PackedStringArray(" ### ", "#   #", "# s #", "#   #", " ### ")
+key = Dictionary[String, ExtResource("ts")]({"#": ExtResource("stone"), "s": ExtResource("shrine")})
+
+[sub_resource type="Resource" id="Locale_islet"]
+script = ExtResource("l")
+name = "Islet"
+tags = Array[StringName]([&"islet", &"water"])
+rows = PackedStringArray("~~~~~~~", "~~~~~~~", "~~#,~~~", "~~,,,~~", "~~~~~~~")
+key = Dictionary[String, ExtResource("ts")]({"~": ExtResource("pond"), "#": ExtResource("stone"), ",": ExtResource("shallows")})
+
+[sub_resource type="Resource" id="Piece_pond"]
+script = ExtResource("p")
+tags = Array[StringName]([&"pond", &"water", &"wet"])
+locale = SubResource("Locale_pond")
+count = Vector2i(1, 2)
+
+[sub_resource type="Resource" id="Piece_ruin"]
+script = ExtResource("p")
+tags = Array[StringName]([&"ruin", &"stone"])
+locale = SubResource("Locale_ruin")
+count = Vector2i(1, 2)
+
+[sub_resource type="Resource" id="Piece_shrine"]
+script = ExtResource("p")
+tags = Array[StringName]([&"shrine", &"holy"])
+locale = SubResource("Locale_shrine")
+count = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="Piece_islet"]
+script = ExtResource("p")
+tags = Array[StringName]([&"islet", &"water"])
+locale = SubResource("Locale_islet")
+count = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="Piece_rough"]
+script = ExtResource("p")
+tags = Array[StringName]([&"rough", &"cover"])
+terrain = ExtResource("rough")
+share = 0.1
+
+[sub_resource type="Resource" id="Piece_brambles"]
+script = ExtResource("p")
+tags = Array[StringName]([&"bramble", &"cover", &"thorns"])
+terrain = ExtResource("bramble")
+share = 0.08
+
+[sub_resource type="Resource" id="Piece_reeds"]
+script = ExtResource("p")
+tags = Array[StringName]([&"reeds", &"wet", &"cover"])
+terrain = ExtResource("reeds")
+share = 0.06
+
+[sub_resource type="Resource" id="Piece_traps"]
+script = ExtResource("p")
+tags = Array[StringName]([&"trap", &"dangerous"])
+terrain = ExtResource("trap")
+share = 0.03
+
+[sub_resource type="Resource" id="Locale_poi"]
+script = ExtResource("l")
+name = "Point of Interest"
+tags = Array[StringName]([&"poi"])
+area = Rect2i(0, 0, 7, 7)
+
+[sub_resource type="Resource" id="Locale_danger"]
+script = ExtResource("l")
+name = "Danger Zone"
+tags = Array[StringName]([&"poi", &"danger"])
+area = Rect2i(0, 0, 7, 7)
+
+[sub_resource type="Resource" id="Piece_poi"]
+script = ExtResource("p")
+tags = Array[StringName]([&"poi"])
+locale = SubResource("Locale_poi")
+count = Vector2i(1, 2)
+
+[sub_resource type="Resource" id="Piece_danger"]
+script = ExtResource("p")
+tags = Array[StringName]([&"danger", &"dangerous"])
+locale = SubResource("Locale_danger")
+terrain = ExtResource("trap")
+share = 0.2
+
+[resource]
+script = ExtResource("t")
+pieces = Array[ExtResource("p")]([SubResource("Piece_pond"), SubResource("Piece_ruin"), SubResource("Piece_shrine"), SubResource("Piece_islet"), SubResource("Piece_rough"), SubResource("Piece_brambles"), SubResource("Piece_reeds"), SubResource("Piece_traps"), SubResource("Piece_poi"), SubResource("Piece_danger")])

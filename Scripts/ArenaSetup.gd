@@ -5,7 +5,7 @@ extends Resource
 # (Arena.generate()) reads only this, so any scenario may build one and call it.
 @export var name := "Arena"
 @export var sides: Array[ArenaSide] = []
-@export var modifiers: Array[StringName] = []  # tags: each places what ArenaTuning.pieces answer to it (a pond, a shrine, scattered brush)
+@export var modifiers: Array[StringName] = []  # tags: each places what SetPieces answer to it (a pond, a shrine, a Point of Interest, scattered brush)
 @export var size := Vector2i(40, 30)
 @export var seed := 0  # 0: a fresh arena each time
 @export var flood_level := 0  # water fills every tile lower than this height (0: dry); depth = level - height
