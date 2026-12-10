@@ -28,6 +28,8 @@ var party: Array[Unit] = []
 var brought := 0  # how many came in its party (the Party a battle fields): its party is never smaller than that (party_size())
 var ordered: Dictionary[Unit, int] = {}  # orders given this turn, by unit (the leader's own moves count here too, uncapped)
 var linked: Unit  # the one ally Telepathy reaches this turn, once ordered through it (Behaviours/telepathy.gd)
+var auto_units: Dictionary[Unit, bool] = {}  # units the player left to their own behaviour (the auto toggle, HUD.toggle_auto()): they act as AI.act() picks, as any unit not player-controlled
+var auto_party := false  # the whole side on auto (the leader too: nothing is ordered)
 var locked: Dictionary[Unit, bool] = {}  # barred from more commands this faction turn, and from acting on its own as it ends: a wasted intent order (HUD.issue_intent), or held (HUD.hold)
 
 
@@ -298,6 +300,11 @@ func order(u: Unit) -> void:
 			h[0].ordered(self, leader, h[1], u)
 
 
+# Whether u is left to its own behaviour: the party toggle, or u's own.
+func autoed(u: Unit) -> bool:
+	return auto_party or auto_units.has(u)
+
+
 # A wasted intent order, or a hold: u takes no more commands this faction turn, nor acts on its own as it ends.
 func lock(u: Unit) -> void:
 	order(u)
@@ -309,7 +316,7 @@ func lock(u: Unit) -> void:
 func idle() -> Array[Unit]:
 	var out: Array[Unit] = []
 	for u in battle.members(leader.faction) + party.filter(func(x: Unit): return x.faction != leader.faction and x.is_alive()):
-		if u != leader and (u not in ordered or (u not in locked and not under_caps(u)) or u.disturbed()):  # Disturbed: on its own, ordered or not
+		if u != leader and ((autoed(u) and u not in locked) or u not in ordered or (u not in locked and not under_caps(u)) or u.disturbed()):  # Disturbed: on its own, ordered or not
 			out.append(u)
 	return out
 

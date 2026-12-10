@@ -147,6 +147,15 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "Invite"
 
+[node name="AutoButton" type="Button" parent="Root/Left/Column/Orders"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold . for the whole party)"
+text = "Auto"
+
 [node name="Right" type="PanelContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 11
@@ -217,6 +226,14 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "Allies you haven't given an order act on their own, then the turn passes (Space)"
 text = "End turn  (Space)"
+
+[node name="AutoParty" type="Button" parent="Root/Right/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+tooltip_text = "Your whole party plays itself, as any side you don't command (hold . )"
+text = "Auto battle: off"
 
 [node name="Dock" type="HBoxContainer" parent="Root/Right/Column"]
 layout_mode = 2
