@@ -112,6 +112,43 @@ func test_loyalty_earned() -> void:
 	t.trust_rank = skilled
 
 
+func test_bond_caps_loyalty() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3)})
+	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))
+	p.keeper = v(1)
+	v(1).pet = p
+	var t := PartnerTuning.current()
+	var was := t.trust_rank
+	t.trust_rank = 0.0
+	b.bonds.set_bond(v(1), p, t.trust_rung * Bonds.STEP)
+	var turns := ceili(t.devote_at / t.devote_gain)
+	for _i in turns * 3:
+		b.partners._devote(p)
+	ok(p.loyalty == t.bond_free and p.devoted, "no Bond: loyalty tops out at the free rank (%d)" % p.loyalty)
+	var disc: Item = load("res://Items/friendship_disc.tres")
+	var kit: Item = load("res://Items/heavy_duty_grooming_kit.tres")
+	v(1).trinket = disc
+	ok(Partners.cap(v(1), p) == t.bond_free + 1 and Partners.weight(p) == 1.0, "a Bond gear adds a rank to what it can reach")
+	for _i in turns * 3:
+		b.partners._devote(p)
+	ok(p.loyalty == t.bond_free + 1 and Partners.weight(p) > 1.0, "...and it climbs, loyalty counting for more (%d)" % p.loyalty)
+	v(1).trinket = null
+	b.partners._devote(p)
+	ok(p.loyalty == t.bond_free, "take the Bond off: the rank is capped again")
+	t.trust_rank = was
+	v(1).trinket = disc
+	ok(Partners.bonded(p) == roundi(disc.ranked() * t.bond_check) and p.check_bonus(&"wisdom", &"defensive") >= Partners.bonded(p), "the pair add Bond to defensive wisdom checks")
+	p.turns_taken = 3
+	p.landed_turn = -1
+	ok(p._pet_ap() == 0.0, "a Friendship Disc gives no dex AP on a turn after none landed")
+	p.landed_turn = 2
+	ok(p._pet_ap() == disc.ranked(), "...rank dex AP after it landed on a foe last turn")
+	p.turns_taken = 1
+	ok(p._pet_ap() == disc.ranked(), "...and on turn 1")
+	v(1).trinket = kit
+	ok(is_equal_approx(p.groomed(), 1.0 / kit.ranked()), "a Grooming Kit divides its pet's exhaustion by rank")
+
+
 func test_partner_control() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3), v(3): Vector2i(1, 5)})
 	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))

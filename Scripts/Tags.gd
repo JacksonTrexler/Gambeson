@@ -203,6 +203,7 @@ const COLOR := {
 	&"pro_social": Color("#7fd0a0"),
 	&"anti_social": Color("#d0707f"),
 	&"heroic": Color("#e0c060"),
+	&"bond": Color("#e58fb0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

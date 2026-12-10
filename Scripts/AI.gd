@@ -2307,7 +2307,7 @@ static func want(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 		&"loyal":
 			var party := u.follows if u.follows else u
 			if t != u and (t == party or t.follows == party):
-				v += PARTY
+				v += PARTY * Partners.weight(u)
 	v += WOUND * wounds
 	if t == b.player or b.units.values().any(func(o: Unit): return o.follows == t):
 		v += COMMANDER
