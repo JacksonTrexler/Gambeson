@@ -73,6 +73,7 @@ signal wary_passed(u: Unit, alerted: Array[Unit])  # u passed a Wary check (_war
 signal bond_shifted(a: Unit, b: Unit, was: int, now: int)  # a pair's bond moved a rung (Bonds.add): the HUD floats an emote for a viewer who makes it out
 signal strained(caster: Unit, skill: Skill, units: Array[Unit])  # a subtle skill soured these units' ties (Grievance): the HUD narrates it as a mood unless its side notices
 signal brought_back(u: Unit, by: Unit)  # rescued(): by brought u back from down or dead - saved its life (Bonds)
+signal anxious(u: Unit, unease: float)  # u failed a composure check (Anxiety.note()): its unease grew; the HUD shows it as an emote for a viewer who perceives it
 signal objective_changed  # something a map objective counts moved (the Meadows' kills, its portal's clock): the HUD redraws its objective panel
 
 enum Phase { INITIATIVE, TURNS, OVER, PREP }  # PREP: before the initiative roll, the player looks the field over (prepare()), then begin()s
@@ -221,6 +222,7 @@ var stalled_turns: Dictionary[Faction, int] = {}  # each side's turns in a row e
 var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait for the Ire (Pray, to Ramut)
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
+var anxiety := Anxiety.new(self)  # what didn't work unsettles (Scripts/Anxiety.gd)
 var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
 var partners := Partners.new(self)  # a Ranger's partner may go its own way each turn (Scripts/Partners.gd)
 var ranks := Ranks.new()  # each side's units by HP, physical and magical Defense, lowest first (Scripts/Ranks.gd: AI._herd_plan())

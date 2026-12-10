@@ -1,0 +1,97 @@
+class_name Anxiety
+extends RefCounted
+
+# Anxiety, a behaviour modifier (the user, F184; docs/plans/w38-anxiety.md). A blow that does nothing (an immune foe, a defense it missed by a
+# wide margin) or a support spell that restores nothing to a wounded ally tests its caster's composure: a check of cha, wis and its wellbeing
+# (Wellbeing.mod()). Fail it and the unit gains unease (Unit.unease), shown as an emote. The more checks a unit has had to make and above all the
+# more it has failed, the harder the next (per_check, per_unease), so the sound-minded keep their composure a good while. Unease takes points off
+# its intelligence mod (Unit.mod(): prediction depth follows, Anticipation) and shrinks the weight of its good behaviours (damp()). Numbers:
+# Tuning/anxiety.tres. Owned by Battle (battle.anxiety), which signals `anxious`.
+
+var battle: Battle
+var rng := RandomNumberGenerator.new()  # its own stream: a worry does not shift the battle's dice
+var _seeded := false
+var _rolls: Dictionary[Unit, Check.Roll] = {}  # each caster's latest attack roll, until its skill use is over
+
+
+func _init(b: Battle) -> void:
+	battle = b
+	b.attack_rolled.connect(func(caster: Unit, _t: Unit, roll: Check.Roll): _rolls[caster] = roll)
+	b.used.connect(_on_used)
+	b.turn_changed.connect(_on_turn)
+
+
+# What a unit feels, as intelligence mod it loses.
+static func dulled(u: Unit) -> int:
+	var t := AnxietyTuning.current()
+	return mini(floori(u.unease * t.int_per_unease + 0.0001), t.int_cap)
+
+
+# The weight v of a behaviour or feeling, shrunk if it is a good one (v above 0) by the unit's unease.
+static func damp(u: Unit, v: float) -> float:
+	if v <= 0.0 or u == null or u.unease <= 0.0:
+		return v
+	var t := AnxietyTuning.current()
+	return v * maxf(1.0 - t.good_per_unease * u.unease, t.good_floor)
+
+
+# The check's rank now: the checks it has made and the unease it carries, at least 1 (rank 0 is the ladder's flat DC, not the first rung of a ranked one).
+static func rank_of(u: Unit) -> int:
+	var t := AnxietyTuning.current()
+	return maxi(roundi(u.unease_checks * t.per_check + u.unease * t.per_unease), 1)
+
+
+# The check's bonus for u: its members' mods and its wellbeing, combined.
+static func composure(u: Unit) -> int:
+	var t := AnxietyTuning.current()
+	var mods: Array = t.members.map(func(s: StringName): return u.check_mod(s, &"defensive"))
+	mods.append(Wellbeing.mod(u))
+	return Hybrid.combine(mods, Hybrid.WEAKEST if t.mode == "weakest" else Hybrid.MEAN, Callable(u, "rounded"))
+
+
+# The DC it must meet now (every member past the first eases it a rung).
+static func dc(u: Unit) -> int:
+	var t := AnxietyTuning.current()
+	return Difficulty.dc(t.difficulty, rank_of(u), t.members.size() + 1)
+
+
+# u meets something that didn't work: the composure check. Fail: its unease grows (Battle.anxious). Returns whether it kept its composure.
+func note(u: Unit) -> bool:
+	if not u.is_alive():
+		return true
+	var t := AnxietyTuning.current()
+	if not _seeded:
+		_seeded = true
+		rng.seed = hash([battle.rng.seed, &"anxiety"])
+	var won := rng.randf() < Battle.odds(u, &"", null, dc(u), {role = &"defensive", kind = Check.Kind.SAVE, bonus = composure(u)})
+	u.unease_checks += 1
+	if not won:
+		u.unease = minf(u.unease + t.gain, t.cap)
+		battle.anxious.emit(u, u.unease)
+	return won
+
+
+func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	var roll: Check.Roll = _rolls.get(caster)
+	_rolls.erase(caster)
+	if not at is Unit or not is_instance_valid(at) or not caster.is_alive():
+		return
+	var t := AnxietyTuning.current()
+	if skill.hostile and skill.attacks() and _damaging(caster, skill) and roll:
+		if (roll.hit and dealt <= 0) or (not roll.hit and -roll.margin() >= t.wide_margin):
+			note(caster)
+	elif t.heal_fails and not skill.hostile and skill.heals() and dealt >= 0 and at != caster and Faction.friends(at.faction, caster.faction) and at.hp < at.max_hp:
+		note(caster)
+
+
+static func _damaging(caster: Unit, skill: Skill) -> bool:
+	var tier := skill.tier(caster.rank(skill))
+	return tier != null and (tier.power > 0 or tier.dice != Vector2i.ZERO)
+
+
+# Each of a side's turns begins: its units' unease eases.
+func _on_turn(_was: Faction, now: Faction) -> void:
+	var t := AnxietyTuning.current()
+	for u in battle.members(now):
+		if u.unease > 0.0:
+			u.unease = maxf(u.unease - t.calm, 0.0)

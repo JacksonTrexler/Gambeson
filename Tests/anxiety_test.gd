@@ -1,0 +1,83 @@
+extends Test
+
+# Anxiety (Scripts/Anxiety.gd, Wellbeing.gd; Tuning/anxiety.tres; docs/plans/w38-anxiety.md): composure checks that get harder the more a unit has
+# had to make and above all the more it fails; unease dulls intelligence (and so prediction depth) and good behaviours; nothing is a check unless a
+# blow or a support spell did nothing.
+
+func ready() -> void:
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	var u := v(1)
+	u.intelligence = 14
+	u.charisma = 10
+	u.wisdom = 10
+	u.refresh()
+	u.hp = u.max_hp
+
+
+# The difficulty climbs with checks made, and more with failures; a sound mind (high cha, wis, wellbeing) still meets it at first.
+func test_escalating_difficulty() -> void:
+	ready()
+	var u := v(1)
+	var first := Anxiety.dc(u)
+	u.unease_checks = 4
+	var tired := Anxiety.dc(u)
+	u.unease = 3.0
+	var failing := Anxiety.dc(u)
+	ok(first < tired and tired < failing, "more checks are harder, and failed ones harder yet (%d, %d, %d)" % [first, tired, failing])
+	ok(failing - tired > tired - first, "a failure weighs more than a check made")
+	u.unease = 0.0
+	u.unease_checks = 0
+	var calm := Anxiety.composure(u)
+	u.charisma = 20
+	u.wisdom = 20
+	u.refresh()
+	ok(Anxiety.composure(u) > calm, "a sound mind brings more to the check")
+	u.hp = 1
+	var hurt := Wellbeing.mod(u)
+	u.hp = u.max_hp
+	ok(Wellbeing.mod(u) > hurt, "wellbeing: a hurt unit feels worse")
+	u.afflict(effect("strength", -2), 3)
+	ok(Wellbeing.mod(u) < Wellbeing.mod(v(3)) or Wellbeing.debuff_load(u) > 0.0, "and so does a debuffed one")
+
+
+# A blow that did nothing tests the attacker; its unease takes intelligence (so prediction depth) and the weight of its good side.
+func test_unease_dulls() -> void:
+	ready()
+	var u := v(1)
+	u.charisma = 1
+	u.wisdom = 1
+	u.refresh()
+	var depth := Anticipation.depth(u)
+	var fired := [0]
+	b.anxious.connect(func(_u: Unit, _n: float): fired[0] += 1)
+	var guard := 0
+	while u.unease < 4.0 and guard < 60:
+		b.anxiety.note(u)
+		guard += 1
+	ok(fired[0] > 0 and u.unease >= 4.0, "a poor mind fails and grows anxious (%s)" % u.unease)
+	ok(Anticipation.depth(u) < depth and u.mod(&"intelligence") < 2, "unease takes intelligence and prediction depth (%d -> %d)" % [depth, Anticipation.depth(u)])
+	ok(Anxiety.damp(u, 1.0) < 1.0 and Anxiety.damp(u, -1.0) == -1.0, "it shrinks good weights, never bad ones")
+	var was := u.unease
+	b.turn = null
+	b.turn = lancin
+	ok(u.unease < was, "its unease eases with the turns")
+	u.unease = 0.0
+	ok(Anticipation.depth(u) == depth, "calm again, it plans as before")
+	# a blow that works, or a miss by a hair, tests nothing
+	var n := u.unease_checks
+	b.used.emit(u, strike, v(3), 4)
+	ok(u.unease_checks == n, "damage dealt is no cause for anxiety")
+	var roll := Check.Roll.new()
+	roll.total = 3
+	roll.target = 3 + AnxietyTuning.current().wide_margin
+	b.attack_rolled.emit(u, v(3), roll)
+	b.used.emit(u, strike, v(3), 0)
+	ok(u.unease_checks == n + 1, "a miss by a wide margin tests it")
+	roll.total = 4
+	b.attack_rolled.emit(u, v(3), roll)
+	b.used.emit(u, strike, v(3), 0)
+	ok(u.unease_checks == n + 1, "a near miss does not")
+	roll.hit = true
+	b.attack_rolled.emit(u, v(3), roll)
+	b.used.emit(u, strike, v(3), 0)
+	ok(u.unease_checks == n + 2, "a hit that did nothing (an immune foe) does")

@@ -443,6 +443,7 @@ func _ready() -> void:
 	battle.wary_passed.connect(_on_wary)
 	battle.strained.connect(_on_strained)
 	battle.bond_shifted.connect(_on_bond_shifted)
+	battle.anxious.connect(_on_anxious)
 	sheet.ties = func(u: Unit) -> Array: return _ties(u)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
@@ -2060,6 +2061,12 @@ func _ties(u: Unit) -> Array:
 	for p: Array in battle.bonds.seen(command.leader, u):
 		out.append(Bonds.line(p[1], _name(p[0])))
 	return out
+
+
+# A unit failed its composure (Battle.anxious: Anxiety): where it is seen and the leader's senses catch such a thing (Perception.perceives), its squiggles and shake.
+func _on_anxious(u: Unit, unease: float) -> void:
+	if unit_seen(u.cell) == u and Perception.perceives(command.leader):
+		overlay.float_anxiety(u, unease)
 
 
 # A pair's bond moved a rung (Battle.bond_shifted): where the leader makes the bond out (Bonds.seen()), an emote over each of them seen.
