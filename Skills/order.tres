@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/command.gd" id="b_command"]
+
+[sub_resource type="Resource" id="Behaviour_command"]
+script = ExtResource("b_command")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Order"
+glyph = "Or"
+tags = Array[StringName]([&"specialist", &"cha"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_command")])
+hostile = false
+self_only = true
+rolls = false
+impact = &"impactful"
+costs = "high ap, low cost"

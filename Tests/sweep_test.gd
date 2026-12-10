@@ -18,6 +18,7 @@ const NOT_CAST := {
 	"beastshape": "turns into a beast its tile suits: a biome has to be staged (route_test, nature_test)",
 	"resuscitate": "only a Downed ally takes it (downed_test)",
 	"scout": "needs squads off screen (a Meadows) in the aimed direction (scout_test)",
+	"release": "it sends the fixtures it commands off the field for good (command_test casts it)",
 	"ramuts_ire": "never cast: Battle applies it as a stalled turn goes by (lure_test); applied below instead",
 }
 
@@ -136,6 +137,10 @@ func _pose(s: Skill, learn := true) -> Variant:
 		placed[v(2)] = Vector2i(5, 4)
 	if not placed.has(v(3)):
 		placed[v(3)] = Vector2i(8, 2) if on is Vector2i else Vector2i(5, 3)
+	if s.behaviours.any(func(x: Behaviour): return x.get(&"who") != null):  # a command (Behaviours/command.gd): an ally of its own to order, in its army, summoned and kept by its caster
+		placed[v(2)] = Vector2i(5, 4)
+		v(2).raised_by = u
+		v(2).keeper = u
 	stage(lancin, placed)
 	for c: Vector2i in b.layers.keys():  # what a skill laid before is gone
 		for l: Battle.Layer in b.layers[c].duplicate():

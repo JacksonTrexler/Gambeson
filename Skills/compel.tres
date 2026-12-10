@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/command.gd" id="b_command"]
+
+[sub_resource type="Resource" id="Behaviour_command"]
+script = ExtResource("b_command")
+who = "summons"
+offers = Array[StringName]([&"summon", &"army"])
+simple = true
+count_stats = Array[StringName]([&"charisma", &"intelligence"])
+
+[resource]
+script = ExtResource("1_skill")
+name = "Compel"
+glyph = "Cp"
+tags = Array[StringName]([&"magical", &"int", &"cha"])
+impact = &"impactful"
+costs = "high ap, low mana"
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_command")])
+hostile = false
+self_only = true
+rolls = false

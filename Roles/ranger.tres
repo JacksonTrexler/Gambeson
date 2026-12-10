@@ -37,6 +37,9 @@
 [ext_resource type="Resource" path="res://Trees/skirmisher.tres" id="skirmisher"]
 [ext_resource type="Resource" path="res://Skills/spy.tres" id="opt_spy"]
 [ext_resource type="Resource" path="res://Skills/surveyor.tres" id="opt_surveyor"]
+[ext_resource type="Resource" path="res://Skills/heel.tres" id="s_heel"]
+[ext_resource type="Resource" path="res://Skills/sic.tres" id="s_sic"]
+[ext_resource type="Resource" path="res://Skills/stay.tres" id="s_stay"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -118,6 +121,21 @@ script = ExtResource("8_branch")
 skill = ExtResource("s_pet")
 after = Array[ExtResource("5_skill")]([ExtResource("s_field_experience")])
 
+[sub_resource type="Resource" id="Branch_heel"]
+script = ExtResource("8_branch")
+skill = ExtResource("s_heel")
+after = Array[ExtResource("5_skill")]([ExtResource("s_pet")])
+
+[sub_resource type="Resource" id="Branch_stay"]
+script = ExtResource("8_branch")
+skill = ExtResource("s_stay")
+after = Array[ExtResource("5_skill")]([ExtResource("s_heel")])
+
+[sub_resource type="Resource" id="Branch_sic"]
+script = ExtResource("8_branch")
+skill = ExtResource("s_sic")
+after = Array[ExtResource("5_skill")]([ExtResource("s_heel")])
+
 [sub_resource type="Resource" id="Branch_field_training"]
 script = ExtResource("8_branch")
 skill = ExtResource("s_field_training")
@@ -132,7 +150,7 @@ needs = 1
 script = ExtResource("7_root")
 name = "Forester"
 tag = &"specialist"
-branches = Array[ExtResource("8_branch")]([SubResource("B_first_aid"), SubResource("B_field_experience"), SubResource("Branch_pet"), SubResource("Branch_field_training"), SubResource("Branch_wildcaller")])
+branches = Array[ExtResource("8_branch")]([SubResource("B_first_aid"), SubResource("B_field_experience"), SubResource("Branch_pet"), SubResource("Branch_heel"), SubResource("Branch_stay"), SubResource("Branch_sic"), SubResource("Branch_field_training"), SubResource("Branch_wildcaller")])
 
 [sub_resource type="Resource" id="Choice_Nature"]
 script = ExtResource("6_choice")

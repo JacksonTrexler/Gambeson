@@ -25,6 +25,7 @@
 [ext_resource type="Resource" path="res://Skills/venomous_sting.tres" id="s_venomous_sting"]
 [ext_resource type="Resource" path="res://Skills/tea_talk.tres" id="s_tea_talk"]
 [ext_resource type="Resource" path="res://Skills/trained_eye.tres" id="s_trained_eye"]
+[ext_resource type="Resource" path="res://Skills/order.tres" id="s_order"]
 
 [sub_resource type="Resource" id="Branch_synergy"]
 script = ExtResource("3_branch")
@@ -101,6 +102,12 @@ script = ExtResource("3_branch")
 skill = ExtResource("s_tactician")
 tier = 3
 
+[sub_resource type="Resource" id="Branch_order"]
+script = ExtResource("3_branch")
+skill = ExtResource("s_order")
+after = Array[ExtResource("4_skill")]([ExtResource("s_strategist")])
+tier = 4
+
 [sub_resource type="Resource" id="Branch_assault"]
 script = ExtResource("3_branch")
 skill = ExtResource("s_assault")
@@ -135,7 +142,7 @@ tier = 2
 script = ExtResource("2_root")
 name = "Specialist"
 tag = &"specialist"
-branches = Array[ExtResource("3_branch")]([SubResource("Branch_synergy"), SubResource("Branch_inquisitor"), SubResource("Branch_detective"), SubResource("Branch_evaluator"), SubResource("Branch_trained_eye"), SubResource("Branch_surveyor"), SubResource("Branch_decisive_strike"), SubResource("Branch_striking_features"), SubResource("Branch_discipline"), SubResource("Branch_strategist"), SubResource("Branch_tactician"), SubResource("Branch_assault"), SubResource("Branch_word_to_the_wise"), SubResource("Branch_agility_bracing"), SubResource("Branch_balanced_bracing"), SubResource("Branch_decisive_mastery"), SubResource("Branch_resuscitate"), SubResource("Branch_field_training"), SubResource("Branch_sting"), SubResource("Branch_venomous_sting"), SubResource("Branch_tea_talk")])
+branches = Array[ExtResource("3_branch")]([SubResource("Branch_synergy"), SubResource("Branch_inquisitor"), SubResource("Branch_detective"), SubResource("Branch_evaluator"), SubResource("Branch_trained_eye"), SubResource("Branch_surveyor"), SubResource("Branch_decisive_strike"), SubResource("Branch_striking_features"), SubResource("Branch_discipline"), SubResource("Branch_strategist"), SubResource("Branch_tactician"), SubResource("Branch_order"), SubResource("Branch_assault"), SubResource("Branch_word_to_the_wise"), SubResource("Branch_agility_bracing"), SubResource("Branch_balanced_bracing"), SubResource("Branch_decisive_mastery"), SubResource("Branch_resuscitate"), SubResource("Branch_field_training"), SubResource("Branch_sting"), SubResource("Branch_venomous_sting"), SubResource("Branch_tea_talk")])
 
 [resource]
 script = ExtResource("1_tab")

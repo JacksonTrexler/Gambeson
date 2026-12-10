@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/command.gd" id="b_command"]
+
+[sub_resource type="Resource" id="Behaviour_command"]
+script = ExtResource("b_command")
+who = "companions"
+offers = Array[StringName]([&"haunt"])
+count_stats = Array[StringName]([])
+weight_per_rank = 0.15
+weight_stats = Array[StringName]([&"wisdom", &"charisma", &"strength"])
+weight_per_mod = 0.1
+species_factor = 0.9
+
+[resource]
+script = ExtResource("1_skill")
+name = "Sic"
+ai = true
+glyph = "Sc"
+tags = Array[StringName]([&"specialist", &"nature", &"wis"])
+costs = "low ap, no cost"
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_command")])
+hostile = false
+self_only = true
+rolls = false

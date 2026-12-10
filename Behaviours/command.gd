@@ -215,6 +215,10 @@ func apply(c: Cast) -> void:
 func terms(t: SkillTerms) -> void:
 	t.add(&"rank_range", "units commanded")
 	t.add(&"rank_impact", "the weight of its order")
+	if not count_stats.is_empty():
+		t.add(&"stat_range", "units commanded")
+	if not weight_stats.is_empty():
+		t.add(&"stat_impact", "the weight of its order")
 
 
 func describe(rank: int) -> String:
@@ -243,4 +247,7 @@ func _say(c: Cast) -> String:
 		line += "; a Mission, Haunt or the like needs a foe, picked or the nearest"
 	if unease_per_rank > 0.0:
 		line += ". They grow uneasy"
+	line += ". Its weight grows with rank"
+	if not weight_stats.is_empty():
+		line += " and with %s" % " and ".join(weight_stats.map(func(s: StringName) -> String: return c.mod_text(s)))
 	return line + "."
