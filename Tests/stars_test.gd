@@ -202,7 +202,7 @@ func test_hunts() -> void:
 	v(1).wrongs.clear()
 	# The Princess is vindictive against astral units not of her side: a Starman, though a villager is nearer; not an ally of hers
 	var pr := AI.reads_from({v(1): b.read(p, v(1)), s: b.read(p, s)})
-	ok(p.tempered(&"vindictive") and AI._grudge(p, s, pr[s]) == AI.GRUDGED and AI._grudge(p, v(1), pr[v(1)]) == 0.0, "the Princess holds a grudge on the Starman, none on the villager")
+	ok(p.tempered(&"vindictive") and AI._grudge(p, s, pr[s]) == Social.weigh(p, &"vindictive", AI.GRUDGED) and AI._grudge(p, v(1), pr[v(1)]) == 0.0, "the Princess holds a grudge on the Starman, none on the villager")
 	s.faction = stellar
 	ok(AI._grudge(p, s, b.read(p, s)) == 0.0, "...none on an astral unit of her own side")
 	s.faction = starmen

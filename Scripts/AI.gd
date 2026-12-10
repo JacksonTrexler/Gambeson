@@ -129,6 +129,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 		return log
 	var herd := {}
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
+	u.remove_meta(&"heroics")
 	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
 	if posture == &"" and _calm(b, u):
 		_drill(b, u, log)
@@ -154,6 +155,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		var guess := _intent(b, u, reads)
 		if not guess.is_empty():
 			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
+		if u.mod(&"intelligence") > 0 and Anticipation.depth(u) > 0:
+			u.set_meta(&"heroics", Social.heroics(u, Social.success(u, Anticipation.foes(b, u, reads))))  # a clever unit's heroics shrink as it reads the odds down
 	if b.held_by(u):
 		_escape(b, u, log)
 	if u.dbno:  # Downed and fighting on (Enmity): what's left of it goes into blows
@@ -1157,13 +1160,13 @@ static func _intent(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictio
 		if follow:
 			var aim := _intent_of(to, reads)
 			if aim:
-				out[aim] = Bio.param(u.bio, &"sycophant", &"want", tune.sycophant_want)
+				out[aim] = Bio.param(u.bio, &"sycophant", &"want", tune.sycophant_want) * SocialTuning.current().trust  # it over-trusts its leader
 		if oppose:
 			var aim := _intent_of(to, reads, true)
 			if aim:
-				out[aim] = out.get(aim, 0.0) + Bio.param(u.bio, &"defiant", &"want", tune.defiant_want)
+				out[aim] = out.get(aim, 0.0) + Social.weigh(u, &"defiant", Bio.param(u.bio, &"defiant", &"want", tune.defiant_want))
 	if oppose:
-		var want := Bio.param(u.bio, &"defiant", &"want", tune.defiant_want)
+		var want := Social.weigh(u, &"defiant", Bio.param(u.bio, &"defiant", &"want", tune.defiant_want))
 		for e: Unit in reads:
 			if not (e.is_alive() and _foe(u, reads[e])) or not reads.keys().any(func(o: Unit) -> bool: return o != e and o.follows == e and o.is_alive() and _foe(u, reads[o])):
 				continue
@@ -1190,7 +1193,7 @@ static func _grudge(u: Unit, t: Unit, r: Read) -> float:
 		if Faction.friends(u.faction, f):
 			n += t.wrongs[f]
 	var bio := u.bio
-	return Bio.param(bio, &"vindictive", &"grudge", GRUDGE) * mini(n, roundi(Bio.param(bio, &"vindictive", &"grudges", GRUDGES))) + (Bio.param(bio, &"vindictive", &"grudged", GRUDGED) if u.bio and not Faction.friends(u.faction, t.faction) and Bio.names(u.bio.grudges, r) else 0.0)
+	return Social.weigh(u, &"vindictive", Bio.param(bio, &"vindictive", &"grudge", GRUDGE) * mini(n, roundi(Bio.param(bio, &"vindictive", &"grudges", GRUDGES))) + (Bio.param(bio, &"vindictive", &"grudged", GRUDGED) if u.bio and not Faction.friends(u.faction, t.faction) and Bio.names(u.bio.grudges, r) else 0.0))
 
 
 # A compliant unit's want of t: ORDERED if t is whom its leader (Unit.follows) is after - its aim, what it last went for (meta `aim`, set by
@@ -1203,7 +1206,7 @@ static func _orders(u: Unit, t: Unit) -> float:
 	if not (u.tempered(&"compliant") or u.tempered(&"coordinated") or u.tempered(&"loyal")) or l == null or t == l:
 		return 0.0
 	var obeys: StringName = &"loyal" if u.tempered(&"loyal") else (&"coordinated" if u.tempered(&"coordinated") else &"compliant")
-	var ordered := Bio.param(u.bio, obeys, &"orders", ORDERED)  # rank-scaled (F157)
+	var ordered := Social.weigh(u, obeys, Bio.param(u.bio, obeys, &"orders", ORDERED))  # rank-scaled (F157), by its emotional intelligence (Social)
 	if (u.tempered(&"coordinated") or u.tempered(&"loyal")) and not Faction.friends(u.faction, t.faction) \
 			and (t.last_hit_by == l or (u.tempered(&"loyal") and t == l.last_hit_by)):
 		return ordered
@@ -1260,7 +1263,7 @@ static func _hungry(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, v: float) ->
 
 # A power hungry unit's appetite for t (read as r): HUNGER times the share of its bar t holds (_fill()). 0 for any other temper.
 static func _hunger(u: Unit, t: Unit, r: Read) -> float:
-	return Bio.param(u.bio, &"power_hungry", &"hunger", HUNGER) * _fill(t, r)[1] if u.tempered(&"power_hungry") and _dares(u, r) else 0.0
+	return Social.weigh(u, &"power_hungry", Bio.param(u.bio, &"power_hungry", &"hunger", HUNGER) * _fill(t, r)[1]) if u.tempered(&"power_hungry") and _dares(u, r) else 0.0
 
 
 # Whether a power hungry unit dares steal from the unit it reads as r - harassment, not worth dying over: it is confident (its BST +
@@ -1522,7 +1525,7 @@ static func _soft(u: Unit, s: Skill) -> bool:
 static func _smitten(u: Unit, s: Skill, r: Read, v: float) -> float:
 	if not _fancies(u, r):
 		return v
-	return v + Bio.param(u.bio, &"flirty", &"smitten", SMITTEN) if _soft(u, s) else v * 0.5
+	return v + Social.weigh(u, &"flirty", Bio.param(u.bio, &"flirty", &"smitten", SMITTEN)) if _soft(u, s) else v * 0.5
 
 
 static func _hate(r: Read) -> float:
@@ -2526,7 +2529,7 @@ static func _targeting(u: Unit, reads: Dictionary[Unit, Read], from: Array = [],
 				far += Vector2(c).distance_to(Vector2(reads[t].cell))
 			far /= from.size()
 		var v: float = -far - _hate(reads[t]) + _hunted(u, t, reads[t]) \
-				+ STRONG * lv * _leaning(u) - (LAST if t.dbno != null and t.stopped() else 0.0)
+				+ STRONG * lv * _leaning(u) * _heroics(u) - (LAST if t.dbno != null and t.stopped() else 0.0)
 		if worst:  # the one it would want least (a helpless foe is no one's last pick)
 			if t.dbno != null and t.stopped():
 				continue
@@ -2535,6 +2538,11 @@ static func _targeting(u: Unit, reads: Dictionary[Unit, Read], from: Array = [],
 			best = t
 			best_score = v
 	return best
+
+
+# The share of its heroic (brave, aggressive: Social, SocialTuning.tags) pull u keeps this turn (meta heroics: Social.heroics(), set in _full()), 1 otherwise.
+static func _heroics(u: Unit) -> float:
+	return u.get_meta(&"heroics", 1.0) if Social.tagged(u.temper(), &"heroic") else 1.0
 
 
 # Which way u leans between the strongest foe (+1) and the weakest (-1): its strategy, else its temper -
@@ -2574,7 +2582,7 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 		var price := {&"wary": true}  # it weighs what it only suspects, too
 		b.route(u, c, b.line(u.cell, c, u.luck, u), price)
 		var away := Vector2(u.cell).distance_to(Vector2(c))
-		var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0) + Anticipation.replies(u, c, known)
+		var v: float = price.cost + (away - maxf(absf(c.x - u.cell.x), absf(c.y - u.cell.y))) + (0.5 if dx and dy else 0.0) - FLANKING * _opening(t, c) + DREAD * _dread(stunners, c) + (STRUCK * _struck(b, u, c, strikers) if not strikers.is_empty() else 0.0) + (Memories.pull(u, c, toward) if toward != 0 else 0.0) + Anticipation.replies(u, c, known) * _waived(u, t)
 		for o: Unit in reads:
 			var ro: Read = reads[o]
 			if ro.attitude(u) == &"avoid" and ro.located() and Command.tiles(ro.cell, c) <= 1 and u.temper() not in BOLD:
@@ -2585,6 +2593,11 @@ static func _approach(b: Battle, u: Unit, t: Unit, reads: Dictionary[Unit, Read]
 	Unit.end_read()
 	b.rng.state = state
 	return best
+
+
+# The share of its planner's read of the danger u heeds on a tile beside t: a Sycophant waves off most of it for the foe it guesses its leader wants (Social).
+static func _waived(u: Unit, t: Unit) -> float:
+	return 1.0 - SocialTuning.current().waive if u.tempered(&"sycophant") and _intended(u, t) > 0.0 else 1.0
 
 
 # The free tile beside `at` nearest u (`at` itself with none): a heading, unpriced (_approach() far off, _herd()).
