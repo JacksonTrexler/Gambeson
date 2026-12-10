@@ -2661,7 +2661,7 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 	var close := Command.tiles(o.cell, t.cell) <= o.mod(&"wisdom") - lie
 	if edge >= 0 and ProjectionSpell.of(self, t) != null:
 		edge = maxi(edge, IllusionTuning.current().vibe_edge)  # a projection and its caster give it away to a keen eye: a vibe
-	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = [&"inquire"], their_tags = []})
+	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = [&"inquire"] + t.tags, their_tags = []})
 	if vs.won:
 		if lie > 0 and o.faction != t.faction:
 			Memories.learn(o, t)  # a trick seen through: a lesson, kept once it rests
@@ -3265,7 +3265,7 @@ func investigate(u: Unit, skill: Skill, eyes: Array[Unit], against: int) -> void
 	for o in eyes:
 		o.animate(&"investigating")
 		var close := is_close(o, u, skill)
-		var look := check(o, &"wisdom", null, against, {edge = 1 if close else 0, tags = [&"inquire"]})  # against the hider's roll, spent
+		var look := check(o, &"wisdom", null, against, {edge = 1 if close else 0, tags = [&"inquire"] + u.tags})  # (u's tags too: an aficionado of what u is looks harder, Unit.familiar_with())  # against the hider's roll, spent
 		var total := look.mine.total
 		if look.won:
 			for e in skill.effects:
@@ -3295,7 +3295,7 @@ static func seen_odds(caster: Unit, skill: Skill, target: Unit, eyes: Array[Unit
 	for f in Check.totals(guise(caster, skill, target, ri, hiding and b != null and b.covered(target.cell))):
 		var unseen := 1.0
 		for o in eyes:
-			unseen *= 1.0 - odds(o, &"wisdom", null, f[0], {edge = 1 if is_close(o, target, skill) else 0, tags = [&"inquire"]})
+			unseen *= 1.0 - odds(o, &"wisdom", null, f[0], {edge = 1 if is_close(o, target, skill) else 0, tags = [&"inquire"] + target.tags})
 		p += f[1] * (1.0 - unseen)
 	return p
 

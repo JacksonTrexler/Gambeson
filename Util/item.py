@@ -292,7 +292,7 @@ def problems():
             path = ext.get(i) or ""
             if not path.startswith("res://Items/") or not exists(path[len("res://"):]):
                 out.append("%s: %s isn't an item in Items/" % (p, path or i))
-        if not ids:
+        if not ids and not (res["props"].get("tomes") and res["props"].get("tome")):  # a Skill Tome table: `tomes` skills and the `tome` template
             out.append("%s: drops nothing (no items)" % p)
         n = len(re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"^Array\[float\]", "", res["props"].get("weights", ""))))
         if n > len(ids):

@@ -1412,7 +1412,30 @@ func traits() -> Array[Skill]:
 	for x in slots:
 		if x.rank > 0 and slot_cost(x.skill) == 0 and not x.skill.is_equipment():  # equipment (Armor) isn't listed: it is what an item does
 			out.append(x.skill)
-	return out
+	var ordered: Array[Skill] = []  # a weapon tome's skills lead, a trinket tome's trail, the rest keep their order between
+	for side in [-1, 0, 1]:
+		ordered.append_array(out.filter(func(s: Skill): return tome_place(s) == side))
+	return ordered
+
+
+# Where a skill of a Skill Tome sits among what takes no slot (F189: "As a weapon: it's the leftmost skill. As trinket: rightmost (barring
+# pillar skills / low prio)"): -1 a weapon tome's, the far end 1 a trinket tome's, 0 anything else. Pillars hold the hotbar's last sure
+# slots and always-on passives (low priority) the bar's bottom, so neither is displaced: a tome's skill is a free lend and goes past the bar.
+func tome_place(s: Skill) -> int:
+	var w := wielding()
+	if w and &"tome" in w.tags and s in w.skills:
+		return -1
+	if trinket and &"tome" in trinket.tags and s in trinket.skills:
+		return 1 if not (s.passive and not s.toggle) else 0
+	return 0
+
+
+# The tome whose skill s is (a weapon's or trinket's), if it lends it.
+func tome_of(s: Skill) -> Item:
+	for it: Item in [wielding(), trinket]:
+		if it and &"tome" in it.tags and s in it.skills:
+			return it
+	return null
 
 
 # Whether its traits are suppressed now: a no_traits status is on it (Effects/traits_suppressed.tres). Read from
@@ -5150,8 +5173,8 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 # have their say first (disabling: Coyote Scepter lengthens it); while it postpones (the postpone stat:
 # Coyote Charm) the disabling is held, not counting down, and lands as that ends (release()).
 func disable(s: Skill, turns: int, curse := false, by: Unit = null, src: Skill = null) -> void:
-	if slot_cost(s) == 0:
-		return  # what it is can't be switched off (Starkind); only traits_suppressed() does
+	if slot_cost(s) == 0 and tome_of(s) == null:
+		return  # what it is can't be switched off (Starkind); only traits_suppressed() does. A tome's skill can (disable_order())
 	var d := {skills = pillars() if s.pillar() else [s] as Array[Skill], turns = turns, curse = curse, by = by}
 	disabling.emit(self, d)
 	for x: Skill in d.skills:
@@ -5201,7 +5224,9 @@ func pillars() -> Array[Skill]:
 # Its skills in the slots a disabling skill reaches, right to left, a slot at a time (each an
 # Array[Skill]): its pillar skills first, as one - they sit in its last sure slots; Foundations (a kind
 # of pillar: Generalist) sit rank / 2 slots further in, unless plain pillars go first and take them along - then
-# what's on its hotbar from the last slot back (always-on passives fill it from the bottom). Skills it hasn't
+# what's on its hotbar from the last slot back (always-on passives fill it from the bottom). Rule (F189: "anything that imposes a
+# condition as a punishment has high priority over anything elective unless very specific: pillar skills get disabled first"): pillars,
+# then the always-on passives (what the build imposes), then the elective, right to left, with a Skill Tome's skills at the ends it sits at. Skills it hasn't
 # equipped don't work, so aren't reached; skills already disabled are skipped.
 func disable_order() -> Array[Array]:
 	var out: Array[Array] = []
@@ -5209,7 +5234,7 @@ func disable_order() -> Array[Array]:
 	var group := func(list: Array[Skill]) -> void:
 		var fresh: Array[Skill] = []
 		for s in list:
-			if s and slot_cost(s) > 0 and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
+			if s and (slot_cost(s) > 0 or tome_of(s) != null) and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
 				seen[s] = true
 				fresh.append(s)
 		if not fresh.is_empty():
@@ -5223,7 +5248,19 @@ func disable_order() -> Array[Array]:
 	var rest: Array[Skill] = []
 	for i in range(hotbar.size() - 1, -1, -1):
 		rest.append(hotbar[i])
-	for s in rest:
+	var imposed := rest.filter(func(s: Skill): return s and s.passive and not s.toggle)  # a condition on the build, not a choice: before the elective
+	var elective := rest.filter(func(s: Skill): return not (s and s.passive and not s.toggle))
+	var tomes: Array[Skill] = []  # a Skill Tome's skills sit past the bar: a weapon's as its leftmost (last reached), a trinket's as its rightmost (first)
+	tomes.assign(traits().filter(func(s: Skill): return tome_of(s) != null))
+	for s in imposed:
+		group.call([s] as Array[Skill])
+	for s in tomes.filter(func(x: Skill): return tome_place(x) == 0):
+		group.call([s] as Array[Skill])  # (a tome's always-on passive)
+	for s in tomes.filter(func(x: Skill): return tome_place(x) > 0):
+		group.call([s] as Array[Skill])
+	for s in elective:
+		group.call([s] as Array[Skill])
+	for s in tomes.filter(func(x: Skill): return tome_place(x) < 0):
 		group.call([s] as Array[Skill])
 	var deep: Array[Skill] = []
 	if foundations_only:
@@ -5841,6 +5878,17 @@ func information(lead: StringName = &"") -> float:
 	var level := maxf(0.0, base + stat(&"information"))
 	var fog := stat(&"information", [&"brainfog"]) - stat(&"information")  # Brainfog's: it can't take it below emote-reading
 	return level if fog >= 0.0 else maxf(level + fog, minf(level, float(Difficulty.ability_at(Perception.EMOTE_LEVEL))))
+
+
+# Whether it is an aficionado of t (F189): a working skill tagged `aficionado` whose effects name a tag t carries (the skill's
+# subject: Demon Aficionado's are tagged demon). It reads what t has - skills and stats - once it sees t at all (Perception.unit()),
+# and its size-up (recon) and investigation checks on t go up by the same effects (Perception.sizing(), Battle.doubt()).
+func familiar_with(t: Unit) -> bool:
+	var q := Tags.expand(t.tags)
+	for x in on_passives:
+		if &"aficionado" in x.skill.tags and x.skill.effects.any(func(e: Effect): return e.tags.any(func(g: StringName): return g in q)):
+			return true
+	return false
 
 
 # Whether a viewer reads which way a unit faces: wisdom at HEADING_SIGHT.

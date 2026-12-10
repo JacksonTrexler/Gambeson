@@ -66,6 +66,17 @@ extends Resource
 @export var charts: Array[StringName] = []  # the categories it adds rank to (Knowledge.CATEGORIES: drops, monsters, mechanics, secrets); empty: not one
 @export var place := ""  # the place it is of (a Dungeon key, Knowledge.place_of()); empty: the place it's used in. One item, any place: a drop is a copy with this set (Knowledge.chart())
 
+# A Skill Tome (F189: "May be used as a Trinket or weapon, allowing unit to use skill without slotting it or learning it at equipment
+# rank"): any skill as an item. One template (Items/skill_tome.tres) with the skill and the slot as parameters: this copy lends `skill`
+# free, at the tome's rank (skills, Unit.granted()), worn as a weapon or a trinket.
+static func tome(base: Item, skill: Skill, as_slot := "trinket") -> Item:
+	var it: Item = base.duplicate()
+	it.skills = [skill] as Array[Skill]
+	it.slot = as_slot
+	it.name = "%s: %s" % [base.name, skill.title()]
+	return it
+
+
 const ICONS := "res://Icons/Items/"  # <item file>.png each: icon()
 static var _icons := {}
 
@@ -362,8 +373,14 @@ func icon() -> Texture2D:
 		id = name.to_lower().replace("'", "").replace(" ", "_")
 	if id not in _icons:
 		var p := ICONS + id + ".png"
-		_icons[id] = load(p) if ResourceLoader.exists(p) else null
+		_icons[id] = load(p) if ResourceLoader.exists(p) else (icon_of(&"skill_tome") if &"tome" in tags and id != "skill_tome" else null)
 	return _icons[id]
+
+
+# The icon file of the item `id` (a copy of a template wears its template's).
+static func icon_of(id: StringName) -> Texture2D:
+	var p := ICONS + String(id) + ".png"
+	return load(p) if ResourceLoader.exists(p) else null
 
 
 # Its trim drawn as a little banner (placeholder art): a pole at `at`, a swallowtail of `cloth` edged in

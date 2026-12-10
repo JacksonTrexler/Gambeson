@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/binding_golem.tscn" id="4_binding"]
 [ext_resource type="PackedScene" path="res://Scenes/index_colossus.tscn" id="5_colossus"]
 [ext_resource type="PackedScene" path="res://Scenes/crazed_scholar.tscn" id="6_scholar"]
+[ext_resource type="PackedScene" path="res://Scenes/demonologist.tscn" id="30_patron"]
+[ext_resource type="Resource" path="res://Loot/demonologist.tres" id="31_patron_loot"]
 [ext_resource type="PackedScene" path="res://Scenes/golem_statue.tscn" id="7_statue"]
 [ext_resource type="Resource" path="res://Loot/librarium_shelf.tres" id="8_shelf"]
 [ext_resource type="Resource" path="res://Loot/librarium_vault.tres" id="9_vault"]
@@ -26,6 +28,8 @@
 script = ExtResource("1_t")
 golems = Array[PackedScene]([ExtResource("2_paper"), ExtResource("3_ink"), ExtResource("4_binding"), ExtResource("5_colossus")])
 scholar = ExtResource("6_scholar")
+patron = ExtResource("30_patron")
+patron_loot = ExtResource("31_patron_loot")
 statue = ExtResource("7_statue")
 shelf_loot = ExtResource("8_shelf")
 vault_loot = ExtResource("9_vault")

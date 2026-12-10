@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Loot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Loot.gd" id="1_loot"]
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="5_skill"]
+[ext_resource type="Resource" path="res://Items/skill_tome.tres" id="2_tome"]
+[ext_resource type="Resource" path="res://Skills/summon_demon.tres" id="3_summon"]
+[ext_resource type="Resource" path="res://Skills/open_meadow_portal.tres" id="4_portal"]
+
+[resource]
+script = ExtResource("1_loot")
+chance = 0.08
+tomes = Array[ExtResource("5_skill")]([ExtResource("3_summon"), ExtResource("4_portal")])
+tome = ExtResource("2_tome")

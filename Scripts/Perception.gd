@@ -177,6 +177,10 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 		r.level = t.lv()
 	if shown.call(3, 2):
 		r.skills = t.kit
+	elif o != t and r.net >= 0 and o.familiar_with(t):  # an aficionado of what t is knows its kit and stats on sight (Unit.familiar_with())
+		r.skills = t.kit
+		if r.stats.is_empty():
+			r.stats = t.core_stats()
 	if o != t and o.faction == t.faction and r.net >= 0:
 		r.kit = t.kit
 	if shown.call(3, 99):

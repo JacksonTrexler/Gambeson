@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/summon_per_rank.gd" id="b_summon_per_rank"]
+
+[ext_resource type="PackedScene" path="res://Scenes/meadows_dog.tscn" id="u_dog"]
+
+[sub_resource type="Resource" id="Behaviour_summon_per_rank"]
+script = ExtResource("b_summon_per_rank")
+scene = ExtResource("u_dog")
+per_rank = 1
+
+[resource]
+script = ExtResource("1_skill")
+name = "Summon Demon"
+ai = true
+tags = Array[StringName]([&"magical", &"dark", &"int", &"summon"])
+costs = "even"
+radius = 6.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_summon_per_rank")])
+hostile = false
