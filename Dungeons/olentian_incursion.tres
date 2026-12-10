@@ -1,9 +1,13 @@
 [gd_resource type="Resource" script_class="Dungeon" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Dungeon.gd" id="1_dungeon"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="9_item"]
 [ext_resource type="PackedScene" path="res://Scenes/olent_warden.tscn" id="2_warden"]
 [ext_resource type="PackedScene" path="res://Scenes/olent_knight.tscn" id="3_knight"]
 [ext_resource type="PackedScene" path="res://Scenes/olent_mage.tscn" id="4_mage"]
+[ext_resource type="Resource" path="res://Items/brochure.tres" id="c_brochure"]
+[ext_resource type="Resource" path="res://Items/exploration_guide.tres" id="c_guide"]
+[ext_resource type="Resource" path="res://Items/atlas.tres" id="c_atlas"]
 
 [resource]
 script = ExtResource("1_dungeon")
@@ -13,3 +17,6 @@ blurb = "Platforms of stone orbit clouds of void, where no light escapes and the
 goal = "Hold against the Olent army, then reach a material portal."
 enemies = Array[PackedScene]([ExtResource("2_warden"), ExtResource("3_knight"), ExtResource("4_mage")])
 color = Color(0.45, 0.3, 0.8, 1)
+mechanics = Array[String](["The void draws the loose and the floating toward the clouds.", "No light escapes the void: it is dark everywhere beyond the platforms.", "The material portals stay dormant until the army is beaten."])
+secrets = Array[String](["The army comes in squads, and explodes into units where one sees you."])
+charts = Array[ExtResource("9_item")]([ExtResource("c_brochure"), ExtResource("c_guide"), ExtResource("c_atlas")])

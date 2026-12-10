@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://Terrain/reeds.tres" id="reeds"]
 [ext_resource type="Resource" path="res://Terrain/trap.tres" id="trap"]
 [ext_resource type="Resource" path="res://Terrain/wet_rock.tres" id="wet_rock"]
+[ext_resource type="Resource" path="res://Terrain/shelf.tres" id="shelf"]
 
 [sub_resource type="Resource" id="Locale_pond"]
 script = ExtResource("l")
@@ -115,6 +116,30 @@ locale = SubResource("Locale_danger")
 terrain = ExtResource("trap")
 share = 0.2
 
+[sub_resource type="Resource" id="Locale_pillared"]
+script = ExtResource("l")
+name = "Pillared Hall ??"
+tags = Array[StringName]([&"atrium", &"pillared"])
+rows = PackedStringArray("#   #", "     ", "     ", "     ", "#   #")
+key = Dictionary[String, ExtResource("ts")]({"#": ExtResource("shelf")})
+
+[sub_resource type="Resource" id="Locale_stacked"]
+script = ExtResource("l")
+name = "Stacks ??"
+tags = Array[StringName]([&"atrium", &"stacked"])
+rows = PackedStringArray("     ", " ### ", "     ", " ### ", "     ")
+key = Dictionary[String, ExtResource("ts")]({"#": ExtResource("shelf")})
+
+[sub_resource type="Resource" id="Piece_pillared"]
+script = ExtResource("p")
+tags = Array[StringName]([&"pillared"])
+locale = SubResource("Locale_pillared")
+
+[sub_resource type="Resource" id="Piece_stacked"]
+script = ExtResource("p")
+tags = Array[StringName]([&"stacked"])
+locale = SubResource("Locale_stacked")
+
 [resource]
 script = ExtResource("t")
-pieces = Array[ExtResource("p")]([SubResource("Piece_pond"), SubResource("Piece_ruin"), SubResource("Piece_shrine"), SubResource("Piece_islet"), SubResource("Piece_rough"), SubResource("Piece_brambles"), SubResource("Piece_reeds"), SubResource("Piece_traps"), SubResource("Piece_poi"), SubResource("Piece_danger")])
+pieces = Array[ExtResource("p")]([SubResource("Piece_pond"), SubResource("Piece_ruin"), SubResource("Piece_shrine"), SubResource("Piece_islet"), SubResource("Piece_rough"), SubResource("Piece_brambles"), SubResource("Piece_reeds"), SubResource("Piece_traps"), SubResource("Piece_poi"), SubResource("Piece_danger"), SubResource("Piece_pillared"), SubResource("Piece_stacked")])

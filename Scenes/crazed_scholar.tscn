@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/librarium.tres" id="2_librarium"]
+[ext_resource type="Resource" path="res://Roles/mage.tres" id="3_mage"]
+[ext_resource type="Texture2D" path="res://Units/Sorcerer.png" id="4_sorcerer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/energy_missile.tres" id="6_energy_missile"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/hex.tres" id="8_hex"]
+
+[sub_resource type="Resource" id="Bio_crazed_scholar"]
+script = ExtResource("5_bio")
+behaviour = &"timid"
+appearance = "Caster"
+adjectives = Array[String](["Frenzied", "Ink-stained"])
+
+[sub_resource type="Resource" id="Slot_energy_missile"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_energy_missile")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_hex"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_hex")
+rank = 1
+
+[node name="Crazed Scholar" instance=ExtResource("1_unit")]
+nick = "Crazed Scholar ??"
+faction = ExtResource("2_librarium")
+role = ExtResource("3_mage")
+level = 4
+look = ExtResource("4_sorcerer")
+tags = Array[StringName]([&"monster", &"scholar"])
+vibe = "Muttering"
+bio = SubResource("Bio_crazed_scholar")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_energy_missile"), SubResource("Slot_hex")])
+max_hp = 14
+intelligence = 15
+wisdom = 7

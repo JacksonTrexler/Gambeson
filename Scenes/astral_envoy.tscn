@@ -26,16 +26,8 @@
 [ext_resource type="Resource" path="res://Roles/bard.tres" id="r_bard"]
 [ext_resource type="Resource" path="res://Roles/warlock.tres" id="r_warlock"]
 [ext_resource type="Resource" path="res://Roles/cleric.tres" id="r_cleric"]
-[ext_resource type="Resource" path="res://Factions/olent.tres" id="f_olent"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_knight.tscn" id="u_olent_knight"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_shieldbearer.tscn" id="u_olent_shieldbearer"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_spearman.tscn" id="u_olent_spearman"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_archer.tscn" id="u_olent_archer"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_mage.tscn" id="u_olent_mage"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_floater.tscn" id="u_olent_floater"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_scout.tscn" id="u_olent_scout"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_brute.tscn" id="u_olent_brute"]
-[ext_resource type="PackedScene" path="res://Scenes/olent_jelly.tscn" id="u_olent_jelly"]
+[ext_resource type="Resource" path="res://Armies/olent_vanguard.tres" id="a_vanguard"]
+[ext_resource type="Script" path="res://Scripts/ArmyCamp.gd" id="a_camp"]
 [ext_resource type="Script" path="res://Scripts/Locale.gd" id="l_locale"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas_placeholder"]
@@ -131,38 +123,9 @@ faction = ExtResource("16_starmen")
 cell = Vector2i(13, 9)
 faction = ExtResource("16_starmen")
 
-[node name="OlentKnight" parent="Battle/Units" instance=ExtResource("u_olent_knight")]
-cell = Vector2i(5, 4)
-faction = ExtResource("f_olent")
-
-[node name="OlentShieldbearer" parent="Battle/Units" instance=ExtResource("u_olent_shieldbearer")]
-cell = Vector2i(5, 5)
-faction = ExtResource("f_olent")
-
-[node name="OlentSpearman" parent="Battle/Units" instance=ExtResource("u_olent_spearman")]
-cell = Vector2i(6, 4)
-faction = ExtResource("f_olent")
-
-[node name="OlentArcher" parent="Battle/Units" instance=ExtResource("u_olent_archer")]
-cell = Vector2i(6, 5)
-faction = ExtResource("f_olent")
-
-[node name="OlentMage" parent="Battle/Units" instance=ExtResource("u_olent_mage")]
-cell = Vector2i(6, 6)
-faction = ExtResource("f_olent")
-
-[node name="OlentFloater" parent="Battle/Units" instance=ExtResource("u_olent_floater")]
-cell = Vector2i(7, 3)
-faction = ExtResource("f_olent")
-
-[node name="OlentScout" parent="Battle/Units" instance=ExtResource("u_olent_scout")]
-cell = Vector2i(9, 5)
-faction = ExtResource("f_olent")
-
-[node name="OlentBrute" parent="Battle/Units" instance=ExtResource("u_olent_brute")]
-cell = Vector2i(7, 7)
-faction = ExtResource("f_olent")
-
-[node name="OlentJelly" parent="Battle/Units" instance=ExtResource("u_olent_jelly")]
-cell = Vector2i(4, 6)
-faction = ExtResource("f_olent")
+[node name="Camp" type="Node" parent="Battle"]
+script = ExtResource("a_camp")
+army = ExtResource("a_vanguard")
+spots = Array[Vector2i]([Vector2i(5, 4), Vector2i(7, 6), Vector2i(8, 3)])
+at = Vector2i(6, 5)
+key = &"envoy"

@@ -282,10 +282,18 @@ func open_menu(d: Dungeon) -> void:
 	col.add_child(scroll)
 	_para(body, d.blurb)
 	_para(body, d.goal_at(at), "Goal")
-	var enemies := d.enemy_lines()
-	_para(body, "\n".join(enemies), "Enemies (up to your party x %s at once)" % Skill.num(at), "Enemies")
-	var rewards := d.rewards_at(at).map(func(it: Item): return it.name)
+	_know(body, d, &"monsters", "Monsters (up to your party x %s at once)" % Skill.num(at))
+	_know(body, d, &"drops", "Drops")
+	_know(body, d, &"mechanics", "Mechanics")
+	_know(body, d, &"secrets", "Secrets")
+	var rewards := d.rewards_at(at).map(func(it: Item): return it.name if Knowledge.known(d.key(), &"drops", it.name, d.entries(&"drops").find(it.name)) else Knowledge.unknown())
 	_para(body, ", ".join(rewards) if rewards else "Nothing at this floor", "Rewards for winning", "Rewards")
+	for it in Game.stash.filter(func(x: Item) -> bool: return not x.charts.is_empty() and (x.place == "" or x.place == d.key())):
+		var read := Button.new()
+		read.name = "Read"
+		read.text = "Read %s" % it.title()
+		read.pressed.connect(_read.bind(it, d))
+		col.add_child(read)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var go := Button.new()
@@ -303,6 +311,58 @@ func open_menu(d: Dungeon) -> void:
 	menu = centre
 	_root.add_child(centre)
 	go.grab_focus.call_deferred()
+
+
+# One Knowledge category of d's, an entry to a line: what's known as it reads (a monster with its sprite, name and skills), the rest as silhouettes
+# or "???" (Scripts/Knowledge.gd).
+func _know(body: VBoxContainer, d: Dungeon, cat: StringName, heading: String) -> void:
+	var all := d.entries(cat)
+	if all.is_empty():
+		return
+	var h := Label.new()
+	h.text = "%s · %s" % [heading, "rank %d" % Knowledge.rank(d.key(), cat) if Knowledge.rank(d.key(), cat) > 0 else "unexplored"]
+	h.add_theme_color_override(&"font_color", Color("#e8c547"))
+	body.add_child(h)
+	var tune := KnowledgeTuning.current()
+	for i in all.size():
+		var row := HBoxContainer.new()
+		row.name = "%s%d" % [String(cat).capitalize(), i]
+		var seen := Knowledge.known(d.key(), cat, all[i], i)
+		var text := tune.unknown
+		var sprite: Texture2D = null
+		if cat == &"monsters":
+			var scene := d.enemy_scene(all[i])
+			var u: Unit = scene.instantiate()
+			sprite = u.look if u.look else (u.role.look if u.role else null)
+			u.free()
+			if seen:
+				text = d.enemy_line(scene)
+		elif seen:
+			text = all[i]
+		if cat == &"monsters":
+			var pic := TextureRect.new()
+			pic.texture = sprite
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.custom_minimum_size = Vector2(20, 20)
+			pic.modulate = Color.WHITE if seen else tune.silhouette
+			row.add_child(pic)
+		var l := Label.new()
+		l.name = "Line"
+		l.text = text
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 320
+		l.add_theme_color_override(&"font_color", Color.WHITE if seen else Color("#7d8290"))
+		row.add_child(l)
+		body.add_child(row)
+
+
+# Reads chart `it` for d's place from the stash, and shows the menu again with what it told.
+func _read(it: Item, d: Dungeon) -> void:
+	if Knowledge.use_chart(it, d.key()):
+		Game.stash.erase(it)
+		Save.save()
+		open_menu(d)
 
 
 func _para(col: VBoxContainer, text: String, heading := "", key := "") -> void:

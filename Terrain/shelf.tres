@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Terrain" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Texture2D" path="res://Tiles/shelf.png" id="2_shelf"]
+
+[resource]
+script = ExtResource("1_terrain")
+name = "Shelf"
+look = ExtResource("2_shelf")
+tags = Array[StringName]([&"shelf", &"brush"])
+enter = 99

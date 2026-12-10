@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" path="res://Scenes/starman.tscn" id="2_starman"]
 [ext_resource type="Script" path="res://Scripts/Item.gd" id="3_item"]
 [ext_resource type="Resource" path="res://Items/power_star.tres" id="4_star"]
+[ext_resource type="Resource" path="res://Items/brochure.tres" id="c_brochure"]
+[ext_resource type="Resource" path="res://Items/exploration_guide.tres" id="c_guide"]
+[ext_resource type="Resource" path="res://Items/atlas.tres" id="c_atlas"]
 
 [resource]
 script = ExtResource("1_dungeon")
@@ -15,3 +18,6 @@ enemies = Array[PackedScene]([ExtResource("2_starman")])
 rewards = Array[ExtResource("3_item")]([ExtResource("4_star")])
 reward_floors = Array[float]([0.5])
 color = Color(0.4, 0.75, 1, 1)
+mechanics = Array[String](["Generators send signal across startiles and starpanes; power only reaches where the circuit is live.", "Startiles crack, then break to stardust; stardust regrows where signal reaches."])
+secrets = Array[String](["A neutral Astral Princess sometimes nests here, with a far larger horde."])
+charts = Array[ExtResource("3_item")]([ExtResource("c_brochure"), ExtResource("c_guide"), ExtResource("c_atlas")])

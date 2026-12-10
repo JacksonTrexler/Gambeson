@@ -45,6 +45,8 @@ static func pack() -> Dictionary:
 	out.roster = Game.roster
 	out.party = Game.party_now()
 	out.bonds = Game.bonds
+	if not Game.knowledge.is_empty():
+		out.knowledge = Knowledge.pack()
 	return out
 
 
@@ -107,6 +109,7 @@ static func unpack(d: Dictionary) -> void:
 	Game.bonds = {}
 	for k in (bo if bo is Dictionary else {}):
 		Game.bonds[str(k)] = float(bo[k])  # a file from before them: no bonds
+	Knowledge.unpack(d.get("knowledge"))  # a file from before it: nothing known
 
 
 # A version 1 file (no roster): its hero, with its level, XP, hearts, outfit, bar and lapses, as the roster's one entry.
@@ -130,7 +133,10 @@ static func item_out(it: Item) -> Dictionary:
 	if not path:
 		push_warning("Save: %s has no file to be saved by; it is left out" % it.name)
 		return {}
-	return {item = path, rank = it.rank, enchant = it.enchant}
+	var out := {item = path, rank = it.rank, enchant = it.enchant}
+	if it.place != "":
+		out.place = it.place
+	return out
 
 
 # The item d names, with its saved rank and enchant, or null.
@@ -144,10 +150,12 @@ static func item_in(d: Variant) -> Item:
 		return null
 	var rank := maxi(int(d.get("rank", it.rank)), 1)
 	var enchant := maxi(int(d.get("enchant", it.enchant)), 0)
-	if rank != it.rank or enchant != it.enchant:
+	var place := str(d.get("place", it.place))
+	if rank != it.rank or enchant != it.enchant or place != it.place:
 		it = it.duplicate()
 		it.rank = rank
 		it.enchant = enchant
+		it.place = place
 	return it
 
 

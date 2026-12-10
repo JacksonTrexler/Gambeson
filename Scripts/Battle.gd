@@ -7,6 +7,7 @@ signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
 signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
+signal met(by: Faction, u: Unit)  # side `by` made out foe u for the first time this battle (sighted(); Knowledge learns what it is)
 signal sprung(c: Vector2i, by: Unit)
 signal marked(c: Vector2i, u: Unit, mark: Mark)  # u triggered a mark on c (_trigger()): its effects went on
 signal toll_paid(u: Unit, hp: int)  # u lost hp walking (a per_tile effect, travel())
@@ -138,6 +139,7 @@ const ASPHYXIA: Effect = preload("res://Effects/asphyxia.tres")
 @export var spawns: Dictionary[Faction, Vector2i] = {}  # where a player's starter joins each side
 @export var rewards: Array[Item] = []  # what the player's side gets for winning (the victory screen; Game.stash)
 
+var where := ""  # the key of where this is, for what the player's side finds out (Knowledge.place_now())
 var player: Unit  # the starter made on the entry screen; null when there's none
 var spoils: Array = []  # [item, the side of whoever dropped it], as units fall (_on_died())
 var fallen: Array[Unit] = []  # down with a heart spent, getting up as the turn ends (_on_downed())
@@ -475,6 +477,9 @@ func _ready() -> void:
 				sighted(u.faction, t, t.cell)  # each side knows where the others drew up in the open
 	for u: Unit in units.values():
 		_line_up(u)
+	if player:
+		where = Knowledge.place_now(self)
+		Knowledge.watch(self, where)  # what the player's side finds out of this place (Scripts/Knowledge.gd)
 	Stats.watch(self)  # statistics (Scripts/Stats.gd): listens from here on, writes a week's bucket when the battle ends
 	if prep:
 		phase = Phase.PREP  # held there till begin()
@@ -3783,6 +3788,7 @@ func use_item(u: Unit, it: Item) -> bool:
 		return false  # (a book is read: study())
 	if not u.pay(item_ap(it, u), &"equip"):
 		return false
+	Knowledge.use_chart(it, where)  # a chart adds rank to what's known of its place
 	u.hearts += it.hearts if it.slot == "consumable" else 0
 	var worn := it == u.trinket  # before restoring: Energy overflowing it soaks into a copy (Item.soaks)
 	if it.restores:
@@ -5895,7 +5901,10 @@ func sight_cells(f: Faction) -> Dictionary[Vector2i, bool]:
 func sighted(f: Faction, t: Unit, c: Vector2i, moves := 0.0) -> void:
 	if f not in sightings:
 		sightings[f] = {}
+	var first := t not in sightings[f]
 	sightings[f][t] = c
+	if first:
+		met.emit(f, t)
 	if f not in sighted_when:
 		sighted_when[f] = {}
 	sighted_when[f][t] = {since = turns_begun, moves = moves}

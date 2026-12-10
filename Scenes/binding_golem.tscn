@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/librarium.tres" id="2_librarium"]
+[ext_resource type="Resource" path="res://Roles/monster.tres" id="3_monster"]
+[ext_resource type="Texture2D" path="res://Units/GolemClay.png" id="4_golemclay"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/shields_up.tres" id="8_shields_up"]
+[ext_resource type="Resource" path="res://Skills/tenacity.tres" id="9_tenacity"]
+
+[sub_resource type="Resource" id="Bio_binding_golem"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Golem"
+adjectives = Array[String](["Creaking"])
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_shields_up"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_shields_up")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_tenacity"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_tenacity")
+rank = 2
+
+[node name="Binding Golem" instance=ExtResource("1_unit")]
+nick = "Binding Golem ??"
+faction = ExtResource("2_librarium")
+role = ExtResource("3_monster")
+level = 8
+look = ExtResource("4_golemclay")
+tags = Array[StringName]([&"monster", &"golem", &"construct"])
+vibe = "Creaking"
+bio = SubResource("Bio_binding_golem")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike"), SubResource("Slot_shields_up"), SubResource("Slot_tenacity")])
+max_hp = 40
+strength = 16
+constitution = 15

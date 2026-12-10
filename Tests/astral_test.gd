@@ -123,11 +123,13 @@ func test_envoy() -> void:
 	scene.get_node("Battle").rng.seed = 3
 	tree.root.add_child(scene)
 	var e: Battle = scene.get_node("Battle")
+	await tree.process_frame  # the camp musters as the Battle is ready
+	var camp: Array = e.get_node("Units").get_children().filter(func(u: Unit): return u.army == &"envoy")
 	var shade: Unit = e.get_node("Units/Shade1")
 	ok(e.player.faction == nemes and shade.faction == nemes and e.get_node("Units/Villager1").faction == nemes, "the villagers and shades join the player's side")
 	ok(shade.uncontrolled and e.get_node("Units/AstralPrincess").faction.name == "Stellar Order", "the shades act on their own; the Princess is of the Stellar Order")
 	ok(e.terrain(Vector2i(4, 4)).name == "Tall grass" and e.terrain(Vector2i(5, 2)).name == "Rough", "a meadow with tall grass and rocks")
-	ok(e.locale_at(Vector2i(6, 5)).name == "Olent camp" and e.get_node("Units/OlentBrute").faction.name == "Olent" and e.get_node("Units/OlentJelly") != null, "the Olent camp is a place to remember; the brute and the jelly stand with the Olent")
+	ok(e.locale_at(Vector2i(6, 5)).name == "Olent camp" and camp.size() >= 3 and camp.size() <= 9 and camp.all(func(u: Unit): return u.faction.name == "Olent" and u.squad != &""), "the Olent camp is a place to remember; an army musters there (ArmyCamp), up to its heads, in squads of the Olent")
 	var turns := 0
 	var revivals := 0
 	e.revived.connect(func(_u: Unit, _c: Unit): revivals += 1)

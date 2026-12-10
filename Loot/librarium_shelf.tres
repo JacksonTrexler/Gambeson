@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Loot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Loot.gd" id="1_loot"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://Items/overdue_folio.tres" id="3_overdue_folio"]
+[ext_resource type="Resource" path="res://Items/marginalia.tres" id="4_marginalia"]
+[ext_resource type="Resource" path="res://Items/strategy_guide.tres" id="5_strategy_guide"]
+[ext_resource type="Resource" path="res://Items/sensible_approaches.tres" id="6_sensible_approaches"]
+[ext_resource type="Resource" path="res://Items/dungeoneer_delicacies.tres" id="7_dungeoneer_delicacies"]
+
+[resource]
+script = ExtResource("1_loot")
+items = Array[ExtResource("2_item")]([ExtResource("3_overdue_folio"), ExtResource("4_marginalia"), ExtResource("5_strategy_guide"), ExtResource("6_sensible_approaches"), ExtResource("7_dungeoneer_delicacies")])
+chance = 0.5
+weights = Array[float]([3.0, 2.0, 1.0, 1.0, 1.0])

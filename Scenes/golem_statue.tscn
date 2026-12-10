@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Resource" path="res://Roles/monster.tres" id="3_monster"]
+[ext_resource type="Texture2D" path="res://Units/GolemClay.png" id="4_golemclay"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+
+[sub_resource type="Resource" id="Bio_golem_statue"]
+script = ExtResource("5_bio")
+behaviour = &"stoic"
+appearance = "Golem"
+adjectives = Array[String](["Still"])
+
+[node name="Statue" instance=ExtResource("1_unit")]
+faction = ExtResource("2_unaligned")
+role = ExtResource("3_monster")
+level = 4
+look = ExtResource("4_golemclay")
+tags = Array[StringName]([&"statue", &"construct"])
+vibe = "Perfectly still"
+bio = SubResource("Bio_golem_statue")
+max_hp = 30

@@ -62,6 +62,10 @@ extends Resource
 @export var leans := &""  # a preference it can instil: a plain word of Bio.prefers, a skill tag, posture or kind (preference+)
 @export var favours := &""  # a god it can turn its reader toward: a God id (deity+)
 
+@export_group("Knowledge")  # a consumable that adds rank to what the player knows of a place (Knowledge: Brochure, Guide, Atlas), used from the stash or in battle
+@export var charts: Array[StringName] = []  # the categories it adds rank to (Knowledge.CATEGORIES: drops, monsters, mechanics, secrets); empty: not one
+@export var place := ""  # the place it is of (a Dungeon key, Knowledge.place_of()); empty: the place it's used in. One item, any place: a drop is a copy with this set (Knowledge.chart())
+
 const ICONS := "res://Icons/Items/"  # <item file>.png each: icon()
 static var _icons := {}
 
@@ -102,6 +106,8 @@ func describe() -> String:
 		lines.append("Honed: rank +1")
 	elif &"enchanted" in tags:
 		lines.append("Enchanted: rank +1")
+	if not charts.is_empty():
+		lines.append("Adds %s to what you know of %s: %s" % [Skill.num(ranked()) + " rank" if ranked() == 1 else "%d ranks" % ranked(), _place_name() if place != "" else "the place it's used in", ", ".join(charts)])
 	if restores:
 		lines.append(("Empty: it fills again as the battle ends" if empty else "Used from its slot: gives back %s; emptied, it fills again as the battle ends" % restoring()))
 	if hearts or hearts_mod:
@@ -174,6 +180,16 @@ func emptied() -> Item:
 
 
 # Whether it is read rather than drunk: a consumable book that teaches something.
+# Its place's shown name (Knowledge.place_name(); loaded when asked, so the two scripts don't wait on each other to compile).
+func _place_name() -> String:
+	return load("res://Scripts/Knowledge.gd").place_name(place)
+
+
+# "Infernal Meadows Brochure": the chart with the place it's of in front; any other item, its name.
+func title() -> String:
+	return "%s %s" % [_place_name(), name] if place != "" and not charts.is_empty() else name
+
+
 func readable() -> bool:
 	return slot == "consumable" and &"book" in tags and not tweaks().is_empty()
 

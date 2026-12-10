@@ -65,12 +65,7 @@ var pane_rank := 2
 func _ready() -> void:
 	battle = get_parent()
 	map = battle.get_node("Map")
-	if Game.difficulty > 0.0:
-		battle.difficulty = Game.difficulty
-		Game.difficulty = 0.0
-	if Game.dungeon:
-		battle.rewards = Game.dungeon.rewards_at(battle.difficulty)
-		Game.dungeon = null
+	Dungeon.arrive(battle)  # through Gamut's Tower: its floor's difficulty and the dungeon's rewards
 	rng.seed = seed if seed else randi()
 	_lay()
 	battle.ready.connect(func() -> void:  # the Battle has registered the layers by then. Ranks first: the signal's cached by what hashes, and the charge is last

@@ -12,6 +12,9 @@ extends Resource
 @export var rewards: Array[Item] = []  # what winning brings, by floor (reward_floors)
 @export var reward_floors: Array[float] = []  # the least difficulty each reward needs, in order; missing: any floor
 @export var color := Color("#b58cff")  # its portal's
+@export var mechanics: Array[String] = []  # the rules that set it apart, one line each: known when found or charted (Knowledge: category mechanics); how it's won is always shown (goal)
+@export var secrets: Array[String] = []  # what it hides, one line each (category secrets)
+@export var charts: Array[Item] = []  # the Brochure, Guide and Atlas files it may bring as a copy of its own (arrive(): by rarity weight, Tuning/knowledge.tres chart_chance)
 
 
 # What winning it brings at difficulty d.
@@ -28,14 +31,85 @@ func goal_at(d: float) -> String:
 	return goal.format({turns = ceili(3.0 * d)})
 
 
-# Its enemies as the menu lists them: name, vibe, max HP, and the skills they bring.
-func enemy_lines() -> Array[String]:
+
+
+# Its key: its file's name (Dungeons/<key>.tres), what Knowledge files it under.
+func key() -> String:
+	return resource_path.get_file().get_basename() if resource_path else name.to_snake_case()
+
+
+static func by_key(k: String) -> Dungeon:
+	return Knowledge.dungeon(k) as Dungeon
+
+
+# What it lists of a Knowledge category, in order: each monster by its scene's file name, each drop by its item's name (what it brings at any
+# floor, then the charts it may bring), then the mechanics and the secrets as written.
+func entries(cat: StringName) -> Array[String]:
 	var out: Array[String] = []
-	for e in enemies:
-		if not e:
-			continue
-		var u: Unit = e.instantiate()
-		var skills: Array = u.learned.filter(func(x: Slot): return x and x.skill).map(func(x: Slot): return x.skill.title())
-		out.append("%s · %s · %d HP: %s" % [u.name, u.vibe, u.max_hp, ", ".join(skills)])
-		u.free()
+	match cat:
+		&"monsters":
+			for e in enemies:
+				if e:
+					out.append(e.resource_path.get_file().get_basename())
+		&"drops":
+			for it in rewards:
+				if it:
+					out.append(it.name)
+			for it in charts:
+				if it:
+					out.append(it.name)
+		&"mechanics":
+			out.append_array(mechanics)
+		&"secrets":
+			out.append_array(secrets)
 	return out
+
+
+# The scene behind a monster entry.
+func enemy_scene(id: String) -> PackedScene:
+	for e in enemies:
+		if e and e.resource_path.get_file().get_basename() == id:
+			return e
+	return null
+
+
+# An enemy as the menu lists it once known: name, vibe, max HP, and the skills they bring.
+func enemy_line(e: PackedScene) -> String:
+	var u: Unit = e.instantiate()
+	var skills: Array = u.learned.filter(func(x: Slot): return x and x.skill).map(func(x: Slot): return x.skill.title())
+	var out := "%s · %s · %d HP: %s" % [u.name, u.vibe, u.max_hp, ", ".join(skills)]
+	u.free()
+	return out
+
+
+# Where a battle starts through Gamut's Tower (Game.difficulty, Game.dungeon): its floor's difficulty, what winning brings there, perhaps a chart of
+# its own, and the place Knowledge files what the battle finds under. Nothing when it isn't through the tower.
+static func arrive(battle: Battle) -> void:
+	if Game.difficulty > 0.0:
+		battle.difficulty = Game.difficulty
+		Game.difficulty = 0.0
+	var d := Game.dungeon
+	if d:
+		Game.dungeon = null
+		Game.place = d.key()
+		battle.rewards = d.rewards_at(battle.difficulty)
+		var c := d.chart_drop(randf())
+		if c:
+			battle.rewards.append(c)
+
+
+# One of its charts as a copy of its own, or null: roll in [0, 1) against chart_chance, then by the charts' rarity weights.
+func chart_drop(roll: float) -> Item:
+	var chance := KnowledgeTuning.current().chart_chance
+	var pool := charts.filter(func(it: Item) -> bool: return it != null)
+	if pool.is_empty() or roll >= chance:
+		return null
+	var total := 0.0
+	for it in pool:
+		total += Item.RARITY_WEIGHT[it.rarity]
+	var at := roll / chance * total
+	for it in pool:
+		at -= Item.RARITY_WEIGHT[it.rarity]
+		if at < 0.0:
+			return Knowledge.chart(it, key())
+	return Knowledge.chart(pool[-1], key())
