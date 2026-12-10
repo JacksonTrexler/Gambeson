@@ -124,6 +124,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	var p := roundi(t.stat(&"persona"))
 	if p > 0 and o != t and Faction.friends(o.faction, t.faction):
 		p += t.clout(o.faction)  # standing with the side: its persona goes further with them
+	var fronted := o != t and p >= 2 and r.net < 0 and r.net >= -1 and IllusionTuning.current().front_unsure  # its HP is read only because its persona advertises it (a front that half works)
 	var shown := func(tier: int, persona_tier: int) -> bool:
 		return r.net >= tier or (p >= persona_tier and r.net >= -1)
 	if shown.call(0, 99):
@@ -139,7 +140,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 			r.hp = judged(t.hp + (0 if known else t.illusory), step)  # Illusion Damage it can't tell is one reads as health still there
 			r.max_hp = judged(t.max_hp, step)
 			r.pale = t.illusory if known else 0
-		r.unsure = hp_unsure(b, o, t)
+		r.unsure = hp_unsure(b, o, t, fronted)
 		r.energy = t.energy
 		r.stores = t.stores.duplicate()
 	elif o != t and o.assumed.has(t):  # it vanished before o's eyes: o takes it for what it seemed (a lie still fools it: _lie())
@@ -243,7 +244,7 @@ static func skew(who: Unit, what: StringName, rel: StringName, told := false) ->
 	if who == null or who.bio == null:
 		return 1.0
 	var key := StringName(("told_" if told else "") + what + "_" + rel)
-	return maxf(1.0 + Bio.modifier(who.bio, key), 0.0)
+	return maxf(1.0 + Bio.modifier(who.bio, key, who), 0.0)
 
 
 # ...of `what` about t, as `who` judges it (to: whose side the relation is read from, for a tale told to another).
@@ -808,9 +809,11 @@ static func doubt_step(t: Unit) -> int:
 
 
 # The one state many sources set: o can only guess t's HP. Numbness (o is t, Numbed: blur_of()), a brave face (others reading t: hp_doubt),
-# and Illusion Damage o has grown suspicious of but is not yet sure is only that (a healer whose heal fell short). It shows as a "?" and,
+# a partial Persona front (unit(): net -1, persona at its HP tier: the front half works), and Illusion Damage o has grown suspicious of but is not yet sure is only that (a healer whose heal fell short). It shows as a "?" and,
 # where a source rounds it, a cruder number (felt(), judged()).
-static func hp_unsure(b: Battle, o: Unit, t: Unit) -> bool:
+static func hp_unsure(b: Battle, o: Unit, t: Unit, fronted := false) -> bool:
+	if fronted:
+		return true  # Brave Face from a partial Persona front: o reads the HP the front gives it, not what its own senses make out (unit())
 	if o == t and blur_of(t) > 0:
 		return true
 	if o != t and doubt_step(t) > 0:
