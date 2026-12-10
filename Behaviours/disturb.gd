@@ -5,7 +5,8 @@ extends Behaviour
 # Disturbed (Effects/disturbed.tres, Unit.disturbed()) for its rank (impact) in turns: it can't be
 # commanded or give commands, and acts alone by its own behaviour. No attack roll. Its rank is rank impact.
 
-const DISTURBED: Effect = preload("res://Effects/disturbed.tres")
+static var DISTURBED: Effect:
+	get: return load("res://Effects/disturbed.tres")
 const HARD := &"unfair"
 const EASY := &"easy"
 

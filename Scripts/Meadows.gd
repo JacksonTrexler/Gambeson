@@ -17,8 +17,10 @@ const CLEAR := 4.0  # the landing kept dry: grass this far around the origin
 const TILES := {&"grass": [Vector2i(0, 0), 0], &"brush": [Vector2i(0, 0), 3], &"pond": [Vector2i(3, 0), 0],
 		&"shallows": [Vector2i(3, 0), 2], &"stream": [Vector2i(3, 0), 3], &"reeds": [Vector2i(0, 0), 0, 1], &"weeds": [Vector2i(0, 0), 0, 2], &"foliage": [Vector2i(0, 0), 0, 3], &"rock": [Vector2i(0, 0), 4]}  # ground -> [atlas coords, alternative, source (0)] in its tile set
 const BRUSH: Array[StringName] = [&"reeds", &"weeds", &"foliage"]  # the grounds that screen sight (the brush tag)
-const SIREN: PackedScene = preload("res://Scenes/siren.tscn")
-const UNDINE: PackedScene = preload("res://Scenes/undine.tscn")
+static var SIREN: PackedScene:
+	get: return load("res://Scenes/siren.tscn")
+static var UNDINE: PackedScene:
+	get: return load("res://Scenes/undine.tscn")
 
 @export var demons: Faction
 @export var formations: Array[Formation] = []

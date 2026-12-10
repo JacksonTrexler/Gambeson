@@ -10,14 +10,13 @@ extends SceneTree
 # the Rangers' turn each round. Constants below are the scene: edit and rerun.
 
 const FIELD := Vector2i(60, 40)
-const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time: naming it (or Role) as a type here makes the scripts load in a cycle
+const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time (no class_name: a sim names no other sim as a type)
 const RANGERS := 10
 const HIDERS := 10
 const COVER := 7
 const NEAR_X := 6  # `near`: hiders start at x NEAR_X to NEAR_X + NEAR_SPAN - 1
 const NEAR_SPAN := 10
 
-var _first: Test = null  # named first: scripts load in the order ai_sim's `extends Test` gives them (any other type first loads them in a cycle)
 var _debug := false
 var _near := false
 

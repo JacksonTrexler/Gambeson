@@ -11,7 +11,8 @@ extends Behaviour
 # the furthest from the summoner become Disturbed for good (a trait) until no more than the cap are left in
 # hand: an undead one is Restless Dead ?? (Unit.restless()), and turns on the living nearest it.
 
-const DISTURBED: Effect = preload("res://Effects/disturbed.tres")
+static var DISTURBED: Effect:
+	get: return load("res://Effects/disturbed.tres")
 
 @export var scene: PackedScene
 @export var per_rank := 2

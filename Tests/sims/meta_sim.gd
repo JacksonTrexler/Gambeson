@@ -11,7 +11,6 @@ const KINDS := ["role", "skill", "item", "behaviour"]
 const FIELD := Vector2i(24, 20)
 const GAP := 8
 
-var _first: Test = null  # as busy_fight: the load order of Test
 
 
 func _initialize() -> void:

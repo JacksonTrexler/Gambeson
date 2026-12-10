@@ -7,7 +7,8 @@ extends Node
 # generation / procedural generation using tags". generate() is the playground: a callable that lays heights, modifier pieces
 # (set-piece Locales and scatters, by tag: SetPieces.make()) and the flood on any Battle; the node fields the combatants.
 
-const GRASS: Terrain = preload("res://Terrain/grass.tres")
+static var GRASS: Terrain:
+	get: return load("res://Terrain/grass.tres")
 
 @export var setup: ArenaSetup  # used when Game.arena is empty
 

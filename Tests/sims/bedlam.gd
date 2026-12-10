@@ -9,9 +9,8 @@ extends SceneTree
 const SLOWDOWN := 4.0
 const TURN_BUDGET_MS := 200.0  # as busy_fight.TURN_BUDGET_MS
 const SCENE := "res://Scenes/bedlam.tscn"
-const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time (see busy_fight.gd)
+const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time, as busy_fight.gd
 
-var _first: Test = null  # named first: scripts load in the order Test gives them
 
 
 func _describe(u: Unit) -> String:

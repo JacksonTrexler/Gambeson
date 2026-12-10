@@ -82,8 +82,10 @@ enum Phase { INITIATIVE, TURNS, OVER, PREP }  # PREP: before the initiative roll
 
 # Terrain loaded when the class first runs, not preloaded: a Terrain's effects reach back to Battle
 # (Effect's text), so a compile-time preload here can catch Terrain.gd mid-compile.
-static var PLAIN: Terrain = load("res://Terrain/grass.tres")  # tiles with no terrain set
-const UNIT := preload("res://Scenes/unit.tscn")
+static var PLAIN: Terrain:
+	get: return load("res://Terrain/grass.tres")  # tiles with no terrain set
+static var UNIT: PackedScene:
+	get: return load("res://Scenes/unit.tscn")
 const MEDIUM := 3  # size assumed for a target not yet chosen
 const PASS_SHARE := 0.1  # of the size penalty for moving through a unit, taken off per point of dex mod
 const DISCIPLINE_HIT := 2  # to hit, a point of Discipline (discipline_points())
@@ -123,19 +125,27 @@ const STAR_SLOW := 2.0  # Power back on the star lattice, x its usual resting ra
 const STAR_FAST := 5.0  # ...up to a full one (an empty source gives nothing)
 const STAR_ENERGY := 0.3  # regular Energy gets this share of what the boost adds (+10 for Power: +3)
 const STAR_CAPACITY := 20  # Power a starpower source holds full
-static var STARPANE: Terrain = load("res://Terrain/starpane.tres")
-static var STARTILE: Terrain = load("res://Terrain/startile.tres")
-static var BRAINFOG: Terrain = load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank
-static var FLOOD: Terrain = load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth
-static var STONE: Terrain = load("res://Terrain/stone.tres")  # an Emergency Exit's pocket
+static var STARPANE: Terrain:
+	get: return load("res://Terrain/starpane.tres")
+static var STARTILE: Terrain:
+	get: return load("res://Terrain/startile.tres")
+static var BRAINFOG: Terrain:
+	get: return load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank
+static var FLOOD: Terrain:
+	get: return load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth
+static var STONE: Terrain:
+	get: return load("res://Terrain/stone.tres")  # an Emergency Exit's pocket
 const POCKETS := Vector2i(1000, 0)  # where pockets lie: on the map, out of reach but through their doors
 const RIFT_FORMATION := "res://Formations/undine_and_sirens.tres"  # what comes out of a Rift's domain
 var pockets: Array[Pocket] = []
 var demons: Faction = load("res://Factions/demons.tres")
 const SIGNAL_FULL := 5  # a source's full signal in tiles (a generator's rank; a startile holding charge, unranked, radiates up to it); a cracked startile mends this much progress, at a rate of the signal on it a round
-const SICKNESS: Effect = preload("res://Effects/resurrection_sickness.tres")
-const REFORMING: Effect = preload("res://Effects/reforming.tres")
-const ASPHYXIA: Effect = preload("res://Effects/asphyxia.tres")
+static var SICKNESS: Effect:
+	get: return load("res://Effects/resurrection_sickness.tres")
+static var REFORMING: Effect:
+	get: return load("res://Effects/reforming.tres")
+static var ASPHYXIA: Effect:
+	get: return load("res://Effects/asphyxia.tres")
 
 @export var spawns: Dictionary[Faction, Vector2i] = {}  # where a player's starter joins each side
 @export var rewards: Array[Item] = []  # what the player's side gets for winning (the victory screen; Game.stash)
@@ -216,7 +226,8 @@ var zones: Array[Zone] = []  # areas laid by skills (Darkstone's darkness)
 var revealed: Dictionary[Vector2i, bool] = {}  # sprung traps: no longer concealed
 var _seers: Array[Unit] = []  # units that began a Clairvoyance channel, while they hold it (pinged())
 var _blind_to_pings := false  # while ping() asks what its side sees without them
-const IRE: Skill = preload("res://Skills/ramuts_ire.tres")
+static var IRE: Skill:
+	get: return load("res://Skills/ramuts_ire.tres")
 
 # Ramut's Ire waits out this many stalled turns in a row, times the units still standing on the smallest
 # side (stealth missions, quieter battles: more; < 0: never; _check_stall()).
@@ -2739,7 +2750,8 @@ func _look_harder(u: Unit) -> void:
 # It rolls d20 + wis mod, at advantage, against d20 + that concealment, as inspect() does. Passing, it and its
 # friends within its cha mod in tiles (at least 1) become Wary (WARY) until its next turn ends - never cutting a
 # longer Wary short (Paranoia's) - and wary_passed tells the HUD.
-const WARY: Effect = preload("res://Effects/wary.tres")
+static var WARY: Effect:
+	get: return load("res://Effects/wary.tres")
 const WARY_WIS := &"high"
 const WARY_TAGS: Array[StringName] = [&"wary"]
 

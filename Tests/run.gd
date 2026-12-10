@@ -25,8 +25,6 @@ extends SceneTree
 # The run holds museum.tscn (and so Roles/, Trees/, Skills/ it pulls in) for its whole length. Without a
 # reference they leave the ResourceCache when a test frees its scene and every test reloads them (150 ms).
 const MUSEUM := "res://Scenes/museum.tscn"
-var _save: GDScript  # Save and KeyBinds, as scripts (_initialize)
-var _keys: GDScript
 const SLOW_LIST := "res://Tests/slow.txt"  # one "file.method" a line: what the quick tier leaves out
 const RISK_LIST := "res://Tests/risk.txt"  # one word a line (matched as a targeted word is): what the quick tier keeps and `risk` runs alone
 const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file without _test.gd), lines of one name join
@@ -48,13 +46,10 @@ func _initialize() -> void:
 	# A test's toggles never reach (or come from) the player's own settings, nor another run's: a file per process.
 	Prefs.SAVE = "user://settings_test_%d.cfg" % OS.get_process_id()
 	var museum: PackedScene = load(MUSEUM)
-	# The same for the save file and the key binds: never the player's own, never another run's. By load(), after
-	# the museum: naming Save or KeyBinds here would compile them (and Role, Item...) before Skill and trip a script cycle.
+	# The same for the save file and the key binds: never the player's own, never another run's.
 	var pid := OS.get_process_id()
-	_save = load("res://Scripts/Save.gd")
-	_save.set("PATH", "user://save_test_%d.json" % pid)
-	_keys = load("res://Scripts/KeyBinds.gd")
-	_keys.set("SAVE", "user://keybinds_test_%d.cfg" % pid)
+	Save.PATH = "user://save_test_%d.json" % pid
+	KeyBinds.SAVE = "user://keybinds_test_%d.cfg" % pid
 	Stats.persist = false  # no battle a test fights writes the stats store (stats_test turns it on at a folder of its own)
 	OS.add_logger(ScriptErrors.new())  # a test that crashes mid-way is a failed test
 	ScriptErrors.take()
@@ -178,10 +173,10 @@ func _list_raw(path: String) -> Array:
 
 # The per-process files a test may have written: settings, key binds, the save (and a bad one set aside).
 func _wipe() -> void:
-	var path: String = _save.get("PATH")
-	for p in [Prefs.SAVE, _keys.get("SAVE"), path, path + ".bad", path + ".tmp"]:
+	var path: String = Save.PATH
+	for p in [Prefs.SAVE, KeyBinds.SAVE, path, path + ".bad", path + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-	_save.set("loaded", false)
+	Save.loaded = false
 
 
 # A list file: a word a line (# comments): Tests/slow.txt, Tests/risk.txt.

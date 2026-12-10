@@ -35,10 +35,9 @@ const FIELD := Vector2i(32, 26)
 const RAT_HP := 4  # a swarm unit's HP (swarm=M)
 const RAT_ROLE := "fighter"
 const GAP := 12
-const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time: naming it (or Role) as a type here makes the scripts load in a cycle
+const FIELD_SCRIPT := "res://Tests/sims/field.gd"  # loaded at run time (no class_name: a sim names no other sim as a type)
 const ROLES := ["fighter", "ranger", "mage", "cleric", "rogue", "bard", "berserker", "paladin", "druid", "warlock", "wizard", "sorcerer"]
 
-var _first: Test = null  # named first: scripts load in the order ai_sim's `extends Test` gives them (any other type first loads them in a cycle)
 var _debug := false
 var _lead := false
 var _swarm := 0  # swarm=M: Lancin's rats

@@ -8,7 +8,8 @@ extends RefCounted
 # takes no orders and plays itself by its own behaviour, and Battle.refused is emitted for the HUD. Battle holds one and it
 # listens to the turn changing, so no skill or unit knows of it.
 
-const DISTURBED: Effect = preload("res://Effects/disturbed.tres")
+static var DISTURBED: Effect:
+	get: return load("res://Effects/disturbed.tres")
 
 var battle: Battle
 var rng := RandomNumberGenerator.new()

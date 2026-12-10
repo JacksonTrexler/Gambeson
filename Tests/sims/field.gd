@@ -14,21 +14,17 @@ var _pid := OS.get_process_id()
 # Saves and settings go to per-process files, as run.gd and ai_sim.gd (a sim must never touch the player's own).
 func isolate() -> void:
 	Prefs.SAVE = "user://settings_sim_%d.cfg" % _pid
-	var save: GDScript = load("res://Scripts/Save.gd")
-	save.set("PATH", "user://save_sim_%d.json" % _pid)
-	var keys: GDScript = load("res://Scripts/KeyBinds.gd")
-	keys.set("SAVE", "user://keybinds_sim_%d.cfg" % _pid)
+	Save.PATH = "user://save_sim_%d.json" % _pid
+	KeyBinds.SAVE = "user://keybinds_sim_%d.cfg" % _pid
 	Stats.root = "user://stats_sim_%d" % _pid
 
 
 func clean_up() -> void:
-	var save: GDScript = load("res://Scripts/Save.gd")
-	var keys: GDScript = load("res://Scripts/KeyBinds.gd")
 	if DirAccess.dir_exists_absolute(Stats.root):
 		for fn in DirAccess.get_files_at(Stats.root):
 			DirAccess.remove_absolute("%s/%s" % [Stats.root, fn])
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Stats.root))
-	for p in [Prefs.SAVE, keys.get("SAVE"), save.get("PATH"), save.get("PATH") + ".bad", save.get("PATH") + ".tmp"]:
+	for p in [Prefs.SAVE, KeyBinds.SAVE, Save.PATH, Save.PATH + ".bad", Save.PATH + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 

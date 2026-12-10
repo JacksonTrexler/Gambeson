@@ -56,7 +56,8 @@ const CLASS_HP := 5  # a class unit's max HP before what its levels bring (Battl
 const SLOTS := 4  # skill slots at level 1; one more every 4 levels (slot_count()), plus any skills grant
 const ENERGY_COLOR := Color("#e8c547")
 const POWER_SIPHON := 1.5  # a siphon takes this much more from a powered unit (siphon()): Power is easier to siphon
-const OVERCHARGE: Effect = preload("res://Effects/overcharge.tres")
+static var OVERCHARGE: Effect:
+	get: return load("res://Effects/overcharge.tres")
 const OVERCHARGE_COLOR := Color("#6fd8e4")  # the unit card's Overcharge row: energy's own colour
 const POWER_COLOR := Color("#f2a93b")  # Energy that's Power (Powerful): yellow tinted orange, pulsing white above 75% and blue when full
 const HP_COLOR := Color("#3fbf4f")
@@ -2700,7 +2701,8 @@ func partner() -> Unit:
 	return keeper if r >= 1.0 and Command.tiles(cell, keeper.cell) <= r else null
 
 
-const FOLLOWING: Effect = preload("res://Effects/following_closely.tres")
+static var FOLLOWING: Effect:
+	get: return load("res://Effects/following_closely.tres")
 var _heel_ap: AP  # the move AP Following Closely gave it this turn (heel()), what's left of it lost with it (unheel())
 
 

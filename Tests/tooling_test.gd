@@ -30,6 +30,27 @@ func test_checks() -> void:
 		tool_check(tool)
 
 
+# Every standalone sim (Tests/sims/*.gd) loads cold, in a process of its own (Tests/sims/load_only.gd), with no script error: a
+# preload of a Resource whose script is still compiling (Effect, Skill, a .tscn of Unit) makes a load cycle that only shows
+# when something other than the museum loads the scripts first. Loading, not running: a second or two, not the sims' minutes.
+func test_sims_load() -> void:
+	var paths: Array[String] = []
+	for f in DirAccess.get_files_at("res://Tests/sims"):
+		if f.ends_with(".gd") and f != "load_only.gd":
+			paths.append("res://Tests/sims/" + f)
+	paths.sort()
+	var args: Array = ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://Tests/sims/load_only.gd", "--"]
+	args.append_array(paths)
+	var out := []
+	var code := OS.execute(OS.get_executable_path(), args, out, true)
+	var text := "".join(out)
+	var bad: Array[String] = []
+	for line in text.split("\n"):
+		if line.begins_with("SCRIPT ERROR") or line.begins_with("LOAD FAIL") or "Parse Error" in line or "Failed loading resource" in line:
+			bad.append(line.strip_edges())
+	ok(code == 0 and bad.is_empty() and text.count("LOAD ok") == paths.size(), "every standalone sim loads cold: %s" % "; ".join(bad.slice(0, 3)))
+
+
 # item.py new writes an Item Godot loads as asked: ?? on a made-up name, the quality and scope tags, a lent
 # skill, a loot table entry; it refuses enchanted with honed. A dry run, saved under user:// and loaded.
 func test_item_tool() -> void:

@@ -12,8 +12,10 @@ extends "res://Behaviours/summon_per_rank.gd"
 # Each spell is data on this: `bearing` (statuses on it for its life: Blinthe's lure), `touch` (put on a fooled foe that
 # reaches it and fails its last look: Gamut's stun), `stat_base` (Puck's inflated stats).
 
-const ILLUSORY: Effect = preload("res://Effects/illusory.tres")
-const CONVINCING: Effect = preload("res://Effects/convincing.tres")
+static var ILLUSORY: Effect:
+	get: return load("res://Effects/illusory.tres")
+static var CONVINCING: Effect:
+	get: return load("res://Effects/convincing.tres")
 
 @export var bearing: Array[Effect] = []  # on it for its life, at the spell's rank (placate: the lure's reach)
 @export var touch: Effect  # on a fooled foe that reaches it (ends its walk beside it, or passes by) and fails a final look at it (Battle.doubt()), for touch_turns

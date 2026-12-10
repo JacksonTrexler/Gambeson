@@ -17,9 +17,12 @@ extends Node
 
 signal phase_changed(phase: StringName)
 
-const FLOOR: Terrain = preload("res://Terrain/stone.tres")
-const SKY: Terrain = preload("res://Terrain/void_sky.tres")
-const PIT: Terrain = preload("res://Terrain/void_pit.tres")
+static var FLOOR: Terrain:
+	get: return load("res://Terrain/stone.tres")
+static var SKY: Terrain:
+	get: return load("res://Terrain/void_sky.tres")
+static var PIT: Terrain:
+	get: return load("res://Terrain/void_pit.tres")
 const STONE := Vector2i(4, 0)  # a platform's tile in the scene's set (source 0); the void's own are sources 1 (sky) and 2 (pit)
 const LINE := 0.35  # a causeway takes the cells whose centre lies within half its width and this of its line: one wide on the axes, 4-connected slanting
 const FOREVER := 99999  # turns a dark zone lasts

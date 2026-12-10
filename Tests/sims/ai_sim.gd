@@ -98,15 +98,13 @@ func _initialize() -> void:
 			n = int(a.substr(2))
 	Prefs.SAVE = "user://settings_sim_%d.cfg" % OS.get_process_id()
 	var pid := OS.get_process_id()
-	var save: GDScript = load("res://Scripts/Save.gd")
-	save.set("PATH", "user://save_sim_%d.json" % pid)
-	var keys: GDScript = load("res://Scripts/KeyBinds.gd")
-	keys.set("SAVE", "user://keybinds_sim_%d.cfg" % pid)
+	Save.PATH = "user://save_sim_%d.json" % pid
+	KeyBinds.SAVE = "user://keybinds_sim_%d.cfg" % pid
 	_museum = load(MUSEUM)
 	for sc in ["hunt", "clash", "ambush", "kick", "grudge", "rider", "cc", "armor", "plate", "worn", "hide", "host", "hostnear", "dread", "restless"]:
 		if words.is_empty() or words.any(func(w: String): return w in sc):
 			await call("_" + sc, n)
-	for p in [Prefs.SAVE, keys.get("SAVE"), save.get("PATH"), save.get("PATH") + ".bad", save.get("PATH") + ".tmp"]:
+	for p in [Prefs.SAVE, KeyBinds.SAVE, Save.PATH, Save.PATH + ".bad", Save.PATH + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	quit()
 
