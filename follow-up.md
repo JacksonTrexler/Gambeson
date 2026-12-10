@@ -1255,6 +1255,8 @@ Answer: I'ts fine if Sing presents as 'Sing' it has a support effect for allied 
 
 Sirens present as 'Songstress' to tricked units rather than an actual healer
 
+Answered 2026-12-10: built as ?600 (Sing is Subtle, Songstress; the tip-off rule).
+
 **F183. The Illusion spells (wave 35; see ?537 to ?541).** Lure +2 movement a tile within rank - 1 (applies to the tricked only), duration 3 + 1 a rank, trickery rank + cast stat mod; Gamut stuns for 1 turn on a failed final look; Puck's stats are really 15 + rank (so "inflated BST" is literal). All three sit on the Illusion school tree, no prerequisite. Names for review: Cherub ??, Lure Siren ??, Perfect Person ??, Illusory ??, Convincing ??, Healer ??. Right? Best guess: keep; rename on your word.
 Ref: `Tuning/illusion.tres`, `Trees/illusion.tres`, `docs/plans/w35-siren-illusions.md`.
 Answer: Real names: Siren, Decoy, Distraction, adjective "Illusory" so detected display name would be Illusory X
@@ -1288,6 +1290,8 @@ Units that attempt to use a healing skill but don't heal as much as they think t
 
 Lunaire: Attack unit with illusory fire. `Blur` they'll still take illusory damage if they pass, just less of it and they'll be aware of the true damage type. Otherwise presents as fire damage.
 
+Answered 2026-12-10: built as ?601 to ?607 and ?612 to ?617 (names, rank rounds, Projection, Hazard, Danger Zone, Mentalist, Illusion Damage, Lunaire); the win-rate baseline is ?628 (F212).
+
 **F184. Evaluation by stat and Trained Eye (wave 36; see ?546 to ?548).** Overage counts only above a wis mod of 0 (an average stat lends nothing); the lent wisdom is 1 score point a mod (2:1); Trained Eye 1:1 for mods up to rank; a SOME reader judges its best stat and the two ring neighbours; Prediction does not use Trained Eye. Right readings?
 Ref: `Scripts/Insight.gd`, `Scripts/Judgement.gd`, `Skills/trained_eye.tres`.
 Answer: Predicton should use trained eye: for all purposes unit is better at evaluating others, and can choose their battles with better accuracy. Ideally should be composed of the same system so improvements to one carry over to the other without undue consideration.
@@ -1306,17 +1310,25 @@ Anxiety checks get harder the more of them a unit has to make / particularly the
 
 Wellbeing can be described as a units percieved HP, exhaustion, and debuff load. details up to you on how that converts into a mod that can be used for hybrid checks.
 
+Answered 2026-12-10: built as ?608 to ?611 (Prediction shares Trained Eye, depth and breadth), ?618 to ?620 (Anxiety, wellbeing) and ?621 to ?624 (suggestion glow and trust).
+
 **F185. Terrain numbers and temples (wave 36; see ?549 to ?552).** Tall grass 2, Weeds and Foliage 3 (identical but art), foliage where noise > 0.62, weeds where noise > 0.55, Energizing shrine +0.2 AP, the holy temple (5 shrines) and unholy temple (6 hidden spikes, 5 stew, 1 Energizing shrine) at (11,1,7,6) and (20,1,7,6). Should Weeds and Foliage differ in rules (sight, speed)? Other maps' Locales stay open (F154).
 Ref: `Tuning/locale.tres`, `Terrain/`, `Scripts/Locale.gd`.
 Answer: Whatever works, parametize it make it real easy to change later / in editor if need be. I should ideally be able to tune base resource properties / instance properties in godot editor for modular level design / procedural dungeon design, as well as painless balancing and tweaking during agent sessions later.
+
+Answered 2026-12-10: built as ?594 (ranges on the tunings, `Battle.tile_ranks` per-instance rank; see F205 for the rest).
 
 **F186. Gravity resist (wave 36; see ?553).** Gravity reach is its rank in tiles (void pit 9); a pulled unit resists on a Hybrid str_dex check (weakest mod, eased a rung) against a standard DC at rank 3. Right feel?
 Ref: `Scripts/Terrain.gd`, `Tuning/void.tres`.
 Answer: yes, reduce base rank of void tiles to 1 for most maps, it should mostly come up for traps and spells or set pieces revolving around it but otherwise it's a filler tile for void scenarios.
 
+Answered 2026-12-10: built as ?595 (void pit gravity rank 1).
+
 **F187. Rank-scaled behaviours, control modifiers, Defiant and the shared intent (wave 36; see ?554 to ?557).** Step sizes (craven_hp 0.1, craven_reach 0.34, others 0.25); control modifiers (loyal +0.25 to defiant -0.3); Defiant's guard fraction 0.5 and its edge on trickery; the guide read (leader, else nearest ally within 6). Not done: stoic, helpful and pragmatic have no numbers.
 Ref: `Tuning/temper.tres`, `Tuning/judgement.tres`, `Scripts/AI.gd`.
 Answer: make em parametized and subject to tweaks later, no opinions on the exact values until we have testing context. players should look at a behavior, think "ah if this ally has it, they'll do this more in fights" and be mostly correct. Being able to instill loyalty in an animal companion or party member should be coveted and non-trivial to achieve. Rangers get loyal companions on contingent they are respectful partners / devote skill points into developing their ability to work with their companions
+
+Answered 2026-12-10: built as ?596 (Loyal and positive control are earned; see F205).
 
 **F188. Army knobs, leads and draws (wave 36; see ?558 to ?562).** pick_power 0.5, tag_weights (summon 0, dangerous 0.5), army_pool_power 0.5, encounter_weight 0.25 (was 20%); leads and partner kinds per army; Hexbinder solos at 25%; and Reach Defenders can now draw an Olent Warden as general because armies are tag-driven. Limit armies to their own faction, or keep the mix?
 Ref: `Scripts/ArmyTuning.gd`, `Armies/`, `Scripts/Meadows.gd`.
@@ -1384,4 +1396,52 @@ Answer: ____
 
 **F204. Dean and the camp, lattice, perch tags (wave 37; see ?591, ?592).** Dean: adventurer level 4, unaligned, pragmatic, Halfling/Wary, at meadows (3,2). Tags camp, lattice, perch exist on three Locales but no rule reads them. Keep, or give a rule?
 Ref: `Scenes/dean.tscn`, `docs/plans/w37-art-names.md`.
+Answer: ____
+
+**F205. Tuning leftovers and earned Loyal (wave 38; see ?593 to ?596).** Generals carry `source_<army id>` tags; ranges are on the Locale, Army and Void tunings only (not Hud, Camera, Judgement, Look, Swarm or Prediction); per-instance terrain overrides exist only for gravity rank (`Battle.tile_ranks`); Loyal is earned through `Partners.trusts()` (bond rung 1, Field Training rank 2) for every positive control temper. Not built: gaining Loyal as a temper through play, and gating the AI's Loyal follow (only partner control is gated); Loyal is still authored on the dog and dragon scenes. Keep? Which tunings next, and should Loyal be gainable?
+Ref: `Scripts/Partners.gd`, `Tuning/army.tres`, `docs/plans/w38-tuning.md`.
+Answer: ____
+
+**F206. Sprite FX and death effects (wave 38; see ?597 to ?599).** Addon 'Sprite FX' (SpriteFXEffect, Tween, Shader, Group; composed supernova); resolution item, unit, type default, fade; astral faction retrieved, astral tag supernova, Olent Jelly burst, no slime tag; Gravedust Locket ?? (dust). Not built: any retreat hook (no retreat exists); Overlay speed-up does not reach effect tweens. Keep the name and the defaults?
+Ref: `addons/sprite_fx/`, `Tuning/death_fx.tres`, `docs/plans/w38-sprite-fx.md`.
+Answer: ____
+
+**F207. The illusion spells, Subtle and names (wave 38; see ?600 to ?607).** Siren, Distraction and Decoy read from Lure Siren ??, Cherub ?? and Perfect Person ??; 'Convincing ??' left as is (the user's Mentalist text says 'convincing a unit of something': rename?); tip-off rule 1 stack for a non-Subtle non-hostile skill outside the shown kit; Projection displaces the image by the caster's displacement (not a reflection); dissonance ease 2 and vibe edge 1; Hazard natures Pitfall, Spike Trap, Bramble, Void Pit with no biome default (`Battle.hazard_nature` only); Danger Zone 5% of tiles a rank, cap 24, PoI 7x7. Keep?
+Ref: `Tuning/illusion.tres`, `Scripts/Illusion.gd`, `docs/plans/w38-illusion-spells.md`.
+Answer: ____
+
+**F208. Anticipation (wave 38; see ?608 to ?611).** Prediction now shares Trained Eye; depth = int mod (cap 3), breadth = 3 + 2 per wis mod + move guesses (cap 8); a reply priced 0.15 tiles an HP, x0.6 a ply. The AI still spends no move guesses (F200 stays open: should it?). The Wave 37 busy_fight shift was the sim's rosters, not a bug. Keep the numbers?
+Ref: `Tuning/anticipation.tres`, `Scripts/Anticipation.gd`, `docs/plans/w38-anticipation.md`.
+Answer: ____
+
+**F209. Illusion Damage, Mentalist and Lunaire (wave 38; see ?612 to ?617).** Illusion Damage is real HP loss that fades after rank rounds; Mentalist 100% of illusion blows and 50% of fronting blows; Lunaire's Blur floor 25%; aware at 2 suspicion stacks; rest recovery wis mod or 1 in 3 rests; unsure HP merged into one state (numbness, Brave Face, suspected illusion damage). Not built: no skill or persona gives Brave Face; the AI does not weigh Illusion Damage; roster tooltips show no mark. Keep, and where should Brave Face come from?
+Ref: `Tuning/illusion.tres`, `Behaviours/mentalist.gd`, `docs/plans/w38-illusion-damage.md`.
+Answer: ____
+
+**F210. Anxiety (wave 38; see ?618 to ?620).** Wide margin 5, difficulty standard (easy with 3 members), check rank 0.5 a check and 1.0 an unease, gain 1 cap 8, calm 0.5 a side turn; wellbeing hp 4, tired 0.5, debuff 1.0; combine = mean; int loss 0.5 an unease, good-behaviour damping 0.1 a point. Not built: only the leader sees the emote; anxiety is not carried between fights; damping only reaches `Partners.control`, not the AI's temper weights. Keep?
+Ref: `Tuning/anxiety.tres`, `Scripts/Anxiety.gd`, `docs/plans/w38-anxiety.md`.
+Answer: ____
+
+**F211. Suggestions (wave 38; see ?621 to ?624).** Gold tile, red foe, green friend at .28 opacity and 1.2 pulses a second; clarity = base + 0.5 own cha + 0.5 leader command + 0.25 leader wis; trust nudge of 3 bond points once a turn. Supportive covers heals only (not buffs) and there is no settings toggle (Tuning `enabled` only). Hand-check the feel; keep?
+Ref: `Tuning/suggestion.tres`, `Scripts/Suggestion.gd`, `docs/plans/w38-suggestions.md`.
+Answer: ____
+
+**F212. Stats and the meta sim (wave 39; see ?625 to ?628).** Week buckets (Monday aligned) per patch under `user://stats/`, 8 weeks kept, 2048 KB total; 6 us an event, 2.4 KB a 150-fight bucket. Is a shared online meta wanted later (nothing networked built)? Is kill credit (the victim's last hitter plus that unit's last skill) right? Is the meta sim's random class mix, 5v5, 4 skills each, the baseline WR% you meant in F183? No Entry screen entry yet; the view is plain text.
+Ref: `Scripts/Stats.gd`, `Tuning/stats.tres`, `Tests/sims/meta_sim.gd`, `docs/plans/w39-stats.md`.
+Answer: ____
+
+**F213. Bedlam's leaders and gear (wave 39; see ?629 to ?634).** You wrote 'Lancin: Senator Erving, ' and the line broke off. Who leads Nemes (a placeholder 'Nemes Marshal ??' now), and the Olent (their strongest general by strength leads now), and should any other side join (Demons, Astral, Starmen are not in Bedlam)? What gear tiers should solo and leader generals wear (the item pool has almost no rare weapons)? Also timing: p95 unit turn 286 ms on target hardware (budget 200) and one Olent Brute turn took 4.9 s (an AI `_retreat` cost, unfixed).
+Ref: `Tuning/bedlam.tres`, `Scripts/Bedlam.gd`, `docs/plans/w39-bedlam.md`.
+Answer: ____
+
+**F214. Social weights (wave 39; see ?635 to ?637).** 0.1 a mod (cha and wis mean), clamp 0.25 to 2.0; the tagging of tempers as pro-social, anti-social and heroic; Sycophant trust 1.5 and waive 0.75; heroics damped from success under 0.5, 0.15 an int mod, max 0.9. Not scaled yet: `Partners.control`, craven and helpful heals, insolent and arrogant; Sycophant's reports do not outweigh its own shared reads. Keep?
+Ref: `Tuning/social.tres`, `Scripts/Social.gd`, `docs/plans/w39-social-weights.md`.
+Answer: ____
+
+**F215. Arena (wave 39; see ?638 to ?640).** Tag-matched pieces (existing Locale set pieces and scatters), flood by level (depth = level - height, max 5, never drains), three presets. It did not reuse the Danger Zone / PoI generation (Locale and terrain tags instead). Heights show only through water. Not built: per-side gear or army musters. Should the Arena take the PoI route, and what modifier tags and pieces next?
+Ref: `Scripts/Arena.gd`, `Tuning/arena.tres`, `docs/plans/w39-arena.md`.
+Answer: ____
+
+**F216. Meta advice and hunches (wave 39; see ?641 to ?643).** Source: this patch's last week if >= 20 own games, else shipped meta; skill rows need >= 10 games; int recommends 1 + 0.5 a mod above 1 (max 4), each beating average by >= 1%; wis plus skill-stat hunch, margin 10% less 1% a feel point (min 2%), violet ring. Covers the skills screen only (not class or tree choices, items or builds). Keep, and which screens next?
+Ref: `Tuning/meta_advice.tres`, `Scripts/MetaAdvice.gd`, `docs/plans/w39-meta-advice.md`.
 Answer: ____
