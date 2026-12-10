@@ -208,3 +208,29 @@ func test_depth_and_breadth_follow_mods() -> void:
 	var two := Anticipation.replies(u, c, known)
 	ok(is_equal_approx(two, minf(8.0, float(u.hp)) * t.reply_discount * t.reply_weight), "depth 2: its blow lands a ply later, discounted (%s)" % two)
 	ok(Anticipation.replies(u, Vector2i(0, 0), known) == 0.0 and Anticipation.replies(u, Vector2i(9, 3), known) > two, "a far tile is spared it; a tile beside the foe takes it at once")
+
+
+# w42 (F179): the hit brackets read the odds as blurred as the HP range is (the same spread): a sharp unit barely errs, a dull one may misread a
+# likely blow; the same look reads the same every time. A siphon's forecast carries what it would take of the target's Energy.
+func test_brackets_blur_and_siphon_taken() -> void:
+	ready()
+	var u := v(1)
+	u.wisdom = 30; u.refresh()
+	var keys: Array = []
+	for i in 40:
+		keys.append(["a", "strike", "t%d" % i, "odds"])
+	var worst := func(unit: Unit) -> float:
+		var w := 0.0
+		for k in keys:
+			w = maxf(w, absf(Prediction.blur(unit, 0.5, k) - 0.5))
+		return w
+	var sharp: float = worst.call(u)
+	u.wisdom = 10; u.refresh()
+	var dull: float = worst.call(u)
+	ok(sharp <= 0.5 * Prediction.spread(u) + 0.001 or sharp < dull, "a sharp unit's odds err less (%s vs %s)" % [sharp, dull])
+	ok(dull > sharp and dull <= 0.5 * Prediction.spread(u) + 0.0001 and Prediction.blur(u, 0.5, keys[3]) == Prediction.blur(u, 0.5, keys[3]), "a dull one's err by up to its spread, the same each look (%s)" % dull)
+	var sip: Skill = load("res://Skills/energy_transfer.tres")
+	v(1).learned.append(slot(sip, 1)); v(1).sync_bar()
+	v(3).energy = 3
+	var more := b.foresee(v(1), sip, v(3))
+	ok(more.has("taken") and more.taken.hi <= 3 and more.taken.hi >= 1, "a siphon forecasts the Energy it takes, no more than the target holds (%s)" % [more.get("taken")])

@@ -252,6 +252,7 @@ func test_ai_avoids_lapsing_bridge() -> void:
 	var r := b.read(w, edge)
 	ok(b.lapse_left(edge) == 1 and b.gives_way(edge), "a lapse of 2, one round dark: one round left, over void")
 	ok(b.hazard(w, edge, r, 1, true).get(&"hp", 0.0) == float(w.hp) and b.hazard(w, edge, r, 1, false).is_empty(), "ending a walk there owes a fall; walking over it owes nothing")
+	w.rounds += 1  # a new turn: its move guesses are back (the first look spent one)
 	var near := AI._approach(b, w, foe, reads)
 	ok(near != edge and Command.tiles(near, foe.cell) == 1, "it closes from a tile that holds instead (%s)" % near)
 	_gen(Vector2i(6, 5))

@@ -3498,6 +3498,16 @@ func siphon(raw: float, tags: Array[StringName], by: Unit) -> int:
 	return got
 
 
+# What a siphon (or, `energy` only, a drain) could take off it at most: its Overcharge, its Energy, and the reserves it spends.
+func siphonable(energy_only := false) -> int:
+	var n := maxi(energy, 0) + (0 if energy_only else overcharge)
+	if not energy_only:
+		for r: Reserve in pools():
+			if spends(r):
+				n += maxi(store(r), 0)
+	return n
+
+
 # What a siphon takes from, after Overcharge: the fund it last paid from (Energy, or a reserve it still
 # spends) if that holds any, then Energy, then its other reserves it spends, fullest first.
 func siphon_order() -> Array:

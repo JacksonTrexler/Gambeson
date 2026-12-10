@@ -121,7 +121,13 @@ func test_siphon_priced() -> void:
 	var on := Vector2i(4, 1)
 	var off := Vector2i(4, 3)  # two from the wire: out of its signal
 	var hp: float = b.hazard(v(1), on, b.read(v(1), on), 1, true).get(&"hp", 0.0)
-	ok(hp >= 1.0 and b.hazard(v(1), on, b.read(v(1), on), 1, false).is_empty() and b.hazard(v(1), off, b.read(v(1), off), 1, true).is_empty(), "ending on the circuit owes HP; passing over or ending off it owes none (%s)" % hp)
+	ok(hp > 0.0 and b.hazard(v(1), on, b.read(v(1), on), 1, false).is_empty() and b.hazard(v(1), off, b.read(v(1), off), 1, true).is_empty(), "ending on the circuit owes HP; passing over or ending off it owes none (%s)" % hp)
+	v(1).constitution = -100
+	var weak: float = b.hazard(v(1), on, b.read(v(1), on), 1, true).get(&"hp", 0.0)
+	v(1).constitution = 200
+	var hardy: float = b.hazard(v(1), on, b.read(v(1), on), 1, true).get(&"hp", 0.0)
+	ok(hardy < weak and weak <= 1.0 + 0.001 and b.siphon_fail(v(1), off) == 0.0, "F104: the price is the chance of failing the Con check: a hardy unit owes less than a weak one, and none off the circuit (%s vs %s)" % [hardy, weak])
+	v(1).constitution = 10
 	var p_on := {&"wary": true}
 	var p_off := {&"wary": true}
 	b.route(v(1), on, [on], p_on)

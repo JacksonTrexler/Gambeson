@@ -384,6 +384,7 @@ func test_retreat_weighs_shoves_and_price() -> void:
 	ok(AI._shoved(b, v(1), plain, reads) > 0.0 and AI._shoved(b, v(1), wary, reads) == 0.0, "the furthest tile %s is on the edge; with the Kick read it takes %s" % [plain, wary])
 	var trap: Terrain = load("res://Terrain/trap.tres")
 	b.paint(plain, trap)
+	v(1).wisdom = 40; v(1).refresh()  # it has the guesses to judge every path that crosses the trap (Prediction: the AI spends move guesses on hazard walks)
 	var again := AI._retreat(b, v(1), from)
 	ok(again != plain and again != Vector2i(6, 3), "a trap on the furthest tile: it backs off to another (%s, not %s)" % [again, plain])
 

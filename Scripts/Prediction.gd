@@ -154,6 +154,13 @@ static func spread(u: Unit, over := 0) -> float:
 	return clampf(maxf(s, t.spread_floor) + over * t.over_spread, 0.0, t.spread_max)
 
 
+# A chance p as u reads it: off by up to its spread either way (a share of p), by a die fixed by `key` (Battle.luck(): the same estimate
+# reads the same on every look, none of it re-rolled), so a low-wis unit may read a likely blow as even and a sharp one barely errs. What the
+# hit brackets show (HUD.odds()); the same spread the HP range is blurred by (read()).
+static func blur(u: Unit, p: float, key: Array, over := 0) -> float:
+	return clampf(p * (1.0 + spread(u, over) * (2.0 * Battle.luck(key) - 1.0)), 0.0, 1.0)
+
+
 # How sure u is of an estimate, 1 (exact) down to 0 (at the widest spread).
 static func sureness(u: Unit, over := 0) -> float:
 	return clampf(1.0 - spread(u, over) / maxf(PredictionTuning.current().spread_max, 0.0001), 0.0, 1.0)

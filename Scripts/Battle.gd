@@ -3407,6 +3407,35 @@ static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) ->
 # foresee_drive()): {lo, hi: more HP off t, notes: a line for each rider, riders, spill, afflicts: for the AI}. The HUD's
 # forecast (HUD._hurt()) and the AI's score (AI.score()) both read it. Empty: nothing more.
 func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
+	var taken := _foresee_taken(u, s, t)
+	if taken.is_empty():
+		return _foresee(u, s, t)
+	var out := _foresee(u, s, t)  # a blow that takes reserves (siphon, drain) says so besides: {taken: {lo, hi} points off the target's Energy and reserves, as a hit would, notes}
+	if out.is_empty():
+		out = {lo = 0, hi = 0, notes = [] as Array[String], riders = 0.0, spill = 0.0, afflicts = 0.0, worth = 0.0}
+	out.taken = taken
+	out.notes.append("Takes %s Energy" % (str(taken.lo) if taken.lo == taken.hi else "%d-%d" % [taken.lo, taken.hi]))
+	return out
+
+
+# What a hit of s by u on t would take off t's Energy and reserves (tagged siphon or energy: Unit.siphon(), drain()), through its mitigation, a powered
+# unit's weakness to a siphon, and no more than it holds: {lo, hi}; {} for a skill that takes none.
+func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
+	if not t or t == u or not s.for_foes():
+		return {}
+	var tags := hit_tags(u, s, t, self)
+	var sipho := &"siphon" in tags
+	if not sipho and &"energy" not in tags:
+		return {}
+	var d := damage_range(u, s, t, self)
+	if d.is_empty():
+		return {}
+	var k := (1.0 - t.mitigation(tags)) * (Unit.POWER_SIPHON if sipho and t.powered() else 1.0)
+	var held := t.siphonable(not sipho)
+	return {lo = mini(roundi(d.lo * k), held), hi = mini(roundi(d.hi * k), held)}
+
+
+func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 	if not t or (s.behaviours.is_empty() and not s.effects.any(func(e: Effect): return DRIVES.has(StringName(e.stat)))):
 		return {}
 	var foe := t != u and not Faction.friends(t.faction, u.faction)
@@ -4422,9 +4451,10 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 		_owe_wound(out, u, e, maxi(e.turns if e.turns else t.turns, 1), 1, null)  # (travel() puts them on at rank 1)
 	for e in r.at_end if ends else ([] as Array[Effect]):  # and to whoever ends its turn there (end_turn(): the tick takes that turn)
 		_owe_wound(out, u, e, maxi(e.turns if e.turns else t.turns, 1), 1, null)
-	if ends:  # and what the live sources whose signal reaches it put on it (Power Siphon)
+	if ends:  # and what the live sources whose signal reaches it put on it (Power Siphon), as likely as it fails to weather it (siphon_fail(): the check end_turn() rolls)
+		var fail := siphon_fail(u, c)
 		for e in circuit_ends(c):
-			_owe_wound(out, u, e, 1, 1, null)
+			_owe_wound(out, u, e, 1, 1, null, fail)
 	for m: Mark in r.marks:  # what the marks it knows of would put on it
 		if m.on == &"enter" and m.hits(u):
 			for e in m.effects:
@@ -4436,7 +4466,27 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 	return out
 
 
-func _owe_wound(out: Dictionary, u: Unit, e: Effect, ticks: int, level: int, by: Unit) -> void:
+# The medium Constitution check u weathers its circuit's at_end with on c, its options (the highest source rank the penalty: Power Siphon).
+func _weather(c: Vector2i) -> Dictionary:
+	return {"penalty": signal_rank(c), "tiles": 1}
+
+
+# The chance u fails to weather what the live sources feeding c put on whoever ends a turn there: 1 - the odds of the one check end_turn() rolls
+# (odds(): the same sides), so the AI and the forecast weigh a siphon by how likely it lands, not as a sure loss. 0 where no source feeds c.
+func siphon_fail(u: Unit, c: Vector2i) -> float:
+	return 0.0 if circuit_ends(c).is_empty() else 1.0 - Battle.odds(u, &"constitution", null, Difficulty.dc(&"medium"), _weather(c))
+
+
+# `chance`: the share of its cost owed (it may not land: a Con check to weather it).
+func _owe_wound(out: Dictionary, u: Unit, e: Effect, ticks: int, level: int, by: Unit, chance := 1.0) -> void:
+	var was := out.duplicate()
+	_wound(out, u, e, ticks, level, by)
+	if chance < 1.0:
+		for k in out:
+			out[k] = was.get(k, 0.0) + (out[k] - was.get(k, 0.0)) * chance
+
+
+func _wound(out: Dictionary, u: Unit, e: Effect, ticks: int, level: int, by: Unit) -> void:
 	match e.stat:
 		"bleed":
 			_owe(out, &"hp", ticks * maxf(((e.dice.x * (e.dice.y + 1) / 2.0 + (by.mod(e.dice_mod) if by and e.dice_mod else 0)) if e.dice != Vector2i.ZERO else e.amount), 1.0))
@@ -4497,8 +4547,11 @@ func _route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null)
 	var dreads := {}  # tile (and, for one that stands still, how far along: Meander passes ground by) -> its dread, read once
 	var wards := u.meander()
 	var wary: bool = price != null and price.get(&"wary", false)
+	var unjudged := {&"on": false}  # (a lambda copies a plain variable) the AI's planning (a `price`) found hazards on the line but has no move guess left to judge them: it plans as if the way were safe
 	var dread_of := func(c: Vector2i, nth: int) -> float:
 		var key: Variant = c if wards <= 0 else [c, mini(nth, wards + 1)]
+		if unjudged.on:
+			return 0.0
 		if key not in dreads:
 			var r := _tile_read(u, c)
 			dreads[key] = dread(hazard(u, c, r, nth if wards > 0 else 0, c == dest, false), r, r.marks.any(func(m: Mark): return m.harms(u)), wards > 0 and u.passes_by(terrain(c), nth), wary, u.suspects(c) if wary else 0)
@@ -4515,6 +4568,9 @@ func _route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null)
 			break
 	for i in ln.size():
 		danger += dread_of.call(ln[i], i + 1) if on_map(ln[i]) else 0.0
+	if price != null and danger > 0.0 and not prediction.guess(u, Prediction.MOVE, [u.cell, dest], roundi(u.stat(&"foresight"))):  # the AI spends a move guess on a walk with hazards (the HUD's walk key: Prediction): none left, it can't judge them
+		unjudged.on = true
+		danger = 0.0
 	var lo := Vector2i(mini(u.cell.x, dest.x), mini(u.cell.y, dest.y)) - Vector2i(STEER_MARGIN, STEER_MARGIN)
 	var hi := Vector2i(maxi(u.cell.x, dest.x), maxi(u.cell.y, dest.y)) + Vector2i(STEER_MARGIN, STEER_MARGIN)
 	var hops := _hops(u, lo, hi) if not blind and not portals.is_empty() else {}  # powered portals it knows of near the walk: entry -> exit, a free step
@@ -5643,7 +5699,7 @@ func end_turn() -> void:
 		for e in u.footing.at_end if u.footing else ([] as Array[Effect]):
 			u.afflict(e, (e.turns if e.turns else u.footing.turns) + 1)  # + 1: the tick below takes this turn
 		var ends := circuit_ends(u.cell)
-		if not ends.is_empty() and not check(u, &"constitution", null, Difficulty.dc(&"medium"), {"penalty": signal_rank(u.cell), "tiles": 1}).won:
+		if not ends.is_empty() and not check(u, &"constitution", null, Difficulty.dc(&"medium"), _weather(u.cell)).won:
 			for e in ends:  # and what the live sources of its circuit put on, unless it weathers it: a medium Constitution check, the source's rank a penalty (Power Siphon)
 				u.afflict(e, maxi(e.turns, 1) + 1)
 	for u in side:
