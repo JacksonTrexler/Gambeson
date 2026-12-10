@@ -1,0 +1,16 @@
+Gambeson
+Copyright (c) 2026 the Gambeson author. All rights reserved.
+
+Gambeson is not yet released or licensed for external use, redistribution,
+modification or reference. No permission is granted beyond what the licenses of
+the third-party parts listed below require of this project.
+
+Parts that carry their own license keep it:
+- addons/smooth_pan_zoom/ is released under CC0-1.0 (see its LICENSE).
+- Any other folder with its own LICENSE file is covered by that file.
+
+Third-party attribution
+Record each third-party engine, library, asset or tool here when it is added,
+with its license and any notice it requires.
+- Godot Engine (https://godotengine.org), MIT License. Exported builds must
+  include Godot's license notice (Engine.get_license_text()).
