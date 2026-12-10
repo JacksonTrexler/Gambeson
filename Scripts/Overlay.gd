@@ -74,6 +74,7 @@ func _draw() -> void:
 		_suspect_mark(c, DUBIOUS, pulse, loud, eye.suspects(c) if eye else 0)
 	for c in hud.suspect:  # concealed ground it suspects is more than it looks: a translucent ? placeholder
 		_suspect_mark(c, GOLD, pulse, loud, eye.suspects(c) if eye else 0)
+	_heights(b)
 	_layers(b)
 	_weather(b)
 	_lattice(b, pulse)
@@ -648,6 +649,31 @@ func weather_shade(b: Battle, c: Vector2i) -> Color:
 	if dark > 0:
 		return Color(0, 0, 0, minf(LookTuning.current().dark_shade * dark * b.gloom, minf(LookTuning.current().dark_max * b.gloom, 1.0)))
 	return Color(1, 1, 1, minf(LookTuning.current().haze_shade * b.fog_at(c) * b.haze, minf(LookTuning.current().haze_max * b.haze, 1.0)))
+
+
+# The wash a ground of height h gets: white above LookTuning.height_flat, black below, clear at it.
+static func height_shade(h: int) -> Color:
+	var t := LookTuning.current()
+	var d := h - t.height_flat
+	return Color(1, 1, 1, t.height_step * d) if d > 0 else Color(0, 0, 0, t.height_step * -d)
+
+
+func _heights(b: Battle) -> void:
+	var t := LookTuning.current()
+	for c: Vector2i in b.heights:
+		if not _sighted(c):
+			continue
+		var h := b.heights[c]
+		var wash := height_shade(h)
+		if wash.a > 0.0:
+			draw_rect(_rect(c, 0), wash)
+		for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:  # a cliff: a line along an edge that drops
+			var drop: int = h - b.heights.get(c + side, h)
+			if drop > 0:
+				var r := _rect(c, 0)
+				var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+				var k := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT].find(side)
+				draw_line(corners[k], corners[(k + 1) % 4], Color(0, 0, 0, minf(t.cliff_shade * drop, t.cliff_max)), 1.5)
 
 
 func _layers(b: Battle) -> void:

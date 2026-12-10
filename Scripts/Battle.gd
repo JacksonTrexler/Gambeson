@@ -680,6 +680,7 @@ var lay_locales := true  # lay each Locale's ground (Locale.rows) on _ready: the
 var tile_ranks: Dictionary[Vector2i, int] = {}  # per-tile rank overrides over the terrain's own (Terrain.gravity_rank): a set piece or scenario lays a tile stronger or weaker than the base (Locale.rank; Incursion clouds: VoidTuning.cloud_rank)
 var projections: Array[Unit] = []  # the images a Projection spell has raised (ProjectionSpell.of(): asked by every read, so not a walk of the units)
 @export var hazard_nature: Terrain  # what a Hazard spell's images are shown as here (the biome's, tileset's or battle's own default); none: a Pitfall (IllusionTuning.hazard_fallback)
+var heights: Dictionary[Vector2i, int] = {}  # ground height by tile where a generator made one (Arena): shown by the Overlay, no rule reads it yet
 @export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 

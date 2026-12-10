@@ -2,8 +2,8 @@ class_name DangerZone
 extends Hazard
 
 # Danger Zone: fills a Locale with illusory hazards (Hazard's images, in the battle's default nature), a share of its tiles by rank
-# (IllusionTuning.danger_density x rank, at most danger_cap). Aimed outside any Locale, it makes one first: a Point of Interest, a square
-# of IllusionTuning.danger_reach either side of the aim (Locale, as a set piece is; Memories sees it as one place).
+# (IllusionTuning.danger_density x rank, at most danger_cap). Aimed outside any Locale, it makes one first: a Point of Interest, the
+# `poi` set piece about the aim (SetPieces.make(), the same generator the Arena's modifiers use; Memories sees it as one place).
 
 
 func apply_at(c: Cast, cell: Vector2i) -> void:
@@ -25,15 +25,10 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		free.remove_at(k)
 
 
-# The Point of Interest it makes about cell.
+# The Point of Interest it makes about cell: the shared set-piece generator's (SetPieces, the `poi` piece: its Locale's name, tags and size).
 func poi(b: Battle, cell: Vector2i) -> Locale:
-	var r := IllusionTuning.current().danger_reach
-	var l := Locale.new()
-	l.name = IllusionTuning.current().poi_name
-	l.tags = [&"poi"]
-	l.area = Rect2i(cell - Vector2i(r, r), Vector2i(2 * r + 1, 2 * r + 1)).intersection(b.map.get_used_rect())
-	b.locales.append(l)
-	return l
+	var made := SetPieces.current().make(b, [&"poi"], b.rng, {at = cell, bounds = b.map.get_used_rect()})
+	return made.pieces[0] if not made.pieces.is_empty() else null
 
 
 func describe_as(c: Cast) -> String:

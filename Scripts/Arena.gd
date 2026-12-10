@@ -5,7 +5,7 @@ extends Node
 # 2026-12-10: "new scenario Arena. player and opponent or two + highly configurable opposing factions battle in a highly configurable
 # arena composed of combatants and modifiers (tags?) the arena may be flooded to a certain level ... playground to test setpiece
 # generation / procedural generation using tags". generate() is the playground: a callable that lays heights, modifier pieces
-# (set-piece Locales and scatters, by tag) and the flood on any Battle; the node fields the combatants.
+# (set-piece Locales and scatters, by tag: SetPieces.make()) and the flood on any Battle; the node fields the combatants.
 
 const GRASS: Terrain = preload("res://Terrain/grass.tres")
 
@@ -55,7 +55,6 @@ static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerat
 	noise.seed = rng.randi()
 	noise.frequency = tuning.hill_scale
 	var heights: Dictionary[Vector2i, int] = {}
-	var free: Array[Vector2i] = []
 	for x in setup.size.x:
 		for y in setup.size.y:
 			var c := Vector2i(x, y)
@@ -63,28 +62,12 @@ static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerat
 			var near := anchors.any(func(a: Vector2i) -> bool: return Vector2(a).distance_to(Vector2(c)) <= tuning.clear)
 			if near:
 				h = maxi(h, setup.flood_level)  # a side stands on dry ground
-			else:
-				free.append(c)
 			heights[c] = h
 			battle.paint(c, GRASS)
-	var made: Array[Locale] = []
-	var scatters := 0
-	var used: Array[Rect2i] = []
-	for p in tuning.pieces:
-		if not p.tags.any(func(t: StringName) -> bool: return t in setup.modifiers):
-			continue
-		if p.terrain and p.share > 0.0:
-			for c in free:
-				if rng.randf() < p.share and not used.any(func(r: Rect2i) -> bool: return r.has_point(c)):
-					battle.paint(c, p.terrain)
-					scatters += 1
-		if p.locale:
-			for n in rng.randi_range(p.count.x, p.count.y):
-				var l := _set_piece(battle, p.locale, setup, anchors, used, tuning, rng)
-				if l:
-					made.append(l)
+	var placed := SetPieces.current().make(battle, setup.modifiers, rng, {bounds = Rect2i(Vector2i.ZERO, setup.size), keep_clear = anchors, clear = tuning.clear})
+	battle.heights = heights
 	_flood(battle, setup, heights, tuning)
-	return {heights = heights, anchors = anchors, pieces = made, scatters = scatters}
+	return {heights = heights, anchors = anchors, pieces = placed.pieces, scatters = placed.scatters}
 
 
 # Side i's anchor: its cell on a ring round the middle (two sides face each other along x).
@@ -107,27 +90,6 @@ static func _flood(battle: Battle, setup: ArenaSetup, heights: Dictionary[Vector
 		var depth := setup.flood_level - heights[c]
 		if depth > 0:
 			battle.flood(c, mini(depth, tuning.max_depth), 0)  # 0 turns: it never drains
-
-
-# Copies `proto` to a free spot (clear of anchors, the map's edge and earlier pieces), lays it and lists it as a Locale. Null if none fits.
-static func _set_piece(battle: Battle, proto: Locale, setup: ArenaSetup, anchors: Array[Vector2i], used: Array[Rect2i], tuning: ArenaTuning, rng: RandomNumberGenerator) -> Locale:
-	var sz := proto.footprint()
-	if sz.x >= setup.size.x or sz.y >= setup.size.y:
-		return null
-	for i in 60:
-		var at := Vector2i(rng.randi_range(1, setup.size.x - sz.x - 1), rng.randi_range(1, setup.size.y - sz.y - 1))
-		var box := Rect2i(at, sz)
-		if used.any(func(r: Rect2i) -> bool: return r.grow(1).intersects(box)):
-			continue
-		if anchors.any(func(a: Vector2i) -> bool: return Vector2(a).distance_to(Vector2(box.get_center())) <= tuning.clear + maxf(sz.x, sz.y) * 0.5):
-			continue
-		var l: Locale = proto.duplicate()
-		l.area = box
-		l.lay(battle)
-		battle.locales.append(l)
-		used.append(box)
-		return l
-	return null
 
 
 # --- Combatants
