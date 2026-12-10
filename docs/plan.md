@@ -316,6 +316,8 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 37: walking paid in AP only, the layered AP bar, Con AP and the Athlete tree, estimation skews, prediction confirm time and Trailblazer, neutral bonds, art names (?570 to ?592) | `movement_test.gd`, `skills_bar_test.gd`, `athlete_test.gd`, `estimation_test.gd`, `prediction_test.gd`, `olent_test.gd` |
 | — | Wave 38: generals with source armies, editor ranges and earned Loyal, Sprite FX and death effects, Illusion spells with Subtle, Anticipation, Illusion Damage, Anxiety, suggestion glow (?593 to ?624) | `army_test.gd`, `death_fx_test.gd`, `illusion_test.gd`, `danger_zone_test.gd`, `prediction_test.gd`, `illusion_damage_test.gd`, `anxiety_test.gd`, `suggestion_test.gd` |
 | — | Wave 39: stats collection and meta sim, Bedlam, pro-social weights, Arena, meta advice and hunches (?625 to ?643) | `stats_test.gd`, `social_test.gd`, `arena_test.gd`, `meta_advice_test.gd` |
+| — | Wave 40: AI hot paths, one set-piece generator, boon suggestions, earned Loyal, burst effect (?644 to ?648) | `ai_tactics_test.gd`, `arena_test.gd`, `suggestion_test.gd`, `army_test.gd`, `bio_test.gd` |
+| — | Wave 41: army strategies and Generalship, command skills and the strategy picker (?649, ?650) | `strategy_test.gd`, `orders_test.gd`, `army_test.gd`, `sweep_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 

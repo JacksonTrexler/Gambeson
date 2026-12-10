@@ -1312,6 +1312,8 @@ Wellbeing can be described as a units percieved HP, exhaustion, and debuff load.
 
 Answered 2026-12-10: built as ?608 to ?611 (Prediction shares Trained Eye, depth and breadth), ?618 to ?620 (Anxiety, wellbeing) and ?621 to ?624 (suggestion glow and trust).
 
+Answered 2026-12-10: built as ?646 (partly: offensive suggestions were already covered by w38; boon support and a Settings toggle added).
+
 **F185. Terrain numbers and temples (wave 36; see ?549 to ?552).** Tall grass 2, Weeds and Foliage 3 (identical but art), foliage where noise > 0.62, weeds where noise > 0.55, Energizing shrine +0.2 AP, the holy temple (5 shrines) and unholy temple (6 hidden spikes, 5 stew, 1 Energizing shrine) at (11,1,7,6) and (20,1,7,6). Should Weeds and Foliage differ in rules (sight, speed)? Other maps' Locales stay open (F154).
 Ref: `Tuning/locale.tres`, `Terrain/`, `Scripts/Locale.gd`.
 Answer: Whatever works, parametize it make it real easy to change later / in editor if need be. I should ideally be able to tune base resource properties / instance properties in godot editor for modular level design / procedural dungeon design, as well as painless balancing and tweaking during agent sessions later.
@@ -1329,6 +1331,8 @@ Ref: `Tuning/temper.tres`, `Tuning/judgement.tres`, `Scripts/AI.gd`.
 Answer: make em parametized and subject to tweaks later, no opinions on the exact values until we have testing context. players should look at a behavior, think "ah if this ally has it, they'll do this more in fights" and be mostly correct. Being able to instill loyalty in an animal companion or party member should be coveted and non-trivial to achieve. Rangers get loyal companions on contingent they are respectful partners / devote skill points into developing their ability to work with their companions
 
 Answered 2026-12-10: built as ?596 (Loyal and positive control are earned; see F205).
+
+Answered 2026-12-10: built as ?647 (Loyal gained in play: rapport and devoted, the AI follow gated on it).
 
 **F188. Army knobs, leads and draws (wave 36; see ?558 to ?562).** pick_power 0.5, tag_weights (summon 0, dangerous 0.5), army_pool_power 0.5, encounter_weight 0.25 (was 20%); leads and partner kinds per army; Hexbinder solos at 25%; and Reach Defenders can now draw an Olent Warden as general because armies are tag-driven. Limit armies to their own faction, or keep the mix?
 Ref: `Scripts/ArmyTuning.gd`, `Armies/`, `Scripts/Meadows.gd`.
@@ -1364,6 +1368,8 @@ Release: Summons dissappear. Cheap AP / reserve cost.
 Martial general: these use rank + str mod + cha mod for scaling
 Marshal:  Issue an aggressive strategy to units like Order. rank + cha mod + str mod units ordered, no limit on reports ordered when targeting leaders. Ordered units gain anxiety based on rank, aggressive strategy behavior given has increased weight based on rank.
 Muster: Allies move towards unit.
+
+Answered 2026-12-10: built as ?649 (strategies, generals and election) and ?650 (Order, Compel, Release, Marshal, Muster and the ranger beast skills).
 
 **F189. The Incursion in Gamut's Tower (wave 36; see ?563).** The Olentian Incursion is the third portal of Gamut's Tower with no rewards listed; the Astral Envoy stays hand-placed. Rewards, and the Envoy as an Army?
 Ref: `Dungeons/olentian_incursion.tres`, `Scripts/Incursion.gd`.
@@ -1433,9 +1439,13 @@ Answer: ____
 Ref: `Scripts/Partners.gd`, `Tuning/army.tres`, `docs/plans/w38-tuning.md`.
 Answer: ____
 
+Answered 2026-12-10: Loyal gainable and the AI's Loyal follow gated, built as ?647.
+
 **F206. Sprite FX and death effects (wave 38; see ?597 to ?599).** Addon 'Sprite FX' (SpriteFXEffect, Tween, Shader, Group; composed supernova); resolution item, unit, type default, fade; astral faction retrieved, astral tag supernova, Olent Jelly burst, no slime tag; Gravedust Locket ?? (dust). Not built: any retreat hook (no retreat exists); Overlay speed-up does not reach effect tweens. Keep the name and the defaults?
 Ref: `addons/sprite_fx/`, `Tuning/death_fx.tres`, `docs/plans/w38-sprite-fx.md`.
 Answer: ____
+
+Answered 2026-12-10: the burst effect retimed in ?648.
 
 **F207. The illusion spells, Subtle and names (wave 38; see ?600 to ?607).** Siren, Distraction and Decoy read from Lure Siren ??, Cherub ?? and Perfect Person ??; 'Convincing ??' left as is (the user's Mentalist text says 'convincing a unit of something': rename?); tip-off rule 1 stack for a non-Subtle non-hostile skill outside the shown kit; Projection displaces the image by the caster's displacement (not a reflection); dissonance ease 2 and vibe edge 1; Hazard natures Pitfall, Spike Trap, Bramble, Void Pit with no biome default (`Battle.hazard_nature` only); Danger Zone 5% of tiles a rank, cap 24, PoI 7x7. Keep?
 Ref: `Tuning/illusion.tres`, `Scripts/Illusion.gd`, `docs/plans/w38-illusion-spells.md`.
@@ -1444,6 +1454,8 @@ Answer: ____
 **F208. Anticipation (wave 38; see ?608 to ?611).** Prediction now shares Trained Eye; depth = int mod (cap 3), breadth = 3 + 2 per wis mod + move guesses (cap 8); a reply priced 0.15 tiles an HP, x0.6 a ply. The AI still spends no move guesses (F200 stays open: should it?). The Wave 37 busy_fight shift was the sim's rosters, not a bug. Keep the numbers?
 Ref: `Tuning/anticipation.tres`, `Scripts/Anticipation.gd`, `docs/plans/w38-anticipation.md`.
 Answer: ____
+
+Answered 2026-12-10: the busy_fight roster shift closed as the sim's offsets, built as ?648.
 
 **F209. Illusion Damage, Mentalist and Lunaire (wave 38; see ?612 to ?617).** Illusion Damage is real HP loss that fades after rank rounds; Mentalist 100% of illusion blows and 50% of fronting blows; Lunaire's Blur floor 25%; aware at 2 suspicion stacks; rest recovery wis mod or 1 in 3 rests; unsure HP merged into one state (numbness, Brave Face, suspected illusion damage). Not built: no skill or persona gives Brave Face; the AI does not weigh Illusion Damage; roster tooltips show no mark. Keep, and where should Brave Face come from?
 Ref: `Tuning/illusion.tres`, `Behaviours/mentalist.gd`, `docs/plans/w38-illusion-damage.md`.
@@ -1457,6 +1469,8 @@ Answer: ____
 Ref: `Tuning/suggestion.tres`, `Scripts/Suggestion.gd`, `docs/plans/w38-suggestions.md`.
 Answer: ____
 
+Answered 2026-12-10: buff suggestions and a Settings toggle built as ?646.
+
 **F212. Stats and the meta sim (wave 39; see ?625 to ?628).** Week buckets (Monday aligned) per patch under `user://stats/`, 8 weeks kept, 2048 KB total; 6 us an event, 2.4 KB a 150-fight bucket. Is a shared online meta wanted later (nothing networked built)? Is kill credit (the victim's last hitter plus that unit's last skill) right? Is the meta sim's random class mix, 5v5, 4 skills each, the baseline WR% you meant in F183? No Entry screen entry yet; the view is plain text.
 Ref: `Scripts/Stats.gd`, `Tuning/stats.tres`, `Tests/sims/meta_sim.gd`, `docs/plans/w39-stats.md`.
 Answer: ____
@@ -1464,6 +1478,8 @@ Answer: ____
 **F213. Bedlam's leaders and gear (wave 39; see ?629 to ?634).** You wrote 'Lancin: Senator Erving, ' and the line broke off. Who leads Nemes (a placeholder 'Nemes Marshal ??' now), and the Olent (their strongest general by strength leads now), and should any other side join (Demons, Astral, Starmen are not in Bedlam)? What gear tiers should solo and leader generals wear (the item pool has almost no rare weapons)? Also timing: p95 unit turn 286 ms on target hardware (budget 200) and one Olent Brute turn took 4.9 s (an AI `_retreat` cost, unfixed).
 Ref: `Tuning/bedlam.tres`, `Scripts/Bedlam.gd`, `docs/plans/w39-bedlam.md`.
 Answer: ____
+
+Answered 2026-12-10: the Brute turn and Bedlam timing built as ?644 (p95 still over budget, F226).
 
 **F214. Social weights (wave 39; see ?635 to ?637).** 0.1 a mod (cha and wis mean), clamp 0.25 to 2.0; the tagging of tempers as pro-social, anti-social and heroic; Sycophant trust 1.5 and waive 0.75; heroics damped from success under 0.5, 0.15 an int mod, max 0.9. Not scaled yet: `Partners.control`, craven and helpful heals, insolent and arrogant; Sycophant's reports do not outweigh its own shared reads. Keep?
 Ref: `Tuning/social.tres`, `Scripts/Social.gd`, `docs/plans/w39-social-weights.md`.
@@ -1473,6 +1489,48 @@ Answer: ____
 Ref: `Scripts/Arena.gd`, `Tuning/arena.tres`, `docs/plans/w39-arena.md`.
 Answer: ____
 
+Answered 2026-12-10: the Arena now takes the shared set-piece (PoI) route and heights show, built as ?645.
+
 **F216. Meta advice and hunches (wave 39; see ?641 to ?643).** Source: this patch's last week if >= 20 own games, else shipped meta; skill rows need >= 10 games; int recommends 1 + 0.5 a mod above 1 (max 4), each beating average by >= 1%; wis plus skill-stat hunch, margin 10% less 1% a feel point (min 2%), violet ring. Covers the skills screen only (not class or tree choices, items or builds). Keep, and which screens next?
 Ref: `Tuning/meta_advice.tres`, `Scripts/MetaAdvice.gd`, `docs/plans/w39-meta-advice.md`.
+Answer: ____
+
+**F217. Meta advice on other screens (waves 40, see ?646).** Suggestions' card skipped meta advice on the class, tree and unit-build screens: not cheap, as they have no shared choice list. Add one (a shared list of choices those screens could offer to MetaAdvice), or leave it to the skills screen?
+Ref: `docs/plans/w40-suggestions.md`.
+Answer: ____
+
+**F218. Subjugate (wave 41, see ?649).** You wrote 'Subjigate'; it is built as Subjugate (Strategies/subjugate.tres). Confirm the spelling?
+Ref: `docs/plans/w41-strategies.md`.
+Answer: ____
+
+**F219. Heel, Sic ?? and Stay ?? (wave 41, see ?650).** Your Heel note's text was empty, so Heel was built as 'ranger companions return to side' (keeps to the ranger, answers what comes within 3), with placeholders Sic ?? (focus a foe) and Stay ?? (hold post) beside it. What should Heel do, and what should the other two be called?
+Ref: `docs/plans/w41-command-skills.md`.
+Answer: ____
+
+**F220. The Nemes Marshal ?? unit (wave 41, see ?650).** Per your word the Nemes Marshal ?? unit stays unrenamed (the Marshal skill is separate from it). Note only; confirm?
+Ref: `docs/plans/w41-command-skills.md`.
+Answer: ____
+
+**F221. Loyal persistence (wave 40, see ?647).** Rapport and devoted are not saved across battles; there is no HUD readout of rapport; the partner control bonus still uses `trusts()` rather than devoted. The innate Loyal dog and dragon must now earn it too. Keep, and should devotion persist and show?
+Ref: `docs/plans/w40-loyalty.md`.
+Answer: ____
+
+**F222. Orders and the AI's command skills (wave 41, see ?649, ?650).** Directives and orders are not saved across battles; there are no Glossary entries for the strategies; the AI never casts command skills on purpose (only the default choice on a quick cast). Should any of these be built?
+Ref: `docs/plans/w41-strategies.md`.
+Answer: ____
+
+**F223. Arena and Danger Zone leftovers (wave 40, see ?645).** Danger Zone's illusory hazards stay in the skill (they need a caster); Meadows' lakes are not routed through SetPieces; heights are display-only (no rule on high or low ground). Should heights get a rule, and should the lakes join SetPieces?
+Ref: `docs/plans/w40-arena-gen.md`.
+Answer: ____
+
+**F224. Turtle, Unleash and Release (wave 41, see ?649, ?650).** Turtle's rotation is approximated (a unit under 0.5 HP backs off and the anchor pull fills in; no explicit swap). Unleash's far cell is a point along a ray (20 tiles). Release sends a unit off the map with no XP. Right readings?
+Ref: `docs/plans/w41-strategies.md`.
+Answer: ____
+
+**F225. Marshal's unease (wave 41, see ?650).** Marshal unsettles each unit it commands by 0.5 unease a rank through the Anxiety hook, with no composure check, unit by unit. Does that match what you meant by Marshal's cost to the troops?
+Ref: `docs/plans/w41-command-skills.md`.
+Answer: ____
+
+**F226. Wait time p95 (wave 40, see ?644).** The p95 unit turn is still over budget (about 67 ms here, 270 on target against 200): a flat profile of 3 to 4 Strike turns. The next targets are `b.cast`, `score()`, `Unit.lends()` scans and `synergized`. Worth a deeper pass (a per-Unit structure-version cache), or is the budget wrong?
+Ref: `docs/plans/w40-ai-perf.md`.
 Answer: ____
