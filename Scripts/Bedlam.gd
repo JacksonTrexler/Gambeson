@@ -179,10 +179,15 @@ func _pool(f: Faction) -> Array[PackedScene]:
 
 # A unit of a random class at `level` on side f, an NPC (a bio makes it one: its points spend themselves as it readies).
 func _class_unit(f: Faction, level: int, nick: String) -> Unit:
-	var stem: StringName = tuning.roles[rng.randi_range(0, tuning.roles.size() - 1)]
+	return class_unit(tuning, rng, f, level, nick)
+
+
+# The same, callable by any scenario (Arena): classes, tempers and support roles from `t`.
+static func class_unit(t: BedlamTuning, rng: RandomNumberGenerator, f: Faction, level: int, nick: String) -> Unit:
+	var stem: StringName = t.roles[rng.randi_range(0, t.roles.size() - 1)]
 	var u := Battle.from_role(f, load("res://Roles/%s.tres" % stem), nick)
 	u.bio = Bio.new()
-	u.bio.behaviour = &"helpful" if stem in tuning.support_roles else tuning.tempers[rng.randi_range(0, tuning.tempers.size() - 1)]
+	u.bio.behaviour = &"helpful" if stem in t.support_roles else t.tempers[rng.randi_range(0, t.tempers.size() - 1)]
 	u.level = clampi(level, 1, Unit.MAX_LEVEL)
 	var outfit: Dictionary = u.role.outfit()
 	for slot in outfit:

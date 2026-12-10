@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Battle.gd" id="1_battle"]
+[ext_resource type="Texture2D" path="res://Tiles/placeholder.png" id="2_tiles"]
+[ext_resource type="Script" path="res://Scripts/BattleCamera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://Scripts/Arena.gd" id="4_arena"]
+[ext_resource type="Resource" path="res://Arenas/duel.tres" id="5_duel"]
+[ext_resource type="Resource" path="res://Terrain/grass.tres" id="8_grass"]
+
+[sub_resource type="TileSetAtlasSource" id="Atlas_placeholder"]
+texture = ExtResource("2_tiles")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = ExtResource("8_grass")
+
+[sub_resource type="TileSet" id="TileSet_arena"]
+tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "terrain"
+custom_data_layer_0/type = 24
+sources/0 = SubResource("Atlas_placeholder")
+
+[node name="Arena" type="Node2D"]
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("3_camera")
+
+[node name="Battle" type="Node2D" parent="."]
+script = ExtResource("1_battle")
+
+[node name="Map" type="TileMapLayer" parent="Battle"]
+tile_set = SubResource("TileSet_arena")
+
+[node name="Units" type="Node2D" parent="Battle"]
+
+[node name="Arena" type="Node" parent="Battle"]
+script = ExtResource("4_arena")
+setup = ExtResource("5_duel")

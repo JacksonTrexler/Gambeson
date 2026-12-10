@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ArenaSetup" format=3]
+
+[ext_resource type="Script" path="res://Scripts/ArenaSetup.gd" id="1_s"]
+[ext_resource type="Script" path="res://Scripts/ArenaSide.gd" id="2_side"]
+[ext_resource type="Resource" path="res://Factions/lancin.tres" id="3_lancin"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="4_nemes"]
+[ext_resource type="Resource" path="res://Factions/olent.tres" id="5_olent"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2_side")
+faction = ExtResource("3_lancin")
+count = 4
+level = 8
+player = true
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2_side")
+faction = ExtResource("4_nemes")
+count = 4
+level = 8
+
+[sub_resource type="Resource" id="c"]
+script = ExtResource("2_side")
+faction = ExtResource("5_olent")
+count = 4
+tags = Array[StringName]([&"martial"])
+level = 8
+
+[resource]
+script = ExtResource("1_s")
+name = "Three Way Brawl"
+sides = Array[ExtResource("2_side")]([SubResource("a"), SubResource("b"), SubResource("c")])
+modifiers = Array[StringName]([&"bramble", &"pond", &"trap", &"ruin"])
+size = Vector2i(48, 36)
+flood_level = 1
+seed = 0
