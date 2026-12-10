@@ -5,7 +5,8 @@ extends RefCounted
 # action (Move, attack, skill use etc) ceil(Wis mod, associated stat) times per turn"; players and AI alike; docs/plans/w32-prediction.md).
 # A guess is a judged forecast: the hit chance as its viewer reads it, dodge and all (Battle.hit_chance() `eyes`), a walk's hazards.
 # Each costs one of the viewer's guesses per turn (the user, F148: a shared pool of its wis mod, and each kind, by the stat the action
-# runs on (a skill's, dex for a move), has its stat mod's overage of wis as guesses only it spends, first), once per
+# runs on (a skill's, dex for a move), has its stat mod's overage of wis as guesses only it spends, first; w38: counted by Insight.bonus(), the one
+# reading Judgement judges a stat by, so Trained Eye lifts guesses and evaluation alike: F184), once per
 # distinct key (action, target, cells): thinking it over again is free. Past the budget the HUD shows the forecast unknown and the
 # AI falls back to its cheap estimate (no judging). Battle.prediction holds the ledger; the HUD and the AI both go through it.
 # w35 (the user, 2026-12-08: "remove hard prediction cap for players for estimates, but increase blur for estimate accuracy"): the AI keeps
@@ -35,7 +36,7 @@ static func pool(u: Unit) -> int:
 # overage grants bonus estimates to scoped activities"). Spent before the shared pool.
 static func scoped(u: Unit, kind: StringName) -> int:
 	var t := PredictionTuning.current()
-	return ceili(Insight.over(u, MOVE_STAT if kind == MOVE else kind) * t.stat_weight - 0.0001)
+	return ceili(Insight.bonus(u, MOVE_STAT if kind == MOVE else kind) * t.stat_weight - 0.0001)
 
 
 # How many guesses of `kind` u has a turn if it spends them all there: its scoped bonus and the shared pool.
