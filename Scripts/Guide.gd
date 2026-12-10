@@ -17,6 +17,9 @@ Hovering shows what a click will do; the click does exactly that. A tile: the wa
 [color=#e8c547]What a plan costs[/color]
 What a plan would spend drains on the unit's own bars and its card: movement, AP, the skill's cost, and what known traps on the way would do. A unit foresees its int mod of hazards a turn (used up as it acts on them); past that, or at +0, an affected number shows a flashing ?, and below 0 not even that.
 
+[color=#e8c547]Action points[/color]
+Every unit has base AP, which pays for anything, and layered pools that each pay for one thing: dex AP walks, wis AP casts skills, and Con AP soaks up penalties. Walking costs AP only, with no per-turn allowance: dex AP walks cheapest, base AP dearer, and a faster unit pays less a tile. On the AP bar base AP sits to the left and the layered pools share the width to its right, the one a plan would draw on in front; a thin outline marks where a shorter pool ends.
+
 [color=#e8c547]Your side[/color]
 Allies within your charisma reach take orders. {party} invites one to your party, which hears you from twice as far. {hold} holds an ally where it is. {end_turn} ends the turn; allies you didn't order act on their own. Hold {hurry} to hurry the turn changes and the other sides. The log shows its last line: click LOG for all of it. Initiative is each side's d20s plus its best bonus."""],
 	&"skills": ["Skills", """[color=#e8c547]Points and ranks[/color]

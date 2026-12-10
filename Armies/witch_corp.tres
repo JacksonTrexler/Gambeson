@@ -9,4 +9,5 @@ script = ExtResource("1_army")
 name = "Witch Corp."
 focus = ExtResource("f_focus")
 faction = ExtResource("f_olent")
+general_tags = Array[StringName]([&"general", &"source_witch_corp"])
 lead_kinds = Array[StringName]([&"magic"])

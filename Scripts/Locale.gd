@@ -8,6 +8,7 @@ extends Resource
 @export var tags: Array[StringName] = []  # what kind of place it is (shrine, camp, ruin...): shared tags, as everything's
 @export var rows: PackedStringArray = []  # ground to lay when the map is made, a row a line from the area's corner: a character per tile, a space leaves it as painted
 @export var key: Dictionary[String, Terrain] = {}  # what each character of `rows` is
+@export var rank := 0  # above 0: the rank (Battle.tile_ranks) of every tile it lays, over its terrain's own (a void pit set piece's reach)
 
 
 func covers(c: Vector2i) -> bool:
@@ -25,3 +26,5 @@ func lay(battle: Battle) -> void:
 			var ch := rows[y][x]
 			if key.has(ch):
 				battle.paint(area.position + Vector2i(x, y), key[ch])
+				if rank > 0:
+					battle.tile_ranks[area.position + Vector2i(x, y)] = rank

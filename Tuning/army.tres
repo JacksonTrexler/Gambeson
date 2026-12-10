@@ -4,3 +4,46 @@
 
 [resource]
 script = ExtResource("1_army")
+strength_power = 2.0
+squad_budget = 400.0
+squad_most = 8
+fit = 0.5
+squads = Vector2i(3, 5)
+gap = 4
+encounter_scale = 0.5
+encounter_general = 0.25
+encounter_weight = 0.25
+pick_power = 0.5
+tag_weights = Dictionary[StringName, float]({
+&"dangerous": 0.5,
+&"summon": 0.0
+})
+army_pool_power = 0.5
+role_kinds = Dictionary[StringName, StringName]({
+&"fighter": &"martial",
+&"berserker": &"martial",
+&"paladin": &"hybrid",
+&"ranger": &"ranged",
+&"rogue": &"specialist",
+&"bard": &"specialist",
+&"mage": &"magic",
+&"wizard": &"magic",
+&"sorcerer": &"magic",
+&"warlock": &"magic",
+&"cleric": &"magic",
+&"druid": &"magic",
+&"monster": &"monstrous"
+})
+role_comps = Dictionary[StringName, StringName]({
+&"bard": &"support",
+&"cleric": &"support",
+&"druid": &"support"
+})
+kind_comps = Dictionary[StringName, StringName]({
+&"hybrid": &"front",
+&"magic": &"back",
+&"martial": &"front",
+&"monstrous": &"front",
+&"ranged": &"back",
+&"specialist": &"front"
+})

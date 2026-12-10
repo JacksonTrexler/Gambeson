@@ -42,7 +42,7 @@ func rescan() -> void:
 		var t := battle.terrain(c)
 		if &"gravity" in t.tags:
 			_cores.append(c)
-			_ranks[c] = t.gravity_rank
+			_ranks[c] = battle.tile_ranks.get(c, t.gravity_rank)
 	_scanned = true
 
 
@@ -53,7 +53,7 @@ func is_loose(u: Unit) -> bool:
 
 # A source's rank: its reach in tiles.
 func rank_of(k: Vector2i) -> int:
-	return _ranks.get(k, battle.terrain(k).gravity_rank)
+	return _ranks.get(k, battle.tile_ranks.get(k, battle.terrain(k).gravity_rank))
 
 
 # The nearest of `cores` within its own rank of c, or null.

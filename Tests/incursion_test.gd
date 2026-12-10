@@ -67,7 +67,7 @@ func test_gravity() -> void:
 	mb.move(u, Vector2i(0, 0))
 	ok(g.pull(u) == 0, "past the radius, no pull")
 	t.resist = easy
-	ok(g.rank_of(cloud) == mb.terrain(cloud).gravity_rank and g.rank_of(cloud) > 0, "a pit's reach is its rank in tiles")
+	ok(g.rank_of(cloud) == VoidTuning.current().cloud_rank and mb.terrain(cloud).gravity_rank == 1, "a cloud's reach is its rank in tiles: the Incursion lifts its pits over the filler pit's 1")
 	mb.move(u, sky)
 	u.strength = 40  # a strong, nimble unit holds fast (str-dex hybrid save against the pit's rank)
 	u.dexterity = 40

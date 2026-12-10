@@ -26,12 +26,22 @@ static func is_partner(u: Unit) -> bool:
 	return is_instance_valid(k) and k.is_alive() and k.pet == u and Army.strength_of(u) > Army.strength_of(k) * PartnerTuning.current().over
 
 
+# Whether keeper k has earned p's temper (F187: loyalty is coveted and non-trivial): a bond of at least PartnerTuning.trust_rung and
+# k's rank in trust_stat (its partner skills) at least trust_rank.
+func trusts(k: Unit, p: Unit) -> bool:
+	var t := PartnerTuning.current()
+	return battle.bonds.mod(k, p) >= t.trust_rung and k.stat(t.trust_stat) >= t.trust_rank
+
+
 # The chance partner p does as its keeper bids this turn.
 func control(p: Unit) -> float:
 	var t := PartnerTuning.current()
 	var k := p.keeper
 	var outstrips := Army.strength_of(p) / maxf(Army.strength_of(k), 1.0) - 1.0
-	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + Bio.modifier(p.bio, &"control")
+	var temper := Bio.modifier(p.bio, &"control")
+	if temper > 0.0 and not trusts(k, p):
+		temper = 0.0
+	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + temper
 	return clampf(c, t.least, t.most)
 
 

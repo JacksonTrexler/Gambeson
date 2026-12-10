@@ -9,6 +9,7 @@ script = ExtResource("1_army")
 name = "Hexbinder"
 focus = ExtResource("f_focus")
 faction = ExtResource("f_olent")
+general_tags = Array[StringName]([&"general", &"source_hexbinder"])
 lead_kinds = Array[StringName]([&"magic"])
 outside_kinds = Array[StringName]([&"monstrous"])
 solo_tags = Array[StringName]([&"monster", &"commander"])

@@ -9,5 +9,6 @@ script = ExtResource("1_army")
 name = "Voidriders"
 focus = ExtResource("f_focus")
 faction = ExtResource("f_olent")
+general_tags = Array[StringName]([&"general", &"source_voidriders"])
 lead_kinds = Array[StringName]([&"ranged"])
 partner_tags = Array[StringName]([&"monster", &"beast"])

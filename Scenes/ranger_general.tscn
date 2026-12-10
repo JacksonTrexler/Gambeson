@@ -23,7 +23,7 @@ rank = 3
 [node name="Ranger General" instance=ExtResource("1_unit")]
 faction = ExtResource("2_olent")
 role = ExtResource("3_ranger")
-tags = Array[StringName]([&"general"])
+tags = Array[StringName]([&"general", &"source_voidriders"])
 level = 10
 look = ExtResource("4_rangergeneral")
 bio = SubResource("Bio_ranger_general")

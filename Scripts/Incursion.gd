@@ -113,6 +113,7 @@ func _lay() -> void:
 				2:
 					map.set_cell(c, 2, Vector2i.ZERO)
 					levels[c] = tuning.pit_dark
+					battle.tile_ranks[c] = tuning.cloud_rank
 				_:
 					map.set_cell(c, 1, Vector2i.ZERO)
 					levels[c] = tuning.sky_dark

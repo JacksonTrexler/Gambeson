@@ -95,10 +95,23 @@ func test_partner_control() -> void:
 	var par := b.partners
 	v(1).wisdom = 10
 	b.bonds.set_bond(v(1), p, 0.0)
-	var loyal := par.control(p)  # the dragon is Loyal: a temper's modifier (Bio.modifier(), F161) on top of the bond and wisdom
+	var unearned := par.control(p)  # the dragon is Loyal: a temper's modifier (Bio.modifier(), F161) on top of the bond and wisdom, once earned (F187)
+	var tune := PartnerTuning.current()
+	var was := tune.trust_rank
+	tune.trust_rank = 0.0  # a keeper with the partner skills; the bond still has to reach trust_rung
+	b.bonds.set_bond(v(1), p, (tune.trust_rung - 1) * Bonds.STEP)
+	ok(par.control(p) == unearned and not par.trusts(v(1), p), "a Loyal partner's bonus is not given: a thin bond earns none, however skilled its keeper")
+	b.bonds.set_bond(v(1), p, tune.trust_rung * Bonds.STEP)
+	var loyal := par.control(p)
+	tune.trust_rank = was
+	ok(not par.trusts(v(1), p) and par.control(p) < loyal, "nor to a keeper without the partner skills, however good the bond")
+	tune.trust_rank = 0.0
+	var earned := par.control(p)
 	p.bio = Bio.new()  # a neutral temper for the rest, so the bond's own sway is what's measured
+	tune.trust_rank = was
+	b.bonds.set_bond(v(1), p, 0.0)
 	var mid := par.control(p)
-	ok(loyal > mid, "a Loyal partner does as it's bid more (%s over %s)" % [loyal, mid])
+	ok(earned > par.control(p) and unearned == mid, "earned (bond and skills), a Loyal partner does as it's bid more (%s over %s)" % [earned, mid])
 	b.bonds.set_bond(v(1), p, 3 * Bonds.STEP)
 	var good := par.control(p)
 	b.bonds.set_bond(v(1), p, -3 * Bonds.STEP)
@@ -188,7 +201,11 @@ func test_pool_draw() -> void:
 			seen = seen or newcomer in q.scenes
 	ok(seen, "and is drawn into its squads")
 	var chief := tagged(mage, &"general")
-	ok(chief in host.generals() and chief not in host.troops(), "tagged general: a general candidate, never in the ranks")
+	ok(chief not in host.generals(), "a general of no source army is nobody's: generals stay with their source armies")
+	chief = tagged(chief, &"source_hexbinder")
+	ok(chief in host.generals() and chief not in host.troops(), "tagged general of a source army: its candidate only, never in the ranks")
+	var warden: PackedScene = load("res://Scenes/olent_warden.tscn")
+	ok(warden in (load("res://Armies/olent_vanguard.tres") as Army).generals() and warden not in (load("res://Armies/reach_defenders.tres") as Army).generals(), "the Olent Warden leads the Vanguard, not the Reach Defenders (same side)")
 	ok(Army.pick_weight(jelly) > Army.pick_weight(dragon), "weaker units are the commoner picks")
 	var shy := tagged(mage, &"summon")
 	ok(Army.pick_weight(shy) == 0.0, "a tag weighted 0 (summon) is never drawn")

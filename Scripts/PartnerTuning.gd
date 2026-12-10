@@ -13,6 +13,9 @@ extends Resource
 @export var least := 0.1  # it never obeys less often than this
 @export var most := 0.97  # ...nor more often
 @export var start_bond := 50.0  # the bond a general and its partner start with (Squad.explode(): two rungs, a trained pair)
+@export var trust_rung := 1  # a temper's bonus to control (loyal, compliant...: Bio.modifier() above 0) is earned, not given (the user, F187: loyalty "coveted and non-trivial"): it counts only at this bond rung or better...
+@export var trust_stat := &"coordinates"  # ...and with the keeper's rank in this stat (the Ranger's partner skills: Field Training), at least...
+@export var trust_rank := 2.0  # ...this; its penalties (defiant) always count. 0 here and trust_rung -3: a temper's bonus is free
 @export var turns := 1  # how long it goes its own way (Disturbed, its own turns)
 
 static var _current: PartnerTuning

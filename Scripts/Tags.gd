@@ -192,6 +192,13 @@ const COLOR := {
 	&"camp": Color("#c89a62"),
 	&"lattice": Color("#9ad0e8"),
 	&"perch": Color("#9bb0a0"),
+	&"con_ap": Color("#f4eeb4"),
+	&"dex_ap": Color("#9fd68a"),
+	&"source_voidriders": Color("#a8a8b8"),
+	&"source_witch_corp": Color("#a8a8b8"),
+	&"source_hexbinder": Color("#a8a8b8"),
+	&"source_olent_vanguard": Color("#a8a8b8"),
+	&"source_reach_defenders": Color("#a8a8b8"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
