@@ -46,10 +46,26 @@ func control(p: Unit) -> float:
 	return clampf(c, t.least, t.most)
 
 
+# A kept unit's devotion to its keeper over a turn of its side: up while trusts(), down faster while not; Loyal (Unit.devoted) from
+# devote_at until it falls to devote_keep. A unit its keeper no longer keeps loses it.
+func _devote(u: Unit) -> void:
+	var t := PartnerTuning.current()
+	var k := u.keeper
+	var kept := is_instance_valid(k) and k.is_alive() and k.pet == u
+	u.rapport = clampf(u.rapport + (t.devote_gain if kept and trusts(k, u) else -t.devote_loss), 0.0, t.devote_at)
+	if u.rapport >= t.devote_at:
+		u.devoted = true
+	elif u.rapport <= t.devote_keep:
+		u.devoted = false
+
+
 func _on_turn(_was: Faction, now: Faction) -> void:
 	if not _seeded:
 		_seeded = true
 		rng.seed = hash([battle.rng.seed, &"partners"])  # its own stream: a pet does not shift the battle's dice
+	for u in battle.members(now):
+		if u.is_alive() and (u.keeper != null or u.rapport > 0.0):
+			_devote(u)
 	for u in battle.members(now):
 		if u.is_alive() and is_partner(u) and not u.disturbed() and rng.randf() >= control(u):
 			u.afflict(DISTURBED, PartnerTuning.current().turns)
