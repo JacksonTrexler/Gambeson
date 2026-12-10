@@ -134,3 +134,27 @@ func test_summon_strategies_move() -> void:
 				ok(gap.call(at, m.cell) <= 1.01, "Stay holds its post (%s)" % [at])
 			&"haunt":
 				ok(gap.call(at, from) < gap.call(m.cell, from), "Haunt goes for its target (%s)" % [at])
+
+
+# Every command skill costs the units it orders a little: unease (Anxiety.unsettle) and exhaustion (Exhaustion.strain), StrategyTuning's knobs;
+# a leader counts less against Marshal's cap (leader_cost, F225).
+func test_orders_cost_the_ordered() -> void:
+	var t := StrategyTuning.current()
+	var u := caster("order", 1, 3)
+	Exhaustion.on = true
+	ok(b.cast(u, load("res://Skills/order.tres"), u, false, [], ""), "Order casts")
+	var got := ordered(u)
+	ok(not got.is_empty() and got.all(func(m: Unit) -> bool: return m.unease >= t.order_unease - 0.001 and m.exhaustion.total() >= t.order_strain - 0.001), "each ordered unit gains unease %.2f and exhaustion %.2f" % [t.order_unease, t.order_strain])
+	var idle := b.units.values().filter(func(m: Unit) -> bool: return m.raised_by == u and m.directive.is_empty())
+	Exhaustion.on = false
+	ok(idle.all(func(m: Unit) -> bool: return m.unease == 0.0 and m.exhaustion.total() == 0.0), "...and those not ordered gain none")
+	u = caster("marshal", 1, 0)
+	var crew: Array[Unit] = []
+	for i in 8:
+		var m: Unit = b.summon(SKELETON, lancin, Vector2i(2 + i % 4, 2 + i / 4))
+		m.army = u.army
+		m.tags.append(&"leader")
+		crew.append(m)
+	u.refresh()
+	b.cast(u, load("res://Skills/marshal.tres"), u, false, crew, "")
+	ok(crew.filter(func(m: Unit) -> bool: return not m.directive.is_empty()).size() == 6, "Marshal's count of 3 reaches 6 party leaders at half cost each")

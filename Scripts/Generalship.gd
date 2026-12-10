@@ -99,12 +99,12 @@ static func best_at(b: Battle, u: Unit, strategy: Strategy, has_target: bool) ->
 
 
 # The cell a directional strategy sends units to: the ray from `by` through `at` (a unit or a cell), StrategyTuning.ray_tiles long, held to the map.
-static func ray(b: Battle, by: Unit, at: Variant) -> Vector2i:
+static func ray(b: Battle, by: Unit, at: Variant, tiles := 0) -> Vector2i:
 	var to: Vector2i = at.cell if at is Unit else at
 	var d := Vector2(to - by.cell)
 	if d == Vector2.ZERO:
 		d = Vector2.RIGHT
-	var far := by.cell + Vector2i((d.normalized() * float(StrategyTuning.current().ray_tiles)).round())
+	var far := by.cell + Vector2i((d.normalized() * float(tiles if tiles > 0 else StrategyTuning.current().ray_tiles)).round())
 	var used := b.map.get_used_rect()
 	return Vector2i(clampi(far.x, used.position.x, used.end.x - 1), clampi(far.y, used.position.y, used.end.y - 1))
 
@@ -130,12 +130,12 @@ static func issue(b: Battle, strategy: Strategy, units: Array, by: Unit, opts :=
 		if s == null or (s.targeted() and target == null) or (not u.directive.is_empty() and u.directive.get("locked", false) and not s.release):
 			continue
 		if s.release:
-			b.release(u)
+			b.release(u, by)
 			n += 1
 			continue
 		if ai and u.directive.get("strategy") == s and u.directive.get("by") == by:
 			continue
-		var goal: Variant = ray(b, by, target) if s.directional and target != null else target
+		var goal: Variant = ray(b, by, target, s.ray) if s.directional and target != null else target
 		u.directive = {strategy = s, parent = s.parent, by = by, ai = ai, target = goal, cell = opts.get("cell", u.cell), lead = s.lead, lent = s.tempers,
 				weight = float(opts.get("weight", StrategyTuning.current().report_weight)), chosen = strategy, locked = s.locked}
 		n += 1

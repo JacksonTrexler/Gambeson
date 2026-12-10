@@ -10,7 +10,8 @@ offers = Array[StringName]([&"aggressive"])
 count_stats = Array[StringName]([&"charisma", &"strength"])
 reports_free = true
 weight_per_rank = 0.3
-unease_per_rank = 0.5
+shakes = true
+leader_cost = 0.5
 
 [resource]
 script = ExtResource("1_skill")

@@ -89,6 +89,12 @@ func used(s: Skill) -> float:
 	return n
 
 
+# n uses of s added with no cast to pay for (an order laid on a unit: Command): it is wearier by them (0 with exhaustion off).
+func strain(s: Skill, n: float) -> void:
+	if on and n > 0.0:
+		uses[s] = uses.get(s, 0.0) + n
+
+
 # Takes n uses off the count of s, or of every skill: it gets over them (recover(), Deathlust).
 func relieve(n: float, s: Skill = null) -> void:
 	if n <= 0.0:

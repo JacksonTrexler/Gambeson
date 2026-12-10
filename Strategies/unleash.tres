@@ -12,3 +12,4 @@ engage = 1.0
 mission = true
 directional = true
 locked = true
+ray = 20
