@@ -79,5 +79,10 @@ func _initialize() -> void:
 	var p95: float = acts[mini(int(acts.size() * 0.95), acts.size() - 1)] if not acts.is_empty() else 0.0
 	var worst: float = acts[-1] if not acts.is_empty() else 0.0
 	print("SIM bedlam unit turns %d: here mean %.1f / p95 %.1f / max %.1f ms; target (x%.0f) %.1f / %.1f / %.1f against %.0f ms%s" % [acts.size(), mean, p95, worst, SLOWDOWN, mean * SLOWDOWN, p95 * SLOWDOWN, worst * SLOWDOWN, TURN_BUDGET_MS, "" if mean * SLOWDOWN <= TURN_BUDGET_MS else " (mean OVER)"])
+	var perf: Dictionary = Engine.get_meta(&"perf", {})  # filled by temporary #PERF wrappers (the profiling-godot note), empty otherwise
+	var keys := perf.keys().filter(func(k: String): return not k.ends_with("#"))
+	keys.sort_custom(func(a: String, b: String): return perf[a] > perf[b])
+	for k in keys:
+		print("PERF %-24s %9.1f ms %7d calls %8.3f ms each" % [k, perf[k] / 1000.0, perf[k + "#"], perf[k] / 1000.0 / perf[k + "#"]])
 	probe.clean_up()
 	quit()

@@ -235,6 +235,10 @@ var _tiles := {}  # tile -> a planner's read of it, for the stretch _tiles_epoch
 var _tiles_epoch := -1
 var _tiles_by: Unit
 var _tiles_at: Vector2i
+var _seen := {}  # unit -> [where it stood, whether u made it out there]: a planner's reading of who it can place, for the stretch _seen_epoch of u at _seen_at (_located())
+var _seen_epoch := -1
+var _seen_by: Unit
+var _seen_at: Vector2i
 var _concealed_tiles: Array = []  # [source, atlas coords, alternative] of the map's concealed tiles, after a first entry marking them looked for (_maybe_hidden())
 var _views: Dictionary[Vector2i, Terrain] = {}  # terrain() of a stacked cell, until its stack changes
 @export var stacked: Array[TileStack] = []  # layers the scene lays at the start, bottom-up (leaves, glass...)
@@ -4231,10 +4235,10 @@ func _break_free(u: Unit) -> bool:
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 	var state := rng.state
 	var ground := func(c: Vector2i) -> Terrain:
-		return terrain(c) if not expected or read(u, c).net >= 0 else PLAIN
+		return terrain(c) if not expected or _tile_read(u, c).net >= 0 else PLAIN
 	var in_way := func(c: Vector2i) -> Unit:
 		var o := unit_at(c)
-		return o if o and o != u and (not expected or read(u, o).located()) else null
+		return o if o and o != u and (not expected or _located(u, o)) else null
 	var blocked := func(c: Vector2i) -> bool:
 		return in_way.call(c) != null
 	var path: Array[Vector2i] = []
@@ -4256,7 +4260,7 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 		var other: Unit = in_way.call(c)
 		var cost := stride(u, path[-1] if not path.is_empty() else u.cell, c, from, t, bag, other, expected)
 		if cost > left + 0.0001:
-			var unknown_bad := t.worth() < 0 and not read(u, c).known_bad()
+			var unknown_bad := t.worth() < 0 and not _tile_read(u, c).known_bad()
 			if Luck.settle(left / cost, u.luck, not unknown_bad, false) < 1:
 				if other and cost - pass_cost(u, other) <= left + 0.0001:
 					blocker = other  # it could have paid for the ground, not for getting past
@@ -4309,6 +4313,24 @@ func _mark_seen(u: Unit, from := u.cell) -> void:
 	for c in cells_near(from, reach):
 		if Vector2(c).distance_to(at) <= reach + 0.0001:
 			seen[c] = true
+
+
+# Whether u can place unit o where it stands (read(u, o).located()), for a planner: in a stretch (Unit.begin_read()) kept for it while neither
+# has moved (a walk asks of every unit along its line, and the walks of every candidate tile after it ask the same again).
+func _located(u: Unit, o: Unit) -> bool:
+	if Unit.reading <= 0:
+		return read(u, o).located()
+	if _seen_epoch != Unit._epoch or _seen_by != u or _seen_at != u.cell:
+		_seen.clear()
+		_seen_epoch = Unit._epoch
+		_seen_by = u
+		_seen_at = u.cell
+	var kept: Variant = _seen.get(o)
+	if kept != null and kept[0] == o.cell:
+		return kept[1]
+	var out := read(u, o).located()
+	_seen[o] = [o.cell, out]
+	return out
 
 
 # u's read of tile c, for a planner (route(), reckon_reach()): in a stretch (Unit.begin_read()) the same read is kept for
@@ -4475,7 +4497,7 @@ func _route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null)
 		return grounds[c]
 	var cost_of := func(prev: Vector2i, c: Vector2i, bag: Dictionary, nth: int) -> float:
 		var other := unit_at(c)
-		return maxf(stride(u, prev, c, ground_of_known.call(prev), ground_of_known.call(c), bag, other if other and other != u and read(u, other).located() else null, true) + dread_of.call(c, nth) - lure(u, c), 0.0) \
+		return maxf(stride(u, prev, c, ground_of_known.call(prev), ground_of_known.call(c), bag, other if other and other != u and _located(u, other) else null, true) + dread_of.call(c, nth) - lure(u, c), 0.0) \
 				+ 0.00001 * Geometry2D.get_closest_point_to_segment(Vector2(c), Vector2(u.cell), Vector2(dest)).distance_to(Vector2(c))  # ties hug the line
 	var bound := 0.0  # the line's own: movement and dread
 	var bag := {}
@@ -4745,7 +4767,7 @@ func obstruction(u: Unit, c: Vector2i, expected := false) -> float:
 		if o == u or not next_to(o.cell, c) or not o.is_alive() or Faction.friends(o.faction, u.faction):
 			continue
 		var n := o.stat(&"obstruct")
-		if n <= 0.0 or not o.reacts() or (expected and not read(u, o).located()):
+		if n <= 0.0 or not o.reacts() or (expected and not _located(u, o)):
 			continue
 		extra += maxf(0.5 * maxf(pass_cost(u, o), 0.0), 0.5 * o.mod(&"constitution") / 10.0) * (1.0 + 0.25 * n)
 	return extra
