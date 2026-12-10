@@ -16,6 +16,8 @@ static var DISTURBED: Effect:
 
 @export var scene: PackedScene
 @export var per_rank := 2
+@export var pool: Formation  # instead of `scene`: each unit is drawn at random from the first `reach_per_rank` x rank of its units (a Demonologist's demons: weak ones first, stronger at higher rank)
+@export var reach_per_rank := 2
 
 
 # How many it raises: per_rank x its rank impact.
@@ -68,7 +70,14 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 # One unit it raises, on the caster's side on the free tile nearest cell (null: no room). A later summon that
 # builds its own unit overrides this (Behaviours/theseus.gd: a Monster); the rules around it hold.
 func make(c: Cast, cell: Vector2i) -> Unit:
-	return c.battle.summon(scene, c.caster.faction, cell)
+	return c.battle.summon(drawn(c), c.caster.faction, cell)
+
+
+# The scene one unit comes as: `scene`, or a random one from the pool's reach at this rank.
+func drawn(c: Cast) -> PackedScene:
+	if pool == null or pool.units.is_empty():
+		return scene
+	return pool.units[c.battle.rng.randi() % mini(pool.units.size(), maxi(reach_per_rank * c.impact_rank(), 1))]
 
 
 # The AP a summoned unit keeps: its cast's rank + stat mod, plus each passive its summoner has that adds
@@ -100,5 +109,7 @@ func describe(rank: int) -> String:
 func describe_as(c: Cast) -> String:
 	var n := count(c)
 	var who: String = scene.get_state().get_node_name(0) if scene else "unit"
+	if pool and not pool.units.is_empty():
+		who = "demon from %s (the first %d x rank of them)" % [pool.name, reach_per_rank]
 	var r_mod := "{r:%d} + %s" % [c.impact_rank(), c.mod_text(c.skill.stat() if c.skill else &"intelligence")]
 	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving and act in full from next turn. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, "" if n == 1 else "s", r_mod, r_mod, Glossary.term(&"disturbed", "Disturbed")]

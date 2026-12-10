@@ -239,6 +239,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	if posture == &"" and not u.pack.is_empty() and not _could_strike(b, u, reads):  # nothing to strike from here: armor first, then the walk
 		_study(b, u, log)
 		_dress(b, u, log)
+	if posture == &"" and u.has_tag(&"stacking"):
+		_pop(b, u, log)
 	if posture != &"defensive" and temper != &"stoic":
 		while _summon(b, u, reads, log):
 			pass
@@ -1733,6 +1735,18 @@ static func _prey(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
 		if prey == null or d < pd or (d == pd and t.faction == u.faction and prey.faction != u.faction):
 			prey = t
 	return prey
+
+
+# A stacking unit on top of a hurt stack (at or under StackTuning.pop_below of its max HP) hops off on its own turn when a smaller stack of
+# friends is in reach (Battle.pop(): the user, F189, "At low health a book may 'Pop' themselves ... onto a stack with less books on it").
+static func _pop(b: Battle, u: Unit, log: Array[String]) -> bool:
+	if float(u.hp) > StackTuning.current().pop_below * u.max_hp:
+		return false
+	var from := u.cell
+	if not b.pop(u):
+		return false
+	log.append("%s pops from %s to %s" % [u.name, from, u.cell])
+	return true
 
 
 # Raises a host: a tile skill whose cast adds bodies (Behaviour.bodies(): Skeleton) cast near itself, toward the nearest foe

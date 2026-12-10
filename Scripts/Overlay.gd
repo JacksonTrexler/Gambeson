@@ -37,6 +37,7 @@ const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
 var top: Node2D
+var _stack_counts: Dictionary[Unit, TickCounter] = {}  # the circle of height on each stack's top unit (_stack_badges())
 var _guesses: TickCounter  # the circle of guesses left by the hovered forecast (_guess_counter())
 var _guesses_by: Variant = null  # [viewer, kind] it counts: another's count is shown, not ticked
 var _recent: Dictionary[Unit, Array] = {}  # [time, how many] to stack numbers popping together
@@ -451,6 +452,7 @@ func draw_top() -> void:
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
 	_guess_counter()
+	_stack_badges()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
 		var t: Unit = hud.aspect.unit
 		var word := String(hud.aspect.side)
@@ -487,6 +489,35 @@ func _guess_counter() -> void:
 	_guesses.set_value(int(h.left), _guesses.visible and h.by == _guesses_by)
 	_guesses_by = h.by
 	_guesses.visible = true
+
+
+# A TickCounter on the top unit's tile corner for each stack of 2+ (Battle.stack_at(): books riding one another), its height in it, ticking as a rider
+# joins, falls or Pops (F189: "show it with a small badge"). Shared with the charge badge's look; only units riding (Battle.inside) are looked at.
+func _stack_badges() -> void:
+	var b := hud.battle
+	var heights: Dictionary[Unit, int] = {}
+	for rider: Unit in b.inside:
+		var top: Unit = b.inside[rider]
+		if top.is_alive() and top.visible and b.unit_at(top.cell) == top and top.has_tag(&"stacking"):
+			heights[top] = heights.get(top, 1) + 1
+	for u: Unit in _stack_counts.keys():
+		if not is_instance_valid(u) or not heights.has(u):
+			if is_instance_valid(_stack_counts[u]):
+				_stack_counts[u].queue_free()
+			_stack_counts.erase(u)
+	var tune := HudTuning.current()
+	for u: Unit in heights:
+		var tc: TickCounter = _stack_counts.get(u)
+		var fresh := tc == null
+		if fresh:
+			tc = TickCounter.new()
+			tc.font_size = 6
+			tc.ink = Color("#d8c8ff")
+			_stack_counts[u] = tc
+			top.add_child(tc)
+		tc.radius = tune.stack_ring
+		tc.position = u.position + Vector2(TILE / 2.0 - tune.stack_ring, -TILE / 2.0 + tune.stack_ring) - tc.size / 2.0
+		tc.set_value(heights[u], not fresh)
 
 
 # The bar u shows a pool on: HP, Energy, or a reserve it holds (the first, the second, or one of the

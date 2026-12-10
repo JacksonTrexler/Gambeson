@@ -81,3 +81,26 @@ func test_disable_order() -> void:
 	ok(order[2] == [kick] and order[-1] == [summon_demon] and order.size() >= 6, "then the elective, right to left: a trinket tome's skill first, a weapon tome's last")
 	u.disable(kick, 2)
 	ok(kick in u.disabled and kick not in u.actives and u.disable_order().all(func(g: Array): return kick not in g), "a tome's skill can be disabled like any, and is not reached twice")
+
+
+# Summon Demon draws from the Demons pool (Formations/summoned_demons.tres), not one fixed beast: rank 1 reaches the first two (dogs), rank 2 all three
+# (a Bellows among them), each a demon (aficionado reads it) on the caster's side; Open Meadow Portal's gate carries the same summon.
+func test_demon_pool() -> void:
+	var caster := v(1)
+	caster.learned.append(slot(summon_demon, 2)); caster.sync_bar()
+	roomy(caster)
+	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(12, 8)})
+	var seen := {}
+	for i in 14:
+		caster.refresh(); caster.energy = caster.max_energy
+		ok(b.cast_at(caster, summon_demon, Vector2i(6, 3 + i % 4)), "cast %d" % i)
+	for u: Unit in b.members(lancin):
+		if u.raised_by == caster:
+			seen[u.scene_file_path] = true
+			ok(u.has_tag(&"demon"), "%s is a demon of the caster's raising" % u.name)
+	ok(seen.size() >= 2, "rank 2 draws more than one kind of demon: %s" % [seen.keys()])
+	ok(summon_demon.describe(2).contains("Demons"), "it says where they come from: %s" % summon_demon.describe(2))
+	var gate: Unit = load("res://Scenes/meadow_portal.tscn").instantiate()
+	b.add_child(gate)
+	ok(gate.learned.any(func(x: Slot) -> bool: return x.skill == summon_demon) and gate.has_tag(&"demon"), "the gate it opens carries the same summon")
+	gate.free()
