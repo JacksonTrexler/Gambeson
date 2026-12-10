@@ -53,6 +53,7 @@ func _initialize() -> void:
 	_save.set("PATH", "user://save_test_%d.json" % pid)
 	_keys = load("res://Scripts/KeyBinds.gd")
 	_keys.set("SAVE", "user://keybinds_test_%d.cfg" % pid)
+	Stats.persist = false  # no battle a test fights writes the stats store (stats_test turns it on at a folder of its own)
 	OS.add_logger(ScriptErrors.new())  # a test that crashes mid-way is a failed test
 	ScriptErrors.take()
 	var checks := 0

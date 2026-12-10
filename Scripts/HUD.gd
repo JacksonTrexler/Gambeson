@@ -357,6 +357,10 @@ func _ready() -> void:
 	keys.name = "KeyBinds"
 	%Settings.get_node("Column").add_child(keys)
 	%Settings.get_node("Column").move_child(keys, %Settings.get_node("Column/Options").get_index() + 1)
+	var stats_view := StatsView.new()  # Settings: the top numbers of the statistics (Stats)
+	stats_view.name = "StatsView"
+	%Settings.get_node("Column").add_child(stats_view)
+	%Settings.get_node("Column").move_child(stats_view, keys.get_index() + 1)
 	suspicious_marks = Prefs.get_pref("suspicious_marks", suspicious_marks)
 	%SuspiciousMarks.set_pressed_no_signal(suspicious_marks)
 	%SuspiciousMarks.toggled.connect(func(on: bool) -> void:
