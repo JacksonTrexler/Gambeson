@@ -8,6 +8,9 @@
 [ext_resource type="Resource" path="res://Items/mana_potion.tres" id="6_mana"]
 [ext_resource type="Resource" path="res://Items/heart.tres" id="7_heart"]
 [ext_resource type="Resource" path="res://Items/heart_up.tres" id="8_heart_up"]
+[ext_resource type="Resource" path="res://Items/brochure.tres" id="c_brochure"]
+[ext_resource type="Resource" path="res://Items/exploration_guide.tres" id="c_guide"]
+[ext_resource type="Resource" path="res://Items/atlas.tres" id="c_atlas"]
 
 [resource]
 script = ExtResource("1_dungeon")
@@ -19,3 +22,6 @@ enemies = Array[PackedScene]([ExtResource("2_siren"), ExtResource("3_undine")])
 rewards = Array[ExtResource("4_item")]([ExtResource("5_health"), ExtResource("6_mana"), ExtResource("7_heart"), ExtResource("8_heart_up")])
 reward_floors = Array[float]([0.5, 0.5, 1.0, 1.5])
 color = Color(0.71, 0.55, 1, 1)
+mechanics = Array[String](["New demons keep coming out of the water, up to a cap.", "A pond or a lake may hold a demon that never leaves it.", "Light brush hides what stands in it."])
+secrets = Array[String](["Some demons that come out of the water are not of the usual kind."])
+charts = Array[ExtResource("4_item")]([ExtResource("c_brochure"), ExtResource("c_guide"), ExtResource("c_atlas")])

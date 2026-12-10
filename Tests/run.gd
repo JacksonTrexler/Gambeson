@@ -88,6 +88,8 @@ func _initialize() -> void:
 			Game.starter = {}
 			Game.difficulty = 0.0
 			Game.dungeon = null
+			Game.place = ""
+			Game.knowledge = {}
 			Game.hero = {}
 			Game.outfit = {}
 			Game.level = 1

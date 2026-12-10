@@ -197,7 +197,7 @@ func test_tower_difficulty() -> void:
 	Game.dungeon = load("res://Dungeons/infernal_meadows.tres")
 	m = await meadows(1.0)
 	mb = m.get_node("Battle")
-	ok(mb.rewards.map(func(it: Item): return it.name) == ["Health Potion", "Mana Potion", "Heart"] and Game.dungeon == null, "entered from the tower: its rewards at that floor")
+	ok(mb.rewards.filter(func(it: Item): return it.charts.is_empty()).map(func(it: Item): return it.name) == ["Health Potion", "Mana Potion", "Heart"] and Game.dungeon == null, "entered from the tower: its rewards at that floor")
 	m.free()
 
 
