@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Dungeon" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Dungeon.gd" id="1_dungeon"]
+[ext_resource type="PackedScene" path="res://Scenes/paper_golem.tscn" id="2_paper"]
+[ext_resource type="PackedScene" path="res://Scenes/ink_golem.tscn" id="3_ink"]
+[ext_resource type="PackedScene" path="res://Scenes/crazed_scholar.tscn" id="4_scholar"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="5_item"]
+[ext_resource type="Resource" path="res://Items/overdue_folio.tres" id="6_folio"]
+[ext_resource type="Resource" path="res://Items/marginalia.tres" id="7_marginalia"]
+[ext_resource type="Resource" path="res://Items/restricted_stacks.tres" id="8_stacks"]
+
+[resource]
+script = ExtResource("1_dungeon")
+name = "Librarium"
+scene = "res://Scenes/librarium_play.tscn"
+blurb = "Mazes of shelves, wound about with larger atriums, guarded by crazed scholars and rogue creations."
+goal = "Find the way out through the stacks, past what guards them, and step onto the portal."
+enemies = Array[PackedScene]([ExtResource("2_paper"), ExtResource("3_ink"), ExtResource("4_scholar")])
+rewards = Array[ExtResource("5_item")]([ExtResource("6_folio"), ExtResource("7_marginalia"), ExtResource("8_stacks")])
+reward_floors = Array[float]([0.5, 1.0, 1.5])
+color = Color(0.78, 0.55, 0.3, 1)
