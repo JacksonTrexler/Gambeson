@@ -1322,6 +1322,8 @@ Lunaire: Attack unit with illusory fire. `Blur` they'll still take illusory dama
 
 Answered 2026-12-10: built as ?601 to ?607 and ?612 to ?617 (names, rank rounds, Projection, Hazard, Danger Zone, Mentalist, Illusion Damage, Lunaire); the win-rate baseline is ?628 (F212).
 
+Answered 2026-12-10: Brave Face was already built in w42 (?662, a partial Persona front); verified in w43 (?666), nothing to wire.
+
 **F184. Evaluation by stat and Trained Eye (wave 36; see ?546 to ?548).** Overage counts only above a wis mod of 0 (an average stat lends nothing); the lent wisdom is 1 score point a mod (2:1); Trained Eye 1:1 for mods up to rank; a SOME reader judges its best stat and the two ring neighbours; Prediction does not use Trained Eye. Right readings?
 Ref: `Scripts/Insight.gd`, `Scripts/Judgement.gd`, `Skills/trained_eye.tres`.
 Answer: Predicton should use trained eye: for all purposes unit is better at evaluating others, and can choose their battles with better accuracy. Ideally should be composed of the same system so improvements to one carry over to the other without undue consideration.
@@ -1659,9 +1661,13 @@ Answer: ____
 Ref: `docs/plans/w42-battlestack.md`.
 Answer: ____
 
+Answered 2026-12-10: built as ?666 (the AI now Pops on its own turn at the same threshold, no chance roll; a stack of 2 or more shows a count badge on its top unit). Area skills and a height readout are still open.
+
 **F231. The Demonologist's portal and Tomes (wave 42, see ?656).** The Meadow Portal is a unit that carries Summon Demon (a portal that itself summons), only Meadows Dogs come, and a Skill Tome lends its skill free with no learning. Should the portal be terrain, which demons should come, and should a tome be learnable?
 Ref: `docs/plans/w42-patrons-tomes.md`.
 Answer: ____
+
+Answered 2026-12-10: built as ?666 (Summon Demon draws from 'Demons ??': Meadows Dog x2, Bellows; summoned demons join the caster's side). Portal as terrain and learnable tomes are still open.
 
 **F232. Auto battle keys, saving and what it covers (wave 42, see ?657).** Hold period 0.6 s toggles the party; the per-unit toggle is the Auto button; state is per battle and not saved; a lost seed in the sim is a whole party dead (25 of 30 won against four dogs). Right controls and persistence? Is 83% a fair bar for low difficulty?
 Ref: `docs/plans/w42-auto-battle.md`.
@@ -1693,4 +1699,24 @@ Answer: ____
 
 **F239. Foresight and Power Siphon readings (wave 42, see ?661).** AI move guesses are spent only on walks with hazards, one per path, from the shared MOVE budget; the Power Siphon wound is scaled by the real Con fail chance; hit brackets blur by the Prediction spread; the foresee note says 'Takes N Energy'. Should the Energy bar show a loss band, and should AI strike scoring use the reserves a hit takes?
 Ref: `docs/plans/w42-self-foresight.md`.
+Answer: ____
+
+**F240. The sim load guard is not in verify.sh (wave 43, see ?665).** `tooling_test.test_sims_load` loads every `Tests/sims/*.gd` cold, so the suite catches a load cycle, but `verify.sh` (under `.claude/`, off limits to builders) does not run it. Should verify.sh run `Tests/sims/load_only.gd` directly as an early quick check (about 4 s)?
+Ref: `docs/plans/w43-load-cycle.md`.
+Answer: ____
+
+**F241. Demonologist art (wave 43, see ?666).** The Demonologist, the Meadow Portal gate unit and the Skill Tomes use placeholder art. Do you have art or a direction for them (a robed summoner, a portal shape, a tome cover per skill)?
+Ref: `docs/plans/w43-librarium-finish.md`.
+Answer: ____
+
+**F242. Summon timing and strength (wave 43, see ?666).** Summon Demon reaches 2 scenes a rank (rank 1 dogs, rank 2 a Bellows too) and summoned demons act at the next turn through `_enlist` with one d20 for a late side. Should summoned demons act sooner or later, and should rank scale the pool or the count?
+Ref: `docs/plans/w43-librarium-finish.md, docs/plans/w43-stalls.md`.
+Answer: ____
+
+**F243. Stack badge and overlays (wave 43, see ?666; minor).** The Battlestack count badge sits in the top right of the top unit's tile, pale violet, 4.4 px ring. Is it occluded by other overlays (status icons, health bars, marks)? Not checked on screen; move or resize it if it is.
+Ref: `docs/plans/w43-librarium-finish.md`.
+Answer: ____
+
+**F244. Long camp fights (wave 43, see ?667).** With the Olent camp now acting in the astral_envoy fight, camp seeds 1 to 42 take 23 to 114 turns (about 6 to 28 rounds of 4 sides). Left as the AI's pace, not a stall. Is a fight of that length fine, or should the camp's size, aggression or the turn count be tuned?
+Ref: `docs/plans/w43-stalls.md`.
 Answer: ____

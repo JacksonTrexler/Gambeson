@@ -619,3 +619,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Self-social: unease damps every pro-social temper; Anxiety shortens foresight; partial front (w42-self-social)**. (?662)
 - [x] **Meta advice on the class pick, tree pick and Party screen (w42-self-meta-screens)**. (?663)
 - [x] **Convincing renamed; Guide 'hotbar' left as is (self-small) (w42-self-small)**. (?664)
+- [x] **Load cycle: lazy getters for Resource consts, workarounds dropped, a sim load guard (w43-load-cycle)**. (?665)
+- [x] **Librarium finish: the demon pool, AI Pop and the stack badge (w43-librarium-finish)**. (?666)
+- [x] **Stalls: a late side gets a turn, envoy camp seeded, unlocated herd targets (w43-stalls)**. (?667)
