@@ -310,7 +310,9 @@ func man() -> Array[Unit]:
 	for r in atria.slice(1):  # nobody at the landing
 		for n in rng.randi_range(tuning.guards.x, tuning.guards.y):
 			var c := _spot(r)
-			if rng.randf() < tuning.scholars:
+			if tuning.patron and rng.randf() < tuning.patrons:
+				_place(tuning.patron, c, tuning.patron_loot)
+			elif rng.randf() < tuning.scholars:
 				_place(tuning.scholar, c, tuning.shelf_loot)
 			else:
 				_golem(rung, c, rng.randf() < tuning.statues, tuning.shelf_loot)

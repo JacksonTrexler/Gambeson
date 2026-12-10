@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/librarium.tres" id="2_librarium"]
+[ext_resource type="Resource" path="res://Roles/mage.tres" id="3_mage"]
+[ext_resource type="Texture2D" path="res://Units/Sorcerer.png" id="4_sorcerer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/open_meadow_portal.tres" id="6_open_meadow_portal"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/summon_demon.tres" id="8_summon_demon"]
+[ext_resource type="Resource" path="res://Skills/shadow_bolt.tres" id="9_shadow_bolt"]
+[ext_resource type="Resource" path="res://Skills/aficionado_demon.tres" id="10_aficionado_demon"]
+
+[sub_resource type="Resource" id="Bio_demonologist"]
+script = ExtResource("5_bio")
+behaviour = &"timid"
+appearance = "Caster"
+adjectives = Array[String](["Robed", "Ink-stained"])
+
+[sub_resource type="Resource" id="Slot_open_meadow_portal"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_open_meadow_portal")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_summon_demon"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_summon_demon")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_shadow_bolt"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_shadow_bolt")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_aficionado_demon"]
+script = ExtResource("7_slot")
+skill = ExtResource("10_aficionado_demon")
+rank = 2
+
+[node name="Demonologist" instance=ExtResource("1_unit")]
+faction = ExtResource("2_librarium")
+role = ExtResource("3_mage")
+level = 6
+look = ExtResource("4_sorcerer")
+tags = Array[StringName]([&"monster", &"scholar", &"aficionado"])
+vibe = "Intent"
+bio = SubResource("Bio_demonologist")
+innate = Array[ExtResource("7_slot")]([SubResource("Slot_aficionado_demon")])
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_open_meadow_portal"), SubResource("Slot_summon_demon"), SubResource("Slot_shadow_bolt")])
+max_hp = 16
+intelligence = 16
+wisdom = 12

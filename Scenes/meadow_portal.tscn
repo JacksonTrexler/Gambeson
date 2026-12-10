@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/demons.tres" id="2_demons"]
+[ext_resource type="Resource" path="res://Roles/monster.tres" id="3_monster"]
+[ext_resource type="Texture2D" path="res://Units/MeadowPortal.png" id="4_meadowportal"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/summon_demon.tres" id="6_summon_demon"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+
+[sub_resource type="Resource" id="Bio_meadow_portal"]
+script = ExtResource("5_bio")
+behaviour = &"stoic"
+appearance = "Gate"
+
+[sub_resource type="Resource" id="Slot_summon_demon"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_summon_demon")
+rank = 1
+
+[node name="Meadow Portal" instance=ExtResource("1_unit")]
+faction = ExtResource("2_demons")
+role = ExtResource("3_monster")
+level = 3
+look = ExtResource("4_meadowportal")
+tags = Array[StringName]([&"demon", &"portal", &"construct"])
+vibe = "Humming"
+bio = SubResource("Bio_meadow_portal")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_summon_demon")])
+max_hp = 12
+strength = 1
+dexterity = 1

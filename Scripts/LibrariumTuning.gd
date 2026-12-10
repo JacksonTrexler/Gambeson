@@ -20,12 +20,15 @@ extends Resource
 @export var kinds: Array[StringName] = [&"pillared", &"stacked"]  # the set piece tags an atrium may answer: one each, drawn
 @export var guards := Vector2i(2, 4)  # units in an atrium (not the one the party lands in), least and most
 @export_range(0.0, 1.0, 0.01) var scholars := 0.35  # of the guards, the share that are crazed scholars (the rest golems of the floor's rung)
+@export_range(0.0, 1.0, 0.01) var patrons := 0.1  # of the guards, the share that are Patrons of the Librarium
 @export_range(0.0, 1.0, 0.01) var statues := 0.25  # of the golems, the share that are only statues of them
 @export_range(0.0, 1.0, 0.01) var mouth_pair := 0.5  # the chance a door of an atrium is held by a pair of golems, one a tile of it
 
 @export_group("Golems")
 @export var golems: Array[PackedScene] = []  # the rungs, weakest first: the floor's difficulty picks one, an exhibit shows one above
 @export var scholar: PackedScene
+@export var patron: PackedScene  # a Patron of the Librarium (the Demonologist), now and then in place of a guard
+@export var patron_loot: Loot  # what a patron may drop (very rarely a Skill Tome)
 @export var statue: PackedScene
 @export var tier_step := 0.5  # difficulty a rung of golem is worth: floor 0.5 the first rung, 1.0 the second, 1.5 the third
 @export var shelf_loot: Loot  # what golems and scholars may drop

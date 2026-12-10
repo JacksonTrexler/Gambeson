@@ -234,6 +234,8 @@ const TERMS := {
 	&"heroic": ["Heroic", &"target", "A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down."],
 	&"bond": ["Bond", &"condition", "What deepens the tie between a keeper and its pet. Worn gear and known skills that carry it add their rank to the keeper's cumulative Bond: it caps how high the pet's loyalty rank can climb, and adds to wisdom checks the pair makes."],
 	&"stacking": ["Stacking ??", &"condition", "Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack."],
+	&"aficionado": ["Aficionado", &"check", "Familiar with a subject: it knows what the tagged units and things usually do, which adds to its investigation and size-up checks on them, and what skills and stats they have. The subject is the tag on the skill's effects; the skill carries this tag."],
+	&"tome": ["Tome", &"target", "A book that lends its skill to whoever wields or wears it, at its rank, with no slot and no learning: a Skill Tome."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
