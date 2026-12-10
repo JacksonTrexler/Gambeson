@@ -14,6 +14,9 @@ extends Resource
 @export var ap_base := Color("#f0e08c")  # base AP: a soft, light yellow
 @export var ap_dex := Color("#f2b274")  # dex AP: a soft, light orange
 
+@export_group("Auto battle")
+@export var auto_hold := 0.6  # seconds the auto battle key (auto_battle, "." by default) is held to toggle the whole party on auto: a medium hold (the user, 2026-12-10 F189); a guess
+
 @export_group("Party")
 @export var party_flash := 0.4  # opacity of a party row's flash as its unit takes damage: visible but muted, a tint rather than a blink (0.16 could not be seen) (the user's cut-off line, read: "more muted when units take damage")
 @export var party_flash_secs := 1.4  # and how long it takes to fade
