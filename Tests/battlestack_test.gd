@@ -51,3 +51,27 @@ func test_pop_to_smaller_stack() -> void:
 	ok(b.stack_at(Vector2i(6, 4)).size() == 2 and b.unit_at(Vector2i(6, 4)) == a[1], "no stack with fewer on it in reach: it stays")
 	ok(big.size() == 2, "(the larger stack was never the choice)")
 	tune.pop_chance = was
+
+
+# The AI Pops on its own turn (AI._pop): a hurt top book with a smaller stack in reach hops off; a healthy one stays. And the stack's height
+# shows as a TickCounter badge on the top (Overlay._stack_badges()), ticking down as a rider leaves.
+func test_ai_pop_and_badge() -> void:
+	stage(lancin, {v(1): Vector2i(5, 4)})
+	var tune := StackTuning.current()
+	var was := tune.pop_chance
+	tune.pop_chance = 0.0  # only the AI's own choice Pops
+	var a := pile(Vector2i(6, 4), 3)
+	var small := pile(Vector2i(6, 7), 1)
+	var h := await hud(v(1))
+	h.overlay._stack_badges()
+	var tc: TickCounter = h.overlay._stack_counts.get(a[0])
+	ok(tc != null and tc.value == 3 and h.overlay._stack_counts.get(small[0]) == null, "a stack of 3 carries a badge reading 3; a lone book none")
+	a[0].hp = 5
+	var healthy := AI.act(b, a[0])
+	ok(b.stack_at(Vector2i(6, 4)).size() == 3 and a[0].cell == Vector2i(6, 4), "a book above StackTuning.pop_below stays put on its turn: %s" % [healthy])
+	a[0].hp = 2
+	var log := AI.act(b, a[0])
+	ok(a[0].cell == small[0].cell and b.stack_at(small[0].cell) == [small[0], a[0]] and b.stack_at(Vector2i(6, 4)).size() == 2, "a low book hops onto the smaller stack by its own choice: %s" % [log])
+	h.overlay._stack_badges()
+	ok(h.overlay._stack_counts.get(a[1]).value == 2 and h.overlay._stack_counts.get(small[0]).value == 2 and not h.overlay._stack_counts.has(a[0]), "badges follow: 2 and 2, none on the book now riding")
+	tune.pop_chance = was

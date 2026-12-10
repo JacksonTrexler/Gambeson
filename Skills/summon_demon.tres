@@ -4,11 +4,11 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/summon_per_rank.gd" id="b_summon_per_rank"]
 
-[ext_resource type="PackedScene" path="res://Scenes/meadows_dog.tscn" id="u_dog"]
+[ext_resource type="Resource" path="res://Formations/summoned_demons.tres" id="u_pool"]
 
 [sub_resource type="Resource" id="Behaviour_summon_per_rank"]
 script = ExtResource("b_summon_per_rank")
-scene = ExtResource("u_dog")
+pool = ExtResource("u_pool")
 per_rank = 1
 
 [resource]
