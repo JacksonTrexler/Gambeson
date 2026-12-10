@@ -288,6 +288,9 @@ func test_dog_loyal() -> void:
 			and d.check_bonus(&"wisdom", &"offensive") == 0, "Perceptive I: +1 to inquire and survey checks, nothing else")
 	ok(AI._orders(d, v(3)) == 0.0 and AI._orders(d, v(4)) == 0.0, "no leader: no one in particular")
 	d.keeper = v(1)
+	ok(not d.tempered(&"loyal") and AI._orders(d, v(3)) == 0.0, "kept, it is Loyal only once it has earned it (Partners._devote())")
+	d.devoted = true
+	d.rapport = PartnerTuning.current().devote_at  # (a turn passing in act() wears it down a little: not to nothing)
 	v(3).last_hit_by = v(1); v(1).last_hit_by = v(4)
 	ok(AI._orders(d, v(3)) == Social.weigh(d, &"loyal", AI.ORDERED) and AI._orders(d, v(4)) == Social.weigh(d, &"loyal", AI.ORDERED), "its keeper's: whom it struck, and whoever struck it")
 	v(3).last_hit_by = null; v(1).last_hit_by = null

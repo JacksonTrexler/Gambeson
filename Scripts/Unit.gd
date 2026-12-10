@@ -445,6 +445,8 @@ var follows: Unit  # the leader whose party it's in (Command.join())
 var illusion: Illusion  # the spell that projected it, if it is an illusion (Behaviours/illusion.gd; Battle.hollow())
 var raised_by: Unit  # who summoned it (Behaviours/summon_per_rank.gd: the soft cap counts a summoner's own)
 var keeper: Unit  # its owner, the only one it takes orders from (Command.via(): others order it through its keeper): a Pet's Ranger
+var rapport := 0.0  # a kept unit's growing trust in its keeper (Partners._devote(): turns of a bond and partner skills that hold)
+var devoted := false  # it has earned Loyal (rapport reached PartnerTuning.devote_at; lost again below devote_keep): a kept unit is Loyal only so
 var pet: Unit  # the Pet it keeps (Behaviours/pet.gd), on the map or dismissed (off it, its state kept); null: none
 var suspicion := {}  # stacks against the units (and tiles: Vector2i) it's grown suspicious of: each sees through a rank of their trickery and concealment (Battle.suspect())
 var illusory := 0  # HP of what it has lost that is Illusion Damage (a blow tagged illusory, a Mentalist's): real to it, but only in its mind. It lasts illusory_turns, heals no other way than resting aware (Battle.recover_illusory()) and fades whole after (hold_illusory(), tick())
@@ -2658,7 +2660,9 @@ func fancy(offered: Array[Dictionary]) -> Dictionary:
 # Whether it has temper t: its lead one (temper()) or one its bio adds (Bio.also: a Starman's vindictive, power hungry).
 func tempered(t: StringName) -> bool:
 	var m := temper()
-	return m == t or (m != &"coordinated" and bio != null and t in bio.also)  # coordinating sets them all aside
+	if t == &"loyal" and keeper != null and not devoted:
+		return false  # a kept unit's loyalty is earned, not given (F187: Partners._devote())
+	return m == t or (m != &"coordinated" and ((bio != null and t in bio.also) or (t == &"loyal" and devoted)))  # coordinating sets them all aside
 
 
 # Its keeper while it coordinates with it: alive, on the map and within the keeper's coordinates tiles (Field Training's rank:

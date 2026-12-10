@@ -84,6 +84,34 @@ func test_squad_size() -> void:
 	ok(small.map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0) < voidriders.muster(1.0, null, Vector2i.ZERO, &"v", rng()).map(func(q: Squad): return q.size()).reduce(func(n, m): return n + m, 0), "scaled down, an army is fewer")
 
 
+# Loyal is earned over time (F187): turns of both a bond and the keeper's partner skills; either lacking, none; lost faster than won.
+func test_loyalty_earned() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3)})
+	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))
+	p.keeper = v(1)
+	v(1).pet = p
+	var t := PartnerTuning.current()
+	var turns := ceili(t.devote_at / t.devote_gain)
+	var skilled := t.trust_rank  # (the run's rank is the one asked of the keeper: above its stat, it lacks the skills)
+	var run := func(bond_rungs: int, rank: float, n: int) -> void:
+		b.bonds.set_bond(v(1), p, bond_rungs * Bonds.STEP)
+		t.trust_rank = rank
+		for _i in n:
+			b.partners._devote(p)
+	run.call(t.trust_rung, v(1).stat(t.trust_stat) + 1.0, turns + 3)
+	ok(not p.devoted and not p.tempered(&"loyal"), "a good bond alone earns no Loyal")
+	run.call(t.trust_rung - 1, v(1).stat(t.trust_stat), turns + 3)
+	ok(not p.devoted, "nor skills alone")
+	run.call(t.trust_rung, v(1).stat(t.trust_stat), turns - 1)
+	ok(not p.devoted, "nor in too few turns")
+	run.call(t.trust_rung, v(1).stat(t.trust_stat), 1)
+	ok(p.devoted and p.tempered(&"loyal"), "both, long enough: Loyal")
+	var span := ceili((t.devote_at - t.devote_keep) / t.devote_loss)
+	run.call(t.trust_rung - 1, v(1).stat(t.trust_stat), span)
+	ok(not p.devoted and span < turns, "lost again in fewer turns than it took (%d < %d)" % [span, turns])
+	t.trust_rank = skilled
+
+
 func test_partner_control() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3), v(3): Vector2i(1, 5)})
 	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))

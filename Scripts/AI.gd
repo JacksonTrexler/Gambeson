@@ -2087,12 +2087,17 @@ static func _hunt(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 	return false
 
 
+# The skills u could give an ally a boon with (a grant or a kindly effect, not a heal's business): what _support() and Suggestion draw on.
+static func _gives(u: Unit) -> Array:
+	return u.actives.filter(func(x: Skill): return not x.hostile and (x.grants or (not x.for_foes() and not x.self_only and not x.effects.is_empty())) and not x.effects.any(func(e: Effect): return e.helps() < 0) and u.can_afford(x))
+
+
 # Support skills on allies it reads as allies (itself too, for one that reaches itself) that don't have
 # the effect yet: one that grants an effect (Stonegift), or a buff for allies with effects of its own
 # (Intervention, Rally; not self_only or dual ones). Not one whose effects harm (Effect.helps(): fear, shove,
 # entrance drive the ally about): that lands on foes, through score().
 static func _support(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
-	var gives := u.actives.filter(func(x: Skill): return not x.hostile and (x.grants or (not x.for_foes() and not x.self_only and not x.effects.is_empty())) and not x.effects.any(func(e: Effect): return e.helps() < 0) and u.can_afford(x))
+	var gives := _gives(u)
 	var order := range(gives.size())  # the least worn first (its own order on a tie): of two that give alike, the fresher
 	order.sort_custom(func(i: int, j: int): return _fresh(u, gives[i]) > _fresh(u, gives[j]) or (_fresh(u, gives[i]) == _fresh(u, gives[j]) and i < j))
 	for i in order:
