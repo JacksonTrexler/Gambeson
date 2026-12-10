@@ -306,7 +306,7 @@ func test_ai_waits_for_stardust() -> void:
 	ok(b.regrow_left(Vector2i(5, 3)) == 2, "powered, the dust has rounds left to mend (%d)" % b.regrow_left(Vector2i(5, 3)))
 	ok(not AI._span(b, u, Vector2i(9, 3), log) and b.top_layer(Vector2i(5, 3)).terrain == dust and not b.has_star(Vector2i(6, 3)), "it waits for it, laying nothing")
 	b.top_layer(Vector2i(5, 3)).repairing = 0
-	b.top_layer(Vector2i(5, 3)).repair_goal = AI.DUST_WAIT + 1
+	b.top_layer(Vector2i(5, 3)).repair_goal = AiTuning.current().dust_wait + 1
 	ok(AI._span(b, u, Vector2i(9, 3), log), "a mend farther off than DUST_WAIT is not waited for")
 
 
@@ -388,9 +388,9 @@ func test_starnest() -> void:
 	ok(gens.size() == 2 and c in gens and b.signal_at(c) == 5, "rank 2: two full generators, the first on the cell (%s)" % [gens])
 	var g: Vector2i = gens[0] if gens[1] == c else gens[1]
 	var d := g - c
-	ok((d.x == 0 or d.y == 0) and absi(d.x + d.y) == AstralNexus.SPACING, "...%d apart in a row or a column (%s)" % [AstralNexus.SPACING, d])
+	ok((d.x == 0 or d.y == 0) and absi(d.x + d.y) == AstralTuning.current().spacing, "...%d apart in a row or a column (%s)" % [AstralTuning.current().spacing, d])
 	var linked := true
-	for k in range(1, AstralNexus.SPACING):
+	for k in range(1, AstralTuning.current().spacing):
 		linked = linked and b.has_star(c + d.sign() * k)
 	ok(linked and b.panes.has(c + d.sign() * 3), "linked: star tiles all the way, a starpane between the platforms")
 	ok(b.top_layer(c + Vector2i(0, 1)).terrain == Battle.STARTILE or b.top_layer(c - Vector2i(0, 1)).terrain == Battle.STARTILE, "a startile platform laid over the ground about each")

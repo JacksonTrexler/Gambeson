@@ -86,9 +86,9 @@ func test_compliant() -> void:
 	var reads := AI._reads(b, u)
 	ok(AI._best_target(u, reads) == v(3) and AI._orders(u, v(4)) == 0.0, "not compliant: the nearest foe, no orders")
 	u.bio.behaviour = &"compliant"
-	ok(AI._orders(u, v(3)) == AI.ORDERED / 2.0 and AI._orders(u, v(4)) == 0.0, "no aim yet: half for the foe at its leader's side")
+	ok(AI._orders(u, v(3)) == AiTuning.current().ordered / 2.0 and AI._orders(u, v(4)) == 0.0, "no aim yet: half for the foe at its leader's side")
 	v(1).set_meta(&"aim", v(4))
-	ok(AI._orders(u, v(4)) == AI.ORDERED and AI._orders(u, v(3)) == 0.0 and AI._best_target(u, reads) == v(4), "its leader's aim: wanted most, over the nearer foe")
+	ok(AI._orders(u, v(4)) == AiTuning.current().ordered and AI._orders(u, v(3)) == 0.0 and AI._best_target(u, reads) == v(4), "its leader's aim: wanted most, over the nearer foe")
 	v(1).remove_meta(&"aim")
 	v(1).follows = null
 

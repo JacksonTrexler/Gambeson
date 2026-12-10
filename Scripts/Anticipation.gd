@@ -11,7 +11,7 @@ extends RefCounted
 # Plies of replies u weighs: its int mod, 0 to the cap.
 static func depth(u: Unit) -> int:
 	var t := AnticipationTuning.current()
-	return clampi(floori(t.depth_base + t.depth_per_int * u.mod(&"intelligence") + 0.0001), 0, t.depth_cap)
+	return clampi(floori(t.depth_base + t.depth_per_int * u.mod(&"intelligence") - Anxiety.depth_lost(u) + 0.0001), 0, t.depth_cap)
 
 
 # Candidate tiles u prices: its wis mod and its move guesses, 1 to the cap.

@@ -9,7 +9,7 @@ extends Resource
 # temper -> the tags its weights carry: pro_social, anti_social, heroic (any number; a new temper joins by a row, no code).
 @export var tags: Dictionary = {
 	&"helpful": [&"pro_social"], &"loyal": [&"pro_social"], &"compliant": [&"pro_social"], &"coordinated": [&"pro_social"],
-	&"flirty": [&"pro_social"], &"bleeding_heart": [&"pro_social"], &"pragmatic": [&"pro_social"],
+	&"flirty": [&"pro_social"], &"timid": [&"pro_social"], &"bleeding_heart": [&"pro_social"], &"pragmatic": [&"pro_social"],
 	&"vindictive": [&"anti_social"], &"power_hungry": [&"anti_social"], &"defiant": [&"anti_social"], &"insolent": [&"anti_social"], &"arrogant": [&"anti_social"],
 	&"brave": [&"heroic"], &"aggressive": [&"heroic"],
 }

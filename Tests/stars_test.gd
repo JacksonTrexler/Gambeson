@@ -138,6 +138,15 @@ func test_siphon_priced() -> void:
 	sm.energy = sm.max_energy
 	b._owe_wound(full, sm, siphon, 1, 1, null)
 	ok(sm.powered() and room.get(&"hp", 0.0) < full.get(&"hp", 0.0), "a Power reserve with room weighs the siphon's gain (%s vs %s HP)" % [room, full])
+	# Tuning/ai.tres: the Power's worth is a knob (w42-self-knobs, F50); a dearer Power makes the siphon cheaper still
+	var tune := AiTuning.current()
+	var was := tune.siphon_power_hp
+	tune.siphon_power_hp = was * 2.0
+	var dear := {}
+	sm.energy = 0
+	b._owe_wound(dear, sm, siphon, 1, 1, null)
+	tune.siphon_power_hp = was
+	ok(dear.get(&"hp", 0.0) < room.get(&"hp", 0.0), "a changed Tuning value reaches the price (%s vs %s HP)" % [dear, room])
 	b.panes.erase(Vector2i(5, 1))
 	ok(b.hazard(v(1), on, b.read(v(1), on), 1, true).is_empty(), "a cut circuit owes nothing")
 

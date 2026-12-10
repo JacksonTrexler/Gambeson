@@ -4,6 +4,21 @@ extends Resource
 # Bounds on the AI's planning work (Tuning/ai.tres): edit it in the Inspector, or live in the Remote scene tree, no recompile. Guesses until
 # tuned in play (w40-ai-perf; w30: parametize everything). A cap here trades a little coordination for a turn that stays inside its frame budget.
 @export var claim_allies := 4  # the allies a retreat that ties (AI._retreat()) leaves their tiles to: the nearest this many that could end on one of its tiles (AI._claimed(); each runs a retreat of its own, ~0.2 s on an M3)
+@export var siphon_power_hp := 0.5  # HP a point of Power is worth to the AI weighing a Power Siphon (Battle._owe_wound; F50)
+@export var ordered := 4.0  # how much more a compliant unit wants the target its leader is after (AI._orders(); F71): under a grudge's HUNT, over a few tiles' walk
+@export var hungry_gain := 0.5  # the share of its damage a hungry unit takes a draining skill to give back, in HP-worth (AI._hungry(); F71)
+@export var grouped := 4.0  # how much more a group member wants its group's target (AI._grouped(); F110)
+@export var dust_wait := 3  # rounds it will wait for Stardust to mend rather than lay a startile over it (AI._span(); F92)
+@export var foresight_cap := 4  # the most turns ahead foresight looks (AI.horizon(); F62)
+@export var margin := 0.3  # the share its projected damage may be off by, at int mod 0 (AI.margin(); F62)
+@export var margin_int := 0.1  # less a point of int mod
+@export var margin_min := 0.05
+@export var margin_max := 0.6
+@export var unknown := 0.3  # more, at the share of foes whose blows it can only guess (F62)
+@export var plea := 2.0  # how much more a healer wants to give what an ally asked for (AI.want(), _answer(); F63)
+@export var order := 2.0  # more again when the one asking is its skilled leader and its orders reach it (F63)
+@export var prefer_weight := 10  # score for each bio preference a skill meets (Unit.auto_spec(); F64)
+@export var spec_weight := 5  # score for its spec's leaning: a new skill, a rank, its thinnest make-up (Unit.auto_spec(); F64)
 
 @export var leader_ms := 200  # a leader's planning budget in wall-clock ms (F222: "200ms OK for now per leader"): past it its optional lookahead (claims, a command) is skipped. 0: none
 @export var unit_ms := 50  # any other unit's (a unit turn's target is 200 ms on the target device, ~50 on an M3). 0: none

@@ -27,6 +27,11 @@ static func dulled(u: Unit) -> int:
 	return mini(floori(u.unease * t.int_per_unease + 0.0001), t.int_cap)
 
 
+# Plies of its planner's foresight an anxious unit loses outright (Anticipation.depth(): it cannot think ahead while it frets).
+static func depth_lost(u: Unit) -> float:
+	return u.unease * AnxietyTuning.current().depth_per_unease
+
+
 # The weight v of a behaviour or feeling, shrunk if it is a good one (v above 0) by the unit's unease.
 static func damp(u: Unit, v: float) -> float:
 	if v <= 0.0 or u == null or u.unease <= 0.0:

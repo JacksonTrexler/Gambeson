@@ -54,7 +54,7 @@ func test_pace_from_moods() -> void:
 	u.afflict(Unit.HASTE, 3)
 	ok(u.moods() == [&"hasted"] and u.anim_pace() > 1.0, "Haste: hasted, faster")
 	u.afflict(effect("fear", 1), 1)
-	ok(&"frightened" in u.moods() and u.anim_pace() > Unit.ANIM_PACE[&"hasted"], "frightened on top: faster still")
+	ok(&"frightened" in u.moods() and u.anim_pace() > AnimTuning.current().pace[&"hasted"], "frightened on top: faster still")
 	u.animate()
 	ok(is_equal_approx(u.sprite.speed_scale, u.anim_pace()), "the sprite plays at its pace")
 	u.timed.clear()

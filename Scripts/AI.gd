@@ -55,8 +55,6 @@ const GRUDGES := 3
 const GRUDGED := 5.0  # how much more a vindictive unit wants a target its grudges name (Bio.grudges): under GRUDGES blows' worth, so a foe that keeps striking it ("otherwise aggressed") comes first
 const SMITTEN := 2.0  # what a soft skill (no damage, or love) is worth more on a foe a flirty unit fancies; a damaging one is worth half there (_smitten())
 const HUNGER := 4.0  # how much more a power hungry unit wants a target, at a full bar of what it would drain (_hunger()): less than a grudge's HUNT
-const ORDERED := 4.0  # how much more a compliant unit wants the target its leader is after (_orders()): under a grudge's HUNT, over a few tiles' walk; half for one it reckons the leader would want
-const GAIN := 0.5  # the share of its damage a hungry unit takes a draining skill to give back, in HP-worth (_hungry(): w20's siphon is 0.5 HP a Power too)
 const FEED := 0.25  # the share of its bar a target must hold for a power hungry unit to go and drain it (_richest())
 const BOLD: Array[StringName] = [&"brave", &"aggressive", &"defiant"]  # tempers that walk up to the aggressive regardless
 const LAST := 1000.0  # how much less a unit wants to go after a helpless, Downed foe: the standing come first
@@ -88,7 +86,6 @@ const APPROACH_FAR := 3.0  # tiles past its walk a foe must stand for _approach(
 const HUNT_FAR := 2.0  # tiles past its walk a hunt's goal must lie for it to head straight there (_hunt()), not by the tile beside it (_approach())
 const DRILL_MARGIN := 2.0  # tiles past its walk and its longest reach a drilling follower still reads units within (_drill())
 const GROUP := 2  # like units (_kind()) a side must field, alive and in step (_in_step()), to share one target a side turn (_group_aim())
-const GROUPED := 4.0  # how much more a group member wants its group's target (_grouped()): as ORDERED, under a likely kill (KILL)
 const ALONE: Array[StringName] = [&"timid", &"flippant"]  # tempers that act alone, out of any group
 
 
@@ -1205,7 +1202,7 @@ static func _intent(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictio
 
 # A group member's want of t: GROUPED if t is its group's target this side turn (_group_aim(), meta group_aim), else 0.
 static func _grouped(u: Unit, t: Unit) -> float:
-	return GROUPED if u.has_meta(&"group_aim") and is_same(u.get_meta(&"group_aim"), t) else 0.0
+	return AiTuning.current().grouped if u.has_meta(&"group_aim") and is_same(u.get_meta(&"group_aim"), t) else 0.0
 
 
 # A vindictive unit's grudge against t (read as r): GRUDGE per blow t has landed this fight on it or its side (Unit.wrongs:
@@ -1232,7 +1229,7 @@ static func _orders(u: Unit, t: Unit) -> float:
 	if not (u.tempered(&"compliant") or u.tempered(&"coordinated") or u.tempered(&"loyal")) or l == null or t == l:
 		return 0.0
 	var obeys: StringName = &"loyal" if u.tempered(&"loyal") else (&"coordinated" if u.tempered(&"coordinated") else &"compliant")
-	var ordered := Social.weigh(u, obeys, Bio.param(u.bio, obeys, &"orders", ORDERED))  # rank-scaled (F157), by its emotional intelligence (Social)
+	var ordered := Social.weigh(u, obeys, Bio.param(u.bio, obeys, &"orders", AiTuning.current().ordered))  # rank-scaled (F157), by its emotional intelligence (Social)
 	if (u.tempered(&"coordinated") or u.tempered(&"loyal")) and not Faction.friends(u.faction, t.faction) \
 			and (t.last_hit_by == l or (u.tempered(&"loyal") and t == l.last_hit_by)):
 		return ordered
@@ -1284,7 +1281,7 @@ static func _hungry(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, v: float) ->
 	if &"drain" not in tags and &"siphon" not in tags:
 		return v
 	var held: float = float(r.energy if r.energy != null else 0) if &"siphon" in tags else (maxf(r.hp, 1.0) if r.hp != null else GUESS_HP)
-	return v + GAIN * _chance(u, s, r, b, t) * minf(float(Battle.damage_range(u, s, t, b).get("avg", 0.0)), held)
+	return v + AiTuning.current().hungry_gain * _chance(u, s, r, b, t) * minf(float(Battle.damage_range(u, s, t, b).get("avg", 0.0)), held)
 
 
 # A power hungry unit's appetite for t (read as r): HUNGER times the share of its bar t holds (_fill()). 0 for any other temper.
@@ -1414,7 +1411,6 @@ static func _spans(u: Unit) -> Array[Skill]:
 # (Battle.regrow_left()): within DUST_WAIT of them it isn't a gap to spend Power on, it waits for it. A Starway's hop is a route's
 # (Battle._route()), not a span.
 const SPAN_TILES := 3
-const DUST_WAIT := 3  # rounds it will wait for Stardust to mend rather than lay a startile over it
 
 
 static func _span(b: Battle, u: Unit, goal: Vector2i, log: Array[String]) -> bool:
@@ -1446,7 +1442,7 @@ static func _span(b: Battle, u: Unit, goal: Vector2i, log: Array[String]) -> boo
 # Whether the void at c is Stardust that mends itself soon (powered, a startile in at most DUST_WAIT rounds): a gap that closes unaided.
 static func _dust_mends(b: Battle, c: Vector2i) -> bool:
 	var left := b.regrow_left(c)
-	return left > 0 and left <= DUST_WAIT
+	return left > 0 and left <= AiTuning.current().dust_wait
 
 
 # Flippant: skirts the field aimlessly, out of its foes' reach (their walk and a tile) - a tile picked at random among the few it
@@ -1584,7 +1580,7 @@ static func _emboldened(u: Unit, reads: Dictionary[Unit, Read]) -> bool:
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		var lv: Variant = _level(u, r)
-		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= _craven(u, &"craven_reach", SwarmTuning.current().craven_reach):
+		if o.is_alive() and r.attitude(u) == &"ally" and lv != null and lv > u.lv() and Command.tiles(o.cell, u.cell) <= Social.weigh(u, &"timid", _craven(u, &"craven_reach", SwarmTuning.current().craven_reach)):  # how far it will look for company: a pro-social reach (Social)
 			return true
 	return false
 
@@ -2353,7 +2349,7 @@ static func want(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 	v += WOUND * wounds
 	if t == b.player or b.units.values().any(func(o: Unit): return o.follows == t):
 		v += COMMANDER
-	return v
+	return Social.weigh(u, &"helpful", v) if u.tempered(&"helpful") else v  # a helpful unit's care follows its cha, wis and unease (Social)
 
 
 # Sings where it stands (an automatic skill that pulls: Sing), when the nearest units it would reach
@@ -2989,25 +2985,18 @@ static func _scry(b: Battle, u: Unit, log: Array[String]) -> bool:
 # that could give it one is asked (the plea meta, answered through want() and _answer()), and one following it as a
 # skilled leader (Command.skilled(), hears()) is commanded: it weighs the plea more. A horizon of 1 is the plain
 # case: would the next blows kill it, can it pay for nothing it means to use. Wis mod 0 or less: none of it.
-const FORESIGHT_CAP := 4  # the most turns ahead it looks
-const MARGIN := 0.3  # the share its projected damage may be off by, at int mod 0
-const MARGIN_INT := 0.1  # less a point of int mod
-const MARGIN_MIN := 0.05
-const MARGIN_MAX := 0.6
-const UNKNOWN := 0.3  # more, at the share of foes whose blows it can only guess (no hostile skill read)
 const MELEE := 1.5  # the reach it takes a foe to have when it reads none of its skills
-const PLEA := 2.0  # how much more a healer wants to give what an ally asked for (want(), _answer())
-const ORDER := 2.0  # more again when the one asking is its skilled leader and its orders reach it
 
 
 # How many turns ahead u looks: its wisdom mod, 0 to FORESIGHT_CAP.
 static func horizon(u: Unit) -> int:
-	return clampi(u.mod(&"wisdom"), 0, FORESIGHT_CAP)
+	return clampi(u.mod(&"wisdom"), 0, AiTuning.current().foresight_cap)
 
 
 # The share its projections may be off by: less the higher its int, more the more of its foes' blows it guesses.
 static func margin(u: Unit, guessed := 0.0) -> float:
-	return clampf(MARGIN - MARGIN_INT * u.mod(&"intelligence"), MARGIN_MIN, MARGIN_MAX) + UNKNOWN * guessed
+	var t := AiTuning.current()
+	return clampf(t.margin - t.margin_int * u.mod(&"intelligence"), t.margin_min, t.margin_max) + t.unknown * guessed
 
 
 # Its foresight's turn: heals or restores itself, or asks, when that would carry it further (see above).
@@ -3150,7 +3139,7 @@ static func _asked(u: Unit, t: Unit, pool: Variant) -> float:
 	var p: Dictionary = t.get_meta(&"plea")
 	if not p.has(pool) or t.rounds > p[pool] + 1:
 		return 0.0
-	return PLEA + (ORDER if u.follows == t and Command.skilled(t) and Command.hears(t, u) else 0.0)
+	return AiTuning.current().plea + (AiTuning.current().order if u.follows == t and Command.skilled(t) and Command.hears(t, u) else 0.0)
 
 
 # Answers an ally asking for a pool other than HP (Energy, a reserve: HP goes through want() and _heal()): the skill

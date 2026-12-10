@@ -133,12 +133,13 @@ static func held(b: Bio) -> Array[StringName]:
 
 
 # What b's tempers add up to for `kind` (tuning().modifiers: control, ...), each scaled by its own rank as param() does, signs kept.
-static func modifier(b: Bio, kind: StringName) -> float:
+# u (the unit holding b, when known) weighs each temper's term as Social does: by its cha and wis, and a good temper's by its unease too.
+static func modifier(b: Bio, kind: StringName, u: Unit = null) -> float:
 	var table: Dictionary = tuning().modifiers.get(kind, {})
 	var sum := 0.0
 	for t in held(b):
 		var v: float = table.get(t, 0.0)
-		sum += signf(v) * param(b, t, &"modifier", absf(v))
+		sum += signf(v) * Social.weigh(u, t, param(b, t, &"modifier", absf(v)))
 	return sum
 
 
