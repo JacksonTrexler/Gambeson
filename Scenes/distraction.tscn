@@ -2,31 +2,31 @@
 
 [ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
 [ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
-[ext_resource type="Texture2D" path="res://Units/Siren.png" id="3_siren"]
+[ext_resource type="Texture2D" path="res://Units/Blinthe.png" id="3_blinthe"]
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
 
-[sub_resource type="Resource" id="Bio_lure_siren"]
+[sub_resource type="Resource" id="Bio_distraction"]
 script = ExtResource("4_bio")
 behaviour = &"stoic"
-appearance = "Siren"
-adjectives = Array[String](["Beautiful", "Serene"])
-text = "A siren that is not there, singing a foe in."
+appearance = "Cherub"
+adjectives = Array[String](["Sweet", "Smiling"])
+text = "A cherub that is not there: Blinthe's trick to lull foes into trust."
 
-[node name="Lure Siren" instance=ExtResource("1_unit")]
-nick = "Lure Siren ??"
+[node name="Distraction" instance=ExtResource("1_unit")]
+nick = "Distraction"
 faction = ExtResource("2_unaligned")
 level = 1
-look = ExtResource("3_siren")
+look = ExtResource("3_blinthe")
 tags = Array[StringName]([&"illusion", &"summon"])
-vibe = "Harmless, beautiful"
+vibe = "Sweet, trusting"
 aura = 2
-bio = SubResource("Bio_lure_siren")
+bio = SubResource("Bio_distraction")
 max_hp = 8
 strength = 8
 dexterity = 8
 constitution = 8
 intelligence = 8
 wisdom = 8
-charisma = 18
+charisma = 14
 movement = 0
 stance = "Friendly"

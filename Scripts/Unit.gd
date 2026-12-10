@@ -5517,7 +5517,7 @@ func _take_looks() -> void:
 			if w not in shows_adjectives:
 				shows_adjectives.append(w)
 		shows_nouns.merge(s.shows_nouns)
-		for k in s.shows_skills:
+		for k in s.shows_skills + ([] if s.passive else [s]):  # a look-carrying skill it casts presents as itself (Sing: "Sing"), whatever else it lists
 			if k not in shows_skills:
 				shows_skills.append(k)
 

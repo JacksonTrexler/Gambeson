@@ -7,4 +7,4 @@ script = ExtResource("1_effect")
 stat = "trickery"
 amount = 1.0
 per_rank = true
-name = "Illusory ??"
+name = "Illusory"

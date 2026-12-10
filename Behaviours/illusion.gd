@@ -41,8 +41,13 @@ func guile(c: Cast) -> int:
 	return maxi(c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.caster.skill_tags(c.skill))), 1)
 
 
+# The body it raises on the free tile nearest cell, before its statuses (a spell with a look of its own overrides: Projection).
+func spawn(c: Cast, cell: Vector2i) -> Unit:
+	return super.make(c, cell)
+
+
 func make(c: Cast, cell: Vector2i) -> Unit:
-	var u := super.make(c, cell)
+	var u := spawn(c, cell)
 	if u == null:
 		return null
 	u.illusion = self
@@ -58,6 +63,25 @@ func make(c: Cast, cell: Vector2i) -> Unit:
 			u.set(s, n)
 		u.hp = u.max_hp
 	return u
+
+
+# What it does that a thing of its kind couldn't, counted: standing where its kind can't (void, nothing to bear it) or under
+# water deeper than it. The one dissonance hook any illusion may grow (a projection that mirrors its caster over a gap):
+# Perception.trickery() takes IllusionTuning.dissonance_ease off its trickery for each, so a viewer sees through it more easily.
+func dissonance(b: Battle, u: Unit) -> int:
+	return (0 if b.footing(u, u.cell) else 1) + (1 if b.submerged(u) else 0)
+
+
+# The name `t` is shown by to `o` (Perception.unit(), `name` its plain one): "Illusory X" to one who sees through an illusion (its caster's side
+# always does), and a "?" on the end of what `o` senses is about (a projection and the one it mirrors, once `o` suspects either).
+static func named(b: Battle, o: Unit, t: Unit, name: String, deceived: bool) -> String:
+	var tuning := IllusionTuning.current()
+	if &"illusion" in t.tags and (Faction.friends(o.faction, t.faction) or not deceived):
+		name = tuning.adjective + " " + name
+	var pair := ProjectionSpell.of(b, t)
+	if pair != null and o != t and o != t.raised_by and (o.suspects(t) > 0 or o.suspects(pair) > 0):
+		name += tuning.mark
+	return name
 
 
 # A foe `who` of the caster's reached `u` (its walk ends beside it, or passes by) and it fools: a last look at it, and failing,

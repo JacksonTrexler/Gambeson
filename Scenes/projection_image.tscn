@@ -2,31 +2,30 @@
 
 [ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
 [ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
-[ext_resource type="Texture2D" path="res://Units/Blinthe.png" id="3_blinthe"]
+[ext_resource type="Texture2D" path="res://Units/Projection.png" id="3_projection"]
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
 
-[sub_resource type="Resource" id="Bio_cherub"]
+[sub_resource type="Resource" id="Bio_projection_image"]
 script = ExtResource("4_bio")
 behaviour = &"stoic"
-appearance = "Cherub"
-adjectives = Array[String](["Sweet", "Smiling"])
-text = "A cherub that is not there: Blinthe's trick to lull foes into trust."
+appearance = "Image"
+adjectives = Array[String](["Faint"])
+text = "An image of its caster, set off to one side, that does as the caster does."
 
-[node name="Cherub" instance=ExtResource("1_unit")]
-nick = "Cherub ??"
+[node name="Projection" instance=ExtResource("1_unit")]
 faction = ExtResource("2_unaligned")
-level = 1
-look = ExtResource("3_blinthe")
+look = ExtResource("3_projection")
 tags = Array[StringName]([&"illusion", &"summon"])
-vibe = "Sweet, trusting"
-aura = 2
-bio = SubResource("Bio_cherub")
+vibe = "Familiar"
+aura = 0
+bio = SubResource("Bio_projection_image")
 max_hp = 8
 strength = 8
 dexterity = 8
 constitution = 8
 intelligence = 8
 wisdom = 8
-charisma = 14
+charisma = 8
 movement = 0
+level = 1
 stance = "Friendly"

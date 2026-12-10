@@ -127,7 +127,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	var shown := func(tier: int, persona_tier: int) -> bool:
 		return r.net >= tier or (p >= persona_tier and r.net >= -1)
 	if shown.call(0, 99):
-		r.name = t.nick if t.nick else String(t.name)
+		r.name = Illusion.named(b, o, t, t.nick if t.nick else String(t.name), r.deceived)
 		r.defense = t.defense()
 	if shown.call(0, 2):
 		r.faction = t.faction
@@ -306,6 +306,15 @@ static func fronts_to(o: Unit, t: Unit, doubt := true) -> bool:
 static func conspires_with(o: Unit, t: Unit) -> bool:
 	var k := t.conspiring()
 	return k > 0 and o != t and o.faction == t.faction and o.is_alive() and Command.tiles(o.cell, t.cell) <= k + t.mod(&"charisma")
+
+
+# Whether `caster`, using `skill`, gives itself away to o: it presents a kit (Unit.shows_skills: Sing, a Songstress) and uses a skill outside it,
+# which isn't Subtle (the tag: it doesn't tip off the tricked), where o is a foe it fools that sees it do it. Battle._tip_off() grows suspicion.
+static func tips_off(b: Battle, o: Unit, caster: Unit, skill: Skill) -> bool:
+	if caster.shows_skills.is_empty() or skill in caster.shows_skills or skill.hostile or &"subtle" in skill.tags or Faction.friends(o.faction, caster.faction):
+		return false
+	var r := b.read(o, caster)
+	return r.deceived and r.seen
 
 
 # Whether a's presentation fools o, at a glance (no sense doubling its trickery): Brood's reach.
@@ -563,6 +572,8 @@ static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, do
 	if viewer and not Faction.friends(viewer.faction, t.faction):
 		plain += t.clout(viewer.faction)  # standing with the viewer's side lends its lies weight
 	var defeated := t.stat(&"ire") + (viewer.suspects(t) if viewer and doubt else 0)
+	if b and t.illusion:
+		defeated += t.illusion.dissonance(b, t) * IllusionTuning.current().dissonance_ease  # it does what its kind couldn't (Illusion.dissonance())
 	if viewer and doubt and Memories.familiar(viewer, t):
 		defeated += Memories.tuning().defeated  # a trick it has learned of (Memories)
 	return maxf(plain + sound * (2.0 if r.heard and not r.seen else 1.0) + sight * (2.0 if not r.heard else 1.0) - defeated, 0.0)
