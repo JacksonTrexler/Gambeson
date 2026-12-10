@@ -23,6 +23,7 @@ name = "Demonology"
 script = ExtResource("1_skill")
 name = "Demon Aficionado"
 ai = true
+no_density = "a trait: knowledge of a subject, nothing to boost"
 passive = true
 tags = Array[StringName]([&"aficionado", &"trait"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

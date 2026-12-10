@@ -17,3 +17,4 @@ tags = Array[StringName]([&"magical", &"dark", &"int", &"offensive"])
 costs = "even"
 radius = 5.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
+dice_per_rank = true
