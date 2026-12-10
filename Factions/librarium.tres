@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Faction.gd" id="1_faction"]
+
+[resource]
+script = ExtResource("1_faction")
+name = "Librarium Wards ??"
+primary = Color(0.659, 0.455, 0.235, 1)
+secondary = Color(0.231, 0.159, 0.082, 1)
+tags = Array[StringName]([&"librarium"])

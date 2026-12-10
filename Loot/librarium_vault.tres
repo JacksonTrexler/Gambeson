@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Loot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Loot.gd" id="1_loot"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://Items/marginalia.tres" id="3_marginalia"]
+[ext_resource type="Resource" path="res://Items/restricted_stacks.tres" id="4_restricted_stacks"]
+[ext_resource type="Resource" path="res://Items/tacticians_playbook.tres" id="5_tacticians_playbook"]
+[ext_resource type="Resource" path="res://Items/applied_charizzmatics.tres" id="6_applied_charizzmatics"]
+[ext_resource type="Resource" path="res://Items/grand_design.tres" id="7_grand_design"]
+[ext_resource type="Resource" path="res://Items/life_by_the_gavel.tres" id="8_life_by_the_gavel"]
+
+[resource]
+script = ExtResource("1_loot")
+items = Array[ExtResource("2_item")]([ExtResource("3_marginalia"), ExtResource("4_restricted_stacks"), ExtResource("5_tacticians_playbook"), ExtResource("6_applied_charizzmatics"), ExtResource("7_grand_design"), ExtResource("8_life_by_the_gavel")])
+chance = 0.9
+weights = Array[float]([3.0, 2.0, 2.0, 1.0, 1.0, 1.0])

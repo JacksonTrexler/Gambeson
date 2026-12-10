@@ -20,10 +20,10 @@ func test_hall() -> void:
 	var t := tower()
 	ok(t.cell == Vector2i.ZERO and t.walker.texture == load("res://Units/RedMage.png"), "the starter in the middle of the hall, as itself")
 	ok(t.difficulty() == 0.5 and t.map.get_cell_source_id(Vector2i(5, 0)) == 0 and t.map.get_cell_alternative_tile(Vector2i(0, 6)) == 1, "the ground floor, Gentle: stone, walled round")
-	ok(t.PORTALS.size() == 6 and t.dungeon_at(Vector2i(3, 0)).name == "Infernal Meadows" and t.dungeon_at(Vector2i(-3, 0)) == null, "a ring of six portals between the stairs: the Meadows open, the rest sealed")
+	ok(t.PORTALS.size() == 6 and t.dungeon_at(Vector2i(3, 0)).name == "Infernal Meadows" and t.dungeon_at(Vector2i(-3, 0)).name == "Librarium" and t.dungeon_at(Vector2i(-2, -2)) == null, "a ring of six portals between the stairs: the Meadows and the Librarium open, the rest sealed")
 	ok(t.step(Vector2i.LEFT) and t.cell == Vector2i(-1, 0) and not t.step(Vector2i(-9, 0)), "a tile at a time, on the floor only")
-	t.place(Vector2i(-2, 0))
-	t.step(Vector2i.LEFT)
+	t.place(Vector2i(-2, -1))
+	t.step(Vector2i.UP)
 	ok(t.menu == null and t._note.text.begins_with("A sealed portal"), "a sealed portal: nothing answers")
 	t.free()
 
