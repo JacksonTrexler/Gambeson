@@ -429,6 +429,8 @@ var steadied: Variant = null  # the cell where it caught itself as glass gave wa
 var steady_turn := -1  # turns_taken when it did
 var respec_room := 0  # how far each stat may shift now, a Meditation just done (Battle.respec())
 var stowed: Item  # the trinket shackles bound on it took the place of: back on as they come off (Battle._bind())
+var unease := 0.0  # Anxiety: what it carries of it (Battle.anxiety); takes from its intelligence mod and its good behaviours
+var unease_checks := 0  # the composure checks it has made this fight (each makes the next harder)
 var timed: Dictionary[Effect, Applied] = {}  # effects others put on this unit
 var exposed := 0  # concealment levels lost to attacking or being hit (Battle.cast); back as its side's turn starts
 var ambush_rolls := 0  # attack rolls it made as ambushes since its side's turn began (Battle.ambushes(): the first out of concealment, + Ambush Fusillade's)
@@ -2706,6 +2708,8 @@ func insightful() -> bool:
 # passives may swap the stat (see scaling()).
 func mod(s: StringName, tags: Array[StringName] = []) -> int:
 	var m := floori((scaling(s, tags) - 10) / 2.0)
+	if s == &"intelligence" and unease > 0.0:
+		m -= Anxiety.dulled(self)  # anxious: it thinks less clearly
 	if s in MENTAL and reduced():
 		if helpless():
 			return FURY_MOD  # Mindless Fury: its mental stats count as 1

@@ -747,6 +747,42 @@ func float_emote(u: Unit, word: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+# An anxious unit (Battle.anxious; AnxietyTuning.squiggles, jitter): short squiggles radiating off it, one more per point of unease, and a
+# shake of its sprite that grows with it.
+func float_anxiety(u: Unit, unease: float) -> void:
+	var t := AnxietyTuning.current()
+	var n := mini(t.squiggles + maxi(ceili(unease) - 1, 0), t.squiggle_cap)
+	var col: Color = Emotes.look("anxious")["col"]
+	var centre := u.position + Vector2(0, -8)
+	for i in n:
+		var a := TAU * i / n + 0.3
+		var dir := Vector2.from_angle(a)
+		var line := Line2D.new()
+		line.width = 1.0
+		line.default_color = col
+		var pts := PackedVector2Array()
+		for k in 7:
+			pts.append(dir * (7.0 + k * 1.3) + dir.orthogonal() * (1.4 if k % 2 == 0 else -1.4))
+		line.points = pts
+		line.position = centre
+		line.modulate.a = 0.0
+		top.add_child(line)
+		var tw := line.create_tween()
+		tw.set_speed_scale(_speed)
+		_floats.append(tw)
+		tw.tween_property(line, "modulate:a", 1.0, 0.08)
+		tw.parallel().tween_property(line, "position", centre + dir * 4.0, 0.9)
+		tw.parallel().tween_property(line, "modulate:a", 0.0, 0.4).set_delay(0.5)
+		tw.tween_callback(line.queue_free)
+	var amp := t.jitter * unease
+	if amp > 0.0 and is_instance_valid(u.sprite):
+		var sj := u.sprite.create_tween()
+		sj.set_speed_scale(_speed)
+		for k in 8:
+			sj.tween_property(u.sprite, "offset", Vector2(randf_range(-amp, amp), randf_range(-amp, amp)) * (1.0 - k / 8.0), 0.04)
+		sj.tween_property(u.sprite, "offset", Vector2.ZERO, 0.04)
+
+
 # A passive's sign over u (HUD._on_passive(), Battle.passive_fired): its icon before "Name amount", in its colour, rising
 # and fading as a number does. sparkle: a small glint beside it (Luck: pulling its weight without undue attention).
 func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0, sparkle := false) -> void:

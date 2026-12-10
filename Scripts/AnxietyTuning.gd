@@ -1,0 +1,44 @@
+class_name AnxietyTuning
+extends Resource
+
+# How anxious a unit gets and what it costs (Anxiety, Wellbeing; Tuning/anxiety.tres): edit in the Inspector or live in the Remote tree. The user,
+# F184: a behaviour modifier; failing a cha-wis-wellbeing check when a blow or a support spell does nothing makes a unit anxious; the checks get harder
+# the more it makes and especially the more it fails; it restricts prediction depth and intelligence and lowers the weight of good behaviours; a sound
+# mind keeps its composure a good while. Every number is a guess until tuned in play (F185: parametize everything).
+@export_group("Trigger")
+@export var wide_margin := 5  # an attack that missed by this many or more (a defense it couldn't hope to beat) unsettles its attacker; an immune foe (a hit that did nothing) always does
+@export var heal_fails := true  # a support spell that restores nothing to a wounded ally unsettles its caster
+@export_group("The check (cha, wis and wellbeing)")
+@export var difficulty := &"standard"  # the Difficulty rung of the first check; three members ease it
+@export var per_check := 0.5  # the check's rank grows this much for each check the unit has had to make
+@export var per_unease := 1.0  # ...and this much for each point of unease it carries (failures count most)
+@export var members: Array[StringName] = [&"charisma", &"wisdom"]  # the stats whose mods make its composure; wellbeing is the third member
+@export_enum("mean", "weakest") var mode := "mean"  # how the members' mods combine (Hybrid.combine)
+@export_group("Unease")
+@export var gain := 1.0  # unease a failed check adds
+@export var cap := 8.0  # the most it can carry (the emote's top intensity)
+@export var calm := 0.5  # unease lost as each of its side's turns begins
+@export_group("What it costs")
+@export var int_per_unease := 0.5  # points off its intelligence mod for each point of unease (floored: Unit.mod); depth follows from it
+@export var int_cap := 4  # ...at most this many
+@export var good_per_unease := 0.1  # the share a good behaviour's weight shrinks for each point of unease (Anxiety.damp)
+@export var good_floor := 0.0  # ...never below this share of it
+@export_group("Wellbeing (a unit's own sense of how it is doing)")
+@export var hp_weight := 4.0  # the mod a unit at full felt HP is better off by than at none
+@export var hp_ok := 0.5  # the felt HP share that adds nothing and takes nothing
+@export var tired_weight := 0.5  # the mod each point of exhaustion (Exhaustion.total) takes
+@export var debuff_weight := 1.0  # the mod each rank of debuff on it takes
+@export var well_cap := 5  # wellbeing's mod, held within plus or minus this
+@export_group("Show")
+@export var jitter := 1.0  # pixels a unit shakes by, per point of unease (HUD emote)
+@export var squiggles := 2  # radial squiggles at the first point of unease, one more for each further point
+@export var squiggle_cap := 8
+
+
+static var _current: AnxietyTuning
+
+
+static func current() -> AnxietyTuning:
+	if _current == null:
+		_current = load("res://Tuning/anxiety.tres")
+	return _current

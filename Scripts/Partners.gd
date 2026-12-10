@@ -41,6 +41,7 @@ func control(p: Unit) -> float:
 	var temper := Bio.modifier(p.bio, &"control")
 	if temper > 0.0 and not trusts(k, p):
 		temper = 0.0
+	temper = Anxiety.damp(p, temper)  # an anxious partner leans less on its good nature
 	var c := t.base + t.per_rung * battle.bonds.mod(k, p) + t.per_mod * k.mod(Command.stat_for(p)) - t.per_over * outstrips + temper
 	return clampf(c, t.least, t.most)
 
