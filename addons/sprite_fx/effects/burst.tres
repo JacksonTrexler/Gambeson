@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="swell"]
 script = ExtResource("2_t")
 property = "scale"
-value = Vector2(1.35, 1.35)
+value = Vector2(1.25, 1.25)
 how = 2
 duration = 0.3
 trans = 4
@@ -15,26 +15,27 @@ easing = 1
 [sub_resource type="Resource" id="pop_scale"]
 script = ExtResource("2_t")
 property = "scale"
-value = Vector2(2.2, 2.2)
+value = Vector2(3.0, 3.0)
 how = 2
-duration = 0.18
-trans = 4
+duration = 0.9
+trans = 1
 easing = 0
 
 [sub_resource type="Resource" id="pop_fade"]
 script = ExtResource("2_t")
 property = "modulate:a"
 value = 0.0
-duration = 0.18
+delay = 0.25
+duration = 0.65
 trans = 1
-easing = 0
+easing = 1
 
 [sub_resource type="Resource" id="pop_bright"]
 script = ExtResource("2_t")
 property = "modulate"
 value = Color(2, 2, 2, 1)
 how = 2
-duration = 0.1
+duration = 0.2
 trans = 1
 easing = 0
 
