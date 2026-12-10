@@ -1271,16 +1271,16 @@ func test_foresight() -> void:
 		else:
 			u.remove_meta(&"plea")
 		return AI.want(b, healer, heal, u, r)
-	ok(is_equal_approx(want.call(true) - want.call(false), AI.PLEA), "a healer wants it PLEA more for the asking")
+	ok(is_equal_approx(want.call(true) - want.call(false), AiTuning.current().plea), "a healer wants it PLEA more for the asking")
 	look.call()
 	u.rounds += 2
 	ok(AI._asked(healer, u, &"hp") == 0.0, "a plea lapses after its side's next turn")
 	u.rounds -= 2
 	healer.follows = u
 	u.charisma = 14
-	ok(is_equal_approx(want.call(true) - want.call(false), AI.PLEA + AI.ORDER), "its skilled leader asking: a command, ORDER more")
+	ok(is_equal_approx(want.call(true) - want.call(false), AiTuning.current().plea + AiTuning.current().order), "its skilled leader asking: a command, ORDER more")
 	u.charisma = 10
-	ok(is_equal_approx(want.call(true) - want.call(false), AI.PLEA), "an unskilled leader only asks")
+	ok(is_equal_approx(want.call(true) - want.call(false), AiTuning.current().plea), "an unskilled leader only asks")
 	healer.follows = null
 	u.learned.append(slot(heal, 2)); u.sync_bar()
 	u.refresh()
@@ -1310,7 +1310,7 @@ func test_foresight() -> void:
 	for i in [6, 10, 14, 18]:
 		u.intelligence = i
 		m.append(AI.margin(u))
-	ok(m[0] > m[1] and m[1] > m[2] and m[2] > m[3] and m[3] >= AI.MARGIN_MIN, "the margin shrinks with int (%s)" % [m])
+	ok(m[0] > m[1] and m[1] > m[2] and m[2] > m[3] and m[3] >= AiTuning.current().margin_min, "the margin shrinks with int (%s)" % [m])
 	ok(AI.margin(u, 1.0) > AI.margin(u), "guessed blows widen it")
 	var e := AI._error(b, u, 0.5)
 	ok(absf(e) <= 0.5 and e == AI._error(b, u, 0.5), "its error: within the margin, the same draw twice")

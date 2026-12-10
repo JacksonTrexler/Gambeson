@@ -114,8 +114,8 @@ func _nest(b: Battle, cell: Vector2i, r: int) -> Dictionary:
 		if gens.size() >= maxi(r, 1) or gens.is_empty():
 			break
 		var from := gens[rng.randi() % gens.size()]
-		var at := from + SIDES[rng.randi() % SIDES.size()] * AstralNexus.SPACING
-		if free.call(at) and gens.all(func(g: Vector2i): return maxi(absi(g.x - at.x), absi(g.y - at.y)) >= AstralNexus.SPACING):
+		var at := from + SIDES[rng.randi() % SIDES.size()] * AstralTuning.current().spacing
+		if free.call(at) and gens.all(func(g: Vector2i): return maxi(absi(g.x - at.x), absi(g.y - at.y)) >= AstralTuning.current().spacing):
 			gens.append(at)
 			wires.append([from, at])
 	if gens.is_empty():
@@ -204,7 +204,7 @@ func _say(r: int) -> String:
 	var sealed := " Seals %s of max Power, into debt if it must, while any of it stands." % ("%d%%" % roundi(seal.amount * r * 100.0) if seal.op == "mul" else str(roundi(seal.amount * r))) if seal else ""
 	match shape:
 		&"nest":
-			return "Builds a Starnest on a tile in range: {r:%d} full generators, %d tiles apart, wired in straight rows or columns by starpanes, with star flooring laid over what is there (platforms, walkways, Stardust).%s" % [r, AstralNexus.SPACING, sealed]
+			return "Builds a Starnest on a tile in range: {r:%d} full generators, %d tiles apart, wired in straight rows or columns by starpanes, with star flooring laid over what is there (platforms, walkways, Stardust).%s" % [r, AstralTuning.current().spacing, sealed]
 		&"line":
 			return "Lays %s from the caster toward a tile, all along it. %s until it is destroyed" % [tile, seals]
 		&"bridge":

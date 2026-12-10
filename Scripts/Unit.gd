@@ -44,7 +44,6 @@ const INVERTED := "Inverted"  # the choice of flex trees an inverted page sells 
 # The states a unit plays (animate()) -> the animation of its frames (Units/<Name>.tres, Util/anim.py) that
 # shows it; one its frames lack falls back to waiting, then default (a lone base image: as it always was).
 const ANIMS := {&"attacking": &"attacking", &"hit": &"hit", &"investigating": &"investigating", &"waiting": &"waiting"}
-const ANIM_PACE := {&"wounded": 0.6, &"slowed": 0.6, &"hasted": 1.5, &"frightened": 1.5}  # how it fares (moods()) -> its animations' speed, multiplied
 const PACED := ["movement", "initiative"]  # the Effect stats whose statuses slow or haste it (moods())
 const FLEX_PAY := {&"martial": MENTAL, &"specialist": [&"strength", &"intelligence"], &"magical": [&"strength", &"dexterity", &"constitution"]}  # what an inverted page takes for a flex tree, by its type (SkillTab.flex_type()): martial a mental stat, specialist str or int, caster a physical stat
 const FLEX_PRICE := 1  # base-stat points an inverted page takes for a flex tree, for good (buy_flex())
@@ -2106,8 +2105,6 @@ func _spec_on_level() -> void:
 		auto_spent += purchases.size() - n
 
 
-const PREFER_WEIGHT := 10  # each bio preference a skill meets (auto_spec())
-const SPEC_WEIGHT := 5  # its spec's leaning: a new skill (exploratory), a rank (training), its thinnest make-up (remedial)
 
 
 # The one routine a unit spends skill points by - an NPC as it levels or is readied, the skills screen's "Spec
@@ -2155,13 +2152,13 @@ func spec_options() -> Array:
 		var score := 0
 		for p in pre:
 			if s.fits(p, self):
-				score += PREFER_WEIGHT
+				score += AiTuning.current().prefer_weight
 		if score == 0 and s not in home:
 			continue
 		var fresh := own_rank(s) == 0
 		if (mode == &"exploratory" and fresh) or (mode == &"training" and not fresh) \
 				or (mode == &"remedial" and _make_up(s).any(func(b: StringName): return b in thin)):
-			score += SPEC_WEIGHT
+			score += AiTuning.current().spec_weight
 		out.append([s, c[1], score])
 	return out
 
@@ -5681,7 +5678,7 @@ func _pace() -> void:
 func anim_pace() -> float:
 	var x := 1.0
 	for m in moods():
-		x *= ANIM_PACE.get(m, 1.0)
+		x *= AnimTuning.current().pace.get(m, 1.0)
 	return x
 
 

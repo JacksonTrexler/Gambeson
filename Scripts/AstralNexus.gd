@@ -23,12 +23,8 @@ const GENS := Vector2i(2, 3)  # how many generators, least to most
 const GEN_RANK := Vector2i(4, 1)  # a generator's rank (signal reach, tiles, to SIGNAL_FULL) at difficulty 1, plus this per 1.0 of difficulty above
 const PANE_RANK := Vector2i(2, 1)  # a starpane's: the same
 const BRIDGES := Vector2i(1, 3)  # startile bridges cut into the wires, least to most (as many as fit)
-const HORDE := Vector2i(3, 5)  # starmen, least to most, at difficulty 1: x difficulty
-const RARE := 0.04  # chance the nest has a neutral Astral Princess...
-const RARE_HORDE := 1.75  # ...and this much more of a horde
 const PRINCESS := "res://Scenes/astral_princess.tscn"
 const WANDERERS := "res://Factions/wanderers.tres"
-const SPACING := 6  # tiles at least between two generators (either axis), and from the landing
 const EDGE := 3  # a generator stays this far in from the edge: its platform fits
 const PLATFORM := 2  # a generator's startile platform, tiles out (Manhattan)
 const REACH := 5  # its signal at most: SIGNAL_FULL (Battle.signal_sources()); a generator reaches its rank
@@ -43,9 +39,9 @@ const STARMAN := "res://Scenes/starman.tscn"
 const HOSTILE := "res://Factions/unaligned.tres"
 
 @export var seed := 0  # 0: a fresh nexus each time
-@export var least := HORDE.x
-@export var most := HORDE.y
-@export var rare := RARE  # chance of the neutral princess (0: never, 1: always)
+@export var least := AstralTuning.current().horde.x  # starmen, least to most (Tuning/astral.tres)
+@export var most := AstralTuning.current().horde.y
+@export var rare := AstralTuning.current().rare  # chance of the neutral princess (0: never, 1: always)
 
 var battle: Battle
 var map: TileMapLayer  # the battle's (its own @onready isn't set until after this one's _ready)
@@ -190,7 +186,7 @@ func _sprinkle() -> void:
 		if generators.size() >= n:
 			break
 		var c := Vector2i(rng.randi_range(EDGE, width - 1 - EDGE), rng.randi_range(EDGE, height - 1 - EDGE))
-		if (generators + [start]).all(func(o: Vector2i): return maxi(absi(o.x - c.x), absi(o.y - c.y)) >= SPACING):
+		if (generators + [start]).all(func(o: Vector2i): return maxi(absi(o.x - c.x), absi(o.y - c.y)) >= AstralTuning.current().spacing):
 			generators.append(c)
 
 
@@ -340,7 +336,7 @@ func _muster() -> void:
 	var n := roundi(rng.randi_range(least, most) * d)
 	var rare_nest := rng.randf() < rare
 	if rare_nest:
-		n = roundi(n * RARE_HORDE)
+		n = roundi(n * AstralTuning.current().rare_horde)
 	for i in n:
 		if spots.is_empty():
 			break
