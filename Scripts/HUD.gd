@@ -3644,7 +3644,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
-		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR, null, 0, null, {pale = Perception.pale(battle, u, u), unsure = unsure}]]  # as it makes itself out (Numbed, a suspected illusion)
+		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 			rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 		if u.holds_energy(u.energy):
@@ -3659,6 +3659,7 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 		rows.append(["DF", _defense_line(u), null, MOVE_COLOR])
 		info.rows = rows
+		info.hp_doubt = {pale = Perception.pale(battle, u, u), unsure = unsure}
 		info.judged = Judgement.own(u).card()
 		info.effects = effect_icons(u) + suspicion_icons(u, u.suspicion)
 		info.trims = trims(u)
@@ -3723,7 +3724,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 	var rows := []
 	if r.hp != null:
-		rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR, null, 0, null, {pale = r.pale, unsure = r.unsure}])
+		rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR])
 	elif r.healthy != null:
 		rows.append(["HP", "Healthy" if r.healthy else "Bloodied", null, Unit.HP_COLOR if r.healthy else FOE])
 	else:
@@ -3736,6 +3737,7 @@ func _info(u: Unit) -> Dictionary:
 	if r.net >= 0:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
+	info.hp_doubt = {pale = r.pale, unsure = r.unsure}
 	if r.judged:
 		info.judged = r.judged.card()
 	if not info.silhouette and not info.face and _defense_shows(u):  # its gear can be made out

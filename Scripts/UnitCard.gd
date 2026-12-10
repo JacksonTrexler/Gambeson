@@ -93,7 +93,7 @@ func set_info(info: Dictionary) -> void:
 		effects.add_child(_effect(e[0], e[1], e[2], e[3]))
 	chips.visible = chips.get_child_count() > 0
 	for r in info.get("rows", []):
-		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null, r[7] if r.size() > 7 else null))
+		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null, info.get("hp_doubt") if r[0] == "HP" else null))
 	if info.has("judged"):
 		rows.add_child(_judged(info.judged))
 	note.text = info.get("note", "")

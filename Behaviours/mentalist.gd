@@ -22,9 +22,5 @@ func illusory(b: Battle, holder: Unit, rank: int, victim: Unit, blow: Dictionary
 	return share
 
 
-func terms(t: SkillTerms) -> void:
-	t.add(&"rank_impact", "rounds it lasts")
-
-
 func describe(rank: int) -> String:
 	return "A foe that takes an illusion of yours, or a front of yours, for real takes some of the harm it does as {k:illusory|Illusion Damage}: felt as real HP lost, but only in the mind. It fades after {t:%d rounds} (rank), and a foe that knows it is only that recovers it resting (wisdom mod, or 1 every few rests when 0 or less). An ally of yours sees it as a pale recoverable part of the bar" % rank

@@ -16,3 +16,4 @@ tags = Array[StringName]([&"illusory", &"fire", &"magical", &"blurry", &"int", &
 costs = "even"
 radius_per_rank = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
+roll_per_rank = 1
