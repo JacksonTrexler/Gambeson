@@ -45,6 +45,23 @@ func pick(v: Variant) -> bool:
 	return false
 
 
+# Rings the option holding v (a hunch, MetaAdvice.hunch_build()): a coloured edge on each state of its button, tip as its hint. Off: false.
+func ring(v: Variant, on: bool, color := Color.WHITE, tip := "") -> void:
+	for b: Button in %Options.get_children():
+		if not b.has_meta(&"value") or b.get_meta(&"value") != v:
+			continue
+		b.tooltip_text = tip if on else ""
+		for st in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			if not on:
+				b.remove_theme_stylebox_override(st)
+				continue
+			var base := b.get_theme_stylebox(st)
+			var box: StyleBoxFlat = base.duplicate() if base is StyleBoxFlat else StyleBoxFlat.new()
+			box.set_border_width_all(2)
+			box.border_color = color
+			b.add_theme_stylebox_override(st, box)
+
+
 func ensure_visible(b: Button) -> void:
 	if is_instance_valid(b):
 		$Scroll.ensure_visible(b)

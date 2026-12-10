@@ -41,3 +41,30 @@ func test_gate() -> void:
 	u.wisdom = 20
 	ok(MetaAdvice.hunch(u, favour, m), "the same edge is felt by a sharper one")
 	ok(not MetaAdvice.hunch(u, hex, m) and not MetaAdvice.hunch(u, manifest, m), "a losing or thin row gives none")
+
+
+# The same gates on a build screen's rows (BuildChoice): a class row beating the average is recommended to a high-int unit and not a dull
+# one, felt by a wise one; a tree reads as its skills' rows; a thin row says nothing.
+func test_builds() -> void:
+	var m := _meta()
+	m["role:fighter"] = {games = 100, wins = 70, rate = 0.7}
+	m["role:bard"] = {games = 100, wins = 30, rate = 0.3}
+	m["role:rogue"] = {games = 2, wins = 2, rate = 1.0}
+	var rows := [BuildChoice.of(&"role", &"fighter", "Fighter"), BuildChoice.of(&"role", &"bard", "Bard"), BuildChoice.of(&"role", &"rogue", "Rogue")]
+	var u := v(1)
+	u.intelligence = 6
+	ok(MetaAdvice.recommend_builds(u, rows, m).is_empty() and MetaAdvice.line_builds(u, rows, m) == "", "a dull unit recommends no class")
+	u.intelligence = 14
+	var got := MetaAdvice.recommend_builds(u, rows, m)
+	ok(got.size() == 1 and got[0].choice.id == &"fighter", "a sharp one names the class winning most, not a losing or thin row")
+	ok(MetaAdvice.line_builds(u, rows, m).begins_with("Recommends: Fighter (+"), "and says so")
+	u.wisdom = 6
+	ok(not MetaAdvice.hunch_build(u, rows[0], m), "a dull wis has no hunch")
+	u.wisdom = 14
+	ok(MetaAdvice.hunch_build(u, rows[0], m) and not MetaAdvice.hunch_build(u, rows[1], m), "a wise one feels the winner only")
+	var t := SkillTab.new()
+	t.name = "Mix"
+	t.core.assign([strike, hex])
+	var tree := BuildChoice.tree(t)
+	var e: Variant = MetaAdvice.edge_of(tree, m)
+	ok(e != null and absf(e - (110.0 / 200.0 - MetaAdvice.average(m))) < 0.001, "a tree reads as its skills' rows together")

@@ -59,8 +59,12 @@ static func edge(s: Skill, m: Dictionary) -> Variant:
 
 # The win rate over average at which u feels s is a good choice: lower with more feel.
 static func margin(u: Unit, s: Skill) -> float:
+	return margin_at(feel(u, s))
+
+
+static func margin_at(f: int) -> float:
 	var t := MetaAdviceTuning.current()
-	return maxf(t.margin_min, t.margin_base - t.margin_per_point * feel(u, s))
+	return maxf(t.margin_min, t.margin_base - t.margin_per_point * f)
 
 
 # Whether u has a hunch that choosing s (unlock or rank-up) improves its win rate: it feels enough, the meta has enough on s, and the edge
@@ -111,3 +115,61 @@ static func pulse() -> float:
 	var st := SuggestionTuning.current()
 	var wave := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * st.pulse_rate)
 	return MetaAdviceTuning.current().intensity * (st.floor_share + (1.0 - st.floor_share) * wave)
+
+
+# --- Build choices (BuildChoice): the class pick, a flex tree, a party member's class. The same gates, on rows the screen lists.
+
+# A choice's meta row: {games, rate}, or null with none. A tree reads as its skills' rows together (games-weighted).
+static func row_of(c: BuildChoice, m: Dictionary) -> Variant:
+	if c.kind != &"tree":
+		var k := "%s:%s" % [c.kind, c.id]
+		return m[k] if m.has(k) else null
+	var g := 0
+	var w := 0
+	for s: Skill in c.skills:
+		var k := "skill:" + Stats.key_of(s)
+		if m.has(k):
+			g += m[k].games
+			w += m[k].wins
+	return {games = g, rate = float(w) / g} if g > 0 else null
+
+
+# The choice's win rate over the average, or null if the meta holds too little on it.
+static func edge_of(c: BuildChoice, m: Dictionary) -> Variant:
+	var r: Variant = row_of(c, m)
+	if r == null or r.games < MetaAdviceTuning.current().min_games:
+		return null
+	return r.rate - average(m)
+
+
+# Whether u has a hunch that c improves its win rate: its wis alone (a choice has no skill stat) feels enough, past the margin that gives.
+static func hunch_build(u: Unit, c: BuildChoice, m: Dictionary = {}) -> bool:
+	var t := MetaAdviceTuning.current()
+	var f := maxi(0, u.mod(&"wisdom"))
+	if not t.enabled or f < t.min_hunch:
+		return false
+	var e: Variant = edge_of(c, m if not m.is_empty() else source())
+	return e != null and e >= margin_at(f)
+
+
+# What u recommends among `choices` (BuildChoices): [{choice, edge, games}] best first, as recommend() does for skills.
+static func recommend_builds(u: Unit, choices: Array, m: Dictionary = {}) -> Array:
+	var n := picks(u)
+	var out: Array = []
+	if n == 0:
+		return out
+	var mm := m if not m.is_empty() else source()
+	for c: BuildChoice in choices:
+		var e: Variant = edge_of(c, mm)
+		if e != null and e >= MetaAdviceTuning.current().min_edge:
+			out.append({choice = c, edge = e, games = row_of(c, mm).games})
+	out.sort_custom(func(a: Dictionary, d: Dictionary): return a.edge > d.edge)
+	return out.slice(0, n)
+
+
+# "Recommends: Wizard (+6%), Scout (+4%)", empty when it has nothing to say.
+static func line_builds(u: Unit, choices: Array, m: Dictionary = {}) -> String:
+	var parts: Array[String] = []
+	for r in recommend_builds(u, choices, m):
+		parts.append("%s (%+d%%)" % [r.choice.label, roundi(r.edge * 100.0)])
+	return "" if parts.is_empty() else "Recommends: " + ", ".join(parts)

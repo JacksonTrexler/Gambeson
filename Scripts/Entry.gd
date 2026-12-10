@@ -26,6 +26,7 @@ const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts
 @onready var wipe: Button = %Delete  # New game: clears the save, after a second press
 @onready var resume: Button = %Continue  # the saved starter, as it was left (Save)
 @onready var party: Button = %Party  # who goes with it (PartyPanel)
+var advice := Label.new()  # what the class picked recommends from the meta (MetaAdvice.line_builds()), under the classes
 
 
 func _ready() -> void:
@@ -38,6 +39,11 @@ func _ready() -> void:
 	scenario.pick(next_scene)
 	side.changed.connect(_check.unbind(2))
 	role.changed.connect(_check.unbind(2))
+	role.changed.connect(_advise.unbind(2))
+	advice.add_theme_color_override(&"font_color", MetaAdviceTuning.current().hunch_color.lightened(0.3))
+	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	advice.visible = false
+	role.add_sibling(advice)
 	starter_name.text_submitted.connect(_submit.unbind(1))
 	play.pressed.connect(_play)
 	resume.pressed.connect(_continue)
@@ -50,6 +56,23 @@ func _ready() -> void:
 	starter_name.placeholder_text = default_name
 	_check()
 	starter_name.grab_focus.call_deferred()
+
+
+# The class picked reads the meta for the others: a high-int one names the classes that win most (a line), a wise one feels it in a violet ring.
+func _advise() -> void:
+	var r: Role = role.value
+	if r == null:
+		return
+	var u := Battle.from_role(side.value, r, "Advisor")
+	var rows: Array = roles.filter(func(x: Role): return x != r).map(BuildChoice.role)
+	var m := MetaAdvice.source()
+	advice.text = MetaAdvice.line_builds(u, rows, m) if not m.is_empty() else ""
+	advice.visible = advice.text != ""
+	for x in roles:
+		var c := BuildChoice.role(x)
+		var on := x != r and not m.is_empty() and MetaAdvice.hunch_build(u, c, m)
+		role.ring(x, on, MetaAdviceTuning.current().hunch_color, "A hunch: it does well" if on else "")
+	u.free()
 
 
 func _unhandled_input(e: InputEvent) -> void:

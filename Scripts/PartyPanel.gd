@@ -60,6 +60,7 @@ func _ready() -> void:
 		wear.text = "Outfit"
 		wear.pressed.connect(outfit.bind(i))
 		grid.add_child(wear)
+	_advise(col, count)
 	var names := Game.roster.map(func(d: Dictionary): return str(d.get("name", "?")))
 	for row: String in Bonds.roster_lines(Game.bonds, names):  # the ties kept between battles (Game.bonds)
 		var tie := Label.new()
@@ -86,6 +87,39 @@ func _ready() -> void:
 	sheet.visibility_changed.connect(_sheet_shut)
 	add_child(sheet)
 	_toggled()
+
+
+# The leader reads the meta for who to bring (MetaAdvice): a high-int one names the classes that win most under the count, a wise one
+# tints the members it has a hunch for.
+func _advise(col: Control, after: Control) -> void:
+	if Game.roster.is_empty() or not ResourceLoader.exists(str(Game.roster[0].get("role", ""))):
+		return
+	var lead: Dictionary = Game.roster[0]
+	var u := Battle.from_role(load(lead.faction) if ResourceLoader.exists(str(lead.get("faction", ""))) else null, load(lead.role), str(lead.get("name", "")))
+	u.from_dict(lead)
+	var m := MetaAdvice.source()
+	var rows: Array = []
+	var at: Array[int] = []
+	for i in range(1, Game.roster.size()):
+		var r: Resource = load(Game.roster[i].role) if ResourceLoader.exists(str(Game.roster[i].get("role", ""))) else null
+		if r:
+			rows.append(BuildChoice.role(r))
+			at.append(i)
+	var line := MetaAdvice.line_builds(u, rows, m) if not m.is_empty() else ""
+	if line != "":
+		var tip := Label.new()
+		tip.name = &"Advice"
+		tip.text = line
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tip.add_theme_color_override(&"font_color", MetaAdviceTuning.current().hunch_color.lightened(0.3))
+		col.add_child(tip)
+		col.move_child(tip, after.get_index() + 1)
+	for j in rows.size():
+		if not m.is_empty() and MetaAdvice.hunch_build(u, rows[j], m):
+			for c in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"]:
+				boxes[at[j]].add_theme_color_override(c, MetaAdviceTuning.current().hunch_color)
+			boxes[at[j]].tooltip_text = "A hunch: it does well"
+	u.free()
 
 
 # The ticks as the party, the leader first; past the size it may have, the rest can't be ticked.

@@ -34,6 +34,7 @@ var tab: SkillTab
 var selected: Skill
 var spend := false  # a point could be spent now: open skills get a gold ring
 var hunches: Array[Skill] = []  # skills u has a hunch for (MetaAdvice.hunch()): a pulsing ring
+var hunch_trees: Array[SkillTab] = []  # tree roots in a choice's box u has a hunch for (MetaAdvice.hunch_build()): the same ring
 var _hover: Skill
 var _boxes: Dictionary = {}  # Skill -> Rect2
 var _tones: Dictionary = {}  # Skill -> Color
@@ -57,7 +58,7 @@ func show_unit(u: Unit, can_spend: bool, pick: Skill, on: SkillTab) -> void:
 	spend = can_spend
 	selected = pick
 	_layout()
-	set_process(not hunches.is_empty() or _burning())
+	set_process(not hunches.is_empty() or not hunch_trees.is_empty() or _burning())
 	queue_redraw()
 
 
@@ -178,10 +179,21 @@ func _layout() -> void:
 		_choice_boxes.append([Rect2(Vector2(x, row_y(row) - HEAD), Vector2(maxf(inner, heading_w) + 6.0, BOX.y + 13.0)), heading, tone, c.by])
 		x += maxf(inner, heading_w) + 6.0 + GAP.x * 2.0
 	custom_minimum_size = Vector2(x + PAD, row_y(0) + BOX.y + BASE + PAD + BAR)
-	set_process(not hunches.is_empty() or _burning())  # a burned tree quivers, a hunch pulses
+	set_process(not hunches.is_empty() or not hunch_trees.is_empty() or _burning())  # a burned tree quivers, a hunch pulses
 
 
 # A burned tree in a choice's box is shown.
+# The tree roots in a choice's box it could pick now, as the build screen's choices (BuildChoice.tree()).
+func open_builds() -> Array:
+	return _entries.keys().filter(func(t: SkillTab): return entry_state(t) == &"open").map(BuildChoice.tree)
+
+
+func set_hunch_trees(ts: Array) -> void:
+	hunch_trees.assign(ts)
+	set_process(not hunches.is_empty() or not hunch_trees.is_empty() or _burning())
+	queue_redraw()
+
+
 func _burning() -> bool:
 	return _entries.keys().any(func(t: SkillTab): return burn_entry(t) and unit.burned(t) > 0)
 
@@ -267,6 +279,8 @@ func _entry(t: SkillTab, box: Rect2, font: Font) -> void:
 	draw_rect(box, edge, false, 1.0)
 	if state == &"open" and spend:
 		draw_rect(box.grow(1.5), Color(GOLD, 0.75), false, 1.0)
+	if t in hunch_trees:
+		draw_rect(box.grow(3.5), Color(MetaAdviceTuning.current().hunch_color, MetaAdvice.pulse()), false, 1.0)
 	if t == selected_tree:
 		draw_rect(box.grow(2.5), Color.WHITE, false, 1.0)
 	elif t == _hover_tree:

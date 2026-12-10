@@ -153,15 +153,20 @@ func fill(title: String, spend: bool) -> void:
 	wheel.hunches = hunch
 	grid.hunches = hunch
 	var rec := MetaAdvice.line(unit, choices, m) if not m.is_empty() else ""
-	advice.text = rec
-	advice.visible = rec != ""
 	wheel.visible = t.radial
 	scroll.visible = not t.radial
 	if t.radial:
+		grid.set_hunch_trees([])
 		wheel.show_unit(unit, can_spend and n > 0, picked, t)
 	else:
 		grid.show_unit(unit, can_spend and n > 0, picked, t)
+		var builds := grid.open_builds()  # the trees a choice's box offers: weighed against the meta as skills are
+		grid.set_hunch_trees(builds.filter(func(c: BuildChoice): return not m.is_empty() and MetaAdvice.hunch_build(unit, c, m)).map(func(c: BuildChoice): return c.ref))
+		var tl := MetaAdvice.line_builds(unit, builds, m) if not m.is_empty() else ""
+		rec = "\n".join([rec, tl].filter(func(x: String): return x != ""))
 		_scroll_to_open()
+	advice.text = rec
+	advice.visible = rec != ""
 	if not chosen and (not picked or picked not in view().skills()):
 		picked = _first_pick()
 		wheel.selected = picked
