@@ -209,6 +209,7 @@ const COLOR := {
 	&"statue": Color("#b8b8c0"),
 
 	&"bond": Color("#e58fb0"),
+	&"stacking": Color("#b08a4a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
