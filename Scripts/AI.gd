@@ -127,6 +127,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 	var herd := {}
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
 	u.remove_meta(&"heroics")
+	u.set_meta(&"plan_began", Time.get_ticks_msec())  # its planning budget runs from here (_out_of_time())
 	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
 	if posture == &"":
 		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
@@ -190,6 +191,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		if temper == &"helpful" and log.size() == healed:
 			_tend(b, u, reads, log)
 		_support(b, u, reads, log)
+	if posture == &"":
+		_command(b, u, reads, log)
 	if posture == &"supportive":
 		_replenish(b, u, log)  # a HELP order to one that only restores its own Energy or reserve: it does that
 		return log
@@ -2129,6 +2132,45 @@ static func _support(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 				return
 
 
+# Commands what it leads (F222: "if a unit wants to attack an enemy, it should consider commanding aggressive, if a unit wants to support a unit
+# or objective, it should consider commanding defensive/supportive"): each command skill it can pay for is scored like any other. A strategy
+# is worth the units it would newly order x its weight x AiTuning.command_worth, x how much it suits what the unit means to do: an aggressive
+# one (Strategy.stance()) to the extent the unit can or means to strike and the commanded are not hurt, a defensive one to the extent they are
+# hurt (below command_hurt of their HP), as long as it sees a foe at all. It casts the best that beats what the skill costs (AP, cost, wear).
+static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
+	if not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located()):
+		return
+	var striking := _could_strike(b, u, reads)
+	for s: Skill in u.actives:
+		if s.behaviours.is_empty() or not u.can_afford(s):
+			continue
+		var c := b.cast_of(u, s, u, u.rank(s), false)
+		var best: Strategy = null
+		var best_net := 0.0
+		for o in s.behaviours.reduce(func(acc: Array, bh: Behaviour) -> Array: return acc + bh.orders(c), []):
+			var hurt := 0.0
+			for m: Unit in o.units:
+				hurt += 1.0 if float(m.hp) < float(m.max_hp) * AiTuning.current().command_hurt else 0.0
+			var share: float = hurt / maxf(float(o.units.size()), 1.0)
+			var fit: float = (share if o.strategy.stance() == &"defensive" else (1.0 if striking else 0.5) * (1.0 - share))
+			var fund: Variant = u.funding(s)
+			var net: float = o.units.size() * o.weight * AiTuning.current().command_worth * fit - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
+			if net > best_net:
+				best = o.strategy
+				best_net = net
+		if best != null and b.cast(u, s, u, false, [], String(best.id())):
+			log.append("%s commands %s (%s)" % [u.name, best.name, s.name])
+			return
+
+
+# Whether u has spent its planning budget this turn (AiTuning.leader_ms for a leader, unit_ms for the rest; 0: no limit). The turn's start is
+# set by act(): optional lookahead (a retreat's claims) is dropped past it.
+static func _out_of_time(u: Unit) -> bool:
+	var t := AiTuning.current()
+	var ms := t.leader_ms if u.has_tag(&"leader") or Generalship.leads(u) else t.unit_ms
+	return ms > 0 and u.has_meta(&"plan_began") and Time.get_ticks_msec() - int(u.get_meta(&"plan_began")) > ms
+
+
 # What its temper made of going after (or giving s to) t, read as r, signed the first time this fight (Battle.first_time()):
 # a vindictive unit's grudge ("Grudge"), a flirty unit's soft touch or support for one it fancies ("Smitten").
 static func _notable(b: Battle, u: Unit, t: Unit, r: Read, s: Skill = null) -> void:
@@ -2435,6 +2477,8 @@ static func _claimed(b: Battle, u: Unit, from: Array[Vector2i], safe: int, reads
 	near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
 	var out: Array[Vector2i] = []
 	for o: Unit in near.slice(0, AiTuning.current().claim_allies):
+		if _out_of_time(u):
+			break  # (its planning budget: the claims it hasn't weighed it leaves)
 		var c := _retreat(b, o, from, safe, reads, false)
 		if c != o.cell:
 			out.append(c)

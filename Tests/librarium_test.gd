@@ -29,6 +29,8 @@ func test_maze() -> void:
 			ok(kinds.has(true) and lib.made.any(func(u: Unit) -> bool: return u.has_tag(&"golem")), "golems and statues of them keep the place")
 			var inside := lib.made.filter(func(u: Unit) -> bool: return lib.exhibit.has_point(u.cell))
 			ok(inside.filter(func(u: Unit) -> bool: return u.has_tag(&"statue")).size() >= 4 and inside.any(func(u: Unit) -> bool: return u.has_tag(&"golem")), "the Golem Exhibit: a hall of statues with a golem or two among them")
+			var books := lib.made.filter(func(u: Unit) -> bool: return u.has_tag(&"stacking"))
+			ok(books.size() >= 2 and books.any(func(u: Unit) -> bool: return mb.stack_at(u.cell).size() > 1) and books.all(func(u: Unit) -> bool: return u.slots.size() > 1 and u.loot == lib.tuning.stack_loot), "battlestacks ride one another in the atriums, each with a skill or two besides Strike, on the thin drop pool")
 			ok(mb.locales.any(func(l: Locale) -> bool: return &"atrium" in l.tags), "an atrium took a set piece through SetPieces")
 		m.free()
 

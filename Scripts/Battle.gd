@@ -76,6 +76,7 @@ signal strained(caster: Unit, skill: Skill, units: Array[Unit])  # a subtle skil
 signal brought_back(u: Unit, by: Unit)  # rescued(): by brought u back from down or dead - saved its life (Bonds)
 signal anxious(u: Unit, unease: float)  # u failed a composure check (Anxiety.note()): its unease grew; the HUD shows it as an emote for a viewer who perceives it
 signal objective_changed  # something a map objective counts moved (the Meadows' kills, its portal's clock): the HUD redraws its objective panel
+signal popped(u: Unit, from: Vector2i, to: Vector2i)  # pop(): u left the top of a stack on `from` for a smaller one on `to` (ride())
 
 enum Phase { INITIATIVE, TURNS, OVER, PREP }  # PREP: before the initiative roll, the player looks the field over (prepare()), then begin()s
 
@@ -207,7 +208,7 @@ var units: Dictionary[Vector2i, Unit] = {}
 var restless := {}  # the Restless Dead ?? -> the allies that have noticed it (Scripts/Undead.gd)
 const UNDEAD := preload("res://Scripts/Undead.gd")
 var away: Array[Departure] = []  # units that Depart: off the field for a time, then back (Departure; Scout)
-var inside: Dictionary[Unit, Unit] = {}  # a mist sharing another unit's tile -> that unit (Coalescing: engulf()); units[] keeps the other
+var inside: Dictionary[Unit, Unit] = {}  # a unit sharing another's tile (a mist: Coalescing, engulf(); a rider of a stack: ride()) -> the one in units[], which keeps the tile; a rider takes it as that one leaves, in the order they joined (stack_at())
 
 var rng := RandomNumberGenerator.new()
 var prediction := Prediction.new()  # who has guessed what this turn (Prediction: the HUD's forecasts and the AI's judged odds spend from it)
@@ -621,6 +622,8 @@ func _listen(u: Unit) -> void:
 	u.deferring.connect(_on_deferring)
 	u.falling.connect(_on_falling)
 	u.taking_hit.connect(_on_taking_hit)
+	if u.has_tag(&"stacking"):
+		u.hp_changed.connect(_on_stack_hp.bind(u))
 	u.paid.connect(_on_paid)
 	u.lost_skills.connect(_on_lost_skills)
 	u.being_healed.connect(_on_being_healed)
@@ -5788,12 +5791,88 @@ func _vacated(c: Vector2i) -> void:
 		if m.cell == c and not unit_at(c):
 			inside.erase(m)
 			units[c] = m
+			for r: Unit in inside.keys():
+				if r.cell == c:
+					inside[r] = m  # the rest of a stack ride the one that took the top
 			return
 
 
 # Mist u (Coalescing) moves into t's tile and shares it: inside it, units[] still t's. It leaves when
 # it moves or is moved, and has the tile once t is gone from it.
 func engulf(u: Unit, t: Unit) -> void:
+	_climb(u, t)
+
+
+# The units on c, top first: the one in units[] (the one that takes the blows), then those sharing its tile in the order they take its place (FIFO).
+func stack_at(c: Vector2i) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var top := unit_at(c)
+	if top == null:
+		return out
+	out.append(top)
+	for m: Unit in inside.keys():
+		if m.cell == c:
+			out.append(m)
+	return out
+
+
+# Unit u (tag `stacking`) climbs onto t's stack (t stacking too, a friend, the stack under StackTuning.height): it rides at the bottom, so every one
+# already there falls before it takes a blow. False if it can't.
+func ride(u: Unit, t: Unit) -> bool:
+	if u == t or not u.has_tag(&"stacking") or not t.has_tag(&"stacking") or not Faction.friends(u.faction, t.faction):
+		return false
+	var top := unit_at(t.cell)
+	if top == null or u.cell == t.cell or stack_at(t.cell).size() >= StackTuning.current().height:
+		return false
+	_climb(u, top)
+	return true
+
+
+# A hurt top unit of a stack Pops: hops off onto the smallest stack of friends in reach with fewer on it than it left (the farther from its foes, the
+# likelier, among equals). The one under it is the top now. False if it isn't on top of a stack or no smaller stack is in reach.
+func pop(u: Unit) -> bool:
+	var here := stack_at(u.cell)
+	if here.size() < 2 or here[0] != u:
+		return false
+	var tune := StackTuning.current()
+	var foes: Array[Unit] = []
+	for o: Unit in units.values():
+		if o.is_alive() and not Faction.friends(u.faction, o.faction):
+			foes.append(o)
+	var best: Unit
+	var best_n := 0
+	var best_far := 0.0
+	for t: Unit in units.values():
+		if t == u or t.cell == u.cell or not t.is_alive() or not t.has_tag(&"stacking") or not Faction.friends(u.faction, t.faction) or Command.tiles(u.cell, t.cell) > tune.pop_reach:
+			continue
+		var n := stack_at(t.cell).size()
+		if n >= here.size() or n >= tune.height:
+			continue
+		var far := 0.0
+		if tune.pop_away:
+			far = 99.0
+			for o: Unit in foes:
+				far = minf(far, Vector2(o.cell).distance_to(Vector2(t.cell)))
+		if best == null or n < best_n or (n == best_n and far > best_far):
+			best = t
+			best_n = n
+			best_far = far
+	if best == null:
+		return false
+	var from := u.cell
+	_climb(u, best)
+	popped.emit(u, from, u.cell)
+	return true
+
+
+# A stacking unit lost HP: on top of a stack and below StackTuning.pop_below of its max, it may Pop.
+func _on_stack_hp(was: int, now: int, u: Unit) -> void:
+	var tune := StackTuning.current()
+	if now < was and now > 0 and u.is_alive() and float(now) <= tune.pop_below * u.max_hp and rng.randf() < tune.pop_chance:
+		pop(u)
+
+
+func _climb(u: Unit, t: Unit) -> void:
 	if inside.has(u):
 		inside.erase(u)
 	elif unit_at(u.cell) == u:

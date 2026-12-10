@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/librarium.tres" id="2_librarium"]
+[ext_resource type="Texture2D" path="res://Units/Battlestack.png" id="3_battlestack"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+
+[sub_resource type="Resource" id="Bio_battlestack"]
+script = ExtResource("4_bio")
+behaviour = &"aggressive"
+appearance = "Animated Books"
+adjectives = Array[String](["Flapping"])
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[node name="Battlestack" instance=ExtResource("1_unit")]
+faction = ExtResource("2_librarium")
+level = 2
+look = ExtResource("3_battlestack")
+tags = Array[StringName]([&"monster", &"book", &"stacking"])
+bio = SubResource("Bio_battlestack")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])
+max_hp = 8

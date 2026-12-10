@@ -25,6 +25,23 @@ const PAGES := {&"check": &"checks", &"damage": &"checks", &"condition": &"condi
 # id -> [name, kind, definition]. Definitions keep clear of square brackets (BBCode).
 const TERMS := {
 	&"attack": ["Attack", &"check", "d20 + the attacker's mod, against the target's Defense: meeting it hits. A natural 20 is a Critical; one that would miss is a Glance."],
+	&"strategy": ["Strategy", &"target", "A standing order on a unit (its directive): how it walks and what it goes for, until the battle ends or a later order replaces it (orders are not kept between battles). An army general gives them to its leaders and they to their reports; Order, Compel, Marshal, Muster and a ranger's Heel give them by skill. A unit under one still acts for itself within it; a person's order is never replaced by an AI general's."],
+	&"blitz": ["Blitz", &"target", "A strategy (see {k:strategy}). Hard, mobile offence as defence."],
+	&"harass": ["Harass", &"target", "A strategy (see {k:strategy}). Keep a presence and a heavy poke; force the foe's attention."],
+	&"haunt": ["Haunt", &"target", "A strategy (see {k:strategy}). Focus a single unit."],
+	&"heel": ["Heel", &"target", "A strategy (see {k:strategy}). Return to the side of whoever ordered it, and answer what comes near."],
+	&"logistics": ["Logistics", &"target", "A strategy (see {k:strategy}). Support other squads from safety."],
+	&"mission": ["Mission", &"target", "A strategy (see {k:strategy}). Accomplish a goal, a unit to remove or ground to hold, at all costs."],
+	&"muster": ["Muster", &"target", "A strategy (see {k:strategy}). Move toward whoever ordered it."],
+	&"quash": ["Quash", &"target", "A strategy (see {k:strategy}). Answer enemy forces in a place: reactive defence that disrupts."],
+	&"release": ["Release", &"target", "A strategy (see {k:strategy}). Let them go: they disappear."],
+	&"roam": ["Roam", &"target", "A strategy (see {k:strategy}). Spread out and explore."],
+	&"subjugate": ["Subjugate", &"target", "A strategy (see {k:strategy}). Slow and steady: assault without overextending."],
+	&"survive": ["Survive", &"target", "A strategy (see {k:strategy}). Avoid conflict; hold ground when cornered; make room to be safe."],
+	&"tactical": ["Tactical", &"target", "A strategy (see {k:strategy}). Leaders and their parties do what they are best at, with more independence."],
+	&"turtle": ["Turtle", &"target", "A strategy (see {k:strategy}). Hold position and poke; keep the front line safe, standing and freshly rotated."],
+	&"unleash": ["Unleash", &"target", "A strategy (see {k:strategy}). A relentless assault in a chosen direction; it takes no further order but Release."],
+	&"wrangle": ["Wrangle", &"target", "A strategy (see {k:strategy}). Move toward whoever ordered it, and stay near."],
 	&"critical": ["Critical", &"check", "A natural 20 (or a roll in a wider crit range) on an attack that hits: double damage."],
 	&"glance": ["Glance", &"check", "A roll in crit range on an attack that would otherwise miss: a hit, for half damage."],
 	&"advantage": ["Advantage", &"check", "Two d20s rolled; the better counts."],
@@ -216,6 +233,7 @@ const TERMS := {
 	&"anti_social": ["Anti-social", &"target", "A behaviour that works against others: grudges, plunder, defiance, contempt. High wisdom and charisma weigh it less, low ones more."],
 	&"heroic": ["Heroic", &"target", "A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down."],
 	&"bond": ["Bond", &"condition", "What deepens the tie between a keeper and its pet. Worn gear and known skills that carry it add their rank to the keeper's cumulative Bond: it caps how high the pet's loyalty rank can climb, and adds to wisdom checks the pair makes."],
+	&"stacking": ["Stacking ??", &"condition", "Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

@@ -136,6 +136,37 @@ func test_summon_strategies_move() -> void:
 				ok(gap.call(at, from) < gap.call(m.cell, from), "Haunt goes for its target (%s)" % [at])
 
 
+# An AI unit commands on purpose (F222): an attacker with Marshal that sees a foe casts it, aggressive, on its healthy army; with Order and a hurt
+# army it commands defensive; with no foe in sight, or no one new to order, it does not.
+func test_ai_commands_by_what_it_means_to_do() -> void:
+	var crew := func(u: Unit, hp: int) -> Array[Unit]:
+		var out: Array[Unit] = []
+		for m: Unit in b.units.values():
+			if m != u and m.raised_by == u:
+				m.raised_by = null
+				m.army = u.army
+				m.hp = hp
+				out.append(m)
+		return out
+	var u := caster("marshal", 1, 3)
+	var army: Array[Unit] = crew.call(u, 6)
+	b.move(v(3), Vector2i(4, 1))  # a foe in reach of its look
+	var log := AI.act(b, u)
+	ok(army.all(func(m: Unit) -> bool: return not m.directive.is_empty() and m.directive.strategy.stance() == &"aggressive"), "an attacker commands its army aggressive: %s" % [log])
+	for m in army:
+		m.directive = {}
+	u = caster("order", 1, 3)
+	army = crew.call(u, 2)
+	b.move(v(3), Vector2i(4, 1))
+	AI.act(b, u)
+	ok(army.any(func(m: Unit) -> bool: return not m.directive.is_empty()) and army.all(func(m: Unit) -> bool: return m.directive.is_empty() or m.directive.strategy.stance() == &"defensive"), "a hurt army is commanded defensive: %s" % [army.map(func(m: Unit): return m.directive.get("strategy"))])
+	u = caster("marshal", 1, 3)
+	army = crew.call(u, 6)
+	stage(lancin, {u: Vector2i(1, 1)})
+	AI.act(b, u)
+	ok(army.all(func(m: Unit) -> bool: return m.directive.is_empty()), "no foe in sight: no command")
+
+
 # Every command skill costs the units it orders a little: unease (Anxiety.unsettle) and exhaustion (Exhaustion.strain), StrategyTuning's knobs;
 # a leader counts less against Marshal's cap (leader_cost, F225).
 func test_orders_cost_the_ordered() -> void:

@@ -101,6 +101,12 @@ func stations() -> bool:
 	return anchor != "none" or engage <= 0.0 or standoff != 0 or react > 0 or mission
 
 
+# What it leans to: &"aggressive" if it closes on a foe (engage, a mission), else &"defensive" (holds, backs off, keeps near): the AI's read of
+# whether a command suits what it means to do (AI._command(), F222).
+func stance() -> StringName:
+	return &"aggressive" if engage > 0.0 or mission else &"defensive"
+
+
 # How well it suits a field: `field` is {ratio: its side's strength to the foes it knows, shares: {kind, comp or temper: its share of the
 # unit group this is for (a general's army, a leader's squad)}, temper: the chooser's own}. The odds' curve (Gaussian in log ratio) and
 # what suits it, each x its weight (StrategyTuning).

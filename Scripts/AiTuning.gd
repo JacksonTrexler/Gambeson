@@ -20,6 +20,11 @@ extends Resource
 @export var prefer_weight := 10  # score for each bio preference a skill meets (Unit.auto_spec(); F64)
 @export var spec_weight := 5  # score for its spec's leaning: a new skill, a rank, its thinnest make-up (Unit.auto_spec(); F64)
 
+@export var leader_ms := 200  # a leader's planning budget in wall-clock ms (F222: "200ms OK for now per leader"): past it its optional lookahead (claims, a command) is skipped. 0: none
+@export var unit_ms := 50  # any other unit's (a unit turn's target is 200 ms on the target device, ~50 on an M3). 0: none
+@export var command_worth := 6.0  # what a unit commanded is worth the order's weight to its caster, in the HP a blow takes (AI._command()): it casts when the sum beats the skill's AP and cost
+@export var command_hurt := 0.5  # a commanded unit below this share of its HP counts as one to support: a defensive order is for them, an aggressive one for the rest
+
 
 static var _current: AiTuning
 

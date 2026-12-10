@@ -209,6 +209,25 @@ const COLOR := {
 	&"statue": Color("#b8b8c0"),
 
 	&"bond": Color("#e58fb0"),
+	&"strategy": Color("#c9b8e8"),
+	&"blitz": Color("#c9b8e8"),
+	&"harass": Color("#c9b8e8"),
+	&"haunt": Color("#c9b8e8"),
+	&"heel": Color("#c9b8e8"),
+	&"logistics": Color("#c9b8e8"),
+	&"mission": Color("#c9b8e8"),
+	&"muster": Color("#c9b8e8"),
+	&"quash": Color("#c9b8e8"),
+	&"release": Color("#c9b8e8"),
+	&"roam": Color("#c9b8e8"),
+	&"subjugate": Color("#c9b8e8"),
+	&"survive": Color("#c9b8e8"),
+	&"tactical": Color("#c9b8e8"),
+	&"turtle": Color("#c9b8e8"),
+	&"unleash": Color("#c9b8e8"),
+	&"wrangle": Color("#c9b8e8"),
+
+	&"stacking": Color("#b08a4a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

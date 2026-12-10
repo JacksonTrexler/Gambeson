@@ -1,0 +1,53 @@
+extends Test
+
+# Units riding one another on a tile (Battle.ride(), pop(), stack_at(); tag `stacking`; StackTuning): the top one takes the blows, the next takes its
+# place as it falls (FIFO), and a hurt top one Pops onto a smaller stack of friends (F189, the Battlestack).
+
+var library: Faction = load("res://Factions/librarium.tres")
+
+
+# A stack of n battlestacks on c, top first.
+func pile(c: Vector2i, n: int) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for i in n:
+		var u := b.summon(load("res://Scenes/battlestack.tscn"), library, c if i == 0 else Vector2i(c.x + 3, c.y + 3))
+		if i > 0:
+			ok(b.ride(u, out[0]), "book %d rides the stack" % i)
+		out.append(u)
+	return out
+
+
+func test_top_takes_blows() -> void:
+	stage(lancin, {v(1): Vector2i(5, 4)})
+	var tune := StackTuning.current()
+	var was := tune.pop_chance
+	tune.pop_chance = 0.0
+	var s := pile(Vector2i(6, 4), 3)
+	ok(b.stack_at(Vector2i(6, 4)) == s and b.unit_at(Vector2i(6, 4)) == s[0] and s.all(func(u: Unit) -> bool: return u.cell == Vector2i(6, 4)), "three books share a tile, the first on top")
+	v(1).refresh()
+	ok(b.cast(v(1), strike, s[0]), "a strike at the stack")
+	ok(s[0].hp < s[0].max_hp and s[1].hp == s[1].max_hp and s[2].hp == s[2].max_hp, "a blow on the stack lands on the top book alone")
+	s[0].slay()
+	ok(b.unit_at(Vector2i(6, 4)) == s[1] and b.stack_at(Vector2i(6, 4)) == [s[1], s[2]] and b.inside[s[2]] == s[1], "as it falls the next takes the top, in order")
+	tune.height = 2
+	var extra := b.summon(load("res://Scenes/battlestack.tscn"), library, Vector2i(9, 7))
+	ok(not b.ride(extra, s[1]) and b.stack_at(Vector2i(6, 4)).size() == 2, "a stack is no taller than StackTuning.height")
+	tune.height = 6
+	tune.pop_chance = was
+
+
+func test_pop_to_smaller_stack() -> void:
+	stage(lancin, {v(1): Vector2i(5, 4)})
+	var tune := StackTuning.current()
+	var was := tune.pop_chance
+	tune.pop_chance = 1.0
+	var a := pile(Vector2i(6, 4), 3)
+	var big := pile(Vector2i(8, 4), 2)
+	var small := pile(Vector2i(6, 7), 1)
+	a[0].hp = 2  # hurt below StackTuning.pop_below of its max
+	ok(b.stack_at(small[0].cell) == [small[0], a[0]] and b.stack_at(Vector2i(6, 4)) == [a[1], a[2]] and b.stack_at(Vector2i(8, 4)).size() == 2,
+			"it Pops off the top onto the smallest stack in reach, riding at its bottom; the one under it is the top")
+	a[1].hp = 1
+	ok(b.stack_at(Vector2i(6, 4)).size() == 2 and b.unit_at(Vector2i(6, 4)) == a[1], "no stack with fewer on it in reach: it stays")
+	ok(big.size() == 2, "(the larger stack was never the choice)")
+	tune.pop_chance = was

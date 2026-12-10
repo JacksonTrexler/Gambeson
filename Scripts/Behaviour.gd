@@ -227,6 +227,12 @@ func bodies(_c: Cast) -> int:
 	return 0
 
 
+# The orders its cast `c` would give, for the AI to weigh (AI._command()): one {strategy: Strategy, units: Array[Unit], weight: float} for each
+# strategy it might choose (cast it with `chose` that strategy's id). Pure; none for a skill that gives no orders.
+func orders(_c: Cast) -> Array[Dictionary]:
+	return []
+
+
 # The share of its AP price the cast saves, expected, given p the chance it lands: what the AI weighs.
 func refunds(c: Cast, p: float) -> float:
 	var r := rebate(c)

@@ -159,6 +159,22 @@ func targets(c: Cast) -> Array[Unit]:
 	return out
 
 
+# What the AI weighs (Behaviour.orders()): each strategy it could choose with the units it would order by default. Not Release (it ends a unit's
+# place on the field) nor a locked one (Unleash), nor one with parts: a person's choice.
+func orders(c: Cast) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var units := defaults(c)
+	for s in options():
+		if s.release or s.locked or not s.subs().is_empty() or (s.targeted() and foe_of(c) == null):
+			continue
+		var mine: Array[Unit] = []
+		for u in units:
+			if not (u.directive.get("strategy") == s and u.directive.get("by") == c.caster) and (u.directive.is_empty() or not u.directive.get("locked", false)):
+				mine.append(u)
+		out.append({strategy = s, units = mine, weight = weight_for(c, c.caster)})
+	return out
+
+
 func defaults(c: Cast) -> Array[Unit]:
 	var plain := c.picked
 	c.picked = []
