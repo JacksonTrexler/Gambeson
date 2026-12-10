@@ -86,33 +86,58 @@ static func choose(options: Array, field: Dictionary, standing: Strategy = null)
 	return best
 
 
-# What u and its squad are best at: the best of `strategy`'s parts (Tactical's) by u's squad and temper; `target`-less, a mission is not on offer.
-static func best_at(b: Battle, u: Unit, strategy: Strategy, has_target: bool) -> Strategy:
+# What u and its squad are best at: the best of `options` by u's squad and temper (Tactical's parts, or the strategies an Order offers).
+static func best_of(b: Battle, u: Unit, options: Array) -> Strategy:
 	var group := squad_of(b, u)
 	var by := elect(group, b)
-	var f := field(b, by if by else u, group)
-	return choose(strategy.subs().filter(func(s: Strategy) -> bool: return has_target or not s.mission), f)
+	return choose(options, field(b, by if by else u, group))
 
 
-# Puts `strategy` on `units` (the one call every orderer makes: an AI general, Order, Compel, Marshal), as `by`'s. A strategy with parts (Tactical)
-# gives each unit the one it and its squad are best at. opts: weight (the pull of its numbers: StrategyTuning.report_weight; a rank's worth
+# What u and its squad are best at of `strategy`'s parts (Tactical's); `target`-less, a mission is not on offer.
+static func best_at(b: Battle, u: Unit, strategy: Strategy, has_target: bool) -> Strategy:
+	return best_of(b, u, strategy.subs().filter(func(s: Strategy) -> bool: return has_target or not s.mission))
+
+
+# The cell a directional strategy sends units to: the ray from `by` through `at` (a unit or a cell), StrategyTuning.ray_tiles long, held to the map.
+static func ray(b: Battle, by: Unit, at: Variant) -> Vector2i:
+	var to: Vector2i = at.cell if at is Unit else at
+	var d := Vector2(to - by.cell)
+	if d == Vector2.ZERO:
+		d = Vector2.RIGHT
+	var far := by.cell + Vector2i((d.normalized() * float(StrategyTuning.current().ray_tiles)).round())
+	var used := b.map.get_used_rect()
+	return Vector2i(clampi(far.x, used.position.x, used.end.x - 1), clampi(far.y, used.position.y, used.end.y - 1))
+
+
+# Puts `strategy` on `units` (the one call every orderer makes: an AI general, Order, Compel, Marshal, a ranger's Heel), as `by`'s. A strategy with parts (Tactical)
+# gives each unit the one it and its squad are best at; `strategy` may also be several (opts.options: Order's picks), each unit getting the one
+# that suits it best. opts: weight (the pull of its numbers: StrategyTuning.report_weight; a rank's worth
 # for a skill), target (a Unit or a cell: a Mission's), cell (the post it holds: the unit's own where it stood), ai (an AI general's: its own
 # turn's plan replaces it). An AI order leaves an earlier order given by a person alone, and one the same already (so it keeps its post).
+# A unit under a locked order (Unleash) takes none but a release one, which sends it off the field (Battle.release()).
 # Returns the units ordered.
 static func issue(b: Battle, strategy: Strategy, units: Array, by: Unit, opts := {}) -> int:
 	var n := 0
 	var ai: bool = opts.get("ai", false)
 	var target: Variant = opts.get("target")
+	var options: Array = opts.get("options", [strategy])
 	for u: Unit in units:
 		if u == null or not u.is_alive() or (ai and not u.directive.is_empty() and not u.directive.get("ai", false)):
 			continue
-		var s: Strategy = best_at(b, u, strategy, target != null) if not strategy.subs().is_empty() else strategy
-		if s == null or (s.mission and target == null):
+		var s: Strategy = options[0] if options.size() == 1 else best_of(b, u, options)
+		if s != null and not s.subs().is_empty():
+			s = best_at(b, u, s, target != null)
+		if s == null or (s.targeted() and target == null) or (not u.directive.is_empty() and u.directive.get("locked", false) and not s.release):
+			continue
+		if s.release:
+			b.release(u)
+			n += 1
 			continue
 		if ai and u.directive.get("strategy") == s and u.directive.get("by") == by:
 			continue
-		u.directive = {strategy = s, parent = s.parent, by = by, ai = ai, target = target, cell = opts.get("cell", u.cell), lead = s.lead, lent = s.tempers,
-				weight = float(opts.get("weight", StrategyTuning.current().report_weight)), chosen = strategy}
+		var goal: Variant = ray(b, by, target) if s.directional and target != null else target
+		u.directive = {strategy = s, parent = s.parent, by = by, ai = ai, target = goal, cell = opts.get("cell", u.cell), lead = s.lead, lent = s.tempers,
+				weight = float(opts.get("weight", StrategyTuning.current().report_weight)), chosen = strategy, locked = s.locked}
 		n += 1
 	return n
 
@@ -144,7 +169,7 @@ static func plan(b: Battle, u: Unit) -> void:
 	if general == null:
 		return
 	var t := StrategyTuning.current()
-	var chosen := choose(Strategy.tops(), field(b, general, members), cache.standing.get(u.army))
+	var chosen := choose(Strategy.armies(), field(b, general, members), cache.standing.get(u.army))
 	if chosen == null:
 		return
 	cache.standing[u.army] = chosen
@@ -173,18 +198,14 @@ static func stand(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Vector2i
 	for t: Unit in reads:
 		if t.is_alive() and AI._foe(u, reads[t]):
 			foes.append(reads[t].cell)
-	var ctx := {foes = foes, goal = null, anchor = null, known = [], reach = AI._reach(b, u)}
-	var target: Variant = u.directive.get("target")
-	if s.mission and target != null:
-		ctx.goal = target.cell if target is Unit and is_instance_valid(target) else target
-	else:
-		var from: Vector2i = u.directive.cell if s.react > 0 else u.cell
-		for f in foes:
-			if (s.react <= 0 or Command.tiles(from, f) <= s.react) and (ctx.goal == null or Command.tiles(u.cell, f) < Command.tiles(u.cell, ctx.goal)):
-				ctx.goal = f
+	var ctx := {foes = foes, goal = null, anchor = null, known = [], reach = AI._reach(b, u), mates = []}
 	match s.anchor:
 		"post":
 			ctx.anchor = u.directive.cell
+		"by":
+			var boss: Unit = u.directive.by
+			if is_instance_valid(boss) and boss.is_alive():
+				ctx.anchor = boss.cell
 		"allies":
 			var centre := Vector2.ZERO
 			var mates := army_of(b, u).filter(func(o: Unit) -> bool: return o != u)
@@ -192,6 +213,18 @@ static func stand(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Vector2i
 				centre += Vector2(o.cell)
 			if not mates.is_empty():
 				ctx.anchor = Vector2i((centre / mates.size()).round())
+	var target: Variant = u.directive.get("target")
+	if s.mission and target != null:
+		ctx.goal = target.cell if target is Unit and is_instance_valid(target) else target
+	else:
+		var from: Vector2i = (ctx.anchor if ctx.anchor != null else u.directive.cell) if s.react > 0 else u.cell
+		for f in foes:
+			if (s.react <= 0 or Command.tiles(from, f) <= s.react) and (ctx.goal == null or Command.tiles(u.cell, f) < Command.tiles(u.cell, ctx.goal)):
+				ctx.goal = f
+	if s.spacing > 0:
+		for o: Unit in b.members(u.faction):
+			if o != u and o.is_alive() and o.directive.get("strategy") == s and o.directive.get("by") == u.directive.by:
+				ctx.mates.append(o.cell)
 	if s.exposure != 0.0:
 		ctx.known = Exposure.foes(b, u, reads)
 	Unit.begin_read()

@@ -6,6 +6,7 @@
 script = ExtResource("1_st")
 name = "Blitz"
 text = "Hard, mobile offence as defence."
+groups = Array[StringName]([&"army", &"aggressive"])
 lead = &"aggressive"
 engage = 1.0
 odds_best = 2.0

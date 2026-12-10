@@ -23,6 +23,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var step := 0.05  # tiles of price a tile of walking: of equal tiles, the nearer
 @export var mission_want := 8.0  # how much more a unit on a Mission wants its target (AI._hunted())
 @export var react_want := 3.0  # ...a unit answering an intruder (Quash) the foes inside its radius
+@export var roam_tiles := 12.0  # tiles from its post a roaming unit still wants to be further (Roam: it explores out to here)
+@export var ray_tiles := 20  # how far along its direction a directional order sends its units (Unleash)
 
 static var _current: StrategyTuning
 

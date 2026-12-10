@@ -6,6 +6,7 @@
 script = ExtResource("1_st")
 name = "Tactical"
 text = "Leaders and their parties do what they are best at, with more independence."
+groups = Array[StringName]([&"army"])
 odds_best = 1.0
 odds_spread = 1.2
 suits = Dictionary[StringName, float]({&"specialist": 0.5})

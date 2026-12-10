@@ -95,6 +95,18 @@ func choices(_c: Cast) -> Array[String]:
 	return []
 
 
+# The strategies its caster may give as it casts (Command: Order's picks), for the HUD's picker: more than one and the HUD asks which
+# before it aims (HUD._pick_strategies()); Battle.cast() carries the ids, joined by ",", into Cast.chose; with none chosen (the AI, a quick cast)
+# the behaviour chooses for itself. Empty or one: nothing to choose. Pure.
+func strategies(_c: Cast) -> Array[Strategy]:
+	return []
+
+
+# How many of its strategies() its caster may choose (Order: up to rank different ones). Pure.
+func chooses(_c: Cast) -> int:
+	return 1
+
+
 # The targets it takes when nothing is picked (a skill with picks()): the HUD draws them faintly before the
 # first pick, so a quick cast is no surprise. Warcry: the nearest foes. Pure; apply() should choose the same.
 func defaults(_c: Cast) -> Array[Unit]:

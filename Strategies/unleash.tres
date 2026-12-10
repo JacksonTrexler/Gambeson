@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Unleash"
+text = "A relentless assault in a chosen direction; it takes no further order but Release."
+groups = Array[StringName]([&"summon"])
+lead = &"aggressive"
+engage = 1.0
+mission = true
+directional = true
+locked = true

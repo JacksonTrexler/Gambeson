@@ -6,6 +6,7 @@
 script = ExtResource("1_st")
 name = "Turtle"
 text = "Hold position and poke; keep the front line safe, standing and freshly rotated."
+groups = Array[StringName]([&"army"])
 tempers = Array[StringName]([&"stoic"])
 fallback = 0.5
 exposure = 1.0

@@ -6,6 +6,7 @@
 script = ExtResource("1_st")
 name = "Subjugate"
 text = "Slow and steady: assault without overextending."
+groups = Array[StringName]([&"army", &"aggressive"])
 engage = 0.7
 fallback = 0.35
 exposure = 1.0

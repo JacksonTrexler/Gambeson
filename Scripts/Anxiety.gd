@@ -71,6 +71,14 @@ func note(u: Unit) -> bool:
 	return won
 
 
+# u is unsettled by `amount` unease with no check made (an order it did not want: Marshal), up to the cap.
+func unsettle(u: Unit, amount: float) -> void:
+	if not u.is_alive() or amount <= 0.0:
+		return
+	u.unease = minf(u.unease + amount, AnxietyTuning.current().cap)
+	battle.anxious.emit(u, u.unease)
+
+
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	var roll: Check.Roll = _rolls.get(caster)
 	_rolls.erase(caster)

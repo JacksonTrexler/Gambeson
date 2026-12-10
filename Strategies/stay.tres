@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Stay ??"
+text = "Hold where it stands, and answer what comes at it."
+groups = Array[StringName]([&"beast"])
+engage = 1.0
+anchor = "post"
+leash = 0
+anchor_pull = 2.5
+react = 2

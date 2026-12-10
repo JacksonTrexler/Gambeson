@@ -39,7 +39,7 @@ signal doubted(by: Unit, of: Unit, total: int, against: int)  # doubt(): by grow
 signal told(by: Unit, to: Unit, of: Variant, heard: bool)  # spread(): by told an ally it suspects `of` (a unit or a tile); heard: the word got through
 signal discovered(by: Unit, of: Variant)  # suspect(): by's first stack of suspicion of a unit or tile: something odd about it ("?")
 signal unmasked(by: Unit, of: Variant, was: Read)  # suspect(): by now sees through what fooled or hid it; was: by's read before ("!")
-signal left(u: Unit, how: StringName)  # u is gone from the map without a fall, as it stands: &"faded" (an illusion's spell ran out: _fade()) - the HUD plays its death effect on a copy
+signal left(u: Unit, how: StringName)  # u is gone from the map without a fall, as it stands: &"faded" (an illusion's spell ran out: _fade()) or &"released" (a summoner let it go: release()) - the HUD plays its death effect on a copy
 signal vanished(by: Unit, of: Unit, was: Read)  # of slipped from by's sight before its very eyes (_vanish()); was: by's read before ("!?")
 signal bumped(u: Unit, into: Unit)  # u's walk was stopped short by `into`, a unit it couldn't place: a recon level on it (travel(), note())
 signal evaluated(u: Unit, skill: Skill, d20: int, total: int)  # an ally's Self-evaluation saw a roll u made using skill (evaluators())
@@ -1773,6 +1773,25 @@ func choices_of(caster: Unit, skill: Skill) -> Array[String]:
 	for bh in skill.behaviours:
 		out.append_array(bh.choices(c))
 	return out
+
+
+# The strategies caster may choose among as it casts the skill (its behaviours' strategies(): Order), and how many of them, for the HUD's picker.
+func strategies_of(caster: Unit, skill: Skill) -> Array[Strategy]:
+	var c := cast_of(caster, skill, caster, caster.rank(skill), false)
+	var out: Array[Strategy] = []
+	for bh in skill.behaviours:
+		for s in bh.strategies(c):
+			if s not in out:
+				out.append(s)
+	return out
+
+
+func chooses_of(caster: Unit, skill: Skill) -> int:
+	var c := cast_of(caster, skill, caster, caster.rank(skill), false)
+	var n := 0
+	for bh in skill.behaviours:
+		n += bh.chooses(c) if not bh.strategies(c).is_empty() else 0
+	return n
 
 
 # What the skill takes of its own accord with nothing picked (its behaviours' defaults()), for the HUD's preview.
@@ -5465,10 +5484,15 @@ func bring(u: Unit, f: Faction, c: Vector2i, unseen_by: Faction = null) -> Unit:
 
 
 # An illusion's spell ran out: it's gone from the map and the battle, with no fall to pay out (no XP, no drops).
-func _fade(u: Unit) -> void:
-	left.emit(u, &"faded")
+func _fade(u: Unit, how := &"faded") -> void:
+	left.emit(u, how)
 	stow(u)
 	u.queue_free()
+
+
+# A summoner lets u go (Release: "summons disappear"): off the map as an illusion's end is, with no fall to pay out.
+func release(u: Unit) -> void:
+	_fade(u, &"released")
 
 
 # Takes u off the map, whole and still listened to, to come back later through bring() (a dismissed Pet).

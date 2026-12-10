@@ -6,6 +6,7 @@
 script = ExtResource("1_st")
 name = "Survive"
 text = "Avoid conflict; hold ground when cornered; make room to be safe."
+groups = Array[StringName]([&"army"])
 engage = -1.0
 exposure = 2.0
 odds_best = 0.3

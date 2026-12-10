@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Strategy" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Strategy.gd" id="1_st"]
+
+[resource]
+script = ExtResource("1_st")
+name = "Release"
+text = "Let them go: they disappear."
+groups = Array[StringName]([&"release"])
+release = true
