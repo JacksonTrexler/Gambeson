@@ -54,14 +54,28 @@ static func foes(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Array:
 # that can walk and strike c by then deal their blows (k = 1: their next turn), each ply counting reply_discount of the last, none past
 # what u has left. 0 for a unit that plans no replies.
 static func replies(u: Unit, c: Vector2i, known: Array) -> float:
+	return _cost(u, c, known)[0] * AnticipationTuning.current().reply_weight
+
+
+# How badly it could go for u at c, 0 to 1: the replies' cost (replies() before its weight) as a share of what u could lose in all its plies. 0 for a unit
+# that plans no replies (Social.success).
+static func danger(u: Unit, c: Vector2i, known: Array) -> float:
+	var r := _cost(u, c, known)
+	return clampf(r[0] / (maxf(float(u.hp), 1.0) * r[1]), 0.0, 1.0) if r[1] > 0.0 else 0.0
+
+
+# [the discounted blows taken over the plies (HP), the sum of the plies' weights (what a full HP at every ply would weigh)]
+static func _cost(u: Unit, c: Vector2i, known: Array) -> Array:
 	var t := AnticipationTuning.current()
 	var cost := 0.0
 	var weight := 1.0
+	var total := 0.0
 	for k in range(1, depth(u) + 1):
 		var hp := 0.0
 		for f in known:
 			if float(Command.tiles(f[0], c)) <= f[1] + f[2] * k:
 				hp += f[3]
 		cost += weight * minf(hp, float(u.hp))
+		total += weight
 		weight *= t.reply_discount
-	return cost * t.reply_weight
+	return [cost, total]

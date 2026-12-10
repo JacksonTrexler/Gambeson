@@ -120,7 +120,7 @@ func test_sycophant() -> void:
 	syc.bio.behaviour = &"sycophant"
 	var guess := AI._intent(b, syc, reads)
 	syc.set_meta(&"intent", guess)
-	ok(guess.keys() == [v(3)] and AI._intended(syc, v(3)) == JudgementTuning.current().sycophant_want and AI._best_target(syc, reads) == v(3), "a Sycophant guesses its leader's foe and wants it over the nearer one")
+	ok(guess.keys() == [v(3)] and AI._intended(syc, v(3)) == JudgementTuning.current().sycophant_want * SocialTuning.current().trust and AI._best_target(syc, reads) == v(3), "a Sycophant guesses its leader's foe and wants it over the nearer one")
 	syc.remove_meta(&"intent")
 
 
