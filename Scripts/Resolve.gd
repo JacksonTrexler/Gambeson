@@ -96,6 +96,11 @@ func convert(u: Unit) -> bool:
 	return true
 
 
+# Whether the next unease on u would be taken by Resolute (convert() would): the AI's price for what it would unsettle (Doom.foresee()).
+static func shielded(u: Unit) -> bool:
+	return roundi(u.stat(&"resolute")) > int(u.get_meta(&"resolved", 0))
+
+
 # Puts up to n more stacks on u so it holds at most `cap`; returns how many went on.
 func _add(u: Unit, n: int, cap: int) -> int:
 	var have := stacks(u)

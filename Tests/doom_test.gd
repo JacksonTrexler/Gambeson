@@ -38,3 +38,32 @@ func test_doom_wisdom_save() -> void:
 	v(1).afflict(effect("wisdom", 80), 9)
 	ok(b.cast(v(1), doom, v(1)), "it casts")
 	ok(v(2).unease == 0.0 and v(1).unease == 0.0 and v(3).unease == 1.0, "a clear pass keeps it off (its caster's save too); the rest still take it (%s, %s, %s)" % [v(1).unease, v(2).unease, v(3).unease])
+
+
+# F248: the AI casts Doom when the unease it puts on foes beats what it costs its side and itself: many foes near and no allies, or a caster Resolute
+# (its Resolve conversions left) or sure of its save; not among allies, nor with no foe to see.
+func test_ai_casts_doom() -> void:
+	var u := v(1)
+	u.learned.clear()
+	u.learned.append(slot(doom, 5))
+	u.sync_bar()
+	u.energy = 99
+	stage(lancin, {u: Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(6, 3), v(4): Vector2i(4, 5)})
+	for o: Unit in [v(1), v(2), v(3), v(4)]:
+		o.unease = 0.0
+		o.refresh()
+		sharp(o)
+		o.afflict(effect("wisdom", -30), 9)  # a clear fail by anyone: the save is no chance here
+	v(2).faction = lancin  # one ally beside it, three foes
+	v(3).faction = nemes
+	v(4).faction = nemes
+	var r := AI._reads(b, u)
+	var log: Array[String] = []
+	u.ap[0].amount = 99.0
+	ok(not AI._radiate(b, u, r, log), "an ally beside it and its own unease cost as much as the foes' gain: no Doom")
+	v(2).faction = nemes  # now all foes, and the caster is Resolute: its own unease is a stack of Resolve
+	u.afflict(effect("resolute", 1), 9)
+	r = AI._reads(b, u)
+	u.ap[0].amount = 99.0
+	ok(AI._radiate(b, u, r, log), "three foes near and a Resolute caster: it casts Doom (%s)" % [log])
+	ok(v(3).unease > 0.0 or v(2).unease > 0.0, "and it landed on the foes")

@@ -7782,12 +7782,22 @@ func _death(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 
 func synergized(o: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for p: Unit in units.values():
-		if p == o or not p.is_alive() or p.faction != o.faction or not (p.follows == o or o.follows == p):
+		if p == o or not p.is_alive() or p.faction != o.faction:
+			continue
+		if not (p.follows == o or o.follows == p):
+			var scan := o if _scans(o) else (p if _scans(p) else null)  # a raised unit with Synergy (the Scanner) shares with its whole side (F251)
+			if scan != null and Command.tiles(o.cell, p.cell) <= Command.party_reach_of(scan.raised_by):
+				out.append(p)
 			continue
 		var lead := p if o.follows == p else o
 		if (o.stat(&"synergy") > 0.0 or p.stat(&"synergy") > 0.0) and Command.tiles(o.cell, p.cell) <= Command.party_reach_of(lead):
 			out.append(p)
 	return out
+
+
+# Whether u is a raised unit (a summoned drone) with Synergy and its summoner still standing: its reads are its side's (synergized()).
+func _scans(u: Unit) -> bool:
+	return u.raised_by != null and is_instance_valid(u.raised_by) and u.raised_by.is_alive() and u.stat(&"synergy") > 0.0
 
 
 # The clearer of two reads: more detail, then HP made out, then not fooled.

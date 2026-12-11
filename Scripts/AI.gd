@@ -244,6 +244,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	if posture != &"defensive" and temper != &"stoic":
 		while _summon(b, u, reads, log):
 			pass
+		_radiate(b, u, reads, log)
 	if temper != &"stoic" and not rooted and _emboldened(u, reads):
 		_line_up(b, u, reads, log)  # to the tile its shoves tell most from, if there is one
 	if not _strike(b, u, reads, log) and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
@@ -276,6 +277,33 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		_replenish(b, u, log)
 		_dress(b, u, log)
 	return log
+
+
+# A self-only skill that works on the units around its caster, friend and foe (Doom) is worth casting when what its behaviours foresee()
+# (`worth`: a foe's unease a gain, its own side's and the caster's a cost, none where Resolute or a sure save keeps it off) beats what it costs
+# (AP, cost, wear) and a foe is in sight. The best of them is cast; true if one was.
+static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	if not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located()):
+		return false
+	var best: Skill = null
+	var best_net := 0.0
+	for s: Skill in u.actives:
+		if not s.self_only or s.hostile or not s.effects.is_empty() or not u.can_afford(s):
+			continue
+		var c := b.cast_of(u, s, u, u.rank(s), false)
+		var value := 0.0
+		for bh: Behaviour in s.behaviours:
+			var more := bh.foresee(c)
+			value += float(more.get("worth", 0.0))
+		var fund: Variant = u.funding(s)
+		var net := value - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
+		if net > best_net:
+			best = s
+			best_net = net
+	if best != null and b.cast(u, best, u):
+		log.append("%s casts %s" % [u.name, best.name])
+		return true
+	return false
 
 
 # Walks u to the tile its strategy prices best among those it can reach (Generalship.stand(), Strategy.price()), when its strategy holds it to a
@@ -1142,7 +1170,16 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 
 
 static func _hunted(u: Unit, t: Unit, r: Read) -> float:
-	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _intended(u, t) + Generalship.want(u, t)
+	return (HUNT if r.faction != null and r.faction in u.hunts else 0.0) + _grudge(u, t, r) + _hunger(u, t, r) + _orders(u, t) + _grouped(u, t) + _intended(u, t) + Generalship.want(u, t) + _drawn(u, r, t)
+
+
+# What the behaviours of u's skills draw it to t (read as r) by (Behaviour.pulls()): the Jammer's channelers and casters.
+static func _drawn(u: Unit, r: Read, t: Unit) -> float:
+	var sum := 0.0
+	for s: Skill in u.actives:
+		for bh: Behaviour in s.behaviours:
+			sum += bh.pulls(u, t, r)
+	return sum
 
 
 # u's want of t from its read of its leader's intent (_intent(), meta `intent`: foe -> want), else 0.

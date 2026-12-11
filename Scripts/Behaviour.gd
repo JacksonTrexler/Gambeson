@@ -282,6 +282,12 @@ func foresee(_c: Cast) -> Dictionary:
 	return {}
 
 
+# How much more its holder wants to go after t (read as r) for what this behaviour does to it, in the AI's target score (AI._hunted(); HUNT is 10): the
+# Jammer's draw to a channeler or a caster. Pure.
+func pulls(_holder: Unit, _t: Unit, _r: Read) -> float:
+	return 0.0
+
+
 # The skill the holder would use at once on r's subject if it ended its walk beside it (r.trigger &"beside": Opportunist),
 # or null. The AI prices the blow into a walk it plans (AI._struck()). Pure.
 func strikes(_r: Reaction, _holder: Unit, _rank: int) -> Skill:
