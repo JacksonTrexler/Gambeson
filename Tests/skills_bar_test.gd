@@ -61,7 +61,7 @@ func test_bottom_bar() -> void:
 	h._refresh()
 	var left: Control = h.get_node("Root/Left/Column")
 	ok(h.bar.get_parent() == left and not h.bar.horizontal and not h.bottom_bar.visible, "the skills bar stands in the left panel by default")
-	var opt: CheckButton = h.get_node("%SkillsBottom")
+	var opt: CheckButton = h.settings.get_node("%SkillsBottom")
 	opt.button_pressed = true
 	h._refresh()
 	var n: int = h.bar.get_child_count()

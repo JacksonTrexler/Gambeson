@@ -188,7 +188,7 @@ func test_auto_equip() -> void:
 	u.sync_bar()
 	ok(snare in u.hotbar, "whatever hands it a skill calls sync_bar(), the one auto-equip hook")
 	var h := await hud(u)
-	var box: CheckButton = h.get_node("%AutoEquip")
+	var box: CheckButton = h.settings.get_node("%AutoEquip")
 	ok(box.button_pressed, "the Setting is on by default")
 	box.button_pressed = false
 	ok(not Unit.auto_equip and Prefs.get_pref("auto_equip", true) == false, "switched off, it's saved")

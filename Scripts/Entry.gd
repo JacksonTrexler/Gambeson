@@ -26,6 +26,8 @@ const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts
 @onready var wipe: Button = %Delete  # New game: clears the save, after a second press
 @onready var resume: Button = %Continue  # the saved starter, as it was left (Save)
 @onready var party: Button = %Party  # who goes with it (PartyPanel)
+@onready var options: Button = %Options  # opens Settings, the panel the battle HUD's cog opens (SettingsPanel)
+@onready var settings: SettingsPanel = %Settings
 var advice := Label.new()  # what the class picked recommends from the meta (MetaAdvice.line_builds()), under the classes
 
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	resume.pressed.connect(_continue)
 	wipe.pressed.connect(_delete)
 	party.pressed.connect(open_party)
+	options.pressed.connect(func() -> void: settings.visible = not settings.visible)
 	Save.load_once()
 	_show_save()
 	side.pick(default_side)
@@ -76,6 +79,11 @@ func _advise() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if settings.visible:  # Settings is up: Esc closes it, and Enter does not start the game behind it
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			settings.close()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		get_viewport().set_input_as_handled()
 		_submit()

@@ -11,12 +11,12 @@ func test_prefs() -> void:
 	ok(h.ally_glow == HUD.ALLY_GLOW and not h.high_contrast, "nothing saved: the defaults")
 	picker.select(2)
 	picker.item_selected.emit(2)
-	h.get_node("%HighContrast").toggled.emit(true)
+	h.settings.get_node("%HighContrast").toggled.emit(true)
 	ok(Prefs.get_pref("ally_glow", "") == "Sky" and Prefs.get_pref("high_contrast", false), "a change is saved")
 	h.free()
 	h = await hud(v(1))
 	picker = h.find_child("AllyGlow", true, false)
-	ok(h.ally_glow == HUD.ALLY_GLOWS["Sky"] and picker.selected == 2 and h.high_contrast and h.get_node("%HighContrast").button_pressed,
+	ok(h.ally_glow == HUD.ALLY_GLOWS["Sky"] and picker.selected == 2 and h.high_contrast and h.settings.get_node("%HighContrast").button_pressed,
 			"and back on the next run")
 	h.free()
 
@@ -24,23 +24,47 @@ func test_prefs() -> void:
 # Settings' tabs and "Reset tab": a tab's controls go back to a new player's values (and are saved so), the other tabs are left alone.
 func test_settings_reset() -> void:
 	var h := await hud(v(1))
-	var tabs := h.get_node("%Tabs") as TabContainer
-	ok(tabs.get_tab_count() >= 4 and tabs.get_node("Camera").is_ancestor_of(h.get_node("%PanSens")) and tabs.get_node("Display").is_ancestor_of(h.get_node("%HighContrast")), "controls sit on their tabs")
+	var tabs := h.settings.get_node("%Tabs") as TabContainer
+	ok(tabs.get_tab_count() >= 4 and tabs.get_node("Camera").is_ancestor_of(h.settings.get_node("%PanSens")) and tabs.get_node("Display").is_ancestor_of(h.settings.get_node("%HighContrast")), "controls sit on their tabs")
 	var feel := CameraTuning.current()
-	h.get_node("%PanSens").value = 3.0
-	h.get_node("%HighContrast").button_pressed = true
-	h.get_node("%Hard").button_pressed = true
+	h.settings.get_node("%PanSens").value = 3.0
+	h.settings.get_node("%HighContrast").button_pressed = true
+	h.settings.get_node("%Hard").button_pressed = true
 	ok(Prefs.get_pref("pan_sens", -1) == 3 and h.high_contrast, "changes take and are saved")
 	tabs.current_tab = tabs.get_node("Camera").get_index()
-	ok(h.reset_settings() == &"Camera" and h.get_node("%PanSens").value == feel.pan_default and Prefs.get_pref("pan_sens", -1) == feel.pan_default, "Reset tab: the Camera tab's slider is back, and saved so")
+	ok(h.settings.reset_settings() == &"Camera" and h.settings.get_node("%PanSens").value == feel.pan_default and Prefs.get_pref("pan_sens", -1) == feel.pan_default, "Reset tab: the Camera tab's slider is back, and saved so")
 	ok(h.high_contrast and Unit.hard, "the other tabs are left as they were")
-	h.reset_settings(&"Display")
-	h.reset_settings(&"Gameplay")
+	h.settings.reset_settings(&"Display")
+	h.settings.reset_settings(&"Gameplay")
 	ok(not h.high_contrast and not Unit.hard, "a named tab resets too")
 	var none := tabs.get_node("Stats").get_index()
 	tabs.current_tab = none
-	h._show_reset()
-	ok(not h.get_node("%SettingsReset").visible, "Stats has nothing to reset: no button")
+	h.settings._show_reset()
+	ok(not h.settings.get_node("%SettingsReset").visible, "Stats has nothing to reset: no button")
+	h.free()
+
+
+# The Entry screen's Options is the one Settings panel the HUD's cog opens (one scene): its Pan slider applies live and is kept for the next screen.
+func test_entry_options() -> void:
+	var e: Control = load("res://Scenes/entry.tscn").instantiate()
+	e.next_scene = ""
+	tree.root.add_child(e)
+	var h := await hud(v(1))
+	ok(e.settings.scene_file_path == h.settings.scene_file_path and not e.settings.visible, "Entry's Settings is the HUD's scene, shut at first")
+	e.get_node("%Options").pressed.emit()
+	ok(e.settings.visible, "Options opens it")
+	var tabs := e.settings.get_node("%Tabs") as TabContainer
+	ok(tabs.get_node("Camera").is_ancestor_of(e.settings.get_node("%PanSens")), "the Camera tab holds Pan")
+	e.settings.get_node("%PanSens").value = 31.0
+	ok(BattleCamera.pan_slider == 31 and Prefs.get_pref("pan_sens", -1) == 31, "Pan applies live and is saved")
+	e.free()
+	var e2: Control = load("res://Scenes/entry.tscn").instantiate()
+	e2.next_scene = ""
+	tree.root.add_child(e2)
+	ok(e2.settings.get_node("%PanSens").value == 31.0 and e2.settings.get_node("%PanValue").text == "31", "the next screen shows it")
+	e2.settings.reset_settings(&"Camera")
+	ok(BattleCamera.pan_slider == CameraTuning.current().pan_default, "Reset tab puts it back")
+	e2.free()
 	h.free()
 
 

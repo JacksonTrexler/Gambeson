@@ -175,9 +175,9 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-@onready var settings: PanelContainer = %Settings
+const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true}  # the settings HUD plays by (SettingsPanel.changed)
+@onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
-var _resets := {}  # Settings' Reset tab: tab name -> [[control, default]] (_register_resets())
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
 var _guide_trail: Array[StringName] = []  # the pages before it, for Back
 const ALLY_GLOW := Color("#b4ffd2")  # default glow of allies of another faction: a pale mint, to read on grass
@@ -347,121 +347,10 @@ func _ready() -> void:
 	%HelpClose.pressed.connect(_close_panels)
 	%HelpBack.pressed.connect(guide_back)
 	%Guide.meta_clicked.connect(_on_guide_link)
-	%SettingsClose.pressed.connect(_close_panels)
-	high_contrast = Prefs.get_pref("high_contrast", false)  # Settings persist (Prefs)
-	%HighContrast.set_pressed_no_signal(high_contrast)
-	_apply_contrast()
-	%HighContrast.toggled.connect(func(on: bool) -> void:
-		high_contrast = on
-		Prefs.put("high_contrast", on)
-		_apply_contrast()
-		_mark())
-	var picker := OptionButton.new()  # Settings: the allied glow's colour
-	picker.name = "AllyGlow"
-	picker.focus_mode = Control.FOCUS_NONE
-	picker.tooltip_text = "The glow of allies on another side"
-	for n: String in ALLY_GLOWS:
-		picker.add_item(n)
-	var kept: int = ALLY_GLOWS.keys().find(Prefs.get_pref("ally_glow", "Mint"))
-	picker.select(maxi(kept, 0))
-	ally_glow = ALLY_GLOWS.values()[maxi(kept, 0)]
-	picker.item_selected.connect(func(i: int) -> void:
-		ally_glow = ALLY_GLOWS.values()[i]
-		Prefs.put("ally_glow", ALLY_GLOWS.keys()[i])
-		_mark())
-	picker.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var glow_row := HBoxContainer.new()  # a labelled row, the label left and the control right, as the sliders' are
-	glow_row.name = "AllyGlowRow"
-	var glow_label := Label.new()
-	glow_label.text = "Allied glow"
-	glow_label.tooltip_text = picker.tooltip_text
-	glow_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	glow_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	glow_row.add_child(glow_label)
-	glow_row.add_child(picker)
-	%HighContrast.get_parent().add_child(glow_row)
-	KeyBinds.load_saved()
-	var keys := KeyBinds.new()  # Settings: key rebinds
-	keys.name = "KeyBinds"
-	%Tabs.get_node("Controls").add_child(keys)
-	var stats_view := StatsView.new()  # Settings: the top numbers of the statistics (Stats)
-	stats_view.name = "StatsView"
-	%Tabs.get_node("Stats").add_child(stats_view)
-	suspicious_marks = Prefs.get_pref("suspicious_marks", suspicious_marks)
-	%SuspiciousMarks.set_pressed_no_signal(suspicious_marks)
-	%SuspiciousMarks.toggled.connect(func(on: bool) -> void:
-		suspicious_marks = on
-		Prefs.put("suspicious_marks", on)
-		_mark())
-	bar_bottom = Prefs.get_pref("skills_bottom", false)
-	%SkillsBottom.set_pressed_no_signal(bar_bottom)
-	place_bar(bar_bottom)
-	%SkillsBottom.toggled.connect(func(on: bool) -> void:
-		Prefs.put("skills_bottom", on)
-		place_bar(on)
-		_mark())
-	keep_slot = Prefs.get_pref("keep_slot", keep_slot)
-	%KeepSlot.set_pressed_no_signal(keep_slot)
-	%KeepSlot.toggled.connect(func(on: bool) -> void:
-		keep_slot = on
-		Prefs.put("keep_slot", on))
-	Unit.auto_equip = Prefs.get_pref("auto_equip", true)  # on by default
-	%AutoEquip.set_pressed_no_signal(Unit.auto_equip)
-	%AutoEquip.toggled.connect(func(on: bool) -> void:
-		Unit.auto_equip = on
-		Prefs.put("auto_equip", on))
-	Unit.hard = Prefs.get_pref("hard", false)
-	%Hard.set_pressed_no_signal(Unit.hard)
-	%Hard.toggled.connect(func(on: bool) -> void:
-		Unit.hard = on
-		Prefs.put("hard", on))
-	BattleCamera.edge_pan = Prefs.get_pref("edge_pan", true)  # on by default
-	%EdgePan.set_pressed_no_signal(BattleCamera.edge_pan)
-	%EdgePan.toggled.connect(func(on: bool) -> void:
-		BattleCamera.edge_pan = on
-		Prefs.put("edge_pan", on))
-	var feel := CameraTuning.current()
-	BattleCamera.mouse_pan = Prefs.get_pref("mouse_pan", feel.mouse_pan_default)
-	%MousePan.set_pressed_no_signal(BattleCamera.mouse_pan)
-	%MousePan.toggled.connect(func(on: bool) -> void:
-		BattleCamera.mouse_pan = on
-		Prefs.put("mouse_pan", on))
-	if int(Prefs.get_pref("pan_curve", 1)) < CameraTuning.PAN_CURVE:  # a slider saved under the old, slower curve keeps its speed (never under the x8 floor)
-		if Prefs.get_pref("pan_sens", null) != null:
-			Prefs.put("pan_sens", feel.migrate_pan(float(Prefs.get_pref("pan_sens", 0))))
-		Prefs.put("pan_curve", CameraTuning.PAN_CURVE)
-	BattleCamera.pan_slider = Prefs.get_pref("pan_sens", feel.pan_default)
-	BattleCamera.zoom_slider = Prefs.get_pref("zoom_sens", feel.zoom_default)
-	for row: Array in [[%PanSens, %PanValue, "pan_sens"], [%ZoomSens, %ZoomValue, "zoom_sens"]]:
-		var sl: HSlider = row[0]
-		sl.set_value_no_signal(BattleCamera.pan_slider if row[2] == "pan_sens" else BattleCamera.zoom_slider)
-		(row[1] as Label).text = str(int(sl.value))
-		sl.value_changed.connect(func(v: float) -> void:
-			if row[2] == "pan_sens":
-				BattleCamera.pan_slider = int(v)
-			else:
-				BattleCamera.zoom_slider = int(v)
-			(row[1] as Label).text = str(int(v))
-			Prefs.put(row[2], int(v)))
-	suggest_glow = Prefs.get_pref("suggest_glow", suggest_glow)  # Settings: the suggestion glow
-	var glow_box := CheckButton.new()
-	glow_box.name = "SuggestGlow"
-	glow_box.text = "Suggestion glow"
-	glow_box.tooltip_text = "Selected units softly glow where they would walk and whom they would strike or help"
-	glow_box.focus_mode = Control.FOCUS_NONE
-	glow_box.set_pressed_no_signal(suggest_glow)
-	glow_box.toggled.connect(func(on: bool) -> void:
-		suggest_glow = on
-		Prefs.put("suggest_glow", on)
-		_mark())
-	%HandOver.get_parent().add_child(glow_box)
-	%HandOver.get_parent().move_child(glow_box, %HandOver.get_index() + 1)
-	hand_over = Prefs.get_pref("hand_over", hand_over)
-	%HandOver.button_pressed = hand_over
-	%HandOver.toggled.connect(func(on: bool) -> void:
-		hand_over = on
-		Prefs.put("hand_over", on))
-	_register_resets(keys, picker, glow_box)
+	settings.closed.connect(_close_panels)
+	settings.changed.connect(_on_setting)
+	for k: String in SETTING_DEFAULTS:
+		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
 	%LogTitle.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			show_log(not log_open))
@@ -1290,40 +1179,27 @@ func open_guide(page: StringName, term := &"") -> void:
 		%Guide.scroll_to_paragraph(at * 2)  # a blank line between terms
 
 
-# Settings' "Reset tab": the controls of each tab and the value a new player has them at. A control set to its default fires the signal
-# a click does, so the setting is applied and saved as any change is (reset_settings()).
-func _register_resets(keys: KeyBinds, picker: OptionButton, glow_box: CheckButton) -> void:
-	var feel := CameraTuning.current()
-	_resets = {
-		&"Gameplay": [[%HandOver, true], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
-		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
-		&"Controls": [[keys, null]],
-		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [%SkillsBottom, false], [picker, 0]],
-	}
-	%SettingsReset.pressed.connect(func() -> void: reset_settings())
-	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
-	_show_reset()
+# A setting the Settings panel changed (or, as this opens, holds): the Prefs key and its value.
+func _on_setting(key: String, value: Variant) -> void:
+	match key:
+		"high_contrast":
+			high_contrast = value
+			_apply_contrast()
+		"ally_glow":
+			ally_glow = HUD.ALLY_GLOWS.get(value, ALLY_GLOW)
+		"suspicious_marks":
+			suspicious_marks = value
+		"skills_bottom":
+			place_bar(value)
+		"keep_slot":
+			keep_slot = value
+		"hand_over":
+			hand_over = value
+		"suggest_glow":
+			suggest_glow = value
+	_mark()
 
 
-func _show_reset() -> void:
-	%SettingsReset.visible = _resets.has(%Tabs.get_current_tab_control().name)
-
-
-# Puts the settings of a tab (the one showing, if none is named) back as a new player has them; the tab's name is returned.
-func reset_settings(tab := &"") -> StringName:
-	var name := StringName(%Tabs.get_current_tab_control().name) if tab == &"" else tab
-	for pair: Array in _resets.get(name, []):
-		var c: Node = pair[0]
-		if c is KeyBinds:
-			c.reset()
-		elif c is BaseButton:
-			c.button_pressed = pair[1]
-		elif c is Range:
-			c.value = pair[1]
-		elif c is OptionButton:
-			c.select(pair[1])
-			c.item_selected.emit(pair[1])
-	return name
 
 
 func show_guide(page: StringName, back := false) -> void:

@@ -737,8 +737,8 @@ func test_ground() -> void:
 			and susp == ["?"], "the trap's tile: cost unknown, a hint, and a '?' marking it as something concealed")
 	h._refresh()
 	ok(Vector2i(5, 4) in h.suspect, "the map marks the suspected concealed tile with a ?")
-	h.get_node("%SuspiciousMarks").toggled.emit(true)
-	h.get_node("%HighContrast").toggled.emit(true)
+	h.settings.get_node("%SuspiciousMarks").toggled.emit(true)
+	h.settings.get_node("%HighContrast").toggled.emit(true)
 	ok(h.suspicious_marks and h.high_contrast and h.get_node("%Guide").get_theme_color(&"default_color") == Color.WHITE,
 			"accessibility: mark-suspicious and high-contrast toggles take, whitening body text")
 	b.revealed[Vector2i(5, 4)] = true
@@ -974,12 +974,12 @@ func test_skills_screen() -> void:
 	ok(h.skills.visible, "the dock's branch opens skills")
 	h.get_node("%CogIcon").pressed.emit()
 	ok(h.settings.visible and not h.skills.visible, "the cog opens Settings, closing skills")
-	var edge: CheckButton = h.get_node("%EdgePan")
+	var edge: CheckButton = h.settings.get_node("%EdgePan")
 	ok(edge.button_pressed and BattleCamera.edge_pan, "Settings: edge-pan is on by default")
 	edge.button_pressed = false
 	ok(not BattleCamera.edge_pan and Prefs.get_pref("edge_pan", true) == false, "switched off, it's saved")
 	edge.button_pressed = true
-	ok(not h.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
+	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
 	h.get_node("%HelpIcon").pressed.emit()
 	ok(h.help.visible and not h.settings.visible and h.guide_page == &"index", "the ? opens Help (closing Settings), at its contents")
 	ok("Unrestricted Targeting) and click a tile" in Guide.text(&"play") and h.get_node("%GuidePages").get_child_count() == Guide.ids().size(), "a menu button for every page")

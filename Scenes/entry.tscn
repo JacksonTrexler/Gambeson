@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/Entry.gd" id="1_entry"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/choice.tscn" id="2_choice"]
 [ext_resource type="Script" path="res://Scripts/VScroll.gd" id="3_vscroll"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/settings.tscn" id="20_settings"]
 [ext_resource type="Script" path="res://Scripts/Faction.gd" id="3_faction"]
 [ext_resource type="Resource" path="res://Factions/lancin.tres" id="4_lancin"]
 [ext_resource type="Resource" path="res://Factions/nemes.tres" id="5_nemes"]
@@ -124,8 +125,17 @@ layout_mode = 2
 tooltip_text = "Who goes into battle with your starter"
 text = "Party"
 
+[node name="Options" type="Button" parent="Scroll/Center/Form"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Settings: camera, controls, display and gameplay"
+text = "Options"
+
 [node name="Delete" type="Button" parent="Scroll/Center/Form"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "New game"
+
+[node name="Settings" parent="." instance=ExtResource("20_settings")]
+unique_name_in_owner = true

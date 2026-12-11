@@ -146,5 +146,5 @@ func test_button() -> void:
 	h.skills._held_at -= SkillTree.HOLD_MS
 	btn.button_up.emit()
 	ok(v(1).skill_points < 2 and btn.disabled == (v(1).skill_points == 0), "held: spent (%d left)" % v(1).skill_points)
-	ok(h.get_node("%Hard").text == "Hard", "the Hard toggle in Settings")
+	ok(h.settings.get_node("%Hard").text == "Hard", "the Hard toggle in Settings")
 	h.free()
