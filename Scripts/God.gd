@@ -9,6 +9,7 @@ extends Resource
 @export var id := &""  # its key: Unit.god, SkillTab.god
 @export var patron := false  # a Warlock's patron rather than a god of the pantheon
 @export var domains := ""  # what it holds sway over, shown in its prayers: "war, power" (a god of the pantheon)
+@export var tint := Color(0, 0, 0, 0)  # the colour of its worshippers' Resolve halo (Unit.halo_tint()); clear: holy gold
 @export var tag := &""  # the damage tag of its domain, carried by a skill of its worshippers that takes it (Skill.god_tag; Smite)
 @export var own: SkillTab  # its own tree, taken up by choosing it
 @export var pool: Array[SkillTab] = []  # the other trees it offers its servants' slots, by kind

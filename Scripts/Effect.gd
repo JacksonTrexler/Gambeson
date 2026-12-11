@@ -282,6 +282,8 @@ extends Resource
 # until its unease falls to the lower of its wis and con mods (Anxiety.judge)
 # values: what its tagged reads are worth to this unit, HP a point, replacing the default
 # (Valuation.price(): Torment prices unease up, Resolute at 0)
+# transmit: tiles within which it shares all it makes out with its side (Battle.synergized():
+# Transmit)
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -292,7 +294,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"chant", "breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"

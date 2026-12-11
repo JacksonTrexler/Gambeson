@@ -126,6 +126,8 @@
 
 **Arrogant** (target)  A temper: it overestimates itself, so the blows it plans read as stronger than they are.
 
+**Cool** (target)  A temper: it gains less unease (more the higher its rank), but is slower to put out fires: it weighs its reactive behaviours (heeding threats, mending an ally in trouble, grudges) less.
+
 **Bleeding heart** (target)  A temper: it sees its allies as more wounded than they are, and so leans toward mending and guarding them.
 
 **General** (target)  A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags.
@@ -135,6 +137,8 @@
 **Pro-social** (target)  A behaviour that looks after others: helping, following, sparing. High wisdom and charisma weigh it more, low ones less.
 
 **Anti-social** (target)  A behaviour that works against others: grudges, plunder, defiance, contempt. High wisdom and charisma weigh it less, low ones more.
+
+**Reactive** (target)  A behaviour that answers what is happening to it or its own: backing off a threat, mending the wounded, settling a grudge. A Cool unit weighs these less.
 
 **Heroic** (target)  A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down.
 
@@ -147,3 +151,7 @@
 **Dangerous** (target)  Hazardous to be near: a unit or a skill that can harm or unsettle everyone around it, its own side too, so its holder is given room.
 
 **Drone** (target)  A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once.
+
+**Unease** (target)  What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning.
+
+**Panicked** (target)  A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning.

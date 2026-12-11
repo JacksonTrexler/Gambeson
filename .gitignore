@@ -28,3 +28,4 @@ __pycache__/
 
 # Nightly reports (Util/nightly.sh)
 /reports/
+build/

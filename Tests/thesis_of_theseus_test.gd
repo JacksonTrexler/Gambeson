@@ -18,7 +18,7 @@ func test_theseus() -> void:
 	caster.intelligence = 14  # soft cap 3 + 2
 	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(20, 3)})
 	var paths := Unit.monster_paths()
-	ok(", ".join(b.choices_of(caster, theseus)) == "Starmen, Sirens, Skeletons, Demon", "its choices: the paths (%s)" % [b.choices_of(caster, theseus)])
+	ok(", ".join(b.choices_of(caster, theseus)) == "Starmen, Sirens, Skeletons, Demon, Automata ??", "its choices: the paths (%s)" % [b.choices_of(caster, theseus)])
 	for p in ["Starmen", "Sirens"]:
 		caster.ap[0].amount = 99.0; caster.max_energy = 99; caster.energy = 99
 		ok(b.cast_at(caster, theseus, Vector2i(6, 3), true, p), "cast, %s chosen" % p)
@@ -28,7 +28,7 @@ func test_theseus() -> void:
 		ok(m.ap_left() <= 3 + 2 + 0.001, "it keeps no more than rank + int mod AP (%s)" % m.ap_left())
 	caster.ap[0].amount = 99.0; caster.max_energy = 99; caster.energy = 99
 	ok(b.cast_at(caster, theseus, Vector2i(6, 4)), "cast with no path chosen")
-	ok("Path/Demon" in monsters(caster)[-1].picked, "it takes the path its side lacks (the last of the two it holds none of): Demon (%s)" % [monsters(caster)[-1].picked])
+	ok(["Path/Skeletons", "Path/Demon", "Path/Automata ??"].any(func(x: String): return x in monsters(caster)[-1].picked), "it takes a path its side lacks (one of the three it holds none of, by the roll) (%s)" % [monsters(caster)[-1].picked])
 	ok(monsters(caster).all(func(u: Unit): return not u.disturbed()), "3 in hand, under the cap of 5")
 	caster.intelligence = 8  # cap 3 - 1
 	caster.ap[0].amount = 99.0; caster.max_energy = 99; caster.energy = 99

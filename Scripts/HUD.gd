@@ -4396,6 +4396,7 @@ func _apply_look(u: Unit, look: Dictionary) -> void:
 	u.see_heading(look.heading)
 	u.see_reach(look.reach)
 	u.set_glow(look.glow, high_contrast and (known(u) or look.glow >= 0))
+	u.set_halo(Resolve.stacks(u) if known(u) else 0, u.halo_tint())  # Resolve as a radiant halo (F250)
 	if look.tint != null and u.glow.visible:
 		u.glow.modulate = Color(look.tint, clampf(u.glow.modulate.a * ALLY_BOOST, 0.0, 1.0))
 

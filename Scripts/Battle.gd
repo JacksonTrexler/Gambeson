@@ -7809,13 +7809,16 @@ func _death(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 
 
 # --- Synergy
 
-# The others o shares what it makes out with: its leader, or its party, where either of the two has
+# The others o shares what it makes out with (and, one way, a unit that Transmits to it: _transmits()): its leader, or its party, where either of the two has
 # Synergy (leaders share with their whole party, members with their leader) - within the leader's
 # command range of its party (Command.party_reach_of(): a Quartz Ring makes it endless).
 func synergized(o: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for p: Unit in units.values():
 		if p == o or not p.is_alive() or p.faction != o.faction:
+			continue
+		if _transmits(p, o):
+			out.append(p)  # Transmit: p shares all it makes out with o, a unit of its side within its reach (F251)
 			continue
 		if not (p.follows == o or o.follows == p):
 			var scan := o if _scans(o) else (p if _scans(p) else null)  # a raised unit with Synergy (the Scanner) shares with its whole side (F251)
@@ -7826,6 +7829,12 @@ func synergized(o: Unit) -> Array[Unit]:
 		if (o.stat(&"synergy") > 0.0 or p.stat(&"synergy") > 0.0) and Command.tiles(o.cell, p.cell) <= Command.party_reach_of(lead):
 			out.append(p)
 	return out
+
+
+# Whether a, by Transmit (Effect stat `transmit`, its rank in tiles), shares all it makes out with b, a unit of its side within that reach.
+func _transmits(a: Unit, b: Unit) -> bool:
+	var reach := a.stat(&"transmit")
+	return reach > 0.0 and Command.tiles(a.cell, b.cell) <= reach
 
 
 # Whether u is a raised unit (a summoned drone) with Synergy and its summoner still standing: its reads are its side's (synergized()).

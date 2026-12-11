@@ -274,6 +274,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		_heal(b, u, reads, log)
 		_support(b, u, reads, log)
 	if posture == &"":
+		_transmit(b, u, reads, log)
 		_replenish(b, u, log)
 		_dress(b, u, log)
 	return log
@@ -303,6 +304,21 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 	if best != null and b.cast(u, best, u):
 		log.append("%s casts %s" % [u.name, best.name])
 		return true
+	return false
+
+
+# A skill that shares what its holder makes out with its side (an Effect of stat `transmit`: Transmit) is cast once its turn's looking is done
+# (after the strikes and scans above), when a foe is in sight and an ally stands within its reach and nothing transmits already. True if cast.
+static func _transmit(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	if u.stat(&"transmit") > 0.0 or not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located()):
+		return false
+	for s: Skill in u.actives:
+		if not s.self_only or s.hostile or not u.can_afford(s) or not s.effects.any(func(e: Effect): return e.stat == &"transmit"):
+			continue
+		var reach := float(u.rank(s))
+		if b.units.values().any(func(o: Unit): return o != u and o.is_alive() and Faction.friends(u.faction, o.faction) and Command.tiles(u.cell, o.cell) <= reach) and b.cast(u, s, u):
+			log.append("%s casts %s" % [u.name, s.name])
+			return true
 	return false
 
 

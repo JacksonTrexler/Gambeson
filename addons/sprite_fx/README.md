@@ -35,6 +35,7 @@ Every effect has `duration` and `delay`. A new effect is a new `.tres` of these 
 | `burst` | it swells, then expands and pops, fading |
 | `supernova` | it swirls and collapses dark, flashes, and is gone |
 | `retrieved` | it is digitized (light blue, blocky) and warped upward |
+| `halo` | a soft aura and a ring that breathe, on a plain white sprite behind a unit: `tint`, `strength`, `breath`, `rate` are set on its material after `play()` |
 
 ## Shaders
 

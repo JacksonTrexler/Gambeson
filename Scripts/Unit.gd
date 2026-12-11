@@ -5864,6 +5864,45 @@ func set_glow(level: int, contrast := false) -> void:
 		glow.scale = Vector2.ONE * (INTENSITY_SIZE[level] if level >= 0 else 1.0)
 
 
+const HALO_FX := preload("res://addons/sprite_fx/effects/halo.tres")  # (Sprite FX, kept generic: the halo's colour and strength are set on its material)
+var halo: Sprite2D  # the Resolve halo behind it (set_halo()), made when first needed
+
+
+# The colour of its Resolve halo (the user, 2026-12-11, F250: a unit's or a god's divinity colour, by default holy yellow / gold): its bio's, else its god's, else the gold.
+func halo_tint() -> Color:
+	if bio and bio.divinity.a > 0.0:
+		return bio.divinity
+	var g := God.of(deity())
+	if g and g.tint.a > 0.0:
+		return g.tint
+	return AnxietyTuning.current().halo_gold
+
+
+# Shows Resolve as a radiant halo of `stacks` strength (0: none) in `tint`, played by Sprite FX on a plain sprite behind the unit.
+func set_halo(stacks: int, tint: Color) -> void:
+	if stacks <= 0:
+		if halo:
+			halo.visible = false
+		return
+	if halo == null:
+		halo = Sprite2D.new()
+		halo.name = &"Halo"
+		halo.texture = GradientTexture2D.new()
+		(halo.texture as GradientTexture2D).width = 48
+		(halo.texture as GradientTexture2D).height = 48
+		(halo.texture as GradientTexture2D).gradient = Gradient.new()
+		(halo.texture as GradientTexture2D).gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE])
+		add_child(halo)
+		move_child(halo, 0)
+		HALO_FX.play(halo)
+	halo.visible = true
+	var t := AnxietyTuning.current()
+	var mat := halo.material as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter(&"tint", tint)
+		mat.set_shader_parameter(&"strength", minf(t.halo_base + t.halo_per_stack * (stacks - 1), t.halo_most))
+
+
 # Sets one of the glow shader's parameters (Scenes/UI/unit_glow.gdshader): the one way anything reaches it.
 func glow_param(name: StringName, value: Variant) -> void:
 	if glow and glow.material:

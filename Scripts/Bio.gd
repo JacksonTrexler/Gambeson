@@ -90,6 +90,7 @@ const ADJECTIVES := {
 @export var prefers: Array[StringName] = []  # tags, postures or kinds of skill it spends its points toward (Unit.auto_spec())
 @export var favours: Array[StringName] = []  # gods it holds dear (God ids: a book's deity+): Unit.deity() when it has none, the domains it spends points toward
 @export var spec := &""  # one of SPECS; empty: its class tree, cheapest first
+@export var divinity := Color(0, 0, 0, 0)  # the colour of its Resolve halo (Unit.halo_tint()); clear: its god's (God.tint), else holy gold (AnxietyTuning.halo_gold)
 @export_multiline var text := ""  # a line or two about it, shown on its own sheet
 
 

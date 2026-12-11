@@ -47,6 +47,10 @@ extends Resource
 @export var pro_most := 2.0  # ...at most x this
 @export var ease_per_stack := 0.1  # the share of its wear a skill used in service of an order or a pro-social target sheds per stack (Resolve.easing)
 @export var ease_most := 0.5  # ...at most this share
+@export var halo_base := 0.8  # the halo's strength (shader `strength`) at one stack of Resolve (Unit.set_halo())
+@export var halo_per_stack := 0.15  # ...plus this for each further stack
+@export var halo_most := 1.6  # ...at most
+@export var halo_gold := Color(1.0, 0.85, 0.3)  # the colour of a unit's halo when neither it nor its god names one (holy yellow / gold)
 @export_group("Show")
 @export var jitter := 1.0  # pixels a unit shakes by, per point of unease (HUD emote)
 @export var squiggles := 2  # radial squiggles at the first point of unease, one more for each further point
