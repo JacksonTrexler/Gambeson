@@ -1712,11 +1712,14 @@ Answer: ____
 
 **F242. Summon timing and strength (wave 43, see ?666).** Summon Demon reaches 2 scenes a rank (rank 1 dogs, rank 2 a Bellows too) and summoned demons act at the next turn through `_enlist` with one d20 for a late side. Should summoned demons act sooner or later, and should rank scale the pool or the count?
 Ref: `docs/plans/w43-librarium-finish.md, docs/plans/w43-stalls.md`.
-Answer: ____
+Answer: con check to overcome Portitis
 
 **F243. Stack badge and overlays (wave 43, see ?666; minor).** The Battlestack count badge sits in the top right of the top unit's tile, pale violet, 4.4 px ring. Is it occluded by other overlays (status icons, health bars, marks)? Not checked on screen; move or resize it if it is.
 Ref: `docs/plans/w43-librarium-finish.md`.
-Answer: ____
+Answer: adjective suffix for unit name: "Thrice (etc.) Stacked Battlestack/Tome/Book (depending on unit's ability to identify monster)", stack unit sprite behind itself with very slight animation delay to give illusion of jiggling. Show a numbered heart next to unit's healthbar to indicate unit has "lives". use same life display for astral envoy
+
+Spell / specialist skill: Identify: unravel mysteries and concealed information on an item, up to rank level mysteries of rank quantity.
+
 
 **F244. Long camp fights (wave 43, see ?667).** With the Olent camp now acting in the astral_envoy fight, camp seeds 1 to 42 take 23 to 114 turns (about 6 to 28 rounds of 4 sides). Left as the AI's pace, not a stall. Is a fight of that length fine, or should the camp's size, aggression or the turn count be tuned?
 Ref: `docs/plans/w43-stalls.md`.
@@ -1735,27 +1738,28 @@ Answer: (from chat, 2026-12-11) f246 way better, should be adjustable by slide s
 **F247. Exported builds need the help files (wave 44, see ?672).** `docs/help/*` are not Godot resources, so an exported build needs them in an export preset's include filter (no export preset exists yet). Add it when the first preset is made?
 Ref: `docs/plans/w44-help.md`.
 Built as ?674: a minimal `export_presets.cfg` (Desktop, Windows Desktop placeholder platform) with the include filter `docs/help/*`.
-Answer: ____
+Answer: why can't they be godot resources I guess? must compile on mac windows ios android linux without too much issue, focusing on windows mac compile for now though
 
 **F248. Doom is never chosen by the AI, and dark priest has no dark domain (wave 44, see ?670).** The AI treats a self-only non-hostile skill as a buff, so it never casts Doom (foresee only prices it). The Cleric (dark priest) has no dark tree or domain, so Doom is only on Shadow (Mage), Mortis Arcalis and Warlock. Should the AI cast Doom, and should a dark domain be made?
 Ref: `docs/plans/w44-doom.md`.
 Built as ?676: the AI casts Doom through a general `AI._radiate()` when `Doom.foresee` is worth it; the dark domain is still open (F255).
-Answer: ____
+Answer: dark domain needs to be made. pricing calc might be tricky but we'll want a robust, composable, flexible system in the long run anyhow: units should be able to price anxiety and other usually negative effects as beneficial or neutral depending on context as part of their Next Best Action (NBA) / descision engine calculations
 
 **F249. Generated Help pages are not readable by agents (wave 44, see ?672).** Checks, Conditions, Ground and Terms are generated in game from Glossary.TERMS, so `docs/help/checks.md` and the others hold only a note. Should a Util tool dump them into the .md files (or a generated file) so agents can read them like a player?
 Ref: `docs/plans/w44-help.md`.
 Built as ?675: `Util/help.py gen|check` writes `docs/help/generated/*.md` and fails when stale.
-Answer: ____
+Answer: can agents not read Glossary.TERMS? / perhaps help articles should be written in markdown or something like markdown? Makes me happy when software supports markdown but not a P1 feature
 
 **F250. Resolve is not shown or saved (wave 44, see ?669).** Resolve stacks are not shown in the HUD, and neither the Resolve effect nor the earned Mutual Respect Bond (meta `bond_earned`) is saved across a save and load. Show Resolve (a badge or status line) and save both?
 Ref: `docs/plans/w44-resolve.md`.
 Built as ?678: Resolve was already a status icon; an 'Uneasy N' chip was added to the card. Not saved across battles, left as built (per battle by design).
-Answer: ____
+Answer: indicate resolve through a radiant yellow halo glow. Divinity color can be configured as part of a unit's or god's bio, but default is holy yellow / gold tint. 
 
 **F251. Drone art and AI details (wave 44, see ?668).** The four drones (Probe, Jammer, Scanner, Interdictor) use placeholder colour sprites. The Jammer does not hunt channelers first (it is aggressive, walks to foes), the AI does not spend the Scanner's preps, and the Scanner's edge against illusions is not shared with the Envoy. Art, and should any of these be built?
 Ref: `docs/plans/w44-envoy-request.md`.
 Built as ?677: the Jammer hunts channelers and casters (`Behaviour.pulls`), the Scanner's reads are shared with its side (Synergy pairing). Drone art is still a placeholder and the AI does not spend the Scanner's preps.
-Answer: ____
+Answer: Scanner may full turn channel Transmit
+transmit is a monster > automaton skill that shares all information with a unit in rank rnage
 
 **F252. No anxiety-immunity concept (wave 45, see ?676).** The card asked the AI to cast Doom when the caster is 'immune'. The game has no anxiety immunity, so a clear save pass and Resolute stand in for it. Should a real immunity (a tag or an Effect stat) exist, and should the AI weigh it?
 Ref: `docs/plans/w45-ai-skills.md`.
