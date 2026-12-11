@@ -234,6 +234,8 @@ const COLOR := {
 	&"tome": Color("#b58a5a"),
 	&"evil": Color("#8a3f6e"),
 	&"friendly_fire": Color("#d98a4a"),
+	&"unease": Color("#9a7bb8"),
+	&"panicked": Color("#9a7bb8"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

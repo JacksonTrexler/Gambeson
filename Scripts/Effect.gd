@@ -280,6 +280,8 @@ extends Resource
 # (Partners)
 # panicked: above 0, it is having a panic attack: rest-locked (Unit.rest_blocks, Battle travel)
 # until its unease falls to the lower of its wis and con mods (Anxiety.judge)
+# values: what its tagged reads are worth to this unit, HP a point, replacing the default
+# (Valuation.price(): Torment prices unease up, Resolute at 0)
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -290,7 +292,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"chant", "breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
@@ -602,6 +604,8 @@ func value(rank := 1) -> String:
 		return "%s stack%s of Resolve: order and pro-social weights grow, and skills used in service of an order or an ally cost less exhaustion" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
 	elif stat == "panicked":
 		return "having a panic attack: it rests, may not walk or use a skill that is not a rest one, until its unease falls to the lower of its wis and con mods"
+	elif stat == "values":
+		return "values %s at %s HP a point in its planning (negative: a cost)" % [", ".join(tags.map(func(t): return String(t))) if not tags.is_empty() else "what it names", Skill.num(x)]
 	elif stat == "resolute":
 		return "never anxious from what would unsettle it: up to %s time%s a battle that stacks Resolve instead" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
 	elif stat == "leader":

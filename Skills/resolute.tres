@@ -9,10 +9,17 @@ stat = "resolute"
 amount = 1.0
 per_rank = true
 
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = "values"
+amount = 0.0
+tags = Array[StringName]([&"unease"])
+
+
 [resource]
 script = ExtResource("1_skill")
 name = "Resolute"
 glyph = "Rs"
 passive = true
 tags = Array[StringName]([&"martial", &"defensive", &"wis"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

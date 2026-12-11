@@ -49,7 +49,7 @@ func apply(c: Cast) -> void:
 
 
 # What it would take, for the AI: each unit's expected unease (its save's odds, a near miss's share ignored) in its worth, a foe's a gain
-# and its own side's, the caster's too, a cost; none where its holder is Resolute (its conversions left) or a clear save holds it off.
+# and its own side's, the caster's too, a cost (each unit's own price of unease: Valuation, Torment makes it a gain); none where its holder is Resolute (its conversions left) or a clear save holds it off.
 func foresee(c: Cast) -> Dictionary:
 	var t := AnxietyTuning.current()
 	var bar := dc(c.impact_rank(), c.check_shift())
@@ -59,7 +59,8 @@ func foresee(c: Cast) -> Dictionary:
 		var got := unease(c.impact_rank(), Command.tiles(o.cell, c.caster.cell)) * (1.0 - Battle.odds(o, t.doom_check, null, bar, save_opts(c)))
 		if Resolve.shielded(o):
 			got = 0.0  # Resolute takes it (a stack of Resolve in its place, a gain: not counted)
-		worth += got * t.doom_worth * (1.0 if not Faction.friends(o.faction, c.caster.faction) else -1.0)
+		var mine := Valuation.price(o, &"unease", -t.doom_worth)  # what a point is worth to o itself: a cost unless it values it (Torment) or not at all (Resolute)
+		worth += got * mine * (1.0 if Faction.friends(o.faction, c.caster.faction) else -1.0)
 	notes.append("Unsettles all near it")
 	return {notes = notes, riders = 0.0, worth = worth}
 
