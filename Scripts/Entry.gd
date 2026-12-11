@@ -52,6 +52,7 @@ func _ready() -> void:
 	wipe.pressed.connect(_delete)
 	party.pressed.connect(open_party)
 	options.pressed.connect(func() -> void: settings.visible = not settings.visible)
+	settings.visibility_changed.connect(func() -> void: $Scroll.visible = not settings.visible)  # the form steps aside: the panel is see-through
 	Save.load_once()
 	_show_save()
 	side.pick(default_side)
