@@ -19,7 +19,7 @@ const EDGE_DEAD := 0.88  # the edge zone starts outside this ellipse (a fraction
 const WINDOW_RING := 2  # screen pixels at a window's rim where windowed panning pauses (the cursor is likely off it)
 
 static var edge_pan := true  # Settings: the mouse at the screen's edge pans (HUD sets it from Prefs)
-static var pan_slider := CameraTuning.current().pan_default  # Settings: pan sensitivity (trackpad, mouse and touch drag), 0..100 (0 is how it was before the slider; CameraTuning.pan_mult())
+static var pan_slider := CameraTuning.current().pan_default  # Settings: pan sensitivity (trackpad, mouse and touch drag), 0..100 (0 is x8, the floor; CameraTuning.pan_mult())
 static var zoom_slider := CameraTuning.current().zoom_default  # Settings: zoom sensitivity, 0..100 (75 is how it was; CameraTuning.zoom_mult())
 static var mouse_pan := CameraTuning.current().mouse_pan_default  # Settings: a mouse press-and-drag pans the view (fingers always do)
 

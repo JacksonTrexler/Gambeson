@@ -261,7 +261,7 @@ func test_camera() -> void:
 	drag.button_mask = MOUSE_BUTTON_MASK_MIDDLE
 	at = cam.global_position
 	cam._input(drag)
-	ok(cam.global_position == at + BattleCamera.drag_by(drag.relative, cam.zoom.x, cam.settings.drag_sensitivity) and cam.global_position.x < at.x, "a middle-drag pans the view the ground following the pointer")
+	ok(cam.global_position.is_equal_approx(at + BattleCamera.drag_by(drag.relative, cam.zoom.x, cam.settings.drag_sensitivity)) and cam.global_position.x < at.x, "a middle-drag pans the view the ground following the pointer")
 	drag.button_mask = 0
 	at = cam.global_position
 	cam._input(drag)

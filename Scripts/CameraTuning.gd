@@ -7,9 +7,9 @@ extends Resource
 # sliders (the user, 2026-12-08: today's pan is "0/100", today's zoom "75/100, a little sensitive").
 
 @export_group("Pan sensitivity")
-@export var pan_at_min := 1.0  # the pan's multiplier at slider 0: x1 is the speed before the sliders existed ("current sens is absolute lowest", the user 2026-12-10), the floor: below 1 the ground would trail the fingers, so it is never set lower
-@export var pan_at_max := 24.0  # the multiplier (trackpad scroll, mouse and touch drag, a drag's glide) at slider 100; between the ends it grows geometrically, so the middle (50) is sqrt(min * max), about x4.9
-@export var pan_default := 75  # a new player's slider: pan_mult(75) = min * (max / min) ^ 0.75, about x10.8 (was x8: the user still found it slow, 2026-12-10)
+@export var pan_at_min := 8.0  # the pan's multiplier at slider 0, and the floor (PAN_FLOOR, never set lower): x8 is the speed the user was feeling when they called it "absolute lowest, if lower than that" (w36's default, 2026-12-10)
+@export var pan_at_max := 64.0  # the multiplier (trackpad scroll, mouse and touch drag, a drag's glide) at slider 100; between the ends it grows geometrically, so the middle (50) is sqrt(min * max), about x22.6
+@export var pan_default := 50  # a new player's slider: pan_mult(50) is about x22.6
 
 @export_group("Zoom sensitivity")
 @export var zoom_at_min := 0.2  # the zoom's multiplier at slider 0
@@ -28,6 +28,9 @@ extends Resource
 @export var bar_fade_in := 4.5  # ...and back, fading and sliding in from the left, when something is
 @export var bar_slide_ease := 2.0  # the slide's easing: 1 is linear, higher starts fast and settles gently (the fade stays linear)
 
+const PAN_FLOOR := 8.0  # the slowest pan ever: below it the user found the camera too slow
+const PAN_CURVE := 2  # Prefs "pan_curve": 2 is this floor (x8..x64); a pan_sens saved before it (curve 1: x1..x24) is converted once
+
 static var _current: CameraTuning
 
 
@@ -37,9 +40,9 @@ static func current() -> CameraTuning:
 	return _current
 
 
-# The pan multiplier for a slider (0..100): pan_at_min (never under x1, today's speed) at 0, pan_at_max at 100, geometric between.
+# The pan multiplier for a slider (0..100): pan_at_min (never under PAN_FLOOR, x8) at 0, pan_at_max at 100, geometric between.
 func pan_mult(slider: float) -> float:
-	var lo := maxf(pan_at_min, 1.0)
+	var lo := maxf(pan_at_min, PAN_FLOOR)
 	return lo * pow(maxf(pan_at_max, lo) / lo, clampf(slider, 0.0, 100.0) / 100.0)
 
 
@@ -50,3 +53,13 @@ func zoom_mult(slider: float) -> float:
 	if s <= today:
 		return pow(zoom_at_min, 1.0 - s / maxf(today, 0.0001))
 	return pow(zoom_at_max, (s - today) / maxf(100.0 - today, 0.0001))
+
+
+# A pan slider saved under the old curve (x1 at 0 to x24 at 100), as the slider that gives the same speed now, never under x8 (slider 0).
+func migrate_pan(old_slider: float) -> int:
+	var old := pow(24.0, clampf(old_slider, 0.0, 100.0) / 100.0)
+	var lo := maxf(pan_at_min, PAN_FLOOR)
+	var hi := maxf(pan_at_max, lo)
+	if hi <= lo:
+		return 0
+	return int(round(clampf(100.0 * log(maxf(old, lo) / lo) / log(hi / lo), 0.0, 100.0)))

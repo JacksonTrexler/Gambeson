@@ -426,6 +426,10 @@ func _ready() -> void:
 	%MousePan.toggled.connect(func(on: bool) -> void:
 		BattleCamera.mouse_pan = on
 		Prefs.put("mouse_pan", on))
+	if int(Prefs.get_pref("pan_curve", 1)) < CameraTuning.PAN_CURVE:  # a slider saved under the old, slower curve keeps its speed (never under the x8 floor)
+		if Prefs.get_pref("pan_sens", null) != null:
+			Prefs.put("pan_sens", feel.migrate_pan(float(Prefs.get_pref("pan_sens", 0))))
+		Prefs.put("pan_curve", CameraTuning.PAN_CURVE)
 	BattleCamera.pan_slider = Prefs.get_pref("pan_sens", feel.pan_default)
 	BattleCamera.zoom_slider = Prefs.get_pref("zoom_sens", feel.zoom_default)
 	for row: Array in [[%PanSens, %PanValue, "pan_sens"], [%ZoomSens, %ZoomValue, "zoom_sens"]]:

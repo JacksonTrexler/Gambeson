@@ -132,8 +132,8 @@ func test_feel() -> void:
 	ok(cam._held != null, "...but a finger (the emulated mouse) still drags")
 	cam.free()
 	var t := CameraTuning.new()
-	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), sqrt(t.pan_at_max)) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is the old speed (the least), the middle is the geometric mean")
-	ok(t.pan_mult(t.pan_default) > 10.0, "...and the default is over x10, much faster (%.1f)" % t.pan_mult(t.pan_default))
+	ok(is_equal_approx(t.pan_mult(0), 8.0) and is_equal_approx(t.pan_mult(50), sqrt(8.0 * t.pan_at_max)) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is x8 (the least), the middle is the geometric mean")
+	ok(t.pan_default == 50 and absf(t.pan_mult(t.pan_default) - 22.6) < 0.1, "...and the default is the middle, about x22.6 (%.1f)" % t.pan_mult(t.pan_default))
 	ok(is_equal_approx(t.zoom_mult(t.zoom_today), 1.0) and t.zoom_mult(t.zoom_default) < 1.0 and t.zoom_mult(0) < t.zoom_mult(30) and t.zoom_mult(100) > 1.0, "zoom slider: 75 is today's, the default a little under, rising")
 	ok(not BattleCamera.mouse_pan and BattleCamera.pan_slider == t.pan_default and BattleCamera.zoom_slider == t.zoom_default, "a new player: mouse drag off, the default sliders")
 
@@ -179,8 +179,9 @@ func test_battles_pan() -> void:
 
 
 # The pan slider's floor, with a real trackpad's numbers: macOS sends a two-finger scroll as InputEventPanGesture whose delta is raw points
-# (about 1 to 40 an event, then a momentum tail). The slowest slider position moves the ground exactly as far as the fingers went (the speed
-# before the sliders existed, which the user found "absolute lowest"): nothing the slider or a tuning guess does may go below it.
+# (about 1 to 40 an event, then a momentum tail). The slowest slider position moves the ground 8x as far as the fingers went (the speed
+# before the sliders existed, times 8, the w36 default the user found "absolute lowest, if lower than that"): nothing the slider, a tuning guess
+# or a slider saved under the old curve may go below it.
 func test_pan_floor() -> void:
 	var cam := _camera()
 	cam.settings.pan_gesture_unit = 2.0  # a retina Mac: a point is two window pixels
@@ -200,10 +201,13 @@ func test_pan_floor() -> void:
 		return cam.global_position.y * cam.zoom.x
 	var t := CameraTuning.new()
 	var follow := fingers * 2.0 / cam._px()  # the fingers' own travel, in screen pixels
-	ok(is_equal_approx(ground.call(0.0, t), follow), "slider 0: the ground follows the fingers one to one (%.1f of %.1f)" % [ground.call(0.0, t), follow])
-	ok(ground.call(t.pan_default, t) > 10.0 * follow and ground.call(100.0, t) > ground.call(t.pan_default, t) and ground.call(50.0, t) > ground.call(0.0, t), "above it the swipe goes further, the default over x10")
+	ok(is_equal_approx(ground.call(0.0, t), 8.0 * follow), "slider 0: the ground goes 8x the fingers (%.1f of %.1f)" % [ground.call(0.0, t), follow])
+	ok(ground.call(t.pan_default, t) > 20.0 * follow and ground.call(100.0, t) > ground.call(t.pan_default, t) and ground.call(50.0, t) > ground.call(0.0, t), "above it the swipe goes further, the default over x20")
 	var low := CameraTuning.new()
 	low.pan_at_min = 0.1
 	low.pan_at_max = 0.5
-	ok(is_equal_approx(low.pan_mult(0.0), 1.0) and low.pan_mult(100.0) >= 1.0 and ground.call(0.0, low) >= follow - 0.001, "a tuning guess under today's speed cannot take the floor lower")
+	ok(is_equal_approx(low.pan_mult(0.0), 8.0) and low.pan_mult(100.0) >= 8.0 and ground.call(0.0, low) >= 8.0 * follow - 0.001, "a tuning guess under x8 cannot take the floor lower")
+	for old in [0, 25, 50, 75, 100]:  # a slider saved under the old curve (x1..x24): its speed kept, never under x8
+		var m := t.pan_mult(t.migrate_pan(old))
+		ok(m >= 8.0 - 0.001 and (m >= pow(24.0, old / 100.0) - 0.5 or pow(24.0, old / 100.0) < 8.0), "old slider %d migrates to x%.1f, not slower than it was or than x8" % [old, m])
 	cam.free()
