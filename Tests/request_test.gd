@@ -135,3 +135,19 @@ func test_ai_choice() -> void:
 	fresh(e)
 	ok(AI._summon(b, e, AI._reads(b, e), log) and labels(e) == ["Jammer"], "three channelers are: the Jammer replaces the Probe (%s)" % [labels(e)])
 	Game.difficulty = 0.0
+
+
+# Each drone is a working unit: it takes its turn through the AI without a script error, with its job's skills (a Probe's Observe, a Jammer's
+# Jam, a Scanner's Inquisitor, an Interdictor's Obstruct: the existing skills at work, their rules tested where they live).
+func test_drones_act() -> void:
+	var e := envoy()
+	stage(lancin, {e: Vector2i(1, 4), v(3): Vector2i(6, 4)})
+	var jobs := {"Probe": "observe", "Jammer": "jam", "Scanner": "inquisitor", "Interdictor": "obstruct"}
+	var at := 2
+	for k: DroneKind in request.behaviours[0].kinds:
+		var u := b.summon(k.scene, lancin, Vector2i(at, 4))
+		at += 1
+		var has := u.slots.any(func(x: Slot) -> bool: return x.rank > 0 and x.skill.resource_path.ends_with("/%s.tres" % jobs[k.label]))
+		u.refresh()
+		AI.act(b, u)
+		ok(u.nick == k.label and u.is_alive() and has, "%s: a unit with its job's skill (%s), acting" % [k.label, jobs[k.label]])

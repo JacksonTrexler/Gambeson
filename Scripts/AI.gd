@@ -1781,8 +1781,11 @@ static func _summon(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 			n += k
 			if k <= 0:
 				continue
+			if bh.choices(c).is_empty():  # nothing to weigh: its bodies, at BODY each
+				value += k * BODY
+				continue
 			if now.is_empty():
-				now = Situation.read(b, u, reads)
+				now = Situation.read(b, u, reads)  # read once, for the first skill that has choices
 			var worths := bh.worth(c, now)
 			if worths.is_empty():
 				value += k * BODY
