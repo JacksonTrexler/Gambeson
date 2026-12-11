@@ -1759,7 +1759,7 @@ Answer: ____
 
 **F252. No anxiety-immunity concept (wave 45, see ?676).** The card asked the AI to cast Doom when the caster is 'immune'. The game has no anxiety immunity, so a clear save pass and Resolute stand in for it. Should a real immunity (a tag or an Effect stat) exist, and should the AI weigh it?
 Ref: `docs/plans/w45-ai-skills.md`.
-Answer: ____
+Answer: 'Cool' behavior suppresses anxiety gain for better or worse depending on rank, but reduces weight on reactive behavior choices (unit may be slower to put out fires so-to-speak)
 
 **F253. The unease chip has no screenshot (wave 45, see ?678).** 'Uneasy N' is a text chip in the existing card chip row (gold, red at half the cap), checked by `hud_test` only. Look at it in the game; are the colours and the leader-and-known-units rule right?
 Ref: `docs/plans/w45-ai-skills.md`.
