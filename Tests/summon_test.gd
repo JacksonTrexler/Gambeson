@@ -63,3 +63,24 @@ func test_ai_raises_host() -> void:
 		raised.append(more)
 	caster.ap[0].amount = 99.0
 	ok(not AI._summon(b, caster, reads, log), "its hand full (the soft cap, %d): no more" % cap)
+
+
+# F242: what a summon raises arrives with Portitis (helpless), and a Con save at the start of each of its turns lifts it (Battle._overcome(), StackTuning).
+func test_portitis() -> void:
+	var caster := v(1)
+	caster.learned.append(slot(skeleton, 1)); caster.sync_bar()
+	roomy(caster)
+	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(9, 3)})
+	ok(b.cast_at(caster, skeleton, Vector2i(6, 3)), "cast")
+	var raised: Array = b.members(lancin).filter(func(u: Unit): return u.raised_by == caster)
+	ok(not raised.is_empty() and raised.all(func(u: Unit): return u.helpless()), "the raised arrive helpless with Portitis")
+	var tune := StackTuning.current()
+	var was := tune.portitis_difficulty
+	tune.portitis_difficulty = &"impossible"
+	b._overcome(raised[0])
+	ok(raised[0].helpless(), "a Con save it cannot make leaves Portitis on")
+	tune.portitis_difficulty = &"trivial"
+	for i in 5:
+		b._overcome(raised[0])
+	tune.portitis_difficulty = was
+	ok(not raised[0].helpless(), "passing the save clears it")

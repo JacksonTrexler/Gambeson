@@ -37,7 +37,6 @@ const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
 var top: Node2D
-var _stack_counts: Dictionary[Unit, TickCounter] = {}  # the circle of height on each stack's top unit (_stack_badges())
 var _guesses: TickCounter  # the circle of guesses left by the hovered forecast (_guess_counter())
 var _guesses_by: Variant = null  # [viewer, kind] it counts: another's count is shown, not ticked
 var _recent: Dictionary[Unit, Array] = {}  # [time, how many] to stack numbers popping together
@@ -452,7 +451,7 @@ func draw_top() -> void:
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
 	_guess_counter()
-	_stack_badges()
+	_lives()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
 		var t: Unit = hud.aspect.unit
 		var word := String(hud.aspect.side)
@@ -491,33 +490,34 @@ func _guess_counter() -> void:
 	_guesses.visible = true
 
 
-# A TickCounter on the top unit's tile corner for each stack of 2+ (Battle.stack_at(): books riding one another), its height in it, ticking as a rider
-# joins, falls or Pops (F189: "show it with a small badge"). Shared with the charge badge's look; only units riding (Battle.inside) are looked at.
-func _stack_badges() -> void:
+# Under each stack of 2+ (Battle.stack_at(): books riding one another) the top unit's sprite is drawn again behind itself, lagging, so the stack
+# jiggles (StackEcho); and a numbered heart sits beside the health bar of every unit with lives (LivesChip, Battle.lives_of(): a stack's books, the
+# Astral Princess's hearts; F243). Only units drawn with a health bar get the heart.
+func _lives() -> void:
 	var b := hud.battle
-	var heights: Dictionary[Unit, int] = {}
-	for rider: Unit in b.inside:
-		var top: Unit = b.inside[rider]
-		if top.is_alive() and top.visible and b.unit_at(top.cell) == top and top.has_tag(&"stacking"):
-			heights[top] = heights.get(top, 1) + 1
-	for u: Unit in _stack_counts.keys():
-		if not is_instance_valid(u) or not heights.has(u):
-			if is_instance_valid(_stack_counts[u]):
-				_stack_counts[u].queue_free()
-			_stack_counts.erase(u)
-	var tune := HudTuning.current()
-	for u: Unit in heights:
-		var tc: TickCounter = _stack_counts.get(u)
-		var fresh := tc == null
-		if fresh:
-			tc = TickCounter.new()
-			tc.font_size = 6
-			tc.ink = Color("#d8c8ff")
-			_stack_counts[u] = tc
-			top.add_child(tc)
-		tc.radius = tune.stack_ring
-		tc.position = u.position + Vector2(TILE / 2.0 - tune.stack_ring, -TILE / 2.0 + tune.stack_ring) - tc.size / 2.0
-		tc.set_value(heights[u], not fresh)
+	for u: Unit in b.get_node("Units").get_children():
+		var n := b.lives_of(u) if u.is_alive() and u.visible and not b.inside.has(u) else 0
+		var chip: LivesChip = u.get_node_or_null("LivesChip")
+		var echo: StackEcho = u.get_node_or_null("StackEcho")
+		var riders := b.stack_at(u.cell).size() - 1 if u.has_tag(&"stacking") and not b.inside.has(u) else 0
+		if n > 0 and u.hp_bar.visible:
+			if chip == null:
+				chip = LivesChip.new()
+				chip.name = "LivesChip"
+				u.add_child(chip)
+			chip.position = u.hp_bar.position + Vector2(Unit.BAR_WIDTH + 4.5, 2.0)
+			chip.value = n
+		elif chip:
+			chip.free()
+		if riders > 0:
+			if echo == null:
+				echo = StackEcho.new()
+				echo.name = "StackEcho"
+				echo.source = u.sprite
+				u.add_child(echo)
+			echo.riders = riders
+		elif echo:
+			echo.free()
 
 
 # The bar u shows a pool on: HP, Energy, or a reserve it holds (the first, the second, or one of the

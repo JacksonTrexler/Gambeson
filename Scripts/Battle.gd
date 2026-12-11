@@ -193,6 +193,7 @@ var turn: Faction:
 			if u.auto_spent > 0 and not u.enforced():
 				u.refund_auto()  # back in the player's hands: what was spent for it comes back (Unit.auto_spent)
 			u.refresh()
+			_overcome(u)
 			if u.channel:
 				u.channel.turns += 1
 		_to_look.clear()
@@ -5891,6 +5892,38 @@ func _vacated(c: Vector2i) -> void:
 # it moves or is moved, and has the tile once t is gone from it.
 func engulf(u: Unit, t: Unit) -> void:
 	_climb(u, t)
+
+
+# What a unit rolls as its turn opens against each status it bears with the tag `overcome` (Portitis): a Con save at StackTuning's rung; passing, the
+# status is gone. Until then it holds (helpless). Rolled for the unit's own side only, as each of its turns begins.
+func _overcome(u: Unit) -> void:
+	if not u.is_alive():
+		return
+	for e: Effect in u.timed.keys():
+		if &"overcome" in e.bears:
+			var tune := StackTuning.current()
+			if check(u, &"constitution", null, Difficulty.dc(tune.portitis_difficulty, tune.portitis_rank), {role = &"defensive", kind = Check.Kind.SAVE}).won:
+				u.timed.erase(e)
+
+
+# How many lives u shows (LivesChip, beside its health bar): a stacking unit's are the units riding its tile, itself among them (the books of a Battlestack);
+# else the hearts it has left (Unit.lives_left(): the Astral Princess's).
+func lives_of(u: Unit) -> int:
+	if u.has_tag(&"stacking"):
+		return stack_at(u.cell).size()
+	return u.lives_left()
+
+
+# A stack's name as its viewer makes it out (F243): "<count word> Stacked <noun>", the noun by the Read's net (Read.net: below 0 it makes out no details, 0 its name and
+# faction, 1 identity, 2 and up its class and more): StackTuning.nouns by level, 0 to 3. A lone unit, or what isn't stacking: its own name, unchanged.
+func stack_name(u: Unit, own: String, net: int) -> String:
+	var n := stack_at(u.cell).size() if u.has_tag(&"stacking") else 0
+	if n < 2:
+		return own
+	var tune := StackTuning.current()
+	var words := tune.count_words
+	var level := clampi(net + 1, 0, tune.nouns.size() - 1)
+	return "%s Stacked %s" % [words[mini(n - 1, words.size() - 1)], tune.nouns[level]]
 
 
 # The units on c, top first: the one in units[] (the one that takes the blows), then those sharing its tile in the order they take its place (FIFO).

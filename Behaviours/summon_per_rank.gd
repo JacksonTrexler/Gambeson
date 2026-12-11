@@ -11,6 +11,8 @@ extends Behaviour
 # the furthest from the summoner become Disturbed for good (a trait) until no more than the cap are left in
 # hand: an undead one is Restless Dead ?? (Unit.restless()), and turns on the living nearest it.
 
+static var PORTITIS: Effect:
+	get: return load("res://Effects/portitis.tres")
 static var DISTURBED: Effect:
 	get: return load("res://Effects/disturbed.tres")
 
@@ -59,6 +61,7 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		if u == null:
 			break  # no room anywhere: the rest don't come
 		u.raised_by = c.caster
+		u.afflict(PORTITIS, 0).lasting = true  # arrives with Portitis (F242): helpless until a Con save (Battle._overcome()) at each of its turns
 		var keep := float(keeps(c, u))
 		for p in u.ap:  # risen this turn: all spent but what they keep, the first pools first
 			var held := minf(p.amount, keep)
@@ -112,4 +115,4 @@ func describe_as(c: Cast) -> String:
 	if pool and not pool.units.is_empty():
 		who = "demon from %s (the first %d x rank of them)" % [pool.name, reach_per_rank]
 	var r_mod := "{r:%d} + %s" % [c.impact_rank(), c.mod_text(c.skill.stat() if c.skill else &"intelligence")]
-	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving and act in full from next turn. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, "" if n == 1 else "s", r_mod, r_mod, Glossary.term(&"disturbed", "Disturbed")]
+	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving, with Portitis (%s until a %s save, taken as each of their turns begins; they act once it is over). It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, "" if n == 1 else "s", r_mod, Glossary.term(&"helpless", "helpless"), Glossary.mod(&"con", true), r_mod, Glossary.term(&"disturbed", "Disturbed")]

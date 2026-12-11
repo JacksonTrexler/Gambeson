@@ -3834,7 +3834,7 @@ func _info(u: Unit) -> Dictionary:
 		info.chips = chips
 		return info
 	var r := view(u)
-	info.name = r.name if r.name else ("Looks like a %s" % r.looks if r.looks else "Unknown")
+	info.name = battle.stack_name(u, r.name, r.net) if r.name else ("Looks like a %s" % r.looks if r.looks else "Unknown")
 	info.face = r.face
 	var doubt := r.mark() == Read.Mark.DOUBT  # a trick it suspects: as if unaffiliated
 	info.shape = r.faction == null or doubt
@@ -4678,9 +4678,9 @@ func _name(u: Unit) -> String:
 	if not u:
 		return ""
 	if known(u):
-		return u.nick if u.nick else String(u.name)
+		return battle.stack_name(u, u.nick if u.nick else String(u.name), 3)
 	var r := view(u)
-	return r.name if r.name else "Something"
+	return battle.stack_name(u, r.name, r.net) if r.name else "Something"
 
 
 # A name for the log, in its side's colour as far as the player can tell.

@@ -54,7 +54,7 @@ func test_pop_to_smaller_stack() -> void:
 
 
 # The AI Pops on its own turn (AI._pop): a hurt top book with a smaller stack in reach hops off; a healthy one stays. And the stack's height
-# shows as a TickCounter badge on the top (Overlay._stack_badges()), ticking down as a rider leaves.
+# shows as a numbered heart on the top (Overlay._lives(), LivesChip), following as a rider leaves.
 func test_ai_pop_and_badge() -> void:
 	stage(lancin, {v(1): Vector2i(5, 4)})
 	var tune := StackTuning.current()
@@ -63,15 +63,24 @@ func test_ai_pop_and_badge() -> void:
 	var a := pile(Vector2i(6, 4), 3)
 	var small := pile(Vector2i(6, 7), 1)
 	var h := await hud(v(1))
-	h.overlay._stack_badges()
-	var tc: TickCounter = h.overlay._stack_counts.get(a[0])
-	ok(tc != null and tc.value == 3 and h.overlay._stack_counts.get(small[0]) == null, "a stack of 3 carries a badge reading 3; a lone book none")
+	h.overlay._lives()
+	var tc: LivesChip = a[0].get_node_or_null("LivesChip")
+	ok(tc != null and tc.value == 3 and a[0].get_node_or_null("StackEcho") != null and small[0].get_node_or_null("StackEcho") == null, "a stack of 3 carries a heart reading 3 and a jiggling echo; a lone book no echo")
 	a[0].hp = 5
 	var healthy := AI.act(b, a[0])
 	ok(b.stack_at(Vector2i(6, 4)).size() == 3 and a[0].cell == Vector2i(6, 4), "a book above StackTuning.pop_below stays put on its turn: %s" % [healthy])
 	a[0].hp = 2
 	var log := AI.act(b, a[0])
 	ok(a[0].cell == small[0].cell and b.stack_at(small[0].cell) == [small[0], a[0]] and b.stack_at(Vector2i(6, 4)).size() == 2, "a low book hops onto the smaller stack by its own choice: %s" % [log])
-	h.overlay._stack_badges()
-	ok(h.overlay._stack_counts.get(a[1]).value == 2 and h.overlay._stack_counts.get(small[0]).value == 2 and not h.overlay._stack_counts.has(a[0]), "badges follow: 2 and 2, none on the book now riding")
+	h.overlay._lives()
+	ok(a[1].get_node("LivesChip").value == 2 and small[0].get_node("LivesChip").value == 2 and a[0].get_node_or_null("LivesChip") == null, "hearts follow: 2 and 2, none on the book now riding")
 	tune.pop_chance = was
+
+
+# F243 naming: a stack reads "<count> Stacked <noun>", the noun by how well its viewer makes it out (Read.net); a lone book keeps its name.
+func test_stack_name() -> void:
+	stage(lancin, {v(1): Vector2i(5, 4)})
+	var a := pile(Vector2i(6, 4), 3)
+	ok(b.stack_name(a[0], "Battlestack", 0) == "Thrice Stacked Battlestack", "net 0: %s" % b.stack_name(a[0], "Battlestack", 0))
+	ok(b.stack_name(a[0], "x", -1) == "Thrice Stacked Stack" and b.stack_name(a[0], "x", 1) == "Thrice Stacked Tome" and b.stack_name(a[0], "x", 3) == "Thrice Stacked Book", "the noun follows what is made out")
+	ok(b.stack_name(v(1), "Villager", 3) == "Villager" and b.lives_of(a[0]) == 3, "a unit not stacking keeps its name; a stack's lives are its books")

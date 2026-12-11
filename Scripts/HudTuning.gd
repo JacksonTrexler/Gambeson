@@ -31,7 +31,6 @@ extends Resource
 @export var tick_in := 0.3  # ...and the new one to fade in
 @export var tick_drop := 4.0  # pixels the old drops (the new rises half of it into place)
 @export var guess_ring := 3.6  # radius of the circle of guesses left by a forecast, world pixels
-@export var stack_ring := 4.4  # radius of the height badge on a stack of riders (Overlay._stack_badges()), world pixels
 @export var guess_gap := 3.0  # pixels between it and the forecast's bar
 
 static var _current: HudTuning

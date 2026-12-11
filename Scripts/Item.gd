@@ -7,6 +7,7 @@ extends Resource
 @export var name := ""
 @export_enum("armor", "weapon", "trinket", "consumable") var slot := "armor"
 @export var tags: Array[StringName] = []  # what it is: cloth, enchanted...
+@export var mysteries: Array[Mystery] = []  # concealed information about it, shown as "???" until unravelled (Identify: unravel())
 @export var enchant := 0  # enchanted (Pray, to Urlo): armor +1 Defense, a weapon +1 damage to strength attacks
 @export var enchanted_as: Item  # its own enchantment: enchanted, it becomes this instead of taking the +1
 @export var effects: Array[Effect] = []  # on its wearer while it's equipped (Burning Blade: str mod to max HP)
@@ -151,6 +152,7 @@ func describe() -> String:
 	for sk in skills:
 		if sk and not sk.is_equipment():  # equipment is what the item does: its own line says it
 			lines.append("Gives the skill %s %s while worn (can't be ranked up; it ranks with the item)" % [sk.title(), Skill.roman(skill_rank(sk))])
+	lines.append_array(mystery_lines())
 	lines.append(("%d - dex mod AP to put on in battle" % ARMOR_AP) if slot == "armor" else "%s AP to put on or use in battle" % Skill.num(ap_cost()))
 	return "\n".join(lines)
 
@@ -199,6 +201,33 @@ func _place_name() -> String:
 # "Infernal Meadows Brochure": the chart with the place it's of in front; any other item, its name.
 func title() -> String:
 	return "%s %s" % [_place_name(), name] if place != "" and not charts.is_empty() else name
+
+
+var unravelled: Array[Mystery] = []  # which of `mysteries` are out (per item: unravel() makes it its own copy first)
+
+
+# Unravels up to `count` of its hidden mysteries of level `level` or less, shallowest first (Identify: rank mysteries of rank level). Returns the ones unravelled.
+func unravel(count: int, level: int) -> Array[Mystery]:
+	var out: Array[Mystery] = []
+	var open := mysteries.filter(func(m: Mystery) -> bool: return m not in unravelled and m.level <= level)
+	open.sort_custom(func(a: Mystery, b: Mystery) -> bool: return a.level < b.level)
+	for m: Mystery in open:
+		if out.size() >= count:
+			break
+		out.append(m)
+	if not out.is_empty():
+		var now := unravelled.duplicate()  # not the shared array of the .tres this was copied from
+		now.append_array(out)
+		unravelled = now
+	return out
+
+
+# Its mysteries as lines: what is unravelled, and "???" for each still hidden.
+func mystery_lines() -> Array[String]:
+	var out: Array[String] = []
+	for m in mysteries:
+		out.append(m.text if m in unravelled else "??? (level %d)" % m.level)
+	return out
 
 
 func readable() -> bool:
