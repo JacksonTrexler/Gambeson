@@ -9,6 +9,10 @@ extends Node
 
 enum {USES, HITS, DAMAGE, KILLS, TAKEN, DEATHS, FIELDED, WINS, LOSSES}  # a row's counters, then the damage-per-use histogram
 const FIELDS := 9
+# Later counters sit past the histogram's room (EXTRA on), so older buckets, which have the histogram right after FIELDS, still read true.
+const EXTRA := 24
+enum {ASSISTS = EXTRA, HEALED, MITIGATED, SURVIVED, TURNS}  # assists; HP healed (net); damage mitigated (raw minus taken); fights lived through; turn changes lived through
+const ROW := EXTRA + 5
 const SHIPPED := "res://Tuning/meta.json"
 
 # A -s script (a driver, the tests) keeps to a folder of its own, as Prefs.SAVE.
@@ -25,6 +29,9 @@ var cost_us := 0
 var done := false
 var _seen := {}  # unit -> {faction, keys: [what it carries, "kind:id"], skills: [...]}
 var _last := {}  # unit -> the skill key it last used (a kill's credit)
+var _turn := 0  # turn changes so far: the assist window's clock, and a unit's turns alive
+var _hurt := {}  # victim -> {unit that hurt or hexed it: _turn it last did}: who may share a kill's credit
+var _aided := {}  # unit -> {unit that healed it: _turn}: who may share its kills' credit (StatsTuning.assist_heals)
 
 
 # Puts a collector under a battle, unless stats are off.
@@ -37,6 +44,7 @@ static func watch(b: Node) -> Stats:
 	b.add_child(s)
 	b.used.connect(s._on_used)
 	b.phase_changed.connect(s._on_phase)
+	b.turn_changed.connect(func(_was: Object, _now: Object): s._turn += 1)
 	b.get_node("Units").child_entered_tree.connect(func(n: Node): s._see(n))
 	for u in b.get_node("Units").get_children():
 		s._see(u)
@@ -52,7 +60,7 @@ static func key_of(r: Resource) -> String:
 
 
 static func row_size() -> int:
-	return FIELDS + StatsTuning.current().hist_bounds.size() + 1
+	return ROW
 
 
 static func row(t: Dictionary, key: String) -> PackedInt32Array:
@@ -86,7 +94,7 @@ static func add_to(t: Dictionary, keys: Array, field: int, n: int) -> void:
 		row(t, k)[field] += n
 
 
-func _on_used(caster: Object, skill: Resource, _at: Variant, dealt: int) -> void:
+func _on_used(caster: Object, skill: Resource, at: Variant, dealt: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	_see(caster)
 	var sk := "skill:" + key_of(skill)
@@ -96,6 +104,12 @@ func _on_used(caster: Object, skill: Resource, _at: Variant, dealt: int) -> void
 		var keys: Array = _seen[caster].keys
 		add_to(table, keys, HITS, 1)
 		add_to(table, keys, DAMAGE, dealt)
+	elif dealt < 0 and _seen.has(caster):  # HP went up: a heal
+		add_to(table, _seen[caster].keys, HEALED, -dealt)
+		if _at_ally(caster, at):
+			_note(_aided, at, caster)
+	elif dealt == 0 and at is Object and at != caster and _seen.has(caster) and not _at_ally(caster, at):
+		_note(_hurt, at, caster)  # a skill on a foe that did no damage: a debuff
 	_tick(t0)
 
 
@@ -104,6 +118,13 @@ func _on_hit(u: Object, blow: Dictionary) -> void:
 	_see(u)
 	if blow.damage > 0 and _seen.has(u):
 		add_to(table, _seen[u].keys, TAKEN, blow.damage)
+	var by: Object = blow.get("by")
+	if blow.damage > 0 and by != null and by != u:
+		_note(_hurt, u, by)
+	if _seen.has(u):
+		var saved := roundi(float(blow.get("raw", blow.damage))) - int(blow.damage)
+		if saved > 0:
+			add_to(table, _seen[u].keys, MITIGATED, saved)
 	_tick(t0)
 
 
@@ -112,12 +133,45 @@ func _on_died(u: Object) -> void:
 	_see(u)
 	if _seen.has(u):
 		add_to(table, _seen[u].keys, DEATHS, 1)
+		_seen[u].dead = true
+		add_to(table, _seen[u].keys, TURNS, _turn - _seen[u].born)
 	var by: Object = u.get("last_hit_by")
 	if by != null and is_instance_valid(by) and by != u and _seen.has(by):
 		add_to(table, _seen[by].keys, KILLS, 1)
 		if _last.has(by):
 			row(table, _last[by])[KILLS] += 1
+		_assist(u, by)
+	_hurt.erase(u)
+	_aided.erase(u)
 	_tick(t0)
+
+
+# `who` did something to `to` just now (a hurt or a heal), on the turn clock.
+func _note(book: Dictionary, to: Object, who: Object) -> void:
+	if not book.has(to):
+		book[to] = {}
+	book[to][who] = _turn
+
+
+func _at_ally(a: Object, b: Variant) -> bool:
+	return b is Object and a.get("faction") != null and Faction.friends(a.faction, b.get("faction"))
+
+
+# An assist for each unit (not the killer, not on the victim's side) that hurt or hexed the victim within the window, and, if
+# StatsTuning.assist_heals, each that healed the killer within it.
+func _assist(victim: Object, killer: Object) -> void:
+	var tune := StatsTuning.current()
+	var got := {}
+	for who in _hurt.get(victim, {}):
+		if _turn - _hurt[victim][who] <= tune.assist_window:
+			got[who] = true
+	if tune.assist_heals:
+		for who in _aided.get(killer, {}):
+			if _turn - _aided[killer][who] <= tune.assist_window:
+				got[who] = true
+	for who in got:
+		if who != killer and who != victim and _seen.has(who) and not _at_ally(victim, who):
+			add_to(table, _seen[who].keys, ASSISTS, 1)
 
 
 func _on_phase(_was: int, now: int) -> void:
@@ -154,7 +208,7 @@ func _see(n: Object) -> void:
 			var k := "skill:" + key_of(s.skill)
 			if k not in skills:
 				skills.append(k)
-	_seen[n] = {faction = n.get("faction"), keys = keys, skills = skills}
+	_seen[n] = {faction = n.get("faction"), keys = keys, skills = skills, born = _turn, dead = false}
 	n.taking_hit.connect(_on_hit)
 	n.died.connect(_on_died)
 
@@ -173,7 +227,24 @@ func finish() -> void:
 		add_to(table, all, FIELDED, 1)
 		if victor != null and snap.faction != null:
 			add_to(table, all, WINS if Faction.friends(victor, snap.faction) else LOSSES, 1)
+		if not snap.dead:
+			add_to(table, snap.keys, SURVIVED, 1)
+			add_to(table, snap.keys, TURNS, _turn - snap.born)
+	var player: Object = battle.get("player")  # the scenario's and the difficulty's win rate: did the player's side win
+	var mine: Variant = player.get("faction") if player else null
+	var tags := ["scenario:" + scenario(), "difficulty:" + Difficulty.AREA_NAMES.get(snappedf(clampf(battle.difficulty, 0.5, 1.5), 0.5), "Standard").to_lower()]
+	add_to(table, tags, FIELDED, 1)
+	if victor != null and mine != null:
+		add_to(table, tags, WINS if Faction.friends(victor, mine) else LOSSES, 1)
 	store(table, 1)
+
+
+# The scenario this battle is: the scene it was loaded from (play, bedlam_play...), else the running one.
+func scenario() -> String:
+	var path := String(battle.scene_file_path)
+	if path.is_empty() and battle.is_inside_tree() and battle.get_tree().current_scene:
+		path = battle.get_tree().current_scene.scene_file_path
+	return path.get_file().get_basename() if path else "unknown"
 
 
 # ---- the store ----

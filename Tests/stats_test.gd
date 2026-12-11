@@ -116,6 +116,42 @@ func test_battle() -> void:
 	_clean()
 
 
+func test_credit() -> void:
+	_clean()
+	var seen := {}
+	Stats.sink = func(t: Dictionary, games: int): seen.t = t
+	var s: Stats = b.get_node("Stats")
+	var killer := v(1)
+	var helper := v(2)
+	var foe := v(3)
+	var stale := v(4)
+	foe.hp = 40
+	stale.hp = 40
+	foe.hit(1, [&"physical"], helper)
+	b.used.emit(killer, strike, helper, -6)  # killer heals helper: 6 healed
+	foe.hit(1, [&"physical"], killer)
+	foe.hit(999, [&"physical"], killer)  # helper hurt it this turn: an assist
+	stale.hit(1, [&"physical"], helper)
+	s._turn += StatsTuning.current().assist_window + 3  # helper's blow is now stale
+	stale.hit(999, [&"physical"], killer)  # no assist
+	b.escape(killer)
+	var t: Dictionary = seen.t
+	var assists := 0
+	var healed := 0
+	var lived := 0
+	for k in t:
+		if k.begins_with("unit:"):
+			assists += t[k][Stats.ASSISTS]
+			healed += t[k][Stats.HEALED]
+			lived += t[k][Stats.SURVIVED]
+	ok(assists == 1, "one assist: the recent damager, not the stale one or the killer (%d)" % assists)
+	ok(healed == 6 and lived > 0, "healing done and survivors counted (%d healed, %d survived)" % [healed, lived])
+	var rows := t.keys().filter(func(k: String): return k.begins_with("scenario:") or k.begins_with("difficulty:"))
+	ok(rows.size() == 2 and t[rows[0]][Stats.FIELDED] == 1, "the battle fielded one scenario row and one difficulty row (%s)" % [rows])
+	ok(Stats.row(t, "role:x").size() == Stats.row_size() and Stats.ROW > Stats.FIELDS + StatsTuning.current().hist_bounds.size(), "the new counters sit past the histogram")
+	_clean()
+
+
 func test_meta_view() -> void:
 	var t := {}
 	for i in 30:

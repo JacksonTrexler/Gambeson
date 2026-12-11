@@ -10,6 +10,8 @@ extends Resource
 @export var keep_weeks := 8  # buckets older than this many weeks roll up into their patch's "old" bucket
 @export var max_total_kb := 2048  # everything under user://stats/: past it the oldest buckets go
 @export var event_budget_us := 100  # per event, on this machine (measured by the collector, tested in sims)
+@export var assist_window := 4  # turn changes (two a round with two sides): who hurt or hexed a victim this recently shares its kill as an assist
+@export var assist_heals := true  # a healer of the killer within the window assists too
 @export var top_n := 8  # rows a view shows a list
 @export var min_games := 20  # a win rate means little under this many games (view, meta)
 
