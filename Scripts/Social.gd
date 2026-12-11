@@ -38,6 +38,9 @@ static func weigh(u: Unit, temper: StringName, v: float) -> float:
 	if u == null:
 		return v
 	v *= factor(u, temper)
+	if tagged(temper, &"reactive") and u.tempered(&"cool"):  # a Cool unit is slower to put out fires (F252)
+		var t := SocialTuning.current()
+		v *= maxf(1.0 - Bio.param(u.bio, &"cool", &"cool_reactive", t.cool_reactive), t.cool_least)
 	return Anxiety.damp(u, v) * Resolve.boost(u) if tagged(temper, &"pro_social") else v
 
 

@@ -60,6 +60,13 @@ static func dc(u: Unit) -> int:
 	return Difficulty.dc(t.difficulty, rank_of(u), t.members.size() + 1)
 
 
+# The unease `amount` comes to for u: a Cool unit sheds a share of it, more the higher its rank (Bio.param, steps.cool_anxiety).
+static func eased(u: Unit, amount: float) -> float:
+	if not u.tempered(&"cool"):
+		return amount
+	return amount * maxf(1.0 - Bio.param(u.bio, &"cool", &"cool_anxiety", AnxietyTuning.current().cool_gain), 0.0)
+
+
 # u meets something that didn't work: the composure check. Fail: its unease grows (Battle.anxious). Returns whether it kept its composure.
 func note(u: Unit) -> bool:
 	if not u.is_alive():
@@ -71,7 +78,7 @@ func note(u: Unit) -> bool:
 	var won := rng.randf() < Battle.odds(u, &"", null, dc(u), {role = &"defensive", kind = Check.Kind.SAVE, bonus = composure(u)})
 	u.unease_checks += 1
 	if not won and not battle.resolved.convert(u):  # Resolute: no unease, a stack of Resolve in its place
-		u.unease = minf(u.unease + t.gain, t.cap)
+		u.unease = minf(u.unease + eased(u, t.gain), t.cap)
 		battle.anxious.emit(u, u.unease)
 		judge(u)
 	return won
@@ -81,7 +88,7 @@ func note(u: Unit) -> bool:
 func unsettle(u: Unit, amount: float) -> void:
 	if not u.is_alive() or amount <= 0.0 or battle.resolved.convert(u):
 		return
-	u.unease = minf(u.unease + amount, AnxietyTuning.current().cap)
+	u.unease = minf(u.unease + eased(u, amount), AnxietyTuning.current().cap)
 	battle.anxious.emit(u, u.unease)
 	judge(u)
 

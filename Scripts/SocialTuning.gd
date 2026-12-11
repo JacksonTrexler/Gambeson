@@ -8,9 +8,9 @@ extends Resource
 @export_group("Behaviour tags")
 # temper -> the tags its weights carry: pro_social, anti_social, heroic (any number; a new temper joins by a row, no code).
 @export var tags: Dictionary = {
-	&"helpful": [&"pro_social"], &"loyal": [&"pro_social"], &"compliant": [&"pro_social"], &"coordinated": [&"pro_social"],
-	&"flirty": [&"pro_social"], &"timid": [&"pro_social"], &"bleeding_heart": [&"pro_social"], &"pragmatic": [&"pro_social"],
-	&"vindictive": [&"anti_social"], &"power_hungry": [&"anti_social"], &"defiant": [&"anti_social"], &"insolent": [&"anti_social"], &"arrogant": [&"anti_social"],
+	&"helpful": [&"pro_social", &"reactive"], &"loyal": [&"pro_social"], &"compliant": [&"pro_social"], &"coordinated": [&"pro_social"],
+	&"flirty": [&"pro_social"], &"timid": [&"pro_social", &"reactive"], &"bleeding_heart": [&"pro_social", &"reactive"], &"pragmatic": [&"pro_social"],
+	&"vindictive": [&"anti_social", &"reactive"], &"power_hungry": [&"anti_social"], &"defiant": [&"anti_social"], &"insolent": [&"anti_social"], &"arrogant": [&"anti_social"],
 	&"brave": [&"heroic"], &"aggressive": [&"heroic"],
 }
 @export_group("Emotional intelligence (cha and wis)")
@@ -22,6 +22,9 @@ extends Resource
 @export_group("Sycophant")
 @export var trust := 1.5  # a Sycophant's want of the foe it guesses its leader would go for is this times as much
 @export var waive := 0.75  # the share of its own read of the danger it waves off on a tile beside that foe (Anticipation.replies)
+@export_group("Cool (F252)")
+@export var cool_reactive := 0.3  # the share of a reactive behaviour's weight a Cool unit sheds at rank 1 (steps.cool_reactive per rank above: Bio.param)
+@export var cool_least := 0.2  # ...never keeping less than this share of it
 @export_group("Heroics (int, and the odds)")
 @export var hopeless_below := 0.5  # predicted success (1 - the danger its planner finds where it stands) under this makes heroics hopeless
 @export var damp_per_int := 0.15  # the share of a heroic weight a unit sheds per point of int mod, at no hope at all (scaled by how far below hopeless_below)

@@ -43,7 +43,7 @@ extends Resource
 #   clout       standing with a side: to that side's units its persona goes this much further (allies)
 #               or its trickery does (foes), and doubting it is that much harder (Battle.doubt()).
 
-const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant", &"defiant", &"modest", &"insolent", &"arrogant", &"bleeding_heart"]
+const BEHAVIOURS: Array[StringName] = [&"timid", &"brave", &"aggressive", &"helpful", &"stoic", &"vindictive", &"flirty", &"flippant", &"power_hungry", &"pragmatic", &"compliant", &"hungry", &"coordinated", &"loyal", &"opportunistic", &"sycophant", &"defiant", &"modest", &"insolent", &"arrogant", &"bleeding_heart", &"cool"]
 const SPECS: Array[StringName] = [&"exploratory", &"training", &"remedial"]  # how it spends skill points (spec; Unit.auto_spec())
 # A temper in a few words (the Guide's character page). Keyed by BEHAVIOURS; bio_test checks they match.
 const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "charges the strongest", &"aggressive": "presses the weakest",
@@ -56,7 +56,8 @@ const TEMPERS := {&"timid": "waits for a stronger ally, backs off", &"brave": "c
 	&"sycophant": "guesses whom a nearby ally or its leader would strike and goes for them, and tells its leader its side is stronger and its foes weaker than they are",
 	&"defiant": "goes for what its leader (or a near ally) would not, and for enemy leaders and their guard; bold, and hard to see through",
 	&"modest": "over-reports what its actions will cost in AP, and leaves some of it unspent", &"insolent": "underestimates other units: their strength, their armor",
-	&"arrogant": "overestimates itself: what its own blows will do", &"bleeding_heart": "sees its allies as more wounded than they are"}
+	&"arrogant": "overestimates itself: what its own blows will do", &"bleeding_heart": "sees its allies as more wounded than they are",
+	&"cool": "gains less anxiety, and is slower to react to threats and to allies in trouble"}
 # Opportunist's numbers (Tuning/temper.tres: opportunist_*; AI._opportunist()); a rank grows how fast it emboldens (STEPS grow). Its boldness is START + GROW per turn lived, to 1:
 # at 1 it fights as an ordinary unit. A blow is taken from where it stands once worth KILL x (1 - boldness); a dash for a likely kill is
 # allowed while no more than floor(boldness x RISK) other foes can reach the kill's tile.

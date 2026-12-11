@@ -188,6 +188,7 @@ const COLOR := {
 	&"insolent": Color("#d0a04a"),
 	&"arrogant": Color("#c76a9a"),
 	&"bleeding_heart": Color("#d05a6a"),
+	&"cool": Color("#6ab0d0"),
 
 	&"camp": Color("#c89a62"),
 	&"lattice": Color("#9ad0e8"),
@@ -203,6 +204,7 @@ const COLOR := {
 	&"pro_social": Color("#7fd0a0"),
 	&"anti_social": Color("#d0707f"),
 	&"heroic": Color("#e0c060"),
+	&"reactive": Color("#d09a5a"),
 	&"golem": Color("#a89878"),
 	&"scholar": Color("#8a6fb0"),
 	&"shelf": Color("#8a5a2e"),

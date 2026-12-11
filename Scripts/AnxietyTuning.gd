@@ -17,6 +17,7 @@ extends Resource
 @export_enum("mean", "weakest") var mode := "mean"  # how the members' mods combine (Hybrid.combine)
 @export_group("Unease")
 @export var gain := 1.0  # unease a failed check adds
+@export var cool_gain := 0.3  # the share of unease gain a Cool unit sheds at rank 1 (steps.cool_anxiety: half again as much per rank above; Anxiety.eased)
 @export var cap := 8.0  # the most it can carry (the emote's top intensity)
 @export var calm := 0.5  # unease lost as each of its side's turns begins
 @export_group("Panic (the rest-lock, Anxiety.judge)")

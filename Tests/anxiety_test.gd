@@ -106,3 +106,21 @@ func test_partner_hit() -> void:
 	b.anxiety.on_hit(p, blow)
 	b.anxiety.on_hit(k, blow)
 	ok(k.unease_checks == n + 1 and p.unease_checks == 0, "Mutual Respect on either spares both")
+
+
+# Cool (F252, docs/plans/w48-cool.md): sheds unease gain, more with rank, and weighs reactive behaviours (the `reactive` tag) less.
+func test_cool() -> void:
+	ready()
+	var u := v(1)
+	var plain := [Anxiety.eased(u, 1.0), Social.weigh(u, &"helpful", 4.0), Social.weigh(u, &"loyal", 4.0)]
+	u.bio = Bio.new()
+	u.bio.behaviour = &"cool"
+	var r1 := [Anxiety.eased(u, 1.0), Social.weigh(u, &"helpful", 4.0), Social.weigh(u, &"loyal", 4.0)]
+	u.bio.ranks[&"cool"] = 3
+	var r3 := [Anxiety.eased(u, 1.0), Social.weigh(u, &"helpful", 4.0), Social.weigh(u, &"loyal", 4.0)]
+	ok(plain[0] == 1.0 and r1[0] < plain[0] and r3[0] < r1[0], "Cool gains less unease, less again at rank 3 (%s)" % [[plain[0], r1[0], r3[0]]])
+	ok(r1[1] < plain[1] and r3[1] < r1[1], "it weighs a reactive behaviour (helpful) less, less again at rank 3")
+	ok(r1[2] == plain[2], "a behaviour that is not reactive (loyal) is untouched")
+	u.unease = 0.0
+	b.anxiety.unsettle(u, 2.0)
+	ok(is_equal_approx(u.unease, 2.0 * r3[0]), "unsettle() applies it to the unease it adds")

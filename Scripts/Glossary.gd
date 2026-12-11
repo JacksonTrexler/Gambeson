@@ -221,6 +221,7 @@ const TERMS := {
 	&"modest": ["Modest", &"target", "A temper: it habitually over-reports what its actions will cost in AP, so its forecast shows more spent than will be, and it keeps some AP back rather than spend the last of it."],
 	&"insolent": ["Insolent", &"target", "A temper: it underestimates other units, allies and foes alike: their stats and their armor read short, so it takes on a blow it should not and misjudges what comes back."],
 	&"arrogant": ["Arrogant", &"target", "A temper: it overestimates itself, so the blows it plans read as stronger than they are."],
+	&"cool": ["Cool", &"target", "A temper: it gains less unease (more the higher its rank), but is slower to put out fires: it weighs its reactive behaviours (heeding threats, mending an ally in trouble, grudges) less."],
 	&"bleeding_heart": ["Bleeding heart", &"target", "A temper: it sees its allies as more wounded than they are, and so leans toward mending and guarding them."],
 
 	&"general": ["General", &"target", "A unit that leads an army: its general. An army draws its general from the units carrying this tag, and one that suits it by its other tags."],
@@ -231,6 +232,7 @@ const TERMS := {
 	&"illusory": ["Illusory", &"damage", "Its damage is Illusion Damage: it hurts as if real but is only in the mind, held for a few rounds and recoverable (Unit.illusory)."],
 	&"pro_social": ["Pro-social", &"target", "A behaviour that looks after others: helping, following, sparing. High wisdom and charisma weigh it more, low ones less."],
 	&"anti_social": ["Anti-social", &"target", "A behaviour that works against others: grudges, plunder, defiance, contempt. High wisdom and charisma weigh it less, low ones more."],
+	&"reactive": ["Reactive", &"target", "A behaviour that answers what is happening to it or its own: backing off a threat, mending the wounded, settling a grudge. A Cool unit weighs these less."],
 	&"heroic": ["Heroic", &"target", "A behaviour that charges in whatever the odds. A unit that reads the fight well weighs it less when the chips are down."],
 	&"bond": ["Bond", &"condition", "What deepens the tie between a keeper and its pet. Worn gear and known skills that carry it add their rank to the keeper's cumulative Bond: it caps how high the pet's loyalty rank can climb, and adds to wisdom checks the pair makes."],
 	&"stacking": ["Stacking ??", &"condition", "Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack."],
