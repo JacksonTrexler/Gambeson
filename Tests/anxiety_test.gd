@@ -81,3 +81,28 @@ func test_unease_dulls() -> void:
 	b.attack_rolled.emit(u, v(3), roll)
 	b.used.emit(u, strike, v(3), 0)
 	ok(u.unease_checks == n + 2, "a hit that did nothing (an immune foe) does")
+
+
+# A keeper or pet taking a big hit tests the other's composure (AnxietyTuning.partner_hit); Mutual Respect on either spares both.
+func test_partner_hit() -> void:
+	ready()
+	var k := v(1)
+	var p := v(2)
+	k.keeper = p  # p keeps k (a pair)
+	p.pet = k
+	k.charisma = 1
+	k.wisdom = 1
+	k.refresh()
+	var t := AnxietyTuning.current()
+	var blow := {damage = int(ceil(t.partner_hit * p.max_hp)), by = v(3), tags = [] as Array[StringName]}
+	var n := k.unease_checks
+	b.anxiety.on_hit(p, blow)
+	ok(k.unease_checks == n + 1, "its partner taking a hit of %d%% of its HP tests it" % roundi(t.partner_hit * 100.0))
+	blow.damage = int(t.partner_hit * p.max_hp) - 1
+	b.anxiety.on_hit(p, blow)
+	ok(k.unease_checks == n + 1, "a lighter one does not")
+	blow.damage = p.max_hp
+	p.afflict(effect("respect", 1), 9)
+	b.anxiety.on_hit(p, blow)
+	b.anxiety.on_hit(k, blow)
+	ok(k.unease_checks == n + 1 and p.unease_checks == 0, "Mutual Respect on either spares both")

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/request.gd" id="b_request"]
+[ext_resource type="Script" path="res://Scripts/DroneKind.gd" id="k_kind"]
+[ext_resource type="PackedScene" path="res://Scenes/drone_probe.tscn" id="u_probe"]
+[ext_resource type="PackedScene" path="res://Scenes/drone_jammer.tscn" id="u_jammer"]
+[ext_resource type="PackedScene" path="res://Scenes/drone_scanner.tscn" id="u_scanner"]
+[ext_resource type="PackedScene" path="res://Scenes/drone_interdictor.tscn" id="u_interdictor"]
+
+[sub_resource type="Resource" id="Kind_probe"]
+script = ExtResource("k_kind")
+label = "Probe"
+scene = ExtResource("u_probe")
+fits = Dictionary[StringName, float]({&"hidden": 6.0})
+job = "locates and exposes concealed units"
+
+[sub_resource type="Resource" id="Kind_jammer"]
+script = ExtResource("k_kind")
+label = "Jammer"
+scene = ExtResource("u_jammer")
+fits = Dictionary[StringName, float]({&"channels": 12.0})
+job = "interrupts important spellcasters and channels"
+
+[sub_resource type="Resource" id="Kind_scanner"]
+script = ExtResource("k_kind")
+label = "Scanner"
+scene = ExtResource("u_scanner")
+fits = Dictionary[StringName, float]({&"unreadable": 5.0})
+job = "evaluates units that are hard to read or may be using trickery"
+
+[sub_resource type="Resource" id="Kind_interdictor"]
+script = ExtResource("k_kind")
+label = "Interdictor"
+scene = ExtResource("u_interdictor")
+fits = Dictionary[StringName, float]({&"converging": 5.0})
+job = "keeps units from reaching you, so you fight fewer at once"
+
+[sub_resource type="Resource" id="Behaviour_request"]
+script = ExtResource("b_request")
+kinds = Array[ExtResource("k_kind")]([SubResource("Kind_probe"), SubResource("Kind_jammer"), SubResource("Kind_scanner"), SubResource("Kind_interdictor")])
+
+[resource]
+script = ExtResource("1_skill")
+name = "Request"
+glyph = "Rq"
+tags = Array[StringName]([&"magical", &"astral", &"int", &"summon", &"exhausting"])
+radius = 3.0
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_request")])
+hostile = false
+ap = 5.0
+cost = 4
+no_density = "calls a drone of a kind: no rank impact to boost or tamp down"

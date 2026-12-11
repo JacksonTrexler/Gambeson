@@ -1754,7 +1754,9 @@ static func _pop(b: Battle, u: Unit, log: Array[String]) -> bool:
 
 # Raises a host: a tile skill whose cast adds bodies (Behaviour.bodies(): Skeleton) cast near itself, toward the nearest foe
 # it makes out within SUMMON_SEEN, while the bodies it would keep (Behaviour.bodies(): under a summon's soft cap) at BODY each are worth more than what
-# the cast costs it (AP, POINT, as score() weighs a rebate) and its wear. The best such skill; false if none was cast.
+# the cast costs it (AP, POINT, as score() weighs a rebate) and its wear. A skill that weighs its own choices by the fight (Behaviour.worth(): a
+# Request's drones, by Situation.read()) is worth its best choice instead, needs no foe in sight, and is cast with that choice. The best such
+# skill; false if none was cast.
 static func _summon(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
 	var foe: Variant = null
 	for t: Unit in reads:
@@ -1762,34 +1764,58 @@ static func _summon(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		if t.is_alive() and _foe(u, r) and r.located() and Command.tiles(u.cell, r.cell) <= SUMMON_SEEN \
 				and (foe == null or Command.tiles(u.cell, r.cell) < Command.tiles(u.cell, foe)):
 			foe = r.cell
-	if foe == null:
-		return false
 	var best: Skill = null
 	var best_net := 0.0
+	var best_pick := ""
+	var now: Dictionary[StringName, float] = {}
 	for s: Skill in u.actives:
 		if not s.on_tile() or not u.can_afford(s) or s.hostile:
 			continue
 		var n := 0
+		var value := 0.0
+		var pick := ""
+		var weighed := false
 		var c := b.cast_of(u, s, null, u.rank(s), true)
 		for bh in s.behaviours:
-			n += bh.bodies(c)
-		if n <= 0:
+			var k := bh.bodies(c)
+			n += k
+			if k <= 0:
+				continue
+			if bh.choices(c).is_empty():  # nothing to weigh: its bodies, at BODY each
+				value += k * BODY
+				continue
+			if now.is_empty():
+				now = Situation.read(b, u, reads)  # read once, for the first skill that has choices
+			var worths := bh.worth(c, now)
+			if worths.is_empty():
+				value += k * BODY
+				continue
+			weighed = true
+			var most := -INF
+			for label: String in worths:
+				if worths[label] > most:
+					most = worths[label]
+					pick = label
+			value += most
+		if n <= 0 or (foe == null and not weighed):
 			continue
 		var fund: Variant = u.funding(s)
-		var net := n * BODY - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
+		var net := value - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if net > best_net:
 			best = s
 			best_net = net
+			best_pick = pick
 	if best == null:
 		return false
+	var anchor: Vector2i = foe if foe != null else u.cell
 	var spot: Variant = null
 	for c: Vector2i in b.cells_near(u.cell, b.area_reach(u, best)):
 		if b.unit_at(c) == null and b.on_map(c) and Vector2(u.cell).distance_to(Vector2(c)) <= b.area_reach(u, best) + 0.0001 \
-				and (spot == null or Command.tiles(c, foe) < Command.tiles(spot, foe)):
+				and (spot == null or Command.tiles(c, anchor) < Command.tiles(spot, anchor)):
 			spot = c
-	if spot == null or not b.cast_at(u, best, spot):
+	if spot == null or not b.cast_at(u, best, spot, true, best_pick):
 		return false
-	log.append("%s raises %s at %s" % [u.name, best.name, spot])
+	log.append("%s raises %s at %s" % [u.name, best.name if best_pick == "" else "%s (%s)" % [best.name, best_pick], spot])
 	return true
 
 

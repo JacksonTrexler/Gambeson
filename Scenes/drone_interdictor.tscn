@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/astral.tres" id="2_astral"]
+[ext_resource type="Texture2D" path="res://Units/Droneinterdictor.png" id="3_droneinterdictor"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Skills/obstruct.tres" id="7_obstruct"]
+[ext_resource type="Resource" path="res://Skills/interdict.tres" id="8_interdict"]
+
+[sub_resource type="Resource" id="Bio_drone_interdictor"]
+script = ExtResource("4_bio")
+behaviour = &"stoic"
+appearance = "Construct"
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_obstruct"]
+script = ExtResource("6_slot")
+skill = ExtResource("7_obstruct")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_interdict"]
+script = ExtResource("6_slot")
+skill = ExtResource("8_interdict")
+rank = 2
+
+[node name="DroneInterdictor" instance=ExtResource("1_unit")]
+faction = ExtResource("2_astral")
+level = 6
+look = ExtResource("3_droneinterdictor")
+tags = Array[StringName]([&"construct", &"astral", &"drone", &"summon"])
+bio = SubResource("Bio_drone_interdictor")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike"), SubResource("Slot_obstruct"), SubResource("Slot_interdict")])
+max_hp = 28
+max_energy = 6
+strength = 14
+constitution = 16
+dexterity = 10
+nick = "Interdictor"

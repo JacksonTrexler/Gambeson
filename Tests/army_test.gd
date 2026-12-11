@@ -149,6 +149,33 @@ func test_bond_caps_loyalty() -> void:
 	ok(is_equal_approx(p.groomed(), 1.0 / kit.ranked()), "a Grooming Kit divides its pet's exhaustion by rank")
 
 
+# Mutual Respect: a keeper and pet that both take their planner's pick (Suggestion) in a turn earn a Bond, up to the skill's rank.
+func test_mutual_respect_bond() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(1, 1), v(3): Vector2i(3, 4)})
+	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 4))
+	p.keeper = v(1)
+	v(1).pet = p
+	sharp(v(1))
+	sharp(p)
+	v(1).learned.append(slot(load("res://Skills/mutual_respect.tres"), 2)); v(1).sync_bar()
+	b.partners._on_turn(nemes, lancin)
+	var s: Suggestion = b.partners._pick.get(v(1))
+	var sp: Suggestion = b.partners._pick.get(p)
+	ok(s != null and s.foe == v(3) and s.foe_skill != null and sp != null and sp.foe_skill != null, "each of the pair has a pick")
+	b.used.emit(v(1), s.foe_skill, v(3), 3)
+	ok(v(1).bond_points() == 0.0, "one of them taking its pick earns nothing yet")
+	sp = b.partners._pick.get(p)
+	b.used.emit(p, sp.foe_skill, v(3), 3)
+	ok(v(1).bond_points() == 1.0, "both in a turn earn a Bond (%s)" % v(1).bond_points())
+	for _i in 3:
+		b.used.emit(v(1), b.partners._pick[v(1)].foe_skill, v(3), 3)
+		b.used.emit(p, b.partners._pick[p].foe_skill, v(3), 3)
+	ok(v(1).bond_points() == 2.0, "up to the skill's rank (%s)" % v(1).bond_points())
+	v(1).learned.clear()
+	v(1).sync_bar()
+	ok(v(1).bond_points() == 0.0, "and it is held only while the skill is known")
+
+
 func test_partner_control() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(5, 3), v(3): Vector2i(1, 5)})
 	var p: Unit = b.summon(dragon, lancin, Vector2i(4, 3))

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/astral.tres" id="2_astral"]
+[ext_resource type="Texture2D" path="res://Units/Droneprobe.png" id="3_droneprobe"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/observe.tres" id="5_observe"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+
+[sub_resource type="Resource" id="Bio_drone_probe"]
+script = ExtResource("4_bio")
+behaviour = &"timid"
+appearance = "Construct"
+
+[sub_resource type="Resource" id="Slot_observe"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_observe")
+rank = 3
+
+[node name="DroneProbe" instance=ExtResource("1_unit")]
+faction = ExtResource("2_astral")
+level = 6
+look = ExtResource("3_droneprobe")
+tags = Array[StringName]([&"construct", &"astral", &"drone", &"summon"])
+bio = SubResource("Bio_drone_probe")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_observe")])
+max_hp = 14
+max_energy = 6
+wisdom = 14
+dexterity = 12
+intelligence = 12
+nick = "Probe"

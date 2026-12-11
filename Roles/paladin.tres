@@ -28,6 +28,7 @@
 [ext_resource type="Resource" path="res://Skills/final_act.tres" id="s_final_act"]
 [ext_resource type="Resource" path="res://Skills/gallantry.tres" id="s_gallantry"]
 [ext_resource type="Resource" path="res://Skills/inquisitor.tres" id="opt_inquisitor"]
+[ext_resource type="Resource" path="res://Skills/leader_among_men.tres" id="s_leader_among_men"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("6_slot")
@@ -36,6 +37,11 @@ skill = ExtResource("4_strike")
 [sub_resource type="Resource" id="Branch_coordinate"]
 script = ExtResource("7_branch")
 skill = ExtResource("s_coordinate")
+
+[sub_resource type="Resource" id="Branch_leader_among_men"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_leader_among_men")
+after = Array[ExtResource("20_skill")]([ExtResource("s_coordinate")])
 
 [sub_resource type="Resource" id="Branch_final_act"]
 script = ExtResource("7_branch")
@@ -51,7 +57,7 @@ after = Array[ExtResource("20_skill")]([ExtResource("s_coordinate")])
 script = ExtResource("6_root")
 name = "Idealism: Chivalry"
 tag = &"specialist"
-branches = Array[ExtResource("7_branch")]([SubResource("Branch_coordinate"), SubResource("Branch_final_act"), SubResource("Branch_gallantry")])
+branches = Array[ExtResource("7_branch")]([SubResource("Branch_coordinate"), SubResource("Branch_leader_among_men"), SubResource("Branch_final_act"), SubResource("Branch_gallantry")])
 
 [sub_resource type="Resource" id="Choice_Prowess"]
 script = ExtResource("c_choice")

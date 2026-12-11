@@ -237,6 +237,7 @@ var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait 
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
 var anxiety := Anxiety.new(self)  # what didn't work unsettles (Scripts/Anxiety.gd)
+var resolved := Resolve.new(self)  # its mirror: stacks of Resolve (Scripts/Resolve.gd)
 var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
 var partners := Partners.new(self)  # a Ranger's partner may go its own way each turn (Scripts/Partners.gd)
 var ranks := Ranks.new()  # each side's units by HP, physical and magical Defense, lowest first (Scripts/Ranks.gd: AI._herd_plan())
@@ -633,6 +634,7 @@ func _listen(u: Unit) -> void:
 	u.deferring.connect(_on_deferring)
 	u.falling.connect(_on_falling)
 	u.taking_hit.connect(_on_taking_hit)
+	u.taking_hit.connect(anxiety.on_hit)  # after _on_taking_hit: the blow is what is left once passives have had their say
 	if u.has_tag(&"stacking"):
 		u.hp_changed.connect(_on_stack_hp.bind(u))
 	u.paid.connect(_on_paid)
@@ -646,6 +648,7 @@ func _listen(u: Unit) -> void:
 	u.slaying.connect(_on_slaying)
 	u.endurance = u.endurance_max()  # Recovery Endurance, fresh each battle (RecoveryEndurance)
 	u.wrongs.clear()  # grudges are this fight's (AI._grudge())
+	resolved.begin(u)  # and its Resolve
 	u.harmed = 0  # and so is a flippant unit's patience (Unit.temper())
 	u.turns_lived = 0  # and an opportunist's age (Bio.boldness())
 	issue(u)
@@ -2189,6 +2192,7 @@ func _settle_wear() -> void:
 				h.wearing(self, w.caster, x.rank, w)
 				if w.uses < kept - 0.0001:
 					passive(w.caster, x.skill, 0, &"exhaustion")
+		w.uses *= resolved.kept(w)  # Resolve eases what a skill in service of an order or a pro-social target adds
 		w.caster.exhaustion.relieve(w.gain - w.uses, w.skill)
 
 

@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://Skills/strike.tres" id="15_strike"]
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="16_bio"]
 [ext_resource type="Resource" path="res://Factions/astral.tres" id="17_faction"]
+[ext_resource type="Resource" path="res://Skills/request.tres" id="18_request"]
 
 [sub_resource type="Resource" id="Bio_princess"]
 script = ExtResource("16_bio")
@@ -48,6 +49,10 @@ script = ExtResource("9_slot")
 skill = ExtResource("7_persona")
 rank = 3
 
+[sub_resource type="Resource" id="Slot_request"]
+script = ExtResource("9_slot")
+skill = ExtResource("18_request")
+
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("9_slot")
 skill = ExtResource("15_strike")
@@ -70,7 +75,7 @@ level = 18
 faction = ExtResource("17_faction")
 bio = SubResource("Bio_princess")
 innate = Array[ExtResource("9_slot")]([SubResource("Slot_strike")])
-learned = Array[ExtResource("9_slot")]([SubResource("Slot_powerful"), SubResource("Slot_pi"), SubResource("Slot_metea"), SubResource("Slot_smite"), SubResource("Slot_persona")])
+learned = Array[ExtResource("9_slot")]([SubResource("Slot_powerful"), SubResource("Slot_pi"), SubResource("Slot_metea"), SubResource("Slot_smite"), SubResource("Slot_persona"), SubResource("Slot_request")])
 max_hp = 60
 max_energy = 20
 weapon = ExtResource("8_starblade")

@@ -3720,7 +3720,7 @@ func bond_points() -> float:
 	for x: Slot in slots:
 		if x.rank > 0 and &"bond" in x.skill.tags and (not x.skill.passive or (x.on and equipped(x.skill))):
 			n += x.rank
-	return n
+	return n + minf(float(get_meta(&"bond_earned", 0.0)), stat(&"respect"))  # what Mutual Respect earned (Partners), held while it is known
 
 
 # Whether it spends from r now: unless the passive that gives it, or stands in for Energy with it

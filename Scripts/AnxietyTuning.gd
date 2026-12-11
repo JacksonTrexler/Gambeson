@@ -8,6 +8,7 @@ extends Resource
 @export_group("Trigger")
 @export var wide_margin := 5  # an attack that missed by this many or more (a defense it couldn't hope to beat) unsettles its attacker; an immune foe (a hit that did nothing) always does
 @export var heal_fails := true  # a support spell that restores nothing to a wounded ally unsettles its caster
+@export var partner_hit := 0.3  # a keeper or pet that takes this share of its max HP in one blow tests the other's composure (Anxiety.on_hit(); the user, 2026-12-10: partners get anxious when their partner takes high damage; 0: never). Mutual Respect spares them
 @export_group("The check (cha, wis and wellbeing)")
 @export var difficulty := &"standard"  # the Difficulty rung of the first check; three members ease it
 @export var per_check := 0.5  # the check's rank grows this much for each check the unit has had to make
@@ -34,6 +35,12 @@ extends Resource
 @export var doom_difficulty := &"unfair"  # the Difficulty rung of the save each unit near it makes ("very difficult")
 @export var doom_check: StringName = &"wisdom"  # the save's stat, or a hybrid word (Hybrid: vibe, mindfulness)
 @export var doom_worth := 1.0  # what the AI counts a point of unease worth, in HP (a foe's a gain, its own side's a cost)
+@export_group("Resolve (the mirror of unease: Resolve.gd)")
+@export var resolve_cap := 8  # the most stacks of Resolve a unit holds
+@export var pro_per_stack := 0.1  # the share a pro-social weight (order, helpful, loyal...) grows by for each stack (Resolve.boost)
+@export var pro_most := 2.0  # ...at most x this
+@export var ease_per_stack := 0.1  # the share of its wear a skill used in service of an order or a pro-social target sheds per stack (Resolve.easing)
+@export var ease_most := 0.5  # ...at most this share
 @export_group("Show")
 @export var jitter := 1.0  # pixels a unit shakes by, per point of unease (HUD emote)
 @export var squiggles := 2  # radial squiggles at the first point of unease, one more for each further point

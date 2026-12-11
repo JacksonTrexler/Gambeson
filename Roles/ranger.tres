@@ -40,6 +40,7 @@
 [ext_resource type="Resource" path="res://Skills/heel.tres" id="s_heel"]
 [ext_resource type="Resource" path="res://Skills/sic.tres" id="s_sic"]
 [ext_resource type="Resource" path="res://Skills/stay.tres" id="s_stay"]
+[ext_resource type="Resource" path="res://Skills/mutual_respect.tres" id="s_mutual_respect"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -141,6 +142,11 @@ script = ExtResource("8_branch")
 skill = ExtResource("s_field_training")
 after = Array[ExtResource("5_skill")]([ExtResource("s_field_experience")])
 
+[sub_resource type="Resource" id="Branch_mutual_respect"]
+script = ExtResource("8_branch")
+skill = ExtResource("s_mutual_respect")
+after = Array[ExtResource("5_skill")]([ExtResource("s_field_training")])
+
 [sub_resource type="Resource" id="Branch_wildcaller"]
 script = ExtResource("8_branch")
 skill = ExtResource("s_wildcaller")
@@ -150,7 +156,7 @@ needs = 1
 script = ExtResource("7_root")
 name = "Forester"
 tag = &"specialist"
-branches = Array[ExtResource("8_branch")]([SubResource("B_first_aid"), SubResource("B_field_experience"), SubResource("Branch_pet"), SubResource("Branch_heel"), SubResource("Branch_stay"), SubResource("Branch_sic"), SubResource("Branch_field_training"), SubResource("Branch_wildcaller")])
+branches = Array[ExtResource("8_branch")]([SubResource("B_first_aid"), SubResource("B_field_experience"), SubResource("Branch_pet"), SubResource("Branch_heel"), SubResource("Branch_stay"), SubResource("Branch_sic"), SubResource("Branch_field_training"), SubResource("Branch_mutual_respect"), SubResource("Branch_wildcaller")])
 
 [sub_resource type="Resource" id="Choice_Nature"]
 script = ExtResource("6_choice")

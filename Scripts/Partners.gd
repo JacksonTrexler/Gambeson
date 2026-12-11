@@ -14,12 +14,15 @@ static var DISTURBED: Effect:
 var battle: Battle
 var rng := RandomNumberGenerator.new()
 var _seeded := false
+var _pick: Dictionary[Unit, Suggestion] = {}  # a Mutual Respect pair's units' own planner pick (Suggestion), made before they act
+var _followed: Dictionary[Unit, int] = {}  # unit -> the turns_begun it last took its pick in
 
 
 func _init(b: Battle) -> void:
 	battle = b
 	b.turn_changed.connect(_on_turn)
 	b.used.connect(_on_used)
+	b.traveled.connect(_on_traveled)
 
 
 # Whether u is a partner: kept by a living keeper (still its pet) and stronger than it by PartnerTuning.over.
@@ -90,11 +93,55 @@ func _devote(u: Unit) -> void:
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	var s: Suggestion = _pick.get(caster)
+	if s != null and at is Unit and ((skill.hostile and at == s.foe and skill == s.foe_skill) or (not skill.hostile and at == s.friend and skill == s.friend_skill)):
+		_followed_pick(caster)
+	else:
+		_refresh(caster)
 	if at is Unit and dealt > 0 and skill.attacks() and not Faction.friends(caster.faction, at.faction):
 		caster.landed_turn = caster.turns_taken  # a Friendship Disc's pet_ap reads it the turn after
 
 
+# Mutual Respect (the user, 2026-12-10): Bond is earned each time a keeper and its pet both take their preferred action (their planner's top
+# choice, Suggestion) in a side's turn, up to the skill's rank (Unit.bond_points()). Whichever of the two holds the skill earns it.
+func _pair(u: Unit) -> Unit:
+	var m := u.mate()
+	return m if m != null and (u.stat(&"respect") > 0.0 or m.stat(&"respect") > 0.0) else null
+
+
+# u's pick as the field stands (a free look: Suggestion.make() spends no guesses), for a unit of a Mutual Respect pair; else none.
+func _refresh(u: Unit) -> void:
+	_pick.erase(u)
+	if battle.phase == Battle.Phase.TURNS and u.is_alive() and _pair(u) != null:
+		_pick[u] = Suggestion.make(battle, u)
+
+
+func _on_traveled(u: Unit, _from: Vector2i, path: Array[Vector2i]) -> void:
+	var s: Suggestion = _pick.get(u)
+	if s != null and not path.is_empty() and s.tile != null and path[-1] == s.tile:
+		_followed_pick(u)
+	else:
+		_refresh(u)
+
+
+# u took what it preferred; if its mate did already this turn, the pair earns Bond. Both then look again at the field as it is.
+func _followed_pick(u: Unit) -> void:
+	var m := _pair(u)
+	_followed[u] = battle.turns_begun
+	if m != null and _followed.get(m, -1) == battle.turns_begun:
+		_followed.erase(u)
+		_followed.erase(m)
+		var holder := u if u.stat(&"respect") > 0.0 else m
+		var cap := holder.stat(&"respect")
+		holder.set_meta(&"bond_earned", minf(float(holder.get_meta(&"bond_earned", 0.0)) + PartnerTuning.current().respect_gain, cap))
+	_refresh(u)
+	if m != null:
+		_refresh(m)
+
+
 func _on_turn(_was: Faction, now: Faction) -> void:
+	for u in battle.members(now):
+		_refresh(u)
 	if not _seeded:
 		_seeded = true
 		rng.seed = hash([battle.rng.seed, &"partners"])  # its own stream: a pet does not shift the battle's dice

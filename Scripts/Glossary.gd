@@ -239,6 +239,8 @@ const TERMS := {
 	&"evil": ["Evil", &"target", "Of the dark casters (the warlock, the dark mage and wizard, the dark priest): a unit, a tree or a spell that is theirs. Evil spells and what reads them find the dark casters by this tag."],
 	&"friendly_fire": ["Friendly Fire", &"target", "It lands on everyone in its reach, its caster's allies and its caster too, not only its foes."],
 	&"dangerous": ["Dangerous", &"target", "Hazardous to be near: a unit or a skill that can harm or unsettle everyone around it, its own side too, so its holder is given room."],
+
+	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
