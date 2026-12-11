@@ -70,7 +70,7 @@ func note(u: Unit) -> bool:
 		rng.seed = hash([battle.rng.seed, &"anxiety"])
 	var won := rng.randf() < Battle.odds(u, &"", null, dc(u), {role = &"defensive", kind = Check.Kind.SAVE, bonus = composure(u)})
 	u.unease_checks += 1
-	if not won:
+	if not won and not battle.resolved.convert(u):  # Resolute: no unease, a stack of Resolve in its place
 		u.unease = minf(u.unease + t.gain, t.cap)
 		battle.anxious.emit(u, u.unease)
 	return won
@@ -78,10 +78,19 @@ func note(u: Unit) -> bool:
 
 # u is unsettled by `amount` unease with no check made (an order it did not want: Marshal), up to the cap.
 func unsettle(u: Unit, amount: float) -> void:
-	if not u.is_alive() or amount <= 0.0:
+	if not u.is_alive() or amount <= 0.0 or battle.resolved.convert(u):
 		return
 	u.unease = minf(u.unease + amount, AnxietyTuning.current().cap)
 	battle.anxious.emit(u, u.unease)
+
+
+# u is hit (Unit.taking_hit): a blow of partner_hit of its max HP or more tests the composure of its mate, its keeper or its pet - unless either has Mutual Respect.
+func on_hit(u: Unit, blow: Dictionary) -> void:
+	var t := AnxietyTuning.current()
+	var m := u.mate()
+	if m == null or t.partner_hit <= 0.0 or blow.damage < t.partner_hit * u.max_hp or u.stat(&"respect") > 0.0 or m.stat(&"respect") > 0.0:
+		return
+	note(m)
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:

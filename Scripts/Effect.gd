@@ -269,6 +269,15 @@ extends Resource
 # (Heavy-duty Grooming Kit: its rank; Unit.groomed())
 # pet_ap: dex AP its kept unit gets on its first turn, and as a turn opens after it landed an
 # attack on a foe the turn before (Friendship Disc; Unit._pools())
+# resolve: stacks of Resolve a unit carries (Effects/resolve.tres, Resolve): pro-social weights
+# grow and service wear eases with each (Social.weigh(), Battle._settle_wear())
+# resolute: ranks of Resolute: it is never organically anxious (Anxiety), and up to this many
+# times a battle what would stack unease stacks Resolve instead (Resolve.convert())
+# leader: ranks of Leader Among Men: allies within this many tiles share the Resolve it gains,
+# each up to this minus its distance (Resolve.gain())
+# respect: ranks of Mutual Respect: a keeper and its pet are not stressed by each other's hurts
+# (Anxiety.on_hit()), and earn up to this much Bond by following their planner's pick together
+# (Partners)
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -279,7 +288,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"chant", "breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
@@ -587,6 +596,14 @@ func value(rank := 1) -> String:
 		return "its pet within %s tile%s sets its own temper aside to coordinate: goes for whom it strikes, else follows closely, right after it - Following Closely, %s more movement and the dex AP to walk it, lost once ordered or apart" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s", Skill.num(x)]
 	elif stat == "evaluates":
 		return "sees the rolls of allies using active skills within %s tile%s, its own too" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+	elif stat == "resolve":
+		return "%s stack%s of Resolve: order and pro-social weights grow, and skills used in service of an order or an ally cost less exhaustion" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+	elif stat == "resolute":
+		return "never anxious from what would unsettle it: up to %s time%s a battle that stacks Resolve instead" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+	elif stat == "leader":
+		return "allies within %s tile%s share the Resolve it gains, each up to %s less its distance" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s", Skill.num(x)]
+	elif stat == "respect":
+		return "its pet (or keeper) is not anxious when it is hurt, nor it when they are; both taking their preferred action earns up to %s Bond" % Skill.num(x)
 	elif stat == "rest_move":
 		return "walks up to %s tile%s a turn and still rests (rest skills stay open)" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
 	elif stat == "prep_use" and not tags.is_empty() and tags[0] in Prep.USES:

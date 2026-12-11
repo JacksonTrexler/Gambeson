@@ -33,12 +33,12 @@ static func factor(u: Unit, temper: StringName) -> float:
 
 
 # v, a weight of `temper`, as u weighs it: by its emotional intelligence (factor()), and a pro-social one (a good behaviour) shrinks with its
-# unease too (Anxiety.damp: F184, F210). The one hook for every temper's number (AI, Partners, Bio.modifier()).
+# unease too (Anxiety.damp: F184, F210) and grows with its Resolve (Resolve.boost: its mirror). The one hook for every temper's number (AI, Partners, Bio.modifier()).
 static func weigh(u: Unit, temper: StringName, v: float) -> float:
 	if u == null:
 		return v
 	v *= factor(u, temper)
-	return Anxiety.damp(u, v) if tagged(temper, &"pro_social") else v
+	return Anxiety.damp(u, v) * Resolve.boost(u) if tagged(temper, &"pro_social") else v
 
 
 # How well u expects things to go where it stands (0..1, its planner's read: Anticipation.danger()); 1 for a unit that plans nothing.

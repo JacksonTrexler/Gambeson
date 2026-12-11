@@ -12,10 +12,16 @@
 [ext_resource type="Resource" path="res://Skills/snapping_turtle.tres" id="s_snapping_turtle"]
 [ext_resource type="Resource" path="res://Skills/power_armor.tres" id="s_power_armor"]
 [ext_resource type="Resource" path="res://Skills/scrap_plating.tres" id="s_scrap_plating"]
+[ext_resource type="Resource" path="res://Skills/resolute.tres" id="s_resolute"]
 
 [sub_resource type="Resource" id="Branch_shields_up"]
 script = ExtResource("branch")
 skill = ExtResource("s_shields_up")
+
+[sub_resource type="Resource" id="Branch_resolute"]
+script = ExtResource("branch")
+skill = ExtResource("s_resolute")
+after = Array[ExtResource("skill")]([ExtResource("s_shields_up")])
 
 [sub_resource type="Resource" id="Branch_obstruct"]
 script = ExtResource("branch")
@@ -61,4 +67,4 @@ needs = 3
 script = ExtResource("root")
 name = "Protector"
 tag = &"martial"
-branches = Array[ExtResource("branch")]([SubResource("Branch_shields_up"), SubResource("Branch_obstruct"), SubResource("Branch_interdict"), SubResource("Branch_turtle_tactics"), SubResource("Branch_scrap_plating"), SubResource("Branch_interject"), SubResource("Branch_snapping_turtle"), SubResource("Branch_power_armor"), SubResource("Branch_martial_slot")])
+branches = Array[ExtResource("branch")]([SubResource("Branch_shields_up"), SubResource("Branch_resolute"), SubResource("Branch_obstruct"), SubResource("Branch_interdict"), SubResource("Branch_turtle_tactics"), SubResource("Branch_scrap_plating"), SubResource("Branch_interject"), SubResource("Branch_snapping_turtle"), SubResource("Branch_power_armor"), SubResource("Branch_martial_slot")])

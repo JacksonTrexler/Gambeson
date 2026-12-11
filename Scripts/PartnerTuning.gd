@@ -24,6 +24,7 @@ extends Resource
 @export var bond_per_rank := 1.0  # ...and one more for each this much of its keeper and its own Bond
 @export var bond_weight := 0.5  # a loyalty rank above the first adds this to how much loyalty counts for (its temper's control bonus x(1 + this per rank above 1), a loyal healer's PARTY regard)
 @export var bond_check := 1.0  # each point of Bond adds this to the pair's defensive wisdom checks, and to perceiving what passes between them
+@export var respect_gain := 1.0  # Bond a keeper and its pet earn (Mutual Respect, up to its rank) each time both follow their own planner's pick (Partners.respect, Suggestion) in a side's turn
 @export var turns := 1  # how long it goes its own way (Disturbed, its own turns)
 
 static var _current: PartnerTuning
