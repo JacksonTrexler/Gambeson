@@ -24,6 +24,7 @@ extends Resource
 @export var panic_floor := 1.0  # a unit panics above the higher of its wis and con mods, but never below this much unease (a dull unit would otherwise panic at the first twinge)
 @export var panic_calm := 1.0  # extra unease a panicked unit sheds as its side's turn begins (it is resting), on top of calm
 @export var dread_gain := 1.0  # unease Dread stirs in its caster per rank (Behaviours/dread.gd)
+@export var panic_worth := -4.0  # what a unit counts its own panic attack (the rest-lock) worth, in HP, as a one-off, unless a skill of its own values it otherwise (Valuation; Dread's foresee, Catharsis)
 @export_group("What it costs")
 @export var int_per_unease := 0.5  # points off its intelligence mod for each point of unease (floored: Unit.mod); depth follows from it
 @export var int_cap := 4  # ...at most this many
@@ -39,7 +40,7 @@ extends Resource
 @export_group("Doom (an evil spell: Behaviours/doom.gd)")
 @export var doom_difficulty := &"unfair"  # the Difficulty rung of the save each unit near it makes ("very difficult")
 @export var doom_check: StringName = &"wisdom"  # the save's stat, or a hybrid word (Hybrid: vibe, mindfulness)
-@export var doom_worth := 1.0  # what the AI counts a point of unease worth, in HP (a foe's a gain, its own side's a cost)
+@export var doom_worth := 1.0  # what the AI counts a point of unease worth, in HP (a foe's a gain, its own side's a cost: the default of Valuation.price(), which Torment, Catharsis and Resolute re-price for their holder)
 @export_group("Resolve (the mirror of unease: Resolve.gd)")
 @export var resolve_cap := 8  # the most stacks of Resolve a unit holds
 @export var pro_per_stack := 0.1  # the share a pro-social weight (order, helpful, loyal...) grows by for each stack (Resolve.boost)

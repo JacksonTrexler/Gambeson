@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillRoot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="1_skillroot"]
+[ext_resource type="Script" path="res://Scripts/Branch.gd" id="2_branch"]
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="5_skill"]
+[ext_resource type="Resource" path="res://Skills/dread.tres" id="s_dread"]
+[ext_resource type="Resource" path="res://Skills/doom.tres" id="s_doom"]
+[ext_resource type="Resource" path="res://Skills/torment.tres" id="s_torment"]
+[ext_resource type="Resource" path="res://Skills/catharsis.tres" id="s_catharsis"]
+
+[sub_resource type="Resource" id="Branch_doom"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_doom")
+after = Array[ExtResource("5_skill")]([ExtResource("s_dread")])
+
+[sub_resource type="Resource" id="Branch_torment"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_torment")
+after = Array[ExtResource("5_skill")]([ExtResource("s_dread")])
+
+[sub_resource type="Resource" id="Branch_catharsis"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_catharsis")
+after = Array[ExtResource("5_skill")]([ExtResource("s_torment")])
+
+[resource]
+script = ExtResource("1_skillroot")
+name = "Dark"
+tag = &"magical"
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_doom"), SubResource("Branch_torment"), SubResource("Branch_catharsis")])

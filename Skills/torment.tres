@@ -11,10 +11,18 @@ per_stat = "unease"
 per = 1
 per_rank = true
 
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = "values"
+amount = 1.5
+tags = Array[StringName]([&"unease"])
+per_rank = true
+
+
 [resource]
 script = ExtResource("1_skill")
 name = "Torment"
 ai = true
 passive = true
 tags = Array[StringName]([&"magical", &"dark", &"evil", &"wis"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

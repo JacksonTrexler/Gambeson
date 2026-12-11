@@ -243,6 +243,8 @@ const TERMS := {
 	&"dangerous": ["Dangerous", &"target", "Hazardous to be near: a unit or a skill that can harm or unsettle everyone around it, its own side too, so its holder is given room."],
 
 	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
+	&"unease": ["Unease", &"target", "What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning."],
+	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
