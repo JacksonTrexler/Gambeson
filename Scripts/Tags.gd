@@ -230,6 +230,8 @@ const COLOR := {
 	&"stacking": Color("#b08a4a"),
 	&"aficionado": Color("#8aa0d8"),
 	&"tome": Color("#b58a5a"),
+	&"evil": Color("#8a3f6e"),
+	&"friendly_fire": Color("#d98a4a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

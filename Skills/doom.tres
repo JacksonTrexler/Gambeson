@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/doom.gd" id="b_doom"]
+
+[sub_resource type="Resource" id="Behaviour_doom"]
+script = ExtResource("b_doom")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Doom"
+tags = Array[StringName]([&"evil", &"dark", &"magical", &"wis", &"friendly_fire", &"dangerous", &"blurry"])
+costs = "high ap, high cost"
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_doom")])
+self_only = true
+hostile = false
+rolls = false
+max_rank = 5

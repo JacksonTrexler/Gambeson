@@ -30,6 +30,10 @@ extends Resource
 @export var tired_weight := 0.5  # the mod each point of exhaustion (Exhaustion.total) takes
 @export var debuff_weight := 1.0  # the mod each rank of debuff on it takes
 @export var well_cap := 5  # wellbeing's mod, held within plus or minus this
+@export_group("Doom (an evil spell: Behaviours/doom.gd)")
+@export var doom_difficulty := &"unfair"  # the Difficulty rung of the save each unit near it makes ("very difficult")
+@export var doom_check: StringName = &"wisdom"  # the save's stat, or a hybrid word (Hybrid: vibe, mindfulness)
+@export var doom_worth := 1.0  # what the AI counts a point of unease worth, in HP (a foe's a gain, its own side's a cost)
 @export_group("Show")
 @export var jitter := 1.0  # pixels a unit shakes by, per point of unease (HUD emote)
 @export var squiggles := 2  # radial squiggles at the first point of unease, one more for each further point
