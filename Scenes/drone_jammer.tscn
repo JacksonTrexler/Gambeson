@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/astral.tres" id="2_astral"]
+[ext_resource type="Texture2D" path="res://Units/Dronejammer.png" id="3_dronejammer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/jam.tres" id="5_jam"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+
+[sub_resource type="Resource" id="Bio_drone_jammer"]
+script = ExtResource("4_bio")
+behaviour = &"aggressive"
+appearance = "Construct"
+
+[sub_resource type="Resource" id="Slot_jam"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_jam")
+rank = 3
+
+[node name="DroneJammer" instance=ExtResource("1_unit")]
+faction = ExtResource("2_astral")
+level = 6
+look = ExtResource("3_dronejammer")
+tags = Array[StringName]([&"construct", &"astral", &"drone", &"summon"])
+bio = SubResource("Bio_drone_jammer")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_jam")])
+max_hp = 16
+max_energy = 8
+dexterity = 14
+strength = 10
+wisdom = 10
+nick = "Jammer"

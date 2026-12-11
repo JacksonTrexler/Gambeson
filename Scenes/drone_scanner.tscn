@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/astral.tres" id="2_astral"]
+[ext_resource type="Texture2D" path="res://Units/Dronescanner.png" id="3_dronescanner"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/evaluator.tres" id="5_evaluator"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Skills/inquisitor.tres" id="7_inquisitor"]
+[ext_resource type="Resource" path="res://Skills/read_the_room.tres" id="8_read_the_room"]
+[ext_resource type="Resource" path="res://Skills/perceptive.tres" id="9_perceptive"]
+
+[sub_resource type="Resource" id="Bio_drone_scanner"]
+script = ExtResource("4_bio")
+behaviour = &"timid"
+appearance = "Construct"
+
+[sub_resource type="Resource" id="Slot_evaluator"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_evaluator")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_inquisitor"]
+script = ExtResource("6_slot")
+skill = ExtResource("7_inquisitor")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_read_the_room"]
+script = ExtResource("6_slot")
+skill = ExtResource("8_read_the_room")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_perceptive"]
+script = ExtResource("6_slot")
+skill = ExtResource("9_perceptive")
+rank = 3
+
+[node name="DroneScanner" instance=ExtResource("1_unit")]
+faction = ExtResource("2_astral")
+level = 6
+look = ExtResource("3_dronescanner")
+tags = Array[StringName]([&"construct", &"astral", &"drone", &"summon"])
+bio = SubResource("Bio_drone_scanner")
+innate = Array[ExtResource("6_slot")]([SubResource("Slot_perceptive")])
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_evaluator"), SubResource("Slot_inquisitor"), SubResource("Slot_read_the_room")])
+max_hp = 12
+max_energy = 6
+wisdom = 16
+intelligence = 14
+dexterity = 10
+nick = "Scanner"

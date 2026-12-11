@@ -222,6 +222,13 @@ func rebate(_c: Cast) -> Vector2:
 	return Vector2.ZERO
 
 
+# What the AI counts each of its choices() (by label; none: the cast has none to pick) worth in the situation `now` (Situation.read()), in HP,
+# net of anything already out that does the job (a Request at its limit): the best of them is the cast's worth, in place of its bodies at
+# AI.BODY each (AI._summon()), and the AI casts it with that choice. Pure.
+func worth(_c: Cast, _now: Dictionary) -> Dictionary[String, float]:
+	return {}
+
+
 # How many bodies its cast `c` adds to its caster's side (a summon: Skeleton's two a rank), for the AI to price. Pure.
 func bodies(_c: Cast) -> int:
 	return 0

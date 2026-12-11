@@ -1,7 +1,7 @@
 class_name Tags
 
 # Child tags also count as their parent: a slash is a physical hit.
-const PARENT := {&"evade": &"evadable", &"very_rare": &"epic", &"slash": &"physical", &"pierce": &"physical", &"blunt": &"physical", &"foundation": &"pillar"}
+const PARENT := {&"drone": &"summon", &"evade": &"evadable", &"very_rare": &"epic", &"slash": &"physical", &"pierce": &"physical", &"blunt": &"physical", &"foundation": &"pillar"}
 
 # enchanted and honed: each gives rank +1 to the item or skill carrying it (Item.ranked(), Unit.rank()), and
 # never both (mechanic.py check, Tests/items_test.gd). Only enchanted is what Pray, Smite and the rest ask

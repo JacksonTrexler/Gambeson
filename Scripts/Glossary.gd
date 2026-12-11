@@ -236,6 +236,7 @@ const TERMS := {
 	&"stacking": ["Stacking ??", &"condition", "Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack."],
 	&"aficionado": ["Aficionado", &"check", "Familiar with a subject: it knows what the tagged units and things usually do, which adds to its investigation and size-up checks on them, and what skills and stats they have. The subject is the tag on the skill's effects; the skill carries this tag."],
 	&"tome": ["Tome", &"target", "A book that lends its skill to whoever wields or wears it, at its rank, with no slot and no learning: a Skill Tome."],
+	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
