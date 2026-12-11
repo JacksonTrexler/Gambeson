@@ -5,7 +5,7 @@ User: Mutual Respect (ranger/tamer): +1 Bond each time Ranger and companion take
 ## Built
 - `Scripts/Resolve.gd` (Battle.resolved; name `resolve` is Battle's own func): Effects/resolve.tres (stat `resolve`, rank = stacks, lasting for the battle; `begin(u)` clears at join). `boost(u)` (pro-social weight x), `easing(u)`/`kept(w)` (wear share kept when `serves(w)`: a command skill, a non-hostile skill on an ally, or the target its leader is after), `gain(u,n)` (+ Leader share), `convert(u)` (Resolute).
 - Effect stats (mechanic.py): `resolve`, `resolute`, `leader`, `respect`; Effect.describe lines.
-- Skills (skill.py, --human): Mutual Respect (Ranger Forester root after Field Training), Resolute (Trees/protector after Shields Up), Leader Among Men (Paladin Idealism: Chivalry after Coordinate). Passives, data only.
+- Skills (skill.py, --human; Leader Among Men needs Coordinate first): Mutual Respect (Ranger Forester root after Field Training), Resolute (Trees/protector after Shields Up), Leader Among Men (Paladin Idealism: Chivalry after Coordinate). Passives, data only.
 - Anxiety: `note()` fail and `unsettle()` go through `Resolve.convert` first; `on_hit` (Unit.taking_hit, connected after Battle's) tests the mate when a blow >= partner_hit (0.3) of max HP, spared if either has `respect`.
 - Social.weigh: pro_social x Resolve.boost. Battle._settle_wear: uses x resolved.kept(w).
 - Partners: per pair with Mutual Respect, Suggestion pick refreshed at turn start and after each action (`_pick`); a used/traveled that matches (target+skill, or tile) marks it; both in a turn earn `respect_gain` (1) Bond into meta `bond_earned` of the holder, capped at its respect rank, read by Unit.bond_points() while respect is known.

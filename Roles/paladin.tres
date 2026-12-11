@@ -41,6 +41,7 @@ skill = ExtResource("s_coordinate")
 [sub_resource type="Resource" id="Branch_leader_among_men"]
 script = ExtResource("7_branch")
 skill = ExtResource("s_leader_among_men")
+after = Array[ExtResource("20_skill")]([ExtResource("s_coordinate")])
 
 [sub_resource type="Resource" id="Branch_final_act"]
 script = ExtResource("7_branch")
