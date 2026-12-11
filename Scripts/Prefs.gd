@@ -12,6 +12,8 @@ static func get_pref(key: String, default: Variant) -> Variant:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) != OK:
 		return default
+	if not cfg.has_section_key("settings", key):
+		return default
 	return cfg.get_value("settings", key, default)
 
 

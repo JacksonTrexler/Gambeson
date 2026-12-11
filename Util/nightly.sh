@@ -1,0 +1,47 @@
+#!/bin/zsh
+# The Mac's night shift (Util/NIGHTLY.md): meta sim, 30-seed soak, busy_fight timing (with the stats per-event line), then one
+# report.html. Niced, under a total cap, into reports/nightly/<date>/ (gitignored). Commits nothing: Tuning/meta.json is
+# rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40).
+cd "${0:A:h}/.." || exit 1
+CAP=$(( ${NIGHTLY_CAP_MIN:-75} * 60 ))
+GODOT=${GODOT:-godot}
+DAY=$(date +%F)
+OUT="reports/nightly/$DAY"
+mkdir -p "$OUT"
+START=$SECONDS
+SUM="$OUT/summary.md"
+echo "# Nightly $DAY (cap $((CAP/60)) min)" > "$SUM"
+
+# step NAME LOGFILE cmd...: runs niced, killed when the total cap is spent; records status and seconds
+step() {
+	local name=$1 log=$2; shift 2
+	local left=$(( CAP - (SECONDS - START) ))
+	if (( left <= 0 )); then echo "- $name: skipped (cap spent)" >> "$SUM"; return; fi
+	local t0=$SECONDS
+	nice -n ${NIGHTLY_NICE:-15} caffeinate -is "$@" > "$OUT/$log" 2>&1 &
+	local pid=$! state=done
+	while kill -0 $pid 2>/dev/null; do
+		if (( SECONDS - t0 >= left )); then
+			pkill -TERM -P $pid 2>/dev/null; kill -TERM $pid 2>/dev/null; sleep 2
+			pkill -KILL -P $pid 2>/dev/null; kill -KILL $pid 2>/dev/null; state="KILLED at cap"; break
+		fi
+		sleep 5
+	done
+	wait $pid 2>/dev/null; local rc=$?
+	echo "- $name: $state in $((SECONDS - t0)) s, exit $rc, log $log" >> "$SUM"
+}
+
+step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd -- n=${META_N:-40}
+step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
+step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
+
+{
+	echo; echo "## Results"
+	grep -E "checks, .* failed|FAIL" "$OUT/soak.log" | tail -5
+	grep -E "^STATS|OUTCOME|budget" "$OUT/busy_fight.log" | tail -12
+	grep -iE "spread|win" "$OUT/meta.log" | tail -6
+	echo; echo "meta.json: \`git diff --stat Tuning/meta.json\` (not committed)"
+} >> "$SUM"
+grep -E "^STATS|OUTCOME" "$OUT/busy_fight.log" > "$OUT/timing.txt"
+python3 Util/stats_report.py --out "$OUT" --timing "$OUT/timing.txt" >> "$SUM" 2>&1
+echo "Total $((SECONDS - START)) s. Report: $OUT/report.html" >> "$SUM"

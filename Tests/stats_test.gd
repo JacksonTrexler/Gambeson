@@ -164,3 +164,14 @@ func test_meta_view() -> void:
 	var text := StatsView.lines({games = 30, rows = t})
 	ok("fighter 70%" in text and "strike 30" in text, "the view lists the top numbers (%s)" % text)
 	ok(StatsView.lines({games = 0, rows = {}}).ends_with("nothing yet"), "an empty store says so")
+
+
+# Util/stats_report.py turns a bucket into one static report.html with Chart.js (the nightly report, Util/NIGHTLY.md).
+func test_report_html() -> void:
+	var out := ProjectSettings.globalize_path("user://stats_report_test")
+	var o := []
+	var code := OS.execute("python3", ["-I", ProjectSettings.globalize_path("res://Util/stats_report.py"), "--out", out, "--meta", ProjectSettings.globalize_path("res://Tests/fixtures/stats_fixture.json"), "--stats-dir", out + "/none"], o)
+	ok(code == 0, "stats_report.py ran: %s" % str(o))
+	var f := FileAccess.open(out + "/report.html", FileAccess.READ)
+	var text := f.get_as_text() if f else ""
+	ok("chart.umd.min.js" in text and "wr_skill" in text and "fighter" in text and "Survivability" in text, "report.html has Chart.js and the fixture's rows")

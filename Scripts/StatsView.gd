@@ -27,6 +27,11 @@ func _ready() -> void:
 	body = Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(body)
+	var open := Button.new()  # the nightly report (Util/NIGHTLY.md), a static page the browser shows
+	open.text = "Open report"
+	open.focus_mode = FOCUS_NONE
+	open.pressed.connect(func(): open_report())
+	panel.add_child(open)
 	toggle.pressed.connect(func():
 		panel.visible = not panel.visible
 		if panel.visible:
@@ -38,6 +43,26 @@ func source(i: int) -> Dictionary:
 		0: return Stats.mine(1)
 		1: return Stats.mine(0)
 	return Stats.shipped()
+
+
+# The newest reports/nightly/<date>/report.html (dated folders sort by name), or "" if none; the browser opens it.
+static func latest_report() -> String:
+	var root := ProjectSettings.globalize_path("res://reports/nightly")
+	var days := Array(DirAccess.get_directories_at(root))
+	days.sort()
+	days.reverse()
+	for d in days:
+		var f := "%s/%s/report.html" % [root, d]
+		if FileAccess.file_exists(f):
+			return f
+	return ""
+
+
+func open_report() -> void:
+	var f := latest_report()
+	body.text = "No report yet: run Util/nightly.sh" if f == "" else "Opened " + f
+	if f != "":
+		OS.shell_open(f)
 
 
 func show_top() -> void:
