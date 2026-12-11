@@ -44,7 +44,7 @@ func show_top() -> void:
 	body.text = lines(source(pick.selected))
 
 
-# The text of the lists for a bucket: most used skills, and win rates for skills, classes and items (past min_games).
+# The text of the lists for a bucket: most used skills, kill, assist, healing and survival by class, win rates by scenario and difficulty, and win rates for skills, classes and items (past min_games).
 static func lines(b: Dictionary) -> String:
 	var tune := StatsTuning.current()
 	var out: Array[String] = ["%d games" % b.games]
@@ -52,6 +52,15 @@ static func lines(b: Dictionary) -> String:
 		return out[0] + ": nothing yet"
 	out.append("Most used skills: " + ", ".join(Stats.top(b, "skill", Stats.USES, tune.top_n).map(func(r: Array): return "%s %d" % [r[0], r[1]])))
 	out.append("Hardest hitting skills: " + ", ".join(Stats.top(b, "skill", Stats.DAMAGE, tune.top_n).map(func(r: Array): return "%s %d" % [r[0], r[1]])))
+	for line in [["Most kills", Stats.KILLS], ["Most assists", Stats.ASSISTS], ["Most healing", Stats.HEALED], ["Most damage taken", Stats.TAKEN], ["Most damage mitigated", Stats.MITIGATED]]:
+		var rows := Stats.top(b, "role", line[1], tune.top_n)
+		out.append("%s (by class): %s" % [line[0], ", ".join(rows.filter(func(r: Array): return r[1] > 0).map(func(r: Array): return "%s %d" % [r[0], r[1]]))])
+	var lived := Stats.top(b, "role", Stats.SURVIVED, tune.top_n)
+	out.append("Survival (by class): " + ", ".join(lived.filter(func(r: Array): return r[2][Stats.FIELDED] > 0).map(func(r: Array): return "%s %.0f%% over %.1f turns" % [r[0], 100.0 * r[2][Stats.SURVIVED] / r[2][Stats.FIELDED], float(r[2][Stats.TURNS]) / r[2][Stats.FIELDED]])))
+	for kind in ["scenario", "difficulty"]:
+		var wr := Stats.top(b, kind, "rate", tune.top_n)
+		if not wr.is_empty():
+			out.append("%s win rates: %s" % [kind.capitalize(), ", ".join(wr.map(func(r: Array): return "%s %.0f%% of %d" % [r[0], 100.0 * r[1], r[3]]))])
 	for kind in ["role", "skill", "item"]:
 		var top := Stats.top(b, kind, "rate", tune.top_n, tune.min_games)
 		if not top.is_empty():

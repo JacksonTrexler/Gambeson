@@ -7,7 +7,7 @@ signal overcharge_changed(was: int, now: int)  # its Overcharge buffer (overchar
 signal reserve_changed(r: Reserve, was: int, now: int)
 signal died(u: Unit)
 signal leveled_up(u: Unit)  # level_up(): it gained a level (its glow flashes: _on_leveled_up(); the HUD sizes the glow by level)
-signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags); listeners may change it (Battle: Molothrus)
+signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags; blow.raw: before mitigation); listeners may change it (Battle: Molothrus)
 signal healed_short(u: Unit, wasted: int)  # heal(): wasted HP of a heal could not land, for Illusion Damage holds that room (u.healed_by is the healer: Battle makes it suspicious)
 signal being_healed(u: Unit, heal: Dictionary)  # heal(): about to get heal.hp back; listeners may take a cut (Battle: Molothrus)
 signal recovered(u: Unit, pool: Variant, n: int)  # n came back to pool (&"hp", &"energy" or a Reserve) by heal(), grant_energy() or note_recovery() - never regen (Battle: RecoveryEndurance)
@@ -2834,7 +2834,7 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)
 	if by and by != self:
 		last_hit_by = by
-	var blow := {damage = taken, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken), illusory = 1.0 if &"illusory" in tags else 0.0, rounds = rounds if rounds > 0 else IllusionTuning.current().damage_rounds}  # rounded: how luck rounded it (its floater's face); illusory: the share that is Illusion Damage, rounds: how long
+	var blow := {damage = taken, raw = raw, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken), illusory = 1.0 if &"illusory" in tags else 0.0, rounds = rounds if rounds > 0 else IllusionTuning.current().damage_rounds}  # rounded: how luck rounded it (its floater's face); illusory: the share that is Illusion Damage, rounds: how long
 	taking_hit.emit(self, blow)  # its battle lets its passives have their say (Molothrus passes some on)
 	taken = blow.damage
 	damage(taken)
