@@ -236,6 +236,7 @@ func test_camera() -> void:
 	swipe.delta = Vector2(0, 10)
 	swipe.position = Vector2(300, 100)
 	at = cam.global_position
+	var home := at
 	cam._input(swipe)
 	ok(cam.global_position == at + BattleCamera.gesture_by(swipe.delta, cam.zoom.x, BattleCamera.map_gain(cam.map_size(), cam.get_viewport_rect().size), cam.gesture_speed()) and cam.global_position.y > at.y, "a two-finger trackpad scroll pans the view")
 	cam._gesture_until = 0  # (a platform sending native gestures and touches both: the touches wait a moment after one)
@@ -259,6 +260,7 @@ func test_camera() -> void:
 	var drag := InputEventMouseMotion.new()
 	drag.relative = Vector2(20, 0)
 	drag.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	cam.global_position = home  # (the faster default pan has carried the view to its edge by now)
 	at = cam.global_position
 	cam._input(drag)
 	ok(cam.global_position.is_equal_approx(at + BattleCamera.drag_by(drag.relative, cam.zoom.x, cam.settings.drag_sensitivity)) and cam.global_position.x < at.x, "a middle-drag pans the view the ground following the pointer")
