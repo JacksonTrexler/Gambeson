@@ -1772,17 +1772,33 @@ Answer: ____
 **F255. A dark domain for the Cleric (wave 45, see ?676).** Doom is still only on Shadow (Mage), Mortis Arcalis and Warlock; the dark priest has no dark tree or domain (part of F248, not built). Should a dark domain be made?
 Ref: `docs/plans/w45-ai-skills.md`.
 Answer: New deity Garbulon, illusion and dark, domain of pain. skills reward anxiety gain and help units build and leverage it without outright becoming incapacitated (or at least with good things happening while units have panic attacks) if a unit has more anxiety than their higher wis or con, they'll rest tapped until resting brings their anxiety to the lower of wis or con.
+Built as ?687, ?688: Garbulon with Dread, Torment and Catharsis (all ??); the panic rest-lock reads wis or con as stat mods.
 
 **F256. A harmless ConfigFile ERROR on an unsaved pan (wave 46, see ?680).** `Prefs.get_pref("pan_sens", null)` logs a ConfigFile ERROR in the log when nothing is saved yet. It is harmless but noisy; it needs a `has_pref` check or a quiet default read.
 Ref: `docs/plans/w46-options.md`.
 Answer: best keep logs clean, guard it minimally
+Built as ?684: Prefs.get_pref guarded with has_section_key.
 
 **F257. The stats view is still plain text (wave 46, see ?683).** The new counters (assists, healing, mitigated, survival, scenario and difficulty win rates) show in the existing plain-text view; there is still no Entry screen entry or chart for it. Should it get a real view?
 Ref: `docs/plans/w46-stats-metrics.md`.
 Answer: if we use web integration in godot, any trivial ways to do it with mainstream packages?
+Built as ?686: no webview; a static Chart.js report.html and an Open report button in the stats view.
 
 **F258. The meta sim and the per-event cost were not redone (wave 46, see ?682).** `Tuning/meta.json` was not re-simmed with the new counters, and the per-event cost (about 6 us) was not re-timed beyond the existing 100 us test.
 Ref: `docs/plans/w46-stats-metrics.md`.
 Answer: would it be terrbly dififcult to tweak those as needed and schedule them to run via scirpt nightly?
+Built as ?685: Util/nightly.sh (niced, capped, reports/nightly/<date>/), plist template not installed.
 
 would like my mac to do more heavy lifting, I don't exactly want it to pull 700w 8 hours a night but any task that can be done via scheduled script that saves tokens later / generates real insights is a positive. ideally finer skill details such as scaling / early power will be parametized and autoamtically adjusted such that skills can be considered for a wide variety of build and situations, with high and low investment
+
+**F259. Install the nightly launchd job? (wave 47, see ?685).** `Util/nightly.plist` is a template, not installed. Install with the lines in `Util/NIGHTLY.md` when you want it; adjust the 3am time and the 75-minute cap (`NIGHTLY_CAP_MIN`).
+Ref: `docs/plans/w47-nightly.md`.
+Answer: ____
+
+**F260. Garbulon is not yet in play (wave 47, see ?687).** The AI does not plan Dread, panic has no HUD emote, and no NPC unit or battle uses Garbulon. Should a Garbulon priest unit and an AI plan for Dread be built?
+Ref: `docs/plans/w47-garbulon.md`.
+Answer: ____
+
+**F261. Parametize skill scaling from the nightly sims (wave 47, see ?685).** Your wish: fine skill details (scaling, early power) parametized and automatically adjusted for low and high investment builds. The nightly only reports (meta, soak, timing); nothing auto-adjusts. Should a nightly step sweep skill scaling by rank and investment and propose knob changes in `summary.md`?
+Ref: `docs/plans/w47-nightly.md`.
+Answer: ____
