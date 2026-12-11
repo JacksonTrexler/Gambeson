@@ -250,6 +250,7 @@ func test_crit_range_glances() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(1).learned.append(slot(s, 1)); v(1).sync_bar()
 	v(1).strength = 28  # mod 9: a hit deals 1 + 9
+	v(1).wisdom = 28  # mod 9: eighty wide misses are no panic attack (Anxiety.judge), which would rest-lock it
 	v(1).weapon = null
 	v(3).afflict(effect("defense", 200), 99)  # nothing reaches it
 	soak(v(3), 100000)

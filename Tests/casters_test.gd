@@ -50,7 +50,7 @@ func test_wizard_tree() -> void:
 			"each with its class's shared row first: a Cleric's Pray and Renew, a Warlock's Hex, Sweet Nothings and Chant")
 	var callings := TreeChoice.new()
 	callings.borrows = ["Calling", "Prowess", "Divinity"]
-	ok(titles(callings.all()) == ["Divinity: Eros", "Divinity: Luun", "Divinity: Sol"],
+	ok(titles(callings.all()) == ["Divinity: Eros", "Divinity: Garbulon", "Divinity: Luun", "Divinity: Sol"],
 			"caster trees of the kinds it borrows, from any class, each once; no martial Prowess, no specialist Calling: %s" % [titles(callings.all())])
 	ok(sk("igna") in wizard.options and sk("aetha") in wizard.options and sk("darkstone") in wizard.options, "every starter spell, and Darkstone, on its core ring")
 	ok(wizard.tier(sk("sola")) == 1 and wizard.tier(sk("igna")) == 1 and wizard.tier(sk("mana")) == 0 and wizard.tier(sk("spellweave")) > wizard.tier(sk("sola")) and wizard.tier(sk("unbound")) > wizard.tier(sk("spellweave")),

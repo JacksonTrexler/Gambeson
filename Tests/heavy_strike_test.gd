@@ -103,6 +103,7 @@ func test_forecast_pool() -> void:
 	var plain: Skill = lone.duplicate()
 	plain.tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	v(1).strength = 30
+	v(1).wisdom = 28  # no panic attack from the misses (Anxiety.judge)
 	v(1).weapon = null
 	roomy(v(1))
 	v(1).learned.append(slot(lone, 1)); v(1).sync_bar()

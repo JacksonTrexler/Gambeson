@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/dread.gd" id="b_dread"]
+
+[sub_resource type="Resource" id="Behaviour_dread"]
+script = ExtResource("b_dread")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Dread"
+ai = true
+tags = Array[StringName]([&"magical", &"dark", &"evil", &"wis"])
+costs = "low ap, no cost"
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_dread")])
+self_only = true
+hostile = false

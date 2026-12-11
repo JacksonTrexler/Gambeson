@@ -18,7 +18,7 @@ func make(role: String, god := &"") -> Unit:
 
 
 func test_gods() -> void:
-	ok(God.pantheon().size() == 7, "seven gods")
+	ok(God.pantheon().size() == 8, "eight gods")
 	for g in God.pantheon():
 		ok(g.domains != "" and g.tag != &"", "%s has domains and a damage tag" % g.id)
 		ok(g.offers(["Prowess"]).size() >= 2, "%s: at least two prowesses (?69)" % g.id)
@@ -31,7 +31,7 @@ func test_cleric() -> void:
 	var u := make("cleric")
 	var god: TreeChoice = u.role.choices[0]
 	var domain: TreeChoice = u.role.choices[1]
-	ok(titles(u.offered(god)) == ["Divinity: Eros", "Divinity: Luun", "Divinity: Ramut", "Divinity: Sol"] and u.offered(domain).is_empty(), "a god to pick; no domain without one")
+	ok(titles(u.offered(god)) == ["Divinity: Eros", "Divinity: Garbulon", "Divinity: Luun", "Divinity: Ramut", "Divinity: Sol"] and u.offered(domain).is_empty(), "a god to pick; no domain without one")
 	ok(u.pick(god, God.of(&"sol").own) and titles(u.class_trees()) == ["Cleric", "Divinity: Sol", "School: Radiance"], "Sol picked: its Divinity and its domain tree, Radiance, granted")
 	ok(u.pick_missing(domain, God.of(&"sol").pool[3]) == "Picked", "granted: nothing to pick")
 	var e := make("cleric")

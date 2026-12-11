@@ -2495,6 +2495,8 @@ func paused_on(ground_tags: Array[StringName]) -> Array[Skill]:
 # "mul" effects then multiply the total (Stoneskin halves dexterity). As `viewer` sees it: timed
 # effects it saw through (Hide, against an investigator who passed) don't count.
 func stat(s: StringName, tags: Array[StringName] = [], viewer: Unit = null, of: Skill = null, base := 0.0) -> float:
+	if s == &"unease":
+		return unease  # Anxiety's number as a stat: an effect scales by it (per_stat = unease: Torment)
 	var t: Array[StringName] = []
 	var expanded := false  # the query's tags, expanded when the first effect that asks for tags turns up
 	var sum: float = base  # what the stat stands at before its effects, where the asker works it out (defense(): its armor's)
@@ -4683,7 +4685,12 @@ func rest_tapped(s: Skill) -> bool:
 
 # Whether it is committed to resting (a rest skill used) and s, a skill that isn't a rest one, would break it.
 func rest_blocks(s: Skill) -> bool:
-	return resting and &"rest" not in s.tags
+	return (resting or panicked()) and &"rest" not in s.tags
+
+
+# Whether it is having a panic attack (the `panicked` status Anxiety.judge() puts on it): rest-locked like a committed rest, for turns on end.
+func panicked() -> bool:
+	return stat(&"panicked") > 0.0
 
 
 # How many tiles off it sees an ally's rolls, its own among them (Self-evaluation; Battle.evaluators()).

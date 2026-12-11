@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = "damage"
+amount = 0.05
+per_stat = "unease"
+per = 1
+per_rank = true
+
+[resource]
+script = ExtResource("1_skill")
+name = "Torment"
+ai = true
+passive = true
+tags = Array[StringName]([&"magical", &"dark", &"evil", &"wis"])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
