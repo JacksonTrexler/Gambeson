@@ -1731,20 +1731,41 @@ Answer: ____
 
 **F247. Exported builds need the help files (wave 44, see ?672).** `docs/help/*` are not Godot resources, so an exported build needs them in an export preset's include filter (no export preset exists yet). Add it when the first preset is made?
 Ref: `docs/plans/w44-help.md`.
+Built as ?674: a minimal `export_presets.cfg` (Desktop, Windows Desktop placeholder platform) with the include filter `docs/help/*`.
 Answer: ____
 
 **F248. Doom is never chosen by the AI, and dark priest has no dark domain (wave 44, see ?670).** The AI treats a self-only non-hostile skill as a buff, so it never casts Doom (foresee only prices it). The Cleric (dark priest) has no dark tree or domain, so Doom is only on Shadow (Mage), Mortis Arcalis and Warlock. Should the AI cast Doom, and should a dark domain be made?
 Ref: `docs/plans/w44-doom.md`.
+Built as ?676: the AI casts Doom through a general `AI._radiate()` when `Doom.foresee` is worth it; the dark domain is still open (F255).
 Answer: ____
 
 **F249. Generated Help pages are not readable by agents (wave 44, see ?672).** Checks, Conditions, Ground and Terms are generated in game from Glossary.TERMS, so `docs/help/checks.md` and the others hold only a note. Should a Util tool dump them into the .md files (or a generated file) so agents can read them like a player?
 Ref: `docs/plans/w44-help.md`.
+Built as ?675: `Util/help.py gen|check` writes `docs/help/generated/*.md` and fails when stale.
 Answer: ____
 
 **F250. Resolve is not shown or saved (wave 44, see ?669).** Resolve stacks are not shown in the HUD, and neither the Resolve effect nor the earned Mutual Respect Bond (meta `bond_earned`) is saved across a save and load. Show Resolve (a badge or status line) and save both?
 Ref: `docs/plans/w44-resolve.md`.
+Built as ?678: Resolve was already a status icon; an 'Uneasy N' chip was added to the card. Not saved across battles, left as built (per battle by design).
 Answer: ____
 
 **F251. Drone art and AI details (wave 44, see ?668).** The four drones (Probe, Jammer, Scanner, Interdictor) use placeholder colour sprites. The Jammer does not hunt channelers first (it is aggressive, walks to foes), the AI does not spend the Scanner's preps, and the Scanner's edge against illusions is not shared with the Envoy. Art, and should any of these be built?
 Ref: `docs/plans/w44-envoy-request.md`.
+Built as ?677: the Jammer hunts channelers and casters (`Behaviour.pulls`), the Scanner's reads are shared with its side (Synergy pairing). Drone art is still a placeholder and the AI does not spend the Scanner's preps.
+Answer: ____
+
+**F252. No anxiety-immunity concept (wave 45, see ?676).** The card asked the AI to cast Doom when the caster is 'immune'. The game has no anxiety immunity, so a clear save pass and Resolute stand in for it. Should a real immunity (a tag or an Effect stat) exist, and should the AI weigh it?
+Ref: `docs/plans/w45-ai-skills.md`.
+Answer: ____
+
+**F253. The unease chip has no screenshot (wave 45, see ?678).** 'Uneasy N' is a text chip in the existing card chip row (gold, red at half the cap), checked by `hud_test` only. Look at it in the game; are the colours and the leader-and-known-units rule right?
+Ref: `docs/plans/w45-ai-skills.md`.
+Answer: ____
+
+**F254. Export presets are a placeholder (wave 45, see ?674).** `export_presets.cfg` has one preset with Windows Desktop as a guessed platform. Add your real presets (platforms, icon, version) in the editor and keep the include filter `docs/help/*`.
+Ref: `docs/plans/w45-pan-and-help.md`.
+Answer: ____
+
+**F255. A dark domain for the Cleric (wave 45, see ?676).** Doom is still only on Shadow (Mage), Mortis Arcalis and Warlock; the dark priest has no dark tree or domain (part of F248, not built). Should a dark domain be made?
+Ref: `docs/plans/w45-ai-skills.md`.
 Answer: ____
