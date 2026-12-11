@@ -633,3 +633,8 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The AI casts Doom when it is worth it (w45-ai-skills)**. (?676)
 - [x] **The Jammer hunts channelers and casters; the Scanner shares its reads (w45-ai-skills)**. (?677)
 - [x] **Unease on the unit card; Resolve already shown, not saved (w45-ai-skills)**. (?678)
+- [x] **Settings lifted into one shared scene, SettingsPanel (w46-options)**. (?679)
+- [x] **An Options button on the Entry screen (w46-options)**. (?680)
+- [x] **Kill and assist credit with an assist window (w46-stats-metrics)**. (?681)
+- [x] **Healing, damage, mitigation and survivability counters (w46-stats-metrics)**. (?682)
+- [x] **Scenario and difficulty win rates (w46-stats-metrics)**. (?683)
