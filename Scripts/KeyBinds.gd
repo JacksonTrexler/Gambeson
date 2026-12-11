@@ -121,3 +121,26 @@ static func load_saved() -> void:
 				if e is InputEventKey:
 					InputMap.action_erase_event(a, e)
 			InputMap.action_add_event(a, ev)
+
+
+# Every key back as the project has it (the input map's defaults), and the saved binds forgotten.
+static func reset_all() -> void:
+	for a in actions():
+		var def: Variant = ProjectSettings.get_setting("input/" + String(a), null)
+		if not def is Dictionary:
+			continue
+		for e in InputMap.action_get_events(a):
+			if e is InputEventKey:
+				InputMap.action_erase_event(a, e)
+		for e: InputEvent in def.get("events", []):
+			if e is InputEventKey:
+				InputMap.action_add_event(a, e.duplicate())
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE) == OK and cfg.has_section("keys"):
+		cfg.erase_section("keys")
+		cfg.save(SAVE)
+
+
+func reset() -> void:
+	reset_all()
+	_show()

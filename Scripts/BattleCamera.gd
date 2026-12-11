@@ -147,7 +147,7 @@ func hud_panels() -> Array[Rect2]:
 	for n in ["Root/Left", "Root/Right"]:
 		var c := hud.get_node_or_null(n) as Control
 		if c and c.visible:
-			out.append(c.get_global_rect())
+			out.append(hud.left_rect() if n == "Root/Left" and hud.has_method("left_rect") else c.get_global_rect())  # the left bar by where it rests, not mid-slide: the map holds still
 	return out
 
 

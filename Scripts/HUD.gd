@@ -58,6 +58,8 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var pace := 0.45  # seconds between units acting on their own
 @export var together := true  # units acting on their own all move at once, their walks shown side by side, then the turn ends
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
+const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
+var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
 var log_open := false  # the whole log shows; collapsed (the default), only its last entry
 @export_file("*.tscn") var menu_scene := "res://Scenes/entry.tscn"
@@ -174,6 +176,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
 @onready var settings: PanelContainer = %Settings
+var _resets := {}  # Settings' Reset tab: tab name -> [[control, default]] (_register_resets())
 var guide_page := &"play"  # the Guide page shown (Guide.PAGES)
 const ALLY_GLOW := Color("#b4ffd2")  # default glow of allies of another faction: a pale mint, to read on grass
 const ALLY_GLOWS := {"Mint": ALLY_GLOW, "White": Color("#ffffff"), "Sky": Color("#8fe8ff"), "Gold": Color("#ffe27a")}  # Settings: the picker's choices
@@ -352,7 +355,7 @@ func _ready() -> void:
 	picker.focus_mode = Control.FOCUS_NONE
 	picker.tooltip_text = "The glow of allies on another side"
 	for n: String in ALLY_GLOWS:
-		picker.add_item("Allied glow: " + n)
+		picker.add_item(n)
 	var kept: int = ALLY_GLOWS.keys().find(Prefs.get_pref("ally_glow", "Mint"))
 	picker.select(maxi(kept, 0))
 	ally_glow = ALLY_GLOWS.values()[maxi(kept, 0)]
@@ -360,16 +363,24 @@ func _ready() -> void:
 		ally_glow = ALLY_GLOWS.values()[i]
 		Prefs.put("ally_glow", ALLY_GLOWS.keys()[i])
 		_mark())
-	%HighContrast.get_parent().add_child(picker)
+	picker.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var glow_row := HBoxContainer.new()  # a labelled row, the label left and the control right, as the sliders' are
+	glow_row.name = "AllyGlowRow"
+	var glow_label := Label.new()
+	glow_label.text = "Allied glow"
+	glow_label.tooltip_text = picker.tooltip_text
+	glow_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	glow_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	glow_row.add_child(glow_label)
+	glow_row.add_child(picker)
+	%HighContrast.get_parent().add_child(glow_row)
 	KeyBinds.load_saved()
 	var keys := KeyBinds.new()  # Settings: key rebinds
 	keys.name = "KeyBinds"
-	%Settings.get_node("Column").add_child(keys)
-	%Settings.get_node("Column").move_child(keys, %Settings.get_node("Column/Options").get_index() + 1)
+	%Tabs.get_node("Controls").add_child(keys)
 	var stats_view := StatsView.new()  # Settings: the top numbers of the statistics (Stats)
 	stats_view.name = "StatsView"
-	%Settings.get_node("Column").add_child(stats_view)
-	%Settings.get_node("Column").move_child(stats_view, keys.get_index() + 1)
+	%Tabs.get_node("Stats").add_child(stats_view)
 	suspicious_marks = Prefs.get_pref("suspicious_marks", suspicious_marks)
 	%SuspiciousMarks.set_pressed_no_signal(suspicious_marks)
 	%SuspiciousMarks.toggled.connect(func(on: bool) -> void:
@@ -440,6 +451,7 @@ func _ready() -> void:
 	%HandOver.toggled.connect(func(on: bool) -> void:
 		hand_over = on
 		Prefs.put("hand_over", on))
+	_register_resets(keys, picker, glow_box)
 	%LogTitle.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			show_log(not log_open))
@@ -1017,16 +1029,25 @@ func back_to_battle() -> void:
 	view_reset_asked.emit()
 
 
-# The left bar fades out while nothing is selected (nor held up for a look), and comes back when something is.
+# The left bar fades out and slides off to the left while nothing is selected (nor held up for a look), and fades and slides back
+# in from the left when something is (the user, 2026-12-10). `left_shown` (0..1) is how far in it is.
 func _fade_left(delta: float) -> void:
 	var left := $Root/Left as Control
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
-	var a := move_toward(left.modulate.a, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
-	left.modulate.a = a  # (modulate only: the panel keeps its place, so the map and the camera's safe rect don't shift as it fades)
+	var a := move_toward(left_shown, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
+	left_shown = a
+	left.modulate.a = a  # fades by modulate; the slide moves the panel, but the camera and the windows go by where it rests (left_rect())
+	left.position.x = LEFT_REST - (left.size.x + LEFT_REST) * (1.0 - ease(a, 1.0 / maxf(t.bar_slide_ease, 0.01)))
 	left.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
 	bottom_bar.visible = bar_bottom and bar.visible and (a > 0.01 or want)  # and has nothing to stand empty for (an enemy's skills aren't shown)
+
+
+# Where the left bar stands when it is in (not mid-slide): the camera's safe rect, the corners and the windows beside it go by this.
+func left_rect() -> Rect2:
+	var left := $Root/Left as Control
+	return Rect2(Vector2(LEFT_REST, left.position.y), left.size)
 
 
 # The Party window and the bottom skills bar stand beside the left panel, which is as wide as its skill columns make it, and (the bar) up
@@ -1035,7 +1056,7 @@ func _place_windows() -> void:
 	if not (party_panel.visible or bottom_bar.visible):
 		return
 	var left := $Root/Left as Control
-	var x := left.position.x + left.size.x + 3.0
+	var x := left_rect().end.x + 3.0
 	if party_panel.visible:
 		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
@@ -1247,12 +1268,49 @@ func _read(u: Unit, it: Item) -> void:
 func open_guide(page: StringName, term := &"") -> void:
 	_close_panels()
 	settings.show()
+	%Tabs.current_tab = %Tabs.get_node("Guide").get_index()
 	show_guide(page if page in Guide.PAGES else &"play")
 	_update_tip()
 	var at := Guide.terms(guide_page).find(term)
 	if at >= 0:
 		await get_tree().process_frame
 		%Guide.scroll_to_paragraph(at * 2)  # a blank line between terms
+
+
+# Settings' "Reset tab": the controls of each tab and the value a new player has them at. A control set to its default fires the signal
+# a click does, so the setting is applied and saved as any change is (reset_settings()).
+func _register_resets(keys: KeyBinds, picker: OptionButton, glow_box: CheckButton) -> void:
+	var feel := CameraTuning.current()
+	_resets = {
+		&"Gameplay": [[%HandOver, true], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
+		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
+		&"Controls": [[keys, null]],
+		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [%SkillsBottom, false], [picker, 0]],
+	}
+	%SettingsReset.pressed.connect(func() -> void: reset_settings())
+	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
+	_show_reset()
+
+
+func _show_reset() -> void:
+	%SettingsReset.visible = _resets.has(%Tabs.get_current_tab_control().name)
+
+
+# Puts the settings of a tab (the one showing, if none is named) back as a new player has them; the tab's name is returned.
+func reset_settings(tab := &"") -> StringName:
+	var name := StringName(%Tabs.get_current_tab_control().name) if tab == &"" else tab
+	for pair: Array in _resets.get(name, []):
+		var c: Node = pair[0]
+		if c is KeyBinds:
+			c.reset()
+		elif c is BaseButton:
+			c.button_pressed = pair[1]
+		elif c is Range:
+			c.value = pair[1]
+		elif c is OptionButton:
+			c.select(pair[1])
+			c.item_selected.emit(pair[1])
+	return name
 
 
 func show_guide(page: StringName) -> void:
@@ -3296,7 +3354,7 @@ static func slow_middle(u: float) -> float:
 # panels (a small map doesn't reach them), 3 px in.
 func _corners() -> Array[Vector2]:
 	var view := pane.get_viewport_rect().size
-	var lo := Vector2(($Root/Left as Control).get_global_rect().end.x + 3, 3)
+	var lo := Vector2(left_rect().end.x + 3, 3)
 	var hi := Vector2(($Root/Right as Control).get_global_rect().position.x - 3, view.y - 3)
 	var map := battle.map
 	var used := map.get_used_rect()

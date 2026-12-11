@@ -117,6 +117,15 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxEmpty" id="None"]
 
+[sub_resource type="StyleBoxFlat" id="TabPanel"]
+content_margin_left = 2.0
+content_margin_top = 4.0
+content_margin_right = 2.0
+content_margin_bottom = 1.0
+bg_color = Color(1, 1, 1, 0.02)
+border_width_top = 1
+border_color = Color(1, 1, 1, 0.09)
+
 [sub_resource type="StyleBoxFlat" id="BarBack"]
 bg_color = Color(0, 0, 0, 0.45)
 corner_radius_top_left = 1
@@ -205,6 +214,15 @@ ProgressBar/styles/background = SubResource("BarBack")
 ProgressBar/styles/fill = SubResource("BarFill")
 RichTextLabel/colors/default_color = Color(0.78, 0.8, 0.85, 1)
 RichTextLabel/font_sizes/normal_font_size = 6
+TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_selected_color = Color(0.98, 0.88, 0.5, 1)
+TabContainer/colors/font_unselected_color = Color(0.9, 0.91, 0.94, 1)
+TabContainer/constants/side_margin = 0
+TabContainer/font_sizes/font_size = 7
+TabContainer/styles/panel = SubResource("TabPanel")
+TabContainer/styles/tab_hovered = SubResource("ButtonHover")
+TabContainer/styles/tab_selected = SubResource("ButtonPressed")
+TabContainer/styles/tab_unselected = SubResource("ButtonNormal")
 Tip/base_type = &"PanelContainer"
 Tip/styles/panel = SubResource("Tip")
 Title/base_type = &"Label"
