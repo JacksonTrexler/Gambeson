@@ -1553,7 +1553,7 @@ Answered 2026-12-10: buff suggestions and a Settings toggle built as ?646.
 
 **F212. Stats and the meta sim (wave 39; see ?625 to ?628).** Week buckets (Monday aligned) per patch under `user://stats/`, 8 weeks kept, 2048 KB total; 6 us an event, 2.4 KB a 150-fight bucket. Is a shared online meta wanted later (nothing networked built)? Is kill credit (the victim's last hitter plus that unit's last skill) right? Is the meta sim's random class mix, 5v5, 4 skills each, the baseline WR% you meant in F183? No Entry screen entry yet; the view is plain text.
 Ref: `Scripts/Stats.gd`, `Tuning/stats.tres`, `Tests/sims/meta_sim.gd`, `docs/plans/w39-stats.md`.
-Answer: ____
+Answer: kill / assist credit are useful metrics, survivability, raw healing/damage output, as well as scenario win rate.
 
 **F213. Bedlam's leaders and gear (wave 39; see ?629 to ?634).** You wrote 'Lancin: Senator Erving, ' and the line broke off. Who leads Nemes (a placeholder 'Nemes Marshal ??' now), and the Olent (their strongest general by strength leads now), and should any other side join (Demons, Astral, Starmen are not in Bedlam)? What gear tiers should solo and leader generals wear (the item pool has almost no rare weapons)? Also timing: p95 unit turn 286 ms on target hardware (budget 200) and one Olent Brute turn took 4.9 s (an AI `_retreat` cost, unfixed).
 Ref: `Tuning/bedlam.tres`, `Scripts/Bedlam.gd`, `docs/plans/w39-bedlam.md`.
@@ -1723,11 +1723,11 @@ Answer: ____
 
 **F245. CLAUDE.md and docs/help (wave 44, see ?672).** The Help pages in `docs/help/` double as project documentation. Should CLAUDE.md tell agents to read `docs/help/` first and keep it current when a rule changes? Builders cannot edit CLAUDE.md, so this needs you.
 Ref: `docs/plans/w44-help.md`.
-Answer: ____
+Answer: (from chat, 2026-12-11) f245 relevant files only, if any
 
 **F246. Real trackpad pan feel (wave 44, see ?671).** Trackpad pan was tested only with synthetic InputEventPanGesture magnitudes, not real hardware. Try a real trackpad; if it feels slow, raise `PanZoomSettings.pan_gesture_unit` (also the curve: floor x1, hi 24, default 75 about x10.8, and whether the floor should go lower than x1).
 Ref: `docs/plans/w44-settings.md`.
-Answer: ____
+Answer: (from chat, 2026-12-11) f246 way better, should be adjustable by slide setting in options
 
 **F247. Exported builds need the help files (wave 44, see ?672).** `docs/help/*` are not Godot resources, so an exported build needs them in an export preset's include filter (no export preset exists yet). Add it when the first preset is made?
 Ref: `docs/plans/w44-help.md`.
