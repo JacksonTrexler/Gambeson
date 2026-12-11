@@ -32,10 +32,7 @@ static func read(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionar
 			continue
 		if not r.located():
 			continue
-		if t.channel != null and t.channel.skill != null and t.channel.skill.channel:
-			out[&"channels"] += 1.0
-		elif r.skills.any(func(s: Skill) -> bool: return &"magical" in s.tags or s.channel):
-			out[&"channels"] += tune.caster_weight
+		out[&"channels"] += casting(t, r)
 		if r.unsure or r.trick or r.doubted:
 			out[&"unreadable"] += 1.0
 		elif r.level == null:
@@ -44,6 +41,13 @@ static func read(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionar
 			melee += 1
 	out[&"converging"] = float(maxi(melee - 1, 0))
 	return out
+
+
+# How much t, as read, is a channeler or a caster: 1 holding a channeled spell now, DroneTuning.caster_weight holding a magical or channeled skill, else 0.
+static func casting(t: Unit, r: Read) -> float:
+	if t.channel != null and t.channel.skill != null and t.channel.skill.channel:
+		return 1.0
+	return DroneTuning.current().caster_weight if r.skills.any(func(s: Skill) -> bool: return &"magical" in s.tags or s.channel) else 0.0
 
 
 # Whether t, as read, strikes from close: none of the skills it is read to have reach past DroneTuning.melee_reach (none read: it is taken for one).

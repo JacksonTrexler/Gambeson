@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://Skills/read_the_room.tres" id="8_read_the_room"]
 [ext_resource type="Resource" path="res://Skills/perceptive.tres" id="9_perceptive"]
 [ext_resource type="Resource" path="res://Skills/detective.tres" id="10_detective"]
+[ext_resource type="Resource" path="res://Skills/synergy.tres" id="11_synergy"]
 
 [sub_resource type="Resource" id="Bio_drone_scanner"]
 script = ExtResource("4_bio")
@@ -41,13 +42,18 @@ script = ExtResource("6_slot")
 skill = ExtResource("10_detective")
 rank = 3
 
+[sub_resource type="Resource" id="Slot_synergy"]
+script = ExtResource("6_slot")
+skill = ExtResource("11_synergy")
+rank = 1
+
 [node name="DroneScanner" instance=ExtResource("1_unit")]
 faction = ExtResource("2_astral")
 level = 6
 look = ExtResource("3_dronescanner")
 tags = Array[StringName]([&"construct", &"astral", &"drone", &"summon"])
 bio = SubResource("Bio_drone_scanner")
-innate = Array[ExtResource("6_slot")]([SubResource("Slot_perceptive")])
+innate = Array[ExtResource("6_slot")]([SubResource("Slot_perceptive"), SubResource("Slot_synergy")])
 learned = Array[ExtResource("6_slot")]([SubResource("Slot_evaluator"), SubResource("Slot_inquisitor"), SubResource("Slot_read_the_room"), SubResource("Slot_detective")])
 max_hp = 12
 max_energy = 6

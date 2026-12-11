@@ -22,6 +22,13 @@ func foresee(c: Cast) -> Dictionary:
 	return {notes = ["Interrupts it, Jammed"] as Array[String], riders = 0.0, afflicts = JAMMED_TURN} if c.foe else {}
 
 
+# The Jammer hunts channelers and casters first (F251): DroneTuning.jam_pull for a held channel (Situation.casting()), jam_caster of it for a foe that holds a magical skill.
+func pulls(_holder: Unit, t: Unit, r: Read) -> float:
+	var c := Situation.casting(t, r)
+	var tune := DroneTuning.current()
+	return tune.jam_pull * (1.0 if c >= 1.0 else (tune.jam_caster if c > 0.0 else 0.0))
+
+
 func dealt(c: Cast, n: int) -> void:
 	if c.foe and n > 0 and c.target.store(FOCUS) > 0:
 		c.target.set_store(FOCUS, c.target.store(FOCUS) - n)

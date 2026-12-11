@@ -151,3 +151,34 @@ func test_drones_act() -> void:
 		u.refresh()
 		AI.act(b, u)
 		ok(u.nick == k.label and u.is_alive() and has, "%s: a unit with its job's skill (%s), acting" % [k.label, jobs[k.label]])
+
+
+# F251: the Jammer goes for a channeler first, then a caster (a magical skill read on it), past a plainer foe that stands nearer; the Scanner's reads
+# are its side's (Battle.synergized(): a raised unit with Synergy), so the Envoy reads what only it makes out.
+func test_jammer_and_scanner() -> void:
+	var e := envoy()
+	stage(lancin, {e: Vector2i(1, 4), v(3): Vector2i(7, 4), v(4): Vector2i(10, 4), v(2): Vector2i(9, 4)})
+	var jam: Unit = b.summon(load("res://Scenes/drone_jammer.tscn"), lancin, Vector2i(6, 4))
+	sharp(jam)
+	var foes := [v(3), v(4), v(2)]
+	for t: Unit in foes:
+		t.faction = nemes
+	ok(AI._best_target(jam, AI._reads(b, jam)) == v(3), "nothing to jam: the nearest foe")
+	for t: Unit in [v(3), v(4)]:  # villagers 3 and 4 carry Hex: bare of it, only v(2) is the caster
+		t.learned.clear()
+		t.innate.clear()
+		t.innate.append(slot(load("res://Skills/strike.tres"), 1))
+		t.sync_bar()
+	v(2).learned.append(slot(metea, 1))
+	v(2).sync_bar()
+	ok(AI._best_target(jam, AI._reads(b, jam)) == v(2), "one that holds a magical skill (a caster) draws it from the nearer one (%s)" % [AI._best_target(jam, AI._reads(b, jam)).name])
+	channel(v(4))
+	ok(AI._best_target(jam, AI._reads(b, jam)) == v(4), "one channeling draws it before the caster")
+	var scan: Unit = b.summon(load("res://Scenes/drone_scanner.tscn"), lancin, Vector2i(2, 4))
+	scan.raised_by = e
+	b.move(jam, Vector2i(3, 4))
+	ok(scan.stat(&"synergy") > 0.0 and scan in b.synergized(e) and e in b.synergized(scan) and jam in b.synergized(scan), "the Scanner's reads are the Envoy's and its side's (%s)" % [b.synergized(scan).map(func(u: Unit): return u.name)])
+	scan.raised_by = null
+	ok(scan not in b.synergized(e) and jam not in b.synergized(scan), "a unit nobody raised shares nothing without a party")
+	for t: Unit in foes:
+		t.channel = null

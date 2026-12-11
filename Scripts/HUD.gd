@@ -3906,6 +3906,12 @@ func _burnt_chips(u: Unit, chips: Array) -> void:
 		chips.append(["Burnt -%d %s" % [u.burnt[pool], what], FOE])
 
 
+# Its unease (Anxiety), where its side knows it: the weight it carries and what it costs it, as a chip (Resolve is its status icon, effect_icons()).
+func _unease_chips(u: Unit, chips: Array) -> void:
+	if u.unease > 0.0:
+		chips.append(["Uneasy %s" % Skill.num(snappedf(u.unease, 0.1)), FOE if u.unease >= AnxietyTuning.current().cap * 0.5 else GOLD])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -3928,6 +3934,7 @@ func _info(u: Unit) -> Dictionary:
 					chips.append([String(t).capitalize(), MUTED])
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
+		_unease_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -3982,6 +3989,8 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Enemy", FOE])
 	if command.ours(u):
 		_burnt_chips(u, chips)
+	if known(u):  # its own side's: how uneasy it is
+		_unease_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows

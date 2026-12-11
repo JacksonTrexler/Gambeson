@@ -1817,3 +1817,18 @@ func test_left_one_column() -> void:
 	ok(((h.get_node("Root/Left") as Control)).size.x <= 480.0 * 0.5, "and the panel stays well under half the window (%s of 480)" % (h.get_node("Root/Left") as Control).size.x)
 	h.free()
 	tree.root.size = was
+
+
+# F250: the card of a unit its side knows shows its unease as a chip, and its Resolve as a status icon (rank on the corner).
+func test_card_unease_and_resolve() -> void:
+	stage(lancin, {v(1): Vector2i(5, 6), v(2): Vector2i(6, 6)})
+	var h := await hud(v(1))
+	var chips := func(u: Unit) -> Array: return h._info(u).chips.map(func(c): return c[0])
+	ok(chips.call(v(1)).all(func(c: String): return not c.begins_with("Uneasy")), "calm: no chip")
+	v(1).unease = 3.0
+	v(2).unease = 2.0
+	ok("Uneasy 3" in chips.call(v(1)) and "Uneasy 2" in chips.call(v(2)), "unease shows on the leader's card and an ally's (%s, %s)" % [chips.call(v(1)), chips.call(v(2))])
+	b.resolved.gain(v(1), 2)
+	var icons: Array = h._info(v(1)).effects
+	ok(icons.any(func(i: Array) -> bool: return "Resolve" in i[2] and i[3] == "2"), "Resolve is an icon with its stacks on the corner (%s)" % [icons.map(func(i: Array): return [i[0], i[3]])])
+	h.free()
