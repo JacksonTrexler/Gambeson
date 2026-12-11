@@ -73,6 +73,7 @@ func note(u: Unit) -> bool:
 	if not won and not battle.resolved.convert(u):  # Resolute: no unease, a stack of Resolve in its place
 		u.unease = minf(u.unease + t.gain, t.cap)
 		battle.anxious.emit(u, u.unease)
+		judge(u)
 	return won
 
 
@@ -82,6 +83,7 @@ func unsettle(u: Unit, amount: float) -> void:
 		return
 	u.unease = minf(u.unease + amount, AnxietyTuning.current().cap)
 	battle.anxious.emit(u, u.unease)
+	judge(u)
 
 
 # u is hit (Unit.taking_hit): a blow of partner_hit of its max HP or more tests the composure of its mate, its keeper or its pet - unless either has Mutual Respect.
@@ -111,9 +113,32 @@ static func _damaging(caster: Unit, skill: Skill) -> bool:
 	return tier != null and (tier.power > 0 or tier.dice != Vector2i.ZERO)
 
 
+# The unease above which u panics: the higher of its wis and con mods (the user, F255: "more anxiety than their higher wis or con"; unease is on the
+# mod scale, as it takes from the int mod), at least panic_floor.
+static func panic_at(u: Unit) -> float:
+	return maxf(float(maxi(u.mod(&"wisdom"), u.mod(&"constitution"))), AnxietyTuning.current().panic_floor)
+
+
+# The unease a panicked u must rest down to: the lower of its wis and con mods, at least 0 and never above panic_at().
+static func calm_at(u: Unit) -> float:
+	return minf(maxf(float(mini(u.mod(&"wisdom"), u.mod(&"constitution"))), 0.0), panic_at(u))
+
+
+# u's panic attack begins above panic_at() and lasts, resting (the `panicked` status: Unit.rest_blocks), until its unease is down to calm_at().
+func judge(u: Unit) -> void:
+	var status: Effect = load("res://Effects/panicked.tres")
+	if not u.is_alive():
+		return
+	if status not in u.timed and u.unease > panic_at(u):
+		u.afflict(status, 99)
+	elif status in u.timed and u.unease <= calm_at(u):
+		u.timed.erase(status)
+
+
 # Each of a side's turns begins: its units' unease eases.
 func _on_turn(_was: Faction, now: Faction) -> void:
 	var t := AnxietyTuning.current()
 	for u in battle.members(now):
 		if u.unease > 0.0:
-			u.unease = maxf(u.unease - t.calm, 0.0)
+			u.unease = maxf(u.unease - t.calm - (t.panic_calm if u.panicked() else 0.0), 0.0)
+		judge(u)

@@ -4328,7 +4328,7 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 	var left := u.move_left() - escape_cost(u)
 	if held_by(u) and not expected:
 		left = 0.0  # held: travel() breaks it free first
-	if u.resting:
+	if u.resting or u.panicked():
 		left = minf(left, float(maxi(maxi(u.meander(), u.rest_move()) - u.steps, 0)))  # committed to resting (a rest skill used): it walks no further than still() allows
 	var ln := route(u, dest, line(u.cell, dest, u.luck, u))  # the straight line, bent round what it knows is bad (route())
 	var from: Terrain = ground.call(u.cell)

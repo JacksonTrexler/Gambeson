@@ -120,6 +120,7 @@ func test_attack_roll() -> void:
 	var rolls := []
 	b.attacked.connect(func(c: Unit, t: Unit, d20: int, total: int, defense: int): rolls.append([c, t, d20, total, defense]))
 	var dealt := {}
+	v(1).wisdom = 28  # mod 9, past the most unease there is: eighty wide misses are no panic attack (Anxiety.judge) that rest-locks it and refuses the casts
 	for i in 80:
 		v(1).refresh()
 		var was := v(3).hp
