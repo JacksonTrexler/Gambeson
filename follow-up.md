@@ -1713,10 +1713,12 @@ Answer: ____
 **F242. Summon timing and strength (wave 43, see ?666).** Summon Demon reaches 2 scenes a rank (rank 1 dogs, rank 2 a Bellows too) and summoned demons act at the next turn through `_enlist` with one d20 for a late side. Should summoned demons act sooner or later, and should rank scale the pool or the count?
 Ref: `docs/plans/w43-librarium-finish.md, docs/plans/w43-stalls.md`.
 Answer: con check to overcome Portitis
+Answered/built as ?690: Portitis status on summons, Con save each turn opens, difficulty in StackTuning.
 
 **F243. Stack badge and overlays (wave 43, see ?666; minor).** The Battlestack count badge sits in the top right of the top unit's tile, pale violet, 4.4 px ring. Is it occluded by other overlays (status icons, health bars, marks)? Not checked on screen; move or resize it if it is.
 Ref: `docs/plans/w43-librarium-finish.md`.
 Answer: adjective suffix for unit name: "Thrice (etc.) Stacked Battlestack/Tome/Book (depending on unit's ability to identify monster)", stack unit sprite behind itself with very slight animation delay to give illusion of jiggling. Show a numbered heart next to unit's healthbar to indicate unit has "lives". use same life display for astral envoy
+Answered/built as ?691, ?692, ?693: stacked names, jiggling echo, lives heart, and Identify with item mysteries.
 
 Spell / specialist skill: Identify: unravel mysteries and concealed information on an item, up to rank level mysteries of rank quantity.
 
@@ -1739,26 +1741,31 @@ Answer: (from chat, 2026-12-11) f246 way better, should be adjustable by slide s
 Ref: `docs/plans/w44-help.md`.
 Built as ?674: a minimal `export_presets.cfg` (Desktop, Windows Desktop placeholder platform) with the include filter `docs/help/*`.
 Answer: why can't they be godot resources I guess? must compile on mac windows ios android linux without too much issue, focusing on windows mac compile for now though
+Answered/built as ?699: real macOS and Windows presets with the docs/help/* include filter; export untested (no templates, F262).
 
 **F248. Doom is never chosen by the AI, and dark priest has no dark domain (wave 44, see ?670).** The AI treats a self-only non-hostile skill as a buff, so it never casts Doom (foresee only prices it). The Cleric (dark priest) has no dark tree or domain, so Doom is only on Shadow (Mage), Mortis Arcalis and Warlock. Should the AI cast Doom, and should a dark domain be made?
 Ref: `docs/plans/w44-doom.md`.
 Built as ?676: the AI casts Doom through a general `AI._radiate()` when `Doom.foresee` is worth it; the dark domain is still open (F255).
 Answer: dark domain needs to be made. pricing calc might be tricky but we'll want a robust, composable, flexible system in the long run anyhow: units should be able to price anxiety and other usually negative effects as beneficial or neutral depending on context as part of their Next Best Action (NBA) / descision engine calculations
+Answered/built as ?694, ?695, ?696: effect valuation hook, Doom pricing through it, and the dark domain on Garbulon.
 
 **F249. Generated Help pages are not readable by agents (wave 44, see ?672).** Checks, Conditions, Ground and Terms are generated in game from Glossary.TERMS, so `docs/help/checks.md` and the others hold only a note. Should a Util tool dump them into the .md files (or a generated file) so agents can read them like a player?
 Ref: `docs/plans/w44-help.md`.
 Built as ?675: `Util/help.py gen|check` writes `docs/help/generated/*.md` and fails when stale.
 Answer: can agents not read Glossary.TERMS? / perhaps help articles should be written in markdown or something like markdown? Makes me happy when software supports markdown but not a P1 feature
+Answered/built as ?700: answer only; Glossary.TERMS is code, help.py gen writes docs/help/generated/*.md.
 
 **F250. Resolve is not shown or saved (wave 44, see ?669).** Resolve stacks are not shown in the HUD, and neither the Resolve effect nor the earned Mutual Respect Bond (meta `bond_earned`) is saved across a save and load. Show Resolve (a badge or status line) and save both?
 Ref: `docs/plans/w44-resolve.md`.
 Built as ?678: Resolve was already a status icon; an 'Uneasy N' chip was added to the card. Not saved across battles, left as built (per battle by design).
 Answer: indicate resolve through a radiant yellow halo glow. Divinity color can be configured as part of a unit's or god's bio, but default is holy yellow / gold tint. 
+Answered/built as ?697: Resolve halo via Sprite FX with a divinity colour (unit, then god, then gold).
 
 **F251. Drone art and AI details (wave 44, see ?668).** The four drones (Probe, Jammer, Scanner, Interdictor) use placeholder colour sprites. The Jammer does not hunt channelers first (it is aggressive, walks to foes), the AI does not spend the Scanner's preps, and the Scanner's edge against illusions is not shared with the Envoy. Art, and should any of these be built?
 Ref: `docs/plans/w44-envoy-request.md`.
 Built as ?677: the Jammer hunts channelers and casters (`Behaviour.pulls`), the Scanner's reads are shared with its side (Synergy pairing). Drone art is still a placeholder and the AI does not spend the Scanner's preps.
 Answer: Scanner may full turn channel Transmit
+Answered/built as ?698: Transmit on a new Automata tab; Scanner casts it after scanning.
 transmit is a monster > automaton skill that shares all information with a unit in rank rnage
 
 **F252. No anxiety-immunity concept (wave 45, see ?676).** The card asked the AI to cast Doom when the caster is 'immune'. The game has no anxiety immunity, so a clear save pass and Resolute stand in for it. Should a real immunity (a tag or an Effect stat) exist, and should the AI weigh it?
@@ -1803,7 +1810,28 @@ Answer: ____
 **F260. Garbulon is not yet in play (wave 47, see ?687).** The AI does not plan Dread, panic has no HUD emote, and no NPC unit or battle uses Garbulon. Should a Garbulon priest unit and an AI plan for Dread be built?
 Ref: `docs/plans/w47-garbulon.md`.
 Answer: ____
+Answered/built as ?695: Dread is planned through the valuation hook (Torment holders pick it, plain units do not).
 
 **F261. Parametize skill scaling from the nightly sims (wave 47, see ?685).** Your wish: fine skill details (scaling, early power) parametized and automatically adjusted for low and high investment builds. The nightly only reports (meta, soak, timing); nothing auto-adjusts. Should a nightly step sweep skill scaling by rank and investment and propose knob changes in `summary.md`?
 Ref: `docs/plans/w47-nightly.md`.
+Answer: ____
+
+**F262. Export templates are not installed (wave 48, see ?699).** The macOS and Windows presets were never exported: Godot found no 4.7.2 templates. Install them (Editor > Manage Export Templates) so a `--export-debug` can confirm `docs/help/*` ships; macOS universal also wants `import_etc2_astc=true`. Install, and set that flag?
+Ref: `docs/plans/w48-halo-transmit.md`.
+Answer: ____
+
+**F263. Should Luun offer the Dark domain too? (wave 48, see ?696).** Only Garbulon's pool offers it. Dark, Doom, Torment and Catharsis are evil-leaning; Luun is not. Keep Garbulon-only?
+Ref: `docs/plans/w48-valuation.md`.
+Answer: ____
+
+**F264. No item has mysteries yet (wave 48, see ?693).** Identify has nothing to unravel until items are authored with `mysteries`. Which items (enchanted, honed, unidentified) should hide what, and should unknown ones show '???' on the card?
+Ref: `docs/plans/w48-stacks.md`.
+Answer: ____
+
+**F265. Valuation numbers and who prices (wave 48, see ?694, ?695).** Torment +1.5, Catharsis +6, default unease -1.0 and panic -4.0 are guesses; valuation reads the unit being changed, not the caster. Right reading? Should other skills (Cool, Resolute traits, Brave Face) carry `values`?
+Ref: `docs/plans/w48-valuation.md`.
+Answer: ____
+
+**F266. Portitis scope and the divinity tint (wave 48, see ?690, ?697).** Portitis only hits `summon_per_rank` summons and is helpless, not weakened; no god has a halo tint and no unit a `divinity` colour yet. Which gods get which colours, and should Probes or reforms get Portitis?
+Ref: `docs/plans/w48-stacks.md`, `docs/plans/w48-halo-transmit.md`.
 Answer: ____
