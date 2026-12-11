@@ -1366,11 +1366,17 @@ func test_default_selection_and_reset_key() -> void:
 	for i in 60:
 		h._fade_left(0.1)
 	var left := h.get_node("Root/Left") as Control
-	ok(left.modulate.a < 0.01 and left.visible, "with nothing selected the left bar fades out by modulate, keeping its place (the map does not shift)")
+	ok(left.modulate.a < 0.01 and left.visible and left.position.x + left.size.x <= 0.0, "with nothing selected the left bar fades out and slides off the left edge")
+	ok(h.left_rect().position.x == HUD.LEFT_REST, "though it rests where it was: the camera and the windows by it go by that (the map does not shift)")
 	ok(left.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED, "and unseen it takes no clicks")
 	h.select(null)
 	h._fade_left(0.1)
 	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
+	var mid := left.position.x
+	ok(mid < HUD.LEFT_REST and mid + left.size.x > 0.0 and left.modulate.a > 0.0 and left.modulate.a < 1.0, "and mid-slide it is part way in, part way faded")
+	for i in 40:
+		h._fade_left(0.1)
+	ok(is_equal_approx(left.position.x, HUD.LEFT_REST) and is_equal_approx(left.modulate.a, 1.0), "then settles in place, opaque")
 	var asked := []
 	h.view_reset_asked.connect(func() -> void: asked.append(1))
 	h.reset_key(true)

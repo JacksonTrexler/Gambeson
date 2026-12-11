@@ -132,8 +132,8 @@ func test_feel() -> void:
 	ok(cam._held != null, "...but a finger (the emulated mouse) still drags")
 	cam.free()
 	var t := CameraTuning.new()
-	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), 4.0) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is the old speed (the least), 50 is x4")
-	ok(is_equal_approx(t.pan_mult(t.pan_default), 8.0), "...and the default is x8, much faster")
+	ok(is_equal_approx(t.pan_mult(0), 1.0) and is_equal_approx(t.pan_mult(50), sqrt(t.pan_at_max)) and is_equal_approx(t.pan_mult(100), t.pan_at_max), "pan slider: 0 is the old speed (the least), the middle is the geometric mean")
+	ok(t.pan_mult(t.pan_default) > 10.0, "...and the default is over x10, much faster (%.1f)" % t.pan_mult(t.pan_default))
 	ok(is_equal_approx(t.zoom_mult(t.zoom_today), 1.0) and t.zoom_mult(t.zoom_default) < 1.0 and t.zoom_mult(0) < t.zoom_mult(30) and t.zoom_mult(100) > 1.0, "zoom slider: 75 is today's, the default a little under, rising")
 	ok(not BattleCamera.mouse_pan and BattleCamera.pan_slider == t.pan_default and BattleCamera.zoom_slider == t.zoom_default, "a new player: mouse drag off, the default sliders")
 
@@ -176,3 +176,34 @@ func test_battles_pan() -> void:
 					if st.get_node_property_name(i, j) == &"script":
 						script = st.get_node_property_value(i, j)
 		ok(script != null and script.get_global_name() == &"BattleCamera", "%s: its camera is a BattleCamera" % path)
+
+
+# The pan slider's floor, with a real trackpad's numbers: macOS sends a two-finger scroll as InputEventPanGesture whose delta is raw points
+# (about 1 to 40 an event, then a momentum tail). The slowest slider position moves the ground exactly as far as the fingers went (the speed
+# before the sliders existed, which the user found "absolute lowest"): nothing the slider or a tuning guess does may go below it.
+func test_pan_floor() -> void:
+	var cam := _camera()
+	cam.settings.pan_gesture_unit = 2.0  # a retina Mac: a point is two window pixels
+	var swipe: Array[float] = [1, 3, 8, 15, 28, 40, 33, 22, 12, 6, 3, 1]  # points an event: a brisk swipe and macOS's momentum after it
+	var fingers := 0.0
+	for d in swipe:
+		fingers += d
+	var ground := func(slider: float, tune: CameraTuning) -> float:  # screen pixels the ground went down a swipe, at zoom 1
+		cam.global_position = Vector2.ZERO
+		cam.settings.pan_sensitivity = tune.pan_mult(slider)
+		for d in swipe:
+			var e := InputEventPanGesture.new()
+			e.delta = Vector2(0, d)
+			e.position = Vector2(100, 100)
+			cam._input(e)
+			cam._gesture_until = 0
+		return cam.global_position.y * cam.zoom.x
+	var t := CameraTuning.new()
+	var follow := fingers * 2.0 / cam._px()  # the fingers' own travel, in screen pixels
+	ok(is_equal_approx(ground.call(0.0, t), follow), "slider 0: the ground follows the fingers one to one (%.1f of %.1f)" % [ground.call(0.0, t), follow])
+	ok(ground.call(t.pan_default, t) > 10.0 * follow and ground.call(100.0, t) > ground.call(t.pan_default, t) and ground.call(50.0, t) > ground.call(0.0, t), "above it the swipe goes further, the default over x10")
+	var low := CameraTuning.new()
+	low.pan_at_min = 0.1
+	low.pan_at_max = 0.5
+	ok(is_equal_approx(low.pan_mult(0.0), 1.0) and low.pan_mult(100.0) >= 1.0 and ground.call(0.0, low) >= follow - 0.001, "a tuning guess under today's speed cannot take the floor lower")
+	cam.free()

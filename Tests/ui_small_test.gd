@@ -7,7 +7,7 @@ extends Test
 func test_prefs() -> void:
 	ok(Prefs.SAVE != "user://settings.cfg", "the suite keeps its own settings file")
 	var h := await hud(v(1))
-	var picker: OptionButton = h.get_node("%HighContrast").get_parent().get_node("AllyGlow")
+	var picker: OptionButton = h.find_child("AllyGlow", true, false)
 	ok(h.ally_glow == HUD.ALLY_GLOW and not h.high_contrast, "nothing saved: the defaults")
 	picker.select(2)
 	picker.item_selected.emit(2)
@@ -15,9 +15,32 @@ func test_prefs() -> void:
 	ok(Prefs.get_pref("ally_glow", "") == "Sky" and Prefs.get_pref("high_contrast", false), "a change is saved")
 	h.free()
 	h = await hud(v(1))
-	picker = h.get_node("%HighContrast").get_parent().get_node("AllyGlow")
+	picker = h.find_child("AllyGlow", true, false)
 	ok(h.ally_glow == HUD.ALLY_GLOWS["Sky"] and picker.selected == 2 and h.high_contrast and h.get_node("%HighContrast").button_pressed,
 			"and back on the next run")
+	h.free()
+
+
+# Settings' tabs and "Reset tab": a tab's controls go back to a new player's values (and are saved so), the other tabs are left alone.
+func test_settings_reset() -> void:
+	var h := await hud(v(1))
+	var tabs := h.get_node("%Tabs") as TabContainer
+	ok(tabs.get_tab_count() >= 4 and tabs.get_node("Camera").is_ancestor_of(h.get_node("%PanSens")) and tabs.get_node("Display").is_ancestor_of(h.get_node("%HighContrast")), "controls sit on their tabs")
+	var feel := CameraTuning.current()
+	h.get_node("%PanSens").value = 3.0
+	h.get_node("%HighContrast").button_pressed = true
+	h.get_node("%Hard").button_pressed = true
+	ok(Prefs.get_pref("pan_sens", -1) == 3 and h.high_contrast, "changes take and are saved")
+	tabs.current_tab = tabs.get_node("Camera").get_index()
+	ok(h.reset_settings() == &"Camera" and h.get_node("%PanSens").value == feel.pan_default and Prefs.get_pref("pan_sens", -1) == feel.pan_default, "Reset tab: the Camera tab's slider is back, and saved so")
+	ok(h.high_contrast and Unit.hard, "the other tabs are left as they were")
+	h.reset_settings(&"Display")
+	h.reset_settings(&"Gameplay")
+	ok(not h.high_contrast and not Unit.hard, "a named tab resets too")
+	var none := tabs.get_node("Guide").get_index()
+	tabs.current_tab = none
+	h._show_reset()
+	ok(not h.get_node("%SettingsReset").visible, "the Guide has nothing to reset: no button")
 	h.free()
 
 
