@@ -320,6 +320,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 41: army strategies and Generalship, command skills and the strategy picker (?649, ?650) | `strategy_test.gd`, `orders_test.gd`, `army_test.gd`, `sweep_test.gd` |
 | — | Wave 42: order costs, Bond, discovery and charts, the Librarium and Battlestack, the Demonologist and Skill Tomes, auto battle, AI command skills, illusion tiles, knobs onto Tuning, foresight, social damping, meta advice screens (?651 to ?664) | `orders_test.gd`, `army_test.gd`, `knowledge_test.gd`, `librarium_test.gd`, `battlestack_test.gd`, `tomes_test.gd`, `auto_battle_test.gd`, `mirage_test.gd`, `social_test.gd`, `prediction_test.gd`, `meta_advice_test.gd` |
 | — | Wave 43: the script load cycle and a sim load guard, the demon pool, AI Pop and the stack badge, late sides getting a turn (?665 to ?667) | `tooling_test.gd`, `tomes_test.gd`, `battlestack_test.gd`, `auto_battle_test.gd`, `astral_test.gd` |
+| — | Wave 44: Request and drones, Resolve (Mutual Respect, Resolute, Leader Among Men), Doom and evil, Settings tabs and pan curve, the Help menu (?668 to ?672) | `request_test.gd`, `resolve_test.gd`, `anxiety_test.gd`, `army_test.gd`, `doom_test.gd`, `pan_zoom_test.gd`, `ui_small_test.gd`, `hud_test.gd`, `glossary_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 

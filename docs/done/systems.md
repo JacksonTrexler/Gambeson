@@ -622,3 +622,8 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Load cycle: lazy getters for Resource consts, workarounds dropped, a sim load guard (w43-load-cycle)**. (?665)
 - [x] **Librarium finish: the demon pool, AI Pop and the stack badge (w43-librarium-finish)**. (?666)
 - [x] **Stalls: a late side gets a turn, envoy camp seeded, unlocated herd targets (w43-stalls)**. (?667)
+- [x] **Request: the Astral Princess calls four drones, and the AI picks one by the situation (w44-envoy-request)**. (?668)
+- [x] **Resolve: Mutual Respect, Resolute, Leader Among Men and partner-damage anxiety (w44-resolve)**. (?669)
+- [x] **Doom: an evil self-centred anxiety spell, and the evil tag (w44-doom)**. (?670)
+- [x] **Settings tabs, the pan curve, trackpad pan, a 1080p window and the left bar slide (w44-settings)**. (?671)
+- [x] **Help menu: Markdown docs in docs/help, a converter into a RichTextLabel (w44-help)**. (?672)

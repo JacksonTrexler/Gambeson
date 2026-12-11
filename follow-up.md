@@ -1720,3 +1720,31 @@ Answer: ____
 **F244. Long camp fights (wave 43, see ?667).** With the Olent camp now acting in the astral_envoy fight, camp seeds 1 to 42 take 23 to 114 turns (about 6 to 28 rounds of 4 sides). Left as the AI's pace, not a stall. Is a fight of that length fine, or should the camp's size, aggression or the turn count be tuned?
 Ref: `docs/plans/w43-stalls.md`.
 Answer: ____
+
+**F245. CLAUDE.md and docs/help (wave 44, see ?672).** The Help pages in `docs/help/` double as project documentation. Should CLAUDE.md tell agents to read `docs/help/` first and keep it current when a rule changes? Builders cannot edit CLAUDE.md, so this needs you.
+Ref: `docs/plans/w44-help.md`.
+Answer: ____
+
+**F246. Real trackpad pan feel (wave 44, see ?671).** Trackpad pan was tested only with synthetic InputEventPanGesture magnitudes, not real hardware. Try a real trackpad; if it feels slow, raise `PanZoomSettings.pan_gesture_unit` (also the curve: floor x1, hi 24, default 75 about x10.8, and whether the floor should go lower than x1).
+Ref: `docs/plans/w44-settings.md`.
+Answer: ____
+
+**F247. Exported builds need the help files (wave 44, see ?672).** `docs/help/*` are not Godot resources, so an exported build needs them in an export preset's include filter (no export preset exists yet). Add it when the first preset is made?
+Ref: `docs/plans/w44-help.md`.
+Answer: ____
+
+**F248. Doom is never chosen by the AI, and dark priest has no dark domain (wave 44, see ?670).** The AI treats a self-only non-hostile skill as a buff, so it never casts Doom (foresee only prices it). The Cleric (dark priest) has no dark tree or domain, so Doom is only on Shadow (Mage), Mortis Arcalis and Warlock. Should the AI cast Doom, and should a dark domain be made?
+Ref: `docs/plans/w44-doom.md`.
+Answer: ____
+
+**F249. Generated Help pages are not readable by agents (wave 44, see ?672).** Checks, Conditions, Ground and Terms are generated in game from Glossary.TERMS, so `docs/help/checks.md` and the others hold only a note. Should a Util tool dump them into the .md files (or a generated file) so agents can read them like a player?
+Ref: `docs/plans/w44-help.md`.
+Answer: ____
+
+**F250. Resolve is not shown or saved (wave 44, see ?669).** Resolve stacks are not shown in the HUD, and neither the Resolve effect nor the earned Mutual Respect Bond (meta `bond_earned`) is saved across a save and load. Show Resolve (a badge or status line) and save both?
+Ref: `docs/plans/w44-resolve.md`.
+Answer: ____
+
+**F251. Drone art and AI details (wave 44, see ?668).** The four drones (Probe, Jammer, Scanner, Interdictor) use placeholder colour sprites. The Jammer does not hunt channelers first (it is aggressive, walks to foes), the AI does not spend the Scanner's preps, and the Scanner's edge against illusions is not shared with the Envoy. Art, and should any of these be built?
+Ref: `docs/plans/w44-envoy-request.md`.
+Answer: ____
