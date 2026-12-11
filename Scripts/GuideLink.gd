@@ -1,7 +1,7 @@
 class_name GuideLink
 extends Button
 
-# The small "i" in a panel's corner: opens the Guide (Settings) at the page about that panel, through
+# The small "i" in a panel's corner: opens the Help menu at the page about that panel, through
 # whatever's in the "guide" group (the HUD: open_guide()).
 
 @export var page := &""
@@ -11,7 +11,7 @@ func _init(at := &"") -> void:
 	page = at
 	text = "i"
 	focus_mode = FOCUS_NONE
-	tooltip_text = "Guide"
+	tooltip_text = "Help"
 	custom_minimum_size = Vector2(11, 11)
 	size_flags_vertical = SIZE_SHRINK_CENTER
 	add_theme_font_size_override(&"font_size", 6)

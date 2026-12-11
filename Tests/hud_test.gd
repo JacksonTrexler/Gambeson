@@ -979,17 +979,24 @@ func test_skills_screen() -> void:
 	edge.button_pressed = false
 	ok(not BattleCamera.edge_pan and Prefs.get_pref("edge_pan", true) == false, "switched off, it's saved")
 	edge.button_pressed = true
-	ok("Unrestricted Targeting) and click a tile" in h.get_node("%Guide").text and not h.hint.visible, "with the Guide; no instructions sit on screen")
-	h.get_node("%CogIcon").pressed.emit()
+	ok(not h.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
+	h.get_node("%HelpIcon").pressed.emit()
+	ok(h.help.visible and not h.settings.visible and h.guide_page == &"index", "the ? opens Help (closing Settings), at its contents")
+	ok("Unrestricted Targeting) and click a tile" in Guide.text(&"play") and h.get_node("%GuidePages").get_child_count() == Guide.ids().size(), "a menu button for every page")
+	h.get_node("%HelpIcon").pressed.emit()
 	h.get_node("%SkillsIcon").pressed.emit()
 	(h.get_node("%SkillsGuide") as GuideLink).pressed.emit()
-	ok(h.settings.visible and not h.skills.visible and h.guide_page == &"skills" and "1 + r²" in h.get_node("%Guide").text,
-			"the skills screen's i: the Guide's Skills page, as if through Settings")
+	ok(h.help.visible and not h.skills.visible and h.guide_page == &"skills" and "1 + r²" in h.get_node("%Guide").text,
+			"the skills screen's i: the Help's Skills page")
 	h.open_guide(&"checks", &"save")
 	ok(h.guide_page == &"checks" and "Save" in h.get_node("%Guide").get_parsed_text() and "d20" in h.get_node("%Guide").get_parsed_text(),
 			"a term's page: Checks, where the d20s are")
-	h.get_node("%CogIcon").pressed.emit()
-	ok(not h.settings.visible, "and closes it")
+	h._on_guide_link("page:play")
+	ok(h.guide_page == &"play" and "Selecting" in h.get_node("%Guide").get_parsed_text(), "a page link in a page opens that page")
+	h.guide_back()
+	ok(h.guide_page == &"checks", "Back to the page before")
+	h.get_node("%HelpIcon").pressed.emit()
+	ok(not h.help.visible, "and the ? closes it")
 	h.toggle_skills()
 	h.select(v(1))
 	h._refresh()

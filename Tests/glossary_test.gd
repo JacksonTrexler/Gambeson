@@ -65,9 +65,30 @@ func test_spec() -> void:
 	ok(load("res://Skills/strike.tres").markup(1, false).split("\n")[0] != load("res://Skills/strike.tres").spec_line(), "the skills screen takes the spec apart")
 
 
+# The Help pages are Markdown (docs/help/*.md): each lists in the index, converts to BBCode a label parses, and every link in it lands.
 func test_guide() -> void:
+	var files: Array[StringName] = []
+	for f in DirAccess.get_files_at(Guide.DIR):
+		if f.ends_with(".md"):
+			files.append(StringName(f.get_basename()))
+	files.sort()
+	var listed := Guide.ids()
+	listed.sort()
+	ok(files == listed, "every page in docs/help is in the index, and every page it lists is there: %s / %s" % [files, listed])
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
 	for id in Guide.ids():
-		ok(Guide.text(id) != "", "the %s page has something on it" % id)
+		var text := Guide.text(id)
+		label.text = text
+		ok(Guide.title(id) != "" and text != "" and label.get_parsed_text().length() > 20, "the %s page has something on it" % id)
+		ok(not "{" in text and not "](" in text and not "**" in text and not "\n#" in text, "%s: no placeholder or Markdown left over" % id)
+		for target in Markdown.links(Guide.source(id)):
+			ok(Guide.resolves(target), "%s links to %s: it lands" % [id, target])
+	label.free()
+	var md := Markdown.to_bbcode("## Hi\nSome **bold** and *it*, `x[1]`, a [page](play.md#a) and [term](term:save) [lone.")
+	ok(md == "[color=#e8c547][b]Hi[/b][/color]\nSome [b]bold[/b] and [i]it[/i], [code]x[lb]1][/code], a [url=page:play]page[/url] and [url=term:save]term[/url] [lb]lone.", "the converter: headings, emphasis, code, links: " + md)
+	md = Markdown.to_bbcode("one\ntwo\n\n- a\n- b\n\n1. c")
+	ok(md == "one two\n\n[ul]a\nb[/ul]\n\n[ol type=1]c[/ol]", "paragraphs join, lists group: " + md)
 	ok("Save" in Guide.text(&"checks") and "d20" in Guide.text(&"checks") and "Burning" in Guide.text(&"ground"), "the d20s live in the Guide")
 	ok(Guide.terms(&"checks").has(&"attack") and not Guide.terms(&"checks").has(&"burning"), "each Glossary page, its kinds' terms")
 

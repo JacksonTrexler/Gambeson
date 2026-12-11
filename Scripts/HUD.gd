@@ -9,7 +9,7 @@ extends CanvasLayer
 # Alt-click casts a Rift unchanneled.
 # B opens the spellbook, S the skills (spending skill points), H holds an ally where it is, P invites
 # it to the party (or lets it go), Tab steps through units taking orders, Space ends the turn, Esc or
-# right-click backs out. The cog opens Settings, with a Guide to all this; nothing on screen
+# right-click backs out. The cog opens Settings, the ? Help (the Guide to all this); nothing on screen
 # explains it otherwise. Command decides who takes orders and which of their slots. Allies left
 # without orders act on their own as the turn ends, and other sides play themselves, paced so they
 # can be followed.
@@ -176,8 +176,10 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
 @onready var settings: PanelContainer = %Settings
+@onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var _resets := {}  # Settings' Reset tab: tab name -> [[control, default]] (_register_resets())
-var guide_page := &"play"  # the Guide page shown (Guide.PAGES)
+var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
+var _guide_trail: Array[StringName] = []  # the pages before it, for Back
 const ALLY_GLOW := Color("#b4ffd2")  # default glow of allies of another faction: a pale mint, to read on grass
 const ALLY_GLOWS := {"Mint": ALLY_GLOW, "White": Color("#ffffff"), "Sky": Color("#8fe8ff"), "Gold": Color("#ffe27a")}  # Settings: the picker's choices
 const ALLY_BOOST := 1.7  # an ally's glow is this much stronger than plain: pale on green ground it was hard to find
@@ -341,6 +343,10 @@ func _ready() -> void:
 	%PartyClose.pressed.connect(toggle_party_panel)
 	%BookIcon.pressed.connect(toggle_spellbook)
 	%CogIcon.pressed.connect(toggle_settings)
+	%HelpIcon.pressed.connect(toggle_help)
+	%HelpClose.pressed.connect(_close_panels)
+	%HelpBack.pressed.connect(guide_back)
+	%Guide.meta_clicked.connect(_on_guide_link)
 	%SettingsClose.pressed.connect(_close_panels)
 	high_contrast = Prefs.get_pref("high_contrast", false)  # Settings persist (Prefs)
 	%HighContrast.set_pressed_no_signal(high_contrast)
@@ -493,7 +499,7 @@ func _ready() -> void:
 	%CharacterIcon.pressed.connect(toggle_sheet)
 	%MenuButton.pressed.connect(func(): get_tree().change_scene_to_file(menu_scene))
 	banner.modulate.a = 0.0
-	for c: Control in [tip, spellbook, skills, settings, over]:
+	for c: Control in [tip, spellbook, skills, settings, help, over]:
 		c.hide()
 	if not battle.rolls.is_empty():
 		_log("[color=#6b7180]Initiative: %s[/color]" % ", ".join(battle.order.map(
@@ -1105,6 +1111,7 @@ func toggle_spellbook() -> void:
 	else:
 		skills.hide()
 		settings.hide()
+		help.hide()
 		party_panel.hide()
 		if not (selected and known(selected)):
 			select(observer())
@@ -1122,6 +1129,7 @@ func toggle_skills() -> void:
 	else:
 		spellbook.hide()
 		settings.hide()
+		help.hide()
 		party_panel.hide()
 		if not (selected and known(selected)):
 			select(observer())
@@ -1131,7 +1139,7 @@ func toggle_skills() -> void:
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or persona.visible or sheet.visible or party_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible
 
 
 # The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
@@ -1263,13 +1271,14 @@ func _read(u: Unit, it: Item) -> void:
 		_choose(it.name, picks)
 
 
-# The Guide (Settings) at a page - with a term, scrolled to it. Panels' "i"s (GuideLink) and terms
+# The Help menu at a page - with a term, scrolled to it. Panels' "i"s (GuideLink) and terms
 # clicked in descriptions come here, through the "guide" group.
 func open_guide(page: StringName, term := &"") -> void:
+	if not help.visible:
+		_guide_trail.clear()
 	_close_panels()
-	settings.show()
-	%Tabs.current_tab = %Tabs.get_node("Guide").get_index()
-	show_guide(page if page in Guide.PAGES else &"play")
+	help.show()
+	show_guide(page if Guide.has(page) else Guide.INDEX)
 	_update_tip()
 	var at := Guide.terms(guide_page).find(term)
 	if at >= 0:
@@ -1313,11 +1322,13 @@ func reset_settings(tab := &"") -> StringName:
 	return name
 
 
-func show_guide(page: StringName) -> void:
+func show_guide(page: StringName, back := false) -> void:
+	if not back and page != guide_page and Guide.has(guide_page) and help.visible:
+		_guide_trail.append(guide_page)
 	guide_page = page
 	%Guide.text = Guide.text(page)
 	%Guide.scroll_to_line(0)
-	var box: HBoxContainer = %GuidePages
+	var box: VBoxContainer = %GuidePages
 	if box.get_child_count() == 0:
 		var group := ButtonGroup.new()
 		for id in Guide.ids():
@@ -1326,14 +1337,45 @@ func show_guide(page: StringName) -> void:
 			b.toggle_mode = true
 			b.button_group = group
 			b.focus_mode = Control.FOCUS_NONE
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.add_theme_font_size_override(&"font_size", 6)
 			b.pressed.connect(show_guide.bind(id))
 			box.add_child(b)
 	for i in box.get_child_count():
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
+	%HelpBack.disabled = _guide_trail.is_empty()
 
 
-# The cog: settings, and the Guide to how the game is played.
+# Back to the page before.
+func guide_back() -> void:
+	if not _guide_trail.is_empty():
+		show_guide(_guide_trail.pop_back(), true)
+
+
+# A link clicked in a page: another page, a Glossary term's page, or the web.
+func _on_guide_link(meta: Variant) -> void:
+	var m := String(meta)
+	if m.begins_with("page:"):
+		show_guide(StringName(m.trim_prefix("page:")))
+	elif m.begins_with("term:"):
+		var id := StringName(m.trim_prefix("term:"))
+		open_guide(Glossary.page(id), id)
+	elif m.begins_with("http"):
+		OS.shell_open(m)
+
+
+# The ? : the Help menu, apart from Settings.
+func toggle_help() -> void:
+	var open := not help.visible
+	_close_panels()
+	if open:
+		_guide_trail.clear()
+		help.show()
+		show_guide(guide_page)
+	_update_tip()
+
+
+# The cog: settings.
 func toggle_settings() -> void:
 	var open := not settings.visible
 	_close_panels()
@@ -1345,6 +1387,7 @@ func _close_panels() -> void:
 	spellbook.hide()
 	skills.hide()
 	settings.hide()
+	help.hide()
 	persona.hide()
 	sheet.hide()
 	party_panel.hide()
@@ -1458,7 +1501,7 @@ func _tick_clock(delta: float) -> void:
 	clock_label.visible = on
 	if not on:
 		return
-	if not settings.visible:
+	if not (settings.visible or help.visible):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
 	clock_label.text = "%d" % ceilf(shown)
@@ -3716,7 +3759,7 @@ func _refresh_buttons() -> void:
 	end_button.text = "Begin  (Space)" if prepping else "End turn  (Space)"
 
 
-# What's going on that the screen doesn't already show; how to play is in the Guide (Settings).
+# What's going on that the screen doesn't already show; how to play is in the Guide (Help).
 func _hint() -> String:
 	if battle.phase == Battle.Phase.OVER:
 		return "The battle is over."

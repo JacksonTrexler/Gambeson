@@ -37,10 +37,10 @@ func test_settings_reset() -> void:
 	h.reset_settings(&"Display")
 	h.reset_settings(&"Gameplay")
 	ok(not h.high_contrast and not Unit.hard, "a named tab resets too")
-	var none := tabs.get_node("Guide").get_index()
+	var none := tabs.get_node("Stats").get_index()
 	tabs.current_tab = none
 	h._show_reset()
-	ok(not h.get_node("%SettingsReset").visible, "the Guide has nothing to reset: no button")
+	ok(not h.get_node("%SettingsReset").visible, "Stats has nothing to reset: no button")
 	h.free()
 
 
