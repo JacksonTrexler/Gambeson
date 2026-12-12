@@ -106,14 +106,11 @@ func _judged(card: Dictionary) -> Control:
 	if tier in [Judgement.WORDS, Judgement.GENERAL]:
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override(&"h_separation", 3)
-		flow.tooltip_text = "All it can make of its stats"
-		flow.mouse_filter = MOUSE_FILTER_PASS
 		for w: String in card.words:
 			var l := Label.new()
 			l.theme_type_variation = &"Chip"
 			l.text = w.capitalize()
 			l.add_theme_color_override(&"font_color", HUD_MUTED)
-			l.mouse_filter = MOUSE_FILTER_PASS
 			flow.add_child(l)
 		return flow
 	var hex := StatHexagon.new()

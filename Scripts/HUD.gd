@@ -3101,8 +3101,8 @@ func _show_pane() -> void:
 	var notes := _tile_notes(c, r)
 	if suspicious:
 		effects.append(["?", GROUND[&"unsure"]])  # something more, its effects concealed
-	elif effects.is_empty() and notes.is_empty():
-		notes.append(["Nothing of note" if kind == &"safe" else "Hard to make out", MUTED])
+	elif effects.is_empty() and notes.is_empty() and kind != &"safe":
+		notes.append(["Hard to make out", MUTED])  # (plain ground says nothing: no filler line)
 	var listed := "%s %s" % [c, effects]
 	if listed != _pane_list:
 		_pane_list = listed
@@ -3328,9 +3328,9 @@ func objective_lines() -> Array[String]:
 	return out
 
 
-# "Foes left: 3", or with fog (the count of the unseen is unknown) "Foes left: ? (3 seen)".
+# "Foes left: 3", or with fog (the count of the unseen is unknown) "Foes left: 3+" (none seen: "?").
 static func foes_text(seen: int, exact: bool) -> String:
-	return "Foes left: %d" % seen if exact else ("Foes left: ?" + (" (%d seen)" % seen if seen > 0 else ""))
+	return "Foes left: %d" % seen if exact else ("Foes left: %d+" % seen if seen > 0 else "Foes left: ?")
 
 
 func _show_objective() -> void:
@@ -3916,7 +3916,7 @@ func _info(u: Unit) -> Dictionary:
 		info.effects = effect_icons(u, r.effects) + suspicion_icons(u, r.suspects)
 		if info.effects.is_empty() and r.affected == true:  # it can tell something's on it, not what
 			info.effects = [["?", MUTED, "Something's affecting %s; your side can't make out what" % _name(u), ""]]
-	info.note = "" if known(u) and r.insight.ends_with("appear otherwise.") else r.insight  # an honest ally goes without saying
+	info.note = "" if r.insight.ends_with("appear otherwise.") else r.insight  # an honest unit goes without saying
 	if r.temper:
 		info.note = (info.note + "\n" if info.note else "") + "Seems %s." % r.temper
 	for line: String in _ties(u):  # a bond the leader makes out (an easy wis check: Bonds.seen())
@@ -4115,10 +4115,7 @@ func _time_left(a: Unit.Applied) -> String:
 
 # "11 · Gambeson", "2 · unarmored", with tagged Defense after: "+2 vs magical".
 func _defense_line(u: Unit, shown: Variant = null) -> String:
-	var worn: Array[String] = [u.armor.name if u.armor else "unarmored"]
-	for pair in u.plates():  # armor in the slots its skills give, too
-		worn.append(pair[1].name)
-	var text := "%d · %s" % [u.defense() if shown == null else shown, " + ".join(worn)]
+	var text := "%d" % (u.defense() if shown == null else shown)  # (what it wears is the card's item icons, not repeated here)
 	var tagged := u.tagged_defense()
 	for t in tagged:
 		text += ", %+d vs %s" % [tagged[t], t]

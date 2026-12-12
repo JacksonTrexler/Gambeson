@@ -16,6 +16,7 @@ Format: `(?N)` the question it came from; `[user]` the user's own wording or ans
 - Every name an AI makes up gets " ??" (skills `ai = true`) until a person reviews it; a name the user gave goes in as given. [user, CLAUDE.md]
 - Terms: "Arcalís" for arcane/magic broadly; preferred terms in docs/g-dictionary.md, lore in docs/g-glossary.md. (?180) [user]
 - Art is a placeholder PNG at a fixed path until real art replaces it. (?95) [user]
+- Streamline player info: players have a limited time to process a lot of information, so every HUD change removes duplicates and vague words and prefers one glanceable signal (a number, an icon, a bar) to text. ("these stats are visible anyways and 'high' isn't useful to players") [user 2026-12-12]
 - Choose sensible numbers where none are given; every number stays exposed in the editor. [user]
 
 ## Core rules and rolls

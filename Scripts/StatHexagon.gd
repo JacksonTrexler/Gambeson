@@ -6,7 +6,8 @@ extends Control
 #   var h := StatHexagon.new()
 #   h.set_stats({&"strength": 12, ...})          # a stat missing from the dictionary reads "?" (not judged) and draws no point
 #   h.set_triad({&"specialist": 0.5, &"caster": 0.25, &"martial": 0.25})
-# Tooltip: each stat and its StatScale word ("STR 12 serviceable"). The unit card places it under the rows (Judgement replaced "ST 67 BST").
+# No tooltip on the hexagon (the user, 2026-12-12: "these stats are visible anyways and 'high' isn't useful to players"); the triangle keeps one, its shares being
+# drawn only as a shape. The unit card places it under the rows (Judgement replaced "ST 67 BST").
 
 const SCORE_MAX := 20.0  # the score at the hexagon's rim
 const MID := 10.0  # an average adult's ring
@@ -31,8 +32,7 @@ func _init() -> void:
 func set_stats(v: Dictionary) -> void:
 	values = v
 	triad = {}
-	tooltip_text = "\n".join(StatScale.RING.map(func(s: StringName) -> String:
-		return "%s %s" % [StatScale.SHORT[s], ("%d %s" % [roundi(v[s]), StatScale.level(v[s])]) if s in v else "?"]))
+	tooltip_text = ""
 	queue_redraw()
 
 

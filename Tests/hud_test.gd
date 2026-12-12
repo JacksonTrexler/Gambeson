@@ -45,7 +45,7 @@ func test_left_card_fits() -> void:
 	var rows := h.card.rows
 	var labels: Array = rows.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).map(func(c: Node) -> String: return (c.get_child(0) as Label).text)
 	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
-	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon), "and the hexagon")
+	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
 	var short := maxi(6 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of six
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
@@ -767,8 +767,8 @@ func test_corner_panels() -> void:
 	b.sight = true
 	v(1).wisdom = 1
 	h._refresh()
-	ok(h.objective_lines()[0].begins_with("Foes left: ?"), "with sight limited the unseen can't be counted: ? (%s)" % [h.objective_lines()])
-	ok(HUD.foes_text(3, true) == "Foes left: 3" and HUD.foes_text(0, false) == "Foes left: ?" and HUD.foes_text(2, false) == "Foes left: ? (2 seen)", "the wording")
+	ok(h.objective_lines()[0].ends_with("?") or h.objective_lines()[0].ends_with("+"), "with sight limited the unseen can't be counted: ? or N+ (%s)" % [h.objective_lines()])
+	ok(HUD.foes_text(3, true) == "Foes left: 3" and HUD.foes_text(0, false) == "Foes left: ?" and HUD.foes_text(2, false) == "Foes left: 2+", "the wording")
 	var tally := func(_f: Faction) -> String: return "Slain: 3 / 30\nPortal in 2"
 	b.objectives.append(tally)
 	b.objective_changed.emit()
@@ -1081,8 +1081,8 @@ func test_attack_feedback() -> void:
 	var h := await hud(v(1))
 	h.select(v(1))
 	h._refresh()
-	ok(h._info(v(1)).rows.any(func(r): return r[0] == "DF" and r[1] == "2 · unarmored"), "the card shows Defense: 2, unarmored")
-	ok(h._info(v(3)).rows.any(func(r): return r[0] == "DF" and r[1] == "20 · Bulwark"), "...and a foe's it can make out: Bulwark, 20")
+	ok(h._info(v(1)).rows.any(func(r): return r[0] == "DF" and r[1] == "2") and h._info(v(1)).trims.is_empty(), "the card shows Defense: 2, the number alone (no armor, no icon for it)")
+	ok(h._info(v(3)).rows.any(func(r): return r[0] == "DF" and r[1] == "20") and h._info(v(3)).trims.any(func(t): return t[1] == "Bulwark"), "...and a foe's it can make out: 20, the Bulwark an icon of its own (not repeated in the number's line)")
 	h.use_slot(0)
 	h.hover_cell(Vector2i(5, 3))
 	h.tick_confirm(1.0)
@@ -1204,7 +1204,7 @@ func test_a_lied_defense_is_believed() -> void:
 	ok(r.twist == 1.0 and lie != truth and r.defense == lie, "the read has the mirrored Defense (%s, true %d)" % [r.defense, truth])
 	var chance := AI._chance(v(1), strike, r, b, v(3))
 	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, v(1))) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
-	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]).begins_with("%d " % lie)), "the card shows it")
+	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]) == str(lie)), "the card shows it")
 	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 - %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
 	h.free()
 
