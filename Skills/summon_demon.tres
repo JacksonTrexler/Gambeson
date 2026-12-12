@@ -10,6 +10,7 @@
 script = ExtResource("b_summon_per_rank")
 pool = ExtResource("u_pool")
 per_rank = 1
+external = true
 
 [resource]
 script = ExtResource("1_skill")
