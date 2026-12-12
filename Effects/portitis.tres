@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_effect")
-stat = "helpless"
-amount = 1.0
+stat = "ap"
+amount = -0.25
+per_rank = true
 name = "Portitis"
-bears = Array[StringName]([&"cc", &"overcome"])

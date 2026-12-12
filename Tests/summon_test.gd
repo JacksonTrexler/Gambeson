@@ -65,22 +65,34 @@ func test_ai_raises_host() -> void:
 	ok(not AI._summon(b, caster, reads, log), "its hand full (the soft cap, %d): no more" % cap)
 
 
-# F242: what a summon raises arrives with Portitis (helpless), and a Con save at the start of each of its turns lifts it (Battle._overcome(), StackTuning).
+# F266: a unit from another plane (planar: Summon Demon's) arrives with Portitis: its AP and dex AP held back for its first turn or so, by a share a very hard
+# blurred Con save sets (Battle.portitis(), StackTuning); a conjured or raised one (Skeleton) is untouched.
 func test_portitis() -> void:
 	var caster := v(1)
-	caster.learned.append(slot(skeleton, 1)); caster.sync_bar()
+	var demon: Skill = load("res://Skills/summon_demon.tres")
+	caster.learned.append(slot(skeleton, 1)); caster.learned.append(slot(demon, 1)); caster.sync_bar()
 	roomy(caster)
 	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(9, 3)})
-	ok(b.cast_at(caster, skeleton, Vector2i(6, 3)), "cast")
-	var raised: Array = b.members(lancin).filter(func(u: Unit): return u.raised_by == caster)
-	ok(not raised.is_empty() and raised.all(func(u: Unit): return u.helpless()), "the raised arrive helpless with Portitis")
 	var tune := StackTuning.current()
 	var was := tune.portitis_difficulty
 	tune.portitis_difficulty = &"impossible"
-	b._overcome(raised[0])
-	ok(raised[0].helpless(), "a Con save it cannot make leaves Portitis on")
+	ok(b.cast_at(caster, skeleton, Vector2i(6, 3)), "cast a skeleton")
+	var bones: Array = b.members(lancin).filter(func(u: Unit): return u.raised_by == caster)
+	ok(not bones.is_empty() and bones.all(func(u: Unit): return not u.has_tag(&"planar") and not _dazed(u)), "a raised skeleton is not planar: no Portitis")
+	caster.ap[0].amount = 99.0
+	ok(b.cast_at(caster, demon, Vector2i(6, 5)), "cast a demon")
+	var from: Array = b.members(lancin).filter(func(u: Unit): return u.raised_by == caster and u not in bones)
+	var d: Unit = from[0]
+	ok(d.has_tag(&"planar") and _dazed(d), "a demon is planar and arrives with Portitis (AP and dex AP)")
+	ok(d.stat(&"ap") < 0.0 and d.stat(&"dex_ap") < 0.0 and not d.helpless(), "it holds back AP and dex AP, and it is not helpless")
+	d.timed.clear()
+	ok(not _dazed(d), "(cleared)")
 	tune.portitis_difficulty = &"trivial"
-	for i in 5:
-		b._overcome(raised[0])
+	ok(b.portitis(d) == 0.0 and not _dazed(d), "a clear pass of the save: no Portitis")
 	tune.portitis_difficulty = was
-	ok(not raised[0].helpless(), "passing the save clears it")
+	ok(b.portitis(bones[0]) == 0.0 and not _dazed(bones[0]), "no planar tag: untouched however it rolls")
+	ok(demon.describe(1).contains("Portitis"), "the demon's text names it")
+
+
+func _dazed(u: Unit) -> bool:
+	return u.timed.keys().any(func(e: Effect): return e.name == "Portitis")

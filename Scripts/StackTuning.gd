@@ -11,10 +11,13 @@ extends Resource
 @export var pop_reach := 5  # tiles a Pop carries it (Command.tiles) to a smaller stack of friends
 @export var pop_away := true  # prefers (among equal stacks) the one farthest from its foes
 
-# Summoned units arrive with Portitis (Effects/portitis.tres; F242: "con check to overcome Portitis"): helpless until a Con save, rolled as each of its turns begins (Battle._overcome()).
-# Guesses (w48-stacks): a standard difficulty, rank 0 (a flat DC).
-@export var portitis_difficulty := &"standard"  # the Difficulty rung of that save
+# Portitis (Effects/portitis.tres and portitis_dex.tres; F242, reworked F266): a unit that arrives from another plane (tag `planar`) is dazed by it for its first turn or so,
+# its AP (general, skill) and its dex AP held back by a share of a quarter per rank; the share and its length come from one very hard Con save, blurred (Check.blurred:
+# a clear fail takes all of it, a clear pass none, between a slide). Battle.portitis(). Guesses (w49-portitis).
+@export var portitis_difficulty := &"extreme"  # the Difficulty rung of that save (extreme: the ladder's top, impossible)
 @export var portitis_rank := 0  # its rank (0: the rung's flat DC)
+@export var portitis_check: StringName = &"constitution"  # the save's stat, or a hybrid word (Hybrid: str_con): more stats ease it
+@export var portitis_turns := 2  # its own turns a whole (failed) Portitis lasts; a partial one lasts its share of them, rounded up
 
 # F243 naming: a stack's adjective prefix, by how many ride it (index = count - 1, "Twice" and up; the last word serves any more), and the noun by how well its viewer makes it out
 # (Battle.stack_name(): none/rank 0 "Stack", a hint "Battlestack", known "Tome", known well "Book" - a rung is the discovery level, 0 to 3).

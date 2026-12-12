@@ -193,7 +193,6 @@ var turn: Faction:
 			if u.auto_spent > 0 and not u.enforced():
 				u.refund_auto()  # back in the player's hands: what was spent for it comes back (Unit.auto_spent)
 			u.refresh()
-			_overcome(u)
 			if u.channel:
 				u.channel.turns += 1
 		_to_look.clear()
@@ -5894,16 +5893,22 @@ func engulf(u: Unit, t: Unit) -> void:
 	_climb(u, t)
 
 
-# What a unit rolls as its turn opens against each status it bears with the tag `overcome` (Portitis): a Con save at StackTuning's rung; passing, the
-# status is gone. Until then it holds (helpless). Rolled for the unit's own side only, as each of its turns begins.
-func _overcome(u: Unit) -> void:
-	if not u.is_alive():
-		return
-	for e: Effect in u.timed.keys():
-		if &"overcome" in e.bears:
-			var tune := StackTuning.current()
-			if check(u, &"constitution", null, Difficulty.dc(tune.portitis_difficulty, tune.portitis_rank), {role = &"defensive", kind = Check.Kind.SAVE}).won:
-				u.timed.erase(e)
+# A unit arriving from another plane (tag `planar`: a demon through a portal) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
+# sets how much of its AP and dex AP is held back (a quarter per rank, 4 ranks the whole) and for how many of its turns (a share of portitis_turns, rounded up).
+# A clear pass of the save is no Portitis at all. Returns the share held back (0 to 1).
+func portitis(u: Unit) -> float:
+	if not u.is_alive() or not u.has_tag(&"planar"):
+		return 0.0
+	var tune := StackTuning.current()
+	var vs := check(u, tune.portitis_check, null, Hybrid.dc(tune.portitis_difficulty, tune.portitis_check, tune.portitis_rank), {role = &"defensive", kind = Check.Kind.SAVE, tags = [&"blurry"]})
+	var share := Check.blurred([&"blurry"], vs)
+	var steps := ceili(share * 4.0)
+	if steps <= 0:
+		return 0.0
+	var turns := maxi(ceili(share * tune.portitis_turns), 1)
+	for path in ["res://Effects/portitis.tres", "res://Effects/portitis_dex.tres"]:
+		u.afflict(load(path), turns, steps)
+	return share
 
 
 # How many lives u shows (LivesChip, beside its health bar): a stacking unit's are the units riding its tile, itself among them (the books of a Battlestack);

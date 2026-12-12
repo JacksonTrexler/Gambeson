@@ -245,6 +245,7 @@ const TERMS := {
 	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
 	&"unease": ["Unease", &"target", "What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning."],
 	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
+	&"planar": ["Planar ??", &"condition", "Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
