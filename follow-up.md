@@ -1708,7 +1708,17 @@ Answer: [host 2026-12-10] closed: verify.sh already runs the full suite, which i
 
 **F241. Demonologist art (wave 43, see ?666).** The Demonologist, the Meadow Portal gate unit and the Skill Tomes use placeholder art. Do you have art or a direction for them (a robed summoner, a portal shape, a tome cover per skill)?
 Ref: `docs/plans/w43-librarium-finish.md`.
-Answer: ____
+Answer: append ?? to end of ai generated sprites. look at other sprites but scholars are humanoid, hooded
+
+Design langauge for humans in gambeson: eyes are generally two pixels tall, one pixel for halfings / small units.
+
+Goal is clean, shaded (but not overshaded) 32 - 16 bit composable and animatable trpg map sprites, so new units and custom desings can be created on the fly by players / procedurally as needed. look at the better of the unit / monster sprites to come up with a design language for new placeholders.
+
+System for composed sprites for humanoids:
+
+head, helmet/hair, accessories, armor, legs/leg armor, boots, gloves
+
+most armor sets have defaults for armor, leg armor, boots, gloves, optional / as needed helmet.
 
 **F242. Summon timing and strength (wave 43, see ?666).** Summon Demon reaches 2 scenes a rank (rank 1 dogs, rank 2 a Bellows too) and summoned demons act at the next turn through `_enlist` with one d20 for a late side. Should summoned demons act sooner or later, and should rank scale the pool or the count?
 Ref: `docs/plans/w43-librarium-finish.md, docs/plans/w43-stalls.md`.
