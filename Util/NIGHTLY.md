@@ -1,6 +1,6 @@
 # Nightly run
 
-`Util/nightly.sh` runs, niced and capped (default 75 min, `NIGHTLY_CAP_MIN`): meta sim (rewrites `Tuning/meta.json`, review with git diff, never auto-committed), 30-seed soak, busy_fight timing (incl. stats per-event line), then `Util/stats_report.py`. Output: `reports/nightly/<date>/` (gitignored): `summary.md`, logs, `report.html` (Chart.js from cdnjs; the stats view's "Open report" button opens the newest).
+`Util/nightly.sh` runs, niced and capped (default 75 min, `NIGHTLY_CAP_MIN`): `--import` (fresh class cache), meta sim (rewrites `Tuning/meta.json`, review with git diff, never auto-committed), 30-seed soak, busy_fight timing (incl. stats per-event line), then `Util/stats_report.py`. Output: `reports/nightly/<date>/` (gitignored): `summary.md`, logs, `report.html` (Chart.js from cdnjs; the stats view's "Open report" button opens the newest).
 
 Try it: `Util/nightly.sh` (or `NIGHTLY_CAP_MIN=5 META_N=4 Util/nightly.sh`).
 

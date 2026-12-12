@@ -82,8 +82,11 @@ def main():
     ap.add_argument("--meta", default="Tuning/meta.json")
     ap.add_argument("--stats-dir", default=os.path.expanduser("~/Library/Application Support/Godot/app_userdata/Gambeson/stats"))
     ap.add_argument("--timing", default="", help="text file shown at the top")
+    ap.add_argument("--extra", action="append", default=[], help="more bucket json (e.g. this night's meta sim output); repeatable")
     a = ap.parse_args()
-    paths = ([a.meta] if a.meta and os.path.exists(a.meta) else []) + sorted(glob.glob(os.path.join(a.stats_dir, "*.json")))
+    paths = ([a.meta] if a.meta and os.path.exists(a.meta) else []) + sorted(glob.glob(os.path.join(a.stats_dir, "*.json"))) + [e for e in a.extra if os.path.exists(e)]
+    seen = set()
+    paths = [p for p in paths if not (os.path.realpath(p) in seen or seen.add(os.path.realpath(p)))]
     if not paths:
         sys.exit("no stat files")
     games, rows = load(paths)
@@ -92,6 +95,8 @@ def main():
     with open(os.path.join(a.out, "report.html"), "w") as f:
         f.write(build(games, rows, timing))
     print("%s/report.html: %d games from %d files" % (a.out, games, len(paths)))
+    if not games:
+        print("WARNING: 0 games: meta sim output empty or missing and no played games (check meta.log)")
 
 
 if __name__ == "__main__":
