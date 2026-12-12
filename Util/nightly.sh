@@ -31,6 +31,7 @@ step() {
 	echo "- $name: $state in $((SECONDS - t0)) s, exit $rc, log $log" >> "$SUM"
 }
 
+step "import" import.log $GODOT --headless --path . --import  # a pull leaves the class cache stale ("Could not resolve external class member")
 step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd -- n=${META_N:-40}
 step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
 step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
@@ -43,5 +44,6 @@ step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims
 	echo; echo "meta.json: \`git diff --stat Tuning/meta.json\` (not committed)"
 } >> "$SUM"
 grep -E "^STATS|OUTCOME" "$OUT/busy_fight.log" > "$OUT/timing.txt"
-python3 Util/stats_report.py --out "$OUT" --timing "$OUT/timing.txt" >> "$SUM" 2>&1
+cp Tuning/meta.json "$OUT/meta.json" 2>/dev/null  # the night's sim output, read beside the played-game stats
+python3 Util/stats_report.py --out "$OUT" --timing "$OUT/timing.txt" --extra "$OUT/meta.json" >> "$SUM" 2>&1
 echo "Total $((SECONDS - START)) s. Report: $OUT/report.html" >> "$SUM"
