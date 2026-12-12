@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Paperdoll" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/paperdoll.gd" id="1_doll"]
+[ext_resource type="Resource" path="res://Parts/sets/scholar-ai.tres" id="2_set"]
+[ext_resource type="Resource" path="res://Parts/head/human_pale_ember-ai.tres" id="3_head"]
+[ext_resource type="Resource" path="res://Parts/accessory/staff_ember-ai.tres" id="4_staff"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="5_part"]
+
+[resource]
+script = ExtResource("1_doll")
+armor_set = ExtResource("2_set")
+head = ExtResource("3_head")
+parts = Array[ExtResource("5_part")]([ExtResource("4_staff")])

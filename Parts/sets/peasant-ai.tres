@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ArmorSet" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/armor_set.gd" id="1_set"]
+[ext_resource type="Resource" path="res://Parts/armor/tunic_cloth-ai.tres" id="2_armor"]
+[ext_resource type="Resource" path="res://Parts/legs/trousers_brown-ai.tres" id="3_legs"]
+[ext_resource type="Resource" path="res://Parts/boots/boots_soft-ai.tres" id="4_boots"]
+[ext_resource type="Resource" path="res://Parts/gloves/hands_bare-ai.tres" id="5_gloves"]
+
+[resource]
+script = ExtResource("1_set")
+title = "Peasant's clothes"
+ai = true
+armor = ExtResource("2_armor")
+legs = ExtResource("3_legs")
+boots = ExtResource("4_boots")
+gloves = ExtResource("5_gloves")
