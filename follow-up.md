@@ -1709,6 +1709,7 @@ Answer: [host 2026-12-10] closed: verify.sh already runs the full suite, which i
 **F241. Demonologist art (wave 43, see ?666).** The Demonologist, the Meadow Portal gate unit and the Skill Tomes use placeholder art. Do you have art or a direction for them (a robed summoner, a portal shape, a tome cover per skill)?
 Ref: `docs/plans/w43-librarium-finish.md`.
 Answer: append ?? to end of ai generated sprites. look at other sprites but scholars are humanoid, hooded
+Built as ?703, ?704, ?705: sprite design doc, paperdoll addon, composed hooded Demonologist; shown " ??", files "-ai".
 
 Design langauge for humans in gambeson: eyes are generally two pixels tall, one pixel for halfings / small units.
 
@@ -1844,4 +1845,13 @@ Answer: ____
 
 **F266. Portitis scope and the divinity tint (wave 48, see ?690, ?697).** Portitis only hits `summon_per_rank` summons and is helpless, not weakened; no god has a halo tint and no unit a `divinity` colour yet. Which gods get which colours, and should Probes or reforms get Portitis?
 Ref: `docs/plans/w48-stacks.md`, `docs/plans/w48-halo-transmit.md`.
+Answer: ____
+Answered/built as ?702: Portitis now only on `planar ??` external summons (Summon Demon), weakens AP and dex AP by an extreme blurred Con check (F268).
+
+**F267. Streamlining questions and sprite scope (wave 49, see ?701, ?703, ?705).** Twelve HUD calls are open in `docs/plans/w49-streamline.md` (Q1 to Q12: orders chip, RE pips, triad percent, "SKILLS" header, turn bullet vs "Your turn", icon-only skill slots, placeholder abbreviations). For sprites: is a 24x32 cell right, should the doll be wired into `Unit.look` so players compose units live, and do small folk need their own body parts?
+Ref: `docs/plans/w49-streamline.md`, `docs/plans/w49-sprite-language.md`.
+Answer: ____
+
+**F268. Portitis numbers and the planar tag (wave 49, see ?702).** -25% AP and dex AP per rank, DC 30, two-turn cap are guesses; only Summon Demon is planar. Should astral and void arrivals, Probes or reforms be tagged `planar ??` too, and is "dex mod" the dex AP pool?
+Ref: `docs/plans/w49-portitis.md`.
 Answer: ____
