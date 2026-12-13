@@ -3881,7 +3881,10 @@ func _refresh_buttons() -> void:
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
-	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
+	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle").replace("(%s)" % KeyBinds.key_of(&"auto_battle"), "(hold %s)" % KeyBinds.key_of(&"auto_battle"))
+	book_button.text = Pad.hint("Spellbook", &"spellbook")
+	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
+	%BookIcon.tooltip_text = "Spellbook (%s)" % Pad.key(&"spellbook")
 	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
 	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]

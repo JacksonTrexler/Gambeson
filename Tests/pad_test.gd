@@ -69,6 +69,7 @@ func test_pad_buttons() -> void:
 	ok(not h.spellbook.visible, "B backs out of it")
 	h._refresh()
 	ok(h.end_button.text == "End turn  (Start)", "the End turn button names the pad's button once a pad was used (%s)" % h.end_button.text)
+	ok(h.book_button.text == "Spellbook  (Y)" and h.auto_party_button.text == "Auto battle: off", "button labels follow the pad: Spellbook (Y), and no hint for Auto battle, which has no pad button (%s | %s)" % [h.book_button.text, h.auto_party_button.text])
 	press(h, JOY_BUTTON_START)
 	ok(not h.my_turn(), "Start ends the turn")
 	Pad.active = false

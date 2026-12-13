@@ -171,6 +171,8 @@ static func watch(screen: Node, target: Callable) -> PadWatch:
 
 # A hint as the HUD words it: "End turn  (Space)", "End turn  (Start)" on a pad.
 static func hint(label: String, action: StringName) -> String:
+	if active and glyph(action) == "":
+		return label  # a pad has no button for it: no hint rather than a key it can't press
 	return "%s  (%s)" % [label, key(action)]
 
 
