@@ -193,3 +193,22 @@ func test_primed_chip() -> void:
 	ok(texts.any(func(t: String) -> bool: return t.begins_with("Primed") and t.ends_with("Warlock")), "a chip names what it is primed for (%s)" % [texts])
 	ok(info.effects.is_empty() or not info.effects.any(func(e: Array) -> bool: return "Primed" in e[2]), "and it is not also an icon")
 	h.free()
+
+
+# A long stash scrolls inside the character sheet: the sheet is never taller than the screen (it ran off the top and bottom with its Close out of reach).
+func test_sheet_fits_the_screen() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	var heart: Item = load("res://Items/heart.tres")
+	var saved := Game.stash.duplicate()
+	Game.stash.clear()
+	for i in 40:
+		Game.stash.append(heart)
+	h.select(v(1))
+	h.toggle_sheet()
+	await tree.process_frame
+	var screen_h: float = h.sheet.get_viewport_rect().size.y
+	var scroll: ScrollContainer = h.sheet.find_child("StashScroll", true, false)
+	ok(scroll != null and h.sheet.size.y <= screen_h and scroll.size.y >= 60.0, "40 stashed items: the sheet is %d high in a %d screen, its stash %d" % [h.sheet.size.y, screen_h, scroll.size.y if scroll else 0])
+	Game.stash.assign(saved)
+	h.free()

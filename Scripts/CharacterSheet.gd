@@ -92,6 +92,9 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		_column.add_child(_muted("Stash"))
 	if Game.stash.is_empty() and r == null:
 		_column.add_child(_muted("Nothing yet"))
+	var stash := VBoxContainer.new()  # in its own scroll: a long stash must not run the sheet off the screen (w53)
+	stash.add_theme_constant_override(&"separation", 4)
+	stash.size_flags_horizontal = SIZE_EXPAND_FILL
 	for it in Game.stash if r == null else []:
 		var row := HBoxContainer.new()
 		row.add_child(UnitCard.trim_mark(it.trim(), it.name, it.icon()))
@@ -107,13 +110,30 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 			row.add_child(_button("Equip" + _ap(it), func() -> void: equipped.emit(unit, it, "")))
 			for slot in u.plate_slots() if it.slot == "armor" else ([] as Array[StringName]):  # armor goes in a slot its skills give, too
 				row.add_child(_button("%s%s" % [u.slot_label(slot), _ap(it)], func() -> void: equipped.emit(unit, it, slot)))
-		_column.add_child(row)
+		stash.add_child(row)
 	var close := _button("Close", hide)
 	close.size_flags_horizontal = SIZE_SHRINK_END
-	_column.add_child(close)
+	if stash.get_child_count() > 0:
+		var scroll := ScrollContainer.new()
+		scroll.name = "StashScroll"
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(stash)
+		_column.add_child(scroll)
+		_column.add_child(close)
+		scroll.custom_minimum_size.y = _stash_room(stash)
+	else:
+		stash.free()
+		_column.add_child(close)
 	show()
 	reset_size()
 	set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_MINSIZE)
+
+
+# The height the stash may take: all of it, or what is left of the screen once the rest of the sheet (its min size without the stash) is in.
+func _stash_room(stash: Control) -> float:
+	var rest := _column.get_combined_minimum_size().y + get_theme_stylebox(&"panel").get_minimum_size().y
+	var room := get_viewport_rect().size.y - rest - 6.0
+	return clampf(stash.get_combined_minimum_size().y, minf(24.0, stash.get_combined_minimum_size().y), maxf(room, 24.0))
 
 
 # " · 3 AP" in battle; "" once it's free.
