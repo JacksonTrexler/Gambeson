@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/pack_hunt.gd" id="b_pack_hunt"]
+
+[sub_resource type="Resource" id="Behaviour_pack_hunt"]
+script = ExtResource("b_pack_hunt")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Pack Hunt"
+glyph = "PH"
+passive = true
+tags = Array[StringName]([&"reaction", &"specialist", &"nature", &"wis"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_pack_hunt")])
+no_density = "its rank calls more packmates in after its blow, not a harder blow: each follower strikes as itself"

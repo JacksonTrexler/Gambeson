@@ -603,14 +603,22 @@ static func _group_aim(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Uni
 	return aim
 
 
-# Whether a and o are kin: one group's, or one herd's (_kind()).
-# A pet following on from its keeper counts too (in_groups()).
+# Whether a and o are kin: one group's, or one herd's (_kind()), a pack's (_pack(): they bear a pack tag), or a keeper's and its
+# pet, or two pets of one keeper (in_groups()): kin follow on from one another in one beat, with no wait between.
 static func kin(a: Unit, o: Unit) -> bool:
-	return a != null and o != null and (_kind(a) == _kind(o) or o.keeper == a)
+	if a == null or o == null:
+		return false
+	return _kind(a) == _kind(o) or _pack(a, o) or o.keeper == a or a.keeper == o or (a.keeper != null and a.keeper == o.keeper)
+
+
+# Whether a and o run in one pack (PackTuning.tags: both bear one, and PackTuning.as_one is on), whatever their classes.
+static func _pack(a: Unit, o: Unit) -> bool:
+	var tune := PackTuning.current()
+	return tune.as_one and tune.tags.any(func(t: StringName): return a.has_tag(t) and o.has_tag(t))
 
 
 # units in the order they came, each kind's together where its first stood (HUD._act_alone(): a group acts back to back),
-# and a pet right after its keeper among them (Field Training: it moves near simultaneously).
+# a pack's (_pack()) beside its first, and a pet right after its keeper among them (Field Training: it moves near simultaneously).
 static func in_groups(units: Array[Unit]) -> Array[Unit]:
 	var kinds := {}
 	for u: Unit in units:
@@ -618,6 +626,12 @@ static func in_groups(units: Array[Unit]) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for k in kinds:
 		out.assign(out + kinds[k])
+	for u: Unit in out.duplicate():  # a packmate of an earlier one joins it, whatever its kind
+		var at := out.find(u)
+		var mate := out.slice(0, at).filter(func(o: Unit): return _pack(o, u))
+		if not mate.is_empty() and out.find(mate[-1]) != at - 1:
+			out.erase(u)
+			out.insert(out.find(mate[-1]) + 1, u)
 	for u: Unit in out.duplicate():
 		if u.keeper and u.keeper in out:
 			out.erase(u)

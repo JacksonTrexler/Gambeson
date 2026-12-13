@@ -1487,6 +1487,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		used.emit(caster, skill, target, before - target.hp)
 		if target.hp < before:
 			_hurt_by(target, caster)
+			_struck(caster, skill, target)
 		return true
 	var overage := 0  # what a roll beat Defense by (Irradiate)
 	var natural := false  # a natural 20 (Jugular recasts on one)
@@ -1639,6 +1640,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	used.emit(caster, skill, target, before - target.hp)
 	if foe and skill.hostile and target.hp < before:
 		_hurt_by(target, caster)
+		_struck(caster, skill, target)
 	if foe and natural and skill.recast_on_crit and target.is_alive() and _recasts < RECAST_LIMIT:
 		_recasts += 1  # Jugular: a natural 20 goes again, free
 		loops(caster, skill, ri)  # (friction: its recasts past the first rank roll at disadvantage, worse each time)
@@ -2712,6 +2714,13 @@ func looks_done(u: Unit = null) -> void:
 # t was hurt by `by`, free of any action: what fools it, it looks harder at (doubt()); what it can't
 # make out - hidden, or not placed at all - it inspects where the blow came from (inspect(): on a pass, a
 # stack of suspicion of that tile and of `by`).
+# A hostile blow of caster's has hurt target: a moment its holders' reactions answer (&"struck", once the blow is done:
+# Pack Hunt calls its packmates in after it). Not for a target already down.
+func _struck(caster: Unit, skill: Skill, target: Unit) -> void:
+	if skill.hostile and target.is_alive() and caster.is_alive():
+		react(&"struck", target, caster)
+
+
 func _hurt_by(t: Unit, by: Unit) -> void:
 	if not t.is_alive() or by == null or by == t:
 		return

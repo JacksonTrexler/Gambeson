@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://Formations/undine_and_sirens.tres" id="f_3"]
 [ext_resource type="Resource" path="res://Formations/dog_pack.tres" id="f_4"]
 [ext_resource type="Resource" path="res://Formations/bellows.tres" id="f_5"]
+[ext_resource type="Resource" path="res://Formations/wolf_pack.tres" id="f_6"]
 [ext_resource type="Script" path="res://Scripts/Army.gd" id="9_army"]
 [ext_resource type="Resource" path="res://Armies/witch_corp.tres" id="a_1"]
 [ext_resource type="Resource" path="res://Armies/reach_defenders.tres" id="a_2"]
@@ -139,7 +140,7 @@ cell = Vector2i(0, 2)
 [node name="Meadows" type="Node" parent="Battle"]
 script = ExtResource("4_meadows")
 demons = ExtResource("7_demons")
-formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3"), ExtResource("f_4"), ExtResource("f_5")])
+formations = Array[ExtResource("9_formation")]([ExtResource("f_1"), ExtResource("f_2"), ExtResource("f_3"), ExtResource("f_4"), ExtResource("f_5"), ExtResource("f_6")])
 armies = Array[ExtResource("9_army")]([ExtResource("a_1"), ExtResource("a_2"), ExtResource("a_3"), ExtResource("a_4")])
 
 [node name="Dean" parent="Battle/Units" instance=ExtResource("u_dean")]

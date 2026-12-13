@@ -669,7 +669,7 @@ func passed(_b: Battle, _holder: Unit, _rank: int, _u: Unit) -> void:
 # unit up, or give the holder an interrupt (Battle.grant_interrupt()).
 class Reaction:
 	var battle: Battle
-	var trigger: StringName  # &"attacked" (a hostile skill aimed at subject, before its roll), &"hit" (it landed on subject, before damage), &"crit" (by rolled a critical hit on subject: Chaser), &"fallen" (subject reached 0 HP), &"snap" (Snapping Turtle: subject, its holder, uses an offensive skill on by)
+	var trigger: StringName  # &"attacked" (a hostile skill aimed at subject, before its roll), &"hit" (it landed on subject, before damage), &"crit" (by rolled a critical hit on subject: Chaser), &"fallen" (subject reached 0 HP), &"snap" (Snapping Turtle: subject, its holder, uses an offensive skill on by), &"struck" (by's hostile blow has hurt subject, who is up: Pack Hunt)
 	var subject: Unit
 	var by: Unit  # who brought it about: the attacker (null: nobody, a flame)
 	var cast: Cast  # the cast under way (its target is what retarget() swaps), or null
