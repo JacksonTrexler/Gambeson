@@ -1872,3 +1872,7 @@ Answer: ____
 **F272. Concede or flee when hopeless (wave 53, see ?737).** When a side's every member reads the fight as lost (outnumbered, no kill in reach for some rounds), should it break and flee the map or yield, ending the battle early? It changes win conditions and loot. Also, should an Auto party stop chasing out-of-reach opportunists and let the turn clock end?
 Ref: `docs/plans/w50-battle-flow.md` (round 3).
 Answer: ____
+
+**F273. Try again after defeat (wave 59, see ?789).** Should defeat offer "Try again" (restart the battle), given Save/Game and Tower floor state? Default: not built until you say. Also: an hourglass icon on the turn clock instead of "24s" (?788)?
+Ref: `docs/plans/w59-hud-flow.md`.
+Answer: ____

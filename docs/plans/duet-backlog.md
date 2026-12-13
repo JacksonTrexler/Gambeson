@@ -122,7 +122,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## host
 - [x] (w57) [host] Scripts/HUD.gd: the unit hover box (name + HP) pops over the left unit card's name (seen in shot_w56/s1: 'Villager3 HP 10/10' covers 'Shrike'); place it by the hovered unit and drop the HP line the bar already shows (streamline rule) - gain: no occluded card - size: S
+- [host] Scripts/HUD.gd end screen: the spoils chip row spaces unevenly (Burning Blade shows two icons and a wide gap before Quartz Ring) and a red X aim marker stays on the map behind the Victory window (shot_w59_after_victory/v3) - size: S
+- [host] Scripts/Overlay.gd: floating combat text in a tight column crosses the unit above; anchor floats per unit with collision - size: S
 
 ## w58
-- [w58-together] Scripts/HUD.gd `_act_alone`: open the together window for AI sides too (one line), and one beat/frame while a together batch resolves; Help line and Settings tooltip could add "each aims before any blow lands" - gain: simultaneous play for every side - size: S
-- [w58-ux-pass] Scripts/HUD.gd: audit rows left noted (turn clock has no unit; terrain pane placement and "Through X: +2.1 MV" wording; skills-bar rank numeral on every slot; victory spoils shown twice; start-screen name field holds focus) - gain: first-minute clarity - size: S each
+- [x] (w59) [w58-together] Scripts/HUD.gd `_act_alone`: open the together window for AI sides too (one line), and one beat/frame while a together batch resolves; Help line and Settings tooltip could add "each aims before any blow lands" - gain: simultaneous play for every side - size: S
+- [x] (w59) [w58-ux-pass] Scripts/HUD.gd: audit rows left noted (turn clock has no unit; terrain pane placement and "Through X: +2.1 MV" wording; skills-bar rank numeral on every slot; victory spoils shown twice; start-screen name field holds focus) - gain: first-minute clarity - size: S each
