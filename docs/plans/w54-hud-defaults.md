@@ -9,3 +9,4 @@ Baseline suite: 14851 checks, 0 failed (1350 tests). Backlog marks: duet-backlog
 (see below)
 
 ## Next
+- Item 2 (F61): right_click disarms when `aim and armed != null` (area/pick skill aimed), anywhere; otherwise focus as before. Test hud_test.test_right_click_disarms (mutation: replacing the branch with false fails 2 checks). Help play.md notes it.

@@ -637,11 +637,13 @@ func tick_press(delta: float) -> void:
 		click(_pending.cell, _pending.force, _pending.inspect, _pending.alt)
 
 
-# A right click: on a tile that isn't focused yet, focus it (cancelling a click waiting to target it); on
-# the focused one, or off the map, step back (cancel()).
+# A right click: with a skill aimed, it disarms it, wherever the pointer is (F61); otherwise on a tile that isn't focused
+# yet, focus it (cancelling a click waiting to target it); on the focused one, or off the map, step back (cancel()).
 func right_click(c: Vector2i) -> void:
 	_pending.clear()
-	if c != NOWHERE and c != focus_cell:
+	if aim and armed != null:
+		disarm()
+	elif c != NOWHERE and c != focus_cell:
 		focus(c)
 	else:
 		cancel()

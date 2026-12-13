@@ -615,6 +615,23 @@ func test_area_glow() -> void:
 	h.free()
 
 
+# F61: a right click disarms an aimed skill (no focus); with nothing aimed it focuses as before.
+func test_right_click_disarms() -> void:
+	var solar: Skill = load("res://Skills/solar.tres")
+	v(1).learned.append(slot(solar)); v(1).sync_bar()
+	v(1).hotbar[1] = solar
+	v(1).refresh()
+	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(4, 4), v(3): Vector2i(4, 3), v(4): Vector2i(2, 7)})
+	var h := await hud(v(1))
+	h.use_slot(1)
+	ok(h.aiming(), "Solar is aimed")
+	pointer(h, Vector2i(6, 6), MOUSE_BUTTON_RIGHT)
+	ok(not h.aiming() and h.focus_cell == HUD.NOWHERE, "a right click disarms it and focuses nothing")
+	pointer(h, Vector2i(6, 6), MOUSE_BUTTON_RIGHT)
+	ok(h.focus_cell == Vector2i(6, 6), "with none aimed, it focuses the tile as before")
+	h.free()
+
+
 # With no skill armed, on the player's turn, its own side glows by how ready each is for an order:
 # fully in reach of the leader's orders; out of reach it stays in colour, glowing mostly when the
 # leader's sure walk toward it brings it into reach, somewhat when only an unsure one does, barely
