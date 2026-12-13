@@ -129,12 +129,13 @@ func test_modded_mark() -> void:
 	slot_ui.free()
 
 
-# A name cut off even at the smallest size scrolls (MarqueeLabel); one that fits is drawn as ever, and the marquee waits, then runs to the end and back.
+# A name cut off even at the smallest size reads a page of whole words at a time (MarqueeLabel): no frame is cut on the left. One that fits is drawn as ever.
 func test_marquee_names() -> void:
-	ok(MarqueeLabel.offset(0.0, 5.0, 10.0, 1.0) == 0.0 and MarqueeLabel.offset(20.0, 0.5, 10.0, 1.0) == 0.0, "it waits at the start")
-	ok(is_equal_approx(MarqueeLabel.offset(20.0, 2.0, 10.0, 1.0), 10.0) and is_equal_approx(MarqueeLabel.offset(20.0, 3.5, 10.0, 1.0), 20.0), "it runs to the end at its speed, and waits there")
-	ok(is_equal_approx(MarqueeLabel.offset(20.0, 5.0, 10.0, 1.0), 10.0) and MarqueeLabel.offset(20.0, 6.5, 10.0, 1.0) == 0.0, "then runs back, and goes again")
-	ok(MarqueeLabel.offset(20.0, 3.1, 10.0, 1.0, 0.25) == 20.0 and is_equal_approx(MarqueeLabel.offset(20.0, 3.5, 10.0, 1.0, 0.25), 17.5), "a shorter wait at the end (its tail is the cut-off part): then back")
+	var f := ThemeDB.fallback_font
+	var ps := MarqueeLabel.pages(f, 6, "Working Knowledge of Things", f.get_string_size("Working Knowledge", HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 1.0)
+	ok(ps.size() == 2 and ps[0] == "Working Knowledge" and ps[1] == "of Things", "pages are runs of whole words that fit")
+	ok(" ".join(ps) == "Working Knowledge of Things" and MarqueeLabel.pages(f, 6, "Short", 100.0).size() == 1, "nothing is lost, and a short name is one page")
+	ok(MarqueeLabel.page_at(3, 0.5, 2.0, 1.0) == 0 and MarqueeLabel.page_at(3, 2.5, 2.0, 1.0) == 1 and MarqueeLabel.page_at(3, 3.5, 2.0, 1.0) == 2 and MarqueeLabel.page_at(3, 4.5, 2.0, 1.0) == 0, "the first waits longest, then each in turn, then round again")
 	var slot_ui := SkillSlot.new()
 	slot_ui.size = Vector2(40, 13)
 	tree.root.add_child(slot_ui)
