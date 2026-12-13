@@ -246,3 +246,29 @@ func test_help_links() -> void:
 	ok(h.guide_page == StringName(links[1].meta.trim_prefix("page:")) and h._link == -1 and h.help.visible, "A follows the second: its page opens (%s)" % h.guide_page)
 	Pad.active = false
 	h.free()
+
+
+# The spellbook from a pad: LB and RB pick a slot of the Skills bar (rimmed), A puts the skill shown in that slot, B lets go of the slot first.
+func test_spellbook_slot() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(8, 3)})
+	var transfer: Skill = load("res://Skills/energy_transfer.tres")
+	v(1).learned.append(slot(transfer, 1))
+	v(1).sync_bar()
+	v(1).bar_clear(v(1).hotbar.find(transfer))
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.toggle_spellbook()
+	h.spellbook.pick(transfer)
+	var free := v(1).hotbar.find(null)
+	ok(free >= 0 and transfer not in v(1).hotbar, "a free slot, and the skill off the bar (%d)" % free)
+	for i in free + 1:
+		push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	ok(h._put == free and h.bar.get_child(free).marked and h.bar.get_children().filter(func(s: SkillSlot) -> bool: return s.marked).size() == 1 and h.selected == v(1), "RB steps the pick along the bar, one slot rimmed")
+	push(h, JOY_BUTTON_B)
+	ok(h._put == -1 and h.spellbook.visible and not h.bar.get_child(free).marked, "B lets the slot go, the book stays")
+	for i in free + 1:
+		push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	push(h, JOY_BUTTON_A)
+	ok(v(1).hotbar[free] == transfer and h._put == -1, "A puts it in the picked slot (%s)" % [v(1).hotbar.map(func(s): return s.name if s else "-")])
+	Pad.active = false
+	h.free()

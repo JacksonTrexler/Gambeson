@@ -507,6 +507,9 @@ func _input(e: InputEvent) -> void:
 	if help.visible and e is InputEventJoypadButton and _guide_pad(e):
 		get_viewport().set_input_as_handled()
 		return
+	if spellbook.visible and e is InputEventJoypadButton and _book_pad(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventJoypadButton and not _panel_open() and _window() == null:
 		var layered := Pad.layer_step(e)  # a face button with a trigger pulled: an order that has no button of its own (Pad.LAYER)
 		if layered != &"":
@@ -1376,6 +1379,41 @@ func _on_focus(_c: Control) -> void:
 	if _link >= 0:
 		_link = -1
 		_show_link()
+
+
+var _put := -1  # the Skills bar slot a pad has picked for the skill the spellbook shows, -1 none (A then equips by itself, as it did)
+
+
+# A pad's button in the spellbook: LB and RB pick a slot of the Skills bar (it wears a gold rim), A puts the skill shown in it (what dropping it there does),
+# B lets the slot go before it closes the book. Whether it was one of those.
+func _book_pad(e: InputEventJoypadButton) -> bool:
+	if not e.pressed or e.is_echo():
+		return false
+	var n := bar.get_child_count()
+	if (e.is_action(&"prev_unit") or e.is_action(&"next_unit")) and n > 0 and spellbook.unit == selected:
+		var dir := -1 if e.is_action(&"prev_unit") else 1
+		_put = (0 if dir > 0 else n - 1) if _put < 0 else posmod(_put + dir, n)
+		_mark_put()
+		return true
+	if _put >= 0 and e.is_action(&"confirm") and spellbook.picked:
+		var f := get_viewport().gui_get_focus_owner()
+		if f is SkillEntry and not f.lit:
+			return false  # another entry is focused: A shows it first
+		var at := _put
+		_put = -1
+		_on_dropped(at, spellbook.picked, -1)
+		return true
+	if _put >= 0 and Pad.back(e):
+		_put = -1
+		_mark_put()
+		return true
+	return false
+
+
+# The picked slot wears its rim (only while the spellbook is up).
+func _mark_put() -> void:
+	for s: SkillSlot in bar.get_children():
+		s.marked = spellbook.visible and s.index == _put
 
 
 # The next (previous) link of the Help page marked, from the start (the end) with none marked yet; wraps. Whether the page has one.
@@ -3797,8 +3835,11 @@ func _refresh_bar() -> void:
 	var orders := u != null and _orders(u)
 	var edit := u != null and _editable(u)
 	var r := view(u) if u and u != command.leader else null
+	if not spellbook.visible:
+		_put = -1
 	for slot: SkillSlot in bar.get_children():
 		var i := slot.index
+		slot.marked = _put == i
 		var s: Skill = u.hotbar[i] if u and i < u.hotbar.size() else null
 		var locked := u != null and hand(u) and u != command.leader and not command.slot_open(u, i)
 		var works := u == null or u.slot_works(i)

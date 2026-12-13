@@ -26,6 +26,10 @@ const CARD_NAME_FS := Ui.SIZE_SMALL  # a card's name (the skills bar along the b
 const ROW := 11.0  # a slot's height (the left card fits HP to MV, the hexagon and six of them in a column without a scroll); one that spans several is drawn as one tall button
 
 var index := 0
+var marked := false:  # a pad has picked this slot to put the spellbook's skill in (HUD._put): a gold rim
+	set(v):
+		marked = v
+		queue_redraw()
 var skill: Skill
 var rank := 0
 var armed := false  # waiting for a target
@@ -222,7 +226,13 @@ func _mark() -> Variant:
 func _draw() -> void:
 	if card:
 		_draw_card()
-		return
+	else:
+		_draw_row()
+	if marked:
+		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Ui.GOLD, false, 2.0)
+
+
+func _draw_row() -> void:
 	var scrolls := false  # the name is shown by the marquee child, not drawn here (below)
 	var font := get_theme_font(&"font")
 	var fs := 6
