@@ -13,8 +13,13 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 1. units_in: Battle (_wary_check alerted, search seen, eros suspects, ping), AI (transmit, starve), aura, gank, kick, molothrus, peel, command pool, paranoia false positive, Blast.blow.
 2. F234: Mirage.weight(o,c,l) (fooled 1.0, unmasked IllusionTuning.known_share 0.5 [new knob], immune 0), Battle.hazard owes it as hp, Mirage.worth() drops the illusion's `detrimental` for a viewer immune to all of them (Perception.tile). Test mirage_test.test_walkers_weigh_what_they_know (mutation: immune weight 1.0 -> fails).
 
+3. F238/F239: AnxietyTuning.craven_hp_per_unease 0.05 and fear_reach_per_unease 0.1 (Anxiety.craven_hp / fear_reach, used in AI._herded and _flee); AiTuning.reserve_worth 0.25 and reserve_unread 0.5, AI.score adds `_reserve_worth` of foresee().taken (mid of the loss band, bounded by the Energy it reads, unread: reserve_unread of max). Tests: anxiety_test.test_craven_reach_grows, ai_tactics_test.test_true_colors (+3 checks), books_test.test_hungry (+1). Mutations on both fail.
+
 ## Calls (F234)
 - Reading: the status quo was a flat 1-tile dread (the composed tile's `detrimental`) for EVERY reader, even the caster's side that sees through it. Now what a walker avoids follows what still bites it: "allies who know" (immune) cross it free, unmasked ones avoid it at half the damage, fooled at all of it. Card said "allies avoid"; the card's own reading kept for unmasked/fooled, immune no longer detour. known_share 0.5 a guess (knob).
 
+- F238: unease RAISES the craven HP line and the fear reach (an anxious craven flees sooner and sees danger farther); the existing damp on the ally-seeking reach (Social.weigh) stays. Sycophant reports not touched (card).
+- F239: only the AI half built. The HUD's Energy bar loss band is HUD.gd (track U): foresee().taken {lo,hi} is the data; backlog line added. The AI's "band" = the middle of lo..hi.
+
 ## Next
-3 F238/F239, 4 F230, 5 F268, 6 F260, 7 flow_watch sim.
+4 F230, 5 F268, 6 F260, 7 flow_watch sim.

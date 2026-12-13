@@ -40,6 +40,17 @@ static func damp(u: Unit, v: float) -> float:
 	return v * maxf(1.0 - t.good_per_unease * u.unease, t.good_floor)
 
 
+# The HP share of max (`share`: SwarmTuning.craven_hp_share, as its timid rank scales it) under which a craven unit takes its own turn, raised by its
+# unease: the more it frets, the sooner it looks to its own skin (the one number of a craven's that unease did not yet scale).
+static func craven_hp(u: Unit, share: float) -> float:
+	return share + u.unease * AnxietyTuning.current().craven_hp_per_unease
+
+
+# `reach`, the tiles a craven unit backs away from the aggressive within (AI._flee()), grown by its unease: it sees danger farther off.
+static func fear_reach(u: Unit, reach: float) -> float:
+	return reach * (1.0 + u.unease * AnxietyTuning.current().fear_reach_per_unease)
+
+
 # The check's rank now: the checks it has made and the unease it carries, at least 1 (rank 0 is the ladder's flat DC, not the first rung of a ranked one).
 static func rank_of(u: Unit) -> int:
 	var t := AnxietyTuning.current()

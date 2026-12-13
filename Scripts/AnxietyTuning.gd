@@ -31,6 +31,8 @@ extends Resource
 @export var depth_per_unease := 0.25  # plies of foe replies it stops weighing for each point of unease, on top of the intelligence it loses (Anticipation.depth)
 @export var good_per_unease := 0.1  # the share a good behaviour's weight shrinks for each point of unease (Anxiety.damp)
 @export var good_floor := 0.0  # ...never below this share of it
+@export var craven_hp_per_unease := 0.05  # share of max HP a craven (timid) unit's own-skin HP line (SwarmTuning.craven_hp_share) rises by for each point of unease: it frets for itself sooner (Anxiety.craven_hp; F238)
+@export var fear_reach_per_unease := 0.1  # share its craven reach (the tiles it backs away from the aggressive within) grows by for each point of unease (Anxiety.fear_reach; F238)
 @export_group("Wellbeing (a unit's own sense of how it is doing)")
 @export var hp_weight := 4.0  # the mod a unit at full felt HP is better off by than at none
 @export var hp_ok := 0.5  # the felt HP share that adds nothing and takes nothing

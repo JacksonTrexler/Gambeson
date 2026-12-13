@@ -124,3 +124,23 @@ func test_cool() -> void:
 	u.unease = 0.0
 	b.anxiety.unsettle(u, 2.0)
 	ok(is_equal_approx(u.unease, 2.0 * r3[0]), "unsettle() applies it to the unease it adds")
+
+
+# F238: a craven unit's two fear numbers (SwarmTuning craven_reach: how far off it backs away from the aggressive) grow with its unease, as its HP line does
+# (the herd's side of it is in ai_tactics_test.test_true_colors).
+func test_craven_reach_grows() -> void:
+	var u := v(3)
+	u.bio = Bio.new()
+	u.bio.behaviour = &"timid"
+	sharp(u)
+	var reach := int(Anxiety.fear_reach(u, float(SwarmTuning.current().craven_reach)))
+	stage(nemes, {u: Vector2i(8, 3), v(1): Vector2i(8 - reach - 1, 3)})
+	var aggressive := func() -> Dictionary[Unit, Read]:
+		var r := b.read(u, v(1))
+		r.stance = &"aggressive"  # (a Persona's word for what it is, forced: the plain read says foe)
+		return {v(1): r}
+	var log: Array[String] = []
+	ok(not AI._flee(b, u, aggressive.call(), log), "calm, an aggressive foe just past its reach is no cause to back off")
+	u.unease = 4.0
+	ok(Anxiety.fear_reach(u, 3.0) > 3.0 and Anxiety.craven_hp(u, 0.8) > 0.8, "unease widens its reach and its HP line")
+	ok(AI._flee(b, u, aggressive.call(), log), "with unease on it, the same foe is within what it fears (%s)" % [log])
