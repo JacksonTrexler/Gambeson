@@ -1864,3 +1864,7 @@ Built as (wave 51, ?715-?717, ?722): auto-end on by default (Settings "End the t
 **F270. Wolf names and the rough-ground pet (wave 51, see ?721).** Are "Alpha Wolf ??" and "Wolf Pup ??" right, and should rough ground call the Ranger's Wolf instead of the Mole it used to?
 Ref: `docs/plans/w51-pack-and-compose.md`.
 Answer: ____
+
+**F271. Primed status and wolf sprites (wave 52, see ?729, ?732).** Is "Primed ??" the right name for the boost a waiting skill (Chant) stores, and do the placeholder `WolfAlpha-ai.png` and `WolfPup-ai.png` read well enough to keep until real art arrives?
+Ref: `docs/plans/w52-compose.md`.
+Answer: ____
