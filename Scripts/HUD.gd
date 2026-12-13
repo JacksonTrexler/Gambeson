@@ -763,6 +763,8 @@ func focused_unit() -> Unit:
 
 
 func hover_cell(c: Vector2i) -> void:
+	if battle.phase == Battle.Phase.OVER:
+		c = NOWHERE  # the end screen: no hover, no forecast on the map behind it
 	if c == hover:
 		return
 	hover = c
@@ -2946,12 +2948,35 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 		_log("[color=#e8c547]Spoils: %s[/color]" % ", ".join(won.map(func(it: Item): return it.name)))
 	spellbook.hide()
 	select(null)
+	_clear_markers()
 	over.show()
 	_offer_menu()
 	_mark()
 	for u: Unit in battle.get_node("Units").get_children():
 		if u.is_alive():
 			u.appear(null)  # the battle's over: everyone shows as they are
+
+
+# The battle's over: nothing aimed, hovered or foreseen stays drawn behind the end screen (Overlay reads these).
+func _clear_markers() -> void:
+	aim = false
+	prep_aim = false
+	picked.clear()
+	hover = NOWHERE
+	focus_cell = NOWHERE
+	charge = NOWHERE
+	plan = {}
+	hovered = {}
+	hurt = {}
+	spend = {}
+	aspect = {}
+	reach.clear()
+	marked.clear()
+	caught.clear()
+	traps.clear()
+	suspect.clear()
+	dubious.clear()
+	suggestion = null
 
 
 # An attack roll, kept for the log line _on_used() writes next.
@@ -3411,6 +3436,8 @@ func _refresh() -> void:
 	for c in _shown_cells():
 		var tv := tile_view(c)
 		grounds[c] = ground(c, tv)
+		if battle.phase == Battle.Phase.OVER:
+			continue  # known traps and suspicions mean nothing once it's over: they would sit behind the end screen
 		if tv.trap == true:
 			traps[c] = c in battle.snares and battle.snares[c].faction == command.faction()
 		if (tv.hint != "" or (eye and tv.net < 0 and eye.suspects(c) > 0)) and c not in dubious:  # concealed ground it suspects is more than it looks (a hidden mark too: Battle.suspicious())

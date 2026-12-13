@@ -837,7 +837,7 @@ func float_text(u: Unit, text: String, col: Color, rounded := 0) -> void:
 	var l := _float(u, text, col)
 	_face(l, rounded)
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
 	tw.tween_callback(l.queue_free)
 
@@ -852,7 +852,7 @@ func float_emote(u: Unit, word: String) -> void:
 	l.pivot_offset = l.size / 2.0
 	l.rotation_degrees = look["turn"]
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
 	tw.tween_callback(l.queue_free)
 
@@ -900,8 +900,8 @@ func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0
 	_face(l, rounded)
 	var font := l.get_theme_font(&"font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	l.size.x = maxf(64.0, w + 24.0)  # room for the icon and glint, still centred on the unit
-	l.position.x = u.position.x - l.size.x / 2.0
+	l.size.x = maxf(64.0, w + 24.0)  # room for the icon and glint, still centred on the unit (or where _float() nudged it)
+	l.position.x = u.position.x - l.size.x / 2.0 + float(l.get_meta(&"dx"))
 	var left := (l.size.x - w) / 2.0
 	var mid := l.get_minimum_size().y / 2.0  # the words sit at the top of the label
 	if icon:
@@ -924,7 +924,7 @@ func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0
 		gt.parallel().tween_property(g, "rotation", PI / 4.0, 0.6)
 		gt.tween_property(g, "scale", Vector2(0.3, 0.3), 0.35)
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.75)
 	tw.tween_callback(l.queue_free)
 
@@ -990,6 +990,38 @@ func _paced(l: Label) -> Tween:
 	return tw
 
 
+const FLOAT_BASE := 28.0  # a float's top above its unit's centre: flush over its own bars
+const FLOAT_LINE := 9.0  # the height one stacked float takes (its text, with its outline)
+const FLOAT_RISE := 10.0  # how far a float climbs
+const FLOAT_ROOM := 46.0  # the most a float may climb and stack above its base, with no unit in the way
+
+
+# How high a float over u may go before it covers another unit's bars or floats: the ground between its base (FLOAT_BASE above u) and the
+# nearest unit above in its column, whose bars and own floats (a line of text over them) it keeps clear of. 0: no room to rise at all.
+func float_room(u: Unit) -> float:
+	var room := FLOAT_ROOM
+	for o: Unit in hud.battle.get_node("Units").get_children():
+		var up := u.position.y - o.position.y
+		if o == u or not o.is_alive() or not o.visible or up <= 0.0 or absf(o.position.x - u.position.x) >= TILE:
+			continue
+		var bound := -up - FLOAT_BASE + FLOAT_LINE + 1.0  # o's own floats start FLOAT_BASE over it: the foot of their text, relative to u's centre
+		if o.trim and o.trim.visible:
+			bound = maxf(bound, -up + o.trim.position.y + o.trim.size.y)  # ...or its bars' foot, if that sits lower
+		room = minf(room, -FLOAT_BASE - bound)
+	return maxf(room, 0.0)
+
+
+# Where the n-th float in a burst over u goes: a line each (FLOAT_LINE apart, as many as float_room() fits), then a column to each side
+# of the first (text-width wide), then it starts over. {top: its y relative to u, dx: its x, rise: how far it climbs, the same for the burst}.
+func float_slot(u: Unit, n: int, width: float) -> Dictionary:
+	var room := float_room(u)
+	var lines := maxi(floori((room - FLOAT_RISE) / FLOAT_LINE) + 1, 1)  # (room left for the full climb above the top line)
+	var col := (n / lines) % 3
+	var row := n % lines
+	return {top = -FLOAT_BASE - row * FLOAT_LINE, dx = [0.0, width / 2.0 + 14.0, -width / 2.0 - 14.0][col],
+			rise = clampf(room - (lines - 1) * FLOAT_LINE, 0.0, FLOAT_RISE)}  # (one climb for the burst: the lines keep their gaps)
+
+
 func _float(u: Unit, text: String, col: Color) -> Label:
 	var now := Time.get_ticks_msec() / 1000.0
 	var n := 0
@@ -1005,7 +1037,10 @@ func _float(u: Unit, text: String, col: Color) -> Label:
 	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override(&"outline_size", 3)
 	l.size = Vector2(64, 12)
-	l.position = u.position + Vector2(-32, -28 - 6 * n)  # (flush above its own bar; a stack climbs by less, so it covers less of the unit north of it)
+	var slot := float_slot(u, n, ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.SIZE_TITLE).x)
+	l.position = u.position + Vector2(-32 + slot.dx, slot.top)
+	l.set_meta(&"dx", slot.dx)
+	l.set_meta(&"rise", slot.rise)
 	top.add_child(l)
 	return l
 

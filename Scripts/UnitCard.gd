@@ -151,27 +151,39 @@ static func trim_mark(c: Color, tip: String, icon: Texture2D = null, size := ICO
 	return m
 
 
-# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot. named: each with its name after it
-# (the victory screen: the icon says what kind at a glance, the name which, and a pad has no hover).
+# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot. named: each as icon, name, then its
+# trim banner if it has one (the victory screen: the icon says what kind at a glance, the name which, and a pad has no hover); the banner
+# after the name so every chip reads icon-name alike and none leaves a gap where a banner is not.
 static func item_row(items: Array, size := CARD_ICON, named := false) -> HFlowContainer:
 	var row := HFlowContainer.new()
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"h_separation", 10 if named else 4)
+	row.add_theme_constant_override(&"h_separation", 12 if named else 4)
 	for it: Item in items:
-		var m := trim_mark(it.trim(), it.name, it.icon(), size)
-		if named:
-			var l := Label.new()
-			l.text = it.name
-			l.mouse_filter = MOUSE_FILTER_IGNORE
-			if m is BoxContainer:
-				m.add_theme_constant_override(&"separation", 4)
-				m.add_child(l)
-			else:
-				var h := HBoxContainer.new()
-				h.add_child(m)
-				h.add_child(l)
-				m = h
-		row.add_child(m)
+		if not named:
+			row.add_child(trim_mark(it.trim(), it.name, it.icon(), size))
+			continue
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override(&"separation", 4)
+		h.tooltip_text = it.name
+		h.mouse_filter = MOUSE_FILTER_PASS
+		if it.icon():
+			var pic := TextureRect.new()
+			pic.texture = it.icon()
+			pic.custom_minimum_size = Vector2(size, size)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pic.mouse_filter = MOUSE_FILTER_IGNORE
+			h.add_child(pic)
+		var l := Label.new()
+		l.text = it.name
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(l)
+		if it.trim().a > 0.0:
+			var m := trim_mark(it.trim(), "")
+			m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(m)
+		row.add_child(h)
 	return row
 
 
