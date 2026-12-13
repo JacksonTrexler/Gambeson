@@ -40,6 +40,8 @@ step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_
 
 {
 	echo; echo "## Results"
+	bad=$(grep -lE "SCRIPT ERROR|Parse Error|Could not resolve external class" "$OUT"/*.log 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ')
+	[ -n "$bad" ] && echo "WARNING: script errors in $bad- the night's numbers below are not a baseline (2026-12-12's busy_fight ran with units missing their skills and read as a regression the next day)"
 	grep -E "checks, .* failed|FAIL" "$OUT/soak.log" | tail -5
 	grep -E "^STATS|OUTCOME|budget" "$OUT/busy_fight.log" | tail -12
 	grep -iE "spread|win" "$OUT/meta.log" | tail -6
