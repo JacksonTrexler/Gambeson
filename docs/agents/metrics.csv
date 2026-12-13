@@ -154,3 +154,4 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-12,w52-compose,sonnet,high,226301,107,1018881,landed
 2026-12-13,w54-hud-defaults,sonnet,high,204346,101,1007051,ok
 2026-12-13,w54-ai-and-rules,sonnet,high,273207,141,1871064,ok
+2026-12-13,w55-content-and-rules,sonnet,high,266420,141,1526439,ok
