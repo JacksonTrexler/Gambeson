@@ -62,6 +62,7 @@ const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left
 var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
 var fast_enemy := false  # Settings: the other sides' turns run HudTuning.fast_enemy_speed times as fast (speed())
+var _beat := {}  # the follow-up blows of one cause in progress: {by, skill, lines, framed}; empty: none (_on_interrupt_began())
 var _ending_seq := 0
 var _ending := 0  # the auto-end countdown in progress (an id: a later one, or a cancel, drops it); 0 none
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
@@ -132,6 +133,7 @@ var study_cursor: TextureRect  # a magnifying glass by the pointer over what a c
 signal intro_done
 signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying one word (_refuse())
 signal prepared  # preparation's over: the battle begins (begin_battle())
+signal beat_framed(at: Unit)  # a cause's follow-up blows (one beat) fall on `at`: the camera frames it (BattleCamera)
 signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
@@ -283,7 +285,8 @@ func _ready() -> void:
 		_mark())  # its sign: passive_fired, right after
 	battle.passive_fired.connect(_on_passive)
 	battle.directed = _directs
-	battle.interrupt_began.connect(func(u: Unit): _log("%s acts out of turn" % _tag(u)))  # now, not deferred: Battle's AI acts as it opens
+	battle.interrupt_began.connect(_on_interrupt_began)  # now, not deferred: Battle's AI acts as it opens
+	battle.interrupt_ended.connect(func(_u: Unit): _beat_end())
 	battle.interrupt_began.connect(_on_interrupt, CONNECT_DEFERRED)
 	battle.dropped.connect(_on_dropped_item)
 	battle.pulsed.connect(_on_pulsed)
@@ -1454,6 +1457,38 @@ func _directs(u: Unit) -> bool:
 	return command.ours(u) and not autopilot()
 
 
+# --- One beat: a cause's follow-up blows
+
+# An interrupt opened. One a passive's reaction granted that no one picks - Pack Hunt's and Opportunist's aimed blows, a foe's Final Act - is part
+# of its cause's beat: no "acts out of turn" line each; what each does is held (_log()) and shown as one line when the beat ends (_beat_end()),
+# the view framed on its target once (beat_framed). The rest (a person's own pick) read as they always did.
+func _on_interrupt_began(u: Unit) -> void:
+	var c := battle.interrupt_cause
+	if c.is_empty() or not (c.aimed or not _directs(u)):
+		_log("%s acts out of turn" % _tag(u))
+		return
+	if _beat.is_empty() or _beat.by != c.by or _beat.skill != c.skill:
+		_beat_flush()
+		_beat = {by = c.by, skill = c.skill, lines = [], framed = false}
+
+
+# An interrupt ended: the beat goes on if the next one in line has the same cause, else it is shown.
+func _beat_end() -> void:
+	var next := battle.queued_cause()
+	if not _beat.is_empty() and (next.is_empty() or next.get("by") != _beat.by or next.get("skill") != _beat.skill):
+		_beat_flush()
+
+
+# The beat's one line: "↳ Wolf Strike I → Foe -3 · Wolf Strike I → Foe -4".
+func _beat_flush() -> void:
+	if _beat.is_empty():
+		return
+	var lines: Array = _beat.lines
+	_beat = {}
+	if not lines.is_empty():
+		_log("↳ " + " · ".join(lines))
+
+
 # An interrupt opened (Battle.interrupt_began) for the player's own unit: they pick the free action (a
 # skill, or End turn to pass). The AI picks for the rest, in Battle itself. The turn it interrupted resumes after.
 func _on_interrupt(u: Unit) -> void:
@@ -2516,6 +2551,7 @@ func _hurry() -> void:
 # --- Battle events
 
 func _on_turn(_was: Faction, now: Faction) -> void:
+	_beat_flush()
 	while _closing and is_inside_tree():  # the side before still showing its last walks (_act_alone())
 		await get_tree().process_frame
 	if battle.phase != Battle.Phase.TURNS or now != battle.turn or _opening:
@@ -2559,6 +2595,7 @@ func _show_spoils(won: Array[Item]) -> void:
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	if now != Battle.Phase.OVER:
 		return
+	_beat_flush()
 	var winner := battle.victor()
 	var ours := battle.won(command.faction())
 	%OverTitle.text = "Victory" if ours else "Defeat"
@@ -2600,6 +2637,9 @@ func _on_contested(caster: Unit, target: Unit, total: int, against: int) -> void
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	if not _beat.is_empty() and not _beat.framed and at is Unit:
+		_beat.framed = true
+		beat_framed.emit(at)
 	if suggestion and suggestion.unit == caster:
 		suggestion.follow(battle, command, null, at)
 	_mark()
@@ -4777,6 +4817,9 @@ func _tag(u: Unit) -> String:
 
 
 func _log(text: String) -> void:
+	if not _beat.is_empty():
+		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
+		return
 	log_box.append_text(text + "\n")
 	%LogLine.text = text
 

@@ -61,3 +61,30 @@ func test_idle_units_do_not_wait() -> void:
 	var took := (Time.get_ticks_msec() - t) / 1000.0
 	ok(took < 0.25, "two sleepers show nothing: one opening pause, no pause between them or at the end (%.2f s)" % took)
 	h.free()
+
+
+# A cause's follow-up blows (Pack Hunt's packmates) read as one log line, the view framed on their foe once (HUD._on_interrupt_began()).
+func test_one_beat() -> void:
+	var hunt: Skill = load("res://Skills/pack_hunt.tres")
+	v(1).learned.append(slot(hunt, 2))
+	v(1).sync_bar()
+	v(1).dexterity = 40
+	v(3).dexterity = 1
+	soak(v(3), 5000)
+	var wolf_scene: PackedScene = load("res://Scenes/wolf.tscn")
+	var w1 := b.bring(wolf_scene.instantiate(), lancin, Vector2i(5, 4))
+	var w2 := b.bring(wolf_scene.instantiate(), lancin, Vector2i(6, 4))
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), w1: Vector2i(5, 4), w2: Vector2i(6, 4)})
+	w2.afflict(effect("reach", 1.0), 99)
+	for u: Unit in b.units.values():
+		u.refresh()
+	var h := await hud(v(1))
+	var framed := []
+	h.beat_framed.connect(func(at: Unit): framed.append(at))
+	b.cast(v(1), v(1).actives[0], v(3))
+	var text: String = h.log_box.get_parsed_text()
+	ok(text.count("↳") == 1 and " · " in text, "the packmates' blows are one line (%s)" % text)
+	ok(not "acts out of turn" in text, "no 'acts out of turn' for each")
+	ok(framed == [v(3)], "the view is framed on the foe once (%d)" % framed.size())
+	ok(h._beat.is_empty(), "the beat is over")
+	h.free()
