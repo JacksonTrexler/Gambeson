@@ -656,7 +656,7 @@ static func plan(b: Battle, units: Array[Unit]) -> Dictionary[Unit, Unit]:
 
 # The foe u is to go for whatever else turns up (plan()), if it is still one it can make out and fight.
 static func _fixed(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
-	var t: Variant = u.get_meta(&"fixed_aim", null)
+	var t: Variant = u.get_meta(&"fixed_aim") if u.has_meta(&"fixed_aim") else null  # get_meta(k, null) errors when k is unset (null is "no default")
 	if t != null and is_instance_valid(t) and t.is_alive() and reads.has(t) and _foe(u, reads[t]):
 		return t
 	return null
