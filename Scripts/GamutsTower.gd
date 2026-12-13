@@ -7,7 +7,7 @@ extends Node2D
 # rest sealed for now. Stepping onto an open portal opens its menu - how it's won, its enemies, and
 # what winning it can bring - to enter or step back; the stairs take you up or down a floor, and down
 # from the ground floor out of the tower. Arrow keys or WASD walk a tile at a time; a click walks to
-# a tile. Later the overworld's dungeon gates lead here.
+# a tile; a pad's d-pad or left stick (or the numpad) steps too, repeating while held (move(), as the battle's cursor does). Later the overworld's dungeon gates lead here.
 
 const FLOORS: Array[float] = [0.5, 1.0, 1.5]  # each floor's difficulty, bottom up
 const RADIUS := 5  # the hall: floor within this many tiles of the centre, a wall round it
@@ -43,6 +43,8 @@ var _ui: CanvasLayer
 var _root: Control
 var _floor_label: Label
 var _note: Label
+var _hint: Label
+var _repeat := Pad.Repeat.new()
 
 
 func _ready() -> void:
@@ -83,6 +85,7 @@ func _ready() -> void:
 	_build_ui()
 	_show_floor()
 	place(Vector2i.ZERO)
+	Pad.watch(self, func() -> Control: return menu).changed.connect(func(_on: bool) -> void: _hint.text = _hint_text())  # the hint names the pad's buttons once one is used
 
 
 func _tiles() -> TileSet:
@@ -238,6 +241,20 @@ func _say(text: String) -> void:
 
 
 # --- Input
+
+func _process(delta: float) -> void:
+	if not menu:  # (the menu takes the stick for its own focus)
+		move(Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down"), delta)
+
+
+# A held direction (the stick's vector, as Input.get_vector() gives it) for `delta` seconds: a step, and again while it is held (Pad.Repeat).
+func move(dir: Vector2, delta: float) -> void:
+	var s := _repeat.tick(Pad.step_of(dir), delta)
+	if s.x != 0 and s.y != 0:
+		s = Vector2i(s.x, 0)  # the hall's steps are the four ways, as the arrow keys' are
+	if s != Vector2i.ZERO:
+		step(s)
+
 
 func _unhandled_input(e: InputEvent) -> void:
 	if menu:
@@ -414,19 +431,23 @@ func _build_ui() -> void:
 	_floor_label.position = Vector2(6, 4)
 	_floor_label.theme_type_variation = &"Title"
 	_root.add_child(_floor_label)
-	var hint := Label.new()
-	hint.text = "Arrows or WASD to walk, or click a tile. Step onto a portal, or the stairs."
-	hint.anchor_top = 1.0
-	hint.anchor_bottom = 1.0
-	hint.offset_left = 6
-	hint.offset_top = -16
-	hint.add_theme_color_override(&"font_color", Ui.MUTED)
-	_root.add_child(hint)
+	_hint = Label.new()
+	_hint.text = _hint_text()
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.offset_left = 6
+	_hint.offset_top = -16
+	_hint.add_theme_color_override(&"font_color", Ui.MUTED)
+	_root.add_child(_hint)
 	_note = Label.new()
 	_note.anchor_right = 1.0
 	_note.offset_top = 20
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_note)
+
+
+func _hint_text() -> String:
+	return ("D-pad or left stick to walk. " if Pad.active else "Arrows or WASD to walk, or click a tile. ") + "Step onto a portal, or the stairs."
 
 
 func _draw_marks() -> void:

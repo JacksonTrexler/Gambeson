@@ -10,3 +10,4 @@ Card: UI audit + fixes; pad rebinding; Gamut's Tower pad/keyboard cursor; study_
 ## Done
 1. Pad rebind (Pad.gd, KeyBinds.gd, SettingsPanel.gd, test pad_test.test_pad_rebind; mutation: _clear no-op -> fails).
 2. study_cursor / confirm_ring: `HUD._pointer()` = the pointer while over the hovered tile, else that tile's centre (look-over, pad cursor, focus hover leave `_mouse` stale). Mouse keeps its feel. Test: hud_test.test_tip_place (+3 checks; mutation `_pointer` = `_mouse` -> fails).
+3. Tower: arrow keys/WASD already stepped; added pad d-pad/left stick/numpad stepping (`GamutsTower.move()`, Pad.Repeat: step, wait, repeat; four ways only: a diagonal takes its x). Menu keeps its own focus (Enter focused; cancel steps back). Hint line names the pad once used (Pad.watch). Test tower_test.test_pad_steps (mutation: no diagonal rule -> fails). No free cursor: step movement is the fix (the hall is 11 tiles wide; click stays).

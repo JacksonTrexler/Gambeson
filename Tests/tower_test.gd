@@ -28,6 +28,24 @@ func test_hall() -> void:
 	t.free()
 
 
+# w58: the hall steps from a pad (the stick or d-pad: move()) one tile a push, repeating while held, never diagonally, and the hint names the buttons.
+func test_pad_steps() -> void:
+	var t := tower()
+	t.move(Vector2(1, 0), 0.0)
+	ok(t.cell == Vector2i(1, 0), "a push right is a step")
+	t.move(Vector2(1, 0), 0.1)
+	ok(t.cell == Vector2i(1, 0), "held, it waits before it repeats")
+	t.move(Vector2(1, 0), Pad.WAIT)
+	ok(t.cell == Vector2i(2, 0), "and then steps again")
+	t.move(Vector2.ZERO, 0.0)
+	t.move(Vector2(0.9, 0.9), 0.0)
+	ok(t.cell == Vector2i(3, 0) and t.menu != null, "a diagonal steps one way only (onto the portal here: its menu opens)")
+	Pad.active = true
+	ok("D-pad" in t._hint_text(), "the hint names the pad")
+	Pad.active = false
+	t.free()
+
+
 func test_stairs() -> void:
 	var t := tower()
 	ok(t.walk_to(t.UP) and t.level == 1 and t.difficulty() == 1.0 and t.cell == t.DOWN + Vector2i(0, -1), "up the stairs: Standard, out of the stairs down")
