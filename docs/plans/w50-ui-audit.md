@@ -32,11 +32,12 @@ Design space 480x270, `canvas_items`, `expand`, integer scale: 1080p is x4 (480x
 | 16 | `hud.tscn`, `HUD.gd` `tip` | Many facts live only in hover tooltips (28 sites in HUD.gd); streamline rule says one glanceable signal | med | Audit tooltip-only info card by card | backlog |
 | 17 | `HUD.gd` windows over the board | Windows are translucent with no scrim; the HUD behind bleeds through (shot 4-settings, 5-help). PartyPanel and the Entry's use a 0.85 black dim | med | One `Scrim` for HUD windows, or opaque panels | backlog |
 | 18 | `Entry.gd:62` | `grab_focus` on the name box makes Enter-to-start work but also puts a text caret on screen at launch and eats hotkeys | low | Leave (Enter alone starts the demo is the intent) | left |
+| 20 | `HUD.gd` `_choose()`, strategies panel | Small choice popups ignored Esc (only the Cancel button closed them) | med | Group `hud_popup`; `cancel()` closes the topmost first | done |
 | 19 | wording | "Close" (HUD windows) vs "Done" (Party) vs "Step back" (Tower) vs "Back out" (cancel key name, `KeyBinds.gd:13`) | low | Close for dismiss, Back for navigate; the key is "Back out", fine | left (note) |
 
 Hit targets: HUD dock icons are 15 px (60 px at 1080p, 30 at 720p): fine. Skill rows 13 px. Help `i` buttons 11 px (22 at 720p): small but secondary. Entry options 34/20 px: fine.
 Anchors: HUD panels anchor to edges and survived 720p and 1440p shots (viewport 640x360 and 512x288). Entry uses CenterContainer in a ScrollContainer: fine.
-Modal stacking now: one window at a time through `_close_panels()`; the Initiative intro closes on any key; the choice popups (`HUD.gd:1509`) are FOCUS_NONE and cancel on Esc through `cancel()`.
+Modal stacking now: one window at a time through `_close_panels()`; the Initiative intro closes on any key; the choice popups (`HUD.gd:1509`, the strategies panel) did not close on Esc (violation 20: fixed, they join group `hud_popup` and `cancel()` closes the topmost first).
 
 ## Fix plan by payoff
 1. Start screen (1, 5): the first thing every player sees.
@@ -53,7 +54,7 @@ Modal stacking now: one window at a time through `_close_panels()`; the Initiati
 - "Settings" over "Options" on the start screen (the HUD's word).
 
 ## Tests
-None added: nothing here is a new rule that code can break silently except Esc/Enter on the Party screen, covered by an existing Entry test path (`save_test`, `ui_small_test`). Existing HUD tests must pass.
+None added: the Esc rules (popup, Party) are small and the screens they touch are covered by the existing HUD, Entry and save tests, which must pass.
 
 ## Done / next
 See git log on the branch. Backlog lines are in `docs/plans/duet-backlog.md`.

@@ -25,6 +25,7 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
+const POPUP := &"hud_popup"  # a small choice panel standing over the HUD (_choose(), the strategies panel): Esc closes it
 const GOLD := Ui.GOLD
 const MUTED := Ui.MUTED
 const FOE := Ui.FOE
@@ -832,7 +833,10 @@ func switch(u: Unit, s: Skill) -> void:
 # Right click / Esc steps back once: a panel, then an aimed skill, then back to the player's own unit.
 func cancel() -> void:
 	_pending.clear()
-	if _panel_open():
+	var popups := get_tree().get_nodes_in_group(POPUP).filter(func(p: Node) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
+	if not popups.is_empty():  # a small choice panel is the topmost thing: Esc is its Cancel
+		popups.back().queue_free()
+	elif _panel_open():
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
@@ -1450,6 +1454,7 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	var most := mini(battle.chooses_of(u, s), options.size())
 	var panel := PanelContainer.new()
 	panel.name = "Strategies"
+	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
 	var head := Label.new()
@@ -1505,6 +1510,7 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 func _choose(title: String, picks: Array) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = "Choice"
+	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
 	var head := Label.new()
