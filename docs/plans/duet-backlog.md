@@ -102,4 +102,4 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w55) [w54-ai-and-rules] Scripts/Battle.gd `_share`: reads `$Units.get_children()` (riders too) while every other loop reads `units`; decide whether XP shares reach a stack's riders (units_in riders) - gain: one pool - size: S
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [x] (w55) [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
-- [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
+- [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S

@@ -11,8 +11,10 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 - 5: XP shares reach a stack's riders (they stand in the fight on a tile; under the old `$Units.get_children()` they already did, so no behaviour change) - now `units_in(u.cell, XP_NEAR, where, exact, riders)`. Test battlestack_test.test_riders_share_xp (mutation: riders=false -> 1 paid, fails).
 - 6: `units_in(cell, r, ...)`: `r` may be a Callable(Unit)->float (a reach each unit's own; INF = taken at any distance, the or-clause); with a Callable `where` is asked first (the dearer reach is read only for who it keeps). Folded: `evaluators`, `lure_cost`, `_sap` (re-checks is_alive in the body: the old loop asked as it went), `spring` (`x == by or near`), `pop` target scan. Left inline: `_link` (afflict/drive shove units between iterations: an eager list would change who qualifies), Perception brood aura (needs each unit's k, not a list), Doom reached (a falloff, not a radius), pack_hunt followers (free_strike in the test), spread/_scan (mutate suspicion as they go). Test battlestack_test.test_units_in_per_unit_reach; the folded rules are covered by their own tests (suite green).
 - 7: knob `AiTuning.calm_reach` (4 tiles; 0 = old: only a foe in sight). On a calm turn `_radiate` plans a skill tagged `friendly_fire` (Doom: the tag already says it touches others) only when a foe its side last made out (`Battle.last_seen`) is within the reach, else only self-only readying skills (Dread) are on the table; their worth is the unchanged foresee/Valuation. "Foes it knows of" = last_seen, not located reads (a position it has). Test doom_test.test_calm_radiate (mutation: stirs = true fails it).
+- 8: knob `IllusionTuning.fooled_share` 0.75 (was a fixed 1.0 in Mirage.weight; known_share stays 0.5). mirage_test.test_walkers_weigh_what_they_know updated to the knob (fooled = mean x fooled_share) plus a check that fooled < 1 and >= known. Only the tile walk weighs Illusion Damage in the AI today, so that is the one site.
 
 ## Done
+- [x] 8 mirage worth
 - [x] 7 priest calm turn
 - [x] 6 units_in per-unit reach
 - [x] 5 _share riders

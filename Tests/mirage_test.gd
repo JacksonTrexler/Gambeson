@@ -64,7 +64,8 @@ func test_unmasked_is_not_immune() -> void:
 	ok(Mirage.level(caster, cell, l) == 2, "the caster's side is always immune")
 
 
-# F234: a walker plans round an illusory tile by how much of it still bites: all of it fooled, IllusionTuning.known_share unmasked,
+# F234: a walker plans round an illusory tile by how much of it still bites: IllusionTuning.fooled_share fooled (w55: Illusion Damage recovers, so a point is
+# worth under a real one), known_share unmasked,
 # none immune (the caster's side crosses it as plain ground, Mirage.weight()).
 func test_walkers_weigh_what_they_know() -> void:
 	var dest := Vector2i(6, 4)
@@ -86,6 +87,8 @@ func test_walkers_weigh_what_they_know() -> void:
 		owed[key] = b.hazard(w, cell, b.read(w, cell)).get(&"hp", 0.0)
 		ways[key] = cell in b.route(w, dest, b.line(Vector2i(8, 4), dest, w.luck, w))
 	var mean := 3.5
-	ok(is_equal_approx(owed[nemes.name + "0"], mean) and is_equal_approx(owed[nemes.name + "1"], mean * IllusionTuning.current().known_share), "fooled it weighs all of the dice, unmasked its share (%s)" % [owed])
+	var tune := IllusionTuning.current()
+	ok(is_equal_approx(owed[nemes.name + "0"], mean * tune.fooled_share) and is_equal_approx(owed[nemes.name + "1"], mean * tune.known_share), "fooled it weighs fooled_share of the dice, unmasked known_share (%s)" % [owed])
+	ok(tune.fooled_share < 1.0 and tune.fooled_share >= tune.known_share, "a point of Illusion Damage weighs under a point of HP, and more once it is known to be only that")
 	ok(owed[lancin.name + "2"] == 0.0 and owed[nemes.name + "2"] == 0.0 and ways[lancin.name + "2"] and ways[nemes.name + "2"], "immune it weighs none and walks straight over it (%s)" % [ways])
 	ok(not ways[nemes.name + "0"] and not ways[nemes.name + "1"], "fooled or unmasked, it goes round (%s)" % [ways])

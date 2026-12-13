@@ -33,12 +33,13 @@ static func level(o: Unit, c: Vector2i, l: Battle.Layer) -> int:
 	return maxi(l.seen.get(o, 0), 1 if o.suspects(c) > 0 else 0)
 
 
-# How much of an illusion's blow o still weighs when it plans a walk over c: all of it fooled (it takes it for real), IllusionTuning.known_share
-# once unmasked (it knows, and the phantom pain still bites), none immune: the caster's side walks over it as over plain ground.
+# How much of an illusion's blow o still weighs when it plans a walk over c: IllusionTuning.fooled_share fooled (it takes it for real, but its
+# Illusion Damage recovers with rest, so a point is worth under a point of HP), known_share once unmasked (it knows, and the phantom pain still bites),
+# none immune: the caster's side walks over it as over plain ground.
 static func weight(o: Unit, c: Vector2i, l: Battle.Layer) -> float:
 	match level(o, c, l):
 		0:
-			return 1.0
+			return IllusionTuning.current().fooled_share
 		1:
 			return IllusionTuning.current().known_share
 	return 0.0
