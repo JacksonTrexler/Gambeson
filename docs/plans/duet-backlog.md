@@ -94,7 +94,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w54-hud-defaults] Scripts/Entry.gd, other screens: use the new theme Button variation `Primary` for each screen's one main action (Play, Begin) - gain: consistent primary action - size: S
 - [w54-hud-defaults] Scripts/SkillSlot.gd, Icons/Skills: skills with only placeholder (white letter) icons now show their name alone; real art would bring the icon back (art() returns coloured icons only) - gain: art - size: L
 - [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
-- [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
+- [x] (w55) [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S

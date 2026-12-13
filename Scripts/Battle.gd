@@ -171,7 +171,7 @@ var _layer_ver := 0  # bumped whenever a layer is laid, lost or changes (_regist
 @export var prep := false  # the battle opens in Phase.PREP (as one started from the entry screen does: Game.starter.prep)
 var studied: Dictionary[Faction, Dictionary] = {}  # what each side read better in preparation (prepare(), an intel use): unit or tile -> recon levels more it reads it at
 var noticed: Dictionary[Unit, Dictionary] = {}  # recon a unit has gained on its own (note()): unit -> {unit or tile -> recon levels more it reads it at}
-var prepped: Dictionary[Faction, Dictionary] = {}  # what each side spent its preparation uses on (prepare(), Prep.USES): use id -> the targets
+var prepped: Dictionary[Faction, Dictionary] = {}  # what each side's units spent their preparation uses on (prepare(), Prep.USES): "use id:unit name" (_spent_key()) -> the targets
 var phase := Phase.INITIATIVE:
 	set(v):
 		if v == phase:
@@ -528,9 +528,9 @@ func uses_left(o: Unit, id: StringName) -> int:
 	return maxi(Prep.total(o, id) - prepped.get(o.faction, {}).get(_spent_key(o, id), []).size(), 0)
 
 
-# Where o's uses of kind `id` are kept in `prepped`: the side's, or - a use that is its holder's own (Prep.USES' `tell`: Gossip) - its own.
+# Where o's uses of kind `id` are kept in `prepped`: its own, so two Surveyors each have their count (a side's shared pool was w54's).
 func _spent_key(o: Unit, id: StringName) -> StringName:
-	return StringName("%s:%s" % [id, o.name]) if Prep.USES[id].get("tell", false) else id
+	return StringName("%s:%s" % [id, o.name])
 
 
 # Studies o may still make in preparation: allies up to its cha mod, foes and tiles up to its wis mod

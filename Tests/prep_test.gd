@@ -68,6 +68,18 @@ func test_uses() -> void:
 	ok(b.prepare(leader, Vector2i(4, 5)) == &"survey" and b.prepare(leader, Vector2i(3, 5)) == &"", "a Survey for each rank")
 
 
+# w55: uses are a unit's own, not its side's: two Surveyors each have their Survey, spending one leaves the other's.
+func test_uses_per_unit() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2)})
+	b.phase = Battle.Phase.PREP
+	for u: Unit in [v(1), v(2)]:
+		u.wisdom = 6
+		give(u, surveyor, 1)
+	ok(b.prepare(v(1), Vector2i(4, 4)) == &"survey" and b.uses_left(v(1), &"survey") == 0, "one Surveyor spends its Survey")
+	ok(b.uses_left(v(2), &"survey") == 1, "the other's is still there")
+	ok(b.prepare(v(2), Vector2i(3, 3)) == &"survey" and b.uses_left(v(2), &"survey") == 0, "and spends it too")
+
+
 # What a click spends, in order: Study first (intel and a look), then the skills' uses; intel a target already
 # has is no reason to spend one that gives only intel, a use that gives only suspicion still fits.
 func test_use_order() -> void:
