@@ -34,5 +34,8 @@ extends Resource
 @export var inertia_max_speed := 6000.0  # the fastest a glide may start, window pixels a second
 @export var inertia_sample_time := 0.08  # seconds of the drag's last movement a glide's speed is read from (a pause before letting go cancels it)
 
+@export_group("Stick or keys")
+@export var stick_speed := 360.0  # world pixels a second the view moves at full tilt of what stick_vector() returns (at zoom 1: zoomed in, it covers less ground)
+
 @export_group("Bounds")
 @export var bounds_margin := 48.0  # how far past the bounds' edge (world pixels) the view may reach

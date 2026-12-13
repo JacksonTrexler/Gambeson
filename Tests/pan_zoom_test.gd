@@ -211,3 +211,23 @@ func test_pan_floor() -> void:
 		var m := t.pan_mult(t.migrate_pan(old))
 		ok(m >= 8.0 - 0.001 and (m >= pow(24.0, old / 100.0) - 0.5 or pow(24.0, old / 100.0) < 8.0), "old slider %d migrates to x%.1f, not slower than it was or than x8" % [old, m])
 	cam.free()
+
+
+# The stick hook: a subclass's stick_vector() moves the view settings.stick_speed a second (zoomed in, less ground); none, no move.
+class Stuck:
+	extends PanZoomCamera
+	var held := Vector2.ZERO
+	func stick_vector() -> Vector2:
+		return held
+
+
+func test_stick_hook() -> void:
+	var cam := Stuck.new()
+	cam.settings = PanZoomSettings.new()
+	tree.root.add_child(cam)
+	cam._process(0.5)
+	ok(cam.global_position == Vector2.ZERO, "no stick, no move")
+	cam.held = Vector2(1, 0)
+	cam._process(0.5)
+	ok(is_equal_approx(cam.global_position.x, cam.settings.stick_speed * 0.5) and cam.global_position.y == 0.0, "a full stick moves it stick_speed a second")
+	cam.free()

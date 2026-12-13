@@ -14,6 +14,7 @@ extends PanZoomCamera
 const FAR := 110.0  # how far off centre (world pixels) the active unit gets before the view goes to it
 const EASE := 8.0  # how quickly it glides there
 const PAN := 360.0  # how fast the keys pan it, world pixels a second
+const KEEP := 40.0  # how far in from the screen's edge (design pixels) the pad's cursor keeps (reveal())
 const EDGE := 3.0  # how far past a HUD panel's rect (design pixels) still counts as over it
 const EDGE_DEAD := 0.88  # the edge zone starts outside this ellipse (a fraction of the view's half-size) and reaches full speed at 1.0
 const WINDOW_RING := 2  # screen pixels at a window's rim where windowed panning pauses (the cursor is likely off it)
@@ -54,6 +55,7 @@ func feel() -> void:
 	settings.drag_sensitivity = t.pan_mult(pan_slider)  # the one slider: trackpad scroll, mouse and finger drags (and their glide) alike
 	settings.zoom_sensitivity = t.zoom_mult(zoom_slider)
 	settings.mouse_drag = mouse_pan
+	settings.stick_speed = PAN
 
 
 # The reset key's short press: back to the battle view - the zoom it began with, the player's unit centred, nothing held by Home or a pan.
@@ -78,17 +80,18 @@ func _process(delta: float) -> void:
 			hud.view_reset_asked.connect(reset_view)
 		if hud and hud.has_signal(&"beat_framed"):
 			hud.beat_framed.connect(acted)  # a cause's follow-up blows land on one foe: the view goes there for the beat
+		if hud and hud.get(&"pads"):
+			hud.pads.moved.connect(reveal)  # the pad's cursor: the view keeps it in sight
 	var picked: Unit = hud.selected if hud else null
 	if picked != _selected:
 		_selected = picked
 		if picked:
 			acted(picked)
-	var v := Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
-	if v == Vector2.ZERO and edge_pan and _mouse != null and hud and not (hud.has_method("_panel_open") and hud._panel_open()):
+	if stick_vector() == Vector2.ZERO and edge_pan and _mouse != null and hud and not (hud.has_method("_panel_open") and hud._panel_open()):
 		if _pointer_in_window():
-			v = edge_vec(_mouse, get_viewport_rect().size, hud_panels()) * map_gain(map_size(), get_viewport_rect().size)
-	if v != Vector2.ZERO:
-		pan(v * PAN * delta / zoom.x)
+			var v := edge_vec(_mouse, get_viewport_rect().size, hud_panels()) * map_gain(map_size(), get_viewport_rect().size)
+			if v != Vector2.ZERO:
+				pan(v * PAN * delta / zoom.x)
 	var to := target()
 	if to:
 		var at := to.global_position
@@ -97,6 +100,22 @@ func _process(delta: float) -> void:
 			_arrived = true
 		global_position = global_position.lerp(at, 1.0 - exp(-EASE * delta))
 	clamp_view()  # (a panel opening or growing moves the safe rect)
+
+
+# The arrow keys and the right stick (camera_left/right/up/down in the input map): PanZoomCamera moves the view by it.
+func stick_vector() -> Vector2:
+	return Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
+
+
+# The pad's cursor went to a tile: the view pans just enough to keep it inside the middle of the open screen.
+func reveal(cell: Vector2i) -> void:
+	if not battle or not hud:
+		return
+	var at: Vector2 = hud.pads.screen_of(cell)
+	var inner := safe_rect().grow(-KEEP)
+	var by := at - at.clamp(inner.position, inner.end)
+	if by != Vector2.ZERO:
+		pan(by / zoom.x)
 
 
 # How hard, and which way, a pointer at p pushes the view (length 0..1): out from the view's centre, the
