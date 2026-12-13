@@ -57,7 +57,3 @@ func mirror(b: Battle, image: Unit, delta: Vector2i) -> void:
 
 func describe_as(c: Cast) -> String:
 	return super.describe_as(c) + ". It stands %d tiles off toward the tile aimed at, and goes where its caster goes; where its caster couldn't follow it gives itself away. Viewers sense the pair and add a ? to their names" % maxi(tiles_per_rank * c.impact_rank(), 1)
-
-
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))

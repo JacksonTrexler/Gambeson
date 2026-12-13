@@ -27,3 +27,6 @@ Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hog
 
 ### 5 Prep.s (done)
 27 sites in Unit, Item, Effect, Battle, Downed, Skill, SkillTree, SkillDetail (+3 in my own new Effect text). Left for U (their files): HUD.gd (19), SkillSlot.gd (1). Left as is: Effect.gd:544 (`amount < 1.0`), Skill.gd:799 ("check"/"checks" word), imbue.gd (a different shape). Call: Prep.s now compares with is_equal_approx(float(n), 1.0) (the old float sites used it; a count 1 still ""): one-line edit in Prep.gd. Dump of every skill/behaviour text at r1-4 identical.
+
+### 6 describe bridges (done)
+Dropped the `describe(rank)` bridge from Illusion, DangerZone, Hazard, Projection, SlamJam, Request, Theseus (-28 lines): their chain (summon_per_rank) has only describe_as(), so the base Behaviour.describe() reaches the child's. Jam's own text moved to `describe_as(_c)` so SlamJam inherits the base bridge. Dump of every skill/behaviour text at r1-4 identical.
