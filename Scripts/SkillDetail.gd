@@ -30,7 +30,7 @@ func _init() -> void:
 	state_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	state_label.size_flags_vertical = SIZE_SHRINK_CENTER
 	state_label.theme_type_variation = &"Muted"
-	state_label.add_theme_color_override(&"font_color", Color(0.91, 0.77, 0.28))
+	state_label.add_theme_color_override(&"font_color", Ui.GOLD)
 	state_label.clip_text = true
 	head.add_child(state_label)
 	act = CostButton.new()
@@ -46,7 +46,7 @@ func _init() -> void:
 	add_child(scroll)
 	text_label = RichTextLabel.new()
 	text_label.size_flags_horizontal = SIZE_EXPAND_FILL
-	text_label.add_theme_color_override(&"default_color", Color(0.604, 0.627, 0.682))
+	text_label.add_theme_color_override(&"default_color", Ui.MUTED)
 	text_label.bbcode_enabled = true
 	text_label.fit_content = true
 	text_label.scroll_active = false

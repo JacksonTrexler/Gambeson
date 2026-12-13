@@ -138,7 +138,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-tooltip_text = "Keep the selected ally where it is: it won't act on its own this turn (H)"
 text = "Hold"
 
 [node name="PartyButton" type="Button" parent="Root/Left/Column/Orders"]
@@ -225,7 +224,6 @@ fit_content = true
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Allies you haven't given an order act on their own, then the turn passes (Space)"
 text = "End turn  (Space)"
 
 [node name="AutoParty" type="Button" parent="Root/Right/Column"]
@@ -246,7 +244,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Settings (coming soon)"
+tooltip_text = "Settings"
 script = ExtResource("5_icon")
 glyph = "cog"
 
@@ -264,7 +262,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Character sheet (coming soon)"
+tooltip_text = "Character sheet: the selected unit's items and bio"
 script = ExtResource("5_icon")
 glyph = "character"
 
@@ -282,7 +280,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Party"
+tooltip_text = "Party: who is with you, and their orders"
 script = ExtResource("5_icon")
 glyph = "party"
 

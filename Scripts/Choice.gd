@@ -10,6 +10,8 @@ signal changed(was: Variant, now: Variant)
 		if is_node_ready():
 			$Prompt.text = v
 
+@export var button_height := 34.0  # an option's height: an icon row is tall, a text-only one can be short
+
 var value: Variant = null
 var _group := ButtonGroup.new()
 
@@ -24,7 +26,7 @@ func add(text: String, icon: Texture2D = null, v: Variant = text) -> Button:
 	b.icon = icon
 	b.toggle_mode = true
 	b.button_group = _group
-	b.custom_minimum_size = Vector2(0, 34)
+	b.custom_minimum_size = Vector2(0, button_height)
 	b.set_meta(&"value", v)
 	b.toggled.connect(func(on: bool) -> void:  # toggled: clicks, keys and code all count
 		if on and v != value:

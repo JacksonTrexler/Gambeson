@@ -80,6 +80,8 @@ func _advise() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if has_node(^"PartyPanel"):  # the Party screen is up: it takes Esc itself, and Enter does not start the game behind it
+		return
 	if settings.visible:  # Settings is up: Esc closes it, and Enter does not start the game behind it
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
@@ -108,7 +110,8 @@ func chosen_name() -> String:
 
 # Continue is offered when there's a saved starter: "Shrike, Adventurer, level 3".
 func _show_save() -> void:
-	wipe.text = "New game: delete the save"
+	wipe.text = "New game"
+	wipe.tooltip_text = "Delete the save and start over (asks again first)"
 	wipe.visible = not Game.hero.is_empty() or FileAccess.file_exists(Save.PATH)
 	resume.visible = not Game.hero.is_empty()
 	party.visible = not Game.roster.is_empty()  # a solo roster too: the stash is reachable between battles
@@ -122,13 +125,13 @@ func _notification(what: int) -> void:
 		Save.save()
 
 
-# Delete save: the first press asks, the second clears the save and Game (a new game).
+# Delete save: the first press asks ("Sure?"), the second clears the save and Game (a new game).
 func _delete() -> void:
 	if wipe.text.begins_with("Sure"):
 		Save.erase()
 		_show_save()
 	else:
-		wipe.text = "Sure? Press again to delete the save"
+		wipe.text = "Sure? Press again"
 
 
 # The saved starter again, with its level, outfit, hearts and the stash as they were.

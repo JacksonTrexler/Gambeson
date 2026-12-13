@@ -23,8 +23,8 @@ func _init() -> void:
 	add_child(col)
 	title = Label.new()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override(&"font_size", 9)
-	title.add_theme_color_override(&"font_color", Color("#e8c547"))
+	title.theme_type_variation = &"Title"
+	title.add_theme_color_override(&"font_color", Ui.GOLD)
 	col.add_child(title)
 	lines = VBoxContainer.new()
 	lines.add_theme_constant_override(&"separation", 0)
@@ -47,8 +47,8 @@ func show_lines(heading: String, sub: Array[String]) -> void:
 		var l := Label.new()
 		l.text = s
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override(&"font_size", 6)
-		l.add_theme_color_override(&"font_color", Color("#9aa0ae").lerp(Color.WHITE, 0.4))
+		l.theme_type_variation = &"Small"
+		l.add_theme_color_override(&"font_color", Ui.MUTED.lerp(Color.WHITE, 0.4))
 		lines.add_child(l)
 	show()
 	reset_size()

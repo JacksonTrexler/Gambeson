@@ -25,12 +25,13 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
-const GOLD := Color("#e8c547")
-const MUTED := Color("#9aa0ae")
-const FOE := Color("#ff6b5e")
+const POPUP := &"hud_popup"  # a small choice panel standing over the HUD (_choose(), the strategies panel): Esc closes it
+const GOLD := Ui.GOLD
+const MUTED := Ui.MUTED
+const FOE := Ui.FOE
 const RESTLESS := "Restless Dead ??"  # undead and Disturbed (Unit.restless())
-const FRIEND := Color("#6fdc8c")
-const AP_COLOR := Color("#7cc4ff")
+const FRIEND := Ui.FRIEND
+const AP_COLOR := Ui.MOVE
 const MOVE_COLOR := Color("#b8c0cc")
 const SLEEP := Color("#9db4ff")
 const SUSPICION := Color("#b07ae8")  # the suspicion eye (suspicion_icons())
@@ -832,7 +833,10 @@ func switch(u: Unit, s: Skill) -> void:
 # Right click / Esc steps back once: a panel, then an aimed skill, then back to the player's own unit.
 func cancel() -> void:
 	_pending.clear()
-	if _panel_open():
+	var popups := get_tree().get_nodes_in_group(POPUP).filter(func(p: Node) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
+	if not popups.is_empty():  # a small choice panel is the topmost thing: Esc is its Cancel
+		popups.back().queue_free()
+	elif _panel_open():
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
@@ -1002,10 +1006,7 @@ func toggle_spellbook() -> void:
 	if spellbook.visible:
 		spellbook.hide()
 	else:
-		skills.hide()
-		settings.hide()
-		help.hide()
-		party_panel.hide()
+		_close_panels()  # one window at a time, whichever is up (the persona and the sheet too)
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -1020,10 +1021,7 @@ func toggle_skills() -> void:
 	if skills.visible:
 		skills.hide()
 	else:
-		spellbook.hide()
-		settings.hide()
-		help.hide()
-		party_panel.hide()
+		_close_panels()
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -1218,7 +1216,7 @@ func show_guide(page: StringName, back := false) -> void:
 			b.button_group = group
 			b.focus_mode = Control.FOCUS_NONE
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_font_size_override(&"font_size", 6)
+			b.theme_type_variation = &"SmallButton"
 			b.pressed.connect(show_guide.bind(id))
 			box.add_child(b)
 	for i in box.get_child_count():
@@ -1456,6 +1454,7 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	var most := mini(battle.chooses_of(u, s), options.size())
 	var panel := PanelContainer.new()
 	panel.name = "Strategies"
+	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
 	var head := Label.new()
@@ -1511,6 +1510,7 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 func _choose(title: String, picks: Array) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = "Choice"
+	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
 	var head := Label.new()
@@ -3618,7 +3618,9 @@ func _on_cleared(i: int) -> void:
 
 func _refresh_buttons() -> void:
 	var u := selected
-	hold_button.disabled = not (u and u != command.leader and _orders(u) and u not in command.ordered)
+	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
+	hold_button.disabled = not can_hold
+	hold_button.tooltip_text = HOLD_TIP if can_hold else _why_no_hold(u)  # a greyed button says why
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
@@ -3630,6 +3632,7 @@ func _refresh_buttons() -> void:
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	end_button.disabled = not (my_turn() or prepping)
+	end_button.tooltip_text = END_TIP if not end_button.disabled else _why_no_end()
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
@@ -3726,7 +3729,7 @@ func _refresh_side() -> void:
 		var l := Label.new()
 		l.theme_type_variation = &"Muted"
 		l.text = "  open slot"
-		l.add_theme_color_override(&"font_color", Color(MUTED, 0.5))
+		l.add_theme_color_override(&"font_color", Color(MUTED, 0.75))
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.tooltip_text = help
 		roster.add_child(l)
@@ -4566,6 +4569,28 @@ func _why_tapped(u: Unit) -> String:
 		var names := u.timed.keys().filter(func(e: Effect): return e.stat == "helpless").map(func(e: Effect): return e.label())
 		return "%s: helpless%s" % [", ".join(names), " till healed or cleansed" if u.timed.keys().any(func(e: Effect): return e.stat == "helpless" and e.wound) else ""]
 	return "Tapped: out of AP"
+
+
+const HOLD_TIP := "Keep the selected ally where it is: it won't act on its own this turn (H)"
+const END_TIP := "Allies you haven't given an order act on their own, then the turn passes (Space)"
+
+
+# Why Hold is greyed (one line, for its tooltip).
+func _why_no_hold(u: Unit) -> String:
+	if u == null:
+		return "Select an ally first"
+	if u == command.leader:
+		return "Only allies can be held: %s acts directly" % _name(u)
+	if not my_turn():
+		return "Not your turn"
+	if u in command.ordered:
+		return "%s has already been given an order" % _name(u)
+	return "%s can't take orders now" % _name(u)
+
+
+# Why End turn is greyed.
+func _why_no_end() -> String:
+	return "The battle is over" if battle.phase == Battle.Phase.OVER else "Not your turn"
 
 
 func _why_no_join(u: Unit) -> String:

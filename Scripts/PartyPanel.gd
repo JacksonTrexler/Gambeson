@@ -33,7 +33,7 @@ func _ready() -> void:
 	panel.add_child(col)
 	var title := Label.new()
 	title.text = "Party"
-	title.add_theme_font_size_override(&"font_size", 14)
+	title.theme_type_variation = &"Display"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	count = Label.new()
@@ -133,6 +133,16 @@ func _toggled() -> void:
 	for i in range(1, boxes.size()):
 		boxes[i].disabled = not boxes[i].button_pressed and picked.size() >= cap
 	count.text = "Going solo: no one to bring yet" if cap <= 1 else "%d of %d" % [picked.size(), cap]
+
+
+# Esc steps back once, as everywhere: the stash screen first, then the Party screen.
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or e.is_action_pressed(&"cancel")):
+		get_viewport().set_input_as_handled()
+		if sheet.visible:
+			sheet.hide()
+		else:
+			_done()
 
 
 func _done() -> void:

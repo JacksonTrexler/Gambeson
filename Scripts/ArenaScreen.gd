@@ -6,6 +6,7 @@ extends Control
 
 const DIRS: Array[String] = ["res://Arenas", "user://arenas"]
 @export_file("*.tscn") var next_scene := "res://Scenes/arena_play.tscn"
+@export_file("*.tscn") var entry_scene := "res://Scenes/entry.tscn"  # Back
 @export var start_preset: ArenaSetup
 
 var setup: ArenaSetup
@@ -24,13 +25,12 @@ var factions: Array[Faction] = []
 
 
 func _ready() -> void:
-	theme = Theme.new()
-	theme.default_font_size = 10
+	theme = Ui.theme()
 	for f in DirAccess.get_files_at("res://Factions"):
 		if f.ends_with(".tres"):
 			factions.append(load("res://Factions/" + f))
 	var bg := ColorRect.new()
-	bg.color = Color(0.12, 0.13, 0.16)
+	bg.color = Ui.BACKDROP
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var scroll := ScrollContainer.new()
@@ -45,7 +45,7 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + side, 6)
 	scroll.add_child(margin)
 	margin.add_child(form)
-	form.add_child(_label("Arena", 14))
+	form.add_child(_label("Arena", &"Display"))
 	var top := HBoxContainer.new()
 	form.add_child(top)
 	pick = OptionButton.new()
@@ -85,6 +85,7 @@ func _ready() -> void:
 	form.add_child(bottom)
 	bottom.add_child(_button("Add side", _add_side))
 	bottom.add_child(_button("Start", start))
+	bottom.add_child(_button("Back", back))
 	note = _label("")
 	bottom.add_child(note)
 	_list_presets()
@@ -92,10 +93,10 @@ func _ready() -> void:
 	show_setup(first)
 
 
-func _label(t: String, size := 10) -> Label:
+func _label(t: String, variation := &"") -> Label:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_size_override("font_size", size)
+	l.theme_type_variation = variation
 	return l
 
 
@@ -229,6 +230,18 @@ func _save() -> void:
 		ResourceSaver.save(setup, path)
 	note.text = "Saved " + path
 	_list_presets()
+
+
+# Esc or Back: the start screen again.
+func back() -> void:
+	if entry_scene:
+		get_tree().change_scene_to_file(entry_scene)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or e.is_action_pressed(&"cancel")):
+		get_viewport().set_input_as_handled()
+		back()
 
 
 func start() -> void:

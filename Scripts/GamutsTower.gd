@@ -274,7 +274,7 @@ func open_menu(d: Dungeon) -> void:
 	var head := Label.new()
 	head.name = "Title"
 	head.text = "%s · %s (%s)" % [d.name, Difficulty.AREA_NAMES[at], Skill.num(at)]
-	head.add_theme_font_size_override(&"font_size", 11)
+	head.theme_type_variation = &"Title"
 	head.add_theme_color_override(&"font_color", d.color.lightened(0.3))
 	col.add_child(head)
 	var body := VBoxContainer.new()  # the text scrolls where the screen is short; Enter stays in reach under it
@@ -321,7 +321,7 @@ func _know(body: VBoxContainer, d: Dungeon, cat: StringName, heading: String) ->
 		return
 	var h := Label.new()
 	h.text = "%s · %s" % [heading, "rank %d" % Knowledge.rank(d.key(), cat) if Knowledge.rank(d.key(), cat) > 0 else "unexplored"]
-	h.add_theme_color_override(&"font_color", Color("#e8c547"))
+	h.add_theme_color_override(&"font_color", Ui.GOLD)
 	body.add_child(h)
 	var tune := KnowledgeTuning.current()
 	for i in all.size():
@@ -369,7 +369,7 @@ func _para(col: VBoxContainer, text: String, heading := "", key := "") -> void:
 	if heading:
 		var h := Label.new()
 		h.text = heading
-		h.add_theme_color_override(&"font_color", Color("#e8c547"))
+		h.add_theme_color_override(&"font_color", Ui.GOLD)
 		col.add_child(h)
 	var l := Label.new()
 	if key:
@@ -404,16 +404,14 @@ func enter(d: Dungeon) -> void:
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
 	add_child(_ui)
-	var small := Theme.new()  # the entry screen's size
-	small.default_font_size = 8
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = small
+	_root.theme = Ui.theme()
 	_ui.add_child(_root)
 	_floor_label = Label.new()
 	_floor_label.position = Vector2(6, 4)
-	_floor_label.add_theme_font_size_override(&"font_size", 10)
+	_floor_label.theme_type_variation = &"Title"
 	_root.add_child(_floor_label)
 	var hint := Label.new()
 	hint.text = "Arrows or WASD to walk, or click a tile. Step onto a portal, or the stairs."
@@ -421,7 +419,7 @@ func _build_ui() -> void:
 	hint.anchor_bottom = 1.0
 	hint.offset_left = 6
 	hint.offset_top = -16
-	hint.add_theme_color_override(&"font_color", Color("#9aa0ae"))
+	hint.add_theme_color_override(&"font_color", Ui.MUTED)
 	_root.add_child(hint)
 	_note = Label.new()
 	_note.anchor_right = 1.0
@@ -450,7 +448,7 @@ func _stairs(c: Vector2i, text: String, font: Font) -> void:
 	for k in 4:
 		var y := r.position.y + 3.0 + k * 5.0
 		_marks.draw_line(Vector2(r.position.x + 2.0 + k * 1.5, y), Vector2(r.end.x - 2.0 - k * 1.5, y), Color(0.85, 0.8, 0.7), 1.0)
-	_label(font, at + Vector2(0, -15 if c.y < 0 else 24), text, Color("#e8c547"))
+	_label(font, at + Vector2(0, -15 if c.y < 0 else 24), text, Ui.GOLD)
 
 
 func _label(font: Font, at: Vector2, text: String, col: Color) -> void:

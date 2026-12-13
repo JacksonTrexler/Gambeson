@@ -70,7 +70,14 @@ func test_menus() -> void:
 	await tree.process_frame
 	var page: VScroll = e.get_node("Scroll")
 	var form: Control = e.get_node("%Play").get_parent()
-	ok(form.get_combined_minimum_size().y > _screen(), "the start screen's form is taller than the screen (the reason for all this)")
+	e.resume.visible = true  # the most it ever shows: a saved game's Continue, Party and New game
+	e.party.visible = true
+	e.wipe.visible = true
+	await tree.process_frame
+	ok(form.get_combined_minimum_size().y <= _screen(), "the start screen's form fits the shortest screen with nothing to scroll (%s of %s)" % [form.get_combined_minimum_size().y, _screen()])
+	form.custom_minimum_size.y = _screen() + 120.0  # a form with more on it than fits (a new choice row): it scrolls
+	await tree.process_frame
+	ok(form.get_combined_minimum_size().y > _screen(), "a form taller than the screen")
 	ok(page.get_v_scroll_bar().max_value >= form.get_combined_minimum_size().y - 1.0, "so the page scrolls over all of it")
 	page.scroll_vertical = 9999
 	await tree.process_frame

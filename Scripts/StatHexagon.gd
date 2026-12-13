@@ -14,7 +14,7 @@ const MID := 10.0  # an average adult's ring
 const LINE := Color(1, 1, 1, 0.18)
 const SPOKE := Color(1, 1, 1, 0.1)
 const FILL := Color("#6fb0e8")
-const DIM := Color("#9aa0ae")
+const DIM := Ui.MUTED
 const TRIAD_ORDER: Array[StringName] = [&"specialist", &"caster", &"martial"]  # top, lower left, lower right
 const TRIAD_SHORT := {&"specialist": "SPEC", &"caster": "CAST", &"martial": "MART"}
 

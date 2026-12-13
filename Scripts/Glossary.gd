@@ -15,7 +15,7 @@ class_name Glossary
 
 const OFFENSE := Color("#eba25e")  # warm: what the user brings
 const DEFENSE := Color("#74b4e8")  # cool: what the target resists with
-const RANK := Color("#e8c547")
+const RANK := Ui.GOLD
 const TIME := Color("#9fd6c8")
 const KINDS := {&"check": Color("#f0d48a"), &"damage": Color("#ff9e8a"), &"condition": Color("#d8a6e6"),
 		&"ground": Color("#b9cf8a"), &"target": Color("#c8d0dc")}

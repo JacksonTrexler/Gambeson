@@ -4,7 +4,7 @@ extends Control
 # A small ring by the pointer that fills while a hover confirms a new guess (HUD._confirmed(); the user, F148: "short hover confirm before
 # spending while targeting / movement planning"). `progress` 0 to 1; it draws nothing at 0.
 
-const INK := Color("#e8c547")
+const INK := Ui.GOLD
 const TRACK := Color(0, 0, 0, 0.45)
 const R := 4.0
 

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/UI/choice.tscn" id="2_choice"]
 [ext_resource type="Script" path="res://Scripts/VScroll.gd" id="3_vscroll"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/settings.tscn" id="20_settings"]
+[ext_resource type="Theme" path="res://Scenes/UI/theme.tres" id="21_theme"]
 [ext_resource type="Script" path="res://Scripts/Faction.gd" id="3_faction"]
 [ext_resource type="Resource" path="res://Factions/lancin.tres" id="4_lancin"]
 [ext_resource type="Resource" path="res://Factions/nemes.tres" id="5_nemes"]
@@ -23,9 +24,6 @@
 [ext_resource type="Resource" path="res://Roles/monster.tres" id="role_monster"]
 [ext_resource type="Resource" path="res://Roles/wizard.tres" id="role_wizard"]
 
-[sub_resource type="Theme" id="Theme_small"]
-default_font_size = 10
-
 [node name="Entry" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -33,7 +31,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_small")
+theme = ExtResource("21_theme")
 script = ExtResource("1_entry")
 sides = Array[ExtResource("3_faction")]([ExtResource("4_lancin"), ExtResource("5_nemes")])
 roles = Array[ExtResource("6_role")]([ExtResource("7_adventurer"), ExtResource("8_fighter"), ExtResource("9_paladin"), ExtResource("10_rogue"), ExtResource("11_bard"), ExtResource("12_warlock"), ExtResource("13_cleric"), ExtResource("14_berserker"), ExtResource("15_ranger"), ExtResource("16_druid"), ExtResource("role_sorcerer"), ExtResource("role_jester"), ExtResource("role_monster"), ExtResource("role_wizard")])
@@ -69,7 +67,7 @@ theme_override_constants/separation = 5
 
 [node name="Title" type="Label" parent="Scroll/Center/Form"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"Display"
 text = "Gambeson"
 horizontal_alignment = 1
 
@@ -87,15 +85,20 @@ prompt = "What is your starter's class?"
 unique_name_in_owner = true
 layout_mode = 2
 prompt = "Where will you fight?"
+button_height = 20.0
 
-[node name="Name" type="LineEdit" parent="Scroll/Center/Form"]
+[node name="Fields" type="HBoxContainer" parent="Scroll/Center/Form"]
+layout_mode = 2
+
+[node name="Name" type="LineEdit" parent="Scroll/Center/Form/Fields"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 placeholder_text = "Shrike"
 alignment = 1
 max_length = 20
 
-[node name="Level" type="SpinBox" parent="Scroll/Center/Form"]
+[node name="Level" type="SpinBox" parent="Scroll/Center/Form/Fields"]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "The level your starter begins at, with a skill point to spend for each level past the first"
@@ -118,23 +121,29 @@ visible = false
 layout_mode = 2
 text = "Continue"
 
-[node name="Party" type="Button" parent="Scroll/Center/Form"]
+[node name="More" type="HBoxContainer" parent="Scroll/Center/Form"]
+layout_mode = 2
+
+[node name="Party" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
 tooltip_text = "Who goes into battle with your starter"
 text = "Party"
 
-[node name="Options" type="Button" parent="Scroll/Center/Form"]
+[node name="Options" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 tooltip_text = "Settings: camera, controls, display and gameplay"
-text = "Options"
+text = "Settings"
 
-[node name="Delete" type="Button" parent="Scroll/Center/Form"]
+[node name="Delete" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
 text = "New game"
 
 [node name="Settings" parent="." instance=ExtResource("20_settings")]

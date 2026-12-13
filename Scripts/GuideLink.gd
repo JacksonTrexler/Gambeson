@@ -14,5 +14,5 @@ func _init(at := &"") -> void:
 	tooltip_text = "Help"
 	custom_minimum_size = Vector2(11, 11)
 	size_flags_vertical = SIZE_SHRINK_CENTER
-	add_theme_font_size_override(&"font_size", 6)
+	theme_type_variation = &"SmallButton"
 	pressed.connect(func() -> void: get_tree().call_group(&"guide", &"open_guide", page))

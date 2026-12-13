@@ -9,7 +9,7 @@ var _fills := {}  # Color -> StyleBoxFlat, one per bar colour
 var face: Label  # a persona's stand-in sprite (";)"), over the portrait in place of its look
 var effects: HFlowContainer  # what's timed on it, an icon each: the chips' own row, after them (one row less in the narrow left panel)
 const ICON_SIZE := 20  # an item's icon beside its banner (trim_mark), on the character sheet
-const HUD_MUTED := Color("#9aa0ae")  # HUD.MUTED (the card does not reach back into the HUD)
+const HUD_MUTED := Ui.MUTED  # HUD.MUTED (the card does not reach back into the HUD)
 const CARD_ICON := 10  # on the card: smaller than the sheet's, the banner beside it (three to a row of the left panel)
 var trims: HFlowContainer  # an icon per item it wears with its trim banner (Item.trim()), a row of its own under the head, wrapping so none overlaps another or the name block
 var note: Label  # an insightful read of how true its presentation is, under the rows
@@ -147,7 +147,7 @@ static func trim_mark(c: Color, tip: String, icon: Texture2D = null, size := ICO
 	m.tooltip_text = tip
 	m.mouse_filter = MOUSE_FILTER_PASS
 	if c.a > 0.0:
-		m.draw.connect(func() -> void: Item.draw_banner(m, Vector2(0.5, 0.5), c, Color("#1d1a12")))
+		m.draw.connect(func() -> void: Item.draw_banner(m, Vector2(0.5, 0.5), c, Ui.INK))
 	return m
 
 

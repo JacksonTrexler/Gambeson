@@ -18,9 +18,9 @@ const UNWORN := Color("#8a7a45")  # a learned skill's rank, dulled while it isn'
 const R := 6.0  # a skill's circle
 const RING := 22.0  # the core ring's radius
 const CORE := Color("#c9ced8")  # the centre and core ring
-const GOLD := Color("#e8c547")
+const GOLD := Ui.GOLD
 const STUB := Color("#7d8291")
-const FILL := Color(0.075, 0.082, 0.106)
+const FILL := Ui.PANEL
 const GAP := 0.14  # radians left between sectors
 
 var unit: Unit
