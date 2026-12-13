@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ArmorSet" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/armor_set.gd" id="1_set"]
+[ext_resource type="Resource" path="res://Parts/armor/robe_garbulon-ai.tres" id="2_armor"]
+[ext_resource type="Resource" path="res://Parts/legs/trousers_dark-ai.tres" id="3_legs"]
+[ext_resource type="Resource" path="res://Parts/boots/boots_soft-ai.tres" id="4_boots"]
+[ext_resource type="Resource" path="res://Parts/gloves/gloves_cloth-ai.tres" id="5_gloves"]
+[ext_resource type="Resource" path="res://Parts/helmet/hood_garbulon-ai.tres" id="6_helmet"]
+
+[resource]
+script = ExtResource("1_set")
+title = "Garbulon's vestments"
+ai = true
+armor = ExtResource("2_armor")
+legs = ExtResource("3_legs")
+boots = ExtResource("4_boots")
+gloves = ExtResource("5_gloves")
+helmet = ExtResource("6_helmet")

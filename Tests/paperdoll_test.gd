@@ -63,3 +63,47 @@ func test_poses_and_states() -> void:
 	ok(demon.layers().size() == 7 and demon.compose().get_size() == demon.cell, "the Demonologist is seven layers on its cell")
 	var shown: Array = demon.layers().map(func(p: SpritePart): return p.shown())
 	ok(shown.all(func(t: String): return t.ends_with(" ??")), "AI-made parts are shown with ' ??'")
+
+
+func test_quadruped_slots_and_rig() -> void:
+	var d := Paperdoll.new()
+	d.cell = Vector2i(6, 4)
+	d.slots = [&"tail", &"body", &"head"]
+	d.rig = {&"right": {&"head": Vector2i(2, 0)}}
+	d.parts = [part(&"head", Color.WHITE, Vector2i(1, 1), false, Vector2i(1, 1)), part(&"body", Color.RED, Vector2i(1, 1), false, Vector2i(1, 1)), part(&"tail", Color.BLUE, Vector2i(1, 1), false, Vector2i(1, 1))]
+	ok(d.layers().map(func(p: SpritePart): return p.slot) == [&"tail", &"body", &"head"], "a doll's own slots are its z-order")
+	ok(d.compose().get_pixel(1, 1) == Color.WHITE and d.compose(&"right").get_pixel(3, 1) == Color.WHITE and d.compose(&"right").get_pixel(1, 1) == Color.RED, "its own rig moves the head and leaves the body")
+	var dressed := d.wearing([part(&"body", Color.GREEN, Vector2i(1, 1), false, Vector2i(1, 1))])
+	ok(dressed.layers().size() == 3 and dressed.parts.size() == 4 and d.parts.size() == 3, "wearing is a copy: a part for a slot beats the doll's own, the original is untouched")
+
+
+func worn(colour: Color) -> Item:
+	var it := Item.new()
+	it.slot = "armor"
+	it.parts = [part(&"armor", colour, Vector2i(6, 12), false, Vector2i(3, 3))]
+	return it
+
+
+func test_doll_unit_wears_what_it_equips() -> void:
+	villagers_only()
+	var u := v(1)
+	u.doll = load("res://Dolls/demonologist.tres")
+	u._show_look()
+	var colour := Color8(26, 51, 77)
+	var shown := func() -> Color: return u.sprite.sprite_frames.get_frame_texture(&"default", 0).get_image().get_pixel(7, 13)
+	ok(u.sprite.sprite_frames.has_animation(&"attacking") and u.sprite.animation == &"waiting", "a doll unit plays the animations Unit does")
+	ok(shown.call() != colour, "bare: its doll's own robe")
+	u.equip(worn(colour))
+	ok(shown.call() == colour and u.sprite.animation == &"waiting", "an equipped item's part dresses the doll, and it plays on")
+	u.unequip("armor")
+	ok(shown.call() != colour, "taken off, the part is gone")
+	u.armor = worn(colour)
+	ok(shown.call() == colour, "a slot set directly dresses it too")
+
+
+func test_unit_without_a_doll_is_unchanged() -> void:
+	villagers_only()
+	var u := v(2)
+	var was := u.sprite.sprite_frames
+	u.equip(worn(Color.RED))
+	ok(u.doll == null and u.sprite.sprite_frames == was, "no doll: equipping changes no frames")

@@ -1,7 +1,7 @@
 class_name Paperdoll
 extends Resource
 
-# A composed humanoid: parts in named slots, layered in a fixed z-order onto one cell, posed by a rig of
+# A composed figure (a humanoid by default; `slots` and `rig` make it a quadruped or anything else): parts in named slots, layered in a fixed z-order onto one cell, posed by a rig of
 # per-slot offsets. compose() makes one pose's image, frames() a SpriteFrames whose animations are the ones
 # Util/anim.py makes (default, waiting, attacking, hit, investigating), so it drops into an AnimatedSprite2D
 # (PaperdollSprite) or is baked to Units/<Name>*.png by Util/paperdoll.py and played the usual way.
@@ -29,6 +29,8 @@ const RIG := {
 @export var head: SpritePart  # the face (eyes: 2 px tall for humans, 1 px for small folk)
 @export var parts: Array[SpritePart] = []  # a part of its own for a slot beats the set's; accessories all stack
 @export var bare: Array[StringName] = []  # slots left empty, whatever the set or parts say (no helmet today)
+@export var slots: Array[StringName] = []  # the z-order of its slots, bottom to top (a quadruped: tail, legs, body, head); empty: SLOTS
+@export var rig: Dictionary = {}  # pose -> slot -> Vector2i moved, as RIG; empty: RIG. A slot not named stays put
 
 
 # Every layer drawn, bottom to top: the `behind` accessories, then each slot's part, then the accessories.
@@ -50,11 +52,26 @@ func layers() -> Array[SpritePart]:
 	for s in bare:
 		chosen.erase(s)
 	var out: Array[SpritePart] = behind
-	for s in SLOTS:
+	for s in slots if not slots.is_empty() else SLOTS:
 		if s != &"accessory" and chosen.has(s):
 			out.append(chosen[s])
 	out.append_array(front)
 	return out
+
+
+# This figure wearing more parts (a copy; the original is untouched): theirs beat its own for a slot, accessories stack,
+# and a slot they fill is no longer bare.
+func wearing(more: Array[SpritePart]) -> Paperdoll:
+	var d := Paperdoll.new()
+	d.cell = cell
+	d.armor_set = armor_set
+	d.head = head
+	d.slots = slots.duplicate()
+	d.rig = rig
+	d.parts = parts.duplicate()
+	d.parts.append_array(more)
+	d.bare = bare.filter(func(s: StringName) -> bool: return not more.any(func(p: SpritePart) -> bool: return p and p.slot == s and s != &"accessory"))
+	return d
 
 
 func compose(pose: StringName = &"neutral") -> Image:
@@ -63,7 +80,7 @@ func compose(pose: StringName = &"neutral") -> Image:
 		var src := p.image(pose)
 		if not src:
 			continue
-		var moved: Vector2i = RIG.get(pose, {}).get(&"back" if p.behind else p.slot, Vector2i.ZERO) if not p.poses.has(pose) else Vector2i.ZERO
+		var moved: Vector2i = (rig if not rig.is_empty() else RIG).get(pose, {}).get(&"back" if p.behind else p.slot, Vector2i.ZERO) if not p.poses.has(pose) else Vector2i.ZERO
 		img.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), p.anchor + moved)
 	return img
 

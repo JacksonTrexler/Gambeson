@@ -21,6 +21,7 @@ extends Resource
 @export var weight := -1  # what it adds to its wearer's weight while equipped (heft()); -1: by its kind - armor by class (light 0, medium 1, heavy 2), a weapon medium (1) unless tagged light (0) or heavy (2), anything else 0
 @export_enum("common", "uncommon", "rare", "epic", "legendary", "mythic") var rarity := "common"  # how often it turns up as a drop (Loot weights by it): mundane armor common, armor with added effects rare; epic, legendary, mythic: rarer still, and RANK_COST times a common item's resources a rank (worth())
 
+@export var parts: Array[SpritePart] = []  # what it shows on a unit that wears a doll (Unit.doll): a part for each slot it dresses (armor, legs, boots, gloves, helmet, an accessory), over the doll's own. Placeholder art ends in -ai and shows " ??"
 @export_group("Armor")  # sets its wearer's Defense (Unit.armor_defense())
 @export var defense := 0  # the least it gives (Gambeson: 10)
 @export var per_level := 0.0  # or the wearer's level times this, when that's higher (Gambeson: 0.5)
