@@ -19,16 +19,29 @@ const AXES := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AX
 		JOY_AXIS_RIGHT_X: "Right stick", JOY_AXIS_RIGHT_Y: "Right stick"}
 const PLAY_AXES := {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"}
 
+# The order layer (w56): Hold, Invite, Hurry and Auto battle have no button of their own (all fourteen are taken), so they sit on the face buttons
+# behind a modifier: pull either trigger (LT/RT, the Skills bar's steps) and press X, Y, A or B. A trigger tapped on its own still steps the
+# bar, on its release (HUD._trigger()); pulled for an order it steps nothing. glyph() names a layered action "LT+X", so hints and tips follow.
+const MOD := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
+const PULL := 0.5  # how far a trigger is pulled to count as held
+const LAYER := {&"hold": JOY_BUTTON_X, &"party": JOY_BUTTON_Y, &"hurry": JOY_BUTTON_A, &"auto_battle": JOY_BUTTON_B}
+
 static var active := false  # the last input was a pad's: hints name its buttons
 static var playstation := false  # that pad is a PlayStation one
 static var dead := DEAD
 static var rate := RATE
+static var modifier := false  # a trigger is pulled: the order layer is up
+static var _pulled := {}  # trigger axis -> held
+static var _down := {}  # layered action -> its button is held (layer_step())
 
 
 # An input event went by: whether the last input is a pad's now (a stick's drift under the deadzone, and an emulated mouse, don't count).
 # True when that changed, so a screen can redraw its hints.
 static func note(e: InputEvent) -> bool:
 	var was := active
+	if e is InputEventJoypadMotion and e.axis in MOD:
+		_pulled[e.axis] = absf(e.axis_value) >= PULL
+		modifier = _pulled.values().has(true)
 	if e is InputEventJoypadButton and e.pressed:
 		_pad(e.device)
 	elif e is InputEventJoypadMotion and absf(e.axis_value) > dead / 100.0 + 0.1:
@@ -59,16 +72,46 @@ static func apply() -> void:
 		InputMap.action_set_deadzone(a, dead / 100.0)
 
 
-# What a pad's button on `action` is called ("A", "RB", "Start"; "" when it has none).
+# What a pad's button on `action` is called ("A", "RB", "Start"; "" when it has none): a layered action's is the modifier and its button ("LT+X").
 static func glyph(action: StringName) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for e in InputMap.action_get_events(action):
 		if e is InputEventJoypadButton:
-			return (PLAY if playstation else BUTTONS).get(e.button_index, BUTTONS.get(e.button_index, "button %d" % e.button_index))
+			return _button(e.button_index)
 		if e is InputEventJoypadMotion:
-			return (PLAY_AXES if playstation else {}).get(e.axis, AXES.get(e.axis, "axis %d" % e.axis))
-	return ""
+			return _axis(e.axis)
+	return "%s+%s" % [_axis(MOD[0]), _button(LAYER[action])] if LAYER.has(action) else ""
+
+
+static func _button(i: int) -> String:
+	return (PLAY if playstation else BUTTONS).get(i, BUTTONS.get(i, "button %d" % i))
+
+
+static func _axis(i: int) -> String:
+	return (PLAY_AXES if playstation else {}).get(i, AXES.get(i, "axis %d" % i))
+
+
+# The layered action (&"hold", &"party", &"hurry", &"auto_battle") this event is, or &"": a face button pressed with a trigger pulled, or the release of
+# one held that way (even if the trigger is let go first). Called once an event, by the HUD (it keeps which are held: layer_held()).
+static func layer_step(e: InputEvent) -> StringName:
+	if not e is InputEventJoypadButton or e.is_echo():
+		return &""
+	for a: StringName in LAYER:
+		if LAYER[a] != e.button_index:
+			continue
+		if e.pressed and modifier:
+			_down[a] = true
+			return a
+		if not e.pressed and _down.get(a, false):
+			_down.erase(a)
+			return a
+	return &""
+
+
+# Whether a layered action's button is held now (Hurry, which works while it is).
+static func layer_held(action: StringName) -> bool:
+	return _down.get(action, false)
 
 
 # The key or button an action goes by now: its pad button while the last input was a pad's (when it has one), else its key.
@@ -169,11 +212,11 @@ static func watch(screen: Node, target: Callable) -> PadWatch:
 	return w
 
 
-# A hint as the HUD words it: "End turn  (Space)", "End turn  (Start)" on a pad.
-static func hint(label: String, action: StringName) -> String:
+# A hint as the HUD words it: "End turn  (Space)", "End turn  (Start)" on a pad; `verb` ("hold ") goes before the key.
+static func hint(label: String, action: StringName, verb := "") -> String:
 	if active and glyph(action) == "":
 		return label  # a pad has no button for it: no hint rather than a key it can't press
-	return "%s  (%s)" % [label, key(action)]
+	return "%s  (%s%s)" % [label, verb, key(action)]
 
 
 # A stick's (or d-pad's, or keys') direction as a step on the grid: the eight ways, none within the deadzone.

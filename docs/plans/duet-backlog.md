@@ -68,7 +68,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-defaults] Scripts/HUD.gd `intent`: F103 hint "Ctrl: land on void" when a tile skill aims at void - gain: legibility - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F173 stop the camera safe-rect shift when the left bar fades (a card holds its space) - gain: no map jump - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd, Battle.gd `prepare`: F180 a button on the unit card while rest-eligible to spend prep uses - gain: prep uses reachable - size: M
-- [w53-defaults] Scripts/HUD.gd: F228 show the place in the stash and an in-battle Read button for charts - gain: discovery reachable - size: M
+- [x] (w56) [w53-defaults] Scripts/HUD.gd: F228 show the place in the stash and an in-battle Read button for charts - gain: discovery reachable - size: M
 - [x] (w54) [w53-defaults] Scripts/Battle.gd: F230 area skills hit every rider in a battlestack and the HUD shows a stack's height - gain: stack reads right - size: M
 - [w53-defaults] Scripts/AI.gd, Battle.gd: F233 per-job snapshot so whole leader plans can run in parallel (the thread spike was 3.5x slower) - gain: AI turn time under the 200 ms budget; also the F213 Olent Brute `_retreat` 4.9 s turn - size: L
 - [x] (w54) [w53-defaults] Scripts/AI.gd: F234 allies avoid a known illusion tile in pathing - gain: sensible AI - size: S
@@ -90,17 +90,17 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w55) [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
 
 ## w54-ai-and-rules
-- [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
+- [x] (w56) [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [x] (w55) [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
 - [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
 
 ## w55-controller
-- [w55-controller] Scripts/HUD.gd, Scripts/PadControls.gd: Hold, Invite (party), Hurry and Auto battle have no pad button (all 14 are used); a modifier layer (hold LT) or a radial/context menu on A over your own unit would reach them - gain: a pad plays every order - size: M
+- [x] (w56) [w55-controller] Scripts/HUD.gd, Scripts/PadControls.gd: Hold, Invite (party), Hurry and Auto battle have no pad button (all 14 are used); a modifier layer (hold LT) or a radial/context menu on A over your own unit would reach them - gain: a pad plays every order - size: M
 - [w55-controller] Scripts/GamutsTower.gd: the walkable hall is click-to-walk only (menus take the pad); a pad cursor/step on the hall's map - gain: the whole game on a pad - size: S
-- [w55-controller] Scripts/Spellbook.gd, SkillSlot.gd: hotbar slots are filled by drag (pad: A twice equips/unequips by auto-slot only); a pad "put it in slot N" pick - gain: choose the slot from a pad - size: M
-- [w55-controller] Scripts/HUD.gd: Help links inside a page (page:/term:) are mouse-only RichText meta; the page list reaches every page - gain: follow a Glossary link from a pad - size: S
-- [w55-controller] Scripts/HUD.gd, PersonaPanel.gd, CharacterSheet.gd: not driven by a pad in a test (focus default only); a headless focus-walk sim over every window - gain: no pad dead ends - size: M
+- [x] (w56) [w55-controller] Scripts/Spellbook.gd, SkillSlot.gd: hotbar slots are filled by drag (pad: A twice equips/unequips by auto-slot only); a pad "put it in slot N" pick - gain: choose the slot from a pad - size: M
+- [x] (w56) [w55-controller] Scripts/HUD.gd: Help links inside a page (page:/term:) are mouse-only RichText meta; the page list reaches every page - gain: follow a Glossary link from a pad - size: S
+- [x] (w56) [w55-controller] Scripts/HUD.gd, PersonaPanel.gd, CharacterSheet.gd: not driven by a pad in a test (focus default only); a headless focus-walk sim over every window - gain: no pad dead ends - size: M
 - [w55-controller] Scripts/Pad.gd: rebinding pad buttons (KeyBinds binds keys only) - gain: remappable pad - size: M
 
 
@@ -121,3 +121,19 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w56-perf-and-tools] Scripts/AI.gd, Battle.gd: a plan-then-resolve split of AI.act (plan without casting, then resolve) would let allies resolve truly together (aims fixed before any blow); today `together` only defers falls - gain: simultaneous play proper - size: L
 - [x] (w56) [w56-perf-and-tools] Util/nightly.sh: the nightly sim reads busy_fight's unit-turn p95 against the last night with no check that the last night ran clean (2026-12-12's log was script errors, units without skills, and read as a 'regression' a day later); have the report warn when a step's log has SCRIPT ERROR / Parse Error lines - gain: no false baselines - size: S
 - [w56-perf-and-tools] .claude/skills/new-skill, new-unit: one line each for `skill.py tag <id> +t -t` and `unit.py new --pack item` (not edited by this builder: .claude/ is off limits) - gain: the tools are findable - size: S
+
+- [x] (w56) [w55-content-and-rules] Scripts/UnitCard.gd: F227 show a keeper's Bond (Unit.bond_points()) on the card - gain: Bond legible beside the pet's loyalty - size: S
+- [w55-content-and-rules] Trees/monster.tres, Scripts/Battle.gd: F269's rest: allies resolving their orders together at turn end (opt-in); the Beasts ?? path half is built and tested (w51), so only this half is open - gain: simultaneous play - size: M
+- [w55-content-and-rules] Util/skill.py: a `tag <id> +bond` subcommand (Bond's four skills were hand-edited tag lines) - gain: new-skill process covers tag edits - size: S
+- [w55-content-and-rules] Util/unit.py: a `--pack item` option (the Dean's book was a hand-written scene line) - gain: one tool for carried items - size: S
+- [w55-content-and-rules] Tests/sims/skill_scaling.gd: measures only damage per AP; heals, buffs and cc per AP are not swept - gain: whole skill balance leads - size: M
+- [w55-content-and-rules] Scripts/Battle.gd `_link`, `spread`, Perception brood aura, Behaviours/pack_hunt.gd followers: range loops that mutate as they go or need a per-unit value stay inline; a lazy `units_in` (yield-as-you-go) would take them - gain: one range rule - size: M
+- [w55-content-and-rules] Items/*.tres: the four mystery items use placeholder icons and flavour-only mystery texts (no rule claims); real facts (a hidden curse, a skill) wait for a design - gain: Identify matters mechanically - size: M
+
+## w56-hud-reach
+- [w56-hud-reach] Scripts/HUD.gd: the in-battle party panel has no focusable control, so a pad's focus never enters it (it is a read-out; B closes it) - gain: a pad can act on a member from it - size: S
+- [w56-hud-reach] Scripts/Overlay.gd: the siphon band covers the Energy bar only; the reserves a siphon also takes (foresee().taken sums both) get no band - gain: a siphon's whole loss shown - size: S
+- [w56-hud-reach] Scripts/UnitCard.gd: the card's own Energy row has no band for a siphon aimed at its unit (only the map bar) - gain: one signal on both - size: S
+- [w56-hud-reach] Scripts/SkillTree.gd: the skills screen's debug LevelUp button is unreachable by the d-pad (the focus walk skips it) - gain: none outside debug - size: S
+- [w56-hud-reach] Scripts/Pad.gd: the layer's modifier is the left trigger's name in glyphs (either trigger works); a rebind of triggers or per-action layer buttons would need a Prefs table - gain: remappable layer - size: M
+- [w56-hud-reach] Scripts/HUD.gd: Help links by pad are LB/RB only; a keyboard has no link stepping (Tab is focus) - gain: keyboard link follow - size: S

@@ -157,7 +157,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
-tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold . for the whole party)"
+tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold the Auto battle key for the whole party)"
 text = "Auto"
 
 [node name="Right" type="PanelContainer" parent="Root"]
@@ -235,7 +235,7 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
-tooltip_text = "Your whole party plays itself, as any side you don't command (hold . )"
+tooltip_text = "Your whole party plays itself, as any side you don't command (hold the Auto battle key)"
 text = "Auto battle: off"
 
 [node name="Dock" type="HBoxContainer" parent="Root/Right/Column"]

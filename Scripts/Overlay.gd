@@ -452,6 +452,9 @@ func draw_top() -> void:
 		var t: Unit = hud.hurt.unit
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
+		var bands := taken_bands()
+		for i in bands.size():  # the sure part, then what more it might take: one band on the Energy bar, no text
+			top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
 	_guess_counter()
 	_lives()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
@@ -561,6 +564,28 @@ func _pips(u: Unit) -> void:
 			top.draw_string_outline(ThemeDB.fallback_font, q, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, 2, Color(0, 0, 0, 0.6 * a))
 			top.draw_string(ThemeDB.fallback_font, q, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(HUD.MUTED, a))
 		row += 1
+
+
+# The loss band a hovered siphon (HUD.hurt.taken, from Battle.foresee) lays on its target's Energy bar, off the bar's end: the part it takes for sure
+# (0 to lo), then the part it might (lo to hi), as rects in the overlay's space; [] when none shows.
+func taken_bands() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not hud or hud.hurt.is_empty() or not hud.hurt.has("taken"):
+		return out
+	var t: Unit = hud.hurt.unit
+	var bar := t.energy_bar
+	if not bar.visible or bar.max_value <= 0.0:
+		return out
+	var taken: Dictionary = hud.hurt.taken
+	var at := t.position + bar.position
+	var w := bar.size.x / bar.max_value
+	var end := bar.value * w
+	for span: Vector2 in [Vector2(0.0, taken.lo), Vector2(taken.lo, taken.hi)]:
+		if span.y > span.x:
+			var from := clampf(end - span.y * w, 0.0, bar.size.x)
+			var to := clampf(end - span.x * w, 0.0, bar.size.x)
+			out.append(Rect2(at.x + from, at.y, to - from, bar.size.y))
+	return out
 
 
 # A pulsing segment at the end of one of u's bars: the `amount` about to come off it.

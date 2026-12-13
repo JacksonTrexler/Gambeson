@@ -99,7 +99,7 @@ var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
-var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
+var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, taken ({lo, hi} off Energy and reserves, a siphon), notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -367,6 +367,7 @@ func _ready() -> void:
 	%HelpClose.pressed.connect(_close_panels)
 	%HelpBack.pressed.connect(guide_back)
 	%Guide.meta_clicked.connect(_on_guide_link)
+	get_viewport().gui_focus_changed.connect(_on_focus)
 	settings.closed.connect(_close_panels)
 	settings.changed.connect(_on_setting)
 	for k: String in SETTING_DEFAULTS:
@@ -503,6 +504,18 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	pads.note(e)
+	if help.visible and e is InputEventJoypadButton and _guide_pad(e):
+		get_viewport().set_input_as_handled()
+		return
+	if spellbook.visible and e is InputEventJoypadButton and _book_pad(e):
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventJoypadButton and not _panel_open() and _window() == null:
+		var layered := Pad.layer_step(e)  # a face button with a trigger pulled: an order that has no button of its own (Pad.LAYER)
+		if layered != &"":
+			_layer(layered, e.pressed)
+			get_viewport().set_input_as_handled()
+			return
 	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and not e.is_action(&"end_turn"):
 		_cancel_auto_end()  # any key, button or click (End turn itself ends it now)
 	if e is InputEventMouse:
@@ -512,7 +525,42 @@ func _input(e: InputEvent) -> void:
 		_update_tip()
 
 
+var _trig := {}  # a trigger held down -> 1 (tapped so far: its release steps the bar), 2 (an order was given with it: it steps nothing)
+
+
+# An order of the layer (Pad.LAYER) went down or up: the keys' own handlers, Hurry read by speed() while held.
+func _layer(action: StringName, down: bool) -> void:
+	for k: StringName in _trig:
+		_trig[k] = 2
+	match action:
+		&"hold":
+			if down:
+				hold()
+		&"party":
+			if down:
+				toggle_party()
+		&"auto_battle":
+			auto_key(down)
+
+
+# A trigger (slot_prev, slot_next) moved: tapped alone it steps the Skills bar when let go; held it is the modifier of the order layer, and steps nothing.
+func _trigger(e: InputEventJoypadMotion) -> void:
+	var act := &"slot_prev" if e.is_action(&"slot_prev") else &"slot_next"
+	if e.is_pressed():
+		if not _trig.has(act):
+			_trig[act] = 1
+	elif _trig.has(act):
+		var tapped: bool = _trig[act] == 1
+		_trig.erase(act)
+		if tapped:
+			step_slot(-1 if act == &"slot_prev" else 1)
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadMotion and (e.is_action(&"slot_prev") or e.is_action(&"slot_next")):
+		_trigger(e)
+		return
 	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and e.is_pressed():
 		_end_intro()  # any key, button or click skips the roll
 		get_viewport().set_input_as_handled()
@@ -1289,6 +1337,7 @@ func show_guide(page: StringName, back := false) -> void:
 	if not back and page != guide_page and Guide.has(guide_page) and help.visible:
 		_guide_trail.append(guide_page)
 	guide_page = page
+	_link = -1
 	%Guide.text = Guide.text(page)
 	%Guide.scroll_to_line(0)
 	var box: VBoxContainer = %GuidePages
@@ -1307,6 +1356,93 @@ func show_guide(page: StringName, back := false) -> void:
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
 		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
+
+
+var _link := -1  # the link of the shown page a pad has marked (Guide.links()), -1 for none
+
+
+# A pad's button in Help: LB and RB step through the page's links (the link is tinted, and the page scrolls to it), A follows the one marked, and the d-pad
+# lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
+func _guide_pad(e: InputEventJoypadButton) -> bool:
+	if not e.pressed or e.is_echo():
+		return false
+	if e.is_action(&"prev_unit") or e.is_action(&"next_unit"):
+		return step_link(-1 if e.is_action(&"prev_unit") else 1)
+	if _link >= 0 and e.is_action(&"confirm"):
+		follow_link()
+		return true
+	return false
+
+
+# The focus moved (the d-pad into the page list): a marked link is let go.
+func _on_focus(_c: Control) -> void:
+	if _link >= 0:
+		_link = -1
+		_show_link()
+
+
+var _put := -1  # the Skills bar slot a pad has picked for the skill the spellbook shows, -1 none (A then equips by itself, as it did)
+
+
+# A pad's button in the spellbook: LB and RB pick a slot of the Skills bar (it wears a gold rim), A puts the skill shown in it (what dropping it there does),
+# B lets the slot go before it closes the book. Whether it was one of those.
+func _book_pad(e: InputEventJoypadButton) -> bool:
+	if not e.pressed or e.is_echo():
+		return false
+	var n := bar.get_child_count()
+	if (e.is_action(&"prev_unit") or e.is_action(&"next_unit")) and n > 0 and spellbook.unit == selected:
+		var dir := -1 if e.is_action(&"prev_unit") else 1
+		_put = (0 if dir > 0 else n - 1) if _put < 0 else posmod(_put + dir, n)
+		_mark_put()
+		return true
+	if _put >= 0 and e.is_action(&"confirm") and spellbook.picked:
+		var f := get_viewport().gui_get_focus_owner()
+		if f is SkillEntry and not f.lit:
+			return false  # another entry is focused: A shows it first
+		var at := _put
+		_put = -1
+		_on_dropped(at, spellbook.picked, -1)
+		return true
+	if _put >= 0 and Pad.back(e):
+		_put = -1
+		_mark_put()
+		return true
+	return false
+
+
+# The picked slot wears its rim (only while the spellbook is up).
+func _mark_put() -> void:
+	for s: SkillSlot in bar.get_children():
+		s.marked = spellbook.visible and s.index == _put
+
+
+# The next (previous) link of the Help page marked, from the start (the end) with none marked yet; wraps. Whether the page has one.
+func step_link(dir: int) -> bool:
+	var n := Guide.links(Guide.text(guide_page)).size()
+	if n == 0:
+		return false
+	_link = (0 if dir > 0 else n - 1) if _link < 0 else posmod(_link + dir, n)
+	_show_link()
+	return true
+
+
+# The page's text with the marked link tinted, scrolled to it.
+func _show_link() -> void:
+	var text := Guide.text(guide_page)
+	var all := Guide.links(text)
+	%Guide.text = Guide.marked(text, _link, Color(GOLD, 0.4))
+	if _link >= 0 and _link < all.size():
+		await get_tree().process_frame
+		%Guide.scroll_to_paragraph(all[_link].para)
+
+
+# Follows the marked link, as a click on it would.
+func follow_link() -> void:
+	var all := Guide.links(Guide.text(guide_page))
+	if _link >= 0 and _link < all.size():
+		var meta: String = all[_link].meta
+		_link = -1
+		_on_guide_link(meta)
 
 
 # Back to the page before.
@@ -2055,6 +2191,8 @@ func _hurt(it: Dictionary) -> Dictionary:
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
+	if more.has("taken"):
+		span.taken = more.taken  # {lo, hi} off its Energy (F239): Overlay.taken_bands() draws it on the Energy bar
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
@@ -2623,7 +2761,7 @@ func _interrupted() -> void:
 
 # Pace: how fast paced shows run - HURRY times while the hurry key is held, and HudTuning.fast_enemy_speed times on another side's turn with Fast enemy turns on, else 1.
 func speed() -> float:
-	var s := HURRY if Input.is_action_pressed(&"hurry") else 1.0
+	var s := HURRY if Input.is_action_pressed(&"hurry") or Pad.layer_held(&"hurry") else 1.0
 	if fast_enemy and battle.phase == Battle.Phase.TURNS and battle.turn != command.faction():
 		s *= HudTuning.current().fast_enemy_speed  # another side's turn: the hurry key held for you (Settings)
 	return s
@@ -3697,8 +3835,11 @@ func _refresh_bar() -> void:
 	var orders := u != null and _orders(u)
 	var edit := u != null and _editable(u)
 	var r := view(u) if u and u != command.leader else null
+	if not spellbook.visible:
+		_put = -1
 	for slot: SkillSlot in bar.get_children():
 		var i := slot.index
+		slot.marked = _put == i
 		var s: Skill = u.hotbar[i] if u and i < u.hotbar.size() else null
 		var locked := u != null and hand(u) and u != command.leader and not command.slot_open(u, i)
 		var works := u == null or u.slot_works(i)
@@ -3881,7 +4022,10 @@ func _refresh_buttons() -> void:
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
-	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle").replace("(%s)" % KeyBinds.key_of(&"auto_battle"), "(hold %s)" % KeyBinds.key_of(&"auto_battle"))
+	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle", "hold ")
+	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
+	auto_button.tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold %s for the whole party)" % held
+	auto_party_button.tooltip_text = "Your whole party plays itself, as any side you don't command (hold %s)" % held
 	book_button.text = Pad.hint("Spellbook", &"spellbook")
 	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
 	%BookIcon.tooltip_text = "Spellbook (%s)" % Pad.key(&"spellbook")
@@ -4054,6 +4198,18 @@ func _primed_chips(u: Unit, chips: Array) -> void:
 			chips.append(["%s %s" % [e.name, " ".join(e.tags.map(func(t: StringName) -> String: return String(t).capitalize()))] if not e.tags.is_empty() else e.name, GOLD])
 
 
+# A keeper's Bond (Unit.bond_points(): its gear and skills tagged bond, F227) and its pet's loyalty rank against what their Bond lets it reach
+# (Partners.cap()), as chips on the card of a kept pair where its side knows them.
+func _bond_chips(u: Unit, chips: Array) -> void:
+	var m := u.mate()
+	if m == null:
+		return
+	if m.keeper == u:
+		chips.append(["Bond %s" % Skill.num(u.bond_points()), GOLD])
+	else:
+		chips.append(["Loyalty %d/%d" % [u.loyalty, Partners.cap(m, u)], GOLD if u.devoted else MUTED])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -4079,6 +4235,7 @@ func _info(u: Unit) -> Dictionary:
 		_burnt_chips(u, chips)
 		_unease_chips(u, chips)
 		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -4136,6 +4293,7 @@ func _info(u: Unit) -> Dictionary:
 	if known(u):  # its own side's: how uneasy it is, what it is primed for
 		_unease_chips(u, chips)
 		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows
