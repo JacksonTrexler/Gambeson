@@ -3934,8 +3934,8 @@ func _info(u: Unit) -> Dictionary:
 		info.name = _name(u)
 		var kind := " ".join([u.race.name if u.race else "", u.role.name if u.role else ""]).strip_edges()
 		info.sub = kind if kind else ", ".join(u.tags)
-		chips.append(["Lv %d" % u.lv(), MUTED])  # a chip of its own: with it the subtitle fits its column at rest
 		chips.append(["Leader", GOLD])
+		chips.append(["Lv %d" % u.lv(), MUTED])  # a chip of its own, after who it is (the kind under the head is shorter for it)
 		if u.asleep():
 			chips.append(["Asleep", SLEEP])
 		if u.restless():
@@ -3980,8 +3980,6 @@ func _info(u: Unit) -> Dictionary:
 	info.shape = r.faction == null or doubt
 	info.silhouette = r.silhouette()
 	var parts: PackedStringArray = []
-	if r.level != null:
-		chips.append(["Lv %d" % r.level, MUTED])
 	if r.role:
 		parts.append(r.role.name)
 	elif r.looks and r.name:  # its class lost on the observer: how it looks (Bio)
@@ -4003,6 +4001,8 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Friendly", FRIEND])
 	else:
 		chips.append(["Enemy", FOE])
+	if r.level != null:
+		chips.append(["Lv %d" % r.level, MUTED])  # after who it is
 	if command.ours(u):
 		_burnt_chips(u, chips)
 	if known(u):  # its own side's: how uneasy it is

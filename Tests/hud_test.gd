@@ -207,7 +207,7 @@ func test_what_shows() -> void:
 	v(3).afflict(effect("concealment", 4), 9)
 	var h := await hud(v(1))
 	var info := h._info(siren)
-	ok(info.chips.any(func(c: Array) -> bool: return c[0] == "Friendly") and info.name != "Siren", "the Siren's persona: it shows as a friend, not by name")
+	ok(info.chips[0][0] == "Friendly" and info.name != "Siren", "the Siren's persona: it shows as a friend, not by name")
 	ok(not ("Siren" in h._tag(siren)), "nor does the log give it away")
 	ok(h.view(siren).skills == [sk("sing")], "and it reads as presenting Sing (Sing's look: itself, a Songstress noun)")
 	ok(info.name == siren.alias and info.face == siren.alias_face and siren.alias in h._tag(siren), "its card and the log use its made-up name (%s)" % siren.alias)
@@ -389,7 +389,7 @@ func test_sight_by_unit() -> void:
 	v(1).suspicion[v(3)] = 1
 	h._refresh()
 	ok(is_instance_valid(v(3).mark) and v(3).mark.text == "?", "a change within the leader's eyes pops a ?")
-	ok(h._info(v(3)).chips.filter(func(c: Array) -> bool: return not c[0].begins_with("Lv "))[0][0] == "?", "its card reads just ?")  # (its level is a chip of its own)
+	ok(h._info(v(3)).chips[0][0] == "?", "its card reads just ?")
 	v(3).mark.visible = false
 	h.select(v(2))
 	h._refresh()
@@ -881,7 +881,7 @@ func test_party_help() -> void:
 			"the party header's tooltip explains the party, orders and command slots")
 	ok(h.party_title.mouse_filter != Control.MOUSE_FILTER_IGNORE, "and the header can be hovered for it")
 	var open: Array = h.roster.get_children().filter(func(c): return c is Label)
-	ok(open.size() == 1 and open[0].tooltip_text == help, "an open party slot shows, with the same tooltip")
+	ok(open.size() == 1 and open[0].tooltip_text == "", "an open party slot shows, with no tooltip of its own (the title's carries the help)")
 	ok(not h.has_node("%Reach"), "the description is off the panel")
 	h.free()
 
