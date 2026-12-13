@@ -52,6 +52,7 @@ var _windowed := DisplayServer.get_name() != "headless"
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	_debug = "debug" in args
+	Unit.verify_fx = "verify" in args  # every carried effect cache is checked against a fresh find (Unit._carry_fx()): "STALE n" must be 0
 	_lead = "lead" in args
 	_squads = "squads" in args
 	Stats.enabled = "stats=off" not in args
@@ -85,6 +86,8 @@ func _initialize() -> void:
 	if Stats.enabled:
 		print("STATS %d events, %.1f us each (budget %d)" % [_stat_events, float(_stat_us) / maxi(_stat_events, 1), StatsTuning.current().event_budget_us])
 	print("DIGEST %d" % _digest)
+	if Unit.verify_fx:
+		print("STALE %d" % Unit.fx_stale)
 	print("OUTCOME ok" if _fails.is_empty() else "OUTCOME FAIL: " + "; ".join(_fails))
 	probe.clean_up()
 	quit()

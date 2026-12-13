@@ -19,6 +19,7 @@ extends SceneTree
 #   soak            the long form of the seeded tests: combat_test fights all 30 seeds, not 8 (about 20 s more)
 #   <words>         targeted: only tests whose "file.method" contains one of the words
 #                   (hud_test, warlock_test.test_toggle, smite)
+#   verify          every effect cache a stretch keeps (Unit._carry_fx()) is checked against a fresh find; a stale one counts as a failure
 #   times           also print each test's time, slowest first (with any of the above)
 # e.g. godot --headless --path . -s Tests/run.gd -- quick
 
@@ -36,10 +37,11 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var quick := "quick" in args
 	var times := "times" in args
+	Unit.verify_fx = "verify" in args
 	var reverse := "reverse" in args
 	var segments := _segments()
 	var picked: Array = Array(args).filter(func(a: String): return a in segments)
-	var words: Array = Array(args).filter(func(a: String): return a not in ["quick", "all", "times", "reverse", "soak", "risk"] and a not in segments)
+	var words: Array = Array(args).filter(func(a: String): return a not in ["quick", "all", "times", "reverse", "soak", "risk", "verify"] and a not in segments)
 	var risk := _list(RISK_LIST)
 	var only_risk := "risk" in args
 	var slow := _list(SLOW_LIST).filter(func(id: String): return not _hit(id, risk)) if quick else []
@@ -133,6 +135,11 @@ func _initialize() -> void:
 	if leaked:
 		print("freed %d nodes tests left on the root" % leaked)
 		_record_leaks(leaks)
+	if Unit.verify_fx:
+		checks += 1
+		if Unit.fx_stale > 0:
+			failed += 1
+			print("FAIL: %d carried effect caches were stale (Unit._verify_fx())" % Unit.fx_stale)
 	print("%d checks, %d failed (%d tests%s%s%s)" % [checks, failed, ran, ", quick" if quick else "", ", reverse" if reverse else "", ", soak" if "soak" in args else ""])
 	quit(1 if failed else 0)
 

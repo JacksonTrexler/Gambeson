@@ -5544,12 +5544,67 @@ var _fx_old := {}  # the stretch's cache for the bar before that (a window of tw
 var _fx_old_bar := 0
 static var reading := 0
 static var _epoch := 0
+static var verify_fx := false  # tests: a carried cache is checked against a fresh find, and fx_stale counts the ones that differ (_carry_fx())
+static var fx_stale := 0
+var _fx_keep: Variant  # _fx_key() as `_fx` and `_lend` were found: a later stretch whose key is the same keeps them (_carry_fx()) rather than finding them again
+var _key_epoch := -1  # the stretch _key_kept was worked out in
+var _key_kept: Array
+
+
+# Everything its effects are found from that is not itself an effect (_gather_effects(), _on_passives(), lends()): the entries' ranks and switches
+# (Slot.version), the bar, level and points, what it wears, its timed effects as they stand, its base stats. Where it stands is checked apart
+# (_held_fx()). The same key as last time means the same effects. Worked out once a stretch.
+func _fx_key() -> Array:
+	if _key_epoch == _epoch and not _filling:
+		return _key_kept
+	var k := [Slot.version, hotbar.hash(), level, skill_points, extra_slots, purchases.hash(), disabled.hash(), leaned.size(), waived.hash(), learned.hash(), innate.hash(), _role_slots.hash(), plating.hash(), respec.hash(), bio, form, strength, dexterity, constitution, intelligence, wisdom, charisma, weapon_rank(), armor, trinket, wielding()]
+	for it in [wielding(), armor, trinket]:
+		k.append(it.ranked() if it else 0)
+	for e in timed:
+		var a: Applied = timed[e]
+		k.append_array([e, a.rank, a.strength(e), a.known_to.size()])
+	_key_kept = k
+	_key_epoch = _epoch
+	return k
+
+
+# A stretch with the key the cache was found at: the effects it holds stand; the values worked out from them and the rest of the unit go.
+func _carry_fx() -> void:
+	_fx_old = {}
+	for v in _fx.keys():
+		if v != null and not is_instance_valid(v):  # (a viewer that has left the fight)
+			_fx.erase(v)
+			continue
+		var h: Dictionary = _fx[v]
+		var ps: Variant = h.vals.get(&"on_passives")
+		h.vals = {&"on_passives": ps} if ps != null else {}
+	if verify_fx:
+		_verify_fx()
+
+
+# (Tests) The carried cache against what a fresh find gives.
+func _verify_fx() -> void:
+	var was := reading
+	reading = 0  # (uncached: _effects() gathers, on_passives asks)
+	for v in _fx:
+		var h: Dictionary = _fx[v]
+		var ps: Array[Slot] = _on_passives()
+		var fresh := _gather_effects(v, ps)
+		if fresh != h.all or (v == null and ps != h.vals[&"on_passives"]):
+			fx_stale += 1
+			print("STALE effects of %s (viewer %s): %d held, %d fresh" % [name, v.name if v else "-", h.all.size(), fresh.size()])
+	reading = was
 
 
 func _held_fx(viewer: Unit) -> Dictionary:
-	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied:
-		_fx = {}
-		_fx_old = {}
+	var moved: bool = _fx_at != cell or _fx_ground != footing or _fx_steady != steadied
+	if _fx_epoch != _epoch or moved:
+		if not moved and _fx_keep != null and not _filling and _fx_keep == _fx_key():  # nothing it is made of changed since: its effects stand, what was worked out from the rest (held values) goes
+			_carry_fx()
+		else:
+			_fx = {}
+			_fx_old = {}
+			_fx_keep = null if _filling else _fx_key()
 		_fx_bar = hotbar.hash()
 		_fx_epoch = _epoch
 		_fx_at = cell
@@ -5564,6 +5619,7 @@ func _held_fx(viewer: Unit) -> Dictionary:
 			_fx_old = left
 			_fx_old_bar = _fx_bar
 			_fx_bar = bar
+			_fx_keep = null
 	var held: Variant = _fx.get(viewer)
 	if held == null:
 		var saw := false  # something here that viewer saw through (the list leaves it out)
@@ -5586,6 +5642,7 @@ func _held_fx(viewer: Unit) -> Dictionary:
 # the effects held for the stretch, which a stat asks for whole; kept for the stretch while it stands where it did (_fx_epoch's key).
 var _lend := {}
 var _lend_epoch := -1
+var _lend_keep: Variant  # _fx_key() as `_lend` was found
 var _lend_at: Variant
 var _lend_ground: Terrain
 var _lend_steady: Variant
@@ -5594,8 +5651,16 @@ var _lend_steady: Variant
 func lends(s: StringName) -> bool:
 	if reading == 0:
 		return _lends_any(s)
-	if _lend_epoch != _epoch or _lend_at != cell or _lend_ground != footing or _lend_steady != steadied:
-		_lend.clear()
+	var moved: bool = _lend_at != cell or _lend_ground != footing or _lend_steady != steadied
+	if _lend_epoch != _epoch or moved:
+		if moved or _filling or _lend_keep == null or _lend_keep != _fx_key():  # (the key is the same: what it lends is as it was)
+			_lend.clear()
+			_lend_keep = null if _filling else _fx_key()
+		elif verify_fx:
+			for k in _lend:
+				if _lend[k] != _lends_any(k):
+					fx_stale += 1
+					print("STALE lends(%s) of %s" % [k, name])
 		_lend_epoch = _epoch
 		_lend_at = cell
 		_lend_ground = footing
