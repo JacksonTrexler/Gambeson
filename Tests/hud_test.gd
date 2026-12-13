@@ -1300,7 +1300,7 @@ func test_adventurer_skills_screen() -> void:
 	h.skills.show_tab(2)  # a grid tab: its scroll keeps a height of its own (the VScroll'd column gave it none: blank tree)
 	await tree.process_frame
 	await tree.process_frame
-	ok(h.get_node("%TreeScroll").visible and h.get_node("%TreeScroll").size.y >= 170.0, "a grid tab shows its tree (%s)" % h.get_node("%TreeScroll").size)
+	ok(h.get_node("%TreeScroll").visible and h.get_node("%TreeScroll").size.y >= 100.0, "a grid tab shows its tree (%s)" % h.get_node("%TreeScroll").size)
 	ok(h.skills.grid.custom_minimum_size.y - h.skills.grid.row_y(0) - SkillGrid.BOX.y >= SkillGrid.BASE + SkillGrid.PAD + SkillGrid.BAR, "the grid keeps room under its T1 row for the scroll bar")
 	var sc: ScrollContainer = h.get_node("%TreeScroll")
 	ok(sc.scroll_vertical == 0 and h.skills.grid.open_y() < 0.0, "nothing learned on it: opens at the top (%d)" % sc.scroll_vertical)

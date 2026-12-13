@@ -37,7 +37,7 @@ var _sectors: Array = []  # [from angle, to angle, Color, rim radius]
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(230, 196)
+	custom_minimum_size = Vector2(230, 150)
 	focus_mode = FOCUS_ALL
 	focus_entered.connect(func() -> void: _pad_to(Pad.nearest(_cells(), selected, Vector2i.ZERO)))
 	focus_exited.connect(func() -> void: _pad_to(null))

@@ -654,7 +654,7 @@ size_flags_vertical = 3
 
 [node name="TreeScroll" type="ScrollContainer" parent="Root/Skills/Scroll/Column/Body"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 176)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 
 [node name="Grid" type="Control" parent="Root/Skills/Scroll/Column/Body/TreeScroll"]
@@ -667,7 +667,7 @@ script = ExtResource("7_grid")
 [node name="Wheel" type="Control" parent="Root/Skills/Scroll/Column/Body"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(196, 176)
+custom_minimum_size = Vector2(196, 130)
 layout_mode = 2
 script = ExtResource("7_wheel")
 

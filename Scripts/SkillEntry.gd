@@ -35,7 +35,7 @@ func _init(s: Skill, rank: int, on: bool, can_drag: bool, can_switch: bool, hold
 	row.add_theme_constant_override(&"separation", 4)
 	add_child(row)
 	var numeral := Label.new()
-	numeral.text = Skill.roman(rank)
+	numeral.text = Skill.roman(rank) if rank >= 2 else ""  # (no lone I, as on the hotbar: the tooltip still names it)
 	numeral.custom_minimum_size.x = 14
 	numeral.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hush := SkillSlot.muted(s)  # an always-on passive: muted, as on the hotbar; a trait or a free lend can't be slotted at all

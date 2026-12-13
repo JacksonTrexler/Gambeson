@@ -2559,8 +2559,12 @@ func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
 # u's bonds the leader makes out (Bonds.seen()), as the card and the sheet word them.
 func _ties(u: Unit) -> Array:
 	var out := []
+	var by: Dictionary = {}  # rung -> names: one line per rung ("Gets on with Fighter, Paladin and Rogue."), not one per pair
 	for p: Array in battle.bonds.seen(command.leader, u):
-		out.append(Bonds.line(p[1], _name(p[0])))
+		by[p[1]] = by.get(p[1], []) + [_name(p[0])]
+	for rung: int in by:
+		var names: Array = by[rung]
+		out.append(Bonds.line(rung, names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]))
 	return out
 
 
