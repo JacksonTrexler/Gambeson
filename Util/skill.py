@@ -156,8 +156,8 @@ def check_behaviours(problems):
     used = "\n".join(read(p) for p in files("Skills", ".tres"))
     for p in files("Behaviours", ".gd"):
         text = read(p)
-        if "func describe(" not in text:
-            problems.append("%s: no describe() - a behaviour does and says, side by side" % p)
+        if "func describe(" not in text and "func describe_as(" not in text:
+            problems.append("%s: no describe() or describe_as() - a behaviour does and says, side by side" % p)
         m = re.search(r'^extends "res://(Behaviours/\w+\.gd)"', text, re.M)
         whole = text + (read(m.group(1)) if m else "")  # a behaviour extending another (theseus.gd: summon_per_rank.gd) has its hooks
         if not any("func %s(" % f in whole for f in ("apply", "dealt") + HOOKS):  # dealt: after an active's damage lands (Energy Transfer)

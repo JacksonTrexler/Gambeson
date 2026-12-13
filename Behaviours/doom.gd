@@ -75,9 +75,6 @@ func terms(t: SkillTerms) -> void:
 	t.penalty = &"major"  # it unsettles its caster and its own side with the foe
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	var r := c.impact_rank()

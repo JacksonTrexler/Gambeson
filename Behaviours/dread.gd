@@ -33,9 +33,6 @@ func terms(t: SkillTerms) -> void:
 	t.penalty = &"minor"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "Works its caster up: {r:%s} unease, no check. Anxiety feeds Garbulon's skills; above its higher {k:wis} or {k:con} mod it is a panic attack, resting until it is down to the lower" % Skill.num(c.impact_rank() * AnxietyTuning.current().dread_gain)

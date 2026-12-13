@@ -15,9 +15,6 @@ func terms(t: SkillTerms) -> void:
 	t.impact = &"tame"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "AP penalties on allies within {r:%d} tiles come off its Con AP, after their own" % c.range_rank()

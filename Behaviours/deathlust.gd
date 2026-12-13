@@ -35,9 +35,6 @@ func terms(t: SkillTerms) -> void:
 	t.impact = &"tame"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "A unit killed within {r:%d} tile%s of it, either side's, takes {r:%d%%} off each skill's {k:exhaustion}. A skill it used that killed a unit (not downed one) gains no exhaustion from that use." \

@@ -36,9 +36,6 @@ func terms(t: SkillTerms) -> void:
 	t.impact = &"tame"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	var steps := c.impact_rank()

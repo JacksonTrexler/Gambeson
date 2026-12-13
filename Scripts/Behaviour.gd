@@ -422,9 +422,16 @@ func summon_ap(_holder: Unit, _rank: int, _who: Unit) -> int:
 	return 0
 
 
-# What apply() does at this rank, in Glossary markup: one or more lines of the skill's description.
-func describe(_rank: int) -> String:
-	return ""
+# What apply() does at this rank, in Glossary markup: one or more lines of the skill's description. A behaviour says
+# it here or in describe_as() (which reads its caster's modifiers) - each stands in for the other, so a behaviour that
+# only has describe_as() needs no describe() of its own; one that has neither says nothing.
+func describe(rank: int) -> String:
+	if _saying:
+		return ""
+	_saying = true
+	var said := describe_as(Cast.at(rank))
+	_saying = false
+	return said
 
 
 # The same as its holder has it (Skill.markup() given a unit): c has the caster (or null), the skill, its
@@ -432,11 +439,14 @@ func describe(_rank: int) -> String:
 # through c.impact_rank() / range_rank() / stat_mod() overrides this to say them the same way, so a
 # modifier shows wherever it acts; by default, describe() at the rank.
 func describe_as(c: Cast) -> String:
-	return describe(c.rank)
+	return "" if _saying else describe(c.rank)
+
+
+var _saying := false  # describe() and describe_as() standing in for one another: the one that has no text of its own ends the loop
 
 
 # A behaviour whose numbers scale (it declares rank or stat terms) writes its text once, in describe_as(),
-# and has describe() say it at the base: `func describe(rank): return describe_as(Cast.at(rank))`. A sweep
+# and needs no describe() (the base says describe_as() at the base cast). A sweep
 # (sweep_test) holds each to it: a rho-up modifier must change what it says.
 
 

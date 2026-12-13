@@ -40,9 +40,6 @@ func terms(t: SkillTerms) -> void:
 	t.impact = &"tame"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return ("Each time an ally you command passes a {k:check}, every ally in command range gets +1 on checks until their turn ends, up to {r:%d}. "

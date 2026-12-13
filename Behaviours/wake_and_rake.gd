@@ -13,9 +13,6 @@ func terms(t: SkillTerms) -> void:
 	t.add(&"rank_impact", "keeps")
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "Units tagged {k:summon|Summon} that you summon keep {r:%d} more AP on arriving." % c.impact_rank()

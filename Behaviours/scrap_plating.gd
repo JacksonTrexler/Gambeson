@@ -17,9 +17,6 @@ func terms(t: SkillTerms) -> void:
 	t.add(&"rank_impact", "defense cap")
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "An armor slot more: the armor in it confers at most {r:%d} Defense, and drags in full" % c.impact_rank()

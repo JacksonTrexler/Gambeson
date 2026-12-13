@@ -34,9 +34,6 @@ func terms(t: SkillTerms) -> void:
 	t.add(&"rank_impact", "gossips")
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "{r:%d} {k:gossip|Gossips} in preparation (at most its {o:cha mod}, at least 1), each on a unit within {r:%d} + {o:cha mod} tiles: a {o:cha mod} check + {r:%d} against a friend's medium difficulty (a neutral's difficult, one aggravated but not hostile's very hard, a foe's impossible); won, it tells what it recalls. Leftovers are used in battle at disadvantage, while it has not moved or attacked: it then rests the turn" \

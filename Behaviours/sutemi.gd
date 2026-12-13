@@ -63,9 +63,6 @@ func terms(t: SkillTerms) -> void:
 	t.penalty = &"minor"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	var rank := c.range_rank()

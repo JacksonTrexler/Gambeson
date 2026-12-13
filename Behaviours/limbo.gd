@@ -18,9 +18,6 @@ func terms(t: SkillTerms) -> void:
 	t.impact = &"tame"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "{k:Evade} within {r:%d} tiles without moving: the distance it would have had to cover still counts against the {o:dex} check and its move AP is still paid, but the penalty is {r:%d} rungs lighter" % [c.range_rank(), maxi(c.impact_rank() - 1, 0)]

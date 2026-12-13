@@ -24,9 +24,6 @@ func terms(t: SkillTerms) -> void:
 	t.add(&"rank_impact", "mysteries and their depth")
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "Unravels up to {r:%d} hidden mysteries of level {r:%d} or less on each item it has on" % [c.impact_rank(), c.impact_rank()]

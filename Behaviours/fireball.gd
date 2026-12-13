@@ -52,9 +52,6 @@ func terms(t: SkillTerms) -> void:
 	t.check = true
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	return "Explodes on a tile: a {r:%.1f} tile blast (1 + ln rank) of fire to everyone in it but the caster. First a %s %s (%s + {r:%d}): %s, short by a third of the DC or less it lands as rank %d, no mod, short by more it fizzles" % [

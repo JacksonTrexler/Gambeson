@@ -86,9 +86,6 @@ func terms(t: SkillTerms) -> void:
 	t.add(&"rank_range", "units")
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
 
 func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
