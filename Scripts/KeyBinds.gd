@@ -25,7 +25,6 @@ func _ready() -> void:
 	l.text = "Keys"
 	add_child(l)
 	pick = OptionButton.new()
-	pick.focus_mode = FOCUS_NONE
 	for a in actions():
 		pick.add_item(NAMES.get(a, String(a)))
 		pick.set_item_metadata(pick.item_count - 1, a)
@@ -35,7 +34,6 @@ func _ready() -> void:
 	add_child(key_label)
 	var b := Button.new()
 	b.text = "Rebind"
-	b.focus_mode = FOCUS_NONE
 	b.pressed.connect(func(): listen(picked()))
 	add_child(b)
 	waiting = PanelContainer.new()

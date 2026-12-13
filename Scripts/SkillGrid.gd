@@ -48,8 +48,14 @@ var _entries: Dictionary = {}  # SkillTab -> [Rect2, its TreeChoice]: trees' roo
 var _choice_boxes: Array = []  # [Rect2, heading, Color, the skill opening it or null]
 
 
+var _pad: Variant = null  # a pad's (or the arrow keys') pick while focused: a Skill, or a tree's root (SkillTab) in a choice's box; it is drawn as the hover is
+
+
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
+	focus_mode = FOCUS_ALL
+	focus_entered.connect(func() -> void: _pad_to(Pad.nearest(_cells(), selected, Vector2i.ZERO)))
+	focus_exited.connect(func() -> void: _pad_to(null))
 
 
 func show_unit(u: Unit, can_spend: bool, pick: Skill, on: SkillTab) -> void:
@@ -354,8 +360,49 @@ func _node(s: Skill, box: Rect2, tone: Color, font: Font) -> void:
 		draw_string(font, box.end + Vector2(-nw - 1.0, -1.5), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, (GOLD if unit.equipped(s) else SkillWheel.UNWORN) if r > 0 else STUB)
 
 
+# The boxes a pad can pick between: skills and the trees' roots in the choices' boxes.
+func _cells() -> Dictionary:
+	var out := _boxes.duplicate()
+	for t in _entries:
+		out[t] = _entries[t][0]
+	return out
+
+
+func _pad_to(k: Variant) -> void:
+	_pad = k
+	_hover = k if k is Skill else null
+	_hover_tree = k if k is SkillTab else null
+	queue_redraw()
+	if k and _cells().has(k):
+		var sc := get_parent() as ScrollContainer  # (the scroll box brings it into view)
+		var r: Rect2 = _cells()[k]
+		if sc:
+			sc.scroll_vertical = clampi(sc.scroll_vertical, roundi(position.y + r.end.y - sc.size.y), roundi(position.y + r.position.y))
+			sc.scroll_horizontal = clampi(sc.scroll_horizontal, roundi(position.x + r.end.x - sc.size.x), roundi(position.x + r.position.x))
+
+
+# The d-pad moves the pick, accept picks it as a click does; a step with nothing that way is left to the focus moving on. Whether it was taken.
+func _pad_input(e: InputEvent) -> bool:
+	var dir := Pad.dir_of(e)
+	if dir != Vector2i.ZERO:
+		var to: Variant = Pad.nearest(_cells(), _pad, dir)
+		if to != null:
+			_pad_to(to)
+		return to != null
+	if e.is_action_pressed(&"ui_accept") and _pad != null:
+		if _pad is Skill:
+			picked.emit(_pad)
+		else:
+			chose.emit(_entries[_pad][1], _pad)
+		return true
+	return false
+
+
 func _gui_input(e: InputEvent) -> void:
 	if not unit:
+		return
+	if _pad_input(e):
+		accept_event()
 		return
 	if e is InputEventMouseMotion:
 		var s := skill_at(e.position)

@@ -22,7 +22,6 @@ func _ready() -> void:
 	high.toggled.connect(func(on: bool) -> void: _put("high_contrast", on))
 	picker = OptionButton.new()
 	picker.name = "AllyGlow"
-	picker.focus_mode = Control.FOCUS_NONE
 	picker.tooltip_text = "The glow of allies on another side"
 	for n: String in HUD.ALLY_GLOWS:
 		picker.add_item(n)
@@ -73,7 +72,6 @@ func _ready() -> void:
 	glow_box.name = "SuggestGlow"
 	glow_box.text = "Suggestion glow"
 	glow_box.tooltip_text = "Selected units softly glow where they would walk and whom they would strike or help"
-	glow_box.focus_mode = Control.FOCUS_NONE
 	glow_box.set_pressed_no_signal(Prefs.get_pref("suggest_glow", true))
 	glow_box.toggled.connect(func(on: bool) -> void: _put("suggest_glow", on))
 	%HandOver.get_parent().add_child(glow_box)

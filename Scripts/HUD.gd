@@ -352,6 +352,7 @@ func _ready() -> void:
 	party_button.pressed.connect(toggle_party)
 	end_button.pressed.connect(_end_pressed)
 	spellbook.switched.connect(func(s: Skill): switch(spellbook.unit, s))
+	spellbook.equip_asked.connect(_on_equip_asked)
 	skills.unlocked.connect(_on_unlocked)
 	skills.raised.connect(_on_raised)
 	skills.leveled.connect(_on_leveled)
@@ -1290,7 +1291,6 @@ func show_guide(page: StringName, back := false) -> void:
 			b.text = Guide.title(id)
 			b.toggle_mode = true
 			b.button_group = group
-			b.focus_mode = Control.FOCUS_NONE
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.theme_type_variation = &"SmallButton"
 			b.pressed.connect(show_guide.bind(id))
@@ -1641,7 +1641,6 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 		var b := Button.new()
 		b.text = o.name
 		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
 		b.toggled.connect(func(_on: bool) -> void: tick.call())
 		boxes.append(b)
 		col.add_child(b)
@@ -1654,7 +1653,6 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	tick.call()
 	var go := Button.new()
 	go.text = "Order"
-	go.focus_mode = Control.FOCUS_NONE
 	go.pressed.connect(func() -> void:
 		var ids: Array[String] = []
 		for i in boxes.size():
@@ -1668,7 +1666,6 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	col.add_child(go)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(panel.queue_free)
 	col.add_child(cancel)
 	panel.add_child(col)
@@ -1693,7 +1690,6 @@ func _choose(title: String, picks: Array) -> PanelContainer:
 	for pick in picks:
 		var b := Button.new()
 		b.text = pick[0]
-		b.focus_mode = Control.FOCUS_NONE
 		var act: Callable = pick[1]
 		b.pressed.connect(func() -> void:
 			panel.queue_free()
@@ -1701,7 +1697,6 @@ func _choose(title: String, picks: Array) -> PanelContainer:
 		col.add_child(b)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(panel.queue_free)
 	col.add_child(cancel)
 	panel.add_child(col)
@@ -3823,6 +3818,21 @@ func _on_dropped(i: int, s: Skill, _from: int) -> void:
 				_say("%s slots hold only %s skills" % [kind, kind.to_lower()])
 		_keep_bar(u)
 		_mark()
+
+
+# A pad's accept on a spellbook entry already shown: onto the bar where it goes by itself, or off it if it is there (the drag and the right click, by hand).
+func _on_equip_asked(s: Skill) -> void:
+	var u := selected
+	if not u or u != spellbook.unit or not _editable(u):
+		return
+	var at := u.hotbar.find(s)
+	if at >= 0:
+		_on_cleared(at)
+	elif u.equip_skill(s):
+		_keep_bar(u)
+		_mark()
+	else:
+		_say("%s has no slot to take %s" % [_name(u), s.name])
 
 
 func _on_cleared(i: int) -> void:

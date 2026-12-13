@@ -6,6 +6,7 @@ extends PanelContainer
 # one clicked shows below in full, as the skills screen shows it (SkillDetail), without its buy button.
 
 signal switched(skill: Skill)
+signal equip_asked(skill: Skill)  # a pad's accept on an entry shown in full already (SkillEntry)
 
 var unit: Unit
 var picked: Skill  # the skill shown in full below
@@ -42,6 +43,7 @@ func fill(title: String, can_edit: bool, can_switch: Callable) -> void:
 		var e := SkillEntry.new(x.skill, x.rank, x.on, can_edit, can_switch.call(x.skill), unit)
 		e.switched.connect(switched.emit)
 		e.picked.connect(pick)
+		e.equip_asked.connect(equip_asked.emit)
 		(passives if x.skill.passive else actives).add_child(e)
 	for list in [actives, passives]:
 		if list.get_child_count() == 0:

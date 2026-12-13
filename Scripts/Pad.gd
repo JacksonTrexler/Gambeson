@@ -90,6 +90,43 @@ static func nav(e: InputEvent) -> bool:
 	return false
 
 
+# The direction a menu step goes (the d-pad, the stick, the arrow keys: ui_up/down/left/right), ZERO for any other event.
+static func dir_of(e: InputEvent) -> Vector2i:
+	for pair: Array in [[&"ui_up", Vector2i.UP], [&"ui_down", Vector2i.DOWN], [&"ui_left", Vector2i.LEFT], [&"ui_right", Vector2i.RIGHT]]:
+		if e.is_action_pressed(pair[0]):
+			return pair[1]
+	return Vector2i.ZERO
+
+
+# Where a step `dir` from `from` lands among `cells` (key -> Rect2: the skills of a drawn tree, say): the nearest whose centre lies that way
+# (within a cone, the crosswise miss counting double), or null when none does. `from` null: the first cell, top left.
+static func nearest(cells: Dictionary, from: Variant, dir: Vector2i) -> Variant:
+	var best: Variant = null
+	var low := INF
+	if dir == Vector2i.ZERO and cells.has(from):
+		return from
+	if from == null or not cells.has(from):
+		for k: Variant in cells:
+			var at: Vector2 = cells[k].get_center()
+			var score := at.y * 4.0 + at.x
+			if score < low:
+				low = score
+				best = k
+		return best
+	var here: Vector2 = cells[from].get_center()
+	var way := Vector2(dir)
+	for k: Variant in cells:
+		if k == from:
+			continue
+		var d: Vector2 = cells[k].get_center() - here
+		var along := d.dot(way)
+		var across := absf(d.dot(way.orthogonal()))
+		if along > 0.5 and across <= along * 1.5 and along + 2.0 * across < low:
+			low = along + 2.0 * across
+			best = k
+	return best
+
+
 const FIRST := &"pad_first"  # a meta on a control: it takes the pad's focus first within its screen (focus_into())
 
 

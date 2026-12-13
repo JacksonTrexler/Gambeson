@@ -14,7 +14,6 @@ func _ready() -> void:
 	var panel := VBoxContainer.new()
 	add_child(panel)
 	pick = OptionButton.new()
-	pick.focus_mode = FOCUS_NONE
 	for s in SOURCES:
 		pick.add_item(s)
 	pick.item_selected.connect(func(_i: int): show_top())
@@ -24,7 +23,6 @@ func _ready() -> void:
 	panel.add_child(body)
 	var open := Button.new()  # the nightly report (Util/NIGHTLY.md), a static page the browser shows
 	open.text = "Open report"
-	open.focus_mode = FOCUS_NONE
 	open.pressed.connect(func(): open_report())
 	panel.add_child(open)
 	show_top()  # the tab is the Stats page: its numbers are there to read, not behind a second "Stats" button (w53)

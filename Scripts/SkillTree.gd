@@ -44,6 +44,8 @@ var advice: Label  # what the unit recommends from the meta (MetaAdvice.line()),
 
 func _ready() -> void:
 	%SkillsClose.pressed.connect(hide)
+	wheel.set_meta(Pad.FIRST, true)  # a pad's focus starts on the tree
+	grid.set_meta(Pad.FIRST, true)
 	level_button.pressed.connect(leveled.emit)
 	auto_button.button_down.connect(func() -> void: _held_at = Time.get_ticks_msec())
 	auto_button.button_up.connect(func() -> void:
@@ -223,7 +225,6 @@ func _fill_tabs(all: Array[SkillTab]) -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == tab
-		b.focus_mode = FOCUS_NONE
 		b.theme_type_variation = &"SmallButton"
 		b.add_theme_color_override(&"font_color", Color(tone, 0.6))
 		b.add_theme_color_override(&"font_hover_color", Color(tone, 0.85))
