@@ -23,3 +23,16 @@ func test_allies_together() -> void:
 	ok(not b.together and b.unit_at(Vector2i(5, 3)) != foe, "the turn's end closes the window: it falls then, its tile freed")
 	Prefs.put("allies_together", false)
 	h.free()
+
+
+# w57: the Gameplay tab's checkbox is the opt-in: off for a new player (its HUD.SETTING_DEFAULTS entry), saved under the Prefs key Battle reads, and Reset puts it back.
+func test_setting() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	var box: CheckButton = h.settings.get_node("%AlliesTogether")
+	ok(HUD.SETTING_DEFAULTS.get("allies_together", true) == false and not box.button_pressed and not Battle.allies_together(), "off by default: the default entry, the box, the rule")
+	box.button_pressed = true
+	ok(Battle.allies_together() and Prefs.get_pref("allies_together", false), "ticked, it is the pref Battle reads")
+	h.settings.reset_settings(&"Gameplay")
+	ok(not box.button_pressed and not Battle.allies_together(), "Reset puts it back off")
+	h.free()
