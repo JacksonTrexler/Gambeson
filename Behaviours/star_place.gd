@@ -27,6 +27,11 @@ func tile_target() -> StringName:
 	return &"tile"
 
 
+# A Startile or a Starbridge crosses void: the AI lays them over a gap (AI._span()).
+func spans() -> StringName:
+	return shape if layer == Battle.STARTILE and shape in [&"point", &"bridge"] else &""
+
+
 func fits_at(b: Battle, caster: Unit, cell: Vector2i, _fall := false) -> bool:
 	var s := _skill(caster)
 	if s == null or not caster.pays_power(s):

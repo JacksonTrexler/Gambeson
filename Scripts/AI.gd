@@ -438,22 +438,32 @@ static func _commands(b: Battle, c: Unit) -> bool:
 	return c != null and c.is_alive() and c.dbno == null and not c.restless() and c.afflicted(&"cc").is_empty() and not b.held_by(c)
 
 
+# What a planner keeps for one side's turn on the battle (meta `key`): the dictionary build() makes, stamped with the turn and side, made
+# afresh by the first to ask in another turn or for another side (_herd_plan(), _group_aim()).
+static func _this_turn(b: Battle, u: Unit, key: StringName, build: Callable) -> Dictionary:
+	var cache: Dictionary = b.get_meta(key) if b.has_meta(key) else {}
+	if cache.get(&"turn", -1) != b.turns_begun or cache.get(&"side") != u.faction:
+		cache = build.call()
+		cache[&"turn"] = b.turns_begun
+		cache[&"side"] = u.faction
+		b.set_meta(key, cache)
+	return cache
+
+
 # u's herd's plan this side turn, made once for all of its kind (_kind()) by the first of them to ask: its members (HERD or
 # more, alive), their centre, the foes its side can place (Battle.in_range() >= 1), the longest walk and reach of a member,
 # and its goal: the foe its side plainly sees within that walk and reach (plus COHESION) of the centre that is lowest in
 # what the herd's blows test (Battle.ranks: HP for the weakest-minded, else its physical or magical Defense, by most of its
 # skills) - a walk from the front of a sorted list, no reads - else the plainly seen foe nearest the centre. {} for no herd.
 static func _herd_plan(b: Battle, u: Unit) -> Dictionary:
-	var cache: Dictionary = b.get_meta(&"herds") if b.has_meta(&"herds") else {}
-	if cache.get(&"turn", -1) != b.turns_begun or cache.get(&"side") != u.faction:
+	var cache := _this_turn(b, u, &"herds", func() -> Dictionary:
 		var kinds := {}
 		for m: Unit in b.members(u.faction):
 			if m.is_alive():
 				kinds.get_or_add(_herd_kind(m), []).append(m)
 				if m.squad != &"":
 					_note_leader(b, m.faction, m.squad)
-		cache = {&"turn": b.turns_begun, &"side": u.faction, &"kinds": kinds, &"plans": {}}
-		b.set_meta(&"herds", cache)
+		return {&"kinds": kinds, &"plans": {}})
 	var k := _herd_kind(u)
 	if not cache.plans.has(k):
 		cache.plans[k] = _plan(b, cache.kinds.get(k, []), u.squad != &"" and SwarmTuning.current().squad_herds)
@@ -581,14 +591,12 @@ static func _in_step(b: Battle, u: Unit) -> bool:
 static func _group_aim(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
 	if not _in_step(b, u):
 		return null
-	var cache: Dictionary = b.get_meta(&"groups") if b.has_meta(&"groups") else {}
-	if cache.get(&"turn", -1) != b.turns_begun or cache.get(&"side") != u.faction:
+	var cache := _this_turn(b, u, &"groups", func() -> Dictionary:
 		var kinds := {}
 		for m: Unit in b.members(u.faction):
 			if _in_step(b, m):
 				kinds.get_or_add(_kind(m), []).append(m)
-		cache = {&"turn": b.turns_begun, &"side": u.faction, &"kinds": kinds, &"aims": {}}
-		b.set_meta(&"groups", cache)
+		return {&"kinds": kinds, &"aims": {}})
 	var k := _kind(u)
 	var members: Array = cache.kinds.get(k, [])
 	if members.size() < GROUP or u not in members:
@@ -1488,7 +1496,7 @@ static func _spans(u: Unit) -> Array[Skill]:
 	if u.power_pool() == null or u.has_tag(&"floating") or u.has_tag(&"flight"):
 		return out
 	for s: Skill in u.actives:
-		if s.on_tile() and u.can_afford(s) and s.behaviours.any(func(x: Behaviour): return x.get(&"layer") == Battle.STARTILE and x.get(&"shape") in [&"point", &"bridge"]):
+		if s.on_tile() and u.can_afford(s) and s.behaviours.any(func(x: Behaviour): return x.spans() != &""):
 			out.append(s)
 	return out
 
@@ -1512,13 +1520,13 @@ static func _span(b: Battle, u: Unit, goal: Vector2i, log: Array[String]) -> boo
 		return false
 	var did := false
 	for s in skills:
-		if s.behaviours.any(func(x: Behaviour): return x.get(&"shape") == &"bridge"):
+		if s.behaviours.any(func(x: Behaviour): return x.spans() == &"bridge"):
 			for c in line.slice(first):
 				if b.powered_star(c) and Command.tiles(u.cell, c) <= b.area_reach(u, s) + 0.0001 and b.cast_at(u, s, c):
 					log.append("%s bridges the void to %s" % [u.name, c])
 					return true
 	for s in skills:
-		if s.behaviours.any(func(x: Behaviour): return x.get(&"shape") == &"point"):
+		if s.behaviours.any(func(x: Behaviour): return x.spans() == &"point"):
 			for c in line.slice(first, first + SPAN_TILES):
 				if not gap.call(c) or Command.tiles(u.cell, c) > b.area_reach(u, s) + 0.0001 or not b.cast_at(u, s, c):
 					break

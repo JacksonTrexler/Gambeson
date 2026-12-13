@@ -288,6 +288,12 @@ func pulls(_holder: Unit, _t: Unit, _r: Read) -> float:
 	return 0.0
 
 
+# How a skill with this behaviour carries its caster across void, for the AI (AI._spans()): &"point" a tile laid over the gap (Startile),
+# &"bridge" a span to the powered tile beyond it (Starbridge), &"" neither. Pure.
+func spans() -> StringName:
+	return &""
+
+
 # The skill the holder would use at once on r's subject if it ended its walk beside it (r.trigger &"beside": Opportunist),
 # or null. The AI prices the blow into a walk it plans (AI._struck()). Pure.
 func strikes(_r: Reaction, _holder: Unit, _rank: int) -> Skill:
