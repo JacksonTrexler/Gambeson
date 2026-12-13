@@ -255,6 +255,7 @@ func _ready() -> void:
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
 	battle.traveled.connect(_on_followed_walk)
+	battle.traveled.connect(_on_beat_walk)
 	battle.attacked.connect(_on_attacked)
 	battle.attack_rolled.connect(_on_attack_rolled)
 	battle.contested.connect(_on_contested)
@@ -425,7 +426,7 @@ func _begin() -> void:
 			await get_tree().process_frame
 		_log("[color=#6b7180]Initiative: %s[/color]" % ", ".join(battle.order.map(
 				func(f: Faction): return "%s %d" % [f.name, battle.total(f)])))
-	if pace > 0.0 and battle.phase == Battle.Phase.TURNS and not battle.unit_rolls.is_empty():
+	if pace > 0.0 and battle.phase == Battle.Phase.TURNS and not battle.unit_rolls.is_empty() and not (fast_enemy and not _side_seen(battle.turn)):  # Fast enemy turns: no roll to watch when an unseen side goes first
 		busy = true
 		_mark()
 		_show_initiative()
@@ -1494,6 +1495,12 @@ func _on_interrupt_began(u: Unit) -> void:
 	if _beat.is_empty() or _beat.by != c.by or _beat.skill != c.skill:
 		_beat_flush()
 		_beat = {by = c.by, skill = c.skill, lines = [], framed = false}
+
+
+# A packmate's free step toward the foe (Battle.close_in(), after interrupt_began) is part of the beat it follows in: a "follows" in its line, before its blow.
+func _on_beat_walk(u: Unit, _from: Vector2i, path: Array[Vector2i]) -> void:
+	if not _beat.is_empty() and u == battle.interrupter and not path.is_empty():
+		_log("%s follows" % _tag(u))
 
 
 # An interrupt ended: the beat goes on if the next one in line has the same cause, else it is shown.
@@ -4865,11 +4872,17 @@ func _say(text: String) -> void:
 
 
 # How long f's turn change shows: HudTuning.transition, or the shorter quiet_transition when nothing of f can be seen to wait for
-# (another side, none of whose units is in the player's view).
+# (another side, none of whose units is in the player's view); with Fast enemy turns, no band at all then (0).
 func _band_secs(f: Faction) -> float:
 	var t := HudTuning.current()
-	var seen := f == command.faction() or battle.members(f).any(func(u: Unit) -> bool: return unit_seen(u.cell) == u)
-	return t.transition if seen else minf(t.quiet_transition, t.transition)
+	if _side_seen(f):
+		return t.transition
+	return 0.0 if fast_enemy else minf(t.quiet_transition, t.transition)  # Fast enemy turns: no band at all for a side nothing of which shows
+
+
+# Whether f is the player's side or any unit of it can be seen (to wait for).
+func _side_seen(f: Faction) -> bool:
+	return f == command.faction() or battle.members(f).any(func(u: Unit) -> bool: return unit_seen(u.cell) == u)
 
 
 # A turn changes hands (about a second): the screen dims as a band in the side's colour sweeps in
@@ -4881,8 +4894,8 @@ func _transition(f: Faction, mine: bool, secs := -1.0) -> void:
 	%BandTitle.text = f.name
 	%BandSub.text = "%s · Round %d" % ["Your turn" if mine else "Their turn", maxi(round_no, 1)]
 	%BandFill.color = Color(f.primary.darkened(0.3), 0.92)
-	if pace <= 0.0:
-		return  # unwatched: no show
+	if pace <= 0.0 or secs <= 0.0:
+		return  # unwatched, or nothing to show: no show
 	if _turn_show:
 		_turn_show.kill()
 	var across := band.get_viewport_rect().size.x
