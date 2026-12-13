@@ -2388,10 +2388,14 @@ func free_strike(u: Unit, foe: Unit, close := 0) -> Skill:
 	return s if in_reach(u, s, foe) or (close > 0 and not closing(u, s, foe, close).is_empty()) else null
 
 
+const CLOSE_EDGE := {&"rear": 1.0, &"flank": 0.5}  # what closing() counts a tile's side of the foe for, x its pull
+
+
 # The tiles u would step, one at a time, up to n of them, to bring foe into reach of s: the shortest such walk over free tiles beside
-# one another (ties: the one that ends nearest foe), on ground it may stand on and that does it no harm (no void, trap or harmful
-# ground). Empty: it reaches already, or cannot get there in n. Pure.
-func closing(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
+# one another (ties: the one that ends nearest foe, less `pull` x its edge: 1 behind the foe, half that on its flank, by the way the foe
+# faces, Unit.side_of(): the packmate takes the backstab tile over the one in front), on ground it may stand on and that does it no
+# harm (no void, trap or harmful ground). Empty: it reaches already, or cannot get there in n. Pure.
+func closing(u: Unit, s: Skill, foe: Unit, n: int, pull := 0.0) -> Array[Vector2i]:
 	var want := skill_range(u, s, foe) + 0.0001
 	var goal := Vector2(foe.cell)
 	if Vector2(u.cell).distance_to(goal) <= want:
@@ -2411,9 +2415,11 @@ func closing(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
 					came[c] = at
 					next.append(c)
 					var d := Vector2(c).distance_to(goal)
-					if d <= want and d < near:
-						best = c
-						near = d
+					if d <= want:
+						var value: float = d - pull * CLOSE_EDGE.get(foe.side_of(c), 0.0) if pull > 0.0 else d
+						if value < near:
+							best = c
+							near = value
 		if near < INF:
 			var path: Array[Vector2i] = []
 			var c := best
@@ -2432,7 +2438,7 @@ func close_in(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
 	if s == null or in_reach(u, s, foe):
 		return path
 	var from := u.cell
-	for c in closing(u, s, foe, n):
+	for c in closing(u, s, foe, n, PackTuning.current().flank):
 		if not move(u, c):
 			break
 		path.append(c)

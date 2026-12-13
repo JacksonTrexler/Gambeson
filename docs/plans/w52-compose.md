@@ -30,3 +30,6 @@ Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hog
 
 ### 6 describe bridges (done)
 Dropped the `describe(rank)` bridge from Illusion, DangerZone, Hazard, Projection, SlamJam, Request, Theseus (-28 lines): their chain (summon_per_rank) has only describe_as(), so the base Behaviour.describe() reaches the child's. Jam's own text moved to `describe_as(_c)` so SlamJam inherits the base bridge. Dump of every skill/behaviour text at r1-4 identical.
+
+### 7 pack flanking (done)
+`Battle.closing(u, s, foe, n, pull := 0.0)`: among the tiles that first bring the foe into reach (still the shortest walk), nearest less `pull` x edge (rear 1, flank 0.5, front 0 by `foe.side_of(c)`, so facing); `close_in()` passes `PackTuning.flank` (new knob, default 1.0 = a backstab tile beats a front one a tile nearer; 0 = old nearest). Call: default on (it is the card's ask), and only among equal-length walks: it never makes a packmate walk further, and a follower already in reach does not reposition (free_strike only asks "reaches"). Test: pack_hunt_test.test_flank (+1 test); mutation: pull ignored -> fails. Foe with no facing (facing zero): every tile front, so no change (test_close_in unchanged).
