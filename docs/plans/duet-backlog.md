@@ -85,15 +85,15 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w54-hud-defaults
 - [w54-hud-defaults] Scripts/SkillSlot.gd, Icons/Skills: skills with only placeholder (white letter) icons now show their name alone; real art would bring the icon back (art() returns coloured icons only) - gain: art - size: L
-- [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
+- [x] (w55) [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
-- [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
+- [x] (w55) [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
-- [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
-- [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
+- [x] (w55) [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
+- [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
 
 ## w55-controller
 - [w55-controller] Scripts/HUD.gd, Scripts/PadControls.gd: Hold, Invite (party), Hurry and Auto battle have no pad button (all 14 are used); a modifier layer (hold LT) or a radial/context menu on A over your own unit would reach them - gain: a pad plays every order - size: M
@@ -106,9 +106,18 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w55-content-and-rules
 - [w55-content-and-rules] Scripts/UnitCard.gd: F227 show a keeper's Bond (Unit.bond_points()) on the card - gain: Bond legible beside the pet's loyalty - size: S
-- [w55-content-and-rules] Trees/monster.tres, Scripts/Battle.gd: F269's rest: allies resolving their orders together at turn end (opt-in); the Beasts ?? path half is built and tested (w51), so only this half is open - gain: simultaneous play - size: M
-- [w55-content-and-rules] Util/skill.py: a `tag <id> +bond` subcommand (Bond's four skills were hand-edited tag lines) - gain: new-skill process covers tag edits - size: S
-- [w55-content-and-rules] Util/unit.py: a `--pack item` option (the Dean's book was a hand-written scene line) - gain: one tool for carried items - size: S
-- [w55-content-and-rules] Tests/sims/skill_scaling.gd: measures only damage per AP; heals, buffs and cc per AP are not swept - gain: whole skill balance leads - size: M
-- [w55-content-and-rules] Scripts/Battle.gd `_link`, `spread`, Perception brood aura, Behaviours/pack_hunt.gd followers: range loops that mutate as they go or need a per-unit value stay inline; a lazy `units_in` (yield-as-you-go) would take them - gain: one range rule - size: M
+- [x] (w56) [w55-content-and-rules] Trees/monster.tres, Scripts/Battle.gd: F269's rest: allies resolving their orders together at turn end (opt-in); the Beasts ?? path half is built and tested (w51), so only this half is open - gain: simultaneous play - size: M
+- [x] (w56) [w55-content-and-rules] Util/skill.py: a `tag <id> +bond` subcommand (Bond's four skills were hand-edited tag lines) - gain: new-skill process covers tag edits - size: S
+- [x] (w56) [w55-content-and-rules] Util/unit.py: a `--pack item` option (the Dean's book was a hand-written scene line) - gain: one tool for carried items - size: S
+- [x] (w56) [w55-content-and-rules] Tests/sims/skill_scaling.gd: measures only damage per AP; heals, buffs and cc per AP are not swept - gain: whole skill balance leads - size: M
+- [x] (w56) [w55-content-and-rules] Scripts/Battle.gd `_link`, `spread`, Perception brood aura, Behaviours/pack_hunt.gd followers: range loops that mutate as they go or need a per-unit value stay inline; a lazy `units_in` (yield-as-you-go) would take them - gain: one range rule - size: M
 - [w55-content-and-rules] Items/*.tres: the four mystery items use placeholder icons and flavour-only mystery texts (no rule claims); real facts (a hidden curse, a skill) wait for a design - gain: Identify matters mechanically - size: M
+
+
+## w56-perf-and-tools
+- [w56-perf-and-tools] Scripts/Unit.gd, AI.gd, Battle.gd: epoch economy: `Unit.begin_read()` as the outermost stretch flushes every unit's effect cache; ~100 flushes an AI turn (~35% of its time, ~94k per-unit gathers in a 15v15). A phase-level stretch over AI._full with `Unit.suspend()/resume()` at Battle's mutating entries (cast, cast_at, travel, equip, study, pop, place, unshackle, sighted, toggle, afflict) would keep the caches between phases; an experiment that kept one epoch per act took mean 34 to 21 ms, p95 83 to 60 (but changed decisions, so it is an upper bound). Needs an audit of every phase for mutations outside those entries; busy_fight DIGEST must stay put - gain: AI turn p95 up to -30% - size: L
+- [w56-perf-and-tools] Scripts/Battle.gd `spread`, `_link`: order-dependent walks (suspect() changes who is left; teammates() reads through the links made so far), so a snapshot units_in changes behaviour; a lazy units_in (a cursor that filters as it goes) would take them - gain: one range rule - size: M
+- [w56-perf-and-tools] Scripts/HUD.gd, SettingsPanel.gd, settings scene: the Settings checkbox for `allies_together` (Prefs key, default off; Battle.allies_together()), its SETTING_DEFAULTS entry and a Help line (Playing page: allies' kills hold their tile till the turn ends) - gain: F269's opt-in reachable - size: S
+- [w56-perf-and-tools] Scripts/AI.gd, Battle.gd: a plan-then-resolve split of AI.act (plan without casting, then resolve) would let allies resolve truly together (aims fixed before any blow); today `together` only defers falls - gain: simultaneous play proper - size: L
+- [w56-perf-and-tools] Util/nightly.sh: the nightly sim reads busy_fight's unit-turn p95 against the last night with no check that the last night ran clean (2026-12-12's log was script errors, units without skills, and read as a 'regression' a day later); have the report warn when a step's log has SCRIPT ERROR / Parse Error lines - gain: no false baselines - size: S
+- [w56-perf-and-tools] .claude/skills/new-skill, new-unit: one line each for `skill.py tag <id> +t -t` and `unit.py new --pack item` (not edited by this builder: .claude/ is off limits) - gain: the tools are findable - size: S
