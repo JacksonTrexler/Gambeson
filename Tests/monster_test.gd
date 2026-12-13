@@ -4,7 +4,7 @@ extends Test
 # free at rank I (Unit.take_free()), ranked past I with skill points; pre-selected by a pick set beforehand
 # (Unit.monster(), a scene's picked) or by a path's trait the unit was made with.
 
-const PATHS := {"Starmen": ["floaty", "hop"], "Sirens": ["alluring", "seaborn", "opportunist"], "Skeletons": ["undead"]}
+const PATHS := {"Starmen": ["floaty", "hop"], "Sirens": ["alluring", "seaborn", "opportunist"], "Skeletons": ["undead"], "Beasts ??": ["pack_hunt"]}
 
 
 func sk(n: String) -> Skill:
@@ -102,7 +102,7 @@ func test_ai() -> void:
 	var npc: Unit = b.from_role(lancin, role, "npc")
 	npc.bio = Bio.new()
 	b.get_node("Units").add_child(npc)
-	ok(npc.picks(path(npc)).map(func(t: SkillTab): return t.name) == ["Skeletons"], "an unpicked NPC takes the path its side lacks")
+	ok(npc.picks(path(npc)).map(func(t: SkillTab): return t.name) == ["Beasts ??"], "an unpicked NPC takes the path its side lacks (Beasts ??: the rows above took the others)")
 	# a player's Monster (no bio, not summoned): no pick, no spending
 	var pl: Unit = b.from_role(lancin, role, "pl")
 	pl.level = 5
