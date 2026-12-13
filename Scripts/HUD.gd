@@ -47,7 +47,6 @@ const TARGET_HOLD := 0.2  # seconds a plain left click or tap waits before it ta
 const PANE_LIST := 34.0  # tallest the tile pane's effect list gets before it scrolls
 # The effect list's auto-scroll, when it's too long to show: fade in, hold at the top, scroll down
 # (slowest in the middle), hold at the bottom, fade out, and round again from the top.
-const TRANSITION := 1.0  # seconds a turn change takes on screen (other sides wait it out)
 const HURRY := 4.0  # how much faster turn changes and units acting on their own go while the hurry key is held
 const SCROLL_HOLD := 2.0  # seconds
 const SCROLL_FADE := 0.35
@@ -61,6 +60,11 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
 const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
 var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
+var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
+var fast_enemy := false  # Settings: the other sides' turns run HudTuning.fast_enemy_speed times as fast (speed())
+var _beat := {}  # the follow-up blows of one cause in progress: {by, skill, lines, framed}; empty: none (_on_interrupt_began())
+var _ending_seq := 0
+var _ending := 0  # the auto-end countdown in progress (an id: a later one, or a cancel, drops it); 0 none
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
 var log_open := false  # the whole log shows; collapsed (the default), only its last entry
 @export_file("*.tscn") var menu_scene := "res://Scenes/entry.tscn"
@@ -129,6 +133,7 @@ var study_cursor: TextureRect  # a magnifying glass by the pointer over what a c
 signal intro_done
 signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying one word (_refuse())
 signal prepared  # preparation's over: the battle begins (begin_battle())
+signal beat_framed(at: Unit)  # a cause's follow-up blows (one beat) fall on `at`: the camera frames it (BattleCamera)
 signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
@@ -176,7 +181,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -213,7 +218,7 @@ func _ready() -> void:
 	clock_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_label.position.y = 2
-	clock_label.add_theme_font_size_override(&"font_size", 10)
+	clock_label.add_theme_font_size_override(&"font_size", Ui.SIZE_HEADING)
 	clock_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
 	clock_label.add_theme_constant_override(&"outline_size", 3)
 	clock_label.tooltip_text = "Time left this turn: your wisdom plus half your intelligence, in seconds"
@@ -280,7 +285,8 @@ func _ready() -> void:
 		_mark())  # its sign: passive_fired, right after
 	battle.passive_fired.connect(_on_passive)
 	battle.directed = _directs
-	battle.interrupt_began.connect(func(u: Unit): _log("%s acts out of turn" % _tag(u)))  # now, not deferred: Battle's AI acts as it opens
+	battle.interrupt_began.connect(_on_interrupt_began)  # now, not deferred: Battle's AI acts as it opens
+	battle.interrupt_ended.connect(func(_u: Unit): _beat_end())
 	battle.interrupt_began.connect(_on_interrupt, CONNECT_DEFERRED)
 	battle.dropped.connect(_on_dropped_item)
 	battle.pulsed.connect(_on_pulsed)
@@ -444,6 +450,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	%Scrim.visible = _windowed()
 	_tick_clock(delta)
 	tick_confirm(delta)
 	tick_press(delta)
@@ -478,6 +485,8 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton) and not e.is_action(&"end_turn"):
+		_cancel_auto_end()  # any key or click (End turn itself ends it now)
 	if e is InputEventMouse:
 		_mouse = e.position
 	if e is InputEventKey and e.keycode == KEY_ALT and e.pressed != show_odds:
@@ -1029,6 +1038,11 @@ func toggle_skills() -> void:
 	_update_tip()
 
 
+# A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
+func _windowed() -> bool:
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible
+
+
 func _panel_open() -> bool:
 	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible
 
@@ -1193,6 +1207,12 @@ func _on_setting(key: String, value: Variant) -> void:
 			keep_slot = value
 		"hand_over":
 			hand_over = value
+		"auto_end":
+			auto_end = value
+			if not value:
+				_cancel_auto_end()
+		"fast_enemy":
+			fast_enemy = value
 		"suggest_glow":
 			suggest_glow = value
 	_mark()
@@ -1367,6 +1387,42 @@ func end_turn() -> void:
 	_act_alone(command.faction(), command.idle())
 
 
+# --- Auto-end: a turn nobody can give another order in ends by itself
+
+# No unit of the player's side can take an order now (all tapped, out of caps, held...): nothing is left to click but End turn.
+func nothing_to_order() -> bool:
+	return my_turn() and not battle.interrupter and battle.members(command.faction()).all(func(u: Unit) -> bool: return not command.can_order(u))
+
+
+# After an order (or as the turn opens, `lead` seconds on, once the turn change has shown), and with the Auto-end setting on, watched (a paced HUD):
+# when nothing is left to order, "Ending turn..." counts down HudTuning.auto_end_delay, then the turn ends, as End turn does. Any key or click
+# cancels it (_input()); the next order, if there is one, starts it again. Settings or Help open holds it.
+func _check_auto_end(lead := 0.0) -> void:
+	if not auto_end or pace <= 0.0 or _ending != 0 or not nothing_to_order():
+		return
+	_ending_seq += 1
+	var id := _ending_seq
+	_ending = id
+	_mark()
+	var left := HudTuning.current().auto_end_delay + lead
+	while left > 0.0 and _ending == id and is_inside_tree():
+		await get_tree().process_frame
+		if not _panel_open():
+			left -= get_process_delta_time() * speed()
+	if _ending != id or not is_inside_tree():
+		return
+	_ending = 0
+	if nothing_to_order():
+		end_turn()
+	_mark()
+
+
+func _cancel_auto_end() -> void:
+	if _ending != 0:
+		_ending = 0
+		_mark()
+
+
 # The player's time to act a turn, in seconds: its wisdom plus half its intelligence.
 func turn_seconds() -> float:
 	return command.leader.stat(&"wisdom") + floorf(command.leader.stat(&"intelligence") / 2.0)
@@ -1405,6 +1461,38 @@ func _my_interrupt() -> bool:
 # Whether the player picks u's interrupt (Battle.directed): its own unit, while it isn't on autopilot.
 func _directs(u: Unit) -> bool:
 	return command.ours(u) and not autopilot()
+
+
+# --- One beat: a cause's follow-up blows
+
+# An interrupt opened. One a passive's reaction granted that no one picks - Pack Hunt's and Opportunist's aimed blows, a foe's Final Act - is part
+# of its cause's beat: no "acts out of turn" line each; what each does is held (_log()) and shown as one line when the beat ends (_beat_end()),
+# the view framed on its target once (beat_framed). The rest (a person's own pick) read as they always did.
+func _on_interrupt_began(u: Unit) -> void:
+	var c := battle.interrupt_cause
+	if c.is_empty() or not (c.aimed or not _directs(u)):
+		_log("%s acts out of turn" % _tag(u))
+		return
+	if _beat.is_empty() or _beat.by != c.by or _beat.skill != c.skill:
+		_beat_flush()
+		_beat = {by = c.by, skill = c.skill, lines = [], framed = false}
+
+
+# An interrupt ended: the beat goes on if the next one in line has the same cause, else it is shown.
+func _beat_end() -> void:
+	var next := battle.queued_cause()
+	if not _beat.is_empty() and (next.is_empty() or next.get("by") != _beat.by or next.get("skill") != _beat.skill):
+		_beat_flush()
+
+
+# The beat's one line: "↳ Wolf Strike I → Foe -3 · Wolf Strike I → Foe -4".
+func _beat_flush() -> void:
+	if _beat.is_empty():
+		return
+	var lines: Array = _beat.lines
+	_beat = {}
+	if not lines.is_empty():
+		_log("↳ " + " · ".join(lines))
 
 
 # An interrupt opened (Battle.interrupt_began) for the player's own unit: they pick the free action (a
@@ -2273,6 +2361,7 @@ func _done(u: Unit, counted := false) -> void:
 # Pace (hand_over): a spent unit - one that can't take another order this turn - hands the focus to
 # the next that can (next_able()). Only the selected one, on the player's turn; none left, it stays.
 func _hand_over(u: Unit) -> void:
+	_check_auto_end()
 	if not hand_over or u != selected or not my_turn() or _orders(u):
 		return
 	var to := next_able(u)
@@ -2362,7 +2451,11 @@ func _move(u: Unit, c: Vector2i) -> void:
 func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 	units = Command.cognizant_first(AI.in_groups(units))  # kin back to back (a group acts in quick sequence), the Disturbed last
 	var last: Unit = null
+	var showed := true  # the last unit to act showed something (its log, or a sign): an idle one is no pause for the next (w51)
+	var any := false  # ...and any of them did: a side that showed nothing ends without a stare
+	var t := HudTuning.current()
 	var ended := false
+	_cancel_auto_end()
 	busy = true
 	aim = false
 	plan = {}
@@ -2376,7 +2469,7 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			break
 		if not u.is_alive():
 			continue
-		if pace > 0.0 and not together and not AI.kin(last, u):  # kin follow on without a pause: one group's moves and blows in quick sequence
+		if pace > 0.0 and not together and showed and not AI.kin(last, u):  # kin follow on without a pause: one group's moves and blows in quick sequence; so does what follows a unit that did nothing
 			await _wait(pace)
 			if not is_inside_tree():
 				return
@@ -2384,17 +2477,21 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			select(u if unit_seen(u.cell) == u else null)
 		var signs := _signs
 		last = u
-		AI.act(battle, u)
+		var log := AI.act(battle, u)
+		showed = not log.is_empty() or _signs > signs
+		any = any or showed
 		_mark()
 		if pace > 0.0 and _signs > signs:  # an interesting turn: what it showed gets a moment
-			await _wait(SIGN_HOLD * mini(_signs - signs, SIGN_HOLDS))
+			await _wait(t.sign_hold * mini(_signs - signs, t.sign_holds))
 			if not is_inside_tree():
 				return
-		if pace > 0.0 and together:  # a frame per unit: its walk or blow shows while the next one plans
+		if pace > 0.0 and together and showed:  # a frame per unit: its walk or blow shows while the next one plans
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
 		if battle.interrupter:  # its turn was interrupted (Final Act): wait it out, then it carries on
+			showed = true
+			any = true
 			await _interrupted()
 			if not is_inside_tree():
 				return
@@ -2406,7 +2503,8 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 		if battle.turn == f:
 			battle.end_turn()
 			ended = true
-		await _wait(pace)
+		if any:
+			await _wait(t.end_wait)
 		while is_inside_tree() and overlay.walking_left() > 0.0:  # together: till the last walk is done
 			await get_tree().process_frame
 		_closing = false
@@ -2428,9 +2526,12 @@ func _interrupted() -> void:
 	busy = was
 
 
-# Pace: how fast paced shows run - HURRY times while the hurry key is held, else 1.
+# Pace: how fast paced shows run - HURRY times while the hurry key is held, and HudTuning.fast_enemy_speed times on another side's turn with Fast enemy turns on, else 1.
 func speed() -> float:
-	return HURRY if Input.is_action_pressed(&"hurry") else 1.0
+	var s := HURRY if Input.is_action_pressed(&"hurry") else 1.0
+	if fast_enemy and battle.phase == Battle.Phase.TURNS and battle.turn != command.faction():
+		s *= HudTuning.current().fast_enemy_speed  # another side's turn: the hurry key held for you (Settings)
+	return s
 
 
 # Waits `seconds` of paced time: hurried (speed()) for as long as the key is held, frame by frame. work: a
@@ -2456,6 +2557,7 @@ func _hurry() -> void:
 # --- Battle events
 
 func _on_turn(_was: Faction, now: Faction) -> void:
+	_beat_flush()
 	while _closing and is_inside_tree():  # the side before still showing its last walks (_act_alone())
 		await get_tree().process_frame
 	if battle.phase != Battle.Phase.TURNS or now != battle.turn or _opening:
@@ -2466,16 +2568,18 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 	_last_turn = i
 	var mine := now == command.faction() and command.leader.is_alive() and not autopilot()
 	_log("[color=#6b7180]Round %d · %s[/color]" % [round_no, now.name])
-	_transition(now, mine)
+	var band := _band_secs(now)
+	_transition(now, mine, band)
 	if mine:
 		command.new_turn()
 		select(command.leader)
-		clock = turn_seconds() + (TRANSITION if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
+		_check_auto_end(band)  # a leader that starts out tapped (Stunned...): nothing to wait for
+		clock = turn_seconds() + (band if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
 		clock_on = true
 	elif auto or now == command.faction():  # the player's down: its side fights on (autopilot())
 		if now == command.faction() and autopilot() and not command.autoed(command.leader):
 			_log("[color=#6b7180]%s: your side fights on without you[/color]" % ("Your mind is Disturbed" if battle.player.is_alive() else "You're down"))
-		_act_alone(now, battle.members(now), TRANSITION)
+		_act_alone(now, battle.members(now), band)
 	_mark()
 
 
@@ -2497,6 +2601,7 @@ func _show_spoils(won: Array[Item]) -> void:
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	if now != Battle.Phase.OVER:
 		return
+	_beat_flush()
 	var winner := battle.victor()
 	var ours := battle.won(command.faction())
 	%OverTitle.text = "Victory" if ours else "Defeat"
@@ -2538,6 +2643,9 @@ func _on_contested(caster: Unit, target: Unit, total: int, against: int) -> void
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	if not _beat.is_empty() and not _beat.framed and at is Unit:
+		_beat.framed = true
+		beat_framed.emit(at)
 	if suggestion and suggestion.unit == caster:
 		suggestion.follow(battle, command, null, at)
 	_mark()
@@ -2797,8 +2905,6 @@ func _on_hp(was: int, now: int, u: Unit) -> void:
 
 # Signs for what isn't the stat itself (null skill: Luck, Regen): their colours. Anything else takes the tag colour of its name.
 const SIGN_TINT := {&"luck": SkillSlot.CLOVER, &"regen": FRIEND, &"grudge": Color("#e0705a"), &"smitten": Color("#ee95c0")}  # grudge, smitten: a temper's first turn (Battle.first_time())
-const SIGN_HOLD := 0.3  # s a unit acting on its own holds on after each sign its turn shows (passives, tempers), up to SIGN_HOLDS: an interesting turn runs longer, a plain one doesn't (_act_alone())
-const SIGN_HOLDS := 3
 
 
 # A passive acted on u (Battle.passive_fired, docs/plans/w7-passives.md). On the unit the player views, its slot (hotbar
@@ -3639,7 +3745,7 @@ func _refresh_buttons() -> void:
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
 	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
-	end_button.text = "Begin  (Space)" if prepping else "End turn  (Space)"
+	end_button.text = "Begin  (Space)" if prepping else ("Ending turn...  (Space)" if _ending != 0 else "End turn  (Space)")
 
 
 # What's going on that the screen doesn't already show; how to play is in the Guide (Help).
@@ -3651,7 +3757,9 @@ func _hint() -> String:
 	if not command.leader.is_alive():
 		return "Your leader has fallen; your allies fight on."
 	if %Initiative.visible:
-		return "Rolling for initiative... (any key skips)"
+		return "Initiative: any key skips"
+	if _ending != 0:
+		return "Ending: any key cancels"
 	if busy:
 		return "%s acting..." % ("Your allies are" if battle.turn == command.faction() else battle.turn.name + " is")
 	if battle.turn != command.faction():
@@ -4247,6 +4355,7 @@ func issue_intent(u: Unit, intent: StringName) -> bool:
 	AI.act(battle, u, INTENTS[intent])
 	command.order(u)
 	_mark()
+	_check_auto_end()
 	return true
 
 
@@ -4714,6 +4823,9 @@ func _tag(u: Unit) -> String:
 
 
 func _log(text: String) -> void:
+	if not _beat.is_empty():
+		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
+		return
 	log_box.append_text(text + "\n")
 	%LogLine.text = text
 
@@ -4733,9 +4845,18 @@ func _say(text: String) -> void:
 	_mark()
 
 
+# How long f's turn change shows: HudTuning.transition, or the shorter quiet_transition when nothing of f can be seen to wait for
+# (another side, none of whose units is in the player's view).
+func _band_secs(f: Faction) -> float:
+	var t := HudTuning.current()
+	var seen := f == command.faction() or battle.members(f).any(func(u: Unit) -> bool: return unit_seen(u.cell) == u)
+	return t.transition if seen else minf(t.quiet_transition, t.transition)
+
+
 # A turn changes hands (about a second): the screen dims as a band in the side's colour sweeps in
 # to centre with its name, holds, and sweeps on.
-func _transition(f: Faction, mine: bool) -> void:
+func _transition(f: Faction, mine: bool, secs := -1.0) -> void:
+	secs = HudTuning.current().transition if secs < 0.0 else secs
 	var band: Control = %Band
 	var curtain: ColorRect = %Curtain
 	%BandTitle.text = f.name
@@ -4753,7 +4874,7 @@ func _transition(f: Faction, mine: bool) -> void:
 	_turn_show = create_tween()
 	_turn_show.tween_property(curtain, "modulate:a", 1.0, 0.22)
 	_turn_show.parallel().tween_property(band, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_turn_show.tween_interval(TRANSITION - 0.56)
+	_turn_show.tween_interval(maxf(secs - 0.56, 0.0))
 	_turn_show.tween_property(band, "position:x", across, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_turn_show.parallel().tween_property(curtain, "modulate:a", 0.0, 0.28)
 	_turn_show.tween_callback(band.hide)
@@ -4811,7 +4932,7 @@ func _show_initiative() -> void:
 			var die := Label.new()
 			die.text = "?"
 			die.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			die.add_theme_font_size_override(&"font_size", 8)
+			die.add_theme_font_size_override(&"font_size", Ui.SIZE_TITLE)
 			chip.add_child(die)
 			chips.add_child(chip)
 			dice.append(die)

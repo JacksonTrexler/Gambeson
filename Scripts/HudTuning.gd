@@ -17,6 +17,15 @@ extends Resource
 @export_group("Auto battle")
 @export var auto_hold := 0.6  # seconds the auto battle key (auto_battle, "." by default) is held to toggle the whole party on auto: a medium hold (the user, 2026-12-10 F189); a guess
 
+@export_group("Turn flow")
+@export var transition := 1.0  # seconds a turn change takes on screen (other sides wait it out): the band sweeps in, holds, sweeps on (w51: was HUD.TRANSITION)
+@export var quiet_transition := 0.5  # ...and when nothing of the side can be seen (no unit of it in the player's view): there is little to wait for, so a short band
+@export var sign_hold := 0.3  # s a unit acting on its own holds on after each sign its turn shows (passives, tempers), up to sign_holds: an interesting turn runs longer, a plain one doesn't (was HUD.SIGN_HOLD)
+@export var sign_holds := 3
+@export var end_wait := 0.45  # s a side that showed something waits as its turn ends, under the last walks and blows (was the pace)
+@export var auto_end_delay := 0.9  # s "Ending turn..." shows before a turn nobody can give another order in ends by itself; any key or click cancels (the Auto-end setting: on by default)
+@export var fast_enemy_speed := 3.0  # times as fast the other sides' turns run (waits, band and walks) with the Fast enemy turns setting on: the hurry key held for you
+
 @export_group("Party")
 @export var party_flash := 0.4  # opacity of a party row's flash as its unit takes damage: visible but muted, a tint rather than a blink (0.16 could not be seen) (the user's cut-off line, read: "more muted when units take damage")
 @export var party_flash_secs := 1.4  # and how long it takes to fade

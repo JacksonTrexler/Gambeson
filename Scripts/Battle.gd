@@ -107,7 +107,9 @@ var _firsts: Dictionary[Unit, Dictionary] = {}  # unit -> {what: true} it has sh
 var _reacted: Dictionary[Unit, Dictionary] = {}  # holder -> {passive: times it reacted this battle} (times_reacted())
 var interrupter: Unit  # acting out of turn (grant_interrupt()): while set, only it acts (_acting())
 var directed := Callable()  # (unit) -> bool: a person picks that unit's interrupt (the HUD sets it for the player's side); unset, every unit's is the AI's
-var _interrupts: Array = []  # [unit, actions, only, chain, aim, close] waiting their turn to interrupt, first first
+var _interrupts: Array = []  # [unit, actions, only, chain, aim, close, cause] waiting their turn to interrupt, first first
+var interrupt_cause := {}  # {by, skill, aimed} of the open interrupt: the passive (and holder) whose reaction granted it, aimed: no one picks (grant_interrupt()'s aim). {}: none did. The HUD reads it to show a cause's follow-up blows as one beat (w51)
+var _cause := {}  # the passive being asked (react_with()): what grant_interrupt() files an interrupt under
 var _interrupt_left := 0  # actions the interrupter has left
 var _interrupt_chain := {}  # the use chain the interrupter's uses join (Behaviour.Volley.chain: a Chaser's chase), or empty
 var _interrupt_ap: AP  # the free AP its skill uses are paid from, taken back as it ends
@@ -2248,8 +2250,11 @@ func react_with(r: Behaviour.Reaction, holder: Unit, x: Slot) -> bool:
 	r.skill = x.skill
 	r.rolled = []
 	var did := false
+	var was := _cause
+	_cause = {by = holder, skill = x.skill}
 	for bh in x.skill.behaviours:
 		did = bh.react(r, holder, x.rank) or did
+	_cause = was
 	if did:
 		r.done.append([holder, x.skill])
 		var n: Dictionary = _reacted.get_or_add(holder, {})
@@ -2325,7 +2330,7 @@ func resolving() -> Behaviour.Cast:
 # `aim`: no one picks; it uses its first allowed skill on that unit at once (Opportunist), the interrupt over after.
 # `close`: tiles it may step, free, toward the aim to bring it into reach first (close_in(); Pack Hunt's packmates).
 func grant_interrupt(u: Unit, actions := 1, only: Dictionary = {}, chain: Dictionary = {}, aim: Unit = null, close := 0) -> void:
-	_interrupts.append([u, actions, only, chain, aim, close])
+	_interrupts.append([u, actions, only, chain, aim, close, _cause])
 	if _casting == 0 and _reacting == 0:
 		_open_interrupt()
 
@@ -2343,6 +2348,7 @@ func _open_interrupt() -> void:
 		_interrupt_chain = next[3]
 		_interrupt_ap = AP.new(INTERRUPT_AP, &"skill")
 		u.ap.push_front(_interrupt_ap)  # drawn before any skill-only AP of its own
+		interrupt_cause = {by = next[6].get("by"), skill = next[6].get("skill"), aimed = next[4] != null} if not next[6].is_empty() else {}
 		interrupt_began.emit(u)
 		if next[4] != null:
 			if next[4].is_alive() and next[5] > 0:
@@ -2351,6 +2357,11 @@ func _open_interrupt() -> void:
 				end_interrupt()  # it couldn't (out of reach, can't pay): the moment passes
 		elif not (directed.is_valid() and directed.call(u)):
 			AI.interrupt(self, u)  # no one to ask: the AI picks, as headless simulations and the real game alike
+
+
+# The cause of the interrupt next in line ({} if none, or it has none): the HUD asks, as one ends, whether the next is part of the same beat.
+func queued_cause() -> Dictionary:
+	return _interrupts[0][6] if not _interrupts.is_empty() else {}
 
 
 # The skill u would strike foe with out of turn, as an interrupt aimed at it does (grant_interrupt()'s `aim`: Opportunist, Pack Hunt):
@@ -2437,6 +2448,7 @@ func end_interrupt() -> void:
 	_interrupt_ap = null
 	_interrupt_left = 0
 	interrupt_ended.emit(u)
+	interrupt_cause = {}
 	_settle(u)
 	_open_interrupt()
 

@@ -20,11 +20,11 @@ const TRIAD_SHORT := {&"specialist": "SPEC", &"caster": "CAST", &"martial": "MAR
 
 var values := {}  # stat -> score, those made out
 var triad := {}  # affinity -> share, when it is the triangle that shows
-var font_size := 6
+var font_size := Ui.SIZE_SMALL
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 40)
+	custom_minimum_size = Vector2(0, 38)
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	mouse_filter = MOUSE_FILTER_PASS
 

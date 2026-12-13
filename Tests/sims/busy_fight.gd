@@ -29,7 +29,7 @@ const SQUAD := 10  # squads: units to a squad
 const LEADER_CHA := 14  # mod +2: high (Command.skilled()), a skilled leader (AI._calm())
 const SHOWN := 0.9  # s a used skill's number shows (Overlay.float_text)
 const STEP := 0.07  # s a tile of walking shows (Overlay.STEP_TIME)
-const TRANSITION := 1.0  # s a turn change shows (HUD.TRANSITION)
+const TRANSITION := 1.0  # s a turn change shows (HudTuning.transition)
 const FRAME := 1.0 / 60.0  # s a frame takes besides the work in it
 const FIELD := Vector2i(32, 26)
 const RAT_HP := 4  # a swarm unit's HP (swarm=M)

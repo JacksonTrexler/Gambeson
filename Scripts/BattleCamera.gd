@@ -76,6 +76,8 @@ func _process(delta: float) -> void:
 			hud = n
 		if hud and hud.has_signal(&"view_reset_asked"):
 			hud.view_reset_asked.connect(reset_view)
+		if hud and hud.has_signal(&"beat_framed"):
+			hud.beat_framed.connect(acted)  # a cause's follow-up blows land on one foe: the view goes there for the beat
 	var picked: Unit = hud.selected if hud else null
 	if picked != _selected:
 		_selected = picked

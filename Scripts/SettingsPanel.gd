@@ -50,6 +50,8 @@ func _ready() -> void:
 	_flag(%SkillsBottom, "skills_bottom", false)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
+	_flag(%AutoEnd, "auto_end", true)
+	_flag(%FastEnemy, "fast_enemy", false)
 	Unit.auto_equip = Prefs.get_pref("auto_equip", true)  # on by default
 	_flag(%AutoEquip, "auto_equip", true, func(on: bool) -> void: Unit.auto_equip = on)
 	Unit.hard = Prefs.get_pref("hard", false)
@@ -112,7 +114,7 @@ func close() -> void:
 func _register_resets() -> void:
 	var feel := CameraTuning.current()
 	_resets = {
-		&"Gameplay": [[%HandOver, true], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
+		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
 		&"Controls": [[keys, null]],
 		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [%SkillsBottom, false], [picker, 0]],
