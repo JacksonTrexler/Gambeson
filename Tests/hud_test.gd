@@ -1116,7 +1116,7 @@ func test_attack_feedback() -> void:
 	if rolled[0] == 20:
 		ok("(nat 20)" in text, "a natural 20 is logged: %s" % text)
 	else:
-		ok("(%d - 20)" % (rolled[0] + 1) in text, "the roll is logged against Defense: %s" % text)
+		ok("(%d vs 20)" % (rolled[0] + 1) in text, "the roll is logged against Defense: %s" % text)
 		ok((" -x> " in text) == (rolled[0] < 19), "and whether it missed: -x> or -->")
 	h.free()
 
@@ -1222,7 +1222,7 @@ func test_a_lied_defense_is_believed() -> void:
 	var chance := AI._chance(v(1), strike, r, b, v(3))
 	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, v(1))) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
 	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]) == str(lie)), "the card shows it")
-	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 - %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
+	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 vs %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
 	h.free()
 
 
@@ -1456,7 +1456,7 @@ func test_self_evaluation_ui() -> void:
 	h.use_slot(1)
 	var a: Unit.Applied = v(1).timed[clever.effects[0]]
 	ok(h.overlay.top.get_child_count() == floats + 1, "with Self-evaluation, the roll pops up over it")
-	ok(" - %d)" % a.roll in h.log_box.get_parsed_text(), "and the log has it")
+	ok(" vs %d)" % a.roll in h.log_box.get_parsed_text(), "and the log has it")
 	icons = h.effect_icons(v(1))
 	ok(icons[0][3] == str(a.roll) and "Rolled %d" % a.roll in icons[0][2], "and its icon is labelled with it (%s)" % [icons])
 	h._refresh()
@@ -1921,6 +1921,18 @@ func test_siphon_reserves() -> void:
 	var rows: Array = h._card_info().rows
 	var en: Array = rows.filter(func(r: Array): return r[0] == "EN")[0]
 	ok(en.size() > 4 and en[4] == split[&"energy"], "the card of the unit it aims at has the same loss on its Energy row (%s)" % [en])
+	h.free()
+
+
+# w58: once the battle is over the right panel keeps no End turn or Auto battle (nothing to end or hand over), and the initiative panel's foot says how to skip.
+func test_over_hides_orders() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	h._refresh()
+	ok(h.end_button.visible and h.auto_party_button.visible, "in the fight they show")
+	h.battle.phase = Battle.Phase.OVER
+	h._refresh()
+	ok(not h.end_button.visible and not h.auto_party_button.visible and not h.auto_button.visible, "over, they go")
 	h.free()
 
 

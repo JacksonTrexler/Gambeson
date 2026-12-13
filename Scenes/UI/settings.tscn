@@ -184,7 +184,7 @@ theme_override_constants/separation = 2
 [node name="Intro" type="Label" parent="Column/Tabs/Controls"]
 layout_mode = 2
 theme_type_variation = &"Muted"
-text = "Rebind a key: pick the action, press Rebind, then the key."
+text = "Pick an action, press Rebind, then the key; Rebind pad takes the next pad button (or a trigger)."
 autowrap_mode = 3
 
 [node name="Display" type="VBoxContainer" parent="Column/Tabs"]

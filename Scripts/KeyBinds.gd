@@ -35,6 +35,7 @@ func _ready() -> void:
 	add_child(row)
 	var l := Label.new()
 	l.text = "Keys"
+	l.custom_minimum_size.x = 30
 	row.add_child(l)
 	pick = OptionButton.new()
 	for a in actions():
@@ -56,10 +57,11 @@ func _ready() -> void:
 	add_child(pads)
 	var pl := Label.new()
 	pl.text = "Pad"
+	pl.custom_minimum_size.x = 30
 	pl.tooltip_text = "The button (or trigger) on the action picked above. Press Rebind pad, then the new button."
 	pads.add_child(pl)
 	pad_label = Label.new()
-	pad_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad_label.custom_minimum_size.x = 80
 	pads.add_child(pad_label)
 	var pb := Button.new()
 	pb.name = "RebindPad"

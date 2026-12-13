@@ -431,9 +431,10 @@ func _ready() -> void:
 func _begin() -> void:
 	if battle.phase == Battle.Phase.PREP:
 		_opening = true
-		_log("[color=#6b7180]Preparation: look the field over. Click to study up to %d all%s (your cha mod) and %d foe%s or tile%s (your wis mod), a recon level better each; Begin when ready[/color]" % [
-				battle.studies_left(command.leader, true), "y" if battle.studies_left(command.leader, true) == 1 else "ies",
-				battle.studies_left(command.leader, false), Prep.s(battle.studies_left(command.leader, false)), Prep.s(battle.studies_left(command.leader, false))])
+		var allies := battle.studies_left(command.leader, true)
+		var foes := battle.studies_left(command.leader, false)
+		_log("[color=#6b7180]Look the field over: click up to %d all%s and %d foe%s or tile%s to study them, then Begin.[/color]" % [
+				allies, "y" if allies == 1 else "ies", foes, Prep.s(foes), Prep.s(foes)])
 		_mark()
 		await prepared
 		if not is_inside_tree():
@@ -3035,7 +3036,7 @@ func _on_evaluated(u: Unit, _s: Skill, d20: int, total: int) -> void:
 	_mark()
 
 
-# An attack roll or contest, the log's way: " (14 - 11)" against Defense (or the other side's roll),
+# An attack roll or contest, the log's way: " (14 vs 11)" against Defense (or the other side's roll),
 # " (14)" where the player can't make Defense out, " (nat 20)", " (critical)" (in a wider crit range), " (glance)".
 func _roll_text(roll: Dictionary, target: Unit) -> String:
 	return _roll_note(roll, target) + _friction_text(roll.get("friction", 0))
@@ -3058,9 +3059,9 @@ func _roll_note(roll: Dictionary, target: Unit) -> String:
 	return _rolls(roll.total, roll.defense + view(target).skew(target) if _defense_shows(target) else null)
 
 
-# The log's rolls: " (ours - theirs)", or " (ours)" where theirs is unknown to the player.
+# The log's rolls: " (ours vs theirs)", or " (ours)" where theirs is unknown to the player.
 func _rolls(total: int, against: Variant) -> String:
-	return " [color=#6b7180](%d%s)[/color]" % [total, " - %d" % against if against != null else ""]
+	return " [color=#6b7180](%d%s)[/color]" % [total, " vs %d" % against if against != null else ""]
 
 
 # The log's arrow from actor to target: " --> " when it lands, " -x> " when it misses or fails.
@@ -4057,6 +4058,10 @@ func _refresh_buttons() -> void:
 	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
+	var over := battle.phase == Battle.Phase.OVER
+	end_button.visible = not over  # nothing left to end or hand over once the battle is: the Victory panel and the log say the rest
+	auto_party_button.visible = not over
+	auto_button.visible = not over
 	end_button.disabled = not (my_turn() or prepping)
 	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
@@ -4087,7 +4092,7 @@ func _hint() -> String:
 	if not command.leader.is_alive():
 		return "Your leader has fallen; your allies fight on."
 	if %Initiative.visible:
-		return "Initiative: any %s skips" % ("button" if Pad.active else "key")
+		return ""  # (its own foot says any key skips)
 	if _ending != 0:
 		return "Ending: any %s cancels" % ("button" if Pad.active else "key")
 	if busy:
@@ -5372,7 +5377,7 @@ func _show_initiative() -> void:
 		line.add_child(total)
 		totals.append(total)
 		%InitRows.add_child(line)
-	%InitFoot.text = ""
+	%InitFoot.text = "Any %s skips" % ("button" if Pad.active else "key")  # (where the eye is; the totals replace it)
 	var panel: Control = %Initiative
 	panel.modulate.a = 0.0
 	panel.show()

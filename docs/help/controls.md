@@ -1,6 +1,6 @@
 # Controls
 
-The keyboard and mouse and a game pad play the same game, and the hints on the screen name whichever you used last ("End turn (Space)", or "(Start)" after a pad). Rebind keys in Settings, under Controls, where the stick's deadzone and the cursor's speed are too.
+The keyboard and mouse and a game pad play the same game, and the hints on the screen name whichever you used last ("End turn (Space)", or "(Start)" after a pad). Rebind keys and pad buttons in Settings, under Controls (a pad button or a trigger for any action, the order layer's face buttons and its trigger too), where the stick's deadzone and the cursor's speed are as well.
 
 ## On the board
 - **Cursor:** the d-pad or the left stick steps a tile cursor over the map, and it shows what the mouse would: hover the tile, plan the move, read its tip. It keeps going while held, as fast as Settings says. On the keyboard it is the numpad ({key:cursor_up}, {key:cursor_down}, {key:cursor_left}, {key:cursor_right}). The view follows it to the edge.
