@@ -485,7 +485,8 @@ func _process(delta: float) -> void:
 	study_cursor.visible = study != &""
 	if study_cursor.visible:
 		study_cursor.modulate = Color.WHITE if study == &"open" else Color(1, 1, 1, 0.3)
-		study_cursor.position = Vector2(_mouse.x + 5, maxf(_mouse.y - 12, 0))
+		var at := _pointer()
+		study_cursor.position = Vector2(at.x + 5, maxf(at.y - 12, 0))
 	if tip.visible:
 		tip.position = tip_place(_tile_rect(hover), tip.size, _free_rect())
 	if help.visible:  # a pad has no wheel: the right stick scrolls the page
@@ -2310,7 +2311,7 @@ func _show_ring() -> void:
 	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from
 	if confirm_ring.visible:
 		confirm_ring.progress = best.t / best.need
-		confirm_ring.position = _mouse + Vector2(9, -16)
+		confirm_ring.position = _pointer() + Vector2(9, -16)
 
 
 # How likely the hovered attack is to land, as the target's brackets show it: &"likely" (solid),
@@ -4617,6 +4618,16 @@ func _free_rect() -> Rect2:
 	if right.visible:
 		out.end.x = minf(out.end.x, right.get_global_rect().position.x - TIP_GAP)
 	return out
+
+
+# Where the pointer's companions (the study cursor, the confirm ring) stand: at the pointer while it is over the hovered tile, else (a look-over,
+# a pad's cursor or focus hovered it; `_mouse` is wherever the pointer last was) at that tile's centre.
+func _pointer() -> Vector2:
+	return pointer_at(_tile_rect(hover) if hover != NOWHERE else Rect2(), _mouse)
+
+
+static func pointer_at(tile: Rect2, mouse: Vector2) -> Vector2:
+	return mouse if tile.size == Vector2.ZERO or tile.has_point(mouse) else tile.get_center()
 
 
 # Where a tip of `size` stands for the tile `at`: right of it, level with its middle; left of it if the right has no room; kept inside `free`

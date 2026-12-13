@@ -9,3 +9,4 @@ Card: UI audit + fixes; pad rebinding; Gamut's Tower pad/keyboard cursor; study_
 
 ## Done
 1. Pad rebind (Pad.gd, KeyBinds.gd, SettingsPanel.gd, test pad_test.test_pad_rebind; mutation: _clear no-op -> fails).
+2. study_cursor / confirm_ring: `HUD._pointer()` = the pointer while over the hovered tile, else that tile's centre (look-over, pad cursor, focus hover leave `_mouse` stale). Mouse keeps its feel. Test: hud_test.test_tip_place (+3 checks; mutation `_pointer` = `_mouse` -> fails).

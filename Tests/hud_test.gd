@@ -1941,6 +1941,16 @@ func test_tip_place() -> void:
 	ok(tip.position.x >= h._tile_rect(Vector2i(5, 3)).end.x, "and stands by its tile (%s)" % [tip])
 	var under := HUD.tip_place(Rect2(Vector2(10, 100), Vector2(16, 16)), Vector2(40, 20), h._free_rect())
 	ok(not Rect2(under, Vector2(40, 20)).intersects(card), "a tile under the card puts its tip at the card's edge (%s)" % [under])
+	var tile: Rect2 = h._tile_rect(Vector2i(5, 3))
+	var phase: Battle.Phase = h.battle.phase
+	h.battle.phase = Battle.Phase.PREP  # (the study cursor is a preparation's)
+	h._process(0.0)
+	h.battle.phase = phase
+	ok(h.study_cursor.visible and tile.grow(16).has_point(h.study_cursor.position), "w58: the study cursor stands by the hovered tile, not the stale pointer (%s, tile %s)" % [h.study_cursor.position, tile])
+	h._waits = {1: {t = 0.0, need = 9.0}}
+	h._show_ring()
+	ok(h.confirm_ring.visible and tile.grow(16).has_point(h.confirm_ring.position), "and so does the confirm ring (%s)" % [h.confirm_ring.position])
+	ok(HUD.pointer_at(tile, tile.position + Vector2(2, 2)) == tile.position + Vector2(2, 2), "a pointer over its tile keeps its place")
 	h.free()
 
 
