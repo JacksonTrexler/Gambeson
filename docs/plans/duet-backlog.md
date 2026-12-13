@@ -17,7 +17,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 ## w50-ui-audit
 - [x] (w51) [w50-ui-audit] Scripts/UnitCard.gd:184,190 + theme Chip: 4 and 5 px text is illegible at 720p (x2) - gain: legibility on small screens - size: M
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd, Overlay.gd, UnitCard.gd: leftover literal font sizes (clock 10, die 8, world labels 8/12, card face 12) - gain: one size scale in the theme - size: M
-- [w50-ui-audit] Scripts/HUD.gd, Scripts/SkillTree.gd, Scenes/UI/hud.tscn: no controller actions or focus order, the board is mouse/hotkey only - gain: controller play, Steam Deck - size: L
+- [x] (w55) [w50-ui-audit] Scripts/HUD.gd, Scripts/SkillTree.gd, Scenes/UI/hud.tscn: no controller actions or focus order, the board is mouse/hotkey only - gain: controller play, Steam Deck - size: L
 - [x] (w52) [w50-ui-audit] Scripts/HUD.gd tooltips (28 sites): facts that live only in hover tips - gain: streamline rule, touch screens - size: M
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
 
@@ -91,9 +91,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-ui-screens] Scripts/ArenaScreen.gd: Start/Back/Add side are equal small buttons; make Start the primary action and group the form in sections - gain: clearer setup - size: S
 
 ## w54-hud-defaults
-- [w54-hud-defaults] Scripts/Entry.gd, other screens: use the new theme Button variation `Primary` for each screen's one main action (Play, Begin) - gain: consistent primary action - size: S
+- [x] (w55) [w54-hud-defaults] Scripts/Entry.gd, other screens: use the new theme Button variation `Primary` for each screen's one main action (Play, Begin) - gain: consistent primary action - size: S
 - [w54-hud-defaults] Scripts/SkillSlot.gd, Icons/Skills: skills with only placeholder (white letter) icons now show their name alone; real art would bring the icon back (art() returns coloured icons only) - gain: art - size: L
-- [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
+- [x] (w55) [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
 - [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
 ## w54-ai-and-rules
@@ -103,3 +103,11 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
 - [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
+
+## w55-controller
+- [w55-controller] Scripts/HUD.gd, Scripts/PadControls.gd: Hold, Invite (party), Hurry and Auto battle have no pad button (all 14 are used); a modifier layer (hold LT) or a radial/context menu on A over your own unit would reach them - gain: a pad plays every order - size: M
+- [w55-controller] Scripts/GamutsTower.gd: the walkable hall is click-to-walk only (menus take the pad); a pad cursor/step on the hall's map - gain: the whole game on a pad - size: S
+- [w55-controller] Scripts/Spellbook.gd, SkillSlot.gd: hotbar slots are filled by drag (pad: A twice equips/unequips by auto-slot only); a pad "put it in slot N" pick - gain: choose the slot from a pad - size: M
+- [w55-controller] Scripts/HUD.gd: Help links inside a page (page:/term:) are mouse-only RichText meta; the page list reaches every page - gain: follow a Glossary link from a pad - size: S
+- [w55-controller] Scripts/HUD.gd, PersonaPanel.gd, CharacterSheet.gd: not driven by a pad in a test (focus default only); a headless focus-walk sim over every window - gain: no pad dead ends - size: M
+- [w55-controller] Scripts/Pad.gd: rebinding pad buttons (KeyBinds binds keys only) - gain: remappable pad - size: M
