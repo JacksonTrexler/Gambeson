@@ -211,7 +211,9 @@ func _ready() -> void:
 	pads = PadControls.new()
 	pads.hud = self
 	add_child(pads)
-	Pad.watch(self, _pad_target).changed.connect(func(_on: bool) -> void: _mark())  # the last input is a pad's (or a key's) now: the hints name its buttons
+	Pad.watch(self, _pad_target).changed.connect(func(_on: bool) -> void:
+		_mark()
+		_help_hint())  # the last input is a pad's (or a key's) now: the hints name its buttons
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
@@ -504,7 +506,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	pads.note(e)
-	if help.visible and e is InputEventJoypadButton and _guide_pad(e):
+	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
 		return
 	if spellbook.visible and e is InputEventJoypadButton and _book_pad(e):
@@ -1363,22 +1365,33 @@ func show_guide(page: StringName, back := false) -> void:
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
 		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
+	_help_hint()
 
 
 var _link := -1  # the link of the shown page a pad has marked (Guide.links()), -1 for none
 
 
-# A pad's button in Help: LB and RB step through the page's links (the link is tinted, and the page scrolls to it), A follows the one marked, and the d-pad
-# lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
-func _guide_pad(e: InputEventJoypadButton) -> bool:
-	if not e.pressed or e.is_echo():
+# A button or key in Help: LB and RB (the keys help_link_prev and help_link_next, [ and ]) step through the page's links (the link is tinted, and the page
+# scrolls to it), A (Enter) follows the one marked, and the d-pad lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
+func _guide_pad(e: InputEvent) -> bool:
+	if not e.is_pressed() or e.is_echo():
 		return false
-	if e.is_action(&"prev_unit") or e.is_action(&"next_unit"):
-		return step_link(-1 if e.is_action(&"prev_unit") else 1)
+	var back := e.is_action(&"help_link_prev") or (e is InputEventJoypadButton and e.is_action(&"prev_unit"))  # (Tab and Shift+Tab stay the focus's in Help)
+	var fwd := e.is_action(&"help_link_next") or (e is InputEventJoypadButton and e.is_action(&"next_unit"))
+	if back or fwd:
+		return step_link(-1 if back else 1)
 	if _link >= 0 and e.is_action(&"confirm"):
 		follow_link()
 		return true
 	return false
+
+
+# The Help footer: the keys (or the pad's buttons, once a pad was the last input) that step through the shown page's links; none on a page with no link.
+func _help_hint() -> void:
+	var has := not Guide.links(Guide.text(guide_page)).is_empty()
+	var step := "%s / %s" % [Pad.glyph(&"prev_unit"), Pad.glyph(&"next_unit")] if Pad.active and Pad.glyph(&"next_unit") != "" else "%s / %s" % [Pad.key(&"help_link_prev"), Pad.key(&"help_link_next")]
+	%HelpHint.text = "%s step through the links, %s follows" % [step, Pad.key(&"confirm") if Pad.active else "Enter"]
+	%HelpHint.visible = has
 
 
 # The focus moved (the d-pad into the page list): a marked link is let go.
