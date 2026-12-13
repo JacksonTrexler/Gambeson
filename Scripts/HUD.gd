@@ -1389,9 +1389,27 @@ func end_turn() -> void:
 
 # --- Auto-end: a turn nobody can give another order in ends by itself
 
-# No unit of the player's side can take an order now (all tapped, out of caps, held...): nothing is left to click but End turn.
+# No unit of the player's side can take an order now (all tapped, out of caps, held...) or do anything with the AP it has left (nothing on its
+# bar it can pay for, no step it can walk): nothing is left to click but End turn.
 func nothing_to_order() -> bool:
-	return my_turn() and not battle.interrupter and battle.members(command.faction()).all(func(u: Unit) -> bool: return not command.can_order(u))
+	return my_turn() and not battle.interrupter and battle.members(command.faction()).all(func(u: Unit) -> bool: return not could_spend(u))
+
+
+# Whether u takes an order and has something to spend its AP on: a skill it can pay for, or a step it can walk (a walk that would reach a tile).
+func could_spend(u: Unit) -> bool:
+	if not command.can_order(u):
+		return false
+	for s in u.actives:
+		if command.may_use(u, s) and u.can_afford(s) and not (u.rest_tapped(s) or u.rest_blocks(s)):
+			return true
+	if u.move_left() <= 0.0001:
+		return false
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var c := u.cell + Vector2i(dx, dy)
+			if (dx != 0 or dy != 0) and battle.on_map(c) and not battle.walk(u, c, true).path.is_empty():
+				return true
+	return false
 
 
 # After an order (or as the turn opens, `lead` seconds on, once the turn change has shown), and with the Auto-end setting on, watched (a paced HUD):

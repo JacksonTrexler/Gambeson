@@ -48,6 +48,21 @@ func test_auto_end() -> void:
 	h.free()
 
 
+# AP left is not an order left: a unit with AP it can pay nothing with (no skill on its bar it affords, no step it can walk) is done, as a tapped one is.
+func test_unspendable_ap_is_done() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	h.pace = 0.01
+	tap(v(2))
+	ok(not h.nothing_to_order(), "the leader has its whole turn")
+	v(1).ap = [AP.new(0.05, &"skill")] as Array[AP]  # a crumb only a skill could use: dearer than any skill, no walking
+	ok(not v(1).tapped() and h.command.can_order(v(1)), "it still has AP and takes orders")
+	ok(h.nothing_to_order(), "but nothing to spend it on: the turn is as good as over")
+	v(1).ap = [AP.new(5.0, &"move")] as Array[AP]
+	ok(not h.nothing_to_order(), "AP that walks is still something to do")
+	h.free()
+
+
 func test_idle_units_do_not_wait() -> void:
 	var icor: Unit = b.get_node("Units/Icor")  # not of v(3)'s kind: kin never wait on one another anyway (AI.kin())
 	stage(nemes, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 2), icor: Vector2i(8, 3)})
