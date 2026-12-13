@@ -320,7 +320,8 @@ func lock(u: Unit) -> void:
 
 
 # Allies on the leader's side with no order this turn, those tapped by orders (given all the caps
-# allow) with AP left, and traitors posing in its party: they act on their own as it ends.
+# allow) with AP left, and traitors posing in its party: they act on their own as it ends. With the Settings `allies_together` on, naming the batch
+# opens its window (Battle.together): a fall inside it keeps its tile till the turn ends, so no ally's kill opens a path for the next.
 func idle() -> Array[Unit]:
 	var out: Array[Unit] = []
 	for u in battle.members(leader.faction) + party.filter(func(x: Unit): return x.faction != leader.faction and x.is_alive()):
