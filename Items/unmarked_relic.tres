@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+[ext_resource type="Script" path="res://Scripts/Mystery.gd" id="2_mystery"]
+
+[sub_resource type="Resource" id="Mystery_1"]
+script = ExtResource("2_mystery")
+text = "A bone, wrapped in cloth that was once a banner."
+
+[sub_resource type="Resource" id="Mystery_2"]
+script = ExtResource("2_mystery")
+text = "The banner was a general's, and he was not buried with it."
+level = 2
+
+[sub_resource type="Resource" id="Mystery_3"]
+script = ExtResource("2_mystery")
+text = "What the relic keeps is the last order he gave."
+level = 3
+
+[resource]
+script = ExtResource("1_item")
+name = "Unmarked Relic ??"
+slot = "trinket"
+tags = Array[StringName]([&"magical"])
+rarity = "epic"
+mysteries = Array[ExtResource("2_mystery")]([SubResource("Mystery_1"), SubResource("Mystery_2"), SubResource("Mystery_3")])

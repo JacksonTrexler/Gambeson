@@ -79,7 +79,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-defaults] Scripts/AI.gd, Social.gd: F238 scale craven_hp and the fear reach with unease; F239 reserve-aware AI strike scoring and an Energy loss band - gain: AI fidelity - size: M
 - [x] (w54) [w53-defaults] Scenes, Scripts/AI.gd: F260 a Garbulon priest unit (name ??) and an AI plan for Dread - gain: Garbulon in play - size: M
 - [w53-defaults] Util/nightly.py: F261 a step that sweeps skill scaling by rank and investment and proposes knob changes in `summary.md` (report only) - gain: automatic tuning leads - size: M
-- [w53-defaults] Items, UnitCard: F264 author a few items with `mysteries` and show "???" for unknown ones - gain: Identify has something to do - size: M
+- [x] (w55) [w53-defaults] Items, UnitCard: F264 author a few items with `mysteries` and show "???" for unknown ones - gain: Identify has something to do - size: M
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F267 apply the streamline lean readings (drop the "SKILLS" header, the turn bullet, placeholder abbreviations, the repeated unit name in the moving-through note) - gain: less redundant text - size: S
 - [w53-defaults] Scripts/Unit.gd `look`, Dolls: F267 wire the doll into `Unit.look` so players compose units live - gain: sprite composition - size: L
 - [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
