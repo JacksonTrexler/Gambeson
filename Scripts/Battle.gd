@@ -1230,12 +1230,25 @@ func members(side: Variant) -> Array[Unit]:
 # The units within r tiles of `cell`, in units.values() order (dead ones too: put is_alive() in `where`, an optional Callable(Unit)
 # -> bool). Distance is Command.tiles' rounded tiles, or with `exact` the straight line (<= r), the two rules the loops it replaced
 # used. "Who is near here" goes through this, not a fresh loop (members() keeps its own pool: it adds riders inside a vehicle).
-func units_in(cell: Vector2i, r: float, where: Callable = Callable(), exact := false) -> Array[Unit]:
+# `riders`: those sharing a unit's tile (inside: a stack's riders) count too, each after the one it rides: an area covers the whole stack (F230).
+func units_in(cell: Vector2i, r: float, where: Callable = Callable(), exact := false, riders := false) -> Array[Unit]:
 	var out: Array[Unit] = []
-	for o: Unit in units.values():
+	for o: Unit in with_riders(units.values()) if riders else units.values():
 		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= r + 0.0001 if exact else Command.tiles(o.cell, cell) <= r
 		if near and (where.is_null() or where.call(o)):
 			out.append(o)
+	return out
+
+
+# `pool` with the units sharing a tile with one of it (inside: a stack's riders, in the order they joined) after it, so an area skill's blow reaches
+# the whole stack, not only the top one that takes a single blow (F230).
+func with_riders(pool: Array) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in pool:
+		out.append(o)
+		for m: Unit in inside.keys():
+			if m.cell == o.cell and m != o and m not in pool:
+				out.append(m)
 	return out
 
 
@@ -3786,9 +3799,7 @@ func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
 	var blasting := cast_of(caster, skill, null, r, skill.hostile)
 	var danger: Array[Vector2i] = []
 	danger.assign(cells_near(c, blast).filter(func(at: Vector2i): return Vector2(at).distance_to(Vector2(c)) <= blast + 0.0001))
-	for o: Unit in units.values():
-		if o == caster or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(c)) > blast + 0.0001:
-			continue
+	for o: Unit in units_in(c, blast, func(o: Unit): return o != caster and o.is_alive(), true, true):
 		area_blow(blasting, o, func(w: Unit, share: float):
 			var power := maxi(t.power + roll(t.dice) * (ri if skill.dice_per_rank else 1) + (m.stat(caster.mod(t.stat, tags), &"stat_impact") if t.stat else 0) + int(requirement(caster, skill, w, r)[1]), 1) if t else 0
 			var was := w.hp

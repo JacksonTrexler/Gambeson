@@ -73,7 +73,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-defaults] Scripts/HUD.gd, Battle.gd `prepare`: F180 a button on the unit card while rest-eligible to spend prep uses - gain: prep uses reachable - size: M
 - [w53-defaults] Skills, loot tables, UnitCard: F227 give Bond to some Tamer and Ranger skills and rare drops, and show its rank on the card - gain: Bond matters - size: M
 - [w53-defaults] Scripts/HUD.gd: F228 show the place in the stash and an in-battle Read button for charts - gain: discovery reachable - size: M
-- [w53-defaults] Scripts/Battle.gd: F230 area skills hit every rider in a battlestack and the HUD shows a stack's height - gain: stack reads right - size: M
+- [x] (w54) [w53-defaults] Scripts/Battle.gd: F230 area skills hit every rider in a battlestack and the HUD shows a stack's height - gain: stack reads right - size: M
 - [w53-defaults] Scripts/AI.gd, Battle.gd: F233 per-job snapshot so whole leader plans can run in parallel (the thread spike was 3.5x slower) - gain: AI turn time under the 200 ms budget; also the F213 Olent Brute `_retreat` 4.9 s turn - size: L
 - [x] (w54) [w53-defaults] Scripts/AI.gd: F234 allies avoid a known illusion tile in pathing - gain: sensible AI - size: S
 - [x] (w54) [w53-defaults] Scripts/AI.gd, Social.gd: F238 scale craven_hp and the fear reach with unease; F239 reserve-aware AI strike scoring and an Energy loss band - gain: AI fidelity - size: M
@@ -92,3 +92,4 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
+- [w54-ai-and-rules] Scripts/HUD.gd: F230 the HUD half, show a stack's height (the Battle half is built: area skills hit every rider) - gain: stack reads right - size: S

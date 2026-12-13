@@ -15,6 +15,8 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 
 3. F238/F239: AnxietyTuning.craven_hp_per_unease 0.05 and fear_reach_per_unease 0.1 (Anxiety.craven_hp / fear_reach, used in AI._herded and _flee); AiTuning.reserve_worth 0.25 and reserve_unread 0.5, AI.score adds `_reserve_worth` of foresee().taken (mid of the loss band, bounded by the Energy it reads, unread: reserve_unread of max). Tests: anxiety_test.test_craven_reach_grows, ai_tactics_test.test_true_colors (+3 checks), books_test.test_hungry (+1). Mutations on both fail.
 
+4. F230 Battle half: Battle.with_riders(pool) (a unit's `inside` riders on its tile follow it); units_in(..., riders) used by Blast.blow and the charged blast (Battle), with_riders in cone.gd's two loops. Test battlestack_test.test_area_hits_every_rider (mutation: riders off -> [0, 8, 8] fails). HUD stack height is U's (backlog).
+
 ## Calls (F234)
 - Reading: the status quo was a flat 1-tile dread (the composed tile's `detrimental`) for EVERY reader, even the caster's side that sees through it. Now what a walker avoids follows what still bites it: "allies who know" (immune) cross it free, unmasked ones avoid it at half the damage, fooled at all of it. Card said "allies avoid"; the card's own reading kept for unmasked/fooled, immune no longer detour. known_share 0.5 a guess (knob).
 
@@ -22,4 +24,4 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 - F239: only the AI half built. The HUD's Energy bar loss band is HUD.gd (track U): foresee().taken {lo,hi} is the data; backlog line added. The AI's "band" = the middle of lo..hi.
 
 ## Next
-4 F230, 5 F268, 6 F260, 7 flow_watch sim.
+5 F268, 6 F260, 7 flow_watch sim.

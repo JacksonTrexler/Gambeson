@@ -36,6 +36,29 @@ func test_top_takes_blows() -> void:
 	tune.pop_chance = was
 
 
+# F230: an area skill (Fireball's blast, a cone) covers the whole stack, riders too; only a single blow stops at the top.
+func test_area_hits_every_rider() -> void:
+	var fireball: Skill = load("res://Skills/fireball.tres")
+	var tune := StackTuning.current()
+	var was := tune.pop_chance
+	tune.pop_chance = 0.0
+	stage(lancin, {v(1): Vector2i(3, 4), v(2): Vector2i(1, 1)})
+	var caster := v(1)
+	caster.intelligence = 40
+	caster.learned.append(slot(fireball, 3))
+	caster.sync_bar()
+	var s := pile(Vector2i(6, 4), 3)
+	var cell := Vector2i(6, 4)
+	ok(b.units_in(cell, 0.0, Callable(), true).size() == 1 and b.units_in(cell, 0.0, Callable(), true, true).size() == 3, "units_in lists a stack's riders only when asked")
+	var tries := 0
+	while tries < 8 and s.all(func(u: Unit) -> bool: return u.hp == u.max_hp):
+		caster.refresh()
+		b.cast_at(caster, fireball, cell)
+		tries += 1
+	ok(s.all(func(u: Unit) -> bool: return u.hp < u.max_hp), "a blast on the stack hurts the top book and each rider (%s)" % [s.map(func(u: Unit): return u.hp)])
+	tune.pop_chance = was
+
+
 func test_pop_to_smaller_stack() -> void:
 	stage(lancin, {v(1): Vector2i(5, 4)})
 	var tune := StackTuning.current()
