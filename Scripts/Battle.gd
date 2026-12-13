@@ -2409,6 +2409,34 @@ func queued_cause() -> Dictionary:
 	return _interrupts[0][6] if not _interrupts.is_empty() else {}
 
 
+# Allies resolving their orders together (F269; Settings `allies_together`, off by default): the allies' turn-end batch (Command.idle()) is one
+# window in which a fall changes nothing for the rest of it. Each fallen unit is out of the fight (is_alive() false: no one aims at it) but keeps its
+# tile, so no ally's kill opens a path or a flank for the next one to walk, whichever order they go in; the fall itself (_on_died(): its tile freed,
+# loot, XP, a side lost) comes as the window closes, at the turn's end or together_end().
+var together := false
+var _fallen_together: Array[Unit] = []
+
+
+static func allies_together() -> bool:
+	return Prefs.get_pref("allies_together", false)
+
+
+func together_begin() -> void:
+	together = true
+
+
+# The window closes: each unit that fell in it falls now, in the order it did (one that was got back up meanwhile does not).
+func together_end() -> void:
+	if not together:
+		return
+	together = false
+	var fallen := _fallen_together.duplicate()
+	_fallen_together.clear()
+	for u: Unit in fallen:
+		if is_instance_valid(u) and not u.is_alive():
+			_on_died(u)
+
+
 var _once := {}  # [unit, key] -> the turns_begun it last did that (once_a_turn())
 
 
@@ -5777,6 +5805,7 @@ func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 func end_turn() -> void:
 	if phase != Phase.TURNS:
 		return
+	together_end()
 	if interrupter:
 		end_interrupt()  # an interrupt still open passes as the turn ends
 	looks_done()
@@ -8044,6 +8073,9 @@ func _drops(u: Unit) -> Array[Item]:
 
 
 func _on_died(u: Unit) -> void:
+	if together and u not in _fallen_together:
+		_fallen_together.append(u)  # it fell inside a together window: it still holds its tile till every ally has resolved (together_end())
+		return
 	if inside.has(u):
 		inside.erase(u)
 	elif unit_at(u.cell) == u:

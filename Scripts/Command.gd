@@ -326,6 +326,8 @@ func idle() -> Array[Unit]:
 	for u in battle.members(leader.faction) + party.filter(func(x: Unit): return x.faction != leader.faction and x.is_alive()):
 		if u != leader and ((autoed(u) and u not in locked) or u not in ordered or (u not in locked and not under_caps(u)) or u.disturbed()):  # Disturbed: on its own, ordered or not
 			out.append(u)
+	if not out.is_empty() and Battle.allies_together():
+		battle.together_begin()  # they resolve together (Battle.together): the batch this names is the window, closed by the turn's end
 	return out
 
 
