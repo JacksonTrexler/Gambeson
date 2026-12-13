@@ -2415,14 +2415,16 @@ func queued_cause() -> Dictionary:
 # loot, XP, a side lost) comes as the window closes, at the turn's end or together_end().
 var together := false
 var _fallen_together: Array[Unit] = []
+var plans: Dictionary[Unit, Unit] = {}  # each unit of the window's batch -> the foe it aimed at before any blow landed (AI.plan()); AI.act() takes its own as it resolves
 
 
 static func allies_together() -> bool:
 	return Prefs.get_pref("allies_together", false)
 
 
-func together_begin() -> void:
+func together_begin(batch: Array[Unit] = []) -> void:
 	together = true
+	plans = AI.plan(self, batch)  # they all aim from the board as it is now
 
 
 # The window closes: each unit that fell in it falls now, in the order it did (one that was got back up meanwhile does not).
@@ -2430,6 +2432,7 @@ func together_end() -> void:
 	if not together:
 		return
 	together = false
+	plans.clear()
 	var fallen := _fallen_together.duplicate()
 	_fallen_together.clear()
 	for u: Unit in fallen:

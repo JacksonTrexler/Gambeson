@@ -125,6 +125,9 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 	if not u.is_alive() or u.stopped():
 		return log
 	var herd := {}
+	if b.plans.has(u):  # the allies act together (plan()): the foe it aimed at before any blow landed, held while it lives
+		u.set_meta(&"fixed_aim", b.plans[u])
+		b.plans.erase(u)
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
 	u.remove_meta(&"heroics")
 	u.set_meta(&"plan_began", Time.get_ticks_msec())  # its planning budget runs from here (_out_of_time())
@@ -140,6 +143,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 	else:
 		_full(b, u, posture, log)
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
+	u.remove_meta(&"fixed_aim")
 	return log
 
 
@@ -616,6 +620,46 @@ static func _group_aim(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Uni
 	Unit.end_read()
 	cache.aims[k] = aim
 	return aim
+
+
+# PLAN, then RESOLVE (the allies acting together, Battle.together; F269, w58): before any of `units` acts, each is asked, against the one
+# board nothing has yet changed, whom it would go for: what it would strike from where it stands, else the foe it would walk at
+# (_best_target()). A unit that runs with the one before it in the order (kin(): a pack, a keeper and its pet, a kind) goes for that one's
+# aim as well when it can strike it from where it stands, or has no strike of its own to weigh it against: a pack's blows (Pack Hunt) and
+# a keeper's with its pet's land on one foe. Nothing is cast, moved or remembered. The result is held in Battle.plans, and act() takes
+# each unit's own as it resolves, in the order given (HUD._act_alone(): in_groups(), the Disturbed last): its blows and its walk (_pick(),
+# _best_target()) are of that foe while it lives; once it has fallen (ally 1's blow), the unit chooses afresh among what is in reach, as it
+# always does, so a blow that merely wounds it, or opens a better target, changes no one's pick. A unit that is out of step (_in_step(),
+# calm, herded: a turn that is not a self-directed hunt) is not planned.
+static func plan(b: Battle, units: Array[Unit]) -> Dictionary[Unit, Unit]:
+	var out: Dictionary[Unit, Unit] = {}
+	var ordered := Command.cognizant_first(in_groups(units))
+	var lead: Unit = null  # the aim the run of kin it stands in is going for
+	var last: Unit = null
+	for u: Unit in ordered:
+		if not u.is_alive() or u.stopped() or not _in_step(b, u):
+			continue
+		var reads := _reads(b, u)
+		var mine := _pick(b, u, reads)
+		var aim: Unit = null
+		if last != null and lead != null and kin(last, u) and lead.is_alive() and reads.has(lead) and _foe(u, reads[lead]) \
+				and (mine.is_empty() or not _pick(b, u, reads, false, 0.0, lead).is_empty()):
+			aim = lead
+		else:
+			aim = mine[1] if not mine.is_empty() else _best_target(u, reads)
+			lead = aim if last == null or not kin(last, u) else lead
+		last = u
+		if aim != null:
+			out[u] = aim
+	return out
+
+
+# The foe u is to go for whatever else turns up (plan()), if it is still one it can make out and fight.
+static func _fixed(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
+	var t: Variant = u.get_meta(&"fixed_aim", null)
+	if t != null and is_instance_valid(t) and t.is_alive() and reads.has(t) and _foe(u, reads[t]):
+		return t
+	return null
 
 
 # Whether a and o are kin: one group's, or one herd's (_kind()), a pack's (_pack(): they bear a pack tag), or a keeper's and its
@@ -1769,13 +1813,28 @@ static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 # beloved are spared only while there are other foes to fight. attacks_only: skip dual skills (Sing).
 # least: only a strike worth more than this (a traitor keeping its cover: a kill).
 static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], attacks_only := false, least := 0.0) -> bool:
+	var best := _pick(b, u, reads, attacks_only, least, _fixed(u, reads))  # (a foe it aimed at before the blows began, when the allies act together: plan())
+	if best.is_empty():
+		return false
+	var was: Read = reads[best[1]]
+	if not b.cast(u, best[0], best[1]):
+		return false
+	log.append("%s uses %s on %s -> %d" % [u.name, best[0].name, best[1].name, best[1].hp])
+	_notable(b, u, best[1], was, best[0])
+	u.set_meta(&"aim", best[1])  # what it went after: its followers' aim (_drill())
+	reads[best[1]] = b.read(u, best[1])
+	return true
+
+
+# The best [skill, foe] u could use now (nothing cast, nothing changed), or []. `only`: of that foe alone.
+static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_only := false, least := 0.0, only: Unit = null) -> Array:
 	var best := []
 	var best_score := least
 	var spared := []
 	Unit.begin_read()  # weighing only, nothing changes until it casts: each unit's effects are found once (Unit._effects())
 	var foes: Array[Unit] = []  # (found once, not for every skill)
 	for t: Unit in reads:
-		if _foe(u, reads[t]) and t.is_alive():
+		if _foe(u, reads[t]) and t.is_alive() and (only == null or t == only):
 			foes.append(t)
 	for s: Skill in u.foe_actives().filter(func(x: Skill): return not (attacks_only and x.dual)):
 		for t: Unit in foes:
@@ -1807,16 +1866,7 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 			func(t: Unit): return not t.is_alive() or not _foe(u, reads[t]) or _hate(reads[t]) > 0.0):
 		best = spared
 	Unit.end_read()
-	if best.is_empty():
-		return false
-	var was: Read = reads[best[1]]
-	if not b.cast(u, best[0], best[1]):
-		return false
-	log.append("%s uses %s on %s -> %d" % [u.name, best[0].name, best[1].name, best[1].hp])
-	_notable(b, u, best[1], was, best[0])
-	u.set_meta(&"aim", best[1])  # what it went after: its followers' aim (_drill())
-	reads[best[1]] = b.read(u, best[1])
-	return true
+	return best
 
 
 # Restless Dead ?? (Unit.restless()): the nearest living unit it sees (a foe to it: Read.dead_eye), in tiles, its
@@ -2757,6 +2807,9 @@ static func _keep_up(b: Battle, u: Unit, log: Array[String]) -> void:
 # The foe to go after: the nearest, the hated last - and by its strategy, the strongest (or weakest) it
 # reads, a level against STRONG tiles.
 static func _best_target(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
+	var fixed := _fixed(u, reads)  # (plan(): the one it aimed at before the blows began)
+	if fixed != null:
+		return fixed
 	Unit.begin_read()  # weighing only (see _steady())
 	var out := _targeting(u, reads)
 	Unit.end_read()
