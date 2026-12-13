@@ -19,3 +19,15 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w50-ui-audit] Scripts/HUD.gd, Scripts/SkillTree.gd, Scenes/UI/hud.tscn: no controller actions or focus order, the board is mouse/hotkey only - gain: controller play, Steam Deck - size: L
 - [w50-ui-audit] Scripts/HUD.gd tooltips (28 sites): facts that live only in hover tips - gain: streamline rule, touch screens - size: M
 - [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
+
+## w51-pack-and-compose
+- [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/chant (Unit.gd): chant_up / chant_gains / `&"warlock"` literal -> a generic primed-boost status - gain: any waiting skill primes any tagged skill - size: M
+- [w51-pack-and-compose] Scripts/Battle.gd `_smite()`: per-god `match` -> a smite hook on each God resource - gain: a god adds no Battle code - size: M
+- [w51-pack-and-compose] Scripts/Unit.gd, HUD.gd:4562: fury_acts -> Unit.tally - gain: one bespoke counter fewer - size: S
+- [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/pack_hunt.gd: the HUNTED once-a-side-turn meta -> `Battle.once_a_turn(u, key)` for the next follow-up cause - gain: reuse - size: S
+- [w51-pack-and-compose] Scripts/*.gd: 38 more `"" if n == 1 else "s"` -> Prep.s(n) - gain: one plural rule - size: S
+- [w51-pack-and-compose] Behaviours/{danger_zone,hazard,projection,slam_jam,request,theseus}.gd: the describe() bridge kept because their parent has its own describe() - gain: -12 lines - size: S
+- [w51-pack-and-compose] Scenes/wolf_alpha.tscn, wolf_pup.tscn, ranger_wolf.tscn: placeholder Wolf.png for all three; a larger alpha and a smaller pup sprite - gain: art - size: S
+- [w51-pack-and-compose] Behaviours/pack_hunt.gd: a pack's followers could pick their own best foe-adjacent tile (flank) rather than the nearest open one - gain: tactical flavour - size: S
+- [w51-pack-and-compose] Scripts/HUD.gd: the close-in walk is announced by Battle.traveled only; a one-line "follows" beat for the free step - gain: readable pack turn (rides the grouped-beat item) - size: S
+
