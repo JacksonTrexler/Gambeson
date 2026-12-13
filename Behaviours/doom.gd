@@ -30,12 +30,7 @@ static func save_opts(c: Cast) -> Dictionary:
 # Every living unit it reaches (the caster too), nearest first.
 static func reached(c: Cast) -> Array[Unit]:
 	var r := c.impact_rank()
-	var out: Array[Unit] = []
-	for o: Unit in c.battle.units.values():
-		if o.is_alive() and unease(r, Command.tiles(o.cell, c.caster.cell)) > 0.0:
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return out
+	return Command.nearest_first(c.battle.units.values().filter(func(o: Unit): return o.is_alive() and unease(r, Command.tiles(o.cell, c.caster.cell)) > 0.0), c.caster.cell)
 
 
 func apply(c: Cast) -> void:

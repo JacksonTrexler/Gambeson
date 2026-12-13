@@ -14,12 +14,7 @@ const ROUTED_TINT := Color(0.62, 0.12, 0.5)  # dark magenta, collapsing (not the
 
 # The foes the caster can see, nearest first, up to its rank in range.
 static func nearest(b: Battle, caster: Unit, n: int) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in b.units.values():
-		if o.is_alive() and not Faction.friends(o.faction, caster.faction) and b.read(caster, o).located():
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, caster.cell) < Command.tiles(y.cell, caster.cell))
-	return out.slice(0, n)
+	return Command.nearest_first(b.foes_seen(caster), caster.cell).slice(0, n)
 
 
 # The foes it marks toward: those its caster picked that it can still see (up to rank), else the nearest.

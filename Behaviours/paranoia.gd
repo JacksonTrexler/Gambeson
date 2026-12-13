@@ -18,12 +18,7 @@ static func others(c: Cast) -> Array[Unit]:
 			out.append(o)
 	if not out.is_empty() or n <= 0:
 		return out
-	var near: Array[Unit] = []
-	for o: Unit in b.units.values():
-		if o != c.target and _fits(b, c, o):
-			near.append(o)
-	near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return near.slice(0, n)
+	return Command.nearest_first(b.units.values().filter(func(o: Unit): return o != c.target and _fits(b, c, o)), c.caster.cell).slice(0, n)
 
 
 static func _fits(b: Battle, c: Cast, o: Unit) -> bool:

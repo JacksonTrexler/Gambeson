@@ -47,6 +47,14 @@ static func tiles(a: Vector2i, b: Vector2i) -> int:
 	return roundi(Vector2(a).distance_to(Vector2(b)))
 
 
+# `units` nearest `from` first, in tiles (a copy; "the n nearest" is nearest_first(...).slice(0, n)).
+static func nearest_first(units: Array, from: Vector2i) -> Array[Unit]:
+	var out: Array[Unit] = []
+	out.assign(units)
+	out.sort_custom(func(x: Unit, y: Unit): return tiles(x.cell, from) < tiles(y.cell, from))
+	return out
+
+
 func faction() -> Faction:
 	return leader.faction
 

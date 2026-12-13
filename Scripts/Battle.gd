@@ -1204,6 +1204,15 @@ func dexterity(side: Variant) -> int:
 	return sum
 
 
+# The living foes of u that it makes out (read(): located): the pool a "nearest foes it sees" skill picks from.
+func foes_seen(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in units.values():
+		if o.is_alive() and not Faction.friends(o.faction, u.faction) and read(u, o).located():
+			out.append(o)
+	return out
+
+
 # Living units on a side.
 func members(side: Variant) -> Array[Unit]:
 	var pool: Array = []
@@ -2277,8 +2286,7 @@ func reactors(subject: Unit, by: Unit = null) -> Array[Unit]:
 	for o: Unit in units.values():
 		if o != subject and o != by and o.is_alive() and o not in rest:
 			rest.append(o)
-	var at := subject.cell
-	rest.sort_custom(func(a: Unit, b: Unit): return Command.tiles(a.cell, at) < Command.tiles(b.cell, at))
+	rest = Command.nearest_first(rest, subject.cell)
 	var out: Array[Unit] = []
 	for o in [by, subject]:
 		if o and (o.is_alive() or o == subject) and o not in out:
@@ -3167,11 +3175,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 		&"ramut":
 			hastened[u.faction] = hastened.get(u.faction, 0) + r
 		&"eros":
-			var near: Array[Unit] = []
-			for o: Unit in units.values():
-				if o != u and o.is_alive() and o.suspects(u) > 0 and Command.tiles(o.cell, u.cell) <= r and not o.asleep() and read(o, u).located():
-					near.append(o)
-			near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
+			var near := Command.nearest_first(units.values().filter(func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and Command.tiles(o.cell, u.cell) <= r and not o.asleep() and read(o, u).located()), u.cell)
 			for o: Unit in near.slice(0, r):
 				suspect(o, u, -1)
 		&"sol":
@@ -3182,8 +3186,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 			zones.assign(zones.filter(func(x: Zone): return not x.levels.is_empty()))
 		&"urlo":
 			var left := r
-			var near := members(u.faction).filter(func(o: Unit): return Command.tiles(o.cell, u.cell) <= r)
-			near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
+			var near := Command.nearest_first(members(u.faction).filter(func(o: Unit): return Command.tiles(o.cell, u.cell) <= r), u.cell)
 			for o: Unit in near:
 				left -= o.enchant(left)
 		&"luun":

@@ -33,12 +33,10 @@ static func _mate(c: Cast, o: Unit) -> bool:
 
 # The n nearest allies (mates) or foes it makes out.
 static func _nearest(c: Cast, n: int, mates: bool) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in c.battle.units.values():
-		if (_mate(c, o) if mates else (o.is_alive() and not Faction.friends(o.faction, c.caster.faction))) and c.battle.read(c.caster, o).located():
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return out.slice(0, n)
+	var pool: Array[Unit] = c.battle.foes_seen(c.caster)
+	if mates:
+		pool = c.battle.units.values().filter(func(o: Unit): return _mate(c, o) and c.battle.read(c.caster, o).located())
+	return Command.nearest_first(pool, c.caster.cell).slice(0, n)
 
 
 func picks(c: Cast) -> int:

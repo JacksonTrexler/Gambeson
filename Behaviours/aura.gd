@@ -17,8 +17,7 @@ func apply(c: Cast) -> void:
 	var caster := c.caster
 	var r := c.rank
 	var rr := c.range_rank()
-	var near: Array = b.units.values().filter(func(o: Unit): return o.is_alive() and Faction.friends(o.faction, caster.faction) and Command.tiles(o.cell, caster.cell) <= rr)
-	near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, caster.cell) < Command.tiles(y.cell, caster.cell))
+	var near := Command.nearest_first(b.units.values().filter(func(o: Unit): return o.is_alive() and Faction.friends(o.faction, caster.faction) and Command.tiles(o.cell, caster.cell) <= rr), caster.cell)
 	var share := 1.0
 	if splits and r >= 5:
 		near = near.slice(0, rr)
