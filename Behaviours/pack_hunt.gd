@@ -47,8 +47,11 @@ func forecasting(b: Battle, holder: Unit, rank: int, f: Forecast) -> void:
 		return
 	var more := 0.0
 	for o in followers(b, holder, rank, f.target):
-		var s := b.free_strike(o, f.target, PackTuning.current().close_in)
-		more += float(Battle.damage_range(o, s, f.target, b).get("avg", 0.0)) * b.prediction.hit(holder, o, s, f.target, b)
+		var tune := PackTuning.current()
+		var s := b.free_strike(o, f.target, tune.close_in)
+		var walk := b.closing(o, s, f.target, tune.close_in, tune.flank)  # it strikes from the tile close_in() will walk it to: a rear attack's edge counts
+		more += float(b.standing_at(o, walk.back() if not walk.is_empty() else o.cell, func() -> float:
+			return float(Battle.damage_range(o, s, f.target, b).get("avg", 0.0)) * b.prediction.hit(holder, o, s, f.target, b)))
 	if more > 0.0:
 		f.worth = (f.worth if f.worth >= 0.0 else f.landings()) + (1.0 - f.spread()[0]) * more  # (only if one of its rolls lands)
 

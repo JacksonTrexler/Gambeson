@@ -5724,11 +5724,16 @@ func beyond_sight(c: Vector2i, eyes: Array[Unit]) -> bool:
 
 # Whether none of `eyes` would make u out were it standing on c (read(): located or not).
 func unseen_at(u: Unit, c: Vector2i, eyes: Array[Unit]) -> bool:
+	return not standing_at(u, c, func(): return eyes.any(func(o: Unit): return o != u and read(o, u).located()))
+
+
+# What `read` gives with u standing on c (its cell only, no move: nothing is triggered or paid): a forecast from a tile it has yet to walk to.
+func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 	var was := u.cell
 	u.cell = c
-	var seen := eyes.any(func(o: Unit): return o != u and read(o, u).located())
+	var out: Variant = read.call()
 	u.cell = was
-	return not seen
+	return out
 
 
 # The turn passes. A channel held since an earlier turn holds through this one only if its unit met
