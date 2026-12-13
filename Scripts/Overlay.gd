@@ -452,9 +452,10 @@ func draw_top() -> void:
 		var t: Unit = hud.hurt.unit
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
-		var bands := taken_bands()
-		for i in bands.size():  # the sure part, then what more it might take: one band on the Energy bar, no text
-			top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
+		for key: Variant in hud.taken_split(t):  # the sure part, then what more it might take: one band on each bar it draws on (Energy, reserves), no text
+			var bands := taken_bands(key)
+			for i in bands.size():
+				top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
 	_guess_counter()
 	_lives()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
@@ -566,24 +567,24 @@ func _pips(u: Unit) -> void:
 		row += 1
 
 
-# The loss band a hovered siphon (HUD.hurt.taken, from Battle.foresee) lays on its target's Energy bar, off the bar's end: the part it takes for sure
-# (0 to lo), then the part it might (lo to hi), as rects in the overlay's space; [] when none shows.
-func taken_bands() -> Array[Rect2]:
+# The loss band a hovered siphon (HUD.hurt.taken, from Battle.foresee) lays on one of its target's bars (`key`: &"energy", or a Reserve it holds), off the
+# bar's end: the part it takes for sure (HUD.taken_split()'s x), then the part it might (up to y), as rects in the overlay's space; [] when none shows.
+func taken_bands(key: Variant = &"energy") -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if not hud or hud.hurt.is_empty() or not hud.hurt.has("taken"):
 		return out
 	var t: Unit = hud.hurt.unit
-	var bar := t.energy_bar
-	if not bar.visible or bar.max_value <= 0.0:
+	var bar := _bar_for(t, key)
+	var span: Vector2 = hud.taken_split(t).get(key, Vector2.ZERO)
+	if not bar or not bar.visible or bar.max_value <= 0.0 or span.y <= 0.0:
 		return out
-	var taken: Dictionary = hud.hurt.taken
 	var at := t.position + bar.position
 	var w := bar.size.x / bar.max_value
 	var end := bar.value * w
-	for span: Vector2 in [Vector2(0.0, taken.lo), Vector2(taken.lo, taken.hi)]:
-		if span.y > span.x:
-			var from := clampf(end - span.y * w, 0.0, bar.size.x)
-			var to := clampf(end - span.x * w, 0.0, bar.size.x)
+	for s: Vector2 in [Vector2(0.0, span.x), Vector2(span.x, span.y)]:
+		if s.y > s.x:
+			var from := clampf(end - s.y * w, 0.0, bar.size.x)
+			var to := clampf(end - s.x * w, 0.0, bar.size.x)
 			out.append(Rect2(at.x + from, at.y, to - from, bar.size.y))
 	return out
 

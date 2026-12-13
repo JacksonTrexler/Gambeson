@@ -2192,10 +2192,31 @@ func _hurt(it: Dictionary) -> Dictionary:
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
 	if more.has("taken"):
-		span.taken = more.taken  # {lo, hi} off its Energy (F239): Overlay.taken_bands() draws it on the Energy bar
+		span.taken = more.taken  # {lo, hi, siphon} off its Energy and reserves (F239): taken_split() says which pool, Overlay.taken_bands() and the unit card draw it
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
+
+
+# What the hovered siphon (hurt.taken) would take off each of t's pools, by where Unit.siphon() takes it: Overcharge first (no bar), then
+# Unit.siphon_order() (a drain, `energy` alone, takes Energy only): {&"energy" or a Reserve: Vector2(sure, most)} - the sure part and the
+# most it might take, as Overlay's bands on the map bar and the unit card's row both read it. {} when the hover is no siphon on t.
+func taken_split(t: Unit) -> Dictionary:
+	var out := {}
+	if hurt.is_empty() or hurt.unit != t or not hurt.has("taken"):
+		return out
+	var left := Vector2(hurt.taken.lo, hurt.taken.hi)
+	if hurt.taken.get("siphon", true):
+		left = (left - Vector2.ONE * float(t.overcharge)).max(Vector2.ZERO)
+	for fund: Variant in (t.siphon_order() if hurt.taken.get("siphon", true) else [&"energy"]):
+		if left.y <= 0.0:
+			break
+		var held := float(maxi(t.energy, 0) if fund is StringName else maxi(t.store(fund), 0))
+		var off := Vector2(minf(held, left.x), minf(held, left.y))
+		if off.y > 0.0:
+			out[fund] = off
+		left -= off
+	return out
 
 
 # Which side of its target the hovered attack would come from, when that isn't the front: {unit, side}.
@@ -4432,28 +4453,33 @@ func ap_front(u: Unit) -> StringName:
 
 
 func _card_rows(held: Unit) -> Dictionary:
-	if held and held != selected:
-		return _info(held)
-	if not selected:
+	var shown := held if held and held != selected else selected
+	if not shown:
 		return {}
-	var info := _info(selected)
-	if spend.is_empty():
+	var info := _info(shown)
+	var plan := spend if shown == selected else {}
+	var taken := taken_split(shown)  # a hovered siphon aimed at this card's unit: the same bands the map's bars show (Overlay.taken_bands())
+	if plan.is_empty() and taken.is_empty():
 		return info
 	var keys := {"HP": &"hp", "AP": &"ap", "MV": &"move", "EN": &"energy", "PW": &"energy"}
 	for r: Array in info.get("rows", []):
 		var key: Variant = keys.get(r[0])
 		if key == null:
-			for res in selected.held_reserves():
-				if selected.view(res).short() == r[0]:
+			for res in shown.held_reserves():
+				if shown.view(res).short() == r[0]:
 					key = res
-		if key == null or r[2] == null:
+		if key == null:
 			continue
-		if key in spend.get("unsure", []):
+		if key in taken and r.size() == 4:
+			r.append(taken[key])  # (text rows too: a foe's Energy it can't gauge gets the numbers)
+		elif r[2] == null:
+			continue
+		elif key in plan.get("unsure", []):
 			r.append("?")
-		elif spend.get(key, 0.0) > 0.0:
-			r.append(spend[key])
-			if spend.get(&"on_hit", {}).get(key, 0.0) > 0.0:
-				r.append(spend[&"on_hit"][key])  # "on hit: -N"
+		elif plan.get(key, 0.0) > 0.0:
+			r.append(plan[key])
+			if plan.get(&"on_hit", {}).get(key, 0.0) > 0.0:
+				r.append(plan[&"on_hit"][key])  # "on hit: -N"
 	return info
 
 
