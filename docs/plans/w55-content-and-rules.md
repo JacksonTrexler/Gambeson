@@ -8,8 +8,10 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 - 2 (loot): Warded Signet ?? went to alabaster, not astral_princess: items_test.test_loot sums that table's shares to 100 +-1 and a 9th entry rounds to 102.
 - 3: tagged `bond` (hand edit of tags, skill.py has no tag edit): Pet, Heel, Stay (Tamer commands), Wildcaller (Ranger passive); Sic left (an attack order). Friendship Disc (rare, already bond) and Heavy Duty Grooming Kit were in no loot table: both now in alabaster w1 (rarity pull makes the rare one rare). Card display of Bond rank: backlog for U.
 - 4: the Dean (named halfling, meadows) carries Life by the Gavel (a book: compliant, Ramut), hand-edited `pack` line in Scenes/dean.tscn (unit.py has no pack option; bulwarker/scrapper were hand-set the same way). to_dict writes `pack` via Save.item_out, from_dict restores it only if the key is there (an old save keeps the scene's). Test books_test.test_pack_round_trip (mutation: dropping `pack` from to_dict fails it).
+- 5: XP shares reach a stack's riders (they stand in the fight on a tile; under the old `$Units.get_children()` they already did, so no behaviour change) - now `units_in(u.cell, XP_NEAR, where, exact, riders)`. Test battlestack_test.test_riders_share_xp (mutation: riders=false -> 1 paid, fails).
 
 ## Done
+- [x] 5 _share riders
 - [x] 4 NPC book + pack save
 - [x] 3 Bond
 - [x] 2 mysteries items

@@ -107,3 +107,13 @@ func test_stack_name() -> void:
 	ok(b.stack_name(a[0], "Battlestack", 0) == "Thrice Stacked Battlestack", "net 0: %s" % b.stack_name(a[0], "Battlestack", 0))
 	ok(b.stack_name(a[0], "x", -1) == "Thrice Stacked Stack" and b.stack_name(a[0], "x", 1) == "Thrice Stacked Tome" and b.stack_name(a[0], "x", 3) == "Thrice Stacked Book", "the noun follows what is made out")
 	ok(b.stack_name(v(1), "Villager", 3) == "Villager" and b.lives_of(a[0]) == 3, "a unit not stacking keeps its name; a stack's lives are its books")
+
+
+# w55: a unit that falls shares its XP among the foes within XP_NEAR, a stack's riders too (Battle._share() through units_in).
+func test_riders_share_xp() -> void:
+	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(5, 4)})
+	var s := pile(Vector2i(6, 4), 3)
+	var paid: Array[Unit] = []
+	b.gained_xp.connect(func(u: Unit, _n: int, _levels: int, _from: Unit, _saved: bool): paid.append(u))
+	v(2).slay()
+	ok(s.all(func(u: Unit) -> bool: return u in paid), "the top book and both riders are paid (%d paid)" % paid.size())

@@ -8007,14 +8007,10 @@ func rescued(u: Unit, by: Unit) -> void:
 
 # u's worth (Unit.xp_worth()), split in shares: one for each unit standing within XP_NEAR of it - its
 # foes as it falls, its side as it's saved - and two for k (the one who felled or saved it, if any).
-# Each share rounds, at least 1 XP. The player's starter keeps its levels for the next battle
-# (Game.level, Game.xp).
+# Each share rounds, at least 1 XP. The riders of a stack share like anyone else (units_in's `riders`).
+# The player's starter keeps its levels for the next battle (Game.level, Game.xp).
 func _share(u: Unit, k: Unit, saved: bool) -> void:
-	var near: Array[Unit] = []
-	for o: Unit in $Units.get_children():
-		if o != u and o != k and o.is_alive() and Faction.friends(o.faction, u.faction) == saved \
-				and Vector2(o.cell).distance_to(Vector2(u.cell)) <= XP_NEAR + 0.0001:
-			near.append(o)
+	var near := units_in(u.cell, XP_NEAR, func(o: Unit) -> bool: return o != u and o != k and o.is_alive() and Faction.friends(o.faction, u.faction) == saved, true, true)  # a stack's riders are in the fight: they share too
 	var shares := near.size() + (2 if k else 0)
 	if shares == 0:
 		return
