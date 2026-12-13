@@ -211,7 +211,7 @@ func _ready() -> void:
 	pads = PadControls.new()
 	pads.hud = self
 	add_child(pads)
-	Pad.watch(self, _window).changed.connect(func(_on: bool) -> void: _mark())  # the last input is a pad's (or a key's) now: the hints name its buttons
+	Pad.watch(self, _pad_target).changed.connect(func(_on: bool) -> void: _mark())  # the last input is a pad's (or a key's) now: the hints name its buttons
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
@@ -1154,6 +1154,13 @@ func _window() -> Control:
 		if is_instance_valid(w) and w.visible:
 			return w
 	return null
+
+
+# Where a pad's focus goes: the window that's up, else the Party drawer's roster (a read-out beside the card, so no window: the board's own
+# cursor and buttons stay with the pad while it is shut). Its rows take the focus; a press selects that member, as a click does.
+func _pad_target() -> Control:
+	var w := _window()
+	return w if w else (party_panel if party_panel.visible else null)
 
 
 func _panel_open() -> bool:
@@ -4112,13 +4119,14 @@ func _refresh_side() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		order_list.add_child(l)
 	party_title.text = "PARTY  %d/%d  (?)" % [command.party.size(), command.party_size()]
+	var owner := get_viewport().gui_get_focus_owner()
+	var kept := owner.get_index() if owner and owner.get_parent() == roster else -1  # (a pad's focus on a row survives the rebuild)
 	_clear(roster)
 	for u in [command.leader] + command.party:
 		var b := Button.new()
 		b.icon = u.sprite.sprite_frames.get_frame_texture(&"default", 0)
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.y = 14
 		b.disabled = not u.is_alive()
 		var nm := MarqueeLabel.new()  # a long name scrolls instead of clipping
@@ -4145,6 +4153,8 @@ func _refresh_side() -> void:
 		hp.offset_top = -3
 		hp.offset_bottom = -2
 		roster.add_child(b)
+		if kept == b.get_index() and b.is_visible_in_tree() and not b.disabled:
+			b.grab_focus.call_deferred()
 	var help := _party_help()
 	party_title.tooltip_text = help
 	for i in command.party_size() - command.party.size():
