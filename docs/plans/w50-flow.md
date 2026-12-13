@@ -16,3 +16,9 @@ Card: Pack Hunt, Wolves, turn-flow polish, battle flow review (docs/plans/w50-ba
 
 ## Next
 turn flow, battle flow review, abstraction notes.
+
+## Update
+2. `Battle.free_strike()` lifts Opportunist's and Pack Hunt's duplicated "first active hostile, in reach (and payable)" check into one rule (abstraction note: Opportunist now also needs the strike payable, as the aim cast would fail otherwise). reaction_test.test_joins updated: the Echo passive now also hears `struck` (3 moments, not 2).
+3. `AI.kin()`/`in_groups()`: one kin rule via tags (`PackTuning.tags`, `as_one`) in place of "same kind or my pet".
+4. docs/plans/w50-battle-flow.md: ranked friction; the HUD-bound wins are specified and backlogged (docs/plans/duet-backlog.md), not built (HUD is track U's).
+Baseline: 14760 checks, 0 failed (1330 tests) on dc6843a.
