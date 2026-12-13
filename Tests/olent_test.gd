@@ -31,6 +31,20 @@ func test_aloof_until_a_blow() -> void:
 	ok(AI._spill(v(1), b.read(v(1), o)) > 0.0, "and it is a target in an area now")
 
 
+# Battle.can_act: an aloof side that has turned on no one has no turn to show (the HUD skips its band); once it has, it does.
+func test_aloof_side_has_no_turn() -> void:
+	var o := olent_at("olent_knight", Vector2i(5, 3))
+	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(4, 5), v(3): Vector2i(8, 3), o: Vector2i(5, 3)})
+	for u: Unit in b.units.values():
+		u.refresh()
+	ok(not b.can_act(olent) and b.can_act(lancin), "the camp at peace: nothing to show; the others can act")
+	o.bio = Bio.new()
+	o.bio.behaviour = &"brave"
+	b.used.emit(v(1), strike, o, 3)
+	b.used.emit(v(1), strike, o, 3)
+	ok(b.can_act(olent), "turned on someone: its turn is a turn")
+
+
 # A side turns on a faction by temper: two brave (one rung) turn on their own bond, a compliant one (three) follows once half the side
 # has, an opportunist (an individualist) never follows but turns on its own bond like anyone.
 func test_side_splits() -> void:

@@ -1261,7 +1261,22 @@ func with_riders(pool: Array) -> Array[Unit]:
 # Whether a side could do anything this turn: a member that is not stopped or asleep and has AP left or a channel to hold. The HUD
 # skips the band of a side that cannot and auto-ends the player's turn on the same rule.
 func can_act(side: Variant) -> bool:
+	if _at_peace(side):
+		return false
 	return members(side).any(func(u: Unit) -> bool: return not (u.stopped() or u.asleep()) and (u.ap_left() > 0.001 or u.channel != null))
+
+
+# Whether an aloof side (Faction.aloof: the Olent camp) leaves everyone be: it has turned on no one, so its turn does nothing (Read.attitude():
+# ignore) and is not shown. The w60 sweep: an aloof camp took a band every round of the astral_envoy fight and never acted.
+func _at_peace(side: Variant) -> bool:
+	var mine := members(side)
+	if mine.is_empty() or not mine.all(func(u: Unit): return u.faction != null and u.faction.aloof):
+		return false
+	for u: Unit in mine:
+		for t: Unit in units.values():
+			if t.is_alive() and grudge(u, t):
+				return false
+	return true
 
 
 # Coin flips for a still-tied group (a shuffle when more than two).

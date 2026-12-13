@@ -87,6 +87,48 @@ func test_floats_hurry() -> void:
 	h.free()
 
 
+# Floating text over units in a tight column: a burst stacks a line each, its climb bounded by the unit above's bars and own floats, and
+# what doesn't fit goes to a column beside. Rects are the text's (FLOAT_LINE tall) at the start of the climb and at its end.
+func test_floats_keep_clear() -> void:
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(2, 4)})  # v(1) directly above v(3)
+	var h := await hud(v(1))
+	var o: Overlay = h.overlay
+	var rects := func(u: Unit, texts: Array) -> Array:
+		var first: int = o.top.get_child_count()
+		for t: String in texts:
+			o.float_text(u, t, Color.RED)
+		var out := []
+		for i in range(first, o.top.get_child_count()):
+			var l: Label = o.top.get_child(i)
+			var w := ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.SIZE_TITLE).x
+			var r := Rect2(l.position.x + (l.size.x - w) / 2.0, l.position.y, w, Overlay.FLOAT_LINE)
+			var up := float(l.get_meta(&"rise"))
+			out.append([r, Rect2(r.position - Vector2(0, up), r.size), float(l.get_meta(&"wait"))])  # (what waits shows later, apart)
+		return out
+	var low: Array = rects.call(v(3), ["-7", "-8", "-9", "-10", "-11", "-12"])
+	var high: Array = rects.call(v(1), ["Hit!", "-3"])
+	var bars := Rect2(v(1).position + v(1).trim.position, v(1).trim.size)
+	ok(v(1).trim.visible, "the unit above shows its bars")
+	var clear := true
+	var apart := true
+	var all := low + high
+	for i in all.size():
+		for ph in 2:
+			if ph == 0 or all[i] in low:
+				var span: Rect2 = all[i][0].merge(all[i][1])
+				if all[i] in low and span.intersects(bars):
+					clear = false
+			for j in range(i + 1, all.size()):
+				if all[i][2] == all[j][2] and all[i][ph].intersects(all[j][ph]):
+					apart = false
+
+	ok(clear, "a burst over the unit below never climbs over the bars above it")
+	ok(apart, "no two floats showing together overlap, over one unit or across two")
+	ok(low.any(func(r: Array) -> bool: return r[2] > 0.0) and high.all(func(r: Array) -> bool: return r[2] == 0.0), "the burst's overflow waits its turn")
+	ok(low.any(func(r: Array) -> bool: return r[0].position.x + r[0].size.x / 2.0 > v(3).position.x + 8.0), "what does not fit a line goes to a column beside")
+	h.free()
+
+
 func test_near_miss_scale() -> void:
 	var r0 := b.skill_range(v(1), hex, v(2))
 	v(2).afflict(effect("size", 4.0), 9)

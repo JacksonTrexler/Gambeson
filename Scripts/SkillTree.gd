@@ -291,7 +291,22 @@ static func opens(t: SkillTab) -> String:
 	return "Opens the %s tab: %s" % [t.title(), ", ".join(names)]
 
 
+# The tree takes the height the window has left after its heading, tabs, the pick's details and the foot, so what a skill does and its Unlock
+# button are on screen without scrolling the whole window (the Adventurer's 9 tabs wrap to two rows and a 196 px wheel pushed them off).
+const BODY_MIN := 150.0  # (below this the wheel crowds: the window scrolls the last rows instead)
+
+
+func _fit() -> void:
+	var body: Control = %Body
+	body.custom_minimum_size.y = 0.0
+	detail.custom_minimum_size.y = maxf(detail.custom_minimum_size.y, detail.get_combined_minimum_size().y)  # (reserved: the tree does not jump per pick)
+	var col: Control = get_node("Scroll").get_child(0)
+	var others := col.get_combined_minimum_size().y - body.get_combined_minimum_size().y
+	body.custom_minimum_size.y = maxf(get_node("Scroll").size.y - others, BODY_MIN)
+
+
 func _show_pick() -> void:
+	_fit.call_deferred()
 	if chosen:
 		detail.show_tree(unit, chosen_in, chosen, can_spend)
 	else:

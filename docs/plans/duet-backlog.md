@@ -122,9 +122,17 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## host
 - [x] (w57) [host] Scripts/HUD.gd: the unit hover box (name + HP) pops over the left unit card's name (seen in shot_w56/s1: 'Villager3 HP 10/10' covers 'Shrike'); place it by the hovered unit and drop the HP line the bar already shows (streamline rule) - gain: no occluded card - size: S
-- [host] Scripts/HUD.gd end screen: the spoils chip row spaces unevenly (Burning Blade shows two icons and a wide gap before Quartz Ring) and a red X aim marker stays on the map behind the Victory window (shot_w59_after_victory/v3) - size: S
-- [host] Scripts/Overlay.gd: floating combat text in a tight column crosses the unit above; anchor floats per unit with collision - size: S
+- [x] (w60) [host] Scripts/HUD.gd end screen: the spoils chip row spaces unevenly (Burning Blade shows two icons and a wide gap before Quartz Ring) and a red X aim marker stays on the map behind the Victory window (shot_w59_after_victory/v3) - size: S
+- [x] (w60) [host] Scripts/Overlay.gd: floating combat text in a tight column crosses the unit above; anchor floats per unit with collision - size: S
 
 ## w58
 - [x] (w59) [w58-together] Scripts/HUD.gd `_act_alone`: open the together window for AI sides too (one line), and one beat/frame while a together batch resolves; Help line and Settings tooltip could add "each aims before any blow lands" - gain: simultaneous play for every side - size: S
 - [x] (w59) [w58-ux-pass] Scripts/HUD.gd: audit rows left noted (turn clock has no unit; terrain pane placement and "Through X: +2.1 MV" wording; skills-bar rank numeral on every slot; victory spoils shown twice; start-screen name field holds focus) - gain: first-minute clarity - size: S each
+
+## w60
+- [w60-ui] Scripts/HUD.gd: Party drawer title "PARTY 3/3 (?)" hides its help in a tooltip (a pad has no hover) - gain: pad can read it - size: S
+- [w60-ui] Scripts/SkillEntry: every passive row says "Passive · Always on"; say only the exception - gain: less repetition - size: S
+- [w60-ui] Scripts/HUD.gd Stats tab: a wall of 14 prose lines (no table or headings; "Scenario win rates: play 80% of 10"); Settings Stats dropdown "My games this week" has no summary line - gain: glanceable stats - size: M
+- [w60-ui] Scripts/SkillTree.gd: skill wheel circles show two-letter codes (Gr, FE, TS) with no label until hover - gain: readable wheel - size: S
+- [w60-ui] Scripts/HUD.gd: Party screen after-battle spoils log line duplicates the chips - gain: one signal - size: S
+- [w60-ui] audit: Gamut's Tower not captured in the off-battle audit - gain: coverage - size: S
