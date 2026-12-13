@@ -94,8 +94,8 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
 
 ## w55-controller
-- [w55-controller] Scripts/GamutsTower.gd: the walkable hall is click-to-walk only (menus take the pad); a pad cursor/step on the hall's map - gain: the whole game on a pad - size: S
-- [w55-controller] Scripts/Pad.gd: rebinding pad buttons (KeyBinds binds keys only) - gain: remappable pad - size: M
+- [x] (w58) [w55-controller] Scripts/GamutsTower.gd: the walkable hall is click-to-walk only (menus take the pad); a pad cursor/step on the hall's map - gain: the whole game on a pad - size: S
+- [x] (w58) [w55-controller] Scripts/Pad.gd: rebinding pad buttons (KeyBinds binds keys only) - gain: remappable pad - size: M
 
 
 ## w55-content-and-rules
@@ -106,19 +106,23 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w56-perf-and-tools] Scripts/Unit.gd, AI.gd, Battle.gd: epoch economy: `Unit.begin_read()` as the outermost stretch flushes every unit's effect cache; ~100 flushes an AI turn (~35% of its time, ~94k per-unit gathers in a 15v15). A phase-level stretch over AI._full with `Unit.suspend()/resume()` at Battle's mutating entries (cast, cast_at, travel, equip, study, pop, place, unshackle, sighted, toggle, afflict) would keep the caches between phases; an experiment that kept one epoch per act took mean 34 to 21 ms, p95 83 to 60 (but changed decisions, so it is an upper bound). Needs an audit of every phase for mutations outside those entries; busy_fight DIGEST must stay put - gain: AI turn p95 up to -30% - size: L
 - [w56-perf-and-tools] Scripts/Battle.gd `spread`, `_link`: order-dependent walks (suspect() changes who is left; teammates() reads through the links made so far), so a snapshot units_in changes behaviour; a lazy units_in (a cursor that filters as it goes) would take them - gain: one range rule - size: M
 - [x] (w57) [w56-perf-and-tools] Scripts/HUD.gd, SettingsPanel.gd, settings scene: the Settings checkbox for `allies_together` (Prefs key, default off; Battle.allies_together()), its SETTING_DEFAULTS entry and a Help line (Playing page: allies' kills hold their tile till the turn ends) - gain: F269's opt-in reachable - size: S
-- [w56-perf-and-tools] Scripts/AI.gd, Battle.gd: a plan-then-resolve split of AI.act (plan without casting, then resolve) would let allies resolve truly together (aims fixed before any blow); today `together` only defers falls - gain: simultaneous play proper - size: L
+- [x] (w58) [w56-perf-and-tools] Scripts/AI.gd, Battle.gd: a plan-then-resolve split of AI.act (plan without casting, then resolve) would let allies resolve truly together (aims fixed before any blow); today `together` only defers falls - gain: simultaneous play proper - size: L
 
 ## w56-hud-reach
 - [x] (w57) [w56-hud-reach] Scripts/HUD.gd: the in-battle party panel has no focusable control, so a pad's focus never enters it (it is a read-out; B closes it) - gain: a pad can act on a member from it - size: S
 - [x] (w57) [w56-hud-reach] Scripts/Overlay.gd: the siphon band covers the Energy bar only; the reserves a siphon also takes (foresee().taken sums both) get no band - gain: a siphon's whole loss shown - size: S
 - [x] (w57) [w56-hud-reach] Scripts/UnitCard.gd: the card's own Energy row has no band for a siphon aimed at its unit (only the map bar) - gain: one signal on both - size: S
 - [w56-hud-reach] Scripts/SkillTree.gd: the skills screen's debug LevelUp button is unreachable by the d-pad (the focus walk skips it) - gain: none outside debug - size: S
-- [w56-hud-reach] Scripts/Pad.gd: the layer's modifier is the left trigger's name in glyphs (either trigger works); a rebind of triggers or per-action layer buttons would need a Prefs table - gain: remappable layer - size: M
+- [x] (w58) [w56-hud-reach] Scripts/Pad.gd: the layer's modifier is the left trigger's name in glyphs (either trigger works); a rebind of triggers or per-action layer buttons would need a Prefs table - gain: remappable layer - size: M
 - [x] (w57) [w56-hud-reach] Scripts/HUD.gd: Help links by pad are LB/RB only; a keyboard has no link stepping (Tab is focus) - gain: keyboard link follow - size: S
 
 ## w57-epochs
 - [w57-epochs] Scripts/Unit.gd, AI.gd, Battle.gd: the rest of the epoch economy (w57 carried only the effect list/lends; held values and Battle caches still drop each epoch; phase-level stretch with suspend/resume) - gain: AI turn time - size: L
-- [w57-epochs] Tests/run.gd: `reverse quick` fails autoend_test.test_one_beat (also on the pre-w57 baseline) - Tests: an order leak between test files - gain: clean reverse runs - size: S
+- [x] (w58) [w57-epochs] Tests/run.gd: `reverse quick` fails autoend_test.test_one_beat (also on the pre-w57 baseline) - Tests: an order leak between test files - gain: clean reverse runs - size: S
 
 ## host
 - [x] (w57) [host] Scripts/HUD.gd: the unit hover box (name + HP) pops over the left unit card's name (seen in shot_w56/s1: 'Villager3 HP 10/10' covers 'Shrike'); place it by the hovered unit and drop the HP line the bar already shows (streamline rule) - gain: no occluded card - size: S
+
+## w58
+- [w58-together] Scripts/HUD.gd `_act_alone`: open the together window for AI sides too (one line), and one beat/frame while a together batch resolves; Help line and Settings tooltip could add "each aims before any blow lands" - gain: simultaneous play for every side - size: S
+- [w58-ux-pass] Scripts/HUD.gd: audit rows left noted (turn clock has no unit; terrain pane placement and "Through X: +2.1 MV" wording; skills-bar rank numeral on every slot; victory spoils shown twice; start-screen name field holds focus) - gain: first-minute clarity - size: S each
