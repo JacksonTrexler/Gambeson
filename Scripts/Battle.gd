@@ -107,7 +107,7 @@ var _firsts: Dictionary[Unit, Dictionary] = {}  # unit -> {what: true} it has sh
 var _reacted: Dictionary[Unit, Dictionary] = {}  # holder -> {passive: times it reacted this battle} (times_reacted())
 var interrupter: Unit  # acting out of turn (grant_interrupt()): while set, only it acts (_acting())
 var directed := Callable()  # (unit) -> bool: a person picks that unit's interrupt (the HUD sets it for the player's side); unset, every unit's is the AI's
-var _interrupts: Array = []  # [unit, actions, only, chain, aim] waiting their turn to interrupt, first first
+var _interrupts: Array = []  # [unit, actions, only, chain, aim, close] waiting their turn to interrupt, first first
 var _interrupt_left := 0  # actions the interrupter has left
 var _interrupt_chain := {}  # the use chain the interrupter's uses join (Behaviour.Volley.chain: a Chaser's chase), or empty
 var _interrupt_ap: AP  # the free AP its skill uses are paid from, taken back as it ends
@@ -2323,8 +2323,9 @@ func resolving() -> Behaviour.Cast:
 # each at no more than that rank (Unit.allowed: Chaser) - the HUD and the AI pick among them as any. `chain`
 # (a Volley's), not empty: its uses join that use chain (Chaser: its chases count, friction carries on).
 # `aim`: no one picks; it uses its first allowed skill on that unit at once (Opportunist), the interrupt over after.
-func grant_interrupt(u: Unit, actions := 1, only: Dictionary = {}, chain: Dictionary = {}, aim: Unit = null) -> void:
-	_interrupts.append([u, actions, only, chain, aim])
+# `close`: tiles it may step, free, toward the aim to bring it into reach first (close_in(); Pack Hunt's packmates).
+func grant_interrupt(u: Unit, actions := 1, only: Dictionary = {}, chain: Dictionary = {}, aim: Unit = null, close := 0) -> void:
+	_interrupts.append([u, actions, only, chain, aim, close])
 	if _casting == 0 and _reacting == 0:
 		_open_interrupt()
 
@@ -2344,19 +2345,78 @@ func _open_interrupt() -> void:
 		u.ap.push_front(_interrupt_ap)  # drawn before any skill-only AP of its own
 		interrupt_began.emit(u)
 		if next[4] != null:
-			if not (next[4].is_alive() and cast(u, _first_active(u), next[4])) and interrupter == u:
+			if next[4].is_alive() and next[5] > 0:
+				close_in(u, _first_active(u), next[4], next[5])
+			if not (next[4].is_alive() and u.is_alive() and cast(u, _first_active(u), next[4])) and interrupter == u:
 				end_interrupt()  # it couldn't (out of reach, can't pay): the moment passes
 		elif not (directed.is_valid() and directed.call(u)):
 			AI.interrupt(self, u)  # no one to ask: the AI picks, as headless simulations and the real game alike
 
 
 # The skill u would strike foe with out of turn, as an interrupt aimed at it does (grant_interrupt()'s `aim`: Opportunist, Pack Hunt):
-# its first active, if it is hostile, reaches foe and u can pay for it. Else null.
-func free_strike(u: Unit, foe: Unit) -> Skill:
+# its first active, if it is hostile, reaches foe (or would within `close` free steps, closing()) and u can pay for it. Else null.
+func free_strike(u: Unit, foe: Unit, close := 0) -> Skill:
 	if u.actives.is_empty() or not u.is_alive() or u.stopped():
 		return null
 	var s := u.actives[0]
-	return s if s.hostile and in_reach(u, s, foe) and can_afford(u, s, foe) else null
+	if not (s.hostile and can_afford(u, s, foe)):
+		return null
+	return s if in_reach(u, s, foe) or (close > 0 and not closing(u, s, foe, close).is_empty()) else null
+
+
+# The tiles u would step, one at a time, up to n of them, to bring foe into reach of s: the shortest such walk over free tiles beside
+# one another (ties: the one that ends nearest foe), on ground it may stand on and that does it no harm (no void, trap or harmful
+# ground). Empty: it reaches already, or cannot get there in n. Pure.
+func closing(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
+	var want := skill_range(u, s, foe) + 0.0001
+	var goal := Vector2(foe.cell)
+	if Vector2(u.cell).distance_to(goal) <= want:
+		return []
+	var came := {u.cell: u.cell}
+	var edge: Array[Vector2i] = [u.cell]
+	for _step in n:
+		var next: Array[Vector2i] = []
+		var best := Vector2i.ZERO
+		var near := INF
+		for at in edge:
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					var c: Vector2i = at + Vector2i(dx, dy)
+					if came.has(c) or not on_map(c) or unit_at(c) != null or not footing(u, c) or terrain(c).is_trap() or terrain(c).worth() < 0:
+						continue
+					came[c] = at
+					next.append(c)
+					var d := Vector2(c).distance_to(goal)
+					if d <= want and d < near:
+						best = c
+						near = d
+		if near < INF:
+			var path: Array[Vector2i] = []
+			var c := best
+			while c != u.cell:
+				path.push_front(c)
+				c = came[c]
+			return path
+		edge = next
+	return []
+
+
+# u steps up to n tiles toward foe, free (no movement or AP paid, as a pull or a push is), until s reaches it (closing()): the walk
+# a follow-up cause gives its striker so it joins the blow instead of sitting it out (grant_interrupt()'s `close`). The tiles walked.
+func close_in(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if s == null or in_reach(u, s, foe):
+		return path
+	var from := u.cell
+	for c in closing(u, s, foe, n):
+		if not move(u, c):
+			break
+		path.append(c)
+	if not path.is_empty():
+		u.turn(path[-1] - from)
+		_arrive(u, path[-1])
+		traveled.emit(u, from, path)
+	return path
 
 
 # The first of u's allowed actives (Unit.allowed), for an interrupt aimed at someone.

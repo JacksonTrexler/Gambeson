@@ -17,7 +17,8 @@ func wolf(c: Vector2i) -> Unit:
 
 # v(1) (rank r Pack Hunt) beside the foe v(3) at (5, 3), sure to hit; v(2) an untagged ally beside the foe. The wolves, brought
 # in the order b_, a_: a_ nearer the foe than b_, far out of the holder's reach, and out of the wolves' reach of the foe.
-func _pack(r: int) -> Dictionary:
+func _pack(r: int, close := 0) -> Dictionary:
+	PackTuning.current().close_in = close  # (the sequence tests keep the packmates where they stand)
 	v(1).learned.append(slot(hunt, r)); v(1).sync_bar()
 	v(1).dexterity = 40
 	v(3).dexterity = 1
@@ -58,3 +59,33 @@ func test_rank_and_kin() -> void:
 	PackTuning.current().as_one = true
 	var order := AI.in_groups([w.a_, v(2), w.far, v(1), w.b_] as Array[Unit])
 	ok(order.find(w.far) == order.find(w.a_) + 1 or order.find(w.far) == order.find(w.a_) - 1 or order.find(w.far) == order.find(w.b_) + 1, "the pack acts back to back (%s)" % [order.map(func(u: Unit): return u.name)])
+
+
+# A packmate out of reach steps in, free, before it strikes (PackTuning.close_in; Battle.close_in()): `off` stands 2 tiles from the
+# foe's open side (6, 3) and reaches the foe after one step, `far` needs five to (5, 2), so only close_in 5 brings it in; close_in 0
+# keeps both out, as the pack was. (The foe's other sides: the holder's, and a trap at (5, 4), which a step never takes.)
+func test_close_in() -> void:
+	var w := _pack(4, 2)  # rank IV: every packmate in the holder's reach may follow
+	b.move(w.a_, Vector2i(5, 2))
+	b.move(v(2), Vector2i(8, 0))
+	b.move(w.off, Vector2i(7, 4))
+	var seen := []
+	var walked := {}
+	b.used.connect(func(u: Unit, _s: Skill, _t: Unit, _d: int): seen.append(u))
+	b.traveled.connect(func(u: Unit, _f: Vector2i, p: Array[Vector2i]): walked[u] = p.size())
+	b.cast(v(1), v(1).actives[0], v(3))
+	ok(w.off in seen and w.far not in seen, "two free tiles: the packmate one step off joins, the one five off sits out (%s)" % [seen.map(func(u: Unit): return u.name)])
+	ok(walked.get(w.off, 0) == 1 and w.off.cell == Vector2i(6, 3), "it stepped once, to the foe's open side, and Battle.traveled told (%s)" % [walked])
+	b.move(w.a_, Vector2i(8, 1))  # (5, 2) is open again
+	PackTuning.current().close_in = 5
+	b.turns_begun += 1
+	seen.clear()
+	b.cast(v(1), v(1).actives[0], v(3))
+	ok(w.far in seen and w.far.cell == Vector2i(5, 2), "five free tiles bring the far one in (%s)" % [seen.map(func(u: Unit): return u.name)])
+	PackTuning.current().close_in = 0
+	b.turns_begun += 1
+	b.move(w.off, Vector2i(7, 4))
+	seen.clear()
+	b.cast(v(1), v(1).actives[0], v(3))
+	ok(w.off not in seen, "close_in 0: out of reach sits it out")
+	PackTuning.current().close_in = 2
