@@ -496,7 +496,6 @@ var dbno: Downed.State  # Downed, down but not out (a Downed skill on its last l
 var endurance := 0  # Recovery Endurance (RE): recoveries it takes before it bites (Scripts/RecoveryEndurance.gd); may run below 0
 var burnt := {}  # pool (&"hp", &"energy" or a Reserve) -> max it has lost to Recovery Endurance's rule, for good (refit(), pools())
 var uses_turn := 0  # skill uses it has finished this turn (Battle._end_use(); first_use effects: Surge)
-var fury_acts := 0  # skill uses this turn while helpless, under a permit (Mindless Fury: its rank a turn; stopped())
 var overdriven := false  # ordered past its leader's command caps this turn, under a permit (Drone; Command.order())
 var healed_by: Unit  # who last healed it since it went Downed (Battle sets it): whoever saves it gets two shares of its XP (Battle.rescued())
 var channel: Channel:  # a channeled skill it's holding (Metea; Battle.cast_at()), or a switch of what it runs on (toggle())
@@ -522,6 +521,7 @@ var disabled_by: Dictionary[Skill, Skill] = {}  # of those, what switched each o
 var cursed: Dictionary[Skill, bool] = {}  # of those, the ones a curse switched off (Brainfog): their slots quiver
 var postponed: Dictionary[Skill, Array] = {}  # disablings held while it postpones them (the postpone stat: Coyote Charm) -> [turns, curse]: they land as it stops (release())
 var unspent := 0.0  # AP it had left as its side's last turn ended (Battle.end_turn(): Spike)
+const FURY := &"fury"  # tally key: skill uses this turn while helpless, under a permit (Mindless Fury: its rank a turn; stopped())
 var tally: Dictionary[StringName, int] = {}  # counts behaviours keep over its turn, across walks (Peel's assisted steps: Battle.travel()); cleared by refresh()
 var turns_taken := 0  # its side's turns it has started this battle (refresh(): a Dagger's opening AP)
 var rolls_made := 0  # attack rolls it has made in its skill use under way (Battle.roll_attack(), zeroed as a use opens: opening_rolls, Glancing Strike)
@@ -4667,7 +4667,6 @@ func refresh() -> void:
 	resting = false
 	exposed = 0
 	ambush_rolls = 0
-	fury_acts = 0
 	uses_turn = 0
 	overdriven = false
 	tally.clear()
@@ -5437,7 +5436,7 @@ func helpless() -> bool:
 # many skill uses a turn anyway; spent, it's stopped too. It can't act, move or take orders.
 func stopped() -> bool:
 	begin_read()
-	var out := helpless() and fury_acts >= roundi(stat(&"mindless"))
+	var out: bool = helpless() and tally.get(FURY, 0) >= roundi(stat(&"mindless"))
 	end_read()
 	return out
 
@@ -5499,7 +5498,7 @@ func reduced() -> bool:
 
 func _count_fury() -> void:
 	if helpless():
-		fury_acts += 1  # a skill use under Mindless Fury
+		tally[FURY] = tally.get(FURY, 0) + 1  # a skill use under Mindless Fury
 
 
 func asleep() -> bool:

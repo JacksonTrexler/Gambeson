@@ -27,7 +27,7 @@ func test_leader_permit() -> void:
 	v(1).afflict(stunned, 3, 3)
 	v(1).afflict(effect("mindless", 1.0), 3)
 	ok(v(1).helpless() and not v(1).stopped() and c.can_order(v(2)), "Mindless Fury lets a helpless leader keep leading, in a reduced capacity")
-	v(1).fury_acts = 1
+	v(1).tally[Unit.FURY] = 1
 	ok(v(1).stopped() and not c.can_order(v(2)), "its uses spent, it gives none")
 
 
@@ -48,7 +48,7 @@ func test_reactions() -> void:
 	v(3).afflict(effect("mindless", 1.0), 3)
 	v(3).afflict(stunned, 3, 3)
 	ok(v(3).reacts(), "under a permit it still reacts")
-	v(3).fury_acts = 1
+	v(3).tally[Unit.FURY] = 1
 	ok(not v(3).reacts(), "spent, it doesn't")
 
 

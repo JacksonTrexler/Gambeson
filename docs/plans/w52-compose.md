@@ -18,3 +18,6 @@ Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hog
 
 ### 2 smite hook (done)
 `Smite` resource (Scripts/Smite.gd: hit(), heal(), describe(), `mends`), one script per god in Gods/smites/, on `God.smite`; Battle._smite() is the dispatch (tests call it), Eros's heal moved into its Smite (mends = true in the .tres), Skill.describe loops God.all(). Garbulon has a tag but no smite (as before). Call: the description lists gods alphabetically now (Drael, Eros, Luun, Ramut, Sol, Urlo, Vetruvis), text otherwise identical (dump of every skill/behaviour text at r1-4 diffed: order only). Mutation: Luun threshold 0 -> smite_test fails. Existing smite_test unchanged.
+
+### 3 fury tally (done)
+`Unit.fury_acts` -> `tally[Unit.FURY]` (const key; cleared by refresh() with the rest of tally). HUD.gd: the one read (line 4671 in this tree, not 4562) is the only HUD edit. helpless_test sets tally[Unit.FURY]; passes unchanged otherwise.
