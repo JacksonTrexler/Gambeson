@@ -72,6 +72,7 @@ var log_open := false  # the whole log shows; collapsed (the default), only its 
 var command: Command
 var selected: Unit
 var slot := 0  # the selected hotbar slot of the selected unit: always set (the first, or with keep_slot the last used); past its hotbar, the band's (band())
+var prep_aim := false  # the Prep button is on: the next click on a unit or tile spends one of the selected unit's in-battle prep uses on it (F180; Battle.prepare())
 var aim := false  # an area or trap skill in the slot is aimed: tile clicks cast it (its key again, or a right click, steps back)
 var picked: Array[Unit] = []  # picking(): the foes chosen so far, by click (empty: the skill chooses; Behaviour.picks())
 var chose := ""  # the armed tile skill's choice (Behaviour.choices(): a path), asked before it aims ("": the skill chooses)
@@ -160,6 +161,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
 @onready var book_button: Button = %BookButton
 @onready var hold_button: Button = %HoldButton
+@onready var prep_button: Button = %PrepButton
 @onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto())
 @onready var auto_party_button: Button = %AutoParty  # the whole party on auto (toggle_auto_party())
 @onready var party_button: Button = %PartyButton
@@ -338,6 +340,7 @@ func _ready() -> void:
 		_watch_unit(u)
 	book_button.pressed.connect(toggle_spellbook)
 	hold_button.pressed.connect(hold)
+	prep_button.toggled.connect(func(on: bool): _arm_prep(on))
 	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
 	auto_party_button.toggled.connect(func(_on: bool): toggle_auto_party())
 	party_button.pressed.connect(toggle_party)
@@ -595,6 +598,7 @@ func _set_selected(u: Unit) -> void:
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
 	aim = false
+	prep_aim = false
 	_note = ""
 	_rebuild_bar()
 	_replan()
@@ -622,7 +626,7 @@ func press(c: Vector2i, force := false, inspect := false, alt := false, double :
 		return
 	if not waiting.is_empty():
 		click(waiting.cell, waiting.force, waiting.inspect, waiting.alt)
-	if c == NOWHERE or c == focus_cell or force or inspect or alt or battle.phase == Battle.Phase.PREP or TARGET_HOLD <= 0.0:
+	if c == NOWHERE or c == focus_cell or force or inspect or alt or battle.phase == Battle.Phase.PREP or prep_aim or TARGET_HOLD <= 0.0:
 		click(c, force, inspect, alt)
 	else:
 		_pending = {cell = c, force = force, inspect = inspect, alt = alt, wait = TARGET_HOLD}
@@ -641,7 +645,7 @@ func tick_press(delta: float) -> void:
 # yet, focus it (cancelling a click waiting to target it); on the focused one, or off the map, step back (cancel()).
 func right_click(c: Vector2i) -> void:
 	_pending.clear()
-	if aim and armed != null:
+	if (aim and armed != null) or prep_aim:
 		disarm()
 	elif c != NOWHERE and c != focus_cell:
 		focus(c)
@@ -777,6 +781,7 @@ func band(u: Unit) -> Array[Skill]:
 func _pick_slot(u: Unit, i: int) -> void:
 	if i != slot:
 		aim = false
+		prep_aim = false
 		picked.clear()
 		chose = ""
 	slot = i
@@ -826,6 +831,7 @@ func _ally_picks(u: Unit) -> int:
 # Steps back from aiming (the selected slot stays).
 func disarm() -> void:
 	aim = false
+	prep_aim = false
 	picked.clear()
 	chose = ""
 	_replan()
@@ -853,7 +859,7 @@ func cancel() -> void:
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
-	elif aiming() or picking():
+	elif aiming() or picking() or prep_aim:
 		disarm()
 	elif selected != null and selected != command.leader and command.leader.is_alive():
 		select(null)  # back to the player's own unit
@@ -1361,16 +1367,16 @@ func _refresh_phase_box() -> void:
 
 # In preparation, a click spends a use on what's there for the battle (Battle.prepare()): Study's an ally
 # by cha, a foe or the tile by wis; then Surveys, Evaluates, Inquisitions where it has them.
-func _study(c: Vector2i) -> void:
+func _study(c: Vector2i, who: Unit) -> void:
 	var u := unit_seen(c)
 	var k: Variant = u if u else c
-	if u:
-		select(u)
-	if u == command.leader:
+	if u and battle.phase == Battle.Phase.PREP:
+		select(u)  # (in battle the unit that spends the use stays selected)
+	if u == who:
 		return
-	var spent := battle.prepare(command.leader, k)
+	var spent := battle.prepare(who, k)
 	if spent != &"":
-		_log("%s %s %s" % [_tag(command.leader), Prep.USES[spent].verb, _tag(u) if u else _seen_as(command.leader, c)])
+		_log("%s %s %s" % [_tag(who), Prep.USES[spent].verb, _tag(u) if u else _seen_as(who, c)])
 	elif battle.studied.get(command.faction(), {}).has(k):
 		_say("Already studied")
 	else:
@@ -1809,6 +1815,9 @@ func intent(c: Vector2i, force := false, inspect := false, alt := false) -> Dict
 	var t := unit_seen(c)
 	var s := armed
 	var mine := _orders(me)
+	if mine and prep_aim and prep_left(me) > 0:  # the Prep button: the click spends a use on what is there
+		it.kind = &"prep"
+		return it
 	if mine and aiming() and _slot_usable(me, slot):  # an area or trap skill: the tile
 		it.skill = s
 		it.target = c
@@ -2157,7 +2166,10 @@ func _run(it: Dictionary) -> void:
 		battle.prediction.guess(u, Prediction.MOVE, _walk_key(u, it.get("dest", u.cell)), roundi(u.stat(&"foresight")), true)  # it acted on a hazard estimate: one of its turn's guesses spent
 	match it.kind:
 		&"study":
-			_study(it.cell)
+			_study(it.cell, command.leader)
+		&"prep":
+			_study(it.cell, u)
+			prep_aim = prep_aim and prep_left(u) > 0
 		&"disarm":
 			disarm()
 		&"pick":
@@ -3663,6 +3675,29 @@ func _refresh_bar() -> void:
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
 
+# How many in-battle prep uses (the ones a skill grants, Prep.granted(): a Surveyor's Surveys) u has left, while it could still rest
+# (Unit.rest_eligible()): what the Prep button spends (F180). Gossip's are its skill's own cast (Battle.prep_use()), not these.
+func prep_left(u: Unit) -> int:
+	if u == null or battle.phase != Battle.Phase.TURNS or not u.rest_eligible():
+		return 0
+	var n := 0
+	for id: StringName in Prep.USES:
+		if Prep.granted(id) and not Prep.USES[id].get("tell", false):
+			n += battle.uses_left(u, id)
+	return n
+
+
+func _arm_prep(on: bool) -> void:
+	if on and prep_left(selected) > 0:
+		aim = false
+		picked.clear()
+		prep_aim = true
+	else:
+		prep_aim = false
+	_replan()
+	_mark()
+
+
 # The charges s has left to spend while its unit rests (the badge on its card): its preparation use's count left (Prep.use_of(): Tea Talk's
 # Gossips, a Surveyor's Surveys) while the unit could still rest, 0 otherwise (none shown).
 func _charges(u: Unit, s: Skill) -> int:
@@ -3759,6 +3794,11 @@ func _refresh_buttons() -> void:
 	hold_button.disabled = not can_hold
 	var why := _why_idle(u)  # a greyed Hold or Invite says why on the hint line while its unit is selected (w53), else on hover
 	hold_button.tooltip_text = HOLD_TIP if can_hold else ("" if why != "" else _why_no_hold(u))
+	var prep := prep_left(u) if u and _orders(u) else 0
+	prep_button.visible = prep > 0
+	prep_button.text = "Prep %d" % prep
+	prep_button.set_pressed_no_signal(prep_aim and prep > 0)
+	prep_button.tooltip_text = "Spend one of this unit's preparation uses (Survey, Evaluate, Inquire) on a unit or tile: click it. Right click or Esc steps back"
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
@@ -3804,6 +3844,8 @@ func _hint() -> String:
 		var n := picks_of(u, armed)
 		return "%s: %s (click %s, its key again casts)" % [armed.name,
 				"%d of %d picked" % [picked.size(), n] if not picked.is_empty() else "its default %d" % n, "allies, then foes" if _ally_picks(u) > 0 else "foes"]
+	if prep_aim and _orders(u):
+		return "Prep: click a unit or tile (%d left)" % prep_left(u)
 	if not u or not hand(u) or _orders(u):
 		return ""
 	if u.asleep():

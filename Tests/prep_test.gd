@@ -237,3 +237,31 @@ func test_hud_uses() -> void:
 	h._end_pressed()
 	for i in 4:
 		await tree.process_frame
+
+
+# F180: in battle a unit that could still rest has a Prep button; it arms the next click to spend a granted use (Surveys, ...) on a unit or
+# tile, the unit stays selected, the button goes with the last use or once the unit has acted, and a right click steps back.
+func test_hud_prep_button() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2)})
+	b.player = v(1)
+	b.phase = Battle.Phase.TURNS
+	give(v(1), surveyor, 2)
+	var h := await hud()
+	h._mark()
+	h._refresh()
+	ok(h.prep_button.visible and h.prep_button.text == "Prep 2", "a unit with two Surveys that could rest shows Prep 2 (%s)" % h.prep_button.text)
+	h.prep_button.button_pressed = true
+	ok(h.prep_aim and "Prep:" in h._hint(), "pressing it arms the click")
+	h.click(Vector2i(4, 4))
+	ok(b.uses_left(v(1), &"survey") == 1 and h.selected == v(1) and h.prep_aim, "a click on a tile spends a Survey, the unit stays selected")
+	h.click(Vector2i(3, 3))
+	ok(b.uses_left(v(1), &"survey") == 0 and not h.prep_aim, "the last one disarms it")
+	h._refresh()
+	ok(not h.prep_button.visible, "and the button goes")
+	b.prepped.clear()
+	h._refresh()
+	h.prep_button.button_pressed = true
+	ok(h.prep_aim, "armed again")
+	h.right_click(Vector2i(6, 6))
+	ok(not h.prep_aim and h.focus_cell == HUD.NOWHERE, "a right click puts it away")
+	h.free()
