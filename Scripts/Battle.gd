@@ -1230,12 +1230,18 @@ func members(side: Variant) -> Array[Unit]:
 # The units within r tiles of `cell`, in units.values() order (dead ones too: put is_alive() in `where`, an optional Callable(Unit)
 # -> bool). Distance is Command.tiles' rounded tiles, or with `exact` the straight line (<= r), the two rules the loops it replaced
 # used. "Who is near here" goes through this, not a fresh loop (members() keeps its own pool: it adds riders inside a vehicle).
+# `r` may be a Callable(Unit) -> float instead: a reach of each unit's own (an evaluator's, a lure's), and INF for one the rule takes
+# whatever its distance (an or-clause: `x == by or near`); `where` is then asked first, so the dearer reach is read only for those it keeps.
 # `riders`: those sharing a unit's tile (inside: a stack's riders) count too, each after the one it rides: an area covers the whole stack (F230).
-func units_in(cell: Vector2i, r: float, where: Callable = Callable(), exact := false, riders := false) -> Array[Unit]:
+func units_in(cell: Vector2i, r: Variant, where: Callable = Callable(), exact := false, riders := false) -> Array[Unit]:
 	var out: Array[Unit] = []
+	var each: bool = r is Callable
 	for o: Unit in with_riders(units.values()) if riders else units.values():
-		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= r + 0.0001 if exact else Command.tiles(o.cell, cell) <= r
-		if near and (where.is_null() or where.call(o)):
+		if each and not where.is_null() and not where.call(o):
+			continue
+		var reach: float = r.call(o) if each else r
+		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= reach + 0.0001 if exact else Command.tiles(o.cell, cell) <= reach
+		if near and (each or where.is_null() or where.call(o)):
 			out.append(o)
 	return out
 
@@ -3416,11 +3422,7 @@ static func seen_odds(caster: Unit, skill: Skill, target: Unit, eyes: Array[Unit
 
 # u's awake allies, itself among them, whose Self-evaluation reaches it: they see the rolls it makes.
 func evaluators(u: Unit) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in units.values():
-		if o.faction == u.faction and o.is_alive() and o.evaluates() > 0 and not o.asleep() and Command.tiles(o.cell, u.cell) <= o.evaluates():  # (evaluates() first: few have it)
-			out.append(o)
-	return out
+	return units_in(u.cell, func(o: Unit) -> float: return o.evaluates(), func(o: Unit) -> bool: return o.faction == u.faction and o.is_alive() and o.evaluates() > 0 and not o.asleep())
 
 
 # A roll u just made using skill (d20, and its total), seen if one of its evaluators() is in reach.
@@ -4825,12 +4827,8 @@ func lure_cost(u: Unit, c: Vector2i) -> float:
 	if not u:
 		return 0.0
 	var tuning := IllusionTuning.current()
-	for o: Unit in units.values():
-		if o == u or not o.is_alive() or not o.lends(&"placate") or hollow(u, o):
-			continue
-		if Command.tiles(o.cell, c) <= roundi(o.stat(&"placate")) - tuning.lure_reach_offset:
-			return tuning.lure_cost
-	return 0.0
+	var lures := units_in(c, func(o: Unit) -> float: return roundi(o.stat(&"placate")) - tuning.lure_reach_offset, func(o: Unit) -> bool: return o != u and o.is_alive() and o.lends(&"placate") and not hollow(u, o))
+	return tuning.lure_cost if not lures.is_empty() else 0.0
 
 
 func _relay(u: Unit) -> float:
@@ -4939,7 +4937,7 @@ func spring(c: Vector2i, by: Unit) -> void:
 		revealed[c] = true
 	sprung.emit(c, by)
 	var raw := roll(t.dice) * t.times + t.bonus
-	for v in units.values().filter(func(x): return x == by or Vector2(x.cell).distance_to(Vector2(c)) <= t.blast + 0.0001):
+	for v in units_in(c, func(x: Unit) -> float: return INF if x == by else t.blast, Callable(), true):
 		var boost := 1.0 + (by.stat(&"trap_power") if v.faction != by.faction else 0.0)
 		react(&"hit", v, snares[c].by if c in snares and is_instance_valid(snares[c].by) else null)  # (no cast to swap)
 		v.hit(raw * boost, t.damage_tags)
@@ -6078,9 +6076,7 @@ func pop(u: Unit) -> bool:
 	var best: Unit
 	var best_n := 0
 	var best_far := 0.0
-	for t: Unit in units.values():
-		if t == u or t.cell == u.cell or not t.is_alive() or not t.has_tag(&"stacking") or not Faction.friends(u.faction, t.faction) or Command.tiles(u.cell, t.cell) > tune.pop_reach:
-			continue
+	for t: Unit in units_in(u.cell, tune.pop_reach, func(t: Unit) -> bool: return t != u and t.cell != u.cell and t.is_alive() and t.has_tag(&"stacking") and Faction.friends(u.faction, t.faction)):
 		var n := stack_at(t.cell).size()
 		if n >= here.size() or n >= tune.height:
 			continue
@@ -7277,9 +7273,9 @@ func _sap(u: Unit) -> void:
 		return
 	var drained := {}
 	var got := 0
-	for o: Unit in units.values():
-		if Faction.friends(o.faction, u.faction) or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(u.cell)) > sap_reach(u, o) + 0.0001:
-			continue
+	for o: Unit in units_in(u.cell, func(o: Unit) -> float: return sap_reach(u, o), func(o: Unit) -> bool: return not Faction.friends(o.faction, u.faction) and o.is_alive(), true):
+		if not o.is_alive():
+			continue  # felled by what an earlier one drained (the loop used to ask as it went)
 		var off := mini(o.energy, n)
 		o.energy -= off
 		o.damage(n - off)

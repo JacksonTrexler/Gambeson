@@ -9,8 +9,10 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 - 3: tagged `bond` (hand edit of tags, skill.py has no tag edit): Pet, Heel, Stay (Tamer commands), Wildcaller (Ranger passive); Sic left (an attack order). Friendship Disc (rare, already bond) and Heavy Duty Grooming Kit were in no loot table: both now in alabaster w1 (rarity pull makes the rare one rare). Card display of Bond rank: backlog for U.
 - 4: the Dean (named halfling, meadows) carries Life by the Gavel (a book: compliant, Ramut), hand-edited `pack` line in Scenes/dean.tscn (unit.py has no pack option; bulwarker/scrapper were hand-set the same way). to_dict writes `pack` via Save.item_out, from_dict restores it only if the key is there (an old save keeps the scene's). Test books_test.test_pack_round_trip (mutation: dropping `pack` from to_dict fails it).
 - 5: XP shares reach a stack's riders (they stand in the fight on a tile; under the old `$Units.get_children()` they already did, so no behaviour change) - now `units_in(u.cell, XP_NEAR, where, exact, riders)`. Test battlestack_test.test_riders_share_xp (mutation: riders=false -> 1 paid, fails).
+- 6: `units_in(cell, r, ...)`: `r` may be a Callable(Unit)->float (a reach each unit's own; INF = taken at any distance, the or-clause); with a Callable `where` is asked first (the dearer reach is read only for who it keeps). Folded: `evaluators`, `lure_cost`, `_sap` (re-checks is_alive in the body: the old loop asked as it went), `spring` (`x == by or near`), `pop` target scan. Left inline: `_link` (afflict/drive shove units between iterations: an eager list would change who qualifies), Perception brood aura (needs each unit's k, not a list), Doom reached (a falloff, not a radius), pack_hunt followers (free_strike in the test), spread/_scan (mutate suspicion as they go). Test battlestack_test.test_units_in_per_unit_reach; the folded rules are covered by their own tests (suite green).
 
 ## Done
+- [x] 6 units_in per-unit reach
 - [x] 5 _share riders
 - [x] 4 NPC book + pack save
 - [x] 3 Bond

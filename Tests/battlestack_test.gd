@@ -117,3 +117,14 @@ func test_riders_share_xp() -> void:
 	b.gained_xp.connect(func(u: Unit, _n: int, _levels: int, _from: Unit, _saved: bool): paid.append(u))
 	v(2).slay()
 	ok(s.all(func(u: Unit) -> bool: return u in paid), "the top book and both riders are paid (%d paid)" % paid.size())
+
+
+# w55: units_in takes a reach of each unit's own (a Callable), INF for one the rule takes at any distance (an or-clause); `where` is asked first.
+func test_units_in_per_unit_reach() -> void:
+	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(4, 1), v(3): Vector2i(8, 1)})
+	var asked := []
+	var reach := func(o: Unit) -> float: asked.append(o); return 3.0 if o == v(2) else 2.0
+	var got := b.units_in(Vector2i(1, 1), reach, func(o: Unit) -> bool: return o != v(1))
+	ok(got == [v(2)] and v(1) not in asked, "each by its own reach: the one 3 away with reach 3 yes, 7 away with reach 2 no; the unit `where` dropped never asks")
+	var far := b.units_in(Vector2i(1, 1), func(o: Unit) -> float: return INF if o == v(3) else 0.0, Callable(), true)
+	ok(v(3) in far and v(2) not in far, "INF takes one at any distance, the rest at reach 0")

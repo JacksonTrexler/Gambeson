@@ -98,7 +98,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
-- [w54-ai-and-rules] Scripts/Battle.gd, AI.gd, Behaviours/pack_hunt.gd, Scripts/Perception.gd: the range loops with a per-unit radius or an or-clause (lure_cost, evaluators, _link, trap blast, brood aura, pack followers, AI _reads/_scan) stay inline; a `units_in` that takes a radius Callable would take them - gain: one range rule - size: M
+- [x] (w55) [w54-ai-and-rules] Scripts/Battle.gd, AI.gd, Behaviours/pack_hunt.gd, Scripts/Perception.gd: the range loops with a per-unit radius or an or-clause (lure_cost, evaluators, _link, trap blast, brood aura, pack followers, AI _reads/_scan) stay inline; a `units_in` that takes a radius Callable would take them - gain: one range rule - size: M
 - [x] (w55) [w54-ai-and-rules] Scripts/Battle.gd `_share`: reads `$Units.get_children()` (riders too) while every other loop reads `units`; decide whether XP shares reach a stack's riders (units_in riders) - gain: one pool - size: S
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
