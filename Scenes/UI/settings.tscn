@@ -82,7 +82,7 @@ text = "Fast enemy turns"
 [node name="AlliesTogether" type="CheckButton" parent="Column/Tabs/Gameplay"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Your allies' orders at the turn's end play out together: a unit one of them kills holds its tile until all are done, so no kill opens a path or a flank for the next ally"
+tooltip_text = "Each side's units (your allies' orders at the turn's end, the other sides) play out together: each aims before any blow lands, and a unit one of them kills holds its tile until all are done, so no kill opens a path or a flank for the next"
 text = "Allies resolve together"
 
 [node name="KeepSlot" type="CheckButton" parent="Column/Tabs/Gameplay"]
