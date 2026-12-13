@@ -99,7 +99,7 @@ var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
-var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
+var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, taken ({lo, hi} off Energy and reserves, a siphon), notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -2055,6 +2055,8 @@ func _hurt(it: Dictionary) -> Dictionary:
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
+	if more.has("taken"):
+		span.taken = more.taken  # {lo, hi} off its Energy (F239): Overlay.taken_bands() draws it on the Energy bar
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
@@ -4054,6 +4056,18 @@ func _primed_chips(u: Unit, chips: Array) -> void:
 			chips.append(["%s %s" % [e.name, " ".join(e.tags.map(func(t: StringName) -> String: return String(t).capitalize()))] if not e.tags.is_empty() else e.name, GOLD])
 
 
+# A keeper's Bond (Unit.bond_points(): its gear and skills tagged bond, F227) and its pet's loyalty rank against what their Bond lets it reach
+# (Partners.cap()), as chips on the card of a kept pair where its side knows them.
+func _bond_chips(u: Unit, chips: Array) -> void:
+	var m := u.mate()
+	if m == null:
+		return
+	if m.keeper == u:
+		chips.append(["Bond %s" % Skill.num(u.bond_points()), GOLD])
+	else:
+		chips.append(["Loyalty %d/%d" % [u.loyalty, Partners.cap(m, u)], GOLD if u.devoted else MUTED])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -4079,6 +4093,7 @@ func _info(u: Unit) -> Dictionary:
 		_burnt_chips(u, chips)
 		_unease_chips(u, chips)
 		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -4136,6 +4151,7 @@ func _info(u: Unit) -> Dictionary:
 	if known(u):  # its own side's: how uneasy it is, what it is primed for
 		_unease_chips(u, chips)
 		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows

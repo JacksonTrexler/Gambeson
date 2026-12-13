@@ -1849,3 +1849,55 @@ func test_card_unease_and_resolve() -> void:
 	var icons: Array = h._info(v(1)).effects
 	ok(icons.any(func(i: Array) -> bool: return "Resolve" in i[2] and i[3] == "2"), "Resolve is an icon with its stacks on the corner (%s)" % [icons.map(func(i: Array): return [i[0], i[3]])])
 	h.free()
+
+
+# F239: a hovered siphon lays a loss band on its target's Energy bar, its bounds the lo and hi of Battle.foresee().taken: the sure part, then
+# the part it might take on top, off the bar's end and no more than the bar holds; a plain strike lays none.
+func test_siphon_band() -> void:
+	var transfer: Skill = load("res://Skills/energy_transfer.tres")
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	v(1).learned.append(slot(transfer, 1))
+	v(1).sync_bar()
+	sharp(v(1))
+	v(3).max_energy = 30
+	v(3).energy = 30
+	v(3).refresh()
+	var h := await hud(v(1))
+	h.select(v(1))
+	h._refresh()
+	h.use_slot(h.selected.hotbar.find(transfer))
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	var taken: Dictionary = b.foresee(v(1), transfer, v(3)).taken
+	ok(not taken.is_empty() and h.hurt.get("taken") == taken, "the hover carries foresee's taken (%s vs %s)" % [h.hurt.get("taken"), taken])
+	var bar := v(3).energy_bar
+	bar.size.x = 30.0  # (a bar a pixel an Energy)
+	var bands := h.overlay.taken_bands()
+	var sure: float = taken.lo
+	ok(bands.size() == (2 if taken.hi > taken.lo else 1) and is_equal_approx(bands[0].size.x, sure) and is_equal_approx(bands[0].end.x, v(3).position.x + bar.position.x + bar.value),
+			"its band is %s px of the sure part off the bar's end (%s)" % [sure, bands])
+	if bands.size() > 1:
+		ok(is_equal_approx(bands[1].size.x, taken.hi - taken.lo) and is_equal_approx(bands[1].end.x, bands[0].position.x), "and the rest of the range beside it")
+	v(3).energy = 1
+	v(3).refresh()
+	bands = h.overlay.taken_bands()
+	ok(bands.is_empty() or bands[0].size.x <= 1.0 + 0.001, "never more band than the Energy it holds")
+	h.use_slot(0)
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	ok(h.overlay.taken_bands().is_empty(), "a plain strike lays no band")
+	h.free()
+
+
+# F227: a keeper's card chips its Bond and its pet's its loyalty against the cap that Bond sets.
+func test_bond_chips() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	v(1).pet = v(2)
+	v(2).keeper = v(1)
+	v(2).loyalty = 2
+	var h := await hud(v(1))
+	var chips := func(u: Unit) -> Array: return h._info(u).chips.map(func(c): return c[0])
+	ok("Bond 0" in chips.call(v(1)) and "Loyalty 2/%d" % Partners.cap(v(1), v(2)) in chips.call(v(2)), "keeper: Bond; pet: loyalty over its cap (%s | %s)" % [chips.call(v(1)), chips.call(v(2))])
+	v(3).keeper = null
+	ok(not chips.call(v(3)).any(func(c: String) -> bool: return c.begins_with("Bond") or c.begins_with("Loyalty")), "a unit with no mate has neither")
+	h.free()
