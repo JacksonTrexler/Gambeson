@@ -2364,6 +2364,19 @@ func queued_cause() -> Dictionary:
 	return _interrupts[0][6] if not _interrupts.is_empty() else {}
 
 
+var _once := {}  # [unit, key] -> the turns_begun it last did that (once_a_turn())
+
+
+# Whether u has yet to do `key` in this turn (turns_begun counts every side's turns): the rule for a follow-up that comes
+# once a turn (Pack Hunt). `take`: and now it has done it.
+func once_a_turn(u: Unit, key: StringName, take := false) -> bool:
+	var at := [u, key]
+	var free: bool = _once.get(at, -1) != turns_begun
+	if take:
+		_once[at] = turns_begun
+	return free
+
+
 # The skill u would strike foe with out of turn, as an interrupt aimed at it does (grant_interrupt()'s `aim`: Opportunist, Pack Hunt):
 # its first active, if it is hostile, reaches foe (or would within `close` free steps, closing()) and u can pay for it. Else null.
 func free_strike(u: Unit, foe: Unit, close := 0) -> Skill:

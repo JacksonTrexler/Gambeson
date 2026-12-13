@@ -9,7 +9,7 @@ extends Behaviour
 # still cannot reach the foe or pay for it sits it out; each follows at most once a side's turn (PackTuning.once_per_turn),
 # and a follow-up is never itself a call (no chain: it happens inside an interrupt).
 
-const HUNTED := &"hunted"  # on a packmate (meta): the turns_begun it last followed in
+const HUNTED := &"hunted"  # the once_a_turn() key: a packmate follows once a turn
 
 
 func react(r: Reaction, holder: Unit, rank: int) -> bool:
@@ -18,7 +18,7 @@ func react(r: Reaction, holder: Unit, rank: int) -> bool:
 	var did := false
 	var tune := PackTuning.current()
 	for f in followers(r.battle, holder, rank, r.subject):
-		f.set_meta(HUNTED, r.battle.turns_begun)
+		r.battle.once_a_turn(f, HUNTED, true)
 		r.battle.grant_interrupt(f, 1, {}, {}, r.subject, tune.close_in)
 		did = true
 	return did
@@ -32,7 +32,7 @@ func followers(b: Battle, holder: Unit, rank: int, foe: Unit) -> Array[Unit]:
 		return out
 	for o: Unit in b.units.values():
 		if o != holder and o != foe and packmate(holder, o, tune) and follows(b, o, foe, holder, tune.reach, tune.close_in):
-			if tune.once_per_turn and o.has_meta(HUNTED) and o.get_meta(HUNTED) == b.turns_begun:
+			if tune.once_per_turn and not b.once_a_turn(o, HUNTED):
 				continue
 			out.append(o)
 	out.sort_custom(func(x: Unit, y: Unit): return Vector2(x.cell).distance_to(Vector2(foe.cell)) < Vector2(y.cell).distance_to(Vector2(foe.cell)))

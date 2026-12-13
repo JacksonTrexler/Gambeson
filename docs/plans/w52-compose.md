@@ -21,3 +21,6 @@ Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hog
 
 ### 3 fury tally (done)
 `Unit.fury_acts` -> `tally[Unit.FURY]` (const key; cleared by refresh() with the rest of tally). HUD.gd: the one read (line 4671 in this tree, not 4562) is the only HUD edit. helpless_test sets tally[Unit.FURY]; passes unchanged otherwise.
+
+### 4 once_a_turn (done)
+`Battle.once_a_turn(u, key, take := false)`: true if u has yet to do key this turn (turns_begun); take marks it. Store: Battle._once ([unit, key] -> turns_begun), not unit meta. Pack Hunt reads/marks it (HUNTED is now just the key). pack_hunt_test.test_ai_opens marks via once_a_turn instead of set_meta. Mutation: always free -> pack tests fail.

@@ -98,7 +98,7 @@ func test_ai_opens() -> void:
 	var s: Skill = v(1).actives[0]
 	var with_pack := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
 	for k: String in ["a_", "b_", "off", "far"]:
-		w[k].set_meta(&"hunted", b.turns_begun)  # none will follow this turn
+		b.once_a_turn(w[k], &"hunted", true)  # none will follow this turn
 	var without := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
 	ok(with_pack > without * 1.3, "a blow that calls the pack in is worth more than one that calls no one (%.2f vs %.2f)" % [with_pack, without])
 	w.far.learned.clear()  # a pup: of the pack, with no Pack Hunt of its own
