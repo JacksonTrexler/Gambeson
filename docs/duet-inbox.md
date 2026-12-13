@@ -13,7 +13,6 @@ Problems and tasks handed to Claude Duet for round-the-clock consideration. The 
 - F202 Blinthe's own sprite: point at the file.
 - F213 Bedlam: who leads Nemes and the Olent (Lancin line broke off at "Senator Erving, "), which other sides join, gear tiers for solo and leader generals.
 - F254 export presets: add your real presets (platforms, icon, version) in the editor, keep the include filter `docs/help/*`.
-- F259 nightly launchd job: install it with the lines in `Util/NIGHTLY.md` (an install on your machine).
 - F262 export templates: install 4.7.2 templates (Editor > Manage Export Templates) and set `import_etc2_astc=true` for macOS universal.
 - F266 divinity tint: which gods get which colours (art and lore); also whether Probes or reforms get Portitis.
 - F270 wolf names ("Alpha Wolf ??", "Wolf Pup ??") and whether rough ground calls the Wolf instead of the Mole.

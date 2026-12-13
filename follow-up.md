@@ -1816,7 +1816,7 @@ would like my mac to do more heavy lifting, I don't exactly want it to pull 700w
 
 **F259. Install the nightly launchd job? (wave 47, see ?685).** `Util/nightly.plist` is a template, not installed. Install with the lines in `Util/NIGHTLY.md` when you want it; adjust the 3am time and the 75-minute cap (`NIGHTLY_CAP_MIN`).
 Ref: `docs/plans/w47-nightly.md`.
-Answer: ____
+Answer: [host 2026-12-12] closed: installed by the host on 2026-12-11 with your permission ("I give you permission to install *that* scheduler"), launchd com.gambeson.nightly at 3am; reports in reports/nightly/<date>/.
 
 **F260. Garbulon is not yet in play (wave 47, see ?687).** The AI does not plan Dread, panic has no HUD emote, and no NPC unit or battle uses Garbulon. Should a Garbulon priest unit and an AI plan for Dread be built?
 Ref: `docs/plans/w47-garbulon.md`.
