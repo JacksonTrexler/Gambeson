@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
 [ext_resource type="Resource" path="res://Factions/nemes.tres" id="2_nemes"]
 [ext_resource type="Resource" path="res://Roles/cleric.tres" id="3_cleric"]
-[ext_resource type="Texture2D" path="res://Units/GarbulonPriest.png" id="4_garbulonpriest"]
+[ext_resource type="Texture2D" path="res://Units/GarbulonPriest-ai.png" id="4_garbulonpriest"]
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
 [ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
 [ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://Skills/torment.tres" id="9_torment"]
 [ext_resource type="Resource" path="res://Skills/catharsis.tres" id="10_catharsis"]
 [ext_resource type="Resource" path="res://Skills/doom.tres" id="11_doom"]
+[ext_resource type="Resource" path="res://Dolls/garbulon_priest.tres" id="doll_garbulon_priest"]
 
 [sub_resource type="Resource" id="Bio_garbulon_priest"]
 script = ExtResource("5_bio")
@@ -50,6 +51,7 @@ faction = ExtResource("2_nemes")
 role = ExtResource("3_cleric")
 level = 11
 look = ExtResource("4_garbulonpriest")
+doll = ExtResource("doll_garbulon_priest")
 tags = Array[StringName]([&"evil"])
 bio = SubResource("Bio_garbulon_priest")
 learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike"), SubResource("Slot_dread"), SubResource("Slot_torment"), SubResource("Slot_catharsis"), SubResource("Slot_doom")])
