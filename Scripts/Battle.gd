@@ -3596,7 +3596,7 @@ func course(t: Unit, from: Vector2i, dir: int, n: int, teleport := false) -> Dic
 func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport := false, verb := "Drives it") -> Dictionary:
 	var run := course(t, from, dir, n, teleport)
 	var out := {lo = 0, hi = 0, notes = [] as Array[String], riders = PUSH * run.went}
-	var line := "%s %d tile%s %s to (%d, %d)" % [verb, run.went, "" if run.went == 1 else "s", "toward the caster" if dir < 0 else ("away" if teleport else "back"), run.end.x, run.end.y]
+	var line := "%s %d tile%s %s to (%d, %d)" % [verb, run.went, Prep.s(run.went), "toward the caster" if dir < 0 else ("away" if teleport else "back"), run.end.x, run.end.y]
 	if dir > 0 and not teleport and run.left > 0:
 		var slam: int = SLAM * run.left
 		out.lo = slam

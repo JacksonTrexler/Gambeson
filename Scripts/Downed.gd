@@ -151,11 +151,11 @@ static func end_round(side: Array[Unit]) -> void:
 func markup(rank: int) -> String:
 	var n := rounds * rank
 	var lines: PackedStringArray = []
-	lines.append("On its last life, at 0 HP it is %s instead of dying, for {t:%d round%s}: %s" % [Glossary.term(&"downed"), n, "" if n == 1 else "s",
+	lines.append("On its last life, at 0 HP it is %s instead of dying, for {t:%d round%s}: %s" % [Glossary.term(&"downed"), n, Prep.s(n),
 			"it goes on acting as if it weren't" if acts else "helpless, it can't act or move"])
 	lines.append("Its HP runs below 0, as far as {r:%d%%} of its max HP: past that, it dies at once" % roundi(limit * rank * 100.0))
 	if actions > 0:
-		lines.append("Using more than {r:%d} skill%s while down, it dies once that's done" % [actions * rank, "" if actions * rank == 1 else "s"])
+		lines.append("Using more than {r:%d} skill%s while down, it dies once that's done" % [actions * rank, Prep.s(actions * rank)])
 	if melee:
 		lines.append("A round ending without a melee attack from it, it dies")
 	lines.append("Healed above 0 HP it is saved; still down as its last round ends, it dies")

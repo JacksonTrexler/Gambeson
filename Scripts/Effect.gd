@@ -389,7 +389,7 @@ func marked(rank := 1) -> String:
 	elif stat == "defer":
 		var n := roundi(amount * (rank if per_rank else 1))
 		v = "on its last life, death put off %d round%s (once a battle) - what harmed it in the last %d replayed in order as each ends - then a %s against an %s at rank %d" % [
-				n, "" if n == 1 else "s", n, Glossary.term(&"check", "check"), Glossary.term(&"execute", "execute"), n]
+				n, Prep.s(n), n, Glossary.term(&"check", "check"), Glossary.term(&"execute", "execute"), n]
 	v = _MOD.sub(v, "{o:$1 mod}", true)
 	if per_rank:
 		v = _NUM.sub(v, "{r:$0}")
@@ -476,7 +476,7 @@ func value(rank := 1) -> String:
 	elif stat == "regain":
 		text = "%s AP back at once" % Skill.num(x)
 	elif stat in ["shove", "fear", "entrance"]:
-		return "%s %s tile%s %s it%s" % ["driven" if stat == "shove" else "walks", Skill.num(x), "" if is_equal_approx(x, 1.0) else "s", "toward whoever put it on" if stat == "entrance" else "straight away from whoever put it on", ", no movement spent; it hurts if it hits something" if stat == "shove" else ", spending its movement, and again as each of its turns starts while it lasts"]
+		return "%s %s tile%s %s it%s" % ["driven" if stat == "shove" else "walks", Skill.num(x), Prep.s(x), "toward whoever put it on" if stat == "entrance" else "straight away from whoever put it on", ", no movement spent; it hurts if it hits something" if stat == "shove" else ", spending its movement, and again as each of its turns starts while it lasts"]
 	elif stat == "sleep":
 		text = "can't act till an ally ends the turn beside it"
 	elif stat == "jammed":
@@ -502,7 +502,7 @@ func value(rank := 1) -> String:
 	elif stat == "grappled":
 		text = "held: must break free to move; drowning while submerged hurts it each turn it ends held"
 	elif stat == "ire":
-		text = "%s rank%s of its concealment and trickery defeated, against everyone" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		text = "%s rank%s of its concealment and trickery defeated, against everyone" % [Skill.num(x), Prep.s(x)]
 	elif stat == "damage" and per_rank:
 		text = _signed(x * 100.0) + "%" + (" (%s%% per rank)" % _signed(amount * 100.0) if rank > 1 else " per rank")  # (the user's words for Sally: "+20% damage per rank"; the total at rank > 1 is what Unit.stat() sums)
 	elif stat in ["ap", "dex_ap", "damage", "betrayal"]:
@@ -528,7 +528,7 @@ func value(rank := 1) -> String:
 	elif stat == "mist":
 		return "a mist: it can't attack, only Coalesce into another unit's tile"
 	elif stat in ["unmask_gain", "uncover_gain"]:
-		return "%s Sweet Nothing%s for %s" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s",
+		return "%s Sweet Nothing%s for %s" % [Skill.num(x), Prep.s(x),
 				"unmasking a foe it took for friendly or neutral" if stat == "unmask_gain" else "each level of concealment it takes off a hiding foe"]
 	elif stat == "detective":
 		return "+%s recon, for the battle, on whatever it sees through by its own {k:investigate|look}" % Skill.num(x)
@@ -572,7 +572,7 @@ func value(rank := 1) -> String:
 	elif stat == "flamecharmed":
 		return "allies' fire heals it for %d%% of what they deal" % maxi(roundi(25.0 * (x - 4.0)), 0) if x > 4.0 else "allies' fire heals it, from rank V"
 	elif stat == "cinders":
-		return "its %s rightmost skill slot%s burn: using a skill in one burns it" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "its %s rightmost skill slot%s burn: using a skill in one burns it" % [Skill.num(x), Prep.s(x)]
 	elif stat == "prime":
 		return "waiting a turn out: its next %sskill is used a rank higher, and its next %s gain%s of a reserve those pay for bring one more" % [", ".join(tags) + " " if not tags.is_empty() else "", Skill.num(x), Prep.s(x)]
 	elif stat == "primed":
@@ -590,7 +590,7 @@ func value(rank := 1) -> String:
 	elif stat == "sickness":
 		return "loses %d%% of max HP as each of its turns starts; gone if one starts at full HP" % roundi(x * 100.0)
 	elif stat == "reforming":
-		return "%s stack%s toward reforming" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "%s stack%s toward reforming" % [Skill.num(x), Prep.s(x)]
 	elif stat == "powered":
 		return "its Energy is Power: it never comes back on its own, and what grants Energy grants Power"
 	elif stat == "overcharge":
@@ -598,7 +598,7 @@ func value(rank := 1) -> String:
 	elif stat == "pulse":
 		return "every (its side's lives left) turns, heals allies within %d tiles (1d4 + 5%% of their max HP) x %s" % [Battle.PULSE_REACH, Skill.num(x)]
 	elif stat == "coordinate":
-		return "linked: makes out what the best of the others linked do, up to %s level%s better" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "linked: makes out what the best of the others linked do, up to %s level%s better" % [Skill.num(x), Prep.s(x)]
 	elif stat == "stamina":
 		return "its exhaustion counts / %s" % Skill.num(x + 1.0)
 	elif stat == "keen_eyes":
@@ -608,23 +608,23 @@ func value(rank := 1) -> String:
 	elif stat == "relay":
 		text = "%s%% per strength mod off moving through units, for itself and allies through it (can become a boost)" % Skill.num(x * 100.0)
 	elif stat == "coordinates":
-		return "its pet within %s tile%s sets its own temper aside to coordinate: goes for whom it strikes, else follows closely, right after it - Following Closely, %s more movement and the dex AP to walk it, lost once ordered or apart" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s", Skill.num(x)]
+		return "its pet within %s tile%s sets its own temper aside to coordinate: goes for whom it strikes, else follows closely, right after it - Following Closely, %s more movement and the dex AP to walk it, lost once ordered or apart" % [Skill.num(x), Prep.s(x), Skill.num(x)]
 	elif stat == "evaluates":
-		return "sees the rolls of allies using active skills within %s tile%s, its own too" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "sees the rolls of allies using active skills within %s tile%s, its own too" % [Skill.num(x), Prep.s(x)]
 	elif stat == "resolve":
-		return "%s stack%s of Resolve: order and pro-social weights grow, and skills used in service of an order or an ally cost less exhaustion" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "%s stack%s of Resolve: order and pro-social weights grow, and skills used in service of an order or an ally cost less exhaustion" % [Skill.num(x), Prep.s(x)]
 	elif stat == "panicked":
 		return "having a panic attack: it rests, may not walk or use a skill that is not a rest one, until its unease falls to the lower of its wis and con mods"
 	elif stat == "values":
 		return "values %s at %s HP a point in its planning (negative: a cost)" % [", ".join(tags.map(func(t): return String(t))) if not tags.is_empty() else "what it names", Skill.num(x)]
 	elif stat == "resolute":
-		return "never anxious from what would unsettle it: up to %s time%s a battle that stacks Resolve instead" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "never anxious from what would unsettle it: up to %s time%s a battle that stacks Resolve instead" % [Skill.num(x), Prep.s(x)]
 	elif stat == "leader":
-		return "allies within %s tile%s share the Resolve it gains, each up to %s less its distance" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s", Skill.num(x)]
+		return "allies within %s tile%s share the Resolve it gains, each up to %s less its distance" % [Skill.num(x), Prep.s(x), Skill.num(x)]
 	elif stat == "respect":
 		return "its pet (or keeper) is not anxious when it is hurt, nor it when they are; both taking their preferred action earns up to %s Bond" % Skill.num(x)
 	elif stat == "rest_move":
-		return "walks up to %s tile%s a turn and still rests (rest skills stay open)" % [Skill.num(x), "" if is_equal_approx(x, 1.0) else "s"]
+		return "walks up to %s tile%s a turn and still rests (rest skills stay open)" % [Skill.num(x), Prep.s(x)]
 	elif stat == "prep_use" and not tags.is_empty() and tags[0] in Prep.USES:
 		var u: Dictionary = Prep.USES[tags[0]]
 		var got: Array[String] = []

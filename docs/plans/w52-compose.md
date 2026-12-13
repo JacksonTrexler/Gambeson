@@ -24,3 +24,6 @@ Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hog
 
 ### 4 once_a_turn (done)
 `Battle.once_a_turn(u, key, take := false)`: true if u has yet to do key this turn (turns_begun); take marks it. Store: Battle._once ([unit, key] -> turns_begun), not unit meta. Pack Hunt reads/marks it (HUNTED is now just the key). pack_hunt_test.test_ai_opens marks via once_a_turn instead of set_meta. Mutation: always free -> pack tests fail.
+
+### 5 Prep.s (done)
+27 sites in Unit, Item, Effect, Battle, Downed, Skill, SkillTree, SkillDetail (+3 in my own new Effect text). Left for U (their files): HUD.gd (19), SkillSlot.gd (1). Left as is: Effect.gd:544 (`amount < 1.0`), Skill.gd:799 ("check"/"checks" word), imbue.gd (a different shape). Call: Prep.s now compares with is_equal_approx(float(n), 1.0) (the old float sites used it; a count 1 still ""): one-line edit in Prep.gd. Dump of every skill/behaviour text at r1-4 identical.

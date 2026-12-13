@@ -75,10 +75,10 @@ func show_skill(u: Unit, s: Skill, can_spend: bool, offers := true) -> void:
 	elif r == 0 and u.missing(s) != "":
 		why = u.missing(s)
 	elif u.skill_points < cost:
-		why = "Needs %d skill point%s" % [cost, "" if cost == 1 else "s"]
+		why = "Needs %d skill point%s" % [cost, Prep.s(cost)]
 	act.set_offer("Unlock" if r == 0 else "Rank %s" % Skill.roman(r + 1), cost)
 	act.disabled = why != ""
-	act.tooltip_text = why if why else ("Learn %s for %d point%s" % [s.name, cost, "" if cost == 1 else "s"] if r == 0
+	act.tooltip_text = why if why else ("Learn %s for %d point%s" % [s.name, cost, Prep.s(cost)] if r == 0
 			else "Raise %s to rank %s for %d points" % [s.name, Skill.roman(r + 1), cost])
 
 

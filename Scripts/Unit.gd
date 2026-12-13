@@ -1826,7 +1826,7 @@ func missing(s: Skill) -> String:
 		return _general_need(s, gtier)[0]
 	var learnt := learned.filter(func(x: Slot): return x.skill != s and x.rank > 0).size() + _lent_count(s)
 	if s.min_tier > 1 and learnt < s.min_tier - 1:
-		return "Learn %d skill%s first (%d so far)" % [s.min_tier - 1, "" if s.min_tier == 2 else "s", learnt]
+		return "Learn %d skill%s first (%d so far)" % [s.min_tier - 1, Prep.s(s.min_tier - 1), learnt]
 	var homes := role.tabs_of(s) if role else ([] as Array[SkillTab])
 	if not homes.is_empty() and not homes.any(func(t: SkillTab): return open_tab(t)):
 		return "Pick %s first" % homes[0].title()

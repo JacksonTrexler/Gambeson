@@ -135,7 +135,7 @@ func fill(title: String, spend: bool) -> void:
 	can_spend = spend
 	heading.text = "Skills · " + title
 	var n := unit.skill_points
-	points.text = "%d skill point%s" % [n, "" if n == 1 else "s"]
+	points.text = "%d skill point%s" % [n, Prep.s(n)]
 	points.add_theme_color_override(&"font_color", SkillSlot.GOLD if n > 0 else Color(1, 1, 1, 0.45))
 	var all := tabs()
 	tab = clampi(tab, 0, all.size() - 1)
