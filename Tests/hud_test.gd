@@ -1046,6 +1046,38 @@ func test_snare_ui() -> void:
 	h.free()
 
 
+# The battle ends mid-aim: nothing aimed, hovered or foreseen stays drawn behind the end screen (a laid trap, the hover, targets, the plan),
+# and the spoils chips lay out alike (icon, name, then a trim banner only if it has one: no blank gap).
+func test_over_clears_markers() -> void:
+	var snare: Skill = load("res://Skills/snare.tres")
+	v(1).learned.append(slot(snare, 2)); v(1).sync_bar()
+	v(1).hotbar[1] = snare
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(8, 6)})
+	var h := await hud(v(1))
+	h.use_slot(1)
+	h.hover_cell(Vector2i(3, 3))
+	h.click(Vector2i(3, 3))
+	h._refresh()
+	h.use_slot(1)
+	h.hover_cell(Vector2i(4, 3))
+	ok(h.aim and h.hover != HUD.NOWHERE and not h.traps.is_empty(), "aiming over a known trap")
+	v(3).damage(999)
+	await tree.process_frame  # (the HUD hears the phase deferred)
+	await tree.process_frame
+	h._refresh()
+	ok(b.phase == Battle.Phase.OVER and h.over.visible, "the last foe down: over")
+	ok(not h.aim and h.hover == HUD.NOWHERE and h.traps.is_empty() and h.hovered.is_empty() and h.plan.is_empty() and h.marked.is_empty() and h.reach.is_empty(),
+			"nothing aimed, hovered or known stays on the map")
+	h.hover_cell(Vector2i(4, 3))
+	ok(h.hover == HUD.NOWHERE, "and the pointer over the map behind the end screen does not hover it")
+	var plain := load("res://Items/quartz_ring.tres") as Item
+	var trimmed := load("res://Items/burning_blade.tres") as Item
+	for it: Item in [plain, trimmed]:
+		var chip: Node = UnitCard.item_row([it], UnitCard.CARD_ICON, true).get_child(0)
+		ok(chip.get_child_count() == 2 + (1 if it.trim().a > 0.0 else 0) and chip.get_child(1) is Label, "%s's chip: icon, name%s" % [it.name, ", banner" if it.trim().a > 0.0 else " (no blank banner)"])
+	h.free()
+
+
 func test_initiative_and_turns() -> void:
 	var icor := unit("Icor")
 	icor.afflict(effect("concealment", 4), 9)

@@ -987,12 +987,16 @@ func _paced(l: Label) -> Tween:
 	tw.set_speed_scale(_speed)
 	_floats = _floats.filter(func(t: Tween) -> bool: return t.is_valid())
 	_floats.append(tw)
+	if l.has_meta(&"wait") and float(l.get_meta(&"wait")) > 0.0:
+		tw.tween_interval(float(l.get_meta(&"wait")))
+		tw.tween_callback(l.show)
 	return tw
 
 
 const FLOAT_BASE := 28.0  # a float's top above its unit's centre: flush over its own bars
 const FLOAT_LINE := 9.0  # the height one stacked float takes (its text, with its outline)
 const FLOAT_RISE := 10.0  # how far a float climbs
+const FLOAT_WAIT := 0.4  # seconds a float past the places over its unit waits, per set of them
 const FLOAT_ROOM := 46.0  # the most a float may climb and stack above its base, with no unit in the way
 
 
@@ -1012,13 +1016,14 @@ func float_room(u: Unit) -> float:
 
 
 # Where the n-th float in a burst over u goes: a line each (FLOAT_LINE apart, as many as float_room() fits), then a column to each side
-# of the first (text-width wide), then it starts over. {top: its y relative to u, dx: its x, rise: how far it climbs, the same for the burst}.
+# of the first (text-width wide); past those it waits (a FLOAT_WAIT per full set) for the places to clear, and takes them again.
+# {top: its y relative to u, dx: its x, rise: how far it climbs, the same for the burst, wait: seconds before it shows}.
 func float_slot(u: Unit, n: int, width: float) -> Dictionary:
 	var room := float_room(u)
 	var lines := maxi(floori((room - FLOAT_RISE) / FLOAT_LINE) + 1, 1)  # (room left for the full climb above the top line)
 	var col := (n / lines) % 3
 	var row := n % lines
-	return {top = -FLOAT_BASE - row * FLOAT_LINE, dx = [0.0, width / 2.0 + 14.0, -width / 2.0 - 14.0][col],
+	return {wait = n / (lines * 3) * FLOAT_WAIT, top = -FLOAT_BASE - row * FLOAT_LINE, dx = [0.0, width / 2.0 + 14.0, -width / 2.0 - 14.0][col],
 			rise = clampf(room - (lines - 1) * FLOAT_LINE, 0.0, FLOAT_RISE)}  # (one climb for the burst: the lines keep their gaps)
 
 
@@ -1041,6 +1046,8 @@ func _float(u: Unit, text: String, col: Color) -> Label:
 	l.position = u.position + Vector2(-32 + slot.dx, slot.top)
 	l.set_meta(&"dx", slot.dx)
 	l.set_meta(&"rise", slot.rise)
+	l.set_meta(&"wait", slot.wait)
+	l.visible = slot.wait <= 0.0  # (shown by its tween, _paced())
 	top.add_child(l)
 	return l
 
