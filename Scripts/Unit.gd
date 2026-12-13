@@ -153,6 +153,7 @@ class Applied:
 @export var level := 1
 @export var xp := 0  # experience toward its next level (gain_xp(): xp_to_next())
 @export var look: Texture2D  # sprite; falls back to the role's, then the scene's
+@export var doll: Paperdoll  # a figure composed from parts (addons/paperdoll), worn over `look` (kept as its icon): it plays the same animations, and what it has equipped dresses it (Item.parts, DollLook)
 @export var tags: Array[StringName] = []  # what it is, beyond race and role (monster, undead...)
 @export var vibe := ""  # the impression it gives off ("Smouldering", "Reeking")
 @export var aura := 0  # -2 ominous .. +2 benevolent
@@ -245,11 +246,18 @@ var _inv: TreeChoice  # invert_choice(), likewise
 @export var reserves: Dictionary[Reserve, int] = {}  # extra energy types -> max (Icor: mana 12)
 
 @export_group("Equipment")
-@export var armor: Item  # sets its Defense (none: dex mod + con mod; see armor_defense())
-@export var weapon: Item  # can let its strength attacks use another stat (wielded())
+@export var armor: Item:  # sets its Defense (none: dex mod + con mod; see armor_defense())
+	set(v):
+		armor = v
+		_dress()
+@export var weapon: Item:  # can let its strength attacks use another stat (wielded())
+	set(v):
+		weapon = v
+		_dress()
 @export var trinket: Item:  # Heart Up
 	set(v):
 		trinket = v
+		_dress()
 		if banner:
 			banner.queue_redraw()  # its trim shows as a banner
 
@@ -3251,6 +3259,7 @@ func _set(property: StringName, value: Variant) -> bool:
 		plating.erase(property)
 	else:
 		plating[property] = value
+	_dress()
 	return true
 
 
@@ -5837,10 +5846,10 @@ func set_alias(adjective: String, noun: String) -> void:
 func _show_look() -> void:
 	if not sprite.animation_finished.is_connected(animate):
 		sprite.animation_finished.connect(animate)  # a one-shot (a blow, a strike) over: back to waiting
-	if not look:
+	if not look and not doll:
 		return
-	var made := look.resource_path.get_basename() + ".tres"  # its poses, made into frames by Util/anim.py
-	var frames: SpriteFrames = load(made) if look.resource_path and ResourceLoader.exists(made) else null
+	var made := look.resource_path.get_basename() + ".tres" if look else ""  # its poses, made into frames by Util/anim.py
+	var frames: SpriteFrames = DollLook.frames(self) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
 	if not frames:
 		frames = SpriteFrames.new()
 		frames.add_frame(&"default", look)
@@ -5848,6 +5857,15 @@ func _show_look() -> void:
 	if frames.resource_path and not sprite.animation_looped.is_connected(_pace):
 		sprite.animation_looped.connect(_pace)  # its pace kept up as it fares (a lone base image: no need)
 	animate()
+
+
+# Its doll dressed anew, as what it wears changed: the same animation plays on, from the start of the new frames.
+func _dress() -> void:
+	if not doll or not is_node_ready() or not sprite.sprite_frames:
+		return
+	var was := sprite.animation
+	sprite.sprite_frames = DollLook.frames(self)
+	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,
