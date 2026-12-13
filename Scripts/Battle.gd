@@ -1333,7 +1333,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if _holds_fire(caster, skill, target):
 			return true
 		foe = true  # friendly fire: it took its ally for something else, and it lands as on a foe
-	var mends := not foe and skill.god_tag and caster.deity() == &"eros"  # Eros's Smite heals allies
+	var smiting: Smite = God.of(caster.deity()).smite if skill.god_tag and God.of(caster.deity()) else null
+	var mends := not foe and smiting != null and smiting.mends  # Eros's Smite heals allies
 	if not (skill.for_foes() if foe else (skill.for_allies() or mends)) or not in_reach(caster, skill, target):
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return x.fits(self, caster, target)):
@@ -1367,8 +1368,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			bh.aim(acts)  # before any roll (Sutemi's lunge)
 	if target != caster:
 		_aimed.get_or_add(caster, {})[target] = aimed(caster, target) + 1
-	if &"warlock" in skill.tags:
-		caster.chant_up = false  # a primed Chant goes into this one
+	caster.spend_primed(skill)  # a primed boost (a Chant's) goes into this one
 	_burn(caster, skill)
 	if not spreading:
 		_discipline(caster, skill, foe)
@@ -1393,7 +1393,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		used.emit(caster, skill, target, before - target.hp)
 		return true
 	if mends:
-		_smite_heal(caster, skill, target, r)
+		smiting.heal(self, caster, skill, target, r)
 		_lovely(caster, skill, target)
 		_land(acts)
 		used.emit(caster, skill, target, before - target.hp)
@@ -2364,6 +2364,19 @@ func queued_cause() -> Dictionary:
 	return _interrupts[0][6] if not _interrupts.is_empty() else {}
 
 
+var _once := {}  # [unit, key] -> the turns_begun it last did that (once_a_turn())
+
+
+# Whether u has yet to do `key` in this turn (turns_begun counts every side's turns): the rule for a follow-up that comes
+# once a turn (Pack Hunt). `take`: and now it has done it.
+func once_a_turn(u: Unit, key: StringName, take := false) -> bool:
+	var at := [u, key]
+	var free: bool = _once.get(at, -1) != turns_begun
+	if take:
+		_once[at] = turns_begun
+	return free
+
+
 # The skill u would strike foe with out of turn, as an interrupt aimed at it does (grant_interrupt()'s `aim`: Opportunist, Pack Hunt):
 # its first active, if it is hostile, reaches foe (or would within `close` free steps, closing()) and u can pay for it. Else null.
 func free_strike(u: Unit, foe: Unit, close := 0) -> Skill:
@@ -2375,10 +2388,14 @@ func free_strike(u: Unit, foe: Unit, close := 0) -> Skill:
 	return s if in_reach(u, s, foe) or (close > 0 and not closing(u, s, foe, close).is_empty()) else null
 
 
+const CLOSE_EDGE := {&"rear": 1.0, &"flank": 0.5}  # what closing() counts a tile's side of the foe for, x its pull
+
+
 # The tiles u would step, one at a time, up to n of them, to bring foe into reach of s: the shortest such walk over free tiles beside
-# one another (ties: the one that ends nearest foe), on ground it may stand on and that does it no harm (no void, trap or harmful
-# ground). Empty: it reaches already, or cannot get there in n. Pure.
-func closing(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
+# one another (ties: the one that ends nearest foe, less `pull` x its edge: 1 behind the foe, half that on its flank, by the way the foe
+# faces, Unit.side_of(): the packmate takes the backstab tile over the one in front), on ground it may stand on and that does it no
+# harm (no void, trap or harmful ground). Empty: it reaches already, or cannot get there in n. Pure.
+func closing(u: Unit, s: Skill, foe: Unit, n: int, pull := 0.0) -> Array[Vector2i]:
 	var want := skill_range(u, s, foe) + 0.0001
 	var goal := Vector2(foe.cell)
 	if Vector2(u.cell).distance_to(goal) <= want:
@@ -2398,9 +2415,11 @@ func closing(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
 					came[c] = at
 					next.append(c)
 					var d := Vector2(c).distance_to(goal)
-					if d <= want and d < near:
-						best = c
-						near = d
+					if d <= want:
+						var value: float = d - pull * CLOSE_EDGE.get(foe.side_of(c), 0.0) if pull > 0.0 else d
+						if value < near:
+							best = c
+							near = value
 		if near < INF:
 			var path: Array[Vector2i] = []
 			var c := best
@@ -2419,7 +2438,7 @@ func close_in(u: Unit, s: Skill, foe: Unit, n: int) -> Array[Vector2i]:
 	if s == null or in_reach(u, s, foe):
 		return path
 	var from := u.cell
-	for c in closing(u, s, foe, n):
+	for c in closing(u, s, foe, n, PackTuning.current().flank):
 		if not move(u, c):
 			break
 		path.append(c)
@@ -2511,57 +2530,12 @@ static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = n
 	return out
 
 
-# What each god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the
-# target's mitigation:
-# Luun: a target left at r x 5% of its max HP or less dies (an execute). Sol: it burns for 20% x r of
-# the damage as pure fire as its side's turn ends. Urlo: r of its enchantments come off (disenchant()),
-# and the caster's own items get those r didn't find (Unit.enchant()). Drael: r ranks of its buffs
-# come off (dispel()). Vetruvis: earth damage radiates from it to everyone within r tiles but the
-# caster, the damage / (tiles away + 1).
+# What a god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the target's
+# mitigation: its Smite (God.smite: Gods/smites/), if it has one.
 func _smite(caster: Unit, t: Unit, r: int, gross: int) -> void:
-	match caster.deity():
-		&"luun":
-			if t.is_alive() and t.execute_share() <= 0.05 * r:  # full while hale (Bless)
-				t.slain_from = t.hp
-				if not Downed.finish(t):  # one already Downed dies of it
-					t.slay()
-		&"sol":
-			if t.is_alive():
-				var burn := Effect.new()
-				burn.stat = "bleed"
-				burn.name = "Sunburn"
-				burn.tags = [&"fire"]
-				burn.amount = maxf(roundf(gross * 0.2 * r), 1.0)
-				var a := t.afflict(burn, 1 + (1 if t.faction == turn else 0))
-				a.by = caster
-				a.since = turns_begun
-		&"urlo":
-			caster.enchant(r - disenchant(t, r))
-		&"drael":
-			dispel(t, r)
-		&"vetruvis":
-			for o: Unit in units.values():
-				var d := Command.tiles(o.cell, t.cell)
-				if o != caster and o != t and o.is_alive() and d <= r:
-					o.hit(gross / (d + 1.0), [&"earth"] as Array[StringName], caster)
-
-
-# Eros's Smite on an ally: it heals what it would have dealt; past full, it overheals at r x 20% of
-# what's left over (Unit.over_max).
-func _smite_heal(caster: Unit, skill: Skill, t: Unit, r: int) -> void:
-	var m := caster.mods(skill)
-	var ri := m.irank(r, &"rank_impact")
-	var tier := skill.tier(ri)
-	if not tier:
-		return
-	var n := tier.power + roll(Vector2i(tier.dice.x * (ri if skill.dice_per_rank else 1), tier.dice.y)) + (m.stat(caster.mod(tier.stat, skill.tags), &"stat_impact") if tier.stat else 0) \
-			+ int(requirement(caster, skill, t, r)[1])
-	var room := t.max_hp + t.over_max - t.hp
-	var over := maxi(n - room, 0)
-	var extra := roundi(over * 0.2 * ri)
-	t.over_max = maxi(t.hp + mini(n, room) + extra - t.max_hp, t.over_max)
-	t.healed_by = caster
-	t.heal(mini(n, room) + extra)
+	var god := God.of(caster.deity())
+	if god and god.smite:
+		god.smite.hit(self, caster, t, r, gross)
 
 
 # Takes up to n enchantments off t's items, weapon first, then armor and trinket: each becomes its plain
@@ -3628,7 +3602,7 @@ func course(t: Unit, from: Vector2i, dir: int, n: int, teleport := false) -> Dic
 func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport := false, verb := "Drives it") -> Dictionary:
 	var run := course(t, from, dir, n, teleport)
 	var out := {lo = 0, hi = 0, notes = [] as Array[String], riders = PUSH * run.went}
-	var line := "%s %d tile%s %s to (%d, %d)" % [verb, run.went, "" if run.went == 1 else "s", "toward the caster" if dir < 0 else ("away" if teleport else "back"), run.end.x, run.end.y]
+	var line := "%s %d tile%s %s to (%d, %d)" % [verb, run.went, Prep.s(run.went), "toward the caster" if dir < 0 else ("away" if teleport else "back"), run.end.x, run.end.y]
 	if dir > 0 and not teleport and run.left > 0:
 		var slam: int = SLAM * run.left
 		out.lo = slam
@@ -5784,7 +5758,7 @@ func end_turn() -> void:
 	for u in side:
 		var rested := u.activity() == &"rest"
 		if rested:
-			_chant(u)
+			_prime(u)
 			lie_low(u)
 			recover_illusory(u)
 			if u.devotions().any(func(vow: SkillTab): return vow.satisfied_by == &"rest_whole") and u.hp >= u.max_hp:
@@ -6469,9 +6443,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 	if u.guard:
 		u.guard = false
 		ended.append(&"guard")
-	if u.chant_up or u.chant_gains > 0:
-		u.chant_up = false
-		u.chant_gains = 0
+	if u.unprime():
 		ended.append(&"chant")
 	if u.rested_turns > 0:
 		u.rested_turns = 0
@@ -7719,14 +7691,15 @@ static func discipline_damage(u: Unit, s: Skill) -> float:
 	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), s.tags), s.tags), 1)
 
 
-# Chant, as its side's turn ends with it having waited (rested) through it: its next rank Sweet
-# Nothing gains each bring one more, and its next Warlock skill is used a rank higher.
-func _chant(u: Unit) -> void:
-	var r := roundi(u.stat(&"chant"))
-	if r > 0:
-		u.chant_gains = maxi(u.chant_gains, r)
-		u.chant_up = true
-		chanted.emit(u, r)
+# Priming (the prime stat: Chant), as its side's turn ends with it having waited (rested) through it: each
+# such effect primes it (Unit.prime()) for the tags it bears - its next skill of them a rank higher, and its
+# next rank gains of a reserve they pay for one more each.
+func _prime(u: Unit) -> void:
+	for p in u.effects_of(&"prime"):
+		var r := roundi(p[0].amount * (p[1] if p[0].per_rank else 1))
+		if r > 0:
+			u.prime(p[0].tags, r)
+			chanted.emit(u, r)
 
 
 # A unit that rests on brush (the tag: reeds) tries to hide, as if it had cast Hide there for free (LocaleTuning.lie_low, at its own rank in

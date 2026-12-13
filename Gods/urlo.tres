@@ -6,6 +6,10 @@
 [ext_resource type="Resource" path="res://Gods/tabs/fury.tres" id="t_fury"]
 [ext_resource type="Resource" path="res://Gods/tabs/havoc.tres" id="t_havoc"]
 [ext_resource type="Resource" path="res://Gods/tabs/stars.tres" id="t_stars"]
+[ext_resource type="Script" path="res://Gods/smites/urlo.gd" id="smite_script"]
+
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
 
 [resource]
 script = ExtResource("god")
@@ -13,3 +17,4 @@ id = &"urlo"
 domains = "magic, energy"
 tag = &"energy"
 pool = Array[ExtResource("tab")]([ExtResource("t_fury"), ExtResource("t_havoc"), ExtResource("t_stars")])
+smite = SubResource("Smite_1")

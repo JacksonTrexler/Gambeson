@@ -6,6 +6,10 @@
 [ext_resource type="Resource" path="res://Gods/tabs/havoc.tres" id="t_havoc"]
 [ext_resource type="Resource" path="res://Gods/tabs/slayer.tres" id="t_slayer"]
 [ext_resource type="Resource" path="res://Gods/tabs/currents.tres" id="t_currents"]
+[ext_resource type="Script" path="res://Gods/smites/drael.gd" id="smite_script"]
+
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
 
 [resource]
 script = ExtResource("god")
@@ -13,3 +17,4 @@ id = &"drael"
 domains = "water, air"
 tag = &"water"
 pool = Array[ExtResource("tab")]([ExtResource("t_havoc"), ExtResource("t_slayer"), ExtResource("t_currents")])
+smite = SubResource("Smite_1")

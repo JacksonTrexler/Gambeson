@@ -1,6 +1,6 @@
 extends Test
 
-# Smite by god (Battle._smite(), Battle._smite_heal()), at tier 3; Level Up (a buff easy to dispel);
+# Smite by god (Battle._smite(), the Smites on Gods/), at tier 3; Level Up (a buff easy to dispel);
 # and a level curse taking back the last skill purchases (Unit.unranked()).
 
 var smite: Skill = load("res://Skills/smite.tres")

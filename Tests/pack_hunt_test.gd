@@ -91,6 +91,25 @@ func test_close_in() -> void:
 	PackTuning.current().close_in = 2
 
 
+# A packmate closing in takes the foe's backstab tile over the nearest (PackTuning.flank; Battle.closing()): the foe at (5, 3) faces west,
+# `w` two steps from (4, 3) in front of it and from (5, 2) on its flank (a tie in nearness, the front one found first): flank 1 takes the
+# flank, flank 0 the first found.
+func test_flank() -> void:
+	stage(lancin, {v(1): Vector2i(8, 0), v(2): Vector2i(8, 1), v(3): Vector2i(5, 3), v(4): Vector2i(8, 2)})
+	v(3).facing = Vector2(-1, 0)
+	var w := wolf(Vector2i(3, 1))
+	var strike_skill := w.actives[0]
+	var tune := PackTuning.current()
+	tune.flank = 0.0
+	var plain := b.closing(w, strike_skill, v(3), 3, tune.flank)
+	tune.flank = 1.0
+	var picked := b.closing(w, strike_skill, v(3), 3, tune.flank)
+	ok(plain.size() == 2 and plain[-1] == Vector2i(4, 3), "no pull: the first nearest tile, in front of the foe (%s)" % [plain])
+	ok(picked.size() == 2 and picked[-1] == Vector2i(5, 2) and v(3).side_of(Vector2i(5, 2)) == &"flank", "pull 1: its flank, a tile as near (%s)" % [picked])
+	ok(not b.close_in(w, strike_skill, v(3), 3).is_empty() and w.cell == Vector2i(5, 2), "close_in uses the knob (%s)" % [w.cell])
+	tune.flank = 1.0
+
+
 # The AI weighs the pack its blow calls in (Behaviour.forecasting()): the same blow scores higher with packmates in reach than with
 # none, a pack's holder goes ahead of the pups that follow it (Behaviour.leads(): AI.in_groups()), and a follow-up never counts one.
 func test_ai_opens() -> void:
@@ -98,7 +117,7 @@ func test_ai_opens() -> void:
 	var s: Skill = v(1).actives[0]
 	var with_pack := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
 	for k: String in ["a_", "b_", "off", "far"]:
-		w[k].set_meta(&"hunted", b.turns_begun)  # none will follow this turn
+		b.once_a_turn(w[k], &"hunted", true)  # none will follow this turn
 	var without := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
 	ok(with_pack > without * 1.3, "a blow that calls the pack in is worth more than one that calls no one (%.2f vs %.2f)" % [with_pack, without])
 	w.far.learned.clear()  # a pup: of the pack, with no Pack Hunt of its own

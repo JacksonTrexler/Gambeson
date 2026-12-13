@@ -5,8 +5,9 @@
 
 [sub_resource type="Resource" id="Effect_chant"]
 script = ExtResource("2_effect")
-stat = "chant"
+stat = "prime"
 per_rank = true
+tags = Array[StringName]([&"warlock"])
 
 [resource]
 script = ExtResource("1_skill")

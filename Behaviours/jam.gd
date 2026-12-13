@@ -34,6 +34,6 @@ func dealt(c: Cast, n: int) -> void:
 		c.target.set_store(FOCUS, c.target.store(FOCUS) - n)
 
 
-func describe(_rank: int) -> String:
+func describe_as(_c: Cast) -> String:
 	return "Interrupts it: what it keeps up by constant attention ends - a %s, hiding, a guard, a primed Chant, its watch from resting. Then %s (no reactions: it can't dodge, guard or obstruct) through its next turn. The HP its blow takes comes off the foe's Focus too" % [
 			Glossary.term(&"channeled", "channel"), Glossary.term(&"jammed", "Jammed")]

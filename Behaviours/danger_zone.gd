@@ -42,7 +42,3 @@ func describe_as(c: Cast) -> String:
 	return "Fills the place it is aimed at (a Point of Interest, made if there is none) with illusory hazards laid as ground, %d%% of its tiles, for %s: those it fools take it as %s and a blow through one, or a look (trickery {r:%d} + %s), unmasks it" % [
 			roundi(IllusionTuning.current().danger_density * c.impact_rank() * 100.0), "{t:%d turns}" % c.skill.lasts(c.rank, c.caster) if c.skill else "its turns",
 			"Illusion Damage" if trap == null else trap.name.trim_suffix(" ??").to_lower(), c.impact_rank(), c.mod_text(c.skill.stat() if c.skill else &"intelligence")]
-
-
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))

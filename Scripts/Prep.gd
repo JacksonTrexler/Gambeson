@@ -59,7 +59,7 @@ static func granted(id: StringName) -> bool:
 
 # The plural ending a count takes: "" for one, "s" else ("%d tile%s" % [n, Prep.s(n)]); n a whole number or a tile count.
 static func s(n: Variant) -> String:
-	return "" if n == 1 else "s"
+	return "" if is_equal_approx(float(n), 1.0) else "s"
 
 
 # What the plural of use's noun is: "ally" -> "allies", "foe or tile" -> "foes or tiles".

@@ -782,7 +782,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("Its strength falls %s%% a tile past the first between caster and target, set as it's cast; none paid wholly with mana" % num(decays * 100.0))
 		if prays:
 			var n := ri
-			var s := "" if n == 1 else "s"
+			var s := Prep.s(n)
 			lines.append("Prays to the caster's god:")
 			lines.append("Ramut: its side waits {r:%d} turn%s less for Ramut's Ire" % [n, s])
 			lines.append("Eros: up to {r:%d} unit%s within {r:%d} tile%s that can see it lose a stack of %s of it" % [n, s, n, s, Glossary.term(&"suspicion", "suspicion")])
@@ -796,7 +796,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 					" + the ranks of the skills it would lose" if disables else "", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
 		if levels_down:
 			lines.append("{r:%d} %s (%s), each against the higher of the foe's {d:average stat mod} + level and its %s. Each that wins takes a level off it, for {t:%d turn%s} less one a miss"
-					% [ri, Glossary.term(&"check", "check" if ri == 1 else "checks"), me, Glossary.term(&"last_stand"), ri, "" if ri == 1 else "s"])
+					% [ri, Glossary.term(&"check", "check" if ri == 1 else "checks"), me, Glossary.term(&"last_stand"), ri, Prep.s(ri)])
 		if kills:
 			lines.append("Its %s x (its HP left / {r:%d}) vs a %s (%s): failing, it takes 1 %s damage and dies"
 					% [Glossary.term(&"last_stand"), ri, Glossary.term(&"check", "check"), me, Glossary.term(&"true", "true")])
@@ -818,14 +818,9 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if god_tag:
 			var n := ri
 			lines.append("Its damage takes its caster's god's tag, and on a hit its god adds:")
-			lines.append("Eros ({x:love}): used on an ally, it heals what it would deal, overhealing at {r:%d%%}" % (20 * n))
-			lines.append("Luun ({x:dark}): a foe left at {r:%d%%} of its max HP or less dies" % (5 * n))
-			lines.append("Sol ({x:fire}): it burns again for {r:%d%%} of the damage, pure fire, as its turn ends" % (20 * n))
-			lines.append("Urlo ({x:energy}): %s Energy (or Power) first%s; takes {r:%d} enchantment%s off, enchanting the caster's items with the rest"
-					% [Glossary.term(&"drain", "drains"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * (n - 1) * 100) if carry * (n - 1) > 0 else "", n, "" if n == 1 else "s"])
-			lines.append("Drael ({x:water}): takes {r:%d} rank%s of its buffs off" % [n, "" if n == 1 else "s"])
-			lines.append("Vetruvis ({x:earth}): radiates to everyone within {r:%d} tile%s, the damage / (tiles away + 1)" % [n, "" if n == 1 else "s"])
-			lines.append("Ramut ({x:physical}): nothing more")
+			for g in God.all():
+				if g.smite:
+					lines.append("%s ({x:%s}): %s" % [str(g.id).capitalize(), g.tag, g.smite.describe(self, n)])
 		if t:
 			var dmg := _damage(t, m)
 			if dice_per_rank and ri > 1:
@@ -838,7 +833,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			if &"energy" in tags:
 				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * (ri - 1) * 100) if carry * (ri - 1) > 0 else ""])
 		if grants:
-			lines.append("Gives %s for {t:%d turn%s}" % [grants.name, lasts(rank, u), "" if lasts(rank, u) == 1 else "s"])
+			lines.append("Gives %s for {t:%d turn%s}" % [grants.name, lasts(rank, u), Prep.s(lasts(rank, u))])
 		if binds:
 			lines.append("On a hit: %s, weight {r:%d}, take the place of its trinket. Taking them off once unlocked takes {r:%d} AP; locked, they're lockpicked (%s, DC {r:%d}) or pried apart (%s, DC {r:%d})"
 					% [binds.name, ri, ri, Glossary.term(Difficulty.word(binds.picks)), Difficulty.dc(binds.picks, ri), Glossary.term(Difficulty.word(binds.prised)), Difficulty.dc(binds.prised, ri)])
@@ -849,7 +844,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if pays_with == &"move":
 			lines.append("Paid with movement and AP: its AP comes from movement first")
 		if respecs:
-			lines.append("Then move up to {r:%d} point%s from its core stats into others, a point down for each point up - no more than it already knew itself (%s)" % [ri, "" if ri == 1 else "s", Glossary.term(&"self_knowledge", "self-knowledge")])
+			lines.append("Then move up to {r:%d} point%s from its core stats into others, a point down for each point up - no more than it already knew itself (%s)" % [ri, Prep.s(ri), Glossary.term(&"self_knowledge", "self-knowledge")])
 		if bane:
 			lines.append("Units carrying {x:%s} - from what they are, wear or know - dodge it at %s and are hit as a %s" % [bane, Glossary.term(&"impossible", "impossible"), Glossary.term(&"critical", "critical")])
 		if heals():
@@ -878,7 +873,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if links:
 			lines.append("Its effects go on its teammates within its %s in tiles (at least 1), and on its leader, too" % _mod(&"charisma", &"stat_range", m))
 		if auto:
-			lines.append("Used at once: lands on the nearest {r:%d} unit%s in range, allies and foes alike" % [rr, "" if rr == 1 else "s"])
+			lines.append("Used at once: lands on the nearest {r:%d} unit%s in range, allies and foes alike" % [rr, Prep.s(rr)])
 	for e in effects:
 		lines.append(ally + e.markup(ri if e.per_rank else rank) + ("" if passive else _lasting(rank, u)))
 	if downed:
@@ -996,7 +991,7 @@ static func lead_of(line: String) -> String:
 # Given its holder u: its turns as u has it (lasts(): its modifiers) - with turns_mod, the part rank adds.
 func _lasting(rank: int, u: Unit = null) -> String:
 	var n := lasts(rank, u)
-	var text := " for {t:%d turn%s}" % [n, "" if n == 1 else "s"] if n else ""
+	var text := " for {t:%d turn%s}" % [n, Prep.s(n)] if n else ""
 	if turns_mod:
 		var m := u.mods(self) if u else Modifiers.base(self)
 		n = turns + turns_per_rank * m.irank(rank, &"rank_impact")

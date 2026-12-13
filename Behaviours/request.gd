@@ -116,10 +116,6 @@ func terms(t: SkillTerms) -> void:
 		t.impact = &"impactful"
 
 
-func describe(rank: int) -> String:
-	return describe_as(Cast.at(rank))
-
-
 func describe_as(_c: Cast) -> String:
 	var jobs: Array[String] = []
 	for k in kinds:

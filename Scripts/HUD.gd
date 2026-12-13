@@ -4697,7 +4697,7 @@ func _why_no_orders(u: Unit) -> String:
 
 # What taps it, of its own sources (Unit.tapped()): each can be lifted, and the tap with it.
 func _why_tapped(u: Unit) -> String:
-	if u.helpless() and u.fury_acts > 0:
+	if u.helpless() and u.tally.get(Unit.FURY, 0) > 0:
 		return "Tapped: its Mindless Fury is spent this turn"
 	if u.asleep():
 		return "Asleep: an ally ending the turn beside it wakes it"

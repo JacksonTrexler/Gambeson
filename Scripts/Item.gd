@@ -129,7 +129,7 @@ func describe() -> String:
 		lines.append("+1 Defense for each heart its wearer has spent")
 	if revives > 0.0:
 		lines.append("Once a battle, falling: gets up at %d%% of max HP, with Resurrection Sickness for %d turn%s (-10%% HP as each turn starts, gone if one starts at full HP)"
-				% [roundi(revives * ranked() * 100.0), ranked(), "" if ranked() == 1 else "s"])
+				% [roundi(revives * ranked() * 100.0), ranked(), Prep.s(ranked())])
 	if damage_tag:
 		lines.append("Deals %s blows" % damage_tag)
 	if binding:
