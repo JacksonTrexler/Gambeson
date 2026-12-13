@@ -1585,12 +1585,17 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	for o in options:
 		var b := Button.new()
 		b.text = o.name
-		b.tooltip_text = o.text
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.toggled.connect(func(_on: bool) -> void: tick.call())
 		boxes.append(b)
 		col.add_child(b)
+		var what := Label.new()  # what the word means, on screen: Blitz and Haunt say little to choose by
+		what.theme_type_variation = &"Muted"
+		what.text = o.text
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		what.custom_minimum_size.x = 110
+		col.add_child(what)
 	tick.call()
 	var go := Button.new()
 	go.text = "Order"
@@ -3763,7 +3768,7 @@ func _refresh_buttons() -> void:
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	end_button.disabled = not (my_turn() or prepping)
-	end_button.tooltip_text = END_TIP if not end_button.disabled else _why_no_end()
+	end_button.tooltip_text = END_TIP if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
@@ -3863,9 +3868,7 @@ func _refresh_side() -> void:
 		l.theme_type_variation = &"Muted"
 		l.text = "  open slot"
 		l.add_theme_color_override(&"font_color", Color(MUTED, 0.75))
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		l.tooltip_text = help
-		roster.add_child(l)
+		roster.add_child(l)  # (no tip: the title's, with its "(?)", says how the party works)
 
 
 # A party row's flash as its unit takes damage: a red tint, muted (HudTuning.party_flash) and slow to fade, not a blink. The row is
@@ -4721,11 +4724,6 @@ func _why_no_hold(u: Unit) -> String:
 	if u in command.ordered:
 		return "%s has already been given an order" % _name(u)
 	return "%s can't take orders now" % _name(u)
-
-
-# Why End turn is greyed.
-func _why_no_end() -> String:
-	return "The battle is over" if battle.phase == Battle.Phase.OVER else "Not your turn"
 
 
 func _why_no_join(u: Unit) -> String:

@@ -168,3 +168,16 @@ func test_rows_pane() -> void:
 	ok(scroll.rows and scroll.beside, "the unit card's pane scrolls whole rows")
 	ok(h.card.sub.get_parent() == h.card and h.card.get_child(1) == h.card.sub_marquee, "the kind has the card's width, under the head")
 	h.free()
+
+
+# What each strategy the picker offers means is written under its button, not left to a hover (Blitz, Haunt and Quash say little to choose by).
+func test_strategy_picker_says_what() -> void:
+	var order: Skill = load("res://Skills/order.tres")
+	v(1).learned.append(slot(order, 1))
+	v(1).sync_bar()
+	var h := await hud(v(1))
+	var panel: PanelContainer = h._pick_strategies(v(1), order)
+	var options: Array = h.battle.strategies_of(v(1), order)
+	var texts: Array = panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	ok(not options.is_empty() and options.all(func(o: Strategy) -> bool: return o.text in texts), "every option's text is on screen (%d options)" % options.size())
+	h.free()
