@@ -11,6 +11,10 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 
 ## Done
 1. units_in: Battle (_wary_check alerted, search seen, eros suspects, ping), AI (transmit, starve), aura, gank, kick, molothrus, peel, command pool, paranoia false positive, Blast.blow.
+2. F234: Mirage.weight(o,c,l) (fooled 1.0, unmasked IllusionTuning.known_share 0.5 [new knob], immune 0), Battle.hazard owes it as hp, Mirage.worth() drops the illusion's `detrimental` for a viewer immune to all of them (Perception.tile). Test mirage_test.test_walkers_weigh_what_they_know (mutation: immune weight 1.0 -> fails).
+
+## Calls (F234)
+- Reading: the status quo was a flat 1-tile dread (the composed tile's `detrimental`) for EVERY reader, even the caster's side that sees through it. Now what a walker avoids follows what still bites it: "allies who know" (immune) cross it free, unmasked ones avoid it at half the damage, fooled at all of it. Card said "allies avoid"; the card's own reading kept for unmasked/fooled, immune no longer detour. known_share 0.5 a guess (knob).
 
 ## Next
-2 F234, 3 F238/F239, 4 F230, 5 F268, 6 F260, 7 flow_watch sim.
+3 F238/F239, 4 F230, 5 F268, 6 F260, 7 flow_watch sim.

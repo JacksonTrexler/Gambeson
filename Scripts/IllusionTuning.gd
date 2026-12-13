@@ -29,6 +29,7 @@ extends Resource
 @export var immune_hardness := 4  # trickery more a look at an illusion it has already unmasked rolls against, to be immune to it
 @export var struck_bonus := 5  # added to the look an attacker takes at an illusion its blow went through (Mirage.struck())
 @export var struck_edge := 1  # ...and its edge (1: at advantage)
+@export var known_share := 0.5  # share of an illusory tile's damage a viewer that has unmasked it still weighs when it plans a walk (Mirage.weight(): fooled weighs all of it, immune none; F234)
 @export var glance_reach := 3  # tiles (+ wis mod) within which a viewer takes a look at an illusory tile as its turn starts (Mirage.glance())
 
 static var _current: IllusionTuning

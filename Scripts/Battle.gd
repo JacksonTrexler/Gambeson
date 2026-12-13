@@ -4545,6 +4545,11 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 		by = snares[c].by if c in snares and is_instance_valid(snares[c].by) else null
 		for e in t.wounds:
 			_owe_wound(out, u, e, maxi(t.wound_turns, 1), t.level, by)
+	if r.net >= 0 and not passed:
+		for l in Mirage.mirages(self, c):  # an illusion's blow as far as the walker still takes it for one (F234)
+			var share := Mirage.weight(u, c, l)
+			if share > 0.0 and l.terrain.is_trap():
+				_owe(out, &"hp", share * (l.terrain.times * l.terrain.dice.x * (l.terrain.dice.y + 1) / 2.0 + l.terrain.bonus))
 	for e in r.afflicts if not passed else ([] as Array[Effect]):  # what ordinary ground does to whoever steps on it, for its turns
 		_owe_wound(out, u, e, maxi(e.turns if e.turns else t.turns, 1), 1, null)  # (travel() puts them on at rank 1)
 	for e in r.at_end if ends else ([] as Array[Effect]):  # and to whoever ends its turn there (end_turn(): the tick takes that turn)
