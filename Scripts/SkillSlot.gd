@@ -281,7 +281,7 @@ func _draw() -> void:
 			draw_arc(dot, 3.2, t * 5.0, t * 5.0 + PI * 1.3, 10, GOLD, 1.0)
 		right -= 6
 	var left := 16.0
-	var tex := skill.icon()
+	var tex := art()
 	if tex:  # its icon before its name
 		var side := h - 4.0
 		Skill.draw_icon(self, tex, Rect2(15, top + 2, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
@@ -375,9 +375,11 @@ func _draw_card() -> void:
 	draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
 	var hush := 1.0 - _glow() if muted(skill) else 0.0
 	var side := minf(size.y - 20.0, size.x - 6.0)  # the icon leaves the name a line of its own above the key and rank's
-	var tex := skill.icon()
+	var tex := art()
 	var top := 4.0
-	if tex:
+	if not tex:  # no art: the name takes the icon's room, centred between the top and the key row
+		top = maxf(4.0, (size.y - 20.0 - font.get_height(CARD_NAME_FS)) / 2.0 + 4.0)
+	else:
 		Skill.draw_icon(self, tex, Rect2((size.x - side) / 2.0, top, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
 		top += side + 1.0
 	var shown := label if label else skill.name
@@ -432,6 +434,13 @@ func brightness() -> float:
 		return 0.25
 	var steady := skill != null and skill.passive and not skill.toggle and not trait_slot
 	return 1.0 if works and (steady or (usable and (on or not skill.passive))) else 0.45
+
+
+# Its icon when it is coloured art; a placeholder (white letters Util/icon.py draws: the name's own initials) stays off the bar, the
+# name says it once (the streamline rule, w49 Q11).
+func art() -> Texture2D:
+	var tex := skill.icon() if skill else null
+	return tex if tex and Skill.is_coloured(tex) else null
 
 
 # Its icon's look (Skill.LOOK_*): disabled, or an untoggled toggle; zero is the plain one.
@@ -506,7 +515,7 @@ func want_width() -> float:
 	if not skill or not font or sense == 0:
 		return 0.0
 	var w := 16.0 + 3.0
-	if skill.icon():
+	if art():
 		w += ROW - 4.0 + 1.0
 	w += font.get_string_size(label if label else skill.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
 	if sense == 2:

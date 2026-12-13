@@ -1,0 +1,11 @@
+# w54-hud-defaults (track U)
+
+Baseline suite: 14851 checks, 0 failed (1350 tests). Backlog marks: duet-backlog.md `[x] (w54)`.
+
+## Calls
+- Item 1 (F267): SKILLS header node removed (BarTitle); turn bullet dropped (active row already colours); moving-through note now "Through <tile unit>: +N MV" (unit name dropped); placeholder abbreviations: SkillSlot.art() returns an icon only when it is coloured art, row slots and cards draw the name alone otherwise (card centres the name). Other Q-defaults: keep as is (host default).
+
+## Done
+(see below)
+
+## Next

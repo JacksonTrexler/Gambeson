@@ -3340,7 +3340,7 @@ func _tile_notes(c: Vector2i, r: Read) -> Array:
 	var there := unit_seen(c)
 	if u and there and there != u:
 		var extra := battle.pass_cost(u, there)
-		out.append(["%s moving through %s: %s%s MV" % [_name(u), _name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
+		out.append(["Through %s: %s%s MV" % [_name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
 				FRIEND if extra < 0.0 else MUTED])
 	if u and r.cost != null:
 		var t := battle.terrain(c)
@@ -3579,7 +3579,7 @@ func _rebuild_bar() -> void:
 		bar.add_child(s)
 
 
-# Moves the skills bar (its heading, the bar and the band after it) between the left panel and a horizontal bar along the bottom of
+# Moves the skills bar (the bar and the band after it) between the left panel and a horizontal bar along the bottom of
 # the screen, where each skill is a card (Settings; the user, 2026-12-08). Both are the same nodes, so nothing else changes.
 func place_bar(bottom: bool) -> void:
 	bar_bottom = bottom
@@ -3587,13 +3587,12 @@ func place_bar(bottom: bool) -> void:
 	var col: Control = $Root/Left/Column
 	var box: Container = %Box
 	var target: Control = box if bottom else col
-	for n: Control in [%BarTitle, bar, trait_bar]:
+	for n: Control in [bar, trait_bar]:
 		if n.get_parent() != target:
 			n.reparent(target, false)
 	if not bottom:
-		col.move_child(%BarTitle, 2)
-		col.move_child(bar, 3)
-		col.move_child(trait_bar, 4)
+		col.move_child(bar, 2)
+		col.move_child(trait_bar, 3)
 	else:
 		box.move_child(bar, 0)
 		box.move_child(trait_bar, 1)
@@ -3631,7 +3630,6 @@ func _refresh_bar() -> void:
 	bar.visible = u != null or not selected  # other sides' skills aren't the player's to see
 	_refresh_traits(u if bar.visible else null)
 	trait_bar.visible = bar.visible
-	%BarTitle.visible = bar.visible and not bar_bottom
 	var orders := u != null and _orders(u)
 	var edit := u != null and _editable(u)
 	var r := view(u) if u and u != command.leader else null
@@ -3827,7 +3825,7 @@ func _refresh_side() -> void:
 	for f in battle.order:
 		var l := Label.new()
 		l.theme_type_variation = &"Muted"
-		l.text = "%s %s  %d" % ["•" if f == battle.turn else " ", f.name, battle.total(f) if f in battle.rolls else 0]
+		l.text = "%s  %d" % [f.name, battle.total(f) if f in battle.rolls else 0]
 		l.add_theme_color_override(&"font_color", shade(f.primary) if f == battle.turn else MUTED)
 		l.tooltip_text = "Initiative: the side's d20s plus its best bonus"
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
