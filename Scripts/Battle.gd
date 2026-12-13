@@ -3562,7 +3562,7 @@ func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 
 
 # What a hit of s by u on t would take off t's Energy and reserves (tagged siphon or energy: Unit.siphon(), drain()), through its mitigation, a powered
-# unit's weakness to a siphon, and no more than it holds: {lo, hi}; {} for a skill that takes none.
+# unit's weakness to a siphon, and no more than it holds: {lo, hi, siphon}; {} for a skill that takes none.
 func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 	if not t or t == u or not s.for_foes():
 		return {}
@@ -3575,7 +3575,7 @@ func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		return {}
 	var k := (1.0 - t.mitigation(tags)) * (Unit.POWER_SIPHON if sipho and t.powered() else 1.0)
 	var held := t.siphonable(not sipho)
-	return {lo = mini(roundi(d.lo * k), held), hi = mini(roundi(d.hi * k), held)}
+	return {lo = mini(roundi(d.lo * k), held), hi = mini(roundi(d.hi * k), held), siphon = sipho}  # (siphon: it takes Overcharge and reserves too, in Unit.siphon_order(); else Energy alone: the HUD's bands)
 
 
 func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:

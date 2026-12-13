@@ -111,3 +111,5 @@ Follow the steps in order; each ends in something you can check.
 A skill that is a trait (always on, no hotbar slot) is declared explicitly: `python3 Util/skill.py new --trait` for a new one, `python3 Util/skill.py trait <id> [--off]` for an existing one; `check` fails a trait that is a toggle, hybrid or pillar. Tags on a skill and its statuses: `python3 Util/mechanic.py carry <tag> --skills --effects --inline skill:stat`; tag `cc` on anything that impairs a unit's ability to act, `shove` only where a skill's force itself moves a unit.
 
 A skill that sits on no tree because an item lends it: `skill.py new --lent` (see new-item, `item.py lend`). A tree reuses another's skills with `python3 Util/role.py include <into> <tree>` (the Student tab, new-class).
+
+Tags on an existing skill are edited through the tool: `python3 Util/skill.py tag <id> +t -t [--dry-run]` (refuses a tag the skill lacks or a bad word, then runs `check`).

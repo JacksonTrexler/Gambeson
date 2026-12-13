@@ -195,7 +195,7 @@ func _effect(mark: Variant, color: Color, tip: String, roll: String) -> Control:
 
 
 # drain: what a planned action would consume of it (HUD.drain()): a pulsing segment at the end of its
-# bar; "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
+# bar (a Vector2 of (sure, most): a siphon aimed at this unit, HUD.taken_split(): the sure part, then the rest it might take; a row with no bar gets the numbers); "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
 # side by side, SegmentedBar.set_segments(); the AP row's) - its bar is a SegmentedBar, which draws the drain in its segments.
 func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0, split: Variant = null, doubt: Variant = null) -> Control:  # doubt: {pale: HP of Illusion Damage shown as a pale segment, unsure: a ? after its value}
 	var h := HBoxContainer.new()
@@ -211,6 +211,13 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 		t.text = str(value)
 		t.add_theme_color_override(&"font_color", color)
 		h.add_child(t)
+		if drain is Vector2:  # a siphon aimed here, no bar to lay its band on: its numbers pulse after the value
+			var loss := Label.new()
+			loss.theme_type_variation = &"Muted"
+			loss.text = "−%s" % (Skill.num(drain.y) if drain.x == drain.y else "%s-%s" % [Skill.num(drain.x), Skill.num(drain.y)])
+			loss.name = &"Drain"
+			h.add_child(loss)
+			_pulse(loss, 0.25)
 		return h
 	var bar: Control
 	if split is Dictionary:
@@ -245,7 +252,19 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 	n.custom_minimum_size.x = 22
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)
-	if drain is float or drain is int:
+	if drain is Vector2 and not split is Dictionary:  # a siphon aimed at this unit: the sure part, then the part it might take on top (Overlay.taken_bands())
+		for span: Vector2 in [Vector2(0.0, drain.x), Vector2(drain.x, drain.y)]:
+			if span.y > span.x:
+				var seg := ColorRect.new()
+				seg.color = Color(1, 1, 1, 0.9 if span.x == 0.0 else 0.45)
+				seg.mouse_filter = MOUSE_FILTER_IGNORE
+				seg.anchor_left = clampf((value - span.y) / maxf(top, 0.001), 0.0, 1.0)
+				seg.anchor_right = clampf((value - span.x) / maxf(top, 0.001), 0.0, 1.0)
+				seg.anchor_bottom = 1.0
+				seg.name = &"Drain" if span.x == 0.0 else &"Maybe"
+				bar.add_child(seg)
+				_pulse(seg, 0.25)
+	elif drain is float or drain is int:
 		if not split is Dictionary:
 			var seg := ColorRect.new()  # the part about to be spent
 			seg.color = Color(1, 1, 1, 0.9)

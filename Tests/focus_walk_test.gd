@@ -80,6 +80,30 @@ func test_hud_windows() -> void:
 	h.free()
 
 
+# w57: the in-battle Party drawer is a read-out, not a window, but a pad's focus goes into its roster: each member is a row it can land on and press (select).
+func test_party_drawer() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.command.join(v(2))
+	h.toggle_party_panel()
+	await tree.process_frame
+	ok(h._window() == null and h._pad_target() == h.party_panel, "the drawer is no window (the board keeps the pad), but it is where the pad's focus goes")
+	var rows := focusables(h.party_panel)
+	ok(rows.size() == 2, "a row for the leader and the member (%d)" % rows.size())
+	var bad := walk(h.party_panel)
+	ok(bad.is_empty(), "the roster: %s" % [bad])
+	rows[1].grab_focus()
+	h.select(v(1))
+	h._refresh()
+	await tree.process_frame
+	await tree.process_frame
+	ok(h.get_viewport().gui_get_focus_owner() == h.roster.get_child(1), "a refresh keeps the pad's focus on its row")
+	h.roster.get_child(1).pressed.emit()
+	ok(h.selected == v(2), "pressing a member's row selects it")
+	h.free()
+
+
 func test_screens() -> void:
 	var e: Control = load("res://Scenes/entry.tscn").instantiate()
 	e.next_scene = ""

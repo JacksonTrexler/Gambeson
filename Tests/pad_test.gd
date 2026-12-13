@@ -12,6 +12,14 @@ func push(h: HUD, button: JoyButton) -> void:
 	h.get_viewport().push_input(e)
 
 
+func pushkey(h: HUD, k: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = true
+	h.get_viewport().push_input(e)
+
+
 func press(h: HUD, button: JoyButton) -> void:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
@@ -245,6 +253,18 @@ func test_help_links() -> void:
 	push(h, JOY_BUTTON_A)
 	ok(h.guide_page == StringName(links[1].meta.trim_prefix("page:")) and h._link == -1 and h.help.visible, "A follows the second: its page opens (%s)" % h.guide_page)
 	Pad.active = false
+	h.show_guide(Guide.INDEX)
+	ok(h._link == -1 and h.get_node(^"%HelpHint").visible and "- / =" in h.get_node(^"%HelpHint").text and "Enter" in h.get_node(^"%HelpHint").text, "the footer names the keys: %s" % h.get_node(^"%HelpHint").text)
+	pushkey(h, KEY_EQUAL)
+	ok(h._link == 0, "= marks the first link from the keyboard")
+	pushkey(h, KEY_EQUAL)
+	pushkey(h, KEY_MINUS)
+	ok(h._link == 0, "= then -: back to the first")
+	pushkey(h, KEY_ENTER)
+	ok(h.guide_page == StringName(links[0].meta.trim_prefix("page:")) and h._link == -1, "Enter follows the marked link (%s)" % h.guide_page)
+	h.show_guide(Guide.INDEX)
+	pushkey(h, KEY_TAB)
+	ok(h._link == -1, "Tab is still the focus's: it marks no link")
 	h.free()
 
 

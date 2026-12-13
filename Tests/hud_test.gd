@@ -1889,6 +1889,61 @@ func test_siphon_band() -> void:
 	h.free()
 
 
+# w57: a siphon's band covers every pool it draws on (Energy, then the reserves, by Unit.siphon_order()): one HUD.taken_split() is read by the map's
+# bars (Overlay.taken_bands(key)) and by the card of the unit it aims at (a text row, a foe's Energy, gets the numbers).
+func test_siphon_reserves() -> void:
+	var transfer: Skill = load("res://Skills/energy_transfer.tres")
+	var mana: Reserve = load("res://Reserves/mana.tres")
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	v(1).learned.append(slot(transfer, 1))
+	v(1).sync_bar()
+	sharp(v(1))
+	v(3).max_energy = 30
+	v(3).energy = 1
+	v(3).reserves[mana] = 20
+	v(3).set_store(mana, 10)
+	v(3).refresh()
+	var h := await hud(v(1))
+	h.select(v(1))
+	h._refresh()
+	h.use_slot(h.selected.hotbar.find(transfer))
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	var taken: Dictionary = h.hurt.get("taken", {})
+	var split: Dictionary = h.taken_split(v(3))
+	ok(not taken.is_empty() and taken.hi > 1 and split.has(&"energy") and split.has(mana), "its Energy goes first, the rest spills to Mana (%s of %s)" % [split, taken])
+	ok(split[&"energy"].y == 1.0 and is_equal_approx(split[mana].y, taken.hi - 1.0) and split[mana].x == maxf(taken.lo - 1.0, 0.0), "the most it takes sums to hi, the sure part to lo (%s)" % [split])
+	var bar := v(3).reserve_bar
+	bar.size.x = 30.0
+	var bands: Array[Rect2] = h.overlay.taken_bands(mana)
+	ok(not bands.is_empty() and bar.visible and is_equal_approx(bands.back().position.x, v(3).position.x + bar.position.x + (bar.value - split[mana].y) * bar.size.x / bar.max_value), "the Mana bar has its band off its end (%s)" % [bands])
+	h.focus(Vector2i(5, 3))
+	var rows: Array = h._card_info().rows
+	var en: Array = rows.filter(func(r: Array): return r[0] == "EN")[0]
+	ok(en.size() > 4 and en[4] == split[&"energy"], "the card of the unit it aims at has the same loss on its Energy row (%s)" % [en])
+	h.free()
+
+
+# w57: the unit tip stands beside its tile and never over the left card or the right panel, wherever the pointer was last; it keeps no HP line.
+func test_tip_place() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.left_shown = 1.0
+	h._mouse = Vector2.ZERO  # (a hover from a look-over or a pad: the pointer is wherever it was)
+	h.hover_cell(Vector2i(5, 3))
+	h._update_tip()
+	h._process(0.0)
+	ok(h.tip.visible and "HP" not in h.tip_label.text, "the tip names the unit and leaves its HP to the bar (%s)" % h.tip_label.text)
+	var card: Rect2 = h.left_rect()
+	var tip := Rect2(h.tip.position, h.tip.size)
+	ok(not tip.intersects(card) and not tip.intersects((h.get_node("Root/Right") as Control).get_global_rect()), "it clears the card (%s) and the right panel: %s" % [card, tip])
+	ok(tip.position.x >= h._tile_rect(Vector2i(5, 3)).end.x, "and stands by its tile (%s)" % [tip])
+	var under := HUD.tip_place(Rect2(Vector2(10, 100), Vector2(16, 16)), Vector2(40, 20), h._free_rect())
+	ok(not Rect2(under, Vector2(40, 20)).intersects(card), "a tile under the card puts its tip at the card's edge (%s)" % [under])
+	h.free()
+
+
 # F227: a keeper's card chips its Bond and its pet's its loyalty against the cap that Bond sets.
 func test_bond_chips() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})

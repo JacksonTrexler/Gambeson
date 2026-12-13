@@ -59,6 +59,7 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var pace := 0.45  # seconds between units acting on their own
 @export var together := true  # units acting on their own all move at once, their walks shown side by side, then the turn ends
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
+const TIP_GAP := 2.0  # the tip's distance from its tile and from the panels (tip_place())
 const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
 var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
@@ -185,7 +186,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -210,7 +211,9 @@ func _ready() -> void:
 	pads = PadControls.new()
 	pads.hud = self
 	add_child(pads)
-	Pad.watch(self, _window).changed.connect(func(_on: bool) -> void: _mark())  # the last input is a pad's (or a key's) now: the hints name its buttons
+	Pad.watch(self, _pad_target).changed.connect(func(_on: bool) -> void:
+		_mark()
+		_help_hint())  # the last input is a pad's (or a key's) now: the hints name its buttons
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
@@ -484,8 +487,7 @@ func _process(delta: float) -> void:
 		study_cursor.modulate = Color.WHITE if study == &"open" else Color(1, 1, 1, 0.3)
 		study_cursor.position = Vector2(_mouse.x + 5, maxf(_mouse.y - 12, 0))
 	if tip.visible:
-		var room := tip.get_viewport_rect().size - tip.size
-		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
+		tip.position = tip_place(_tile_rect(hover), tip.size, _free_rect())
 	if help.visible:  # a pad has no wheel: the right stick scrolls the page
 		var v := Input.get_axis(&"camera_up", &"camera_down")
 		if v != 0.0:
@@ -504,7 +506,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	pads.note(e)
-	if help.visible and e is InputEventJoypadButton and _guide_pad(e):
+	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
 		return
 	if spellbook.visible and e is InputEventJoypadButton and _book_pad(e):
@@ -1156,6 +1158,13 @@ func _window() -> Control:
 	return null
 
 
+# Where a pad's focus goes: the window that's up, else the Party drawer's roster (a read-out beside the card, so no window: the board's own
+# cursor and buttons stay with the pad while it is shut). Its rows take the focus; a press selects that member, as a click does.
+func _pad_target() -> Control:
+	var w := _window()
+	return w if w else (party_panel if party_panel.visible else null)
+
+
 func _panel_open() -> bool:
 	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible
 
@@ -1356,22 +1365,33 @@ func show_guide(page: StringName, back := false) -> void:
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
 		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
+	_help_hint()
 
 
 var _link := -1  # the link of the shown page a pad has marked (Guide.links()), -1 for none
 
 
-# A pad's button in Help: LB and RB step through the page's links (the link is tinted, and the page scrolls to it), A follows the one marked, and the d-pad
-# lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
-func _guide_pad(e: InputEventJoypadButton) -> bool:
-	if not e.pressed or e.is_echo():
+# A button or key in Help: LB and RB (the keys help_link_prev and help_link_next, [ and ]) step through the page's links (the link is tinted, and the page
+# scrolls to it), A (Enter) follows the one marked, and the d-pad lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
+func _guide_pad(e: InputEvent) -> bool:
+	if not e.is_pressed() or e.is_echo():
 		return false
-	if e.is_action(&"prev_unit") or e.is_action(&"next_unit"):
-		return step_link(-1 if e.is_action(&"prev_unit") else 1)
+	var back := e.is_action(&"help_link_prev") or (e is InputEventJoypadButton and e.is_action(&"prev_unit"))  # (Tab and Shift+Tab stay the focus's in Help)
+	var fwd := e.is_action(&"help_link_next") or (e is InputEventJoypadButton and e.is_action(&"next_unit"))
+	if back or fwd:
+		return step_link(-1 if back else 1)
 	if _link >= 0 and e.is_action(&"confirm"):
 		follow_link()
 		return true
 	return false
+
+
+# The Help footer: the keys (or the pad's buttons, once a pad was the last input) that step through the shown page's links; none on a page with no link.
+func _help_hint() -> void:
+	var has := not Guide.links(Guide.text(guide_page)).is_empty()
+	var step := "%s / %s" % [Pad.glyph(&"prev_unit"), Pad.glyph(&"next_unit")] if Pad.active and Pad.glyph(&"next_unit") != "" else "%s / %s" % [Pad.key(&"help_link_prev"), Pad.key(&"help_link_next")]
+	%HelpHint.text = "%s step through the links, %s follows" % [step, Pad.key(&"confirm") if Pad.active else "Enter"]
+	%HelpHint.visible = has
 
 
 # The focus moved (the d-pad into the page list): a marked link is let go.
@@ -2192,10 +2212,31 @@ func _hurt(it: Dictionary) -> Dictionary:
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
 	if more.has("taken"):
-		span.taken = more.taken  # {lo, hi} off its Energy (F239): Overlay.taken_bands() draws it on the Energy bar
+		span.taken = more.taken  # {lo, hi, siphon} off its Energy and reserves (F239): taken_split() says which pool, Overlay.taken_bands() and the unit card draw it
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
+
+
+# What the hovered siphon (hurt.taken) would take off each of t's pools, by where Unit.siphon() takes it: Overcharge first (no bar), then
+# Unit.siphon_order() (a drain, `energy` alone, takes Energy only): {&"energy" or a Reserve: Vector2(sure, most)} - the sure part and the
+# most it might take, as Overlay's bands on the map bar and the unit card's row both read it. {} when the hover is no siphon on t.
+func taken_split(t: Unit) -> Dictionary:
+	var out := {}
+	if hurt.is_empty() or hurt.unit != t or not hurt.has("taken"):
+		return out
+	var left := Vector2(hurt.taken.lo, hurt.taken.hi)
+	if hurt.taken.get("siphon", true):
+		left = (left - Vector2.ONE * float(t.overcharge)).max(Vector2.ZERO)
+	for fund: Variant in (t.siphon_order() if hurt.taken.get("siphon", true) else [&"energy"]):
+		if left.y <= 0.0:
+			break
+		var held := float(maxi(t.energy, 0) if fund is StringName else maxi(t.store(fund), 0))
+		var off := Vector2(minf(held, left.x), minf(held, left.y))
+		if off.y > 0.0:
+			out[fund] = off
+		left -= off
+	return out
 
 
 # Which side of its target the hovered attack would come from, when that isn't the front: {unit, side}.
@@ -4091,13 +4132,14 @@ func _refresh_side() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		order_list.add_child(l)
 	party_title.text = "PARTY  %d/%d  (?)" % [command.party.size(), command.party_size()]
+	var owner := get_viewport().gui_get_focus_owner()
+	var kept := owner.get_index() if owner and owner.get_parent() == roster else -1  # (a pad's focus on a row survives the rebuild)
 	_clear(roster)
 	for u in [command.leader] + command.party:
 		var b := Button.new()
 		b.icon = u.sprite.sprite_frames.get_frame_texture(&"default", 0)
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.y = 14
 		b.disabled = not u.is_alive()
 		var nm := MarqueeLabel.new()  # a long name scrolls instead of clipping
@@ -4124,6 +4166,8 @@ func _refresh_side() -> void:
 		hp.offset_top = -3
 		hp.offset_bottom = -2
 		roster.add_child(b)
+		if kept == b.get_index() and b.is_visible_in_tree() and not b.disabled:
+			b.grab_focus.call_deferred()
 	var help := _party_help()
 	party_title.tooltip_text = help
 	for i in command.party_size() - command.party.size():
@@ -4432,28 +4476,33 @@ func ap_front(u: Unit) -> StringName:
 
 
 func _card_rows(held: Unit) -> Dictionary:
-	if held and held != selected:
-		return _info(held)
-	if not selected:
+	var shown := held if held and held != selected else selected
+	if not shown:
 		return {}
-	var info := _info(selected)
-	if spend.is_empty():
+	var info := _info(shown)
+	var plan := spend if shown == selected else {}
+	var taken := taken_split(shown)  # a hovered siphon aimed at this card's unit: the same bands the map's bars show (Overlay.taken_bands())
+	if plan.is_empty() and taken.is_empty():
 		return info
 	var keys := {"HP": &"hp", "AP": &"ap", "MV": &"move", "EN": &"energy", "PW": &"energy"}
 	for r: Array in info.get("rows", []):
 		var key: Variant = keys.get(r[0])
 		if key == null:
-			for res in selected.held_reserves():
-				if selected.view(res).short() == r[0]:
+			for res in shown.held_reserves():
+				if shown.view(res).short() == r[0]:
 					key = res
-		if key == null or r[2] == null:
+		if key == null:
 			continue
-		if key in spend.get("unsure", []):
+		if key in taken and r.size() == 4:
+			r.append(taken[key])  # (text rows too: a foe's Energy it can't gauge gets the numbers)
+		elif r[2] == null:
+			continue
+		elif key in plan.get("unsure", []):
 			r.append("?")
-		elif spend.get(key, 0.0) > 0.0:
-			r.append(spend[key])
-			if spend.get(&"on_hit", {}).get(key, 0.0) > 0.0:
-				r.append(spend[&"on_hit"][key])  # "on hit: -N"
+		elif plan.get(key, 0.0) > 0.0:
+			r.append(plan[key])
+			if plan.get(&"on_hit", {}).get(key, 0.0) > 0.0:
+				r.append(plan[&"on_hit"][key])  # "on hit: -N"
 	return info
 
 
@@ -4549,6 +4598,37 @@ func _defense_line(u: Unit, shown: Variant = null) -> String:
 	return text
 
 
+# Where tile c is on the screen, as a rect in the HUD's space (the tip stands beside it).
+func _tile_rect(c: Vector2i) -> Rect2:
+	var t := battle.get_viewport().get_canvas_transform()
+	var size := Vector2(battle.map.tile_set.tile_size) * t.get_scale()
+	return Rect2(t * battle.map.to_global(battle.map.map_to_local(c)) - size / 2.0, size)
+
+
+# The part of the screen the map shows through: the viewport less the left bar (while it is in; it is off the screen with nothing selected)
+# and the right panel. A tip stays inside it, so it never covers the unit card or the right panel's read-outs.
+func _free_rect() -> Rect2:
+	var out: Rect2 = tip.get_viewport_rect()
+	var left := $Root/Left as Control
+	if left.visible and left_shown > 0.01:
+		var edge := left_rect().end.x + TIP_GAP
+		out = Rect2(edge, out.position.y, out.end.x - edge, out.size.y)
+	var right := $Root/Right as Control
+	if right.visible:
+		out.end.x = minf(out.end.x, right.get_global_rect().position.x - TIP_GAP)
+	return out
+
+
+# Where a tip of `size` stands for the tile `at`: right of it, level with its middle; left of it if the right has no room; kept inside `free`
+# (a tile under a panel gets its tip at the panel's edge). Static: a test reads it for the rects it is given.
+static func tip_place(at: Rect2, size: Vector2, free: Rect2) -> Vector2:
+	var x := at.end.x + TIP_GAP
+	if x + size.x > free.end.x:
+		x = at.position.x - TIP_GAP - size.x
+	var y := at.get_center().y - size.y / 2.0
+	return Vector2(clampf(x, free.position.x, maxf(free.end.x - size.x, free.position.x)), clampf(y, free.position.y, maxf(free.end.y - size.y, free.position.y)))
+
+
 func _update_tip() -> void:
 	var text := "" if _panel_open() else _tip_text()
 	tip.visible = text != ""
@@ -4593,14 +4673,12 @@ func _void_lands(u: Unit, s: Skill, c: Vector2i) -> bool:
 
 func _unit_line(u: Unit) -> String:
 	if u == command.leader:
-		return "%s\nHP %d/%d" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp)]
+		return _name(u)  # (its HP is its bar, and the card's)
 	var r := view(u)
 	var text: String = r.name if r.name else "Something"
 	if r.faction == null and r.hint:
 		text += "\n" + _sentence(r.hint)
-	if r.hp != null:
-		text += "\nHP %d/%d" % [r.hp, r.max_hp]
-	elif r.healthy != null:
+	if r.hp == null and r.healthy != null:  # (an HP it knows is its bar; only a read of it needs words)
 		text += "\n" + ("Healthy" if r.healthy else "Bloodied")
 	if not r.traits.is_empty():
 		text += "\n" + ", ".join(r.traits)
