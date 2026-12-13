@@ -4295,7 +4295,7 @@ func _tip_text() -> String:
 	var it := hovered if not hovered.is_empty() else intent(hover)
 	var u := unit_seen(hover)
 	if aiming() and selected:
-		return armed.name
+		return armed.name + ("\nCtrl: land on void" if not it.fall and _void_lands(selected, armed, hover) else "")
 	if not u:
 		return ""
 	var line := _unit_line(u)
@@ -4311,6 +4311,12 @@ func _tip_text() -> String:
 		for note: String in hurt.notes:
 			line += "\n" + note
 	return line
+
+
+# Whether the tile skill s, aimed at c, is refused for want of footing that Ctrl would grant (F103): its landing is void.
+func _void_lands(u: Unit, s: Skill, c: Vector2i) -> bool:
+	return battle.on_map(c) and s.on_tile() and not s.behaviours.all(func(b: Behaviour): return not b or b.fits_at(battle, u, c)) \
+			and s.behaviours.all(func(b: Behaviour): return not b or b.fits_at(battle, u, c, true))
 
 
 func _unit_line(u: Unit) -> String:

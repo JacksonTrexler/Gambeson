@@ -68,7 +68,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-defaults] Scripts/Unit.gd `_fx_bar`: F25 replace the single bar hash with a last-2-hashes window (tiny LRU) and one test that feeds it a changing bar - gain: fewer held-effect cache drops while the hotbar fills - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd `right_click`: F61 cancel the armed skill on right click, focus only when none is armed - gain: one click to disarm - size: S
 - [w53-defaults] Scripts/HUD.gd, docs: F74/F75 give one named NPC (scholar or champion) a book and save `pack` for NPCs in `Unit.to_dict` - gain: books seen in play - size: M
-- [w53-defaults] Scripts/HUD.gd `intent`: F103 hint "Ctrl: land on void" when a tile skill aims at void - gain: legibility - size: S
+- [x] (w54) [w53-defaults] Scripts/HUD.gd `intent`: F103 hint "Ctrl: land on void" when a tile skill aims at void - gain: legibility - size: S
 - [w53-defaults] Scripts/HUD.gd: F173 stop the camera safe-rect shift when the left bar fades (a card holds its space) - gain: no map jump - size: S
 - [w53-defaults] Scripts/HUD.gd, Battle.gd `prepare`: F180 a button on the unit card while rest-eligible to spend prep uses - gain: prep uses reachable - size: M
 - [w53-defaults] Skills, loot tables, UnitCard: F227 give Bond to some Tamer and Ranger skills and rare drops, and show its rank on the card - gain: Bond matters - size: M
