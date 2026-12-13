@@ -47,14 +47,14 @@ func test_joins() -> void:
 	e.answer = false
 	echo(v(2), e)
 	ok(b.cast(v(3), jam, v(1)), "Jam lands")
-	ok(e.heard.size() == 2 and e.heard[0] == [&"attacked", v(2), v(1), v(3)] and e.heard[1] == [&"hit", v(2), v(1), v(3)],
-			"a passive joins by implementing the hook: asked as v(1) is attacked, then hit (%s)" % [e.heard])
+	ok(e.heard.size() == 3 and e.heard[0] == [&"attacked", v(2), v(1), v(3)] and e.heard[1] == [&"hit", v(2), v(1), v(3)] and e.heard[2][0] == &"struck",
+			"a passive joins by implementing the hook: asked as v(1) is attacked, then hit, then struck once the blow is done (%s)" % [e.heard])
 	var got := []
 	b.reacted.connect(func(u: Unit, s: Skill, r: Behaviour.Reaction): got.append([u, s.name, r.trigger]))
 	e.answer = true
 	b.cast(v(3), jam, v(1))
-	ok(got.size() == 2 and got[0] == [v(2), "Echo", &"attacked"], "reacting, it's told (reacted): %s" % [got])
-	ok(b.times_reacted(v(2), v(2).learned.back().skill) == 2, "and counted for the battle")
+	ok(got.size() == 3 and got[0] == [v(2), "Echo", &"attacked"], "reacting, it's told (reacted): %s" % [got])
+	ok(b.times_reacted(v(2), v(2).learned.back().skill) == 3, "and counted for the battle")
 
 
 func test_order() -> void:

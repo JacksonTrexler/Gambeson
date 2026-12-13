@@ -15,15 +15,13 @@ func react(r: Reaction, holder: Unit, rank: int) -> bool:
 	return true
 
 
-# The skill it would use on r's walker, or null: the walker is an enemy beside it, and its first active is
-# hostile and reaches it. (Whom it happens to is a foe for the holder, whatever either reads the other as.)
+# The skill it would use on r's walker, or null: the walker is an enemy beside it, and it free_strike()s it. (Whom it happens to is a foe for the holder, whatever either reads the other as.)
 func strikes(r: Reaction, holder: Unit, _rank: int) -> Skill:
-	if r.trigger != &"beside" or r.subject == holder or not r.subject.is_alive() or holder.actives.is_empty():
+	if r.trigger != &"beside" or r.subject == holder or not r.subject.is_alive():
 		return null
 	if Faction.friends(holder.faction, r.subject.faction) or not Battle.next_to(holder.cell, r.subject.cell):
 		return null
-	var s := holder.actives[0]
-	return s if s.hostile and r.battle.in_reach(holder, s, r.subject) else null
+	return r.battle.free_strike(holder, r.subject)
 
 
 func describe(_rank: int) -> String:

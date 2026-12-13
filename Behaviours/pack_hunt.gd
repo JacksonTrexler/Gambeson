@@ -37,15 +37,9 @@ func followers(b: Battle, holder: Unit, rank: int, foe: Unit) -> Array[Unit]:
 	return out.slice(0, mini(out.size(), maxi(tune.followers_base + tune.followers_per_rank * holder_rank(holder, rank), 0)))
 
 
-# Whether o could follow holder's blow on foe: on its feet, on holder's side and within `reach` tiles of it, with a first active
-# that is hostile, reaches the foe (Battle.in_reach()) and that it can pay for.
+# Whether o could follow holder's blow on foe: on holder's side and within `reach` tiles of it, with a free_strike() on the foe.
 static func follows(b: Battle, o: Unit, foe: Unit, holder: Unit, reach: float) -> bool:
-	if not o.is_alive() or o.stopped() or o.actives.is_empty() or not Faction.friends(o.faction, holder.faction):
-		return false
-	if Vector2(o.cell).distance_to(Vector2(holder.cell)) > reach + 0.0001:
-		return false
-	var s := o.actives[0]
-	return s.hostile and b.in_reach(o, s, foe) and b.can_afford(o, s, foe)
+	return Faction.friends(o.faction, holder.faction) and Vector2(o.cell).distance_to(Vector2(holder.cell)) <= reach + 0.0001 and b.free_strike(o, foe) != null
 
 
 # Whether o runs with holder's pack: it bears a pack tag, or is holder's pet or keeper (PackTuning.kept).

@@ -2350,6 +2350,15 @@ func _open_interrupt() -> void:
 			AI.interrupt(self, u)  # no one to ask: the AI picks, as headless simulations and the real game alike
 
 
+# The skill u would strike foe with out of turn, as an interrupt aimed at it does (grant_interrupt()'s `aim`: Opportunist, Pack Hunt):
+# its first active, if it is hostile, reaches foe and u can pay for it. Else null.
+func free_strike(u: Unit, foe: Unit) -> Skill:
+	if u.actives.is_empty() or not u.is_alive() or u.stopped():
+		return null
+	var s := u.actives[0]
+	return s if s.hostile and in_reach(u, s, foe) and can_afford(u, s, foe) else null
+
+
 # The first of u's allowed actives (Unit.allowed), for an interrupt aimed at someone.
 func _first_active(u: Unit) -> Skill:
 	return u.actives[0] if not u.actives.is_empty() else null
