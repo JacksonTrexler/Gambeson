@@ -77,3 +77,35 @@ func test_item_tool() -> void:
 	out.clear()
 	code = OS.execute("python3", [py, "new", "zz_probe", "--slot", "trinket", "--tags", "enchanted,honed", "--dry-run"], out, true)
 	ok(code != 0 and "exclude" in "".join(out), "enchanted and honed together are refused")
+
+
+# skill.py tag edits a skill's tags line: +t adds, -t takes off (a dry run prints the file), a tag it lacks is refused.
+func test_skill_tag_tool() -> void:
+	var py := ProjectSettings.globalize_path("res://Util/skill.py")
+	var out := []
+	var code := OS.execute("python3", [py, "tag", "pet", "+zz_probe", "-nature", "--dry-run"], out, true)
+	if code == -1 or code == 127:
+		print("tooling_test: no python3, skipped")
+		return
+	var text := "".join(out)
+	ok(code == 0 and '&"zz_probe"' in text and '&"bond"' in text, "tag +t adds a tag and keeps the rest: %s" % text)
+	ok('&"nature"' not in text.get_slice("\n[resource]", 1).get_slice("tags = ", 1).get_slice("\n", 0), "tag -t takes one off")
+	out.clear()
+	code = OS.execute("python3", [py, "tag", "pet", "-zz_probe", "--dry-run"], out, true)
+	ok(code != 0 and "has no tag" in "".join(out), "taking off a tag it lacks is refused")
+
+
+# unit.py new --pack writes the carried items (Unit.pack) as a typed Item array; an item that isn't a file is refused.
+func test_unit_pack_tool() -> void:
+	var py := ProjectSettings.globalize_path("res://Util/unit.py")
+	var base := ["new", "zz_probe", "--human", "--role", "fighter", "--faction", "unaligned", "--behaviour", "pragmatic", "--appearance", "Soldier", "--color", "#aabbcc", "--dry-run"]
+	var out := []
+	var code := OS.execute("python3", [py] + base + ["--pack", "life_by_the_gavel", "--pack", "brigandine"], out, true)
+	if code == -1 or code == 127:
+		print("tooling_test: no python3, skipped")
+		return
+	var text := "".join(out)
+	ok(code == 0 and "pack = Array[ExtResource(" in text and text.count("res://Items/") == 2, "--pack lists each item in a typed array: %s" % text)
+	out.clear()
+	code = OS.execute("python3", [py] + base + ["--pack", "no_such_item"], out, true)
+	ok(code != 0 and "no Items/no_such_item.tres" in "".join(out), "an item that isn't a file is refused")
