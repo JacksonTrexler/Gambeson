@@ -2647,3 +2647,39 @@ Plans `docs/plans/w54-hud-defaults.md`, `w54-ai-and-rules.md`, round 4 of `w50-b
 749. **A Prep button on the unit card (F180, w54-hud-defaults) - built on judgement, open for review (2026-12-13).** "Prep N" in the card's Orders row while the selected unit can rest and has prep uses left; the next click on a unit or tile spends one (`Battle.prepare`), and Esc, right click or a new selection cancels it. Known gap (backlog): the count is the side's pool, so two Surveyors share one. `prep_test.test_hud_prep_button` (mutation-checked).
 
 750. **Stats names, Arena sections, a Primary button style (w54-hud-defaults) - built on judgement, open for review (2026-12-13).** The Stats tab lists skills, classes and items by name, not id. The Arena setup is grouped into Map, Modifiers and Sides cards, with Back on the left and Start on the right in a new theme variation `Primary` (gold), meant for every screen's one main action. The Initiative-intro skip now has a test (`autoend_test.test_fast_enemy_skips_intro`).
+
+## Wave 55 (2026-12-13): duet polish 6
+
+Plans `docs/plans/w55-controller.md`, `w55-content-and-rules.md`; found-but-not-done items in `docs/plans/duet-backlog.md`. Landed e7376a6f, tagged `polish-06`.
+
+751. **Controller layer; numpad cursor, T log, F1 Help (w55-controller) - built on judgement, open for review (2026-12-13).** A pad layer (`Scripts/Pad.gd`, `PadControls.gd`, `PadWatch.gd`) and InputMap actions drive the board cursor, skill bar, menus and Help. The keyboard cursor is on the numpad 8/2/4/6 (the arrows already pan the camera and WASD collides with S), T opens the log and F1 Help; all rebindable in Settings > Controls. No `??` names. Tests `pad_test` (6), `pan_zoom_test.test_stick_hook`, mutation-checked.
+
+752. **Hold, Invite, Hurry and Auto battle have no pad button (w55-controller) - built on judgement, open for review (2026-12-13).** All 14 pad buttons are used, so these four stay reachable from the card's own buttons only. A modifier layer (hold LT) or a context menu on A is backlogged.
+
+753. **The HUD bar and Orders buttons stay unfocusable (w55-controller) - built on judgement, open for review (2026-12-13).** They keep `focus_mode` NONE so Space still ends the turn after a click; every other window button, popup and Help page became focusable.
+
+754. **Entry keeps the name-box focus until the first pad input (w55-controller) - built on judgement, open for review (2026-12-13).** Keys keep typing into the name box; the first pad press moves focus to Play (the gold Primary button).
+
+755. **Prep uses are per unit (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** `_spent_key` is always `id:unit name` (it was side-wide except Gossip), so two Surveyors no longer share a pool and the Prep button's count is right. Study counts were already per unit. `prep_test.test_uses_per_unit` failed on the old rule.
+
+756. **`item.py --mystery "LEVEL:text"` (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** The item tool writes Mystery sub-resources; `tres.literal` now quotes `per_mod` as a StringName and `attack_stats` as a list (it wrote strings). Mystery texts are flavour only, no rule claims.
+
+757. **Four mystery items, AI-named ?? (F264, w55-content-and-rules) - built on judgement, open for review (2026-12-13).** Vesper Blade ?? (enchanted weapon, 2 mysteries), Pilgrim's Mail ?? (honed armor, 1), Warded Signet ?? (enchanted ring, 2) and Unmarked Relic ?? (epic trinket, 3 mysteries, no effects, drops from icor). Names to review; placeholder icons. Choice made: flavour-only mysteries until a design gives real facts (backlog).
+
+758. **Bond tag on Pet, Heel, Stay and Wildcaller (F227, w55-content-and-rules) - built on judgement, open for review (2026-12-13).** Hand-edited tag lines (skill.py has no tag edit; backlogged). Sic stays untagged as an attack order. Showing a keeper's Bond rank on the card is backlogged.
+
+759. **Friendship Disc and Grooming Kit drop from alabaster; astral_princess unchanged (F227) - built on judgement, open for review (2026-12-13).** Both were in no loot table; they join alabaster at weight 1 (the rarity pull keeps the rare one rare). The Warded Signet went to alabaster too, not astral_princess: `items_test.test_loot` sums a table to 100 +-1 and a ninth entry made 102.
+
+760. **The Dean carries Life by the Gavel (F74, F75, w55-content-and-rules) - built on judgement, open for review (2026-12-13).** A hand-edited `pack` line in `Scenes/dean.tscn` (unit.py has no pack option; backlogged). `Unit.to_dict` now writes `pack` via `Save.item_out`; `from_dict` restores it only if the key is there, so an old save keeps the scene's. `books_test.test_pack_round_trip` (mutation-checked).
+
+761. **Riders share XP (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** XP shares reach a stack's riders through `units_in(..., riders)`. No behaviour change (the old `$Units.get_children()` read already included them). `battlestack_test.test_riders_share_xp` (mutation-checked).
+
+762. **`units_in` takes a Callable reach (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** `r` may be a `Callable(Unit)->float` (INF = any distance, the or-clause); `where` is asked first. Folded: evaluators, lure_cost, `_sap`, spring, pop. Left inline: `_link`, brood aura, Doom reached, pack followers, spread/_scan (they mutate as they go or need a per-unit value; a lazy `units_in` is backlogged). `battlestack_test.test_units_in_per_unit_reach`.
+
+763. **`AiTuning.calm_reach` 4 (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** A knob, a guess: on a calm turn `_radiate` plans a `friendly_fire` skill (Doom) only when a foe its side last saw (`Battle.last_seen`) is within 4 tiles, else only self-only readying skills (Dread); 0 restores the old rule (foe in sight). `doom_test.test_calm_radiate` (mutation-checked).
+
+764. **`IllusionTuning.fooled_share` 0.75 (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** A knob, a guess: a fooled walker weighs an illusory tile at 0.75 of its damage (was a fixed 1.0); `known_share` stays 0.5. `mirage_test.test_walkers_weigh_what_they_know` updated and checks fooled < 1 and >= known.
+
+765. **The scaling sim measures damage only (F261, w55-content-and-rules) - built on judgement, open for review (2026-12-13).** `Tests/sims/skill_scaling.gd` (about 3 s, not in the suite) plus a `skill scaling` step in `Util/nightly.sh` (the file is .sh, not .py) puts `PROPOSE` lines into summary.md under "Proposed knob changes (report only)"; it edits nothing. Metric: damage per AP at ranks 1-5 across core stats 8/14/20 against the median hostile damaging skill, band and drift 0.75. First-run leads are crude (10 of 35 proposed); heals, buffs and cc are not measured (backlog).
+
+766. **F269 confirmed built (w55-content-and-rules) - built on judgement, open for review (2026-12-13).** The Beasts ?? path (`Roles/monster.tres`, `Trees/monster_beasts.tres`, `monster_test` PATHS) already exists and is tested, so F269's path half is marked done. Allies resolving orders together at turn end is still open (backlog).

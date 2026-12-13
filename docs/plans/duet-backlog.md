@@ -17,7 +17,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 ## w50-ui-audit
 - [x] (w51) [w50-ui-audit] Scripts/UnitCard.gd:184,190 + theme Chip: 4 and 5 px text is illegible at 720p (x2) - gain: legibility on small screens - size: M
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd, Overlay.gd, UnitCard.gd: leftover literal font sizes (clock 10, die 8, world labels 8/12, card face 12) - gain: one size scale in the theme - size: M
-- [x] (w55) [w50-ui-audit] Scripts/HUD.gd, Scripts/SkillTree.gd, Scenes/UI/hud.tscn: no controller actions or focus order, the board is mouse/hotkey only - gain: controller play, Steam Deck - size: L
 - [x] (w52) [w50-ui-audit] Scripts/HUD.gd tooltips (28 sites): facts that live only in hover tips - gain: streamline rule, touch screens - size: M
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
 
@@ -65,24 +64,18 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
 
 ## w53-defaults (from the follow-up.md defaults pass, 2026-12-12)
-- [x] (w55) [w53-defaults] Scripts/Unit.gd `_fx_bar`: F25 replace the single bar hash with a last-2-hashes window (tiny LRU) and one test that feeds it a changing bar - gain: fewer held-effect cache drops while the hotbar fills - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd `right_click`: F61 cancel the armed skill on right click, focus only when none is armed - gain: one click to disarm - size: S
-- [x] (w55) [w53-defaults] Scripts/HUD.gd, docs: F74/F75 give one named NPC (scholar or champion) a book and save `pack` for NPCs in `Unit.to_dict` - gain: books seen in play - size: M
 - [x] (w54) [w53-defaults] Scripts/HUD.gd `intent`: F103 hint "Ctrl: land on void" when a tile skill aims at void - gain: legibility - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F173 stop the camera safe-rect shift when the left bar fades (a card holds its space) - gain: no map jump - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd, Battle.gd `prepare`: F180 a button on the unit card while rest-eligible to spend prep uses - gain: prep uses reachable - size: M
-- [x] (w55) [w53-defaults] Skills, loot tables, UnitCard: F227 give Bond to some Tamer and Ranger skills and rare drops, and show its rank on the card - gain: Bond matters - size: M
 - [w53-defaults] Scripts/HUD.gd: F228 show the place in the stash and an in-battle Read button for charts - gain: discovery reachable - size: M
 - [x] (w54) [w53-defaults] Scripts/Battle.gd: F230 area skills hit every rider in a battlestack and the HUD shows a stack's height - gain: stack reads right - size: M
 - [w53-defaults] Scripts/AI.gd, Battle.gd: F233 per-job snapshot so whole leader plans can run in parallel (the thread spike was 3.5x slower) - gain: AI turn time under the 200 ms budget; also the F213 Olent Brute `_retreat` 4.9 s turn - size: L
 - [x] (w54) [w53-defaults] Scripts/AI.gd: F234 allies avoid a known illusion tile in pathing - gain: sensible AI - size: S
 - [x] (w54) [w53-defaults] Scripts/AI.gd, Social.gd: F238 scale craven_hp and the fear reach with unease; F239 reserve-aware AI strike scoring and an Energy loss band - gain: AI fidelity - size: M
 - [x] (w54) [w53-defaults] Scenes, Scripts/AI.gd: F260 a Garbulon priest unit (name ??) and an AI plan for Dread - gain: Garbulon in play - size: M
-- [x] (w55) [w53-defaults] Util/nightly.py: F261 a step that sweeps skill scaling by rank and investment and proposes knob changes in `summary.md` (report only) - gain: automatic tuning leads - size: M
-- [x] (w55) [w53-defaults] Items, UnitCard: F264 author a few items with `mysteries` and show "???" for unknown ones - gain: Identify has something to do - size: M
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F267 apply the streamline lean readings (drop the "SKILLS" header, the turn bullet, placeholder abbreviations, the repeated unit name in the moving-through note) - gain: less redundant text - size: S
 - [w53-defaults] Scripts/Unit.gd `look`, Dolls: F267 wire the doll into `Unit.look` so players compose units live - gain: sprite composition - size: L
-- [x] (w55) [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
 - [x] (w54) [w53-defaults] Scripts/Unit.gd, Battle.gd: F268 tag astral and void arrivals `planar ??` when Portitis meets them - gain: consistent Portitis - size: S
 
 ## w53-ui-screens
@@ -91,18 +84,13 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-ui-screens] Scripts/ArenaScreen.gd: Start/Back/Add side are equal small buttons; make Start the primary action and group the form in sections - gain: clearer setup - size: S
 
 ## w54-hud-defaults
-- [x] (w55) [w54-hud-defaults] Scripts/Entry.gd, other screens: use the new theme Button variation `Primary` for each screen's one main action (Play, Begin) - gain: consistent primary action - size: S
 - [w54-hud-defaults] Scripts/SkillSlot.gd, Icons/Skills: skills with only placeholder (white letter) icons now show their name alone; real art would bring the icon back (art() returns coloured icons only) - gain: art - size: L
-- [x] (w55) [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
 - [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
 - [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
-- [x] (w55) [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
-- [x] (w55) [w54-ai-and-rules] Scripts/Battle.gd, AI.gd, Behaviours/pack_hunt.gd, Scripts/Perception.gd: the range loops with a per-unit radius or an or-clause (lure_cost, evaluators, _link, trap blast, brood aura, pack followers, AI _reads/_scan) stay inline; a `units_in` that takes a radius Callable would take them - gain: one range rule - size: M
-- [x] (w55) [w54-ai-and-rules] Scripts/Battle.gd `_share`: reads `$Units.get_children()` (riders too) while every other loop reads `units`; decide whether XP shares reach a stack's riders (units_in riders) - gain: one pool - size: S
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
 - [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
@@ -115,8 +103,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w55-controller] Scripts/HUD.gd, PersonaPanel.gd, CharacterSheet.gd: not driven by a pad in a test (focus default only); a headless focus-walk sim over every window - gain: no pad dead ends - size: M
 - [w55-controller] Scripts/Pad.gd: rebinding pad buttons (KeyBinds binds keys only) - gain: remappable pad - size: M
 
-- [x] (w55) [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
-- [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
 
 ## w55-content-and-rules
 - [w55-content-and-rules] Scripts/UnitCard.gd: F227 show a keeper's Bond (Unit.bond_points()) on the card - gain: Bond legible beside the pet's loyalty - size: S
