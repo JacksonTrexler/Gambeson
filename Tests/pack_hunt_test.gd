@@ -89,3 +89,19 @@ func test_close_in() -> void:
 	b.cast(v(1), v(1).actives[0], v(3))
 	ok(w.off not in seen, "close_in 0: out of reach sits it out")
 	PackTuning.current().close_in = 2
+
+
+# The AI weighs the pack its blow calls in (Behaviour.forecasting()): the same blow scores higher with packmates in reach than with
+# none, a pack's holder goes ahead of the pups that follow it (Behaviour.leads(): AI.in_groups()), and a follow-up never counts one.
+func test_ai_opens() -> void:
+	var w := _pack(2)
+	var s: Skill = v(1).actives[0]
+	var with_pack := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
+	for k: String in ["a_", "b_", "off", "far"]:
+		w[k].set_meta(&"hunted", b.turns_begun)  # none will follow this turn
+	var without := AI.score(v(1), s, b.read(v(1), v(3)), b, v(3))
+	ok(with_pack > without * 1.3, "a blow that calls the pack in is worth more than one that calls no one (%.2f vs %.2f)" % [with_pack, without])
+	w.far.learned.clear()  # a pup: of the pack, with no Pack Hunt of its own
+	w.far.sync_bar()
+	var order := AI.in_groups([w.far, w.b_, w.a_] as Array[Unit])
+	ok(order.slice(0, 2).has(w.a_) and order.slice(0, 2).has(w.b_) and order[2] == w.far, "the wolves holding Pack Hunt go before the pup that follows (%s)" % [order.map(func(u: Unit): return u.name)])

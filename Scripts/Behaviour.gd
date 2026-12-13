@@ -617,6 +617,12 @@ func forecasting(_b: Battle, _holder: Unit, _rank: int, _f: Forecast) -> void:
 	pass
 
 
+# Whether the holder acts ahead of the units it moves with in a side's turn (AI.in_groups()), its action setting theirs off (Pack Hunt: the pack
+# follows its blow). Pure.
+func leads(_holder: Unit, _rank: int) -> bool:
+	return false
+
+
 # t, any unit but the holder, is about to be healed n (Unit.being_healed): how much of it t still gets
 # (Molothrus siphons some).
 func healing(_b: Battle, _holder: Unit, _rank: int, _t: Unit, n: int) -> int:

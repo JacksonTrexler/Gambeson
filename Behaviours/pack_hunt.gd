@@ -39,6 +39,25 @@ func followers(b: Battle, holder: Unit, rank: int, foe: Unit) -> Array[Unit]:
 	return out.slice(0, mini(out.size(), maxi(tune.followers_base + tune.followers_per_rank * holder_rank(holder, rank), 0)))
 
 
+# For the AI: a hostile blow that lands is worth, besides its own damage, what the packmates it calls in would each expect to deal
+# on the foe (their first active's damage x its odds, as the holder reads them): one bonus per follower that would come, so a
+# holder with a pack in reach opens the fight over a lone strike (or other work). Not inside an interrupt: a follow-up calls nobody.
+func forecasting(b: Battle, holder: Unit, rank: int, f: Forecast) -> void:
+	if b.interrupter != null or not f.skill.hostile or not f.skill.attacks() or not f.target.is_alive() or f.target == holder or f.rolled >= 0:
+		return
+	var more := 0.0
+	for o in followers(b, holder, rank, f.target):
+		var s := b.free_strike(o, f.target, PackTuning.current().close_in)
+		more += float(Battle.damage_range(o, s, f.target, b).get("avg", 0.0)) * b.prediction.hit(holder, o, s, f.target, b)
+	if more > 0.0:
+		f.worth = (f.worth if f.worth >= 0.0 else f.landings()) + (1.0 - f.spread()[0]) * more  # (only if one of its rolls lands)
+
+
+# For the AI's turn order (AI.in_groups()): its holder goes ahead of the pack it calls in, who follow its blow.
+func leads(_holder: Unit, _rank: int) -> bool:
+	return true
+
+
 # Whether o could follow holder's blow on foe: on holder's side and within `reach` tiles of it, with a free_strike() on the foe
 # (after up to `close` free steps toward it).
 static func follows(b: Battle, o: Unit, foe: Unit, holder: Unit, reach: float, close := 0) -> bool:

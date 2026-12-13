@@ -636,7 +636,23 @@ static func in_groups(units: Array[Unit]) -> Array[Unit]:
 		if u.keeper and u.keeper in out:
 			out.erase(u)
 			out.insert(out.find(u.keeper) + 1, u)
+	for u: Unit in out.duplicate():  # one whose action sets its kin's off (Pack Hunt) goes ahead of the kin that follow, in its run
+		if _leads(u):
+			var at := out.find(u)
+			var first := at
+			while first > 0 and kin(out[first - 1], u):
+				first -= 1
+			while first < at and _leads(out[first]):
+				first += 1  # (leaders keep their order)
+			if first < at:
+				out.erase(u)
+				out.insert(first, u)
 	return out
+
+
+# Whether u's action sets its kin's off, so it goes before them (Behaviour.leads(): Pack Hunt).
+static func _leads(u: Unit) -> bool:
+	return u.hooks().any(func(h: Array): return h[0].leads(u, h[1]))
 
 
 # An assault (the seam for a coordinated attack, the Assault skill): each of `units` in order moves into reach of, and
