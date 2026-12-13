@@ -66,8 +66,8 @@ All coordinates are for the medium body; the other bodies move them by the delta
 | `gloves` | 3x3 per hand | centred on the hand point | the hand | over the hand; it hides the weapon's grip |
 | `leg_l`, `leg_r` | 6x8 per pose | (-7,-7) / (-1,-7) | hip_l (-4,-6) and hip_r (1,-6); foot at the bottom row (y 0) | thigh to foot; the top row hides under the torso, so a stride shows no gap |
 | `boots` | 6x3 per leg | the leg canvas's rows 5 to 7 | the foot | the boot over the foot; without boots, the bare leg's own darker foot rows show |
-| `weapon` | 16x16 per orientation | grip - (8,8) | **grip at canvas (8,8)**, on the hand point | drawn once at rest (sword `nne`); the other 7 orientations come from flips and a transpose about the grip (section 6) |
-| `offhand` | 16x16 | as weapon, on hand_l | grip | a shield, bow (bow classes) or tome |
+| `weapon` | 24x24 per orientation | grip - (12,12) | **grip at canvas (12,12)**, on the hand point | drawn once at rest (sword `nne`); the other 7 orientations come from flips and a transpose about the grip (section 6) |
+| `offhand` | 24x24 | as weapon, on hand_l | grip | a shield, bow (bow classes) or tome |
 | `fx` | 32x32 | the cell | O | a slash arc, spark or cast glow, per frame |
 
 **Layer order, bottom to top:** back, weapon (when the frame says `under`), arm_l (when `behind`), leg_l, leg_r, boots, torso, head, hair, helmet, arm_l, gloves_l, offhand, weapon (`over`, the default), arm_r, gloves_r, fx.
@@ -126,7 +126,7 @@ A **frame table** is data, the same for every body type:
 - **Arm `pose`** is `down` (as drawn), `up`, `out` or `fwd`. `up` and `out` are derived losslessly: `up` flips the arm about the shoulder row and `out` transposes it about the shoulder. `fwd` (foreshortened toward the viewer) is hand-drawn. Each pose carries its own hand point.
 - **Weapon `orient`** is one of 8 directions named by where the tip points: `nne nnw ene ese sse ssw wnw wsw`. They come from the rest drawing by flips and a transpose about the grip. The grip lands on the frame's hand point, and the hand draws over it.
 
-**Weapon classes** fix the hand, the rest orientation and the per-frame orientations: `blade`, `heavy` (axe, hammer), `polearm`, `bow`, `staff`, `dagger`, `unarmed`, `tome`, `shield`. A new weapon is drawn at rest on the 16x16 canvas with its grip at (8,8), the same place as every weapon of its class. It then uses the class's tables unchanged: "create and rig a bow like a sword" is one drawing plus `class: bow`. The checker holds each weapon within its class's length band:
+**Weapon classes** fix the hand, the rest orientation and the per-frame orientations: `blade`, `heavy` (axe, hammer), `polearm`, `bow`, `staff`, `dagger`, `unarmed`, `tome`, `shield`. A new weapon is drawn at rest on the 24x24 canvas with its grip at (12,12) (room for a 12 px reach in any orientation), the same place as every weapon of its class. It then uses the class's tables unchanged: "create and rig a bow like a sword" is one drawing plus `class: bow`. The checker holds each weapon within its class's length band:
 
 | class | length (px) |
 |---|---|
@@ -178,7 +178,7 @@ Assets/parts/anims.json                               frame tables per animation
 3. Every colour is a tone of a sidecar material. The colour caps hold: 4 materials and 12 colours per part, 24 per figure.
 4. Tone steps are ΔV .04 to .10, and each ramp spans at most .25. `deep` covers at most 8%; pure black appears only on eye or slit pixels.
 5. The head has its eyes exactly at the eye pixels (1x2, or 1x1 for small) and no other pixel that dark.
-6. The weapon's grip pixel (8,8) is opaque. Its length is within its class's band.
+6. The weapon's grip pixel (12,12) is opaque. Its length is within its class's band.
 7. The seams don't cross diagonal runs. Each body variant equals its seam derivation, or is marked `retouched`.
 8. Every animation table names only poses and orientations that exist.
 9. A file name has `-ai` if and only if the sidecar has `ai`, and no file name contains `?`.

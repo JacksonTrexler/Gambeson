@@ -6,7 +6,7 @@ extends Test
 
 
 func px_part(slot: StringName, pixels: Dictionary, side := {}) -> SpritePart:
-	var size: Vector2i = Vector2i(16, 16) if slot == &"weapon" else PartData.slot(slot)["size"]
+	var size: Vector2i = Vector2i(24, 24) if slot == &"weapon" else PartData.slot(slot)["size"]
 	var img := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for k: Vector2i in pixels:
 		img.set_pixelv(k, pixels[k])
@@ -102,7 +102,7 @@ func test_orientations_are_flips_of_the_rest_drawing() -> void:
 		var drawn := PartOps.pixels(img)
 		var same := made.size() == drawn.size() and made.keys().all(func(k: Vector2i) -> bool: return drawn.has(k) and drawn[k] == made[k])
 		if not same and ops[o].size() > 0:
-			# the sample PNGs lose pixels that left their 16x16 canvas: the rest of the canvas must agree
+			# the sample PNGs lose pixels that left their 24x24 canvas: the rest of the canvas must agree
 			same = drawn.keys().all(func(k: Vector2i) -> bool: return made.has(k) and made[k] == drawn[k])
 		if not same:
 			wrong.append(o)

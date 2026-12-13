@@ -86,8 +86,8 @@ def cmd_rig(a):
         "leg_r": {"size": [6, 8], "attach": "hip_r", "offset": [-2, -1]},
         "boots": {"size": [6, 3], "attach": "foot_l", "offset": [0, 0], "attach_r": "foot_r"},
         "gloves": {"size": [3, 3], "attach": "hand", "offset": [-1, -1]},
-        "weapon": {"size": [16, 16], "attach": "hand", "offset": [-8, -8]},
-        "offhand": {"size": [16, 16], "attach": "hand", "offset": [-8, -8]},
+        "weapon": {"size": [24, 24], "attach": "hand", "offset": [-12, -12]},
+        "offhand": {"size": [24, 24], "attach": "hand", "offset": [-12, -12]},
         "fx": {"size": [32, 32], "attach": "origin", "offset": [-16, -30]},
     }
     save_table("bodies", {"origin": "cell (w/2, h-2)", "ai": True, "bodies": bodies, "slots": slots})

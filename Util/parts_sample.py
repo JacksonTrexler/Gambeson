@@ -178,7 +178,7 @@ def duelist():
     out["arm_r"] = shift(p["b"], 0, -up)
     out["weapon"] = shift(p["w"], 0, -up)
     for k, name, dx in (("l", "leg_l", 0), ("r", "leg_r", -1)):
-        out[name] = shift(seam(p[k], "y", -3, 1, away=-1), dx, -1)  # one thigh row repeated; the top row tucks under the belt
+        out[name] = shift(seam(p[k], "y", -3, 1, away=-1), dx, 0)  # one thigh row repeated (feet stay on y 0, the ground row)
     return out
 
 
@@ -471,7 +471,7 @@ def main():
             name = f"{who}-{slot}-medium-ai.png"
             lost[name] = save_part(P[slot], name, size, at)
     for k, w in sword.items():
-        save_part(w, f"duelist-sword-{k}-ai.png", (16, 16), (-8, -8))
+        save_part(w, f"duelist-sword-{k}-ai.png", (24, 24), (-12, -12))
 
     # recolor through ramps: skin and cloth of the Journeyer, armor of the duelist
     def is_skin(c):
