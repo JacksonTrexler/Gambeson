@@ -120,7 +120,7 @@ func set_state(i: int, s: Skill, r: int, is_armed: bool, is_on: bool, can_use: b
 func set_cover(s: Skill, n: int) -> void:
 	cover = s
 	if s:
-		tooltip_text = "[%s] Taken by %s, which holds %d slots side by side: right-click to unequip it\n" % [_key(), s.name, n]
+		tooltip_text = "[%s] Taken by %s (%d slots): right-click unequips it\n" % [_key(), s.name, n]
 	queue_redraw()
 
 
@@ -128,7 +128,7 @@ func set_cover(s: Skill, n: int) -> void:
 func set_lent(item_name: String) -> void:
 	lent = item_name
 	if lent != "":
-		tooltip_text += "\nLent by %s while it's worn: it ranks with the item, and goes when the item does" % lent
+		tooltip_text += "\nLent by %s" % lent
 	queue_redraw()
 
 
@@ -169,7 +169,7 @@ func set_off(n: int, by_curse := false, is_sealed := false, src: Skill = null) -
 	if n > 0:
 		tooltip_text = "%s%s for %d more turn%s\n%s" % ["Cursed" if by_curse else "Disabled", " by " + src.name if src else "", n, Prep.s(n), tooltip_text]
 	if sealed:
-		tooltip_text = "Sealed by a curse on its level: it comes back as the curse ends\n" + tooltip_text
+		tooltip_text = "Sealed by a curse\n" + tooltip_text
 	set_process(cursed or switching or _glow() > 0.0)
 	queue_redraw()
 
@@ -205,7 +205,7 @@ func _glow() -> float:
 func set_switching(to: String) -> void:
 	switching = to != ""
 	if switching:
-		tooltip_text = "Switching to %s: takes effect as the channel ends\n%s" % [to, tooltip_text]
+		tooltip_text = "Switching to %s\n%s" % [to, tooltip_text]
 	set_process(cursed or switching or _glow() > 0.0)
 	queue_redraw()
 
