@@ -28,13 +28,23 @@ extends ScrollContainer
 			_fit()
 
 
+# With `beside` too: it scrolls a whole row at a time, never cutting one. A row is a child of the content (a box inside it counts by its own
+# children: the card's Rows); the pane is as tall as the rows that fit from the first one showing, so what it shows is whole rows
+# and a wheel step moves one row. Without it the pane is as tall as the room and cuts wherever that falls.
+@export var rows := false
+
 const HINT_HEIGHT := 14.0  # px of the fade at the bottom edge
 var _hint: Control  # the fade (a top-level child: the scroll leaves it where it is, not scrolling it with the content)
+var _hint_up: Control  # ...and at the top edge, while there is more above (rows: it can be scrolled back)
+var _top := 0  # rows: the index of the first row showing
+var _edges: Array[Vector2] = []  # rows: each row's top and bottom in the content's space, as last laid out
+var _pan := 0.0  # rows: a trackpad pan's distance not yet a step
 
 
 func _init() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	follow_focus = true
+	gui_input.connect(_rows_input)
 	child_entered_tree.connect(func(c: Node) -> void:
 		if c is Control:
 			c.minimum_size_changed.connect(_fit)
@@ -70,10 +80,7 @@ static func wrap(content: Control, keep := 16.0) -> VScroll:
 
 # The height it asks for: the content's, to the most the screen has to give.
 func _fit() -> void:
-	var need := 0.0
-	for c in get_children():
-		if c is Control and c.visible and c != _hint:
-			need = maxf(need, c.get_combined_minimum_size().y)
+	var need := _need()
 	var room := get_viewport_rect().size.y - reserve
 	var col := get_parent() as BoxContainer
 	var panel := col.get_parent() as PanelContainer if col else null
@@ -82,51 +89,140 @@ func _fit() -> void:
 		for c in col.get_children():
 			if c != self and c is Control and c.visible and not c.size_flags_vertical & Control.SIZE_EXPAND:
 				room -= maxf(c.get_combined_minimum_size().y, c.size.y) + col.get_theme_constant(&"separation")
-	custom_minimum_size.y = minf(need, maxf(room, 0.0))
+	room = maxf(room, 0.0)
+	custom_minimum_size.y = _window(need, room) if rows and beside else minf(need, room)
+
+
+func _need() -> float:
+	var need := 0.0
+	for c in get_children():
+		if c is Control and c.visible and c != _hint and c != _hint_up:
+			need = maxf(need, c.get_combined_minimum_size().y)
+	return need
+
+
+# rows: the height of the whole rows from the one at the top (_top) that fit `room`; the first row showing is kept in range, so the last
+# row can always be reached and the pane never ends short of it.
+func _window(need: float, room: float) -> float:
+	if _edges.is_empty() or need <= room:
+		_top = 0
+		return minf(need, room)
+	var last := _edges.size() - 1
+	var farthest := last  # the first row from which the last still fits
+	for i in _edges.size():
+		if _edges[last].y - _edges[i].x <= room + 0.01:
+			farthest = i
+			break
+	_top = clampi(_top, 0, farthest)
+	var j := _top
+	while j < last and _edges[j + 1].y - _edges[_top].x <= room + 0.01:
+		j += 1
+	return minf(_edges[j].y - _edges[_top].x, room)
+
+
+# rows: the content's rows, top and bottom, as it lays out now.
+func _row_edges() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for c in get_children():
+		if c is Control and c.visible and c != _hint and c != _hint_up:
+			_rows_in(c, 0.0, out)
+	return out
+
+
+func _rows_in(box: Control, base: float, out: Array[Vector2]) -> void:
+	for c in box.get_children():
+		if not (c is Control and c.visible) or c.size.y < 0.5:
+			continue
+		if c is VBoxContainer and c.get_child_count() > 0:
+			_rows_in(c, base + c.position.y, out)
+		else:
+			out.append(Vector2(base + c.position.y, base + c.position.y + c.size.y))
+
+
+# rows: one row to the wheel (and to a trackpad pan's each notch).
+func _rows_input(e: InputEvent) -> void:
+	if not (rows and beside):
+		return
+	var step := 0
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		step = 1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+	elif e is InputEventPanGesture:
+		_pan += e.delta.y
+		if absf(_pan) >= 1.0:
+			step = int(signf(_pan))
+			_pan = 0.0
+	else:
+		return
+	accept_event()
+	if step != 0:
+		_top += step  # kept in range by _fit()
+		_fit()
 
 
 # Whether content is hidden below the bottom edge.
 func more_below() -> bool:
-	var need := 0.0
-	for c in get_children():
-		if c is Control and c.visible and c != _hint:
-			need = maxf(need, c.get_combined_minimum_size().y)
-	return need - size.y - scroll_vertical > 1.0
+	return _need() - size.y - scroll_vertical > 1.0
 
 
 func _hint_on(on: bool) -> void:
 	if on and _hint == null:
-		_hint = Control.new()
-		_hint.top_level = true
-		_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hint.draw.connect(_draw_hint)
-		add_child(_hint)
+		_hint = _new_hint(false)
+		_hint_up = _new_hint(true)
 		set_process(true)
 	elif not on and _hint != null:
 		_hint.queue_free()
+		_hint_up.queue_free()
 		_hint = null
+		_hint_up = null
 		set_process(false)
+
+
+func _new_hint(up: bool) -> Control:
+	var c := Control.new()
+	c.top_level = true
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(_draw_hint.bind(c, up))
+	add_child(c)
+	return c
 
 
 func _process(_d: float) -> void:
 	if _hint == null:
 		return
-	var show_it := more_below() and is_visible_in_tree()
-	_hint.visible = show_it
-	if show_it:
+	if rows and beside:  # the rows as laid out now: a change (a new unit's card) refits the pane, and the first row showing is kept at the top
+		var edges := _row_edges()
+		if edges != _edges:
+			_edges = edges
+			_fit()
+		var at := roundi(_edges[_top].x) if _top < _edges.size() else 0
+		if scroll_vertical != at:
+			scroll_vertical = at
+	var seen := is_visible_in_tree()
+	var below := more_below() and seen
+	_hint.visible = below
+	if below:
 		var h := minf(HINT_HEIGHT, size.y)
 		_hint.global_position = global_position + Vector2(0.0, size.y - h)
 		_hint.size = Vector2(size.x, h)
 		_hint.queue_redraw()
+	var above := scroll_vertical > 1 and seen
+	_hint_up.visible = above
+	if above:
+		var h := minf(HINT_HEIGHT, size.y)
+		_hint_up.global_position = global_position
+		_hint_up.size = Vector2(size.x, h)
+		_hint_up.queue_redraw()
 
 
-func _draw_hint() -> void:
-	var w := _hint.size.x
-	var h := _hint.size.y
+# The fade and its chevron on an edge: the bottom's (up false) or the top's.
+func _draw_hint(c: Control, up: bool) -> void:
+	var w := c.size.x
+	var h := c.size.y
 	var ink := get_theme_color(&"font_color", &"Label")
 	var back := Color(0.06, 0.07, 0.09, 0.0)
 	var pts := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)])
-	var cols := PackedColorArray([back, back, Color(back, 0.85), Color(back, 0.85)])
-	_hint.draw_polygon(pts, cols)
-	var mid := Vector2(w / 2.0, h - 4.0)
-	_hint.draw_polyline(PackedVector2Array([mid + Vector2(-4, -2), mid + Vector2(0, 2), mid + Vector2(4, -2)]), Color(ink, 0.8), 1.5)
+	var cols := PackedColorArray([Color(back, 0.85), Color(back, 0.85), back, back] if up else [back, back, Color(back, 0.85), Color(back, 0.85)])
+	c.draw_polygon(pts, cols)
+	var mid := Vector2(w / 2.0, 4.0 if up else h - 4.0)
+	var tip := -2.0 if up else 2.0
+	c.draw_polyline(PackedVector2Array([mid + Vector2(-4, -tip), mid + Vector2(0, tip), mid + Vector2(4, -tip)]), Color(ink, 0.8), 1.5)

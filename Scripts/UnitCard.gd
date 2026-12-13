@@ -14,12 +14,12 @@ const CARD_ICON := 10  # on the card: smaller than the sheet's, the banner besid
 var trims: HFlowContainer  # an icon per item it wears with its trim banner (Item.trim()), a row of its own under the head, wrapping so none overlaps another or the name block
 var note: Label  # an insightful read of how true its presentation is, under the rows
 var name_marquee: MarqueeLabel  # the title as the card shows it: a long name scrolls rather than wrapping (title keeps the text, hidden)
-var sub_marquee: MarqueeLabel  # ...and the line under it (level, kind), the same
+var sub_marquee: MarqueeLabel  # ...and the line under the head (its kind: race and class), the same
 var _shown: Variant = null  # the info last shown (set_info())
 
 @onready var portrait: TextureRect = $Head/Portrait
 @onready var title: Label = $Head/Names/Name
-@onready var sub: Label = $Head/Names/Sub
+@onready var sub: Label = $Sub  # under the head, the card's whole width (beside the portrait it had 56 px less than "Human Adventurer" needs)
 @onready var chips: HFlowContainer = $Chips
 @onready var rows: VBoxContainer = $Rows
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 	trims.add_theme_constant_override(&"h_separation", 3)
 	trims.add_theme_constant_override(&"v_separation", 1)
 	add_child(trims)
-	move_child(trims, $Head.get_index() + 1)
+	move_child(trims, sub_marquee.get_index() + 1)
 	effects = chips
 	note = Label.new()
 	note.theme_type_variation = &"Muted"
@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_child(note)
 
 
-# A MarqueeLabel standing in for `label` (hidden, keeping the text): one line, scrolling when cut rather than wrapping or shrinking.
+# A MarqueeLabel standing in for `label` (hidden, keeping the text): one line, scrolling when cut rather than wrapping.
 func _marquee_for(label: Label) -> MarqueeLabel:
 	var m := MarqueeLabel.new()
 	m.font = label.get_theme_font(&"font")

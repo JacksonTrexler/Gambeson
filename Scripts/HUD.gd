@@ -3923,7 +3923,8 @@ func _info(u: Unit) -> Dictionary:
 	if u == command.leader:  # it knows itself; everyone else, the side sees as it reads them
 		info.name = _name(u)
 		var kind := " ".join([u.race.name if u.race else "", u.role.name if u.role else ""]).strip_edges()
-		info.sub = "Lv %d %s" % [u.lv(), kind if kind else ", ".join(u.tags)]
+		info.sub = kind if kind else ", ".join(u.tags)
+		chips.append(["Lv %d" % u.lv(), MUTED])  # a chip of its own: with it the subtitle fits its column at rest
 		chips.append(["Leader", GOLD])
 		if u.asleep():
 			chips.append(["Asleep", SLEEP])
@@ -3970,7 +3971,7 @@ func _info(u: Unit) -> Dictionary:
 	info.silhouette = r.silhouette()
 	var parts: PackedStringArray = []
 	if r.level != null:
-		parts.append("Lv %d" % r.level)
+		chips.append(["Lv %d" % r.level, MUTED])
 	if r.role:
 		parts.append(r.role.name)
 	elif r.looks and r.name:  # its class lost on the observer: how it looks (Bio)

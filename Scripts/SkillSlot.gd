@@ -22,7 +22,7 @@ const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim
 const CARD_KEY := Color(0.62, 0.65, 0.72, 0.55)  # the card's key: muted, bottom left, uncircled (the user, 2026-12-08)
 const NAME_FS := Ui.SIZE_BODY  # a row's name size: shrunk a step to fit its room (never under Ui.SIZE_SMALL); a name too wide even then scrolls (MarqueeLabel)
-const CARD_NAME_FS := 5  # a card's name (the skills bar along the bottom): under the scale's floor; at 6 it meets the key and rank in the card's corners (backlog: lay the card out for 6)
+const CARD_NAME_FS := Ui.SIZE_SMALL  # a card's name (the skills bar along the bottom), and its key and rank: the scale's floor (the card is as tall as the icon, the name and the key's line take: HudTuning.card_height)
 const ROW := 11.0  # a slot's height (the left card fits HP to MV, the hexagon and six of them in a column without a scroll); one that spans several is drawn as one tall button
 
 var index := 0
@@ -359,14 +359,14 @@ func _draw_card() -> void:
 	elif locked:
 		_lock(Vector2(5.0, low - 2.0))
 	else:
-		draw_string(font, Vector2(2.0, low), _key(), HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color(CARD_KEY, fade))
+		draw_string(font, Vector2(2.0, low), _key(), HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS, Color(CARD_KEY, fade))
 	_marquee.visible = false
 	if not skill and cover:
 		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(cover) * Color(1, 1, 1, 0.5))
-		draw_string(font, Vector2(2.0, size.y / 2.0), "(cont.)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 3.0, 5, Color(0.92, 0.93, 0.96, 0.4))
+		draw_string(font, Vector2(2.0, size.y / 2.0), "(cont.)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 3.0, CARD_NAME_FS, Color(0.92, 0.93, 0.96, 0.4))
 		return
 	if not skill:
-		draw_string(font, Vector2(0.0, size.y / 2.0), "empty", HORIZONTAL_ALIGNMENT_CENTER, size.x, 5, Color(1, 1, 1, 0.22))
+		draw_string(font, Vector2(0.0, size.y / 2.0), "empty", HORIZONTAL_ALIGNMENT_CENTER, size.x, CARD_NAME_FS, Color(1, 1, 1, 0.22))
 		return
 	var dim := brightness()
 	if sense == 0:
@@ -374,7 +374,7 @@ func _draw_card() -> void:
 		return
 	draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
 	var hush := 1.0 - _glow() if muted(skill) else 0.0
-	var side := minf(size.y - 17.0, size.x - 6.0)
+	var side := minf(size.y - 20.0, size.x - 6.0)  # the icon leaves the name a line of its own above the key and rank's
 	var tex := skill.icon()
 	var top := 4.0
 	if tex:
@@ -393,8 +393,8 @@ func _draw_card() -> void:
 		draw_string(font, Vector2(1.5, top + font.get_ascent(name_fs)), shown, HORIZONTAL_ALIGNMENT_CENTER, room, name_fs, name_col)
 	if sense == 2:
 		var numeral := Skill.roman(rank)
-		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x
-		draw_string(font, Vector2(size.x - nw - 2.0, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
+		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS).x
+		draw_string(font, Vector2(size.x - nw - 2.0, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
 	if shows_switch():
 		draw_circle(Vector2(4.0, 5.0), 1.6, ON if on else Color(1, 1, 1, 0.25))
 		if switching:

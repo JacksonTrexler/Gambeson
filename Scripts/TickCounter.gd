@@ -19,7 +19,7 @@ var value := 0:
 		set_value(v)
 var hide_zero := true  # no circle at 0 (a charge badge); off: 0 shows (the guesses left)
 var ink := GOLD
-var radius := 3.6:
+var radius := 4.0:
 	set(v):
 		if v == radius and size != Vector2.ZERO:
 			return
@@ -27,7 +27,7 @@ var radius := 3.6:
 		custom_minimum_size = Vector2.ONE * radius * 2.0
 		size = custom_minimum_size
 		queue_redraw()
-var font_size := 5  # (a badge in a circle, under the size scale: backlog)
+var font_size := Ui.SIZE_SMALL  # the scale's floor; the circle is sized to hold it
 var font: Font  # null: the theme's, else the default
 
 var _value := 0
