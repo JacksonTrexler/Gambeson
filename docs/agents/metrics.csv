@@ -148,3 +148,5 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-11-29,w25-grievance,sonnet,high,156399,63,663001,landed
 2026-12-12,w50-flow,sonnet,high,201241,110,888586,landed
 2026-12-12,w50-ui-audit,sonnet,high,189864,80,968012,landed
+2026-12-12,w51-hud-flow,sonnet,high,278368,126,1486853,ok
+2026-12-12,w51-pack-and-compose,sonnet,high,230727,115,1177268,ok
