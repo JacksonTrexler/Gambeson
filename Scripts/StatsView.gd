@@ -1,7 +1,7 @@
 class_name StatsView
 extends VBoxContainer
 
-# Settings: the top numbers of Stats, one list a kind. A button shows or hides it; a dropdown picks whose games: this week's, every
+# Settings: the top numbers of Stats, one list a kind. A dropdown picks whose games: this week's, every
 # week's, or the shipped sim meta (Tuning/meta.json). Minimal on purpose.
 
 const SOURCES := ["My games this week", "All my games", "Sim meta (shipped)"]
@@ -11,12 +11,7 @@ var body: Label
 
 
 func _ready() -> void:
-	var toggle := Button.new()
-	toggle.text = "Stats"
-	toggle.focus_mode = FOCUS_NONE
-	add_child(toggle)
 	var panel := VBoxContainer.new()
-	panel.visible = false
 	add_child(panel)
 	pick = OptionButton.new()
 	pick.focus_mode = FOCUS_NONE
@@ -32,10 +27,7 @@ func _ready() -> void:
 	open.focus_mode = FOCUS_NONE
 	open.pressed.connect(func(): open_report())
 	panel.add_child(open)
-	toggle.pressed.connect(func():
-		panel.visible = not panel.visible
-		if panel.visible:
-			show_top())
+	show_top()  # the tab is the Stats page: its numbers are there to read, not behind a second "Stats" button (w53)
 
 
 func source(i: int) -> Dictionary:
@@ -79,7 +71,8 @@ static func lines(b: Dictionary) -> String:
 	out.append("Hardest hitting skills: " + ", ".join(Stats.top(b, "skill", Stats.DAMAGE, tune.top_n).map(func(r: Array): return "%s %d" % [r[0], r[1]])))
 	for line in [["Most kills", Stats.KILLS], ["Most assists", Stats.ASSISTS], ["Most healing", Stats.HEALED], ["Most damage taken", Stats.TAKEN], ["Most damage mitigated", Stats.MITIGATED]]:
 		var rows := Stats.top(b, "role", line[1], tune.top_n)
-		out.append("%s (by class): %s" % [line[0], ", ".join(rows.filter(func(r: Array): return r[1] > 0).map(func(r: Array): return "%s %d" % [r[0], r[1]]))])
+		var named := rows.filter(func(r: Array): return r[1] > 0).map(func(r: Array): return "%s %d" % [r[0], r[1]])
+		out.append("%s (by class): %s" % [line[0], ", ".join(named) if not named.is_empty() else "none yet"])
 	var lived := Stats.top(b, "role", Stats.SURVIVED, tune.top_n)
 	out.append("Survival (by class): " + ", ".join(lived.filter(func(r: Array): return r[2][Stats.FIELDED] > 0).map(func(r: Array): return "%s %.0f%% over %.1f turns" % [r[0], 100.0 * r[2][Stats.SURVIVED] / r[2][Stats.FIELDED], float(r[2][Stats.TURNS]) / r[2][Stats.FIELDED]])))
 	for kind in ["scenario", "difficulty"]:
