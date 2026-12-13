@@ -96,10 +96,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
 - [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
 
-- [w53-ui-screens] Scripts/HUD.gd `_begin`: the Initiative-intro skip for an unseen first side still has no test (a paced opening needs a timed HUD) - gain: coverage - size: S
-- [w53-ui-screens] Scripts/StatsView.gd: skill ids ("slam_jam") shown raw in the top lists; use skill names - gain: legibility - size: S
-- [w53-ui-screens] Scripts/ArenaScreen.gd: Start/Back/Add side are equal small buttons; make Start the primary action and group the form in sections - gain: clearer setup - size: S
-
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
 - [w54-ai-and-rules] Scripts/Battle.gd, AI.gd, Behaviours/pack_hunt.gd, Scripts/Perception.gd: the range loops with a per-unit radius or an or-clause (lure_cost, evaluators, _link, trap blast, brood aura, pack followers, AI _reads/_scan) stay inline; a `units_in` that takes a radius Callable would take them - gain: one range rule - size: M
