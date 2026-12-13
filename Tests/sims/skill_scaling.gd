@@ -1,7 +1,8 @@
 extends SceneTree
 
-# Skill scaling sweep (F261; docs/plans/w55-content-and-rules.md): every damaging skill's expected damage per AP (Battle.damage_range avg / Unit.ap_cost) at ranks 1 to
-# RANKS and three investments (every core stat at LOW, MID, HIGH), against the median of all of them at that rank and investment. A skill far above or below the median
+# Skill scaling sweep (F261; docs/plans/w55-content-and-rules.md, w56-perf-and-tools.md): every damaging skill's expected damage per AP (Battle.damage_range avg / Unit.ap_cost),
+# every heal's points restored per AP (AI._restores), every buff's effect points (|amount| x rank where it scales x turns it lasts) per AP, and every cc's turns of it per AP
+# (KINDS; a crude yardstick for buffs and cc, which mix stats: it ranks a kind against itself, a lead for a person to read), at ranks 1 to RANKS and three investments (every core stat at LOW, MID, HIGH), each against the median of its own kind at that rank and investment. A skill far above or below the median
 # at most cells, or whose standing against the median drifts a lot from rank 1 to the top rank, is proposed a knob (Skill.scaling's `impact` coefficient,
 # `python3 Util/skill.py knob <id> --impact <x>`). It only reports: prints `SCALE` rows and `PROPOSE` lines, edits nothing. Run:
 #   godot --headless --path . -s Tests/sims/skill_scaling.gd -- [ranks=5] [band=0.75] [drift=0.75] [all]
@@ -10,6 +11,7 @@ extends SceneTree
 
 const FIELD_SCRIPT := "res://Tests/sims/field.gd"
 const INVESTMENTS := {&"low": 8, &"mid": 14, &"high": 20}  # every core stat's score
+const KINDS: Array[StringName] = [&"damage", &"heal", &"buff", &"cc"]  # a skill is rated in every kind it belongs to; a kind is only compared with itself
 const KNOB_MIN := 0.4  # a proposed coefficient stays within these of the skill's present one (a nudge, not a rewrite)
 const KNOB_MAX := 2.5
 
@@ -42,9 +44,12 @@ func _go() -> void:
 		if not file.ends_with(".tres"):
 			continue
 		var s := load("res://Skills/" + file) as Skill
-		if s == null or s.passive or not s.hostile:
+		if s == null or s.passive:
 			continue
 		var id := file.get_basename()
+		var kinds := _kinds(s)
+		if kinds.is_empty():
+			continue
 		for inv: StringName in INVESTMENTS:
 			for stat: StringName in Unit.CORE.slice(0, 6):
 				u.set(stat, INVESTMENTS[inv])
@@ -53,19 +58,21 @@ func _go() -> void:
 				u.learned.append(f.slot(s, r))
 				u.sync_bar()
 				u.refresh()
-				var dmg := Battle.damage_range(u, s)
 				var ap := u.ap_cost(s, u.funding(s))
-				if dmg.is_empty() or ap <= 0.0:
+				if ap <= 0.0:
 					continue
-				rows.get_or_add(id, {})["%d:%s" % [r, inv]] = float(dmg.avg) / ap
-				skills[id] = s
+				for kind in kinds:
+					var worth := _worth(kind, f.b, u, s, r)
+					if worth > 0.0:
+						rows.get_or_add("%s:%s" % [kind, id], {})["%d:%s" % [r, inv]] = worth / ap
+						skills["%s:%s" % [kind, id]] = s
 	f.close()
 	f.clean_up()
-	var med := {}  # cell key -> median of the skills' damage per AP there
+	var med := {}  # "kind:r:inv" -> median of that kind's worth per AP there
 	var cells := {}
 	for id in rows:
 		for k in rows[id]:
-			cells.get_or_add(k, []).append(rows[id][k])
+			cells.get_or_add(str(id).get_slice(":", 0) + ":" + k, []).append(rows[id][k])
 	for k in cells:
 		var xs: Array = cells[k]
 		xs.sort()
@@ -76,7 +83,7 @@ func _go() -> void:
 	for id in ids:
 		var stand := {}  # cell key -> this skill's standing: its value over the median (1 = at it)
 		for k in rows[id]:
-			stand[k] = rows[id][k] / maxf(med[k], 0.0001)
+			stand[k] = rows[id][k] / maxf(med[str(id).get_slice(":", 0) + ":" + k], 0.0001)
 		var mean := 0.0
 		for k in stand:
 			mean += stand[k]
@@ -96,10 +103,53 @@ func _go() -> void:
 			var want := now / (mean if off else hi / lo)  # a standing of 2 asks for half of it
 			want = snappedf(clampf(want, now * KNOB_MIN, now * KNOB_MAX), 0.05)
 			var why := "%.1fx the median across ranks and investments" % mean if off else "rank %d stands %.1fx of what rank 1 does against the median" % [hi_rank, hi / lo]
-			print("PROPOSE %s: %s; try `python3 Util/skill.py knob %s --impact %s` (now %s)" % [id, why, id, str(want), str(now)])
+			print("PROPOSE %s: %s; try `python3 Util/skill.py knob %s --impact %s` (now %s)" % [str(id).get_slice(":", 1), "%s (as %s)" % [why, str(id).get_slice(":", 0)], str(id).get_slice(":", 1), str(want), str(now)])
 			proposed += 1
-	print("SCALE summary: %d skills, %d proposed (report only; no knob was changed)" % [ids.size(), proposed])
+	var counts := {}
+	for id in ids:
+		counts[str(id).get_slice(":", 0)] = counts.get(str(id).get_slice(":", 0), 0) + 1
+	print("SCALE summary: %d skill ratings (%s), %d proposed (report only; no knob was changed)" % [ids.size(), ", ".join(counts.keys().map(func(k): return "%d %s" % [counts[k], k])), proposed])
 	quit()
+
+
+# The kinds s is rated in: a hostile skill that deals damage is damage; one that puts a cc-bearing status on a foe, cc; an ally skill that mends or restores, heal;
+# one that puts effects on allies (and restores nothing), buff.
+func _kinds(s: Skill) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if s.hostile:
+		if not s.tiers.is_empty():
+			out.append(&"damage")
+		if s.effects.any(func(e: Effect): return &"cc" in e.bears) or &"cc" in s.tags:
+			out.append(&"cc")
+	else:
+		if s.heals() or not s.behaviours.is_empty():
+			out.append(&"heal")
+		if not s.effects.is_empty():
+			out.append(&"buff")
+	return out
+
+
+# What s at rank r is worth in `kind`, before dividing by its AP (0: nothing measurable, the row is left out).
+func _worth(kind: StringName, b: Battle, u: Unit, s: Skill, r: int) -> float:
+	match kind:
+		&"damage":
+			var dmg := Battle.damage_range(u, s)
+			return float(dmg.avg) if not dmg.is_empty() else 0.0
+		&"heal":
+			var got := AI._restores(b, u, s, u)
+			var sum := 0.0
+			for k in got:
+				sum += float(got[k])
+			return sum
+		&"buff", &"cc":
+			var turns := float(maxi(s.lasts(r, u), 1))
+			var points := 0.0
+			for e: Effect in s.effects:
+				if kind == &"cc" and &"cc" not in e.bears and &"cc" not in s.tags:
+					continue
+				points += absf(e.amount) * (float(r) if e.per_rank else 1.0) * turns if kind == &"buff" else turns
+			return points
+	return 0.0
 
 
 func _mean_of(stand: Dictionary, prefix: String) -> float:
