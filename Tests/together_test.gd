@@ -85,3 +85,43 @@ func test_plan_kin() -> void:
 	v(2).tags.append(&"pack")
 	v(1).tags.append(&"pack")
 	ok(AI.kin(v(1), v(2)) and AI.plan(b, batch)[v(2)] == v(3), "so is a packmate (the pack tag): the same seam, no branch of its own")
+
+
+# w59: an AI side resolves together too (HUD._act_alone() opens the window when the player's didn't): its pair aims from one board, its blows read as one beat.
+# v(3) wounds v(2) to a kill range; v(4) (not its kin) planned v(1) and keeps to it; off, it turns on v(2) as it always did. Returns [window open at the first blow,
+# v(4)'s plan, who v(4) struck, the log text].
+func _enemy_pair(on: bool) -> Array:
+	stage(nemes, {v(3): Vector2i(4, 5), v(4): Vector2i(5, 4), v(1): Vector2i(5, 3), v(2): Vector2i(5, 5)})
+	for u: Unit in [v(1), v(2), v(3), v(4)]:
+		soak(u, 40)
+	v(4).role = load("res://Roles/mage.tres")
+	v(2).hp = 3
+	for u: Unit in [v(3), v(4)]:
+		for p: AP in u.ap:
+			p.amount = 0.0
+		u.ap[0].amount = 3.0
+	Prefs.put("allies_together", on)
+	var h := await hud(v(1))
+	var seen := {open = false, plan = null, hit = null}
+	var watch := func(caster: Unit, _s: Skill, at: Variant, _d: int):
+		if caster == v(3) and not seen.open:
+			seen.open = b.together
+			seen.plan = b.plans.get(v(4))  # (taken from the plans as v(3) strikes: v(4)'s own is spent as it acts)
+		if caster == v(4):
+			seen.hit = at
+	b.used.connect(watch)
+	await h._act_alone(nemes, [v(3), v(4)] as Array[Unit])
+	b.used.disconnect(watch)
+	var text: String = h.log_box.get_parsed_text()
+	h.free()
+	Prefs.put("allies_together", false)
+	return [seen.open, seen.plan, seen.hit, text]
+
+
+func test_enemy_side_together() -> void:
+	var on := await _enemy_pair(true)
+	ok(on[0] and on[1] == v(1) and on[2] == v(1), "on: the enemy pair's window is open at the first blow, v(4) aimed at v(1) before it, and strikes it though v(3) has v(2) in its sights")
+	ok(on[3].count("↳") == 1 and on[3].contains("Villager3 Strike I") and on[3].contains("· Villager4 Strike I"), "...and what the side did reads as one line")
+	var off := await _enemy_pair(false)
+	ok(not off[0] and off[1] == null and off[2] == v(2) and off[3].count("↳") == 0, "off: no window, no plan: v(4) turns on v(2) once v(3) has wounded it, one line a blow")
+	ok(not b.together and b.plans.is_empty(), "the window is closed behind the side")

@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		if hud and hud.has_signal(&"view_reset_asked"):
 			hud.view_reset_asked.connect(reset_view)
 		if hud and hud.has_signal(&"beat_framed"):
-			hud.beat_framed.connect(acted)  # a cause's follow-up blows land on one foe: the view goes there for the beat
+			hud.beat_framed.connect(func(u: Unit): acted(u, true))  # a cause's follow-up blows land on one foe: the view goes there for the beat
 		if hud and hud.get(&"pads"):
 			hud.pads.moved.connect(reveal)  # the pad's cursor: the view keeps it in sight
 	var picked: Unit = hud.selected if hud else null
@@ -225,7 +225,9 @@ func pan(by: Vector2) -> void:
 
 
 # u acted (moved, used a skill) or was selected: the active unit, if the player's side makes it out.
-func acted(u: Unit) -> void:
+func acted(u: Unit, force := false) -> void:
+	if not force and hud and hud.get(&"beat_hold") and u != _selected:
+		return  # a side's resolve has framed the view (HUD.beat_hold): no hop to each unit that acts in it
 	if not is_instance_valid(u) or (hud and hud.has_method("view") and u != _selected and not hud.view(u).located()):
 		return
 	actor = u

@@ -65,6 +65,7 @@ var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
 var fast_enemy := false  # Settings: the other sides' turns run HudTuning.fast_enemy_speed times as fast (speed())
 var _beat := {}  # the follow-up blows of one cause in progress: {by, skill, lines, framed}; empty: none (_on_interrupt_began())
+var beat_hold := false  # a side's resolve (a together window) has framed the view: it stays there for the beat, no hop to each unit that acts (BattleCamera.acted())
 var _ending_seq := 0
 var _ending := 0  # the auto-end countdown in progress (an id: a later one, or a cancel, drops it); 0 none
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
@@ -1738,6 +1739,7 @@ func _beat_flush() -> void:
 		return
 	var lines: Array = _beat.lines
 	_beat = {}
+	beat_hold = false
 	if not lines.is_empty():
 		_log("↳ " + " · ".join(lines))
 
@@ -2740,6 +2742,13 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 		await _wait(wait, battle.look_ahead)  # its opening looks, one a frame while the turn change shows
 		if not is_inside_tree():
 			return
+	var opened := Battle.allies_together() and not battle.together and units.size() > 1
+	if opened:
+		battle.together_begin(units)  # a side that isn't the player's resolves together too: its units aim from one board (Command.idle() opens the player's)
+	var grouped := battle.together and units.size() > 1  # a side's resolve is one beat: its blows one log line, the view framed once
+	var framed := false
+	if grouped:
+		_side_beat()
 	for u in units:
 		if battle.phase != Battle.Phase.TURNS or battle.turn != f:
 			break
@@ -2753,6 +2762,10 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			select(u if unit_seen(u.cell) == u else null)
 		var signs := _signs
 		last = u
+		if grouped and not framed and view(u).located():
+			framed = true
+			beat_framed.emit(u)  # the first to act: the view goes there once
+			beat_hold = not _beat.is_empty()
 		var log := AI.act(battle, u)
 		showed = not log.is_empty() or _signs > signs
 		any = any or showed
@@ -2772,8 +2785,11 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			if not is_inside_tree():
 				return
 			if battle.phase == Battle.Phase.TURNS and battle.turn == f and u.is_alive():
+				if grouped and _beat.is_empty():
+					_side_beat(true)  # the interrupt's own beat ended: the side's goes on
 				AI.act(battle, u)
 				_mark()
+	_beat_flush()
 	if pace > 0.0 and battle.phase == Battle.Phase.TURNS:
 		_closing = true  # the turn ends under the last walks and blows (no stare): the next turn's change waits them out (_on_turn())
 		if battle.turn == f:
@@ -2790,6 +2806,15 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 	_mark()
 	if not ended and battle.phase == Battle.Phase.TURNS and battle.turn == f:
 		battle.end_turn()
+	if opened:
+		battle.together_end()  # (end_turn() closed it already unless the turn moved on some other way)
+
+
+# A side's resolve opens one beat (_beat, `side`): every line its units' turns log reads as one "↳" line (_beat_flush()). framed: the view is already on it.
+func _side_beat(framed := false) -> void:
+	_beat_flush()
+	_beat = {by = null, skill = null, lines = [], framed = true, side = true}
+	beat_hold = framed
 
 
 # Waits while an interrupt is open (Battle.interrupter): the player's is theirs to act in (not busy).
