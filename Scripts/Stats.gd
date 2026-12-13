@@ -356,6 +356,8 @@ static func cap_rows(rows: Dictionary, cap: int) -> Dictionary:
 # (patch, week or "old") of each bucket file in the store.
 static func buckets() -> Array:
 	var out := []
+	if not DirAccess.dir_exists_absolute(root):  # a fresh install has no store yet: no error in the log
+		return out
 	for fn in DirAccess.get_files_at(root):
 		if fn.ends_with(".json") and "_" in fn:
 			var base := fn.get_basename()
