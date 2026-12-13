@@ -1880,3 +1880,7 @@ Answer: ____
 **F274. Accept the envoy fight's length, or tune the boss or party? (wave 60, see ?790).** The envoy fight runs a median 20 rounds (max 32) and a level-1 party loses 15 of 24, because of a level-18 reviving Astral Princess; the Olent camp never acts (so camp size is no lever). Accept it, make the party stronger, or weaken the Princess (HP, revives, Requests)? Default: left as is. Links F244 and F272.
 Ref: `docs/plans/w60-pacing.md`.
 Answer: ____
+
+**F275. Approve the sprite sample before full asset production (wave 61, see ?795 to ?799).** Look at `docs/sprite-ref/sample-review.png`. (1) Medium height 24 or 22 px? (2) Is the ramp recolor approved, and which skin ramps? (3) Is front-facing only OK for now? (4) Retire the AI-drawn `Parts/` set from w49/w59? (5) Are the duelist (`unit-duelist-sword`) and golem (`monster-golem-white`) picks right? (6) Hand-drawn diagonal slash frames? (7) The large body reads blocky; should it get hand-shaped variants? Default for all: no full asset production until you approve the sample (`docs/sprite-ref/sample-review.png`).
+Ref: `docs/plans/w61-sprite-spec.md`, `docs/plans/w61-prefab.md`, `docs/sprite-components.md`.
+Answer: ____

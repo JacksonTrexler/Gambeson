@@ -136,3 +136,12 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w60-ui] Scripts/SkillTree.gd: skill wheel circles show two-letter codes (Gr, FE, TS) with no label until hover - gain: readable wheel - size: S
 - [w60-ui] Scripts/HUD.gd: Party screen after-battle spoils log line duplicates the chips - gain: one signal - size: S
 - [w60-ui] audit: Gamut's Tower not captured in the off-battle audit - gain: coverage - size: S
+
+## w61
+- [w61-sprite] Assets/parts-sample: the 16x16 weapon canvas clips the sword tip (`nnw` loses row 0 against the original) - gain: faithful sword - size: S
+- [w61-sprite] Assets/parts-sample: the duelist's feet sit 1 row higher than the Journeyer's - gain: one ground line - size: S
+- [w61-prefab] Assets/parts/anims.json: `fx` frames are missing - gain: effects on attack/cast - size: M
+- [w61-prefab] addons/paperdoll PartOps: `fwd` arm poses are missing (stays `down` until a hand-drawn frame exists) - gain: forward reach - size: M
+- [w61-prefab] Util/parts.py check: no seam-through-diagonal check - gain: catches bad seams - size: S
+- [w61-prefab] Util/parts.py check: no body-variant = derivation check (no variants yet) - gain: variants stay derived - size: S
+- [w61-prefab] Assets/parts/anims.json: frame tables for heavy, polearm, bow, unarmed, hurt, cast, celebrate, debuffed are untuned - gain: motion reads right - size: M
