@@ -218,3 +218,31 @@ func test_order_layer() -> void:
 	push(h, JOY_BUTTON_B)
 	Pad.active = false
 	h.free()
+
+
+# Help's in-page links from a pad: RB and LB step through a page's links (marked, the page scrolls to it), A follows the marked one, the d-pad lets go;
+# the board's unit stepping stays out of it while Help is up.
+func test_help_links() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	var h := await hud(v(1))
+	h.open_guide(Guide.INDEX)
+	var text := Guide.text(Guide.INDEX)
+	var links := Guide.links(text)
+	ok(links.size() >= 3 and links[0].meta.begins_with("page:") and Guide.marked(text, 1, Color.RED).contains("[bgcolor=") and Guide.marked(text, -1, Color.RED) == text, "the contents page's links are found (%d), one markable" % links.size())
+	var at := h.selected
+	push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	ok(h._link == 0 and h.selected == at and h.get_node(^"%Guide").text.contains("[bgcolor="), "RB marks the first link, and steps no unit")
+	push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	push(h, JOY_BUTTON_LEFT_SHOULDER)
+	ok(h._link == 0, "RB then LB: back to the first")
+	push(h, JOY_BUTTON_DPAD_DOWN)
+	ok(h._link == -1 and h.get_node(^"%Guide").text == text, "the d-pad lets go of it (%d, %s)" % [h._link, h.get_node(^"%Guide").text.length() - text.length()])
+	push(h, JOY_BUTTON_LEFT_SHOULDER)
+	ok(h._link == links.size() - 1, "LB from none marks the last")
+	push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	ok(h._link == 0, "and wraps")
+	push(h, JOY_BUTTON_RIGHT_SHOULDER)
+	push(h, JOY_BUTTON_A)
+	ok(h.guide_page == StringName(links[1].meta.trim_prefix("page:")) and h._link == -1 and h.help.visible, "A follows the second: its page opens (%s)" % h.guide_page)
+	Pad.active = false
+	h.free()

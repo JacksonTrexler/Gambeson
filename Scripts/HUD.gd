@@ -367,6 +367,7 @@ func _ready() -> void:
 	%HelpClose.pressed.connect(_close_panels)
 	%HelpBack.pressed.connect(guide_back)
 	%Guide.meta_clicked.connect(_on_guide_link)
+	get_viewport().gui_focus_changed.connect(_on_focus)
 	settings.closed.connect(_close_panels)
 	settings.changed.connect(_on_setting)
 	for k: String in SETTING_DEFAULTS:
@@ -503,6 +504,9 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	pads.note(e)
+	if help.visible and e is InputEventJoypadButton and _guide_pad(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventJoypadButton and not _panel_open() and _window() == null:
 		var layered := Pad.layer_step(e)  # a face button with a trigger pulled: an order that has no button of its own (Pad.LAYER)
 		if layered != &"":
@@ -1330,6 +1334,7 @@ func show_guide(page: StringName, back := false) -> void:
 	if not back and page != guide_page and Guide.has(guide_page) and help.visible:
 		_guide_trail.append(guide_page)
 	guide_page = page
+	_link = -1
 	%Guide.text = Guide.text(page)
 	%Guide.scroll_to_line(0)
 	var box: VBoxContainer = %GuidePages
@@ -1348,6 +1353,58 @@ func show_guide(page: StringName, back := false) -> void:
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
 		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
+
+
+var _link := -1  # the link of the shown page a pad has marked (Guide.links()), -1 for none
+
+
+# A pad's button in Help: LB and RB step through the page's links (the link is tinted, and the page scrolls to it), A follows the one marked, and the d-pad
+# lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
+func _guide_pad(e: InputEventJoypadButton) -> bool:
+	if not e.pressed or e.is_echo():
+		return false
+	if e.is_action(&"prev_unit") or e.is_action(&"next_unit"):
+		return step_link(-1 if e.is_action(&"prev_unit") else 1)
+	if _link >= 0 and e.is_action(&"confirm"):
+		follow_link()
+		return true
+	return false
+
+
+# The focus moved (the d-pad into the page list): a marked link is let go.
+func _on_focus(_c: Control) -> void:
+	if _link >= 0:
+		_link = -1
+		_show_link()
+
+
+# The next (previous) link of the Help page marked, from the start (the end) with none marked yet; wraps. Whether the page has one.
+func step_link(dir: int) -> bool:
+	var n := Guide.links(Guide.text(guide_page)).size()
+	if n == 0:
+		return false
+	_link = (0 if dir > 0 else n - 1) if _link < 0 else posmod(_link + dir, n)
+	_show_link()
+	return true
+
+
+# The page's text with the marked link tinted, scrolled to it.
+func _show_link() -> void:
+	var text := Guide.text(guide_page)
+	var all := Guide.links(text)
+	%Guide.text = Guide.marked(text, _link, Color(GOLD, 0.4))
+	if _link >= 0 and _link < all.size():
+		await get_tree().process_frame
+		%Guide.scroll_to_paragraph(all[_link].para)
+
+
+# Follows the marked link, as a click on it would.
+func follow_link() -> void:
+	var all := Guide.links(Guide.text(guide_page))
+	if _link >= 0 and _link < all.size():
+		var meta: String = all[_link].meta
+		_link = -1
+		_on_guide_link(meta)
 
 
 # Back to the page before.
