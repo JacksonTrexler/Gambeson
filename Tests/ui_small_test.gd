@@ -212,3 +212,14 @@ func test_sheet_fits_the_screen() -> void:
 	ok(scroll != null and h.sheet.size.y <= screen_h and scroll.size.y >= 60.0, "40 stashed items: the sheet is %d high in a %d screen, its stash %d" % [h.sheet.size.y, screen_h, scroll.size.y if scroll else 0])
 	Game.stash.assign(saved)
 	h.free()
+
+
+# The card pane's fade and chevron are top level, so they drew over an open window; a window's scrim hides them.
+func test_scroll_hints_keep_off_windows() -> void:
+	var h := await hud(v(1))
+	var scroll: VScroll = h.find_child("CardScroll", true, false)
+	ok(not scroll._under_a_window(), "no window: the hints may show")
+	h.toggle_help()
+	await tree.process_frame
+	ok(scroll._under_a_window(), "a window is up: they keep off it")
+	h.free()

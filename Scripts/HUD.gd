@@ -203,6 +203,7 @@ static func shade(c: Color) -> Color:
 
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
+	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
 	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
 	tight.content_margin_top = 3.0
