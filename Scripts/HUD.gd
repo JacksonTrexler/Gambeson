@@ -1002,10 +1002,7 @@ func toggle_spellbook() -> void:
 	if spellbook.visible:
 		spellbook.hide()
 	else:
-		skills.hide()
-		settings.hide()
-		help.hide()
-		party_panel.hide()
+		_close_panels()  # one window at a time, whichever is up (the persona and the sheet too)
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -1020,10 +1017,7 @@ func toggle_skills() -> void:
 	if skills.visible:
 		skills.hide()
 	else:
-		spellbook.hide()
-		settings.hide()
-		help.hide()
-		party_panel.hide()
+		_close_panels()
 		if not (selected and known(selected)):
 			select(observer())
 		if selected:
@@ -3618,7 +3612,9 @@ func _on_cleared(i: int) -> void:
 
 func _refresh_buttons() -> void:
 	var u := selected
-	hold_button.disabled = not (u and u != command.leader and _orders(u) and u not in command.ordered)
+	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
+	hold_button.disabled = not can_hold
+	hold_button.tooltip_text = HOLD_TIP if can_hold else _why_no_hold(u)  # a greyed button says why
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
@@ -3630,6 +3626,7 @@ func _refresh_buttons() -> void:
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	end_button.disabled = not (my_turn() or prepping)
+	end_button.tooltip_text = END_TIP if not end_button.disabled else _why_no_end()
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
@@ -3726,7 +3723,7 @@ func _refresh_side() -> void:
 		var l := Label.new()
 		l.theme_type_variation = &"Muted"
 		l.text = "  open slot"
-		l.add_theme_color_override(&"font_color", Color(MUTED, 0.5))
+		l.add_theme_color_override(&"font_color", Color(MUTED, 0.75))
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.tooltip_text = help
 		roster.add_child(l)
@@ -4566,6 +4563,28 @@ func _why_tapped(u: Unit) -> String:
 		var names := u.timed.keys().filter(func(e: Effect): return e.stat == "helpless").map(func(e: Effect): return e.label())
 		return "%s: helpless%s" % [", ".join(names), " till healed or cleansed" if u.timed.keys().any(func(e: Effect): return e.stat == "helpless" and e.wound) else ""]
 	return "Tapped: out of AP"
+
+
+const HOLD_TIP := "Keep the selected ally where it is: it won't act on its own this turn (H)"
+const END_TIP := "Allies you haven't given an order act on their own, then the turn passes (Space)"
+
+
+# Why Hold is greyed (one line, for its tooltip).
+func _why_no_hold(u: Unit) -> String:
+	if u == null:
+		return "Select an ally first"
+	if u == command.leader:
+		return "Only allies can be held: %s acts directly" % _name(u)
+	if not my_turn():
+		return "Not your turn"
+	if u in command.ordered:
+		return "%s has already been given an order" % _name(u)
+	return "%s can't take orders now" % _name(u)
+
+
+# Why End turn is greyed.
+func _why_no_end() -> String:
+	return "The battle is over" if battle.phase == Battle.Phase.OVER else "Not your turn"
 
 
 func _why_no_join(u: Unit) -> String:
