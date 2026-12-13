@@ -30,18 +30,7 @@ func clean_up() -> void:
 
 # A fresh battle on a w x h field of grass, seeded, with nobody on it and sight on. Game's statics as run.gd leaves them.
 func open(t: SceneTree, seed: int, w: int, h: int) -> void:
-	tree = t
-	Game.starter = {}
-	Game.difficulty = 0.0
-	Game.dungeon = null
-	Game.hero = {}
-	Game.outfit = {}
-	Game.level = 1
-	Unit.auto_equip = true
-	Game.xp = 0
-	Game.hearts = 0
-	Game.stash = []
-	Game.equipped = []
+	reset(t)
 	scene = (load(MUSEUM) as PackedScene).instantiate()
 	scene.get_node("Battle").rng.seed = seed
 	t.root.add_child(scene)
@@ -64,6 +53,22 @@ func open(t: SceneTree, seed: int, w: int, h: int) -> void:
 	b.turn = lancin
 	Exhaustion.on = false
 	b.sight = true
+
+
+# Game's statics as run.gd leaves them (shared by open() and a sim that loads a whole scene).
+func reset(t: SceneTree) -> void:
+	tree = t
+	Game.starter = {}
+	Game.difficulty = 0.0
+	Game.dungeon = null
+	Game.hero = {}
+	Game.outfit = {}
+	Game.level = 1
+	Unit.auto_equip = true
+	Game.xp = 0
+	Game.hearts = 0
+	Game.stash = []
+	Game.equipped = []
 
 
 func close() -> void:
