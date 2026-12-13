@@ -16,7 +16,7 @@ Paperdoll figures render at runtime for units that name a doll, dressed by what 
 ## Done
 - addon: `slots`, `rig`, `wearing()`; README line.
 - Unit.doll, `_dress()`, DollLook, Item.parts.
-- 25 quadruped part files (3 kinds x tail/legs/body/head), 4 dolls, 4 sprites baked with anim .tres.
+- 12 quadruped parts (3 kinds x tail, legs, body, head), 4 dolls, 4 sprites baked with anim .tres.
 - Tests (Tests/paperdoll_test.gd): quadruped slots/rig/wearing; doll unit follows equip (equip, unequip, direct set); non-doll unit's frames untouched. Mutations: dropped `_dress()` in the armor setter fails the doll test (2 checks); dropped the `not doll` guard fails the non-doll test (crash caught).
 - Looked at a real battle frame (driver-w59): plate dresses the Demonologist, robe the priest, wolves lunge (head forward); fixed floating tails (anchor moved to the rump).
 
