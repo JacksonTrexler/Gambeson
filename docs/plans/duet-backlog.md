@@ -64,7 +64,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-flow-and-compose] Scripts/Battle.gd: `units_in(cell, r, pred)` for the ~20 inline "units within r tiles" loops (mind units.values() order) - gain: one range rule - size: M
 - [w53-flow-and-compose] Units/Wolf*.png: poses are shifted-pixel variants of one drawing; real quadruped parts and an attack lunge - gain: art - size: M
 - [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
-- [w52-floater] Units/WolfAlpha-ai.png, WolfPup-ai.png: check them in a battle frame (only previews were seen) - gain: art sanity - size: S
 
 ## w53-defaults (from the follow-up.md defaults pass, 2026-12-12)
 - [w53-defaults] Scripts/Unit.gd `_fx_bar`: F25 replace the single bar hash with a last-2-hashes window (tiny LRU) and one test that feeds it a changing bar - gain: fewer held-effect cache drops while the hotbar fills - size: S
