@@ -11,3 +11,4 @@ Baseline suite: 14851 checks, 0 failed (1350 tests). Backlog marks: duet-backlog
 ## Next
 - Item 2 (F61): right_click disarms when `aim and armed != null` (area/pick skill aimed), anywhere; otherwise focus as before. Test hud_test.test_right_click_disarms (mutation: replacing the branch with false fails 2 checks). Help play.md notes it.
 - Item 3 (F103): aimed-tile tip adds "Ctrl: land on void" when the cell fits only with the fall flag (HUD._void_lands, generic over Behaviour.fits_at, not Jump-specific). Test hop_test.test_void_hint (mutation: false -> fails).
+- Item 4 (F173): already built in w44 (HUD.left_rect() rests at LEFT_REST, BattleCamera.hud_panels() uses it; test_default_selection_and_reset_key asserts it). No code. Residual: the bar's width differs per unit (a foe has no skills column), which moves only the clamp bounds, not the view; left as is.
