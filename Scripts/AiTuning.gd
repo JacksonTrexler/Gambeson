@@ -26,6 +26,7 @@ extends Resource
 @export var unit_ms := 50  # any other unit's (a unit turn's target is 200 ms on the target device, ~50 on an M3). 0: none
 @export var command_worth := 6.0  # what a unit commanded is worth the order's weight to its caster, in the HP a blow takes (AI._command()): it casts when the sum beats the skill's AP and cost
 @export var command_hurt := 0.5  # a commanded unit below this share of its HP counts as one to support: a defensive order is for them, an aggressive one for the rest
+@export var calm_reach := 4  # tiles: on a calm turn (no foe in sight) a radiating skill (Doom) is still planned when a foe its side last made out stands within this many tiles of it (AI._radiate()), and a self-only one (Dread) readies it regardless. 0: only a foe in sight triggers either
 
 
 static var _current: AiTuning

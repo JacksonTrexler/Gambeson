@@ -1,5 +1,6 @@
 #!/bin/zsh
-# The Mac's night shift (Util/NIGHTLY.md): meta sim, 30-seed soak, busy_fight timing (with the stats per-event line), then one
+# The Mac's night shift (Util/NIGHTLY.md): meta sim, 30-seed soak, busy_fight timing (with the stats per-event line), a skill scaling sweep
+# (proposes knob changes in summary.md, edits none), then one
 # report.html. Niced, under a total cap, into reports/nightly/<date>/ (gitignored). Commits nothing: Tuning/meta.json is
 # rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40).
 cd "${0:A:h}/.." || exit 1
@@ -35,12 +36,15 @@ step "import" import.log $GODOT --headless --path . --import  # a pull leaves th
 step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd -- n=${META_N:-40}
 step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
 step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
+step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_scaling.gd  # F261: report only
 
 {
 	echo; echo "## Results"
 	grep -E "checks, .* failed|FAIL" "$OUT/soak.log" | tail -5
 	grep -E "^STATS|OUTCOME|budget" "$OUT/busy_fight.log" | tail -12
 	grep -iE "spread|win" "$OUT/meta.log" | tail -6
+	echo; echo "## Proposed knob changes (skill scaling; report only, nothing applied)"
+	grep -E "^PROPOSE|^SCALE summary" "$OUT/scaling.log" | sed 's/^PROPOSE /- /; s/^SCALE summary/- summary/' | head -40
 	echo; echo "meta.json: \`git diff --stat Tuning/meta.json\` (not committed)"
 } >> "$SUM"
 grep -E "^STATS|OUTCOME" "$OUT/busy_fight.log" > "$OUT/timing.txt"

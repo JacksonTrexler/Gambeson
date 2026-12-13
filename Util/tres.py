@@ -11,7 +11,7 @@ import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REVIEW = " ??"  # after a name an AI made up, until a person reviews it
 FLOATS = {"ap", "radius", "radius_per_rank", "amount", "decays", "carry", "blast", "strike_ap", "restores", "rank_growth", "drag"}
-NAME_LISTS = {"tags", "bears", "unless_on", "only_on", "checks", "damage_tags", "shows_tags", "strategy", "general"}  # comma lists -> Array[StringName]
+NAME_LISTS = {"tags", "bears", "unless_on", "only_on", "checks", "damage_tags", "shows_tags", "strategy", "general", "attack_stats"}  # comma lists -> Array[StringName]
 
 
 def rel(p):
@@ -234,6 +234,8 @@ def literal(key, v):
         return v  # already a literal: Vector2i(1, 4), Array[String](["Precious"]), &"str", "text"
     if key in NAME_LISTS:
         return names(v)
+    if key == "per_mod":
+        return '&"%s"' % v  # a StringName field (Effect.per_mod)
     return '"%s"' % v
 
 

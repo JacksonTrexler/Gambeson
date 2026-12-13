@@ -4315,7 +4315,7 @@ func to_dict() -> Dictionary:
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
-		outfit = worn, lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
 
 
 # Back from to_dict() onto a unit made from its class (Battle.from_role()), before it's in the tree. A missing key keeps
@@ -4351,6 +4351,9 @@ func from_dict(d: Dictionary) -> void:
 		var it := Save.item_in(worn[slot])
 		if it and (it.slot == slot or (it.slot == "armor" and slot.begins_with(PLATE))):
 			set(slot, it)
+	var carried: Variant = d.get("pack")  # what it carries (a book, spare armor), kept for an NPC that joined too; no key: its own scene's
+	if carried is Array:
+		pack.assign(carried.map(Save.item_in).filter(func(it: Item) -> bool: return it != null))
 	var lp: Variant = d.get("lapses", {})
 	lapses_in(lp if lp is Dictionary else {})
 	var bar: Variant = d.get("bar", [])
@@ -5536,19 +5539,31 @@ var _fx_epoch := -1
 var _fx_at: Variant
 var _fx_ground: Terrain
 var _fx_steady: Variant
-var _fx_bar := 0  # hotbar.hash() it was found for, checked only while _filling
+var _fx_bar := 0  # hotbar.hash() `_fx` was found for, checked only while _filling
+var _fx_old := {}  # the stretch's cache for the bar before that (a window of two: _held_fx()), and its hash
+var _fx_old_bar := 0
 static var reading := 0
 static var _epoch := 0
 
 
 func _held_fx(viewer: Unit) -> Dictionary:
-	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied or (_filling and _fx_bar != hotbar.hash()):
-		_fx.clear()
+	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied:
+		_fx = {}
+		_fx_old = {}
 		_fx_bar = hotbar.hash()
 		_fx_epoch = _epoch
 		_fx_at = cell
 		_fx_ground = footing
 		_fx_steady = steadied
+	elif _filling:  # the bar changes as it fills: keep what was found for the last two states of it (F25), so a state it comes back to is not found again
+		var bar := hotbar.hash()
+		if bar != _fx_bar:
+			var back: bool = bar == _fx_old_bar and not _fx_old.is_empty()
+			var left := _fx
+			_fx = _fx_old if back else {}
+			_fx_old = left
+			_fx_old_bar = _fx_bar
+			_fx_bar = bar
 	var held: Variant = _fx.get(viewer)
 	if held == null:
 		var saw := false  # something here that viewer saw through (the list leaves it out)

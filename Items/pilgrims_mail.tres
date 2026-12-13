@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+[ext_resource type="Resource" path="res://Skills/armor.tres" id="2_armor"]
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="3_skill"]
+[ext_resource type="Script" path="res://Scripts/Mystery.gd" id="4_mystery"]
+
+[sub_resource type="Resource" id="Mystery_1"]
+script = ExtResource("4_mystery")
+text = "Each ring was cut from a nail of a shrine gate; the maker's mark is inside the collar."
+
+[resource]
+script = ExtResource("1_item")
+name = "Pilgrim's Mail ??"
+slot = "armor"
+tags = Array[StringName]([&"metal", &"honed"])
+rarity = "uncommon"
+skills = Array[ExtResource("3_skill")]([ExtResource("2_armor")])
+mysteries = Array[ExtResource("4_mystery")]([SubResource("Mystery_1")])

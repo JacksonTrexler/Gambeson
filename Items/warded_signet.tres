@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Mystery.gd" id="3_mystery"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+stat = "max_hp"
+per_mod = &"wisdom"
+
+[sub_resource type="Resource" id="Mystery_1"]
+script = ExtResource("3_mystery")
+text = "The stone was cut to catch a ward, and one is still caught in it."
+
+[sub_resource type="Resource" id="Mystery_2"]
+script = ExtResource("3_mystery")
+text = "Whoever wears it is known by what drew the ward: it keeps its first wearer's name."
+level = 2
+
+[resource]
+script = ExtResource("1_item")
+name = "Warded Signet ??"
+slot = "trinket"
+tags = Array[StringName]([&"ring", &"gem", &"enchanted"])
+rarity = "rare"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+mysteries = Array[ExtResource("3_mystery")]([SubResource("Mystery_1"), SubResource("Mystery_2")])

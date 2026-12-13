@@ -282,14 +282,21 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 
 # A self-only skill that works on the units around its caster, friend and foe (Doom) is worth casting when what its behaviours foresee()
 # (`worth`: a foe's unease a gain, its own side's and the caster's a cost, none where Resolute or a sure save keeps it off) beats what it costs
-# (AP, cost, wear) and a foe is in sight. The best of them is cast; true if one was.
+# (AP, cost, wear) and a foe is in sight. The best of them is cast; true if one was. On a calm turn (no foe in sight; AiTuning.calm_reach) it still
+# stirs the foes its side last made out within that reach, or readies itself (Dread: unease it prices a gain).
 static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
-	if not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located()):
+	var calm := not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located())
+	var reach := AiTuning.current().calm_reach
+	if calm and reach <= 0:
 		return false
+	var stirs := true  # a skill that reaches others (tagged friendly_fire: Doom) needs a foe in sight, or one its side last made out near
+	if calm:
+		var seen := b.last_seen(u.faction) if u.faction else {}
+		stirs = seen.values().any(func(c: Vector2i) -> bool: return Command.tiles(u.cell, c) <= reach)
 	var best: Skill = null
 	var best_net := 0.0
 	for s: Skill in u.actives:
-		if not s.self_only or s.hostile or not s.effects.is_empty() or not u.can_afford(s):
+		if not s.self_only or s.hostile or not s.effects.is_empty() or not u.can_afford(s) or (not stirs and &"friendly_fire" in s.tags):
 			continue
 		var c := b.cast_of(u, s, u, u.rank(s), false)
 		var value := 0.0
