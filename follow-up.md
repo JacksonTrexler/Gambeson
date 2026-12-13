@@ -1859,3 +1859,8 @@ Answer: ____
 **F269. Battle flow redesigns and a Beasts tab (wave 50, see ?708, ?711).** Should the turn end on its own when no party unit can order (on by default with a cancellable delay, or opt-in)? Should a cause's follow-up blows (Pack Hunt, Opportunist) read as one grouped line? Should your allies resolve their orders together at turn end? Do you want a "Fast enemy turns" setting? And may the Monster tree get a "Beasts" path tab for Pack Hunt (name yours)?
 Ref: `docs/plans/w50-battle-flow.md`, `docs/plans/duet-backlog.md`.
 Answer: ____
+Built as (wave 51, ?715-?717, ?722): auto-end on by default (Settings "End the turn when nothing is left to order", 0.9 s, any key cancels); follow-up blows read as one grouped line and one camera beat; "Fast enemy turns" setting, off by default (x3); a "Beasts ??" Monster path tab holds Pack Hunt (rename it freely). Allies resolving together is still open.
+
+**F270. Wolf names and the rough-ground pet (wave 51, see ?721).** Are "Alpha Wolf ??" and "Wolf Pup ??" right, and should rough ground call the Ranger's Wolf instead of the Mole it used to?
+Ref: `docs/plans/w51-pack-and-compose.md`.
+Answer: ____
