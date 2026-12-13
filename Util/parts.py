@@ -533,6 +533,7 @@ def cmd_check(a):
 
 
 def cmd_preview(a):
+    import_project()  # the figure loads the imported textures: re-import what you painted since the stub
     out = a.out or os.path.join("/tmp", os.path.basename(a.doll).replace(".tres", "") + "-preview.png")
     r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "res://Util/parts_preview.gd", "--", a.doll, out, str(a.scale)], capture_output=True, text=True)
     print(r.stdout.strip()[-600:])

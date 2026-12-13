@@ -26,3 +26,7 @@ Composed humanoid sprites for Godot 4: small PNG parts in named slots, layered i
 1. Copy `addons/paperdoll/` into your project's `addons/` (enabling the plugin is optional: the classes are global).
 2. Save `SpritePart`s (a texture, a slot, an anchor) and `ArmorSet`s as `.tres`; make a `Paperdoll` that wears one.
 3. Add a `PaperdollSprite`, set its `doll`.
+
+## Component figures (PrefabDoll)
+
+`PrefabDoll` (a `Paperdoll`) is a figure of component parts on a body type's attach points (docs/sprite-components.md in Gambeson): `body`, `head`, `hair`, `helmet`, `torso`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `back`, `boots`, `gloves`, `weapon`, `offhand`, an `anim_set` (default: its weapon's class), and a `ramp_<material>` field per material in `ramps.json` (skin, cloth, metal, ...). Parts are placed from `PartData` tables (JSON, `res://Assets/parts/`: bodies, anims, weapons, ramps), posed frame by frame (arm poses, leg lifts, held weapon orientations by flip and transpose about the grip, all in `PartOps`), and recolored by swapping ramps tone for tone. A `SpritePart`'s facts (materials, hand points, seams, covers, class) are its `<texture>.json` sidecar. Enable the plugin and a PrefabDoll in the Inspector shows its frames live; `PaperdollSprite` runs in the editor. `wearing(parts)` dresses it with what a unit equips: a part for a slot it has replaces its own, and a part with no sidecar (the older kind) is ignored.
