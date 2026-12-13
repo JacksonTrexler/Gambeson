@@ -1855,3 +1855,7 @@ Answer: ____
 **F268. Portitis numbers and the planar tag (wave 49, see ?702).** -25% AP and dex AP per rank, DC 30, two-turn cap are guesses; only Summon Demon is planar. Should astral and void arrivals, Probes or reforms be tagged `planar ??` too, and is "dex mod" the dex AP pool?
 Ref: `docs/plans/w49-portitis.md`.
 Answer: ____
+
+**F269. Battle flow redesigns and a Beasts tab (wave 50, see ?708, ?711).** Should the turn end on its own when no party unit can order (on by default with a cancellable delay, or opt-in)? Should a cause's follow-up blows (Pack Hunt, Opportunist) read as one grouped line? Should your allies resolve their orders together at turn end? Do you want a "Fast enemy turns" setting? And may the Monster tree get a "Beasts" path tab for Pack Hunt (name yours)?
+Ref: `docs/plans/w50-battle-flow.md`, `docs/plans/duet-backlog.md`.
+Answer: ____

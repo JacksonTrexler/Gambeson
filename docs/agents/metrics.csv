@@ -146,3 +146,5 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-11-29,w25-bonds,opus,medium,140762,61,828123,landed
 2026-11-29,w25-perceive,opus,medium,137926,65,795755,landed
 2026-11-29,w25-grievance,sonnet,high,156399,63,663001,landed
+2026-12-12,w50-flow,sonnet,high,201241,110,888586,landed
+2026-12-12,w50-ui-audit,sonnet,high,189864,80,968012,landed
