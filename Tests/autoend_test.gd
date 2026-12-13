@@ -160,3 +160,27 @@ func test_greyed_reasons_on_hint() -> void:
 	h.select(v(1))
 	ok(h._why_idle(v(1)) == "", "the leader's greyed Hold stays a tooltip: not said on every select")
 	h.free()
+
+
+# Fast enemy turns: a first side nothing of which can be seen opens with no Initiative roll to watch (a paced HUD); one in view, or the setting off, shows it.
+func test_fast_enemy_skips_intro() -> void:
+	stage(nemes, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()
+	var h := await hud(v(1), 0.5)
+	b.phase = Battle.Phase.TURNS
+	b.roll_initiative()
+	h.fast_enemy = true
+	h._begin()
+	ok(h.get_node("%Initiative").visible, "a side in view goes first: the roll is shown")
+	h._end_intro()
+	for u in b.members(nemes):
+		u.afflict(effect("concealment", 4), 9)
+	h._refresh()
+	h._begin()
+	ok(not h.get_node("%Initiative").visible and not h._opening, "unseen, with Fast enemy turns on: no roll to watch")
+	h.fast_enemy = false
+	h._begin()
+	ok(h.get_node("%Initiative").visible, "off: it shows")
+	h._end_intro()
+	h.free()
