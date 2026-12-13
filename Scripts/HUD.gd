@@ -59,6 +59,7 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var pace := 0.45  # seconds between units acting on their own
 @export var together := true  # units acting on their own all move at once, their walks shown side by side, then the turn ends
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
+const TIP_GAP := 2.0  # the tip's distance from its tile and from the panels (tip_place())
 const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
 var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
@@ -484,8 +485,7 @@ func _process(delta: float) -> void:
 		study_cursor.modulate = Color.WHITE if study == &"open" else Color(1, 1, 1, 0.3)
 		study_cursor.position = Vector2(_mouse.x + 5, maxf(_mouse.y - 12, 0))
 	if tip.visible:
-		var room := tip.get_viewport_rect().size - tip.size
-		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
+		tip.position = tip_place(_tile_rect(hover), tip.size, _free_rect())
 	if help.visible:  # a pad has no wheel: the right stick scrolls the page
 		var v := Input.get_axis(&"camera_up", &"camera_down")
 		if v != 0.0:
@@ -4549,6 +4549,37 @@ func _defense_line(u: Unit, shown: Variant = null) -> String:
 	return text
 
 
+# Where tile c is on the screen, as a rect in the HUD's space (the tip stands beside it).
+func _tile_rect(c: Vector2i) -> Rect2:
+	var t := battle.get_viewport().get_canvas_transform()
+	var size := Vector2(battle.map.tile_set.tile_size) * t.get_scale()
+	return Rect2(t * battle.map.to_global(battle.map.map_to_local(c)) - size / 2.0, size)
+
+
+# The part of the screen the map shows through: the viewport less the left bar (while it is in; it is off the screen with nothing selected)
+# and the right panel. A tip stays inside it, so it never covers the unit card or the right panel's read-outs.
+func _free_rect() -> Rect2:
+	var out: Rect2 = tip.get_viewport_rect()
+	var left := $Root/Left as Control
+	if left.visible and left_shown > 0.01:
+		var edge := left_rect().end.x + TIP_GAP
+		out = Rect2(edge, out.position.y, out.end.x - edge, out.size.y)
+	var right := $Root/Right as Control
+	if right.visible:
+		out.end.x = minf(out.end.x, right.get_global_rect().position.x - TIP_GAP)
+	return out
+
+
+# Where a tip of `size` stands for the tile `at`: right of it, level with its middle; left of it if the right has no room; kept inside `free`
+# (a tile under a panel gets its tip at the panel's edge). Static: a test reads it for the rects it is given.
+static func tip_place(at: Rect2, size: Vector2, free: Rect2) -> Vector2:
+	var x := at.end.x + TIP_GAP
+	if x + size.x > free.end.x:
+		x = at.position.x - TIP_GAP - size.x
+	var y := at.get_center().y - size.y / 2.0
+	return Vector2(clampf(x, free.position.x, maxf(free.end.x - size.x, free.position.x)), clampf(y, free.position.y, maxf(free.end.y - size.y, free.position.y)))
+
+
 func _update_tip() -> void:
 	var text := "" if _panel_open() else _tip_text()
 	tip.visible = text != ""
@@ -4593,14 +4624,12 @@ func _void_lands(u: Unit, s: Skill, c: Vector2i) -> bool:
 
 func _unit_line(u: Unit) -> String:
 	if u == command.leader:
-		return "%s\nHP %d/%d" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp)]
+		return _name(u)  # (its HP is its bar, and the card's)
 	var r := view(u)
 	var text: String = r.name if r.name else "Something"
 	if r.faction == null and r.hint:
 		text += "\n" + _sentence(r.hint)
-	if r.hp != null:
-		text += "\nHP %d/%d" % [r.hp, r.max_hp]
-	elif r.healthy != null:
+	if r.hp == null and r.healthy != null:  # (an HP it knows is its bar; only a read of it needs words)
 		text += "\n" + ("Healthy" if r.healthy else "Bloodied")
 	if not r.traits.is_empty():
 		text += "\n" + ", ".join(r.traits)
