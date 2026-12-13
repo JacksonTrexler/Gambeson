@@ -1876,3 +1876,7 @@ Answer: ____
 **F273. Try again after defeat (wave 59, see ?789).** Should defeat offer "Try again" (restart the battle), given Save/Game and Tower floor state? Default: not built until you say. Also: an hourglass icon on the turn clock instead of "24s" (?788)?
 Ref: `docs/plans/w59-hud-flow.md`.
 Answer: ____
+
+**F274. Accept the envoy fight's length, or tune the boss or party? (wave 60, see ?790).** The envoy fight runs a median 20 rounds (max 32) and a level-1 party loses 15 of 24, because of a level-18 reviving Astral Princess; the Olent camp never acts (so camp size is no lever). Accept it, make the party stronger, or weaken the Princess (HP, revives, Requests)? Default: left as is. Links F244 and F272.
+Ref: `docs/plans/w60-pacing.md`.
+Answer: ____
