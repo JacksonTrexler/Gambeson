@@ -1,0 +1,65 @@
+{
+ "_note": "docs/sprite-components.md section 6. A frame: torso/head [dx,dy]; leg_l/leg_r {lift, d}; arm_l/arm_r {pose: down|up|out|fwd, d, z}; weapon {orient, z}. Offsets are whole pixels; the torso's moves its children (head, arms, weapon). Unnamed keys stay at rest. 'like' reuses another animation. ai: drafted from the spec text, not yet tuned by eye.",
+ "ai": true,
+ "animations": {
+  "idle": {"fps": 4, "loop": true, "frames": [
+   {},
+   {"torso": [0, 1]}]},
+  "walk": {"fps": 8, "loop": true, "frames": [
+   {},
+   {"torso": [0, -1], "leg_l": {"lift": 2}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, -1]}},
+   {},
+   {"torso": [0, -1], "leg_r": {"lift": 2}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, 1]}}]},
+  "attack.blade": {"fps": 6, "loop": false, "frames": [
+   {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
+   {"torso": [1, 0], "leg_l": {"lift": 1}, "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
+   {"torso": [1, 1], "weapon": {"orient": "ese"}},
+   {}]},
+  "attack.heavy": {"fps": 5, "loop": false, "frames": [
+   {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
+   {"torso": [1, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ese"}},
+   {"torso": [1, 1], "weapon": {"orient": "sse"}},
+   {}]},
+  "attack.polearm": {"fps": 6, "loop": false, "frames": [
+   {"torso": [-1, 0], "leg_l": {"lift": 1}},
+   {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
+   {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
+   {}]},
+  "attack.bow": {"fps": 5, "loop": false, "frames": [
+   {"arm_l": {"pose": "out"}},
+   {"torso": [-1, 0], "arm_l": {"pose": "out"}, "arm_r": {"d": [-2, 0]}},
+   {"arm_l": {"pose": "out"}, "arm_r": {"d": [-1, 0]}},
+   {}]},
+  "attack.staff": {"like": "cast"},
+  "attack.tome": {"like": "cast"},
+  "attack.dagger": {"like": "attack.blade"},
+  "attack.unarmed": {"fps": 6, "loop": false, "frames": [
+   {"arm_l": {"pose": "fwd"}, "arm_r": {"pose": "fwd"}},
+   {"torso": [1, 0], "arm_r": {"pose": "out"}},
+   {"torso": [1, 0], "arm_r": {"pose": "down"}},
+   {}]},
+  "hurt": {"fps": 6, "loop": false, "frames": [
+   {"torso": [-1, 1], "head": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
+   {}]},
+  "cast": {"fps": 4, "loop": false, "frames": [
+   {"arm_l": {"pose": "fwd"}, "arm_r": {"pose": "fwd"}},
+   {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {"torso": [0, -1], "arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {}]},
+  "celebrate": {"fps": 4, "loop": false, "frames": [
+   {"arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {"torso": [0, -1], "leg_l": {"d": [0, -1]}, "leg_r": {"d": [0, -1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {"arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {}]},
+  "debuffed": {"fps": 2, "loop": true, "frames": [
+   {"torso": [0, 1], "head": [0, 1], "leg_l": {"lift": 1}, "leg_r": {"lift": 1}},
+   {"torso": [0, 1], "head": [0, 2], "leg_l": {"lift": 1}, "leg_r": {"lift": 1}}]}
+ },
+ "unit_states": {
+  "default": {"animation": "idle", "frame": 0},
+  "waiting": {"animation": "idle"},
+  "attacking": {"animation": "attack"},
+  "hit": {"animation": "hurt"},
+  "investigating": {"animation": "cast"}
+ }
+}

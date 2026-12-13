@@ -1,0 +1,17 @@
+{
+ "_note": "docs/sprite-components.md section 6. A weapon is drawn once at rest on `canvas` with its grip on `grip`; every other orientation is a flip or transpose about the grip, so a new weapon of a class rigs like the rest. hand: the arm that holds it (l or r, screen side). rest: the tip's compass name as drawn. attack: the animation set (attack.<this>). length: the band for the longest side of its drawing, in px (checked).",
+ "ai": true,
+ "canvas": [16, 16],
+ "grip": [8, 8],
+ "classes": {
+  "blade": {"hand": "r", "rest": "nne", "attack": "blade", "length": [9, 14]},
+  "dagger": {"hand": "r", "rest": "nne", "attack": "dagger", "length": [5, 8]},
+  "heavy": {"hand": "r", "rest": "nne", "attack": "heavy", "length": [9, 16]},
+  "polearm": {"hand": "r", "rest": "nne", "attack": "polearm", "length": [20, 30]},
+  "bow": {"hand": "l", "rest": "n", "attack": "bow", "length": [12, 16]},
+  "staff": {"hand": "r", "rest": "nne", "attack": "staff", "length": [18, 26]},
+  "tome": {"hand": "l", "rest": "nne", "attack": "tome", "length": [4, 8]},
+  "shield": {"hand": "l", "rest": "nne", "attack": "unarmed", "length": [4, 12]},
+  "unarmed": {"hand": "r", "rest": "nne", "attack": "unarmed", "length": [0, 0]}
+ }
+}

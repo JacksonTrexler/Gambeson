@@ -1,0 +1,17 @@
+{
+ "_note": "docs/sprite-components.md sections 2 and 8: the numbers Util/parts.py check holds a part to. Errors fail the check; the rest are warnings (the user's own sample breaks the tone-step rule).",
+ "ai": true,
+ "tolerance": 1,
+ "max_materials": 4,
+ "max_colours_part": 12,
+ "max_colours_figure": 24,
+ "max_lone_pixels": 2,
+ "tone_step": [0.04, 0.10],
+ "ramp_span": 0.25,
+ "deep_share": 0.08,
+ "base_share": 0.5,
+ "light_share": 0.25,
+ "markers": {"anchor": "#ff00ff", "length": "#00ffff"},
+ "eye_material": "eye",
+ "slots": ["back", "weapon", "offhand", "arm_l", "arm_r", "leg_l", "leg_r", "boots", "torso", "head", "hair", "helmet", "gloves", "fx"]
+}

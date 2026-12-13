@@ -1,0 +1,26 @@
+{
+ "title": "duelist torso ??",
+ "ai": true,
+ "slot": "torso",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   null,
+   "#332100",
+   "#703e1e"
+  ],
+  "cloth": [
+   "#42392a"
+  ],
+  "trim": [
+   null,
+   "#262840"
+  ],
+  "metal": [
+   null,
+   "#31313a",
+   "#424242"
+  ]
+ },
+ "tolerance": 5
+}

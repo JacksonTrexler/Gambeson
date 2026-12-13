@@ -1,0 +1,18 @@
+{
+ "title": "duelist helm ??",
+ "ai": true,
+ "slot": "helmet",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#272727",
+   null,
+   "#424242"
+  ],
+  "eye": [
+   "#000000"
+  ]
+ },
+ "tolerance": 9,
+ "covers": "full"
+}
