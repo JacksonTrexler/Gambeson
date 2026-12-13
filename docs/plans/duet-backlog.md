@@ -60,7 +60,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w53-flow-and-compose
 - [w53-flow-and-compose] Scripts/AI.gd `_opportunist`: kiting opportunists still make a fight run 9-10 rounds; a "concede / foe flees when hopeless" rule (question) - gain: shorter fights - size: M
-- [w53-flow-and-compose] Scripts/Battle.gd: `units_in(cell, r, pred)` for the ~20 inline "units within r tiles" loops (mind units.values() order) - gain: one range rule - size: M
+- [x] (w54) [w53-flow-and-compose] Scripts/Battle.gd: `units_in(cell, r, pred)` for the ~20 inline "units within r tiles" loops (mind units.values() order) - gain: one range rule - size: M
 - [w53-flow-and-compose] Units/Wolf*.png: poses are shifted-pixel variants of one drawing; real quadruped parts and an attack lunge - gain: art - size: M
 - [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
 

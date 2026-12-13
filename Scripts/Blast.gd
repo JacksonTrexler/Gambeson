@@ -26,10 +26,9 @@ static func tiles(b: Battle, cell: Vector2i, radius: float) -> Array[Vector2i]:
 static func blow(c: Behaviour.Cast, cell: Vector2i, radius: float, strike: Callable, tries := Callable()) -> Array[Vector2i]:
 	var b := c.battle
 	var out := tiles(b, cell, radius)
-	for u: Unit in b.units.values():
-		if u == c.caster or not u.is_alive() or Vector2(u.cell).distance_to(Vector2(cell)) > radius + 0.0001:
-			continue
-		b.area_blow(c, u, strike, tries)
+	for u: Unit in b.units_in(cell, radius, func(u: Unit): return u != c.caster, true):
+		if u.is_alive():  # (one an earlier blow of this strike felled is not struck again)
+			b.area_blow(c, u, strike, tries)
 	b._lose_cover(c.caster)
 	for at in out:
 		b.expose(at, c.tags, c.caster)

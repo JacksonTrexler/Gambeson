@@ -36,9 +36,7 @@ const WARCRY := preload("res://Behaviours/warcry.gd")
 # The units of `who` the caster could command.
 static func pool_of(b: Battle, caster: Unit, who_: String, reach_ := 0) -> Array[Unit]:
 	var out: Array[Unit] = []
-	for u: Unit in b.units.values():
-		if u == caster or not u.is_alive() or u.faction != caster.faction or (reach_ > 0 and Command.tiles(u.cell, caster.cell) > reach_):
-			continue
+	for u: Unit in b.units_in(caster.cell, reach_ if reach_ > 0 else INF, func(u: Unit): return u != caster and u.is_alive() and u.faction == caster.faction):
 		var ok := false
 		match who_:
 			"army":

@@ -1227,6 +1227,18 @@ func members(side: Variant) -> Array[Unit]:
 	return out
 
 
+# The units within r tiles of `cell`, in units.values() order (dead ones too: put is_alive() in `where`, an optional Callable(Unit)
+# -> bool). Distance is Command.tiles' rounded tiles, or with `exact` the straight line (<= r), the two rules the loops it replaced
+# used. "Who is near here" goes through this, not a fresh loop (members() keeps its own pool: it adds riders inside a vehicle).
+func units_in(cell: Vector2i, r: float, where: Callable = Callable(), exact := false) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in units.values():
+		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= r + 0.0001 if exact else Command.tiles(o.cell, cell) <= r
+		if near and (where.is_null() or where.call(o)):
+			out.append(o)
+	return out
+
+
 # Whether a side could do anything this turn: a member that is not stopped or asleep and has AP left or a channel to hold. The HUD
 # skips the band of a side that cannot and auto-ends the player's turn on the same rule.
 func can_act(side: Variant) -> bool:
@@ -2860,9 +2872,7 @@ func _wary_check(u: Unit) -> void:
 		return
 	var alerted: Array[Unit] = [u]
 	var near := maxi(u.mod(&"charisma"), 1)
-	for o: Unit in units.values():
-		if o != u and o.is_alive() and Faction.friends(o.faction, u.faction) and Command.tiles(u.cell, o.cell) <= near:
-			alerted.append(o)
+	alerted.append_array(units_in(u.cell, near, func(o: Unit): return o != u and o.is_alive() and Faction.friends(o.faction, u.faction)))
 	for o in alerted:
 		var n := 1 + (1 if o.faction == turn else 0)  # through the turns to come, until its next one ends (tick(): its side's turn doesn't count)
 		if not (WARY in o.timed and o.timed[WARY].turns >= n):
@@ -3056,11 +3066,10 @@ func _observe(o: Unit, center: Vector2i, reach: int) -> void:
 		return
 	Unit.begin_read()
 	var seen: Array = []
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(o.faction, t.faction) and Command.tiles(center, t.cell) <= reach:
-			var r := read(o, t)
-			if r.located() and r.net >= 0 and r.net < 3:
-				seen.append(t)
+	for t: Unit in units_in(center, reach, func(t: Unit): return t.is_alive() and not Faction.friends(o.faction, t.faction)):
+		var r := read(o, t)
+		if r.located() and r.net >= 0 and r.net < 3:
+			seen.append(t)
 	for c in _box(center, reach):
 		if c != o.cell and Command.tiles(center, c) <= reach and unit_at(c) == null and read(o, c).net == 0:
 			seen.append(c)
@@ -3175,7 +3184,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 		&"ramut":
 			hastened[u.faction] = hastened.get(u.faction, 0) + r
 		&"eros":
-			var near := Command.nearest_first(units.values().filter(func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and Command.tiles(o.cell, u.cell) <= r and not o.asleep() and read(o, u).located()), u.cell)
+			var near := Command.nearest_first(units_in(u.cell, r, func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and not o.asleep() and read(o, u).located()), u.cell)
 			for o: Unit in near.slice(0, r):
 				suspect(o, u, -1)
 		&"sol":
@@ -6478,10 +6487,8 @@ func ping(u: Unit, reach: int, stacks := 1) -> void:
 		_seers.append(u)
 	var side := members(u.faction)
 	_blind_to_pings = true
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(t.faction, u.faction) and Command.tiles(u.cell, t.cell) <= reach \
-				and not side.any(func(a: Unit): return read(a, t).located()):
-			ch.pings[t] = t.cell
+	for t: Unit in units_in(u.cell, reach, func(t: Unit): return t.is_alive() and not Faction.friends(t.faction, u.faction) and not side.any(func(a: Unit): return read(a, t).located())):
+		ch.pings[t] = t.cell
 	_blind_to_pings = false
 	for t in ch.pings:
 		suspect(u, ch.pings[t], stacks)

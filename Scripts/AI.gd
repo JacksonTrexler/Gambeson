@@ -316,7 +316,7 @@ static func _transmit(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Ar
 		if not s.self_only or s.hostile or not u.can_afford(s) or not s.effects.any(func(e: Effect): return e.stat == &"transmit"):
 			continue
 		var reach := float(u.rank(s))
-		if b.units.values().any(func(o: Unit): return o != u and o.is_alive() and Faction.friends(u.faction, o.faction) and Command.tiles(u.cell, o.cell) <= reach) and b.cast(u, s, u):
+		if not b.units_in(u.cell, reach, func(o: Unit): return o != u and o.is_alive() and Faction.friends(u.faction, o.faction)).is_empty() and b.cast(u, s, u):
 			log.append("%s casts %s" % [u.name, s.name])
 			return true
 	return false
@@ -943,10 +943,7 @@ static func starve_worth(b: Battle, u: Unit, g: Unit) -> float:
 	if g.dbno == null or g.dbno.left <= 1:
 		return 0.0
 	var reach := ceili(g.walk_range()) + 1
-	var n := 0
-	for o: Unit in b.units.values():
-		if o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and Command.tiles(o.cell, g.cell) <= reach:
-			n += 1
+	var n := b.units_in(g.cell, reach, func(o: Unit): return o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction)).size()
 	return STARVE / maxf(n, 1.0)
 
 

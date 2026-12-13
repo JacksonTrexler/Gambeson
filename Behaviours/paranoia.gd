@@ -56,11 +56,8 @@ func foresee(c: Cast) -> Dictionary:
 # Whether u would take a hidden unit that is no foe of its own for a threat (Battle._wary_check(), hypervigilance): one in its perception range, not of its own side (no concealment from it).
 static func _false_positive(b: Battle, u: Unit) -> bool:
 	var reach := b.perception_range(u)
-	for t: Unit in b.units.values():
-		if t != u and t.is_alive() and (reach < 0.0 or Command.tiles(u.cell, t.cell) <= reach) and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)) \
-				and b._hidden_from(u, t) > 0:
-			return true
-	return false
+	return b.units_in(u.cell, reach if reach >= 0.0 else INF, func(t: Unit): return t != u and t.is_alive() and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)) \
+			and b._hidden_from(u, t) > 0).size() > 0
 
 
 func picks(c: Cast) -> int:
