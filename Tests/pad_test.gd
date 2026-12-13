@@ -4,6 +4,14 @@ extends Test
 # the input map (LB/RB units, triggers slots, Start end turn); a held direction's repeat and the glyphs a hint shows.
 
 
+# A face button pressed through the engine's own route (_input everywhere, then the GUI, then _unhandled_input if none handled it); press() calls both by hand.
+func push(h: HUD, button: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = true
+	h.get_viewport().push_input(e)
+
+
 func press(h: HUD, button: JoyButton) -> void:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
@@ -11,6 +19,21 @@ func press(h: HUD, button: JoyButton) -> void:
 	h.get_node(^"PadWatch")._input(e)  # (a child hears it first, as in the tree)
 	h._input(e)
 	h._unhandled_input(e)
+
+
+# A trigger (a joypad axis) to `value`, as the engine delivers it.
+func pull(h: HUD, axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	h.get_viewport().push_input(e)
+
+
+func release(h: HUD, button: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = false
+	h.get_viewport().push_input(e)
 
 
 # One step of the d-pad (a release between, so each is a fresh press).
@@ -58,10 +81,9 @@ func test_pad_buttons() -> void:
 	press(h, JOY_BUTTON_LEFT_SHOULDER)
 	ok(h.selected == v(1), "LB the one before")
 	var first := h.slot
-	var rt := InputEventJoypadMotion.new()
-	rt.axis = JOY_AXIS_TRIGGER_RIGHT
-	rt.axis_value = 1.0
-	h._unhandled_input(rt)
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	ok(h.slot == first, "a trigger pulled steps nothing yet")
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 0.0)  # (a tap steps the bar on its release)
 	ok(h.slot != first or h.selected.hotbar.filter(func(s: Skill) -> bool: return s != null and not s.passive).size() < 2, "RT selects the next skill slot")
 	press(h, JOY_BUTTON_Y)
 	ok(h.spellbook.visible, "Y opens the spellbook")
@@ -69,7 +91,7 @@ func test_pad_buttons() -> void:
 	ok(not h.spellbook.visible, "B backs out of it")
 	h._refresh()
 	ok(h.end_button.text == "End turn  (Start)", "the End turn button names the pad's button once a pad was used (%s)" % h.end_button.text)
-	ok(h.book_button.text == "Spellbook  (Y)" and h.auto_party_button.text == "Auto battle: off", "button labels follow the pad: Spellbook (Y), and no hint for Auto battle, which has no pad button (%s | %s)" % [h.book_button.text, h.auto_party_button.text])
+	ok(h.book_button.text == "Spellbook  (Y)" and h.auto_party_button.text == "Auto battle: off  (hold LT+B)", "button labels follow the pad: Spellbook (Y), Auto battle on the order layer (%s | %s)" % [h.book_button.text, h.auto_party_button.text])
 	press(h, JOY_BUTTON_START)
 	ok(not h.my_turn(), "Start ends the turn")
 	Pad.active = false
@@ -156,3 +178,43 @@ func test_first_focus() -> void:
 	e.settings.show()
 	ok(Pad.first_focus(e.settings) == e.settings.get_node("%Tabs").get_tab_bar(), "Settings' is its tabs (not Reset)")
 	e.free()
+
+
+# The order layer: a trigger pulled and a face button gives Hold, Invite, Hurry or Auto battle (Pad.LAYER), which have no button of their own; the
+# face button alone is what it was (A confirms), a trigger tapped alone steps the bar, and the glyph names the pair.
+func test_order_layer() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	v(1).learned.append(slot(load("res://Skills/energy_transfer.tres"), 1))  # (two actives: the bar has somewhere to step)
+	v(1).sync_bar()
+	var h := await hud(v(1))
+	h.select(v(2))
+	push(h, JOY_BUTTON_X)  # (a pad is the last input now)
+	ok(h.skills.visible, "X alone is the skills screen")
+	push(h, JOY_BUTTON_B)
+	ok(not h.skills.visible and Pad.glyph(&"hold") == "LT+X" and Pad.glyph(&"party") == "LT+Y" and Pad.glyph(&"hurry") == "LT+A" and Pad.key(&"auto_battle") == "LT+B", "the layer's glyphs name the trigger and the button")
+	pull(h, JOY_AXIS_TRIGGER_LEFT, 1.0)
+	ok(Pad.modifier, "a trigger pulled is the modifier")
+	push(h, JOY_BUTTON_Y)
+	ok(v(2) in h.command.party and not h.spellbook.visible, "trigger + Y invites the selected ally, and opens nothing")
+	push(h, JOY_BUTTON_X)
+	ok(v(2) in h.command.locked and not h.skills.visible, "trigger + X holds it, and opens nothing")
+	push(h, JOY_BUTTON_A)
+	ok(Pad.layer_held(&"hurry") and h.speed() == HUD.HURRY, "trigger + A held is Hurry")
+	release(h, JOY_BUTTON_A)
+	ok(not Pad.layer_held(&"hurry") and h.speed() == 1.0, "and let go, it ends")
+	push(h, JOY_BUTTON_B)
+	ok(h._auto_held >= 0.0, "trigger + B held starts Auto battle's hold")
+	release(h, JOY_BUTTON_B)
+	ok(h._auto_held < 0.0, "let go, it is dropped")
+	h.select(v(1))
+	var at := h.slot
+	pull(h, JOY_AXIS_TRIGGER_LEFT, 0.0)
+	ok(not Pad.modifier and h.slot == at, "the trigger let go after an order steps no slot")
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	ok(h.slot != at, "a trigger tapped alone steps it, on its release (%d)" % h.slot)
+	push(h, JOY_BUTTON_X)
+	ok(h.skills.visible, "and X alone is X again")
+	push(h, JOY_BUTTON_B)
+	Pad.active = false
+	h.free()

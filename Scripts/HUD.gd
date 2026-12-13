@@ -503,6 +503,12 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	pads.note(e)
+	if e is InputEventJoypadButton and not _panel_open() and _window() == null:
+		var layered := Pad.layer_step(e)  # a face button with a trigger pulled: an order that has no button of its own (Pad.LAYER)
+		if layered != &"":
+			_layer(layered, e.pressed)
+			get_viewport().set_input_as_handled()
+			return
 	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and not e.is_action(&"end_turn"):
 		_cancel_auto_end()  # any key, button or click (End turn itself ends it now)
 	if e is InputEventMouse:
@@ -512,7 +518,42 @@ func _input(e: InputEvent) -> void:
 		_update_tip()
 
 
+var _trig := {}  # a trigger held down -> 1 (tapped so far: its release steps the bar), 2 (an order was given with it: it steps nothing)
+
+
+# An order of the layer (Pad.LAYER) went down or up: the keys' own handlers, Hurry read by speed() while held.
+func _layer(action: StringName, down: bool) -> void:
+	for k: StringName in _trig:
+		_trig[k] = 2
+	match action:
+		&"hold":
+			if down:
+				hold()
+		&"party":
+			if down:
+				toggle_party()
+		&"auto_battle":
+			auto_key(down)
+
+
+# A trigger (slot_prev, slot_next) moved: tapped alone it steps the Skills bar when let go; held it is the modifier of the order layer, and steps nothing.
+func _trigger(e: InputEventJoypadMotion) -> void:
+	var act := &"slot_prev" if e.is_action(&"slot_prev") else &"slot_next"
+	if e.is_pressed():
+		if not _trig.has(act):
+			_trig[act] = 1
+	elif _trig.has(act):
+		var tapped: bool = _trig[act] == 1
+		_trig.erase(act)
+		if tapped:
+			step_slot(-1 if act == &"slot_prev" else 1)
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadMotion and (e.is_action(&"slot_prev") or e.is_action(&"slot_next")):
+		_trigger(e)
+		return
 	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and e.is_pressed():
 		_end_intro()  # any key, button or click skips the roll
 		get_viewport().set_input_as_handled()
@@ -2625,7 +2666,7 @@ func _interrupted() -> void:
 
 # Pace: how fast paced shows run - HURRY times while the hurry key is held, and HudTuning.fast_enemy_speed times on another side's turn with Fast enemy turns on, else 1.
 func speed() -> float:
-	var s := HURRY if Input.is_action_pressed(&"hurry") else 1.0
+	var s := HURRY if Input.is_action_pressed(&"hurry") or Pad.layer_held(&"hurry") else 1.0
 	if fast_enemy and battle.phase == Battle.Phase.TURNS and battle.turn != command.faction():
 		s *= HudTuning.current().fast_enemy_speed  # another side's turn: the hurry key held for you (Settings)
 	return s
@@ -3883,7 +3924,10 @@ func _refresh_buttons() -> void:
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
-	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle").replace("(%s)" % KeyBinds.key_of(&"auto_battle"), "(hold %s)" % KeyBinds.key_of(&"auto_battle"))
+	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle", "hold ")
+	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
+	auto_button.tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold %s for the whole party)" % held
+	auto_party_button.tooltip_text = "Your whole party plays itself, as any side you don't command (hold %s)" % held
 	book_button.text = Pad.hint("Spellbook", &"spellbook")
 	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
 	%BookIcon.tooltip_text = "Spellbook (%s)" % Pad.key(&"spellbook")
