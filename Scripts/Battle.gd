@@ -1333,7 +1333,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if _holds_fire(caster, skill, target):
 			return true
 		foe = true  # friendly fire: it took its ally for something else, and it lands as on a foe
-	var mends := not foe and skill.god_tag and caster.deity() == &"eros"  # Eros's Smite heals allies
+	var smiting: Smite = God.of(caster.deity()).smite if skill.god_tag and God.of(caster.deity()) else null
+	var mends := not foe and smiting != null and smiting.mends  # Eros's Smite heals allies
 	if not (skill.for_foes() if foe else (skill.for_allies() or mends)) or not in_reach(caster, skill, target):
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return x.fits(self, caster, target)):
@@ -1392,7 +1393,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		used.emit(caster, skill, target, before - target.hp)
 		return true
 	if mends:
-		_smite_heal(caster, skill, target, r)
+		smiting.heal(self, caster, skill, target, r)
 		_lovely(caster, skill, target)
 		_land(acts)
 		used.emit(caster, skill, target, before - target.hp)
@@ -2510,57 +2511,12 @@ static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = n
 	return out
 
 
-# What each god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the
-# target's mitigation:
-# Luun: a target left at r x 5% of its max HP or less dies (an execute). Sol: it burns for 20% x r of
-# the damage as pure fire as its side's turn ends. Urlo: r of its enchantments come off (disenchant()),
-# and the caster's own items get those r didn't find (Unit.enchant()). Drael: r ranks of its buffs
-# come off (dispel()). Vetruvis: earth damage radiates from it to everyone within r tiles but the
-# caster, the damage / (tiles away + 1).
+# What a god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the target's
+# mitigation: its Smite (God.smite: Gods/smites/), if it has one.
 func _smite(caster: Unit, t: Unit, r: int, gross: int) -> void:
-	match caster.deity():
-		&"luun":
-			if t.is_alive() and t.execute_share() <= 0.05 * r:  # full while hale (Bless)
-				t.slain_from = t.hp
-				if not Downed.finish(t):  # one already Downed dies of it
-					t.slay()
-		&"sol":
-			if t.is_alive():
-				var burn := Effect.new()
-				burn.stat = "bleed"
-				burn.name = "Sunburn"
-				burn.tags = [&"fire"]
-				burn.amount = maxf(roundf(gross * 0.2 * r), 1.0)
-				var a := t.afflict(burn, 1 + (1 if t.faction == turn else 0))
-				a.by = caster
-				a.since = turns_begun
-		&"urlo":
-			caster.enchant(r - disenchant(t, r))
-		&"drael":
-			dispel(t, r)
-		&"vetruvis":
-			for o: Unit in units.values():
-				var d := Command.tiles(o.cell, t.cell)
-				if o != caster and o != t and o.is_alive() and d <= r:
-					o.hit(gross / (d + 1.0), [&"earth"] as Array[StringName], caster)
-
-
-# Eros's Smite on an ally: it heals what it would have dealt; past full, it overheals at r x 20% of
-# what's left over (Unit.over_max).
-func _smite_heal(caster: Unit, skill: Skill, t: Unit, r: int) -> void:
-	var m := caster.mods(skill)
-	var ri := m.irank(r, &"rank_impact")
-	var tier := skill.tier(ri)
-	if not tier:
-		return
-	var n := tier.power + roll(Vector2i(tier.dice.x * (ri if skill.dice_per_rank else 1), tier.dice.y)) + (m.stat(caster.mod(tier.stat, skill.tags), &"stat_impact") if tier.stat else 0) \
-			+ int(requirement(caster, skill, t, r)[1])
-	var room := t.max_hp + t.over_max - t.hp
-	var over := maxi(n - room, 0)
-	var extra := roundi(over * 0.2 * ri)
-	t.over_max = maxi(t.hp + mini(n, room) + extra - t.max_hp, t.over_max)
-	t.healed_by = caster
-	t.heal(mini(n, room) + extra)
+	var god := God.of(caster.deity())
+	if god and god.smite:
+		god.smite.hit(self, caster, t, r, gross)
 
 
 # Takes up to n enchantments off t's items, weapon first, then armor and trinket: each becomes its plain

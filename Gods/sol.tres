@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://Gods/tabs/fury.tres" id="t_fury"]
 [ext_resource type="Resource" path="res://Gods/tabs/radiance.tres" id="t_radiance"]
 [ext_resource type="Resource" path="res://Trees/sol.tres" id="r_own"]
+[ext_resource type="Script" path="res://Gods/smites/sol.gd" id="smite_script"]
 
 [sub_resource type="Resource" id="Tab_own"]
 script = ExtResource("tab")
@@ -17,6 +18,9 @@ god = &"sol"
 devotes = true
 roots = Array[ExtResource("rs")]([ExtResource("r_own")])
 
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
+
 [resource]
 script = ExtResource("god")
 id = &"sol"
@@ -24,3 +28,4 @@ domains = "light, fire"
 tag = &"fire"
 own = SubResource("Tab_own")
 pool = Array[ExtResource("tab")]([ExtResource("t_protector"), ExtResource("t_vanguard"), ExtResource("t_fury"), ExtResource("t_radiance")])
+smite = SubResource("Smite_1")

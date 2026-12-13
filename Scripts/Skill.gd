@@ -818,14 +818,9 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if god_tag:
 			var n := ri
 			lines.append("Its damage takes its caster's god's tag, and on a hit its god adds:")
-			lines.append("Eros ({x:love}): used on an ally, it heals what it would deal, overhealing at {r:%d%%}" % (20 * n))
-			lines.append("Luun ({x:dark}): a foe left at {r:%d%%} of its max HP or less dies" % (5 * n))
-			lines.append("Sol ({x:fire}): it burns again for {r:%d%%} of the damage, pure fire, as its turn ends" % (20 * n))
-			lines.append("Urlo ({x:energy}): %s Energy (or Power) first%s; takes {r:%d} enchantment%s off, enchanting the caster's items with the rest"
-					% [Glossary.term(&"drain", "drains"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * (n - 1) * 100) if carry * (n - 1) > 0 else "", n, "" if n == 1 else "s"])
-			lines.append("Drael ({x:water}): takes {r:%d} rank%s of its buffs off" % [n, "" if n == 1 else "s"])
-			lines.append("Vetruvis ({x:earth}): radiates to everyone within {r:%d} tile%s, the damage / (tiles away + 1)" % [n, "" if n == 1 else "s"])
-			lines.append("Ramut ({x:physical}): nothing more")
+			for g in God.all():
+				if g.smite:
+					lines.append("%s ({x:%s}): %s" % [str(g.id).capitalize(), g.tag, g.smite.describe(self, n)])
 		if t:
 			var dmg := _damage(t, m)
 			if dice_per_rank and ri > 1:

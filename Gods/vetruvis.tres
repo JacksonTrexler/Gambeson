@@ -7,6 +7,10 @@
 [ext_resource type="Resource" path="res://Gods/tabs/vanguard.tres" id="t_vanguard"]
 [ext_resource type="Resource" path="res://Gods/tabs/brawn.tres" id="t_brawn"]
 [ext_resource type="Resource" path="res://Gods/tabs/stone.tres" id="t_stone"]
+[ext_resource type="Script" path="res://Gods/smites/vetruvis.gd" id="smite_script"]
+
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
 
 [resource]
 script = ExtResource("god")
@@ -14,3 +18,4 @@ id = &"vetruvis"
 domains = "earth, music"
 tag = &"earth"
 pool = Array[ExtResource("tab")]([ExtResource("t_protector"), ExtResource("t_vanguard"), ExtResource("t_brawn"), ExtResource("t_stone")])
+smite = SubResource("Smite_1")

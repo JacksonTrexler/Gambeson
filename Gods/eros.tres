@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://Gods/tabs/protector.tres" id="t_protector"]
 [ext_resource type="Resource" path="res://Gods/tabs/vanguard.tres" id="t_vanguard"]
 [ext_resource type="Resource" path="res://Trees/eros.tres" id="r_own"]
+[ext_resource type="Script" path="res://Gods/smites/eros.gd" id="smite_script"]
 
 [sub_resource type="Resource" id="Tab_own"]
 script = ExtResource("tab")
@@ -15,6 +16,10 @@ god = &"eros"
 devotes = true
 roots = Array[ExtResource("rs")]([ExtResource("r_own")])
 
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
+mends = true
+
 [resource]
 script = ExtResource("god")
 id = &"eros"
@@ -22,3 +27,4 @@ domains = "love, healing"
 tag = &"love"
 own = SubResource("Tab_own")
 pool = Array[ExtResource("tab")]([ExtResource("t_protector"), ExtResource("t_vanguard")])
+smite = SubResource("Smite_1")
