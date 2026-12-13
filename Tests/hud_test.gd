@@ -1901,3 +1901,26 @@ func test_bond_chips() -> void:
 	v(3).keeper = null
 	ok(not chips.call(v(3)).any(func(c: String) -> bool: return c.begins_with("Bond") or c.begins_with("Loyalty")), "a unit with no mate has neither")
 	h.free()
+
+
+# F228: a chart in the stash shows the place it is of, and its button says Read (the stash screen in battle); pressing it adds the rank.
+func test_chart_in_stash() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(8, 3)})
+	var saved := Game.stash.duplicate()
+	var k := "infernal_meadows"
+	var chart := Knowledge.chart(load("res://Items/exploration_guide.tres"), k)
+	Game.stash.assign([chart, load("res://Items/heart.tres")])
+	Game.knowledge = {}
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.toggle_sheet()
+	await tree.process_frame
+	var labels: Array = h.sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var buttons: Array = h.sheet.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text)
+	ok(chart.title() in labels and "Heart" in labels, "the stash names the chart with its place (%s)" % [labels])
+	ok(buttons.any(func(t: String) -> bool: return t.begins_with("Read")) and buttons.any(func(t: String) -> bool: return t.begins_with("Use")), "a chart is read, a heart used (%s)" % [buttons])
+	h.sheet.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text.begins_with("Read"))[0].pressed.emit()
+	ok(chart not in Game.stash and Knowledge.rank(k, &"monsters") == 1, "pressing Read spends it and adds the rank (%s)" % [Knowledge.rank(k, &"monsters")])
+	Game.knowledge = {}
+	Game.stash.assign(saved)
+	h.free()

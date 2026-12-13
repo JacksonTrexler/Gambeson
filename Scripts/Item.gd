@@ -198,9 +198,14 @@ func _place_name() -> String:
 	return load("res://Scripts/Knowledge.gd").place_name(place)
 
 
+# A chart (Brochure, Guide, Atlas): a consumable that adds rank to what is known (Knowledge.use_chart()), read rather than drunk.
+func is_chart() -> bool:
+	return not charts.is_empty()
+
+
 # "Infernal Meadows Brochure": the chart with the place it's of in front; any other item, its name.
 func title() -> String:
-	return "%s %s" % [_place_name(), name] if place != "" and not charts.is_empty() else name
+	return "%s %s" % [_place_name(), name] if place != "" and is_chart() else name
 
 
 var unravelled: Array[Mystery] = []  # which of `mysteries` are out (per item: unravel() makes it its own copy first)
