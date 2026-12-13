@@ -1,0 +1,111 @@
+class_name Pad
+
+# The controller layer, one small place the HUD and the screens read: whether the last input came from a pad (so a
+# key hint shows its button), what a pad's buttons are called, the stick's deadzone, and how fast a held direction
+# steps a cursor. The buttons themselves are the project's input map (project.godot): an action has a key and a pad
+# event side by side, so nothing here knows which button does what. Prefs "pad_dead" (percent) and "pad_rate" (steps a
+# second) are the Settings knobs (SettingsPanel); load_saved() puts them in force.
+
+const DEAD := 20  # the stick's deadzone, percent
+const RATE := 8  # cursor steps a second while a direction is held
+const FIRST := 0.3  # seconds a held direction waits before it repeats
+const STICKS: Array[StringName] = [&"cursor_up", &"cursor_down", &"cursor_left", &"cursor_right", &"camera_up", &"camera_down", &"camera_left", &"camera_right"]
+const BUTTONS := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start",
+		JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+		JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}
+const PLAY := {JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle", JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options",
+		JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1"}  # a PlayStation pad's own names, where they differ
+const AXES := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_LEFT_X: "Left stick", JOY_AXIS_LEFT_Y: "Left stick",
+		JOY_AXIS_RIGHT_X: "Right stick", JOY_AXIS_RIGHT_Y: "Right stick"}
+const PLAY_AXES := {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"}
+
+static var active := false  # the last input was a pad's: hints name its buttons
+static var playstation := false  # that pad is a PlayStation one
+static var dead := DEAD
+static var rate := RATE
+
+
+# An input event went by: whether the last input is a pad's now (a stick's drift under the deadzone, and an emulated mouse, don't count).
+# True when that changed, so a screen can redraw its hints.
+static func note(e: InputEvent) -> bool:
+	var was := active
+	if e is InputEventJoypadButton and e.pressed:
+		_pad(e.device)
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > dead / 100.0 + 0.1:
+		_pad(e.device)
+	elif e is InputEventKey and e.pressed or e is InputEventMouseButton or e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION:
+		active = false
+	return active != was
+
+
+static func _pad(device: int) -> void:
+	active = true
+	var n := Input.get_joy_name(device).to_lower()
+	playstation = n.contains("ps") or n.contains("sony") or n.contains("dual") or n.contains("playstation")
+
+
+# The saved knobs, in force: the deadzone on every analog action, the repeat rate for a Repeat.
+static func load_saved() -> void:
+	dead = int(Prefs.get_pref("pad_dead", DEAD))
+	rate = int(Prefs.get_pref("pad_rate", RATE))
+	apply()
+
+
+static func apply() -> void:
+	for a: StringName in STICKS:
+		if InputMap.has_action(a):
+			InputMap.action_set_deadzone(a, dead / 100.0)
+	for a: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]:
+		InputMap.action_set_deadzone(a, dead / 100.0)
+
+
+# What a pad's button on `action` is called ("A", "RB", "Start"; "" when it has none).
+static func glyph(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton:
+			return (PLAY if playstation else BUTTONS).get(e.button_index, BUTTONS.get(e.button_index, "button %d" % e.button_index))
+		if e is InputEventJoypadMotion:
+			return (PLAY_AXES if playstation else {}).get(e.axis, AXES.get(e.axis, "axis %d" % e.axis))
+	return ""
+
+
+# The key or button an action goes by now: its pad button while the last input was a pad's (when it has one), else its key.
+static func key(action: StringName) -> String:
+	var g := glyph(action) if active else ""
+	return g if g != "" else KeyBinds.key_of(action)
+
+
+# A hint as the HUD words it: "End turn  (Space)", "End turn  (Start)" on a pad.
+static func hint(label: String, action: StringName) -> String:
+	return "%s  (%s)" % [label, key(action)]
+
+
+# A stick's (or d-pad's, or keys') direction as a step on the grid: the eight ways, none within the deadzone.
+static func step_of(v: Vector2) -> Vector2i:
+	var len := v.length()
+	if len < dead / 100.0 or len == 0.0:
+		return Vector2i.ZERO
+	return Vector2i(int(signf(v.x)) if absf(v.x) > 0.38 * len else 0, int(signf(v.y)) if absf(v.y) > 0.38 * len else 0)
+
+
+# A held direction stepping a cursor: it steps at once, then again after FIRST, then every 1 / rate seconds, until let go or turned.
+class Repeat extends RefCounted:
+	var held := Vector2i.ZERO
+	var wait := 0.0
+
+	# `want` is the direction held now (step_of()); the step to take this frame, or ZERO.
+	func tick(want: Vector2i, delta: float) -> Vector2i:
+		if want == Vector2i.ZERO:
+			held = Vector2i.ZERO
+			return Vector2i.ZERO
+		if want != held:
+			held = want
+			wait = Pad.FIRST
+			return want
+		wait -= delta
+		if wait > 0.0:
+			return Vector2i.ZERO
+		wait += 1.0 / maxf(Pad.rate, 1.0)
+		return want

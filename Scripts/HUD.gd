@@ -9,7 +9,7 @@ extends CanvasLayer
 # Alt-click casts a Rift unchanneled.
 # B opens the spellbook, S the skills (spending skill points), H holds an ally where it is, P invites
 # it to the party (or lets it go), Tab steps through units taking orders, Space ends the turn, Esc or
-# right-click backs out. The cog opens Settings, the ? Help (the Guide to all this); nothing on screen
+# right-click backs out. A pad plays it all from the same input map: a tile cursor (PadControls) on the hover and click code the mouse uses. The cog opens Settings, the ? Help (the Guide to all this); nothing on screen
 # explains it otherwise. Command decides who takes orders and which of their slots. Allies left
 # without orders act on their own as the turn ends, and other sides play themselves, paced so they
 # can be followed.
@@ -150,7 +150,8 @@ var _gate := false  # _replan() is judging a hover: a new guess waits out its co
 var _waits := {}  # [unit, kind, key] -> {t, need}: the new guesses the hover is confirming, seconds held so far and wanted (tick_confirm())
 var _waited := {}  # the waits the current _replan() met (the rest are dropped: the hover moved on)
 var confirm_ring: ConfirmRing  # by the pointer while a wait is long enough to see
-var _mouse := Vector2.ZERO  # last pointer position, in screen (HUD) space
+var _mouse := Vector2.ZERO  # last pointer position, in screen (HUD) space (the pad cursor's tile, while it has the hover)
+var pads: PadControls  # the board from a pad or the keys: a tile cursor on the same hover and click code (PadControls)
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
@@ -205,6 +206,10 @@ static func shade(c: Color) -> Color:
 
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
+	pads = PadControls.new()
+	pads.hud = self
+	add_child(pads)
+	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
 	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
@@ -467,7 +472,7 @@ func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		_refresh()
-	if hover != NOWHERE and get_viewport().gui_get_hovered_control():
+	if hover != NOWHERE and pads.cell == NOWHERE and get_viewport().gui_get_hovered_control():
 		hover_cell(NOWHERE)  # the mouse went over a panel
 	var study := study_state(hover)
 	study_cursor.visible = study != &""
@@ -490,8 +495,11 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton) and not e.is_action(&"end_turn"):
-		_cancel_auto_end()  # any key or click (End turn itself ends it now)
+	if Pad.note(e):
+		_mark()  # the last input is a pad's (or a key's) now: the hints name its buttons
+	pads.note(e)
+	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and not e.is_action(&"end_turn"):
+		_cancel_auto_end()  # any key, button or click (End turn itself ends it now)
 	if e is InputEventMouse:
 		_mouse = e.position
 	if e is InputEventKey and e.keycode == KEY_ALT and e.pressed != show_odds:
@@ -500,8 +508,8 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed():
-		_end_intro()  # any key or click skips the roll
+	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and e.is_pressed():
+		_end_intro()  # any key, button or click skips the roll
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -544,8 +552,20 @@ func _unhandled_input(e: InputEvent) -> void:
 		hold()
 	elif e.is_action_pressed(&"party"):
 		toggle_party()
+	elif e.is_action_pressed(&"prev_unit"):  # (before next_unit: Shift+Tab is Tab too)
+		next_unit(true)
 	elif e.is_action_pressed(&"next_unit"):
 		next_unit()
+	elif e.is_action_pressed(&"confirm"):
+		pads.confirm()
+	elif e.is_action_pressed(&"slot_prev"):
+		step_slot(-1)
+	elif e.is_action_pressed(&"slot_next"):
+		step_slot(1)
+	elif e.is_action_pressed(&"log"):
+		show_log(not log_open)
+	elif e.is_action_pressed(&"help"):
+		toggle_help()
 	elif e.is_action_pressed(&"look_over"):
 		look_over(hover)
 	else:
@@ -595,6 +615,8 @@ func deselect() -> void:
 func _set_selected(u: Unit) -> void:
 	var was := selected
 	selected = u if u and u.is_alive() else null
+	if pads:
+		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
 	aim = false
@@ -1012,12 +1034,29 @@ func toggle_party() -> void:
 	_mark()
 
 
-# Tab: the next unit that can still take an order this turn.
-func next_unit() -> void:
+# Tab (Shift+Tab, `back`): the next (previous) unit that can still take an order this turn.
+func next_unit(back := false) -> void:
 	var pool := battle.members(command.faction()).filter(func(u: Unit): return _orders(u) and u not in command.ordered)
 	if pool.is_empty():
 		return
-	select(pool[(pool.find(selected) + 1) % pool.size()])
+	select(pool[posmod(pool.find(selected) + (-1 if back else 1), pool.size())])
+
+
+# The next (previous) slot of the selected unit's Skills bar with a skill to use, selected as its key would (a pad's triggers; the number keys' round).
+func step_slot(dir: int) -> void:
+	var u := selected
+	if not u or not hand(u) or u.hotbar.is_empty():
+		return
+	var n := u.hotbar.size()
+	var from := u.anchor(slot)
+	if from < 0:  # (a slot past the bar: the first from the start, or the last from the end)
+		from = n - 1 if dir > 0 else 0
+	for k in range(1, n):
+		var i := posmod(from + dir * k, n)
+		var s := u.hotbar[i]
+		if s != null and not s.passive:
+			use_slot(i)
+			return
 
 
 func toggle_spellbook() -> void:

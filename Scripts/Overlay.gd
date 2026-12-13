@@ -91,6 +91,8 @@ func _draw() -> void:
 			_debris(c)
 	if hud.hover != HUD.NOWHERE:
 		draw_rect(_rect(hud.hover, 0.5), Color(1, 1, 1, 0.3), false, 1.0)
+	if hud.pads and hud.pads.cell != HUD.NOWHERE:  # the pad's cursor (PadControls)
+		_brackets(_rect(hud.pads.cell, 1.0), Color(GOLD, 0.7 + 0.3 * pulse), 5.0, 2.0)
 	if hud.focus_cell != HUD.NOWHERE:  # held up for a look (HUD.focus())
 		_brackets(_rect(hud.focus_cell, 0.5), Color(1, 1, 1, 0.5 + 0.4 * pulse), 4.0)
 	if mine:
