@@ -1,9 +1,12 @@
 class_name KeyBinds
-extends HBoxContainer
+extends VBoxContainer
 
 # Settings: rudimentary key rebinds. A dropdown of the bindable actions (the project's input map), the
 # key on the one picked, and Rebind: a panel asks for the new key, and the next key pressed takes the
 # action (Escape backs out). Saved to the user's settings and loaded as the game starts (load_saved()).
+# A second row does the same for the pad (w58): the button on the picked action and Rebind pad, which takes the
+# next button pressed or trigger pulled (Pad.bind(); the order layer's actions take buttons, and the last entry,
+# the layer's modifier, a trigger). Esc or Keep backs out; the pad's table is Pad's own, saved in Prefs.
 
 # A -s script (a driver) keeps to a file of its own, as Save.PATH; Tests/run.gd sets its own too.
 static var SAVE := "user://keybinds_driver.cfg" if not Engine.get_main_loop() or Engine.get_main_loop().get_script() else "user://keybinds.cfg"
@@ -13,34 +16,69 @@ const NAMES := {&"hotbar_1": "Hotbar 1", &"hotbar_2": "Hotbar 2", &"hotbar_3": "
 		&"party": "Party", &"cancel": "Back out", &"next_unit": "Next unit", &"camera_home": "Camera: focus", &"camera_reset": "Camera: reset view (hold: close all)", &"camera_left": "Camera: pan left", &"camera_right": "Camera: pan right", &"camera_up": "Camera: pan up", &"camera_down": "Camera: pan down",
 		&"hurry": "Hurry (hold)", &"auto_battle": "Auto battle (hold)", &"look_over": "Look over", &"help_link_prev": "Help: previous link", &"help_link_next": "Help: next link", &"unrestricted_targeting": "Unrestricted Targeting (hold)"}
 
+const MODIFIER := &"pad_modifier"  # the dropdown's last entry: the trigger that raises the order layer (not an input action)
+
 var pick: OptionButton
 var key_label: Label
+var pad_label: Label
+var key_button: Button
+var prompt: Label
 var waiting: PanelContainer  # "Press a key for ...", while rebinding
 var _action := &""
+var _pad_wait := false  # the prompt is for a pad button, not a key
 
 
 func _ready() -> void:
-	add_theme_constant_override(&"separation", 4)
+	add_theme_constant_override(&"separation", 2)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 4)
+	add_child(row)
 	var l := Label.new()
 	l.text = "Keys"
-	add_child(l)
+	row.add_child(l)
 	pick = OptionButton.new()
 	for a in actions():
 		pick.add_item(NAMES.get(a, String(a)))
 		pick.set_item_metadata(pick.item_count - 1, a)
+	pick.add_item("Pad: order modifier")
+	pick.set_item_metadata(pick.item_count - 1, MODIFIER)
 	pick.item_selected.connect(func(_i: int): _show())
-	add_child(pick)
+	row.add_child(pick)
 	key_label = Label.new()
-	add_child(key_label)
-	var b := Button.new()
-	b.text = "Rebind"
-	b.pressed.connect(func(): listen(picked()))
-	add_child(b)
+	row.add_child(key_label)
+	key_button = Button.new()
+	key_button.text = "Rebind"
+	key_button.pressed.connect(func(): listen(picked()))
+	row.add_child(key_button)
+	var pads := HBoxContainer.new()
+	pads.name = "PadRow"
+	pads.add_theme_constant_override(&"separation", 4)
+	add_child(pads)
+	var pl := Label.new()
+	pl.text = "Pad"
+	pl.tooltip_text = "The button (or trigger) on the action picked above. Press Rebind pad, then the new button."
+	pads.add_child(pl)
+	pad_label = Label.new()
+	pad_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pads.add_child(pad_label)
+	var pb := Button.new()
+	pb.name = "RebindPad"
+	pb.text = "Rebind pad"
+	pb.pressed.connect(func(): listen_pad(picked()))
+	pads.add_child(pb)
 	waiting = PanelContainer.new()
 	waiting.visible = false
+	var wrow := HBoxContainer.new()
+	waiting.add_child(wrow)
 	var w := Label.new()
-	w.name = "Prompt"
-	waiting.add_child(w)
+	prompt = w
+	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrow.add_child(w)
+	var keep := Button.new()
+	keep.name = "Keep"
+	keep.text = "Keep"
+	keep.pressed.connect(_stop)
+	wrow.add_child(keep)
 	add_child(waiting)
 	_show()
 
@@ -71,23 +109,70 @@ static func key_of(action: StringName) -> String:
 
 
 func _show() -> void:
-	key_label.text = key_of(picked())
+	var a := picked()
+	key_label.text = "-" if a == MODIFIER else key_of(a)
+	key_button.disabled = a == MODIFIER
+	if a == MODIFIER:
+		pad_label.text = "/".join(Pad.mods.map(func(x: int) -> String: return Pad._axis(x)))
+		return
+	var g := Pad.glyph(a)
+	pad_label.text = "-" if g == "" else g
+	var code := Pad.glyph_code(a)
+	if code != "":
+		var also: Array[String] = []
+		for x in Pad.shared(a, code):
+			also.append(NAMES.get(x, String(x)))
+		if not also.is_empty():
+			pad_label.text += "  (also %s)" % ", ".join(also)
 
 
 # Waits for the next key for `action`.
 func listen(action: StringName) -> void:
 	_action = action
-	(waiting.get_node("Prompt") as Label).text = "Press a key for %s (Esc: keep %s)" % [NAMES.get(action, String(action)), key_of(action)]
+	_pad_wait = false
+	prompt.text = "Press a key for %s (Esc: keep %s)" % [NAMES.get(action, String(action)), key_of(action)]
 	waiting.visible = true
 
 
+# Waits for the next pad button (or trigger) for `action`; the modifier takes a trigger.
+func listen_pad(action: StringName) -> void:
+	_action = action
+	_pad_wait = true
+	var name: String = "the order modifier (pull a trigger)" if action == MODIFIER else NAMES.get(action, String(action))
+	prompt.text = "Press a pad button for %s (Esc: keep %s)" % [name, Pad.glyph(action) if action != MODIFIER else _show_mods()]
+	waiting.visible = true
+
+
+func _show_mods() -> String:
+	return "/".join(Pad.mods.map(func(x: int) -> String: return Pad._axis(x)))
+
+
 func _input(e: InputEvent) -> void:
-	if not _action or not (e is InputEventKey) or not e.pressed or e.echo:
+	if not _action:
+		return
+	if _pad_wait and Pad.bindable(e):
+		get_viewport().set_input_as_handled()
+		if _action == MODIFIER:
+			if e is InputEventJoypadMotion:
+				Pad.bind_modifier(e.axis)
+				_stop()
+			return  # (a button does not raise a layer: keep waiting for a trigger)
+		if Pad.bind(_action, e):
+			_stop()
+		return  # (a layered action given a trigger: keep waiting)
+	if not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	get_viewport().set_input_as_handled()
-	if e.physical_keycode != KEY_ESCAPE:
+	if e.physical_keycode == KEY_ESCAPE:
+		_stop()
+	elif not _pad_wait:
 		bind(_action, e.physical_keycode)
+		_stop()
+
+
+func _stop() -> void:
 	_action = &""
+	_pad_wait = false
 	waiting.visible = false
 	_show()
 
@@ -141,4 +226,5 @@ static func reset_all() -> void:
 
 func reset() -> void:
 	reset_all()
+	Pad.reset_binds()
 	_show()

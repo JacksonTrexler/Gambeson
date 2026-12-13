@@ -292,3 +292,54 @@ func test_spellbook_slot() -> void:
 	ok(v(1).hotbar[free] == transfer and h._put == -1, "A puts it in the picked slot (%s)" % [v(1).hotbar.map(func(s): return s.name if s else "-")])
 	Pad.active = false
 	h.free()
+
+
+# Pad rebinds (Settings > Controls, KeyBinds): the next button pressed takes an action, the order layer's face buttons and its trigger are rebindable
+# too, all saved in Prefs and loaded back; reset puts the project's buttons back.
+func test_pad_rebind() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	var h := await hud(v(1))
+	h.select(v(2))
+	var keys := KeyBinds.new()
+	tree.root.add_child(keys)
+	var btn := func(i: JoyButton) -> InputEventJoypadButton:
+		var e := InputEventJoypadButton.new()
+		e.button_index = i
+		e.pressed = true
+		return e
+	ok(Pad.glyph(&"end_turn") == "Start", "Start ends the turn to begin with")
+	keys.listen_pad(&"end_turn")
+	keys._input(btn.call(JOY_BUTTON_MISC1))
+	var end_ev: InputEventJoypadButton = btn.call(JOY_BUTTON_MISC1)
+	ok(Pad.glyph(&"end_turn") == "Misc1" or Pad.glyph(&"end_turn") == "button 15", "the next button pressed takes it (%s)" % Pad.glyph(&"end_turn"))
+	ok(InputMap.event_is_action(end_ev, &"end_turn") and not InputMap.event_is_action(btn.call(JOY_BUTTON_START), &"end_turn"), "the action fires on the new button, not the old")
+	ok(Prefs.get_pref("pad_binds", {}).get("end_turn") == "b:15" and not keys.waiting.visible, "saved in Prefs")
+	Pad.bind(&"hold", btn.call(JOY_BUTTON_LEFT_SHOULDER))  # (the layer's Hold moves to LB; LB alone is still the previous unit)
+	Pad.bind_modifier(JOY_AXIS_TRIGGER_RIGHT)
+	ok(Pad.glyph(&"hold") == "RT+LB" and Pad.mods == [JOY_AXIS_TRIGGER_RIGHT], "the layer's button and its trigger rebind: %s" % Pad.glyph(&"hold"))
+	pull(h, JOY_AXIS_TRIGGER_LEFT, 1.0)
+	push(h, JOY_BUTTON_LEFT_SHOULDER)
+	ok(not Pad.modifier and not (v(2) in h.command.locked), "the old trigger no longer raises the layer")
+	pull(h, JOY_AXIS_TRIGGER_LEFT, 0.0)
+	h.select(v(2))  # (LB alone stepped to the previous unit)
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	push(h, JOY_BUTTON_LEFT_SHOULDER)
+	ok(Pad.modifier and v(2) in h.command.locked, "the new trigger and button hold the ally")
+	pull(h, JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	Pad.layer = Pad.LAYER.duplicate()  # (a fresh start loads them back from Prefs)
+	Pad.mods = Pad.MOD.duplicate()
+	Pad.load_saved()
+	ok(Pad.glyph(&"hold") == "RT+LB" and InputMap.event_is_action(end_ev, &"end_turn"), "loaded back from Prefs")
+	keys.listen_pad(&"hold")
+	keys._input(InputEventJoypadMotion.new())  # (a trigger is no layer button: it keeps waiting)
+	var trig := InputEventJoypadMotion.new()
+	trig.axis = JOY_AXIS_TRIGGER_LEFT
+	trig.axis_value = 1.0
+	keys._input(trig)
+	ok(keys.waiting.visible and Pad.glyph(&"hold") == "RT+LB", "a layered action takes buttons only")
+	keys._stop()
+	Pad.reset_binds()
+	ok(Pad.glyph(&"end_turn") == "Start" and Pad.glyph(&"hold") == "LT+X" and Prefs.get_pref("pad_binds", {}).is_empty(), "reset puts the project's buttons back")
+	Pad.active = false
+	keys.free()
+	h.free()

@@ -22,9 +22,15 @@ const PLAY_AXES := {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"}
 # The order layer (w56): Hold, Invite, Hurry and Auto battle have no button of their own (all fourteen are taken), so they sit on the face buttons
 # behind a modifier: pull either trigger (LT/RT, the Skills bar's steps) and press X, Y, A or B. A trigger tapped on its own still steps the
 # bar, on its release (HUD._trigger()); pulled for an order it steps nothing. glyph() names a layered action "LT+X", so hints and tips follow.
-const MOD := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
+const MOD := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]  # the modifiers a new player has (mods)
 const PULL := 0.5  # how far a trigger is pulled to count as held
-const LAYER := {&"hold": JOY_BUTTON_X, &"party": JOY_BUTTON_Y, &"hurry": JOY_BUTTON_A, &"auto_battle": JOY_BUTTON_B}
+const LAYER := {&"hold": JOY_BUTTON_X, &"party": JOY_BUTTON_Y, &"hurry": JOY_BUTTON_A, &"auto_battle": JOY_BUTTON_B}  # the buttons a new player has (layer)
+const TRIGGERS: Array[int] = [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
+
+# The rebinds (w58): one table, Prefs "pad_binds" (action -> "b:3" a button, "a:4" a trigger) and "pad_mod" (a trigger axis; none: either). An action's pad
+# slot is its buttons and triggers (a stick's axes stay); a layered action's slot is its face button. Settings > Controls writes them (KeyBinds).
+static var layer := LAYER.duplicate()  # layered action -> its face button, as bound now
+static var mods: Array = MOD.duplicate()  # the triggers that raise the layer, as bound now
 
 static var active := false  # the last input was a pad's: hints name its buttons
 static var playstation := false  # that pad is a PlayStation one
@@ -39,7 +45,7 @@ static var _down := {}  # layered action -> its button is held (layer_step())
 # True when that changed, so a screen can redraw its hints.
 static func note(e: InputEvent) -> bool:
 	var was := active
-	if e is InputEventJoypadMotion and e.axis in MOD:
+	if e is InputEventJoypadMotion and e.axis in mods:
 		_pulled[e.axis] = absf(e.axis_value) >= PULL
 		modifier = _pulled.values().has(true)
 	if e is InputEventJoypadButton and e.pressed:
@@ -61,6 +67,11 @@ static func _pad(device: int) -> void:
 static func load_saved() -> void:
 	dead = int(Prefs.get_pref("pad_dead", DEAD))
 	rate = int(Prefs.get_pref("pad_rate", RATE))
+	var saved: Variant = Prefs.get_pref("pad_binds", {})
+	for a: Variant in saved if saved is Dictionary else {}:
+		_put_bind(StringName(a), String(saved[a]))
+	var m: int = int(Prefs.get_pref("pad_mod", -1))
+	mods = [m] if m in TRIGGERS else MOD.duplicate()
 	apply()
 
 
@@ -72,6 +83,100 @@ static func apply() -> void:
 		InputMap.action_set_deadzone(a, dead / 100.0)
 
 
+# Is this event something a pad rebind can take: a button pressed, or a trigger pulled (a stick's drift, a release, never)?
+static func bindable(e: InputEvent) -> bool:
+	if e is InputEventJoypadButton:
+		return e.pressed and not e.is_echo()
+	return e is InputEventJoypadMotion and e.axis in TRIGGERS and absf(e.axis_value) >= PULL
+
+
+# The name an event is saved under: "b:3" (a button), "a:4" (a trigger).
+static func code_of(e: InputEvent) -> String:
+	return "b:%d" % e.button_index if e is InputEventJoypadButton else "a:%d" % e.axis
+
+
+# Binds `action`'s pad slot to this event (a bindable() one) and saves it. A layered action takes buttons only. Whether it took.
+static func bind(action: StringName, e: InputEvent) -> bool:
+	if not bindable(e) or (layer.has(action) and not e is InputEventJoypadButton):
+		return false
+	var code := code_of(e)
+	_put_bind(action, code)
+	var saved: Dictionary = Prefs.get_pref("pad_binds", {}).duplicate()
+	saved[String(action)] = code
+	Prefs.put("pad_binds", saved)
+	return true
+
+
+# The triggers that raise the order layer: this one alone, or (-1) either.
+static func bind_modifier(axis: int) -> void:
+	mods = [axis] if axis in TRIGGERS else MOD.duplicate()
+	Prefs.put("pad_mod", axis if axis in TRIGGERS else -1)
+
+
+static func _put_bind(action: StringName, code: String) -> void:
+	var n := int(code.substr(2))
+	if layer.has(action):
+		if code.begins_with("b:"):
+			layer[action] = n
+		return
+	if not InputMap.has_action(action):
+		return
+	_clear(action)
+	var ev: InputEvent
+	if code.begins_with("b:"):
+		ev = InputEventJoypadButton.new()
+		ev.button_index = n
+	else:
+		ev = InputEventJoypadMotion.new()
+		ev.axis = n
+		ev.axis_value = 1.0
+	InputMap.action_add_event(action, ev)
+
+
+static func _clear(action: StringName) -> void:
+	for x in InputMap.action_get_events(action):
+		if x is InputEventJoypadButton or x is InputEventJoypadMotion and x.axis in TRIGGERS:
+			InputMap.action_erase_event(action, x)
+
+
+# Every pad button back as the project has it, the layer and its modifier as new, and the saved rebinds forgotten.
+static func reset_binds() -> void:
+	for a in KeyBinds.actions():
+		var def: Variant = ProjectSettings.get_setting("input/" + String(a), null)
+		if not def is Dictionary:
+			continue
+		_clear(a)
+		for x: InputEvent in def.get("events", []):
+			if x is InputEventJoypadButton or x is InputEventJoypadMotion and x.axis in TRIGGERS:
+				InputMap.action_add_event(a, x.duplicate())
+	layer = LAYER.duplicate()
+	mods = MOD.duplicate()
+	for k in ["pad_binds", "pad_mod"]:
+		var cfg := ConfigFile.new()
+		if cfg.load(Prefs.SAVE) == OK and cfg.has_section_key("settings", k):
+			cfg.erase_section_key("settings", k)
+			cfg.save(Prefs.SAVE)
+
+
+# The other actions a pad button (an event's code_of()) also does, by name: a rebind can double one up, and the player should see it.
+static func shared(action: StringName, code: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for a in KeyBinds.actions():
+		if a != action and glyph_code(a) == code:
+			out.append(a)
+	return out
+
+
+# The code (code_of()) of an action's pad button or trigger, "" if none; a layered action's is its face button.
+static func glyph_code(action: StringName) -> String:
+	if layer.has(action):
+		return "b:%d" % layer[action]
+	for x in InputMap.action_get_events(action):
+		if x is InputEventJoypadButton or x is InputEventJoypadMotion and x.axis in TRIGGERS:
+			return code_of(x)
+	return ""
+
+
 # What a pad's button on `action` is called ("A", "RB", "Start"; "" when it has none): a layered action's is the modifier and its button ("LT+X").
 static func glyph(action: StringName) -> String:
 	if not InputMap.has_action(action):
@@ -81,7 +186,7 @@ static func glyph(action: StringName) -> String:
 			return _button(e.button_index)
 		if e is InputEventJoypadMotion:
 			return _axis(e.axis)
-	return "%s+%s" % [_axis(MOD[0]), _button(LAYER[action])] if LAYER.has(action) else ""
+	return "%s+%s" % [_axis(mods[0]), _button(layer[action])] if layer.has(action) else ""
 
 
 static func _button(i: int) -> String:
@@ -98,7 +203,7 @@ static func layer_step(e: InputEvent) -> StringName:
 	if not e is InputEventJoypadButton or e.is_echo():
 		return &""
 	for a: StringName in LAYER:
-		if LAYER[a] != e.button_index:
+		if layer[a] != e.button_index:
 			continue
 		if e.pressed and modifier:
 			_down[a] = true

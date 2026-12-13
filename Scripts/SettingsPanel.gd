@@ -41,10 +41,10 @@ func _ready() -> void:
 	glow_row.add_child(picker)
 	high.get_parent().add_child(glow_row)
 	KeyBinds.load_saved()
+	Pad.load_saved()  # (before the key binds list shows each action's button)
 	keys = KeyBinds.new()
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
-	Pad.load_saved()
 	var pad_rows := %Tabs.get_node("Controls")
 	dead_slider = _pad_row(pad_rows, "Stick deadzone", "How far a stick must tilt before it counts, percent: raise it if the cursor or the view drifts", "pad_dead", 5, 60, Pad.dead,
 			func(v: int) -> void:
