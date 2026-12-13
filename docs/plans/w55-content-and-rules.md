@@ -5,8 +5,11 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 ## Calls
 - 1: `_spent_key` is always `id:unit name` (was side-wide except Gossip). Study counts (cha/wis mod) are per unit too (they were already read from the unit's own mods). Same target twice: per unit now. HUD call unchanged (uses_left signature same).
 - 2: `item.py --mystery "LEVEL:text"` added (Mystery sub-resources); tres.literal quotes `per_mod` as StringName and `attack_stats` as a list (the tool wrote strings). 4 items, AI names `??`: Vesper Blade ?? (enchanted weapon, 2 mysteries, alabaster), Pilgrim's Mail ?? (honed armor, 1, alabaster), Warded Signet ?? (enchanted ring, 2, astral_princess), Unmarked Relic ?? (epic trinket, the unidentified relic: 3 mysteries L1-3, no effects, icor). Mystery texts are flavour only (no rule claims). Display: Item.describe already lists "??? (level N)" so no card item for U.
+- 2 (loot): Warded Signet ?? went to alabaster, not astral_princess: items_test.test_loot sums that table's shares to 100 +-1 and a 9th entry rounds to 102.
+- 3: tagged `bond` (hand edit of tags, skill.py has no tag edit): Pet, Heel, Stay (Tamer commands), Wildcaller (Ranger passive); Sic left (an attack order). Friendship Disc (rare, already bond) and Heavy Duty Grooming Kit were in no loot table: both now in alabaster w1 (rarity pull makes the rare one rare). Card display of Bond rank: backlog for U.
 
 ## Done
+- [x] 3 Bond
 - [x] 2 mysteries items
 - [x] 1 prep uses per unit (test_uses_per_unit)
 

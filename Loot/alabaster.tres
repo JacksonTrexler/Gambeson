@@ -19,8 +19,11 @@
 [ext_resource type="Resource" path="res://Items/blowgun.tres" id="17_blowgun"]
 [ext_resource type="Resource" path="res://Items/vesper_blade.tres" id="18_vesper_blade"]
 [ext_resource type="Resource" path="res://Items/pilgrims_mail.tres" id="19_pilgrims_mail"]
+[ext_resource type="Resource" path="res://Items/heavy_duty_grooming_kit.tres" id="20_heavy_duty_grooming_kit"]
+[ext_resource type="Resource" path="res://Items/warded_signet.tres" id="21_warded_signet"]
+[ext_resource type="Resource" path="res://Items/friendship_disc.tres" id="22_friendship_disc"]
 
 [resource]
 script = ExtResource("1_loot")
-items = Array[ExtResource("2_item")]([ExtResource("3_heart"), ExtResource("4_density_sigil"), ExtResource("5_diluted_sigil"), ExtResource("6_concentrated_crest"), ExtResource("7_dispersed_crest"), ExtResource("8_restrictive_badge"), ExtResource("9_unrestrictive_insignia"), ExtResource("10_fire_insignia"), ExtResource("11_execute_sigil"), ExtResource("12_hobnail_boots"), ExtResource("13_applied_charizzmatics"), ExtResource("14_sensible_approaches"), ExtResource("15_life_by_the_gavel"), ExtResource("16_dungeoneer_delicacies"), ExtResource("17_blowgun"), ExtResource("18_vesper_blade"), ExtResource("19_pilgrims_mail")])
-weights = Array[float]([4.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+items = Array[ExtResource("2_item")]([ExtResource("3_heart"), ExtResource("4_density_sigil"), ExtResource("5_diluted_sigil"), ExtResource("6_concentrated_crest"), ExtResource("7_dispersed_crest"), ExtResource("8_restrictive_badge"), ExtResource("9_unrestrictive_insignia"), ExtResource("10_fire_insignia"), ExtResource("11_execute_sigil"), ExtResource("12_hobnail_boots"), ExtResource("13_applied_charizzmatics"), ExtResource("14_sensible_approaches"), ExtResource("15_life_by_the_gavel"), ExtResource("16_dungeoneer_delicacies"), ExtResource("17_blowgun"), ExtResource("18_vesper_blade"), ExtResource("19_pilgrims_mail"), ExtResource("20_heavy_duty_grooming_kit"), ExtResource("21_warded_signet"), ExtResource("22_friendship_disc")])
+weights = Array[float]([4.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])

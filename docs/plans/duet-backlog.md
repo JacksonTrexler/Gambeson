@@ -71,7 +71,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-defaults] Scripts/HUD.gd `intent`: F103 hint "Ctrl: land on void" when a tile skill aims at void - gain: legibility - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F173 stop the camera safe-rect shift when the left bar fades (a card holds its space) - gain: no map jump - size: S
 - [x] (w54) [w53-defaults] Scripts/HUD.gd, Battle.gd `prepare`: F180 a button on the unit card while rest-eligible to spend prep uses - gain: prep uses reachable - size: M
-- [w53-defaults] Skills, loot tables, UnitCard: F227 give Bond to some Tamer and Ranger skills and rare drops, and show its rank on the card - gain: Bond matters - size: M
+- [x] (w55) [w53-defaults] Skills, loot tables, UnitCard: F227 give Bond to some Tamer and Ranger skills and rare drops, and show its rank on the card - gain: Bond matters - size: M
 - [w53-defaults] Scripts/HUD.gd: F228 show the place in the stash and an in-battle Read button for charts - gain: discovery reachable - size: M
 - [x] (w54) [w53-defaults] Scripts/Battle.gd: F230 area skills hit every rider in a battlestack and the HUD shows a stack's height - gain: stack reads right - size: M
 - [w53-defaults] Scripts/AI.gd, Battle.gd: F233 per-job snapshot so whole leader plans can run in parallel (the thread spike was 3.5x slower) - gain: AI turn time under the 200 ms budget; also the F213 Olent Brute `_retreat` 4.9 s turn - size: L
