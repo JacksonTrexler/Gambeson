@@ -73,7 +73,7 @@ func test_bottom_bar() -> void:
 	var c: Control = h.bar.get_child(1)
 	ok(a.position == Vector2.ZERO and c.position.x > a.position.x and c.position.y == 0.0 and a.size.y == c.size.y, "in one row, left to right")
 	opt.button_pressed = false
-	ok(h.bar.get_parent() == left and not h.bar.horizontal and left.get_child(3) == h.bar and not h.bar.get_child(0).card, "and back to the left panel, in its place")
+	ok(h.bar.get_parent() == left and not h.bar.horizontal and left.get_child(2) == h.bar and not h.bar.get_child(0).card, "and back to the left panel, in its place")
 	h.free()
 
 
