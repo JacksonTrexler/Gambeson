@@ -1,0 +1,18 @@
+# Controls
+
+The keyboard and mouse and a game pad play the same game, and the hints on the screen name whichever you used last ("End turn (Space)", or "(Start)" after a pad). Rebind keys in Settings, under Controls, where the stick's deadzone and the cursor's speed are too.
+
+## On the board
+- **Cursor:** the d-pad or the left stick steps a tile cursor over the map, and it shows what the mouse would: hover the tile, plan the move, read its tip. It keeps going while held, as fast as Settings says. On the keyboard it is the numpad ({key:cursor_up}, {key:cursor_down}, {key:cursor_left}, {key:cursor_right}). The view follows it to the edge.
+- **{pad:confirm} / {key:confirm}:** the click: select the unit, walk, strike, aim, confirm; what the mouse's click on that tile would do.
+- **{pad:cancel} / {key:cancel}:** steps back, as right-click does: an aimed skill is put away first, then a window, then back to your own unit.
+- **{pad:prev_unit}, {pad:next_unit}:** the unit before and after that can still take an order (Shift+{key:next_unit} and {key:next_unit}).
+- **{pad:slot_prev}, {pad:slot_next}:** the previous and next skill on the Skills bar ({key:slot_prev}, {key:slot_next}); the number keys pick one by place. On a self skill, {pad:confirm} on your own unit uses it.
+- **{pad:skills} / {key:skills}:** the skills screen. **{pad:spellbook} / {key:spellbook}:** the spellbook.
+- **{pad:end_turn} / {key:end_turn}:** ends the turn, or starts the battle in preparation.
+- **{pad:log} / {key:log}:** opens and closes the log. **{pad:help} / {key:help}:** Help. **{pad:look_over} / {key:look_over}:** looks over the unit under the cursor.
+- **The right stick** pans the view; the arrow keys do.
+- Hold, Invite, Hurry and Auto battle have no pad button: use the buttons on the left bar, or the keys ({key:hold}, {key:party}, {key:hurry}, {key:auto_battle}).
+
+## In menus
+The d-pad and the left stick move the focus, {pad:confirm} presses it, {pad:cancel} goes back (as Esc does). Every screen starts on its main button or its first list: the start screen on Play, the Party screen on Done, Settings on its tabs (left and right change them), Help on its page list, the skills screen on the tree. In a tree the d-pad steps between skills and {pad:confirm} picks one, then the Unlock button below it; in the spellbook {pad:confirm} shows a skill and again puts it on the bar (or takes it off). In Help the right stick scrolls the page.

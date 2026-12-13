@@ -49,10 +49,11 @@ static func text(id: StringName) -> String:
 	return keys(Markdown.to_bbcode(body)).replace("{tempers}", ", ".join(Bio.BEHAVIOURS.map(func(t: StringName) -> String: return "%s (%s)" % [t, Bio.TEMPERS[t]])))
 
 
-# `{action}` in a page's text, spelled as the key that action is bound to now (hurry, party, hold, end_turn...).
+# `{action}` in a page's text, spelled as the key that action is bound to now (hurry, party, hold, end_turn...), or the pad's button
+# while the last input was a pad's; `{key:action}` and `{pad:action}` are always the key and always the button (the Controls page).
 static func keys(text: String) -> String:
 	for a in KeyBinds.actions():
-		text = text.replace("{%s}" % a, Pad.key(a))
+		text = text.replace("{key:%s}" % a, KeyBinds.key_of(a)).replace("{pad:%s}" % a, Pad.glyph(a) if Pad.glyph(a) != "" else "-").replace("{%s}" % a, Pad.key(a))
 	return text
 
 

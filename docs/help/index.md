@@ -10,6 +10,7 @@ from Glossary.TERMS of those kinds (Scripts/Glossary.gd), so edit the definition
 Pages, in menu order:
 
 - [Playing](play.md)
+- [Controls](controls.md)
 - [Skills](skills.md)
 - [The Skills bar](hotbar.md)
 - [Character](character.md)
