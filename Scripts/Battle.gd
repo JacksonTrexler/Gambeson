@@ -5996,10 +5996,15 @@ func engulf(u: Unit, t: Unit) -> void:
 	_climb(u, t)
 
 
-# A unit arriving from another plane (tag `planar`: a demon through a portal) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
+const PLANES: Array[StringName] = [&"astral", &"void"]  # the tags of a unit that is of another plane: it arrives planar (portitis())
+
+
+# A unit arriving from another plane (tag `planar`: a demon through a portal, or an astral or void unit that arrives mid-fight) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
 # sets how much of its AP and dex AP is held back (a quarter per rank, 4 ranks the whole) and for how many of its turns (a share of portitis_turns, rounded up).
 # A clear pass of the save is no Portitis at all. Returns the share held back (0 to 1).
 func portitis(u: Unit) -> float:
+	if u.is_alive() and not u.has_tag(&"planar") and PLANES.any(func(p: StringName): return u.has_tag(p)):
+		u.tags.append(&"planar")  # a unit of the astral plane or the void (an Olent) that arrives mid-fight comes from another plane all the same (F268)
 	if not u.is_alive() or not u.has_tag(&"planar"):
 		return 0.0
 	var tune := StackTuning.current()

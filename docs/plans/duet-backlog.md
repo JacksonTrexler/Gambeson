@@ -83,7 +83,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-defaults] Scripts/HUD.gd: F267 apply the streamline lean readings (drop the "SKILLS" header, the turn bullet, placeholder abbreviations, the repeated unit name in the moving-through note) - gain: less redundant text - size: S
 - [w53-defaults] Scripts/Unit.gd `look`, Dolls: F267 wire the doll into `Unit.look` so players compose units live - gain: sprite composition - size: L
 - [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
-- [w53-defaults] Scripts/Unit.gd, Battle.gd: F268 tag astral and void arrivals `planar ??` when Portitis meets them - gain: consistent Portitis - size: S
+- [x] (w54) [w53-defaults] Scripts/Unit.gd, Battle.gd: F268 tag astral and void arrivals `planar ??` when Portitis meets them - gain: consistent Portitis - size: S
 
 ## w53-ui-screens
 - [w53-ui-screens] Scripts/HUD.gd `_begin`: the Initiative-intro skip for an unseen first side still has no test (a paced opening needs a timed HUD) - gain: coverage - size: S
@@ -92,4 +92,3 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
-- [w54-ai-and-rules] Scripts/HUD.gd: F230 the HUD half, show a stack's height (the Battle half is built: area skills hit every rider) - gain: stack reads right - size: S

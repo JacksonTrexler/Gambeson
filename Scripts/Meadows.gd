@@ -450,6 +450,7 @@ func _on_scried(by: Unit, reach: int) -> void:
 func _arrived(units: Array[Unit]) -> void:
 	for u in units:
 		u.died.connect(_on_kill)
+		battle.portitis(u)  # an astral or void unit in a squad comes through dazed; the plane's own demons are not planar (F268)
 	for p in party():
 		battle.sighted(demons, p, p.cell)  # they arrive knowing where the living are
 
