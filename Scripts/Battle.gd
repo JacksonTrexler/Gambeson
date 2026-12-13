@@ -1227,6 +1227,31 @@ func members(side: Variant) -> Array[Unit]:
 	return out
 
 
+# The units within r tiles of `cell`, in units.values() order (dead ones too: put is_alive() in `where`, an optional Callable(Unit)
+# -> bool). Distance is Command.tiles' rounded tiles, or with `exact` the straight line (<= r), the two rules the loops it replaced
+# used. "Who is near here" goes through this, not a fresh loop (members() keeps its own pool: it adds riders inside a vehicle).
+# `riders`: those sharing a unit's tile (inside: a stack's riders) count too, each after the one it rides: an area covers the whole stack (F230).
+func units_in(cell: Vector2i, r: float, where: Callable = Callable(), exact := false, riders := false) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in with_riders(units.values()) if riders else units.values():
+		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= r + 0.0001 if exact else Command.tiles(o.cell, cell) <= r
+		if near and (where.is_null() or where.call(o)):
+			out.append(o)
+	return out
+
+
+# `pool` with the units sharing a tile with one of it (inside: a stack's riders, in the order they joined) after it, so an area skill's blow reaches
+# the whole stack, not only the top one that takes a single blow (F230).
+func with_riders(pool: Array) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in pool:
+		out.append(o)
+		for m: Unit in inside.keys():
+			if m.cell == o.cell and m != o and m not in pool:
+				out.append(m)
+	return out
+
+
 # Whether a side could do anything this turn: a member that is not stopped or asleep and has AP left or a channel to hold. The HUD
 # skips the band of a side that cannot and auto-ends the player's turn on the same rule.
 func can_act(side: Variant) -> bool:
@@ -2860,9 +2885,7 @@ func _wary_check(u: Unit) -> void:
 		return
 	var alerted: Array[Unit] = [u]
 	var near := maxi(u.mod(&"charisma"), 1)
-	for o: Unit in units.values():
-		if o != u and o.is_alive() and Faction.friends(o.faction, u.faction) and Command.tiles(u.cell, o.cell) <= near:
-			alerted.append(o)
+	alerted.append_array(units_in(u.cell, near, func(o: Unit): return o != u and o.is_alive() and Faction.friends(o.faction, u.faction)))
 	for o in alerted:
 		var n := 1 + (1 if o.faction == turn else 0)  # through the turns to come, until its next one ends (tick(): its side's turn doesn't count)
 		if not (WARY in o.timed and o.timed[WARY].turns >= n):
@@ -3056,11 +3079,10 @@ func _observe(o: Unit, center: Vector2i, reach: int) -> void:
 		return
 	Unit.begin_read()
 	var seen: Array = []
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(o.faction, t.faction) and Command.tiles(center, t.cell) <= reach:
-			var r := read(o, t)
-			if r.located() and r.net >= 0 and r.net < 3:
-				seen.append(t)
+	for t: Unit in units_in(center, reach, func(t: Unit): return t.is_alive() and not Faction.friends(o.faction, t.faction)):
+		var r := read(o, t)
+		if r.located() and r.net >= 0 and r.net < 3:
+			seen.append(t)
 	for c in _box(center, reach):
 		if c != o.cell and Command.tiles(center, c) <= reach and unit_at(c) == null and read(o, c).net == 0:
 			seen.append(c)
@@ -3175,7 +3197,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 		&"ramut":
 			hastened[u.faction] = hastened.get(u.faction, 0) + r
 		&"eros":
-			var near := Command.nearest_first(units.values().filter(func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and Command.tiles(o.cell, u.cell) <= r and not o.asleep() and read(o, u).located()), u.cell)
+			var near := Command.nearest_first(units_in(u.cell, r, func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and not o.asleep() and read(o, u).located()), u.cell)
 			for o: Unit in near.slice(0, r):
 				suspect(o, u, -1)
 		&"sol":
@@ -3777,9 +3799,7 @@ func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
 	var blasting := cast_of(caster, skill, null, r, skill.hostile)
 	var danger: Array[Vector2i] = []
 	danger.assign(cells_near(c, blast).filter(func(at: Vector2i): return Vector2(at).distance_to(Vector2(c)) <= blast + 0.0001))
-	for o: Unit in units.values():
-		if o == caster or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(c)) > blast + 0.0001:
-			continue
+	for o: Unit in units_in(c, blast, func(o: Unit): return o != caster and o.is_alive(), true, true):
 		area_blow(blasting, o, func(w: Unit, share: float):
 			var power := maxi(t.power + roll(t.dice) * (ri if skill.dice_per_rank else 1) + (m.stat(caster.mod(t.stat, tags), &"stat_impact") if t.stat else 0) + int(requirement(caster, skill, w, r)[1]), 1) if t else 0
 			var was := w.hp
@@ -4536,6 +4556,11 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 		by = snares[c].by if c in snares and is_instance_valid(snares[c].by) else null
 		for e in t.wounds:
 			_owe_wound(out, u, e, maxi(t.wound_turns, 1), t.level, by)
+	if r.net >= 0 and not passed:
+		for l in Mirage.mirages(self, c):  # an illusion's blow as far as the walker still takes it for one (F234)
+			var share := Mirage.weight(u, c, l)
+			if share > 0.0 and l.terrain.is_trap():
+				_owe(out, &"hp", share * (l.terrain.times * l.terrain.dice.x * (l.terrain.dice.y + 1) / 2.0 + l.terrain.bonus))
 	for e in r.afflicts if not passed else ([] as Array[Effect]):  # what ordinary ground does to whoever steps on it, for its turns
 		_owe_wound(out, u, e, maxi(e.turns if e.turns else t.turns, 1), 1, null)  # (travel() puts them on at rank 1)
 	for e in r.at_end if ends else ([] as Array[Effect]):  # and to whoever ends its turn there (end_turn(): the tick takes that turn)
@@ -5971,10 +5996,15 @@ func engulf(u: Unit, t: Unit) -> void:
 	_climb(u, t)
 
 
-# A unit arriving from another plane (tag `planar`: a demon through a portal) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
+const PLANES: Array[StringName] = [&"astral", &"void"]  # the tags of a unit that is of another plane: it arrives planar (portitis())
+
+
+# A unit arriving from another plane (tag `planar`: a demon through a portal, or an astral or void unit that arrives mid-fight) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
 # sets how much of its AP and dex AP is held back (a quarter per rank, 4 ranks the whole) and for how many of its turns (a share of portitis_turns, rounded up).
 # A clear pass of the save is no Portitis at all. Returns the share held back (0 to 1).
 func portitis(u: Unit) -> float:
+	if u.is_alive() and not u.has_tag(&"planar") and PLANES.any(func(p: StringName): return u.has_tag(p)):
+		u.tags.append(&"planar")  # a unit of the astral plane or the void (an Olent) that arrives mid-fight comes from another plane all the same (F268)
 	if not u.is_alive() or not u.has_tag(&"planar"):
 		return 0.0
 	var tune := StackTuning.current()
@@ -6478,10 +6508,8 @@ func ping(u: Unit, reach: int, stacks := 1) -> void:
 		_seers.append(u)
 	var side := members(u.faction)
 	_blind_to_pings = true
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(t.faction, u.faction) and Command.tiles(u.cell, t.cell) <= reach \
-				and not side.any(func(a: Unit): return read(a, t).located()):
-			ch.pings[t] = t.cell
+	for t: Unit in units_in(u.cell, reach, func(t: Unit): return t.is_alive() and not Faction.friends(t.faction, u.faction) and not side.any(func(a: Unit): return read(a, t).located())):
+		ch.pings[t] = t.cell
 	_blind_to_pings = false
 	for t in ch.pings:
 		suspect(u, ch.pings[t], stacks)

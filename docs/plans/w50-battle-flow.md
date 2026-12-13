@@ -47,3 +47,16 @@ Scratch sim (S/watch53.gd: a level-1 Fighter/Cleric/Ranger/Mage party on auto vs
 - No repeated no-op action found (an unspendable AP with a Pass-less turn is the auto-end's work, w52); no battle outlived a clear outcome except the dog chase.
 - **Question (not built):** a "concede, or the foe flees, when hopeless" rule: a side whose every member reads the fight as lost (outnumbered, no kill in reach for N rounds) breaks and flees the map (or yields), ending the battle early instead of kiting. It changes win conditions and loot, so it is the user's call.
 - **Found, not built:** the party's chase of a kiting unit is the player's side on auto (`Command.idle` AI): when the only foes left are opportunists out of reach for N rounds the Auto party could hold and let the turn clock end; a rule change (question).
+
+## Round 4 (w54-ai-and-rules): the flow watcher
+`Tests/sims/flow_watch.gd` (not in the suite; `godot --headless --path . -s Tests/sims/flow_watch.gd -- [wolves|dogs|sirens|mirror] [n=4] [seed=1] [rounds=40] [debug]`) replaces the scratch watcher: a level-1 Fighter/Cleric/Ranger/Mage party on auto against the scenario's squad on a 30 x 16 field, N seeds. Per seed and as a mean it prints, for L (the party) and N (the foes): **idle** acts (no AP spent, no step), **kite** acts (stepped away from the nearest foe with no skill used), the fight's **rounds**, **stalls** (rounds with no damage to anyone after first contact) and the end (`cap` when still going at the round cap). `debug` logs every act.
+
+Baseline, w53 tree plus w54 (opportunist_grow 0.15), seeds 1-4:
+| scenario | rounds | stalls | L idle | L kite | N idle | N kite | ending |
+|---|---|---|---|---|---|---|---|
+| dogs | 9.8 (9-10) | 2.5 | 0.8 | 0.2 | 1.5 | 14.5 | party won 4/4 |
+| wolves | 5.2 (4-6) | 0.2 | 0.0 | 0.0 | 1.5 | 0.0 | pack won 4/4 (level-1 balance) |
+| sirens | 6.5 (5-9) | 0.0 | 1.8 | 0.8 | 0.0 | 0.0 | party won 4/4 |
+| mirror | 6.0 (5-7) | 0.8 | 0.2 | 0.0 | 1.2 | 0.0 | party won 1/4 |
+
+The dogs' fight (the w53 drag, 13 rounds before `opportunist_grow` 0.15) is the one with kite acts (14.5 a fight, all the dogs'): the chase now ends in 9-10 rounds. Re-run it after any change to `_opportunist`, boldness or the concede rule.

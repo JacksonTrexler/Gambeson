@@ -33,6 +33,31 @@ static func level(o: Unit, c: Vector2i, l: Battle.Layer) -> int:
 	return maxi(l.seen.get(o, 0), 1 if o.suspects(c) > 0 else 0)
 
 
+# How much of an illusion's blow o still weighs when it plans a walk over c: all of it fooled (it takes it for real), IllusionTuning.known_share
+# once unmasked (it knows, and the phantom pain still bites), none immune: the caster's side walks over it as over plain ground.
+static func weight(o: Unit, c: Vector2i, l: Battle.Layer) -> float:
+	match level(o, c, l):
+		0:
+			return 1.0
+		1:
+			return IllusionTuning.current().known_share
+	return 0.0
+
+
+# The worth of the ground at c (`ter`, Terrain.worth()) as o reads it: the illusion's own `detrimental` is not ground it fears once it is immune
+# to every illusion there (and nothing else on the tile is detrimental), so it does not go round what cannot touch it.
+static func worth(b: Battle, o: Unit, c: Vector2i, ter: Terrain) -> int:
+	var w := ter.worth()
+	if w >= 0 or &"detrimental" not in ter.tags or c not in b.layers:
+		return w
+	var minds := mirages(b, c)
+	if minds.is_empty() or minds.any(func(l: Battle.Layer): return level(o, c, l) < 2):
+		return w
+	if &"detrimental" in b.ground_of(c).tags or b.layers[c].any(func(l: Battle.Layer): return not is_mirage(l) and &"detrimental" in l.terrain.tags):
+		return w
+	return w + 1
+
+
 static func _raise(b: Battle, o: Unit, c: Vector2i, l: Battle.Layer, to: int) -> void:
 	if level(o, c, l) < to:
 		l.seen[o] = to

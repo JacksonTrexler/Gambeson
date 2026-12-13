@@ -316,7 +316,7 @@ static func _transmit(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Ar
 		if not s.self_only or s.hostile or not u.can_afford(s) or not s.effects.any(func(e: Effect): return e.stat == &"transmit"):
 			continue
 		var reach := float(u.rank(s))
-		if b.units.values().any(func(o: Unit): return o != u and o.is_alive() and Faction.friends(u.faction, o.faction) and Command.tiles(u.cell, o.cell) <= reach) and b.cast(u, s, u):
+		if not b.units_in(u.cell, reach, func(o: Unit): return o != u and o.is_alive() and Faction.friends(u.faction, o.faction)).is_empty() and b.cast(u, s, u):
 			log.append("%s casts %s" % [u.name, s.name])
 			return true
 	return false
@@ -533,7 +533,7 @@ static func _herded(b: Battle, u: Unit, plan: Dictionary) -> bool:
 	var craven := tune.craven_herds and u.temper() == &"timid"  # a craven member keeps the shortcut only while it shares its herd's circumstances (below)
 	if not _ordinary(b, u, craven) or not u.hunts.is_empty() or u.strategy.any(func(x: StringName): return x != &"weakest"):
 		return false
-	if craven and (u.hp < minf(_craven(u, &"craven_hp", tune.craven_hp_share), 1.0) * u.max_hp or u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or _leader_fell(b, u)):
+	if craven and (u.hp < minf(Anxiety.craven_hp(u, _craven(u, &"craven_hp", tune.craven_hp_share)), 1.0) * u.max_hp or u.hp < int(u.get_meta(&"calm_hp", u.max_hp)) or _leader_fell(b, u)):
 		return false  # hurt, or its leader down: its own skin first (a full turn: _flee())
 	if u.hp < tune.low_hp_share * u.max_hp or (tune.hurt_breaks and u.hp < int(u.get_meta(&"calm_hp", u.max_hp))) or (u.last_hit_by != null and u.last_hit_by != u and u.last_hit_by.faction == u.faction):
 		return false
@@ -943,10 +943,7 @@ static func starve_worth(b: Battle, u: Unit, g: Unit) -> float:
 	if g.dbno == null or g.dbno.left <= 1:
 		return 0.0
 	var reach := ceili(g.walk_range()) + 1
-	var n := 0
-	for o: Unit in b.units.values():
-		if o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction) and Command.tiles(o.cell, g.cell) <= reach:
-			n += 1
+	var n := b.units_in(g.cell, reach, func(o: Unit): return o.is_alive() and not o.helpless() and Faction.friends(o.faction, u.faction)).size()
 	return STARVE / maxf(n, 1.0)
 
 
@@ -1016,6 +1013,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var cc := 0.0
 	var blocked := 0.0
 	var worth := 0.0  # what its behaviours count it worth besides (Behaviour.foresee() `worth`)
+	var reserves := 0.0  # the Energy and reserves a blow of its kind takes off the target (Battle.foresee() `taken`)
 	if b and t:
 		var rolls := s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
 		var odds: Array[float] = []
@@ -1036,6 +1034,8 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			riders = more.riders
 			spill = more.spill
 			worth = more.worth
+			if more.has("taken"):
+				reserves = _reserve_worth(r, t, more.taken)
 		if not s.behaviours.is_empty():
 			var c := b.cast_of(u, s, t, u.rank(s), true)
 			var share := 0.0
@@ -1046,8 +1046,16 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			saved = minf(share, 1.0) * (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT)
 	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
 	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((1.0 if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
-			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth  # into the water: the Siren's favourite
+			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
+
+
+# What a blow's `taken` (Battle.foresee(): {lo, hi} Energy and reserves it takes off t, its loss band) is worth to a striker that reads t as r: the middle of the band
+# at AiTuning.reserve_worth a point, no more than the Energy it makes out t holds (or reserve_unread of t's bar when it cannot read it: F239).
+static func _reserve_worth(r: Read, t: Unit, taken: Dictionary) -> float:
+	var tune := AiTuning.current()
+	var held: float = float(r.energy) if r.energy != null else tune.reserve_unread * t.max_energy
+	return tune.reserve_worth * minf((float(taken.lo) + float(taken.hi)) / 2.0, held)
 
 
 # A self-directed turn with no blow to strike from where it stands, and what is left of one that struck, go to armor it carries (Unit.pack): the one that adds most (_plated(): its Defense, less its
@@ -1739,7 +1747,7 @@ static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 	if u.temper() != &"timid":
 		return false
 	var scary: Array[Vector2i] = []
-	var reach := _craven(u, &"craven_reach", SwarmTuning.current().craven_reach) * (_craven(u, &"fell", SwarmTuning.current().leader_fell_reach) if _leader_fell(b, u) else 1.0)  # its leader fallen, it sees danger farther off
+	var reach := Anxiety.fear_reach(u, _craven(u, &"craven_reach", SwarmTuning.current().craven_reach) * (_craven(u, &"fell", SwarmTuning.current().leader_fell_reach) if _leader_fell(b, u) else 1.0))  # its leader fallen, it sees danger farther off, and unease more
 	for o: Unit in reads:
 		var r: Read = reads[o]
 		if o.is_alive() and not o.stopped() and r.located() and r.attitude(u) == &"avoid" and Command.tiles(r.cell, u.cell) <= reach:

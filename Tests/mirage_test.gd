@@ -62,3 +62,30 @@ func test_unmasked_is_not_immune() -> void:
 	Mirage.step(b, victim, cell)
 	ok(victim.illusory > 0 and Mirage.level(victim, cell, l) == 1, "fooled, the blow is Illusion Damage, and it knows now (unmasked)")
 	ok(Mirage.level(caster, cell, l) == 2, "the caster's side is always immune")
+
+
+# F234: a walker plans round an illusory tile by how much of it still bites: all of it fooled, IllusionTuning.known_share unmasked,
+# none immune (the caster's side crosses it as plain ground, Mirage.weight()).
+func test_walkers_weigh_what_they_know() -> void:
+	var dest := Vector2i(6, 4)
+	var cell := Vector2i(7, 4)
+	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(8, 4), v(3): Vector2i(1, 5)})
+	var w := v(2)
+	w.movement = 9
+	w.intelligence = 12  # it plans (a negative foresight allowance walks the line)
+	w.refresh()
+	sharp(w)
+	var l := _layer(cell, 3, v(1))
+	var owed := {}
+	var ways := {}
+	for who in [[lancin, 2], [nemes, 0], [nemes, 1], [nemes, 2]]:
+		w.faction = who[0]
+		l.seen[w] = who[1]
+		b._views.clear()
+		var key: String = "%s%d" % [who[0].name, who[1]]
+		owed[key] = b.hazard(w, cell, b.read(w, cell)).get(&"hp", 0.0)
+		ways[key] = cell in b.route(w, dest, b.line(Vector2i(8, 4), dest, w.luck, w))
+	var mean := 3.5
+	ok(is_equal_approx(owed[nemes.name + "0"], mean) and is_equal_approx(owed[nemes.name + "1"], mean * IllusionTuning.current().known_share), "fooled it weighs all of the dice, unmasked its share (%s)" % [owed])
+	ok(owed[lancin.name + "2"] == 0.0 and owed[nemes.name + "2"] == 0.0 and ways[lancin.name + "2"] and ways[nemes.name + "2"], "immune it weighs none and walks straight over it (%s)" % [ways])
+	ok(not ways[nemes.name + "0"] and not ways[nemes.name + "1"], "fooled or unmasked, it goes round (%s)" % [ways])

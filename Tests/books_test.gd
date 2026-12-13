@@ -115,6 +115,15 @@ func test_hungry() -> void:
 	v(3).energy = 0
 	ok(worth.call(v(3), transfer) == 0.0, "nothing left to siphon: nothing added")
 	ok(v(1).tempered(&"hungry") and AI._hunted(v(1), v(3), b.read(v(1), v(3))) == 0.0, "no orders, no hunger of the Power kind")
+	# F239: any striker's score counts what a siphon takes off the target (the middle of its loss band, no more than the Energy it reads there)
+	v(1).bio = null
+	var score := func(t: Unit) -> float: return AI.score(v(1), transfer, b.read(v(1), t), b, t)
+	var full: float = score.call(v(4))
+	v(4).energy = 2
+	var low: float = score.call(v(4))
+	v(4).energy = 0
+	var dry: float = score.call(v(4))
+	ok(full > low and low > dry, "a siphon is worth what it can take: %.2f of 30 Energy, %.2f of 2, %.2f of none" % [full, low, dry])
 
 
 # The AI reads on a calm turn (AI._study(), full turn with no blow to strike, or a prowl): a book in its pack is used up, pass (it takes

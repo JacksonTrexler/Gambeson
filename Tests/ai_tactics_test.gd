@@ -1120,6 +1120,14 @@ func test_true_colors() -> void:
 	ok(not AI._herded(b, h[0], {}), "hurt (under craven_hp_share): its own turn")
 	h[0].hp = h[0].max_hp
 	ok(AI._herded(b, h[0], {}) and not AI._leader_fell(b, h[0]), "healthy again: herded")
+	h[0].hp = int(h[0].max_hp * 0.9)
+	h[0].set_meta(&"calm_hp", h[0].hp)  # (a wound it has taken in stride: only its own HP line is in question)
+	ok(AI._herded(b, h[0], {}), "a little hurt, calm: still herded")
+	h[0].unease = 4.0
+	ok(not AI._herded(b, h[0], {}), "the same wound with unease on it: its own skin first (F238)")
+	h[0].unease = 0.0
+	h[0].hp = h[0].max_hp
+	h[0].remove_meta(&"calm_hp")
 	var scout: GDScript = load("res://Behaviours/scout.gd")
 	ok(scout.recipients(b, h[0]) == ([h[0], h[1]] as Array[Unit]), "a scout's report goes to it and its squad's commander")
 	h[1].damage(h[1].max_hp + 99)

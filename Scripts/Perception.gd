@@ -540,8 +540,9 @@ static func tile(b: Battle, o: Unit, c: Vector2i, extra := 0.0) -> Read:
 	var left := _left(o, _levels(b, c, null, hidden, o))
 	_sense(r, left, o.stat(&"recon", ter.tags) + extra, o.luck)
 	r.cell = c
+	var worth := Mirage.worth(b, o, c, ter)  # (an illusion it sees through is no bad ground)
 	if r.net > -4:
-		r.aura = ter.worth()
+		r.aura = worth
 	if r.net >= 0:
 		r.name = ter.name
 		r.cost = ter.enter + ter.drag if ter.drag > 0.0 else ter.enter
@@ -552,7 +553,7 @@ static func tile(b: Battle, o: Unit, c: Vector2i, extra := 0.0) -> Read:
 		r.afflicts.assign(ter.afflicts)
 		r.at_end.assign(ter.at_end)
 	if r.net >= 1:
-		r.worth = ter.worth()
+		r.worth = worth
 	for m: Battle.Mark in b.marks_at(c):  # what's been laid on it: told of, plainly there, or read through its concealment
 		if m.told(o) or r.net >= 0:
 			r.marks.append(m)

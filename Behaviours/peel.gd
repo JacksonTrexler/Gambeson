@@ -14,14 +14,11 @@ func step_cost(b: Battle, holder: Unit, rank: int, from: Vector2i, to: Vector2i,
 	var near := m.rank(rank, &"rank_range") + m.stat(holder.mod(&"wisdom"), &"stat_range")
 	var aid := m.rank(rank, &"rank_range")  # how far the foe may be from that ally
 	var best := 0.0
-	for a: Unit in b.units.values():
-		if a == holder or a.hp <= 0 or not Faction.friends(a.faction, holder.faction) or Vector2(from).distance_to(Vector2(a.cell)) > near + 0.0001:
-			continue
-		for e: Unit in b.units.values():
-			if e.is_alive() and not Faction.friends(e.faction, holder.faction) and Vector2(a.cell).distance_to(Vector2(e.cell)) <= aid + 0.0001:
-				var closer := Vector2(from).distance_to(Vector2(e.cell)) - Vector2(to).distance_to(Vector2(e.cell))
-				if closer / 2.0 > best and b.read(holder, e).located():
-					best = closer / 2.0
+	for a: Unit in b.units_in(from, near, func(a: Unit): return a != holder and a.hp > 0 and Faction.friends(a.faction, holder.faction), true):
+		for e: Unit in b.units_in(a.cell, aid, func(e: Unit): return e.is_alive() and not Faction.friends(e.faction, holder.faction), true):
+			var closer := Vector2(from).distance_to(Vector2(e.cell)) - Vector2(to).distance_to(Vector2(e.cell))
+			if closer / 2.0 > best and b.read(holder, e).located():
+				best = closer / 2.0
 	if best <= 0.0:
 		return cost
 	bag[&"peel"] = bag.get(&"peel", 0) + 1

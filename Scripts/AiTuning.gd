@@ -6,6 +6,8 @@ extends Resource
 @export var claim_allies := 4  # the allies a retreat that ties (AI._retreat()) leaves their tiles to: the nearest this many that could end on one of its tiles (AI._claimed(); each runs a retreat of its own, ~0.2 s on an M3)
 @export var siphon_power_hp := 0.5  # HP a point of Power is worth to the AI weighing a Power Siphon (Battle._owe_wound; F50)
 @export var ordered := 4.0  # how much more a compliant unit wants the target its leader is after (AI._orders(); F71): under a grudge's HUNT, over a few tiles' walk
+@export var reserve_worth := 0.25  # HP a point of Energy or reserve a hit takes off its target is worth to the AI scoring a strike (AI.score(), _reserve_worth(); F239): less than a point of HP, it only drains the foe's casting
+@export var reserve_unread := 0.5  # the share of its max Energy a target whose Energy the striker cannot make out (Read.energy) is taken to hold, bounding what a siphon could take of it (F239)
 @export var hungry_gain := 0.5  # the share of its damage a hungry unit takes a draining skill to give back, in HP-worth (AI._hungry(); F71)
 @export var grouped := 4.0  # how much more a group member wants its group's target (AI._grouped(); F110)
 @export var dust_wait := 3  # rounds it will wait for Stardust to mend rather than lay a startile over it (AI._span(); F92)
