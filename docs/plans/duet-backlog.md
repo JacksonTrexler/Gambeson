@@ -50,11 +50,17 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w52-compose
 - [x] (w52) [w52-compose] Scripts/HUD.gd (19), Scripts/SkillSlot.gd (1): the rest of the `"" if n == 1 else "s"` plurals -> Prep.s(n) - gain: one plural rule - size: S
-- [w52-compose] Behaviours/pack_hunt.gd: forecasting() prices a follower's blow from where it stands, not from the flank tile closing() will walk it to (a rear attack's edge) - gain: the AI opens with the pack when the backstab makes it worth it - size: M
-- [w52-compose] Scripts/Battle.gd: a `can_act(side)` predicate (no member that is not stopped or asleep with AP or a channel) so the HUD can skip the band of a side that cannot act, and auto-end reads the same rule - gain: fewer dead waits - size: S
-- [w52-compose] Units/WolfAlpha-ai.png, WolfPup-ai.png: one still each, no poses (Util/anim.py), drawn from the Wolf's art by a scratch script - gain: art - size: M
+- [x] (w53) [w52-compose] Behaviours/pack_hunt.gd: forecasting() prices a follower's blow from where it stands, not from the flank tile closing() will walk it to (a rear attack's edge) - gain: the AI opens with the pack when the backstab makes it worth it - size: M
+- [x] (w53) [w52-compose] Scripts/Battle.gd: a `can_act(side)` predicate (no member that is not stopped or asleep with AP or a channel) so the HUD can skip the band of a side that cannot act, and auto-end reads the same rule - gain: fewer dead waits - size: S
+- [x] (w53) [w52-compose] Units/WolfAlpha-ai.png, WolfPup-ai.png: one still each, no poses (Util/anim.py), drawn from the Wolf's art by a scratch script - gain: art - size: M
 - [w52-compose] Scripts/Unit.gd: primed statuses show on the unit card like any status ("Primed ??", tags in the tip): the HUD may want a tag chip - gain: legibility of a Chant - size: S
 
 ## w52-floater
 - [w52-floater] Scripts/HUD.gd, UnitCard.gd: in the w52 auto-end shot the Skills list still cuts "Working Knowledge" on the left mid-scroll ("·rking Knowledge"); rest on the start or shrink to fit - gain: nothing cut at any frame - size: S
-- [w52-floater] Units/WolfAlpha-ai.png, WolfPup-ai.png: check them in a battle frame (only previews were seen) - gain: art sanity - size: S
+- [x] (w53) [w52-floater] Units/WolfAlpha-ai.png, WolfPup-ai.png: check them in a battle frame (only previews were seen) - gain: art sanity - size: S
+
+## w53-flow-and-compose
+- [w53-flow-and-compose] Scripts/AI.gd `_opportunist`: kiting opportunists still make a fight run 9-10 rounds; a "concede / foe flees when hopeless" rule (question) - gain: shorter fights - size: M
+- [w53-flow-and-compose] Scripts/Battle.gd: `units_in(cell, r, pred)` for the ~20 inline "units within r tiles" loops (mind units.values() order) - gain: one range rule - size: M
+- [w53-flow-and-compose] Units/Wolf*.png: poses are shifted-pixel variants of one drawing; real quadruped parts and an attack lunge - gain: art - size: M
+- [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
