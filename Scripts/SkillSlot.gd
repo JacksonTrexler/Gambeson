@@ -106,7 +106,7 @@ func set_state(i: int, s: Skill, r: int, is_armed: bool, is_on: bool, can_use: b
 	modded = mods != ""
 	var key := _tag()
 	if not s:
-		tooltip_text = "[%s] Empty - drag a skill here from the spellbook (B)" % _key()
+		tooltip_text = "[%s] Empty - drag a skill here from the spellbook (%s)" % [_key(), Pad.key(&"spellbook")]
 	elif sense == 0:
 		tooltip_text = "%s Something it can do; your side can't make out what" % key
 	elif sense == 1:

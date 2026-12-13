@@ -52,7 +52,7 @@ static func text(id: StringName) -> String:
 # `{action}` in a page's text, spelled as the key that action is bound to now (hurry, party, hold, end_turn...).
 static func keys(text: String) -> String:
 	for a in KeyBinds.actions():
-		text = text.replace("{%s}" % a, KeyBinds.key_of(a))
+		text = text.replace("{%s}" % a, Pad.key(a))
 	return text
 
 

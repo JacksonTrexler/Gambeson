@@ -40,6 +40,7 @@ func test_pad_orders_match_mouse() -> void:
 			h.select(v(2))
 			h.click(foe)
 		var out := [v(3).hp, v(2).cell, v(2) in h.command.ordered, h.selected]
+		Pad.active = false  # (the buttons above made a pad the last input: a static the other tests' hints read)
 		h.free()
 		return out
 	var by_mouse: Array = await cast.call(false)
@@ -65,8 +66,11 @@ func test_pad_buttons() -> void:
 	ok(h.spellbook.visible, "Y opens the spellbook")
 	press(h, JOY_BUTTON_B)
 	ok(not h.spellbook.visible, "B backs out of it")
+	h._refresh()
+	ok(h.end_button.text == "End turn  (Start)", "the End turn button names the pad's button once a pad was used (%s)" % h.end_button.text)
 	press(h, JOY_BUTTON_START)
 	ok(not h.my_turn(), "Start ends the turn")
+	Pad.active = false
 	h.free()
 
 

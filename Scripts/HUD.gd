@@ -3832,31 +3832,34 @@ func _refresh_buttons() -> void:
 	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
 	hold_button.disabled = not can_hold
 	var why := _why_idle(u)  # a greyed Hold or Invite says why on the hint line while its unit is selected (w53), else on hover
-	hold_button.tooltip_text = HOLD_TIP if can_hold else ("" if why != "" else _why_no_hold(u))
+	hold_button.tooltip_text = _hold_tip() if can_hold else ("" if why != "" else _why_no_hold(u))
 	var prep := prep_left(u) if u and _orders(u) else 0
 	prep_button.visible = prep > 0
 	prep_button.text = "Prep %d" % prep
 	prep_button.set_pressed_no_signal(prep_aim and prep > 0)
-	prep_button.tooltip_text = "Spend one of this unit's preparation uses (Survey, Evaluate, Inquire) on a unit or tile: click it. Right click or Esc steps back"
+	prep_button.tooltip_text = "Spend one of this unit's preparation uses (Survey, Evaluate, Inquire) on a unit or tile: click it. Right click or %s steps back" % Pad.key(&"cancel")
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
-	party_button.tooltip_text = "Let %s go from your party (P)" % _name(u) if member else \
-			"Invite the selected ally to your party (P)\n%s" % ("" if why != "" else (_why_no_join(u) if u else "Select an ally first"))
+	party_button.tooltip_text = "Let %s go from your party (%s)" % [_name(u), Pad.key(&"party")] if member else \
+			"Invite the selected ally to your party (%s)\n%s" % [Pad.key(&"party"), "" if why != "" else (_why_no_join(u) if u else "Select an ally first")]
 	hint.text = _note if _note else _hint()
 	hint.visible = hint.text != ""
 	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	end_button.disabled = not (my_turn() or prepping)
-	end_button.tooltip_text = END_TIP if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
+	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
 	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
-	end_button.text = "Begin  (Space)" if prepping else ("Ending turn...  (Space)" if _ending != 0 else "End turn  (Space)")
+	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
+	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]
+	%SkillsClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"skills"), Pad.key(&"cancel")]
+	%HelpClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"help"), Pad.key(&"cancel")]
 
 
 # What's going on that the screen doesn't already show; how to play is in the Guide (Help).
@@ -3868,9 +3871,9 @@ func _hint() -> String:
 	if not command.leader.is_alive():
 		return "Your leader has fallen; your allies fight on."
 	if %Initiative.visible:
-		return "Initiative: any key skips"
+		return "Initiative: any %s skips" % ("button" if Pad.active else "key")
 	if _ending != 0:
-		return "Ending: any key cancels"
+		return "Ending: any %s cancels" % ("button" if Pad.active else "key")
 	if busy:
 		return "%s acting..." % ("Your allies are" if battle.turn == command.faction() else battle.turn.name + " is")
 	if battle.turn != command.faction():
@@ -4811,8 +4814,12 @@ func _why_tapped(u: Unit) -> String:
 	return "Tapped: out of AP"
 
 
-const HOLD_TIP := "Keep the selected ally where it is: it won't act on its own this turn (H)"
-const END_TIP := "Allies you haven't given an order act on their own, then the turn passes (Space)"
+static func _hold_tip() -> String:
+	return "Keep the selected ally where it is: it won't act on its own this turn (%s)" % Pad.key(&"hold")
+
+
+static func _end_tip() -> String:
+	return "Allies you haven't given an order act on their own, then the turn passes (%s)" % Pad.key(&"end_turn")
 
 
 # Why Hold is greyed (one line, for its tooltip).
