@@ -89,3 +89,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w54) [w53-ui-screens] Scripts/HUD.gd `_begin`: the Initiative-intro skip for an unseen first side still has no test (a paced opening needs a timed HUD) - gain: coverage - size: S
 - [x] (w54) [w53-ui-screens] Scripts/StatsView.gd: skill ids ("slam_jam") shown raw in the top lists; use skill names - gain: legibility - size: S
 - [x] (w54) [w53-ui-screens] Scripts/ArenaScreen.gd: Start/Back/Add side are equal small buttons; make Start the primary action and group the form in sections - gain: clearer setup - size: S
+
+## w54-hud-defaults
+- [w54-hud-defaults] Scripts/Entry.gd, other screens: use the new theme Button variation `Primary` for each screen's one main action (Play, Begin) - gain: consistent primary action - size: S
+- [w54-hud-defaults] Scripts/SkillSlot.gd, Icons/Skills: skills with only placeholder (white letter) icons now show their name alone; real art would bring the icon back (art() returns coloured icons only) - gain: art - size: L
+- [w54-hud-defaults] docs/help: a Help line for the Prep button (in-battle prep uses) and its use in the hotbar/play pages - gain: discoverability - size: S
+- [w54-hud-defaults] Scripts/HUD.gd, Battle.gd: prep uses are per side not per unit (uses_left reads the side's `prepped`), so two Surveyors share one pool in the Prep button's count - gain: correct counts for a multi-Surveyor party - size: S
