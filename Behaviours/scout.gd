@@ -96,7 +96,7 @@ func terms(t: SkillTerms) -> void:
 
 
 func describe(rank: int) -> String:
-	return "Aimed at a tile, the caster Departs: it leaves the field, visits the nearest {r:%d} squad%s of others off screen in that direction, and is back after its travel time, the tiles it travels there and home / (its dexterity + {r:%d} x its dexterity mod) turns. It then reports what it saw of each as a recall of a force, short and long term, at detail {r:%d}" % [visits(rank), "" if visits(rank) == 1 else "s", rank, rank]
+	return "Aimed at a tile, the caster Departs: it leaves the field, visits the nearest {r:%d} squad%s of others off screen in that direction, and is back after its travel time, the tiles it travels there and home / (its dexterity + {r:%d} x its dexterity mod) turns. It then reports what it saw of each as a recall of a force, short and long term, at detail {r:%d}" % [visits(rank), Prep.s(visits(rank)), rank, rank]
 
 
 func describe_as(c: Cast) -> String:

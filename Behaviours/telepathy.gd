@@ -30,4 +30,4 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var reach := c.range_rank()
 	return ("Once a turn, an ally within {r:%d} tile%s takes your orders as if your charisma mod were {r:%d}: as far, as many, as many Skills slots. "
-			+ "The first ally you order through it is the one, until your next turn") % [reach, "" if reach == 1 else "s", c.impact_rank()]
+			+ "The first ally you order through it is the one, until your next turn") % [reach, Prep.s(reach), c.impact_rank()]

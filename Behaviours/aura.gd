@@ -53,4 +53,4 @@ func describe_as(c: Cast) -> String:
 
 
 func _say(rr: int) -> String:
-	return "%s: also on every ally within {r:%d} tile%s%s" % [Glossary.term(&"aura"), rr, "" if rr == 1 else "s", " - from rank V only the nearest {r:%d}, its strength split among them" % rr if splits else ""]
+	return "%s: also on every ally within {r:%d} tile%s%s" % [Glossary.term(&"aura"), rr, Prep.s(rr), " - from rank V only the nearest {r:%d}, its strength split among them" % rr if splits else ""]

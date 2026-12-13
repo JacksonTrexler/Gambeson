@@ -57,6 +57,11 @@ static func granted(id: StringName) -> bool:
 	return not USES[id].has("mod")
 
 
+# The plural ending a count takes: "" for one, "s" else ("%d tile%s" % [n, Prep.s(n)]); n a whole number or a tile count.
+static func s(n: Variant) -> String:
+	return "" if n == 1 else "s"
+
+
 # What the plural of use's noun is: "ally" -> "allies", "foe or tile" -> "foes or tiles".
 static func plural(noun: String, n: int) -> String:
 	if n == 1:

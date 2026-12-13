@@ -34,4 +34,4 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
-	return "{k:reaction|Reaction}, once a battle: reaching 0 HP, it holds on to take {r:%d} free action%s out of turn, then falls as it would have, unless that got it back up." % [n, "" if n == 1 else "s"]
+	return "{k:reaction|Reaction}, once a battle: reaching 0 HP, it holds on to take {r:%d} free action%s out of turn, then falls as it would have, unless that got it back up." % [n, Prep.s(n)]

@@ -48,5 +48,5 @@ func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "Landing, the foe makes a %s %s %s (DC %d, a check that %s); failing, it's Stunned for {r:%d} turn%s: %s - %s unless something lets it act. A %s: a heal clearing rank {r:%d} takes it off; easy to cleanse (half its rank)" % [
 			Glossary.term(&"difficult"), Glossary.mod(&"con", true), Glossary.term(&"check", "check"), dc(c),
-			Glossary.term(&"taps", "taps"), rank, "" if rank == 1 else "s",
+			Glossary.term(&"taps", "taps"), rank, Prep.s(rank),
 			Glossary.term(&"helpless", "helpless"), Glossary.term(&"tapped", "tapped"), Glossary.term(&"wound", "wound"), rank]

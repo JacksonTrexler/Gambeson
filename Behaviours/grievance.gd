@@ -104,5 +104,5 @@ func describe_as(c: Cast) -> String:
 	return ("Sours the bonds of {r:%d} foe%s in range for {t:%d round%s}, subtly (an onlooker passing an easy vibe (wis + cha) check sees only a mood): " + \
 			"one, with each teammate; several you pick, with one another, the more the weaker (a pair the most): up to {r:%d} rung%s of bond. " + \
 			"Each makes a %s %s save (DC %d + your %s); %s, a near miss either way half-works") % [
-			n, "" if n == 1 else "s", rounds, "" if rounds == 1 else "s", r, "" if r == 1 else "s",
+			n, Prep.s(n), rounds, Prep.s(rounds), r, Prep.s(r),
 			Glossary.term(&"difficult"), Glossary.mod(&"wis", true), Difficulty.dc(&"difficult", r), c.mod_text(&"charisma"), Glossary.term(&"blurry")]

@@ -30,4 +30,4 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
-	return "On itself: {r:%d} tile%s more movement this turn; paid with %s, {r:%d} more" % [rank, "" if rank == 1 else "s", Glossary.term(&"stamina"), rank]
+	return "On itself: {r:%d} tile%s more movement this turn; paid with %s, {r:%d} more" % [rank, Prep.s(rank), Glossary.term(&"stamina"), rank]

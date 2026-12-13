@@ -39,4 +39,4 @@ func terms(t: SkillTerms) -> void:
 
 func describe(rank: int) -> String:
 	return "Only on a foe with an ally within {r:%d} tile%s of it. At disadvantage unless it's an %s: the foe can't see or place the attacker as it strikes" % [
-			rank, "" if rank == 1 else "s", Glossary.term(&"ambush")]
+			rank, Prep.s(rank), Glossary.term(&"ambush")]

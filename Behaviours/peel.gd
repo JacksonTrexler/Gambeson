@@ -40,4 +40,4 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var steps := c.impact_rank()
 	return "With an ally within {r:%d} + %s tiles, and a foe within {r:%d} tiles of that ally: each step toward that foe costs half the tiles it closes less, at most half the step, for {r:%d} step%s a turn" % [
-			c.range_rank(), c.mod_text(&"wisdom", &"stat_range"), c.range_rank(), steps, "" if steps == 1 else "s"]
+			c.range_rank(), c.mod_text(&"wisdom", &"stat_range"), c.range_rank(), steps, Prep.s(steps)]

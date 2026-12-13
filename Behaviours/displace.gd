@@ -83,7 +83,7 @@ func describe_as(c: Cast) -> String:
 		var mod := (" %s +" % Skill._mod(stat, &"stat_range", m)) if stat else ""
 		return "Teleports it%s {r:%d} tiles straight %s the caster, to the furthest free tile on that line" % [mod, tiles * c.range_rank(), "toward" if toward else "away from"]
 	var n := tiles * c.impact_rank()
-	var s := "" if n == 1 else "s"
+	var s := Prep.s(n)
 	if toward:
 		return "%s it up to {r:%d} tile%s toward the caster" % ["On a foe: draws" if dual and foes_only else "Draws", n, s]
 	return "%sDrives it up to {r:%d} tile%s straight away from the caster, stopping at what's in the way" % ["On a foe: " if dual and foes_only else "", n, s]

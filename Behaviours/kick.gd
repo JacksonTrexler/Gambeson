@@ -52,7 +52,7 @@ func foresee(c: Cast) -> Dictionary:
 	if not c.foe:
 		return {}
 	var o := outcome(c.battle, c.caster, c.target)
-	var turns := "%d turn%s" % [c.rank, "" if c.rank == 1 else "s"]
+	var turns := "%d turn%s" % [c.rank, Prep.s(c.rank)]
 	var out := {lo = 0, hi = 0, notes = [] as Array[String]}
 	match o.what:
 		&"trap":
@@ -71,7 +71,7 @@ func foresee(c: Cast) -> Dictionary:
 						foes += 1
 					out.spill = out.get("spill", 0.0) + (-mean if Faction.friends(x.faction, c.caster.faction) else mean)
 			if foes + own > 0:
-				out.notes.append("Its blast catches %d foe%s and %d of its own" % [foes, "" if foes == 1 else "s", own])
+				out.notes.append("Its blast catches %d foe%s and %d of its own" % [foes, Prep.s(foes), own])
 			out.riders = 1.0
 		&"water":
 			out.notes.append("Soaks it (%s)" % turns)
@@ -111,12 +111,12 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
-	var turns := "{t:%d turn%s}" % [rank, "" if rank == 1 else "s"]
+	var turns := "{t:%d turn%s}" % [rank, Prep.s(rank)]
 	return "\n".join([
 		"Kicks what lies at its feet, between it and the foe, at the foe:",
 		"A trap: it springs on the foe",
 		"Water: %s (%s) for %s" % [Glossary.term(&"soaked"), SOAKED.markup(rank), turns],
 		"Leaves, sand or debris: %s (%s) for %s" % [Glossary.term(&"blinded"), BLINDED.markup(rank), turns],
-		"A hole or an edge: drives it {r:%d} tile%s straight back" % [c.impact_rank(), "" if c.impact_rank() == 1 else "s"],
+		"A hole or an edge: drives it {r:%d} tile%s straight back" % [c.impact_rank(), Prep.s(c.impact_rank())],
 		"Beside it, nothing between: drives it 1 tile straight back",
 	])

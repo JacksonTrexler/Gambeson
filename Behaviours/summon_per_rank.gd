@@ -116,4 +116,4 @@ func describe_as(c: Cast) -> String:
 	var arrive := ""
 	if external:
 		arrive = ". They come from another plane: they arrive with Portitis (a very hard, blurred %s save: the worse it fails, the more of their AP and dex AP is held back, for up to %d of their turns)" % [Glossary.mod(&"con", true), StackTuning.current().portitis_turns]
-	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving%s. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, "" if n == 1 else "s", r_mod, arrive, r_mod, Glossary.term(&"disturbed", "Disturbed")]
+	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving%s. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, Prep.s(n), r_mod, arrive, r_mod, Glossary.term(&"disturbed", "Disturbed")]

@@ -75,4 +75,4 @@ func describe(rank: int) -> String:
 	var tune := PackTuning.current()
 	var n := tune.followers_base + tune.followers_per_rank * rank
 	return "{k:reaction|Reaction}: after its blow lands on a foe, up to {r:%d} {k:pack} mate%s (allies of its pack, its pet or its keeper) within %s tiles follow, each out of turn and at once, in sequence, using its first active on that foe if it reaches%s. A packmate follows once a turn" % [
-			n, "" if n == 1 else "s", Skill.num(tune.reach), "" if tune.close_in <= 0 else " (after a free step of up to %d tiles to close in)" % tune.close_in]
+			n, Prep.s(n), Skill.num(tune.reach), "" if tune.close_in <= 0 else " (after a free step of up to %d tiles to close in)" % tune.close_in]

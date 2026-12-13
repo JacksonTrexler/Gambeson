@@ -67,4 +67,4 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var rank := c.range_rank()
 	return "First lunges up to {r:%d} tile%s straight for the foe, to beside it (no movement spent). Then %s: -1 Defense for each tile lunged, through its next turn" % [
-			rank, "" if rank == 1 else "s", OFF_BALANCE.name]
+			rank, Prep.s(rank), OFF_BALANCE.name]

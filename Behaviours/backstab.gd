@@ -22,4 +22,4 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
 	return "A blow that is an %s from its target's %s takes the best of {r:%d} draw%s of its damage dice" % [
-			Glossary.term(&"ambush"), Glossary.term(&"rear", "rear"), n, "" if n == 1 else "s"]
+			Glossary.term(&"ambush"), Glossary.term(&"rear", "rear"), n, Prep.s(n)]

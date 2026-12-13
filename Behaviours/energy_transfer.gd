@@ -29,4 +29,4 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "Its damage is %s: it comes off the foe's resources, not its HP. You get what it drains as Energy (Power, if yours is), up to your max; past that, or with no Energy, {r:%d%%} of the rest as %s for {t:%d turn%s}" % [
-			Glossary.term(&"siphon", "siphoned"), roundi(EFFICIENCY * 100.0 * rank), Glossary.term(&"overcharge", "Overcharge"), rank, "" if rank == 1 else "s"]
+			Glossary.term(&"siphon", "siphoned"), roundi(EFFICIENCY * 100.0 * rank), Glossary.term(&"overcharge", "Overcharge"), rank, Prep.s(rank)]
