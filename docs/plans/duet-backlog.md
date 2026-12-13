@@ -82,7 +82,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w55) [w53-defaults] Items, UnitCard: F264 author a few items with `mysteries` and show "???" for unknown ones - gain: Identify has something to do - size: M
 - [x] (w54) [w53-defaults] Scripts/HUD.gd: F267 apply the streamline lean readings (drop the "SKILLS" header, the turn bullet, placeholder abbreviations, the repeated unit name in the moving-through note) - gain: less redundant text - size: S
 - [w53-defaults] Scripts/Unit.gd `look`, Dolls: F267 wire the doll into `Unit.look` so players compose units live - gain: sprite composition - size: L
-- [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
+- [x] (w55) [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
 - [x] (w54) [w53-defaults] Scripts/Unit.gd, Battle.gd: F268 tag astral and void arrivals `planar ??` when Portitis meets them - gain: consistent Portitis - size: S
 
 ## w53-ui-screens
@@ -103,3 +103,12 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
 - [x] (w55) [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
 - [x] (w55) [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
+
+## w55-content-and-rules
+- [w55-content-and-rules] Scripts/UnitCard.gd: F227 show a keeper's Bond (Unit.bond_points()) on the card - gain: Bond legible beside the pet's loyalty - size: S
+- [w55-content-and-rules] Trees/monster.tres, Scripts/Battle.gd: F269's rest: allies resolving their orders together at turn end (opt-in); the Beasts ?? path half is built and tested (w51), so only this half is open - gain: simultaneous play - size: M
+- [w55-content-and-rules] Util/skill.py: a `tag <id> +bond` subcommand (Bond's four skills were hand-edited tag lines) - gain: new-skill process covers tag edits - size: S
+- [w55-content-and-rules] Util/unit.py: a `--pack item` option (the Dean's book was a hand-written scene line) - gain: one tool for carried items - size: S
+- [w55-content-and-rules] Tests/sims/skill_scaling.gd: measures only damage per AP; heals, buffs and cc per AP are not swept - gain: whole skill balance leads - size: M
+- [w55-content-and-rules] Scripts/Battle.gd `_link`, `spread`, Perception brood aura, Behaviours/pack_hunt.gd followers: range loops that mutate as they go or need a per-unit value stay inline; a lazy `units_in` (yield-as-you-go) would take them - gain: one range rule - size: M
+- [w55-content-and-rules] Items/*.tres: the four mystery items use placeholder icons and flavour-only mystery texts (no rule claims); real facts (a hidden curse, a skill) wait for a design - gain: Identify matters mechanically - size: M

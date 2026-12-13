@@ -14,8 +14,10 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 - 8: knob `IllusionTuning.fooled_share` 0.75 (was a fixed 1.0 in Mirage.weight; known_share stays 0.5). mirage_test.test_walkers_weigh_what_they_know updated to the knob (fooled = mean x fooled_share) plus a check that fooled < 1 and >= known. Only the tile walk weighs Illusion Damage in the AI today, so that is the one site.
 - 9: `_held_fx` keeps the cache for the last two bar states while `_filling` (`_fx_old`, `_fx_old_bar`; swap back on a return), other staleness (epoch, cell, ground, steady) drops both. Test equip_test.test_held_effects_window (mutation: no swap-back fails it).
 - 10: Tests/sims/skill_scaling.gd (3 s; not in the suite) + a `skill scaling` step in Util/nightly.sh (the file is .sh, the backlog said nightly.py) that greps its `PROPOSE` lines into summary.md under "Proposed knob changes (report only)". Metric: Battle.damage_range avg / Unit.ap_cost at ranks 1-5 x all core stats 8/14/20, against the median of every hostile damaging skill (35) in that cell; proposed when the mean standing is off 1 by > band (0.75) or the top rank's standing drifts from rank 1's by > drift (0.75): a `skill.py knob <id> --impact <x>` line (x = current coefficient / standing, clamped 0.4x-2.5x, 0.05 steps). Only skills with damage_range are covered (heals, buffs and cc are not measured: a backlog line). It edits nothing (git status clean after a run). Call: first-run leads are crude (10 of 35 proposed with the defaults), the knobs (band, drift) are args.
+- 11: F269 Beasts ?? path exists (Roles/monster.tres:60, Trees/monster_beasts.tres, monster_test PATHS) and is tested: marked. The "allies resolve orders together" half is still open (backlogged).
 
 ## Done
+- [x] 11 F269 checked
 - [x] 10 nightly scaling sim
 - [x] 9 _fx_bar window
 - [x] 8 mirage worth
