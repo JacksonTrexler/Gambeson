@@ -3931,6 +3931,14 @@ func _unease_chips(u: Unit, chips: Array) -> void:
 		chips.append(["Uneasy %s" % Skill.num(snappedf(u.unease, 0.1)), FOE if u.unease >= AnxietyTuning.current().cap * 0.5 else GOLD])
 
 
+# A primed status (Unit.prime(): a Chant's next skill, a rank up) as a chip with its tags - "Primed ?? Warlock" - a glance for what the next skill
+# will be, in place of a two-letter status icon (effect_icons() leaves it out). Its own side's only: a rival's focus is not read off it.
+func _primed_chips(u: Unit, chips: Array) -> void:
+	for e: Effect in u.timed:
+		if e.stat == &"primed":
+			chips.append(["%s %s" % [e.name, " ".join(e.tags.map(func(t: StringName) -> String: return String(t).capitalize()))] if not e.tags.is_empty() else e.name, GOLD])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -3955,6 +3963,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -4009,8 +4018,9 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Lv %d" % r.level, MUTED])  # after who it is
 	if command.ours(u):
 		_burnt_chips(u, chips)
-	if known(u):  # its own side's: how uneasy it is
+	if known(u):  # its own side's: how uneasy it is, what it is primed for
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows
@@ -4202,7 +4212,7 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 	var out := []
 	var at := {}
 	for e: Effect in u.timed:
-		if only != null and e not in only:
+		if (only != null and e not in only) or e.stat == &"primed":  # a primed status is a chip on the card (_primed_chips)
 			continue
 		var a: Unit.Applied = u.timed[e]
 		var key: Variant = a.skill if a.skill else e.label()

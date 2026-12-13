@@ -182,3 +182,14 @@ func test_strategy_picker_says_what() -> void:
 	var texts: Array = panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	ok(not options.is_empty() and options.all(func(o: Strategy) -> bool: return o.text in texts), "every option's text is on screen (%d options)" % options.size())
 	h.free()
+
+
+# A primed status (a Chant's) is a chip with its tags on its own side's card, not a two-letter status icon.
+func test_primed_chip() -> void:
+	var h := await hud(v(1))
+	v(1).prime([&"warlock"] as Array[StringName], 1)
+	var info: Dictionary = h._info(v(1))
+	var texts: Array = info.chips.map(func(c: Array) -> String: return c[0])
+	ok(texts.any(func(t: String) -> bool: return t.begins_with("Primed") and t.ends_with("Warlock")), "a chip names what it is primed for (%s)" % [texts])
+	ok(info.effects.is_empty() or not info.effects.any(func(e: Array) -> bool: return "Primed" in e[2]), "and it is not also an icon")
+	h.free()
