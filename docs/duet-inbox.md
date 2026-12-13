@@ -19,5 +19,6 @@ Problems and tasks handed to Claude Duet for round-the-clock consideration. The 
 - F271 "Primed ??" name and whether the placeholder `WolfAlpha-ai.png` and `WolfPup-ai.png` read well enough until real art.
 
 ## Open design problems
+- F272 concede or flee when hopeless (?737): a side whose every member reads the fight as lost (outnumbered, no kill in reach for N rounds) would flee or yield, ending kiting fights early; it changes win conditions and loot. Not built (w53). Twin: an Auto party that stops chasing out-of-reach opportunists.
 - F244 long camp fights: with the Olent camp acting in the astral_envoy fight, camp seeds take 23 to 114 turns (6 to 28 rounds of 4 sides). Options: (a) accept as the AI's pace; (b) shrink the camp or its aggression, parametized in the scene; (c) a turn or round cap that ends the fight in a draw or a retreat; (d) have the camp side retire when it has lost a fraction of its units. Needs a sim sweep, then a call.
 - F219 Heel, Sic ?? and Stay ?? (?650): what Heel should do (built as "ranger companions return to side", answering what comes within 3), and what the other two orders do and are called. Options: Heel = follow and guard the keeper; Sic = focus the keeper's marked foe; Stay = hold post and counter only.

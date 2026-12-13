@@ -1868,3 +1868,7 @@ Answer: ____
 **F271. Primed status and wolf sprites (wave 52, see ?729, ?732).** Is "Primed ??" the right name for the boost a waiting skill (Chant) stores, and do the placeholder `WolfAlpha-ai.png` and `WolfPup-ai.png` read well enough to keep until real art arrives?
 Ref: `docs/plans/w52-compose.md`.
 Answer: ____
+
+**F272. Concede or flee when hopeless (wave 53, see ?737).** When a side's every member reads the fight as lost (outnumbered, no kill in reach for some rounds), should it break and flee the map or yield, ending the battle early? It changes win conditions and loot. Also, should an Auto party stop chasing out-of-reach opportunists and let the turn clock end?
+Ref: `docs/plans/w50-battle-flow.md` (round 3).
+Answer: ____
