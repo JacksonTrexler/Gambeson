@@ -1393,7 +1393,7 @@ func end_turn() -> void:
 # No unit of the player's side can take an order now (all tapped, out of caps, held...) or do anything with the AP it has left (nothing on its
 # bar it can pay for, no step it can walk): nothing is left to click but End turn.
 func nothing_to_order() -> bool:
-	return my_turn() and not battle.interrupter and battle.members(command.faction()).all(func(u: Unit) -> bool: return not could_spend(u))
+	return my_turn() and not battle.interrupter and (not battle.can_act(command.faction()) or battle.members(command.faction()).all(func(u: Unit) -> bool: return not could_spend(u)))
 
 
 # Whether u takes an order and has something to spend its AP on: a skill it can pay for, or a step it can walk (a walk that would reach a tile).
@@ -4873,6 +4873,8 @@ func _say(text: String) -> void:
 # (another side, none of whose units is in the player's view); with Fast enemy turns, no band at all then (0).
 func _band_secs(f: Faction) -> float:
 	var t := HudTuning.current()
+	if f != command.faction() and not battle.can_act(f):
+		return 0.0  # another side that cannot act (Battle.can_act(): all stopped or asleep) has nothing to show, seen or not
 	if _side_seen(f):
 		return t.transition
 	return 0.0 if fast_enemy else minf(t.quiet_transition, t.transition)  # Fast enemy turns: no band at all for a side nothing of which shows

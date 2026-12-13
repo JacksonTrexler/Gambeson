@@ -1218,6 +1218,12 @@ func members(side: Variant) -> Array[Unit]:
 	return out
 
 
+# Whether a side could do anything this turn: a member that is not stopped or asleep and has AP left or a channel to hold. The HUD
+# skips the band of a side that cannot and auto-ends the player's turn on the same rule.
+func can_act(side: Variant) -> bool:
+	return members(side).any(func(u: Unit) -> bool: return not (u.stopped() or u.asleep()) and (u.ap_left() > 0.001 or u.channel != null))
+
+
 # Coin flips for a still-tied group (a shuffle when more than two).
 func _flip(g: Array) -> Array:
 	g = g.duplicate()

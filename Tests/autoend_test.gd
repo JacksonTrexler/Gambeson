@@ -67,6 +67,8 @@ func test_unspendable_ap_is_done() -> void:
 func test_fast_enemy_unseen() -> void:
 	var t := HudTuning.current()
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()  # a side that has AP to act with (its turn would have refilled it: can_act)
 	var h := await hud(v(1))
 	ok(h._band_secs(nemes) == t.transition and h._side_seen(nemes), "in view: the band as ever")
 	h.fast_enemy = true
@@ -78,6 +80,24 @@ func test_fast_enemy_unseen() -> void:
 	ok(h._band_secs(nemes) == 0.0, "Fast enemy turns: no band for it")
 	h.fast_enemy = false
 	ok(h._band_secs(nemes) == minf(t.quiet_transition, t.transition), "off: the shorter band, as ever")
+	h.free()
+
+
+# Battle.can_act(side): a member neither stopped nor asleep with AP or a channel. The HUD skips another side's band, and ends the player's turn, on it.
+func test_can_act() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()
+	var h := await hud(v(1))
+	ok(b.can_act(lancin) and b.can_act(nemes), "both sides can act")
+	for u in b.members(nemes):
+		u.afflict(effect("sleep", 1), 9)
+	ok(not b.can_act(nemes), "all asleep: it cannot")
+	ok(h._band_secs(nemes) == 0.0, "its band is skipped, in view or not")
+	ok(h._band_secs(lancin) == HudTuning.current().transition, "the player's own band is not")
+	for u in b.members(lancin):
+		u.afflict(effect("sleep", 1), 9)
+	ok(not b.can_act(lancin) and h.nothing_to_order(), "the player's side asleep: nothing to order")
 	h.free()
 
 
