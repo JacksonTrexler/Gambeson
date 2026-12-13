@@ -142,3 +142,24 @@ func test_ai_reads() -> void:
 	stage(lancin, {u: Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	AI.act(b, u)
 	ok(u.pack == [book], "a foe beside it: it fights, the book unread")
+
+
+# F75: what an NPC carries (Unit.pack: a book, spare armor) survives to_dict() through JSON and back; a save with no `pack` leaves the unit's own;
+# F74: the Dean carries a book in his scene.
+func test_pack_round_trip() -> void:
+	var book: Item = load("res://Items/life_by_the_gavel.tres")
+	var plate: Item = load("res://Items/plate.tres")
+	var u := reader(0, 0)
+	u.pack.assign([book, plate])
+	var d: Dictionary = JSON.parse_string(JSON.stringify(u.to_dict()))
+	var back := Battle.from_role(lancin, load("res://Roles/adventurer.tres"), "back")
+	back.from_dict(d)
+	ok(back.pack == [book, plate], "a book and armor in the pack come back (%s)" % [back.pack.map(func(it: Item) -> String: return it.name)])
+	var keeps := Battle.from_role(lancin, load("res://Roles/adventurer.tres"), "keeps")
+	keeps.pack.assign([book])
+	d.erase("pack")
+	keeps.from_dict(d)
+	ok(keeps.pack == [book], "no pack key: it keeps its own")
+	var dean: Unit = (load("res://Scenes/dean.tscn") as PackedScene).instantiate()
+	ok(dean.pack.size() == 1 and dean.pack[0].readable(), "the Dean carries a book")
+	dean.free()

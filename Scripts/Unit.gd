@@ -4315,7 +4315,7 @@ func to_dict() -> Dictionary:
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
-		outfit = worn, lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
 
 
 # Back from to_dict() onto a unit made from its class (Battle.from_role()), before it's in the tree. A missing key keeps
@@ -4351,6 +4351,9 @@ func from_dict(d: Dictionary) -> void:
 		var it := Save.item_in(worn[slot])
 		if it and (it.slot == slot or (it.slot == "armor" and slot.begins_with(PLATE))):
 			set(slot, it)
+	var carried: Variant = d.get("pack")  # what it carries (a book, spare armor), kept for an NPC that joined too; no key: its own scene's
+	if carried is Array:
+		pack.assign(carried.map(Save.item_in).filter(func(it: Item) -> bool: return it != null))
 	var lp: Variant = d.get("lapses", {})
 	lapses_in(lp if lp is Dictionary else {})
 	var bar: Variant = d.get("bar", [])

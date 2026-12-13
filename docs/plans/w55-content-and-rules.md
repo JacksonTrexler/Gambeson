@@ -7,8 +7,10 @@ Baseline: 15125 checks, 0 failed (1358 tests) (the run caught my new test: 15128
 - 2: `item.py --mystery "LEVEL:text"` added (Mystery sub-resources); tres.literal quotes `per_mod` as StringName and `attack_stats` as a list (the tool wrote strings). 4 items, AI names `??`: Vesper Blade ?? (enchanted weapon, 2 mysteries, alabaster), Pilgrim's Mail ?? (honed armor, 1, alabaster), Warded Signet ?? (enchanted ring, 2, astral_princess), Unmarked Relic ?? (epic trinket, the unidentified relic: 3 mysteries L1-3, no effects, icor). Mystery texts are flavour only (no rule claims). Display: Item.describe already lists "??? (level N)" so no card item for U.
 - 2 (loot): Warded Signet ?? went to alabaster, not astral_princess: items_test.test_loot sums that table's shares to 100 +-1 and a 9th entry rounds to 102.
 - 3: tagged `bond` (hand edit of tags, skill.py has no tag edit): Pet, Heel, Stay (Tamer commands), Wildcaller (Ranger passive); Sic left (an attack order). Friendship Disc (rare, already bond) and Heavy Duty Grooming Kit were in no loot table: both now in alabaster w1 (rarity pull makes the rare one rare). Card display of Bond rank: backlog for U.
+- 4: the Dean (named halfling, meadows) carries Life by the Gavel (a book: compliant, Ramut), hand-edited `pack` line in Scenes/dean.tscn (unit.py has no pack option; bulwarker/scrapper were hand-set the same way). to_dict writes `pack` via Save.item_out, from_dict restores it only if the key is there (an old save keeps the scene's). Test books_test.test_pack_round_trip (mutation: dropping `pack` from to_dict fails it).
 
 ## Done
+- [x] 4 NPC book + pack save
 - [x] 3 Bond
 - [x] 2 mysteries items
 - [x] 1 prep uses per unit (test_uses_per_unit)
