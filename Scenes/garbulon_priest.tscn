@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="2_nemes"]
+[ext_resource type="Resource" path="res://Roles/cleric.tres" id="3_cleric"]
+[ext_resource type="Texture2D" path="res://Units/GarbulonPriest.png" id="4_garbulonpriest"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/dread.tres" id="8_dread"]
+[ext_resource type="Resource" path="res://Skills/torment.tres" id="9_torment"]
+[ext_resource type="Resource" path="res://Skills/catharsis.tres" id="10_catharsis"]
+[ext_resource type="Resource" path="res://Skills/doom.tres" id="11_doom"]
+
+[sub_resource type="Resource" id="Bio_garbulon_priest"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Caster"
+adjectives = Array[String](["Imposing"])
+text = "A priest of Garbulon, god of illusion, dark and pain: stirs its own unease on purpose (Dread) and fights the harder for it (Torment), steadied by a panic attack's rest (Catharsis)."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_dread"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_dread")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_torment"]
+script = ExtResource("7_slot")
+skill = ExtResource("9_torment")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_catharsis"]
+script = ExtResource("7_slot")
+skill = ExtResource("10_catharsis")
+rank = 2
+
+[sub_resource type="Resource" id="Slot_doom"]
+script = ExtResource("7_slot")
+skill = ExtResource("11_doom")
+rank = 2
+
+[node name="Garbulon Priest" instance=ExtResource("1_unit")]
+nick = "Garbulon Priest ??"
+faction = ExtResource("2_nemes")
+role = ExtResource("3_cleric")
+level = 11
+look = ExtResource("4_garbulonpriest")
+tags = Array[StringName]([&"evil"])
+bio = SubResource("Bio_garbulon_priest")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike"), SubResource("Slot_dread"), SubResource("Slot_torment"), SubResource("Slot_catharsis"), SubResource("Slot_doom")])
+max_hp = 60
+max_energy = 40
+strength = 9
+dexterity = 10
+constitution = 14
+intelligence = 12
+wisdom = 17
+charisma = 15

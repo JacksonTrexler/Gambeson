@@ -19,6 +19,9 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 
 5. F268: Battle.PLANES [astral, void]; Battle.portitis(u) tags a living unit with either (has_tag: role/faction tags too, so every Olent) `planar` before the save; called from Incursion.arrive and Meadows._arrived (squads exploding mid-fight), not ArmyCamp (battle-start camps) or the plane's own demons. Test incursion_test.test_phases (+1 check; mutation: call removed -> fails).
 
+6. F260: Scenes/garbulon_priest.tscn via Util/unit.py ("Garbulon Priest ??", cleric, Nemes, level 11, brave, tags evil, skills strike 2, dread 2, torment 3, catharsis 2, doom 2; placeholder sprite Units/GarbulonPriest.png #7a4a8c). The AI plan for Dread already exists (w48: Valuation price of unease via Torment, AI._radiate, no new branch); verified by dread_test.test_garbulon_priest_plans_dread (mutation: Torment rank 0 -> fails). Placement: Army.scenes() scans Scenes/*.tscn, so the priest joins Bedlam's, Arena's and armies' Nemes pools by faction (as a report: not tagged general) with no scene edit.
+7. Tests/sims/flow_watch.gd (+ .uid): baseline in docs/plans/w50-battle-flow.md Round 4. Deterministic per seed.
+
 ## Calls (F234)
 - Reading: the status quo was a flat 1-tile dread (the composed tile's `detrimental`) for EVERY reader, even the caster's side that sees through it. Now what a walker avoids follows what still bites it: "allies who know" (immune) cross it free, unmasked ones avoid it at half the damage, fooled at all of it. Card said "allies avoid"; the card's own reading kept for unmasked/fooled, immune no longer detour. known_share 0.5 a guess (knob).
 
@@ -26,4 +29,8 @@ Start: `14851 checks, 0 failed (1350 tests)`. Questions from ?740 (the floater n
 - F239: only the AI half built. The HUD's Energy bar loss band is HUD.gd (track U): foresee().taken {lo,hi} is the data; backlog line added. The AI's "band" = the middle of lo..hi.
 
 ## Next
-6 F260, 7 flow_watch sim.
+full suite, tool checks, launch log, report.
+
+## More calls
+- Garbulon Priest on Nemes (the foe side of the museum tests and Bedlam's third party), not a new faction: no faction row for one unit; `evil` as the card asks.
+- Not `general`-tagged: it fills reports in Bedlam's Nemes party, never leads one, so the marshal still leads.

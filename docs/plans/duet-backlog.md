@@ -62,7 +62,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-flow-and-compose] Scripts/AI.gd `_opportunist`: kiting opportunists still make a fight run 9-10 rounds; a "concede / foe flees when hopeless" rule (question) - gain: shorter fights - size: M
 - [x] (w54) [w53-flow-and-compose] Scripts/Battle.gd: `units_in(cell, r, pred)` for the ~20 inline "units within r tiles" loops (mind units.values() order) - gain: one range rule - size: M
 - [w53-flow-and-compose] Units/Wolf*.png: poses are shifted-pixel variants of one drawing; real quadruped parts and an attack lunge - gain: art - size: M
-- [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
+- [x] (w54) [w53-flow-and-compose] Tests/sims: a scratch watcher (log per act, idle and kite counts) would make flow audits repeatable; the one used lives outside the repo - gain: tooling - size: S
 
 ## w53-defaults (from the follow-up.md defaults pass, 2026-12-12)
 - [w53-defaults] Scripts/Unit.gd `_fx_bar`: F25 replace the single bar hash with a last-2-hashes window (tiny LRU) and one test that feeds it a changing bar - gain: fewer held-effect cache drops while the hotbar fills - size: S
@@ -77,7 +77,7 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-defaults] Scripts/AI.gd, Battle.gd: F233 per-job snapshot so whole leader plans can run in parallel (the thread spike was 3.5x slower) - gain: AI turn time under the 200 ms budget; also the F213 Olent Brute `_retreat` 4.9 s turn - size: L
 - [x] (w54) [w53-defaults] Scripts/AI.gd: F234 allies avoid a known illusion tile in pathing - gain: sensible AI - size: S
 - [x] (w54) [w53-defaults] Scripts/AI.gd, Social.gd: F238 scale craven_hp and the fear reach with unease; F239 reserve-aware AI strike scoring and an Energy loss band - gain: AI fidelity - size: M
-- [w53-defaults] Scenes, Scripts/AI.gd: F260 a Garbulon priest unit (name ??) and an AI plan for Dread - gain: Garbulon in play - size: M
+- [x] (w54) [w53-defaults] Scenes, Scripts/AI.gd: F260 a Garbulon priest unit (name ??) and an AI plan for Dread - gain: Garbulon in play - size: M
 - [w53-defaults] Util/nightly.py: F261 a step that sweeps skill scaling by rank and investment and proposes knob changes in `summary.md` (report only) - gain: automatic tuning leads - size: M
 - [w53-defaults] Items, UnitCard: F264 author a few items with `mysteries` and show "???" for unknown ones - gain: Identify has something to do - size: M
 - [w53-defaults] Scripts/HUD.gd: F267 apply the streamline lean readings (drop the "SKILLS" header, the turn bullet, placeholder abbreviations, the repeated unit name in the moving-through note) - gain: less redundant text - size: S
@@ -92,3 +92,8 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 ## w54-ai-and-rules
 - [w54-ai-and-rules] Scripts/HUD.gd: F239 the Energy bar's loss band from Battle.foresee().taken {lo, hi} (data exists; the AI half is built) - gain: shows what a siphon takes - size: S
+- [w54-ai-and-rules] Scripts/Battle.gd, AI.gd, Behaviours/pack_hunt.gd, Scripts/Perception.gd: the range loops with a per-unit radius or an or-clause (lure_cost, evaluators, _link, trap blast, brood aura, pack followers, AI _reads/_scan) stay inline; a `units_in` that takes a radius Callable would take them - gain: one range rule - size: M
+- [w54-ai-and-rules] Scripts/Battle.gd `_share`: reads `$Units.get_children()` (riders too) while every other loop reads `units`; decide whether XP shares reach a stack's riders (units_in riders) - gain: one pool - size: S
+- [w54-ai-and-rules] Units/GarbulonPriest.png: placeholder colour sprite, no poses - gain: art - size: S
+- [w54-ai-and-rules] Scripts/AI.gd `_radiate`: only a foe in sight triggers Dread; a priest could stir unease while it waits for a foe to come (a calm turn) - gain: the priest looks prepared - size: S
+- [w54-ai-and-rules] Scripts/Mirage.gd: Illusion Damage is recoverable, so the AI weighs a fooled walker's illusory damage as full HP; a smaller worth per point of Illusion Damage (a knob) - gain: bolder crossings - size: S
