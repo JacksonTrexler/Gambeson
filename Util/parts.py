@@ -62,6 +62,34 @@ def value(c):
     return colorsys.rgb_to_hsv(*[v / 255 for v in c[:3]])[2]
 
 
+SEAM_ROWS, SEAM_COLS = ("knee", "y"), ("xl", "xr")  # sidecar seam keys: a row index (y) or a column index (x) on the part's canvas
+
+
+def at_diagonal(opaque, at, column=False):
+    """True if a seam line at row (or column) `at` sits on a diagonal edge: a run's end steps the same 1 px per row
+    on both sides of the line, so repeating the line would bend it. Rows and columns are the same test, transposed."""
+    pts = {(y, x) if column else (x, y) for x, y in opaque}  # (along, across): `across` is the line index being repeated
+
+    def ends(r):
+        merged = []
+        for a in sorted(a for a, b in pts if b == r):
+            if merged and a == merged[-1][1] + 1:
+                merged[-1][1] = a
+            else:
+                merged.append([a, a])
+        return merged
+
+    above, here, below = ends(at - 1), ends(at), ends(at + 1)
+    if not (len(above) == len(here) == len(below)):
+        return False
+    for i in range(len(here)):
+        for edge in (0, 1):
+            d1, d2 = here[i][edge] - above[i][edge], below[i][edge] - here[i][edge]
+            if d1 == d2 and abs(d1) == 1:
+                return True
+    return False
+
+
 # ---- the body table ----
 def cmd_rig(a):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -466,6 +494,10 @@ def check_part(png, rep, spec, bodies, wc, colours):
             rep.err(who, "an arm needs its hand point for the down pose")
     if slot in ("leg_l", "leg_r") and "knee" not in side.get("seams", {}):
         rep.err(who, "a leg needs its knee seam (lift removes rows there)")
+    for k, at in side.get("seams", {}).items():
+        if k in SEAM_ROWS or k in SEAM_COLS:
+            if at_diagonal(opaque, at, k in SEAM_COLS):
+                rep.err(who, "seam %s %d cuts through a diagonal edge (repeating it makes a kink): move the seam to a straight run" % (k, at))
     if slot == "helmet" and side.get("covers") not in ("none", "hair", "full"):
         rep.err(who, "a helmet says what it covers: none, hair or full")
 
