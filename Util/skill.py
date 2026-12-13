@@ -8,6 +8,7 @@
       [--set rolls=false] [--passive] [--lent] [--test] [--no-import] [--dry-run]
   python3 Util/skill.py new alluring --trait --tags siren ...  # a trait: always on, no hotbar slot (Unit.equipped()); declared, never inferred
   python3 Util/skill.py trait starsap [--off]   # declare an existing passive a trait (or take the declaration off)
+  python3 Util/skill.py tag pet +bond -nature [--dry-run]   # edit a skill's tags (+t adds, -t takes off, a bare t adds), then check (an unknown tag is flagged: it must be one the rules read)
   python3 Util/skill.py check       # cheap, plain text: run before every commit (Tests/skills_test.gd runs it too)
   python3 Util/skill.py drift       # information: hand-set AP / cost against the cost calculator's (Scripts/Pricing.gd)
   python3 Util/skill.py modifiers   # information: skills no modifier fits, and why - to parameterize (Scripts/Modifiers.gd)
@@ -799,6 +800,28 @@ def set_trait(a):
     return 0 if a.dry_run else check()
 
 
+def set_tags(sid, changes, dry=False):
+    """Add (+tag, or a bare tag) and take off (-tag) tags on skill `sid`: the one place a skill's tags line is edited, then `check` (an unknown tag, a trait that isn't a passive...)."""
+    p = "Skills/%s.tres" % sid
+    os.path.exists(os.path.join(ROOT, p)) or die("no %s" % p)
+    changes or die("tag %s: nothing to do: give +tag to add or -tag to take off" % sid)
+    text = read(p)
+    m = re.search(r"^tags = Array\[StringName\]\(\[(.*)\]\)$", text, re.M) or die("%s: no tags line to edit" % p)
+    tags = re.findall(r'&"(\w+)"', m.group(1))
+    was = list(tags)
+    for c in changes:
+        t = c.lstrip("+-")
+        re.fullmatch(r"[a-z][a-z0-9_]*", t) or die('tag "%s": a tag is lower-case words joined by _' % c)
+        if c.startswith("-"):
+            t in tags or die("%s has no tag %s (it has: %s)" % (sid, t, ", ".join(tags)))
+            tags = [x for x in tags if x != t]
+        elif t not in tags:
+            tags.append(t)
+    write(p, text[:m.start()] + "tags = Array[StringName]([%s])" % ", ".join('&"%s"' % t for t in tags) + text[m.end():], dry)
+    print("%s: tags %s -> %s" % (sid, ", ".join(was) or "none", ", ".join(tags) or "none"))
+    return 0 if dry else check()
+
+
 def cost(a):
     set_cost(a.id, a.profile, a.ap, a.points, a.dry_run)
     if not a.dry_run:
@@ -830,6 +853,10 @@ def report(mode, *args):  # Util/terms.gd, headless: reads the skills as the gam
 
 
 def main():
+    if sys.argv[1:2] == ["tag"]:  # -tag looks like an option to argparse: read the words by hand
+        rest = [x for x in sys.argv[2:] if x != "--dry-run"]
+        len(rest) >= 2 or die("usage: skill.py tag <id> +tag -tag ... [--dry-run]")
+        sys.exit(set_tags(rest[0], rest[1:], "--dry-run" in sys.argv))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", help="write a skill and wire it in")
@@ -870,6 +897,7 @@ def main():
     tr.add_argument("id")
     tr.add_argument("--off", action="store_true", help="take the declaration off: it is slotted again")
     tr.add_argument("--dry-run", action="store_true")
+    sub.add_parser("tag", help="edit a skill's tags: tag <id> +tag -tag [--dry-run] (then check)")
     sub.add_parser("check", help="catch the wiring pitfalls")
     ce = sub.add_parser("ceiling", help="raise the Skill.gd field creep alarm (FLAG_CEILING) to the current count, with a note")
     ce.add_argument("note", help="the field and why it removes duplication or enables a shared system")
