@@ -22,6 +22,7 @@ const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim
 const CARD_KEY := Color(0.62, 0.65, 0.72, 0.55)  # the card's key: muted, bottom left, uncircled (the user, 2026-12-08)
 const NAME_FS := Ui.SIZE_BODY  # a row's name size: shrunk a step to fit its room (never under Ui.SIZE_SMALL); a name too wide even then scrolls (MarqueeLabel)
+const CARD_NAME_FS := 5  # a card's name (the skills bar along the bottom): under the scale's floor; at 6 it meets the key and rank in the card's corners (backlog: lay the card out for 6)
 const ROW := 11.0  # a slot's height (the left card fits HP to MV, the hexagon and six of them in a column without a scroll); one that spans several is drawn as one tall button
 
 var index := 0
@@ -380,7 +381,7 @@ func _draw_card() -> void:
 		Skill.draw_icon(self, tex, Rect2((size.x - side) / 2.0, top, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
 		top += side + 1.0
 	var shown := label if label else skill.name
-	var name_fs := Ui.SIZE_SMALL
+	var name_fs := CARD_NAME_FS
 	var room := size.x - 3.0
 	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
 	var tall := font.get_height(name_fs)

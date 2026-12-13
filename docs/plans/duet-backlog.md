@@ -19,3 +19,13 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w50-ui-audit] Scripts/HUD.gd, Scripts/SkillTree.gd, Scenes/UI/hud.tscn: no controller actions or focus order, the board is mouse/hotkey only - gain: controller play, Steam Deck - size: L
 - [w50-ui-audit] Scripts/HUD.gd tooltips (28 sites): facts that live only in hover tips - gain: streamline rule, touch screens - size: M
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
+
+## w51-hud-flow
+- [w51-hud-flow] Scripts/HUD.gd: auto-end counts AP-tapped units only; a unit with AP it cannot spend keeps the turn open - gain: auto-end fires in more turns - size: S
+- [w51-hud-flow] Scripts/UnitCard.gd, Scenes/UI/hud.tscn: the subtitle ("Lv 8 Human Adventurer") is 66 px in 54 and still scrolls; split the level into a chip or give the Names column the width - gain: nothing clipped at rest - size: S
+- [w51-hud-flow] Scripts/SkillSlot.gd, TickCounter.gd: the bottom card's name (5) and the badge count (5) are under the Ui.SIZE_SMALL floor - gain: legibility at 720p - size: M
+- [w51-hud-flow] Scenes/UI/hud.tscn: literal font sizes 14, 16, 6 as theme_override - gain: one size scale - size: S
+- [w51-hud-flow] Scripts/HUD.gd: the left card on a six-slot leader fits with 3 px to spare; lay the card out in the space it has (a pane that scrolls whole rows, not clips a hexagon) - gain: robust at any unit - size: M
+- [w51-hud-flow] Tests/sims/busy_fight.gd: mirrors the turn timing as a const; read HudTuning - gain: no drift - size: S
+- [w51-hud-flow] Scripts/HUD.gd: Fast enemy turns could also skip the Initiative intro and the band for unseen sides entirely - gain: fastest enemy phase - size: S
+
