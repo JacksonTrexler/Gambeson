@@ -3756,12 +3756,13 @@ func _refresh_buttons() -> void:
 	var u := selected
 	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
 	hold_button.disabled = not can_hold
-	hold_button.tooltip_text = HOLD_TIP if can_hold else _why_no_hold(u)  # a greyed button says why
+	var why := _why_idle(u)  # a greyed Hold or Invite says why on the hint line while its unit is selected (w53), else on hover
+	hold_button.tooltip_text = HOLD_TIP if can_hold else ("" if why != "" else _why_no_hold(u))
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
 	party_button.tooltip_text = "Let %s go from your party (P)" % _name(u) if member else \
-			"Invite the selected ally to your party (P)\n%s" % (_why_no_join(u) if u else "Select an ally first")
+			"Invite the selected ally to your party (P)\n%s" % ("" if why != "" else (_why_no_join(u) if u else "Select an ally first"))
 	hint.text = _note if _note else _hint()
 	hint.visible = hint.text != ""
 	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
@@ -3795,6 +3796,9 @@ func _hint() -> String:
 	if battle.turn != command.faction():
 		return "Waiting for %s." % battle.turn.name
 	var u := selected
+	var why := _why_idle(u)
+	if why != "" and not picking():
+		return why
 	if picking() and _orders(u):
 		var n := picks_of(u, armed)
 		return "%s: %s (click %s, its key again casts)" % [armed.name,
@@ -4724,6 +4728,16 @@ func _why_no_hold(u: Unit) -> String:
 	if u in command.ordered:
 		return "%s has already been given an order" % _name(u)
 	return "%s can't take orders now" % _name(u)
+
+
+# What greys Hold (a party member) or Invite (an ally outside it) for the selected unit on the player's turn, in words for the hint line; "" for
+# anything else (a foe, the leader, a unit Hold and Invite both fit). The leader's and no-one's reasons stay on the tooltip: said on every select they are noise.
+func _why_idle(u: Unit) -> String:
+	if u == null or u == command.leader or not u.is_alive() or not my_turn() or not _reads_as_ally(u):
+		return ""
+	if u in command.party:
+		return "" if _orders(u) and u not in command.ordered else _why_no_hold(u)
+	return "" if command.can_join(u) else _why_no_join(u)
 
 
 func _why_no_join(u: Unit) -> String:
