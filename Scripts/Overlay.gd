@@ -820,7 +820,7 @@ func float_emote(u: Unit, word: String) -> void:
 	var look := Emotes.look(word)
 	var l := _float(u, look["symbol"], look["col"])
 	l.set_meta(&"emote", word)
-	l.add_theme_font_size_override(&"font_size", 12)
+	l.add_theme_font_size_override(&"font_size", Ui.SIZE_LARGE)
 	l.pivot_offset = l.size / 2.0
 	l.rotation_degrees = look["turn"]
 	var tw := _paced(l)
@@ -972,7 +972,7 @@ func _float(u: Unit, text: String, col: Color) -> Label:
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override(&"font_size", 8)
+	l.add_theme_font_size_override(&"font_size", Ui.SIZE_TITLE)
 	l.add_theme_color_override(&"font_color", col)
 	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override(&"outline_size", 3)

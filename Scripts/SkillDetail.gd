@@ -149,7 +149,7 @@ func _fill_spec(s: Skill, u: Unit = null, r := 1) -> void:
 		l.fit_content = true
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.scroll_active = false
-		l.add_theme_font_size_override(&"normal_font_size", 6)
+		l.add_theme_font_size_override(&"normal_font_size", Ui.SIZE_SMALL)
 		l.text = Glossary.rich(Skill.spec_part(part))
 		l.meta_clicked.connect(_term)
 		var chip := PanelContainer.new()

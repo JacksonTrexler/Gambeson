@@ -27,7 +27,7 @@ var radius := 3.6:
 		custom_minimum_size = Vector2.ONE * radius * 2.0
 		size = custom_minimum_size
 		queue_redraw()
-var font_size := 5
+var font_size := Ui.SIZE_SMALL
 var font: Font  # null: the theme's, else the default
 
 var _value := 0

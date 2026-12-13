@@ -34,7 +34,7 @@ func test_auto_end() -> void:
 	ok(h._ending == 0, "the setting off: nothing starts")
 	h.auto_end = true
 	h._check_auto_end()
-	ok(h._ending != 0 and "Ending turn" in h._hint(), "the countdown shows")
+	ok(h._ending != 0 and "Ending" in h._hint(), "the countdown shows")
 	var key := InputEventKey.new()
 	key.keycode = KEY_A
 	key.pressed = true

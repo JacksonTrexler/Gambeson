@@ -218,7 +218,7 @@ func _ready() -> void:
 	clock_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_label.position.y = 2
-	clock_label.add_theme_font_size_override(&"font_size", 10)
+	clock_label.add_theme_font_size_override(&"font_size", Ui.SIZE_HEADING)
 	clock_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
 	clock_label.add_theme_constant_override(&"outline_size", 3)
 	clock_label.tooltip_text = "Time left this turn: your wisdom plus half your intelligence, in seconds"
@@ -450,6 +450,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	%Scrim.visible = _windowed()
 	_tick_clock(delta)
 	tick_confirm(delta)
 	tick_press(delta)
@@ -1035,6 +1036,11 @@ func toggle_skills() -> void:
 		if selected:
 			_open_skills()
 	_update_tip()
+
+
+# A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
+func _windowed() -> bool:
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible
 
 
 func _panel_open() -> bool:
@@ -3751,9 +3757,9 @@ func _hint() -> String:
 	if not command.leader.is_alive():
 		return "Your leader has fallen; your allies fight on."
 	if %Initiative.visible:
-		return "Rolling for initiative... (any key skips)"
+		return "Initiative: any key skips"
 	if _ending != 0:
-		return "Ending turn... (any key cancels)"
+		return "Ending: any key cancels"
 	if busy:
 		return "%s acting..." % ("Your allies are" if battle.turn == command.faction() else battle.turn.name + " is")
 	if battle.turn != command.faction():
@@ -4926,7 +4932,7 @@ func _show_initiative() -> void:
 			var die := Label.new()
 			die.text = "?"
 			die.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			die.add_theme_font_size_override(&"font_size", 8)
+			die.add_theme_font_size_override(&"font_size", Ui.SIZE_TITLE)
 			chip.add_child(die)
 			chips.add_child(chip)
 			dice.append(die)

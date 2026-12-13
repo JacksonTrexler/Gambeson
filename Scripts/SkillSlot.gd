@@ -21,7 +21,7 @@ const MUTED_GOLD := Color("#a8996a")
 const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim
 const CARD_KEY := Color(0.62, 0.65, 0.72, 0.55)  # the card's key: muted, bottom left, uncircled (the user, 2026-12-08)
-const NAME_FS := 7  # a row's name size: a name too wide for its room scrolls (MarqueeLabel) rather than shrinking
+const NAME_FS := Ui.SIZE_BODY  # a row's name size: shrunk a step to fit its room (never under Ui.SIZE_SMALL); a name too wide even then scrolls (MarqueeLabel)
 const ROW := 11.0  # a slot's height (the left card fits HP to MV, the hexagon and six of them in a column without a scroll); one that spans several is drawn as one tall button
 
 var index := 0
@@ -286,7 +286,9 @@ func _draw() -> void:
 		Skill.draw_icon(self, tex, Rect2(15, top + 2, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
 		left += side + 1.0
 	var shown := label if label else skill.name
-	var name_fs := NAME_FS  # never shrunk to fit (the user, w36: long names marquee rather than shrink)
+	var name_fs := NAME_FS  # shrunk to the scale's smallest to fit (w51); one cut even then scrolls (MarqueeLabel), cut on the right at rest
+	while name_fs > Ui.SIZE_SMALL and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > right - left + 0.5:
+		name_fs -= 1
 	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
 	if font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > right - left + 0.5:  # cut: it scrolls
 		var tall := font.get_height(name_fs)
@@ -378,7 +380,7 @@ func _draw_card() -> void:
 		Skill.draw_icon(self, tex, Rect2((size.x - side) / 2.0, top, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
 		top += side + 1.0
 	var shown := label if label else skill.name
-	var name_fs := 5
+	var name_fs := Ui.SIZE_SMALL
 	var room := size.x - 3.0
 	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
 	var tall := font.get_height(name_fs)

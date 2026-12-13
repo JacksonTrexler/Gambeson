@@ -16,6 +16,15 @@ const INK := Color("#1d1a12")  # dark text on a gold or light ground
 const BACKDROP := Color(0.12, 0.13, 0.16)  # the menu screens' ground
 const PANEL := Color(0.075, 0.082, 0.106)  # a panel's fill (the theme's Panel)
 
+# The font size scale, in design pixels (480x270, x2 at 720p: nothing under SMALL reads). The theme's sizes are these (Chip, Muted and Small SMALL, the
+# default BODY, Title TITLE, Display DISPLAY); a size a node must set itself (a label in the world, a number on a card) takes one of them, never a bare literal.
+const SIZE_SMALL := 6
+const SIZE_BODY := 7
+const SIZE_TITLE := 8
+const SIZE_HEADING := 10
+const SIZE_LARGE := 12
+const SIZE_DISPLAY := 14
+
 
 # The shared Theme: a screen sets `theme = Ui.theme()` (a scene can instance Scenes/UI/theme.tres directly).
 static func theme() -> Theme:

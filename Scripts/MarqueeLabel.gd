@@ -14,7 +14,7 @@ extends Control
 			text = v
 			_t = 0.0
 			_changed()
-@export var font_size := 7:
+@export var font_size := Ui.SIZE_BODY:
 	set(v):
 		font_size = v
 		_changed()
@@ -23,7 +23,8 @@ extends Control
 		color = v
 		queue_redraw()
 @export var speed := 14.0  # window-independent: design pixels a second
-@export var pause := 1.2  # seconds it waits at either end
+@export var pause := 3.5  # seconds it waits at the start, the text's beginning showing, cut with an ellipsis (w51: a still frame never reads as clipped on the left)
+@export var end_pause := 0.4  # ...and at its end, the tail showing: short, since a cut-off start is how it should be read
 
 var font: Font  # null: the theme's
 var _t := 0.0  # seconds since it last started from the beginning
@@ -87,24 +88,37 @@ func _process(delta: float) -> void:
 
 # How far along a cycle the text has moved: `over` pixels to go (text width less room), `t` seconds in. Waits `pause` at the start,
 # runs over at `speed`, waits `pause`, runs back; then again. Zero when nothing overflows.
-static func offset(over: float, t: float, speed_: float, pause_: float) -> float:
+static func offset(over: float, t: float, speed_: float, pause_: float, end_pause_ := -1.0) -> float:
 	if over <= 0.0 or speed_ <= 0.0:
 		return 0.0
+	var end_ := pause_ if end_pause_ < 0.0 else end_pause_
 	var run := over / speed_
-	var c := fposmod(t, 2.0 * (pause_ + run))
+	var c := fposmod(t, pause_ + end_ + 2.0 * run)
 	if c < pause_:
 		return 0.0
 	c -= pause_
 	if c < run:
 		return c * speed_
 	c -= run
-	if c < pause_:
+	if c < end_:
 		return over
-	return over - (c - pause_) * speed_
+	return over - (c - end_) * speed_
 
 
 func _draw() -> void:
 	var f := _font()
 	var base := (size.y - f.get_height(font_size)) / 2.0 + f.get_ascent(font_size)
 	var over := text_width() - size.x
-	draw_string(f, Vector2(-offset(over, _t, speed, pause) if over > 0.5 else 0.0, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	var at := offset(over, _t, speed, pause, end_pause) if over > 0.5 else 0.0
+	if over > 0.5 and at <= 0.0:  # resting at the start: cut on the right, with an ellipsis, as a clipped label is
+		draw_string(f, Vector2(0.0, base), _fitted(f), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		return
+	draw_string(f, Vector2(-at, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+# The longest beginning of the text that fits with a "..." after it.
+func _fitted(f: Font) -> String:
+	var n := text.length()
+	while n > 1 and f.get_string_size(text.left(n).strip_edges(false, true) + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x:
+		n -= 1
+	return text.left(n).strip_edges(false, true) + "…"

@@ -31,7 +31,7 @@ func _ready() -> void:
 	face.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	face.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	face.add_theme_font_size_override(&"font_size", 12)
+	face.add_theme_font_size_override(&"font_size", Ui.SIZE_LARGE)
 	portrait.add_child(face)
 	trims = HFlowContainer.new()
 	trims.add_theme_constant_override(&"h_separation", 3)
@@ -181,13 +181,13 @@ func _effect(mark: Variant, color: Color, tip: String, roll: String) -> Control:
 	else:
 		var l := Label.new()
 		l.text = mark
-		l.add_theme_font_size_override(&"font_size", 5)
+		l.add_theme_font_size_override(&"font_size", Ui.SIZE_SMALL)
 		l.add_theme_color_override(&"font_color", color)
 		h.add_child(l)
 	if roll:
 		var n := Label.new()
 		n.text = roll
-		n.add_theme_font_size_override(&"font_size", 4)
+		n.add_theme_font_size_override(&"font_size", Ui.SIZE_SMALL)
 		n.add_theme_color_override(&"font_color", SkillSlot.GOLD)
 		n.size_flags_vertical = SIZE_SHRINK_BEGIN
 		h.add_child(n)
