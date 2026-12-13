@@ -17,7 +17,8 @@ Baseline: 15184 checks, 0 failed (1371 tests)
 - ?-calls: modifier = triggers (not LB+RB: their own actions fire on press); Hurry/Auto held semantics kept.
 
 ## Done
-F239, F227, F228, order layer, Help links (tests: hud_test siphon_band/bond_chips/chart_in_stash, pad_test order_layer/help_links; mutations checked).
-
-## Next
-Spellbook put in slot N (LB/RB mark a slot, A places), focus-walk sim, screenshots, suite, launch check, backlog.
+F239 band (Overlay.taken_bands, hurt.taken), F227 chips, F228 stash title + Read, pad order layer, Help links by pad, Spellbook put-in-slot (HUD._put, SkillSlot.marked; LB/RB pick, A places, B lets go), focus-walk test.
+Tests: hud_test.test_siphon_band, test_bond_chips, test_chart_in_stash; pad_test.test_order_layer, test_help_links, test_spellbook_slot (+ test_pad_buttons updated: a trigger steps on release, Auto battle label shows "(hold LT+B)"); focus_walk_test.test_hud_windows, test_screens.
+Mutation checks: siphon band (hurt.taken zeroed -> 2 fail; band hi+1 -> 1 fail); chart title -> name fails; layer (modifier check dropped -> 3 fail; _trig not spent -> 2 fail); Help follow wrong link fails; put-in-slot to slot 0 fails; focus walk with a self-looping button fails (dead end).
+Calls: ?-focus walk skips the debug LevelUp button and treats the in-battle party panel as a read-out (no window); the Help/Spellbook pad steps use LB/RB (prev_unit/next_unit) while those windows are up; a layered action works only while no window/panel is up.
+Screenshots: scratchpad/shot_w56/ (s1 siphon band, s2 Bond card, s3 modifier glyphs, s4 help controls, s5 spellbook slot rim).

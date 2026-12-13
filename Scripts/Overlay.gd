@@ -454,7 +454,7 @@ func draw_top() -> void:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
 		var bands := taken_bands()
 		for i in bands.size():  # the sure part, then what more it might take: one band on the Energy bar, no text
-			top.draw_rect(bands[i], Color(Color.WHITE, (0.55 if i == 0 else 0.3) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
+			top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
 	_guess_counter()
 	_lives()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
