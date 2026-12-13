@@ -158,6 +158,7 @@ var pads: PadControls  # the board from a pad or the keys: a tile cursor on the 
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
+var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
 @onready var card: UnitCard = %Card
@@ -343,6 +344,8 @@ func _ready() -> void:
 		_log("%s Level Down %s %s%s" % [_tag(caster), "-->" if n else "-x>", _tag(t), " (-%d level%s)" % [n, Prep.s(n)] if n else ""]))
 	battle.gained_xp.connect(func(u: Unit, n: int, levels: int, from: Unit, saved: bool):
 		if known(u):  # its own side's progress only
+			var was: Array = _xp_won.get(_name(u), [0, 0, false])
+			_xp_won[_name(u)] = [was[0] + n, u.level, was[2] or levels > 0]
 			_earned.append(["XP for %s %s" % ["saving" if saved else "felling", _tag(from)],
 					"%s +%d%s" % [_tag(u), n, " (level %d)" % u.level if levels else ""]])
 			_flush_falls.call_deferred()
@@ -1680,7 +1683,7 @@ func _tick_clock(delta: float) -> void:
 	if not (settings.visible or help.visible):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
-	clock_label.text = "%d" % ceilf(shown)
+	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
 	clock_label.add_theme_color_override(&"font_color", FOE if shown <= 5.0 else Color.WHITE)
 	if clock <= 0.0:
 		_log("[color=#6b7180]Out of time[/color]")
@@ -2893,10 +2896,32 @@ func _show_spoils(won: Array[Item]) -> void:
 		old.queue_free()
 	if won.is_empty():
 		return
-	var row := UnitCard.item_row(won)
+	var row := UnitCard.item_row(won, UnitCard.CARD_ICON, true)
 	row.name = "Spoils"
 	col.add_child(row)
 	col.move_child(row, %OverText.get_index() + 1)
+
+
+# What its side's units earned this battle: "Shrike +14 XP (level 2) · Fighter +6 XP" (the three most, then a count). "" if none.
+func _gains() -> String:
+	var names: Array = _xp_won.keys()
+	names.sort_custom(func(a: String, c: String) -> bool: return _xp_won[a][0] > _xp_won[c][0])
+	var parts: Array[String] = []
+	for n: String in names.slice(0, 3):
+		parts.append("%s +%d XP%s" % [n, _xp_won[n][0], " (level %d)" % _xp_won[n][1] if _xp_won[n][2] else ""])
+	if names.size() > 3:
+		parts.append("+%d more" % (names.size() - 3))
+	return " · ".join(parts)
+
+
+# The end screen's one action is the main menu: the Primary button, focused (a pad has no pointer) once a moment has passed, so a key still being
+# mashed for End turn does not leave the screen before it is read.
+func _offer_menu() -> void:
+	%MenuButton.theme_type_variation = &"Primary"
+	if pace > 0.0:
+		await get_tree().create_timer(0.6).timeout
+	if is_inside_tree() and over.visible:
+		%MenuButton.grab_focus()
 
 
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
@@ -2906,17 +2931,23 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	var winner := battle.victor()
 	var ours := battle.won(command.faction())
 	%OverTitle.text = "Victory" if ours else "Defeat"
+	%OverTitle.add_theme_color_override(&"font_color", GOLD if ours else FOE)  # the result at a glance
 	%OverText.text = ("%s holds the field." % (command.faction().name if ours else winner.name)) if winner else "No one is left standing."
+	var gains := _gains()
+	if gains != "":
+		%OverText.text += "\n" + gains
 	var won: Array[Item] = battle.winnings(command.faction()) if ours else ([] as Array[Item])
 	if not won.is_empty():
 		Game.stash.append_array(won)
-		%OverText.text += "\nSpoils: %s" % ", ".join(won.map(func(it: Item): return it.name))
-	_show_spoils(won)
+	_show_spoils(won)  # (the icons name them: one signal, not a text list besides)
 	Save.save()  # the spoils, and the level and XP the battle gave the starter
 	_log("[color=#e8c547]%s[/color]" % %OverText.text)
+	if not won.is_empty():
+		_log("[color=#e8c547]Spoils: %s[/color]" % ", ".join(won.map(func(it: Item): return it.name)))
 	spellbook.hide()
 	select(null)
 	over.show()
+	_offer_menu()
 	_mark()
 	for u: Unit in battle.get_node("Units").get_children():
 		if u.is_alive():
@@ -3610,8 +3641,8 @@ func _tile_notes(c: Vector2i, r: Read) -> Array:
 	var there := unit_seen(c)
 	if u and there and there != u:
 		var extra := battle.pass_cost(u, there)
-		out.append(["Through %s: %s%s MV" % [_name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
-				FRIEND if extra < 0.0 else MUTED])
+		out.append(["Walking through %s costs %s %s movement" % [_name(there), Skill.num(absf(extra)), "less" if extra < 0.0 else "more"],
+				FRIEND if extra < 0.0 else MUTED])  # (extra: on top of the tile's own cost; below 0, a Relay's shove)
 	if u and r.cost != null:
 		var t := battle.terrain(c)
 		var own := maxf(t.enter + u.stat(&"move_cost", t.tags), 0.0)

@@ -151,13 +151,27 @@ static func trim_mark(c: Color, tip: String, icon: Texture2D = null, size := ICO
 	return m
 
 
-# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot.
-static func item_row(items: Array, size := CARD_ICON) -> HFlowContainer:
+# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot. named: each with its name after it
+# (the victory screen: the icon says what kind at a glance, the name which, and a pad has no hover).
+static func item_row(items: Array, size := CARD_ICON, named := false) -> HFlowContainer:
 	var row := HFlowContainer.new()
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"h_separation", 4)
+	row.add_theme_constant_override(&"h_separation", 10 if named else 4)
 	for it: Item in items:
-		row.add_child(trim_mark(it.trim(), it.name, it.icon(), size))
+		var m := trim_mark(it.trim(), it.name, it.icon(), size)
+		if named:
+			var l := Label.new()
+			l.text = it.name
+			l.mouse_filter = MOUSE_FILTER_IGNORE
+			if m is BoxContainer:
+				m.add_theme_constant_override(&"separation", 4)
+				m.add_child(l)
+			else:
+				var h := HBoxContainer.new()
+				h.add_child(m)
+				h.add_child(l)
+				m = h
+		row.add_child(m)
 	return row
 
 

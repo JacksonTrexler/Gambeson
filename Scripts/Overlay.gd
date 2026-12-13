@@ -1005,7 +1005,7 @@ func _float(u: Unit, text: String, col: Color) -> Label:
 	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override(&"outline_size", 3)
 	l.size = Vector2(64, 12)
-	l.position = u.position + Vector2(-32, -30 - 8 * n)
+	l.position = u.position + Vector2(-32, -28 - 6 * n)  # (flush above its own bar; a stack climbs by less, so it covers less of the unit north of it)
 	top.add_child(l)
 	return l
 

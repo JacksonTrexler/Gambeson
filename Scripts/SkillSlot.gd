@@ -275,7 +275,7 @@ func _draw_row() -> void:
 		return
 	draw_rect(Rect2(12, 2, 1.5, size.y - 4), tint(skill) * Color(1, 1, 1, dim))
 	var right := size.x - 3
-	var numeral := Skill.roman(rank) if sense == 2 else ""
+	var numeral := rank_mark()
 	var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var hush := 1.0 - _glow() if muted(skill) else 0.0  # muted, and how far: less while it's lit
 	draw_string(font, Vector2(right - nw, mid), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
@@ -404,7 +404,7 @@ func _draw_card() -> void:
 	else:
 		draw_string(font, Vector2(1.5, top + font.get_ascent(name_fs)), shown, HORIZONTAL_ALIGNMENT_CENTER, room, name_fs, name_col)
 	if sense == 2:
-		var numeral := Skill.roman(rank)
+		var numeral := rank_mark()
 		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS).x
 		draw_string(font, Vector2(size.x - nw - 2.0, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
 	if shows_switch():
@@ -467,6 +467,11 @@ func _dashed_rim(col: Color) -> void:
 	var r := Rect2(Vector2(0.5, 0.5), size - Vector2.ONE)
 	for edge in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
 		draw_dashed_line(edge[0], edge[1], col, 1.0, 3.0)
+
+
+# The rank's numeral on the slot: known skills only (sense 2), and only from rank II - every skill starts at I, so a lone "I" is noise (the tooltip names the rank).
+func rank_mark() -> String:
+	return Skill.roman(rank) if sense == 2 and rank >= 2 else ""
 
 
 # Whether the slot shows the on/off dot: a toggled passive only.

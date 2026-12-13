@@ -1022,7 +1022,7 @@ func test_skills_screen() -> void:
 	h._close_panels()
 	h.hover_cell(Vector2i(1, 3))
 	var notes: Array = h.get_node("%TileNotes").get_children().map(func(l): return l.get_parsed_text())
-	ok(notes.has("Through Villager1: +2.4 MV"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
+	ok(notes.has("Walking through Villager1 costs 2.4 more movement"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
 	h.free()
 
 
@@ -1933,6 +1933,29 @@ func test_over_hides_orders() -> void:
 	h.battle.phase = Battle.Phase.OVER
 	h._refresh()
 	ok(not h.end_button.visible and not h.auto_party_button.visible and not h.auto_button.visible, "over, they go")
+	h.free()
+
+
+# w59: the end screen names the result, what was gained (XP by unit, spoils named by their icons, one signal) and offers one action: Main menu, the Primary button, focused.
+func test_end_screen() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(3, 4), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	var rewards: Array[Item] = [load("res://Items/plate.tres")]
+	b.rewards = rewards
+	b.gained_xp.emit(v(1), 9, 1, v(3), false)
+	b.gained_xp.emit(v(1), 5, 0, v(3), false)
+	b.gained_xp.emit(v(2), 3, 0, v(3), false)
+	b.gained_xp.emit(v(3), 99, 0, v(1), false)  # (the other side's: not its to see)
+	soak(v(3), 1)
+	v(3).damage(5)  # the last foe falls: the phase change (deferred) is the HUD's cue
+	await tree.process_frame
+	await tree.process_frame
+	ok(b.phase == Battle.Phase.OVER and h.over.visible, "the end screen opens")
+	ok(h.get_node("%OverTitle").text == "Victory" and h.get_node("%OverText").text.contains("XP (level %d) · Villager2 +" % v(1).level) and h.get_node("%OverText").text.begins_with("Lancin holds") and not h.get_node("%OverText").text.contains("Villager3"), "the result, and the XP each of its side's units earned, most first, a level-up marked (%s)" % h.get_node("%OverText").text)
+	var row: Node = h.get_node("%OverText").get_parent().get_node_or_null("Spoils")
+	ok(row != null and not h.get_node("%OverText").text.contains("Spoils") and row.get_child(0).get_child(row.get_child(0).get_child_count() - 1) is Label, "the spoils are the icons with their names, not a text list as well")
+	var go: Button = h.get_node("%MenuButton")
+	ok(go.theme_type_variation == &"Primary" and go.has_focus(), "Main menu is the Primary button and holds the focus (a pad has no pointer)")
 	h.free()
 
 
