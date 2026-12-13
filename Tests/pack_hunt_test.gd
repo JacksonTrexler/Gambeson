@@ -105,3 +105,20 @@ func test_ai_opens() -> void:
 	w.far.sync_bar()
 	var order := AI.in_groups([w.far, w.b_, w.a_] as Array[Unit])
 	ok(order.slice(0, 2).has(w.a_) and order.slice(0, 2).has(w.b_) and order[2] == w.far, "the wolves holding Pack Hunt go before the pup that follows (%s)" % [order.map(func(u: Unit): return u.name)])
+
+
+# The pack's cast: an alpha holds Pack Hunt II, a pup only runs with the pack (the tag), and rough ground calls a Ranger's Wolf pet,
+# a packmate by tag and by keeper (Behaviours/pet.gd KENNELS).
+func test_wolves() -> void:
+	var alpha: Unit = load("res://Scenes/wolf_alpha.tscn").instantiate()
+	var pup: Unit = load("res://Scenes/wolf_pup.tscn").instantiate()
+	ok(alpha.learned.any(func(x: Slot): return x.skill == hunt and x.rank == 2) and alpha.has_tag(&"pack") and alpha.nick.ends_with("??"), "an alpha holds Pack Hunt II (a made-up name: ??)")
+	ok(pup.learned.all(func(x: Slot): return x.skill != hunt) and pup.has_tag(&"pack") and pup.nick.ends_with("??"), "a pup has the pack tag and no Pack Hunt")
+	alpha.free()
+	pup.free()
+	var pets: Skill = load("res://Skills/pet.tres")
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(1, 5)})
+	v(1).learned.append(slot(pets, 1)); roomy(v(1)); v(1).sync_bar()
+	v(1).ground = [&"rough", &"stone"] as Array[StringName]
+	ok(b.cast(v(1), pets, v(1)) and v(1).pet != null and v(1).pet.name.begins_with("Wolf") and v(1).pet.keeper == v(1), "rough ground calls a Wolf, kept by its caster")
+	ok(load("res://Behaviours/pack_hunt.gd").packmate(v(1), v(1).pet), "and it is a packmate of its keeper's Pack Hunt")

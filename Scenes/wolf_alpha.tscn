@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Texture2D" path="res://Units/Wolf.png" id="3_wolf"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Skills/pack_hunt.tres" id="7_pack_hunt"]
+
+[sub_resource type="Resource" id="Bio_wolf_alpha"]
+script = ExtResource("4_bio")
+behaviour = &"coordinated"
+appearance = "Beast"
+adjectives = Array[String](["Predatory"])
+text = "The wolf the pack runs behind: its bite is the cue, and two of the others close in on it."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("6_slot")
+skill = ExtResource("5_strike")
+rank = 1
+
+[sub_resource type="Resource" id="Slot_pack_hunt"]
+script = ExtResource("6_slot")
+skill = ExtResource("7_pack_hunt")
+rank = 2
+
+[node name="Alpha Wolf" instance=ExtResource("1_unit")]
+nick = "Alpha Wolf ??"
+faction = ExtResource("2_unaligned")
+level = 6
+look = ExtResource("3_wolf")
+tags = Array[StringName]([&"beast", &"predator", &"pack"])
+bio = SubResource("Bio_wolf_alpha")
+learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike"), SubResource("Slot_pack_hunt")])
+max_hp = 24
+strength = 16
+dexterity = 14
+constitution = 14
+intelligence = 3
+wisdom = 13
+charisma = 10

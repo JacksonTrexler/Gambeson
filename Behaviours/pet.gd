@@ -11,17 +11,18 @@ extends Behaviour
 const PETS := {
 	&"rabbit": preload("res://Scenes/rabbit.tscn"), &"squirrel": preload("res://Scenes/squirrel.tscn"),
 	&"mole": preload("res://Scenes/mole.tscn"), &"wisp": preload("res://Scenes/wisp.tscn"),
-	&"pike": preload("res://Scenes/pike.tscn"), &"dog": preload("res://Scenes/dog.tscn"),
+	&"pike": preload("res://Scenes/pike.tscn"), &"dog": preload("res://Scenes/dog.tscn"), &"wolf": preload("res://Scenes/ranger_wolf.tscn"),
 }
-# Ground a dog hunts on (tile tags): checked before Battle.FORMS, so tall grass calls a Dog where plain
-# grass calls a Rabbit. A dog isn't a Beastshape form.
-const DOG_GROUND: Array[StringName] = [&"tall"]
+# Ground the pets that aren't Beastshape forms thrive on (tile tags), checked in order before Battle.FORMS, so tall grass calls a
+# Dog where plain grass calls a Rabbit and rough ground a Wolf (a packmate: Pack Hunt calls it in) where bare stone a Mole.
+const KENNELS := {&"dog": [&"tall"], &"wolf": [&"rough"]}
 
 
 # The pet kind this caster's ground calls (a PETS key), or &"" for none.
 static func kind_for(b: Battle, u: Unit) -> StringName:
-	if DOG_GROUND.any(func(t: StringName): return t in u.ground):
-		return &"dog"
+	for k: StringName in KENNELS:
+		if KENNELS[k].any(func(t: StringName): return t in u.ground):
+			return k
 	var f := b.form_for(u, PETS.keys())
 	return &"" if f.is_empty() else f[0]
 

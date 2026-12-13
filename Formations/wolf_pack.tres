@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://Scripts/Formation.gd" id="1_form"]
 [ext_resource type="PackedScene" path="res://Scenes/wolf.tscn" id="u_wolf"]
+[ext_resource type="PackedScene" path="res://Scenes/wolf_alpha.tscn" id="u_alpha"]
+[ext_resource type="PackedScene" path="res://Scenes/wolf_pup.tscn" id="u_pup"]
 
 [resource]
 script = ExtResource("1_form")
 name = "A wolf pack"
-units = Array[PackedScene]([ExtResource("u_wolf"), ExtResource("u_wolf"), ExtResource("u_wolf"), ExtResource("u_wolf")])
+units = Array[PackedScene]([ExtResource("u_alpha"), ExtResource("u_wolf"), ExtResource("u_pup"), ExtResource("u_wolf"), ExtResource("u_pup")])
 offsets = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0)])
 weight = 0.6
 least = 3
