@@ -44,9 +44,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 ## w52-hud-legibility
 - [x] (w52) [w52-hud-legibility] Scripts/*.gd (not HUD, UnitCard, SkillSlot: done): the remaining `"" if n == 1 else "s"` sites - gain: one plural rule (w52-compose has the rest) - size: S
 - [w52-hud-legibility] Scripts/HUD.gd `_begin`: the Initiative-intro skip for an unseen first side has no test (needs a paced opening) - gain: coverage - size: S
-- [w52-hud-legibility] Scripts/SkillSlot.gd, UnitCard.gd, Overlay.gd: tooltips on effect icons, trims and slots (hover-only) not audited, only HUD.gd's - gain: streamline rule, touch screens - size: M
-- [w52-hud-legibility] Scripts/HUD.gd: Hold/Invite greyed reasons (`_why_no_hold`, `_why_no_join`) stay hover-only; a reason on the hint line when the unit is selected - gain: no hover needed to learn why - size: S
-- [w52-hud-legibility] Scripts/UnitCard.gd: the Name marquee and the left skills list still scroll names mid-cut while they run (resting state is clean) - gain: nothing cut at any frame - size: S
+- [x] (w53) [w52-hud-legibility] Scripts/SkillSlot.gd, UnitCard.gd, Overlay.gd: tooltips on effect icons, trims and slots (hover-only) not audited, only HUD.gd's - gain: streamline rule, touch screens - size: M
+- [x] (w53) [w52-hud-legibility] Scripts/HUD.gd: Hold/Invite greyed reasons (`_why_no_hold`, `_why_no_join`) stay hover-only; a reason on the hint line when the unit is selected - gain: no hover needed to learn why - size: S
+- [x] (w53) [w52-hud-legibility] Scripts/UnitCard.gd: the Name marquee and the left skills list still scroll names mid-cut while they run (resting state is clean) - gain: nothing cut at any frame - size: S
 
 ## w52-compose
 - [x] (w52) [w52-compose] Scripts/HUD.gd (19), Scripts/SkillSlot.gd (1): the rest of the `"" if n == 1 else "s"` plurals -> Prep.s(n) - gain: one plural rule - size: S
@@ -85,3 +85,17 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w53-defaults] Scripts/Unit.gd `look`, Dolls: F267 wire the doll into `Unit.look` so players compose units live - gain: sprite composition - size: L
 - [w53-defaults] Trees/monster.tres: F269 a "Beasts ??" path tab for Pack Hunt, and allies resolving orders together at turn end (opt-in) - gain: beasts path - size: M
 - [w53-defaults] Scripts/Unit.gd, Battle.gd: F268 tag astral and void arrivals `planar ??` when Portitis meets them - gain: consistent Portitis - size: S
+
+- [w52-compose] Behaviours/pack_hunt.gd: forecasting() prices a follower's blow from where it stands, not from the flank tile closing() will walk it to (a rear attack's edge) - gain: the AI opens with the pack when the backstab makes it worth it - size: M
+- [w52-compose] Scripts/Battle.gd: a `can_act(side)` predicate (no member that is not stopped or asleep with AP or a channel) so the HUD can skip the band of a side that cannot act, and auto-end reads the same rule - gain: fewer dead waits - size: S
+- [w52-compose] Units/WolfAlpha-ai.png, WolfPup-ai.png: one still each, no poses (Util/anim.py), drawn from the Wolf's art by a scratch script - gain: art - size: M
+- [x] (w53) [w52-compose] Scripts/Unit.gd: primed statuses show on the unit card like any status ("Primed ??", tags in the tip): the HUD may want a tag chip - gain: legibility of a Chant - size: S
+
+## w52-floater
+- [x] (w53) [w52-floater] Scripts/HUD.gd, UnitCard.gd: in the w52 auto-end shot the Skills list still cuts "Working Knowledge" on the left mid-scroll ("·rking Knowledge"); rest on the start or shrink to fit - gain: nothing cut at any frame - size: S
+- [w52-floater] Units/WolfAlpha-ai.png, WolfPup-ai.png: check them in a battle frame (only previews were seen) - gain: art sanity - size: S
+
+## w53-ui-screens
+- [w53-ui-screens] Scripts/HUD.gd `_begin`: the Initiative-intro skip for an unseen first side still has no test (a paced opening needs a timed HUD) - gain: coverage - size: S
+- [w53-ui-screens] Scripts/StatsView.gd: skill ids ("slam_jam") shown raw in the top lists; use skill names - gain: legibility - size: S
+- [w53-ui-screens] Scripts/ArenaScreen.gd: Start/Back/Add side are equal small buttons; make Start the primary action and group the form in sections - gain: clearer setup - size: S

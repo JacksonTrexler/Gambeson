@@ -203,6 +203,7 @@ static func shade(c: Color) -> Color:
 
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
+	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
 	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
 	tight.content_margin_top = 3.0
@@ -3756,12 +3757,13 @@ func _refresh_buttons() -> void:
 	var u := selected
 	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
 	hold_button.disabled = not can_hold
-	hold_button.tooltip_text = HOLD_TIP if can_hold else _why_no_hold(u)  # a greyed button says why
+	var why := _why_idle(u)  # a greyed Hold or Invite says why on the hint line while its unit is selected (w53), else on hover
+	hold_button.tooltip_text = HOLD_TIP if can_hold else ("" if why != "" else _why_no_hold(u))
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
 	party_button.tooltip_text = "Let %s go from your party (P)" % _name(u) if member else \
-			"Invite the selected ally to your party (P)\n%s" % (_why_no_join(u) if u else "Select an ally first")
+			"Invite the selected ally to your party (P)\n%s" % ("" if why != "" else (_why_no_join(u) if u else "Select an ally first"))
 	hint.text = _note if _note else _hint()
 	hint.visible = hint.text != ""
 	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
@@ -3795,6 +3797,9 @@ func _hint() -> String:
 	if battle.turn != command.faction():
 		return "Waiting for %s." % battle.turn.name
 	var u := selected
+	var why := _why_idle(u)
+	if why != "" and not picking():
+		return why
 	if picking() and _orders(u):
 		var n := picks_of(u, armed)
 		return "%s: %s (click %s, its key again casts)" % [armed.name,
@@ -3927,6 +3932,14 @@ func _unease_chips(u: Unit, chips: Array) -> void:
 		chips.append(["Uneasy %s" % Skill.num(snappedf(u.unease, 0.1)), FOE if u.unease >= AnxietyTuning.current().cap * 0.5 else GOLD])
 
 
+# A primed status (Unit.prime(): a Chant's next skill, a rank up) as a chip with its tags - "Primed ?? Warlock" - a glance for what the next skill
+# will be, in place of a two-letter status icon (effect_icons() leaves it out). Its own side's only: a rival's focus is not read off it.
+func _primed_chips(u: Unit, chips: Array) -> void:
+	for e: Effect in u.timed:
+		if e.stat == &"primed":
+			chips.append(["%s %s" % [e.name, " ".join(e.tags.map(func(t: StringName) -> String: return String(t).capitalize()))] if not e.tags.is_empty() else e.name, GOLD])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -3951,6 +3964,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -4005,8 +4019,9 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Lv %d" % r.level, MUTED])  # after who it is
 	if command.ours(u):
 		_burnt_chips(u, chips)
-	if known(u):  # its own side's: how uneasy it is
+	if known(u):  # its own side's: how uneasy it is, what it is primed for
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows
@@ -4198,7 +4213,7 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 	var out := []
 	var at := {}
 	for e: Effect in u.timed:
-		if only != null and e not in only:
+		if (only != null and e not in only) or e.stat == &"primed":  # a primed status is a chip on the card (_primed_chips)
 			continue
 		var a: Unit.Applied = u.timed[e]
 		var key: Variant = a.skill if a.skill else e.label()
@@ -4724,6 +4739,16 @@ func _why_no_hold(u: Unit) -> String:
 	if u in command.ordered:
 		return "%s has already been given an order" % _name(u)
 	return "%s can't take orders now" % _name(u)
+
+
+# What greys Hold (a party member) or Invite (an ally outside it) for the selected unit on the player's turn, in words for the hint line; "" for
+# anything else (a foe, the leader, a unit Hold and Invite both fit). The leader's and no-one's reasons stay on the tooltip: said on every select they are noise.
+func _why_idle(u: Unit) -> String:
+	if u == null or u == command.leader or not u.is_alive() or not my_turn() or not _reads_as_ally(u):
+		return ""
+	if u in command.party:
+		return "" if _orders(u) and u not in command.ordered else _why_no_hold(u)
+	return "" if command.can_join(u) else _why_no_join(u)
 
 
 func _why_no_join(u: Unit) -> String:

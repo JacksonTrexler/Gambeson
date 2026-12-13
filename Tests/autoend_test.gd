@@ -142,3 +142,21 @@ func test_one_beat() -> void:
 	ok(framed == [v(3)], "the view is framed on the foe once (%d)" % framed.size())
 	ok(h._beat.is_empty(), "the beat is over")
 	h.free()
+
+
+# Why Hold or Invite is greyed is said on the hint line while that ally is selected (not only on hover), and the tooltip then does not say it twice.
+func test_greyed_reasons_on_hint() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	h.pace = 0.01
+	h.select(v(2))
+	ok(h._why_idle(v(2)) == "", "an ally Invite fits: nothing to explain")
+	h.command.join(v(2))
+	h.command.ordered[v(2)] = 1
+	h.select(v(2))
+	h._refresh_buttons()
+	ok(h.hold_button.disabled and h._hint() == "%s has already been given an order" % h._name(v(2)), "Hold greyed: the hint line says why (%s)" % h._hint())
+	ok(h.hold_button.tooltip_text == "", "and the tooltip does not repeat it")
+	h.select(v(1))
+	ok(h._why_idle(v(1)) == "", "the leader's greyed Hold stays a tooltip: not said on every select")
+	h.free()

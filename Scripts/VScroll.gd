@@ -197,7 +197,7 @@ func _process(_d: float) -> void:
 		var at := roundi(_edges[_top].x) if _top < _edges.size() else 0
 		if scroll_vertical != at:
 			scroll_vertical = at
-	var seen := is_visible_in_tree()
+	var seen := is_visible_in_tree() and not _under_a_window()  # its hints are top level: drawn over a window's scrim they bled through it (w53)
 	var below := more_below() and seen
 	_hint.visible = below
 	if below:
@@ -212,6 +212,14 @@ func _process(_d: float) -> void:
 		_hint_up.global_position = global_position
 		_hint_up.size = Vector2(size.x, h)
 		_hint_up.queue_redraw()
+
+
+# A window's scrim (group `modal_scrim`, HUD) is up over the board.
+func _under_a_window() -> bool:
+	for n in get_tree().get_nodes_in_group(&"modal_scrim"):
+		if n is CanvasItem and n.is_visible_in_tree():
+			return true
+	return false
 
 
 # The fade and its chevron on an edge: the bottom's (up false) or the top's.
