@@ -39,3 +39,6 @@ Tests/sims/busy_fight.gd: the TRANSITION const is gone; it reads HudTuning.curre
 
 ### 9 wolf art (done)
 Units/WolfAlpha-ai.png (32x32: the Wolf's art scaled 1.3x, darker grey, amber eyes) and Units/WolfPup-ai.png (16x20, hand-drawn short-legged pup, tan), both drawn with Util/paperdoll.shade + icon.save (script kept in the host scratchpad, wolf_art2.py; no Util change); Scenes/wolf_alpha.tscn and wolf_pup.tscn look them up; Wolf.png stays for the Wolf and the Ranger's pet. `-ai` per docs/sprite-design.md (nicks already end ??). No pose frames (no Util/anim.py poses: the units have one sprite as before). Not visually checked in a battle, only the 8x previews.
+
+### 10 flow round 2 (done: findings)
+Appended "Round 2" to docs/plans/w50-battle-flow.md: no further cheap non-HUD win; four findings (forecast ignores the flank tile, a can_act(side) predicate, the simultaneous-allies design note, what w52 built). Nothing built beyond items 1-9 for this item.

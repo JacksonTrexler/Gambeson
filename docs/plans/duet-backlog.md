@@ -15,9 +15,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [x] (w51) [w50-flow] Scripts/HUD.gd: move TRANSITION, SIGN_HOLD(S) and the end-of-turn wait into Tuning/hud.tres (HudTuning) as knobs; shorter band when a side showed nothing - gain: tunable, faster enemy phase - size: S
 - [x] (w51) [w50-flow] Scripts/HUD.gd: `_act_alone` skips the paced wait for a unit whose AI.act log is empty (idle unit) - gain: no dead waits when together is off - size: S
 - [x] (w51) [w50-flow] Scripts/HUD.gd, Overlay.gd: one grouped "beat" line/camera framing for a cause's follow-up blows (Pack Hunt, Opportunist, Chaser) - gain: readable enemy phase - size: M
-- [w50-flow] Scripts/AI.gd: the planner prefers opening with a Pack Hunt holder when packmates are in reach (Behaviour.forecasting hook, f.bonus per follower) - gain: wolves coordinate on purpose, not by chance - size: M
-- [w50-flow] Behaviours/pack_hunt.gd: followers step into reach (a free walk before the aimed cast) instead of sitting out - gain: packs close in as one - size: M
-- [w50-flow] Units: a wolf pup/alpha pair (alpha Pack Hunt II, pups pack tag) and a Ranger wolf pet scene - gain: Pack Hunt on the Ranger path is playable - size: S
+- [x] (w51) [w50-flow] Scripts/AI.gd: the planner prefers opening with a Pack Hunt holder when packmates are in reach (Behaviour.forecasting hook, f.bonus per follower) - gain: wolves coordinate on purpose, not by chance - size: M
+- [x] (w51) [w50-flow] Behaviours/pack_hunt.gd: followers step into reach (a free walk before the aimed cast) instead of sitting out - gain: packs close in as one - size: M
+- [x] (w51) [w50-flow] Units: a wolf pup/alpha pair (alpha Pack Hunt II, pups pack tag) and a Ranger wolf pet scene - gain: Pack Hunt on the Ranger path is playable - size: S
 - [w50-flow] Units/Wolf.png: placeholder drawn with Util/paperdoll.shade; needs Util/anim.py poses and a real quadruped part set - gain: art - size: M
 - [x] (w51) [w50-flow] Roles/monster.tres: a Beasts ?? path tab (tree) with Pack Hunt, so monster players can take it - gain: Pack Hunt on the monster tree as asked - size: S
 
@@ -29,14 +29,14 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
 
 ## w51-pack-and-compose
-- [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/chant (Unit.gd): chant_up / chant_gains / `&"warlock"` literal -> a generic primed-boost status - gain: any waiting skill primes any tagged skill - size: M
-- [w51-pack-and-compose] Scripts/Battle.gd `_smite()`: per-god `match` -> a smite hook on each God resource - gain: a god adds no Battle code - size: M
-- [w51-pack-and-compose] Scripts/Unit.gd, HUD.gd:4562: fury_acts -> Unit.tally - gain: one bespoke counter fewer - size: S
-- [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/pack_hunt.gd: the HUNTED once-a-side-turn meta -> `Battle.once_a_turn(u, key)` for the next follow-up cause - gain: reuse - size: S
-- [w51-pack-and-compose] Scripts/*.gd: 38 more `"" if n == 1 else "s"` -> Prep.s(n) - gain: one plural rule - size: S
-- [w51-pack-and-compose] Behaviours/{danger_zone,hazard,projection,slam_jam,request,theseus}.gd: the describe() bridge kept because their parent has its own describe() - gain: -12 lines - size: S
-- [w51-pack-and-compose] Scenes/wolf_alpha.tscn, wolf_pup.tscn, ranger_wolf.tscn: placeholder Wolf.png for all three; a larger alpha and a smaller pup sprite - gain: art - size: S
-- [w51-pack-and-compose] Behaviours/pack_hunt.gd: a pack's followers could pick their own best foe-adjacent tile (flank) rather than the nearest open one - gain: tactical flavour - size: S
+- [x] (w52) [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/chant (Unit.gd): chant_up / chant_gains / `&"warlock"` literal -> a generic primed-boost status - gain: any waiting skill primes any tagged skill - size: M
+- [x] (w52) [w51-pack-and-compose] Scripts/Battle.gd `_smite()`: per-god `match` -> a smite hook on each God resource - gain: a god adds no Battle code - size: M
+- [x] (w52) [w51-pack-and-compose] Scripts/Unit.gd, HUD.gd:4562: fury_acts -> Unit.tally - gain: one bespoke counter fewer - size: S
+- [x] (w52) [w51-pack-and-compose] Scripts/Battle.gd, Behaviours/pack_hunt.gd: the HUNTED once-a-side-turn meta -> `Battle.once_a_turn(u, key)` for the next follow-up cause - gain: reuse - size: S
+- [x] (w52) [w51-pack-and-compose] Scripts/*.gd: 38 more `"" if n == 1 else "s"` -> Prep.s(n) - gain: one plural rule - size: S
+- [x] (w52) [w51-pack-and-compose] Behaviours/{danger_zone,hazard,projection,slam_jam,request,theseus}.gd: the describe() bridge kept because their parent has its own describe() - gain: -12 lines - size: S
+- [x] (w52) [w51-pack-and-compose] Scenes/wolf_alpha.tscn, wolf_pup.tscn, ranger_wolf.tscn: placeholder Wolf.png for all three; a larger alpha and a smaller pup sprite - gain: art - size: S
+- [x] (w52) [w51-pack-and-compose] Behaviours/pack_hunt.gd: a pack's followers could pick their own best foe-adjacent tile (flank) rather than the nearest open one - gain: tactical flavour - size: S
 - [w51-pack-and-compose] Scripts/HUD.gd: the close-in walk is announced by Battle.traveled only; a one-line "follows" beat for the free step - gain: readable pack turn (rides the grouped-beat item) - size: S
 
 - [x] (w51) [w50-ui-audit] Scripts/HUD.gd windows: translucent with no scrim, the HUD bleeds through - gain: legibility, a clear modal - size: S
@@ -47,6 +47,12 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w51-hud-flow] Scripts/SkillSlot.gd, TickCounter.gd: the bottom card's name (5) and the badge count (5) are under the Ui.SIZE_SMALL floor - gain: legibility at 720p - size: M
 - [w51-hud-flow] Scenes/UI/hud.tscn: literal font sizes 14, 16, 6 as theme_override - gain: one size scale - size: S
 - [w51-hud-flow] Scripts/HUD.gd: the left card on a six-slot leader fits with 3 px to spare; lay the card out in the space it has (a pane that scrolls whole rows, not clips a hexagon) - gain: robust at any unit - size: M
-- [w51-hud-flow] Tests/sims/busy_fight.gd: mirrors the turn timing as a const; read HudTuning - gain: no drift - size: S
+- [x] (w52) [w51-hud-flow] Tests/sims/busy_fight.gd: mirrors the turn timing as a const; read HudTuning - gain: no drift - size: S
 - [w51-hud-flow] Scripts/HUD.gd: Fast enemy turns could also skip the Initiative intro and the band for unseen sides entirely - gain: fastest enemy phase - size: S
 
+## w52-compose
+- [w52-compose] Scripts/HUD.gd (19), Scripts/SkillSlot.gd (1): the rest of the `"" if n == 1 else "s"` plurals -> Prep.s(n) - gain: one plural rule - size: S
+- [w52-compose] Behaviours/pack_hunt.gd: forecasting() prices a follower's blow from where it stands, not from the flank tile closing() will walk it to (a rear attack's edge) - gain: the AI opens with the pack when the backstab makes it worth it - size: M
+- [w52-compose] Scripts/Battle.gd: a `can_act(side)` predicate (no member that is not stopped or asleep with AP or a channel) so the HUD can skip the band of a side that cannot act, and auto-end reads the same rule - gain: fewer dead waits - size: S
+- [w52-compose] Units/WolfAlpha-ai.png, WolfPup-ai.png: one still each, no poses (Util/anim.py), drawn from the Wolf's art by a scratch script - gain: art - size: M
+- [w52-compose] Scripts/Unit.gd: primed statuses show on the unit card like any status ("Primed ??", tags in the tip): the HUD may want a tag chip - gain: legibility of a Chant - size: S
