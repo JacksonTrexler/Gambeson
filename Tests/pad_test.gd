@@ -8,6 +8,7 @@ func press(h: HUD, button: JoyButton) -> void:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
 	e.pressed = true
+	h.get_node(^"PadWatch")._input(e)  # (a child hears it first, as in the tree)
 	h._input(e)
 	h._unhandled_input(e)
 
@@ -80,7 +81,7 @@ func test_repeat_and_glyphs() -> void:
 	var r := Pad.Repeat.new()
 	var held := Vector2i.RIGHT
 	ok(r.tick(held, 0.0) == held and r.tick(held, 0.1) == Vector2i.ZERO, "a held direction steps at once, then waits")
-	ok(r.tick(held, Pad.FIRST - 0.11) == Vector2i.ZERO and r.tick(held, 0.02) == held, "it repeats once the first wait is up")
+	ok(r.tick(held, Pad.WAIT - 0.11) == Vector2i.ZERO and r.tick(held, 0.02) == held, "it repeats once the first wait is up")
 	ok(r.tick(held, 0.5 / Pad.rate) == Vector2i.ZERO and r.tick(held, 0.6 / Pad.rate) == held, "then at the rate")
 	ok(r.tick(Vector2i.ZERO, 0.0) == Vector2i.ZERO and r.tick(held, 0.0) == held, "let go, the next press steps at once")
 	Pad.active = true

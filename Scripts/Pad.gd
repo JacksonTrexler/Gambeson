@@ -8,7 +8,7 @@ class_name Pad
 
 const DEAD := 20  # the stick's deadzone, percent
 const RATE := 8  # cursor steps a second while a direction is held
-const FIRST := 0.3  # seconds a held direction waits before it repeats
+const WAIT := 0.3  # seconds a held direction waits before it repeats
 const STICKS: Array[StringName] = [&"cursor_up", &"cursor_down", &"cursor_left", &"cursor_right", &"camera_up", &"camera_down", &"camera_left", &"camera_right"]
 const BUTTONS := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start",
 		JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
@@ -77,6 +77,53 @@ static func key(action: StringName) -> String:
 	return g if g != "" else KeyBinds.key_of(action)
 
 
+# Is this event a step back (the project's cancel, Esc and a pad's B; Godot's own ui_cancel)? Every screen asks it, not for the Escape key.
+static func back(e: InputEvent) -> bool:
+	return e.is_action_pressed(&"cancel") or e.is_action_pressed(&"ui_cancel")
+
+
+# Is this event a menu step (the d-pad, the stick, the arrow keys: Godot's ui_ actions)?
+static func nav(e: InputEvent) -> bool:
+	for a: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept"]:
+		if e.is_action_pressed(a):
+			return true
+	return false
+
+
+const FIRST := &"pad_first"  # a meta on a control: it takes the pad's focus first within its screen (focus_into())
+
+
+# The control that first takes a pad's focus within `root`: the one marked (meta FIRST), else the first that shows and takes focus, in tree order.
+static func first_focus(root: Control) -> Control:
+	var found: Control = null
+	for n in root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if c.focus_mode != Control.FOCUS_ALL or not c.is_visible_in_tree() or (c is BaseButton and c.disabled):
+			continue
+		if c.has_meta(FIRST):
+			return c
+		if found == null:
+			found = c
+	return found
+
+
+# Gives a screen's first control the focus (a pad has no pointer to pick one). Whether it did.
+static func focus_into(root: Control) -> bool:
+	var c := first_focus(root) if root else null
+	if c:
+		c.grab_focus()
+	return c != null
+
+
+# A screen (or the part of it `target` names, a Callable returning a Control) listening for the pad: see PadWatch.
+static func watch(screen: Node, target: Callable) -> PadWatch:
+	var w := PadWatch.new()
+	w.name = "PadWatch"
+	w.target = target
+	screen.add_child(w)
+	return w
+
+
 # A hint as the HUD words it: "End turn  (Space)", "End turn  (Start)" on a pad.
 static func hint(label: String, action: StringName) -> String:
 	return "%s  (%s)" % [label, key(action)]
@@ -90,7 +137,7 @@ static func step_of(v: Vector2) -> Vector2i:
 	return Vector2i(int(signf(v.x)) if absf(v.x) > 0.38 * len else 0, int(signf(v.y)) if absf(v.y) > 0.38 * len else 0)
 
 
-# A held direction stepping a cursor: it steps at once, then again after FIRST, then every 1 / rate seconds, until let go or turned.
+# A held direction stepping a cursor: it steps at once, then again after WAIT, then every 1 / rate seconds, until let go or turned.
 class Repeat extends RefCounted:
 	var held := Vector2i.ZERO
 	var wait := 0.0
@@ -102,7 +149,7 @@ class Repeat extends RefCounted:
 			return Vector2i.ZERO
 		if want != held:
 			held = want
-			wait = Pad.FIRST
+			wait = Pad.WAIT
 			return want
 		wait -= delta
 		if wait > 0.0:

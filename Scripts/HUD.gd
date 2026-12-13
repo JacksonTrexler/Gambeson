@@ -209,6 +209,7 @@ func _ready() -> void:
 	pads = PadControls.new()
 	pads.hud = self
 	add_child(pads)
+	Pad.watch(self, _window).changed.connect(func(_on: bool) -> void: _mark())  # the last input is a pad's (or a key's) now: the hints name its buttons
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
@@ -495,8 +496,6 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if Pad.note(e):
-		_mark()  # the last input is a pad's (or a key's) now: the hints name its buttons
 	pads.note(e)
 	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and not e.is_action(&"end_turn"):
 		_cancel_auto_end()  # any key, button or click (End turn itself ends it now)
@@ -1090,6 +1089,14 @@ func toggle_skills() -> void:
 # A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
 func _windowed() -> bool:
 	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible
+
+
+# The window that's up (a pad's focus goes into it, Pad.watch()), or null.
+func _window() -> Control:
+	for w: Control in [persona, sheet, help, settings, skills, spellbook]:
+		if is_instance_valid(w) and w.visible:
+			return w
+	return null
 
 
 func _panel_open() -> bool:
