@@ -138,7 +138,7 @@ static func first_focus(root: Control) -> Control:
 	for c in all:
 		if c.focus_mode != Control.FOCUS_ALL or not c.is_visible_in_tree() or (c is BaseButton and c.disabled):
 			continue
-		if c.has_meta(FIRST):
+		if c.get_meta(FIRST, false):
 			return c
 		if found == null:
 			found = c

@@ -66,3 +66,4 @@ func pick(s: Skill) -> void:
 		for e in list.get_children():
 			if e is SkillEntry:
 				e.lit = e.skill == s
+				e.set_meta(Pad.FIRST, e.lit)  # a pad's focus starts on the one shown

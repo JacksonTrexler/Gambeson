@@ -17,8 +17,13 @@ var _repeat := Pad.Repeat.new()
 
 
 func _process(delta: float) -> void:
-	if hud and not hud._panel_open():  # a window takes the stick for its own focus
+	if hud and not _held_up():  # a window takes the stick for its own focus
 		move(Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down"), delta)
+
+
+# A window (or a choice panel) is up: the pad's buttons are its own.
+func _held_up() -> bool:
+	return hud._panel_open() or hud._window() != null
 
 
 # A pad button or the pointer went by: the first press of a pad shows the cursor (on the selected unit, where it was), the pointer puts it away.
@@ -65,7 +70,7 @@ func point(c: Vector2i) -> void:
 
 # The confirm button: what a click on the cursor's tile means (with the cursor out of sight, it just shows it).
 func confirm() -> void:
-	if hud._panel_open():
+	if _held_up():
 		return
 	if cell == HUD.NOWHERE:
 		show_cursor()

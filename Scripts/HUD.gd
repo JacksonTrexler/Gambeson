@@ -1305,6 +1305,7 @@ func show_guide(page: StringName, back := false) -> void:
 			box.add_child(b)
 	for i in box.get_child_count():
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
+		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
 
 
