@@ -5539,19 +5539,31 @@ var _fx_epoch := -1
 var _fx_at: Variant
 var _fx_ground: Terrain
 var _fx_steady: Variant
-var _fx_bar := 0  # hotbar.hash() it was found for, checked only while _filling
+var _fx_bar := 0  # hotbar.hash() `_fx` was found for, checked only while _filling
+var _fx_old := {}  # the stretch's cache for the bar before that (a window of two: _held_fx()), and its hash
+var _fx_old_bar := 0
 static var reading := 0
 static var _epoch := 0
 
 
 func _held_fx(viewer: Unit) -> Dictionary:
-	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied or (_filling and _fx_bar != hotbar.hash()):
-		_fx.clear()
+	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied:
+		_fx = {}
+		_fx_old = {}
 		_fx_bar = hotbar.hash()
 		_fx_epoch = _epoch
 		_fx_at = cell
 		_fx_ground = footing
 		_fx_steady = steadied
+	elif _filling:  # the bar changes as it fills: keep what was found for the last two states of it (F25), so a state it comes back to is not found again
+		var bar := hotbar.hash()
+		if bar != _fx_bar:
+			var back: bool = bar == _fx_old_bar and not _fx_old.is_empty()
+			var left := _fx
+			_fx = _fx_old if back else {}
+			_fx_old = left
+			_fx_old_bar = _fx_bar
+			_fx_bar = bar
 	var held: Variant = _fx.get(viewer)
 	if held == null:
 		var saw := false  # something here that viewer saw through (the list leaves it out)
