@@ -305,9 +305,9 @@ QUAD_RIG = {
 EYE_WOLF = "#f0b030"
 # size -> cell, then each slot's anchor and measures (body w x h, legs w x h, tail w x h)
 QUAD = {
-    "small": {"cell": (16, 20), "body": ((3, 10), 8, 4), "legs": ((3, 12), 8, 6), "head": (7, 7), "tail": ((0, 9), 4, 4)},
-    "medium": {"cell": (24, 32), "body": ((5, 19), 13, 6), "legs": ((5, 23), 13, 8), "head": (11, 15), "tail": ((0, 18), 6, 5)},
-    "large": {"cell": (32, 32), "body": ((7, 16), 17, 8), "legs": ((7, 21), 17, 9), "head": (17, 8), "tail": ((0, 14), 8, 6)},
+    "small": {"cell": (16, 20), "body": ((3, 10), 8, 4), "legs": ((3, 12), 8, 6), "head": (7, 7), "tail": ((1, 11), 4, 4)},
+    "medium": {"cell": (24, 32), "body": ((5, 19), 13, 6), "legs": ((5, 23), 13, 8), "head": (11, 15), "tail": ((1, 20), 6, 5)},
+    "large": {"cell": (32, 32), "body": ((7, 16), 17, 8), "legs": ((7, 21), 17, 9), "head": (17, 8), "tail": ((1, 17), 8, 6)},
 }
 QUAD_HEADS = {
     "small": """

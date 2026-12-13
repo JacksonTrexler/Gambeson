@@ -8,7 +8,7 @@ Composed humanoid sprites for Godot 4: small PNG parts in named slots, layered i
 |---|---|
 | `SpritePart` | one layer: `slot`, `texture` (its neutral pose, trimmed), `anchor` (where its top-left lands on the cell), `behind` (an accessory under everything), `title`, `ai`, optional hand-drawn `poses` |
 | `ArmorSet` | defaults for `armor`, `legs`, `boots`, `gloves` and an optional `helmet` |
-| `Paperdoll` | the figure: a `cell` size, an `armor_set`, a `head`, extra `parts` (a part for a slot beats the set's; accessories stack), `bare` slots left empty |
+| `Paperdoll` | the figure: a `cell` size, an `armor_set`, a `head`, extra `parts` (a part for a slot beats the set's; accessories stack), `bare` slots left empty; `slots` and `rig` replace the humanoid z-order and pose offsets (a quadruped: tail, legs, body, head); `wearing(parts)` is a copy dressed in more parts |
 | `PaperdollSprite` | an `AnimatedSprite2D` with a `doll`: composes the frames and plays `waiting` |
 
 ## Z-order, bottom to top
