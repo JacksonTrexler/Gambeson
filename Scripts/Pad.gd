@@ -133,8 +133,9 @@ const FIRST := &"pad_first"  # a meta on a control: it takes the pad's focus fir
 # The control that first takes a pad's focus within `root`: the one marked (meta FIRST), else the first that shows and takes focus, in tree order.
 static func first_focus(root: Control) -> Control:
 	var found: Control = null
-	for n in root.find_children("*", "Control", true, false):
-		var c := n as Control
+	var all: Array[Control] = []
+	_collect(root, all)
+	for c in all:
 		if c.focus_mode != Control.FOCUS_ALL or not c.is_visible_in_tree() or (c is BaseButton and c.disabled):
 			continue
 		if c.has_meta(FIRST):
@@ -142,6 +143,13 @@ static func first_focus(root: Control) -> Control:
 		if found == null:
 			found = c
 	return found
+
+
+static func _collect(n: Node, out: Array[Control]) -> void:
+	for c in n.get_children(true):  # (a tab container's bar is an internal child)
+		if c is Control:
+			out.append(c)
+		_collect(c, out)
 
 
 # Gives a screen's first control the focus (a pad has no pointer to pick one). Whether it did.

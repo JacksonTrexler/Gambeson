@@ -25,6 +25,7 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
+const PAD_SCROLL := 240.0  # how fast the right stick scrolls a Help page, pixels a second
 const POPUP := &"hud_popup"  # a small choice panel standing over the HUD (_choose(), the strategies panel): Esc closes it
 const GOLD := Ui.GOLD
 const MUTED := Ui.MUTED
@@ -484,6 +485,10 @@ func _process(delta: float) -> void:
 	if tip.visible:
 		var room := tip.get_viewport_rect().size - tip.size
 		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
+	if help.visible:  # a pad has no wheel: the right stick scrolls the page
+		var v := Input.get_axis(&"camera_up", &"camera_down")
+		if v != 0.0:
+			%Guide.get_v_scroll_bar().value += v * PAD_SCROLL * delta
 	_fade_pane(delta)
 	_tick_reset(delta)
 	_tick_auto(delta)
@@ -540,7 +545,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo():
 		return
 	_pending.clear()  # a key press settles it: the click that was waiting is dropped
-	if e.is_action_pressed(&"cancel"):
+	if Pad.back(e):
 		cancel()
 	elif e.is_action_pressed(&"spellbook"):
 		toggle_spellbook()
@@ -1094,7 +1099,10 @@ func _windowed() -> bool:
 
 # The window that's up (a pad's focus goes into it, Pad.watch()), or null.
 func _window() -> Control:
-	for w: Control in [persona, sheet, help, settings, skills, spellbook]:
+	for p in get_tree().get_nodes_in_group(POPUP):  # a small choice panel stands over the rest
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			return p
+	for w: Control in [persona, sheet, help, settings, skills, spellbook, over]:
 		if is_instance_valid(w) and w.visible:
 			return w
 	return null
@@ -3873,6 +3881,7 @@ func _refresh_buttons() -> void:
 	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
 	auto_party_button.set_pressed_no_signal(command.auto_party)
 	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
+	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
 	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]
 	%SkillsClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"skills"), Pad.key(&"cancel")]

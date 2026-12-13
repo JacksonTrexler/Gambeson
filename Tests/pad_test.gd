@@ -88,3 +88,70 @@ func test_repeat_and_glyphs() -> void:
 	ok(Pad.key(&"end_turn") == "Start" and Pad.hint("End turn", &"end_turn") == "End turn  (Start)", "a pad's hint names its button")
 	Pad.active = false
 	ok(Pad.key(&"end_turn") == KeyBinds.key_of(&"end_turn") and Pad.hint("End turn", &"end_turn") == "End turn  (Space)", "a key's names its key")
+
+
+# Settings > Controls: the stick deadzone reaches the input map and a held direction's rate, both kept in Prefs.
+func test_pad_knobs() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3)})
+	var h := await hud(v(1))
+	h.settings.dead_slider.value = 35
+	ok(Pad.dead == 35 and is_equal_approx(InputMap.action_get_deadzone(&"cursor_up"), 0.35) and is_equal_approx(InputMap.action_get_deadzone(&"camera_left"), 0.35) and Prefs.get_pref("pad_dead", -1) == 35,
+			"the deadzone slider sets every stick action's, and is saved")
+	ok(Pad.step_of(Vector2(0.3, 0.0)) == Vector2i.ZERO and Pad.step_of(Vector2(0.5, 0.0)) == Vector2i.RIGHT, "and a tilt under it steps nowhere")
+	h.settings.rate_slider.value = 4
+	var r := Pad.Repeat.new()
+	r.tick(Vector2i.RIGHT, 0.0)
+	r.tick(Vector2i.RIGHT, Pad.WAIT)
+	ok(Pad.rate == 4 and r.tick(Vector2i.RIGHT, 0.2) == Vector2i.ZERO and r.tick(Vector2i.RIGHT, 0.1) == Vector2i.RIGHT, "the cursor speed slider sets the repeat: 4 a second is a quarter-second between steps")
+	h.settings.dead_slider.value = Pad.DEAD
+	h.settings.rate_slider.value = Pad.RATE
+	h.free()
+
+
+func _back() -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = &"ui_cancel"
+	e.pressed = true
+	return e
+
+
+func _entry() -> Control:
+	var e: Control = load("res://Scenes/entry.tscn").instantiate()
+	e.next_scene = ""
+	tree.root.add_child(e)
+	return e
+
+
+# ui_cancel (Esc, a pad's B) backs out of a screen, as the Escape key did: Settings over the start screen, the Party screen over it, and the HUD's windows.
+func test_back_out_of_screens() -> void:
+	var e := _entry()
+	e.settings.show()
+	e._unhandled_input(_back())
+	ok(not e.settings.visible, "ui_cancel closes Settings over the start screen")
+	Game.reset()
+	Game.roster.assign([{faction = e.default_side.resource_path, role = e.default_role.resource_path, name = "Shrike", level = 1, outfit = {}}])
+	var p: PartyPanel = e.open_party()
+	ok(e.has_node(^"PartyPanel"), "the Party screen is up")
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B
+	b.pressed = true
+	p._unhandled_input(b)
+	ok(not is_instance_valid(p) or p.is_queued_for_deletion(), "a pad's B closes it")
+	Game.reset()
+	e.free()
+	stage(lancin, {v(1): Vector2i(3, 3)})
+	var h := await hud(v(1))
+	h.toggle_help()
+	ok(h.help.visible and h._window() == h.help, "Help is the window a pad's focus goes into")
+	h._unhandled_input(_back())
+	ok(not h.help.visible, "ui_cancel closes Help")
+	h.free()
+
+
+# A pad gets a first focus in each screen: the form's Play on the start screen, Done in the Party screen, the tabs in Settings, Close in a window.
+func test_first_focus() -> void:
+	var e := _entry()
+	ok(Pad.first_focus(e.get_node("Scroll")) == e.play, "the start screen's first focus is Play")
+	e.settings.show()
+	ok(Pad.first_focus(e.settings) == e.settings.get_node("%Tabs").get_tab_bar(), "Settings' is its tabs (not Reset)")
+	e.free()

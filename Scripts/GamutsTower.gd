@@ -300,6 +300,7 @@ func open_menu(d: Dungeon) -> void:
 	go.name = "Enter"
 	go.text = "Enter"
 	go.pressed.connect(enter.bind(d))
+	go.theme_type_variation = &"Primary"
 	row.add_child(go)
 	var back := Button.new()
 	back.name = "Back"

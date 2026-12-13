@@ -72,6 +72,8 @@ func _ready() -> void:
 	done.name = &"Done"
 	done.text = "Done"
 	done.pressed.connect(_done)
+	done.theme_type_variation = &"Primary"
+	done.set_meta(Pad.FIRST, true)  # a pad's focus starts on it
 	col.add_child(done)
 	scroll.reserve = col.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y + 16.0  # the rest of the screen's menu: title, count, Done, margins
 	shade = ColorRect.new()  # the stash screen's own backdrop: the sheet is see-through, and the party list is behind it
@@ -135,9 +137,9 @@ func _toggled() -> void:
 	count.text = "Going solo: no one to bring yet" if cap <= 1 else "%d of %d" % [picked.size(), cap]
 
 
-# Esc steps back once, as everywhere: the stash screen first, then the Party screen.
+# Esc (or a pad's B) steps back once, as everywhere: the stash screen first, then the Party screen.
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or e.is_action_pressed(&"cancel")):
+	if Pad.back(e):
 		get_viewport().set_input_as_handled()
 		if sheet.visible:
 			sheet.hide()

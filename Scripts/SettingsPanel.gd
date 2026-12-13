@@ -13,6 +13,8 @@ var _resets := {}  # the Reset tab: tab name -> [[control, default]] (_register_
 var picker: OptionButton  # the allied glow's colour
 var glow_box: CheckButton  # the suggestion glow
 var keys: KeyBinds
+var dead_slider: HSlider  # the Controls tab's pad knobs (_pad_row())
+var rate_slider: HSlider
 
 
 func _ready() -> void:
@@ -42,6 +44,17 @@ func _ready() -> void:
 	keys = KeyBinds.new()
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
+	Pad.load_saved()
+	var pad_rows := %Tabs.get_node("Controls")
+	dead_slider = _pad_row(pad_rows, "Stick deadzone", "How far a stick must tilt before it counts, percent: raise it if the cursor or the view drifts", "pad_dead", 5, 60, Pad.dead,
+			func(v: int) -> void:
+				Pad.dead = v
+				Pad.apply())
+	rate_slider = _pad_row(pad_rows, "Cursor speed", "How many tiles a second the board's cursor steps while a direction is held", "pad_rate", 2, 20, Pad.rate,
+			func(v: int) -> void: Pad.rate = v)
+	%SettingsClose.tooltip_text = "Close (%s)" % Pad.key(&"cancel")
+	visibility_changed.connect(func() -> void: %SettingsClose.tooltip_text = "Close (%s)" % Pad.key(&"cancel"))
+	%Tabs.get_tab_bar().set_meta(Pad.FIRST, true)  # a pad's focus starts on the tabs (left and right change them)
 	var stats_view := StatsView.new()  # the top numbers of the statistics (Stats)
 	stats_view.name = "StatsView"
 	%Tabs.get_node("Stats").add_child(stats_view)
@@ -79,6 +92,33 @@ func _ready() -> void:
 	_register_resets()
 
 
+# A labelled slider row on the Controls tab, kept in Prefs under `key` (whole numbers `lo` to `hi`); `apply` puts a value in force.
+func _pad_row(parent: Node, text: String, tip: String, key: String, lo: int, hi: int, now: int, apply: Callable) -> HSlider:
+	var row := HBoxContainer.new()
+	row.name = text.replace(" ", "") + "Row"
+	var label := Label.new()
+	label.text = text
+	label.tooltip_text = tip
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var sl := HSlider.new()
+	sl.custom_minimum_size = Vector2(110, 0)
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 1.0
+	sl.tooltip_text = tip
+	row.add_child(sl)
+	var value := Label.new()
+	value.custom_minimum_size = Vector2(16, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	parent.add_child(row)
+	_slider(sl, value, key, now, apply)
+	return sl
+
+
 # A toggle kept in Prefs under `key`, shown as saved; `apply` (if any) sets the static the game reads.
 func _flag(box: BaseButton, key: String, default: bool, apply := Callable()) -> void:
 	box.set_pressed_no_signal(Prefs.get_pref(key, default))
@@ -114,7 +154,7 @@ func _register_resets() -> void:
 	_resets = {
 		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
-		&"Controls": [[keys, null]],
+		&"Controls": [[keys, null], [dead_slider, float(Pad.DEAD)], [rate_slider, float(Pad.RATE)]],
 		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [%SkillsBottom, false], [picker, 0]],
 	}
 	%SettingsReset.pressed.connect(func() -> void: reset_settings())

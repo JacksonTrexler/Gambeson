@@ -94,7 +94,9 @@ func _ready() -> void:
 	bottom.add_child(note)
 	var go := _button("Start", start)
 	go.theme_type_variation = &"Primary"
+	go.set_meta(Pad.FIRST, true)  # a pad's focus starts on it
 	bottom.add_child(go)
+	Pad.watch(self, func() -> Control: return self)
 	_list_presets()
 	var first: ArenaSetup = start_preset if start_preset else (presets.values()[0] if not presets.is_empty() else ArenaSetup.new())
 	show_setup(first)
@@ -258,7 +260,7 @@ func back() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or e.is_action_pressed(&"cancel")):
+	if Pad.back(e):
 		get_viewport().set_input_as_handled()
 		back()
 
