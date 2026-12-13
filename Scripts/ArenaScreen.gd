@@ -56,8 +56,9 @@ func _ready() -> void:
 	title.text_changed.connect(func(t: String) -> void: setup.name = t)
 	top.add_child(title)
 	top.add_child(_button("Save preset", _save))
+	var map := _section(form, "Map")
 	var row := HBoxContainer.new()
-	form.add_child(row)
+	map.add_child(row)
 	row.add_child(_label("Size"))
 	size_x = _spin(row, 12, 96, func(v: float) -> void: setup.size.x = int(v))
 	size_y = _spin(row, 12, 96, func(v: float) -> void: setup.size.y = int(v))
@@ -65,9 +66,9 @@ func _ready() -> void:
 	seed_box = _spin(row, 0, 999999, func(v: float) -> void: setup.seed = int(v))
 	row.add_child(_label("Flood level"))
 	flood = _spin(row, 0, ArenaTuning.current().max_height + ArenaTuning.current().max_depth, func(v: float) -> void: setup.flood_level = int(v))
-	form.add_child(_label("Modifiers (tags)"))
+	var mods := _section(form, "Modifiers")
 	var tags := HFlowContainer.new()
-	form.add_child(tags)
+	mods.add_child(tags)
 	for t in SetPieces.current().known_tags():
 		var cb := CheckBox.new()
 		cb.text = String(t)
@@ -77,17 +78,23 @@ func _ready() -> void:
 	extra_tags = LineEdit.new()
 	extra_tags.placeholder_text = "other tags, comma separated"
 	extra_tags.text_changed.connect(func(_t: String) -> void: _read_extra())
-	form.add_child(extra_tags)
-	form.add_child(_label("Sides"))
+	mods.add_child(extra_tags)
+	var sides := _section(form, "Sides")
 	sides_box = VBoxContainer.new()
-	form.add_child(sides_box)
-	var bottom := HBoxContainer.new()
+	sides.add_child(sides_box)
+	var add := _button("Add side", _add_side)
+	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sides.add_child(add)
+	var bottom := HBoxContainer.new()  # Start is the one primary action, last on the right; Back and the note stay quiet beside it
 	form.add_child(bottom)
-	bottom.add_child(_button("Add side", _add_side))
-	bottom.add_child(_button("Start", start))
 	bottom.add_child(_button("Back", back))
-	note = _label("")
+	note = _label("", &"Muted")
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bottom.add_child(note)
+	var go := _button("Start", start)
+	go.theme_type_variation = &"Primary"
+	bottom.add_child(go)
 	_list_presets()
 	var first: ArenaSetup = start_preset if start_preset else (presets.values()[0] if not presets.is_empty() else ArenaSetup.new())
 	show_setup(first)
@@ -98,6 +105,18 @@ func _label(t: String, variation := &"") -> Label:
 	l.text = t
 	l.theme_type_variation = variation
 	return l
+
+
+# A titled group of the form: a card with its heading, the box returned for its rows.
+func _section(form: Control, heading: String) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	form.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	card.add_child(box)
+	box.add_child(_label(heading, &"Title"))
+	return box
 
 
 func _button(t: String, f: Callable) -> Button:
