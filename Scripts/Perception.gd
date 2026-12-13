@@ -343,13 +343,11 @@ static func _seem(b: Battle, o: Unit, t: Unit, r: Read) -> Dictionary:
 	var up := embellish(t) if r.deceived else {}
 	var down := 0.25 * t.stat(&"brood") if r.deceived else 0.0
 	var aura := 0.0
-	for a: Unit in b.units.values():
-		if a == t or a.faction != t.faction:
-			continue  # only t's own side broods over it: asked first, so no stat is read for every foe (a big fight made 30 of these a read)
-		if not a.lends(&"brood"):
-			continue  # no effect of it anywhere: its stat is 0 (asking it would find the effects of all of a's side, a read at a time)
+	# only t's own side broods over it, asked first so no stat is read for every foe (a big fight made 30 of these a read), and only a unit that lends brood at
+	# all (no effect of it anywhere: its stat is 0, and asking would find the effects of all of its side, a read at a time); each one's own reach is its rank - 4
+	for a: Unit in b.units_in(t.cell, func(a: Unit) -> float: return a.stat(&"brood") - 4, func(a: Unit) -> bool: return a != t and a.faction == t.faction and a.lends(&"brood")):
 		var k := a.stat(&"brood") - 4
-		if k > 0 and Command.tiles(a.cell, t.cell) <= k and fools(b, o, a):
+		if k > 0 and fools(b, o, a):
 			aura = maxf(aura, 0.1 * k)
 	if up.is_empty() and down == 0.0 and aura == 0.0:
 		return UNFRONTED  # no stat seems other than it is

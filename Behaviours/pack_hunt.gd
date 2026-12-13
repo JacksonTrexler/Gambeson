@@ -30,11 +30,8 @@ func followers(b: Battle, holder: Unit, rank: int, foe: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
 	if not foe.is_alive():
 		return out
-	for o: Unit in b.units.values():
-		if o != holder and o != foe and packmate(holder, o, tune) and follows(b, o, foe, holder, tune.reach, tune.close_in):
-			if tune.once_per_turn and not b.once_a_turn(o, HUNTED):
-				continue
-			out.append(o)
+	out.assign(b.units_in(holder.cell, tune.reach, func(o: Unit) -> bool:
+		return o != holder and o != foe and packmate(holder, o, tune) and follows(b, o, foe, holder, tune.reach, tune.close_in) and not (tune.once_per_turn and not b.once_a_turn(o, HUNTED)), true))
 	out.sort_custom(func(x: Unit, y: Unit): return Vector2(x.cell).distance_to(Vector2(foe.cell)) < Vector2(y.cell).distance_to(Vector2(foe.cell)))
 	return out.slice(0, mini(out.size(), maxi(tune.followers_base + tune.followers_per_rank * holder_rank(holder, rank), 0)))
 

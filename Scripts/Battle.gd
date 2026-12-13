@@ -2683,6 +2683,8 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 # o has grown suspicious of t, an enemy or a tile: it tells each ally within WORD + its cha mod tiles (at least 1)
 # that's awake and doesn't suspect t yet, which grows a stack suspicious of it in turn - and doesn't
 # pass it on. The passives of t, or of whoever stands on that tile, can stop the word (Behaviour.lets_word(): Bandwagon).
+# Walks the units itself (not units_in()): each suspect() changes who is left to ask (a stack's riders grow suspicious together, a told ally no longer
+# suspects nothing), so the filter must run as it goes, on a copy of the list (units.values() is one: nothing it does can reshuffle the walk).
 func spread(o: Unit, t: Variant) -> void:
 	var who: Unit = t if t is Unit else unit_at(t)
 	var reach := maxi(WORD + o.mod(&"charisma"), 1)
@@ -4110,6 +4112,7 @@ func linked(o: Unit) -> Array[Unit]:
 # Coordinate: caster links up with its teammates within its cha mod in tiles (at least 1) and its
 # leader, wherever it is, putting the skill's effects on each of them as on itself: they pool what they
 # make out (read()).
+# Walks the units itself (not units_in()): teammates() reads each one through the links made so far (linked()), so who counts depends on the order.
 func _link(caster: Unit, skill: Skill, r: int) -> void:
 	var near := maxi(caster.mods(skill).stat(caster.mod(&"charisma"), &"stat_range"), 1)  # its reach: stat range
 	for o: Unit in units.values():
