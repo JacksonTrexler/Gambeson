@@ -149,3 +149,22 @@ func test_marquee_names() -> void:
 	await tree.process_frame
 	ok(not slot_ui._marquee.visible and not slot_ui._marquee.is_processing(), "room enough: no marquee, and nothing runs")
 	slot_ui.free()
+
+
+# The left card's pane (VScroll rows) shows whole rows: as tall as the rows that fit from the first one showing, which the wheel moves a row
+# at a time and which never leaves the last row out of reach; the HUD's card pane is one, and its kind sits under the head, a row of its own.
+func test_rows_pane() -> void:
+	var pane := VScroll.new()
+	pane._edges = [Vector2(0, 10), Vector2(10, 20), Vector2(20, 50), Vector2(50, 60)]
+	ok(pane._window(60.0, 70.0) == 60.0 and pane._top == 0, "room for all: the content's height, nothing to scroll")
+	ok(pane._window(60.0, 35.0) == 20.0, "rows 0 and 1 (20 px): the third would be cut")
+	pane._top = 1
+	ok(pane._window(60.0, 35.0) == 10.0, "from the second row: 10 px, the third (30 px) still does not fit")
+	pane._top = 9
+	ok(pane._window(60.0, 35.0) == 10.0 and pane._top == 3, "too far down: the first row from which the last still fits (the fourth)")
+	pane.free()
+	var h := await hud(v(1))
+	var scroll: VScroll = h.find_child("CardScroll", true, false)
+	ok(scroll.rows and scroll.beside, "the unit card's pane scrolls whole rows")
+	ok(h.card.sub.get_parent() == h.card and h.card.get_child(1) == h.card.sub_marquee, "the kind has the card's width, under the head")
+	h.free()

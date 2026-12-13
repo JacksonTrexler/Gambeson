@@ -274,7 +274,7 @@ func _ready() -> void:
 		overlay.float_text(u, "Holds fire", FRIEND)
 		_mark())
 	battle.borrowed.connect(func(u: Unit, how: StringName):
-		_log({&"begin": "%s is on borrowed time: its death put off %d round%s" % [_tag(u), u.deferred, "" if u.deferred == 1 else "s"],
+		_log({&"begin": "%s is on borrowed time: its death put off %d round%s" % [_tag(u), u.deferred, Prep.s(u.deferred)],
 				&"replay": "%s relives what harmed it" % _tag(u), &"survived": "%s's borrowed time runs out, and it lives" % _tag(u),
 				&"executed": "%s's borrowed time runs out" % _tag(u)}.get(how, ""))
 		if how == &"begin":
@@ -326,7 +326,7 @@ func _ready() -> void:
 		_log("%s reforms into %s" % [_tag(was), _tag(now)])
 		_mark())
 	battle.leveled.connect(func(caster: Unit, t: Unit, n: int):
-		_log("%s Level Down %s %s%s" % [_tag(caster), "-->" if n else "-x>", _tag(t), " (-%d level%s)" % [n, "" if n == 1 else "s"] if n else ""]))
+		_log("%s Level Down %s %s%s" % [_tag(caster), "-->" if n else "-x>", _tag(t), " (-%d level%s)" % [n, Prep.s(n)] if n else ""]))
 	battle.gained_xp.connect(func(u: Unit, n: int, levels: int, from: Unit, saved: bool):
 		if known(u):  # its own side's progress only
 			_earned.append(["XP for %s %s" % ["saving" if saved else "felling", _tag(from)],
@@ -417,7 +417,7 @@ func _begin() -> void:
 		_opening = true
 		_log("[color=#6b7180]Preparation: look the field over. Click to study up to %d all%s (your cha mod) and %d foe%s or tile%s (your wis mod), a recon level better each; Begin when ready[/color]" % [
 				battle.studies_left(command.leader, true), "y" if battle.studies_left(command.leader, true) == 1 else "ies",
-				battle.studies_left(command.leader, false), "" if battle.studies_left(command.leader, false) == 1 else "s", "" if battle.studies_left(command.leader, false) == 1 else "s"])
+				battle.studies_left(command.leader, false), Prep.s(battle.studies_left(command.leader, false)), Prep.s(battle.studies_left(command.leader, false))])
 		_mark()
 		await prepared
 		if not is_inside_tree():
@@ -704,7 +704,7 @@ func use_slot(i: int) -> void:
 	elif not _works(u, i):
 		_say(SkillSlot.NO_LUCK)
 	elif s in u.disabled:
-		_say("%s's %s is disabled for %d more turn%s" % [_name(u), s.name, u.disabled[s], "" if u.disabled[s] == 1 else "s"])
+		_say("%s's %s is disabled for %d more turn%s" % [_name(u), s.name, u.disabled[s], Prep.s(u.disabled[s])])
 	elif u.bonus_off(i):
 		_say("%s doesn't work in a bonus slot now: %s" % [s.name, u.bonus_why(i)])
 	elif s.passive and s.hybrid:
@@ -1766,7 +1766,7 @@ func why_not(u: Unit, s: Skill, target: Variant) -> String:
 			return "Out of reach"
 	elif target is Vector2i and s.channel and u.channel and u.channel.skill == s:
 		if target not in battle.strike_tiles(u):
-			return "Out of the channel's reach: %d tile%s from where it was cast" % [u.channel.turns, "" if u.channel.turns == 1 else "s"]
+			return "Out of the channel's reach: %d tile%s from where it was cast" % [u.channel.turns, Prep.s(u.channel.turns)]
 		return "" if u.can_strike(s) else "Not enough to strike: %s AP, %d Energy" % [Skill.num(u.strike_ap(s)), u.strike_cost(s)]
 	elif target is Vector2i:
 		var span := battle.area_reach(u, s) if s.on_tile() else battle.skill_range(u, s)
@@ -2199,7 +2199,7 @@ func _toggle_pick(u: Unit, t: Unit) -> void:
 	if t in picked:
 		picked.erase(t)
 	elif picked.filter(func(x: Unit) -> bool: return foe(x) == foe(t)).size() >= room:
-		_say("%s takes no more than %d %s" % [armed.name, room, "all%s" % ("y" if room == 1 else "ies") if not foe(t) else "foe" + ("" if room == 1 else "s")] if mates > 0 else "%s takes no more than %d" % [armed.name, room])
+		_say("%s takes no more than %d %s" % [armed.name, room, "all%s" % ("y" if room == 1 else "ies") if not foe(t) else "foe" + Prep.s(room)] if mates > 0 else "%s takes no more than %d" % [armed.name, room])
 		return
 	else:
 		picked.append(t)
@@ -2986,7 +2986,7 @@ func _on_dbno(u: Unit, how: StringName) -> void:
 	match how:
 		&"down":
 			var n := u.dbno.left
-			_falls.append("%s is Downed%s: %d round%s to get it above 0 HP" % [_tag(u), ", and fights on" if u.dbno.rule.acts else "", n, "" if n == 1 else "s"])
+			_falls.append("%s is Downed%s: %d round%s to get it above 0 HP" % [_tag(u), ", and fights on" if u.dbno.rule.acts else "", n, Prep.s(n)])
 			overlay.float_text(u, "Downed", FOE)
 		&"saved":
 			_falls.append("%s is saved: no longer Downed" % _tag(u))
@@ -3264,7 +3264,7 @@ func _tile_effects(c: Vector2i, r: Read) -> Array:
 	for when in [[r.afflicts, &"on_enter", "on entering"], [r.at_end, &"turn_end", "at turn end"]]:
 		for group in Effect.conditions(when[0]):
 			var n: int = group[0].turns if group[0].turns else battle.terrain(c).turns
-			var span := " · {t:%d turn%s}" % [n, "" if n == 1 else "s"] if n > 0 else ""  # no turns: it lasts only while its holder stands in it
+			var span := " · {t:%d turn%s}" % [n, Prep.s(n)] if n > 0 else ""  # no turns: it lasts only while its holder stands in it
 			out.append(["%s%s · %s" % [Effect.summarize(group, true), span, Glossary.term(when[1], when[2])], _tone(group)])
 	if r.exit:
 		out.append(["%s: +%d to leave" % [Glossary.term(&"sticky"), r.exit], MUTED])
@@ -3892,7 +3892,7 @@ func _party_help() -> String:
 		"Your party: up to %d %s (%s's charisma)." % [command.party_size(), "ally" if command.party_size() == 1 else "allies", leader],
 		"Select an ally within %s of %s and press P to invite it; P again lets it go." % [_tiles(command.reach()), leader],
 		"Orders reach allies within %s of %s; party members hear them from %s." % [_tiles(command.reach()), leader, _tiles(command.party_reach())],
-		"Commanded allies use Skills slot%s 1%s." % ["" if n == 1 else "s", "" if n == 1 else "-%d" % n] if n > 0
+		"Commanded allies use Skills slot%s 1%s." % [Prep.s(n), "" if n == 1 else "-%d" % n] if n > 0
 				else "Commanded allies only take move orders.",
 	])
 
@@ -4174,17 +4174,17 @@ func _heart_chips(u: Unit, chips: Array) -> void:
 	if u.reviving:
 		chips.append(["Down", FOE])
 	if u.dbno:
-		chips.append(["Downed: %d round%s left" % [u.dbno.left, "" if u.dbno.left == 1 else "s"], FOE])
+		chips.append(["Downed: %d round%s left" % [u.dbno.left, Prep.s(u.dbno.left)], FOE])
 		if u.dbno.spare() >= 0:
-			chips.append(["%d skill use%s left" % [u.dbno.spare(), "" if u.dbno.spare() == 1 else "s"], FOE if u.dbno.spare() == 0 else GOLD])
+			chips.append(["%d skill use%s left" % [u.dbno.spare(), Prep.s(u.dbno.spare())], FOE if u.dbno.spare() == 0 else GOLD])
 		if u.dbno.rule.melee and not u.dbno.meleed and not u.dbno.fresh:
 			chips.append(["Owes a melee attack", GOLD])
 	if u.deferred > 0:  # Borrowed Time: death put off, the harms taken in the window waiting to be replayed
-		chips.append(["Borrowed time: %d round%s left" % [u.deferred, "" if u.deferred == 1 else "s"], FOE if u.deferred == 1 else GOLD])
+		chips.append(["Borrowed time: %d round%s left" % [u.deferred, Prep.s(u.deferred)], FOE if u.deferred == 1 else GOLD])
 		if not u.harms.is_empty():
-			chips.append(["%d harm%s to replay" % [u.harms.size(), "" if u.harms.size() == 1 else "s"], FOE])
+			chips.append(["%d harm%s to replay" % [u.harms.size(), Prep.s(u.harms.size())], FOE])
 	if u.lives() > 0:
-		chips.append(["%d heart%s left" % [u.lives_left(), "" if u.lives_left() == 1 else "s"], FOE if u.lives_left() == 0 else GOLD])
+		chips.append(["%d heart%s left" % [u.lives_left(), Prep.s(u.lives_left())], FOE if u.lives_left() == 0 else GOLD])
 
 
 # [mark, colour, tooltip, roll] for what's timed on u, an icon per skill that put it on (its mark:
@@ -4224,7 +4224,7 @@ static func _chip_mark(label: String) -> String:
 func suspicion_icons(u: Unit, of: Dictionary) -> Array:
 	var lines: PackedStringArray = []
 	for t: Variant in of:
-		var ranks := "%d rank%s" % [of[t], "" if of[t] == 1 else "s"]
+		var ranks := "%d rank%s" % [of[t], Prep.s(of[t])]
 		if t is Vector2i:
 			var seen := battle.read(u, t)
 			lines.append("%s at %d, %d: sees through %s of what hides there" % [seen.name if seen.name else "The ground", t.x, t.y, ranks])
@@ -4247,7 +4247,7 @@ func _time_left(a: Unit.Applied) -> String:
 		return " · until it breaks free" if a.skill and a.skill.holds() else " · for the rest of the battle"
 	if a.until_move and a.turns == 0:
 		return " · until it moves"
-	return " · %d turn%s left%s" % [a.turns, "" if a.turns == 1 else "s", ", then fading" if a.fades and a.rank > 1 else ""]
+	return " · %d turn%s left%s" % [a.turns, Prep.s(a.turns), ", then fading" if a.fades and a.rank > 1 else ""]
 
 
 # "11 · Gambeson", "2 · unarmored", with tagged Defense after: "+2 vs magical".
@@ -4328,7 +4328,7 @@ func _why_locked(u: Unit = null) -> String:
 	var n := command.slots(u)
 	if n == 0:
 		return "Allies only take move orders from %s (%s)" % [_name(command.leader), command.basis(0, u)]
-	return "Allies use only slot%s 1%s on %s's orders" % ["" if n == 1 else "s", "" if n == 1 else "-%d" % n, _name(command.leader)]
+	return "Allies use only slot%s 1%s on %s's orders" % [Prep.s(n), "" if n == 1 else "-%d" % n, _name(command.leader)]
 
 
 # Says `why` only when there's something to say: a too-far unit no longer nags (its grayed hotbar
@@ -4399,7 +4399,7 @@ func _respec_window(u: Unit, room: int) -> void:
 	col.add_child(title)
 	var note := Label.new()
 	note.theme_type_variation = &"Muted"
-	note.text = "Move up to %d point%s: one down for each up" % [room, "" if room == 1 else "s"]
+	note.text = "Move up to %d point%s: one down for each up" % [room, Prep.s(room)]
 	col.add_child(note)
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -4687,7 +4687,7 @@ func _why_no_orders(u: Unit) -> String:
 		return _why_tapped(u)
 	if not command.under_caps(u):
 		if u in command.ordered:  # what skills and items add to a cap is named beside the charisma (Command.basis())
-			return "%s gives an ally %d order%s a turn (%s)" % [_name(command.leader), command.order_cap(u), "" if command.order_cap(u) == 1 else "s", command.basis(command.order_bonus(), u)]
+			return "%s gives an ally %d order%s a turn (%s)" % [_name(command.leader), command.order_cap(u), Prep.s(command.order_cap(u)), command.basis(command.order_bonus(), u)]
 		return "%s commands %d all%s a turn (%s)" % [_name(command.leader), command.ally_cap(), "y" if command.ally_cap() == 1 else "ies", command.basis(command.ally_bonus())]
 	return ""  # too far: no nag - its hotbar is grayed, and the units you can command are lit
 

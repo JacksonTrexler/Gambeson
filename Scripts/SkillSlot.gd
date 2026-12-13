@@ -167,7 +167,7 @@ func set_off(n: int, by_curse := false, is_sealed := false, src: Skill = null) -
 	sealed = is_sealed
 	cursed = (by_curse and n > 0) or is_sealed
 	if n > 0:
-		tooltip_text = "%s%s for %d more turn%s\n%s" % ["Cursed" if by_curse else "Disabled", " by " + src.name if src else "", n, "" if n == 1 else "s", tooltip_text]
+		tooltip_text = "%s%s for %d more turn%s\n%s" % ["Cursed" if by_curse else "Disabled", " by " + src.name if src else "", n, Prep.s(n), tooltip_text]
 	if sealed:
 		tooltip_text = "Sealed by a curse on its level: it comes back as the curse ends\n" + tooltip_text
 	set_process(cursed or switching or _glow() > 0.0)
