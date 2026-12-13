@@ -28,15 +28,48 @@ func test_chant() -> void:
 	v(3).set_store(sn, 0)
 	v(3).refresh()
 	b.end_turn()  # it waited the turn out
-	ok(v(3).chant_gains == 2 and v(3).chant_up, "rank II: primed for two gains and a ranked-up skill")
+	ok(primed_gains(v(3)) == 2 and v(3).primed(gasp) == 1, "rank II: primed for two gains and a ranked-up skill")
 	ok(v(3).rank(gasp) == 2 and v(3).rank(strike) == 1, "its next Warlock skill a rank up (not Strike)")
 	v(3).gain(&"patron", 1)
-	ok(v(3).store(sn) == 2 and v(3).chant_gains == 1, "a gain of 1 brings 2")
+	ok(v(3).store(sn) == 2 and primed_gains(v(3)) == 1, "a gain of 1 brings 2")
 	b.turn = nemes
 	stage(nemes, {v(3): Vector2i(5, 1), v(1): Vector2i(4, 1)})
 	v(3).refresh()
 	b.cast(v(3), gasp, v(1))
-	ok(not v(3).chant_up and v(3).rank(gasp) == 1, "spent on the next one")
+	ok(v(3).primed(gasp) == 0 and v(3).rank(gasp) == 1 and primed_gains(v(3)) == 1, "the boost spent on the next one (the gains stay)")
+
+
+func primed_gains(u: Unit) -> int:
+	var n := 0
+	for e: Effect in u.timed:
+		if e.stat == &"primed":
+			n += u.timed[e].rank
+	return n
+
+
+# The primed boost reads tags, not Warlock: a passive priming fire skills lifts Fireball (not Strike, not Gasp), the
+# gains of the patron reserve (Warlock-only) stay as they were, and the first fire skill used spends it.
+func test_primed_any_tag() -> void:
+	stage(nemes, {v(3): Vector2i(5, 1), v(1): Vector2i(4, 1)})
+	v(3).charisma = 16
+	roomy(v(3))
+	var fireball: Skill = load("res://Skills/fireball.tres")
+	var kindle := Skill.new()
+	kindle.passive = true
+	kindle.effects = [effect("prime", 1.0, [&"fire"])]
+	kindle.effects[0].per_rank = true
+	v(3).learned.append_array([slot(kindle, 2), slot(fireball), slot(gasp), slot(sweet)]); v(3).sync_bar()
+	v(3).refresh()
+	b.end_turn()  # waited the turn out
+	ok(v(3).primed(fireball) == 1 and v(3).primed(gasp) == 0 and v(3).primed(strike) == 0, "primed for fire skills only")
+	ok(v(3).rank(fireball) == 2 and v(3).rank(gasp) == 1, "Fireball a rank up, Gasp not")
+	v(3).set_store(sn, 0)
+	v(3).gain(&"patron", 1)
+	ok(v(3).store(sn) == 1 and primed_gains(v(3)) == 2, "a fire prime doesn't add to a Warlock reserve's gains (%d, %d)" % [v(3).store(sn), primed_gains(v(3))])
+	v(3).spend_primed(gasp)
+	ok(v(3).primed(fireball) == 1, "a Warlock skill used spends nothing")
+	v(3).spend_primed(fireball)
+	ok(v(3).primed(fireball) == 0 and v(3).rank(fireball) == 1, "the first fire skill spends it")
 
 
 func test_gasp() -> void:

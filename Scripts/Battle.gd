@@ -1367,8 +1367,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			bh.aim(acts)  # before any roll (Sutemi's lunge)
 	if target != caster:
 		_aimed.get_or_add(caster, {})[target] = aimed(caster, target) + 1
-	if &"warlock" in skill.tags:
-		caster.chant_up = false  # a primed Chant goes into this one
+	caster.spend_primed(skill)  # a primed boost (a Chant's) goes into this one
 	_burn(caster, skill)
 	if not spreading:
 		_discipline(caster, skill, foe)
@@ -5784,7 +5783,7 @@ func end_turn() -> void:
 	for u in side:
 		var rested := u.activity() == &"rest"
 		if rested:
-			_chant(u)
+			_prime(u)
 			lie_low(u)
 			recover_illusory(u)
 			if u.devotions().any(func(vow: SkillTab): return vow.satisfied_by == &"rest_whole") and u.hp >= u.max_hp:
@@ -6469,9 +6468,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 	if u.guard:
 		u.guard = false
 		ended.append(&"guard")
-	if u.chant_up or u.chant_gains > 0:
-		u.chant_up = false
-		u.chant_gains = 0
+	if u.unprime():
 		ended.append(&"chant")
 	if u.rested_turns > 0:
 		u.rested_turns = 0
@@ -7719,14 +7716,15 @@ static func discipline_damage(u: Unit, s: Skill) -> float:
 	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), s.tags), s.tags), 1)
 
 
-# Chant, as its side's turn ends with it having waited (rested) through it: its next rank Sweet
-# Nothing gains each bring one more, and its next Warlock skill is used a rank higher.
-func _chant(u: Unit) -> void:
-	var r := roundi(u.stat(&"chant"))
-	if r > 0:
-		u.chant_gains = maxi(u.chant_gains, r)
-		u.chant_up = true
-		chanted.emit(u, r)
+# Priming (the prime stat: Chant), as its side's turn ends with it having waited (rested) through it: each
+# such effect primes it (Unit.prime()) for the tags it bears - its next skill of them a rank higher, and its
+# next rank gains of a reserve they pay for one more each.
+func _prime(u: Unit) -> void:
+	for p in u.effects_of(&"prime"):
+		var r := roundi(p[0].amount * (p[1] if p[0].per_rank else 1))
+		if r > 0:
+			u.prime(p[0].tags, r)
+			chanted.emit(u, r)
 
 
 # A unit that rests on brush (the tag: reeds) tries to hide, as if it had cast Hide there for free (LocaleTuning.lie_low, at its own rank in

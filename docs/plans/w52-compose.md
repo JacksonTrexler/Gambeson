@@ -11,3 +11,7 @@ Baseline 14812 checks, 0 failed (1338 tests) on 4af23fd.
 
 ## Next
 1 primed, 2 smite, 3 tally, 4 once_a_turn, 5 Prep.s, 6 describe, 7 flank, 8 busy_fight, 9 wolf art, 10 flow
+
+### 1 primed boost (done)
+Calls: stat `prime` (passive: waiting a turn out; its Effect.tags say which skills) replaces `chant`; stat `primed` + Effects/primed.tres "Primed ??" is the status Unit.prime(tags, gains) puts on (lasting, one Effect copy per tag set; Applied.rank = gains left, Applied.scale 0 = boost spent). `Unit.primed(s)` (rank lift, read straight off `timed`: stat() would recurse through rank()), `spend_primed(s)` (any skill whose tags match; was warlock-only), `unprime()` (interrupt; still says &"chant"), `effects_of(stat)`. Gains: a primed status adds one per gain to a patron reserve whose `only` shares a tag with it (empty tags: any). Chant.tres: stat prime, tags [warlock]. Side effect: the status now shows on the unit like any other (name "Primed ??") - an improvement over the invisible flag. `Battle._chant` -> `_prime` (chanted signal kept).
+Tests: hogel_test chant checks use primed()/timed; jam_test primes by call; +hogel.test_primed_any_tag (fire passive). Mutation: primes only warlock tags -> 3 fail.

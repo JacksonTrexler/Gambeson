@@ -58,6 +58,8 @@ const ENERGY_COLOR := Color("#e8c547")
 const POWER_SIPHON := 1.5  # a siphon takes this much more from a powered unit (siphon()): Power is easier to siphon
 static var OVERCHARGE: Effect:
 	get: return load("res://Effects/overcharge.tres")
+static var PRIMED: Effect:
+	get: return load("res://Effects/primed.tres")
 const OVERCHARGE_COLOR := Color("#6fd8e4")  # the unit card's Overcharge row: energy's own colour
 const POWER_COLOR := Color("#f2a93b")  # Energy that's Power (Powerful): yellow tinted orange, pulsing white above 75% and blue when full
 const HP_COLOR := Color("#3fbf4f")
@@ -519,8 +521,6 @@ var disabled: Dictionary[Skill, int] = {}  # skills switched off (Brainfog) -> i
 var disabled_by: Dictionary[Skill, Skill] = {}  # of those, what switched each off, when it said (disable() `src`): the slot shows its mark and name
 var cursed: Dictionary[Skill, bool] = {}  # of those, the ones a curse switched off (Brainfog): their slots quiver
 var postponed: Dictionary[Skill, Array] = {}  # disablings held while it postpones them (the postpone stat: Coyote Charm) -> [turns, curse]: they land as it stops (release())
-var chant_gains := 0  # Sweet Nothing gains a Chant will add one to (Battle._chant())
-var chant_up := false  # a Chant primed: its next Warlock skill is used a rank higher (rank())
 var unspent := 0.0  # AP it had left as its side's last turn ended (Battle.end_turn(): Spike)
 var tally: Dictionary[StringName, int] = {}  # counts behaviours keep over its turn, across walks (Peel's assisted steps: Battle.travel()); cleared by refresh()
 var turns_taken := 0  # its side's turns it has started this battle (refresh(): a Dagger's opening AP)
@@ -736,7 +736,7 @@ const NO_RANK := -1000000  # what rank() holds for a skill it hasn't
 
 
 # Its rank in s as it uses it: what it has learned, plus what rank effects add or take (a Broadsword:
-# Strike; Record Striker's curse), a primed Chant (a Warlock skill, once) and +1 if the skill is enchanted
+# Strike; Record Striker's curse), a primed boost (primed(): a Chant's next Warlock skill, once) and +1 if the skill is enchanted
 # or honed (Tags.quality_rank(): a capstone's weight); 0 if it doesn't have s, or it's cursed down to nothing.
 func rank(s: Skill) -> int:
 	begin_read()  # its affinity and rank stats: its effects found once
@@ -752,7 +752,7 @@ func rank(s: Skill) -> int:
 	end_read()
 	if r == NO_RANK:
 		return 0
-	r = maxi(r + int(chant_up and &"warlock" in s.tags), 0)
+	r = maxi(r + primed(s), 0)
 	return mini(r, allowed[s]) if allowed.has(s) else r
 
 
@@ -3738,15 +3738,71 @@ func spends(r: Reserve) -> bool:
 
 # Points back into its reserves that come back a certain way (Reserve.on_kill: a foe it slew;
 # Reserve.patron: its patron satisfied), up to their max.
-# A Chant primed (chant_gains) adds one to each of that many gains of a patron's reserve.
+# A primed status (prime()) adds one to each of its rank's gains of a patron's reserve it pays for.
 func gain(how: StringName, n: int) -> void:
 	for r in pools():
 		if n > 0 and ((how == &"kill" and r.on_kill > 0) or (how == &"patron" and r.patron)):
 			var more := r.on_kill if how == &"kill" else n
-			if r.patron and chant_gains > 0:
-				more += 1
-				chant_gains -= 1
+			if r.patron:
+				for e in timed.keys():
+					var a: Applied = timed[e]
+					if e.stat == &"primed" and a.rank > 0 and (e.tags.is_empty() or e.tags.any(func(x): return x in r.only)):
+						more += 1
+						a.rank -= 1
+						_unprimed(e)
 			set_store(r, store(r) + more)
+
+
+# Primes it: its next skill bearing one of `tags` (none: any) is used a rank higher (primed()), and its next
+# `gains` gains of a patron reserve those tags pay for bring one more each (gain()). A status that lasts (Effects/primed.tres,
+# one a tag set) until spent or an interruption (unprime()); priming again keeps the better of its gains.
+func prime(tags: Array[StringName], gains: int) -> void:
+	var e: Effect
+	for x: Effect in timed:
+		if x.stat == &"primed" and x.tags == tags:
+			e = x
+	if e == null:
+		e = PRIMED.duplicate() as Effect
+		e.tags = tags
+	afflict(e, 0, gains).lasting = true
+
+
+# Whether primed status e fits skill s: it names none of s's tags (its own, expanded) or one of them does.
+func _primes(e: Effect, s: Skill) -> bool:
+	return e.stat == &"primed" and (e.tags.is_empty() or e.tags.any(func(x): return x in Tags.expand(s.tags)))
+
+
+# The ranks its primed statuses add to its use of s.
+func primed(s: Skill) -> int:
+	var n := 0.0
+	for e: Effect in timed:
+		if _primes(e, s):
+			n += e.amount * timed[e].scale
+	return roundi(n)
+
+
+# s is used: what primed it is spent (its boost is, scale 0; the gains it still brings stay), and a status with neither left ends.
+func spend_primed(s: Skill) -> void:
+	for e in timed.keys():
+		if _primes(e, s):
+			timed[e].scale = 0.0
+			_unprimed(e)
+
+
+func _unprimed(e: Effect) -> void:
+	var a: Applied = timed[e]
+	if a.rank <= 0 and a.scale <= 0.0:
+		timed.erase(e)
+
+
+# An interruption ends every primed status; whether any was.
+func unprime() -> bool:
+	var was := false
+	for e in timed.keys():
+		if e.stat == &"primed":
+			timed.erase(e)
+			was = true
+	return was
 
 
 func set_store(r: Reserve, v: int) -> void:
@@ -5459,6 +5515,12 @@ func wake() -> void:
 # [effect, rank, strength] for every passive (that's on), timed effect, effect of the ground it stands
 # on, and effect of its items. A timed effect the unit's own passives already give doesn't count twice (Stonegift on a
 # Stoneskin golem), nor does one `viewer` saw through.
+# What it carries that bears stat s as [effect, rank, strength]: passives, statuses, ground, items (the effects stat() sums,
+# for a rule that reads each one's own tags: Battle._prime()).
+func effects_of(s: StringName) -> Array:
+	return _effects().filter(func(p): return p[0].stat == s)
+
+
 func _effects(viewer: Unit = null) -> Array:
 	if reading > 0:
 		return _held_fx(viewer).all
