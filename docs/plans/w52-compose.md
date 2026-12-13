@@ -33,3 +33,6 @@ Dropped the `describe(rank)` bridge from Illusion, DangerZone, Hazard, Projectio
 
 ### 7 pack flanking (done)
 `Battle.closing(u, s, foe, n, pull := 0.0)`: among the tiles that first bring the foe into reach (still the shortest walk), nearest less `pull` x edge (rear 1, flank 0.5, front 0 by `foe.side_of(c)`, so facing); `close_in()` passes `PackTuning.flank` (new knob, default 1.0 = a backstab tile beats a front one a tile nearer; 0 = old nearest). Call: default on (it is the card's ask), and only among equal-length walks: it never makes a packmate walk further, and a follower already in reach does not reposition (free_strike only asks "reaches"). Test: pack_hunt_test.test_flank (+1 test); mutation: pull ignored -> fails. Foe with no facing (facing zero): every tile front, so no change (test_close_in unchanged).
+
+### 8 busy_fight (done)
+Tests/sims/busy_fight.gd: the TRANSITION const is gone; it reads HudTuning.current().transition (the only mirrored timing knob; SHOWN/STEP mirror Overlay consts, not tuning). Ran the sim (15, rounds=2): compiles and runs.

@@ -14,7 +14,7 @@ extends SceneTree
 # one frame (all of a side's acts in one frame, then the walks: the old HUD) vs a frame per unit (HUD._act_alone now: each
 # unit's walk or blow shows while the next plans; an act inside a walk or a number still showing counts as shown, a stutter
 # not a stare). A walk shows tiles x Overlay.STEP_TIME, a used skill its number SHOWN s; the end_turn is a stare in both.
-# A side's opening looks (Battle.lazy_looks) go one a frame over the TRANSITION, the rest as each acts; the end_turn runs under
+# A side's opening looks (Battle.lazy_looks) go one a frame over the turn change (HudTuning.transition), the rest as each acts; the end_turn runs under
 # the side's last walks and blows (HUD._act_alone): stare only past them. One frame: all of it in the frame (the old HUD).
 # Outcome: no digest (decisions may change); it checks every fight sheds blood, no unit sits out a whole fight with a foe
 # standing, and a side is left standing. "OUTCOME ok" or "OUTCOME FAIL: ...".
@@ -29,7 +29,6 @@ const SQUAD := 10  # squads: units to a squad
 const LEADER_CHA := 14  # mod +2: high (Command.skilled()), a skilled leader (AI._calm())
 const SHOWN := 0.9  # s a used skill's number shows (Overlay.float_text)
 const STEP := 0.07  # s a tile of walking shows (Overlay.STEP_TIME)
-const TRANSITION := 1.0  # s a turn change shows (HudTuning.transition)
 const FRAME := 1.0 / 60.0  # s a frame takes besides the work in it
 const FIELD := Vector2i(32, 26)
 const RAT_HP := 4  # a swarm unit's HP (swarm=M)
@@ -150,7 +149,7 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 				if f.b.has_method(&"look_ahead"):  # its opening looks, a frame each while the turn change shows (HUD._act_alone); the rest as each acts
 					var shown := 0.0
 					var more := true
-					while more and shown < TRANSITION:
+					while more and shown < HudTuning.current().transition:  # s a turn change shows
 						var t2 := Time.get_ticks_usec()
 						more = f.b.look_ahead()
 						var lus := Time.get_ticks_usec() - t2
