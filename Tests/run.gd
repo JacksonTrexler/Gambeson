@@ -34,6 +34,7 @@ const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file 
 func _initialize() -> void:
 	AiTuning.current().leader_ms = 0  # no wall-clock cut-offs: a cold or loaded run must decide as a warm one (AI._out_of_time())
 	AiTuning.current().unit_ms = 0
+	_tuned = {PackTuning.current(): PackTuning.current().duplicate()}  # (what a test sets on a shared knob resource goes back as the next begins: _untune())
 	var args := OS.get_cmdline_user_args()
 	var quick := "quick" in args
 	var times := "times" in args
@@ -82,6 +83,7 @@ func _initialize() -> void:
 				continue
 			var start := Time.get_ticks_msec()
 			_wipe()
+			_untune()
 			var t: Test = suite.new()
 			# What one test leaves in Game's statics (a starter, its level, outfit, hearts, the stash) doesn't carry over.
 			Game.starter = {}
@@ -179,6 +181,18 @@ func _list_raw(path: String) -> Array:
 
 
 # The per-process files a test may have written: settings, key binds, the save (and a bad one set aside).
+# Knob resources a test may set (PackTuning.close_in left at 0 by pack_hunt_test's sequence tests made `reverse` fail autoend_test.test_one_beat), each with
+# its values as the run began: set back before every test, so no order leaks them.
+var _tuned: Dictionary = {}
+
+
+func _untune() -> void:
+	for res: Resource in _tuned:
+		for p in res.get_property_list():
+			if p.usage & PROPERTY_USAGE_STORAGE and p.name != "script" and p.name != "resource_path":
+				res.set(p.name, _tuned[res].get(p.name))
+
+
 func _wipe() -> void:
 	var path: String = Save.PATH
 	for p in [Prefs.SAVE, KeyBinds.SAVE, path, path + ".bad", path + ".tmp"]:

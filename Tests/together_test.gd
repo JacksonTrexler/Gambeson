@@ -79,3 +79,9 @@ func test_plan_kin() -> void:
 	ok(AI.kin(v(1), v(2)) and AI.plan(b, batch)[v(2)] == v(3), "kin: v(2) takes v(1)'s foe (v(3)), which it can strike from where it stands")
 	v(2).role = load("res://Roles/mage.tres")
 	ok(not AI.kin(v(1), v(2)) and AI.plan(b, batch)[v(2)] == v(4), "not kin: it aims on its own")
+	v(2).keeper = v(1)
+	ok(AI.kin(v(1), v(2)) and AI.plan(b, batch)[v(2)] == v(3), "a pet is kin of its keeper whatever its class: the same seam")
+	v(2).keeper = null
+	v(2).tags.append(&"pack")
+	v(1).tags.append(&"pack")
+	ok(AI.kin(v(1), v(2)) and AI.plan(b, batch)[v(2)] == v(3), "so is a packmate (the pack tag): the same seam, no branch of its own")
