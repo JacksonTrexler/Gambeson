@@ -9,14 +9,14 @@ signal dropped(index: int, skill: Skill, from: int)  # from: the slot it came fr
 signal cleared(index: int)
 
 const PLAIN_TINT := Color("#8a90a0")
-const GOLD := Color("#e8c547")
+const GOLD := Ui.GOLD
 const ON := Color("#3fbf4f")
 const CLOVER := Color("#5fd068")  # the clover slot a lucky unit gets (Unit.clover()); brighter than Specialist green
 # Typed slots (Unit.granted_slots()): dull red, purple and green. Skill trees colour their roots the same.
 const TYPES := {&"martial": Color("#b0574f"), &"magical": Color("#8d6bc9"), &"specialist": Color("#6b9a5e")}
 const LENT := Color("#8fb8d8")  # the pale blue ring of a skill an item lends (Unit.lent_by()), apart from the gold diamond of a worn emblem
 const NO_LUCK := "The clover slot only works while this unit is lucky"
-const MUTED_TEXT := Color(0.6, 0.63, 0.7)  # an always-on passive's name and numeral (muted()): nothing to select (the user, 2026-11-20)
+const MUTED_TEXT := Ui.MUTED  # an always-on passive's name and numeral (muted()): nothing to select (the user, 2026-11-20)
 const MUTED_GOLD := Color("#a8996a")
 const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim

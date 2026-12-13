@@ -53,7 +53,6 @@ func _ready() -> void:
 		_held_at = -1)
 	advice = Label.new()
 	advice.theme_type_variation = &"Muted"
-	advice.add_theme_font_size_override(&"font_size", 6)
 	advice.add_theme_color_override(&"font_color", MetaAdviceTuning.current().hunch_color.lightened(0.3))
 	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	advice.visible = false
@@ -225,7 +224,7 @@ func _fill_tabs(all: Array[SkillTab]) -> void:
 		b.button_group = group
 		b.button_pressed = i == tab
 		b.focus_mode = FOCUS_NONE
-		b.add_theme_font_size_override(&"font_size", 6)
+		b.theme_type_variation = &"SmallButton"
 		b.add_theme_color_override(&"font_color", Color(tone, 0.6))
 		b.add_theme_color_override(&"font_hover_color", Color(tone, 0.85))
 		b.add_theme_color_override(&"font_pressed_color", tone)

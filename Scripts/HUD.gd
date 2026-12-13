@@ -25,12 +25,12 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
-const GOLD := Color("#e8c547")
-const MUTED := Color("#9aa0ae")
-const FOE := Color("#ff6b5e")
+const GOLD := Ui.GOLD
+const MUTED := Ui.MUTED
+const FOE := Ui.FOE
 const RESTLESS := "Restless Dead ??"  # undead and Disturbed (Unit.restless())
-const FRIEND := Color("#6fdc8c")
-const AP_COLOR := Color("#7cc4ff")
+const FRIEND := Ui.FRIEND
+const AP_COLOR := Ui.MOVE
 const MOVE_COLOR := Color("#b8c0cc")
 const SLEEP := Color("#9db4ff")
 const SUSPICION := Color("#b07ae8")  # the suspicion eye (suspicion_icons())
@@ -1218,7 +1218,7 @@ func show_guide(page: StringName, back := false) -> void:
 			b.button_group = group
 			b.focus_mode = Control.FOCUS_NONE
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_font_size_override(&"font_size", 6)
+			b.theme_type_variation = &"SmallButton"
 			b.pressed.connect(show_guide.bind(id))
 			box.add_child(b)
 	for i in box.get_child_count():

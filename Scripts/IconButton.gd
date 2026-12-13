@@ -5,8 +5,8 @@ extends Button
 # (settings), character, book (spellbook), party, help. `badge` is a count (points to spend): above 0 the whole button lights up in
 # gold with the number on it (the user, 2026-12-08: not a dot, the button fully highlighted).
 
-const BADGE := Color("#e8c547")
-const INK := Color("#1d1a12")
+const BADGE := Ui.GOLD
+const INK := Ui.INK
 
 @export_enum("branch", "cog", "character", "book", "party", "help") var glyph := "branch":
 	set(v):

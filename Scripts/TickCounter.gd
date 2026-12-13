@@ -9,8 +9,8 @@ extends Control
 #   var c := TickCounter.new(); c.value = 3; parent.add_child(c); c.position = at - c.size / 2.0; ...; c.value = 2  # ticks
 # Nothing runs (no _process) while it rests.
 
-const GOLD := Color("#e8c547")
-const GROUND := Color("#1d1a12")
+const GOLD := Ui.GOLD
+const GROUND := Ui.INK
 
 var value := 0:
 	get:

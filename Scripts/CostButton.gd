@@ -4,8 +4,8 @@ extends Button
 # A purchase: what it does on the left, its cost in a square on the right (the skills screen's Unlock
 # and Rank up). Enabled only while it can be bought; its tooltip says why not.
 
-const GOLD := Color("#e8c547")
-const INK := Color("#1d1a12")
+const GOLD := Ui.GOLD
+const INK := Ui.INK
 
 var cost := 0:
 	set(v):
