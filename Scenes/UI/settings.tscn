@@ -70,6 +70,20 @@ focus_mode = 0
 tooltip_text = "A unit that is spent (it cannot take another order this turn) hands the focus to the next that can"
 text = "Next unit when one is spent"
 
+[node name="AutoEnd" type="CheckButton" parent="Column/Tabs/Gameplay"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "When no unit of your party can take another order, the turn ends by itself after a moment (any key or click cancels it)"
+text = "End the turn when nothing is left to order"
+
+[node name="FastEnemy" type="CheckButton" parent="Column/Tabs/Gameplay"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Other sides' turns, their turn changes and walks, play several times as fast"
+text = "Fast enemy turns"
+
 [node name="KeepSlot" type="CheckButton" parent="Column/Tabs/Gameplay"]
 unique_name_in_owner = true
 layout_mode = 2
