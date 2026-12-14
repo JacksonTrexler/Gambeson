@@ -839,7 +839,7 @@ def main():
     n.add_argument("name")
     n.add_argument("--body", default="medium")
     n.add_argument("--class", dest="cls")
-    n.add_argument("--material", nargs="*")
+    n.add_argument("--material", nargs="+", action="extend")  # repeatable: --material a --material b keeps both
     n.add_argument("--eye", default="black")
     n.add_argument("--covers", default="hair")
     n.add_argument("--dir")
