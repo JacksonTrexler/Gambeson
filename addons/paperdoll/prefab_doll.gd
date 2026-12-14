@@ -147,11 +147,21 @@ func _chosen() -> Dictionary:
 	return out
 
 
-func _px(part: SpritePart, cache: Dictionary) -> Dictionary:
+# A part's pixels, recolored, and (for the slots a body type reshapes) refit to this figure's body by seams.
+func _px(part: SpritePart, cache: Dictionary, slot: StringName = &"") -> Dictionary:
 	var k := part.get_instance_id()
 	if not cache.has(k):
-		cache[k] = PartOps.recolor(PartOps.pixels(part.image()), part.materials(), _chosen(), int(part.info().get("tolerance", PartData.table("spec").get("tolerance", 1))))
+		var px := PartOps.recolor(PartOps.pixels(part.image()), part.materials(), _chosen(), int(part.info().get("tolerance", PartData.table("spec").get("tolerance", 1))))
+		cache[k] = PartOps.fit(px, slot, PartData.delta(body), _seams(part, slot))
 	return cache[k]
+
+
+# The seams a slot's part is cut at: the body table's, with a leg's own knee from its sidecar.
+func _seams(part: SpritePart, slot: StringName) -> Dictionary:
+	var s := PartData.seams(slot).duplicate()
+	if part and part.info().get("seams", {}).has("knee"):
+		s["h"] = int(part.info()["seams"]["knee"])
+	return s
 
 
 func _tl(slot: StringName, rig: Dictionary, right_foot := false) -> Vector2i:
@@ -188,7 +198,9 @@ func frame_image(f: Dictionary, cache := {}) -> Image:
 		var part: SpritePart = fig.get(slot)
 		var d := td + PartData.v2(af.get("d"))
 		if part:
-			var r := PartOps.arm_pose(_px(part, cache), part.hand(), String(af.get("pose", "down")), side, PartData.slot(slot)["pivot"])
+			var sm := _seams(part, slot)
+			var dl := PartData.delta(body)
+			var r := PartOps.arm_pose(_px(part, cache, slot), PartOps.fit_point(part.hand(), slot, dl, sm), String(af.get("pose", "down")), side, PartOps.fit_point(PartData.slot(slot)["pivot"], slot, dl, sm))
 			arms[side] = [PartOps.move(r["px"], base), d, String(af.get("z", "over"))]
 			hands[side] = [base + (r["hand"] as Vector2i), d]
 		else:
@@ -218,7 +230,7 @@ func frame_image(f: Dictionary, cache := {}) -> Image:
 		var n := int(lf.get("lift", 0))
 		var part: SpritePart = fig.get(slot)
 		if part:
-			legs[side] = [PartOps.move(PartOps.lift(_px(part, cache), n, int(part.info().get("seams", {}).get("knee", 3))), _tl(slot, rig)), d]
+			legs[side] = [PartOps.move(PartOps.lift(_px(part, cache, slot), n, PartOps.fit_knee(int(part.info().get("seams", {}).get("knee", 3)), PartData.delta(body))), _tl(slot, rig)), d]
 		var bp: SpritePart = fig.get(&"boots")
 		if bp:
 			var bpx := _px(bp, cache)
@@ -239,7 +251,7 @@ func frame_image(f: Dictionary, cache := {}) -> Image:
 			if legs.has(k):
 				order.append(legs[k])
 	if fig.has(&"torso"):
-		order.append([PartOps.move(_px(fig[&"torso"], cache), _tl(&"torso", rig)), td])
+		order.append([PartOps.move(_px(fig[&"torso"], cache, &"torso"), _tl(&"torso", rig)), td])
 	var covers := String(fig[&"helmet"].info().get("covers", "hair")) if fig.has(&"helmet") else ""
 	for s in [&"head", &"hair", &"helmet"]:
 		if not fig.has(s) or (s == &"head" and covers == "full") or (s == &"hair" and covers in ["hair", "full"]):

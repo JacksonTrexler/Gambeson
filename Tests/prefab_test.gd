@@ -142,3 +142,24 @@ func test_unit_wears_equipped_parts() -> void:
 	var armed := u.sprite.sprite_frames.get_frame_texture(&"attacking", 1).get_image()
 	ok(find(armed, Color.GREEN).x >= 0 and find(bare, Color.GREEN).x < 0, "an equipped weapon part shows in its hand")
 	ok((u.doll as PrefabDoll).wearing([axe]).attack_set() == "heavy" and (u.doll as PrefabDoll).attack_set() == "unarmed", "and its class picks the attack animation: heavy, where bare hands punch")
+
+
+# Every body type is the same figure reshaped at its seams (never scaled), and it stands on the ground row: the feet's last row is O's row
+# (row 30 of a 32 cell, 46 of the large 48), in every frame whatever the body's leg length.
+func test_every_body_stands_on_the_ground() -> void:
+	var bodies := PartData.bodies()
+	ok(bodies.size() == 5, "small, stout, medium, lanky and large")
+	for b in bodies:
+		var doll: PrefabDoll = load("res://Dolls/prefab_duelist.tres").duplicate()
+		doll.body = StringName(b)
+		var cell := PartData.cell(doll.body)
+		var feet := -1
+		for img in doll.animation_images("idle"):
+			for y in range(img.get_height() - 1, -1, -1):
+				var row := false
+				for x in img.get_width():
+					row = row or img.get_pixel(x, y).a > 0.5
+				if row:
+					feet = maxi(feet, y)
+					break
+		ok(feet == cell - 2, "%s: feet on row %d (cell %d)" % [b, feet, cell])
