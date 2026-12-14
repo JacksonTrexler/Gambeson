@@ -21,7 +21,7 @@ mechanic.py property) are always on it; clout is its standing with sides. An AI-
 """
 import argparse, re, sys
 
-from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, snake, strings, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, strings, typed, write, add_ext, free_id
 import icon
 
 UNIT, BIO, SLOT, FACTION = "res://Scenes/unit.tscn", "res://Scripts/Bio.gd", "res://Scripts/Slot.gd", "res://Scripts/Faction.gd"

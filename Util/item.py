@@ -23,9 +23,9 @@ slot: armor, weapon, trinket or consumable (Item.slot). rarity: how often it dro
 An AI-made name gets " ??" (CLAUDE.md); a name the user gave goes in with --human. The icon is drawn by
 icon.py item <id> off the .tres (shape by slot and kind, trim by tag). .claude/skills/new-item has the process.
 """
-import argparse, os, re, sys
+import argparse, re, sys
 
-from tres import Doc, ROOT, ai_name, die, exists, files, import_project, literal, names, read, sections, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, typed, write, add_ext, free_id
 import tres
 import icon
 
