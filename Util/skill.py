@@ -163,7 +163,7 @@ def check_behaviours(problems):
         whole = text + (read(m.group(1)) if m else "")  # a behaviour extending another (theseus.gd: summon_per_rank.gd) has its hooks
         if not any("func %s(" % f in whole for f in ("apply", "dealt") + HOOKS):  # dealt: after an active's damage lands (Energy Transfer)
             problems.append("%s: no apply() or hook (%s) - it does nothing" % (p, ", ".join(HOOKS)))
-        if "res://" + p not in used and p not in UNUSED_OK:
+        if "res://" + p not in used and p not in UNUSED_OK and not any('extends "res://%s"' % p in read(q) for q in files("Behaviours", ".gd")):  # a base others extend (assault_call.gd: Pack Hunt, Strike Team)
             problems.append("%s: no skill uses it" % p)
         if "func react(" in text:  # the reaction seam (Battle.react()): effects tagged reaction count on what reacts
             for sp in files("Skills", ".tres"):

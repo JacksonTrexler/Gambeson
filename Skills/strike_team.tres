@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/strike_team.gd" id="b_strike_team"]
+
+[sub_resource type="Resource" id="Behaviour_strike_team"]
+script = ExtResource("b_strike_team")
+
+[resource]
+script = ExtResource("1_skill")
+name = "Strike Team"
+passive = true
+tags = Array[StringName]([&"reaction", &"martial", &"cha"])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_strike_team")])
+no_density = "its rank widens the team's range, not a harder blow: each ally strikes as itself"
