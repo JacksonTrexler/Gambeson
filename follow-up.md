@@ -1887,3 +1887,19 @@ Answer: (the user, 2026-12-14, verbatim in docs/agents/answers-2026-12-14.md) th
 
 **F276. Sprite scale (wave 64 probe).** You asked for 16x16 figures and 8x8 heads. `docs/sprite-ref/small-samples.png` and `small-walk.gif` show them beside the Journeyer. Pick one: (a) keep the spec, figures about 24 px in 32 px cells, like the Journeyer (17x24); (b) 16 px figures with 8 px heads (chibi, read by silhouette and one signature colour, weapons must stick out); (c) both, small for the map and 32 for close-ups. Default: (a) until you choose; nothing is produced at either scale before then.
 Answer: ____
+
+**F277. Animation method (the user, 12-14 16:56 UTC: "what is the industry best practice ...").** The proposal is `docs/plans/animation-direction.md`:
+- the body, armor, legs, boots and gloves are hand-animated once per body type as UV-mapped base frames, and an outfit is a small texture that re-dresses every frame;
+- heads, hair, helmets and eyes (open, half, closed) are layers on per-frame anchors;
+- weapons are one drawing each, moved by shared combat-style tables (light and medium: thrust, slash, slam, brandish, triumph, guard, off-keel; knife stab / backstab, sword slash / cleave, axe swing / chop; a flourish overlay on crits and long shots).
+Approve the method, or point at what looks wrong. Default: build the proof first (the Journeyer walk UV-mapped, worn with two outfits, skins, heads and weapons, under 32x32), then the style tables and the downed set.
+Answer: ____
+
+**F278. Downed and death (the user, 12-14).** Every unit gets 4 frames:
+- sword: to one knee, propped on the sword;
+- staff: to both knees on the staff;
+- berserker: a low hunch, weapon hanging;
+- performer: a low bow;
+- unarmed: propped on the hands.
+Downed holds the last frame in a slow idle; dead collapses 1–2 frames more; eyes close just before the death effect. Defaults: a role or weapon without its own pose uses the sword pose (with its weapon) or the unarmed one. "Dazed" is the default idle for zombies and thralls and plays on potent stuns and drowsiness. "Twitchy" (enraged, unstable) jitters the existing layers 1 px, seeded, with no new art.
+Answer: ____
