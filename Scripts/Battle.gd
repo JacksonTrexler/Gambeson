@@ -1330,7 +1330,7 @@ func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: 
 		_picked = []
 		_chosen = ""
 	_resolving.resize(depth)
-	_done_casting(caster, done)
+	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
 	return done
@@ -1350,13 +1350,13 @@ func _commit_rest(caster: Unit, skill: Skill) -> void:
 
 # The outermost cast() or cast_at() is over: one of an interrupter's actions spent, if it was its; an
 # interrupt granted meanwhile opens.
-func _done_casting(caster: Unit, done: bool) -> void:
+func _done_casting(caster: Unit, done: bool, skill: Skill = null) -> void:
 	if _casting > 0:
 		return
 	_settle_wear()
 	UNDEAD.settle(self, caster if done else null)
 	if done:
-		caster.animate(&"attacking")  # any skill it used: it rears up and strikes (Unit.ANIMS)
+		caster.animate(DollLook.action(caster, skill))  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars)
 		_spent_interrupt(caster)
 	_open_interrupt()
 
@@ -3712,7 +3712,7 @@ func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
 	var broke := not t and expose(c, hit_tags(caster, skill), caster)
 	if broke:
 		shattered.emit(caster, c)
-	_done_casting(caster, true)  # spent on thin air: an interrupter's action all the same
+	_done_casting(caster, true, skill)  # spent on thin air: an interrupter's action all the same
 	return &"shattered" if broke else &"miss"
 
 
@@ -3742,7 +3742,7 @@ func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "",
 	_casting -= 1
 	if _casting == 0:
 		_chosen = ""
-	_done_casting(caster, done)
+	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
 	return done
