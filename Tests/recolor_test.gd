@@ -27,10 +27,10 @@ func test_recolor_keeps_tone_order() -> void:
 	ok(res != null, "it writes <name>-<style>-ai.png")
 	if res:
 		var violet := PartData.ramp("cloth", "violet")
-		var void_skin := PartData.ramp("skin", "void")
 		ok(res.get_pixel(0, 0) == violet[0] and res.get_pixel(1, 0) == violet[1] and res.get_pixel(2, 0) == violet[2], "cloth tones keep their order in the new ramp")
-		ok(res.get_pixel(3, 0) == void_skin[0] and res.get_pixel(5, 0) == void_skin[3] and res.get_pixel(4, 0).v > res.get_pixel(3, 0).v and res.get_pixel(4, 0).v < res.get_pixel(5, 0).v, "skin's 3 tones spread over the 4, dark to light")
 		ok(res.get_pixel(0, 1) == Color.BLACK, "an eye pixel is left alone")
+	var kept := Image.load_from_file(dir + "/probe-void-ai.png")
+	ok(kept != null and kept.get_pixel(3, 0) == skin[0] and kept.get_pixel(5, 0) == skin[2], "skin survives a style that names no skin ramp")
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + "/" + f)
 	DirAccess.remove_absolute(dir)

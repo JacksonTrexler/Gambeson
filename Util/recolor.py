@@ -65,6 +65,12 @@ def save(img, path):
 
 
 # ---- whole sprites ----
+def is_eye(c):
+    """A dark saturated red (the Journeyer's #421212) is an eye, left alone like pure black."""
+    h, s, v = colorsys.rgb_to_hsv(*[x / 255 for x in c])
+    return (h < 0.04 or h > 0.96) and s > 0.6 and 0.2 < v < 0.3
+
+
 def hue_of(c):
     return colorsys.rgb_to_hsv(*[x / 255 for x in c[:3]])[0] * 360
 
@@ -87,7 +93,7 @@ def families(img, merge, keep):
     whose hues run together, sorted by lightness; tone_of maps each colour to (family index, rank)."""
     count = {}
     for c in img.getdata():
-        if c[3] and max(c[:3]) > 8 and c[:3] not in keep:
+        if c[3] and max(c[:3]) > 8 and c[:3] not in keep and not is_eye(c[:3]):
             count[c[:3]] = count.get(c[:3], 0) + 1
     merged, group = merge_tones(count, merge)
     role = {}

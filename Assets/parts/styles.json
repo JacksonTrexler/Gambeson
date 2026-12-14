@@ -3,9 +3,9 @@
  "styles": {
   "steel": {"metal": "steel", "cloth": "slate", "leather": "brown", "trim": "ink"},
   "bronze": {"metal": "bronze", "cloth": "sand", "leather": "tan", "trim": "bronze"},
-  "void": {"metal": "voidsteel", "cloth": "violet", "leather": "violet", "trim": "violet", "skin": "void"},
+  "void": {"metal": "voidsteel", "cloth": "violet", "leather": "violet", "trim": "violet"},
   "forest": {"metal": "verdigris", "cloth": "moss", "leather": "forest", "trim": "forest"},
-  "bone": {"metal": "bone", "cloth": "bone", "leather": "bone", "trim": "bone", "skin": "pale"},
+  "bone": {"metal": "bone", "cloth": "bone", "leather": "bone", "trim": "bone"},
   "crimson": {"metal": "crimson", "cloth": "crimson", "leather": "crimson", "trim": "crimson"}
  }
 }
