@@ -731,6 +731,9 @@ def cmd_check(a):
         for f in glob.glob(os.path.join(ROOT, d, "**", "*.png"), recursive=True):
             if f not in pngs and not a.paths and not os.path.exists(sidecar_path(f)):
                 rep.err(rel(f), "no sidecar (python3 Util/parts.py adopt)")
+    if not a.paths:
+        import uv  # the UV-mapped bases, textures and figure specs (Assets/uv)
+        uv.check(rep)
     for w in rep.warns:
         print("warn ", w)
     for e in rep.errors:

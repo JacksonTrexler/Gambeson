@@ -280,3 +280,23 @@ static func pose_key(have: Array, pose: String, face: String) -> Array:
 	if face != "" and face in have:
 		return [face, pose != ""]
 	return ["", pose != ""]
+
+
+# ---- UV-mapped bases (docs/sprite-components.md section 10): a base frame's pixels name texels, not colours ----
+# R is u, G is v and B the region (Util/uv.py REGIONS). Each opaque pixel of `frame` takes the texel of the topmost texture opaque there
+# (an overlay such as boots lies over the outfit). Returns {px: {Vector2i: Color}, region: {Vector2i: int}} in the frame's coordinates.
+static func uv_lookup(base: Image, frame: Rect2i, textures: Array) -> Dictionary:
+	var px := {}
+	var region := {}
+	for y in frame.size.y:
+		for x in frame.size.x:
+			var c := base.get_pixel(frame.position.x + x, frame.position.y + y)
+			if c.a8 == 0:
+				continue
+			for i in range(textures.size() - 1, -1, -1):
+				var t: Image = textures[i]
+				if c.r8 < t.get_width() and c.g8 < t.get_height() and t.get_pixel(c.r8, c.g8).a8 > 0:
+					px[Vector2i(x, y)] = t.get_pixel(c.r8, c.g8)
+					region[Vector2i(x, y)] = c.b8
+					break
+	return {"px": px, "region": region}
