@@ -1,0 +1,143 @@
+{
+ "title": "walk medium lanky ??",
+ "ai": true,
+ "uv": true,
+ "anim": "walk",
+ "body": "lanky",
+ "cell": 32,
+ "origin": [
+  16,
+  30
+ ],
+ "texture": [
+  16,
+  24
+ ],
+ "regions": {
+  "1": "skin",
+  "2": "cloth",
+  "3": "leather",
+  "4": "boots",
+  "5": "gloves"
+ },
+ "fps": 6,
+ "frames": [
+  {
+   "name": "contact-l",
+   "neck": [
+    0,
+    -20
+   ],
+   "hand_l": [
+    -7,
+    -11,
+    0
+   ],
+   "hand_r": [
+    5,
+    -12,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -14
+   }
+  },
+  {
+   "name": "pass-r",
+   "neck": [
+    0,
+    -21
+   ],
+   "hand_l": [
+    -6,
+    -12,
+    0
+   ],
+   "hand_r": [
+    5,
+    -12,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -2
+   ],
+   "seams": {
+    "leg": -6,
+    "torso": -15
+   }
+  },
+  {
+   "name": "contact-r",
+   "neck": [
+    0,
+    -20
+   ],
+   "hand_l": [
+    -6,
+    -12,
+    0
+   ],
+   "hand_r": [
+    6,
+    -11,
+    0
+   ],
+   "foot_l": [
+    -3,
+    -1
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -14
+   }
+  },
+  {
+   "name": "pass-l",
+   "neck": [
+    0,
+    -21
+   ],
+   "hand_l": [
+    -6,
+    -12,
+    0
+   ],
+   "hand_r": [
+    5,
+    -12,
+    0
+   ],
+   "foot_l": [
+    -4,
+    -2
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -6,
+    "torso": -15
+   }
+  }
+ ],
+ "derived_from": "Assets/uv/walk-medium-ai.png"
+}
