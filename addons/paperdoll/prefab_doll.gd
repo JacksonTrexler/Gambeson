@@ -163,6 +163,15 @@ func _pose_px(part: SpritePart, pose: String, cache: Dictionary) -> Dictionary:
 	return cache[k]
 
 
+# A head, hair or helmet in a frame's head pose and face (PartOps.pose_key): its drawing of them, else its rest drawing moved by the
+# pose's offset. [pixels, extra offset].
+func _head_px(part: SpritePart, hf: Dictionary, cache: Dictionary) -> Array:
+	var pose := String(hf.get("pose", ""))
+	var pick := PartOps.pose_key(part.poses.keys().map(func(k: StringName) -> String: return String(k)), pose, String(hf.get("face", "")))
+	var px := _px(part, cache) if pick[0] == "" else _pose_px(part, pick[0], cache)
+	return [px, PartData.head_pose_d(pose) if pick[1] else Vector2i.ZERO]
+
+
 # A held part's pixels at an orientation: flips of its rest drawing or of another drawn orientation (its poses named for a direction:
 # a blade's "ne"), whichever reaches it (PartOps.orient_source).
 func _held_px(part: SpritePart, rest: String, orient: String, cache: Dictionary) -> Dictionary:
@@ -195,7 +204,8 @@ func frame_image(f: Dictionary, cache := {}, stats := {}) -> Image:
 	var rig := PartData.rig(body)
 	var fig := figure()
 	var td := PartData.v2(f.get("torso"))
-	var hd := td + PartData.v2(f.get("head"))
+	var hf: Variant = f.get("head")  # [dx, dy], or {pose, face, d}
+	var hd := td + PartData.v2(hf.get("d") if hf is Dictionary else hf)
 	var grip := PartData.grip()
 	var order: Array = []  # [pixels relative to O, offset]
 	var held := {}  # hand side -> [px, z]
@@ -262,7 +272,8 @@ func frame_image(f: Dictionary, cache := {}, stats := {}) -> Image:
 	for s in [&"head", &"hair", &"helmet"]:
 		if not fig.has(s) or (s == &"head" and covers == "full") or (s == &"hair" and covers in ["hair", "full"]):
 			continue
-		order.append([PartOps.move(_px(fig[s], cache), _tl(s, rig)), hd])
+		var hp := _head_px(fig[s], hf if hf is Dictionary else {}, cache)
+		order.append([PartOps.move(hp[0], _tl(s, rig)), hd + (hp[1] as Vector2i)])
 	for side in ["l", "r"]:
 		for s in HELD:
 			if held.has(s) and held[s][3] == side and held[s][2] != "under":

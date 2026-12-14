@@ -39,8 +39,8 @@
    {"torso": [1, 0], "arm_r": {"pose": "down"}},
    {}]},
   "hurt": {"fps": 6, "loop": false, "frames": [
-   {"torso": [-1, 1], "head": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
-   {}]},
+   {"torso": [-1, 1], "head": {"pose": "back", "d": [-1, 0]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}, "weapon": {"orient": "nnw"}},
+   {"torso": [0, 1], "head": {"pose": "down"}}]},
   "cast": {"fps": 4, "loop": false, "frames": [
    {"torso": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
    {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
@@ -52,14 +52,35 @@
    {"arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
    {}]},
   "debuffed": {"fps": 2, "loop": true, "frames": [
-   {"torso": [0, 1], "head": [0, 1], "leg_l": {"lift": 1}, "leg_r": {"lift": 1}},
-   {"torso": [0, 1], "head": [0, 2], "leg_l": {"lift": 1}, "leg_r": {"lift": 1}}]}
+   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
+   {"torso": [0, 1], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}}]},
+  "roar": {"fps": 5, "loop": false, "frames": [
+   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}},
+   {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
+   {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open", "d": [0, -1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
+   {"torso": [1, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}}]},
+  "alert": {"fps": 8, "loop": false, "frames": [
+   {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
+   {"torso": [0, -2], "head": {"pose": "back", "face": "mouth_open"}, "leg_l": {"d": [0, -2]}, "leg_r": {"d": [0, -2]}, "arm_l": {"pose": "up", "d": [0, 2]}, "arm_r": {"pose": "out"}},
+   {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "out"}},
+   {"arm_r": {"pose": "out"}}]},
+  "defeated": {"fps": 3, "loop": false, "frames": [
+   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
+   {"torso": [0, 3], "head": {"pose": "down"}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "wsw"}},
+   {"torso": [0, 4], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}},
+   {"torso": [0, 4], "head": {"pose": "down", "d": [0, 2]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 3]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}}]},
+  "taunt": {"fps": 4, "loop": true, "frames": [
+   {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+   {"head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+   {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+   {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}}]},
+  "laugh": {"fps": 6, "loop": true, "frames": [
+   {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
+   {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"d": [1, -1]}, "arm_r": {"d": [0, 1]}},
+   {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
+   {"torso": [0, 1], "head": {"pose": "back", "face": "mouth_open", "d": [0, 1]}, "arm_l": {"d": [1, -2]}, "arm_r": {"d": [0, 1]}}]}
  },
- "unit_states": {
-  "default": {"animation": "idle", "frame": 0},
-  "waiting": {"animation": "idle"},
-  "attacking": {"animation": "attack"},
-  "hit": {"animation": "hurt"},
-  "investigating": {"animation": "cast"}
- }
+ "head_poses": {"_note": "head {pose, face, d}: a head, hair or helmet draws these as poses (<part>-<pose>-ai.png, or <pose>-<face>); one that doesn't keeps its rest drawing, moved by d", "back": {"d": [0, -1]}, "down": {"d": [0, 1]}},
+ "faces": ["mouth_open"],
+ "unit_states": {"default": {"animation": "idle", "frame": 0}, "waiting": {"animation": "idle"}, "attacking": {"animation": "attack"}, "hit": {"animation": "hurt"}, "investigating": {"animation": "cast"}}
 }

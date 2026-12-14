@@ -145,6 +145,25 @@ func test_helmet_covers_the_face() -> void:
 	ok(find(img, skin).x < 0 and find(img, hair).x < 0 and find(img, Color.BLACK).x >= 0, "a full helm hides the head and hair too")
 
 
+# A head pose or face is the head's own drawing of it (back, back-mouth_open); a head that lacks one keeps its rest drawing, moved by
+# the pose's offset (anims.json head_poses), so any head plays a roar.
+func test_head_poses_fall_back_to_the_rest_drawing() -> void:
+	var rest := Color.RED
+	var drawn := Color.BLUE
+	var doll := PrefabDoll.new()
+	var head := px_part(&"head", {Vector2i(3, 3): rest})
+	doll.head = head
+	var back := {"head": {"pose": "back"}}
+	var roar := {"head": {"pose": "back", "face": "mouth_open"}}
+	var at := find(doll.frame_image({}), rest)
+	ok(find(doll.frame_image(back), rest) == at + PartData.head_pose_d("back") and PartData.head_pose_d("back") != Vector2i.ZERO, "a head with no back drawn tips back by its offset")
+	var img := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	img.set_pixel(3, 2, drawn)
+	head.poses = {&"back-mouth_open": ImageTexture.create_from_image(img)}
+	ok(find(doll.frame_image(roar), drawn) == at + Vector2i(0, -1) and find(doll.frame_image(roar), rest).x < 0, "a drawn back-mouth_open shows as drawn, unmoved")
+	ok(find(doll.frame_image(back), rest) == at + PartData.head_pose_d("back"), "and a pose it lacks still falls back")
+
+
 func test_unit_wears_equipped_parts() -> void:
 	villagers_only()
 	var u := v(1)

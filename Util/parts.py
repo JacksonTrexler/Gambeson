@@ -546,7 +546,10 @@ def check_tables(rep, bodies, wc, spec):
         for i, f in enumerate(an["frames"]):
             for k, v in f.items():
                 where = "anims.json %s[%d] %s" % (n, i, k)
-                if k in ("torso", "head"):
+                if k == "torso" or (k == "head" and isinstance(v, list)):
+                    continue
+                if k == "head":
+                    check_head_frame(rep, where, v)
                     continue
                 if k in ("arm_l", "arm_r") and v.get("pose", "down") not in POSES:
                     rep.err(where, "unknown pose %s" % v["pose"])
@@ -562,6 +565,15 @@ def check_tables(rep, bodies, wc, spec):
             rep.err("weapons.json", "%s: no animation attack.%s" % (c, d["attack"]))
         if d["rest"] not in ORIENTS:
             rep.err("weapons.json", "%s rests at %s" % (c, d["rest"]))
+
+
+def check_head_frame(rep, where, v):
+    """A frame's head {pose, face, d}: a pose anims.json head_poses names, a face in its faces."""
+    an = table("anims")
+    if v.get("pose", "") not in [""] + [k for k in an.get("head_poses", {}) if not k.startswith("_")]:
+        rep.err(where, "unknown head pose %s" % v.get("pose"))
+    if v.get("face", "") not in [""] + an.get("faces", []):
+        rep.err(where, "unknown face %s" % v.get("face"))
 
 
 def cmd_check(a):

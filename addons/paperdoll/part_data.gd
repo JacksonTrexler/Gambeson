@@ -75,6 +75,11 @@ static func animation(name: String) -> Dictionary:
 	return a
 
 
+# A head pose's offset for a head that doesn't draw it (anims.json head_poses: back lifts a pixel, down drops one).
+static func head_pose_d(pose: String) -> Vector2i:
+	return v2(table("anims").get("head_poses", {}).get(pose, {}).get("d"))
+
+
 static func unit_states() -> Dictionary:
 	return table("anims").get("unit_states", {})
 

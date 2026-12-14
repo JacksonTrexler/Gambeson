@@ -194,3 +194,17 @@ static func orient_source(bases: Array, want: String) -> Array:
 				gap = d
 				best = [b, ops[n]]
 	return best
+
+
+# ---- head poses: a head (or its hair or helmet) may draw a pose ("back", "down") and a face ("mouth_open"), alone or together
+# ("back-mouth_open"); one it lacks falls back toward its rest drawing ----
+# Which drawing to use from those a part has: [key ("" for the rest drawing), whether the pose still needs its derived offset (the
+# drawing isn't of that pose)]. Tried: pose-face, pose, face, rest.
+static func pose_key(have: Array, pose: String, face: String) -> Array:
+	if pose != "" and face != "" and (pose + "-" + face) in have:
+		return [pose + "-" + face, false]
+	if pose != "" and pose in have:
+		return [pose, false]
+	if face != "" and face in have:
+		return [face, pose != ""]
+	return ["", pose != ""]
