@@ -70,6 +70,11 @@ static var _made := {}  # signature -> SpriteFrames, so ten units dressed alike 
 		anim_set = v
 		emit_changed()
 
+@export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: every animation on one sheet); not saved
+	set(v):
+		preview = v
+		emit_changed()
+
 var ramps := {}  # material -> ramp name (ramps.json); a material not here keeps the colours its parts were drawn in. Shown as ramp_<material> in the Inspector
 
 
@@ -80,6 +85,10 @@ func _validate_property(property: Dictionary) -> void:
 	elif n == &"body":
 		property["hint"] = PROPERTY_HINT_ENUM
 		property["hint_string"] = ",".join(PartData.bodies())
+	elif n == &"preview":
+		property["hint"] = PROPERTY_HINT_ENUM
+		property["hint_string"] = "," + ",".join(shown_animations())
+		property["usage"] = PROPERTY_USAGE_EDITOR
 	elif n == &"anim_set":
 		var sets := [""]
 		for a: String in PartData.animations():
