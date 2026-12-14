@@ -18,7 +18,7 @@ import argparse, glob, json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, rel
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 import parts
 from recolor import ramp_of, recolor_part
 
@@ -357,6 +357,11 @@ def figures():
 
 def cmd_sheet(a):
     rows = []
+    for b in ("walk-medium-ai", "walk-lanky-ai"):  # the bases themselves, false colour: u -> red, v -> green, region -> blue
+        side = load("%s/%s.json" % (UV, b))
+        img = Image.open(path("%s/%s.png" % (UV, b))).convert("RGBA")
+        img.putdata([(c[0] * 16, c[1] * 10, c[2] * 50, c[3]) if c[3] else c for c in img.getdata()])
+        rows.append(("%s (u red, v green)" % b, None, [img.crop((f * 32, 0, f * 32 + 32, 32)) for f in range(len(side["frames"]))]))
     for p in figures():
         fig = load(p)
         rows.append((fig.get("title", os.path.basename(p)), os.path.basename(p)[:-5], compose(fig)))
@@ -365,15 +370,20 @@ def cmd_sheet(a):
     H = len(rows) * (cell * sc + pad) + pad
     sheet = Image.new("RGBA", (W, H), (40, 40, 44, 255))
     d = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.load_default(size=12)
+    except TypeError:
+        font = ImageFont.load_default()
     for i, (title, name, frames) in enumerate(rows):
         y = pad + i * (cell * sc + pad)
-        d.text((pad, y + 4), title, fill=(230, 230, 230, 255))
+        for j, line in enumerate(title.replace(", ", ",\n").split("\n")):
+            d.text((pad, y + 4 + 14 * j), line, fill=(230, 230, 230, 255), font=font)
         for k, fr in enumerate(frames):
             g = Image.new("RGBA", fr.size, GROUND)
             g.alpha_composite(fr)
             sheet.paste(g, (lw + k * (cell + pad), y))
             sheet.paste(g.resize((cell * sc, cell * sc), Image.NEAREST), (lw + 4 * (cell + pad) + k * (cell * sc + pad), y))
-        if a.gifs:
+        if a.gifs and name:
             gd = path(a.gifs)
             os.makedirs(gd, exist_ok=True)
             for scale, suffix in ((1, ""), (sc, "-4x")):
