@@ -90,6 +90,8 @@ All coordinates are for the medium body; the other bodies move them by the delta
 
 The indexed ramp keeps the same two components (shading, colour) in one file plus a table, stays exact, and lets a script check it. The sample recolors the Journeyer's skin and cloth (umber with wine, pale with slate) and the duelist's armor (row 4 and row 1 of the review). Merged at ±5, the measured ramps are: Journeyer skin 4 tones (`#5d5041 #7e7268 #877768 #96846f`), cloth 2, hair 1; duelist metal 3, tunic 1 (`Assets/parts-sample/rig-ai.json`).
 
+**Tool (w63):** `Util/recolor.py` (skill `recolor`) does it three ways. `sprite` recolors any whole PNG, the user's hand-made ones included: tones group by role and hue (`parts.guess_material`, then a 35 degree hue gap), each family sorts by lightness and takes the style's ramp for its role, tone i of n to the same place of an m-tone ramp, and the result is `<name>-<style>-ai.png`, never over the source. `part` does the same with a sidecar's declared materials, and `doll` renders a prefab figure per style (`ramp_<material>`). A style is a row of `Assets/parts/styles.json` (material -> ramp): `steel bronze void forest bone crimson`. The try-outs are in `docs/sprite-ref/recolor-styles.png`.
+
 To make a new ramp (`retint` in `Util/parts_sample.py`): keep each tone's V and the steps between them, set the hue and saturation, and lean shadows up to 8° cool and lights warm. Skin ramps keep saturation at or below .35, like the references.
 
 ## 5. Body types: seams, never scaling
@@ -98,6 +100,8 @@ A body type is a set of **seam deltas** from medium. The parts change by repeati
 - The torso has a height seam at y -12 and width seams at x -3 (the left half moves out) and x 2 (the right half moves out).
 - The legs have a height seam at the knee (y -4) and a width seam at their middle column.
 - The arms have a height seam at y -12 and a width seam at their middle column.
+
+**At compose time (w63):** a prefab figure of any body (`PrefabDoll.body`: small, stout, medium, lanky, large) refits its torso, arms and legs from their medium drawings by these seams in `PartOps.fit`: `Assets/parts/bodies.json` `seams` (canvas rows and columns of the medium part: torso `h 4, wl 3, wr 8`, legs `h 3` (the sidecar's knee), arms `h 3, w 2/1`). Nothing is scaled and no variant file is needed; heads, hair, helmets, weapons, boots and gloves ride the rig's points (a small body wears the standard head until a small head part exists). The feet stay on row 30 (46 on the 48 cell) for every body: `docs/sprite-ref/bodies.png`. A body's own drawing is still allowed: `python3 Util/parts.py derive <medium part> --body stout` writes the derivation as a starting point, and `parts.py check` fails a variant that differs from it unless its sidecar says `"retouched": true`.
 
 The anchor table follows from the same deltas (`rig()` in the script). The generated variant is then a starting point: a person or a builder retouches it and saves it as that body's own file. A seam may not cross a diagonal feature, such as the duelist's strap (the checker flags a seam line whose colour runs shift between neighbours).
 

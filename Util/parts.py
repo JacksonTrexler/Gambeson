@@ -729,14 +729,15 @@ def cmd_bodies(a):
     order = [b for b in ("small", "stout", "medium", "lanky", "large")]
     shots = [(b, Image.open(os.path.join(tmp, b + ".png")).convert("RGBA")) for b in order]
     s, pad, lab = a.scale, 8, 16
-    top = min((im.getbbox() or (0, im.height))[1] for _, im in shots)  # leave out the empty rows over the tallest figure
-    h = (max(im.height for _, im in shots) - top) * s
+    rows = max(im.height - (im.getbbox() or (0, im.height))[1] for _, im in shots)  # bottom-aligned (O is 2 rows up in every cell): leave out the empty rows over the tallest figure
+    shots = [(n, im.crop((0, max(0, im.height - rows), im.width, im.height))) for n, im in shots]
+    h = rows * s
     img = Image.new("RGBA", (sum(im.width * s + pad for _, im in shots) + pad, h + lab + 2 * pad), (90, 143, 60, 255))
     d = ImageDraw.Draw(img)
     x = pad
     for name, im in shots:
         d.line([(x, pad + h - s), (x + im.width * s, pad + h - s)], fill=(60, 100, 40, 255), width=1)  # the ground row under the feet
-        img.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, pad + h - (im.height - top) * s))
+        img.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, pad + h - im.height * s))
         d.text((x, h + pad + 3), name + " (%d)" % im.width, fill=(255, 255, 255, 255))
         x += im.width * s + pad
     out = a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out)
