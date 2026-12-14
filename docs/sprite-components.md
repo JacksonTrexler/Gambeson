@@ -66,7 +66,7 @@ All coordinates are for the medium body; the other bodies move them by the delta
 | `gloves` | 3x3 per hand | centred on the hand point | the hand | over the hand; it hides the weapon's grip |
 | `leg_l`, `leg_r` | 6x8 per pose | (-7,-7) / (-1,-7) | hip_l (-4,-6) and hip_r (1,-6); foot at the bottom row (y 0) | thigh to foot; the top row hides under the torso, so a stride shows no gap |
 | `boots` | 6x3 per leg | the leg canvas's rows 5 to 7 | the foot | the boot over the foot; without boots, the bare leg's own darker foot rows show |
-| `weapon` | 24x24 per orientation | grip - (12,12) | **grip at canvas (12,12)**, on the hand point | drawn once at rest (sword `nne`); the other 7 orientations come from flips and a transpose about the grip (section 6) |
+| `weapon` | 24x24 per orientation | grip - (12,12) | **grip at canvas (12,12)**, on the hand point | drawn at rest (sword `nne`), plus any orientation its class draws (blade: the 45° `ne`); every other orientation is a flip or transpose of one of those about the grip (section 6) |
 | `offhand` | 24x24 | as weapon, on hand_l | grip | a shield, bow (bow classes) or tome |
 | `fx` | 32x32 | the cell | O | a slash arc, spark or cast glow, per frame |
 
@@ -122,9 +122,11 @@ A **frame table** is data, the same for every body type:
 ```
 
 - **Offsets** (`d`, `torso`, `head`) are whole pixels, applied to a part and its children.
+- **Head poses**, the way arm poses work: `head: {pose: "back"|"down", face: "mouth_open", d}` (or a bare `[dx, dy]`). A head, hair or helmet draws a pose as its own PNG (`<part>-back-ai.png`, `<part>-mouth_open-ai.png`, both together `<part>-back-mouth_open-ai.png`), listed in its `.tres` `poses`. It picks pose-face, then pose, then face, then its rest drawing; a part that doesn't draw the pose is moved by the pose's offset instead (`anims.json` `head_poses`: back -1 y, down +1 y), so any head plays every table. The face is pixels, never text: the duelist's helm opens a 2x2 black mouth under the visor and drops its jaw a row (the eye material, as slits are).
 - **`lift` n** removes n rows at the leg's knee seam, so the foot rises and the hip stays put. The seam that reshapes a body also walks it.
 - **Arm `pose`** is `down` (as drawn), `up`, `out` or `fwd`. `up` and `out` are derived losslessly: `up` flips the arm about the shoulder row and `out` transposes it about the shoulder. `fwd` (foreshortened toward the viewer) is hand-drawn. Each pose carries its own hand point.
-- **Weapon `orient`** is one of 8 directions named by where the tip points: `nne nnw ene ese sse ssw wnw wsw`. They come from the rest drawing by flips and a transpose about the grip. The grip lands on the frame's hand point, and the hand draws over it.
+- **Weapon `orient`** names where the tip points, 16 compass names. The rest drawing gives 8 by flips and a transpose about the grip (`nne nnw ene ese sse ssw wnw wsw`). A class may ask every weapon of it to draw more (`weapons.json` `drawn`): blade and dagger draw `ne`, the 45° slash (the derived `ene` read as a thrust, Q6), and its flips give `nw se sw`. A weapon that lacks a drawn orientation swings at the nearest one it can make (`PartOps.orient_source`); the checker fails it. The grip lands on the frame's hand point, and the hand draws over it.
+- **The cell holds the whole figure.** No frame draws past its 32 px cell (the tile and the texture), swing included: the frames are tuned to fit, and there is no overhang margin (w63; a margin would mean larger textures and an offset on every unit sprite). `prefab_test` and `parts.py anims` fail a frame that spills.
 
 **Weapon classes** fix the hand, the rest orientation and the per-frame orientations: `blade`, `heavy` (axe, hammer), `polearm`, `bow`, `staff`, `dagger`, `unarmed`, `tome`, `shield`. A new weapon is drawn at rest on the 24x24 canvas with its grip at (12,12) (room for a 12 px reach in any orientation), the same place as every weapon of its class. It then uses the class's tables unchanged: "create and rig a bow like a sword" is one drawing plus `class: bow`. The checker holds each weapon within its class's length band:
 
@@ -140,18 +142,30 @@ A **frame table** is data, the same for every body type:
 |---|---|---|
 | idle | 2 (4) | breath: torso and children +1 y on frame 2 |
 | walk | 4 (6 to 8) | contact, leg_l lift 2 with torso -1 y and the arms counter-swing ±1 y, contact, leg_r lift 2. Later, half-lifts (lift 1) fill in to make 6 to 8 frames |
-| attack.blade | 4 | wind-up (arm up, `nnw`, under, torso -1 x), strike (arm out, `ene`, torso +1 x, leg_l lift 1), follow (arm down, `ese`, torso +1,+1), recover (rest) |
+| attack.blade | 4 | an overhead chop: wind-up (crouch, torso -1,+1, arm up, `nw` under, behind the head), over (arm up, `ne`), chop (arm down, `se`, torso +1,+1, leg_l lift 1), recover (rest) |
 | attack.heavy | 4 | wind-up over the head (arm up, `nnw`), drop (`ese`), impact (`sse`, torso +1 y, fx), recover |
 | attack.polearm | 4 | draw back (torso -1 x), thrust (arm out, `ene`, torso +2 x), hold, recover |
 | attack.bow | 4 | raise (off hand out, bow `n` rest), draw (main hand back, -2 x), loose (fx arrow), recover |
 | attack.staff / tome | 4 | as cast, with the staff `nne` raised |
 | attack.unarmed | 4 | guard (arms fwd), punch (arm_r out), follow, recover |
-| hurt | 2 | recoil: torso -1 x and +1 y, head +1 y, arms up 1; then back |
-| cast | 4 | gather (arms fwd), raise (both arms up, weapon `nne`), release (fx), recover |
-| celebrate | 4 | arm up holding the weapon at `nne` or `n`; a hop (all parts -1 y); hold; settle |
-| debuffed | 2, looping | slump: head and torso +1 y, arms +1 y, both legs lift 1 (bent knees). The state shows visually, never as words (the user) |
+| hurt | 2 | recoil: torso -1,+1, head `back` -1 x, arms up 1, the blade knocked to `nnw`; then head `down` |
+| cast | 4 | gather (crouch, arms up 1), raise (both arms up, weapon `ne`), release (off arm out), recover |
+| celebrate | 4 | sword arm up at `ne`; a hop with both arms up (all parts -1 y); hold; settle |
+| debuffed | 2, looping | slump: head `down`, torso +1, bent knees (lift 1, d +1, so the feet stay down), arms hang, blade drooping `se`. The state shows visually, never as words (the user) |
 
-All the references face front, so v1 is front-facing. A side facing (east, with west mirrored) is a later set.
+**Actions and emotes** (w63; the user, 12-14: "a berserker buffing should drop their arms, kick their head back and scream"). They read with no words, and any figure plays them:
+
+| animation | frames | content |
+|---|---|---|
+| roar | 4 | inhale (crouch, head `down`); kick back (torso rises 1, head `back` + `mouth_open`, arms drop, blade hangs `sse`); hold (head 1 higher); shake (torso +1 x) |
+| alert | 4, fast | startle (crouch, mouth open, arms up 1); hop (all -2 y, head back, off arm up, sword arm out); land; on guard (sword arm out) |
+| defeated | 4, held | buckle (bent knees, head down, blade `se`); kneel (legs lift 3 with d +3, torso +3, blade lying `wsw`); slump (torso +4, head lower); head hangs |
+| taunt | 4, looping | chin up (`back`), sword resting across the shoulders (arm up, `wnw` under), the off hand beckons (out, up) |
+| laugh | 4, looping | head back, mouth opening and closing, shoulders bob ±1, off hand at the belly |
+
+**Which action a skill plays** is data (`anims.json` `actions`), read by one lookup (`DollLook.action`, called where Battle already played `attacking`): the first rule whose words all hold, else `fallback` (`cast`). A word is a tag, kind or posture the skill fits (`Skill.fits`: `offensive`, `supportive`...), `role:<class id>`, or `!word`. The rules now: `rage` → roar; `role:berserker` and `!offensive` → roar; `jump` → alert; `gossip` → laugh; `unease` → taunt; `offensive` → attacking. New content joins by its tags. A figure without the action's frames (the cut `Units/*.tres` sheets) plays `attacking`, as every skill did before; a dressed figure carries every animation by its own name.
+
+**No facings, ever** (the user, 12-14). Every figure faces front; the effort goes into more actions and emotes instead.
 
 Godot side (the next card, not built here): `Paperdoll` takes the frame tables, points and ramps in place of `RIG`. A prefab unit exports body, head, hair, helmet, skin ramp, armor set and weapon (its class picks the animation set), so encounters can be dressed in the editor as the user asked.
 
@@ -180,14 +194,14 @@ Assets/parts/anims.json                               frame tables per animation
 5. The head has its eyes exactly at the eye pixels (1x2, or 1x1 for small) and no other pixel that dark.
 6. The weapon's grip pixel (12,12) is opaque. Its length is within its class's band.
 7. The seams don't cross diagonal runs. Each body variant equals its seam derivation, or is marked `retouched`.
-8. Every animation table names only poses and orientations that exist.
+8. Every animation table names only poses, orientations, head poses and faces that exist. A weapon draws every orientation its class lists in `drawn`, and every pose a `.tres` lists has its PNG.
 9. A file name has `-ai` if and only if the sidecar has `ai`, and no file name contains `?`.
 
 ## 9. Open questions for the user
 
 1. **Medium height.** Medium is the Journeyer: eyes at -19 and a 24 px figure. The duelist and archer measure 20 to 22 px, so the sample adds a skirt row and a thigh row to the duelist (two seam rows). Is 24 right, or 22?
 2. **Recolor.** Is the indexed ramp right, compared with literal two layers? And which named skin ramps do you want? (The sample makes umber and pale from the Journeyer's.)
-3. **Facings.** Is front-only acceptable for v1, or do walks need side facings from the start, as Fire Emblem's movement does?
+3. **Facings.** Answered (12-14): no facings, ever; more animations instead.
 4. **Old art.** Should the AI-drawn w49 parts (`Parts/`, the `-ai` Demonologist, Garbulon Priest and Wolf sheets) be discarded once this set has parts for them?
 5. **Your references.** Are the duelist (`unit-duelist-sword`, not `WanderingDuelist`) and the golem (`monster-golem-white`) the units you meant?
-6. **Weapon orientations.** Orientations derived by flip and transpose keep the drawing exact. The `ene` strike reads as a thrust, though: should slashes get a hand-drawn diagonal (`ne`/`se`) per class?
+6. **Weapon orientations.** Host default (12-14): hand-drawn diagonals for blade slashes, built as the class's `drawn` orientations (section 6).

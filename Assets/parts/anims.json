@@ -1,5 +1,5 @@
 {
- "_note": "docs/sprite-components.md section 6. A frame: torso/head [dx,dy]; leg_l/leg_r {lift, d}; arm_l/arm_r {pose: down|up|out|fwd, d, z}; weapon {orient, z}. Offsets are whole pixels; the torso's moves its children (head, arms, weapon). Unnamed keys stay at rest. 'like' reuses another animation. ai: drafted from the spec text, not yet tuned by eye.",
+ "_note": "docs/sprite-components.md section 6. A frame: torso [dx,dy]; head [dx,dy] or {pose: back|down, face: mouth_open, d}; leg_l/leg_r {lift, d}; arm_l/arm_r {pose: down|up|out|fwd, d, z}; weapon {orient, z}. Offsets are whole pixels; the torso's moves its children (head, arms, weapon). Unnamed keys stay at rest. 'like' reuses another animation. No frame draws past the cell. ai: drafted by an AI; the duelist's set tuned by eye in w63 (docs/sprite-ref/duelist-anims.png).",
  "ai": true,
  "animations": {
   "idle": {"fps": 4, "loop": true, "frames": [
