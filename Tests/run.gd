@@ -34,7 +34,10 @@ const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file 
 func _initialize() -> void:
 	AiTuning.current().leader_ms = 0  # no wall-clock cut-offs: a cold or loaded run must decide as a warm one (AI._out_of_time())
 	AiTuning.current().unit_ms = 0
-	_tuned = {PackTuning.current(): PackTuning.current().duplicate()}  # (what a test sets on a shared knob resource goes back as the next begins: _untune())
+	for f in DirAccess.get_files_at("res://Tuning"):  # every knob resource (each Tuning class's current() is this same cached instance): what a test sets goes back as the next begins (_untune())
+		if f.ends_with(".tres"):
+			var res: Resource = load("res://Tuning/" + f)
+			_tuned[res] = res.duplicate(true)
 	var args := OS.get_cmdline_user_args()
 	var quick := "quick" in args
 	var times := "times" in args
@@ -181,7 +184,7 @@ func _list_raw(path: String) -> Array:
 
 
 # The per-process files a test may have written: settings, key binds, the save (and a bad one set aside).
-# Knob resources a test may set (PackTuning.close_in left at 0 by pack_hunt_test's sequence tests made `reverse` fail autoend_test.test_one_beat), each with
+# Knob resources a test may set (every Tuning/*.tres; PackTuning.close_in left at 0 by pack_hunt_test's sequence tests made `reverse` fail autoend_test.test_one_beat), each with
 # its values as the run began: set back before every test, so no order leaks them.
 var _tuned: Dictionary = {}
 
@@ -190,7 +193,8 @@ func _untune() -> void:
 	for res: Resource in _tuned:
 		for p in res.get_property_list():
 			if p.usage & PROPERTY_USAGE_STORAGE and p.name != "script" and p.name != "resource_path":
-				res.set(p.name, _tuned[res].get(p.name))
+				var was: Variant = _tuned[res].get(p.name)
+				res.set(p.name, was.duplicate(true) if was is Array or was is Dictionary else was)  # a copy: a test that appends to a list leaves the snapshot alone
 
 
 func _wipe() -> void:
