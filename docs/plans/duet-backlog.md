@@ -122,6 +122,8 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 
 - [x] (w63) [w62-sample-fix] Assets/parts/anims.json: the sword wind-up (nnw) and strike (ene) frames run past the 32 px cell (top 2 rows, right edge); tune the hand point or allow a weapon overhang margin - gain: whole swing on screen - size: S
 
+- [w65-uv-walk] Util/parts.py new: keeps only the last `--material` given (should append) - gain: multi-material stubs - size: S
+
 ## host
 - [x] (w57) [host] Scripts/HUD.gd: the unit hover box (name + HP) pops over the left unit card's name (seen in shot_w56/s1: 'Villager3 HP 10/10' covers 'Shrike'); place it by the hovered unit and drop the HP line the bar already shows (streamline rule) - gain: no occluded card - size: S
 - [x] (w60) [host] Scripts/HUD.gd end screen: the spoils chip row spaces unevenly (Burning Blade shows two icons and a wide gap before Quartz Ring) and a red X aim marker stays on the map behind the Victory window (shot_w59_after_victory/v3) - size: S
