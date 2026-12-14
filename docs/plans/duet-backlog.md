@@ -145,6 +145,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w61-prefab] Assets/parts/anims.json: `fx` frames are missing - gain: effects on attack/cast - size: M
 - [w61-prefab] addons/paperdoll PartOps: `fwd` arm poses are missing (stays `down` until a hand-drawn frame exists) - gain: forward reach - size: M
 - [x] (w62) [w61-prefab] Util/parts.py check: no seam-through-diagonal check - gain: catches bad seams - size: S
-- [w61-prefab] Util/parts.py check: no body-variant = derivation check (no variants yet) - gain: variants stay derived - size: S
+- [x] (w63) [w61-prefab] Util/parts.py check: no body-variant = derivation check (no variants yet) - gain: variants stay derived - size: S
 - [x] (w63) [w61-prefab] Assets/parts/anims.json: frame tables for hurt, cast, celebrate, debuffed tuned on the duelist (w63) - gain: motion reads right - size: M
 - [w61-prefab] Assets/parts/anims.json: attack.heavy, polearm, bow, unarmed still untuned (no part of those classes yet); check them in the cell with `parts.py anims` once one exists - gain: motion reads right - size: M

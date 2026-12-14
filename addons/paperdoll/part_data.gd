@@ -43,6 +43,17 @@ static func rig(body: StringName) -> Dictionary:
 	return out
 
 
+# A body type's seam deltas from medium: torso_w, torso_h, leg_h, arm_h, limb_w (rows and columns added or removed at a part's seams).
+static func delta(body: StringName) -> Dictionary:
+	return table("bodies").get("bodies", {}).get(String(body), {}).get("delta", {})
+
+
+# Where a slot's drawing repeats or drops lines to take another body (canvas coordinates of the medium part): {h, w, wl, wr}; a part's sidecar
+# `seams.knee` is a leg's own h.
+static func seams(slot: StringName) -> Dictionary:
+	return table("bodies").get("seams", {}).get(String(slot), {})
+
+
 # A slot's canvas: {size, attach, offset, pivot}; its top-left lies at the attach point + offset.
 static func slot(name: StringName) -> Dictionary:
 	var s: Dictionary = table("bodies").get("slots", {}).get(String(name), {})

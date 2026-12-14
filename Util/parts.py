@@ -6,10 +6,13 @@ canvas, hold every part to the spec, write the tables the Godot side reads (Asse
   python3 Util/parts.py check [png|dir ...] [--strict]   # every part, the tables and the ramps; errors fail, warnings print
   python3 Util/parts.py adopt <png...> --slot S [--class C] [--title T]   # a sidecar and .tres for art that exists (cut art)
   python3 Util/parts.py rig                               # rewrite Assets/parts/bodies.json from the seam deltas
+  python3 Util/parts.py derive <medium part.png...> --body stout lanky [--dir D]   # the seam derivation of a medium torso, arm or leg as that body's part
+  python3 Util/parts.py bodies <doll.tres> <out.png> [--scale 8]   # the figure on every body type (seams at compose time), feet on the ground row
   python3 Util/parts.py ramp <material> <name> (--colours #a #b ... | --from material:name --hue H [--sat S] [--val V])
   python3 Util/parts.py preview <doll.tres> [out.png] [--scale 6]   # every animation of a prefab figure on one sheet (Godot, headless)
   python3 Util/parts.py anims <doll.tres> <sheet.png> [--gifs dir] [--scale 4]   # a labelled row per animation and a GIF each; fails on a frame past the cell
 
+A body variant must equal the seam derivation of its medium sibling unless its sidecar says `retouched` (check).
 A part is <slot>/<name>-<body>[-<pose>][-ai].png, a sidecar <same>.json (title, ai, slot, body, materials as
 material -> tones dark to light, hands, seams, covers, class) and a SpritePart <same>.tres to pick in the Inspector.
 Every pixel is a tone (within spec.json tolerance) of a declared material; the tables are in Assets/parts/. AI-made
@@ -119,7 +122,9 @@ def cmd_rig(a):
         "offhand": {"size": [24, 24], "attach": "hand", "offset": [-12, -12]},
         "fx": {"size": [32, 32], "attach": "origin", "offset": [-16, -30]},
     }
-    save_table("bodies", {"origin": "cell (w/2, h-2)", "ai": True, "bodies": bodies, "slots": slots})
+    seams = {  # where a part's rows and columns repeat or drop to make another body (canvas coordinates of the medium part): section 5
+        "torso": {"h": 4, "wl": 3, "wr": 8}, "leg_l": {"h": 3}, "leg_r": {"h": 3}, "arm_l": {"h": 3, "w": 2}, "arm_r": {"h": 3, "w": 1}}
+    save_table("bodies", {"origin": "cell (w/2, h-2)", "ai": True, "bodies": bodies, "slots": slots, "seams": seams})
 
 
 # ---- ramps ----
@@ -419,6 +424,7 @@ def check_part(png, rep, spec, bodies, wc, colours):
     want = tuple(wc["canvas"]) if slot in ("weapon", "offhand") else expected_size(slot, body, bodies)
     if img.size != tuple(want):
         rep.err(who, "canvas %dx%d, the %s %s is %dx%d" % (*img.size, body, slot, *want))
+    check_derivation(png, side, rep, bodies)
     px = img.load()
     mats = side.get("materials", {})
     if side.get("tolerance", 0) > spec["tolerance"]:
@@ -531,6 +537,10 @@ def check_tables(rep, bodies, wc, spec):
                 rep.err("ramps.json", "%s:%s has %d tones (1 to 4)" % (m, n, len(ts)))
             if "?" in n:
                 rep.err("ramps.json", "a ramp id has no ? (%s)" % n)
+    for n, st in table("styles", must=False).get("styles", {}).items():
+        for m, r in st.items():
+            if r not in ramps.get(m, {}):
+                rep.err("styles.json", "style %s names ramp %s:%s, which ramps.json lacks" % (n, m, r))
     import parts_sample as ps
     for b, d in bodies["bodies"].items():
         want = ps.rig(b)
@@ -565,6 +575,139 @@ def check_tables(rep, bodies, wc, spec):
             rep.err("weapons.json", "%s: no animation attack.%s" % (c, d["attack"]))
         if d["rest"] not in ORIENTS:
             rep.err("weapons.json", "%s rests at %s" % (c, d["rest"]))
+
+
+# ---- body variants: the seam derivation of a medium part (the same as PartOps.fit; docs/sprite-components.md section 5) ----
+FIT = ("torso", "leg_l", "leg_r", "arm_l", "arm_r")
+
+
+def seam_px(px, axis, at, n, away):
+    """|n| lines repeated (n > 0) or removed (n < 0) at line `at`; the lines on the `away` side move by away * n."""
+    out = {}
+    ix = 0 if axis == "x" else 1
+    for k, c in px.items():
+        rel = (k[ix] - at) * away
+        if rel < 0:
+            out[k] = c
+        elif n >= 0 or rel >= -n:
+            out[(k[0] + away * n, k[1]) if axis == "x" else (k[0], k[1] + away * n)] = c
+    for k, c in px.items():
+        if k[ix] == at:
+            for i in range(max(0, n)):
+                out[(at + away * i, k[1]) if axis == "x" else (k[0], at + away * i)] = c
+    return out
+
+
+def derive_px(px, slot, d, seams):
+    """A medium part's pixels {(x, y): colour} on another body: PartOps.fit's result, then placed on the variant's own canvas (x moved by what
+    grew on the left). A slot a body doesn't reshape comes back as it is."""
+    if slot not in FIT or not px:
+        return px
+    tw = d["torso_w"]
+    wl = tw // 2
+    wr = tw - wl
+    lw = d["limb_w"]
+    left = 0
+    if slot == "torso":
+        px = seam_px(px, "y", seams.get("h", 4), d["torso_h"], -1)
+        px = seam_px(px, "x", seams.get("wl", 3), wl, -1)
+        px = seam_px(px, "x", seams.get("wr", 8), wr, 1)
+        px = {(x, y + d["torso_h"]): c for (x, y), c in px.items()}
+        left = wl
+    elif slot in ("leg_l", "leg_r"):
+        px = seam_px(px, "y", seams.get("h", 3), d["leg_h"], -1)
+        if lw:
+            xs = [x for x, _ in px]
+            px = seam_px(px, "x", (min(xs) + max(xs)) // 2, lw, -1 if slot == "leg_l" else 1)
+        px = {(x, y + d["leg_h"]): c for (x, y), c in px.items()}
+        left = lw if slot == "leg_l" else 0
+    else:
+        px = seam_px(px, "y", seams.get("h", 3), d["arm_h"], 1)
+        if lw:
+            px = seam_px(px, "x", seams.get("w", 2), lw, -1 if slot == "arm_l" else 1)
+        left = lw if slot == "arm_l" else 0
+    return {(x + left, y): c for (x, y), c in px.items()}
+
+
+def derive_img(img, slot, d, seams, size):
+    px = img.load()
+    src = {(x, y): px[x, y] for y in range(img.height) for x in range(img.width) if px[x, y][3]}
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    lost = 0
+    for (x, y), c in derive_px(src, slot, d, seams).items():
+        if 0 <= x < size[0] and 0 <= y < size[1]:
+            out.putpixel((x, y), c)
+        else:
+            lost += 1
+    return out, lost
+
+
+def seams_for(slot, side, bodies):
+    s = dict(bodies.get("seams", {}).get(slot, {}))
+    if "knee" in side.get("seams", {}):
+        s["h"] = side["seams"]["knee"]
+    return s
+
+
+def medium_of(png, body):
+    return png.replace("-%s" % body, "-medium", 1) if "-%s" % body in os.path.basename(png) else None
+
+
+def check_derivation(png, side, rep, bodies):
+    """A body variant equals the seam derivation of its medium sibling, unless its sidecar says `retouched` (hand-made on purpose)."""
+    who = rel(png)
+    slot, body = side.get("slot"), side.get("body", "medium")
+    if body == "medium" or slot not in FIT or side.get("retouched"):
+        return
+    base = medium_of(png, body)
+    if not base or not os.path.exists(base):
+        return rep.warn(who, "no medium sibling to derive from (name it -%s- as the medium part is)" % body)
+    mside = load_sidecar(base)
+    size = expected_size(slot, body, bodies)
+    want, lost = derive_img(Image.open(base).convert("RGBA"), slot, bodies["bodies"][body]["delta"], seams_for(slot, mside, bodies), size)
+    got = Image.open(png).convert("RGBA")
+    if got.size != tuple(size):
+        return  # the canvas check says so
+    diff = sum(1 for a_, b_ in zip(want.getdata(), got.getdata()) if (a_[3] == 0 and b_[3] == 0) is False and a_ != b_)
+    if diff or lost:
+        rep.err(who, "%d pixels differ from the seam derivation of %s (python3 Util/parts.py derive, or mark the sidecar \"retouched\": true if it is hand-made)" % (diff + lost, rel(base)))
+
+
+def cmd_derive(a):
+    """The seam derivation of a medium part, written as another body's part (a starting point: retouch it and mark it `retouched`)."""
+    bodies = table("bodies")
+    for p in a.pngs:
+        png = p if os.path.isabs(p) else os.path.join(ROOT, p)
+        side = load_sidecar(png)
+        slot = side["slot"]
+        if slot not in FIT or "-medium" not in os.path.basename(png):
+            die("%s: a medium torso, arm or leg only" % p)
+        for body in a.body:
+            out = png.replace("-medium", "-" + body, 1)
+            if a.dir:
+                out = os.path.join(a.dir if os.path.isabs(a.dir) else os.path.join(ROOT, a.dir), os.path.basename(out))
+            size = expected_size(slot, body, bodies)
+            d = bodies["bodies"][body]["delta"]
+            img, lost = derive_img(Image.open(png).convert("RGBA"), slot, d, seams_for(slot, side, bodies), size)
+            if lost:
+                die("%s on %s: %d pixels fall off the canvas" % (p, body, lost))
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            img.save(out)
+            v = json.loads(json.dumps(side))
+            v["body"] = body
+            v["title"] = side["title"].replace(" ??", "") + " %s ??" % body
+            if "hands" in v:
+                v["hands"] = {k: list(_pt(h, slot, d, seams_for(slot, side, bodies))) for k, h in v["hands"].items()}
+            with open(sidecar_path(out), "w") as f:
+                json.dump(v, f, indent=1)
+                f.write("\n")
+            write_tres(out, v)
+            print("derived", rel(out))
+
+
+def _pt(h, slot, d, seams):
+    r = derive_px({(h[0], h[1]): (255, 255, 255, 255)}, slot, d, seams)
+    return min(r, key=lambda k: (k[1], k[0]))
 
 
 def check_head_frame(rep, where, v):
@@ -604,6 +747,34 @@ def cmd_preview(a):
     print(r.stdout.strip()[-600:])
     if r.returncode:
         die("godot preview failed: " + r.stderr[-300:])
+    print("wrote", out)
+
+
+def cmd_bodies(a):
+    """The prefab figure on every body type, feet on the ground row, labelled (Godot composes the frames)."""
+    import tempfile
+    from PIL import ImageDraw
+    import_project()
+    tmp = tempfile.mkdtemp(prefix="bodies")
+    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "res://Util/parts_bodies.gd", "--", a.doll, tmp], capture_output=True, text=True)
+    if r.returncode:
+        die("godot bodies failed: " + (r.stdout + r.stderr)[-300:])
+    order = [b for b in ("small", "stout", "medium", "lanky", "large")]
+    shots = [(b, Image.open(os.path.join(tmp, b + ".png")).convert("RGBA")) for b in order]
+    s, pad, lab = a.scale, 8, 16
+    rows = max(im.height - (im.getbbox() or (0, im.height))[1] for _, im in shots)  # bottom-aligned (O is 2 rows up in every cell): leave out the empty rows over the tallest figure
+    shots = [(n, im.crop((0, max(0, im.height - rows), im.width, im.height))) for n, im in shots]
+    h = rows * s
+    img = Image.new("RGBA", (sum(im.width * s + pad for _, im in shots) + pad, h + lab + 2 * pad), (90, 143, 60, 255))
+    d = ImageDraw.Draw(img)
+    x = pad
+    for name, im in shots:
+        d.line([(x, pad + h - s), (x + im.width * s, pad + h - s)], fill=(60, 100, 40, 255), width=1)  # the ground row under the feet
+        img.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, pad + h - im.height * s))
+        d.text((x, h + pad + 3), name + " (%d)" % im.width, fill=(255, 255, 255, 255))
+        x += im.width * s + pad
+    out = a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out)
+    img.save(out)
     print("wrote", out)
 
 
@@ -683,6 +854,14 @@ def main():
     ad.add_argument("--derived", help="the rest drawing this one is a flip or transpose of: no .tres")
     ad.add_argument("--merge", type=int, default=5, help="colours this close merge into one tone")
     sub.add_parser("rig")
+    dv = sub.add_parser("derive")
+    dv.add_argument("pngs", nargs="+")
+    dv.add_argument("--body", nargs="+", required=True)
+    dv.add_argument("--dir")
+    bd = sub.add_parser("bodies")
+    bd.add_argument("doll")
+    bd.add_argument("out")
+    bd.add_argument("--scale", type=int, default=8)
     r = sub.add_parser("ramp")
     r.add_argument("material")
     r.add_argument("name")
@@ -704,7 +883,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == "ramp" and not a.colours and not (a.source and a.hue is not None):
         die("ramp: --colours, or --from material:name with --hue")
-    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "ramp": cmd_ramp, "preview": cmd_preview, "anims": cmd_anims}[a.cmd](a)
+    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "bodies": cmd_bodies, "derive": cmd_derive, "ramp": cmd_ramp, "preview": cmd_preview, "anims": cmd_anims}[a.cmd](a)
 
 
 if __name__ == "__main__":
