@@ -74,7 +74,7 @@ func test_grip_follows_the_hand() -> void:
 	var doll := PrefabDoll.new()
 	doll.torso = px_part(&"torso", {Vector2i(0, 0): Color.WHITE})
 	doll.arm_r = px_part(&"arm_r", {Vector2i(0, 0): blue}, {"hands": {"down": [2, 5]}})
-	doll.weapon = px_part(&"weapon", {Vector2i(8, 8): green}, {"class": "blade"})
+	doll.weapon = px_part(&"weapon", {PartData.grip(): green}, {"class": "blade"})
 	var by_pose := {"down": Vector2i(2, 5), "up": Vector2i(2, -5), "out": Vector2i(5, 2), "fwd": Vector2i(2, 5)}  # (fwd stays down: no hand-drawn frame) the grip from the arm's shoulder pixel: the hand rides the arm
 	var frames := 0
 	var off: Array[String] = []
@@ -134,7 +134,7 @@ func test_unit_wears_equipped_parts() -> void:
 	u._show_look()
 	ok(u.sprite.sprite_frames.has_animation(&"attacking") and u.sprite.animation == &"waiting" and u.sprite.sprite_frames.get_frame_count(&"waiting") == 2, "a prefab unit plays the animations Unit does")
 	var bare := u.sprite.sprite_frames.get_frame_texture(&"attacking", 1).get_image()
-	var axe := px_part(&"weapon", {Vector2i(8, 8): Color.GREEN, Vector2i(8, 3): Color.GREEN}, {"class": "heavy"})
+	var axe := px_part(&"weapon", {PartData.grip(): Color.GREEN, PartData.grip() - Vector2i(0, 5): Color.GREEN}, {"class": "heavy"})
 	var it := Item.new()
 	it.slot = "weapon"
 	it.parts = [axe]
