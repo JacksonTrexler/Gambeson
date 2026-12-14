@@ -352,6 +352,20 @@ func frames() -> SpriteFrames:
 		else:
 			for t: Texture2D in tex:
 				f.add_frame(state, t)
+	for table: String in shown_animations():  # the actions and emotes too, each by its own name (roar), for a game to play by name
+		if table.begins_with("attack.") or f.has_animation(table):
+			continue
+		var a := PartData.animation(table)
+		f.add_animation(table)
+		f.set_animation_speed(table, float(a.get("fps", 5.0)))
+		f.set_animation_loop(table, bool(a.get("loop", true)))
+		if not made.has(table):
+			var tex: Array[Texture2D] = []
+			for img in animation_images(table, cache):
+				tex.append(ImageTexture.create_from_image(img))
+			made[table] = tex
+		for t: Texture2D in made[table]:
+			f.add_frame(table, t)
 	if not Engine.is_editor_hint():
 		_made[sig] = f
 	return f

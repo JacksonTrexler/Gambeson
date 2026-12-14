@@ -179,3 +179,21 @@ func test_unit_wears_equipped_parts() -> void:
 	var armed := u.sprite.sprite_frames.get_frame_texture(&"attacking", 1).get_image()
 	ok(find(armed, Color.GREEN).x >= 0 and find(bare, Color.GREEN).x < 0, "an equipped weapon part shows in its hand")
 	ok((u.doll as PrefabDoll).wearing([axe]).attack_set() == "heavy" and (u.doll as PrefabDoll).attack_set() == "unarmed", "and its class picks the attack animation: heavy, where bare hands punch")
+
+
+# A used skill's tags pick the action a figure plays (anims.json actions, DollLook.action): an attack strikes, a berserker's buff roars, a
+# hop starts up, anything unmatched casts; a figure without that action's frames strikes as every unit did.
+func test_skill_tags_pick_the_action() -> void:
+	villagers_only()
+	var u := v(1)
+	var strike: Skill = load("res://Skills/strike.tres")
+	var wind: Skill = load("res://Skills/second_wind.tres")
+	ok(DollLook.action(u, strike) == &"attacking" and DollLook.action(u, load("res://Skills/hop.tres")) == &"alert" and DollLook.action(u, wind) == &"cast", "strike attacks, a jump starts up, a self-buff with no rule casts (the fallback)")
+	var was := u.role
+	u.role = load("res://Roles/berserker.tres")
+	ok(DollLook.action(u, wind) == &"roar" and DollLook.action(u, strike) == &"attacking", "a berserker's buff roars; its strike still strikes")
+	ok(not u.sprite.sprite_frames.has_animation(&"roar") and u.animate(&"roar") == u.animate(&"attacking"), "a unit whose frames have no roar plays what a strike does, as before")
+	u.doll = load("res://Dolls/prefab_duelist.tres")
+	u._show_look()
+	ok(u.animate(&"roar") == &"roar" and u.sprite.sprite_frames.get_frame_count(&"roar") == 4, "a dressed figure roars")
+	u.role = was

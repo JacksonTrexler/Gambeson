@@ -5874,8 +5874,8 @@ func animate(state := &"waiting") -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
 	var frames := sprite.sprite_frames
-	var anim: StringName = ANIMS.get(state, &"waiting")
-	for x: StringName in [anim, &"waiting", &"default"]:
+	var anim: StringName = ANIMS.get(state, state)  # an action of its own (a roar: DollLook.action) plays as itself
+	for x: StringName in [anim, &"attacking" if not ANIMS.has(state) else anim, &"waiting", &"default"]:  # one its frames lack: attacking
 		if frames and frames.has_animation(x):
 			anim = x
 			break
