@@ -10,10 +10,10 @@
    {"torso": [0, -1], "leg_l": {"lift": 2}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, -1]}},
    {},
    {"torso": [0, -1], "leg_r": {"lift": 2}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, 1]}}]},
-  "attack.blade": {"fps": 6, "loop": false, "frames": [
-   {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
-   {"torso": [1, 0], "leg_l": {"lift": 1}, "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
-   {"torso": [1, 1], "weapon": {"orient": "ese"}},
+  "attack.blade": {"fps": 7, "loop": false, "frames": [
+   {"torso": [-1, 1], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nw", "z": "under"}},
+   {"arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
+   {"torso": [1, 1], "leg_l": {"lift": 1}, "weapon": {"orient": "se"}},
    {}]},
   "attack.heavy": {"fps": 5, "loop": false, "frames": [
    {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
@@ -42,14 +42,14 @@
    {"torso": [-1, 1], "head": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
    {}]},
   "cast": {"fps": 4, "loop": false, "frames": [
-   {"arm_l": {"pose": "fwd"}, "arm_r": {"pose": "fwd"}},
-   {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
-   {"torso": [0, -1], "arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {"torso": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
+   {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
+   {"arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
    {}]},
   "celebrate": {"fps": 4, "loop": false, "frames": [
-   {"arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
-   {"torso": [0, -1], "leg_l": {"d": [0, -1]}, "leg_r": {"d": [0, -1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
-   {"arm_r": {"pose": "up"}, "weapon": {"orient": "nne"}},
+   {"arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
+   {"torso": [0, -1], "leg_l": {"d": [0, -1]}, "leg_r": {"d": [0, -1]}, "arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
+   {"arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
    {}]},
   "debuffed": {"fps": 2, "loop": true, "frames": [
    {"torso": [0, 1], "head": [0, 1], "leg_l": {"lift": 1}, "leg_r": {"lift": 1}},

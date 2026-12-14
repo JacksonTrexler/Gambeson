@@ -107,6 +107,24 @@ func test_orientations_are_flips_of_the_rest_drawing() -> void:
 		if not same:
 			wrong.append(o)
 	ok(wrong.is_empty(), "each derived orientation is the user's sample file: %s" % ", ".join(wrong))
+	# a class's drawn diagonal (weapons.json drawn: blade ne) is its own drawing, and its flips make the other three
+	var both := ["nne", "ne"]
+	ok(PartOps.orient_source(both, "ne") == ["ne", []] and PartOps.orient_source(both, "se") == ["ne", ["v"]] and PartOps.orient_source(both, "nnw")[0] == "nne", "a drawn diagonal makes ne, nw, se and sw; the rest still comes from the rest drawing")
+	ok(PartOps.orient_source(["nne"], "ne") == ["nne", []], "a blade with no diagonal drawn swings at the nearest orientation it has")
+
+
+# The tuned frame tables keep the whole figure, swing and all, on its 32 px tile (no pixel drawn past the cell).
+func test_frames_stay_in_the_cell() -> void:
+	var doll: PrefabDoll = load("res://Dolls/prefab_duelist.tres")
+	var spilled: Array[String] = []
+	var cache := {}
+	for n: String in doll.shown_animations():
+		var stats := {}
+		for f: Dictionary in PartData.animation(n).get("frames", []):
+			doll.frame_image(f, cache, stats)
+		if stats.get("spill", 0):
+			spilled.append("%s (%d px)" % [n, stats["spill"]])
+	ok(spilled.is_empty(), "no frame of the duelist leaves its cell: %s" % ", ".join(spilled))
 
 
 func test_helmet_covers_the_face() -> void:

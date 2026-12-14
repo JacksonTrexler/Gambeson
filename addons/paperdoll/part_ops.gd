@@ -173,3 +173,24 @@ static func _find(c: Color, tones: Dictionary, chosen: Dictionary, tol: int) -> 
 	var out: Color = ramp[tone(hit[1], hit[2], ramp.size())]
 	out.a = c.a
 	return out
+
+
+# ---- drawn orientations: a weapon may draw more than its rest (a class asks for them: blade "ne", the 45° slash), and every other
+# orientation comes from flips of whichever drawing reaches it ----
+# The drawing and flips that make `want`: [base name, ops]. `bases`: the drawn orientations, rest first. One no flip reaches takes the
+# nearest that one does (a weapon that lacks its class's diagonal still swings).
+static func orient_source(bases: Array, want: String) -> Array:
+	for b: String in bases:
+		var ops := orient_ops(b)
+		if ops.has(want):
+			return [b, ops[want]]
+	var best: Array = [bases[0], []]
+	var gap := 999.0
+	for b: String in bases:
+		var ops := orient_ops(b)
+		for n: String in ops:
+			var d := absf(angle_difference(deg_to_rad(angle_of(n)), deg_to_rad(angle_of(want))))
+			if d < gap - 0.001:
+				gap = d
+				best = [b, ops[n]]
+	return best

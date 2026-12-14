@@ -8,6 +8,7 @@ canvas, hold every part to the spec, write the tables the Godot side reads (Asse
   python3 Util/parts.py rig                               # rewrite Assets/parts/bodies.json from the seam deltas
   python3 Util/parts.py ramp <material> <name> (--colours #a #b ... | --from material:name --hue H [--sat S] [--val V])
   python3 Util/parts.py preview <doll.tres> [out.png] [--scale 6]   # every animation of a prefab figure on one sheet (Godot, headless)
+  python3 Util/parts.py anims <doll.tres> <sheet.png> [--gifs dir] [--scale 4]   # a labelled row per animation and a GIF each; fails on a frame past the cell
 
 A part is <slot>/<name>-<body>[-<pose>][-ai].png, a sidecar <same>.json (title, ai, slot, body, materials as
 material -> tones dark to light, hands, seams, covers, class) and a SpritePart <same>.tres to pick in the Inspector.
@@ -15,7 +16,7 @@ Every pixel is a tone (within spec.json tolerance) of a declared material; the t
 art has "-ai" in its file name, `ai: true` in its sidecar and " ??" after its title until a person reviews it.
 Plain python3 plus PIL.
 """
-import argparse, colorsys, glob, json, os, subprocess, sys
+import argparse, colorsys, glob, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, import_project, rel
@@ -409,7 +410,7 @@ def check_part(png, rep, spec, bodies, wc, colours):
         rep.err(who, "-ai in the file name iff ai in the sidecar")
     if side.get("ai") and not side.get("title", "").endswith("??"):
         rep.err(who, "an AI's title ends with ' ??'")
-    if not side.get("derived") and not os.path.exists(os.path.splitext(png)[0] + ".tres"):
+    if not side.get("derived") and not side.get("pose") and not os.path.exists(os.path.splitext(png)[0] + ".tres"):
         rep.err(who, "no .tres: python3 Util/parts.py adopt")
     slot, body = side.get("slot"), side.get("body", "medium")
     if slot not in bodies["slots"] or body not in bodies["bodies"]:
@@ -500,6 +501,26 @@ def check_part(png, rep, spec, bodies, wc, colours):
                 rep.err(who, "seam %s %d cuts through a diagonal edge (repeating it makes a kink): move the seam to a straight run" % (k, at))
     if slot == "helmet" and side.get("covers") not in ("none", "hair", "full"):
         rep.err(who, "a helmet says what it covers: none, hair or full")
+    check_drawn_poses(png, side, rep, wc)
+
+
+def check_drawn_poses(png, side, rep, wc):
+    """A part's drawn poses (its .tres `poses`): each names a pose PNG beside it; a weapon has every orientation its class draws
+    (weapons.json `drawn`: blade "ne", which no flip of the rest makes)."""
+    tres = os.path.splitext(png)[0] + ".tres"
+    if side.get("pose") or side.get("derived") or not os.path.exists(tres):
+        return
+    text = open(tres).read()
+    poses = dict(re.findall(r'&"([a-z_-]+)": ExtResource\("([^"]+)"\)', text))
+    paths = dict(re.findall(r'path="res://([^"]+)" id="([^"]+)"', text))
+    paths = {i: p for p, i in paths.items()}
+    for name, rid in poses.items():
+        if not os.path.exists(os.path.join(ROOT, paths.get(rid, ""))):
+            rep.err(rel(png), "pose %s names no PNG" % name)
+    if side.get("slot") in ("weapon", "offhand"):
+        for o in wc["classes"].get(side.get("class"), {}).get("drawn", []):
+            if o not in poses:
+                rep.err(rel(png), "a %s draws %s too (weapons.json drawn): draw <name>-%s-ai.png, sidecar pose %s, and add it to the .tres poses" % (side.get("class"), o, o, o))
 
 
 def check_tables(rep, bodies, wc, spec):
@@ -574,6 +595,56 @@ def cmd_preview(a):
     print("wrote", out)
 
 
+def cmd_anims(a):
+    """Every animation of a prefab figure: a labelled sheet (one row each, frames left to right at --scale, on grass) and an animated GIF
+    per animation; fails if a frame spills past the cell."""
+    import tempfile
+    from PIL import ImageDraw, ImageFont
+    import_project()
+    tmp = tempfile.mkdtemp(prefix="parts-anims-")
+    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "res://Util/parts_anims.gd", "--", a.doll, tmp] + (a.only or []), capture_output=True, text=True)
+    if r.returncode or not os.path.exists(os.path.join(tmp, "index.json")):
+        die("godot frame dump failed: " + (r.stdout + r.stderr)[-400:])
+    index = json.load(open(os.path.join(tmp, "index.json")))
+    sc, grass = a.scale, (0x5a, 0x8f, 0x3c, 255)
+    cell = Image.open(os.path.join(tmp, "%s-0.png" % index[0]["name"])).size[0] * sc
+    font = ImageFont.load_default()
+    label_w = 8 + max(int(font.getlength(e["name"])) for e in index)
+    cols = max(e["frames"] for e in index)
+    gap = 2
+    sheet = Image.new("RGBA", (label_w + cols * (cell + gap), len(index) * (cell + gap)), (0x20, 0x22, 0x26, 255))
+    draw = ImageDraw.Draw(sheet)
+    gifs = os.path.join(ROOT, a.gifs) if a.gifs else None
+    if gifs:
+        os.makedirs(gifs, exist_ok=True)
+    bad = []
+    for row, e in enumerate(index):
+        y = row * (cell + gap)
+        draw.text((4, y + cell // 2 - 6), e["name"], fill=(0xee, 0xee, 0xee, 255), font=font)
+        frames = []
+        for i in range(e["frames"]):
+            f = Image.open(os.path.join(tmp, "%s-%d.png" % (e["name"], i))).convert("RGBA")
+            big = Image.new("RGBA", (cell, cell), grass)
+            big.alpha_composite(f.resize((cell, cell), Image.NEAREST))
+            sheet.paste(big, (label_w + i * (cell + gap), y))
+            frames.append(big.convert("RGB"))
+        if gifs and frames:
+            hold = [int(1000 / float(e["fps"]))] * len(frames)
+            if not e["loop"]:
+                hold[-1] += 600  # a one-shot rests on its last frame before it plays again
+            frames[0].save(os.path.join(gifs, e["name"] + ".gif"), save_all=True, append_images=frames[1:], duration=hold, loop=0, disposal=1)
+        if e["spill"]:
+            bad.append("%s: %d pixels past the cell" % (e["name"], e["spill"]))
+    out = os.path.join(ROOT, a.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out)
+    print("wrote", rel(out), "(%d animations)" % len(index), ("and GIFs in " + rel(gifs)) if gifs else "")
+    for b in bad:
+        print("ERROR", b)
+    if bad:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -612,10 +683,16 @@ def main():
     p.add_argument("doll")
     p.add_argument("out", nargs="?")
     p.add_argument("--scale", type=int, default=6)
+    an = sub.add_parser("anims")
+    an.add_argument("doll")
+    an.add_argument("out", help="the sheet PNG (repo-relative)")
+    an.add_argument("--gifs", help="a directory for one GIF per animation (repo-relative)")
+    an.add_argument("--scale", type=int, default=4)
+    an.add_argument("--only", nargs="*", help="these animations only")
     a = ap.parse_args()
     if a.cmd == "ramp" and not a.colours and not (a.source and a.hue is not None):
         die("ramp: --colours, or --from material:name with --hue")
-    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "ramp": cmd_ramp, "preview": cmd_preview}[a.cmd](a)
+    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "ramp": cmd_ramp, "preview": cmd_preview, "anims": cmd_anims}[a.cmd](a)
 
 
 if __name__ == "__main__":

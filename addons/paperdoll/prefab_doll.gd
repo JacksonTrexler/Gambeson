@@ -154,6 +154,27 @@ func _px(part: SpritePart, cache: Dictionary) -> Dictionary:
 	return cache[k]
 
 
+# A pose drawing's pixels (SpritePart.poses), recolored like the part's own; empty when it has none by that name.
+func _pose_px(part: SpritePart, pose: String, cache: Dictionary) -> Dictionary:
+	var k := str(part.get_instance_id()) + "/" + pose
+	if not cache.has(k):
+		var tex: Texture2D = part.poses.get(StringName(pose))
+		cache[k] = PartOps.recolor(PartOps.pixels(tex.get_image()), part.materials(), _chosen(), int(part.info().get("tolerance", PartData.table("spec").get("tolerance", 1)))) if tex else {}
+	return cache[k]
+
+
+# A held part's pixels at an orientation: flips of its rest drawing or of another drawn orientation (its poses named for a direction:
+# a blade's "ne"), whichever reaches it (PartOps.orient_source).
+func _held_px(part: SpritePart, rest: String, orient: String, cache: Dictionary) -> Dictionary:
+	var bases: Array = [rest]
+	for k: StringName in part.poses:
+		if String(k) in PartOps.NAMES and String(k) != rest:
+			bases.append(String(k))
+	var src := PartOps.orient_source(bases, orient)
+	var px := _px(part, cache) if src[0] == rest else _pose_px(part, src[0], cache)
+	return PartOps.turns(px, src[1], PartData.grip())
+
+
 func _tl(slot: StringName, rig: Dictionary, right_foot := false) -> Vector2i:
 	var s := PartData.slot(slot)
 	var at: String = s["attach_r"] if right_foot and s["attach_r"] != "" else s["attach"]
@@ -169,7 +190,8 @@ func attack_set() -> String:
 
 
 # A frame of a table as an image on the body's cell, the origin O (ground under the centre line) at (w/2, h-2).
-func frame_image(f: Dictionary, cache := {}) -> Image:
+# `stats` (optional) gets "spill": the pixels that fell outside the cell (a frame should have none).
+func frame_image(f: Dictionary, cache := {}, stats := {}) -> Image:
 	var rig := PartData.rig(body)
 	var fig := figure()
 	var td := PartData.v2(f.get("torso"))
@@ -203,11 +225,7 @@ func frame_image(f: Dictionary, cache := {}) -> Image:
 		var of: Dictionary = wf if s == &"weapon" else f.get("offhand", {})
 		var rest: String = cls.get("rest", "nne")
 		var orient := String(of.get("orient", rest))
-		var px := _px(part, cache)
-		if part.poses.has(StringName(orient)):
-			px = PartOps.pixels((part.poses[StringName(orient)] as Texture2D).get_image())
-		else:
-			px = PartOps.turns(px, PartOps.orient_ops(rest).get(orient, []), grip)
+		var px := _held_px(part, rest, orient, cache)
 		var h: Array = hands[side]
 		held[s] = [PartOps.move(px, (h[0] as Vector2i) - grip), h[1], String(of.get("z", "over")), side]
 	var legs := {}
@@ -266,6 +284,8 @@ func frame_image(f: Dictionary, cache := {}) -> Image:
 			var at: Vector2i = k + d + o
 			if at.x >= 0 and at.y >= 0 and at.x < size and at.y < size:
 				img.set_pixelv(at, px[k])
+			else:
+				stats["spill"] = int(stats.get("spill", 0)) + 1
 	return img
 
 
@@ -326,12 +346,19 @@ func frames() -> SpriteFrames:
 	return f
 
 
+# The animations this figure shows: every table but the attack sets of other weapon classes (its own attack.<set> kept).
+func shown_animations() -> Array:
+	var out := []
+	for a: String in PartData.animations():
+		if not a.begins_with("attack.") or a == "attack." + attack_set():
+			out.append(a)
+	return out
+
+
 # Every animation of the figure on one sheet, scaled up over a grass tile: one row each (the attack set it plays, not the others).
 func sheet(scale := 4, names: Array = []) -> Image:
 	if names.is_empty():
-		for a: String in PartData.animations():
-			if not a.contains(".") or a == "attack." + attack_set():
-				names.append(a)
+		names = shown_animations()
 	var cache := {}
 	var rows: Array = []
 	for n: String in names:
