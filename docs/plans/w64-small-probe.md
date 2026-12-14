@@ -1,6 +1,6 @@
 # w64-small-probe: 16x16 figures, 8x8 heads (art probe)
 
-Output: `Assets/parts-sample/small/*-ai.png` (6 heads at 8x8, 4 figures at 16x16, 4 walk frames), sheet `docs/sprite-ref/small-samples.png`, walk `docs/sprite-ref/small-walk.gif` (6x). Drawn pixel by pixel from char grids (script kept in the host scratchpad, not the repo); palettes sampled from the references.
+Output: `docs/sprite-ref/small/*-ai.png` (6 heads at 8x8, 4 figures at 16x16, 4 walk frames), sheet `docs/sprite-ref/small-samples.png`, walk `docs/sprite-ref/small-walk.gif` (6x). Drawn pixel by pixel from char grids (script kept in the host scratchpad, not the repo); palettes sampled from the references.
 
 Learned:
 1. **Eyes and one signature colour carry identity.** At 8x8, a 1 px eye pair (cols 2 and 5) and the hair, hood or hat colour are all that read; the Journeyer's low-contrast skin and red-brown eyes still read only because the eyes are the darkest face pixel.
