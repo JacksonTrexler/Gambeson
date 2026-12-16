@@ -16,3 +16,14 @@ One line per annotated tag on main (`polish-NN` after each landed duet wave): th
 - `polish-12` 2026-12-13 18d08c57: the sprite component pipeline: a spec from the hand-made references (`docs/sprite-components.md`, 32x32 frames, 48 for large, body types by seams), a sample in `Assets/parts-sample`, `PrefabDoll` with baked ramp recolor, frame and weapon-class tables, `Util/parts.py`, the `new-sprite-part` skill, two prefab units, and the export filter carrying the parts data (F275 asks for sample approval).
 - `polish-13` 2026-12-14 be507aa8: the duelist is the full rig sample: hand-drawn blade diagonals, head poses and an open-mouth face, wordless actions (roar, alert, defeated, taunt, laugh) picked from skill tags by one lookup (`anims.json` `actions`), an Inspector preview of any animation, a reusable recolor (`Util/recolor.py` plus the `recolor` skill; skin, hair and eyes are kept unless a style names them), all five body types derived by seams at compose time, and a 16x16 / 8x8 scale probe (F276).
 - `polish-14` 2026-12-14 2d12f757: the Journeyer walk is composable. One hand-drawn 4-frame UV base (`Util/uv.py`, Godot `UvFigure`, pixel-equal with Python) wears any outfit texture, skin ramp, head, eyes (open, half, closed), helmet, boots, sword or bow, on medium and lanky bodies (`docs/sprite-ref/uv-walk.png`). The animation plan and the questions on method and downed poses are in `docs/plans/animation-direction.md` (F277, F278).
+- `polish-15` 2026-12-16 fe2c1bb4: the user's 12-16 rules built:
+  - soft shoulders;
+  - sprite tags with inheritance (formal, messy, monster, olent);
+  - 8-way head look;
+  - the whole sprite mirrors past neutral;
+  - dye to any colour, live;
+  - `Util/sprite_metrics.py` measuring the user's own sprites;
+  - composable stat icons at 32/16/8 px on the unit card;
+  - an animation manager (DollLook state and fallbacks), with UV units walking and acting in real battles from one drawn walk across four body sizes;
+  - AI turns paced over frames: render_fight 1% low 4.9 -> 26.2 fps, worst frame 781 -> 129 ms, seeded results identical;
+  - the Necromancer raising skeletons on its own.
