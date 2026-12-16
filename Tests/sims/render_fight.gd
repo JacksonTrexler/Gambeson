@@ -2,7 +2,7 @@ extends SceneTree
 
 # A rendered (windowed) timing run of a 40+ unit battle (docs/plans/w67-anim-manager.md): the UV Legion arena (Arenas/uv_legion.tres:
 # 10 UV Journeyers and 10 UV Duelists, duplicates in one squad under group control, beside the player's starter, against a Necromancer
-# whose Skeleton fills the field and 21 class units), every unit on the AI (the player's party on auto), at the project's window size
+# whose Skeleton fills the field, cast by its own AI (w68), and 21 class units), every unit on the AI (the player's party on auto), at the project's window size
 # (1920 x 1080) and the HUD's own pacing. Not in the suite. It needs a display (no --headless). Run:
 #   godot --path . -s Tests/sims/render_fight.gd -- [secs=60] [seed=7] [novsync] [full]
 # novsync: frames run free (headroom past 60); full: fullscreen at the screen's native size.
@@ -65,14 +65,11 @@ func _run() -> void:
 	for u: Unit in b.units.values():
 		if u.nick.begins_with("Necromancer") or String(u.name).begins_with("Necromancer"):
 			necro = u
-	var skel: Skill = load("res://Skills/skeleton.tres")
-	var raise := func(_was: Faction, now: Faction) -> void:  # the AI doesn't pick Skeleton on its own yet (docs/plans/w67-anim-manager.md): its turn opens with one
-		if is_instance_valid(necro) and necro.is_alive() and now == necro.faction:
-			b.cast_at(necro, skel, necro.cell)
-	b.turn_changed.connect(raise)
-	raise.call(null, b.turn)
 	var start_units: int = b.units.size()
 	var skeletons := 0
+	var raised := {}  # every unit its own AI raised (AI._summon(): Skeleton), as each comes onto the field
+	b.get_node("Units").child_entered_tree.connect(func(n: Node) -> void:
+		(func() -> void: if is_instance_valid(n) and n is Unit and n.raised_by == necro: raised[n] = true).call_deferred())
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var dts: Array[float] = []
@@ -102,7 +99,7 @@ func _run() -> void:
 		if u.raised_by:
 			skeletons += 1
 	var size := DisplayServer.window_get_size()
-	print("RENDER necromancer %s" % ("fielded" if necro else "MISSING"))
+	print("RENDER necromancer %s, raised %d units on its own" % ["fielded" if necro else "MISSING", raised.size()])
 	print("RENDER window %dx%d vsync %s, %.0f s counted, units on the field at the start %d, at the end %d (skeletons raised and standing %d)" % [size.x, size.y, "off" if "novsync" in OS.get_cmdline_user_args() else "on", _secs, start_units, b.units.size(), skeletons])
 	var s := dts.duplicate()
 	s.sort()

@@ -199,8 +199,8 @@ var turn: Faction:
 				u.channel.turns += 1
 		_to_look.clear()
 		for u in members(v):
-			if lazy_looks and not (player and player.faction == v):
-				_to_look.append(u)  # it looks over the turn change's frames (look_ahead()), else as it acts (looks_done())
+			if lazy_looks:
+				_to_look.append(u)  # it looks over the turn change's frames (look_ahead()), else as it acts (looks_done()); the player's side before the player can act (HUD._on_turn())
 			else:
 				_look_harder(u)
 			_starkind(u, false)
@@ -208,7 +208,7 @@ var turn: Faction:
 		for u in members(v):  # after the signal: poison can end a side, and with it this turn
 			_mend(u)
 
-var lazy_looks := false  # a watched battle (HUD): a side not the player's takes its opening looks (_look_harder) as the turn change shows
+var lazy_looks := false  # a watched battle (HUD): a side takes its opening looks (_look_harder) as the turn change shows (w68: the player's 23 at once were 165 ms)
 var _to_look: Array[Unit] = []  # of the side whose turn began, those yet to take them (look_ahead())
 
 var order: Array[Faction] = []  # turn order, highest initiative first
@@ -5821,6 +5821,15 @@ func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 # effects on whoever is on it (Magic Stew); a sleeper with an ally beside it wakes up; then timed
 # effects count down and zones wear off, and the fallen get back up (_revive()).
 func end_turn() -> void:
+	Pace.whole(_end_turn)  # whole, at once (end_turn_paced(): over frames)
+
+
+# end_turn() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its units and its steps.
+func end_turn_paced() -> void:
+	await Pace.paced(self, _end_turn)
+
+
+func _end_turn() -> void:
 	if phase != Phase.TURNS:
 		return
 	together_end()
@@ -5862,8 +5871,10 @@ func end_turn() -> void:
 		Memories.take(self, u)  # what it makes of the ground and others in sight stays, as far as its slots go
 		if not u.idle() and posing(u):
 			_refuse(u)
+		await Pace.breathe()
 	for l in Memories.leaders(self, ending):
 		Memories.reach(self, l)  # the allies near a leader tell it of forces past its sight, now they have taken in theirs
+	await Pace.breathe()
 	for u in side:
 		_grip(u)
 		_bleed(u)
@@ -5890,11 +5901,13 @@ func end_turn() -> void:
 	for u in side:
 		if u.asleep() and side.any(func(o: Unit): return o != u and next_to(o.cell, u.cell)):
 			u.wake()
+	await Pace.breathe()
 	for u in side:
 		u.tick()
 	for u in side:
 		if u.illusion and Illusion.ILLUSORY not in u.timed:
 			_fade(u)  # its spell has run out
+	await Pace.breathe()
 	UNDEAD.settle(self)  # a Disturbed that ran out lays its undead to rest
 	for u in members(turn):
 		_siphon(u)
@@ -5921,6 +5934,7 @@ func end_turn() -> void:
 				m.turns -= 1
 				if m.turns <= 0:
 					_drop_mark(c, m)
+	await Pace.breathe()
 	_tidy_debris()
 	_borrowed(members(turn))  # and for those on borrowed time
 	Downed.end_round(members(turn))  # a round passes for the Downed

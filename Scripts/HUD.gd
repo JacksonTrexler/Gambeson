@@ -269,6 +269,10 @@ func _ready() -> void:
 	battle.phase_changed.connect(_on_phase, CONNECT_DEFERRED)
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
+	battle.traveled.connect(_on_touch_walk)
+	battle.used.connect(_on_touch_use)
+	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
 	battle.traveled.connect(_on_followed_walk)
 	battle.traveled.connect(_on_beat_walk)
 	battle.attacked.connect(_on_attacked)
@@ -1977,7 +1981,7 @@ func foe(u: Unit) -> bool:
 # Units the armed skill could be used on, as far as the player can tell.
 func targets() -> Array[Unit]:
 	var out: Array[Unit] = []
-	if selected and armed and not armed.on_tile():
+	if selected and armed and not armed.on_tile() and not (busy and pace > 0.0):  # (none while others act: nothing to aim, w68: 6 ms a refresh)
 		for t: Unit in battle.units.values():
 			if unit_seen(t.cell) == t and why_not(selected, armed, t) == "":
 				out.append(t)
@@ -2747,7 +2751,7 @@ func _move(u: Unit, c: Vector2i) -> void:
 	_hand_over(u)
 
 
-const BUSY_REFRESH_MS := 250  # while units act on their own (busy), the HUD refreshes at most this often (w67: a squad acting a frame each refreshed every frame)
+const BUSY_REFRESH_MS := 100  # while units act on their own (busy), the HUD refreshes at most this often (w67: 250, a squad acting a frame each refreshed every frame; w68: a refresh of the touched units still costs ~9 ms, every frame was 15% of frames over 16.7 ms)
 var _refreshed_at := 0  # msec of the last _refresh()
 const FRAME_WORK_MS := 8.0  # AI turns run back to back in one frame until they take this long, then the rest wait for the next (_act_alone)
 var _frame_from := 0  # usec the first AI turn of the current frame began
@@ -2798,7 +2802,12 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 		if Engine.get_process_frames() != _frame_no:
 			_frame_no = Engine.get_process_frames()
 			_frame_from = Time.get_ticks_usec()
-		var log := AI.act(battle, u)
+		var log: Array[String] = await AI.act_paced(battle, u, &"", _frame_from) if pace > 0.0 else AI.act(battle, u)  # paced: over frames, a slice each (w68)
+		if not is_inside_tree():
+			return
+		if Engine.get_process_frames() != _frame_no:  # it ran over frames: this one's AI work began as its last slice did
+			_frame_no = Engine.get_process_frames()
+			_frame_from = Pace.slice_from
 		showed = not log.is_empty() or _signs > signs
 		any = any or showed
 		_mark()
@@ -2829,7 +2838,9 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 	if pace > 0.0 and battle.phase == Battle.Phase.TURNS:
 		_closing = true  # the turn ends under the last walks and blows (no stare): the next turn's change waits them out (_on_turn())
 		if battle.turn == f:
-			battle.end_turn()
+			await battle.end_turn_paced()  # over frames, under the last walks and blows (w68: 50-140 ms in one with 40+ units)
+			if not is_inside_tree():
+				return
 			ended = true
 		if any:
 			await _wait(t.end_wait)
@@ -2907,6 +2918,16 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 	_log("[color=#6b7180]Round %d · %s[/color]" % [round_no, now.name])
 	var band := _band_secs(now)
 	_transition(now, mine, band)
+	if mine and pace > 0.0:  # its units' opening looks, one a frame under the turn change, before the player can act (busy)
+		busy = true
+		while battle.look_ahead():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		battle.looks_done()
+		busy = false
+		if battle.phase != Battle.Phase.TURNS or now != battle.turn:
+			return
 	if mine:
 		command.new_turn()
 		select(command.leader)
@@ -3031,6 +3052,12 @@ func _on_contested(caster: Unit, target: Unit, total: int, against: int) -> void
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	Unit.begin_read()  # its line only reads (who of the player's side follows it: _understood()): each unit's effects found once (w68: 13 ms a use with 50 units)
+	_tell_used(caster, skill, at, dealt)
+	Unit.end_read()
+
+
+func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	if not _beat.is_empty() and not _beat.framed and at is Unit:
 		_beat.framed = true
 		beat_framed.emit(at)
@@ -3457,7 +3484,9 @@ func _mark() -> void:
 
 func _refresh() -> void:
 	_views = {}
+	Unit.begin_read()  # a refresh only reads: each unit's effects are found once for all of it (Unit._effects()), not once a read (w68: 0.5 -> 0.04 ms a far read)
 	_refresh_all()
+	Unit.end_read()
 	_views = null
 
 
@@ -3506,34 +3535,110 @@ func _refresh_all() -> void:
 # Draws other sides as the player's side makes them out, and notes where something is only suspected.
 # Then every unit glows by how ready it is for what the player is about (glow_of()).
 func _show_units() -> void:
-	dubious.clear()
 	if battle.phase == Battle.Phase.OVER:
+		dubious.clear()
 		return
 	var o := eyes()
 	var quiet := o != _viewer and _viewer != null and not marks.has(o)  # a first look through new eyes: noted, not popped
+	var all := _touch_all or not (busy and pace > 0.0) or o != _viewer or _touched.has(o)  # what the player is about (glows) only changes off others' turns
 	_viewer = o
 	Glossary.viewer = o  # hybrid checks in readouts read by this unit's int (Hybrid.label)
 	if o and not marks.has(o):
 		marks[o] = {}
-	for u: Unit in battle.get_node("Units").get_children():
-		if not u.is_alive():
+	var units: Array[Node] = battle.get_node("Units").get_children()
+	var whom := {}  # the units looked at again this refresh
+	var paced := busy and pace > 0.0
+	if all:
+		for u: Node in units:
+			_owed[u] = true
+		_touch_all = false
+	else:
+		_owed.merge(_touched)
+		for i in mini(SWEEP, units.size()):  # the rest a few at a time: what no signal told of (a ping, a far reveal) shows within a few refreshes
+			_sweep = (_sweep + 1) % units.size()
+			_owed[units[_sweep]] = true
+	_touched = {}
+	var from := Time.get_ticks_usec()
+	for u: Node in units:  # while others act, as many as SHOW_MS allows a refresh (the rest the next frame: _dirty); else all
+		if not _owed.has(u):
 			continue
-		if known(u):
-			u.appear(null, Perception.pale(battle, o, u) if o else 0, Perception.hp_unsure(battle, o, u) if o else false)  # an aware viewer sees its Illusion Damage as a pale segment
-			continue
-		var r := view(u)
-		u.appear(r)
-		if o:
-			_pop(u, r, marks[o], quiet)
-		u.position = battle.map.map_to_local(r.cell if r.located() else u.cell)  # a stale ping: where it was sensed
-		if r.located() and r.silhouette() and battle.pinged(command.faction()).has(u):
-			dubious[r.cell] = "sensed"  # Clairvoyance marks the tile
-		for c in r.area:
-			if battle.on_map(c):
-				dubious[c] = r.hint
-	for u: Unit in battle.get_node("Units").get_children():  # once every suspicion is noted: whether a walk is sure reads them
-		if u.is_alive() and u.visible:
+		if paced and Time.get_ticks_usec() - from > SHOW_MS * 1000.0:
+			_dirty = true
+			break
+		_owed.erase(u)
+		whom[u] = true
+		if u.is_alive():
+			_look_again(u, o, quiet)
+	if paced and _views != null:
+		for u: Node in units:  # the rest read as they were last looked at, for the rest of the refresh (sleepers, glows: w68, a read each was 11 ms)
+			if not whom.has(u) and _last_view.has(u) and not _views.has(u):
+				_views[u] = _last_view[u]
+	dubious.clear()
+	for u: Unit in units:  # every unit's suspicions as last looked at, in order
+		if u.is_alive() and _doubts.has(u):
+			dubious.merge(_doubts[u], true)
+		elif not u.is_alive():
+			_doubts.erase(u)
+			_last_view.erase(u)
+	for u: Unit in units:  # once every suspicion is noted: whether a walk is sure reads them
+		if u.is_alive() and u.visible and whom.has(u):
 			_apply_look(u, look_of(u))
+
+
+# What the player's side makes of u now, on the map: its look (appear()), a mark popping, where it shows, and the suspicions it raises (_doubts).
+func _look_again(u: Unit, o: Unit, quiet: bool) -> void:
+	if known(u):
+		u.appear(null, Perception.pale(battle, o, u) if o else 0, Perception.hp_unsure(battle, o, u) if o else false)  # an aware viewer sees its Illusion Damage as a pale segment
+		_doubts.erase(u)
+		return
+	var r := view(u)
+	_last_view[u] = r
+	u.appear(r)
+	if o:
+		_pop(u, r, marks[o], quiet)
+	u.position = battle.map.map_to_local(r.cell if r.located() else u.cell)  # a stale ping: where it was sensed
+	var doubts := {}
+	if r.located() and r.silhouette() and battle.pinged(command.faction()).has(u):
+		doubts[r.cell] = "sensed"  # Clairvoyance marks the tile
+	for c in r.area:
+		if battle.on_map(c):
+			doubts[c] = r.hint
+	_doubts[u] = doubts
+
+
+# While others act (busy), a refresh looks again only at the units something happened to (w68: every unit's read each refresh was
+# 40-70 ms with 50 units): a walk (the walker, and who stood by where it left and arrived), a use (the caster, and those within
+# TOUCH_NEAR of where it landed), and every unit as a turn changes or the eyes change.
+const SWEEP := 4  # units beyond the touched that a busy refresh looks at again, in turn
+const SHOW_MS := 2.0  # a busy refresh's time for looking at units again; those left over are looked at the next frame (_owed)
+var _owed := {}  # unit -> true: to be looked at again, as time allows
+var _last_view := {}  # unit -> its view() as last looked at (_look_again())
+const TOUCH_NEAR := 5  # tiles around a used skill's target whose units it may have changed (an area, a push)
+var _touched := {}  # unit -> true: looked at again on the next refresh
+var _touch_all := true  # ...every unit is
+var _sweep := 0
+var _doubts := {}  # unit -> {cell: hint}: what its last look put in `dubious`
+
+
+func _touch_near(c: Vector2i, r: int) -> void:
+	for u: Unit in battle.units.values():
+		if Command.tiles(u.cell, c) <= r:
+			_touched[u] = true
+
+
+func _on_touch_walk(u: Unit, from: Vector2i, _path: Array[Vector2i]) -> void:
+	_touched[u] = true
+	_touch_near(from, 1)
+	_touch_near(u.cell, 1)
+
+
+func _on_touch_use(caster: Unit, _s: Skill, at: Variant, _dealt: int) -> void:
+	_touched[caster] = true
+	if at is Unit and is_instance_valid(at):
+		_touched[at] = true
+		_touch_near(at.cell, TOUCH_NEAR)
+	elif at is Vector2i:
+		_touch_near(at, TOUCH_NEAR)
 
 
 # Once per change in what one viewer makes of a trick in plain view (Read.mark()), a mark pops over

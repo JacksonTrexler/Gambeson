@@ -37,19 +37,20 @@ func test_replay() -> void:
 	ok(seven != (await fight(8, REPLAY_TURNS)).log, "different seed, different battle")
 
 
-# A paced turn (AI.act_paced(): over frames, as the HUD plays it) decides exactly as a whole one: here a frame at every point it may let one go.
+# Paced turns and turn ends (AI.act_paced(), Battle.end_turn_paced(): over frames, as the HUD plays them; Pace) decide exactly as whole ones:
+# here a frame at every point they may let one go.
 func test_paced_turns_decide_alike() -> void:
-	var whole: Array = (await fight(7, REPLAY_TURNS)).log
-	AI.slice_ms = 0.0
+	var whole: Dictionary = await fight(7, REPLAY_TURNS)
+	Pace.slice_ms = 0.0
 	var paced: Dictionary = await fight(7, REPLAY_TURNS, true)
-	AI.slice_ms = AI.PACE_SLICE_MS
+	Pace.slice_ms = Pace.SLICE_MS
 	ok(paced.frames > 0, "paced: its turns ran over frames (%d)" % paced.frames)
-	ok(paced.log == whole, "paced: the same battle as whole turns")
+	ok(paced.log == whole.log and paced.states == whole.states, "paced: the same battle as whole turns")
 
 
 # Plays a battle (up to `max_turns`); result.broke maps each INVARIANTS entry that failed to the
 # "turn N, unit" where it first did.
-# paced: its units' turns are AI.act_paced(); result.frames counts the frames they took.
+# paced: its units' turns are AI.act_paced() and its sides' turn ends Battle.end_turn_paced(); result.frames counts the frames they took.
 func fight(seed: int, max_turns := MAX_TURNS, paced := false) -> Dictionary:
 	var scene: Node = load("res://Scenes/museum.tscn").instantiate()
 	scene.get_node("Battle").rng.seed = seed
@@ -60,6 +61,7 @@ func fight(seed: int, max_turns := MAX_TURNS, paced := false) -> Dictionary:
 	var broke := {}
 	var turns := 0
 	var frames := 0
+	var states: Array[String] = []
 	while b.phase == Battle.Phase.TURNS and turns < max_turns:
 		for other in b.units.values():
 			if other.faction != b.turn:
@@ -73,10 +75,17 @@ func fight(seed: int, max_turns := MAX_TURNS, paced := false) -> Dictionary:
 			check(broke, turns + 1)
 			if b.phase != Battle.Phase.TURNS:
 				break
-		b.end_turn()
+		var at := Engine.get_process_frames()
+		if paced:
+			await b.end_turn_paced()
+		else:
+			b.end_turn()
+		frames += Engine.get_process_frames() - at
+		for u: Unit in b.get_node("Units").get_children():  # where each stands after the turn end: HP, cell, timed effects
+			states.append("%s %d %s %s" % [u.name, u.hp, u.cell, u.timed.keys().map(func(e: Effect): return "%s:%d" % [e.resource_path.get_file(), u.timed[e].turns])])
 		turns += 1
 	var alive := b.units.values().map(func(u): return u.faction.name)
-	var result := {over = b.phase == Battle.Phase.OVER, turns = turns, log = log, broke = broke, frames = frames,
+	var result := {over = b.phase == Battle.Phase.OVER, turns = turns, log = log, broke = broke, frames = frames, states = states,
 			winner = alive[0] if alive else "nobody"}
 	scene.free()
 	return result

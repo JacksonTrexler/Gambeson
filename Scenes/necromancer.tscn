@@ -39,6 +39,7 @@ rank = 1
 faction = ExtResource("2_nemes")
 role = ExtResource("3_mage")
 level = 8
+intelligence = 16
 look = ExtResource("4_necromancer")
 bio = SubResource("Bio_necromancer")
 learned = Array[ExtResource("7_slot")]([SubResource("Slot_skeleton"), SubResource("Slot_mana"), SubResource("Slot_strike")])

@@ -237,13 +237,7 @@ func _on_neutralized(u: Unit, by: Unit, how: StringName) -> void:
 
 
 # A side turn ended: each pair of allies that both used a skill in it fought together.
-func _on_turn(_was: Faction, now: Faction) -> void:
-	var _pt := Time.get_ticks_usec()  #PERF
-	_on_turn_p(_was, now)  #PERF
-	preload("res://Tests/_perf.gd").add("tc.Bonds", _pt)  #PERF
-
-
-func _on_turn_p(_was: Faction, _now: Faction) -> void:  #PERF
+func _on_turn(_was: Faction, _now: Faction) -> void:
 	var fighters: Array = _fought.keys().filter(func(u): return is_instance_valid(u) and u.is_alive() and u.faction)
 	_fought.clear()
 	var leads := {}  # faction -> its skilled leaders and their reach, found once for every pair (w68: per pair, 630 ms with 30 fighters)
