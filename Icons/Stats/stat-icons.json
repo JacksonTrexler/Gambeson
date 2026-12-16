@@ -1,0 +1,357 @@
+{
+ "ai": true,
+ "note": "written by `python3 Util/icon.py stats` from Util/stat_art.py; files are <glyph>-<size>-ai.png and mod-<name>-<size>-ai.png",
+ "sizes": [
+  32,
+  16,
+  8
+ ],
+ "stats": {
+  "health": {
+   "default": "health",
+   "alternates": []
+  },
+  "mana": {
+   "default": "mana",
+   "alternates": []
+  },
+  "speed": {
+   "default": "speed",
+   "alternates": []
+  },
+  "strength": {
+   "default": "strength",
+   "alternates": []
+  },
+  "dexterity": {
+   "default": "dexterity",
+   "alternates": []
+  },
+  "intelligence": {
+   "default": "intelligence",
+   "alternates": [
+    "intelligence-star",
+    "intelligence-diamonds"
+   ]
+  },
+  "wisdom": {
+   "default": "wisdom",
+   "alternates": [
+    "wisdom-eye"
+   ]
+  },
+  "constitution": {
+   "default": "constitution",
+   "alternates": [
+    "constitution-apple"
+   ]
+  },
+  "charisma": {
+   "default": "charisma",
+   "alternates": [
+    "charisma-smiley"
+   ]
+  }
+ },
+ "glyphs": {
+  "health": {
+   "shown": "Heart",
+   "materials": [
+    "blood",
+    "bone"
+   ]
+  },
+  "mana": {
+   "shown": "Mana star",
+   "materials": [
+    "mana"
+   ]
+  },
+  "speed": {
+   "shown": "Boot",
+   "materials": [
+    "leather",
+    "stem"
+   ]
+  },
+  "strength": {
+   "shown": "Flexing arm",
+   "materials": [
+    "skin"
+   ]
+  },
+  "intelligence": {
+   "shown": "Book",
+   "materials": [
+    "bone",
+    "indigo"
+   ]
+  },
+  "intelligence-star": {
+   "shown": "Cross stars",
+   "materials": [
+    "frost"
+   ]
+  },
+  "intelligence-diamonds": {
+   "shown": "Curved diamonds",
+   "materials": [
+    "amber",
+    "violet"
+   ]
+  },
+  "wisdom": {
+   "shown": "Owl",
+   "materials": [
+    "amber",
+    "ink",
+    "owl"
+   ]
+  },
+  "wisdom-eye": {
+   "shown": "Eye",
+   "materials": [
+    "bone",
+    "ink",
+    "iris"
+   ]
+  },
+  "constitution": {
+   "shown": "Human heart",
+   "materials": [
+    "flesh",
+    "vein"
+   ]
+  },
+  "constitution-apple": {
+   "shown": "Apple",
+   "materials": [
+    "apple",
+    "moss",
+    "stem"
+   ]
+  },
+  "charisma": {
+   "shown": "Silhouettes",
+   "materials": [
+    "plum",
+    "rose"
+   ]
+  },
+  "charisma-smiley": {
+   "shown": "Smiley",
+   "materials": [
+    "ink",
+    "sun"
+   ]
+  },
+  "dexterity": {
+   "shown": "Feather ??",
+   "materials": [
+    "stem",
+    "teal"
+   ]
+  }
+ },
+ "mods": {
+  "plus": {
+   "shown": "Plus",
+   "means": "max or raised",
+   "corner": "br",
+   "materials": [
+    "up"
+   ]
+  },
+  "regen": {
+   "shown": "Regen",
+   "means": "regenerates",
+   "corner": "br",
+   "materials": [
+    "up"
+   ]
+  },
+  "minus": {
+   "shown": "Minus",
+   "means": "lowered",
+   "corner": "br",
+   "materials": [
+    "down"
+   ]
+  },
+  "decay": {
+   "shown": "Decay ??",
+   "means": "drains each turn",
+   "corner": "br",
+   "materials": [
+    "down"
+   ]
+  },
+  "down": {
+   "shown": "Down arrow",
+   "means": "lowered",
+   "corner": "tr",
+   "materials": [
+    "down"
+   ]
+  },
+  "up": {
+   "shown": "Up arrow ??",
+   "means": "raised for now",
+   "corner": "tr",
+   "materials": [
+    "up"
+   ]
+  }
+ },
+ "aliases": {
+  "hp": "health",
+  "max_hp": "health",
+  "movement": "speed",
+  "str": "strength",
+  "dex": "dexterity",
+  "con": "constitution",
+  "int": "intelligence",
+  "wis": "wisdom",
+  "cha": "charisma"
+ },
+ "ramps": {
+  "blood": [
+   "#661b2b",
+   "#7a202e",
+   "#8f252f",
+   "#a32a2f"
+  ],
+  "bone": [
+   "#9e968e",
+   "#b3aaa1",
+   "#c7bfb3",
+   "#dbd4c5"
+  ],
+  "mana": [
+   "#1c206b",
+   "#212d7f",
+   "#263b94",
+   "#2c4aa8"
+  ],
+  "leather": [
+   "#573627",
+   "#6b4730",
+   "#805939",
+   "#946b43"
+  ],
+  "skin": [
+   "#8a6455",
+   "#9e7762",
+   "#b28b6f",
+   "#c79f7b"
+  ],
+  "indigo": [
+   "#323057",
+   "#413b6b",
+   "#524680",
+   "#625194"
+  ],
+  "frost": [
+   "#9fa7bd",
+   "#abb6cc",
+   "#b8c6db",
+   "#c5d6eb"
+  ],
+  "violet": [
+   "#5b3b75",
+   "#6f458a",
+   "#854f9e",
+   "#9a59b2"
+  ],
+  "amber": [
+   "#b86133",
+   "#c77338",
+   "#d6863c",
+   "#e59840"
+  ],
+  "owl": [
+   "#614e44",
+   "#756152",
+   "#8a7460",
+   "#9e886f"
+  ],
+  "iris": [
+   "#2f5f75",
+   "#37758a",
+   "#3f8d9e",
+   "#47a5b2"
+  ],
+  "ink": [
+   "#000000",
+   "#16161c",
+   "#24242c",
+   "#34343e"
+  ],
+  "flesh": [
+   "#803d4e",
+   "#944755",
+   "#a8515b",
+   "#bd5b61"
+  ],
+  "vein": [
+   "#3b426b",
+   "#46527f",
+   "#516494",
+   "#5d76a8"
+  ],
+  "apple": [
+   "#8f2b32",
+   "#a33132",
+   "#b83f37",
+   "#cc4d3d"
+  ],
+  "stem": [
+   "#38261c",
+   "#4c3626",
+   "#614830",
+   "#755a3b"
+  ],
+  "moss": [
+   "#415c2e",
+   "#547038",
+   "#678542",
+   "#7b994c"
+  ],
+  "sun": [
+   "#bd9140",
+   "#cca545",
+   "#dbbb4b",
+   "#ebd050"
+  ],
+  "rose": [
+   "#8a5572",
+   "#9e627f",
+   "#b26f8b",
+   "#c77b97"
+  ],
+  "plum": [
+   "#4d314c",
+   "#613e5e",
+   "#754b6f",
+   "#8a587f"
+  ],
+  "teal": [
+   "#4c807d",
+   "#59948d",
+   "#65a89c",
+   "#71bdab"
+  ],
+  "up": [
+   "#2fa83d",
+   "#34ba3a",
+   "#3ccc39",
+   "#49de3e"
+  ],
+  "down": [
+   "#b22e40",
+   "#c4333d",
+   "#d63838",
+   "#e8453c"
+  ]
+ }
+}
