@@ -392,6 +392,75 @@ class Report:
         self.warns.append("%s: %s" % (who, msg))
 
 
+# ---- sprite tags (section 11): composable and inherited, like Scripts/Tags.gd PARENT ----
+def sprite_tags(tags):
+    """A sprite's tags and every parent's, own first then parents breadth-first (Assets/parts/sprite_tags.json)."""
+    known = table("sprite_tags")["tags"]
+    out, todo = [], list(tags or [])
+    while todo:
+        t = todo.pop(0)
+        if t not in out:
+            out.append(t)
+            todo += known.get(t, {}).get("parents", [])
+    return out
+
+
+def rule_weight(tags, rule):
+    """How hard a rule bites a sprite with these tags: the product of each resolved tag's weight for it (its own key, else "*",
+    else 1). 0 exempts (formal), above 1 is stricter (messy)."""
+    known = table("sprite_tags")["tags"]
+    w = 1.0
+    for t in sprite_tags(tags):
+        r = known.get(t, {}).get("rules", {})
+        w *= r.get(rule, r.get("*", 1.0))
+    return w
+
+
+def tag_default(tags, key):
+    """A default the first resolved tag that names it gives (monster: eyes)."""
+    known = table("sprite_tags")["tags"]
+    for t in sprite_tags(tags):
+        if key in known.get(t, {}):
+            return known[t][key]
+    return None
+
+
+SHOULDER_FLAT = 4  # px: a shoulder line flat this long fails (section 11), divided by the rule's weight
+
+
+def shoulder_run(opaque):
+    """The longest flat stretch of the shoulder line: the silhouette's top edge, column by column, with the neck's columns skipped
+    (a UV base's top row when it is narrower than the next, else the middle 4 of a torso's top row, where the neck stands)."""
+    top = {}
+    for x, y in opaque:
+        top[x] = min(y, top.get(x, y))
+    if not top:
+        return 0
+    y0 = min(top.values())
+    row0 = sorted(x for x, y in opaque if y == y0)
+    row1 = [x for x, y in opaque if y == y0 + 1]
+    if len(row0) < len(row1):
+        neck = set(row0)
+    else:
+        c = (row0[0] + row0[-1] + 1) // 2
+        neck = set(range(c - 2, c + 2))
+    best, run, last = 0, 0, None
+    for x in sorted(top):
+        if x in neck:
+            continue
+        joined = last is not None and all(k in neck for k in range(last[0] + 1, x))
+        run = run + 1 if joined and top[x] == last[1] else 1
+        best, last = max(best, run), (x, top[x])
+    return best
+
+
+def check_shoulders(rep, who, opaque, tags):
+    w = rule_weight(tags, "soft_shoulders")
+    n = shoulder_run(opaque)
+    if w and n * w >= SHOULDER_FLAT:
+        rep.err(who, "the shoulder line runs flat for %d px (soft shoulders: step down at each end; tag it formal to exempt)" % n)
+
+
 def nearest(c, tones, tol):
     """The (material, tone) a colour is a tone of, within tol; None when off every ramp."""
     best = None
@@ -479,6 +548,11 @@ def check_part(png, rep, spec, bodies, wc, colours):
         want_px = {(x, y + k) for x, y in eyes["at"] for k in range(eyes["h"])}
         if set(dark) != want_px:
             rep.err(who, "eyes at %s, want %s (%d tall)" % (sorted(dark), sorted(want_px), eyes["h"]))
+    for t in side.get("tags", []):
+        if t not in table("sprite_tags")["tags"]:
+            rep.err(who, "tag %s is not in sprite_tags.json" % t)
+    if slot == "torso" and not side.get("pose"):
+        check_shoulders(rep, who, opaque, side.get("tags", []))
     if slot in ("weapon", "offhand"):
         cls = side.get("class")
         if cls not in wc["classes"]:

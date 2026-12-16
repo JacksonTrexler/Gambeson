@@ -450,7 +450,12 @@ def check(rep):
             miss = [uv for uv, r in used.items() if (only is None or REGIONS[r] in only) and not tp[uv[0], uv[1]][3]]
             if miss:
                 rep.err(rel(t), "leaves %d texels %s uses bare, e.g. %s" % (len(miss), who, sorted(miss)[:4]))
+        for t in side.get("tags", []):
+            if t not in parts.table("sprite_tags")["tags"]:
+                rep.err(who, "tag %s is not in sprite_tags.json" % t)
         for k, fr in enumerate(side["frames"]):
+            opaque = [(x, y) for (x, y) in frame_px(img, k, cell, side["origin"])]
+            parts.check_shoulders(rep, "%s frame %d" % (who, k), opaque, side.get("tags", []))
             for a in ("neck", "hand_l", "hand_r", "foot_l", "foot_r"):
                 if a not in fr:
                     rep.err(who, "frame %d has no %s anchor" % (k, a))
