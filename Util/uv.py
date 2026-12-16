@@ -8,6 +8,7 @@ Godot, pixel for pixel (Tests/uv_walk_test.gd).
   python3 Util/uv.py derive Assets/uv/walk-medium-ai.png --body lanky   # another body by the seam tool (parts.seam_px); anchors move along
   python3 Util/uv.py compose Assets/uv/figures/<f>.json [out.png]       # a figure's frames in a strip (default: next to the spec)
   python3 Util/uv.py sheet [--out docs/sprite-ref/uv-walk.png] [--gifs docs/sprite-ref/uv-walk]   # every figure: 1x and 4x rows, a GIF each
+  python3 Util/uv.py refs                                         # docs/sprite-ref/dye.png, tilt.png, monster-eyes.png (section 11)
   python3 Util/uv.py check                                        # (parts.py check runs it too)
 
 A figure spec (Assets/uv/figures/*.json): base, textures (bottom to top; the topmost opaque texel wins, so boots or gloves can lie over an
@@ -379,6 +380,12 @@ def cmd_sheet(a):
     for p in figures():
         fig = load(p)
         rows.append((fig.get("title", os.path.basename(p)), os.path.basename(p)[:-5], compose(fig)))
+    render(rows, a.out, a.gifs)
+    print("wrote", a.out, "and", len(rows), "GIF pairs in", a.gifs)
+
+
+def render(rows, out, gifs=None):
+    """A labelled sheet: a row per (title, gif name or None, frames), each frame at 1x then 4x on the grass; a GIF pair per named row."""
     cell, sc, pad, lw = 32, 4, 6, 150
     W = lw + 4 * (cell + pad) + 4 * (cell * sc + pad) + pad
     H = len(rows) * (cell * sc + pad) + pad
@@ -397,8 +404,8 @@ def cmd_sheet(a):
             g.alpha_composite(fr)
             sheet.paste(g, (lw + k * (cell + pad), y))
             sheet.paste(g.resize((cell * sc, cell * sc), Image.NEAREST), (lw + 4 * (cell + pad) + k * (cell * sc + pad), y))
-        if a.gifs and name:
-            gd = path(a.gifs)
+        if gifs and name:
+            gd = path(gifs)
             os.makedirs(gd, exist_ok=True)
             for scale, suffix in ((1, ""), (sc, "-4x")):
                 gs = []
@@ -408,8 +415,30 @@ def cmd_sheet(a):
                     gs.append(g.resize((cell * scale, cell * scale), Image.NEAREST).convert("RGB"))
                 gs[0].save(os.path.join(gd, name.replace("-ai", "") + suffix + "-ai.gif"), save_all=True, append_images=gs[1:],
                            duration=1000 // 6, loop=0, disposal=1)
-    sheet.save(path(a.out))
-    print("wrote", a.out, "and", len(rows), "GIF pairs in", a.gifs)
+    sheet.save(path(out))
+
+
+REF = "docs/sprite-ref"
+DYES = ["#b03a2e", "#d68910", "#2e86c1", "#7d3c98", "#1e8449", "#f4f6f7"]  # six arbitrary picks for the dye sheet
+TINT = "#2f6bff"  # an effect-style tint: every material dyed one colour (the Ring of Blue Blazes' kind of recolor)
+
+
+def cmd_refs(a):
+    """The section 11 reference sheets: dye.png (the Journeyer's cloth in six dyes, and one tint over everything), tilt.png (the 8 looks),
+    monster-eyes.png (the monster tag's default eyes, and Olent's by inheritance)."""
+    j = load("%s/figures/a-journeyer-ai.json" % UV)
+    rows = [("Journeyer", None, compose(j))]
+    for c in DYES:
+        rows.append(("cloth dyed %s" % c, None, compose(dict(j, ramps={"cloth": c}))))
+    rows.append(("tint %s, all" % TINT, None, compose(dict(j, ramps={m: TINT for m in ("skin", "cloth", "leather", "trim", "hair")}))))
+    render(rows, "%s/dye.png" % REF)
+    rows = [("look: none", None, compose(j))] + [("look %s" % w, None, compose(j, w)) for w in LOOK]
+    render(rows, "%s/tilt.png" % REF)
+    d = load("%s/figures/c2-skin-pale-ai.json" % UV)
+    rows = [("eyes open", None, compose(j)), ("tag monster", None, compose(dict(j, tags=["monster"], eyes=None))),
+            ("tag olent (Olent)", None, compose(dict(j, tags=["olent"], eyes=None))), ("monster, pale", None, compose(dict(d, tags=["monster"], eyes=None)))]
+    render(rows, "%s/monster-eyes.png" % REF)
+    print("wrote %s/dye.png, tilt.png and monster-eyes.png" % REF)
 
 
 # ---- check (parts.py check calls it): a base names only u, v and regions its textures cover ----
@@ -533,9 +562,10 @@ def main():
     s = sub.add_parser("sheet")
     s.add_argument("--out", default="docs/sprite-ref/uv-walk.png")
     s.add_argument("--gifs", default="docs/sprite-ref/uv-walk")
+    sub.add_parser("refs")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"bake": cmd_bake, "derive": cmd_derive, "compose": cmd_compose, "sheet": cmd_sheet, "check": cmd_check}[a.cmd](a)
+    {"bake": cmd_bake, "derive": cmd_derive, "compose": cmd_compose, "sheet": cmd_sheet, "refs": cmd_refs, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":
