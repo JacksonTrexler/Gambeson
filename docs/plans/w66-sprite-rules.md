@@ -38,4 +38,4 @@ All four were caught, then reverted:
 - flip_h forced false: 2 fails.
 
 ## Final
-Suite: 15399 checks, 0 failed (1414 tests), before the facing checks were added; the facing test passes on its own. parts, uv, sprite_metrics and skill checks all pass; the launch log is clean (only the known "resources still in use").
+Suite: 15402 checks, 0 failed (1414 tests). parts, uv, sprite_metrics and skill checks all pass; the launch log is clean (only the known "resources still in use").
