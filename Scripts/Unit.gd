@@ -704,6 +704,7 @@ func _ready() -> void:
 	_show_faction()
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
+	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -5876,12 +5877,13 @@ func animate(state := &"waiting") -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
 	var frames := sprite.sprite_frames
-	var anim: StringName = ANIMS.get(state, state)  # an action of its own (a roar: DollLook.action) plays as itself
-	for x: StringName in [anim, &"attacking" if not ANIMS.has(state) else anim, &"waiting", &"default"]:  # one its frames lack: attacking
-		if frames and frames.has_animation(x):
-			anim = x
-			break
+	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
+	var anim := DollLook.resolve(frames, ANIMS.get(want, want))  # one its frames lack: the declared fallback chain (anims.json fallbacks)
+	if anim == &"":
+		return sprite.animation
 	_pace()
+	if want != state and anim == sprite.animation:
+		return anim  # a held state (a collapse that played once) isn't restarted as each one-shot ends
 	if anim != sprite.animation or not sprite.is_playing() or not frames.get_animation_loop(anim):
 		sprite.play(anim)
 	return anim
@@ -6009,6 +6011,7 @@ var _sat := 1.0  # the saturation the HUD last asked for (set_saturation())
 # standing again, upright. Every observer sees it: it's what the unit looks like, not what's known of it.
 func _lie() -> void:
 	var down := dbno != null
+	animate()  # downed, or up again (DollLook.state)
 	sprite.rotation = DOWN_TILT * (1.0 if (cell.x + cell.y) % 2 == 0 else -1.0) if down else 0.0  # which way, by its cell
 	sprite.position.y = 3.0 if down else 0.0
 	set_saturation(_sat)
@@ -6121,6 +6124,12 @@ static func reads_heading(viewer: Unit) -> bool:
 func _flip() -> void:
 	if sprite and absf(facing.x) > 0.01:
 		sprite.flip_h = facing.x < 0
+
+
+# Its sprite turned toward dx (a step of a walk on screen: Overlay.walk), whatever it ends up facing.
+func face_x(dx: int) -> void:
+	if sprite and dx != 0:
+		sprite.flip_h = dx < 0
 
 
 func _show_heading() -> void:

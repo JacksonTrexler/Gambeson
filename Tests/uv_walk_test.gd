@@ -50,3 +50,33 @@ func test_tags_pick_rules() -> void:
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + "/" + f)
 	DirAccess.remove_absolute(dir)
+
+
+# Duplicates share one composition (UvDoll._made): a second doll of the same figure, dye and body composes nothing and plays the very same
+# textures; a new dye or body composes its own once. Flipping is flip_h, so facing never composes either.
+func test_duplicates_share_textures() -> void:
+	var a: UvDoll = load("res://Dolls/uv_duelist.tres")
+	var fa := a.frames()
+	var n := UvDoll.composed
+	var b := UvDoll.new()
+	b.figure = a.figure
+	b.body = a.body
+	var fb := b.frames()
+	ok(UvDoll.composed == n and fb.get_frame_texture(&"walk", 1) == fa.get_frame_texture(&"walk", 1), "a duplicate composes nothing and shares the textures")
+	b.dye = {"cloth": "#3a7bd5"}
+	var fd := b.frames()
+	ok(UvDoll.composed > n and fd.get_frame_texture(&"walk", 1) != fa.get_frame_texture(&"walk", 1), "a dyed copy composes its own")
+	var m := UvDoll.composed
+	b.frames()
+	ok(UvDoll.composed == m, "...once")
+	var lanky := UvFigure.derived("Assets/uv/walk-medium-ai.png", &"lanky")
+	var baked := (load("res://Assets/uv/walk-lanky-ai.png") as Texture2D).get_image()
+	baked.convert(Image.FORMAT_RGBA8)
+	var diff := 0
+	for y in baked.get_height():
+		for x in baked.get_width():
+			var p := baked.get_pixel(x, y)
+			var q := (lanky[0] as Image).get_pixel(x, y)
+			if (p.a8 != 0 or q.a8 != 0) and p.to_rgba32() != q.to_rgba32():
+				diff += 1
+	ok(diff == 0 and PartData.v2(lanky[1]["frames"][0]["neck"]) == PartData.v2(UvFigure.json("res://Assets/uv/walk-lanky-ai.json")["frames"][0]["neck"]), "a body derived at run time is Util/uv.py derive's (%d pixels differ)" % diff)

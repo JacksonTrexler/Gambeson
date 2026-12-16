@@ -1,0 +1,85 @@
+{
+ "title": "stand medium ??",
+ "ai": true,
+ "uv": true,
+ "anim": "stand",
+ "body": "medium",
+ "drawn": "Assets/uv/stand-medium-ai.txt",
+ "cell": 32,
+ "origin": [
+  16,
+  30
+ ],
+ "texture": [
+  16,
+  24
+ ],
+ "regions": {
+  "1": "skin",
+  "2": "cloth",
+  "3": "leather",
+  "4": "boots",
+  "5": "gloves"
+ },
+ "fps": 6,
+ "frames": [
+  {
+   "name": "stand",
+   "neck": [
+    0,
+    -16
+   ],
+   "hand_l": [
+    -6,
+    -9,
+    0
+   ],
+   "hand_r": [
+    5,
+    -9,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -12
+   }
+  },
+  {
+   "name": "strike",
+   "neck": [
+    0,
+    -16
+   ],
+   "hand_l": [
+    -6,
+    -9,
+    0
+   ],
+   "hand_r": [
+    7,
+    -13,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -12
+   }
+  }
+ ]
+}

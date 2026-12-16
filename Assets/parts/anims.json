@@ -82,6 +82,20 @@
  },
  "head_poses": {"_note": "head {pose, face, d}: a head, hair or helmet draws these as poses (<part>-<pose>-ai.png, or <pose>-<face>); one that doesn't keeps its rest drawing, moved by d", "back": {"d": [0, -1]}, "down": {"d": [0, 1]}},
  "faces": ["mouth_open"],
- "unit_states": {"default": {"animation": "idle", "frame": 0}, "waiting": {"animation": "idle"}, "attacking": {"animation": "attack"}, "hit": {"animation": "hurt"}, "investigating": {"animation": "cast"}},
+ "unit_states": {"default": {"animation": "idle", "frame": 0}, "waiting": {"animation": "idle"}, "attacking": {"animation": "attack"}, "hit": {"animation": "hurt"}, "investigating": {"animation": "cast"},
+  "walk": {"animation": "walk"}, "cast": {"animation": "cast"}, "dazed": {"animation": "debuffed"}, "downed": {"animation": "defeated"}, "defeated": {"animation": "defeated"}},
+ "fallbacks": {"_note": "the animation manager's chain (DollLook.resolve): a state or action its figure's frames lack plays the first of these it has, then waiting, then default; '*' for a name not listed. Nothing ever errors: a figure with none of them keeps what it plays.",
+  "walk": ["waiting"], "cast": ["attacking"], "investigating": ["cast"], "hit": ["waiting"], "dazed": ["hit"], "downed": ["defeated", "dazed", "hit"], "defeated": ["downed", "hit"],
+  "roar": ["cast", "attacking"], "alert": ["cast", "attacking"], "laugh": ["cast", "attacking"], "taunt": ["cast", "attacking"], "*": ["attacking"]},
+ "uv": {"_note": "UV figures (UvDoll, docs/sprite-components.md section 10): each animation is frames of a drawn base (bases: one drawing each, every outfit, dye and body wears it), each frame moved by sub-frame offsets: dx, dy the figure; head [dx, dy] the head layers on the neck (a bob); look one of UvFigure.LOOK (the 8-way 1 px tilt); grip more 22.5 degree turns of the held weapon; weapon over. Names are the tables unit_states and actions name (idle, walk, attack, hurt, cast...).",
+  "bases": {"walk": "Assets/uv/walk-medium-ai.png", "stand": "Assets/uv/stand-medium-ai.png"},
+  "animations": {
+   "idle": {"fps": 3, "loop": true, "frames": [{"base": "stand", "f": 0}, {"base": "stand", "f": 0, "head": [0, 1]}, {"base": "stand", "f": 0}, {"base": "stand", "f": 0, "look": "e"}]},
+   "walk": {"fps": 10, "loop": true, "frames": [{"base": "walk", "f": 0}, {"base": "walk", "f": 1}, {"base": "walk", "f": 2}, {"base": "walk", "f": 3}]},
+   "attack": {"fps": 10, "loop": false, "frames": [{"base": "stand", "f": 0, "dx": -1, "look": "e", "grip": -1}, {"base": "stand", "f": 1, "dx": 1, "look": "e", "grip": 3, "weapon": "over"}, {"base": "stand", "f": 1, "dx": 1, "grip": 3, "weapon": "over"}, {"base": "stand", "f": 0}]},
+   "cast": {"fps": 8, "loop": false, "frames": [{"base": "stand", "f": 0, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "ne"}, {"base": "stand", "f": 0}]},
+   "hurt": {"fps": 10, "loop": false, "frames": [{"base": "stand", "f": 0, "dx": -1, "look": "w"}, {"base": "stand", "f": 0, "dx": -1, "look": "sw"}, {"base": "stand", "f": 0}]},
+   "debuffed": {"fps": 6, "loop": true, "frames": [{"base": "stand", "f": 0, "look": "ne"}, {"base": "stand", "f": 0, "look": "se"}, {"base": "stand", "f": 0, "look": "sw"}, {"base": "stand", "f": 0, "look": "nw"}]},
+   "defeated": {"fps": 6, "loop": false, "frames": [{"base": "stand", "f": 0, "look": "s"}, {"base": "stand", "f": 0, "dy": 1, "look": "s", "head": [0, 1]}]}}},
  "actions": {"_note": "the action a unit plays for a skill it used (DollLook.action): the first rule whose words all hold. A word is a tag, kind or posture the skill fits (offensive, supportive, defensive), role:<class id>, or !<word> for one that doesn't. No rule: fallback. An action is an animation here (roar) or a unit state (attacking); a figure lacking it plays attacking.", "rules": [{"when": ["rage"], "action": "roar"}, {"when": ["role:berserker", "!offensive"], "action": "roar"}, {"when": ["jump"], "action": "alert"}, {"when": ["gossip"], "action": "laugh"}, {"when": ["unease"], "action": "taunt"}, {"when": ["offensive"], "action": "attacking"}], "fallback": "cast"}
 }

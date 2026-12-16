@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="2_nemes"]
+[ext_resource type="Resource" path="res://Roles/mage.tres" id="3_mage"]
+[ext_resource type="Texture2D" path="res://Units/Necromancer.png" id="4_necromancer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/skeleton.tres" id="6_skeleton"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="8_strike"]
+
+[sub_resource type="Resource" id="Bio_necromancer"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Caster"
+adjectives = Array[String](["Horrific"])
+prefers = Array[StringName]([&"dark"])
+text = "Raises skeletons to fill the field (Skeleton). Built for the 40+ unit render bar (docs/plans/w67-anim-manager.md)."
+
+[sub_resource type="Resource" id="Slot_skeleton"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_skeleton")
+rank = 3
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_strike")
+rank = 1
+
+[node name="Necromancer" instance=ExtResource("1_unit")]
+faction = ExtResource("2_nemes")
+role = ExtResource("3_mage")
+level = 8
+look = ExtResource("4_necromancer")
+bio = SubResource("Bio_necromancer")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_skeleton"), SubResource("Slot_strike")])

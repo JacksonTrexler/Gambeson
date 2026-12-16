@@ -159,16 +159,26 @@ def derive_frame(px, fr, d):
     leg, torso = fr["seams"]["leg"], fr["seams"]["torso"]
     px = parts.seam_px(px, "y", leg, d.get("leg_h", 0), -1)
     px = parts.seam_px(px, "y", torso - d.get("leg_h", 0), d.get("torso_h", 0), -1)
+    lh, tw = d.get("leg_h", 0), max(0, d.get("torso_w", 0))
+    wl = tw // 2
+    hips = leg - lh - 1 if lh >= 0 else leg  # the upper body's lowest row now
+    if tw:  # a wider upper body (stout): its middle columns repeated, wl to the left, the rest to the right (UvFigure.derive_frame)
+        up = {k: c for k, c in px.items() if k[1] <= hips}
+        low = {k: c for k, c in px.items() if k[1] > hips}
+        up = parts.seam_px(parts.seam_px(up, "x", -1, wl, -1), "x", 0, tw - wl, 1)
+        px = {**low, **up}
 
-    def move(p):
+    def move(p, k=""):
         x, y = p[0], p[1]
         if y <= leg:
             y -= d.get("leg_h", 0)
         if y <= torso - d.get("leg_h", 0):
             y -= d.get("torso_h", 0)
+        if tw and y <= hips and k.startswith("hand"):
+            x = x - wl if x < 0 else x + tw - wl
         return [x, y] + list(p[2:])
 
-    nf = {k: (move(v) if k not in ("name", "seams") else v) for k, v in fr.items()}
+    nf = {k: (move(v, k) if k not in ("name", "seams") else v) for k, v in fr.items()}
     nf["seams"] = {"leg": leg, "torso": torso - d.get("leg_h", 0)}
     return px, nf
 

@@ -58,3 +58,30 @@ func test_pace_from_moods() -> void:
 	u.animate()
 	ok(is_equal_approx(u.sprite.speed_scale, u.anim_pace()), "the sprite plays at its pace")
 	u.timed.clear()
+
+
+# The animation manager (DollLook.state, resolve; anims.json fallbacks): every state and action a unit can be asked to play resolves to one
+# its frames have, through the declared chain (a UV figure's roar casts; posed art's walk waits), and frames with none leave it be.
+func test_manager_falls_back() -> void:
+	villagers_only()
+	var u := soak(v(1))
+	var was := u.sprite.sprite_frames
+	var asks: Array = PartData.unit_states().keys() + PartData.table("anims").get("fallbacks", {}).keys() + ["no_such_dance"]
+	u.sprite.sprite_frames = frames([&"default", &"waiting", &"attacking"])
+	ok(asks.all(func(s: String) -> bool: return u.sprite.sprite_frames.has_animation(u.animate(StringName(s)))), "posed art: every ask plays one it has")
+	ok(u.animate(&"walk") == &"waiting" and u.animate(&"no_such_dance") == &"attacking", "walk waits, an unknown action strikes")
+	var none := SpriteFrames.new()
+	none.remove_animation(&"default")
+	u.sprite.sprite_frames = none
+	ok(DollLook.resolve(none, &"walk") == &"" and asks.all(func(s: String) -> bool: return u.animate(StringName(s)) == u.sprite.animation), "no frames at all: nothing plays, nothing errors")
+	u.doll = load("res://Dolls/uv_journeyer.tres")
+	u._show_look()
+	ok(u.animate(&"roar") == &"cast" and u.animate(&"walk") == &"walk" and u.animate(&"investigating") == &"investigating", "a UV figure: roar falls back to cast; walk and investigating are its own")
+	u.afflict(effect("movement", -1), 2)
+	u.timed.keys()[0].bears.append(&"cc")
+	ok(u.animate() == &"dazed", "waiting under a cc status: dazed")
+	u.timed.keys()[0].bears.erase(&"cc")
+	u.timed.clear()
+	u.doll = null
+	u.sprite.sprite_frames = was
+	u.animate()
