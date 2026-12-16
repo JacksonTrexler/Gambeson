@@ -96,11 +96,11 @@ func set_bond(a: Unit, c: Unit, n: float) -> void:
 	_keep(a, c)
 
 
-# n more between a and c; a gain within a skilled leader's reach goes FOMENT times as fast.
-func add(a: Unit, c: Unit, n: float) -> void:
+# n more between a and c; a gain within a skilled leader's reach goes FOMENT times as fast. lead: a's side's leaders(), when the caller found them already.
+func add(a: Unit, c: Unit, n: float, lead: Variant = null) -> void:
 	if a == null or c == null or a == c or not is_instance_valid(a) or not is_instance_valid(c):
 		return
-	if n > 0.0 and fomented(a, c):
+	if n > 0.0 and fomented(a, c, lead):
 		n *= FOMENT
 	var k := key(a, c)
 	var was := int(_bond.get(k, 0.0) / STEP)
@@ -123,15 +123,23 @@ func dampen(a: Unit, c: Unit, amount: float, rounds: int) -> void:
 		battle.bond_shifted.emit(a, c, was, now)
 
 
-# A skilled leader of their side (one of them, or another) has both within its reach.
-func fomented(a: Unit, c: Unit) -> bool:
+# A skilled leader of their side (one of them, or another) has both within its reach. lead: leaders(a.faction), if found already.
+func fomented(a: Unit, c: Unit, lead: Variant = null) -> bool:
 	if not a.faction or not Faction.friends(a.faction, c.faction):
 		return false
-	for l: Unit in battle.members(a.faction):
-		if l.is_alive() and Command.skilled(l) and (l == a or Command.tiles(l.cell, a.cell) <= Command.reach_of(l)) \
-				and (l == c or Command.tiles(l.cell, c.cell) <= Command.reach_of(l)):
+	for l: Array in (lead if lead != null else leaders(a.faction)):
+		if (l[0] == a or Command.tiles(l[0].cell, a.cell) <= l[1]) and (l[0] == c or Command.tiles(l[0].cell, c.cell) <= l[1]):
 			return true
 	return false
+
+
+# Side f's skilled leaders standing, each with its reach: [[unit, reach]...] (fomented()).
+func leaders(f: Faction) -> Array:
+	var out := []
+	for l: Unit in battle.members(f):
+		if l.is_alive() and Command.skilled(l):
+			out.append([l, Command.reach_of(l)])
+	return out
 
 
 # The bonds a battle starts with: skilled leaders with those that follow them (LEAD), a unit sworn to a side (its tag: the
@@ -229,9 +237,16 @@ func _on_neutralized(u: Unit, by: Unit, how: StringName) -> void:
 
 
 # A side turn ended: each pair of allies that both used a skill in it fought together.
-func _on_turn(_was: Faction, _now: Faction) -> void:
+func _on_turn(_was: Faction, now: Faction) -> void:
+	var _pt := Time.get_ticks_usec()  #PERF
+	_on_turn_p(_was, now)  #PERF
+	preload("res://Tests/_perf.gd").add("tc.Bonds", _pt)  #PERF
+
+
+func _on_turn_p(_was: Faction, _now: Faction) -> void:  #PERF
 	var fighters: Array = _fought.keys().filter(func(u): return is_instance_valid(u) and u.is_alive() and u.faction)
 	_fought.clear()
+	var leads := {}  # faction -> its skilled leaders and their reach, found once for every pair (w68: per pair, 630 ms with 30 fighters)
 	for i in fighters.size():
 		for j in range(i + 1, fighters.size()):
 			var a: Unit = fighters[i]
@@ -239,7 +254,9 @@ func _on_turn(_was: Faction, _now: Faction) -> void:
 			if not Faction.friends(a.faction, c.faction):
 				continue
 			var d := Command.tiles(a.cell, c.cell)
-			add(a, c, FIGHT * (ADJ_X if d <= 1 else NEAR_X if d <= NEAR else 1.0))
+			if a.faction not in leads:
+				leads[a.faction] = leaders(a.faction)
+			add(a, c, FIGHT * (ADJ_X if d <= 1 else NEAR_X if d <= NEAR else 1.0), leads[a.faction])
 
 
 # --- Seen, kept

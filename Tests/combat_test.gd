@@ -20,7 +20,7 @@ func test_battles() -> void:
 	var digest := 0  # every battle's log, hashed: a change that should move no decision (a speed-up) leaves it as it was
 	var seeds := SOAK_SEEDS if "soak" in OS.get_cmdline_user_args() else SEEDS
 	for seed in seeds:
-		var result := fight(seed)
+		var result: Dictionary = await fight(seed)
 		ok(result.over, "seed %d: battle ends within %d turns" % [seed, MAX_TURNS])
 		for what in INVARIANTS:
 			ok(not result.broke.has(what), "seed %d: %s (first broken: %s)" % [seed, what, result.broke.get(what, "")])
@@ -32,14 +32,25 @@ func test_battles() -> void:
 
 
 func test_replay() -> void:
-	var seven: Array = fight(7, REPLAY_TURNS).log
-	ok(seven == fight(7, REPLAY_TURNS).log, "same seed, same battle")
-	ok(seven != fight(8, REPLAY_TURNS).log, "different seed, different battle")
+	var seven: Array = (await fight(7, REPLAY_TURNS)).log
+	ok(seven == (await fight(7, REPLAY_TURNS)).log, "same seed, same battle")
+	ok(seven != (await fight(8, REPLAY_TURNS)).log, "different seed, different battle")
+
+
+# A paced turn (AI.act_paced(): over frames, as the HUD plays it) decides exactly as a whole one: here a frame at every point it may let one go.
+func test_paced_turns_decide_alike() -> void:
+	var whole: Array = (await fight(7, REPLAY_TURNS)).log
+	AI.slice_ms = 0.0
+	var paced: Dictionary = await fight(7, REPLAY_TURNS, true)
+	AI.slice_ms = AI.PACE_SLICE_MS
+	ok(paced.frames > 0, "paced: its turns ran over frames (%d)" % paced.frames)
+	ok(paced.log == whole, "paced: the same battle as whole turns")
 
 
 # Plays a battle (up to `max_turns`); result.broke maps each INVARIANTS entry that failed to the
 # "turn N, unit" where it first did.
-func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
+# paced: its units' turns are AI.act_paced(); result.frames counts the frames they took.
+func fight(seed: int, max_turns := MAX_TURNS, paced := false) -> Dictionary:
 	var scene: Node = load("res://Scenes/museum.tscn").instantiate()
 	scene.get_node("Battle").rng.seed = seed
 	tree.root.add_child(scene)
@@ -48,6 +59,7 @@ func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
 	var log: Array[String] = []
 	var broke := {}
 	var turns := 0
+	var frames := 0
 	while b.phase == Battle.Phase.TURNS and turns < max_turns:
 		for other in b.units.values():
 			if other.faction != b.turn:
@@ -55,14 +67,16 @@ func fight(seed: int, max_turns := MAX_TURNS) -> Dictionary:
 					broke[INVARIANTS[6]] = broke.get(INVARIANTS[6], "turn %d, %s" % [turns + 1, other.name])
 				break
 		for u in b.members(b.turn):
-			log.append_array(AI.act(b, u))
+			var from := Engine.get_process_frames()
+			log.append_array(await AI.act_paced(b, u) if paced else AI.act(b, u))
+			frames += Engine.get_process_frames() - from
 			check(broke, turns + 1)
 			if b.phase != Battle.Phase.TURNS:
 				break
 		b.end_turn()
 		turns += 1
 	var alive := b.units.values().map(func(u): return u.faction.name)
-	var result := {over = b.phase == Battle.Phase.OVER, turns = turns, log = log, broke = broke,
+	var result := {over = b.phase == Battle.Phase.OVER, turns = turns, log = log, broke = broke, frames = frames,
 			winner = alive[0] if alive else "nobody"}
 	scene.free()
 	return result
