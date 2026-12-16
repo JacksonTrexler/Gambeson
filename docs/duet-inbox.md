@@ -2,6 +2,13 @@
 
 Problems and tasks handed to Claude Duet for round-the-clock consideration. The master session can't reach Claude Duet directly, so they are kept here, and Duet (or a polish wave) picks them up. The user, 2026-12-12: "don't stop to wait on follow-up questions whose answer you can reasonably infer: pick the sensible default, note it, and carry on". Items here are the ones with no inferable default: their `Answer:` lines in `follow-up.md` are left blank. Defaulted ones carry `[host 2026-12-12 default]` there.
 
+## Phone-session work waiting for review (2026-12-16)
+- **Cloud branches to review before main:** the user's phone Duet chat reports Strike Team, item art pass 2, a foliage tile, util cleanup, test-restore, round 9 sprite parts and Python+Pillow batch/tag/weight/lint scripts. As of 18:40 UTC nothing was on GitHub but `main`.
+  - When pushed to non-main branches, the host reviews each for Gambeson format: the tools in `.claude/skills/`, ` ??` names, lean tests, signals not coupling, `skill.py check`.
+  - The host lands what passes with `land.sh`, and records rejects here with the reason.
+- **Never received:** the Strike Team open design questions and the `pack_hunt.gd` heads-up meant for the host. They should come with the branch, in its `docs/plans/<branch>.md`.
+- **Specs for the phone side:** `docs/sprite-components.md` (sections 2, 10, 11), `docs/plans/animation-direction.md` ("Simplified"), `docs/plans/perception-ui.md`, and the hand-off page.
+
 ## Needs the user
 - follow-up.md design wanted batch (L332): the trees and skills only you can design (Divinity trees, Wizard and Mage trees, Martial and Specialist roots, Life, Merchant, Charm, Inspire and the rest); nothing is built until you design it.
 - F70 Pragmatic (?364): your definition of Pragmatic ("hate", aura blindness, "bad person is good"); until then it is the heal style.

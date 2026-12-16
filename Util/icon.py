@@ -11,12 +11,14 @@
   python3 Util/icon.py check                       # fails an item without an icon (skill.py check runs it too)
   python3 Util/icon.py glyph study --shape magnifier  # Icons/UI/study.png: a small drawn mark the HUD shows by the cursor
   python3 Util/icon.py effect suspicion --shape eye [--text Su]  # Icons/Effects/suspicion.png: a status's icon on a unit card
+  python3 Util/icon.py stats                       # (re)draws Icons/Stats/ (stat glyphs, modifiers at 32/16/8: Util/stat_art.py) and docs/sprite-ref/stat-icons.png
+  python3 Util/icon.py stat health --mod plus --size 16 [--out f.png]  # a composed stat icon (max HP+), as StatIcons.icon() makes it
 
 Skill and effect icons are white on clear, so the skills screen tints them by state (learned, open, a stub); draw real
 ones the same way, or in colour where tinting doesn't matter. Godot imports a new PNG on the next
 `godot --headless --path . --import` (the tools run it); commit the .png.import beside it. Plain python3.
 """
-import argparse, os, re, struct, sys, zlib
+import argparse, json, os, re, struct, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL_ICONS = "Icons/Skills"
@@ -424,6 +426,99 @@ def unit(name, rgb, text=None, dry=False):
     save("Units/%s.png" % name, w, h, px, dry)
 
 
+# --- stat icons (w66): Icons/Stats/<glyph>-<size>-ai.png, mod-<name>-<size>-ai.png, listed in stat-icons.json
+
+STAT_JSON = "Icons/Stats/stat-icons.json"
+
+
+def stat_meta():
+    with open(os.path.join(ROOT, STAT_JSON)) as f:
+        return json.load(f)
+
+
+def stat_glyph(name, meta=None):
+    """A stat's default glyph (strength -> strength), an alias's (hp -> health), or a glyph by its own name (wisdom-eye)."""
+    meta = meta or stat_meta()
+    name = meta["aliases"].get(name, name)
+    if name in meta["stats"]:
+        return meta["stats"][name]["default"]
+    if name in meta["glyphs"]:
+        return name
+    die("no stat icon %r (stats: %s)" % (name, ", ".join(meta["stats"])))
+
+
+def stat_path(name, size, mod=False):
+    return "Icons/Stats/%s%s-%d-ai.png" % ("mod-" if mod else "", name, size)
+
+
+def stat_compose(name, mods=(), size=16):
+    """The icon StatIcons.icon() makes: the glyph, then each modifier in turn, its pixels over what is there and its
+    4-neighbours cleared (a 1 px gap, so it reads without an outline). Clear pixels are (0, 0, 0, 0)."""
+    from PIL import Image
+    meta = stat_meta()
+    img = Image.open(os.path.join(ROOT, stat_path(stat_glyph(name, meta), size))).convert("RGBA")
+    px = img.load()
+    for m in mods:
+        if m not in meta["mods"]:
+            die("no modifier %r (%s)" % (m, ", ".join(meta["mods"])))
+        mp = Image.open(os.path.join(ROOT, stat_path(m, size, True))).convert("RGBA").load()
+        on = {(x, y) for y in range(size) for x in range(size) if mp[x, y][3] > 0}
+        for x, y in on:
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if q not in on and 0 <= q[0] < size and 0 <= q[1] < size:
+                    px[q] = (0, 0, 0, 0)
+        for q in on:
+            px[q] = mp[q]
+    for y in range(size):
+        for x in range(size):
+            if px[x, y][3] == 0:
+                px[x, y] = (0, 0, 0, 0)
+    return img
+
+
+def check_stats():
+    """Every listed stat glyph and modifier at every size: there, its size, binary alpha, colours from its declared ramps (4 tones at most each)."""
+    from PIL import Image
+    problems = []
+    meta = stat_meta()
+    ramps = meta["ramps"]
+    for stat, s in meta["stats"].items():
+        for g in [s["default"]] + s["alternates"]:
+            if g not in meta["glyphs"]:
+                problems.append("%s: stat %s names glyph %s, which isn't listed" % (STAT_JSON, stat, g))
+    listed = set()
+    for mod, table in ((False, meta["glyphs"]), (True, meta["mods"])):
+        for name, g in table.items():
+            for n in meta["sizes"]:
+                rel = stat_path(name, n, mod)
+                listed.add(os.path.basename(rel))
+                if not os.path.exists(os.path.join(ROOT, rel)):
+                    problems.append("%s: missing" % rel)
+                    continue
+                img = Image.open(os.path.join(ROOT, rel)).convert("RGBA")
+                if img.size != (n, n):
+                    problems.append("%s: %dx%d, not %dx%d" % (rel, img.width, img.height, n, n))
+                tones = {}
+                for r, gr, b, a in img.getdata():
+                    if a not in (0, 255):
+                        problems.append("%s: alpha %d (0 or 255 only)" % (rel, a))
+                        break
+                    if a:
+                        hx = "#%02x%02x%02x" % (r, gr, b)
+                        mat = next((m for m in g["materials"] if hx in ramps.get(m, [])), None)
+                        if mat is None:
+                            problems.append("%s: colour %s is in none of its ramps (%s)" % (rel, hx, ", ".join(g["materials"])))
+                            break
+                        tones.setdefault(mat, set()).add(hx)
+                for mat, t in tones.items():
+                    if len(t) > 4:
+                        problems.append("%s: %d tones of %s (4 at most)" % (rel, len(t), mat))
+    for f in sorted(os.listdir(os.path.join(ROOT, "Icons/Stats"))):
+        if f.endswith(".png") and f not in listed:
+            problems.append("Icons/Stats/%s: not in %s" % (f, STAT_JSON))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -451,6 +546,12 @@ def main():
     g = sub.add_parser("glyph", help="Icons/UI/<id>.png")
     g.add_argument("id")
     g.add_argument("--shape", required=True, help="drawn: %s" % ", ".join(SHAPES))
+    sub.add_parser("stats", help="(re)draw Icons/Stats/ from Util/stat_art.py")
+    so = sub.add_parser("stat", help="a composed stat icon: glyph and modifiers")
+    so.add_argument("id", help="a stat (strength), alias (hp) or glyph (wisdom-eye)")
+    so.add_argument("--mod", action="append", default=[], help="a modifier, in order (repeatable): plus, regen, minus, decay, down, up")
+    so.add_argument("--size", type=int, default=16, choices=(32, 16, 8))
+    so.add_argument("--out", help="where to write it (default stat-<id>[-<mods>]-<size>.png here)")
     for k in sub.choices.values():
         k.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -468,8 +569,22 @@ def main():
     elif a.cmd == "items":
         for iid in missing_item_icons():
             item_icon(iid, a.dry_run)
+    elif a.cmd == "stats":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import stat_art
+        stat_art.write(ROOT, a.dry_run)
+        if not a.dry_run:
+            stat_art.sheet(ROOT, stat_compose)
+    elif a.cmd == "stat":
+        out = a.out or "stat-%s-%d.png" % ("-".join([a.id] + a.mod), a.size)
+        img = stat_compose(a.id, a.mod, a.size)
+        if a.dry_run:
+            print("would write", out)
+        else:
+            img.save(out)
+            print("wrote", out)
     elif a.cmd == "check":
-        problems = check_items()
+        problems = check_items() + check_stats()
         print("\n".join(problems) or "icon.py: ok")
         sys.exit(1 if problems else 0)
     elif a.cmd == "effect":
