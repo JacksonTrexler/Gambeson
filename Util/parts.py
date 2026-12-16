@@ -810,6 +810,14 @@ def cmd_check(a):
         uv.check(rep)
     for w in rep.warns:
         print("warn ", w)
+    if not a.paths:  # style scores against the user's sprites (Util/sprite_metrics.py): a report, never a failure
+        try:
+            import sprite_metrics
+            print("score: distance from the user's sprites (0 their median, 1 the edge of their range; python3 Util/sprite_metrics.py report):")
+            for sc, who, worst in sprite_metrics.report()[:8]:
+                print("score %5.2f %s (furthest: %s)" % (sc, who, worst))
+        except Exception as e:
+            print("score: not measured (%s)" % e)
     for e in rep.errors:
         print("ERROR", e)
     print("parts.py check: %d parts, %d errors, %d warnings" % (len(pngs), len(rep.errors), len(rep.warns)))

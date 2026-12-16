@@ -483,6 +483,7 @@ var facing := Vector2.ZERO:  # the way it faces (a direction; zero: none yet): s
 	set(v):
 		facing = v
 		_show_heading()
+		_flip()
 var heading_seen := false  # the viewer reads which way it faces (HUD.look_of()): its glow leans that way
 var guard := false  # its shield is up (Shields Up!: Battle._guard(); hit()): it blocks what comes from its front
 var striding := false  # moving was the last thing it did this turn (Eyes Forward looks the way it faces)
@@ -698,6 +699,7 @@ func _ready() -> void:
 	sprite.material = ShaderMaterial.new()
 	sprite.material.shader = DESATURATE
 	set_saturation(1.0)
+	_flip()
 	_layout_bars()
 	_show_faction()
 	refit()
@@ -6114,6 +6116,13 @@ static func reads_heading(viewer: Unit) -> bool:
 
 
 # Leans the glow toward the way it faces for a viewer who reads it (heading_seen), evenly otherwise.
+# Its sprite is drawn facing right and mirrored whole (body, weapon, handedness) once it faces past the neutral x (docs/sprite-components.md
+# section 11, "flip, don't draw twice"); straight up or down keeps the side it had.
+func _flip() -> void:
+	if sprite and absf(facing.x) > 0.01:
+		sprite.flip_h = facing.x < 0
+
+
 func _show_heading() -> void:
 	glow_param(&"heading", facing.normalized() * HEADING if heading_seen else Vector2.ZERO)
 
