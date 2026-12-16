@@ -34,3 +34,16 @@ func test_recolor_keeps_tone_order() -> void:
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + "/" + f)
 	DirAccess.remove_absolute(dir)
+
+
+# Dye (section 11): any colour makes a 4-tone ramp, dark to light, each step dV .04 to .10, the whole within .25, and never pure black.
+func test_dye_keeps_tone_steps() -> void:
+	for hex in ["#ff0000", "#3a7bd5", "#000000", "#ffffff", "#808080", "#28c85a", "#1a0f2e"]:
+		var r := PartOps.dye_ramp(Color(hex))
+		var vs: Array[float] = []
+		for c in r:
+			vs.append(maxi(c.r8, maxi(c.g8, c.b8)) / 255.0)
+		var steps := r.size() == 4
+		for i in vs.size() - 1:
+			steps = steps and vs[i + 1] - vs[i] >= 0.04 - 1e-9 and vs[i + 1] - vs[i] <= 0.10 + 1e-9
+		ok(steps and vs[-1] - vs[0] <= 0.25 + 1e-9 and vs[0] > 8 / 255.0, "dye %s: 4 tones, dark to light, steps .04 to .10 (%s)" % [hex, vs])
