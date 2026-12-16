@@ -699,3 +699,43 @@ def write(root, dry=False):
             json.dump(meta, f, indent=1)
             f.write("\n")
     print(("would write" if dry else "wrote"), "%d glyphs and %d modifiers at %s px, %s" % (len(DRAW), len(MODS), "/".join(map(str, SIZES)), JSON))
+
+
+SHEET = "docs/sprite-ref/stat-icons.png"
+EXAMPLES = [("max HP+", "health", ["plus"]), ("HP regen", "health", ["regen"]), ("STR down", "strength", ["down"]),
+            ("mana+", "mana", ["plus"]), ("speed down", "speed", ["minus"]), ("HP decay ??", "health", ["decay"]),
+            ("WIS up ??", "wisdom", ["up"])]
+
+
+def sheet(root, compose):
+    """docs/sprite-ref/stat-icons.png: every glyph and modifier at 1x and 4x per size, then composed examples, on the HUD's
+    dark panel (left) and a light ground (right). compose(name, mods, size) -> RGBA image (icon.py stat_compose)."""
+    from PIL import ImageFont
+    font = ImageFont.load_default()
+    rows = [(NAMES[n], lambda s, n=n: Image.open(os.path.join(root, path(n, s))).convert("RGBA")) for n in DRAW]
+    rows += [("mod: " + NAMES[m], lambda s, m=m: Image.open(os.path.join(root, path(m, s, True))).convert("RGBA")) for m in MODS]
+    rows += [(label, lambda s, n=n, ms=ms: compose(n, ms, s)) for label, n, ms in EXAMPLES]
+    label_w, pad = 120, 6
+    col = [label_w]
+    for s in SIZES:
+        col += [s, s * 4]
+    row_h = 32 * 4 + pad
+    half = sum(col) + pad * (len(col) + 1)
+    out = Image.new("RGBA", (half * 2, row_h * len(rows) + pad), (0, 0, 0, 255))
+    d = ImageDraw.Draw(out)
+    for side, (bg, ink) in enumerate((((19, 21, 27, 255), (200, 204, 214, 255)), ((216, 208, 188, 255), (40, 36, 30, 255)))):
+        x0 = side * half
+        d.rectangle([x0, 0, x0 + half - 1, out.height - 1], fill=bg)
+        for r, (label, get) in enumerate(rows):
+            y = pad + r * row_h
+            d.text((x0 + pad, y + row_h // 2 - 6), label, fill=ink, font=font)
+            x = x0 + pad + label_w + pad
+            for s in SIZES:
+                img = get(s)
+                out.alpha_composite(img, (x, y + (row_h - pad - s) // 2))
+                x += s + pad
+                big = img.resize((s * 4, s * 4), Image.NEAREST)
+                out.alpha_composite(big, (x, y + (row_h - pad - s * 4) // 2))
+                x += s * 4 + pad
+    out.save(os.path.join(root, SHEET))
+    print("wrote", SHEET)

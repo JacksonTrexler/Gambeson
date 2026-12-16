@@ -11,7 +11,7 @@
   python3 Util/icon.py check                       # fails an item without an icon (skill.py check runs it too)
   python3 Util/icon.py glyph study --shape magnifier  # Icons/UI/study.png: a small drawn mark the HUD shows by the cursor
   python3 Util/icon.py effect suspicion --shape eye [--text Su]  # Icons/Effects/suspicion.png: a status's icon on a unit card
-  python3 Util/icon.py stats                       # (re)draws Icons/Stats/: stat glyphs and modifiers at 32/16/8 (Util/stat_art.py)
+  python3 Util/icon.py stats                       # (re)draws Icons/Stats/ (stat glyphs, modifiers at 32/16/8: Util/stat_art.py) and docs/sprite-ref/stat-icons.png
   python3 Util/icon.py stat health --mod plus --size 16 [--out f.png]  # a composed stat icon (max HP+), as StatIcons.icon() makes it
 
 Skill and effect icons are white on clear, so the skills screen tints them by state (learned, open, a stub); draw real
@@ -573,6 +573,8 @@ def main():
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import stat_art
         stat_art.write(ROOT, a.dry_run)
+        if not a.dry_run:
+            stat_art.sheet(ROOT, stat_compose)
     elif a.cmd == "stat":
         out = a.out or "stat-%s-%d.png" % ("-".join([a.id] + a.mod), a.size)
         img = stat_compose(a.id, a.mod, a.size)
