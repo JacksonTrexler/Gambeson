@@ -300,3 +300,70 @@ static func uv_lookup(base: Image, frame: Rect2i, textures: Array) -> Dictionary
 					region[Vector2i(x, y)] = c.b8
 					break
 	return {"px": px, "region": region}
+
+
+# ---- dye (docs/sprite-components.md section 11): any colour, live, as a ramp ----
+const DYE_STEP := 0.07  # dV between a dye's tones (section 2: .04 to .10; 3 steps span .21 <= .25)
+const DYE_FLOOR := 0.04  # the deep tone's least V: a dye never makes pure black (eyes and slits only)
+const DYE_LEAN := [8.0, 4.0, 0.0, 4.0]  # degrees each tone's hue leans: deep and shadow cool (to 240), light warm (to 60), base as picked
+const DYE_TO := [240.0, 240.0, 0.0, 60.0]
+
+
+# A 4-tone ramp (deep, shadow, base, light) from one colour: the picked colour is the base (its V held between 2 steps above DYE_FLOOR
+# and 1 below white), the others step DYE_STEP in V and lean their hue. Util/recolor.py dye_ramp is the same, pixel for pixel (it works
+# in 64-bit floats from the 8-bit channels, as colorsys does). A skill or item can dye its effects the same way.
+static func dye_ramp(c: Color) -> Array[Color]:
+	var hsv := _rgb_to_hsv(c.r8 / 255.0, c.g8 / 255.0, c.b8 / 255.0)
+	var v := minf(maxf(hsv[2], 2 * DYE_STEP + DYE_FLOOR), 1.0 - DYE_STEP)
+	var out: Array[Color] = []
+	for k in 4:
+		var h: float = hsv[0]
+		if hsv[1] > 0 and DYE_LEAN[k] > 0:
+			h = fposmod(_lean(h * 360.0, DYE_TO[k], DYE_LEAN[k]), 360.0) / 360.0
+		var rgb := _hsv_to_rgb(h, hsv[1], v + (k - 2) * DYE_STEP)
+		out.append(Color8(int(rgb[0] * 255.0 + 0.5), int(rgb[1] * 255.0 + 0.5), int(rgb[2] * 255.0 + 0.5)))
+	return out
+
+
+static func _lean(h: float, target: float, deg: float) -> float:
+	var d := fposmod(target - h + 180.0, 360.0) - 180.0
+	if absf(d) <= deg:
+		return target
+	return h + (deg if d > 0 else -deg)
+
+
+# Python's colorsys, step for step, so the two runtimes round alike.
+static func _rgb_to_hsv(r: float, g: float, b: float) -> Array:
+	var mx := maxf(r, maxf(g, b))
+	var mn := minf(r, minf(g, b))
+	if mx == mn:
+		return [0.0, 0.0, mx]
+	var rng := mx - mn
+	var rc := (mx - r) / rng
+	var gc := (mx - g) / rng
+	var bc := (mx - b) / rng
+	var h: float
+	if r == mx:
+		h = bc - gc
+	elif g == mx:
+		h = 2.0 + rc - bc
+	else:
+		h = 4.0 + gc - rc
+	return [fposmod(h / 6.0, 1.0), rng / mx, mx]
+
+
+static func _hsv_to_rgb(h: float, s: float, v: float) -> Array:
+	if s == 0.0:
+		return [v, v, v]
+	var i := int(h * 6.0)
+	var f := h * 6.0 - i
+	var p := v * (1.0 - s)
+	var q := v * (1.0 - s * f)
+	var t := v * (1.0 - s * (1.0 - f))
+	match i % 6:
+		0: return [v, t, p]
+		1: return [q, v, p]
+		2: return [p, v, t]
+		3: return [p, q, v]
+		4: return [t, p, v]
+	return [v, p, q]

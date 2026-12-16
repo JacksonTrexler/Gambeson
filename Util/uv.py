@@ -12,7 +12,9 @@ Godot, pixel for pixel (Tests/uv_walk_test.gd).
 
 A figure spec (Assets/uv/figures/*.json): base, textures (bottom to top; the topmost opaque texel wins, so boots or gloves can lie over an
 outfit), ramps (material -> ramp name in Assets/parts/ramps.json: skin colour is a ramp, not a texture), head, eyes (open, half, closed),
-hair, helmet (its sidecar `covers`: hair hides the hair, full hides head, eyes and hair), weapon (its class picks the hand). Plain PIL.
+hair, helmet (its sidecar `covers`: hair hides the hair, full hides head, eyes and hair), weapon (its class picks the hand), tags (sprite
+tags, Assets/parts/sprite_tags.json: a monster gets the monster eyes unless it names its own), look (n, ne, ... nw, or a list per frame:
+the head layers shift 1 px on the neck anchor). A ramp named "#rrggbb" is a dye (recolor.dye_ramp): any colour at all. Plain PIL.
 """
 import argparse, glob, json, math, os, sys
 
@@ -29,7 +31,9 @@ GLOVES = 5
 LETTERS = {"n": 1, "t": 2, "b": 3, "s": 2, "L": 1, "R": 1, "h": 5, "H": 5, "l": 2, "r": 2, "k": 2, "K": 2, "f": 4, "F": 4}
 NAMES = parts.ORIENTS  # compass, 22.5 degrees apart from east, counter-clockwise (PartOps.NAMES)
 GRIP = (12, 12)
-GROUND = (90, 143, 60, 255)  # the grass tile, behind the review sheet and GIFs
+GROUND = (90, 143, 60, 255)
+# a head's 1 px look (section 11): the head, eyes, hair and helmet shift so on the neck anchor (PartOps.LOOK)
+LOOK = {"n": (0, -1), "ne": (1, -1), "e": (1, 0), "se": (1, 1), "s": (0, 1), "sw": (-1, 1), "w": (-1, 0), "nw": (-1, -1)}  # the grass tile, behind the review sheet and GIFs
 
 
 def path(p):
@@ -274,8 +278,16 @@ def weapon_pixels(png, grip, ramps, spec):
     return out, wc["hand"]
 
 
-def compose(fig):
-    """A figure's frames: [Image (cell x cell)]."""
+def look_at(fig, fr, f, look=None):
+    """The head's look on frame f: the caller's, else the figure's (one for all frames, or a list per frame), else the frame's own."""
+    want = look or fig.get("look")
+    if isinstance(want, list):
+        want = want[f % len(want)]
+    return LOOK.get(want or fr.get("look") or "", (0, 0))
+
+
+def compose(fig, look=None):
+    """A figure's frames: [Image (cell x cell)]. `look` (n, ne, ... nw) turns every frame's head 1 px that way (UvFigure.compose)."""
     spec = parts.table("spec")
     side = load(side_of(fig["base"]))
     base = Image.open(path(fig["base"])).convert("RGBA")
@@ -287,7 +299,8 @@ def compose(fig):
     helmet = load(side_of(fig["helmet"])) if fig.get("helmet") else {}
     covers = helmet.get("covers", "none")
     head = recolored(fig["head"], ramps, spec)[0] if fig.get("head") and covers != "full" else None
-    eyes = recolored("%s/eyes/eyes-%s-ai.png" % (UV, fig["eyes"]), ramps, spec)[0] if head and fig.get("eyes") else None
+    eye = fig.get("eyes") or parts.tag_default(fig.get("tags", []), "eyes")  # a monster's glowing eyes unless it names its own
+    eyes = recolored("%s/eyes/eyes-%s-ai.png" % (UV, eye), ramps, spec)[0] if head and eye else None
     hair = recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None
     helm = recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None
     weapon = weapon_pixels(fig["weapon"], 0, ramps, spec) if fig.get("weapon") else None
@@ -320,7 +333,8 @@ def compose(fig):
                         if reg == GLOVES:
                             hands.append((x, y, t[u, v]))
                         break
-        nx, ny = O[0] + fr["neck"][0], O[1] + fr["neck"][1]
+        lx, ly = look_at(fig, fr, f, look)
+        nx, ny = O[0] + fr["neck"][0] + lx, O[1] + fr["neck"][1] + ly
         if head:
             put(img, head, (nx - 4, ny - 8))
             if eyes:
@@ -476,10 +490,17 @@ def check(rep):
         for t in fig.get("textures", []):
             if not os.path.exists(path(t)):
                 rep.err(rel(p), "texture %s is missing" % t)
-        if fig.get("eyes") and not os.path.exists(path("%s/eyes/eyes-%s-ai.png" % (UV, fig["eyes"]))):
-            rep.err(rel(p), "no eyes %s" % fig["eyes"])
+        eye = fig.get("eyes") or parts.tag_default(fig.get("tags", []), "eyes")
+        if eye and not os.path.exists(path("%s/eyes/eyes-%s-ai.png" % (UV, eye))):
+            rep.err(rel(p), "no eyes %s" % eye)
+        for t in fig.get("tags", []):
+            if t not in parts.table("sprite_tags")["tags"]:
+                rep.err(rel(p), "tag %s is not in sprite_tags.json" % t)
+        for w in (fig.get("look") if isinstance(fig.get("look"), list) else [fig.get("look")]):
+            if w and w not in LOOK:
+                rep.err(rel(p), "look %s is not one of %s" % (w, " ".join(LOOK)))
         for m, n in fig.get("ramps", {}).items():
-            if n not in parts.table("ramps")["materials"].get(m, {}):
+            if not n.startswith("#") and n not in parts.table("ramps")["materials"].get(m, {}):
                 rep.err(rel(p), "no ramp %s:%s" % (m, n))
         ref = os.path.splitext(p)[0] + ".png"
         if os.path.exists(ref) and list(strip(compose(fig)).getdata()) != list(Image.open(ref).convert("RGBA").getdata()):

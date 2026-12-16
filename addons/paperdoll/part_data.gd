@@ -104,9 +104,35 @@ static func ramp_names(material: String) -> PackedStringArray:
 	return PackedStringArray(table("ramps").get("materials", {}).get(material, {}).keys())
 
 
-# A named ramp's tones, dark to light; empty for no such ramp (a part keeps its own colours).
+# A named ramp's tones, dark to light; empty for no such ramp (a part keeps its own colours). A name "#rrggbb" is a dye:
+# PartOps.dye_ramp, any colour at all.
 static func ramp(material: String, name: String) -> Array[Color]:
+	if name.begins_with("#"):
+		return PartOps.dye_ramp(Color(name))
 	var out: Array[Color] = []
 	for h: String in table("ramps").get("materials", {}).get(material, {}).get(name, []):
 		out.append(Color(h))
 	return out
+
+
+# ---- sprite tags (sprite_tags.json, section 11): composable and inherited, like Scripts/Tags.gd PARENT ----
+# A sprite's tags and every parent's, own first then parents breadth-first.
+static func tag_closure(tags: Array) -> Array:
+	var known: Dictionary = table("sprite_tags").get("tags", {})
+	var out := []
+	var todo := tags.duplicate()
+	while not todo.is_empty():
+		var t: String = todo.pop_front()
+		if t not in out:
+			out.append(t)
+			todo.append_array(known.get(t, {}).get("parents", []))
+	return out
+
+
+# A default the first resolved tag that names it gives (monster: eyes); null for none.
+static func tag_default(tags: Array, key: String) -> Variant:
+	var known: Dictionary = table("sprite_tags").get("tags", {})
+	for t: String in tag_closure(tags):
+		if known.get(t, {}).has(key):
+			return known[t][key]
+	return null

@@ -7,6 +7,7 @@ subcommand: a whole hand-made sprite has no sidecar, so nothing here needs the p
   python3 Util/recolor.py sprite <png> --style bronze [--map f0=skin:pale | cloth=cloth:violet ...] [--keep #hex ...]
   python3 Util/recolor.py sprite <png> --styles steel bronze void --sheet out.png     # one file per style, and a side-by-side sheet
   python3 Util/recolor.py part <part.png...> --style bronze       # a component part: its sidecar's materials, tone for tone
+  python3 Util/recolor.py part <part.png...> --dye cloth=#3a7bd5  # any colour: a 4-tone ramp made from it (dye_ramp; PartOps.dye_ramp)
   python3 Util/recolor.py doll <doll.tres> --styles steel bone --sheet out.png        # a PrefabDoll's idle frame per style (Godot)
 
 Rules: a ramp keeps its tone order (tone i of n goes to the same place in the target ramp, spread when the counts differ), so the
@@ -31,7 +32,34 @@ def styles():
     return table("styles")["styles"]
 
 
+DYE_STEP = 0.07  # dV between a dye's tones (section 2: .04 to .10; the whole ramp spans 3 steps, .21 <= .25)
+DYE_FLOOR = 0.04  # the deep tone's least V: a dye never makes pure black (that is for eyes and slits)
+DYE_LEAN = (8, 4, 0, 4)  # degrees each tone's hue leans: deep and shadow cool (toward 240), light warm (toward 60), base as picked
+
+
+def _lean(h, target, deg):
+    d = (target - h + 180.0) % 360.0 - 180.0
+    return h + (deg if d > 0 else -deg) if abs(d) > deg else target
+
+
+def dye_ramp(c):
+    """A 4-tone ramp (deep, shadow, base, light) from one colour (RGB 0..255): the picked colour is the base (its V held between
+    2 steps above DYE_FLOOR and 1 from white), the others step DYE_STEP in V and lean their hue (DYE_LEAN). PartOps.dye_ramp is the same,
+    pixel for pixel."""
+    h, s, v = colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
+    v = min(max(v, 2 * DYE_STEP + DYE_FLOOR), 1.0 - DYE_STEP)
+    out = []
+    for k, (dv, target) in enumerate(((-2, 240.0), (-1, 240.0), (0, 0.0), (1, 60.0))):
+        hh = _lean(h * 360.0, target, DYE_LEAN[k]) % 360.0 / 360.0 if s > 0 and DYE_LEAN[k] else h
+        r, g, b = colorsys.hsv_to_rgb(hh, s, v + dv * DYE_STEP)
+        out.append((int(r * 255.0 + 0.5), int(g * 255.0 + 0.5), int(b * 255.0 + 0.5)))
+    return out
+
+
 def ramp_of(material, name):
+    """A named ramp's tones (RGB, dark to light); a name "#rrggbb" is a dye (dye_ramp), any colour at all."""
+    if name.startswith("#"):
+        return dye_ramp(rgb(name))
     r = table("ramps")["materials"].get(material, {}).get(name)
     if not r:
         die("no ramp %s:%s in ramps.json (python3 Util/parts.py ramp)" % (material, name))
@@ -112,6 +140,8 @@ def pick(fam, style, maps):
     """The ramp (list of RGB) a family takes: a --map on its id or role, else the style's ramp for its role, else none."""
     for k in (fam["id"], fam["role"]):
         if k in maps:
+            if maps[k].startswith("#"):  # --dye
+                return dye_ramp(rgb(maps[k]))
             m, n = maps[k].split(":")
             return ramp_of(m, n)
     n = styles().get(style, {}).get(fam["role"])
@@ -138,15 +168,15 @@ def cmd_sprite(a):
     src = a.png if os.path.isabs(a.png) else os.path.join(ROOT, a.png)
     img = Image.open(src).convert("RGBA")
     keep = {rgb(k) for k in a.keep or []}
-    maps = dict(m.split("=", 1) for m in a.map or [])
+    maps = dict(m.split("=", 1) for m in (a.map or []) + (a.dye or []))
     if a.list:
         for f in families(img, a.merge, keep)[0]:
             print("%s  hue %-4s role %-7s %s" % (f["id"], f["hue"], f["role"], " ".join(hexc(t) for t in f["tones"])))
         return
     done = []
-    for s in a.styles or [a.style]:
+    for s in a.styles or [a.style or ("dye" if a.dye else None)]:
         if not s:
-            die("--style or --styles (or --list)")
+            die("--style or --styles or --dye (or --list)")
         out, _ = recolor_sprite(img, s, a.merge, maps, keep)
         path = out_path(src, s, a.out)
         save(out, path)
@@ -192,8 +222,9 @@ def cmd_part(a):
         for s in a.styles or [a.style]:
             chosen = {m: ramp_of(m, n) for m, n in styles()[s].items()} if s else {}
             chosen.update({m: ramp_of(m, n) for m, n in (r.split(":") for r in a.ramp or [])})
+            chosen.update({m: dye_ramp(rgb(h)) for m, h in (d.split("=", 1) for d in a.dye or [])})
             out = recolor_part(img, side, chosen, side.get("tolerance", spec["tolerance"]))
-            path = out_path(src, s or "custom", a.out)
+            path = out_path(src, s or ("dye" if a.dye else "custom"), a.out)
             save(out, path)
             done.append((s or "custom", out))
     if a.sheet:
@@ -251,6 +282,7 @@ def main():
         p.add_argument("--out", default=OUT)
         p.add_argument("--sheet")
         p.add_argument("--scale", type=int, default=8)
+        p.add_argument("--dye", nargs="*", action="extend", help="material=#rrggbb (a role or family on a whole sprite): a ramp made from that one colour")
 
     sub.add_parser("styles")
     sp = sub.add_parser("sprite")

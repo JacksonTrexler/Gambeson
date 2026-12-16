@@ -1,0 +1,1 @@
+{"title": "h3 dyed #3a7bd5, #c03030 ??", "ai": true, "base": "Assets/uv/walk-medium-ai.png", "textures": ["Assets/uv/outfit/journeyer-ai.png"], "head": "Assets/parts-sample/journeyer-head-medium-ai.png", "hair": "Assets/parts-sample/journeyer-hair-medium-ai.png", "eyes": "open", "ramps": {"cloth": "#3a7bd5", "leather": "#c03030"}}
