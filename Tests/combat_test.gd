@@ -17,6 +17,7 @@ const INVARIANTS: Array[String] = ["hp/energy in range", "a walk costs AP", "AP 
 func test_battles() -> void:
 	var wins := {}
 	var turns_taken: Array[int] = []
+	var digest := 0  # every battle's log, hashed: a change that should move no decision (a speed-up) leaves it as it was
 	var seeds := SOAK_SEEDS if "soak" in OS.get_cmdline_user_args() else SEEDS
 	for seed in seeds:
 		var result := fight(seed)
@@ -25,8 +26,9 @@ func test_battles() -> void:
 			ok(not result.broke.has(what), "seed %d: %s (first broken: %s)" % [seed, what, result.broke.get(what, "")])
 		wins[result.winner] = wins.get(result.winner, 0) + 1
 		turns_taken.append(result.turns)
+		digest = hash([digest, result.log, result.turns, result.winner])
 	print("  %d battles: " % seeds, ", ".join(wins.keys().map(func(k): return "%s %d" % [k, wins[k]])),
-			" | turns %d-%d" % [turns_taken.min(), turns_taken.max()])
+			" | turns %d-%d | digest %d" % [turns_taken.min(), turns_taken.max(), digest])
 
 
 func test_replay() -> void:
