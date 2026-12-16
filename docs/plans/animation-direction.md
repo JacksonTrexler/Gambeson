@@ -84,3 +84,17 @@ The pose depends on the unit's style or role:
 2. **Light and medium style tables:** the seven actions plus the knife, sword and axe attacks, with the flourish overlay.
 3. **The downed set:** sword, staff, berserker, performer and unarmed; dazed idle; twitchy.
 4. **Templates:** heads (unanimated), armor textures and weapons, at native size.
+
+## Simplified (the user, 2026-12-16: "we may need to simplify / specify animation system")
+
+The user's rules, verbatim in `docs/agents/answers-2026-12-16.md`, cut the work:
+- **One side only:** draw facing one way and flip past the neutral x. Handedness swaps with the flip.
+- **Heads tilt 1 px in 8 directions** as a layer offset on the neck anchor, for movement, jumps, actions and the targeting cursor. No new head art.
+- **Live dye to any colour** in Godot for every part and effect. Dye is a ramp generated from one colour, applied in the same recolor pass the UV composer already runs (`PartOps.recolor`).
+- **24 px figures** (F276).
+
+**The smallest system that meets all of that:**
+1. Head, hair, helmet and eyes are anchored layers (as above), with the 8-way tilt offset added.
+2. The body is one hand-drawn base per animation per body type. UV mapping is how one base wears every outfit and every dye. The fallback, if F277 says no to UV, is drawing each outfit's frames by hand, which multiplies the art by the number of outfits.
+3. Weapons are one drawing on the hand anchor, moved by the light and medium style tables.
+4. Everything recolors through one dye pass.

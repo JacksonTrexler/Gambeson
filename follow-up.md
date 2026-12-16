@@ -1886,7 +1886,7 @@ Ref: `docs/plans/w61-sprite-spec.md`, `docs/plans/w61-prefab.md`, `docs/sprite-c
 Answer: (the user, 2026-12-14, verbatim in docs/agents/answers-2026-12-14.md) the archer and golem picks are right; the duelist is the rig sample; recolor approved, and they want a reusable recolor tool; no facings ever, so put that effort into emotes and actions (berserker roar); keep all four body types, reached by a runtime transform. [host 2026-12-14 default] Q1: 24 px. Q4: retire each AI part once it's replaced. Q6: hand-drawn blade diagonals.
 
 **F276. Sprite scale (wave 64 probe).** You asked for 16x16 figures and 8x8 heads. `docs/sprite-ref/small-samples.png` and `small-walk.gif` show them beside the Journeyer. Pick one: (a) keep the spec, figures about 24 px in 32 px cells, like the Journeyer (17x24); (b) 16 px figures with 8 px heads (chibi, read by silhouette and one signature colour, weapons must stick out); (c) both, small for the map and 32 for close-ups. Default: (a) until you choose; nothing is produced at either scale before then.
-Answer: ____
+Answer: (the user, 2026-12-16, verbatim in docs/agents/answers-2026-12-16.md) "24px is a fine default": (a).
 
 **F277. Animation method (the user, 12-14 16:56 UTC: "what is the industry best practice ...").** The proposal is `docs/plans/animation-direction.md`:
 - the body, armor, legs, boots and gloves are hand-animated once per body type as UV-mapped base frames, and an outfit is a small texture that re-dresses every frame;
@@ -1902,4 +1902,10 @@ Answer: ____
 - performer: a low bow;
 - unarmed: propped on the hands.
 Downed holds the last frame in a slow idle; dead collapses 1–2 frames more; eyes close just before the death effect. Defaults: a role or weapon without its own pose uses the sword pose (with its weapon) or the unarmed one. "Dazed" is the default idle for zombies and thralls and plays on potent stuns and drowsiness. "Twitchy" (enraged, unstable) jitters the existing layers 1 px, seeded, with no new art.
+Answer: ____
+
+**F279. What does the sprite tag 'Astera' mean? (the user, 2026-12-16).** Your message names `formal`, `messy`, `monster` and `Olent` (= formal monster), and then "'Astera'" with nothing after it. What rule does Astera carry? (Astrals in the lore, e.g. the Astral Princess?) Default: the tag isn't created until you say.
+Answer: ____
+
+**F280. Is "great" approval of the UV walk proof? (the user, 2026-12-16).** It reads as approval of the latest samples (the UV walk on the hand-off page), with the fix "soften shoulders". If so, F277 (UV method) is approved too. Default: treated as approval for the proof and its shoulder fix only; style tables and the downed set wait for a plain yes on F277.
 Answer: ____

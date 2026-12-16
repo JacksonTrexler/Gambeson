@@ -222,3 +222,18 @@ The body moves by hand-drawn frames whose pixels are **texture coordinates**, no
 - **Body types:** `python3 Util/uv.py derive <base> --body lanky` repeats rows at each frame's seams with `parts.seam_px` (the seam tool of section 5); the anchors above a seam rise with it. The texels are reused, so every outfit fits every derived body. A derived base must equal its derivation unless its sidecar says `"retouched": true`.
 - **One composer, two runtimes:** `Util/uv.py compose` (reference) and `UvFigure.compose` in Godot (`PartOps.uv_lookup` plus `PartOps.recolor`, an Image pass cached by the caller, no shader). `Tests/uv_walk_test.gd` holds every figure spec in `Assets/uv/figures/` pixel-equal to its Python strip.
 - **Checked** (`parts.py check` runs `uv.check`): u and v on the texture, known regions, one region per texel, every outfit covering the base's texels, the hands' anchors on hand pixels, derived bases current, figure specs resolving, and the reference strips fresh.
+
+## 11. The user's rules of 2026-12-16 (verbatim in `docs/agents/answers-2026-12-16.md`)
+
+- **Scale:** 24 px figures in 32 px cells (F276).
+- **Shoulders are soft:** "straight lines look unnatural for most units". The shoulder line steps down at least one pixel within 2 px of each end, so no shoulder top runs flat across the torso's full width. The torso's top corners are open (transparent) or `shadow`. Only `formal` sprites are exempt. The checker should flag a straight shoulder row of 4 px or more on a non-`formal` torso or UV base.
+- **Sprite tags** (composable and inherited, like Gambeson's skill tags: a sprite's tags plus its parents' tags pick which rules apply and at what weight):
+  - `formal`: an exception sprite. The rules here hold loosely (straight lines and symmetry are allowed).
+  - `messy`: the rules apply more strictly and more actively (the checker weights them up).
+  - `monster`: unnatural, almost glowing yellow eyes. The eye ramp is bright yellow, its `light` tone near white, with no `deep` pupil.
+  - `Olent` = `formal` + `monster`.
+  - `Astera`: named by the user, not yet defined (a question in follow-up.md).
+- **Head tilt:** a head looks 1 px in any of 8 directions (n, ne, e, se, s, sw, w, nw) to follow movement, jumps, other animation and the targeting cursor. It's an offset of the head layer (and its hair, helmet and eyes) on the neck anchor, with no new art. `back` and `down` stay drawn poses for the bigger tilts.
+- **Flip, don't draw twice:** a sprite is drawn facing one side and mirrored when it moves past the neutral x. Handedness swaps with the flip ("handedness be damned").
+- **Dye anything, live:** every part, outfit and effect must recolor in Godot at runtime to *any* colour, not only to the named styles. A dye is a ramp built from one picked colour, keeping the tone steps of section 2, so the shading survives. Skills and items can recolor their effects the same way (e.g. the user's Ring of Blue Blazes turns fire effects blue).
+- **Generation weights:** the user wants rules measured to the pixel ("how long are arms for normal units? how busy is the palette? total pixel number of left leg in high rated leg sprites?"). Measured statistics from the user's own sprites, per tag, become the weights an algorithmic generator and the checker score against. See `docs/plans/sprite-metrics.md`, to build.
