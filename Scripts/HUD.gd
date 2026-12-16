@@ -481,8 +481,9 @@ func _process(delta: float) -> void:
 		l.text = str(randi_range(1, 20))
 	if pane.visible:
 		_auto_scroll(delta)
-	if _dirty:
+	if _dirty and (pace <= 0.0 or not busy or Time.get_ticks_msec() - _refreshed_at >= BUSY_REFRESH_MS):  # another side's turn: a refresh a beat, not one a unit
 		_dirty = false
+		_refreshed_at = Time.get_ticks_msec()
 		_refresh()
 	if hover != NOWHERE and pads.cell == NOWHERE and get_viewport().gui_get_hovered_control():
 		hover_cell(NOWHERE)  # the mouse went over a panel
@@ -1912,6 +1913,18 @@ func eyes() -> Unit:
 # the leader sees it. Others' sight reaches it only through skills that share what they make out
 # (Coordinate: Battle.read()). The observer itself, and with no one left to look, nothing.
 func view(u: Unit) -> Read:
+	if _views != null and _views.has(u):
+		return _views[u]
+	var r := _view(u)
+	if _views != null:
+		_views[u] = r
+	return r
+
+
+var _views: Variant = null  # unit -> its view(), while a _refresh() runs: each unit is read once a refresh, not once per readout (w67: 114 -> 45 ms a refresh with 46 units)
+
+
+func _view(u: Unit) -> Read:
 	var o := eyes()
 	if o == u:
 		o = observer()
@@ -2734,6 +2747,13 @@ func _move(u: Unit, c: Vector2i) -> void:
 	_hand_over(u)
 
 
+const BUSY_REFRESH_MS := 250  # while units act on their own (busy), the HUD refreshes at most this often (w67: a squad acting a frame each refreshed every frame)
+var _refreshed_at := 0  # msec of the last _refresh()
+const FRAME_WORK_MS := 8.0  # AI turns run back to back in one frame until they take this long, then the rest wait for the next (_act_alone)
+var _frame_from := 0  # usec the first AI turn of the current frame began
+var _frame_no := -1  # ...and that frame (Engine.get_process_frames())
+
+
 # Units acting on their own (AI), one at a time so it can be followed; then f's turn ends.
 func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 	units = Command.cognizant_first(AI.in_groups(units))  # kin back to back (a group acts in quick sequence), the Disturbed last
@@ -2775,10 +2795,17 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			framed = true
 			beat_framed.emit(u)  # the first to act: the view goes there once
 			beat_hold = not _beat.is_empty()
+		if Engine.get_process_frames() != _frame_no:
+			_frame_no = Engine.get_process_frames()
+			_frame_from = Time.get_ticks_usec()
 		var log := AI.act(battle, u)
 		showed = not log.is_empty() or _signs > signs
 		any = any or showed
 		_mark()
+		if pace > 0.0 and Time.get_ticks_usec() - _frame_from > FRAME_WORK_MS * 1000.0:  # this frame's turns already fill it: the next one waits a frame (w67: a squad in one frame hitched 270 ms)
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 		if pace > 0.0 and _signs > signs:  # an interesting turn: what it showed gets a moment
 			await _wait(t.sign_hold * mini(_signs - signs, t.sign_holds))
 			if not is_inside_tree():
@@ -3429,6 +3456,12 @@ func _mark() -> void:
 
 
 func _refresh() -> void:
+	_views = {}
+	_refresh_all()
+	_views = null
+
+
+func _refresh_all() -> void:
 	_find_reach()
 	_suggest()
 	_show_units()

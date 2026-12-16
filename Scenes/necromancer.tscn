@@ -7,7 +7,10 @@
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
 [ext_resource type="Resource" path="res://Skills/skeleton.tres" id="6_skeleton"]
 [ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
-[ext_resource type="Resource" path="res://Skills/strike.tres" id="8_strike"]
+[ext_resource type="Resource" path="res://Skills/mana.tres" id="8_mana"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="9_strike"]
+[ext_resource type="Script" path="res://Scripts/Reserve.gd" id="r_reserve"]
+[ext_resource type="Resource" path="res://Reserves/mana.tres" id="r_mana"]
 
 [sub_resource type="Resource" id="Bio_necromancer"]
 script = ExtResource("5_bio")
@@ -22,9 +25,14 @@ script = ExtResource("7_slot")
 skill = ExtResource("6_skeleton")
 rank = 3
 
+[sub_resource type="Resource" id="Slot_mana"]
+script = ExtResource("7_slot")
+skill = ExtResource("8_mana")
+rank = 1
+
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("7_slot")
-skill = ExtResource("8_strike")
+skill = ExtResource("9_strike")
 rank = 1
 
 [node name="Necromancer" instance=ExtResource("1_unit")]
@@ -33,4 +41,5 @@ role = ExtResource("3_mage")
 level = 8
 look = ExtResource("4_necromancer")
 bio = SubResource("Bio_necromancer")
-learned = Array[ExtResource("7_slot")]([SubResource("Slot_skeleton"), SubResource("Slot_strike")])
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_skeleton"), SubResource("Slot_mana"), SubResource("Slot_strike")])
+reserves = Dictionary[ExtResource("r_reserve"), int]({ExtResource("r_mana"): 14})
