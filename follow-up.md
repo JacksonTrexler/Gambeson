@@ -1909,3 +1909,16 @@ Answer: (the user, 2026-12-17) "discard it for now."
 
 **F280. Is "great" approval of the UV walk proof? (the user, 2026-12-16).** It reads as approval of the latest samples (the UV walk on the hand-off page), with the fix "soften shoulders". If so, F277 (UV method) is approved too. Default: treated as approval for the proof and its shoulder fix only; style tables and the downed set wait for a plain yes on F277.
 Answer: (the user, 2026-12-17) "settled by 1" (F277 approved).
+
+**F281. The cast rework (review: `docs/plans/review-cast-composition.md`).** The review finds skills and effects half composed: behaviours, tags and signal hooks are good, but `Battle._cast` is 354 lines of skill-specific branches, 121 of 167 Effect stats serve one resource, and resolution and display share one call stack. Proposed stages, each with seeded results unchanged:
+- A, a cast becomes a pure plan of effect components plus a cheap apply step that the forecast shares (fixes the forecast's drift);
+- B, about 40 bespoke behaviours fold into about 9 parameterised components plus a "skill tweak" resource (the Ring of Blue Blazes becomes data);
+- C, rendering and the turn clock never wait on a cast.
+Approve the order A → C → B? Default: A then C, while B waits for F282.
+Answer: ____
+
+**F282. Skill.gd and Effect changes for stage B.** (1) A new `Skill.gd`/Item field, "skill tweak" (retag, rank bonus, effect tint, matched by tag), replacing per-item code (a new field, per CLAUDE.md). (2) Remove one-skill fields and Effect stats as they fold into components (59 of 118 Skill fields are used by two skills or fewer). Default: neither until you say.
+Answer: ____
+
+**F283. Turn clock during a slow cast.** Pause the clock while a cast resolves, or keep it running and only not charge the player for the slow frame? Default: don't charge for the slow frame, so the clock still runs.
+Answer: ____
