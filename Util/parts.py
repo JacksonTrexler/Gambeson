@@ -454,11 +454,18 @@ def shoulder_run(opaque):
     return best
 
 
-def check_shoulders(rep, who, opaque, tags):
+def check_shoulders(rep, who, opaque, tags, body=None):
+    """Section 11, as the user set it on 2026-12-17: the flat-shoulder limit is a cap for masculine and heavy bodies (tags with shoulder_cap;
+    a stout or large body is heavy by its bodies.json tags), an error there; any other body only gets a warning (soften: drop the arm joint
+    1 px and relax the angle). Never a requirement: a soft shoulder always passes."""
+    tags = list(tags or []) + table("bodies")["bodies"].get(body or "", {}).get("tags", [])
     w = rule_weight(tags, "soft_shoulders")
     n = shoulder_run(opaque)
     if w and n * w >= SHOULDER_FLAT:
-        rep.err(who, "the shoulder line runs flat for %d px (soft shoulders: step down at each end; tag it formal to exempt)" % n)
+        if tag_default(tags, "shoulder_cap"):
+            rep.err(who, "the shoulder line runs flat for %d px on a masculine or heavy body (soft shoulders: step down at each end; tag it formal to exempt)" % n)
+        else:
+            rep.warn(who, "the shoulder line runs flat for %d px (soften: drop the arm joint 1 px and relax the angle; an error only on masculine or heavy bodies)" % n)
 
 
 def nearest(c, tones, tol):
@@ -552,7 +559,7 @@ def check_part(png, rep, spec, bodies, wc, colours):
         if t not in table("sprite_tags")["tags"]:
             rep.err(who, "tag %s is not in sprite_tags.json" % t)
     if slot == "torso" and not side.get("pose"):
-        check_shoulders(rep, who, opaque, side.get("tags", []))
+        check_shoulders(rep, who, opaque, side.get("tags", []), body)
     if slot in ("weapon", "offhand"):
         cls = side.get("class")
         if cls not in wc["classes"]:

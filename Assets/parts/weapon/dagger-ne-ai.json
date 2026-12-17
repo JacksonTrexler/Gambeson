@@ -1,0 +1,17 @@
+{
+ "title": "dagger ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#6b6b6b",
+   "#7d7d7d"
+  ],
+  "leather": [
+   "#1f1808"
+  ]
+ },
+ "class": "dagger",
+ "pose": "ne"
+}

@@ -70,7 +70,9 @@ def parse_drawing(txt):
         if line.startswith("#") or not line.strip():
             continue
         if line == "rest" or line.startswith("frame "):
-            cur = {"name": line.split(" ", 1)[1] if " " in line else "rest", "rows": []}
+            words = line.split()
+            cur = {"name": words[1] if len(words) > 1 else "rest", "rows": [],
+                   "opts": dict(w.split("=", 1) for w in words[2:])}  # grip=N (both hands), grip_l=, grip_r=, weapon=over
             blocks.append(cur)
         else:
             cur["rows"].append(line)
@@ -134,7 +136,13 @@ def cmd_bake(a):
                 die("frame %s: %r is not in rest" % (fr["name"], ch))
             for (x, y), (u, v) in map_part(fpx, R[ch]).items():
                 img.putpixel((f * cell + origin[0] + x, origin[1] + y), (u, v, LETTERS[ch], 255))
-        out.append(dict(name=fr["name"], **anchors(L)))
+        an = anchors(L)
+        o = fr["opts"]
+        for h in ("l", "r"):
+            an["hand_" + h][2] = int(o.get("grip_" + h, o.get("grip", 0)))  # the held weapon's turn on this frame (22.5 degree steps)
+        if o.get("weapon"):
+            an["weapon"] = o["weapon"]
+        out.append(dict(name=fr["name"], **an))
     png = os.path.splitext(path(a.txt))[0] + ".png"
     img.save(png)
     stem = os.path.basename(png)[:-4]
@@ -508,7 +516,7 @@ def check(rep):
                 rep.err(who, "tag %s is not in sprite_tags.json" % t)
         for k, fr in enumerate(side["frames"]):
             opaque = [(x, y) for (x, y) in frame_px(img, k, cell, side["origin"])]
-            parts.check_shoulders(rep, "%s frame %d" % (who, k), opaque, side.get("tags", []))
+            parts.check_shoulders(rep, "%s frame %d" % (who, k), opaque, side.get("tags", []), side.get("body"))
             for a in ("neck", "hand_l", "hand_r", "foot_l", "foot_r"):
                 if a not in fr:
                     rep.err(who, "frame %d has no %s anchor" % (k, a))

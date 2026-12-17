@@ -1,17 +1,18 @@
 {
- "_note": "docs/sprite-components.md section 6. A weapon is drawn once at rest on `canvas` with its grip on `grip`; every other orientation is a flip or transpose about the grip, so a new weapon of a class rigs like the rest. hand: the arm that holds it (l or r, screen side). rest: the tip's compass name as drawn. attack: the animation set (attack.<this>). length: the band for the longest side of its drawing, in px (checked). drawn: orientations every weapon of the class draws besides its rest (a pose PNG <name>-<orient>-ai.png in its .tres poses), because no flip makes them: blade \"ne\", the 45-degree slash; nw, se and sw are its flips.",
+ "_note": "docs/sprite-components.md section 6. A weapon is drawn once at rest on `canvas` with its grip on `grip`; every other orientation is a flip or transpose about the grip, so a new weapon of a class rigs like the rest. hand: the arm that holds it (l or r, screen side). rest: the tip's compass name as drawn. attack: the animation set (attack.<this>). length: the band for the longest side of its drawing, in px (checked). drawn: orientations every weapon of the class draws besides its rest (a pose PNG <name>-<orient>-ai.png in its .tres poses), because no flip makes them: blade \"ne\", the 45-degree slash; nw, se and sw are its flips. style: the combat style (light or medium) a UV figure holding it fights in (anims.json uv.styles); attacks: its family's [light, heavy] attack, names in anims.json uv.attacks (knife stab/backstab, sword slash/cleave, axe swing/chop).",
  "ai": true,
  "canvas": [24, 24],
  "grip": [12, 12],
  "classes": {
-  "blade": {"hand": "r", "rest": "nne", "drawn": ["ne"], "attack": "blade", "length": [9, 14]},
-  "dagger": {"hand": "r", "rest": "nne", "drawn": ["ne"], "attack": "dagger", "length": [5, 8]},
-  "heavy": {"hand": "r", "rest": "nne", "attack": "heavy", "length": [9, 16]},
-  "polearm": {"hand": "r", "rest": "nne", "attack": "polearm", "length": [20, 30]},
-  "bow": {"hand": "l", "rest": "n", "attack": "bow", "length": [12, 16]},
-  "staff": {"hand": "r", "rest": "nne", "attack": "staff", "length": [18, 26]},
-  "tome": {"hand": "l", "rest": "nne", "attack": "tome", "length": [4, 8]},
-  "shield": {"hand": "l", "rest": "nne", "attack": "unarmed", "length": [4, 12]},
-  "unarmed": {"hand": "r", "rest": "nne", "attack": "unarmed", "length": [0, 0]}
+  "blade": {"hand": "r", "rest": "nne", "drawn": ["ne"], "attack": "blade", "length": [9, 14], "style": "medium", "attacks": ["slash", "cleave"]},
+  "dagger": {"hand": "r", "rest": "nne", "drawn": ["ne"], "attack": "dagger", "length": [5, 8], "style": "light", "attacks": ["stab", "backstab"]},
+  "heavy": {"hand": "r", "rest": "nne", "attack": "heavy", "length": [9, 16], "style": "medium", "attacks": ["slam", "smash"]},
+  "axe": {"hand": "r", "rest": "nne", "attack": "heavy", "length": [9, 16], "style": "medium", "attacks": ["swing", "chop"]},
+  "polearm": {"hand": "r", "rest": "nne", "attack": "polearm", "length": [20, 30], "style": "medium", "attacks": ["thrust", "lunge"]},
+  "bow": {"hand": "l", "rest": "n", "attack": "bow", "length": [12, 16], "style": "light", "attacks": ["loose", "loose"]},
+  "staff": {"hand": "r", "rest": "nne", "attack": "staff", "length": [18, 26], "style": "medium", "attacks": ["thrust", "slam"]},
+  "tome": {"hand": "l", "rest": "nne", "attack": "tome", "length": [4, 8], "style": "light", "attacks": ["brandish", "brandish"]},
+  "shield": {"hand": "l", "rest": "nne", "attack": "unarmed", "length": [4, 12], "style": "medium", "attacks": ["bash", "bash"]},
+  "unarmed": {"hand": "r", "rest": "nne", "attack": "unarmed", "length": [0, 0], "style": "light", "attacks": ["jab", "haymaker"]}
  }
 }
