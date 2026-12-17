@@ -20,6 +20,11 @@ extends Paperdoll
 		dye = v
 		emit_changed()
 
+@export var params := {}:  # body parameters over the figure spec's own (BodyParams, section 12): a per-unit override, the last layer
+	set(v):
+		params = v
+		emit_changed()
+
 static var _made := {}  # signature -> SpriteFrames: one composition per (figure, dye, body)
 static var composed := 0  # frames composed since start (the cache rule's test reads it)
 
@@ -30,13 +35,21 @@ func spec() -> Dictionary:
 	var r: Dictionary = fig.get("ramps", {}).duplicate()
 	r.merge(dye, true)
 	fig["ramps"] = r
+	var p: Dictionary = fig.get("params", {}).duplicate()
+	for k: String in params:
+		p[k] = params[k] if not p.has(k) or not BodyParams.spec_of(k).get("kind", "") in ["delta", "vec"] else _plus(p[k], params[k])
+	fig["params"] = p
 	return fig
+
+
+static func _plus(a: Variant, b: Variant) -> Variant:
+	return [int(a[0]) + int(b[0]), int(a[1]) + int(b[1])] if a is Array else int(a) + int(b)
 
 
 func signature() -> String:
 	var keys := dye.keys()
 	keys.sort()
-	return "%s|%s|%s" % [figure, body, ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
+	return "%s|%s|%s|%s" % [figure, body, JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
 
 
 # Its outfit is its textures: worn items' parts are a PrefabDoll's (DollLook.worn), so it stays as it is.
@@ -70,22 +83,44 @@ func frames() -> SpriteFrames:
 	var tex := {}  # a sub-frame (as text) -> its texture: animations repeating one share it
 	var f := SpriteFrames.new()
 	var all := UvDoll.tables(held_class())
+	var P := BodyParams.compose(body, fig.get("tags", []), fig.get("params", {}))
+	var idle: Variant = uv.get("animations", {}).get("idle", {}).get("frames", [])
 	for n: String in all:
 		var a: Dictionary = all[n]
 		if n != "default":
 			f.add_animation(n)
 		f.set_animation_speed(n, float(a.get("fps", 5.0)))
 		f.set_animation_loop(n, bool(a.get("loop", true)) and n != "default")
-		for sub: Dictionary in a["frames"]:
+		for raw: Dictionary in a["frames"]:
+			var sub := UvDoll.tuned(P, n, raw, a["frames"] == idle)
 			var key := JSON.stringify(sub, "", true)
 			if not tex.has(key):
-				var b := UvFigure.derived(bases.get(sub.get("base", "stand"), fig.get("base", "")), body)
+				var b := UvFigure.derived(bases.get(sub.get("base", "stand"), fig.get("base", "")), body, fig.get("tags", []), fig.get("params", {}))
 				tex[key] = ImageTexture.create_from_image(UvFigure.frame(fig, ctx, b, UvDoll.frame_index(b, sub.get("f", 0)), sub, "", PAD))
 				composed += 1
 			f.add_frame(n, tex[key])
 	f.set_meta(&"held", held_class())
 	_made[sig] = f
 	return f
+
+
+# A sub-frame with the figure's animation details (body parameters, section 12): grip.<animation> more weapon turns; idle.bob more head bob
+# on an idle frame that bobs; twitchy.amp scales the twitch's jitters by (1 + amp).
+static func tuned(P: Dictionary, anim: String, sub: Dictionary, is_idle := false) -> Dictionary:
+	var out := sub.duplicate()
+	var grip := BodyParams.num(P, "grip." + anim)
+	if grip != 0:
+		out["grip"] = int(out.get("grip", 0)) + grip
+	var bob := BodyParams.num(P, "idle.bob")
+	if is_idle and bob != 0 and out.get("head") is Array and int(out["head"][1]) != 0:
+		var dy := int(out["head"][1])
+		out["head"] = [int(out["head"][0]), dy + signi(dy) * bob]
+	var amp := BodyParams.num(P, "twitchy.amp")
+	if anim == "twitchy" and amp != 0:
+		for k: String in ["dx", "grip"]:
+			if out.has(k):
+				out[k] = int(out[k]) * (1 + amp)
+	return out
 
 
 # A sub-frame's base frame: an index, or a frame's name in the base's sidecar.

@@ -81,7 +81,7 @@ static func weapon(path: String, grip: int, chosen: Dictionary) -> Array:
 # `look` (n, ne, ... nw) turns every frame's head 1 px that way; empty keeps the figure's own.
 static func compose(fig: Dictionary, look_to := "") -> Array[Image]:
 	var ctx := prepare(fig)
-	var b := derived(fig["base"], &"")
+	var b := derived(fig["base"], StringName(fig.get("body", "medium")), fig.get("tags", []), fig.get("params", {}))
 	var out: Array[Image] = []
 	for f in (b[1]["frames"] as Array).size():
 		out.append(frame(fig, ctx, b, f, {}, look_to))
@@ -176,22 +176,24 @@ static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, 
 	put(img, cache[g][0], o + Vector2i(int(hand[0]), int(hand[1])))
 
 
-# ---- body types at run time (section 10: Util/uv.py derive, the same rows) ----
-static var _bases := {}  # "<base>|<body>" -> [Image, sidecar]: each derived once
+# ---- body types at run time (section 12: Util/uv.py derive_frame, the same pixels) ----
+static var _bases := {}  # "<base>|<the parameters it reads>" -> [Image, sidecar]: each derived once
+const GROUP := {"n": "neck", "t": "chest", "b": "waist", "s": "hips", "L": "arm_l", "h": "arm_l", "R": "arm_r", "H": "arm_r",
+		"l": "leg_l", "k": "leg_l", "f": "leg_l", "r": "leg_r", "K": "leg_r", "F": "leg_r"}
+const MERGE := ["leg_l", "leg_r", "neck", "hips", "waist", "chest", "arm_l", "arm_r"]  # later groups draw over earlier ones
 
 
-# A base on a body type: [Image, sidecar], the medium base's rows repeated or cut at each frame's seams (PartOps.seam, as parts.seam_px), and
-# its anchors above a seam moved with them; a wider torso (torso_w > 0) repeats the middle columns of the upper body. Empty body or medium:
-# the base as drawn. Cached: duplicates and every animation share one derivation.
-static func derived(base_path: String, body: StringName) -> Array:
-	var key := base_path + "|" + String(body)
+# A base on a figure's body parameters (BodyParams.compose of body, tags, override): [Image, sidecar]. As drawn when nothing the derivation
+# reads differs from medium. Cached by the parameters it reads: duplicates and every animation share one derivation.
+static func derived(base_path: String, body: StringName, tags: Array = [], override := {}) -> Array:
+	var side := json(res(base_path).get_basename() + ".json")
+	var R := BodyParams.relevant(BodyParams.compose(body, tags, override), String(side.get("anim", "")))
+	var key := base_path + "|" + JSON.stringify(R, "", true)
 	if _bases.has(key):
 		return _bases[key]
 	var img: Image = (load(res(base_path)) as Texture2D).get_image()
 	img.convert(Image.FORMAT_RGBA8)
-	var side := json(res(base_path).get_basename() + ".json")
-	var d: Dictionary = PartData.table("bodies").get("bodies", {}).get(String(body), {}).get("delta", {})
-	if body == &"" or body == &"medium" or d.is_empty():
+	if R.is_empty():
 		_bases[key] = [img, side]
 		return _bases[key]
 	var cell := int(side["cell"])
@@ -205,7 +207,7 @@ static func derived(base_path: String, body: StringName) -> Array:
 				var c := img.get_pixel(f * cell + x, y)
 				if c.a8 != 0:
 					px[Vector2i(x, y) - o] = c
-		var r := derive_frame(px, side["frames"][f], d)
+		var r := derive_frame(px, side["frames"][f], R, side.get("rest", []), String(side.get("anim", "")))
 		for k: Vector2i in r[0]:
 			var p: Vector2i = k + o
 			if p.x >= 0 and p.y >= 0 and p.x < cell and p.y < cell:
@@ -218,41 +220,209 @@ static func derived(base_path: String, body: StringName) -> Array:
 	return _bases[key]
 
 
-# Util/uv.py derive_frame: pixels relative to O, and the frame's anchors, on a body's delta.
-static func derive_frame(px: Dictionary, fr: Dictionary, d: Dictionary) -> Array:
+static func _letter(rest: Array, c: Color) -> String:
+	var u := c.r8
+	var v := c.g8
+	return (rest[v] as String)[u] if v < rest.size() and u < (rest[v] as String).length() else "."
+
+
+static func _widen(D: Dictionary, n: int) -> Array:
+	if n == 0 or D.is_empty():
+		return [D, 0, 0]
+	var lo := 999
+	var hi := -999
+	for k: Vector2i in D:
+		lo = mini(lo, k.x)
+		hi = maxi(hi, k.x)
+	var c := floori((lo + hi) / 2.0)
+	var wl := floori(n / 2.0)
+	D = PartOps.seam(D, "x", c, wl, -1)
+	return [PartOps.seam(D, "x", c + 1, n - wl, 1), wl, n - wl]
+
+
+static func _moved(D: Dictionary, d: Vector2i) -> Dictionary:
+	if d == Vector2i.ZERO:
+		return D
+	var out := {}
+	for k: Vector2i in D:
+		out[k + d] = D[k]
+	return out
+
+
+# Each row's outer pixel (side -1 leftmost, 1 rightmost) repeated outward n times, or cut (a row keeps one); feet: -1 every pixel, 0 not
+# the feet's, 1 only the feet's.
+static func _thicken(D: Dictionary, n: int, side: int, rest: Array, feet: int) -> Dictionary:
+	if n == 0:
+		return D
+	var pick := {}
+	var out := {}
+	for k: Vector2i in D:
+		var is_foot := _letter(rest, D[k]) in ["f", "F"]
+		if feet < 0 or (feet == 1) == is_foot:
+			pick[k] = D[k]
+		else:
+			out[k] = D[k]
+	var rows := {}
+	for k: Vector2i in pick:
+		if not rows.has(k.y):
+			rows[k.y] = []
+		rows[k.y].append(k.x)
+	var ys := rows.keys()
+	ys.sort()
+	for y: int in ys:
+		var xs: Array = rows[y]
+		xs.sort()
+		if side > 0:
+			xs.reverse()
+		var row := {}
+		for x: int in xs:
+			row[Vector2i(x, y)] = pick[Vector2i(x, y)]
+		if n > 0:
+			for i in range(1, n + 1):
+				row[Vector2i(int(xs[0]) + side * i, y)] = pick[Vector2i(int(xs[0]), y)]
+		else:
+			for j in mini(-n, xs.size() - 1):
+				row.erase(Vector2i(int(xs[j]), y))
+		out.merge(row, true)
+	return out
+
+
+static func _outer(D: Dictionary, y: int, side: int) -> Variant:
+	var best: Variant = null
+	for k: Vector2i in D:
+		if k.y == y and (best == null or (k.x > int(best) if side > 0 else k.x < int(best))):
+			best = k.x
+	return best
+
+
+# A limb sheared: each row moved n * sign at its bottom row, 0 at its top (Util/uv.py shear). [pixels, top, span] (for _sheared_at).
+static func _shear(D: Dictionary, n: int, sign: int) -> Array:
+	if n == 0 or sign == 0 or D.is_empty():
+		return [D, 0, 1]
+	var top := 999
+	var bot := -999
+	for k: Vector2i in D:
+		top = mini(top, k.y)
+		bot = maxi(bot, k.y)
+	var span := maxi(1, bot - top)
+	var out := {}
+	for k: Vector2i in D:
+		out[k + Vector2i(_sheared_at(k.y, n, sign, top, span), 0)] = D[k]
+	return [out, top, span]
+
+
+static func _sheared_at(y: int, n: int, sign: int, top: int, span: int) -> int:
+	if n == 0 or sign == 0:
+		return 0
+	var q := floori((absi(n) * maxi(0, y - top) * 2 + span) / float(2 * span))
+	return sign * (q if n > 0 else -q)
+
+
+# Util/uv.py derive_frame: pixels relative to O and the frame's anchors on composed parameters P (only what BodyParams.relevant keeps).
+static func derive_frame(px: Dictionary, fr: Dictionary, P: Dictionary, rest: Array, anim := "") -> Array:
+	var g := func(k: String) -> int: return BodyParams.num(P, k)
+	var an := {}
+	for k: String in fr:
+		if k != "name" and k != "seams" and fr[k] is Array:
+			an[k] = [int(fr[k][0]), int(fr[k][1])] + (fr[k] as Array).slice(2)
 	var leg := int(fr["seams"]["leg"])
 	var torso := int(fr["seams"]["torso"])
-	var lh := int(d.get("leg_h", 0))
-	var th := int(d.get("torso_h", 0))
-	var tw := maxi(0, int(d.get("torso_w", 0)))
-	var wl := floori(tw / 2.0)
-	px = PartOps.seam(px, "y", leg, lh, -1)
-	px = PartOps.seam(px, "y", torso - lh, th, -1)
-	var hips := leg - lh - 1 if lh >= 0 else leg  # the upper body's lowest row now (cut rows take the old seam row with them)
-	if tw > 0:  # the upper body (above the legs) wider: middle columns repeated, wl to the left and the rest to the right
-		var up := {}
-		var low := {}
-		for k: Vector2i in px:
-			(up if k.y <= hips else low)[k] = px[k]
-		up = PartOps.seam(PartOps.seam(up, "x", -1, wl, -1), "x", 0, tw - wl, 1)
-		low.merge(up, true)
-		px = low
-	var nf := {}
-	for k: String in fr:
-		var v: Variant = fr[k]
-		if k == "name" or k == "seams" or not v is Array:
-			nf[k] = v
-			continue
-		var a: Array = (v as Array).duplicate()
-		if int(a[1]) <= leg:
-			a[1] = int(a[1]) - lh
-		if int(a[1]) <= torso - lh:
-			a[1] = int(a[1]) - th
-		if tw > 0 and int(a[1]) <= hips and k.begins_with("hand"):
-			a[0] = int(a[0]) - wl if int(a[0]) < 0 else int(a[0]) + tw - wl
-		nf[k] = a
-	nf["seams"] = {"leg": leg, "torso": torso - lh}
-	return [px, nf]
+	var ll: int = g.call("leg_lower_h")
+	var lu: int = g.call("leg_upper_h")
+	var shift := 0
+	for sn: Array in [[leg + 2, ll], [leg, lu], [torso, g.call("chest_h")], [int(fr["neck"][1]), g.call("neck_h")]]:
+		var at: int = sn[0] - shift
+		var n: int = sn[1]
+		if n != 0:
+			px = PartOps.seam(px, "y", at, n, -1)
+			for a: Array in an.values():
+				if int(a[1]) <= at:
+					a[1] = int(a[1]) - n
+		shift += n
+	var G := {}
+	for m: String in MERGE:
+		G[m] = {}
+	for k: Vector2i in px:
+		G[GROUP.get(_letter(rest, px[k]), "chest")][k] = px[k]
+	var bp := PartData.table("body_params")
+	for side: String in ["l", "r"]:
+		var A: Dictionary = G["arm_" + side]
+		var hand: Variant = an.get("hand_" + side)
+		if not A.is_empty():
+			var top := 999
+			for k: Vector2i in A:
+				top = mini(top, k.y)
+			for sn: Array in [[top + 4, g.call("arm_lower_h")], [top + 1, g.call("arm_upper_h")]]:
+				if sn[1] != 0:
+					A = PartOps.seam(A, "y", sn[0], sn[1], 1)
+					if hand != null and int(hand[1]) > int(sn[0]):
+						hand[1] = int(hand[1]) + int(sn[1])
+		G["arm_" + side] = A
+	var w: Array = _widen(G["chest"], g.call("chest_w"))
+	G["chest"] = w[0]
+	G["waist"] = _widen(G["waist"], g.call("waist_w"))[0]
+	var h: Array = _widen(G["hips"], g.call("hips_w"))
+	G["hips"] = h[0]
+	var sw: int = g.call("shoulder_w")
+	var drop: int = g.call("shoulder_drop")
+	for e: Array in [["l", -(int(w[1]) + floori(sw / 2.0)), -int(h[1])], ["r", int(w[2]) + sw - floori(sw / 2.0), int(h[2])]]:
+		G["arm_" + e[0]] = _moved(G["arm_" + e[0]], Vector2i(e[1], drop))
+		G["leg_" + e[0]] = _moved(G["leg_" + e[0]], Vector2i(e[2], 0))
+		if an.has("hand_" + e[0]):
+			an["hand_" + e[0]][0] = int(an["hand_" + e[0]][0]) + int(e[1])
+			an["hand_" + e[0]][1] = int(an["hand_" + e[0]][1]) + drop
+		if an.has("foot_" + e[0]):
+			an["foot_" + e[0]][0] = int(an["foot_" + e[0]][0]) + int(e[2])
+	var cut: int = g.call("shoulder_slope")
+	if cut > 0 and not (G["chest"] as Dictionary).is_empty():
+		var y0 := 999
+		for k: Vector2i in G["chest"]:
+			y0 = mini(y0, k.y)
+		var xs := []
+		for k: Vector2i in G["chest"]:
+			if k.y == y0:
+				xs.append(k.x)
+		xs.sort()
+		cut = mini(cut, maxi(0, floori((xs.size() - 2) / 2.0)))
+		for i in cut:
+			(G["chest"] as Dictionary).erase(Vector2i(int(xs[i]), y0))
+			(G["chest"] as Dictionary).erase(Vector2i(int(xs[xs.size() - 1 - i]), y0))
+	for e: Array in [["l", -1], ["r", 1]]:
+		var sd: String = e[0]
+		var s: int = e[1]
+		var hand: Variant = an.get("hand_" + sd)
+		var foot: Variant = an.get("foot_" + sd)
+		var A: Dictionary = G["arm_" + sd]
+		var before: Variant = _outer(A, int(hand[1]), s) if hand != null else null
+		A = _thicken(A, g.call("limb_w"), s, rest, -1)
+		if before != null:
+			hand[0] = int(hand[0]) + int(_outer(A, int(hand[1]), s)) - int(before)
+		var L := _thicken(G["leg_" + sd], g.call("limb_w"), s, rest, 0)
+		L = _thicken(L, g.call("feet_w"), s, rest, 1)
+		if hand != null:
+			var sg := signi(int(fr["hand_" + sd][0]) - int(bp["rest_hands"]["hand_" + sd]))
+			var r := _shear(A, g.call(anim + ".arm_turn"), sg)
+			A = r[0]
+			hand[0] = int(hand[0]) + _sheared_at(int(hand[1]), g.call(anim + ".arm_turn"), sg, r[1], r[2])
+		if foot != null:
+			var sg := signi(int(fr["foot_" + sd][0]) - int(bp["rest_feet"]["foot_" + sd]))
+			var r := _shear(L, g.call(anim + ".stride"), sg)
+			L = r[0]
+			foot[0] = int(foot[0]) + _sheared_at(int(foot[1]), g.call(anim + ".stride"), sg, r[1], r[2])
+		G["arm_" + sd] = A
+		G["leg_" + sd] = L
+	var out := {}
+	for m: String in MERGE:
+		out.merge(G[m], true)
+	for k: String in an:
+		var off := PartData.v2(P.get("anchor." + k, [0, 0]))
+		an[k][0] = int(an[k][0]) + off.x
+		an[k][1] = int(an[k][1]) + off.y
+	var nf := fr.duplicate()
+	for k: String in an:
+		nf[k] = an[k]
+	nf["seams"] = {"leg": leg - ll, "torso": torso - ll - lu}
+	return [out, nf]
 
 
 # The frames side by side (Util/uv.py compose writes the same strip).

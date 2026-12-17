@@ -463,18 +463,22 @@ def shoulder_run(opaque):
     return best
 
 
-def check_shoulders(rep, who, opaque, tags, body=None):
-    """Section 11, as the user set it on 2026-12-17: the flat-shoulder limit is a cap for masculine and heavy bodies (tags with shoulder_cap;
-    a stout or large body is heavy by its bodies.json tags), an error there; any other body only gets a warning (soften: drop the arm joint
-    1 px and relax the angle). Never a requirement: a soft shoulder always passes."""
+def check_shoulders(rep, who, opaque, tags, body=None, override=None):
+    """Section 11 as the user set it (2026-12-16/17), read from the body parameters (section 12; Util/body.py compose of the body, its tags
+    and an override): a flat shoulder run of limit.shoulder_flat_cap px or more (times the rule's tag weight) is an error; with no cap (null)
+    limit.shoulder_flat_warn only warns. masculine and heavy (stout, large) set the cap. A cap, never a requirement: a soft shoulder passes."""
+    import body as bodyp
+    P = bodyp.compose(body or "medium", tags, override)
     tags = list(tags or []) + table("bodies")["bodies"].get(body or "", {}).get("tags", [])
     w = rule_weight(tags, "soft_shoulders")
     n = shoulder_run(opaque)
-    if w and n * w >= SHOULDER_FLAT:
-        if tag_default(tags, "shoulder_cap"):
-            rep.err(who, "the shoulder line runs flat for %d px on a masculine or heavy body (soft shoulders: step down at each end; tag it formal to exempt)" % n)
-        else:
-            rep.warn(who, "the shoulder line runs flat for %d px (soften: drop the arm joint 1 px and relax the angle; an error only on masculine or heavy bodies)" % n)
+    cap, soft = P.get("limit.shoulder_flat_cap"), P.get("limit.shoulder_flat_warn")
+    if not w:
+        return
+    if cap is not None and n * w >= cap:
+        rep.err(who, "shoulder flat run = %d px (x%.3g weight), limit.shoulder_flat_cap = %d: soften (body.py set <layer> shoulder_slope 1) or tag it formal" % (n, w, cap))
+    elif cap is None and soft is not None and n * w >= soft:
+        rep.warn(who, "shoulder flat run = %d px (x%.3g weight), limit.shoulder_flat_warn = %d (no cap on this body: a warning; soften: shoulder_drop / shoulder_slope)" % (n, w, soft))
 
 
 def nearest(c, tones, tol):
@@ -564,11 +568,17 @@ def check_part(png, rep, spec, bodies, wc, colours):
         want_px = {(x, y + k) for x, y in eyes["at"] for k in range(eyes["h"])}
         if set(dark) != want_px:
             rep.err(who, "eyes at %s, want %s (%d tall)" % (sorted(dark), sorted(want_px), eyes["h"]))
+        import body as bodyp
+        gap = bodyp.compose(body, side.get("tags", [])).get("limit.eye_gap")
+        cols = sorted({x for x, _ in dark})
+        starts = [c for i, c in enumerate(cols) if i == 0 or cols[i - 1] != c - 1]  # each eye's left column
+        if gap is not None and len(starts) == 2 and starts[1] - starts[0] != gap:
+            rep.err(who, "eye gap = %d px (eyes at x %d and %d), limit.eye_gap = %d" % (starts[1] - starts[0], starts[0], starts[1], gap))
     for t in side.get("tags", []):
         if t not in table("sprite_tags")["tags"]:
             rep.err(who, "tag %s is not in sprite_tags.json" % t)
     if slot == "torso" and not side.get("pose"):
-        check_shoulders(rep, who, opaque, side.get("tags", []), body)
+        check_shoulders(rep, who, opaque, side.get("tags", []), body, side.get("params"))
     if slot in ("weapon", "offhand"):
         cls = side.get("class")
         if cls not in wc["classes"]:

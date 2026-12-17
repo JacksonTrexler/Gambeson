@@ -651,7 +651,7 @@ def check(rep):
                 rep.err(who, "tag %s is not in sprite_tags.json" % t)
         for k, fr in enumerate(side["frames"]):
             opaque = [(x, y) for (x, y) in frame_px(img, k, cell, side["origin"])]
-            parts.check_shoulders(rep, "%s frame %d" % (who, k), opaque, side.get("tags", []), side.get("body"))
+            parts.check_shoulders(rep, "%s frame %d" % (who, k), opaque, side.get("tags", []), side.get("body"), side.get("params"))
             for a in ("neck", "hand_l", "hand_r", "foot_l", "foot_r"):
                 if a not in fr:
                     rep.err(who, "frame %d has no %s anchor" % (k, a))

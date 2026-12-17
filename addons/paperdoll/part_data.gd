@@ -19,6 +19,7 @@ static func table(name: String) -> Dictionary:
 
 static func reload() -> void:
 	_t.clear()
+	BodyParams._made.clear()
 
 
 static func v2(a: Variant) -> Vector2i:
@@ -43,9 +44,10 @@ static func rig(body: StringName) -> Dictionary:
 	return out
 
 
-# A body type's seam deltas from medium: torso_w, torso_h, leg_h, arm_h, limb_w (rows and columns added or removed at a part's seams).
+# A body type's seam deltas from medium: torso_w, torso_h, leg_h, arm_h, limb_w (rows and columns added or removed at a part's seams),
+# projected from its body parameters (BodyParams.delta, section 12).
 static func delta(body: StringName) -> Dictionary:
-	return table("bodies").get("bodies", {}).get(String(body), {}).get("delta", {})
+	return BodyParams.delta(body)
 
 
 # Where a slot's drawing repeats or drops lines to take another body (canvas coordinates of the medium part): {h, w, wl, wr}; a part's sidecar

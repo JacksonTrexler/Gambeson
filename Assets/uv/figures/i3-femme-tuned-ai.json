@@ -1,0 +1,29 @@
+{
+ "title": "i femme Journeyer, tuned ??",
+ "ai": true,
+ "base": "Assets/uv/walk-medium-ai.png",
+ "textures": [
+  "Assets/uv/outfit/journeyer-ai.png"
+ ],
+ "head": "Assets/parts-sample/journeyer-head-medium-ai.png",
+ "eyes": "open",
+ "hair": "Assets/parts-sample/journeyer-hair-medium-ai.png",
+ "tags": [
+  "femme"
+ ],
+ "params": {
+  "walk.arm_turn": 1,
+  "walk.stride": 1,
+  "leg_lower_h": 1,
+  "arm_upper_h": 1,
+  "neck_h": 1,
+  "shoulder_w": 1,
+  "waist_w": -1,
+  "hips_w": 1,
+  "feet_w": 1,
+  "anchor.hand_r": [
+   1,
+   0
+  ]
+ }
+}
