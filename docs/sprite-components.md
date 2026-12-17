@@ -237,3 +237,29 @@ The body moves by hand-drawn frames whose pixels are **texture coordinates**, no
 - **Flip, don't draw twice:** a sprite is drawn facing one side and mirrored when it moves past the neutral x. Handedness swaps with the flip ("handedness be damned").
 - **Dye anything, live:** every part, outfit and effect must recolor in Godot at runtime to *any* colour, not only to the named styles. A dye is a ramp built from one picked colour, keeping the tone steps of section 2, so the shading survives. Skills and items can recolor their effects the same way (e.g. the user's Ring of Blue Blazes turns fire effects blue).
 - **Generation weights:** the user wants rules measured to the pixel ("how long are arms for normal units? how busy is the palette? total pixel number of left leg in high rated leg sprites?"). Measured statistics from the user's own sprites, per tag, become the weights an algorithmic generator and the checker score against. See `docs/plans/sprite-metrics.md`, to build.
+
+## 12. Body parameters (w71; the user, 2026-12-17: "parametize different aspects of sprite dimensions / modifiers for types sizes etc")
+
+Every proportion, anchor offset, animation detail and checker limit is a **named parameter**. Nothing is a constant in code.
+- **Registry:** `Assets/parts/body_params.json`. Each parameter has a region, a kind (delta, vec, choice, limit), a base and a doc line. There are 36, including a `grip.*` family.
+  - **Shape:** head, neck_h, shoulder_w, shoulder_drop, shoulder_slope, chest_w and chest_h, waist_w, hips_w, arm_upper_h, arm_lower_h, leg_upper_h, leg_lower_h, limb_w, feet_w.
+  - **Anchors:** `anchor.*` offsets.
+  - **Animation:** `walk.arm_turn`, `walk.stride`, `idle.bob`, `twitchy.amp`, `grip.<anim>`.
+  - **Limits:** `limit.shoulder_flat_cap`, `limit.shoulder_flat_warn`, `limit.eye_gap`, `limit.figure_h`.
+- **Layers, in order:**
+  1. the body type (`bodies.json` `bodies.<b>.params`);
+  2. sprite tags, inherited (`sprite_tags.json` `params`: `masculine` and `heavy` carry the 4 px flat-shoulder cap; `neutral` and `femme` carry shoulder_drop 1 and shoulder_slope 1);
+  3. a per-figure or `UvDoll.params` override.
+  Deltas add up; for a choice or a limit, the last layer wins. The flat-shoulder cap is an upper limit, never a requirement (the user, 12-17).
+- **Derive** (`Util/uv.py`, Godot `BodyParams` and `UvFigure.derive_frame`, pixel-equal):
+  - Each pixel's part comes from its texel.
+  - Row seams set lengths (neck, chest, upper and lower legs, upper and lower arms); column seams set widths (chest, waist, hips; shoulders move the arms).
+  - Shears give arm swing and stride. Anchors ride their seams, and anchor offsets apply last.
+  - Retouched bases are left as drawn. The cache key is the parameters a base reads.
+  - Arms lengthen by vertical seams, so an arm held out sideways gets thicker, not longer.
+- **The prefab path** keeps its five-key delta as a projection of the parameters (`body.delta()` / `BodyParams.delta()`).
+- **Checker:** limits are read from the parameters, and a failure names them, e.g. "shoulder flat run = 4 px, limit.shoulder_flat_cap = 4".
+- **Corrections in plain words:**
+  - `Util/body.py` (`show`, `set`, `words`, `sheet`, `check`) and the vocabulary `Assets/parts/body_words.json` map region words and direction words to parameters.
+  - The `body-tweak` skill turns a sentence ("neutral waist is too wide") into `body.py set` calls, then redraws `docs/sprite-ref/bodies-params.png` and runs the checks.
+- **The table of values per layer** is in `docs/plans/w71-body-params.md`.
