@@ -62,7 +62,7 @@ func _gists(skills: Array[Skill]) -> void:
 		if said.strip_edges() == "" or digit.search(said):
 			print("Skills/%s.tres: its gist must say something, without digits: \"%s\"" % [_id(s), said])
 		elif q == &"weak":
-			print("lint: %s gist is weak (no phrase, or the fallback verb): %s" % [_id(s), said])
+			print("lint: %s gist is weak (a stat echoed by name: no noun or phrase in Tuning/words.tres): %s" % [_id(s), said])
 	print("gist: %d computed, %d fixed, %d weak of %d skills" % [n[&"computed"], n[&"fixed"], n[&"weak"], skills.size()])
 
 
