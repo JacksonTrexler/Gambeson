@@ -1922,3 +1922,11 @@ Answer: ____
 
 **F283. Turn clock during a slow cast.** Pause the clock while a cast resolves, or keep it running and only not charge the player for the slow frame? Default: don't charge for the slow frame, so the clock still runs.
 Answer: ____
+
+**F284. Who sees a skill's numbers (the user, 2026-12-17: "high int to understand them, high wis to perceive them as applied by others, high cha to communicate them, and/or specialized training").** The summary line is shown to everyone. The host reading for the numbers and minutiae:
+- your own skills: your int;
+- an ally's: your int and the ally's cha (they explain it);
+- a foe's: your int and your wis (you watch it);
+- training (Tactician and Strategist skills, an `information` uplift) stands in for a missing stat.
+Or should one stat alone be enough for each case (own: int; ally: cha; foe: wis)? Default: the host reading.
+Answer: ____
