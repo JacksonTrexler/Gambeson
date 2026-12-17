@@ -113,10 +113,10 @@ func set_state(i: int, s: Skill, r: int, is_armed: bool, is_on: bool, can_use: b
 		tooltip_text = "[%s] Empty - drag a skill here from the spellbook (%s)" % [_key(), Pad.key(&"spellbook")]
 	elif sense == 0:
 		tooltip_text = "%s Something it can do; your side can't make out what" % key
-	elif sense == 1:
-		tooltip_text = "%s %s\nYour side can't make out more of it" % [key, s.name]
-	else:
-		tooltip_text = "%s %s %s%s\n%s" % [key, s.linked_title(), Skill.roman(r), "  " + mods if mods else "", s.markup(r, true, holder)]  # its modifiers, as symbols (Modifiers.label())
+	elif sense == 1:  # its name and its gist: everyone gets the gist (Gist)
+		tooltip_text = "%s %s\n%s" % [key, s.name, Gist.of(s, r, holder)]
+	else:  # the numbers under its gist as the viewer makes them out (Skill.tip(), Perception.details())
+		tooltip_text = "%s %s %s%s\n%s" % [key, s.linked_title(), Skill.roman(r), "  " + mods if mods else "", s.tip(r, holder, Glossary.viewer if is_instance_valid(Glossary.viewer) else null)]  # its modifiers, as symbols (Modifiers.label())
 	queue_redraw()
 
 

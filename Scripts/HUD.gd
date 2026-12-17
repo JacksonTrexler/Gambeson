@@ -4769,7 +4769,7 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 			continue
 		var a: Unit.Applied = u.timed[e]
 		var key: Variant = a.skill if a.skill else e.label()
-		var line := e.describe(a.rank) + _time_left(a)
+		var line := status_line(u, e, a)
 		if key in at:
 			out[at[key]][2] += "\n" + line
 			continue
@@ -4780,6 +4780,14 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 				(a.skill.name + "\n" if a.skill else "") + line + ("\nRolled %d" % a.roll if known_roll else ""),
 				corner])
 	return out
+
+
+# One status on u, as the viewer makes it out (Perception.details(): the one gate): its numbers and time left, else its
+# label and what it does in words ("Poison: taking damage over time"), the gist's phrase for it (Gist.effect()).
+func status_line(u: Unit, e: Effect, a: Unit.Applied) -> String:
+	if Perception.details(Glossary.viewer if is_instance_valid(Glossary.viewer) else null, u):
+		return e.describe(a.rank) + _time_left(a)
+	return "%s: %s" % [e.label(), Glossary.plain(Gist.effect(e, a.rank))]
 
 
 # A condition's two letters on its chip, with the ?? a name made up by an AI still wears ("Ja ??").

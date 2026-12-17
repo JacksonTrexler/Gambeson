@@ -1472,6 +1472,7 @@ func test_self_evaluation_ui() -> void:
 	var clever: Skill = load("res://Skills/clever_disguise.tres")
 	v(1).learned.append(slot(clever)); v(1).sync_bar()
 	v(1).hotbar[1] = clever
+	v(1).intelligence = 16  # its own numbers: Perception.details()
 	stage(lancin, {v(1): Vector2i(1, 1), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
 	h.select(v(1))
