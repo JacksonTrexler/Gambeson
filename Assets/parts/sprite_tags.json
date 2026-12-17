@@ -1,5 +1,5 @@
 {
- "_note": "docs/sprite-components.md section 11: sprite tags, composable and inherited like Gambeson's skill tags (Scripts/Tags.gd PARENT). A sprite's tags plus every parent's pick the rules that apply: a rule's weight is the product of each tag's weight for it (its own key, else \"*\", else 1), so 0 exempts and above 1 is stricter (Util/parts.py sprite_tags, rule_weight; PartData.tag_closure in Godot). Other keys are defaults a tag gives a figure (eyes). Sidecars and figure specs carry \"tags\": [...]. shoulder_cap (masculine, heavy; a stout or large body counts as heavy: bodies.json tags): the flat-shoulder limit (Util/parts.py SHOULDER_FLAT) is an error for these, a cap and never a requirement; on any other body it only warns, and the arm joint drops 1 px with a relaxed angle (the user, 2026-12-17).",
+ "_note": "docs/sprite-components.md section 11: sprite tags, composable and inherited like Gambeson's skill tags (Scripts/Tags.gd PARENT). A sprite's tags plus every parent's pick the rules that apply: a rule's weight is the product of each tag's weight for it (its own key, else \"*\", else 1), so 0 exempts and above 1 is stricter (Util/parts.py sprite_tags, rule_weight; PartData.tag_closure in Godot). Other keys are defaults a tag gives a figure (eyes). Sidecars and figure specs carry \"tags\": [...]. params: body parameters a tag adds (Assets/parts/body_params.json): presentation is a tag (masculine, neutral, femme); masculine and heavy (a stout or large body: bodies.json tags) cap the flat shoulder run (limit.shoulder_flat_cap 4: an error, never a requirement); other bodies only warn. neutral and femme drop the arm joint 1 px and slope the shoulder (the user, 2026-12-16 18:59).",
  "ai": true,
  "tags": {
   "formal": {
@@ -28,11 +28,29 @@
   },
   "masculine": {
    "title": "masculine",
-   "shoulder_cap": true
+   "params": {
+    "limit.shoulder_flat_cap": 4
+   }
   },
   "heavy": {
    "title": "heavy",
-   "shoulder_cap": true
+   "params": {
+    "limit.shoulder_flat_cap": 4
+   }
+  },
+  "neutral": {
+   "title": "neutral",
+   "params": {
+    "shoulder_drop": 1,
+    "shoulder_slope": 1
+   }
+  },
+  "femme": {
+   "title": "femme",
+   "params": {
+    "shoulder_drop": 1,
+    "shoulder_slope": 1
+   }
   }
  }
 }

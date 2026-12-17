@@ -104,8 +104,11 @@ def cmd_rig(a):
         r["foot_l"] = [r["hip_l"][0] - 3, -2]  # where the boots' canvas starts: the bottom three rows of the leg
         r["foot_r"] = [r["hip_r"][0] - 2, -2]
         small = d["head"] == "small"
-        bodies[b] = {"cell": ps.CELL[b], "delta": d, "rig": r,
+        was = table("bodies", False).get("bodies", {}).get(b, {})  # its parameters and tags are data (Util/body.py set), kept as they are
+        bodies[b] = {"cell": ps.CELL[b], "params": was.get("params", {}), "rig": r,
                      "eyes": {"at": [[2, 4], [5, 4]] if small else [[2, 5], [5, 5]], "h": 1 if small else 2}}
+        if was.get("tags"):
+            bodies[b]["tags"] = was["tags"]
     slots = {  # canvas (medium) and where its top-left lies: a rig point plus an offset
         "back": {"size": [16, 16], "attach": "neck", "offset": [-8, -4]},
         "head": {"size": [8, 8], "attach": "neck", "offset": [-4, -8]},
@@ -203,9 +206,15 @@ def hand_of(img):
     return [int(sum(xs) / len(xs) + 0.5), y]
 
 
+def body_delta(body):
+    """A body's seam deltas for prefab parts, projected from its parameters (Util/body.py delta)."""
+    import body as bodyp
+    return bodyp.delta(body)
+
+
 def expected_size(slot, body, bodies):
     s = bodies["slots"][slot]["size"]
-    d = bodies["bodies"][body]["delta"]
+    d = body_delta(body)
     w, h = s
     if slot == "torso":
         w, h = w + d["torso_w"], h + d["torso_h"]
@@ -745,7 +754,7 @@ def check_derivation(png, side, rep, bodies):
         return rep.warn(who, "no medium sibling to derive from (name it -%s- as the medium part is)" % body)
     mside = load_sidecar(base)
     size = expected_size(slot, body, bodies)
-    want, lost = derive_img(Image.open(base).convert("RGBA"), slot, bodies["bodies"][body]["delta"], seams_for(slot, mside, bodies), size)
+    want, lost = derive_img(Image.open(base).convert("RGBA"), slot, body_delta(body), seams_for(slot, mside, bodies), size)
     got = Image.open(png).convert("RGBA")
     if got.size != tuple(size):
         return  # the canvas check says so
@@ -768,7 +777,7 @@ def cmd_derive(a):
             if a.dir:
                 out = os.path.join(a.dir if os.path.isabs(a.dir) else os.path.join(ROOT, a.dir), os.path.basename(out))
             size = expected_size(slot, body, bodies)
-            d = bodies["bodies"][body]["delta"]
+            d = body_delta(body)
             img, lost = derive_img(Image.open(png).convert("RGBA"), slot, d, seams_for(slot, side, bodies), size)
             if lost:
                 die("%s on %s: %d pixels fall off the canvas" % (p, body, lost))

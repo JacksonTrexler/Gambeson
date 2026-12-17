@@ -22,6 +22,26 @@
   "5": "gloves"
  },
  "fps": 6,
+ "rest": [
+  "......nnnn......",
+  "...LLttttttRR...",
+  "...LLttttttRR...",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..hh.tttttt.HH..",
+  "..hh.bbbbbb.HH..",
+  "....ssssssss....",
+  "....ssssssss....",
+  "....lll..rrr....",
+  "....lll..rrr....",
+  "...lll....rrr...",
+  "...lll....rrr...",
+  "...fff....FFF...",
+  "..ffff....FFFF..",
+  "....kkk..KKK...."
+ ],
  "frames": [
   {
    "name": "contact-l",

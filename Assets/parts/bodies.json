@@ -4,13 +4,18 @@
  "bodies": {
   "small": {
    "cell": 32,
-   "delta": {
-    "torso_w": -2,
-    "torso_h": -4,
-    "leg_h": -2,
-    "arm_h": -2,
-    "limb_w": 0,
-    "head": "small"
+   "params": {
+    "head": "small",
+    "chest_w": -2,
+    "waist_w": -2,
+    "hips_w": -2,
+    "chest_h": -4,
+    "leg_upper_h": -2,
+    "arm_lower_h": 2,
+    "limit.figure_h": [
+     14,
+     18
+    ]
    },
    "rig": {
     "hip_l": [
@@ -62,14 +67,7 @@
   },
   "medium": {
    "cell": 32,
-   "delta": {
-    "torso_w": 0,
-    "torso_h": 0,
-    "leg_h": 0,
-    "arm_h": 0,
-    "limb_w": 0,
-    "head": "std"
-   },
+   "params": {},
    "rig": {
     "hip_l": [
      -4,
@@ -120,13 +118,17 @@
   },
   "stout": {
    "cell": 32,
-   "delta": {
-    "torso_w": 3,
-    "torso_h": -1,
-    "leg_h": -2,
-    "arm_h": -1,
+   "params": {
+    "chest_w": 3,
+    "waist_w": 3,
+    "hips_w": 3,
+    "chest_h": -1,
+    "leg_upper_h": -2,
     "limb_w": 1,
-    "head": "std"
+    "limit.figure_h": [
+     19,
+     23
+    ]
    },
    "rig": {
     "hip_l": [
@@ -181,13 +183,17 @@
   },
   "lanky": {
    "cell": 32,
-   "delta": {
-    "torso_w": -1,
-    "torso_h": 2,
-    "leg_h": 2,
-    "arm_h": 3,
-    "limb_w": 0,
-    "head": "std"
+   "params": {
+    "chest_w": -1,
+    "waist_w": -1,
+    "hips_w": -1,
+    "chest_h": 2,
+    "leg_upper_h": 2,
+    "arm_lower_h": 1,
+    "limit.figure_h": [
+     25,
+     29
+    ]
    },
    "rig": {
     "hip_l": [
@@ -239,13 +245,17 @@
   },
   "large": {
    "cell": 48,
-   "delta": {
-    "torso_w": 5,
-    "torso_h": 3,
-    "leg_h": 3,
-    "arm_h": 3,
+   "params": {
+    "chest_w": 5,
+    "waist_w": 5,
+    "hips_w": 5,
+    "chest_h": 3,
+    "leg_upper_h": 3,
     "limb_w": 1,
-    "head": "std"
+    "limit.figure_h": [
+     26,
+     32
+    ]
    },
    "rig": {
     "hip_l": [

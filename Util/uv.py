@@ -148,7 +148,8 @@ def cmd_bake(a):
     stem = os.path.basename(png)[:-4]
     side = {"title": "%s ??" % stem.replace("-ai", "").replace("-", " "), "ai": True, "uv": True, "anim": stem.split("-")[0],
             "body": stem.split("-")[1], "drawn": rel(path(a.txt)), "cell": cell, "origin": list(origin), "texture": [16, 24],
-            "regions": {str(k): v for k, v in REGIONS.items()}, "fps": 6, "frames": out}
+            "regions": {str(k): v for k, v in REGIONS.items()}, "fps": 6,
+            "rest": rest["rows"], "frames": out}  # rest: the texture's part letters (v rows, u columns): derive reads a pixel's part from its texel
     with open(side_of(png), "w") as f:
         json.dump(side, f, indent=1)
         f.write("\n")
@@ -161,45 +162,179 @@ def frame_px(img, f, cell, origin):
     return {(x - origin[0], y - origin[1]): px[f * cell + x, y] for y in range(cell) for x in range(cell) if px[f * cell + x, y][3]}
 
 
-def derive_frame(px, fr, d):
-    """Rows repeated at the frame's leg seam (thighs) and torso seam (chest and arms): parts.seam_px, the seam tool part variants use.
-    Feet stay on the ground; every anchor above a seam rises with it."""
+GROUP = {"n": "neck", "t": "chest", "b": "waist", "s": "hips", "L": "arm_l", "h": "arm_l", "R": "arm_r", "H": "arm_r",
+         "l": "leg_l", "k": "leg_l", "f": "leg_l", "r": "leg_r", "K": "leg_r", "F": "leg_r"}
+MERGE = ("leg_l", "leg_r", "neck", "hips", "waist", "chest", "arm_l", "arm_r")  # later groups draw over earlier ones
+FEET = "fF"
+
+
+def letter(rest, c):
+    """A UV pixel's body part: its texel's letter in the base's rest drawing ('.' off it)."""
+    u, v = c[0], c[1]
+    return rest[v][u] if v < len(rest) and u < len(rest[v]) else "."
+
+
+def widen(D, n):
+    """|n| middle columns of a part repeated (n > 0) or cut (n < 0) at its own middle: floor(n/2) to the left, the rest to the right."""
+    if not n or not D:
+        return D, 0, 0
+    xs = [k[0] for k in D]
+    c = (min(xs) + max(xs)) // 2
+    wl = n // 2
+    D = parts.seam_px(D, "x", c, wl, -1)
+    return parts.seam_px(D, "x", c + 1, n - wl, 1), wl, n - wl
+
+
+def moved(D, dx, dy):
+    return {(x + dx, y + dy): c for (x, y), c in D.items()} if dx or dy else D
+
+
+def thicken(D, n, side, only=None):
+    """Each row's outer pixel (side -1: leftmost, 1: rightmost) repeated outward n times, or n < 0 cut (a row keeps one pixel). `only`:
+    a test on a pixel's colour picking the rows' pixels this applies to (the rest stay)."""
+    if not n:
+        return D
+    pick = {k: c for k, c in D.items() if only is None or only(c)}
+    out = {k: c for k, c in D.items() if k not in pick}
+    for y in sorted({y for _, y in pick}):
+        xs = sorted(x for x, yy in pick if yy == y)
+        if side > 0:
+            xs.reverse()  # outermost first
+        row = {(x, y): pick[(x, y)] for x in xs}
+        if n > 0:
+            for i in range(1, n + 1):
+                row[(xs[0] + side * i, y)] = pick[(xs[0], y)]
+        else:
+            for x in xs[:min(-n, len(xs) - 1)]:
+                del row[(x, y)]
+        out.update(row)
+    return out
+
+
+def outer(D, y, side):
+    xs = [x for x, yy in D if yy == y]
+    return (max(xs) if side > 0 else min(xs)) if xs else None
+
+
+def shear(D, n, sign):
+    """A limb turned: each row shifted sideways by n * sign at its bottom row, 0 at its top, rounded half up (integers in both runtimes).
+    Returns (pixels, the shift by row)."""
+    if not n or not sign or not D:
+        return D, lambda y: 0
+    top, bot = min(y for _, y in D), max(y for _, y in D)
+    span = max(1, bot - top)
+    m = abs(n)
+
+    def at(y):
+        q = (m * max(0, y - top) * 2 + span) // (2 * span)
+        return sign * (q if n > 0 else -q)
+
+    return {(x + at(y), y): c for (x, y), c in D.items()}, at
+
+
+def sgn(v):
+    return (v > 0) - (v < 0)
+
+
+def derive_frame(px, fr, P, rest, anim=""):
+    """A frame on a figure's composed body parameters (Util/body.py compose; docs/sprite-components.md section 12): pixels relative to O
+    and its anchors. Global row seams (bottom up: shin, thigh, chest, neck: rows repeated or cut, everything above moves); then each
+    part (a pixel's part is its texel's letter in `rest`) on its own: arm row seams, widths at a part's middle (arms ride the chest and
+    shoulders, legs the hips), the arm joint dropped, the shoulder's ends cut, limbs and feet thickened outward, arms and legs sheared
+    (`<anim>.arm_turn`, `<anim>.stride`, the way the frame already swings); anchor offsets last. UvFigure.derive_frame is the same."""
+    g = lambda k: P.get(k, 0) or 0
+    an = {k: list(v) for k, v in fr.items() if k not in ("name", "seams") and isinstance(v, list)}
     leg, torso = fr["seams"]["leg"], fr["seams"]["torso"]
-    px = parts.seam_px(px, "y", leg, d.get("leg_h", 0), -1)
-    px = parts.seam_px(px, "y", torso - d.get("leg_h", 0), d.get("torso_h", 0), -1)
-    lh, tw = d.get("leg_h", 0), max(0, d.get("torso_w", 0))
-    wl = tw // 2
-    hips = leg - lh - 1 if lh >= 0 else leg  # the upper body's lowest row now
-    if tw:  # a wider upper body (stout): its middle columns repeated, wl to the left, the rest to the right (UvFigure.derive_frame)
-        up = {k: c for k, c in px.items() if k[1] <= hips}
-        low = {k: c for k, c in px.items() if k[1] > hips}
-        up = parts.seam_px(parts.seam_px(up, "x", -1, wl, -1), "x", 0, tw - wl, 1)
-        px = {**low, **up}
+    ll, lu, ch, nh = g("leg_lower_h"), g("leg_upper_h"), g("chest_h"), g("neck_h")
+    shift = 0
+    for at0, n in ((leg + 2, ll), (leg, lu), (torso, ch), (fr["neck"][1], nh)):
+        at = at0 - shift
+        if n:
+            px = parts.seam_px(px, "y", at, n, -1)
+            for a in an.values():
+                if a[1] <= at:
+                    a[1] -= n
+        shift += n
+    G = {m: {} for m in MERGE}
+    for k, c in px.items():
+        G[GROUP.get(letter(rest, c), "chest")][k] = c
+    rh = parts.table("body_params")
+    for side, s in (("l", -1), ("r", 1)):
+        A, hand = G["arm_" + side], an.get("hand_" + side)
+        if A:
+            top = min(y for _, y in A)
+            for at, n in ((top + 4, g("arm_lower_h")), (top + 1, g("arm_upper_h"))):
+                if n:
+                    A = parts.seam_px(A, "y", at, n, 1)
+                    if hand and hand[1] > at:
+                        hand[1] += n
+        G["arm_" + side] = A
+    G["chest"], cl, cr = widen(G["chest"], g("chest_w"))
+    G["waist"], _, _ = widen(G["waist"], g("waist_w"))
+    G["hips"], hl, hr = widen(G["hips"], g("hips_w"))
+    sw = g("shoulder_w")
+    for side, s, dx, lx in (("l", -1, -(cl + sw // 2), -hl), ("r", 1, cr + sw - sw // 2, hr)):
+        G["arm_" + side] = moved(G["arm_" + side], dx, g("shoulder_drop"))
+        G["leg_" + side] = moved(G["leg_" + side], lx, 0)
+        for k, d in (("hand_" + side, (dx, g("shoulder_drop"))), ("foot_" + side, (lx, 0))):
+            if k in an:
+                an[k][0] += d[0]
+                an[k][1] += d[1]
+    cut = g("shoulder_slope")
+    if cut > 0 and G["chest"]:
+        y0 = min(y for _, y in G["chest"])
+        xs = sorted(x for x, y in G["chest"] if y == y0)
+        cut = min(cut, max(0, (len(xs) - 2) // 2))
+        for x in xs[:cut] + xs[len(xs) - cut:]:
+            del G["chest"][(x, y0)]
+    for side, s in (("l", -1), ("r", 1)):
+        hand, foot = an.get("hand_" + side), an.get("foot_" + side)
+        A = G["arm_" + side]
+        if hand:
+            before = outer(A, hand[1], s)
+        A = thicken(A, g("limb_w"), s)
+        if hand and before is not None:
+            hand[0] += outer(A, hand[1], s) - before
+        L = thicken(G["leg_" + side], g("limb_w"), s, lambda c: letter(rest, c) not in FEET)
+        L = thicken(L, g("feet_w"), s, lambda c: letter(rest, c) in FEET)
+        if hand:
+            A, at = shear(A, g(anim + ".arm_turn"), sgn(fr["hand_" + side][0] - rh["rest_hands"]["hand_" + side]))
+            hand[0] += at(hand[1])
+        if foot:
+            L, at = shear(L, g(anim + ".stride"), sgn(fr["foot_" + side][0] - rh["rest_feet"]["foot_" + side]))
+            foot[0] += at(foot[1])
+        G["arm_" + side], G["leg_" + side] = A, L
+    out = {}
+    for m in MERGE:
+        out.update(G[m])
+    for k, a in an.items():
+        o = P.get("anchor." + k)
+        if o:
+            a[0] += o[0]
+            a[1] += o[1]
+    nf = {k: (an[k] if k in an else v) for k, v in fr.items()}
+    nf["seams"] = {"leg": leg - ll, "torso": torso - ll - lu}
+    return out, nf
 
-    def move(p, k=""):
-        x, y = p[0], p[1]
-        if y <= leg:
-            y -= d.get("leg_h", 0)
-        if y <= torso - d.get("leg_h", 0):
-            y -= d.get("torso_h", 0)
-        if tw and y <= hips and k.startswith("hand"):
-            x = x - wl if x < 0 else x + tw - wl
-        return [x, y] + list(p[2:])
 
-    nf = {k: (move(v, k) if k not in ("name", "seams") else v) for k, v in fr.items()}
-    nf["seams"] = {"leg": leg, "torso": torso - d.get("leg_h", 0)}
-    return px, nf
+def params_of(body="medium", tags=(), override=None):
+    import body as bodyp
+    return bodyp.compose(body, tags, override)
 
 
-def derived(base, body):
+def derived(base, body="medium", tags=(), override=None):
+    """A base on a figure's body parameters: (Image, frames, pixels lost, sidecar). As drawn when nothing it reads differs."""
+    import body as bodyp
     side = load(side_of(base))
     img = Image.open(path(base)).convert("RGBA")
-    d = parts.table("bodies")["bodies"][body]["delta"]
+    R = bodyp.relevant(params_of(body, tags, override), side.get("anim", ""))
+    if not R:
+        return img, side["frames"], 0, side
     cell, o = side["cell"], side["origin"]
     out = Image.new("RGBA", img.size, (0, 0, 0, 0))
     frames, lost = [], 0
     for f, fr in enumerate(side["frames"]):
-        px, nf = derive_frame(frame_px(img, f, cell, o), fr, d)
+        px, nf = derive_frame(frame_px(img, f, cell, o), fr, R, side["rest"], side.get("anim", ""))
         for (x, y), c in px.items():
             if 0 <= x + o[0] < cell and 0 <= y + o[1] < cell:
                 out.putpixel((f * cell + x + o[0], y + o[1]), c)
@@ -308,8 +443,8 @@ def look_at(fig, fr, f, look=None):
 def compose(fig, look=None):
     """A figure's frames: [Image (cell x cell)]. `look` (n, ne, ... nw) turns every frame's head 1 px that way (UvFigure.compose)."""
     spec = parts.table("spec")
-    side = load(side_of(fig["base"]))
-    base = Image.open(path(fig["base"])).convert("RGBA")
+    base, frames, _, side = derived(fig["base"], fig.get("body", "medium"), fig.get("tags", []), fig.get("params"))  # its body parameters
+    side = dict(side, frames=frames)
     cell, O = side["cell"], side["origin"]
     ramps = fig.get("ramps", {})
     texs = [recolored(t, ramps, spec)[0].load() for t in fig["textures"]]
