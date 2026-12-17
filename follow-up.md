@@ -1893,7 +1893,7 @@ Answer: (the user, 2026-12-16, verbatim in docs/agents/answers-2026-12-16.md) "2
 - heads, hair, helmets and eyes (open, half, closed) are layers on per-frame anchors;
 - weapons are one drawing each, moved by shared combat-style tables (light and medium: thrust, slash, slam, brandish, triumph, guard, off-keel; knife stab / backstab, sword slash / cleave, axe swing / chop; a flourish overlay on crits and long shots).
 Approve the method, or point at what looks wrong. Default: build the proof first (the Journeyer walk UV-mapped, worn with two outfits, skins, heads and weapons, under 32x32), then the style tables and the downed set.
-Answer: ____
+Answer: (the user, 2026-12-17, verbatim in docs/agents/answers-2026-12-16.md) "Animation method: approved for now."
 
 **F278. Downed and death (the user, 12-14).** Every unit gets 4 frames:
 - sword: to one knee, propped on the sword;
@@ -1902,10 +1902,10 @@ Answer: ____
 - performer: a low bow;
 - unarmed: propped on the hands.
 Downed holds the last frame in a slow idle; dead collapses 1–2 frames more; eyes close just before the death effect. Defaults: a role or weapon without its own pose uses the sword pose (with its weapon) or the unarmed one. "Dazed" is the default idle for zombies and thralls and plays on potent stuns and drowsiness. "Twitchy" (enraged, unstable) jitters the existing layers 1 px, seeded, with no new art.
-Answer: ____
+Answer: (the user, 2026-12-17) "yes. The unarmed one is knelt down, head cast downward, hands supporting weight."
 
 **F279. What does the sprite tag 'Astera' mean? (the user, 2026-12-16).** Your message names `formal`, `messy`, `monster` and `Olent` (= formal monster), and then "'Astera'" with nothing after it. What rule does Astera carry? (Astrals in the lore, e.g. the Astral Princess?) Default: the tag isn't created until you say.
-Answer: ____
+Answer: (the user, 2026-12-17) "discard it for now."
 
 **F280. Is "great" approval of the UV walk proof? (the user, 2026-12-16).** It reads as approval of the latest samples (the UV walk on the hand-off page), with the fix "soften shoulders". If so, F277 (UV method) is approved too. Default: treated as approval for the proof and its shoulder fix only; style tables and the downed set wait for a plain yes on F277.
-Answer: ____
+Answer: (the user, 2026-12-17) "settled by 1" (F277 approved).
