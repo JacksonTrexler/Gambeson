@@ -48,41 +48,148 @@ func compose(_pose: StringName = &"neutral") -> Image:
 	return frames().get_frame_texture(&"default", 0).get_image()
 
 
+const PAD := 8  # columns each side past the 32 px cell: a thrust's or a lunge's blade reaches past it (the texture stays centred)
+
+
+# The weapon class the figure holds (its weapon's sidecar class; unarmed with none): it picks the combat style and attacks.
+func held_class() -> StringName:
+	var fig := UvFigure.json(UvFigure.res(figure))
+	if not fig.get("weapon"):
+		return &"unarmed"
+	return StringName(UvFigure.part(fig["weapon"]).info().get("class", "blade"))
+
+
 func frames() -> SpriteFrames:
 	var sig := signature()
 	if _made.has(sig):
 		return _made[sig]
 	var uv: Dictionary = PartData.table("anims").get("uv", {})
-	var anims: Dictionary = uv.get("animations", {})
 	var bases: Dictionary = uv.get("bases", {})
 	var fig := spec()
 	var ctx := UvFigure.prepare(fig)
 	var tex := {}  # a sub-frame (as text) -> its texture: animations repeating one share it
-	var states := PartData.unit_states()
-	var names := {}  # animation name -> uv table
-	for s: String in states:
-		var t: String = states[s].get("animation", "idle")
-		if anims.has(t):
-			names[s] = t
-	for t: String in anims:
-		if not names.has(t) and not t.begins_with("_"):
-			names[t] = t  # actions by their own names (a game plays them by name)
 	var f := SpriteFrames.new()
-	for n: String in names:
-		var a: Dictionary = anims[names[n]]
-		var subs: Array = a.get("frames", [])
-		if n == "default":
-			subs = [subs[int(states["default"].get("frame", 0))]]
-		else:
+	var all := UvDoll.tables(held_class())
+	for n: String in all:
+		var a: Dictionary = all[n]
+		if n != "default":
 			f.add_animation(n)
 		f.set_animation_speed(n, float(a.get("fps", 5.0)))
 		f.set_animation_loop(n, bool(a.get("loop", true)) and n != "default")
-		for sub: Dictionary in subs:
+		for sub: Dictionary in a["frames"]:
 			var key := JSON.stringify(sub, "", true)
 			if not tex.has(key):
 				var b := UvFigure.derived(bases.get(sub.get("base", "stand"), fig.get("base", "")), body)
-				tex[key] = ImageTexture.create_from_image(UvFigure.frame(fig, ctx, b, int(sub.get("f", 0)), sub))
+				tex[key] = ImageTexture.create_from_image(UvFigure.frame(fig, ctx, b, UvDoll.frame_index(b, sub.get("f", 0)), sub, "", PAD))
 				composed += 1
 			f.add_frame(n, tex[key])
+	f.set_meta(&"held", held_class())
 	_made[sig] = f
 	return f
+
+
+# A sub-frame's base frame: an index, or a frame's name in the base's sidecar.
+static func frame_index(b: Array, f: Variant) -> int:
+	if f is String or f is StringName:
+		var fr: Array = b[1]["frames"]
+		for i in fr.size():
+			if fr[i].get("name", "") == String(f):
+				return i
+		return 0
+	return int(f)
+
+
+# Every animation a UV figure holding a weapon of class `held` plays, as {name: {fps, loop, frames: [sub-frames]}} (anims.json `uv`):
+# the unit states and actions of uv.animations; both combat styles' actions (<style>.<action>); its family's attacks (attacking the light
+# one, heavy the heavy, agile the light one in the light style), each with its flourished copy (<name>!); the downed set (downed.<pose>,
+# downed.<pose>.idle, defeated.<pose>); twitchy. Data only, so a test can read what a figure would play without composing it.
+static func tables(held: StringName) -> Dictionary:
+	var uv: Dictionary = PartData.table("anims").get("uv", {})
+	var anims: Dictionary = uv.get("animations", {})
+	var states := PartData.unit_states()
+	var out := {}
+	for s: String in states:
+		var t: String = states[s].get("animation", "idle")
+		if anims.has(t):
+			out[s] = anims[t]
+	for t: String in anims:
+		if not out.has(t) and not t.begins_with("_"):
+			out[t] = anims[t]  # actions by their own names (a game plays them by name)
+	var dflt: Dictionary = out.get("default", {})
+	if not dflt.is_empty():
+		out["default"] = {"fps": dflt.get("fps", 5), "loop": false, "frames": [dflt["frames"][int(states["default"].get("frame", 0))]]}
+	var styles: Dictionary = uv.get("styles", {})
+	for st: String in styles:
+		if st.begins_with("_"):
+			continue
+		for act: String in styles[st]:
+			out["%s.%s" % [st, act]] = styles[st][act]
+	var wc := PartData.weapon_class(held)
+	var style: String = wc.get("style", "medium")
+	var fam: Array = wc.get("attacks", [])
+	var attacks: Dictionary = uv.get("attacks", {})
+	var plays := {"attacking": [style, 0], "heavy": [style, 1], "agile": ["light", 0]}
+	for n: String in plays:
+		var at: Dictionary = attacks.get(fam[plays[n][1]] if fam.size() > plays[n][1] else "", {})
+		var act: Dictionary = styles.get(plays[n][0], {}).get(at.get("action", ""), {})
+		if act.is_empty():
+			continue
+		var a := act.duplicate()
+		a["fps"] = float(act.get("fps", 10)) * float(at.get("fps", 1.0))
+		a["loop"] = false
+		out[n] = _flourished(a, uv.get("flourish", {})) if at.get("flourish", false) else a
+	for n: String in out.keys():
+		if (n in plays or n.contains(".") or n == "attack") and not out[n].get("loop", false) and not n.ends_with("!"):
+			out[n + "!"] = _flourished(out[n], uv.get("flourish", {}))
+	var dn: Dictionary = uv.get("downed", {})
+	for pose: String in dn.get("poses", {}):
+		var fr: Array = dn["poses"][pose]
+		var last: Dictionary = fr[-1]
+		out["downed." + pose] = {"fps": dn.get("fps", 6), "loop": false, "frames": fr}
+		var idle: Dictionary = dn.get("idle", {})
+		out["downed.%s.idle" % pose] = {"fps": idle.get("fps", 1.5), "loop": true,
+			"frames": (idle.get("frames", [{}]) as Array).map(func(d: Dictionary) -> Dictionary: return _over(last, d))}
+		out["defeated." + pose] = {"fps": dn.get("fps", 6), "loop": false,
+			"frames": fr + (dn.get("dead", []) as Array).map(func(d: Dictionary) -> Dictionary: return _over(last, d))}
+	var tw: Dictionary = uv.get("twitchy", {})
+	if not tw.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(tw.get("seed", 0))
+		var subs: Array = []
+		for i in int(tw.get("frames", 8)):
+			var sub := {"base": tw.get("base", "stand"), "f": tw.get("f", 0)}
+			for k: String in ["dx", "look", "grip"]:
+				var pick: Array = tw.get(k, [])
+				if not pick.is_empty():
+					var v: Variant = pick[rng.randi() % pick.size()]
+					if v is String and v == "":
+						continue
+					sub[k] = int(v) if v is float else v
+			subs.append(sub)
+		out["twitchy"] = {"fps": tw.get("fps", 9), "loop": true, "frames": subs}
+	return out
+
+
+# An attack flourished: its frames up to the action, the flourish's over the action frame, then the rest (anims.json uv.flourish).
+static func _flourished(a: Dictionary, fl: Dictionary) -> Dictionary:
+	var fr: Array = a.get("frames", [])
+	var at := mini(int(fl.get("at", 1)), fr.size() - 1)
+	var mid: Array = (fl.get("frames", []) as Array).map(func(d: Dictionary) -> Dictionary: return _over(fr[at], d))
+	var b := a.duplicate()
+	b["frames"] = fr.slice(0, at + 1) + mid + fr.slice(at + 1)
+	b["loop"] = false
+	return b
+
+
+# A sub-frame with `more` over it: offsets (dx, dy, grip, head) add, anything else replaces.
+static func _over(sub: Dictionary, more: Dictionary) -> Dictionary:
+	var out := sub.duplicate()
+	for k: String in more:
+		if k in ["dx", "dy", "grip"]:
+			out[k] = int(sub.get(k, 0)) + int(more[k])
+		elif k == "head":
+			var h: Array = sub.get("head", [0, 0])
+			out[k] = [int(h[0]) + int(more[k][0]), int(h[1]) + int(more[k][1])]
+		else:
+			out[k] = more[k]
+	return out

@@ -78,10 +78,84 @@ func test_manager_falls_back() -> void:
 	u._show_look()
 	ok(u.animate(&"roar") == &"cast" and u.animate(&"walk") == &"walk" and u.animate(&"investigating") == &"investigating", "a UV figure: roar falls back to cast; walk and investigating are its own")
 	u.afflict(effect("movement", -1), 2)
-	u.timed.keys()[0].bears.append(&"cc")
-	ok(u.animate() == &"dazed", "waiting under a cc status: dazed")
-	u.timed.keys()[0].bears.erase(&"cc")
+	ok(u.animate() == &"waiting", "a mild status: it waits")
+	u.afflict(load("res://Effects/stunned.tres"), 2)
+	ok(u.animate() == &"dazed", "waiting under a potent stun (helpless): dazed")
 	u.timed.clear()
+	u.doll = null
+	u.sprite.sprite_frames = was
+	u.animate()
+
+
+# Combat styles (anims.json uv.styles, uv.attacks; weapons.json style, attacks): a weapon class picks its style and its family's attacks, so a
+# dagger stabs in the light style, a sword slashes and an axe chops (flourished) in the medium; a class without a style falls back to the
+# plain strike; agile is the light style with any weapon; and a name a figure lacks resolves through its stem.
+func test_style_lookup() -> void:
+	var uv: Dictionary = PartData.table("anims")["uv"]
+	var dagger := UvDoll.tables(&"dagger")
+	var blade := UvDoll.tables(&"blade")
+	var axe := UvDoll.tables(&"axe")
+	ok(dagger["attacking"]["frames"] == uv["styles"]["light"]["thrust"]["frames"], "a dagger's attack is the light thrust (stab)")
+	ok(blade["attacking"]["frames"] == uv["styles"]["medium"]["slash"]["frames"], "a sword's attack is the medium slash")
+	ok(blade["agile"]["frames"] == uv["styles"]["light"]["slash"]["frames"], "agile: the sword's slash in the light style")
+	var chop: Array = axe["heavy"]["frames"]
+	ok(chop.size() > 4 and chop[0] == uv["styles"]["medium"]["slam"]["frames"][0] and chop.any(func(f: Dictionary) -> bool: return f.get("gleam", false)), "an axe's heavy is the slam, flourished (chop)")
+	ok(UvDoll.tables(&"no_such_class")["attacking"] == uv["animations"]["attack"], "a class with no style: the plain strike")
+	var f := SpriteFrames.new()
+	f.add_animation(&"attacking")
+	ok(DollLook.resolve(f, &"light.thrust") == &"attacking" and DollLook.resolve(f, &"heavy!") == &"attacking", "posed art without the styles strikes")
+
+
+# The flourish (anims.json flourish): an attack plays flourished on a critical or an unlikely hit, not on a likely one. Battle notes each
+# hit's outcome and chance as it rolls (roll_attack) and passes them with the action (Unit.animate), so the sprite never reads Battle.
+func test_flourish_trigger() -> void:
+	ok(DollLook.flourish({"crit": true}) and DollLook.flourish({"chance": 0.1}), "a critical, or a hit at 10%: flourished")
+	ok(not DollLook.flourish({"crit": false, "chance": 0.9}) and not DollLook.flourish({}), "a likely hit, or nothing passed: plain")
+	villagers_only()
+	var u := soak(v(1))
+	var t := soak(v(2))
+	stage(nemes, {u: Vector2i(4, 3), t: Vector2i(5, 3)})
+	var hit: Check.Roll = null
+	for i in 400:
+		hit = b.roll_attack(u, t, Check.attack(-30, 10))  # only a natural 20 lands: 5%, and a critical
+		if hit.hit:
+			break
+	var f: Dictionary = b._flair.get(u, {})
+	ok(hit.hit and f.get("crit", false) == hit.crit and is_equal_approx(f.get("chance", 1.0), 0.05), "Battle notes the hit's crit and chance: %s" % [f])
+	var was := u.sprite.sprite_frames
+	u.doll = load("res://Dolls/uv_duelist.tres")
+	u._show_look()
+	ok(u.animate(&"attacking", f) == &"attacking!", "passed with the action, the unlikely hit plays flourished")
+	ok(u.animate(&"attacking", {"chance": 0.8}) == &"attacking", "a likely hit plays plain")
+	b._flair.clear()
+	u.doll = null
+	u.sprite.sprite_frames = was
+	u.animate()
+
+
+# Downed versus dead (anims.json uv.downed): Downed plays its pose once, then holds the last frame in a slow loop; falling for good plays the
+# same collapse further and ends, eyes closed. A drawn pose kneels: the old sideways tilt is for figures without one.
+func test_downed_vs_dead() -> void:
+	villagers_only()
+	var u := soak(v(1))
+	var was := u.sprite.sprite_frames
+	u.doll = load("res://Dolls/uv_duelist.tres")
+	u._show_look()
+	var fr := u.sprite.sprite_frames
+	u.dbno = Downed.State.new()
+	u._lie()
+	ok(u.sprite.animation == &"downed.sword" and is_zero_approx(u.sprite.rotation), "a sword figure Downed kneels on its sword, untilted: %s" % u.sprite.animation)
+	var n := fr.get_frame_count(&"downed.sword")
+	u.sprite.frame = n - 1
+	u.sprite.animation_finished.emit()
+	ok(u.sprite.animation == &"downed.sword.idle" and fr.get_animation_loop(&"downed.sword.idle")
+		and fr.get_frame_texture(&"downed.sword.idle", 0) == fr.get_frame_texture(&"downed.sword", n - 1), "then holds its last frame in a slow loop")
+	u.sprite.animation_finished.emit()
+	ok(u.sprite.animation == &"downed.sword.idle", "...and stays there")
+	ok(not fr.get_animation_loop(&"defeated.sword") and fr.get_frame_count(&"defeated.sword") > n, "dead: the collapse goes further and ends")
+	ok(UvDoll.tables(&"blade")["defeated.sword"]["frames"][-1].get("eyes") == "closed", "...its eyes closed last")
+	u.dbno = null
+	u._lie()
 	u.doll = null
 	u.sprite.sprite_frames = was
 	u.animate()

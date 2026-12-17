@@ -5872,20 +5872,29 @@ func _dress() -> void:
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,
-# investigating) runs once, then it waits again. Returns the animation it chose.
-func animate(state := &"waiting") -> StringName:
+# investigating) runs once, then it waits again. Returns the animation it chose. `blow` is what Battle
+# passes with an attack as it resolves (crit, chance, skill): one that earns it plays flourished (DollLook.flourish: <name>!).
+func animate(state := &"waiting", blow := {}) -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
-	var anim := DollLook.resolve(frames, ANIMS.get(want, want))  # one its frames lack: the declared fallback chain (anims.json fallbacks)
+	var named: StringName = ANIMS.get(want, want)
+	if DollLook.flourish(blow):
+		named = StringName(String(named) + "!")
+	var anim := DollLook.resolve(frames, named)  # one its frames lack: the declared fallback chain (anims.json fallbacks)
 	if anim == &"":
 		return sprite.animation
 	_pace()
-	if want != state and anim == sprite.animation:
-		return anim  # a held state (a collapse that played once) isn't restarted as each one-shot ends
+	if want != state and sprite.animation in [anim, StringName(String(anim) + ".idle")]:
+		var over := not sprite.is_playing() or sprite.frame == frames.get_frame_count(anim) - 1
+		if sprite.animation == anim and over and frames.has_animation(String(anim) + ".idle"):
+			sprite.play(StringName(String(anim) + ".idle"))  # a collapse played once: its last frame held in a slow idle (downed)
+		return sprite.animation  # a held state (a collapse that played once) isn't restarted as each one-shot ends
 	if anim != sprite.animation or not sprite.is_playing() or not frames.get_animation_loop(anim):
 		sprite.play(anim)
+		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
+			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
 	return anim
 
 
@@ -6011,9 +6020,9 @@ var _sat := 1.0  # the saturation the HUD last asked for (set_saturation())
 # standing again, upright. Every observer sees it: it's what the unit looks like, not what's known of it.
 func _lie() -> void:
 	var down := dbno != null
-	animate()  # downed, or up again (DollLook.state)
-	sprite.rotation = DOWN_TILT * (1.0 if (cell.x + cell.y) % 2 == 0 else -1.0) if down else 0.0  # which way, by its cell
-	sprite.position.y = 3.0 if down else 0.0
+	var posed := String(animate()).begins_with("downed.")  # downed, or up again (DollLook.state): a figure with a drawn downed pose kneels
+	sprite.rotation = DOWN_TILT * (1.0 if (cell.x + cell.y) % 2 == 0 else -1.0) if down and not posed else 0.0  # which way, by its cell
+	sprite.position.y = 3.0 if down and not posed else 0.0
 	set_saturation(_sat)
 
 

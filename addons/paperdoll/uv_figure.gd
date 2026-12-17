@@ -38,7 +38,7 @@ static func json(path: String) -> Dictionary:
 
 
 static func res(p: String) -> String:
-	return p if p.begins_with("res://") else "res://" + p
+	return p if p.contains("://") or p.begins_with("/") else "res://" + p
 
 
 static func part(path: String) -> SpritePart:
@@ -110,12 +110,14 @@ static func prepare(fig: Dictionary) -> Dictionary:
 # One frame f of a base ([Image, sidecar], derived()), dressed. `sub` moves it (anims.json `uv`, a sub-frame of the base's own): dx, dy the
 # whole figure; head [dx, dy] the head layers on the neck (a bob); look one of LOOK; grip more 22.5 degree turns of the held weapon;
 # weapon "over" draws the weapon over the body for this frame.
-static func frame(fig: Dictionary, ctx: Dictionary, b: Array, f: int, sub := {}, look_to := "") -> Image:
+# eyes (open, half, closed) swaps the eye layer for this frame (downed, dying); gleam marks the held weapon's tip (or the hand) with a glint
+# (the flourish). `pad` widens the image by that many columns each side (a thrust's blade past the cell), the figure where it was.
+static func frame(fig: Dictionary, ctx: Dictionary, b: Array, f: int, sub := {}, look_to := "", pad := 0) -> Image:
 	var side: Dictionary = b[1]
 	var cell := int(side["cell"])
-	var o := PartData.v2(side["origin"]) + Vector2i(int(sub.get("dx", 0)), int(sub.get("dy", 0)))
+	var o := PartData.v2(side["origin"]) + Vector2i(int(sub.get("dx", 0)) + pad, int(sub.get("dy", 0)))
 	var fr: Dictionary = side["frames"][f]
-	var img := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(cell + 2 * pad, cell, false, Image.FORMAT_RGBA8)
 	var over: bool = sub.get("weapon", fr.get("weapon", "")) == "over"
 	var grip := int(sub.get("grip", 0))
 	if fig.get("weapon") and not over:  # under the body: the arm and fist cover the blade's root and grip
@@ -123,9 +125,15 @@ static func frame(fig: Dictionary, ctx: Dictionary, b: Array, f: int, sub := {},
 	var body := PartOps.uv_lookup(b[0], Rect2i(f * cell, 0, cell, cell), ctx["texs"])
 	var at := o - PartData.v2(side["origin"])
 	put(img, body["px"], at)
+	var eyes: Dictionary = ctx["eyes"]
+	if sub.get("eyes", "") and not ctx["head"].is_empty():
+		var lids: Dictionary = ctx.get_or_add("lids", {})
+		if not lids.has(sub["eyes"]):
+			lids[sub["eyes"]] = dressed(UV + "eyes/eyes-%s-ai.png" % sub["eyes"], ctx["chosen"])
+		eyes = lids[sub["eyes"]]
 	var neck := o + PartData.v2(fr["neck"]) + (look(str(sub["look"])) if sub.has("look") else look_at(fig, fr, f, look_to)) + PartData.v2(sub.get("head", []))
 	put(img, ctx["head"], neck + Vector2i(-4, -8))
-	put(img, ctx["eyes"], neck + Vector2i(-4, -8) + ctx["eye_at"])
+	put(img, eyes, neck + Vector2i(-4, -8) + ctx["eye_at"])
 	put(img, ctx["hair"], neck + Vector2i(-6, -10))
 	put(img, ctx["helm"], neck + Vector2i(-6, -10))
 	if fig.get("weapon") and over:
@@ -133,7 +141,28 @@ static func frame(fig: Dictionary, ctx: Dictionary, b: Array, f: int, sub := {},
 		for k: Vector2i in body["region"]:
 			if body["region"][k] == GLOVES:
 				put(img, {k: body["px"][k]}, at)
+	if sub.get("gleam", false):
+		_gleam(img, fig, ctx, fr, o, grip)
 	return img
+
+
+const GLEAM := [Color("#f4f6f7"), Color("#cfe0ff")]  # a glint's heart and its four arms
+
+
+# A glint on the tip of the held weapon (its pixel farthest from the grip), or on the hand with none: the flourish's gleam frame.
+static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
+	var tip := o + PartData.v2(fr.get("hand_r", [0, 0]))
+	if fig.get("weapon"):
+		var hand: Array = fr[ctx["weapon"]["hand"]]
+		var px: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)][0]
+		var far := Vector2i.ZERO
+		for k: Vector2i in px:
+			if k.length_squared() > far.length_squared():
+				far = k
+		tip = o + Vector2i(int(hand[0]), int(hand[1])) + far
+	put(img, {tip: GLEAM[0]}, Vector2i.ZERO)
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		put(img, {tip + d: GLEAM[1]}, Vector2i.ZERO)
 
 
 static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more := 0) -> void:

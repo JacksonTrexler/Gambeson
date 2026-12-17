@@ -2,100 +2,438 @@
  "_note": "docs/sprite-components.md section 6. A frame: torso [dx,dy]; head [dx,dy] or {pose: back|down, face: mouth_open, d}; leg_l/leg_r {lift, d}; arm_l/arm_r {pose: down|up|out|fwd, d, z}; weapon {orient, z}. Offsets are whole pixels; the torso's moves its children (head, arms, weapon). Unnamed keys stay at rest. 'like' reuses another animation. No frame draws past the cell. ai: drafted by an AI; the duelist's set tuned by eye in w63 (docs/sprite-ref/duelist-anims.png).",
  "ai": true,
  "animations": {
-  "idle": {"fps": 4, "loop": true, "frames": [
-   {},
-   {"torso": [0, 1]}]},
-  "walk": {"fps": 8, "loop": true, "frames": [
-   {},
-   {"torso": [0, -1], "leg_l": {"lift": 2}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, -1]}},
-   {},
-   {"torso": [0, -1], "leg_r": {"lift": 2}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, 1]}}]},
-  "attack.blade": {"fps": 7, "loop": false, "frames": [
-   {"torso": [-1, 1], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nw", "z": "under"}},
-   {"arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
-   {"torso": [1, 1], "leg_l": {"lift": 1}, "weapon": {"orient": "se"}},
-   {}]},
-  "attack.heavy": {"fps": 5, "loop": false, "frames": [
-   {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
-   {"torso": [1, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ese"}},
-   {"torso": [1, 1], "weapon": {"orient": "sse"}},
-   {}]},
-  "attack.polearm": {"fps": 6, "loop": false, "frames": [
-   {"torso": [-1, 0], "leg_l": {"lift": 1}},
-   {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
-   {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
-   {}]},
-  "attack.bow": {"fps": 5, "loop": false, "frames": [
-   {"arm_l": {"pose": "out"}},
-   {"torso": [-1, 0], "arm_l": {"pose": "out"}, "arm_r": {"d": [-2, 0]}},
-   {"arm_l": {"pose": "out"}, "arm_r": {"d": [-1, 0]}},
-   {}]},
-  "attack.staff": {"like": "cast"},
-  "attack.tome": {"like": "cast"},
-  "attack.dagger": {"like": "attack.blade"},
-  "attack.unarmed": {"fps": 6, "loop": false, "frames": [
-   {"arm_l": {"pose": "fwd"}, "arm_r": {"pose": "fwd"}},
-   {"torso": [1, 0], "arm_r": {"pose": "out"}},
-   {"torso": [1, 0], "arm_r": {"pose": "down"}},
-   {}]},
-  "hurt": {"fps": 6, "loop": false, "frames": [
-   {"torso": [-1, 1], "head": {"pose": "back", "d": [-1, 0]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}, "weapon": {"orient": "nnw"}},
-   {"torso": [0, 1], "head": {"pose": "down"}}]},
-  "cast": {"fps": 4, "loop": false, "frames": [
-   {"torso": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
-   {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
-   {"arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
-   {}]},
-  "celebrate": {"fps": 4, "loop": false, "frames": [
-   {"arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
-   {"torso": [0, -1], "leg_l": {"d": [0, -1]}, "leg_r": {"d": [0, -1]}, "arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
-   {"arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
-   {}]},
-  "debuffed": {"fps": 2, "loop": true, "frames": [
-   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
-   {"torso": [0, 1], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}}]},
-  "roar": {"fps": 5, "loop": false, "frames": [
-   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}},
-   {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
-   {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open", "d": [0, -1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
-   {"torso": [1, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}}]},
-  "alert": {"fps": 8, "loop": false, "frames": [
-   {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
-   {"torso": [0, -2], "head": {"pose": "back", "face": "mouth_open"}, "leg_l": {"d": [0, -2]}, "leg_r": {"d": [0, -2]}, "arm_l": {"pose": "up", "d": [0, 2]}, "arm_r": {"pose": "out"}},
-   {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "out"}},
-   {"arm_r": {"pose": "out"}}]},
-  "defeated": {"fps": 3, "loop": false, "frames": [
-   {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
-   {"torso": [0, 3], "head": {"pose": "down"}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "wsw"}},
-   {"torso": [0, 4], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}},
-   {"torso": [0, 4], "head": {"pose": "down", "d": [0, 2]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 3]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}}]},
-  "taunt": {"fps": 4, "loop": true, "frames": [
-   {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
-   {"head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
-   {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
-   {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}}]},
-  "laugh": {"fps": 6, "loop": true, "frames": [
-   {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
-   {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"d": [1, -1]}, "arm_r": {"d": [0, 1]}},
-   {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
-   {"torso": [0, 1], "head": {"pose": "back", "face": "mouth_open", "d": [0, 1]}, "arm_l": {"d": [1, -2]}, "arm_r": {"d": [0, 1]}}]}
- },
- "head_poses": {"_note": "head {pose, face, d}: a head, hair or helmet draws these as poses (<part>-<pose>-ai.png, or <pose>-<face>); one that doesn't keeps its rest drawing, moved by d", "back": {"d": [0, -1]}, "down": {"d": [0, 1]}},
- "faces": ["mouth_open"],
- "unit_states": {"default": {"animation": "idle", "frame": 0}, "waiting": {"animation": "idle"}, "attacking": {"animation": "attack"}, "hit": {"animation": "hurt"}, "investigating": {"animation": "cast"},
-  "walk": {"animation": "walk"}, "cast": {"animation": "cast"}, "dazed": {"animation": "debuffed"}, "downed": {"animation": "defeated"}, "defeated": {"animation": "defeated"}},
- "fallbacks": {"_note": "the animation manager's chain (DollLook.resolve): a state or action its figure's frames lack plays the first of these it has, then waiting, then default; '*' for a name not listed. Nothing ever errors: a figure with none of them keeps what it plays.",
-  "walk": ["waiting"], "cast": ["attacking"], "investigating": ["cast"], "hit": ["waiting"], "dazed": ["hit"], "downed": ["defeated", "dazed", "hit"], "defeated": ["downed", "hit"],
-  "roar": ["cast", "attacking"], "alert": ["cast", "attacking"], "laugh": ["cast", "attacking"], "taunt": ["cast", "attacking"], "*": ["attacking"]},
- "uv": {"_note": "UV figures (UvDoll, docs/sprite-components.md section 10): each animation is frames of a drawn base (bases: one drawing each, every outfit, dye and body wears it), each frame moved by sub-frame offsets: dx, dy the figure; head [dx, dy] the head layers on the neck (a bob); look one of UvFigure.LOOK (the 8-way 1 px tilt); grip more 22.5 degree turns of the held weapon (counterclockwise on screen: 13 points a rest-nne blade forward); weapon over. Names are the tables unit_states and actions name (idle, walk, attack, hurt, cast...).",
-  "bases": {"walk": "Assets/uv/walk-medium-ai.png", "stand": "Assets/uv/stand-medium-ai.png"},
+  "idle": {
+   "fps": 4,
+   "loop": true,
+   "frames": [
+    {},
+    {"torso": [0, 1]}]},
+  "walk": {
+   "fps": 8,
+   "loop": true,
+   "frames": [
+    {},
+    {"torso": [0, -1], "leg_l": {"lift": 2}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, -1]}},
+    {},
+    {"torso": [0, -1], "leg_r": {"lift": 2}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, 1]}}]},
+  "attack.blade": {
+   "fps": 7,
+   "loop": false,
+   "frames": [
+    {"torso": [-1, 1], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nw", "z": "under"}},
+    {"arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
+    {"torso": [1, 1], "leg_l": {"lift": 1}, "weapon": {"orient": "se"}},
+    {}]},
+  "attack.heavy": {
+   "fps": 5,
+   "loop": false,
+   "frames": [
+    {"torso": [-1, 0], "leg_r": {"lift": 1}, "arm_r": {"pose": "up"}, "weapon": {"orient": "nnw", "z": "under"}},
+    {"torso": [1, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ese"}},
+    {"torso": [1, 1], "weapon": {"orient": "sse"}},
+    {}]},
+  "attack.polearm": {
+   "fps": 6,
+   "loop": false,
+   "frames": [
+    {"torso": [-1, 0], "leg_l": {"lift": 1}},
+    {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
+    {"torso": [2, 0], "arm_r": {"pose": "out"}, "weapon": {"orient": "ene"}},
+    {}]},
+  "attack.bow": {
+   "fps": 5,
+   "loop": false,
+   "frames": [
+    {"arm_l": {"pose": "out"}},
+    {"torso": [-1, 0], "arm_l": {"pose": "out"}, "arm_r": {"d": [-2, 0]}},
+    {"arm_l": {"pose": "out"}, "arm_r": {"d": [-1, 0]}},
+    {}]},
+  "attack.staff": {
+   "like": "cast"},
+  "attack.tome": {
+   "like": "cast"},
+  "attack.dagger": {
+   "like": "attack.blade"},
+  "attack.unarmed": {
+   "fps": 6,
+   "loop": false,
+   "frames": [
+    {"arm_l": {"pose": "fwd"}, "arm_r": {"pose": "fwd"}},
+    {"torso": [1, 0], "arm_r": {"pose": "out"}},
+    {"torso": [1, 0], "arm_r": {"pose": "down"}},
+    {}]},
+  "hurt": {
+   "fps": 6,
+   "loop": false,
+   "frames": [
+    {"torso": [-1, 1], "head": {"pose": "back", "d": [-1, 0]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}, "weapon": {"orient": "nnw"}},
+    {"torso": [0, 1], "head": {"pose": "down"}}]},
+  "cast": {
+   "fps": 4,
+   "loop": false,
+   "frames": [
+    {"torso": [0, 1], "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
+    {"arm_l": {"pose": "up"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
+    {"arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "ne"}},
+    {}]},
+  "celebrate": {
+   "fps": 4,
+   "loop": false,
+   "frames": [
+    {"arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
+    {"torso": [0, -1], "leg_l": {"d": [0, -1]}, "leg_r": {"d": [0, -1]}, "arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
+    {"arm_l": {"pose": "up", "d": [0, 1]}, "arm_r": {"pose": "up", "d": [0, 1]}, "weapon": {"orient": "ne"}},
+    {}]},
+  "debuffed": {
+   "fps": 2,
+   "loop": true,
+   "frames": [
+    {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
+    {"torso": [0, 1], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}}]},
+  "roar": {
+   "fps": 5,
+   "loop": false,
+   "frames": [
+    {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}},
+    {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
+    {"torso": [0, -1], "head": {"pose": "back", "face": "mouth_open", "d": [0, -1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}},
+    {"torso": [1, -1], "head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "sse"}}]},
+  "alert": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, -1]}, "arm_r": {"d": [0, -1]}},
+    {"torso": [0, -2], "head": {"pose": "back", "face": "mouth_open"}, "leg_l": {"d": [0, -2]}, "leg_r": {"d": [0, -2]}, "arm_l": {"pose": "up", "d": [0, 2]}, "arm_r": {"pose": "out"}},
+    {"torso": [0, 1], "head": {"face": "mouth_open"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "out"}},
+    {"arm_r": {"pose": "out"}}]},
+  "defeated": {
+   "fps": 3,
+   "loop": false,
+   "frames": [
+    {"torso": [0, 1], "head": {"pose": "down"}, "leg_l": {"lift": 1, "d": [0, 1]}, "leg_r": {"lift": 1, "d": [0, 1]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "se"}},
+    {"torso": [0, 3], "head": {"pose": "down"}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 1]}, "arm_r": {"d": [0, 1]}, "weapon": {"orient": "wsw"}},
+    {"torso": [0, 4], "head": {"pose": "down", "d": [0, 1]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 2]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}},
+    {"torso": [0, 4], "head": {"pose": "down", "d": [0, 2]}, "leg_l": {"lift": 3, "d": [0, 3]}, "leg_r": {"lift": 3, "d": [0, 3]}, "arm_l": {"d": [0, 3]}, "arm_r": {"d": [0, 2]}, "weapon": {"orient": "wsw"}}]},
+  "taunt": {
+   "fps": 4,
+   "loop": true,
+   "frames": [
+    {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+    {"head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+    {"head": {"pose": "back"}, "arm_l": {"pose": "out"}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}},
+    {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"pose": "up", "d": [1, 1]}, "arm_r": {"pose": "up"}, "weapon": {"orient": "wnw", "z": "under"}}]},
+  "laugh": {
+   "fps": 6,
+   "loop": true,
+   "frames": [
+    {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
+    {"torso": [0, 1], "head": {"pose": "back"}, "arm_l": {"d": [1, -1]}, "arm_r": {"d": [0, 1]}},
+    {"head": {"pose": "back", "face": "mouth_open"}, "arm_l": {"d": [1, -1]}},
+    {"torso": [0, 1], "head": {"pose": "back", "face": "mouth_open", "d": [0, 1]}, "arm_l": {"d": [1, -2]}, "arm_r": {"d": [0, 1]}}]}},
+ "head_poses": {
+  "_note": "head {pose, face, d}: a head, hair or helmet draws these as poses (<part>-<pose>-ai.png, or <pose>-<face>); one that doesn't keeps its rest drawing, moved by d",
+  "back": {
+   "d": [
+    0,
+    -1]},
+  "down": {
+   "d": [
+    0,
+    1]}},
+ "faces": [
+  "mouth_open"],
+ "unit_states": {
+  "default": {
+   "animation": "idle",
+   "frame": 0},
+  "waiting": {
+   "animation": "idle"},
+  "attacking": {
+   "animation": "attack"},
+  "hit": {
+   "animation": "hurt"},
+  "investigating": {
+   "animation": "cast"},
+  "walk": {
+   "animation": "walk"},
+  "cast": {
+   "animation": "cast"},
+  "dazed": {
+   "animation": "debuffed"},
+  "downed": {
+   "animation": "defeated"},
+  "defeated": {
+   "animation": "defeated"},
+  "twitchy": {
+   "animation": "twitchy"},
+  "heavy": {
+   "animation": "attack"},
+  "agile": {
+   "animation": "attack"}},
+ "fallbacks": {
+  "_note": "the animation manager's chain (DollLook.resolve): a state or action its figure's frames lack plays the first of these it has, then waiting, then default; '*' for a name not listed. Nothing ever errors: a figure with none of them keeps what it plays. A name with parts (downed.sword, light.thrust) falls back to its stem first (downed, light), and a flourished one (attacking!) to itself unflourished.",
+  "walk": [
+   "waiting"],
+  "cast": [
+   "attacking"],
+  "investigating": [
+   "cast"],
+  "hit": [
+   "waiting"],
+  "dazed": [
+   "hit"],
+  "downed": [
+   "defeated",
+   "dazed",
+   "hit"],
+  "defeated": [
+   "downed",
+   "hit"],
+  "roar": [
+   "cast",
+   "attacking"],
+  "alert": [
+   "cast",
+   "attacking"],
+  "laugh": [
+   "cast",
+   "attacking"],
+  "taunt": [
+   "cast",
+   "attacking"],
+  "*": [
+   "attacking"],
+  "twitchy": [
+   "waiting"],
+  "heavy": [
+   "attacking"],
+  "agile": [
+   "attacking"]},
+ "uv": {
+  "_note": "UV figures (UvDoll, docs/sprite-components.md section 10): each animation is frames of a drawn base (bases: one drawing each, every outfit, dye and body wears it), each frame moved by sub-frame offsets: dx, dy the figure; head [dx, dy] the head layers on the neck (a bob); look one of UvFigure.LOOK (the 8-way 1 px tilt); grip more 22.5 degree turns of the held weapon (counterclockwise on screen: 13 points a rest-nne blade forward); weapon over. Names are the tables unit_states and actions name (idle, walk, attack, hurt, cast...). A sub-frame's f may name a frame of its base (\"lunge\"); eyes (open, half, closed) swaps the eye layer; gleam marks the weapon's tip (the flourish). w69: styles, attacks, flourish, downed, twitchy below.",
+  "bases": {
+   "walk": "Assets/uv/walk-medium-ai.png",
+   "stand": "Assets/uv/stand-medium-ai.png"},
   "animations": {
-   "idle": {"fps": 3, "loop": true, "frames": [{"base": "stand", "f": 0}, {"base": "stand", "f": 0, "head": [0, 1]}, {"base": "stand", "f": 0}, {"base": "stand", "f": 0, "look": "e"}]},
-   "walk": {"fps": 24, "loop": true, "frames": [{"base": "walk", "f": 0}, {"base": "walk", "f": 1}, {"base": "walk", "f": 2}, {"base": "walk", "f": 3}]},
-   "attack": {"fps": 10, "loop": false, "frames": [{"base": "stand", "f": 0, "dx": -1, "look": "e", "grip": 2}, {"base": "stand", "f": 1, "dx": 1, "look": "e", "grip": 14, "weapon": "over"}, {"base": "stand", "f": 1, "dx": 1, "grip": 13, "weapon": "over"}, {"base": "stand", "f": 0}]},
-   "cast": {"fps": 8, "loop": false, "frames": [{"base": "stand", "f": 0, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "ne"}, {"base": "stand", "f": 0}]},
-   "hurt": {"fps": 8, "loop": false, "frames": [{"base": "stand", "f": 0, "dx": -2, "look": "nw"}, {"base": "stand", "f": 0, "dx": -1, "look": "w"}, {"base": "stand", "f": 0, "dx": -1, "look": "sw"}, {"base": "stand", "f": 0}]},
-   "debuffed": {"fps": 6, "loop": true, "frames": [{"base": "stand", "f": 0, "look": "ne"}, {"base": "stand", "f": 0, "look": "se"}, {"base": "stand", "f": 0, "look": "sw"}, {"base": "stand", "f": 0, "look": "nw"}]},
-   "defeated": {"fps": 6, "loop": false, "frames": [{"base": "stand", "f": 0, "look": "s"}, {"base": "stand", "f": 0, "dy": 1, "look": "s", "head": [0, 1]}]}}},
- "actions": {"_note": "the action a unit plays for a skill it used (DollLook.action): the first rule whose words all hold. A word is a tag, kind or posture the skill fits (offensive, supportive, defensive), role:<class id>, or !<word> for one that doesn't. No rule: fallback. An action is an animation here (roar) or a unit state (attacking); a figure lacking it plays attacking.", "rules": [{"when": ["rage"], "action": "roar"}, {"when": ["role:berserker", "!offensive"], "action": "roar"}, {"when": ["jump"], "action": "alert"}, {"when": ["gossip"], "action": "laugh"}, {"when": ["unease"], "action": "taunt"}, {"when": ["offensive"], "action": "attacking"}], "fallback": "cast"}
-}
+   "idle": {
+    "fps": 3,
+    "loop": true,
+    "frames": [{"base": "stand", "f": 0}, {"base": "stand", "f": 0, "head": [0, 1]}, {"base": "stand", "f": 0}, {"base": "stand", "f": 0, "look": "e"}]},
+   "walk": {
+    "fps": 24,
+    "loop": true,
+    "frames": [{"base": "walk", "f": 0}, {"base": "walk", "f": 1}, {"base": "walk", "f": 2}, {"base": "walk", "f": 3}]},
+   "attack": {
+    "fps": 10,
+    "loop": false,
+    "frames": [{"base": "stand", "f": 0, "dx": -1, "look": "e", "grip": 2}, {"base": "stand", "f": 1, "dx": 1, "look": "e", "grip": 14, "weapon": "over"}, {"base": "stand", "f": 1, "dx": 1, "grip": 13, "weapon": "over"}, {"base": "stand", "f": 0}]},
+   "cast": {
+    "fps": 8,
+    "loop": false,
+    "frames": [{"base": "stand", "f": 0, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "n"}, {"base": "stand", "f": 0, "dy": -1, "look": "ne"}, {"base": "stand", "f": 0}]},
+   "hurt": {
+    "fps": 8,
+    "loop": false,
+    "frames": [{"base": "stand", "f": 0, "dx": -2, "look": "nw"}, {"base": "stand", "f": 0, "dx": -1, "look": "w"}, {"base": "stand", "f": 0, "dx": -1, "look": "sw"}, {"base": "stand", "f": 0}]},
+   "debuffed": {
+    "fps": 3,
+    "loop": true,
+    "frames": [{"base": "stand", "f": "stand", "grip": 10, "look": "s"}, {"base": "stand", "f": "stand", "grip": 10, "look": "sw", "dy": 1}, {"base": "stand", "f": "stand", "grip": 10, "look": "s", "head": [0, 1]}, {"base": "stand", "f": "stand", "grip": 10, "look": "se", "dy": 1}]},
+   "defeated": {
+    "fps": 6,
+    "loop": false,
+    "frames": [{"base": "stand", "f": 0, "look": "s"}, {"base": "stand", "f": 0, "dy": 1, "look": "s", "head": [0, 1]}]}},
+  "styles": {
+   "_note": "the user's combat styles (2026-12-14): seven actions each, 4 frames for 4 stages (anticipation, action, overshoot or settle, hold). Composed as <style>.<action> for every UV figure; a weapon class picks its style (weapons.json style).",
+   "medium": {
+    "thrust": {"fps": 10, "frames": [{"base": "stand", "f": "crouch", "dx": -1, "look": "e"}, {"base": "stand", "f": "lunge", "dx": 1, "look": "e"}, {"base": "stand", "f": "lunge", "dx": 1, "dy": 1, "grip": -1}, {"base": "stand", "f": "crouch"}]},
+    "slash": {"fps": 10, "frames": [{"base": "stand", "f": "windup", "dx": -1, "look": "ne"}, {"base": "stand", "f": "strike", "dx": 1, "look": "e", "grip": 14, "weapon": "over"}, {"base": "stand", "f": "follow", "dx": 1}, {"base": "stand", "f": "follow", "grip": 1}]},
+    "slam": {"fps": 9, "frames": [{"base": "stand", "f": "windup", "dy": -1, "grip": -2, "look": "n"}, {"base": "stand", "f": "strike", "dx": 1, "grip": 12, "weapon": "over"}, {"base": "stand", "f": "follow", "dx": 1, "dy": 1, "grip": -1, "look": "s"}, {"base": "stand", "f": "sag", "dx": 1}]},
+    "brandish": {"fps": 8, "frames": [{"base": "stand", "f": "stand", "look": "e"}, {"base": "stand", "f": "brandish", "look": "ne"}, {"base": "stand", "f": "brandish", "grip": 1, "head": [0, -1]}, {"base": "stand", "f": "brandish"}]},
+    "triumph": {"fps": 7, "frames": [{"base": "stand", "f": "crouch"}, {"base": "stand", "f": "windup", "grip": -2, "dy": -1, "look": "n"}, {"base": "stand", "f": "windup", "grip": -2, "look": "n"}, {"base": "stand", "f": "windup", "grip": -2, "head": [0, -1]}]},
+    "guard": {"fps": 8, "frames": [{"base": "stand", "f": "stand"}, {"base": "stand", "f": "guard", "dx": -1}, {"base": "stand", "f": "guard", "dx": -1, "dy": 1}, {"base": "stand", "f": "guard", "dx": -1}]},
+    "off-keel": {"fps": 8, "frames": [{"base": "stand", "f": "offkeel", "dx": -1, "look": "nw"}, {"base": "stand", "f": "offkeel", "dx": -2, "look": "w"}, {"base": "stand", "f": "offkeel", "dx": -1, "look": "sw"}, {"base": "stand", "f": "stand", "dx": -1}]}},
+   "light": {
+    "thrust": {"fps": 13, "frames": [{"base": "stand", "f": "crouch"}, {"base": "stand", "f": "lunge", "look": "e"}, {"base": "stand", "f": "lunge", "grip": -1}, {"base": "stand", "f": "crouch"}]},
+    "slash": {"fps": 13, "frames": [{"base": "stand", "f": "crouch", "grip": 4}, {"base": "stand", "f": "strike", "grip": 14, "weapon": "over"}, {"base": "stand", "f": "follow", "grip": 1}, {"base": "stand", "f": "crouch"}]},
+    "slam": {"fps": 12, "frames": [{"base": "stand", "f": "windup", "look": "n"}, {"base": "stand", "f": "follow", "look": "e"}, {"base": "stand", "f": "follow", "dy": 1}, {"base": "stand", "f": "crouch"}]},
+    "brandish": {"fps": 12, "frames": [{"base": "stand", "f": "crouch"}, {"base": "stand", "f": "brandish"}, {"base": "stand", "f": "brandish", "grip": -2}, {"base": "stand", "f": "crouch"}]},
+    "triumph": {"fps": 9, "frames": [{"base": "stand", "f": "crouch"}, {"base": "stand", "f": "brandish", "grip": 2}, {"base": "stand", "f": "windup", "grip": -2, "dy": -1, "look": "n"}, {"base": "stand", "f": "windup", "grip": -2}]},
+    "guard": {"fps": 12, "frames": [{"base": "stand", "f": "crouch"}, {"base": "stand", "f": "guard"}, {"base": "stand", "f": "guard", "dy": 1}, {"base": "stand", "f": "guard"}]},
+    "off-keel": {"fps": 11, "frames": [{"base": "stand", "f": "offkeel", "dx": -1, "look": "nw"}, {"base": "stand", "f": "offkeel", "dx": -1, "look": "w"}, {"base": "stand", "f": "crouch", "dx": -1, "look": "sw"}, {"base": "stand", "f": "crouch"}]}}},
+  "attacks": {
+   "_note": "a weapon family's attacks (weapons.json attacks: [light, heavy]): the style action each plays, flourished or not (the user: stab, flourish backstab; slash, flourish cleave; swing, flourish chop). fps scales the action's pace.",
+   "stab": {
+    "action": "thrust"},
+   "backstab": {
+    "action": "thrust",
+    "flourish": true},
+   "slash": {
+    "action": "slash"},
+   "cleave": {
+    "action": "slash",
+    "flourish": true},
+   "swing": {
+    "action": "slash",
+    "fps": 0.8},
+   "chop": {
+    "action": "slam",
+    "flourish": true},
+   "slam": {
+    "action": "slam"},
+   "smash": {
+    "action": "slam",
+    "flourish": true},
+   "thrust": {
+    "action": "thrust"},
+   "lunge": {
+    "action": "thrust",
+    "flourish": true},
+   "loose": {
+    "action": "brandish"},
+   "brandish": {
+    "action": "brandish"},
+   "bash": {
+    "action": "slam"},
+   "jab": {
+    "action": "thrust"},
+   "haymaker": {
+    "action": "slam",
+    "flourish": true}},
+  "flourish": {
+   "_note": "the flourish overlay (<animation>! of any attack): its frames up to `at` (the action), then these over the action frame (grip and offsets add), then the rest. A held pose, a gleam on the tip, a spin.",
+   "at": 1,
+   "frames": [
+    {"gleam": true},
+    {"gleam": true},
+    {"grip": 4},
+    {"grip": 8},
+    {"grip": 12}]},
+  "downed": {
+   "_note": "the downed set (the user, 2026-12-14 and 12-17): 4 frames by pose; downed.<pose> plays them once, then downed.<pose>.idle loops the last slowly (idle: added over it); defeated.<pose> collapses `dead` further (over the last: offsets add, the rest replaces; slump is the shared drawn collapse) with the eyes closing before the death effect. A pose is picked by anims.json downed_poses.",
+   "poses": {
+    "sword": [{"base": "stand", "f": "stand", "dx": -1, "look": "nw"}, {"base": "stand", "f": "sag", "look": "sw"}, {"base": "stand", "f": "kneel1", "dy": 1, "look": "s", "eyes": "half"}, {"base": "stand", "f": "kneel1", "look": "s", "head": [0, 1], "eyes": "half"}],
+    "staff": [{"base": "stand", "f": "stand", "dx": -1, "look": "nw"}, {"base": "stand", "f": "sag", "grip": -10}, {"base": "stand", "f": "kneel2", "dy": 1, "look": "s", "eyes": "half"}, {"base": "stand", "f": "kneel2", "look": "s", "eyes": "half"}],
+    "berserker": [{"base": "stand", "f": "stand", "dx": -1, "look": "w"}, {"base": "stand", "f": "sag"}, {"base": "stand", "f": "hunch", "dy": 1, "look": "s", "eyes": "half"}, {"base": "stand", "f": "hunch", "look": "e", "eyes": "half"}],
+    "performer": [{"base": "stand", "f": "stand", "look": "s"}, {"base": "stand", "f": "bowing", "look": "s"}, {"base": "stand", "f": "bow", "dy": 1, "look": "s", "eyes": "half"}, {"base": "stand", "f": "bow", "look": "s", "eyes": "half"}],
+    "unarmed": [{"base": "stand", "f": "stand", "dx": -1, "look": "nw"}, {"base": "stand", "f": "sag", "look": "s"}, {"base": "stand", "f": "propped", "dy": 1, "look": "s", "eyes": "half"}, {"base": "stand", "f": "propped", "look": "s", "head": [0, 1], "eyes": "half"}]},
+   "fps": 6,
+   "idle": {
+    "fps": 1.5,
+    "frames": [{}, {"head": [0, 1]}, {}, {"dy": 1}]},
+   "dead": [
+    {"f": "slump", "look": "s", "head": [0, 1], "eyes": "half"},
+    {"f": "slump", "look": "s", "head": [0, 2], "eyes": "closed"}]},
+  "twitchy": {
+   "_note": "enraged or unstable (anims.json idle_states): seeded 1 px jitters of the stance, head and weapon, with grip nudges; no new art. Each unit starts at its own frame (Unit.animate).",
+   "seed": 69,
+   "frames": 8,
+   "fps": 9,
+   "base": "stand",
+   "f": "stand",
+   "dx": [
+    -1,
+    0,
+    0,
+    1],
+   "look": [
+    "",
+    "e",
+    "ne",
+    "se",
+    "w",
+    "n"],
+   "grip": [
+    -1,
+    0,
+    0,
+    1]}},
+ "actions": {
+  "_note": "the action a unit plays for a skill it used (DollLook.action): the first rule whose words all hold. A word is a tag, kind or posture the skill fits (offensive, supportive, defensive), role:<class id>, or !<word> for one that doesn't. No rule: fallback. An action is an animation here (roar) or a unit state (attacking); a figure lacking it plays attacking. ap>=N holds for a skill of at least N AP. heavy plays the weapon family's heavy attack (weapons.json attacks), agile its light attack in the light style (agile use of any weapon).",
+  "rules": [
+   {
+    "when": ["rage"],
+    "action": "roar"},
+   {
+    "when": ["role:berserker", "!offensive"],
+    "action": "roar"},
+   {
+    "when": ["jump"],
+    "action": "alert"},
+   {
+    "when": ["gossip"],
+    "action": "laugh"},
+   {
+    "when": ["unease"],
+    "action": "taunt"},
+   {
+    "when": ["offensive", "execute"],
+    "action": "heavy"},
+   {
+    "when": ["offensive", "ap>=3"],
+    "action": "heavy"},
+   {
+    "when": ["offensive", "finesse"],
+    "action": "agile"},
+   {
+    "when": ["offensive", "dex"],
+    "action": "agile"},
+   {
+    "when": ["offensive"],
+    "action": "attacking"}],
+  "fallback": "cast"},
+ "downed_poses": {
+  "_note": "which downed pose a unit takes (DollLook.pose): the first rule whose words hold, words as in actions plus class:<weapon class> (the one its figure holds; unarmed with none) and armed. A role or weapon without its own: sword with a weapon, else unarmed.",
+  "rules": [
+   {
+    "when": ["role:berserker"],
+    "pose": "berserker"},
+   {
+    "when": ["role:bard"],
+    "pose": "performer"},
+   {
+    "when": ["role:jester"],
+    "pose": "performer"},
+   {
+    "when": ["class:staff"],
+    "pose": "staff"},
+   {
+    "when": ["class:unarmed"],
+    "pose": "unarmed"},
+   {
+    "when": ["armed"],
+    "pose": "sword"}],
+  "fallback": "unarmed"},
+ "idle_states": {
+  "_note": "what a unit at rest shows of how it fares (DollLook.state), the first rule whose words hold: tag:<t> (Unit.has_tag), bears:<t> (a status bearing it: Effect.bears), stat:<s> (a status of that Effect stat). Dazed: zombies and thralls by default, drowsy and potent stuns (helpless); twitchy: enraged and unstable.",
+  "rules": [
+   {
+    "when": ["tag:zombie"],
+    "state": "dazed"},
+   {
+    "when": ["tag:thrall"],
+    "state": "dazed"},
+   {
+    "when": ["bears:drowsy"],
+    "state": "dazed"},
+   {
+    "when": ["stat:helpless"],
+    "state": "dazed"},
+   {
+    "when": ["tag:enraged"],
+    "state": "twitchy"},
+   {
+    "when": ["tag:unstable"],
+    "state": "twitchy"},
+   {
+    "when": ["bears:rage"],
+    "state": "twitchy"}]},
+ "flourish": {
+  "_note": "when an attack plays flourished (DollLook.flourish, on the payload Battle passes: Unit.animate): a critical, a hit that was unlikely (its chance below chance_below), or a big rare skill (ap at least ap_at_least, or a tag here).",
+  "crit": true,
+  "chance_below": 0.35,
+  "ap_at_least": 4,
+  "tags": [
+   "epic",
+   "legendary",
+   "mythic"]}}

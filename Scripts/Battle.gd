@@ -118,6 +118,7 @@ var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviou
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
 var _casting := 0  # cast() / cast_at() calls under way: an interrupt opens once the outermost is done
+var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast (roll_attack()), passed with its action as the cast is done (Unit.animate: a flourish)
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
 var _reacting := 0  # react() calls under way: an interrupt granted in one opens after it
@@ -1355,8 +1356,11 @@ func _done_casting(caster: Unit, done: bool, skill: Skill = null) -> void:
 		return
 	_settle_wear()
 	UNDEAD.settle(self, caster if done else null)
+	var blow: Dictionary = _flair.get(caster, {})
+	_flair.erase(caster)
 	if done:
-		caster.animate(DollLook.action(caster, skill))  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars)
+		blow["skill"] = skill
+		caster.animate(DollLook.action(caster, skill), blow)  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars), flourished on a crit, an unlikely hit or a big rare skill
 		_spent_interrupt(caster)
 	_open_interrupt()
 
@@ -1940,6 +1944,10 @@ func roll_attack(caster: Unit, target: Unit, c: Check) -> Check.Roll:
 		caster.friction = _friction_next(v)
 	attacked.emit(caster, target, hit.d20, hit.total, hit.target)
 	attack_rolled.emit(caster, target, hit)
+	if hit.hit:  # what its sprite may flourish on: a critical, or a hit it was unlikely to land
+		var f: Dictionary = _flair.get_or_add(caster, {"crit": false, "chance": 1.0})
+		f["crit"] = f["crit"] or hit.crit
+		f["chance"] = minf(f["chance"], Check.outcomes(c)[0])
 	if hit.hit:
 		_passed(caster)
 	if hit.crit and hit.hit:
