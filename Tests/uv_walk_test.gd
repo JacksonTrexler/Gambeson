@@ -97,10 +97,13 @@ func test_params_compose_in_order() -> void:
 	ok(int(P["chest_w"]) == 4 and int(P["shoulder_drop"]) == 1 and int(P["limit.shoulder_flat_cap"]) == 7, "stout 3 + override 1; femme's drop; the override's cap over heavy's 4: %s" % [[P["chest_w"], P["shoulder_drop"], P["limit.shoulder_flat_cap"]]])
 	ok(BodyParams.compose(&"stout", ["femme"]).get("limit.shoulder_flat_cap") == 4.0 and BodyParams.compose(&"medium", ["femme"]).get("limit.shoulder_flat_cap") == null, "heavy (stout's tag) caps; femme alone has no cap")
 	var out := []
-	var code := OS.execute("python3", ["-c", "import sys, json; sys.path.insert(0, %s); import body; print(json.dumps(body.compose('stout', ['femme'], %s), sort_keys=True))" % [JSON.stringify(ProjectSettings.globalize_path("res://Util")), JSON.stringify(over)]], out, true)
-	if code == 0:
+	var args := ProjectSettings.globalize_path("user://zz_params_%d.json" % OS.get_process_id())
+	FileAccess.open(args, FileAccess.WRITE).store_string(JSON.stringify(["stout", ["femme"], over]))
+	var code := OS.execute("python3", ["-c", "import sys,json;sys.path.insert(0,sys.argv[1]);import body;a=json.load(open(sys.argv[2]));print(json.dumps(body.compose(*a)))", ProjectSettings.globalize_path("res://Util"), args], out, true)
+	DirAccess.remove_absolute(args)
+	if code != -1 and code != 127:
 		var py: Variant = JSON.parse_string("".join(out))
-		ok(py is Dictionary and JSON.stringify(py, "", true) == JSON.stringify(P, "", true), "Util/body.py composes the same set")
+		ok(code == 0 and py is Dictionary and JSON.stringify(py, "", true) == JSON.stringify(JSON.parse_string(JSON.stringify(P)), "", true), "Util/body.py composes the same set: %s" % "".join(out).right(300))
 	var b := UvFigure.derived("Assets/uv/walk-medium-ai.png", &"medium", [], {"neck_h": 2, "leg_upper_h": 1, "anchor.neck": [1, 0]})
 	var m := UvFigure.derived("Assets/uv/walk-medium-ai.png", &"medium")
 	var fr: Dictionary = b[1]["frames"][0]
