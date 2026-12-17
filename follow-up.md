@@ -1930,3 +1930,11 @@ Answer: ____
 - training (Tactician and Strategist skills, an `information` uplift) stands in for a missing stat.
 Or should one stat alone be enough for each case (own: int; ally: cha; foe: wis)? Default: the host reading.
 Answer: ____
+
+**F285. Skill summaries (wave 70, `docs/plans/w70-gist.md`).** Every skill now has a computed one-line summary (287 computed, 1 fixed: Ramut's Ire, 18 weak), and numbers are gated by F284's rule. Confirm:
+- (1) the new `Skill.gist` override field (fixed text, set via `skill.py gist`; the flag ceiling rose 106 → 107);
+- (2) AP and cost hide along with the numbers when the viewer lacks detail;
+- (3) passives read "Empowers itself, ..." (e.g. "Backstab: Empowers itself, ambushing from behind"). Should passives use a different frame, e.g. "Always: ambushing from behind"?
+- (4) the 18 weak summaries echo a one-skill stat's name ("somewhat improving self-evaluation", "respect", "level"); they're listed as refactor candidates for stage B (F281).
+Defaults: keep 1 and 2; 3 stays until you say; 4 waits for F281/F282.
+Answer: ____
