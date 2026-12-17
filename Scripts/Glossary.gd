@@ -8,7 +8,8 @@ class_name Glossary
 #   {d:wis mod}      a mod of whoever it's used on - defense
 #   {r:3}            a number that grows with rank
 #   {t:3 turns}      how long
-#   {x:fire}         a damage tag
+#   {x:fire}         a damage tag ({x:int|nearby}: other words in its colour)
+#   {g:int|nearby}   a gradient from rank gold to the tag's colour: what grows with rank and a stat both (Gist.reach())
 # plain() reads it as plain text (tests, the spellbook's lines); rich() as BBCode for a RichTextLabel:
 # each kind in its colour, terms and tags in their own (Tags.color()), terms hoverable for their
 # definition and clickable ("term:attack" meta: the Guide's page for it).
@@ -247,6 +248,7 @@ const TERMS := {
 	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
 	&"planar": ["Planar ??", &"condition", "Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns."],
 	&"pack": ["Pack", &"condition", "Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together."],
+	&"trained": ["Trained", &"target", "Specialized training in reading a fight: it stands in for one stat a unit is short of when making out the numbers behind skills and statuses (int, an ally's cha, or wis)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
@@ -274,7 +276,7 @@ static func kind(id: StringName) -> StringName:
 	return &""
 
 
-static var _token := RegEx.create_from_string("\\{([kodrtx]):([^}|]+)(?:\\|([^}]+))?\\}")
+static var _token := RegEx.create_from_string("\\{([kodrtxg]):([^}|]+)(?:\\|([^}]+))?\\}")
 
 
 # A term's token: "{k:save}", or "{k:save|saves}" shown as other words.
@@ -349,6 +351,13 @@ static func _bbcode(m: RegExMatch) -> String:
 			return "[color=#%s]%s[/color]" % [RANK.to_html(false), shown]
 		"t":
 			return "[color=#%s]%s[/color]" % [TIME.to_html(false), shown]
+		"g":
+			var plain := _shown(m)
+			var out := ""
+			for i in plain.length():
+				var c := RANK.lerp(Tags.color(StringName(what)), float(i) / maxf(plain.length() - 1, 1))
+				out += "[color=#%s]%s[/color]" % [c.to_html(false), _escape(plain[i])]
+			return out
 	return "[color=#%s]%s[/color]" % [Tags.color(StringName(what)).to_html(false), shown]
 
 

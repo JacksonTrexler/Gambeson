@@ -448,6 +448,13 @@ func describe_as(c: Cast) -> String:
 	return "" if _saying else describe(c.rank)
 
 
+# What it adds to its skill's gist (Gist.parts()): a verb or target where it sets them (a summon: "Summons", "companion"),
+# keys that choose a verb, and phrases without numbers - words come from WordsTuning (Gist.degree(), Gist.effect()). Pure.
+# One that adds nothing leaves its skill's gist to the skill's other data (weak, if there is none: skill.py check).
+func gist_parts(_c: Cast, _p: Gist.Parts) -> void:
+	pass
+
+
 var _saying := false  # describe() and describe_as() standing in for one another: the one that has no text of its own ends the loop
 
 

@@ -270,3 +270,12 @@ func _say(c: Cast) -> String:
 	if not weight_stats.is_empty():
 		line += " and with %s" % " and ".join(weight_stats.map(func(s: StringName) -> String: return c.mod_text(s)))
 	return line + "."
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Orders"
+	p.target = {"army": "its army", "summons": "its summons", "companions": "its companions", "allies": "its allies"}.get(who, "its allies") as String
+	p.add("setting their strategy")
+	if shakes:
+		p.add("shaking their nerve")

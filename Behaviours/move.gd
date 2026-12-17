@@ -31,3 +31,9 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "On itself: {r:%d} tile%s more movement this turn; paid with %s, {r:%d} more" % [rank, Prep.s(rank), Glossary.term(&"stamina"), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Hastens"
+	p.add("gaining movement")

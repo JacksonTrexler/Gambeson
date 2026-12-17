@@ -76,3 +76,10 @@ func describe_as(c: Cast) -> String:
 
 func _say(rank: int) -> String:
 	return "Pick up to {r:%d} allies, in order, then up to {r:%d} foe%s (else the nearest of each): at once each ally, in that order, moves and uses its leftmost {k:attack} on up to {r:%d} of the foes, the nearest to it first, paying its own way. With no free tile beside its foe, an ally standing there may step aside (a medium wis-dex hybrid {k:check}, eased a rung). A status bearing {k:assault} that one gains is shared by all of them, and ends with the assault" % [rank + 1, rank, Prep.s(rank), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Leads"
+	p.target = "assault"
+	p.add("ordering allies onto foes in turn")

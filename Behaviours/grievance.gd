@@ -106,3 +106,9 @@ func describe_as(c: Cast) -> String:
 			"Each makes a %s %s save (DC %d + your %s); %s, a near miss either way half-works") % [
 			n, Prep.s(n), rounds, Prep.s(rounds), r, Prep.s(r),
 			Glossary.term(&"difficult"), Glossary.mod(&"wis", true), Difficulty.dc(&"difficult", r), c.mod_text(&"charisma"), Glossary.term(&"blurry")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"curse")
+	p.add("souring foes it picks")

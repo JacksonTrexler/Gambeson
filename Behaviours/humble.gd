@@ -42,3 +42,9 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "Caps its max HP at its HP now less 1%%, for {r:%d} x 4 x (1 - the share cut) turns: the less it cuts, the longer" % c.impact_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"curse")
+	p.add("capping its max HP")

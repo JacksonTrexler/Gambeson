@@ -47,3 +47,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var n := _bonus_at(c.impact_rank())
 	return "{k:reaction|Reaction}: when an ally beside it is attacked, a cha {k:check|check}%s against the attacker; passing, it becomes the target, and the attack can't be turned aside again." % ((" at +{r:%d}" % n) if n > 0 else "")
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("drawing attacks meant for allies beside it")

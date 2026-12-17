@@ -31,3 +31,8 @@ func describe_as(c: Cast) -> String:
 	var reach := c.range_rank()
 	return ("Once a turn, an ally within {r:%d} tile%s takes your orders as if your charisma mod were {r:%d}: as far, as many, as many Skills slots. "
 			+ "The first ally you order through it is the one, until your next turn") % [reach, Prep.s(reach), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("commanding an ally from afar")

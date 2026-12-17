@@ -40,3 +40,9 @@ func describe_as(c: Cast) -> String:
 func _say(reach: int, r: int) -> String:
 	return "Lays Brainfog on every tile within {r:%d} (and the caster's mod) of the target, for {t:%d turns}: whoever it meets saves (%s, very difficult) or takes {r:%d} off its information, no lower than reading emotes" \
 			% [reach, r, Glossary.mod(&"con", true), r]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Shrouds"
+	p.add("raising a bank of fog")

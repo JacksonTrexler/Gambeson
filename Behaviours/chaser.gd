@@ -65,3 +65,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
 	return "{k:reaction|Reaction}: rolling a {k:critical} hit, it may use one of the rightmost {r:%d} active skill%s on its Skills bar out of turn, at no more than rank {r:%d}; once a skill use, {r:%d} time%s a chain of them ({k:friction})." % [n, Prep.s(n), n, n, Prep.s(n)]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("striking again after a critical")

@@ -55,3 +55,9 @@ func describe_as(c: Cast) -> String:
 	return "The target makes a {k:check|Check} of its {d:wis mod}: against {r:%d} (%s), or {r:%d} for a leader (%s). Failing, it is %s for {t:%d turns}: it can't be commanded or give commands, and acts alone by its own behaviour, on whichever side it is" % [
 			Difficulty.dc(HARD, r), Glossary.term(Difficulty.word(HARD)), Difficulty.dc(EASY, r), Glossary.term(Difficulty.word(EASY)),
 			Glossary.term(&"disturbed", "Disturbed"), r]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"curse")
+	p.add("unsettling its mind")

@@ -129,3 +129,10 @@ func describe_as(c: Cast) -> String:
 		lines.append("%s: a %s %s (%s, DC {r:%d}) - passing, none of it lands; failing by a quarter of the DC or less, half"
 				% [Glossary.term(&"evadable"), Glossary.term(Difficulty.word(s.difficulty)), Glossary.term(&"check", "check"), Glossary.mod(&"dex", true), Difficulty.dc(s.difficulty, m.irank(c.rank, &"rank_impact")) + m.check])
 	return "\n".join(lines)
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(c: Cast, p: Gist.Parts) -> void:
+	p.key(&"magic_damage" if c.skill and &"magical" in c.skill.tags else &"damage")
+	p.target = "cone"
+	p.add("hitting everyone in it" if evadable else "burning everyone in it, the caster too")

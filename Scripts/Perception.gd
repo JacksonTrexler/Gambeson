@@ -776,6 +776,33 @@ static func understands(o: Unit, caster: Unit, skill: Skill) -> bool:
 	return Difficulty.able(lead, UNDERSTAND)
 
 
+# The minutiae - a skill's or a status's numbers - against its gist (the user, 2026-12-17: "the minutia are a privilege of
+# tacticians and strategists": int to understand them, wis to perceive them on others, cha to communicate them, or training).
+# What viewer o needs, each at DETAIL (Unit.information(): its stat plus `information` uplift, less what clouds it):
+#   its own (holder o, or no holder: the skills screen): int;
+#   an ally's: its int and the ally's cha (the ally tells it);
+#   a foe's: its int and its wis.
+# Training (trained(): a working skill tagged `trained` - Tactician, Strategist - or a positive `information` effect) stands
+# in for one stat it is short of. The one gate every HUD surface asks (Skill.tip(), HUD.effect_icons()); no viewer: all of it.
+const DETAIL := &"high"
+
+
+static func details(o: Unit, holder: Unit = null) -> bool:
+	if o == null:
+		return true
+	var need: Array[float] = [o.information(&"intelligence")]
+	if holder != null and holder != o:
+		need.append(holder.information(&"charisma") if Faction.friends(o.faction, holder.faction) else o.information(&"wisdom"))
+	var short := need.filter(func(x: float): return not Difficulty.able(x, DETAIL)).size()
+	return short == 0 or (short == 1 and trained(o))
+
+
+# Whether o is trained in reading the minutiae (details()): it knows a working skill tagged `trained`, or something lifts
+# its information. One generic rule: any later skill or item joins by the tag or the stat.
+static func trained(o: Unit) -> bool:
+	return o.has_tag(&"trained") or o.stat(&"information") > 0.0
+
+
 # Whether o's senses catch what a skill did to a unit (hurt, sick, cursed, upset): wis at PERCEIVE.
 static func perceives(o: Unit) -> bool:
 	return Difficulty.able(o.information(&"wisdom"), PERCEIVE)

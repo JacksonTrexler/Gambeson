@@ -24,3 +24,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var r := c.impact_rank()
 	return "A use of a {k:sting} skill that lands also poisons the foe: it loses %d%% of its max HP at each turn's start, for {t:%d turns}" % [roundi(VENOM.amount * r * 100.0), r]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("envenoming its stings")

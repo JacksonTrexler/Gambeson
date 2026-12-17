@@ -34,3 +34,9 @@ func describe(rank: int) -> String:
 
 func describe_as(c: Cast) -> String:
 	return "On an ally: it gains %s + {r:%d} %s AP at once" % [Skill._mod(mod, &"stat_impact", c.mods if c.mods else Modifiers.NONE), c.impact_rank(), pool]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"buff")
+	p.add("giving it %s AP" % ("move" if pool == &"move" else "skill"))

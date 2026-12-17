@@ -71,3 +71,8 @@ func describe_as(c: Cast) -> String:
 	if rank >= GUARD_FROM:
 		out += " Taking one for an ally, its Defense counts {r:%d%%} more." % roundi(GUARD * rank * 100)
 	return out
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("taking hits meant for allies beside it")
