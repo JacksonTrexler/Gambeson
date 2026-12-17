@@ -24,6 +24,10 @@
   "anchor.hand_r": [
    1,
    0
+  ],
+  "limit.figure_h": [
+   22,
+   28
   ]
  }
 }

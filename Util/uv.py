@@ -687,7 +687,27 @@ def check(rep):
         ref = os.path.splitext(p)[0] + ".png"
         if os.path.exists(ref) and list(strip(compose(fig)).getdata()) != list(Image.open(ref).convert("RGBA").getdata()):
             rep.err(rel(ref), "is stale: python3 Util/uv.py compose %s" % rel(p))
+        check_height(rep, rel(p), fig.get("body", "medium"), fig.get("tags", []), fig.get("params"))
+    for b, v in parts.table("bodies")["bodies"].items():
+        if v["cell"] == 32:
+            check_height(rep, "body " + b, b, [], None)
     return len(bases)
+
+
+HEAD_H = {"std": 8, "small": 6}
+
+
+def check_height(rep, who, body, tags, override):
+    """The figure-height band (body parameter limit.figure_h, section 12): feet to the head's top on the stand base's first frame."""
+    import body as bodyp
+    P = bodyp.compose(body, tags, override)
+    band = P.get("limit.figure_h")
+    if not band:
+        return
+    _, frames, _, _ = derived("%s/stand-medium-ai.png" % UV, body, tags, override)
+    h = 1 - frames[0]["neck"][1] + HEAD_H.get(P.get("head"), 8)
+    if not band[0] <= h <= band[1]:
+        rep.err(who, "figure height = %d px, limit.figure_h = %s (python3 Util/body.py show %s)" % (h, band, body))
 
 
 def cmd_check(a):
