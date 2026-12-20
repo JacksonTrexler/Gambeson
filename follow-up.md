@@ -1937,4 +1937,7 @@ Answer: ____
 - (3) passives read "Empowers itself, ..." (e.g. "Backstab: Empowers itself, ambushing from behind"). Should passives use a different frame, e.g. "Always: ambushing from behind"?
 - (4) the 18 weak summaries echo a one-skill stat's name ("somewhat improving self-evaluation", "respect", "level"); they're listed as refactor candidates for stage B (F281).
 Defaults: keep 1 and 2; 3 stays until you say; 4 waits for F281/F282.
-Answer: ____
+Answer: 3: for passivevs, use format (when) then: when a thing happens, this happens. for always on passives it's just: then: thing happens. "Greatly increases physical attack power"
+Goal is fully descriptive skill descriptions 80% of players will fully appreciate, with 20% of power players likely somewhat dissapointed in the lack of detail for their builds: units with high intelligence are better at coming up with builds.
+
+New feature: Library, allows players/units to come up with new builds.
