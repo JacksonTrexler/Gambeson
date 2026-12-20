@@ -39,4 +39,5 @@ func describe_as(c: Cast) -> String:
 
 # Its part of its skill's gist (Gist.parts()).
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.when = "it falls"
 	p.add("taking one last turn at death's door")

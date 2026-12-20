@@ -14,7 +14,8 @@ func test_gist_shapes() -> void:
 		["rally", 3, "Bolsters a nearby ally, greatly improving luck."],  # ...growing with rank
 		["skeleton", 1, "Summons nearby companions, more with each rank."],  # a summon (a behaviour's parts)
 		["fireball", 1, "Blasts a distant area, dealing solid fire damage."],  # an area
-		["tactician", 1, "Empowers itself, somewhat improving orders given."],  # a passive
+		["tactician", 1, "Somewhat increases orders given."],  # an always-on passive: what happens (F285)
+		["chaser", 1, "When it lands a critical, it strikes again."],  # a passive on a trigger (Gist.Parts.when)
 	]
 	for r: Array in rows:
 		var s: Skill = load("res://Skills/%s.tres" % r[0])

@@ -1941,3 +1941,15 @@ Answer: 3: for passivevs, use format (when) then: when a thing happens, this hap
 Goal is fully descriptive skill descriptions 80% of players will fully appreciate, with 20% of power players likely somewhat dissapointed in the lack of detail for their builds: units with high intelligence are better at coming up with builds.
 
 New feature: Library, allows players/units to come up with new builds.
+Host reading (2026-12-20, wave 72, `docs/plans/w72-passive-gist.md`): (1), (2) and (4) keep their defaults. (3) is built:
+- An always-on passive reads as what happens: "Somewhat increases orders given." (Tactician). Each phrase's leading verb turns finite, and "improving" reads "increases", as in your example.
+- A passive whose behaviour names its trigger reads "When <trigger>, it <does>." Five do so far: Chaser ("When it lands a critical, it strikes again."), Final Act, Gallantry, Interject and Opportunist. A behaviour sets its trigger with one field (`Gist.Parts.when`), so more can follow.
+- A passive with nothing to say still reads "Empowers itself." These are the weak ones, waiting on F281 and F282.
+- The 80/20 goal is taken as the rule for summaries versus minutiae: summaries are full enough for most players, and the numbers stay F284's privilege (int, wis, cha, training).
+
+**F286. Library (the user, 2026-12-20: "New feature: Library, allows players/units to come up with new builds").** Nothing is built yet. The host's reading ties it to the F285 note ("units with high intelligence are better at coming up with builds"). Decide:
+- (1) **What it is:** a place between battles (a camp or town building), a skill, or a screen any unit opens?
+- (2) **What "come up with a build" means:** suggest skill picks and hotbar loadouts for a unit, drawn from what it could learn? The nearest code is auto-spend (`Tests/autospec_test.gd`: units spend their own points).
+- (3) **Whether int sets how good the ideas are:** for example, more options shown, or better ones, with the number of ideas gated like F284.
+Default: hold until you describe it. If you say "go", the host's guess is a between-battles screen that offers a unit 1 to 3 builds scored by the existing auto-spend weights, with more and better builds at higher int.
+Answer: ____

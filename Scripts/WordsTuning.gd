@@ -70,8 +70,22 @@ extends Resource
 	[&"shield", "Shields"], [&"conceal", "Shrouds"], [&"reveal", "Reveals"], [&"buff", "Bolsters"], [&"mark", "Marks"],
 ]
 @export var fallback_verb := "Affects"
-@export var passive_verb := "Empowers"  # a passive: "Empowers itself, ..."; one whose effects hurt its holder reads hurt_verb
+@export var passive_verb := "Empowers"  # a passive with nothing to say ("Empowers itself."); one whose effects hurt its holder reads hurt_verb
 @export var hurt_verb := "Burdens"
+
+# A passive reads as what happens (the user, F285: "when a thing happens, this happens. for always on passives it's
+# just: then: thing happens"): its phrases turned finite ("greatly improving" -> "Greatly increases ..."), after
+# when_frame where a behaviour names its trigger (Gist.Parts.when).
+@export var when_frame := "When %s, it %s."
+# Participles finite() can't work out by rule (doubled consonants, -le, -ate, -y, -es are by rule): the user's
+# "Greatly increases physical attack power" sets improving.
+@export var finite_words := {
+	"improving": "increases", "raising": "raises", "reducing": "reduces", "making": "makes", "taking": "takes", "giving": "gives",
+	"hiding": "hides", "shaking": "shakes", "striking": "strikes", "trading": "trades", "using": "uses", "evading": "evades",
+	"restoring": "restores", "reshaping": "reshapes", "rousing": "rouses", "cleansing": "cleanses", "lunging": "lunges",
+	"arriving": "arrives", "driving": "drives", "moving": "moves", "convincing": "convinces", "wearing": "wears",
+	"choking": "chokes", "upgrading": "upgrades", "conspiring": "conspires", "priming": "primes",
+}
 
 # Range, in tiles at rank I with a typical mod (typical_mod; a stat's score: typical_score): below cuts it reads the word.
 @export var range_cuts: PackedFloat32Array = [1.5, 3.5, 6.5]

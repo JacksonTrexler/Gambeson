@@ -19,6 +19,7 @@ class Parts:
 	var keys: Array[StringName] = []  # what chooses the verb (WordsTuning.verbs): tags, damage, heal, summon...
 	var does: PackedStringArray = []  # "disabling skills", "greatly improving defense"
 	var reach := true  # false: no range word (a summon beside its caster, a passive)
+	var when := ""  # a passive's trigger, a clause: "it lands a critical" (reads WordsTuning.when_frame); "" always on
 	var vague := 0  # phrases that only echo a stat's name (no noun or phrase for it in WordsTuning): a one-skill stat, mostly
 
 	func add(phrase: String) -> void:
@@ -49,6 +50,9 @@ static func quality(s: Skill) -> StringName:
 static func line(s: Skill, p: Parts) -> String:
 	var w := WordsTuning.current()
 	var noun: String = p.target if p.target != "" else w.targets.get(s.target(), "unit")
+	var said: PackedStringArray = p.does.slice(0, w.max_phrases)
+	if s.passive and p.verb == "" and not said.is_empty():
+		return passive(said, p.when)
 	var obj: String = noun
 	if s.passive or noun == "itself":
 		obj = "itself"
@@ -61,10 +65,52 @@ static func line(s: Skill, p: Parts) -> String:
 		var article := "" if bare else ("an " if lead.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ")
 		obj = "%s%s%s" % [article, r + " " if r else "", noun]
 	var out := "%s %s" % [_verb(s, p), obj]
-	var said: PackedStringArray = p.does.slice(0, w.max_phrases)
 	if not said.is_empty():
-		out += ", " + (said[0] if said.size() == 1 else ", ".join(said.slice(0, -1)) + " and " + said[-1])
+		out += ", " + _listed(said)
 	return out + "."
+
+
+static func _listed(said: PackedStringArray) -> String:
+	return said[0] if said.size() == 1 else ", ".join(said.slice(0, -1)) + " and " + said[-1]
+
+
+# A passive's line: what happens, always ("Greatly increases physical attack power.") or on its trigger ("When it
+# lands a critical, it strikes again.").
+static func passive(said: PackedStringArray, when := "") -> String:
+	var w := WordsTuning.current()
+	var then := _listed(PackedStringArray(Array(said).map(finite)))
+	if when != "":
+		return w.when_frame % [when, then]
+	return then.left(1).to_upper() + then.substr(1) + "."
+
+
+# A phrase made finite: its leading participle (after a degree word) as a verb - "greatly improving defense" ->
+# "greatly increases defense", "striking again" -> "strikes again"; a phrase without one stays as it is.
+static func finite(phrase: String) -> String:
+	var w := WordsTuning.current()
+	var words := phrase.split(" ")
+	var i := 1 if words.size() > 1 and (words[0] in w.degrees or words[0] in w.damage_degrees) else 0
+	var x := words[i]
+	if not x.ends_with("ing") or x.length() < 5:
+		return phrase
+	var stem := x.left(-3)
+	var last := stem.right(1)
+	if x in w.finite_words:
+		x = w.finite_words[x]
+	elif stem.length() > 2 and last == stem.substr(stem.length() - 2, 1) and last not in ["l", "s", "f", "z"]:
+		x = stem.left(-1) + "s"  # hitting -> hits
+	elif stem.ends_with("l") and stem.substr(stem.length() - 2, 1) not in ["a", "e", "i", "o", "u", "l"] or last in ["v", "z", "c"]:
+		x = stem + "es"  # disabling -> disables, neutralizing -> neutralizes
+	elif stem.ends_with("y") and stem.substr(stem.length() - 2, 1) not in ["a", "e", "o", "u"]:
+		x = stem.left(-1) + "ies"  # steadying -> steadies
+	elif stem.length() > 4 and stem.ends_with("at"):
+		x = stem + "es"  # coordinating -> coordinates
+	elif stem.ends_with("sh") or stem.ends_with("ch") or stem.ends_with("ss") or last == "x":
+		x = stem + "es"  # ambushing -> ambushes
+	else:
+		x = stem + "s"
+	words[i] = x
+	return " ".join(words)
 
 
 static func _verb(s: Skill, p: Parts) -> String:

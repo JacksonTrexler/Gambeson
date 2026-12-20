@@ -51,4 +51,5 @@ func describe_as(c: Cast) -> String:
 
 # Its part of its skill's gist (Gist.parts()).
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("drawing attacks meant for allies beside it")
+	p.when = "a foe attacks an ally beside it"
+	p.add("drawing the attack")

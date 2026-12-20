@@ -30,4 +30,5 @@ func describe(_rank: int) -> String:
 
 # Its part of its skill's gist (Gist.parts()).
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("striking foes that stop beside it")
+	p.when = "a foe stops beside it"
+	p.add("striking it")
