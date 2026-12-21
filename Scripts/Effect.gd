@@ -28,8 +28,8 @@ extends Resource
 # Perception.embellish()).
 # brood: its stats seem 25% lower a point to those it fools; from 5, allies within (brood - 4) tiles
 # seem 10% x (brood - 4) lower (Brood; Perception._seem()).
-# conspire: allies within (conspire + cha mod) tiles let its persona fool them, and each gives it
-# (conspire - 1) trickery (Conspire; Perception.conspires_with()).
+# conspire: toward allies within (conspire + cha mod) tiles (Perception.conspires_with()) its trick rank gains the conspire (a front
+# or trickery to lie with, Perception.lies(), still needed), and each gives it (conspire - 1) trickery (Conspire; Perception._trick_sum()).
 # ally_mitigate: the share of damage from allies blocked, on top of mitigate (Conspire).
 # eyes_forward: ending its turn on a move, it looks this + wis mod tiles ahead, this to either side
 # (Eyes Forward; Battle._look_ahead()).

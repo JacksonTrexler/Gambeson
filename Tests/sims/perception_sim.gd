@@ -9,7 +9,7 @@ extends SceneTree
 # lie    6 Bards with Disguise Self rank R at cha C, 6 foes of wisdom W 4 tiles off: the share of pairs deceived, round by round
 #        as the foes look harder (doubt() grows suspicion).
 # front  the same with Personify rank R (a front), viewers allied (Conspire on and off) and foes: the share deceived.
-# vanish one row: Vanishing Act III at cha 16 against wis 12, as hide.
+# vanish Vanishing Act by rank, cha 10 / 16 and viewer wisdom, as hide (Hide III dex 16 holds 1.00 against wis 10-12).
 # fight  win rates: 10 Rangers (wis W) against 10 Rogues with Hide on their bar (dex 16); 6 Bards (cha 16, Disguise Self II and
 #        Personify II) against 6 Clerics (wis W). Both sides by the AI for `rounds` x 3 rounds; a win: the other side down, or more standing.
 
@@ -37,8 +37,11 @@ func _initialize() -> void:
 		which = ["hide", "lie", "front", "fight", "vanish"]
 	var probe: Variant = load(FIELD_SCRIPT).new()
 	probe.isolate()
-	if "vanish" in which:  # Vanishing Act III by a cha-16 specialist (concealment and trickery per rank), wis 12 viewers: one row
-		await _hide(12, 3, 16, &"vanishing_act", &"charisma")
+	if "vanish" in which:  # Vanishing Act (concealment and trickery per rank) by a cha-10 and a cha-16 specialist, as hide
+		for c in [10, 16]:
+			for rank in [1, 2, 3]:
+				for w in [10, 12, 14]:
+					await _hide(w, rank, c, &"vanishing_act", &"charisma")
 	if "hide" in which:
 		for d in [10, 16]:
 			for rank in [1, 2, 3]:
