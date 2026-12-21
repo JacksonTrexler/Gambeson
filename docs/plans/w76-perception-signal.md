@@ -34,3 +34,5 @@ docs/plans/img/w76-perception-signal-hover.png (foe's card, net 0: one pip lit),
 
 ## Results
 Start: full 15803 checks, 0 failed (1438 tests).
+After: full 15816 checks, 0 failed (1439 tests); soak 15992, 0 failed (prior soak 15979 + 13 new). mechanic.py, skill.py, help.py checks ok; launch log: only "11 resources still in use".
+Undone: nothing in scope; flags (`wis_in_net`, `cha_in_trick`, `rank_deceives`, `one_defeat`) still off for card 5.
