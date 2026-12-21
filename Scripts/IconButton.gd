@@ -2,13 +2,13 @@ class_name IconButton
 extends Button
 
 # A small square button that draws its own glyph, standing in for icon art: branch (skills), cog
-# (settings), character, book (spellbook), party, help. `badge` is a count (points to spend): above 0 the whole button lights up in
+# (settings), character, book (spellbook), party, help, log. `badge` is a count (points to spend): above 0 the whole button lights up in
 # gold with the number on it (the user, 2026-12-08: not a dot, the button fully highlighted).
 
 const BADGE := Ui.GOLD
 const INK := Ui.INK
 
-@export_enum("branch", "cog", "character", "book", "party", "help") var glyph := "branch":
+@export_enum("branch", "cog", "character", "book", "party", "help", "log") var glyph := "branch":
 	set(v):
 		glyph = v
 		queue_redraw()
@@ -63,6 +63,12 @@ func _draw() -> void:
 			draw_arc(c + Vector2(0, -1.6), 2.6, PI * 0.9, TAU + PI * 0.45, 12, col, 1.6)
 			draw_line(c + Vector2(0.1, 1.2), c + Vector2(0.1, 2.2), col, 1.6)
 			draw_circle(c + Vector2(0.1, 4.6), 0.9, col)
+		"log":  # a page of lines, the last one short
+			var r := Rect2(c - Vector2(4, 5), Vector2(8, 10))
+			draw_rect(r, col, false, 1.0)
+			for y in [2.5, 4.5, 6.5]:
+				draw_line(r.position + Vector2(2, y), r.position + Vector2(6, y), col, 1.0)
+			draw_line(r.position + Vector2(2, 8.5), r.position + Vector2(4, 8.5), col, 1.0)
 		"party":  # two heads side by side
 			for dx in [-2.6, 2.6]:
 				draw_circle(c + Vector2(dx, -2.2), 1.7, col)

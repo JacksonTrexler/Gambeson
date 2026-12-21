@@ -263,7 +263,7 @@ func test_hud_prep_button() -> void:
 	h._refresh()
 	ok(h.prep_button.visible and h.prep_button.text == "Prep 2", "a unit with two Surveys that could rest shows Prep 2 (%s)" % h.prep_button.text)
 	h.prep_button.button_pressed = true
-	ok(h.prep_aim and "Prep:" in h._hint(), "pressing it arms the click")
+	ok(h.prep_aim and h.prep_button.button_pressed, "pressing it arms the click")
 	h.click(Vector2i(4, 4))
 	ok(b.uses_left(v(1), &"survey") == 1 and h.selected == v(1) and h.prep_aim, "a click on a tile spends a Survey, the unit stays selected")
 	h.click(Vector2i(3, 3))

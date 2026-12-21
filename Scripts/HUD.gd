@@ -60,8 +60,7 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var together := true  # units acting on their own all move at once, their walks shown side by side, then the turn ends
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
 const TIP_GAP := 2.0  # the tip's distance from its tile and from the panels (tip_place())
-const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
-var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
+var left_shown := 1.0  # how far in the left bar's unit half is (0 faded out, 1 shown: _fade_left())
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
 var fast_enemy := false  # Settings: the other sides' turns run HudTuning.fast_enemy_speed times as fast (speed())
 var _beat := {}  # the follow-up blows of one cause in progress: {by, skill, lines, framed}; empty: none (_on_interrupt_began())
@@ -69,7 +68,6 @@ var beat_hold := false  # a side's resolve (a together window) has framed the vi
 var _ending_seq := 0
 var _ending := 0  # the auto-end countdown in progress (an id: a later one, or a cancel, drops it); 0 none
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
-var log_open := false  # the whole log shows; collapsed (the default), only its last entry
 @export_file("*.tscn") var menu_scene := "res://Scenes/entry.tscn"
 
 var command: Command
@@ -147,7 +145,10 @@ var _dirty := true
 var _reach_of: Unit  # whose reach `reach` holds, until something changes
 var _ways: Dictionary[Vector2i, Array] = {}  # the tiles its walk to each tile in `reach` crosses
 var _unsure: Dictionary[Vector2i, bool] = {}  # tiles a walk can't be counted on to cross (_sure_walk()), as looked up since `reach` was found
-var _note := ""  # a passing message for the hint line ("Out of reach")
+var _note := ""  # a passing message, a refusal's reason ("Out of reach"): the note under the map's middle, fading after NOTE_SECS (_tick_note())
+var _note_age := 0.0  # how long _note has shown
+const NOTE_SECS := 2.5
+var note_box: PanelContainer  # where _note shows
 var _signs := 0  # signs shown so far (_on_passive()): how interesting a unit's turn was (_act_alone())
 var _gate := false  # _replan() is judging a hover: a new guess waits out its confirm (_confirmed()); other readers (drain() for an action) don't
 var _waits := {}  # [unit, kind, key] -> {t, need}: the new guesses the hover is confirming, seconds held so far and wanted (tick_confirm())
@@ -164,20 +165,19 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var card: UnitCard = %Card
 @onready var bar: SlotColumns = %Hotbar
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
-@onready var book_button: Button = %BookButton
+@onready var book_button: IconButton = %BookButton  # the dock's book: the Spellbook
 @onready var hold_button: Button = %HoldButton
 @onready var prep_button: Button = %PrepButton
 @onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto()); lit while the party is (the leader's is the party's)
 @onready var party_button: Button = %PartyButton
-@onready var hint: Label = %Hint
 @onready var round_label: Label = %Round
-@onready var turn_label: Label = %Turn
-@onready var order_list: VBoxContainer = %Order
+@onready var order_list: HFlowContainer = %Order  # the sides in turn order, the one whose turn it is lit
 @onready var party_title: Label = %PartyTitle
 @onready var roster: VBoxContainer = %Roster
 @onready var party_panel: PanelContainer = %PartyPanel  # the party, a window of its own on the left (toggle_party_panel())
 @onready var bottom_bar: PanelContainer = %BottomBar  # where the skills bar stands when Settings moves it to the bottom of the screen (place_bar())
 @onready var log_box: RichTextLabel = %Log
+@onready var log_panel: PanelContainer = %LogPanel  # the log, a window of its own from the dock's log icon (toggle_log())
 @onready var end_button: Button = %EndTurn
 @onready var banner: Label = %Banner
 @onready var tip: PanelContainer = %Tip
@@ -222,10 +222,9 @@ func _ready() -> void:
 	tight.content_margin_top = 3.0
 	tight.content_margin_bottom = 3.0
 	($Root/Left as PanelContainer).add_theme_stylebox_override(&"panel", tight)
-	for box: RichTextLabel in [log_box, %LogLine]:  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
-		var base := box.get_theme_font(&"normal_font")
-		box.add_theme_font_override(&"italics_font", Overlay.face(base, -1))
-		box.add_theme_font_override(&"bold_font", Overlay.face(base, 1))
+	var base := log_box.get_theme_font(&"normal_font")  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
+	log_box.add_theme_font_override(&"italics_font", Overlay.face(base, -1))
+	log_box.add_theme_font_override(&"bold_font", Overlay.face(base, 1))
 	clock_label = Label.new()
 	clock_label.name = &"Clock"
 	clock_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -241,6 +240,16 @@ func _ready() -> void:
 	$Root.add_child(clock_label)
 	phase_box = PhaseBox.new()
 	$Root.add_child(phase_box)
+	note_box = PanelContainer.new()
+	note_box.name = &"Note"
+	note_box.theme_type_variation = &"Tip"
+	note_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var note := Label.new()
+	note.theme_type_variation = &"Small"
+	note.add_theme_color_override(&"font_color", GOLD)
+	note_box.add_child(note)
+	note_box.hide()
+	$Root.add_child(note_box)
 	prep_uses[&"study"] = _study_line
 	for id: StringName in Prep.USES:
 		if Prep.granted(id):  # a skill's use (Surveys, Evaluates, Inquisitions) adds its own line, shown once its holder has one
@@ -380,13 +389,8 @@ func _ready() -> void:
 	settings.changed.connect(_on_setting)
 	for k: String in SETTING_DEFAULTS:
 		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
-	%LogTitle.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			show_log(not log_open))
-	%LogLine.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			show_log(true))
-	show_log(log_open)
+	%LogIcon.pressed.connect(toggle_log)
+	%LogClose.pressed.connect(_close_panels)
 	add_to_group(&"guide")
 	show_guide(guide_page)
 	settings.get_parent().add_child(persona)
@@ -436,10 +440,6 @@ func _ready() -> void:
 func _begin() -> void:
 	if battle.phase == Battle.Phase.PREP:
 		_opening = true
-		var allies := battle.studies_left(command.leader, true)
-		var foes := battle.studies_left(command.leader, false)
-		_log("[color=#6b7180]Look the field over: click up to %d all%s and %d foe%s or tile%s to study them, then Begin.[/color]" % [
-				allies, "y" if allies == 1 else "ies", foes, Prep.s(foes), Prep.s(foes)])
 		_mark()
 		await prepared
 		if not is_inside_tree():
@@ -504,6 +504,7 @@ func _process(delta: float) -> void:
 	_tick_reset(delta)
 	_tick_auto(delta)
 	_fade_left(delta)
+	_tick_note(delta)
 	_place_windows()
 	if pane.visible:
 		_place_pane()
@@ -626,7 +627,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed(&"slot_next"):
 		step_slot(1)
 	elif e.is_action_pressed(&"log"):
-		show_log(not log_open)
+		toggle_log()
 	elif e.is_action_pressed(&"help"):
 		toggle_help()
 	elif e.is_action_pressed(&"look_over"):
@@ -797,7 +798,7 @@ func use_slot(i: int) -> void:
 	elif Command.basic_strategy(s) != null:
 		_pick_slot(u, i)
 		aim = not again or not aim  # a basic command: the next tile clicked is where (click())
-		_say("%s: click the ground (%s)" % [s.name, Command.basic_strategy(s).text] if aim else "")
+		_say("")  # (aimed, the reach shows where; Help says how)
 		_replan()
 		_mark()
 	elif skill_sense(u, s, view(u) if u != command.leader else null) == 0:
@@ -1048,29 +1049,39 @@ func back_to_battle() -> void:
 	view_reset_asked.emit()
 
 
-# The left bar fades out and slides off to the left while nothing is selected (nor held up for a look), and fades and slides back
-# in from the left when something is (the user, 2026-12-10). `left_shown` (0..1) is how far in it is.
+# The left bar's unit half (the card, the skills, the orders) fades out while nothing is selected (nor held up for a look), and back in
+# when something is (the user, 2026-12-10). The bar itself stays: its foot holds the turn, the turn order, End turn and the dock (w77: the
+# one bar). `left_shown` (0..1) is how far in the unit half is.
 func _fade_left(delta: float) -> void:
-	var left := $Root/Left as Control
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
 	var a := move_toward(left_shown, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
 	left_shown = a
-	left.modulate.a = a  # fades by modulate; the slide moves the panel, but the camera and the windows go by where it rests (left_rect())
-	left.position.x = LEFT_REST - (left.size.x + LEFT_REST) * (1.0 - ease(a, 1.0 / maxf(t.bar_slide_ease, 0.01)))
-	left.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
+	for c: Control in unit_half():
+		c.modulate.a = a
+		c.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
 	bottom_bar.visible = bar_bottom and bar.visible and (a > 0.01 or want)  # and has nothing to stand empty for (an enemy's skills aren't shown)
 
 
-# Where the left bar stands when it is in (not mid-slide): the camera's safe rect, the corners and the windows beside it go by this.
+# The left bar's parts about the selected unit, above its turn foot (_fade_left()).
+func unit_half() -> Array[Control]:
+	var col: Control = $Root/Left/Column
+	var out: Array[Control] = []
+	for c in col.get_children():
+		if c.name == &"TurnRow":
+			break
+		out.append(c)
+	return out
+
+
+# Where the left bar stands: the camera's safe rect, the corners and the windows beside it go by this.
 func left_rect() -> Rect2:
-	var left := $Root/Left as Control
-	return Rect2(Vector2(LEFT_REST, left.position.y), left.size)
+	return ($Root/Left as Control).get_global_rect()
 
 
 # The Party window and the bottom skills bar stand beside the left panel, which is as wide as its skill columns make it, and (the bar) up
-# to the right panel.
+# to the screen's right edge.
 func _place_windows() -> void:
 	if not (party_panel.visible or bottom_bar.visible):
 		return
@@ -1080,9 +1091,8 @@ func _place_windows() -> void:
 		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
 	if bottom_bar.visible:
-		var right := $Root/Right as Control
 		bottom_bar.offset_left = x
-		bottom_bar.offset_right = right.position.x - ($Root as Control).size.x - 3.0
+		bottom_bar.offset_right = -3.0
 
 
 func hold() -> void:
@@ -1171,7 +1181,7 @@ func toggle_skills() -> void:
 
 # A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
 func _windowed() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible
 
 
 # The window that's up (a pad's focus goes into it, Pad.watch()), or null.
@@ -1179,7 +1189,7 @@ func _window() -> Control:
 	for p in get_tree().get_nodes_in_group(POPUP):  # a small choice panel stands over the rest
 		if is_instance_valid(p) and not p.is_queued_for_deletion():
 			return p
-	for w: Control in [persona, sheet, help, settings, skills, spellbook, over]:
+	for w: Control in [persona, sheet, help, log_panel, settings, skills, spellbook, over]:
 		if is_instance_valid(w) and w.visible:
 			return w
 	return null
@@ -1193,7 +1203,7 @@ func _pad_target() -> Control:
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible
 
 
 # The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
@@ -1534,6 +1544,7 @@ func _close_panels() -> void:
 	skills.hide()
 	settings.hide()
 	help.hide()
+	log_panel.hide()
 	persona.hide()
 	sheet.hide()
 	party_panel.hide()
@@ -1775,7 +1786,8 @@ func _on_interrupt(u: Unit) -> void:
 		return  # stale: already done
 	if _my_interrupt():
 		select(u)
-		_say("%s: one free action, or End turn to pass" % _name(u))
+		if overlay:
+			overlay.float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
 
 
 # Units on the player's side: everything about them is known.
@@ -1818,16 +1830,20 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
+	var row := HBoxContainer.new()
 	var head := Label.new()
 	head.theme_type_variation = &"Title"
 	head.text = s.name
-	col.add_child(head)
-	var hint := Label.new()
-	col.add_child(hint)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(head)
+	var count := Label.new()  # chosen of the most it takes (none: each squad decides, as Help says)
+	count.theme_type_variation = &"Chip"
+	row.add_child(count)
+	col.add_child(row)
 	var boxes: Array[Button] = []
 	var tick := func() -> void:
 		var n := boxes.filter(func(x: Button) -> bool: return x.button_pressed).size()
-		hint.text = "Choose up to %d (%d chosen); none: each squad decides" % [most, n]
+		count.text = "%d/%d" % [n, most]
 		for x in boxes:
 			x.disabled = n >= most and not x.button_pressed
 	for o in options:
@@ -2391,7 +2407,7 @@ func _seen(it: Dictionary, t: Unit) -> int:
 
 
 # A refused order: the unit shakes and one word floats off it ("Too far", "Spent"); the full reason
-# stays on the hint line.
+# shows as the note (_say()).
 func _refuse(u: Unit, why: String) -> void:
 	_nag(why)
 	if not why or not u:
@@ -3906,12 +3922,12 @@ static func slow_middle(u: float) -> float:
 	return u + SCROLL_EASE * sin(TAU * u) / TAU
 
 
-# The map as the HUD's corners see it: [top left, bottom right] of what's on screen of it, between the side
-# panels (a small map doesn't reach them), 3 px in.
+# The map as the HUD's corners see it: [top left, bottom right] of what's on screen of it, right of the left
+# panel (a small map doesn't reach them), 3 px in.
 func _corners() -> Array[Vector2]:
 	var view := pane.get_viewport_rect().size
 	var lo := Vector2(left_rect().end.x + 3, 3)
-	var hi := Vector2(($Root/Right as Control).get_global_rect().position.x - 3, view.y - 3)
+	var hi := view - Vector2(3, 3)
 	var map := battle.map
 	var used := map.get_used_rect()
 	var half := Vector2(map.tile_set.tile_size) / 2.0
@@ -4292,8 +4308,8 @@ func _refresh_buttons() -> void:
 	var u := selected
 	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
 	hold_button.disabled = not can_hold
-	var why := _why_idle(u)  # a greyed Hold or Invite says why on the hint line while its unit is selected (w53), else on hover
-	hold_button.tooltip_text = _hold_tip() if can_hold else ("" if why != "" else _why_no_hold(u))
+	var why := _why_idle(u)  # a greyed Hold or Invite says why on hover
+	hold_button.tooltip_text = _hold_tip() if can_hold else (why if why != "" else _why_no_hold(u))
 	var prep := prep_left(u) if u and _orders(u) else 0
 	prep_button.visible = prep > 0
 	prep_button.text = "Prep %d" % prep
@@ -4303,85 +4319,60 @@ func _refresh_buttons() -> void:
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
 	party_button.tooltip_text = "Let %s go from your party (%s)" % [_name(u), Pad.key(&"party")] if member else \
-			"Invite the selected ally to your party (%s)\n%s" % [Pad.key(&"party"), "" if why != "" else (_why_no_join(u) if u else "Select an ally first")]
-	hint.text = _note if _note else _hint()
-	hint.visible = hint.text != ""
-	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
+			"Invite the selected ally to your party (%s)\n%s" % [Pad.key(&"party"), why if why != "" else (_why_no_join(u) if u else "Select an ally first")]
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	var over := battle.phase == Battle.Phase.OVER
 	end_button.visible = not over  # nothing left to end or hand over once the battle is: the Victory panel and the log say the rest
 	auto_button.visible = not over
 	end_button.disabled = not (my_turn() or prepping)
-	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
+	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the lit side in the turn order says whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
 	auto_button.tooltip_text = "Auto: %s\nLeave the selected unit to its own behaviour, as any unit you don't command. The leader's is the whole party's (hold %s anywhere)" % ["your whole party plays itself" if command.auto_party else "off", held]
-	book_button.text = Pad.hint("Spellbook", &"spellbook")
-	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
+	book_button.tooltip_text = Pad.hint("Spellbook", &"spellbook")
 	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
-	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
+	end_button.text = "Begin" if prepping else ("Ending..." if _ending != 0 else ("Pass" if _my_interrupt() else "End turn"))  # its key on the tooltip: beside the dock's icons there's no room
+	if prepping:
+		end_button.tooltip_text = Pad.hint("Begin", &"end_turn")
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]
 	%SkillsClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"skills"), Pad.key(&"cancel")]
 	%HelpClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"help"), Pad.key(&"cancel")]
+	%LogIcon.tooltip_text = "Log (%s)" % Pad.key(&"log")
+	%LogClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"log"), Pad.key(&"cancel")]
 
 
-# What's going on that the screen doesn't already show; how to play is in the Guide (Help).
-func _hint() -> String:
-	if battle.phase == Battle.Phase.OVER:
-		return "The battle is over."
-	if battle.phase == Battle.Phase.PREP:
-		return ""  # the phase box says it (_refresh_phase_box())
-	if not command.leader.is_alive():
-		return "Your leader has fallen; your allies fight on."
-	if %Initiative.visible:
-		return ""  # (its own foot says any key skips)
-	if _ending != 0:
-		return "Ending: any %s cancels" % ("button" if Pad.active else "key")
-	if busy:
-		return "%s acting..." % ("Your allies are" if battle.turn == command.faction() else battle.turn.name + " is")
-	if battle.turn != command.faction():
-		return "Waiting for %s." % battle.turn.name
-	var u := selected
-	var why := _why_idle(u)
-	if why != "" and not picking():
-		return why
-	if picking() and _orders(u):
-		var n := picks_of(u, armed)
-		return "%s: %s (click %s, its key again casts)" % [armed.name,
-				"%d of %d picked" % [picked.size(), n] if not picked.is_empty() else "its default %d" % n, "allies, then foes" if _ally_picks(u) > 0 else "foes"]
-	if prep_aim and _orders(u):
-		return "Prep: click a unit or tile (%d left)" % prep_left(u)
-	if not u or not hand(u) or _orders(u):
-		return ""
-	if u.asleep():
-		return "Asleep."
-	if u.stopped():
-		return _why_tapped(u) + "."
-	return ""  # not commandable (too far): the grayed hotbar and the lit commandable units say so
+# A side in the turn order (_refresh_side()): its colour and initiative total, lit while it is its turn.
+func _side_chip(f: Faction, now: bool) -> Control:
+	var chip := HBoxContainer.new()
+	chip.name = f.name
+	chip.add_theme_constant_override(&"separation", 1)
+	chip.tooltip_text = "%s%s · initiative %d" % [f.name, " (you)" if f == command.faction() else "", battle.total(f) if f in battle.rolls else 0]
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	var swatch := ColorRect.new()
+	swatch.custom_minimum_size = Vector2(5, 5)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swatch.color = shade(f.primary)
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(swatch)
+	var n := Label.new()
+	n.theme_type_variation = &"Small"
+	n.text = str(battle.total(f)) if f in battle.rolls else "-"
+	n.add_theme_color_override(&"font_color", (GOLD if f == command.faction() else Color.WHITE) if now else MUTED)
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(n)
+	chip.modulate.a = 1.0 if now else 0.55
+	return chip
 
 
 func _refresh_side() -> void:
 	round_label.text = "Round %d" % maxi(round_no, 1)
 	_show_objective()
-	var mine := battle.turn == command.faction() and command.leader.is_alive()
-	if battle.phase == Battle.Phase.OVER:
-		turn_label.text = "Battle over"
-		turn_label.add_theme_color_override(&"font_color", MUTED)
-	elif battle.turn:
-		turn_label.text = "Your turn" if mine else "%s's turn" % battle.turn.name
-		turn_label.add_theme_color_override(&"font_color", GOLD if mine else shade(battle.turn.primary))
 	_clear(order_list)
-	for f in battle.order:
-		var l := Label.new()
-		l.theme_type_variation = &"Muted"
-		l.text = "%s  %d" % [f.name, battle.total(f) if f in battle.rolls else 0]
-		l.add_theme_color_override(&"font_color", shade(f.primary) if f == battle.turn else MUTED)
-		l.tooltip_text = "Initiative: the side's d20s plus its best bonus"
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		order_list.add_child(l)
+	for f in battle.order:  # the sides in turn order: a swatch of each one's colour and its initiative; whose turn it is lit, the rest dim
+		order_list.add_child(_side_chip(f, f == battle.turn and battle.phase == Battle.Phase.TURNS))
 	party_title.text = "PARTY  %d/%d  (?)" % [command.party.size(), command.party_size()]
 	var owner := get_viewport().gui_get_focus_owner()
 	var kept := owner.get_index() if owner and owner.get_parent() == roster else -1  # (a pad's focus on a row survives the rebuild)
@@ -4866,17 +4857,13 @@ func _tile_rect(c: Vector2i) -> Rect2:
 	return Rect2(t * battle.map.to_global(battle.map.map_to_local(c)) - size / 2.0, size)
 
 
-# The part of the screen the map shows through: the viewport less the left bar (while it is in; it is off the screen with nothing selected)
-# and the right panel. A tip stays inside it, so it never covers the unit card or the right panel's read-outs.
+# The part of the screen the map shows through: the viewport less the left bar. A tip stays inside it, so it never covers the bar.
 func _free_rect() -> Rect2:
 	var out: Rect2 = tip.get_viewport_rect()
 	var left := $Root/Left as Control
-	if left.visible and left_shown > 0.01:
+	if left.visible:
 		var edge := left_rect().end.x + TIP_GAP
 		out = Rect2(edge, out.position.y, out.end.x - edge, out.size.y)
-	var right := $Root/Right as Control
-	if right.visible:
-		out.end.x = minf(out.end.x, right.get_global_rect().position.x - TIP_GAP)
 	return out
 
 
@@ -5045,14 +5032,17 @@ func _respec_window(u: Unit, room: int) -> void:
 	panel.name = "Respec"
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
+	var head := HBoxContainer.new()
 	var title := Label.new()
 	title.theme_type_variation = &"Title"
 	title.text = "Meditate"
-	col.add_child(title)
-	var note := Label.new()
-	note.theme_type_variation = &"Muted"
-	note.text = "Move up to %d point%s: one down for each up" % [room, Prep.s(room)]
-	col.add_child(note)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var note := Label.new()  # points moved up, of the room
+	note.theme_type_variation = &"Chip"
+	note.text = "0/%d" % room
+	head.add_child(note)
+	col.add_child(head)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	var picked := {}
@@ -5064,6 +5054,7 @@ func _respec_window(u: Unit, room: int) -> void:
 			total += picked[t] - int(u.get(t))
 			moved += maxi(picked[t] - int(u.get(t)), 0)
 		shift.disabled = total != 0 or moved == 0 or moved > room
+		note.text = "%d/%d" % [moved, room]
 	for s: StringName in Skill.STAT_TAGS.values():
 		var now := int(u.get(s))
 		picked[s] = now
@@ -5379,7 +5370,7 @@ func _why_no_hold(u: Unit) -> String:
 	return "%s can't take orders now" % _name(u)
 
 
-# What greys Hold (a party member) or Invite (an ally outside it) for the selected unit on the player's turn, in words for the hint line; "" for
+# What greys Hold (a party member) or Invite (an ally outside it) for the selected unit on the player's turn, in words for their tooltips; "" for
 # anything else (a foe, the leader, a unit Hold and Invite both fit). The leader's and no-one's reasons stay on the tooltip: said on every select they are noise.
 func _why_idle(u: Unit) -> String:
 	if u == null or u == command.leader or not u.is_alive() or not my_turn() or not _reads_as_ally(u):
@@ -5514,22 +5505,35 @@ func _log(text: String) -> void:
 		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
 		return
 	log_box.append_text(text + "\n")
-	%LogLine.text = text
 
 
-# The log: open, every line; collapsed, only the last entry, at the foot of the column (floating
-# numbers on the units carry the moment). A click on the line or the LOG title opens it; the title closes it.
-func show_log(open: bool) -> void:
-	log_open = open
-	log_box.visible = open
-	%LogLine.visible = not open
-	%LogGap.visible = not open
-	%LogTitle.text = "LOG ▾" if open else "LOG ▸"
+# The log icon (and its key): the whole log, a window like Help's; the floating numbers on the units carry the moment, so nothing of it
+# stands on the screen while it is shut. Its lines stay across opening and shutting.
+func toggle_log() -> void:
+	var open := not log_panel.visible
+	_close_panels()
+	log_panel.visible = open
+	_update_tip()
 
 
 func _say(text: String) -> void:
 	_note = text
+	_note_age = 0.0
 	_mark()
+
+
+# The note fades out NOTE_SECS after it was said.
+func _tick_note(delta: float) -> void:
+	if _note == "":
+		note_box.hide()
+		return
+	_note_age += delta
+	(note_box.get_child(0) as Label).text = _note
+	note_box.visible = _note_age < NOTE_SECS
+	note_box.modulate.a = clampf((NOTE_SECS - _note_age) / 0.5, 0.0, 1.0)
+	note_box.reset_size()
+	var free := _free_rect()
+	note_box.position = Vector2(free.get_center().x - note_box.size.x / 2.0, free.end.y - note_box.size.y - 3.0).round()
 
 
 # How long f's turn change shows: HudTuning.transition, or the shorter quiet_transition when nothing of f can be seen to wait for
@@ -5592,7 +5596,7 @@ func initiative_rows() -> Array:
 
 
 # Every die spins, then lands on its number one after another; the totals follow and the side
-# that goes first is called out. Any key or click skips it.
+# that goes first stays lit, the rest dim. Any key or click skips it.
 func _show_initiative() -> void:
 	var rows := initiative_rows()
 	_clear(%InitRows)
@@ -5639,7 +5643,6 @@ func _show_initiative() -> void:
 		line.add_child(total)
 		totals.append(total)
 		%InitRows.add_child(line)
-	%InitFoot.text = "Any %s skips" % ("button" if Pad.active else "key")  # (where the eye is; the totals replace it)
 	var panel: Control = %Initiative
 	panel.modulate.a = 0.0
 	panel.show()
@@ -5656,8 +5659,7 @@ func _show_initiative() -> void:
 		for r in rows.size():
 			var bonus: int = rows[r][2]
 			totals[r].text = "= %d%s" % [rows[r][3], " (+%d)" % bonus if bonus else ""]
-		%InitFoot.text = "%s go%s first" % ["You" if rows[0][0] == command.faction() else rows[0][0].name,
-				"" if rows[0][0] == command.faction() else "es"])
+			%InitRows.get_child(r).modulate.a = 1.0 if r == 0 else 0.45)  # who goes first: the row left lit
 	_intro.tween_interval(0.9)
 	_intro.tween_property(panel, "modulate:a", 0.0, 0.25)
 	_intro.tween_callback(_end_intro)
