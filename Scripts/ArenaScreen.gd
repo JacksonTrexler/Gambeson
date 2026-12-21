@@ -76,7 +76,7 @@ func _ready() -> void:
 		tags.add_child(cb)
 		tag_boxes[t] = cb
 	extra_tags = LineEdit.new()
-	extra_tags.placeholder_text = "other tags, comma separated"
+	extra_tags.placeholder_text = "other tags"
 	extra_tags.text_changed.connect(func(_t: String) -> void: _read_extra())
 	mods.add_child(extra_tags)
 	var sides := _section(form, "Sides")
@@ -206,7 +206,7 @@ func _show_sides() -> void:
 			side.faction = factions[f.selected]
 		row.add_child(f)
 		var tg := LineEdit.new()
-		tg.placeholder_text = "combatant tags"
+		tg.placeholder_text = "tags"
 		tg.custom_minimum_size.x = 90
 		tg.text = ", ".join(side.tags)
 		tg.text_changed.connect(func(t: String) -> void:
