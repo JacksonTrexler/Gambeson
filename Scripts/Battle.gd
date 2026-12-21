@@ -4894,7 +4894,7 @@ func lure_cost(u: Unit, c: Vector2i) -> float:
 	var tuning := IllusionTuning.current()
 	for pair: Array in _lure_list():  # [lure, its reach in tiles], in the units' order
 		var o: Unit = pair[0]
-		if o != u and not hollow(u, o) and Command.tiles(o.cell, c) <= pair[1] - tuning.lure_reach_offset:
+		if o != u and o.is_alive() and not hollow(u, o) and Command.tiles(o.cell, c) <= pair[1] - tuning.lure_reach_offset:
 			return tuning.lure_cost
 	return 0.0
 
