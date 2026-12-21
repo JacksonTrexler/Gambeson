@@ -647,7 +647,7 @@ func test_planning_holds_and_bounds() -> void:
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	var strike: Skill = load("res://Skills/strike.tres")
 	var u := v(1)
-	u.wisdom = 16
+	wise_checks(u, 16)
 	var before := b.skill_reach(u, strike)
 	ok(b.skill_range(u, strike, v(3)) == before + 0.02 * v(3).stat(&"size"), "skill_range is skill_reach and the target's part")
 	Unit.begin_read()
@@ -813,15 +813,16 @@ func test_warm_read_answers_as_before() -> void:
 # A foe's Opportunist (Behaviour.strikes(): its first active at a walker that ends beside it) is priced into a walk (AI._struck(): the
 # expected blow x STRUCK, tiles of walking), as _approach() plans it: with the Siren read, it closes on its target from a tile her first active doesn't reach.
 func test_approach_weighs_opportunist() -> void:
-	average_eyes()
 	Battle.dex_dodges = false  # (this rule is the walk's price: the blow's odds are not the dodge's, which now cuts a threat's average below the price's rounding: dex_dodge_test)
 	var siren: Unit = b.get_node("Units/Siren")
+	v(1).afflict(effect("recon", -1, [&"evaluate", &"grass", &"trap"] as Array[StringName]), 9)  # (its wis +1 out of its reads of units and ground from its first look, as written: the trap a hint it grows suspicious of, v(3) at net 3)
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 3)})
 	siren.faction = nemes
 	siren.strength = 40
+	siren.charisma = 10  # (her Trickery rank 2, Tonefoolery alone, doesn't fool its recon rank 3 past the margin: it reads her as it is, at net 3)
 	siren.refresh()
 	soak(v(1), 500)
-	sharp(v(1))
+	v(1).afflict(effect("recon", 3), 9)
 	var reads := AI.reads_from({v(3): b.read(v(1), v(3)), siren: b.read(v(1), siren)})
 	var strikers := AI._strikers(b, v(1), v(3).cell, 2, reads)
 	ok(strikers.size() == 1 and strikers[0][0] == siren, "the Siren's Opportunist is read (%s)" % [strikers.size()])

@@ -108,9 +108,9 @@ func test_siren_fools() -> void:
 			"an adjective and a noun from its pools, with the noun's stand-in sprite (%s %s)" % [s.alias, s.alias_face])
 	var ally := b.read(v(3), siren())
 	ok(ally.deceived and ally.faction == nemes and ally.hp == 16 and ally.name == s.alias, "its own side: its trickery fools them too, but nothing's twisted")
-	v(1).afflict(effect("recon", 3), 9)
+	v(1).afflict(effect("recon", 4), 9)
 	var sharp := b.read(v(1), siren())
-	ok(not sharp.deceived and sharp.faction == nemes and sharp.vibe == "Briny, hungry" and sharp.aura == -2, "recon 3 sees the truth")
+	ok(not sharp.deceived and sharp.faction == nemes and sharp.vibe == "Briny, hungry" and sharp.aura == -2, "recon rank 5 (recon 4, wis +1) sees through Trickery rank 6 (Tonefoolery 2, cha +4) by the margin (2)")
 	ok(sharp.tags.has(&"monster") and sharp.skills.size() == 8, "...what it is, and (net 3) its skills")
 	ok(sharp.name == "Siren" and sharp.face == "", "...and its real name and look")
 
@@ -138,7 +138,7 @@ func test_tonefoolery_doubles() -> void:
 	v(1).afflict(effect("recon", 3), 9)
 	var r := b.read(v(1), siren())
 	ok(not r.seen and r.heard and Perception.trickery(siren(), r) == 4.0, "heard but not seen: Tonefoolery doubles to 4")
-	ok(r.deceived and is_equal_approx(r.twist, 4.0 / 6.0), "4 vs recon 3: fooled, twist 4 / (2 x 3)")
+	ok(r.deceived and is_equal_approx(r.twist, 6.0 / 8.0), "rank 8 (4, cha +4) vs recon rank 4 (3, wis +1): fooled, twist (8 - margin 2) / (2 x 4)")
 
 
 func test_glamour_doubles() -> void:
@@ -150,13 +150,15 @@ func test_glamour_doubles() -> void:
 
 
 func test_twist() -> void:
-	v(3).afflict(effect("trickery", 1), 9)
+	average_eyes()
+	v(3).charisma = 10
+	v(3).afflict(effect("trickery", 3), 9)
 	v(1).afflict(effect("recon", 1), 9)
 	var half := b.read(v(1), v(3))
-	ok(half.deceived and half.twist == 0.5, "trickery 1 vs recon 1: fooled, half twisted")
+	ok(half.deceived and half.twist == 0.5, "Trickery rank 3 vs recon rank 1, just past the margin (2): fooled, half twisted")
 	v(3).afflict(effect("trickery", 2), 9)
 	var full := b.read(v(1), v(3))
-	ok(full.twist == 1.0 and full.faction == lancin and full.healthy == false and full.aura == 0, "trickery 2 vs recon 1: every field inverted (ally, bloodied)")
+	ok(full.twist == 1.0 and full.faction == lancin and full.healthy == false and full.aura == 0, "rank 5 vs 1: every field inverted (ally, bloodied)")
 	ok(full.strengths[0] in [&"intelligence", &"charisma"], "strengths and weaknesses swap (shows a true weakness)")
 	ok(b.read(v(1), v(3)).faction == full.faction, "reads don't flicker")
 
@@ -165,10 +167,10 @@ func test_ai_spares_beloved() -> void:
 	stage(lancin, {v(1): Vector2i(7, 6), siren(): Vector2i(8, 6)})
 	var log := AI.act(b, v(1))
 	ok(siren().hp == 16 and not log.any(func(l): return "on Siren" in l), "fooled: it won't strike the 'harmless ally'")
-	v(1).afflict(effect("recon", 3), 9)
+	v(1).afflict(effect("recon", 4), 9)
 	stage(lancin, {v(1): Vector2i(7, 6), siren(): Vector2i(8, 6)})
 	AI.act(b, v(1))
-	ok(siren().hp < 16, "with recon 3 it sees the threat and strikes")
+	ok(siren().hp < 16, "with recon rank 5 (recon 4, wis +1) it sees the threat and strikes")
 
 
 func test_ai_avoids_known_traps() -> void:
@@ -226,7 +228,7 @@ func test_recon_rank_table() -> void:
 		if row[1] != 0.0:
 			u.afflict(effect("recon", row[1], row[2]), 9)
 		ok(Perception.recon_rank(u, row[3]) == row[4], "wis %d, recon %s %s, asked %s: rank %s" % [row[0], row[1], row[2], row[3], row[4]])
-		ok(Perception.net_recon(u, row[3]) == maxf(row[4], 0.0), "the contest takes the rank, never under 0")
+		ok(Perception.net_recon(u, row[3]) == row[4] - minf(u.mod(&"wisdom"), 0.0), "the contest takes the rank, a wis mod under 0 counted as 0")
 		u.free()
 
 
@@ -274,11 +276,13 @@ func test_deceived_by_rank() -> void:
 	viewer.wisdom = 10
 	ok(not Perception.unit(b, viewer, liar).deceived, "no front, no trickery: nothing to lie with")
 	liar.afflict(effect("persona", 1), 9)
-	ok(Perception.unit(b, viewer, liar).deceived, "a front, rank 0 against recon rank 0: it holds")
+	ok(not Perception.unit(b, viewer, liar).deceived, "a front, rank 0 against recon rank 0: short of the margin (PerceptionTuning.deceive_margin 2)")
+	liar.charisma = 14
+	ok(Perception.unit(b, viewer, liar).deceived, "cha 14: rank 2 reaches rank 0 + 2, it holds")
 	viewer.wisdom = 14
 	ok(not Perception.unit(b, viewer, liar).deceived, "a wis-14 foe (recon rank 2) sees through it")
 	liar.afflict(effect("trickery", 2), 9)
-	ok(Perception.unit(b, viewer, liar).deceived, "...trickery 2 holds it again")
+	ok(Perception.unit(b, viewer, liar).deceived, "...trickery 2 (rank 4) holds it again")
 	viewer.afflict(effect("recon", 1), 9)
 	var plain := Perception.unit(b, viewer, liar)
 	ok(not plain.deceived and not plain.twist > 0.0, "...recon +1 sees through it")

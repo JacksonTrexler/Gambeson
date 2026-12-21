@@ -81,10 +81,10 @@ static func recon_rank(o: Unit, tags: Array[StringName] = []) -> float:
 	return kept
 
 
-# The recon o brings to a contest with concealment (the read's net): its recon rank, never under PerceptionTuning.net_floor (low wisdom is already punished
-# by _dim() and Judgement).
+# The recon o brings to a contest with concealment (the read's net): its recon rank, its wis mod never under PerceptionTuning.net_floor
+# (low wisdom is already punished by _dim() and Judgement), so a recon penalty (Fog, a blinding) still costs an average eye.
 static func net_recon(o: Unit, tags: Array[StringName] = []) -> float:
-	return maxf(recon_rank(o, tags), PerceptionTuning.current().net_floor)
+	return recon_rank(o, tags) + maxf(PerceptionTuning.current().net_floor - o.mod(&"wisdom"), 0.0)
 
 
 # Whether a Trickery rank fools a Recon rank: it must reach the rank plus PerceptionTuning.deceive_margin.
@@ -146,7 +146,7 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	if r.doubted and not candid:  # would it fool o but for o's suspicion?
 		r.trick = lies(t) and outwits(trick_rank(t, o, b, r, false), lie_recon)
 	if r.deceived and tricked and trick > 0 and o.faction != t.faction:
-		r.twist = 1.0 if lie_recon <= 0 else clampf(trick / (2.0 * lie_recon), 0.0, 1.0)
+		r.twist = 1.0 if lie_recon <= 0 else clampf((trick - PerceptionTuning.current().deceive_margin) / (2.0 * lie_recon), 0.0, 1.0)  # half at the margin's edge
 	if r.net <= -4:
 		return r
 	r.aura = t.aura
