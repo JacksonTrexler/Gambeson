@@ -1790,7 +1790,7 @@ Answer: [host 2026-12-12 default] keep (leader and known units only); gold and r
 
 **F254. Export presets are a placeholder (wave 45, see ?674).** `export_presets.cfg` has one preset with Windows Desktop as a guessed platform. Add your real presets (platforms, icon, version) in the editor and keep the include filter `docs/help/*`.
 Ref: `docs/plans/w45-pan-and-help.md`.
-Answer: ____
+Answer: yup I do want this on windows eventually, testing setup to come.
 
 **F255. A dark domain for the Cleric (wave 45, see ?676).** Doom is still only on Shadow (Mage), Mortis Arcalis and Warlock; the dark priest has no dark tree or domain (part of F248, not built). Should a dark domain be made?
 Ref: `docs/plans/w45-ai-skills.md`.
@@ -1829,11 +1829,14 @@ Answer: [host 2026-12-12 default] yes: a nightly step that sweeps skill scaling 
 
 **F262. Export templates are not installed (wave 48, see ?699).** The macOS and Windows presets were never exported: Godot found no 4.7.2 templates. Install them (Editor > Manage Export Templates) so a `--export-debug` can confirm `docs/help/*` ships; macOS universal also wants `import_etc2_astc=true`. Install, and set that flag?
 Ref: `docs/plans/w48-halo-transmit.md`.
-Answer: ____
+Answer: please feel free to take care of housekeeping / attempt version upgrades yourself using brew, just make sure to leave the old version intact in-case the upgrade doesn't go well (test via real launch before discarding ol )
 
 **F263. Should Luun offer the Dark domain too? (wave 48, see ?696).** Only Garbulon's pool offers it. Dark, Doom, Torment and Catharsis are evil-leaning; Luun is not. Keep Garbulon-only?
 Ref: `docs/plans/w48-valuation.md`.
-Answer: [host 2026-12-12 default] keep Garbulon-only (the best guess).
+Answer: [host 2026-12-12 default] keep Garbulon-only (the best guess). 
+**shoot how built out is luun? kind of built it out in my head lately that luun was a dark / moon god?
+
+Garbulon domain might be shifted to *power* if luun is somewhat empty we can move dark spells to Luun's domain then
 
 **F264. No item has mysteries yet (wave 48, see ?693).** Identify has nothing to unravel until items are authored with `mysteries`. Which items (enchanted, honed, unidentified) should hide what, and should unknown ones show '???' on the card?
 Ref: `docs/plans/w48-stacks.md`.
@@ -1921,7 +1924,7 @@ Answer: ____
 Answer: ____
 
 **F283. Turn clock during a slow cast.** Pause the clock while a cast resolves, or keep it running and only not charge the player for the slow frame? Default: don't charge for the slow frame, so the clock still runs.
-Answer: ____
+Answer: cast resolution should not cause frame hangs ideally: it should be under 0.25 seconds and processing shoud not impact fornt-en
 
 **F284. Who sees a skill's numbers (the user, 2026-12-17: "high int to understand them, high wis to perceive them as applied by others, high cha to communicate them, and/or specialized training").** The summary line is shown to everyone. The host reading for the numbers and minutiae:
 - your own skills: your int;
@@ -1975,5 +1978,15 @@ Answer: ____
 - (3) **"Wis checks get one rung harder":** every wis check the unit makes for the rest of the turn (including F288's), one rung per undo? Default: yes, all of them, for the rest of that turn.
 - (4) **What can be undone:** only the unit's own last move or action this turn, one step at a time, and nothing after another unit has acted (a reaction or an interrupt seals it)? Default: yes.
 - (5) **The AI:** default: the AI doesn't use Mindpalace at first, since its foresight already plays that part.
+answer: as policy AI should use all available skills in a reasonable / organic fashion at 20/80 effort (don't blow up performacne / token cost to make sure AI can use a specific skill). usage by AI is something we should track as part of nightly / weekly testing sessions in mock battles.
+
+We need a rich analytics system, possibly even a database (stick to flat files, jsons, objects, CSVs etc. for right now). lean on python.
+
+
 - (6) **The replay system it needs:** default: a battle-side action log with a snapshot at the start of each action. It is also used for the combat log and later replays, built first and on its own.
-Answer: ____
+Answer: sounds good / ideally replay system should enable things like
+    - time travel
+        - through item
+        - through spell
+        - as an accessibilty / difficulty feature
+        - sharable replays
