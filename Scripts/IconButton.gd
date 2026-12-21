@@ -12,6 +12,11 @@ const INK := Ui.INK
 	set(v):
 		glyph = v
 		queue_redraw()
+@export var side := 15:  # the square's size (the scene's custom_minimum_size is set before _init() runs and lost)
+	set(v):
+		side = v
+		custom_minimum_size = Vector2(v, v)
+
 var badge := 0:
 	set(v):
 		v = maxi(v, 0)
