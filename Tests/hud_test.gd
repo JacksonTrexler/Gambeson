@@ -334,6 +334,7 @@ func test_suspicion_marks() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	var h := await hud(v(1))
 	var glow := func(u: Unit) -> Color: return Color(u.glow.modulate, 1.0)
@@ -388,12 +389,14 @@ func test_eye_pips() -> void:
 	v(1).timed.clear()
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	ok(h.view(v(3)).deceived and not seen.call()[1], "a lie that works shows no ?")
 	v(1).suspicion[v(3)] = 1
 	ok(seen.call()[1], "suspected, a ? follows the pips")
 	h.free()
 	v(1).wisdom = 16
+	v(1).charisma = 10
 	v(1).afflict(effect("trickery", 2), 99)
 	var sheet := CharacterSheet.new()
 	sheet.open(v(1), false)
@@ -401,7 +404,7 @@ func test_eye_pips() -> void:
 		var node := sheet.find_child(row[0], true, false)
 		var text: String = node.get_child(-1).text if node else ""
 		ok(node != null and node.tooltip_text == StatScale.MEANING[row[1]] and text.ends_with("%s %s" % [row[2], Skill.num(row[3])]), "%s on the sheet, its tip the stat's one-liner: %s" % [row[2], text])
-	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16 and trickery 2")
+	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16, and trickery 2 at cha 10")
 	sheet.free()
 
 
@@ -412,6 +415,7 @@ func test_sight_by_unit() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 4), v(3): Vector2i(4, 3), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	v(2).suspicion[v(3)] = 9
 	var h := await hud(v(1))

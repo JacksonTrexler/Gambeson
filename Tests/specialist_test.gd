@@ -150,6 +150,7 @@ func test_close_investigators() -> void:
 func test_clever_disguise() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(7, 3)})
 	v(1).learned.append(slot(clever, 2)); v(1).sync_bar()
+	v(1).charisma = 14  # (Trickery rank 4: past the enemy's recon rank 1 and the margin)
 	v(1).refresh()
 	ok(b.cast(v(1), clever, v(1)), "disguised")
 	var a: Unit.Applied = v(1).timed[clever.effects[0]]

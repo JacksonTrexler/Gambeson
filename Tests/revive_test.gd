@@ -65,7 +65,7 @@ func test_synergy() -> void:
 	ok(Array(b.synergized(v(1))) == [v(2)] and Array(b.synergized(v(2))) == [v(1)], "a member with it: it and its leader share")
 	v(1).wisdom = 1
 	v(2).wisdom = 40
-	ok(b.read(v(1), v(3)).net >= b._read(v(2), v(3)).net, "the leader makes out what its member does")
+	ok(b.read(v(1), v(3)).net >= b._read(v(2), v(3)).net - Judgement.shares(v(2)) * JudgementTuning.current().share_drop, "the leader makes out what its member does (less what its charisma drops in the telling)")
 
 
 func test_synergy_investigates() -> void:

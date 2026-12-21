@@ -33,10 +33,11 @@ func test_studies() -> void:
 	ok(b.studies_left(v(1), true) == 0, "no ally studies left")
 	ok(b.prepare(v(1), v(2)) == &"", "nor the same one twice")
 	net = b.read(v(1), v(3)).net
+	var theirs := b.read(v(2), v(3)).net  # (its own wisdom reads less far than v(1)'s)
 	ok(b.prepare(v(1), v(3)) == &"study" and b.read(v(1), v(3)).net == net + 1, "a foe")
 	ok(b.prepare(v(1), Vector2i(4, 4)) == &"study" and b.studies_left(v(1), false) == 0, "a tile")
 	ok(b.prepare(v(1), v(4)) == &"", "none left")
-	ok(b.read(v(2), v(3)).net == net + 1, "shared across its side")
+	ok(b.read(v(2), v(3)).net == theirs + 1, "shared across its side")
 	b.begin()
 	ok(b.phase == Battle.Phase.TURNS and b.turn != null, "Begin: the roll, then the first turn")
 	ok(b.prepare(v(1), v(4)) == &"", "no studying once it's begun")

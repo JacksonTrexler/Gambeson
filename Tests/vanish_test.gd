@@ -21,6 +21,7 @@ func test_discovered_once() -> void:
 func test_revealed() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2)})
 	v(2).afflict(effect("persona", 1), 9)
+	v(2).charisma = 14  # (a front at Trickery rank 2: fools recon rank 0 by the margin)
 	v(1).wisdom = 10
 	var seen := []
 	b.unmasked.connect(func(by: Unit, of: Variant, was: Read): seen.append([by, of, was.deceived]))
