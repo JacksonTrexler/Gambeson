@@ -51,6 +51,25 @@ func test_walk_through() -> void:
 	ok(seeing.hit(9, [] as Array[StringName], boy) == 0 and seeing.hp == hp, "and it can't hurt that one")
 
 
+# The lures a search prices with are found once for it (Battle._lure_open()), and not kept past it: one that moves or dies after is seen next time.
+func test_lure_found_per_search() -> void:
+	var fooled := v(3)
+	fooled.wisdom = 10
+	ok(b.lure_cost(fooled, Vector2i(8, 3)) == 0.0, "no lure yet")
+	var boy := raise(sk("blinthes_beautiful_boy"), 2, Vector2i(7, 3))
+	var lure := IllusionTuning.current().lure_cost
+	b._lure_open()
+	ok(b.lure_cost(fooled, Vector2i(8, 3)) == lure, "inside a search: its lure is found")
+	b.walk(fooled, Vector2i(5, 3))  # (a search of its own, nested)
+	ok(b._lures != null, "the nested search left the outer one's list in place")
+	b._lure_close()
+	ok(b._lures == null, "the list goes with the search")
+	b.move(boy, Vector2i(7, 5))
+	ok(b.lure_cost(fooled, Vector2i(8, 3)) == 0.0 and b.lure_cost(fooled, Vector2i(8, 5)) == lure, "after it: the lure moved, and is read where it is")
+	boy.hp = 0
+	ok(b.lure_cost(fooled, Vector2i(8, 5)) == 0.0, "and one that dies lures no more")
+
+
 # Gamut's Gorgeous Girl: a fooled foe that reaches it makes a last look at it; failing, it is stunned, passing it grows
 # suspicious. And it fades once its spell has run out, with no fall to pay out.
 func test_final_look() -> void:

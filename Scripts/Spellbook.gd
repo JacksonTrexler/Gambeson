@@ -14,7 +14,6 @@ var picked: Skill  # the skill shown in full below
 @onready var heading: Label = %BookTitle
 @onready var actives: VBoxContainer = %Actives
 @onready var passives: VBoxContainer = %Passives
-@onready var footer: Label = %BookHint
 @onready var detail: SkillDetail = %BookDetail
 
 
@@ -54,8 +53,6 @@ func fill(title: String, can_edit: bool, can_switch: Callable) -> void:
 	if not entries.any(func(x: Slot): return x.skill == picked):
 		picked = entries[0].skill if not entries.is_empty() else null
 	pick(picked)
-	footer.text = "" if can_edit else "Only your own units' hotbars can be changed."
-	footer.visible = not can_edit
 
 
 # Shows s in full below (a click on its entry), its entry lit.

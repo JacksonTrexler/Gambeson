@@ -830,7 +830,6 @@ func test_corner_panels() -> void:
 	var h := await hud(v(1))
 	var lines := func() -> Array: return h.get_node("%ObjectiveLines").get_children().map(func(l): return l.text)
 	var left: Control = h.get_node("Root/Left")
-	var right: Control = h.get_node("Root/Right")
 	ok(h.objective.visible and lines.call() == ["Foes left: 1"], "without fog the panel counts the foes left (%s)" % [lines.call()])
 	b.sight = true
 	v(1).wisdom = 1
@@ -856,7 +855,7 @@ func test_corner_panels() -> void:
 	var corner := h.pane.position
 	h._mouse = Vector2(380, 20)
 	h._process(0.0)
-	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= right.get_global_rect().position.x and h.pane.position.x > h.objective.position.x + h.objective.size.x
+	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= h.pane.get_viewport_rect().size.x - 3.0 and h.pane.position.x > h.objective.position.x + h.objective.size.x
 			and h.pane.position.y == h.objective.position.y, "the tile pane stays in the top right whichever way the pointer lies")
 	h.hover_cell(Vector2i(2, 2))
 	h.hover_cell(HUD.NOWHERE)
@@ -1048,15 +1047,15 @@ func test_skills_screen() -> void:
 	edge.button_pressed = false
 	ok(not BattleCamera.edge_pan and Prefs.get_pref("edge_pan", true) == false, "switched off, it's saved")
 	edge.button_pressed = true
-	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
+	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.has_node("Root/Left/Column/Hint"), "the Guide is not in Settings; no instructions sit on screen")
 	h.get_node("%HelpIcon").pressed.emit()
 	ok(h.help.visible and not h.settings.visible and h.guide_page == &"index", "the ? opens Help (closing Settings), at its contents")
 	ok("Unrestricted Targeting) and click a tile" in Guide.text(&"play") and h.get_node("%GuidePages").get_child_count() == Guide.ids().size(), "a menu button for every page")
 	h.get_node("%HelpIcon").pressed.emit()
 	h.get_node("%SkillsIcon").pressed.emit()
-	(h.get_node("%SkillsGuide") as GuideLink).pressed.emit()
+	h.get_tree().call_group(&"guide", &"open_guide", &"skills")
 	ok(h.help.visible and not h.skills.visible and h.guide_page == &"skills" and "1 + r²" in h.get_node("%Guide").text,
-			"the skills screen's i: the Help's Skills page")
+			"a panel's link to its page (GuideLink): the Help's Skills page")
 	h.open_guide(&"checks", &"save")
 	ok(h.guide_page == &"checks" and "Save" in h.get_node("%Guide").get_parsed_text() and "d20" in h.get_node("%Guide").get_parsed_text(),
 			"a term's page: Checks, where the d20s are")
@@ -1472,20 +1471,20 @@ func test_default_selection_and_reset_key() -> void:
 	ok(h.selected == v(1), "Esc from another unit goes back to the leader")
 	h.cancel()
 	ok(h.selected == null, "Esc again unselects")
+	var left := h.get_node("Root/Left") as Control
+	var rest := h.left_rect()
 	for i in 60:
 		h._fade_left(0.1)
-	var left := h.get_node("Root/Left") as Control
-	ok(left.modulate.a < 0.01 and left.visible and left.position.x + left.size.x <= 0.0, "with nothing selected the left bar fades out and slides off the left edge")
-	ok(h.left_rect().position.x == HUD.LEFT_REST, "though it rests where it was: the camera and the windows by it go by that (the map does not shift)")
-	ok(left.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED, "and unseen it takes no clicks")
+	var half: Array[Control] = h.unit_half()
+	ok(half.has(h.get_node("%Hotbar")) and not half.has(h.end_button) and half.all(func(c: Control) -> bool: return c.modulate.a < 0.01 and c.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED),
+			"with nothing selected the bar's unit half fades out and takes no clicks")
+	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays, End turn and the turn order with it (w77: the one bar)")
 	h.select(null)
 	h._fade_left(0.1)
-	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
-	var mid := left.position.x
-	ok(mid < HUD.LEFT_REST and mid + left.size.x > 0.0 and left.modulate.a > 0.0 and left.modulate.a < 1.0, "and mid-slide it is part way in, part way faded")
+	ok(h.selected == v(1) and half[0].modulate.a > 0.0 and half[0].modulate.a < 1.0, "select(null) is the leader; the half fades back in")
 	for i in 40:
 		h._fade_left(0.1)
-	ok(is_equal_approx(left.position.x, HUD.LEFT_REST) and is_equal_approx(left.modulate.a, 1.0), "then settles in place, opaque")
+	ok(is_equal_approx(half[0].modulate.a, 1.0) and half[0].mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED, "then settles opaque")
 	var asked := []
 	h.view_reset_asked.connect(func() -> void: asked.append(1))
 	h.reset_key(true)
@@ -2045,7 +2044,7 @@ func test_end_screen() -> void:
 	h.free()
 
 
-# w57: the unit tip stands beside its tile and never over the left card or the right panel, wherever the pointer was last; it keeps no HP line.
+# w57: the unit tip stands beside its tile and never over the left bar, wherever the pointer was last; it keeps no HP line.
 func test_tip_place() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	var h := await hud(v(1))
@@ -2058,7 +2057,7 @@ func test_tip_place() -> void:
 	ok(h.tip.visible and "HP" not in h.tip_label.text, "the tip names the unit and leaves its HP to the bar (%s)" % h.tip_label.text)
 	var card: Rect2 = h.left_rect()
 	var tip := Rect2(h.tip.position, h.tip.size)
-	ok(not tip.intersects(card) and not tip.intersects((h.get_node("Root/Right") as Control).get_global_rect()), "it clears the card (%s) and the right panel: %s" % [card, tip])
+	ok(not tip.intersects(card), "it clears the bar (%s): %s" % [card, tip])
 	ok(tip.position.x >= h._tile_rect(Vector2i(5, 3)).end.x, "and stands by its tile (%s)" % [tip])
 	var under := HUD.tip_place(Rect2(Vector2(10, 100), Vector2(16, 16)), Vector2(40, 20), h._free_rect())
 	ok(not Rect2(under, Vector2(40, 20)).intersects(card), "a tile under the card puts its tip at the card's edge (%s)" % [under])

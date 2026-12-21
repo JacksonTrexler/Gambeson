@@ -98,8 +98,8 @@ func test_pad_buttons() -> void:
 	press(h, JOY_BUTTON_B)
 	ok(not h.spellbook.visible, "B backs out of it")
 	h._refresh()
-	ok(h.end_button.text == "End turn  (Start)", "the End turn button names the pad's button once a pad was used (%s)" % h.end_button.text)
-	ok(h.book_button.text == "Spellbook  (Y)" and h.auto_button.tooltip_text.contains("hold LT+B"), "button labels follow the pad: Spellbook (Y), Auto battle on the order layer (%s | %s)" % [h.book_button.text, h.auto_button.tooltip_text])
+	ok(h.end_button.tooltip_text.ends_with("(Start)"), "the End turn button names the pad's button once a pad was used (%s)" % h.end_button.tooltip_text)
+	ok(h.book_button.tooltip_text == "Spellbook  (Y)" and h.auto_button.tooltip_text.contains("hold LT+B"), "button labels follow the pad: Spellbook (Y), Auto battle on the order layer (%s | %s)" % [h.book_button.tooltip_text, h.auto_button.tooltip_text])
 	press(h, JOY_BUTTON_START)
 	ok(not h.my_turn(), "Start ends the turn")
 	Pad.active = false
