@@ -160,6 +160,64 @@ toggle_mode = true
 tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold the Auto battle key for the whole party)"
 text = "Auto"
 
+[node name="Dock" type="HFlowContainer" parent="Root/Left/Column"]
+layout_mode = 2
+theme_override_constants/h_separation = 1
+theme_override_constants/v_separation = 1
+
+[node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Settings"
+script = ExtResource("5_icon")
+glyph = "cog"
+
+[node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Help: how the game is played"
+script = ExtResource("5_icon")
+glyph = "help"
+
+[node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Character sheet: the selected unit's items and bio"
+script = ExtResource("5_icon")
+glyph = "character"
+
+[node name="BookIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Spellbook (B)"
+script = ExtResource("5_icon")
+glyph = "book"
+
+[node name="PartyIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Party: who is with you, and their orders"
+script = ExtResource("5_icon")
+glyph = "party"
+
+[node name="SkillsIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Skills: spend skill points (S)"
+script = ExtResource("5_icon")
+
 [node name="Right" type="PanelContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 11
@@ -229,72 +287,6 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "End turn  (Space)"
-
-[node name="AutoParty" type="Button" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-tooltip_text = "Your whole party plays itself, as any side you don't command (hold the Auto battle key)"
-text = "Auto battle: off"
-
-[node name="Dock" type="HBoxContainer" parent="Root/Right/Column"]
-layout_mode = 2
-theme_override_constants/separation = 2
-alignment = 2
-
-[node name="CogIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Settings"
-script = ExtResource("5_icon")
-glyph = "cog"
-
-[node name="HelpIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Help: how the game is played"
-script = ExtResource("5_icon")
-glyph = "help"
-
-[node name="CharacterIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Character sheet: the selected unit's items and bio"
-script = ExtResource("5_icon")
-glyph = "character"
-
-[node name="BookIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Spellbook (B)"
-script = ExtResource("5_icon")
-glyph = "book"
-
-[node name="PartyIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Party: who is with you, and their orders"
-script = ExtResource("5_icon")
-glyph = "party"
-
-[node name="SkillsIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Skills: spend skill points (S)"
-script = ExtResource("5_icon")
 
 [node name="PartyPanel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true

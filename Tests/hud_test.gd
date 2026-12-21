@@ -1957,15 +1957,15 @@ func test_siphon_reserves() -> void:
 	h.free()
 
 
-# w58: once the battle is over the right panel keeps no End turn or Auto battle (nothing to end or hand over), and the initiative panel's foot says how to skip.
+# w58: once the battle is over the HUD keeps no End turn or Auto (nothing to end or hand over), and the initiative panel's foot says how to skip.
 func test_over_hides_orders() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	var h := await hud(v(1))
 	h._refresh()
-	ok(h.end_button.visible and h.auto_party_button.visible, "in the fight they show")
+	ok(h.end_button.visible and h.auto_button.visible, "in the fight they show")
 	h.battle.phase = Battle.Phase.OVER
 	h._refresh()
-	ok(not h.end_button.visible and not h.auto_party_button.visible and not h.auto_button.visible, "over, they go")
+	ok(not h.end_button.visible and not h.auto_button.visible, "over, they go")
 	h.free()
 
 
