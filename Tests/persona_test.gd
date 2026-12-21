@@ -127,7 +127,7 @@ func test_embellish() -> void:
 	ok(not b.read(v(1), v(3)).deceived and b.read(v(1), v(3)).stats.is_empty() or b.read(v(1), v(3)).stats[&"wisdom"] == 12.0,
 			"no trickery: an embellished villager doesn't fool its enemies")
 	v(4).wisdom = 8  # (mod -1, and recon 1 below: recon rank 0)
-	v(3).charisma = 10  # cha 8 would make it hard for v(4) to read
+	v(3).charisma = 14  # cha 8 would make it hard for v(4) to read; 14: Trickery rank 2, the margin over v(4)'s rank 0
 	v(4).afflict(effect("recon", 1), 9)
 	var friend := b.read(v(4), v(3))
 	var puffed := Perception.embellish(v(3))

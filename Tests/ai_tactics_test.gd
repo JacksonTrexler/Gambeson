@@ -815,11 +815,11 @@ func test_warm_read_answers_as_before() -> void:
 func test_approach_weighs_opportunist() -> void:
 	Battle.dex_dodges = false  # (this rule is the walk's price: the blow's odds are not the dodge's, which now cuts a threat's average below the price's rounding: dex_dodge_test)
 	var siren: Unit = b.get_node("Units/Siren")
-	v(1).afflict(effect("recon", -1, [&"evaluate", &"grass", &"trap"] as Array[StringName]), 9)  # (its wis +1 out of its reads of units and ground from its first look, as written: the trap a hint it grows suspicious of, v(3) at net 3)
+	v(1).afflict(effect("recon", -1), 9)  # (its wis +1 out of every read from its first look, as written: the trap a hint it grows suspicious of, the stew unmade-out, v(3) at net 3)
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 3)})
 	siren.faction = nemes
 	siren.strength = 40
-	siren.charisma = 10  # (her Trickery rank 2, Tonefoolery alone, doesn't fool its recon rank 3 past the margin: it reads her as it is, at net 3)
+	siren.afflict(effect("ire", 4), 99)  # (her Trickery rank 6, worn to 2, doesn't fool its recon rank 3 past the margin: it reads her as it is, at net 3)
 	siren.refresh()
 	soak(v(1), 500)
 	v(1).afflict(effect("recon", 3), 9)
@@ -850,7 +850,7 @@ func test_approach_weighs_opportunist() -> void:
 	ok(AI._strikers(b, v(1), v(3).cell, 2, AI.reads_from({v(3): reads[v(3)], siren: b.read(v(1), siren)})).is_empty(), "an ally's reaction is none to weigh")
 	# the other walks: backing off and lining up end beside her reaction too
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 9)})
-	tiles_left(v(1), 2.0)  # two tiles of walk left: the furthest it can get from v(3) is a row beside her
+	tiles_left(v(1), 1.0)  # one tile of walk left: the furthest it can get from v(3) is the row beside her (two found a far tile round her reach once wisdom joined the net, w76)
 	siren.faction = nemes
 	var from: Array[Vector2i] = [v(3).cell]
 	var wide := AI.reads_from({v(3): b.read(v(1), v(3)), siren: b.read(v(1), siren)})
