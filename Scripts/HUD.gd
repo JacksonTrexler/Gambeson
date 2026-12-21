@@ -77,7 +77,10 @@ var prep_aim := false  # the Prep button is on: the next click on a unit or tile
 var aim := false  # an area or trap skill in the slot is aimed: tile clicks cast it (its key again, or a right click, steps back)
 var picked: Array[Unit] = []  # picking(): the foes chosen so far, by click (empty: the skill chooses; Behaviour.picks())
 var chose := ""  # the armed tile skill's choice (Behaviour.choices(): a path), asked before it aims ("": the skill chooses)
-var bar_bottom := false  # Settings: the skills bar runs along the bottom of the screen, a card each (place_bar())
+var bar_bottom := false  # the skills bar runs along the bottom of the screen, a square each (place_bar()): where bar_layout puts it now
+var bar_layout := "default"  # Settings "Skills bar": "default" (InputScheme.layout(): the input scheme and the window say), "left" or "bottom"
+var _by_key := true  # the last skill picked was by its number key (not a click or tap): the desktop's numbers in full (InputScheme.key_look())
+var _key_seen := false  # a number key was pressed this battle: a touchscreen shows the numbers, muted
 var keep_slot := false  # Settings: a unit keeps the slot it last used, rather than starting on the first
 var _last_slot: Dictionary[Unit, int] = {}  # keep_slot: each unit's last used slot
 var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing selected)
@@ -187,7 +190,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -387,6 +390,10 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus)
 	settings.closed.connect(_close_panels)
 	settings.changed.connect(_on_setting)
+	var controls := get_node_or_null(^"/root/Controls")  # the input scheme (InputScheme): absent in a headless test, where it is a desktop's
+	if controls:
+		controls.changed.connect(_on_scheme)
+	get_tree().root.size_changed.connect(_relayout)
 	for k: String in SETTING_DEFAULTS:
 		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
 	%LogIcon.pressed.connect(toggle_log)
@@ -637,6 +644,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		var i := _slot_key(e)
 		if i < 0:
 			return
+		_by_key = true
+		_key_seen = true
 		use_slot(i)
 	get_viewport().set_input_as_handled()
 
@@ -1105,8 +1114,23 @@ func _place_windows() -> void:
 		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
 	if bottom_bar.visible:
-		bottom_bar.offset_left = x
-		bottom_bar.offset_right = -3.0
+		_place_bottom(x)
+
+
+# The bottom skills bar: as wide as its squares' rows, centred along the bottom edge - beside the left bar (from x) while that reaches
+# down to it, else across the whole width (a tall screen, where the left bar is a block at the top).
+func _place_bottom(x: float) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
+	var h := bottom_bar.get_combined_minimum_size().y
+	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
+	var room := view.x - 3.0 - from - pad.x
+	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
+	bottom_bar.offset_left = at
+	bottom_bar.offset_right = at + w
+	bottom_bar.offset_top = -3.0 - h
+	bottom_bar.offset_bottom = -3.0
 
 
 func hold() -> void:
@@ -1374,8 +1398,9 @@ func _on_setting(key: String, value: Variant) -> void:
 			ally_glow = HUD.ALLY_GLOWS.get(value, ALLY_GLOW)
 		"suspicious_marks":
 			suspicious_marks = value
-		"skills_bottom":
-			place_bar(value)
+		"hotbar_layout":
+			bar_layout = String(value)
+			_relayout()
 		"keep_slot":
 			keep_slot = value
 		"hand_over":
@@ -4098,15 +4123,15 @@ func _rebuild_bar() -> void:
 	for i in n:
 		var s := SkillSlot.new()
 		s.index = i
-		s.pressed.connect(use_slot.bind(i))
+		s.pressed.connect(_click_slot.bind(i))
 		s.dropped.connect(_on_dropped)
 		s.cleared.connect(_on_cleared)
-		s.set_card(bar_bottom)
+		s.set_square(bar_bottom)
 		bar.add_child(s)
 
 
-# Moves the skills bar (the bar and the band after it) between the left panel and a horizontal bar along the bottom of
-# the screen, where each skill is a card (Settings; the user, 2026-12-08). Both are the same nodes, so nothing else changes.
+# Moves the skills bar (the bar and the band after it) between the left panel and a bar along the bottom of the screen, where each
+# skill is a square in up to three rows (Settings; the user, 2026-12-08 and 2026-12-21). Both are the same nodes, so nothing else changes.
 func place_bar(bottom: bool) -> void:
 	bar_bottom = bottom
 	var t := HudTuning.current()
@@ -4124,17 +4149,42 @@ func place_bar(bottom: bool) -> void:
 		box.move_child(trait_bar, 1)
 	for sc: SlotColumns in [bar, trait_bar]:
 		sc.horizontal = bottom
-		sc.card_min = t.card_min_width
-		sc.card_max = t.card_width
-		sc.card_h = t.card_height
+		sc.side = t.square
+		sc.side_min = t.square_min
+		sc.most_rows = t.square_rows
 		for c: SkillSlot in sc.get_children():
-			c.set_card(bottom)
+			c.set_square(bottom)
 		sc.update_minimum_size()
 		sc.queue_sort()
+	bottom_bar.anchor_right = 0.0  # (placed by hand: _place_windows())
 	bottom_bar.visible = bottom and bar.visible
 	_dirty = true
 
 
+# Where the skills bar stands now (InputScheme.layout()): the setting, and for Default the input scheme and the window; moved if that changed.
+func _relayout() -> void:
+	var win := Vector2(get_tree().root.size)
+	if win.x < 480.0 or win.y < 270.0:
+		win = Vector2(480, 270)  # a window under the design size is drawn as designed (ScreenFit): a headless run's 100x100 among them
+	var want := InputScheme.layout(bar_layout, scheme(), win) == InputScheme.BOTTOM
+	if want != bar_bottom or bottom_bar.anchor_right != 0.0:
+		place_bar(want)
+
+
+# The input scheme now (InputScheme, the autoload Controls): a desktop's where there is none (a headless test).
+func scheme() -> StringName:
+	var controls := get_node_or_null(^"/root/Controls")
+	return controls.scheme if controls else InputScheme.DESKTOP
+
+
+func _on_scheme(_now: StringName) -> void:
+	_relayout()
+	_mark()
+
+
+# How the slots' number keys are drawn now (InputScheme.key_look()).
+func key_look() -> InputScheme.Keys:
+	return InputScheme.key_look(scheme(), _by_key, _key_seen)
 
 
 # Hotbar slots shown for u: all of them, but its clover slot (the last) only while it's lucky - unlucky,
@@ -4161,8 +4211,10 @@ func _refresh_bar() -> void:
 	var r := view(u) if u and u != command.leader else null
 	if not spellbook.visible:
 		_put = -1
+	var keys := key_look()
 	for slot: SkillSlot in bar.get_children():
 		var i := slot.index
+		slot.key_look = keys
 		slot.marked = _put == i
 		var s: Skill = u.hotbar[i] if u and i < u.hotbar.size() else null
 		var locked := u != null and hand(u) and u != command.leader and not command.slot_open(u, i)
@@ -4234,13 +4286,15 @@ func _refresh_traits(u: Unit) -> void:
 		for k in list.size():
 			var t := SkillSlot.new()
 			t.trait_slot = true
-			t.set_card(bar_bottom)
+			t.set_square(bar_bottom)
 			t.pressed.connect(_use_band.bind(k))
 			trait_bar.add_child(t)
 	var r := view(u) if u and u != command.leader else null
 	var orders := u != null and _orders(u)
+	var keys := key_look()
 	for k in list.size():
 		var t: SkillSlot = trait_bar.get_child(k)
+		t.key_look = keys
 		var s := list[k]
 		var i := u.hotbar.size() + k
 		var sense := skill_sense(u, s, r)
@@ -4260,7 +4314,13 @@ func _refresh_traits(u: Unit) -> void:
 # A click on the band's entry k (band()): used as its number key is.
 func _use_band(k: int) -> void:
 	if selected:
-		use_slot(selected.hotbar.size() + k)
+		_click_slot(selected.hotbar.size() + k)
+
+
+# A click or tap on slot i: used as its key would be, but the numbers mute (InputScheme.key_look(): hotkeys aren't expected now).
+func _click_slot(i: int) -> void:
+	_by_key = false
+	use_slot(i)
 
 
 # How much of u's skill s the player's side makes out (r: its read of u): 2 all of it (the leader's

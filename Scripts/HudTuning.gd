@@ -31,9 +31,10 @@ extends Resource
 @export var party_flash_secs := 1.4  # and how long it takes to fade
 
 @export_group("Skills bar along the bottom")
-@export var card_width := 30.0  # a card of it, at most (they narrow to share the room)
-@export var card_min_width := 20.0
-@export var card_height := 37.0
+@export var square := 22.0  # a slot's side: a square icon (w78: the user, "square icons on bottom")
+@export var square_min := 14.0  # the smallest they shrink to when three rows still don't hold them all
+@export var square_rows := 3  # rows the slots wrap into before they shrink ("stacks up to 3")
+@export var key_muted := 0.35  # the number keys' opacity muted (a click picked the skill; a touchscreen after a number key)
 
 @export_group("Counters")
 @export var tick_out := 0.22  # seconds the old number takes to drop and fade as a TickCounter ticks (the user, F164: "dropping and fading quickly")

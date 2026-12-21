@@ -172,11 +172,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Mark suspicious tiles"
 
-[node name="SkillsBottom" type="CheckButton" parent="Column/Tabs/Display"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Skills bar along the bottom"
-
 [node name="Stats" type="VBoxContainer" parent="Column/Tabs"]
 layout_mode = 2
 theme_override_constants/separation = 2

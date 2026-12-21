@@ -23,6 +23,7 @@ gdscript/warnings/untyped_declaration=1
 [autoload]
 
 ScreenFit="*res://Scripts/ScreenFit.gd"
+Controls="*res://Scripts/InputScheme.gd"
 
 [display]
 

@@ -11,6 +11,8 @@ signal closed
 
 var _resets := {}  # the Reset tab: tab name -> [[control, default]] (_register_resets())
 var picker: OptionButton  # the allied glow's colour
+var layout_picker: OptionButton  # where the skills bar stands: Default, Left, Bottom (InputScheme.layout())
+const LAYOUTS := ["default", "left", "bottom"]  # the "hotbar_layout" pref's values, in the picker's order
 var glow_box: CheckButton  # the suggestion glow
 var keys: KeyBinds
 var dead_slider: HSlider  # the Controls tab's pad knobs (_pad_row())
@@ -22,22 +24,11 @@ func _ready() -> void:
 	var high: CheckButton = %HighContrast
 	high.set_pressed_no_signal(Prefs.get_pref("high_contrast", false))
 	high.toggled.connect(func(on: bool) -> void: _put("high_contrast", on))
-	picker = OptionButton.new()
-	picker.name = "AllyGlow"
-	for n: String in HUD.ALLY_GLOWS:
-		picker.add_item(n)
-	picker.select(maxi(HUD.ALLY_GLOWS.keys().find(Prefs.get_pref("ally_glow", "Mint")), 0))
-	picker.item_selected.connect(func(i: int) -> void: _put("ally_glow", HUD.ALLY_GLOWS.keys()[i]))
-	picker.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var glow_row := HBoxContainer.new()  # a labelled row, the label left and the control right, as the sliders' are
-	glow_row.name = "AllyGlowRow"
-	var glow_label := Label.new()
-	glow_label.text = "Allied glow"
-	glow_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	glow_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	glow_row.add_child(glow_label)
-	glow_row.add_child(picker)
-	high.get_parent().add_child(glow_row)
+	picker = _pick_row(high.get_parent(), "AllyGlow", "Allied glow", "", HUD.ALLY_GLOWS.keys(), "ally_glow", "Mint")
+	if Prefs.get_pref("hotbar_layout", null) == null and Prefs.get_pref("skills_bottom", false):
+		Prefs.put("hotbar_layout", "bottom")  # (the old "along the bottom" toggle, kept)
+	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar",
+			"Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)
 	KeyBinds.load_saved()
 	Pad.load_saved()  # (before the key binds list shows each action's button)
 	keys = KeyBinds.new()
@@ -57,7 +48,6 @@ func _ready() -> void:
 	stats_view.name = "StatsView"
 	%Tabs.get_node("Stats").add_child(stats_view)
 	_flag(%SuspiciousMarks, "suspicious_marks", false)
-	_flag(%SkillsBottom, "skills_bottom", false)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
 	_flag(%AutoEnd, "auto_end", true)
@@ -88,6 +78,31 @@ func _ready() -> void:
 	%HandOver.get_parent().add_child(glow_box)
 	%HandOver.get_parent().move_child(glow_box, %HandOver.get_index() + 1)
 	_register_resets()
+
+
+# A labelled picker row (the label left, the picker right, as the sliders' are) kept in Prefs under `key`: `items` shown, `values` saved
+# (the items themselves when none are given).
+func _pick_row(parent: Node, id: String, text: String, tip: String, items: Array, key: String, default: String, values: Array = []) -> OptionButton:
+	var saved := values if values else items
+	var pick := OptionButton.new()
+	pick.name = id
+	for n: String in items:
+		pick.add_item(n)
+	pick.select(maxi(saved.find(Prefs.get_pref(key, default)), 0))
+	pick.item_selected.connect(func(i: int) -> void: _put(key, saved[i]))
+	pick.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pick.tooltip_text = tip
+	var row := HBoxContainer.new()
+	row.name = id + "Row"
+	var label := Label.new()
+	label.text = text
+	label.tooltip_text = tip
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(pick)
+	parent.add_child(row)
+	return pick
 
 
 # A labelled slider row on the Controls tab, kept in Prefs under `key` (whole numbers `lo` to `hi`); `apply` puts a value in force.
@@ -153,7 +168,7 @@ func _register_resets() -> void:
 		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
 		&"Controls": [[keys, null], [dead_slider, float(Pad.DEAD)], [rate_slider, float(Pad.RATE)]],
-		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [%SkillsBottom, false], [picker, 0]],
+		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0]],
 	}
 	%SettingsReset.pressed.connect(func() -> void: reset_settings())
 	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
@@ -171,11 +186,11 @@ func reset_settings(tab := &"") -> StringName:
 		var c: Node = pair[0]
 		if c is KeyBinds:
 			c.reset()
+		elif c is OptionButton:  # (before BaseButton, which it is too)
+			c.select(pair[1])
+			c.item_selected.emit(pair[1])
 		elif c is BaseButton:
 			c.button_pressed = pair[1]
 		elif c is Range:
 			c.value = pair[1]
-		elif c is OptionButton:
-			c.select(pair[1])
-			c.item_selected.emit(pair[1])
 	return name

@@ -20,12 +20,12 @@ const MIN_WIDTH := 62.0  # a column of slots, wrapped; narrower and names are cu
 const FLOOR_WIDTH := 40.0  # even squeezed into max_width, no narrower than this
 const WANT := &"want"
 const RUN := &"run"
-const CELL := &"cell"  # set on each child in a horizontal bar: the width of one card (a run's child spans RUN of them)
+const CELL := &"cell"  # set on each child in a horizontal bar: the side of one square (a run's child spans RUN of them)
 
-var horizontal := false  # the skills bar along the bottom of the screen: one row of cards side by side (a run takes that many cards' width), narrowing to share the room, never past card_min..card_max wide
-var card_min := 20.0
-var card_max := 30.0
-var card_h := 34.0
+var horizontal := false  # the skills bar along the bottom of the screen: square slots in rows (grid()), a run that many squares wide
+var side := 22.0  # a square's side, at most
+var side_min := 14.0  # ...and at least, shrunk to keep within most_rows
+var most_rows := 3  # rows the squares wrap into before they shrink
 var max_height := INF  # the tallest the stack may stand before it wraps
 var max_width := INF  # the widest all its columns may be together (before FLOOR_WIDTH)
 var _want := 0.0  # the widest WANT among the slots, as last planned
@@ -205,10 +205,36 @@ func _rows(starts_: Array[int], n: int) -> int:
 	return rows
 
 
+# The squares' grid in a bar `width` wide: [side, squares to a row]. As many to a row as fit at `side`, the rows evened out; more
+# than most_rows of them, and they shrink (to side_min at the least) so most_rows hold them all.
+func grid(width: float) -> Vector2:
+	var n := _slots().size()
+	if n == 0:
+		return Vector2(side, 0)
+	if not is_finite(width) or width <= 0.0:
+		return Vector2(side, n)
+	var per := maxi(1, floori((width + GAP + 0.01) / (side + GAP)))
+	var rows := ceili(float(n) / per)
+	if rows <= most_rows:
+		return Vector2(side, ceili(float(n) / rows))
+	per = ceili(float(n) / most_rows)
+	return Vector2(floorf(clampf((width - GAP * (per - 1)) / per, side_min, side)), per)
+
+
+# The size the squares take in a bar `width` wide (grid()).
+func grid_size(width: float) -> Vector2:
+	var g := grid(width)
+	var n := _slots().size()
+	if n == 0:
+		return Vector2.ZERO
+	var per := int(g.y)
+	var rows := ceili(float(n) / per)
+	return Vector2(per * g.x + GAP * (per - 1), rows * g.x + GAP * (rows - 1))
+
+
 func _get_minimum_size() -> Vector2:
 	if horizontal:
-		var n := _slots().size()
-		return Vector2(n * card_min + GAP * maxi(n - 1, 0), card_h) if n > 0 else Vector2.ZERO
+		return Vector2(0.0, grid_size(size.x).y)  # (as wide as the HUD makes it: HUD._place_windows())
 	var kids := _slots()
 	var row_h := _row_height()
 	var st := _plan(kids, row_h)
@@ -219,6 +245,8 @@ func _get_minimum_size() -> Vector2:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and horizontal:
+		update_minimum_size()  # (its rows, so its height, go by its width)
 	if what != NOTIFICATION_SORT_CHILDREN:
 		return
 	if horizontal:
@@ -246,22 +274,22 @@ func _notification(what: int) -> void:
 			fit_child_in_rect(kids[i], rect)
 
 
-# The horizontal bar: every child a card of one width (as many as fit at card_max, narrower to share the room down to card_min), a run
-# one wide card over the cells it covers.
+# The horizontal bar: square slots in rows (grid()), left to right then down; a run one wide square over the cells it covers, kept to its row.
 func _sort_row() -> void:
 	var kids := _slots()
 	if kids.is_empty():
 		return
-	var n := kids.size()
-	var w := clampf((size.x - GAP * (n - 1)) / n, card_min, card_max)
-	for i in n:
-		var c := kids[i]
+	var g := grid(size.x)
+	var w := g.x
+	var per := int(g.y)
+	for c in kids:
 		c.self_modulate.a = 1.0
 		c.z_index = 0
 		c.set_meta(CELL, w)
-	for i in n:
-		var run := mini(maxi(1, int(kids[i].get_meta(RUN, 1))), n - i)
-		var rect := Rect2(i * (w + GAP), 0.0, run * w + (run - 1) * GAP, card_h)
+	for i in kids.size():
+		var col := i % per
+		var run := mini(maxi(1, int(kids[i].get_meta(RUN, 1))), mini(per - col, kids.size() - i))
+		var rect := Rect2(col * (w + GAP), (i / per) * (w + GAP), run * w + (run - 1) * GAP, w)
 		if run > 1:
 			kids[i].z_index = 1
 			for j in range(i + 1, i + run):

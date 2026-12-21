@@ -20,9 +20,9 @@ const MUTED_TEXT := Ui.MUTED  # an always-on passive's name and numeral (muted()
 const MUTED_GOLD := Color("#a8996a")
 const FLASH := 0.8  # seconds a passive's slot stays lit after it acts (flash())
 const OFTEN := 4.0  # acting again within this many seconds, it only unmutes: no rim
-const CARD_KEY := Color(0.62, 0.65, 0.72, 0.55)  # the card's key: muted, bottom left, uncircled (the user, 2026-12-08)
+const SQUARE_KEY := Color(0.62, 0.65, 0.72, 0.75)  # a square's key: bottom left, uncircled (the user, 2026-12-08)
 const NAME_FS := Ui.SIZE_BODY  # a row's name size: shrunk a step to fit its room (never under Ui.SIZE_SMALL); a name too wide even then scrolls (MarqueeLabel)
-const CARD_NAME_FS := Ui.SIZE_SMALL  # a card's name (the skills bar along the bottom), and its key and rank: the scale's floor (the card is as tall as the icon, the name and the key's line take: HudTuning.card_height)
+const SQUARE_FS := Ui.SIZE_SMALL  # a square's key and rank (the skills bar along the bottom): the scale's floor
 const ROW := 11.0  # a slot's height (the left card fits HP to MV, the hexagon and six of them in a column without a scroll); one that spans several is drawn as one tall button
 
 var index := 0
@@ -55,8 +55,13 @@ var modded := false  # a worn emblem puts a modifier on its skill (Unit.mods()):
 var lent := ""  # the item lending its skill (Unit.lent_by()): a small pale ring at the slot's lower right, and its tooltip says whose
 var cover: Skill  # the skill before it that spans this slot (Unit.skill_at(): one that takes several), whose continuation it draws; skill is null
 var trait_slot := false  # in the band after the hotbar (HUD.band(): a trait, a free lend): no drag, no clearing, drawn in the trait colour; a number only if its skill is cast or switched (keyed())
-var card := false  # drawn as a card (the skills bar along the bottom of the screen): icon over name, its key bottom left, muted and uncircled, its rank bottom right, a corner (top right) for a badge
-var badge := 0  # a count in a circle in the card's top right (set_badge(): charges left, ...); 0 none. A TickCounter: it ticks as it changes
+var square := false  # drawn as a square (the skills bar along the bottom of the screen): its icon, no name (the tooltip has it), its key bottom left, its rank bottom right, a corner (top right) for a badge
+var key_look := InputScheme.Keys.FULL:  # how its number key is drawn (InputScheme.key_look(): the input scheme, and whether the last pick was by key)
+	set(v):
+		if v != key_look:
+			key_look = v
+			queue_redraw()
+var badge := 0  # a count in a circle in the square's top right (set_badge(): charges left, ...); 0 none. A TickCounter: it ticks as it changes
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
 var _dragging := false
 var _marquee: MarqueeLabel
@@ -224,8 +229,8 @@ func _mark() -> Variant:
 
 
 func _draw() -> void:
-	if card:
-		_draw_card()
+	if square:
+		_draw_square()
 	else:
 		_draw_row()
 	if marked:
@@ -257,7 +262,8 @@ func _draw_row() -> void:
 		_lock(Vector2(6.5, size.y / 2.0 + 1.0))
 	else:
 		var key_col := Color(tone.lightened(0.35), fade) if tone != null else Color(1, 1, 1, 0.55)
-		draw_string(font, Vector2(2, mid), _key(), HORIZONTAL_ALIGNMENT_CENTER, 9, fs, key_col)
+		if key_look != InputScheme.Keys.HIDDEN:
+			draw_string(font, Vector2(2, mid), _key(), HORIZONTAL_ALIGNMENT_CENTER, 9, fs, key_col * Color(1, 1, 1, _key_alpha()))
 	if not skill and cover:
 		draw_rect(Rect2(12, 2, 1.5, size.y - 4), tint(cover) * Color(1, 1, 1, 0.5))
 		draw_string(font, Vector2(15, mid + 0.5), "(continued)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, 7, Color(0.92, 0.93, 0.96, 0.4))
@@ -268,7 +274,7 @@ func _draw_row() -> void:
 		draw_string(font, Vector2(15, mid), blank, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.22))
 		_marquee.visible = false
 		return
-	var dim := brightness()
+	var dim := brightness() if skill else 1.0
 	if sense == 0:
 		draw_string(font, Vector2(16, mid + 0.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1, 1, 1, 0.35))
 		_marquee.visible = false
@@ -322,7 +328,7 @@ func _draw_row() -> void:
 	_place_badge(Vector2(size.x - 24.0, size.y / 2.0))  # (a row of the left bar has one too, left of its rank)
 
 
-# A count in a circle in the top right corner of a card (and of a plain slot): what a skill has left to spend (a charge). 0: none.
+# A count in a circle in the top right corner of a square (and of a plain slot): what a skill has left to spend (a charge). 0: none.
 func set_badge(n: int) -> void:
 	var of := [holder, skill]
 	var same := of == _badge_of
@@ -333,25 +339,25 @@ func set_badge(n: int) -> void:
 		queue_redraw()
 
 
-# Turns the card look on (the skills bar along the bottom) or off (the left bar's rows).
-func set_card(on: bool) -> void:
-	if on == card:
+# Turns the square look on (the skills bar along the bottom) or off (the left bar's rows).
+func set_square(on: bool) -> void:
+	if on == square:
 		return
-	card = on
-	custom_minimum_size = Vector2(HudTuning.current().card_min_width, HudTuning.current().card_height) if on else Vector2(0, ROW)
+	square = on
+	custom_minimum_size = Vector2.ONE * HudTuning.current().square_min if on else Vector2(0, ROW)
 	_marquee.visible = false
 	queue_redraw()
 
 
-# How many cells wide it is drawn now in the bottom bar (SlotColumns lays a skill that takes several as one wide card).
+# How many cells wide it is drawn now in the bottom bar (SlotColumns lays a skill that takes several as one wide square).
 func cells() -> int:
 	var one: float = get_meta(SlotColumns.CELL, size.x)
 	return maxi(1, roundi((size.x + SlotColumns.GAP) / (one + SlotColumns.GAP)))
 
 
-# The card: the skill's icon over its name (the marquee when it is cut), the key bottom left, the rank bottom right, a badge's corner top
-# right. The same states as the row (usable, armed, switched, locked, disabled), in the same colours.
-func _draw_card() -> void:
+# The square: the skill's icon (its initials when it has no art), the key bottom left, the rank bottom right, a badge's corner top right;
+# its name is the tooltip's (the user, 2026-12-21). The same states as the row (usable, armed, switched, locked, disabled), in the same colours.
+func _draw_square() -> void:
 	var font := get_theme_font(&"font")
 	var tone: Variant = _mark()
 	var fade := 1.0 if works and not sealed else 0.4
@@ -363,65 +369,54 @@ func _draw_card() -> void:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(tone, 0.5 * fade), false, 1.0)
 	if bonus != &"":
 		_dashed_rim(Color(TYPES.get(bonus, PLAIN_TINT), 0.85 * fade))
-	var low := size.y - 2.0
+	_marquee.visible = false
+	var low := size.y - 1.5
+	var dim := brightness() if skill else 1.0
+	var hush := 1.0 - _glow() if skill and muted(skill) else 0.0
+	if not skill and cover:
+		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(cover) * Color(1, 1, 1, 0.5))
+		draw_string(font, Vector2(0.0, size.y / 2.0 + 2.0), "...", HORIZONTAL_ALIGNMENT_CENTER, size.x, SQUARE_FS, Color(0.92, 0.93, 0.96, 0.4))
+	elif skill and sense == 0:
+		draw_string(font, Vector2(0.0, size.y / 2.0 + 3.0), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(1, 1, 1, 0.35))
+	elif skill:
+		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
+		var side := minf(size.y, size.x) - 6.0
+		var at := Rect2((size.x - side) / 2.0, 2.5, side, side)
+		var tex := art()
+		if not tex and skill.icon():
+			tex = skill.icon()  # (a placeholder's initials: with no name beside it, the square needs them)
+		var ink := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush)
+		if tex:
+			Skill.draw_icon(self, tex, at, Color(ink, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
+		else:
+			draw_string(font, Vector2(0.0, at.get_center().y + 2.5), _initials(label if label else skill.name), HORIZONTAL_ALIGNMENT_CENTER, size.x, Ui.SIZE_BODY, ink * Color(1, 1, 1, dim))
 	if trait_slot and not keyed():
 		pass  # no key to show
 	elif locked:
-		_lock(Vector2(5.0, low - 2.0))
-	else:
-		draw_string(font, Vector2(2.0, low), _key(), HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS, Color(CARD_KEY, fade))
-	_marquee.visible = false
-	if not skill and cover:
-		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(cover) * Color(1, 1, 1, 0.5))
-		draw_string(font, Vector2(2.0, size.y / 2.0), "(cont.)", HORIZONTAL_ALIGNMENT_LEFT, size.x - 3.0, CARD_NAME_FS, Color(0.92, 0.93, 0.96, 0.4))
+		_lock(Vector2(4.5, low - 2.0))
+	elif key_look != InputScheme.Keys.HIDDEN:
+		draw_string(font, Vector2(1.5, low), _key(), HORIZONTAL_ALIGNMENT_LEFT, -1, SQUARE_FS, Color(SQUARE_KEY, fade * _key_alpha()))
+	if not skill or sense == 0:
 		return
-	if not skill:
-		draw_string(font, Vector2(0.0, size.y / 2.0), "empty", HORIZONTAL_ALIGNMENT_CENTER, size.x, CARD_NAME_FS, Color(1, 1, 1, 0.22))
-		return
-	var dim := brightness()
-	if sense == 0:
-		draw_string(font, Vector2(0.0, size.y / 2.0 + 2.0), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(1, 1, 1, 0.35))
-		return
-	draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
-	var hush := 1.0 - _glow() if muted(skill) else 0.0
-	var side := minf(size.y - 20.0, size.x - 6.0)  # the icon leaves the name a line of its own above the key and rank's
-	var tex := art()
-	var top := 4.0
-	if not tex:  # no art: the name takes the icon's room, centred between the top and the key row
-		top = maxf(4.0, (size.y - 20.0 - font.get_height(CARD_NAME_FS)) / 2.0 + 4.0)
-	else:
-		Skill.draw_icon(self, tex, Rect2((size.x - side) / 2.0, top, side, side), Color(0.92, 0.93, 0.96, dim), 1.0, dim, icon_look(), off_by.mark().left(1) if off_by and off > 0 else "")
-		top += side + 1.0
-	var shown := label if label else skill.name
-	var name_fs := CARD_NAME_FS
-	var room := size.x - 3.0
-	var name_col := Color(0.92, 0.93, 0.96).lerp(MUTED_TEXT, hush) * Color(1, 1, 1, dim)
-	var tall := font.get_height(name_fs)
-	var row := Rect2(1.5, top, room, tall)
-	if font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > room + 0.5:
-		_marquee.show_in(row, shown, name_fs, name_col, font)
-		_marquee.visible = true
-	else:
-		draw_string(font, Vector2(1.5, top + font.get_ascent(name_fs)), shown, HORIZONTAL_ALIGNMENT_CENTER, room, name_fs, name_col)
 	if sense == 2:
 		var numeral := rank_mark()
-		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS).x
-		draw_string(font, Vector2(size.x - nw - 2.0, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_NAME_FS, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
+		var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, SQUARE_FS).x
+		draw_string(font, Vector2(size.x - nw - 1.5, low), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, SQUARE_FS, GOLD.lerp(MUTED_GOLD, hush) * Color(1, 1, 1, dim))
 	if shows_switch():
 		draw_circle(Vector2(4.0, 5.0), 1.6, ON if on else Color(1, 1, 1, 0.25))
 		if switching:
 			var t := Time.get_ticks_msec() / 1000.0
 			draw_arc(Vector2(4.0, 5.0), 3.2, t * 5.0, t * 5.0 + PI * 1.3, 10, GOLD, 1.0)
 	if lent != "" and sense == 2:
-		draw_arc(Vector2(size.x / 2.0, low - 1.5), 1.5, 0.0, TAU, 10, Color(LENT, 0.95), 1.0)
+		draw_arc(Vector2(size.x / 2.0, low - 1.0), 1.5, 0.0, TAU, 10, Color(LENT, 0.95), 1.0)
 	if exhausted > 0.0001:
 		var whole := floori(exhausted + 0.0001)
 		var x := size.x / 2.0 - 1.5 * mini(whole, 6)
 		for i in mini(whole, 6):
 			draw_circle(Vector2(x + 3.0 * i + 1.5, size.y - 1.2), 0.9, Color("#ff9a5e"))
 	if modded and sense == 2:
-		var at := Vector2(size.x - 4.0, 5.0 if badge <= 0 else 14.0)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -2), at + Vector2(2, 0), at + Vector2(0, 2), at + Vector2(-2, 0)]), Color(GOLD, 0.85))
+		var md := Vector2(size.x - 4.0, 5.0 if badge <= 0 else 14.0)
+		draw_colored_polygon(PackedVector2Array([md + Vector2(0, -2), md + Vector2(2, 0), md + Vector2(0, 2), md + Vector2(-2, 0)]), Color(GOLD, 0.85))
 	if switching:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, 0.35 + 0.25 * sin(Time.get_ticks_msec() / 220.0)), false, 1.0)
 	if armed:
@@ -429,6 +424,19 @@ func _draw_card() -> void:
 	elif _rim and _glow() > 0.0:
 		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), Color(GOLD, _glow()), false, 1.0)
 	_place_badge()
+
+
+# A name's initials, two at most (a square with no art): "Field Experience" FE, "Strike" St.
+static func _initials(n: String) -> String:
+	var words := n.split(" ", false)
+	if words.size() >= 2:
+		return (words[0].left(1) + words[1].left(1)).to_upper()
+	return n.left(2)
+
+
+# The number key's opacity: whole, or muted (InputScheme.Keys.MUTED: a click picked the skill, or a touchscreen's after a number key).
+func _key_alpha() -> float:
+	return HudTuning.current().key_muted if key_look == InputScheme.Keys.MUTED else 1.0
 
 
 # The badge: a TickCounter circle in the top right with its count in it, put where this look keeps it.
@@ -516,7 +524,7 @@ func rows() -> int:
 # The slot under y (in this control): its own for a plain one, else the slot of the span it's over: a tall button answers
 # for every slot it covers, so a drop, a right-click or a tooltip there is as on that slot.
 func slot_at(y: float) -> int:
-	if card:  # (a wide card's cells run across: y is x here, see _drop_data())
+	if square:  # (a wide square's cells run across: y is x here, see _drop_data())
 		var one: float = get_meta(SlotColumns.CELL, size.x)
 		return index + clampi(floori(y / (one + SlotColumns.GAP)), 0, cells() - 1)
 	var n := rows()
@@ -565,7 +573,7 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(at: Vector2, data: Variant) -> void:
-	dropped.emit(slot_at(at.x if card else at.y), data.skill, data.from)
+	dropped.emit(slot_at(at.x if square else at.y), data.skill, data.from)
 
 
 func _notification(what: int) -> void:
@@ -577,7 +585,7 @@ func _notification(what: int) -> void:
 
 func _on_gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and (skill or cover) and editable:
-		cleared.emit(slot_at(e.position.x if card else e.position.y))
+		cleared.emit(slot_at(e.position.x if square else e.position.y))
 		accept_event()
 
 
