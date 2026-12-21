@@ -63,12 +63,11 @@ func _draw() -> void:
 			draw_arc(c + Vector2(0, -1.6), 2.6, PI * 0.9, TAU + PI * 0.45, 12, col, 1.6)
 			draw_line(c + Vector2(0.1, 1.2), c + Vector2(0.1, 2.2), col, 1.6)
 			draw_circle(c + Vector2(0.1, 4.6), 0.9, col)
-		"log":  # a page of lines, the last one short
-			var r := Rect2(c - Vector2(4, 5), Vector2(8, 10))
-			draw_rect(r, col, false, 1.0)
-			for y in [2.5, 4.5, 6.5]:
-				draw_line(r.position + Vector2(2, y), r.position + Vector2(6, y), col, 1.0)
-			draw_line(r.position + Vector2(2, 8.5), r.position + Vector2(4, 8.5), col, 1.0)
+		"log":  # a list: a dot and a line a row, the last line short
+			for i in 3:
+				var y := c.y - 3.5 + i * 3.5
+				draw_circle(Vector2(c.x - 3.5, y), 0.9, col)
+				draw_line(Vector2(c.x - 1.5, y), Vector2(c.x + (2.0 if i == 2 else 4.5), y), col, 1.0)
 		"party":  # two heads side by side
 			for dx in [-2.6, 2.6]:
 				draw_circle(c + Vector2(dx, -2.2), 1.7, col)

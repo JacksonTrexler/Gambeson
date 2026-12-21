@@ -504,6 +504,7 @@ func _process(delta: float) -> void:
 	_tick_reset(delta)
 	_tick_auto(delta)
 	_fade_left(delta)
+	_fit_left()
 	_tick_note(delta)
 	_place_windows()
 	if pane.visible:
@@ -1062,6 +1063,19 @@ func _fade_left(delta: float) -> void:
 		c.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
 	bottom_bar.visible = bar_bottom and bar.visible and (a > 0.01 or want)  # and has nothing to stand empty for (an enemy's skills aren't shown)
+
+
+# The left bar is as tall as the design screen (BAR_TALL), or its content if that's taller, never past the screen: on a tall screen (4:3,
+# square, a phone upright) it stays one block in the top left, not a column with an empty middle (w77).
+const BAR_TALL := 264.0
+func _fit_left() -> void:
+	var left := $Root/Left as Control
+	var room := left.get_viewport_rect().size.y - 6.0
+	var tall := minf(maxf(BAR_TALL, left.get_combined_minimum_size().y), room)
+	if left.anchor_bottom != 0.0:
+		left.anchor_bottom = 0.0
+	if not is_equal_approx(left.offset_bottom, 3.0 + tall):
+		left.offset_bottom = 3.0 + tall
 
 
 # The left bar's parts about the selected unit, above its turn foot (_fade_left()).
@@ -4369,6 +4383,7 @@ func _side_chip(f: Faction, now: bool) -> Control:
 
 func _refresh_side() -> void:
 	round_label.text = "Round %d" % maxi(round_no, 1)
+	round_label.get_parent().visible = battle.phase != Battle.Phase.PREP  # no rounds, nor a turn order, before the roll
 	_show_objective()
 	_clear(order_list)
 	for f in battle.order:  # the sides in turn order: a swatch of each one's colour and its initiative; whose turn it is lit, the rest dim

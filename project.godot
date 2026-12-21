@@ -20,12 +20,17 @@ config/icon="res://icon.svg"
 
 gdscript/warnings/untyped_declaration=1
 
+[autoload]
+
+ScreenFit="*res://Scripts/ScreenFit.gd"
+
 [display]
 
 window/size/viewport_width=480
 window/size/viewport_height=270
 window/size/window_width_override=1920
 window/size/window_height_override=1080
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"
