@@ -2022,3 +2022,10 @@ Host readings of the 2026-12-21 answers (wave 74, `docs/plans/w74-godot48.md`):
   - (3) Garbulon's new focus: "illusion, pain, power", or something that doesn't overlap Ramut, such as illusion and pain only?
 - Default: hold. These are lore and naming calls, so the host changes nothing until you answer.
 Answer: ____
+
+**F291. Which UI bar goes? (the user, 2026-12-21: "lets decomission the left UI bar entirely / make log a modal with its own menu button, roll core buttons into left UI bar / no more right UI bar").** Your screenshot shows the *right* bar: Round, Turn, Order, LOG, Begin/End turn. Reading: the right bar goes. Its core buttons move into the left bar, and the log becomes a modal opened from a dock icon. The left bar (card, hotbar, Hold/Invite/Auto, dock) stays. Default: this reading (w77-one-bar builds it).
+Answer: ____
+
+**F292. Mobile portrait.** "Mobile" is read as both landscape and portrait. Portrait gets the bottom hotbar (3×N square grid) with the card above it, and landscape behaves like widescreen but with touch controls. Default: both orientations are supported, and portrait is checked by screenshot only (there's no mobile export yet).
+Answer: ____
+

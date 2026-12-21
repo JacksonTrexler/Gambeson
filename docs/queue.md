@@ -23,7 +23,16 @@ Held until part 2 arrives and F287–F289 are answered; then the host plans them
 - **w77-lure-hotspot:** `Unit.lends(&"lure")` is the biggest single cost outside a read stretch: once per unit per stride, 169k `lends` calls in a 20v20 fight (`docs/plans/w76-dirty-cache.md`). Fix it at Battle's caller: compute the lure-lending units once per turn, or per path search, not per stride. Keep the DIGEST unchanged.
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
+## The user's UI message of 2026-12-21 (`docs/agents/answers-2026-12-21.md`, last section; F291, F292)
+- **w78-controls (after w77-one-bar lands; both move the hotbar):**
+  - an input-scheme state (desktop, console or mobile; it switches on the last key or mouse, joypad, or touch event, and emits a signal);
+  - a hotbar layout setting (Default, Left, Bottom; Default is Left at 16:9 or wider, Bottom on touch);
+  - numbered slots on desktop, muted once skills are clicked; hidden on console; on mobile, hidden until a number key is pressed, then muted;
+  - the bottom layout: square icons in up to 3 rows (3×N).
+  - Screenshot every scheme and layout at the w77 sizes.
+
 ## In flight (not here to launch)
+Wave 77 (2026-12-21): w77-one-bar (the right bar goes, log modal, full screen, scaling, battle HUD deslop) and w77-deslop (the other screens).
 Wave 76 (2026-12-21): w76-dirty-cache (measure a dirty-set stat cache against the `_fx_key()` cache) and w76-consolidate (design review of recon, concealment, persona, trickery).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
