@@ -8,7 +8,13 @@ Before launching a wave, drop any card whose source line is now `[x]`. Built and
 
 ## Jackson's notes of 2026-12-20, part 1 of 2 (`docs/agents/answers-2026-12-20.md`; F287 to F289)
 Held until part 2 arrives and F287–F289 are answered; then the host plans them as one wave.
-- **w-replay (needs nothing from the user):** a battle-side action log, with a snapshot at the start of each move or action, that can restore the last one. It serves Mindpalace's undo, the combat log and later replays. Battle.gd only, coupled to the rest by signals. This is the long pole; it can start before the answers.
+- **w-replay (F289 answered 2026-12-21):** a battle-side action log, with a snapshot at the start of each move or action, that can restore the last one. Battle.gd only, coupled to the rest by signals. This is the long pole.
+  - Uses: Mindpalace's undo, the combat log, replays, and the user's time travel (by item, by spell, as an accessibility or difficulty setting).
+  - Shareable replays: the action log plus the seed, saved as a flat file that re-runs deterministically.
+- **w-analytics (F289 (5), 2026-12-21):** a rich analytics system in flat files (JSON, CSV), Python-first (`Util/`).
+  - First table: the AI's use of each skill in the nightly and weekly mock battles (the arena sims). It flags skills the AI never uses.
+  - The AI policy it serves: every skill used organically, at 20/80 effort.
+  - It builds on `docs/agents/metrics.csv` and the existing sims.
 - **w-risk (F287):** one risk ramp (forest green to black) on every forecast, through `Prediction`, for units with a positive wis mod. Elixir channeling waits for part 2.
 - **w-certain-death (F288):** the skull on believed-fatal estimates and on the health bar; a wis check to act toward death.
 - **w-mindpalace (F289, after w-replay):** the skill on the general Specialist tree and the Wizard class (`skill.py new --human`, so the name has no ` ??`), the undo key (Backspace), uses = min(rank, wis mod, int mod), the clock refund, wis checks a rung harder per undo.

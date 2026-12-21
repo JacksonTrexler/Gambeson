@@ -1990,3 +1990,35 @@ Answer: sounds good / ideally replay system should enable things like
         - through spell
         - as an accessibilty / difficulty feature
         - sharable replays
+
+Host readings of the 2026-12-21 answers (wave 74, `docs/plans/w74-godot48.md`):
+- **F254:** the Windows preset stays as the target for later; your testing setup is still to come.
+- **F262:** done. Godot was upgraded with brew, 4.7.2 → 4.8. The old app is kept as `/Applications/Godot-4.7.2.app`. Under 4.8 the full suite passed (15479 checks, 0 failed) and a real windowed launch was clean.
+  - Project changes: `config/features` now says 4.8; `import_etc2_astc=true` is set; 4.8 added default keys to every `.import` file.
+  - The 4.8 export templates are installed. The macOS export check is in the plan.
+  - Delete the 4.7.2 app whenever you're happy with 4.8; the host won't delete it.
+- **F263:** Garbulon-only stands for now. Your question about how built out Luun is goes to F290 below.
+- **F283:** the target is a cast resolving in under 0.25 s, with no frame hang and nothing blocking the front end. Measured today, a cast takes 17–96 ms but runs on the frame, so it causes hitches. Taking it off the frame is stage A of F281 (a cast as a plan), so F283 reads as support for F281 stage A. F281 itself is still unanswered.
+- **F289 (1)–(4):** the host defaults stand: same rolls on a retry; (rank × int mod)% of the clock refunded; every wis check a rung harder per undo; only the unit's own last step.
+- **F289 (5), as policy for all skills:** the AI uses every skill it has in a reasonable, organic way, at 20/80 effort: no performance or token cost spent just to make one skill usable. How often the AI uses each skill is tracked in the nightly and weekly mock battles. The rich analytics system starts as flat files (JSON, CSV), Python-first. Queued as w-analytics.
+- **F289 (6):** the replay system is the base for time travel (by item, by spell, as an accessibility or difficulty setting) and for shareable replays. The w-replay card is widened to match: a deterministic action log plus a seed, saved to a file, so a replay can be shared and re-run.
+
+**F290. Luun and Garbulon (the user, 2026-12-21: "how built out is luun? kind of built it out in my head lately that luun was a dark / moon god? Garbulon domain might be shifted to *power* if luun is somewhat empty we can move dark spells to Luun's domain then").** What exists today:
+- **Luun:**
+  - domains "dark, jovial"; tag `dark`;
+  - own tree: Pray, Level Down, Death, Clairvoyance;
+  - Prayer: lays a zone of darkness around the cleric (`Battle.pray()`);
+  - pool: Havoc, Slayer, Shadow, Ruffianism;
+  - lore: no Glossary entry.
+  - So Luun is already a dark god in its tag and prayer, but thin: three skills, and its domains have no moon.
+- **Garbulon:**
+  - domains "illusion, dark, pain"; tag `dark`;
+  - own tree: Pray, Dread, Torment, Catharsis;
+  - pool: Dark (Dread, Doom, Torment, Catharsis), Shadow, Slayer, Ruffianism.
+- **Ramut:** domains "war, power" already. Giving Garbulon *power* would overlap Ramut.
+- Decide:
+  - (1) Luun's domains: "dark, moon" in place of "dark, jovial"?
+  - (2) Move the Dark tree from Garbulon's pool to Luun's?
+  - (3) Garbulon's new focus: "illusion, pain, power", or something that doesn't overlap Ramut, such as illusion and pain only?
+- Default: hold. These are lore and naming calls, so the host changes nothing until you answer.
+Answer: ____
