@@ -9,6 +9,7 @@ extends SceneTree
 # lie    6 Bards with Disguise Self rank R at cha C, 6 foes of wisdom W 4 tiles off: the share of pairs deceived, round by round
 #        as the foes look harder (doubt() grows suspicion).
 # front  the same with Personify rank R (a front), viewers allied (Conspire on and off) and foes: the share deceived.
+# vanish one row: Vanishing Act III at cha 16 against wis 12, as hide.
 # fight  win rates: 10 Rangers (wis W) against 10 Rogues with Hide on their bar (dex 16); 6 Bards (cha 16, Disguise Self II and
 #        Personify II) against 6 Clerics (wis W). Both sides by the AI for `rounds` x 3 rounds; a win: the other side down, or more standing.
 
@@ -27,15 +28,17 @@ func _initialize() -> void:
 			n = int(a.substr(2))
 		elif a.begins_with("rounds="):
 			rounds = int(a.substr(7))
-		elif a in ["hide", "lie", "front", "fight"]:
+		elif a in ["hide", "lie", "front", "fight", "vanish"]:
 			which.append(a)
 		elif a.begins_with("flags="):  # (while PerceptionTuning had its w76 switches: the before/after of card 5)
 			for k in ["wis_in_net", "cha_in_trick", "rank_deceives", "one_defeat"]:
 				PerceptionTuning.current().set(k, a == "flags=on")
 	if which.is_empty():
-		which = ["hide", "lie", "front", "fight"]
+		which = ["hide", "lie", "front", "fight", "vanish"]
 	var probe: Variant = load(FIELD_SCRIPT).new()
 	probe.isolate()
+	if "vanish" in which:  # Vanishing Act III by a cha-16 specialist (concealment and trickery per rank), wis 12 viewers: one row
+		await _hide(12, 3, 16, &"vanishing_act", &"charisma")
 	if "hide" in which:
 		for d in [10, 16]:
 			for rank in [1, 2, 3]:
@@ -63,13 +66,13 @@ func _role(i: int) -> Resource:
 	return load("res://Roles/%s.tres" % ROLES[i % ROLES.size()])
 
 
-func _hide(w: int, rank: int, dex: int) -> void:
+func _hide(w: int, rank: int, dex: int, skill_id := &"hide", stat := &"dexterity") -> void:
 	var out := []
 	for watched in [false, true]:
 		var held := 0.0
 		var masked := 0.0
 		var pairs := 0
-		var hide: Skill = load("res://Skills/hide.tres")
+		var hide: Skill = load("res://Skills/%s.tres" % skill_id)
 		for seed in n:
 			var f: Variant = load(FIELD_SCRIPT).new()
 			await f.open(self, seed, 24, 24)
@@ -77,7 +80,7 @@ func _hide(w: int, rank: int, dex: int) -> void:
 			var hiders: Array[Unit] = []
 			for i in 10:
 				var h: Unit = f.add(f.nemes, load("res://Roles/rogue.tres"), Vector2i(8, 2 + i * 2), "H%d" % i)
-				h.dexterity = dex
+				h.set(stat, dex)
 				h.learned.append(f.slot(hide, rank)); h.sync_bar()
 				f.roomy(h, 1)
 				h.refresh()
@@ -106,7 +109,7 @@ func _hide(w: int, rank: int, dex: int) -> void:
 			f.close()
 			await process_frame
 		out.append("%s holds=%.2f masked=%.2f" % ["watched" if watched else "unseen", held / pairs, masked / pairs])
-	print("SIM hide rank=%d dex=%d wis=%d %s" % [rank, dex, w, " ".join(out)])
+	print("SIM %s rank=%d %s=%d wis=%d %s" % [skill_id, rank, stat.substr(0, 3), dex, w, " ".join(out)])
 
 
 # Liars (Bards) with `skill` at `rank` and cha `cha` against 6 viewers of wis `w`: the share deceived each round. `front`: also allies.
