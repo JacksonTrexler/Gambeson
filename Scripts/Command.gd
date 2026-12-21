@@ -248,8 +248,8 @@ func slot_open(u: Unit, i: int) -> bool:
 
 # Whether u may be told to use (or switch) s: it must sit in a slot that's open to orders, or take none (slot_open()).
 func may_use(u: Unit, s: Skill) -> bool:
-	if u == leader:
-		return true
+	if u == leader or (s.tagged(&"core") and fine(u)):
+		return true  # Core: no slot limit reaches it (any order the leader can give at all)
 	if u.slot_cost(s) == 0 and slots(u) > 0:
 		return true
 	for i in mini(slots(u), u.hotbar.size()):

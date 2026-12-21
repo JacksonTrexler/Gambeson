@@ -661,6 +661,7 @@ var banner: Node2D  # its trinket's trim (Item.trim()) as a little banner over i
 func _init() -> void:
 	exhaustion.ease = func() -> float: return 1.0 + maxf(stat(&"stamina"), 0.0)  # Stamina: its counts / (rank + 1)
 	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty() * groomed()  # Burnout: int skills wear harder
+	exhaustion.rank = func(s: Skill) -> int: return rank(s)
 	exhaustion.weight = func(s: Skill) -> float: return skill_stat(&"exhaust", s) if lends(&"exhaust") else 1.0  # Surge: a use counts x its rank
 
 
@@ -1207,7 +1208,13 @@ func bar_size() -> int:
 # Whether hotbar slot i works now: every slot does but the clover slot, which needs the unit lucky,
 # and slots a level curse sealed.
 func slot_works(i: int) -> bool:
-	return i >= 0 and i < bar_size() and (i != clover() or luck > 0) and not sealed(i)
+	return i >= 0 and i < bar_size() and ((i != clover() or luck > 0) and not sealed(i) or _core_at(i))
+
+
+# Whether slot i holds a Core skill (the core tag: slot-based effects pass it by - a clover, a seal, a bonus slot's terms).
+func _core_at(i: int) -> bool:
+	var s := skill_at(i) if i < hotbar.size() else null
+	return s != null and s.tagged(&"core")
 
 
 # Its bonus slots (Cram's caster bonus slots), by hotbar index -> [type, rank]: sure slots a skill on its bar
@@ -1254,6 +1261,8 @@ func bonus_why(i: int) -> String:
 	if hotbar.any(func(x: Skill): return x and x.pillar() and x in disabled):
 		return "a pillar skill is disabled"
 	var held := skill_at(i)  # a skill spanning several slots must find every one of them fit for it
+	if held and held.tagged(&"core"):
+		return ""  # Core: no slot's terms reach it
 	if held and b[0] != &"" and not held.tagged(b[0]):
 		return "not a %s skill" % Skill.CATEGORIES.get(b[0], String(b[0])).to_lower()
 	return ""
@@ -5262,8 +5271,8 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 # have their say first (disabling: Coyote Scepter lengthens it); while it postpones (the postpone stat:
 # Coyote Charm) the disabling is held, not counting down, and lands as that ends (release()).
 func disable(s: Skill, turns: int, curse := false, by: Unit = null, src: Skill = null) -> void:
-	if slot_cost(s) == 0 and tome_of(s) == null:
-		return  # what it is can't be switched off (Starkind); only traits_suppressed() does. A tome's skill can (disable_order())
+	if (slot_cost(s) == 0 and tome_of(s) == null) or s.tagged(&"core"):
+		return  # what it is can't be switched off (Starkind; a Core skill: Marching Orders); only traits_suppressed() does. A tome's skill can (disable_order())
 	var d := {skills = pillars() if s.pillar() else [s] as Array[Skill], turns = turns, curse = curse, by = by}
 	disabling.emit(self, d)
 	for x: Skill in d.skills:
@@ -5323,7 +5332,7 @@ func disable_order() -> Array[Array]:
 	var group := func(list: Array[Skill]) -> void:
 		var fresh: Array[Skill] = []
 		for s in list:
-			if s and (slot_cost(s) > 0 or tome_of(s) != null) and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
+			if s and (slot_cost(s) > 0 or tome_of(s) != null) and not s.tagged(&"core") and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
 				seen[s] = true
 				fresh.append(s)
 		if not fresh.is_empty():

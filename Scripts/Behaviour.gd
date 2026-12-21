@@ -155,6 +155,13 @@ func fits_at(_b: Battle, _caster: Unit, _cell: Vector2i, _fall := false) -> bool
 	return true
 
 
+# Tags its data implies on the skill it's on (Skill.implied(): the user, 2026-12-21, "if tags can be implied, imply them / some
+# tags may not need to be displayed to a user but should be used mechanically"): hidden, never set by hand, read by every rule
+# that asks Skill.tagged(). command.gd: &"commands" (it picks units by rank and orders them).
+func implies() -> Array[StringName]:
+	return []
+
+
 # How a skill it's on is aimed, if apply_at() makes it a tile skill (Skill.on_tile(), Skill.target()):
 # &"tile", or &"area" for one that covers ground around the tile (a cone, a zone); empty: not on a tile.
 func tile_target() -> StringName:

@@ -2402,7 +2402,7 @@ static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		return
 	var striking := _could_strike(b, u, reads)
 	for s: Skill in u.actives:
-		if s.behaviours.is_empty() or not u.can_afford(s):
+		if not s.tagged(&"commands") or not u.can_afford(s):  # (an implied tag: Behaviour.implies())
 			continue
 		var c := b.cast_of(u, s, u, u.rank(s), false)
 		var best: Strategy = null

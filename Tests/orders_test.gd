@@ -189,3 +189,51 @@ func test_orders_cost_the_ordered() -> void:
 	u.refresh()
 	b.cast(u, load("res://Skills/marshal.tres"), u, false, crew, "")
 	ok(crew.filter(func(m: Unit) -> bool: return not m.directive.is_empty()).size() == 6, "Marshal's count of 3 reaches 6 party leaders at half cost each")
+
+
+# Marching Orders and Command (the user, 2026-12-21): the basic commands to many at once, by Command rank - Marching Orders up to rank +
+# Command rank units, Command up to Command rank alone - within Command range (Command.reach_of()).
+func test_marching_orders_by_command_rank() -> void:
+	var mo: Skill = load("res://Skills/marching_orders.tres")
+	var u := caster("marching_orders", 2, 7)  # cha +2: Command rank 2, range 2
+	for m: Unit in b.units.values():
+		m.raised_by = null
+	b.cast(u, mo, u, false, [], "hold")
+	var got := ordered_by(u)
+	var far := b.units.values().filter(func(m: Unit) -> bool: return m != u and m.faction == u.faction and m.is_alive() and Command.tiles(m.cell, u.cell) > 2)
+	ok(not got.is_empty() and not far.is_empty() and got.all(func(m: Unit) -> bool: return m not in far),
+			"Command range 2: only those within 2 tiles (%d)" % got.size())
+	u = caster("marching_orders", 2, 7)
+	for m: Unit in b.units.values():
+		m.raised_by = null
+	u.afflict(effect("command", 10), 9)  # range 12: all seven in reach
+	ok(b.cast(u, mo, u, false, [], "hold") and ordered_by(u).size() == 4, "rank 2 + Command rank 2: 4 of 7 ordered (%d)" % ordered_by(u).size())
+	ok(ordered_by(u).all(func(m: Unit) -> bool: return m.directive.strategy.id() == &"hold"), "each to Hold")
+	u = caster("command", 1, 7)
+	for m: Unit in b.units.values():
+		m.raised_by = null
+	b.cast(u, load("res://Skills/command.tres"), u, false, [], "hold")
+	ok(ordered_by(u).size() == 2, "Command: Command rank alone, 2 (%d)" % ordered_by(u).size())
+	ok(mo.tagged(&"commands") and &"commands" not in mo.tags, "an implied tag (Behaviour.implies()): asked, never shown")
+
+
+# Core (Marching Orders): it can't be disabled, and no slot-based effect reaches it. Routine: its rank divides its wear.
+func test_core_and_routine() -> void:
+	var mo: Skill = load("res://Skills/marching_orders.tres")
+	var u := caster("marching_orders", 2, 2)
+	u.disable(mo, 3)
+	ok(not u.disabled.has(mo) and u.disable_order().all(func(g: Array) -> bool: return mo not in g), "Core: not disabled, nor in line to be")
+	var i := u.hotbar.find(mo)
+	ok(i >= 0 and u.bonus_why(i) == "", "Core: no slot's terms")
+	Exhaustion.on = true
+	b.cast(u, mo, u, false, [], "hold")
+	ok(is_equal_approx(u.exhaustion.uses.get(mo, 0.0), 1.0 / 3.0), "Routine rank 2: a use wears a third (%.2f)" % u.exhaustion.uses.get(mo, 0.0))
+	Exhaustion.on = false
+
+
+func ordered_by(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for m: Unit in b.units.values():
+		if m != u and not m.directive.is_empty() and m.directive.by == u:
+			out.append(m)
+	return out

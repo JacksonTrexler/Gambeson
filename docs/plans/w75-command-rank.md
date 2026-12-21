@@ -35,3 +35,23 @@ Tests updated to the new rule: hud_test.test_orders_in_range and pace_test.test_
 move an ally), hud_test.test_command_slots (cha 8 now can't move it; Hold from the band holds it), pad_test (hold = a Hold directive,
 not a lock), command_test.test_commanding_stat (slots row +1 for int +2).
 New: command_test.test_command_rank (mutation: DESPISE 0 -> 7 fail), test_basic_commands (mutation: orders not spent -> 2 fail).
+12. "Command" (Skills/command.tres) and Marching Orders (Skills/marching_orders.tres), both Specialist general tree, both command.gd
+    with offers [basic] and the new behaviour exports `by_command` (count and reach by Command rank / Command range) and `count_rank`.
+    Command: tier 1, max rank 1, low AP, count = Command rank (>= 1): what an unskilled commander learns. Marching Orders: tier 3,
+    after Command, high AP, count = rank + Command rank, tags Routine + Core. Calls: Command is learned, not granted to every
+    leader (no runtime innate injection; "unskilled" = no leadership needed to learn it); both are outside the turn's caps, as
+    every command skill already was (Battle doesn't hold the HUD's Command) - so "outside the usual limits" holds for both, and
+    Marching Orders differs by count, Routine and Core. The flow is the existing one: press it, pick units (up to the count), the
+    strategy picker lists Attack/Hold/Support/Retreat (HUD._pick_strategies); hold/support/retreat post where each unit stands,
+    attack goes for the foe picked or the nearest. No per-unit tile for the many-unit form (20/80).
+13. Routine rule (Exhaustion.routine()): a skill tagged routine wears 1 / (1 + rank) a use, and its orders strain the ordered as much
+    less. Unit sets Exhaustion.rank.
+14. Core rule: Unit.disable() skips it, disable_order() leaves it out, slot_works() ignores clover/seal for it, bonus_why() has no
+    terms for it, Command.may_use() opens it to any ally the leader can give fine orders. traits_suppressed() is left alone.
+15. Implied tags: one hook, `Behaviour.implies()`, read by `Skill.tagged()` (with kinds(), which already worked this way) via
+    `Skill.implied()`. command.gd implies `commands` (hidden: picks units by rank and orders them); AI._command now asks
+    `s.tagged(&"commands")` instead of trying every active. Routine and Core are NOT implied: the user named them as tags on
+    Marching Orders, so they are set and shown (mechanic.py tag --human). `commands` has no Glossary term (hidden by design).
+16. AI (F289): Marching Orders and Command are picked up by AI._command (orders()) with no new code.
+Tests: orders_test.test_marching_orders_by_command_rank (mutation: reach ignores Command range -> fail), test_core_and_routine
+(mutations: Core off in disable() -> fail; routine() 1 -> fail).

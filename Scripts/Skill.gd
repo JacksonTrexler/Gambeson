@@ -166,10 +166,22 @@ func kinds() -> Array[StringName]:
 	return out
 
 
-# Whether it carries t as a tag or as a kind its trees give it: what reserves (Reserve.only), Energy
-# standing in for them (energy_as) and exhaustion (Exhaustion.alike()) ask.
+# Whether it carries t as a tag, as a kind its trees give it, or implied by its data (implied()): what reserves (Reserve.only), Energy
+# standing in for them (energy_as), exhaustion (Exhaustion.alike(), Routine), Core and the AI's commands ask.
 func tagged(t: StringName) -> bool:
-	return t in tags or t in kinds()
+	return t in tags or t in kinds() or t in implied()
+
+
+# The tags its data implies, from its behaviours (Behaviour.implies()): used mechanically, never shown (its tags line and
+# Glossary links read `tags`). The one hook for hidden tags: a new one is a behaviour's implies(), nothing else.
+func implied() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for b in behaviours:
+		if b:
+			for t in b.implies():
+				if t not in out:
+					out.append(t)
+	return out
 
 
 # Whether a word one might lean toward names it (a bio's preferences: Unit.spec_options()): a tag or kind it carries
