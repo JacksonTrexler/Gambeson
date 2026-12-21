@@ -177,3 +177,9 @@ What derives from it:
 - **`recall ??`**: the merged spy/surveyor stat (internal).
 - **The eye pips:** no word on purpose. If one is wanted, "Clarity ??".
 - **Lore and flavour:** none touched.
+
+## Stamp (host, 2026-12-21)
+Approved under the user's standing permission (`docs/agents/answers-2026-12-21.md`), all five cards in the order above.
+- **Names:** "Recon rank" and "Trickery rank" are the user's own words. Fallbacks are held back unless play shows a need.
+- **Cards 1 and 3** launch now. Cards 2, 4 and 5 follow as each lands.
+- **Card 5 changes play:** wisdom joins the recon net, and charisma joins the liar's rank. The user hears of it as a one-line footnote.
