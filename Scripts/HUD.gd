@@ -370,7 +370,6 @@ func _ready() -> void:
 	%SkillsIcon.pressed.connect(toggle_skills)
 	%PartyIcon.pressed.connect(toggle_party_panel)
 	%PartyClose.pressed.connect(toggle_party_panel)
-	%BookIcon.pressed.connect(toggle_spellbook)
 	%CogIcon.pressed.connect(toggle_settings)
 	%HelpIcon.pressed.connect(toggle_help)
 	%HelpClose.pressed.connect(_close_panels)
@@ -4293,7 +4292,6 @@ func _refresh_buttons() -> void:
 	auto_button.tooltip_text = "Auto: %s\nLeave the selected unit to its own behaviour, as any unit you don't command. The leader's is the whole party's (hold %s anywhere)" % ["your whole party plays itself" if command.auto_party else "off", held]
 	book_button.text = Pad.hint("Spellbook", &"spellbook")
 	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
-	%BookIcon.tooltip_text = "Spellbook (%s)" % Pad.key(&"spellbook")
 	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
 	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]

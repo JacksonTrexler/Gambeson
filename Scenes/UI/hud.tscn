@@ -167,7 +167,7 @@ theme_override_constants/v_separation = 1
 
 [node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
+custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Settings"
@@ -176,7 +176,7 @@ glyph = "cog"
 
 [node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
+custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Help: how the game is played"
@@ -185,25 +185,16 @@ glyph = "help"
 
 [node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
+custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Character sheet: the selected unit's items and bio"
 script = ExtResource("5_icon")
 glyph = "character"
 
-[node name="BookIcon" type="Button" parent="Root/Left/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Spellbook (B)"
-script = ExtResource("5_icon")
-glyph = "book"
-
 [node name="PartyIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
+custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Party: who is with you, and their orders"
@@ -212,7 +203,7 @@ glyph = "party"
 
 [node name="SkillsIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(13, 13)
+custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Skills: spend skill points (S)"
