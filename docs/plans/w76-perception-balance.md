@@ -100,3 +100,9 @@ wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Cler
 - Sweep: an effect with min_rank above the cast rank isn't expected on the target.
 - Tests: Test.average_eyes() (villagers wis 12 -> 10: recon rank 0, as tests were written) on tests whose subject is concealment.
 - Sim outputs: S/hide-off.txt hide-on.txt psim-after1-*.txt, psim-{off2,on2,after2}-{lie,front}.txt (rounds=2).
+
+## As built
+- Suite: start 15816 checks, 0 failed (1439 tests); end 15571 checks, 0 failed (1439 tests) (fewer checks: the switch-off columns and
+  alias rows folded away). Soak: 15747 checks, 0 failed (1439 tests, soak).
+- Mutation: outwits() without the margin -> perception_test.test_deceived_by_rank fails 3. The Hide knack is data (sweep casts it).
+- Checks: mechanic, skill, tile, item, role, unit ok; launch log clean (only "resources still in use").
