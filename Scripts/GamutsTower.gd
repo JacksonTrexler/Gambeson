@@ -42,8 +42,6 @@ var _tween: Tween
 var _ui: CanvasLayer
 var _root: Control
 var _floor_label: Label
-var _note: Label
-var _hint: Label
 var _repeat := Pad.Repeat.new()
 
 
@@ -85,7 +83,7 @@ func _ready() -> void:
 	_build_ui()
 	_show_floor()
 	place(Vector2i.ZERO)
-	Pad.watch(self, func() -> Control: return menu).changed.connect(func(_on: bool) -> void: _hint.text = _hint_text())  # the hint names the pad's buttons once one is used
+	Pad.watch(self, func() -> Control: return menu)
 
 
 func _tiles() -> TileSet:
@@ -176,7 +174,6 @@ func _step_to(c: Vector2i) -> bool:
 	if not walkable(c):
 		return false
 	cell = c
-	_note.text = ""
 	if pace <= 0.0:
 		walker.position = map.map_to_local(c)
 		_arrive()
@@ -193,8 +190,7 @@ func _step_to(c: Vector2i) -> bool:
 	return true
 
 
-# What stepping onto the walker's tile does: stairs climb, an open portal opens its menu, a sealed one
-# says so.
+# What stepping onto the walker's tile does: stairs climb, an open portal opens its menu, a sealed one does nothing.
 func _arrive() -> void:
 	if cell == UP:
 		climb(1)
@@ -203,10 +199,8 @@ func _arrive() -> void:
 	elif cell in PORTALS:
 		_path.clear()
 		var d := dungeon_at(cell)
-		if d:
+		if d:  # (a sealed one only stands there, named "Sealed")
 			open_menu(d)
-		else:
-			_say("A sealed portal. Nothing answers yet.")
 
 
 # Up (n = 1) or down (-1) a floor: out of the stairs that face back the way it came. Down from the ground
@@ -218,26 +212,19 @@ func climb(n: int) -> void:
 			get_tree().change_scene_to_file(ENTRY)
 		else:
 			place(DOWN + Vector2i(0, -1))
-			_say("Out of the tower")
 		return
 	if level + n >= FLOORS.size():
-		_say("The stairs wind on up, but the way is shut.")
-		place(UP + Vector2i(0, 1))
+		place(UP + Vector2i(0, 1))  # (its stairs read "Shut")
 		return
 	level += n
 	_show_floor()
 	place(DOWN + Vector2i(0, -1) if n > 0 else UP + Vector2i(0, 1))
-	_say("Floor %d: %s" % [level + 1, Difficulty.AREA_NAMES[difficulty()]])
 
 
 # Quitting mid-tower keeps what the battles there brought (they save at their end; this is the rest).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Save.save()
-
-
-func _say(text: String) -> void:
-	_note.text = text
 
 
 # --- Input
@@ -297,14 +284,13 @@ func open_menu(d: Dungeon) -> void:
 	var body := VBoxContainer.new()  # the text scrolls where the screen is short; Enter stays in reach under it
 	var scroll := VScroll.wrap(body)
 	col.add_child(scroll)
-	_para(body, d.blurb)
 	_para(body, d.goal_at(at), "Goal")
-	_know(body, d, &"monsters", "Monsters (up to your party x %s at once)" % Skill.num(at))
+	_know(body, d, &"monsters", "Monsters x%s" % Skill.num(at))
 	_know(body, d, &"drops", "Drops")
 	_know(body, d, &"mechanics", "Mechanics")
 	_know(body, d, &"secrets", "Secrets")
 	var rewards := d.rewards_at(at).map(func(it: Item): return it.name if Knowledge.known(d.key(), &"drops", it.name, d.entries(&"drops").find(it.name)) else Knowledge.unknown())
-	_para(body, ", ".join(rewards) if rewards else "Nothing at this floor", "Rewards for winning", "Rewards")
+	_para(body, ", ".join(rewards) if rewards else "None", "Rewards", "Rewards")
 	for it in Game.stash.filter(func(x: Item) -> bool: return not x.charts.is_empty() and (x.place == "" or x.place == d.key())):
 		var read := Button.new()
 		read.name = "Read"
@@ -431,23 +417,6 @@ func _build_ui() -> void:
 	_floor_label.position = Vector2(6, 4)
 	_floor_label.theme_type_variation = &"Title"
 	_root.add_child(_floor_label)
-	_hint = Label.new()
-	_hint.text = _hint_text()
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.offset_left = 6
-	_hint.offset_top = -16
-	_hint.add_theme_color_override(&"font_color", Ui.MUTED)
-	_root.add_child(_hint)
-	_note = Label.new()
-	_note.anchor_right = 1.0
-	_note.offset_top = 20
-	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_root.add_child(_note)
-
-
-func _hint_text() -> String:
-	return ("D-pad or left stick to walk. " if Pad.active else "Arrows or WASD to walk, or click a tile. ") + "Step onto a portal, or the stairs."
 
 
 func _draw_marks() -> void:

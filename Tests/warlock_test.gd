@@ -84,6 +84,7 @@ func test_dialysis() -> void:
 	v(3).set_store(sn, 0)
 	v(1).afflict(effect("trickery", 1), 9)
 	v(1).afflict(effect("persona", 2), 9)
+	v(1).charisma = 14  # (Trickery rank 3: v(3)'s recon rank 1 and the margin, a stack from seen through)
 	v(1).stance = "Friendly"
 	ok(b.read(v(3), v(1)).attitude(v(3)) == &"ally", "it takes the foe for a friend")
 	b.suspect(v(3), v(1))

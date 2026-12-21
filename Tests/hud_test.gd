@@ -252,6 +252,7 @@ func test_foe_tempers() -> void:
 
 
 func test_drawn_as_seen() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var siren := unit("Siren")
 	stage(lancin, {v(1): Vector2i(1, 1), icor: Vector2i(8, 1), v(3): Vector2i(5, 5), v(4): Vector2i(8, 6), siren: Vector2i(3, 6)})
@@ -283,6 +284,7 @@ func test_drawn_as_seen() -> void:
 # one it suspects. One in plain view it only can't identify keeps its colours with a neutral glow; so
 # does every ally in ordinary conditions.
 func test_silhouette() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	var icor := unit("Icor")
 	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(8, 2), al: Vector2i(1, 6), v(3): Vector2i(5, 1), v(4): Vector2i(8, 6), icor: Vector2i(8, 1)})
@@ -332,6 +334,7 @@ func test_suspicion_marks() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	var h := await hud(v(1))
 	var glow := func(u: Unit) -> Color: return Color(u.glow.modulate, 1.0)
@@ -386,12 +389,14 @@ func test_eye_pips() -> void:
 	v(1).timed.clear()
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	ok(h.view(v(3)).deceived and not seen.call()[1], "a lie that works shows no ?")
 	v(1).suspicion[v(3)] = 1
 	ok(seen.call()[1], "suspected, a ? follows the pips")
 	h.free()
 	v(1).wisdom = 16
+	v(1).charisma = 10
 	v(1).afflict(effect("trickery", 2), 99)
 	var sheet := CharacterSheet.new()
 	sheet.open(v(1), false)
@@ -399,7 +404,7 @@ func test_eye_pips() -> void:
 		var node := sheet.find_child(row[0], true, false)
 		var text: String = node.get_child(-1).text if node else ""
 		ok(node != null and node.tooltip_text == StatScale.MEANING[row[1]] and text.ends_with("%s %s" % [row[2], Skill.num(row[3])]), "%s on the sheet, its tip the stat's one-liner: %s" % [row[2], text])
-	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16 and trickery 2")
+	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16, and trickery 2 at cha 10")
 	sheet.free()
 
 
@@ -410,6 +415,7 @@ func test_sight_by_unit() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 4), v(3): Vector2i(4, 3), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	v(2).suspicion[v(3)] = 9
 	var h := await hud(v(1))
@@ -570,6 +576,7 @@ func test_command_colour() -> void:
 # when a walk it can count on gets there (a click walks, then uses it), somewhat when only a walk
 # across unsure ground does, barely when out of reach this turn. The rest keep their plain glow.
 func test_skill_glow() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var aid: Skill = load("res://Skills/first_aid.tres")
 	v(1).learned.append(slot(aid)); v(1).sync_bar()
@@ -676,6 +683,7 @@ func test_right_click_disarms() -> void:
 # leader's sure walk toward it brings it into reach, somewhat when only an unsure one does, barely
 # when none does. One that can't take another order is grey and glows barely. Others glow plainly.
 func test_command_glow() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(2, 3), al: Vector2i(6, 3), v(3): Vector2i(9, 7)})
 	v(1).charisma = 14  # orders reach 2 tiles
@@ -781,6 +789,7 @@ func test_command_slots() -> void:
 
 
 func test_ground() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
 	v(3).afflict(effect("concealment", 3), 9)
 	var h := await hud(v(1))
@@ -880,6 +889,7 @@ func test_corner_panels() -> void:
 
 
 func test_tile_effects() -> void:
+	average_eyes()
 	var shrine: Terrain = load("res://Terrain/shrine.tres")
 	stage(lancin, {v(1): Vector2i(4, 2), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
@@ -1272,6 +1282,7 @@ func test_forecast_bar_and_sight() -> void:
 
 
 func test_hidden_defense() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("concealment", 1), 9)
 	var h := await hud(v(1))

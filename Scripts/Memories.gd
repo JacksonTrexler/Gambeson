@@ -128,10 +128,9 @@ static func detail(u: Unit, kind: StringName) -> int:
 	return roundi(recall_of(u, kind))
 
 
-# u's Recall of one kind (place or force): the `recall` stat tagged by kind, plus the old per-kind stats (surveyor, spy), which
-# stay readable as aliases for a wave so old data still works.
+# u's Recall of one kind (place or force): the `recall` stat tagged by kind.
 static func recall_of(u: Unit, kind: StringName) -> float:
-	return u.stat(&"recall", [kind] as Array[StringName]) + u.stat(&"surveyor" if kind == PLACE else &"spy")
+	return u.stat(&"recall", [kind] as Array[StringName])
 
 
 # What u recalls of one kind, newest last: the long-term, then the short-term (where a key is in both, the short one, which is fresher).

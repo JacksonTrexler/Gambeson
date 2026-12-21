@@ -66,8 +66,8 @@ func test_seaborn() -> void:
 	var fooled := b.read(v(1), siren)
 	ok(fooled.deceived and fooled.stance == &"friendly" and fooled.skills == [sk("sing")] and "Songstress" in siren.shows_nouns,
 			"the fooled see an ally support caster using the skill it shows (Sing's look: friendly, Sing, Songstress)")
-	v(1).afflict(effect("recon", 3), 9)
-	ok(not b.read(v(1), siren).deceived and sk("heal") not in b.read(v(1), siren).skills, "one who sees through it reads its real skills")
+	v(1).afflict(effect("recon", 4), 9)
+	ok(not b.read(v(1), siren).deceived and sk("heal") not in b.read(v(1), siren).skills, "one who sees through it (recon rank 5 against her Trickery rank 6, past the margin) reads its real skills")
 
 
 # Rake: more damage (betrayal, tags slash) to a target that trusts its attacker. Same seed, so the same rolls:
@@ -86,7 +86,7 @@ func test_rake_trusting() -> void:
 			b.cast(siren, rake, v(1))
 		return 999 - v(1).hp
 	var fooled: int = raked.call()
-	v(1).afflict(effect("recon", 3), 9)
-	ok(not b.read(v(1), siren).deceived, "it sees through the Siren")
+	v(1).afflict(effect("recon", 9), 9)
+	ok(not b.read(v(1), siren).deceived, "it sees through the Siren (recon 9 at wis 1: rank 4, her rank 6 short of the margin)")
 	var wary: int = raked.call()
 	ok(wary > 0 and absi(fooled - 2 * wary) <= 3, "fooled: double what it takes once it knows, give or take a rounding (%d vs %d)" % [fooled, wary])

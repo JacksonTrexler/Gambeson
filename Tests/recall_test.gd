@@ -30,7 +30,7 @@ func test_recall() -> void:
 	b.lay_layer(Vector2i(2, 2), shrine); u.cell = Vector2i(3, 2)
 	Memories.take(b, u)
 	ok(Memories.recalled(u, Memories.PLACE).size() == 3, "past its slots, the oldest place goes")
-	u.afflict(effect("surveyor", 2), 9); u.afflict(effect("spy", 2), 9)
+	u.afflict(effect("recall", 2, [&"place"] as Array[StringName]), 9); u.afflict(effect("recall", 2, [&"force"] as Array[StringName]), 9)
 	ok(Memories.place_slots(u) == 5 and Memories.detail(u, Memories.PLACE) == 2 and Memories.fuzz(2) < Memories.fuzz(0), "Surveyor adds slots and detail")
 	f.count = 9; f.detail = 0
 	var rough := Memories.count(f)
@@ -66,7 +66,7 @@ func test_leaders_reach() -> void:
 	stage(lancin, {l: Vector2i(2, 3), ally: Vector2i(4, 3), v(3): Vector2i(9, 7), v(4): Vector2i(9, 6)})
 	b.sight = true
 	l.wisdom = 8; l.charisma = 14  # sight 8, cha mod 2, total 14
-	l.afflict(effect("spy", 2), 9)
+	l.afflict(effect("recall", 2, [&"force"] as Array[StringName]), 9)
 	var force := func(key: String, at: Vector2i) -> Dictionary:
 		return {kind = Memories.FORCE, key = key, name = key, cell = at, detail = 1, since = 0, count = 3, share = 1.0}
 	ally.recalls = [force.call("far", Vector2i(2 + 11, 3)), force.call("near", Vector2i(2 + 4, 3)), force.call("beyond", Vector2i(2 + 20, 3))] as Array[Dictionary]
@@ -81,18 +81,17 @@ func test_leaders_reach() -> void:
 	ok(Memories.reach(b, l) == 0, "where sight isn't limited, it sees all: nothing to hear")
 	b.sight = true
 	b.turn = lancin
-	ally.afflict(effect("spy", 3), 9)  # room for what it recalls through its own turn's end
+	ally.afflict(effect("recall", 3, [&"force"] as Array[StringName]), 9)  # room for what it recalls through its own turn's end
 	b.end_turn()
 	ok(Memories.recalled(l, Memories.FORCE).any(func(m): return m.key == "far"), "and it is done as its side's turn ends (end_turn)")
 
 
-# w76: `recall` tagged place / force reads as the old surveyor / spy did; the old stats still resolve as aliases (one wave).
+# w76: `recall` tagged place / force reads as the old surveyor / spy did (the Surveyor and Spy skills carry it).
 func test_recall_table() -> void:
 	var skills := {&"place": load("res://Skills/surveyor.tres"), &"force": load("res://Skills/spy.tres")}
-	var old := {&"place": "surveyor", &"force": "spy"}
 	for kind in [&"place", &"force"]:
 		var tag: Array[StringName] = [kind]
-		var rows := {"recall tagged": effect("recall", 2, tag), "old alias": effect(old[kind], 2), "skill": null}
+		var rows := {"recall tagged": effect("recall", 2, tag), "skill": null}
 		for row in rows:
 			var u := v(1)  # rows stack on it: each is measured against what it stood at before
 			u.wisdom = 10; u.intelligence = 10; u.charisma = 10

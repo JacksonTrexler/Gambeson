@@ -24,7 +24,6 @@ func _ready() -> void:
 	high.toggled.connect(func(on: bool) -> void: _put("high_contrast", on))
 	picker = OptionButton.new()
 	picker.name = "AllyGlow"
-	picker.tooltip_text = "The glow of allies on another side"
 	for n: String in HUD.ALLY_GLOWS:
 		picker.add_item(n)
 	picker.select(maxi(HUD.ALLY_GLOWS.keys().find(Prefs.get_pref("ally_glow", "Mint")), 0))
@@ -34,7 +33,6 @@ func _ready() -> void:
 	glow_row.name = "AllyGlowRow"
 	var glow_label := Label.new()
 	glow_label.text = "Allied glow"
-	glow_label.tooltip_text = picker.tooltip_text
 	glow_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	glow_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	glow_row.add_child(glow_label)
@@ -46,11 +44,11 @@ func _ready() -> void:
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
 	var pad_rows := %Tabs.get_node("Controls")
-	dead_slider = _pad_row(pad_rows, "Stick deadzone", "How far a stick must tilt before it counts, percent: raise it if the cursor or the view drifts", "pad_dead", 5, 60, Pad.dead,
+	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent: raise it if the view drifts", "pad_dead", 5, 60, Pad.dead,
 			func(v: int) -> void:
 				Pad.dead = v
 				Pad.apply())
-	rate_slider = _pad_row(pad_rows, "Cursor speed", "How many tiles a second the board's cursor steps while a direction is held", "pad_rate", 2, 20, Pad.rate,
+	rate_slider = _pad_row(pad_rows, "Cursor speed", "Tiles a second", "pad_rate", 2, 20, Pad.rate,
 			func(v: int) -> void: Pad.rate = v)
 	%SettingsClose.tooltip_text = "Close (%s)" % Pad.key(&"cancel")
 	visibility_changed.connect(func() -> void: %SettingsClose.tooltip_text = "Close (%s)" % Pad.key(&"cancel"))
@@ -85,7 +83,6 @@ func _ready() -> void:
 	glow_box = CheckButton.new()
 	glow_box.name = "SuggestGlow"
 	glow_box.text = "Suggestion glow"
-	glow_box.tooltip_text = "Selected units softly glow where they would walk and whom they would strike or help"
 	glow_box.set_pressed_no_signal(Prefs.get_pref("suggest_glow", true))
 	glow_box.toggled.connect(func(on: bool) -> void: _put("suggest_glow", on))
 	%HandOver.get_parent().add_child(glow_box)

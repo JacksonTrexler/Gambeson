@@ -327,6 +327,7 @@ func test_text() -> void:
 
 
 func test_tile_reads() -> void:
+	average_eyes()
 	var bramble := b.read(v(1), Vector2i(2, 2))
 	ok(bramble.cost == 1 and bramble.exit == 1 and same(bramble.tags, [&"bramble", &"sticky", &"shrubbery"]), "a seen tile: costs and what the ground is")
 	var shrine := b.read(v(1), Vector2i(5, 2))

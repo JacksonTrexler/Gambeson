@@ -20,6 +20,7 @@ func raise(skill: Skill, rank: int, at: Vector2i) -> Unit:
 func test_walk_through() -> void:
 	var boy := raise(sk("blinthes_beautiful_boy"), 2, Vector2i(7, 3))
 	var fooled := v(3)
+	fooled.wisdom = 10  # (recon rank 0: the image's Trickery rank 2.5 fools it by the margin; a wis-12 eye would see through a rank II image)
 	var seeing := sharp(v(4))
 	ok(b.read(fooled, boy).deceived and b.read(fooled, boy).faction == nemes, "fooled, it reads as its own side's ally")
 	ok(not b.hollow(fooled, boy) and b.hollow(seeing, boy) and b.hollow(v(2), boy), "seen through by recon, and by the caster's side")
@@ -38,6 +39,7 @@ func test_walk_through() -> void:
 	fooled.wisdom = 1  # as its turn starts a fooled unit looks harder at what fools it (doubt()): this one fails
 	boy.charisma = 60
 	boy.refresh()
+	seeing.afflict(effect("recon", 30, [&"evaluate"] as Array[StringName]), 9)  # (its cha 60 is in its Trickery rank: the one who saw through it still does)
 	b.end_turn()
 	fooled.learned.append(slot(sk("strike"))); fooled.sync_bar()
 	b.move(fooled, Vector2i(8, 3))
@@ -61,10 +63,11 @@ func test_final_look() -> void:
 	b.travel(lost, Vector2i(8, 3))
 	ok(lost.timed.keys().any(func(e: Effect): return e.stat == "helpless"), "fooled, it reaches her and fails its last look: stunned")
 	var wise := v(4)
-	wise.wisdom = 60
+	wise_checks(wise, 60)  # (its last look at wis 60, its read of her as it was: fooled)
 	wise.charisma = 1
 	girl.charisma = 1
 	girl.refresh()
+	wise.afflict(effect("recon", -3, [&"evaluate"] as Array[StringName]), 9)  # (her Trickery rank, worn to 0 at cha 1, still fools its rank -2)
 	b.travel(wise, Vector2i(8, 4))
 	ok(not wise.timed.keys().any(func(e: Effect): return e.stat == "helpless") and wise.suspects(girl) == 1, "passing it, it isn't stunned, and grows suspicious of her")
 	var spoils := b.spoils.size()

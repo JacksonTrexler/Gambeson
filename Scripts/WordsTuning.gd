@@ -38,7 +38,7 @@ extends Resource
 	&"attack_stat": "attack stat", &"weapon_rank": "weapon rank", &"focus": "focus", &"resolve": "resolve",
 	&"strength": "strength", &"dexterity": "dexterity", &"constitution": "constitution", &"intelligence": "intelligence",
 	&"wisdom": "wisdom", &"charisma": "charisma",
-	&"bonus_slots": "<tags> slots", &"pool_max": "<tags> max", &"prep_use": "preparation", &"insight": "insight",
+	&"bonus_slots": "<tags> slots", &"pool_max": "<tags> max", &"prep_use": "preparation",
 }
 
 # A stat that is a condition more than a number: its phrase, whatever the amount (status tooltips too).
