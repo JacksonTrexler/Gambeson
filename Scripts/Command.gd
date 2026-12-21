@@ -27,6 +27,12 @@ extends RefCounted
 const PARTY_REACH := 2.0
 const DESPISE := 1  # Command rank lost for each side of the two that despises the other (despised())
 
+# The basic commands (the user, 2026-12-21: "general command options ... inside of a commanded unit's hotbar as command skills"):
+# what any leader can tell an ally it could order, however coarse its complexity - attack, hold, support, retreat, each a
+# skill whose command behaviour offers one Strategy of the basic group (Strategies/attack.tres...). The HUD shows them past
+# a commanded ally's hotbar (HUD.band()) and issues them at a tile (basic()); Marching Orders gives the same to many at once.
+const BASIC: Array[Skill] = [preload("res://Skills/attack.tres"), preload("res://Skills/hold.tres"), preload("res://Skills/support.tres"), preload("res://Skills/retreat.tres")]
+
 var battle: Battle
 var leader: Unit
 var party: Array[Unit] = []
@@ -329,6 +335,37 @@ func order(u: Unit) -> void:
 	if u != leader:
 		for h in leader.hooks():  # Behaviour.ordered(): Telepathy binds to the ally it carried this order to
 			h[0].ordered(self, leader, h[1], u)
+
+
+# The basic commands u's bar shows for the leader: all four for an ally it could order (could_order(), in range or not), none for
+# the leader itself or anyone else.
+func basics(u: Unit) -> Array[Skill]:
+	return BASIC.duplicate() if u != null and u != leader and u.is_alive() and battle.teammates(leader, u) and u.faction == leader.faction else ([] as Array[Skill])
+
+
+# The Strategy a basic command skill gives (its command behaviour's one offer); null for any other skill.
+static func basic_strategy(s: Skill) -> Strategy:
+	if s == null or s not in BASIC:
+		return null
+	var o: Array = s.behaviour(&"command").options()
+	return o[0] if o.size() == 1 else null
+
+
+# Gives u basic command s at `cell` (attack toward it, hold it, support there, retreat to it): a standing order (Generalship.issue(),
+# by the leader) that spends u's orders this turn, so it carries it out on its own as the turn ends (idle()) and keeps it after.
+# Within the turn's caps, as any order. False if it can't take one now.
+func basic(u: Unit, s: Skill, cell: Vector2i) -> bool:
+	var st := basic_strategy(s)
+	if st == null or u == leader or not can_order(u):
+		return false
+	var opts := {cell = cell, weight = StrategyTuning.current().report_weight}
+	if st.targeted():
+		opts.target = cell
+	if Generalship.issue(battle, st, [u], leader, opts) == 0:
+		return false
+	order(u)
+	ordered[u] = maxi(ordered[u], order_cap(u))  # its orders spent: it acts on this one alone
+	return true
 
 
 # Whether u is left to its own behaviour: the party toggle, or u's own.

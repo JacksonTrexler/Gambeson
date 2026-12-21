@@ -698,6 +698,9 @@ func _set_selected(u: Unit) -> void:
 func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 	_pending.clear()
 	unfocus()
+	if aim and selected and Command.basic_strategy(armed) != null and battle.on_map(c):
+		_basic(selected, armed, c)
+		return
 	_run(intent(c, force, inspect, alt))
 
 
@@ -794,6 +797,12 @@ func use_slot(i: int) -> void:
 		_say("%s works while it's equipped: nothing to use" % s.name)
 	elif not _orders(u):
 		_refuse(u, _why_no_orders(u))
+	elif Command.basic_strategy(s) != null:
+		_pick_slot(u, i)
+		aim = not again or not aim  # a basic command: the next tile clicked is where (click())
+		_say("%s: click the ground (%s)" % [s.name, Command.basic_strategy(s).text] if aim else "")
+		_replan()
+		_mark()
 	elif skill_sense(u, s, view(u) if u != command.leader else null) == 0:
 		_say("Your side can't make out what %s could do there" % _name(u))
 	elif not command.slot_open(u, i):
@@ -862,7 +871,8 @@ func _works(u: Unit, i: int) -> bool:
 # ones cast or switched first, keyed with numbers after the bar's and used from there; always-on passives after, unkeyed.
 func band(u: Unit) -> Array[Skill]:
 	var all := u.traits() if u else ([] as Array[Skill])
-	var out: Array[Skill] = all.filter(func(s: Skill): return not SkillSlot.muted(s))
+	var out: Array[Skill] = command.basics(u) if command else ([] as Array[Skill])  # the basic commands, for an ally the leader could order (Command.basics())
+	out.append_array(all.filter(func(s: Skill): return not SkillSlot.muted(s)))
 	out.append_array(all.filter(func(s: Skill): return SkillSlot.muted(s)))
 	return out
 
@@ -1082,9 +1092,16 @@ func hold() -> void:
 	var u := selected
 	if not u or u == command.leader or not _orders(u) or u in command.ordered:
 		return
-	command.lock(u)  # held: done for the turn, and no autopilot once it ends (Command.idle())
-	_log("%s holds" % _tag(u))
-	_mark()
+	_basic(u, Command.BASIC[1], u.cell)  # the Hold command where it stands (it was a lock: the user, 2026-12-21, basic commands replace it)
+
+
+# Gives u basic command s at c (Command.basic()): logged, disarmed, and the turn handed on as after any order.
+func _basic(u: Unit, s: Skill, c: Vector2i) -> void:
+	if not command.basic(u, s, c):
+		_refuse(u, _why_no_orders(u) if not _orders(u) else "%s can't take that order now" % _name(u))
+		return
+	_log("%s: %s" % [_tag(u), Command.basic_strategy(s).name])
+	disarm()
 	_hand_over(u)
 
 
@@ -2707,7 +2724,7 @@ func _primary(u: Unit) -> Skill:
 # the leader's orders), works (clover), and the skill isn't disabled and can be made out.
 func _slot_usable(u: Unit, i: int) -> bool:
 	var s := _skill_in(u, i)
-	return s != null and not s.passive and command.slot_open(u, i) and _works(u, i) and s not in u.disabled \
+	return s != null and not s.passive and _open(u, i) and _works(u, i) and s not in u.disabled \
 			and skill_sense(u, s, view(u) if u != command.leader else null) > 0
 
 
@@ -2737,6 +2754,9 @@ func _approach(u: Unit, s: Skill, c: Vector2i, sure := false) -> Dictionary:
 
 func _move(u: Unit, c: Vector2i) -> void:
 	if c == u.cell:
+		return
+	if u != command.leader and not command.fine(u):
+		_refuse(u, "%s can't tell %s where to go (%s): only the basic commands past its bar" % [_name(command.leader), _name(u), command.basis(0, u)])
 		return
 	if battle.travel(u, c).is_empty():
 		if battle.held_by(u):
@@ -4191,7 +4211,7 @@ func _refresh_traits(u: Unit) -> void:
 		var off: int = u.disabled.get(s, 0)
 		var on := u.is_on(s) if s.toggle else true
 		var usable := not u.traits_suppressed() if SkillSlot.muted(s) else \
-				(orders and sense > 0 and command.slot_open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
+				(orders and sense > 0 and _open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
 		t.set_state(bar.get_child_count() + k if not SkillSlot.muted(s) else -1, s, u.rank(s), s == armed and i == slot, on, usable, false, false, sense, u.mods(s).label(), u)
 		t.set_badge(_charges(u, s))
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
@@ -4210,7 +4230,7 @@ func _use_band(k: int) -> void:
 # How much of u's skill s the player's side makes out (r: its read of u): 2 all of it (the leader's
 # own, or net 3), 1 its name (an ally's kit), 0 nothing - an unperceptive side can't use it.
 func skill_sense(u: Unit, s: Skill, r: Read) -> int:
-	if u == null or s == null or u == command.leader or s in r.skills:
+	if u == null or s == null or u == command.leader or s in Command.BASIC or s in r.skills:
 		return 2
 	return 1 if s in r.kit else 0
 
@@ -4942,6 +4962,11 @@ func _orders(u: Unit) -> bool:
 	return u != null and my_turn() and command.can_order(u)
 
 
+# Whether index i of u's bar is open to the leader's orders: Command.slot_open(), or a basic command (always, to an ally it orders).
+func _open(u: Unit, i: int) -> bool:
+	return command.slot_open(u, i) or Command.basic_strategy(_skill_in(u, i)) != null
+
+
 # The leader's and party's hotbars are the player's to arrange; other allies keep their own.
 func _editable(u: Unit) -> bool:
 	return u != null and not busy and command.ours(u)
@@ -4949,6 +4974,8 @@ func _editable(u: Unit) -> bool:
 
 func _why_locked(u: Unit = null) -> String:
 	var n := command.slots(u)
+	if u != null and not command.fine(u):
+		return "%s can give %s only the basic commands past its bar (%s)" % [_name(command.leader), _name(u), command.basis(0, u)]
 	if n == 0:
 		return "Allies only take move orders from %s (%s)" % [_name(command.leader), command.basis(0, u)]
 	return "Allies use only slot%s 1%s on %s's orders" % [Prep.s(n), "" if n == 1 else "-%d" % n, _name(command.leader)]
@@ -5330,7 +5357,7 @@ func _why_tapped(u: Unit) -> String:
 
 
 static func _hold_tip() -> String:
-	return "Keep the selected ally where it is: it won't act on its own this turn (%s)" % Pad.key(&"hold")
+	return "The Hold command where the selected ally stands: it keeps that ground and answers what comes at it, on its own as the turn ends and after (%s)" % Pad.key(&"hold")
 
 
 static func _end_tip() -> String:

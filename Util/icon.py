@@ -3,6 +3,7 @@
 
   python3 Util/icon.py skill kick [--text Kk]      # Icons/Skills/kick.png: its mark (Skill.mark()) in pixel letters
   python3 Util/icon.py skills                      # every skill still missing one
+  python3 Util/icon.py activity hold --shape shield --color "#4a7fe0"  # Icons/Skills/<id>.png: a coloured activity (basic command) shape
   python3 Util/icon.py star starpower --color "#26b89a" [--behind "#f2c93b"]  # Icons/Skills/<id>.png: a coloured five-point star, a disc behind it
   python3 Util/icon.py tile sand --color "#d8c48a" [--text Sa]   # Tiles/sand.png: 32x32 ground, flat colour (#rrggbbaa: translucent, no label)
   python3 Util/icon.py unit Blinthe --color "#b07acc" [--text B]  # Units/Blinthe.png: a 20x25 figure
@@ -369,6 +370,11 @@ def check_items():
 SHAPES = {  # pixel art by rows, '#' set
     "eye": "...#####... .##.....##. #...###...# #..#####..# #...###...# .##.....##. ...#####...",
     "magnifier": ".#####..... #.....#.... #.....#.... #.....#.... #.....#.... #.....#.... .#####.#... .......##.. ........##. .........## ..........#",
+    # activities (16x16, drawn x2 by activity()): what a basic command does, by kind
+    "sword": "..............## .............### ............###. ...........###.. ..........###... .........###.... ........###..... .......###...... ..#...###....... ..##.###........ ...####......... ....##.......... ...####......... ..##..##........ .##.....#....... ##..............",
+    "shield": "################ ################ ################ ################ ################ ################ .##############. .##############. ..############.. ..############.. ...##########... ....########.... .....######..... ......####...... .......##....... ................",
+    "cross": ".....######..... .....######..... .....######..... .....######..... .....######..... ################ ################ ################ ################ ################ .....######..... .....######..... .....######..... .....######..... .....######..... ................",
+    "retreat": "................ ......#......... .....##......... ....###......... ...############. ..#############. .##############. ###############. .##############. ..#############. ...############. ....###......... .....##......... ......#......... ................ ................",
 }
 GLYPHS = "Icons/UI"  # small marks the HUD draws itself (the study cursor), white on clear (tinted there)
 EFFECT_ICONS = "Icons/Effects"
@@ -385,6 +391,25 @@ def effect(eid, shape=None, text=None, dry=False):
         px = blank(w, h)
         letters(px, (text or eid[:2])[:2], 1, (255, 255, 255, 255))
     save("%s/%s.png" % (EFFECT_ICONS, eid), w, h, px, dry)
+
+
+def activity(sid, shape, color, dry=False):
+    """Icons/Skills/<id>.png: a 16x16 shape at x2 in colour with a dark edge - an activity's icon (a basic command: a red sword
+    attacks, a blue shield holds, a white cross supports), coloured where the skills screen's tint doesn't matter."""
+    shape in SHAPES or die("--shape: one of %s" % ", ".join(SHAPES))
+    rows = SHAPES[shape].split(" ")
+    ink = colour(color)
+    px = blank(32, 32)
+    for y in range(32):
+        for x in range(32):
+            if rows[y // 2][x // 2] == "#" if y // 2 < len(rows) and x // 2 < len(rows[0]) else False:
+                px[y][x] = ink
+    out = [row[:] for row in px]
+    for y in range(32):
+        for x in range(32):
+            if px[y][x] != ink and any(0 <= x + dx < 32 and 0 <= y + dy < 32 and px[y + dy][x + dx] == ink for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out[y][x] = (24, 28, 44, 255)
+    save("%s/%s.png" % (SKILL_ICONS, sid), 32, 32, out, dry)
 
 
 def glyph(gid, shape, dry=False):
@@ -530,6 +555,10 @@ def main():
     st.add_argument("id")
     st.add_argument("--color", required=True, help='the star: "#rrggbb"')
     st.add_argument("--behind", help='a disc behind it: "#rrggbb"')
+    ac = sub.add_parser("activity", help="Icons/Skills/<id>.png: a coloured activity shape (a basic command)")
+    ac.add_argument("id")
+    ac.add_argument("--shape", required=True, help="drawn: sword, shield, cross, retreat")
+    ac.add_argument("--color", required=True, help='"#rrggbb"')
     for kind in ("tile", "unit"):
         k = sub.add_parser(kind, help="Tiles/<id>.png" if kind == "tile" else "Units/<Name>.png")
         k.add_argument("id")
@@ -557,6 +586,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "skill":
         skill_icon(a.id, a.text, a.dry_run)
+    elif a.cmd == "activity":
+        activity(a.id, a.shape, a.color, a.dry_run)
     elif a.cmd == "star":
         star_icon(a.id, a.color, a.behind, a.dry_run)
     elif a.cmd == "skills":

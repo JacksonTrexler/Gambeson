@@ -12,12 +12,12 @@ func unit(n: String) -> Unit:
 func test_hand_over() -> void:
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), al: Vector2i(2, 2), v(3): Vector2i(8, 2)})
-	v(1).charisma = 8
+	v(1).charisma = 10  # +0: complexity 0, a move order
 	var h := await hud(v(1))
 	ok(h.hand_over, "on by default")
 	h.select(al)
 	h.click(Vector2i(2, 1))
-	ok(al.cell == Vector2i(2, 1) and h.selected == v(1), "cha 8: its one order spent on a walk, the ally hands over (wrapping round to the leader)")
+	ok(al.cell == Vector2i(2, 1) and h.selected == v(1), "cha 10: its one order spent on a walk, the ally hands over (wrapping round to the leader)")
 	v(1).charisma = 14
 	h.command.new_turn()
 	h.select(v(1))

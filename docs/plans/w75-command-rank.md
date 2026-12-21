@@ -16,3 +16,22 @@ Starting suite: 15479 checks, 0 failed (1424 tests).
    Caps (allies a turn, orders each) stay on rank. test_commanding_stat's slots row updated (int +2 adds a slot).
 5. Caching: no separate cache. rank() reads Unit.stat()/mod(), already cached per read stretch; wave 76's perf builder measures a
    dirty-set cache first (host reading). Recorded as the "cached" part.
+6. Basic commands = 4 Strategies (group `basic`: Strategies/attack, hold, support, retreat; names the user's words) and 4 Skills
+   (Skills/attack, hold, support, retreat: data, command.gd offering the one strategy; hand-priced 0 AP) listed in `Command.BASIC`.
+   The HUD shows them first in a commanded ally's band (past the bar, HUD.band()) for any ally of the leader's side, whatever
+   its complexity (call: always, not only for coarse leaders - a standing order is useful to all). Press one, click a tile:
+   `Command.basic()` issues it there (Generalship.issue, by the leader), spends the ally's orders this turn (within caps), and
+   it acts on its own under it as the turn ends, keeping it after.
+7. Attack is "toward the ground given" (a mission at the tile), not a ray from the leader: a direction from the leader read oddly for
+   a unit elsewhere. Retreat is "fall back to the ground given". All four aim at a tile (one flow).
+8. Complexity below 0 refuses move orders (HUD._move) and says "only the basic commands" (HUD._why_locked).
+9. Hold button/key: kept, now issues the Hold command where the ally stands (was: a lock for the turn). Not removed: it is the
+   key binding (H, pad LT+X) for the same thing; removal is a layout call for the host (w75-hud-space owns the dock).
+10. The "muted list" of an ally's known skills: its own hotbar, greyed past the open slots, already shows what the leader's side
+    knows of it (Read.skills / kit via HUD.skill_sense()); no new int gate (complexity carries int).
+11. Activity icons: `Util/icon.py activity <id> --shape sword|shield|cross|retreat --color`: red sword, blue shield, white cross,
+    amber back-arrow (retreat: my pick).
+Tests updated to the new rule: hud_test.test_orders_in_range and pace_test.test_hand_over (leader cha 8 -> 10: cha 8 can no longer
+move an ally), hud_test.test_command_slots (cha 8 now can't move it; Hold from the band holds it), pad_test (hold = a Hold directive,
+not a lock), command_test.test_commanding_stat (slots row +1 for int +2).
+New: command_test.test_command_rank (mutation: DESPISE 0 -> 7 fail), test_basic_commands (mutation: orders not spent -> 2 fail).

@@ -130,6 +130,25 @@ func test_caps() -> void:
 	ok(not c.can_order(v(2)) and c.can_order(al) and c.under_caps(al), "its two given: it's done; the other ally isn't")
 
 
+# Basic commands (Command.basic()): any leader, however coarse, gives an ally it could order a standing order at a tile - its orders
+# spent, it carries it out alone as the turn ends (idle()); a leader below complexity 0 has nothing finer to give (fine()).
+func test_basic_commands() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	v(2).faction = lancin
+	var c := Command.new(b, v(1))
+	b.bonds.set_bond(v(1), v(2), 0.0)
+	v(1).charisma = 14  # +2: two orders each
+	ok(c.basics(v(2)).size() == 4 and c.basics(v(1)).is_empty() and c.basics(v(3)).is_empty(), "an ally's bar shows the four; not the leader's, not a foe's")
+	ok(c.basic(v(2), Command.BASIC[1], Vector2i(5, 3)), "Hold at (5, 3)")
+	ok(v(2).directive.get("strategy") == Strategy.find(&"hold") and v(2).directive.get("cell") == Vector2i(5, 3) and v(2).directive.get("by") == v(1), "a Hold order, posted there, by the leader")
+	ok(not c.can_order(v(2)) and v(2) in c.idle(), "its orders spent: it acts on its own as the turn ends")
+	ok(not c.basic(v(2), Command.BASIC[0], Vector2i(8, 3)), "no second order this turn")
+	c.new_turn()
+	ok(c.basic(v(2), Command.BASIC[0], Vector2i(8, 3)) and v(2).directive.get("target") == Vector2i(8, 3), "next turn, Attack toward a tile: its mission's ground")
+	v(1).charisma = 6  # -2: complexity -2
+	ok(not c.fine(v(2)) and c.fine(v(1)), "too coarse to tell it where to go; the leader acts for itself")
+
+
 # A copy of a trinket at a rank (its effects go by Item.rank).
 func ranked(path: String, r: int) -> Item:
 	var it: Item = load(path).duplicate()
