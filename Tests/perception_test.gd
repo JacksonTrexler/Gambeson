@@ -199,3 +199,32 @@ func test_trap_under_darkness() -> void:
 	b.cast_at(icor(), darkstone, TRAP)
 	var r := b.read(v(1), TRAP)
 	ok(r.net <= -4 and r.name == "" and b.read(v(1), Vector2i(4, 4)).name == "", "in darkness a trap reads like any dark ground, not 'Grass'")
+
+
+# Recon rank (Perception.recon_rank): wis mod + the recon stat (by the kind asked, so a tag's parent counts: Tags.PARENT) + insight. Rows: wisdom,
+# recon amount, the tags on that recon, insight, the tags asked with, the rank.
+func test_recon_rank_table() -> void:
+	var none: Array[StringName] = []
+	var rows := [
+		[10, 0.0, none, 0.0, none, 0.0],
+		[14, 0.0, none, 0.0, none, 2.0],  # wisdom alone: its mod
+		[8, 0.0, none, 0.0, none, -1.0],
+		[10, 2.0, none, 0.0, none, 2.0],  # recon untagged: every kind
+		[10, 2.0, [&"trap"] as Array[StringName], 0.0, none, 0.0],  # tagged: only what's asked by that kind
+		[10, 2.0, [&"trap"] as Array[StringName], 0.0, [&"trap"] as Array[StringName], 2.0],
+		[10, 1.0, [&"recon"] as Array[StringName], 0.0, [&"wary"] as Array[StringName], 1.0],  # recon-tagged reaches inquire, survey, evaluate, wary
+		[10, 1.0, [&"recon"] as Array[StringName], 0.0, [&"survey"] as Array[StringName], 1.0],
+		[10, 1.0, [&"recon"] as Array[StringName], 0.0, [&"fire"] as Array[StringName], 0.0],
+		[10, 0.0, none, 2.0, none, 2.0],  # insight (Read the Room)
+		[12, 1.0, none, 1.0, none, 3.0],  # all three add
+	]
+	for row in rows:
+		var u := Unit.new()
+		u.wisdom = row[0]
+		if row[1] != 0.0:
+			u.afflict(effect("recon", row[1], row[2]), 9)
+		if row[3] != 0.0:
+			u.afflict(effect("insight", row[3]), 9)
+		ok(Perception.recon_rank(u, row[4]) == row[5], "wis %d, recon %s %s, insight %s, asked %s: rank %s" % [row[0], row[1], row[2], row[3], row[4], row[5]])
+		ok(Perception.net_recon(u, row[4]) == u.stat(&"recon", row[4]), "wis_in_net off: the contest takes the recon stat alone")
+		u.free()

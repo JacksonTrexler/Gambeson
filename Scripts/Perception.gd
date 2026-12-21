@@ -70,6 +70,31 @@ static func sizing(t: Unit) -> Array[StringName]:
 	return q
 
 
+# How well o sees through things: its wis mod + its recon (by the kind asked: `tags`) + insight (Read the Room). Every gate wisdom
+# had on perception reads it (w76-consolidate). Kept per read stretch (Unit.hold()).
+static func recon_rank(o: Unit, tags: Array[StringName] = []) -> float:
+	var key := [&"recon_rank", tags]
+	var kept: Variant = o.held(key)
+	if kept == null:
+		kept = o.mod(&"wisdom") + o.stat(&"recon", tags) + o.stat(&"insight")
+		o.hold(key, kept)
+	return kept
+
+
+# The recon o brings to a contest with concealment and trickery (the read's net): its recon stat, plus (PerceptionTuning.wis_in_net)
+# wisdom and insight, from the rank, never under 0 (low wisdom is already punished by _dim() and Judgement).
+static func net_recon(o: Unit, tags: Array[StringName] = []) -> float:
+	return maxf(recon_rank(o, tags), 0.0) if PerceptionTuning.current().wis_in_net else o.stat(&"recon", tags)
+
+
+# The tags a look at t, to see through it, is asked with: `inquire` (what adds to checks overcoming trickery: Inquisitor) and t's own
+# (an aficionado of what t is looks harder, Unit.familiar_with()).
+static func inquiry(t: Unit) -> Array[StringName]:
+	var q: Array[StringName] = [&"inquire"]
+	q.append_array(t.tags)
+	return q
+
+
 # What o makes out of a unit beyond its side's sight (Battle.unseen()): nothing at all, as unit() ends it (_range()).
 static func nothing() -> Read:
 	var r := Read.new()
@@ -99,7 +124,7 @@ static func vague(o: Unit, t: Unit) -> Read:
 # others share with it (Coordinate: Battle.read()).
 static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	var r := Read.new()
-	var recon := o.stat(&"recon", sizing(t)) + extra
+	var recon := net_recon(o, sizing(t)) + extra
 	var left := _left(o, _levels(b, t.cell, t, true, o))
 	_sense(r, left, recon, o.luck - t.luck)
 	r.concealed = o != t and left.values().any(func(x): return x > 0)
@@ -307,7 +332,7 @@ static func fronts(t: Unit) -> bool:
 # Fronting fools an ally that isn't insightful, trickery or not - and anyone of wis mod -3 or less -
 # unless it's grown suspicious of t (`doubt` false: as if it hadn't).
 static func fronts_to(o: Unit, t: Unit, doubt := true) -> bool:
-	return fronts(t) and not o.insightful() and (o.faction == t.faction or o.mod(&"wisdom") <= -3) and (not doubt or o.suspects(t) == 0)
+	return fronts(t) and not o.insightful() and (o.faction == t.faction or recon_rank(o) <= -3) and (not doubt or o.suspects(t) == 0)
 
 
 # t's Conspire is on and o is an ally within its rank + cha mod tiles: o lets t's persona fool it.
@@ -330,7 +355,7 @@ static func fools(b: Battle, o: Unit, a: Unit) -> bool:
 	if o == a or (o.faction == a.faction and a.candid()):
 		return false
 	var trick := trickery(a, Read.new(), o, b)
-	return (trick > 0 and trick >= o.stat(&"recon", sizing(a))) or fronts_to(o, a) or conspires_with(o, a)
+	return (trick > 0 and trick >= net_recon(o, sizing(a))) or fronts_to(o, a) or conspires_with(o, a)
 
 
 const UNFRONTED := {&"strength": 1.0, &"dexterity": 1.0, &"constitution": 1.0, &"intelligence": 1.0, &"wisdom": 1.0, &"charisma": 1.0}  # _seem()'s factors when nothing fronts or broods (Unit.CORE's first six); never changed
@@ -365,7 +390,7 @@ static func _seem(b: Battle, o: Unit, t: Unit, r: Read) -> Dictionary:
 # identity), only healthy or bloodied, and a word or two for it as it seems (traits()). -4 or
 # less: only its side, and what it looks like (its persona's noun from rank 3, else its kind's).
 static func _dim(o: Unit, t: Unit, r: Read, p: int, f: Dictionary) -> void:
-	var w := o.mod(&"wisdom") + mini(t.mod(&"charisma"), 0)
+	var w := recon_rank(o) + mini(t.mod(&"charisma"), 0)
 	if w >= 0:
 		return
 	if p < 2:
@@ -536,7 +561,7 @@ static func tile(b: Battle, o: Unit, c: Vector2i, extra := 0.0) -> Read:
 	var snare: Battle.Snare = b.snares.get(c)
 	var hidden := b.hidden(c) and not (snare and o in snare.known)
 	var left := _left(o, _levels(b, c, null, hidden, o))
-	_sense(r, left, o.stat(&"recon", ter.tags) + extra, o.luck)
+	_sense(r, left, net_recon(o, ter.tags) + extra, o.luck)
 	r.cell = c
 	var worth := Mirage.worth(b, o, c, ter)  # (an illusion it sees through is no bad ground)
 	if r.net > -4:

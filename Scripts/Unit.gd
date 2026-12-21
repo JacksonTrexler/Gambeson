@@ -2768,10 +2768,9 @@ func candid() -> bool:
 	return slots.any(func(x: Slot): return x.skill.passive and not x.on and equipped(x.skill) and x.skill.effects.any(func(e: Effect): return e.stat == "conspire"))
 
 
-# Reads others well enough that only trickery fools it: a positive wis mod, or a bonus to reading
-# others (insight).
+# Reads others well enough that only trickery fools it: a positive recon rank (wis mod + recon + insight).
 func insightful() -> bool:
-	return mod(&"wisdom") > 0 or stat(&"insight") > 0
+	return Perception.recon_rank(self) > 0
 
 
 # d20-style modifier: 10-11 -> 0, 12-13 -> +1, 8-9 -> -1. With a skill's tags, stand-in
