@@ -58,11 +58,11 @@ wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Cler
 (standing +2.5 / +3.2 / +2.0).
 
 ## Calls
-1.  (new number; Perception.outwits()): a lie fools when Trickery rank >= Recon rank + 2. At 0 (the
+1. PerceptionTuning.deceive_margin = 2 (new number; Perception.outwits()): a lie fools when Trickery rank >= Recon rank + 2. At 0 (the
    switches as designed) a cha-10 front fooled every wis-10 foe, cha-14 Disguise I fooled wis-14 foes 0.66, and combat seeds 0-7 ran to 100
    turns. 2 gives dim 0.99-1.00, wise 0.00-0.17 at cha 14-16 rank I (cha 14 rank II 0.17).
 2. Twist is measured from the margin's edge: (trick - margin) / (2 x recon rank), so the edge of fooling is half twisted, as the tie was.
-3.  (0) floors the wis mod only, not the rank: a recon penalty (Fog) still costs an average eye. The design said max(rank, 0).
+3. PerceptionTuning.net_floor (0) floors the wis mod only, not the rank: a recon penalty (Fog) still costs an average eye. The design said max(rank, 0).
 4. Hide: + concealment 0.333 x dex mod from rank III (data: Effect per_mod dexterity, min_rank 3). Dex 14-18 Hide III = 4; dex 10 stays 3.
    Ranks I-II unchanged. Vanishing Act (cha) left alone: no sim covers it.
 5. Disguise Self, Conspire's ally share (card 2 call 4) and the rest unchanged: the margin did the work. Open: wise viewers are still
@@ -75,7 +75,7 @@ wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Cler
 9. Finding (not changed): net -1 shows no hint, so nothing is inspected: Hide II holds better against wis 12 (masked 1.00) than wis 10 (0.70).
 10. A rank II illusion (Trickery rank 2.5) no longer fools a wis-12 viewer (illusion_test: the fooled one is wis 10).
 11. Aliases spy, surveyor, insight: no data used them (Skills, Items, Effects, Races, Terrain); mechanic.py has no remove, so out of
-    Effect.gd's enum and docs by hand, then  ok.
+    Effect.gd's enum and docs by hand, then mechanic.py check ok.
 
 ## Tests re-based (behaviour change, not bugs)
 - Villagers are wis 12 (recon rank 1, now a level deeper into concealment): Test.average_eyes() (wis 10) where the subject is
