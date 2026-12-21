@@ -19,6 +19,10 @@ Held until part 2 arrives and F287–F289 are answered; then the host plans them
 - **w-certain-death (F288):** the skull on believed-fatal estimates and on the health bar; a wis check to act toward death.
 - **w-mindpalace (F289, after w-replay):** the skill on the general Specialist tree and the Wizard class (`skill.py new --human`, so the name has no ` ??`), the undo key (Backspace), uses = min(rank, wis mod, int mod), the clock refund, wis checks a rung harder per undo.
 
+## Wave 76 follow-up (needs nothing from the user)
+- **w77-lure-hotspot:** `Unit.lends(&"lure")` is the biggest single cost outside a read stretch: once per unit per stride, 169k `lends` calls in a 20v20 fight (`docs/plans/w76-dirty-cache.md`). Fix it at Battle's caller: compute the lure-lending units once per turn, or per path search, not per stride. Keep the DIGEST unchanged.
+- The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
+
 ## In flight (not here to launch)
 Wave 76 (2026-12-21): w76-dirty-cache (measure a dirty-set stat cache against the `_fx_key()` cache) and w76-consolidate (design review of recon, concealment, persona, trickery).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
