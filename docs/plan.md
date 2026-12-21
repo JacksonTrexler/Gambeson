@@ -323,6 +323,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 44: Request and drones, Resolve (Mutual Respect, Resolute, Leader Among Men), Doom and evil, Settings tabs and pan curve, the Help menu (?668 to ?672) | `request_test.gd`, `resolve_test.gd`, `anxiety_test.gd`, `army_test.gd`, `doom_test.gd`, `pan_zoom_test.gd`, `ui_small_test.gd`, `hud_test.gd`, `glossary_test.gd` |
 | — | Wave 45: the pan floor x8 and curve, an export preset, generated Help pages, the AI casting Doom, the Jammer's hunt and the Scanner's shared reads, the unease chip (?673 to ?678) | `pan_zoom_test.gd`, `meadows_test.gd`, `doom_test.gd`, `request_test.gd`, `hud_test.gd` |
 | — | Wave 46: the shared Settings scene and the Entry Options button, assist credit, healing and mitigation counters, scenario and difficulty win rates (?679 to ?683) | `ui_small_test.gd`, `hud_test.gd`, `stats_test.gd` |
+| — | Wave 75: fullscreen HUD space (dock left, one Auto), stat one-liners and psychopathic / anxious temperaments, Command rank / range / complexity, basic commands, Command and Marching Orders, Routine, Core, implied tags (?800 to ?802) | `hud_test.gd`, `temperament_test.gd`, `command_test.gd`, `orders_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
