@@ -106,3 +106,16 @@ wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Cler
   alias rows folded away). Soak: 15747 checks, 0 failed (1439 tests, soak).
 - Mutation: outwits() without the margin -> perception_test.test_deceived_by_rank fails 3. The Hide knack is data (sweep casts it).
 - Checks: mechanic, skill, tile, item, role, unit ok; launch log clean (only "resources still in use").
+
+## Review pass (host, 2026-12-21)
+1. **Host stamp:** Disguise Self's trickery is 1, +1 from rank II (two flat effects, min_rank 2; was 1 a rank). Rank III buys its length
+   (2 turns a rank), not more lie. Wise (wis 14) fooled at rank III: cha 14 0.77 -> 0.17, cha 16 0.99 -> 0.77; cha-16 rank II stays 0.77;
+   dim (wis 8) 1.00. Cha-16 rank III can't go under 0.3 while cha-16 rank II stays at 0.77: a rank III never lies worse than its rank II.
+2. Personify lends trickery 0.5 a rank (data, no new field: the stat its rank already counts through, as Hide's concealment). Front
+   sim, foes: cha 14 Personify I -> III, wis 10 0.20 -> 0.79, wis 12 0.00 -> 0.20; allies wis 12 0.00 -> 1.00. Cha 12: I 0.00, III 0.20 (wis 10 foe).
+3. Fights, 8 seeds (before / as built): Rogues (Hide III dex 16) vs Rangers wis 10 0.25 -> 0.62 (standing -1.2 -> +0.1), wis 14
+   0.00 -> 0.38; Bards vs Clerics wis 10 1.00 -> 1.00, wis 14 0.88 -> 0.62. The 4-seed "unchanged" compared switches-on to as-built; the
+   swing from before is real: Hide III at dex 16 is concealment 4 (the knack), unplaceable by wis 10. Both moved toward 0.5; within 8-seed
+   noise of it, so not nudged.
+4. Vanishing Act III, cha 16, vs wis 12 (one row, not tuned): unseen holds 1.00 -> 0.00, masked 1.00 -> 0.20 (watched 0.89 -> 0.17
+   masked). It has no knack: concealment 3 against recon rank 1. A cha knack like Hide's would mirror it: a question.
