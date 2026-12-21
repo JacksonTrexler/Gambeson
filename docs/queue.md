@@ -19,8 +19,12 @@ Held until part 2 arrives and F287–F289 are answered; then the host plans them
 - **w-certain-death (F288):** the skull on believed-fatal estimates and on the health bar; a wis check to act toward death.
 - **w-mindpalace (F289, after w-replay):** the skill on the general Specialist tree and the Wizard class (`skill.py new --human`, so the name has no ` ??`), the undo key (Backspace), uses = min(rank, wis mod, int mod), the clock refund, wis checks a rung harder per undo.
 
-## Wave 76 follow-up (needs nothing from the user)
+## Wave 76 and 77 follow-ups (need nothing from the user)
+Wave 76 is built (?803 to ?809).
 - **w77-lure-hotspot:** `Unit.lends(&"lure")` is the biggest single cost outside a read stretch: once per unit per stride, 169k `lends` calls in a 20v20 fight (`docs/plans/w76-dirty-cache.md`). Fix it at Battle's caller: compute the lure-lending units once per turn, or per path search, not per stride. Keep the DIGEST unchanged.
+- **w77-vanish-tune (?809):** Vanishing Act III (cha 16) used to hold 1.00 against a wis-12 viewer and now holds 0.00 (masked 0.20). Tune it with `Tests/sims/perception_sim.gd`, toward holding against average viewers about as often as Hide III does.
+- **w77-deslop-sizes (?810):** recheck the Choice and Settings screens at the w77-one-bar sizes once it lands.
+- **w77-conspire-doc (?807):** the `Effect.gd` conspire doc still names `conspires_with()`; fix the wording (doc only).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
 ## The user's UI message of 2026-12-21 (`docs/agents/answers-2026-12-21.md`, last section; F291, F292)
@@ -32,8 +36,7 @@ Held until part 2 arrives and F287–F289 are answered; then the host plans them
   - Screenshot every scheme and layout at the w77 sizes.
 
 ## In flight (not here to launch)
-Wave 77 (2026-12-21): w77-one-bar (the right bar goes, log modal, full screen, scaling, battle HUD deslop) and w77-deslop (the other screens).
-Wave 76 (2026-12-21): w76-dirty-cache (measure a dirty-set stat cache against the `_fx_key()` cache) and w76-consolidate (design review of recon, concealment, persona, trickery).
+Wave 77 (2026-12-21): w77-one-bar (the right bar goes, log modal, full screen, scaling, battle HUD deslop) is still running; w77-deslop (the other screens) is built (?810).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
