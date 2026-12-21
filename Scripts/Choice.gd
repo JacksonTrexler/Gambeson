@@ -8,7 +8,7 @@ signal changed(was: Variant, now: Variant)
 	set(v):
 		prompt = v
 		if is_node_ready():
-			$Prompt.text = v
+			_show_prompt()
 
 @export var button_height := 34.0  # an option's height: an icon row is tall, a text-only one can be short
 
@@ -17,7 +17,12 @@ var _group := ButtonGroup.new()
 
 
 func _ready() -> void:
+	_show_prompt()
+
+
+func _show_prompt() -> void:  # a heading only when one is given: the options speak for themselves
 	$Prompt.text = prompt
+	$Prompt.visible = prompt != ""
 
 
 func add(text: String, icon: Texture2D = null, v: Variant = text) -> Button:

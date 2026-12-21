@@ -74,17 +74,14 @@ horizontal_alignment = 1
 [node name="Side" parent="Scroll/Center/Form" instance=ExtResource("2_choice")]
 unique_name_in_owner = true
 layout_mode = 2
-prompt = "Which side will you take?"
 
 [node name="Role" parent="Scroll/Center/Form" instance=ExtResource("2_choice")]
 unique_name_in_owner = true
 layout_mode = 2
-prompt = "What is your starter's class?"
 
 [node name="Scenario" parent="Scroll/Center/Form" instance=ExtResource("2_choice")]
 unique_name_in_owner = true
 layout_mode = 2
-prompt = "Where will you fight?"
 button_height = 20.0
 
 [node name="Fields" type="HBoxContainer" parent="Scroll/Center/Form"]
@@ -101,7 +98,7 @@ max_length = 20
 [node name="Level" type="SpinBox" parent="Scroll/Center/Form/Fields"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "The level your starter begins at, with a skill point to spend for each level past the first"
+tooltip_text = "Starting level"
 min_value = 1.0
 max_value = 20.0
 value = 1.0
@@ -130,14 +127,12 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "Who goes into battle with your starter"
 text = "Party"
 
 [node name="Options" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "Settings: camera, controls, display and gameplay"
 text = "Settings"
 
 [node name="Delete" type="Button" parent="Scroll/Center/Form/More"]
