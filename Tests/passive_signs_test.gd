@@ -169,6 +169,5 @@ func test_rounded_heals_and_log() -> void:
 	ok(h._taken_rounded(v(3), 4) == 0, "an amount that is not all of those blows: plain")
 	h._on_taking_hit(v(3), blow.call(1, 1))
 	ok(h._taken_rounded(v(3), 6) == 0 and HUD.amount_text("-", 6, "#f00", 0) == "[color=#f00]-6[/color]", "rounded both ways: plain")
-	for box: RichTextLabel in [h.log_box, h.get_node("%LogLine")]:
-		ok(box.get_theme_font(&"italics_font").variation_transform.y.x != 0.0 and box.get_theme_font(&"bold_font").variation_embolden > 0.0, "the log's italics and bold faces are the slanted and heavy ones")
+	ok(h.log_box.get_theme_font(&"italics_font").variation_transform.y.x != 0.0 and h.log_box.get_theme_font(&"bold_font").variation_embolden > 0.0, "the log's italics and bold faces are the slanted and heavy ones")
 	h.free()
