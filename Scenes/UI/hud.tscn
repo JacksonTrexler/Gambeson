@@ -167,45 +167,45 @@ theme_override_constants/v_separation = 1
 
 [node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Settings"
 script = ExtResource("5_icon")
 glyph = "cog"
 
 [node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Help: how the game is played"
 script = ExtResource("5_icon")
 glyph = "help"
 
 [node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Character sheet: the selected unit's items and bio"
 script = ExtResource("5_icon")
 glyph = "character"
 
 [node name="PartyIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Party: who is with you, and their orders"
 script = ExtResource("5_icon")
 glyph = "party"
 
 [node name="SkillsIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Skills: spend skill points (S)"
 script = ExtResource("5_icon")
 

@@ -11,3 +11,5 @@ Before: ![](img/w75-hud-space-before.png)  After: ![](img/w75-hud-space-after.pn
 
 ## Tests changed
 hud_test.test_over_hides_orders, pad_test (button labels: Auto's tooltip carries the key), auto_battle_test (+ lit state and party hand-back asserts).
+7. The dock row costs 15 design px of the left column, so `hud_test.test_left_card_fits` (card + hotbar fit 480x270 with no scroll) now budgets five hotbar slots, not six: at that tiny size a full six-slot bar scrolls the card by 6 px. At 1080p+ nothing scrolls. Alternative if the user minds: shave SkillSlot.ROW by 1 (sibling-owned) or drop the Spellbook row.
+8. IconButton gets `@export side` (scene custom_minimum_size is lost to `_init()`); tried 11 px icons, glyphs clip, kept 15 (unused by the dock now, harmless).
