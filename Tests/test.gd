@@ -79,6 +79,13 @@ func slot(s: Skill, r := 1) -> Slot:
 	return x
 
 
+# The four villagers at wisdom 10 (wis mod 0): the recon rank 0 of a test written before wisdom joined the recon contest (w76-perception-balance;
+# the museum's villagers have wisdom 12, rank 1, which sees a level deeper into concealment and lies).
+func average_eyes() -> void:
+	for i in range(1, 5):
+		v(i).wisdom = 10
+
+
 # Just the four villagers, on their usual cells (the museum's champions step out).
 func villagers_only() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 5), v(3): Vector2i(8, 2), v(4): Vector2i(8, 5)})

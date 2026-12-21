@@ -181,6 +181,7 @@ func test_clues_lost_foe() -> void:
 
 
 func test_clues_reach_by_known_ground() -> void:
+	average_eyes()
 	watcher()
 	var from := Vector2i(8, 3)
 	b.sighted(lancin, v(3), from, 3.0)
@@ -229,6 +230,7 @@ func test_clues_attack() -> void:
 # Each clue sends the search its way where there was none, and what it does is from what its side
 # knows: the foe's true whereabouts change nothing.
 func test_ai_searches_by_clues() -> void:
+	average_eyes()
 	var far := Vector2i(8, 1)
 	var seen := []
 	for where in [Vector2i(9, 7), Vector2i(0, 7)]:  # the foe is really elsewhere: no matter

@@ -255,7 +255,7 @@ const TERMS := {
 	&"anxious": ["Anxious", &"condition", "A computed temperament (never set by hand): high wisdom and low charisma. It builds unease faster, and a bonded ally may give it slack."],
 	&"place": ["Place ??", &"condition", "Which memory a Recall rank adds to: tiles and locales (Surveyor)."],
 	&"force": ["Force ??", &"condition", "Which memory a Recall rank adds to: units and squads (Spy)."],
-	&"recon_rank": ["Recon rank", &"target", "How well a unit sees through things: its wisdom mod plus its recon and insight. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it."],
+	&"recon_rank": ["Recon rank", &"target", "How well a unit sees through things: its wisdom mod plus its recon. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it."],
 	&"trickery_rank": ["Trickery rank", &"target", "How convincingly a unit lies: its charisma mod plus its trickery, clout, Conspire and temper. It counts only while the unit has something to lie with, and a viewer whose recon rank is higher sees through it."],
 }
 

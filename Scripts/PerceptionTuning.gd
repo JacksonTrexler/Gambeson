@@ -1,15 +1,12 @@
 class_name PerceptionTuning
 extends Resource
 
-# How a unit's recon rank (Perception.recon_rank(): wis mod + recon + insight) counts (Tuning/perception.tres: edit in the Inspector).
-# Guesses until tuned in play (the user, 2026-12-10: "parametize it, we'll test and tweak it").
-@export var wis_in_net := false  # the recon contest's net is max(rank, 0) (wisdom and insight in it) rather than the recon stat alone (Perception.net_recon()); off at first so no seeded read moves (w76-consolidate, card 5 turns it on)
-
-# How a liar's Trickery rank (Perception.trick_rank(): cha mod + trickery + clout + Conspire + psychopathic) counts. All off at first, so no seeded
-# read moves (w76-consolidate, card 5 turns them on with a balance pass).
-@export var cha_in_trick := false  # the rank carries the liar's charisma mod (else the stat alone; Battle.doubt() rolls charisma itself while rank_deceives is off, and not again while on)
-@export var rank_deceives := false  # deceived = trick_rank >= recon rank (replaces fronts_to() and conspires_with()), and doubt() rolls the two ranks (no persona branch)
-@export var one_defeat := false  # exposure, ire, suspicion, memories and dissonance all defeat both concealment and trickery (Perception.defeated()); off: each keeps today's subset
+# The numbers of perception's two ranks (w76-consolidate): Recon rank (Perception.recon_rank(): wis mod + recon) against concealment and
+# Trickery rank (Perception.trick_rank(): cha mod + trickery + clout + Conspire). Tuning/perception.tres: edit in the Inspector.
+# Guesses until tuned in play (the user, 2026-12-10: "parametize it, we'll test and tweak it"). The skills' own amounts (Hide, Disguise
+# Self...) are on their effects.
+@export var net_floor := 0.0  # the least recon a look at concealment brings (Perception.net_recon()): low wisdom is punished by _dim() and Judgement, not by hiding deeper
+@export var deceive_margin := 2.0  # a lie fools a viewer when the liar's Trickery rank reaches its Recon rank plus this (Perception.outwits()): 0, a tie fools (a cha-10 front fooled every wis-10 foe)
 
 static var _current: PerceptionTuning
 

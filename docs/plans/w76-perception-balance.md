@@ -17,3 +17,11 @@ Start: 15816 checks, 0 failed (1439 tests).
 
 ## Next
 - [ ] before/after tables, tune, remove switches, re-baseline, aliases
+
+## Progress (WIP)
+- Switches removed (Perception.gd, Battle.doubt(), PerceptionTuning now numbers: net_floor 0, deceive_margin 2); aliases spy/surveyor/insight
+  removed (Effect enum, Memories.recall_of, Perception.recon_rank, WordsTuning, Glossary; tests moved to recall [tag] / recon).
+- Hide: + concealment 0.333 x dex mod from rank III (Effect per_mod, min_rank 3): dex 14-18 Hide III = 4.
+- Sweep: an effect with min_rank above the cast rank isn't expected on the target.
+- Tests: Test.average_eyes() (villagers wis 12 -> 10: recon rank 0, as tests were written) on tests whose subject is concealment.
+- Sim outputs: S/hide-off.txt hide-on.txt psim-after1-*.txt, psim-{off2,on2,after2}-{lie,front}.txt (rounds=2).

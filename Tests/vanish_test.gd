@@ -60,6 +60,7 @@ func test_far_off_isnt_vanishing() -> void:
 
 
 func test_travel_into_cover() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(4, 3)})
 	var gone := []
 	b.vanished.connect(func(by: Unit, of: Unit, _was: Read): gone.append([by, of]))

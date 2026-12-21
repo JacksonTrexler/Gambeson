@@ -20,6 +20,7 @@ func hidden_ally() -> void:
 
 
 func test_holds_fire() -> void:
+	average_eyes()
 	hidden_ally()
 	v(1).wisdom = 99  # sure to pass
 	var told := []
@@ -33,6 +34,7 @@ func test_holds_fire() -> void:
 
 
 func test_interrupts() -> void:
+	average_eyes()
 	hidden_ally()
 	v(1).wisdom = 99
 	v(1).afflict(effect("concealment", 1), 9).until_move = true

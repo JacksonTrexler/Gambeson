@@ -208,7 +208,7 @@ func test_actives() -> void:
 		var t: Unit = on
 		var r := u.rank(s)
 		var held := es.filter(func(e: Effect): return e in t.timed)
-		ok(held.size() == es.filter(func(e: Effect): return e.stat != "regain").size(), "%s: its effects are on %s (%d of %d)" % [s.name, t.name, held.size(), es.size()])
+		ok(held.size() == es.filter(func(e: Effect): return e.stat != "regain" and e.min_rank <= r).size(), "%s: its effects are on %s (%d of %d)" % [s.name, t.name, held.size(), es.size()])
 		for e: Effect in held:
 			var a: Unit.Applied = t.timed[e]
 			var turns := e.turns if e.turns else s.turns + s.turns_per_rank * r + (maxi(u.mod(s.turns_mod), 0) if s.turns_mod else 0)  # (Skill.lasts(), spelled out)

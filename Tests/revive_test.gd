@@ -53,6 +53,7 @@ func test_autopilot() -> void:
 
 
 func test_synergy() -> void:
+	average_eyes()
 	var rogue := b.starter({faction = lancin, role = load("res://Roles/rogue.tres"), name = "Pip"})
 	ok(synergy in rogue.sources()[&"class"] and synergy in load("res://Races/human.tres").options, "on the Specialist tree (a Rogue's); humans have it too")
 	ok(rogue.tier(synergy) == 2 and &"specialist" in synergy.tags, "a tier 2 specialist skill")

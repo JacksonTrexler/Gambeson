@@ -97,6 +97,7 @@ func test_meander_passes_by() -> void:
 
 
 func test_hide() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 1), v(3): Vector2i(8, 6)})
 	v(1).learned.append(slot(hide, 2)); v(1).sync_bar()
 	v(1).refresh()

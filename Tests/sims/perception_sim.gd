@@ -124,10 +124,6 @@ func _lie(w: int, rank: int, cha: int, skill_id: StringName, front: bool) -> voi
 			var viewers: Array[Unit] = []
 			var liars: Array[Unit] = []
 			for i in 6:
-				var v: Unit = f.add(f.lancin, _role(i + seed), Vector2i(4, 2 + i * 3), "V%d" % i)
-				v.wisdom = w
-				v.refresh()
-				viewers.append(v)
 				var l: Unit = f.add(f.nemes if side == &"foe" else f.lancin, load("res://Roles/bard.tres"), Vector2i(8, 2 + i * 3), "L%d" % i)
 				l.charisma = cha
 				l.learned.append(f.slot(skill, rank)); l.sync_bar()
@@ -136,8 +132,18 @@ func _lie(w: int, rank: int, cha: int, skill_id: StringName, front: bool) -> voi
 				f.roomy(l, 2)
 				l.refresh()
 				liars.append(l)
+			f.b.turn = liars[0].faction
+			for l in liars:  # disguised before the viewers came: nobody watched (Battle.investigate())
+				if not skill.passive:
+					f.b.cast(l, skill, l)
+			f.b.turn = f.lancin
+			for i in 6:
+				var v: Unit = f.add(f.lancin, _role(i + seed), Vector2i(4, 2 + i * 3), "V%d" % i)
+				v.wisdom = w
+				v.refresh()
+				viewers.append(v)
 			for r in rounds:
-				for k in 2:  # the liars' turn (it disguises itself, if it isn't still), then the viewers' (each looks harder at a foe as it starts)
+				for k in 2:  # the liars' turn (it disguises itself again once it lapses, in sight), then the viewers' (each looks harder at a foe as it starts)
 					f.b.end_turn()
 					for l in liars:
 						if not skill.passive and f.b.turn == l.faction and not l.timed.keys().any(func(e: Effect): return e in skill.effects):
@@ -146,6 +152,8 @@ func _lie(w: int, rank: int, cha: int, skill_id: StringName, front: bool) -> voi
 				for v in viewers:
 					for l in liars:
 						fooled += 1 if f.b.read(v, l).deceived else 0
+						if OS.get_cmdline_user_args().has("debug") and l == liars[0]:
+							print("  r%d %s->%s trick=%.1f bare=%.1f recon=%.1f defeated=%.1f familiar=%s exposed=%d clout=%d suspects=%d deceived=%s" % [r, v.name, l.name, Perception.trick_rank(l, v, f.b), Perception.trick_rank(l, v, f.b, null, false), Perception.recon_rank(v, Perception.sizing(l)), Perception.defeated(l, v, f.b), Memories.familiar(v, l), l.exposed, l.clout(v.faction), v.suspects(l), f.b.read(v, l).deceived])
 				per_round[r] += float(fooled) / (viewers.size() * liars.size()) / n
 			f.close()
 			await process_frame

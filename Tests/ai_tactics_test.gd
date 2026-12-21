@@ -579,6 +579,7 @@ func test_forced_moves_are_priced() -> void:
 # behaviour foresees (Battle.foresee() `afflicts`; CC where only the tag says it is one) of what that turn is worth
 # (_threat(): its skills, else its stats, else BLOW), less for each cc it already bears, none from one stopped.
 func test_prices_a_cc() -> void:
+	average_eyes()
 	var stun := sk("stun")
 	v(1).learned.append(slot(stun, 2)); v(1).sync_bar()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
@@ -642,6 +643,7 @@ func test_dreads_a_cc() -> void:
 # What a planning stretch holds (Unit.begin_read(), held()) and what the planners ask in part: a skill's reach is asked once a stretch and
 # a fresh one finds a change; skill_range() is skill_reach() plus the target's part; survey()'s bounded suspicious() is the full list cut.
 func test_planning_holds_and_bounds() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	var strike: Skill = load("res://Skills/strike.tres")
 	var u := v(1)
@@ -811,6 +813,7 @@ func test_warm_read_answers_as_before() -> void:
 # A foe's Opportunist (Behaviour.strikes(): its first active at a walker that ends beside it) is priced into a walk (AI._struck(): the
 # expected blow x STRUCK, tiles of walking), as _approach() plans it: with the Siren read, it closes on its target from a tile her first active doesn't reach.
 func test_approach_weighs_opportunist() -> void:
+	average_eyes()
 	Battle.dex_dodges = false  # (this rule is the walk's price: the blow's odds are not the dodge's, which now cuts a threat's average below the price's rounding: dex_dodge_test)
 	var siren: Unit = b.get_node("Units/Siren")
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 3)})
@@ -923,6 +926,7 @@ func test_calm_followers_drill() -> void:
 # work); anything that could change that (concealment, recon too low, a lie, a ping) is read in full. A unit that makes out no foe
 # plays a far turn (it ends where a full turn would), and a foe in plain sight, or any nature, hold or cc, plays a full one.
 func test_far_reads_and_turn() -> void:
+	average_eyes()
 	var o := v(1)
 	var t := v(3)
 	var same := func(why: String) -> void:  # b.read() (the shortcut) against what Perception.unit() gives

@@ -21,6 +21,7 @@ func give(u: Unit, s: Skill, r := 1) -> void:
 
 
 func test_studies() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2), v(4): Vector2i(6, 2)})
 	b.phase = Battle.Phase.PREP
 	v(1).charisma = 12  # cha mod 1

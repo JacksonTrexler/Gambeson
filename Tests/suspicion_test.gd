@@ -96,6 +96,7 @@ func test_sing_resisted() -> void:
 
 
 func test_inspect() -> void:
+	average_eyes()
 	var trap := Vector2i(5, 4)  # the museum's spike trap
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	ok(b.read(v(1), trap).hint != "" and trap in b.suspicious(v(1)), "a hint of something at the trap: suspicious")
@@ -131,6 +132,7 @@ func test_inspect() -> void:
 
 # Hurt by something it can't make out: a free look at where the blow came from (Battle._hurt_by()).
 func test_unseen_hit() -> void:
+	average_eyes()
 	stage(nemes, {v(3): Vector2i(5, 3), v(1): Vector2i(4, 3)})
 	v(3).afflict(effect("concealment", 3), 9)
 	v(3).strength = 60
@@ -162,6 +164,7 @@ func test_detective() -> void:
 # Detective also observes the unconcealed (Battle._observe(), in survey()): a foe it makes out but not fully, and plain ground at
 # net 0, gain its rank in recon, once looking around - until read fully. Others (no detective stat) learn nothing.
 func test_detective_observes() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(1, 3), v(3): Vector2i(3, 4)})
 	var open := Vector2i(2, 4)
 	var net := b.read(v(1), v(3)).net

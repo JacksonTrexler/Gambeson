@@ -23,6 +23,7 @@ func looks_of(u: Unit) -> Array:
 
 
 func test_watch() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 16  # mod 3
@@ -59,6 +60,7 @@ func test_watch() -> void:
 
 
 func test_turn_end() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 12
@@ -138,6 +140,7 @@ func test_eyes_forward() -> void:
 
 
 func test_eyes_forward_replaces() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(6, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 12

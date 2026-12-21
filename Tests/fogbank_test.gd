@@ -8,6 +8,7 @@ var fogbank: Skill = load("res://Skills/fogbank.tres")
 
 
 func test_fog() -> void:
+	average_eyes()
 	stage(nemes, {v(3): Vector2i(3, 1), v(1): Vector2i(1, 1), v(2): Vector2i(2, 5)})
 	v(3).charisma = 10  # mod 0: reach and area are the rank (2)
 	v(3).learned.append(slot(fogbank, 2)); v(3).sync_bar()
