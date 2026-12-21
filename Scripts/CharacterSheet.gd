@@ -62,6 +62,9 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.text = Glossary.rich(bio)
 		_column.add_child(l)
+	if r == null:  # its own: how well it sees through things, and how well it lies, beside the scores they come of
+		_column.add_child(_rank_row(&"wisdom", "Recon rank", Perception.recon_rank(u)))
+		_column.add_child(_rank_row(&"charisma", "Trickery rank", Perception.trick_rank(u)))
 	for line: String in ties.call(u) if r == null else []:
 		var t := _muted(line)
 		t.name = "Tie"
@@ -127,6 +130,28 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 	show()
 	reset_size()
 	set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_MINSIZE)
+
+
+# "<icon> WIS 14 · Recon rank 3": a rank beside the score it comes of, its tip that stat's one-liner (StatScale.MEANING, the user's words).
+func _rank_row(stat: StringName, word: String, rank: float) -> Control:
+	var row := HBoxContainer.new()
+	row.name = word.capitalize().replace(" ", "")
+	row.add_theme_constant_override(&"separation", 3)
+	row.tooltip_text = StatScale.MEANING[stat]
+	row.mouse_filter = MOUSE_FILTER_PASS
+	var tex := StatIcons.icon(stat, [], 8)
+	if tex:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(8, 8)
+		pic.size_flags_vertical = SIZE_SHRINK_CENTER
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(pic)
+	var l := _muted("%s %s · %s %s" % [StatScale.SHORT[stat], Skill.num(unit.stat(stat)), word, Skill.num(rank)])
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	return row
 
 
 # The height the stash may take: all of it, or what is left of the screen once the rest of the sheet (its min size without the stash) is in.

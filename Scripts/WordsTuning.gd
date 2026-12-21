@@ -29,7 +29,7 @@ extends Resource
 @export var nouns: Dictionary[StringName, String] = {
 	&"mitigate": "<tags> damage resistance", &"damage": "<tags> damage dealt", &"defense": "<tags> defense", &"luck": "luck",
 	&"check": "<tags> checks", &"movement": "movement", &"move_cost": "move cost", &"slots": "skill slots",
-	&"concealment": "<tags> concealment", &"trickery": "<tags> trickery", &"recon": "<tags> awareness", &"recall": "<tags> recall ??", &"nullify": "<tags> nullification",
+	&"concealment": "<tags> concealment", &"trickery": "<tags> trickery", &"recon": "<tags> recon", &"recall": "<tags> recall ??", &"nullify": "<tags> nullification",
 	&"persona": "persona", &"brace": "bracing", &"ap": "AP", &"dex_ap": "dex AP", &"base_ap": "AP", &"skill_ap": "skill AP",
 	&"rank": "<tags> skill rank", &"range": "<tags> skill range", &"cost_efficiency": "<tags> skill costs", &"initiative": "initiative",
 	&"max_hp": "max HP", &"level": "level", &"information": "information", &"command": "command reach", &"party": "party size",

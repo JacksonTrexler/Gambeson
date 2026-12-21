@@ -3261,10 +3261,15 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 	_blows[u] = blow
 	if u not in _taken:
 		_taken[u] = []
-		(func() -> void:
-			_blows.erase(u)
-			_taken.erase(u)).call_deferred()
+		_forget_blow.call_deferred(u)
 	_taken[u].append(blow)
+
+
+# The frame ended: what _on_taking_hit() kept of u goes. A method, not a lambda: a deferred call on a HUD freed meanwhile (a test's teardown)
+# is dropped by the engine, where a lambda's captured self is gone ("Bad address index"). u is a Variant: it may be freed too (a key erase is safe).
+func _forget_blow(u: Variant) -> void:
+	_blows.erase(u)
+	_taken.erase(u)
 
 
 # The blows each unit is taking, until the frame ends: the log's line for a use (several blows) and a blast reads them.
@@ -3296,7 +3301,11 @@ static func amount_text(sign_: String, n: int, colour: String, rounded: int) -> 
 # The heal a unit is about to get (Unit.being_healed), for its number's face: kept (its hp is cut by what listens after this) until the frame ends.
 func _on_being_healed(u: Unit, got: Dictionary) -> void:
 	_healed[u] = got
-	(func() -> void: _healed.erase(u)).call_deferred()
+	_forget_heal.call_deferred(u)
+
+
+func _forget_heal(u: Variant) -> void:  # (a method for the same reason as _forget_blow())
+	_healed.erase(u)
 
 
 # How the n it was healed was rounded, if all of it came of its latest heal this frame (_on_being_healed()).
@@ -4621,6 +4630,8 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
 	info.hp_doubt = {pale = r.pale, unsure = r.unsure}
+	if not known(u):  # how much of it the viewer makes out, at a glance (Read.eyes()): an ally's own side needs no such signal
+		info.eyes = [r.eyes(), r.eyes_doubted()]
 	if r.judged:
 		info.judged = r.judged.card()
 	if not info.silhouette and not info.face and _defense_shows(u):  # its gear can be made out

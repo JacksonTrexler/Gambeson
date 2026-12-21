@@ -365,6 +365,44 @@ func test_suspicion_marks() -> void:
 	h.free()
 
 
+# The card's one read signal (Read.eyes()): the eye pips lit follow `net`; a "?" after them once doubted (never for a lie that works). The
+# character sheet puts a Recon and a Trickery rank beside wisdom and charisma, their tips the user's one-liners for those stats.
+func test_eye_pips() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2)})
+	var h := await hud(v(1))
+	var seen := func() -> Array:  # [lit pips on the card, whether a "?" shows]
+		h._refresh()
+		h.card.set_info(h._info(v(3)))
+		var eyes := h.card.find_child("Eyes", true, false)
+		return [eyes.get_children().filter(func(c: Node) -> bool: return c is TextureRect and c.modulate == Color.WHITE).size(), eyes.find_child("Doubt", true, false) != null]
+	var lit := {}
+	for n in [-2, -1, 0, 1, 2, 3, 4]:
+		v(1).timed.clear()
+		v(1).afflict(effect("recon", n), 9)
+		var got: Array = seen.call()
+		lit[got[0]] = true
+		ok(got[0] == clampi(h.view(v(3)).net + 1, 0, Read.EYES) and not got[1], "recon %d: the pips follow net %d (%d lit)" % [n, h.view(v(3)).net, got[0]])
+	ok(lit.size() >= 3, "and they move with it: %s" % [lit.keys()])
+	v(1).timed.clear()
+	v(3).afflict(effect("persona", 3), 99)
+	v(3).afflict(effect("trickery", 3), 99)
+	v(3).stance = "Friendly"
+	ok(h.view(v(3)).deceived and not seen.call()[1], "a lie that works shows no ?")
+	v(1).suspicion[v(3)] = 1
+	ok(seen.call()[1], "suspected, a ? follows the pips")
+	h.free()
+	v(1).wisdom = 16
+	v(1).afflict(effect("trickery", 2), 99)
+	var sheet := CharacterSheet.new()
+	sheet.open(v(1), false)
+	for row: Array in [["ReconRank", &"wisdom", "Recon rank", Perception.recon_rank(v(1))], ["TrickeryRank", &"charisma", "Trickery rank", Perception.trick_rank(v(1))]]:
+		var node := sheet.find_child(row[0], true, false)
+		var text: String = node.get_child(-1).text if node else ""
+		ok(node != null and node.tooltip_text == StatScale.MEANING[row[1]] and text.ends_with("%s %s" % [row[2], Skill.num(row[3])]), "%s on the sheet, its tip the stat's one-liner: %s" % [row[2], text])
+	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16 and trickery 2")
+	sheet.free()
+
+
 # The player sees through the unit it commands (HUD.eyes()): one of its side, selected, on its turn.
 # The same trick reads by that unit's suspicion - its look, card and marks - and by the leader's with
 # nothing commanded. Switching eyes pops nothing; a change within one viewer's eyes does.

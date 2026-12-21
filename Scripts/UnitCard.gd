@@ -60,7 +60,8 @@ func _marquee_for(label: Label) -> MarqueeLabel:
 
 # info: {name, sub, look: Texture2D, face: String, shape: bool, chips: [[text, Color]], effects:
 # [[mark (text, or a Texture2D drawn in the colour), Color, tooltip, roll]], rows: [[label, value, max, Color]], note: String,
-# trims: [[Color, tooltip, icon]] (the items it's seen wearing: an icon each, its trim a banner beside it)}. face: text
+# trims: [[Color, tooltip, icon]] (the items it's seen wearing: an icon each, its trim a banner beside it), eyes: [lit pips, doubted] (a foe's card:
+# eye_pips())}. face: text
 # standing in for the look (a persona's claimed name). shape: its side can't be told (the card's
 # "Unknown" chip says so). silhouette: only a black shape of it shows (Read.silhouette()).
 # roll: the roll an effect was put on with, in its icon's top right ("" when unknown). A row whose
@@ -94,10 +95,41 @@ func set_info(info: Dictionary) -> void:
 	chips.visible = chips.get_child_count() > 0
 	for r in info.get("rows", []):
 		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null, info.get("hp_doubt") if r[0] == "HP" else null))
+	if info.has("eyes"):
+		rows.add_child(eye_pips(info.eyes[0], info.eyes[1]))
+		rows.move_child(rows.get_child(-1), 0)
 	if info.has("judged"):
 		rows.add_child(_judged(info.judged))
 	note.text = info.get("note", "")
 	note.visible = note.text != ""
+
+
+# The one glanceable read signal on a foe's card (Read.eyes()): EYES eye pips, `lit` of them bright, a "?" after them when doubted. The tip
+# says it in a few words: no second box for what the pips already show.
+static func eye_pips(lit: int, doubted: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.name = "Eyes"
+	h.add_theme_constant_override(&"separation", 1)
+	h.tooltip_text = "Made out: %d of %d%s" % [lit, Read.EYES, " (doubted)" if doubted else ""]
+	h.mouse_filter = MOUSE_FILTER_PASS
+	var tex := StatIcons.icon(&"wisdom-eye", [], 8)
+	for i in Read.EYES:
+		var pip := TextureRect.new()
+		pip.name = "Pip%d" % i
+		pip.texture = tex
+		pip.custom_minimum_size = Vector2(8, 8)
+		pip.modulate = Color.WHITE if i < lit else Color(1, 1, 1, 0.2)
+		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pip.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(pip)
+	if doubted:
+		var q := Label.new()
+		q.name = "Doubt"
+		q.theme_type_variation = &"Muted"
+		q.text = "?"
+		q.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(q)
+	return h
 
 
 # What the card shows of its stats (Judgement.card()): the hexagon, the triad's triangle, or the word or two a poor judge has (chips).

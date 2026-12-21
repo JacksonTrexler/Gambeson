@@ -127,6 +127,20 @@ func mark() -> Mark:
 	return Mark.CAUGHT if faction != null and not deceived else Mark.DOUBT
 
 
+const EYES := 4  # the card's pips: one for each tier a read opens (net 0 name and side, 1 identity, 2 class, 3 skills)
+
+
+# How many of the card's eye pips are lit (w76 perception signal): the tiers of `net` opened, 0 (concealed: net under 0) to EYES.
+func eyes() -> int:
+	return clampi(net + 1, 0, EYES)
+
+
+# A "?" after the pips: the observer doubts it (suspicion), or it would fool the observer but for that. Never `deceived` on its own: a lie
+# that works shows nothing.
+func eyes_doubted() -> bool:
+	return doubted or trick
+
+
 # Ground it knows is bad (or knows is a trap).
 func known_bad() -> bool:
 	return (worth != null and worth < 0) or trap == true
