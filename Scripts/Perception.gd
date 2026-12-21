@@ -134,15 +134,17 @@ static func unit(b: Battle, o: Unit, t: Unit, extra := 0.0) -> Read:
 	if r.cell == null and o != t and b.pinged(o.faction).has(t) and b.pinged(o.faction)[t] == t.cell:
 		r.cell = t.cell  # pinged where it still stands (Clairvoyance): where it is, and nothing more
 		r.concealed = true
-	var trick := trickery(t, r, o, b)
-	var tricked := trick > 0 and trick >= recon
+	var by_rank := PerceptionTuning.current().rank_deceives
+	var trick := trick_rank(t, o, b, r) if by_rank else trickery(t, r, o, b)
+	var lie_recon := recon_rank(o, sizing(t)) + extra if by_rank else recon  # (rank_deceives: the whole rank, as it stands)
+	var tricked := (lies(t) if by_rank else trick > 0) and trick >= lie_recon
 	var candid := o.faction == t.faction and t.candid()
-	r.deceived = o != t and not candid and (tricked or fronts_to(o, t) or conspires_with(o, t))
+	r.deceived = o != t and not candid and (tricked or (not by_rank and (fronts_to(o, t) or conspires_with(o, t))))
 	if r.doubted and not candid:  # would it fool o but for o's suspicion?
-		var bare := trickery(t, r, o, b, false)
-		r.trick = (bare > 0 and bare >= recon) or fronts_to(o, t, false) or conspires_with(o, t)
-	if r.deceived and tricked and o.faction != t.faction:
-		r.twist = 1.0 if recon <= 0 else clampf(trick / (2.0 * recon), 0.0, 1.0)
+		var bare := trick_rank(t, o, b, r, false) if by_rank else trickery(t, r, o, b, false)
+		r.trick = ((lies(t) if by_rank else bare > 0) and bare >= lie_recon) or (not by_rank and (fronts_to(o, t, false) or conspires_with(o, t)))
+	if r.deceived and tricked and trick > 0 and o.faction != t.faction:
+		r.twist = 1.0 if lie_recon <= 0 else clampf(trick / (2.0 * lie_recon), 0.0, 1.0)
 	if r.net <= -4:
 		return r
 	r.aura = t.aura
@@ -354,6 +356,8 @@ static func tips_off(b: Battle, o: Unit, caster: Unit, skill: Skill) -> bool:
 static func fools(b: Battle, o: Unit, a: Unit) -> bool:
 	if o == a or (o.faction == a.faction and a.candid()):
 		return false
+	if PerceptionTuning.current().rank_deceives:
+		return lies(a) and trick_rank(a, o, b) >= recon_rank(o, sizing(a))
 	var trick := trickery(a, Read.new(), o, b)
 	return (trick > 0 and trick >= net_recon(o, sizing(a))) or fronts_to(o, a) or conspires_with(o, a)
 
@@ -591,11 +595,39 @@ static func tile(b: Battle, o: Unit, c: Vector2i, extra := 0.0) -> Read:
 	return r
 
 
+# What defeats t's concealment and trickery (the one count both read: exposure, Ramut's Ire, the suspicion `viewer` has of t, a trick it
+# has learned of (Memories) and illusion dissonance); `doubt` false: as if viewer had no suspicion or lesson. PerceptionTuning.one_defeat off,
+# each reader keeps its old subset: reader &"cover" (_levels()) takes exposure, ire (rounded) and suspicion; &"trick" (trickery()) ire,
+# suspicion, dissonance and memories.
+static func defeated(t: Unit, viewer: Unit = null, b: Battle = null, doubt := true, reader := &"") -> float:
+	var all := PerceptionTuning.current().one_defeat or reader == &""
+	var cover := reader == &"cover"
+	var out := float(t.exposed) if all or cover else 0.0
+	var ire := t.stat(&"ire")
+	out += roundi(ire) if cover else ire
+	if viewer and doubt:
+		out += viewer.suspects(t)
+	if (all or not cover) and b and t.illusion:
+		out += t.illusion.dissonance(b, t) * IllusionTuning.current().dissonance_ease  # it does what its kind couldn't (Illusion.dissonance())
+	if (all or not cover) and viewer and doubt and Memories.familiar(viewer, t):
+		out += Memories.tuning().defeated  # a trick it has learned of (Memories)
+	return out
+
+
+# Whether t has something to lie with: a front (persona, Embellish, Brood) or any trickery, of either sense.
+static func lies(t: Unit, viewer: Unit = null) -> bool:
+	return fronts(t) or t.stat(&"trickery", [], viewer) > 0 or t.stat(&"trickery", [&"sound"], viewer) > 0 or t.stat(&"trickery", [&"sight"], viewer) > 0
+
+
 # Trickery, doubled per its kind: sound when heard but not seen, sight when unheard. Against
 # `viewer`, without what it saw through (Clever Disguise, investigated), less a rank for each stack of
 # suspicion it has of t and one for a trick it remembers (Memories) (`doubt` false: as if it had none). With a battle, Conspire adds (rank - 1) for each ally it fools. Ramut's Ire
 # takes off its ranks, against everyone.
 static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, doubt := true) -> float:
+	return maxf(_trick_sum(t, r, viewer, b, doubt), 0.0)
+
+
+static func _trick_sum(t: Unit, r: Read, viewer: Unit, b: Battle, doubt: bool) -> float:
 	var plain := t.stat(&"trickery", [], viewer)
 	var sound := t.stat(&"trickery", [&"sound"], viewer) - plain
 	var sight := t.stat(&"trickery", [&"sight"], viewer) - plain
@@ -606,12 +638,32 @@ static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, do
 	if viewer and t.has_tag(&"psychopathic"):  # a charming liar reads as trustworthy to the dim, less to the wise (Temperament)
 		var tt := TemperamentTuning.current()
 		plain += clampf(-viewer.mod(&"wisdom") * tt.trust_per_wis_mod, -tt.trust_cap, tt.trust_cap)
-	var defeated := t.stat(&"ire") + (viewer.suspects(t) if viewer and doubt else 0)
-	if b and t.illusion:
-		defeated += t.illusion.dissonance(b, t) * IllusionTuning.current().dissonance_ease  # it does what its kind couldn't (Illusion.dissonance())
-	if viewer and doubt and Memories.familiar(viewer, t):
-		defeated += Memories.tuning().defeated  # a trick it has learned of (Memories)
-	return maxf(plain + sound * (2.0 if r.heard and not r.seen else 1.0) + sight * (2.0 if not r.heard else 1.0) - defeated, 0.0)
+	return plain + sound * (2.0 if r.heard and not r.seen else 1.0) + sight * (2.0 if not r.heard else 1.0) - defeated(t, viewer, b, doubt, &"trick")
+
+
+# How convincingly t lies to `viewer` (w76-consolidate): its trickery (_trick_sum(): doubled per kind, Conspire's share, the viewer's
+# side's clout, the psychopathic term, less what defeated() counts) + its charisma mod (PerceptionTuning.cha_in_trick) + clout with an ally
+# viewer + Conspire's rank toward an ally within its reach (conspires_with()). 0 unless it has something to lie with (lies()), toward
+# itself, or toward allies while its Conspire is switched off (Unit.candid()). `r`: what the viewer senses (the doubling), default both.
+# Held per read stretch. doubt false: as if the viewer had no suspicion or lesson (Battle.doubt()).
+static func trick_rank(t: Unit, viewer: Unit = null, b: Battle = null, r: Read = null, doubt := true) -> float:
+	var sense := r if r else Read.new()
+	var key := [&"trick_rank", viewer, b != null, doubt, sense.heard and not sense.seen, not sense.heard]
+	var kept: Variant = t.held(key)
+	if kept != null:
+		return kept
+	var out := 0.0
+	if viewer != t and lies(t, viewer) and not (viewer and viewer.faction == t.faction and t.candid()):
+		out = _trick_sum(t, sense, viewer, b, doubt)
+		if viewer and Faction.friends(viewer.faction, t.faction):
+			out += t.clout(viewer.faction)  # (_trick_sum() lends foes' clout)
+			if conspires_with(viewer, t):
+				out += t.conspiring()
+		if PerceptionTuning.current().cha_in_trick:
+			out += t.mod(&"charisma")
+		out = maxf(out, 0.0)
+	t.hold(key, out)
+	return out
 
 
 # Seen, heard and net from the concealment left.
@@ -662,7 +714,7 @@ static func _levels(b: Battle, c: Vector2i, t: Unit = null, trap := true, viewer
 		for k in KINDS:
 			var own := roundi(plain if k == &"" else t.stat(&"concealment", [k], viewer) - plain)
 			lv[k] = maxi(lv.get(k, 0), own)
-		for i in t.exposed + roundi(t.stat(&"ire")) + (viewer.suspects(t) + viewer.suspects(c) if viewer else 0):
+		for i in roundi(defeated(t, viewer, b, true, &"cover")) + (viewer.suspects(c) if viewer else 0):
 			var deepest := _main(lv)
 			if lv.get(deepest, 0) <= 0:
 				break

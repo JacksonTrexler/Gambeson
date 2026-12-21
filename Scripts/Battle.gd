@@ -2826,18 +2826,25 @@ func _hidden_from(o: Unit, t: Unit) -> int:
 # o looks harder at t, which fools it: d20 + its wis mod (the better of two within wis mod - lie tiles,
 # or with edge 1; the worse of two with edge -1) against t's own check, d20 + its cha mod + its lie -
 # its dissonance penalty (a less believable lie, the more it lies). The lie is its persona to its
-# allies, its trickery to its enemies, plus its clout with o's side (Unit.clout()). Meeting it, o grows a stack more suspicious of t.
+# allies, its trickery to its enemies, plus its clout with o's side (Unit.clout()); with PerceptionTuning.rank_deceives, o's Recon rank
+# (wis mod + recon + insight) against its Trickery rank (Perception.trick_rank(); with cha_in_trick its cha mod is in it). Meeting it, o grows a stack more suspicious of t.
 # o's side of the check carries `inquire` (what adds to checks overcoming trickery: Inquisitor), t's does not. A Defiant t rolls at advantage (Bio.edge()).
 func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 	if o.has_tag(&"undead") and &"undead" in t.shows_tags and Faction.friends(o.faction, t.faction):
 		return false  # the dead take their own at their word: no check against its persona (Grave Aura)
-	var lie := roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
-	lie += t.clout(o.faction)  # standing with o's side: its word carries
+	var tune := PerceptionTuning.current()
+	var lie: int
+	if tune.rank_deceives:  # its Trickery rank toward o (clout with o's side in it): no persona branch
+		lie = roundi(Perception.trick_rank(t, o, self, null, false))
+	else:
+		lie = roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
+		lie += t.clout(o.faction)  # standing with o's side: its word carries
 	var inquiry := Perception.inquiry(t)
 	var close := Command.tiles(o.cell, t.cell) <= Perception.recon_rank(o, inquiry) - lie
 	if edge >= 0 and ProjectionSpell.of(self, t) != null:
 		edge = maxi(edge, IllusionTuning.current().vibe_edge)  # a projection and its caster give it away to a keen eye: a vibe
-	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = inquiry, their_tags = []})
+	var rank_bonus := roundi(Perception.recon_rank(o, inquiry) - o.mod(&"wisdom")) if tune.rank_deceives else 0  # its recon and insight, the rest of its Recon rank
+	var vs := check(o, &"wisdom", t, &"" if tune.rank_deceives and tune.cha_in_trick else &"charisma", {bonus = rank_bonus, edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = inquiry, their_tags = []})
 	if vs.won:
 		if lie > 0 and o.faction != t.faction:
 			Memories.learn(o, t)  # a trick seen through: a lesson, kept once it rests

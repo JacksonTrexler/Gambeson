@@ -228,3 +228,90 @@ func test_recon_rank_table() -> void:
 		ok(Perception.recon_rank(u, row[4]) == row[5], "wis %d, recon %s %s, insight %s, asked %s: rank %s" % [row[0], row[1], row[2], row[3], row[4], row[5]])
 		ok(Perception.net_recon(u, row[4]) == u.stat(&"recon", row[4]), "wis_in_net off: the contest takes the recon stat alone")
 		u.free()
+
+
+# Trickery rank (Perception.trick_rank): cha mod (PerceptionTuning.cha_in_trick) + trickery + the viewer's side's clout + Conspire's rank toward an
+# ally in reach, less what defeats it; 0 unless it has something to lie with. Liar v(1) at (4,3); the viewer a foe, v(3), or an ally, v(2) beside it.
+# Rows: cha, trickery, persona, ire, clout with the viewer's side, Conspire, viewer foe?, the rank with cha_in_trick off and on.
+func test_trick_rank_table() -> void:
+	var rows := [
+		[14, 0.0, 0.0, 0.0, 0, 0.0, true, 0.0, 0.0],  # nothing to lie with: 0, whatever its charm
+		[14, 1.0, 0.0, 0.0, 0, 0.0, true, 1.0, 3.0],  # trickery 1: cha +2 on top
+		[14, 0.0, 1.0, 0.0, 0, 0.0, true, 0.0, 2.0],  # a front with no trickery: the cha mod alone
+		[8, 1.0, 0.0, 0.0, 0, 0.0, true, 1.0, 0.0],  # a poor talker: -1, never under 0
+		[12, 2.0, 0.0, 1.0, 0, 0.0, true, 1.0, 2.0],  # Ire takes a rank off
+		[10, 1.0, 0.0, 0.0, 2, 0.0, true, 3.0, 3.0],  # clout with a foe's side (the viewer's)
+		[12, 0.0, 1.0, 0.0, 1, 0.0, false, 1.0, 2.0],  # clout with an ally's: lent to a front too
+		[10, 0.0, 1.0, 0.0, 0, 2.0, false, 3.0, 3.0],  # Conspire II: 1 for its ally in reach, and its rank toward that ally
+		[10, 0.0, 1.0, 0.0, 0, 2.0, true, 1.0, 1.0],  # ...toward a foe, only the 1 it takes from its ally
+	]
+	var tune := PerceptionTuning.current()
+	for on in [false, true]:
+		tune.cha_in_trick = on
+		for row in rows:
+			var liar := v(1)
+			liar.timed.clear()
+			var viewer := v(3) if row[6] else v(2)
+			stage(lancin, {liar: Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(8, 3)})
+			liar.charisma = row[0]
+			for pair in [["trickery", row[1]], ["persona", row[2]], ["ire", row[3]], ["conspire", row[5]]]:
+				if pair[1] != 0.0:
+					liar.afflict(effect(pair[0], pair[1]), 9)
+			liar.bio = liar.bio.duplicate(true) if liar.bio else Bio.new()  # (the scene's bio is shared)
+			liar.bio.clout.clear()
+			if row[4] != 0:
+				liar.bio.clout[viewer.faction] = row[4]
+			var want: float = row[8] if on else row[7]
+			var got := Perception.trick_rank(liar, viewer, b)
+			ok(got == want, "cha %d, trickery %s, persona %s, ire %s, clout %d, conspire %s, %s viewer, cha_in_trick %s: rank %s (got %s)" % [row[0], row[1], row[2], row[3], row[4], row[5], "foe" if row[6] else "ally", on, want, got])
+	tune.cha_in_trick = false
+	ok(Perception.trick_rank(v(1), v(1), b) == 0.0 and Perception.trick_rank(v(1), null, b) == Perception.trick_rank(v(1), null, b), "toward itself, nothing")
+
+
+# Deceived by rank (PerceptionTuning.rank_deceives): trick_rank >= the viewer's recon rank, in place of fronts_to() and conspires_with(); a unit
+# with nothing to lie with never is.
+func test_deceived_by_rank() -> void:
+	var tune := PerceptionTuning.current()
+	tune.rank_deceives = true
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(6, 3)})
+	var liar := v(1)
+	var viewer := v(3)
+	liar.charisma = 10
+	viewer.wisdom = 10
+	ok(not Perception.unit(b, viewer, liar).deceived, "no front, no trickery: nothing to lie with")
+	liar.afflict(effect("persona", 1), 9)
+	ok(Perception.unit(b, viewer, liar).deceived, "a front, rank 0 against recon rank 0: it holds")
+	viewer.wisdom = 14
+	ok(not Perception.unit(b, viewer, liar).deceived, "a wis-14 foe (recon rank 2) sees through it")
+	liar.afflict(effect("trickery", 2), 9)
+	ok(Perception.unit(b, viewer, liar).deceived, "...trickery 2 holds it again")
+	viewer.afflict(effect("recon", 1), 9)
+	var plain := Perception.unit(b, viewer, liar)
+	ok(not plain.deceived and not plain.twist > 0.0, "...recon +1 sees through it")
+	tune.rank_deceives = false
+	ok(Perception.unit(b, viewer, liar).deceived == (Perception.trickery(liar, Read.new(), viewer, b) >= Perception.net_recon(viewer, Perception.sizing(liar))), "off: today's rule (trickery against the recon stat)")
+
+
+# defeated(): exposure, ire, suspicion and a lesson learned, one count for both readers once PerceptionTuning.one_defeat is on: the concealment
+# _levels() leaves and the trickery() that remains; off, each keeps its old subset (no memories on concealment, no exposure on trickery).
+func test_defeated_one_count() -> void:
+	var tune := PerceptionTuning.current()
+	var liar := v(1)
+	var viewer := v(3)
+	stage(lancin, {liar: Vector2i(4, 3), viewer: Vector2i(6, 3)})
+	liar.afflict(effect("concealment", 9), 9)
+	liar.afflict(effect("trickery", 9), 9)
+	liar.afflict(effect("ire", 1), 9)
+	liar.exposed = 1
+	viewer.suspicion[liar] = 1
+	viewer.memories.append({sign = "x", who = [String(liar.name)], settled = true})
+	var lesson := Memories.tuning().defeated
+	var cover := func() -> int:
+		return Perception._levels(b, liar.cell, liar, true, viewer).values().reduce(func(sum: int, x: int) -> int: return sum + x, 0)
+	tune.one_defeat = false
+	ok(cover.call() == 9 - 3 and is_equal_approx(Perception.trickery(liar, Read.new(), viewer, b), 9.0 - (2.0 + lesson)), "off: concealment loses exposure, ire, suspicion (3); trickery ire, suspicion, the lesson")
+	tune.one_defeat = true
+	var all := Perception.defeated(liar, viewer, b)
+	ok(is_equal_approx(all, 3.0 + lesson), "on: one count of all four (%s)" % all)
+	ok(cover.call() == 9 - roundi(all) and is_equal_approx(Perception.trickery(liar, Read.new(), viewer, b), 9.0 - all), "...both readers take that count off (cover %s, trickery %s)" % [cover.call(), Perception.trickery(liar, Read.new(), viewer, b)])
+	tune.one_defeat = false
