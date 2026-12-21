@@ -36,7 +36,7 @@ func test_select_and_move() -> void:
 	h.free()
 
 
-# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a six-slot Skills column, no scroll
+# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
 # (the user, w36); a long skill name scrolls rather than shrinking.
 func test_left_card_fits() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
@@ -47,10 +47,10 @@ func test_left_card_fits() -> void:
 	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
 	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
-	var short := maxi(6 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of six
+	var short := maxi(5 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of five
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
 	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
-	ok(needs <= room, "the whole card beside six slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	ok(needs <= room, "the whole card beside five slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
 	h.free()
 
 
@@ -1961,15 +1961,15 @@ func test_siphon_reserves() -> void:
 	h.free()
 
 
-# w58: once the battle is over the right panel keeps no End turn or Auto battle (nothing to end or hand over), and the initiative panel's foot says how to skip.
+# w58: once the battle is over the HUD keeps no End turn or Auto (nothing to end or hand over), and the initiative panel's foot says how to skip.
 func test_over_hides_orders() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	var h := await hud(v(1))
 	h._refresh()
-	ok(h.end_button.visible and h.auto_party_button.visible, "in the fight they show")
+	ok(h.end_button.visible and h.auto_button.visible, "in the fight they show")
 	h.battle.phase = Battle.Phase.OVER
 	h._refresh()
-	ok(not h.end_button.visible and not h.auto_party_button.visible and not h.auto_button.visible, "over, they go")
+	ok(not h.end_button.visible and not h.auto_button.visible, "over, they go")
 	h.free()
 
 

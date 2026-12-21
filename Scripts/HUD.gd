@@ -167,8 +167,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var book_button: Button = %BookButton
 @onready var hold_button: Button = %HoldButton
 @onready var prep_button: Button = %PrepButton
-@onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto())
-@onready var auto_party_button: Button = %AutoParty  # the whole party on auto (toggle_auto_party())
+@onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto()); lit while the party is (the leader's is the party's)
 @onready var party_button: Button = %PartyButton
 @onready var hint: Label = %Hint
 @onready var round_label: Label = %Round
@@ -360,7 +359,6 @@ func _ready() -> void:
 	hold_button.pressed.connect(hold)
 	prep_button.toggled.connect(func(on: bool): _arm_prep(on))
 	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
-	auto_party_button.toggled.connect(func(_on: bool): toggle_auto_party())
 	party_button.pressed.connect(toggle_party)
 	end_button.pressed.connect(_end_pressed)
 	spellbook.switched.connect(func(s: Skill): switch(spellbook.unit, s))
@@ -372,7 +370,6 @@ func _ready() -> void:
 	%SkillsIcon.pressed.connect(toggle_skills)
 	%PartyIcon.pressed.connect(toggle_party_panel)
 	%PartyClose.pressed.connect(toggle_party_panel)
-	%BookIcon.pressed.connect(toggle_spellbook)
 	%CogIcon.pressed.connect(toggle_settings)
 	%HelpIcon.pressed.connect(toggle_help)
 	%HelpClose.pressed.connect(_close_panels)
@@ -992,7 +989,7 @@ func _tick_auto(delta: float) -> void:
 func toggle_auto(u: Unit) -> void:
 	if u == null or not is_instance_valid(u) or u.faction != command.faction() or not u.is_alive():
 		return
-	if u == command.leader:
+	if u == command.leader or command.auto_party:  # a unit on auto only because the party is: the button turns the party's off
 		toggle_auto_party()
 		return
 	if command.auto_units.has(u):
@@ -4305,22 +4302,16 @@ func _refresh_buttons() -> void:
 	var prepping := battle.phase == Battle.Phase.PREP
 	var over := battle.phase == Battle.Phase.OVER
 	end_button.visible = not over  # nothing left to end or hand over once the battle is: the Victory panel and the log say the rest
-	auto_party_button.visible = not over
 	auto_button.visible = not over
 	end_button.disabled = not (my_turn() or prepping)
 	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
-	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
-	auto_party_button.set_pressed_no_signal(command.auto_party)
-	auto_party_button.text = Pad.hint("Auto battle: %s" % ("on" if command.auto_party else "off"), &"auto_battle", "hold ")
 	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
-	auto_button.tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold %s for the whole party)" % held
-	auto_party_button.tooltip_text = "Your whole party plays itself, as any side you don't command (hold %s)" % held
+	auto_button.tooltip_text = "Auto: %s\nLeave the selected unit to its own behaviour, as any unit you don't command. The leader's is the whole party's (hold %s anywhere)" % ["your whole party plays itself" if command.auto_party else "off", held]
 	book_button.text = Pad.hint("Spellbook", &"spellbook")
 	book_button.tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (%s)" % Pad.key(&"spellbook")
-	%BookIcon.tooltip_text = "Spellbook (%s)" % Pad.key(&"spellbook")
 	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
 	end_button.text = Pad.hint("Begin" if prepping else ("Ending turn..." if _ending != 0 else "End turn"), &"end_turn")
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]

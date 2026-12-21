@@ -38,6 +38,21 @@ func set_stats(v: Dictionary) -> void:
 	queue_redraw()
 
 
+# What the stat whose icon the mouse is over is for (StatScale.MEANING); nothing elsewhere on the hexagon (the user, 2026-12-12: no tooltip for "high").
+func _get_tooltip(at_position: Vector2) -> String:
+	if values.is_empty():
+		return tooltip_text
+	var f := _frame()
+	var best := ICON * 2.5  # the nearest icon within this
+	var out := ""
+	for i in 6:
+		var d: float = at_position.distance_to(f[0] + spoke(i) * (f[1] + 2.0) + Vector2(ICON if i in [1, 2, 3, 4] else -ICON, 0.0) * 0.5)
+		if d < best:
+			best = d
+			out = StatScale.MEANING[StatScale.RING[i]]
+	return out
+
+
 func set_triad(w: Dictionary) -> void:
 	triad = w
 	values = {}

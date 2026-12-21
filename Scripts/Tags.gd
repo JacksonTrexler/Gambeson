@@ -241,6 +241,8 @@ const COLOR := {
 	&"trained": Color("#c8d4e8"),
 	&"routine": Color("#8a9bb0"),
 	&"core": Color("#c8b070"),
+	&"psychopathic": Color("#b04a6a"),
+	&"anxious": Color("#6a8fb0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 
