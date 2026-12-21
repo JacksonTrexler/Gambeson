@@ -185,7 +185,9 @@ func open_party() -> PartyPanel:
 	var p := PartyPanel.new()
 	p.closed.connect(_show_save)
 	$Scroll.hide()  # the form steps aside, as for Settings: its buttons behind the screen took the pad's focus (a solo roster's Done climbed to Play)
-	p.tree_exited.connect(func() -> void: $Scroll.show())
+	p.tree_exited.connect(func() -> void:
+		if is_inside_tree():
+			$Scroll.show())
 	add_child(p)
 	return p
 

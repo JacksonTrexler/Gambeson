@@ -34,3 +34,7 @@ No new tests (no rule changed).
 
 ## Shots
 `S/w77-deslop-shots/{before,after}-<screen>-<WxH>.png`, 1920x1080 and 1024x768 (the 1024 run needs `window_width_override` edited in a temp project.godot, restored each run: `--resolution` alone is ignored).
+
+## Found on the way
+- `focus_walk_test.test_screens` failed after the entry form got shorter: the Party screen sits over the entry form, and a solo roster's Done climbed (pad focus, geometry) to the form's Play behind it instead of Outfit. Fix: the form hides while the Party screen is up (as it already does for Settings), shown again when the panel leaves the tree (`Entry.open_party`). A real pad bug, not only the test.
+- Party screen backdrop is now plain dark (the form no longer shows dimmed behind it).
