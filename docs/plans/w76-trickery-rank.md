@@ -20,3 +20,8 @@ Goal: `Perception.trick_rank(t, viewer, b, r, doubt)` = cha mod + trickery + clo
 ## Tests
 - perception_test.test_trick_rank_table (9 rows x flag off/on), test_deceived_by_rank, test_defeated_one_count. Mutations: cha mod dropped with flag on -> 5 fail; defeated() skipping memories in all-mode -> 1 fail. No existing test changed.
 - Dissonance is not in the defeated test (illusion_test.test_dissonance pins its reader; the helper's line is the same expression).
+
+## Results
+Start (origin/main): full 15775 checks, 0 failed (1435 tests); soak 15951, 0 failed. After: full 15803, 0 failed (1438 tests); soak 15979 (+28 new checks), 0 failed, all other soak lines identical. One soak run died on a HUD.gd:3265 deferred-lambda "Bad address index" (tomes_test, unrelated: HUD._on_taking_hit); a rerun was clean.
+mechanic.py check and skill.py check ok; launch log: only the known "resources still in use".
+Undone: HUD/CharacterSheet wording (card 4); the Effect.gd conspire doc still names conspires_with(); flipping the flags is card 5.
