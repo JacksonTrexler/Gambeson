@@ -15,8 +15,83 @@ Start: 15816 checks, 0 failed (1439 tests).
 - front: Personify R, cha C, viewers foe / ally / ally with the Bard's Conspire on.
 - fight: win rate of the trickster side (Rogues Hide III dex 16 vs 10 Rangers; Bards cha 16 Disguise II + Personify II vs 6 Clerics).
 
+## Tables (before = switches off / switches on, untuned / as built)
+n=4 seeds, rounds=4 (hide), rounds=2 (lie, front: the fresh disguise, before rank I lapses). Fractions of viewer-liar pairs.
+
+Hide, holds (not located) / masked (net < 0); unseen (hid before the viewers came); watched (re-hides in sight each round):
+
+| Hide | dex | wis | before | switches on | as built |
+|---|---|---|---|---|---|
+| I | 16 | 10 | 0.00/1.00; 0.00/0.85 | 0.00/1.00; 0.00/0.90 | 0.00/1.00; 0.00/0.90 |
+| I | 16 | 14 | 0.00/1.00; 0.00/0.76 | 0.00/0.00; 0.00/0.00 | 0.00/0.00; 0.00/0.00 |
+| II | 16 | 10 | 0.00/0.70; 0.00/0.56 | 0.00/0.73; 0.00/0.65 | same |
+| II | 16 | 12 | 0.00/0.68; 0.00/0.51 | 0.00/1.00; 0.00/0.90 | same |
+| II | 16 | 14 | 0.00/0.68; 0.00/0.52 | 0.00/0.00; 0.00/0.00 | same |
+| III | 16 | 10 | 1.00/1.00; 0.89/0.89 | 1.00/1.00; 0.93/0.93 | 1.00/1.00; 0.93/0.93 |
+| III | 16 | 12 | 1.00/1.00; 0.87/0.87 | 0.00/0.71; 0.00/0.63 | **1.00/1.00; 0.90/0.90** |
+| III | 16 | 14 | 1.00/1.00; 0.84/0.84 | 0.00/1.00; 0.00/0.89 | 0.00/0.67; 0.00/0.56 |
+| III | 10 | 12 | 1.00/1.00; 0.76/0.76 | 0.00/0.70; 0.00/0.62 | same (no knack at dex 10) |
+| III | 10 | 14 | 1.00/1.00; 0.74/0.74 | 0.00/1.00; 0.00/0.80 | same |
+(dex 10 ranks I-II as dex 16.) Wis 14 sees through I-II fully (masked 0.00, was 1.00/0.67); Hide III by a dex-16 holds against wis 10-12
+(1.00), is placed but not identified by wis 14.
+
+Lies (Disguise Self, foes; before / switches on / as built):
+
+| Disguise Self | cha | wis 8 | wis 10 | wis 12 | wis 14 |
+|---|---|---|---|---|---|
+| I | 14 | 0.21 / 1.00 / 0.99 | 0.21 / 1.00 / 0.77 | 0.16 / 0.98 / 0.17 | 0.15 / 0.66 / 0.00 |
+| II | 14 | 0.84 / 1.00 / 1.00 | 0.81 / 1.00 / 0.99 | 0.79 / 1.00 / 0.77 | 0.73 / 0.98 / 0.17 |
+| III | 14 | 1.00 / 1.00 / 1.00 | 0.99 / 1.00 / 1.00 | 0.99 / 1.00 / 0.99 | 0.98 / 1.00 / 0.77 |
+| I | 16 | 0.23 / 1.00 / 1.00 | 0.21 / 1.00 / 0.99 | 0.21 / 1.00 / 0.77 | 0.16 / 0.98 / 0.17 |
+| II | 16 | 0.88 / 1.00 / 1.00 | 0.84 / 1.00 / 1.00 | 0.81 / 1.00 / 0.99 | 0.79 / 1.00 / 0.77 |
+| III | 16 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 0.99 / 1.00 / 1.00 | 0.99 / 1.00 / 0.99 |
+
+| Personify I front | cha | viewer | wis 8 | wis 10 | wis 12 | wis 14 |
+|---|---|---|---|---|---|---|
+| I | 12 | foe | 0.00 / 1.00 / 0.18 | 0.00 / 1.00 / 0.00 | 0.00 / 0.14 / 0.00 | 0.00 / 0.00 / 0.00 |
+| I | 12 | ally | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 0.00 | 0.00 / 1.00 / 0.00 | 0.00 / 0.00 / 0.00 |
+| I | 14 | foe | 0.00 / 1.00 / 0.75 | 0.00 / 1.00 / 0.18 | 0.00 / 0.64 / 0.00 | 0.00 / 0.14 / 0.00 |
+| I | 14 | ally | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 | 0.00 / 1.00 / 0.00 | 0.00 / 1.00 / 0.00 |
+
+Fights (trickster side's win rate / standing difference, n=4): Rogues (Hide III, dex 16) vs 10 Rangers wis 10: 0.25 / 0.75 / 0.75;
+wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Clerics wis 10: 1.00 / 1.00 / 1.00; wis 14: 0.75 / 0.75 / 0.75
+(standing +2.5 / +3.2 / +2.0).
+
+## Calls
+1.  (new number; Perception.outwits()): a lie fools when Trickery rank >= Recon rank + 2. At 0 (the
+   switches as designed) a cha-10 front fooled every wis-10 foe, cha-14 Disguise I fooled wis-14 foes 0.66, and combat seeds 0-7 ran to 100
+   turns. 2 gives dim 0.99-1.00, wise 0.00-0.17 at cha 14-16 rank I (cha 14 rank II 0.17).
+2. Twist is measured from the margin's edge: (trick - margin) / (2 x recon rank), so the edge of fooling is half twisted, as the tie was.
+3.  (0) floors the wis mod only, not the rank: a recon penalty (Fog) still costs an average eye. The design said max(rank, 0).
+4. Hide: + concealment 0.333 x dex mod from rank III (data: Effect per_mod dexterity, min_rank 3). Dex 14-18 Hide III = 4; dex 10 stays 3.
+   Ranks I-II unchanged. Vanishing Act (cha) left alone: no sim covers it.
+5. Disguise Self, Conspire's ally share (card 2 call 4) and the rest unchanged: the margin did the work. Open: wise viewers are still
+   fooled by cha-16 Disguise II (0.77) and by any Disguise III (0.77-0.99); read as rank III's payoff, not "rarely". Lower Disguise
+   Self's per rank (0.67?) if the user wants wise eyes to win more.
+6. Personify's rank adds nothing to the Trickery rank (card 2 design: a front only makes lies() true): Personify I and III read the same
+   in the front sim. Question for the user.
+7. Conspire with no front or trickery no longer fools allies (lies() gate); stance_test.test_conspire gives the unit a front.
+8. trick_rank floors at 0, so a bare front fools any viewer of recon rank <= -2 (wis <= 7; was wis mod <= -3): lure_test.test_gullible.
+9. Finding (not changed): net -1 shows no hint, so nothing is inspected: Hide II holds better against wis 12 (masked 1.00) than wis 10 (0.70).
+10. A rank II illusion (Trickery rank 2.5) no longer fools a wis-12 viewer (illusion_test: the fooled one is wis 10).
+11. Aliases spy, surveyor, insight: no data used them (Skills, Items, Effects, Races, Terrain); mechanic.py has no remove, so out of
+    Effect.gd's enum and docs by hand, then  ok.
+
+## Tests re-based (behaviour change, not bugs)
+- Villagers are wis 12 (recon rank 1, now a level deeper into concealment): Test.average_eyes() (wis 10) where the subject is
+  concealment; Test.wise_checks(u, w) where a test cranks wisdom to win a check but reads as written (recon offset on evaluate, grass,
+  trap); sharp() adds recon 2 on evaluate/inquire (sees through the Siren's rank 6). Files: ai_tactics bio command coordinate evidence
+  hud marks path perception prep specialist stealth suspicion trap vanish watch.
+- Lies by rank and margin (liars given cha 12-14 or viewers recon): hud, perceive, persona, stance, lure, warlock, specialist, suspicion,
+  vanish, aquatic, illusion, stars, perception (siren_fools, tonefoolery, twist, ai_spares_beloved, deceived_by_rank).
+- Switch tests folded into the one rule: perception_test (recon_rank_table, trick_rank_table, deceived_by_rank, defeated_one_count).
+- Aliases: recall_test, judgement_test (recall [force]), persona_test (recon).
+- sweep_test: an effect with min_rank above the cast rank isn't expected on the target.
+- fogbank_test: a con-1 save retried up to 3 times (rng draws moved). lure_test.test_ramuts_ire: wis 8, up to 40 turns (cha 60 in the rank).
+- ai_tactics_test.test_approach_weighs_opportunist: its retreat leg has 1 tile of walk, not 2 (with wisdom in the net its 2-tile walk found
+  a far tile out of her reach; bisected to wis_in_net alone).
 ## Next
-- [ ] before/after tables, tune, remove switches, re-baseline, aliases
+- see report
 
 ## Progress (WIP)
 - Switches removed (Perception.gd, Battle.doubt(), PerceptionTuning now numbers: net_floor 0, deceive_margin 2); aliases spy/surveyor/insight
