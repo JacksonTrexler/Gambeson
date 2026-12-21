@@ -192,7 +192,7 @@ const TERMS := {
 	&"numbed": ["Numbed", &"condition", "Dulled senses: it lowers Information, so a numbed unit reads less of the world and makes out its own HP only roughly, rounded to coarser steps the more it is numbed."],
 	&"dex_dodge": ["Dex-dodge", &"check", "A blow that missed by no more than the dex part of the target's armor only missed because it is nimble, and nimble means moving: the target must Evade out of the way. If it does, the miss stands; if it is caught or cannot move at all, the dex part of its armor stops counting (Dex armor lost) and the near miss is a hit."],
 	&"rest_efficiency": ["Rest Efficiency", &"condition", "How well a resting turn restores: Energy, reserves and HP come back by 2 to the power of it, so +1 doubles and -1 halves. Wary and Hypervigilance lower it."],
-	&"short_memory": ["Short-term memory", &"condition", "What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier."],
+	&"short_memory": ["Short-term memory", &"condition", "What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus its Recall ??, Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier."],
 	&"long_memory": ["Long-term memory", &"condition", "What a rest has settled out of short-term memory: five times as many slots, kept when a unit forgets. A new look updates a remembered place or force rather than replacing it, and dread and pull read both tiers."],
 	&"locale": ["Locale", &"ground", "A set piece within a larger map, such as a shrine and its yard, that a unit remembers as one place however many of its tiles it saw. It carries tags for what kind of place it is."],
 	&"squad": ["Squad", &"target", "A combat group: a party, an allied faction's or a foe's. Off screen it is one entity moving as one; it breaks into its units when someone it is not friends with comes near or an information skill reaches it. Its member highest in charisma commands it and sets its plan; if the commander falls, is held or is crowd controlled, the next highest in charisma takes over, and with no one left each member takes its own turns."],
@@ -253,6 +253,8 @@ const TERMS := {
 	&"core": ["Core", &"target", "Part of how a unit works: it cannot be disabled, and no slot-based effect or skill touches it, wherever it sits on the bar."],
 	&"psychopathic": ["Psychopathic", &"condition", "A computed temperament (never set by hand): high charisma and low wisdom. Others read it as more trustworthy the duller they are and less the wiser they are, and it weighs its anti-social behaviours more."],
 	&"anxious": ["Anxious", &"condition", "A computed temperament (never set by hand): high wisdom and low charisma. It builds unease faster, and a bonded ally may give it slack."],
+	&"place": ["Place ??", &"condition", "Which memory a Recall rank adds to: tiles and locales (Surveyor)."],
+	&"force": ["Force ??", &"condition", "Which memory a Recall rank adds to: units and squads (Spy)."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
