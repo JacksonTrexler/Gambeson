@@ -119,3 +119,7 @@ wis 14: 0.00 / 0.00 / 0.00. Bards (cha 16, Disguise II + Personify II) vs 6 Cler
    noise of it, so not nudged.
 4. Vanishing Act III, cha 16, vs wis 12 (one row, not tuned): unseen holds 1.00 -> 0.00, masked 1.00 -> 0.20 (watched 0.89 -> 0.17
    masked). It has no knack: concealment 3 against recon rank 1. A cha knack like Hide's would mirror it: a question.
+5. Re-based: stars_test (the Princess's Personify III, Trickery rank 3.5: the starman takes recon 3). astral_test.test_envoy's seeded
+   battle ends sooner, so the suite counts fewer checks (15571 -> 15336; per-turn checks). origin/main had not moved: nothing to merge.
+   Suite 15336 checks, 0 failed (1439 tests); soak below.
+   Soak: 15512 checks, 0 failed (1439 tests, soak)
