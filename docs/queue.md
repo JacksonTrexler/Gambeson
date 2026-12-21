@@ -20,6 +20,7 @@ Held until part 2 arrives and F287–F289 are answered; then the host plans them
 - **w-mindpalace (F289, after w-replay):** the skill on the general Specialist tree and the Wizard class (`skill.py new --human`, so the name has no ` ??`), the undo key (Backspace), uses = min(rank, wis mod, int mod), the clock refund, wis checks a rung harder per undo.
 
 ## In flight (not here to launch)
+Wave 76 (2026-12-21): w76-dirty-cache (measure a dirty-set stat cache against the `_fx_key()` cache) and w76-consolidate (design review of recon, concealment, persona, trickery).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
@@ -110,7 +111,14 @@ Nothing queued: the wave 20 follow-ups are built (?327 to ?333); the open calls 
 Wave 22 follow-ups (need nothing from the user; one builder each, Sonnet high; Battle.gd, AI.gd, HUD.gd areas):
 
 
+## Wave 75 follow-ups (need nothing from the user)
+- Many-unit commands get a per-unit target tile (today units hold, support or retreat where they stand).
+- An int/Perception gate on which of an ally's skills a leader knows, shown in the muted list under Command.
+- A visual check of the basic-command band in the hotbar and of the stat-icon hover.
+- The hotbar scroll at 480x270 with six slots (w75-hud-space call 3).
+
 ## Needs the user (not queued)
+- Which factions despise which (`Faction.despises`, data only; it lowers Command rank): lore, the user's call.
 - Wave 37 (?570 to ?592; F195 to F204): **movement AP numbers and the pace stat (F195); the fight balance shift (F196); the AP bar (F197); the athlete numbers (F198); estimation numbers (F199); the confirm times and the AI path cap (F200); neutral numbers (F201); Blinthe's sprite (F202); the Mercenary and Alloyed Golem reading (F203); Dean and the new tags (F204)**; all built as guessed. Follow-up cards (need nothing from the user): AI path checks capped by wisdom and the stat (move guesses, Trailblazer feeding them); Glossary terms for Con AP and dex AP and Guide text for the AP bar and movement AP; Con AP refresh and rest rules; AI planning around Con AP; a soak run on the movement AP shift; Modest, Insolent, Arrogant and Bleeding heart units placed in a battle.
 - Wave 38 (?593 to ?624; F205 to F211): **tuning leftovers and earned Loyal (F205); Sprite FX (F206); the illusion spells (F207); Anticipation (F208); Illusion Damage (F209); Anxiety (F210); suggestions (F211)**; all built as guessed.
 - Wave 39 (?625 to ?643; F212 to F216): **stats and the meta sim (F212); Bedlam's leaders (F213); social weights (F214); Arena (F215); meta advice (F216)**; all built as guessed.
