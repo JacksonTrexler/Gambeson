@@ -5,9 +5,10 @@
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
-stat = "spy"
+stat = "recall"
 amount = 1.0
 per_rank = true
+tags = Array[StringName]([&"force"])
 
 [resource]
 script = ExtResource("1_skill")

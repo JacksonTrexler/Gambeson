@@ -2833,10 +2833,11 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 		return false  # the dead take their own at their word: no check against its persona (Grave Aura)
 	var lie := roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
 	lie += t.clout(o.faction)  # standing with o's side: its word carries
-	var close := Command.tiles(o.cell, t.cell) <= o.mod(&"wisdom") - lie
+	var inquiry := Perception.inquiry(t)
+	var close := Command.tiles(o.cell, t.cell) <= Perception.recon_rank(o, inquiry) - lie
 	if edge >= 0 and ProjectionSpell.of(self, t) != null:
 		edge = maxi(edge, IllusionTuning.current().vibe_edge)  # a projection and its caster give it away to a keen eye: a vibe
-	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = [&"inquire"] + t.tags, their_tags = []})
+	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = inquiry, their_tags = []})
 	if vs.won:
 		if lie > 0 and o.faction != t.faction:
 			Memories.learn(o, t)  # a trick seen through: a lesson, kept once it rests
@@ -2930,7 +2931,7 @@ func _wary_check(u: Unit) -> void:
 		return
 	Unit.begin_read()
 	var hyper := u.stat(&"hypervigilance") > 0.0
-	var keen := hyper or u.stat(&"wisdom") >= Difficulty.stat_at(WARY_WIS) or u.check_bonus(&"wisdom", &"offensive", WARY_TAGS) > 0
+	var keen := hyper or Perception.recon_rank(u, WARY_TAGS) >= floori((Difficulty.stat_at(WARY_WIS) - 10) / 2.0) or u.check_bonus(&"wisdom", &"offensive", WARY_TAGS) > 0
 	var low := -1
 	var reach := perception_range(u)
 	if keen:
@@ -3004,10 +3005,10 @@ func _plain(o: Unit, t: Unit) -> int:
 	var seen := in_range(o, t)
 	if seen == 0:
 		return -1 if not _seers.is_empty() and pinged(o.faction).get(t) == t.cell else 0
-	var recon: float = o.stat(&"recon", Perception.sizing(t)) + (studied[o.faction].get(t, 0) if o.faction in studied else 0) + (noticed[o].get(t, 0) if o in noticed else 0)  # as _read() takes it
+	var recon: float = Perception.net_recon(o, Perception.sizing(t)) + (studied[o.faction].get(t, 0) if o.faction in studied else 0) + (noticed[o].get(t, 0) if o in noticed else 0)  # as _read() takes it
 	if recon < (0.0 if seen == 2 else -2.0):
 		return -1
-	if seen == 1 and (o.assumed.has(t) or (o.mod(&"wisdom") <= -3 and Perception.fronts(t)) or t.stat(&"trickery", _SHADE, o) > 0 or t.stat(&"trickery", [] as Array[StringName], o) > 0 or t.clout(o.faction) > 0):
+	if seen == 1 and (o.assumed.has(t) or (Perception.recon_rank(o) <= -3 and Perception.fronts(t)) or t.stat(&"trickery", _SHADE, o) > 0 or t.stat(&"trickery", [] as Array[StringName], o) > 0 or t.clout(o.faction) > 0):
 		return -1  # a lie or a guess the real read would take into account (Perception.unit())
 	return seen
 
@@ -3097,15 +3098,18 @@ func _inspect_first(o: Unit, near: Array[Vector2i]) -> void:
 			return
 
 
+const SURVEY_TAGS: Array[StringName] = [&"survey"]  # what its looking around asks its recon rank with
+
+
 # As its side's turn ends, o looks around (asleep, it doesn't): the nearest suspicious things within its
-# wis mod in tiles, one of them - more often than not. With wis mod 0 or less it looks only at what's
+# recon rank (wis mod + recon + insight) in tiles, one of them - more often than not. With wis mod 0 or less it looks only at what's
 # beside it, once every (1 - wis mod) turns: at 0, every turn; at -1, every other. Each turn in a row
 # it has rested widens its look by a tile, takes in one thing more and adds +1 to its checks, up to
 # its wis. Moving last with Eyes Forward, it looks ahead instead (_look_ahead()).
 func _watch(o: Unit) -> void:
 	if _look_ahead(o):
 		return
-	var m := o.mod(&"wisdom")
+	var m := roundi(Perception.recon_rank(o, SURVEY_TAGS))
 	if m <= 0:
 		o.unwatched += 1
 		if o.unwatched < 1 - m:
@@ -3119,7 +3123,7 @@ func _watch(o: Unit) -> void:
 # of them, at +rested. Its turn's end (_watch()).
 func survey(o: Unit, center: Vector2i, rested: int) -> int:
 	var r := mini(rested, roundi(o.stat(&"wisdom")))
-	var reach := maxi(o.mod(&"wisdom"), 1) + r
+	var reach := maxi(roundi(Perception.recon_rank(o, SURVEY_TAGS)), 1) + r
 	var near := suspicious(o, {}, center, reach)
 	near.sort_custom(func(x: Vector2i, y: Vector2i): return Command.tiles(center, x) < Command.tiles(center, y))
 	var n := 0
@@ -3169,7 +3173,7 @@ func search(o: Unit, cells: Array, center: Variant = null, bonus := 0) -> int:
 	return found
 
 
-# Eyes Forward: a unit ending its turn on a move looks ahead the way it went - rank + wis mod tiles on,
+# Eyes Forward: a unit ending its turn on a move looks ahead the way it went - rank + recon rank tiles on,
 # rank to either side - inspecting every tile there, in place of looking around. False if it didn't.
 func _look_ahead(o: Unit) -> bool:
 	var rank := roundi(o.stat(&"eyes_forward"))
@@ -3178,7 +3182,7 @@ func _look_ahead(o: Unit) -> bool:
 	o.striding = false
 	if rank <= 0 or not strode or dir == Vector2.ZERO:
 		return false
-	var ahead := rank + o.mod(&"wisdom")
+	var ahead := rank + Perception.recon_rank(o, SURVEY_TAGS)
 	var strip: Array[Vector2i] = []
 	var r := ceili(ahead + rank + 1.0)
 	for c in _box(o.cell, r):
@@ -3458,7 +3462,7 @@ static func guise(caster: Unit, skill: Skill, target: Unit, ri: int, cover := fa
 
 # Whether o is near enough to u to look at what `skill` did to it at advantage: within (wis mod - rank) tiles.
 static func is_close(o: Unit, u: Unit, skill: Skill) -> bool:
-	return Command.tiles(o.cell, u.cell) <= o.mod(&"wisdom") - u.rank(skill)
+	return Command.tiles(o.cell, u.cell) <= Perception.recon_rank(o, Perception.inquiry(u)) - u.rank(skill)
 
 
 # The chance (0-1) at least one of `eyes` sees through `skill` as caster uses it on target (investigate()):
@@ -6205,11 +6209,11 @@ func fog_at(c: Vector2i) -> int:
 	return rank
 
 
-# How far o perceives others in tiles: its wisdom total over 1 + the fog rank where it stands; -1 where sight isn't limited.
+# How far o perceives others in tiles: its wisdom total (+2 for each recon rank past its wis mod) over 1 + the fog rank where it stands; -1 where sight isn't limited.
 func perception_range(o: Unit) -> float:
 	if not sight:
 		return -1.0
-	return o.stat(&"wisdom") / (1.0 + fog_at(o.cell))
+	return (o.stat(&"wisdom") + 2.0 * maxf(Perception.recon_rank(o) - o.mod(&"wisdom"), 0.0)) / (1.0 + fog_at(o.cell))  # each rank past wisdom's adds two tiles, as two score points would (a recon penalty takes none away: a range under 0 would read as no limit)
 
 
 # How far t is within o's side's sight, shared across the side: 2 within half some one of its range

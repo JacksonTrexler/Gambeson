@@ -92,7 +92,7 @@ static func struck(b: Battle, c: Vector2i, by: Unit) -> void:
 # As o's side's turn starts: the nearest illusion within glance_reach it hasn't looked at yet, one look (Battle._look_harder()).
 static func glance(b: Battle, o: Unit) -> void:
 	var near: Array[Vector2i] = []
-	var reach := IllusionTuning.current().glance_reach + maxi(o.mod(&"wisdom"), 0)
+	var reach := IllusionTuning.current().glance_reach + maxi(roundi(Perception.recon_rank(o, [&"survey"])), 0)
 	for c: Vector2i in b.layers.keys():
 		if c not in o.noticed and Command.tiles(o.cell, c) <= reach and not mirages(b, c).is_empty():
 			near.append(c)

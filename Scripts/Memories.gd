@@ -107,12 +107,12 @@ static func special(t: Terrain) -> bool:
 # How many places and how many forces u keeps: its mods (never below none) + its Surveyor / Spy rank.
 static func place_slots(u: Unit) -> int:
 	var t := tuning()
-	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"intelligence")) * t.place_mod_weight)) + roundi(u.stat(&"surveyor") * t.rank_slots) + t.place_floor
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"intelligence")) * t.place_mod_weight)) + roundi(recall_of(u, PLACE) * t.rank_slots) + t.place_floor
 
 
 static func force_slots(u: Unit) -> int:
 	var t := tuning()
-	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"charisma")) * t.force_mod_weight)) + roundi(u.stat(&"spy") * t.rank_slots) + t.force_floor
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"charisma")) * t.force_mod_weight)) + roundi(recall_of(u, FORCE) * t.rank_slots) + t.force_floor
 
 
 # The long-term tier: long_factor times the short-term slots (so the Surveyor and Spy ranks raise it too), at least long_floor.
@@ -125,7 +125,13 @@ static func long_force_slots(u: Unit) -> int:
 
 
 static func detail(u: Unit, kind: StringName) -> int:
-	return roundi(u.stat(&"surveyor" if kind == PLACE else &"spy"))
+	return roundi(recall_of(u, kind))
+
+
+# u's Recall of one kind (place or force): the `recall` stat tagged by kind, plus the old per-kind stats (surveyor, spy), which
+# stay readable as aliases for a wave so old data still works.
+static func recall_of(u: Unit, kind: StringName) -> float:
+	return u.stat(&"recall", [kind] as Array[StringName]) + u.stat(&"surveyor" if kind == PLACE else &"spy")
 
 
 # What u recalls of one kind, newest last: the long-term, then the short-term (where a key is in both, the short one, which is fresher).

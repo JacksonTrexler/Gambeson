@@ -638,3 +638,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Kill and assist credit with an assist window (w46-stats-metrics)**. (?681)
 - [x] **Healing, damage, mitigation and survivability counters (w46-stats-metrics)**. (?682)
 - [x] **Scenario and difficulty win rates (w46-stats-metrics)**. (?683)
+- [x] **Wave 75 HUD space: dock left, one Auto (w75-hud-space)**. (?800)
+- [x] **Stat one-liners and computed temperaments psychopathic / anxious (w75-temperament)**. (?801)
+- [x] **Command rank, range and complexity, basic commands, Command and Marching Orders, Routine, Core, implied tags (w75-command-rank)**. (?802)

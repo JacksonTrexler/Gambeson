@@ -24,7 +24,7 @@ extends Resource
 # that (Meander; Unit.still()).
 # evaluates: tiles off it sees the rolls of allies using active skills, its own too (Self-evaluation;
 # Battle.evaluators()).
-# insight: a bonus to reading others; any makes its holder insightful (Unit.insightful()).
+# insight: deprecated for recon (Read the Room is recon +1); still a bonus to reading others; any makes its holder insightful (Unit.insightful()).
 # embellish: stats, highest first, that seem 20% higher to those it fools (Embellish;
 # Perception.embellish()).
 # brood: its stats seem 25% lower a point to those it fools; from 5, allies within (brood - 4) tiles
@@ -236,10 +236,7 @@ extends Resource
 # rest_efficiency: above 0 it recovers faster while resting, below 0 slower: Energy, reserves and
 # HP a resting turn scale by Vigil.tuning().rest_rung to the power of it (Unit.recover(); Hypervigilance
 # -1, Wary -1)
-# spy: ranks of Spy: slots (and detail) added to the units/squads it can remember
-# (Memories.force_slots(), Memories.detail())
-# surveyor: ranks of Surveyor: slots (and detail) added to the tiles/locales it can remember
-# (Memories.place_slots(), Memories.detail())
+# spy, surveyor: deprecated aliases of recall [force] / recall [place] (Memories.recall_of()), kept for a wave
 # cost_efficiency: rungs of Skill Cost Efficiency: below 0 a skill costs more AP and reserve, each
 # rung Pricing.TABLE rung of its price more, per rank (Surge; Pricing.ap_at(), cost_at())
 # exhaust: a use of a skill counts as this many uses toward its exhaustion, 1 or less: as one
@@ -291,6 +288,9 @@ extends Resource
 # which skills it lifts a rank; the first use of one spends that (Unit.spend_primed()), and its
 # rank is the gains of a patron reserve it still brings one more (Unit.gain()); ended by being
 # interrupted (Unit.unprime()).
+# recall: ranks of Recall, tagged place (Surveyor: tiles/locales) or force (Spy: units/squads):
+# slots (and detail) added to what it can remember (Memories.place_slots(), force_slots(),
+# detail()). Replaces spy and surveyor, which still read as aliases for a wave
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -301,7 +301,7 @@ extends Resource
 		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
 		"breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "spy", "surveyor", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
