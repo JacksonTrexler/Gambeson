@@ -1,6 +1,10 @@
 class_name Command
 extends RefCounted
 
+# Command rank (rank(), rank_of()) is the one number this all goes by (the user, 2026-12-21: "same vein as luck"): the commanding
+# mod, command_mod, passives' stand-ins, bond rungs, less a despised side's toll. Command range (reach_of(), reach_for()) and
+# complexity (complexity(): how fine an order; below 0 only the basic commands, Command.BASIC) derive from it. Where the text
+# below says "charisma mod" it means Command rank.
 # The player's hold over their side. The leader is the unit they made; on its side's turn it gives
 # orders to allies within reach() tiles of it: its charisma mod, at least 1. It can also gather a
 # party of up to party_size() allies (the same mod, at least 1), who hear its orders from
@@ -11,16 +15,17 @@ extends RefCounted
 # actions are its own. Allies without an order this turn act on their own when it ends.
 # Leadership learned or carried stands in for charisma: the strategy and tactics stats (Strategist,
 # Tactician; a Strategy Guide, a Tactician's Playbook) add to the two caps on top of that floor of 1,
-# and command_mod (Grand Design) to the charisma mod itself, here and nowhere else (cha_of()). For one
-# ally, a leader's passives may offer a mod to count instead of its charisma (cha_for(): Telepathy, Word
+# and command_mod (Grand Design) to the charisma mod itself, here and nowhere else (rank_of()). For one
+# ally, a leader's passives may offer a mod to count instead of its charisma (rank(): Telepathy, Word
 # to the Wise, through Behaviour.command_mod()); the best wins for that ally's reach, orders and slots.
 # What it commands by goes by who is commanded (stat_for()): a beast or a pet by wisdom, a summon by
 # intelligence, anyone else by charisma. A kept unit (a Pet: Unit.keeper) takes orders only from its
 # keeper; any other leader orders it through the keeper (via()), an order to each, by the keeper's mod.
 # A bond (Scripts/Bonds.gd) between whoever gives the order and u adds its rungs (Bonds.mod(), either way) to that mod for u
-# (cha_for()): seasoned partners rarely get in each other's way; a pair at odds works badly together.
+# (rank()): seasoned partners rarely get in each other's way; a pair at odds works badly together.
 
 const PARTY_REACH := 2.0
+const DESPISE := 1  # Command rank lost for each side of the two that despises the other (despised())
 
 var battle: Battle
 var leader: Unit
@@ -67,10 +72,19 @@ func party_reach() -> float:
 	return party_reach_of(leader)
 
 
-# A leader's charisma mod as it commands (u: whom; stat_for() may swap charisma for another), plus its
-# command_mod stat (Grand Design: +1 a rank). Everything here that goes by charisma goes by this.
-static func cha_of(l: Unit, u: Unit = null) -> int:
-	return l.mod(stat_for(u)) + roundi(l.stat(&"command_mod"))
+# Command rank (the user, 2026-12-21: "a calculated value same vein as luck: it's charisma mod + modifiers from skills and
+# relationships"), l's own part: its mod in the stat it commands u by (stat_for(): charisma unless u is a beast, pet or summon),
+# plus its command_mod stat (Grand Design: +1 a rank), less DESPISE for each side that despises the other (despised()).
+# rank() adds the parts only a Command knows: passives' stand-ins and bond rungs. Everything that went by charisma goes by these.
+static func rank_of(l: Unit, u: Unit = null) -> int:
+	return l.mod(stat_for(u)) + roundi(l.stat(&"command_mod")) - DESPISE * despised(l, u)
+
+
+# How many of the two despise the other (0-2): l's side despising u (Faction.despises names a tag u carries), and u's side l.
+static func despised(l: Unit, u: Unit) -> int:
+	if u == null or u == l:
+		return 0
+	return (1 if l.faction and l.faction.despises_unit(u) else 0) + (1 if u.faction and u.faction.despises_unit(l) else 0)
 
 
 # The stat a leader commands u by (the user, 2026-11-29): wisdom for a beast (the beast tag) or a kept
@@ -91,24 +105,21 @@ func via(u: Unit) -> Unit:
 	return u.keeper if u != null and is_instance_valid(u.keeper) and u.keeper != leader else null
 
 
-# A skilled leader: one tagged leader, or whose command charisma (cha_of()) reads high on the ladder (Difficulty.stat_at("high"):
-# 14, +2). What a follower's calm (AI._calm()) asks of its leader; the ranks above (slots, caps, reach) still go by cha_of().
+# A skilled leader: one tagged leader, or whose command charisma (rank_of()) reads high on the ladder (Difficulty.stat_at("high"):
+# 14, +2). What a follower's calm (AI._calm()) asks of its leader; the ranks above (slots, caps, reach) still go by rank_of().
 static func skilled(l: Unit) -> bool:
-	return l.has_tag(&"leader") or cha_of(l) >= floori((Difficulty.stat_at(&"high") - 10) / 2.0)
+	return l.has_tag(&"leader") or rank_of(l) >= floori((Difficulty.stat_at(&"high") - 10) / 2.0)
 
 
-func cha() -> int:
-	return cha_of(leader)
-
-
-# The mod the leader commands u by: its own (cha()), or the best any of its passives offer in its place
-# for u (Behaviour.command_mod()), plus command_mod (Grand Design) on that too, plus the bond with u (bond()). No u: cha().
-func cha_for(u: Unit = null) -> int:
+# Command rank for u (the one source of truth: slots, caps, Command range and complexity read it): rank_of() with the leader's
+# mod, or the best any of its passives offer in its place for u (Behaviour.command_mod()), plus the bond with u (bond()); through
+# a keeper, the keeper's. No u: the leader's own. Cached only as far as Unit.stat() reads are (wave 76 weighs a dirty-set cache).
+func rank(u: Unit = null) -> int:
 	if u == null or u == leader:
-		return cha()
+		return rank_of(leader)
 	if via(u):
-		return cha_of(via(u), u) + bond(via(u), u)  # its keeper gives the order
-	return cha_of(leader, u) + maxi(stand_in(u) - leader.mod(stat_for(u)), 0) + bond(leader, u)
+		return rank_of(via(u), u) + bond(via(u), u)  # its keeper gives the order
+	return rank_of(leader, u) + maxi(stand_in(u) - leader.mod(stat_for(u)), 0) + bond(leader, u)
 
 
 # Whole rungs of the bond between l and u (Bonds.mod()): + seasoned partners, - a pair at odds.
@@ -124,10 +135,10 @@ func stand_in(u: Unit) -> int:
 	return best
 
 
-# How far a leader's orders carry (to u: by the stat it commands u by): its cha mod + its command stat
-# (a Quartz Ring: no limit), at least 1.
+# Command range: how far a leader's orders carry (to u: by the stat it commands u by), derived from Command rank (rank_of())
+# plus its command stat (what only adds range: a Quartz Ring, no limit), at least 1. reach_for() is the same with rank().
 static func reach_of(l: Unit, u: Unit = null) -> int:
-	return maxi(cha_of(l, u) + roundi(l.stat(&"command")), 1)
+	return maxi(rank_of(l, u) + roundi(l.stat(&"command")), 1)
 
 
 # ...and to its party: PARTY_REACH times as far (Synergy's reach too: Battle.synergized()).
@@ -136,19 +147,19 @@ static func party_reach_of(l: Unit, u: Unit = null) -> float:
 
 
 func party_size() -> int:
-	return maxi(maxi(cha() + roundi(leader.stat(&"party")), 1), brought)
+	return maxi(maxi(rank() + roundi(leader.stat(&"party")), 1), brought)
 
 
 # How many allies the leader may give orders to in a turn: its cha mod, at least 1, and its strategy
 # stat on top of that (Strategist, a Strategy Guide: a rank each) - never fewer than 1.
 func ally_cap() -> int:
-	return maxi(maxi(cha(), 1) + ally_bonus(), 1)
+	return maxi(maxi(rank(), 1) + ally_bonus(), 1)
 
 
 # How many orders it may give each of them in a turn: its cha mod, at least 1, and its tactics stat
 # on top of that (Tactician, a Tactician's Playbook: a rank each) - never fewer than 1.
 func order_cap(u: Unit = null) -> int:
-	return maxi(maxi(cha_for(u), 1) + order_bonus(), 1)
+	return maxi(maxi(rank(u), 1) + order_bonus(), 1)
 
 
 # What its skills and items add to the two caps.
@@ -168,14 +179,14 @@ func basis(bonus := 0, u: Unit = null) -> String:
 	var by := via(who) if who else null
 	by = by if by else leader
 	var st := stat_for(who)
-	var base := cha_of(by, who)
+	var base := rank_of(by, who)
 	var text := "%s %+d" % [st, base]
 	if base != by.mod(st):
 		text += " as it commands"
 	if by != leader:
 		text += " (%s's)" % by.name
-	if cha_for(who) != base:
-		text += ", %+d for this ally" % cha_for(who)
+	if rank(who) != base:
+		text += ", %+d for this ally" % rank(who)
 	if bonus != 0:
 		text += ", %+d from skills and items" % bonus
 	return text
@@ -193,7 +204,7 @@ func under_caps(u: Unit) -> bool:
 	return within_caps(u) or u.stat(&"drone") > 0.0
 
 
-# The caps alone, no permit. The order cap goes by the mod the leader commands u by (cha_for()).
+# The caps alone, no permit. The order cap goes by the mod the leader commands u by (rank()).
 func within_caps(u: Unit) -> bool:
 	return u == leader or (ordered.get(u, 0) < order_cap(u) and (u in ordered or commanded() < ally_cap()))
 
@@ -206,9 +217,21 @@ func tapped(u: Unit) -> bool:
 	return u.tapped() or not under_caps(u) or u in locked
 
 
-# How many hotbar slots, from the first, a commanded ally (u, when known: cha_for()) will use.
+# Command complexity: how fine an order the leader can give u - its Command rank plus half its intelligence mod (toward 0:
+# a sharp mind breaks orders down further). Below 0 it can't say where to move or what to use: only the basic commands
+# (fine(), basic()); from 0, a move; each point above, a hotbar slot (slots()).
+func complexity(u: Unit = null) -> int:
+	return rank(u) + leader.mod(&"intelligence") / 2
+
+
+# Whether the leader can give u fine-grained orders (a move, a skill): its complexity is 0 or more.
+func fine(u: Unit) -> bool:
+	return u == leader or complexity(u) >= 0
+
+
+# How many hotbar slots, from the first, a commanded ally (u, when known) will use: its complexity, at least 0.
 func slots(u: Unit = null) -> int:
-	return maxi(cha_for(u), 0)
+	return maxi(complexity(u), 0)
 
 
 # Whether u may be told to use hotbar slot i: the leader uses all of its own. Past the bar (the HUD's band: skills that take
@@ -254,10 +277,10 @@ static func hears(l: Unit, u: Unit, reach := 0) -> bool:
 	return d <= (party_reach_of(l, u) if u.follows == l else float(reach_of(l, u))) or d <= reach
 
 
-# How far the leader's orders carry to u by the mod it commands u by (cha_for()): a stand-in mod
+# How far the leader's orders carry to u by the mod it commands u by (rank()): a stand-in mod
 # (Telepathy, Word to the Wise) can reach further than its charisma. Its command stat adds on.
 func reach_for(u: Unit) -> int:
-	return maxi(cha_for(u) + roundi(leader.stat(&"command")), 1)
+	return maxi(rank(u) + roundi(leader.stat(&"command")), 1)
 
 
 # Takes an order right now: alive and not tapped (tapped()), from a leader that isn't stopped (helpless: it gives no orders) or Disturbed, not one that acts on its own (uncontrolled, Disturbed), on the leader's side on its turn, in range,

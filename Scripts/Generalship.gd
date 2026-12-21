@@ -16,7 +16,7 @@ extends RefCounted
 # How well u would lead: its level, command charisma, strategy and tactics stats, and the leadership tags it carries.
 static func suitability(u: Unit) -> float:
 	var t := StrategyTuning.current()
-	var out := t.level_weight * float(u.level) + t.charisma_weight * float(Command.cha_of(u)) + t.leadership_weight * (u.stat(&"strategy") + u.stat(&"tactics"))
+	var out := t.level_weight * float(u.level) + t.charisma_weight * float(Command.rank_of(u)) + t.leadership_weight * (u.stat(&"strategy") + u.stat(&"tactics"))
 	for tag in t.tag_weights:
 		if u.has_tag(tag):
 			out += t.tag_weights[tag]

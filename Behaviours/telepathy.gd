@@ -1,7 +1,7 @@
 extends Behaviour
 
 # Telepathy: for one ally a turn within rank tiles, its holder commands by its rank in place of its
-# charisma mod - reach, orders and hotbar slots all go by it (Command.cha_for()). Until it carries an
+# charisma mod - reach, orders and hotbar slots all go by it (Command.rank()). Until it carries an
 # order, any ally within rank tiles may be the one; the first it carries an order to (its rank beating
 # the holder's charisma) is bound to it for the rest of the turn (Command.linked; new_turn() frees it).
 

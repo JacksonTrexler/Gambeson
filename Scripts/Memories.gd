@@ -234,14 +234,14 @@ static func leaders(b: Battle, side: Faction) -> Array[Unit]:
 
 
 # Leaders' reach (w35): after commanding, a leader hears of the forces beyond its own sight from the allies near it: only from allies
-# within its charisma mod in tiles (as it commands them: Command.cha_of()), only of forces within its charisma total in tiles. What an
+# within its charisma mod in tiles (as it commands them: Command.rank_of()), only of forces within its charisma total in tiles. What an
 # ally recalls (either tier) of a force that far from the leader and past its perception range is kept among the leader's recalls as
 # the ally told it (its own slots trim them). Returns how many forces were told. Nothing where sight isn't limited: it sees all.
 static func reach(b: Battle, leader: Unit) -> int:
 	var sight := b.perception_range(leader)
 	if sight < 0.0 or not leader.is_alive() or leader.forgotten():
 		return 0
-	var near := maxi(Command.cha_of(leader), 0)
+	var near := maxi(Command.rank_of(leader), 0)
 	var far := roundi(leader.stat(&"charisma"))
 	var told := 0
 	for a: Unit in b.members(leader.faction):

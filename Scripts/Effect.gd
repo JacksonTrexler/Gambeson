@@ -114,7 +114,7 @@ extends Resource
 # on top of what its charisma allows (Strategist, a Strategy Guide / Tactician, a Tactician's Playbook;
 # Command.ally_cap(), Command.order_cap()).
 # command_mod: added to its cha mod wherever Command reads it - reach, party size, slots, both caps -
-# and nowhere else (Grand Design; Command.cha_of()).
+# and nowhere else (Grand Design; Command.rank_of()).
 # stamina: the holder's exhaustion counts are divided by 1 + this (Stamina: 1 a rank;
 # Exhaustion.of())
 # jammed: above 0, it has lost its reactions: it can't dodge (Battle.evade()), guard

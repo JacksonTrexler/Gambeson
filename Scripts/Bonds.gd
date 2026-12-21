@@ -12,7 +12,7 @@ extends RefCounted
 #   save       brought back from down or dead (Battle.brought_back): SAVE
 # Within the reach of a skilled leader (Command.skilled) of their side, gains go FOMENT times as fast; skilled leaders start bonded
 # LEAD with those that follow them, and a unit sworn to a side (bearing its tag: Alabaster lancin, Icor nemes) SWORN with each unit
-# of that side or bearing that tag (start()). What uses it: Command.cha_for() adds mod() with the leader (or keeper), Assault's step
+# of that side or bearing that tag (start()). What uses it: Command.rank() adds mod() with the leader (or keeper), Assault's step
 # aside (AI._make_way) adds it to the check. Seen only as a line on the unit card, by a viewer that passes an easy wis check (seen()).
 # A pair of roster units keeps its bond in Game.bonds between battles and in the save. dampen() is the hook for a temporary change
 # (Grievance): it counts in of() for its rounds, then lapses, the bond itself untouched.

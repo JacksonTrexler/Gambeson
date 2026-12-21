@@ -665,7 +665,7 @@ func affinity(_holder: Unit, _rank: int, _s: Skill, _t: SkillTab, a: int) -> int
 	return a
 
 
-# What the holder, leading c, may count instead of its charisma mod when it orders u (Command.cha_for();
+# What the holder, leading c, may count instead of its charisma mod when it orders u (Command.rank();
 # Telepathy: its rank, for one ally a turn; Word to the Wise: its wis mod). The best answer of all its
 # passives, or its charisma, wins. NO_MOD: nothing to offer.
 const NO_MOD := -99
