@@ -125,3 +125,7 @@
 **Planar ??** (condition)  Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns.
 
 **Pack** (condition)  Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together.
+
+**Psychopathic** (condition)  A computed temperament (never set by hand): high charisma and low wisdom. Others read it as more trustworthy the duller they are and less the wiser they are, and it weighs its anti-social behaviours more.
+
+**Anxious** (condition)  A computed temperament (never set by hand): high wisdom and low charisma. It builds unease faster, and a bonded ally may give it slack.

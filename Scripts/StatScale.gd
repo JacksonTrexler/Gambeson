@@ -19,6 +19,13 @@ const NONE := &"dismal"  # the bottom: a score under every floor but its own
 # The six core stats in hexagon order: the physical three on top (str upper left, dex the top point, con upper right), the mental three
 # below (int lower right, wis the bottom, cha lower left). Judgement and StatHexagon share it, and the shorts the HUD prints.
 const RING: Array[StringName] = [&"strength", &"dexterity", &"constitution", &"intelligence", &"wisdom", &"charisma"]
+# What each stat is for, in the user's words (2026-12-21, word for word bar one typo): the tooltip on its icon (StatHexagon) and the Guide's Character page say these.
+const MEANING := {&"intelligence": "intelligence is important to deeper academics and strategy",
+		&"wisdom": "wisdom is important to perception and general wherewithal, streetsmarts etc",
+		&"strength": "strength is important for physical skills and checks, lifting heavy loads and moving heavy objects",
+		&"dexterity": "dexterity is important for evasion, accuracy, how fast and well a unit can do things with their hands",
+		&"constitution": "constitution is important for how much strain a unit can handle, whether that's when attacked or when introducing foreign substances to the body",
+		&"charisma": "charisma determines force of personality and people skills"}
 const SHORT := {&"strength": "STR", &"dexterity": "DEX", &"constitution": "CON", &"intelligence": "INT", &"wisdom": "WIS", &"charisma": "CHA"}
 
 

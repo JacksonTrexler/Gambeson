@@ -239,6 +239,8 @@ const COLOR := {
 	&"planar": Color("#8a6fd8"),
 	&"pack": Color("#8a7a5a"),
 	&"trained": Color("#c8d4e8"),
+	&"psychopathic": Color("#b04a6a"),
+	&"anxious": Color("#6a8fb0"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

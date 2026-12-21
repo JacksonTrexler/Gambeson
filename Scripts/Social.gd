@@ -29,6 +29,8 @@ static func factor(u: Unit, temper: StringName) -> float:
 		f *= clampf(1.0 + t.pro_per_mod * eq(u), t.least, t.most)
 	if tagged(temper, &"anti_social"):
 		f *= clampf(1.0 - t.anti_per_mod * eq(u), t.least, t.most)
+		if u.has_tag(&"psychopathic"):
+			f *= TemperamentTuning.current().anti_social_x  # (Temperament)
 	return f
 
 

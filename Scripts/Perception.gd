@@ -578,6 +578,9 @@ static func trickery(t: Unit, r: Read, viewer: Unit = null, b: Battle = null, do
 		plain += (t.conspiring() - 1) * b.units.values().filter(func(a: Unit): return conspires_with(a, t)).size()
 	if viewer and not Faction.friends(viewer.faction, t.faction):
 		plain += t.clout(viewer.faction)  # standing with the viewer's side lends its lies weight
+	if viewer and t.has_tag(&"psychopathic"):  # a charming liar reads as trustworthy to the dim, less to the wise (Temperament)
+		var tt := TemperamentTuning.current()
+		plain += clampf(-viewer.mod(&"wisdom") * tt.trust_per_wis_mod, -tt.trust_cap, tt.trust_cap)
 	var defeated := t.stat(&"ire") + (viewer.suspects(t) if viewer and doubt else 0)
 	if b and t.illusion:
 		defeated += t.illusion.dissonance(b, t) * IllusionTuning.current().dissonance_ease  # it does what its kind couldn't (Illusion.dissonance())

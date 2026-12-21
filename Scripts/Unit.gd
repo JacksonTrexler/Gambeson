@@ -3397,6 +3397,8 @@ func has_tag(t: StringName) -> bool:
 	for x: Slot in slots:
 		if x.rank > 0 and (t in x.skill.tags or (modded and t in mods(x.skill).tags)) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			return true  # (the tag asked before the bar: equipped() costs more than most slots are worth)
+	if t in Temperament.NAMES and Temperament.has(self, t):
+		return true  # a computed temperament (Temperament): its scores make it, nothing sets it
 	return form != &"" and t in Battle.FORMS[form][2]
 
 
