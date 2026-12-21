@@ -6213,7 +6213,7 @@ func fog_at(c: Vector2i) -> int:
 func perception_range(o: Unit) -> float:
 	if not sight:
 		return -1.0
-	return (o.stat(&"wisdom") + 2.0 * (Perception.recon_rank(o) - o.mod(&"wisdom"))) / (1.0 + fog_at(o.cell))  # each rank past wisdom's adds two tiles, as two score points would
+	return (o.stat(&"wisdom") + 2.0 * maxf(Perception.recon_rank(o) - o.mod(&"wisdom"), 0.0)) / (1.0 + fog_at(o.cell))  # each rank past wisdom's adds two tiles, as two score points would (a recon penalty takes none away: a range under 0 would read as no limit)
 
 
 # How far t is within o's side's sight, shared across the side: 2 within half some one of its range
