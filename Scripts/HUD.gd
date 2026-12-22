@@ -89,6 +89,7 @@ var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing 
 		return _skill_in(u, slot) if u and hand(u) else null
 var suggest_glow := true  # Settings: show what the selected unit would prefer to do (the glow); SuggestionTuning.enabled is the designer's master switch
 var suggestion: Suggestion  # what the selected unit would prefer to do (_suggest(); drawn as a pulsing glow: Overlay._draw_suggestion())
+var _tapped := -1  # the slot the player last pressed or clicked (-1: none since this unit was selected): its next press is a quick cast (quick_cast())
 var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
 var _pending: Dictionary = {}  # a left click waiting out TARGET_HOLD: {cell, force, inspect, alt, wait} (press())
@@ -707,6 +708,7 @@ func _set_selected(u: Unit) -> void:
 		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
+	_tapped = -1
 	aim = false
 	prep_aim = false
 	_note = ""
@@ -815,6 +817,8 @@ func use_slot(i: int) -> void:
 	if i < 0 or not s:
 		return
 	var again := i == slot
+	var twice := again and i == _tapped  # (a second tap of the player's own: the slot a unit starts on isn't one)
+	_tapped = i
 	if s.passive and not s.toggle and not s.hybrid:
 		_say("%s works while it's equipped: nothing to use" % s.name)
 	elif not _orders(u):
@@ -862,7 +866,9 @@ func use_slot(i: int) -> void:
 		if not u.can_afford(s):
 			_refuse(u, _short(u, s))
 		elif self_skill(u, s) and again:
-			_run(intent(u.cell))  # the second press: used
+			_quick_run(u, s, intent(u.cell))  # the second press: used
+		elif twice and (aim or not s.on_tile()) and not s.passive:
+			quick_cast()  # the second press: at the unit's own guess (Suggestion.aim_for())
 		elif s.on_tile() and not (again and aim) and not battle.choices_of(u, s).is_empty():
 			_pick_choice(u, s)
 		elif s.on_tile():
@@ -871,6 +877,42 @@ func use_slot(i: int) -> void:
 			aim = true  # a skill that takes picks: clicks on foes choose them, until its key again
 		_replan()
 		_mark()
+
+
+# The selected skill used at the target its unit would pick itself (Suggestion.aim_for(): the planner's weighing of that skill, as it reads the
+# field), for the second press of its slot, a tap again, or a pad's confirm on the unit (quick_here()). Used where it stands, with
+# the lighter universal exhaustion of a quick cast (Exhaustion.QUICK); no target worth it: a short refusal, nothing spent.
+func quick_cast() -> void:
+	var u := selected
+	var s := armed
+	if not u or not s or not hand(u) or not _slot_usable(u, slot) or self_skill(u, s):
+		return
+	var at: Variant = Suggestion.aim_for(battle, u, s, command)
+	if at == null:
+		_refuse(u, "No target for %s" % s.name)
+		return
+	aim = s.on_tile()
+	var it := intent(at if at is Vector2i else (at as Unit).cell)
+	if it.kind != &"use" or not it.ready:
+		aim = false
+		var why: String = it.get("why", "") if it.kind == &"use" else ""
+		_refuse(u, why if why != "" else "No target for %s" % s.name)
+		return
+	_quick_run(u, s, it)
+
+
+# Whether a pad's confirm on tile c is a quick cast: the cursor on the selected unit, a skill the player picked (not the slot it started on) that it doesn't use on itself.
+func quick_here(c: Vector2i) -> bool:
+	var u := selected
+	var s := armed
+	return u != null and s != null and slot == _tapped and c == u.cell and hand(u) and _orders(u) and not s.passive and not self_skill(u, s) and not picking() and _slot_usable(u, slot)
+
+
+# Runs an intent for s as a quick cast: its unit's exhaustion takes it so for the length of the cast (Exhaustion.quick).
+func _quick_run(u: Unit, s: Skill, it: Dictionary) -> void:
+	u.exhaustion.quick = s
+	_run(it)
+	u.exhaustion.quick = null
 
 
 # The skill index i picks on u: its hotbar slot i, or past the hotbar the band's entry (band()) i - hotbar.size(); null for an

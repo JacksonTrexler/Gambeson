@@ -1948,14 +1948,15 @@ static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_onl
 # it makes out within its reach (Battle.area_reach()), it is worth what score() makes of it on each foe in its footprint (Skill.footprint())
 # less AiTuning.friendly_fire of that on each ally in it, itself too where its footprint or its behaviours' foresee() take it in, x AiTuning.area_odds (an aim's check,
 # a dodge: a guess), less its wear as _pick() takes it. No search past those tiles (F289: 20/80; w79-ai-unused).
-static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float) -> bool:
+# `only`: weigh that skill alone; `probe` (an Array): cast nothing, fill it with [skill, tile] and say whether there was one.
+static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float, only: Skill = null, probe: Variant = null) -> bool:
 	var tune := AiTuning.current()
 	var best: Skill = null
 	var at := Vector2i.ZERO
 	var best_v := maxf(least, 0.0)
 	var hit: Array[Unit] = []
 	for s: Skill in u.actives:
-		if not s.hostile or not s.on_tile() or not s.behaviours.any(func(x: Behaviour): return x and x.tile_target() == &"area") or not u.can_afford(s):
+		if (only != null and s != only) or not s.hostile or not s.on_tile() or not s.behaviours.any(func(x: Behaviour): return x and x.tile_target() == &"area") or not u.can_afford(s):
 			continue
 		var reach := b.area_reach(u, s)
 		for t: Unit in reads:
@@ -1985,7 +1986,12 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 				at = r.cell
 				best_v = v
 				hit = in_it
-	if best == null or not b.cast_at(u, best, at):
+	if best == null:
+		return false
+	if probe is Array:  # only weighing (Suggestion.aim_for(): a quick cast): the skill and the tile it would pick, nothing cast
+		probe.assign([best, at])
+		return true
+	if not b.cast_at(u, best, at):
 		return false
 	log.append("%s casts %s at %s" % [u.name, best.name, at])
 	for o in hit:

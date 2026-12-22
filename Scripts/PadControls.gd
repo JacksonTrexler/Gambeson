@@ -74,6 +74,8 @@ func confirm() -> void:
 		return
 	if cell == HUD.NOWHERE:
 		show_cursor()
+	elif hud.quick_here(cell):
+		hud.quick_cast()  # confirm on your own unit with a skill selected: used at the unit's own guess
 	else:
 		hud.click(cell)
 
