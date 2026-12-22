@@ -118,3 +118,45 @@ func test_dice_per_rank() -> void:
 			b.cast(v(1), s, t)
 			most = maxi(most, 200 - t.hp)
 		ok(most > flat, "%s: a hit lands more than the unscaled dice allow (%d > %d)" % [id, most, flat])
+
+
+# Intricacy's bonus (attacker's, `adds`) and Long Night's cut (target's, `spared`) are in the plan's Blow, so the forecast moves by
+# exactly what a plain hit then lands differently: same seed, with and without each passive (docs/plans/w81-previews.md).
+func test_passives_in_forecast() -> void:
+	var spike := _sk("spike")
+	for who in [&"intricacy", &"long_night"]:
+		var t := _ready_for(spike)
+		v(1).set(spike.stat(), 30)
+		t.set(&"dexterity", 1)
+		var holder: Unit = v(1) if who == &"intricacy" else t
+		var base := _settled(spike, t, 3)
+		holder.learned.append(slot(_sk(String(who)), 2))
+		holder.sync_bar()
+		holder.refresh()
+		t.afflict(effect("luck", -1.0), 9)
+		t.afflict(effect("fret", 1.0), 9)  # two conditions on it: Intricacy +2
+		b.turns_begun = 0
+		while b.round_now() < 5 and b.turns_begun < 100:
+			b.turns_begun += 1  # round 5: Long Night -2
+		var withp := _settled(spike, t, 3)
+		var plain_d: int = withp.hi - base.hi
+		ok(plain_d == (2 if who == &"intricacy" else -2), "%s: the forecast moves by %d (%d)" % [who, 2 if who == &"intricacy" else -2, plain_d])
+		ok(withp.lo - base.lo == plain_d, "%s: the low end too (%d)" % [who, withp.lo - base.lo])
+		ok(withp.took - base.took == plain_d, "%s: a plain hit lands that much more or less (%d)" % [who, withp.took - base.took])
+
+
+# One seeded cast of s on t at v(1): its forecast and what a plain hit took (the foe soaked; -1 if the roll was no plain hit).
+func _settled(s: Skill, t: Unit, seed: int) -> Dictionary:
+	v(1).refresh()
+	v(1).energy = v(1).max_energy
+	var d := Battle.damage_range(v(1), s, t, b)
+	b.rng.seed = seed
+	var rolls: Array[Check.Roll] = []
+	var hook := func(_a, _b, r: Check.Roll): rolls.append(r)
+	b.attack_rolled.connect(hook)
+	t.hp = 200
+	b.cast(v(1), s, t)
+	b.attack_rolled.disconnect(hook)
+	var plain := not rolls.is_empty() and rolls[0].hit and not rolls[0].crit and not rolls[0].glance
+	ok(plain, "seed %d is a plain hit" % seed)
+	return {lo = d.lo, hi = d.hi, took = 200 - t.hp}

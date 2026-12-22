@@ -66,6 +66,10 @@ class Blow:
 	var mult := 1.0  # 1 + damage effects + betrayal + discipline
 	var hits := 1
 	var route := &"hit"  # &"hit" (mitigated), &"direct", &"siphon" (resources only), &"energy" (a drain)
+	var adds := 0  # flat each landing hit adds after the roll (attackers' Behaviour.adds(): Intricacy); read with spare by landed()
+	var spare: Array = []  # [Behaviour, rank] of the target's passives that cut a hit it takes (Behaviour.spared(): Long Night)
+	var world: Battle  # the battle those read (null: none)
+	var target: Unit  # whose passives spare
 	var carry := 0.0  # a drain's carry (Skill.carry x (rank impact - 1)): the share past its Energy that goes on to HP
 
 	# What one hit deals before the roll's crit or glance, its dice summing to `rolled`: at least 1. The one formula.
@@ -78,11 +82,18 @@ class Blow:
 			n += d.x if lo else d.x * d.y
 		return n
 
+	# What a hit of n (dealt()) lands for once the attacker's passives add and the target's spare: the same hooks resolution runs.
+	func landed(n: int) -> int:
+		n += adds
+		for h: Array in spare:
+			n = h[0].spared(world, target, h[1], n)
+		return n
+
 	func lo() -> int:
-		return dealt(dice.x + _extra(true)) * hits
+		return landed(dealt(dice.x + _extra(true))) * hits
 
 	func hi() -> int:
-		return dealt(dice.x * dice.y + _extra(false)) * hits
+		return landed(dealt(dice.x * dice.y + _extra(false))) * hits
 
 	# The average over its hits: the middle of lo() and hi(), and what keeping the best of `kept` rolls adds (Battle.best_average()).
 	func avg() -> float:

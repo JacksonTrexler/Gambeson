@@ -1812,6 +1812,14 @@ static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int
 	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
 	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
 	bl.carry = skill.carry * (ri - 1)
+	if b and target and target != caster:  # what passives add to a landing attack and cut from a hit (Behaviour.adds(), spared()): as resolution runs them
+		bl.world = b
+		bl.target = target
+		if skill.attacks():
+			for h in caster.hooks():
+				bl.adds += h[0].adds(b, caster, h[1], target)
+		if bl.route == &"hit":  # (direct damage, siphons and drains don't pass through hit())
+			bl.spare = target.hooks()
 	return bl
 
 

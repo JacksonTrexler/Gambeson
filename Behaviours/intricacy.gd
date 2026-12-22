@@ -3,8 +3,7 @@ extends Behaviour
 # Intricacy ?? (Luun's): the more going on, the harder its holder hits. Each hit it lands deals `per_condition` more
 # for each distinct condition on the target (Unit.complexity(): statuses, good and bad) and, with `counts_self`, on
 # itself, counting up to rank of them. Luun "takes great joy in the complications and complexities of life": a fight
-# full of statuses pays it, whoever put them there. Read through the generic `striking` hook; the AI sees it in
-# `forecasting`.
+# full of statuses pays it, whoever put them there. Read through the generic `adds` hook (resolution's striking and the plan's Blow).
 
 @export var per_condition := 1  # damage added per condition counted, each hit (Intricacy: 1)
 @export var counts_self := true  # its holder's own conditions count too ("complicated" characters), not just the target's
@@ -16,15 +15,9 @@ func counted(holder: Unit, rank: int, t: Unit) -> int:
 	return mini(n, holder_rank(holder, rank))
 
 
-func striking(_b: Battle, holder: Unit, rank: int, v: Volley) -> void:
-	if v.stage != &"hit" or v.dealt <= 0 or v.target == null or v.target == holder:
-		return
-	v.dealt += per_condition * counted(holder, rank, v.target)
-
-
-func forecasting(_b: Battle, holder: Unit, rank: int, f: Forecast) -> void:
-	if f.target != null and f.target != holder and f.per > 0.0:
-		f.per += per_condition * counted(holder, rank, f.target)
+# Through the generic `adds` hook: striking() lands it, and the plan's Blow (so the HUD's forecast and the AI's score) reads it.
+func adds(_b: Battle, holder: Unit, rank: int, t: Unit) -> int:
+	return 0 if t == holder else per_condition * counted(holder, rank, t)
 
 
 func terms(t: SkillTerms) -> void:
