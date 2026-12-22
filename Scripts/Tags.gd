@@ -250,6 +250,7 @@ const COLOR := {
 	&"force": Color("#c98a6a"),
 	&"recon_rank": Color("#a9c9a0"),
 	&"trickery_rank": Color("#c4a0a9"),
+	&"dazed": Color("#9a8fb8"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

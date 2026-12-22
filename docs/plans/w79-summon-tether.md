@@ -23,6 +23,7 @@ User words: 2026-12-22 sheet (last section), "any effect that may summon many st
 - [T1] Portitis stays its own arrival shock (Con save, a few turns, keeps name/look); it is now reached through `Tether.bind` for summons. Non-summon arrivals (Incursion, Meadows squads) still call `Battle.portitis` directly. Portitis knobs stay in StackTuning (moving them was churn, no simplification).
 - [T1] Undead rule: covered by the shared path - Skeleton's undead are Dazed (3 steps at rank I: weight 2 vs bears 1.25); undead companions are Pets (bonded) and carry none. No undead-specific branch.
 - [T1] Dazed is not tagged `cc` (a trait, not control; cc-immunity shouldn't shrug it off).
+- [T2][taste] Dazed's colour #9a8fb8 (between Disturbed and Planar).
 - [T2][taste] Status name "Dazed" (user's word, no ??). Glossary line: "A summon's thin hold on this world: ...".
 - [T0] ap -0.1, str -2, dex -2 per step; per_level 1; per_body 0; ease_per_rank 1.25; max_steps 8.
 - [stamp] Consolidation: `summon_per_rank.in_hand()` delegates to `Tether.held()` (one count of a summoner's hand).
@@ -31,6 +32,7 @@ User words: 2026-12-22 sheet (last section), "any effect that may summon many st
 ## Sim (ai_sim tether, 8 seeds, squirrels 3/rank vs Skeleton 2/rank, equal rank, summoners out of it, 10 rounds)
 - Tether off, rank 3: swarm_wins 1.00, HP left swarm 0.50 / legion 0.00.
 - First pass (flat per_step 2, max 4): rank 3 swarm wins 1.00 (0.38/0.00); per_step 1.5: 0.25 (0.25/0.34) but rank 5 swarm 1.00.
+- Sweep (share, max 8): ease 1.5 swarm wins 1.00/0.81/1.00 (ranks 2/3/5); ease 1.75 0.38/0.19/0.25.
 - As built (share, ease 1.25, max 8): rank 2 wins 0.50 (0.14/0.10), rank 3 0.50 (0.25/0.25), rank 5 0.56 (0.39/0.38); Dazed swarm 5, legion 3.
 
 ## Tests (Tests/summon_test.gd test_tether; test_portitis unchanged, now through Tether.bind)
@@ -43,4 +45,6 @@ Mutation spot-checks (each failed the named check, then reverted):
 - M6 only the new summon Dazed: "four in hand: all deeper, the first two too".
 
 ## Done / next
-Suite at start: 15397 checks, 0 failed (1449 tests).
+Suite at start: 15397 checks, 0 failed (1449 tests) (counts vary per run: base rerun 15370 / 1444).
+Final: 15330 checks, 0 failed (1450 tests). mechanic.py, skill.py, help.py check ok; launch log only the known resources line.
+Next (backlog): a quality item with tether_ease; AI summon price discounting Dazed.
