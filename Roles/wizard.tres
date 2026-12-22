@@ -54,6 +54,7 @@
 [ext_resource type="Resource" path="res://Skills/mana_resonance.tres" id="s_mana_resonance"]
 [ext_resource type="Resource" path="res://Skills/fireball.tres" id="s_fireball"]
 [ext_resource type="Resource" path="res://Trees/starbuilding.tres" id="starbuilding"]
+[ext_resource type="Resource" path="res://Skills/mindpalace.tres" id="opt_mindpalace"]
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("4_slot")
@@ -258,7 +259,7 @@ name = "Wizard"
 look = ExtResource("2_sprite")
 race = ExtResource("3_race")
 innate = Array[ExtResource("4_slot")]([SubResource("Slot_strike"), SubResource("Slot_mana")])
-options = Array[ExtResource("7_skill")]([ExtResource("s_mana"), ExtResource("s_mage_armor"), ExtResource("s_darkstone"), ExtResource("s_sola"), ExtResource("s_nadira"), ExtResource("s_astera"), ExtResource("s_terestera"), ExtResource("s_hydera"), ExtResource("s_igna"), ExtResource("s_aetha")])
+options = Array[ExtResource("7_skill")]([ExtResource("s_mana"), ExtResource("s_mage_armor"), ExtResource("s_darkstone"), ExtResource("s_sola"), ExtResource("s_nadira"), ExtResource("s_astera"), ExtResource("s_terestera"), ExtResource("s_hydera"), ExtResource("s_igna"), ExtResource("s_aetha"), ExtResource("opt_mindpalace")])
 reserves = Dictionary[ExtResource("5_reserve"), int]({ExtResource("6_mana"): 10})
 items = Array[ExtResource("i_item")]([ExtResource("i_robe"), ExtResource("i_staff"), ExtResource("i_mana_potion")])
 general = Array[StringName]([&"magical"])

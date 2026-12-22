@@ -508,7 +508,7 @@ func test_wear_weighs_heals_and_supports() -> void:
 	var healed := func() -> Skill:  # the heal it casts on a wounded ally
 		rested.call()
 		v(2).max_hp = 100
-		v(2).hp = 40
+		v(2).hp = 95  # a loss both mend whole: they do alike (AI._fit(): on a deep wound Megaheal fits better)
 		var before := {heal: v(1).exhaustion.uses.get(heal, 0.0), mega: v(1).exhaustion.uses.get(mega, 0.0)}
 		AI._heal(b, v(1), AI.reads_from({v(2): b.read(v(1), v(2))}), [])
 		return heal if v(1).exhaustion.uses.get(heal, 0.0) > before[heal] else (mega if v(1).exhaustion.uses.get(mega, 0.0) > before[mega] else null)
@@ -589,7 +589,7 @@ func test_prices_a_cc() -> void:
 	var f := b.foresee(v(1), stun, v(3))
 	ok(f.afflicts > 0.0 and f.afflicts < 1.0 and f.riders == 0.0, "Stun reports its odds as a cc, not a rider (%s)" % [f])
 	var worth := func() -> float: return AI._afflicting(b, v(1), stun, b.read(v(1), v(3)), v(3), f)
-	ok(is_equal_approx(worth.call(), f.afflicts * AI.BLOW), "unread: its turn is a BLOW (%.2f)" % worth.call())
+	ok(is_equal_approx(worth.call(), f.afflicts * AI.BLOW * AiTuning.current().turn_blows), "unread: its turn is turn_blows BLOWs, a whole turn not one blow (%.2f)" % worth.call())
 	v(3).strength = 40
 	sharp(v(1))
 	var hard: float = worth.call()
@@ -605,7 +605,7 @@ func test_prices_a_cc() -> void:
 	v(3).timed.clear()
 	ok(score(v(1), stun, v(3)) > stopped + 0.9 * hard * 0.5, "the price is in the score: a Stun on a foe not yet stopped outbids one on a foe already")
 	var fog := sk("brainfog")
-	ok(AI._afflicting(b, v(1), fog, b.read(v(1), v(3)), v(3), {}) > 0.0 and is_equal_approx(AI._afflicting(b, v(1), fog, b.read(v(1), v(3)), v(3), {}) / AI._threat(b, v(1), b.read(v(1), v(3)), v(3)), AI.CC), "a cc with nothing foreseen is worth the CC share")
+	ok(AI._afflicting(b, v(1), fog, b.read(v(1), v(3)), v(3), {}) > 0.0 and is_equal_approx(AI._afflicting(b, v(1), fog, b.read(v(1), v(3)), v(3), {}) / AI._turn(b, v(1), b.read(v(1), v(3)), v(3)), AI.CC), "a cc with nothing foreseen is worth the CC share")
 	ok(AI._afflicting(b, v(1), hex, b.read(v(1), v(3)), v(3), {}) == 0.0, "a hostile skill with no cc tag is worth none")
 
 
@@ -1328,3 +1328,45 @@ func test_foresight() -> void:
 	ok(AI.margin(u, 1.0) > AI.margin(u), "guessed blows widen it")
 	var e := AI._error(b, u, 0.5)
 	ok(absf(e) <= 0.5 and e == AI._error(b, u, 0.5), "its error: within the margin, the same draw twice")
+
+
+# The never-cast triage's shared paths (docs/plans/w79-ai-unused.md): a debuff is worth a share of the foe's turn a turn it lasts
+# (AI._debuff()), more against a harder hitter, so it can outbid nothing at all (the old flat 1); Death is worth the foe's life at its
+# odds (Battle.death_odds() in hit_chance(), no longer a sure 1); an area blow is weighed on every unit in its footprint (AI._blast()):
+# cast on a cluster of foes, held when it would take its own side too.
+func test_debuff_and_death_worth() -> void:
+	average_eyes()
+	var heckle := sk("heckle")
+	v(1).learned.append(slot(heckle)); v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
+	soak(v(1), 500)
+	sharp(v(1))
+	v(3).strength = 1
+	var weak := AI._debuff(b, v(1), heckle, b.read(v(1), v(3)), v(3))
+	v(3).strength = 40
+	var hard := AI._debuff(b, v(1), heckle, b.read(v(1), v(3)), v(3))
+	ok(weak > 0.0 and hard > weak and hard > 1.0, "a debuff is a share of the foe's turn, more on a hard hitter (%.2f, %.2f)" % [weak, hard])
+	ok(score(v(1), heckle, v(3)) > 0.5 * hard, "and the score carries it (%.2f)" % score(v(1), heckle, v(3)))
+	var death := sk("death")
+	var p := Battle.hit_chance(v(1), death, v(3), b)
+	ok(p > 0.0 and p < 1.0, "Death's odds are its contest's, not a sure thing (%.2f)" % p)
+	ok(score(v(1), death, v(3)) > 0.5 * p * v(3).hp, "Death is worth the foe's life at its odds (%.2f, p %.2f)" % [score(v(1), death, v(3)), p])
+
+
+func test_area_blow() -> void:
+	var fireball := sk("fireball")
+	v(1).learned.append(slot(fireball)); v(1).sync_bar()
+	v(1).intelligence = 16
+	v(1).refresh()
+	v(1).energy = v(1).max_energy
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(5, 3), v(2): Vector2i(5, 4)})
+	soak(v(2), 6)
+	soak(v(3), 6)
+	ok(fireball.footprint(b, v(1), v(3).cell).has(v(2).cell), "(the blast on the foe takes the ally in)")
+	var held: Array[String] = []
+	ok(not AI._blast(b, v(1), AI._reads(b, v(1)), held, 0.0), "an ally as frail as the foe in the blast: it holds (%s)" % ", ".join(held))
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(5, 3), v(4): Vector2i(5, 4)})
+	for t in [v(3), v(4)]:
+		soak(t, 6)
+	var log := AI.act(b, v(1))
+	ok(log.any(func(l: String): return l.contains("casts Fireball")), "a cluster of foes in reach: it casts Fireball on them (%s)" % ", ".join(log))

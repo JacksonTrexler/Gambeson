@@ -134,6 +134,7 @@ var _intro: Tween  # the initiative roll on screen
 var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
+var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
 var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
 var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
@@ -287,6 +288,9 @@ func _ready() -> void:
 	battle.traveled.connect(_on_touch_walk)
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.journal.logged.connect(_stamp)
+	battle.journal.undone.connect(_on_undone)
+	battle.mind.rewound.connect(_on_rewound)
 	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
 	battle.traveled.connect(_on_followed_walk)
 	battle.traveled.connect(_on_beat_walk)
@@ -627,6 +631,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_end_pressed()
 	elif e.is_action_pressed(&"hold"):
 		hold()
+	elif e.is_action_pressed(&"undo"):
+		undo_key()
 	elif e.is_action_pressed(&"party"):
 		toggle_party()
 	elif e.is_action_pressed(&"prev_unit"):  # (before next_unit: Shift+Tab is Tab too)
@@ -1775,6 +1781,40 @@ func _tick_clock(delta: float) -> void:
 	if clock <= 0.0:
 		_log("[color=#6b7180]Out of time[/color]")
 		end_turn()
+
+
+# A step of the player's side was logged (Journal.logged): it took the clock's run since the last one (entry.took), which Mindpalace gives a
+# share of back if it is taken back (_on_rewound()).
+func _stamp(e: Dictionary) -> void:
+	if not clock_on:
+		return
+	e.took = maxf(_clock_at - clock, 0.0)
+	_clock_at = clock
+
+
+# A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
+# unit's bars, are drawn again.
+func _on_undone(_e: Dictionary) -> void:
+	picked.clear()
+	aim = false
+	prep_aim = false
+	_touch_all = true
+	_rebuild_bar()
+	_replan()
+	_mark()
+
+
+# The clock gets back its share of the time the step took (Mindpalace.share()), no more than a turn's worth.
+func _on_rewound(u: Unit, e: Dictionary, share: float) -> void:
+	if clock_on and _directs(u):
+		clock = maxf(clock, minf(clock + e.get("took", 0.0) * share, turn_seconds()))
+	_clock_at = clock
+
+
+# The undo key: the last step taken back, if the unit that made it has an undo (Mindpalace).
+func undo_key() -> bool:
+	var u := battle.journal.undoer()
+	return my_turn() and u != null and _directs(u) and battle.mind.rewind(u)
 
 
 func my_turn() -> bool:
@@ -3071,6 +3111,7 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 		select(command.leader)
 		_check_auto_end(band)  # a leader that starts out tapped (Stunned...): nothing to wait for
 		clock = turn_seconds() + (band if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
+		_clock_at = clock
 		clock_on = true
 	elif auto or now == command.faction():  # the player's down: its side fights on (autopilot())
 		if now == command.faction() and autopilot() and not command.autoed(command.leader):
@@ -4342,6 +4383,8 @@ func _arm_prep(on: bool) -> void:
 # The charges s has left to spend while its unit rests (the badge on its card): its preparation use's count left (Prep.use_of(): Tea Talk's
 # Gossips, a Surveyor's Surveys) while the unit could still rest, 0 otherwise (none shown).
 func _charges(u: Unit, s: Skill) -> int:
+	if u != null and s != null and Mindpalace.rewinds_by(s):
+		return battle.mind.left(u)  # the undos it has left this battle
 	if u == null or s == null or battle.phase not in [Battle.Phase.PREP, Battle.Phase.TURNS] or not u.rest_eligible():
 		return 0
 	var id := Prep.use_of(s)

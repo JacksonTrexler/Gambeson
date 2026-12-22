@@ -28,6 +28,12 @@ extends Resource
 @export var command_hurt := 0.5  # a commanded unit below this share of its HP counts as one to support: a defensive order is for them, an aggressive one for the rest
 @export var calm_reach := 4  # tiles: on a calm turn (no foe in sight) a radiating skill (Doom) is still planned when a foe its side last made out stands within this many tiles of it (AI._radiate()), and a self-only one (Dread) readies it regardless. 0: only a foe in sight triggers either
 
+@export var turn_blows := 2.0  # a foe's turn, to a cc that takes it (AI._afflicting()): this many of its best blows (AI._blow()), at most what the unit has left (F289 card w79-ai-unused; a guess: ~9 AP over a 3-4 AP strike)
+@export var debuff_worth := 0.15  # what each harmful effect a hostile skill lays takes off a foe's turn (AI._debuff()), a turn it lasts, up to debuff_turns: in the turn's worth (turn_blows). A guess
+@export var debuff_turns := 3  # the most turns of a debuff AI._debuff() counts
+@export var area_odds := 0.75  # the share of an area blow it reckons lands (AI._area(): an aim's check, a dodge, a foe that steps out): a guess
+@export var friendly_fire := 1.0  # what an ally's (or its own) HP in an area blow costs, per HP a foe's is worth (AI._area())
+@export var heal_fit := 0.5  # how much of a heal's pull goes by how much of the loss it mends (AI._heal(): a big heal on a big wound beats a small one; 0: the first that mends at all)
 
 static var _current: AiTuning
 

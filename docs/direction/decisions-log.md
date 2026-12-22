@@ -58,3 +58,45 @@
 - [T1] The shot driver lives in the repo (`Util/shot.gd`) and waits out the opening before turn shots.
 - [T1] Choice and Settings at four sizes needed no change.
 - [T1] `HUD.prep_uses` returns a row of chips (`{glyph: [names], n}`); Study leaves out a kind with none.
+
+## Wave 79 part 2 (2026-12-22)
+
+### Analytics (w79-analytics, plan `docs/plans/w79-analytics.md`)
+- [T1] "held" = an active on the hotbar, not disabled, at the start of the unit's AI turn; "idle" = a held turn with no cast of it that turn (a reaction's cast counts as cast only).
+- [T1] The nightly runs daily and the reader windows 14 days: weekly roll-ups come from the same files.
+- [T1] metrics.csv early rows with result `ok` count as landed.
+
+### Skill icons and Leashbell (w79-icons-items, plan `docs/plans/w79-icons-items.md`)
+- [T1] "Initials in the square bar" = any white-placeholder icon (325 of 369); `icon.py auto` picks a glyph by id words, then tags, else chevrons (passive) or a rune (spell); coloured art is never overwritten.
+- [T1] A status icon is `Icons/Effects/<skill id>.png` when it exists, else the skill's letters (`HUD._status_mark`).
+- [T1] Leashbell joins `Loot/demonologist.tres` by hand (`item.py --loot` needs an existing `items` line).
+
+### Journal, snapshots, undo, replays (w79-replay, plan `docs/plans/w79-replay.md`)
+- [T1] Save.gd holds between-battle progress only, so the snapshot is a generic reflective walker (new state joins without a list); Save's forms are reused for items and the roster.
+- [T1] Undo = a stack of one unit's actions in a row; cleared by another unit's action, a turn end, or a sealing reaction, interrupt or nested action; opening looks are neutral; once another unit acted, earlier steps stay sealed.
+- [T1] A retry has the same rolls (the snapshot holds the rng state).
+- [T1] An undo is its own log entry; the undone entry is flagged.
+- [T1] Replays re-run concrete actions, not the AI (its wall-clock budgets could decide differently); each entry re-syncs the rng; `gap` marks an entry with a draw before it.
+- [T1] Effect caches are found afresh after a restore (`Unit.invalidate()`); cascading setters store quietly while `Snapshot.restoring`; a restore refuses, changing nothing, if a state node it holds was freed.
+- [T1] Determinism: no new leak; digests of combat_test and busy_fight unchanged.
+
+### Gods (w79-gods, plan `docs/plans/w79-gods.md`)
+- [T1] Garbulon keeps `tag = dark` (its damage tag); "dark" leaves only its domains. Its pool takes an Illusion school in Dark's place; Luun's gains Dark.
+- [T1] Glossary: Luun and Ramut verbatim; Garbulon from F255 only, with domains "illusion, pain" since F290.
+- [T1] Garbulon's smite is unease with no check (Resolute and Cool still apply); the pain half scales with gross damage.
+- [T1] `fret` is one generic Effect stat (unease at its side's turn start, after calming, no check); Trickery links to anxiety with no Garbulon-only counter.
+- [T1] Illusion gists name their touch.
+
+### Shared AI scoring (w79-ai-unused, plan `docs/plans/w79-ai-unused.md`)
+- [T1] The six Star skills never cast = the harness (no Power), not the AI: `skill_use.gd` no longer holds a skill the unit can't fund.
+- [T1] Solar hits its caster (d20 a rank + wisdom): the area path prices it, so frail casters rarely fire it; design, not AI.
+- [T1] The forecast's Death odds are now real (was 100%).
+- [T1] Stun, Interdict and the debuffs are priced right but still lose to Strike at level 1 (Stun 2.40 vs 3.30): a balance reading, left for a tuning pass.
+- [T1] Gank cast once in 92 held turns: needs an ambush, as designed.
+
+### Mindpalace (w79-mindpalace, plan `docs/plans/w79-mindpalace.md`)
+- [T1] An active self-cast skill, intercepted by `Behaviour.rewinds()`: never a journal entry.
+- [T1] Uses per battle (the user's "uses per battle (or turn)").
+- [T1] The clock refund = the clock run down since the previous logged step, capped at `turn_seconds()`.
+- [T1] The rung is a flat `check` penalty on wisdom checks (`CheckTuning.rung_dc`); the refund and strain apply once per undo, after the restore; replays run them through `mind.rewind(force)`.
+- [T1] The AI does not use it (F289 (5)); `mind.spent` is the counter. On the Wizard's `options`, not an Arcane-root branch.

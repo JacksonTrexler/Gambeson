@@ -235,7 +235,8 @@ var inside: Dictionary[Unit, Unit] = {}  # a unit sharing another's tile (a mist
 
 var rng := RandomNumberGenerator.new()
 var journal := Journal.new(self)  # the action log: every move and action, the seed it began from, and the snapshots undo_last() goes back to (Scripts/Journal.gd)
-var undo_for := Callable()  # (unit) -> bool: whose moves and actions keep a snapshot to take back (undo_last(): Mindpalace sets it); unset: nobody's (a snapshot is ~2 ms)
+var undo_for := Callable()  # (unit) -> bool: whose moves and actions keep a snapshot to take back (undo_last()); _ready() sets mind.keeps (a unit with an undo left); unset: nobody's (a snapshot is ~2 ms)
+var mind := Mindpalace.new(self)  # Mindpalace: undo uses, the clock share back, a rung harder wis checks (Scripts/Mindpalace.gd); outside every snapshot
 var prediction := Prediction.new()  # who has guessed what this turn (Prediction: the HUD's forecasts and the AI's judged odds spend from it)
 var zones: Array[Zone] = []  # areas laid by skills (Darkstone's darkness)
 var revealed: Dictionary[Vector2i, bool] = {}  # sprung traps: no longer concealed
@@ -470,6 +471,8 @@ class Layer:
 
 
 func _ready() -> void:
+	if not undo_for.is_valid():
+		undo_for = mind.keeps  # (a replay sets its own before it readies)
 	journal.begin()  # what this battle began from, before the starter is used up (a replay rebuilds it)
 	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
 	used.connect(_tip_off)
@@ -1351,6 +1354,8 @@ func _flip(g: Array) -> Array:
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
 func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:  # an action: logged (journal), its body _act_cast()
+	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
+		return mind.rewind(caster)  # not a step itself: it takes the last one back (Behaviour.rewinds())
 	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
 	var r := _act_cast(caster, skill, target, spreading, picked, chose)
 	journal.close(e, r)
@@ -3654,6 +3659,8 @@ static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
 	if s.levels_down and t != u and not Faction.friends(t.faction, u.faction):
 		return level_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
+	if s.kills and t != u and not Faction.friends(t.faction, u.faction):
+		return death_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
 	if not s.attacks():
 		return 1.0
 	return attack_odds(u, s, t, b, guess, 0, 0, -1, eyes)[0]
@@ -8225,6 +8232,13 @@ static func level_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle =
 		var each := odds(caster, skill.stat(), null, maxi(level_floor(t), f[0]), opts)
 		p += f[1] * (1.0 - pow(1.0 - each, ri))
 	return p
+
+
+# The chance Death (Skill.kills) at rank impact ri takes t: _death()'s contest against its last stand, as odds() weighs it (the forecast
+# and the AI's score read it through hit_chance(); it was a sure 1 before: w79-ai-unused).
+static func death_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle = null) -> float:
+	var req: Array = b.requirement(caster, skill, t, caster.rank(skill)) if b else [0, 0, 0, 0, 0.0]
+	return odds(caster, skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), their_bonus = stand_bonus(t, ri), cut = stand_share(t, ri)})
 
 
 # Impassioned Fighter: what its holder adds to a skill's primary mod used on a unit beside it.

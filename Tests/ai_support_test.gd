@@ -221,3 +221,33 @@ func test_hides_where_unseen() -> void:
 	ok(b.watchers(v(2)).is_empty(), "no one watching")
 	AI._support(b, v(1), reads, log)
 	ok(not log.is_empty() and "Invisibility" in log[0], "it does (%s)" % [log])
+
+
+# A heal fits the wound (AI._fit(): docs/plans/w79-ai-unused.md): Megaheal for a deep one, the first (Heal) for a scratch both mend
+# whole. And a self-only buff (AI._self_buff(): Mirror Image) goes up when a foe could reach it before its next turn, not otherwise.
+func test_heal_fits_and_self_buffs() -> void:
+	var cast: Array[String] = []
+	b.used.connect(func(u: Unit, k: Skill, _t: Variant, _n: int): if u == v(1): cast.append(k.name))
+	for s in [heal, megaheal]:
+		v(1).learned.append(slot(s)); v(1).sync_bar()
+	for left in [20, 97]:
+		cast.clear()
+		v(1).refresh()
+		v(1).energy = v(1).max_energy
+		stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(12, 8)})
+		v(2).max_hp = 100
+		v(2).hp = left
+		AI.act(b, v(1))
+		ok(cast.has(megaheal.name if left == 20 else heal.name) and not cast.has(heal.name if left == 20 else megaheal.name), "at %d of 100: %s (%s)" % [left, "Megaheal" if left == 20 else "Heal", cast])
+	v(1).learned.clear(); v(1).sync_bar()
+	var mirror := load("res://Skills/mirror_image.tres") as Skill
+	v(1).learned.append(slot(mirror)); v(1).sync_bar()
+	for near in [true, false]:
+		cast.clear()
+		v(1).timed.clear()
+		v(1).refresh()
+		v(1).energy = v(1).max_energy
+		stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(6, 3) if near else Vector2i(14, 9)})
+		AI.act(b, v(1))
+		ok(cast.has(mirror.name) == near, "Mirror Image %s (%s)" % ["with a foe a walk away" if near else "held with none near", cast])
+

@@ -120,6 +120,11 @@ func whole(_c: Cast) -> bool:
 	return false
 
 
+# Whether the skill takes its user's last step back (Mindpalace) in place of a cast: Battle.cast() hands it to Battle.mind.rewind().
+func rewinds() -> bool:
+	return false
+
+
 # The unique effect it gives its skill in the cost calculator's terms (SkillTerms impact), where the
 # skill names none: &"tame" for doing a thing of its own, &"impactful" for a big one (Beastshape),
 # &"" for one that only carries out what its numbers say (Send Off's teleport). Pure.

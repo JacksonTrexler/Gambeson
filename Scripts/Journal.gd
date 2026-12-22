@@ -31,6 +31,7 @@ var snapshot_ms := 0.0  # time spent capturing snapshots this battle
 var snapshots := 0
 var _open: Dictionary  # the outermost entry under way
 var _last_end := ""  # the rng's state as the last entry ended: another as the next begins means something drew between them (gap)
+var undone_last := {}  # the entry undo() took back last (what `undone` carried)
 var _undo: Array[Dictionary] = []  # {entry, snap, by: Unit}, oldest first
 
 
@@ -96,6 +97,11 @@ func can_undo(u: Unit = null) -> bool:
 	return depth == 0 and not _undo.is_empty() and (u == null or _undo.back().by == u)
 
 
+# The unit whose last step undo() would take back, or null.
+func undoer() -> Unit:
+	return _undo.back().by if can_undo() else null
+
+
 # Takes the last kept action back (F289: same rolls on a retry, nothing after another unit acted). False if it can't.
 func undo(u: Unit = null) -> bool:
 	if not can_undo(u):
@@ -113,6 +119,7 @@ func undo(u: Unit = null) -> bool:
 	entries.append(e)
 	_last_end = str(b.rng.state)
 	logged.emit(e)
+	undone_last = last.entry
 	undone.emit(last.entry)
 	return true
 
@@ -279,7 +286,10 @@ func replay(e: Dictionary) -> void:
 	var args: Array = decode(e.a)
 	match e.k:
 		"undo":
-			b.undo_last(args[0])
+			if e.get("mind", false):
+				b.mind.rewind(args[0], true)  # Mindpalace's: its strain too
+			else:
+				b.undo_last(args[0])
 		_:
 			b.callv(e.k, args)
 

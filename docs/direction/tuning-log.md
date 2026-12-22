@@ -16,3 +16,23 @@
 
 ### `Tuning/library.tres` (`LibraryTuning`), `Loot/libranium.tres` - w79-library
 - [T0] cost 2 (the user's), drop chance 0.15, dust fade 0.55 / dim 0.74 / grain 0.05, tint (0.86, 0.74, 0.52).
+
+## Wave 79 part 2 (2026-12-22)
+
+### `Util/analytics.py`, `Tests/sims/skill_use.gd` - w79-analytics
+- [T0] MIN_HELD 30 unit-turns, RARE_RATE 2% casts per held turn, 14-day window, 8 skills per unit, 5v5, 25 rounds, 16 nightly seeds (`ANALYTICS_N`).
+
+### `Items/leashbell.tres` - w79-icons-items
+- [T0] Leashbell ??: `tether_ease` 2.0 (1.6 ranks' worth at `ease_per_rank` 1.25), rare; loot weight 1.0 in `Loot/demonologist.tres` inside its 0.08 chance.
+
+### `Snapshot`, `Journal` - w79-replay
+- [T0] `Snapshot.STATE_NODES` (Unit, PortalMark), `NODE_PROPS`, `SKIP`; `Journal.DIR`, `Journal.NEUTRAL`.
+
+### `Gods/`, `Effects/unnerved.tres`, `Skills/phantom_pain.tres` - w79-gods
+- [T0] Illusion tab colour #9e73c7; Garbulon smite unease_per_rank 0.5, pain_share 0.25, pain_unease 0.5 (rank V on a quarter-HP blow: 3 unease); `fret` 1; Phantom Pain: touch_turns 3, placate 1 per rank, range 3, cost "even".
+
+### `AiTuning` - w79-ai-unused
+- [T0] turn_blows 2.0, debuff_worth 0.15, debuff_turns 3, area_odds 0.75, friendly_fire 1.0, heal_fit 0.5.
+
+### `Effects/strained.tres` - w79-mindpalace
+- [T0] Strained: `check` -3 per rank, 1 turn (a copy of `CheckTuning.rung_dc` 3: set both); undo key Backspace.
