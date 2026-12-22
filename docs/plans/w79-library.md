@@ -11,6 +11,7 @@ User's words (2026-12-22, `docs/agents/answers-2026-12-22.md`): "librarium: rare
 - `Builds.gd`: `unlock()` (spends `LibraryTuning.cost` Libranium), `record`/`keep`/`forget`, `fits`/`load_onto` (same class, level pays for the spending; the leader's `Game.equipped` follows), `plan_unit`.
 - `Library.gd` + `Scenes/library.tscn`: hall (13x9) with a lectern (sealed gate, then the desk) and an exit, walked like the tower; `Entry` has a Library button (visible with a roster) -> scene.
 - `LibraryDesk.gd`: list (plan per roster member, builds with bar icons, Load per fitting member, Edit, X) and the plan screen: the HUD scene's own skills screen (`SkillTree`, repacked at runtime, so it stays the standard one) on a bare unit at the member's level, with name, Save, Reset, Back.
+- Shots (`docs/agents/img/w79-library/`): hall, gate (2 / 2 with the Libranium icon), desk (plan per member, a saved build with bar icons, Load, Edit, X), build screen (the skills screen, dusty, Save/Reset in its heading row). The plan screen is scaled 0.9 (`LibraryDesk.FIT`): the skills screen is already taller than the HUD's room for it (the HUD's Adventurer page clips its heading too: an existing quirk, left).
 - Dust: `Scenes/UI/dust.gdshader` over the whole Library (screen texture: fade to old paper, dim, vignette, speckle); numbers in `Tuning/library.tres` (`LibraryTuning`).
 - Tests: `Tests/library_test.gd` (drop, unlock + save, build round trip, desk). Mutation spot-checks below.
 
