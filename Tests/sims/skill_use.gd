@@ -15,11 +15,11 @@ const SKIP_ROLES := ["monster"]
 # the start; `rounds`; `skills`: draws a unit gets; `power`: units are Powerful (Energy is Power) and full of it; `xs`: the two sides' columns; a unit holding Pray gets a god.
 const SCENARIOS := {
 	"open": {},
-	"choke": {"focus": ["snare", "flamewall", "fogbank", "shields_up", "gank"], "xs": [3, 20], "rounds": 30},
+	"choke": {"focus": ["snare", "flamewall", "fogbank", "shields_up", "gank"], "xs": [3, 20], "rounds": 20},
 	"water": {"focus": ["well_up", "flamewall", "fogbank", "beastshape", "snare"], "xs": [3, 20], "rounds": 30},
 	"long": {"focus": ["pray", "humble", "beastshape", "shields_up"], "hurt": true, "rounds": 40, "bias": 0.7},
 	"fog": {"focus": ["clairvoyance", "brain_drain", "darkstone", "gank", "snare"], "hidden": true, "rounds": 30},
-	"stars": {"focus": ["starbridge", "starpanel", "starnest", "generator", "startile", "starway"], "xs": [3, 20], "rounds": 30, "bias": 0.9, "power": true, "skills": 4},
+	"stars": {"focus": ["starbridge", "starpanel", "starnest", "generator", "startile", "starway"], "xs": [3, 20], "rounds": 30, "bias": 0.9, "power": true, "skills": 6},
 }
 
 
