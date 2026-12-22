@@ -36,6 +36,7 @@ func open(t: SceneTree, seed: int, w: int, h: int) -> void:
 	t.root.add_child(scene)
 	await t.process_frame
 	b = scene.get_node("Battle")
+	Analytics.watch(b)
 	rng.seed = seed * 7919 + 13
 	for u: Unit in b.get_node("Units").get_children():
 		b.units.erase(u.cell)
@@ -103,7 +104,9 @@ func play(f: Faction) -> Dictionary:
 	var acts: Array[int] = []
 	for u: Unit in b.members(f):
 		var t0 := Time.get_ticks_usec()
+		Analytics.begin(u)
 		AI.act(b, u)
+		Analytics.finish(u)
 		acts.append(Time.get_ticks_usec() - t0)
 	var t1 := Time.get_ticks_usec()
 	b.end_turn()
