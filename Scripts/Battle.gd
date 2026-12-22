@@ -1786,7 +1786,7 @@ static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int
 	var stags := caster.skill_tags(skill)
 	var bl := CastPlan.Blow.new()
 	bl.power = t.power
-	bl.dice = t.dice
+	bl.dice = Vector2i(t.dice.x * (ri if skill.dice_per_rank else (Difficulty.scaled(skill.dice_scale, ri) if skill.dice_scale else 1)), t.dice.y)  # a die count a rank (dice_per_rank) or on a scale (dice_scale), as Gist and Pricing say
 	bl.kept = damage_rolls(caster, tags)
 	bl.hits = ri if skill.hits_per_rank else 1
 	if t.stat:

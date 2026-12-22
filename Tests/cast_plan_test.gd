@@ -90,3 +90,31 @@ func test_forecast_is_plan() -> void:
 			seen += 1
 	ok(seen >= 12, "plain hits weighed: %d" % seen)
 	ok(plain.hi > 0, "Spike forecasts damage")
+
+
+# A skill whose dice grow with rank (dice_per_rank: Crushing Blow, Shadow Bolt...) at rank III rolls three times its tier's dice,
+# in the forecast and in what lands, as Gist and Pricing say: the plan's Blow carries the scaled count, and seeded hits pass
+# what the unscaled dice could ever deal.
+func test_dice_per_rank() -> void:
+	for id in ["crushing_blow", "shadow_bolt"]:
+		var s := _sk(id)
+		var t := _ready_for(s)
+		v(1).learned.clear(); v(1).sync_bar()
+		v(1).learned.append(slot(s, 3)); v(1).sync_bar()
+		v(1).set(s.stat(), 30)
+		v(1).refresh()
+		var p := _plan(s, t)
+		var tier := s.tier(p.ri)
+		ok(p.blow().dice == Vector2i(tier.dice.x * p.ri, tier.dice.y), "%s: the Blow rolls %d dice at rank impact %d" % [id, tier.dice.x * p.ri, p.ri])
+		var flat := p.blow().dealt(tier.dice.x * tier.dice.y)  # the most the unscaled dice could deal
+		ok(Battle.damage_range(v(1), s, t, b).hi > flat, "%s: the forecast reads the scaled dice" % id)
+		var most := 0
+		for seed in 30:
+			t.hp = 200
+			t.set(&"dexterity", 1)
+			v(1).refresh()
+			v(1).energy = v(1).max_energy
+			b.rng.seed = seed
+			b.cast(v(1), s, t)
+			most = maxi(most, 200 - t.hp)
+		ok(most > flat, "%s: a hit lands more than the unscaled dice allow (%d > %d)" % [id, most, flat])
