@@ -31,3 +31,18 @@ yellow: same for neutrals
 - **E5, Try again (F273): yes.** Build it after the cast rework, restarting from the battle's opening state, with an hourglass on the turn clock in place of "24s".
 - **E6, one-bar UI and portrait (F291, F292): default, keep as built** in waves 77 and 78. He may send a screenshot of something he wants changed.
 - **E7, the five cloud branches: go.** Land them one at a time by the usual merge-and-verify, tests and tools first and `claude/strike-team` last (it touches `Behaviours/pack_hunt.gd`, `Trees/general_martial.tres`, `Util/skill.py`). `claude/tests-restore-tuning` widens `Tests/run.gd`'s `_tuned` restore from PackTuning to every `Tuning/*.tres`.
+
+## Follow-up, 2026-12-22 00:56 UTC (verbatim)
+
+Asked: should Luun become a dark moon god of complications and take the Dark tree (1. yes, both; 2. moon only; 3. keep Luun as is)?
+
+```
+surrendered units join neutral faction, save surrender for named units for now
+
+leadership skills may allow unit to prompt a larger pool of units to surrender as an execute
+
+yes to both 1. for gods
+```
+
+- **Gods (F290): option 1.** Luun becomes the dark moon god of complications ("dark, moon" in place of "dark, jovial"), with the user's 2026-12-17 lore (Ramut's nemesis, patron of stall comps and "complicated" characters), and takes the Dark tree into its pool. Garbulon keeps illusion and pain. Build-out brief: `docs/plans/gods-luun-garbulon.md`.
+- **Surrender (adds to F272):** a surrendered unit joins the neutral faction. Only named units surrender for now. Leadership skills may push a larger group to surrender, as an execute.
