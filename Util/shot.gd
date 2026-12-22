@@ -1,6 +1,6 @@
 extends SceneTree
 # A screenshot driver for the HUD (not part of the game): the first class's battle on a window of a given size, saved once the picture has settled.
-#   godot --path . -s Util/shot.gd -- <out.png> <WxH> [turn] [log] [bottom] [mobile] [skills=N] [pan=x,y] [entry|settings:<Tab>|entrysave|party]
+#   godot --path . -s Util/shot.gd -- <out.png> <WxH> [turn] [log] [bottom] [mobile] [uses] [skills=N] [pan=x,y] [entry|settings:<Tab>|entrysave|party]
 # prep (default): the preparation phase. turn: waits out the opening (preparation, the roll, the allies' own moves) until it is the player's
 # turn with End turn lit and the HUD quiet for a second, so no turn shot catches it greyed. log: the log window open. bottom: the skills bar
 # along the bottom. mobile: the mobile input scheme. skills=N: the leader's hotbar filled up to N skills (the rows wrapping and shrinking).
@@ -58,6 +58,19 @@ func _run() -> void:
 		hud = get_first_node_in_group(&"hud")
 	for i in 40:
 		await process_frame
+	if args.has("uses"):  # the leader holds Surveys, Evaluates and Inquisitions (the preparation box's rows)
+		var u: Unit = hud.command.leader
+		for id in ["surveyor", "evaluator", "inquisitor"]:
+			var sl := Slot.new()
+			sl.skill = load("res://Skills/%s.tres" % id)
+			sl.rank = 2
+			u.learned.append(sl)
+			u.extra_slots += 1
+			u.hotbar.append(sl.skill)
+		u.sync_bar()
+		hud._mark()
+		hud._refresh()
+		print("USES ", hud.phase_box.said(), " ", u.learned.size(), " ", Prep.total(u, &"survey"))
 	if args.has("mobile"):
 		var t := InputEventScreenTouch.new()
 		t.pressed = true

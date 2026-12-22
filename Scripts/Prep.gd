@@ -16,12 +16,12 @@ class_name Prep
 #   label, noun, verb   how the HUD says it: a line "Surveys: 2 tiles", a log "X surveys Y"
 # The click spends the first row that fits and still gives the target something (Battle.prep_use()).
 const USES := {
-	&"study_ally": {label = "Study", noun = "ally", verb = "studies", of = [&"ally"], intel = true, suspicion = false, edge = 0, mod = &"charisma"},
-	&"study": {label = "Study", noun = "foe or tile", verb = "studies", of = [&"foe", &"tile"], intel = true, suspicion = true, edge = 0, mod = &"wisdom"},
-	&"survey": {label = "Surveys", noun = "tile", verb = "surveys", of = [&"tile"], intel = true, suspicion = false, edge = 1},
-	&"evaluate": {label = "Evaluates", noun = "unit", verb = "evaluates", of = [&"ally", &"foe"], intel = true, suspicion = false, edge = 1},
-	&"inquire": {label = "Inquisitions", noun = "unit", verb = "inquires about", of = [&"ally", &"foe"], intel = false, suspicion = true, edge = 1},
-	&"gossip": {label = "Gossips", noun = "unit", verb = "gossips with", of = [&"ally", &"foe"], intel = false, suspicion = false, edge = 0, tell = true, cap = &"charisma"},
+	&"study_ally": {glyph = &"study", label = "Study", noun = "ally", verb = "studies", of = [&"ally"], intel = true, suspicion = false, edge = 0, mod = &"charisma"},
+	&"study": {glyph = &"study", label = "Study", noun = "foe or tile", verb = "studies", of = [&"foe", &"tile"], intel = true, suspicion = true, edge = 0, mod = &"wisdom"},
+	&"survey": {glyph = &"survey", label = "Surveys", noun = "tile", verb = "surveys", of = [&"tile"], intel = true, suspicion = false, edge = 1},
+	&"evaluate": {glyph = &"evaluate", label = "Evaluates", noun = "unit", verb = "evaluates", of = [&"ally", &"foe"], intel = true, suspicion = false, edge = 1},
+	&"inquire": {glyph = &"inquire", label = "Inquisitions", noun = "unit", verb = "inquires about", of = [&"ally", &"foe"], intel = false, suspicion = true, edge = 1},
+	&"gossip": {glyph = &"gossip", label = "Gossips", noun = "unit", verb = "gossips with", of = [&"ally", &"foe"], intel = false, suspicion = false, edge = 0, tell = true, cap = &"charisma"},
 }
 
 
