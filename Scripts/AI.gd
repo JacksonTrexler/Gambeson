@@ -329,9 +329,11 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 				await Pace.breathe()
 				_hunt(b, u, reads, log)
 	await Pace.breathe()
+	var guarded := _guard(b, u, reads, log, true)  # a shield worth more than its next blow comes first
 	while _strike(b, u, reads, log):
 		await Pace.breathe()
-	_guard(b, u, reads, log)  # what AP is left, behind a shield toward what it fears
+	if not guarded:
+		_guard(b, u, reads, log)  # else what AP is left, behind a shield toward what it fears
 	if temper == &"aggressive":  # what it has left, it spends on its side
 		_heal(b, u, reads, log)
 		_support(b, u, reads, log)
@@ -1303,12 +1305,16 @@ static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more := 0.0)
 # that mends HP: _mends()), and again for a caster (a skill tagged magical or divine: Arcalís, a reader of the field). 1 for a plain fighter, or one
 # whose skills it can't make out.
 static func _role(b: Battle, r: Read, t: Unit) -> float:
+	if r.has_meta(&"role"):
+		return r.get_meta(&"role")  # (once a read: score() asks it for every debuff and target it weighs)
 	var heals := false
 	var casts := false
 	for s: Skill in r.skills:
 		heals = heals or _mends(b, t, s)
 		casts = casts or &"magical" in s.tags or &"divine" in s.tags
-	return 1.0 + AiTuning.current().debuff_role * ((1.0 if heals else 0.0) + (1.0 if casts else 0.0))
+	var out := 1.0 + AiTuning.current().debuff_role * ((1.0 if heals else 0.0) + (1.0 if casts else 0.0))
+	r.set_meta(&"role", out)
+	return out
 
 
 # What a blow of t's is worth against u: the average blow of the best hostile skill it reads to have (r.skills,
@@ -2043,7 +2049,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float, only: Skill = null, probe: Variant = null) -> bool:
 	var skills: Array[Skill] = []
 	for s: Skill in u.actives:
-		if (only == null or s == only) and s.on_tile() and not s.channel and not s.rifts and u.can_afford(s):  # (what leaves nothing, _leaves() drops below)
+		if (only == null or s == only) and (s.lays or s.behaviours.any(_leaving)) and not s.channel and not s.rifts and u.can_afford(s):
 			skills.append(s)
 	if skills.is_empty():
 		return false
@@ -2143,6 +2149,19 @@ static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[S
 	u.set_meta(&"laid", laid)
 	log.append("%s lays %s at %s" % [u.name, best.name, best_at])
 	return true
+
+
+# Whether behaviour x's script has a leaves() of its own (_lay()'s skills), found once a script: a turn asks it of every tile skill.
+static var _leavers := {}
+
+
+static func _leaving(x: Behaviour) -> bool:
+	if x == null:
+		return false
+	var sc: Script = x.get_script()
+	if not _leavers.has(sc):
+		_leavers[sc] = sc.get_script_method_list().filter(func(m: Dictionary) -> bool: return m.name == "leaves").size() > 1  # (Behaviour's own is listed too: an override adds one)
+	return _leavers[sc]
 
 
 # What s leaves on the ground (_lay()): its behaviours' leaves(), summed; a trap (Skill.lays) one turn of its blow - its dice at the rank's times
@@ -3605,9 +3624,10 @@ static func _first_turn(u: Unit, r: Read, t: Unit, reach: float) -> int:
 # A guard skill (a behaviour that faces its user behind a shield: Behaviours/guard.gd, Shields Up!) raised as its turn ends, toward the foe
 # whose blow it fears most, when what it would absorb beats its cost and wear (w80-ai-zones): the share its effects' guard stat cuts
 # (Unit.hit()) of the blows (_blow()) of the foes it makes out that could strike it before its next turn (_first_turn() 0) from within the
-# 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced. True if raised.
-static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
-	if u.guard:
+# 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced; `weigh`: raised before its
+# last blows, it takes their AP, so it must beat the best of them (_pick()). True if raised.
+static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], weigh := false) -> bool:
+	if u.guard or not u.actives.any(func(s: Skill) -> bool: return s.behaviour(&"guard") != null and u.can_afford(s)):
 		return false
 	var threats: Array = []  # [cell, blow]
 	var top := -1
@@ -3633,7 +3653,11 @@ static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 		for e: Effect in s.effects:
 			cut += e.amount * (u.rank(s) if e.per_rank else 1) if e.stat == "guard" else 0.0
 		var fund: Variant = u.funding(s)
-		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) and b.cast_at(u, s, aim):
+		var least := 0.0
+		if weigh:
+			var blow := _pick(b, u, reads)
+			least = float(blow[2]) if not blow.is_empty() else 0.0
+		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) + least and b.cast_at(u, s, aim):
 			log.append("%s raises %s, facing %s" % [u.name, s.name, aim])
 			return true
 	return false
