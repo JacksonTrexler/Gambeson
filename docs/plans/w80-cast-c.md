@@ -43,5 +43,16 @@ delay the next input; out of time is out of time; drawing catches up. Seeded res
   Mutations: no hold while casting -> fails; `_show` always immediate -> fails.
 - Paced-vs-whole: n/a (no cast_paced; see Calls).
 
-## Timings / digests
-(below)
+## Timings / digests (M3, machine shared with other builders' sims: noisy)
+- render_fight secs=60 (1% low / max frame ms): before 9.3/283, 11.2/292, 13.0/282 (three runs); after 11.6/301, 10.6/360. Noise: the max
+  frames are AI act frames (AI scoring, 62-69 ms mean process), not casts. Per cast (#PERF, removed): cast 25.4-27.2 ms mean, 81-101 max
+  before; 27.7 / 93.6 after. HUD inside a cast: `used` 2.6 ms (its line's reads), `hp` 1.0 ms, floater creation 0.17 ms, log append 0.01 ms:
+  drawing was never the cost, so queuing it changes no frame; it makes drawing catch up instead of resolution waiting on it, and the
+  clock's hold keeps any heavy cast frame off the player's seconds.
+- busy_fight 15v15 n=2 rounds=8: DIGEST 2780140116 before and after; mean unit turn 30.0 -> 30.5 ms, with a skill 45.8 -> 46.4 (noise).
+- combat_test digest 1964445086 before and after.
+- Suite: base 15759 / 0 failed; branch 15772 / 0 failed; soak 15948 / 0; reverse 15772 / 0. skill.py check ok; launch: only the known line.
+
+## Next (not built)
+- `cast_paced()` once Stage B lifts the gates into the plan (then breathe between planning reads; apply stays atomic). Threads (point 4) later.
+- The cast's own cost (gates, `&"cast"` moment 2.6 ms, apply listeners, the HUD `used` line's reads 2.6 ms) is the frame-time lever.
