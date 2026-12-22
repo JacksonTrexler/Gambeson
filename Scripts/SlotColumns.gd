@@ -27,6 +27,7 @@ var side := 22.0  # a square's side, at most
 var side_min := 14.0  # ...and at least, shrunk to keep within most_rows
 var most_rows := 3  # rows the squares wrap into before they shrink
 var max_height := INF  # the tallest the stack may stand before it wraps
+var fit_width := 0.0  # horizontal: the width its rows are planned for, ahead of its own size (HUD._place_bottom() asks its height before sizing it); 0: its size
 var max_width := INF  # the widest all its columns may be together (before FLOOR_WIDTH)
 var _want := 0.0  # the widest WANT among the slots, as last planned
 
@@ -234,7 +235,7 @@ func grid_size(width: float) -> Vector2:
 
 func _get_minimum_size() -> Vector2:
 	if horizontal:
-		return Vector2(0.0, grid_size(size.x).y)  # (as wide as the HUD makes it: HUD._place_windows())
+		return Vector2(0.0, grid_size(fit_width if fit_width > 0.0 else size.x).y)  # (as wide as the HUD makes it: HUD._place_windows())
 	var kids := _slots()
 	var row_h := _row_height()
 	var st := _plan(kids, row_h)

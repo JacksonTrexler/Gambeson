@@ -2,6 +2,7 @@
 """Gambeson placeholder art: plain PNGs standing in until real art replaces the file (same path, any size).
 
   python3 Util/icon.py skill kick [--text Kk]      # Icons/Skills/kick.png: its mark (Skill.mark()) in pixel letters
+  python3 Util/icon.py auto [id ...]               # a coloured glyph (id words, then tags) for each skill still a white initials placeholder
   python3 Util/icon.py skills                      # every skill still missing one
   python3 Util/icon.py activity hold --shape shield --color "#4a7fe0"  # Icons/Skills/<id>.png: a coloured activity (basic command) shape
   python3 Util/icon.py star starpower --color "#26b89a" [--behind "#f2c93b"]  # Icons/Skills/<id>.png: a coloured five-point star, a disc behind it
@@ -376,6 +377,27 @@ SHAPES = {  # pixel art by rows, '#' set
     "shield": "################ ################ ################ ################ ################ ################ .##############. .##############. ..############.. ..############.. ...##########... ....########.... .....######..... ......####...... .......##....... ................",
     "cross": ".....######..... .....######..... .....######..... .....######..... .....######..... ################ ################ ################ ################ ################ .....######..... .....######..... .....######..... .....######..... .....######..... ................",
     "retreat": "................ ......#......... .....##......... ....###......... ...############. ..#############. .##############. ###############. .##############. ..#############. ...############. ....###......... .....##......... ......#......... ................ ................",
+    # skill verbs (16x16, drawn x2 by activity(); auto picks by id and tags): one glyph a skill's verb hints
+    "flame": "................ .......#........ ......##........ ......###....#... .....####...##.. ....#####..###.. ....######.####.. ...#########.##.. ...###########... ...###########... ...###########... ....#########.... ....#########.... .....#######..... ......#####...... ................",
+    "drop": ".......#........ .......#........ ......###....... ......###....... .....#####...... .....#####...... ....#######..... ...#########.... ..###########... ..###########... ..###########... ..###########... ...#########.... ....#######..... .....#####...... ................",
+    "bolt": ".........#####.. ........#####... .......#####.... ......#####..... .....#####...... ....##########.. ...##########... .........####... ........####.... .......####..... ......###....... ......##........ .....##......... .....#.......... ................ ................",
+    "leaf": "............#### ..........###### ........######## ......########## .....######### ....########.#. ...########.#.. ..########.#... ..#######.#.... ..######.#..... .######.#...... ##.####.#...... #...###.#...... ......#........ ................ ................",
+    "moon": "......####...... ....#######..... ...#####......... ..#####.......... ..####........... .#####.......... .#####.......... .#####.......... .#####.......... ..#####.......## ..######....#### ...##############. ....############.. ......########.... ................ ................",
+    "sun": ".......##....... ..#....##....#. ..##........##.. ...#...##...#... ......####...... ....########.... ##..########..## ##..########..## ....########.... ......####...... ...#...##...#... ..##........##.. ..#....##....#. .......##....... ................ ................",
+    "heart": "................ ..####....####.. .######..######. ################ ################ ################ ################ .##############. ..############.. ...##########... ....########.... .....######..... ......####...... .......##....... ................ ................",
+    "arrow": "................ ................ ................ ................ ................ .........##..... .........###.... ##.......####... ####......###... ###############. ###############. ####......###... ##.......####... .........###.... .........##..... ................",
+    "ring": "....########.... ..############.. .####......####. .###........###. ####........#### ###..........### ###..........### ###..........### ###..........### ####........#### .###........###. .####......####. ..############.. ....########.... ................ ................",
+    "mask": "..############.. .##############. ################ ##...###..###..# ##..####..####.# ################ ################ ################ .######..######. ..####....####.. ...###....###... ....##....##.... ................ ................ ................",
+    "wave": "................ ................ ..###.....###.... .#####...#####... ###.###.###.###.. ##...#####...##.. #.....###.....#.. ................ ..###.....###.... .#####...#####... ###.###.###.###.. ##...#####...##.. #.....###.....#.. ................ ................",
+    "mountain": "................ ................ .......##....... ......####...... .....######..... ....##.###.#... ...##...##.##.. ..##.....#..##.. .##...........## ##............### ################ ################ ................ ................ ................",
+    "star": ".......##....... .......##....... ......####...... ......####...... ###############. .#############.. ..###########... ...#########.... ....#######..... ....#######..... ...####.####.... ..####...####... ..###.....###... .##.........##.. ................ ................",
+    "rune": ".......##....... ......####...... .....######..... ....########.... ...####..####... ..####....####.. .####..##..####. ####..####..#### .####..##..####. ..####....####.. ...####..####... ....########.... .....######..... ......####...... .......##....... ................",
+    "fist": "................ ...##.##.##..... ..####.###.#.... ..###########... ..############.. ..############.. ..############.. ...###########.. ...###########.. ....##########.. ....##########.. .....########... .....########... ................ ................ ................",
+    "fang": ".###########.... .##############. ..#############. ...###########.. ....##########.. .....########... ......######.... ......#####..... .......####..... .......###...... ........##...... ........##...... .........#...... ................ ................ ................",
+    "chevrons": "................ .......##....... ......####...... .....######..... ....##.##.##.... ...##..##..##... ..##...##...##.. ................ .......##....... ......####...... .....######..... ....##.##.##.... ...##..##..##... ..##...##...##.. ................ ................",
+    "boot": "................ ....#####....... ....#####....... ....#####....... ....#####....... ....######...... ....#######..... ....########.... ....#########... ...###########.. ..############.. ..############.. ................ ................ ................ ................",
+    "scroll": "..############.. .##############. .#.##########.#. ...#........#... ...#.######.#... ...#........#... ...#.######.#... ...#........#... ...#.####...#... ...#........#... .#.##########.#. .##############. ..############.. ................ ................ ................",
+    "hand": "..##.##.##.##... ..##.##.##.##... ..##.##.##.##... ..##.##.##.##... ..############.. ..############.. .#############.. ##############.. .#############.. ..############.. ...##########... ....########.... .....######..... ................ ................ ................",
 }
 GLYPHS = "Icons/UI"  # small marks the HUD draws itself (the study cursor), white on clear (tinted there)
 EFFECT_ICONS = "Icons/Effects"
@@ -394,11 +416,80 @@ def effect(eid, shape=None, text=None, dry=False):
     save("%s/%s.png" % (EFFECT_ICONS, eid), w, h, px, dry)
 
 
+def fit16(shape):
+    """A shape's rows as 16 rows of 16 (short rows padded, long ones cut), so a hand-typed glyph can't skew the grid."""
+    rows = shape.split(" ")[:16]
+    rows = [r[:16].center(16, ".") if len(r) < 16 else r[:16] for r in rows]
+    top = (16 - len(rows)) // 2 if len(rows) < 12 else 0  # a small glyph (the eye) sits in the middle; a full one keeps its rows
+    return ["." * 16] * top + rows + ["." * 16] * (16 - len(rows) - top)
+
+
+# auto(): which glyph and colour a skill without art gets, from its id then its tags (first match wins; a passive's falls to
+# chevrons, a spell's to a rune). Verb words in the id beat tags: a skill that sees is an eye whatever its element.
+AUTO_IDS = [
+    ("eye", ("sight", "vision", "eyes", "perceptive", "scout", "spy", "surveyor", "trained_eye", "detective", "evaluator", "dread", "identify", "inquisitor", "special_eyes", "glare")),
+    ("skull", ("doom", "undead", "skeleton", "grave_aura", "hollow_bones", "torment", "dark_form")),
+    ("boot", ("sprint", "move", "hop", "tumble", "heel", "lurch", "trailblazer", "umbral_step", "blink", "endurance_runner", "chaser")),
+    ("heart", ("heal", "renew", "rejuvinate", "second_wind", "megaheal", "harmony", "favour", "invigorating", "love", "sweet_nothings")),
+    ("mask", ("disguise", "persona", "glamour", "mirage", "phantasm", "illusion", "vanishing", "hide", "blur", "bluff", "stage_presence", "pratfall", "jape", "prestidigitation", "tonefoolery")),
+    ("arrow", ("volley", "fusillade", "radiant_lance", "shadow_bolt", "sting", "spike", "poach", "sic", "snatch")),
+    ("shield", ("armor", "rampart", "sanctum", "plating", "stoneskin", "bracing", "bedrock", "interject", "intervention", "hardy", "turtle", "wary", "tenacity")),
+    ("scroll", ("lore", "knowledge", "thesis", "mastery", "field_", "journeyman", "specialist", "trade_skills", "working_knowledge", "analysis", "generalist", "cram", "self_")),
+    ("hand", ("pet", "request", "relay", "transmit", "send_off", "release", "compel", "command", "order", "marshal", "muster", "coordinate", "warcry", "marching", "leader", "inspire")),
+    ("fist", ("kick", "slam", "bludgeon", "crushing", "brutal", "heavy", "savage", "frenzy", "fury", "grind", "gank", "rake", "peel", "heckle")),
+    ("fang", ("pack_hunt", "snapping", "brood", "wildcaller", "quarry", "venomous", "wake_and_rake")),
+]
+AUTO_TAGS = [  # (tag, shape, colour): the element or kind a skill is of
+    ("fire", "flame", "#ee6a2c"), ("water", "drop", "#4aa3e8"), ("wind", "wave", "#9ad7d0"), ("earth", "mountain", "#a8875a"),
+    ("light", "sun", "#f2d24a"), ("dark", "moon", "#8a6ad0"), ("nature", "leaf", "#5cc260"), ("love", "heart", "#e8689a"),
+    ("curse", "mask", "#a64fc4"), ("illusion", "mask", "#c78ae0"), ("concealment", "mask", "#9aa3b8"), ("blurry", "mask", "#9aa3b8"),
+    ("astral", "star", "#8aa6f0"), ("divine", "cross", "#f2e08a"), ("summon", "ring", "#d070a0"), ("demon", "ring", "#d05050"),
+    ("reaction", "bolt", "#f2c93b"), ("energy", "bolt", "#f2c93b"), ("cc", "ring", "#7aa0d8"),
+    ("defensive", "shield", "#5a86e0"), ("evade", "boot", "#7ac0a0"), ("supportive", "cross", "#e8e8f0"),
+    ("blunt", "fist", "#d89a4a"), ("pierce", "arrow", "#d8d8e0"), ("slash", "sword", "#e05a5a"), ("physical", "sword", "#e05a5a"),
+    ("offensive", "sword", "#e05a5a"), ("martial", "sword", "#d86a4a"), ("magical", "rune", "#7a8ae8"), ("specialist", "scroll", "#d8b86a"),
+]
+
+
+def auto_pick(sid):
+    """(shape, colour) for a skill off its id words and .tres tags/passive flag."""
+    text = open(os.path.join(ROOT, "Skills/%s.tres" % sid), encoding="utf-8").read()
+    text = text[text.find("\n[resource]"):]
+    m = re.search(r"^tags = Array\[StringName\]\(\[(.*)\]\)", text, re.M)
+    tags = re.findall(r'&"(\w+)"', m.group(1) if m else "")
+    colour_by = {t: c for t, _, c in AUTO_TAGS}
+    tint = next((colour_by[t] for t, _, _ in AUTO_TAGS if t in tags), "#d8d8e8")
+    for shape, words in AUTO_IDS:
+        if any(w in sid for w in words):
+            return shape, tint
+    for t, shape, c in AUTO_TAGS:
+        if t in tags:
+            return shape, c
+    return ("chevrons" if re.search(r"^passive = true", text, re.M) else "rune"), tint
+
+
+def auto(only=None, dry=False):
+    """Draws every skill whose icon is still a white placeholder (initials in the square bar) as a coloured glyph."""
+    from PIL import Image
+    wrote = []
+    for f in sorted(os.listdir(os.path.join(ROOT, SKILL_ICONS))):
+        sid = f[:-4]
+        if not f.endswith(".png") or not os.path.exists(os.path.join(ROOT, "Skills", sid + ".tres")) or (only and sid not in only):
+            continue
+        im = Image.open(os.path.join(ROOT, SKILL_ICONS, f)).convert("RGBA")
+        if not only and any(p[3] >= 200 and min(p[:3]) < 200 for p in im.getdata()):
+            continue  # coloured art already
+        shape, c = auto_pick(sid)
+        activity(sid, shape, c, dry)
+        wrote.append(sid)
+    return wrote
+
+
 def activity(sid, shape, color, dry=False):
     """Icons/Skills/<id>.png: a 16x16 shape at x2 in colour with a dark edge - an activity's icon (a basic command: a red sword
     attacks, a blue shield holds, a white cross supports), coloured where the skills screen's tint doesn't matter."""
     shape in SHAPES or die("--shape: one of %s" % ", ".join(SHAPES))
-    rows = SHAPES[shape].split(" ")
+    rows = fit16(SHAPES[shape])
     ink = colour(color)
     px = blank(32, 32)
     for y in range(32):
@@ -552,6 +643,8 @@ def main():
     s.add_argument("id")
     s.add_argument("--text", help="up to 2 characters (default: its mark)")
     sub.add_parser("skills", help="every skill missing an icon")
+    au = sub.add_parser("auto", help="a coloured glyph (by id words, then tags) for every skill still on a white initials placeholder")
+    au.add_argument("ids", nargs="*", help="only these (redrawn even if coloured)")
     st = sub.add_parser("star", help="Icons/Skills/<id>.png: a coloured star")
     st.add_argument("id")
     st.add_argument("--color", required=True, help='the star: "#rrggbb"')
@@ -591,6 +684,8 @@ def main():
         activity(a.id, a.shape, a.color, a.dry_run)
     elif a.cmd == "star":
         star_icon(a.id, a.color, a.behind, a.dry_run)
+    elif a.cmd == "auto":
+        print(len(auto(a.ids, a.dry_run)), "skill icons drawn")
     elif a.cmd == "skills":
         for sid in missing_skill_icons():
             skill_icon(sid, None, a.dry_run)

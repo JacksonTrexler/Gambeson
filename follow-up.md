@@ -1920,7 +1920,7 @@ Answer: (the user, 2026-12-17) "settled by 1" (F277 approved).
 - B, about 40 bespoke behaviours fold into about 9 parameterised components plus a "skill tweak" resource (the Ring of Blue Blazes becomes data);
 - C, rendering and the turn clock never wait on a cast.
 Approve the order A → C → B? Default: A then C, while B waits for F282.
-Answer: ____
+Answer: b: great, c: correct if player is outta time they're outta time. try not to cause input delay as a result of rendering: if player clicks at 1 second mark, they did something at 1 second mark whether or not they are using a weaker device. *ideally* the rendering is optimized and caught up though. A that sounds fine as long as using a skill isn't too many clicks, default cast (retap / press 4 twice etc.) should use unit AI guess to targeting based on behavior of controlled unit, reduce universal exhaustion penalty for skills used this way (spam exhaustion penalty applies as usual)
 
 **F282. Skill.gd and Effect changes for stage B.** (1) A new `Skill.gd`/Item field, "skill tweak" (retag, rank bonus, effect tint, matched by tag), replacing per-item code (a new field, per CLAUDE.md). (2) Remove one-skill fields and Effect stats as they fold into components (59 of 118 Skill fields are used by two skills or fewer). Default: neither until you say.
 Answer: ____
