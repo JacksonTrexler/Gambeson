@@ -122,6 +122,8 @@
 
 **Stacking ??** (condition)  Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack.
 
+**Dazed** (condition)  A summon's thin hold on this world: less AP, strength and dexterity, the deeper the more its summoner holds in hand. A higher-rank summoning or a quality item eases it; a bonded companion has none.
+
 **Planar ??** (condition)  Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns.
 
 **Pack** (condition)  Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together.
