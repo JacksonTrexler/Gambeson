@@ -62,6 +62,7 @@ tests, mutations, `skill.py check`, `mechanic.py check` (+ `tile.py check` where
 - Suite 15994 / 0 failed (1540 tests); reverse 15994 / 0; soak 16170 / 0. skill.py, mechanic.py, tile.py check ok. Launch log: only the
   known "resources still in use" line.
 
-## Next (what's left of Stage B point 4)
-- Evade tweaks (blade_dance, evasive_technique, limbo) -> evade_tweak; command/affinity assessed kept (w84). flamewall's fire and zone's
-  concealment could join layer.gd only as payload switches: left. Stage B point 1/2 (lift the _cast branches, Strike rider) per review.
+## Next (what's left of Stage B)
+- Point 4: every finding-6 family is now folded or assessed kept (evade already one evade.gd). flamewall's fire and zone's concealment
+  could join layer.gd only as payload switches: left. Remaining Stage B: point 1 (lift the one-off _cast branches) and point 2 (Strike
+  rider on Volley), per review-cast-composition.md.
