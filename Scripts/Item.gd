@@ -68,6 +68,9 @@ extends Resource
 @export var charts: Array[StringName] = []  # the categories it adds rank to (Knowledge.CATEGORIES: drops, monsters, mechanics, secrets); empty: not one
 @export var place := ""  # the place it is of (a Dungeon key, Knowledge.place_of()); empty: the place it's used in. One item, any place: a drop is a copy with this set (Knowledge.chart())
 
+@export_group("Study")  # a paper the Library's thinkers read (Ideas.studies(): every one in the stash counts, none is used up)
+@export var study := &""  # the tree it is about, by its Trees/<id>.tres name (general_martial): build ideas from that tree score higher, more of them are offered (LibraryTuning.study_weight)
+
 # A Skill Tome (F189: "May be used as a Trinket or weapon, allowing unit to use skill without slotting it or learning it at equipment
 # rank"): any skill as an item. One template (Items/skill_tome.tres) with the skill and the slot as parameters: this copy lends `skill`
 # free, at the tome's rank (skills, Unit.granted()), worn as a weapon or a trinket.

@@ -81,12 +81,17 @@ static func count(int_mod: int) -> int:
 	return maxi(maxi(int_mod, 0) + level(), 1)
 
 
-# The count for roster member i, by its class's int (its items and levels don't enter: the desk reads the roster, not a unit).
-static func slots(i: int) -> int:
+# Roster member i's mod in a stat by its class's score (its items and levels don't enter: the desk reads the roster, not a unit).
+static func mod(i: int, stat: StringName) -> int:
 	var e: Dictionary = Game.roster[i]
 	var role: Role = load(e.role) if ResourceLoader.exists(str(e.get("role", ""))) else null
-	var score: Variant = role.stats.get(&"intelligence", 10) if role else 10
-	return count(floori((float(score) - 10.0) / 2.0))
+	var score: Variant = role.stats.get(stat, 10) if role else 10
+	return floori((float(score) - 10.0) / 2.0)
+
+
+# The count for roster member i, by its class's int.
+static func slots(i: int) -> int:
+	return count(mod(i, &"intelligence"))
 
 
 static func letter(k: int) -> String:

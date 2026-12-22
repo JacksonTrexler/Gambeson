@@ -146,9 +146,13 @@ func show_list() -> void:
 
 
 # A roster member's lettered builds (Builds.gd) as a row: its picture, then a button for each letter it may hold (int mod + the Library's level):
-# the letter it is in lit, a letter not made dim; pressing one plans it.
+# the letter it is in lit, a letter not made dim; pressing one plans it. Last, an Ideas button, whose press lays out the member's own ideas
+# (Ideas.gd) as a row of hotbars beneath; one picked is planned in the first letter not made (the last, if all are).
 func _letters_row(i: int) -> Control:
 	var e: Dictionary = Game.roster[i]
+	var whole := VBoxContainer.new()
+	whole.name = "Member%d" % i
+	whole.add_theme_constant_override(&"separation", 2)
 	var row := HBoxContainer.new()
 	row.name = "Letters%d" % i
 	row.add_theme_constant_override(&"separation", 3)
@@ -170,7 +174,52 @@ func _letters_row(i: int) -> Control:
 			b.add_theme_color_override(&"font_pressed_color", Ui.GOLD)
 		b.pressed.connect(open_plan.bind(i, all[k] if made else {}, k))
 		row.add_child(b)
-	return row
+	var ideas := HFlowContainer.new()
+	ideas.name = "Ideas%d" % i
+	ideas.visible = false
+	var think := Button.new()
+	think.name = "Think%d" % i
+	think.text = "Ideas"
+	think.toggle_mode = true
+	think.toggled.connect(func(on: bool) -> void:
+		if on and ideas.get_child_count() == 0:
+			_fill_ideas(ideas, i)
+		ideas.visible = on)
+	row.add_child(think)
+	whole.add_child(row)
+	whole.add_child(ideas)
+	return whole
+
+
+# Member i's ideas (Ideas.for_member()) as a button each holding its hotbar's icons; pressing one plans it in the member's first letter not made.
+func _fill_ideas(into: Container, i: int) -> void:
+	var e: Dictionary = Game.roster[i]
+	var all := Builds.letters(e)
+	var to := Builds.slots(i) - 1
+	for k in Builds.slots(i):
+		if k >= all.size() or all[k].is_empty():
+			to = k
+			break
+	for n in Ideas.for_member(i, self):
+		var idea: Dictionary = n.build
+		var b := Button.new()
+		b.name = "Idea%d_%d" % [i, into.get_child_count()]
+		b.custom_minimum_size = Vector2(0, ICON)
+		b.tooltip_text = "%.0f" % n.score
+		var bar := HBoxContainer.new()
+		bar.add_theme_constant_override(&"separation", 1)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for id in idea.get("bar", []):
+			var s := Skill.by_id(id)
+			if s and s.icon():
+				var pic := icon_rect(s.icon(), 12.0)
+				pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				bar.add_child(pic)
+		b.add_child(bar)
+		b.custom_minimum_size.x = maxf(bar.get_combined_minimum_size().x + 8.0, 24.0)
+		bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_KEEP_SIZE, 4)
+		b.pressed.connect(open_plan.bind(i, idea, to))
+		into.add_child(b)
 
 
 # The desk's other pages and its upgrade: Bestiary, Sims (locked below the Library level that opens it), and the next level's cost in Libranium
