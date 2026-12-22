@@ -1461,9 +1461,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if _holds_fire(caster, skill, target):
 			return true
 		foe = true  # friendly fire: it took its ally for something else, and it lands as on a foe
-	var smiting: Smite = God.of(caster.deity()).smite if skill.god_tag and God.of(caster.deity()) else null
-	var mends := not foe and smiting != null and smiting.mends  # Eros's Smite heals allies
-	if not (skill.for_foes() if foe else (skill.for_allies() or mends)) or not in_reach(caster, skill, target):
+	if not (skill.for_foes() if foe else (skill.for_allies() or skill.behaviours.any(func(x: Behaviour): return x.aids(caster)))) or not in_reach(caster, skill, target):  # (Eros's Smite heals allies)
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return x.fits(self, caster, target)):
 		return false  # not a target it can be used on (Resuscitate: only the Downed)
@@ -1521,12 +1519,6 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	# it again (recast_stops(), above) lands nothing and misses nothing. docs/plans/route.md, param-tail.md.
 	if acts and skill.behaviours.any(func(x: Behaviour): return x.whole(acts)):
 		_land(acts)  # its behaviours are the whole of it (Beastshape, Emergency Exit, an aura, Igna on an ally): no roll, effects or damage of its own
-		used.emit(caster, skill, target, before - target.hp)
-		return true
-	if mends:
-		smiting.heal(self, caster, skill, target, r)
-		_lovely(caster, skill, target)
-		_land(acts)
 		used.emit(caster, skill, target, before - target.hp)
 		return true
 	var zeal := passion(caster, target)  # Impassioned Fighter: + to the skill's primary mod, beside its target
@@ -1731,8 +1723,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 		p.steps.append(bl)
 		if foe and next_to(caster.cell, target.cell):
 			p.steps.append(&"refill")  # Starblade
-		if foe and skill.god_tag:
-			p.steps.append(&"smite")
+		_moments(p, &"struck")  # (Smite's god)
 		p.steps.append(&"dealt")  # its behaviours' dealt() (Jam)
 		if foe and caster.stat(&"irradiate") > 0.0 and &"light" in tags:
 			p.steps.append(&"irradiate")
@@ -1811,7 +1802,7 @@ static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int
 		betrayal = 0.0
 	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
 	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
-	bl.carry = skill.carry * (ri - 1)
+	bl.carry = skill.carry_of(ri)
 	if b and target and target != caster:  # what passives add to a landing attack and cut from a hit (Behaviour.adds(), spared()): as resolution runs them
 		bl.world = b
 		bl.target = target
@@ -1915,9 +1906,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 		&"refill":
 			if p.gross > 0:
 				_refill(caster, target, p.gross)
-		&"smite":
-			if p.gross > 0:
-				_smite(caster, target, p.ri, p.gross)
 		&"dealt":
 			if p.acts:
 				for bh in skill.behaviours:
@@ -2914,7 +2902,7 @@ func _spent_interrupt(u: Unit) -> void:
 
 # The tags a skill's damage carries for its caster: its own and its modifiers' (Unit.skill_tags(): a Fire
 # Insignia's fire), plus its weapon's blows (Skill.weapon_tag:
-# Strike - blunt bare-handed) and its god's (Skill.god_tag: Smite - Eros's love, Urlo's energy). Given
+# Strike - blunt bare-handed) and its behaviours' (Behaviour.blow_tags(): Smite - Eros's love, Urlo's energy). Given
 # the foe it's used on and the battle: ambush, if it ambushes (ambushes()); and flank or rear, if it comes
 # at the foe from the side or behind (Unit.side_of(): a rear attack also takes Unit.REAR_EDGE off Defense).
 static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = null) -> Array[StringName]:
@@ -2929,18 +2917,11 @@ static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = n
 		var blow: StringName = (caster.wielding().damage_tag if caster.wielding() else &"blunt")
 		if blow and blow not in out:
 			out.append(blow)
-	var god := God.tag_of(caster.deity())
-	if skill.god_tag and god and god not in out:
-		out.append(god)
+	for bh in skill.behaviours:
+		for t in (bh.blow_tags(caster) if bh else []):
+			if t not in out:
+				out.append(t)
 	return out
-
-
-# What a god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the target's
-# mitigation: its Smite (God.smite: Gods/smites/), if it has one.
-func _smite(caster: Unit, t: Unit, r: int, gross: int) -> void:
-	var god := God.of(caster.deity())
-	if god and god.smite:
-		god.smite.hit(self, caster, t, r, gross)
 
 
 # Takes up to n enchantments off t's items, weapon first, then armor and trinket: each becomes its plain

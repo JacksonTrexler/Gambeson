@@ -208,7 +208,7 @@ const FIELDS := {
 	&"disables": "disabling skills", &"grapples": "holding it",
 	&"engulfs": "engulfing it",
 	&"rifts": "to a demon domain", &"channel": "detonating at will",
-	&"god_tag": "calling on its god", &"investigated": "drawing investigation",
+	&"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
 }
 

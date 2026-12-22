@@ -52,8 +52,6 @@ extends Resource
 @export var renames := ""  # learned, Strike goes by this name (Decisive Strike; Unit.skill_name())
 @export var exclusive := &""  # only one skill of this group can be learned (the low-tier Strike upgrades: strike_form)
 @export var waives := &""  # opens a general tree's skills up to its rank in tier without their usual needs - general (Generalist), martial (Martialist), magical (Thaumaturgist); a tree its class doesn't have, it shows, one tier lower (Unit.missing())
-@export var god_tag := false  # its damage takes the tag of its caster's god as well (Smite; God.tag): Urlo's energy drains Energy first
-@export var carry := 0.0  # energy damage: this x (rank - 1) of what's left once the target's Energy is gone goes on to HP (Smite: 0.2)
 @export var hits_per_rank := false  # Strike III hits three times
 @export var chain := false  # each hit rolls on its own: a miss ends it, and each hit in a row is -1 to hit and damage (Strike; Battle._chain())
 @export var grants: Skill  # also puts this skill's effects on the target (Stonegift: Stoneskin)
@@ -360,6 +358,15 @@ func restoring(u: Unit) -> bool:
 	c.rank = 1  # not u.rank(): a unit's rank reads its Affinity, which asks serves()
 	c.foe = false
 	return behaviours.any(func(x: Behaviour): return x != null and not x.restores(c).is_empty())
+
+
+# An energy drain's share past the target's Energy that goes on to its HP, at rank impact ri: its behaviours' (Behaviour.carries(): Smite).
+func carry_of(ri: int) -> float:
+	var n := 0.0
+	for b in behaviours:
+		if b:
+			n += b.carries(ri)
+	return n
 
 
 # Can be used on foes: hostile skills, and dual ones.
@@ -810,12 +817,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if channel:
 			lines.append("%s on a tile. Cast again for %s AP and %d cost to strike: a tile within (its side's turns since) tiles of it explodes, hitting everyone within {r:%s} tiles but the caster"
 					% [Glossary.term(&"channeled", "Channels"), num(strike_ap), strike_cost, num(snappedf(blast * m.rank(rank, &"rank_range"), 0.01))])
-		if god_tag:
-			var n := ri
-			lines.append("Its damage takes its caster's god's tag, and on a hit its god adds:")
-			for g in God.all():
-				if g.smite:
-					lines.append("%s ({x:%s}): %s" % [str(g.id).capitalize(), g.tag, g.smite.describe(self, n)])
 		if t:
 			var dmg := _damage(t, m)
 			if dice_per_rank and ri > 1:
@@ -826,7 +827,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				dmg = "{r:%d} hits of %s" % [ri, dmg]
 			lines.append(foe + ("deals " if dual else "Deals ") + dmg)
 			if &"energy" in tags:
-				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * (ri - 1) * 100) if carry * (ri - 1) > 0 else ""])
+				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry_of(ri) * 100) if carry_of(ri) > 0 else ""])
 		if grants:
 			lines.append("Gives %s for {t:%d turn%s}" % [grants.name, lasts(rank, u), Prep.s(lasts(rank, u))])
 		if chain:

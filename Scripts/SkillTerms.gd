@@ -77,7 +77,7 @@ func _init(s: Skill) -> void:
 		add(&"rank_impact", "check")
 	if s.check and s.check.range_penalty > 0:  # its range penalty, 1 less a rank (Drown's drag)
 		add(&"rank_impact", "range penalty")
-	for f in ["hits_per_rank", "disables", "lays", "carry", "investigated", "god_tag"]:
+	for f in ["hits_per_rank", "disables", "lays", "investigated"]:
 		if s.get(f):
 			add(&"rank_impact", f)
 	if s.heals() and not s.passive:

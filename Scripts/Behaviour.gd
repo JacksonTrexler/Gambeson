@@ -76,7 +76,7 @@ func apply(_c: Cast) -> void:
 # The moments of a landing (Battle.plan_landing()) it has a part in besides apply(): each becomes a CastPlan.Act step there, and
 # act() runs as the plan applies (docs/plans/w82-cast-b.md: the one-skill rules Stage B lifts out of Battle). In plan order:
 # &"opens" before the skill's effects (Judgement's shackles), &"effects" after them (Meditate), &"landed" after the behaviours'
-# apply() (Pray, Coordinate), &"settled" last, after its `used` (Jugular's recast). p: the plan so far. Pure.
+# apply() (Pray, Coordinate), &"struck" after its damage, when it deals some (Smite's god), &"settled" last, after its `used` (Jugular's recast). p: the plan so far. Pure.
 func moments(_p: CastPlan) -> Array[StringName]:
 	return []
 
@@ -133,6 +133,21 @@ func spreads() -> bool:
 # Whether a self_only skill it serves reaches a unit in range for u (null: for some holder): Pray, to Drael (Skill.on_self()).
 func reaches_others(_u: Unit) -> bool:
 	return false
+
+
+# Whether a hostile skill it serves may be used on u's allies too (Eros's Smite mends: God.smite.mends): Battle._cast().
+func aids(_u: Unit) -> bool:
+	return false
+
+
+# Tags its skill's blows take for caster, besides the skill's own (Battle.hit_tags(): Smite, its god's).
+func blow_tags(_caster: Unit) -> Array[StringName]:
+	return []
+
+
+# An energy drain's share past the target's Energy that goes on to its HP, at rank impact ri (Skill.carry_of(): Smite).
+func carries(_ri: int) -> float:
+	return 0.0
 
 
 # How many targets its caster may pick by hand, beyond the one it is aimed at (0: none). Where it is
