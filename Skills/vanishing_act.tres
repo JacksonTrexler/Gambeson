@@ -15,12 +15,19 @@ stat = "trickery"
 amount = 1.0
 per_rank = true
 
+[sub_resource type="Resource" id="Effect_knack"]
+script = ExtResource("2_effect")
+stat = "concealment"
+amount = 0.333
+per_mod = &"charisma"
+min_rank = 3
+
 [resource]
 script = ExtResource("1_skill")
 name = "Vanishing Act"
 ai = true
 tags = Array[StringName]([&"specialist", &"cha", &"concealment"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_knack")])
 hostile = false
 self_only = true
 until_move = true

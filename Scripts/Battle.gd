@@ -4468,6 +4468,7 @@ func _break_free(u: Unit) -> bool:
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
 # can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
+	_lure_open()
 	var state := rng.state
 	var ground := func(c: Vector2i) -> Terrain:
 		return terrain(c) if not expected or _tile_read(u, c).net >= 0 else PLAIN
@@ -4514,6 +4515,7 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 		costs.pop_back()
 	if expected:
 		rng.state = state
+	_lure_close()
 	return {line = ln, path = path, costs = costs, blocker = blocker, bag = bag, squeezed = squeezed}
 
 
@@ -4712,7 +4714,9 @@ func dread(owed: Dictionary, r: Read, bad := false, passed := false, wary := fal
 # the cells it might head for by it (AI._approach()), so it and the walk read one price.
 func route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null) -> Array[Vector2i]:
 	Unit.begin_read()  # planning only: each unit's effects are found once (Unit._effects())
+	_lure_open()
 	var out := _route(u, dest, ln, price)
+	_lure_close()
 	Unit.end_read()
 	return out
 
@@ -4888,8 +4892,41 @@ func lure_cost(u: Unit, c: Vector2i) -> float:
 	if not u:
 		return 0.0
 	var tuning := IllusionTuning.current()
-	var lures := units_in(c, func(o: Unit) -> float: return roundi(o.stat(&"placate")) - tuning.lure_reach_offset, func(o: Unit) -> bool: return o != u and o.is_alive() and o.lends(&"placate") and not hollow(u, o))
-	return tuning.lure_cost if not lures.is_empty() else 0.0
+	for pair: Array in _lure_list():  # [lure, its reach in tiles], in the units' order
+		var o: Unit = pair[0]
+		if o != u and o.is_alive() and not hollow(u, o) and Command.tiles(o.cell, c) <= pair[1] - tuning.lure_reach_offset:
+			return tuning.lure_cost
+	return 0.0
+
+
+# The units that lend placate and are alive, with their placate stat rounded, found once per search (_lure_open()/_lure_close(): walk, route,
+# reckon_reach, plan_evasion price a stride tile by tile, and nothing a lure is made of changes meanwhile: a search only reads) and found
+# afresh by each call outside one, so a lure that appears, dies or moves is never missed.
+var _lures: Variant = null  # the scope's list; null outside one (or before its first stride)
+var _lure_scopes := 0
+
+
+func _lure_list() -> Array:
+	if _lures != null:
+		return _lures
+	var out := []
+	for o: Unit in units.values():
+		if o.is_alive() and o.lends(&"placate"):
+			out.append([o, roundi(o.stat(&"placate"))])
+	if _lure_scopes > 0:
+		_lures = out
+	return out
+
+
+func _lure_open() -> void:
+	_lure_scopes += 1
+
+
+func _lure_close() -> void:
+	_lure_scopes -= 1
+	if _lure_scopes <= 0:
+		_lure_scopes = 0
+		_lures = null
 
 
 func _relay(u: Unit) -> float:
@@ -6328,6 +6365,7 @@ func rounds_since(since: int) -> int:
 # (walk() goes in lines). A powered Starway o knows of (as _hops()) is a free hop to its pair, and the crow-line
 # starts again there with what is left. Includes `from`.
 func reckon_reach(o: Unit, t: Unit, from: Vector2i, budget: float) -> Array[Vector2i]:
+	_lure_open()
 	var best := {from: 0.0}
 	var bags := {from: {}}
 	var grounds := {}
@@ -6372,6 +6410,7 @@ func reckon_reach(o: Unit, t: Unit, from: Vector2i, budget: float) -> Array[Vect
 			near = near or Vector2(c).distance_to(Vector2(l)) <= budget - best[l] + 0.0001
 		if near:
 			out.append(c)
+	_lure_close()
 	return out
 
 
@@ -7652,6 +7691,13 @@ func evasion_for(u: Unit, danger: Array[Vector2i], reach := 0) -> Evasion:
 # Fills in ev's untargeted tile: the nearest one within its reach that u can stand on and pay to reach (what its AP buys, move_left(): a walk's price
 # tile by tile along the line, stride()), fewest tiles then cheapest. False: none (not reacting, held, no reach, no tile, no AP).
 func plan_evasion(ev: Evasion) -> bool:
+	_lure_open()
+	var planned := _plan_evasion(ev)
+	_lure_close()
+	return planned
+
+
+func _plan_evasion(ev: Evasion) -> bool:
 	var u := ev.unit
 	if ev.reach <= 0 or not u.is_alive() or not u.reacts() or held_by(u) or u.cell not in ev.danger:
 		return false
