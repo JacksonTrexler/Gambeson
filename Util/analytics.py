@@ -25,7 +25,8 @@ SCHEMAS = {
 }
 METRIC_RESULTS = {"landed", "blocked", "dropped", "ok"}  # "ok": the early rows (before the column was landed/blocked/dropped)
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-FILE_RE = re.compile(r"^([a-z_]+)\.([A-Za-z0-9_-]+)\.jsonl$")
+FILE_RE = re.compile(r"^([a-z_]+)\.([A-Za-z0-9_-]+)(?:\.([a-z]+))?\.jsonl$")  # <table>.<tag>[.<scenario>].jsonl; none: the open field
+SCENARIO = "open"
 
 
 def row_problems(table, r):
@@ -60,14 +61,16 @@ def day_dirs(days=None):
 
 
 def load(table, days=None):
-    """Every row of `table` in the newest `days` days of folders, each with its day added."""
+    """Every row of `table` in the newest `days` days of folders, each with its day (and scenario, from the file name) added."""
     rows = []
     for d in day_dirs(days):
         for f in sorted(d.glob(f"{table}.*.jsonl")):
+            m = FILE_RE.match(f.name)
             for line in f.read_text().splitlines():
                 if line.strip():
                     r = json.loads(line)
                     r["day"] = d.name
+                    r["scenario"] = (m.group(3) if m else None) or SCENARIO
                     rows.append(r)
     return rows
 
@@ -84,6 +87,14 @@ def aggregate_skill_use(rows):
     for a in out.values():
         a["rate"] = a["cast"] / a["held"] if a["held"] else 0.0
     return out
+
+
+def by_scenario(rows):
+    """scenario -> skill id -> totals (as aggregate_skill_use), for the per-scenario view."""
+    sc = defaultdict(list)
+    for r in rows:
+        sc[r.get("scenario", SCENARIO)].append(r)
+    return {k: aggregate_skill_use(v) for k, v in sorted(sc.items())}
 
 
 def classify(agg, min_held=MIN_HELD, rare=RARE_RATE):
@@ -109,23 +120,31 @@ def skill_use_md(days=DAYS, min_held=MIN_HELD, rare=RARE_RATE):
         return ["## AI skill use", "", "no `ai_skill_use` rows in reports/analytics (Tests/sims/skill_use.gd writes them)."], {}
     agg = aggregate_skill_use(rows)
     never, rarely, ok = classify(agg, min_held, rare)
+    per = by_scenario(rows)
     seeds = {s for a in agg.values() for s in a["seeds"]}
     out = ["## AI skill use", "",
-           f"{len(agg)} skills held by the AI over {len(seeds)} seeds, {len({r['day'] for r in rows})} days (last {days}); \"held\" = unit-turns on the bar, rate = casts / held. Flags need {min_held}+ held.",
-           "", f"**Never used** ({len(never)}): held often, cast never.", ""]
+           f"{len(agg)} skills held by the AI over {len(seeds)} seeds, {len({r['day'] for r in rows})} days (last {days}); \"held\" = unit-turns on the bar, rate = casts / held. Flags need {min_held}+ held, counted over every scenario ({', '.join(per)}): a skill is never used only if it is cast in none of the scenarios where it is held.",
+           "", f"**Never used** ({len(never)}): held often, cast never in any scenario.", ""]
     out += skill_table(never) if never else ["none"]
     out += ["", f"**Rarely used** ({len(rarely)}): under {rare:.0%} of held turns.", ""]
     out += skill_table(rarely) if rarely else ["none"]
+    if len(per) > 1:
+        out += ["", "**Per scenario** (held skills cast at least once / held 30+ never cast):", "", "| scenario | skills held | cast | never (held 30+) | rows |", "|---|---:|---:|---|---:|"]
+        for sc, a in per.items():
+            nv, _, _ = classify(a, min_held, rare)
+            out.append(f"| {sc} | {len(a)} | {sum(1 for x in a.values() if x['cast'])} | {', '.join(x['name'] for x in nv) or 'none'} | {sum(1 for r in rows if r['scenario'] == sc)} |")
+        out += ["", "Cast in a scenario that is not `open` only (what the maps unlocked): " + (", ".join(sorted(agg[k]["name"] for k in agg if agg[k]["cast"] and not per.get(SCENARIO, {}).get(k, {"cast": 0})["cast"])) or "none") + "."]
     out += ["", f"Used fine: {len(ok)}; held under {min_held} unit-turns (too few to judge): {sum(1 for a in agg.values() if a['held'] < min_held)}."]
     return out, agg
 
 
-def write_summary_csv(agg, path):
+def write_summary_csv(agg, path, rows=()):
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["skill", "name", "held", "cast", "idle", "units", "seeds", "days", "rate"])
-        for a in sorted(agg.values(), key=lambda a: (a["rate"], -a["held"])):
-            w.writerow([a["skill"], a["name"], a["held"], a["cast"], a["idle"], a["units"], len(a["seeds"]), len(a["days"]), f"{a['rate']:.4f}"])
+        w.writerow(["scenario", "skill", "name", "held", "cast", "idle", "units", "seeds", "days", "rate"])
+        for sc, a_ in [("all", agg)] + list(by_scenario(rows).items() if rows else []):
+            for a in sorted(a_.values(), key=lambda a: (a["rate"], -a["held"])):
+                w.writerow([sc, a["skill"], a["name"], a["held"], a["cast"], a["idle"], a["units"], len(a["seeds"]), len(a["days"]), f"{a['rate']:.4f}"])
 
 
 def read_metrics():
@@ -158,7 +177,13 @@ def check():
     never, rarely, ok = (set(a["skill"] for a in x) for x in classify(aggregate_skill_use(rows)))
     if (never, rarely, ok) != ({"a"}, {"c"}, {"b"}):
         bad.append(f"classify: never {never} rare {rarely} ok {ok}")
-    raw = lambda **kw: {k: v for k, v in mk(**kw).items() if k != "day"}  # a row as the sim writes it
+    two = by_scenario([mk(skill="a", cast=0), mk(skill="a", cast=3, scenario="choke")])  # held in two scenarios, cast in one: not never overall
+    flat = aggregate_skill_use([mk(skill="a", cast=0), mk(skill="a", cast=3, scenario="choke")])
+    if set(two) != {"open", "choke"} or two["open"]["a"]["cast"] != 0 or classify(flat)[0]:
+        bad.append(f"scenarios: per {({k: v['a']['cast'] for k, v in two.items()})} never {[a['skill'] for a in classify(flat)[0]]}")
+    if not (FILE_RE.match("ai_skill_use.nightly.choke.jsonl") and FILE_RE.match("ai_skill_use.local.jsonl") and not FILE_RE.match("ai_skill_use.a.b.c.jsonl")):
+        bad.append("FILE_RE scenario names")
+    raw = lambda **kw: {k: v for k, v in mk(**kw).items() if k not in ("day", "scenario")}  # a row as the sim writes it
     for what, r in (("idle over held", raw(idle=99)), ("units over held", raw(units=99)), ("negative", raw(cast=-1)), ("extra field", {**raw(), "extra": 1}),
                     ("float count", raw(held=40.0)), ("wrong table", raw(table="x"))):
         if not row_problems("ai_skill_use", r):
@@ -215,7 +240,7 @@ def main(argv):
         if agg and "--out" in argv:
             out = Path(opt("--out", "", str))
             out.mkdir(parents=True, exist_ok=True)
-            write_summary_csv(agg, out / "ai_skill_use_summary.csv")
+            write_summary_csv(agg, out / "ai_skill_use_summary.csv", load("ai_skill_use", opt("--days", DAYS)))
         print("\n".join(md + [""] + delegates_md()))
     elif cmd == "delegates":
         print("\n".join(delegates_md()))

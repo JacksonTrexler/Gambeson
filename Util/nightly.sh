@@ -2,7 +2,7 @@
 # The Mac's night shift (Util/NIGHTLY.md): meta sim, 30-seed soak, busy_fight timing (with the stats per-event line), a skill scaling sweep
 # (proposes knob changes in summary.md, edits none), then one
 # report.html. Niced, under a total cap, into reports/nightly/<date>/ (gitignored). Commits nothing: Tuning/meta.json is
-# rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40), ANALYTICS_N (16).
+# rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40), ANALYTICS_N (6 open-field seeds), ANALYTICS_SC_N (3 seeds a map scenario).
 cd "${0:A:h}/.." || exit 1
 CAP=$(( ${NIGHTLY_CAP_MIN:-75} * 60 ))
 GODOT=${GODOT:-godot}
@@ -37,7 +37,12 @@ step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd --
 step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
 step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
 step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_scaling.gd  # F261: report only
-step "ai skill use" skill_use.log $GODOT --headless --path . -s Tests/sims/skill_use.gd -- n=${ANALYTICS_N:-16} tag=nightly  # Util/ANALYTICS.md
+# Util/ANALYTICS.md: the open field every night (ANALYTICS_N seeds) plus two of the five map scenarios, rotating by day of year (ANALYTICS_SC_N seeds each):
+# about 100 s a night (open 6 x 6 s, two scenarios 3 seeds each at 4-30 s a seed), each scenario in about two nights of five.
+SCEN=(choke water long fog stars)
+DOY=$((10#$(date +%j)))
+step "ai skill use" skill_use.log $GODOT --headless --path . -s Tests/sims/skill_use.gd -- n=${ANALYTICS_N:-6} tag=nightly scenarios=open
+step "ai skill use (maps ${SCEN[$((DOY % 5 + 1))]} ${SCEN[$(((DOY + 2) % 5 + 1))]})" skill_use_maps.log $GODOT --headless --path . -s Tests/sims/skill_use.gd -- n=${ANALYTICS_SC_N:-3} tag=nightly scenarios=${SCEN[$((DOY % 5 + 1))]},${SCEN[$(((DOY + 2) % 5 + 1))]}
 
 {
 	echo; echo "## Results"

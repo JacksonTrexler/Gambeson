@@ -569,6 +569,9 @@ func _layer(action: StringName, down: bool) -> void:
 				toggle_party()
 		&"auto_battle":
 			auto_key(down)
+		&"undo":
+			if down:
+				undo_key()
 
 
 # A trigger (slot_prev, slot_next) moved: tapped alone it steps the Skills bar when let go; held it is the modifier of the order layer, and steps nothing.

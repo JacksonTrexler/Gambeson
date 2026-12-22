@@ -19,12 +19,12 @@ const AXES := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AX
 		JOY_AXIS_RIGHT_X: "Right stick", JOY_AXIS_RIGHT_Y: "Right stick"}
 const PLAY_AXES := {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"}
 
-# The order layer (w56): Hold, Invite, Hurry and Auto battle have no button of their own (all fourteen are taken), so they sit on the face buttons
-# behind a modifier: pull either trigger (LT/RT, the Skills bar's steps) and press X, Y, A or B. A trigger tapped on its own still steps the
+# The order layer (w56): Hold, Invite, Hurry, Auto battle and Undo have no button of their own (all fourteen are taken), so they sit on the face buttons
+# behind a modifier: pull either trigger (LT/RT, the Skills bar's steps) and press X, Y, A or B (Undo: Select; it is the log's button alone). A trigger tapped on its own still steps the
 # bar, on its release (HUD._trigger()); pulled for an order it steps nothing. glyph() names a layered action "LT+X", so hints and tips follow.
 const MOD := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]  # the modifiers a new player has (mods)
 const PULL := 0.5  # how far a trigger is pulled to count as held
-const LAYER := {&"hold": JOY_BUTTON_X, &"party": JOY_BUTTON_Y, &"hurry": JOY_BUTTON_A, &"auto_battle": JOY_BUTTON_B}  # the buttons a new player has (layer)
+const LAYER := {&"hold": JOY_BUTTON_X, &"party": JOY_BUTTON_Y, &"hurry": JOY_BUTTON_A, &"auto_battle": JOY_BUTTON_B, &"undo": JOY_BUTTON_BACK}  # the buttons a new player has (layer)
 const TRIGGERS: Array[int] = [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
 
 # The rebinds (w58): one table, Prefs "pad_binds" (action -> "b:3" a button, "a:4" a trigger) and "pad_mod" (a trigger axis; none: either). An action's pad
