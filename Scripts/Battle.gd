@@ -3858,30 +3858,30 @@ static func attack_odds(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -
 # (hit_tags(): Sally on an ambush). The HUD's forecast (HUD._hurt())
 # and the AI's score (AI.score()) both read it.
 static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) -> Dictionary:
-	var m := u.mods(s)
 	var r := u.rank(s)
-	var ri := m.irank(r, &"rank_impact")
-	var tier := s.tier(ri)
-	if not tier:
+	var ri := u.mods(s).irank(r, &"rank_impact")
+	if not s.tier(ri):
 		return {}
-	var hits := ri if s.hits_per_rank else 1
-	var count := tier.dice.x * (ri if s.dice_per_rank else (Difficulty.scaled(s.dice_scale, ri) if s.dice_scale else 1))
-	var tags := u.skill_tags(s)
-	var bonus := (m.stat(u.mod(u.wielded(tier.stat, tags), tags), &"stat_impact") + u.weapon_bonus(tier.stat)) if tier.stat else 0
-	if b and t:
-		bonus += int(b.requirement(u, s, t, r)[1])
-	if b:
-		bonus += b.impact_ahead(u, s)  # First Chair and the like: every blow of the use carries it (impact_of())
-	var blow := hit_tags(u, s, t, b) if b and t else u.skill_tags(s)
-	var more := u.stat(&"damage", blow) if b and t else 0.0  # its damage effects on the blow's tags, as cast() multiplies (Sally on an ambush)
-	var lo := maxi(roundi(maxi(tier.power + count + bonus, 1) * (1.0 + more)), 1) * hits
-	var hi := maxi(roundi(maxi(tier.power + count * tier.dice.y + bonus, 1) * (1.0 + more)), 1) * hits
-	var avg := (lo + hi) / 2.0
-	var kept := damage_rolls(u, blow) if b and t else 1  # the best of this many rolls of the dice (Backstab)
-	if kept > 1:
-		var dice := Vector2i(count, tier.dice.y)
-		avg += (best_average(dice, kept) - best_average(dice, 1)) * (1.0 + more) * hits
-	return {lo = lo, hi = hi, avg = avg}
+	var known := b != null and t != null
+	var foe := known and t != u and not Faction.friends(t.faction, u.faction)
+	var blow := hit_tags(u, s, t, b) if known else u.skill_tags(s)
+	var req: Array = b.requirement(u, s, t, r) if known else [0, 0, 0, 0, 0.0]
+	var acts: Behaviour.Cast = null
+	if known and not s.behaviours.is_empty():  # its behaviours' bonus() and bonus_dice() (Spike, Bludgeon): a Cast of the blow, as cast_of() makes but on the tags read here
+		acts = Behaviour.Cast.new()
+		acts.battle = b
+		acts.caster = u
+		acts.target = t
+		acts.meant = t
+		acts.skill = s
+		acts.rank = r
+		acts.foe = foe
+		acts.mods = u.mods(s)
+		acts.tags = blow
+	var bl := blow_of(u, s, t, b, ri, foe, blow, passion(u, t), int(req[1]), b.impact_ahead(u, s) if b else 0, acts)  # the plan's Blow: the one reckoning of a hit (CastPlan)
+	if not known:
+		bl.kept = 1  # (who it rolls against decides Backstab's rolls)
+	return {lo = bl.lo(), hi = bl.hi(), avg = bl.avg()}
 
 
 # What a hit with s by u on t would do beyond damage_range(), as its behaviours foresee it
