@@ -57,7 +57,7 @@ func test_letters() -> void:
 	Game.library = {}
 	ok(Builds.count(3) == 4 and Builds.count(-2) == 1 and Builds.count(0) == 1, "int mod 3 at level 1 holds 4, a negative one counts 0")
 	Game.library = {level = 3}
-	ok(Builds.count(2) == 5 and Builds.count(0) == 3, "and the level adds (level 3)")
+	ok(Builds.count(2) == 5 and Builds.count(0) == 3 and Builds.count(-1) == 3, "and the level adds (level 3), a negative mod taking none off")
 	LibraryTuning.current().locked = true
 	Game.library = {}
 	ok(Builds.count(0) == 1 and Builds.count(-4) == 1, "never fewer than 1, a sealed Library too")

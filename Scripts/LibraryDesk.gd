@@ -152,8 +152,10 @@ func _letters_row(i: int) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "Letters%d" % i
 	row.add_theme_constant_override(&"separation", 3)
-	var who := _member_button(i)
-	who.disabled = true
+	var role: Role = load(e.role) if ResourceLoader.exists(str(e.get("role", ""))) else null
+	var who := icon_rect(role.look if role else null, ICON)
+	who.tooltip_text = "%s, %s, Lv %d" % [str(e.get("name", "")), role.name if role else "", int(e.get("level", 1))]
+	who.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(who)
 	var all := Builds.letters(e)
 	for k in Builds.slots(i):

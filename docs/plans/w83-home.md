@@ -12,3 +12,28 @@ Baseline: 15915 checks, 0 failed (1524 tests).
 - PREP: `Battle.swap_build(u, k)` (journalled action, `build_swapped` signal); `PhaseBox.show_builds` letters under the Preparing box for the selected party unit (leader else), >1 made only.
 
 ## Calls
+- [T1] Gate: `LibraryTuning.locked` (default off); off, `Builds.level()` is 1 at least (so the level-1 `+1` of the build count holds), `unlock()` and the gate stay for when it is on. Existing gate tests turn it on.
+- [T1] Letters live in the roster entry / `Unit.to_dict()` (`builds`, `build`), not in the named-build list (`Game.library.builds`, still the Library's shared presets and the sim desk's source). The unit's own KEYS are the letter it is in; `letters()` writes them back, so anything learned in battle stays with its letter.
+- [T1] Swap-back question (record): a PREP swap persists (the chosen letter stays the unit's build; A is only the default until swapped, the user's words), it does not restore after the battle. The old letter is kept as it stood.
+- [T1] A letter whose points the unit's level can't pay is greyed in PREP and refused by `swap_build`/`Builds.make`.
+- [T1] Count uses the class's int stat at the desk (roster entries hold no live stats); PREP needs no count (only made letters).
+- [T1] Esc on Home goes to the entry screen (party and settings live there); no drawn exit, since the user named only two options.
+- [T1] Venture on = Continue's flow (`Home.set_out()`, prep true) into the scenario the entry screen had picked (`Home.next_scene`); the bench asks (Venture on / Back) rather than leaving on a step.
+- [T1] PREP letters sit in the Preparing box (`PhaseBox.show_builds`), for the selected party unit else the leader, only when 2+ letters are made; letters only, no sentences.
+- [T2][taste] Home is a 13x7 plank floor with a door, a bench, a bedroll and a lantern, drawn by `_draw_marks` (no new PNG); the nouns "Home" and "Venture on" are the user's, no `??`.
+- [T3] ASK: none.
+
+## Mutation spot-checks
+- Gate ignoring the setting (`level()` without `locked`): test_home and test_letters fail.
+- Count taking a negative mod (`maxi(int_mod + level, 1)`): test_letters fails (count(-1) at level 3).
+- `swap_build` without the PREP check: test_prep_swap fails.
+- `Builds.make` not applying to the letter it is in (A default): test_letters crashes on A's kit (fails).
+- Venture on without `set_out()`: test_home fails.
+
+## Tests
+`Tests/home_test.gd` (test_home, test_letters, test_prep_swap); `Tests/library_test.gd` test_unlock turns the lock on for its gate. Suite 15915 -> 15937 checks, 0 failed.
+
+## Undone
+- Named builds list is untouched (Plan row stays beside the letter rows); not merged into letters.
+- Shots: `docs/agents/img/w83-home/` (home, home-bench, desk-letters, prep-a, prep-b; seen).
+- Not built: Librarium studies, units' own ideas (w-library-ideas).
