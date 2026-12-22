@@ -3581,6 +3581,8 @@ static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
 	if s.levels_down and t != u and not Faction.friends(t.faction, u.faction):
 		return level_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
+	if s.kills and t != u and not Faction.friends(t.faction, u.faction):
+		return death_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
 	if not s.attacks():
 		return 1.0
 	return attack_odds(u, s, t, b, guess, 0, 0, -1, eyes)[0]
@@ -8079,6 +8081,13 @@ static func level_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle =
 		var each := odds(caster, skill.stat(), null, maxi(level_floor(t), f[0]), opts)
 		p += f[1] * (1.0 - pow(1.0 - each, ri))
 	return p
+
+
+# The chance Death (Skill.kills) at rank impact ri takes t: _death()'s contest against its last stand, as odds() weighs it (the forecast
+# and the AI's score read it through hit_chance(); it was a sure 1 before: w79-ai-unused).
+static func death_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle = null) -> float:
+	var req: Array = b.requirement(caster, skill, t, caster.rank(skill)) if b else [0, 0, 0, 0, 0.0]
+	return odds(caster, skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), their_bonus = stand_bonus(t, ri), cut = stand_share(t, ri)})
 
 
 # Impassioned Fighter: what its holder adds to a skill's primary mod used on a unit beside it.

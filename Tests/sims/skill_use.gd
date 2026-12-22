@@ -79,17 +79,22 @@ func _initialize() -> void:
 
 
 # Up to `count` random actives from anywhere in the role's tree (a skill's prerequisites are not asked: a held skill is the question).
+# One nothing it holds could ever pay for (no funding at full pools: a Power skill without the star lattice) is drawn but not learned:
+# never cast for want of a pool is the harness's doing, not the AI's (docs/plans/w79-ai-unused.md). The draws stay as they were.
 func _learn(f: Variant, u: Unit, role: Resource, count: int, picker: RandomNumberGenerator) -> void:
 	var pool: Array[Skill] = []
 	for s in role.offered():
 		if s and not s.passive and not s.stub and (s.ap > 0.0 or s.hostile) and s not in pool and not u.learned.any(func(x: Slot): return x.skill == s):
 			pool.append(s)
 	var got := 0
+	var kept := 0
 	while got < count and not pool.is_empty():
 		var s: Skill = pool.pop_at(picker.randi() % pool.size())
-		u.learned.append(f.slot(s))
 		got += 1
-	if got > 0:
-		f.roomy(u, got)
+		if u.funding(s) != null:
+			u.learned.append(f.slot(s))
+			kept += 1
+	if kept > 0:
+		f.roomy(u, kept)
 	u.sync_bar()
 	u.refresh()
