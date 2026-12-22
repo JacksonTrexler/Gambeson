@@ -158,9 +158,12 @@ def check():
     never, rarely, ok = (set(a["skill"] for a in x) for x in classify(aggregate_skill_use(rows)))
     if (never, rarely, ok) != ({"a"}, {"c"}, {"b"}):
         bad.append(f"classify: never {never} rare {rarely} ok {ok}")
-    if row_problems("ai_skill_use", mk(idle=99)) == [] or row_problems("ai_skill_use", {**mk(), "extra": 1}) == []:
-        bad.append("row_problems accepts a bad row")
-    if row_problems("ai_skill_use", {k: v for k, v in mk().items() if k != "day"}):
+    raw = lambda **kw: {k: v for k, v in mk(**kw).items() if k != "day"}  # a row as the sim writes it
+    for what, r in (("idle over held", raw(idle=99)), ("units over held", raw(units=99)), ("negative", raw(cast=-1)), ("extra field", {**raw(), "extra": 1}),
+                    ("float count", raw(held=40.0)), ("wrong table", raw(table="x"))):
+        if not row_problems("ai_skill_use", r):
+            bad.append(f"row_problems accepts a bad row ({what})")
+    if row_problems("ai_skill_use", raw()):
         bad.append("row_problems rejects a good row")
     # what is on disk
     if DATA.is_dir():
