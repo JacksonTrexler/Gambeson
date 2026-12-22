@@ -30,6 +30,9 @@ Baseline: the first full run went in mid-build (stubs in): 15483 checks, 8 faile
 - `Tests/long_night_test.gd`: `test_long_night_grows_by_round` (mutation: steps ignore round -> 2 fail).
 - Complicate: data only, sweep covers.
 
+## Done
+Suite 15508 checks, 0 failed (1486 tests); skill/mechanic/help checks ok; launch clean (only the known resources line).
+
 ## Next
 - Ramut's Wrath, when built, reads `Unit.complexity()`.
 - HUD forecast of Intricacy (a forecast hook for passives on the HUD side), if wanted.
