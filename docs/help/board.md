@@ -13,7 +13,7 @@ The brackets on a target say how likely a hit is: solid likely, broken even, fai
 A unit with a positive Wisdom mod sees a small square in the corner of what it plans: its fill and hue say how likely the plan is to fail (an empty outline is safe, dots, stripes, crosshatch, solid is near hopeless), and its brightness how bad failing would be. It replaces the brackets' odds. It shows the unit's own guess, so a dull eye can misjudge it.
 
 ## Certain Death
-A skull means the unit believes the plan kills it; a skull by its health bar, that staying put does. Acting toward that death takes a Wisdom check: failing, it balks, nothing happens and nothing is spent, and it can do something else. The belief can be wrong, mostly when the unit is anxious or Wary.
+A skull means the unit believes the plan kills it; a skull by its health bar, that staying put does. Acting toward that death takes a Wisdom check: failing, it balks, nothing happens and nothing is spent, and it can do something else. The belief can be wrong, mostly when the unit is anxious, Wary or full of Dread: enough Dread past its Wisdom shows the skull with no harm in sight. An ally with Grave Sight ?? nearby clears false skulls.
 
 ## Rolls
 Attacks and the other checks are a d20 plus a mod; the forecast gives the chance to hit when you can make the target out. The Checks page has each kind.

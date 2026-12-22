@@ -30,16 +30,21 @@ func _again(u: Unit) -> void:
 	u.ap[0].amount = 99.0
 
 
-# A glare never rolls against armor: behind a Defense no roll could meet (a Bulwark's 20 and 99 more), with its save and impact check lost, it
-# lands whole (rank II: dread_per_rank x 2 stacks); the forecast's chance is its dodge and save, not the Defense.
+# A glare never rolls against armor, even on a skill that would (rolls on): behind a Defense no roll could meet (a Bulwark's 20 and 99 more), with
+# its save and impact check lost, it lands whole (rank II: dread_per_rank x 2 stacks); the forecast's chance is its dodge and save, not the Defense.
 func test_no_armor_roll() -> void:
 	var t := _glared()
 	t.armor = bulwark()
 	t.afflict(effect("defense", 99), 9)
+	var rolling: Skill = dread.duplicate()
+	rolling.rolls = true
+	rolling.name = "Rolling Dread"
+	v(1).learned.append(slot(rolling, 2)); v(1).sync_bar(); _again(v(1))
+	ok(rolling.attacks(), "(a skill that would roll to hit)")
 	var rolled := [0]
 	b.attack_rolled.connect(func(_a: Unit, _t: Unit, _r: Check.Roll): rolled[0] += 1)
-	ok(Battle.hit_chance(v(1), dread, t, b) > 0.9, "the forecast reads past the Defense: %s" % Battle.hit_chance(v(1), dread, t, b))
-	ok(b.cast(v(1), dread, t) and rolled[0] == 0, "no attack roll")
+	ok(Battle.hit_chance(v(1), rolling, t, b) > 0.9, "the forecast reads past the Defense: %s" % Battle.hit_chance(v(1), rolling, t, b))
+	ok(b.cast(v(1), rolling, t) and rolled[0] == 0, "no attack roll")
 	ok(CertainDeath.dread(t) == roundi(RiskTuning.current().dread_per_rank * 2.0), "it lands whole: %d stacks" % CertainDeath.dread(t))
 
 

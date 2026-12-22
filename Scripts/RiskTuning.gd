@@ -28,6 +28,7 @@ extends Resource
 @export var glare_save_stat := &"wisdom"  # its stat unless the skill declares a SkillCheck (`against`): the per-skill knob
 @export var glare_impact := &"impossible"  # the con check whose blurry margin sets how much builds up
 @export_range(0.0, 1.0) var dampen_share := 0.5  # Dampens: the share of the gap (armor over the con DC) taken off it, blurred by the target's own spread
+@export var dampen_most := 3  # ...never more than this many DC points: sturdy armor helps, yet units usually fall a little short (the user, 12-22)
 @export_range(0.0, 1.0) var dampen_sturdy_only := 1.0  # 1: only armor's sturdy part (its Defense less its dex part) dampens; 0: the whole of it
 
 @export_group("Dread")  # Effects/dread.tres (stat foreboding x stacks), Behaviours/dread.gd

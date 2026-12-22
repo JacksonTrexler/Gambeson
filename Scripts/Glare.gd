@@ -7,7 +7,7 @@ extends RefCounted
 #   2. a very hard mental save (wis, or the `against` of a SkillCheck the skill declares: the per-skill knob);
 #   3. failing it, a con check at the impossible rung whose blurry margin (Check.blur()) is the share that builds up: high variance.
 # Armor Dampens step 3 (the user, 12-22): armor above its DC lowers it by a share of the gap, blurred by the target's own spread
-# (Prediction.blur(), a die fixed per look), so sturdy armor helps and still usually falls a little short. All rungs at the caster's rank
+# (Prediction.blur(), a die fixed per look; at most dampen_most), so sturdy armor helps and still usually falls a little short. All rungs at the caster's rank
 # impact; every number in RiskTuning ("Glare"). The share scales the cast's strength (its effects' scale; a behaviour reads c.strength).
 
 const TAG := &"glare"
@@ -40,7 +40,7 @@ static func impact(caster: Unit, skill: Skill, t: Unit, ri: int) -> Dictionary:
 	var gap := armor(t) - dc
 	if gap <= 0:
 		return {dc = dc, cut = 0}
-	var cut := floori(gap * Prediction.blur(t, tune.dampen_share, [caster.name, t.name, skill.name, t.rounds, "dampen"]) + 0.0001)
+	var cut := mini(floori(gap * Prediction.blur(t, tune.dampen_share, [caster.name, t.name, skill.name, t.rounds, "dampen"]) + 0.0001), tune.dampen_most)
 	return {dc = dc - cut, cut = cut}
 
 

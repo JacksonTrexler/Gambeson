@@ -18,7 +18,7 @@ script = ExtResource("5_bio")
 behaviour = &"brave"
 appearance = "Caster"
 adjectives = Array[String](["Imposing"])
-text = "A priest of Garbulon, god of illusion, dark and pain: stirs its own unease on purpose (Dread) and fights the harder for it (Torment), steadied by a panic attack's rest (Catharsis)."
+text = "A priest of Garbulon, god of illusion, dark and pain: glares dread into its foes, stirring its own unease on purpose (Dread) and fights the harder for it (Torment), steadied by a panic attack's rest (Catharsis)."
 
 [sub_resource type="Resource" id="Slot_strike"]
 script = ExtResource("7_slot")
