@@ -46,6 +46,7 @@ The camera holds back a press on its area until it knows what it is. If the poin
 | `inertia_friction` | 5 | the glide's decay rate a second (it goes on about speed / friction) |
 | `inertia_min_speed`, `inertia_max_speed` | 40, 6000 | window pixels a second: below the first, no glide; the second caps a flick |
 | `inertia_sample_time` | 0.08 | seconds of the drag's end its speed is read from (pausing before letting go cancels the glide) |
+| `stick_speed` | 360 | world pixels a second the view moves at full tilt of `stick_vector()` |
 | `bounds_margin` | 48 | how far past `bounds` the view may reach |
 
 ## Hooks (override in a subclass)
@@ -53,6 +54,7 @@ The camera holds back a press on its area until it knows what it is. If the poin
 - `pan(by: Vector2)`: every hand or glide move goes through it; call `super.pan(by)`.
 - `accepts(at: Vector2) -> bool`: is a gesture at this screen point the camera's (return false over your UI)?
 - `pan_gain() -> float`: a multiplier on trackpad scroll (a big map might pan faster).
+- `stick_vector() -> Vector2`: how far and which way a game pad's stick (or keys) holds the view moving, as `Input.get_vector()` reads it (zero by default: the addon reads no input action). The view moves `stick_speed` world pixels a second at full tilt.
 - `safe_rect() -> Rect2`: the part of the screen to keep inside `bounds`; leave out a panel that covers some of it, and the content can be panned from under it. If `bounds` is smaller than the safe rect it is centred in it.
 - `reset_zoom()` glides back to the zoom the camera began with (`home_zoom`).
 - `clamp_view()`, `zoom_by(ratio, at)`, `zoom_to(level, at)`, `step_zoom(delta)`, `zoom_target()`, `is_gliding()` and the `view_changed(centre, zoom)` signal are public.

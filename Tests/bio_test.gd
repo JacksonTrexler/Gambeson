@@ -107,6 +107,7 @@ func test_clout() -> void:
 
 
 func test_sheet_line() -> void:
+	average_eyes()
 	ok(Guide.text(&"character").contains("(%s)" % Bio.TEMPERS[Bio.BEHAVIOURS[0]]) and Bio.TEMPERS.size() == Bio.BEHAVIOURS.size(), "the Guide names every temper")
 	var s: Unit = b.get_node("Units/Siren")
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(3, 2)})
@@ -130,6 +131,7 @@ func test_sheet_line() -> void:
 
 # The HUD's look-over (middle-click / the look_over key) opens the read-only sheet with the player's Read.
 func test_look_over() -> void:
+	average_eyes()
 	var s: Unit = b.get_node("Units/Siren")
 	stage(lancin, {v(1): Vector2i(1, 2), s: Vector2i(3, 2)})
 	v(1).bio = bio(&"brave", "Knight", ["Injured"] as Array[String])

@@ -5,3 +5,6 @@
 
 ## Slots
 Red, purple and green slots hold only martial, magic and specialist skills. A green-trimmed slot is a lucky unit's clover slot: it greys out while that luck is gone. A dimmed slot is disabled for a while; a quivering one is cursed; a burning one burns whoever uses it.
+
+## Where it stands
+Settings > Display > Skills bar puts it in the left panel, along the bottom as square icons (up to three rows; hover or press one for its name), or Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen. It follows what you play with: the slots show their number keys on a keyboard (dimmed once you pick skills by clicking), none on a controller, and on a touchscreen only after a number key is pressed.

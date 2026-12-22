@@ -9,6 +9,12 @@ stat = "persona"
 amount = 1.0
 per_rank = true
 
+[sub_resource type="Resource" id="Effect_trickery"]
+script = ExtResource("2_effect")
+stat = "trickery"
+amount = 0.5
+per_rank = true
+
 [resource]
 script = ExtResource("1_script")
 name = "Personify"
@@ -17,4 +23,4 @@ toggle = true
 hybrid = true
 ap = 2.0
 tags = Array[StringName]([&"specialist", &"cha"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_persona")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_persona"), SubResource("Effect_trickery")])

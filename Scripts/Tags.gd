@@ -1,7 +1,8 @@
 class_name Tags
 
-# Child tags also count as their parent: a slash is a physical hit.
-const PARENT := {&"drone": &"summon", &"evade": &"evadable", &"very_rare": &"epic", &"slash": &"physical", &"pierce": &"physical", &"blunt": &"physical", &"foundation": &"pillar"}
+# Child tags also count as their parent: a slash is a physical hit. recon is a parent that is never shown (no Glossary term): one
+# "+1 to recon checks" reaches inquire, survey, evaluate and wary (Perception.recon_rank()).
+const PARENT := {&"drone": &"summon", &"evade": &"evadable", &"very_rare": &"epic", &"slash": &"physical", &"pierce": &"physical", &"blunt": &"physical", &"foundation": &"pillar", &"inquire": &"recon", &"survey": &"recon", &"evaluate": &"recon", &"wary": &"recon"}
 
 # enchanted and honed: each gives rank +1 to the item or skill carrying it (Item.ranked(), Unit.rank()), and
 # never both (mechanic.py check, Tests/items_test.gd). Only enchanted is what Pray, Smite and the rest ask
@@ -238,6 +239,17 @@ const COLOR := {
 	&"panicked": Color("#9a7bb8"),
 	&"planar": Color("#8a6fd8"),
 	&"pack": Color("#8a7a5a"),
+	&"trained": Color("#c8d4e8"),
+	&"routine": Color("#8a9bb0"),
+	&"core": Color("#c8b070"),
+	&"psychopathic": Color("#b04a6a"),
+	&"anxious": Color("#6a8fb0"),
+	&"recon": Color("#a9c9a0"),
+
+	&"place": Color("#8fbf7a"),
+	&"force": Color("#c98a6a"),
+	&"recon_rank": Color("#a9c9a0"),
+	&"trickery_rank": Color("#c4a0a9"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

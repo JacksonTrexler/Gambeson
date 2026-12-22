@@ -35,8 +35,9 @@ func test_stacks() -> void:
 func test_breaks_fronts() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2)})
 	v(2).afflict(effect("persona", 1), 9)
+	v(2).charisma = 14
 	v(1).wisdom = 10
-	ok(b.read(v(1), v(2)).deceived, "an ally's front fools it")
+	ok(b.read(v(1), v(2)).deceived, "a cha-14 ally's front (Trickery rank 2) fools it (recon rank 0, + the margin 2)")
 	b.suspect(v(1), v(2))
 	ok(not b.read(v(1), v(2)).deceived, "suspicious of it: it doesn't")
 
@@ -52,7 +53,7 @@ func test_doubt() -> void:
 	siren().refresh()
 	ok(b.cast(siren(), rake, v(2)) and v(2).hp < 99 and looks.size() == 1 and looks[0][0] == v(2), "raked by what fools it: it looks harder")
 	ok(b.cast(siren(), sing, siren()) and looks.size() == 1, "sung to: it takes it for support")
-	v(1).wisdom = 60
+	wise_checks(v(1), 60)
 	b.end_turn()  # Lancin's turn starts
 	ok(looks.any(func(l: Array): return l[0] == v(1) and l[1] == siren()) and v(1).suspects(siren()) == 1,
 			"as its turn starts, the enraptured look harder at what fools them, and grow suspicious")
@@ -82,6 +83,7 @@ func test_sing_resisted() -> void:
 	ok(b.cast(siren(), sing, siren()) and contests.size() == 2 and v(1).cell == Vector2i(7, 6), "enraptured again: the next song draws it in")
 	b.move(v(1), Vector2i(5, 6))
 	v(1).wisdom = 10  # not so gullible that a front alone fools it
+	siren().charisma = 18  # (back from 60: Trickery rank 6)
 	v(1).afflict(effect("recon", 5), 9)
 	siren().refresh()
 	ok(not b.read(v(1), siren()).deceived and b.cast(siren(), sing, siren()) and contests.size() == 2 and v(1).cell == Vector2i(5, 6),
@@ -96,6 +98,7 @@ func test_sing_resisted() -> void:
 
 
 func test_inspect() -> void:
+	average_eyes()
 	var trap := Vector2i(5, 4)  # the museum's spike trap
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	ok(b.read(v(1), trap).hint != "" and trap in b.suspicious(v(1)), "a hint of something at the trap: suspicious")
@@ -104,7 +107,7 @@ func test_inspect() -> void:
 		if by == v(1):
 			looks.append([by, at, total, against]))
 	v(1).noticed.clear()
-	v(1).wisdom = 60
+	wise_checks(v(1), 60)
 	b._first_look(v(1))
 	ok(looks.size() == 1 and looks[0][1] == trap and v(1).suspects(trap) == 1 and trap in v(1).noticed, "the first time it sees it, it inspects it")
 	ok(b.read(v(1), trap).net == -1, "a stack: a rank of the trap's concealment seen through")
@@ -131,12 +134,13 @@ func test_inspect() -> void:
 
 # Hurt by something it can't make out: a free look at where the blow came from (Battle._hurt_by()).
 func test_unseen_hit() -> void:
+	average_eyes()
 	stage(nemes, {v(3): Vector2i(5, 3), v(1): Vector2i(4, 3)})
 	v(3).afflict(effect("concealment", 3), 9)
 	v(3).strength = 60
 	v(3).dexterity = 60
 	soak(v(1))
-	v(1).wisdom = 60
+	wise_checks(v(1), 60)
 	ok(b.read(v(1), v(3)).net < 0, "it can't make out its attacker")
 	var looks := []
 	b.inspected.connect(func(by: Unit, at: Vector2i, _t: int, _a: int): looks.append([by, at]))
@@ -162,14 +166,15 @@ func test_detective() -> void:
 # Detective also observes the unconcealed (Battle._observe(), in survey()): a foe it makes out but not fully, and plain ground at
 # net 0, gain its rank in recon, once looking around - until read fully. Others (no detective stat) learn nothing.
 func test_detective_observes() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(1, 3), v(3): Vector2i(3, 4)})
 	var open := Vector2i(2, 4)
 	var net := b.read(v(1), v(3)).net
 	v(3).afflict(effect("concealment", net - 1), 9)  # makes it out, but not fully
 	var was := b.read(v(1), v(3)).net
 	var ground := b.read(v(1), open).net
-	v(1).wisdom = 20
-	v(2).wisdom = 20
+	wise_checks(v(1), 20)
+	wise_checks(v(2), 20)
 	v(1).afflict(effect("detective", 1), 9)
 	b.survey(v(1), v(1).cell, 0)
 	b.survey(v(2), v(2).cell, 0)

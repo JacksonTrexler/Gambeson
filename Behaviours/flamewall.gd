@@ -50,3 +50,10 @@ func describe_as(c: Cast) -> String:
 func _say(wide: int, turns: int) -> String:
 	return "Sets the tile and {r:%d} to either side of it, across the caster's line, %s for {t:%d turns}: 1d8 + %s {x:fire} to whoever enters or ends a turn there. One standing there makes a %s (%s) to get clear" \
 			% [wide, Glossary.term(&"burning", "burning"), turns, Glossary.mod(&"wis"), Glossary.term(&"check", "check"), Glossary.mod(&"dex", true)]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Raises"
+	p.target = "wall of flame"
+	p.add("burning whoever crosses it")

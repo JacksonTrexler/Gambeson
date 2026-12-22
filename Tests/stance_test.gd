@@ -7,9 +7,10 @@ extends Test
 var conspire: Skill = load("res://Skills/conspire.tres")
 
 
-# v(2) fronts persona rank p with stance s; v(1) (wis 10) isn't insightful, so fronting fools it.
+# v(2) fronts persona rank p with stance s; v(1) (wis 10, recon rank 0) is fooled by its Trickery rank 2 (cha 14), the margin's worth.
 func pose(s: String, p := 3) -> void:
 	v(2).afflict(effect("persona", p), 9)
+	v(2).charisma = 14
 	v(2).stance = s
 	v(1).wisdom = 10
 
@@ -76,8 +77,9 @@ func test_conspire() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(8, 2)})
 	v(2).charisma = 12
 	v(2).learned.append(slot(conspire, 2)); v(2).sync_bar()
+	v(2).afflict(effect("persona", 1), 9)  # (a front to lie with: Conspire lends a liar weight, it isn't one)
 	v(2).refresh()
-	ok(v(1).insightful() and b.read(v(1), v(2)).deceived, "allies within rank + cha mod tiles let it fool them, insightful or not")
+	ok(v(1).insightful() and b.read(v(1), v(2)).deceived, "allies within rank + cha mod tiles let its front fool them, insightful or not")
 	ok(Perception.trickery(v(2), Read.new(), null, b) == Perception.trickery(v(2), Read.new()) + 1.0, "and each gives it rank - 1 trickery")
 	v(2).afflict(effect("persona", 3), 9)
 	v(2).stance = "Enemy"

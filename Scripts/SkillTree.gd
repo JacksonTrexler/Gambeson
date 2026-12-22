@@ -44,6 +44,8 @@ var advice: Label  # what the unit recommends from the meta (MetaAdvice.line()),
 
 func _ready() -> void:
 	%SkillsClose.pressed.connect(hide)
+	wheel.set_meta(Pad.FIRST, true)  # a pad's focus starts on the tree
+	grid.set_meta(Pad.FIRST, true)
 	level_button.pressed.connect(leveled.emit)
 	auto_button.button_down.connect(func() -> void: _held_at = Time.get_ticks_msec())
 	auto_button.button_up.connect(func() -> void:
@@ -223,7 +225,6 @@ func _fill_tabs(all: Array[SkillTab]) -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == tab
-		b.focus_mode = FOCUS_NONE
 		b.theme_type_variation = &"SmallButton"
 		b.add_theme_color_override(&"font_color", Color(tone, 0.6))
 		b.add_theme_color_override(&"font_hover_color", Color(tone, 0.85))
@@ -290,7 +291,22 @@ static func opens(t: SkillTab) -> String:
 	return "Opens the %s tab: %s" % [t.title(), ", ".join(names)]
 
 
+# The tree takes the height the window has left after its heading, tabs, the pick's details and the foot, so what a skill does and its Unlock
+# button are on screen without scrolling the whole window (the Adventurer's 9 tabs wrap to two rows and a 196 px wheel pushed them off).
+const BODY_MIN := 150.0  # (below this the wheel crowds: the window scrolls the last rows instead)
+
+
+func _fit() -> void:
+	var body: Control = %Body
+	body.custom_minimum_size.y = 0.0
+	detail.custom_minimum_size.y = maxf(detail.custom_minimum_size.y, detail.get_combined_minimum_size().y)  # (reserved: the tree does not jump per pick)
+	var col: Control = get_node("Scroll").get_child(0)
+	var others := col.get_combined_minimum_size().y - body.get_combined_minimum_size().y
+	body.custom_minimum_size.y = maxf(get_node("Scroll").size.y - others, BODY_MIN)
+
+
 func _show_pick() -> void:
+	_fit.call_deferred()
 	if chosen:
 		detail.show_tree(unit, chosen_in, chosen, can_spend)
 	else:

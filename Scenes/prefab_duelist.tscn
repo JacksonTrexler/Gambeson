@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/WanderingDuelist.png" id="4_wanderingduelist"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Dolls/prefab_duelist.tres" id="doll_prefab_duelist"]
+
+[sub_resource type="Resource" id="Bio_prefab_duelist"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Duelist"
+adjectives = Array[String](["Masked"])
+text = "A prefab example with a sword: a weapon part brings its class and attack (Dolls/prefab_duelist.tres)."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 1
+
+[node name="Prefab Duelist" instance=ExtResource("1_unit")]
+nick = "Prefab Duelist ??"
+faction = ExtResource("2_unaligned")
+role = ExtResource("3_fighter")
+level = 1
+look = ExtResource("4_wanderingduelist")
+bio = SubResource("Bio_prefab_duelist")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+doll = ExtResource("doll_prefab_duelist")

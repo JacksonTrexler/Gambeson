@@ -87,6 +87,48 @@ func test_floats_hurry() -> void:
 	h.free()
 
 
+# Floating text over units in a tight column: a burst stacks a line each, its climb bounded by the unit above's bars and own floats, and
+# what doesn't fit goes to a column beside. Rects are the text's (FLOAT_LINE tall) at the start of the climb and at its end.
+func test_floats_keep_clear() -> void:
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(2, 4)})  # v(1) directly above v(3)
+	var h := await hud(v(1))
+	var o: Overlay = h.overlay
+	var rects := func(u: Unit, texts: Array) -> Array:
+		var first: int = o.top.get_child_count()
+		for t: String in texts:
+			o.float_text(u, t, Color.RED)
+		var out := []
+		for i in range(first, o.top.get_child_count()):
+			var l: Label = o.top.get_child(i)
+			var w := ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.SIZE_TITLE).x
+			var r := Rect2(l.position.x + (l.size.x - w) / 2.0, l.position.y, w, Overlay.FLOAT_LINE)
+			var up := float(l.get_meta(&"rise"))
+			out.append([r, Rect2(r.position - Vector2(0, up), r.size), float(l.get_meta(&"wait"))])  # (what waits shows later, apart)
+		return out
+	var low: Array = rects.call(v(3), ["-7", "-8", "-9", "-10", "-11", "-12"])
+	var high: Array = rects.call(v(1), ["Hit!", "-3"])
+	var bars := Rect2(v(1).position + v(1).trim.position, v(1).trim.size)
+	ok(v(1).trim.visible, "the unit above shows its bars")
+	var clear := true
+	var apart := true
+	var all := low + high
+	for i in all.size():
+		for ph in 2:
+			if ph == 0 or all[i] in low:
+				var span: Rect2 = all[i][0].merge(all[i][1])
+				if all[i] in low and span.intersects(bars):
+					clear = false
+			for j in range(i + 1, all.size()):
+				if all[i][2] == all[j][2] and all[i][ph].intersects(all[j][ph]):
+					apart = false
+
+	ok(clear, "a burst over the unit below never climbs over the bars above it")
+	ok(apart, "no two floats showing together overlap, over one unit or across two")
+	ok(low.any(func(r: Array) -> bool: return r[2] > 0.0) and high.all(func(r: Array) -> bool: return r[2] == 0.0), "the burst's overflow waits its turn")
+	ok(low.any(func(r: Array) -> bool: return r[0].position.x + r[0].size.x / 2.0 > v(3).position.x + 8.0), "what does not fit a line goes to a column beside")
+	h.free()
+
+
 func test_near_miss_scale() -> void:
 	var r0 := b.skill_range(v(1), hex, v(2))
 	v(2).afflict(effect("size", 4.0), 9)
@@ -129,12 +171,13 @@ func test_modded_mark() -> void:
 	slot_ui.free()
 
 
-# A name cut off even at the smallest size scrolls (MarqueeLabel); one that fits is drawn as ever, and the marquee waits, then runs to the end and back.
+# A name cut off even at the smallest size reads a page of whole words at a time (MarqueeLabel): no frame is cut on the left. One that fits is drawn as ever.
 func test_marquee_names() -> void:
-	ok(MarqueeLabel.offset(0.0, 5.0, 10.0, 1.0) == 0.0 and MarqueeLabel.offset(20.0, 0.5, 10.0, 1.0) == 0.0, "it waits at the start")
-	ok(is_equal_approx(MarqueeLabel.offset(20.0, 2.0, 10.0, 1.0), 10.0) and is_equal_approx(MarqueeLabel.offset(20.0, 3.5, 10.0, 1.0), 20.0), "it runs to the end at its speed, and waits there")
-	ok(is_equal_approx(MarqueeLabel.offset(20.0, 5.0, 10.0, 1.0), 10.0) and MarqueeLabel.offset(20.0, 6.5, 10.0, 1.0) == 0.0, "then runs back, and goes again")
-	ok(MarqueeLabel.offset(20.0, 3.1, 10.0, 1.0, 0.25) == 20.0 and is_equal_approx(MarqueeLabel.offset(20.0, 3.5, 10.0, 1.0, 0.25), 17.5), "a shorter wait at the end (its tail is the cut-off part): then back")
+	var f := ThemeDB.fallback_font
+	var ps := MarqueeLabel.pages(f, 6, "Working Knowledge of Things", f.get_string_size("Working Knowledge", HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 1.0)
+	ok(ps.size() == 2 and ps[0] == "Working Knowledge" and ps[1] == "of Things", "pages are runs of whole words that fit")
+	ok(" ".join(ps) == "Working Knowledge of Things" and MarqueeLabel.pages(f, 6, "Short", 100.0).size() == 1, "nothing is lost, and a short name is one page")
+	ok(MarqueeLabel.page_at(3, 0.5, 2.0, 1.0) == 0 and MarqueeLabel.page_at(3, 2.5, 2.0, 1.0) == 1 and MarqueeLabel.page_at(3, 3.5, 2.0, 1.0) == 2 and MarqueeLabel.page_at(3, 4.5, 2.0, 1.0) == 0, "the first waits longest, then each in turn, then round again")
 	var slot_ui := SkillSlot.new()
 	slot_ui.size = Vector2(40, 13)
 	tree.root.add_child(slot_ui)
@@ -180,4 +223,45 @@ func test_strategy_picker_says_what() -> void:
 	var options: Array = h.battle.strategies_of(v(1), order)
 	var texts: Array = panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	ok(not options.is_empty() and options.all(func(o: Strategy) -> bool: return o.text in texts), "every option's text is on screen (%d options)" % options.size())
+	h.free()
+
+
+# A primed status (a Chant's) is a chip with its tags on its own side's card, not a two-letter status icon.
+func test_primed_chip() -> void:
+	var h := await hud(v(1))
+	v(1).prime([&"warlock"] as Array[StringName], 1)
+	var info: Dictionary = h._info(v(1))
+	var texts: Array = info.chips.map(func(c: Array) -> String: return c[0])
+	ok(texts.any(func(t: String) -> bool: return t.begins_with("Primed") and t.ends_with("Warlock")), "a chip names what it is primed for (%s)" % [texts])
+	ok(info.effects.is_empty() or not info.effects.any(func(e: Array) -> bool: return "Primed" in e[2]), "and it is not also an icon")
+	h.free()
+
+
+# A long stash scrolls inside the character sheet: the sheet is never taller than the screen (it ran off the top and bottom with its Close out of reach).
+func test_sheet_fits_the_screen() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	var heart: Item = load("res://Items/heart.tres")
+	var saved := Game.stash.duplicate()
+	Game.stash.clear()
+	for i in 40:
+		Game.stash.append(heart)
+	h.select(v(1))
+	h.toggle_sheet()
+	await tree.process_frame
+	var screen_h: float = h.sheet.get_viewport_rect().size.y
+	var scroll: ScrollContainer = h.sheet.find_child("StashScroll", true, false)
+	ok(scroll != null and h.sheet.size.y <= screen_h and scroll.size.y >= 60.0, "40 stashed items: the sheet is %d high in a %d screen, its stash %d" % [h.sheet.size.y, screen_h, scroll.size.y if scroll else 0])
+	Game.stash.assign(saved)
+	h.free()
+
+
+# The card pane's fade and chevron are top level, so they drew over an open window; a window's scrim hides them.
+func test_scroll_hints_keep_off_windows() -> void:
+	var h := await hud(v(1))
+	var scroll: VScroll = h.find_child("CardScroll", true, false)
+	ok(not scroll._under_a_window(), "no window: the hints may show")
+	h.toggle_help()
+	await tree.process_frame
+	ok(scroll._under_a_window(), "a window is up: they keep off it")
 	h.free()

@@ -12,6 +12,7 @@ extends Resource
 @export var glyph := ""  # up to 2 characters standing for it on skill trees, its placeholder icon; empty: its initials
 @export var studies := ""  # a Wizard's expanded study (Dabblings): what it lets its holder pick, up to its rank (TreeChoice.by: "religious domains")
 @export var ai := false  # designed by an AI, a placeholder open for the user's design: its name shows with ?? after it (title())
+@export var gist := ""  # its one-line summary, fixed by hand only where its data can't say it (Gist.of() computes the rest; skill.py gist sets it, check counts them): "Curses a nearby enemy, disabling skills."
 @export var classes: Array[StringName] = []  # a class feature: only units of these classes learn it (Paladin: Smite), tagged with them; anyone else meeting it on a tree it borrows (a Cleric's or Wizard's Eros) sees it locked (Unit.missing())
 @export var rank_cost := 0  # skill points for rank II, times rank_growth for each rank after (Clever Disguise: 4, 8, 16...); 0: the usual 1 + r^2
 @export var rank_growth := 2.0
@@ -165,10 +166,22 @@ func kinds() -> Array[StringName]:
 	return out
 
 
-# Whether it carries t as a tag or as a kind its trees give it: what reserves (Reserve.only), Energy
-# standing in for them (energy_as) and exhaustion (Exhaustion.alike()) ask.
+# Whether it carries t as a tag, as a kind its trees give it, or implied by its data (implied()): what reserves (Reserve.only), Energy
+# standing in for them (energy_as), exhaustion (Exhaustion.alike(), Routine), Core and the AI's commands ask.
 func tagged(t: StringName) -> bool:
-	return t in tags or t in kinds()
+	return t in tags or t in kinds() or t in implied()
+
+
+# The tags its data implies, from its behaviours (Behaviour.implies()): used mechanically, never shown (its tags line and
+# Glossary links read `tags`). The one hook for hidden tags: a new one is a behaviour's implies(), nothing else.
+func implied() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for b in behaviours:
+		if b:
+			for t in b.implies():
+				if t not in out:
+					out.append(t)
+	return out
 
 
 # Whether a word one might lean toward names it (a bio's preferences: Unit.spec_options()): a tag or kind it carries
@@ -714,6 +727,17 @@ func spec_line(u: Unit = null, rank := 1) -> String:
 # A part of its spec, read: "{k:foe}", "range 2 + {o:int mod}", "3 AP", "2 cost".
 static func spec_part(p: Array) -> String:
 	return p[1] if not p[0] else ("range " + p[1] if p[0] == "range" else "%s %s" % [p[1], p[0]])
+
+
+# What a viewer is told of it as holder has it at a rank (holder null: its base): its gist always, and the numbers under it
+# (markup()) only where Perception.details() lets the viewer have them (the user, 2026-12-17: "the minutia are a privilege of
+# tacticians and strategists"). Every skill tooltip reads through this; viewer null (a test, a menu with nobody behind it): all of it.
+func tip(rank := 1, holder: Unit = null, viewer: Unit = null, with_spec := true) -> String:
+	var said := Gist.of(self, rank, holder) if not stub else ""
+	if not Perception.details(viewer, holder):
+		return said
+	var more := markup(rank, with_spec, holder)
+	return said + "\n" + more if said else more
 
 
 # One line for lists: its spec, plain.

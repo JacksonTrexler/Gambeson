@@ -1,0 +1,163 @@
+{
+ "title": "walk medium ??",
+ "ai": true,
+ "uv": true,
+ "anim": "walk",
+ "body": "medium",
+ "drawn": "Assets/uv/walk-medium-ai.txt",
+ "cell": 32,
+ "origin": [
+  16,
+  30
+ ],
+ "texture": [
+  16,
+  24
+ ],
+ "regions": {
+  "1": "skin",
+  "2": "cloth",
+  "3": "leather",
+  "4": "boots",
+  "5": "gloves"
+ },
+ "fps": 6,
+ "rest": [
+  "......nnnn......",
+  "...LLttttttRR...",
+  "...LLttttttRR...",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..LL.tttttt.RR..",
+  "..hh.tttttt.HH..",
+  "..hh.bbbbbb.HH..",
+  "....ssssssss....",
+  "....ssssssss....",
+  "....lll..rrr....",
+  "....lll..rrr....",
+  "...lll....rrr...",
+  "...lll....rrr...",
+  "...fff....FFF...",
+  "..ffff....FFFF..",
+  "....kkk..KKK...."
+ ],
+ "frames": [
+  {
+   "name": "contact-l",
+   "neck": [
+    0,
+    -16
+   ],
+   "hand_l": [
+    -7,
+    -9,
+    0
+   ],
+   "hand_r": [
+    5,
+    -10,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -12
+   }
+  },
+  {
+   "name": "pass-r",
+   "neck": [
+    0,
+    -17
+   ],
+   "hand_l": [
+    -6,
+    -10,
+    0
+   ],
+   "hand_r": [
+    5,
+    -10,
+    0
+   ],
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -2
+   ],
+   "seams": {
+    "leg": -6,
+    "torso": -13
+   }
+  },
+  {
+   "name": "contact-r",
+   "neck": [
+    0,
+    -16
+   ],
+   "hand_l": [
+    -6,
+    -10,
+    0
+   ],
+   "hand_r": [
+    6,
+    -9,
+    0
+   ],
+   "foot_l": [
+    -3,
+    -1
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -5,
+    "torso": -12
+   }
+  },
+  {
+   "name": "pass-l",
+   "neck": [
+    0,
+    -17
+   ],
+   "hand_l": [
+    -6,
+    -10,
+    0
+   ],
+   "hand_r": [
+    5,
+    -10,
+    0
+   ],
+   "foot_l": [
+    -4,
+    -2
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "seams": {
+    "leg": -6,
+    "torso": -13
+   }
+  }
+ ]
+}

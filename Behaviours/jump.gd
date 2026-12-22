@@ -20,3 +20,10 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 
 func describe(_rank: int) -> String:
 	return "Leaps to a free tile in range, over whatever lies between, spending no movement; it can't land on %s unless it floats or flies" % Glossary.term(&"void", "void")
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Leaps"
+	p.target = "tile"
+	p.add("clearing whatever lies between")

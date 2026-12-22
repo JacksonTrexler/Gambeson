@@ -33,6 +33,32 @@ static func level(o: Unit, c: Vector2i, l: Battle.Layer) -> int:
 	return maxi(l.seen.get(o, 0), 1 if o.suspects(c) > 0 else 0)
 
 
+# How much of an illusion's blow o still weighs when it plans a walk over c: IllusionTuning.fooled_share fooled (it takes it for real, but its
+# Illusion Damage recovers with rest, so a point is worth under a point of HP), known_share once unmasked (it knows, and the phantom pain still bites),
+# none immune: the caster's side walks over it as over plain ground.
+static func weight(o: Unit, c: Vector2i, l: Battle.Layer) -> float:
+	match level(o, c, l):
+		0:
+			return IllusionTuning.current().fooled_share
+		1:
+			return IllusionTuning.current().known_share
+	return 0.0
+
+
+# The worth of the ground at c (`ter`, Terrain.worth()) as o reads it: the illusion's own `detrimental` is not ground it fears once it is immune
+# to every illusion there (and nothing else on the tile is detrimental), so it does not go round what cannot touch it.
+static func worth(b: Battle, o: Unit, c: Vector2i, ter: Terrain) -> int:
+	var w := ter.worth()
+	if w >= 0 or &"detrimental" not in ter.tags or c not in b.layers:
+		return w
+	var minds := mirages(b, c)
+	if minds.is_empty() or minds.any(func(l: Battle.Layer): return level(o, c, l) < 2):
+		return w
+	if &"detrimental" in b.ground_of(c).tags or b.layers[c].any(func(l: Battle.Layer): return not is_mirage(l) and &"detrimental" in l.terrain.tags):
+		return w
+	return w + 1
+
+
 static func _raise(b: Battle, o: Unit, c: Vector2i, l: Battle.Layer, to: int) -> void:
 	if level(o, c, l) < to:
 		l.seen[o] = to
@@ -66,7 +92,7 @@ static func struck(b: Battle, c: Vector2i, by: Unit) -> void:
 # As o's side's turn starts: the nearest illusion within glance_reach it hasn't looked at yet, one look (Battle._look_harder()).
 static func glance(b: Battle, o: Unit) -> void:
 	var near: Array[Vector2i] = []
-	var reach := IllusionTuning.current().glance_reach + maxi(o.mod(&"wisdom"), 0)
+	var reach := IllusionTuning.current().glance_reach + maxi(roundi(Perception.recon_rank(o, [&"survey"])), 0)
 	for c: Vector2i in b.layers.keys():
 		if c not in o.noticed and Command.tiles(o.cell, c) <= reach and not mirages(b, c).is_empty():
 			near.append(c)

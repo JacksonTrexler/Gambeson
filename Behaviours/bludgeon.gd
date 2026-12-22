@@ -36,3 +36,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return "Wielding blunt (or bare-handed): + 1d4 damage. A hit leaves it %s: it loses {r:%d} AP, at once if it's acting, else as its next turn opens" % [
 			WINDED.name, c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("hitting harder while bludgeoning")

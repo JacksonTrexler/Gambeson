@@ -91,6 +91,8 @@ func _draw() -> void:
 			_debris(c)
 	if hud.hover != HUD.NOWHERE:
 		draw_rect(_rect(hud.hover, 0.5), Color(1, 1, 1, 0.3), false, 1.0)
+	if hud.pads and hud.pads.cell != HUD.NOWHERE:  # the pad's cursor (PadControls)
+		_brackets(_rect(hud.pads.cell, 1.0), Color(GOLD, 0.7 + 0.3 * pulse), 5.0, 2.0)
 	if hud.focus_cell != HUD.NOWHERE:  # held up for a look (HUD.focus())
 		_brackets(_rect(hud.focus_cell, 0.5), Color(1, 1, 1, 0.5 + 0.4 * pulse), 4.0)
 	if mine:
@@ -450,6 +452,10 @@ func draw_top() -> void:
 		var t: Unit = hud.hurt.unit
 		if t.hp_bar.visible:
 			_loss_layers(t, t.hp_bar, 0.0, hud.hurt)
+		for key: Variant in hud.taken_split(t):  # the sure part, then what more it might take: one band on each bar it draws on (Energy, reserves), no text
+			var bands := taken_bands(key)
+			for i in bands.size():
+				top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
 	_guess_counter()
 	_lives()
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
@@ -559,6 +565,28 @@ func _pips(u: Unit) -> void:
 			top.draw_string_outline(ThemeDB.fallback_font, q, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, 2, Color(0, 0, 0, 0.6 * a))
 			top.draw_string(ThemeDB.fallback_font, q, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(HUD.MUTED, a))
 		row += 1
+
+
+# The loss band a hovered siphon (HUD.hurt.taken, from Battle.foresee) lays on one of its target's bars (`key`: &"energy", or a Reserve it holds), off the
+# bar's end: the part it takes for sure (HUD.taken_split()'s x), then the part it might (up to y), as rects in the overlay's space; [] when none shows.
+func taken_bands(key: Variant = &"energy") -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not hud or hud.hurt.is_empty() or not hud.hurt.has("taken"):
+		return out
+	var t: Unit = hud.hurt.unit
+	var bar := _bar_for(t, key)
+	var span: Vector2 = hud.taken_split(t).get(key, Vector2.ZERO)
+	if not bar or not bar.visible or bar.max_value <= 0.0 or span.y <= 0.0:
+		return out
+	var at := t.position + bar.position
+	var w := bar.size.x / bar.max_value
+	var end := bar.value * w
+	for s: Vector2 in [Vector2(0.0, span.x), Vector2(span.x, span.y)]:
+		if s.y > s.x:
+			var from := clampf(end - s.y * w, 0.0, bar.size.x)
+			var to := clampf(end - s.x * w, 0.0, bar.size.x)
+			out.append(Rect2(at.x + from, at.y, to - from, bar.size.y))
+	return out
 
 
 # A pulsing segment at the end of one of u's bars: the `amount` about to come off it.
@@ -809,7 +837,7 @@ func float_text(u: Unit, text: String, col: Color, rounded := 0) -> void:
 	var l := _float(u, text, col)
 	_face(l, rounded)
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
 	tw.tween_callback(l.queue_free)
 
@@ -824,7 +852,7 @@ func float_emote(u: Unit, word: String) -> void:
 	l.pivot_offset = l.size / 2.0
 	l.rotation_degrees = look["turn"]
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
 	tw.tween_callback(l.queue_free)
 
@@ -872,8 +900,8 @@ func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0
 	_face(l, rounded)
 	var font := l.get_theme_font(&"font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	l.size.x = maxf(64.0, w + 24.0)  # room for the icon and glint, still centred on the unit
-	l.position.x = u.position.x - l.size.x / 2.0
+	l.size.x = maxf(64.0, w + 24.0)  # room for the icon and glint, still centred on the unit (or where _float() nudged it)
+	l.position.x = u.position.x - l.size.x / 2.0 + float(l.get_meta(&"dx"))
 	var left := (l.size.x - w) / 2.0
 	var mid := l.get_minimum_size().y / 2.0  # the words sit at the top of the label
 	if icon:
@@ -896,7 +924,7 @@ func float_sign(u: Unit, icon: Texture2D, text: String, col: Color, rounded := 0
 		gt.parallel().tween_property(g, "rotation", PI / 4.0, 0.6)
 		gt.tween_property(g, "scale", Vector2(0.3, 0.3), 0.35)
 	var tw := _paced(l)
-	tw.tween_property(l, "position:y", l.position.y - 10, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - float(l.get_meta(&"rise")), 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.75)
 	tw.tween_callback(l.queue_free)
 
@@ -959,7 +987,44 @@ func _paced(l: Label) -> Tween:
 	tw.set_speed_scale(_speed)
 	_floats = _floats.filter(func(t: Tween) -> bool: return t.is_valid())
 	_floats.append(tw)
+	if l.has_meta(&"wait") and float(l.get_meta(&"wait")) > 0.0:
+		tw.tween_interval(float(l.get_meta(&"wait")))
+		tw.tween_callback(l.show)
 	return tw
+
+
+const FLOAT_BASE := 28.0  # a float's top above its unit's centre: flush over its own bars
+const FLOAT_LINE := 9.0  # the height one stacked float takes (its text, with its outline)
+const FLOAT_RISE := 10.0  # how far a float climbs
+const FLOAT_WAIT := 0.4  # seconds a float past the places over its unit waits, per set of them
+const FLOAT_ROOM := 46.0  # the most a float may climb and stack above its base, with no unit in the way
+
+
+# How high a float over u may go before it covers another unit's bars or floats: the ground between its base (FLOAT_BASE above u) and the
+# nearest unit above in its column, whose bars and own floats (a line of text over them) it keeps clear of. 0: no room to rise at all.
+func float_room(u: Unit) -> float:
+	var room := FLOAT_ROOM
+	for o: Unit in hud.battle.get_node("Units").get_children():
+		var up := u.position.y - o.position.y
+		if o == u or not o.is_alive() or not o.visible or up <= 0.0 or absf(o.position.x - u.position.x) >= TILE:
+			continue
+		var bound := -up - FLOAT_BASE + FLOAT_LINE + 1.0  # o's own floats start FLOAT_BASE over it: the foot of their text, relative to u's centre
+		if o.trim and o.trim.visible:
+			bound = maxf(bound, -up + o.trim.position.y + o.trim.size.y)  # ...or its bars' foot, if that sits lower
+		room = minf(room, -FLOAT_BASE - bound)
+	return maxf(room, 0.0)
+
+
+# Where the n-th float in a burst over u goes: a line each (FLOAT_LINE apart, as many as float_room() fits), then a column to each side
+# of the first (text-width wide); past those it waits (a FLOAT_WAIT per full set) for the places to clear, and takes them again.
+# {top: its y relative to u, dx: its x, rise: how far it climbs, the same for the burst, wait: seconds before it shows}.
+func float_slot(u: Unit, n: int, width: float) -> Dictionary:
+	var room := float_room(u)
+	var lines := maxi(floori((room - FLOAT_RISE) / FLOAT_LINE) + 1, 1)  # (room left for the full climb above the top line)
+	var col := (n / lines) % 3
+	var row := n % lines
+	return {wait = n / (lines * 3) * FLOAT_WAIT, top = -FLOAT_BASE - row * FLOAT_LINE, dx = [0.0, width / 2.0 + 14.0, -width / 2.0 - 14.0][col],
+			rise = clampf(room - (lines - 1) * FLOAT_LINE, 0.0, FLOAT_RISE)}  # (one climb for the burst: the lines keep their gaps)
 
 
 func _float(u: Unit, text: String, col: Color) -> Label:
@@ -977,7 +1042,12 @@ func _float(u: Unit, text: String, col: Color) -> Label:
 	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override(&"outline_size", 3)
 	l.size = Vector2(64, 12)
-	l.position = u.position + Vector2(-32, -30 - 8 * n)
+	var slot := float_slot(u, n, ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.SIZE_TITLE).x)
+	l.position = u.position + Vector2(-32 + slot.dx, slot.top)
+	l.set_meta(&"dx", slot.dx)
+	l.set_meta(&"rise", slot.rise)
+	l.set_meta(&"wait", slot.wait)
+	l.visible = slot.wait <= 0.0  # (shown by its tween, _paced())
 	top.add_child(l)
 	return l
 
@@ -989,8 +1059,15 @@ func walk(u: Unit, from: Vector2i, path: Array[Vector2i]) -> void:
 	var map := hud.battle.map
 	u.position = map.map_to_local(from)
 	var tw := u.create_tween()
+	u.animate(&"walk")  # its walk plays while it goes (a figure without one waits: DollLook.resolve), then it rests
+	var at := from
 	for c in path:
+		if c.x != at.x:
+			tw.tween_callback(u.face_x.bind(c.x - at.x))  # each step turns its sprite the way it goes (flip, don't draw twice)
+		at = c
 		tw.tween_property(u, "position", map.map_to_local(c), STEP_TIME)
+	tw.tween_callback(u.animate)
+	tw.tween_callback(func() -> void: u.facing = u.facing)  # at rest, the way it faces again
 	tw.set_speed_scale(_speed)
 	_walks[u] = tw
 	_walk_len[u] = path.size() * STEP_TIME

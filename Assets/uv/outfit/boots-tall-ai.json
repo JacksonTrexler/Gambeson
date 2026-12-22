@@ -1,0 +1,15 @@
+{
+ "title": "tall boots ??",
+ "ai": true,
+ "kind": "overlay",
+ "regions": [
+  "boots"
+ ],
+ "materials": {
+  "leather": [
+   "#291f02",
+   "#332100",
+   "#703e1e"
+  ]
+ }
+}

@@ -115,6 +115,15 @@ func test_hungry() -> void:
 	v(3).energy = 0
 	ok(worth.call(v(3), transfer) == 0.0, "nothing left to siphon: nothing added")
 	ok(v(1).tempered(&"hungry") and AI._hunted(v(1), v(3), b.read(v(1), v(3))) == 0.0, "no orders, no hunger of the Power kind")
+	# F239: any striker's score counts what a siphon takes off the target (the middle of its loss band, no more than the Energy it reads there)
+	v(1).bio = null
+	var score := func(t: Unit) -> float: return AI.score(v(1), transfer, b.read(v(1), t), b, t)
+	var full: float = score.call(v(4))
+	v(4).energy = 2
+	var low: float = score.call(v(4))
+	v(4).energy = 0
+	var dry: float = score.call(v(4))
+	ok(full > low and low > dry, "a siphon is worth what it can take: %.2f of 30 Energy, %.2f of 2, %.2f of none" % [full, low, dry])
 
 
 # The AI reads on a calm turn (AI._study(), full turn with no blow to strike, or a prowl): a book in its pack is used up, pass (it takes
@@ -133,3 +142,24 @@ func test_ai_reads() -> void:
 	stage(lancin, {u: Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	AI.act(b, u)
 	ok(u.pack == [book], "a foe beside it: it fights, the book unread")
+
+
+# F75: what an NPC carries (Unit.pack: a book, spare armor) survives to_dict() through JSON and back; a save with no `pack` leaves the unit's own;
+# F74: the Dean carries a book in his scene.
+func test_pack_round_trip() -> void:
+	var book: Item = load("res://Items/life_by_the_gavel.tres")
+	var plate: Item = load("res://Items/plate.tres")
+	var u := reader(0, 0)
+	u.pack.assign([book, plate])
+	var d: Dictionary = JSON.parse_string(JSON.stringify(u.to_dict()))
+	var back := Battle.from_role(lancin, load("res://Roles/adventurer.tres"), "back")
+	back.from_dict(d)
+	ok(back.pack == [book, plate], "a book and armor in the pack come back (%s)" % [back.pack.map(func(it: Item) -> String: return it.name)])
+	var keeps := Battle.from_role(lancin, load("res://Roles/adventurer.tres"), "keeps")
+	keeps.pack.assign([book])
+	d.erase("pack")
+	keeps.from_dict(d)
+	ok(keeps.pack == [book], "no pack key: it keeps its own")
+	var dean: Unit = (load("res://Scenes/dean.tscn") as PackedScene).instantiate()
+	ok(dean.pack.size() == 1 and dean.pack[0].readable(), "the Dean carries a book")
+	dean.free()

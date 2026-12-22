@@ -21,6 +21,7 @@ func give(u: Unit, s: Skill, r := 1) -> void:
 
 
 func test_studies() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2), v(4): Vector2i(6, 2)})
 	b.phase = Battle.Phase.PREP
 	v(1).charisma = 12  # cha mod 1
@@ -32,10 +33,11 @@ func test_studies() -> void:
 	ok(b.studies_left(v(1), true) == 0, "no ally studies left")
 	ok(b.prepare(v(1), v(2)) == &"", "nor the same one twice")
 	net = b.read(v(1), v(3)).net
+	var theirs := b.read(v(2), v(3)).net  # (its own wisdom reads less far than v(1)'s)
 	ok(b.prepare(v(1), v(3)) == &"study" and b.read(v(1), v(3)).net == net + 1, "a foe")
 	ok(b.prepare(v(1), Vector2i(4, 4)) == &"study" and b.studies_left(v(1), false) == 0, "a tile")
 	ok(b.prepare(v(1), v(4)) == &"", "none left")
-	ok(b.read(v(2), v(3)).net == net + 1, "shared across its side")
+	ok(b.read(v(2), v(3)).net == theirs + 1, "shared across its side")
 	b.begin()
 	ok(b.phase == Battle.Phase.TURNS and b.turn != null, "Begin: the roll, then the first turn")
 	ok(b.prepare(v(1), v(4)) == &"", "no studying once it's begun")
@@ -66,6 +68,18 @@ func test_uses() -> void:
 	ok(b.prepare(leader, v(3)) == &"inquire" and looks == [siren()] and b.uses_left(leader, &"inquire") == 0, "one that fools it by nothing: spent, no doubt to make")
 	ok(b.prepare(leader, v(2)) == &"" and b.uses_left(leader, &"survey") == 1, "none left of a kind: the others stay")
 	ok(b.prepare(leader, Vector2i(4, 5)) == &"survey" and b.prepare(leader, Vector2i(3, 5)) == &"", "a Survey for each rank")
+
+
+# w55: uses are a unit's own, not its side's: two Surveyors each have their Survey, spending one leaves the other's.
+func test_uses_per_unit() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2)})
+	b.phase = Battle.Phase.PREP
+	for u: Unit in [v(1), v(2)]:
+		u.wisdom = 6
+		give(u, surveyor, 1)
+	ok(b.prepare(v(1), Vector2i(4, 4)) == &"survey" and b.uses_left(v(1), &"survey") == 0, "one Surveyor spends its Survey")
+	ok(b.uses_left(v(2), &"survey") == 1, "the other's is still there")
+	ok(b.prepare(v(2), Vector2i(3, 3)) == &"survey" and b.uses_left(v(2), &"survey") == 0, "and spends it too")
 
 
 # What a click spends, in order: Study first (intel and a look), then the skills' uses; intel a target already
@@ -237,3 +251,31 @@ func test_hud_uses() -> void:
 	h._end_pressed()
 	for i in 4:
 		await tree.process_frame
+
+
+# F180: in battle a unit that could still rest has a Prep button; it arms the next click to spend a granted use (Surveys, ...) on a unit or
+# tile, the unit stays selected, the button goes with the last use or once the unit has acted, and a right click steps back.
+func test_hud_prep_button() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2)})
+	b.player = v(1)
+	b.phase = Battle.Phase.TURNS
+	give(v(1), surveyor, 2)
+	var h := await hud()
+	h._mark()
+	h._refresh()
+	ok(h.prep_button.visible and h.prep_button.text == "Prep 2", "a unit with two Surveys that could rest shows Prep 2 (%s)" % h.prep_button.text)
+	h.prep_button.button_pressed = true
+	ok(h.prep_aim and h.prep_button.button_pressed, "pressing it arms the click")
+	h.click(Vector2i(4, 4))
+	ok(b.uses_left(v(1), &"survey") == 1 and h.selected == v(1) and h.prep_aim, "a click on a tile spends a Survey, the unit stays selected")
+	h.click(Vector2i(3, 3))
+	ok(b.uses_left(v(1), &"survey") == 0 and not h.prep_aim, "the last one disarms it")
+	h._refresh()
+	ok(not h.prep_button.visible, "and the button goes")
+	b.prepped.clear()
+	h._refresh()
+	h.prep_button.button_pressed = true
+	ok(h.prep_aim, "armed again")
+	h.right_click(Vector2i(6, 6))
+	ok(not h.prep_aim and h.focus_cell == HUD.NOWHERE, "a right click puts it away")
+	h.free()

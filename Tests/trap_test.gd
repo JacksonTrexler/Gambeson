@@ -47,6 +47,7 @@ func test_stays_hidden() -> void:
 
 
 func test_hazard_expert() -> void:
+	average_eyes()
 	v(1).learned.append(slot(snare, 1)); v(1).sync_bar()
 	v(1).learned.append(slot(hazard)); v(1).sync_bar()
 	stage(lancin, {v(1): Vector2i(2, 3), v(2): Vector2i(0, 3), al(): Vector2i(6, 6), v(3): Vector2i(8, 0)})

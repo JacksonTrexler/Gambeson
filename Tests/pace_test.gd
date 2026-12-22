@@ -12,12 +12,12 @@ func unit(n: String) -> Unit:
 func test_hand_over() -> void:
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), al: Vector2i(2, 2), v(3): Vector2i(8, 2)})
-	v(1).charisma = 8
+	v(1).charisma = 10  # +0: complexity 0, a move order
 	var h := await hud(v(1))
 	ok(h.hand_over, "on by default")
 	h.select(al)
 	h.click(Vector2i(2, 1))
-	ok(al.cell == Vector2i(2, 1) and h.selected == v(1), "cha 8: its one order spent on a walk, the ally hands over (wrapping round to the leader)")
+	ok(al.cell == Vector2i(2, 1) and h.selected == v(1), "cha 10: its one order spent on a walk, the ally hands over (wrapping round to the leader)")
 	v(1).charisma = 14
 	h.command.new_turn()
 	h.select(v(1))
@@ -69,20 +69,19 @@ func test_hurry() -> void:
 	h.free()
 
 
+# w77: the log is a window from the dock's log icon, nothing of it on screen while shut; it keeps every line across opening and shutting.
 func test_log() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 2)})
 	var h := await hud(v(1))
-	var line: RichTextLabel = h.get_node("%LogLine")
-	ok(not h.log_open and not h.log_box.visible and line.visible, "collapsed by default: just the last line")
+	ok(not h.log_panel.visible, "shut by default")
 	h._log("First")
+	h.get_node("%LogIcon").pressed.emit()
+	ok(h.log_panel.visible and h._windowed() and "First" in h.log_box.get_parsed_text(), "the icon opens it, a window like Help, with the line logged while shut")
+	h.cancel()
+	ok(not h.log_panel.visible, "Esc shuts it")
 	h._log("Brick hits [b]Elmit[/b]")
-	ok(line.get_parsed_text() == "Brick hits Elmit", "the line is the last entry: %s" % line.get_parsed_text())
-	ok("First" in h.log_box.get_parsed_text(), "the whole log keeps every line while collapsed")
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	line.gui_input.emit(click)
-	ok(h.log_open and h.log_box.visible and not line.visible, "a click on the line opens the whole log")
-	(h.get_node("%LogTitle") as Control).gui_input.emit(click)
-	ok(not h.log_open and line.visible, "a click on the title collapses it again")
+	h.toggle_log()
+	ok(h.log_panel.visible and h.log_box.get_parsed_text().contains("First\nBrick hits Elmit"), "and reopened it has every line, in order: %s" % h.log_box.get_parsed_text())
+	h.get_node("%LogIcon").pressed.emit()
+	ok(not h.log_panel.visible, "the icon again shuts it")
 	h.free()

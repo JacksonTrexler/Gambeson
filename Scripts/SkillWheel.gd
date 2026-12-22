@@ -37,7 +37,10 @@ var _sectors: Array = []  # [from angle, to angle, Color, rim radius]
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(230, 196)
+	custom_minimum_size = Vector2(230, 150)
+	focus_mode = FOCUS_ALL
+	focus_entered.connect(func() -> void: _pad_to(Pad.nearest(_cells(), selected, Vector2i.ZERO)))
+	focus_exited.connect(func() -> void: _pad_to(null))
 	resized.connect(func():
 		_layout()
 		queue_redraw())
@@ -286,8 +289,38 @@ func _node(s: Skill, at: Vector2, tone: Color, font: Font) -> void:
 		draw_string(font, at + Vector2(R - 1.0, R + 2.5), Skill.roman(r), HORIZONTAL_ALIGNMENT_LEFT, -1, 4, GOLD if unit.equipped(s) else UNWORN)
 
 
+# The circles a pad can pick between.
+func _cells() -> Dictionary:
+	var out := {}
+	for s in _spots:
+		out[s] = Rect2(_spots[s] - Vector2(R, R), Vector2(R, R) * 2.0)
+	return out
+
+
+func _pad_to(s: Skill) -> void:
+	_hover = s
+	queue_redraw()
+
+
+# The d-pad moves the hover between the circles, accept picks it as a click does; a step with nothing that way is left to the focus moving on.
+func _pad_input(e: InputEvent) -> bool:
+	var dir := Pad.dir_of(e)
+	if dir != Vector2i.ZERO:
+		var to: Variant = Pad.nearest(_cells(), _hover, dir)
+		if to != null:
+			_pad_to(to)
+		return to != null
+	if e.is_action_pressed(&"ui_accept") and _hover != null:
+		picked.emit(_hover)
+		return true
+	return false
+
+
 func _gui_input(e: InputEvent) -> void:
 	if not unit:
+		return
+	if _pad_input(e):
+		accept_event()
 		return
 	if e is InputEventMouseMotion:
 		var s := skill_at(e.position)
@@ -322,7 +355,7 @@ func _get_tooltip(at: Vector2) -> String:
 		return ""
 	var r := unit.base_rank(s)
 	var why := unit.missing(s) if r == 0 and not s.stub else ""
-	return "%s%s · T%d\n%s%s" % [s.linked_title(), " " + Skill.roman(r) if r else "", unit.tier(s), s.markup(maxi(r, 1)) + Skill.base_note(unit, s), "\n" + why if why else ""]  # the skills screen: base values
+	return "%s%s · T%d\n%s%s" % [s.linked_title(), " " + Skill.roman(r) if r else "", unit.tier(s), s.tip(maxi(r, 1), null, unit) + (Skill.base_note(unit, s) if Perception.details(unit) else ""), "\n" + why if why else ""]  # the skills screen: base values
 
 
 # Its tooltips are Glossary markup, shown rich.

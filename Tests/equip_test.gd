@@ -489,3 +489,24 @@ func key(n: int) -> InputEventKey:
 	e.physical_keycode = (KEY_0 + n % 10) as Key
 	e.pressed = true
 	return e
+
+
+# F25: while the bar fills (Unit._filling) the held effects are kept for the last two states of it: a bar that comes back to the one before finds its cache
+# whole; a third state pushes the oldest out.
+func test_held_effects_window() -> void:
+	var u := v(1)
+	Unit.begin_read()
+	u._filling = true
+	var bar := u.hotbar.duplicate()
+	var a := u._held_fx(null)
+	u.hotbar = [null] as Array[Skill]
+	var other := u._held_fx(null)
+	ok(not is_same(a, other), "another bar finds its own")
+	u.hotbar = bar
+	ok(is_same(u._held_fx(null), a), "the one before it is still held")
+	u.hotbar = [null, null] as Array[Skill]
+	u._held_fx(null)
+	u.hotbar = [null] as Array[Skill]
+	ok(not is_same(u._held_fx(null), other), "a third state pushed the oldest out")
+	u._filling = false
+	Unit.end_read()

@@ -1,0 +1,14 @@
+{
+ "title": "eyes monster ??",
+ "ai": true,
+ "kind": "eyes",
+ "tags": [
+  "monster"
+ ],
+ "materials": {
+  "eye": [
+   "#f2cf2e",
+   "#fff7c2"
+  ]
+ }
+}

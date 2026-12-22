@@ -62,6 +62,9 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.text = Glossary.rich(bio)
 		_column.add_child(l)
+	if r == null:  # its own: how well it sees through things, and how well it lies, beside the scores they come of
+		_column.add_child(_rank_row(&"wisdom", "Recon rank", Perception.recon_rank(u)))
+		_column.add_child(_rank_row(&"charisma", "Trickery rank", Perception.trick_rank(u)))
 	for line: String in ties.call(u) if r == null else []:
 		var t := _muted(line)
 		t.name = "Tie"
@@ -92,28 +95,70 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		_column.add_child(_muted("Stash"))
 	if Game.stash.is_empty() and r == null:
 		_column.add_child(_muted("Nothing yet"))
+	var stash := VBoxContainer.new()  # in its own scroll: a long stash must not run the sheet off the screen (w53)
+	stash.add_theme_constant_override(&"separation", 4)
+	stash.size_flags_horizontal = SIZE_EXPAND_FILL
 	for it in Game.stash if r == null else []:
 		var row := HBoxContainer.new()
 		row.add_child(UnitCard.trim_mark(it.trim(), it.name, it.icon()))
 		var l := Label.new()
-		l.text = it.name
+		l.text = it.title()  # a chart with the place it is of in front (F228)
 		l.tooltip_text = it.describe()
 		l.mouse_filter = MOUSE_FILTER_PASS
 		l.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(l)
 		if editable and it.slot == "consumable" and (not between or it.hearts > 0):
-			row.add_child(_button(("Read" if it.readable() else "Use") + _ap(it), func() -> void: used_up.emit(unit, it)))
+			row.add_child(_button(("Read" if it.readable() or it.is_chart() else "Use") + _ap(it), func() -> void: used_up.emit(unit, it)))
 		elif editable and u.can_wear(it):
 			row.add_child(_button("Equip" + _ap(it), func() -> void: equipped.emit(unit, it, "")))
 			for slot in u.plate_slots() if it.slot == "armor" else ([] as Array[StringName]):  # armor goes in a slot its skills give, too
 				row.add_child(_button("%s%s" % [u.slot_label(slot), _ap(it)], func() -> void: equipped.emit(unit, it, slot)))
-		_column.add_child(row)
+		stash.add_child(row)
 	var close := _button("Close", hide)
 	close.size_flags_horizontal = SIZE_SHRINK_END
-	_column.add_child(close)
+	if stash.get_child_count() > 0:
+		var scroll := ScrollContainer.new()
+		scroll.name = "StashScroll"
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(stash)
+		_column.add_child(scroll)
+		_column.add_child(close)
+		scroll.custom_minimum_size.y = _stash_room(stash)
+	else:
+		stash.free()
+		_column.add_child(close)
 	show()
 	reset_size()
 	set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_MINSIZE)
+
+
+# "<icon> WIS 14 · Recon rank 3": a rank beside the score it comes of, its tip that stat's one-liner (StatScale.MEANING, the user's words).
+func _rank_row(stat: StringName, word: String, rank: float) -> Control:
+	var row := HBoxContainer.new()
+	row.name = word.capitalize().replace(" ", "")
+	row.add_theme_constant_override(&"separation", 3)
+	row.tooltip_text = StatScale.MEANING[stat]
+	row.mouse_filter = MOUSE_FILTER_PASS
+	var tex := StatIcons.icon(stat, [], 8)
+	if tex:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(8, 8)
+		pic.size_flags_vertical = SIZE_SHRINK_CENTER
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(pic)
+	var l := _muted("%s %s · %s %s" % [StatScale.SHORT[stat], Skill.num(unit.stat(stat)), word, Skill.num(rank)])
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	return row
+
+
+# The height the stash may take: all of it, or what is left of the screen once the rest of the sheet (its min size without the stash) is in.
+func _stash_room(stash: Control) -> float:
+	var rest := _column.get_combined_minimum_size().y + get_theme_stylebox(&"panel").get_minimum_size().y
+	var room := get_viewport_rect().size.y - rest - 6.0
+	return clampf(stash.get_combined_minimum_size().y, minf(24.0, stash.get_combined_minimum_size().y), maxf(room, 24.0))
 
 
 # " · 3 AP" in battle; "" once it's free.

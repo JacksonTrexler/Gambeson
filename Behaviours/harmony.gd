@@ -44,3 +44,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return ("Each time an ally you command passes a {k:check}, every ally in command range gets +1 on checks until their turn ends, up to {r:%d}. "
 			+ "The first of your side to use a skill each turn is the {k:first_chair|First Chair}: +{r:%d} {k:impact} on it.") % [c.impact_rank(), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("harmonizing allies in its command range")

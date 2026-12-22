@@ -1,0 +1,20 @@
+{
+ "title": "journeyer arm r ??",
+ "ai": true,
+ "slot": "arm_r",
+ "body": "medium",
+ "materials": {
+  "skin": [
+   null,
+   null,
+   "#877768",
+   "#96846f"
+  ]
+ },
+ "hands": {
+  "down": [
+   2,
+   5
+  ]
+ }
+}

@@ -151,7 +151,7 @@ func test_holds_on() -> void:
 func test_ramuts_ire() -> void:
 	stage(nemes, {siren(): Vector2i(8, 6), v(1): Vector2i(1, 1)})
 	siren().charisma = 60  # a lie v(1) won't see through by looking harder: only the Ire undoes it
-	v(1).wisdom = 6
+	v(1).wisdom = 8  # (recon rank -1: a Trickery rank worn to 0 no longer meets it and the margin)
 	ok(b.ire_grace == 1.0 and b.grace(lancin) == 1.0, "Ramut's Ire waits out as many stalled turns in a row as the smallest side has units standing: 1")
 	var calls := []
 	b.stalled.connect(func(u: Unit, rank: int): calls.append([u, rank]))
@@ -167,7 +167,7 @@ func test_ramuts_ire() -> void:
 	b.end_turn()
 	b.end_turn()
 	ok(calls.size() == 2 and calls[1] == [siren(), 2] and siren().timed[ire].rank == 2, "a rank more each turn it stalls")
-	for i in 10:
+	for i in 40:  # (its cha 60 is in its Trickery rank now: 27 ranks for the Ire to take off)
 		if not b.read(v(1), siren()).deceived:
 			break
 		b.end_turn()
@@ -227,6 +227,7 @@ func test_stall_lifts() -> void:
 func test_personify() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2)})
 	v(1).learned.append(slot(personify, 1)); v(1).sync_bar()
+	v(1).charisma = 14  # (Trickery rank 2: fools a wis-10 ally by the margin)
 	v(1).refresh()
 	var ap := v(1).ap_left()
 	ok(b.personify(v(1), personify, {stance = "Friendly"}) and v(1).ap_left() == ap - 2.0, "costs 2 AP")
@@ -304,14 +305,15 @@ func test_traits() -> void:
 
 func test_gullible() -> void:
 	v(1).afflict(effect("persona", 1), 9)
+	v(3).wisdom = 8
+	ok(not b.read(v(3), v(1)).deceived, "wis mod -1: an enemy's front needs trickery")
 	v(3).wisdom = 6
-	ok(not b.read(v(3), v(1)).deceived, "wis mod -2: an enemy's front needs trickery")
-	v(3).wisdom = 4
-	ok(b.read(v(3), v(1)).deceived and b.read(v(3), v(1)).twist == 0.0, "wis mod -3: it falls for the front alone")
+	ok(b.read(v(3), v(1)).deceived and b.read(v(3), v(1)).twist == 0.0, "wis mod -2: it falls for the front alone (Trickery rank 0 meets recon rank -2 and the margin)")
 
 
 func test_ally_kit() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2)})
+	v(1).afflict(effect("recon", -1, [&"evaluate"] as Array[StringName]), 9)  # (its wis +1 out of its reads: net 0 on its ally, as written)
 	var h := await hud(v(1))
 	ok(h.skill_sense(v(1), strike, null) == 2, "the leader knows its own skills")
 	ok(h.skill_sense(v(2), strike, h.view(v(2))) == 1, "an ally's, by name: allies tell each other what they can do")

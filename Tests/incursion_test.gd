@@ -87,6 +87,7 @@ func test_phases() -> void:
 	s.cell = inc.landing + Vector2i(1, 0)  # perceived right beside the party: it still arrives at a distance
 	inc.arrive(s)
 	ok(s.members.all(func(u: Unit): return inc.hostile_to(inc.invaders).all(func(p: Unit): return Vector2(p.cell).distance_to(Vector2(u.cell)) >= VoidTuning.current().standoff)), "an army unit arrives at least the standoff from the party")
+	ok(s.members.all(func(u: Unit): return u.has_tag(&"planar")) and mb.portitis(mb.player) == 0.0 and not mb.player.has_tag(&"planar"), "an Olent arrives planar (Portitis meets a unit of the void), the party's own is never")
 	mb.summon(load("res://Scenes/olent_floater.tscn"), inc.invaders, inc.landing + Vector2i(0, 1))  # an Olent that is not of the army
 	ok(inc.left() <= inc.total and mb.objective_lines(mb.player.faction)[0].begins_with("Hold against the Olent: 0 / %d" % inc.total), "someone else fighting for the Olent is not an army head: never a negative count")
 	ok(s.exploded and s.members.size() == heads and s.members.all(func(u: Unit): return u.faction == inc.invaders and mb.footing(u, u.cell)), "a squad explodes into its units, all on footing")

@@ -37,3 +37,8 @@ func dealt(c: Cast, n: int) -> void:
 func describe_as(_c: Cast) -> String:
 	return "Interrupts it: what it keeps up by constant attention ends - a %s, hiding, a guard, a primed Chant, its watch from resting. Then %s (no reactions: it can't dodge, guard or obstruct) through its next turn. The HP its blow takes comes off the foe's Focus too" % [
 			Glossary.term(&"channeled", "channel"), Glossary.term(&"jammed", "Jammed")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("interrupting it")

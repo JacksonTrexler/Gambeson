@@ -33,12 +33,10 @@ static func _mate(c: Cast, o: Unit) -> bool:
 
 # The n nearest allies (mates) or foes it makes out.
 static func _nearest(c: Cast, n: int, mates: bool) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in c.battle.units.values():
-		if (_mate(c, o) if mates else (o.is_alive() and not Faction.friends(o.faction, c.caster.faction))) and c.battle.read(c.caster, o).located():
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return out.slice(0, n)
+	var pool: Array[Unit] = c.battle.foes_seen(c.caster)
+	if mates:
+		pool = c.battle.units.values().filter(func(o: Unit): return _mate(c, o) and c.battle.read(c.caster, o).located())
+	return Command.nearest_first(pool, c.caster.cell).slice(0, n)
 
 
 func picks(c: Cast) -> int:
@@ -78,3 +76,10 @@ func describe_as(c: Cast) -> String:
 
 func _say(rank: int) -> String:
 	return "Pick up to {r:%d} allies, in order, then up to {r:%d} foe%s (else the nearest of each): at once each ally, in that order, moves and uses its leftmost {k:attack} on up to {r:%d} of the foes, the nearest to it first, paying its own way. With no free tile beside its foe, an ally standing there may step aside (a medium wis-dex hybrid {k:check}, eased a rung). A status bearing {k:assault} that one gains is shared by all of them, and ends with the assault" % [rank + 1, rank, Prep.s(rank), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Leads"
+	p.target = "assault"
+	p.add("ordering allies onto foes in turn")

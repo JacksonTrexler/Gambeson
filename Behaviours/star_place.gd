@@ -219,3 +219,12 @@ func _say(r: int) -> String:
 		_:
 			var power := " Radiates {r:%d} tiles of %s." % [r, Glossary.term(&"signal", "signal")] if _ranked() else ""
 			return "Lays a %s on a tile in range.%s %s until it is destroyed.%s" % [tile.trim_suffix("s"), power, seals, rounds]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Lays"
+	p.target = layer.name.to_lower().trim_suffix(" ??") if layer else "star tile"
+	p.add("sealing Power")
+	if seal:
+		p.add(Gist.effect(seal, c.rank))

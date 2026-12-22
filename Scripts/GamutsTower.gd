@@ -7,7 +7,7 @@ extends Node2D
 # rest sealed for now. Stepping onto an open portal opens its menu - how it's won, its enemies, and
 # what winning it can bring - to enter or step back; the stairs take you up or down a floor, and down
 # from the ground floor out of the tower. Arrow keys or WASD walk a tile at a time; a click walks to
-# a tile. Later the overworld's dungeon gates lead here.
+# a tile; a pad's d-pad or left stick (or the numpad) steps too, repeating while held (move(), as the battle's cursor does). Later the overworld's dungeon gates lead here.
 
 const FLOORS: Array[float] = [0.5, 1.0, 1.5]  # each floor's difficulty, bottom up
 const RADIUS := 5  # the hall: floor within this many tiles of the centre, a wall round it
@@ -42,7 +42,7 @@ var _tween: Tween
 var _ui: CanvasLayer
 var _root: Control
 var _floor_label: Label
-var _note: Label
+var _repeat := Pad.Repeat.new()
 
 
 func _ready() -> void:
@@ -83,6 +83,7 @@ func _ready() -> void:
 	_build_ui()
 	_show_floor()
 	place(Vector2i.ZERO)
+	Pad.watch(self, func() -> Control: return menu)
 
 
 func _tiles() -> TileSet:
@@ -173,7 +174,6 @@ func _step_to(c: Vector2i) -> bool:
 	if not walkable(c):
 		return false
 	cell = c
-	_note.text = ""
 	if pace <= 0.0:
 		walker.position = map.map_to_local(c)
 		_arrive()
@@ -190,8 +190,7 @@ func _step_to(c: Vector2i) -> bool:
 	return true
 
 
-# What stepping onto the walker's tile does: stairs climb, an open portal opens its menu, a sealed one
-# says so.
+# What stepping onto the walker's tile does: stairs climb, an open portal opens its menu, a sealed one does nothing.
 func _arrive() -> void:
 	if cell == UP:
 		climb(1)
@@ -200,10 +199,8 @@ func _arrive() -> void:
 	elif cell in PORTALS:
 		_path.clear()
 		var d := dungeon_at(cell)
-		if d:
+		if d:  # (a sealed one only stands there, named "Sealed")
 			open_menu(d)
-		else:
-			_say("A sealed portal. Nothing answers yet.")
 
 
 # Up (n = 1) or down (-1) a floor: out of the stairs that face back the way it came. Down from the ground
@@ -215,16 +212,13 @@ func climb(n: int) -> void:
 			get_tree().change_scene_to_file(ENTRY)
 		else:
 			place(DOWN + Vector2i(0, -1))
-			_say("Out of the tower")
 		return
 	if level + n >= FLOORS.size():
-		_say("The stairs wind on up, but the way is shut.")
-		place(UP + Vector2i(0, 1))
+		place(UP + Vector2i(0, 1))  # (its stairs read "Shut")
 		return
 	level += n
 	_show_floor()
 	place(DOWN + Vector2i(0, -1) if n > 0 else UP + Vector2i(0, 1))
-	_say("Floor %d: %s" % [level + 1, Difficulty.AREA_NAMES[difficulty()]])
 
 
 # Quitting mid-tower keeps what the battles there brought (they save at their end; this is the rest).
@@ -233,11 +227,21 @@ func _notification(what: int) -> void:
 		Save.save()
 
 
-func _say(text: String) -> void:
-	_note.text = text
-
-
 # --- Input
+
+func _process(delta: float) -> void:
+	if not menu:  # (the menu takes the stick for its own focus)
+		move(Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down"), delta)
+
+
+# A held direction (the stick's vector, as Input.get_vector() gives it) for `delta` seconds: a step, and again while it is held (Pad.Repeat).
+func move(dir: Vector2, delta: float) -> void:
+	var s := _repeat.tick(Pad.step_of(dir), delta)
+	if s.x != 0 and s.y != 0:
+		s = Vector2i(s.x, 0)  # the hall's steps are the four ways, as the arrow keys' are
+	if s != Vector2i.ZERO:
+		step(s)
+
 
 func _unhandled_input(e: InputEvent) -> void:
 	if menu:
@@ -280,14 +284,13 @@ func open_menu(d: Dungeon) -> void:
 	var body := VBoxContainer.new()  # the text scrolls where the screen is short; Enter stays in reach under it
 	var scroll := VScroll.wrap(body)
 	col.add_child(scroll)
-	_para(body, d.blurb)
 	_para(body, d.goal_at(at), "Goal")
-	_know(body, d, &"monsters", "Monsters (up to your party x %s at once)" % Skill.num(at))
+	_know(body, d, &"monsters", "Monsters x%s" % Skill.num(at))
 	_know(body, d, &"drops", "Drops")
 	_know(body, d, &"mechanics", "Mechanics")
 	_know(body, d, &"secrets", "Secrets")
 	var rewards := d.rewards_at(at).map(func(it: Item): return it.name if Knowledge.known(d.key(), &"drops", it.name, d.entries(&"drops").find(it.name)) else Knowledge.unknown())
-	_para(body, ", ".join(rewards) if rewards else "Nothing at this floor", "Rewards for winning", "Rewards")
+	_para(body, ", ".join(rewards) if rewards else "None", "Rewards", "Rewards")
 	for it in Game.stash.filter(func(x: Item) -> bool: return not x.charts.is_empty() and (x.place == "" or x.place == d.key())):
 		var read := Button.new()
 		read.name = "Read"
@@ -300,6 +303,7 @@ func open_menu(d: Dungeon) -> void:
 	go.name = "Enter"
 	go.text = "Enter"
 	go.pressed.connect(enter.bind(d))
+	go.theme_type_variation = &"Primary"
 	row.add_child(go)
 	var back := Button.new()
 	back.name = "Back"
@@ -413,19 +417,6 @@ func _build_ui() -> void:
 	_floor_label.position = Vector2(6, 4)
 	_floor_label.theme_type_variation = &"Title"
 	_root.add_child(_floor_label)
-	var hint := Label.new()
-	hint.text = "Arrows or WASD to walk, or click a tile. Step onto a portal, or the stairs."
-	hint.anchor_top = 1.0
-	hint.anchor_bottom = 1.0
-	hint.offset_left = 6
-	hint.offset_top = -16
-	hint.add_theme_color_override(&"font_color", Ui.MUTED)
-	_root.add_child(hint)
-	_note = Label.new()
-	_note.anchor_right = 1.0
-	_note.offset_top = 20
-	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_root.add_child(_note)
 
 
 func _draw_marks() -> void:

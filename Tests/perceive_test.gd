@@ -75,6 +75,7 @@ func test_caught_trying() -> void:
 	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 1), 99)
+	v(3).charisma = 14  # (Trickery rank 3: v(1)'s recon rank 1 and the margin, a stack from seen through)
 	v(3).stance = "Friendly"
 	v(1).armor = bulwark()
 	soak(v(1))
@@ -97,6 +98,7 @@ func test_seeded_repeats() -> void:
 	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 1), 99)
+	v(3).charisma = 12  # (Trickery rank 2: fools v(1)'s rank 0 by the margin, a stack from seen through)
 	v(3).stance = "Friendly"
 	v(1).armor = bulwark()
 	soak(v(1))

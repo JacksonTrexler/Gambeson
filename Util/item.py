@@ -3,7 +3,7 @@
 
   python3 Util/item.py new hobnail_boots --name "Hobnail Boots" --slot trinket [--human] [--rarity uncommon] \\
       [--rank 1] [--tags gem,fire] [--enchanted | --honed] [--skill kick] [--effect "stat=max_hp per_mod=strength"] \\
-      [--emblem rho_up --scope sigil] [--damage-tag slash] [--set heat=1] [--loot alabaster[:weight]] [--dry-run]
+      [--emblem rho_up --scope sigil] [--damage-tag slash] [--set heat=1] [--mystery "2:its truth"] [--loot alabaster[:weight]] [--dry-run]
   python3 Util/item.py lend armor --slot armor   # lend a skill to every item of a slot (or --ids a,b): the table-driven step
   python3 Util/item.py check
 
@@ -19,17 +19,18 @@ slot: armor, weapon, trinket or consumable (Item.slot). rarity: how often it dro
 --set: any other Item field, key=value (Item.gd's @export vars: heat=1, revives=0.5, restores=hp).
   A book (consumable, tag `book`; read, not drunk: Battle.study()): --set temper=&"flirty" leans=&"love" favours=&"eros" blurb="..."
   (Bio tweaks it offers; the tool's check holds them to Bio.BEHAVIOURS and Gods/).
+--mystery: "LEVEL:text", repeatable: a concealed fact of that depth (Mystery.gd), shown "???" until an Identify of that rank unravels it.
 --loot: adds it to Loot/<table>.tres with this weight (default 1).
 An AI-made name gets " ??" (CLAUDE.md); a name the user gave goes in with --human. The icon is drawn by
 icon.py item <id> off the .tres (shape by slot and kind, trim by tag). .claude/skills/new-item has the process.
 """
-import argparse, os, re, sys
+import argparse, re, sys
 
-from tres import Doc, ROOT, ai_name, die, exists, files, import_project, literal, names, read, sections, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, typed, write, add_ext, free_id
 import tres
 import icon
 
-ITEM, SKILL, EFFECT = "res://Scripts/Item.gd", "res://Scripts/Skill.gd", "res://Scripts/Effect.gd"
+ITEM, SKILL, EFFECT, MYSTERY = "res://Scripts/Item.gd", "res://Scripts/Skill.gd", "res://Scripts/Effect.gd", "res://Scripts/Mystery.gd"
 QUALITIES = ("enchanted", "honed")  # Tags.QUALITIES: rank +1 each, never both
 
 
@@ -119,6 +120,13 @@ def item_tres(a):
     if a.effect:
         refs = [d.effect("Effect_%d" % (i + 1), s, a.human) for i, s in enumerate(a.effect)]
         p.append("effects = " + typed(EFFECT, d, refs))
+    if a.mystery:
+        refs = []
+        for i, m in enumerate(a.mystery):
+            lv, _, text = m.partition(":")
+            lv.isdigit() and int(lv) >= 1 and text.strip() or die('--mystery "LEVEL:text" (level 1 or more): %r' % m)
+            refs.append(d.sub("Mystery_%d" % (i + 1), MYSTERY, ['text = "%s"' % text.strip().replace('"', '\\"'), "level = %d" % int(lv)] if int(lv) != 1 else ['text = "%s"' % text.strip().replace('"', '\\"')]))
+        p.append("mysteries = " + typed(MYSTERY, d, refs))
     if a.emblem:
         p += ['emblem = &"%s"' % a.emblem, 'scope = &"%s"' % a.scope]
     known_fields = fields()
@@ -332,6 +340,7 @@ def main():
     n.add_argument("--emblem", help="a modifier symbol (rho_up...) or a coloured tag (fire)")
     n.add_argument("--scope", help="sigil, insignia, crest or badge")
     n.add_argument("--damage-tag", help="a weapon's blows: slash, pierce, blunt")
+    n.add_argument("--mystery", action="append", default=[], help='a concealed fact: "LEVEL:text" (repeatable)')
     n.add_argument("--set", action="append", default=[], help="any other Item field: key=value")
     n.add_argument("--loot", help="Loot/<table>.tres to add it to: table[:weight]")
     n.add_argument("--dry-run", action="store_true")

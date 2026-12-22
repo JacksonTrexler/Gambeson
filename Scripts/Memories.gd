@@ -107,12 +107,12 @@ static func special(t: Terrain) -> bool:
 # How many places and how many forces u keeps: its mods (never below none) + its Surveyor / Spy rank.
 static func place_slots(u: Unit) -> int:
 	var t := tuning()
-	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"intelligence")) * t.place_mod_weight)) + roundi(u.stat(&"surveyor") * t.rank_slots) + t.place_floor
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"intelligence")) * t.place_mod_weight)) + roundi(recall_of(u, PLACE) * t.rank_slots) + t.place_floor
 
 
 static func force_slots(u: Unit) -> int:
 	var t := tuning()
-	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"charisma")) * t.force_mod_weight)) + roundi(u.stat(&"spy") * t.rank_slots) + t.force_floor
+	return maxi(0, roundi((u.mod(&"wisdom") + u.mod(&"charisma")) * t.force_mod_weight)) + roundi(recall_of(u, FORCE) * t.rank_slots) + t.force_floor
 
 
 # The long-term tier: long_factor times the short-term slots (so the Surveyor and Spy ranks raise it too), at least long_floor.
@@ -125,7 +125,12 @@ static func long_force_slots(u: Unit) -> int:
 
 
 static func detail(u: Unit, kind: StringName) -> int:
-	return roundi(u.stat(&"surveyor" if kind == PLACE else &"spy"))
+	return roundi(recall_of(u, kind))
+
+
+# u's Recall of one kind (place or force): the `recall` stat tagged by kind.
+static func recall_of(u: Unit, kind: StringName) -> float:
+	return u.stat(&"recall", [kind] as Array[StringName])
 
 
 # What u recalls of one kind, newest last: the long-term, then the short-term (where a key is in both, the short one, which is fresher).
@@ -234,14 +239,14 @@ static func leaders(b: Battle, side: Faction) -> Array[Unit]:
 
 
 # Leaders' reach (w35): after commanding, a leader hears of the forces beyond its own sight from the allies near it: only from allies
-# within its charisma mod in tiles (as it commands them: Command.cha_of()), only of forces within its charisma total in tiles. What an
+# within its charisma mod in tiles (as it commands them: Command.rank_of()), only of forces within its charisma total in tiles. What an
 # ally recalls (either tier) of a force that far from the leader and past its perception range is kept among the leader's recalls as
 # the ally told it (its own slots trim them). Returns how many forces were told. Nothing where sight isn't limited: it sees all.
 static func reach(b: Battle, leader: Unit) -> int:
 	var sight := b.perception_range(leader)
 	if sight < 0.0 or not leader.is_alive() or leader.forgotten():
 		return 0
-	var near := maxi(Command.cha_of(leader), 0)
+	var near := maxi(Command.rank_of(leader), 0)
 	var far := roundi(leader.stat(&"charisma"))
 	var told := 0
 	for a: Unit in b.members(leader.faction):

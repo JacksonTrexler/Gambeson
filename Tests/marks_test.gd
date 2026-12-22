@@ -168,6 +168,7 @@ func test_cost_is_paid_on_entering() -> void:
 # A mark hidden from the player's side shows the HUD's "?" as a hidden trap does (item 5 of
 # docs/plans/gaps-react-marks.md): from the hint its concealment gives, and from suspicion that hasn't got through it.
 func test_hud_suspects_a_hidden_mark() -> void:
+	average_eyes()
 	var spot := Vector2i(3, 5)  # plain ground (AT is a trap)
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
 	var m := Battle.Mark.new(&"test", v(3))
@@ -229,6 +230,7 @@ func test_helpful_marks_pull() -> void:
 
 
 func test_helpful_marks_draw_the_approach() -> void:
+	average_eyes()
 	stage(lancin, {v(2): Vector2i(5, 3), v(3): Vector2i(1, 3), v(1): Vector2i(2, 3)})  # the straight way in is taken; the two diagonal tiles cost the same
 	var reads := AI.reads_from({v(3): b.read(v(2), v(3))})
 	var first := AI._approach(b, v(2), v(3), reads)

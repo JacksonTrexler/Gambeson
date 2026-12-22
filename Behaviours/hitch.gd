@@ -48,3 +48,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return "A hit grapples: a %s, {o:str mod} + {r:%d} vs the better of {d:str mod} and {d:dex mod}. Won, it holds the foe, and its moves this turn tow it {r:%d} tile%s the same way. The grip ends with its turn" % [
 			Glossary.term(&"contest"), c.impact_rank(), c.impact_rank(), Prep.s(c.impact_rank())]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("hooking on")

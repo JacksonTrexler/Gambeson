@@ -17,3 +17,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe(_rank: int) -> String:
 	return "Movement efficiency +%d for the move AP it spends to {k:Evade}: half the price" % int(EFFICIENCY)
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("evading further")

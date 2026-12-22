@@ -34,3 +34,9 @@ func describe_as(c: Cast) -> String:
 	var turns: int = c.skill.turns if c.skill else 0
 	return "Lays %s %s around a tile, {r:%d} deep at its centre and one less a tile out, for {t:%d turn%s}" % [
 			kind, Glossary.term(&"concealment", "concealment"), c.impact_rank(), turns, Prep.s(turns)]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"conceal")
+	p.add("laying %s concealment around it" % ("{x:%s}" % kind if kind else "plain"))

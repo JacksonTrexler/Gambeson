@@ -41,3 +41,9 @@ func owns_enchant() -> bool:
 
 func describe(_rank: int) -> String:
 	return "Sets its holder's Defense by the armor lending it; enchanted, +1 Defense"
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"shield")
+	p.add("setting its defense by its armor")

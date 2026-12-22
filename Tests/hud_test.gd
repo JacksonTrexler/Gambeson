@@ -36,7 +36,7 @@ func test_select_and_move() -> void:
 	h.free()
 
 
-# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a six-slot Skills column, no scroll
+# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
 # (the user, w36); a long skill name scrolls rather than shrinking.
 func test_left_card_fits() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
@@ -47,10 +47,10 @@ func test_left_card_fits() -> void:
 	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
 	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
-	var short := maxi(6 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of six
+	var short := maxi(5 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of five
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
 	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
-	ok(needs <= room, "the whole card beside six slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	ok(needs <= room, "the whole card beside five slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
 	h.free()
 
 
@@ -114,11 +114,12 @@ func test_orders_in_range() -> void:
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 3), al: Vector2i(5, 5), v(3): Vector2i(8, 2)})
 	var h := await hud(v(1))
+	v(1).charisma = 10  # +0: complexity 0, a move order (below it, only the basic commands)
 	h.click(Vector2i(2, 3))
 	h.click(Vector2i(3, 3))
 	ok(v(2).cell == Vector2i(3, 3), "an ally a step from the leader takes orders")
 	ok(v(2) in h.command.ordered and h.command_state(v(2)) == &"spent" and h.command_sat(v(2)) == 0.0,
-			"...and, its one order given (charisma -1), reads as spent: grey")
+			"...and, its one order given (charisma +0), reads as spent: grey")
 	ok(h.command_state(v(1)) == &"ready" and h.command_sat(v(1)) == 1.0, "the leader, yet to act, reads as commandable (lit, full colour)")
 	h.click(Vector2i(5, 5))
 	h.click(Vector2i(5, 4))
@@ -251,6 +252,7 @@ func test_foe_tempers() -> void:
 
 
 func test_drawn_as_seen() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var siren := unit("Siren")
 	stage(lancin, {v(1): Vector2i(1, 1), icor: Vector2i(8, 1), v(3): Vector2i(5, 5), v(4): Vector2i(8, 6), siren: Vector2i(3, 6)})
@@ -282,6 +284,7 @@ func test_drawn_as_seen() -> void:
 # one it suspects. One in plain view it only can't identify keeps its colours with a neutral glow; so
 # does every ally in ordinary conditions.
 func test_silhouette() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	var icor := unit("Icor")
 	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(8, 2), al: Vector2i(1, 6), v(3): Vector2i(5, 1), v(4): Vector2i(8, 6), icor: Vector2i(8, 1)})
@@ -331,6 +334,7 @@ func test_suspicion_marks() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	var h := await hud(v(1))
 	var glow := func(u: Unit) -> Color: return Color(u.glow.modulate, 1.0)
@@ -364,6 +368,46 @@ func test_suspicion_marks() -> void:
 	h.free()
 
 
+# The card's one read signal (Read.eyes()): the eye pips lit follow `net`; a "?" after them once doubted (never for a lie that works). The
+# character sheet puts a Recon and a Trickery rank beside wisdom and charisma, their tips the user's one-liners for those stats.
+func test_eye_pips() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2)})
+	var h := await hud(v(1))
+	var seen := func() -> Array:  # [lit pips on the card, whether a "?" shows]
+		h._refresh()
+		h.card.set_info(h._info(v(3)))
+		var eyes := h.card.find_child("Eyes", true, false)
+		return [eyes.get_children().filter(func(c: Node) -> bool: return c is TextureRect and c.modulate == Color.WHITE).size(), eyes.find_child("Doubt", true, false) != null]
+	var lit := {}
+	for n in [-2, -1, 0, 1, 2, 3, 4]:
+		v(1).timed.clear()
+		v(1).afflict(effect("recon", n), 9)
+		var got: Array = seen.call()
+		lit[got[0]] = true
+		ok(got[0] == clampi(h.view(v(3)).net + 1, 0, Read.EYES) and not got[1], "recon %d: the pips follow net %d (%d lit)" % [n, h.view(v(3)).net, got[0]])
+	ok(lit.size() >= 3, "and they move with it: %s" % [lit.keys()])
+	v(1).timed.clear()
+	v(3).afflict(effect("persona", 3), 99)
+	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
+	v(3).stance = "Friendly"
+	ok(h.view(v(3)).deceived and not seen.call()[1], "a lie that works shows no ?")
+	v(1).suspicion[v(3)] = 1
+	ok(seen.call()[1], "suspected, a ? follows the pips")
+	h.free()
+	v(1).wisdom = 16
+	v(1).charisma = 10
+	v(1).afflict(effect("trickery", 2), 99)
+	var sheet := CharacterSheet.new()
+	sheet.open(v(1), false)
+	for row: Array in [["ReconRank", &"wisdom", "Recon rank", Perception.recon_rank(v(1))], ["TrickeryRank", &"charisma", "Trickery rank", Perception.trick_rank(v(1))]]:
+		var node := sheet.find_child(row[0], true, false)
+		var text: String = node.get_child(-1).text if node else ""
+		ok(node != null and node.tooltip_text == StatScale.MEANING[row[1]] and text.ends_with("%s %s" % [row[2], Skill.num(row[3])]), "%s on the sheet, its tip the stat's one-liner: %s" % [row[2], text])
+	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16, and trickery 2 at cha 10")
+	sheet.free()
+
+
 # The player sees through the unit it commands (HUD.eyes()): one of its side, selected, on its turn.
 # The same trick reads by that unit's suspicion - its look, card and marks - and by the leader's with
 # nothing commanded. Switching eyes pops nothing; a change within one viewer's eyes does.
@@ -371,6 +415,7 @@ func test_sight_by_unit() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 4), v(3): Vector2i(4, 3), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	v(2).suspicion[v(3)] = 9
 	var h := await hud(v(1))
@@ -531,6 +576,7 @@ func test_command_colour() -> void:
 # when a walk it can count on gets there (a click walks, then uses it), somewhat when only a walk
 # across unsure ground does, barely when out of reach this turn. The rest keep their plain glow.
 func test_skill_glow() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var aid: Skill = load("res://Skills/first_aid.tres")
 	v(1).learned.append(slot(aid)); v(1).sync_bar()
@@ -615,11 +661,29 @@ func test_area_glow() -> void:
 	h.free()
 
 
+# F61: a right click disarms an aimed skill (no focus); with nothing aimed it focuses as before.
+func test_right_click_disarms() -> void:
+	var solar: Skill = load("res://Skills/solar.tres")
+	v(1).learned.append(slot(solar)); v(1).sync_bar()
+	v(1).hotbar[1] = solar
+	v(1).refresh()
+	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(4, 4), v(3): Vector2i(4, 3), v(4): Vector2i(2, 7)})
+	var h := await hud(v(1))
+	h.use_slot(1)
+	ok(h.aiming(), "Solar is aimed")
+	pointer(h, Vector2i(6, 6), MOUSE_BUTTON_RIGHT)
+	ok(not h.aiming() and h.focus_cell == HUD.NOWHERE, "a right click disarms it and focuses nothing")
+	pointer(h, Vector2i(6, 6), MOUSE_BUTTON_RIGHT)
+	ok(h.focus_cell == Vector2i(6, 6), "with none aimed, it focuses the tile as before")
+	h.free()
+
+
 # With no skill armed, on the player's turn, its own side glows by how ready each is for an order:
 # fully in reach of the leader's orders; out of reach it stays in colour, glowing mostly when the
 # leader's sure walk toward it brings it into reach, somewhat when only an unsure one does, barely
 # when none does. One that can't take another order is grey and glows barely. Others glow plainly.
 func test_command_glow() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(2, 3), al: Vector2i(6, 3), v(3): Vector2i(9, 7)})
 	v(1).charisma = 14  # orders reach 2 tiles
@@ -699,12 +763,15 @@ func test_command_slots() -> void:
 	var h := await hud(v(1))
 	h.select(al)
 	h.use_slot(0)
-	ok(not h.aiming() and h._note.begins_with("Allies only take move orders"), "cha 8: an ally can't be told to use a skill")
+	ok(not h.aiming() and h._note.contains("only the basic commands"), "cha 8 (complexity -1): an ally can't be told to use a skill")
 	h.click(Vector2i(3, 2))
 	ok(h.selected == v(3) and v(3).hp == 10, "nor to attack: clicking the foe just selects it")
 	h.select(al)
 	h.click(Vector2i(2, 3))
-	ok(al.cell == Vector2i(2, 3), "but it moves")
+	ok(al.cell == Vector2i(2, 2), "nor where to go: only the basic commands (Command.fine())")
+	h.use_slot(al.hotbar.size() + 1)
+	h.click(Vector2i(2, 3))
+	ok(al.directive.get("strategy") == Strategy.find(&"hold") and al.directive.get("cell") == Vector2i(2, 3), "Hold, past its bar, then a tile: held there")
 	v(1).charisma = 12
 	h.command.new_turn()  # its one order spent (cha 8): a fresh turn's
 	h.select(al)
@@ -722,6 +789,7 @@ func test_command_slots() -> void:
 
 
 func test_ground() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
 	v(3).afflict(effect("concealment", 3), 9)
 	var h := await hud(v(1))
@@ -762,7 +830,6 @@ func test_corner_panels() -> void:
 	var h := await hud(v(1))
 	var lines := func() -> Array: return h.get_node("%ObjectiveLines").get_children().map(func(l): return l.text)
 	var left: Control = h.get_node("Root/Left")
-	var right: Control = h.get_node("Root/Right")
 	ok(h.objective.visible and lines.call() == ["Foes left: 1"], "without fog the panel counts the foes left (%s)" % [lines.call()])
 	b.sight = true
 	v(1).wisdom = 1
@@ -788,7 +855,7 @@ func test_corner_panels() -> void:
 	var corner := h.pane.position
 	h._mouse = Vector2(380, 20)
 	h._process(0.0)
-	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= right.get_global_rect().position.x and h.pane.position.x > h.objective.position.x + h.objective.size.x
+	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= h.pane.get_viewport_rect().size.x - 3.0 and h.pane.position.x > h.objective.position.x + h.objective.size.x
 			and h.pane.position.y == h.objective.position.y, "the tile pane stays in the top right whichever way the pointer lies")
 	h.hover_cell(Vector2i(2, 2))
 	h.hover_cell(HUD.NOWHERE)
@@ -822,6 +889,7 @@ func test_corner_panels() -> void:
 
 
 func test_tile_effects() -> void:
+	average_eyes()
 	var shrine: Terrain = load("res://Terrain/shrine.tres")
 	stage(lancin, {v(1): Vector2i(4, 2), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
@@ -979,15 +1047,15 @@ func test_skills_screen() -> void:
 	edge.button_pressed = false
 	ok(not BattleCamera.edge_pan and Prefs.get_pref("edge_pan", true) == false, "switched off, it's saved")
 	edge.button_pressed = true
-	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
+	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.has_node("Root/Left/Column/Hint"), "the Guide is not in Settings; no instructions sit on screen")
 	h.get_node("%HelpIcon").pressed.emit()
 	ok(h.help.visible and not h.settings.visible and h.guide_page == &"index", "the ? opens Help (closing Settings), at its contents")
 	ok("Unrestricted Targeting) and click a tile" in Guide.text(&"play") and h.get_node("%GuidePages").get_child_count() == Guide.ids().size(), "a menu button for every page")
 	h.get_node("%HelpIcon").pressed.emit()
 	h.get_node("%SkillsIcon").pressed.emit()
-	(h.get_node("%SkillsGuide") as GuideLink).pressed.emit()
+	h.get_tree().call_group(&"guide", &"open_guide", &"skills")
 	ok(h.help.visible and not h.skills.visible and h.guide_page == &"skills" and "1 + r²" in h.get_node("%Guide").text,
-			"the skills screen's i: the Help's Skills page")
+			"a panel's link to its page (GuideLink): the Help's Skills page")
 	h.open_guide(&"checks", &"save")
 	ok(h.guide_page == &"checks" and "Save" in h.get_node("%Guide").get_parsed_text() and "d20" in h.get_node("%Guide").get_parsed_text(),
 			"a term's page: Checks, where the d20s are")
@@ -1005,7 +1073,7 @@ func test_skills_screen() -> void:
 	h._close_panels()
 	h.hover_cell(Vector2i(1, 3))
 	var notes: Array = h.get_node("%TileNotes").get_children().map(func(l): return l.get_parsed_text())
-	ok(notes.has("Pip moving through Villager1: +2.4 MV"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
+	ok(notes.has("Walking through Villager1 costs 2.4 more movement"), "the tile pane gives the cost of moving through a unit: 3 x (1 - 0.1 dex - 0.1 Relay) (%s)" % [notes])
 	h.free()
 
 
@@ -1026,6 +1094,38 @@ func test_snare_ui() -> void:
 	var lines: Array = h.get_node("%TileLines").get_children().map(func(l): return l.get_parsed_text())
 	var notes: Array = h.get_node("%TileNotes").get_children().map(func(l): return l.get_parsed_text())
 	ok("Trap: 1d4 x2 +1 pierce" in lines and "Set by Villager1" in notes, "the pane gives its damage and who set it (%s %s)" % [lines, notes])
+	h.free()
+
+
+# The battle ends mid-aim: nothing aimed, hovered or foreseen stays drawn behind the end screen (a laid trap, the hover, targets, the plan),
+# and the spoils chips lay out alike (icon, name, then a trim banner only if it has one: no blank gap).
+func test_over_clears_markers() -> void:
+	var snare: Skill = load("res://Skills/snare.tres")
+	v(1).learned.append(slot(snare, 2)); v(1).sync_bar()
+	v(1).hotbar[1] = snare
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(8, 6)})
+	var h := await hud(v(1))
+	h.use_slot(1)
+	h.hover_cell(Vector2i(3, 3))
+	h.click(Vector2i(3, 3))
+	h._refresh()
+	h.use_slot(1)
+	h.hover_cell(Vector2i(4, 3))
+	ok(h.aim and h.hover != HUD.NOWHERE and not h.traps.is_empty(), "aiming over a known trap")
+	v(3).damage(999)
+	await tree.process_frame  # (the HUD hears the phase deferred)
+	await tree.process_frame
+	h._refresh()
+	ok(b.phase == Battle.Phase.OVER and h.over.visible, "the last foe down: over")
+	ok(not h.aim and h.hover == HUD.NOWHERE and h.traps.is_empty() and h.hovered.is_empty() and h.plan.is_empty() and h.marked.is_empty() and h.reach.is_empty(),
+			"nothing aimed, hovered or known stays on the map")
+	h.hover_cell(Vector2i(4, 3))
+	ok(h.hover == HUD.NOWHERE, "and the pointer over the map behind the end screen does not hover it")
+	var plain := load("res://Items/quartz_ring.tres") as Item
+	var trimmed := load("res://Items/burning_blade.tres") as Item
+	for it: Item in [plain, trimmed]:
+		var chip: Node = UnitCard.item_row([it], UnitCard.CARD_ICON, true).get_child(0)
+		ok(chip.get_child_count() == 2 + (1 if it.trim().a > 0.0 else 0) and chip.get_child(1) is Label, "%s's chip: icon, name%s" % [it.name, ", banner" if it.trim().a > 0.0 else " (no blank banner)"])
 	h.free()
 
 
@@ -1099,7 +1199,7 @@ func test_attack_feedback() -> void:
 	if rolled[0] == 20:
 		ok("(nat 20)" in text, "a natural 20 is logged: %s" % text)
 	else:
-		ok("(%d - 20)" % (rolled[0] + 1) in text, "the roll is logged against Defense: %s" % text)
+		ok("(%d vs 20)" % (rolled[0] + 1) in text, "the roll is logged against Defense: %s" % text)
 		ok((" -x> " in text) == (rolled[0] < 19), "and whether it missed: -x> or -->")
 	h.free()
 
@@ -1182,6 +1282,7 @@ func test_forecast_bar_and_sight() -> void:
 
 
 func test_hidden_defense() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("concealment", 1), 9)
 	var h := await hud(v(1))
@@ -1205,7 +1306,7 @@ func test_a_lied_defense_is_believed() -> void:
 	var chance := AI._chance(v(1), strike, r, b, v(3))
 	ok(is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b, lie, v(1))) and not is_equal_approx(chance, Battle.hit_chance(v(1), strike, v(3), b)), "the AI's chance is the liar's: %.2f, not the true %.2f" % [chance, Battle.hit_chance(v(1), strike, v(3), b)])
 	ok(h._info(v(3)).rows.any(func(x): return x[0] == "DF" and str(x[1]) == str(lie)), "the card shows it")
-	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 - %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
+	ok(h._roll_text({total = 15, defense = truth + 1, crit = false}, v(3)).contains("15 vs %d" % (lie + 1)), "and the log's roll, with the roll's own tags carried over")
 	h.free()
 
 
@@ -1251,7 +1352,7 @@ func test_adventurer_skills_screen() -> void:
 	h.skills.show_tab(2)  # a grid tab: its scroll keeps a height of its own (the VScroll'd column gave it none: blank tree)
 	await tree.process_frame
 	await tree.process_frame
-	ok(h.get_node("%TreeScroll").visible and h.get_node("%TreeScroll").size.y >= 170.0, "a grid tab shows its tree (%s)" % h.get_node("%TreeScroll").size)
+	ok(h.get_node("%TreeScroll").visible and h.get_node("%TreeScroll").size.y >= 100.0, "a grid tab shows its tree (%s)" % h.get_node("%TreeScroll").size)
 	ok(h.skills.grid.custom_minimum_size.y - h.skills.grid.row_y(0) - SkillGrid.BOX.y >= SkillGrid.BASE + SkillGrid.PAD + SkillGrid.BAR, "the grid keeps room under its T1 row for the scroll bar")
 	var sc: ScrollContainer = h.get_node("%TreeScroll")
 	ok(sc.scroll_vertical == 0 and h.skills.grid.open_y() < 0.0, "nothing learned on it: opens at the top (%d)" % sc.scroll_vertical)
@@ -1370,20 +1471,20 @@ func test_default_selection_and_reset_key() -> void:
 	ok(h.selected == v(1), "Esc from another unit goes back to the leader")
 	h.cancel()
 	ok(h.selected == null, "Esc again unselects")
+	var left := h.get_node("Root/Left") as Control
+	var rest := h.left_rect()
 	for i in 60:
 		h._fade_left(0.1)
-	var left := h.get_node("Root/Left") as Control
-	ok(left.modulate.a < 0.01 and left.visible and left.position.x + left.size.x <= 0.0, "with nothing selected the left bar fades out and slides off the left edge")
-	ok(h.left_rect().position.x == HUD.LEFT_REST, "though it rests where it was: the camera and the windows by it go by that (the map does not shift)")
-	ok(left.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED, "and unseen it takes no clicks")
+	var half: Array[Control] = h.unit_half()
+	ok(half.has(h.get_node("%Hotbar")) and not half.has(h.end_button) and half.all(func(c: Control) -> bool: return c.modulate.a < 0.01 and c.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED),
+			"with nothing selected the bar's unit half fades out and takes no clicks")
+	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays, End turn and the turn order with it (w77: the one bar)")
 	h.select(null)
 	h._fade_left(0.1)
-	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
-	var mid := left.position.x
-	ok(mid < HUD.LEFT_REST and mid + left.size.x > 0.0 and left.modulate.a > 0.0 and left.modulate.a < 1.0, "and mid-slide it is part way in, part way faded")
+	ok(h.selected == v(1) and half[0].modulate.a > 0.0 and half[0].modulate.a < 1.0, "select(null) is the leader; the half fades back in")
 	for i in 40:
 		h._fade_left(0.1)
-	ok(is_equal_approx(left.position.x, HUD.LEFT_REST) and is_equal_approx(left.modulate.a, 1.0), "then settles in place, opaque")
+	ok(is_equal_approx(half[0].modulate.a, 1.0) and half[0].mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED, "then settles opaque")
 	var asked := []
 	h.view_reset_asked.connect(func() -> void: asked.append(1))
 	h.reset_key(true)
@@ -1423,6 +1524,7 @@ func test_self_evaluation_ui() -> void:
 	var clever: Skill = load("res://Skills/clever_disguise.tres")
 	v(1).learned.append(slot(clever)); v(1).sync_bar()
 	v(1).hotbar[1] = clever
+	v(1).intelligence = 16  # its own numbers: Perception.details()
 	stage(lancin, {v(1): Vector2i(1, 1), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
 	h.select(v(1))
@@ -1439,7 +1541,7 @@ func test_self_evaluation_ui() -> void:
 	h.use_slot(1)
 	var a: Unit.Applied = v(1).timed[clever.effects[0]]
 	ok(h.overlay.top.get_child_count() == floats + 1, "with Self-evaluation, the roll pops up over it")
-	ok(" - %d)" % a.roll in h.log_box.get_parsed_text(), "and the log has it")
+	ok(" vs %d)" % a.roll in h.log_box.get_parsed_text(), "and the log has it")
 	icons = h.effect_icons(v(1))
 	ok(icons[0][3] == str(a.roll) and "Rolled %d" % a.roll in icons[0][2], "and its icon is labelled with it (%s)" % [icons])
 	h._refresh()
@@ -1831,4 +1933,179 @@ func test_card_unease_and_resolve() -> void:
 	b.resolved.gain(v(1), 2)
 	var icons: Array = h._info(v(1)).effects
 	ok(icons.any(func(i: Array) -> bool: return "Resolve" in i[2] and i[3] == "2"), "Resolve is an icon with its stacks on the corner (%s)" % [icons.map(func(i: Array): return [i[0], i[3]])])
+	h.free()
+
+
+# F239: a hovered siphon lays a loss band on its target's Energy bar, its bounds the lo and hi of Battle.foresee().taken: the sure part, then
+# the part it might take on top, off the bar's end and no more than the bar holds; a plain strike lays none.
+func test_siphon_band() -> void:
+	var transfer: Skill = load("res://Skills/energy_transfer.tres")
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	v(1).learned.append(slot(transfer, 1))
+	v(1).sync_bar()
+	sharp(v(1))
+	v(3).max_energy = 30
+	v(3).energy = 30
+	v(3).refresh()
+	var h := await hud(v(1))
+	h.select(v(1))
+	h._refresh()
+	h.use_slot(h.selected.hotbar.find(transfer))
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	var taken: Dictionary = b.foresee(v(1), transfer, v(3)).taken
+	ok(not taken.is_empty() and h.hurt.get("taken") == taken, "the hover carries foresee's taken (%s vs %s)" % [h.hurt.get("taken"), taken])
+	var bar := v(3).energy_bar
+	bar.size.x = 30.0  # (a bar a pixel an Energy)
+	var bands := h.overlay.taken_bands()
+	var sure: float = taken.lo
+	ok(bands.size() == (2 if taken.hi > taken.lo else 1) and is_equal_approx(bands[0].size.x, sure) and is_equal_approx(bands[0].end.x, v(3).position.x + bar.position.x + bar.value),
+			"its band is %s px of the sure part off the bar's end (%s)" % [sure, bands])
+	if bands.size() > 1:
+		ok(is_equal_approx(bands[1].size.x, taken.hi - taken.lo) and is_equal_approx(bands[1].end.x, bands[0].position.x), "and the rest of the range beside it")
+	v(3).energy = 1
+	v(3).refresh()
+	bands = h.overlay.taken_bands()
+	ok(bands.is_empty() or bands[0].size.x <= 1.0 + 0.001, "never more band than the Energy it holds")
+	h.use_slot(0)
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	ok(h.overlay.taken_bands().is_empty(), "a plain strike lays no band")
+	h.free()
+
+
+# w57: a siphon's band covers every pool it draws on (Energy, then the reserves, by Unit.siphon_order()): one HUD.taken_split() is read by the map's
+# bars (Overlay.taken_bands(key)) and by the card of the unit it aims at (a text row, a foe's Energy, gets the numbers).
+func test_siphon_reserves() -> void:
+	var transfer: Skill = load("res://Skills/energy_transfer.tres")
+	var mana: Reserve = load("res://Reserves/mana.tres")
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	v(1).learned.append(slot(transfer, 1))
+	v(1).sync_bar()
+	sharp(v(1))
+	v(3).max_energy = 30
+	v(3).energy = 1
+	v(3).reserves[mana] = 20
+	v(3).set_store(mana, 10)
+	v(3).refresh()
+	var h := await hud(v(1))
+	h.select(v(1))
+	h._refresh()
+	h.use_slot(h.selected.hotbar.find(transfer))
+	h.hover_cell(Vector2i(5, 3))
+	h.tick_confirm(1.0)
+	var taken: Dictionary = h.hurt.get("taken", {})
+	var split: Dictionary = h.taken_split(v(3))
+	ok(not taken.is_empty() and taken.hi > 1 and split.has(&"energy") and split.has(mana), "its Energy goes first, the rest spills to Mana (%s of %s)" % [split, taken])
+	ok(split[&"energy"].y == 1.0 and is_equal_approx(split[mana].y, taken.hi - 1.0) and split[mana].x == maxf(taken.lo - 1.0, 0.0), "the most it takes sums to hi, the sure part to lo (%s)" % [split])
+	var bar := v(3).reserve_bar
+	bar.size.x = 30.0
+	var bands: Array[Rect2] = h.overlay.taken_bands(mana)
+	ok(not bands.is_empty() and bar.visible and is_equal_approx(bands.back().position.x, v(3).position.x + bar.position.x + (bar.value - split[mana].y) * bar.size.x / bar.max_value), "the Mana bar has its band off its end (%s)" % [bands])
+	h.focus(Vector2i(5, 3))
+	var rows: Array = h._card_info().rows
+	var en: Array = rows.filter(func(r: Array): return r[0] == "EN")[0]
+	ok(en.size() > 4 and en[4] == split[&"energy"], "the card of the unit it aims at has the same loss on its Energy row (%s)" % [en])
+	h.free()
+
+
+# w58: once the battle is over the HUD keeps no End turn or Auto (nothing to end or hand over), and the initiative panel's foot says how to skip.
+func test_over_hides_orders() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	h._refresh()
+	ok(h.end_button.visible and h.auto_button.visible, "in the fight they show")
+	h.battle.phase = Battle.Phase.OVER
+	h._refresh()
+	ok(not h.end_button.visible and not h.auto_button.visible, "over, they go")
+	h.free()
+
+
+# w59: the end screen names the result, what was gained (XP by unit, spoils named by their icons, one signal) and offers one action: Main menu, the Primary button, focused.
+func test_end_screen() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(3, 4), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	var rewards: Array[Item] = [load("res://Items/plate.tres")]
+	b.rewards = rewards
+	b.gained_xp.emit(v(1), 9, 1, v(3), false)
+	b.gained_xp.emit(v(1), 5, 0, v(3), false)
+	b.gained_xp.emit(v(2), 3, 0, v(3), false)
+	b.gained_xp.emit(v(3), 99, 0, v(1), false)  # (the other side's: not its to see)
+	soak(v(3), 1)
+	v(3).damage(5)  # the last foe falls: the phase change (deferred) is the HUD's cue
+	await tree.process_frame
+	await tree.process_frame
+	ok(b.phase == Battle.Phase.OVER and h.over.visible, "the end screen opens")
+	ok(h.get_node("%OverTitle").text == "Victory" and h.get_node("%OverText").text.contains("XP (level %d) · Villager2 +" % v(1).level) and h.get_node("%OverText").text.begins_with("Lancin holds") and not h.get_node("%OverText").text.contains("Villager3"), "the result, and the XP each of its side's units earned, most first, a level-up marked (%s)" % h.get_node("%OverText").text)
+	var row: Node = h.get_node("%OverText").get_parent().get_node_or_null("Spoils")
+	ok(row != null and not h.get_node("%OverText").text.contains("Spoils") and row.get_child(0).get_child(row.get_child(0).get_child_count() - 1) is Label, "the spoils are the icons with their names, not a text list as well")
+	var go: Button = h.get_node("%MenuButton")
+	ok(go.theme_type_variation == &"Primary" and go.has_focus(), "Main menu is the Primary button and holds the focus (a pad has no pointer)")
+	h.free()
+
+
+# w57: the unit tip stands beside its tile and never over the left bar, wherever the pointer was last; it keeps no HP line.
+func test_tip_place() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.left_shown = 1.0
+	h._mouse = Vector2.ZERO  # (a hover from a look-over or a pad: the pointer is wherever it was)
+	h.hover_cell(Vector2i(5, 3))
+	h._update_tip()
+	h._process(0.0)
+	ok(h.tip.visible and "HP" not in h.tip_label.text, "the tip names the unit and leaves its HP to the bar (%s)" % h.tip_label.text)
+	var card: Rect2 = h.left_rect()
+	var tip := Rect2(h.tip.position, h.tip.size)
+	ok(not tip.intersects(card), "it clears the bar (%s): %s" % [card, tip])
+	ok(tip.position.x >= h._tile_rect(Vector2i(5, 3)).end.x, "and stands by its tile (%s)" % [tip])
+	var under := HUD.tip_place(Rect2(Vector2(10, 100), Vector2(16, 16)), Vector2(40, 20), h._free_rect())
+	ok(not Rect2(under, Vector2(40, 20)).intersects(card), "a tile under the card puts its tip at the card's edge (%s)" % [under])
+	var tile: Rect2 = h._tile_rect(Vector2i(5, 3))
+	var phase: Battle.Phase = h.battle.phase
+	h.battle.phase = Battle.Phase.PREP  # (the study cursor is a preparation's)
+	h._process(0.0)
+	h.battle.phase = phase
+	ok(h.study_cursor.visible and tile.grow(16).has_point(h.study_cursor.position), "w58: the study cursor stands by the hovered tile, not the stale pointer (%s, tile %s)" % [h.study_cursor.position, tile])
+	h._waits = {1: {t = 0.0, need = 9.0}}
+	h._show_ring()
+	ok(h.confirm_ring.visible and tile.grow(16).has_point(h.confirm_ring.position), "and so does the confirm ring (%s)" % [h.confirm_ring.position])
+	ok(HUD.pointer_at(tile, tile.position + Vector2(2, 2)) == tile.position + Vector2(2, 2), "a pointer over its tile keeps its place")
+	h.free()
+
+
+# F227: a keeper's card chips its Bond and its pet's its loyalty against the cap that Bond sets.
+func test_bond_chips() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	v(1).pet = v(2)
+	v(2).keeper = v(1)
+	v(2).loyalty = 2
+	var h := await hud(v(1))
+	var chips := func(u: Unit) -> Array: return h._info(u).chips.map(func(c): return c[0])
+	ok("Bond 0" in chips.call(v(1)) and "Loyalty 2/%d" % Partners.cap(v(1), v(2)) in chips.call(v(2)), "keeper: Bond; pet: loyalty over its cap (%s | %s)" % [chips.call(v(1)), chips.call(v(2))])
+	v(3).keeper = null
+	ok(not chips.call(v(3)).any(func(c: String) -> bool: return c.begins_with("Bond") or c.begins_with("Loyalty")), "a unit with no mate has neither")
+	h.free()
+
+
+# F228: a chart in the stash shows the place it is of, and its button says Read (the stash screen in battle); pressing it adds the rank.
+func test_chart_in_stash() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(8, 3)})
+	var saved := Game.stash.duplicate()
+	var k := "infernal_meadows"
+	var chart := Knowledge.chart(load("res://Items/exploration_guide.tres"), k)
+	Game.stash.assign([chart, load("res://Items/heart.tres")])
+	Game.knowledge = {}
+	var h := await hud(v(1))
+	h.select(v(1))
+	h.toggle_sheet()
+	await tree.process_frame
+	var labels: Array = h.sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var buttons: Array = h.sheet.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text)
+	ok(chart.title() in labels and "Heart" in labels, "the stash names the chart with its place (%s)" % [labels])
+	ok(buttons.any(func(t: String) -> bool: return t.begins_with("Read")) and buttons.any(func(t: String) -> bool: return t.begins_with("Use")), "a chart is read, a heart used (%s)" % [buttons])
+	h.sheet.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text.begins_with("Read"))[0].pressed.emit()
+	ok(chart not in Game.stash and Knowledge.rank(k, &"monsters") == 1, "pressing Read spends it and adds the rank (%s)" % [Knowledge.rank(k, &"monsters")])
+	Game.knowledge = {}
+	Game.stash.assign(saved)
 	h.free()

@@ -59,7 +59,19 @@ func _ready() -> void:
 	role.pick(default_role)
 	starter_name.placeholder_text = default_name
 	_check()
+	play.set_meta(Pad.FIRST, true)  # a pad's focus starts on it
+	Pad.watch(self, _screen).changed.connect(func(on: bool) -> void:  # a pad has no use for the name box: it takes the focus off it
+		if on and starter_name.has_focus():
+			play.grab_focus())
 	starter_name.grab_focus.call_deferred()
+
+
+# The part of the screen that's up: the Party screen over it, or Settings, or the form (a pad's focus goes into it, PadWatch).
+func _screen() -> Control:
+	if has_node(^"PartyPanel"):
+		var p: PartyPanel = get_node(^"PartyPanel")
+		return p.sheet if p.sheet.visible else p
+	return settings if settings.visible else $Scroll
 
 
 # The class picked reads the meta for the others: a high-int one names the classes that win most (a line), a wise one feels it in a violet ring.
@@ -82,8 +94,8 @@ func _advise() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if has_node(^"PartyPanel"):  # the Party screen is up: it takes Esc itself, and Enter does not start the game behind it
 		return
-	if settings.visible:  # Settings is up: Esc closes it, and Enter does not start the game behind it
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+	if settings.visible:  # Settings is up: Esc (or a pad's B) closes it, and Enter does not start the game behind it
+		if Pad.back(e):
 			get_viewport().set_input_as_handled()
 			settings.close()
 		return
@@ -111,7 +123,6 @@ func chosen_name() -> String:
 # Continue is offered when there's a saved starter: "Shrike, Adventurer, level 3".
 func _show_save() -> void:
 	wipe.text = "New game"
-	wipe.tooltip_text = "Delete the save and start over (asks again first)"
 	wipe.visible = not Game.hero.is_empty() or FileAccess.file_exists(Save.PATH)
 	resume.visible = not Game.hero.is_empty()
 	party.visible = not Game.roster.is_empty()  # a solo roster too: the stash is reachable between battles
@@ -131,7 +142,7 @@ func _delete() -> void:
 		Save.erase()
 		_show_save()
 	else:
-		wipe.text = "Sure? Press again"
+		wipe.text = "Sure?"
 
 
 # The saved starter again, with its level, outfit, hearts and the stash as they were.
@@ -173,6 +184,10 @@ func recruit(f: Faction, r: Role, nick: String, worn: Dictionary) -> Dictionary:
 func open_party() -> PartyPanel:
 	var p := PartyPanel.new()
 	p.closed.connect(_show_save)
+	$Scroll.hide()  # the form steps aside, as for Settings: its buttons behind the screen took the pad's focus (a solo roster's Done climbed to Play)
+	p.tree_exited.connect(func() -> void:
+		if is_inside_tree():
+			$Scroll.show())
 	add_child(p)
 	return p
 

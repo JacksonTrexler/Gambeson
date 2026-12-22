@@ -11,11 +11,7 @@ const SHIELD := 0.2
 
 # The units the holder fools within rank tiles.
 static func fooled(b: Battle, holder: Unit, rank: int) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in b.units.values():
-		if o != holder and o.is_alive() and Command.tiles(o.cell, holder.cell) <= rank and Perception.fools(b, o, holder):
-			out.append(o)
-	return out
+	return b.units_in(holder.cell, rank, func(o: Unit): return o != holder and o.is_alive() and Perception.fools(b, o, holder))
 
 
 func hurt(b: Battle, holder: Unit, rank: int, d: int) -> int:

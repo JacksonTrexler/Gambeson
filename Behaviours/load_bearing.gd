@@ -18,3 +18,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "AP penalties on allies within {r:%d} tiles come off its Con AP, after their own" % c.range_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("taking allies' AP penalties on itself")

@@ -155,6 +155,13 @@ func fits_at(_b: Battle, _caster: Unit, _cell: Vector2i, _fall := false) -> bool
 	return true
 
 
+# Tags its data implies on the skill it's on (Skill.implied(): the user, 2026-12-21, "if tags can be implied, imply them / some
+# tags may not need to be displayed to a user but should be used mechanically"): hidden, never set by hand, read by every rule
+# that asks Skill.tagged(). command.gd: &"commands" (it picks units by rank and orders them).
+func implies() -> Array[StringName]:
+	return []
+
+
 # How a skill it's on is aimed, if apply_at() makes it a tile skill (Skill.on_tile(), Skill.target()):
 # &"tile", or &"area" for one that covers ground around the tile (a cone, a zone); empty: not on a tile.
 func tile_target() -> StringName:
@@ -448,6 +455,13 @@ func describe_as(c: Cast) -> String:
 	return "" if _saying else describe(c.rank)
 
 
+# What it adds to its skill's gist (Gist.parts()): a verb or target where it sets them (a summon: "Summons", "companion"),
+# keys that choose a verb, and phrases without numbers - words come from WordsTuning (Gist.degree(), Gist.effect()). Pure.
+# One that adds nothing leaves its skill's gist to the skill's other data (weak, if there is none: skill.py check).
+func gist_parts(_c: Cast, _p: Gist.Parts) -> void:
+	pass
+
+
 var _saying := false  # describe() and describe_as() standing in for one another: the one that has no text of its own ends the loop
 
 
@@ -658,7 +672,7 @@ func affinity(_holder: Unit, _rank: int, _s: Skill, _t: SkillTab, a: int) -> int
 	return a
 
 
-# What the holder, leading c, may count instead of its charisma mod when it orders u (Command.cha_for();
+# What the holder, leading c, may count instead of its charisma mod when it orders u (Command.rank();
 # Telepathy: its rank, for one ally a turn; Word to the Wise: its wis mod). The best answer of all its
 # passives, or its charisma, wins. NO_MOD: nothing to offer.
 const NO_MOD := -99

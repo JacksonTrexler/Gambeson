@@ -10,7 +10,7 @@ var dread: Skill = load("res://Skills/dread.tres")
 func test_panic_rest_lock() -> void:
 	var u := v(1)
 	u.learned.append(slot(dread, 2)); u.sync_bar()
-	u.wisdom = 14; u.constitution = 10  # mods +2 and 0: engages above 2, releases at 0
+	u.wisdom = 14; u.constitution = 10; u.charisma = 10  # (cha 10: not anxious, Temperament) mods +2 and 0: engages above 2, releases at 0
 	stage(lancin, {u: Vector2i(2, 3), v(2): Vector2i(8, 6), v(3): Vector2i(3, 3)})
 	u.refresh()
 	u.unease = 0.0
@@ -55,7 +55,7 @@ func test_pay_off() -> void:
 func test_ai_values_unease() -> void:
 	var u := v(1)
 	u.learned.append(slot(dread, 2)); u.sync_bar()
-	u.wisdom = 14; u.constitution = 10  # panics above 2: Dread rank 2 stops at it
+	u.wisdom = 14; u.constitution = 10; u.charisma = 10  # (cha 10: not anxious, Temperament) panics above 2: Dread rank 2 stops at it
 	u.energy = 99
 	stage(lancin, {u: Vector2i(2, 3), v(2): Vector2i(5, 3)})
 	v(2).faction = nemes
@@ -78,3 +78,16 @@ func test_ai_values_unease() -> void:
 	var r := v(3)
 	r.learned.append(slot(load("res://Skills/resolute.tres"), 1)); r.sync_bar(); r.refresh()
 	ok(Valuation.has(r, &"unease") and is_zero_approx(Valuation.price(r, &"unease", -1.0)), "Resolute values unease at 0: neutral")
+
+
+# F260: the Garbulon priest (Scenes/garbulon_priest.tscn) has the domain's skills and, through Valuation, plans Dread on its own: its Torment prices unease
+# a gain, so on a calm turn it stirs its own unease on purpose and then fights the harder for it.
+func test_garbulon_priest_plans_dread() -> void:
+	stage(nemes, {v(1): Vector2i(1, 3)})
+	var p := b.summon(load("res://Scenes/garbulon_priest.tscn"), nemes, Vector2i(5, 3))
+	ok(p != null and p.has_tag(&"evil") and [dread, load("res://Skills/torment.tres"), load("res://Skills/catharsis.tres")].all(func(s: Skill): return p.rank(s) > 0), "a priest of Garbulon: evil, with Dread, Torment and Catharsis")
+	p.refresh()
+	sharp(p)
+	p.energy = p.max_energy
+	var log := AI.act(b, p)
+	ok(Valuation.price(p, &"unease", -1.0) > 0.0 and p.unease > 0.0 and " ".join(log).contains("casts Dread"), "it plans Dread: its unease rises (%s)" % [log])

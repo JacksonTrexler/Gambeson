@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="Item" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="pd_part"]
+[ext_resource type="Resource" path="res://Parts/accessory/blade_steel-ai.tres" id="pd_0"]
 
 [resource]
 script = ExtResource("1_item")
@@ -9,3 +11,4 @@ slot = "weapon"
 damage_tag = &"pierce"
 tags = Array[StringName]([&"blade", &"finesse", &"light"])
 attack_stats = Array[StringName]([&"dexterity"])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0")])

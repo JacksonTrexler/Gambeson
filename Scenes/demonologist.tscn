@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://Skills/summon_demon.tres" id="8_summon_demon"]
 [ext_resource type="Resource" path="res://Skills/shadow_bolt.tres" id="9_shadow_bolt"]
 [ext_resource type="Resource" path="res://Skills/aficionado_demon.tres" id="10_aficionado_demon"]
+[ext_resource type="Resource" path="res://Dolls/demonologist.tres" id="doll_demonologist"]
 
 [sub_resource type="Resource" id="Bio_demonologist"]
 script = ExtResource("5_bio")
@@ -42,6 +43,7 @@ faction = ExtResource("2_librarium")
 role = ExtResource("3_mage")
 level = 6
 look = ExtResource("4_demonologist")
+doll = ExtResource("doll_demonologist")
 tags = Array[StringName]([&"monster", &"scholar", &"aficionado"])
 vibe = "Intent"
 bio = SubResource("Bio_demonologist")

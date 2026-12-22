@@ -27,6 +27,12 @@ func test_auto_defers_to_ai() -> void:
 	h._tick_auto(10.0)
 	ok(h.command.auto_party, "one hold toggles once")
 	h.auto_key(false)
+	h.select(v(2))  # the one Auto button: lit for anyone while the party is on auto, and pressing it hands the party back
+	h._refresh()
+	ok(h.auto_button.button_pressed, "the Auto button is lit for the whole party")
+	h.toggle_auto(v(2))
+	ok(not h.command.auto_party and not h.command.auto_units.has(v(2)), "pressed on a unit that is on auto only with the party, it turns the party's off")
+	h.toggle_auto_party()
 	for i in 30:
 		await tree.process_frame
 	ok(b.turn == nemes, "its turn played itself and passed (the leader included)")

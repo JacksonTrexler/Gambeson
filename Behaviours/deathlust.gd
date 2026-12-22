@@ -39,3 +39,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return "A unit killed within {r:%d} tile%s of it, either side's, takes {r:%d%%} off each skill's {k:exhaustion}. A skill it used that killed a unit (not downed one) gains no exhaustion from that use." \
 			% [REACH * c.range_rank(), Prep.s(REACH * c.range_rank()), roundi(100.0 * share(c.impact_rank()))]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("feeding on deaths nearby")

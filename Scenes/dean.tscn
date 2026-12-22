@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://Roles/adventurer.tres" id="3_adventurer"]
 [ext_resource type="Texture2D" path="res://Units/Dean.png" id="4_dean"]
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="6_item"]
+[ext_resource type="Resource" path="res://Items/life_by_the_gavel.tres" id="7_gavel"]
 
 [sub_resource type="Resource" id="Bio_dean"]
 script = ExtResource("5_bio")
@@ -19,3 +21,4 @@ role = ExtResource("3_adventurer")
 level = 4
 look = ExtResource("4_dean")
 bio = SubResource("Bio_dean")
+pack = Array[ExtResource("6_item")]([ExtResource("7_gavel")])

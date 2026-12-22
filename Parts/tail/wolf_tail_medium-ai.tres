@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SpritePart" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="1_part"]
+[ext_resource type="Texture2D" path="res://Parts/tail/wolf_tail_medium-ai.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_part")
+slot = &"tail"
+texture = ExtResource("2_tex")
+anchor = Vector2i(1, 20)
+title = "Wolf tail (medium)"
+ai = true

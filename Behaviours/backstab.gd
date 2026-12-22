@@ -23,3 +23,8 @@ func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
 	return "A blow that is an %s from its target's %s takes the best of {r:%d} draw%s of its damage dice" % [
 			Glossary.term(&"ambush"), Glossary.term(&"rear", "rear"), n, Prep.s(n)]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("ambushing from behind")

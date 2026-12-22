@@ -4,6 +4,7 @@ extends Test
 # unease unless a very difficult wis save (blurry: a share) holds it off.
 
 var doom: Skill = load("res://Skills/doom.tres")
+var dread: Skill = load("res://Skills/dread.tres")
 
 
 func _stage() -> void:
@@ -67,3 +68,56 @@ func test_ai_casts_doom() -> void:
 	u.ap[0].amount = 99.0
 	ok(AI._radiate(b, u, r, log), "three foes near and a Resolute caster: it casts Doom (%s)" % [log])
 	ok(v(3).unease > 0.0 or v(2).unease > 0.0, "and it landed on the foes")
+
+
+# w55: on a calm turn (no foe in sight) AiTuning.calm_reach lets a radiating skill (Doom) still be planned for a foe its side last made out near, and not
+# with none known; a self-only readying (Dread, its Torment pricing unease a gain) needs no foe at all. 0 puts it back to a foe in sight.
+func test_calm_radiate() -> void:
+	var tune := AiTuning.current()
+	var was := tune.calm_reach
+	var u := v(1)
+	u.learned.clear()
+	u.learned.append(slot(doom, 5))
+	u.sync_bar()
+	u.energy = 99
+	stage(lancin, {u: Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(6, 3), v(4): Vector2i(4, 5)})
+	for o: Unit in [v(2), v(3), v(4)]:
+		o.faction = nemes
+	for o: Unit in [v(1), v(2), v(3), v(4)]:
+		o.unease = 0.0
+		o.refresh()
+		sharp(o)
+		o.afflict(effect("wisdom", -30), 9)
+	u.afflict(effect("resolute", 1), 9)
+	var calm := AI.reads_from({})  # nobody in sight
+	var log: Array[String] = []
+	u.ap[0].amount = 99.0
+	tune.calm_reach = 4
+	b.sightings.clear()
+	ok(not AI._radiate(b, u, calm, log), "calm, no foe known: no Doom")
+	b.sighted(u.faction, v(3), v(3).cell)
+	tune.calm_reach = 0
+	ok(not AI._radiate(b, u, calm, log), "reach 0: a foe it last made out is not enough")
+	tune.calm_reach = 4
+	ok(AI._radiate(b, u, calm, log) and (v(2).unease > 0.0 or v(3).unease > 0.0), "a foe its side last made out within 4 tiles: Doom, calm as it is (%s)" % [log])
+	var w := v(4)  # a Torment holder with Dread alone readies with no foe known at all (the Resolute caster above would price unease at 0)
+	w.faction = lancin  # (it is lancin's turn)
+	w.timed.clear()
+	w.learned.clear()
+	w.learned.append(slot(dread, 2))
+	w.learned.append(slot(load("res://Skills/torment.tres"), 1))
+	w.sync_bar()
+	w.refresh()
+	sharp(w)
+	w.unease = 0.0
+	w.wisdom = 14
+	w.constitution = 10
+	w.energy = 99
+	b.sightings.clear()
+	w.ap[0].amount = 99.0
+	ok(AI._radiate(b, w, calm, log) and w.unease > 0.0, "a Torment holder readies with Dread: no foe known at all (%s)" % [log])
+	tune.calm_reach = 0
+	w.unease = 0.0
+	w.ap[0].amount = 99.0
+	ok(not AI._radiate(b, w, calm, log) and w.unease == 0.0, "reach 0: it does not")
+	tune.calm_reach = was

@@ -2,7 +2,8 @@ extends Test
 
 # The w35 HUD parts: the segmented bar (SegmentedBar) and the unit card's AP row made of it (HUD.ap_bar(): skill, base, dex AP; the pool
 # a plan draws on comes to the front), the skills bar along the bottom (HUD.place_bar()), the Party window, and the skill points
-# number on the Skills button (IconButton.badge).
+# number on the Skills button (IconButton.badge); the input scheme's two rules (InputScheme, w78): which scheme an input switches to, and where
+# Default stands the skills bar.
 
 
 func test_segmented_bar() -> void:
@@ -60,21 +61,66 @@ func test_bottom_bar() -> void:
 	var h := await hud(v(1))
 	h._refresh()
 	var left: Control = h.get_node("Root/Left/Column")
-	ok(h.bar.get_parent() == left and not h.bar.horizontal and not h.bottom_bar.visible, "the skills bar stands in the left panel by default")
-	var opt: CheckButton = h.settings.get_node("%SkillsBottom")
-	opt.button_pressed = true
+	ok(h.bar.get_parent() == left and not h.bar.horizontal and not h.bottom_bar.visible, "the skills bar stands in the left panel by default (a desktop's 16:9)")
+	var opt: OptionButton = h.settings.layout_picker
+	opt.select(2)
+	opt.item_selected.emit(2)
 	h._refresh()
 	var n: int = h.bar.get_child_count()
-	ok(Prefs.get_pref("skills_bottom", false) == true and h.bar.get_parent() == h.get_node("%Box") and h.bar.horizontal, "Settings moves it to the bottom bar, and keeps the choice")
-	ok(n > 0 and h.bar.get_children().all(func(s: SkillSlot): return s.card), "each skill a card")
-	h.bar.size = Vector2(300, 34)
+	ok(Prefs.get_pref("hotbar_layout", "") == "bottom" and h.bar.get_parent() == h.get_node("%Box") and h.bar.horizontal, "Settings moves it to the bottom bar, and keeps the choice")
+	ok(n > 0 and h.bar.get_children().all(func(s: SkillSlot): return s.square), "each skill a square")
+	h.bar.size = Vector2(300, 22)
 	h.bar.notification(Container.NOTIFICATION_SORT_CHILDREN)
 	var a: Control = h.bar.get_child(0)
 	var c: Control = h.bar.get_child(1)
-	ok(a.position == Vector2.ZERO and c.position.x > a.position.x and c.position.y == 0.0 and a.size.y == c.size.y, "in one row, left to right")
-	opt.button_pressed = false
-	ok(h.bar.get_parent() == left and not h.bar.horizontal and left.get_child(3) == h.bar and not h.bar.get_child(0).card, "and back to the left panel, in its place")
+	ok(a.position == Vector2.ZERO and c.position.x > a.position.x and c.position.y == 0.0 and a.size.x == a.size.y, "square, in a row, left to right")
+	opt.select(1)
+	opt.item_selected.emit(1)
+	ok(h.bar.get_parent() == left and not h.bar.horizontal and left.get_child(2) == h.bar and not h.bar.get_child(0).square, "and back to the left panel, in its place")
 	h.free()
+
+
+# The scheme follows the last input that says which: keys and the mouse a desktop, a pad's button or a stick past the deadzone a console, a
+# touch mobile; a release, a drift, an emulated mouse say nothing; a number key on a touchscreen keeps it mobile.
+func test_scheme_switch() -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_W
+	key.pressed = true
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	var button := InputEventJoypadButton.new()
+	button.pressed = true
+	var stick := InputEventJoypadMotion.new()
+	stick.axis_value = 0.9
+	var drift := InputEventJoypadMotion.new()
+	drift.axis_value = 0.05
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	var fake := InputEventMouseButton.new()  # the mouse click the OS makes of a touch
+	fake.pressed = true
+	fake.device = InputEvent.DEVICE_ID_EMULATION
+	var number := InputEventKey.new()
+	number.keycode = KEY_1
+	number.physical_keycode = KEY_1
+	number.pressed = true
+	var D := InputScheme.DESKTOP
+	var C := InputScheme.CONSOLE
+	var M := InputScheme.MOBILE
+	ok(InputScheme.next(C, key) == D and InputScheme.next(M, click) == D, "a key or a click: desktop")
+	ok(InputScheme.next(D, button) == C and InputScheme.next(M, stick) == C and InputScheme.next(D, drift) == D, "a pad's button or a stick past the deadzone: console (a drift: no change)")
+	ok(InputScheme.next(D, touch) == M and InputScheme.next(C, touch) == M and InputScheme.next(M, fake) == M, "a touch: mobile, and its emulated click doesn't undo it")
+	ok(InputScheme.next(M, number) == M and InputScheme.next(C, number) == D, "a number key keeps a touchscreen mobile (elsewhere a key is a desktop's)")
+	ok(InputScheme.start(true) == M and InputScheme.start(false) == D, "it starts on mobile on a touchscreen, else desktop")
+
+
+# Default stands the bar left on a desktop or a pad at 16:9 or wider, at the bottom on mobile or a narrower screen; Left and Bottom are as said.
+func test_default_layout() -> void:
+	var L := InputScheme.LEFT
+	var B := InputScheme.BOTTOM
+	ok(InputScheme.layout("default", InputScheme.DESKTOP, Vector2(1920, 1080)) == L and InputScheme.layout("default", InputScheme.CONSOLE, Vector2(2532, 1170)) == L, "16:9 or wider, not mobile: left")
+	ok(InputScheme.layout("default", InputScheme.DESKTOP, Vector2(1024, 768)) == B and InputScheme.layout("default", InputScheme.CONSOLE, Vector2(1170, 2532)) == B, "narrower than 16:9: bottom")
+	ok(InputScheme.layout("default", InputScheme.MOBILE, Vector2(2532, 1170)) == B, "mobile, however wide: bottom")
+	ok(InputScheme.layout("left", InputScheme.MOBILE, Vector2(1170, 2532)) == L and InputScheme.layout("bottom", InputScheme.DESKTOP, Vector2(1920, 1080)) == B, "Left and Bottom are as set")
 
 
 func test_party_window() -> void:

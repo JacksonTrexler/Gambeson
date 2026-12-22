@@ -162,7 +162,8 @@ func test_meta_view() -> void:
 	var m := Stats.meta({games = 30, rows = t}, 20)
 	ok(m.size() == 1 and absf(m["role:fighter"].rate - 0.7) < 0.001, "win rate is wins over decided games, and rows under min_games are left out")
 	var text := StatsView.lines({games = 30, rows = t})
-	ok("fighter 70%" in text and "strike 30" in text, "the view lists the top numbers (%s)" % text)
+	ok("Fighter 70%" in text and "Strike 30" in text, "the view lists the top numbers, by name (%s)" % text)
+	ok(StatsView.named("skill", "no_such_skill") == "no_such_skill" and StatsView.named("skill", "strike") == "Strike", "a skill shows its name; an id with no file stays as it is")
 	ok(StatsView.lines({games = 0, rows = {}}).ends_with("nothing yet"), "an empty store says so")
 
 

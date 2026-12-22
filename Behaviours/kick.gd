@@ -63,13 +63,12 @@ func foresee(c: Cast) -> Dictionary:
 			var mean: float = (out.lo + out.hi) / 2.0
 			var foes := 0
 			var own := 0
-			for x: Unit in c.battle.units.values():
-				if x != c.target and x.is_alive() and Vector2(x.cell).distance_to(Vector2(o.at)) <= t.blast + 0.0001:
-					if Faction.friends(x.faction, c.caster.faction):
-						own += 1
-					else:
-						foes += 1
-					out.spill = out.get("spill", 0.0) + (-mean if Faction.friends(x.faction, c.caster.faction) else mean)
+			for x: Unit in c.battle.units_in(o.at, t.blast, func(x: Unit): return x != c.target and x.is_alive(), true):
+				if Faction.friends(x.faction, c.caster.faction):
+					own += 1
+				else:
+					foes += 1
+				out.spill = out.get("spill", 0.0) + (-mean if Faction.friends(x.faction, c.caster.faction) else mean)
 			if foes + own > 0:
 				out.notes.append("Its blast catches %d foe%s and %d of its own" % [foes, Prep.s(foes), own])
 			out.riders = 1.0
@@ -120,3 +119,8 @@ func describe_as(c: Cast) -> String:
 		"A hole or an edge: drives it {r:%d} tile%s straight back" % [c.impact_rank(), Prep.s(c.impact_rank())],
 		"Beside it, nothing between: drives it 1 tile straight back",
 	])
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("kicking what lies between at it")

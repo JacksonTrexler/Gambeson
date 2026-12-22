@@ -46,3 +46,9 @@ func describe_as(c: Cast) -> String:
 	var k: float = c.mods.k[&"stat_range"] if c.mods else 1.0
 	return "Fog around the caster, radius {r:%d} + the better of its dex and cha mods%s, concealing at {r:%d}. Kept up only by using it again as each of its turns opens" % [
 			c.range_rank(), "" if k == 1.0 else " x %s" % Skill.num(snappedf(k, 0.01)), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Shrouds"
+	p.add("raising concealing fog around it")

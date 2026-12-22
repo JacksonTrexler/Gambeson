@@ -36,10 +36,12 @@ func effect(stat: String, amount: float, tags: Array[StringName] = []) -> Effect
 	return e
 
 
-# Lets u read everything about others (recon 3): their level, class, skills - what an AI weighs
-# targets by (AI._best_target(), want()). Without it, two villagers look alike.
+# Lets u read everything about others (recon 3, and 2 more for evaluating and inquiring: a Trickery rank to 6 doesn't fool it - the
+# Siren's, past PerceptionTuning.deceive_margin): their level, class, skills - what an AI weighs targets by (AI._best_target(), want()).
+# Without it, two villagers look alike.
 func sharp(u: Unit) -> Unit:
 	u.afflict(effect("recon", 3), 9)
+	u.afflict(effect("recon", 2, [&"evaluate", &"inquire"] as Array[StringName]), 9)
 	return u
 
 
@@ -77,6 +79,21 @@ func slot(s: Skill, r := 1) -> Slot:
 	x.skill = s
 	x.rank = r
 	return x
+
+
+# The four villagers at wisdom 10 (wis mod 0): the recon rank 0 of a test written before wisdom joined the recon contest (w76-perception-balance;
+# the museum's villagers have wisdom 12, rank 1, which sees a level deeper into concealment and lies).
+func average_eyes() -> void:
+	for i in range(1, 5):
+		v(i).wisdom = 10
+
+
+# u's wisdom set to w for its checks (doubt, inspect, a look's reach), its reads of units and of the museum's ground kept at the recon
+# rank its wisdom had: the mod it gains taken back off the recon those reads ask with (evaluate: units; grass, trap: the ground).
+func wise_checks(u: Unit, w: int) -> void:
+	var was := u.mod(&"wisdom")
+	u.wisdom = w
+	u.afflict(effect("recon", was - u.mod(&"wisdom"), [&"evaluate", &"grass", &"trap"] as Array[StringName]), 9)
 
 
 # Just the four villagers, on their usual cells (the museum's champions step out).

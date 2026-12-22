@@ -12,7 +12,7 @@ extends Camera2D
 #    screen counts (leave out a panel that covers some of it).
 # `view_changed` says when the view moved or zoomed. Every number is in `settings` (PanZoomSettings).
 # To bend it, override: pan() (every hand move goes through it), accepts() (is a gesture at this screen point the
-# camera's?), pan_gain() (a multiplier on trackpad scroll) and safe_rect(). Call super._process(delta) and
+# camera's?), pan_gain() (a multiplier on trackpad scroll), stick_vector() (a game pad's stick, or keys: see below) and safe_rect(). Call super._process(delta) and
 # super._input(e) from overrides of those. A one-finger drag arrives as the emulated mouse (Godot's
 # emulate_mouse_from_touch, on by default).
 
@@ -50,6 +50,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_equal_approx(zoom.x, _zoom_to):
 		step_zoom(delta)
+	var held := stick_vector()
+	if held != Vector2.ZERO:
+		_fling = Vector2.ZERO
+		pan(held * settings.stick_speed * delta / zoom.x)
 	if _fling != Vector2.ZERO:
 		_glide(delta)
 
@@ -152,6 +156,13 @@ func accepts(_at: Vector2) -> bool:
 
 func pan_gain() -> float:
 	return 1.0
+
+
+# How far, and which way, a stick (or keys) holds the view moving now, each axis -1..1 (length up to 1): a game pad's
+# right stick, say, as Input.get_vector() reads it. Zero here (the camera reads no input action); a game overrides it.
+# The view moves stick_speed world pixels a second at full tilt.
+func stick_vector() -> Vector2:
+	return Vector2.ZERO
 
 
 # How far a trackpad scroll of `delta` moves the view (world pixels); `speed` is screen pixels a unit (see gesture_speed()).

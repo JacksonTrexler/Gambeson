@@ -46,3 +46,9 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var n := gain(c)
 	return "On itself: {r:%d} dex AP this turn, for no AP. It is {k:exhausting}, and {r:%d} AP comes off its next turn (Con AP takes it first)" % [n, owed(n)]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Hastens"
+	p.add("gaining dex AP at a cost of exhaustion")

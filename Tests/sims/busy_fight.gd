@@ -16,8 +16,9 @@ extends SceneTree
 # not a stare). A walk shows tiles x Overlay.STEP_TIME, a used skill its number SHOWN s; the end_turn is a stare in both.
 # A side's opening looks (Battle.lazy_looks) go one a frame over the turn change (HudTuning.transition), the rest as each acts; the end_turn runs under
 # the side's last walks and blows (HUD._act_alone): stare only past them. One frame: all of it in the frame (the old HUD).
-# Outcome: no digest (decisions may change); it checks every fight sheds blood, no unit sits out a whole fight with a foe
-# standing, and a side is left standing. "OUTCOME ok" or "OUTCOME FAIL: ...".
+# Outcome: it checks every fight sheds blood, no unit sits out a whole fight with a foe
+# standing, and a side is left standing. "OUTCOME ok" or "OUTCOME FAIL: ...". "DIGEST n": a hash of every AI log line and every unit's HP at each fight's end, for a fixed seed: a speed-up
+# that changes no decision leaves it as it was (a perf change compares it before and after; a rule change moves it).
 # Frames: headless has none. Run it in a window (drop --headless; a display is needed) and it also awaits a frame after each
 # unit and prints the frame times (ms) between them: an AI turn is one frame's work, so its hitch is that frame's length.
 
@@ -42,6 +43,7 @@ var _lead := false
 var _swarm := 0  # swarm=M: Lancin's rats
 var _squads := false  # squads: each side's units in squads of SQUAD (Unit.squad), mixed classes, one plan a turn (AI._herd_plan)
 var _fails: Array[String] = []
+var _digest := 0  # hash of every act's log and each fight's final HP (see the header)
 var _stat_events := 0  # the Stats collectors' events and the microseconds they took (stats=off leaves them out)
 var _stat_us := 0
 var _windowed := DisplayServer.get_name() != "headless"
@@ -50,6 +52,7 @@ var _windowed := DisplayServer.get_name() != "headless"
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	_debug = "debug" in args
+	Unit.verify_fx = "verify" in args  # every carried effect cache is checked against a fresh find (Unit._carry_fx()): "STALE n" must be 0
 	_lead = "lead" in args
 	_squads = "squads" in args
 	Stats.enabled = "stats=off" not in args
@@ -82,6 +85,9 @@ func _initialize() -> void:
 		print("PERF %-24s %9.1f ms %7d calls %8.3f ms each" % [k, perf[k] / 1000.0, perf[k + "#"], perf[k] / 1000.0 / perf[k + "#"]])
 	if Stats.enabled:
 		print("STATS %d events, %.1f us each (budget %d)" % [_stat_events, float(_stat_us) / maxi(_stat_events, 1), StatsTuning.current().event_budget_us])
+	print("DIGEST %d" % _digest)
+	if Unit.verify_fx:
+		print("STALE %d" % Unit.fx_stale)
 	print("OUTCOME ok" if _fails.is_empty() else "OUTCOME FAIL: " + "; ".join(_fails))
 	probe.clean_up()
 	quit()
@@ -160,6 +166,7 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 					var t0 := Time.get_ticks_usec()
 					var log: Array[String] = AI.act(f.b, u)
 					var us := Time.get_ticks_usec() - t0
+					_digest = hash([_digest, log])
 					if shows.at > 0.0 or log.size() > 0:
 						did[u] = true
 					var a := us / 1e6 * SLOWDOWN
@@ -201,6 +208,8 @@ func _fight(size: int, n: int, rounds: int, skills: int) -> void:
 		left_n += an
 		var total := size + (_swarm if _swarm > 0 else size)
 		fallen += total - al - an
+		for u: Unit in all:
+			_digest = hash([_digest, u.name, u.hp])
 		var idle := all.filter(func(u: Unit): return u not in did and u.is_alive())
 		if total - al - an < size / 3:
 			_fails.append("size %d seed %d: only %d fell" % [size, seed, total - al - an])

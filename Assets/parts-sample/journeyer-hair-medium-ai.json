@@ -1,0 +1,18 @@
+{
+ "title": "journeyer hair ??",
+ "ai": true,
+ "slot": "hair",
+ "body": "medium",
+ "materials": {
+  "hair": [
+   "#976f6f"
+  ],
+  "skin": [
+   null,
+   "#7e7268",
+   null,
+   null
+  ]
+ },
+ "tolerance": 10
+}
