@@ -148,3 +148,40 @@
 - [T1] Sim foes all fight as Nemes; build units use the class's starting outfit; level is the build's own.
 - [T1] The sim runs in-process, a frame per side-turn, not a thread (nodes aren't thread-safe).
 - [T1] The Bestiary lists by most beaten; no filter or silhouettes (thin).
+
+## Wave 81 (2026-12-22)
+
+### The turn clock (w80-cast-c, plan `docs/plans/w80-cast-c.md`)
+- [T1] Godot 4.8 has no input timestamps (probed): an input's time is the last frame's start, the earliest it could have been; errs to the player by one frame at most.
+- [T1] The clock charges every real second between orders, slow frames included (real thinking); only an order's input to the start of the frame after the one drawing it is held. A click made before the deadline but read late is taken.
+- [T1] `cast_paced()` not built: plan_landing is 0.05 ms a cast; the cost is the gates, rolls, the `&"cast"` moment and apply listeners, which stay atomic. After Stage B.
+- [T1] Floater and log text are still computed at the moment (reads of what the player's side sees then); only drawing is queued. `_taken` / `_healed` keep their deferred lifetime.
+
+### The AI budget (w80-cast-c-fix)
+- [T1] The Necromancer's missing raise was the AI's budget on wall time, not the clock: the budget reads `Pace.work_ms()` (real time less the frames paced work lets go). The remaining 50 ms budget still varies with CPU load.
+
+### AI paths for zones, guards, prayers (w80-ai-zones, plan `docs/plans/w80-ai-zones.md`)
+- [T1] Shields Up! is the only guard skill and guards its user; tested as "guards when threatened".
+- [T1] The role factor applies to every debuff (Heckle etc.), as asked.
+- [T1] Starpanel, Starnest, Generator stay player-only (a Power grid the AI has no model of); Starway joined `_spans` as a pair.
+- [T1] The `laid` meta lasts 2 x the zone's turns of `turns_begun` (two sides).
+- [T1] Still never cast, readings: Shields Up! (AP goes to blows), Pray at rank I, Humble and Brain Drain (Hex wins), Starway (rare setup); Haluca, Judgement, Nadira, Send Off, Smite, Sting dropped to 0 from seed shifts, then recovered in ?841.
+
+### Library follow-ups (w81-library-3)
+- [T1] `foe_level` 0 = the scene's own (old callers unchanged); the desk defaults it to the build's level.
+- [T1] Arenas: open, choke, water; fog needs hidden-start state, stars a lattice.
+- [T1] The silhouette list is the dungeons' enemies (the only foe catalogue); the sim page lists met foes only.
+
+### Undo (w81-undo-2)
+- [T1] Auto toggles are UI settings, not journal entries or snapshots (undoing a blow must not flip them).
+- [T1] An undo takes back orders and locks given after the undone action too.
+- [T1] Spoils leave the stash on close, else re-winning pays twice.
+
+### Forecast and quick-cast preview (w81-previews)
+- [T1] Resolution order unchanged (adds after crit/glance, before mitigation; spared after): digests untouched. The forecast has no mitigation, so Long Night applies to the pre-mitigation number.
+- [T1] Molothrus and Interject are not forecast (side effects in `hurt()`).
+- [T1] The quick preview is the slot's pips only; the hover's cost is for a normal click.
+
+### The AI recheck (w81-ai-recheck, plan `docs/plans/w81-ai-recheck.md`)
+- [T1] The lay value scale (trap hit x foes x area_odds vs `score()`) was not the culprit once a lay stops standing in for the walk: no new knob.
+- [T1] Long Night in the AI: `_taken` reads `Behaviour.spared` for the guessed blow only, once per foe blow, on the average damage (a multi-hit skill softened once: a slight undercut).

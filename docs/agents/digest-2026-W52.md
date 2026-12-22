@@ -28,3 +28,11 @@
 - [taste] Pad Undo is LT/RT + Select (w80-undo-follow).
 - [taste] Quick cast: the pad's confirm on one's own unit with a picked skill quick-casts instead of rest or stand-down; a faint commanded leader gets "No target"; refusal floats "No" with a gold log line (w80-quickcast).
 - [taste] Library sim and bestiary pages use spin boxes with `x` / `fights` affixes, HP as a percent: `docs/agents/img/w80-library/`.
+
+## Wave 81 (2026-12-22)
+- [taste] AI ground (traps, zones) is laid after the walk, with what the turn leaves: blows, then the walk, then ground (w81-ai-recheck).
+- [taste] A form or prayer goes before the blows only unless a blow worth more would be priced out of its AP; then it waits for the turn-end pass (w81-ai-recheck).
+- [taste] Beastshape goes through `_radiate` (self-only foresee worth), not `_support`'s effect-based self-buff gate (w80-ai-zones).
+- [taste] A guard is raised at turn end with the leftover AP: blows first, shield after (w80-ai-zones).
+- [taste] After scrying, the unit still walks toward the last sighting (w80-ai-zones).
+- [taste] Bestiary headers "HP" / "Lv" as muted words over number columns; unmet foes are silhouettes named "???" (w81-library-3).
