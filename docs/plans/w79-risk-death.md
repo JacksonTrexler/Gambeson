@@ -1,8 +1,8 @@
 # w79-risk-death: the risk icon (F287) and Certain Death (F288)
 
 Cards w-risk, w-certain-death (`docs/queue.md`). Sources: F287/F288 in `follow-up.md`, `docs/agents/answers-2026-12-20.md`, readings in
-`docs/agents/answers-2026-12-22.md`. Baseline: 15370 checks, 1 failed (1444 tests): `skills_test.test_wiring` (ambush_fusillade gist lint), present
-next run. Final: 15397 checks, 0 failed (1449 tests). All five mutations caught (S/w79-mut.sh).
+`docs/agents/answers-2026-12-22.md`. Baseline: 15370 checks, 1 failed (1444 tests): `skills_test.test_wiring` (ambush_fusillade gist lint), transient:
+gone on the next run. Final: 15397 checks, 0 failed (1449 tests). All five mutations caught (S/w79-mut.sh).
 
 ## As built
 - `Scripts/Risk.gd` (class_name Risk): `shows(u)` (wis mod > 0), `band(fail)` (5 bands), `of(u, success, key, over, severity)` (through
