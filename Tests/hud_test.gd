@@ -1478,7 +1478,7 @@ func test_default_selection_and_reset_key() -> void:
 	var half: Array[Control] = h.unit_half()
 	ok(half.has(h.get_node("%Hotbar")) and not half.has(h.end_button) and half.all(func(c: Control) -> bool: return c.modulate.a < 0.01 and c.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED),
 			"with nothing selected the bar's unit half fades out and takes no clicks")
-	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays, End turn and the turn order with it (w77: the one bar)")
+	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays; End turn and the turn order, in their own corner, stay too")
 	h.select(null)
 	h._fade_left(0.1)
 	ok(h.selected == v(1) and half[0].modulate.a > 0.0 and half[0].modulate.a < 1.0, "select(null) is the leader; the half fades back in")

@@ -169,7 +169,6 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var bar: SlotColumns = %Hotbar
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
 @onready var book_button: IconButton = %BookButton  # the dock's book: the Spellbook
-@onready var hold_button: Button = %HoldButton
 @onready var prep_button: Button = %PrepButton
 @onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto()); lit while the party is (the leader's is the party's)
 @onready var party_button: Button = %PartyButton
@@ -368,7 +367,6 @@ func _ready() -> void:
 	for u: Unit in battle.get_node("Units").get_children():
 		_watch_unit(u)
 	book_button.pressed.connect(toggle_spellbook)
-	hold_button.pressed.connect(hold)
 	prep_button.toggled.connect(func(on: bool): _arm_prep(on))
 	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
 	party_button.pressed.connect(toggle_party)
@@ -1060,8 +1058,8 @@ func back_to_battle() -> void:
 
 
 # The left bar's unit half (the card, the skills, the orders) fades out while nothing is selected (nor held up for a look), and back in
-# when something is (the user, 2026-12-10). The bar itself stays: its foot holds the turn, the turn order, End turn and the dock (w77: the
-# one bar). `left_shown` (0..1) is how far in the unit half is.
+# when something is (the user, 2026-12-10). The bar itself stays: its foot is the dock of windows. The turn order and End turn stand
+# apart, in the bottom right corner (TurnPanel), and Help and Settings in the top right (SystemBar): the user, 2026-12-22. `left_shown` (0..1) is how far in the unit half is.
 func _fade_left(delta: float) -> void:
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
@@ -1091,12 +1089,12 @@ func _fit_left() -> void:
 		left.offset_bottom = 3.0 + tall
 
 
-# The left bar's parts about the selected unit, above its turn foot (_fade_left()).
+# The left bar's parts about the selected unit, above its dock of windows (_fade_left()).
 func unit_half() -> Array[Control]:
 	var col: Control = $Root/Left/Column
 	var out: Array[Control] = []
 	for c in col.get_children():
-		if c.name == &"TurnRow":
+		if c.name == &"Dock":
 			break
 		out.append(c)
 	return out
@@ -1128,9 +1126,14 @@ func _place_bottom(x: float) -> void:
 	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
 	var h := bottom_bar.get_combined_minimum_size().y
 	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
-	var room := view.x - 3.0 - from - pad.x
+	var to := view.x - 3.0
+	var turn := %TurnPanel as Control
+	if turn.visible:
+		to = turn.get_global_rect().position.x - 3.0  # never under the turn order and End turn (bottom right)
+	var room := to - from - pad.x
 	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
-	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
+	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)  # centred, unless that runs under the turn panel
+	at = maxf(from, minf(at, to - w))
 	bottom_bar.offset_left = at
 	bottom_bar.offset_right = at + w
 	bottom_bar.offset_top = -3.0 - h
@@ -3986,7 +3989,11 @@ func _place_pane() -> void:
 	%TileScroll.custom_minimum_size.y = minf(want, PANE_LIST)
 	pane.reset_size()
 	var at := _corners()
-	pane.position = Vector2(at[1].x - pane.size.x, at[0].y)
+	var sys := (%SystemBar as Control).get_global_rect()
+	var y := at[0].y
+	if at[1].x - pane.size.x < sys.end.x and at[1].x > sys.position.x:  # under Help and Settings when the map reaches the corner
+		y = maxf(y, sys.end.y + 3.0)
+	pane.position = Vector2(at[1].x - pane.size.x, y)
 
 
 # The view moved (the camera glides, pans, or follows): the pane goes faint; still for a moment, it returns.
@@ -4390,10 +4397,7 @@ func _on_cleared(i: int) -> void:
 
 func _refresh_buttons() -> void:
 	var u := selected
-	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
-	hold_button.disabled = not can_hold
-	var why := _why_idle(u)  # a greyed Hold or Invite says why on hover
-	hold_button.tooltip_text = _hold_tip() if can_hold else (why if why != "" else _why_no_hold(u))
+	var why := _why_idle(u)  # a greyed Invite says why on hover (Hold is a basic command on the ally's own bar: the user, 2026-12-22)
 	var prep := prep_left(u) if u and _orders(u) else 0
 	prep_button.visible = prep > 0
 	prep_button.text = "Prep %d" % prep
@@ -5432,10 +5436,6 @@ func _why_tapped(u: Unit) -> String:
 		var names := u.timed.keys().filter(func(e: Effect): return e.stat == "helpless").map(func(e: Effect): return e.label())
 		return "%s: helpless%s" % [", ".join(names), " till healed or cleansed" if u.timed.keys().any(func(e: Effect): return e.stat == "helpless" and e.wound) else ""]
 	return "Tapped: out of AP"
-
-
-static func _hold_tip() -> String:
-	return "The Hold command where the selected ally stands: it keeps that ground and answers what comes at it, on its own as the turn ends and after (%s)" % Pad.key(&"hold")
 
 
 static func _end_tip() -> String:

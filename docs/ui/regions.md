@@ -1,20 +1,21 @@
 # UI regions: the shared words for where a thing is
 
-Use these names in reports, plans, questions and commit messages, so "the dock spills at portrait" means one thing to every
+What goes in which region, and why: `docs/direction/ui-design.md`. Use these names in reports, plans, questions and commit messages, so "the dock spills at portrait" means one thing to every
 session and to the user. `Util/ui_check.gd` tags every control with one (its `REGIONS` table). When you add a top-level HUD
 node, add its row here and there.
 
 ## Battle HUD (`Scenes/UI/hud.tscn`)
 | Region | What it is | Node |
 |---|---|---|
-| left-bar | The one bar (w77): card, hotbar, traits, orders, turn row, dock, top left | `Root/Left` |
+| left-bar | The selected unit, top left: card, hotbar, traits, orders, dock | `Root/Left` |
 | card | The selected unit: name, kind, HP to MV rows, hexagon, chips | `Root/Left/Column/CardScroll` |
 | hotbar | The skills column in the left bar (Default/Left layout) | `Root/Left/Column/Hotbar` |
 | bottom-bar | The square skills grid along the bottom (Bottom layout, phones) | `Root/BottomBar` |
 | traits | Trait row under the hotbar | `Root/Left/Column/Traits` |
-| orders | Hold, Prep, Invite, Auto | `Root/Left/Column/Orders` |
-| turn-row | Side chips with initiative, Round N | `Root/Left/Column/TurnRow` |
-| dock | Icon buttons (cog, help, character, party, skills, book, log) and End turn | `Root/Left/Column/Dock` |
+| orders | Prep, Invite, Auto (Hold is a basic command on the ally's own bar) | `Root/Left/Column/Orders` |
+| dock | Window icons: character, party, skills, book, log | `Root/Left/Column/Dock` |
+| system-bar | Help and Settings, top right corner | `Root/SystemBar` |
+| turn-panel | Side chips with initiative, Round N, End turn / Begin / Pass, bottom right corner | `Root/TurnPanel` |
 | party-panel | The party roster panel | `Root/PartyPanel` |
 | band | The turn band across the screen ("Your turn · Round N") | `Root/Band` |
 | banner | The big centre banner | `Root/Banner` |

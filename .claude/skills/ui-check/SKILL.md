@@ -23,7 +23,8 @@ what's a fact, and bring the user only a real direction call, with the picture a
    questions are answered here without a picture.
 3. Only then the pictures: `sheet-<state>.png` (all sizes side by side) to see the whole, `<state>-<size>.png` to look close.
    Look at every screen your change touched, even with no findings: the checks find facts, not slop.
-4. Judge what you see with the UI bar in `docs/direction/quality-bars.md`, and name places with `docs/ui/regions.md`.
+4. Judge what you see with `docs/direction/ui-design.md` (zones, spacing, composition) and the UI bar in
+   `docs/direction/quality-bars.md`, and name places with `docs/ui/regions.md`.
 
 ## What to do with a finding
 - **ERROR (offscreen, spill, window):** yours to fix before landing. A `window` error means the capture isn't at size, not

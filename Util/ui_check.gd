@@ -40,8 +40,8 @@ const TURN_WAIT := 20.0  # s to wait for the player's turn (the allies' opening 
 # Node path fragment -> region name (docs/ui/regions.md). First match wins, so the specific comes before the general.
 const REGIONS := [
 	["Root/Left/Column/CardScroll", "card"], ["Root/Left/Column/Hotbar", "hotbar"], ["Root/Left/Column/Traits", "traits"],
-	["Root/Left/Column/Orders", "orders"], ["Root/Left/Column/TurnRow", "turn-row"], ["Root/Left/Column/Dock", "dock"],
-	["Root/Left", "left-bar"], ["Root/BottomBar", "bottom-bar"], ["Root/PartyPanel", "party-panel"],
+	["Root/Left/Column/Orders", "orders"], ["Root/Left/Column/Dock", "dock"], ["Root/Left", "left-bar"],
+	["Root/TurnPanel", "turn-panel"], ["Root/SystemBar", "system-bar"], ["Root/BottomBar", "bottom-bar"], ["Root/PartyPanel", "party-panel"],
 	["Root/Band", "band"], ["Root/Banner", "banner"], ["Root/Initiative", "initiative"], ["Root/Objective", "objective"],
 	["Root/TilePane", "tile-pane"], ["Root/Tip", "tip"], ["Root/Over", "end-screen"],
 	["Root/Spellbook", "window:spellbook"], ["Root/Skills", "window:skills"], ["Root/Settings", "window:settings"],

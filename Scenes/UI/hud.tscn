@@ -39,6 +39,7 @@ grow_vertical = 2
 
 [node name="Column" type="VBoxContainer" parent="Root/Left"]
 layout_mode = 2
+custom_minimum_size = Vector2(81, 0)
 theme_override_constants/separation = 1
 
 [node name="CardScroll" type="ScrollContainer" parent="Root/Left/Column"]
@@ -114,13 +115,6 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="HoldButton" type="Button" parent="Root/Left/Column/Orders"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Hold"
-
 [node name="PrepButton" type="Button" parent="Root/Left/Column/Orders"]
 unique_name_in_owner = true
 visible = false
@@ -146,49 +140,10 @@ toggle_mode = true
 tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold the Auto battle key for the whole party)"
 text = "Auto"
 
-[node name="TurnRow" type="HBoxContainer" parent="Root/Left/Column"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="Order" type="HFlowContainer" parent="Root/Left/Column/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 3
-theme_override_constants/v_separation = 0
-
-[node name="Round" type="Label" parent="Root/Left/Column/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 1
-theme_type_variation = &"Muted"
-text = "Round 1"
-
 [node name="Dock" type="HFlowContainer" parent="Root/Left/Column"]
 layout_mode = 2
-theme_override_constants/h_separation = 1
+theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 0
-
-[node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 1
-tooltip_text = "Settings"
-script = ExtResource("5_icon")
-side = 13
-glyph = "cog"
-
-[node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 1
-tooltip_text = "Help: how the game is played"
-script = ExtResource("5_icon")
-side = 13
-glyph = "help"
 
 [node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
@@ -239,10 +194,84 @@ script = ExtResource("5_icon")
 side = 13
 glyph = "log"
 
-[node name="EndTurn" type="Button" parent="Root/Left/Column/Dock"]
+[node name="SystemBar" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = 3.0
+grow_horizontal = 0
+
+[node name="Box" type="HBoxContainer" parent="Root/SystemBar"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="HelpIcon" type="Button" parent="Root/SystemBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Help: how the game is played"
+script = ExtResource("5_icon")
+side = 13
+glyph = "help"
+
+[node name="CogIcon" type="Button" parent="Root/SystemBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Settings"
+script = ExtResource("5_icon")
+side = 13
+glyph = "cog"
+
+[node name="TurnPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Box" type="VBoxContainer" parent="Root/TurnPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TurnRow" type="HBoxContainer" parent="Root/TurnPanel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Order" type="HFlowContainer" parent="Root/TurnPanel/Box/TurnRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 0
+
+[node name="Round" type="Label" parent="Root/TurnPanel/Box/TurnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+theme_type_variation = &"Muted"
+text = "Round 1"
+
+[node name="EndTurn" type="Button" parent="Root/TurnPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 16)
 focus_mode = 0
 text = "End turn"
 
