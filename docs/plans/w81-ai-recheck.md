@@ -22,7 +22,7 @@ Goal: Haluca, Judgement, Nadira, Send Off, Smite, Sting went 1-3 casts -> 0 in t
 ## As built
 - `AI._strike(.., lays := true)`: `_full`'s first strike passes false; later `while _strike` loops lay.
 - `AI._radiate`: first pass defers (meta `spare_radiate`) to a blow (`_pick`, lazily, only when a form has a positive net) with higher score the form's AP would leave unpayable.
-- `Behaviour.softens`, `LongNight.softens`, `AI._taken`.
+- `AI._taken` reads w81-previews' `Behaviour.spared` for the guessed blow only (`damage_range()` already reads it for a blow it makes out); my own `softens` hook was dropped at the merge.
 - Tests (mutation-checked: broke the rule, saw it fail, reverted): ai_tactics_test.test_a_trap_does_not_stand_in_for_the_walk (first strike weighs lays -> fails), test_a_blow_before_a_prayer_it_would_price_out (gate off -> fails), long_night_test.test_the_ai_reads_the_softened_blow (_taken identity -> fails). No existing test changed.
 
 ## Results (skill-use sim, 6 scenarios, n=8 seeds; held/cast; base = 5dc4e221, tip = a393b1d1)
