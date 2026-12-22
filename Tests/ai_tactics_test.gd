@@ -1467,3 +1467,62 @@ func test_debuffs_the_healer_first() -> void:
 	var humble := sk("humble")
 	hurt_to(v(4), 3)
 	ok(score(v(1), humble, v(4)) > 0.0, "Humble on a hurt healer is worth something (%.2f)" % score(v(1), humble, v(4)))
+
+
+# A debuff is worth what it takes off the foe over its lasting, on a blow's scale (docs/plans/w85-ai-debuffs.md): a harm a behaviour
+# foresees (Humble's cut, Brain Drain's lost turns) is a share (AiTuning.harm_worth) of the foe's turn a turn it takes, so it can outbid a
+# blow that hardly lands; and one the foe already bears adds only what it would outlast (AI._added()): it renews, it does not stack.
+func test_a_debuff_is_priced_as_a_blow() -> void:
+	average_eyes()
+	var humble := sk("humble")
+	var drain := sk("brain_drain")
+	var strike := sk("strike")
+	for s in [humble, drain, strike]:
+		v(1).learned.append(slot(s))
+	v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(4, 4)})
+	soak(v(1), 500)
+	sharp(v(1))
+	v(1).strength = 40
+	v(1).refresh()
+	soak(v(3), 40)
+	v(3).afflict(effect("defense", 60), 9)  # a blow that hardly lands
+	v(3).intelligence = 1
+	v(4).learned.append(slot(heal)); v(4).sync_bar()
+	hurt_to(soak(v(4), 40), 20)
+	v(4).afflict(effect("defense", 60), 9)
+	var blow := score(v(1), strike, v(3))
+	var drained := score(v(1), drain, v(3))
+	ok(drained > blow, "Brain Drain on a foe that saves badly beats a blow that hardly lands (%.2f > %.2f)" % [drained, blow])
+	ok(score(v(1), humble, v(4)) > score(v(1), strike, v(4)), "Humble on a hurt healer beats its blow at the Defense it wears (%.2f > %.2f)" % [score(v(1), humble, v(4)), score(v(1), strike, v(4))])
+	var more := score(v(1), drain, v(3))
+	AiTuning.current().harm_worth *= 2.0
+	var richer := score(v(1), drain, v(3))
+	AiTuning.current().harm_worth /= 2.0
+	ok(richer > more, "what a harm is worth to a lost turn is one knob (%.2f > %.2f)" % [richer, more])
+
+
+func test_a_debuff_does_not_stack() -> void:
+	average_eyes()
+	var interdict := sk("interdict")
+	var hex := sk("hex")
+	v(1).learned.append(slot(interdict)); v(1).learned.append(slot(hex)); v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(6, 3)})
+	soak(v(1), 500)
+	sharp(v(1))
+	soak(v(3), 500)
+	var r := b.read(v(1), v(3))
+	ok(AI._renewal(v(1), interdict, r, v(3)) == 1.0 and score(v(1), interdict, v(3)) > 0.0, "a foe without it: all of it (%.2f)" % score(v(1), interdict, v(3)))
+	for e in interdict.effects:
+		var a := v(3).afflict(e, 1)
+		a.by = v(1)
+		a.skill = interdict
+	r = b.read(v(1), v(3))
+	ok(AI._renewal(v(1), interdict, r, v(3)) == 0.0, "Interdicted by its own cast: a cast adds nothing")
+	ok(score(v(1), interdict, v(3)) <= 0.0, "and is worth nothing (%.2f)" % score(v(1), interdict, v(3)))
+	ok(score(v(1), interdict, v(4)) > 0.0, "(a foe not Interdicted still is)")
+	var turns := hex.lasts(v(1).rank(hex), v(1))
+	v(3).afflict(hex.effects[0], 1).by = v(1)
+	r = b.read(v(1), v(3))
+	var added := AI._added(v(1), r, v(3), hex.effects[0], turns)
+	ok(added == turns - 1, "a debuff with turns left adds only what outlasts it (%d of %d)" % [added, turns])
