@@ -103,6 +103,10 @@ var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: 
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
 var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, taken ({lo, hi} off Energy and reserves, a siphon), notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
+var risk := {}  # the hovered plan's risk icon and skull, as its unit reads them (risk_of()): {cell, band, fail, severity, death}
+var skulls: Array[Unit] = []  # the player's units that believe staying put kills them (CertainDeath.stay_fatal()), as of the last refresh: a skull on the HP bar
+var skull_icon: Texture2D = preload("res://Icons/UI/skull.png")
+var _balked: Unit  # the unit that last balked (Battle.balked): an action it was set on stops there
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -421,6 +425,7 @@ func _ready() -> void:
 	battle.strained.connect(_on_strained)
 	battle.bond_shifted.connect(_on_bond_shifted)
 	battle.anxious.connect(_on_anxious)
+	battle.balked.connect(_on_balked)
 	sheet.ties = func(u: Unit) -> Array: return _ties(u)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
@@ -2428,6 +2433,41 @@ func odds(it: Dictionary) -> StringName:
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
 
 
+# The hovered plan's risk icon (Risk.gd: F287) and skull (CertainDeath: F288), as its unit reads them: {cell (where it shows), band, fail,
+# severity, death}; {} for none. Failing a skill is missing (its chance as odds() reads it, through the unit's own blur), costing what it spent;
+# a walk fails by the harm it expects on the way, as severe as that is against its HP. A unit with no positive wis mod sees no band (Risk.shows()),
+# but any unit may believe it dies: the skull (the same belief and key as Battle.travel()'s gate, so what shows is what it will balk at).
+# An attack whose Defense can't be made out keeps its wavering brackets and gets no band.
+func risk_of(it: Dictionary, d: Dictionary) -> Dictionary:
+	var u: Unit = it.get("unit")
+	if not u or not _orders(u) or it.get("kind") not in [&"walk", &"use", &"strike_at", &"command_walk"]:
+		return {}
+	var w: Dictionary = it.get("walk", {})
+	var path: Array = w.get("path", [])
+	var harm := battle.death.walk_loss(u, path) if not path.is_empty() else 0.0
+	var out := {cell = it.get("cell", path[-1] if not path.is_empty() else u.cell), death = harm > 0.0 and CertainDeath.believes(u, harm, harm, [u.name, u.cell, path[-1], "walk"])}
+	var s: Skill = it.get("skill")
+	var t: Variant = it.get("target")
+	var success := 1.0 if harm <= 0.0 else 0.0
+	var severity := Risk.harm(u, harm)
+	var key: Array = [u.name, "walk", out.cell]
+	var over := 0
+	if s and (it.get("ready", false) or it.kind == &"strike_at"):
+		success = 1.0
+		severity = maxf(severity, Risk.spent(u, float(d.get(&"ap", 0.0)), float(d.get(&"energy", 0.0))))
+		if t is Unit and t != u and foe(t) and (s.attacks() or _contests(s)):
+			if not _defense_shows(t) or [u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)] in _waits or not battle.prediction.known(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)):
+				out.erase("band")
+				return out if out.death else {}
+			success = Battle.hit_chance(u, s, t, battle, view(t).believed(), u)
+			key = [u.name, s.name, t.name, "odds"]
+			over = battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t))
+	elif not s and path.is_empty():
+		return {}
+	out.merge(Risk.of(u, success, key, over, severity))
+	return out if out.death or out.has("band") else {}
+
+
 # Whether s rolls its declared check in place of an attack roll (Skill.check, not Sing's).
 static func _checked(s: Skill) -> bool:
 	return s.check != null and not s.check.suspicion
@@ -2522,7 +2562,11 @@ func _run(it: Dictionary) -> void:
 		&"use", &"strike_at":
 			var walked: bool = it.dest != u.cell
 			if walked:
+				_balked = null
 				battle.travel(u, it.dest)
+				if _balked == u:  # it balked at the walk (Certain Death): the rest of the action doesn't happen either
+					_replan()
+					return
 				command.order(u)
 			if it.kind == &"strike_at":
 				_strike_at(u, s, it.cell, walked)
@@ -2662,6 +2706,13 @@ func _ties(u: Unit) -> Array:
 func _on_anxious(u: Unit, unease: float) -> void:
 	if unit_seen(u.cell) == u and Perception.perceives(command.leader):
 		overlay.float_anxiety(u, unease)
+
+
+# A unit balked at a death it believes in (Battle.balked: CertainDeath.dares()): a skull floats off it where it is seen; no words.
+func _on_balked(u: Unit) -> void:
+	_balked = u
+	if unit_seen(u.cell) == u:
+		overlay.float_sign(u, skull_icon, "", Color.WHITE)
 
 
 # A pair's bond moved a rung (Battle.bond_shifted): where the leader makes the bond out (Bonds.seen()), an emote over each of them seen.
@@ -2814,7 +2865,11 @@ func _move(u: Unit, c: Vector2i) -> void:
 	if u != command.leader and not command.fine(u):
 		_refuse(u, "%s can't tell %s where to go (%s): only the basic commands past its bar" % [_name(command.leader), _name(u), command.basis(0, u)])
 		return
+	_balked = null
 	if battle.travel(u, c).is_empty():
+		if _balked == u:  # it balked (Certain Death): the skull it floated says so
+			_replan()
+			return
 		if battle.held_by(u):
 			_refuse(u, "Held fast: breaking free takes %s movement and a %s contest" % [Skill.num(battle.escape_cost(u)), String(battle.held_by(u).skill.stat()).left(3)])
 		else:
@@ -3097,6 +3152,7 @@ func _clear_markers() -> void:
 	hovered = {}
 	hurt = {}
 	spend = {}
+	risk = {}
 	aspect = {}
 	reach.clear()
 	marked.clear()
@@ -3595,6 +3651,7 @@ func _refresh_all() -> void:
 			suspect[c] = tv.hint
 	marked = targets()
 	sleepers.assign(battle.units.values().filter(func(u: Unit): return unit_seen(u.cell) == u and sleeping(u)))
+	skulls.assign(battle.members(command.faction()).filter(func(u: Unit): return u.is_alive() and battle.death.stay_fatal(u)) if battle.phase != Battle.Phase.OVER else [])
 	card.set_info(_card_info())
 	_refresh_bar()
 	_refresh_buttons()
@@ -5528,6 +5585,7 @@ func _replan() -> void:
 	spend_skill = it.get("skill")
 	if _predicts(it):
 		_guessed(it)  # (the brackets' odds() only reads: the hover confirms the guess itself)
+	risk = risk_of(it, spend)
 	hurt = _hurt(it)
 	aspect = _aspect(it)
 	_gate = false

@@ -61,6 +61,7 @@ signal reformed(was: Unit, now: Unit)  # a Starmote reformed into a Starman
 signal burned(u: Unit, hp: int, why: String)  # u took fire from a flame, a burning slot or a burning item
 signal perfect(u: Unit)  # 36 Strike hits in a row: u healed PERFECT_HEAL
 signal chanted(u: Unit, rank: int)  # u waited its turn out and chanted (Chant)
+signal balked(u: Unit)  # u failed its wis check to act toward a death it believes in (CertainDeath.dares()): nothing happened, nothing was paid
 signal leveled(caster: Unit, target: Unit, levels: int)  # Level Down took levels off target (0: none)
 signal shaped(u: Unit, form: StringName, element: StringName)  # u took a beast's form (Beastshape), or its own back (form "")
 signal disciplined(u: Unit, burned: int)  # u burned AP into an attack (Discipline)
@@ -243,6 +244,7 @@ var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait 
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
 var anxiety := Anxiety.new(self)  # what didn't work unsettles (Scripts/Anxiety.gd)
+var death := CertainDeath.new(self)  # Certain Death: who believes what kills it, and the wis check to act toward it (Scripts/CertainDeath.gd)
 var resolved := Resolve.new(self)  # its mirror: stacks of Resolve (Scripts/Resolve.gd)
 var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
 var partners := Partners.new(self)  # a Ranger's partner may go its own way each turn (Scripts/Partners.gd)
@@ -4359,6 +4361,8 @@ func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 	var passed: Array[Vector2i] = []
 	if not _acting(u) or dest == u.cell or u == interrupter:  # an interrupt is skill uses, no walking
 		return passed
+	if not _dares_walk(u, dest):  # it believes the walk kills it and balked: nothing walked, nothing paid
+		return passed
 	if held_by(u) and not _break_free(u):
 		return passed
 	var w := walk(u, dest)
@@ -4527,6 +4531,14 @@ func _break_free(u: Unit) -> bool:
 # unit doesn't know is bad.
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
 # can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
+# Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
+# (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
+func _dares_walk(u: Unit, dest: Vector2i) -> bool:
+	var path: Array = walk(u, dest, true).path
+	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
+	return loss <= 0.0 or death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
+
+
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 	_lure_open()
 	var state := rng.state
