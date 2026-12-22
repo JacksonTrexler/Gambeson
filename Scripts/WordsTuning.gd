@@ -35,7 +35,7 @@ extends Resource
 	&"max_hp": "max HP", &"level": "level", &"information": "information", &"command": "command reach", &"party": "party size",
 	&"strategy": "allies commanded", &"tactics": "orders given", &"trap_power": "trap power", &"stamina": "stamina",
 	&"crit_range": "critical range", &"affinity": "<tags> affinity", &"guard": "shielding", &"ally_mitigate": "friendly fire taken",
-	&"attack_stat": "attack stat", &"weapon_rank": "weapon rank", &"focus": "focus", &"resolve": "resolve",
+	&"attack_stat": "attack stat", &"weapon_rank": "weapon rank", &"focus": "focus", &"fusillade": "volley size", &"resolve": "resolve",
 	&"strength": "strength", &"dexterity": "dexterity", &"constitution": "constitution", &"intelligence": "intelligence",
 	&"wisdom": "wisdom", &"charisma": "charisma",
 	&"bonus_slots": "<tags> slots", &"pool_max": "<tags> max", &"prep_use": "preparation",
