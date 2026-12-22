@@ -49,6 +49,21 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    29.9 ms. Tests: dex_dodge_test, evasive_technique_test unchanged; mutation: stay/efficiency off -> test_limbo_and_blade_dance
    fails (3 checks).
 
+## Checkpoint (end of part 1d)
+- `_cast` 240 -> 240 (the chain branch now reads skill.chains()). Skill.gd fields 93 -> 92 (chain; FLAG_CEILING 92). Effect stats
+  157 -> 155 (humble, flamecharmed, guard out; heal_from in). Behaviours 113 -> 112 (+chain, +evade, -blade_dance,
+  -evasive_technique, -limbo). New tag `guard`.
+- Digests: combat 1964445086, busy_fight 2238026440 after every fold. Mean unit turn 33.4 (base) / 31.0 / 31.9 / 30.9 / 30.3 /
+  29.9 ms (noise).
+- Suite 15963 / 0 failed (1527 tests; start 15968: sweep's per-behaviour describe checks, 3 evade files -> 1, + chain.gd);
+  reverse 15963 / 0; soak 16139 / 0. Launch: only the known "resources still in use" line.
+
+## Next
+- Asphyxia: the host's call (Calls, ASK-HOST).
+- Point 4's other families: save_status (stun, numbing, hitch, snatch, brain_drain), roll_tweak (backstab, spike, gank, bludgeon,
+  sutemi, poach), transfer (energize, energy_transfer, jam, slam_jam), reaction_strike (opportunist, chaser, final_act).
+- Chain: the hit loop itself could move from Battle._chain into chain.gd (stands_in()-like) once its Battle helpers are public.
+
 ## Calls
 - [T1] `chain` as a behaviour hook (`chains()`), not a tag: the brief's form, and the field's text/pricing move with it. A later
   item or skill can chain by carrying Behaviours/chain.gd.
