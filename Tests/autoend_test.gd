@@ -34,7 +34,8 @@ func test_auto_end() -> void:
 	ok(h._ending == 0, "the setting off: nothing starts")
 	h.auto_end = true
 	h._check_auto_end()
-	ok(h._ending != 0 and "Ending" in h._hint(), "the countdown shows")
+	h._refresh_buttons()
+	ok(h._ending != 0 and h.end_button.text.begins_with("Ending"), "the countdown shows, on End turn")
 	var key := InputEventKey.new()
 	key.keycode = KEY_A
 	key.pressed = true
@@ -144,7 +145,7 @@ func test_one_beat() -> void:
 	h.free()
 
 
-# Why Hold or Invite is greyed is said on the hint line while that ally is selected (not only on hover), and the tooltip then does not say it twice.
+# Why Hold or Invite is greyed is said on its tooltip (w77: no hint line).
 func test_greyed_reasons_on_hint() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
 	var h := await hud(v(1))
@@ -155,8 +156,7 @@ func test_greyed_reasons_on_hint() -> void:
 	h.command.ordered[v(2)] = 1
 	h.select(v(2))
 	h._refresh_buttons()
-	ok(h.hold_button.disabled and h._hint() == "%s has already been given an order" % h._name(v(2)), "Hold greyed: the hint line says why (%s)" % h._hint())
-	ok(h.hold_button.tooltip_text == "", "and the tooltip does not repeat it")
+	ok(h.hold_button.disabled and h.hold_button.tooltip_text == "%s has already been given an order" % h._name(v(2)), "Hold greyed: its tooltip says why (%s)" % h.hold_button.tooltip_text)
 	h.select(v(1))
 	ok(h._why_idle(v(1)) == "", "the leader's greyed Hold stays a tooltip: not said on every select")
 	h.free()

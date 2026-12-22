@@ -114,3 +114,10 @@ func describe_as(c: Cast) -> String:
 	if touch:
 		out += ". A foe it fools that reaches it makes a last look at it (an {k:investigate|investigation}); failing, it is %s" % touch.name.to_lower()
 	return out
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Conjures"
+	p.target = "illusion"
+	p.add("fooling foes that believe it")

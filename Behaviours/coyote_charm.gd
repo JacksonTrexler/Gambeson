@@ -53,3 +53,8 @@ func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "Its skills about to be %s: %s for %d turns (they wait, and its curses with them), and %s %s, rightmost - cleansing and heals must overcome it first. Enchanted: an instant death on its last life puts it on Borrowed Time for %d rounds instead" % [
 			Glossary.term(&"disabled", "disabled"), BUFF.name, rank, CURSE.name, Skill.roman(rank), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("warding off disabling")

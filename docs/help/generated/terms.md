@@ -155,3 +155,13 @@
 **Unease** (target)  What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning.
 
 **Panicked** (target)  A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning.
+
+**Trained** (target)  Specialized training in reading a fight: it stands in for one stat a unit is short of when making out the numbers behind skills and statuses (int, an ally's cha, or wis).
+
+**Routine** (target)  Practised until it is second nature: its rank divides the wear of using it, on its user and on those it orders.
+
+**Core** (target)  Part of how a unit works: it cannot be disabled, and no slot-based effect or skill touches it, wherever it sits on the bar.
+
+**Recon rank** (target)  How well a unit sees through things: its wisdom mod plus its recon. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it.
+
+**Trickery rank** (target)  How convincingly a unit lies: its charisma mod plus its trickery, clout, Conspire and temper. It counts only while the unit has something to lie with, and a viewer whose recon rank is higher sees through it.

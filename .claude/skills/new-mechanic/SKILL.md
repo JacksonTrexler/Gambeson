@@ -59,7 +59,7 @@ description: Add a game mechanic's building block to Gambeson - a tag (with its 
 5. **Check, then run:** `python3 Util/mechanic.py check`, `python3 Util/skill.py check` (it flags tags
    the rules don't know), then the full suite.
 
-6. **Record the calls you made** that the user didn't, for review (CLAUDE.md). The next question number
+6. **Record the calls you made** that the user didn't, for review (CLAUDE.md). Tag each call by tier (`docs/direction/autonomy.md`) in your plan's `## Calls`. Only T3 calls are questions; the todo.md entry records the rest as "built on judgement". The next question number
    N is one past the highest in use: `grep -rhoE '^- [0-9]+|\(\?[0-9]+\)' todo.md docs/todo | grep -oE '[0-9]+' | sort -n | tail -1` (questions are
    numbered across todo.md and docs/todo/*.md). Append to todo.md (its append list of questions):
    `- N <Topic> (<date>): <each call, with the choice made>.` Put the item itself, ending `(?N)`, in the

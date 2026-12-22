@@ -16,6 +16,7 @@ func link(r: int) -> void:
 
 
 func test_pooled() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(2, 1), v(3): Vector2i(6, 1)})
 	v(3).afflict(effect("concealment", 2), 9)
 	v(2).afflict(effect("recon", 3), 9)
@@ -31,6 +32,7 @@ func test_pooled() -> void:
 
 
 func test_reach() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(5, 6), v(3): Vector2i(6, 1)})
 	v(3).afflict(effect("concealment", 2), 9)
 	v(2).afflict(effect("recon", 3), 9)

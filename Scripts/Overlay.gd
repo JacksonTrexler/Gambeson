@@ -1059,8 +1059,15 @@ func walk(u: Unit, from: Vector2i, path: Array[Vector2i]) -> void:
 	var map := hud.battle.map
 	u.position = map.map_to_local(from)
 	var tw := u.create_tween()
+	u.animate(&"walk")  # its walk plays while it goes (a figure without one waits: DollLook.resolve), then it rests
+	var at := from
 	for c in path:
+		if c.x != at.x:
+			tw.tween_callback(u.face_x.bind(c.x - at.x))  # each step turns its sprite the way it goes (flip, don't draw twice)
+		at = c
 		tw.tween_property(u, "position", map.map_to_local(c), STEP_TIME)
+	tw.tween_callback(u.animate)
+	tw.tween_callback(func() -> void: u.facing = u.facing)  # at rest, the way it faces again
 	tw.set_speed_scale(_speed)
 	_walks[u] = tw
 	_walk_len[u] = path.size() * STEP_TIME

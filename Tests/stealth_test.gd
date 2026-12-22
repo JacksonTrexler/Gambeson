@@ -5,6 +5,7 @@ extends Test
 
 
 func test_strike_at_hidden() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("concealment", 4), 9)
 	ok(Perception.cover(b, v(3)) == 4 and b.read(v(1), v(3)).net == -4, "concealment 4: not even suspected")
@@ -19,6 +20,7 @@ func test_strike_at_hidden() -> void:
 
 
 func test_attacker_exposed() -> void:
+	average_eyes()
 	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(8, 5)})  # v(4) in plain sight: no stall, no Ire
 	v(3).afflict(effect("concealment", 2), 9)
 	ok(b.cast(v(3), strike, v(1)) and v(3).exposed == 1, "attacking from hiding gives it away")

@@ -1,0 +1,17 @@
+{
+ "title": "bow ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#4f4737",
+   "#5e4c38",
+   "#674b39"
+  ],
+  "trim": [
+   "#a89c80"
+  ]
+ },
+ "class": "bow"
+}

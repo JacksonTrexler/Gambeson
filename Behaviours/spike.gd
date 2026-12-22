@@ -22,3 +22,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "The foe adds the AP it left unspent last turn to its Defense against it. A hit deals {r:%d} more damage" % c.impact_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("punishing unspent AP")

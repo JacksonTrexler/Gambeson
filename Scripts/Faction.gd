@@ -11,6 +11,7 @@ extends Resource
 @export var aloof := false  # it and its units leave everyone be, and are left be, until blows on it have cost the striker enough bond, by temper (Bonds.provoke(), Bonds.turned(); Read.attitude(): ignore; Read.grudge): Olent
 @export var tags: Array[StringName] = []  # what every unit of it counts as (Unit.has_tag()): Olent are void
 @export var temperaments: Dictionary[String, StringName] = {}  # the moods its units draw from, one each as they join the field (Battle.temper()): the word becomes an adjective, its Bio temper the unit's own or one beside it
+@export var despises: Array[StringName] = []  # tags it despises (a side's own tag names that side, a race tag a race): a leader commanding across it, either way, loses Command rank (Command.despised())
 @export var wears: Array[Item] = []  # worn by each of its units with nothing in that slot (Battle.outfit_faction()): a faction's standing issue (Olent: a gambeson, no trinket)
 
 
@@ -21,6 +22,11 @@ func stance(is_neutral: bool, is_aloof: bool) -> Faction:
 	f.neutral = is_neutral
 	f.aloof = is_aloof
 	return f
+
+
+# Whether it despises u: u carries a tag it names (Unit.has_tag(): its side's tags, its own, its role's...).
+func despises_unit(u: Unit) -> bool:
+	return despises.any(func(t: StringName) -> bool: return u.has_tag(t))
 
 
 # The same side, or allied ones (either listing the other).

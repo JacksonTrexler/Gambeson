@@ -30,7 +30,13 @@ const WARCRY := preload("res://Behaviours/warcry.gd")
 @export var weight_per_mod := 0.0
 @export var species_factor := 1.0  # x weight for a unit of another race than its caster's (a beast takes a ranger's word)
 @export var leader_cost := 1.0  # what a picked leader counts as against the count (below 1: a relaxed cap on leaders)
-@export var shakes := false  # each unit ordered makes a composure check (Anxiety.note()), failing it adds unease
+@export var shakes := false
+@export var by_command := false  # count and reach go by its caster's Command rank and range (Command.rank_of(), reach_of()): Command, Marching Orders
+@export var count_rank := true  # with by_command: its own rank adds to the count (Marching Orders); off, Command rank alone (Command)  # each unit ordered makes a composure check (Anxiety.note()), failing it adds unease
+
+
+func implies() -> Array[StringName]:
+	return [&"commands"]
 
 
 # The units of `who` the caster could command.
@@ -78,8 +84,10 @@ func chosen(c: Cast) -> Array[Strategy]:
 	return out if not out.is_empty() else all
 
 
-# How many units it commands: rank + its stats' mods.
+# How many units it commands: rank + its stats' mods; by_command, its caster's Command rank (+ rank if count_rank).
 func count(c: Cast) -> int:
+	if by_command:
+		return maxi(Command.rank_of(c.caster) + (c.range_rank() if count_rank else 0), 1)
 	var n := c.range_rank()
 	for s in count_stats:
 		n += c.stat_mod(c.caster.mod(s), &"stat_range")
@@ -127,7 +135,7 @@ static func reports_of(b: Battle, u: Unit, pool: Array[Unit]) -> Array[Unit]:
 # or the nearest of the rest - each leader with its reports, up to count().
 func targets(c: Cast) -> Array[Unit]:
 	var b := c.battle
-	var pool := pool_of(b, c.caster, who, reach)
+	var pool := pool_of(b, c.caster, who, reach_of(c.caster))
 	var cap := count(c)
 	var seeds: Array[Unit] = []
 	for u in c.picked:
@@ -201,7 +209,12 @@ func weight_for(c: Cast, u: Unit) -> float:
 
 
 func fits(b: Battle, caster: Unit, target: Unit) -> bool:
-	return target == caster and not pool_of(b, caster, who, reach).is_empty()
+	return target == caster and not pool_of(b, caster, who, reach_of(caster)).is_empty()
+
+
+# How far from its caster a unit may be: `reach`, or by_command its Command range (Command.reach_of()).
+func reach_of(caster: Unit) -> int:
+	return Command.reach_of(caster) if by_command else reach
 
 
 func unfit() -> String:
@@ -224,9 +237,10 @@ func apply(c: Cast) -> void:
 		if Generalship.issue(c.battle, picks_[0], [u], c.caster, opts) > 0 and is_instance_valid(u) and u.directive.get("by") == c.caster:
 			ordered.append(u)
 	var t := StrategyTuning.current()
+	var ease := Exhaustion.routine(c.skill, c.impact_rank())  # Routine: rank eases the wear of its orders too
 	for u in ordered:
 		c.battle.anxiety.unsettle(u, t.order_unease)
-		u.exhaustion.strain(c.skill, t.order_strain)
+		u.exhaustion.strain(c.skill, t.order_strain / ease)
 		if shakes:
 			c.battle.anxiety.note(u)
 
@@ -254,9 +268,13 @@ func _say(c: Cast) -> String:
 	var group := {"army": "its army", "summons": "what it summoned", "companions": "its companions", "allies": "its allies"}.get(who, "its allies") as String
 	var stats := count_stats.map(func(s: StringName) -> String: return c.mod_text(s, &"stat_range"))
 	var n := "{r:%d}%s" % [c.range_rank(), "".join(stats.map(func(s: String) -> String: return " + " + s))]
-	var line := "Orders up to %s of %s%s" % [n, group, "" if reach <= 0 else " within %d tiles" % reach]
+	if by_command:
+		n = ("{r:%d} + its Command rank" % c.range_rank()) if count_rank else "its Command rank"
+	var line := "Orders up to %s of %s%s" % [n, group, " within its Command range" if by_command else "" if reach <= 0 else " within %d tiles" % reach]
 	if reports_free:
 		line += " (a leader's reports come free)"
+	elif by_command:
+		pass
 	elif who == "army":
 		line += " (a leader brings its squad's reports)"
 	if names.size() == 1:
@@ -265,8 +283,19 @@ func _say(c: Cast) -> String:
 		line += ", each to one of up to {r:%d} strategies you choose from %s" % [c.impact_rank(), ", ".join(names)]
 	if offered_foe():
 		line += "; a Mission, Haunt or the like needs a foe, picked or the nearest"
+	if by_command:
+		line += ", outside the turn's command limits"
 	line += ". They grow a little uneasy and wearier" if not shakes else ". They grow uneasy as a wasted skill makes one"
 	line += ". Its weight grows with rank"
 	if not weight_stats.is_empty():
 		line += " and with %s" % " and ".join(weight_stats.map(func(s: StringName) -> String: return c.mod_text(s)))
 	return line + "."
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Orders"
+	p.target = {"army": "its army", "summons": "its summons", "companions": "its companions", "allies": "its allies"}.get(who, "its allies") as String
+	p.add("setting their strategy")
+	if shakes:
+		p.add("shaking their nerve")

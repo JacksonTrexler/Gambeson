@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ArenaSetup" format=3]
+
+[ext_resource type="Script" path="res://Scripts/ArenaSetup.gd" id="1_s"]
+[ext_resource type="Script" path="res://Scripts/ArenaSide.gd" id="2_side"]
+[ext_resource type="Resource" path="res://Factions/lancin.tres" id="3_lancin"]
+[ext_resource type="Resource" path="res://Factions/nemes.tres" id="4_nemes"]
+[ext_resource type="PackedScene" path="res://Scenes/necromancer.tscn" id="5_necro"]
+[ext_resource type="PackedScene" path="res://Scenes/uv_journeyer.tscn" id="6_j"]
+[ext_resource type="PackedScene" path="res://Scenes/uv_duelist.tscn" id="7_d"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2_side")
+faction = ExtResource("3_lancin")
+count = 20
+level = 5
+scenes = Array[PackedScene]([ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("6_j"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d"), ExtResource("7_d")])
+player = true
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2_side")
+faction = ExtResource("4_nemes")
+count = 22
+level = 5
+scenes = Array[PackedScene]([ExtResource("5_necro")])
+
+[resource]
+script = ExtResource("1_s")
+name = "UV Legion ??"
+sides = Array[ExtResource("2_side")]([SubResource("a"), SubResource("b")])
+modifiers = Array[StringName]([])
+size = Vector2i(40, 26)
+seed = 7

@@ -101,11 +101,43 @@ static func reads_from(d: Dictionary) -> Dictionary[Unit, Read]:
 static func _reads(b: Battle, u: Unit, near := -1.0) -> Dictionary[Unit, Read]:
 	var reads: Dictionary[Unit, Read] = {}
 	Unit.begin_read()  # all reads, nothing changed: each unit's effects are found once (Unit._effects())
-	for o: Unit in b.units.values():
-		if o != u and (near < 0.0 or not Faction.friends(u.faction, o.faction) or Command.tiles(u.cell, o.cell) <= near):
-			reads[o] = b.read(u, o)
+	for o: Unit in _read_whom(b, u, near):
+		reads[o] = b.read(u, o)
 	Unit.end_read()
 	return reads
+
+
+# ...the units _reads() reads.
+static func _read_whom(b: Battle, u: Unit, near: float) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in b.units.values():
+		if o != u and (near < 0.0 or not Faction.friends(u.faction, o.faction) or Command.tiles(u.cell, o.cell) <= near):
+			out.append(o)
+	return out
+
+
+# _reads() in a paced turn (act_paced()): the same reads, a frame let by whenever the slice is spent (Pace). The stretch closes over the
+# frame and opens again after (the HUD reads in between); nothing changes, so the reads are the same.
+static func _reads_paced(b: Battle, u: Unit, near := -1.0) -> Dictionary[Unit, Read]:
+	if not Pace.on:
+		return _reads(b, u, near)
+	var reads: Dictionary[Unit, Read] = {}
+	Unit.begin_read()
+	for o: Unit in _read_whom(b, u, near):
+		if Pace.due():
+			Unit.end_read()
+			await Pace.breathe()
+			Unit.begin_read()
+		reads[o] = b.read(u, o)
+	Unit.end_read()
+	return reads
+
+
+# Takes u's turn as act() does, over as many frames as it needs (Pace: a coroutine, await it). from: usec this frame's AI work began.
+static func act_paced(b: Battle, u: Unit, posture := &"", from := -1) -> Array[String]:
+	var log: Array[String] = []
+	log.assign(await Pace.paced(b, _act.bind(b, u, posture), from))
+	return log
 
 
 # The farthest u's skills reach from where it stands (Battle.skill_reach()).
@@ -120,6 +152,10 @@ static func _reach(b: Battle, u: Unit) -> float:
 # only direct by intent (HUD default orders): &"offensive" strike only, &"supportive" heal and support
 # only, &"defensive" a self-protective skill only. The default (&"") is a full, self-directed turn.
 static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
+	return Pace.whole(_act.bind(b, u, posture))  # whole, at once (act_paced(): over frames)
+
+
+static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 	var log: Array[String] = []
 	b.looks_done(u)  # its opening look, if it still owes it (Battle.lazy_looks)
 	if not u.is_alive() or u.stopped():
@@ -141,7 +177,7 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 	elif posture == &"" and _far(b, u):
 		_prowl(b, u, log)
 	else:
-		_full(b, u, posture, log)
+		await _full(b, u, posture, log)
 	u.set_meta(&"calm_hp", u.hp)  # what it ended its turn on: less next turn, it was hurt (_calm())
 	u.remove_meta(&"fixed_aim")
 	return log
@@ -150,7 +186,8 @@ static func act(b: Battle, u: Unit, posture := &"") -> Array[String]:
 # The full, self-directed (or posture-restricted) turn: every phase, every preference.
 static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -> Array[String]:
 	var plain := posture == &"" and u.behaviour == &"" and u.temper() == &"" and u.faction != null  # no nature or temper: allies beyond its reach are of no use to its phases
-	var reads := _reads(b, u, _reach(b, u) + 1.0 if plain else -1.0)
+	var reads: Dictionary[Unit, Read] = await _reads_paced(b, u, _reach(b, u) + 1.0 if plain else -1.0)
+	await Pace.breathe()
 	_remember(b, u, reads)
 	if posture == &"":
 		var aim := _group_aim(b, u, reads)
@@ -161,6 +198,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"intent", guess)  # what it guesses its leader would go for, followed or opposed: _hunted() pulls to it too
 		if u.mod(&"intelligence") > 0 and Anticipation.depth(u) > 0:
 			u.set_meta(&"heroics", Social.heroics(u, Social.success(u, Anticipation.foes(b, u, reads))))  # a clever unit's heroics shrink as it reads the odds down
+		await Pace.breathe()
 	if b.held_by(u):
 		_escape(b, u, log)
 	if u.dbno:  # Downed and fighting on (Enmity): what's left of it goes into blows
@@ -173,8 +211,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			_keep_up(b, u, log)
 		return log
 	if u.restless():  # Restless Dead ??: whatever it was told, whatever its side
-		_restless(b, u, reads, log)
+		await _restless(b, u, reads, log)
 		return log
+	await Pace.breathe()
 	_unshackle(b, u, log)
 	if posture == &"defensive":
 		_defend(b, u, log)
@@ -184,6 +223,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		if _switch(b, u, reads, log):  # begun: the turn goes to it, idle
 			return log
 		_foresee(b, u, reads, log)  # a wise unit's look ahead: heals or restores itself, or asks (wis mod 0: nothing)
+		await Pace.breathe()
 	var temper := u.temper() if posture == &"" else &""  # a self-directed turn goes by its temper (Bio)
 	if temper == &"coordinated" and u.partner():
 		_coordinate(b, u, reads, log)
@@ -195,14 +235,16 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		if temper == &"helpful" and log.size() == healed:
 			_tend(b, u, reads, log)
 		_support(b, u, reads, log)
+		await Pace.breathe()
 	if posture == &"":
 		_command(b, u, reads, log)
+		await Pace.breathe()
 	if posture == &"supportive":
 		_replenish(b, u, log)  # a HELP order to one that only restores its own Energy or reserve: it does that
 		return log
 	var rooted := _rooted(b, u)
 	if not rooted and _leave(b, u, log):  # already on a bridge about to break over void: off it before anything else
-		reads = _reads(b, u)
+		reads = await _reads_paced(b, u)
 	var stood := posture == &"" and not rooted and _station(b, u, reads, log)  # under a strategy that holds it to a tile (Generalship.stand()): it has walked there, and walks no more
 	if posture == &"":  # phases for a self-directed turn only - an ATTACK order presses on regardless
 		if u.behaviour == &"skittish":
@@ -222,7 +264,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			log.append("%s holds still, channeling %s" % [u.name, u.channel.skill.name])
 			return log
 		if not rooted and _flee(b, u, reads, log):
-			reads = _reads(b, u)
+			reads = await _reads_paced(b, u)
+		await Pace.breathe()
 		if u.behaviour == &"undine" and _undine(b, u, reads, log, rooted):
 			return log
 		if _luring(b, u, reads):
@@ -238,6 +281,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 						_hunt(b, u, reads, log)  # no one it makes out to lure: toward where its side last saw a foe (a vague shape far off isn't one)
 				_sing(b, u, reads, log)
 			return log
+	await Pace.breathe()
 	if posture == &"" and (_steady(b, u, reads, log) or _starve(b, u, reads, log)):
 		return log
 	if posture == &"" and not u.pack.is_empty() and not _could_strike(b, u, reads):  # nothing to strike from here: armor first, then the walk
@@ -247,11 +291,16 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		_pop(b, u, log)
 	if posture != &"defensive" and temper != &"stoic":
 		while _summon(b, u, reads, log):
-			pass
+			await Pace.breathe()
+		await Pace.breathe()
 		_radiate(b, u, reads, log)
+		await Pace.breathe()
 	if temper != &"stoic" and not rooted and _emboldened(u, reads):
 		_line_up(b, u, reads, log)  # to the tile its shoves tell most from, if there is one
-	if not _strike(b, u, reads, log) and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
+	await Pace.breathe()
+	var struck := _strike(b, u, reads, log)
+	await Pace.breathe()
+	if not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
 		var target := _best_target(u, reads)
 		if target and _emboldened(u, reads) and not rooted:
 			_rally(b, u, log)  # lay its marks first, then walk onto them
@@ -259,25 +308,32 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 			u.set_meta(&"aim", target)
 			_notable(b, u, target, reads[target])
 			_span(b, u, target.cell, log)  # void in its way, and Power to bridge it with (Startile, Starbridge)
+			await Pace.breathe()
 			var dest := _approach(b, u, target, reads)
+			await Pace.breathe()
 			_leap(b, u, dest, log)  # a jump first, if it has one that brings it nearer (Hop)
+			await Pace.breathe()
 			var p := b.travel(u, dest)
 			log.append("%s moves %s" % [u.name, p])
 			reads[target] = b.read(u, target)
 		elif not target:
+			await Pace.breathe()
 			var looked := _search(b, u, log)  # it looks where the clues point, then heads for where its side last saw a foe
 			if not looked and _scry(b, u, log):
 				pass
 			elif not rooted and u.tempered(&"loyal") and _leader(u):
 				_keep_up(b, u, log)  # no foe in sight: at its leader's side
 			elif not rooted and _emboldened(u, reads):
+				await Pace.breathe()
 				_hunt(b, u, reads, log)
+	await Pace.breathe()
 	while _strike(b, u, reads, log):
-		pass
+		await Pace.breathe()
 	if temper == &"aggressive":  # what it has left, it spends on its side
 		_heal(b, u, reads, log)
 		_support(b, u, reads, log)
 	if posture == &"":
+		await Pace.breathe()
 		_transmit(b, u, reads, log)
 		_replenish(b, u, log)
 		_dress(b, u, log)
@@ -1876,11 +1932,16 @@ static func _restless(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Ar
 	if prey == null:
 		return
 	var only := reads_from({prey: reads[prey]})
+	await Pace.breathe()
 	if not _strike(b, u, only, log) and not _rooted(b, u):
-		log.append("%s lurches %s" % [u.name, b.travel(u, _approach(b, u, prey, reads))])
+		await Pace.breathe()
+		var dest := _approach(b, u, prey, reads)
+		await Pace.breathe()
+		log.append("%s lurches %s" % [u.name, b.travel(u, dest)])
 		only[prey] = b.read(u, prey)
+	await Pace.breathe()
 	while _strike(b, u, only, log):
-		pass
+		await Pace.breathe()
 
 
 static func _prey(u: Unit, reads: Dictionary[Unit, Read]) -> Unit:
@@ -2341,7 +2402,7 @@ static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		return
 	var striking := _could_strike(b, u, reads)
 	for s: Skill in u.actives:
-		if s.behaviours.is_empty() or not u.can_afford(s):
+		if not s.tagged(&"commands") or not u.can_afford(s):  # (an implied tag: Behaviour.implies())
 			continue
 		var c := b.cast_of(u, s, u, u.rank(s), false)
 		var best: Strategy = null

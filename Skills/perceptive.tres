@@ -8,7 +8,7 @@ script = ExtResource("2_effect")
 stat = "check"
 amount = 1.0
 per_rank = true
-tags = Array[StringName]([&"inquire", &"survey"])
+tags = Array[StringName]([&"recon"])
 
 [resource]
 script = ExtResource("1_skill")

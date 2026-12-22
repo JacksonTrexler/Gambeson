@@ -77,3 +77,10 @@ func describe_as(c: Cast) -> String:
 	return ("Radiates anxiety from its caster: itself and every unit near it, friend and foe, take {r:%d} unease less a point for each tile away (none from {r:%d} tiles). " + \
 			"Each makes a %s %s save first; %s, a near miss either way takes part of it (DC %d)") % [
 			r, r, Glossary.term(&"unfair", "very difficult"), Glossary.mod(&"wis", true), Glossary.term(&"blurry"), dc(r, c.check_shift())]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Radiates"
+	p.target = "its anxiety"
+	p.add("unsettling friend and foe nearby")

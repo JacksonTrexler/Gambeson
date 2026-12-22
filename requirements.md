@@ -4,6 +4,7 @@ The short list of decided rules and principles, one per line, that a host or bui
 Format: `(?N)` the question it came from; `[user]` the user's own wording or answer, `[call]` a builder's call the user has seen and not objected to ("kept as built").
 
 ## Standing principles
+- Decide, don't ask: numbers are tuning knobs set by testing, readings and taste are logged decisions, only direction (Tier 3) is asked, batched on a decision sheet with defaults. Consolidations that simplify and improve the design are the host's to stamp, reported in one line. (docs/direction/autonomy.md) [user 2026-12-12, 2026-12-17, 2026-12-21]
 - Skills are data first (`Skills/*.tres`); anything new a skill does is a `Behaviours/*.gd` hook with `apply()` and `describe()` together, never a new `Skill.gd` flag. [user, CLAUDE.md]
 - Composable over sandboxed: shared tags and generic hooks, no "hoagie token only hoagie skills use"; unintended interactions beat tightly coupled systems; do not over-abstract. [user 2026-11-12]
 - Unit, Battle and HUD stay loosely coupled: a unit emits a signal, Battle dispatches to behaviours; no Battle reference handed to a Unit. [user]

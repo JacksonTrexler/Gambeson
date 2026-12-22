@@ -62,3 +62,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return "The hits of one use of a {k:strike} skill (a Strike's many, its restrikes) are made as usual but their damage on a foe is held as one {k:attack}: a last attack, + the hits that landed + {r:%d} to hit, must hit or it all misses; hitting, it deals their damage + the hits that landed + {r:%d}." \
 			% [c.impact_rank(), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("upgrading Strike")

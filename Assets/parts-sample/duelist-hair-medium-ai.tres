@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="1_part"]
 [ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-hair-medium-ai.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-hair-medium-back-ai.png" id="3_back"]
+[ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-hair-medium-down-ai.png" id="4_down"]
+[ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-hair-medium-mouth_open-ai.png" id="5_mouth"]
+[ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-hair-medium-back-mouth_open-ai.png" id="6_back_mouth"]
 
 [resource]
 script = ExtResource("1_part")
@@ -9,3 +13,9 @@ slot = &"helmet"
 texture = ExtResource("2_tex")
 title = "duelist helm ??"
 ai = true
+poses = {
+&"back": ExtResource("3_back"),
+&"back-mouth_open": ExtResource("6_back_mouth"),
+&"down": ExtResource("4_down"),
+&"mouth_open": ExtResource("5_mouth")
+}

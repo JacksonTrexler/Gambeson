@@ -1,0 +1,18 @@
+{
+ "title": "staff ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ],
+  "trim": [
+   "#4a3418",
+   "#8a6a2c"
+  ]
+ },
+ "class": "staff"
+}

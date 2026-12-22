@@ -20,8 +20,9 @@ func hidden_ally() -> void:
 
 
 func test_holds_fire() -> void:
+	average_eyes()
 	hidden_ally()
-	v(1).wisdom = 99  # sure to pass
+	wise_checks(v(1), 99)  # sure to pass (its reads as they were)
 	var told := []
 	b.held_fire.connect(func(u: Unit, ally: Unit): told.append([u, ally]))
 	var ap := v(1).ap_left()
@@ -33,8 +34,9 @@ func test_holds_fire() -> void:
 
 
 func test_interrupts() -> void:
+	average_eyes()
 	hidden_ally()
-	v(1).wisdom = 99
+	wise_checks(v(1), 99)
 	v(1).afflict(effect("concealment", 1), 9).until_move = true
 	var ended := []
 	b.interrupted.connect(func(u: Unit, what: Array[StringName]): ended.append([u, what]))

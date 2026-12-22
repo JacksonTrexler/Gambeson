@@ -68,3 +68,8 @@ func describe_as(c: Cast) -> String:
 	var rank := c.range_rank()
 	return "First lunges up to {r:%d} tile%s straight for the foe, to beside it (no movement spent). Then %s: -1 Defense for each tile lunged, through its next turn" % [
 			rank, Prep.s(rank), OFF_BALANCE.name]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("lunging in from afar")

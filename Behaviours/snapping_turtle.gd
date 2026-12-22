@@ -38,3 +38,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "Using an {x:offensive} skill on a foe, it also sets off up to {r:%d} of its other {x:defensive} {k:reaction|reactions}, top to bottom." % c.impact_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("answering its own attacks with defensive skills")

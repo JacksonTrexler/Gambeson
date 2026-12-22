@@ -27,3 +27,10 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "Unravels up to {r:%d} hidden mysteries of level {r:%d} or less on each item it has on" % [c.impact_rank(), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Unravels"
+	p.target = "items"
+	p.add("revealing their mysteries")

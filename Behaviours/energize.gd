@@ -56,3 +56,11 @@ func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "On itself: {r:1} Energy for every 2 AP, spending all it can up to {r:%d} Energy (its own 2 AP the first) - and no more than it has room for. Past a full bar, the rest as %s, up to {r:%d%%} of its total resource (max Energy and every reserve), for {t:%d turn%s}. Energy this way counts toward %s" % [
 			rank, Glossary.term(&"overcharge", "Overcharge"), roundi(OVER * 100.0 * rank), rank, Prep.s(rank), Glossary.term(&"recovery_endurance", "Recovery Endurance")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Converts"
+	p.target = "AP"
+	p.reach = false
+	p.add("turning it into Energy")

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="1_part"]
 [ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-sword-nne-ai.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://Assets/parts-sample/duelist-sword-ne-ai.png" id="3_ne"]
 
 [resource]
 script = ExtResource("1_part")
@@ -9,3 +10,6 @@ slot = &"weapon"
 texture = ExtResource("2_tex")
 title = "duelist sword ??"
 ai = true
+poses = {
+&"ne": ExtResource("3_ne")
+}

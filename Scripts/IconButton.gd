@@ -2,16 +2,21 @@ class_name IconButton
 extends Button
 
 # A small square button that draws its own glyph, standing in for icon art: branch (skills), cog
-# (settings), character, book (spellbook), party, help. `badge` is a count (points to spend): above 0 the whole button lights up in
+# (settings), character, book (spellbook), party, help, log. `badge` is a count (points to spend): above 0 the whole button lights up in
 # gold with the number on it (the user, 2026-12-08: not a dot, the button fully highlighted).
 
 const BADGE := Ui.GOLD
 const INK := Ui.INK
 
-@export_enum("branch", "cog", "character", "book", "party", "help") var glyph := "branch":
+@export_enum("branch", "cog", "character", "book", "party", "help", "log") var glyph := "branch":
 	set(v):
 		glyph = v
 		queue_redraw()
+@export var side := 15:  # the square's size (the scene's custom_minimum_size is set before _init() runs and lost)
+	set(v):
+		side = v
+		custom_minimum_size = Vector2(v, v)
+
 var badge := 0:
 	set(v):
 		v = maxi(v, 0)
@@ -58,6 +63,11 @@ func _draw() -> void:
 			draw_arc(c + Vector2(0, -1.6), 2.6, PI * 0.9, TAU + PI * 0.45, 12, col, 1.6)
 			draw_line(c + Vector2(0.1, 1.2), c + Vector2(0.1, 2.2), col, 1.6)
 			draw_circle(c + Vector2(0.1, 4.6), 0.9, col)
+		"log":  # a list: a dot and a line a row, the last line short
+			for i in 3:
+				var y := c.y - 3.5 + i * 3.5
+				draw_circle(Vector2(c.x - 3.5, y), 0.9, col)
+				draw_line(Vector2(c.x - 1.5, y), Vector2(c.x + (2.0 if i == 2 else 4.5), y), col, 1.0)
 		"party":  # two heads side by side
 			for dx in [-2.6, 2.6]:
 				draw_circle(c + Vector2(dx, -2.2), 1.7, col)

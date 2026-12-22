@@ -119,3 +119,8 @@ func describe_as(c: Cast) -> String:
 		"A hole or an edge: drives it {r:%d} tile%s straight back" % [c.impact_rank(), Prep.s(c.impact_rank())],
 		"Beside it, nothing between: drives it 1 tile straight back",
 	])
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("kicking what lies between at it")

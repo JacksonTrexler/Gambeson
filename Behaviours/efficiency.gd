@@ -23,3 +23,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "An efficiency stack on %s trees: +1 Affinity, cheaper rank-ups, for their skills up to tier {r:%d}" % [" and ".join(reaches), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("cheapening rank-ups on %s trees" % " and ".join(reaches))

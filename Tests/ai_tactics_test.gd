@@ -579,6 +579,7 @@ func test_forced_moves_are_priced() -> void:
 # behaviour foresees (Battle.foresee() `afflicts`; CC where only the tag says it is one) of what that turn is worth
 # (_threat(): its skills, else its stats, else BLOW), less for each cc it already bears, none from one stopped.
 func test_prices_a_cc() -> void:
+	average_eyes()
 	var stun := sk("stun")
 	v(1).learned.append(slot(stun, 2)); v(1).sync_bar()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
@@ -642,10 +643,11 @@ func test_dreads_a_cc() -> void:
 # What a planning stretch holds (Unit.begin_read(), held()) and what the planners ask in part: a skill's reach is asked once a stretch and
 # a fresh one finds a change; skill_range() is skill_reach() plus the target's part; survey()'s bounded suspicious() is the full list cut.
 func test_planning_holds_and_bounds() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	var strike: Skill = load("res://Skills/strike.tres")
 	var u := v(1)
-	u.wisdom = 16
+	wise_checks(u, 16)
 	var before := b.skill_reach(u, strike)
 	ok(b.skill_range(u, strike, v(3)) == before + 0.02 * v(3).stat(&"size"), "skill_range is skill_reach and the target's part")
 	Unit.begin_read()
@@ -813,12 +815,14 @@ func test_warm_read_answers_as_before() -> void:
 func test_approach_weighs_opportunist() -> void:
 	Battle.dex_dodges = false  # (this rule is the walk's price: the blow's odds are not the dodge's, which now cuts a threat's average below the price's rounding: dex_dodge_test)
 	var siren: Unit = b.get_node("Units/Siren")
+	v(1).afflict(effect("recon", -1), 9)  # (its wis +1 out of every read from its first look, as written: the trap a hint it grows suspicious of, the stew unmade-out, v(3) at net 3)
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 3)})
 	siren.faction = nemes
 	siren.strength = 40
+	siren.afflict(effect("ire", 4), 99)  # (her Trickery rank 6, worn to 2, doesn't fool its recon rank 3 past the margin: it reads her as it is, at net 3)
 	siren.refresh()
 	soak(v(1), 500)
-	sharp(v(1))
+	v(1).afflict(effect("recon", 3), 9)
 	var reads := AI.reads_from({v(3): b.read(v(1), v(3)), siren: b.read(v(1), siren)})
 	var strikers := AI._strikers(b, v(1), v(3).cell, 2, reads)
 	ok(strikers.size() == 1 and strikers[0][0] == siren, "the Siren's Opportunist is read (%s)" % [strikers.size()])
@@ -846,7 +850,7 @@ func test_approach_weighs_opportunist() -> void:
 	ok(AI._strikers(b, v(1), v(3).cell, 2, AI.reads_from({v(3): reads[v(3)], siren: b.read(v(1), siren)})).is_empty(), "an ally's reaction is none to weigh")
 	# the other walks: backing off and lining up end beside her reaction too
 	stage(lancin, {siren: Vector2i(6, 5), v(1): Vector2i(6, 7), v(3): Vector2i(6, 9)})
-	tiles_left(v(1), 2.0)  # two tiles of walk left: the furthest it can get from v(3) is a row beside her
+	tiles_left(v(1), 1.0)  # one tile of walk left: the furthest it can get from v(3) is the row beside her (two found a far tile round her reach once wisdom joined the net, w76)
 	siren.faction = nemes
 	var from: Array[Vector2i] = [v(3).cell]
 	var wide := AI.reads_from({v(3): b.read(v(1), v(3)), siren: b.read(v(1), siren)})
@@ -923,6 +927,7 @@ func test_calm_followers_drill() -> void:
 # work); anything that could change that (concealment, recon too low, a lie, a ping) is read in full. A unit that makes out no foe
 # plays a far turn (it ends where a full turn would), and a foe in plain sight, or any nature, hold or cc, plays a full one.
 func test_far_reads_and_turn() -> void:
+	average_eyes()
 	var o := v(1)
 	var t := v(3)
 	var same := func(why: String) -> void:  # b.read() (the shortcut) against what Perception.unit() gives

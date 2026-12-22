@@ -36,7 +36,7 @@ func test_select_and_move() -> void:
 	h.free()
 
 
-# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a six-slot Skills column, no scroll
+# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
 # (the user, w36); a long skill name scrolls rather than shrinking.
 func test_left_card_fits() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
@@ -47,10 +47,10 @@ func test_left_card_fits() -> void:
 	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
 	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
-	var short := maxi(6 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of six
+	var short := maxi(5 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of five
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
 	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
-	ok(needs <= room, "the whole card beside six slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	ok(needs <= room, "the whole card beside five slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
 	h.free()
 
 
@@ -114,11 +114,12 @@ func test_orders_in_range() -> void:
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 3), al: Vector2i(5, 5), v(3): Vector2i(8, 2)})
 	var h := await hud(v(1))
+	v(1).charisma = 10  # +0: complexity 0, a move order (below it, only the basic commands)
 	h.click(Vector2i(2, 3))
 	h.click(Vector2i(3, 3))
 	ok(v(2).cell == Vector2i(3, 3), "an ally a step from the leader takes orders")
 	ok(v(2) in h.command.ordered and h.command_state(v(2)) == &"spent" and h.command_sat(v(2)) == 0.0,
-			"...and, its one order given (charisma -1), reads as spent: grey")
+			"...and, its one order given (charisma +0), reads as spent: grey")
 	ok(h.command_state(v(1)) == &"ready" and h.command_sat(v(1)) == 1.0, "the leader, yet to act, reads as commandable (lit, full colour)")
 	h.click(Vector2i(5, 5))
 	h.click(Vector2i(5, 4))
@@ -251,6 +252,7 @@ func test_foe_tempers() -> void:
 
 
 func test_drawn_as_seen() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var siren := unit("Siren")
 	stage(lancin, {v(1): Vector2i(1, 1), icor: Vector2i(8, 1), v(3): Vector2i(5, 5), v(4): Vector2i(8, 6), siren: Vector2i(3, 6)})
@@ -282,6 +284,7 @@ func test_drawn_as_seen() -> void:
 # one it suspects. One in plain view it only can't identify keeps its colours with a neutral glow; so
 # does every ally in ordinary conditions.
 func test_silhouette() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	var icor := unit("Icor")
 	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(8, 2), al: Vector2i(1, 6), v(3): Vector2i(5, 1), v(4): Vector2i(8, 6), icor: Vector2i(8, 1)})
@@ -331,6 +334,7 @@ func test_suspicion_marks() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	var h := await hud(v(1))
 	var glow := func(u: Unit) -> Color: return Color(u.glow.modulate, 1.0)
@@ -364,6 +368,46 @@ func test_suspicion_marks() -> void:
 	h.free()
 
 
+# The card's one read signal (Read.eyes()): the eye pips lit follow `net`; a "?" after them once doubted (never for a lie that works). The
+# character sheet puts a Recon and a Trickery rank beside wisdom and charisma, their tips the user's one-liners for those stats.
+func test_eye_pips() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(4, 2)})
+	var h := await hud(v(1))
+	var seen := func() -> Array:  # [lit pips on the card, whether a "?" shows]
+		h._refresh()
+		h.card.set_info(h._info(v(3)))
+		var eyes := h.card.find_child("Eyes", true, false)
+		return [eyes.get_children().filter(func(c: Node) -> bool: return c is TextureRect and c.modulate == Color.WHITE).size(), eyes.find_child("Doubt", true, false) != null]
+	var lit := {}
+	for n in [-2, -1, 0, 1, 2, 3, 4]:
+		v(1).timed.clear()
+		v(1).afflict(effect("recon", n), 9)
+		var got: Array = seen.call()
+		lit[got[0]] = true
+		ok(got[0] == clampi(h.view(v(3)).net + 1, 0, Read.EYES) and not got[1], "recon %d: the pips follow net %d (%d lit)" % [n, h.view(v(3)).net, got[0]])
+	ok(lit.size() >= 3, "and they move with it: %s" % [lit.keys()])
+	v(1).timed.clear()
+	v(3).afflict(effect("persona", 3), 99)
+	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
+	v(3).stance = "Friendly"
+	ok(h.view(v(3)).deceived and not seen.call()[1], "a lie that works shows no ?")
+	v(1).suspicion[v(3)] = 1
+	ok(seen.call()[1], "suspected, a ? follows the pips")
+	h.free()
+	v(1).wisdom = 16
+	v(1).charisma = 10
+	v(1).afflict(effect("trickery", 2), 99)
+	var sheet := CharacterSheet.new()
+	sheet.open(v(1), false)
+	for row: Array in [["ReconRank", &"wisdom", "Recon rank", Perception.recon_rank(v(1))], ["TrickeryRank", &"charisma", "Trickery rank", Perception.trick_rank(v(1))]]:
+		var node := sheet.find_child(row[0], true, false)
+		var text: String = node.get_child(-1).text if node else ""
+		ok(node != null and node.tooltip_text == StatScale.MEANING[row[1]] and text.ends_with("%s %s" % [row[2], Skill.num(row[3])]), "%s on the sheet, its tip the stat's one-liner: %s" % [row[2], text])
+	ok(Perception.recon_rank(v(1)) >= 3 and Perception.trick_rank(v(1)) >= 2, "from wisdom 16, and trickery 2 at cha 10")
+	sheet.free()
+
+
 # The player sees through the unit it commands (HUD.eyes()): one of its side, selected, on its turn.
 # The same trick reads by that unit's suspicion - its look, card and marks - and by the leader's with
 # nothing commanded. Switching eyes pops nothing; a change within one viewer's eyes does.
@@ -371,6 +415,7 @@ func test_sight_by_unit() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 4), v(3): Vector2i(4, 3), v(4): Vector2i(9, 7)})
 	v(3).afflict(effect("persona", 3), 99)
 	v(3).afflict(effect("trickery", 3), 99)
+	v(3).charisma = 14  # (Trickery rank 5: past v(1)'s recon rank 1 and the margin)
 	v(3).stance = "Friendly"
 	v(2).suspicion[v(3)] = 9
 	var h := await hud(v(1))
@@ -531,6 +576,7 @@ func test_command_colour() -> void:
 # when a walk it can count on gets there (a click walks, then uses it), somewhat when only a walk
 # across unsure ground does, barely when out of reach this turn. The rest keep their plain glow.
 func test_skill_glow() -> void:
+	average_eyes()
 	var icor := unit("Icor")
 	var aid: Skill = load("res://Skills/first_aid.tres")
 	v(1).learned.append(slot(aid)); v(1).sync_bar()
@@ -637,6 +683,7 @@ func test_right_click_disarms() -> void:
 # leader's sure walk toward it brings it into reach, somewhat when only an unsure one does, barely
 # when none does. One that can't take another order is grey and glows barely. Others glow plainly.
 func test_command_glow() -> void:
+	average_eyes()
 	var al := unit("Alabaster")
 	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(2, 3), al: Vector2i(6, 3), v(3): Vector2i(9, 7)})
 	v(1).charisma = 14  # orders reach 2 tiles
@@ -716,12 +763,15 @@ func test_command_slots() -> void:
 	var h := await hud(v(1))
 	h.select(al)
 	h.use_slot(0)
-	ok(not h.aiming() and h._note.begins_with("Allies only take move orders"), "cha 8: an ally can't be told to use a skill")
+	ok(not h.aiming() and h._note.contains("only the basic commands"), "cha 8 (complexity -1): an ally can't be told to use a skill")
 	h.click(Vector2i(3, 2))
 	ok(h.selected == v(3) and v(3).hp == 10, "nor to attack: clicking the foe just selects it")
 	h.select(al)
 	h.click(Vector2i(2, 3))
-	ok(al.cell == Vector2i(2, 3), "but it moves")
+	ok(al.cell == Vector2i(2, 2), "nor where to go: only the basic commands (Command.fine())")
+	h.use_slot(al.hotbar.size() + 1)
+	h.click(Vector2i(2, 3))
+	ok(al.directive.get("strategy") == Strategy.find(&"hold") and al.directive.get("cell") == Vector2i(2, 3), "Hold, past its bar, then a tile: held there")
 	v(1).charisma = 12
 	h.command.new_turn()  # its one order spent (cha 8): a fresh turn's
 	h.select(al)
@@ -739,6 +789,7 @@ func test_command_slots() -> void:
 
 
 func test_ground() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(2, 4), v(3): Vector2i(8, 1)})
 	v(3).afflict(effect("concealment", 3), 9)
 	var h := await hud(v(1))
@@ -779,7 +830,6 @@ func test_corner_panels() -> void:
 	var h := await hud(v(1))
 	var lines := func() -> Array: return h.get_node("%ObjectiveLines").get_children().map(func(l): return l.text)
 	var left: Control = h.get_node("Root/Left")
-	var right: Control = h.get_node("Root/Right")
 	ok(h.objective.visible and lines.call() == ["Foes left: 1"], "without fog the panel counts the foes left (%s)" % [lines.call()])
 	b.sight = true
 	v(1).wisdom = 1
@@ -805,7 +855,7 @@ func test_corner_panels() -> void:
 	var corner := h.pane.position
 	h._mouse = Vector2(380, 20)
 	h._process(0.0)
-	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= right.get_global_rect().position.x and h.pane.position.x > h.objective.position.x + h.objective.size.x
+	ok(h.pane.position == corner and h.pane.get_global_rect().end.x <= h.pane.get_viewport_rect().size.x - 3.0 and h.pane.position.x > h.objective.position.x + h.objective.size.x
 			and h.pane.position.y == h.objective.position.y, "the tile pane stays in the top right whichever way the pointer lies")
 	h.hover_cell(Vector2i(2, 2))
 	h.hover_cell(HUD.NOWHERE)
@@ -839,6 +889,7 @@ func test_corner_panels() -> void:
 
 
 func test_tile_effects() -> void:
+	average_eyes()
 	var shrine: Terrain = load("res://Terrain/shrine.tres")
 	stage(lancin, {v(1): Vector2i(4, 2), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
@@ -996,15 +1047,15 @@ func test_skills_screen() -> void:
 	edge.button_pressed = false
 	ok(not BattleCamera.edge_pan and Prefs.get_pref("edge_pan", true) == false, "switched off, it's saved")
 	edge.button_pressed = true
-	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.hint.visible, "the Guide is not in Settings; no instructions sit on screen")
+	ok(not h.settings.get_node("%Tabs").has_node("Guide") and not h.has_node("Root/Left/Column/Hint"), "the Guide is not in Settings; no instructions sit on screen")
 	h.get_node("%HelpIcon").pressed.emit()
 	ok(h.help.visible and not h.settings.visible and h.guide_page == &"index", "the ? opens Help (closing Settings), at its contents")
 	ok("Unrestricted Targeting) and click a tile" in Guide.text(&"play") and h.get_node("%GuidePages").get_child_count() == Guide.ids().size(), "a menu button for every page")
 	h.get_node("%HelpIcon").pressed.emit()
 	h.get_node("%SkillsIcon").pressed.emit()
-	(h.get_node("%SkillsGuide") as GuideLink).pressed.emit()
+	h.get_tree().call_group(&"guide", &"open_guide", &"skills")
 	ok(h.help.visible and not h.skills.visible and h.guide_page == &"skills" and "1 + r²" in h.get_node("%Guide").text,
-			"the skills screen's i: the Help's Skills page")
+			"a panel's link to its page (GuideLink): the Help's Skills page")
 	h.open_guide(&"checks", &"save")
 	ok(h.guide_page == &"checks" and "Save" in h.get_node("%Guide").get_parsed_text() and "d20" in h.get_node("%Guide").get_parsed_text(),
 			"a term's page: Checks, where the d20s are")
@@ -1231,6 +1282,7 @@ func test_forecast_bar_and_sight() -> void:
 
 
 func test_hidden_defense() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(3).afflict(effect("concealment", 1), 9)
 	var h := await hud(v(1))
@@ -1419,20 +1471,20 @@ func test_default_selection_and_reset_key() -> void:
 	ok(h.selected == v(1), "Esc from another unit goes back to the leader")
 	h.cancel()
 	ok(h.selected == null, "Esc again unselects")
+	var left := h.get_node("Root/Left") as Control
+	var rest := h.left_rect()
 	for i in 60:
 		h._fade_left(0.1)
-	var left := h.get_node("Root/Left") as Control
-	ok(left.modulate.a < 0.01 and left.visible and left.position.x + left.size.x <= 0.0, "with nothing selected the left bar fades out and slides off the left edge")
-	ok(h.left_rect().position.x == HUD.LEFT_REST, "though it rests where it was: the camera and the windows by it go by that (the map does not shift)")
-	ok(left.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED, "and unseen it takes no clicks")
+	var half: Array[Control] = h.unit_half()
+	ok(half.has(h.get_node("%Hotbar")) and not half.has(h.end_button) and half.all(func(c: Control) -> bool: return c.modulate.a < 0.01 and c.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED),
+			"with nothing selected the bar's unit half fades out and takes no clicks")
+	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays, End turn and the turn order with it (w77: the one bar)")
 	h.select(null)
 	h._fade_left(0.1)
-	ok(h.selected == v(1) and (h.get_node("Root/Left") as Control).visible, "select(null) is the leader; the bar is back")
-	var mid := left.position.x
-	ok(mid < HUD.LEFT_REST and mid + left.size.x > 0.0 and left.modulate.a > 0.0 and left.modulate.a < 1.0, "and mid-slide it is part way in, part way faded")
+	ok(h.selected == v(1) and half[0].modulate.a > 0.0 and half[0].modulate.a < 1.0, "select(null) is the leader; the half fades back in")
 	for i in 40:
 		h._fade_left(0.1)
-	ok(is_equal_approx(left.position.x, HUD.LEFT_REST) and is_equal_approx(left.modulate.a, 1.0), "then settles in place, opaque")
+	ok(is_equal_approx(half[0].modulate.a, 1.0) and half[0].mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED, "then settles opaque")
 	var asked := []
 	h.view_reset_asked.connect(func() -> void: asked.append(1))
 	h.reset_key(true)
@@ -1472,6 +1524,7 @@ func test_self_evaluation_ui() -> void:
 	var clever: Skill = load("res://Skills/clever_disguise.tres")
 	v(1).learned.append(slot(clever)); v(1).sync_bar()
 	v(1).hotbar[1] = clever
+	v(1).intelligence = 16  # its own numbers: Perception.details()
 	stage(lancin, {v(1): Vector2i(1, 1), v(3): Vector2i(8, 6)})
 	var h := await hud(v(1))
 	h.select(v(1))
@@ -1956,15 +2009,15 @@ func test_siphon_reserves() -> void:
 	h.free()
 
 
-# w58: once the battle is over the right panel keeps no End turn or Auto battle (nothing to end or hand over), and the initiative panel's foot says how to skip.
+# w58: once the battle is over the HUD keeps no End turn or Auto (nothing to end or hand over), and the initiative panel's foot says how to skip.
 func test_over_hides_orders() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	var h := await hud(v(1))
 	h._refresh()
-	ok(h.end_button.visible and h.auto_party_button.visible, "in the fight they show")
+	ok(h.end_button.visible and h.auto_button.visible, "in the fight they show")
 	h.battle.phase = Battle.Phase.OVER
 	h._refresh()
-	ok(not h.end_button.visible and not h.auto_party_button.visible and not h.auto_button.visible, "over, they go")
+	ok(not h.end_button.visible and not h.auto_button.visible, "over, they go")
 	h.free()
 
 
@@ -1991,7 +2044,7 @@ func test_end_screen() -> void:
 	h.free()
 
 
-# w57: the unit tip stands beside its tile and never over the left card or the right panel, wherever the pointer was last; it keeps no HP line.
+# w57: the unit tip stands beside its tile and never over the left bar, wherever the pointer was last; it keeps no HP line.
 func test_tip_place() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	var h := await hud(v(1))
@@ -2004,7 +2057,7 @@ func test_tip_place() -> void:
 	ok(h.tip.visible and "HP" not in h.tip_label.text, "the tip names the unit and leaves its HP to the bar (%s)" % h.tip_label.text)
 	var card: Rect2 = h.left_rect()
 	var tip := Rect2(h.tip.position, h.tip.size)
-	ok(not tip.intersects(card) and not tip.intersects((h.get_node("Root/Right") as Control).get_global_rect()), "it clears the card (%s) and the right panel: %s" % [card, tip])
+	ok(not tip.intersects(card), "it clears the bar (%s): %s" % [card, tip])
 	ok(tip.position.x >= h._tile_rect(Vector2i(5, 3)).end.x, "and stands by its tile (%s)" % [tip])
 	var under := HUD.tip_place(Rect2(Vector2(10, 100), Vector2(16, 16)), Vector2(40, 20), h._free_rect())
 	ok(not Rect2(under, Vector2(40, 20)).intersects(card), "a tile under the card puts its tip at the card's edge (%s)" % [under])

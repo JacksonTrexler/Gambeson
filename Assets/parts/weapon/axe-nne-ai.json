@@ -1,0 +1,17 @@
+{
+ "title": "axe ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ],
+  "leather": [
+   "#1f1808"
+  ]
+ },
+ "class": "axe"
+}

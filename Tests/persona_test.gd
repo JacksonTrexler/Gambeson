@@ -66,10 +66,10 @@ func test_insight() -> void:
 	ok(v(2).dissonance() == 5, "plus any set on it")
 	ok(b.read(v(3), s).deceived and b.read(v(3), s).insight.ends_with(" is as they appear; they make no attempt to appear otherwise."),
 			"its own side, fooled by its trickery, reads it as it appears")
-	v(1).wisdom = 10
-	ok(not v(1).insightful() and b.read(v(1), s).insight == "", "wis mod 0: not insightful")
-	v(1).afflict(effect("insight", 1), 9)
-	ok(v(1).insightful() and b.read(v(1), s).insight != "", "a bonus to reading others makes it insightful")
+	v(1).wisdom = 2  # (wis mod -4 and recon 4: recon rank 0)
+	ok(not v(1).insightful() and b.read(v(1), s).insight == "", "recon rank 0: not insightful")
+	v(1).afflict(effect("recon", 1), 9)
+	ok(v(1).insightful() and b.read(v(1), s).insight != "", "recon (Read the Room) makes it insightful")
 	var honest := b.read(v(1), v(3))
 	ok(honest.insight == "Villager3 is as they appear; they make no attempt to appear otherwise." or honest.net < 0, "an honest villager is as it appears")
 
@@ -126,8 +126,8 @@ func test_embellish() -> void:
 			"to those it fools, they seem 20% higher (cha 22, str 14)")
 	ok(not b.read(v(1), v(3)).deceived and b.read(v(1), v(3)).stats.is_empty() or b.read(v(1), v(3)).stats[&"wisdom"] == 12.0,
 			"no trickery: an embellished villager doesn't fool its enemies")
-	v(4).wisdom = 10
-	v(3).charisma = 10  # cha 8 would make it hard for v(4) to read
+	v(4).wisdom = 8  # (mod -1, and recon 1 below: recon rank 0)
+	v(3).charisma = 14  # cha 8 would make it hard for v(4) to read; 14: Trickery rank 2, the margin over v(4)'s rank 0
 	v(4).afflict(effect("recon", 1), 9)
 	var friend := b.read(v(4), v(3))
 	var puffed := Perception.embellish(v(3))

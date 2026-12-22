@@ -31,7 +31,8 @@ static var on := true  # off: nothing wears anyone out (staged tests: Test.calm(
 var uses: Dictionary[Skill, float] = {}  # its uses of each skill it hasn't got over yet
 var ease := func() -> float: return 1.0  # what the pressure is divided by: 1 + its holder's Stamina rank (Unit sets it: the Effect stat stamina)
 var penalty := func(_s: Skill) -> float: return 1.0  # what its wear on a skill is multiplied by: Burnout's (Unit sets it: Burnout.penalty())
-var weight := func(_s: Skill) -> float: return 1.0  # what one use of a skill counts as: 1, or its holder's exhaust stat (Surge: x its rank; Unit sets it)
+var weight := func(_s: Skill) -> float: return 1.0
+var rank := func(_s: Skill) -> int: return 1  # its holder's rank in a skill (Unit sets it): what a Routine skill's use is divided by (routine())  # what one use of a skill counts as: 1, or its holder's exhaust stat (Surge: x its rank; Unit sets it)
 var begun: Dictionary[Skill, float] = {}  # what each skill's last use multiplied its costs by (a channel's strike pays the same)
 
 
@@ -79,12 +80,17 @@ static func raise(cost: float, rate: float) -> int:
 	return ceili(cost - 0.0001) + roundi(cost * (rate - 1.0))
 
 
+# What a use of s is divided by: 1 + its rank for a Routine skill (the user, 2026-12-21: "Rank reduces exhaustion scaling"), else 1.
+static func routine(s: Skill, rank: int) -> float:
+	return 1.0 + maxf(float(rank), 0.0) if s != null and s.tagged(&"routine") else 1.0
+
+
 # One use of s, as it's paid for: what it added to the count (1, or EXHAUSTING for a skill tagged exhausting; 0 with exhaustion off).
 func used(s: Skill) -> float:
 	if not on:
 		return 0.0
 	begun[s] = rate(s)
-	var n := (EXHAUSTING if &"exhausting" in s.tags else 1.0) * maxf(weight.call(s), 1.0)
+	var n := (EXHAUSTING if &"exhausting" in s.tags else 1.0) * maxf(weight.call(s), 1.0) / routine(s, rank.call(s))
 	uses[s] = uses.get(s, 0.0) + n
 	return n
 
