@@ -2864,14 +2864,14 @@ func mend_illusory(n: int) -> int:
 # left: up (against me) unless I'm luckier. Returns the damage taken.
 func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> int:
 	var mine := tags + ([&"ally"] as Array[StringName]) if by and by.faction == faction else tags  # friendly fire is tagged ally: mitigate [ally] (Conspire)
+	if by and by != self and guarding(by.cell):
+		mine = mine + ([&"guard"] as Array[StringName])  # into its raised shield: mitigate [guard] (Shields Up!)
 	if by and by != self and Faction.friends(by.faction, faction) and stat(&"heal_from", tags) > 0.0:
 		var over := stat(&"mitigate", mine) - 1.0  # heal_from: a friend's blow it resists past 100% feeds it (Flamecharmed: fire)
 		if over > 0.0:
 			heal(roundi(raw * over))
 	var net := luck - (by.luck if by else 0)
 	var cut := mitigation(mine)
-	if by and by != self and guarding(by.cell):
-		cut = minf(cut + stat(&"guard"), 1.0)  # Shields Up!
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)
 	if by and by != self:
 		last_hit_by = by
@@ -2924,9 +2924,10 @@ func side_of(c: Vector2i) -> StringName:
 	return &"rear" if a >= 3.0 * PI / 4.0 - 0.0001 else &"flank"
 
 
-# Shields Up! is on it and c's centre lies in its front cone - not while Jammed.
+# Shields Up! is on it (its shield up, and a timed mitigate [guard] still on it) and c's centre lies in its front cone - not while
+# Jammed. A blow from there is tagged guard for its mitigation (hit()).
 func guarding(c: Vector2i) -> bool:
-	return guard and reacts() and stat(&"guard") > 0.0 and c != cell and side_of(c) == &"front"
+	return guard and reacts() and c != cell and side_of(c) == &"front" and timed.keys().any(func(e: Effect): return e.stat == "mitigate" and &"guard" in e.tags)
 
 
 # Fraction of a hit with these tags that's blocked (additive, capped at 100%).

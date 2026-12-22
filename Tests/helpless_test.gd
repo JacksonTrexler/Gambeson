@@ -35,7 +35,7 @@ func test_reactions() -> void:
 	stage(lancin, {v(1): Vector2i(3, 3), v(3): Vector2i(5, 3)})
 	v(3).guard = true
 	v(3).facing = Vector2(-1, 0)
-	v(3).afflict(effect("guard", 0.5), 9)
+	v(3).afflict(effect("mitigate", 0.5, [&"guard"] as Array[StringName]), 9)
 	v(3).afflict(effect("obstruct", 3.0), 9)
 	ok(v(3).reacts() and v(3).guarding(Vector2i(4, 3)) and b.obstruction(v(1), Vector2i(5, 4)) > 0.0, "on its feet it guards and obstructs")
 	ok(b.evade(v(3), 1) < 1.0, "and dodges an easy blow (DC 1)")

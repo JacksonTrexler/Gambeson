@@ -29,6 +29,15 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    ops (exact). Effect stats 156 -> 156 (one-skill stat out, generic in). Digests unchanged, mean 30.9 ms. Snapshot: Flamecharmed's
    line "Healed by allies: an ally's {x:fire} blow heals it by the share it resists past 100%" (was "allies' fire heals it, from
    rank V"), gist "...heals from allies' blows". Test: sol_test.test_flamecharmed; mutation: no heal -> fails.
+4. Shields Up: Effect stat `guard` -> `mitigate` tagged [guard] (new tag `guard`, "Guard ??", kind check). Unit.hit() tags a blow
+   `guard` for its mitigation when guarding(by.cell) (as `ally` for friendly fire), in place of the separate add; guarding() asks
+   for a timed mitigate [guard] instead of stat(guard) > 0. Exact: min(m + g, 1) == min(min(m, 1) + g, 1) for g >= 0, except under
+   a mitigate scale (now cuts the guard too, as Conspire's). AI._guard reads mitigate [guard]; Gist/WordsTuning guard entries gone.
+   Effect stats 156 -> 155. Digests unchanged, mean 30.3 ms. Snapshot: Shields Up lines "Damage taken: -20% (guard) for 1 turn"
+   (were "Shields Up: blocks 20% of damage from sources in the 90 degree cone it faces"), gist "somewhat improving {x:guard} damage
+   resistance" (was "greatly improving shielding": mitigate's baseline 0.2), lines now before the behaviour's. Tests: fighter
+   (stat(&"guard") -> stat(&"mitigate", [guard])), helpless (effect mitigate [guard]); mutation: no guard tag -> fighter
+   test_shields_up fails.
 
 ## Calls
 - [T1] `chain` as a behaviour hook (`chains()`), not a tag: the brief's form, and the field's text/pricing move with it. A later
@@ -44,3 +53,7 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   unit given heal_from + resistance past 100% joins in (an item, Conspire past rank III). A mitigate scale cuts it (one rule).
 - [T0] `heal_from` (code name, the review's word), title "Healed by allies", WordsTuning phrase "healing from allies' blows".
 - [T2][taste] Flamecharmed's line says the rule ("the share it resists past 100%") instead of "from rank V".
+- [T1] Shields Up's cut as mitigate [guard], the blow tagged guard only while its shield is raised (guard flag, reacts, front
+  cone, its timed effect on): any later "+N% guard" item or status is plain data and stacks with it.
+- [T2][taste] tag `guard` shown "Guard ??" (AI-made shown name; the id reuses the old stat's word). Shields Up gist degree
+  "somewhat" (mitigate's baseline).

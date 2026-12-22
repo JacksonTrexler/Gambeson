@@ -262,6 +262,7 @@ const TERMS := {
 	&"glare": ["Glare", &"check", "A gaze delivered with no attack roll: armor does not stop it landing. A target that noticed the cast may try a very hard dex dodge; then it makes a very hard save, usually wis; failing, a hard con check, blurry and wide, sets how much builds up, which armor Dampens; a clean pass is rare."],
 	&"dampens": ["Dampens", &"check", "Armor against the con check of a glare's impact: armor above its difficulty lowers it by a blurred share of the gap. Even sturdy armor usually falls a little short."],
 	&"dread": ["Dread", &"condition", "Stacks of a conviction of death: each makes the unit believe its harm is worse. Past its wis mod by enough it is convinced it will die, a skull with no harm in sight, and must pass a wis check to walk. A stack fades each turn."],
+	&"guard": ["Guard ??", &"check", "A blow from the front cone of a unit holding its shield up (Shields Up!). Effects tagged guard count on it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

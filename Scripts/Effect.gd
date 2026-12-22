@@ -292,7 +292,7 @@ extends Resource
 		"defense", "slots", "meander", "evaluates", "embellish", "brood", "conspire", "ire",
 		"bleed", "grappled", "eyes_forward", "keen_eyes", "scrambled", "damage", "unmask_gain", "uncover_gain", "coordinate", "max_hp", "powered", "pulse",
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
-		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
+		"check", "base_ap", "obstruct", "impassioned", "regen_hp", "mist",
 		"asphyxia", "cinders", "brace", "move_ap", "skill_ap",
 		"hardy", "shackled", "affinity", "abandon", "self_known",
 		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret", "heal_from") var stat := "luck"
@@ -335,7 +335,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"move_ap": "Dex AP", "skill_ap": "Skill AP", "sap": "Starsap",
 		"sickness": "Resurrection Sickness", "hardy": "Hardy", "shackled": "Shackled", "affinity": "Affinity", "abandon": "Reckless", "self_known": "Self-knowledge",
 		"discipline": "Discipline", "natural_talent": "Natural Talent",
-		"check": "Checks", "base_ap": "AP", "guard": "Shields Up", "obstruct": "Obstruct", "placate": "Placate",
+		"check": "Checks", "base_ap": "AP", "obstruct": "Obstruct", "placate": "Placate",
 		"impassioned": "Impassioned", "regen_hp": "Heal", "mist": "Mist",
 		"strategy": "Allies commanded a turn", "tactics": "Orders per ally a turn", "command_mod": "Cha mod when commanding",
 		"mindless": "Mindless Fury actions", "drone": "Drone", "hale": "Hale ??", "defer": "Borrowed Time",
@@ -505,8 +505,6 @@ func value(rank := 1) -> String:
 		text = "%s to %s%schecks" % [_signed(x), (String(kind) + " ") if kind else "", (" or ".join(checks.map(func(c): return String(c).left(3))) + " ") if not checks.is_empty() else ""]
 	elif stat == "base_ap":
 		text = "%s each turn" % _signed(x)
-	elif stat == "guard":
-		return "blocks %d%% of damage from sources in the 90 degree cone it faces" % roundi(x * 100.0)
 	elif stat == "placate":
 		return "foes it fools pay %s more movement to enter a tile within %s tiles of it (rank - 1)" % [Skill.num(IllusionTuning.current().lure_cost), Skill.num(maxf(x - IllusionTuning.current().lure_reach_offset, 0.0))]
 	elif stat == "obstruct":

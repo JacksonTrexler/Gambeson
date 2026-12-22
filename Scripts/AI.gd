@@ -3671,7 +3671,7 @@ static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 			continue
 		var cut := 0.0
 		for e: Effect in s.effects:
-			cut += e.amount * (u.rank(s) if e.per_rank else 1) if e.stat == "guard" else 0.0
+			cut += e.amount * (u.rank(s) if e.per_rank else 1) if e.stat == "mitigate" and &"guard" in e.tags else 0.0
 		var fund: Variant = u.funding(s)
 		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) and b.cast_at(u, s, aim):
 			log.append("%s raises %s, facing %s" % [u.name, s.name, aim])

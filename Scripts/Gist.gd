@@ -163,7 +163,7 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 	for e: Effect in on:
 		var harms := e.helps() < 0
 		p.key(&"debuff" if harms and s.hostile and not s.self_only else &"buff")
-		if e.stat in [&"defense", &"mitigate", &"guard", &"brace"] and not harms:
+		if e.stat in [&"defense", &"mitigate", &"brace"] and not harms:
 			p.key(&"shield")
 		if e.stat == &"fear":
 			p.key(&"fear")
