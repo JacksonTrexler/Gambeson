@@ -47,7 +47,7 @@ static func read(b: Battle, u: Unit, reads: Dictionary[Unit, Read]) -> Dictionar
 static func casting(t: Unit, r: Read) -> float:
 	if t.channel != null and t.channel.skill != null and t.channel.skill.channel:
 		return 1.0
-	return DroneTuning.current().caster_weight if r.skills.any(func(s: Skill) -> bool: return &"magical" in s.tags or s.channel) else 0.0
+	return DroneTuning.current().caster_weight if r.skills.any(func(s: Skill) -> bool: return &"magical" in t.skill_tags(s) or s.channel) else 0.0
 
 
 # Whether t, as read, strikes from close: none of the skills it is read to have reach past DroneTuning.melee_reach (none read: it is taken for one).

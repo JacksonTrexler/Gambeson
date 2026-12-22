@@ -3422,7 +3422,7 @@ func _understood(caster: Unit, skill: Skill, t: Unit) -> bool:
 # them. One that perceives (Perception.perceives()) still tells t was hurt (the HP floater, as ever)
 # and roughly how: an emote over t (Perception.emote(): sick, cursed, upset).
 func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
-	if &"subtle" in skill.tags:
+	if &"subtle" in caster.skill_tags(skill):
 		return  # it tells itself, as a mood (_on_strained())
 	var text := "%s does something%s" % [_tag(caster), (" to " + _tag(t)) if t != caster else ""]
 	if not hit:

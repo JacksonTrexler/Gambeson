@@ -26,6 +26,10 @@ class Cast:
 	var mods: Modifiers  # its caster's modifiers on it (Unit.mods()): read scaled values through them
 	var tags: Array[StringName] = []  # its hit's tags (Battle.hit_tags()): modifier tags among them (Unit.skill_tags()), ambush when it ambushes (Battle.ambushes())
 
+	# Its skill's tags as its caster uses it (Unit.skill_tags(): modifiers, tweaks); the skill's own with no caster (a description).
+	func stags() -> Array[StringName]:
+		return caster.skill_tags(skill) if caster else skill.tags
+
 	# Its rank for what rank adds to what it does (rank_impact) or to its reach (rank_range), through
 	# its caster's modifiers: a whole number, at least 1 (Kick's push).
 	func impact_rank() -> int:

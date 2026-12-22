@@ -779,7 +779,7 @@ func rank(s: Skill) -> int:
 	var r: int = kept.get(s, NO_RANK - 1)
 	if r == NO_RANK - 1:
 		r = base_rank(s) - unranked().get(s, 0)
-		r = NO_RANK if r <= 0 else r + roundi(skill_stat(&"rank", s)) + Tags.quality_rank(s.tags)
+		r = NO_RANK if r <= 0 else r + roundi(skill_stat(&"rank", s)) + Tags.quality_rank(skill_tags(s))
 		kept[s] = r
 	end_read()
 	if r == NO_RANK:
@@ -911,7 +911,7 @@ func unshape() -> void:
 
 # Whether it can use s as it is now: shaped, only Strike, beast skills (tagged beast) and Beastshape (to turn back).
 func shaped_allows(s: Skill) -> bool:
-	return not form or s.chains() or &"beast" in s.tags or s.behaviour(&"beastshape") != null
+	return not form or s.chains() or &"beast" in skill_tags(s) or s.behaviour(&"beastshape") != null
 
 
 static func _haste() -> Effect:
@@ -1059,9 +1059,15 @@ func _tweak_hits(pair: Array, s: Skill, q: Array) -> bool:
 # they come from changes (_tweak_key()): skill_tags() is asked in every planner's loop.
 var _tweaks: Array = []
 var _tweaks_key: Array = [null]
+var _tweaks_at: Variant  # where it stood then (a planner's step elsewhere stands on other ground)
+var _tweaks_epoch := -1  # the stretch (begin_read()) they were last checked in: within it nothing they come from changes
 
 
 func tweaks() -> Array:
+	if reading > 0 and _tweaks_epoch == _epoch and _tweaks_at == cell and not _filling:
+		return _tweaks
+	_tweaks_epoch = _epoch if reading > 0 else -1
+	_tweaks_at = cell
 	var k := _tweak_key()
 	if k != _tweaks_key:
 		_tweaks_key = k
@@ -3161,14 +3167,15 @@ func scrambles(t: Unit) -> bool:
 # What it adds to s's attack roll: its mod in the skill's stat (Skill.stat()), or in a stat its
 # weapon lets it use instead.
 func attack_mod(s: Skill) -> int:
-	return mod(attack_stat(s), s.tags)
+	return mod(attack_stat(s), skill_tags(s))
 
 
 # The stat s's attack roll reads: its own, or a weapon's (wielded()), or the best of those and any an
 # attack_stat effect offers (checks: the stats; skills / tags: which attacks; Striking Features: cha,
 # Striking Intellect: int, on Strikes) - whichever mod is highest.
 func attack_stat(s: Skill) -> StringName:
-	var best := wielded(s.stat(), s.tags)
+	var tags := skill_tags(s)
+	var best := wielded(s.stat(), tags)
 	var t: Array[StringName] = []
 	for pair in _stat_fx(&"attack_stat", null) if reading > 0 else _effects(null):
 		var e: Effect = pair[0]
@@ -3176,11 +3183,11 @@ func attack_stat(s: Skill) -> StringName:
 			continue
 		if not e.tags.is_empty():
 			if t.is_empty():
-				t = Tags.expand(s.tags)
+				t = Tags.expand(tags)
 			if not e.tags.any(func(x): return x in t):
 				continue
 		for x in e.checks:
-			if mod(x, s.tags) > mod(best, s.tags):
+			if mod(x, tags) > mod(best, tags):
 				best = x
 	return best
 
@@ -3489,9 +3496,9 @@ func has_tag(t: StringName) -> bool:
 	for it: Item in [wielding(), armor, trinket]:
 		if it and t in it.tags:
 			return true
-	var modded := emblems()
+	var modded := emblems() or (SkillTweak.seen and not tweaks().is_empty())  # (something that adds tags to its skills)
 	for x: Slot in slots:
-		if x.rank > 0 and (t in x.skill.tags or (modded and t in mods(x.skill).tags)) and (not x.skill.passive or (x.on and equipped(x.skill))):
+		if x.rank > 0 and (t in x.skill.tags or (modded and t in skill_tags(x.skill))) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			return true  # (the tag asked before the bar: equipped() costs more than most slots are worth)
 	if t in Temperament.NAMES and Temperament.has(self, t):
 		return true  # a computed temperament (Temperament): its scores make it, nothing sets it
@@ -3843,7 +3850,7 @@ func bond_points() -> float:
 		if &"bond" in it.tags:
 			n += it.ranked()
 	for x: Slot in slots:
-		if x.rank > 0 and &"bond" in x.skill.tags and (not x.skill.passive or (x.on and equipped(x.skill))):
+		if x.rank > 0 and &"bond" in skill_tags(x.skill) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			n += x.rank
 	return n + minf(float(get_meta(&"bond_earned", 0.0)), stat(&"respect"))  # what Mutual Respect earned (Partners), held while it is known
 
@@ -3892,7 +3899,7 @@ func prime(tags: Array[StringName], gains: int) -> void:
 
 # Whether primed status e fits skill s: it names none of s's tags (its own, expanded) or one of them does.
 func _primes(e: Effect, s: Skill) -> bool:
-	return e.stat == &"primed" and (e.tags.is_empty() or e.tags.any(func(x): return x in Tags.expand(s.tags)))
+	return e.stat == &"primed" and (e.tags.is_empty() or e.tags.any(func(x): return x in Tags.expand(skill_tags(s))))
 
 
 # The ranks its primed statuses add to its use of s.
@@ -4895,12 +4902,12 @@ func rest_eligible() -> bool:
 
 # Whether skill s (a `rest` one) is tapped: it has done something this turn that rules resting out. A skill without the tag never is.
 func rest_tapped(s: Skill) -> bool:
-	return &"rest" in s.tags and not rest_eligible()
+	return &"rest" in skill_tags(s) and not rest_eligible()
 
 
 # Whether it is committed to resting (a rest skill used) and s, a skill that isn't a rest one, would break it.
 func rest_blocks(s: Skill) -> bool:
-	return (resting or panicked()) and &"rest" not in s.tags
+	return (resting or panicked()) and &"rest" not in skill_tags(s)
 
 
 # Whether it is having a panic attack (the `panicked` status Anxiety.judge() puts on it): rest-locked like a committed rest, for turns on end.
@@ -6268,7 +6275,7 @@ func information(lead: StringName = &"") -> float:
 func familiar_with(t: Unit) -> bool:
 	var q := Tags.expand(t.tags)
 	for x in on_passives:
-		if &"aficionado" in x.skill.tags and x.skill.effects.any(func(e: Effect): return e.tags.any(func(g: StringName): return g in q)):
+		if &"aficionado" in skill_tags(x.skill) and x.skill.effects.any(func(e: Effect): return e.tags.any(func(g: StringName): return g in q)):
 			return true
 	return false
 

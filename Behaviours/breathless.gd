@@ -6,7 +6,7 @@ extends Behaviour
 
 
 func passive_moments(p: CastPlan, _rank: int) -> Array[StringName]:
-	return [&"closing"] if p.foe and &"curse" in p.skill.tags else []
+	return [&"closing"] if p.foe and &"curse" in p.stags else []
 
 
 func passive_act(p: CastPlan, _moment: StringName, rank: int) -> void:
