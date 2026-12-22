@@ -31,6 +31,15 @@ func apply(c: Cast) -> void:
 		b._choke(c.caster, t)
 
 
+# For the AI (AI._debuff()): the HP it locks out of a foe's healing (the share of its max it cuts, doubled, up to 1) a turn it lasts.
+func foresee(c: Cast) -> Dictionary:
+	var t := c.target
+	if t == null or c.foe == false or t.max_hp <= 0:
+		return {}
+	var cut := 1.0 - float(maxi(t.hp - maxi(ceili(0.01 * t.max_hp), 1), 1)) / t.max_hp
+	return {harms = minf(2.0 * cut, 1.0) * maxi(ceili(c.impact_rank() * 4.0 * (1.0 - cut)), 1)}
+
+
 func impact() -> StringName:
 	return &"impactful"
 

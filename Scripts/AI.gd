@@ -319,7 +319,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		elif not target:
 			await Pace.breathe()
 			var looked := _search(b, u, log)  # it looks where the clues point, then heads for where its side last saw a foe
-			if not looked and _scry(b, u, log):
+			if not looked:
+				_scry(b, u, log)  # (and walks on: what it senses its side's last_seen now holds)
+			if looked:
 				pass
 			elif not rooted and u.tempered(&"loyal") and _leader(u):
 				_keep_up(b, u, log)  # no foe in sight: at its leader's side
@@ -329,6 +331,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	await Pace.breathe()
 	while _strike(b, u, reads, log):
 		await Pace.breathe()
+	_guard(b, u, reads, log)  # what AP is left, behind a shield toward what it fears
 	if temper == &"aggressive":  # what it has left, it spends on its side
 		_heal(b, u, reads, log)
 		_support(b, u, reads, log)
@@ -363,6 +366,8 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		for bh: Behaviour in s.behaviours:
 			var more := bh.foresee(c)
 			value += float(more.get("worth", 0.0))
+		if s.prays:  # a prayer: what its god would do with it now (Battle.pray_worth())
+			value += AiTuning.current().pray_worth * b.pray_worth(u, c.impact_rank())
 		var fund: Variant = u.funding(s)
 		var net := value - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if net > best_net:
@@ -1121,6 +1126,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var blocked := 0.0
 	var worth := 0.0  # what its behaviours count it worth besides (Behaviour.foresee() `worth`)
 	var reserves := 0.0  # the Energy and reserves a blow of its kind takes off the target (Battle.foresee() `taken`)
+	var harms := 0.0  # harms its behaviours lay that no effect of its shows (Battle.foresee() `harms`: Humble's cap, Brain Drain's lost memories)
 	if b and t:
 		var rolls := s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
 		var odds: Array[float] = []
@@ -1141,6 +1147,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			riders = more.riders
 			spill = more.spill
 			worth = more.worth
+			harms = more.get("harms", 0.0)
 			if more.has("taken"):
 				reserves = _reserve_worth(r, t, more.taken)
 		if not s.behaviours.is_empty():
@@ -1154,7 +1161,8 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
 	if s.kills:
 		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Battle.death_odds())
-	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+			+ (_debuff(b, u, s, r, t, harms) if harms > 0.0 and s.effects.is_empty() and b and t else 0.0) \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
 
@@ -1281,12 +1289,26 @@ static func _turn(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 # What the harmful effects a hostile skill lays (Effect.helps() < 0: Heckle's luck, Pratfall's Defense) take off t, read as r: each
 # AiTuning.debuff_worth of a turn of t's (_turn()) a turn it lasts (Skill.lasts(), up to debuff_turns). One reckoning for every debuff,
 # whatever it lowers: a guess that lets one be cast when it is the best thing in reach, or the foe a big enough threat (w79-ai-unused).
-static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit) -> float:
+# `more`: harm-turns its behaviours foresee besides (Battle.foresee() `harms`: Humble, Brain Drain), up to debuff_turns. x _role(): a foe
+# that heals or casts is worth more to blunt (w80-ai-zones).
+static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more := 0.0) -> float:
 	var tune := AiTuning.current()
 	var harms := s.effects.filter(func(e: Effect): return e.helps() < 0).size()
-	if harms == 0:
+	if harms == 0 and more <= 0.0:
 		return 0.0
-	return tune.debuff_worth * _turn(b, u, r, t) * harms * clampi(s.lasts(u.rank(s), u), 1, tune.debuff_turns)
+	return tune.debuff_worth * _turn(b, u, r, t) * (harms * clampi(s.lasts(u.rank(s), u), 1, tune.debuff_turns) + minf(more, tune.debuff_turns)) * _role(b, r, t)
+
+
+# How much more a debuff is worth on the foe t, read as r, by what it reads it to do: AiTuning.debuff_role more for a healer (a skill
+# that mends HP: _mends()), and again for a caster (a skill tagged magical or divine: Arcalís, a reader of the field). 1 for a plain fighter, or one
+# whose skills it can't make out.
+static func _role(b: Battle, r: Read, t: Unit) -> float:
+	var heals := false
+	var casts := false
+	for s: Skill in r.skills:
+		heals = heals or _mends(b, t, s)
+		casts = casts or &"magical" in s.tags or &"divine" in s.tags
+	return 1.0 + AiTuning.current().debuff_role * ((1.0 if heals else 0.0) + (1.0 if casts else 0.0))
 
 
 # What a blow of t's is worth against u: the average blow of the best hostile skill it reads to have (r.skills,
@@ -1619,7 +1641,7 @@ static func _leap(b: Battle, u: Unit, goal: Vector2i, log: Array[String]) -> boo
 	return true
 
 
-# The Starbuilding skills it can cross void with now: Startile (a tile) and Starbridge (a powered star tile to the next), paid in Power.
+# The Starbuilding skills it can cross void with now: Startile (a tile), Starbridge (a powered star tile to the next) and Starway (paired portals), paid in Power.
 static func _spans(u: Unit) -> Array[Skill]:
 	var out: Array[Skill] = []
 	if u.power_pool() == null or u.has_tag(&"floating") or u.has_tag(&"flight"):
@@ -1631,8 +1653,9 @@ static func _spans(u: Unit) -> Array[Skill]:
 
 
 # Lays what crosses the void on the line toward `goal`, if some lies within its reach: a Starbridge to the first powered star tile on
-# the far side, else Startiles on the void tiles in a row from the near edge (at most SPAN_TILES). Whether it cast anything. The rest of
-# Starbuilding (panels, generators, Starways) is for players. Powered Stardust (signal reaches it) is a startile in a few rounds
+# the far side, else a Starway from the startile it stands on to one past the gap, else Startiles on the void tiles in a row from the near
+# edge (at most SPAN_TILES). Whether it cast anything. The rest of Starbuilding (panels, generators, nests: a Power grid the AI has no
+# model of) is for players (w80-ai-zones). Powered Stardust (signal reaches it) is a startile in a few rounds
 # (Battle.regrow_left()): within DUST_WAIT of them it isn't a gap to spend Power on, it waits for it. A Starway's hop is a route's
 # (Battle._route()), not a span.
 const SPAN_TILES := 3
@@ -1653,6 +1676,13 @@ static func _span(b: Battle, u: Unit, goal: Vector2i, log: Array[String]) -> boo
 			for c in line.slice(first):
 				if b.powered_star(c) and Command.tiles(u.cell, c) <= b.area_reach(u, s) + 0.0001 and b.cast_at(u, s, c):
 					log.append("%s bridges the void to %s" % [u.name, c])
+					return true
+	for s in skills:
+		if s.behaviours.any(func(x: Behaviour): return x.spans() == &"pair"):  # a Starway: portals from its startile to the first beyond the gap
+			for c in line.slice(first):
+				if not gap.call(c) and b.on_map(c) and Command.tiles(u.cell, c) <= b.area_reach(u, s) + 0.0001 \
+						and s.behaviours.all(func(x: Behaviour): return x.fits_at(b, u, c)) and b.cast_at(u, s, c):
+					log.append("%s opens a starway to %s" % [u.name, c])
 					return true
 	for s in skills:
 		if s.behaviours.any(func(x: Behaviour): return x.spans() == &"point"):
@@ -1886,6 +1916,8 @@ static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 	var best := _pick(b, u, reads, attacks_only, least, _fixed(u, reads))  # (a foe it aimed at before the blows began, when the allies act together: plan())
 	if not attacks_only and _blast(b, u, reads, log, best[2] if not best.is_empty() else least):
 		return true  # an area blow beat any one-foe blow
+	if not attacks_only and _lay(b, u, reads, log, best[2] if not best.is_empty() else least):
+		return true  # and ground laid across their way beat both
 	if best.is_empty():
 		return false
 	var was: Read = reads[best[1]]
@@ -1992,6 +2024,134 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 		if o != u and reads.has(o):
 			reads[o] = b.read(u, o)
 	return true
+
+
+# Ground a skill leaves on its footprint for turns (Behaviour.leaves(): Flamewall, Fogbank, Well Up, Darkstone; a trap, Skill.lays: Snare)
+# laid where it is worth more than `least` (the best blow's worth): true if it was. One path for every such skill (w80-ai-zones). Its
+# candidate tiles stay few: the AiTuning.zone_foes nearest foes it makes out and the tiles of each one's approach lane (Battle.line() to the
+# nearest unit of u's side) within the skill's reach, so where lanes meet (a choke point) one footprint takes in more of them. A tile is
+# worth what the ground is to a unit a turn (`worth`) x the foe-turns it expects there - each foe standing in the footprint up to
+# zone_turns of its turns, each whose lane crosses it zone_lane of that - less friendly_fire x the same for its own side standing in it
+# (a kindly skill's, concealment: its side's turns the gain, foes' the cost), x area_odds, less its wear as _pick() takes it. Tiles it
+# laid the skill on that still hold it (the `laid` meta) count for nothing: it doesn't lay the same ground twice.
+static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float) -> bool:
+	var skills: Array[Skill] = []
+	for s: Skill in u.actives:
+		if s.on_tile() and not s.channel and not s.rifts and u.can_afford(s):  # (what leaves nothing, _leaves() drops below)
+			skills.append(s)
+	if skills.is_empty():
+		return false
+	var tune := AiTuning.current()
+	var foes: Array[Unit] = []
+	var mine: Array[Unit] = [u]
+	for t: Unit in reads:
+		if t == u or not t.is_alive():
+			continue
+		if _foe(u, reads[t]):
+			if reads[t].located():
+				foes.append(t)
+		elif Faction.friends(u.faction, t.faction):
+			mine.append(t)
+	if foes.is_empty():
+		return false
+	foes.sort_custom(func(x: Unit, y: Unit): return Command.tiles(u.cell, reads[x].cell) < Command.tiles(u.cell, reads[y].cell))
+	var lanes: Dictionary[Unit, Dictionary] = {}  # foe -> its lane's tiles
+	var lane_cells: Array[Vector2i] = []
+	for f: Unit in foes.slice(0, tune.zone_foes):
+		var at: Vector2i = reads[f].cell
+		var to := u.cell
+		for m: Unit in mine:
+			if Command.tiles(at, m.cell) < Command.tiles(at, to):
+				to = m.cell
+		var lane := {}
+		for c in b.line(at, to, u.luck, u):
+			if c != to:
+				lane[c] = true
+				lane_cells.append(c)
+		lanes[f] = lane
+	var laid: Dictionary = u.get_meta(&"laid", {})
+	var best: Skill = null
+	var best_at := Vector2i.ZERO
+	var best_v := maxf(least, 0.0)
+	var best_fp: Array[Vector2i] = []
+	for s: Skill in skills:
+		var c := b.cast_of(u, s, null, u.rank(s), s.hostile)
+		var info := _leaves(b, u, s, c)
+		if info.is_empty() or float(info.worth) <= 0.0:
+			continue
+		var turns := float(clampi(int(info.turns), 1, tune.zone_turns))
+		var reach := b.area_reach(u, s)
+		var held: Dictionary = laid[s].cells if laid.has(s) and int(laid[s].until) > b.turns_begun else {}
+		var tried := {}
+		var pool: Array[Vector2i] = lane_cells.duplicate()
+		for f in foes:
+			pool.append(reads[f].cell)
+		if not s.hostile:
+			for m in mine:
+				pool.append(m.cell)
+		for at in pool:
+			if tried.has(at) or not b.on_map(at) or Vector2(u.cell).distance_to(Vector2(at)) > reach + 0.0001:
+				continue
+			tried[at] = true
+			if (s.lays and (b.unit_at(at) or b.terrain(at).is_trap())) or not s.behaviours.all(func(x: Behaviour): return not x or x.fits_at(b, u, at)):
+				continue
+			var fp: Array[Vector2i] = [at]
+			if not s.lays:
+				fp = s.footprint(b, u, at)
+			var cover := {}
+			for x in fp:
+				if not held.has(x):
+					cover[x] = true
+			if cover.is_empty():
+				continue
+			var theirs := 0.0
+			var ours := 0.0
+			for f in foes:
+				if cover.has(reads[f].cell):
+					theirs += turns
+				elif s.hostile and lanes.has(f) and lanes[f].keys().any(func(x: Vector2i): return cover.has(x)):
+					theirs += tune.zone_lane * turns
+			for m in mine:
+				if cover.has(m.cell):
+					ours += turns
+			var v := float(info.worth) * ((theirs - tune.friendly_fire * ours) if s.hostile else (ours - theirs)) * tune.area_odds
+			if v > 0.0:
+				v = maxf(v - _wear(u, s), v * (1.0 - WORN))
+			if v > best_v:
+				best = s
+				best_at = at
+				best_v = v
+				best_fp.assign(cover.keys())
+	if best == null or not b.cast_at(u, best, best_at):
+		return false
+	var cells := {}
+	for x in best_fp:
+		cells[x] = true
+	var info := _leaves(b, u, best, b.cast_of(u, best, null, u.rank(best), best.hostile))
+	laid[best] = {cells = cells, until = b.turns_begun + 2 * int(info.get("turns", 1))}  # (two sides' turns a turn of its own: a guess past more sides)
+	u.set_meta(&"laid", laid)
+	log.append("%s lays %s at %s" % [u.name, best.name, best_at])
+	return true
+
+
+# What s leaves on the ground (_lay()): its behaviours' leaves(), summed; a trap (Skill.lays) one turn of its blow - its dice at the rank's times
+# and bonus, as Battle.lay() sets them, and its wounds' first tick - since it springs once. {} for neither.
+static func _leaves(b: Battle, u: Unit, s: Skill, c: Behaviour.Cast) -> Dictionary:
+	if s.lays:
+		var t := s.lays
+		var r := c.impact_rank()
+		var mod := u.mod(t.bonus_stat, s.tags) if t.bonus_stat else 0
+		var hit := t.times * maxi(r, 1) * t.dice.x * (t.dice.y + 1) / 2.0 + t.bonus + mod
+		for e in t.wounds:
+			hit += maxf(e.dice.x * (e.dice.y + 1) / 2.0 if e.dice != Vector2i.ZERO else e.amount, 1.0)
+		return {turns = 1, worth = maxf(hit, 1.0)}
+	var out := {}
+	for x: Behaviour in s.behaviours:
+		var more := x.leaves(c) if x else {}
+		if not more.is_empty():
+			out.turns = maxi(int(out.get("turns", 0)), int(more.turns))
+			out.worth = float(out.get("worth", 0.0)) + float(more.worth)
+	return out
 
 
 # Restless Dead ?? (Unit.restless()): the nearest living unit it sees (a foe to it: Read.dead_eye), in tiles, its
@@ -3320,10 +3480,11 @@ static func _stretch(b: Battle, u: Unit, t: Unit, log: Array[String]) -> bool:
 	return false
 
 
-# With no foe in sight, no clue to search and nowhere its side last saw one to hunt, it casts a skill that
-# senses unseen foes (Clairvoyance: Behaviour.senses()), unless it holds a channel already.
+# With no foe in sight and no clue to search, it casts a skill that senses unseen foes (Clairvoyance: Behaviour.senses()),
+# unless it holds a channel already: whether its side never saw a foe or lost sight of the ones it did (they hide, or walked off),
+# a look is worth more than a walk toward an old sighting (w80-ai-zones; it was cast only while its side had seen none). It walks on after.
 static func _scry(b: Battle, u: Unit, log: Array[String]) -> bool:
-	if u.channel or (u.faction and not b.last_seen(u.faction).is_empty()):
+	if u.channel:
 		return false
 	for s: Skill in u.actives.filter(func(x: Skill): return x.behaviours.any(func(bh: Behaviour): return bh.senses()) and u.can_afford(x)):
 		if b.cast(u, s, u):
@@ -3401,15 +3562,10 @@ static func _onslaught(b: Battle, u: Unit, reads: Dictionary[Unit, Read], h: int
 		if not t.is_alive() or not r.located() or not _foe(u, r):
 			continue
 		foes += 1
-		var reach := MELEE
-		var known := false
-		for s: Skill in r.skills:
-			if s.hostile and s.attacks():
-				known = true
-				reach = maxf(reach, b.skill_reach(t, s))
-		if not known:
+		var reach := _foe_reach(b, r, t)
+		if reach < 0.0:
 			guessed += 1
-		var first := ceili(maxf(Command.tiles(u.cell, r.cell) - reach, 0.0) / maxf(t.walk_range(), 1.0) - 0.0001)
+		var first := _first_turn(u, r, t, absf(reach))
 		if first >= h:
 			continue
 		var blow := _blow(b, u, r, t)
@@ -3419,6 +3575,57 @@ static func _onslaught(b: Battle, u: Unit, reads: Dictionary[Unit, Read], h: int
 	for k in h:
 		per[k] *= 1.0 + e
 	return per
+
+
+# The longest reach of the attacks r reads t to have (Battle.skill_reach()); -MELEE where it reads none (a guess: negative so a caller can count it).
+static func _foe_reach(b: Battle, r: Read, t: Unit) -> float:
+	var reach := -MELEE
+	for s: Skill in r.skills:
+		if s.hostile and s.attacks():
+			reach = maxf(absf(reach) if reach < 0.0 else reach, b.skill_reach(t, s))
+	return reach
+
+
+# The first of u's coming turns (0: before its next) in which t, read as r, could strike it from `reach`: its walks to close the rest.
+static func _first_turn(u: Unit, r: Read, t: Unit, reach: float) -> int:
+	return ceili(maxf(Command.tiles(u.cell, r.cell) - reach, 0.0) / maxf(t.walk_range(), 1.0) - 0.0001)
+
+
+# A guard skill (a behaviour that faces its user behind a shield: Behaviours/guard.gd, Shields Up!) raised as its turn ends, toward the foe
+# whose blow it fears most, when what it would absorb beats its cost and wear (w80-ai-zones): the share its effects' guard stat cuts
+# (Unit.hit()) of the blows (_blow()) of the foes it makes out that could strike it before its next turn (_first_turn() 0) from within the
+# 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced. True if raised.
+static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	if u.guard:
+		return false
+	var threats: Array = []  # [cell, blow]
+	var top := -1
+	for t: Unit in reads:
+		var r: Read = reads[t]
+		if not t.is_alive() or not r.located() or not _foe(u, r) or t.stopped() or _first_turn(u, r, t, absf(_foe_reach(b, r, t))) > 0:
+			continue
+		threats.append([r.cell, _blow(b, u, r, t)])
+		if top < 0 or threats[-1][1] > threats[top][1]:
+			top = threats.size() - 1
+	if threats.is_empty():
+		return false
+	var aim: Vector2i = threats[top][0]
+	var facing := Vector2(aim - u.cell).angle()
+	var feared := 0.0
+	for x in threats:
+		if x[0] == u.cell or absf(angle_difference(facing, Vector2(x[0] - u.cell).angle())) <= PI / 4.0 + 0.0001:
+			feared += x[1]
+	for s: Skill in u.actives:
+		if s.behaviour(&"guard") == null or not u.can_afford(s) or Vector2(u.cell).distance_to(Vector2(aim)) > b.area_reach(u, s) + 0.0001:
+			continue
+		var cut := 0.0
+		for e: Effect in s.effects:
+			cut += e.amount * (u.rank(s) if e.per_rank else 1) if e.stat == "guard" else 0.0
+		var fund: Variant = u.funding(s)
+		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) and b.cast_at(u, s, aim):
+			log.append("%s raises %s, facing %s" % [u.name, s.name, aim])
+			return true
+	return false
 
 
 # One draw within +-m, the same for u all through a turn of its (seeded by the battle's seed, its name and rounds):

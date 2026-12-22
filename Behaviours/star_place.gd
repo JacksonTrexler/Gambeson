@@ -27,9 +27,10 @@ func tile_target() -> StringName:
 	return &"tile"
 
 
-# A Startile or a Starbridge crosses void: the AI lays them over a gap (AI._span()).
+# A Startile or a Starbridge crosses void: the AI lays them over a gap (AI._span()); so does a Starway's pair of portals, from the
+# startile its caster stands on to one beyond the gap.
 func spans() -> StringName:
-	return shape if layer == Battle.STARTILE and shape in [&"point", &"bridge"] else &""
+	return shape if (layer == Battle.STARTILE and shape in [&"point", &"bridge"]) or shape == &"pair" else &""
 
 
 func fits_at(b: Battle, caster: Unit, cell: Vector2i, _fall := false) -> bool:

@@ -1370,3 +1370,58 @@ func test_area_blow() -> void:
 		soak(t, 6)
 	var log := AI.act(b, v(1))
 	ok(log.any(func(l: String): return l.contains("casts Fireball")), "a cluster of foes in reach: it casts Fireball on them (%s)" % ", ".join(log))
+
+
+# The zone/trap path (AI._lay(), w80-ai-zones): a foe out of reach walking up, a trap goes down on its approach lane, not off it.
+func test_lays_across_a_lane() -> void:
+	var snare := sk("snare")
+	v(1).learned.append(slot(snare)); v(1).sync_bar()
+	v(1).energy = v(1).max_energy
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(7, 3)})
+	var log: Array[String] = []
+	ok(AI._lay(b, v(1), AI._reads(b, v(1)), log, 0.0), "a foe walking up: it lays the Snare (%s)" % ", ".join(log))
+	var at: Vector2i = b.snares.keys()[0] if not b.snares.is_empty() else Vector2i(-1, -1)
+	ok(at.y == 3 and at.x == 3, "between the foe and itself, on its lane (%s)" % at)
+
+
+# The guard path (AI._guard()): Shields Up! raised toward a foe that could strike it before its next turn, and not with none near.
+func test_guards_when_threatened() -> void:
+	var shields := sk("shields_up")
+	v(1).learned.append(slot(shields)); v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(2, 3)})
+	var log: Array[String] = []
+	ok(not AI._guard(b, v(1), AI._reads(b, v(1)), log), "no foe near: no guard (%s)" % ", ".join(log))
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(3, 3)})
+	v(3).strength = 30
+	ok(AI._guard(b, v(1), AI._reads(b, v(1)), log) and v(1).guard and v(1).guarding(v(3).cell), "a hard hitter beside it: it raises its shield toward it (%s)" % ", ".join(log))
+
+
+# The prayer path (AI._radiate(), Battle.pray_worth()): it prays when its god would act on something, not into nothing.
+func test_prays_when_it_helps() -> void:
+	var pray := sk("pray")
+	v(1).learned.append(slot(pray)); v(1).sync_bar()
+	v(1).god = &"vetruvis"
+	v(1).energy = v(1).max_energy
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(7, 3)})
+	var log: Array[String] = []
+	ok(not AI._radiate(b, v(1), AI._reads(b, v(1)), log), "no foe within its prayer's reach: it doesn't pray (%s)" % ", ".join(log))
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(3, 3), v(4): Vector2i(2, 4)})
+	ok(b.pray_worth(v(1), 1) == 2.0, "two foes beside it: Vetruvis's earthwork would take both (%.1f)" % b.pray_worth(v(1), 1))
+	ok(AI._radiate(b, v(1), AI._reads(b, v(1)), log), "so it prays (%s)" % ", ".join(log))
+
+
+# The role in a debuff's worth (AI._role()): a foe that heals is the one to blunt first; a harm only a behaviour knows (Humble) counts too.
+func test_debuffs_the_healer_first() -> void:
+	average_eyes()
+	var heckle := sk("heckle")
+	v(1).learned.append(slot(heckle)); v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(4, 4)})
+	soak(v(1), 500)
+	sharp(v(1))
+	v(4).learned.append(slot(heal)); v(4).sync_bar()
+	var plain := score(v(1), heckle, v(3))
+	var healer := score(v(1), heckle, v(4))
+	ok(healer > plain, "Heckle is worth more on the healer (%.2f > %.2f)" % [healer, plain])
+	var humble := sk("humble")
+	hurt_to(v(4), 3)
+	ok(score(v(1), humble, v(4)) > 0.0, "Humble on a hurt healer is worth something (%.2f)" % score(v(1), humble, v(4)))

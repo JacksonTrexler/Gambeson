@@ -44,6 +44,14 @@ func apply(c: Cast) -> void:
 	c.put(FORGOTTEN, turns(c.impact_rank(), roll.mine.total - bar, bar))
 
 
+# For the AI (AI._debuff()): the memories it takes, as one harm a turn for up to rank turns, as likely as the check fails.
+func foresee(c: Cast) -> Dictionary:
+	if c.target == null or c.target == c.caster or c.target.forgotten():
+		return {}
+	var bar := dc(c.rank, c.mods if c.mods else Modifiers.NONE)
+	return {harms = (1.0 - Battle.odds(c.target, STAT, null, bar, {role = &"defensive"})) * maxi(c.impact_rank(), 1)}
+
+
 func impact() -> StringName:
 	return &"impactful"
 

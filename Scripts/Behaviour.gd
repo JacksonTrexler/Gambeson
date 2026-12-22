@@ -145,6 +145,13 @@ func footprint(_c: Cast, _cell: Vector2i) -> Array[Vector2i]:
 	return []
 
 
+# What a tile skill it's on leaves on the ground of its footprint(), for the AI's zone path (AI._lay(): Flamewall, Fogbank, Well Up,
+# Darkstone): {turns: how many of its side's turns it lasts, worth: what it is to a unit standing in it a turn, in HP - a harm to a
+# foe of a hostile skill's caster, a help to an ally of a kindly one's (concealment)}. Empty: it leaves nothing there. Pure.
+func leaves(_c: Cast) -> Dictionary:
+	return {}
+
+
 # The skill it's on failed (Battle._miss()): its attack roll missed, its save or contest was lost (a drag,
 # a grapple, a level down), its Strike hit nothing, its level or its life wasn't taken. The counterpart
 # of apply(), which runs only when it lands: a refund, a rider on a miss. Not run on a cast that is
