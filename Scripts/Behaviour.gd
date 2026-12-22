@@ -86,6 +86,28 @@ func act(_p: CastPlan, _moment: StringName) -> void:
 	pass
 
 
+# Whether its own contest on a foe stands in for the attack roll and the skill's landing (Level Down, Death): Battle._cast() runs
+# takes() in its place, Battle.hit_chance() forecasts odds(), and the skill contests() (no attack roll).
+func stands_in() -> bool:
+	return false
+
+
+# Its contest on c's target at rank impact ri (req: the contingency's payoff), in place of the attack roll: how much it took (levels,
+# a life); 0 is a miss. c.bag[&"dealt"]: what `used` reports, where not the target's HP lost.
+func takes(_c: Cast, _ri: int, _req: Array) -> int:
+	return 0
+
+
+# The chance (0-1) its contest by u with s takes t at rank impact ri (stands_in()); b may be null.
+func odds(_u: Unit, _s: Skill, _t: Unit, _ri: int, _b: Battle) -> float:
+	return 1.0
+
+
+# Whether it takes all the foe has when it lands (Death): the AI weighs it at the foe's HP.
+func slays() -> bool:
+	return false
+
+
 # Whether its foresee() may tell something (a forced move, a worth): the AI's forecasts and line-ups (Battle._foresee(),
 # AI._line_up()) skip a skill none of whose behaviours do. One that only acts at plan moments with no foresee() says false.
 func foresees() -> bool:

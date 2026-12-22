@@ -48,12 +48,10 @@ extends Resource
 @export var disables := false  # a curse: with its save, the caster's luck-rounded sqrt(rank) of the foe's skill slots are switched off, right to left, for its turns; the foe adds the ranks of the skills in them to its save (Brainfog; Unit.disable_order())
 @export var tiers: Array[Tier] = []  # damage by rank; none: no damage (tagged energy: it drains Energy first - Unit.drain())
 @export var weapon_tag := false  # its damage takes its wielder's weapon's damage tag, or blunt bare-handed (Strike; Item.damage_tag, Battle.hit_tags())
-@export var levels_down := false  # rank rolls of d20 + the caster's mod in its stat, each beating the higher of the foe's average stat mod + level and its last stand; each that does takes a level off it for rank - misses turns (Level Down; Battle._level_down())
 @export var opening := false  # only as its holder's turn opens: before it moves or spends AP (Flamedance)
 @export var renames := ""  # learned, Strike goes by this name (Decisive Strike; Unit.skill_name())
 @export var exclusive := &""  # only one skill of this group can be learned (the low-tier Strike upgrades: strike_form)
 @export var waives := &""  # opens a general tree's skills up to its rank in tier without their usual needs - general (Generalist), martial (Martialist), magical (Thaumaturgist); a tree its class doesn't have, it shows, one tier lower (Unit.missing())
-@export var kills := false  # the foe's last stand, cut by how hurt it is (execute), against d20 + the caster's mod in its stat: failing, it takes 1 true damage and dies (Death; Battle._death())
 @export var god_tag := false  # its damage takes the tag of its caster's god as well (Smite; God.tag): Urlo's energy drains Energy first
 @export var carry := 0.0  # energy damage: this x (rank - 1) of what's left once the target's Energy is gone goes on to HP (Smite: 0.2)
 @export var hits_per_rank := false  # Strike III hits three times
@@ -426,7 +424,7 @@ func lasts(rank: int, u: Unit = null) -> int:
 
 # Contests a foe in place of an attack roll: a save, a drag, Level Down, Death.
 func contests() -> bool:
-	return (check != null and not check.suspicion) or levels_down or kills
+	return (check != null and not check.suspicion) or behaviours.any(func(b: Behaviour): return b and b.stands_in())
 
 
 # The ground tag its check drags a foe to (Drown: water), or none.
@@ -797,12 +795,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if check and check.save:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
 					" + the ranks of the skills it would lose" if disables else "", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
-		if levels_down:
-			lines.append("{r:%d} %s (%s), each against the higher of the foe's {d:average stat mod} + level and its %s. Each that wins takes a level off it, for {t:%d turn%s} less one a miss"
-					% [ri, Glossary.term(&"check", "check" if ri == 1 else "checks"), me, Glossary.term(&"last_stand"), ri, Prep.s(ri)])
-		if kills:
-			lines.append("Its %s x (its HP left / {r:%d}) vs a %s (%s): failing, it takes 1 %s damage and dies"
-					% [Glossary.term(&"last_stand"), ri, Glossary.term(&"check", "check"), me, Glossary.term(&"true", "true")])
 		if disables:
 			var n := floori(sqrt(ri))
 			var up := ceili(sqrt(ri))

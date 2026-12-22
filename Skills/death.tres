@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Resource" path="res://Reserves/sweet_nothings.tres" id="3_sn"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/slay.gd" id="b_slay"]
+
+[sub_resource type="Resource" id="Behaviour_slay"]
+script = ExtResource("b_slay")
 
 [resource]
 script = ExtResource("1_skill")
@@ -13,4 +18,4 @@ cost = 6
 needs = ExtResource("3_sn")
 radius_per_rank = 1.0
 radius_mod = &"charisma"
-kills = true
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_slay")])

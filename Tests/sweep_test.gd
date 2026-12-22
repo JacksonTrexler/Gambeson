@@ -25,7 +25,7 @@ const NOT_CAST := {
 
 # Skills with effects whose effects the sweep casts but doesn't weigh, and why. Shrink-only.
 const EFFECTS_UNWEIGHED := {
-	"level_down": "its effects land through rank rolls of their own (Battle._level_down), for the turns they say (level_down_test)",
+	"level_down": "its effects land through rank rolls of their own (Behaviours/level_drain.gd), for the turns they say (level_down_test)",
 	"sing": "automatic: its effects land on the nearest units in range, not on its user (lure_test)",
 }
 

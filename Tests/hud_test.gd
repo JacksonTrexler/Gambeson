@@ -1252,7 +1252,7 @@ func test_check_odds() -> void:
 	h.free()
 
 
-# Level Down's bar and investigating are forecast too (Battle.level_odds(), seen_odds()): brackets and Alt's
+# Level Down's bar and investigating are forecast too (Behaviours/level_drain.gd odds(), seen_odds()): brackets and Alt's
 # "N% to win" on a foe; "N% to be seen through" over the unit a hiding skill is used on, by the foes in sight.
 func test_forecast_bar_and_sight() -> void:
 	var down: Skill = load("res://Skills/level_down.tres")

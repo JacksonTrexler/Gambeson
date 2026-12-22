@@ -2580,9 +2580,9 @@ static func _checked(s: Skill) -> bool:
 	return s.check != null and not s.check.suspicion
 
 
-# Whether s rolls a check of its own on a foe that hit_chance() forecasts: a declared one, or Level Down's.
+# Whether s rolls a check of its own on a foe that hit_chance() forecasts: a declared one, or a behaviour's (Level Down's, Death's).
 static func _contests(s: Skill) -> bool:
-	return _checked(s) or s.levels_down
+	return s.contests()
 
 
 # What the hovered investigated skill (Hide) would be seen through by, in %, to the foes the player can

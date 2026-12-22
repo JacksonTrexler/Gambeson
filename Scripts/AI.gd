@@ -1140,7 +1140,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var reserves := 0.0  # the Energy and reserves a blow of its kind takes off the target (Battle.foresee() `taken`)
 	var harms := 0.0  # harms its behaviours lay that no effect of its shows (Battle.foresee() `harms`: Humble's cap, Brain Drain's lost memories)
 	if b and t:
-		var rolls := s.attacks() and not (s.check and not s.check.suspicion) and not s.levels_down  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
+		var rolls := s.attacks() and not (s.check and not s.check.suspicion)  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
 		var odds: Array[float] = []
 		if rolls:
 			odds = Battle.attack_odds(u, s, t, b, r.believed(GUESS_DEFENSE), 0, 0, -1, b.prediction.eyes(u, u, s, t))
@@ -1171,8 +1171,8 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			var fund: Variant = u.funding(s)
 			saved = minf(share, 1.0) * (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT)
 	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
-	if s.kills:
-		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Battle.death_odds())
+	if s.behaviours.any(func(x: Behaviour): return x.slays()):
+		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Behaviours/slay.gd odds())
 	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
 			+ (_debuff(b, u, s, r, t, harms) if harms > 0.0 and s.effects.is_empty() and b and t else 0.0) \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
@@ -1256,7 +1256,7 @@ static func _plated(u: Unit, s: Skill, defense: int) -> float:
 # the plate's, over the chance it has - and each block takes its skill's toll (Behaviour.slot_toll(): Power Armor's Power) off t
 # at POINT a point, for an attack of `dmg`. 0 for a foe in no plate, one whose armor isn't read, or a plate that takes nothing.
 static func _blocks(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, dmg: float) -> float:
-	if t.plating.is_empty() or r.defense == null or not s.attacks() or (s.check and not s.check.suspicion) or s.levels_down:
+	if t.plating.is_empty() or r.defense == null or not s.attacks() or (s.check and not s.check.suspicion):
 		return 0.0
 	var worth := 0.0
 	var with := b.prediction.hit(u, u, s, t, b, r.believed(GUESS_DEFENSE))

@@ -1590,21 +1590,17 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		saved_against = mine
-	if foe and skill.levels_down:
-		if _level_down(caster, skill, target, ri, req) > 0:
+	var stand: Array = skill.behaviours.filter(func(x: Behaviour): return x.stands_in()) if foe else []
+	if not stand.is_empty():  # its own contest in place of the roll, its effects and damage (Level Down, Death: Behaviour.takes())
+		var took := 0
+		for bh: Behaviour in stand:
+			took += bh.takes(acts, ri, req)
+		if took > 0:
 			_land(acts)
 		else:
 			_miss(acts)
 			_caught(caster, skill, target)
-		used.emit(caster, skill, target, 0)
-		return true
-	if foe and skill.kills:
-		if _death(caster, skill, target, ri, req):
-			_land(acts)
-		else:
-			_miss(acts)
-			_caught(caster, skill, target)
-		used.emit(caster, skill, target, before - target.hp)
+		used.emit(caster, skill, target, acts.bag.get(&"dealt", before - target.hp))
 		return true
 	for g in fog:
 		for s: Skill in g:
@@ -3870,10 +3866,10 @@ static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1
 	if s.check and not s.check.suspicion and t != u and not Faction.friends(t.faction, u.faction):
 		var spot: Variant = b.drag_spot(u, s, t) if b and s.drags() else null
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
-	if s.levels_down and t != u and not Faction.friends(t.faction, u.faction):
-		return level_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
-	if s.kills and t != u and not Faction.friends(t.faction, u.faction):
-		return death_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
+	if t != u and not Faction.friends(t.faction, u.faction):
+		for bh in s.behaviours:
+			if bh.stands_in():  # its own contest in place of the roll (Level Down, Death)
+				return bh.odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
 	if not s.attacks():
 		return 1.0
 	return attack_odds(u, s, t, b, guess, 0, 0, -1, eyes)[0]
@@ -8327,8 +8323,12 @@ func lie_low(u: Unit) -> void:
 # an execute (Death, at its rank), cut by how hurt it is: x (HP left / max HP, Unit.execute_share()) /
 # rank - and a check that executes, so check effects tagged execute add to it (Unit.check_bonus()).
 func last_stand(u: Unit, execute := 0) -> int:
-	var c := Check.check(stand_bonus(u, execute), 0, Check.Kind.LAST_STAND)
-	return resolve(c.cut(stand_share(u, execute))).total
+	return resolve(stand_roll(u, execute).cut(stand_share(u, execute))).total
+
+
+# The d20 of u's last stand (last_stand()), uncut: what a forecast enumerates (Check.totals(): Level Down's odds).
+static func stand_roll(u: Unit, execute := 0) -> Check:
+	return Check.check(stand_bonus(u, execute), 0, Check.Kind.LAST_STAND)
 
 
 # What a last stand adds to its d20 (last_stand()), and the share of it that counts.
@@ -8368,64 +8368,6 @@ func requirement(caster: Unit, skill: Skill, target: Unit, r: int) -> Array:
 
 
 
-# Level Down: rank rolls of d20 + the caster's mod, each beating the higher of the foe's average stat
-# mod + level and its last stand. Each that does takes a level off it, for as many turns (rank - misses):
-# the skill's level effect at that rank, brittle (easily cleansed).
-# `r`: its rank impact (Battle.cast()); `req`: its contingency's payoff (+ to each roll, its edge). How
-# many levels it took.
-func _level_down(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 0, 0.0]) -> int:
-	var bar := maxi(level_floor(t), last_stand(t))
-	var hits := 0
-	for i in r:
-		var roll := check(caster, skill.stat(), null, bar, level_opts(caster, skill, req))
-		contested.emit(caster, t, roll.mine.total, bar)
-		if roll.won:  # beating the bar, not meeting it
-			hits += 1
-	_lose_cover(caster)
-	_lose_cover(t)
-	if hits > 0:
-		for e in skill.effects:
-			var a := t.afflict(e, hits + (1 if t.faction == turn else 0), hits)
-			a.total = hits
-			a.skill = skill
-			a.by = caster
-			a.since = turns_begun
-	leveled.emit(caster, t, hits)
-	return hits
-
-
-
-# What Level Down's bar never falls below: t's average stat mod + its level (the rest is its last stand).
-static func level_floor(t: Unit) -> int:
-	return t.average_mod() + t.lv()
-
-
-# The helper's options for one of Level Down's rolls: its contingency's + hit and edge, the caster's skill
-# tags; a roll must beat the bar, not meet it.
-static func level_opts(caster: Unit, skill: Skill, req: Array) -> Dictionary:
-	return {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), ties = false}
-
-
-# The chance (0-1) Level Down by caster takes at least a level off t (_level_down()): the bar is one last
-# stand rolled for all `ri` rolls, so each of its totals is weighed in turn and the rolls, each its odds
-# against that bar, are independent after it. The HUD's forecast and the AI read this (hit_chance()).
-static func level_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle = null) -> float:
-	var req: Array = b.requirement(caster, skill, t, caster.rank(skill)) if b else [0, 0, 0, 0, 0.0]
-	var opts := level_opts(caster, skill, req)
-	var p := 0.0
-	for f in Check.totals(Check.check(stand_bonus(t), 0, Check.Kind.LAST_STAND)):
-		var each := odds(caster, skill.stat(), null, maxi(level_floor(t), f[0]), opts)
-		p += f[1] * (1.0 - pow(1.0 - each, ri))
-	return p
-
-
-# The chance Death (Skill.kills) at rank impact ri takes t: _death()'s contest against its last stand, as odds() weighs it (the forecast
-# and the AI's score read it through hit_chance(); it was a sure 1 before: w79-ai-unused).
-static func death_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle = null) -> float:
-	var req: Array = b.requirement(caster, skill, t, caster.rank(skill)) if b else [0, 0, 0, 0, 0.0]
-	return odds(caster, skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), their_bonus = stand_bonus(t, ri), cut = stand_share(t, ri)})
-
-
 # Impassioned Fighter: what its holder adds to a skill's primary mod used on a unit beside it.
 static func passion(caster: Unit, target: Unit) -> int:
 	return roundi(caster.stat(&"impassioned")) if target and target != caster and next_to(caster.cell, target.cell) else 0
@@ -8450,26 +8392,6 @@ func decay(caster: Unit, skill: Skill, target: Unit) -> float:
 	if fund is Reserve and (fund as Reserve).name == "Mana":
 		return 1.0
 	return maxf(1.0 - skill.decays * maxi(Command.tiles(caster.cell, target.cell) - 1, 0), 0.0)
-
-
-# Death: the foe's last stand against an execute at the skill's rank, against d20 + the caster's mod
-# (the caster wins ties). Failing, it takes 1 true damage and dies at once - keeping the HP it had for
-# revival and die-hard effects (Unit.slain_from). A heart left, it goes down as usual.
-# `r`: its rank impact (Battle.cast()); `req`: its contingency's payoff. Whether it killed.
-func _death(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 0, 0.0]) -> bool:
-	var vs := check(caster, skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), their_bonus = stand_bonus(t, r), cut = stand_share(t, r)})  # its last stand; the caster wins ties
-	contested.emit(caster, t, vs.mine.total, vs.theirs.total)
-	_lose_cover(caster)
-	_lose_cover(t)
-	if not vs.won:
-		return false
-	t.slain_from = t.hp
-	if not Downed.finish(t):  # one already Downed dies of it
-		t.damage(1)
-		t.slay()
-	caster.gain(&"kill", 1)
-	return true
-
 
 
 # --- Synergy

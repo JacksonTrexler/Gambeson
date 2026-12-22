@@ -41,13 +41,22 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
    exports. busy_fight moved first (3073741623): bisected to AI._line_up's `behaviours.is_empty()` proxy (a skill with any behaviour
    gets lined up for, which walks it to a better tile). Fixed by `Behaviour.foresees()` (false for a behaviour with no foresee():
    critical, bind, link, respec) at _line_up, AI's foe-skill read and Battle._foresee; digest back to 3158950425; mean 30.0 ms.
+6. Level Down and Death (one commit: one gate): `levels_down` -> `Behaviours/level_drain.gd`, `kills` -> `Behaviours/slay.gd`.
+   The two `_cast` landing paths are one gate over behaviours that `stands_in()`: `takes(c, ri, req)` (how much it took; 0 a miss;
+   `c.bag.dealt` what `used` reports: Level Down's stays 0), `odds()` (Battle.hit_chance()'s branch), `slays()` (AI weighs Death at
+   the foe's HP). `_level_down`, `level_floor`, `level_opts`, `level_odds`, `_death`, `death_odds` moved into the behaviours;
+   `Battle.stand_roll()` (the last stand's d20, shared by last_stand() and Level Down's odds). `Skill.contests()` reads stands_in();
+   AI's two redundant `not s.levels_down` (attacks() already excludes contests) dropped. skill.py's execute-tag check reads slay.gd.
+   Tests: last_stand_test (mutation: no gate -> test_level_down, test_death fail), check_test (Battle's own Check.check count 3 -> 2,
+   the third moved into stand_roll). Digests unchanged; mean 30.7 ms.
 
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the
   order (rng and listener order unchanged).
 - [T2][taste] A folded field's tooltip lines now come where the skill's behaviours speak (after its effects), not at the field's
   old place: same lines, other order. Gist phrases likewise come last (no folded skill so far has other phrases after it).
-- [T0] `moments`, `act`, `reaches_others`, `spreads`, `crits`, `forecast`, `foresees`, `again`, `CastPlan.Act`: code names, no ` ??`.
+- [T0] `moments`, `act`, `reaches_others`, `spreads`, `crits`, `forecast`, `foresees`, `again`, `stands_in`, `takes`, `odds`, `slays`,
+  `stand_roll`, `CastPlan.Act`: code names, no ` ??`.
 - [T1] `behaviours.is_empty()` is an AI proxy for "does something besides its effects" (AI._self_buff, _line_up, Battle._foresee,
   attack_odds...). A fold adds a behaviour, so each proxy is checked per fold: _self_buff needed `spreads()`, _line_up / the foe
   skill read / Battle._foresee `foresees()`; the rest only call default hooks (refunds 0, guard 0) and leave results unchanged.
@@ -55,3 +64,5 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
   (its effect pools sight, it guards nothing); `spreads()` keeps it as it was so the digest holds. Host's call to drop it.
 - [T1] link.gd's describe now says the rank its effects go on at (`{r:}`): the sweep holds a behaviour declaring rank_impact to say
   it, and the term must stay (Pricing counts rank_impact entries).
+- [T1] HUD `_contests()` is now `Skill.contests()`: Death's forecast reads "N% to win" with its odds (it read as an attack, though
+  hit_chance() already gave death_odds since w79). HUD only; no sim reads it.

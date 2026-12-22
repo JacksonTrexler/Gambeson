@@ -1332,7 +1332,7 @@ func test_foresight() -> void:
 
 # The never-cast triage's shared paths (docs/plans/w79-ai-unused.md): a debuff is worth a share of the foe's turn a turn it lasts
 # (AI._debuff()), more against a harder hitter, so it can outbid nothing at all (the old flat 1); Death is worth the foe's life at its
-# odds (Battle.death_odds() in hit_chance(), no longer a sure 1); an area blow is weighed on every unit in its footprint (AI._blast()):
+# odds (Behaviours/slay.gd odds() in hit_chance(), no longer a sure 1); an area blow is weighed on every unit in its footprint (AI._blast()):
 # cast on a cluster of foes, held when it would take its own side too.
 func test_debuff_and_death_worth() -> void:
 	average_eyes()
