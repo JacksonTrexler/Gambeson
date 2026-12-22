@@ -48,6 +48,22 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    "Damage taken: -33% (ally)" (was "Friendly fire taken: +0.33", a reduction shown as +), gist "{x:ally} damage resistance",
    r3 degree "hugely" (mitigate's baseline 0.2 vs 0.3). Test: stance_test.test_conspire (mutation: no ally tag -> fails).
 
+## Checkpoint (end of part 1c)
+- `_cast` 234 (unchanged), `plan_landing` 49 -> 46, `_apply_legacy` 41 -> 29 (legacy steps left: vanish, land, dealt, settle),
+  `_chain` 98 -> 102 (the rider read). Battle.gd lost `_lovely`, `_choke`, `_refill`.
+- Skill.gd fields 93 -> 93 (no Skill.gd field moved this part; FLAG_CEILING stays 93). Effect stats 169 -> 157 (irradiate,
+  breathless, lovely, single, steady, featured, recording, decisive, brutal, elemental, restrike, ally_mitigate). Item.refills gone.
+- Digests: combat 1964445086, busy_fight 2238026440 throughout. Mean unit turn 28.6 (base) / 29.6 / 29.2 / 28.6 ms (noise).
+- Suite 15943 / 0 failed (1524 tests; start 15915: +28 sweep/describe lines and the Starblade check); soak 16119 / 0; reverse 15943 / 0. Launch: only the known line.
+
+## Next
+- Skill.gd `chain` (Strike's only): the hit loop in `_chain` -> a Strike behaviour that stands in for the landing (stands_in()-like),
+  reading Volley.strike; then `chain` goes (tests set `.chain = false` on copies of Strike: re-point to dropping the behaviour).
+- Point 3 rest: `humble` (a flat max_hp cut: `max_hp` with a negative amount would round with the other max_hp effects and scale
+  under a max_hp mul: not identical, needs a digest look), `asphyxia` (a share of grown HP), `guard` (Shields Up's cone),
+  `flamecharmed` (heal_from fire of allies) in Unit.hit.
+- Remaining legacy steps vanish/land/dealt/settle are core, not one-skill rules.
+
 ## Calls
 - [T1] Passives get their own pair (passive_moments/passive_act, the holder-rank convention of passive hooks) rather than a rank
   parameter on moments()/act(): no change to the seven skill behaviours that use those.
@@ -67,7 +83,6 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   still drops out at the restrike, as before.
 - [T2][taste] Striking Features' gist reads "Somewhat increases attack stat and upgrades Strike." (behaviour phrases last).
 - [T0] `StrikeRider`, `riding`, `Volley.strike`, `strike_rider`: code names, no ??.
-
 - [T1] Friendly fire as a hit tag (`ally`) read by mitigation only: same cut as before (clamps commute: min(mit + ally, 1) + guard
   = min(mit, 1) + guard + ally, each clamped at 1) except under a `mitigate` scale (Mitigation Defeated), which now cuts Conspire's
   share too: one rule for all mitigation. Any later "resists allies' blows" effect is plain data (`mitigate` tags=[ally]).
