@@ -46,6 +46,26 @@ snapshot diffed against base. Then the rule's test, a mutation, `skill.py check`
    post-swap no-spot path. `Battle.drag_spot_to(caster, tag, t)` beside drag_spot(). combat digest moved first (4256320326):
    bisected to the spot being read after payment (less AP, a shorter walk); `unpaid()` restores it: 1964445086. busy_fight unchanged,
    mean 29.5 ms. Snapshot identical. Mutation: won() off -> 4 lure_test checks fail.
+6. (T1, host-approved) AI casting Coordinate as a defensive self-buff: `AI._self_buff()` now asks `behaviours.is_empty()` (effects and
+   nothing else), so Coordinate (link) is no self-buff; `Behaviour.spreads()` (kept in part 1 only to hold this) is gone. combat
+   digest unchanged; busy_fight DIGEST 3158950425 -> 2238026440 (the value part 1 bisected to this same change), OUTCOME ok;
+   coordinate_test / forced_test.test_aura_and_coordinate_drive still pass.
+
+## Checkpoint (end of part 1b)
+- `_cast` 256 -> 234 lines, `plan_landing` 54 -> 49, `_apply_legacy` 54 -> 41. Battle.gd lost `_smite`, `fogged`, the Eros path,
+  the engulf, drag and fog blocks (one vies loop + one prevails loop now).
+- Skill.gd fields 99 -> 93 (god_tag, carry, engulfs, mist_only, disables, investigated); SkillCheck.drags_to gone too.
+  FLAG_CEILING 99 -> 93.
+- Suite 15915 / 0 failed (1524 tests; start 15882: +33 is brainfog's direct check and sweep/describe lines); soak 16091 / 0;
+  reverse 15915 / 0. Launch: only the known line. combat 1964445086 throughout; busy_fight 3158950425 through fold 5, 2238026440 after 6.
+- Timing: interleaved A/B base vs branch 31.4 / 31.3 ms mean unit turn; final 29.3 ms.
+
+## Next
+- Effect-stat steps `irradiate`, `breathless` (Irradiate, Breathtaking passives) and `refill` (Starblade: Item.refills), `lovely`:
+  caster-passive parts of the plan. Needs `_moments()` to take the caster's passive hooks (Unit.hooks(): [behaviour, rank]) with an
+  Act.rank, and the two Effect stats to become passive behaviours (Effect.gd lists, WordsTuning phrases, mechanic.py). Not started.
+- Strike chain (`chain`, `_chain`'s stats -> one Strike rider on `Volley`, Stage B point 2): not started.
+- Brainfog/Smite/engulf texts: folded lines now sit after effect lines (T2, as part 1).
 
 ## Calls
 - [T2][taste] Coalescing's gist now reads "holding it in place and engulfing it" (folded phrases come last, as in part 1).

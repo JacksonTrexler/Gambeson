@@ -33,10 +33,6 @@ func act(p: CastPlan, _moment: StringName) -> void:
 				b.drive(o, e, a)  # shove, fear, entrance
 
 
-func spreads() -> bool:
-	return true
-
-
 # It carries out its effects on more units (SkillTerms: no impact of its own); its reach is its cha mod.
 func impact() -> StringName:
 	return &""

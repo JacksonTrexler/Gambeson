@@ -2648,10 +2648,10 @@ static func _gives(u: Unit) -> Array:
 	return u.actives.filter(func(x: Skill): return not x.hostile and (x.grants or (not x.for_foes() and not x.effects.is_empty() and (not x.self_only or _self_buff(x)))) and not x.effects.any(func(e: Effect): return e.helps() < 0) and u.can_afford(x))
 
 
-# A buff its caster lays on itself alone (Mirror Image, Bulwark): effects and nothing else (a behaviour that only spreads them: Behaviour.spreads()), paid with skill AP, not a deception (a disguise or a hide, Behaviours/investigated.gd,
-# which spreads nothing: it has its own reckoning). _support() casts it when a foe could strike its caster this coming turn (w79-ai-unused).
+# A buff its caster lays on itself alone (Mirror Image, Bulwark): effects and nothing else (no behaviour: not Coordinate, whose link
+# pools sight and guards nothing), paid with skill AP, not a deception (a disguise or a hide, Behaviours/investigated.gd: its own reckoning). _support() casts it when a foe could strike its caster this coming turn (w79-ai-unused).
 static func _self_buff(s: Skill) -> bool:
-	return s.self_only and s.behaviours.all(func(x: Behaviour): return x.spreads()) and s.pays_with == &""
+	return s.self_only and s.behaviours.is_empty() and s.pays_with == &""
 
 
 # Support skills on allies it reads as allies (itself too, for one that reaches itself) that don't have
