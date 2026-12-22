@@ -329,11 +329,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 				await Pace.breathe()
 				_hunt(b, u, reads, log)
 	await Pace.breathe()
-	var guarded := _guard(b, u, reads, log, true)  # a shield worth more than its next blow comes first
 	while _strike(b, u, reads, log):
 		await Pace.breathe()
-	if not guarded:
-		_guard(b, u, reads, log)  # else what AP is left, behind a shield toward what it fears
+	_guard(b, u, reads, log)  # what AP is left, behind a shield toward what it fears
 	if posture != &"defensive" and temper != &"stoic":
 		_radiate(b, u, reads, log, true)  # and on what works around it (a prayer, a form)
 	if temper == &"aggressive":  # what it has left, it spends on its side
@@ -354,6 +352,9 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 # worth what its god would act on (Battle.pray_worth()), Beastshape its form (its foresee()). `spare`: the AP left as its turn ends buys
 # nothing else, so only cost and wear are weighed (w80-ai-zones).
 static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], spare := false) -> bool:
+	if spare and not u.get_meta(&"spare_radiate", false):
+		return false  # (the turn's first weighing found nothing its AP alone priced out: no second one)
+	u.set_meta(&"spare_radiate", false)
 	var calm := not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located())
 	var reach := AiTuning.current().calm_reach
 	if calm and reach <= 0:
@@ -376,6 +377,8 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 			value += AiTuning.current().pray_worth * b.pray_worth(u, c.impact_rank())
 		var fund: Variant = u.funding(s)
 		var net := value - ((0.0 if spare else u.ap_cost(s, fund) * AP) + u.cost_from(s, fund) * POINT) - _wear(u, s)
+		if not spare and net <= best_net and net + u.ap_cost(s, fund) * AP > 0.0:
+			u.set_meta(&"spare_radiate", true)  # worth it but for its AP: weighed again on what the turn leaves
 		if net > best_net:
 			best = s
 			best_net = net
@@ -3628,10 +3631,9 @@ static func _first_turn(u: Unit, r: Read, t: Unit, reach: float) -> int:
 # A guard skill (a behaviour that faces its user behind a shield: Behaviours/guard.gd, Shields Up!) raised as its turn ends, toward the foe
 # whose blow it fears most, when what it would absorb beats its cost and wear (w80-ai-zones): the share its effects' guard stat cuts
 # (Unit.hit()) of a turn of blows (AiTuning.turn_blows of _blow()) of each of the foes it makes out that could strike it before its next turn (_first_turn() 0) from within the
-# 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced; `weigh`: raised before its
-# last blows, it takes their AP, so it must beat the best of them (_pick()). True if raised.
-static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], weigh := false) -> bool:
-	if u.guard or not u.actives.any(func(s: Skill) -> bool: return s.behaviour(&"guard") != null and u.can_afford(s)):
+# 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced. True if raised.
+static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+	if u.guard or not u.actives.any(func(s: Skill) -> bool: return _guards(s) and u.can_afford(s)):
 		return false
 	var threats: Array = []  # [cell, blow]
 	var top := -1
@@ -3651,20 +3653,26 @@ static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 		if x[0] == u.cell or absf(angle_difference(facing, Vector2(x[0] - u.cell).angle())) <= PI / 4.0 + 0.0001:
 			feared += x[1]
 	for s: Skill in u.actives:
-		if s.behaviour(&"guard") == null or not u.can_afford(s) or Vector2(u.cell).distance_to(Vector2(aim)) > b.area_reach(u, s) + 0.0001:
+		if not _guards(s) or not u.can_afford(s) or Vector2(u.cell).distance_to(Vector2(aim)) > b.area_reach(u, s) + 0.0001:
 			continue
 		var cut := 0.0
 		for e: Effect in s.effects:
 			cut += e.amount * (u.rank(s) if e.per_rank else 1) if e.stat == "guard" else 0.0
 		var fund: Variant = u.funding(s)
-		var least := 0.0
-		if weigh:
-			var blow := _pick(b, u, reads)
-			least = float(blow[2]) if not blow.is_empty() else 0.0
-		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) + least and b.cast_at(u, s, aim):
+		if minf(cut, 1.0) * minf(feared, float(u.hp)) > u.cost_from(s, fund) * POINT + _wear(u, s) and b.cast_at(u, s, aim):
 			log.append("%s raises %s, facing %s" % [u.name, s.name, aim])
 			return true
 	return false
+
+
+# Whether s raises a guard (a Behaviours/guard.gd of its own), found once a skill: every turn's end asks it of every skill.
+static var _guarding := {}
+
+
+static func _guards(s: Skill) -> bool:
+	if not _guarding.has(s):
+		_guarding[s] = s.behaviour(&"guard") != null
+	return _guarding[s]
 
 
 # One draw within +-m, the same for u all through a turn of its (seeded by the battle's seed, its name and rounds):
