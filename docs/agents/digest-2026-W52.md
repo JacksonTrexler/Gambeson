@@ -10,3 +10,13 @@
 - [taste] Prep banner is rows of symbols and counts, glyphs drawn in code (`Scripts/PrepGlyph.gd`): `docs/agents/img/w79-ui/prep-banner.png`.
 - [taste] Bottom skills bar at 3 rows, camera clear of it: `docs/agents/img/w79-ui/bar-1920x1080-3rows.png`, `bar-1024x768-3rows.png`, `bar-1024x768-4rows-shrunk.png`, `bar-1170x2532-3rows.png`, `bar-3440x1440-3rows-after.png`.
 - [taste] Choice and Settings checked unchanged at four sizes: `docs/agents/img/w79-ui/choice-<WxH>.png`, `settings-gameplay-1024x768.png`, `settings-controls-1170x2532.png`.
+
+## Wave 79 part 2 (2026-12-22)
+- [taste] Name **Strained ??** (the status Mindpalace puts on after an undo; w79-mindpalace). Mindpalace itself is the user's name, no ??.
+- [taste] Names **Unnerved ??** (fret status) and **Phantom Pain ??** (Garbulon's illusion skill); it reuses Blinthe's cherub rather than a new phantom (w79-gods).
+- [taste] Name **Leashbell ??** (a rare trinket carrying `tether_ease`; w79-icons-items).
+- [taste] 325 placeholder glyph icons by rule (id words, then tags), not hand picks; the sheet is `docs/agents/img/w79-icons/sheet.png`, the fang is the weakest.
+- [taste] Sample skill-use CSV committed at `docs/plans/w79-analytics-sample.csv` (30 seeds, one day) as data for the AI card; `reports/` stays gitignored. No `.claude/` edit: the suite runs `analytics.py check`.
+- [taste] Snapshots are opt-in per unit (`Battle.undo_for`), the log always on: a snapshot for every action cost +40% on an AI unit turn.
+- [taste] An undo is logged as its own entry and the undone one flagged: time travel is part of the record.
+- [taste] AI self-buffs only when threatened within a walk, not every turn a foe is in sight.
