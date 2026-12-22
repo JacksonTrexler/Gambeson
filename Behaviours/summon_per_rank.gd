@@ -34,7 +34,7 @@ func bodies(c: Cast) -> int:
 
 # How many of its summoner's own it holds in hand: its impact rank + the cast's stat mod.
 func cap(c: Cast) -> int:
-	return c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.caster.skill_tags(c.skill)))
+	return c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.stags()))
 
 
 # What `by` raised that is alive and not Disturbed (the tether's own count: Tether.held()).
@@ -81,7 +81,7 @@ func drawn(c: Cast) -> PackedScene:
 # The AP a summoned unit keeps: its cast's rank + stat mod, plus each passive its summoner has that adds
 # (Behaviour.summon_ap(): any, by the unit's tags, not by name), never below 0.
 func keeps(c: Cast, who: Unit) -> int:
-	var n := c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.caster.skill_tags(c.skill)))
+	var n := c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.stags()))
 	for x in c.caster.slots:
 		if x.rank > 0 and x.skill.passive and c.caster.equipped(x.skill):
 			for h in x.skill.behaviours:

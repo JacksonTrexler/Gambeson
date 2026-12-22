@@ -246,3 +246,43 @@ func test_throwaway_tag() -> void:
 	v(3).hit(5, Battle.hit_tags(v(1), s), v(1))
 	ok(v(3).hp == before, "and what resists it resists the skill")
 	Glossary.added.erase(&"zz_acid")
+
+
+# A skill tweak (SkillTweak, riding Effect.tweak; F282): the skills its effect matches gain its tags as their user uses them, a rule that
+# asks through Unit.skill_tags() sees them, and they come and go with what carries the tweak (a status here).
+func test_skill_tweak() -> void:
+	var fireball: Skill = load("res://Skills/fireball.tres")
+	var u := v(1)
+	u.learned.append(slot(fireball, 1)); u.learned.append(slot(hide, 1)); u.sync_bar()
+	var e := effect("rank", 0.0, [&"fire"])
+	e.tweak = SkillTweak.new()
+	e.tweak.adds = [&"rest"]
+	u.resting = true
+	ok(u.rest_blocks(fireball) and u.rest_blocks(hide), "resting: a skill not tagged rest breaks it")
+	u.afflict(e, 3)
+	ok(&"rest" in u.skill_tags(fireball) and &"rest" not in fireball.tags and &"rest" not in u.skill_tags(hide), "a fire tweak: the fire skill gains rest as it uses it, the skill itself and the others don't")
+	ok(not u.rest_blocks(fireball) and u.rest_blocks(hide), "and the rest rule reads it: Fireball no longer breaks a rest")
+	u.timed.erase(e)
+	ok(&"rest" not in u.skill_tags(fireball) and u.rest_blocks(fireball), "the status gone, so is the tag")
+
+
+# The Ring of Blue Blazes (the user's item, docs/plans/perception-ui.md) as data: its wearer's fire skills gain water, add its rank to their
+# own, and draw blue; nothing else changes, and it all comes off with the ring.
+func test_blue_blazes() -> void:
+	var fireball: Skill = load("res://Skills/fireball.tres")
+	var u := v(1)
+	u.learned.append(slot(fireball, 1)); u.learned.append(slot(hide, 1)); u.sync_bar()
+	var fire_rank := u.rank(fireball)
+	var hide_rank := u.rank(hide)
+	var ring: Item = load("res://Items/ring_of_blue_blazes.tres").duplicate(true)
+	ring.rank = 2
+	u.trinket = ring
+	ok(&"water" in u.skill_tags(fireball) and &"water" not in u.skill_tags(hide), "fire skills gain water: %s" % [u.skill_tags(fireball)])
+	ok(u.rank(fireball) == fire_rank + 2 and u.rank(hide) == hide_rank, "and the ring's rank: %d -> %d" % [fire_rank, u.rank(fireball)])
+	var blue: Color = ring.effects[0].tweak.tint
+	ok(blue.a > 0.0 and u.skill_tint(fireball) == blue and u.tint_for(Battle.hit_tags(u, fireball)) == blue and u.skill_tint(hide).a == 0.0, "they draw blue (a blow's tags: its damage number)")
+	u.afflict(effect("rank", 1.0, [&"water"]), 3)
+	ok(u.rank(fireball) == fire_rank + 3, "a water rule counts the fire skill made water (skill_stat asks its tags as used)")
+	u.trinket = null
+	ok(&"water" not in u.skill_tags(fireball) and u.rank(fireball) == fire_rank + 0 and u.skill_tint(fireball).a == 0.0, "the ring off: as it was")
+	ok("gains Water; drawn blue" in ring.describe(), "its line says so: %s" % ring.describe())

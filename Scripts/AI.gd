@@ -368,7 +368,7 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 	var best: Skill = null
 	var best_net := 0.0
 	for s: Skill in u.actives:
-		if not s.self_only or s.hostile or not s.effects.is_empty() or not u.can_afford(s) or (not stirs and &"friendly_fire" in s.tags):
+		if not s.self_only or s.hostile or not s.effects.is_empty() or not u.can_afford(s) or (not stirs and &"friendly_fire" in u.skill_tags(s)):
 			continue
 		var c := b.cast_of(u, s, u, u.rank(s), false)
 		var value := 0.0
@@ -571,7 +571,8 @@ static func _plan(b: Battle, members: Array, squad := false) -> Dictionary:
 	centre /= members.size()
 	if key == &"":
 		for s: Skill in rep.foe_actives():
-			magic += 1 if &"magical" in Tags.expand(s.tags) else (-1 if &"physical" in Tags.expand(s.tags) else 0)
+			var st := Tags.expand(rep.skill_tags(s))
+			magic += 1 if &"magical" in st else (-1 if &"physical" in st else 0)
 		key = &"magical" if magic > 0 else &"physical"
 	var foes: Array[Unit] = []
 	var sides := {}
@@ -1321,7 +1322,8 @@ static func _role(b: Battle, r: Read, t: Unit) -> float:
 	var casts := false
 	for s: Skill in r.skills:
 		heals = heals or _mends(b, t, s)
-		casts = casts or &"magical" in s.tags or &"divine" in s.tags
+		var st := t.skill_tags(s)
+		casts = casts or &"magical" in st or &"divine" in st
 	var out := 1.0 + AiTuning.current().debuff_role * ((1.0 if heals else 0.0) + (1.0 if casts else 0.0))
 	r.set_meta(&"role", out)
 	return out
@@ -2191,7 +2193,7 @@ static func _leaves(b: Battle, u: Unit, s: Skill, c: Behaviour.Cast) -> Dictiona
 	if s.lays:
 		var t := s.lays
 		var r := c.impact_rank()
-		var mod := u.mod(t.bonus_stat, s.tags) if t.bonus_stat else 0
+		var mod := u.mod(t.bonus_stat, u.skill_tags(s)) if t.bonus_stat else 0
 		var hit := t.times * maxi(r, 1) * t.dice.x * (t.dice.y + 1) / 2.0 + t.bonus + mod
 		for e in t.wounds:
 			hit += maxf(e.dice.x * (e.dice.y + 1) / 2.0 if e.dice != Vector2i.ZERO else e.amount, 1.0)

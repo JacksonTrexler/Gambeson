@@ -29,11 +29,11 @@ func close(_rank: int) -> int:
 # The holder's, or an ally's in range of it, landed blow with a strike skill.
 func opens(r: Reaction, holder: Unit, rank: int) -> bool:
 	var s := blow(r)
-	return s != null and tag in s.tags and of_team(holder, r.by, rank)
+	return s != null and tag in r.by.skill_tags(s) and of_team(holder, r.by, rank)
 
 
-func opens_with(_holder: Unit, _rank: int, s: Skill) -> bool:
-	return tag in s.tags
+func opens_with(holder: Unit, _rank: int, s: Skill) -> bool:
+	return tag in holder.skill_tags(s)
 
 
 # Whether o stands in holder's team: holder itself, or an ally within its range.
@@ -46,7 +46,7 @@ func strike_of(b: Battle, o: Unit, foe: Unit, n: int) -> Skill:
 	if not o.is_alive() or o.stopped():
 		return null
 	for s: Skill in o.actives:
-		if tag in s.tags and s.hostile and b.can_afford(o, s, foe) and (b.in_reach(o, s, foe) or (n > 0 and not b.closing(o, s, foe, n).is_empty())):
+		if tag in o.skill_tags(s) and s.hostile and b.can_afford(o, s, foe) and (b.in_reach(o, s, foe) or (n > 0 and not b.closing(o, s, foe, n).is_empty())):
 			return s
 	return null
 
@@ -60,7 +60,7 @@ func react(r: Reaction, holder: Unit, rank: int) -> bool:
 # A strike roll of the assault hit (&"hit", before its damage): a rank more of Mitigation Defeated on the foe. Of the assault: a
 # joiner's blow it granted (the open interrupt's cause), or the opening blow itself when it will call a team in.
 func _defeat(r: Reaction, holder: Unit, rank: int) -> bool:
-	if r.cast == null or r.by == null or r.cast.bag.has(SHRED) or not (tag in r.cast.skill.tags):
+	if r.cast == null or r.by == null or r.cast.bag.has(SHRED) or not (tag in r.by.skill_tags(r.cast.skill)):
 		return false
 	var b := r.battle
 	var joined: bool = b.interrupter == r.by and b.interrupt_cause.get("skill") == r.skill

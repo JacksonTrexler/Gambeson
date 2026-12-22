@@ -142,6 +142,6 @@ func describe_as(c: Cast) -> String:
 
 # Its part of its skill's gist (Gist.parts()).
 func gist_parts(c: Cast, p: Gist.Parts) -> void:
-	p.key(&"magic_damage" if c.skill and &"magical" in c.skill.tags else &"damage")
+	p.key(&"magic_damage" if c.skill and &"magical" in c.stags() else &"damage")
 	p.target = "cone"
 	p.add("hitting everyone in it" if evadable else "burning everyone in it, the caster too")

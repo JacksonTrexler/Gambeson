@@ -40,7 +40,7 @@ func bodies(_c: Cast) -> int:
 
 # How well it fools: its rank + the caster's stat mod (at least 1), the trickery it carries.
 func guile(c: Cast) -> int:
-	return maxi(c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.caster.skill_tags(c.skill))), 1)
+	return maxi(c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.stags())), 1)
 
 
 # The body it raises on the free tile nearest cell, before its statuses (a spell with a look of its own overrides: Projection).

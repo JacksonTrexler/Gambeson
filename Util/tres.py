@@ -251,6 +251,24 @@ def effect_props(spec, human=True):
     return out
 
 
+TWEAK_KEYS = {"adds", "tint"}  # an effect spec's keys that belong to its SkillTweak (Effect.tweak): what the skills it matches gain
+
+
+def split_tweak(spec):
+    """An effect spec without its tweak keys, and the tweak's properties (empty: none)."""
+    kept, tweak = [], []
+    for kv in spec.split():
+        k, _, v = kv.partition("=")
+        if k not in TWEAK_KEYS:
+            kept.append(kv)
+        elif k == "adds":
+            tweak.append("adds = " + names(v))
+        else:
+            h = v.lstrip("#")
+            tweak.append("tint = Color(%s, 1)" % ", ".join("%.4g" % (int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)))
+    return " ".join(kept), tweak
+
+
 def effect_section(i, spec, ext):
     return "\n".join(['[sub_resource type="Resource" id="Effect_%d"]' % i, 'script = ExtResource("%s")' % ext] + effect_props(spec))
 
@@ -276,7 +294,12 @@ class Doc:
         return 'SubResource("%s")' % sid
 
     def effect(self, sid, spec, human=True):
-        return self.sub(sid, "res://Scripts/Effect.gd", effect_props(spec, human))
+        """An Effect; its tweak keys (TWEAK_KEYS: adds=water tint=#2f6bff) go on a SkillTweak it holds (Effect.tweak)."""
+        kept, tweak = split_tweak(spec)
+        props = effect_props(kept, human)
+        if tweak:
+            props.append("tweak = " + self.sub(sid + "_tweak", "res://Scripts/SkillTweak.gd", tweak))
+        return self.sub(sid, "res://Scripts/Effect.gd", props)
 
     def text(self, tail="[resource]"):
         return "\n\n".join([self.head, "\n".join(self.ext)] + self.subs + [tail + "\n" + "\n".join(self.props)]) + "\n"

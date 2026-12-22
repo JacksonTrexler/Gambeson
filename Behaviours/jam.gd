@@ -39,7 +39,7 @@ func apply(c: Cast) -> void:
 # The contest's helper options (apply() rolls them, foresee() weighs them): + rank, the caster's tags on its
 # side and the skill's on the foe's, rolled as a save.
 static func contest(c: Cast) -> Dictionary:
-	return {bonus = c.impact_rank() + c.check_shift(), tags = c.tags, their_tags = c.skill.tags, kind = Check.Kind.SAVE}
+	return {bonus = c.impact_rank() + c.check_shift(), tags = c.tags, their_tags = c.stags(), kind = Check.Kind.SAVE}
 
 
 # For the AI and the forecast: the interrupt and Jammed it puts on a foe, one rider (as likely as its contest, if it makes one).

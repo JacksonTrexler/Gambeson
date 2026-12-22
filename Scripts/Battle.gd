@@ -1423,7 +1423,7 @@ func rest_allows(caster: Unit, skill: Skill) -> bool:
 
 # A `rest` skill used: the unit is committed to resting for the turn (it may not walk or use another skill that isn't one).
 func _commit_rest(caster: Unit, skill: Skill) -> void:
-	if &"rest" in skill.tags:
+	if &"rest" in caster.skill_tags(skill):
 		caster.resting = true
 
 
@@ -1467,7 +1467,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			return false
 		if not caster.pay_for(skill):
 			return false
-		attacked.emit(caster, target, 1, 1 + caster.attack_mod(skill), target.defense(skill.tags))  # a miss, on purpose
+		attacked.emit(caster, target, 1, 1 + caster.attack_mod(skill), target.defense(caster.skill_tags(skill)))  # a miss, on purpose
 		used.emit(caster, skill, target, 0)
 		doubt(caster.follows, caster, -1)  # a whiff: hardly suspicious
 		return true
@@ -1961,7 +1961,8 @@ func _land(c: Behaviour.Cast, at: Variant = null) -> void:
 # caster had Check.NEAR_RANK, and its cast is marked `near`. A clear miss, or a skill that isn't blurry, is a miss. The one place blurry
 # skills' rolls (a skill check, an attack) read it; Fireball's own aim reads Check.aim() the same way.
 func _near(c: Behaviour.Cast, skill: Skill, margin: int, dc: int) -> bool:
-	if &"blurry" not in skill.tags or Check.aim(margin, dc, skill.tags) != Check.Aim.NEAR:
+	var stags := c.caster.skill_tags(skill) if c and c.caster else skill.tags
+	if &"blurry" not in stags or Check.aim(margin, dc, stags) != Check.Aim.NEAR:
 		return false
 	if c:
 		c.rank = Check.NEAR_RANK
@@ -4183,16 +4184,17 @@ func lay(u: Unit, skill: Skill, c: Vector2i) -> Snare:
 	t.vibe = plan.vibe
 	t.dice = plan.dice
 	t.times = plan.times * r
-	t.bonus = plan.bonus + (u.mod(plan.bonus_stat, skill.tags) if plan.bonus_stat else 0)
+	var stags := u.skill_tags(skill)
+	t.bonus = plan.bonus + (u.mod(plan.bonus_stat, stags) if plan.bonus_stat else 0)
 	t.damage_tags = plan.damage_tags
 	t.blast = plan.blast
 	t.reveals = plan.reveals
 	t.level = r
 	t.wounds = plan.wounds
-	t.wound_turns = maxi(r + (u.mod(plan.bonus_stat, skill.tags) if plan.bonus_stat else 0), 1)
+	t.wound_turns = maxi(r + (u.mod(plan.bonus_stat, stags) if plan.bonus_stat else 0), 1)
 	var snare := Snare.new(t, u)
 	snare.known[u] = true
-	if &"trap" in skill.tags:
+	if &"trap" in stags:
 		var word := maxf(u.mod(&"charisma"), 1.0) * (1.0 + u.stat(&"trap_word"))
 		for o in members(u.faction):
 			if roundi(Vector2(o.cell).distance_to(Vector2(u.cell))) <= word:
@@ -4813,7 +4815,7 @@ func escape_cost(u: Unit) -> float:
 	var a := held_by(u)
 	if a == null:
 		return 0.0
-	return float(maxi(1 + a.by.mod(a.skill.stat(), a.skill.tags), 1)) if a.by else 1.0
+	return float(maxi(1 + a.by.mod(a.skill.stat(), a.by.skill_tags(a.skill)), 1)) if a.by else 1.0
 
 
 # Held, u tries to move away from its holder: it spends escape_cost() movement, then d20 + its mod in
@@ -4830,7 +4832,7 @@ func _break_free(u: Unit) -> bool:
 	if u.move_left() < cost - 0.0001:
 		return false
 	u.walked(0, cost)
-	var vs := check(u, s.stat(), by, s.stat(), {role = &"defensive", tags = s.tags, ties = false})  # the holder wins ties
+	var vs := check(u, s.stat(), by, s.stat(), {role = &"defensive", tags = by.skill_tags(s), ties = false})  # the holder wins ties
 	struggled.emit(u, by, vs.mine.total, vs.theirs.total)
 	if vs.won:
 		_let_go(u, s)
@@ -5256,7 +5258,7 @@ func hollow(u: Unit, o: Unit) -> bool:
 
 # A caster that presents a kit (Perception.tips_off()) used a skill outside it: each viewer it fools that sees it do it grows suspicious.
 func _tip_off(caster: Unit, skill: Skill, _at: Variant, _dealt: int) -> void:
-	if caster.shows_skills.is_empty() or skill.hostile or skill in caster.shows_skills or &"subtle" in skill.tags:
+	if caster.shows_skills.is_empty() or skill.hostile or skill in caster.shows_skills or &"subtle" in caster.skill_tags(skill):
 		return
 	for o: Unit in units.values():
 		if o.is_alive() and Perception.tips_off(self, o, caster, skill):
@@ -6477,7 +6479,8 @@ func _grip(u: Unit) -> void:
 	var before := u.hp
 	if s.drowns != Vector2i.ZERO and u.is_alive() and submerged(u) and not u.has_tag(&"aquatic"):  # the aquatic breathe water
 		var dice := Vector2i(s.drowns.x * (by.mods(s).irank(a.rank, &"rank_impact") if s.dice_per_rank else 1), s.drowns.y)  # a die count a rank, when it says so
-		u.hit(roll(dice) + by.mod(s.stat(), s.tags), s.tags, by)
+		var stags := by.skill_tags(s)
+		u.hit(roll(dice) + by.mod(s.stat(), stags), stags, by)
 	gripped.emit(u, by, before - u.hp)
 	if u.hp < before:
 		_hurt_by(u, by)
@@ -8244,7 +8247,7 @@ static func discipline_keen(u: Unit) -> int:
 static func discipline_damage(u: Unit, s: Skill) -> float:
 	if u.disciplined <= 0:
 		return 0.0
-	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), s.tags), s.tags), 1)
+	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), u.skill_tags(s)), u.skill_tags(s)), 1)
 
 
 # Priming (the prime stat: Chant), as its side's turn ends with it having waited (rested) through it: each

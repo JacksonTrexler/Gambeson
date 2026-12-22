@@ -16,7 +16,7 @@ func apply(c: Cast) -> void:
 	if c.foe:
 		return
 	var b := c.battle
-	var n := c.stat_mod(c.caster.mod(mod, c.caster.skill_tags(c.skill))) + c.impact_rank() + int(b.requirement(c.caster, c.skill, c.target, c.rank)[1])
+	var n := c.stat_mod(c.caster.mod(mod, c.stags())) + c.impact_rank() + int(b.requirement(c.caster, c.skill, c.target, c.rank)[1])
 	c.target.ap.append(AP.new(maxf(n, 0.0), pool))
 
 

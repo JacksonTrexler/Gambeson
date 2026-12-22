@@ -324,6 +324,7 @@ extends Resource
 @export var by_mod := &""  # put on a unit: its amount x the mod (at least 0) in this of whoever put it on, fixed as it's put on (Interdict: str mod AP off; Rejuvinate: + cha mod HP; Battle.cast())
 @export var ease := 1  # how easy it is to remove: cleansing or dispelling takes this many of its ranks for each spent (Level Down 2, Level Up 4; Battle._strip())
 @export var arc := false  # put on a unit: its amount is a step, climbing a step a turn to the middle of its turns, then back down (wauaw: 10%, 20%, 30%, 20%, 10%)
+@export var tweak: SkillTweak  # what it does to the skills it matches (its `tags`, `skills`, `min_rank`) besides its stat: tags they gain, a tint (SkillTweak.gd; Unit.skill_tags(); the Ring of Blue Blazes)
 
 
 const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_power": "Trap power",
@@ -387,6 +388,8 @@ func marked(rank := 1) -> String:
 	v = _MOD.sub(v, "{o:$1 mod}", true)
 	if per_rank:
 		v = _NUM.sub(v, "{r:$0}")
+	if tweak and tweak.markup():
+		v += "; " + tweak.markup()
 	return v
 
 
