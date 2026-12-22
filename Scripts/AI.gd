@@ -334,6 +334,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 		await Pace.breathe()
 	if not guarded:
 		_guard(b, u, reads, log)  # else what AP is left, behind a shield toward what it fears
+	if posture != &"defensive" and temper != &"stoic":
+		_radiate(b, u, reads, log, true)  # and on what works around it (a prayer, a form)
 	if temper == &"aggressive":  # what it has left, it spends on its side
 		_heal(b, u, reads, log)
 		_support(b, u, reads, log)
@@ -348,8 +350,10 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 # A self-only skill that works on the units around its caster, friend and foe (Doom) is worth casting when what its behaviours foresee()
 # (`worth`: a foe's unease a gain, its own side's and the caster's a cost, none where Resolute or a sure save keeps it off) beats what it costs
 # (AP, cost, wear) and a foe is in sight. The best of them is cast; true if one was. On a calm turn (no foe in sight; AiTuning.calm_reach) it still
-# stirs the foes its side last made out within that reach, or readies itself (Dread: unease it prices a gain).
-static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
+# stirs the foes its side last made out within that reach, or readies itself (Dread: unease it prices a gain). A prayer (Skill.prays) is
+# worth what its god would act on (Battle.pray_worth()), Beastshape its form (its foresee()). `spare`: the AP left as its turn ends buys
+# nothing else, so only cost and wear are weighed (w80-ai-zones).
+static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], spare := false) -> bool:
 	var calm := not reads.keys().any(func(t: Unit) -> bool: return t.is_alive() and _foe(u, reads[t]) and reads[t].located())
 	var reach := AiTuning.current().calm_reach
 	if calm and reach <= 0:
@@ -371,7 +375,7 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		if s.prays:  # a prayer: what its god would do with it now (Battle.pray_worth())
 			value += AiTuning.current().pray_worth * b.pray_worth(u, c.impact_rank())
 		var fund: Variant = u.funding(s)
-		var net := value - (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT) - _wear(u, s)
+		var net := value - ((0.0 if spare else u.ap_cost(s, fund) * AP) + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if net > best_net:
 			best = s
 			best_net = net
@@ -3623,7 +3627,7 @@ static func _first_turn(u: Unit, r: Read, t: Unit, reach: float) -> int:
 
 # A guard skill (a behaviour that faces its user behind a shield: Behaviours/guard.gd, Shields Up!) raised as its turn ends, toward the foe
 # whose blow it fears most, when what it would absorb beats its cost and wear (w80-ai-zones): the share its effects' guard stat cuts
-# (Unit.hit()) of the blows (_blow()) of the foes it makes out that could strike it before its next turn (_first_turn() 0) from within the
+# (Unit.hit()) of a turn of blows (AiTuning.turn_blows of _blow()) of each of the foes it makes out that could strike it before its next turn (_first_turn() 0) from within the
 # 90 degree cone it would face (Unit.side_of()). AP left as a turn ends buys nothing else, so it isn't priced; `weigh`: raised before its
 # last blows, it takes their AP, so it must beat the best of them (_pick()). True if raised.
 static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], weigh := false) -> bool:
@@ -3635,7 +3639,7 @@ static func _guard(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 		var r: Read = reads[t]
 		if not t.is_alive() or not r.located() or not _foe(u, r) or t.stopped() or _first_turn(u, r, t, absf(_foe_reach(b, r, t))) > 0:
 			continue
-		threats.append([r.cell, _blow(b, u, r, t)])
+		threats.append([r.cell, _blow(b, u, r, t) * AiTuning.current().turn_blows])  # (a turn of its blows, as a cc's reckoning: _turn())
 		if top < 0 or threats[-1][1] > threats[top][1]:
 			top = threats.size() - 1
 	if threats.is_empty():
