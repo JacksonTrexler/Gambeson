@@ -44,6 +44,35 @@ static func skill_screen() -> SkillTree:
 	return _screen.instantiate()
 
 
+# A centred panel filling `into`, titled, and its column to fill: what each of the desk's pages is built on.
+static func frame(into: Control, title: String) -> VBoxContainer:
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = WIDE
+	centre.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 4)
+	panel.add_child(col)
+	var head := Label.new()
+	head.text = title
+	head.theme_type_variation = &"Title"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	into.add_child(centre)
+	return col
+
+
+# A picture of a fixed size (a null texture: an empty space of it).
+static func icon_rect(t: Texture2D, size: float) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = t
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(size, size)
+	return pic
+
+
 func _clear() -> void:
 	if plan:
 		plan.queue_free()
@@ -71,6 +100,7 @@ func show_list() -> void:
 	head.theme_type_variation = &"Title"
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
+	col.add_child(_tabs())
 	var row := HFlowContainer.new()  # (a roster of a dozen wraps)
 	row.name = "Plans"
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -109,6 +139,62 @@ func show_list() -> void:
 	_box = centre
 	add_child(centre)
 	(row.get_child(1) if row.get_child_count() > 1 else back).grab_focus.call_deferred()
+
+
+# The desk's other pages and its upgrade: Bestiary, Sims (locked below the Library level that opens it), and the next level's cost in Libranium
+# (none at the top).
+func _tabs() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Tabs"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 6)
+	var dex := Button.new()
+	dex.name = "Bestiary"
+	dex.text = "Bestiary"
+	dex.pressed.connect(show_bestiary)
+	row.add_child(dex)
+	var sims := Button.new()
+	sims.name = "Sims"
+	sims.text = "Sims"
+	sims.disabled = not Builds.sims()
+	sims.tooltip_text = "" if Builds.sims() else "Needs an upgrade"
+	sims.pressed.connect(show_sims)
+	row.add_child(sims)
+	var cost := Builds.upgrade_cost()
+	if cost >= 0:
+		var up := Button.new()
+		up.name = "Upgrade"
+		up.text = "Upgrade  %d / %d" % [Builds.libranium(), cost]
+		up.icon = (load(Builds.LIBRANIUM) as Item).icon()
+		up.add_theme_constant_override(&"icon_max_width", 16)
+		up.disabled = Builds.libranium() < cost
+		up.pressed.connect(upgrade)
+		row.add_child(up)
+	return row
+
+
+# Spends the next level's Libranium (Builds.upgrade()), saves, and back to the list with what it opened.
+func upgrade() -> bool:
+	if not Builds.upgrade():
+		return false
+	Save.save()
+	show_list()
+	return true
+
+
+func show_bestiary() -> void:
+	_page(LibraryBestiary.new())
+
+
+func show_sims() -> void:
+	_page(LibrarySims.new())
+
+
+func _page(p: Control) -> void:
+	_clear()
+	p.closed.connect(show_list)
+	_box = p
+	add_child(p)
 
 
 # A roster member as a button: its sprite and level.

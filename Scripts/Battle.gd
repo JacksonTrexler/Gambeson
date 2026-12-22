@@ -243,6 +243,7 @@ var rng := RandomNumberGenerator.new()
 var journal := Journal.new(self)  # the action log: every move and action, the seed it began from, and the snapshots undo_last() goes back to (Scripts/Journal.gd)
 var undo_for := Callable()  # (unit) -> bool: whose moves and actions keep a snapshot to take back (undo_last()); _ready() sets mind.keeps (a unit with an undo left); unset: nobody's (a snapshot is ~2 ms)
 var mind := Mindpalace.new(self)  # Mindpalace: undo uses, the clock share back, a rung harder wis checks (Scripts/Mindpalace.gd); outside every snapshot
+var commands: Array[Command] = []  # every Command made for this battle (Command._init): a step taken back (Snapshot) brings back its orders and locks too
 var prediction := Prediction.new()  # who has guessed what this turn (Prediction: the HUD's forecasts and the AI's judged odds spend from it)
 var zones: Array[Zone] = []  # areas laid by skills (Darkstone's darkness)
 var revealed: Dictionary[Vector2i, bool] = {}  # sprung traps: no longer concealed

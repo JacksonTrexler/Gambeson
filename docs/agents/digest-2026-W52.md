@@ -20,3 +20,11 @@
 - [taste] Snapshots are opt-in per unit (`Battle.undo_for`), the log always on: a snapshot for every action cost +40% on an AI unit turn.
 - [taste] An undo is logged as its own entry and the undone one flagged: time travel is part of the record.
 - [taste] AI self-buffs only when threatened within a walk, not every turn a foe is in sight.
+
+## Wave 80 (2026-12-22)
+- [taste] Names **Intricacy ??**, **Long Night ??**, **Complicate ??** (Luun's tree; w79-luun). "Complexity" (Glossary) is the user's word, no ??.
+- [taste] Long Night is a stall reward as damage taken down per hit, growing by round, floor 1: works against every hit.
+- [taste] Scenario names `open`, `choke`, `water`, `long`, `fog`, `stars`, no ??; file tag order `<tag>.<scenario>` (w80-sim-maps). A Pray holder gets a god (eros) in the non-open maps only.
+- [taste] Pad Undo is LT/RT + Select (w80-undo-follow).
+- [taste] Quick cast: the pad's confirm on one's own unit with a picked skill quick-casts instead of rest or stand-down; a faint commanded leader gets "No target"; refusal floats "No" with a gold log line (w80-quickcast).
+- [taste] Library sim and bestiary pages use spin boxes with `x` / `fights` affixes, HP as a percent: `docs/agents/img/w80-library/`.

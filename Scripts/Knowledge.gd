@@ -133,12 +133,15 @@ static func watch(b, place: String) -> void:
 		for t in b.sightings[f]:
 			if mine.call(f) and foe.call(t):
 				learn(place, &"monsters", id_of(t))
+				Bestiary.note(t, &"seen")
 	b.met.connect(func(by, u) -> void:
 		if mine.call(by) and foe.call(u):
-			learn(place, &"monsters", id_of(u)))
+			learn(place, &"monsters", id_of(u))
+			Bestiary.note(u, &"seen"))
 	b.neutralized.connect(func(u, _by, how: StringName) -> void:
 		if how == &"killed" and foe.call(u):
-			learn(place, &"monsters", id_of(u)))
+			learn(place, &"monsters", id_of(u))
+			Bestiary.note(u, &"beaten"))
 	b.dropped.connect(func(_u, it) -> void: learn(place, &"drops", it.name))
 	b.investigated.connect(func(by, of, _sk, total: int, against: int, _close: bool) -> void:
 		if total >= against and mine.call(by.faction):
