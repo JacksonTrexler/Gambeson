@@ -27,4 +27,7 @@ Goal: `_cast` builds a pure plan of effect components, then a cheap apply runs i
 - test_forecast_is_plan: damage_range == the plan's Blow for 6 skills; Spike's + rank and Bludgeon's 1d4 in it; 30 seeded casts, each plain hit within the forecast. Mutations: forecast without behaviours -> fails; +50 in `_apply_blow` outside the Blow -> fails.
 
 ## Timings
-- See report / below after the final run.
+- Suite: base (main f505b796 before merge d14a5f82) 15552 checks / 0 failed; branch 15698 checks / 0 failed; soak 15874 / 0 failed. Launch: only the known "resources still in use".
+- busy_fight 15v15 n=2 rounds=8: DIGEST 2780140116 before and after; mean unit turn 29.7 -> 29.8 ms (noise), with a skill 45.8 -> 45.5 ms.
+- combat_test digest 2542604935 -> 1964445086 (the forecast's betrayal fix alone; see Calls).
+- Caught on the way: `Blow.carry` typed int truncated Smite's 0.2 x rank carry (astral_test.test_smite); the combat digest didn't catch it, the suite did.
