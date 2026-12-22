@@ -31,6 +31,34 @@ static func finish(u: Unit) -> void:
 		rec._finish(u)
 
 
+# What the sims' reports say of how often the AI casts a skill it holds: {skill id: casts per held unit-turn, 0 to 1}, over the newest `days` report
+# days under `root`, for skills held `min_held` unit-turns or more. Optional (a pure read for the Library's build ideas): {} where there are no reports.
+static func rates(root := "res://reports/analytics", days := 14, min_held := 10) -> Dictionary:
+	var dir := DirAccess.open(root)
+	if dir == null:
+		return {}
+	var folders := Array(dir.get_directories())
+	folders.sort()
+	folders.reverse()
+	var held := {}
+	var cast := {}
+	for day in folders.slice(0, days):
+		var sub := DirAccess.open("%s/%s" % [root, day])
+		for f in sub.get_files() if sub else PackedStringArray():
+			if not (f.begins_with(TABLE) and f.ends_with(".jsonl")):
+				continue
+			for line in FileAccess.get_file_as_string("%s/%s/%s" % [root, day, f]).split("\n", false):
+				var row: Variant = JSON.parse_string(line)
+				if row is Dictionary and row.has("skill"):
+					held[row.skill] = int(held.get(row.skill, 0)) + int(row.get("held", 0))
+					cast[row.skill] = int(cast.get(row.skill, 0)) + int(row.get("cast", 0))
+	var out := {}
+	for id in held:
+		if held[id] >= min_held:
+			out[id] = clampf(float(cast[id]) / held[id], 0.0, 1.0)
+	return out
+
+
 static func skill_id(s: Skill) -> String:
 	return s.resource_path.get_file().get_basename() if s.resource_path else String(s.name).to_lower().replace(" ", "_")
 

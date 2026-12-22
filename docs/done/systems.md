@@ -679,3 +679,8 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Undo restores Command orders and closes the end screen (w81-undo-2)**. (?839)
 - [x] **`adds` / `spared` hooks in the forecast, the quick-cast cost preview (w81-previews)**. (?840)
 - [x] **The AI lays after the walk, forms yield to a better blow, never-cast 26 to 22 (w81-ai-recheck)**. (?841)
+- [x] **Stage B part 1: plan moments, `skill.py fold`, Pray, Coordinate, Meditate, Judgement, Jugular, Level Down, Death folded (w82-cast-b)**. (?842)
+- [x] **Stage B part 1b: Smite, engulf, disable, investigated, drag folded; the AI no longer casts Coordinate as a self-buff (w82-cast-b1b)**. (?843)
+- [x] **Stage B part 1c: caster passives in plan moments, the Strike rider, ally-tagged mitigate (w83-cast-b1c)**. (?844)
+- [x] **Home wagon, the Library open by setting, lettered builds, the PREP swap (w83-home)**. (?845)
+- [x] **Library ideas (wis count, int quality, trends), studies, Librarium papers (w83-library-ideas)**. (?846)

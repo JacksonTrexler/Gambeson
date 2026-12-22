@@ -21,6 +21,7 @@ var letter := -1  # the lettered build (Builds.gd) it is for, or -1 for a named 
 var skills: SkillTree
 var title_edit: LineEdit
 var _box: Control  # the list's, or the plan's
+var _thinking := {}  # roster member -> {run: Ideas.Run, into, mark, shown} while its ideas are being thought up
 var _was := ""  # the name of the build being edited (saving under it replaces it)
 
 
@@ -146,9 +147,13 @@ func show_list() -> void:
 
 
 # A roster member's lettered builds (Builds.gd) as a row: its picture, then a button for each letter it may hold (int mod + the Library's level):
-# the letter it is in lit, a letter not made dim; pressing one plans it.
+# the letter it is in lit, a letter not made dim; pressing one plans it. Last, an Ideas button, whose press lays out the member's own ideas
+# (Ideas.gd) as a row of hotbars beneath; one picked is planned in the first letter not made (the last, if all are).
 func _letters_row(i: int) -> Control:
 	var e: Dictionary = Game.roster[i]
+	var whole := VBoxContainer.new()
+	whole.name = "Member%d" % i
+	whole.add_theme_constant_override(&"separation", 2)
 	var row := HBoxContainer.new()
 	row.name = "Letters%d" % i
 	row.add_theme_constant_override(&"separation", 3)
@@ -170,7 +175,105 @@ func _letters_row(i: int) -> Control:
 			b.add_theme_color_override(&"font_pressed_color", Ui.GOLD)
 		b.pressed.connect(open_plan.bind(i, all[k] if made else {}, k))
 		row.add_child(b)
-	return row
+	var ideas := HFlowContainer.new()
+	ideas.name = "Ideas%d" % i
+	ideas.visible = false
+	var think := Button.new()
+	think.name = "Think%d" % i
+	think.text = "Ideas"
+	think.toggle_mode = true
+	think.toggled.connect(func(on: bool) -> void:
+		if on and not _thinking.has(i) and ideas.get_child_count() == 0:
+			_think(think, ideas, i)
+		ideas.visible = on)
+	row.add_child(think)
+	whole.add_child(row)
+	whole.add_child(ideas)
+	return whole
+
+
+# Member i's ideas start (Ideas.start()): thought up a slice of each frame (_process), the best so far laid out as it goes, a thin mark along the foot
+# of the Ideas button showing how far it has come (gone when done).
+func _think(think: Button, into: Container, i: int) -> void:
+	var mark := ColorRect.new()
+	mark.name = "Mark%d" % i
+	mark.color = Ui.GOLD
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mark.offset_top = -3
+	mark.anchor_right = 0.0
+	think.add_child(mark)
+	_thinking[i] = {run = Ideas.start(i, self), into = into, mark = mark, shown = -1}
+
+
+func _process(_dt: float) -> void:
+	if _thinking.is_empty():
+		return
+	var i: int = _thinking.keys()[0]  # one at a time: the frame's budget is shared
+	var w: Dictionary = _thinking[i]
+	var run: Ideas.Run = w.run
+	if not is_instance_valid(w.into):  # its row went (the list was laid out again): give up
+		_thinking.erase(i)
+		run.owned.free()
+		return
+	var more := run.step(LibraryTuning.current().ideas_ms)
+	w.mark.anchor_right = run.progress()
+	if run.found.size() != w.shown:
+		w.shown = run.found.size()
+		_show_ideas(w.into, i, run.best())
+	if not more:
+		_thinking.erase(i)
+		w.mark.free()
+		run.owned.free()
+
+
+# Runs every idea search to its end now (a test's, or leaving nothing half done).
+func finish_ideas() -> void:
+	while not _thinking.is_empty():
+		var w: Dictionary = _thinking.values()[0]
+		w.run.step(1.0e9)
+		_process(0.0)
+
+
+func _exit_tree() -> void:
+	for w: Dictionary in _thinking.values():
+		if is_instance_valid(w.run.owned):
+			w.run.owned.free()
+	_thinking.clear()
+
+
+# Ideas (Ideas.Run.best(): [{build, score}]) as a button each holding its hotbar's icons; pressing one plans it in the member's first letter not made.
+func _show_ideas(into: Container, i: int, list: Array) -> void:
+	for c in into.get_children():
+		into.remove_child(c)
+		c.queue_free()
+	var e: Dictionary = Game.roster[i]
+	var all := Builds.letters(e)
+	var to := Builds.slots(i) - 1
+	for k in Builds.slots(i):
+		if k >= all.size() or all[k].is_empty():
+			to = k
+			break
+	for n in list:
+		var idea: Dictionary = n.build
+		var b := Button.new()
+		b.name = "Idea%d_%d" % [i, into.get_child_count()]
+		b.custom_minimum_size = Vector2(0, ICON)
+		b.tooltip_text = "%.0f" % n.score
+		var bar := HBoxContainer.new()
+		bar.add_theme_constant_override(&"separation", 1)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for id in idea.get("bar", []):
+			var s := Skill.by_id(id)
+			if s and s.icon():
+				var pic := icon_rect(s.icon(), 12.0)
+				pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				bar.add_child(pic)
+		b.add_child(bar)
+		b.custom_minimum_size.x = maxf(bar.get_combined_minimum_size().x + 8.0, 24.0)
+		bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_KEEP_SIZE, 4)
+		b.pressed.connect(open_plan.bind(i, idea, to))
+		into.add_child(b)
 
 
 # The desk's other pages and its upgrade: Bestiary, Sims (locked below the Library level that opens it), and the next level's cost in Libranium

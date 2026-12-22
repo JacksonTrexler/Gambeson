@@ -58,3 +58,12 @@
 
 ### `AiTuning`, behaviours - w80-ai-zones
 - [T0] debuff_role 0.5, pray_worth 3.0 (2.0 never paid Pray's 2 AP + 2 cost at rank I), zone_turns 3, zone_lane 0.5, zone_foes 3; guesses FOG_WORTH 0.5/rank, WATER_WORTH 0.5/rank, Flamewall 4.5 + wis mod, LEVEL_WORTH 1.0/level (Darkstone), FORM_WORTH 2.5, LOST 0.5.
+
+## Wave 82 to 83 (2026-12-22)
+
+### Code names, no `??` - w82-cast-b, w82-cast-b1b, w83-cast-b1c
+- [T0] `moments`, `act`, `reaches_others`, `spreads` (gone in b1b), `crits`, `forecast`, `foresees`, `again`, `stands_in`, `takes`, `odds`, `slays`, `stand_roll`, `CastPlan.Act`, `drag`, `lost`, `drags()`, `unpaid`, `drag_spot_to`, `investigated`, `disable`, `disables()`, `save_bonus`, `prevails`, `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`, `passive_moments`, `passive_act`, `aided`, `blown`, `cursed`, moments `mended`/`blown`/`followed`/`closing`, `held`, behaviours `irradiate`, `breathless`, `lovely`, `refill`, `StrikeRider`, `riding`, `Volley.strike`, `strike_rider`.
+
+### `LibraryTuning` (group Ideas) - w83-library-ideas
+- [T0] ideas_base 1, ideas_per_wis 1, ideas_max 6, samples_base 2, samples_per_int 4, sample_noise 6, cost_weight 1, posture 4, synergy 1, depth 0.5, bar 1, trend 3, trend_min_held 10, trend_days 14, study_weight 6; `Loot/librarium_study.tres` chance 0.25.
+- [T0] `LibraryTuning.locked` false (w83-home).
