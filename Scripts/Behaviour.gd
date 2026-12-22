@@ -517,6 +517,12 @@ func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
 	return d
 
 
+# What a hit of d would still hurt the holder by this passive's reckoning, with nothing changed: hurt() for a forecast (the AI's reckoning of the
+# blows it takes: AI._taken()). d, the usual; a hurt() that shifts damage to others or reads the cast under way (Molothrus) leaves it.
+func softens(_b: Battle, _holder: Unit, _rank: int, d: float) -> float:
+	return d
+
+
 # `holder` (or an illusion it raised) is about to hurt `victim` with `blow` (Unit.taking_hit, Battle._on_taking_hit()): what share
 # 0..1 of it is Illusion Damage (Unit.hold_illusory()), the rest real. 0, the usual; it may set blow.rounds (Mentalist: rank).
 func illusory(_b: Battle, _holder: Unit, _rank: int, _victim: Unit, _blow: Dictionary) -> float:

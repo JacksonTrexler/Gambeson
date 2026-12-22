@@ -1411,6 +1411,38 @@ func test_prays_when_it_helps() -> void:
 	ok(AI._radiate(b, v(1), AI._reads(b, v(1)), log), "so it prays (%s)" % ", ".join(log))
 
 
+# A form or prayer (AI._radiate()) goes before the blows only when its AP leaves a better blow payable (w81-ai-recheck): with AP for one, the blow
+# goes first and the prayer waits for what the turn leaves; with AP for both, it prays first as ever.
+func test_a_blow_before_a_prayer_it_would_price_out() -> void:
+	var pray := sk("pray")
+	v(1).learned.append(slot(pray)); v(1).sync_bar()
+	v(1).god = &"vetruvis"
+	v(1).energy = v(1).max_energy
+	v(1).strength = 30
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(3, 3), v(4): Vector2i(2, 4)})
+	var log: Array[String] = []
+	var reads := AI._reads(b, v(1))
+	var strike := AI._pick(b, v(1), reads)
+	var cost := v(1).ap_cost(pray, v(1).funding(pray))
+	var blow := v(1).ap_cost(strike[0], v(1).funding(strike[0]))
+	v(1).ap = [AP.new(blow + cost - 0.5, &"")]
+	ok(strike[2] > 2.0 and not AI._radiate(b, v(1), reads, log) and v(1).get_meta(&"spare_radiate", false), "AP for the blow or the prayer: the strong blow goes first (%.1f; %s)" % [strike[2], ", ".join(log)])
+	v(1).ap = [AP.new(blow + cost, &"")]
+	ok(AI._radiate(b, v(1), reads, log), "AP for both: it prays first (%s)" % ", ".join(log))
+
+
+# Ground is laid on what a turn leaves, after the walk (w81-ai-recheck): a unit with a trap and a foe too far to strike still walks toward it.
+func test_a_trap_does_not_stand_in_for_the_walk() -> void:
+	var snare := sk("snare")
+	v(1).learned.append(slot(snare)); v(1).sync_bar()
+	v(1).energy = v(1).max_energy
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(11, 3)})
+	for t in [v(3)]:
+		b.sighted(lancin, t, t.cell)
+	var log := AI.act(b, v(1))
+	ok(v(1).cell.x > 2, "it walks toward the foe (%s at %s)" % [", ".join(log), v(1).cell])
+
+
 # The role in a debuff's worth (AI._role()): a foe that heals is the one to blunt first; a harm only a behaviour knows (Humble) counts too.
 func test_debuffs_the_healer_first() -> void:
 	average_eyes()

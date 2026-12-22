@@ -298,7 +298,7 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 	if temper != &"stoic" and not rooted and _emboldened(u, reads):
 		_line_up(b, u, reads, log)  # to the tile its shoves tell most from, if there is one
 	await Pace.breathe()
-	var struck := _strike(b, u, reads, log)
+	var struck := _strike(b, u, reads, log, false, 0.0, false)  # (blows first: the walk that brings one in reach isn't spent on laying ground)
 	await Pace.breathe()
 	if not struck and temper != &"stoic" and not stood:  # the stoic hold, striking only what comes into reach
 		var target := _best_target(u, reads)
@@ -382,6 +382,11 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		if net > best_net:
 			best = s
 			best_net = net
+	if best != null and not spare:  # a blow worth more than it (score(): the same scale) that its AP would price out goes first; it is weighed again as the turn ends
+		var blow := _pick(b, u, reads)
+		if not blow.is_empty() and blow[2] > best_net and u.ap_for(&"skill") - u.ap_cost(best, u.funding(best)) < u.ap_cost(blow[0], u.funding(blow[0])):
+			u.set_meta(&"spare_radiate", true)
+			return false
 	if best != null and b.cast(u, best, u):
 		log.append("%s casts %s" % [u.name, best.name])
 		return true
@@ -1324,6 +1329,14 @@ static func _role(b: Battle, r: Read, t: Unit) -> float:
 	return out
 
 
+# What a hit of d on u still hurts after its passives' softening (Behaviour.softens(): Long Night's rounds), for every reckoning of the blows it takes.
+static func _taken(b: Battle, u: Unit, d: float) -> float:
+	for x: Slot in u.on_passives:
+		for h: Behaviour in x.skill.behaviours:
+			d = h.softens(b, u, x.rank, d)
+	return d
+
+
 # What a blow of t's is worth against u: the average blow of the best hostile skill it reads to have (r.skills,
 # at its hit chance on u, as it would be cast); else, from its stats if they show (the best attack stat's modifier
 # added to BLOW), else BLOW alone. No cap at what u has left (_turn() caps it; _onslaught() sums it).
@@ -1331,12 +1344,13 @@ static func _blow(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 	var best := -1.0
 	for s: Skill in r.skills:
 		if s.hostile and s.attacks():
-			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * b.prediction.hit(u, t, s, u, b) * Perception.skewed(u, t, &"power"))  # (an Insolent one reads another's blow weaker)
+			best = maxf(best, _taken(b, u, float(Battle.damage_range(t, s, u, b).get("avg", 0.0))) * b.prediction.hit(u, t, s, u, b) * Perception.skewed(u, t, &"power"))  # (an Insolent one reads another's blow weaker)
 	if best < 0.0:
 		best = BLOW
 		for k in ATTACK_STATS:
 			if r.stats.has(k):
 				best = maxf(best, BLOW + floorf((float(r.stats[k]) - 10.0) / 2.0))
+		best = _taken(b, u, best)  # (a guess at one blow, softened as one)
 	return best
 
 
@@ -1925,11 +1939,12 @@ static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 # Casts the best hostile skill it can right now; false if nothing is in reach and affordable. The
 # beloved are spared only while there are other foes to fight. attacks_only: skip dual skills (Sing).
 # least: only a strike worth more than this (a traitor keeping its cover: a kill).
-static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], attacks_only := false, least := 0.0) -> bool:
+# `lays` false: ground (_lay()) isn't weighed (the turn's first look: a trap laid there would stand in for the walk that brings a blow in reach).
+static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], attacks_only := false, least := 0.0, lays := true) -> bool:
 	var best := _pick(b, u, reads, attacks_only, least, _fixed(u, reads))  # (a foe it aimed at before the blows began, when the allies act together: plan())
 	if not attacks_only and _blast(b, u, reads, log, best[2] if not best.is_empty() else least):
 		return true  # an area blow beat any one-foe blow
-	if not attacks_only and _lay(b, u, reads, log, best[2] if not best.is_empty() else least):
+	if lays and not attacks_only and _lay(b, u, reads, log, best[2] if not best.is_empty() else least):
 		return true  # and ground laid across their way beat both
 	if best.is_empty():
 		return false
@@ -3311,7 +3326,7 @@ static func _struck(b: Battle, u: Unit, c: Vector2i, strikers: Array) -> float:
 			if (f[0].store(fund) if fund is Reserve else f[0].energy) - spent.get(key, 0) < cost:
 				return 0.0
 			spent[key] = spent.get(key, 0) + cost
-			return float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0)) * b.prediction.hit(u, f[0], s, u, b, -1, home))
+			return _taken(b, u, float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0))) * b.prediction.hit(u, f[0], s, u, b, -1, home))
 		hp += worth if worth != null else 0.0
 	return minf(hp, float(u.hp))
 

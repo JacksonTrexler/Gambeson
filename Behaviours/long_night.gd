@@ -16,9 +16,14 @@ func steps(b: Battle, holder: Unit, rank: int) -> int:
 
 
 func hurt(b: Battle, holder: Unit, rank: int, d: int) -> int:
-	if d <= 0:
+	return roundi(softens(b, holder, rank, d))
+
+
+# (as hurt(), unrounded: the AI's reckoning of the blows it takes)
+func softens(b: Battle, holder: Unit, rank: int, d: float) -> float:
+	if d <= 0.0:
 		return d
-	return maxi(d - per_step * steps(b, holder, rank), mini(d, least))
+	return maxf(d - per_step * steps(b, holder, rank), minf(d, float(least)))
 
 
 func terms(t: SkillTerms) -> void:
