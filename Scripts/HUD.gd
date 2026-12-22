@@ -3589,9 +3589,15 @@ func _healed_rounded(u: Unit, n: int) -> int:
 
 
 # A damage number in the colour of what the blow was made of (Tags.mark() past the broad words: a
-# fireball's in fire's), else red.
+# fireball's in fire's), else red; tinted by a tweak its dealer carries (Unit.tint_for(): the Ring of Blue Blazes' blue fire).
 func _hurt_colour(u: Unit) -> Color:
-	var t := Tags.mark(_blows[u].tags if u in _blows else [], Tags.BROAD)
+	var blow: Dictionary = _blows.get(u, {})
+	var by: Variant = blow.get(&"by")
+	if by is Unit and is_instance_valid(by):
+		var tint: Color = by.tint_for(blow.tags)
+		if tint.a > 0.0:
+			return tint
+	var t := Tags.mark(blow.get(&"tags", []), Tags.BROAD)
 	return Tags.color(t) if t else FOE
 
 

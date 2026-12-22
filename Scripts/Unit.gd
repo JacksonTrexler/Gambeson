@@ -981,6 +981,8 @@ static func rank_for(points: int, a: int, cap := 0) -> int:
 # An attribute of s for it (range, rank): what its effects add, asked with s's tags (Skill.query()),
 # and only effects that list s when they list skills.
 func skill_stat(attr: StringName, s: Skill, base := 0.0) -> float:
+	if SkillTweak.seen and not tweaks().is_empty():
+		return stat(attr, _queried(s, skill_tags(s)), null, s, base)  # (as it uses s: a tweak's tags count)
 	return stat(attr, s.query() + (mods(s).tags if emblems() else ([] as Array[StringName])), null, s, base)
 
 
@@ -998,16 +1000,81 @@ func mods(s: Skill) -> Modifiers:
 	return Modifiers.of(self, s) if s and (emblems() or SkillTerms.of(s).knobs) else Modifiers.NONE
 
 
-# s's tags as it uses s: its own, plus the tags its modifiers add (a Fire Insignia: fire).
+# s's tags as it uses s: its own, plus the tags its modifiers add (a Fire Insignia: fire), plus what every tweak it carries that
+# matches them adds (SkillTweak: the Ring of Blue Blazes' water on fire skills). Every rule that asks what a skill is asks here,
+# through whoever uses it; a read of s.tags is the skill as written (its tags line, a tree, the bar's slot types).
 func skill_tags(s: Skill) -> Array[StringName]:
 	var m := mods(s)
-	if m.tags.is_empty():
+	var tw: Array = tweaks() if SkillTweak.seen else []
+	if m.tags.is_empty() and tw.is_empty():
 		return s.tags
 	var out: Array[StringName] = s.tags.duplicate()
 	for t in m.tags:
 		if t not in out:
 			out.append(t)
+	if tw.is_empty():
+		return out
+	var q := Tags.expand(_queried(s, out))  # what the tweaks match against: as an effect's tags filter reads a skill (Skill.query())
+	for pair in tw:
+		if _tweak_hits(pair, s, q):
+			for t: StringName in pair[0].tweak.adds:
+				if t not in out:
+					out.append(t)
 	return out
+
+
+# The colour s's effects draw in for it: the first tweak it carries that matches s and tints (alpha 0: s's own colour).
+func skill_tint(s: Skill) -> Color:
+	var t: Array[StringName] = s.tags.duplicate()
+	t.append_array(mods(s).tags)
+	return tint_for(_queried(s, t), s)
+
+
+# ...or a blow's, by its tags (HUD: a damage number - the hit knows its tags, not its skill).
+func tint_for(tags: Array, s: Skill = null) -> Color:
+	if SkillTweak.seen:
+		var q: Array[StringName] = []
+		q.assign(tags)
+		q = Tags.expand(q)
+		for pair in tweaks():
+			if pair[0].tweak.tinted() and _tweak_hits(pair, s, q):
+				return pair[0].tweak.tint
+	return Color(0, 0, 0, 0)
+
+
+# tags as s is asked by for its attributes (Skill.query(): damage for a skill that deals any): a copy.
+static func _queried(s: Skill, tags: Array[StringName]) -> Array[StringName]:
+	var out := tags.duplicate()
+	if not s.tiers.is_empty() and &"damage" not in out:
+		out.append(&"damage")
+	return out
+
+
+func _tweak_hits(pair: Array, s: Skill, q: Array) -> bool:
+	var e: Effect = pair[0]
+	return (e.tags.is_empty() or e.tags.any(func(x): return x in q)) and (e.skills.is_empty() or s in e.skills) and pair[1] >= e.min_rank
+
+
+# The tweaks it carries, as [effect, rank] (its effects that hold one, wherever they come from: _gather_effects()). Kept while nothing
+# they come from changes (_tweak_key()): skill_tags() is asked in every planner's loop.
+var _tweaks: Array = []
+var _tweaks_key: Array = [null]
+
+
+func tweaks() -> Array:
+	var k := _tweak_key()
+	if k != _tweaks_key:
+		_tweaks_key = k
+		_tweaks = []
+		for pair in _gather_effects(null):
+			if pair[0].tweak:
+				_tweaks.append([pair[0], pair[1]])
+	return _tweaks
+
+
+# What its tweaks are found from: its entries and switches (Slot.version), the bar, what it wears, its statuses, its ground, its make.
+func _tweak_key() -> Array:
+	return [Slot.version, hotbar.hash(), armor, trinket, wielding(), timed.hash(), footing, steadied, bio, disabled.hash(), form]
 
 
 func is_on(s: Skill) -> bool:
