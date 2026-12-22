@@ -54,3 +54,14 @@ tests, mutations, `skill.py check`, `mechanic.py check` (+ `tile.py check` where
   venomous_sting into on_hit anyway (cheap, finding 6's "new riders as data" unlock); heavy_strike kept.
 - [T1] Spawners: already a family by inheritance (above); nothing left to fold without switches.
 - [T0] export `harm` (Behaviour already has worth()); `layer`, its exports: code names, no ??.
+
+## Checkpoint (after merging origin/main a4bef8e8: w85-shields)
+- Behaviours 107 -> 106 (-fog_bank, -well_up, +layer; venomous_sting -> on_hit).
+- Digests: combat 1964445086, busy_fight 200131214 after every fold and after the merge. Mean unit turn 32.7 (base) / 30.9 / 31.3 /
+  32.1 ms (merged): noise. Skill snapshot identical after every fold.
+- Suite 15994 / 0 failed (1540 tests); reverse 15994 / 0; soak 16170 / 0. skill.py, mechanic.py, tile.py check ok. Launch log: only the
+  known "resources still in use" line.
+
+## Next (what's left of Stage B point 4)
+- Evade tweaks (blade_dance, evasive_technique, limbo) -> evade_tweak; command/affinity assessed kept (w84). flamewall's fire and zone's
+  concealment could join layer.gd only as payload switches: left. Stage B point 1/2 (lift the _cast branches, Strike rider) per review.
