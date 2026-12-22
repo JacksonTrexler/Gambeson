@@ -471,7 +471,8 @@ class Layer:
 
 
 func _ready() -> void:
-	undo_for = mind.keeps
+	if not undo_for.is_valid():
+		undo_for = mind.keeps  # (a replay sets its own before it readies)
 	journal.begin()  # what this battle began from, before the starter is used up (a replay rebuilds it)
 	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
 	used.connect(_tip_off)
