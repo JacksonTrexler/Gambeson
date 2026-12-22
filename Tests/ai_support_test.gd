@@ -181,6 +181,13 @@ func test_scries() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(7, 2)})
 	b.end_channel(v(1))
 	v(1).refresh()
+	ok(not b.last_seen(lancin).is_empty(), "(its side has sighted the foe)")
+	AI.act(b, v(1))
+	ok(v(1).channel != null and v(1).channel.skill == clairvoyance, "sighted once and hidden again: it looks again (w80-ai-zones), not only while none was ever seen")
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(7, 2)})
+	b.end_channel(v(1))
+	v(1).refresh()
+	v(3).timed.clear()
 	AI.act(b, v(1))
 	ok(v(1).channel == null, "a foe it sees: it doesn't")
 

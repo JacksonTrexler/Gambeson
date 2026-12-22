@@ -159,7 +159,8 @@ func _learn(f: Variant, u: Unit, role: Resource, count: int, picker: RandomNumbe
 			u.learned.append(f.slot(s))
 			kept += 1
 			if s.prays and not sc.is_empty() and u.deity() == &"":
-				u.god = &"eros"
+				var gods := God.pantheon()  # one of the pantheon by its name, not the rng (draws unchanged): Eros alone had nothing to pray for (w80-ai-zones)
+				u.god = gods[absi(hash(u.name)) % gods.size()].id
 	if kept > 0:
 		f.roomy(u, kept)
 	u.sync_bar()

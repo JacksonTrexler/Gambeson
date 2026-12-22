@@ -3605,6 +3605,46 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 	prayed.emit(u, u.deity(), r)
 
 
+# What pray() at rank r would act on now, by u's god, for the AI (AI._radiate(): AiTuning.pray_worth each): Ramut the r turns its
+# side's Ire comes sooner; Eros the units it would calm (suspicious, seeing it); Sol the dark tiles it would clear; Urlo the items it
+# would enchant; Luun its allies the darkness would cover, with a foe in sight of it; Drael the debuff ranks it would lift off target;
+# Vetruvis the foes within r tiles. 0 with no god, or nothing to act on. Pure: one match beside pray()'s, so a new god's prayer brings its worth.
+func pray_worth(u: Unit, r: int, target: Unit = null) -> float:
+	var near := func(c: Vector2i) -> bool: return Command.tiles(u.cell, c) <= r
+	match u.deity():
+		&"ramut":
+			return float(r)
+		&"eros":
+			return float(mini(units_in(u.cell, r, func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and not o.asleep() and read(o, u).located()).size(), r))
+		&"sol":
+			var n := 0
+			for z in zones:
+				if z.kind == &"dark":
+					n += z.levels.keys().filter(near).size()
+			return float(n)
+		&"urlo":
+			var n := 0
+			for o: Unit in members(u.faction):
+				if near.call(o.cell):
+					for slot in [&"weapon", &"armor", &"trinket"]:
+						var item: Item = o.get(slot)
+						n += 1 if item and not item.enchanted() and not item.honed() and item.scales() else 0  # (as Unit.enchant() picks them)
+			return float(mini(n, r))
+		&"luun":
+			var foes := units_in(u.cell, r + 6, func(o: Unit): return o.is_alive() and not Faction.friends(o.faction, u.faction))
+			return 0.0 if foes.is_empty() else float(members(u.faction).filter(func(o: Unit): return o.is_alive() and near.call(o.cell)).size())
+		&"drael":
+			var t := target if target else u
+			var n := 0
+			for e: Effect in t.timed:
+				if e.helps() < 0 and e.stat != "ire":
+					n += t.timed[e].rank
+			return float(mini(n, r))
+		&"vetruvis":
+			return float(units_in(u.cell, r, func(o: Unit): return o.is_alive() and not Faction.friends(o.faction, u.faction)).size())
+	return 0.0
+
+
 # Takes r ranks of debuffs (effects that hurt it) off t, the highest-ranked first: each loses ranks
 # until it has none left, or r runs out. Ramut's Ire isn't Drael's to lift. How many ranks came off.
 func cleanse(t: Unit, r: int) -> int:
@@ -3949,7 +3989,8 @@ func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		out.spill += float(f.get("spill", 0.0))
 		out.worth += float(f.get("worth", 0.0))
 		out.afflicts = minf(out.afflicts + float(f.get("afflicts", 0.0)), 1.0)
-	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 or out.worth != 0.0 else {}
+		out.harms = out.get("harms", 0.0) + float(f.get("harms", 0.0))
+	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 or out.worth != 0.0 or out.get("harms", 0.0) > 0.0 else {}
 
 
 # What f reads with u standing on c, where it could walk to, rather than where it is (foresee() from there: the AI

@@ -9,15 +9,31 @@ extends Behaviour
 func apply_at(c: Cast, cell: Vector2i) -> void:
 	var b := c.battle
 	var r := c.impact_rank()
+	for at in footprint(c, cell):
+		b.fog(at, r, r, c.caster)
+		var u := b.unit_at(at)
+		if u and u.is_alive():
+			b.ground_afflicts(u, b.terrain(at))
+
+
+# Every tile whose centre lies within rank range + the caster's mod of the cell.
+func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
 	var reach := c.range_rank() + maxi(c.caster.mod(c.skill.radius_mod), 0)
 	for dx in range(-reach, reach + 1):
 		for dy in range(-reach, reach + 1):
 			var at := cell + Vector2i(dx, dy)
-			if Vector2(dx, dy).length() <= reach and b.on_map(at):
-				b.fog(at, r, r, c.caster)
-				var u := b.unit_at(at)
-				if u and u.is_alive():
-					b.ground_afflicts(u, b.terrain(at))
+			if Vector2(dx, dy).length() <= reach and c.battle.on_map(at):
+				out.append(at)
+	return out
+
+
+# Its rank off a foe's information for rank turns: half an HP a rank, a guess (FOG_WORTH).
+const FOG_WORTH := 0.5
+
+
+func leaves(c: Cast) -> Dictionary:
+	return {turns = c.impact_rank(), worth = FOG_WORTH * c.impact_rank()}
 
 
 func tile_target() -> StringName:

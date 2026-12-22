@@ -35,6 +35,12 @@ extends Resource
 @export var friendly_fire := 1.0  # what an ally's (or its own) HP in an area blow costs, per HP a foe's is worth (AI._area())
 @export var heal_fit := 0.5  # how much of a heal's pull goes by how much of the loss it mends (AI._heal(): a big heal on a big wound beats a small one; 0: the first that mends at all)
 
+@export var debuff_role := 0.5  # how much more a debuff is worth on a foe it reads to heal, and again on one it reads to cast (AI._role(); w80-ai-zones): a guess
+@export var pray_worth := 3.0  # HP each thing a prayer would act on now is worth (AI._radiate(), Battle.pray_worth(); w80-ai-zones): a guess
+@export var zone_turns := 3  # the most turns of a laid zone it counts on a unit standing in it (AI._lay(); w80-ai-zones)
+@export var zone_lane := 0.5  # the share of a turn in a zone it counts for a foe whose approach lane (its line to the caster's side) crosses it (AI._lay())
+@export var zone_foes := 3  # the nearest foes whose approach lanes AI._lay() aims along: its candidate tiles (cost: a footprint for each lane tile in reach)
+
 static var _current: AiTuning
 
 
