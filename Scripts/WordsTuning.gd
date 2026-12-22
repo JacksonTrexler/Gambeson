@@ -51,7 +51,7 @@ extends Resource
 	&"winded": "winding it", &"frail": "making it frail", &"dex_lost": "stripping its footwork", &"seal": "sealing its reserves",
 	&"healed": "preventing healing", &"humble": "humbling it", &"cinders": "leaving cinders", &"irradiate": "irradiating foes",
 	&"mist": "turning to mist", &"hale": "warding off executions", &"defer": "putting off death", &"postpone": "postponing curses",
-	&"overcome": "binding it in a lasting hex", &"disturbed": "disturbing the ground", &"forgotten": "fogging memory",
+	&"overcome": "binding it in a lasting hex", &"disturbed": "disturbing the ground", &"forgotten": "fogging memory", &"fret": "unnerving it",
 	&"hp_doubt": "clouding its health", &"wary": "keeping watch", &"hypervigilance": "keeping close watch",
 	&"self_known": "deepening self-knowledge", &"natural_talent": "sharpening a natural talent", &"discipline": "steadying discipline",
 	&"overcharge": "overcharging", &"reforming": "reforming the body", &"drone": "driving a drone", &"tow": "towing",
