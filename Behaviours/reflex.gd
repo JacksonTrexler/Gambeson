@@ -16,12 +16,12 @@ func react(r: Reaction, holder: Unit, rank: int) -> bool:
 	return s != null and r.battle.react_cast(holder, s, r.by)
 
 
-# The skill it would use on r's caster, or null: a foe's magical cast it notices and can see, within its answers for the turn, and the leftmost
+# The skill it would use on r's caster, or null: a magical cast it notices (a foe's: its leftmost skill must be for foes, and nothing here raises a hand against an ally) and can see, within its answers for the turn, and the leftmost
 # active of its hotbar is for foes. (Reach and the reserve to pay are react_cast()'s to say.) Pure.
 func answer(r: Reaction, holder: Unit, rank: int) -> Skill:
 	if r.trigger != &"cast" or r.cast == null or r.by == null or r.by == holder or not r.by.is_alive():
 		return null
-	if Faction.friends(holder.faction, r.by.faction) or CASTING not in r.by.skill_tags(r.cast.skill):
+	if CASTING not in r.by.skill_tags(r.cast.skill):
 		return null
 	if not Perception.noticed(holder, r.by, r.cast.skill) or not r.battle.read(holder, r.by).located():
 		return null

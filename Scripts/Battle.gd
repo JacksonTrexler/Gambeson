@@ -2415,10 +2415,10 @@ func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
 
 # u answers a moment out of turn by using skill s on target at once (a reaction that casts: Reflex), paid from its `pool` AP alone (&"move": its
 # dex AP; nothing from its other pools), at the price s has for it (Energy and other costs as ever). What it doesn't spend stays in the pool.
-# False, and nothing spent, when it has none of that AP, s doesn't reach target, or it can't pay. No cast here moves a reaction to a cast
+# False, and nothing spent, when it has none of that AP, s doesn't reach target, or it can't pay. A cast made here is no moment to react to
 # (_cast_moment()). The pool lent as skill AP (or what s pays with) for the length of the cast.
 func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
-	if s == null or _reactor != null or target == null or not u.is_alive() or not target.is_alive():
+	if s == null or target == null or not u.is_alive() or not target.is_alive():
 		return false
 	var held := 0.0
 	for p in u.ap:
@@ -2430,7 +2430,7 @@ func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
 	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
 	u.ap = [lent] as Array[AP]
 	_reactor = u
-	var done := in_reach(u, s, target) and can_afford(u, s, target) and cast(u, s, target)
+	var done := can_afford(u, s, target) and cast(u, s, target)  # (cast() says no to a target out of reach, nothing spent)
 	_reactor = null
 	u.ap = kept
 	var spent := held - lent.amount

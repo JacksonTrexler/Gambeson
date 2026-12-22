@@ -112,6 +112,26 @@ func test_unnoticed() -> void:
 	ok(Perception.noticed(v(1), v(3), grievance) and v(3).stat(&"jammed") > 0.0, "a keen holder makes the same cast out, and answers it")
 
 
+func test_magical_only() -> void:
+	scene()
+	put(v(3), [strike, bolt])
+	v(3).strength = 40
+	var seen := []
+	b.reacted.connect(func(u: Unit, _s: Skill, _r): seen.append(u))
+	ok(b.cast(v(3), strike, v(1)) and seen.is_empty(), "a plain blow is no caster's cast: not answered (%d)" % seen.size())
+
+
+func test_foes_only() -> void:
+	scene()
+	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(6, 3)})
+	bar(v(2), [bolt])
+	v(2).intelligence = 40
+	v(2).refresh()
+	var was := reserve(v(1))
+	b.cast(v(2), bolt, v(3))
+	ok(v(3).hp < 300 and v(2).stat(&"jammed") <= 0.0 and reserve(v(1)) == was, "an ally's cast is not answered (%d)" % v(3).hp)
+
+
 func test_leftmost_only() -> void:
 	scene()
 	put(v(1), [strike, jam, reflex])

@@ -47,14 +47,14 @@ func test_joins() -> void:
 	e.answer = false
 	echo(v(2), e)
 	ok(b.cast(v(3), jam, v(1)), "Jam lands")
-	ok(e.heard.size() == 3 and e.heard[0] == [&"attacked", v(2), v(1), v(3)] and e.heard[1] == [&"hit", v(2), v(1), v(3)] and e.heard[2][0] == &"struck",
-			"a passive joins by implementing the hook: asked as v(1) is attacked, then hit, then struck once the blow is done (%s)" % [e.heard])
+	ok(e.heard.size() == 4 and e.heard[0] == [&"cast", v(2), v(3), v(3)] and e.heard[1] == [&"attacked", v(2), v(1), v(3)] and e.heard[2] == [&"hit", v(2), v(1), v(3)] and e.heard[3][0] == &"struck",
+			"a passive joins by implementing the hook: asked as v(3) begins its cast, then as v(1) is attacked, then hit, then struck once the blow is done (%s)" % [e.heard])
 	var got := []
 	b.reacted.connect(func(u: Unit, s: Skill, r: Behaviour.Reaction): got.append([u, s.name, r.trigger]))
 	e.answer = true
 	b.cast(v(3), jam, v(1))
-	ok(got.size() == 3 and got[0] == [v(2), "Echo", &"attacked"], "reacting, it's told (reacted): %s" % [got])
-	ok(b.times_reacted(v(2), v(2).learned.back().skill) == 3, "and counted for the battle")
+	ok(got.size() == 4 and got[0] == [v(2), "Echo", &"cast"] and got[1] == [v(2), "Echo", &"attacked"], "reacting, it's told (reacted): %s" % [got])
+	ok(b.times_reacted(v(2), v(2).learned.back().skill) == 4, "and counted for the battle")
 
 
 func test_order() -> void:
@@ -209,7 +209,8 @@ func test_area_moments() -> void:
 	ok(b.cast_at(v(3), solar, Vector2i(3, 3)), "Solar cast on a tile")
 	var moments := e.heard.map(func(h: Array): return [h[0], h[2]])
 	ok([&"attacked", v(1)] in moments and [&"hit", v(1)] in moments, "a foe in the cone is attacked, then hit (%s)" % [moments])
-	ok(not moments.any(func(m: Array): return m[1] in [v(3), v(4)]), "not the caster, nor its ally")
+	ok(not moments.any(func(m: Array): return m[0] != &"cast" and m[1] in [v(3), v(4)]), "not the caster, nor its ally, but for the cast's own moment")
+	ok(moments.count([&"cast", v(3)]) == 1, "the cast itself is one moment, its caster the subject")
 	e.heard.clear()
 	v(1).dexterity = 90  # mod 40: dodges
 	ok(b.cast_at(v(3), wild, Vector2i(3, 3)), "Wildfire cast")
