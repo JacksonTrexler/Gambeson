@@ -2039,11 +2039,11 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 # worth what the ground is to a unit a turn (`worth`) x the foe-turns it expects there - each foe standing in the footprint up to
 # zone_turns of its turns, each whose lane crosses it zone_lane of that - less friendly_fire x the same for its own side standing in it
 # (a kindly skill's, concealment: its side's turns the gain, foes' the cost), x area_odds, less its wear as _pick() takes it. Tiles it
-# laid the skill on that still hold it (the `laid` meta) count for nothing: it doesn't lay the same ground twice.
-static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float) -> bool:
+# laid the skill on that still hold it (the `laid` meta) count for nothing: it doesn't lay the same ground twice. `only`, `probe`: as _blast()'s.
+static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float, only: Skill = null, probe: Variant = null) -> bool:
 	var skills: Array[Skill] = []
 	for s: Skill in u.actives:
-		if s.on_tile() and not s.channel and not s.rifts and u.can_afford(s):  # (what leaves nothing, _leaves() drops below)
+		if (only == null or s == only) and s.on_tile() and not s.channel and not s.rifts and u.can_afford(s):  # (what leaves nothing, _leaves() drops below)
 			skills.append(s)
 	if skills.is_empty():
 		return false
@@ -2128,7 +2128,12 @@ static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[S
 				best_at = at
 				best_v = v
 				best_fp.assign(cover.keys())
-	if best == null or not b.cast_at(u, best, best_at):
+	if best == null:
+		return false
+	if probe is Array:  # only weighing (Suggestion.aim_for(): a quick cast), as _blast()'s
+		probe.assign([best, best_at])
+		return true
+	if not b.cast_at(u, best, best_at):
 		return false
 	var cells := {}
 	for x in best_fp:

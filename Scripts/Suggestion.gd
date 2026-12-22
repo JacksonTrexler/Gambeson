@@ -134,7 +134,7 @@ static func _heal(b: Battle, u: Unit, reads: Dictionary[Unit, Read], only: Skill
 
 
 # Where u would use s, by the planner's own weighing of that one skill, as the Skills bar's second press casts it (HUD.quick_cast()): the Unit it
-# would strike, mend or give it to, or the Vector2i tile of an area blow; null when it finds nothing worth casting it on (or a commanded u's say
+# would strike, mend or give it to, or the Vector2i tile of an area blow or a zone or trap it lays; null when it finds nothing worth casting it on (or a commanded u's say
 # doesn't get across as far as that: clarity_of() against the glow's own thresholds). Nothing is cast and none of u's guesses are spent.
 static func aim_for(b: Battle, u: Unit, s: Skill, cmd: Command = null) -> Variant:
 	var t := SuggestionTuning.current()
@@ -147,8 +147,8 @@ static func aim_for(b: Battle, u: Unit, s: Skill, cmd: Command = null) -> Varian
 	var at: Variant = null
 	if s.on_tile():
 		var probe := []
-		if clarity >= t.foe_clarity and AI._blast(b, u, reads, [] as Array[String], 0.0, s, probe):
-			at = probe[1]
+		if clarity >= t.foe_clarity and (AI._blast(b, u, reads, [] as Array[String], 0.0, s, probe) or AI._lay(b, u, reads, [] as Array[String], 0.0, s, probe)):
+			at = probe[1]  # an area blow's tile, or where a zone or trap goes (AI._lay())
 	elif s.for_foes():
 		if clarity >= t.foe_clarity:
 			var hit := _strike(b, u, reads, s)

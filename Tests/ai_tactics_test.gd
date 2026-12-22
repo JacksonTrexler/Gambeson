@@ -1378,6 +1378,7 @@ func test_lays_across_a_lane() -> void:
 	v(1).learned.append(slot(snare)); v(1).sync_bar()
 	v(1).energy = v(1).max_energy
 	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(7, 3)})
+	ok(Suggestion.aim_for(b, v(1), snare) == Vector2i(3, 3), "a quick cast picks the same tile, nothing laid (%s, %d snares)" % [Suggestion.aim_for(b, v(1), snare), b.snares.size()])
 	var log: Array[String] = []
 	ok(AI._lay(b, v(1), AI._reads(b, v(1)), log, 0.0), "a foe walking up: it lays the Snare (%s)" % ", ".join(log))
 	var at: Vector2i = b.snares.keys()[0] if not b.snares.is_empty() else Vector2i(-1, -1)
