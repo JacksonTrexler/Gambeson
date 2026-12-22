@@ -25,3 +25,8 @@ Test: `ai_tactics_test.test_a_guard_skill_adds_no_reach` (reach 1.1 held 8.2 bef
 - [T0] Balance note: with the fix a Shields Up! holder is 53% = control at level 1; the skill is not dominant. Duel casts count is right (the `used` signal), the guard is raised ~8% of turn ends.
 - [T3] ASK: none.
 - Other long-radius skills that are not strikes (a heal, a far buff) still widen `_reach`: intended (they act at that range).
+
+## Results
+- Duel (n=60): Shields Up! holders 82% -> 53% (ctrl 53%).
+- Suite: 15981 checks, 0 failed (1536 tests). (One earlier run failed ideas_test budget twice only while another godot ran alongside; passes alone and in the clean full run.)
+- Digests: combat 1964445086 (unchanged); busy_fight 15v15 n=2 rounds=8 2238026440 -> 200131214 (bars holding Shields Up! plan with a shorter reach).
