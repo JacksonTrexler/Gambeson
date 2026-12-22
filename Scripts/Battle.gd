@@ -1668,123 +1668,278 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				return true
 	if acts:
 		acts.hit = true
-	if foe and skill.binds:  # landed (a miss returned above): Judgement's shackles
-		_bind(caster, skill, target, ri)
-	var known := roundi(caster.stat(&"self_known"))  # what it knew of itself before this (Meditate)
-	var eyes := watchers(target) if skill.investigated else ([] as Array[Unit])
-	var sights := _sightings(target) if skill.effects.any(func(e: Effect): return e.stat == "concealment") else {}
-	var put: Array[Unit.Applied] = []
+	var plan := plan_landing(caster, skill, target, foe, r, ri, tags, zeal, req, strength, acts)  # what lands, as data: nothing has happened yet (CastPlan)
+	plan.before = before
+	plan.saved_against = saved_against
+	plan.rolled = rolled
+	plan.rolled_with = rolled_with
+	plan.overage = overage
+	plan.natural = natural
+	_apply(plan)
+	return true
+
+
+# What a cast that has landed (past its rolls, saves and contests: cast()) does, as a CastPlan, in the order it happens: its
+# legacy steps (StringNames: one-skill rules _apply() runs as before, Stage B's to lift), its effects (Afflict), its heal (Mend)
+# and its damage (Blow). Pure: no roll is drawn and nothing is written; the reads it needs that the landing changes (who saw the
+# target, what the caster knew of itself) are taken here, first. docs/plans/w80-cast-a.md.
+func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, ri: int, tags: Array[StringName], zeal := 0, req: Array = [0, 0, 0, 0, 0.0], strength := 1.0, acts: Behaviour.Cast = null) -> CastPlan:
+	var p := CastPlan.new()
+	p.caster = caster
+	p.skill = skill
+	p.target = target
+	p.foe = foe
+	p.r = r
+	p.ri = ri
+	p.m = caster.mods(skill)
+	p.tags = tags
+	p.stags = caster.skill_tags(skill)
+	p.zeal = zeal
+	p.req = req
+	p.strength = strength
+	p.acts = acts
+	p.before = target.hp
+	p.known = roundi(caster.stat(&"self_known"))  # what it knew of itself before this (Meditate)
+	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
+	if foe and skill.binds:
+		p.steps.append(&"binds")  # Judgement's shackles
+	if skill.investigated:
+		p.bag[&"eyes"] = watchers(target)  # who saw it as it was used, before it hides
+	if hiding:
+		p.bag[&"sights"] = _sightings(target)
 	if not (skill.dual and foe):
 		for e in skill.effects + (skill.grants.effects if skill.grants else ([] as Array[Effect])):
-			if e.min_rank > (ri if e.per_rank else r):  # a tier it hasn't the rank for isn't put on (Send Off's ward)
-				continue
-			var n := e.turns if e.turns else skill.lasts(r, caster)
-			n += int(req[3]) if n > 0 else 0  # a contingency's + turns (Requirement.turns)
-			var a := target.afflict(e, n + (1 if n and target.faction == turn else 0), ri if e.per_rank else r)
-			a.total = n
+			var a := afflict_of(caster, skill, target, e, r, ri, p.m, req, strength)
+			if a:
+				p.steps.append(a)
+	if skill.respecs:
+		p.steps.append(&"respecs")  # Meditate
+	if skill.investigated:
+		p.steps.append(&"investigated")  # Hide: its guise rolled, the eyes look into it
+	if hiding:
+		p.steps.append(&"vanish")  # those that made it out lose it
+	p.steps.append(&"land")  # its behaviours' apply()
+	if skill.prays:
+		p.steps.append(&"prays")
+	if skill.links:
+		p.steps.append(&"links")  # Coordinate
+	if not foe and skill.heals():
+		p.steps.append(mend_of(caster, skill, ri, zeal, int(req[1]), impact_of(caster)))
+	if not foe:
+		p.steps.append(&"lovely")
+	var bl := blow_of(caster, skill, target, self, ri, foe, tags, zeal, int(req[1]), impact_of(caster), acts) if foe or not skill.dual else null
+	if bl:
+		p.steps.append(bl)
+		if foe and next_to(caster.cell, target.cell):
+			p.steps.append(&"refill")  # Starblade
+		if foe and skill.god_tag:
+			p.steps.append(&"smite")
+		p.steps.append(&"dealt")  # its behaviours' dealt() (Jam)
+		if foe and caster.stat(&"irradiate") > 0.0 and &"light" in tags:
+			p.steps.append(&"irradiate")
+	if foe and &"curse" in skill.tags and caster.stat(&"breathless") > 0.0:
+		p.steps.append(&"breathless")
+	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
+	if foe and skill.recast_on_crit:
+		p.steps.append(&"recast")  # Jugular
+	return p
+
+
+# The Afflict an effect e of skill puts on target as cast() lands it at rank r (rank impact ri): its turns, rank and scale.
+# null: a tier it hasn't the rank for (Send Off's ward). Pure.
+func afflict_of(caster: Unit, skill: Skill, target: Unit, e: Effect, r: int, ri: int, m: Modifiers, req: Array, strength: float) -> CastPlan.Afflict:
+	if e.min_rank > (ri if e.per_rank else r):
+		return null
+	var a := CastPlan.Afflict.new()
+	a.effect = e
+	a.turns = e.turns if e.turns else skill.lasts(r, caster)
+	a.turns += int(req[3]) if a.turns > 0 else 0  # a contingency's + turns (Requirement.turns)
+	a.extra = 1 if a.turns and target.faction == turn else 0
+	a.rank = ri if e.per_rank else r
+	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # Rejuvinate's distance, Interdict's str mod, a contingency's strength
+	return a
+
+
+# The heal skill by caster lands at rank impact ri (CastPlan.Mend): what _apply() mends and the AI's reckoning of a heal (AI._restores())
+# reads. zeal: Impassioned Fighter's + on its own stat; more: a contingency's + (requirement()); impact: its use's (impact_of(), impact_ahead()). Pure.
+static func mend_of(caster: Unit, skill: Skill, ri: int, zeal := 0, more := 0, impact := 0) -> CastPlan.Mend:
+	var h := CastPlan.Mend.new()
+	var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
+	h.hp = skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + more + impact if skill.heal_mods or skill.heal_bonus else 0
+	h.power = skill.clears(ri)
+	h.per_wound = skill.per_wound * ri
+	h.rounded = Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0
+	h.tags = caster.skill_tags(skill)
+	h.restores = skill.restores * ri
+	return h
+
+
+# One hit of skill by caster on target at rank impact ri (CastPlan.Blow): what _apply() deals and damage_range() forecasts, one
+# reckoning of both. tags: the blow's (hit_tags()); zeal: Impassioned Fighter's (passion()); more: a contingency's + damage
+# (requirement()); impact: its use's (impact_of() as it lands, impact_ahead() for a forecast); acts: its behaviours' Cast (their
+# bonus() and bonus_dice(): Spike, Bludgeon). b and target may be null (a forecast with no target: no betrayal). null: it deals none. Pure.
+static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int, foe: bool, tags: Array[StringName], zeal := 0, more := 0, impact := 0, acts: Behaviour.Cast = null) -> CastPlan.Blow:
+	var t := skill.tier(ri)
+	if not t:
+		return null
+	assert(t.stat == &"" or t.stat in Unit.CORE, "%s scales on unknown stat %s" % [skill.name, t.stat])
+	var stags := caster.skill_tags(skill)
+	var bl := CastPlan.Blow.new()
+	bl.power = t.power
+	bl.dice = Vector2i(t.dice.x * (ri if skill.dice_per_rank else (Difficulty.scaled(skill.dice_scale, ri) if skill.dice_scale else 1)), t.dice.y)  # a die count a rank (dice_per_rank) or on a scale (dice_scale), as Gist and Pricing say
+	bl.kept = damage_rolls(caster, tags)
+	bl.hits = ri if skill.hits_per_rank else 1
+	if t.stat:
+		bl.bonus = caster.mods(skill).stat(caster.mod(caster.wielded(t.stat, stags), stags), &"stat_impact") + caster.weapon_bonus(t.stat) + (zeal if t.stat == skill.stat() else 0)
+	bl.bonus += impact + more
+	if acts:
+		for bh in skill.behaviours:
+			bl.bonus += bh.bonus(acts)  # Spike: + rank
+			var d := bh.bonus_dice(acts)  # Bludgeon: 1d4
+			if d.x > 0:
+				bl.extra.append(d)
+	var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
+	if betrayal > 0.0 and not (foe and b and target and b._trusts(target, caster)):
+		betrayal = 0.0
+	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
+	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
+	bl.carry = skill.carry * (ri - 1)
+	return bl
+
+
+# Runs a CastPlan (plan_landing()) in order. A Mend or Blow is planned again as it applies (an effect or behaviour landed
+# before it may have changed its caster), each hit of a Blow too (a hit's listeners act before the next).
+func _apply(p: CastPlan) -> void:
+	var caster := p.caster
+	var skill := p.skill
+	var target := p.target
+	var acts := p.acts
+	for step: Variant in p.steps:
+		if step is CastPlan.Afflict:
+			var e: Effect = step.effect
+			var a := target.afflict(e, step.turns + step.extra, step.rank)
+			a.total = step.turns
 			a.fades = skill.fades
 			a.until_move = skill.until_move
 			a.lasting = skill.holds()  # held until it breaks free
 			a.skill = skill
 			a.by = caster
 			a.since = turns_begun
-			a.roll = saved_against
-			a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # set as it's put on (Rejuvinate's distance, Interdict's str mod, a contingency's strength)
-			put.append(a)
+			a.roll = p.saved_against
+			a.scale = step.scale
+			p.put.append(a)
 			drive(target, e, a)  # shove, fear, entrance
-	if skill.respecs:
-		caster.respec_room = mini(ri, known)
-		meditated.emit(caster, caster.respec_room)
-	if skill.investigated:
-		var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
-		var g := resolve(guise(caster, skill, target, ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide
-		var guise := g.total
-		var seen := _evaluate(target, skill, g.d20, guise)
-		for a in put:
-			a.roll = guise
-			a.evaluated = seen
-		investigate(target, skill, eyes, guise)
-		if skill.effects.any(func(e: Effect): return e.stat == "concealment"):
-			_scatter(target, guise)
-	if not sights.is_empty():
-		_vanish(target, sights)
-	_land(acts)
-	if skill.prays:
-		pray(caster, ri, target)
-	if skill.links:
-		_link(caster, skill, r)
-	if not foe and skill.heals():
-		target.healed_by = caster
-		var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
-		mend(target, skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + int(req[1]) + impact_of(caster) if skill.heal_mods or skill.heal_bonus else 0, skill.clears(ri), skill.per_wound * ri, Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0, caster.skill_tags(skill))
-		target.regain(skill.restores * ri)
-	if not foe:
-		_lovely(caster, skill, target)
-	var t := skill.tier(ri) if foe or not skill.dual else null
-	if t:
-		assert(t.stat == &"" or t.stat in Unit.CORE, "%s scales on unknown stat %s" % [skill.name, t.stat])
-		var hits := ri if skill.hits_per_rank else 1
-		var gross := 0
-		var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
-		if betrayal > 0.0 and not (foe and _trusts(target, caster)):
-			betrayal = 0.0
-		for i in hits:
-			if not target.is_alive():
-				break
-			var bonus := m.stat(caster.mod(caster.wielded(t.stat, stags), stags), &"stat_impact") + caster.weapon_bonus(t.stat) + (zeal if t.stat == skill.stat() else 0) if t.stat else 0
-			bonus += impact_of(caster)
-			if acts:
-				for bh in skill.behaviours:
-					bonus += bh.bonus(acts)  # Spike: + rank
-			var power := maxi(roundi((t.power + damage_dice(caster, t.dice, tags) + bonus + int(req[1])) * (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill))), 1)
-			power = as_rolled(power, rolled)
-			if rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
-				power = _strike_hit(caster, skill, target, rolled, power, tags, rolled_with[0], rolled_with[1], rolled_with[2])
-				if power <= 0:
-					continue
-			gross += power
-			if &"siphon" in tags:
-				var got := target.siphon(power, tags, caster)  # off its resources, never its HP
-				if acts:
-					acts.siphoned += got
-			elif &"energy" in tags:
-				target.drain(power, tags, caster, skill.carry * (ri - 1))
-			elif t.direct:
-				target.damage(power)
-			else:
-				target.hit(power, tags, caster)
-		if foe and gross > 0 and next_to(caster.cell, target.cell):
-			_refill(caster, target, gross)
-		if foe and skill.god_tag and gross > 0:
-			_smite(caster, target, ri, gross)
+		elif step is CastPlan.Mend:
+			var h := mend_of(caster, skill, p.ri, p.zeal, int(p.req[1]), impact_of(caster))
+			target.healed_by = caster
+			mend(target, h.hp, h.power, h.per_wound, h.rounded, h.tags)
+			target.regain(h.restores)
+		elif step is CastPlan.Blow:
+			_apply_blow(p)
+		else:
+			_apply_legacy(p, step)
 
-		if acts:
-			for bh in skill.behaviours:
-				bh.dealt(acts, before - target.hp)  # Jam: as much off its Focus
-		var glow := roundi(caster.stat(&"irradiate"))
-		if foe and glow > 0 and &"light" in tags and overage > 0 and target.is_alive():  # Irradiate
-			target.hit(mini(overage, glow + caster.mod(&"charisma")), [&"light"] as Array[StringName], caster)
-	if foe and &"curse" in skill.tags and caster.stat(&"breathless") > 0.0 and target.is_alive() and (not put.is_empty() or target.hp < before):
-		_choke(caster, target)
-	if foe:
-		if target.hp < before:
-			expose(target.cell, tags, caster)  # blows land on what it stands on too
-		_lose_cover(target)
-		_lose_cover(caster)
+
+# A Blow step: hit by hit, each planned as it lands (blow_of()), its dice rolled as before (behaviours' bonus dice, then the tier's).
+func _apply_blow(p: CastPlan) -> void:
+	var caster := p.caster
+	var target := p.target
+	for i in (p.ri if p.skill.hits_per_rank else 1):
 		if not target.is_alive():
-			caster.gain(&"kill", 1)  # Sweet Nothings
-	caster.striding = false
-	_tidy_debris()
-	used.emit(caster, skill, target, before - target.hp)
-	if foe and skill.hostile and target.hp < before:
-		_hurt_by(target, caster)
-		_struck(caster, skill, target)
-	if foe and natural and skill.recast_on_crit and target.is_alive() and _recasts < RECAST_LIMIT:
-		_recasts += 1  # Jugular: a natural 20 goes again, free
-		loops(caster, skill, ri)  # (friction: its recasts past the first rank roll at disadvantage, worse each time)
-		cast(caster, skill, target, true)
-		_recasts -= 1
-	return true
+			break
+		var bl := blow_of(caster, p.skill, target, self, p.ri, p.foe, p.tags, p.zeal, int(p.req[1]), impact_of(caster), p.acts)
+		var extra := 0
+		for d in bl.extra:
+			extra += roll(d)
+		var power := as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled)
+		if p.rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
+			power = _strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
+			if power <= 0:
+				continue
+		p.gross += power
+		match bl.route:
+			&"siphon":
+				var got := target.siphon(power, p.tags, caster)  # off its resources, never its HP
+				if p.acts:
+					p.acts.siphoned += got
+			&"energy":
+				target.drain(power, p.tags, caster, bl.carry)
+			&"direct":
+				target.damage(power)
+			_:
+				target.hit(power, p.tags, caster)
+
+
+# A legacy step of a CastPlan: a one-skill rule as cast() ran it (docs/plans/w80-cast-a.md lists them for Stage B).
+func _apply_legacy(p: CastPlan, step: StringName) -> void:
+	var caster := p.caster
+	var skill := p.skill
+	var target := p.target
+	var foe := p.foe
+	match step:
+		&"binds":
+			_bind(caster, skill, target, p.ri)
+		&"respecs":
+			caster.respec_room = mini(p.ri, p.known)
+			meditated.emit(caster, caster.respec_room)
+		&"investigated":
+			var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
+			var g := resolve(guise(caster, skill, target, p.ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide
+			var seen := _evaluate(target, skill, g.d20, g.total)
+			for a in p.put:
+				a.roll = g.total
+				a.evaluated = seen
+			investigate(target, skill, p.bag[&"eyes"], g.total)
+			if hiding:
+				_scatter(target, g.total)
+		&"vanish":
+			if not p.bag[&"sights"].is_empty():
+				_vanish(target, p.bag[&"sights"])
+		&"land":
+			_land(p.acts)
+		&"prays":
+			pray(caster, p.ri, target)
+		&"links":
+			_link(caster, skill, p.r)
+		&"lovely":
+			_lovely(caster, skill, target)
+		&"refill":
+			if p.gross > 0:
+				_refill(caster, target, p.gross)
+		&"smite":
+			if p.gross > 0:
+				_smite(caster, target, p.ri, p.gross)
+		&"dealt":
+			if p.acts:
+				for bh in skill.behaviours:
+					bh.dealt(p.acts, p.before - target.hp)  # Jam: as much off its Focus
+		&"irradiate":
+			var glow := roundi(caster.stat(&"irradiate"))
+			if glow > 0 and p.overage > 0 and target.is_alive():
+				target.hit(mini(p.overage, glow + caster.mod(&"charisma")), [&"light"] as Array[StringName], caster)
+		&"breathless":
+			if target.is_alive() and (not p.put.is_empty() or target.hp < p.before):
+				_choke(caster, target)
+		&"settle":
+			if foe:
+				if target.hp < p.before:
+					expose(target.cell, p.tags, caster)  # blows land on what it stands on too
+				_lose_cover(target)
+				_lose_cover(caster)
+				if not target.is_alive():
+					caster.gain(&"kill", 1)  # Sweet Nothings
+			caster.striding = false
+			_tidy_debris()
+			used.emit(caster, skill, target, p.before - target.hp)
+			if foe and skill.hostile and target.hp < p.before:
+				_hurt_by(target, caster)
+				_struck(caster, skill, target)
+		&"recast":
+			if p.natural and target.is_alive() and _recasts < RECAST_LIMIT:
+				_recasts += 1  # Jugular: a natural 20 goes again, free
+				loops(caster, skill, p.ri)  # (friction: its recasts past the first rank roll at disadvantage, worse each time)
+				cast(caster, skill, target, true)
+				_recasts -= 1
 
 
 # The skill a Cast is for has landed: past its attack roll, save or contest, or on a path with none.
@@ -3703,30 +3858,30 @@ static func attack_odds(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -
 # (hit_tags(): Sally on an ambush). The HUD's forecast (HUD._hurt())
 # and the AI's score (AI.score()) both read it.
 static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) -> Dictionary:
-	var m := u.mods(s)
 	var r := u.rank(s)
-	var ri := m.irank(r, &"rank_impact")
-	var tier := s.tier(ri)
-	if not tier:
+	var ri := u.mods(s).irank(r, &"rank_impact")
+	if not s.tier(ri):
 		return {}
-	var hits := ri if s.hits_per_rank else 1
-	var count := tier.dice.x * (ri if s.dice_per_rank else (Difficulty.scaled(s.dice_scale, ri) if s.dice_scale else 1))
-	var tags := u.skill_tags(s)
-	var bonus := (m.stat(u.mod(u.wielded(tier.stat, tags), tags), &"stat_impact") + u.weapon_bonus(tier.stat)) if tier.stat else 0
-	if b and t:
-		bonus += int(b.requirement(u, s, t, r)[1])
-	if b:
-		bonus += b.impact_ahead(u, s)  # First Chair and the like: every blow of the use carries it (impact_of())
-	var blow := hit_tags(u, s, t, b) if b and t else u.skill_tags(s)
-	var more := u.stat(&"damage", blow) if b and t else 0.0  # its damage effects on the blow's tags, as cast() multiplies (Sally on an ambush)
-	var lo := maxi(roundi(maxi(tier.power + count + bonus, 1) * (1.0 + more)), 1) * hits
-	var hi := maxi(roundi(maxi(tier.power + count * tier.dice.y + bonus, 1) * (1.0 + more)), 1) * hits
-	var avg := (lo + hi) / 2.0
-	var kept := damage_rolls(u, blow) if b and t else 1  # the best of this many rolls of the dice (Backstab)
-	if kept > 1:
-		var dice := Vector2i(count, tier.dice.y)
-		avg += (best_average(dice, kept) - best_average(dice, 1)) * (1.0 + more) * hits
-	return {lo = lo, hi = hi, avg = avg}
+	var known := b != null and t != null
+	var foe := known and t != u and not Faction.friends(t.faction, u.faction)
+	var blow := hit_tags(u, s, t, b) if known else u.skill_tags(s)
+	var req: Array = b.requirement(u, s, t, r) if known else [0, 0, 0, 0, 0.0]
+	var acts: Behaviour.Cast = null
+	if known and not s.behaviours.is_empty():  # its behaviours' bonus() and bonus_dice() (Spike, Bludgeon): a Cast of the blow, as cast_of() makes but on the tags read here
+		acts = Behaviour.Cast.new()
+		acts.battle = b
+		acts.caster = u
+		acts.target = t
+		acts.meant = t
+		acts.skill = s
+		acts.rank = r
+		acts.foe = foe
+		acts.mods = u.mods(s)
+		acts.tags = blow
+	var bl := blow_of(u, s, t, b, ri, foe, blow, passion(u, t), int(req[1]), b.impact_ahead(u, s) if b else 0, acts)  # the plan's Blow: the one reckoning of a hit (CastPlan)
+	if not known:
+		bl.kept = 1  # (who it rolls against decides Backstab's rolls)
+	return {lo = bl.lo(), hi = bl.hi(), avg = bl.avg()}
 
 
 # What a hit with s by u on t would do beyond damage_range(), as its behaviours foresee it
@@ -7786,6 +7941,9 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		if acts:
 			for bh in skill.behaviours:
 				power += bh.bonus(acts)
+				var d := bh.bonus_dice(acts)  # Bludgeon (rolled after the hit's dice here, as bonus() rolled it before)
+				if d.x > 0:
+					power += roll(d)
 		if i < featured:
 			power += clampi(caster.mod(&"charisma"), 0, featured)
 		if i == 0:

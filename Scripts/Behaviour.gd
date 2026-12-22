@@ -195,6 +195,12 @@ func bonus(_c: Cast) -> int:
 	return 0
 
 
+# Dice it adds to each hit's damage, rolled as the hit lands before the tier's own (Bludgeon: 1d4); Vector2i.ZERO: none.
+# Data, not a roll, so the forecast reads them too (CastPlan.Blow.extra, Battle.blow_of()). bonus() stays pure for the same reason.
+func bonus_dice(_c: Cast) -> Vector2i:
+	return Vector2i.ZERO
+
+
 # The cast's own target was neutralized (Battle.neutralized: downed, Downed, killed...) as it resolved,
 # how saying which (Poach: regain).
 func felled(_c: Cast, _how: StringName) -> void:

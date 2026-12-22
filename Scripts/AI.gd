@@ -2630,11 +2630,13 @@ static func _fit(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
 
 
 # What u using s on t would give back, by pool (&"hp", &"energy", a Reserve): what its behaviours declare
-# (Behaviour.restores()), and the HP of a heal's own fields (Skill.healing()). Empty: nothing.
+# (Behaviour.restores()), and the HP of a heal's own fields as cast() mends it (Battle.mend_of(), the plan's Mend). Empty: nothing.
 static func _restores(b: Battle, u: Unit, s: Skill, t: Unit) -> Dictionary:
 	var out := {}
 	if s.heal_mods or s.heal_bonus:
-		out[&"hp"] = s.healing(u)
+		var r := u.rank(s)
+		var req: Array = b.requirement(u, s, t, r) if b and t else [0, 0, 0, 0, 0.0]
+		out[&"hp"] = Battle.mend_of(u, s, u.mods(s).irank(r, &"rank_impact"), Battle.passion(u, t), int(req[1]), b.impact_ahead(u, s) if b else 0).hp  # the plan's Mend: as cast() heals (CastPlan)
 	var c := Behaviour.Cast.new()
 	c.battle = b
 	c.caster = u
