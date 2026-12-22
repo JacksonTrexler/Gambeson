@@ -168,6 +168,7 @@ var pads: PadControls  # the board from a pad or the keys: a tile cursor on the 
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
+var _paid: Array[Item] = []  # the spoils the end screen paid into the stash (taken back if the blow is undone: _close_over())
 var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
@@ -1840,6 +1841,8 @@ func _stamp(e: Dictionary) -> void:
 # A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
 # unit's bars, are drawn again.
 func _on_undone(_e: Dictionary) -> void:
+	if over.visible and battle.phase != Battle.Phase.OVER:
+		_close_over()  # the blow that ended the battle was taken back: play goes on
 	picked.clear()
 	aim = false
 	prep_aim = false
@@ -3202,6 +3205,18 @@ func _offer_menu() -> void:
 		%MenuButton.grab_focus()
 
 
+# The end screen closes (a battle-ending blow undone): the spoils it paid out go back, the battle HUD returns.
+func _close_over() -> void:
+	over.hide()
+	for it in _paid:
+		Game.stash.erase(it)
+	if not _paid.is_empty():
+		Save.save()
+	_paid.clear()
+	_show_spoils([] as Array[Item])
+	_mark()
+
+
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	if now != Battle.Phase.OVER:
 		return
@@ -3217,6 +3232,7 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	var won: Array[Item] = battle.winnings(command.faction()) if ours else ([] as Array[Item])
 	if not won.is_empty():
 		Game.stash.append_array(won)
+		_paid = won.duplicate()
 	_show_spoils(won)  # (the icons name them: one signal, not a text list besides)
 	Save.save()  # the spoils, and the level and XP the battle gave the starter
 	_log("[color=#e8c547]%s[/color]" % %OverText.text)

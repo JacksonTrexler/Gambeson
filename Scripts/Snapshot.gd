@@ -17,8 +17,8 @@ extends RefCounted
 const STATE_NODES: Array[StringName] = [&"Unit", &"PortalMark"]  # nodes that are battle state (walked, put back in or out of the tree)
 const NODE_PROPS: Array[StringName] = [&"position", &"visible", &"modulate"]  # a state node's own (non-script) properties kept
 # Variables never walked: the Battle's log of snapshots (it must not snapshot itself), Mindpalace's uses and strain (a step taken back must not give them back), and a unit's effect caches, found
-# afresh after a restore (Unit.invalidate() moves the stretch on and the key they were found at).
-const SKIP: Array[StringName] = [&"journal", &"mind", &"_fx", &"_fx_old", &"_fx_keep", &"_key_kept", &"_lend", &"_lend_keep"]
+# afresh after a restore (Unit.invalidate() moves the stretch on and the key they were found at), and Command's auto toggles (the player's setting, not a step: undoing a blow leaves them as set).
+const SKIP: Array[StringName] = [&"journal", &"mind", &"_fx", &"_fx_old", &"_fx_keep", &"_key_kept", &"_lend", &"_lend_keep", &"auto_units", &"auto_party"]
 
 static var restoring := false  # inside restore(): side-effecting setters store and return (Unit.hp, Battle.phase...)
 static var _vars := {}  # Script -> {variable: true}, its instance variables kept (_names()) (cached: get_property_list() is slow)

@@ -122,6 +122,28 @@ func test_undo_battle_end() -> void:
 	ok(not t.is_alive() and b.phase == Battle.Phase.OVER, "and played on, it ends again")
 
 
+# Undo brings Command's orders and locks back with the board (Battle.commands); its auto toggles are the player's setting and stay.
+func test_undo_orders() -> void:
+	b.undo_for = func(_u: Unit) -> bool: return true
+	var a := v(1)
+	var t := v(3)
+	stage(lancin, {a: Vector2i(4, 3), t: Vector2i(5, 3)})
+	var cmd := Command.new(b, a)
+	cmd.new_turn()
+	cmd.order(a)
+	var before: int = cmd.ordered[a]
+	a.ap[0].amount = 99.0
+	b.cast(a, strike, t)
+	cmd.order(a)
+	cmd.lock(a)
+	cmd.auto_party = true
+	cmd.auto_units[t] = true
+	ok(cmd.ordered[a] > before and a in cmd.locked, "orders given, a lock set after the blow (%s %s)" % [cmd.ordered, cmd.locked])
+	ok(b.undo_last(a), "the blow is taken back")
+	ok(cmd.ordered.get(a, 0) == before and a not in cmd.locked, "its orders and locks are as they were (%s)" % [cmd.ordered])
+	ok(cmd.auto_party and cmd.auto_units.has(t), "the auto toggles are left as set")
+
+
 # Saves `fought` (a museum battle under `scene`), frees it and plays the file: {want, got, drift, kinds}.
 func _replay_of(scene: Node, fought: Battle, dress := Callable()) -> Dictionary:
 	var path := "user://replay_test_%d.json" % OS.get_process_id()
