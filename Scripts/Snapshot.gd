@@ -99,6 +99,9 @@ func restore(b: Battle) -> bool:
 	if b.map.tile_map_data != tiles:
 		b.map.tile_map_data = tiles
 	Unit.invalidate()
+	for o in objs:
+		if o.has_method(&"restored"):
+			o.restored()  # what it shows, redrawn from what it holds (setters were quiet: Unit.restored())
 	return true
 
 

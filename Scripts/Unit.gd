@@ -6219,6 +6219,14 @@ func _show_face(text: String) -> void:
 		_face.text = text
 
 
+# Back as a snapshot had it (Snapshot.restore(), whose setters stay quiet): its bars and pose redrawn from what it holds.
+func restored() -> void:
+	if is_node_ready():
+		_show_bars()
+		if is_alive():
+			animate()
+
+
 func _show_bars() -> void:
 	var r := shown
 	var held := held_reserves()

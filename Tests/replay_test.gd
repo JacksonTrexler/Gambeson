@@ -45,6 +45,11 @@ func test_undo_refused() -> void:
 	b.travel(v(2), v(2).cell + Vector2i.UP)
 	ok(not b.undo_last(a), "refused once another unit acted")
 	ok(b.undo_last(v(2)), "that one's own, yes")
+	ok(not b.undo_last(a), "and the step before it stays sealed")
+	var e := b.journal.open(&"travel", [a, a.cell])  # another unit's reaction inside an action seals it
+	b.reacted.emit(v(3), wary, Behaviour.Reaction.new())
+	b.journal.close(e)
+	ok(e.get("sealed", false) and e.sub[0][0] == "Villager3" and not b.undo_last(a), "sealed by another's reaction inside it")
 	b.travel(a, a.cell + Vector2i.UP)
 	b.end_turn()
 	ok(not b.undo_last(), "refused after the turn ended")

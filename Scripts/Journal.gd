@@ -232,8 +232,8 @@ func _item_in(d: Dictionary) -> Item:
 # start and entries as a flat JSON file (DIR, or a path of the caller's). The path written, "" if it couldn't.
 func save(path := "") -> String:
 	if path == "":
-		DirAccess.make_dir_recursive_absolute(DIR)
 		path = DIR + "%s.json" % Time.get_datetime_string_from_system().replace(":", "-")
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f:
 		return ""
