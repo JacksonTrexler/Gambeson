@@ -3,8 +3,8 @@
 A brief for `.claude/skills/build-from-brief`. The user's direction (F290, `docs/agents/answers-2026-12-22-sheet.md`): "lets build out god lore / skills as needed next" and "yes to both 1. for gods". Calls inside this brief are Tier 0 to 2 (`docs/direction/autonomy.md`) unless marked T3.
 
 ## Settled by the user
-- **Luun is the dark moon god of complications.** Domains "dark, moon" (was "dark, jovial"). Lore, verbatim from 2026-12-17 (`docs/agents/answers-2026-12-17.md`): "His nemesis is Luun: a god who takes great joy in the complications and complexities of life. Patron of stall comps, odd-makers, and “complicated” characters. Exudes an irrational intelligence, devoid of empathy, but fully understanding of nuanced characters and situations, possibly to a fault." and "Rich exploration and exploitation of Gambeson mechanics ought to be a reward in itself, and rewarded *in* itself."
-- **Ramut is Luun's nemesis** (same 2026-12-17 notes: vengeance and impulsivity, loves cinematic combat, despises meta and cognitive complexity).
+- **Luun is the dark moon god of complications.** Domains "dark, moon" (was "dark, jovial"). Lore, verbatim from the user's 2026-12-17 Duet notes (not yet in the repo; recorded here): "His nemesis is Luun: a god who takes great joy in the complications and complexities of life. Patron of stall comps, odd-makers, and “complicated” characters. Exudes an irrational intelligence, devoid of empathy, but fully understanding of nuanced characters and situations, possibly to a fault." and "Rich exploration and exploitation of Gambeson mechanics ought to be a reward in itself, and rewarded *in* itself."
+- **Ramut is Luun's nemesis** (same 2026-12-17 notes, not yet in the repo: vengeance and impulsivity, loves cinematic combat, despises meta and cognitive complexity).
 - **The Dark tree** (`Gods/tabs/dark.tres`: Dread, Doom, Torment, Catharsis) moves from Garbulon's pool to Luun's.
 - **Garbulon keeps illusion and pain** (domains "illusion, pain"; drop "dark" from its domains, or keep it as its damage tag: T1, follow whichever keeps saves and tests green).
 

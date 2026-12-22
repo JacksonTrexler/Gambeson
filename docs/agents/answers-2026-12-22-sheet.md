@@ -44,5 +44,5 @@ leadership skills may allow unit to prompt a larger pool of units to surrender a
 yes to both 1. for gods
 ```
 
-- **Gods (F290): option 1.** Luun becomes the dark moon god of complications ("dark, moon" in place of "dark, jovial"), with the user's 2026-12-17 lore (Ramut's nemesis, patron of stall comps and "complicated" characters), and takes the Dark tree into its pool. Garbulon keeps illusion and pain. Build-out brief: `docs/plans/gods-luun-garbulon.md`.
+- **Gods (F290): option 1.** Luun becomes the dark moon god of complications ("dark, moon" in place of "dark, jovial"), with the user's 2026-12-17 lore (quoted in the brief) (Ramut's nemesis, patron of stall comps and "complicated" characters), and takes the Dark tree into its pool. Garbulon keeps illusion and pain. Build-out brief: `docs/plans/gods-luun-garbulon.md`.
 - **Surrender (adds to F272):** a surrendered unit joins the neutral faction. Only named units surrender for now. Leadership skills may push a larger group to surrender, as an execute.
