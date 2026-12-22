@@ -10,7 +10,7 @@ what's a fact, and bring the user only a real direction call, with the picture a
 
 ## Run it
 - Before you change anything: `Util/ui_check.sh out=.ui-check/before` (quick: wide, portrait, four_three; entry and turn).
-  Add `states=` for the screen you're touching (entry, settings, prep, turn, log, spellbook, sheet, help).
+  Add `states=` for the screen you're touching (entry, settings, prep, turn, adjust, log, spellbook, sheet, help).
 - After: the same with `out=.ui-check/after`. Before landing a layout change, run `sizes=all states=all` once.
 - Quick takes about 25 s, all (8 sizes x 8 screens, 64 shots) about 1 m 40 s (measured on a 4-core Linux box). It needs a
   display: on the Mac a borderless window steps through the sizes; on Linux the script starts Xvfb and the Compatibility

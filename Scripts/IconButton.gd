@@ -8,7 +8,7 @@ extends Button
 const BADGE := Ui.GOLD
 const INK := Ui.INK
 
-@export_enum("branch", "cog", "character", "book", "party", "help", "log") var glyph := "branch":
+@export_enum("branch", "cog", "character", "book", "party", "help", "log", "lock") var glyph := "branch":
 	set(v):
 		glyph = v
 		queue_redraw()
@@ -16,6 +16,12 @@ const INK := Ui.INK
 	set(v):
 		side = v
 		custom_minimum_size = Vector2(v, v)
+
+var on := false:  # lit gold with no count (the lock while Adjust UI is on)
+	set(v):
+		if v != on:
+			on = v
+			queue_redraw()
 
 var badge := 0:
 	set(v):
@@ -32,7 +38,7 @@ func _init() -> void:
 
 func _draw() -> void:
 	var col := get_theme_color(&"font_disabled_color" if disabled else (&"font_hover_color" if is_hovered() else &"font_color"))
-	if badge > 0:  # lit: gold ground, dark glyph
+	if badge > 0 or on:  # lit: gold ground, dark glyph
 		draw_rect(Rect2(Vector2.ZERO, size), BADGE.lerp(Color.WHITE, 0.25 if is_hovered() else 0.0))
 		col = INK
 	var c := (size / 2.0).round() + Vector2(0.5, 0.5)
@@ -68,6 +74,13 @@ func _draw() -> void:
 				var y := c.y - 3.5 + i * 3.5
 				draw_circle(Vector2(c.x - 3.5, y), 0.9, col)
 				draw_line(Vector2(c.x - 1.5, y), Vector2(c.x + (2.0 if i == 2 else 4.5), y), col, 1.0)
+		"lock":  # a padlock: shut, or (on) its shackle lifted open
+			var body := Rect2(c + Vector2(-3, -0.5), Vector2(6, 4.5)).abs()
+			draw_rect(body, col)
+			var lift := 1.5 if on else 0.0
+			draw_arc(c + Vector2(0, -1.5 - lift), 2.0, PI, TAU, 8, col, 1.0)
+			draw_line(c + Vector2(-2, -1.5 - lift), c + Vector2(-2, -0.5 - (lift if on else 0.0)), col, 1.0)
+			draw_line(c + Vector2(2, -1.5 - lift), c + Vector2(2, -0.5), col, 1.0)
 		"party":  # two heads side by side
 			for dx in [-2.6, 2.6]:
 				draw_circle(c + Vector2(dx, -2.2), 1.7, col)

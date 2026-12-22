@@ -189,7 +189,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"adjust_ui": false, "ui_opacity": 100, "high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -202,6 +202,7 @@ var high_contrast := false  # accessibility: brighter allied glow, heavier borde
 var suspicious_marks := false  # accessibility: every suspicious tile shows a plain ?
 var persona := PersonaPanel.new()  # Personify's active half
 var sheet := CharacterSheet.new()  # the character icon: equipment, hearts and the stash
+var layout := HudLayout.new()  # Adjust UI: where the player moved the sections, the bar's width, the spacing and the opacity
 var _personifying: Array = []  # [unit, skill] the persona panel is open for
 
 
@@ -392,8 +393,12 @@ func _ready() -> void:
 	if controls:
 		controls.changed.connect(_on_scheme)
 	get_tree().root.size_changed.connect(_relayout)
+	add_child(layout)
+	layout.setup(self)
+	layout.adjust_changed.connect(func(on: bool) -> void: settings.show_adjust(on))  # the lock and the Settings toggle agree
 	for k: String in SETTING_DEFAULTS:
 		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
+	_on_setting("section_gap", Prefs.get_pref("section_gap", HudTuning.current().section_gap))
 	%LogIcon.pressed.connect(toggle_log)
 	%LogClose.pressed.connect(_close_panels)
 	add_to_group(&"guide")
@@ -510,6 +515,7 @@ func _process(delta: float) -> void:
 	_tick_auto(delta)
 	_fade_left(delta)
 	_fit_left()
+	layout.place()  # (before what stands beside the sections: the windows, the pane, the objective)
 	_tick_note(delta)
 	_place_windows()
 	if pane.visible:
@@ -1085,8 +1091,8 @@ func _fit_left() -> void:
 		tall = minf(left.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y + (%Card as Control).get_combined_minimum_size().y, room)
 	if left.anchor_bottom != 0.0:
 		left.anchor_bottom = 0.0
-	if not is_equal_approx(left.offset_bottom, 3.0 + tall):
-		left.offset_bottom = 3.0 + tall
+	if not is_equal_approx(left.offset_bottom, left.offset_top + tall):
+		left.offset_bottom = left.offset_top + tall  # (from wherever Adjust UI put its top)
 
 
 # The left bar's parts about the selected unit, above its dock of windows (_fade_left()).
@@ -1111,10 +1117,12 @@ func _place_windows() -> void:
 	if not (party_panel.visible or bottom_bar.visible):
 		return
 	var left := $Root/Left as Control
-	var x := left_rect().end.x + 3.0
+	var x := left_rect().end.x + layout.gap
 	if party_panel.visible:
-		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
+		if x + party_panel.size.x > get_viewport().get_visible_rect().size.x - 3.0:  # the bar moved to the right (Adjust UI): the window opens on its left
+			x = left_rect().position.x - layout.gap - party_panel.size.x
+		party_panel.position = Vector2(x, left.position.y)
 	if bottom_bar.visible:
 		_place_bottom(x)
 
@@ -1125,11 +1133,14 @@ func _place_bottom(x: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
 	var h := bottom_bar.get_combined_minimum_size().y
-	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
+	var from := x if left_rect().end.y > view.y - h - 6.0 and left_rect().get_center().x < view.x / 2.0 else 3.0
 	var to := view.x - 3.0
-	var turn := %TurnPanel as Control
-	if turn.visible:
-		to = turn.get_global_rect().position.x - 3.0  # never under the turn order and End turn (bottom right)
+	var turn := (%TurnPanel as Control).get_global_rect()
+	if (%TurnPanel as Control).visible and turn.end.y > view.y - h - 6.0 and turn.get_center().x > view.x / 2.0:
+		to = turn.position.x - layout.gap  # never under the turn order and End turn (bottom right)
+	var lb := left_rect()
+	if lb.get_center().x > view.x / 2.0 and lb.end.y > view.y - h - 6.0:
+		to = minf(to, lb.position.x - layout.gap)  # nor under the left bar, moved to the right (Adjust UI)
 	var room := to - from - pad.x
 	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
 	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)  # centred, unless that runs under the turn panel
@@ -1420,6 +1431,14 @@ func _on_setting(key: String, value: Variant) -> void:
 			fast_enemy = value
 		"suggest_glow":
 			suggest_glow = value
+		"adjust_ui":
+			layout.set_adjust(bool(value))
+		"ui_opacity":
+			layout.set_opacity(int(value))
+		"section_gap":
+			layout.set_gap(int(value))
+		"layout_reset":
+			layout.reset_places()
 	_mark()
 
 
@@ -3972,8 +3991,13 @@ static func slow_middle(u: float) -> float:
 # panel (a small map doesn't reach them), 3 px in.
 func _corners() -> Array[Vector2]:
 	var view := pane.get_viewport_rect().size
-	var lo := Vector2(left_rect().end.x + 3, 3)
+	var lo := Vector2(3, 3)
 	var hi := view - Vector2(3, 3)
+	var lb := left_rect()
+	if lb.get_center().x < view.x / 2.0:  # the left bar, on the left as the HUD puts it (or the right, if Adjust UI moved it there)
+		lo.x = lb.end.x + layout.gap
+	else:
+		hi.x = lb.position.x - layout.gap
 	var map := battle.map
 	var used := map.get_used_rect()
 	var half := Vector2(map.tile_set.tile_size) / 2.0
@@ -3989,11 +4013,13 @@ func _place_pane() -> void:
 	%TileScroll.custom_minimum_size.y = minf(want, PANE_LIST)
 	pane.reset_size()
 	var at := _corners()
-	var sys := (%SystemBar as Control).get_global_rect()
-	var y := at[0].y
-	if at[1].x - pane.size.x < sys.end.x and at[1].x > sys.position.x:  # under Help and Settings when the map reaches the corner
-		y = maxf(y, sys.end.y + 3.0)
-	pane.position = Vector2(at[1].x - pane.size.x, y)
+	var at_x: float = at[1].x - pane.size.x
+	var y: float = at[0].y
+	for k: String in ["system", "turn"]:  # never under a section (Help and Settings above it by default; wherever Adjust UI put them)
+		var r := layout.section(k).get_global_rect()
+		if Rect2(at_x, y, pane.size.x, pane.size.y).intersects(r):
+			y = r.end.y + layout.gap
+	pane.position = Vector2(at_x, y)
 
 
 # The view moved (the camera glides, pans, or follows): the pane goes faint; still for a moment, it returns.

@@ -23,7 +23,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "prep", "turn", "log", "spellbook", "sheet", "help"]
+const STATES := ["entry", "settings", "prep", "turn", "adjust", "log", "spellbook", "sheet", "help"]
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -144,6 +144,14 @@ func _enter(state: String) -> bool:
 				await process_frame
 				calm = calm + 1 if _settled() else 0
 			return _hud.my_turn()
+		"adjust":  # Adjust UI on: the gold frames, the lock lit, the bar's grip
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			_hud.layout.set_adjust(true)
+			await _frames(2)
+			return true
 		"log", "spellbook", "sheet", "help":
 			if _hud == null:
 				var ok := await _enter("turn")
@@ -157,6 +165,8 @@ func _enter(state: String) -> bool:
 
 func _leave(state: String) -> void:
 	match state:
+		"adjust":
+			_hud.layout.set_adjust(false)
 		"settings":
 			current_scene.settings.visible = false
 		"log", "spellbook", "sheet", "help":

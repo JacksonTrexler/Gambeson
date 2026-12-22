@@ -17,6 +17,9 @@ var glow_box: CheckButton  # the suggestion glow
 var keys: KeyBinds
 var dead_slider: HSlider  # the Controls tab's pad knobs (_pad_row())
 var rate_slider: HSlider
+var adjust_box: CheckButton  # Adjust UI: drag the HUD's sections, resize the left bar (HudLayout)
+var opacity_slider: HSlider  # UI opacity, percent
+var gap_slider: HSlider  # Section spacing, design px
 
 
 func _ready() -> void:
@@ -29,6 +32,17 @@ func _ready() -> void:
 		Prefs.put("hotbar_layout", "bottom")  # (the old "along the bottom" toggle, kept)
 	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar",
 			"Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)
+	var display: Node = high.get_parent()
+	adjust_box = CheckButton.new()
+	adjust_box.name = "AdjustUi"
+	adjust_box.text = "Adjust UI"
+	adjust_box.tooltip_text = "Drag the battle's panels where you like and resize the left bar"
+	display.add_child(adjust_box)
+	display.move_child(adjust_box, 0)
+	_flag(adjust_box, "adjust_ui", false)
+	var t := HudTuning.current()
+	opacity_slider = _pad_row(display, "UI opacity", "Percent", "ui_opacity", roundi(t.opacity_min * 100.0), 100, int(Prefs.get_pref("ui_opacity", 100)), func(_v: int) -> void: pass)
+	gap_slider = _pad_row(display, "Section spacing", "Pixels between panels", "section_gap", 1, 8, int(Prefs.get_pref("section_gap", t.section_gap)), func(_v: int) -> void: pass)
 	KeyBinds.load_saved()
 	Pad.load_saved()  # (before the key binds list shows each action's button)
 	keys = KeyBinds.new()
@@ -168,7 +182,8 @@ func _register_resets() -> void:
 		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
 		&"Controls": [[keys, null], [dead_slider, float(Pad.DEAD)], [rate_slider, float(Pad.RATE)]],
-		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0]],
+		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0], [adjust_box, false],
+				[opacity_slider, 100.0], [gap_slider, float(HudTuning.current().section_gap)]],
 	}
 	%SettingsReset.pressed.connect(func() -> void: reset_settings())
 	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
@@ -193,4 +208,12 @@ func reset_settings(tab := &"") -> StringName:
 			c.button_pressed = pair[1]
 		elif c is Range:
 			c.value = pair[1]
+	if name == &"Display":
+		HudLayout.forget()
+		changed.emit("layout_reset", true)  # the panels back where the HUD puts them (HudLayout.reset_places())
 	return name
+
+
+# The lock in the HUD's corner turned Adjust UI on or off: the toggle shows it (already saved).
+func show_adjust(on: bool) -> void:
+	adjust_box.set_pressed_no_signal(on)

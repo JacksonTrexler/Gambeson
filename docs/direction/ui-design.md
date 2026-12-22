@@ -43,7 +43,8 @@ The battle HUD's zones (names from `docs/ui/regions.md`):
 
 - Use only these steps: **1, 2, 3, 4, 6, 8**. No other gap.
 - **Screen edge:** 3 px from every edge, for every corner panel.
-- **Inside a group** (buttons in a row, icons in the dock): 2 px. **Between groups:** 4 px or more, or a panel edge.
+- **Inside a group** (buttons in a row, icons in the dock): 2 px. **Between groups and sections:** `layout.gap` (4 px by default,
+  the player's Section spacing), or a panel edge.
   Space separates groups; don't add lines or boxes to do it.
 - **Button padding** comes from `Scenes/UI/theme.tres`: 4 px left and right, 2 px top and bottom (pressed: 3 top, 1 bottom).
   Don't override it per node. Text never touches a border; if it would, the button is too small, not the padding too big.
@@ -68,13 +69,23 @@ Run `Util/ui_check.sh` and look at `sheet-turn.png` before and after. Check, in 
 5. **Fewer, not more.** Before adding a panel, try the panel that already shows related things. Before adding text, try a
    signal (`quality-bars.md`, UI bar).
 
-## 7. Touch
+## 7. The player can move it (Adjust UI)
+
+- Settings > Display > **Adjust UI**, or the lock in the left bar's corner on desktop, lets the player drag the left bar, the
+  turn panel and the system bar, and drag the left bar's corner grip to widen it. A drop near an edge or centre line snaps to it;
+  places are kept by their nearest edges (`Scripts/HudLayout.gd`). **UI opacity** and **Section spacing** sit beside it.
+- So nothing may assume where a section is. Place things beside a section from its rect (`left_rect()`, `layout.section()`),
+  never from a fixed number, and keep every gap at `layout.gap`.
+- A new top-level section: add it to `HudLayout.SECTIONS` if the player should move it, and to `PANELS` if UI opacity should fade it.
+- Style values a player might want are knobs (`HudTuning`, group Layout) with a Settings row, never literals.
+
+## 8. Touch
 
 - On phones (landscape and portrait) a tap target aims for 44 pt. Today the 480x270 design draws at 2x on a phone, so most
   targets are 9 to 20 pt and text is 4 to 5 pt (`ui-check` lists them). That's known (F292). Don't make it worse: a new control
   is at least as large as its neighbours, and touch-only squares use `HudTuning.square_touch`.
 
-## 8. Worked example (2026-12-22 pass)
+## 9. Worked example (2026-12-22 pass)
 
 Before: End turn sat in the dock row beside Settings and Help; a Hold button repeated the ally's own Hold command; dock icons
 were 1 px apart; buttons had 1 px of top padding. After: Hold's button is gone (the command and its key stay); Help and Settings
