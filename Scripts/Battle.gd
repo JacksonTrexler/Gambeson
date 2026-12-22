@@ -1186,7 +1186,7 @@ static func skill_odds(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o 
 # The helper's options for skill's check as cast() reads them: + its rank impact (ranked), zeal beside
 # its target (passion()), its contingency's + hit and edge (requirement(), given the battle), its edge,
 # its range penalty over the tiles past the first between them (or o.tiles, a drag's), its tags with the
-# caster's skill tags on both sides, an execute's cut, and the foe's slots at stake (Brainfog: fogged()).
+# caster's skill tags on both sides, an execute's cut, and what its behaviours add to the foe's save (save_bonus(): Brainfog's slots at stake).
 static func skill_opts(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o := {}) -> Dictionary:
 	var k := skill.check
 	var r := caster.rank(skill)
@@ -1204,16 +1204,10 @@ static func skill_opts(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o 
 		penalty = k.penalty(ri, 1),
 		tiles = maxi(Command.tiles(caster.cell, t.cell) - 1, 0),
 		kind = Check.Kind.SAVE if k.save else Check.Kind.CONTEST,
-		their_bonus = fogged(caster, t, ri).reduce(func(sum: int, g: Array): return sum + t.slot_weight(g), 0) if skill.disables else 0,
+		their_bonus = skill.behaviours.reduce(func(sum: int, bh: Behaviour): return sum + (bh.save_bonus(caster, t, ri) if bh else 0), 0),
 	}
 	out.merge(o, true)
 	return out
-
-
-# The slot groups of t's that caster's curse at rank impact ri would switch off (Brainfog: its
-# luck-rounded sqrt(rank), right to left; Unit.disable_order()).
-static func fogged(caster: Unit, t: Unit, ri: int) -> Array[Array]:
-	return t.disable_order().slice(0, caster.rounded(sqrt(ri)))
 
 
 func contest(sides: Array, keys: Array[Callable] = []) -> Array:
@@ -1541,7 +1535,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		drag(caster, target, spot, skill.drags())
-	for bh in (skill.behaviours if foe else []):  # its own contest first (Coalescing's engulf: Behaviour.vies())
+	for bh in (skill.behaviours if foe else []):  # its own contest first (Coalescing's engulf: Behaviour.vies(); Brainfog reads its stake)
 		var vs: Check.Contest = bh.vies(acts, {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
 		if not vs:
 			continue
@@ -1556,7 +1550,6 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		bh.won(acts)
-	var fog: Array[Array] = fogged(caster, target, ri) if foe and skill.disables else ([] as Array[Array])
 	var glares := foe and Glare.carries(caster, skill)  # a glare: its own dodge, save and impact in place of the check and the attack roll (Glare.gd)
 	if glares:
 		var g := Glare.resolve(self, caster, skill, target, ri, stags)
@@ -1596,9 +1589,8 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_caught(caster, skill, target)
 		used.emit(caster, skill, target, acts.bag.get(&"dealt", before - target.hp))
 		return true
-	for g in fog:
-		for s: Skill in g:
-			target.disable(s, skill.lasts(r, caster) + int(req[3]) + (1 if target.faction == turn else 0), true, caster, skill)
+	for bh in (skill.behaviours if foe else []):
+		bh.prevails(acts, req)  # its save failed (Brainfog's disabling)
 	if foe and skill.chain:  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
 		var landed := _chain(caster, skill, target, ri, tags, 0, 0, acts, req)
 		if acts and acts.target != target:  # a reaction took the blows in its place (Interject)

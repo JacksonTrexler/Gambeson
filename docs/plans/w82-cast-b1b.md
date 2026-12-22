@@ -25,11 +25,21 @@ snapshot diffed against base. Then the rule's test, a mutation, `skill.py check`
    mean 30.3 ms. Snapshot: Coalescing's gist phrase order only ("holding it in place and engulfing it"). Mutations: won() off ->
    5 fail (undine, water, fireball near-miss); mist_form false -> undine test_coalescing fails. Urlo/engulf describe guard a
    null skill (sweep's describe(rank) has none).
+3. Brainfog: `disables` -> `Behaviours/disable.gd` (`Battle.fogged()` moved in). New hooks: `disables()` (`Skill.disables()`: AI's
+   _held/value, serves() offensive, forced_test), `save_bonus(caster, t, ri)` (skill_opts' their_bonus, summed over behaviours),
+   `prevails(c, req)` (the save failed, before the attack roll and the hit's reactions: the old fog loop's place). The slots at stake
+   are read in `vies()` (returns null), where `fog` was taken, before the save (luck spent on the roll can't shift it). Digests
+   unchanged; mean 32.5 ms (noise; see timing). Snapshot: the save line loses "+ the ranks of the skills it would lose"; the disable
+   line gains "Its save adds the ranks of the skills it would lose". Mutations: prevails off -> 4 fail (brainfog); save_bonus 0 ->
+   test_pillars fails only with the new direct check (the old range check let it pass: strengthened).
 
 ## Calls
 - [T2][taste] Coalescing's gist now reads "holding it in place and engulfing it" (folded phrases come last, as in part 1).
+- [T2][taste] Brainfog's save-bonus clause moved from the save line into the disable line (behaviour text stays in its behaviour).
+- [T1] Brainfog's stake read in vies() (a contest hook returning none) keeps its exact place before the save; a dedicated hook
+  would be one more for one skill.
 - [T1] `vies()`/`won()` are shaped for any pre-landing contest (the drag next), not engulf-only.
-- [T0] `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
+- [T0] `disable`, `disables()`, `save_bonus`, `prevails`, `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
 - [T1] `carry` stays a generic drain rule (Skill.carry_of() sums behaviours' carries()), not Smite-only code: any later rider can
   add carry to an energy drain.
 - [T1] The Eros heal reads the caster's own rank (`caster.rank(skill)`), not Cast.rank (which adds a friend's boon), as before.

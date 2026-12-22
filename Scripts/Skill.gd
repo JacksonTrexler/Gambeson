@@ -43,7 +43,6 @@ extends Resource
 @export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
 @export var auto := false  # used at once, landing on the nearest units in range - allies and foes alike - no more than its rank (Sing; Battle.auto_targets())
 @export var check: SkillCheck  # used on a foe: the check it makes in place of the attack roll - a save (Haluca: wisdom), a contest (Drown's drag) - or beside it (Sing's on the suspicious); lost, it misses (Scripts/SkillCheck.gd, Battle.skill_opts())
-@export var disables := false  # a curse: with its save, the caster's luck-rounded sqrt(rank) of the foe's skill slots are switched off, right to left, for its turns; the foe adds the ranks of the skills in them to its save (Brainfog; Unit.disable_order())
 @export var tiers: Array[Tier] = []  # damage by rank; none: no damage (tagged energy: it drains Energy first - Unit.drain())
 @export var weapon_tag := false  # its damage takes its wielder's weapon's damage tag, or blunt bare-handed (Strike; Item.damage_tag, Battle.hit_tags())
 @export var opening := false  # only as its holder's turn opens: before it moves or spends AP (Flamedance)
@@ -336,7 +335,7 @@ func serves(posture: StringName, u: Unit = null) -> bool:
 		return posture in tags
 	match posture:
 		&"offensive":
-			return for_foes() and (attacks() or contests() or not tiers.is_empty() or Displace.draws(self) != null or disables)
+			return for_foes() and (attacks() or contests() or not tiers.is_empty() or Displace.draws(self) != null or disables())
 		&"supportive":
 			return for_allies() and (restoring(u) or not self_only and (heals() or grants != null or behaviour(&"boost") != null or behaviour(&"aura") != null or not effects.is_empty()))
 		&"defensive":
@@ -356,6 +355,11 @@ func restoring(u: Unit) -> bool:
 	c.rank = 1  # not u.rank(): a unit's rank reads its Affinity, which asks serves()
 	c.foe = false
 	return behaviours.any(func(x: Behaviour): return x != null and not x.restores(c).is_empty())
+
+
+# Switches off the foe's skills: a behaviour's say (Behaviour.disables(): Brainfog).
+func disables() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.disables())
 
 
 # Used only in mist form, and then the only kind of skill its caster can use: a behaviour's say (Behaviour.mist_form(): Coalescing).
@@ -804,12 +808,7 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("Its strength falls %s%% a tile past the first between caster and target, set as it's cast; none paid wholly with mana" % num(decays * 100.0))
 		if check and check.save:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
-					" + the ranks of the skills it would lose" if disables else "", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
-		if disables:
-			var n := floori(sqrt(ri))
-			var up := ceili(sqrt(ri))
-			lines.append("Failing, {r:%s} of its skill slots are %s, from the right%s; its pillar skills go first, all as one slot"
-					% [str(n) if n == up else "%d (%d while lucky)" % [n, up], Glossary.term(&"disabled", "disabled"), _lasting(rank, u)])
+					"", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
 		if lays:
 			var bonus := " + %s" % Glossary.mod(lays.bonus_stat) if lays.bonus_stat else ""
 			lines.append("Sets a %s: %s {r:%d}, %dd%d x {r:%d}%s %s" % [Glossary.term(&"trap", lays.name.to_lower()), Glossary.term(&"concealment", "concealment"), lays.concealment * ri,

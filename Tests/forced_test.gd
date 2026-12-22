@@ -240,7 +240,7 @@ func test_cc_and_shove_are_tagged() -> void:
 		var forces := s.behaviours.any(func(h: Behaviour): return (h is Displace and not h.toward) or h.get_script().resource_path.ends_with("/kick.gd"))
 		if (&"shove" in s.tags) != forces:
 			bad.append("%s: shove only where its own force moves a unit (%s)" % [id, forces])
-		var impairs := s.effects.any(func(e: Effect): return &"cc" in e.bears) or s.disables or Displace.draws(s) != null or id in cc_skills
+		var impairs := s.effects.any(func(e: Effect): return &"cc" in e.bears) or s.disables() or Displace.draws(s) != null or id in cc_skills
 		if (&"cc" in s.tags) != impairs:
 			bad.append("%s: cc where it impairs a unit's ability to act (%s)" % [id, impairs])
 		for e in s.effects:

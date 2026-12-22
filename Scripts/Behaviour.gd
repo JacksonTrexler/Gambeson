@@ -156,6 +156,23 @@ func won(_c: Cast) -> void:
 	pass
 
 
+# Whether it switches off the foe's skills (Brainfog: Skill.disables()): the AI weighs it as a disable that may wait (AI._held()).
+func disables() -> bool:
+	return false
+
+
+# What the foe t adds to its save against caster's skill at rank impact ri (Battle.skill_opts() their_bonus: Brainfog, the ranks of the
+# skills it would lose).
+func save_bonus(_caster: Unit, _t: Unit, _ri: int) -> int:
+	return 0
+
+
+# Its foe failed the skill's save or check (or it makes none), past any contest of its own, before its attack roll and the hit's
+# reactions (Battle._cast(); req: the contingency's payoff): Brainfog's disabling.
+func prevails(_c: Cast, _req: Array) -> void:
+	pass
+
+
 # Tags its skill's blows take for caster, besides the skill's own (Battle.hit_tags(): Smite, its god's).
 func blow_tags(_caster: Unit) -> Array[StringName]:
 	return []

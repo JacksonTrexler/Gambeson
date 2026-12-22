@@ -73,6 +73,7 @@ func test_pillars() -> void:
 		v(1).learned.append(slot(s)); v(1).sync_bar()
 	var said := []
 	b.contested.connect(func(_c: Unit, _t: Unit, total: int, against: int): said.append([total, against]))
+	ok(Battle.skill_opts(v(3), brainfog, v(1), b).their_bonus == 2, "its save's bonus: the ranks of the two slots at stake (%d)" % Battle.skill_opts(v(3), brainfog, v(1), b).their_bonus)
 	ok(fog(v(1)) and v(1).disabled.size() == 4 and favour in v(1).disabled and strike not in v(1).disabled,
 			"two slots: the three pillars as one, and the passive left of them - four skills %s" % [v(1).disabled.keys()])
 	ok(said.all(func(x: Array): return x[1] - 2 <= 20 - 5 and x[1] - 2 >= 1 - 5), "its save adds their ranks: the pillars' median (1) and Favour's (1)")

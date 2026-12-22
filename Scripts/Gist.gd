@@ -205,7 +205,7 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 # Skill fields that say what it does in a phrase (one-skill fields mostly: docs/plans/w70-gist.md lists them as
 # refactor candidates, cast review stage B).
 const FIELDS := {
-	&"disables": "disabling skills", &"grapples": "holding it",
+	&"grapples": "holding it",
 	&"rifts": "to a demon domain", &"channel": "detonating at will",
 	&"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
@@ -213,7 +213,7 @@ const FIELDS := {
 
 
 # The verb key a field adds (WordsTuning.verbs).
-const FIELD_KEYS := {&"disables": &"curse", &"grapples": &"cc",
+const FIELD_KEYS := {&"grapples": &"cc",
 		&"channel": &"magic_damage"}
 
 

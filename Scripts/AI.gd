@@ -1170,10 +1170,10 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 				toll += bh.unguarded(c)
 			var fund: Variant = u.funding(s)
 			saved = minf(share, 1.0) * (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT)
-	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
+	var held := _held(r, t) if s.disables() else 1.0  # (a disable that waits)
 	if s.behaviours.any(func(x: Behaviour): return x.slays()):
 		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Behaviours/slay.gd odds())
-	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables()) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
 			+ (_debuff(b, u, s, r, t, harms) if harms > 0.0 and s.effects.is_empty() and b and t else 0.0) \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
