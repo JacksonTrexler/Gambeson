@@ -221,3 +221,34 @@
 - [T1] The trend is a nudge (weight 3 of a typical 25) and a pure read of `reports/analytics`; absent files change nothing.
 - [T1] Papers are a second Loot on the Dungeon (`papers`), so their chance is its own knob and Libranium's stays as was.
 - [T1] `Item.study` is an Item field (not Skill.gd: no creep alarm); a tag could not name the tree. Six studies, one per general tree a class opens, named "<tree> Study" (user's word, no `??`).
+
+## Wave 83 to 85 (2026-12-22)
+
+### Cast rework Stage B, point 3 rest and point 4 (w83-cast-b1d, w84-cast-b4; plans `docs/plans/w83-cast-b1d.md`, `w84-cast-b4.md`)
+- [T1] `chain` is a behaviour hook (`chains()`), not a tag: its text and pricing move with it. Strike now has behaviours, so its `_cast` builds a Cast and each chain hit asks hit reactions (Interject) as a plain attack's roll did.
+- [T1] Humble is a plain negative `max_hp` (untagged; a later `max_hp` mul would scale the cut: one rule for max HP).
+- [T1] `heal_from` heals by the overflow of the holder's whole mitigation against the blow: same numbers for Flamecharmed alone; other fire or ally resistance on a Flamecharmed unit feeds it, and so does any unit given `heal_from` and resistance past 100%.
+- [T1] Shields Up's cut is `mitigate [guard]`, the blow tagged `guard` only while the shield is raised; a later "+N% guard" item or status is data and stacks.
+- [T1] HOST-DECIDED: Asphyxia stays the condition's own stat (option b): a reusable status with a Glossary term, and `max_hp` has no exact scale form (float error at .5 ties). Reopen when a second share-of-max-HP effect wants a scale.
+- [T1] Evade is one component with switches (reach, ease, stay, slack) and a number (efficiency); texts kept word for word.
+- [T1] `save_status` `landing` carries the rider (foes only, a SAVE with the hit's tags) and the whole cast on anyone but the caster (plain check, shown as a contest; Brain Drain). An interrupt on a stop is generic: any `save_status` target left stopped breaks attention (Stun only today). Bag key `stunned` to `afflicted`.
+- [T1] `roll_tweak`'s `needs` / `unless` gate every number it adds. Bludgeon, sutemi and poach keep their own behaviours (conditions are not hit tags).
+- [T1] Judged not families, kept: `reaction_strike` (three trigger rules behind a switch), `transfer` (energize and energy_transfer: source, timing, overflow differ), command/affinity, hitch, snatch.
+
+### Ideas chunks (w84-ideas-chunk; `docs/plans/w84-ideas-chunk.md`)
+- [T1] The progress mark is a gold strip on the Ideas button's foot (no text); ideas show as found; one member thinks a frame, a second press queues.
+- [T1] `Unit.gd` touched only by two optional parameters (`unlock(s, given)`, `spec_options(given)`).
+
+### Balance (w84-balance; `docs/plans/w84-balance.md`)
+- [T1] Humble and Brain Drain are not fixed by numbers: their only AI value is `_debuff(harms)` (rank I: at most one harm-turn). A real fix is the debuff valuation (code) or rank II+ play.
+- [T1] Pray at rank I is a content gap (Eros, Sol, Vetruvis, Drael have nothing near at level 1), not forced.
+- [T1] The AI recasts Interdict on an already-Interdicted foe (`score()`'s `effects[0] in r.effects` misses it): a drag, not dominance; card `w84-interdict-repeat`.
+
+### The skill tweak (w84-skill-tweak; `docs/plans/w84-skill-tweak.md`)
+- [T1] Tint is a read with one consumer (a blow's damage number takes its dealer's tint) until the sprite dye pass lands; it will read the same call.
+- [T1] The Ring of Blue Blazes is `Items/ring_of_blue_blazes.tres` (item.py, `--human`, epic, ring and water): no bespoke code existed, so "becomes data" is the item; in no loot table (none named). Its line: "Skill rank: +1 (fire); gains Water; drawn blue" (`SkillTweak.hue_name`).
+- [T1] `skill_stat` asks with `skill_tags` when the unit carries a tweak (a water rank effect counts a fire skill made water).
+- [T1] 52 raw tag reads routed through the user; 28 left for stated reasons (build-time reads, hotbar slot types, display, static per-skill terms).
+
+### The AI's guard reach (w85-shields; `docs/plans/w85-shields.md`)
+- [T1] A guard's radius is an aim range, not a reach to act from: `AI._reach` skips guard skills rather than lowering Shields Up!'s radius 8 (`_guard` needs it to face a foe that can strike next turn). Other long-radius non-strikes (a heal, a far buff) still widen `_reach`: intended.

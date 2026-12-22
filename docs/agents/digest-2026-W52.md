@@ -44,3 +44,11 @@
 - [taste] Conspire's text says "Damage taken: -33% (ally)", not "Friendly fire taken: +0.33" (w83-cast-b1c).
 - [taste] Home is a 13x7 plank floor with a door, a bench, a bedroll and a lantern, drawn in code (w83-home): `docs/agents/img/w83-home/`.
 - [taste] Idea buttons show only icons; the score is the tooltip; a unit with no points has no ideas (w83-library-ideas): `docs/agents/img/w83-library-ideas/`.
+
+## Wave 83 to 85 (2026-12-22)
+- [taste] Flamecharmed's line says the rule ("Healed by allies: an ally's fire blow heals it by the share it resists past 100%"), not "from rank V" (w83-cast-b1d).
+- [taste] The `guard` tag is shown "Guard ??"; Shields Up!'s lines read "Damage taken: -20% (guard) for 1 turn" and its gist "somewhat improving guard damage resistance" (w83-cast-b1d).
+- [taste] Humbled reads with max_hp's line, not "N max HP cut" (w83-cast-b1d).
+- [taste] The Ideas progress mark is a thin gold strip on the Ideas button's foot, no text (w84-ideas-chunk).
+- [taste] One field for the skill tweak, `Effect.tweak`, not on Item or Skill; one pass, no chains (w84-skill-tweak).
+- [taste] The Ring of Blue Blazes' line: "Skill rank: +1 (fire); gains Water; drawn blue" (w84-skill-tweak).

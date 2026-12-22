@@ -140,11 +140,13 @@ static func act_paced(b: Battle, u: Unit, posture := &"", from := -1) -> Array[S
 	return log
 
 
-# The farthest u's skills reach from where it stands (Battle.skill_reach()).
+# The farthest u's skills reach from where it stands (Battle.skill_reach()); a guard's aim (Shields Up!: 8 tiles to face a foe it fears)
+# is no reach to strike or tend from, so it widens no herd goal or calm read (w85-shields: a fighter holding it won 82% of duels).
 static func _reach(b: Battle, u: Unit) -> float:
 	var reach := 0.0
 	for s: Skill in u.actives:
-		reach = maxf(reach, b.skill_reach(u, s))
+		if not _guards(s):
+			reach = maxf(reach, b.skill_reach(u, s))
 	return reach
 
 
@@ -447,9 +449,7 @@ static func _drill(b: Battle, u: Unit, log: Array[String]) -> void:
 	var l := u.follows
 	var near := u.move_left() + DRILL_MARGIN
 	Unit.begin_read()
-	var reach := 0.0
-	for s: Skill in u.actives:
-		reach = maxf(reach, b.skill_reach(u, s))
+	var reach := _reach(b, u)
 	var reads: Dictionary[Unit, Read] = {}
 	for o: Unit in b.units.values():
 		if o != u and (o == l or Command.tiles(u.cell, o.cell) <= (reach + 1.0 if Faction.friends(u.faction, o.faction) else near + reach)):  # an ally is only cared for within reach (_heal(), _support()), a foe within its walk too

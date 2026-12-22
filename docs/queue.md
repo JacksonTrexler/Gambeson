@@ -11,7 +11,7 @@ F287–F289 answered (2026-12-21 and 2026-12-22). Part 2 hasn't arrived yet. Bui
 
 ## Cast rework (F281, F282; `docs/plans/review-cast-composition.md`)
 Order A → C → B (12-21 sheet, D1 defaults; F282: yes to the one "skill tweak" field and to deleting one-skill fields as they fold). The user's 2026-12-22 F281 answer, verbatim in follow-up.md: "b: great, c: correct if player is outta time they're outta time. try not to cause input delay as a result of rendering: if player clicks at 1 second mark, they did something at 1 second mark whether or not they are using a weaker device. *ideally* the rendering is optimized and caught up though. A that sounds fine as long as using a skill isn't too many clicks, default cast (retap / press 4 twice etc.) should use unit AI guess to targeting based on behavior of controlled unit, reduce universal exhaustion penalty for skills used this way (spam exhaustion penalty applies as usual)".
-- **w-cast-b (A and C have landed; part 1 built as `w82-cast-b`, `w82-cast-b1b`, `w83-cast-b1c`, ?842 to ?844; in flight: `w83-cast-b1d`):** remaining Stage B: point 4 (about 30 duplicated behaviours into about 9 parameterised components, by family) and point 5 (the "skill tweak" resource plus `Unit.skill_tags()`, the Ring of Blue Blazes as data; F282 approved), deleting one-skill fields as they fold; then `cast_paced()` and the paced-input guards (?835).
+- **w-cast-b (A and C have landed; Stage B built as `w82-cast-b`, `w82-cast-b1b`, `w83-cast-b1c`, `w83-cast-b1d`, `w84-cast-b4`, `w84-skill-tweak`, ?842 to ?851; in flight: `w85-cast-b4b`):** left: point 4's layer family, spawners and on-hit riders (behaviours 107 now), the gates before the plan, then `cast_paced()` and the paced-input guards (?835).
 
 ## Wave 76 to 79 follow-ups (need nothing from the user)
 Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 to ?820): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w78-camera-bar, w77-shot-driver, w77-deslop-sizes, w78-three-rows, w77-prep-banner.
@@ -26,11 +26,14 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
 - **w80-analytics-verify (?821; host task, needs `.claude/`):** `analytics.py check` in verify.sh's tool loop.
 - **w80-fang-glyph (?822):** redraw the fang glyph in `Util/icon.py` (the weakest on `docs/agents/img/w79-icons/sheet.png`).
-- **w82-cast-b-rest (?831, ?835):** Stage B points 4 and 5 (above) after `w83-cast-b1d`; then `cast_paced()` and the paced-input guards (?835).
-- **w81-never-cast-balance (?837, ?841):** skills still never cast and why: Shields Up! (AP spent before the turn-end guard), Pray at rank I, Humble and Brain Drain lose to Hex, Haluca loses to Death and Hex, Starpanel, Starnest and Generator need a Power-grid model in the AI. A balance card using the `AiTuning` knobs and the skill-use sim; decide whether the skills or the weights move.
+- **w82-cast-b-rest (?831, ?835):** Stage B point 4's other families after `w85-cast-b4b` (`chain.gd` owning its hit loop, `contest_rider`); then `cast_paced()` and the paced-input guards (?835).
+- **w81-never-cast-balance (?837, ?841; built in part ?850):** skills still never cast: Brain Drain, Humble, Haluca need a debuff valuation (see `w85-debuff-worth` below); Starpanel, Starnest and Generator need a Power-grid model in the AI.
+- **w85-debuff-worth (?850):** the AI's `_debuff(harms)` is the only value of Humble (cut is the missing HP), Brain Drain and Haluca; at rank I it gives at most one harm-turn against Hex 2.3. Value them by what they stop or cut (code in `AI.gd`); `debuff_worth` alone (0.25) woke Heckle and Jape and lost Igna. Check with the skill-use sim and a dominance duel.
+- **w84-interdict-repeat (?850):** the AI recasts Interdict on a foe already Interdicted (`score()`'s `effects[0] in r.effects` misses it: 3.3 casts a fight, holders win 42% against 53%).
+- **w85-blue-blazes-loot (?851):** put the Ring of Blue Blazes in a loot table (`Util/item.py` loot tables); it has no source. Pick a table by its epic rarity and its fire-and-water tags.
+- **w85-pray-rank-one (?850):** Pray at rank I is a content gap: Eros, Sol, Vetruvis and Drael have nothing to act on near a level 1 caster. Needs rank I prayers for those gods (data and behaviour through the tools). Needs nothing from the user unless it changes a god's identity (then a T2/T3).
 - **w81-xp-undo (?839):** the end screen's XP summary (`_xp_won`) counts an undone blow when the battle is won again.
 - **w81-render-budget (?836):** render_fight's AI budget (50 ms) still varies with CPU load; consider a fixed budget for that sim.
-- **w83-ideas-chunked (?846):** Ideas sampling is synchronous (about 0.1 s a draw at level 10 on the M3, about 4x on the target): chunk it across frames (as `BuildSim` does) or cap by time.
 - **w83-studies-sheet (?846):** read a study from a unit's own sheet (studies drop only from the Librarium and count while in the stash).
 - **w83-builds-merge (?845):** fold the named-builds list (`Game.library.builds`) into the letters, or keep them apart on purpose.
 - **w83-gist-lead (?842):** a `Parts` lead slot so folded behaviours' gist phrases can sit before effect phrases.
@@ -38,7 +41,7 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
 ## In flight (not here to launch)
-`w83-cast-b1d` (stage B part 1d: Strike's `chain` into a Strike behaviour; humble, asphyxia, guard, flamecharmed into tagged generic stats; maybe one point-4 family) is running now.
+`w85-cast-b4b` (Stage B point 4, the rest: the layer family (flamewall, fog_bank, well_up, guard, zone), spawners (request, theseus, pet, illusion, projection, hazard), on-hit riders (venomous_sting, heavy_strike)) is running now.
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
