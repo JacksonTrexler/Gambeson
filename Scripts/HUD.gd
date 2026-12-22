@@ -1131,10 +1131,18 @@ func _place_windows() -> void:
 func _place_bottom(x: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
-	var h := bottom_bar.get_combined_minimum_size().y
-	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
-	var room := view.x - 3.0 - from - pad.x
-	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+	var h := 0.0
+	var from := 3.0
+	var w := 0.0
+	for pass_ in 2:  # the rows (so the height) go by the width, which goes by where it starts, which goes by the height: settled in two passes
+		h = bottom_bar.get_combined_minimum_size().y
+		from = x if left_rect().end.y > view.y - h - 6.0 else 3.0
+		var room := view.x - 3.0 - from - pad.x
+		w = maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+		for sc: SlotColumns in [bar, trait_bar]:
+			sc.fit_width = w - pad.x
+			sc.update_minimum_size()
+	h = bottom_bar.get_combined_minimum_size().y
 	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
 	bottom_bar.offset_left = at
 	bottom_bar.offset_right = at + w

@@ -1,6 +1,6 @@
 extends SceneTree
 # A screenshot driver for the HUD (not part of the game): the first class's battle on a window of a given size, saved once the picture has settled.
-#   godot --path . -s Util/shot.gd -- <out.png> <WxH> [turn] [log] [bottom] [mobile] [skills=N] [entry|settings:<Tab>|entrysave|party]
+#   godot --path . -s Util/shot.gd -- <out.png> <WxH> [turn] [log] [bottom] [mobile] [skills=N] [pan=x,y] [entry|settings:<Tab>|entrysave|party]
 # prep (default): the preparation phase. turn: waits out the opening (preparation, the roll, the allies' own moves) until it is the player's
 # turn with End turn lit and the HUD quiet for a second, so no turn shot catches it greyed. log: the log window open. bottom: the skills bar
 # along the bottom. mobile: the mobile input scheme. skills=N: the leader's hotbar filled up to N skills (the rows wrapping and shrinking).
@@ -78,7 +78,13 @@ func _run() -> void:
 			n += 1
 			var ready: bool = hud.my_turn() and not hud.busy and not hud.get_node("%Initiative").visible and not hud.end_button.disabled and not hud._opening and not hud.beat_hold
 			held = held + 1 if ready else 0
+		for i in 120:  # the turn band has gone
+			await process_frame
 		hud.select(null)
+	for a in args:
+		if a.begins_with("pan="):  # the camera pushed by x,y world pixels (the map's far edge, clear of the bars?)
+			var v := a.get_slice("=", 1).split(",")
+			root.get_viewport().get_camera_2d().pan(Vector2(float(v[0]), float(v[1])))
 	if args.has("log"):
 		hud.toggle_log()
 	await _save(args[0], hud)
