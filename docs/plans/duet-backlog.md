@@ -120,7 +120,9 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w57-epochs] Scripts/Unit.gd, AI.gd, Battle.gd: the rest of the epoch economy (w57 carried only the effect list/lends; held values and Battle caches still drop each epoch; phase-level stretch with suspend/resume) - gain: AI turn time - size: L
 - [x] (w58) [w57-epochs] Tests/run.gd: `reverse quick` fails autoend_test.test_one_beat (also on the pre-w57 baseline) - Tests: an order leak between test files - gain: clean reverse runs - size: S
 
-- [w62-sample-fix] Assets/parts/anims.json: the sword wind-up (nnw) and strike (ene) frames run past the 32 px cell (top 2 rows, right edge); tune the hand point or allow a weapon overhang margin - gain: whole swing on screen - size: S
+- [x] (w63) [w62-sample-fix] Assets/parts/anims.json: the sword wind-up (nnw) and strike (ene) frames run past the 32 px cell (top 2 rows, right edge); tune the hand point or allow a weapon overhang margin - gain: whole swing on screen - size: S
+
+- [x] (host) [w65-uv-walk] Util/parts.py new: keeps only the last `--material` given (should append) - gain: multi-material stubs - size: S
 
 ## host
 - [x] (w57) [host] Scripts/HUD.gd: the unit hover box (name + HP) pops over the left unit card's name (seen in shot_w56/s1: 'Villager3 HP 10/10' covers 'Shrike'); place it by the hovered unit and drop the HP line the bar already shows (streamline rule) - gain: no occluded card - size: S
@@ -145,5 +147,6 @@ One line per item: file, gain, size (S/M/L). Both duet tracks append; waves draw
 - [w61-prefab] Assets/parts/anims.json: `fx` frames are missing - gain: effects on attack/cast - size: M
 - [w61-prefab] addons/paperdoll PartOps: `fwd` arm poses are missing (stays `down` until a hand-drawn frame exists) - gain: forward reach - size: M
 - [x] (w62) [w61-prefab] Util/parts.py check: no seam-through-diagonal check - gain: catches bad seams - size: S
-- [w61-prefab] Util/parts.py check: no body-variant = derivation check (no variants yet) - gain: variants stay derived - size: S
-- [w61-prefab] Assets/parts/anims.json: frame tables for heavy, polearm, bow, unarmed, hurt, cast, celebrate, debuffed are untuned - gain: motion reads right - size: M
+- [x] (w63) [w61-prefab] Util/parts.py check: no body-variant = derivation check (no variants yet) - gain: variants stay derived - size: S
+- [x] (w63) [w61-prefab] Assets/parts/anims.json: frame tables for hurt, cast, celebrate, debuffed tuned on the duelist (w63) - gain: motion reads right - size: M
+- [w61-prefab] Assets/parts/anims.json: attack.heavy, polearm, bow, unarmed still untuned (no part of those classes yet); check them in the cell with `parts.py anims` once one exists - gain: motion reads right - size: M

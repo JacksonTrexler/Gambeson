@@ -51,3 +51,10 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var r_mod := "{r:%d} + %s" % [c.impact_rank(), c.mod_text(c.skill.stat() if c.skill else &"intelligence")]
 	return "Designs a Monster of a path you pick (%s) and raises it at level {r:%d} on the free tile nearest a tile, on your side, its path's traits free: an ordinary unit that keeps %s AP on arriving. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [", ".join(Unit.monster_paths().keys()), c.impact_rank(), r_mod, r_mod, Glossary.term(&"disturbed", "Disturbed")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"summon")
+	p.target = "monster"
+	p.add("designed by its path")

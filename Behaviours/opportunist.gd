@@ -26,3 +26,9 @@ func strikes(r: Reaction, holder: Unit, _rank: int) -> Skill:
 
 func describe(_rank: int) -> String:
 	return "{k:reaction|Reaction}: an enemy that ends its move beside it is struck by its first active skill, out of turn, at once."
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.when = "a foe stops beside it"
+	p.add("striking it")

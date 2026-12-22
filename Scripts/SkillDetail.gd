@@ -66,7 +66,7 @@ func show_skill(u: Unit, s: Skill, can_spend: bool, offers := true) -> void:
 	title_label.text = s.title() + (" " + Skill.roman(r) if r else "")
 	state_label.text = SkillDetail.state(u, s)
 	_fill_spec(s, null if offers else u, maxi(r, 1))  # the spellbook: as u has it; the skills screen: base
-	text_label.text = Glossary.rich(s.plan if s.stub else s.markup(maxi(r, 1), false, null if offers else u) + (Skill.base_note(u, s) if offers else ""))
+	text_label.text = Glossary.rich(s.plan if s.stub else s.tip(maxi(r, 1), null if offers else u, u, false) + (Skill.base_note(u, s) if offers and Perception.details(u) else ""))
 	act.visible = offers and not s.stub and (r == 0 or u.can_raise(s))
 	var cost := u.raise_cost(s)
 	var why := ""

@@ -193,7 +193,7 @@ def split_islands(w, h, rgba, min_size=8):
             done.append(px)
             continue
         cut, parts = found
-        touch = [sum(1 for n in neighbours(cut) if n in set(p)) for p in parts]  # the bridge joins the part it touches most
+        touch = [len(set(neighbours(cut)) & set(p)) for p in parts]  # the bridge joins the part it touches most
         parts[max(range(len(parts)), key=lambda k: (touch[k], len(parts[k])))].append(cut)
         todo.extend(parts)
     # a fragment under min_size (a stray pixel, a thin edge) joins the piece it touches most, not a piece of its own
@@ -201,9 +201,11 @@ def split_islands(w, h, rgba, min_size=8):
         others = [q for q in done if q is not piece and len(q) >= min_size]
         if not others:
             continue
-        mine = set(piece)
-        best = max(others, key=lambda q: sum(1 for i in piece for n in neighbours(i) if n in set(q)))
-        if any(n in set(best) for i in piece for n in neighbours(i)):
+        rim = [n for i in piece for n in neighbours(i)]  # with repeats: a pixel touched twice counts twice
+        sets = [set(q) for q in others]
+        k = max(range(len(others)), key=lambda j: sum(1 for n in rim if n in sets[j]))
+        best = others[k]
+        if any(n in sets[k] for n in rim):
             best.extend(piece)
             done = [q for q in done if q is not piece]
     return sorted(done, key=lambda p: min(p))

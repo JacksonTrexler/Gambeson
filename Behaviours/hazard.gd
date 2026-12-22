@@ -66,3 +66,10 @@ func raise_at(c: Cast, cell: Vector2i) -> void:
 
 func describe_as(c: Cast) -> String:
 	return super.describe_as(c) + ". Cast on one of its own images instead, it turns them all into the next nature (a Pitfall unless the battle sets another)"
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Conjures"
+	p.target = "illusory hazard"
+	p.add("slowing foes it fools")

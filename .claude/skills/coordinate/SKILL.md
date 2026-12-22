@@ -19,6 +19,7 @@ To hand a whole prompt to one delegate that runs this loop (the master stays asl
 - The trunk is `origin/main` (user, 2026-11-22: consolidate branches so several machines and sessions can work). Builders branch from it in worktrees and land by `git fetch`, merge `origin/main`, verify, `git push origin HEAD:main` (fast-forward only, never force; if rejected, fetch, merge, re-verify, retry). `adventurer-skills` is retired: do not branch from or push to it. Never run a git command that writes in `/Users/jtrex/projects/Gambeson` (checkout, merge, add, commit, reset): the user and other sessions work there, and its untracked files are theirs. Delete no remote branch; list stale ones for the user.
 - The AI sim harness is `Tests/sims/ai_sim.gd` plus `Tests/sims/sweep.sh`, for tuning AI constants outside the suite.
 - Read `docs/queue.md` for the ready tasks and `todo.md`'s "next is N" for the next question number.
+- First card each session: if `reports/nightly/<latest>/summary.md` has PROPOSE lines, launch a `tune-<date>` builder by `docs/direction/tuning-loop.md` section 3.
 
 ## Pick and size the work
 
@@ -65,7 +66,7 @@ Launch with `run_in_background: true`, then end the turn. Never poll; reports ar
 
 ## Docs keeper (after each batch of merges)
 
-Builders never edit `todo.md`, `docs/todo/`, `CLAUDE.md` or `.claude/`. A docs keeper does the docs, in its own worktree. Its prompt:
+Builders never edit `todo.md`, `docs/todo/`, `CLAUDE.md` or `.claude/`. A docs keeper does the docs, in its own worktree. Numbered `?NNN` entries stay as the build record, but are no longer questions unless tagged T3. Its prompt:
 
 > Record the merged branches exactly the way commit <last docs commit> did (`git show` it): a numbered question per piece in todo.md, a section in the right docs/todo file with the builder's calls and choices, close the matching `[ ]` items, turn not-done lists into `[ ]` items tagged with the number, docs/done entries, docs/plan.md rows, "next is" note. Also update `docs/queue.md`: remove what was built, add the follow-ups that need no user input.
 
@@ -96,7 +97,7 @@ Builders hit the session or weekly limit often, and the error names the reset ti
 - **Lean tests:** extend `Tests/sweep_test.gd` and table tests, one test per seam, mutation spot-checks. Delete a stub test file the sweep covers.
 - **Behaviours, not flags.** New verbs go in `Behaviours/*.gd`. A new `Skill.gd` field is allowed only when it removes duplication or enables a shared system (user, 2026-11-19); it is raised with `python3 Util/skill.py ceiling "<field: why>"` and listed as a question for the user. `FLAG_CEILING` is a creep alarm, not a ban; the host lowers it after field-removing merges.
 - **Names.** An AI-made name gets " ??"; a name the user gave goes in with the tools' `--human`.
-- **Calls.** Every judgement call goes in the builder's plan, and the docs keeper turns it into a question for the user.
+- **Calls.** Every judgement call goes in the builder's plan by tier (`docs/direction/autonomy.md`). The docs keeper files T0 in `docs/direction/tuning-log.md`, T1 in `docs/direction/decisions-log.md`, T2 in the weekly digest, and T3 on the next decision sheet (at most 7 groups, defaults stated). Only T3 is a question.
 
 ## Reporting to the user
 
@@ -105,4 +106,4 @@ Short status lines between merges:
 - what's running;
 - what's waiting on them.
 
-When they ask for follow-ups, list them grouped as: running, queued, needs your call (with question numbers).
+When they ask for follow-ups, list them grouped as: running, queued, needs your call (the open decision sheet's groups, D1…D7).

@@ -1,6 +1,6 @@
 extends Test
 
-# Bonds (Scripts/Bonds.gd): grown from Battle's signals, started by sworn units and skilled leaders, read by Command.cha_for() and
+# Bonds (Scripts/Bonds.gd): grown from Battle's signals, started by sworn units and skilled leaders, read by Command.rank() and
 # Assault's step aside; seen on the card through an easy wis check.
 
 var heal: Skill = load("res://Skills/heal.tres")
@@ -86,16 +86,16 @@ func test_start() -> void:
 	ok(is_equal_approx(bo.of(v(1), v(2)), Bonds.LEAD) and bo.of(v(1), v(3)) == 0.0, "a skilled leader with its follower")
 
 
-# Coordination: the bond's rungs add to the mod a leader commands by (Command.cha_for()) and to stepping aside; a bond at odds costs.
+# Coordination: the bond's rungs add to the mod a leader commands by (Command.rank()) and to stepping aside; a bond at odds costs.
 func test_coordination() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3)})
 	v(2).faction = lancin
 	var c := Command.new(b, v(1))
-	var base := c.cha_for(v(2))
+	var base: int = c.rank(v(2))
 	b.bonds.set_bond(v(1), v(2), Bonds.STEP * 2)
-	ok(c.cha_for(v(2)) == base + 2, "two rungs: +2 to command it by")
+	ok(c.rank(v(2)) == base + 2, "two rungs: +2 to command it by")
 	b.bonds.set_bond(v(1), v(2), -Bonds.STEP)
-	ok(c.cha_for(v(2)) == base - 1 and c.slots(v(2)) == maxi(base - 1, 0), "at odds: -1, a slot fewer")
+	ok(c.rank(v(2)) == base - 1 and c.slots(v(2)) == maxi(base - 1, 0), "at odds: -1, a slot fewer")
 	# The card: seen by a viewer passing an easy wis check; the pair itself always knows.
 	ok(seen(v(1), v(2), v(1)) == -1, "the pair sees it")
 	v(3).wisdom = -30  # can't pass it

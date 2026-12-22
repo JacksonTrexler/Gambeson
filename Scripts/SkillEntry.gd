@@ -24,7 +24,7 @@ func _init(s: Skill, rank: int, on: bool, can_drag: bool, can_switch: bool, hold
 	focus_mode = FOCUS_ALL
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
-	tooltip_text = "%s %s\n%s" % [s.linked_title(), Skill.roman(rank), s.markup(rank, true, holder)]  # as its holder has it: its modifiers, its price
+	tooltip_text = "%s %s\n%s" % [s.linked_title(), Skill.roman(rank), s.tip(rank, holder, Glossary.viewer if is_instance_valid(Glossary.viewer) else holder)]  # as its holder has it: its modifiers, its price; numbers as its viewer makes them out (Perception.details())
 	if holder and holder.slot_cost(s) == 0:
 		tooltip_text += "\nAlways on: it takes no hotbar slot, so it can't be slotted or unslotted." if SkillSlot.muted(s) else \
 				"\nFree: it takes no hotbar slot; use it from beside the hotbar, where it sits keyed."

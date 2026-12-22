@@ -83,3 +83,8 @@ func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
 	return "Lands on {r:%d} unit%s in range, sure to land: the one it is aimed at and up to {r:%d} more foes you pick, else the nearest. Each takes all of the above" % [
 			n, Prep.s(n), n - 1]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("spreading paranoia")

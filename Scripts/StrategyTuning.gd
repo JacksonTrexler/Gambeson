@@ -6,7 +6,7 @@ extends Resource
 # units"; "units may need to calculate exposure of certain moves"). The strategies' own numbers are on their files (Strategies/*.tres).
 @export_group("Suitability: who an army elects its general, a squad its leader")
 @export var level_weight := 1.0  # per level (a unit's rank)
-@export var charisma_weight := 2.0  # per point of its command charisma mod (Command.cha_of())
+@export var charisma_weight := 2.0  # per point of its command charisma mod (Command.rank_of())
 @export var leadership_weight := 1.0  # per point of its strategy and tactics stats (Strategist, Tactician, a Strategy Guide)
 @export var tag_weights: Dictionary[StringName, float] = {&"general": 6.0, &"commander": 3.0, &"leader": 3.0}  # for each leadership tag it carries (Unit.has_tag())
 @export_group("Orders")

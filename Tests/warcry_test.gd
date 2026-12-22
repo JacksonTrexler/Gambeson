@@ -111,11 +111,11 @@ func test_the_hud_toggles_picks() -> void:
 	var h := await hud(v(1))
 	v(1).hotbar[1] = warcry
 	h._unhandled_input(key_of(KEY_2))
-	ok(h.picking() and h.picked.is_empty() and "default 1" in h._hint(), "its key aims it: nothing picked is the nearest foe (%s)" % h._hint())
+	ok(h.picking() and h.picked.is_empty() and h.picks_of(v(1), h.armed) == 1, "its key aims it: nothing picked is the nearest foe")
 	ok(h.preview() == Array([v(4)], TYPE_OBJECT, "Node", null), "nothing picked: the preview is the nearest foe (%s)" % [h.preview()])
 	h.click(Vector2i(7, 3))
 	ok(h.preview().is_empty(), "the first pick clears the preview")
-	ok(h.picked == Array([v(3)], TYPE_OBJECT, "Node", null) and "1 of 1" in h._hint(), "clicking a visible foe picks it, with a count (%s)" % h._hint())
+	ok(h.picked == Array([v(3)], TYPE_OBJECT, "Node", null) and h.picks_of(v(1), h.armed) == 1, "clicking a visible foe picks it, of the 1 it takes")
 	h.click(Vector2i(1, 7))
 	ok(h.picked == Array([v(3)], TYPE_OBJECT, "Node", null), "never more than rank")
 	h.click(Vector2i(7, 3))
@@ -131,7 +131,7 @@ func test_the_hud_toggles_picks() -> void:
 	h._unhandled_input(key_of(KEY_3))
 	for c in [Vector2i(0, 0), Vector2i(7, 3), Vector2i(1, 7)]:
 		h.click(c)
-	ok(h.picked == Array([v(2), v(3)], TYPE_OBJECT, "Node", null) and "allies, then foes" in h._hint(), "picks that include allies (Assault: 2 allies, 1 foe) take allies too, each up to its share (%s)" % [h.picked])
+	ok(h.picked == Array([v(2), v(3)], TYPE_OBJECT, "Node", null) and h._ally_picks(v(1)) > 0, "picks that include allies (Assault: 2 allies, 1 foe) take allies too, each up to its share (%s)" % [h.picked])
 	h.free()
 
 

@@ -37,7 +37,7 @@ func test_pet() -> void:
 	c.order(p)
 	ok(c.ordered.get(v(1), 0) == 1 and c.ordered.get(p, 0) == 1, "it costs the keeper an order too")
 	var own := Command.new(b, v(1))
-	ok(own.via(p) == null and own.can_order(p) and own.cha_for(p) == v(1).mod(&"wisdom"), "its keeper orders it itself, by its wisdom")
+	ok(own.via(p) == null and own.can_order(p) and own.rank(p) == v(1).mod(&"wisdom"), "its keeper orders it itself, by its wisdom")
 	ok(pet.describe(2).contains("only from it"), pet.describe(2))
 
 

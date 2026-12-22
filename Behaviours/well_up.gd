@@ -30,3 +30,9 @@ func describe_as(c: Cast) -> String:
 
 func _say(ri: int) -> String:
 	return "Floods the tile {r:%d} deep and the tiles beside it {r:%d}, for {t:%d turns}" % [ri, maxi(ri - 1, 0), ri]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Floods"
+	p.add("raising water around it")

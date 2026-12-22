@@ -28,7 +28,7 @@ goes in with --human, no ??. check fails a tag id that isn't lower_snake. .claud
 """
 import argparse, re, sys, textwrap
 
-from tres import Doc, ai_name, die, exists, files, literal, names, read, write
+from tres import Doc, ai_name, die, exists, files, names, read, write
 import tres
 
 KINDS = ("check", "damage", "condition", "ground", "target")

@@ -21,6 +21,7 @@ func give(u: Unit, s: Skill, r := 1) -> void:
 
 
 func test_studies() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(5, 2), v(4): Vector2i(6, 2)})
 	b.phase = Battle.Phase.PREP
 	v(1).charisma = 12  # cha mod 1
@@ -32,10 +33,11 @@ func test_studies() -> void:
 	ok(b.studies_left(v(1), true) == 0, "no ally studies left")
 	ok(b.prepare(v(1), v(2)) == &"", "nor the same one twice")
 	net = b.read(v(1), v(3)).net
+	var theirs := b.read(v(2), v(3)).net  # (its own wisdom reads less far than v(1)'s)
 	ok(b.prepare(v(1), v(3)) == &"study" and b.read(v(1), v(3)).net == net + 1, "a foe")
 	ok(b.prepare(v(1), Vector2i(4, 4)) == &"study" and b.studies_left(v(1), false) == 0, "a tile")
 	ok(b.prepare(v(1), v(4)) == &"", "none left")
-	ok(b.read(v(2), v(3)).net == net + 1, "shared across its side")
+	ok(b.read(v(2), v(3)).net == theirs + 1, "shared across its side")
 	b.begin()
 	ok(b.phase == Battle.Phase.TURNS and b.turn != null, "Begin: the roll, then the first turn")
 	ok(b.prepare(v(1), v(4)) == &"", "no studying once it's begun")
@@ -263,7 +265,7 @@ func test_hud_prep_button() -> void:
 	h._refresh()
 	ok(h.prep_button.visible and h.prep_button.text == "Prep 2", "a unit with two Surveys that could rest shows Prep 2 (%s)" % h.prep_button.text)
 	h.prep_button.button_pressed = true
-	ok(h.prep_aim and "Prep:" in h._hint(), "pressing it arms the click")
+	ok(h.prep_aim and h.prep_button.button_pressed, "pressing it arms the click")
 	h.click(Vector2i(4, 4))
 	ok(b.uses_left(v(1), &"survey") == 1 and h.selected == v(1) and h.prep_aim, "a click on a tile spends a Survey, the unit stays selected")
 	h.click(Vector2i(3, 3))

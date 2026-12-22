@@ -24,7 +24,7 @@ static func clarity_of(u: Unit, cmd: Command) -> float:
 	if cmd == null or u == cmd.leader:
 		return INF
 	var t := SuggestionTuning.current()
-	return t.clarity_base + t.clarity_per_own_cha * u.mod(&"charisma") + t.clarity_per_leader_cha * cmd.cha_for(u) + t.clarity_per_leader_wis * cmd.leader.mod(&"wisdom")
+	return t.clarity_base + t.clarity_per_own_cha * u.mod(&"charisma") + t.clarity_per_leader_cha * cmd.rank(u) + t.clarity_per_leader_wis * cmd.leader.mod(&"wisdom")
 
 
 func empty() -> bool:

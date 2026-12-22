@@ -170,6 +170,7 @@ func test_at_end_counts_where_it_ends() -> void:
 # route()'s price is what the walk pays (stride()), units in the way included (pass_cost()), plus dread: the one
 # cost the AI's approach weighs its cells by (AI._approach()). Suspected ground counts only for the AI (`wary`).
 func test_the_approach_pays_the_walks_price() -> void:
+	average_eyes()
 	walker()
 	var dest := Vector2i(8, 4)
 	var price := {}
@@ -193,6 +194,7 @@ func test_the_approach_pays_the_walks_price() -> void:
 # A tile it has stacks of suspicion of and still can't make out (Battle.dread()'s `doubt`: its own, or told by an ally) costs a
 # wary walk SUSPECT_TILES a stack, up to SUSPECT_STACKS (a hint alone is SUSPECT_TILES); a walk that isn't wary, or a tile it makes out, doesn't.
 func test_suspected_tile_costs_more() -> void:
+	average_eyes()
 	walker()
 	var line := b.line(v(1).cell, TRAP, v(1).luck, v(1))
 	var cost := func(wary: bool) -> float:

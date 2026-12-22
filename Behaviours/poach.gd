@@ -69,3 +69,8 @@ func describe_as(c: Cast) -> String:
 		"Its blow neutralizing the foe (downed, Downed or killed): {r:%d}%% of its max Energy back, and {r:%d}%% of its Focus and Stamina (each a recovery: %s)" % [
 				5 * rank, 10 * rank, Glossary.term(&"recovery_endurance")],
 	])
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("preying on the bloodied")

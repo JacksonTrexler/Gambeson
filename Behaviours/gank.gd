@@ -36,3 +36,8 @@ func terms(t: SkillTerms) -> void:
 func describe(rank: int) -> String:
 	return "Only on a foe with an ally within {r:%d} tile%s of it. At disadvantage unless it's an %s: the foe can't see or place the attacker as it strikes" % [
 			rank, Prep.s(rank), Glossary.term(&"ambush")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("ganging up beside an ally")

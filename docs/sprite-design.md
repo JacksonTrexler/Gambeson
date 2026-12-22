@@ -51,6 +51,8 @@ States (`Unit.ANIMS`): default = neutral, waiting = idle 1, 2 at 4 fps looping, 
 
 An AI's sprites carry " ??" at the end of the shown name until a person reviews them (CLAUDE.md, F241). A file name can't hold "?" (Windows export), so the file carries `-ai` (`Parts/helmet/hood_scholar-ai.png`, `Units/Demonologist-ai.png`) and the part's `.tres` has `ai = true`; `SpritePart.shown()` and `ArmorSet.shown()` add " ??". Rename the files and clear `ai` when a person signs off.
 
+Placeholders are not the language either (the user, 2026-12-14: "much of the simplistic / periodic table looking / pawn art was ai placeholders not intended to be part of gambeson's design language"): the lettered pawns (`Util/icon.py unit`), the flat lettered tiles and the letter-mark skill icons stand in for a file until art replaces it. Never copy their look into new art; reach for a cut sprite in `Assets/sorted/` first. The `-auto` names are a good guide but not exact: some bramble, vine and other tile or effect art was filed under `weapon-`, so judge by the picture, not the prefix.
+
 ## Adding a part
 
 Draw ASCII in `Util/paperdoll.py` (`PARTS`): `#` main ramp, `+` trim ramp, `e` eye, `.` clear, `odml` and `ODML` set a tone by hand; give it a slot, an anchor on the cell, and colours. `python3 Util/paperdoll.py parts` writes the PNG and `.tres`. A hand-drawn PNG works as well: a `SpritePart` `.tres` with a texture and an anchor is all a part is.

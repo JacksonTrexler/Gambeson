@@ -34,10 +34,10 @@ missing. Stubs carry STUB: check fails until they're filled in. Plain python3, n
 """
 import argparse, datetime, os, re, subprocess, sys
 
-from tres import (ROOT, REF, die, read, write, rel, files, sections, ext_ids, ext_id_for, items, add_ext, free_id,
+from tres import (ROOT, REF, die, read, write, files, sections, ext_ids, ext_id_for, items, add_ext, free_id,
                   literal, effect_section, names, composition_problems)
 STUB = "STUB(skill.py)"
-FLAG_CEILING = 106  # (+1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
+FLAG_CEILING = 107  # (+1 2026-12-17: gist: a skill's fixed one-line summary where its data can't say it; Gist.of(] computes the rest, and check counts the fixed ones as refactor candidates (docs/plans/w70-gist.md]; +1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
 HOOKS = ("apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory")  # Behaviour's hooks: what a passive's behaviour does outside a cast (apply_at: a tile skill's cast)
 def skill_refs(secs):  # Branch sub_resource id -> skill ext id
     return {s["attrs"]["id"]: REF.search(s["props"]["skill"]).group(2)
@@ -472,9 +472,38 @@ def check_density(problems):  # Density's one rule (SkillTerms.density_why()) ag
     problems.extend(l for l in r.stdout.split("\n") if l.startswith("Skills/"))
 
 
+def check_gists(problems):  # each skill's gist (Gist.of()), read headless: a digit or nothing is a problem; coverage and weak ones are information
+    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", "gist-check"], capture_output=True, text=True)
+    problems.extend(l for l in r.stdout.split("\n") if l.startswith("Skills/"))
+    for l in r.stdout.split("\n"):
+        if l.startswith("lint: ") or l.startswith("gist: "):
+            print(l)
+
+
+def set_gist(a):
+    """Fix a skill's gist by hand (Skill.gist), where its data can't say it: one line, no digits (the numbers are the minutiae).
+    No text: print the computed one. --clear: back to computed."""
+    p = os.path.join(ROOT, "Skills", a.id + ".tres")
+    os.path.exists(p) or die("no Skills/%s.tres" % a.id)
+    if not a.text and not a.clear:
+        return report("gist", a.id)
+    text = "" if a.clear else a.text.strip()
+    if re.search(r"\d", text) or "\n" in text or '"' in text:
+        die("a gist is one line without digits or double quotes: %r" % text)
+    t = open(p).read()
+    head, sep, body = t.partition("\n[resource]\n")
+    sep or die("Skills/%s.tres: no [resource] section" % a.id)
+    body = re.sub(r'^gist = ".*"\n', "", body, flags=re.M)
+    if text:
+        body = re.sub(r'^(name = ".*"\n)', lambda m: m.group(1) + 'gist = "%s"\n' % text, body, count=1, flags=re.M)
+    open(p, "w").write(head + sep + body)
+    print("%s: gist %s" % (a.id, repr(text) if text else "computed"))
+    return 0
+
+
 def check(_args=None):
     problems = []
-    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words):
+    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words, check_gists):
         f(problems)
     problems.extend(composition_problems())  # SkillRoot.includes: the trees a tree is composed of (role.py check too)
     for p in problems:
@@ -899,6 +928,10 @@ def main():
     tr.add_argument("--dry-run", action="store_true")
     sub.add_parser("tag", help="edit a skill's tags: tag <id> +tag -tag [--dry-run] (then check)")
     sub.add_parser("check", help="catch the wiring pitfalls")
+    g = sub.add_parser("gist", help="a skill's one-line gist: print the computed one, or fix it by hand where data can't say it (--clear: computed again)")
+    g.add_argument("id")
+    g.add_argument("text", nargs="?")
+    g.add_argument("--clear", action="store_true")
     ce = sub.add_parser("ceiling", help="raise the Skill.gd field creep alarm (FLAG_CEILING) to the current count, with a note")
     ce.add_argument("note", help="the field and why it removes duplication or enables a shared system")
     sub.add_parser("drift", help="hand-set prices against the cost calculator's (information)")
@@ -932,6 +965,8 @@ def main():
         sys.exit(cost(a))
     if a.cmd == "migrate":
         sys.exit(migrate(a))
+    if a.cmd == "gist":
+        sys.exit(set_gist(a))
     if a.cmd == "knob":
         sys.exit(knob(a))
     if a.cmd in ("drift", "modifiers", "density", "knobs"):

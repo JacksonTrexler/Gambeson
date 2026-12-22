@@ -8,6 +8,8 @@ extends SceneTree
 #   godot --headless --path . -s Util/terms.gd -- knobs       skills carrying a balance knob (Skill.scaling, the beta and cohen tags): what each reads rank I-V as
 #   godot --headless --path . -s Util/terms.gd -- knobs-check   as problems: a knob on a channel the skill doesn't scale by, or two that contradict (SkillTerms.knob_problems())
 #   godot --headless --path . -s Util/terms.gd -- terms <id>  one skill's terms
+#   godot --headless --path . -s Util/terms.gd -- gist [<id>]  each skill's gist (Gist.of()) and its quality: computed, fixed, weak
+#   godot --headless --path . -s Util/terms.gd -- gist-check  coverage counts, weak gists as lint lines, and as problems a gist with a digit or none
 #   godot --headless --path . -s Util/terms.gd -- infer       hand-priced actives a cost profile reproduces exactly at every rank (docs/plans/w2-cost.md)
 
 
@@ -35,11 +37,33 @@ func _init() -> void:
 			_knobs(skills, false)
 		"knobs-check":
 			_knobs(skills, true)
+		"gist":
+			for s in skills:
+				if args.size() < 2 or _id(s) == args[1]:
+					print("%s\t%s\t%s: %s" % [_id(s), Gist.quality(s), s.title(), Glossary.plain(Gist.of(s))])
+		"gist-check":
+			_gists(skills)
 		"terms":
 			for s in skills:
 				if args.size() > 1 and s.resource_path.get_file().get_basename() == args[1]:
 					_terms(s)
 	quit(0)
+
+
+# Gist coverage (skill.py check): problems for a gist with a digit (numbers are the minutiae: Perception.details()) or
+# none; lint lines (not problems) for each weak one; the counts.
+func _gists(skills: Array[Skill]) -> void:
+	var n := {&"computed": 0, &"fixed": 0, &"weak": 0}
+	var digit := RegEx.create_from_string("\\d")
+	for s in skills:
+		var q := Gist.quality(s)
+		n[q] += 1
+		var said := Glossary.plain(Gist.of(s))
+		if said.strip_edges() == "" or digit.search(said):
+			print("Skills/%s.tres: its gist must say something, without digits: \"%s\"" % [_id(s), said])
+		elif q == &"weak":
+			print("lint: %s gist is weak (a stat echoed by name: no noun or phrase in Tuning/words.tres): %s" % [_id(s), said])
+	print("gist: %d computed, %d fixed, %d weak of %d skills" % [n[&"computed"], n[&"fixed"], n[&"weak"], skills.size()])
 
 
 static func _id(s: Skill) -> String:

@@ -31,11 +31,15 @@ static func settle(b: Battle, caster: Unit = null) -> void:
 # Each ally of r's side that sees r act, and hasn't noticed yet, checks once.
 static func witness(b: Battle, r: Unit) -> void:
 	var seen_by: Dictionary = b.restless[r]
+	var who: Array[Unit] = []  # those that make it out: read first, in one stretch (w68: a read each outside one, 30 ms a walk with 50 units), then checked in turn
+	Unit.begin_read()
 	for o: Unit in b.units.values():
 		if o == r or o in seen_by or not o.is_alive() or o.asleep() or o.restless() or not Faction.friends(o.faction, r.faction):
 			continue
 		var rd := b.read(o, r)
-		if not rd.located() or not rd.seen:
-			continue
+		if rd.located() and rd.seen:
+			who.append(o)
+	Unit.end_read()
+	for o in who:
 		if b.check(o, &"wisdom", null, Difficulty.dc(NOTICE), {tags = [&"inquire"]}).won:
 			seen_by[o] = true

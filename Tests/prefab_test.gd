@@ -107,6 +107,24 @@ func test_orientations_are_flips_of_the_rest_drawing() -> void:
 		if not same:
 			wrong.append(o)
 	ok(wrong.is_empty(), "each derived orientation is the user's sample file: %s" % ", ".join(wrong))
+	# a class's drawn diagonal (weapons.json drawn: blade ne) is its own drawing, and its flips make the other three
+	var both := ["nne", "ne"]
+	ok(PartOps.orient_source(both, "ne") == ["ne", []] and PartOps.orient_source(both, "se") == ["ne", ["v"]] and PartOps.orient_source(both, "nnw")[0] == "nne", "a drawn diagonal makes ne, nw, se and sw; the rest still comes from the rest drawing")
+	ok(PartOps.orient_source(["nne"], "ne") == ["nne", []], "a blade with no diagonal drawn swings at the nearest orientation it has")
+
+
+# The tuned frame tables keep the whole figure, swing and all, on its 32 px tile (no pixel drawn past the cell).
+func test_frames_stay_in_the_cell() -> void:
+	var doll: PrefabDoll = load("res://Dolls/prefab_duelist.tres")
+	var spilled: Array[String] = []
+	var cache := {}
+	for n: String in doll.shown_animations():
+		var stats := {}
+		for f: Dictionary in PartData.animation(n).get("frames", []):
+			doll.frame_image(f, cache, stats)
+		if stats.get("spill", 0):
+			spilled.append("%s (%d px)" % [n, stats["spill"]])
+	ok(spilled.is_empty(), "no frame of the duelist leaves its cell: %s" % ", ".join(spilled))
 
 
 func test_helmet_covers_the_face() -> void:
@@ -127,6 +145,25 @@ func test_helmet_covers_the_face() -> void:
 	ok(find(img, skin).x < 0 and find(img, hair).x < 0 and find(img, Color.BLACK).x >= 0, "a full helm hides the head and hair too")
 
 
+# A head pose or face is the head's own drawing of it (back, back-mouth_open); a head that lacks one keeps its rest drawing, moved by
+# the pose's offset (anims.json head_poses), so any head plays a roar.
+func test_head_poses_fall_back_to_the_rest_drawing() -> void:
+	var rest := Color.RED
+	var drawn := Color.BLUE
+	var doll := PrefabDoll.new()
+	var head := px_part(&"head", {Vector2i(3, 3): rest})
+	doll.head = head
+	var back := {"head": {"pose": "back"}}
+	var roar := {"head": {"pose": "back", "face": "mouth_open"}}
+	var at := find(doll.frame_image({}), rest)
+	ok(find(doll.frame_image(back), rest) == at + PartData.head_pose_d("back") and PartData.head_pose_d("back") != Vector2i.ZERO, "a head with no back drawn tips back by its offset")
+	var img := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	img.set_pixel(3, 2, drawn)
+	head.poses = {&"back-mouth_open": ImageTexture.create_from_image(img)}
+	ok(find(doll.frame_image(roar), drawn) == at + Vector2i(0, -1) and find(doll.frame_image(roar), rest).x < 0, "a drawn back-mouth_open shows as drawn, unmoved")
+	ok(find(doll.frame_image(back), rest) == at + PartData.head_pose_d("back"), "and a pose it lacks still falls back")
+
+
 func test_unit_wears_equipped_parts() -> void:
 	villagers_only()
 	var u := v(1)
@@ -142,3 +179,42 @@ func test_unit_wears_equipped_parts() -> void:
 	var armed := u.sprite.sprite_frames.get_frame_texture(&"attacking", 1).get_image()
 	ok(find(armed, Color.GREEN).x >= 0 and find(bare, Color.GREEN).x < 0, "an equipped weapon part shows in its hand")
 	ok((u.doll as PrefabDoll).wearing([axe]).attack_set() == "heavy" and (u.doll as PrefabDoll).attack_set() == "unarmed", "and its class picks the attack animation: heavy, where bare hands punch")
+
+
+# Every body type is the same figure reshaped at its seams (never scaled), and it stands on the ground row: the feet's last row is O's row
+# (row 30 of a 32 cell, 46 of the large 48), in every frame whatever the body's leg length.
+func test_every_body_stands_on_the_ground() -> void:
+	var bodies := PartData.bodies()
+	ok(bodies.size() == 5, "small, stout, medium, lanky and large")
+	for b in bodies:
+		var doll: PrefabDoll = load("res://Dolls/prefab_duelist.tres").duplicate()
+		doll.body = StringName(b)
+		var cell := PartData.cell(doll.body)
+		var feet := -1
+		for img in doll.animation_images("idle"):
+			for y in range(img.get_height() - 1, -1, -1):
+				var row := false
+				for x in img.get_width():
+					row = row or img.get_pixel(x, y).a > 0.5
+				if row:
+					feet = maxi(feet, y)
+					break
+		ok(feet == cell - 2, "%s: feet on row %d (cell %d)" % [b, feet, cell])
+
+
+# A used skill's tags pick the action a figure plays (anims.json actions, DollLook.action): an attack strikes, a berserker's buff roars, a
+# hop starts up, anything unmatched casts; a figure without that action's frames strikes as every unit did.
+func test_skill_tags_pick_the_action() -> void:
+	villagers_only()
+	var u := v(1)
+	var strike: Skill = load("res://Skills/strike.tres")
+	var wind: Skill = load("res://Skills/second_wind.tres")
+	ok(DollLook.action(u, strike) == &"attacking" and DollLook.action(u, load("res://Skills/hop.tres")) == &"alert" and DollLook.action(u, wind) == &"cast", "strike attacks, a jump starts up, a self-buff with no rule casts (the fallback)")
+	var was := u.role
+	u.role = load("res://Roles/berserker.tres")
+	ok(DollLook.action(u, wind) == &"roar" and DollLook.action(u, strike) == &"attacking", "a berserker's buff roars; its strike still strikes")
+	ok(not u.sprite.sprite_frames.has_animation(&"roar") and u.animate(&"roar") == u.animate(&"attacking"), "a unit whose frames have no roar plays what a strike does, as before")
+	u.doll = load("res://Dolls/prefab_duelist.tres")
+	u._show_look()
+	ok(u.animate(&"roar") == &"roar" and u.sprite.sprite_frames.get_frame_count(&"roar") == 4, "a dressed figure roars")
+	u.role = was

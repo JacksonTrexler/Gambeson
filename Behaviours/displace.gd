@@ -87,3 +87,9 @@ func describe_as(c: Cast) -> String:
 	if toward:
 		return "%s it up to {r:%d} tile%s toward the caster" % ["On a foe: draws" if dual and foes_only else "Draws", n, s]
 	return "%sDrives it up to {r:%d} tile%s straight away from the caster, stopping at what's in the way" % ["On a foe: " if dual and foes_only else "", n, s]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Sends" if teleport else ("Pulls" if toward else "Pushes")
+	p.add("blinking it away" if teleport else ("drawing it closer" if toward else "driving it back"))

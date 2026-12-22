@@ -16,3 +16,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "Units tagged {k:summon|Summon} that you summon keep {r:%d} more AP on arriving." % c.impact_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("rousing its summons faster")

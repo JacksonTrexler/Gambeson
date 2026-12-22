@@ -19,6 +19,7 @@ func icor() -> Unit:
 
 
 func test_trap_reads() -> void:
+	average_eyes()
 	var r := b.read(v(1), TRAP)
 	ok(r.net == -2 and r.name == "Grass" and r.hint == "disturbed earth?", "recon 0 vs concealment 2: looks like grass, 'disturbed earth?'")
 	ok(r.cost == null and r.worth == null and r.aura == -1 and not r.known_bad(), "...with an ominous vibe but nothing known")
@@ -65,6 +66,7 @@ func test_wary_v() -> void:
 
 
 func test_darkstone() -> void:
+	average_eyes()
 	icor().learned.append(slot(darkstone, 2)); icor().sync_bar()
 	stage(nemes, {icor(): Vector2i(7, 3), v(1): Vector2i(5, 3), v(3): Vector2i(9, 3)})
 	ok(not b.cast_at(icor(), darkstone, Vector2i(3, 3)), "rank 2: centre within 1 + 2 = 3")
@@ -106,9 +108,9 @@ func test_siren_fools() -> void:
 			"an adjective and a noun from its pools, with the noun's stand-in sprite (%s %s)" % [s.alias, s.alias_face])
 	var ally := b.read(v(3), siren())
 	ok(ally.deceived and ally.faction == nemes and ally.hp == 16 and ally.name == s.alias, "its own side: its trickery fools them too, but nothing's twisted")
-	v(1).afflict(effect("recon", 3), 9)
+	v(1).afflict(effect("recon", 4), 9)
 	var sharp := b.read(v(1), siren())
-	ok(not sharp.deceived and sharp.faction == nemes and sharp.vibe == "Briny, hungry" and sharp.aura == -2, "recon 3 sees the truth")
+	ok(not sharp.deceived and sharp.faction == nemes and sharp.vibe == "Briny, hungry" and sharp.aura == -2, "recon rank 5 (recon 4, wis +1) sees through Trickery rank 6 (Tonefoolery 2, cha +4) by the margin (2)")
 	ok(sharp.tags.has(&"monster") and sharp.skills.size() == 8, "...what it is, and (net 3) its skills")
 	ok(sharp.name == "Siren" and sharp.face == "", "...and its real name and look")
 
@@ -136,7 +138,7 @@ func test_tonefoolery_doubles() -> void:
 	v(1).afflict(effect("recon", 3), 9)
 	var r := b.read(v(1), siren())
 	ok(not r.seen and r.heard and Perception.trickery(siren(), r) == 4.0, "heard but not seen: Tonefoolery doubles to 4")
-	ok(r.deceived and is_equal_approx(r.twist, 4.0 / 6.0), "4 vs recon 3: fooled, twist 4 / (2 x 3)")
+	ok(r.deceived and is_equal_approx(r.twist, 6.0 / 8.0), "rank 8 (4, cha +4) vs recon rank 4 (3, wis +1): fooled, twist (8 - margin 2) / (2 x 4)")
 
 
 func test_glamour_doubles() -> void:
@@ -148,13 +150,15 @@ func test_glamour_doubles() -> void:
 
 
 func test_twist() -> void:
-	v(3).afflict(effect("trickery", 1), 9)
+	average_eyes()
+	v(3).charisma = 10
+	v(3).afflict(effect("trickery", 3), 9)
 	v(1).afflict(effect("recon", 1), 9)
 	var half := b.read(v(1), v(3))
-	ok(half.deceived and half.twist == 0.5, "trickery 1 vs recon 1: fooled, half twisted")
+	ok(half.deceived and half.twist == 0.5, "Trickery rank 3 vs recon rank 1, just past the margin (2): fooled, half twisted")
 	v(3).afflict(effect("trickery", 2), 9)
 	var full := b.read(v(1), v(3))
-	ok(full.twist == 1.0 and full.faction == lancin and full.healthy == false and full.aura == 0, "trickery 2 vs recon 1: every field inverted (ally, bloodied)")
+	ok(full.twist == 1.0 and full.faction == lancin and full.healthy == false and full.aura == 0, "rank 5 vs 1: every field inverted (ally, bloodied)")
 	ok(full.strengths[0] in [&"intelligence", &"charisma"], "strengths and weaknesses swap (shows a true weakness)")
 	ok(b.read(v(1), v(3)).faction == full.faction, "reads don't flicker")
 
@@ -163,10 +167,10 @@ func test_ai_spares_beloved() -> void:
 	stage(lancin, {v(1): Vector2i(7, 6), siren(): Vector2i(8, 6)})
 	var log := AI.act(b, v(1))
 	ok(siren().hp == 16 and not log.any(func(l): return "on Siren" in l), "fooled: it won't strike the 'harmless ally'")
-	v(1).afflict(effect("recon", 3), 9)
+	v(1).afflict(effect("recon", 4), 9)
 	stage(lancin, {v(1): Vector2i(7, 6), siren(): Vector2i(8, 6)})
 	AI.act(b, v(1))
-	ok(siren().hp < 16, "with recon 3 it sees the threat and strikes")
+	ok(siren().hp < 16, "with recon rank 5 (recon 4, wis +1) it sees the threat and strikes")
 
 
 func test_ai_avoids_known_traps() -> void:
@@ -194,8 +198,111 @@ func test_ai_wont_hit_unknowns() -> void:
 
 
 func test_trap_under_darkness() -> void:
+	average_eyes()
 	icor().learned.append(slot(darkstone, 2)); icor().sync_bar()
 	stage(nemes, {icor(): Vector2i(7, 4), v(1): Vector2i(0, 0)})
 	b.cast_at(icor(), darkstone, TRAP)
 	var r := b.read(v(1), TRAP)
 	ok(r.net <= -4 and r.name == "" and b.read(v(1), Vector2i(4, 4)).name == "", "in darkness a trap reads like any dark ground, not 'Grass'")
+
+
+# Recon rank (Perception.recon_rank): wis mod + the recon stat (by the kind asked, so a tag's parent counts: Tags.PARENT). Rows: wisdom,
+# recon amount, the tags on that recon, the tags asked with, the rank. The contest with concealment takes it, never under 0 (net_recon()).
+func test_recon_rank_table() -> void:
+	var none: Array[StringName] = []
+	var rows := [
+		[10, 0.0, none, none, 0.0],
+		[14, 0.0, none, none, 2.0],  # wisdom alone: its mod
+		[8, 0.0, none, none, -1.0],
+		[10, 2.0, none, none, 2.0],  # recon untagged: every kind (Read the Room)
+		[10, 2.0, [&"trap"] as Array[StringName], none, 0.0],  # tagged: only what's asked by that kind
+		[10, 2.0, [&"trap"] as Array[StringName], [&"trap"] as Array[StringName], 2.0],
+		[10, 1.0, [&"recon"] as Array[StringName], [&"wary"] as Array[StringName], 1.0],  # recon-tagged reaches inquire, survey, evaluate, wary
+		[10, 1.0, [&"recon"] as Array[StringName], [&"survey"] as Array[StringName], 1.0],
+		[10, 1.0, [&"recon"] as Array[StringName], [&"fire"] as Array[StringName], 0.0],
+		[12, 1.0, none, none, 2.0],  # both add
+	]
+	for row in rows:
+		var u := Unit.new()
+		u.wisdom = row[0]
+		if row[1] != 0.0:
+			u.afflict(effect("recon", row[1], row[2]), 9)
+		ok(Perception.recon_rank(u, row[3]) == row[4], "wis %d, recon %s %s, asked %s: rank %s" % [row[0], row[1], row[2], row[3], row[4]])
+		ok(Perception.net_recon(u, row[3]) == row[4] - minf(u.mod(&"wisdom"), 0.0), "the contest takes the rank, a wis mod under 0 counted as 0")
+		u.free()
+
+
+# Trickery rank (Perception.trick_rank): cha mod + trickery + the viewer's side's clout + Conspire's rank toward an
+# ally in reach, less what defeats it; 0 unless it has something to lie with. Liar v(1) at (4,3); the viewer a foe, v(3), or an ally, v(2) beside it.
+# Rows: cha, trickery, persona, ire, clout with the viewer's side, Conspire, viewer foe?, the rank.
+func test_trick_rank_table() -> void:
+	var rows := [
+		[14, 0.0, 0.0, 0.0, 0, 0.0, true, 0.0],  # nothing to lie with: 0, whatever its charm
+		[14, 1.0, 0.0, 0.0, 0, 0.0, true, 3.0],  # trickery 1: cha +2 on top
+		[14, 0.0, 1.0, 0.0, 0, 0.0, true, 2.0],  # a front with no trickery: the cha mod alone
+		[8, 1.0, 0.0, 0.0, 0, 0.0, true, 0.0],  # a poor talker: -1, never under 0
+		[12, 2.0, 0.0, 1.0, 0, 0.0, true, 2.0],  # Ire takes a rank off
+		[10, 1.0, 0.0, 0.0, 2, 0.0, true, 3.0],  # clout with a foe's side (the viewer's)
+		[12, 0.0, 1.0, 0.0, 1, 0.0, false, 2.0],  # clout with an ally's: lent to a front too
+		[10, 0.0, 1.0, 0.0, 0, 2.0, false, 3.0],  # Conspire II: 1 for its ally in reach, and its rank toward that ally
+		[10, 0.0, 1.0, 0.0, 0, 2.0, true, 1.0],  # ...toward a foe, only the 1 it takes from its ally
+	]
+	for row in rows:
+		var liar := v(1)
+		liar.timed.clear()
+		var viewer := v(3) if row[6] else v(2)
+		stage(lancin, {liar: Vector2i(4, 3), v(2): Vector2i(5, 3), v(3): Vector2i(8, 3)})
+		liar.charisma = row[0]
+		for pair in [["trickery", row[1]], ["persona", row[2]], ["ire", row[3]], ["conspire", row[5]]]:
+			if pair[1] != 0.0:
+				liar.afflict(effect(pair[0], pair[1]), 9)
+		liar.bio = liar.bio.duplicate(true) if liar.bio else Bio.new()  # (the scene's bio is shared)
+		liar.bio.clout.clear()
+		if row[4] != 0:
+			liar.bio.clout[viewer.faction] = row[4]
+		var want: float = row[7]
+		var got := Perception.trick_rank(liar, viewer, b)
+		ok(got == want, "cha %d, trickery %s, persona %s, ire %s, clout %d, conspire %s, %s viewer: rank %s (got %s)" % [row[0], row[1], row[2], row[3], row[4], row[5], "foe" if row[6] else "ally", want, got])
+	ok(Perception.trick_rank(v(1), v(1), b) == 0.0 and Perception.trick_rank(v(1), null, b) == Perception.trick_rank(v(1), null, b), "toward itself, nothing")
+
+
+# Deceived by rank: trick_rank >= the viewer's recon rank; a unit
+# with nothing to lie with never is.
+func test_deceived_by_rank() -> void:
+	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(6, 3)})
+	var liar := v(1)
+	var viewer := v(3)
+	liar.charisma = 10
+	viewer.wisdom = 10
+	ok(not Perception.unit(b, viewer, liar).deceived, "no front, no trickery: nothing to lie with")
+	liar.afflict(effect("persona", 1), 9)
+	ok(not Perception.unit(b, viewer, liar).deceived, "a front, rank 0 against recon rank 0: short of the margin (PerceptionTuning.deceive_margin 2)")
+	liar.charisma = 14
+	ok(Perception.unit(b, viewer, liar).deceived, "cha 14: rank 2 reaches rank 0 + 2, it holds")
+	viewer.wisdom = 14
+	ok(not Perception.unit(b, viewer, liar).deceived, "a wis-14 foe (recon rank 2) sees through it")
+	liar.afflict(effect("trickery", 2), 9)
+	ok(Perception.unit(b, viewer, liar).deceived, "...trickery 2 (rank 4) holds it again")
+	viewer.afflict(effect("recon", 1), 9)
+	var plain := Perception.unit(b, viewer, liar)
+	ok(not plain.deceived and not plain.twist > 0.0, "...recon +1 sees through it")
+
+
+# defeated(): exposure, ire, suspicion and a lesson learned, one count for both readers: the concealment _levels() leaves and the trickery()
+# that remains.
+func test_defeated_one_count() -> void:
+	var liar := v(1)
+	var viewer := v(3)
+	stage(lancin, {liar: Vector2i(4, 3), viewer: Vector2i(6, 3)})
+	liar.afflict(effect("concealment", 9), 9)
+	liar.afflict(effect("trickery", 9), 9)
+	liar.afflict(effect("ire", 1), 9)
+	liar.exposed = 1
+	viewer.suspicion[liar] = 1
+	viewer.memories.append({sign = "x", who = [String(liar.name)], settled = true})
+	var lesson := Memories.tuning().defeated
+	var cover := func() -> int:
+		return Perception._levels(b, liar.cell, liar, true, viewer).values().reduce(func(sum: int, x: int) -> int: return sum + x, 0)
+	var all := Perception.defeated(liar, viewer, b)
+	ok(is_equal_approx(all, 3.0 + lesson), "one count of all four (%s)" % all)
+	ok(cover.call() == 9 - roundi(all) and is_equal_approx(Perception.trickery(liar, Read.new(), viewer, b), 9.0 - all), "...both readers take that count off (cover %s, trickery %s)" % [cover.call(), Perception.trickery(liar, Read.new(), viewer, b)])

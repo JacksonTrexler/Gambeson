@@ -15,7 +15,7 @@ name a person gave.
 """
 import argparse, re, sys
 
-from tres import Doc, ai_name, die, exists, files, import_project, items, literal, read, readers, sections, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, read, readers, sections, typed, write, add_ext, free_id
 import icon
 
 TERRAIN = "res://Scripts/Terrain.gd"

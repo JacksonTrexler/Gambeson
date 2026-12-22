@@ -48,3 +48,10 @@ func describe_as(c: Cast) -> String:
 
 func _say(ri: int, rr: int) -> String:
 	return "An escape portal forming opens {r:%d} turns sooner. With none forming: warps the caster and allies within {r:%d} tiles to a pocket of stone, a door back and forth, for {t:%d turns}; then it returns them in a clump" % [ri, rr, ri]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Hastens"
+	p.target = "the escape portal"
+	p.add("opening it sooner")

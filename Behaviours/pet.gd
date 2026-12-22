@@ -87,3 +87,10 @@ func describe(rank: int) -> String:
 
 func describe_as(c: Cast) -> String:
 	return describe(c.impact_rank())
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"summon")
+	p.target = "beast"
+	p.add("suited to the ground")

@@ -13,12 +13,17 @@ config_version=5
 config/name="Gambeson"
 config/description="Tactical RPG with rich skills active and passive skills"
 run/main_scene="res://Scenes/entry.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
 [debug]
 
 gdscript/warnings/untyped_declaration=1
+
+[autoload]
+
+ScreenFit="*res://Scripts/ScreenFit.gd"
+Controls="*res://Scripts/InputScheme.gd"
 
 [display]
 
@@ -26,6 +31,7 @@ window/size/viewport_width=480
 window/size/viewport_height=270
 window/size/window_width_override=1920
 window/size/window_height_override=1080
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"
@@ -208,4 +214,5 @@ pointing/android/enable_pan_and_scale_gestures=true
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
 rendering_device/driver.windows="d3d12"

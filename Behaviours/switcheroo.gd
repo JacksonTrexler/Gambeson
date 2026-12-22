@@ -21,3 +21,9 @@ func apply(c: Cast) -> void:
 
 func describe(_rank: int) -> String:
 	return "The caster and the unit trade places, each landing where the other stood (a foe resists with a dex save)"
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Swaps with"
+	p.add("trading places in a blink")

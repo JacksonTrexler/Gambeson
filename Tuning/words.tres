@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="WordsTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/WordsTuning.gd" id="1_wt"]
+
+[resource]
+script = ExtResource("1_wt")

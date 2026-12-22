@@ -58,7 +58,6 @@ func _ready() -> void:
 	var pl := Label.new()
 	pl.text = "Pad"
 	pl.custom_minimum_size.x = 30
-	pl.tooltip_text = "The button (or trigger) on the action picked above. Press Rebind pad, then the new button."
 	pads.add_child(pl)
 	pad_label = Label.new()
 	pad_label.custom_minimum_size.x = 80

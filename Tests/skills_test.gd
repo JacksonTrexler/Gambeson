@@ -119,14 +119,14 @@ func test_flags_described() -> void:
 		var s: Skill = load("res://Skills/" + f) if f.ends_with(".tres") else null
 		if not s or s.stub:
 			continue
-		var said := s.markup(3)
+		var said := s.tip(3)  # its gist and its markup (Gist.of(): a fixed gist says something too)
 		for p in s.get_property_list():
 			if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE) or p.name in QUIET \
 					or s.get(p.name) == blank.get(p.name) or "%s.%s" % [s.name, p.name] in UNSAID:
 				continue
 			var d: Skill = s.duplicate()
 			d.set(p.name, blank.get(p.name))
-			if d.markup(3) == said:
+			if d.tip(3) == said:
 				unsaid.append("%s.%s" % [s.name, p.name])
 	ok(unsaid.is_empty(), "every flag a skill sets changes what it says - a flag or behaviour without its line (%s)" % [unsaid])
 

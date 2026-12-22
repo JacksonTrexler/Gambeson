@@ -48,11 +48,10 @@ static func note(e: InputEvent) -> bool:
 	if e is InputEventJoypadMotion and e.axis in mods:
 		_pulled[e.axis] = absf(e.axis_value) >= PULL
 		modifier = _pulled.values().has(true)
-	if e is InputEventJoypadButton and e.pressed:
+	var s := InputScheme.of(e)  # (the one rule of which device an input is: InputScheme)
+	if s == InputScheme.CONSOLE:
 		_pad(e.device)
-	elif e is InputEventJoypadMotion and absf(e.axis_value) > dead / 100.0 + 0.1:
-		_pad(e.device)
-	elif e is InputEventKey and e.pressed or e is InputEventMouseButton or e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION:
+	elif s != &"":
 		active = false
 	return active != was
 

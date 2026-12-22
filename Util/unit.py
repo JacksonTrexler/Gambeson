@@ -21,7 +21,7 @@ mechanic.py property) are always on it; clout is its standing with sides. An AI-
 """
 import argparse, re, sys
 
-from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, snake, strings, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, names, read, sections, strings, typed, write, add_ext, free_id
 import icon
 
 UNIT, BIO, SLOT, FACTION = "res://Scenes/unit.tscn", "res://Scripts/Bio.gd", "res://Scripts/Slot.gd", "res://Scripts/Faction.gd"
@@ -390,7 +390,7 @@ def check(_a=None):
                 if not re.search(rx, text, re.M) and not (what == "behaviour" and moody):
                     problems.append("%s: its bio has no %s" % (p, what))
             paths = {i: pth for pth, i in re.findall(r'path="([^"]+)" id="(\w+)"', text)}
-            for m in re.finditer(r'ExtResource\("(\w+)"\): -?\d+', text):  # clout: each key a Factions/ file
+            for m in re.finditer(r'ExtResource\("(\w+)"\): -?\d+', "\n".join(re.findall(r'^clout = .*$', text, re.M))):  # clout: each key a Factions/ file (not a reserves pool's)
                 if not paths.get(m.group(1), "").startswith("res://Factions/"):
                     problems.append("%s: clout %s isn't a Factions/ file" % (p, m.group(1)))
         for m in re.finditer(r'^also = Array\[StringName\]\(\[(.*)\]\)', text, re.M):

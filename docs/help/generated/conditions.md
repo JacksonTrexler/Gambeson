@@ -94,7 +94,7 @@
 
 **Rest Efficiency** (condition)  How well a resting turn restores: Energy, reserves and HP come back by 2 to the power of it, so +1 doubles and -1 halves. Wary and Hypervigilance lower it.
 
-**Short-term memory** (condition)  What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier.
+**Short-term memory** (condition)  What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus its Recall ??, Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier.
 
 **Long-term memory** (condition)  What a rest has settled out of short-term memory: five times as many slots, kept when a unit forgets. A new look updates a remembered place or force rather than replacing it, and dread and pull read both tiers.
 
@@ -125,3 +125,11 @@
 **Planar ??** (condition)  Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns.
 
 **Pack** (condition)  Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together.
+
+**Psychopathic** (condition)  A computed temperament (never set by hand): high charisma and low wisdom. Others read it as more trustworthy the duller they are and less the wiser they are, and it weighs its anti-social behaviours more.
+
+**Anxious** (condition)  A computed temperament (never set by hand): high wisdom and low charisma. It builds unease faster, and a bonded ally may give it slack.
+
+**Place ??** (condition)  Which memory a Recall rank adds to: tiles and locales (Surveyor).
+
+**Force ??** (condition)  Which memory a Recall rank adds to: units and squads (Spy).

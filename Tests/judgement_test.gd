@@ -157,7 +157,7 @@ func test_poor_charisma_shares() -> void:
 	stage(lancin, {v(1): Vector2i(1, 3), v(2): Vector2i(2, 3)})
 	var from := v(2)
 	var to := v(1)
-	to.afflict(effect("spy", 3), 9)  # room for what it is told
+	to.afflict(effect("recall", 3, [&"force"] as Array[StringName]), 9)  # room for what it is told
 	var levels := [12, 9, 7].map(func(c: int) -> int:
 		from.charisma = c
 		return Judgement.shares(from))

@@ -113,7 +113,7 @@ func test_strategy() -> void:
 	v(1).afflict(effect("recon", 3), 9)
 	var r := b.read(v(1), p)
 	ok(r.intention == p.intention and r.strategy == p.strategy, "insight reads her intention and strategy")
-	v(1).wisdom = 8
+	v(1).wisdom = 4  # (mod -3 and recon 3: recon rank 0)
 	ok(b.read(v(1), p).intention == "", "without it, nothing")
 
 

@@ -6,16 +6,20 @@ canvas, hold every part to the spec, write the tables the Godot side reads (Asse
   python3 Util/parts.py check [png|dir ...] [--strict]   # every part, the tables and the ramps; errors fail, warnings print
   python3 Util/parts.py adopt <png...> --slot S [--class C] [--title T]   # a sidecar and .tres for art that exists (cut art)
   python3 Util/parts.py rig                               # rewrite Assets/parts/bodies.json from the seam deltas
+  python3 Util/parts.py derive <medium part.png...> --body stout lanky [--dir D]   # the seam derivation of a medium torso, arm or leg as that body's part
+  python3 Util/parts.py bodies <doll.tres> <out.png> [--scale 8]   # the figure on every body type (seams at compose time), feet on the ground row
   python3 Util/parts.py ramp <material> <name> (--colours #a #b ... | --from material:name --hue H [--sat S] [--val V])
   python3 Util/parts.py preview <doll.tres> [out.png] [--scale 6]   # every animation of a prefab figure on one sheet (Godot, headless)
+  python3 Util/parts.py anims <doll.tres> <sheet.png> [--gifs dir] [--scale 4]   # a labelled row per animation and a GIF each; fails on a frame past the cell
 
+A body variant must equal the seam derivation of its medium sibling unless its sidecar says `retouched` (check).
 A part is <slot>/<name>-<body>[-<pose>][-ai].png, a sidecar <same>.json (title, ai, slot, body, materials as
 material -> tones dark to light, hands, seams, covers, class) and a SpritePart <same>.tres to pick in the Inspector.
 Every pixel is a tone (within spec.json tolerance) of a declared material; the tables are in Assets/parts/. AI-made
 art has "-ai" in its file name, `ai: true` in its sidecar and " ??" after its title until a person reviews it.
 Plain python3 plus PIL.
 """
-import argparse, colorsys, glob, json, os, subprocess, sys
+import argparse, colorsys, glob, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, import_project, rel
@@ -100,8 +104,11 @@ def cmd_rig(a):
         r["foot_l"] = [r["hip_l"][0] - 3, -2]  # where the boots' canvas starts: the bottom three rows of the leg
         r["foot_r"] = [r["hip_r"][0] - 2, -2]
         small = d["head"] == "small"
-        bodies[b] = {"cell": ps.CELL[b], "delta": d, "rig": r,
+        was = table("bodies", False).get("bodies", {}).get(b, {})  # its parameters and tags are data (Util/body.py set), kept as they are
+        bodies[b] = {"cell": ps.CELL[b], "params": was.get("params", {}), "rig": r,
                      "eyes": {"at": [[2, 4], [5, 4]] if small else [[2, 5], [5, 5]], "h": 1 if small else 2}}
+        if was.get("tags"):
+            bodies[b]["tags"] = was["tags"]
     slots = {  # canvas (medium) and where its top-left lies: a rig point plus an offset
         "back": {"size": [16, 16], "attach": "neck", "offset": [-8, -4]},
         "head": {"size": [8, 8], "attach": "neck", "offset": [-4, -8]},
@@ -118,7 +125,9 @@ def cmd_rig(a):
         "offhand": {"size": [24, 24], "attach": "hand", "offset": [-12, -12]},
         "fx": {"size": [32, 32], "attach": "origin", "offset": [-16, -30]},
     }
-    save_table("bodies", {"origin": "cell (w/2, h-2)", "ai": True, "bodies": bodies, "slots": slots})
+    seams = {  # where a part's rows and columns repeat or drop to make another body (canvas coordinates of the medium part): section 5
+        "torso": {"h": 4, "wl": 3, "wr": 8}, "leg_l": {"h": 3}, "leg_r": {"h": 3}, "arm_l": {"h": 3, "w": 2}, "arm_r": {"h": 3, "w": 1}}
+    save_table("bodies", {"origin": "cell (w/2, h-2)", "ai": True, "bodies": bodies, "slots": slots, "seams": seams})
 
 
 # ---- ramps ----
@@ -197,9 +206,15 @@ def hand_of(img):
     return [int(sum(xs) / len(xs) + 0.5), y]
 
 
+def body_delta(body):
+    """A body's seam deltas for prefab parts, projected from its parameters (Util/body.py delta)."""
+    import body as bodyp
+    return bodyp.delta(body)
+
+
 def expected_size(slot, body, bodies):
     s = bodies["slots"][slot]["size"]
-    d = bodies["bodies"][body]["delta"]
+    d = body_delta(body)
     w, h = s
     if slot == "torso":
         w, h = w + d["torso_w"], h + d["torso_h"]
@@ -386,6 +401,86 @@ class Report:
         self.warns.append("%s: %s" % (who, msg))
 
 
+# ---- sprite tags (section 11): composable and inherited, like Scripts/Tags.gd PARENT ----
+def sprite_tags(tags):
+    """A sprite's tags and every parent's, own first then parents breadth-first (Assets/parts/sprite_tags.json)."""
+    known = table("sprite_tags")["tags"]
+    out, todo = [], list(tags or [])
+    while todo:
+        t = todo.pop(0)
+        if t not in out:
+            out.append(t)
+            todo += known.get(t, {}).get("parents", [])
+    return out
+
+
+def rule_weight(tags, rule):
+    """How hard a rule bites a sprite with these tags: the product of each resolved tag's weight for it (its own key, else "*",
+    else 1). 0 exempts (formal), above 1 is stricter (messy)."""
+    known = table("sprite_tags")["tags"]
+    w = 1.0
+    for t in sprite_tags(tags):
+        r = known.get(t, {}).get("rules", {})
+        w *= r.get(rule, r.get("*", 1.0))
+    return w
+
+
+def tag_default(tags, key):
+    """A default the first resolved tag that names it gives (monster: eyes)."""
+    known = table("sprite_tags")["tags"]
+    for t in sprite_tags(tags):
+        if key in known.get(t, {}):
+            return known[t][key]
+    return None
+
+
+SHOULDER_FLAT = 4  # px: a shoulder line flat this long fails (section 11), divided by the rule's weight
+
+
+def shoulder_run(opaque):
+    """The longest flat stretch of the shoulder line: the silhouette's top edge, column by column, with the neck's columns skipped
+    (a UV base's top row when it is narrower than the next, else the middle 4 of a torso's top row, where the neck stands)."""
+    top = {}
+    for x, y in opaque:
+        top[x] = min(y, top.get(x, y))
+    if not top:
+        return 0
+    y0 = min(top.values())
+    row0 = sorted(x for x, y in opaque if y == y0)
+    row1 = [x for x, y in opaque if y == y0 + 1]
+    if len(row0) < len(row1):
+        neck = set(row0)
+    else:
+        c = (row0[0] + row0[-1] + 1) // 2
+        neck = set(range(c - 2, c + 2))
+    best, run, last = 0, 0, None
+    for x in sorted(top):
+        if x in neck:
+            continue
+        joined = last is not None and all(k in neck for k in range(last[0] + 1, x))
+        run = run + 1 if joined and top[x] == last[1] else 1
+        best, last = max(best, run), (x, top[x])
+    return best
+
+
+def check_shoulders(rep, who, opaque, tags, body=None, override=None):
+    """Section 11 as the user set it (2026-12-16/17), read from the body parameters (section 12; Util/body.py compose of the body, its tags
+    and an override): a flat shoulder run of limit.shoulder_flat_cap px or more (times the rule's tag weight) is an error; with no cap (null)
+    limit.shoulder_flat_warn only warns. masculine and heavy (stout, large) set the cap. A cap, never a requirement: a soft shoulder passes."""
+    import body as bodyp
+    P = bodyp.compose(body or "medium", tags, override)
+    tags = list(tags or []) + table("bodies")["bodies"].get(body or "", {}).get("tags", [])
+    w = rule_weight(tags, "soft_shoulders")
+    n = shoulder_run(opaque)
+    cap, soft = P.get("limit.shoulder_flat_cap"), P.get("limit.shoulder_flat_warn")
+    if not w:
+        return
+    if cap is not None and n * w >= cap:
+        rep.err(who, "shoulder flat run = %d px (x%.3g weight), limit.shoulder_flat_cap = %d: soften (body.py set <layer> shoulder_slope 1) or tag it formal" % (n, w, cap))
+    elif cap is None and soft is not None and n * w >= soft:
+        rep.warn(who, "shoulder flat run = %d px (x%.3g weight), limit.shoulder_flat_warn = %d (no cap on this body: a warning; soften: shoulder_drop / shoulder_slope)" % (n, w, soft))
+
+
 def nearest(c, tones, tol):
     """The (material, tone) a colour is a tone of, within tol; None when off every ramp."""
     best = None
@@ -409,7 +504,7 @@ def check_part(png, rep, spec, bodies, wc, colours):
         rep.err(who, "-ai in the file name iff ai in the sidecar")
     if side.get("ai") and not side.get("title", "").endswith("??"):
         rep.err(who, "an AI's title ends with ' ??'")
-    if not side.get("derived") and not os.path.exists(os.path.splitext(png)[0] + ".tres"):
+    if not side.get("derived") and not side.get("pose") and not os.path.exists(os.path.splitext(png)[0] + ".tres"):
         rep.err(who, "no .tres: python3 Util/parts.py adopt")
     slot, body = side.get("slot"), side.get("body", "medium")
     if slot not in bodies["slots"] or body not in bodies["bodies"]:
@@ -418,6 +513,7 @@ def check_part(png, rep, spec, bodies, wc, colours):
     want = tuple(wc["canvas"]) if slot in ("weapon", "offhand") else expected_size(slot, body, bodies)
     if img.size != tuple(want):
         rep.err(who, "canvas %dx%d, the %s %s is %dx%d" % (*img.size, body, slot, *want))
+    check_derivation(png, side, rep, bodies)
     px = img.load()
     mats = side.get("materials", {})
     if side.get("tolerance", 0) > spec["tolerance"]:
@@ -472,6 +568,17 @@ def check_part(png, rep, spec, bodies, wc, colours):
         want_px = {(x, y + k) for x, y in eyes["at"] for k in range(eyes["h"])}
         if set(dark) != want_px:
             rep.err(who, "eyes at %s, want %s (%d tall)" % (sorted(dark), sorted(want_px), eyes["h"]))
+        import body as bodyp
+        gap = bodyp.compose(body, side.get("tags", [])).get("limit.eye_gap")
+        cols = sorted({x for x, _ in dark})
+        starts = [c for i, c in enumerate(cols) if i == 0 or cols[i - 1] != c - 1]  # each eye's left column
+        if gap is not None and len(starts) == 2 and starts[1] - starts[0] != gap:
+            rep.err(who, "eye gap = %d px (eyes at x %d and %d), limit.eye_gap = %d" % (starts[1] - starts[0], starts[0], starts[1], gap))
+    for t in side.get("tags", []):
+        if t not in table("sprite_tags")["tags"]:
+            rep.err(who, "tag %s is not in sprite_tags.json" % t)
+    if slot == "torso" and not side.get("pose"):
+        check_shoulders(rep, who, opaque, side.get("tags", []), body, side.get("params"))
     if slot in ("weapon", "offhand"):
         cls = side.get("class")
         if cls not in wc["classes"]:
@@ -500,6 +607,26 @@ def check_part(png, rep, spec, bodies, wc, colours):
                 rep.err(who, "seam %s %d cuts through a diagonal edge (repeating it makes a kink): move the seam to a straight run" % (k, at))
     if slot == "helmet" and side.get("covers") not in ("none", "hair", "full"):
         rep.err(who, "a helmet says what it covers: none, hair or full")
+    check_drawn_poses(png, side, rep, wc)
+
+
+def check_drawn_poses(png, side, rep, wc):
+    """A part's drawn poses (its .tres `poses`): each names a pose PNG beside it; a weapon has every orientation its class draws
+    (weapons.json `drawn`: blade "ne", which no flip of the rest makes)."""
+    tres = os.path.splitext(png)[0] + ".tres"
+    if side.get("pose") or side.get("derived") or not os.path.exists(tres):
+        return
+    text = open(tres).read()
+    poses = dict(re.findall(r'&"([a-z_-]+)": ExtResource\("([^"]+)"\)', text))
+    paths = dict(re.findall(r'path="res://([^"]+)" id="([^"]+)"', text))
+    paths = {i: p for p, i in paths.items()}
+    for name, rid in poses.items():
+        if not os.path.exists(os.path.join(ROOT, paths.get(rid, ""))):
+            rep.err(rel(png), "pose %s names no PNG" % name)
+    if side.get("slot") in ("weapon", "offhand"):
+        for o in wc["classes"].get(side.get("class"), {}).get("drawn", []):
+            if o not in poses:
+                rep.err(rel(png), "a %s draws %s too (weapons.json drawn): draw <name>-%s-ai.png, sidecar pose %s, and add it to the .tres poses" % (side.get("class"), o, o, o))
 
 
 def check_tables(rep, bodies, wc, spec):
@@ -510,6 +637,10 @@ def check_tables(rep, bodies, wc, spec):
                 rep.err("ramps.json", "%s:%s has %d tones (1 to 4)" % (m, n, len(ts)))
             if "?" in n:
                 rep.err("ramps.json", "a ramp id has no ? (%s)" % n)
+    for n, st in table("styles", must=False).get("styles", {}).items():
+        for m, r in st.items():
+            if r not in ramps.get(m, {}):
+                rep.err("styles.json", "style %s names ramp %s:%s, which ramps.json lacks" % (n, m, r))
     import parts_sample as ps
     for b, d in bodies["bodies"].items():
         want = ps.rig(b)
@@ -525,7 +656,10 @@ def check_tables(rep, bodies, wc, spec):
         for i, f in enumerate(an["frames"]):
             for k, v in f.items():
                 where = "anims.json %s[%d] %s" % (n, i, k)
-                if k in ("torso", "head"):
+                if k == "torso" or (k == "head" and isinstance(v, list)):
+                    continue
+                if k == "head":
+                    check_head_frame(rep, where, v)
                     continue
                 if k in ("arm_l", "arm_r") and v.get("pose", "down") not in POSES:
                     rep.err(where, "unknown pose %s" % v["pose"])
@@ -543,6 +677,148 @@ def check_tables(rep, bodies, wc, spec):
             rep.err("weapons.json", "%s rests at %s" % (c, d["rest"]))
 
 
+# ---- body variants: the seam derivation of a medium part (the same as PartOps.fit; docs/sprite-components.md section 5) ----
+FIT = ("torso", "leg_l", "leg_r", "arm_l", "arm_r")
+
+
+def seam_px(px, axis, at, n, away):
+    """|n| lines repeated (n > 0) or removed (n < 0) at line `at`; the lines on the `away` side move by away * n."""
+    out = {}
+    ix = 0 if axis == "x" else 1
+    for k, c in px.items():
+        rel = (k[ix] - at) * away
+        if rel < 0:
+            out[k] = c
+        elif n >= 0 or rel >= -n:
+            out[(k[0] + away * n, k[1]) if axis == "x" else (k[0], k[1] + away * n)] = c
+    for k, c in px.items():
+        if k[ix] == at:
+            for i in range(max(0, n)):
+                out[(at + away * i, k[1]) if axis == "x" else (k[0], at + away * i)] = c
+    return out
+
+
+def derive_px(px, slot, d, seams):
+    """A medium part's pixels {(x, y): colour} on another body: PartOps.fit's result, then placed on the variant's own canvas (x moved by what
+    grew on the left). A slot a body doesn't reshape comes back as it is."""
+    if slot not in FIT or not px:
+        return px
+    tw = d["torso_w"]
+    wl = tw // 2
+    wr = tw - wl
+    lw = d["limb_w"]
+    left = 0
+    if slot == "torso":
+        px = seam_px(px, "y", seams.get("h", 4), d["torso_h"], -1)
+        px = seam_px(px, "x", seams.get("wl", 3), wl, -1)
+        px = seam_px(px, "x", seams.get("wr", 8), wr, 1)
+        px = {(x, y + d["torso_h"]): c for (x, y), c in px.items()}
+        left = wl
+    elif slot in ("leg_l", "leg_r"):
+        px = seam_px(px, "y", seams.get("h", 3), d["leg_h"], -1)
+        if lw:
+            xs = [x for x, _ in px]
+            px = seam_px(px, "x", (min(xs) + max(xs)) // 2, lw, -1 if slot == "leg_l" else 1)
+        px = {(x, y + d["leg_h"]): c for (x, y), c in px.items()}
+        left = lw if slot == "leg_l" else 0
+    else:
+        px = seam_px(px, "y", seams.get("h", 3), d["arm_h"], 1)
+        if lw:
+            px = seam_px(px, "x", seams.get("w", 2), lw, -1 if slot == "arm_l" else 1)
+        left = lw if slot == "arm_l" else 0
+    return {(x + left, y): c for (x, y), c in px.items()}
+
+
+def derive_img(img, slot, d, seams, size):
+    px = img.load()
+    src = {(x, y): px[x, y] for y in range(img.height) for x in range(img.width) if px[x, y][3]}
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    lost = 0
+    for (x, y), c in derive_px(src, slot, d, seams).items():
+        if 0 <= x < size[0] and 0 <= y < size[1]:
+            out.putpixel((x, y), c)
+        else:
+            lost += 1
+    return out, lost
+
+
+def seams_for(slot, side, bodies):
+    s = dict(bodies.get("seams", {}).get(slot, {}))
+    if "knee" in side.get("seams", {}):
+        s["h"] = side["seams"]["knee"]
+    return s
+
+
+def medium_of(png, body):
+    return png.replace("-%s" % body, "-medium", 1) if "-%s" % body in os.path.basename(png) else None
+
+
+def check_derivation(png, side, rep, bodies):
+    """A body variant equals the seam derivation of its medium sibling, unless its sidecar says `retouched` (hand-made on purpose)."""
+    who = rel(png)
+    slot, body = side.get("slot"), side.get("body", "medium")
+    if body == "medium" or slot not in FIT or side.get("retouched"):
+        return
+    base = medium_of(png, body)
+    if not base or not os.path.exists(base):
+        return rep.warn(who, "no medium sibling to derive from (name it -%s- as the medium part is)" % body)
+    mside = load_sidecar(base)
+    size = expected_size(slot, body, bodies)
+    want, lost = derive_img(Image.open(base).convert("RGBA"), slot, body_delta(body), seams_for(slot, mside, bodies), size)
+    got = Image.open(png).convert("RGBA")
+    if got.size != tuple(size):
+        return  # the canvas check says so
+    diff = sum(1 for a_, b_ in zip(want.getdata(), got.getdata()) if (a_[3] == 0 and b_[3] == 0) is False and a_ != b_)
+    if diff or lost:
+        rep.err(who, "%d pixels differ from the seam derivation of %s (python3 Util/parts.py derive, or mark the sidecar \"retouched\": true if it is hand-made)" % (diff + lost, rel(base)))
+
+
+def cmd_derive(a):
+    """The seam derivation of a medium part, written as another body's part (a starting point: retouch it and mark it `retouched`)."""
+    bodies = table("bodies")
+    for p in a.pngs:
+        png = p if os.path.isabs(p) else os.path.join(ROOT, p)
+        side = load_sidecar(png)
+        slot = side["slot"]
+        if slot not in FIT or "-medium" not in os.path.basename(png):
+            die("%s: a medium torso, arm or leg only" % p)
+        for body in a.body:
+            out = png.replace("-medium", "-" + body, 1)
+            if a.dir:
+                out = os.path.join(a.dir if os.path.isabs(a.dir) else os.path.join(ROOT, a.dir), os.path.basename(out))
+            size = expected_size(slot, body, bodies)
+            d = body_delta(body)
+            img, lost = derive_img(Image.open(png).convert("RGBA"), slot, d, seams_for(slot, side, bodies), size)
+            if lost:
+                die("%s on %s: %d pixels fall off the canvas" % (p, body, lost))
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            img.save(out)
+            v = json.loads(json.dumps(side))
+            v["body"] = body
+            v["title"] = side["title"].replace(" ??", "") + " %s ??" % body
+            if "hands" in v:
+                v["hands"] = {k: list(_pt(h, slot, d, seams_for(slot, side, bodies))) for k, h in v["hands"].items()}
+            with open(sidecar_path(out), "w") as f:
+                json.dump(v, f, indent=1)
+                f.write("\n")
+            write_tres(out, v)
+            print("derived", rel(out))
+
+
+def _pt(h, slot, d, seams):
+    r = derive_px({(h[0], h[1]): (255, 255, 255, 255)}, slot, d, seams)
+    return min(r, key=lambda k: (k[1], k[0]))
+
+
+def check_head_frame(rep, where, v):
+    """A frame's head {pose, face, d}: a pose anims.json head_poses names, a face in its faces."""
+    an = table("anims")
+    if v.get("pose", "") not in [""] + [k for k in an.get("head_poses", {}) if not k.startswith("_")]:
+        rep.err(where, "unknown head pose %s" % v.get("pose"))
+    if v.get("face", "") not in [""] + an.get("faces", []):
+        rep.err(where, "unknown face %s" % v.get("face"))
+
+
 def cmd_check(a):
     spec, bodies, wc = table("spec"), table("bodies"), table("weapons")
     rep, colours = Report(), {}
@@ -555,8 +831,19 @@ def cmd_check(a):
         for f in glob.glob(os.path.join(ROOT, d, "**", "*.png"), recursive=True):
             if f not in pngs and not a.paths and not os.path.exists(sidecar_path(f)):
                 rep.err(rel(f), "no sidecar (python3 Util/parts.py adopt)")
+    if not a.paths:
+        import uv  # the UV-mapped bases, textures and figure specs (Assets/uv)
+        uv.check(rep)
     for w in rep.warns:
         print("warn ", w)
+    if not a.paths:  # style scores against the user's sprites (Util/sprite_metrics.py): a report, never a failure
+        try:
+            import sprite_metrics
+            print("score: distance from the user's sprites (0 their median, 1 the edge of their range; python3 Util/sprite_metrics.py report):")
+            for sc, who, worst in sprite_metrics.report()[:8]:
+                print("score %5.2f %s (furthest: %s)" % (sc, who, worst))
+        except Exception as e:
+            print("score: not measured (%s)" % e)
     for e in rep.errors:
         print("ERROR", e)
     print("parts.py check: %d parts, %d errors, %d warnings" % (len(pngs), len(rep.errors), len(rep.warns)))
@@ -574,6 +861,84 @@ def cmd_preview(a):
     print("wrote", out)
 
 
+def cmd_bodies(a):
+    """The prefab figure on every body type, feet on the ground row, labelled (Godot composes the frames)."""
+    import tempfile
+    from PIL import ImageDraw
+    import_project()
+    tmp = tempfile.mkdtemp(prefix="bodies")
+    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "res://Util/parts_bodies.gd", "--", a.doll, tmp], capture_output=True, text=True)
+    if r.returncode:
+        die("godot bodies failed: " + (r.stdout + r.stderr)[-300:])
+    order = [b for b in ("small", "stout", "medium", "lanky", "large")]
+    shots = [(b, Image.open(os.path.join(tmp, b + ".png")).convert("RGBA")) for b in order]
+    s, pad, lab = a.scale, 8, 16
+    rows = max(im.height - (im.getbbox() or (0, im.height))[1] for _, im in shots)  # bottom-aligned (O is 2 rows up in every cell): leave out the empty rows over the tallest figure
+    shots = [(n, im.crop((0, max(0, im.height - rows), im.width, im.height))) for n, im in shots]
+    h = rows * s
+    img = Image.new("RGBA", (sum(im.width * s + pad for _, im in shots) + pad, h + lab + 2 * pad), (90, 143, 60, 255))
+    d = ImageDraw.Draw(img)
+    x = pad
+    for name, im in shots:
+        d.line([(x, pad + h - s), (x + im.width * s, pad + h - s)], fill=(60, 100, 40, 255), width=1)  # the ground row under the feet
+        img.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, pad + h - im.height * s))
+        d.text((x, h + pad + 3), name + " (%d)" % im.width, fill=(255, 255, 255, 255))
+        x += im.width * s + pad
+    out = a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out)
+    img.save(out)
+    print("wrote", out)
+
+
+def cmd_anims(a):
+    """Every animation of a prefab figure: a labelled sheet (one row each, frames left to right at --scale, on grass) and an animated GIF
+    per animation; fails if a frame spills past the cell."""
+    import tempfile
+    from PIL import ImageDraw, ImageFont
+    import_project()
+    tmp = tempfile.mkdtemp(prefix="parts-anims-")
+    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "res://Util/parts_anims.gd", "--", a.doll, tmp] + (a.only or []), capture_output=True, text=True)
+    if r.returncode or not os.path.exists(os.path.join(tmp, "index.json")):
+        die("godot frame dump failed: " + (r.stdout + r.stderr)[-400:])
+    index = json.load(open(os.path.join(tmp, "index.json")))
+    sc, grass = a.scale, (0x5a, 0x8f, 0x3c, 255)
+    cell = Image.open(os.path.join(tmp, "%s-0.png" % index[0]["name"])).size[0] * sc
+    font = ImageFont.load_default()
+    label_w = 8 + max(int(font.getlength(e["name"])) for e in index)
+    cols = max(e["frames"] for e in index)
+    gap = 2
+    sheet = Image.new("RGBA", (label_w + cols * (cell + gap), len(index) * (cell + gap)), (0x20, 0x22, 0x26, 255))
+    draw = ImageDraw.Draw(sheet)
+    gifs = os.path.join(ROOT, a.gifs) if a.gifs else None
+    if gifs:
+        os.makedirs(gifs, exist_ok=True)
+    bad = []
+    for row, e in enumerate(index):
+        y = row * (cell + gap)
+        draw.text((4, y + cell // 2 - 6), e["name"], fill=(0xee, 0xee, 0xee, 255), font=font)
+        frames = []
+        for i in range(e["frames"]):
+            f = Image.open(os.path.join(tmp, "%s-%d.png" % (e["name"], i))).convert("RGBA")
+            big = Image.new("RGBA", (cell, cell), grass)
+            big.alpha_composite(f.resize((cell, cell), Image.NEAREST))
+            sheet.paste(big, (label_w + i * (cell + gap), y))
+            frames.append(big.convert("RGB"))
+        if gifs and frames:
+            hold = [int(1000 / float(e["fps"]))] * len(frames)
+            if not e["loop"]:
+                hold[-1] += 600  # a one-shot rests on its last frame before it plays again
+            frames[0].save(os.path.join(gifs, e["name"] + ".gif"), save_all=True, append_images=frames[1:], duration=hold, loop=0, disposal=1)
+        if e["spill"]:
+            bad.append("%s: %d pixels past the cell" % (e["name"], e["spill"]))
+    out = os.path.join(ROOT, a.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out)
+    print("wrote", rel(out), "(%d animations)" % len(index), ("and GIFs in " + rel(gifs)) if gifs else "")
+    for b in bad:
+        print("ERROR", b)
+    if bad:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -582,7 +947,7 @@ def main():
     n.add_argument("name")
     n.add_argument("--body", default="medium")
     n.add_argument("--class", dest="cls")
-    n.add_argument("--material", nargs="*")
+    n.add_argument("--material", nargs="+", action="extend")  # repeatable: --material a --material b keeps both
     n.add_argument("--eye", default="black")
     n.add_argument("--covers", default="hair")
     n.add_argument("--dir")
@@ -600,6 +965,14 @@ def main():
     ad.add_argument("--derived", help="the rest drawing this one is a flip or transpose of: no .tres")
     ad.add_argument("--merge", type=int, default=5, help="colours this close merge into one tone")
     sub.add_parser("rig")
+    dv = sub.add_parser("derive")
+    dv.add_argument("pngs", nargs="+")
+    dv.add_argument("--body", nargs="+", required=True)
+    dv.add_argument("--dir")
+    bd = sub.add_parser("bodies")
+    bd.add_argument("doll")
+    bd.add_argument("out")
+    bd.add_argument("--scale", type=int, default=8)
     r = sub.add_parser("ramp")
     r.add_argument("material")
     r.add_argument("name")
@@ -612,10 +985,16 @@ def main():
     p.add_argument("doll")
     p.add_argument("out", nargs="?")
     p.add_argument("--scale", type=int, default=6)
+    an = sub.add_parser("anims")
+    an.add_argument("doll")
+    an.add_argument("out", help="the sheet PNG (repo-relative)")
+    an.add_argument("--gifs", help="a directory for one GIF per animation (repo-relative)")
+    an.add_argument("--scale", type=int, default=4)
+    an.add_argument("--only", nargs="*", help="these animations only")
     a = ap.parse_args()
     if a.cmd == "ramp" and not a.colours and not (a.source and a.hue is not None):
         die("ramp: --colours, or --from material:name with --hue")
-    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "ramp": cmd_ramp, "preview": cmd_preview}[a.cmd](a)
+    {"new": cmd_new, "check": cmd_check, "adopt": cmd_adopt, "rig": cmd_rig, "bodies": cmd_bodies, "derive": cmd_derive, "ramp": cmd_ramp, "preview": cmd_preview, "anims": cmd_anims}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -50,3 +50,8 @@ func describe_as(c: Cast) -> String:
 			Glossary.term(&"difficult"), Glossary.mod(&"con", true), Glossary.term(&"check", "check"), dc(c),
 			Glossary.term(&"taps", "taps"), rank, Prep.s(rank),
 			Glossary.term(&"helpless", "helpless"), Glossary.term(&"tapped", "tapped"), Glossary.term(&"wound", "wound"), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("stunning it")
