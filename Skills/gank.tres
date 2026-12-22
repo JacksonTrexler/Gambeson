@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/gank.gd" id="b_gank"]
+[ext_resource type="Script" path="res://Behaviours/roll_tweak.gd" id="b_roll_tweak"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -11,8 +11,13 @@ rank = 1
 dice = Vector2i(1, 10)
 stat = &"strength"
 
-[sub_resource type="Resource" id="Behaviour_gank"]
-script = ExtResource("b_gank")
+[sub_resource type="Resource" id="Behaviour_roll_tweak"]
+script = ExtResource("b_roll_tweak")
+unless = Array[StringName]([&"ambush"])
+edge_by = -1
+backed = true
+gist = "ganging up beside an ally"
+says = "Only on a foe with an ally within {r:$reach} tile$rs of it. At disadvantage unless it's an {k:ambush}: the foe can't see or place the attacker as it strikes"
 
 [resource]
 script = ExtResource("1_skill")
@@ -24,5 +29,5 @@ cost = 2
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
 dice_per_rank = true
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_gank")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_roll_tweak")])
 weapon_tag = true

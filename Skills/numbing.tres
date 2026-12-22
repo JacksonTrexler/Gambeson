@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/numbing.gd" id="b_numbing"]
+[ext_resource type="Script" path="res://Behaviours/save_status.gd" id="b_save_status"]
+[ext_resource type="Resource" path="res://Effects/numbed.tres" id="r_numbed"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -11,8 +12,15 @@ rank = 1
 dice = Vector2i(1, 4)
 stat = &"charisma"
 
-[sub_resource type="Resource" id="Behaviour_numbing"]
-script = ExtResource("b_numbing")
+[sub_resource type="Resource" id="Behaviour_save_status"]
+script = ExtResource("b_save_status")
+status = ExtResource("r_numbed")
+rung = &"unfair"
+blur = true
+impactful = true
+term = "DC, turns, penalty"
+gist = "numbing its mind"
+says = "Landing, the foe makes a {d:con mod} {k:check|Check} against {r:$dc} ($rung), a {k:blurry} one. Failing, it is Numbed for 1 to {t:$rank turns}, the more the further it fell short: it takes in {r:$rank} less (information), so it reads what befalls others, and its own health and ailments, badly"
 
 [resource]
 script = ExtResource("1_skill")
@@ -23,5 +31,5 @@ costs = "high cost, flat rank"
 radius = 5.0
 radius_per_rank = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_numbing")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_save_status")])
 roll_bonus = 3

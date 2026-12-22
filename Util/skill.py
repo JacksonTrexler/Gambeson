@@ -883,12 +883,42 @@ def report(mode, *args):  # Util/terms.gd, headless: reads the skills as the gam
 
 def fold(a):
     """A one-skill Skill.gd field folds into a behaviour (cast review Stage B, docs/plans/w82-cast-b.md): Skills/<id>.tres gains
-    Behaviours/<behaviour>.gd on its behaviours (--set k=v: the behaviour's @export values, as Godot text), the fields named by --drop
-    go, and an ext_resource nothing references any more goes with them. Data only; then check."""
+    Behaviours/<behaviour>.gd on its behaviours (--set k=v: the behaviour's @export values, as Godot text; a res://X.tres value
+    becomes an ext_resource), the fields named by --drop go, and an ext_resource nothing references any more goes with them.
+    --replace old: a behaviour family folding into a component (docs/plans/w84-cast-b4.md): Behaviours/<old>.gd's place on the
+    skill goes to the component, with the --set exports. Data only; then check."""
     path = os.path.join(ROOT, "Skills/%s.tres" % a.id)
     os.path.exists(path) or die("no Skills/%s.tres" % a.id)
     os.path.exists(os.path.join(ROOT, "Behaviours/%s.gd" % a.behaviour)) or die("no Behaviours/%s.gd: write the behaviour first" % a.behaviour)
     lines = read("Skills/%s.tres" % a.id).split("\n")
+    sets = []
+    for kv in a.set:  # k=res://X.tres: an ext_resource for it, the value ExtResource(its id)
+        k, _, v = kv.partition("=")
+        if v.startswith("res://") and v.endswith(".tres"):
+            rid = "r_%s" % os.path.basename(v)[:-5]
+            if not any('id="%s"' % rid in l for l in lines):
+                ext = [i for i, l in enumerate(lines) if l.startswith("[ext_resource")]
+                lines.insert(ext[-1] + 1, '[ext_resource type="Resource" path="%s" id="%s"]' % (v, rid))
+            kv = '%s = ExtResource("%s")' % (k, rid)
+        elif " = " not in kv:
+            kv = "%s = %s" % (k, v)
+        sets.append(kv)
+    if a.replace:  # a behaviour folds into a component: the old one's sub_resource and script become the new one's, its exports go
+        old, sid = a.replace, "b_%s" % a.behaviour
+        text = "\n".join(lines)
+        ('Behaviours/%s.gd"' % old) in text or die("Skills/%s.tres has no %s" % (a.id, old))
+        text = re.sub(r'path="res://Behaviours/%s\.gd" id="[^"]+"' % re.escape(old), 'path="res://Behaviours/%s.gd" id="%s"' % (a.behaviour, sid), text)
+        text = re.sub(r'\[sub_resource type="Resource" id="Behaviour_%s"\]\nscript = ExtResource\("[^"]+"\)\n(?:[^\n\[]+\n)*' % re.escape(old),
+                      '[sub_resource type="Resource" id="Behaviour_%s"]\nscript = ExtResource("%s")\n%s' % (a.behaviour, sid, "".join(l + "\n" for l in sets)), text)
+        text = text.replace('SubResource("Behaviour_%s")' % old, 'SubResource("Behaviour_%s")' % a.behaviour)
+        if not text.endswith("\n"):
+            text += "\n"
+        if a.dry_run:
+            print(text)
+            return 0
+        open(path, "w").write(text)
+        print("Skills/%s.tres: %s -> %s" % (a.id, old, a.behaviour))
+        return check(a)
     for f in a.drop:
         hit = [i for i, l in enumerate(lines) if re.match(r"^%s = " % re.escape(f), l)]
         hit or die("Skills/%s.tres sets no %s" % (a.id, f))
@@ -903,7 +933,7 @@ def fold(a):
         ['[ext_resource type="Script" path="res://Behaviours/%s.gd" id="%s"]' % (a.behaviour, sid)]
     lines[ext[-1] + 1:ext[-1] + 1] = add
     res = lines.index("[resource]")
-    sub = ['[sub_resource type="Resource" id="Behaviour_%s"]' % a.behaviour, 'script = ExtResource("%s")' % sid] + list(a.set) + [""]
+    sub = ['[sub_resource type="Resource" id="Behaviour_%s"]' % a.behaviour, 'script = ExtResource("%s")' % sid] + sets + [""]
     lines[res:res] = sub
     res = lines.index("[resource]")
     have = [i for i, l in enumerate(lines) if l.startswith("behaviours = ") and i > res]
@@ -1005,6 +1035,7 @@ def main():
     fo.add_argument("behaviour")
     fo.add_argument("--set", action="append", default=[], help="the behaviour's @export value, Godot text: item=ExtResource(\"4_shackles\")")
     fo.add_argument("--drop", action="append", default=[], help="a Skill.gd field the behaviour takes over")
+    fo.add_argument("--replace", help="the behaviour it takes the place of (a family folding into a component): its sub_resource and script are re-pointed, its exports dropped")
     fo.add_argument("--dry-run", action="store_true")
     mg = sub.add_parser("migrate", help="hand prices a profile reproduces exactly at every rank -> that profile")
     mg.add_argument("--dry-run", action="store_true")

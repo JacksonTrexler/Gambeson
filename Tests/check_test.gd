@@ -1,8 +1,8 @@
 extends Test
 
-const STUN := preload("res://Behaviours/stun.gd")
+var STUN: Behaviour = (load("res://Skills/stun.tres") as Skill).behaviours[0]  # save_status.gd
 const HITCH := preload("res://Behaviours/hitch.gd")
-const SLAM_JAM := preload("res://Behaviours/slam_jam.gd")
+const SLAM_JAM := preload("res://Behaviours/jam.gd")  # Slam Jam: contests
 
 # The Check resolver (Check, Battle.resolve): the one definition of a d20 roll - attack vs Defense, a
 # natural 20, advantage, and a forced-sure hit (docs/plan-composability.md, seam 1).
@@ -173,7 +173,7 @@ func test_dc_and_rider_forecasts() -> void:
 		b.interrupt(v(3))
 		c.bag.clear()
 		s.behaviours[0].apply(c)
-		held += 1 if c.bag.get(&"stunned", false) else 0
+		held += 1 if c.bag.get(&"afflicted", false) else 0
 	var p := 1.0 - Battle.odds(v(3), &"constitution", null, STUN.dc(c), STUN.save_opts(c))
 	ok(absf(held / 600.0 - p) < 0.06, "Stun lands as often as it said (%.3f vs %.3f)" % [held / 600.0, p])
 

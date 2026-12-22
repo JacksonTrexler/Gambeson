@@ -1,6 +1,6 @@
 extends Test
 
-# Backstab (Skills/backstab.tres, Behaviours/backstab.gd; directional): a blow that ambushes from the rear
+# Backstab (Skills/backstab.tres, Behaviours/roll_tweak.gd; directional): a blow that ambushes from the rear
 # (hit tags ambush + rear) rolls its damage dice rank times and keeps the highest (Behaviour.rolls(),
 # Battle.damage_dice()); the forecast (damage_range()) says the same.
 

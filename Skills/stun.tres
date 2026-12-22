@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/stun.gd" id="b_stun"]
+[ext_resource type="Script" path="res://Behaviours/save_status.gd" id="b_save_status"]
+[ext_resource type="Resource" path="res://Effects/stunned.tres" id="r_stunned"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -11,8 +12,13 @@ rank = 1
 dice = Vector2i(1, 6)
 stat = &"strength"
 
-[sub_resource type="Resource" id="Behaviour_stun"]
-script = ExtResource("b_stun")
+[sub_resource type="Resource" id="Behaviour_save_status"]
+script = ExtResource("b_save_status")
+status = ExtResource("r_stunned")
+note = "Stuns it"
+term = "stun DC and turns"
+gist = "stunning it"
+says = "Landing, the foe makes a $rung {d:con mod} {k:check|check} (DC $dc, a check that {k:taps|taps}); failing, it's Stunned for {r:$rank} turn$s: {k:helpless|helpless} - {k:tapped|tapped} unless something lets it act. A {k:wound|wound}: a heal clearing rank {r:$rank} takes it off; easy to cleanse (half its rank)"
 
 [resource]
 script = ExtResource("1_skill")
@@ -23,5 +29,5 @@ ap = 4.0
 cost = 2
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_stun")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_save_status")])
 roll_bonus = -3
