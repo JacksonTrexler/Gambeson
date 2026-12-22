@@ -7,7 +7,7 @@ The keyboard and mouse and a game pad play the same game, and the hints on the s
 - **{pad:confirm} / {key:confirm}:** the click: select the unit, walk, strike, aim, confirm; what the mouse's click on that tile would do.
 - **{pad:cancel} / {key:cancel}:** steps back, as right-click does: an aimed skill is put away first, then a window, then back to your own unit.
 - **{pad:prev_unit}, {pad:next_unit}:** the unit before and after that can still take an order (Shift+{key:next_unit} and {key:next_unit}).
-- **{pad:slot_prev}, {pad:slot_next}:** the previous and next skill on the Skills bar ({key:slot_prev}, {key:slot_next}); the number keys pick one by place. On a self skill, {pad:confirm} on your own unit uses it.
+- **{pad:slot_prev}, {pad:slot_next}:** the previous and next skill on the Skills bar ({key:slot_prev}, {key:slot_next}); the number keys pick one by place. On a self skill, {pad:confirm} on your own unit uses it; on any skill you have selected, it casts it at your unit's own pick (Quick cast, in the Skills bar page).
 - **{pad:skills} / {key:skills}:** the skills screen. **{pad:spellbook} / {key:spellbook}:** the spellbook.
 - **{pad:end_turn} / {key:end_turn}:** ends the turn, or starts the battle in preparation.
 - **{key:undo}:** with Mindpalace, takes your unit's last move or action back (the number on the skill is the undos left); rebind it like any key.
