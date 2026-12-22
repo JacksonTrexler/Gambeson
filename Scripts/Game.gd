@@ -19,6 +19,7 @@ static var stash: Array[Item] = []  # items the player's side has won (Battle.sp
 # (Entry: one of each other starting class). Kept between battles and in the save; the fields above (level, xp, outfit,
 # hearts, equipped, lapses) are the leader's own, kept live as before, and win over its entry where both say.
 static var roster: Array[Dictionary] = []
+static var library := {}  # the Library (Builds.gd): {open: bool, builds: [a build each]}, kept in the save
 static var party: Array[int] = []  # the roster entries a battle fields (the Party screen): 0, the leader, always among them; at most party_size()
 static var bonds := {}  # "i:j" (roster indices, lower first) -> the pair's bond (Scripts/Bonds.gd), kept between battles and in the save
 static var fielded := {}  # roster index -> the Unit standing for it in the battle now (Battle._field_party()): keep() reads them back
@@ -74,6 +75,7 @@ static func reset() -> void:
 	xp = 0
 	hearts = 0
 	stash = []
+	library = {}
 	lapses = {}
 	equipped = []
 	roster = []

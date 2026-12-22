@@ -246,6 +246,7 @@ const TERMS := {
 	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
 	&"unease": ["Unease", &"target", "What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning."],
 	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
+	&"dazed": ["Dazed", &"condition", "A summon's thin hold on this world: less AP, strength and dexterity, the deeper the more its summoner holds in hand. A higher-rank summoning or a quality item eases it; a bonded companion has none."],
 	&"planar": ["Planar ??", &"condition", "Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns."],
 	&"pack": ["Pack", &"condition", "Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together."],
 	&"trained": ["Trained", &"target", "Specialized training in reading a fight: it stands in for one stat a unit is short of when making out the numbers behind skills and statuses (int, an ally's cha, or wis)."],

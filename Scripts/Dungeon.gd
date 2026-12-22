@@ -11,6 +11,7 @@ extends Resource
 @export var enemies: Array[PackedScene] = []  # what you'll meet there, each by its unit scene
 @export var rewards: Array[Item] = []  # what winning brings, by floor (reward_floors)
 @export var reward_floors: Array[float] = []  # the least difficulty each reward needs, in order; missing: any floor
+@export var prize: Loot  # a rare windfall for winning it, on top of its rewards (arrive(): rolled once, its `chance` the knob; the Librarium's Libranium)
 @export var color := Color("#b58cff")  # its portal's
 @export var mechanics: Array[String] = []  # the rules that set it apart, one line each: known when found or charted (Knowledge: category mechanics); how it's won is always shown (goal)
 @export var secrets: Array[String] = []  # what it hides, one line each (category secrets)
@@ -58,6 +59,9 @@ func entries(cat: StringName) -> Array[String]:
 			for it in charts:
 				if it:
 					out.append(it.name)
+			if prize:
+				for it in prize.entries():
+					out.append(it.name)
 		&"mechanics":
 			out.append_array(mechanics)
 		&"secrets":
@@ -96,6 +100,14 @@ static func arrive(battle: Battle) -> void:
 		var c := d.chart_drop(randf())
 		if c:
 			battle.rewards.append(c)
+		var w := d.windfall(RandomNumberGenerator.new())
+		if w:
+			battle.rewards.append(w)
+
+
+# Its prize this time, or null: one roll of its Loot (`chance`, then the weights) from rng.
+func windfall(rng: RandomNumberGenerator) -> Item:
+	return prize.roll(rng) if prize else null
 
 
 # One of its charts as a copy of its own, or null: roll in [0, 1) against chart_chance, then by the charts' rarity weights.
