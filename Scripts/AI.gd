@@ -1303,8 +1303,7 @@ static func _turn(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 # AiTuning.debuff_worth of a turn of t's (_turn()) a turn it adds (_added(): one t already bears, read or cast by its side, adds only what it
 # would outlast: it can't stack), up to debuff_turns. One reckoning for every debuff, whatever it lowers: a guess that lets one be cast when it
 # is the best thing in reach, or the foe a big enough threat (w79-ai-unused). `more`: harm-turns its behaviours foresee besides (Battle.foresee()
-# `harms`: Humble, Brain Drain), up to debuff_turns, each AiTuning.harm_worth of that turn: a turn lost or a wound it won't mend, on the scale of a
-# blow (w85-ai-debuffs). x _role(): a foe that heals or casts is worth more to blunt (w80-ai-zones).
+# `harms`: Humble, Brain Drain), up to debuff_turns, at the same share (w85-ai-debuffs: priced higher, Brain Drain's duels fell 47% -> 40% (0.25) -> 12% (0.4)). x _role(): a foe that heals or casts is worth more to blunt (w80-ai-zones).
 static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more := 0.0) -> float:
 	var tune := AiTuning.current()
 	var turns := 0.0
@@ -1314,7 +1313,7 @@ static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more := 0.0)
 			turns += _added(u, r, t, e, lasts)
 	if turns <= 0.0 and more <= 0.0:
 		return 0.0
-	return _turn(b, u, r, t) * (tune.debuff_worth * turns + tune.harm_worth * minf(more, tune.debuff_turns)) * _role(b, r, t)
+	return _turn(b, u, r, t) * (turns + minf(more, tune.debuff_turns)) * tune.debuff_worth * _role(b, r, t)
 
 
 # The turns a cast laying effect e on t for `lasts` adds: all of them on a foe without it, none on one that bears it (an effect

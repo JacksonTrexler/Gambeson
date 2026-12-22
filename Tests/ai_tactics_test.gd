@@ -1470,7 +1470,7 @@ func test_debuffs_the_healer_first() -> void:
 
 
 # A debuff is worth what it takes off the foe over its lasting, on a blow's scale (docs/plans/w85-ai-debuffs.md): a harm a behaviour
-# foresees (Humble's cut, Brain Drain's lost turns) is a share (AiTuning.harm_worth) of the foe's turn a turn it takes, so it can outbid a
+# foresees (Humble's cut, Brain Drain's lost turns) is a share (AiTuning.debuff_worth) of the foe's turn a turn it takes, so it can outbid a
 # blow that hardly lands; and one the foe already bears adds only what it would outlast (AI._added()): it renews, it does not stack.
 func test_a_debuff_is_priced_as_a_blow() -> void:
 	average_eyes()
@@ -1496,10 +1496,10 @@ func test_a_debuff_is_priced_as_a_blow() -> void:
 	ok(drained > blow, "Brain Drain on a foe that saves badly beats a blow that hardly lands (%.2f > %.2f)" % [drained, blow])
 	ok(score(v(1), humble, v(4)) > score(v(1), strike, v(4)), "Humble on a hurt healer beats its blow at the Defense it wears (%.2f > %.2f)" % [score(v(1), humble, v(4)), score(v(1), strike, v(4))])
 	var more := score(v(1), drain, v(3))
-	AiTuning.current().harm_worth *= 2.0
+	AiTuning.current().debuff_worth *= 2.0
 	var richer := score(v(1), drain, v(3))
-	AiTuning.current().harm_worth /= 2.0
-	ok(richer > more, "what a harm is worth to a lost turn is one knob (%.2f > %.2f)" % [richer, more])
+	AiTuning.current().debuff_worth /= 2.0
+	ok(richer > more, "a behaviour's harm is priced by the one debuff knob (%.2f > %.2f)" % [richer, more])
 
 
 func test_a_debuff_does_not_stack() -> void:
