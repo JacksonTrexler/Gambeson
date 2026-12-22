@@ -20,11 +20,16 @@ extends SceneTree
 #   restless a Skeleton III cast past the soft cap (int 8: 2 in hand of 6), both sides fighting ROUNDS rounds: the Restless Dead
 #            (Scripts/Undead.gd) on their own side and the foe's - HP each side's villagers lost, the restless left
 #   hostnear the same with the soaker 5 tiles off, in the skeletons' walk: damage with and without them (sweep BODY "0 5")
+#   tether   the summon tether (Scripts/Tether.gd): an equal-rank swarm summoner (SWARM squirrels a rank) against a legion one (Skeleton:
+#            2 a rank), TETHER_RANK, the summoners kept out of it; the summons fight ROUNDS rounds: wins and HP left a side, tether on and off
+#            (env TETHER="ease_per_rank=1.5 max_steps=6" tries other TetherTuning settings)
 #   hide     Invisibility offered to an ally with a watcher of rising wisdom (SEEN)
 # Saves and settings go to per-process files, as run.gd (a sim must never touch the player's own).
 
 const MUSEUM := "res://Scenes/museum.tscn"
 const ROUNDS := 10
+const SWARM := 3  # tether: squirrels a rank the swarm summoner raises
+const TETHER_RANK := 3  # tether: the rank of both summonings
 
 var _museum: PackedScene
 var _debug := false  # `debug` among the arguments: a line a round for hunt and ambush
@@ -101,7 +106,7 @@ func _initialize() -> void:
 	Save.PATH = "user://save_sim_%d.json" % pid
 	KeyBinds.SAVE = "user://keybinds_sim_%d.cfg" % pid
 	_museum = load(MUSEUM)
-	for sc in ["hunt", "clash", "ambush", "kick", "grudge", "rider", "cc", "armor", "plate", "worn", "hide", "host", "hostnear", "dread", "restless"]:
+	for sc in ["hunt", "clash", "ambush", "kick", "grudge", "rider", "cc", "armor", "plate", "worn", "hide", "host", "hostnear", "dread", "restless", "tether"]:
 		if words.is_empty() or words.any(func(w: String): return w in sc):
 			await call("_" + sc, n)
 	for p in [Prefs.SAVE, KeyBinds.SAVE, Save.PATH, Save.PATH + ".bad", Save.PATH + ".tmp"]:
@@ -688,6 +693,65 @@ func _restless(n: int) -> void:
 		_drop(t)
 	_say("restless", {restless = float(raised) / n, lancin_lost = lost.lancin / n, nemes_lost = lost.nemes / n, left = float(left) / n})
 	await process_frame
+
+
+func _tether(n: int) -> void:
+	for kv in OS.get_environment("TETHER").split(" ", false):  # a sweep: TETHER="ease_per_rank=1.5 max_steps=6" sets TetherTuning for this run
+		TetherTuning.current().set(kv.get_slice("=", 0), str_to_var(kv.get_slice("=", 1)))
+	for on in [false, true]:
+		TetherTuning.current().enabled = on
+		var won := 0.0
+		var left := {swarm = 0.0, legion = 0.0}
+		var steps := {swarm = 0.0, legion = 0.0}
+		for seed in n:
+			var t := await _fresh(seed)
+			var legion: Skill = load("res://Skills/skeleton.tres")
+			var swarm: Skill = legion.duplicate()
+			swarm.behaviours = [legion.behaviours[0].duplicate()] as Array[Behaviour]
+			swarm.behaviours[0].scene = load("res://Scenes/squirrel.tscn")
+			swarm.behaviours[0].per_rank = SWARM
+			var flip := seed % 2 == 1  # who casts and moves first
+			var sw: Unit = t.v(3) if flip else t.v(1)
+			var lg: Unit = t.v(1) if flip else t.v(3)
+			sw.learned.append(t.slot(swarm, TETHER_RANK)); sw.sync_bar()
+			lg.learned.append(t.slot(legion, TETHER_RANK)); lg.sync_bar()
+			t.stage(t.lancin, {t.v(1): Vector2i(0, 3), t.v(3): Vector2i(9, 4)})  # the museum's open room is x 0..9, y 0..7
+			for u: Unit in [sw, lg]:
+				t.roomy(u)
+				u.intelligence = 30  # a soft cap past them all: none go Disturbed
+				t.soak(u, 900)
+			for u: Unit in [t.v(1), t.v(3)]:
+				u.refresh()
+				u.energy = u.max_energy
+				for p in u.ap:
+					p.amount = 99.0
+				var near := t.spots(u.cell, 3).filter(func(x: Vector2i): return Vector2(u.cell).distance_to(Vector2(x)) <= 3.0)
+				near.sort_custom(func(x: Vector2i, y: Vector2i): return absi(x.x * 2 - 9) + absi(x.y * 2 - 7) < absi(y.x * 2 - 9) + absi(y.y * 2 - 7))
+				assert(t.b.cast_at(u, swarm if u == sw else legion, near[0]))
+				t.b.end_turn()
+			var hosts := {swarm = Tether.held(t.b, sw), legion = Tether.held(t.b, lg)}
+			var full := {}
+			for k in hosts:
+				full[k] = hosts[k].reduce(func(a: float, u: Unit): return a + u.max_hp, 0.0)
+				steps[k] += hosts[k].reduce(func(a: float, u: Unit): return maxf(a, _daze(u)), 0.0)
+			for r in ROUNDS * 2:
+				t.turn(Command.cognizant_first(t.b.members(t.b.turn).filter(func(u: Unit): return u != sw and u != lg)))
+			var share := {}
+			for k in hosts:
+				share[k] = hosts[k].reduce(func(a: float, u: Unit): return a + (maxf(u.hp, 0) if is_instance_valid(u) and u.is_alive() else 0.0), 0.0) / maxf(full[k], 1.0)
+				left[k] += share[k]
+			won += 1.0 if share.swarm > share.legion else (0.5 if share.swarm == share.legion else 0.0)
+			_drop(t)
+		_say("tether_" + ("on" if on else "off"), {swarm_wins = won / n, swarm_left = left.swarm / n, legion_left = left.legion / n, swarm_dazed = steps.swarm / n, legion_dazed = steps.legion / n})
+	TetherTuning.current().enabled = true
+	await process_frame
+
+
+static func _daze(u: Unit) -> int:
+	for e: Effect in u.timed:
+		if e.name == "Dazed":
+			return u.timed[e].rank
+	return 0
 
 
 # v(1) (Invisibility, can hide v(2)) with a watcher v(3) of wisdom w beside: does it hide, for w in a ladder.
