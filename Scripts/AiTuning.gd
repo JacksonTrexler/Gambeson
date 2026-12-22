@@ -30,6 +30,7 @@ extends Resource
 
 @export var turn_blows := 2.0  # a foe's turn, to a cc that takes it (AI._afflicting()): this many of its best blows (AI._blow()), at most what the unit has left (F289 card w79-ai-unused; a guess: ~9 AP over a 3-4 AP strike)
 @export var debuff_worth := 0.15  # what each harmful effect a hostile skill lays takes off a foe's turn (AI._debuff()), a turn it lasts, up to debuff_turns: in the turn's worth (turn_blows). A guess
+@export var harm_worth := 0.25  # what each foe turn a behaviour's harm takes (Battle.foresee() `harms`: a save-status's turns lost at its odds, Humble's max HP cut) is worth, as a share of that turn (AI._debuff()): a lost turn or a mended wound, not a fraction of one. A guess (w85-ai-debuffs)
 @export var debuff_turns := 3  # the most turns of a debuff AI._debuff() counts
 @export var area_odds := 0.75  # the share of an area blow it reckons lands (AI._area(): an aim's check, a dodge, a foe that steps out): a guess
 @export var friendly_fire := 1.0  # what an ally's (or its own) HP in an area blow costs, per HP a foe's is worth (AI._area())

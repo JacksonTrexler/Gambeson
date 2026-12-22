@@ -1154,7 +1154,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
 		var more := b.foresee(u, s, t)
-		cc = _afflicting(b, u, s, r, t, more)
+		cc = _afflicting(b, u, s, r, t, more) * _renewal(u, s, r, t)
 		if not more.is_empty():
 			dmg += (more.lo + more.hi) / 2.0
 			riders = more.riders
@@ -1174,7 +1174,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var held := _held(r, t) if s.disables() else 1.0  # (a disable that waits)
 	if s.behaviours.any(func(x: Behaviour): return x.slays()):
 		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Behaviours/slay.gd odds())
-	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables()) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(_renewal(u, s, r, t) if t else 1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables()) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
 			+ (_debuff(b, u, s, r, t, harms) if harms > 0.0 and s.effects.is_empty() and b and t else 0.0) \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
@@ -1300,16 +1300,46 @@ static func _turn(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 
 
 # What the harmful effects a hostile skill lays (Effect.helps() < 0: Heckle's luck, Pratfall's Defense) take off t, read as r: each
-# AiTuning.debuff_worth of a turn of t's (_turn()) a turn it lasts (Skill.lasts(), up to debuff_turns). One reckoning for every debuff,
-# whatever it lowers: a guess that lets one be cast when it is the best thing in reach, or the foe a big enough threat (w79-ai-unused).
-# `more`: harm-turns its behaviours foresee besides (Battle.foresee() `harms`: Humble, Brain Drain), up to debuff_turns. x _role(): a foe
-# that heals or casts is worth more to blunt (w80-ai-zones).
+# AiTuning.debuff_worth of a turn of t's (_turn()) a turn it adds (_added(): one t already bears, read or cast by its side, adds only what it
+# would outlast: it can't stack), up to debuff_turns. One reckoning for every debuff, whatever it lowers: a guess that lets one be cast when it
+# is the best thing in reach, or the foe a big enough threat (w79-ai-unused). `more`: harm-turns its behaviours foresee besides (Battle.foresee()
+# `harms`: Humble, Brain Drain), up to debuff_turns, each AiTuning.harm_worth of that turn: a turn lost or a wound it won't mend, on the scale of a
+# blow (w85-ai-debuffs). x _role(): a foe that heals or casts is worth more to blunt (w80-ai-zones).
 static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more := 0.0) -> float:
 	var tune := AiTuning.current()
-	var harms := s.effects.filter(func(e: Effect): return e.helps() < 0).size()
-	if harms == 0 and more <= 0.0:
+	var turns := 0.0
+	var lasts := clampi(s.lasts(u.rank(s), u), 1, tune.debuff_turns)
+	for e in s.effects:
+		if e.helps() < 0:
+			turns += _added(u, r, t, e, lasts)
+	if turns <= 0.0 and more <= 0.0:
 		return 0.0
-	return tune.debuff_worth * _turn(b, u, r, t) * (harms * clampi(s.lasts(u.rank(s), u), 1, tune.debuff_turns) + minf(more, tune.debuff_turns)) * _role(b, r, t)
+	return _turn(b, u, r, t) * (tune.debuff_worth * turns + tune.harm_worth * minf(more, tune.debuff_turns)) * _role(b, r, t)
+
+
+# The turns a cast laying effect e on t for `lasts` adds: all of them on a foe without it, none on one that bears it (an effect
+# is one entry on a unit: laid again, it is renewed, not doubled), what outlasts it where t's own side laid it and knows how long it has left.
+# One t is read to bear counts as running its whole course.
+static func _added(u: Unit, r: Read, t: Unit, e: Effect, lasts: int) -> int:
+	var left := 0
+	var a: Unit.Applied = t.timed.get(e)
+	if a != null and a.by != null and Faction.friends(a.by.faction, u.faction):
+		left = a.turns
+	elif e in r.effects:
+		left = lasts
+	return maxi(lasts - left, 0)
+
+
+# The share of a skill's effects' lasting a cast would add to t (_added()): 1 for a skill with none, or a foe bearing none of them, 0 for
+# one bearing them all for as long (Interdict again on the foe it has Interdicted). What a cc or a debuff is worth scales with it.
+static func _renewal(u: Unit, s: Skill, r: Read, t: Unit) -> float:
+	if s.effects.is_empty():
+		return 1.0
+	var lasts := clampi(s.lasts(u.rank(s), u), 1, AiTuning.current().debuff_turns)
+	var share := 0.0
+	for e in s.effects:
+		share += float(_added(u, r, t, e, lasts)) / lasts
+	return share / s.effects.size()
 
 
 # How much more a debuff is worth on the foe t, read as r, by what it reads it to do: AiTuning.debuff_role more for a healer (a skill
@@ -1978,7 +2008,7 @@ static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_onl
 				continue  # not one it can be used on (Gank: no ally near it; Sutemi: no way through)
 			if s.drags() and (b.drag_spot(u, s, t) == null or s.effects.any(func(e: Effect): return e in t.timed)):
 				continue
-			var v := score(u, s, r, b, t) + FOCUS * u.focus_forecast(s) - (1.0 if s.hostile and not s.effects.is_empty() and s.effects[0] in r.effects else 0.0)
+			var v := score(u, s, r, b, t) + FOCUS * u.focus_forecast(s)
 			if v + _hate(r) > 0.0:
 				v += _hunted(u, t, r)  # (a skill worth nothing here isn't made one by the group's aim or a grudge: it only pulls blows that are worth something)
 			v = _smitten(u, s, r, v)
