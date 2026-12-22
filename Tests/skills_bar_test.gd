@@ -80,6 +80,32 @@ func test_bottom_bar() -> void:
 	h.free()
 
 
+# The camera's safe rect counts the bottom skills bar (w79): the map's lowest row can be panned clear of it. The pure rule, then the HUD's bar.
+func test_bar_in_safe_rect() -> void:
+	var safe := Rect2(0, 0, 480, 270)
+	var side: Array[Rect2] = [Rect2(0, 0, 77, 270)]
+	var bar := Rect2(100, 240, 300, 27)
+	var fit := BattleCamera.fit_panels(safe, side, bar)
+	ok(fit.position.x == 77.0 + BattleCamera.EDGE and fit.end.y == 240.0 - BattleCamera.EDGE and fit.end.x == 480.0, "the view stays clear of the side bar's columns and the skills bar's rows: %s" % [fit])
+	ok(BattleCamera.fit_panels(safe, side) == BattleCamera.fit_panels(safe, side, Rect2()) and BattleCamera.fit_panels(safe, side).end.y == 270.0, "no bar shown: the whole height")
+	ok(BattleCamera.fit_panels(safe, side, Rect2(0, 10, 480, 250)) == safe, "a bar that leaves no view is ignored")
+	stage(lancin, {v(1): Vector2i(4, 3)})
+	var h := await hud(v(1))
+	var cam := BattleCamera.new()
+	cam.hud = h
+	var opt: OptionButton = h.settings.layout_picker
+	opt.select(2)
+	opt.item_selected.emit(2)
+	h._refresh()
+	h.bottom_bar.visible = true
+	h.bottom_bar.size = Vector2(120, 30)
+	ok(cam.bottom_bar().size == h.bottom_bar.get_global_rect().size and cam.bottom_bar().size != Vector2.ZERO, "the camera reads the HUD's bottom bar while it is shown")
+	h.bottom_bar.visible = false
+	ok(cam.bottom_bar().size == Vector2.ZERO, "and nothing once it is hidden")
+	cam.free()
+	h.free()
+
+
 # The scheme follows the last input that says which: keys and the mouse a desktop, a pad's button or a stick past the deadzone a console, a
 # touch mobile; a release, a drift, an emulated mouse say nothing; a number key on a touchscreen keeps it mobile.
 func test_scheme_switch() -> void:
