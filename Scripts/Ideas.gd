@@ -122,7 +122,9 @@ class Run:
 					opts[key] = [] as Array[Skill]
 					for x: Skill in all[key]:
 						todo.append([key, x])
-			while not todo.is_empty() and Time.get_ticks_usec() < until:
+			var first := true  # (at least one skill a piece, whatever the clock says)
+			while not todo.is_empty() and (first or Time.get_ticks_usec() < until):
+				first = false
 				var kx: Array = todo.pop_front()
 				var x: Skill = kx[1]
 				if x and plan.rank(x) == 0 and plan.missing(x) == "":
