@@ -66,7 +66,7 @@ class Blow:
 	var mult := 1.0  # 1 + damage effects + betrayal + discipline
 	var hits := 1
 	var route := &"hit"  # &"hit" (mitigated), &"direct", &"siphon" (resources only), &"energy" (a drain)
-	var carry := 0  # a drain's carry (Skill.carry x (rank impact - 1))
+	var carry := 0.0  # a drain's carry (Skill.carry x (rank impact - 1)): the share past its Energy that goes on to HP
 
 	# What one hit deals before the roll's crit or glance, its dice summing to `rolled`: at least 1. The one formula.
 	func dealt(rolled: int) -> int:
