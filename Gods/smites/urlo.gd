@@ -8,5 +8,6 @@ func hit(b: Battle, caster: Unit, t: Unit, r: int, _gross: int) -> void:
 
 
 func describe(skill: Skill, n: int) -> String:
+	var carry := skill.carry_of(n) if skill else 0.0
 	return "%s Energy (or Power) first%s; takes {r:%d} enchantment%s off, enchanting the caster's items with the rest" \
-			% [Glossary.term(&"drain", "drains"), ", then {r:%d%%} of the rest goes on to HP" % roundi(skill.carry_of(n) * 100) if skill.carry_of(n) > 0 else "", n, Prep.s(n)]
+			% [Glossary.term(&"drain", "drains"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * 100) if carry > 0 else "", n, Prep.s(n)]

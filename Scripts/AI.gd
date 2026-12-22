@@ -2762,7 +2762,7 @@ static func _undine(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 		log.append("%s vaporizes" % u.name)
 	if u.stat(&"mist") > 0.0:
 		var target := _best_target(u, reads)
-		for s: Skill in u.actives.filter(func(x: Skill): return x.mist_only and x.engulfs):
+		for s: Skill in u.actives.filter(func(x: Skill): return x.mist_only() and x.behaviour(&"engulf")):
 			if target and not b.in_reach(u, s, target) and not rooted:
 				log.append("%s drifts %s" % [u.name, b.travel(u, _approach(b, u, target, reads))])
 			if target and b.in_reach(u, s, target) and u.can_afford(s) and b.cast(u, s, target):

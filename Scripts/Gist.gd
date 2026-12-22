@@ -206,7 +206,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 # refactor candidates, cast review stage B).
 const FIELDS := {
 	&"disables": "disabling skills", &"grapples": "holding it",
-	&"engulfs": "engulfing it",
 	&"rifts": "to a demon domain", &"channel": "detonating at will",
 	&"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
@@ -215,7 +214,7 @@ const FIELDS := {
 
 # The verb key a field adds (WordsTuning.verbs).
 const FIELD_KEYS := {&"disables": &"curse", &"grapples": &"cc",
-		&"engulfs": &"cc", &"channel": &"magic_damage"}
+		&"channel": &"magic_damage"}
 
 
 # The word for a ratio of a change to its baseline (WordsTuning.cuts, degrees).

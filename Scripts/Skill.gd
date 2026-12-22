@@ -38,8 +38,6 @@ extends Resource
 @export var roll_bonus := 0  # ...plus this (Jugular: -1, with roll_per_rank 1: rank - 1)
 @export var disadvantage := false  # that roll is the worse of two d20s (Jugular)
 @export var decays := 0.0  # its effects' strength falls this share a tile past the first between caster and target, set as they're put on; none paid wholly with mana (Rejuvinate: 0.05)
-@export var engulfs := false  # used on a foe: a contest in its stat; won, the caster moves into the foe's tile, sharing it (Coalescing; Battle.engulf())
-@export var mist_only := false  # only while its caster is a mist (Vaporize), and the only kind of skill a mist can use (Coalescing)
 @export var rifts := false  # aimed at a tile in sight within range (over walls from rank III): opens a door to a domain, kept open while its caster channels it (or not: Alt-click), its count starting once it stops; used again, the channel stops (Rift; Battle.open_rift())
 @export var grapples := false  # its effects hold the foe (grappled) until it breaks free by moving away (Drown; Battle._break_free())
 @export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
@@ -358,6 +356,11 @@ func restoring(u: Unit) -> bool:
 	c.rank = 1  # not u.rank(): a unit's rank reads its Affinity, which asks serves()
 	c.foe = false
 	return behaviours.any(func(x: Behaviour): return x != null and not x.restores(c).is_empty())
+
+
+# Used only in mist form, and then the only kind of skill its caster can use: a behaviour's say (Behaviour.mist_form(): Coalescing).
+func mist_only() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.mist_form())
 
 
 # An energy drain's share past the target's Energy that goes on to its HP, at rank impact ri: its behaviours' (Behaviour.carries(): Smite).
@@ -851,8 +854,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if drags():
 			lines.append("%s (%s vs %s) in place of an attack, -%d a tile it must drag the foe%s. Won: drags it to the nearest %s the caster could walk to, and both go in"
 					% [Glossary.term(&"contest"), me, Glossary.mod(check.theirs(self), true), check.range_penalty, " (less {r:%d})" % (ri - 1) if ri > 1 else "", drags()])
-		if engulfs:
-			lines.append("%s (%s vs %s) in place of an attack. Won: moves into its tile, sharing it" % [Glossary.term(&"contest"), me, Glossary.mod(stat(), true)])
 		if holds():
 			lines.append("%s it: moving away first takes 1 + %s tiles of movement and a %s" % [Glossary.term(&"held", "Holds"), me, Glossary.term(&"contest", "contest")])
 		if drowns != Vector2i.ZERO:
@@ -913,8 +914,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		lines.append("Only one %s can be learned" % ("Strike upgrade" if exclusive == &"strike_form" else String(exclusive)))
 	if renames:
 		lines.append("Strike becomes %s" % renames)
-	if mist_only:
-		lines.append("Only as a mist (Vaporize)")
 	if rifts:
 		lines.append("Opens a rift on a tile in sight (over walls from {r:III}): a door both ways to a domain, an 8x8 diamond of grass with demons of its own (difficulty by rank, the caster's level). %s, it stays open while the caster keeps channeling (shown as infinite); used again, the channel stops. Its {t:%d turns} start once the channel stops, or at once if it's cast unchanneled (Alt-click); then the caster's side comes back and the domain goes" % [Glossary.term(&"channeled", "Channeled"), Battle.rift_turns(ri)])
 	if studies:

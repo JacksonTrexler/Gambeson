@@ -231,7 +231,7 @@ func _derived_intensity() -> StringName:
 
 func _derived_impact() -> StringName:
 	var s := skill
-	if s.disables or s.rifts or s.drags() or s.engulfs or s.behaviours.any(func(b: Behaviour): return b and b.impact() == &"impactful"):
+	if s.disables or s.rifts or s.drags() or s.behaviours.any(func(b: Behaviour): return b and b.impact() == &"impactful"):
 		return &"impactful"
 	# A behaviour is a rider (tame, unless it says otherwise: impact()), except one cast on a tile, which says its own in terms() (Flamewall's fire: tame).
 	if conditions or s.holds() or s.behaviours.any(func(b: Behaviour): return b and b.tile_target() == &"" and b.impact() == &"tame") or s.heals() or s.lays:

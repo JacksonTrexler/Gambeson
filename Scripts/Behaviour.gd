@@ -140,6 +140,22 @@ func aids(_u: Unit) -> bool:
 	return false
 
 
+# Whether its skill is used only in mist form, and is then the only kind of skill its caster can use (Coalescing: Skill.mist_only()).
+func mist_form() -> bool:
+	return false
+
+
+# Its own contest on c's foe before the skill's check and attack roll (Coalescing's engulf): Battle._cast() runs it, o as the skill's
+# own contest takes it ({bonus, edge, tags, cut}). null: none. Won, or nearly (blurry), won() follows; lost, the cast misses.
+func vies(_c: Cast, _o: Dictionary) -> Check.Contest:
+	return null
+
+
+# Its contest (vies()) won: what it does then (the engulf).
+func won(_c: Cast) -> void:
+	pass
+
+
 # Tags its skill's blows take for caster, besides the skill's own (Battle.hit_tags(): Smite, its god's).
 func blow_tags(_caster: Unit) -> Array[StringName]:
 	return []

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/engulf.gd" id="b_engulf"]
 
 [sub_resource type="Resource" id="Effect_grappled"]
 script = ExtResource("2_effect")
@@ -10,6 +12,10 @@ amount = 1.0
 name = "Grappled"
 bears = Array[StringName]([&"cc"])
 
+[sub_resource type="Resource" id="Behaviour_engulf"]
+script = ExtResource("b_engulf")
+mist_only=true
+
 [resource]
 script = ExtResource("1_skill")
 name = "Coalescing"
@@ -17,8 +23,7 @@ tags = Array[StringName]([&"water", &"physical", &"str", &"cc", &"held"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_grappled")])
 radius = 1.0
 rolls = false
-mist_only = true
-engulfs = true
 drowns = Vector2i(1, 12)
 dice_per_rank = true
 costs = "high ap"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_engulf")])

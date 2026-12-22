@@ -1470,7 +1470,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		return false
 	if skill.opening and not caster.idle():
 		return false  # only as its turn opens (Flamedance)
-	if (caster.stat(&"mist") > 0.0) != skill.mist_only:
+	if (caster.stat(&"mist") > 0.0) != skill.mist_only():
 		return false  # a mist only Coalesces (Vaporize)
 	if not caster.shaped_allows(skill):
 		return false  # a beast's mind (Beastshape)
@@ -1541,8 +1541,10 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		drag(caster, target, spot, skill.drags())
-	if foe and skill.engulfs:
-		var vs := check(caster, skill.stat(), target, skill.stat(), {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
+	for bh in (skill.behaviours if foe else []):  # its own contest first (Coalescing's engulf: Behaviour.vies())
+		var vs: Check.Contest = bh.vies(acts, {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
+		if not vs:
+			continue
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
 		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
 			r = Check.NEAR_RANK  # a near miss of a blurry engulf still engulfs, at very low rank (?442)
@@ -1553,7 +1555,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
-		engulf(caster, target)
+		bh.won(acts)
 	var fog: Array[Array] = fogged(caster, target, ri) if foe and skill.disables else ([] as Array[Array])
 	var glares := foe and Glare.carries(caster, skill)  # a glare: its own dodge, save and impact in place of the check and the attack roll (Glare.gd)
 	if glares:
@@ -4122,7 +4124,7 @@ func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose :
 func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := false) -> bool:
 	if not _acting(caster) or skill not in caster.actives or not skill.on_tile() or not on_map(c):
 		return false
-	if (caster.stat(&"mist") > 0.0) != skill.mist_only:
+	if (caster.stat(&"mist") > 0.0) != skill.mist_only():
 		return false  # a mist only Coalesces (Vaporize)
 	if not caster.shaped_allows(skill):
 		return false  # a beast's mind (Beastshape)

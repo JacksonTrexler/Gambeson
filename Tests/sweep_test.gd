@@ -155,7 +155,7 @@ func _pose(s: Skill, learn := true) -> Variant:
 	u.endurance = 9  # a skill that gives Energy back mustn't burn the next one's pool away on a failed con check (RecoveryEndurance: a roll, so a skill added before it shifts who burns)
 	if s.tagged(&"power"):
 		_star_ground(s, u)
-	if s.mist_only:
+	if s.mist_only():
 		u.afflict(effect("mist", 1.0), 9)  # (Coalescing: only a mist)
 	if on is Unit and on != u:
 		sure_save_fail(u, s, on)

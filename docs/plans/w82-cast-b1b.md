@@ -19,9 +19,17 @@ snapshot diffed against base. Then the rule's test, a mutation, `skill.py check`
    before `dealt`: the old `smite` step's place). `Battle._smite()` gone (smite_test calls the god's Smite directly). impact() &""
    (riding its damage: derived impact unchanged). Digests unchanged; mean 29.2 ms; snapshot identical. Mutations: act off ->
    test_sol, test_urlo, test_drael fail; apply off -> test_eros fails.
+2. Coalescing: `engulfs`, `mist_only` -> `Behaviours/engulf.gd` (`mist_only` export). New hooks: `vies(c, o)` (its own contest on a
+   foe before the skill's check and roll; the old engulf block is now a loop over behaviours: contest, near miss, miss, `won(c)`),
+   `won(c)` (the engulf), `mist_form()` (`Skill.mist_only()`: Battle's two mist gates, AI's Undine path, sweep). Digests unchanged;
+   mean 30.3 ms. Snapshot: Coalescing's gist phrase order only ("holding it in place and engulfing it"). Mutations: won() off ->
+   5 fail (undine, water, fireball near-miss); mist_form false -> undine test_coalescing fails. Urlo/engulf describe guard a
+   null skill (sweep's describe(rank) has none).
 
 ## Calls
-- [T0] `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
+- [T2][taste] Coalescing's gist now reads "holding it in place and engulfing it" (folded phrases come last, as in part 1).
+- [T1] `vies()`/`won()` are shaped for any pre-landing contest (the drag next), not engulf-only.
+- [T0] `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
 - [T1] `carry` stays a generic drain rule (Skill.carry_of() sums behaviours' carries()), not Smite-only code: any later rider can
   add carry to an energy drain.
 - [T1] The Eros heal reads the caster's own rank (`caster.rank(skill)`), not Cast.rank (which adds a friend's boon), as before.
