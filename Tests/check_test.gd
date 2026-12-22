@@ -2,7 +2,7 @@ extends Test
 
 var STUN: Behaviour = (load("res://Skills/stun.tres") as Skill).behaviours[0]  # save_status.gd
 const HITCH := preload("res://Behaviours/hitch.gd")
-const SLAM_JAM := preload("res://Behaviours/slam_jam.gd")
+const SLAM_JAM := preload("res://Behaviours/jam.gd")  # Slam Jam: contests
 
 # The Check resolver (Check, Battle.resolve): the one definition of a d20 roll - attack vs Defense, a
 # natural 20, advantage, and a forced-sure hit (docs/plan-composability.md, seam 1).

@@ -21,8 +21,17 @@ diffed against base. Then the rule's tests, a mutation, `skill.py check`, `mecha
    rolls_rank, edge_by, bonus_rank, unspent, backed; says, gist). Snapshot identical (Gank's says reads the plain rank, $reach, as
    its fits() does); digests unchanged, mean 31.1 ms. Behaviours 110 -> 108. Tests unchanged but comments; mutations: unless off
    -> gank test_ambush; backed off -> gank test_ai; unspent off -> spike test_unspent; rolls off / needs off -> backstab fails.
+3. transfer (partial): slam_jam.gd (extended jam.gd) -> `Behaviours/jam.gd` switches (drains: Jam's Focus drain; contests: the
+   str-vs-con-save gate; gives_back: 1/(rank+2) back on a hit). Snapshot identical; digests unchanged, mean 31.1 ms. Behaviours
+   108 -> 107. Tests: check_test/slam_jam_test re-pointed; slam_jam_test + "the contest lost: no interrupt" (contests mutation
+   survived before, now fails); mutations drains off -> focus_test.test_jam_drains, gives_back off -> slam_jam test_slam.
 
 ## Calls
+- [T1] The "transfer" family is not one: energize (AP pairs -> Energy, Overcharge capped at rank x 20% of total resource) and
+  energy_transfer (siphoned damage -> Energy, overflow x 20% x rank as Overcharge, no cap) differ in source, timing (apply vs
+  dealt) and overflow rule; a component would be two code paths behind a switch. Kept. Jam/Slam Jam were one family by
+  inheritance: folded into jam.gd's switches.
+- [T0] jam.gd export `gives_back` (Behaviour already has a `refunds()` hook).
 - [T1] roll_tweak takes backstab, spike, gank. Bludgeon (blunt-wielder die + Winded's acting/next-turn AP loss), sutemi (lunge
   movement, Off Balance by tiles) and poach (bloodied-and-unaimed advantage, rebate, felled regain) keep their own behaviours:
   their conditions are not hit tags and their payoffs are one of a kind.
