@@ -32,4 +32,5 @@
 - no target: nothing spent or counted, note, no order.
 - quick exhaustion: spam unchanged, universal at QUICK, paid cost, use counted whole.
 - area tile and heal ally.
-Mutation spot-checks: see below.
+Mutation spot-checks (each failed the test, then reverted): planner picks first foe not best (pick); QUICK ignored, and QUICK on spam too (exhaustion); `again` for `twice` (first press casts); pad branch off; no-target refusal removed; quick mark left set.
+Suite: start 15732 checks, 0 failed (1502 tests); end 15759 checks, 0 failed (1506 tests). skill.py check ok; launch log only the known "resources still in use".
