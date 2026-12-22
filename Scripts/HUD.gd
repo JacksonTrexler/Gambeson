@@ -135,8 +135,8 @@ var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
 var clock_label: Label  # the clock, top middle
-var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a line per use (prep_uses)
-var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its subline for phase_box ("Study: ..."), "" to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
+var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
+var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
 var study_cursor: TextureRect  # a magnifying glass by the pointer over what a click would study (study_state()): grey when it can't
 
 signal intro_done
@@ -1131,10 +1131,18 @@ func _place_windows() -> void:
 func _place_bottom(x: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
-	var h := bottom_bar.get_combined_minimum_size().y
-	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
-	var room := view.x - 3.0 - from - pad.x
-	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+	var h := 0.0
+	var from := 3.0
+	var w := 0.0
+	for pass_ in 2:  # the rows (so the height) go by the width, which goes by where it starts, which goes by the height: settled in two passes
+		h = bottom_bar.get_combined_minimum_size().y
+		from = x if left_rect().end.y > view.y - h - 6.0 else 3.0
+		var room := view.x - 3.0 - from - pad.x
+		w = maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+		for sc: SlotColumns in [bar, trait_bar]:
+			sc.fit_width = w - pad.x
+			sc.update_minimum_size()
+	h = bottom_bar.get_combined_minimum_size().y
 	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
 	bottom_bar.offset_left = at
 	bottom_bar.offset_right = at + w
@@ -1631,31 +1639,30 @@ func study_state(c: Vector2i) -> StringName:
 	return &"open"
 
 
-# The line for a use a skill grants (Prep.granted()): "Surveys: 2 tiles", "none left" once spent; left out
-# for a leader with none of it. `Prep.USES`' words.
-func _use_line(id: StringName) -> String:
-	var left := battle.uses_left(command.leader, id)
+# The row for a use a skill grants (Prep.granted()): its symbol, what it is spent on and how many are left (0 greyed); left out for a
+# leader with none of it. `Prep.USES`' glyph and `of`.
+func _use_line(id: StringName) -> Array:
 	var use: Dictionary = Prep.USES[id]
 	if Prep.total(command.leader, id) <= 0:
-		return ""
-	return "%s: %s" % [use.label, "none left" if left <= 0 else "%d %s" % [left, Prep.plural(use.noun, left)]]
+		return []
+	return [{glyph = [use.glyph]}, {glyph = use.of, n = battle.uses_left(command.leader, id)}]
 
 
-# Preparation's study line for phase_box: what the leader can still study.
-func _study_line() -> String:
-	var allies := battle.studies_left(command.leader, true)
-	var others := battle.studies_left(command.leader, false)
-	var parts: Array[String] = []
-	if allies > 0:
-		parts.append("%d ally" % allies if allies == 1 else "%d allies" % allies)
-	if others > 0:
-		parts.append("%d foe or tile" % others if others == 1 else "%d foes or tiles" % others)
-	return "Study: " + (", ".join(parts) if not parts.is_empty() else "none left")
+# Preparation's study row for phase_box: the magnifier, then the allies and the foes or tiles the leader can still study (none: a grey 0).
+func _study_line() -> Array:
+	var row: Array = [{glyph = [Prep.USES[&"study"].glyph]}]
+	for id: StringName in [&"study_ally", &"study"]:
+		var n := battle.studies_left(command.leader, id == &"study_ally")
+		if n > 0:
+			row.append({glyph = Prep.USES[id].of, n = n})
+	if row.size() == 1:
+		row.append({glyph = [], n = 0})
+	return row
 
 
 # The phase box: preparing lists each use in prep_uses; other phases say nothing.
 func _refresh_phase_box() -> void:
-	var sub: Array[String] = []
+	var sub: Array = []
 	if battle.phase == Battle.Phase.PREP:
 		for use: Callable in prep_uses.values():
 			sub.append(use.call())

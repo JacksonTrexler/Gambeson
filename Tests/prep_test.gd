@@ -189,12 +189,12 @@ func test_hud() -> void:
 	v(1).wisdom = 12  # wis mod 1
 	h._mark()
 	h._refresh()
-	ok(h.phase_box.said() == ["Preparing", ["Study: 1 ally, 1 foe or tile"]], "the top box: the phase, and a study line (%s)" % [h.phase_box.said()])
+	ok(h.phase_box.said() == ["Preparing", [["study", "ally:1", "foe+tile:1"]]], "the top box: the phase, and a study row of symbols and counts (%s)" % [h.phase_box.said()])
 	ok(h.study_state(v(2).cell) == &"open" and h.study_state(v(3).cell) == &"open" and h.study_state(Vector2i(4, 4)) == &"open", "the cursor's open over an ally, a foe, a tile")
 	ok(h.study_state(v(1).cell) == &"" and h.study_state(HUD.NOWHERE) == &"", "none over the leader or nothing")
-	h.prep_uses[&"survey"] = func() -> String: return "Survey: 2"
+	h.prep_uses[&"survey"] = func() -> Array: return [{glyph = [&"survey"]}, {glyph = [&"tile"], n = 2}]
 	h._refresh()
-	ok(h.phase_box.said()[1] == ["Study: 1 ally, 1 foe or tile", "Survey: 2"], "a later use adds a line through prep_uses")
+	ok(h.phase_box.said()[1] == [["study", "ally:1", "foe+tile:1"], ["survey", "tile:2"]], "a later use adds a row through prep_uses")
 	h.prep_uses.erase(&"survey")
 	h.hover_cell(v(2).cell)
 	h._process(0.0)
@@ -202,13 +202,13 @@ func test_hud() -> void:
 	h.click(v(2).cell)
 	ok(b.studied[lancin].has(v(2)) and "studies" in h.log_box.get_parsed_text(), "a click studies")
 	h._refresh()
-	ok(h.phase_box.said()[1] == ["Study: 1 foe or tile"], "the line follows what's left")
+	ok(h.phase_box.said()[1] == [["study", "foe+tile:1"]], "the row follows what's left")
 	h.click(v(2).cell)
 	ok(h._note == "Already studied", "the same twice")
 	h.click(v(3).cell)
 	h.click(Vector2i(4, 4))
 	h._refresh()
-	ok(h._note == "No studies left" and h.phase_box.said()[1] == ["Study: none left"], "click with none left: a short note, only on a click (%s)" % h._note)
+	ok(h._note == "No studies left" and h.phase_box.said()[1] == [["study", ":0"]], "click with none left: a short note, only on a click (%s)" % h._note)
 	h._note = ""
 	h.hover_cell(Vector2i(4, 4))
 	h._process(0.0)
@@ -240,12 +240,12 @@ func test_hud_uses() -> void:
 	var h := await hud()
 	h._mark()
 	h._refresh()
-	ok(h.phase_box.said()[1] == ["Study: none left", "Surveys: 2 tiles", "Inquisitions: 1 unit"], "a line per use it has, none for Evaluates (%s)" % [h.phase_box.said()])
+	ok(h.phase_box.said()[1] == [["study", ":0"], ["survey", "tile:2"], ["inquire", "ally+foe:1"]], "a row per use it has, none for Evaluates (%s)" % [h.phase_box.said()])
 	ok(h.study_state(Vector2i(4, 4)) == &"open" and h.study_state(v(3).cell) == &"open", "the magnifier's open over what a use fits")
 	h.click(Vector2i(4, 4))
 	h.click(v(3).cell)
 	h._refresh()
-	ok(h.phase_box.said()[1] == ["Study: none left", "Surveys: 1 tile", "Inquisitions: none left"] and "surveys" in h.log_box.get_parsed_text() and "inquires about" in h.log_box.get_parsed_text(),
+	ok(h.phase_box.said()[1] == [["study", ":0"], ["survey", "tile:1"], ["inquire", "ally+foe:0"]] and "surveys" in h.log_box.get_parsed_text() and "inquires about" in h.log_box.get_parsed_text(),
 			"counted down, and the log says which (%s)" % [h.phase_box.said()])
 	ok(h.study_state(v(3).cell) == &"spent" and h.study_state(Vector2i(3, 3)) == &"open", "spent over a unit it can't use more on, open over another tile")
 	h._end_pressed()
