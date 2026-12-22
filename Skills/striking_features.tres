@@ -3,11 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
 [ext_resource type="Resource" path="res://Skills/strike.tres" id="3_strike"]
-
-[sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("2_effect")
-stat = "featured"
-per_rank = true
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/strike_rider.gd" id="b_strike_rider"]
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
@@ -15,9 +12,14 @@ stat = "attack_stat"
 checks = Array[StringName]([&"charisma"])
 skills = Array[ExtResource("1_skill")]([ExtResource("3_strike")])
 
+[sub_resource type="Resource" id="Behaviour_strike_rider"]
+script = ExtResource("b_strike_rider")
+featured = 1.0
+
 [resource]
 script = ExtResource("1_skill")
 passive = true
 name = "Striking Features"
 tags = Array[StringName]([&"specialist"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_strike_rider")])

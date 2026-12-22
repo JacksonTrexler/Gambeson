@@ -7824,8 +7824,8 @@ func _starkind(u: Unit, ending: bool) -> void:
 
 # A chain skill (Strike) on a foe: up to rank hits (one, with Brutal Strike's single), each rolling on
 # its own - d20 + its attack mod (and bracing) - a hit in a row, against Defense; a miss ends it. Each
-# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Effect stats)
-# shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
+# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Behaviour.StrikeRider:
+# Behaviours/strike_rider.gd, carried on the use as Volley.strike) shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
 # (the first hit + its weapon's rank + this), steady (the first this hits: no penalty, and a miss
 # doesn't end it), featured (the first this hits + cha mod, up to this), recording (the first this hits
 # try to curse the foe's leftmost skill: _record()), and its element (imbued, or Elemental Mastery:
@@ -7839,14 +7839,18 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 	var tier := skill.tier(r)
 	if not tier:
 		return 0
-	var hits := (1 if caster.stat(&"single") > 0.0 else r) + extra
+	var sr := Behaviour.StrikeRider.of(caster)  # its passives' shape of it (Brutal Strike, Strike Out...)
+	var v := use_of(caster)
+	if v:
+		v.strike = sr
+	var hits := (1 if sr.single else r) + extra
 	var m := caster.mods(skill)
-	var steady := roundi(caster.stat(&"steady"))
-	var featured := roundi(caster.stat(&"featured"))
-	var recording := roundi(caster.stat(&"recording"))
-	var decisive := caster.stat(&"decisive") > 0.0
-	var brutal := roundi(caster.stat(&"brutal"))
-	var elemental := caster.stat(&"elemental") > 0.0
+	var steady := roundi(sr.steady)
+	var featured := roundi(sr.featured)
+	var recording := roundi(sr.recording)
+	var decisive := sr.decisive
+	var brutal := roundi(sr.brutal)
+	var elemental := sr.elemental
 	var element := caster.element if caster.element else God.tag_of(caster.deity(), &"fire")
 	var imbued := caster.imbued > 0
 	var blow := tags.duplicate()
@@ -7926,7 +7930,7 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		blown(caster, t, gross)  # (Starblade)
 	if imbued and depth == 0:
 		caster.imbued -= 1
-	var again := roundi(caster.stat(&"restrike"))
+	var again := roundi(sr.restrike)
 	if landed >= 12 and again > 0 and depth < 3 and t.is_alive():  # Strike!: a strike, bowled
 		landed += _chain(caster, skill, t, r, tags, again - 1, depth + 1, acts, req)  # the same use: its hits pool with these (Heavy Strike)
 	if depth == 0 and landed >= PERFECT_HITS:  # three strikes in a row: a perfect game

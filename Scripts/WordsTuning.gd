@@ -58,8 +58,6 @@ extends Resource
 	&"per_tile": "hurting it as it walks", &"betrayal": "punishing the trusting", &"flamecharmed": "healing from allies' fire",
 	&"conspire": "conspiring", &"coordinate": "pooling sight", &"coordinates": "coordinating", &"mindless": "flying into mindless fury",
 	&"primed": "priming a skill", &"prime": "priming skills", &"acts_as": "turning one pool into another",
-	&"decisive": "upgrading Strike", &"brutal": "upgrading Strike", &"steady": "upgrading Strike", &"featured": "upgrading Strike",
-	&"recording": "upgrading Strike", &"restrike": "upgrading Strike", &"elemental": "upgrading Strike", &"single": "upgrading Strike",
 	&"death_sight": "reading nearby allies' deaths truly", &"foreboding": "foreboding death",
 }
 

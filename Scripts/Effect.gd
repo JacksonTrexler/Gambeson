@@ -71,14 +71,7 @@ extends Resource
 # the armor's rank x this, up to the skill's rank (the Bracing passives).
 # move_ap / skill_ap: that much more dex (moving) / wis (skill) AP each turn (Aethendine, Ignauldron,
 # Invigorating Bracing).
-# Strike (chain skills; Battle._chain()):
-# decisive: after a critical, its remaining hits always land; damage by the higher of dex and str mod.
-# single: one attack only (Brutal Strike). brutal: its first hit adds its weapon's rank + this.
-# steady: its first this hits take no penalty, and a miss among them doesn't end it (Strike Out).
-# featured: its first this hits add its cha mod, up to this (Striking Features).
-# recording: its first this hits try to curse the target's leftmost skill a rank down (Record Striker).
-# restrike: landing 12 hits in one use, it strikes again at once, this - 1 hits more (Strike!).
-# elemental: its Strikes carry its element, the first hit + its highest mental mod (Elemental Mastery).
+# (Strike's upgrades are a behaviour: Behaviours/strike_rider.gd, Behaviour.StrikeRider.)
 # humble: that much max HP cut (Humble; Unit.refit()).
 # shackled: the shackles bound on it (Item.binding) are locked while this lasts - a debuff, so cleansing
 # unlocks them (Behaviours/bind.gd, Battle.unshackle()).
@@ -300,7 +293,7 @@ extends Resource
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
 		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
 		"asphyxia", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
-		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
+		"hardy", "shackled", "affinity", "abandon", "self_known",
 		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
@@ -540,15 +533,6 @@ func value(rank := 1) -> String:
 		var on := " or ".join(checks.map(func(c): return "mental" if c == &"mental" else String(c).left(3)))
 		return "%s equipped %sarmor rank%s to %s%s checks, up to rank" % ["half the" if amount < 1.0 else "+", "%s " % " or ".join(tags) if not tags.is_empty() else "",
 				"" if amount < 1.0 else "s", (String(kind) + " ") if kind else "", on]
-	elif stat in ["decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental"]:
-		return {"decisive": "after a critical, the rest of Strike's hits land; damage by the higher of dex and str mod",
-				"single": "Strike is a single attack",
-				"brutal": "Strike's first hit adds its weapon's rank + %s" % Skill.num(x),
-				"steady": "Strike's first %s hits take no penalty, and a miss among them doesn't end it" % Skill.num(x),
-				"featured": "Strike's first %s hits add cha mod, up to %s" % [Skill.num(x), Skill.num(x)],
-				"recording": "Strike's first %s hits try to curse the target's leftmost skill a rank down (its wis against your highest mental mod)" % Skill.num(x),
-				"restrike": "landing 12 Strike hits in one use strikes again at once%s, up to three times; 36 in a row is a Perfect: %d HP healed" % [", with %s more" % Skill.num(x - 1.0) if x > 1.0 else "", Battle.PERFECT_HEAL],
-				"elemental": "Strike carries your element; its first hit adds your highest mental mod"}[stat]
 	elif stat == "crit_range":
 		return "attacks are {k:critical} on a natural %s and up; one there that would miss is a {k:glance} instead" % maxi(20 - roundi(x), 2)
 	elif stat == "glancing":

@@ -3,7 +3,8 @@ extends RefCounted
 
 # A cast that has landed, resolved to data before anything of it happens (docs/plans/review-cast-composition.md, Stage A;
 # docs/plans/w80-cast-a.md): an ordered list of steps, each a component (Afflict, Mend, Blow) or a legacy step (a StringName
-# Battle._apply() runs as the old code did: Judgement's binds, the use and the settling; the one-skill rules are Acts: Behaviour.moments(), passive_moments()).
+# Battle._apply() runs: its behaviours' landing and dealt(), the settling), or an Act (a behaviour's or a caster's passive's part at
+# a moment: Behaviour.moments(), passive_moments()).
 # Battle.plan_landing() builds it with no side effects (no rng draw, no state written); Battle._apply() runs it in order.
 # The forecast reads the same planners (Battle.blow_of(), mend_of()) the steps come from, so the two can't drift.
 # A step whose numbers an earlier step of the same cast can change (an effect or a behaviour lands before the damage; a hit's

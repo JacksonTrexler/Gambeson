@@ -33,6 +33,15 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    passive_moments [] -> test_asphyxia, test_irradiate, test_lovely_caster, the new starblade check fail; blown() off ->
    test_starblade's chain check fails.
    `plan_landing` 49 -> 46, `_apply_legacy` 41 -> 29.
+2. Strike chain (point 2): the 8 Strike Effect stats (single, steady, featured, recording, decisive, brutal, elemental, restrike)
+   -> one passive `Behaviours/strike_rider.gd` (exports per stat, a rank's amount or a switch) on 9 skills (Brutal Strike, Brutal
+   Mastery, Strike Out, Striking Features, Record Striker, Decisive Mastery, Decisive Strike, Elemental Mastery, Strike!).
+   New component `Behaviour.StrikeRider` (sums the caster's passives' `riding(holder, rank, sr)`; `StrikeRider.of(u)`), carried
+   on the use as `Volley.strike` (set as each chain begins); `_chain` reads it instead of 8 `caster.stat()` calls; AI's single
+   check reads it too. Effect stats 166 -> 158; WordsTuning's 8 "upgrading Strike" phrases go (the behaviour's gist says it).
+   Digests unchanged, mean 29.2 ms. Snapshot: Striking Features' gist order only. Tests: general_test strike tests (strike_out,
+   brutal, features, record, strike_bang, perfect, elemental; test_elemental re-pointed from stat(&"elemental") to the rider).
+   Mutation: riding() off -> those 7 fail. Skill.gd `chain` stays (see Next).
 
 ## Calls
 - [T1] Passives get their own pair (passive_moments/passive_act, the holder-rank convention of passive hooks) rather than a rank
@@ -47,3 +56,9 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   Its describe drops the enchant factor from the number (the item isn't known there): says "x (1 + its weapon's enchantment)".
 - [T0] `passive_moments`, `passive_act`, `aided`, `blown`, `cursed`, moments `mended`/`blown`/`followed`/`closing`, `held`,
   behaviours `irradiate`, `breathless`, `lovely`, `refill`: code names, no ??.
+- [T1] One parameterised strike_rider behaviour, not 8: each Strike upgrade is a number or a switch on the same component
+  (finding 6's direction); a later item or status can ride Strike by implementing riding().
+- [T1] The rider is built afresh at each `_chain` call (as the stats were read), not cached for the use: a passive lost mid-use
+  still drops out at the restrike, as before.
+- [T2][taste] Striking Features' gist reads "Somewhat increases attack stat and upgrades Strike." (behaviour phrases last).
+- [T0] `StrikeRider`, `riding`, `Volley.strike`, `strike_rider`: code names, no ??.
