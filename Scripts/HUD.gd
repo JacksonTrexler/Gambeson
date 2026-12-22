@@ -135,6 +135,7 @@ var _intro: Tween  # the initiative roll on screen
 var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
+var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
 var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
 var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
@@ -168,6 +169,7 @@ var pads: PadControls  # the board from a pad or the keys: a tile cursor on the 
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
+var _paid: Array[Item] = []  # the spoils the end screen paid into the stash (taken back if the blow is undone: _close_over())
 var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
@@ -299,6 +301,7 @@ func _ready() -> void:
 	battle.attack_rolled.connect(_on_attack_rolled)
 	battle.contested.connect(_on_contested)
 	battle.used.connect(_on_used)
+	battle.cast_applied.connect(_on_cast_applied)
 	battle.sprung.connect(_on_sprung)
 	battle.fell_through.connect(func(u: Unit): _log("%s falls through the void" % _tag(u)))
 	battle.marked.connect(_on_marked)
@@ -310,14 +313,14 @@ func _ready() -> void:
 	battle.dbno_changed.connect(_on_dbno)
 	battle.held_fire.connect(func(u: Unit, ally: Unit):
 		_log("%s holds its fire: that's %s" % [_tag(u), _tag(ally)])
-		overlay.float_text(u, "Holds fire", FRIEND)
+		_float_text(u, "Holds fire", FRIEND)
 		_mark())
 	battle.borrowed.connect(func(u: Unit, how: StringName):
 		_log({&"begin": "%s is on borrowed time: its death put off %d round%s" % [_tag(u), u.deferred, Prep.s(u.deferred)],
 				&"replay": "%s relives what harmed it" % _tag(u), &"survived": "%s's borrowed time runs out, and it lives" % _tag(u),
 				&"executed": "%s's borrowed time runs out" % _tag(u)}.get(how, ""))
 		if how == &"begin":
-			overlay.float_text(u, "Borrowed Time", FRIEND)
+			_float_text(u, "Borrowed Time", FRIEND)
 		_mark())
 	battle.revived.connect(_on_revived)
 	battle.reacted.connect(func(u: Unit, s: Skill, r: Behaviour.Reaction):
@@ -491,7 +494,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	%Scrim.visible = _windowed()
-	_tick_clock(delta)
+	_tick_clock(turn_timer.tick(Time.get_ticks_usec()))  # real time since the last frame, not delta: a frame's own lag is no one's seconds (TurnClock)
+	play_shows()
 	tick_confirm(delta)
 	tick_press(delta)
 	_hurry()
@@ -532,6 +536,8 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
+		turn_timer.stamp(Time.get_ticks_usec())  # its own time, for the clock (TurnClock): whatever the frame that handles it costs
 	pads.note(e)
 	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
@@ -1833,6 +1839,7 @@ func _tick_clock(delta: float) -> void:
 func _stamp(e: Dictionary) -> void:
 	if not clock_on:
 		return
+	clock = maxf(clock - turn_timer.order(), 0.0)  # up to the input that gave it; its resolution and the frame drawing it aren't the player's (TurnClock)
 	e.took = maxf(_clock_at - clock, 0.0)
 	_clock_at = clock
 
@@ -1840,6 +1847,8 @@ func _stamp(e: Dictionary) -> void:
 # A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
 # unit's bars, are drawn again.
 func _on_undone(_e: Dictionary) -> void:
+	if over.visible and battle.phase != Battle.Phase.OVER:
+		_close_over()  # the blow that ended the battle was taken back: play goes on
 	picked.clear()
 	aim = false
 	prep_aim = false
@@ -1927,7 +1936,7 @@ func _on_interrupt(u: Unit) -> void:
 	if _my_interrupt():
 		select(u)
 		if overlay:
-			overlay.float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
+			_float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
 
 
 # Units on the player's side: everything about them is known.
@@ -2595,7 +2604,7 @@ func _refuse(u: Unit, why: String) -> void:
 			break
 	refused.emit(u, word)
 	if overlay:
-		overlay.float_text(u, word, FOE)
+		_float_text(u, word, FOE)
 	var tw := u.create_tween()
 	var at := u.position
 	for dx in [2.0, -2.0, 1.5, -1.0, 0.0]:
@@ -2759,7 +2768,7 @@ const WARY_YELLOW := Color("#ffd23a")
 
 func _on_wary(u: Unit, alerted: Array[Unit]) -> void:
 	if unit_seen(u.cell) == u:
-		overlay.float_text(u, "_\\|/_", WARY_LIGHT)
+		_float_text(u, "_\\|/_", WARY_LIGHT)
 		for o in alerted:
 			if unit_seen(o.cell) == o:
 				overlay.flash(o, WARY_LIGHT)
@@ -3158,6 +3167,7 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 		clock = turn_seconds() + (band if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
 		_clock_at = clock
 		clock_on = true
+		turn_timer.restart()
 	elif auto or now == command.faction():  # the player's down: its side fights on (autopilot())
 		if now == command.faction() and autopilot() and not command.autoed(command.leader):
 			_log("[color=#6b7180]%s: your side fights on without you[/color]" % ("Your mind is Disturbed" if battle.player.is_alive() else "You're down"))
@@ -3202,6 +3212,18 @@ func _offer_menu() -> void:
 		%MenuButton.grab_focus()
 
 
+# The end screen closes (a battle-ending blow undone): the spoils it paid out go back, the battle HUD returns.
+func _close_over() -> void:
+	over.hide()
+	for it in _paid:
+		Game.stash.erase(it)
+	if not _paid.is_empty():
+		Save.save()
+	_paid.clear()
+	_show_spoils([] as Array[Item])
+	_mark()
+
+
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	if now != Battle.Phase.OVER:
 		return
@@ -3217,6 +3239,7 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	var won: Array[Item] = battle.winnings(command.faction()) if ours else ([] as Array[Item])
 	if not won.is_empty():
 		Game.stash.append_array(won)
+		_paid = won.duplicate()
 	_show_spoils(won)  # (the icons name them: one signal, not a text list besides)
 	Save.save()  # the spoils, and the level and XP the battle gave the starter
 	_log("[color=#e8c547]%s[/color]" % %OverText.text)
@@ -3315,21 +3338,21 @@ func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	if not roll.is_empty():
 		text += _roll_text(roll, at)
 		if roll.get("friction", 0) > 0 and unit_seen(caster.cell) == caster:
-			overlay.float_text(caster, "Friction -%d" % roll.friction, MUTED)
+			_float_text(caster, "Friction -%d" % roll.friction, MUTED)
 		if not roll.hit:
 			if unit_seen(at.cell) == at:
-				overlay.float_text(at, "Miss", MUTED)
+				_float_text(at, "Miss", MUTED)
 			_log(text)
 			return
 		if roll.crit and unit_seen(at.cell) == at:
-			overlay.float_text(at, "Critical!", GOLD)
+			_float_text(at, "Critical!", GOLD)
 		elif roll.get("glance", false) and unit_seen(at.cell) == at:
-			overlay.float_text(at, "Glance", MUTED)
+			_float_text(at, "Glance", MUTED)
 	if at is Unit and dealt > 0:
 		if _hp_shows(at):
 			text += " " + amount_text("-", dealt, "#ff6b5e", _taken_rounded(at, dealt))
 		elif known(caster):
-			overlay.float_text(at, "Hit!", FOE)
+			_float_text(at, "Hit!", FOE)
 	_log(text)
 	for l in looks:
 		_log("%s investigates%s%s%s" % [_tag(l[0]), _arrow(l[1] >= l[2]), _tag(at) if at is Unit else _tag(caster),
@@ -3441,24 +3464,24 @@ func _defense_shows(u: Unit) -> bool:
 func _on_energy(was: int, now: int, u: Unit) -> void:
 	_mark()
 	if now > was and battle.phase == Battle.Phase.TURNS and (known(u) or view(u).energy != null):
-		overlay.float_text(u, "+%d EN" % (now - was), Unit.ENERGY_COLOR)
+		_float_text(u, "+%d EN" % (now - was), Unit.ENERGY_COLOR)
 
 
 func _on_sprung(_c: Vector2i, by: Unit) -> void:
 	if unit_seen(by.cell) == by:
-		overlay.float_text(by, "Trap!", GOLD)
+		_float_text(by, "Trap!", GOLD)
 	_log("Trap --> %s" % _tag(by))
 
 
 func _on_marked(_c: Vector2i, u: Unit, m: Battle.Mark) -> void:
 	if unit_seen(u.cell) == u:
-		overlay.float_text(u, m.name, m.tint)
+		_float_text(u, m.name, m.tint)
 	_log("%s --> %s" % [m.name, _tag(u)])
 
 
 func _on_toll(u: Unit, hp: int) -> void:
 	if unit_seen(u.cell) == u and hp > 0:
-		overlay.float_text(u, "-%d (walking)" % hp, FOE)
+		_float_text(u, "-%d (walking)" % hp, FOE)
 
 
 # The blow a unit is taking (Unit.taking_hit), for its damage number's colour: kept until the frame ends.
@@ -3546,10 +3569,10 @@ func _on_hp(was: int, now: int, u: Unit) -> void:
 		return
 	if now < was:
 		var blow: Variant = _blows.get(u)  # rounded as the blow it came from was, if it all came from one (Unit.hit())
-		overlay.float_text(u, "-%d" % _judged(u, was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
+		_float_text(u, "-%d" % _judged(u, was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
 	elif now > was:
 		# (rounded as the heal was, if it was the whole of the change)
-		overlay.float_text(u, "+%d" % _judged(u, now - was), FRIEND, _healed_rounded(u, now - was))
+		_float_text(u, "+%d" % _judged(u, now - was), FRIEND, _healed_rounded(u, now - was))
 
 
 # Signs for what isn't the stat itself (null skill: Luck, Regen): their colours. Anything else takes the tag colour of its name.
@@ -3611,10 +3634,10 @@ func _on_dbno(u: Unit, how: StringName) -> void:
 		&"down":
 			var n := u.dbno.left
 			_falls.append("%s is Downed%s: %d round%s to get it above 0 HP" % [_tag(u), ", and fights on" if u.dbno.rule.acts else "", n, Prep.s(n)])
-			overlay.float_text(u, "Downed", FOE)
+			_float_text(u, "Downed", FOE)
 		&"saved":
 			_falls.append("%s is saved: no longer Downed" % _tag(u))
-			overlay.float_text(u, "Saved", FRIEND)
+			_float_text(u, "Saved", FRIEND)
 		_:
 			_falls.append("%s, Downed, dies of it: %s" % [_tag(u), DBNO_DEATHS.get(how, String(how))])
 	_flush_falls.call_deferred()
@@ -5748,7 +5771,51 @@ func _log(text: String) -> void:
 	if not _beat.is_empty():
 		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
 		return
-	log_box.append_text(text + "\n")
+	_show(log_box.append_text.bind(text + "\n"))
+
+
+# Presentation (w80-cast-c; review-cast-composition.md Stage C): what the HUD draws of the battle as it happens - the floating numbers and
+# words (_float_text()), the log's lines (_log()) - plays from a queue, PLAY_MS of a frame at a time (play_shows()), so resolving never
+# waits on drawing, a burst of it is spread over frames, and it catches up. What a cast shows is held until the whole cast has applied
+# (Battle.cast_applied), then plays in the order it happened. Unwatched (pace 0: tests, sims): at once.
+const PLAY_MS := 2.0  # presentation's share of a frame while it catches up (at least one piece a frame)
+var _shows: Array[Callable] = []  # waiting to play, oldest first
+var _held_shows: Array[Callable] = []  # a cast's, until it has applied
+
+
+func _show(piece: Callable) -> void:
+	if pace <= 0.0:
+		piece.call()
+	elif battle.casting():
+		_held_shows.append(piece)
+	else:
+		_shows.append(piece)
+
+
+# The outermost cast is over (Battle.cast_applied): what it showed plays.
+func _on_cast_applied(_caster: Unit, _skill: Skill, _done: bool) -> void:
+	_shows.append_array(_held_shows)
+	_held_shows.clear()
+
+
+# Plays what waits, oldest first, for up to budget_ms (at least one piece): the number played.
+func play_shows(budget_ms := PLAY_MS) -> int:
+	var from := Time.get_ticks_usec()
+	var n := 0
+	while not _shows.is_empty() and (n == 0 or Time.get_ticks_usec() - from < budget_ms * 1000.0):
+		_shows.pop_front().call()
+		n += 1
+	return n
+
+
+# A floating number or word over u (Overlay.float_text()), as presentation (_show()).
+func _float_text(u: Unit, text: String, col: Color, rounded := 0) -> void:
+	_show(_float_now.bind(u, text, col, rounded))
+
+
+func _float_now(u: Variant, text: String, col: Color, rounded: int) -> void:
+	if is_instance_valid(u) and is_instance_valid(overlay):  # it may have gone while it waited (a summon dismissed)
+		overlay.float_text(u, text, col, rounded)
 
 
 # The log icon (and its key): the whole log, a window like Help's; the floating numbers on the units carry the moment, so nothing of it

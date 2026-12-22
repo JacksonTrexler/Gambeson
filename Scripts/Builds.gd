@@ -19,17 +19,51 @@ static func _held() -> Array:
 
 
 static func unlocked() -> bool:
-	return bool(Game.library.get("open", false))
+	return level() >= 1
+
+
+# The Library's level: 0 sealed, 1 open (the desk), then one more for each upgrade bought (LibraryTuning.upgrades). Kept in Game.library
+# (`open` is level 1 for a save from before levels).
+static func level() -> int:
+	return int(Game.library.get("level", 1 if Game.library.get("open", false) else 0))
+
+
+# Whether the sim desk is open: the Library at LibraryTuning.sim_level.
+static func sims() -> bool:
+	return level() >= LibraryTuning.current().sim_level
+
+
+# What the next level costs in Libranium, or -1 where the Library stands at its top (or is sealed: the gate's cost is `cost`).
+static func upgrade_cost() -> int:
+	var ups := LibraryTuning.current().upgrades
+	var at := level() - 1
+	return ups[at] if level() >= 1 and at < ups.size() else -1
+
+
+# Spends n Libranium out of the stash; false (nothing spent) if it falls short.
+static func _spend(n: int) -> bool:
+	if libranium() < n:
+		return false
+	for it in _held().slice(0, n):
+		Game.stash.erase(it)
+	return true
 
 
 # Spends the unlock cost out of the stash and opens the Library, for good. False if it's open already or the stash falls short.
 static func unlock() -> bool:
-	var cost := LibraryTuning.current().cost
-	if unlocked() or libranium() < cost:
+	if unlocked() or not _spend(LibraryTuning.current().cost):
 		return false
-	for it in _held().slice(0, cost):
-		Game.stash.erase(it)
 	Game.library.open = true
+	Game.library.level = 1
+	return true
+
+
+# Spends upgrade_cost() on the next level. False at the top, sealed, or short of Libranium.
+static func upgrade() -> bool:
+	var cost := upgrade_cost()
+	if cost < 0 or not _spend(cost):
+		return false
+	Game.library.level = level() + 1
 	return true
 
 

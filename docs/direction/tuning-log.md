@@ -36,3 +36,17 @@
 
 ### `Effects/strained.tres` - w79-mindpalace
 - [T0] Strained: `check` -3 per rank, 1 turn (a copy of `CheckTuning.rung_dc` 3: set both); undo key Backspace.
+
+## Wave 80 (2026-12-22)
+
+### `Skills/intricacy.tres`, `long_night.tres`, `complicate.tres`, Glossary - w79-luun
+- [T0] Intricacy per_condition 1, counts_self true; Long Night rounds_per_step 2, per_step 1, least 1; Complicate fret 1, luck -1/rank, turns 2 + 1/rank, range 3 + 1/rank, "low ap"; Complexity colour #8f7fd6.
+
+### `Exhaustion` - w80-quickcast
+- [T0] `Exhaustion.QUICK` 0.5 of the universal pressure for a quick cast; spam in full.
+
+### `Tuning/library.tres` (`LibraryTuning`) - w80-library-2
+- [T0] upgrades [2] (Libranium per level past 1), sim_level 2, sim_seeds 6, sim_seeds_max 20, sim_side_max 6, sim_rounds 30, sim_field 24x14, sim_gap 8, sim_ms 25000.
+
+### `Tests/sims/skill_use.gd`, `nightly.sh` - w80-sim-maps
+- [T0] Scenario knobs: rounds (choke 20, water 30, long 40), bias 0.5 (long 0.7, stars 0.9), 6 draws on stars, map sizes and walls as in the plan; nightly: open n=6 (`ANALYTICS_N`) plus two of five maps, n=3 each (`ANALYTICS_SC_N`).

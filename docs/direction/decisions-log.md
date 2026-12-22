@@ -100,3 +100,51 @@
 - [T1] The clock refund = the clock run down since the previous logged step, capped at `turn_seconds()`.
 - [T1] The rung is a flat `check` penalty on wisdom checks (`CheckTuning.rung_dc`); the refund and strain apply once per undo, after the restore; replays run them through `mind.rewind(force)`.
 - [T1] The AI does not use it (F289 (5)); `mind.spent` is the counter. On the Wizard's `options`, not an Arcane-root branch.
+
+## Wave 80 (2026-12-22)
+
+### Luun (w79-luun, plan `docs/plans/w79-luun.md`)
+- [T1] Ramut's Wrath isn't in the code, so nothing was lifted; `Unit.complexity()` is where it reads from when built.
+- [T1] "A lot going on" = distinct conditions in `timed` (statuses others or skills put on it), not passives, toggles, gear or Reserves.
+- [T1] Intricacy counts holder and target, capped at rank; damage only.
+- [T1] Moon theme is flavour only: Long Night's steps grow by round; no phase cycle, no night tiles.
+- [T1] Skills sit on Luun's own tree, not a new tab.
+- [T1] The HUD forecast doesn't show Intricacy's target-dependent bonus (`striking` isn't in `damage_range()`); the AI sees it via forecasting, reading true statuses (minor omniscience, as Heavy Strike).
+- [T1] "Complexity" comes from the user's words ("complexities"): no ??.
+
+### Undo and replays (w80-undo-follow, plan `docs/plans/w80-undo-follow.md`)
+- [T1] Pad: all fourteen buttons are taken, so Undo takes the order layer (trigger + Select); Select alone stays the log.
+- [T1] Command bookkeeping is logged (`cmd` entries), not snapshotted: Command lives in the HUD; the replay re-runs the same calls on its own Command.
+- [T1] AI memories are not logged: a replay re-runs concrete actions, not AI decisions.
+- [T1] Undoing a battle-ending blow is allowed (phase and victor come back); the victory screen is the HUD's.
+- [T1] Undoing a summon needs no fix: new units are freed, tiles, tether and raised_by come back.
+- [T1] `cmd` entries are neutral for undo: no seal, no snapshot; Command's `ordered` / `locked` are not restored.
+
+### Skill-use sim maps (w80-sim-maps, plan `docs/plans/w80-sim-maps.md`)
+- [T1] The six Star skills were "no Power" in the open sim; the lever is the Powerful passive (Energy is Power), not Starpower (a Mana view; `power_pool()` stays null).
+- [T1] Walls are cells off the map; the star gap is painted astral_void, so `_span` looks for the `void` terrain tag.
+
+### Cast plan, Stage A (w80-cast-a, plan `docs/plans/w80-cast-a.md`)
+- [T1] Steps whose inputs an earlier step can change (Mend, each hit) are planned up front and again as they apply: exact old order kept.
+- [T1] Determinism: all 149 sweep actives cast before and after give the same targets, HP, effects, Energy and rng state.
+- [T1] The combat digest moves 2542604935 to 1964445086 by Rake's betrayal in the forecast alone; resolution unchanged. Host-stamped.
+- [T1] Host-ordered: `blow_of()` scales dice by `dice_per_rank` / `dice_scale` so resolution and forecast match Gist; digests combat 1964445086 and busy_fight 2780140116 unchanged.
+- [T1] Intricacy and Long Night run inside apply unchanged; their forecasts fold onto the Blow in Stage B.
+
+### WalkHall (w80-walk-hall, plan `docs/plans/w80-walk-hall.md`)
+- [T1] Library's close save moves to the `_closed()` hook (the Tower's does nothing); behaviour the same. Host-stamped consolidation (802 to 704 lines).
+- [T1] No new test: tower_test and library_test drive step, walk_to and move through the base; one mutation survived (the menu guard in `step`).
+
+### Quick cast (w80-quickcast, plan `docs/plans/w80-quickcast.md`)
+- [T1] One combined penalty split into `spam()` and `universal()`; `of()` unchanged for a non-quick cast.
+- [T1] A self skill's second press takes the quick rate too: same gesture, same rule.
+- [T1] The target is the Suggestion planner (what the glow shows), not `AI._pick()`; area via an `AI._blast` probe. Skills the planner has no choice for refuse "No target for X", nothing spent.
+- [T1] No walking: the pick must be in reach from where the unit stands.
+- [T1] A second press on an aimed area skill casts (it used to step back out).
+
+### Library phase 2 (w80-library-2, plan `docs/plans/w80-library-2.md`)
+- [T1] The ladder is `upgrades[]` (index = level - 1), one level now; sims open at level 2; `open` stays level 1 so v2 saves load.
+- [T1] Nothing counted foes: a minimal record on `met` / `killed`; "beaten" = killed. Counts live in `Game.library`, not Knowledge's per-place tables.
+- [T1] Sim foes all fight as Nemes; build units use the class's starting outfit; level is the build's own.
+- [T1] The sim runs in-process, a frame per side-turn, not a thread (nodes aren't thread-safe).
+- [T1] The Bestiary lists by most beaten; no filter or silhouettes (thin).

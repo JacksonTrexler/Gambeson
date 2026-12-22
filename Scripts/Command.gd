@@ -47,6 +47,7 @@ var locked: Dictionary[Unit, bool] = {}  # barred from more commands this factio
 func _init(b: Battle, l: Unit) -> void:
 	battle = b
 	leader = l
+	b.commands.append(self)
 	for u in b.members(l.faction) if l.faction else []:
 		if u.follows == l and u != l:
 			party.append(u)  # in its party from the start (the Party a battle fields: Battle._field_party())
