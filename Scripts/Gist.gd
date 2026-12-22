@@ -208,7 +208,7 @@ const FIELDS := {
 	&"disables": "disabling skills", &"grapples": "holding it", &"levels_down": "draining its levels",
 	&"kills": "threatening to kill it outright", &"engulfs": "engulfing it",
 	&"rifts": "to a demon domain", &"channel": "detonating at will",
-	&"recast_on_crit": "striking again on a perfect roll", &"god_tag": "calling on its god", &"investigated": "drawing investigation",
+	&"god_tag": "calling on its god", &"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
 }
 

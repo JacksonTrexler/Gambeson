@@ -37,8 +37,6 @@ extends Resource
 @export var roll_per_rank := 0  # ...plus this x rank (Gasp: rank)
 @export var roll_bonus := 0  # ...plus this (Jugular: -1, with roll_per_rank 1: rank - 1)
 @export var disadvantage := false  # that roll is the worse of two d20s (Jugular)
-@export var sure_crit := false  # a hit is a critical (Jugular)
-@export var recast_on_crit := false  # a natural 20 on its roll recasts it at once on the same foe, free (Jugular; Battle.cast())
 @export var decays := 0.0  # its effects' strength falls this share a tile past the first between caster and target, set as they're put on; none paid wholly with mana (Rejuvinate: 0.05)
 @export var engulfs := false  # used on a foe: a contest in its stat; won, the caster moves into the foe's tile, sharing it (Coalescing; Battle.engulf())
 @export var mist_only := false  # only while its caster is a mist (Vaporize), and the only kind of skill a mist can use (Coalescing)
@@ -794,10 +792,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			var extra := roll_per_rank * ri + roll_bonus
 			lines.append("%s%s (%s%s)" % [foe, Glossary.term(&"attack") + (" with " + Glossary.term(&"advantage") if advantage else "") + (" with " + Glossary.term(&"disadvantage") if disadvantage else ""),
 					me, (" + {r:%d}" % extra if extra > 0 else (" - {r:%d}" % -extra if extra < 0 else "")) if roll_per_rank or roll_bonus else ""])
-			if sure_crit:
-				lines.append("A hit is a %s" % Glossary.term(&"critical"))
-			if recast_on_crit:
-				lines.append("A natural 20 casts it again at once on the same foe, free")
 		if decays > 0.0:
 			lines.append("Its strength falls %s%% a tile past the first between caster and target, set as it's cast; none paid wholly with mana" % num(decays * 100.0))
 		if check and check.save:

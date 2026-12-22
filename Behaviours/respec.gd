@@ -4,6 +4,10 @@ extends Behaviour
 # already knew itself before this (self_known, read before its own effects land) - Meditate. Was Skill.respecs (docs/plans/w82-cast-b.md).
 
 
+func foresees() -> bool:
+	return false
+
+
 # (What it knew of itself is taken at the plan's first ask, before its effects: plan_landing() asks at &"opens" first.)
 func moments(p: CastPlan) -> Array[StringName]:
 	p.bag.get_or_add(&"known", roundi(p.caster.stat(&"self_known")))

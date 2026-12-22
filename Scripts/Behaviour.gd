@@ -86,6 +86,22 @@ func act(_p: CastPlan, _moment: StringName) -> void:
 	pass
 
 
+# Whether its foresee() may tell something (a forced move, a worth): the AI's forecasts and line-ups (Battle._foresee(),
+# AI._line_up()) skip a skill none of whose behaviours do. One that only acts at plan moments with no foresee() says false.
+func foresees() -> bool:
+	return true
+
+
+# Whether every hit its skill's attack lands is a critical (a glance stays one): Jugular (Battle._cast(), the AI's damage).
+func crits() -> bool:
+	return false
+
+
+# Its say on the AI's reckoning of a use of its own skill (AI._forecast()), at rank impact ri: Jugular's recasts (loops, grace).
+func forecast(_f: Forecast, _ri: int) -> void:
+	pass
+
+
 # Whether all it does is put its skill's own effects on more units (Coordinate's link): the skill is still its effects, as the AI
 # weighs a buff (AI._self_buff()).
 func spreads() -> bool:
@@ -650,7 +666,7 @@ class Forecast:
 	var per := 0.0  # the damage of each that lands, average
 	var worth := -1.0
 	var flat := false  # odds() as the first roll's all through: no friction
-	var loops := 0  # follow-ups a critical may set off, at most: each the use again, free, in a chain that loops (Chaser's chases: rank; a skill's recast_on_crit: Battle.RECAST_LIMIT)
+	var loops := 0  # follow-ups a critical may set off, at most: each the use again, free, in a chain that loops (Chaser's chases: rank; Jugular's recasts, Behaviours/critical.gd: Battle.RECAST_LIMIT)
 	var grace := 0  # rolls of such a chain that run free before its friction begins (Battle.loops())
 	var rolled := -1  # a follow-up the AI is weighing, not begun: the rolls its chain has made since the critical set it off (-1: the use itself)
 

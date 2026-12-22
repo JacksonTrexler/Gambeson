@@ -34,16 +34,23 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
 4. Judgement: `binds` (an Item) -> `Behaviours/bind.gd` (`item` export; act at `opens`, foe only; Battle._bind() moved in;
    impact() impactful as SkillTerms derived it). Test: shackle_test (mutation: the item never goes on -> 5 fail). Digests unchanged;
    mean unit turn 30.2 ms. Snapshot identical.
+5. Jugular: `sure_crit` and `recast_on_crit` -> `Behaviours/critical.gd` (`sure`, `recast` exports). New hooks: `crits()` (the
+   attack roll in `_cast`, AI's damage x2), `forecast(f, ri)` (AI._forecast loops/grace); recast act at `settled` calls
+   `Battle.again()` (the recast guard, was inline). Tests: fighter_test (mutations: no recast -> test_jugular_recasts; crits() false
+   -> test_jugular_crits, chaser_test.test_forecast_counts_crit_loops); chaser_test re-pointed from the fields to the behaviour's
+   exports. busy_fight moved first (3073741623): bisected to AI._line_up's `behaviours.is_empty()` proxy (a skill with any behaviour
+   gets lined up for, which walks it to a better tile). Fixed by `Behaviour.foresees()` (false for a behaviour with no foresee():
+   critical, bind, link, respec) at _line_up, AI's foe-skill read and Battle._foresee; digest back to 3158950425; mean 30.0 ms.
 
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the
   order (rng and listener order unchanged).
 - [T2][taste] A folded field's tooltip lines now come where the skill's behaviours speak (after its effects), not at the field's
   old place: same lines, other order. Gist phrases likewise come last (no folded skill so far has other phrases after it).
-- [T0] `moments`, `act`, `reaches_others`, `spreads`, `CastPlan.Act`: code names, no ` ??`.
+- [T0] `moments`, `act`, `reaches_others`, `spreads`, `crits`, `forecast`, `foresees`, `again`, `CastPlan.Act`: code names, no ` ??`.
 - [T1] `behaviours.is_empty()` is an AI proxy for "does something besides its effects" (AI._self_buff, _line_up, Battle._foresee,
-  attack_odds...). A fold adds a behaviour, so each proxy is checked per fold: _self_buff needed `spreads()`; the forecast ones only
-  call default hooks (foresee {}, refunds 0) and leave results unchanged (digests).
+  attack_odds...). A fold adds a behaviour, so each proxy is checked per fold: _self_buff needed `spreads()`, _line_up / the foe
+  skill read / Battle._foresee `foresees()`; the rest only call default hooks (refunds 0, guard 0) and leave results unchanged.
 - [T1] Reading, not changed: _support() casting Coordinate as a defensive self-buff when a foe could strike looks like a proxy misfire
   (its effect pools sight, it guards nothing); `spreads()` keeps it as it was so the digest holds. Host's call to drop it.
 - [T1] link.gd's describe now says the rank its effects go on at (`{r:}`): the sweep holds a behaviour declaring rank_impact to say

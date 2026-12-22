@@ -1149,7 +1149,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			p = _chance(u, s, r, b, t)
 		if rolls and p > 0.0:
 			var glance := odds[2] / p  # (the share of its hits that are glances)
-			dmg *= (2.0 if s.sure_crit else 1.0) * (1.0 - glance) + 0.5 * glance  # a glance lands half; a use whose hits all crit (Jugular) lands the rest double, as_rolled() does
+			dmg *= (2.0 if s.behaviours.any(func(x: Behaviour): return x.crits()) else 1.0) * (1.0 - glance) + 0.5 * glance  # a glance lands half; a use whose hits all crit (Jugular) lands the rest double, as_rolled() does
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
 		var more := b.foresee(u, s, t)
@@ -1393,9 +1393,8 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 	f.rolls = 1 if not s.chain else (1 if u.stat(&"single") > 0.0 else u.mods(s).irank(u.rank(s), &"rank_impact"))
 	f.per = float(d.get("avg", 0.0)) / f.rolls
 	f.rolled = rolled
-	if s.recast_on_crit:  # (a flag of the skill's, read as Battle.cast() reads it)
-		f.loops = Battle.RECAST_LIMIT
-		f.grace = u.mods(s).irank(u.rank(s), &"rank_impact")
+	for bh in s.behaviours:  # its own say (Behaviours/critical.gd: Jugular's recasts)
+		bh.forecast(f, u.mods(s).irank(u.rank(s), &"rank_impact"))
 	for h in u.hooks():
 		h[0].forecasting(b, u, h[1], f)
 	return f
@@ -2391,7 +2390,7 @@ static func _driven(b: Battle, u: Unit, s: Skill, t: Unit) -> float:
 # ground it dreads) and still pay its blow from. True if it walked.
 static func _line_up(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> bool:
 	Unit.begin_read()  # planning only until it walks (Battle.standing() puts it back): each unit's effects are found once (Unit._effects())
-	var skills := u.foe_actives(true).filter(func(s: Skill): return not s.behaviours.is_empty() or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat))))
+	var skills := u.foe_actives(true).filter(func(s: Skill): return s.behaviours.any(func(x: Behaviour): return x.foresees()) or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat))))
 	if skills.is_empty() or u.move_left() < 1.0:  # (asked before the foes: those are a read apiece)
 		Unit.end_read()
 		return false
@@ -3070,7 +3069,7 @@ static func _shoved(b: Battle, u: Unit, c: Vector2i, reads: Dictionary[Unit, Rea
 			continue
 		var away := Vector2(o.cell - c)
 		for s: Skill in r.skills:
-			if not s.hostile or s.on_tile() or not (not s.behaviours.is_empty() or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat)))):
+			if not s.hostile or s.on_tile() or not (s.behaviours.any(func(x: Behaviour): return x.foresees()) or s.effects.any(func(e: Effect): return Battle.DRIVES.has(StringName(e.stat)))):
 				continue
 			var at := o.cell if away.length() < 1.5 and (away.x == 0.0 or away.y == 0.0) else c + (Vector2i(signi(roundi(away.x)), 0) if absf(away.x) >= absf(away.y) else Vector2i(0, signi(roundi(away.y))))  # square beside it, from the way it comes
 			if at != o.cell and (not b.on_map(at) or b.unit_at(at) or Vector2(at).distance_to(Vector2(o.cell)) > ceili(o.walk_range()) + 0.0001):

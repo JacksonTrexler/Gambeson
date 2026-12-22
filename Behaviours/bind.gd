@@ -7,6 +7,10 @@ extends Behaviour
 @export var item: Item  # what it binds on (binding: Item.binding)
 
 
+func foresees() -> bool:
+	return false
+
+
 func moments(p: CastPlan) -> Array[StringName]:
 	return [&"opens"] if p.foe and item else []
 

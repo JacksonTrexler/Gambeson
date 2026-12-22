@@ -115,7 +115,7 @@ func test_forecast_counts_crit_loops() -> void:
 	var j: Skill = load("res://Skills/jugular.tres").duplicate()
 	j.disadvantage = false  # (a crit range to see it)
 	var k: Skill = j.duplicate()
-	k.recast_on_crit = false
+	k.behaviours = [_crits(j, true, false)]  # (its hits crit; no recast)
 	for s in [j, k]:
 		v(1).learned.append(slot(s, 1)); v(1).sync_bar()
 	v(1).refresh()
@@ -124,7 +124,7 @@ func test_forecast_counts_crit_loops() -> void:
 	var read := b.read(v(1), v(3))
 	ok(recasts > once + 0.05 and AI.score(v(1), j, read, b, v(3)) > AI.score(v(1), k, read, b, v(3)), "a skill that recasts on a crit counts its recasts: x%.2f against x%.2f" % [recasts, once])
 	var sure: Skill = k.duplicate()
-	sure.sure_crit = false
+	sure.behaviours = [_crits(j, false, false)]
 	v(1).learned.append(slot(sure, 1)); v(1).sync_bar()
 	v(1).refresh()
 	var sure_score := AI.score(v(1), k, read, b, v(3))
@@ -192,3 +192,10 @@ func test_chain_friction_and_heavy_strike() -> void:
 	ok(v(1).friction == 0, "the chain over: no friction left")
 	b.directed = Callable()
 
+
+# Jugular's criticals (Behaviours/critical.gd) with `sure` and `recast` as given.
+func _crits(j: Skill, sure: bool, recast: bool) -> Behaviour:
+	var c: Behaviour = j.behaviours[0].duplicate()
+	c.sure = sure
+	c.recast = recast
+	return c

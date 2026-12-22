@@ -101,7 +101,7 @@ const DRIVES := {&"shove": 1, &"fear": 1, &"entrance": -1}  # the Effect stats t
 const PULSE_REACH := 3  # tiles a Regeneration Pulse reaches (_pulse())
 const WORD := 4  # tiles (+ its cha mod) within which a unit tells its allies what it's grown suspicious of (spread())
 const XP_NEAR := 3.0  # tiles from a unit falling or brought back within which others get a share of its XP (_share())
-const RECAST_LIMIT := 20  # recasts on a natural 20 in a row (Jugular: "without limit for now"), a guard on a rigged rng
+const RECAST_LIMIT := 20  # recasts on a natural 20 in a row (Jugular: "without limit for now"; again()), a guard on a rigged rng
 var _recasts := 0
 var _resolving: Array[Behaviour.Cast] = []  # casts under way, innermost last: told when their target is neutralized (felled())
 var _aimed: Dictionary[Unit, Dictionary] = {}  # caster -> {target: times it used a skill on it} this battle (aimed())
@@ -1646,7 +1646,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var hit := roll_attack(caster, target, attack_check(caster, skill, bonus, rolled_with[1], rolled_with[2], tags))
 		overage = maxi(hit.margin(), 0)
 		natural = hit.crit  # (in crit range and a hit: Jugular's recast)
-		if skill.sure_crit and hit.hit and not hit.glance:  # Jugular: a hit is a critical (a glance stays one)
+		if hit.hit and not hit.glance and skill.behaviours.any(func(x: Behaviour): return x.crits()):  # Jugular: a hit is a critical (a glance stays one)
 			hit.crit = true
 		_evaluate(caster, skill, hit.d20, hit.total)
 		rolled = hit
@@ -1743,9 +1743,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	if foe and &"curse" in skill.tags and caster.stat(&"breathless") > 0.0:
 		p.steps.append(&"breathless")
 	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
-	if foe and skill.recast_on_crit:
-		p.steps.append(&"recast")  # Jugular
-	_moments(p, &"settled")
+	_moments(p, &"settled")  # (Jugular's recast)
 	return p
 
 
@@ -1949,12 +1947,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 			if foe and skill.hostile and target.hp < p.before:
 				_hurt_by(target, caster)
 				_struck(caster, skill, target)
-		&"recast":
-			if p.natural and target.is_alive() and _recasts < RECAST_LIMIT:
-				_recasts += 1  # Jugular: a natural 20 goes again, free
-				loops(caster, skill, p.ri)  # (friction: its recasts past the first rank roll at disadvantage, worse each time)
-				cast(caster, skill, target, true)
-				_recasts -= 1
 
 
 # The skill a Cast is for has landed: past its attack roll, save or contest, or on a path with none.
@@ -2288,6 +2280,17 @@ const FRICTION := &"friction"  # in a use chain: [rolls free, attack rolls since
 # each attack roll past the first `rank` is at disadvantage and - 1 more for each after it (the first past them -1;
 # Unit.friction, attack_check()). The first to loop a chain sets its rolls free; another doesn't add to them.
 # A skill without the tag loops freely (Strike!'s restrikes, bounded at three). True if the chain has friction now.
+# skill by caster goes again at once on target, free, at rank impact ri (Behaviours/critical.gd: Jugular's natural 20), while
+# target stands and fewer than RECAST_LIMIT run in a row; friction makes each past the first rank worse (loops()).
+func again(caster: Unit, skill: Skill, target: Unit, ri: int) -> void:
+	if not target.is_alive() or _recasts >= RECAST_LIMIT:
+		return
+	_recasts += 1
+	loops(caster, skill, ri)
+	cast(caster, skill, target, true)
+	_recasts -= 1
+
+
 func loops(caster: Unit, skill: Skill, rank: int) -> bool:
 	var v := use_of(caster)
 	if not v or not skill or &"friction" not in caster.skill_tags(skill):
@@ -3973,7 +3976,7 @@ func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 
 
 func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
-	if not t or (s.behaviours.is_empty() and not s.effects.any(func(e: Effect): return DRIVES.has(StringName(e.stat)))):
+	if not t or (not s.behaviours.any(func(x: Behaviour): return x.foresees()) and not s.effects.any(func(e: Effect): return DRIVES.has(StringName(e.stat)))):
 		return {}
 	var foe := t != u and not Faction.friends(t.faction, u.faction)
 	var c := cast_of(u, s, t, u.rank(s), foe)

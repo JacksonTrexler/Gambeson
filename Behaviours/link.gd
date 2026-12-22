@@ -5,6 +5,10 @@ extends Behaviour
 # Skill.links and Battle._link() (docs/plans/w82-cast-b.md).
 
 
+func foresees() -> bool:
+	return false
+
+
 func moments(_p: CastPlan) -> Array[StringName]:
 	return [&"landed"]
 
