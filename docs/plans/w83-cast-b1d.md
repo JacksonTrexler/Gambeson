@@ -38,6 +38,16 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    resistance" (was "greatly improving shielding": mitigate's baseline 0.2), lines now before the behaviour's. Tests: fighter
    (stat(&"guard") -> stat(&"mitigate", [guard])), helpless (effect mitigate [guard]); mutation: no guard tag -> fighter
    test_shields_up fails.
+5. Asphyxia: NOT folded (see Calls, T1 for the host). refit() takes roundi(asphyxia x grown) off the grown HP apart from the
+   max_hp adds; a `max_hp` scale has no exact form: Unit.stat() returns adds x factor in one number, and any read that splits
+   them ((A + s) - A, 1 - factor) is off by float error at exact .5 ties (grown 50, 1 stack: 0.5), and Humble's cut now sits in
+   A beside Asphyxia (Breathtaking puts it on as Humble lands), so A != 0 is the common case.
+6. Point 4, evade family: blade_dance.gd, evasive_technique.gd, limbo.gd -> one `Behaviours/evade.gd` (exports reach, ease, stay,
+   slack: switches on rank range/impact; efficiency: a number). Skills re-pointed (the .tres's behaviour script + exports):
+   Blade Dance efficiency 1.0; Evasive Technique reach+ease; Limbo reach+stay+slack. Snapshot identical (texts, gists, terms,
+   prices); a bare one says "Its {k:Evade} is unchanged" (sweep's describe check). Behaviours 3 -> 1. Digests unchanged, mean
+   29.9 ms. Tests: dex_dodge_test, evasive_technique_test unchanged; mutation: stay/efficiency off -> test_limbo_and_blade_dance
+   fails (3 checks).
 
 ## Calls
 - [T1] `chain` as a behaviour hook (`chains()`), not a tag: the brief's form, and the field's text/pricing move with it. A later
@@ -57,3 +67,10 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   cone, its timed effect on): any later "+N% guard" item or status is plain data and stacks with it.
 - [T2][taste] tag `guard` shown "Guard ??" (AI-made shown name; the id reuses the old stat's word). Shields Up gist degree
   "somewhat" (mitigate's baseline).
+- [T1] ASK-HOST Asphyxia stays a named stat for now. Options: (a) `max_hp` op scale read over grown HP via a factor-only stat read
+  (Unit.stat_factor(): the effect filters shared with stat(), ~15 lines; ties may move by float error, so digests need a look);
+  (b) keep `asphyxia` as the condition's own stat (it is a reusable status, Effects/asphyxia.tres, with a Glossary term,
+  Perception sign and colour, not a one-skill rule). Host default: (b) until a second share-of-max-HP effect wants (a).
+- [T1] Evade family as one component with switches (reach, ease, stay, slack) and a number (efficiency): each old file is a
+  combination; texts kept word for word, composed by the switches. A later evade passive is data (e.g. reach + efficiency).
+- [T0] `evade.gd`, its exports: code names, no ??.
