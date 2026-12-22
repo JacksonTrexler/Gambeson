@@ -2191,8 +2191,8 @@ func auto_spec() -> int:
 # What auto_spec() weighs: [skill, cost, score] for each skill it could raise (can_raise()) or unlock (options()).
 # Score: PREFER_WEIGHT for each of its bio's preferences the skill meets (Skill.fits(): Bio.prefers), SPEC_WEIGHT for
 # its spec's leaning (Bio.spec). Its class's skills (Role.offered()) are always on offer; others (general trees,
-# species, knowledge) only where they meet a preference.
-func spec_options() -> Array:
+# species, knowledge) only where they meet a preference. `given` is options() already worked out (the Library's ideas make it in slices).
+func spec_options(given := {}) -> Array:
 	var pre: Array[StringName] = bio.prefers.duplicate() if bio else ([] as Array[StringName])
 	for g in (bio.favours if bio else ([] as Array[StringName])):  # the gods it holds dear: their domains too
 		var dom := God.tag_of(g)
@@ -2205,7 +2205,7 @@ func spec_options() -> Array:
 	for x in _own():
 		if can_raise(x.skill):
 			all.append([x.skill, raise_cost(x.skill)])
-	var opts := options()
+	var opts: Dictionary = given if not given.is_empty() else options()
 	for k in opts:
 		for s: Skill in opts[k]:
 			if not all.any(func(c: Array): return c[0] == s):
@@ -2340,9 +2340,9 @@ static func monster_paths() -> Dictionary:
 
 
 # Spends a skill point on one of options(), learning it at rank I: onto the hotbar's first free slot
-# that fits it, if it goes there; slots it grants join the bar. False if it can't.
-func unlock(s: Skill) -> bool:
-	if skill_points <= 0 or not options().values().any(func(list: Array): return s in list):
+# that fits it, if it goes there; slots it grants join the bar. False if it can't. `given` is options() already worked out, if it is.
+func unlock(s: Skill, given := {}) -> bool:
+	if skill_points <= 0 or not (given if not given.is_empty() else options()).values().any(func(list: Array): return s in list):
 		return false
 	var gtier := tier(s)
 	var via: Skill = _general_need(s, gtier)[1] if general_skills().has(s) and (not role or role.tier(s) < 0) else null

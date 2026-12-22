@@ -152,10 +152,80 @@ func test_ideas_desk() -> void:
 	var row: Container = d.find_child("Ideas0", true, false)
 	ok(think != null and row != null and not row.visible and row.get_child_count() == 0, "a member's row has an Ideas button; its ideas are not laid out until asked")
 	think.button_pressed = true
+	d.finish_ideas()
 	ok(row.visible and row.get_child_count() >= 1 and row.get_child_count() <= LibraryTuning.current().ideas_max, "pressed: the ideas, as buttons")
 	var first: Button = row.get_child(0)
 	var icons := first.get_child(0).get_children().filter(func(c: Node) -> bool: return c is TextureRect and c.texture != null)
 	ok(icons.size() >= 2 and first.get_children().all(func(c: Node) -> bool: return not c is Label), "each a row of hotbar icons, no words")
 	first.pressed.emit()
 	ok(d.plan != null and d.letter == 0 and d.plan.purchases.size() >= 1 and d.plan.skill_points < 6, "picked: planned in letter A, the first not made, its points spent")
+	d.free()
+
+
+# A level 10 Fighter's plan in the tree (a draw takes ~0.1 s whole: the case chunking is for).
+func _plan10() -> Unit:
+	Game.roster.assign([{faction = lancin.resource_path, role = FIGHTER, name = "Brann", level = 10}])
+	Game.library = {}
+	Game.stash = []
+	var plan := Builds.plan_unit(0)
+	tree.root.add_child(plan)
+	return plan
+
+
+func _sig(list: Array) -> Array:
+	return list.map(func(g: Dictionary) -> String: return "%s|%s|%s" % [g.score, g.build.purchases, g.build.bar])
+
+
+# Chunked == whole: a search stepped in slices ends on the very ideas the whole one gives for the seed (with a study and a trend too), and ideas show
+# along the way (best() holds some before it is done).
+func test_ideas_chunked() -> void:
+	var tab: SkillTab = load(MARTIAL)
+	var plan := _plan10()
+	var rates := {"strike": 0.5}
+	var whole := Ideas.offer(plan, 3, 3, SEED, {tab: 1}, rates)
+	var run := Ideas.Run.new(plan, 3, 3, SEED, {tab: 1}, rates)
+	var steps := 0
+	var early := false
+	while run.step(0.2):
+		steps += 1
+		early = early or not run.best().is_empty()
+	ok(steps > run.tries and early and run.done() and run.progress() == 1.0, "a search takes many slices, ideas showing before the end (%d slices of %d draws)" % [steps, run.tries])
+	ok(not whole.is_empty() and _sig(run.best()) == _sig(whole), "the same seed, the same ideas, chunked or whole")
+	var other := Ideas.Run.new(plan, 3, 3, SEED + 1, {tab: 1}, rates).whole()
+	ok(_sig(other) != _sig(whole), "(and another seed's are not)")
+	plan.free()
+
+
+# The budget: with the screen warm, a slice of the desk's idea search ends within its per-frame knob (plus the one purchase it may be inside), and the
+# desk's frame hands it the knob and no more.
+func test_ideas_budget() -> void:
+	var plan := _plan10()
+	Ideas.Run.new(plan, 0, 0, 5).whole()  # (warm: first use loads the skills)
+	var ms := LibraryTuning.current().ideas_ms
+	var run := Ideas.Run.new(plan, 3, 3, SEED)
+	var worst := 0.0
+	var frames := 0
+	while true:
+		var a := Time.get_ticks_usec()
+		var more := run.step(ms)
+		worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
+		frames += 1
+		if not more:
+			break
+	ok(worst < ms * 2.0 + 3.0, "no frame of ideas past about the budget (%.1f ms worst of %.1f) over %d frames" % [worst, ms, frames])
+	ok(frames >= 5, "a long search is spread over frames (%d)" % frames)
+	plan.free()
+	var d := LibraryDesk.new()
+	tree.root.add_child(d)
+	var think: Button = d.find_child("Think0", true, false)
+	think.button_pressed = true
+	var mark: Control = d.find_child("Mark0", true, false)
+	ok(mark != null and mark.anchor_right == 0.0, "pressed: a progress mark on the button, not yet begun")
+	var row: Container = d.find_child("Ideas0", true, false)
+	var t0 := Time.get_ticks_usec()
+	d._process(0.0)
+	var took := (Time.get_ticks_usec() - t0) / 1000.0
+	ok(took < ms * 2.0 + 3.0 and mark.anchor_right > 0.0 and mark.anchor_right < 1.0, "one desk frame: a slice (%.1f ms), the mark along" % took)
+	d.finish_ideas()
+	ok(d.find_child("Mark0", true, false) == null and row.get_child_count() >= 1, "done: the mark gone, the ideas laid out")
 	d.free()

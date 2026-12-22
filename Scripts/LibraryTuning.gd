@@ -31,6 +31,7 @@ extends Resource
 @export var trend_weight := 3.0  # score for a skill the AI casts every turn it holds it, from the nightly analytics (0 to 1 of it by cast rate; none without reports)
 @export var trend_min_held := 10  # unit-turns a skill must have been held for its rate to count
 @export var trend_days := 14  # newest report days read
+@export var ideas_ms := 4.0  # ms of a frame the desk spends thinking up ideas (Ideas.Run.step): the rest is the screen's; a purchase of a draw is the smallest piece
 @export var study_weight := 6.0  # for each skill of a studied tree a build holds (and a draw's lean toward it), times the studies of it in the stash
 @export_group("Dust")  # "the standard skill UI, colour-shifted and dimmed to look older and dustier" (Scenes/UI/dust.gdshader, over the whole place)
 @export var tint := Color(0.86, 0.74, 0.52)  # what it fades toward: old paper

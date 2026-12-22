@@ -21,6 +21,7 @@ var letter := -1  # the lettered build (Builds.gd) it is for, or -1 for a named 
 var skills: SkillTree
 var title_edit: LineEdit
 var _box: Control  # the list's, or the plan's
+var _thinking := {}  # roster member -> {run: Ideas.Run, into, mark, shown} while its ideas are being thought up
 var _was := ""  # the name of the build being edited (saving under it replaces it)
 
 
@@ -182,8 +183,8 @@ func _letters_row(i: int) -> Control:
 	think.text = "Ideas"
 	think.toggle_mode = true
 	think.toggled.connect(func(on: bool) -> void:
-		if on and ideas.get_child_count() == 0:
-			_fill_ideas(ideas, i)
+		if on and not _thinking.has(i) and ideas.get_child_count() == 0:
+			_think(think, ideas, i)
 		ideas.visible = on)
 	row.add_child(think)
 	whole.add_child(row)
@@ -191,8 +192,61 @@ func _letters_row(i: int) -> Control:
 	return whole
 
 
-# Member i's ideas (Ideas.for_member()) as a button each holding its hotbar's icons; pressing one plans it in the member's first letter not made.
-func _fill_ideas(into: Container, i: int) -> void:
+# Member i's ideas start (Ideas.start()): thought up a slice of each frame (_process), the best so far laid out as it goes, a thin mark along the foot
+# of the Ideas button showing how far it has come (gone when done).
+func _think(think: Button, into: Container, i: int) -> void:
+	var mark := ColorRect.new()
+	mark.name = "Mark%d" % i
+	mark.color = Ui.GOLD
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mark.offset_top = -3
+	mark.anchor_right = 0.0
+	think.add_child(mark)
+	_thinking[i] = {run = Ideas.start(i, self), into = into, mark = mark, shown = -1}
+
+
+func _process(_dt: float) -> void:
+	if _thinking.is_empty():
+		return
+	var i: int = _thinking.keys()[0]  # one at a time: the frame's budget is shared
+	var w: Dictionary = _thinking[i]
+	var run: Ideas.Run = w.run
+	if not is_instance_valid(w.into):  # its row went (the list was laid out again): give up
+		_thinking.erase(i)
+		run.owned.free()
+		return
+	var more := run.step(LibraryTuning.current().ideas_ms)
+	w.mark.anchor_right = run.progress()
+	if run.found.size() != w.shown:
+		w.shown = run.found.size()
+		_show_ideas(w.into, i, run.best())
+	if not more:
+		_thinking.erase(i)
+		w.mark.free()
+		run.owned.free()
+
+
+# Runs every idea search to its end now (a test's, or leaving nothing half done).
+func finish_ideas() -> void:
+	while not _thinking.is_empty():
+		var w: Dictionary = _thinking.values()[0]
+		w.run.step(1.0e9)
+		_process(0.0)
+
+
+func _exit_tree() -> void:
+	for w: Dictionary in _thinking.values():
+		if is_instance_valid(w.run.owned):
+			w.run.owned.free()
+	_thinking.clear()
+
+
+# Ideas (Ideas.Run.best(): [{build, score}]) as a button each holding its hotbar's icons; pressing one plans it in the member's first letter not made.
+func _show_ideas(into: Container, i: int, list: Array) -> void:
+	for c in into.get_children():
+		into.remove_child(c)
+		c.queue_free()
 	var e: Dictionary = Game.roster[i]
 	var all := Builds.letters(e)
 	var to := Builds.slots(i) - 1
@@ -200,7 +254,7 @@ func _fill_ideas(into: Container, i: int) -> void:
 		if k >= all.size() or all[k].is_empty():
 			to = k
 			break
-	for n in Ideas.for_member(i, self):
+	for n in list:
 		var idea: Dictionary = n.build
 		var b := Button.new()
 		b.name = "Idea%d_%d" % [i, into.get_child_count()]
