@@ -1397,6 +1397,15 @@ func test_guards_when_threatened() -> void:
 	ok(AI._guard(b, v(1), AI._reads(b, v(1)), log) and v(1).guard and v(1).guarding(v(3).cell), "a hard hitter beside it: it raises its shield toward it (%s)" % ", ".join(log))
 
 
+# A guard's aim is no reach to act from (AI._reach()): holding Shields Up! (radius 8) left a fighter's herd and drills reading foes 8 tiles
+# farther than its Strike, and it won 82% of 3v3 duels against the same units without it (w85-shields).
+func test_a_guard_skill_adds_no_reach() -> void:
+	var before := AI._reach(b, v(1))
+	v(1).learned.append(slot(sk("shields_up"))); v(1).sync_bar()
+	ok(v(1).actives.any(func(s: Skill): return AI._guards(s)), "it holds the shield")
+	ok(AI._reach(b, v(1)) == before, "its reach is still its blows' (%.1f, held %.1f)" % [before, AI._reach(b, v(1))])
+
+
 # The prayer path (AI._radiate(), Battle.pray_worth()): it prays when its god would act on something, not into nothing.
 func test_prays_when_it_helps() -> void:
 	var pray := sk("pray")
