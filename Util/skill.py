@@ -581,7 +581,7 @@ def terms_props(a, ext, subs, props):
 
 CHECK_EXT = "6_skill_check"
 CHECK_FIELDS = {"stat": "name", "against": "name", "save": "bool", "ranked": "bool", "edge": "int", "range_penalty": "int",
-                "tags": "names", "drags_to": "name", "suspicion": "bool"}  # Scripts/SkillCheck.gd
+                "tags": "names", "suspicion": "bool"}  # Scripts/SkillCheck.gd
 
 
 def check_section(kv, ext=CHECK_EXT):  # a skill's declared check (Skill.check): --check "against=wisdom save=true ranked=true"
@@ -950,7 +950,7 @@ def main():
     n.add_argument("--impact", help="its unique effect beyond damage: tame or impactful (default: from its fields)")
     n.add_argument("--penalty", help="what it costs its user: minor, major, severe (default: from its fields)")
     n.add_argument("--requires", help='a contingency: "test=energy_above share=0.2 hit=2" (Scripts/Requirement.gd)')
-    n.add_argument("--check", help='its check in place of the attack roll: "against=wisdom save=true ranked=true" (Scripts/SkillCheck.gd: stat, against, save, ranked, edge, range_penalty, tags, drags_to, suspicion)')
+    n.add_argument("--check", help='its check in place of the attack roll: "against=wisdom save=true ranked=true" (Scripts/SkillCheck.gd: stat, against, save, ranked, edge, range_penalty, tags, suspicion)')
     n.add_argument("--radius", help="range before rank")
     n.add_argument("--range-per-rank", dest="radius_per_rank")
     n.add_argument("--tier", action="append", default=[], help="damage by rank: 1:1d4+strength, 3:2+1d6+direct")

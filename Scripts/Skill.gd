@@ -445,9 +445,12 @@ func contests() -> bool:
 	return (check != null and not check.suspicion) or behaviours.any(func(b: Behaviour): return b and b.stands_in())
 
 
-# The ground tag its check drags a foe to (Drown: water), or none.
+# The ground tag it drags a foe to (Drown: water; Behaviour.drags()), or none.
 func drags() -> StringName:
-	return check.drags_to if check else &""
+	for b in behaviours:
+		if b and b.drags():
+			return b.drags()
+	return &""
 
 
 # Used on its user alone: self_only, except where a behaviour reaches others for u (Behaviour.reaches_others(): a prayer to Drael).
@@ -854,9 +857,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				lines.append("+{r:%d} HP for each wound it clears" % (per_wound * ri))
 			if restores > 0.0:
 				lines.append("Gives back {r:%s} AP" % num(restores * ri))
-		if drags():
-			lines.append("%s (%s vs %s) in place of an attack, -%d a tile it must drag the foe%s. Won: drags it to the nearest %s the caster could walk to, and both go in"
-					% [Glossary.term(&"contest"), me, Glossary.mod(check.theirs(self), true), check.range_penalty, " (less {r:%d})" % (ri - 1) if ri > 1 else "", drags()])
 		if holds():
 			lines.append("%s it: moving away first takes 1 + %s tiles of movement and a %s" % [Glossary.term(&"held", "Holds"), me, Glossary.term(&"contest", "contest")])
 		if drowns != Vector2i.ZERO:

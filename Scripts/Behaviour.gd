@@ -146,14 +146,31 @@ func mist_form() -> bool:
 
 
 # Its own contest on c's foe before the skill's check and attack roll (Coalescing's engulf): Battle._cast() runs it, o as the skill's
-# own contest takes it ({bonus, edge, tags, cut}). null: none. Won, or nearly (blurry), won() follows; lost, the cast misses.
+# own contest takes it ({bonus, edge, tags, cut}). null: none. Won, or nearly (blurry), won() follows; lost, lost() and the cast
+# misses. A Contest with no rolls: it can't be tried (a drag with nowhere left to go): spent, nothing lands or misses.
 func vies(_c: Cast, _o: Dictionary) -> Check.Contest:
 	return null
 
 
-# Its contest (vies()) won: what it does then (the engulf).
+# Its contest (vies()) won: what it does then (the engulf, the drag).
 func won(_c: Cast) -> void:
 	pass
+
+
+# Its contest (vies()) lost, before its caster loses cover and the cast misses (a drag: its foe loses cover too).
+func lost(_c: Cast) -> void:
+	pass
+
+
+# What it reads of the cast before it's paid for (Battle._cast()), put in its Cast's bag: a drag's spot, while its caster's walk is
+# unspent. Pure.
+func unpaid(_b: Battle, _caster: Unit, _skill: Skill, _target: Unit) -> Dictionary:
+	return {}
+
+
+# The ground tag it drags a foe to (Drown: water; Skill.drags()), or none.
+func drags() -> StringName:
+	return &""
 
 
 # Whether it switches off the foe's skills (Brainfog: Skill.disables()): the AI weighs it as a disable that may wait (AI._held()).

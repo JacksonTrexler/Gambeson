@@ -1459,9 +1459,6 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return x.fits(self, caster, target)):
 		return false  # not a target it can be used on (Resuscitate: only the Downed)
-	var spot: Variant = drag_spot(caster, skill, target) if foe and skill.drags() else null
-	if foe and skill.drags() and spot == null:
-		return false
 	if skill.opening and not caster.idle():
 		return false  # only as its turn opens (Flamedance)
 	if (caster.stat(&"mist") > 0.0) != skill.mist_only():
@@ -1472,6 +1469,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		end_channel(caster)  # used again: it stops channeling, free (Clairvoyance)
 		return true
 	var strength := decay(caster, skill, target)  # set before paying: mana spent is no decay
+	var unpaid := {}  # what its behaviours read before it's paid for (Behaviour.unpaid(): a drag's spot, while the walk is unspent)
+	for bh in skill.behaviours:
+		unpaid.merge(bh.unpaid(self, caster, skill, target))
 	if not spreading and not caster.pay_for(skill, rebate(caster, skill, target, foe).x):
 		return false
 	if not spreading:
@@ -1486,6 +1486,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	var acts: Behaviour.Cast = cast_of(caster, skill, target, r, foe) if not skill.behaviours.is_empty() else null
 	if acts:
 		acts.strength = strength
+		acts.bag.merge(unpaid)
 		_resolving.append(acts)
 		for bh in skill.behaviours:
 			bh.aim(acts)  # before any roll (Sutemi's lunge)
@@ -1502,11 +1503,6 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_resolving.append(acts)
 		if _swapped(acts, react(&"attacked", target, caster, acts)):
 			target = acts.target
-			if skill.drags():
-				spot = drag_spot(caster, skill, target)
-				if spot == null:
-					used.emit(caster, skill, target, 0)
-					return true
 	var before := target.hp
 	# Every path below that lands runs the behaviours' apply() (_land()); one that fails (a save or
 	# contest lost, a roll missed) runs their missed() instead (_miss()); a channel stopped by using
@@ -1521,29 +1517,19 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	var req := requirement(caster, skill, target, r)  # its contingency's payoff, met: [hit, damage, edge, turns, strength]
 	var cut := executed(target, stags, ri)  # an execute's share of the foe's defensive check
 	var saved_against := 0  # a save it failed (Haluca): what seeing through its effects must beat
-	if spot != null:
-		var vs := skill_check(caster, skill, target, {tiles = Command.tiles(target.cell, spot)})
-		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
-		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
-			r = Check.NEAR_RANK  # a near miss of a blurry drag still drags, at very low rank (?442)
-			ri = Check.NEAR_RANK
-		elif not vs.won:
-			_lose_cover(target)
-			_lose_cover(caster)
-			_miss(acts)
-			_caught(caster, skill, target)
-			used.emit(caster, skill, target, 0)
-			return true
-		drag(caster, target, spot, skill.drags())
-	for bh in (skill.behaviours if foe else []):  # its own contest first (Coalescing's engulf: Behaviour.vies(); Brainfog reads its stake)
+	for bh in (skill.behaviours if foe else []):  # its own contest first (Drown's drag, Coalescing's engulf: Behaviour.vies(); Brainfog reads its stake)
 		var vs: Check.Contest = bh.vies(acts, {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
 		if not vs:
 			continue
+		if not vs.mine:  # it can't be tried (a drag with nowhere left to go, its foe swapped): spent, and nothing lands
+			used.emit(caster, skill, target, 0)
+			return true
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
 		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
-			r = Check.NEAR_RANK  # a near miss of a blurry engulf still engulfs, at very low rank (?442)
+			r = Check.NEAR_RANK  # a near miss of a blurry drag or engulf still lands, at very low rank (?442)
 			ri = Check.NEAR_RANK
 		elif not vs.won:
+			bh.lost(acts)  # (a drag: its foe loses cover too)
 			_lose_cover(caster)
 			_miss(acts)
 			_caught(caster, skill, target)
@@ -1563,7 +1549,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if acts:
 			acts.strength = strength
 			acts.bag[Glare.TAG] = g
-	if foe and skill.check and not glares and not skill.check.drags_to and not skill.check.suspicion:
+	if foe and skill.check and not glares and not skill.drags() and not skill.check.suspicion:
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
@@ -7423,10 +7409,15 @@ func mend(t: Unit, hp: int, power: int, per_wound := 0, rounded := 0, tags: Arra
 # Where a dragging skill (Drown) would take t: the nearest free ground with its tag, by how far t
 # must be dragged, that the caster could walk to (within what its AP buys); null if there's none.
 func drag_spot(caster: Unit, skill: Skill, t: Unit) -> Variant:
+	return drag_spot_to(caster, skill.drags(), t)
+
+
+# The same for ground tagged `tag` (Behaviours/drag.gd).
+func drag_spot_to(caster: Unit, tag: StringName, t: Unit) -> Variant:
 	var best: Variant = null
 	var walk := caster.move_left()
 	for c in cells_near(caster.cell, walk):
-		if skill.drags() not in terrain(c).tags or (unit_at(c) and unit_at(c) != t):
+		if tag not in terrain(c).tags or (unit_at(c) and unit_at(c) != t):
 			continue
 		if Command.tiles(caster.cell, c) > walk:
 			continue

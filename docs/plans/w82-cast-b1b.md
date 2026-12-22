@@ -39,6 +39,13 @@ snapshot diffed against base. Then the rule's test, a mutation, `skill.py check`
    behaviours.all(spreads) already excludes them. Digests unchanged. Snapshot: Disguise Self's gist phrase order only.
    Timing A/B, interleaved, base worktree vs this: 31.4 vs 31.3 / 31.2 ms (earlier 33-34 ms runs were machine noise; both sides
    read 31 when run back to back).
+5. Drown's drag: `SkillCheck.drags_to` -> `Behaviours/drag.gd` (`to` export; a SkillCheck field, so no Skill.gd count change). Uses
+   `vies()`/`won()` plus new `lost(c)` (its foe loses cover too), `drags()` (`Skill.drags()`: AI, SkillTerms via impact()), `unpaid()`
+   (reads taken before payment, merged into the Cast's bag: the spot while the walk is unspent) and `fits()` (no spot: refused before
+   paying, HUD says "Nowhere to drag it"). A Contest with no rolls from vies() = can't be tried (spent, nothing lands): the old
+   post-swap no-spot path. `Battle.drag_spot_to(caster, tag, t)` beside drag_spot(). combat digest moved first (4256320326):
+   bisected to the spot being read after payment (less AP, a shorter walk); `unpaid()` restores it: 1964445086. busy_fight unchanged,
+   mean 29.5 ms. Snapshot identical. Mutation: won() off -> 4 lure_test checks fail.
 
 ## Calls
 - [T2][taste] Coalescing's gist now reads "holding it in place and engulfing it" (folded phrases come last, as in part 1).
@@ -46,7 +53,9 @@ snapshot diffed against base. Then the rule's test, a mutation, `skill.py check`
 - [T1] Brainfog's stake read in vies() (a contest hook returning none) keeps its exact place before the save; a dedicated hook
   would be one more for one skill.
 - [T1] `vies()`/`won()` are shaped for any pre-landing contest (the drag next), not engulf-only.
-- [T0] `investigated` (behaviour, hook, Skill method), `disable`, `disables()`, `save_bonus`, `prevails`, `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
+- [T1] A drag's spot stays read before payment (as it was; post-payment would be a rule change that moved the digest); after a
+  reaction swap it's read anew, as before.
+- [T0] `drag`, `lost`, `drags()`, `unpaid`, `drag_spot_to`, `investigated` (behaviour, hook, Skill method), `disable`, `disables()`, `save_bonus`, `prevails`, `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`: code names, no ` ??`.
 - [T1] `carry` stays a generic drain rule (Skill.carry_of() sums behaviours' carries()), not Smite-only code: any later rider can
   add carry to an energy drain.
 - [T1] The Eros heal reads the caster's own rank (`caster.rank(skill)`), not Cast.rank (which adds a friend's boon), as before.
