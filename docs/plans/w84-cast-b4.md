@@ -26,6 +26,28 @@ diffed against base. Then the rule's tests, a mutation, `skill.py check`, `mecha
    108 -> 107. Tests: check_test/slam_jam_test re-pointed; slam_jam_test + "the contest lost: no interrupt" (contests mutation
    survived before, now fails); mutations drains off -> focus_test.test_jam_drains, gives_back off -> slam_jam test_slam.
 
+## Not folded (assessed)
+- reaction_strike (opportunist, chaser, final_act): the shared part is one `grant_interrupt` call. Triggers carry their own
+  rules (beside: enemy walker, free_strike aim, no limit; crit: once a use, rank a chain, rightmost actives, friction loops,
+  forecasting(); fallen: once a battle, `stay`, rank actions, reprisal()). A component would be three code paths behind a
+  `trigger` switch: over-abstraction. Kept.
+- Command/affinity (telepathy, word_to_the_wise): different command_mod rules (rank in reach + link vs wis capped by the
+  ally's). Kept.
+
+## Checkpoint
+- Behaviours 112 -> 107 (-stun, -numbing, -brain_drain, +save_status; -backstab, -spike, -gank, +roll_tweak; -slam_jam).
+- Digests: combat 1964445086, busy_fight 2238026440 after every fold. Mean unit turn 31.2 (base) / 31.3 / 31.1 / 31.1 ms.
+- Skill snapshot (texts, gists, terms, prices) identical after every fold.
+- Suite 15979 / 0 failed (1535 tests; start run 16004 / 4 failed, taken while the unused save_status draft was on disk: 3 sweep
+  describe fails from it + 1 skills_test gist lint that did not recur); reverse 15979 / 0; soak 16155 / 0. Launch: only the known
+  "resources still in use" line. skill.py check, mechanic.py check ok.
+
+## Next
+- Layer family (flamewall, fog_bank, well_up, guard, zone): shape x payload, 2 components (finding 6); fog_bank and flamewall
+  share a footprint + per-tile lay + ground_afflicts loop. Spawners (request, theseus, pet, illusion, projection, hazard).
+  On-hit riders (venomous_sting, heavy_strike).
+- Hitch could join a `contest_rider` with snatch's contest half if a third contest rider appears.
+
 ## Calls
 - [T1] The "transfer" family is not one: energize (AP pairs -> Energy, Overcharge capped at rank x 20% of total resource) and
   energy_transfer (siphoned damage -> Energy, overflow x 20% x rank as Overcharge, no cap) differ in source, timing (apply vs
