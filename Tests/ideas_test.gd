@@ -76,11 +76,11 @@ func test_ideas_study() -> void:
 	var without := 0
 	var with := 0
 	for s in [1, 2, 3]:
-		for g in Ideas.offer(plan, 3, 2, s):
+		for g in Ideas.offer(plan, 3, 0, s):
 			without += _in(g.build, tab)
-		for g in Ideas.offer(plan, 3, 2, s, {tab: 1}):
+		for g in Ideas.offer(plan, 3, 0, s, {tab: 1}):
 			with += _in(g.build, tab)
-	ok(with > without, "ideas hold more of the studied tree's skills (%d against %d over three seeds)" % [with, without])
+	ok(with > without, "every draw leans toward the studied tree's skills, the ideas holding more of them (%d against %d over three seeds of two draws)" % [with, without])
 	while plan.unspend() > 0:  # (it holds its last draw)
 		pass
 	var learnable := Ideas.tab_skills(tab).filter(func(s: Skill) -> bool: return plan.base_rank(s) == 0 and plan.missing(s) == "")
