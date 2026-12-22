@@ -10,6 +10,7 @@ extends Behaviour
 # Soft cap (cap()): rank + the cast's stat mod of its summoner's own (Unit.raised_by) it holds in hand. Past that,
 # the furthest from the summoner become Disturbed for good (a trait) until no more than the cap are left in
 # hand: an undead one is Restless Dead ?? (Unit.restless()), and turns on the living nearest it.
+# The tether (Tether.bind(), the shared rule of every summon): the more it holds in hand (count x level), the more Dazed they all are.
 
 static var DISTURBED: Effect:
 	get: return load("res://Effects/disturbed.tres")
@@ -18,7 +19,7 @@ static var DISTURBED: Effect:
 @export var per_rank := 2
 @export var pool: Formation  # instead of `scene`: each unit is drawn at random from the first `reach_per_rank` x rank of its units (a Demonologist's demons: weak ones first, stronger at higher rank)
 @export var reach_per_rank := 2
-@export var external := false  # its units come from another plane (a Summon Demon's): tagged `planar`, they arrive with Portitis (Battle.portitis(); a conjured or raised one does not)
+@export var external := false  # its units come from another plane (a Summon Demon's): tagged `planar`, they arrive with Portitis (Tether.bind(), Battle.portitis(); a conjured or raised one does not)
 
 
 # How many it raises: per_rank x its rank impact.
@@ -36,13 +37,9 @@ func cap(c: Cast) -> int:
 	return c.impact_rank() + c.stat_mod(c.caster.mod(c.skill.stat(), c.caster.skill_tags(c.skill)))
 
 
-# What `by` raised that is alive and not Disturbed.
+# What `by` raised that is alive and not Disturbed (the tether's own count: Tether.held()).
 static func in_hand(b: Battle, by: Unit) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for u: Unit in b.units.values():
-		if u.raised_by == by and u.is_alive() and not u.disturbed():
-			out.append(u)
-	return out
+	return Tether.held(b, by)
 
 
 # Past the cap: the furthest from the summoner go Disturbed for good, one by one, till the cap holds.
@@ -59,10 +56,7 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		var u := make(c, cell)
 		if u == null:
 			break  # no room anywhere: the rest don't come
-		u.raised_by = c.caster
-		if external:
-			u.tags.append(&"planar")
-			c.battle.portitis(u)
+		Tether.bind(c, u, external)  # raised_by, Portitis from another plane, and Dazed by all it holds in hand
 		var keep := float(keeps(c, u))
 		for p in u.ap:  # risen this turn: all spent but what they keep, the first pools first
 			var held := minf(p.amount, keep)
@@ -116,7 +110,7 @@ func describe_as(c: Cast) -> String:
 	var arrive := ""
 	if external:
 		arrive = ". They come from another plane: they arrive with Portitis (a very hard, blurred %s save: the worse it fails, the more of their AP and dex AP is held back, for up to %d of their turns)" % [Glossary.mod(&"con", true), StackTuning.current().portitis_turns]
-	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving%s. It holds %s of what it raised in hand; past that, the furthest become %s for good" % [n, who, Prep.s(n), r_mod, arrive, r_mod, Glossary.term(&"disturbed", "Disturbed")]
+	return "Raises {r:%d} %s%s on the free tiles nearest a tile, on the caster's side: ordinary units that keep %s AP on arriving%s. It holds %s of what it raised in hand; past that, the furthest become %s for good. The more it holds, the more %s they are" % [n, who, Prep.s(n), r_mod, arrive, r_mod, Glossary.term(&"disturbed", "Disturbed"), Glossary.term(&"dazed", "Dazed")]
 
 
 # Its part of its skill's gist (Gist.parts()).

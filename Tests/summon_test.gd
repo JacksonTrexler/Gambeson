@@ -94,5 +94,52 @@ func test_portitis() -> void:
 	ok(demon.describe(1).contains("Portitis"), "the demon's text names it")
 
 
+# The summon tether (Tether.bind(), TetherTuning; the user, 2026-12-21 and 12-22): every summon passes through it. Its weight is what the summoner
+# holds in hand (count x level); past what it bears (the skill's rank, the tether_ease stat) all of them are Dazed for good, deeper as it grows.
+# The undead a Skeleton raises carry it; a bonded companion (a Pet) carries none and weighs nothing.
+func test_tether() -> void:
+	var caster := v(1)
+	var pet: Skill = load("res://Skills/pet.tres")
+	caster.learned.append(slot(skeleton, 1)); caster.learned.append(slot(pet, 1)); caster.sync_bar()
+	roomy(caster)
+	caster.intelligence = 30  # a soft cap of 11: none go Disturbed
+	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(14, 3)})
+	ok(b.cast_at(caster, skeleton, Vector2i(6, 3)), "Skeleton I")
+	var held := Tether.held(b, caster)
+	var one := _daze(held[0])
+	ok(held.size() == 2 and one >= 1 and held.all(func(u: Unit): return _daze(u) == one and u.stat(&"ap") < 0.0 and u.stat(&"strength") < u.strength and u.stat(&"dexterity") < u.dexterity),
+			"two raised undead, both Dazed (%d): less AP, str and dex" % one)
+	ok(held[0].timed.keys().filter(func(e: Effect): return e.name == "Dazed").all(func(e: Effect): return held[0].timed[e].lasting), "for good")
+	caster.ap[0].amount = 99.0
+	ok(b.cast_at(caster, skeleton, Vector2i(6, 5)), "Skeleton I again")
+	held = Tether.held(b, caster)
+	ok(held.size() == 4 and held.all(func(u: Unit): return _daze(u) > one), "four in hand: all deeper, the first two too (%s)" % [held.map(_daze)])
+	var w := Tether.weight(b, caster)
+	held[0].level += 4
+	ok(is_equal_approx(Tether.weight(b, caster), w + 4 * TetherTuning.current().per_level) and Tether.weight(b, caster) > w, "a stronger summon weighs more (level)")
+	w = Tether.weight(b, caster)
+	ok(Tether.steps(w, Tether.bears(caster, 3)) < Tether.steps(w, Tether.bears(caster, 1)), "a higher rank bears more: fewer steps")
+	# the bonded companion: through the same rule, it carries none and adds nothing
+	caster.ground = [&"grass"] as Array[StringName]
+	caster.ap[0].amount = 99.0
+	ok(b.cast(caster, pet, caster) and caster.pet != null, "its pet comes")
+	ok(_daze(caster.pet) == 0 and caster.pet not in Tether.held(b, caster) and is_equal_approx(Tether.weight(b, caster), w), "a bonded pet: no Dazed, no weight")
+	# a quality item: tether_ease
+	var ease := effect("tether_ease", 99.0)
+	caster.afflict(ease, 9)
+	caster.ap[0].amount = 99.0
+	caster.energy = caster.max_energy
+	ok(b.cast_at(caster, skeleton, Vector2i(4, 6)), "Skeleton I with tether_ease 99")
+	var fresh := Tether.held(b, caster).filter(func(u: Unit): return u not in held)
+	ok(fresh.size() == 2 and fresh.all(func(u: Unit): return _daze(u) == 0), "it bears them all: the new ones come untethered")
+
+
+func _daze(u: Unit) -> int:
+	for e: Effect in u.timed:
+		if e.name == "Dazed":
+			return u.timed[e].rank
+	return 0
+
+
 func _dazed(u: Unit) -> bool:
 	return u.timed.keys().any(func(e: Effect): return e.name == "Portitis")

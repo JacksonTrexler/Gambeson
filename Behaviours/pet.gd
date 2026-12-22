@@ -71,6 +71,7 @@ func apply(c: Cast) -> void:
 		u.pet = null  # no room anywhere: bring() freed it
 		return
 	u.pet = p
+	Tether.bind(c, p)  # the shared summon rule: a bonded companion carries no tether
 	for x in p.ap:  # arrived this turn: nothing left to spend
 		x.amount = 0.0
 
