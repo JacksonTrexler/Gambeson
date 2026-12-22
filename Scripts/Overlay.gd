@@ -500,7 +500,7 @@ func _risk_icon(r: Dictionary) -> void:
 	var cells := Risk.pattern(r.band)
 	for i in cells.size():
 		if cells[i]:
-			top.draw_rect(Rect2(at + Vector2(1.0 + (i % Risk.CELLS) * px, 1.0 + (i / Risk.CELLS) * px), Vector2(px, px)), col)
+			top.draw_rect(Rect2(at + Vector2(1.0 + (i % Risk.CELLS) * px, 1.0 + floorf(i / float(Risk.CELLS)) * px), Vector2(px, px)), col)
 
 
 # Certain Death's skull (Icons/UI/skull.png), white on a black square (black is the risk ramp's last word), `k` px, its top left at `at`.
