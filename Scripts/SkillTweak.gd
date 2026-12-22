@@ -24,11 +24,21 @@ func tinted() -> bool:
 	return tint.a > 0.0
 
 
-# Its part of an effect's line, in Glossary markup: "gains water; recoloured".
+# Its part of an effect's line, in Glossary markup: "gains water; drawn blue".
 func markup() -> String:
 	var bits: Array[String] = []
 	if not adds.is_empty():
 		bits.append("gains " + ", ".join(adds.map(func(t: StringName): return "{k:%s}" % t)))
 	if tinted():
-		bits.append("recoloured")
+		bits.append("drawn " + hue_name(tint))
 	return "; ".join(bits)
+
+
+const HUES := ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]  # by hue, in equal steps from red round to pink
+
+
+# The plain word for a colour: grey, white or black where it has little hue, else its hue's (#2f6bff: blue).
+static func hue_name(c: Color) -> String:
+	if c.s < 0.2:
+		return "white" if c.v > 0.8 else ("black" if c.v < 0.2 else "grey")
+	return HUES[posmod(roundi(c.h * HUES.size()), HUES.size())]
