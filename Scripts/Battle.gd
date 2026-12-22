@@ -1708,7 +1708,6 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	p.strength = strength
 	p.acts = acts
 	p.before = target.hp
-	p.known = roundi(caster.stat(&"self_known"))  # what it knew of itself before this (Meditate)
 	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
 	if foe and skill.binds:
 		p.steps.append(&"binds")  # Judgement's shackles
@@ -1722,9 +1721,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 			var a := afflict_of(caster, skill, target, e, r, ri, p.m, req, strength)
 			if a:
 				p.steps.append(a)
-	if skill.respecs:
-		p.steps.append(&"respecs")  # Meditate
-	_moments(p, &"effects")
+	_moments(p, &"effects")  # (Meditate)
 	if skill.investigated:
 		p.steps.append(&"investigated")  # Hide: its guise rolled, the eyes look into it
 	if hiding:
@@ -1908,9 +1905,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 	match step:
 		&"binds":
 			_bind(caster, skill, target, p.ri)
-		&"respecs":
-			caster.respec_room = mini(p.ri, p.known)
-			meditated.emit(caster, caster.respec_room)
 		&"investigated":
 			var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
 			var g := resolve(guise(caster, skill, target, p.ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide

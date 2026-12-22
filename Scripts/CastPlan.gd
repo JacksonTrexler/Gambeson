@@ -35,7 +35,6 @@ var steps: Array = []  # in order: Afflict, Mend, Blow, Act, or a StringName (a 
 # What applying it left (read by later steps and by the caller).
 var put: Array[Unit.Applied] = []
 var gross := 0  # damage the blows dealt before mitigation
-var known := 0  # what the caster knew of itself before it landed (Meditate)
 
 
 # A behaviour's part at a moment of the landing (Behaviour.moments(), act()): a one-skill rule as a component.

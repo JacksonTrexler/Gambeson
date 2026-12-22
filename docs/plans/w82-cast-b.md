@@ -28,6 +28,9 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
    busy_fight moved first (2238026440): bisected to AI._self_buff's `behaviours.is_empty()` proxy (Coordinate stopped reading as a
    plain self-buff). Fixed by `Behaviour.spreads()` (a behaviour that only puts its skill's effects on more units); digest back to
    3158950425. Gist phrase order changed (see Calls). Mean unit turn 30.0 ms.
+3. Meditate: `respecs` -> `Behaviours/respec.gd` (act at `effects`; what it knew of itself taken at the plan's first ask, before
+   its effects: `CastPlan.known` gone). Test: actualization_test (mutation: no self-knowledge cap -> test_self_reflection_first fails).
+   Digests unchanged; mean unit turn 30.1 ms.
 
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the
