@@ -255,6 +255,7 @@ const COLOR := {
 	&"glare": Color("#9a6fd0"),
 	&"dampens": Color("#9a6fd0"),
 	&"dread": Color("#6b3fa0"),
+	&"complexity": Color("#8f7fd6"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

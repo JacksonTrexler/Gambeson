@@ -6588,6 +6588,12 @@ func rounds_since(since: int) -> int:
 	return ceili((turns_begun - since) / float(maxi(sides.size(), 1)))
 
 
+# The round the battle is in (1 as it begins, 0 before any side's turn): the one reading of how long a fight has run, for
+# rules that grow with it (Long Night ??: Luun's).
+func round_now() -> int:
+	return rounds_since(0)
+
+
 # The tiles foe t could have reached from `from` on `budget` movement, as viewer o can reckon it:
 # ground o makes out (known_ground(); the rest plain), every step priced by stride() as t's walk would be
 # paid (its movement effects, Peel), no one standing in its way, within `budget` tiles as the crow flies

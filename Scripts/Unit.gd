@@ -3434,6 +3434,19 @@ func afflicted(tag: StringName) -> Array[Effect]:
 	return Unit.bearing(timed.keys(), tag)
 
 
+# How much it has going on: the distinct conditions on it (Effect.conditions(): statuses by label, Haste's two effects one),
+# good and bad alike. The one count of a unit's complexity, for any rule that rewards or punishes it (Intricacy ??: Luun's).
+func complexity() -> int:
+	return Unit.complexity_of(timed.keys())
+
+
+# That count over a list the asker has (a Read's effects).
+static func complexity_of(effects: Array) -> int:
+	var typed: Array[Effect] = []
+	typed.assign(effects)
+	return Effect.conditions(typed).size()
+
+
 # Of those statuses, the ones that bear `tag` (afflicted(), over a list the asker has - a Read's effects).
 static func bearing(effects: Array, tag: StringName) -> Array[Effect]:
 	var out: Array[Effect] = []
