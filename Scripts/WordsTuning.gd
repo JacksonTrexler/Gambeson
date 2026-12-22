@@ -55,7 +55,7 @@ extends Resource
 	&"hp_doubt": "clouding its health", &"wary": "keeping watch", &"hypervigilance": "keeping close watch",
 	&"self_known": "deepening self-knowledge", &"natural_talent": "sharpening a natural talent", &"discipline": "steadying discipline",
 	&"overcharge": "overcharging", &"reforming": "reforming the body", &"drone": "driving a drone", &"tow": "towing",
-	&"per_tile": "hurting it as it walks", &"betrayal": "punishing the trusting", &"flamecharmed": "healing from allies' fire",
+	&"per_tile": "hurting it as it walks", &"betrayal": "punishing the trusting", &"heal_from": "healing from allies' blows",
 	&"conspire": "conspiring", &"coordinate": "pooling sight", &"coordinates": "coordinating", &"mindless": "flying into mindless fury",
 	&"primed": "priming a skill", &"prime": "priming skills", &"acts_as": "turning one pool into another",
 	&"death_sight": "reading nearby allies' deaths truly", &"foreboding": "foreboding death",

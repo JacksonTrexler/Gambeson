@@ -2863,11 +2863,13 @@ func mend_illusory(n: int) -> int:
 # A tagged attack. Mitigation applies, then net luck (mine minus the attacker's) rounds what's
 # left: up (against me) unless I'm luckier. Returns the damage taken.
 func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> int:
-	var charmed := roundi(stat(&"flamecharmed"))
-	if by and by != self and charmed > 4 and &"fire" in tags and Faction.friends(by.faction, faction):
-		heal(roundi(raw * 0.25 * (charmed - 4)))  # Flamecharmed: an ally's fire feeds it
+	var mine := tags + ([&"ally"] as Array[StringName]) if by and by.faction == faction else tags  # friendly fire is tagged ally: mitigate [ally] (Conspire)
+	if by and by != self and Faction.friends(by.faction, faction) and stat(&"heal_from", tags) > 0.0:
+		var over := stat(&"mitigate", mine) - 1.0  # heal_from: a friend's blow it resists past 100% feeds it (Flamecharmed: fire)
+		if over > 0.0:
+			heal(roundi(raw * over))
 	var net := luck - (by.luck if by else 0)
-	var cut := mitigation(tags + ([&"ally"] as Array[StringName]) if by and by.faction == faction else tags)  # friendly fire is tagged ally: mitigate [ally] (Conspire)
+	var cut := mitigation(mine)
 	if by and by != self and guarding(by.cell):
 		cut = minf(cut + stat(&"guard"), 1.0)  # Shields Up!
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)

@@ -23,6 +23,12 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    max_hp adds. Exact: every max_hp add in content is whole (amount x an int mod), the cut is whole, no max_hp mul/scale exists, so
    roundi(A - H) == roundi(A) - H. Effect stats 157 -> 156 (enum, HARMFUL, describe line, WordsTuning phrase). Digests unchanged,
    mean 31.9 ms; snapshot identical. Test: sol_test.test_humble (finds the effect by its name "Humbled"); mutation: amount 0 -> fails.
+3. Flamecharmed: Effect stat `flamecharmed` -> generic `heal_from` (a switch, tagged: the blows it reads). Unit.hit(): a friend's
+   blow matching it heals the holder by raw x (its mitigation against that blow - 1), read before the cut as the old heal was.
+   Flamecharmed = its mitigate [fire] 0.25/rank + heal_from [fire]: rank V -> 1.25 - 1 = 0.25 = old 0.25 x (5 - 4), same float
+   ops (exact). Effect stats 156 -> 156 (one-skill stat out, generic in). Digests unchanged, mean 30.9 ms. Snapshot: Flamecharmed's
+   line "Healed by allies: an ally's {x:fire} blow heals it by the share it resists past 100%" (was "allies' fire heals it, from
+   rank V"), gist "...heals from allies' blows". Test: sol_test.test_flamecharmed; mutation: no heal -> fails.
 
 ## Calls
 - [T1] `chain` as a behaviour hook (`chains()`), not a tag: the brief's form, and the field's text/pricing move with it. A later
@@ -33,3 +39,8 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
 - [T0] `chain`, `chains`: code names, no ??.
 - [T1] Humble's cut is a plain negative `max_hp` (untagged, so refit's one read takes it). A later max_hp mul/scale would scale the
   cut too: one rule for max HP. The status reads "Humbled" with max_hp's line (not "N max HP cut").
+- [T1] heal_from heals by the overflow of the holder's whole mitigation against the blow (tags + ally), not a fixed 25% a rank
+  past IV: same numbers for Flamecharmed alone; other fire (or ally) resistance on a Flamecharmed unit now feeds it too, and any
+  unit given heal_from + resistance past 100% joins in (an item, Conspire past rank III). A mitigate scale cuts it (one rule).
+- [T0] `heal_from` (code name, the review's word), title "Healed by allies", WordsTuning phrase "healing from allies' blows".
+- [T2][taste] Flamecharmed's line says the rule ("the share it resists past 100%") instead of "from rank V".

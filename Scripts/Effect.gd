@@ -82,8 +82,6 @@ extends Resource
 # its stats (Battle.respec()).
 # abandon: its trees' defensive and supportive prerequisites can be skipped (Reckless Abandon; Unit.missing()).
 # hardy: con mod counts (1 + this) times in the max HP each level brings (Hardy; Unit.level_hp()).
-# flamecharmed: from rank V, allies' fire heals it for 25% x (this - 4) of what they deal (Flamecharmed;
-# Unit.hit()).
 # cinders: rank of its rightmost hotbar slots burn: using a skill in one burns it (Cindering;
 # Unit.burning_slots()).
 # check: added to its checks of `kind` (offensive, defensive; none: both), in the stats in `checks`
@@ -284,6 +282,9 @@ extends Resource
 # sharper, the more the nearer (CertainDeath.sight(); Grave Sight)
 # fret: unease it takes as each of its side's turns begins, after it calms, no check
 # (Anxiety._on_turn(), Anxiety.unsettle(): Resolute and Cool still apply; Phantom Pain ??)
+# heal_from: a switch (tags: the blows it reads): a friend's blow with its tags heals it by the
+# share of the raw that its mitigation against that blow passes 100% (Flamecharmed: fire;
+# Unit.hit())
 @export_enum("luck", "mitigate", "initiative", "reach", "movement", "move_cost", "size",
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
@@ -292,9 +293,9 @@ extends Resource
 		"bleed", "grappled", "eyes_forward", "keen_eyes", "scrambled", "damage", "unmask_gain", "uncover_gain", "coordinate", "max_hp", "powered", "pulse",
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
 		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
-		"asphyxia", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
+		"asphyxia", "cinders", "brace", "move_ap", "skill_ap",
 		"hardy", "shackled", "affinity", "abandon", "self_known",
-		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret") var stat := "luck"
+		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret", "heal_from") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
 # Floaty's jumps, x(rank + 1)); divide: divides it by 1 + amount (x rank: Floaty's movement, /(rank + 1))
 @export_enum("add", "mul", "scale", "divide") var op := "add"
@@ -329,7 +330,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"regen": "Heal", "poison": "Poison", "ap": "AP", "dex_ap": "Dex AP", "trap_word": "Trap word",
 		"slots": "Skill slots", "prep_use": "Preparation", "rest_move": "Walking while resting", "evaluates": "Self-evaluation",
 		"eyes_forward": "Eyes forward", "keen_eyes": "Keen eyes", "scrambled": "Scrambled", "damage": "Damage dealt", "betrayal": "Damage to the trusting",
-		"unmask_gain": "Unmasking", "uncover_gain": "Uncovering", "max_hp": "Max HP", "powered": "Power", "pulse": "Regeneration Pulse",
+		"unmask_gain": "Unmasking", "uncover_gain": "Uncovering", "max_hp": "Max HP", "heal_from": "Healed by allies", "powered": "Power", "pulse": "Regeneration Pulse",
 		"range": "Skill range", "rank": "Skill rank", "opening_ap": "Opening AP", "brace": "Bracing",
 		"move_ap": "Dex AP", "skill_ap": "Skill AP", "sap": "Starsap",
 		"sickness": "Resurrection Sickness", "hardy": "Hardy", "shackled": "Shackled", "affinity": "Affinity", "abandon": "Reckless", "self_known": "Self-knowledge",
@@ -549,8 +550,8 @@ func value(rank := 1) -> String:
 		return "its shackles are locked"
 	elif stat == "hardy":
 		return "con mod counts %s times over in the max HP each level brings" % Skill.num(1.0 + x)
-	elif stat == "flamecharmed":
-		return "allies' fire heals it for %d%% of what they deal" % maxi(roundi(25.0 * (x - 4.0)), 0) if x > 4.0 else "allies' fire heals it, from rank V"
+	elif stat == "heal_from":
+		return "an ally's %sblow heals it by the share it resists past 100%%" % "".join(tags.map(func(g: StringName): return "{x:%s} " % g))
 	elif stat == "cinders":
 		return "its %s rightmost skill slot%s burn: using a skill in one burns it" % [Skill.num(x), Prep.s(x)]
 	elif stat == "prime":
