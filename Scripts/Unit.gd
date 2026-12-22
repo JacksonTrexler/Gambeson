@@ -231,6 +231,9 @@ var _inv: TreeChoice  # invert_choice(), likewise
 
 @export var max_hp := 10:
 	set(m):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			max_hp = m
+			return
 		max_hp = m
 		if hp > m:
 			hp = m
@@ -238,6 +241,9 @@ var _inv: TreeChoice  # invert_choice(), likewise
 			_show_bars()
 @export var max_energy := 10:
 	set(m):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			max_energy = m
+			return
 		max_energy = m
 		if energy > m:
 			energy = m
@@ -277,6 +283,9 @@ var plating: Dictionary[StringName, Item] = {}  # the armor worn in the slots it
 # Starts at 0 and fills in _ready, so bars get an initial hp_changed(0, max_hp).
 var hp := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			hp = v
+			return
 		v = clampi(v, Downed.floor_hp(self), max_hp + over_max)  # below 0 only while Downed
 		if v == hp:
 			return
@@ -406,6 +415,9 @@ func fall() -> void:
 # The default energy every unit has; reserves (mana...) are extra.
 var energy := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			energy = v
+			return
 		v = _level_to(&"energy", energy, v)
 		if v == energy:
 			return
@@ -417,6 +429,9 @@ var energy := 0:
 # Overcharge status lasts (add_overcharge(); it decays in tick()). Spent to 0, the status ends.
 var overcharge := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			overcharge = v
+			return
 		v = maxi(v, 0)
 		if v == overcharge:
 			return
@@ -509,6 +524,9 @@ var overdriven := false  # ordered past its leader's command caps this turn, und
 var healed_by: Unit  # who last healed it since it went Downed (Battle sets it): whoever saves it gets two shares of its XP (Battle.rescued())
 var channel: Channel:  # a channeled skill it's holding (Metea; Battle.cast_at()), or a switch of what it runs on (toggle())
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			channel = v
+			return
 		var was := channel
 		channel = v
 		if was and was.switch != null and was != v:
@@ -5761,6 +5779,12 @@ static func begin_read() -> void:
 	if reading == 0:
 		_epoch += 1
 	reading += 1
+
+
+# Every unit's held effects and readings are found afresh (a battle restored to a snapshot: Snapshot.restore()).
+static func invalidate() -> void:
+	_epoch += 1
+	Slot.version += 1
 
 
 static func end_read() -> void:
