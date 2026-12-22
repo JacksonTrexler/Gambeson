@@ -122,6 +122,9 @@ var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
 var _reacting := 0  # react() calls under way: an interrupt granted in one opens after it
+var _reactor: Unit  # a unit answering a moment with a skill, out of turn (react_cast()): _acting() lets it
+var _broken: Dictionary[Unit, int] = {}  # how many times each unit has been interrupted (interrupt()): a cast whose caster's count moved meanwhile fizzles (_cast_moment())
+var _reacted_turn := {}  # [unit, skill] -> [turns_begun, times] it reacted in that turn (reacted_this_turn())
 var _settling: Unit  # falling after its interrupt (_settle())
 const INTERRUPT_AP := 99.0  # a free action: AP enough for any skill, for skill uses only
 const STAR_SLOW := 2.0  # Power back on the star lattice, x its usual resting rate: linked to a source with any Power in it...
@@ -1374,6 +1377,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var to := auto_targets(caster, skill)
 		if to.is_empty() or not caster.pay_for(skill, price_cut(caster, skill, to)):
 			return false
+		if not _cast_moment(caster, skill, target):
+			used.emit(caster, skill, target, 0)
+			return true  # interrupted as it began: spent, and nothing lands
 		for t in to:
 			cast(caster, skill, t, true)
 		return true
@@ -1422,6 +1428,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if not spreading:
 		_lucky_use(caster, skill, target)
 	caster.face(target.cell)  # aiming it turns the caster to face its target (a miss too)
+	if not spreading and not _cast_moment(caster, skill, target):
+		used.emit(caster, skill, target, 0)
+		return true  # interrupted as it began (a foe's Reflex jammed it): paid for, and nothing lands
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)  # its modifiers: per-rank and per-stat values go through them (Modifiers)
 	var ri := m.irank(r, &"rank_impact")  # its rank for what rank adds to what it does
@@ -2328,6 +2337,7 @@ func react_with(r: Behaviour.Reaction, holder: Unit, x: Slot) -> bool:
 		r.done.append([holder, x.skill])
 		var n: Dictionary = _reacted.get_or_add(holder, {})
 		n[x.skill] = n.get(x.skill, 0) + 1
+		_reacted_turn[[holder, x.skill]] = [turns_begun, reacted_this_turn(holder, x.skill) + 1]
 		reacted.emit(holder, x.skill, r)
 		passive(holder, x.skill, 0, &"")
 	return did
@@ -2383,6 +2393,53 @@ func first_time(u: Unit, what: StringName) -> bool:
 # How many times u's passive s has reacted this battle (Final Act: once).
 func times_reacted(u: Unit, s: Skill) -> int:
 	return _reacted.get(u, {}).get(s, 0)
+
+
+# How many times u's passive s has reacted in the turn now (turns_begun counts every side's turns): a reaction limited to so many a turn (Reflex).
+func reacted_this_turn(u: Unit, s: Skill) -> int:
+	var at: Array = _reacted_turn.get([u, s], [])
+	return at[1] if not at.is_empty() and at[0] == turns_begun else 0
+
+
+# The moment a cast begins, once it is paid for and before it lands anything: the reaction trigger &"cast" (subject and by: its caster; r.cast: the
+# cast, whose skill and target say what it is; a cast on a tile has no target). Any reaction may answer it - Reflex uses its holder's first skill on a
+# caster it notices. False when the cast is not to go on: its caster was interrupted meanwhile (interrupt(): Jam, a stun) or fell. A cast made
+# in answer to a moment (_reacting) is no moment of its own: reactions to casts go one level deep and never answer one another.
+func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
+	if _reacting > 0:
+		return true
+	var broke: int = _broken.get(caster, 0)
+	react(&"cast", caster, caster, cast_of(caster, skill, target, caster.rank(skill), skill.hostile))
+	return caster.is_alive() and _broken.get(caster, 0) == broke
+
+
+# u answers a moment out of turn by using skill s on target at once (a reaction that casts: Reflex), paid from its `pool` AP alone (&"move": its
+# dex AP; nothing from its other pools), at the price s has for it (Energy and other costs as ever). What it doesn't spend stays in the pool.
+# False, and nothing spent, when it has none of that AP, s doesn't reach target, or it can't pay. No cast here moves a reaction to a cast
+# (_cast_moment()). The pool lent as skill AP (or what s pays with) for the length of the cast.
+func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
+	if s == null or _reactor != null or target == null or not u.is_alive() or not target.is_alive():
+		return false
+	var held := 0.0
+	for p in u.ap:
+		if p.only == pool:
+			held += p.amount
+	if held <= 0.0001:
+		return false
+	var kept := u.ap
+	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
+	u.ap = [lent] as Array[AP]
+	_reactor = u
+	var done := in_reach(u, s, target) and can_afford(u, s, target) and cast(u, s, target)
+	_reactor = null
+	u.ap = kept
+	var spent := held - lent.amount
+	for p in kept:
+		if p.only == pool:
+			var take := minf(p.amount, spent)
+			p.amount -= take
+			spent -= take
+	return done
 
 
 # The cast under way, innermost (what a hook given no cast asks about: Interject's "a hit not aimed at it").
@@ -3783,6 +3840,9 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 	if not caster.pay_for(skill, price_cut(caster, skill, [at] as Array[Unit])):
 		return false
 	caster.face(c)
+	if not _cast_moment(caster, skill, null):
+		used.emit(caster, skill, c, 0)
+		return true  # interrupted as it began: paid for, and nothing lands
 	_burn(caster, skill)
 	if skill.channel:
 		end_channel(caster)
@@ -6603,6 +6663,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 	if u.rested_turns > 0:
 		u.rested_turns = 0
 		ended.append(&"watch")
+	_broken[u] = _broken.get(u, 0) + 1
 	interrupted.emit(u, ended)
 	return ended
 
@@ -7142,6 +7203,8 @@ static func persona_rank(u: Unit, s: Skill) -> int:
 
 
 func _acting(u: Unit) -> bool:
+	if u == _reactor:
+		return phase == Phase.TURNS and u.is_alive() and not u.stopped()  # answering a moment (react_cast()), whoever's turn it is
 	if interrupter:
 		return u == interrupter and phase == Phase.TURNS and u.is_alive() and not u.stopped()  # only it, until it's done
 	return phase == Phase.TURNS and (u.faction == turn or (posing(u) and u.follows.faction == turn)) and u.is_alive() and not u.stopped()
