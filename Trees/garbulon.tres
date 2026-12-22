@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://Skills/dread.tres" id="s_dread"]
 [ext_resource type="Resource" path="res://Skills/torment.tres" id="s_torment"]
 [ext_resource type="Resource" path="res://Skills/catharsis.tres" id="s_catharsis"]
+[ext_resource type="Resource" path="res://Skills/phantom_pain.tres" id="s_phantom_pain"]
 
 [sub_resource type="Resource" id="Branch_dread"]
 script = ExtResource("2_branch")
@@ -23,8 +24,13 @@ script = ExtResource("2_branch")
 skill = ExtResource("s_torment")
 after = Array[ExtResource("5_skill")]([ExtResource("s_dread")])
 
+[sub_resource type="Resource" id="Branch_phantom_pain"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_phantom_pain")
+after = Array[ExtResource("5_skill")]([ExtResource("s_pray")])
+
 [resource]
 script = ExtResource("1_skillroot")
 name = "Garbulon"
 tag = &"magical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_dread"), SubResource("Branch_catharsis"), SubResource("Branch_torment")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_dread"), SubResource("Branch_catharsis"), SubResource("Branch_torment"), SubResource("Branch_phantom_pain")])

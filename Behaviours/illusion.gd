@@ -121,3 +121,5 @@ func gist_parts(_c: Cast, p: Gist.Parts) -> void:
 	p.verb = "Conjures"
 	p.target = "illusion"
 	p.add("fooling foes that believe it")
+	if touch:
+		p.add("leaving those that reach it %s" % touch.name.to_lower())
