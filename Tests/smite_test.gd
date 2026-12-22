@@ -49,6 +49,22 @@ func test_luun() -> void:
 	ok(not v(3).is_alive() and v(3).slain_from == 20, "rank V: at 25% or less, it dies")
 
 
+func test_garbulon() -> void:
+	var u := smiter(&"garbulon", 1)
+	var g: Smite = God.of(&"garbulon").smite
+	v(3).max_hp = 100
+	v(3).unease = 0.0
+	b._smite(u, v(3), 1, 10)
+	var one := v(3).unease
+	v(3).unease = 0.0
+	b._smite(u, v(3), 3, 10)
+	ok(one > 0.0 and is_equal_approx(v(3).unease, 3.0 * one), "unease on hit, x rank (%s, %s)" % [one, v(3).unease])
+	v(3).unease = 0.0
+	b._smite(u, v(3), 1, 50)
+	ok(is_equal_approx(v(3).unease, one * g.unease(v(3), 1, 50) / g.unease(v(3), 1, 10)) and g.unease(v(3), 1, 50) > g.unease(v(3), 1, 10), "more for a painful blow (%s)" % v(3).unease)
+	ok("Garbulon (dark): stirs" in smite.describe(2) and "unease" in smite.describe(2).to_lower(), smite.describe(2))
+
+
 func test_sol() -> void:
 	var u := smiter(&"sol", 2)
 	b.cast(u, smite, v(3))
