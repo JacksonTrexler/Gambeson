@@ -26,9 +26,11 @@ extends Resource
 @export var glare_dodge := &"unfair"  # the dex dodge's rung ("very difficult"), tried only by a target that noticed the cast
 @export var glare_save := &"unfair"  # the mental save's rung ("very difficult")
 @export var glare_save_stat := &"wisdom"  # its stat unless the skill declares a SkillCheck (`against`): the per-skill knob
-@export var glare_impact := &"impossible"  # the con check whose blurry margin sets how much builds up
-@export_range(0.0, 1.0) var dampen_share := 0.5  # Dampens: the share of the gap (armor over the con DC) taken off it, blurred by the target's own spread
-@export var dampen_most := 3  # ...never more than this many DC points: sturdy armor helps, yet units usually fall a little short (the user, 12-22)
+@export var glare_impact_dc := 12  # the con check whose blurry margin sets how much builds up: flat, whatever the caster's rank (rank grows the stacks), so
+		# armor can Dampen it at every rank and units still usually fall a little short (the user: "units are expected to not quite make it even with sturdy armor")
+@export_range(0.0, 2.0) var glare_blur := 0.75  # its blurry band either side, a share of that DC (Check.blur): wide, so a clean pass is uncommon (high variance)
+@export_range(0.0, 2.0) var dampen_share := 1.0  # Dampens: the share of the gap (armor over the con DC) taken off it, blurred by the target's own spread
+@export var dampen_most := 4  # ...never more than this many DC points: sturdy armor helps, yet units usually fall a little short (the user, 12-22)
 @export_range(0.0, 1.0) var dampen_sturdy_only := 1.0  # 1: only armor's sturdy part (its Defense less its dex part) dampens; 0: the whole of it
 
 @export_group("Dread")  # Effects/dread.tres (stat foreboding x stacks), Behaviours/dread.gd

@@ -96,14 +96,33 @@ func test_save_gates_buildup() -> void:
 # nothing; a nimble unit's dex part doesn't count.
 func test_dampens() -> void:
 	var t := _glared(1, 0, 0)
-	var dc := Difficulty.dc(RiskTuning.current().glare_impact, 1)
+	var dc := RiskTuning.current().glare_impact_dc
 	t.armor = null
 	ok(Glare.armor(t) <= dc and Glare.impact(v(1), dread, t, 1).cut == 0, "unarmored, below the DC (%d vs %d): no cut" % [Glare.armor(t), dc])
 	t.armor = bulwark()  # Defense 20, no dex part
 	var gap := Glare.armor(t) - dc
 	var imp := Glare.impact(v(1), dread, t, 1)
 	ok(gap > 0 and imp.cut > 0 and imp.cut < gap and imp.dc == dc - imp.cut, "a Bulwark %d over the DC: cut by part of the gap (%d of %d)" % [gap, imp.cut, gap])
-	ok(Glare.impact(v(1), dread, t, 6).cut == 0, "at rank VI the DC (%d) is above it: none" % Difficulty.dc(RiskTuning.current().glare_impact, 6))
+	ok(Glare.impact(v(1), dread, t, 6).cut == imp.cut, "the same at rank VI: the DC is flat")
+	t.armor = load("res://Items/half_plate.tres")
+	ok(Glare.armor(t) <= dc and Glare.impact(v(1), dread, t, 1).cut == 0, "half plate, no higher than the DC (%d): none" % Glare.armor(t))
 	t.armor = null
 	t.afflict(effect("dexterity", 60), 9)
 	ok(t.armor_defense() > dc and Glare.impact(v(1), dread, t, 1).cut == 0, "nimble (Defense %d) is no sturdier: no cut" % t.armor_defense())
+
+
+# The user (12-22): "units are expected to not quite make it even with sturdy armor". Past the save, at rank I and III alike: unarmored, something
+# almost always builds and a lot of it; in sturdy armor (a Bulwark, Dampened to the cap) less, yet something still usually builds (a clean pass
+# uncommon). Numbers in docs/plans/w79-death-skills.md.
+func test_sturdy_falls_short() -> void:
+	var t := _glared(1, -30, 0)  # a villager's own con (+1)
+	var rows: Array[String] = []
+	for r in [1, 3]:
+		t.armor = null
+		var bare := Glare.odds(v(1), dread, t, r)
+		t.armor = bulwark()
+		var heavy := Glare.odds(v(1), dread, t, r)
+		rows.append("rank %d: bare %.2f share, %.2f builds; heavy %.2f, %.2f" % [r, bare[1], bare[2], heavy[1], heavy[2]])
+		ok(bare[2] >= 0.9 and bare[1] >= 0.5, "unarmored, rank %d: a lot builds, nearly always (%s)" % [r, rows[-1]])
+		ok(heavy[2] >= 0.7 and heavy[1] < bare[1] and heavy[1] >= 0.2, "sturdy armor, rank %d: less, yet still usually some (%s)" % [r, rows[-1]])
+	print("glare table: ", " | ".join(rows))

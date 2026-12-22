@@ -105,8 +105,8 @@ const BLUR := 0.33
 static var blur_band := BLUR  # the share of the DC either side that is blurry; tune here (a skill or mode may set it)
 static var blur_curve := 1.0  # the ramp's shape: 1 linear (the default), above 1 favours the pass side's end, below 1 the fail side's
 
-static func blur(margin: int, dc: int) -> float:
-	var band := maxf(float(dc) * blur_band, 1.0)
+static func blur(margin: int, dc: int, band_share := -1.0) -> float:  # band_share: a band of its own (a glare's wide one), else blur_band
+	var band := maxf(float(dc) * (blur_band if band_share < 0.0 else band_share), 1.0)
 	var t := clampf((band - float(margin)) / (2.0 * band), 0.0, 1.0)
 	return t if blur_curve == 1.0 else pow(t, blur_curve)
 
