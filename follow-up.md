@@ -1957,7 +1957,7 @@ Host reading (2026-12-20, wave 72, `docs/plans/w72-passive-gist.md`): (1), (2) a
 - (2) **What "come up with a build" means:** suggest skill picks and hotbar loadouts for a unit, drawn from what it could learn? The nearest code is auto-spend (`Tests/autospec_test.gd`: units spend their own points).
 - (3) **Whether int sets how good the ideas are:** for example, more options shown, or better ones, with the number of ideas gated like F284.
 Default: hold until you describe it. If you say "go", the host's guess is a between-battles screen that offers a unit 1 to 3 builds scored by the existing auto-spend weights, with more and better builds at higher int.
-Answer: ____
+Answer: (the user, 2026-12-22) "librarium: rare drop from completion libranium: a precious metal used to enhance libraries. 2 to unlock library in home area (not demo menu its new kind of like gamut’s tower)" (with the 12-21 sheet notes: plan and save builds, simulations against bestiary entries, thin bestiary, dusty skill UI).
 Host note (2026-12-20): Gambeson already has a **Librarium**: a dungeon of shelves, crazed scholars and book rewards (F189, `Scripts/LibrariumTuning.gd`). The Library above reads as a different thing, a build tool. If they're meant to be linked (for example, Librarium books feed the Library's ideas), say so.
 
 **F287. Risk colour on estimates (Jackson, 2026-12-20, `docs/agents/answers-2026-12-20.md`).** A unit with a positive wis mod sees the risk of an action as one icon. Its colour runs forest green, light green, yellow, red, dark red, black. It works by the existing estimation rules: the check's rung against the unit's own ability to withstand it. The same look applies to every action and move forecast. Decide:
@@ -1965,14 +1965,14 @@ Host note (2026-12-20): Gambeson already has a **Librarium**: a dungeon of shelv
 - (2) **Units with no positive wis mod:** do they see no icon, or a grey "unknown" one? Default: no icon. Their forecasts stay as they are now: one blurred range, no risk colour.
 - (3) **Every forecast takes the ramp:** hit chance, skill checks, a walk's hazards. Should it replace today's forecast tints or sit beside them? Default: replace them, so there is one glanceable signal (streamline-player-info).
 - (4) **Elixir channeling:** nothing like it exists yet. Default: it waits for part 2 (consumables, alchemist, rest and channeling), and the ramp is built on today's forecasts first.
-Answer: ____
+Answer: (the user, 2026-12-22) "color / texture is failure risk, intensity / brightness (colorblind users need to be considered)"
 
 **F288. Certain Death (Jackson, 2026-12-20).** A unit convinced an action, or doing nothing, will kill it sees a skull on the estimate and on its health bar, and it must pass a wis check to take that action anyway. Decide:
 - (1) **"Convinced":** default: the unit's own forecast says death. For a self-aware unit that means its confirmed range reaches its HP; for any other unit, the middle of its blurred range does. It is never the hidden truth, so a unit can be wrong either way.
 - (2) **Inaction:** ending the turn while believing it fatal (standing in fire, a doom timer) shows the skull on the health bar. Does ending the turn also need the wis check? Default: no. Only acting toward death needs the check; staying put just shows the skull.
 - (3) **The check:** what difficulty, and what a failure does. Default: the standard rung. On a failure the unit balks: the action doesn't happen and nothing is paid, and it may do something else.
 - (4) **The AI:** it already avoids death through its weights. Should it also roll the check when its orders send it to a believed death (command, group think)? Default: yes. The same check, so ordered troops can refuse.
-Answer: ____
+Answer: (the user, 2026-12-22) "yeah units can be wrong, shouldnt be too often / under extenuating circumstances like paranoia"
 
 **F289. Mindpalace (Jackson, 2026-12-20; Specialist general and Wizard).** Using the skill, or pressing the undo key (Backspace by default), undoes the unit's last move or action. Decide:
 - (1) **The dice:** an undone attack has already rolled. When the unit tries again, does it get the same rolls (the outcome was "predicted with certainty", so it can only choose differently), or new ones? Default: the same rolls. Undo reveals the outcome, but re-rolling would invite save-scumming.
@@ -1986,7 +1986,7 @@ We need a rich analytics system, possibly even a database (stick to flat files, 
 
 
 - (6) **The replay system it needs:** default: a battle-side action log with a snapshot at the start of each action. It is also used for the combat log and later replays, built first and on its own.
-Answer: sounds good / ideally replay system should enable things like
+Answer: sounds good / ideally replay system should enable things like (the user, 2026-12-22: "yeah same seed / system to save outcomes / rolls may be useful later")
     - time travel
         - through item
         - through spell
