@@ -2,7 +2,7 @@
 # The Mac's night shift (Util/NIGHTLY.md): meta sim, 30-seed soak, busy_fight timing (with the stats per-event line), a skill scaling sweep
 # (proposes knob changes in summary.md, edits none), then one
 # report.html. Niced, under a total cap, into reports/nightly/<date>/ (gitignored). Commits nothing: Tuning/meta.json is
-# rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40).
+# rewritten in place for you to review. Knobs: NIGHTLY_CAP_MIN (default 75), NIGHTLY_NICE (15), GODOT (godot), META_N (40), ANALYTICS_N (16).
 cd "${0:A:h}/.." || exit 1
 CAP=$(( ${NIGHTLY_CAP_MIN:-75} * 60 ))
 GODOT=${GODOT:-godot}
@@ -37,6 +37,7 @@ step "meta sim" meta.log $GODOT --headless --path . -s Tests/sims/meta_sim.gd --
 step "soak (30 seeds)" soak.log $GODOT --headless --path . -s Tests/run.gd -- soak combat
 step "busy_fight timing" busy_fight.log $GODOT --headless --path . -s Tests/sims/busy_fight.gd
 step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_scaling.gd  # F261: report only
+step "ai skill use" skill_use.log $GODOT --headless --path . -s Tests/sims/skill_use.gd -- n=${ANALYTICS_N:-16} tag=nightly  # Util/ANALYTICS.md
 
 {
 	echo; echo "## Results"
@@ -48,6 +49,7 @@ step "skill scaling" scaling.log $GODOT --headless --path . -s Tests/sims/skill_
 	echo; echo "## Proposed knob changes (skill scaling; report only, nothing applied)"
 	grep -E "^PROPOSE|^SCALE summary" "$OUT/scaling.log" | sed 's/^PROPOSE /- /; s/^SCALE summary/- summary/' | head -40
 	echo; echo "meta.json: \`git diff --stat Tuning/meta.json\` (not committed)"
+	echo; python3 Util/analytics.py nightly --out "$OUT"  # the AI's skill use across seeds and days, then delegate metrics
 } >> "$SUM"
 grep -E "^STATS|OUTCOME" "$OUT/busy_fight.log" > "$OUT/timing.txt"
 cp Tuning/meta.json "$OUT/meta.json" 2>/dev/null  # the night's sim output, read beside the played-game stats
