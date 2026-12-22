@@ -454,7 +454,7 @@ var blind_on: Variant = null  # a cell it walked onto this turn without seeing u
 var steadied: Variant = null  # the cell where it caught itself as glass gave way: spared that ground's effects until it moves off or a turn passes (Battle._teeter())
 var steady_turn := -1  # turns_taken when it did
 var respec_room := 0  # how far each stat may shift now, a Meditation just done (Battle.respec())
-var stowed: Item  # the trinket shackles bound on it took the place of: back on as they come off (Battle._bind())
+var stowed: Item  # the trinket shackles bound on it took the place of: back on as they come off (Behaviours/bind.gd)
 var unease := 0.0  # Anxiety: what it carries of it (Battle.anxiety); takes from its intelligence mod and its good behaviours
 var unease_checks := 0  # the composure checks it has made this fight (each makes the next harder)
 var timed: Dictionary[Effect, Applied] = {}  # effects others put on this unit

@@ -21,7 +21,7 @@ signal evasion_moved(u: Unit, from: Vector2i, to: Vector2i)  # u moved out of an
 signal evaded(u: Unit, total: int, dc: int, share: float)  # u tried to dodge: share is how much still landed (evade())
 signal meditated(u: Unit, room: int)  # a Meditation done: u may shift each stat up to room (respec())
 signal respecced(u: Unit, changes: Dictionary)
-signal bound(by: Unit, u: Unit, it: Item)  # a binding item (Shackles) put on u in place of its trinket (_bind())
+signal bound(by: Unit, u: Unit, it: Item)  # a binding item (Shackles) put on u in place of its trinket (Behaviours/bind.gd)
 signal freed(u: Unit, how: StringName, total: int, dc: int, done: bool)  # u worked at its shackles: unlock, pick or pry (unshackle())
 signal mended(c: Vector2i, into: Terrain)  # a cracked startile finished repairing
 signal ported(u: Unit, from: Vector2i, to: Vector2i)  # a unit stepped on a powered portal (Starway) and came out at its pair
@@ -1709,9 +1709,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	p.acts = acts
 	p.before = target.hp
 	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
-	if foe and skill.binds:
-		p.steps.append(&"binds")  # Judgement's shackles
-	_moments(p, &"opens")
+	_moments(p, &"opens")  # (Judgement's shackles)
 	if skill.investigated:
 		p.bag[&"eyes"] = watchers(target)  # who saw it as it was used, before it hides
 	if hiding:
@@ -1903,8 +1901,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 	var target := p.target
 	var foe := p.foe
 	match step:
-		&"binds":
-			_bind(caster, skill, target, p.ri)
 		&"investigated":
 			var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
 			var g := resolve(guise(caster, skill, target, p.ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide
@@ -4346,19 +4342,6 @@ func _act_respec(u: Unit, changes: Dictionary) -> bool:
 		return false
 	respecced.emit(u, changes)
 	return true
-
-
-# Binds a skill's item (Judgement: Shackles) onto t at rank r, weight r, in place of its trinket - stowed
-# till they come off. Its Shackled effect (the skill's effects, r turns) is the lock.
-func _bind(caster: Unit, skill: Skill, t: Unit, r: int) -> void:
-	var it: Item = skill.binds.duplicate()
-	it.rank = r
-	it.weight = r
-	if t.trinket and not t.trinket.binding:
-		t.stowed = t.trinket
-	t.trinket = it
-	t.refit()
-	bound.emit(caster, t, it)
 
 
 # u works at its shackles on its turn, for their rank in AP whatever comes of it: &"unlock" takes them

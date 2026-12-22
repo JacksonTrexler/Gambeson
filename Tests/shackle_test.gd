@@ -1,6 +1,6 @@
 extends Test
 
-# Judgement and its Shackles (Battle._bind(), Battle.unshackle(), AI._unshackle()): on a hit, shackles
+# Judgement and its Shackles (Behaviours/bind.gd, Battle.unshackle(), AI._unshackle()): on a hit, shackles
 # of the rank's weight take the place of the target's trinket, locked while Shackled lasts; locked, they
 # can be picked (approachable, dex) or pried apart (unfair, str), each try their rank in AP; unlocked,
 # they come off for their rank in AP. Difficulty checks scale by rank (Difficulty).

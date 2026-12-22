@@ -83,7 +83,7 @@ extends Resource
 # elemental: its Strikes carry its element, the first hit + its highest mental mod (Elemental Mastery).
 # humble: that much max HP cut (Humble; Unit.refit()).
 # shackled: the shackles bound on it (Item.binding) are locked while this lasts - a debuff, so cleansing
-# unlocks them (Battle._bind(), Battle.unshackle()).
+# unlocks them (Behaviours/bind.gd, Battle.unshackle()).
 # affinity: tagged offensive, supportive or defensive - shifts the cost curve of skills serving that
 # posture, and so the ranks their points buy, at once (Offender +1, Unsupportive and Indefensible -1;
 # Unit.affinity(), Unit.worth()).

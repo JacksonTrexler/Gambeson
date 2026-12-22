@@ -31,6 +31,9 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
 3. Meditate: `respecs` -> `Behaviours/respec.gd` (act at `effects`; what it knew of itself taken at the plan's first ask, before
    its effects: `CastPlan.known` gone). Test: actualization_test (mutation: no self-knowledge cap -> test_self_reflection_first fails).
    Digests unchanged; mean unit turn 30.1 ms.
+4. Judgement: `binds` (an Item) -> `Behaviours/bind.gd` (`item` export; act at `opens`, foe only; Battle._bind() moved in;
+   impact() impactful as SkillTerms derived it). Test: shackle_test (mutation: the item never goes on -> 5 fail). Digests unchanged;
+   mean unit turn 30.2 ms. Snapshot identical.
 
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the

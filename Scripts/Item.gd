@@ -50,7 +50,7 @@ extends Resource
 @export var soaks := 0.0  # a powered wearer's overflow Power (what Unit.grant_energy() can't fit) fills it: this x rank of the overflow, held up to the wearer's max Energy; used from its slot it gives all it holds back as Power (Power Star)
 @export var held := 0  # the Power it holds now (soaks): a copy carries it (soaked(), emptied())
 @export var empty := false  # used: a potion is emptied rather than used up, and fills again as the battle ends (Battle.refill())
-@export var binding := false  # put on a unit against its will (Shackles: Skill.binds): it can't be taken off for free or swapped out; while Shackled it's locked, after that taking it off costs its rank in AP (Battle.unshackle())
+@export var binding := false  # put on a unit against its will (Shackles: Behaviours/bind.gd): it can't be taken off for free or swapped out; while Shackled it's locked, after that taking it off costs its rank in AP (Battle.unshackle())
 @export var picks := &""  # it can be lockpicked off: a dex check at this difficulty, at its rank (Shackles: approachable)
 @export var prised := &""  # it can be pried apart: a str check at this difficulty, at its rank (Shackles: unfair - built not to break)
 
