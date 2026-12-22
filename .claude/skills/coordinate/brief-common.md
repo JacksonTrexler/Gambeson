@@ -33,7 +33,7 @@ So: prefer shared tags and one generic hook over a bespoke counter or a one-off 
 - Logic: lift one-off code into a generic hook or data where it's cheap; don't add per-skill branches in Battle, AI or HUD.
 
 ## Docs and commits
-- Do not edit `todo.md`, `CLAUDE.md` or `.claude/`. In `docs/` write only your own `docs/plans/<name>.md`: your readings and calls first, then "as built". Every judgement call goes there; the coordinator turns them into questions.
+- Do not edit `todo.md`, `CLAUDE.md` or `.claude/`. In `docs/` write only your own `docs/plans/<name>.md`: your readings and calls first, then "as built". Every judgement call goes there under `## Calls`, tagged by tier (`docs/direction/autonomy.md`): `[T0]` knobs, `[T1]` readings, `[T2][taste]`, `[T3] ASK`. Only T3 reaches the user. Never stop for a T0 to T2 call: decide, log, and carry on. A mechanic given in words: follow `.claude/skills/build-from-brief`.
 - Commit early and often on your branch, one-line messages ending with a blank line and the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Commit new `.gd.uid` / `.import` files too.
 
 ## Report

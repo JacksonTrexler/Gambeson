@@ -1,5 +1,7 @@
 # Follow-up worksheet (2026-11-23)
 
+> From 2026-12-21, open asks live on decision sheets (`docs/agents/sheet-<date>.md`, `docs/direction/autonomy.md`); items here without a Tier 3 tag are kept as built.
+
 Answer inline after each `Answer:` (a word is enough: "ok" takes the best guess; "skip" leaves it as built), then say **continue**. Where you leave one blank, the best guess is what gets built and recorded as a numbered call. Ids: `?NNN` is an existing question in `todo.md` (detail in `docs/todo/*.md`, `docs/plans/*.md`); `F1` to `F30` are new, from your 2026-11-23c answers (`docs/agents/answers-2026-11-23c.md`, wave 18). Already answered and left out: ?278 (clean up leaks), ?279 (camera, now wave 18), ?276's old form, delete the merged branches, the Nexus void and generators (now F-items), ?255, ?256, ?216, ?218, ?220, ?222, ?223, ?214. Everything still open in `todo.md` that nothing waits on is batched under "Standing calls" in each group: "ok" keeps it as built.
 
 Blocking order inside each group: first items hold up the most wave 18 cards (A hscroll, B camera, C leaks, D nexus, E starmen, F fog, G flex, H jester, I monster, J theseus).
