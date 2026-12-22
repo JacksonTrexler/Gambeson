@@ -6,6 +6,7 @@ signal turn_changed(was: Faction, now: Faction)
 signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
+signal cast_applied(caster: Unit, skill: Skill, done: bool)  # the outermost cast() / cast_at() is over, all of it applied, before any interrupt it granted opens: what it shows plays from here (HUD._show())
 signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
 signal met(by: Faction, u: Unit)  # side `by` made out foe u for the first time this battle (sighted(); Knowledge learns what it is)
 signal sprung(c: Vector2i, by: Unit)
@@ -119,6 +120,11 @@ var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviou
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
 var _casting := 0  # cast() / cast_at() calls under way: an interrupt opens once the outermost is done
+
+
+# A cast is under way (cast(), cast_at(), and what they set off): it hasn't applied all of itself yet (cast_applied).
+func casting() -> bool:
+	return _casting > 0
 var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast (roll_attack()), passed with its action as the cast is done (Unit.animate: a flourish)
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
@@ -1414,6 +1420,7 @@ func _done_casting(caster: Unit, done: bool, skill: Skill = null) -> void:
 		blow["skill"] = skill
 		caster.animate(DollLook.action(caster, skill), blow)  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars), flourished on a crit, an unlikely hit or a big rare skill
 		_spent_interrupt(caster)
+	cast_applied.emit(caster, skill, done)
 	_open_interrupt()
 
 
