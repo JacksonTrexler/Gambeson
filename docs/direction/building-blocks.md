@@ -80,6 +80,11 @@ These don't exist yet. When your mechanic fits one, build it to that shape, mark
 | skill tweak (resource) | match tags → add tags, rank, tint | Ring of Blue Blazes, future "your X skills become Y" items |
 | `give_item ??` (Supply) | put an item on a unit for a lifetime, stow and return | Shackles (`binds`), Pourpointing, Riveting, Fluting |
 
+### Summon tether (the user, 2026-12-22; build from Portitis)
+> "any effect that may summon many strong units is tempered by a tumultuous entrancr / thin connection to this world: a druid summoning an enhanced pack of squirrels should be able to go toe to toe with an equivalent level necromancer summoning legions of the dead. composability is key!"
+
+One shared component, not a per-summon rule. Every summon carries a thin tether whose weight grows with how much it brings in (count × strength). The tether is a permanent Dazed-style trait: less AP and lower str and dex, so a summon often has to choose between moving and a meaningful attack. An experienced summoner (rank) or a quality item loosens or removes it. Today's pieces to fold in: Portitis on `planar ??` summons (F268: AP and dex AP weakened by a Con check), `summon_per_rank` (5 settings, 3 skills), and the user's 12-21 undead rule (zombies carry permanent Dazed; dark druid and ranger undead companions don't). Companions (one bonded unit) carry no tether. All weights are tuning settings, set so equal-level swarm and legion summoners come out even in the sims.
+
 ## 6. Tools (every one has `check`)
 
 `Util/skill.py` (new, tag, cost, knob, terms, trait, modifiers, drift, check), `mechanic.py` (tag, color, property, effect, stat, carry, check), `item.py`, `unit.py`, `role.py`, `tile.py`, `parts.py`, `anim.py`, `sprites.py`, `icon.py`, `recolor.py`, `help.py`. Processes: `.claude/skills/new-*`. Sims: `Tests/sims/` (`skill_scaling`, `meta_sim`, `busy_fight`, `flow_watch`, `render_fight`, `ai_sim` + `sweep.sh`). Nightly: `Util/nightly.sh`.

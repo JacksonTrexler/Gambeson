@@ -46,3 +46,18 @@ yes to both 1. for gods
 
 - **Gods (F290): option 1.** Luun becomes the dark moon god of complications ("dark, moon" in place of "dark, jovial"), with the user's 2026-12-17 lore (quoted in the brief) (Ramut's nemesis, patron of stall comps and "complicated" characters), and takes the Dark tree into its pool. Garbulon keeps illusion and pain. Build-out brief: `docs/plans/gods-luun-garbulon.md`.
 - **Surrender (adds to F272):** a surrendered unit joins the neutral faction. Only named units surrender for now. Leadership skills may push a larger group to surrender, as an execute.
+
+## Follow-up, 2026-12-22 02:34 UTC (verbatim)
+
+Asked: was the "d5" undead text a change to the Supply rules or a new idea?
+
+```
+undead dazed is new idea, lets roll it into / buikd off of similar rule used on summoned demons as well / any effect that may summon many strong units is tempered by a tumultuous entrancr / thin connection to this world:
+
+a druid summoning an enhanced pack of squirrels should be able to go toe to toe with an equivalent level necromancer summoning legions of the dead
+
+composability is key!
+```
+
+- **Supply (D5):** the seven plumbing rules stand as recorded; the undead text was new direction.
+- **Summon tether:** one composable rule for every summon that brings in many strong units, built off Portitis on summoned demons. See `docs/direction/building-blocks.md`, "Summon tether".
