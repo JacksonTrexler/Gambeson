@@ -158,7 +158,7 @@ func price(u: Unit, order: Dictionary, c: Vector2i, ctx: Dictionary) -> float:
 func want(order: Dictionary, t: Unit) -> float:
 	var s := StrategyTuning.current()
 	var w: float = order.get("weight", 1.0)
-	if mission and order.get("target") == t:
+	if mission and order.get("target") is Unit and order.target == t:  # (a mission's target may be a cell: the basic Attack's)
 		return w * s.mission_want
 	var from: Variant = order.get("by").cell if anchor == "by" and is_instance_valid(order.get("by")) else order.get("cell")
 	if react > 0 and from != null and Command.tiles(from, t.cell) <= react:

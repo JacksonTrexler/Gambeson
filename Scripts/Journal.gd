@@ -256,8 +256,9 @@ static func read(path: String) -> Dictionary:
 
 
 # Builds a replay's battle under `parent` from its start (the Game state it read, its seed) and plays its entries.
-# The Battle, or null if the file names no scene.
-static func play(data: Dictionary, parent: Node) -> Battle:
+# The Battle, or null if the file names no scene. `dress`: called with the Battle once it is built, before the first entry (a test's edits to
+# its units, which a file does not hold).
+static func play(data: Dictionary, parent: Node, dress := Callable()) -> Battle:
 	var st: Dictionary = data.start
 	if not ResourceLoader.exists(st.scene):
 		return null
@@ -274,6 +275,8 @@ static func play(data: Dictionary, parent: Node) -> Battle:
 	if str(b.rng.state) != st.state:
 		j.drift += 1
 	parent.add_child(scene)
+	if dress.is_valid():
+		dress.call(b)
 	for e in data.entries:
 		j.replay(e)
 	return b
