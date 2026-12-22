@@ -328,6 +328,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 77: slop pass on the other screens, one bar (the right bar gone, the log a window, full screen with whole-pixel scaling), lures found per search, Vanishing Act III cha knack (?810 to ?813) | `tower_test.gd`, `focus_walk_test.gd`, `hud_test.gd`, `pace_test.gd`, `illusion_test.gd` |
 | — | Wave 78: input schemes (desktop, console, mobile), the Skills bar layout Default / Left / Bottom, square bottom grid, slot numbers (?814) | `skills_bar_test.gd` |
 | — | Wave 79: the risk icon and Certain Death, Reflex ?? and the `cast` reaction, Glare / Dread / Grave Sight ??, the summon tether and Dazed, Libranium and the Library phase 1, camera and bottom bar, shot driver, prep banner symbols (?815 to ?820) | `risk_death_test.gd`, `reflex_test.gd`, `glare_test.gd`, `summon_test.gd`, `library_test.gd`, `skills_bar_test.gd`, `prep_test.gd` |
+| — | Wave 79 part 2: analytics and the skill-use sim, glyph icons and Leashbell ??, the journal, snapshots, undo and replays, Luun and Garbulon (fret, Unnerved ??, Phantom Pain ??), shared AI scoring fixes, Mindpalace and Strained ?? (?821 to ?827) | `analytics_test.gd`, `replay_test.gd`, `gods_test.gd`, `smite_test.gd`, `anxiety_test.gd`, `ai_tactics_test.gd`, `ai_support_test.gd`, `mindpalace_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
