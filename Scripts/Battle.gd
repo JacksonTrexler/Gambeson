@@ -1730,9 +1730,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	if hiding:
 		p.steps.append(&"vanish")  # those that made it out lose it
 	p.steps.append(&"land")  # its behaviours' apply()
-	_moments(p, &"landed")  # (Pray)
-	if skill.links:
-		p.steps.append(&"links")  # Coordinate
+	_moments(p, &"landed")  # (Pray, Coordinate)
 	if not foe and skill.heals():
 		p.steps.append(mend_of(caster, skill, ri, zeal, int(req[1]), impact_of(caster)))
 	if not foe:
@@ -1928,8 +1926,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 				_vanish(target, p.bag[&"sights"])
 		&"land":
 			_land(p.acts)
-		&"links":
-			_link(caster, skill, p.r)
 		&"lovely":
 			_lovely(caster, skill, target)
 		&"refill":
@@ -4603,25 +4599,6 @@ func linked(o: Unit) -> Array[Unit]:
 		if p != o and p.is_alive() and p.linked() and p.linked().by == link.by:
 			out.append(p)
 	return out
-
-
-# Coordinate: caster links up with its teammates within its cha mod in tiles (at least 1) and its
-# leader, wherever it is, putting the skill's effects on each of them as on itself: they pool what they
-# make out (read()).
-# Walks the units itself (not units_in()): teammates() reads each one through the links made so far (linked()), so who counts depends on the order.
-func _link(caster: Unit, skill: Skill, r: int) -> void:
-	var near := maxi(caster.mods(skill).stat(caster.mod(&"charisma"), &"stat_range"), 1)  # its reach: stat range
-	for o: Unit in units.values():
-		if o == caster or not o.is_alive() or not teammates(caster, o):
-			continue
-		if Command.tiles(o.cell, caster.cell) <= near or o == caster.follows:
-			for e in skill.effects:
-				var n := skill.lasts(r, caster)
-				var a := o.afflict(e, n + (1 if o.faction == turn else 0), caster.mods(skill).irank(r, &"rank_impact") if e.per_rank else r)
-				a.skill = skill
-				a.by = caster
-				a.since = turns_begun
-				drive(o, e, a)  # shove, fear, entrance
 
 
 # Each takes the other for a teammate (Command: only teammates give each other orders or share a

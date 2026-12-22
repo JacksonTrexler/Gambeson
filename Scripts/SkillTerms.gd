@@ -77,7 +77,7 @@ func _init(s: Skill) -> void:
 		add(&"rank_impact", "check")
 	if s.check and s.check.range_penalty > 0:  # its range penalty, 1 less a rank (Drown's drag)
 		add(&"rank_impact", "range penalty")
-	for f in ["links", "hits_per_rank", "levels_down", "kills", "disables", "lays", "carry", "binds", "respecs", "investigated", "god_tag"]:
+	for f in ["hits_per_rank", "levels_down", "kills", "disables", "lays", "carry", "binds", "respecs", "investigated", "god_tag"]:
 		if s.get(f):
 			add(&"rank_impact", f)
 	if s.heals() and not s.passive:
@@ -98,8 +98,6 @@ func _init(s: Skill) -> void:
 		add(&"stat_range", "radius_mod")
 	if s.radius_stat:
 		add(&"stat_range", "radius_stat")
-	if s.links:  # Coordinate: teammates within its cha mod
-		add(&"stat_range", "links")
 
 	if s.chain:  # Battle._chain(): the element's bonus (imbued, Elemental Mastery) is its caster's highest mental mod
 		add(&"stat_impact", "element")

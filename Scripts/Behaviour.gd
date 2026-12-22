@@ -86,6 +86,12 @@ func act(_p: CastPlan, _moment: StringName) -> void:
 	pass
 
 
+# Whether all it does is put its skill's own effects on more units (Coordinate's link): the skill is still its effects, as the AI
+# weighs a buff (AI._self_buff()).
+func spreads() -> bool:
+	return false
+
+
 # Whether a self_only skill it serves reaches a unit in range for u (null: for some holder): Pray, to Drael (Skill.on_self()).
 func reaches_others(_u: Unit) -> bool:
 	return false

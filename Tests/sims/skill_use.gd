@@ -158,7 +158,7 @@ func _learn(f: Variant, u: Unit, role: Resource, count: int, picker: RandomNumbe
 		if u.funding(s) != null:
 			u.learned.append(f.slot(s))
 			kept += 1
-			if s.behaviours.any(func(b: Behaviour): return b is preload("res://Behaviours/pray.gd")) and not sc.is_empty() and u.deity() == &"":
+			if s.behaviours.any(func(b: Behaviour): return b.get_script().resource_path == "res://Behaviours/pray.gd") and not sc.is_empty() and u.deity() == &"":
 				var gods := God.pantheon()  # one of the pantheon by its name, not the rng (draws unchanged): Eros alone had nothing to pray for (w80-ai-zones)
 				u.god = gods[absi(hash(u.name)) % gods.size()].id
 	if kept > 0:

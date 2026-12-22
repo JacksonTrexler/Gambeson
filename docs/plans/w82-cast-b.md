@@ -23,10 +23,22 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
 1. Pray: `prays` -> `Behaviours/pray.gd` (act at `landed`: Battle.pray(); reaches_others: Drael; foresee worth: AI._radiate's
    pray branch gone; terms/gist/describe). Test: gods_test (mutation: act does nothing -> test_drael, test_vetruvis fail);
    ai_tactics_test prayer path. Digests unchanged; busy_fight mean 30.7 ms. Snapshot identical.
+2. Coordinate: `links` -> `Behaviours/link.gd` (act at `landed`: Battle._link()'s body moved in; terms, gist, describe; spreads()).
+   Test: coordinate_test (mutation: act returns at once -> test_reach and forced_test.test_aura_and_coordinate_drive fail).
+   busy_fight moved first (2238026440): bisected to AI._self_buff's `behaviours.is_empty()` proxy (Coordinate stopped reading as a
+   plain self-buff). Fixed by `Behaviour.spreads()` (a behaviour that only puts its skill's effects on more units); digest back to
+   3158950425. Gist phrase order changed (see Calls). Mean unit turn 30.0 ms.
 
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the
   order (rng and listener order unchanged).
 - [T2][taste] A folded field's tooltip lines now come where the skill's behaviours speak (after its effects), not at the field's
   old place: same lines, other order. Gist phrases likewise come last (no folded skill so far has other phrases after it).
-- [T0] `moments`, `act`, `reaches_others`, `CastPlan.Act`: code names, no ` ??`.
+- [T0] `moments`, `act`, `reaches_others`, `spreads`, `CastPlan.Act`: code names, no ` ??`.
+- [T1] `behaviours.is_empty()` is an AI proxy for "does something besides its effects" (AI._self_buff, _line_up, Battle._foresee,
+  attack_odds...). A fold adds a behaviour, so each proxy is checked per fold: _self_buff needed `spreads()`; the forecast ones only
+  call default hooks (foresee {}, refunds 0) and leave results unchanged (digests).
+- [T1] Reading, not changed: _support() casting Coordinate as a defensive self-buff when a foe could strike looks like a proxy misfire
+  (its effect pools sight, it guards nothing); `spreads()` keeps it as it was so the digest holds. Host's call to drop it.
+- [T1] link.gd's describe now says the rank its effects go on at (`{r:}`): the sweep holds a behaviour declaring rank_impact to say
+  it, and the term must stay (Pricing counts rank_impact entries).
