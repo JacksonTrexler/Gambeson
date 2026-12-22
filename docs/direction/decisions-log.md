@@ -185,3 +185,39 @@
 ### The AI recheck (w81-ai-recheck, plan `docs/plans/w81-ai-recheck.md`)
 - [T1] The lay value scale (trap hit x foes x area_odds vs `score()`) was not the culprit once a lay stops standing in for the walk: no new knob.
 - [T1] Long Night in the AI: `_taken` reads `Behaviour.spared` for the guessed blow only, once per foe blow, on the average damage (a multi-hit skill softened once: a slight undercut).
+
+## Wave 82 to 83 (2026-12-22)
+
+### Cast rework Stage B part 1 (w82-cast-b, w82-cast-b1b, w83-cast-b1c; plans `docs/plans/w82-cast-b.md`, `w82-cast-b1b.md`, `w83-cast-b1c.md`)
+- [T1] Moments are named by where the legacy steps sat (opens, effects, landed, settled, then struck, mended, blown, followed, closing), so each fold keeps its place in the order (rng and listener order unchanged).
+- [T1] `behaviours.is_empty()` is an AI proxy for "does something besides its effects" (`_self_buff`, `_line_up`, `Battle._foresee`); each fold checks it. `foresees()` (false for a behaviour with no `foresee()`) holds `_line_up`, the AI's foe-skill read and `Battle._foresee`.
+- [T1] HOST-APPROVED: the AI no longer casts Coordinate as a defensive self-buff (its effect pools sight and guards nothing): busy_fight DIGEST 3158950425 to 2238026440, outcome ok; `spreads()` removed.
+- [T1] `link.gd`'s describe says the rank its effects go on (`{r:}`): the sweep holds a rank_impact behaviour to say it.
+- [T1] HUD `_contests()` is `Skill.contests()`: Death's forecast reads "N% to win" (HUD only).
+- [T1] `carry` stays a generic drain rule (`Skill.carry_of()` sums behaviours' `carries()`), not Smite-only.
+- [T1] The Eros heal reads the caster's own rank, not `Cast.rank` (which adds a friend's boon), as before.
+- [T1] `vies()` / `won()` are shaped for any pre-landing contest (the drag used them next); Brainfog's stake is read in `vies()` so it keeps its place before the save.
+- [T1] A drag's spot is read before payment (`unpaid()`), as before: reading it after moved the combat digest.
+- [T1] Passives get their own pair (`passive_moments` / `passive_act`), not a rank parameter on `moments()` / `act()`.
+- [T1] Lovely Caster, Breathtaking and Starblade act outside a plan too, so each is a generic passive hook (`aided`, `cursed`, `blown`) the plan moment calls: one rule, every caller.
+- [T1] The folded passives keep `impact() == &""` (priced as the stat was); their description lines keep the old form.
+- [T1] Starblade's refill is a lent passive skill (the Coyote Charm pattern; named as the item, not AI-made: no `??`; tags [astral]; `no_density`); `Item.refills` is gone.
+- [T1] One parameterised `strike_rider` behaviour, not 8; built afresh at each `_chain` call, so a passive lost mid-use drops out at the restrike.
+- [T1] Friendly fire is a hit tag (`ally`) read by mitigation only: the same cut except under a `mitigate` scale, where Mitigation Defeated now cancels Conspire's share too (one rule for all mitigation). A later "resists allies' blows" effect is plain data.
+
+### Home, lettered builds (w83-home, plan `docs/plans/w83-home.md`; the user's F286 answers)
+- [T1] Gate: `LibraryTuning.locked` (default off); off, `Builds.level()` is at least 1; existing gate tests turn it on.
+- [T1] Letters live in the roster entry / `Unit.to_dict()` (`builds`, `build`), not the named-build list (`Game.library.builds`, still the shared presets and the sim desk's source); the unit's KEYS are the letter it is in.
+- [T1] A PREP swap persists (the chosen letter stays the unit's build; A is only the default until swapped); the old letter is kept as it stood.
+- [T1] A letter whose points the unit's level can't pay is greyed in PREP and refused by `swap_build` / `Builds.make`.
+- [T1] The count uses the class's int stat at the desk (roster entries hold no live stats); PREP needs no count.
+- [T1] Esc on Home goes to the entry screen; no drawn exit, since the user named two options. Venture on is Continue's flow into the scenario the entry had picked (`Home.next_scene`); the bench asks.
+- [T1] PREP letters sit in the Preparing box for the selected party unit else the leader, only when 2+ are made; letters only.
+
+### Library ideas (w83-library-ideas, plan `docs/plans/w83-library-ideas.md`)
+- [T1] Quality is best-of-N by a heuristic score, not a BuildSim fight (a draw is about 0.1 s); search depth is the draw count; draw k is seeded by (unit seed, k), so more draws never score worse.
+- [T1] wis and int come from the class's stat table (roster entries hold no live stats). The ideas seed is hash(name, role, level): stable on the desk, fresh after a level-up or a new study; no refresh button.
+- [T1] Studies are kept, not consumed (the stash holding them is the reading; a second copy doubles the lean); a study lends ideas in two ways (options in each draw, and score).
+- [T1] The trend is a nudge (weight 3 of a typical 25) and a pure read of `reports/analytics`; absent files change nothing.
+- [T1] Papers are a second Loot on the Dungeon (`papers`), so their chance is its own knob and Libranium's stays as was.
+- [T1] `Item.study` is an Item field (not Skill.gd: no creep alarm); a tag could not name the tree. Six studies, one per general tree a class opens, named "<tree> Study" (user's word, no `??`).

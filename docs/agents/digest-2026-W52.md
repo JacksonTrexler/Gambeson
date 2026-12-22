@@ -36,3 +36,11 @@
 - [taste] A guard is raised at turn end with the leftover AP: blows first, shield after (w80-ai-zones).
 - [taste] After scrying, the unit still walks toward the last sighting (w80-ai-zones).
 - [taste] Bestiary headers "HP" / "Lv" as muted words over number columns; unmet foes are silhouettes named "???" (w81-library-3).
+
+## Wave 82 to 83 (2026-12-22)
+- [taste] A folded field's tooltip lines come where the skill's behaviours speak (after its effects); gist phrases of folded behaviours come last (w82-cast-b, w82-cast-b1b, w83-cast-b1c).
+- [taste] Coalescing's gist reads "holding it in place and engulfing it"; Brainfog's save-bonus clause sits in the disable line (w82-cast-b1b).
+- [taste] Lovely Caster's gist: "Heals allies beside it."; Striking Features: "Somewhat increases attack stat and upgrades Strike." (w83-cast-b1c).
+- [taste] Conspire's text says "Damage taken: -33% (ally)", not "Friendly fire taken: +0.33" (w83-cast-b1c).
+- [taste] Home is a 13x7 plank floor with a door, a bench, a bedroll and a lantern, drawn in code (w83-home): `docs/agents/img/w83-home/`.
+- [taste] Idea buttons show only icons; the score is the tooltip; a unit with no points has no ideas (w83-library-ideas): `docs/agents/img/w83-library-ideas/`.
