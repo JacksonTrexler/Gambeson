@@ -914,6 +914,12 @@ func quick_here(c: Vector2i) -> bool:
 	return u != null and s != null and slot == _tapped and c == u.cell and hand(u) and _orders(u) and not s.passive and not self_skill(u, s) and not picking() and _slot_usable(u, slot)
 
 
+# Whether a press of slot i (skill s) on u would be a quick cast (use_slot()'s `twice`, or a self skill's `again`): the slot is the player's
+# selected one, tapped already, and usable. The slot's exhaustion pips then show the reduced quick cost (Exhaustion.of(s, true)).
+func _quick_next(u: Unit, i: int, s: Skill) -> bool:
+	return u != null and s != null and i == slot and i == _tapped and s == armed and hand(u) and _orders(u) and not s.passive and _slot_usable(u, i)
+
+
 # Runs an intent for s as a quick cast: its unit's exhaustion takes it so for the length of the cast (Exhaustion.quick).
 func _quick_run(u: Unit, s: Skill, it: Dictionary) -> void:
 	u.exhaustion.quick = s
@@ -4420,7 +4426,7 @@ func _refresh_bar() -> void:
 		slot.set_switching("" if to == null else "Energy" if to is StringName else to.name)
 		if locked:
 			slot.tooltip_text += "\n" + _why_locked(u)
-		slot.set_exhausted(u.exhaustion.of(s) if u and s and sense == 2 and not s.passive else 0.0)
+		slot.set_exhausted(u.exhaustion.of(s, _quick_next(u, i, s)) if u and s and sense == 2 and not s.passive else 0.0)  # (the selected slot shows what its re-tap would cost)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 

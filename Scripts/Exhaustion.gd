@@ -132,10 +132,11 @@ func relieve_share(share: float) -> void:
 
 
 # The pressure on s now, 1 where it bites: spam() + universal(), divided by ease (Stamina); a quick cast of s takes universal() at QUICK.
-func of(s: Skill) -> float:
+# `fast`: as if it were one (the HUD's preview of what a re-tap of its slot would cost).
+func of(s: Skill, fast := false) -> float:
 	if not on:
 		return 0.0
-	var n := spam(s) + universal(s) * (QUICK if s != null and s == quick else 1.0)
+	var n := spam(s) + universal(s) * (QUICK if s != null and (fast or s == quick) else 1.0)
 	return n / maxf(ease.call(), 1.0) if n > 0.0 else 0.0
 
 

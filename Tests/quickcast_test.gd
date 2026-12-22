@@ -94,6 +94,30 @@ func test_quick_exhaustion() -> void:
 	h.free()
 
 
+# The selected skill's slot previews what its re-tap would cost: its exhaustion pips at the quick rate (a number, no words); another slot, and
+# a unit's start slot (nothing tapped yet), show the full one.
+func test_slot_previews_quick() -> void:
+	pair()
+	Exhaustion.on = true
+	v(1).learned.append(slot(kick)); v(1).sync_bar()
+	var e := v(1).exhaustion
+	e.strain(strike, 1.0)
+	e.strain(kick, 2.0)
+	var full := e.of(strike)
+	var quick := e.of(strike, true)
+	ok(quick < full, "a quick cast of it is lighter (%.2f < %.2f)" % [quick, full])
+	var h := await hud(v(1))
+	h._refresh_bar()
+	var s0 := h.bar.get_child(0) as SkillSlot
+	ok(is_equal_approx(s0.exhausted, full), "nothing tapped: the slot shows the full pressure (%.2f)" % s0.exhausted)
+	h._unhandled_input(key(KEY_1))
+	h._refresh_bar()
+	ok(is_equal_approx(s0.exhausted, quick), "selected, a re-tap is a quick cast: the slot shows %.2f, got %.2f" % [quick, s0.exhausted])
+	var s1 := h.bar.get_child(v(1).hotbar.find(kick)) as SkillSlot
+	ok(is_equal_approx(s1.exhausted, e.of(kick)), "another slot shows its own full pressure")
+	h.free()
+
+
 # An area blow and a heal: the planner's tile (the cluster of foes) and ally (the wounded one), for the same second press.
 func test_area_and_heal() -> void:
 	v(1).learned.append(slot(fireball)); v(1).sync_bar()

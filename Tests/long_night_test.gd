@@ -21,7 +21,7 @@ func test_long_night_grows_by_round() -> void:
 	ok(_took(2) == 1, "never below 1 (%d)" % _took(2))
 
 
-# The AI reckons the blows it takes through it (Behaviour.softens(), AI._taken()): a foe's best blow reads smaller the longer the battle has run.
+# The AI reckons the blows it takes through it (Behaviour.spared(), AI._taken(): a blow it can only guess; damage_range() reads it for one it makes out): a foe's best blow reads smaller the longer the battle has run.
 func test_the_ai_reads_the_softened_blow() -> void:
 	v(1).learned.append(slot(long_night, 2))
 	v(1).sync_bar()

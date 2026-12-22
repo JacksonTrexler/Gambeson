@@ -16,6 +16,7 @@ static var on := false  # paced work under way: breathe() may wait a frame
 static var slice_from := 0  # usec the current slice began
 static var _battle: Node  # the battle the paced work is in: if it leaves the tree while the work waits, the work never goes on
 static var _halt := Halt.new()
+static var waited_usec := 0  # usec paced work has spent letting frames go (breathe()), all told: work_ms() leaves it out
 
 
 class Halt:
@@ -31,10 +32,19 @@ static func due() -> bool:
 static func breathe() -> void:
 	if not due():
 		return
+	var from := Time.get_ticks_usec()
 	await (Engine.get_main_loop() as SceneTree).process_frame
 	while not is_instance_valid(_battle) or not _battle.is_inside_tree():  # its battle left (a menu, a new scene)
 		await _halt.never
 	slice_from = Time.get_ticks_usec()
+	waited_usec += slice_from - from
+
+
+# A clock of work time, in ms: real time less the frames paced work let go (breathe()). A budget read on it (AI._out_of_time()) is the
+# work's own, whatever the drawing in between cost, so a paced turn decides as a whole one does (w80-cast-c-fix: on wall time, a slow
+# frame cut a turn's lookahead and the battle went another way).
+static func work_ms() -> int:
+	return (Time.get_ticks_usec() - waited_usec) / 1000
 
 
 # Runs work (a coroutine Callable) paced, in battle b: await it. from: usec this frame's paced work began (-1: now). Returns its result.

@@ -513,14 +513,21 @@ func evading(_b: Battle, _holder: Unit, _rank: int, _ev: Evasion) -> void:
 
 # The holder is about to take damage d from a hit (Unit.taking_hit, Battle._on_taking_hit()): how much it still takes
 # (Molothrus passes some on).
-func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
+func hurt(b: Battle, holder: Unit, rank: int, d: int) -> int:
+	return spared(b, holder, rank, d)
+
+
+# The pure half of hurt(): how much of a hit of d the holder still takes, reading nothing it changes. Resolution (hurt()) and the
+# forecast (CastPlan.Blow.landed(), through Battle.blow_of()) both read it, so they agree (Long Night). A passive that moves
+# other state when hit (Molothrus) overrides hurt() alone and is not forecast.
+func spared(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
 	return d
 
 
-# What a hit of d would still hurt the holder by this passive's reckoning, with nothing changed: hurt() for a forecast (the AI's reckoning of the
-# blows it takes: AI._taken()). d, the usual; a hurt() that shifts damage to others or reads the cast under way (Molothrus) leaves it.
-func softens(_b: Battle, _holder: Unit, _rank: int, d: float) -> float:
-	return d
+# The pure half of striking(): the damage the holder's each attack that lands on t adds (Intricacy). Resolution (striking(),
+# below) and the forecast (Blow.landed()) both read it. Added after the roll's crit or glance, before t's mitigation.
+func adds(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> int:
+	return 0
 
 
 # `holder` (or an illusion it raised) is about to hurt `victim` with `blow` (Unit.taking_hit, Battle._on_taking_hit()): what share
@@ -660,8 +667,9 @@ class Forecast:
 
 
 # The holder's skill use (v: a Volley), as each attack lands and once it's done: change what lands (Heavy Strike).
-func striking(_b: Battle, _holder: Unit, _rank: int, _v: Volley) -> void:
-	pass
+func striking(b: Battle, holder: Unit, rank: int, v: Volley) -> void:
+	if v.stage == &"hit" and v.dealt > 0 and v.target != null:
+		v.dealt += adds(b, holder, rank, v.target)
 
 
 # The holder's skill use, as the AI weighs it (f: a Forecast): a passive that changes how the blows of a use land

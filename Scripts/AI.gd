@@ -166,7 +166,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 		b.plans.erase(u)
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
 	u.remove_meta(&"heroics")
-	u.set_meta(&"plan_began", Time.get_ticks_msec())  # its planning budget runs from here (_out_of_time())
+	u.set_meta(&"plan_began", Pace.work_ms())  # its planning budget runs from here (_out_of_time()), on work time: frames let by aren't its
 	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
 	if posture == &"":
 		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
@@ -1329,12 +1329,14 @@ static func _role(b: Battle, r: Read, t: Unit) -> float:
 	return out
 
 
-# What a hit of d on u still hurts after its passives' softening (Behaviour.softens(): Long Night's rounds), for every reckoning of the blows it takes.
+# What a guessed blow of d on u still hurts after its passives' cuts (Behaviour.spared(): Long Night's rounds). A blow it makes out is already cut: damage_range()
+# reads the same hook (CastPlan.Blow.landed()); this is for the guess made when it can't (_blow()).
 static func _taken(b: Battle, u: Unit, d: float) -> float:
+	var n := roundi(d)
 	for x: Slot in u.on_passives:
 		for h: Behaviour in x.skill.behaviours:
-			d = h.softens(b, u, x.rank, d)
-	return d
+			n = h.spared(b, u, x.rank, n)
+	return float(n)
 
 
 # What a blow of t's is worth against u: the average blow of the best hostile skill it reads to have (r.skills,
@@ -1344,13 +1346,13 @@ static func _blow(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 	var best := -1.0
 	for s: Skill in r.skills:
 		if s.hostile and s.attacks():
-			best = maxf(best, _taken(b, u, float(Battle.damage_range(t, s, u, b).get("avg", 0.0))) * b.prediction.hit(u, t, s, u, b) * Perception.skewed(u, t, &"power"))  # (an Insolent one reads another's blow weaker)
+			best = maxf(best, float(Battle.damage_range(t, s, u, b).get("avg", 0.0)) * b.prediction.hit(u, t, s, u, b) * Perception.skewed(u, t, &"power"))  # (an Insolent one reads another's blow weaker)
 	if best < 0.0:
 		best = BLOW
 		for k in ATTACK_STATS:
 			if r.stats.has(k):
 				best = maxf(best, BLOW + floorf((float(r.stats[k]) - 10.0) / 2.0))
-		best = _taken(b, u, best)  # (a guess at one blow, softened as one)
+		best = _taken(b, u, best)  # (a guess at one blow, cut as one)
 	return best
 
 
@@ -2719,7 +2721,7 @@ static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 static func _out_of_time(u: Unit) -> bool:
 	var t := AiTuning.current()
 	var ms := t.leader_ms if u.has_tag(&"leader") or Generalship.leads(u) else t.unit_ms
-	return ms > 0 and u.has_meta(&"plan_began") and Time.get_ticks_msec() - int(u.get_meta(&"plan_began")) > ms
+	return ms > 0 and u.has_meta(&"plan_began") and Pace.work_ms() - int(u.get_meta(&"plan_began")) > ms
 
 
 # What its temper made of going after (or giving s to) t, read as r, signed the first time this fight (Battle.first_time()):
@@ -3326,7 +3328,7 @@ static func _struck(b: Battle, u: Unit, c: Vector2i, strikers: Array) -> float:
 			if (f[0].store(fund) if fund is Reserve else f[0].energy) - spent.get(key, 0) < cost:
 				return 0.0
 			spent[key] = spent.get(key, 0) + cost
-			return _taken(b, u, float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0))) * b.prediction.hit(u, f[0], s, u, b, -1, home))
+			return float(Battle.damage_range(f[0], s, u, b).get("avg", 0.0)) * b.prediction.hit(u, f[0], s, u, b, -1, home))
 		hp += worth if worth != null else 0.0
 	return minf(hp, float(u.hp))
 
