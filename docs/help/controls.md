@@ -10,6 +10,7 @@ The keyboard and mouse and a game pad play the same game, and the hints on the s
 - **{pad:slot_prev}, {pad:slot_next}:** the previous and next skill on the Skills bar ({key:slot_prev}, {key:slot_next}); the number keys pick one by place. On a self skill, {pad:confirm} on your own unit uses it.
 - **{pad:skills} / {key:skills}:** the skills screen. **{pad:spellbook} / {key:spellbook}:** the spellbook.
 - **{pad:end_turn} / {key:end_turn}:** ends the turn, or starts the battle in preparation.
+- **{key:undo}:** with Mindpalace, takes your unit's last move or action back (the number on the skill is the undos left); rebind it like any key.
 - **{pad:log} / {key:log}:** opens and closes the log. **{pad:help} / {key:help}:** Help. **{pad:look_over} / {key:look_over}:** looks over the unit under the cursor.
 - **The right stick** pans the view; the arrow keys do.
 - **Orders without a button of their own:** pull a trigger and press a face button with it. {pad:hold} holds the selected ally, {pad:party} invites it to your party (or lets it go), {pad:hurry} held hurries the turn changes, {pad:auto_battle} held puts your whole party on auto (or takes it back). The keys are {key:hold}, {key:party}, {key:hurry}, {key:auto_battle}. A trigger on its own still steps the Skills bar, when you let go.

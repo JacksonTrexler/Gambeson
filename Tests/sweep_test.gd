@@ -19,6 +19,7 @@ const NOT_CAST := {
 	"resuscitate": "only a Downed ally takes it (downed_test)",
 	"scout": "needs squads off screen (a Meadows) in the aimed direction (scout_test)",
 	"release": "it sends the fixtures it commands off the field for good (command_test casts it)",
+	"mindpalace": "takes its user's last step back instead of casting: nothing to undo here (mindpalace_test)",
 	"ramuts_ire": "never cast: Battle applies it as a stalled turn goes by (lure_test); applied below instead",
 }
 
