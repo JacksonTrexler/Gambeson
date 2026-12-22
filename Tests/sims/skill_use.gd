@@ -110,21 +110,11 @@ func _id(s: Skill) -> String:
 
 # The scenario's ground, laid on the open grass before anyone stands on it (a cell left out of the map is void: nobody walks it).
 func _ground(f: Variant, sc_name: String, seed: int) -> void:
-	var m: TileMapLayer = f.b.map
 	var r := RandomNumberGenerator.new()
 	r.seed = seed * 131 + 5
 	match sc_name:
-		"choke":  # a wall across the middle with a two-wide gap: melee funnels, a trap or a wall of fire in the gap pays
-			for y in FIELD.y:
-				if y != 9 and y != 10:
-					for x in [11, 12]:
-						m.erase_cell(Vector2i(x, y))
-		"water":  # a deep pond between the sides, a shallow ford, tall grass on both banks: ranged duels and water shaping
-			for x in range(9, 15):
-				for y in range(2, 18):
-					f.b.paint(Vector2i(x, y), load("res://Terrain/%s.tres" % ("shallows" if y in [9, 10] or x in [9, 14] else "water")))
-			for c in 40:
-				f.b.paint(Vector2i(r.randi_range(4, 8) if c % 2 == 0 else r.randi_range(15, 19), r.randi_range(1, 18)), load("res://Terrain/tall_grass.tres"))
+		"choke", "water":  # the shared arenas (BuildSim.ground): a wall with a gap; a pond with a ford
+			BuildSim.ground(f.b, StringName(sc_name), FIELD.x, FIELD.y, seed)
 		"fog":  # cover everywhere and nobody sighted: scouts, hiders, ambushes, darkness
 			for c in 150:
 				f.b.paint(Vector2i(r.randi_range(3, 20), r.randi_range(0, 19)), load("res://Terrain/%s.tres" % ("foliage" if c % 3 == 0 else "tall_grass")))

@@ -10,6 +10,8 @@ signal closed
 var pick: OptionButton  # the saved build
 var mates: SpinBox  # how many of it
 var seeds: SpinBox
+var foe_level: SpinBox  # the level the foes are brought to (set to the build's on picking one)
+var arena: OptionButton  # the ground, one of BuildSim.ARENAS
 var counts: Array[SpinBox] = []  # per bestiary entry, how many it fields (0: none)
 var entries: Array[Dictionary] = []
 var sim: BuildSim
@@ -32,6 +34,17 @@ func _ready() -> void:
 		pick.add_item("%s  Lv %d" % [b.get("name", ""), int(b.get("level", 1))])
 	head.add_child(pick)
 	mates = _spin("Mates", 1, t.sim_side_max, 1, head, "Units of the build")
+	foe_level = _spin("FoeLevel", 1, Unit.MAX_LEVEL, 1, head, "The foes' level")
+	foe_level.prefix = "Foe Lv"
+	pick.item_selected.connect(func(i: int) -> void: foe_level.value = int(saved[i].get("level", 1)))
+	if not saved.is_empty():
+		foe_level.value = int(saved[0].get("level", 1))
+	arena = OptionButton.new()
+	arena.name = "Arena"
+	arena.tooltip_text = "The ground"
+	for a in BuildSim.ARENAS:
+		arena.add_item(String(a).capitalize())
+	head.add_child(arena)
 	_col.add_child(head)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 120)
@@ -115,6 +128,8 @@ func run() -> Dictionary:
 	sim.mates = int(mates.value)
 	sim.foes = foes
 	sim.seeds = int(seeds.value)
+	sim.foe_level = int(foe_level.value)
+	sim.arena = BuildSim.ARENAS[arena.selected]
 	add_child(sim)
 	run_button.disabled = true
 	_clear_result()

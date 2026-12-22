@@ -7,6 +7,8 @@ extends Node
 # frame (so the screen stays live) and stopped at LibraryTuning.sim_ms. Nothing of the player's changes: no Stats written, no roster touched, the
 # statics it switches (Exhaustion, Stats) put back. Awaited: `var r: Dictionary = await sim.run()`.
 
+const ARENAS: Array[StringName] = [&"open", &"choke", &"water"]  # the fields a sim can be on (ground() lays them)
+
 signal progress(done: int, total: int)  # a fight finished
 
 const MUSEUM := "res://Scenes/museum.tscn"  # its tile set and rules; emptied and relaid as grass
@@ -16,7 +18,9 @@ var mates := 1  # how many of it
 var foes: Array = []  # [{scene: a unit scene's path, count: n}]: the bestiary entries and how many of each
 var seeds := 6  # fights, seeded first_seed, +1...
 var first_seed := 1
-var fights: Array[Dictionary] = []  # each finished fight: {seed, won, hp (the build side's share of its max left), rounds}
+var foe_level := 0  # the level every foe is brought to (0: each scene's own); the desk defaults it to the build's level
+var arena: StringName = &"open"  # the ground the fights are on: one of ARENAS
+var fights: Array[Dictionary] = []  # each finished fight: {seed, won, hp (the build side's share of its max left), rounds, foe_level (the highest), ground (cells of floor)}
 var capped := false  # the run stopped at the time cap
 var stopped := false  # stop() was called
 var _held := {}  # the statics a run switched, as they were: {calm, stats} (put back when it ends, or this is freed mid-run)
@@ -43,6 +47,27 @@ static func empty(b: Battle, w: int, h: int, sides: Array) -> void:
 	b.order.assign(sides)
 	b.turn = sides[0]
 	b.sight = true
+
+
+# The ground of arena `name` laid on a w x h field of grass (a cell left out of the map is void: nobody walks it), the sides' lines 8 tiles in from
+# either edge: "choke" a wall across the middle with a two-wide gap (melee funnels, a trap or a wall of fire in the gap pays); "water" a deep pond
+# between the sides, a shallow ford, tall grass on both banks (ranged duels, water shaping). "open" is the grass as it is. Lifted out of
+# Tests/sims/skill_use.gd (its 24 x 20 field lays exactly what it did), seeded for the grass.
+static func ground(b: Battle, name: StringName, w: int, h: int, seed: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed * 131 + 5
+	match name:
+		&"choke":
+			for y in h:
+				if y != h / 2 - 1 and y != h / 2:
+					for x in [w / 2 - 1, w / 2]:
+						b.map.erase_cell(Vector2i(x, y))
+		&"water":
+			for x in range(w * 3 / 8, w * 5 / 8):
+				for y in range(2, h - 2):
+					b.paint(Vector2i(x, y), load("res://Terrain/%s.tres" % ("shallows" if y in [h / 2 - 1, h / 2] or x in [w * 3 / 8, w * 5 / 8 - 1] else "water")))
+			for c in 40:
+				b.paint(Vector2i(r.randi_range(w / 6, w * 3 / 8 - 1) if c % 2 == 0 else r.randi_range(w * 5 / 8, w * 5 / 6 - 1), r.randi_range(1, h - 2)), load("res://Terrain/tall_grass.tres"))
 
 
 # A unit of build b on side f: its class at its level holding its learned skills, ranks, purchases, trees, picks and bar, in the class's starting outfit.
@@ -124,6 +149,7 @@ func _fight(seed: int, cap: int) -> Variant:
 	view.add_child(scene)
 	await get_tree().process_frame
 	empty(b, t.sim_field.x, t.sim_field.y, [mine, theirs])
+	ground(b, arena, t.sim_field.x, t.sim_field.y, seed)
 	var ours: Array[Unit] = []
 	var left := (t.sim_field.x - t.sim_gap) / 2
 	for i in clampi(mates, 1, t.sim_side_max):
@@ -131,11 +157,20 @@ func _fight(seed: int, cap: int) -> Variant:
 		b.bring(u, mine, Vector2i(left, _row(i, t)))
 		ours.append(u)
 	var k := 0
+	var foe_levels: Array[int] = []
 	for e in foes:
 		for _i in int(e.count):
 			if k >= t.sim_side_max:
 				break
 			var u: Unit = (load(e.scene) as PackedScene).instantiate()
+			if foe_level > 0:
+				while u.level < foe_level:
+					u.level_up()
+				if u.level > foe_level:
+					u.level = foe_level
+					u.refit()
+					u.hp = u.max_hp
+			foe_levels.append(u.level)
 			b.bring(u, theirs, Vector2i(left + t.sim_gap, _row(k, t)))
 			k += 1
 	for u: Unit in b.units.values():
@@ -161,7 +196,7 @@ func _fight(seed: int, cap: int) -> Variant:
 	for u in ours:
 		if is_instance_valid(u) and u.hp > 0:
 			left_hp += float(u.hp) / u.max_hp
-	var out := {seed = seed, won = b.won(mine), hp = left_hp / ours.size(), rounds = rounds}
+	var out := {seed = seed, won = b.won(mine), hp = left_hp / ours.size(), rounds = rounds, foe_level = foe_levels.max() if not foe_levels.is_empty() else 0, ground = b.map.get_used_cells().size()}
 	view.free()  # (with the battle in it)
 	return out
 

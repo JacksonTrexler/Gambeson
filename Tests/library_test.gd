@@ -131,6 +131,8 @@ func test_desk() -> void:
 	l.step(Vector2i.UP)
 	var d := l.menu as LibraryDesk
 	ok(d != null and d.find_child("Plan0", true, false) != null and d.find_child("Plan1", true, false) != null, "the open lectern: the desk, a plan button to a member")
+	var at := l.cell
+	ok(not l.step(Vector2i.DOWN) and not l.step(Vector2i.LEFT) and l.cell == at, "a desk open holds the walker (step is guarded by the menu)")
 	d.open_plan(0)
 	var sk: SkillTree = d.skills
 	ok(sk.unit == d.plan and sk.can_spend and sk.heading.text.begins_with("Skills"), "the standard skills screen, on the plan")
@@ -191,6 +193,19 @@ func test_bestiary() -> void:
 	var e: Dictionary = Bestiary.entries()[0]
 	ok(Bestiary.entries().size() == 1 and e.id == "olent_brute" and e.scene == brute and e.beaten == 1 and e.seen == 2, "killed: beaten counts, on the same entry")
 	ok(Bestiary.look(e).name != "" and Bestiary.look(e).icon != null, "an entry has a name and a picture")
+	v(3).level = 4
+	b.met.emit(lancin, v(3))
+	var m: Dictionary = Bestiary.entries()[0]
+	ok(m.hi >= 4 and m.lo <= m.hi and Bestiary.look(m).hp > 0, "the levels met at are kept (lo to hi), and the page has its hit points")
+	var cat := Bestiary.catalog()
+	var unmet := cat.filter(func(x: Dictionary) -> bool: return not x.met)
+	ok(cat[0].met and not unmet.is_empty() and unmet.all(func(x: Dictionary) -> bool: return x.id != "olent_brute"), "the catalog lists the unmet foes the dungeons field after the met")
+	var page := LibraryBestiary.new()
+	tree.root.add_child(page)
+	var dark := KnowledgeTuning.current().silhouette
+	ok(page.find_child("Pic0", true, false).modulate == Color.WHITE and page.find_child("Pic1", true, false).modulate == dark and page.find_child("Name1", true, false).text == KnowledgeTuning.current().unknown, "a met foe shows as it is, an unmet one as a dark silhouette")
+	ok(page.find_child("Hp0", true, false).text != "" and page.find_child("Hp1", true, false).text == "", "numbers for the met only")
+	page.free()
 	Game.knowledge = {x = {monsters = {rank = 0, seen = ["olent_scout"]}}}  # (known before counts were kept)
 	ok(Bestiary.entries().map(func(x: Dictionary) -> String: return x.id) == ["olent_brute", "olent_scout"], "what Knowledge held before the counts is listed too, with none")
 	Save.save()
@@ -224,6 +239,20 @@ func test_sim() -> void:
 	ok(r.fights == 2 and r.wins >= 0 and r.wins <= 2 and r.rate == r.wins / 2.0 and r.hp >= 0.0 and r.hp <= 1.0 and not r.capped, "two seeds, two fights, a tally that adds up (%s)" % str(r))
 	ok(runs[1] == r, "the same seeds, the same tally")
 	ok(r.wins == 2 and r.hp > 0.0, "a level 5 fighter pair beats two scouts, and is left with hit points")
+	var asked: Array[Dictionary] = []
+	for opt in [[&"open", 1], [&"choke", 6]]:
+		var sim2 := BuildSim.new()
+		sim2.build = Builds.all()[0]
+		sim2.foes = [{scene = "res://Scenes/olent_scout.tscn", count = 1}]
+		sim2.seeds = 1
+		sim2.arena = opt[0]
+		sim2.foe_level = opt[1]
+		tree.root.add_child(sim2)
+		await sim2.run()
+		asked.append(sim2.fights[0])
+		sim2.free()
+	ok(asked[1].foe_level == 6 and asked[0].foe_level == 1, "the foe level asked is the foes' level in the fight")
+	ok(asked[1].ground < asked[0].ground, "the arena asked is the ground fought on (a choke has its wall)")
 	ok(Exhaustion.on == calm and Stats.enabled, "the statics a sim switched are back")
 	var l := _lib()
 	var d := l.open_desk()
@@ -232,6 +261,9 @@ func test_sim() -> void:
 	ok(page != null and page.counts.size() == 1 and not page.run_button.disabled, "the sim page lists the bestiary and a build")
 	page.seeds.value = 1
 	page.counts[0].value = 1
+	ok(page.foe_level.value == 5 and page.arena.item_count == BuildSim.ARENAS.size(), "the foe level starts at the build's, the arenas are listed")
+	page.arena.select(1)
+	page.foe_level.value = 3
 	var got: Dictionary = await page.run()
 	ok(got.fights == 1 and page.result != null and page.result.find_child("Rate", true, false).text.begins_with("Rate "), "Run: the numbers are shown")
 	l.free()
