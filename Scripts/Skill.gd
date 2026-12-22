@@ -59,7 +59,6 @@ extends Resource
 @export var until_move := false  # they last until the target moves rather than standing still - with no turns set, with no limit (Hide)
 @export var self_only := false  # used on its user alone (Hide)
 @export var pays_with := &""  # the AP it draws on first, then general AP: move - paid with movement and AP (Meditate); "" skill AP
-@export var investigated := false  # the target rolls once (d20 + stat mod + rank), and enemies that can see it investigate against that; those who meet it aren't fooled by it (Battle.investigate())
 
 @export_group("Channel")  # cast on a tile, it channels; cast again for strike_ap and strike_cost to strike (Metea; Battle._detonate())
 @export var channel := false
@@ -355,6 +354,11 @@ func restoring(u: Unit) -> bool:
 	c.rank = 1  # not u.rank(): a unit's rank reads its Affinity, which asks serves()
 	c.foe = false
 	return behaviours.any(func(x: Behaviour): return x != null and not x.restores(c).is_empty())
+
+
+# A deception drawing investigation: a behaviour's say (Behaviour.investigated(): Hide and its family).
+func investigated() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.investigated())
 
 
 # Switches off the foe's skills: a behaviour's say (Behaviour.disables(): Brainfog).
@@ -889,9 +893,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("It may go by %s" % "; ".join(names))
 		if not shows_skills.is_empty():
 			lines.append("Those it fools take it for casting %s" % ", ".join(shows_skills.map(func(x: Skill): return x.name)))
-	if investigated:
-		lines.append("A %s as it's used (%s + {r:%d}): enemies that can see it %s against that at once, with %s within their %s - {r:%d} tiles. Those who meet it aren't fooled by it"
-				% [Glossary.term(&"check", "check"), me, ri, Glossary.term(&"investigate", "investigate"), Glossary.term(&"advantage", "advantage"), Glossary.mod(&"wis", true), ri])
 	if not energy_as.is_empty():
 		lines.append("Energy paid for %s skills counts as their own resources, with the bonuses those give" %
 				" or ".join(energy_as.map(func(t): return CATEGORIES.get(t, String(t)).to_lower())))

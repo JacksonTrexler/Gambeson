@@ -207,7 +207,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 const FIELDS := {
 	&"grapples": "holding it",
 	&"rifts": "to a demon domain", &"channel": "detonating at will",
-	&"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
 }
 

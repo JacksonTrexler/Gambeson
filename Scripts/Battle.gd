@@ -1692,8 +1692,6 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	p.before = target.hp
 	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
 	_moments(p, &"opens")  # (Judgement's shackles)
-	if skill.investigated:
-		p.bag[&"eyes"] = watchers(target)  # who saw it as it was used, before it hides
 	if hiding:
 		p.bag[&"sights"] = _sightings(target)
 	if not (skill.dual and foe):
@@ -1701,9 +1699,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 			var a := afflict_of(caster, skill, target, e, r, ri, p.m, req, strength)
 			if a:
 				p.steps.append(a)
-	_moments(p, &"effects")  # (Meditate)
-	if skill.investigated:
-		p.steps.append(&"investigated")  # Hide: its guise rolled, the eyes look into it
+	_moments(p, &"effects")  # (Meditate; Hide's guise and the eyes' looks)
 	if hiding:
 		p.steps.append(&"vanish")  # those that made it out lose it
 	p.steps.append(&"land")  # its behaviours' apply()
@@ -1880,16 +1876,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 	var target := p.target
 	var foe := p.foe
 	match step:
-		&"investigated":
-			var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
-			var g := resolve(guise(caster, skill, target, p.ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide
-			var seen := _evaluate(target, skill, g.d20, g.total)
-			for a in p.put:
-				a.roll = g.total
-				a.evaluated = seen
-			investigate(target, skill, p.bag[&"eyes"], g.total)
-			if hiding:
-				_scatter(target, g.total)
 		&"vanish":
 			if not p.bag[&"sights"].is_empty():
 				_vanish(target, p.bag[&"sights"])
@@ -3767,7 +3753,7 @@ func _feel(o: Unit, h: Unit) -> void:
 		return
 	for e in h.timed:
 		var a := h.timed[e]
-		if e.stat == "concealment" and a.skill and a.skill.investigated and a.roll > 0 and o not in a.known_to:
+		if e.stat == "concealment" and a.skill and a.skill.investigated() and a.roll > 0 and o not in a.known_to:
 			investigate(h, a.skill, [o] as Array[Unit], a.roll)
 			return
 
@@ -8427,7 +8413,7 @@ func _synergize(o: Unit) -> void:
 				continue
 			for e in t.timed:
 				var a: Unit.Applied = t.timed[e]
-				if a.skill and a.skill.investigated and p in a.known_to and o not in a.known_to:
+				if a.skill and a.skill.investigated() and p in a.known_to and o not in a.known_to:
 					o.noticed[t] = true
 					investigate(t, a.skill, [o] as Array[Unit], a.roll)
 					break

@@ -173,6 +173,11 @@ func prevails(_c: Cast, _req: Array) -> void:
 	pass
 
 
+# Whether its skill is a deception drawing investigation (Hide: Skill.investigated()): lookers read the roll on its effects.
+func investigated() -> bool:
+	return false
+
+
 # Tags its skill's blows take for caster, besides the skill's own (Battle.hit_tags(): Smite, its god's).
 func blow_tags(_caster: Unit) -> Array[StringName]:
 	return []

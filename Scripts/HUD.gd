@@ -2589,7 +2589,7 @@ static func _contests(s: Skill) -> bool:
 # make out beside it (Battle.seen_odds()); -1 for none: not that skill, or no one to see through it.
 func _seen(it: Dictionary, t: Unit) -> int:
 	var s: Skill = it.get("skill")
-	if it.get("kind") != &"use" or not s or not s.investigated or t == null or foe(t):
+	if it.get("kind") != &"use" or not s or not s.investigated() or t == null or foe(t):
 		return -1
 	var eyes: Array[Unit] = []
 	eyes.assign(battle.watchers(t).filter(func(o: Unit): return unit_seen(o.cell) == o))
