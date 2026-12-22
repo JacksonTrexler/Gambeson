@@ -166,7 +166,7 @@ static func _act(b: Battle, u: Unit, posture: StringName) -> Array[String]:
 		b.plans.erase(u)
 	u.remove_meta(&"group_aim")  # set afresh by a full turn's group (_group_aim()), never left over
 	u.remove_meta(&"heroics")
-	u.set_meta(&"plan_began", Time.get_ticks_msec())  # its planning budget runs from here (_out_of_time())
+	u.set_meta(&"plan_began", Pace.work_ms())  # its planning budget runs from here (_out_of_time()), on work time: frames let by aren't its
 	u.remove_meta(&"intent")  # ...and a Sycophant's or Defiant's read of its leader (_intent())
 	if posture == &"":
 		Generalship.plan(b, u)  # its army's general orders its leaders on the first of the army to act each side turn (a unit of no army: nothing)
@@ -2513,7 +2513,7 @@ static func _command(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 static func _out_of_time(u: Unit) -> bool:
 	var t := AiTuning.current()
 	var ms := t.leader_ms if u.has_tag(&"leader") or Generalship.leads(u) else t.unit_ms
-	return ms > 0 and u.has_meta(&"plan_began") and Time.get_ticks_msec() - int(u.get_meta(&"plan_began")) > ms
+	return ms > 0 and u.has_meta(&"plan_began") and Pace.work_ms() - int(u.get_meta(&"plan_began")) > ms
 
 
 # What its temper made of going after (or giving s to) t, read as r, signed the first time this fight (Battle.first_time()):

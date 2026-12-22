@@ -56,3 +56,13 @@ delay the next input; out of time is out of time; drawing catches up. Seeded res
 ## Next (not built)
 - `cast_paced()` once Stage B lifts the gates into the plan (then breathe between planning reads; apply stays atomic). Threads (point 4) later.
 - The cast's own cost (gates, `&"cast"` moment 2.6 ms, apply listeners, the HUD `used` line's reads 2.6 ms) is the frame-time lever.
+
+## Fix (w80-cast-c-fix): render_fight's Necromancer raised 0 in some runs
+- Cause: not the clock or the show queue. The AI's planning budget (`AI._out_of_time()`, `AiTuning.leader_ms`/`unit_ms`) read wall
+  time, and a paced turn's wall time includes the frames `Pace.breathe()` lets go (drawing). A slow frame cut a turn's lookahead (the claims
+  in `_claimed`), the battle went another way, and the Necromancer never raised. Base 577a3740 did it too (raised 0 in 1 of 3 runs);
+  5dc4e221 0 in 3 of 6. Bimodal: 6 raised / 82 units or 0 / 64.
+- [T1] Fix: `Pace.work_ms()`, real time less the frames paced work let go (`Pace.waited_usec`); the budget reads it. Same spirit as the
+  turn clock: drawing never spends anyone's time. render_fight after: raised 6 in 4 of 4.
+- Test: combat_test.test_paced_budget_is_work_time (a paced breath over an 80 ms frame spends none of a 50 ms budget). Mutation: budget on
+  `Time.get_ticks_msec()` -> fails.
