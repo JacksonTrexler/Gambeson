@@ -1,0 +1,291 @@
+class_name LibraryDesk
+extends Control
+
+# The Library's build desk (Library.open_desk(); builds in Builds): one box listing a button to plan for each roster member and the
+# saved builds, each with its class, level, hotbar and a Load button per roster member it fits; and the plan screen, the standard skills
+# screen (SkillTree, taken out of the HUD's scene) on a bare unit of that member's class at its level, with the build's name,
+# Save, Reset and Back above it. Planning never touches the roster: only Load does (Builds.load_onto()), and it saves.
+
+signal closed
+
+const TITLE := "Plan"
+const ICON := 20.0
+
+static var _screen: PackedScene  # the HUD scene's skills screen alone, packed once (the HUD, not this, owns its look)
+
+var plan: Unit  # the unit being planned, in the tree while the plan screen is up
+var member := -1  # the roster entry it is for
+var skills: SkillTree
+var title_edit: LineEdit
+var _box: Control  # the list's, or the plan's
+var _was := ""  # the name of the build being edited (saving under it replaces it)
+
+
+func _ready() -> void:
+	name = &"LibraryDesk"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	show_list()
+
+
+# The skills screen of the HUD's scene, alone: a new copy each call.
+static func skill_screen() -> SkillTree:
+	if _screen == null:
+		var hud: Node = load("res://Scenes/UI/hud.tscn").instantiate()
+		var s: Node = hud.get_node("Root/Skills")
+		s.owner = null
+		for n in s.find_children("*", "", true, false):
+			n.owner = s
+		var p := PackedScene.new()
+		p.pack(s)
+		hud.free()
+		_screen = p
+	return _screen.instantiate()
+
+
+func _clear() -> void:
+	if plan:
+		plan.queue_free()
+		plan = null
+	member = -1
+	if _box:
+		_box.queue_free()
+		_box = null
+
+
+# --- The list
+
+func show_list() -> void:
+	_clear()
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	centre.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 4)
+	panel.add_child(col)
+	var head := Label.new()
+	head.text = "Library"
+	head.theme_type_variation = &"Title"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	var row := HBoxContainer.new()
+	row.name = "Plans"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var plan_label := Label.new()
+	plan_label.text = TITLE
+	plan_label.theme_type_variation = &"Muted"
+	row.add_child(plan_label)
+	for i in Game.roster.size():
+		var b := _member_button(i)
+		b.name = "Plan%d" % i
+		b.pressed.connect(open_plan.bind(i))
+		row.add_child(b)
+	col.add_child(row)
+	var list := VBoxContainer.new()
+	list.name = "Builds"
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 150)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	col.add_child(scroll)
+	var saved := Builds.all()
+	for i in saved.size():
+		list.add_child(_build_row(i, saved[i]))
+	if saved.is_empty():
+		var none := Label.new()
+		none.theme_type_variation = &"Muted"
+		none.text = "None"
+		list.add_child(none)
+	var back := Button.new()
+	back.name = "Back"
+	back.text = "Back"
+	back.pressed.connect(closed.emit)
+	col.add_child(back)
+	_box = centre
+	add_child(centre)
+	(row.get_child(1) if row.get_child_count() > 1 else back).grab_focus.call_deferred()
+
+
+# A roster member as a button: its sprite and level.
+func _member_button(i: int) -> Button:
+	var e: Dictionary = Game.roster[i]
+	var role: Role = load(e.role) if ResourceLoader.exists(str(e.get("role", ""))) else null
+	var b := Button.new()
+	b.icon = role.look if role else null
+	b.expand_icon = true
+	b.add_theme_constant_override(&"icon_max_width", int(ICON))
+	b.text = "Lv %d" % int(e.get("level", 1))
+	b.tooltip_text = "%s, %s" % [str(e.get("name", "")), role.name if role else ""]
+	return b
+
+
+func _build_row(i: int, b: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Build%d" % i
+	row.add_theme_constant_override(&"separation", 4)
+	var role: Role = load(b.role) if ResourceLoader.exists(str(b.get("role", ""))) else null
+	var pic := TextureRect.new()
+	pic.texture = role.look if role else null
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(ICON, ICON)
+	row.add_child(pic)
+	var nm := Label.new()
+	nm.name = "Name"
+	nm.text = str(b.get("name", ""))
+	nm.custom_minimum_size.x = 90
+	row.add_child(nm)
+	var lv := Label.new()
+	lv.text = "Lv %d · %d" % [int(b.get("level", 1)), Builds.spent(b)]
+	lv.tooltip_text = "Level, skill points spent"
+	row.add_child(lv)
+	var bar := HBoxContainer.new()
+	bar.name = "Bar"
+	bar.add_theme_constant_override(&"separation", 1)
+	for id in b.get("bar", []):
+		var s := Skill.by_id(id)
+		if s and s.icon():
+			var t := TextureRect.new()
+			t.texture = s.icon()
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.custom_minimum_size = Vector2(12, 12)
+			t.tooltip_text = s.title()
+			bar.add_child(t)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(bar)
+	for m in Game.roster.size():
+		if Game.roster[m].get("role", "") == b.get("role", "x"):
+			var go := _member_button(m)
+			go.name = "Load%d" % m
+			go.disabled = not Builds.fits(b, m)
+			go.tooltip_text = "Load onto " + go.tooltip_text
+			go.pressed.connect(func() -> void:
+				if Builds.load_onto(b, m):
+					Save.save()
+					show_list())
+			row.add_child(go)
+	var edit := Button.new()
+	edit.name = "Edit"
+	edit.text = "Edit"
+	edit.disabled = role == null
+	edit.pressed.connect(func() -> void:
+		var at := _first_of(b)
+		if at >= 0:
+			open_plan(at, b))
+	row.add_child(edit)
+	var del := Button.new()
+	del.name = "Delete"
+	del.text = "X"
+	del.tooltip_text = "Delete"
+	del.pressed.connect(func() -> void:
+		Builds.forget(i)
+		Save.save()
+		show_list())
+	row.add_child(del)
+	return row
+
+
+# The first roster member of b's class, or -1.
+func _first_of(b: Dictionary) -> int:
+	for m in Game.roster.size():
+		if Game.roster[m].get("role", "") == b.get("role", "x"):
+			return m
+	return -1
+
+
+# --- The plan
+
+# The plan screen for roster member i: bare, or holding build b (edited under its name).
+func open_plan(i: int, b: Dictionary = {}) -> void:
+	_clear()
+	member = i
+	_was = str(b.get("name", ""))
+	plan = Builds.plan_unit(i, b)
+	plan.hide()
+	add_child(plan)
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skills = skill_screen()
+	skills.offset_top = -104.0  # room above it for the name and the buttons
+	skills.offset_bottom = 128.0
+	screen.add_child(skills)
+	var bar := HBoxContainer.new()
+	bar.name = "PlanBar"
+	bar.position = Vector2(14, 6)
+	title_edit = LineEdit.new()
+	title_edit.name = "Title"
+	title_edit.custom_minimum_size.x = 150
+	title_edit.max_length = 24
+	title_edit.text = _was if _was else _next_name(plan)
+	bar.add_child(title_edit)
+	for pair in [["Save", save_plan], ["Reset", reset_plan], ["Back", show_list]]:
+		var btn := Button.new()
+		btn.name = pair[0]
+		btn.text = pair[0]
+		btn.pressed.connect(pair[1])
+		bar.add_child(btn)
+	screen.add_child(bar)
+	skills.unlocked.connect(func(s: Skill) -> void:
+		if plan and plan.unlock(s):
+			_refill())
+	skills.raised.connect(func(s: Skill) -> void:
+		if plan and plan.raise(s):
+			_refill())
+	skills.auto_specced.connect(func() -> void:
+		if plan:
+			plan.auto_spec()
+			_refill())
+	skills.visibility_changed.connect(func() -> void:
+		if not skills.visible and _box == screen:
+			show_list.call_deferred())
+	_box = screen
+	add_child(screen)
+	skills.open(plan, plan.nick, true)
+	skills.level_button.hide()  # (the debug level-up: a plan keeps its member's level)
+
+
+func _refill() -> void:
+	skills.fill(plan.nick, true)
+	skills.level_button.hide()
+
+
+# "<Class> <n>": the first not taken.
+func _next_name(u: Unit) -> String:
+	var base := u.role.name if u.role else "Build"
+	var taken := Builds.all().map(func(b: Dictionary) -> String: return str(b.get("name", "")))
+	var n := 1
+	while "%s %d" % [base, n] in taken:
+		n += 1
+	return "%s %d" % [base, n]
+
+
+# Saves the plan as a build, under the name in the box (replacing one of that name), and back to the list.
+func save_plan() -> Dictionary:
+	var title := title_edit.text.strip_edges()
+	if title == "":
+		title = _next_name(plan)
+	var b := Builds.record(plan.to_dict(), title)
+	if _was != "" and _was != title:  # renamed: the old one goes
+		var old := Builds.all().map(func(x: Dictionary) -> String: return str(x.get("name", ""))).find(_was)
+		Builds.forget(old)
+	Builds.keep(b)
+	Save.save()
+	show_list()
+	return b
+
+
+# Every purchase taken back: the member's points to spend again.
+func reset_plan() -> void:
+	while plan.unspend() > 0:
+		pass
+	_refill()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if Pad.back(e) and plan:
+		get_viewport().set_input_as_handled()
+		show_list()

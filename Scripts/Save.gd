@@ -47,6 +47,8 @@ static func pack() -> Dictionary:
 	out.bonds = Game.bonds
 	if not Game.knowledge.is_empty():
 		out.knowledge = Knowledge.pack()
+	if not Game.library.is_empty():
+		out.library = Game.library
 	return out
 
 
@@ -110,6 +112,8 @@ static func unpack(d: Dictionary) -> void:
 	for k in (bo if bo is Dictionary else {}):
 		Game.bonds[str(k)] = float(bo[k])  # a file from before them: no bonds
 	Knowledge.unpack(d.get("knowledge"))  # a file from before it: nothing known
+	var lib: Variant = d.get("library")
+	Game.library = lib if lib is Dictionary else {}  # a file from before it: sealed, no builds
 
 
 # A version 1 file (no roster): its hero, with its level, XP, hearts, outfit, bar and lapses, as the roster's one entry.
