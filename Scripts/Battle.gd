@@ -144,9 +144,9 @@ static var STARPANE: Terrain:
 static var STARTILE: Terrain:
 	get: return load("res://Terrain/startile.tres")
 static var BRAINFOG: Terrain:
-	get: return load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank
+	get: return load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank (ranked())
 static var FLOOD: Terrain:
-	get: return load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth
+	get: return load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth (ranked(): its depth 1 x rank)
 static var STONE: Terrain:
 	get: return load("res://Terrain/stone.tres")  # an Emergency Exit's pocket
 const POCKETS := Vector2i(1000, 0)  # where pockets lie: on the map, out of reach but through their doors
@@ -7144,75 +7144,65 @@ func submerged(u: Unit) -> bool:
 	return a != null and a.by != null and a.by.cell == u.cell
 
 
-# Floods c to `rank` deep for `turns` of its setter's side's turns (Well Up): a layer over what's there,
-# slowing movement and putting out fire. Laid again, it keeps the deeper and the longer.
+# Lays a ranked copy of `base` (ranked()) over c at `rank` for `turns` of its setter's side's turns (Behaviours/layer.gd: Well Up's Flood,
+# Fogbank's Brainfog; any terrain laid by rank): a layer over what's there. Laid again over a layer of the same base, it keeps the stronger
+# and the longer. Ground that douses puts out fire there. The layer laid or raised; null for rank 0 or off the map.
+func lay_ranked(c: Vector2i, base: Terrain, rank: int, turns: int, by: Unit = null) -> Layer:
+	if rank <= 0 or not on_map(c):
+		return null
+	for l: Layer in layers.get(c, []):
+		if l.rank > 0 and l.terrain.get_meta(&"ranked_from", null) == base:
+			if rank > l.rank:
+				l.rank = rank
+				l.terrain = ranked(base, rank)
+			l.turns = maxi(l.turns, turns)
+			_restack(c)
+			if base.douses:
+				douse(c)
+			return l
+	var l := lay_layer(c, ranked(base, rank), true)
+	l.rank = rank
+	l.turns = turns
+	l.faction = by.faction if by else turn
+	if base.douses:
+		douse(c)
+	return l
+
+
+# Floods c to `rank` deep (a Flood: water, slowing movement, putting out fire; drains as its setter's side ends its turns).
 func flood(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
-	if rank <= 0 or not on_map(c):
-		return
-	for l: Layer in layers.get(c, []):
-		if l.rank > 0 and &"flood" in l.terrain.tags:
-			if rank > l.rank:
-				l.rank = rank
-				l.terrain = _flood_terrain(rank)
-			l.turns = maxi(l.turns, turns)
-			_restack(c)
-			douse(c)
-			return
-	var l := lay_layer(c, _flood_terrain(rank), true)
-	l.rank = rank
-	l.turns = turns
-	l.faction = by.faction if by else turn
-	douse(c)
+	lay_ranked(c, FLOOD, rank, turns, by)
 
 
-var _floods := {}  # rank -> the Flood terrain at that depth
-
-
-func _flood_terrain(rank: int) -> Terrain:
-	if rank not in _floods:
-		var t: Terrain = FLOOD.duplicate()
-		t.depth = rank
-		t.drag = FLOOD.drag * rank
-		t.name = "Flood %s" % Skill.roman(rank)
-		_floods[rank] = t
-	return _floods[rank]
-
-
-# Lays Brainfog over c at `rank` for `turns` of its setter's side's turns (Fogbank): a layer over what's there. Laid
-# again, it keeps the stronger and the longer. Whoever it meets there (ground_afflicts()) saves or has its
-# information clouded.
+# Lays Brainfog over c at `rank`: whoever it meets there (ground_afflicts()) saves or has its information clouded.
 func fog(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
-	if rank <= 0 or not on_map(c):
-		return
-	for l: Layer in layers.get(c, []):
-		if l.rank > 0 and &"brainfog" in l.terrain.tags:
-			if rank > l.rank:
-				l.rank = rank
-				l.terrain = _fog_terrain(rank)
-			l.turns = maxi(l.turns, turns)
-			_restack(c)
-			return
-	var l := lay_layer(c, _fog_terrain(rank), true)
-	l.rank = rank
-	l.turns = turns
-	l.faction = by.faction if by else turn
+	lay_ranked(c, BRAINFOG, rank, turns, by)
 
 
-var _fogs := {}  # rank -> the Brainfog terrain at that rank
+var _ranks := {}  # base terrain -> {rank: its copy}
 
 
-func _fog_terrain(rank: int) -> Terrain:
-	if rank not in _fogs:
-		var t: Terrain = BRAINFOG.duplicate()
-		t.level = rank  # the afflicted effects' rank and the save's difficulty
-		var fx: Array[Effect] = []
-		for e: Effect in t.afflicts:
-			var f: Effect = e.duplicate()
-			f.turns = rank  # lasts as long as the fog
-			fx.append(f)
-		t.afflicts = fx
-		_fogs[rank] = t
-	return _fogs[rank]
+# `base` at `rank`, a copy made once: its depth and drag x rank (a Flood: base depth 1, so rank deep, and named by it: "Flood III");
+# ground that afflicts gets the rank as its level (the save's difficulty and the effects' rank) and its afflictions last rank turns.
+func ranked(base: Terrain, rank: int) -> Terrain:
+	var made: Dictionary = _ranks.get_or_add(base, {})
+	if rank not in made:
+		var t: Terrain = base.duplicate()
+		t.set_meta(&"ranked_from", base)
+		t.depth = base.depth * rank
+		t.drag = base.drag * rank
+		if base.depth > 0:
+			t.name = "%s %s" % [base.name, Skill.roman(rank)]
+		if not base.afflicts.is_empty():
+			t.level = rank
+			var fx: Array[Effect] = []
+			for e: Effect in base.afflicts:
+				var f: Effect = e.duplicate()
+				f.turns = rank  # lasts as long as the layer
+				fx.append(f)
+			t.afflicts = fx
+		made[rank] = t
+	return made[rank]
 
 
 # What c's ground puts on u as it steps or lands there: its afflicts, for their turns, unless u saves

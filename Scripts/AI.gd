@@ -2770,7 +2770,7 @@ static func _undine(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 			if target and b.in_reach(u, s, target) and u.can_afford(s) and b.cast(u, s, target):
 				log.append("%s coalesces into %s" % [u.name, target.name])
 		return true
-	for s: Skill in u.actives.filter(func(x: Skill): return x.behaviour(&"well_up") and u.can_afford(x)):
+	for s: Skill in u.actives.filter(func(x: Skill): return _wells(x) and u.can_afford(x)):
 		for t: Unit in reads:
 			var r: Read = reads[t]
 			if t.is_alive() and _foe(u, r) and not b.submerged(t) and Vector2(u.cell).distance_to(Vector2(r.cell)) <= b.area_reach(u, s) + 0.0001 \
@@ -2778,6 +2778,13 @@ static func _undine(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 				log.append("%s wells up under %s" % [u.name, t.name])
 				break
 	return false
+
+
+# Whether s raises water (a layer of Flood: Well Up, Behaviours/layer.gd), the water-dweller's opener above.
+static func _wells(s: Skill) -> bool:
+	var l := s.behaviour(&"layer")
+	var t: Terrain = l.get(&"terrain") if l else null
+	return t != null and &"flood" in t.tags
 
 
 # No foe within reach of any song it could lure with (Sing: Skill.auto, pulling): a Siren too far away

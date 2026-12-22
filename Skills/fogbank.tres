@@ -2,10 +2,16 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/fog_bank.gd" id="b_fog_bank"]
+[ext_resource type="Script" path="res://Behaviours/layer.gd" id="b_layer"]
+[ext_resource type="Resource" path="res://Terrain/brainfog.tres" id="r_brainfog"]
 
-[sub_resource type="Resource" id="Behaviour_fog_bank"]
-script = ExtResource("b_fog_bank")
+[sub_resource type="Resource" id="Behaviour_layer"]
+script = ExtResource("b_layer")
+terrain = ExtResource("r_brainfog")
+term = "fogbank"
+says = "Lays Brainfog on every tile within {r:$reach} (and the caster's mod) of the target, for {t:$r turns}: whoever it meets saves ({d:con mod}, very difficult) or takes {r:$r} off its information, no lower than reading emotes"
+verb = "Shrouds"
+gist = "raising a bank of fog"
 
 [resource]
 script = ExtResource("1_skill")
@@ -16,6 +22,6 @@ ap = 3.0
 cost = 2
 radius = 0.0
 radius_per_rank = 1.0
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_fog_bank")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_layer")])
 radius_mod = &"charisma"
 rolls = false
