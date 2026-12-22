@@ -311,7 +311,14 @@ func can_join(u: Unit) -> bool:
 			and battle.teammates(leader, u)
 
 
-func join(u: Unit) -> bool:
+func join(u: Unit) -> bool:  # logged (Journal "cmd"): its body _join()
+	var e := battle.journal.open(&"cmd", [leader, "join"] + [u])
+	var r = _join(u)
+	battle.journal.close(e, r)
+	return r
+
+
+func _join(u: Unit) -> bool:
 	if not can_join(u):
 		return false
 	party.append(u)
@@ -319,13 +326,25 @@ func join(u: Unit) -> bool:
 	return true
 
 
-func leave(u: Unit) -> void:
+func leave(u: Unit) -> void:  # logged (Journal "cmd"): its body _leave()
+	var e := battle.journal.open(&"cmd", [leader, "leave"] + [u])
+	_leave(u)
+	battle.journal.close(e)
+
+
+func _leave(u: Unit) -> void:
 	party.erase(u)
 	if u.follows == leader:
 		u.follows = null
 
 
-func order(u: Unit) -> void:
+func order(u: Unit) -> void:  # logged (Journal "cmd"): its body _order()
+	var e := battle.journal.open(&"cmd", [leader, "order"] + [u])
+	_order(u)
+	battle.journal.close(e)
+
+
+func _order(u: Unit) -> void:
 	if not within_caps(u):
 		u.overdriven = true  # a Drone past the caps: reduced capacity for the turn (Unit.reduced())
 	ordered[u] = ordered.get(u, 0) + 1
@@ -354,7 +373,14 @@ static func basic_strategy(s: Skill) -> Strategy:
 # Gives u basic command s at `cell` (attack toward it, hold it, support there, retreat to it): a standing order (Generalship.issue(),
 # by the leader) that spends u's orders this turn, so it carries it out on its own as the turn ends (idle()) and keeps it after.
 # Within the turn's caps, as any order. False if it can't take one now.
-func basic(u: Unit, s: Skill, cell: Vector2i) -> bool:
+func basic(u: Unit, s: Skill, cell: Vector2i) -> bool:  # logged (Journal "cmd"): its body _basic()
+	var e := battle.journal.open(&"cmd", [leader, "basic"] + [u, s, cell])
+	var r = _basic(u, s, cell)
+	battle.journal.close(e, r)
+	return r
+
+
+func _basic(u: Unit, s: Skill, cell: Vector2i) -> bool:
 	var st := basic_strategy(s)
 	if st == null or u == leader or not can_order(u):
 		return false
@@ -374,7 +400,13 @@ func autoed(u: Unit) -> bool:
 
 
 # A wasted intent order, or a hold: u takes no more commands this faction turn, nor acts on its own as it ends.
-func lock(u: Unit) -> void:
+func lock(u: Unit) -> void:  # logged (Journal "cmd"): its body _lock()
+	var e := battle.journal.open(&"cmd", [leader, "lock"] + [u])
+	_lock(u)
+	battle.journal.close(e)
+
+
+func _lock(u: Unit) -> void:
 	order(u)
 	locked[u] = true
 
@@ -402,7 +434,13 @@ static func cognizant_first(units: Array[Unit]) -> Array[Unit]:
 
 # The leader's side starts a turn: orders are fresh, and the fallen leave the party, as do those it
 # no longer takes for teammates (a traitor seen through).
-func new_turn() -> void:
+func new_turn() -> void:  # logged (Journal "cmd"): its body _new_turn()
+	var e := battle.journal.open(&"cmd", [leader, "new_turn"] + [])
+	_new_turn()
+	battle.journal.close(e)
+
+
+func _new_turn() -> void:
 	ordered.clear()
 	locked.clear()
 	linked = null

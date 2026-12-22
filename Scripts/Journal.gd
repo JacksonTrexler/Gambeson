@@ -20,7 +20,7 @@ signal undone(entry: Dictionary)  # undo() took this action back
 
 const VERSION := 1
 const DIR := "user://replays/"
-const NEUTRAL: Array[StringName] = [&"looks_done", &"look_ahead"]  # a side's opening looks: no one's move, they neither seal nor keep a snapshot
+const NEUTRAL: Array[StringName] = [&"looks_done", &"look_ahead", &"cmd"]  # a side's opening looks: no one's move, they neither seal nor keep a snapshot
 
 var b: Battle
 var start := {}
@@ -29,6 +29,7 @@ var depth := 0  # action methods under way: only the outermost is an entry
 var drift := 0  # play(): entries the replay began from another rng state than the record did, with nothing drawn between actions there (gap): it went its own way
 var snapshot_ms := 0.0  # time spent capturing snapshots this battle
 var snapshots := 0
+var _cmds := {}  # replay: leader -> its Command
 var _open: Dictionary  # the outermost entry under way
 var _last_end := ""  # the rng's state as the last entry ended: another as the next begins means something drew between them (gap)
 var undone_last := {}  # the entry undo() took back last (what `undone` carried)
@@ -278,6 +279,13 @@ static func play(data: Dictionary, parent: Node) -> Battle:
 	return b
 
 
+# The Command a replay gives `leader` (the HUD's own does not exist there): made the first time an entry names it.
+func commander(leader: Unit) -> Command:
+	if not _cmds.has(leader):
+		_cmds[leader] = Command.new(b, leader)
+	return _cmds[leader]
+
+
 # Calls one entry's action again, as it began (its rng state).
 func replay(e: Dictionary) -> void:
 	if str(b.rng.state) != e.rng and not e.get("gap", false):
@@ -290,6 +298,8 @@ func replay(e: Dictionary) -> void:
 				b.mind.rewind(args[0], true)  # Mindpalace's: its strain too
 			else:
 				b.undo_last(args[0])
+		"cmd":
+			commander(args[0]).callv(args[1], args.slice(2))  # a player's order bookkeeping (Command): caps, overdrive, party, standing orders
 		_:
 			b.callv(e.k, args)
 
@@ -300,7 +310,8 @@ static func digest(b: Battle) -> int:
 	var parts := [b.turns_begun, b.phase, b.turn.resource_path if b.turn else "", b.rng.state, hash(b.map.tile_map_data)]
 	for u: Unit in b.get_node("Units").get_children():
 		parts.append([String(u.name), u.hp, u.energy, u.cell, u.is_alive(), u.ap.map(func(p: AP): return snappedf(p.amount, 0.001)),
-				u.timed.keys().map(func(e: Effect): return [e.resource_path if e.resource_path else e.stat, u.timed[e].turns, u.timed[e].rank])])
+				u.timed.keys().map(func(e: Effect): return [e.resource_path if e.resource_path else e.stat, u.timed[e].turns, u.timed[e].rank]),
+				u.directive.get("strategy").resource_path if u.directive.get("strategy") else "", String(u.directive.by.name) if u.directive.get("by") else "", u.directive.get("cell"), u.overdriven, String(u.follows.name) if u.follows else ""])
 	for c in b.layers:
 		parts.append([c, b.layers[c].map(func(l): return l.terrain.resource_path if l.get("terrain") else str(l))])
 	return hash(parts)
