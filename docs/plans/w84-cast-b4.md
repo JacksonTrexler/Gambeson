@@ -17,8 +17,17 @@ diffed against base. Then the rule's tests, a mutation, `skill.py check`, `mecha
    unchanged, mean 31.3 ms. Behaviours 112 -> 110. Tests re-pointed (check_test, numbing_test, brain_drain_test: the instance's
    dc()/blurred(); bag key `afflicted`); brain_drain_test + `already` and blur checks (both mutations survived before: now fail);
    mutation interrupt off -> stun_test fails.
+2. roll_tweak: backstab.gd, spike.gd, gank.gd -> `Behaviours/roll_tweak.gd` (needs/unless: the hit tags every number needs;
+   rolls_rank, edge_by, bonus_rank, unspent, backed; says, gist). Snapshot identical (Gank's says reads the plain rank, $reach, as
+   its fits() does); digests unchanged, mean 31.1 ms. Behaviours 110 -> 108. Tests unchanged but comments; mutations: unless off
+   -> gank test_ambush; backed off -> gank test_ai; unspent off -> spike test_unspent; rolls off / needs off -> backstab fails.
 
 ## Calls
+- [T1] roll_tweak takes backstab, spike, gank. Bludgeon (blunt-wielder die + Winded's acting/next-turn AP loss), sutemi (lunge
+  movement, Off Balance by tiles) and poach (bloodied-and-unaimed advantage, rebate, felled regain) keep their own behaviours:
+  their conditions are not hit tags and their payoffs are one of a kind.
+- [T1] roll_tweak's needs/unless gate every number it adds (one rule): Spike's guard and bonus now could be tag-gated by data, a
+  later "+N damage on ambush" passive is data.
 - [T1] hitch, snatch stay out of save_status: they are caster-vs-target contests with their own payoffs (a tow grip; disarm +
   plunder + answered()), not a target's save against a status. Snatch is one of a kind; hitch alone is no family.
 - [T1] save_status `landing` carries three old differences together: a rider on a hit (foes only, a SAVE with the hit's tags) vs a

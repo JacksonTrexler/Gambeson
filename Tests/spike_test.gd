@@ -1,6 +1,6 @@
 extends Test
 
-# Spike (Skills/spike.tres, Behaviours/spike.gd): 1d10 + str; the foe adds the AP it left unspent last
+# Spike (Skills/spike.tres, Behaviours/roll_tweak.gd): 1d10 + str; the foe adds the AP it left unspent last
 # turn to its Defense; a hit deals + rank.
 
 var spike: Skill = load("res://Skills/spike.tres")
