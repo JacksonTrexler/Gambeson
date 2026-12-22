@@ -87,6 +87,10 @@ func _spin(id: String, lo: int, hi: int, at: int, into: Control, tip: String) ->
 	s.max_value = hi
 	s.value = at
 	s.tooltip_text = tip
+	if id == "Seeds":
+		s.suffix = "fights"
+	else:
+		s.prefix = "x"
 	into.add_child(s)
 	return s
 

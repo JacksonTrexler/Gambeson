@@ -166,7 +166,6 @@ func _tabs() -> HBoxContainer:
 		up.name = "Upgrade"
 		up.text = "Upgrade  %d / %d" % [Builds.libranium(), cost]
 		up.icon = (load(Builds.LIBRANIUM) as Item).icon()
-		up.expand_icon = true
 		up.add_theme_constant_override(&"icon_max_width", 16)
 		up.disabled = Builds.libranium() < cost
 		up.pressed.connect(upgrade)
