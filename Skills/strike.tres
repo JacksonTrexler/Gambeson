@@ -2,12 +2,17 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_script"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/chain.gd" id="b_chain"]
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
 rank = 1
 power = 1
 stat = &"strength"
 
+
+[sub_resource type="Resource" id="Behaviour_chain"]
+script = ExtResource("b_chain")
 
 [resource]
 script = ExtResource("1_script")
@@ -17,5 +22,5 @@ ap = 3.0
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
 hits_per_rank = true
-chain = true
 weapon_tag = true
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_chain")])

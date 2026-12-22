@@ -114,6 +114,12 @@ func cursed(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> void:
 	pass
 
 
+# Whether its skill hits a foe one roll at a time (Strike: Behaviours/chain.gd): Battle._chain() in place of the one attack roll,
+# its behaviours landing with the first hit. Skill.chains().
+func chains() -> bool:
+	return false
+
+
 # Whether its own contest on a foe stands in for the attack roll and the skill's landing (Level Down, Death): Battle._cast() runs
 # takes() in its place, Battle.hit_chance() forecasts odds(), and the skill contests() (no attack roll).
 func stands_in() -> bool:

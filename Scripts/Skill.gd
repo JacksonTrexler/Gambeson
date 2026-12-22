@@ -50,7 +50,6 @@ extends Resource
 @export var exclusive := &""  # only one skill of this group can be learned (the low-tier Strike upgrades: strike_form)
 @export var waives := &""  # opens a general tree's skills up to its rank in tier without their usual needs - general (Generalist), martial (Martialist), magical (Thaumaturgist); a tree its class doesn't have, it shows, one tier lower (Unit.missing())
 @export var hits_per_rank := false  # Strike III hits three times
-@export var chain := false  # each hit rolls on its own: a miss ends it, and each hit in a row is -1 to hit and damage (Strike; Battle._chain())
 @export var grants: Skill  # also puts this skill's effects on the target (Stonegift: Stoneskin)
 @export var turns := 0  # how many of the target's turns put-on effects last (zones: the caster's)
 @export var turns_per_rank := 0  # ...plus this many per rank (Sola: rank turns)
@@ -438,6 +437,14 @@ func price(rank: int) -> int:
 func lasts(rank: int, u: Unit = null) -> int:
 	var m := u.mods(self) if u else Modifiers.base(self)
 	return turns + turns_per_rank * m.irank(rank, &"rank_impact") + (m.stat(maxi(u.mod(turns_mod), 0), &"stat_impact") if u and turns_mod else 0)
+
+
+# Whether it hits a foe one roll at a time (Strike): a behaviour's chains() (Behaviours/chain.gd; Battle._chain()).
+func chains() -> bool:
+	for b in behaviours:
+		if b and b.chains():
+			return true
+	return false
 
 
 # Contests a foe in place of an attack roll: a save, a drag, Level Down, Death.
@@ -839,8 +846,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry_of(ri) * 100) if carry_of(ri) > 0 else ""])
 		if grants:
 			lines.append("Gives %s for {t:%d turn%s}" % [grants.name, lasts(rank, u), Prep.s(lasts(rank, u))])
-		if chain:
-			lines.append("Attacks cease on a miss. -1 to hit and damage for each hit in a row")
 		if opening:
 			lines.append("Only as its turn opens, before it moves or spends AP")
 		if pays_with == &"move":

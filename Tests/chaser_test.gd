@@ -21,8 +21,8 @@ func _kit(rank: int) -> Array[Skill]:
 		s.cost = 0
 		row.append(s)
 		v(1).learned.append(slot(s, 3)); v(1).sync_bar()
-	row[0].chain = false
-	row[1].chain = false
+	row[0].behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
+	row[1].behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	v(1).learned.append(slot(chaser, rank)); v(1).sync_bar()
 	v(1).learned.append(slot(crit_keen(), 18)); v(1).sync_bar()
 	v(1).hotbar.assign([chaser, crit_keen()] + row)  # passives among them don't count
@@ -141,7 +141,7 @@ func test_forecast_counts_crit_loops() -> void:
 # at disadvantage (the second die shown) with Unit.friction 1, 2, ... before it; the chain over, none.
 func test_chain_friction_and_heavy_strike() -> void:
 	var row := _kit(2)
-	row[0].chain = true
+	row[0].behaviours = strike.behaviours  # a chain again
 	row[0].tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	var heavy: Skill = load("res://Skills/heavy_strike.tres")
 	v(1).learned.append(slot(heavy, 1)); v(1).sync_bar()

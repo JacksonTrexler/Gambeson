@@ -245,7 +245,7 @@ func test_glance_outcomes() -> void:
 # glances for half damage (Battle.as_rolled()), and the forecast (hit_chance(), attack_odds()) says so.
 func test_crit_range_glances() -> void:
 	var s: Skill = strike.duplicate()
-	s.chain = false
+	s.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	s.hits_per_rank = false
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(1).learned.append(slot(s, 1)); v(1).sync_bar()
@@ -283,10 +283,10 @@ func test_crit_range_glances() -> void:
 func test_glancing_and_opening() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	var plain: Skill = strike.duplicate()
-	plain.chain = false
+	plain.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	plain.tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	var lone: Skill = strike.duplicate()  # a Strike skill that isn't a chain (Silent Strike, Waterstrike)
-	lone.chain = false
+	lone.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	var hit := Battle.hit_tags(v(1), strike)
 	v(1).learned.append(slot(sk("glancing_strike"), 2)); v(1).sync_bar()
 	ok(&"strike" in hit and &"strike" in Battle.hit_tags(v(1), sk("waterstrike")) and &"strike" in Battle.hit_tags(v(1), sk("silent_strike")), "Strike, Waterstrike and Silent Strike attack as Strike skills (%s)" % [hit])

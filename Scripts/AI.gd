@@ -1390,7 +1390,7 @@ static func _forecast(b: Battle, u: Unit, s: Skill, t: Unit, r: Read, d: Diction
 	f.target = t
 	f.tags = Battle.hit_tags(u, s, t, b)
 	f.guess = r.believed(GUESS_DEFENSE)
-	f.rolls = 1 if not s.chain else (1 if Behaviour.StrikeRider.of(u).single else u.mods(s).irank(u.rank(s), &"rank_impact"))
+	f.rolls = 1 if not s.chains() else (1 if Behaviour.StrikeRider.of(u).single else u.mods(s).irank(u.rank(s), &"rank_impact"))
 	f.per = float(d.get("avg", 0.0)) / f.rolls
 	f.rolled = rolled
 	for bh in s.behaviours:  # its own say (Behaviours/critical.gd: Jugular's recasts)

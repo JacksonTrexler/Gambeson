@@ -45,7 +45,7 @@ func foresee(c: Cast) -> Dictionary:
 	if f.is_empty():
 		return {}
 	var traits: Array = Battle.FORMS[f[0]][2]
-	var lost := u.actives.filter(func(s: Skill) -> bool: return s.hostile and not s.chain and &"beast" not in s.tags and s.behaviour(&"beastshape") == null).size()
+	var lost := u.actives.filter(func(s: Skill) -> bool: return s.hostile and not s.chains() and &"beast" not in s.tags and s.behaviour(&"beastshape") == null).size()
 	return {worth = FORM_WORTH * traits.size() * (c.impact_rank() + 1) - LOST * lost}
 
 

@@ -911,7 +911,7 @@ func unshape() -> void:
 
 # Whether it can use s as it is now: shaped, only Strike, beast skills (tagged beast) and Beastshape (to turn back).
 func shaped_allows(s: Skill) -> bool:
-	return not form or s.chain or &"beast" in s.tags or s.behaviour(&"beastshape") != null
+	return not form or s.chains() or &"beast" in s.tags or s.behaviour(&"beastshape") != null
 
 
 static func _haste() -> Effect:
@@ -4513,7 +4513,7 @@ func _lent_count(s: Skill) -> int:
 # The name a skill goes by for it: Strike takes the name of a low-tier upgrade it has learned
 # (Decisive Strike; only while equipped, as it only works then), or its element's while imbued (Firestrike).
 func skill_name(s: Skill) -> String:
-	if not s.chain:
+	if not s.chains():
 		return s.name
 	if imbued > 0 and element:
 		return String(element).capitalize() + "strike"

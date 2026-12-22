@@ -10,7 +10,7 @@ var blow: Skill
 
 func setup(rank: int) -> void:
 	blow = strike.duplicate()  # one d20 blow, no chain: the best of its rolls shows in the damage
-	blow.chain = false
+	blow.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	blow.hits_per_rank = false
 	blow.tiers = [blow.tiers[0].duplicate()] as Array[Tier]
 	blow.tiers[0].dice = Vector2i(1, 20)

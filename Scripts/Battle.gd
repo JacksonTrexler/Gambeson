@@ -1602,7 +1602,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		return true
 	for bh in (skill.behaviours if foe else []):
 		bh.prevails(acts, req)  # its save failed (Brainfog's disabling)
-	if foe and skill.chain:  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
+	if foe and skill.chains():  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
 		var landed := _chain(caster, skill, target, ri, tags, 0, 0, acts, req)
 		if acts and acts.target != target:  # a reaction took the blows in its place (Interject)
 			target = acts.target
@@ -8206,7 +8206,7 @@ func _burn(u: Unit, s: Skill) -> void:
 # it, rounded up. The less it has spent this turn, the more there is to burn.
 func _discipline(u: Unit, s: Skill, foe: bool) -> void:
 	u.disciplined = 0
-	if u.stat(&"discipline") <= 0.0 or not foe or not (s.attacks() or s.chain):
+	if u.stat(&"discipline") <= 0.0 or not foe or not (s.attacks() or s.chains()):
 		return
 	var left := 0.0
 	for p in u.ap:
