@@ -17,7 +17,7 @@ extends Resource
 	&"mitigate": 0.2, &"damage": 0.1, &"ap": 0.1, &"dex_ap": 0.25, &"regen": 0.05, &"poison": 0.05, &"guard": 0.1,
 	&"brace": 1.0, &"persona": 1.0, &"max_hp": 0.1, &"healed": 0.05, &"asphyxia": 0.02, &"sickness": 0.1,
 	&"strength": 2.0, &"dexterity": 2.0, &"constitution": 2.0, &"intelligence": 2.0, &"wisdom": 2.0, &"charisma": 2.0,
-	&"values": 2.0, &"sap": 2.0, &"unmask_gain": 2.0, &"ally_mitigate": 0.3, &"relay": 0.1,
+	&"values": 2.0, &"sap": 2.0, &"unmask_gain": 2.0, &"relay": 0.1,
 }
 @export var default_baseline := 1.0
 @export var default_share := 0.1
@@ -34,7 +34,7 @@ extends Resource
 	&"rank": "<tags> skill rank", &"range": "<tags> skill range", &"cost_efficiency": "<tags> skill costs", &"initiative": "initiative",
 	&"max_hp": "max HP", &"level": "level", &"information": "information", &"command": "command reach", &"party": "party size",
 	&"strategy": "allies commanded", &"tactics": "orders given", &"trap_power": "trap power", &"stamina": "stamina",
-	&"crit_range": "critical range", &"affinity": "<tags> affinity", &"guard": "shielding", &"ally_mitigate": "friendly fire taken",
+	&"crit_range": "critical range", &"affinity": "<tags> affinity", &"guard": "shielding",
 	&"attack_stat": "attack stat", &"weapon_rank": "weapon rank", &"focus": "focus", &"fusillade": "volley size", &"resolve": "resolve",
 	&"strength": "strength", &"dexterity": "dexterity", &"constitution": "constitution", &"intelligence": "intelligence",
 	&"wisdom": "wisdom", &"charisma": "charisma",

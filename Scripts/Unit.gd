@@ -2865,11 +2865,9 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 	if by and by != self and charmed > 4 and &"fire" in tags and Faction.friends(by.faction, faction):
 		heal(roundi(raw * 0.25 * (charmed - 4)))  # Flamecharmed: an ally's fire feeds it
 	var net := luck - (by.luck if by else 0)
-	var cut := mitigation(tags)
+	var cut := mitigation(tags + ([&"ally"] as Array[StringName]) if by and by.faction == faction else tags)  # friendly fire is tagged ally: mitigate [ally] (Conspire)
 	if by and by != self and guarding(by.cell):
 		cut = minf(cut + stat(&"guard"), 1.0)  # Shields Up!
-	if by and by.faction == faction:
-		cut = minf(cut + stat(&"ally_mitigate"), 1.0)  # friendly fire (Conspire)
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)
 	if by and by != self:
 		last_hit_by = by

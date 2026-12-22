@@ -42,6 +42,11 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    Digests unchanged, mean 29.2 ms. Snapshot: Striking Features' gist order only. Tests: general_test strike tests (strike_out,
    brutal, features, record, strike_bang, perfect, elemental; test_elemental re-pointed from stat(&"elemental") to the rider).
    Mutation: riding() off -> those 7 fail. Skill.gd `chain` stays (see Next).
+3. Point 3, first fold: Conspire's `ally_mitigate` -> the generic `mitigate` tagged [ally]. `Unit.hit()` tags a hit from its own
+   side `ally` for its mitigation read (only there: the blow's tags are unchanged), in place of the separate friendly-fire add.
+   Effect stats 158 -> 157 (+ WordsTuning baseline/phrase). Digests unchanged, mean 28.6 ms. Snapshot: Conspire's line reads
+   "Damage taken: -33% (ally)" (was "Friendly fire taken: +0.33", a reduction shown as +), gist "{x:ally} damage resistance",
+   r3 degree "hugely" (mitigate's baseline 0.2 vs 0.3). Test: stance_test.test_conspire (mutation: no ally tag -> fails).
 
 ## Calls
 - [T1] Passives get their own pair (passive_moments/passive_act, the holder-rank convention of passive hooks) rather than a rank
@@ -62,3 +67,8 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   still drops out at the restrike, as before.
 - [T2][taste] Striking Features' gist reads "Somewhat increases attack stat and upgrades Strike." (behaviour phrases last).
 - [T0] `StrikeRider`, `riding`, `Volley.strike`, `strike_rider`: code names, no ??.
+
+- [T1] Friendly fire as a hit tag (`ally`) read by mitigation only: same cut as before (clamps commute: min(mit + ally, 1) + guard
+  = min(mit, 1) + guard + ally, each clamped at 1) except under a `mitigate` scale (Mitigation Defeated), which now cuts Conspire's
+  share too: one rule for all mitigation. Any later "resists allies' blows" effect is plain data (`mitigate` tags=[ally]).
+- [T2][taste] Conspire's text now says what it does (damage taken from allies -33% a rank), not "Friendly fire taken: +0.33".

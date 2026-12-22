@@ -4,6 +4,8 @@ extends Resource
 # Changes a unit stat. Any stat Unit.stat() knows works; the dropdown just guards typos
 # (and stores names, not numbers, so reordering it can't corrupt saved skills).
 # Perception stats take a kind as their tag: concealment/nullify [dark], trickery [sound], recon [trap].
+# mitigate: the share of damage blocked, of hits carrying its tags (none: all); a hit from its own side is tagged ally
+# (friendly fire: Conspire, Unit.hit()).
 # command / party: added to how far the leader's orders reach and how big its party can be.
 # regen / poison: that fraction of max HP healed / lost as the unit's side starts a turn.
 # bleed: HP lost as the unit's side ends a turn: `dice` + the mod in `dice_mod` of whoever put it
@@ -30,7 +32,6 @@ extends Resource
 # seem 10% x (brood - 4) lower (Brood; Perception._seem()).
 # conspire: toward allies within (conspire + cha mod) tiles (Perception.conspires_with()) its trick rank gains the conspire (a front
 # or trickery to lie with, Perception.lies(), still needed), and each gives it (conspire - 1) trickery (Conspire; Perception._trick_sum()).
-# ally_mitigate: the share of damage from allies blocked, on top of mitigate (Conspire).
 # eyes_forward: ending its turn on a move, it looks this + wis mod tiles ahead, this to either side
 # (Eyes Forward; Battle._look_ahead()).
 # keen_eyes: its checks on things not beside it lose only distance / (this + 1) (Special Eyes;
@@ -288,7 +289,7 @@ extends Resource
 		"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
 		"recon", "concealment", "trickery", "nullify", "trap_power", "persona",
 		"command", "party", "regen", "poison", "sleep", "ap", "dex_ap", "relay", "trap_word",
-		"defense", "slots", "meander", "evaluates", "embellish", "brood", "conspire", "ally_mitigate", "ire",
+		"defense", "slots", "meander", "evaluates", "embellish", "brood", "conspire", "ire",
 		"bleed", "grappled", "eyes_forward", "keen_eyes", "scrambled", "damage", "unmask_gain", "uncover_gain", "coordinate", "max_hp", "powered", "pulse",
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
 		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
@@ -327,7 +328,7 @@ extends Resource
 
 const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_power": "Trap power",
 		"regen": "Heal", "poison": "Poison", "ap": "AP", "dex_ap": "Dex AP", "trap_word": "Trap word",
-		"slots": "Skill slots", "prep_use": "Preparation", "rest_move": "Walking while resting", "evaluates": "Self-evaluation", "ally_mitigate": "Friendly fire taken",
+		"slots": "Skill slots", "prep_use": "Preparation", "rest_move": "Walking while resting", "evaluates": "Self-evaluation",
 		"eyes_forward": "Eyes forward", "keen_eyes": "Keen eyes", "scrambled": "Scrambled", "damage": "Damage dealt", "betrayal": "Damage to the trusting",
 		"unmask_gain": "Unmasking", "uncover_gain": "Uncovering", "max_hp": "Max HP", "powered": "Power", "pulse": "Regeneration Pulse",
 		"range": "Skill range", "rank": "Skill rank", "opening_ap": "Opening AP", "brace": "Bracing",
