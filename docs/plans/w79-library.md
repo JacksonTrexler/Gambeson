@@ -36,3 +36,8 @@ User's words (2026-12-22, `docs/agents/answers-2026-12-22.md`): "librarium: rare
 
 ## Mutation spot-checks
 (filled below)
+- windfall ignoring `chance` (always drops): `test_drop` fails (rate, and the zero-chance case).
+- Save dropping `library`: `test_unlock` (stays open through the save) and `test_build` (the save keeps it) fail.
+- `unlock()` spending nothing: `test_unlock` fails (spends the cost; nothing more spent).
+- `fits()` ignoring level: `test_build` fails (fits / a member that can't is untouched).
+- `load_onto()` not carrying the bar: `test_build` fails (the leader's bar is the build's).

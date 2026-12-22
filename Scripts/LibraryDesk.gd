@@ -4,12 +4,14 @@ extends Control
 # The Library's build desk (Library.open_desk(); builds in Builds): one box listing a button to plan for each roster member and the
 # saved builds, each with its class, level, hotbar and a Load button per roster member it fits; and the plan screen, the standard skills
 # screen (SkillTree, taken out of the HUD's scene) on a bare unit of that member's class at its level, with the build's name,
-# Save, Reset and Back above it. Planning never touches the roster: only Load does (Builds.load_onto()), and it saves.
+# Save and Reset in its heading row, and its Close as Back. Planning never touches the roster: only Load does (Builds.load_onto()), and it saves.
 
 signal closed
 
 const TITLE := "Plan"
 const ICON := 20.0
+const FIT := 0.9  # the plan screen's scale, so its heading row stays on screen
+const WIDE := 430.0  # the list's width: inside the 480 screen
 
 static var _screen: PackedScene  # the HUD scene's skills screen alone, packed once (the HUD, not this, owns its look)
 
@@ -59,6 +61,7 @@ func show_list() -> void:
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = WIDE
 	centre.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 4)
@@ -68,9 +71,9 @@ func show_list() -> void:
 	head.theme_type_variation = &"Title"
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
-	var row := HBoxContainer.new()
+	var row := HFlowContainer.new()  # (a roster of a dozen wraps)
 	row.name = "Plans"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	var plan_label := Label.new()
 	plan_label.text = TITLE
 	plan_label.theme_type_variation = &"Muted"
@@ -114,8 +117,6 @@ func _member_button(i: int) -> Button:
 	var role: Role = load(e.role) if ResourceLoader.exists(str(e.get("role", ""))) else null
 	var b := Button.new()
 	b.icon = role.look if role else null
-	b.expand_icon = true
-	b.add_theme_constant_override(&"icon_max_width", int(ICON))
 	b.text = "Lv %d" % int(e.get("level", 1))
 	b.tooltip_text = "%s, %s" % [str(e.get("name", "")), role.name if role else ""]
 	return b
@@ -210,25 +211,29 @@ func open_plan(i: int, b: Dictionary = {}) -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skills = skill_screen()
-	skills.offset_top = -104.0  # room above it for the name and the buttons
-	skills.offset_bottom = 128.0
+	skills.pivot_offset_ratio = Vector2(0.5, 0.5)
+	skills.scale = Vector2.ONE * FIT  # (the screen is a little taller than the HUD's room for it with the name row)
 	screen.add_child(skills)
-	var bar := HBoxContainer.new()
-	bar.name = "PlanBar"
-	bar.position = Vector2(14, 6)
+	add_child(screen)  # (in the tree, its nodes are ready)
+	var bar := skills.heading.get_parent()  # its heading row (the copy's, not the HUD's) holds the name and Save, Reset; Close is Back
 	title_edit = LineEdit.new()
 	title_edit.name = "Title"
-	title_edit.custom_minimum_size.x = 150
+	title_edit.custom_minimum_size.x = 110
 	title_edit.max_length = 24
+	for st in [&"normal", &"focus", &"read_only"]:  # no taller than the buttons beside it: the screen has no height to spare
+		var box: StyleBox = title_edit.get_theme_stylebox(st).duplicate()
+		box.content_margin_top = 1.0
+		box.content_margin_bottom = 1.0
+		title_edit.add_theme_stylebox_override(st, box)
 	title_edit.text = _was if _was else _next_name(plan)
 	bar.add_child(title_edit)
-	for pair in [["Save", save_plan], ["Reset", reset_plan], ["Back", show_list]]:
+	for pair in [["Save", save_plan], ["Reset", reset_plan]]:
 		var btn := Button.new()
 		btn.name = pair[0]
 		btn.text = pair[0]
 		btn.pressed.connect(pair[1])
 		bar.add_child(btn)
-	screen.add_child(bar)
+	bar.move_child(skills.get_node("%SkillsClose"), -1)
 	skills.unlocked.connect(func(s: Skill) -> void:
 		if plan and plan.unlock(s):
 			_refill())
@@ -243,7 +248,6 @@ func open_plan(i: int, b: Dictionary = {}) -> void:
 		if not skills.visible and _box == screen:
 			show_list.call_deferred())
 	_box = screen
-	add_child(screen)
 	skills.open(plan, plan.nick, true)
 	skills.level_button.hide()  # (the debug level-up: a plan keeps its member's level)
 
