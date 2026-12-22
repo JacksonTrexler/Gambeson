@@ -1,0 +1,33 @@
+# w84-cast-b4: cast rework Stage B point 4 (fold duplicated behaviours; review-cast-composition.md finding 6; follows w83-cast-b1d.md)
+
+Goal: fold the remaining duplicated families into parameterised components, one commit each: save_status, roll_tweak, transfer,
+reaction_strike, then others as time allows. Digests unchanged; texts unchanged unless a T2 wording change is logged.
+
+## Check per fold
+`S/w84/dg.sh <tag>`: combat digest, busy_fight 15v15 n=2 rounds=8 DIGEST + mean unit turn, `S/w82/snap.gd` skill snapshot
+diffed against base. Then the rule's tests, a mutation, `skill.py check`, `mechanic.py check`.
+
+## Baseline (base f404ad2e)
+- combat digest 1964445086; busy_fight DIGEST 2238026440, mean unit turn 31.2 ms. Behaviours 112.
+
+## Folds
+1. save_status: stun.gd, numbing.gd, brain_drain.gd -> `Behaviours/save_status.gd` (exports: status, stat, rung, landing, blur,
+   already, note, impactful, says, term, gist, gist_key). `skill.py fold --replace <old>` (new: re-points the old behaviour's
+   sub_resource/script, drops its exports; a `res://X.tres` --set value becomes an ext_resource). Snapshot identical; digests
+   unchanged, mean 31.3 ms. Behaviours 112 -> 110. Tests re-pointed (check_test, numbing_test, brain_drain_test: the instance's
+   dc()/blurred(); bag key `afflicted`); brain_drain_test + `already` and blur checks (both mutations survived before: now fail);
+   mutation interrupt off -> stun_test fails.
+
+## Calls
+- [T1] hitch, snatch stay out of save_status: they are caster-vs-target contests with their own payoffs (a tow grip; disarm +
+  plunder + answered()), not a target's save against a status. Snatch is one of a kind; hitch alone is no family.
+- [T1] save_status `landing` carries three old differences together: a rider on a hit (foes only, a SAVE with the hit's tags) vs a
+  whole cast on anyone but the caster (plain check, shown as a contest; Brain Drain). Exact for all three.
+- [T1] Interrupt on a stop is generic: any save_status whose target is left stopped breaks its attention (was Stun only). Numbed and
+  Forgotten don't stop, so it changes nothing today; a later helpless status joins in. Digests unchanged.
+- [T1] Describe stays word for word through `says`, a template in the skill's data ($dc, $rank, $s, $rung); a bare one composes a
+  line from its parts. Numbing's DC text now includes Density's check shift as Stun's did (same with no modifiers).
+- [T1] bag key `stunned` -> `afflicted` (only check_test read it).
+- [T0] `save_status`, its exports: code names, no ??.
+- [T1] Asphyxia (host decision): stays the condition's own stat (b1d option b) until a second share-of-max-HP effect wants a
+  max_hp scale.

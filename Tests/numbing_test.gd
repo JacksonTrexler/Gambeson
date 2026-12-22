@@ -1,11 +1,11 @@
 extends Test
 
-# Numbing (Skills/numbing.tres, Behaviours/numbing.gd): an easy blow; landing, a very difficult (unfair) con save, blurry:
+# Numbing (Skills/numbing.tres, Behaviours/save_status.gd): an easy blow; landing, a very difficult (unfair) con save, blurry:
 # failing, the foe is Numbed for 1..rank turns, its `information` down by rank (Unit.information()), and what it reads of its
 # own HP is cruder by that much (Perception.felt(), the HUD's own-HP readouts).
 
 var numbing: Skill = load("res://Skills/numbing.tres")
-var numb: GDScript = load("res://Behaviours/numbing.gd")
+var numb: Behaviour = numbing.behaviours[0]  # save_status.gd
 
 
 func test_numbing() -> void:
@@ -14,9 +14,9 @@ func test_numbing() -> void:
 	roomy(v(1))
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(2): Vector2i(1, 5), v(4): Vector2i(4, 4)})
 	v(1).refresh()
-	var bar: int = numb.dc(3)
+	var bar: int = numb.dc(Behaviour.Cast.at(3))
 	ok(bar == Difficulty.dc(&"unfair", 3), "an unfair check at its rank")
-	ok(numb.turns(3, -bar, bar) == 3 and numb.turns(3, -1, bar) < 3 and numb.turns(1, -bar, bar) == 1, "1 to rank turns: the nearer a pass the fewer")
+	ok(numb.blurred(3, -bar, bar) == 3 and numb.blurred(3, -1, bar) < 3 and numb.blurred(1, -bar, bar) == 1, "1 to rank turns: the nearer a pass the fewer")
 	var before := v(3).information()
 	v(3).constitution = 10 + 2 * bar  # sure to pass
 	b.cast(v(1), numbing, v(3))

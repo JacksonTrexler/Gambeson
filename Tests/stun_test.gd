@@ -1,6 +1,6 @@
 extends Test
 
-# Stun (Skills/stun.tres, Behaviours/stun.gd), Brawn's deepest skill: a very difficult blow; landing,
+# Stun (Skills/stun.tres, Behaviours/save_status.gd), Brawn's deepest skill: a very difficult blow; landing,
 # the foe makes a difficult con check (one that taps) or is Stunned for rank turns. Stunned
 # (Effects/stunned.tres) is helpless - so tapped (Unit.tapped(), Command.tapped()) - a wound a heal of
 # its rank clears, and easy to cleanse (ease 2). Tapped is never stored: lift the stun and the unit is
