@@ -25,3 +25,8 @@ func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "Skills it %s last %d turns longer, and their unit gets the Coyote Charm and the Curse of the Coyote %s: the disabling waits %d turns first" % [
 			Glossary.term(&"disabled", "disables"), rank, Skill.roman(rank), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("lengthening the skills it disables")

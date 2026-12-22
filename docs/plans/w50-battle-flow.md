@@ -37,3 +37,34 @@ Re-read against the tree after w51 (auto-end, knobs, idle skip, the grouped beat
 - **Found, not built (M):** the AI's Pack Hunt forecast (`PackHunt.forecasting()`) prices each follower's blow from the tile it stands on now; a follower that will step to a flank tile deals a rear attack's edge (`Battle.hit_tags()`), so the opening is slightly undervalued. Fix: price from `closing()`'s end tile (`Battle.standing()` as the planner does for other steps).
 - **Found, not built (S):** a side whose every unit is stopped, asleep or without AP still gets its turn band and `end_turn` work; a `Battle.can_act(side)` predicate (members not `stopped()`/`asleep()` with AP or a channel to hold) would let the HUD skip the band, and the auto-end read the same rule for the player's side (HUD owns both reads).
 - **Found, not built (design, no code):** simultaneous allies at the player's turn end (`Command.idle()`, bigger-flow item 3): safe only if each unit's plan is made before any resolves; the AI plans one unit at a time against the live field today, so a batch would need a plan-then-resolve pass in `AI.act` (blows that open a path for another would change). Leave until the user asks.
+
+## Round 3 (w53-flow-and-compose): watching battles
+Scratch sim (S/watch53.gd: a level-1 Fighter/Cleric/Ranger/Mage party on auto vs a wolf pack, a dog pack, the Undine and Sirens and a mirror squad; 3-4 seeds each on a 30 x 16 field; every act logged with AP and cell).
+- **Wolves:** 4-5 rounds, no stall; the pack walks in as one (hunts, then Pack Hunt blows). At level 1 the pack wins every seed (4 vs 3-5 wolves): a balance note, not flow. One-turn idles only after a target fell.
+- **Sirens, mirror squads:** 5-9 rounds, an idle only on a turn when nothing was left in sight; no dithering found. The level-1 Mage (4 AP, 2 tiles a turn) is the slowest unit to reach a fight: not touched.
+- **Dogs (Opportunistic temper): the one clear drag.** They keep out of reach (`keeps away`), the party chases them across the field for 6-8 rounds, up to 13 rounds a battle, 3-7 idle turns of dogs holding beyond reach. By design (boldness 0.25 + 0.1 a turn lived, 1 = ordinary), but long once the outcome is plain.
+  - Built (knob): `TemperTuning.opportunist_grow` 0.1 -> 0.15, so an opportunist is ordinary by its 5th turn, not its 8th: dog fights 10-13 rounds -> 9-10, idle turns 7 -> 2 a fight. Opportunist, temper, bio tests unchanged (103 checks, 0 failed).
+- No repeated no-op action found (an unspendable AP with a Pass-less turn is the auto-end's work, w52); no battle outlived a clear outcome except the dog chase.
+- **Question (not built):** a "concede, or the foe flees, when hopeless" rule: a side whose every member reads the fight as lost (outnumbered, no kill in reach for N rounds) breaks and flees the map (or yields), ending the battle early instead of kiting. It changes win conditions and loot, so it is the user's call.
+- **Found, not built:** the party's chase of a kiting unit is the player's side on auto (`Command.idle` AI): when the only foes left are opportunists out of reach for N rounds the Auto party could hold and let the turn clock end; a rule change (question).
+
+## Round 4 (w54-ai-and-rules): the flow watcher
+`Tests/sims/flow_watch.gd` (not in the suite; `godot --headless --path . -s Tests/sims/flow_watch.gd -- [wolves|dogs|sirens|mirror] [n=4] [seed=1] [rounds=40] [debug]`) replaces the scratch watcher: a level-1 Fighter/Cleric/Ranger/Mage party on auto against the scenario's squad on a 30 x 16 field, N seeds. Per seed and as a mean it prints, for L (the party) and N (the foes): **idle** acts (no AP spent, no step), **kite** acts (stepped away from the nearest foe with no skill used), the fight's **rounds**, **stalls** (rounds with no damage to anyone after first contact) and the end (`cap` when still going at the round cap). `debug` logs every act.
+
+Baseline, w53 tree plus w54 (opportunist_grow 0.15), seeds 1-4:
+| scenario | rounds | stalls | L idle | L kite | N idle | N kite | ending |
+|---|---|---|---|---|---|---|---|
+| dogs | 9.8 (9-10) | 2.5 | 0.8 | 0.2 | 1.5 | 14.5 | party won 4/4 |
+| wolves | 5.2 (4-6) | 0.2 | 0.0 | 0.0 | 1.5 | 0.0 | pack won 4/4 (level-1 balance) |
+| sirens | 6.5 (5-9) | 0.0 | 1.8 | 0.8 | 0.0 | 0.0 | party won 4/4 |
+| mirror | 6.0 (5-7) | 0.8 | 0.2 | 0.0 | 1.2 | 0.0 | party won 1/4 |
+
+The dogs' fight (the w53 drag, 13 rounds before `opportunist_grow` 0.15) is the one with kite acts (14.5 a fight, all the dogs'): the chase now ends in 9-10 rounds. Re-run it after any change to `_opportunist`, boldness or the concede rule.
+
+## Round 5 (w58-together): simultaneous allies, plan then resolve
+Built (docs/plans/w58-together.md). The "bigger redesign 3" / round 2 note said a batch needs a plan-then-resolve pass in `AI.act`; act cannot be split by phase (it decides and does in one pass, re-reading after each step), but what one ally's blow changes for the next is its choice of foe, so the plan is the aim: `AI.plan(b, units)` (from `Command.idle()` through `Battle.together_begin(batch)`, Settings `allies_together`) fixes each ally's foe from one board before any blow lands (what it would strike from where it stands, else the foe it would walk at), in the order the HUD acts (`in_groups`: kin back to back, Pack Hunt leaders first). `act` holds it while the foe lives (`_pick(only)`, `_best_target`); a fallen aim sends the unit to its ordinary choice. Kin (a pack, a keeper and its pet, a kind) go for their run's first's aim when they can strike it from where they stand, so Pack Hunt's reaction blows and the followers' own turns land on one foe with no branch per group. Off: byte-identical (busy_fight DIGEST 2800718563 before and after).
+- Not built (HUD): the window for AI sides (`_act_alone` for `battle.members(now)`), a Help/tooltip line, one beat while a batch resolves.
+- Test-order leak found: a shared `PackTuning` knob left at `close_in = 0` by pack_hunt_test; the runner now restores listed knob resources before each test.
+
+## Round 6 (w60-pacing): the envoy sweep (F244)
+`flow_watch envoy` (the astral_envoy scene, seeded, all by the AI) joins the watcher, with a SPREAD line (median, p90, max). Baseline, 20-24 seeds: dogs 9/10/11, wolves 5/6/6, sirens 6/9/10, mirror 5/7/7, envoy 20/27/32 rounds. Only the envoy has a tail, and it is not a stall (1.6 no-damage rounds a fight): the aloof Olent camp never acts; the fight is a level-18 Princess with revivals, Metea, drones and a regenerating Interdictor against a level-1 party (15 of 24 seeds end in a party wipe). Built: `Battle.can_act` is false for an aloof side at peace, so its band is skipped (the HUD already reads it). No AI change found warranted; numbers in docs/plans/w60-pacing.md and F272/F244's inbox lines.

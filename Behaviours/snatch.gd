@@ -78,3 +78,8 @@ func describe_as(c: Cast) -> String:
 	var n := c.impact_rank()
 	return "Adjacent only. A hit: a %s, {o:dex mod} + {r:%d} vs the foe's {d:dex mod}. Won, with a weapon to take, the foe is %s for {t:%d round%s}: its weapon slot is disabled. Its weapon rank and strength damage go up by {r:%d} while it is. Ends if the foe, or a friend of it within the lower of their dex mods in tiles, hits the thief" % [
 			Glossary.term(&"contest"), n, Glossary.term(&"disarmed", "Disarmed"), n, Prep.s(n), n]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("snatching its weapon")

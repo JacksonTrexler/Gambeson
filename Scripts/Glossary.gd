@@ -8,7 +8,8 @@ class_name Glossary
 #   {d:wis mod}      a mod of whoever it's used on - defense
 #   {r:3}            a number that grows with rank
 #   {t:3 turns}      how long
-#   {x:fire}         a damage tag
+#   {x:fire}         a damage tag ({x:int|nearby}: other words in its colour)
+#   {g:int|nearby}   a gradient from rank gold to the tag's colour: what grows with rank and a stat both (Gist.reach())
 # plain() reads it as plain text (tests, the spellbook's lines); rich() as BBCode for a RichTextLabel:
 # each kind in its colour, terms and tags in their own (Tags.color()), terms hoverable for their
 # definition and clickable ("term:attack" meta: the Guide's page for it).
@@ -191,7 +192,7 @@ const TERMS := {
 	&"numbed": ["Numbed", &"condition", "Dulled senses: it lowers Information, so a numbed unit reads less of the world and makes out its own HP only roughly, rounded to coarser steps the more it is numbed."],
 	&"dex_dodge": ["Dex-dodge", &"check", "A blow that missed by no more than the dex part of the target's armor only missed because it is nimble, and nimble means moving: the target must Evade out of the way. If it does, the miss stands; if it is caught or cannot move at all, the dex part of its armor stops counting (Dex armor lost) and the near miss is a hit."],
 	&"rest_efficiency": ["Rest Efficiency", &"condition", "How well a resting turn restores: Energy, reserves and HP come back by 2 to the power of it, so +1 doubles and -1 halves. Wary and Hypervigilance lower it."],
-	&"short_memory": ["Short-term memory", &"condition", "What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier."],
+	&"short_memory": ["Short-term memory", &"condition", "What a unit holds fresh: the places it saw and the forces it sighted, up to its wisdom and intelligence (places) or wisdom and charisma (forces) mods, plus its Recall ??, Surveyor or Spy ranks. A rest consolidates it into long-term memory; Brain Drain takes only this tier."],
 	&"long_memory": ["Long-term memory", &"condition", "What a rest has settled out of short-term memory: five times as many slots, kept when a unit forgets. A new look updates a remembered place or force rather than replacing it, and dread and pull read both tiers."],
 	&"locale": ["Locale", &"ground", "A set piece within a larger map, such as a shrine and its yard, that a unit remembers as one place however many of its tiles it saw. It carries tags for what kind of place it is."],
 	&"squad": ["Squad", &"target", "A combat group: a party, an allied faction's or a foe's. Off screen it is one entity moving as one; it breaks into its units when someone it is not friends with comes near or an information skill reaches it. Its member highest in charisma commands it and sets its plan; if the commander falls, is held or is crowd controlled, the next highest in charisma takes over, and with no one left each member takes its own turns."],
@@ -247,6 +248,15 @@ const TERMS := {
 	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
 	&"planar": ["Planar ??", &"condition", "Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns."],
 	&"pack": ["Pack", &"condition", "Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together."],
+	&"trained": ["Trained", &"target", "Specialized training in reading a fight: it stands in for one stat a unit is short of when making out the numbers behind skills and statuses (int, an ally's cha, or wis)."],
+	&"routine": ["Routine", &"target", "Practised until it is second nature: its rank divides the wear of using it, on its user and on those it orders."],
+	&"core": ["Core", &"target", "Part of how a unit works: it cannot be disabled, and no slot-based effect or skill touches it, wherever it sits on the bar."],
+	&"psychopathic": ["Psychopathic", &"condition", "A computed temperament (never set by hand): high charisma and low wisdom. Others read it as more trustworthy the duller they are and less the wiser they are, and it weighs its anti-social behaviours more."],
+	&"anxious": ["Anxious", &"condition", "A computed temperament (never set by hand): high wisdom and low charisma. It builds unease faster, and a bonded ally may give it slack."],
+	&"place": ["Place ??", &"condition", "Which memory a Recall rank adds to: tiles and locales (Surveyor)."],
+	&"force": ["Force ??", &"condition", "Which memory a Recall rank adds to: units and squads (Spy)."],
+	&"recon_rank": ["Recon rank", &"target", "How well a unit sees through things: its wisdom mod plus its recon. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it."],
+	&"trickery_rank": ["Trickery rank", &"target", "How convincingly a unit lies: its charisma mod plus its trickery, clout, Conspire and temper. It counts only while the unit has something to lie with, and a viewer whose recon rank is higher sees through it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
@@ -274,7 +284,7 @@ static func kind(id: StringName) -> StringName:
 	return &""
 
 
-static var _token := RegEx.create_from_string("\\{([kodrtx]):([^}|]+)(?:\\|([^}]+))?\\}")
+static var _token := RegEx.create_from_string("\\{([kodrtxg]):([^}|]+)(?:\\|([^}]+))?\\}")
 
 
 # A term's token: "{k:save}", or "{k:save|saves}" shown as other words.
@@ -349,6 +359,13 @@ static func _bbcode(m: RegExMatch) -> String:
 			return "[color=#%s]%s[/color]" % [RANK.to_html(false), shown]
 		"t":
 			return "[color=#%s]%s[/color]" % [TIME.to_html(false), shown]
+		"g":
+			var plain := _shown(m)
+			var out := ""
+			for i in plain.length():
+				var c := RANK.lerp(Tags.color(StringName(what)), float(i) / maxf(plain.length() - 1, 1))
+				out += "[color=#%s]%s[/color]" % [c.to_html(false), _escape(plain[i])]
+			return out
 	return "[color=#%s]%s[/color]" % [Tags.color(StringName(what)).to_html(false), shown]
 
 

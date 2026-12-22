@@ -15,7 +15,7 @@ extends Resource
 @export_group("Telling the leader (a commanded unit)")
 @export var clarity_base := 1.0  # what a unit gets across with no cha on either side
 @export var clarity_per_own_cha := 0.5  # ...plus this a point of its own cha mod
-@export var clarity_per_leader_cha := 0.5  # ...plus this a point of the leader's command mod for it (Command.cha_for(): bond included)
+@export var clarity_per_leader_cha := 0.5  # ...plus this a point of the leader's command mod for it (Command.rank(): bond included)
 @export var clarity_per_leader_wis := 0.25  # ...plus this a point of the leader's wis mod (it reads what it is told)
 @export var foe_clarity := 1.0  # clarity it takes to point out a foe
 @export var friend_clarity := 1.25  # ...an ally to help

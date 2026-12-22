@@ -1,0 +1,16 @@
+{
+ "title": "duelist leg l ??",
+ "ai": true,
+ "slot": "leg_l",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#291f02",
+   "#332100",
+   null
+  ]
+ },
+ "seams": {
+  "knee": 3
+ }
+}

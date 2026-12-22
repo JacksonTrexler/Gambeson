@@ -35,12 +35,38 @@ func test_commanding_stat() -> void:
 	v(1).charisma = 8; v(1).wisdom = 16; v(1).intelligence = 14  # -1, +3, +2
 	for row: Array in [[[], &"charisma", -1], [[&"beast"], &"wisdom", 3], [[&"undead", &"summon"], &"intelligence", 2]]:
 		v(2).tags.assign(row[0])
-		ok(Command.stat_for(v(2)) == row[1] and c.cha_for(v(2)) == row[2] and c.slots(v(2)) == maxi(row[2], 0) and c.order_cap(v(2)) == maxi(row[2], 1)
+		ok(Command.stat_for(v(2)) == row[1] and c.rank(v(2)) == row[2] and c.slots(v(2)) == maxi(row[2] + 1, 0) and c.order_cap(v(2)) == maxi(row[2], 1)  # slots: complexity, int +2 adding 1
 				and Command.reach_of(v(1), v(2)) == maxi(row[2], 1) and c.basis(0, v(2)) == "%s %+d" % [row[1], row[2]], "%s: %s" % [row[0], c.basis(0, v(2))])
 	v(2).tags.clear()
 	v(2).keeper = v(1)
-	ok(c.cha_for(v(2)) == 3, "kept (a Pet): wisdom, whatever its tags")
-	ok(c.cha() == -1 and c.ally_cap() == 1 and c.party_size() == 1, "the leader's own caps still go by charisma")
+	ok(c.rank(v(2)) == 3, "kept (a Pet): wisdom, whatever its tags")
+	ok(c.rank() == -1 and c.ally_cap() == 1 and c.party_size() == 1, "the leader's own caps still go by charisma")
+
+
+# Command rank (Command.rank()), one table: the commanding mod, bond rungs, and each side that despises the other (Faction.despises);
+# Command range derives from it (reach_for(): rank + the command stat, at least 1), complexity adds half the int mod (toward 0).
+# Stand-ins (a passive's mod in place of charisma) are Telepathy's and Word to the Wise's tests.
+func test_command_rank() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3)})
+	var mine := Faction.new()
+	var theirs := Faction.new()
+	v(1).faction = mine; v(2).faction = theirs
+	v(1).tags.assign([&"lancin"]); v(2).tags.assign([&"brute"])
+	v(1).charisma = 14  # +2
+	var c := Command.new(b, v(1))
+	b.bonds.set_bond(v(1), v(2), 0.0)
+	for row: Array in [["cha +2", 0, [], [], 2, 2], ["two bond rungs", 2, [], [], 4, 4], ["its side despises brutes", 0, [&"brute"], [], 1, 1],
+			["and they it", 0, [&"brute"], [&"lancin"], 0, 1], ["despised, at odds", -1, [&"brute"], [&"lancin"], -1, 1]]:
+		b.bonds.set_bond(v(1), v(2), Bonds.STEP * row[1])
+		mine.despises.assign(row[2]); theirs.despises.assign(row[3])
+		ok(c.rank(v(2)) == row[4] and c.reach_for(v(2)) == row[5], "%s: rank %d (want %d), range %d" % [row[0], c.rank(v(2)), row[4], c.reach_for(v(2))])
+	v(1).afflict(effect("command", 3), 9)
+	ok(c.reach_for(v(2)) == 2 and c.rank(v(2)) == -1, "the command stat adds range only: rank stays -1")
+	ok(c.complexity(v(2)) == -1 and not c.fine(v(2)) and c.slots(v(2)) == 0, "complexity -1 (int +0): basic commands only")
+	v(1).intelligence = 14  # +2: half adds
+	ok(c.complexity(v(2)) == 0 and c.fine(v(2)), "int +2: complexity 0, a move order")
+	v(1).intelligence = 8  # -1: half rounds toward 0
+	ok(c.complexity(v(2)) == -1, "int -1 takes nothing")
 
 
 func test_slots() -> void:
@@ -102,6 +128,25 @@ func test_caps() -> void:
 	ok(c.can_order(v(2)) and c.can_order(al), "cha +2: a second order for the same ally, or one for another")
 	c.order(v(2))
 	ok(not c.can_order(v(2)) and c.can_order(al) and c.under_caps(al), "its two given: it's done; the other ally isn't")
+
+
+# Basic commands (Command.basic()): any leader, however coarse, gives an ally it could order a standing order at a tile - its orders
+# spent, it carries it out alone as the turn ends (idle()); a leader below complexity 0 has nothing finer to give (fine()).
+func test_basic_commands() -> void:
+	stage(lancin, {v(1): Vector2i(3, 3), v(2): Vector2i(4, 3), v(3): Vector2i(8, 3)})
+	v(2).faction = lancin
+	var c := Command.new(b, v(1))
+	b.bonds.set_bond(v(1), v(2), 0.0)
+	v(1).charisma = 14  # +2: two orders each
+	ok(c.basics(v(2)).size() == 4 and c.basics(v(1)).is_empty() and c.basics(v(3)).is_empty(), "an ally's bar shows the four; not the leader's, not a foe's")
+	ok(c.basic(v(2), Command.BASIC[1], Vector2i(5, 3)), "Hold at (5, 3)")
+	ok(v(2).directive.get("strategy") == Strategy.find(&"hold") and v(2).directive.get("cell") == Vector2i(5, 3) and v(2).directive.get("by") == v(1), "a Hold order, posted there, by the leader")
+	ok(not c.can_order(v(2)) and v(2) in c.idle(), "its orders spent: it acts on its own as the turn ends")
+	ok(not c.basic(v(2), Command.BASIC[0], Vector2i(8, 3)), "no second order this turn")
+	c.new_turn()
+	ok(c.basic(v(2), Command.BASIC[0], Vector2i(8, 3)) and v(2).directive.get("target") == Vector2i(8, 3), "next turn, Attack toward a tile: its mission's ground")
+	v(1).charisma = 6  # -2: complexity -2
+	ok(not c.fine(v(2)) and c.fine(v(1)), "too coarse to tell it where to go; the leader acts for itself")
 
 
 # A copy of a trinket at a rank (its effects go by Item.rank).
@@ -171,10 +216,10 @@ func test_grand_design() -> void:
 	var c := Command.new(b, v(1))
 	v(1).charisma = 8  # -1
 	v(1).equip(ranked(design, 1))
-	ok(Command.cha_of(v(1)) == 0 and c.reach() == 1 and c.party_size() == 1 and c.slots() == 0 and c.ally_cap() == 1 and c.order_cap() == 1,
+	ok(Command.rank_of(v(1)) == 0 and c.reach() == 1 and c.party_size() == 1 and c.slots() == 0 and c.ally_cap() == 1 and c.order_cap() == 1,
 			"cha -1, Grand Design I: commanding at +0 - the floors hold, no slots yet")
 	v(1).equip(ranked(design, 3))
-	ok(c.cha() == 2 and c.reach() == 2 and c.party_reach() == 4.0 and c.party_size() == 2 and c.slots() == 2 and c.ally_cap() == 2 and c.order_cap() == 2,
+	ok(c.rank() == 2 and c.reach() == 2 and c.party_reach() == 4.0 and c.party_size() == 2 and c.slots() == 2 and c.ally_cap() == 2 and c.order_cap() == 2,
 			"rank 3: commanding at +2 - reach 2, a party of 2 who hear from 4, slots 1-2, 2 allies, 2 orders each")
 	ok(Command.party_reach_of(v(1)) == 4.0, "Synergy's range goes by it too")
 	ok(v(1).mod(&"charisma") == -1 and v(1).stat(&"charisma") == 8.0, "its charisma itself is as it was: checks and skills go by -1")
@@ -282,6 +327,7 @@ func test_text() -> void:
 
 
 func test_tile_reads() -> void:
+	average_eyes()
 	var bramble := b.read(v(1), Vector2i(2, 2))
 	ok(bramble.cost == 1 and bramble.exit == 1 and same(bramble.tags, [&"bramble", &"sticky", &"shrubbery"]), "a seen tile: costs and what the ground is")
 	var shrine := b.read(v(1), Vector2i(5, 2))

@@ -6,7 +6,7 @@ placed in a battle.
       --behaviour timid --appearance Bard --adjectives Charming,Rotten --properties rotting \\
       --clout lancin=2,nemes=1 --skill bandwagon:3 --skill molothrus:2 --stats "cha=18,wis=12" \\
       [--trait alluring:4] [--bio "A line or two."] [--prefers fire,passive] [--spec training] [--tags monster] [--vibe "Smouldering"] [--aura -1] [--tends loyal] \\
-      [--strategy weakest] [--intention "Purge evil"] [--hp 30] [--energy 12] [--look Doebour | --color "#b07acc"] \\
+      [--strategy weakest] [--pack life_by_the_gavel] [--intention "Purge evil"] [--hp 30] [--energy 12] [--look Doebour | --color "#b07acc"] \\
       [--into museum --at 5,3 [--side nemes]] [--dry-run]
   python3 Util/unit.py trait siren alluring[:4] [--off]   # a unit's innate trait: always on, no slot (declared, never inferred)
   python3 Util/unit.py faction blinthe --name "Blinthe's Own" --color "#b07acc" [--allies lancin] [--human] \\
@@ -150,6 +150,10 @@ def unit_tscn(a, sprite):
         if it:
             exists("Items/%s.tres" % it) or die("--%s %s: no Items/%s.tres" % (slot, it, it))
             p.append("%s = %s" % (slot, d.res("Resource", "res://Items/%s.tres" % it)))
+    if a.pack:  # carried, not worn: spare armor it puts on with a spare turn (AI._dress()), a book it keeps (Unit.pack)
+        for it in a.pack:
+            exists("Items/%s.tres" % it) or die("--pack %s: no Items/%s.tres" % (it, it))
+        p.append("pack = " + typed("res://Scripts/Item.gd", d, [d.res("Resource", "res://Items/%s.tres" % it) for it in a.pack]))
     if a.hp:
         p.append("max_hp = %d" % a.hp)
     if a.energy:
@@ -386,7 +390,7 @@ def check(_a=None):
                 if not re.search(rx, text, re.M) and not (what == "behaviour" and moody):
                     problems.append("%s: its bio has no %s" % (p, what))
             paths = {i: pth for pth, i in re.findall(r'path="([^"]+)" id="(\w+)"', text)}
-            for m in re.finditer(r'ExtResource\("(\w+)"\): -?\d+', text):  # clout: each key a Factions/ file
+            for m in re.finditer(r'ExtResource\("(\w+)"\): -?\d+', "\n".join(re.findall(r'^clout = .*$', text, re.M))):  # clout: each key a Factions/ file (not a reserves pool's)
                 if not paths.get(m.group(1), "").startswith("res://Factions/"):
                     problems.append("%s: clout %s isn't a Factions/ file" % (p, m.group(1)))
         for m in re.finditer(r'^also = Array\[StringName\]\(\[(.*)\]\)', text, re.M):
@@ -447,6 +451,7 @@ def main():
     n.add_argument("--intention")
     n.add_argument("--weapon", help="Items/<x>.tres it wields")
     n.add_argument("--armor", help="Items/<x>.tres it wears")
+    n.add_argument("--pack", action="append", default=[], help="Items/<x>.tres it carries, not worn (spare armor, a book): repeat for more (Unit.pack)")
     n.add_argument("--set", action="append", default=[], help="any other Unit field: key=value")
     n.add_argument("--look", help="an existing sprite: Units/<Look>.png")
     n.add_argument("--color", help="a placeholder sprite in this colour")

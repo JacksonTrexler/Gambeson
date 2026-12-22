@@ -18,12 +18,7 @@ static func others(c: Cast) -> Array[Unit]:
 			out.append(o)
 	if not out.is_empty() or n <= 0:
 		return out
-	var near: Array[Unit] = []
-	for o: Unit in b.units.values():
-		if o != c.target and _fits(b, c, o):
-			near.append(o)
-	near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return near.slice(0, n)
+	return Command.nearest_first(b.units.values().filter(func(o: Unit): return o != c.target and _fits(b, c, o)), c.caster.cell).slice(0, n)
 
 
 static func _fits(b: Battle, c: Cast, o: Unit) -> bool:
@@ -61,11 +56,8 @@ func foresee(c: Cast) -> Dictionary:
 # Whether u would take a hidden unit that is no foe of its own for a threat (Battle._wary_check(), hypervigilance): one in its perception range, not of its own side (no concealment from it).
 static func _false_positive(b: Battle, u: Unit) -> bool:
 	var reach := b.perception_range(u)
-	for t: Unit in b.units.values():
-		if t != u and t.is_alive() and (reach < 0.0 or Command.tiles(u.cell, t.cell) <= reach) and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)) \
-				and b._hidden_from(u, t) > 0:
-			return true
-	return false
+	return b.units_in(u.cell, reach if reach >= 0.0 else INF, func(t: Unit): return t != u and t.is_alive() and (Faction.friends(t.faction, u.faction) or (t.faction and t.faction.neutral)) \
+			and b._hidden_from(u, t) > 0).size() > 0
 
 
 func picks(c: Cast) -> int:
@@ -91,3 +83,8 @@ func describe_as(c: Cast) -> String:
 	var n := c.range_rank()
 	return "Lands on {r:%d} unit%s in range, sure to land: the one it is aimed at and up to {r:%d} more foes you pick, else the nearest. Each takes all of the above" % [
 			n, Prep.s(n), n - 1]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("spreading paranoia")

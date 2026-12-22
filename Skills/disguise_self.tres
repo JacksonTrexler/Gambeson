@@ -7,14 +7,19 @@
 script = ExtResource("2_effect")
 stat = "trickery"
 amount = 1.0
-per_rank = true
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+stat = "trickery"
+amount = 1.0
+min_rank = 2
 
 [resource]
 script = ExtResource("1_skill")
 name = "Disguise Self"
 ai = true
 tags = Array[StringName]([&"magical", &"int"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 hostile = false
 self_only = true
 turns_per_rank = 2

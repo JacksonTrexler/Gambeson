@@ -66,7 +66,7 @@ func _evadable(c: Cast, cell: Vector2i) -> void:
 		hit[w] = hit.get(w, 0) + w.hit(power * share * (1.0 + caster.stat(&"damage", tags)), tags, caster)
 		b._lose_cover(w)
 	var fp := footprint(c, cell)
-	for u: Unit in b.units.values():
+	for u: Unit in b.with_riders(b.units.values()):
 		if u == caster or not u.is_alive() or not b.in_cone(caster.cell, u.cell, aim, half, long):
 			continue
 		b.area_blow(c, u, strike, tries, fp)
@@ -88,7 +88,7 @@ func _plain(c: Cast, cell: Vector2i) -> void:
 	var strike := func(w: Unit, share: float) -> void:
 		hit[w] = hit.get(w, 0) + w.hit((b.roll(dice) + roundi(caster.stat(&"wisdom"))) * share, [&"fire"] as Array[StringName], caster)  # (share: what its Evade left)
 	var fp := footprint(c, cell)
-	for u: Unit in b.units.values():
+	for u: Unit in b.with_riders(b.units.values()):
 		if u == caster or (u.is_alive() and b.in_cone(caster.cell, u.cell, aim, half, long)):
 			b.area_blow(c, u, strike, Callable(), fp)
 	for at in b.map.get_used_cells():
@@ -129,3 +129,10 @@ func describe_as(c: Cast) -> String:
 		lines.append("%s: a %s %s (%s, DC {r:%d}) - passing, none of it lands; failing by a quarter of the DC or less, half"
 				% [Glossary.term(&"evadable"), Glossary.term(Difficulty.word(s.difficulty)), Glossary.term(&"check", "check"), Glossary.mod(&"dex", true), Difficulty.dc(s.difficulty, m.irank(c.rank, &"rank_impact")) + m.check])
 	return "\n".join(lines)
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(c: Cast, p: Gist.Parts) -> void:
+	p.key(&"magic_damage" if c.skill and &"magical" in c.skill.tags else &"damage")
+	p.target = "cone"
+	p.add("hitting everyone in it" if evadable else "burning everyone in it, the caster too")

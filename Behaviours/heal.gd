@@ -42,3 +42,9 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "An ally gets back {r:%dd%d} (%s: %s x rank) + %s + {r:%d} HP" % [dice(rank), DIE, String(magnitude).capitalize(), Skill.num(Difficulty.MAGNITUDE[magnitude]), c.mod_text(&"wisdom"), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"heal")
+	p.add("%s restoring health" % Gist.degree(Difficulty.MAGNITUDE.get(magnitude, 1.5) / 1.5))

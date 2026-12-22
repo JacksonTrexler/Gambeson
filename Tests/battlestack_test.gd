@@ -36,6 +36,29 @@ func test_top_takes_blows() -> void:
 	tune.pop_chance = was
 
 
+# F230: an area skill (Fireball's blast, a cone) covers the whole stack, riders too; only a single blow stops at the top.
+func test_area_hits_every_rider() -> void:
+	var fireball: Skill = load("res://Skills/fireball.tres")
+	var tune := StackTuning.current()
+	var was := tune.pop_chance
+	tune.pop_chance = 0.0
+	stage(lancin, {v(1): Vector2i(3, 4), v(2): Vector2i(1, 1)})
+	var caster := v(1)
+	caster.intelligence = 40
+	caster.learned.append(slot(fireball, 3))
+	caster.sync_bar()
+	var s := pile(Vector2i(6, 4), 3)
+	var cell := Vector2i(6, 4)
+	ok(b.units_in(cell, 0.0, Callable(), true).size() == 1 and b.units_in(cell, 0.0, Callable(), true, true).size() == 3, "units_in lists a stack's riders only when asked")
+	var tries := 0
+	while tries < 8 and s.all(func(u: Unit) -> bool: return u.hp == u.max_hp):
+		caster.refresh()
+		b.cast_at(caster, fireball, cell)
+		tries += 1
+	ok(s.all(func(u: Unit) -> bool: return u.hp < u.max_hp), "a blast on the stack hurts the top book and each rider (%s)" % [s.map(func(u: Unit): return u.hp)])
+	tune.pop_chance = was
+
+
 func test_pop_to_smaller_stack() -> void:
 	stage(lancin, {v(1): Vector2i(5, 4)})
 	var tune := StackTuning.current()
@@ -84,3 +107,24 @@ func test_stack_name() -> void:
 	ok(b.stack_name(a[0], "Battlestack", 0) == "Thrice Stacked Battlestack", "net 0: %s" % b.stack_name(a[0], "Battlestack", 0))
 	ok(b.stack_name(a[0], "x", -1) == "Thrice Stacked Stack" and b.stack_name(a[0], "x", 1) == "Thrice Stacked Tome" and b.stack_name(a[0], "x", 3) == "Thrice Stacked Book", "the noun follows what is made out")
 	ok(b.stack_name(v(1), "Villager", 3) == "Villager" and b.lives_of(a[0]) == 3, "a unit not stacking keeps its name; a stack's lives are its books")
+
+
+# w55: a unit that falls shares its XP among the foes within XP_NEAR, a stack's riders too (Battle._share() through units_in).
+func test_riders_share_xp() -> void:
+	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(5, 4)})
+	var s := pile(Vector2i(6, 4), 3)
+	var paid: Array[Unit] = []
+	b.gained_xp.connect(func(u: Unit, _n: int, _levels: int, _from: Unit, _saved: bool): paid.append(u))
+	v(2).slay()
+	ok(s.all(func(u: Unit) -> bool: return u in paid), "the top book and both riders are paid (%d paid)" % paid.size())
+
+
+# w55: units_in takes a reach of each unit's own (a Callable), INF for one the rule takes at any distance (an or-clause); `where` is asked first.
+func test_units_in_per_unit_reach() -> void:
+	stage(lancin, {v(1): Vector2i(1, 1), v(2): Vector2i(4, 1), v(3): Vector2i(8, 1)})
+	var asked := []
+	var reach := func(o: Unit) -> float: asked.append(o); return 3.0 if o == v(2) else 2.0
+	var got := b.units_in(Vector2i(1, 1), reach, func(o: Unit) -> bool: return o != v(1))
+	ok(got == [v(2)] and v(1) not in asked, "each by its own reach: the one 3 away with reach 3 yes, 7 away with reach 2 no; the unit `where` dropped never asks")
+	var far := b.units_in(Vector2i(1, 1), func(o: Unit) -> float: return INF if o == v(3) else 0.0, Callable(), true)
+	ok(v(3) in far and v(2) not in far, "INF takes one at any distance, the rest at reach 0")

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PrefabDoll" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/prefab_doll.gd" id="1_doll"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-head-medium-ai.tres" id="2_head"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-hair-medium-ai.tres" id="3_hair"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-torso-medium-ai.tres" id="4_torso"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-arm_l-medium-ai.tres" id="5_al"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-arm_r-medium-ai.tres" id="6_ar"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-leg_l-medium-ai.tres" id="7_ll"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/journeyer-leg_r-medium-ai.tres" id="8_lr"]
+
+[resource]
+script = ExtResource("1_doll")
+body = &"medium"
+hair = ExtResource("3_hair")
+torso = ExtResource("4_torso")
+arm_l = ExtResource("5_al")
+arm_r = ExtResource("6_ar")
+leg_l = ExtResource("7_ll")
+leg_r = ExtResource("8_lr")
+head = ExtResource("2_head")

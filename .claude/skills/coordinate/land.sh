@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Usage: land.sh <branch> [<branch>...]. Lands finished builder branches straight on origin/main, from worktrees.
 # The first branch's worktree ($S/wt-<branch>) is the batch: origin/main and the other branches merge into it,
-# appended-section conflicts are kept on both sides (union.py), then verify.sh, then `git push origin HEAD:main`
+# appended-section conflicts (docs .md, docs/agents/metrics.csv) are kept on both sides (union.py), then verify.sh, then `git push origin HEAD:main`
 # (fast-forward only, never forced). A rejected push (someone landed first) means fetch, merge, re-verify, retry
 # (up to 3 times). Never writes in the main tree (/Users/jtrex/projects/Gambeson): the user and other sessions work there.
 # Afterwards the batch's worktrees and local branches are removed; no remote branch is ever deleted.
@@ -24,7 +24,7 @@ merge_in() {   # merge_in <src>: merge into the batch worktree, unioning appende
     local CONF=($(git -C $W diff --name-only --diff-filter=U)) REAL=() f
     for f in $CONF; do
       case $f in
-        (todo.md|docs/*.md|docs/*/*.md|Scripts/Glossary.gd|Scripts/Tags.gd) python3 $H/union.py $W/$f && git -C $W add $f ;;
+        (todo.md|docs/*.md|docs/*/*.md|docs/agents/metrics.csv|Scripts/Glossary.gd|Scripts/Tags.gd) python3 $H/union.py $W/$f && git -C $W add $f ;;
         (*) REAL+=$f ;;
       esac
     done

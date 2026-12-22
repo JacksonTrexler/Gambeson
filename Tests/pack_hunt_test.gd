@@ -110,6 +110,33 @@ func test_flank() -> void:
 	tune.flank = 1.0
 
 
+# The forecast prices a packmate's blow from the tile close_in() walks it to: pulled to the foe's flank, where a flank blow hits harder, it is worth more
+# than from the tile in front of it, for the same bite.
+func test_forecast_from_flank() -> void:
+	stage(lancin, {v(1): Vector2i(8, 0), v(2): Vector2i(8, 1), v(3): Vector2i(5, 3), v(4): Vector2i(8, 2)})
+	v(1).learned.append(slot(hunt, 2)); v(1).sync_bar()
+	v(1).cell = Vector2i(4, 4)
+	v(3).facing = Vector2(-1, 0)
+	soak(v(3), 5000)
+	var w := wolf(Vector2i(3, 1))
+	w.afflict(effect("damage", 5, [&"flank"]), 99)  # a flank blow hits harder
+	var tune := PackTuning.current()
+	tune.close_in = 3
+	var worth := []
+	for pull in [0.0, 1.0]:
+		tune.flank = pull
+		var f := Behaviour.Forecast.new()
+		f.battle = b
+		f.caster = v(1)
+		f.skill = v(1).actives[0]
+		f.target = v(3)
+		f.worth = 0.0
+		hunt.behaviours[0].forecasting(b, v(1), 2, f)
+		worth.append(f.worth)
+	tune.flank = 1.0
+	ok(worth[0] > 0.0 and worth[1] > worth[0], "its blow from the rear tile is worth more than from the front (%s)" % [worth])
+
+
 # The AI weighs the pack its blow calls in (Behaviour.forecasting()): the same blow scores higher with packmates in reach than with
 # none, a pack's holder goes ahead of the pups that follow it (Behaviour.leads(): AI.in_groups()), and a follow-up never counts one.
 func test_ai_opens() -> void:

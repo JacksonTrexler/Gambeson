@@ -34,7 +34,8 @@ func test_auto_end() -> void:
 	ok(h._ending == 0, "the setting off: nothing starts")
 	h.auto_end = true
 	h._check_auto_end()
-	ok(h._ending != 0 and "Ending" in h._hint(), "the countdown shows")
+	h._refresh_buttons()
+	ok(h._ending != 0 and h.end_button.text.begins_with("Ending"), "the countdown shows, on End turn")
 	var key := InputEventKey.new()
 	key.keycode = KEY_A
 	key.pressed = true
@@ -67,6 +68,8 @@ func test_unspendable_ap_is_done() -> void:
 func test_fast_enemy_unseen() -> void:
 	var t := HudTuning.current()
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()  # a side that has AP to act with (its turn would have refilled it: can_act)
 	var h := await hud(v(1))
 	ok(h._band_secs(nemes) == t.transition and h._side_seen(nemes), "in view: the band as ever")
 	h.fast_enemy = true
@@ -78,6 +81,24 @@ func test_fast_enemy_unseen() -> void:
 	ok(h._band_secs(nemes) == 0.0, "Fast enemy turns: no band for it")
 	h.fast_enemy = false
 	ok(h._band_secs(nemes) == minf(t.quiet_transition, t.transition), "off: the shorter band, as ever")
+	h.free()
+
+
+# Battle.can_act(side): a member neither stopped nor asleep with AP or a channel. The HUD skips another side's band, and ends the player's turn, on it.
+func test_can_act() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()
+	var h := await hud(v(1))
+	ok(b.can_act(lancin) and b.can_act(nemes), "both sides can act")
+	for u in b.members(nemes):
+		u.afflict(effect("sleep", 1), 9)
+	ok(not b.can_act(nemes), "all asleep: it cannot")
+	ok(h._band_secs(nemes) == 0.0, "its band is skipped, in view or not")
+	ok(h._band_secs(lancin) == HudTuning.current().transition, "the player's own band is not")
+	for u in b.members(lancin):
+		u.afflict(effect("sleep", 1), 9)
+	ok(not b.can_act(lancin) and h.nothing_to_order(), "the player's side asleep: nothing to order")
 	h.free()
 
 
@@ -121,4 +142,45 @@ func test_one_beat() -> void:
 	ok(text.count("follows") == 1 and w1.cell == Vector2i(6, 3), "the packmate that closed in says so, in the same line (%s, %s)" % [w1.cell, text.replace("\n", "|")])
 	ok(framed == [v(3)], "the view is framed on the foe once (%d)" % framed.size())
 	ok(h._beat.is_empty(), "the beat is over")
+	h.free()
+
+
+# Why Hold or Invite is greyed is said on its tooltip (w77: no hint line).
+func test_greyed_reasons_on_hint() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	var h := await hud(v(1))
+	h.pace = 0.01
+	h.select(v(2))
+	ok(h._why_idle(v(2)) == "", "an ally Invite fits: nothing to explain")
+	h.command.join(v(2))
+	h.command.ordered[v(2)] = 1
+	h.select(v(2))
+	h._refresh_buttons()
+	ok(h.hold_button.disabled and h.hold_button.tooltip_text == "%s has already been given an order" % h._name(v(2)), "Hold greyed: its tooltip says why (%s)" % h.hold_button.tooltip_text)
+	h.select(v(1))
+	ok(h._why_idle(v(1)) == "", "the leader's greyed Hold stays a tooltip: not said on every select")
+	h.free()
+
+
+# Fast enemy turns: a first side nothing of which can be seen opens with no Initiative roll to watch (a paced HUD); one in view, or the setting off, shows it.
+func test_fast_enemy_skips_intro() -> void:
+	stage(nemes, {v(1): Vector2i(1, 2), v(2): Vector2i(1, 3), v(3): Vector2i(8, 2)})
+	for u: Unit in b.units.values():
+		u.refresh()
+	var h := await hud(v(1), 0.5)
+	b.phase = Battle.Phase.TURNS
+	b.roll_initiative()
+	h.fast_enemy = true
+	h._begin()
+	ok(h.get_node("%Initiative").visible, "a side in view goes first: the roll is shown")
+	h._end_intro()
+	for u in b.members(nemes):
+		u.afflict(effect("concealment", 4), 9)
+	h._refresh()
+	h._begin()
+	ok(not h.get_node("%Initiative").visible and not h._opening, "unseen, with Fast enemy turns on: no roll to watch")
+	h.fast_enemy = false
+	h._begin()
+	ok(h.get_node("%Initiative").visible, "off: it shows")
+	h._end_intro()
 	h.free()

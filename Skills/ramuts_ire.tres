@@ -12,6 +12,7 @@ per_rank = true
 [resource]
 script = ExtResource("1_script")
 name = "Ramut's Ire"
+gist = "Kindles Ramut's Ire on an adjacent enemy, stripping its concealment and trickery."
 glyph = "RI"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_ire")])
 ap = 1.0

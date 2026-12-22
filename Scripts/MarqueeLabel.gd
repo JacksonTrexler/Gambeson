@@ -1,10 +1,11 @@
 class_name MarqueeLabel
 extends Control
 
-# A one-line label that scrolls its text to and fro (a marquee) when it is wider than the room it has, and sits still when it fits.
+# A one-line label that reads its text a page at a time (a marquee) when it is wider than the room it has, and sits still when it fits.
 # The reusable answer to a cut-off name (the user, 2026-12-08: "marquee scroll names that are cut off ... easily reusable wherever it
-# may be needed"). Give it a size (or a layout that does); it clips to it. The text starts at its beginning, waits `pause`, scrolls
-# to its end at `speed` pixels a second, waits, and scrolls back. Nothing runs (no _process) while the text fits.
+# may be needed"). Give it a size (or a layout that does); it clips to it. The text is cut into pages of whole words that each fit;
+# the first shows `pause` seconds, then each next one `page_secs`, then the first again. Every frame is a clip on the right only, never a
+# name cut off on the left (w53: a slide mid-scroll read "rking Knowledge"). Nothing runs (no _process) while the text fits.
 #   var l := MarqueeLabel.new(); l.text = "A very long name"; l.custom_minimum_size.x = 40; parent.add_child(l)
 # A slot or button that draws its own text can hold one as a child and call show_in() (SkillSlot does).
 
@@ -22,9 +23,8 @@ extends Control
 	set(v):
 		color = v
 		queue_redraw()
-@export var speed := 14.0  # window-independent: design pixels a second
-@export var pause := 3.5  # seconds it waits at the start, the text's beginning showing, cut with an ellipsis (w51: a still frame never reads as clipped on the left)
-@export var end_pause := 0.4  # ...and at its end, the tail showing: short, since a cut-off start is how it should be read
+@export var pause := 3.5  # seconds it waits at the start, the text's beginning showing, cut with an ellipsis 
+@export var page_secs := 1.6  # ...and each later page (the rest of the name)
 
 var font: Font  # null: the theme's
 var _t := 0.0  # seconds since it last started from the beginning
@@ -69,7 +69,7 @@ func show_in(rect: Rect2, shown: String, fs: int, col: Color, face: Font = null)
 
 func _changed() -> void:
 	update_minimum_size()
-	set_process(is_visible_in_tree() and overflowing())
+	set_process(is_visible_in_tree() and overflowing() and text.contains(" "))
 	queue_redraw()
 
 
@@ -86,39 +86,45 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-# How far along a cycle the text has moved: `over` pixels to go (text width less room), `t` seconds in. Waits `pause` at the start,
-# runs over at `speed`, waits `pause`, runs back; then again. Zero when nothing overflows.
-static func offset(over: float, t: float, speed_: float, pause_: float, end_pause_ := -1.0) -> float:
-	if over <= 0.0 or speed_ <= 0.0:
-		return 0.0
-	var end_ := pause_ if end_pause_ < 0.0 else end_pause_
-	var run := over / speed_
-	var c := fposmod(t, pause_ + end_ + 2.0 * run)
-	if c < pause_:
-		return 0.0
-	c -= pause_
-	if c < run:
-		return c * speed_
-	c -= run
-	if c < end_:
-		return over
-	return over - (c - end_) * speed_
+# The text cut into runs of whole words that each fit `room` wide (a word wider than that is a page of its own, cut with an ellipsis).
+static func pages(f: Font, fs: int, words: String, room: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur := ""
+	for w in words.split(" ", false):
+		var next := w if cur == "" else cur + " " + w
+		if cur != "" and f.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+			out.append(cur)
+			cur = w
+		else:
+			cur = next
+	if cur != "":
+		out.append(cur)
+	return out
+
+
+# Which page shows `t` seconds in: the first for `first` seconds, then each other for `each`; round again.
+static func page_at(n: int, t: float, first: float, each: float) -> int:
+	if n <= 1:
+		return 0
+	var c := fposmod(t, first + (n - 1) * each)
+	return 0 if c < first else mini(n - 1, 1 + int((c - first) / each))
 
 
 func _draw() -> void:
 	var f := _font()
 	var base := (size.y - f.get_height(font_size)) / 2.0 + f.get_ascent(font_size)
-	var over := text_width() - size.x
-	var at := offset(over, _t, speed, pause, end_pause) if over > 0.5 else 0.0
-	if over > 0.5 and at <= 0.0:  # resting at the start: cut on the right, with an ellipsis, as a clipped label is
-		draw_string(f, Vector2(0.0, base), _fitted(f), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
-		return
-	draw_string(f, Vector2(-at, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	var shown := text
+	if text_width() > size.x + 0.5:
+		var ps := pages(f, font_size, text, size.x)
+		shown = ps[page_at(ps.size(), _t, pause, page_secs)] if ps.size() > 0 else text
+	if f.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x + 0.5:
+		shown = _fitted(f, shown)  # one word too wide even alone: cut on the right, with an ellipsis, as a clipped label is
+	draw_string(f, Vector2(0.0, base), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-# The longest beginning of the text that fits with a "..." after it.
-func _fitted(f: Font) -> String:
-	var n := text.length()
-	while n > 1 and f.get_string_size(text.left(n).strip_edges(false, true) + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x:
+# The longest beginning of `s` that fits with a "..." after it.
+func _fitted(f: Font, s: String) -> String:
+	var n := s.length()
+	while n > 1 and f.get_string_size(s.left(n).strip_edges(false, true) + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x:
 		n -= 1
-	return text.left(n).strip_edges(false, true) + "…"
+	return s.left(n).strip_edges(false, true) + "…"

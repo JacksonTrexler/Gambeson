@@ -36,3 +36,10 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "Works its caster up: {r:%s} unease, no check. Anxiety feeds Garbulon's skills; above its higher {k:wis} or {k:con} mod it is a panic attack, resting until it is down to the lower" % Skill.num(c.impact_rank() * AnxietyTuning.current().dread_gain)
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Works"
+	p.target = "itself up"
+	p.add("trading unease for strength")

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Paperdoll" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/paperdoll.gd" id="1_doll"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="2_part"]
+[ext_resource type="Resource" path="res://Parts/head/wolf_head_medium-ai.tres" id="head"]
+[ext_resource type="Resource" path="res://Parts/tail/wolf_tail_medium-ai.tres" id="p0"]
+[ext_resource type="Resource" path="res://Parts/legs/wolf_legs_medium-ai.tres" id="p1"]
+[ext_resource type="Resource" path="res://Parts/body/wolf_body_medium-ai.tres" id="p2"]
+
+[resource]
+script = ExtResource("1_doll")
+cell = Vector2i(24, 32)
+head = ExtResource("head")
+parts = Array[ExtResource("2_part")]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2")])
+slots = Array[StringName]([&"tail", &"legs", &"body", &"head"])
+rig = {
+&"left": {
+&"body": Vector2i(-1, 1),
+&"head": Vector2i(-2, 2),
+&"tail": Vector2i(0, 1)
+},
+&"right": {
+&"body": Vector2i(1, 0),
+&"head": Vector2i(2, 0),
+&"tail": Vector2i(0, -1)
+},
+&"idle2": {
+&"body": Vector2i(0, 1),
+&"head": Vector2i(0, 1),
+&"tail": Vector2i(0, 1)
+}
+}

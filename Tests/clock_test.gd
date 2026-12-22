@@ -35,7 +35,7 @@ func test_runs_out() -> void:
 	ok(is_equal_approx(h.clock, 3.0) and h.clock_label.visible, "Settings open: it holds")
 	h.settings.hide()
 	h._tick_clock(1.0)
-	ok(h.clock_label.text == "2", "ticking: %s" % h.clock_label.text)
+	ok(h.clock_label.text == "2s", "ticking: %s" % h.clock_label.text)
 	h._tick_clock(2.5)
 	ok(not h.my_turn(), "out of time: the turn ends")
 	h.free()

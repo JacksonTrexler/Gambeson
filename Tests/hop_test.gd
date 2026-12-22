@@ -43,6 +43,23 @@ func test_unrestricted_lands_on_void() -> void:
 	b.paint(Vector2i(4, 3), was)
 
 
+# F103: aiming a jump at void says what Ctrl does; solid ground and the Ctrl'd aim say nothing.
+func test_void_hint() -> void:
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(8, 8)})
+	var u := v(1)
+	u.learned.append(slot(hop)); u.sync_bar(); u.refresh()
+	var h := await hud(u)
+	h.use_slot(u.hotbar.find(hop))
+	var was := b.terrain(Vector2i(4, 3))
+	b.paint(Vector2i(4, 3), void_t)
+	h.hover_cell(Vector2i(4, 3))
+	ok(h.aiming() and "Ctrl: land on void" in h._tip_text(), "a jump aimed at void: the tip says Ctrl lands there (%s)" % h._tip_text())
+	h.hover_cell(Vector2i(3, 3))
+	ok(h.aiming() and "Ctrl" not in h._tip_text(), "on ground: just the name")
+	b.paint(Vector2i(4, 3), was)
+	h.free()
+
+
 func test_unrestricted_targeting_key() -> void:
 	ok(&"unrestricted_targeting" in KeyBinds.actions() and KeyBinds.key_of(&"unrestricted_targeting") == "Ctrl", "Unrestricted Targeting is a rebindable key, Ctrl by default (%s)" % KeyBinds.key_of(&"unrestricted_targeting"))
 

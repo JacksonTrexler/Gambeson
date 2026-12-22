@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Resource" path="res://Roles/fighter.tres" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://Units/Journeyer.png" id="4_journeyer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Dolls/uv_duelist.tres" id="doll_uv_duelist"]
+
+[sub_resource type="Resource" id="Bio_uv_duelist"]
+script = ExtResource("5_bio")
+behaviour = &"aggressive"
+appearance = "Soldier"
+text = "A UV figure in the duelist's outfit with a sword (Dolls/uv_duelist.tres): the same drawn bases as the Journeyer."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 1
+
+[node name="UV Duelist" instance=ExtResource("1_unit")]
+nick = "UV Duelist ??"
+faction = ExtResource("2_unaligned")
+role = ExtResource("3_fighter")
+level = 1
+look = ExtResource("4_journeyer")
+bio = SubResource("Bio_uv_duelist")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+doll = ExtResource("doll_uv_duelist")

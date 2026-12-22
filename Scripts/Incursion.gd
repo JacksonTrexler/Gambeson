@@ -232,6 +232,7 @@ func arrive(s: Squad) -> void:
 	for u in made:
 		heads.append(u)
 		u.died.connect(_on_slain)
+		battle.portitis(u)  # of the void, it comes through dazed (F268)
 		if not battle.footing(u, u.cell):
 			var spot: Variant = battle.free_near(u.cell, func(x: Vector2i) -> bool: return battle.footing(u, x) and eyes.all(func(p: Unit) -> bool: return Vector2(p.cell).distance_to(Vector2(x)) >= tuning.standoff))
 			if spot == null:

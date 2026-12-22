@@ -1,5 +1,7 @@
 # Follow-up worksheet (2026-11-23)
 
+> From 2026-12-21, open asks live on decision sheets (`docs/agents/sheet-<date>.md`, `docs/direction/autonomy.md`); items here without a Tier 3 tag are kept as built.
+
 Answer inline after each `Answer:` (a word is enough: "ok" takes the best guess; "skip" leaves it as built), then say **continue**. Where you leave one blank, the best guess is what gets built and recorded as a numbered call. Ids: `?NNN` is an existing question in `todo.md` (detail in `docs/todo/*.md`, `docs/plans/*.md`); `F1` to `F30` are new, from your 2026-11-23c answers (`docs/agents/answers-2026-11-23c.md`, wave 18). Already answered and left out: ?278 (clean up leaks), ?279 (camera, now wave 18), ?276's old form, delete the merged branches, the Nexus void and generators (now F-items), ?255, ?256, ?216, ?218, ?220, ?222, ?223, ?214. Everything still open in `todo.md` that nothing waits on is batched under "Standing calls" in each group: "ok" keeps it as built.
 
 Blocking order inside each group: first items hold up the most wave 18 cards (A hscroll, B camera, C leaks, D nexus, E starmen, F fog, G flex, H jester, I monster, J theseus).
@@ -1790,7 +1792,7 @@ Answer: [host 2026-12-12 default] keep (leader and known units only); gold and r
 
 **F254. Export presets are a placeholder (wave 45, see ?674).** `export_presets.cfg` has one preset with Windows Desktop as a guessed platform. Add your real presets (platforms, icon, version) in the editor and keep the include filter `docs/help/*`.
 Ref: `docs/plans/w45-pan-and-help.md`.
-Answer: ____
+Answer: yup I do want this on windows eventually, testing setup to come.
 
 **F255. A dark domain for the Cleric (wave 45, see ?676).** Doom is still only on Shadow (Mage), Mortis Arcalis and Warlock; the dark priest has no dark tree or domain (part of F248, not built). Should a dark domain be made?
 Ref: `docs/plans/w45-ai-skills.md`.
@@ -1829,11 +1831,14 @@ Answer: [host 2026-12-12 default] yes: a nightly step that sweeps skill scaling 
 
 **F262. Export templates are not installed (wave 48, see ?699).** The macOS and Windows presets were never exported: Godot found no 4.7.2 templates. Install them (Editor > Manage Export Templates) so a `--export-debug` can confirm `docs/help/*` ships; macOS universal also wants `import_etc2_astc=true`. Install, and set that flag?
 Ref: `docs/plans/w48-halo-transmit.md`.
-Answer: ____
+Answer: please feel free to take care of housekeeping / attempt version upgrades yourself using brew, just make sure to leave the old version intact in-case the upgrade doesn't go well (test via real launch before discarding ol )
 
 **F263. Should Luun offer the Dark domain too? (wave 48, see ?696).** Only Garbulon's pool offers it. Dark, Doom, Torment and Catharsis are evil-leaning; Luun is not. Keep Garbulon-only?
 Ref: `docs/plans/w48-valuation.md`.
-Answer: [host 2026-12-12 default] keep Garbulon-only (the best guess).
+Answer: [host 2026-12-12 default] keep Garbulon-only (the best guess). 
+**shoot how built out is luun? kind of built it out in my head lately that luun was a dark / moon god?
+
+Garbulon domain might be shifted to *power* if luun is somewhat empty we can move dark spells to Luun's domain then
 
 **F264. No item has mysteries yet (wave 48, see ?693).** Identify has nothing to unravel until items are authored with `mysteries`. Which items (enchanted, honed, unidentified) should hide what, and should unknown ones show '???' on the card?
 Ref: `docs/plans/w48-stacks.md`.
@@ -1868,3 +1873,161 @@ Answer: ____
 **F271. Primed status and wolf sprites (wave 52, see ?729, ?732).** Is "Primed ??" the right name for the boost a waiting skill (Chant) stores, and do the placeholder `WolfAlpha-ai.png` and `WolfPup-ai.png` read well enough to keep until real art arrives?
 Ref: `docs/plans/w52-compose.md`.
 Answer: ____
+
+**F272. Concede or flee when hopeless (wave 53, see ?737).** When a side's every member reads the fight as lost (outnumbered, no kill in reach for some rounds), should it break and flee the map or yield, ending the battle early? It changes win conditions and loot. Also, should an Auto party stop chasing out-of-reach opportunists and let the turn clock end?
+Ref: `docs/plans/w50-battle-flow.md` (round 3).
+Answer: ____
+
+**F273. Try again after defeat (wave 59, see ?789).** Should defeat offer "Try again" (restart the battle), given Save/Game and Tower floor state? Default: not built until you say. Also: an hourglass icon on the turn clock instead of "24s" (?788)?
+Ref: `docs/plans/w59-hud-flow.md`.
+Answer: ____
+
+**F274. Accept the envoy fight's length, or tune the boss or party? (wave 60, see ?790).** The envoy fight runs a median 20 rounds (max 32) and a level-1 party loses 15 of 24, because of a level-18 reviving Astral Princess; the Olent camp never acts (so camp size is no lever). Accept it, make the party stronger, or weaken the Princess (HP, revives, Requests)? Default: left as is. Links F244 and F272.
+Ref: `docs/plans/w60-pacing.md`.
+Answer: ____
+
+**F275. Approve the sprite sample before full asset production (wave 61, see ?795 to ?799).** Look at `docs/sprite-ref/sample-review.png`. (1) Medium height 24 or 22 px? (2) Is the ramp recolor approved, and which skin ramps? (3) Is front-facing only OK for now? (4) Retire the AI-drawn `Parts/` set from w49/w59? (5) Are the duelist (`unit-duelist-sword`) and golem (`monster-golem-white`) picks right? (6) Hand-drawn diagonal slash frames? (7) The large body reads blocky; should it get hand-shaped variants? Default for all: no full asset production until you approve the sample (`docs/sprite-ref/sample-review.png`).
+Ref: `docs/plans/w61-sprite-spec.md`, `docs/plans/w61-prefab.md`, `docs/sprite-components.md`.
+Answer: (the user, 2026-12-14, verbatim in docs/agents/answers-2026-12-14.md) the archer and golem picks are right; the duelist is the rig sample; recolor approved, and they want a reusable recolor tool; no facings ever, so put that effort into emotes and actions (berserker roar); keep all four body types, reached by a runtime transform. [host 2026-12-14 default] Q1: 24 px. Q4: retire each AI part once it's replaced. Q6: hand-drawn blade diagonals.
+
+**F276. Sprite scale (wave 64 probe).** You asked for 16x16 figures and 8x8 heads. `docs/sprite-ref/small-samples.png` and `small-walk.gif` show them beside the Journeyer. Pick one: (a) keep the spec, figures about 24 px in 32 px cells, like the Journeyer (17x24); (b) 16 px figures with 8 px heads (chibi, read by silhouette and one signature colour, weapons must stick out); (c) both, small for the map and 32 for close-ups. Default: (a) until you choose; nothing is produced at either scale before then.
+Answer: (the user, 2026-12-16, verbatim in docs/agents/answers-2026-12-16.md) "24px is a fine default": (a).
+
+**F277. Animation method (the user, 12-14 16:56 UTC: "what is the industry best practice ...").** The proposal is `docs/plans/animation-direction.md`:
+- the body, armor, legs, boots and gloves are hand-animated once per body type as UV-mapped base frames, and an outfit is a small texture that re-dresses every frame;
+- heads, hair, helmets and eyes (open, half, closed) are layers on per-frame anchors;
+- weapons are one drawing each, moved by shared combat-style tables (light and medium: thrust, slash, slam, brandish, triumph, guard, off-keel; knife stab / backstab, sword slash / cleave, axe swing / chop; a flourish overlay on crits and long shots).
+Approve the method, or point at what looks wrong. Default: build the proof first (the Journeyer walk UV-mapped, worn with two outfits, skins, heads and weapons, under 32x32), then the style tables and the downed set.
+Answer: (the user, 2026-12-17, verbatim in docs/agents/answers-2026-12-16.md) "Animation method: approved for now."
+
+**F278. Downed and death (the user, 12-14).** Every unit gets 4 frames:
+- sword: to one knee, propped on the sword;
+- staff: to both knees on the staff;
+- berserker: a low hunch, weapon hanging;
+- performer: a low bow;
+- unarmed: propped on the hands.
+Downed holds the last frame in a slow idle; dead collapses 1–2 frames more; eyes close just before the death effect. Defaults: a role or weapon without its own pose uses the sword pose (with its weapon) or the unarmed one. "Dazed" is the default idle for zombies and thralls and plays on potent stuns and drowsiness. "Twitchy" (enraged, unstable) jitters the existing layers 1 px, seeded, with no new art.
+Answer: (the user, 2026-12-17) "yes. The unarmed one is knelt down, head cast downward, hands supporting weight."
+
+**F279. What does the sprite tag 'Astera' mean? (the user, 2026-12-16).** Your message names `formal`, `messy`, `monster` and `Olent` (= formal monster), and then "'Astera'" with nothing after it. What rule does Astera carry? (Astrals in the lore, e.g. the Astral Princess?) Default: the tag isn't created until you say.
+Answer: (the user, 2026-12-17) "discard it for now."
+
+**F280. Is "great" approval of the UV walk proof? (the user, 2026-12-16).** It reads as approval of the latest samples (the UV walk on the hand-off page), with the fix "soften shoulders". If so, F277 (UV method) is approved too. Default: treated as approval for the proof and its shoulder fix only; style tables and the downed set wait for a plain yes on F277.
+Answer: (the user, 2026-12-17) "settled by 1" (F277 approved).
+
+**F281. The cast rework (review: `docs/plans/review-cast-composition.md`).** The review finds skills and effects half composed: behaviours, tags and signal hooks are good, but `Battle._cast` is 354 lines of skill-specific branches, 121 of 167 Effect stats serve one resource, and resolution and display share one call stack. Proposed stages, each with seeded results unchanged:
+- A, a cast becomes a pure plan of effect components plus a cheap apply step that the forecast shares (fixes the forecast's drift);
+- B, about 40 bespoke behaviours fold into about 9 parameterised components plus a "skill tweak" resource (the Ring of Blue Blazes becomes data);
+- C, rendering and the turn clock never wait on a cast.
+Approve the order A → C → B? Default: A then C, while B waits for F282.
+Answer: ____
+
+**F282. Skill.gd and Effect changes for stage B.** (1) A new `Skill.gd`/Item field, "skill tweak" (retag, rank bonus, effect tint, matched by tag), replacing per-item code (a new field, per CLAUDE.md). (2) Remove one-skill fields and Effect stats as they fold into components (59 of 118 Skill fields are used by two skills or fewer). Default: neither until you say.
+Answer: ____
+
+**F283. Turn clock during a slow cast.** Pause the clock while a cast resolves, or keep it running and only not charge the player for the slow frame? Default: don't charge for the slow frame, so the clock still runs.
+Answer: cast resolution should not cause frame hangs ideally: it should be under 0.25 seconds and processing shoud not impact fornt-en
+
+**F284. Who sees a skill's numbers (the user, 2026-12-17: "high int to understand them, high wis to perceive them as applied by others, high cha to communicate them, and/or specialized training").** The summary line is shown to everyone. The host reading for the numbers and minutiae:
+- your own skills: your int;
+- an ally's: your int and the ally's cha (they explain it);
+- a foe's: your int and your wis (you watch it);
+- training (Tactician and Strategist skills, an `information` uplift) stands in for a missing stat.
+Or should one stat alone be enough for each case (own: int; ally: cha; foe: wis)? Default: the host reading.
+Answer: ____
+
+**F285. Skill summaries (wave 70, `docs/plans/w70-gist.md`).** Every skill now has a computed one-line summary (287 computed, 1 fixed: Ramut's Ire, 18 weak), and numbers are gated by F284's rule. Confirm:
+- (1) the new `Skill.gist` override field (fixed text, set via `skill.py gist`; the flag ceiling rose 106 → 107);
+- (2) AP and cost hide along with the numbers when the viewer lacks detail;
+- (3) passives read "Empowers itself, ..." (e.g. "Backstab: Empowers itself, ambushing from behind"). Should passives use a different frame, e.g. "Always: ambushing from behind"?
+- (4) the 18 weak summaries echo a one-skill stat's name ("somewhat improving self-evaluation", "respect", "level"); they're listed as refactor candidates for stage B (F281).
+Defaults: keep 1 and 2; 3 stays until you say; 4 waits for F281/F282.
+Answer: 3: for passivevs, use format (when) then: when a thing happens, this happens. for always on passives it's just: then: thing happens. "Greatly increases physical attack power"
+Goal is fully descriptive skill descriptions 80% of players will fully appreciate, with 20% of power players likely somewhat dissapointed in the lack of detail for their builds: units with high intelligence are better at coming up with builds.
+
+New feature: Library, allows players/units to come up with new builds.
+Host reading (2026-12-20, wave 72, `docs/plans/w72-passive-gist.md`): (1), (2) and (4) keep their defaults. (3) is built:
+- An always-on passive reads as what happens: "Somewhat increases orders given." (Tactician). Each phrase's leading verb turns finite, and "improving" reads "increases", as in your example.
+- A passive whose behaviour names its trigger reads "When <trigger>, it <does>." Five do so far: Chaser ("When it lands a critical, it strikes again."), Final Act, Gallantry, Interject and Opportunist. A behaviour sets its trigger with one field (`Gist.Parts.when`), so more can follow.
+- A passive with nothing to say still reads "Empowers itself." These are the weak ones, waiting on F281 and F282.
+- The 80/20 goal is taken as the rule for summaries versus minutiae: summaries are full enough for most players, and the numbers stay F284's privilege (int, wis, cha, training).
+
+**F286. Library (the user, 2026-12-20: "New feature: Library, allows players/units to come up with new builds").** Nothing is built yet. The host's reading ties it to the F285 note ("units with high intelligence are better at coming up with builds"). Decide:
+- (1) **What it is:** a place between battles (a camp or town building), a skill, or a screen any unit opens?
+- (2) **What "come up with a build" means:** suggest skill picks and hotbar loadouts for a unit, drawn from what it could learn? The nearest code is auto-spend (`Tests/autospec_test.gd`: units spend their own points).
+- (3) **Whether int sets how good the ideas are:** for example, more options shown, or better ones, with the number of ideas gated like F284.
+Default: hold until you describe it. If you say "go", the host's guess is a between-battles screen that offers a unit 1 to 3 builds scored by the existing auto-spend weights, with more and better builds at higher int.
+Answer: ____
+Host note (2026-12-20): Gambeson already has a **Librarium**: a dungeon of shelves, crazed scholars and book rewards (F189, `Scripts/LibrariumTuning.gd`). The Library above reads as a different thing, a build tool. If they're meant to be linked (for example, Librarium books feed the Library's ideas), say so.
+
+**F287. Risk colour on estimates (Jackson, 2026-12-20, `docs/agents/answers-2026-12-20.md`).** A unit with a positive wis mod sees the risk of an action as one icon. Its colour runs forest green, light green, yellow, red, dark red, black. It works by the existing estimation rules: the check's rung against the unit's own ability to withstand it. The same look applies to every action and move forecast. Decide:
+- (1) **What sets the colour:** only the chance of failing, or the chance times how bad failing is (a failed con check on an elixir versus a missed attack)? Default: the chance of failing, read through the unit's own blurred estimate (`Prediction`). Black is kept for F288 (believed death).
+- (2) **Units with no positive wis mod:** do they see no icon, or a grey "unknown" one? Default: no icon. Their forecasts stay as they are now: one blurred range, no risk colour.
+- (3) **Every forecast takes the ramp:** hit chance, skill checks, a walk's hazards. Should it replace today's forecast tints or sit beside them? Default: replace them, so there is one glanceable signal (streamline-player-info).
+- (4) **Elixir channeling:** nothing like it exists yet. Default: it waits for part 2 (consumables, alchemist, rest and channeling), and the ramp is built on today's forecasts first.
+Answer: ____
+
+**F288. Certain Death (Jackson, 2026-12-20).** A unit convinced an action, or doing nothing, will kill it sees a skull on the estimate and on its health bar, and it must pass a wis check to take that action anyway. Decide:
+- (1) **"Convinced":** default: the unit's own forecast says death. For a self-aware unit that means its confirmed range reaches its HP; for any other unit, the middle of its blurred range does. It is never the hidden truth, so a unit can be wrong either way.
+- (2) **Inaction:** ending the turn while believing it fatal (standing in fire, a doom timer) shows the skull on the health bar. Does ending the turn also need the wis check? Default: no. Only acting toward death needs the check; staying put just shows the skull.
+- (3) **The check:** what difficulty, and what a failure does. Default: the standard rung. On a failure the unit balks: the action doesn't happen and nothing is paid, and it may do something else.
+- (4) **The AI:** it already avoids death through its weights. Should it also roll the check when its orders send it to a believed death (command, group think)? Default: yes. The same check, so ordered troops can refuse.
+Answer: ____
+
+**F289. Mindpalace (Jackson, 2026-12-20; Specialist general and Wizard).** Using the skill, or pressing the undo key (Backspace by default), undoes the unit's last move or action. Decide:
+- (1) **The dice:** an undone attack has already rolled. When the unit tries again, does it get the same rolls (the outcome was "predicted with certainty", so it can only choose differently), or new ones? Default: the same rolls. Undo reveals the outcome, but re-rolling would invite save-scumming.
+- (2) **The refund:** read as (rank × int mod)% of the turn-clock time the undone action took, returned to the clock. AP and resources spent on the undone action all come back. Confirm, or say what "1(rank * int mod)%" means.
+- (3) **"Wis checks get one rung harder":** every wis check the unit makes for the rest of the turn (including F288's), one rung per undo? Default: yes, all of them, for the rest of that turn.
+- (4) **What can be undone:** only the unit's own last move or action this turn, one step at a time, and nothing after another unit has acted (a reaction or an interrupt seals it)? Default: yes.
+- (5) **The AI:** default: the AI doesn't use Mindpalace at first, since its foresight already plays that part.
+answer: as policy AI should use all available skills in a reasonable / organic fashion at 20/80 effort (don't blow up performacne / token cost to make sure AI can use a specific skill). usage by AI is something we should track as part of nightly / weekly testing sessions in mock battles.
+
+We need a rich analytics system, possibly even a database (stick to flat files, jsons, objects, CSVs etc. for right now). lean on python.
+
+
+- (6) **The replay system it needs:** default: a battle-side action log with a snapshot at the start of each action. It is also used for the combat log and later replays, built first and on its own.
+Answer: sounds good / ideally replay system should enable things like
+    - time travel
+        - through item
+        - through spell
+        - as an accessibilty / difficulty feature
+        - sharable replays
+
+Host readings of the 2026-12-21 answers (wave 74, `docs/plans/w74-godot48.md`):
+- **F254:** the Windows preset stays as the target for later; your testing setup is still to come.
+- **F262:** done. Godot was upgraded with brew, 4.7.2 → 4.8. The old app is kept as `/Applications/Godot-4.7.2.app`. Under 4.8 the full suite passed (15479 checks, 0 failed) and a real windowed launch was clean.
+  - Project changes: `config/features` now says 4.8; `import_etc2_astc=true` is set; 4.8 added default keys to every `.import` file.
+  - The 4.8 export templates are installed. The macOS export check is in the plan.
+  - Delete the 4.7.2 app whenever you're happy with 4.8; the host won't delete it.
+- **F263:** Garbulon-only stands for now. Your question about how built out Luun is goes to F290 below.
+- **F283:** the target is a cast resolving in under 0.25 s, with no frame hang and nothing blocking the front end. Measured today, a cast takes 17–96 ms but runs on the frame, so it causes hitches. Taking it off the frame is stage A of F281 (a cast as a plan), so F283 reads as support for F281 stage A. F281 itself is still unanswered.
+- **F289 (1)–(4):** the host defaults stand: same rolls on a retry; (rank × int mod)% of the clock refunded; every wis check a rung harder per undo; only the unit's own last step.
+- **F289 (5), as policy for all skills:** the AI uses every skill it has in a reasonable, organic way, at 20/80 effort: no performance or token cost spent just to make one skill usable. How often the AI uses each skill is tracked in the nightly and weekly mock battles. The rich analytics system starts as flat files (JSON, CSV), Python-first. Queued as w-analytics.
+- **F289 (6):** the replay system is the base for time travel (by item, by spell, as an accessibility or difficulty setting) and for shareable replays. The w-replay card is widened to match: a deterministic action log plus a seed, saved to a file, so a replay can be shared and re-run.
+
+**F290. Luun and Garbulon (the user, 2026-12-21: "how built out is luun? kind of built it out in my head lately that luun was a dark / moon god? Garbulon domain might be shifted to *power* if luun is somewhat empty we can move dark spells to Luun's domain then").** What exists today:
+- **Luun:**
+  - domains "dark, jovial"; tag `dark`;
+  - own tree: Pray, Level Down, Death, Clairvoyance;
+  - Prayer: lays a zone of darkness around the cleric (`Battle.pray()`);
+  - pool: Havoc, Slayer, Shadow, Ruffianism;
+  - lore: no Glossary entry.
+  - So Luun is already a dark god in its tag and prayer, but thin: three skills, and its domains have no moon.
+- **Garbulon:**
+  - domains "illusion, dark, pain"; tag `dark`;
+  - own tree: Pray, Dread, Torment, Catharsis;
+  - pool: Dark (Dread, Doom, Torment, Catharsis), Shadow, Slayer, Ruffianism.
+- **Ramut:** domains "war, power" already. Giving Garbulon *power* would overlap Ramut.
+- Decide:
+  - (1) Luun's domains: "dark, moon" in place of "dark, jovial"?
+  - (2) Move the Dark tree from Garbulon's pool to Luun's?
+  - (3) Garbulon's new focus: "illusion, pain, power", or something that doesn't overlap Ramut, such as illusion and pain only?
+- Default: hold. These are lore and naming calls, so the host changes nothing until you answer.
+Answer: ____
+
+**F291. Which UI bar goes? (the user, 2026-12-21: "lets decomission the left UI bar entirely / make log a modal with its own menu button, roll core buttons into left UI bar / no more right UI bar").** Your screenshot shows the *right* bar: Round, Turn, Order, LOG, Begin/End turn. Reading: the right bar goes. Its core buttons move into the left bar, and the log becomes a modal opened from a dock icon. The left bar (card, hotbar, Hold/Invite/Auto, dock) stays. Default: this reading (w77-one-bar builds it).
+Answer: ____
+
+**F292. Mobile portrait.** "Mobile" is read as both landscape and portrait. Portrait gets the bottom hotbar (3×N square grid) with the card above it, and landscape behaves like widescreen but with touch controls. Default: both orientations are supported, and portrait is checked by screenshot only (there's no mobile export yet).
+Answer: ____
+

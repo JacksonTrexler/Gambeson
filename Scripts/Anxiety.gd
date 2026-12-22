@@ -40,6 +40,17 @@ static func damp(u: Unit, v: float) -> float:
 	return v * maxf(1.0 - t.good_per_unease * u.unease, t.good_floor)
 
 
+# The HP share of max (`share`: SwarmTuning.craven_hp_share, as its timid rank scales it) under which a craven unit takes its own turn, raised by its
+# unease: the more it frets, the sooner it looks to its own skin (the one number of a craven's that unease did not yet scale).
+static func craven_hp(u: Unit, share: float) -> float:
+	return share + u.unease * AnxietyTuning.current().craven_hp_per_unease
+
+
+# `reach`, the tiles a craven unit backs away from the aggressive within (AI._flee()), grown by its unease: it sees danger farther off.
+static func fear_reach(u: Unit, reach: float) -> float:
+	return reach * (1.0 + u.unease * AnxietyTuning.current().fear_reach_per_unease)
+
+
 # The check's rank now: the checks it has made and the unease it carries, at least 1 (rank 0 is the ladder's flat DC, not the first rung of a ranked one).
 static func rank_of(u: Unit) -> int:
 	var t := AnxietyTuning.current()
@@ -61,10 +72,24 @@ static func dc(u: Unit) -> int:
 
 
 # The unease `amount` comes to for u: a Cool unit sheds a share of it, more the higher its rank (Bio.param, steps.cool_anxiety).
-static func eased(u: Unit, amount: float) -> float:
+static func eased(u: Unit, amount: float, bonds: Bonds = null) -> float:
+	amount *= worry(u, bonds)
 	if not u.tempered(&"cool"):
 		return amount
 	return amount * maxf(1.0 - Bio.param(u.bio, &"cool", &"cool_anxiety", AnxietyTuning.current().cool_gain), 0.0)
+
+
+# The share of unease an anxious unit (Temperament) gains over another's: unease_x, less slack_per_rung for each rung of the best bond with an ally within Bonds.NEAR.
+static func worry(u: Unit, bonds: Bonds = null) -> float:
+	if not u.has_tag(&"anxious"):
+		return 1.0
+	var tn := TemperamentTuning.current()
+	var rungs := 0
+	if bonds != null:
+		for a: Unit in bonds.battle.units.values():
+			if a != u and a.is_alive() and Faction.friends(a.faction, u.faction) and Command.tiles(a.cell, u.cell) <= Bonds.NEAR:
+				rungs = maxi(rungs, bonds.mod(u, a))
+	return 1.0 + maxf((tn.unease_x - 1.0) - tn.slack_per_rung * rungs, 0.0)
 
 
 # u meets something that didn't work: the composure check. Fail: its unease grows (Battle.anxious). Returns whether it kept its composure.
@@ -78,7 +103,7 @@ func note(u: Unit) -> bool:
 	var won := rng.randf() < Battle.odds(u, &"", null, dc(u), {role = &"defensive", kind = Check.Kind.SAVE, bonus = composure(u)})
 	u.unease_checks += 1
 	if not won and not battle.resolved.convert(u):  # Resolute: no unease, a stack of Resolve in its place
-		u.unease = minf(u.unease + eased(u, t.gain), t.cap)
+		u.unease = minf(u.unease + eased(u, t.gain, battle.bonds), t.cap)
 		battle.anxious.emit(u, u.unease)
 		judge(u)
 	return won
@@ -88,7 +113,7 @@ func note(u: Unit) -> bool:
 func unsettle(u: Unit, amount: float) -> void:
 	if not u.is_alive() or amount <= 0.0 or battle.resolved.convert(u):
 		return
-	u.unease = minf(u.unease + eased(u, amount), AnxietyTuning.current().cap)
+	u.unease = minf(u.unease + eased(u, amount, battle.bonds), AnxietyTuning.current().cap)
 	battle.anxious.emit(u, u.unease)
 	judge(u)
 

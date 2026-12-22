@@ -7,11 +7,7 @@ extends Behaviour
 
 # Whether an ally of caster's (not caster itself), on its feet, stands within r tiles of target.
 static func backed(b: Battle, caster: Unit, target: Unit, r: int) -> bool:
-	for o: Unit in b.units.values():
-		if o != caster and o != target and o.hp > 0 and Faction.friends(o.faction, caster.faction) \
-				and Vector2(o.cell).distance_to(Vector2(target.cell)) <= r + 0.0001:
-			return true
-	return false
+	return not b.units_in(target.cell, r, func(o: Unit): return o != caster and o != target and o.hp > 0 and Faction.friends(o.faction, caster.faction), true).is_empty()
 
 
 # Its rank as caster holds it, for checks that aren't handed one (fits()).
@@ -40,3 +36,8 @@ func terms(t: SkillTerms) -> void:
 func describe(rank: int) -> String:
 	return "Only on a foe with an ally within {r:%d} tile%s of it. At disadvantage unless it's an %s: the foe can't see or place the attacker as it strikes" % [
 			rank, Prep.s(rank), Glossary.term(&"ambush")]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("ganging up beside an ally")

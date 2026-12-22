@@ -43,3 +43,8 @@ func describe_as(c: Cast) -> String:
 	var r := c.impact_rank()
 	return "Landing, the foe makes a {d:con mod} {k:check|Check} against {r:%d} (%s), a {k:blurry} one. Failing, it is Numbed for 1 to {t:%d turns}, the more the further it fell short: it takes in {r:%d} less (information), so it reads what befalls others, and its own health and ailments, badly" % [
 			Difficulty.dc(HARD, r), Glossary.term(Difficulty.word(HARD)), r, r]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("numbing its mind")

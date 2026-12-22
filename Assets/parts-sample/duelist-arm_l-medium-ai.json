@@ -1,0 +1,20 @@
+{
+ "title": "duelist arm l ??",
+ "ai": true,
+ "slot": "arm_l",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   null,
+   null,
+   "#424242"
+  ]
+ },
+ "tolerance": 7,
+ "hands": {
+  "down": [
+   1,
+   5
+  ]
+ }
+}

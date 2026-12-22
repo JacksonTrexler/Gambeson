@@ -39,3 +39,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	return "A foe that grows suspicious of it must pass a {k:check|Check} of its {d:cha mod} against {r:%d} + %s to tell each ally, while no more than {r:%d} foes suspect it." \
 			% [Difficulty.dc(DIFFICULTY, c.impact_rank()), c.mod_text(&"charisma"), c.impact_rank() + 1]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("stifling word against it")

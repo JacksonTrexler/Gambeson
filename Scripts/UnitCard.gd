@@ -60,7 +60,8 @@ func _marquee_for(label: Label) -> MarqueeLabel:
 
 # info: {name, sub, look: Texture2D, face: String, shape: bool, chips: [[text, Color]], effects:
 # [[mark (text, or a Texture2D drawn in the colour), Color, tooltip, roll]], rows: [[label, value, max, Color]], note: String,
-# trims: [[Color, tooltip, icon]] (the items it's seen wearing: an icon each, its trim a banner beside it)}. face: text
+# trims: [[Color, tooltip, icon]] (the items it's seen wearing: an icon each, its trim a banner beside it), eyes: [lit pips, doubted] (a foe's card:
+# eye_pips())}. face: text
 # standing in for the look (a persona's claimed name). shape: its side can't be told (the card's
 # "Unknown" chip says so). silhouette: only a black shape of it shows (Read.silhouette()).
 # roll: the roll an effect was put on with, in its icon's top right ("" when unknown). A row whose
@@ -94,10 +95,41 @@ func set_info(info: Dictionary) -> void:
 	chips.visible = chips.get_child_count() > 0
 	for r in info.get("rows", []):
 		rows.add_child(_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else null, r[5] if r.size() > 5 else 0, r[6] if r.size() > 6 else null, info.get("hp_doubt") if r[0] == "HP" else null))
+	if info.has("eyes"):
+		rows.add_child(eye_pips(info.eyes[0], info.eyes[1]))
+		rows.move_child(rows.get_child(-1), 0)
 	if info.has("judged"):
 		rows.add_child(_judged(info.judged))
 	note.text = info.get("note", "")
 	note.visible = note.text != ""
+
+
+# The one glanceable read signal on a foe's card (Read.eyes()): EYES eye pips, `lit` of them bright, a "?" after them when doubted. The tip
+# says it in a few words: no second box for what the pips already show.
+static func eye_pips(lit: int, doubted: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.name = "Eyes"
+	h.add_theme_constant_override(&"separation", 1)
+	h.tooltip_text = "Made out: %d of %d%s" % [lit, Read.EYES, " (doubted)" if doubted else ""]
+	h.mouse_filter = MOUSE_FILTER_PASS
+	var tex := StatIcons.icon(&"wisdom-eye", [], 8)
+	for i in Read.EYES:
+		var pip := TextureRect.new()
+		pip.name = "Pip%d" % i
+		pip.texture = tex
+		pip.custom_minimum_size = Vector2(8, 8)
+		pip.modulate = Color.WHITE if i < lit else Color(1, 1, 1, 0.2)
+		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pip.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(pip)
+	if doubted:
+		var q := Label.new()
+		q.name = "Doubt"
+		q.theme_type_variation = &"Muted"
+		q.text = "?"
+		q.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(q)
+	return h
 
 
 # What the card shows of its stats (Judgement.card()): the hexagon, the triad's triangle, or the word or two a poor judge has (chips).
@@ -151,13 +183,39 @@ static func trim_mark(c: Color, tip: String, icon: Texture2D = null, size := ICO
 	return m
 
 
-# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot.
-static func item_row(items: Array, size := CARD_ICON) -> HFlowContainer:
+# A wrapping row of items, each an icon with its trim banner (trim_mark()): spoils, any list of loot. named: each as icon, name, then its
+# trim banner if it has one (the victory screen: the icon says what kind at a glance, the name which, and a pad has no hover); the banner
+# after the name so every chip reads icon-name alike and none leaves a gap where a banner is not.
+static func item_row(items: Array, size := CARD_ICON, named := false) -> HFlowContainer:
 	var row := HFlowContainer.new()
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"h_separation", 4)
+	row.add_theme_constant_override(&"h_separation", 12 if named else 4)
 	for it: Item in items:
-		row.add_child(trim_mark(it.trim(), it.name, it.icon(), size))
+		if not named:
+			row.add_child(trim_mark(it.trim(), it.name, it.icon(), size))
+			continue
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override(&"separation", 4)
+		h.tooltip_text = it.name
+		h.mouse_filter = MOUSE_FILTER_PASS
+		if it.icon():
+			var pic := TextureRect.new()
+			pic.texture = it.icon()
+			pic.custom_minimum_size = Vector2(size, size)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pic.mouse_filter = MOUSE_FILTER_IGNORE
+			h.add_child(pic)
+		var l := Label.new()
+		l.text = it.name
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(l)
+		if it.trim().a > 0.0:
+			var m := trim_mark(it.trim(), "")
+			m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(m)
+		row.add_child(h)
 	return row
 
 
@@ -195,7 +253,7 @@ func _effect(mark: Variant, color: Color, tip: String, roll: String) -> Control:
 
 
 # drain: what a planned action would consume of it (HUD.drain()): a pulsing segment at the end of its
-# bar; "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
+# bar (a Vector2 of (sure, most): a siphon aimed at this unit, HUD.taken_split(): the sure part, then the rest it might take; a row with no bar gets the numbers); "?": it can't be foreseen - the row goes muted and a ? flashes after the number. split: {segments, front} (a row's pools
 # side by side, SegmentedBar.set_segments(); the AP row's) - its bar is a SegmentedBar, which draws the drain in its segments.
 func _row(label: String, value: Variant, top: Variant, color: Color, drain: Variant = null, on_hit: Variant = 0, split: Variant = null, doubt: Variant = null) -> Control:  # doubt: {pale: HP of Illusion Damage shown as a pale segment, unsure: a ? after its value}
 	var h := HBoxContainer.new()
@@ -211,6 +269,13 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 		t.text = str(value)
 		t.add_theme_color_override(&"font_color", color)
 		h.add_child(t)
+		if drain is Vector2:  # a siphon aimed here, no bar to lay its band on: its numbers pulse after the value
+			var loss := Label.new()
+			loss.theme_type_variation = &"Muted"
+			loss.text = "−%s" % (Skill.num(drain.y) if drain.x == drain.y else "%s-%s" % [Skill.num(drain.x), Skill.num(drain.y)])
+			loss.name = &"Drain"
+			h.add_child(loss)
+			_pulse(loss, 0.25)
 		return h
 	var bar: Control
 	if split is Dictionary:
@@ -245,7 +310,19 @@ func _row(label: String, value: Variant, top: Variant, color: Color, drain: Vari
 	n.custom_minimum_size.x = 22
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)
-	if drain is float or drain is int:
+	if drain is Vector2 and not split is Dictionary:  # a siphon aimed at this unit: the sure part, then the part it might take on top (Overlay.taken_bands())
+		for span: Vector2 in [Vector2(0.0, drain.x), Vector2(drain.x, drain.y)]:
+			if span.y > span.x:
+				var seg := ColorRect.new()
+				seg.color = Color(1, 1, 1, 0.9 if span.x == 0.0 else 0.45)
+				seg.mouse_filter = MOUSE_FILTER_IGNORE
+				seg.anchor_left = clampf((value - span.y) / maxf(top, 0.001), 0.0, 1.0)
+				seg.anchor_right = clampf((value - span.x) / maxf(top, 0.001), 0.0, 1.0)
+				seg.anchor_bottom = 1.0
+				seg.name = &"Drain" if span.x == 0.0 else &"Maybe"
+				bar.add_child(seg)
+				_pulse(seg, 0.25)
+	elif drain is float or drain is int:
 		if not split is Dictionary:
 			var seg := ColorRect.new()  # the part about to be spent
 			seg.color = Color(1, 1, 1, 0.9)

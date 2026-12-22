@@ -1,0 +1,20 @@
+{
+ "title": "duelist sword ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#1f1808"
+  ],
+  "metal": [
+   "#6b6b6b",
+   "#7d7d7d"
+  ],
+  "trim": [
+   "#201a21"
+  ]
+ },
+ "class": "blade",
+ "derived": "nne"
+}

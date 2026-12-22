@@ -6,6 +6,8 @@ extends Resource
 @export var claim_allies := 4  # the allies a retreat that ties (AI._retreat()) leaves their tiles to: the nearest this many that could end on one of its tiles (AI._claimed(); each runs a retreat of its own, ~0.2 s on an M3)
 @export var siphon_power_hp := 0.5  # HP a point of Power is worth to the AI weighing a Power Siphon (Battle._owe_wound; F50)
 @export var ordered := 4.0  # how much more a compliant unit wants the target its leader is after (AI._orders(); F71): under a grudge's HUNT, over a few tiles' walk
+@export var reserve_worth := 0.25  # HP a point of Energy or reserve a hit takes off its target is worth to the AI scoring a strike (AI.score(), _reserve_worth(); F239): less than a point of HP, it only drains the foe's casting
+@export var reserve_unread := 0.5  # the share of its max Energy a target whose Energy the striker cannot make out (Read.energy) is taken to hold, bounding what a siphon could take of it (F239)
 @export var hungry_gain := 0.5  # the share of its damage a hungry unit takes a draining skill to give back, in HP-worth (AI._hungry(); F71)
 @export var grouped := 4.0  # how much more a group member wants its group's target (AI._grouped(); F110)
 @export var dust_wait := 3  # rounds it will wait for Stardust to mend rather than lay a startile over it (AI._span(); F92)
@@ -24,6 +26,7 @@ extends Resource
 @export var unit_ms := 50  # any other unit's (a unit turn's target is 200 ms on the target device, ~50 on an M3). 0: none
 @export var command_worth := 6.0  # what a unit commanded is worth the order's weight to its caster, in the HP a blow takes (AI._command()): it casts when the sum beats the skill's AP and cost
 @export var command_hurt := 0.5  # a commanded unit below this share of its HP counts as one to support: a defensive order is for them, an aggressive one for the rest
+@export var calm_reach := 4  # tiles: on a calm turn (no foe in sight) a radiating skill (Doom) is still planned when a foe its side last made out stands within this many tiles of it (AI._radiate()), and a self-only one (Dread) readies it regardless. 0: only a foe in sight triggers either
 
 
 static var _current: AiTuning

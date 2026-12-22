@@ -38,3 +38,10 @@ func describe_as(c: Cast) -> String:
 func _say(ri: int) -> String:
 	return "Inspects around a tile as if it had rested {t:%d turn%s}: every tile within %s (at least 1) + {r:%d} tiles of it, at +{r:%d}, -1 a tile from it" \
 			% [ri, Prep.s(ri), Glossary.mod(&"wis"), ri, ri]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Searches"
+	p.target = "area"
+	p.add("finding what hides there")

@@ -226,6 +226,54 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
+[sub_resource type="StyleBoxFlat" id="PrimaryNormal"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.91, 0.77, 0.28, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.93, 0.6, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.97, 0.84, 0.4, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 0.8, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="PrimaryPressed"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.8, 0.67, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.93, 0.6, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 default_font_size = 7
 Button/colors/font_color = Color(0.9, 0.91, 0.94, 1)
@@ -303,3 +351,14 @@ Small/base_type = &"Label"
 Small/font_sizes/font_size = 6
 SmallButton/base_type = &"Button"
 SmallButton/font_sizes/font_size = 6
+Primary/base_type = &"Button"
+Primary/colors/font_color = Color(0.114, 0.102, 0.071, 1)
+Primary/colors/font_hover_color = Color(0.114, 0.102, 0.071, 1)
+Primary/colors/font_pressed_color = Color(0.114, 0.102, 0.071, 1)
+Primary/colors/font_hover_pressed_color = Color(0.114, 0.102, 0.071, 1)
+Primary/colors/font_focus_color = Color(0.114, 0.102, 0.071, 1)
+Primary/font_sizes/font_size = 8
+Primary/styles/hover = SubResource("PrimaryHover")
+Primary/styles/hover_pressed = SubResource("PrimaryPressed")
+Primary/styles/normal = SubResource("PrimaryNormal")
+Primary/styles/pressed = SubResource("PrimaryPressed")

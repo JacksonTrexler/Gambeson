@@ -20,3 +20,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "An armor slot more: the armor in it confers at most {r:%d} Defense, and drags in full" % c.impact_rank()
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("wearing scrap as an extra armor")

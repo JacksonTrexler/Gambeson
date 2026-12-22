@@ -21,3 +21,8 @@ func terms(t: SkillTerms) -> void:
 
 func describe_as(c: Cast) -> String:
 	return "{k:Evade} an area that would land on it: move up to {r:%d} tiles with the move AP it has left to the nearest tile outside it, rolling a {o:dex} check in place of the area's own, {r:%d} rungs easier and a rung harder for each tile it travels. Movement past its allowance is owed against its next turn's" % [c.range_rank(), c.impact_rank()]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("evading areas that would land on it")

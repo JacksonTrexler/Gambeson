@@ -57,3 +57,9 @@ func describe_as(c: Cast) -> String:
 	var r := c.impact_rank()
 	return "The target makes an {d:int mod} {k:check|Check} against {r:%d} (%s). Failing, it loses its {k:memories} for 1 to {t:%d turns}, the more the further it fell short: ground it explored, foes it sighted and what it noticed are gone, then come back" % [
 			Difficulty.dc(HARD, r), Glossary.term(Difficulty.word(HARD)), r]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"curse")
+	p.add("draining its mind")

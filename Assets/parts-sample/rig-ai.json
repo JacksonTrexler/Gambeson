@@ -1,0 +1,393 @@
+{
+ "origin": "cell (w/2, h-2)",
+ "cell": {
+  "small": 32,
+  "medium": 32,
+  "stout": 32,
+  "lanky": 32,
+  "large": 48
+ },
+ "delta": {
+  "small": {
+   "torso_w": -2,
+   "torso_h": -4,
+   "leg_h": -2,
+   "arm_h": -2,
+   "limb_w": 0,
+   "head": "small"
+  },
+  "medium": {
+   "torso_w": 0,
+   "torso_h": 0,
+   "leg_h": 0,
+   "arm_h": 0,
+   "limb_w": 0,
+   "head": "std"
+  },
+  "stout": {
+   "torso_w": 3,
+   "torso_h": -1,
+   "leg_h": -2,
+   "arm_h": -1,
+   "limb_w": 1,
+   "head": "std"
+  },
+  "lanky": {
+   "torso_w": -1,
+   "torso_h": 2,
+   "leg_h": 2,
+   "arm_h": 3,
+   "limb_w": 0,
+   "head": "std"
+  },
+  "large": {
+   "torso_w": 5,
+   "torso_h": 3,
+   "leg_h": 3,
+   "arm_h": 3,
+   "limb_w": 1,
+   "head": "std"
+  }
+ },
+ "rig": {
+  "small": {
+   "hip_l": [
+    -3,
+    -4
+   ],
+   "hip_r": [
+    0,
+    -4
+   ],
+   "waist": [
+    0,
+    -5
+   ],
+   "neck": [
+    0,
+    -10
+   ],
+   "shoulder_l": [
+    -4,
+    -9
+   ],
+   "shoulder_r": [
+    3,
+    -9
+   ]
+  },
+  "medium": {
+   "hip_l": [
+    -4,
+    -6
+   ],
+   "hip_r": [
+    1,
+    -6
+   ],
+   "waist": [
+    0,
+    -7
+   ],
+   "neck": [
+    0,
+    -16
+   ],
+   "shoulder_l": [
+    -5,
+    -15
+   ],
+   "shoulder_r": [
+    4,
+    -15
+   ]
+  },
+  "stout": {
+   "hip_l": [
+    -5,
+    -4
+   ],
+   "hip_r": [
+    3,
+    -4
+   ],
+   "waist": [
+    0,
+    -5
+   ],
+   "neck": [
+    0,
+    -13
+   ],
+   "shoulder_l": [
+    -6,
+    -12
+   ],
+   "shoulder_r": [
+    6,
+    -12
+   ]
+  },
+  "lanky": {
+   "hip_l": [
+    -3,
+    -8
+   ],
+   "hip_r": [
+    1,
+    -8
+   ],
+   "waist": [
+    0,
+    -9
+   ],
+   "neck": [
+    0,
+    -20
+   ],
+   "shoulder_l": [
+    -4,
+    -19
+   ],
+   "shoulder_r": [
+    4,
+    -19
+   ]
+  },
+  "large": {
+   "hip_l": [
+    -6,
+    -9
+   ],
+   "hip_r": [
+    4,
+    -9
+   ],
+   "waist": [
+    0,
+    -10
+   ],
+   "neck": [
+    0,
+    -22
+   ],
+   "shoulder_l": [
+    -7,
+    -21
+   ],
+   "shoulder_r": [
+    7,
+    -21
+   ]
+  }
+ },
+ "slots_medium": {
+  "hair": {
+   "size": [
+    12,
+    12
+   ],
+   "top_left": [
+    -6,
+    -26
+   ]
+  },
+  "head": {
+   "size": [
+    8,
+    8
+   ],
+   "top_left": [
+    -4,
+    -24
+   ]
+  },
+  "torso": {
+   "size": [
+    12,
+    10
+   ],
+   "top_left": [
+    -6,
+    -16
+   ]
+  },
+  "arm_l": {
+   "size": [
+    5,
+    8
+   ],
+   "top_left": [
+    -9,
+    -15
+   ]
+  },
+  "arm_r": {
+   "size": [
+    5,
+    8
+   ],
+   "top_left": [
+    4,
+    -15
+   ]
+  },
+  "leg_l": {
+   "size": [
+    6,
+    8
+   ],
+   "top_left": [
+    -7,
+    -7
+   ]
+  },
+  "leg_r": {
+   "size": [
+    6,
+    8
+   ],
+   "top_left": [
+    -1,
+    -7
+   ]
+  }
+ },
+ "walk": [
+  {
+   "torso": [
+    0,
+    0
+   ],
+   "leg_l": 0,
+   "leg_r": 0,
+   "arm_l": [
+    0,
+    0
+   ],
+   "arm_r": [
+    0,
+    0
+   ]
+  },
+  {
+   "torso": [
+    0,
+    -1
+   ],
+   "leg_l": 2,
+   "leg_r": 0,
+   "arm_l": [
+    0,
+    1
+   ],
+   "arm_r": [
+    0,
+    -1
+   ]
+  },
+  {
+   "torso": [
+    0,
+    0
+   ],
+   "leg_l": 0,
+   "leg_r": 0,
+   "arm_l": [
+    0,
+    0
+   ],
+   "arm_r": [
+    0,
+    0
+   ]
+  },
+  {
+   "torso": [
+    0,
+    -1
+   ],
+   "leg_l": 0,
+   "leg_r": 2,
+   "arm_l": [
+    0,
+    -1
+   ],
+   "arm_r": [
+    0,
+    1
+   ]
+  }
+ ],
+ "sword_attack": [
+  {
+   "arm_r": "up",
+   "weapon": "nnw",
+   "z": "under",
+   "torso": [
+    -1,
+    0
+   ],
+   "leg_l": 0,
+   "leg_r": 1
+  },
+  {
+   "arm_r": "out",
+   "weapon": "ene",
+   "z": "over",
+   "torso": [
+    1,
+    0
+   ],
+   "leg_l": 1,
+   "leg_r": 0
+  },
+  {
+   "arm_r": "down",
+   "weapon": "ese",
+   "z": "over",
+   "torso": [
+    1,
+    1
+   ],
+   "leg_l": 0,
+   "leg_r": 0
+  },
+  {
+   "arm_r": "down",
+   "weapon": "nne",
+   "z": "over",
+   "torso": [
+    0,
+    0
+   ],
+   "leg_l": 0,
+   "leg_r": 0
+  }
+ ],
+ "ramps_journeyer": {
+  "skin": [
+   "#5d5041",
+   "#7e7268",
+   "#877768",
+   "#96846f"
+  ],
+  "cloth": [
+   "#586c42",
+   "#5e6e46"
+  ],
+  "hair": [
+   "#976f6f"
+  ]
+ },
+ "ramps_duelist": {
+  "tunic": [
+   "#42392a"
+  ],
+  "metal": [
+   "#272727",
+   "#2f2f2f",
+   "#424242"
+  ]
+ }
+}

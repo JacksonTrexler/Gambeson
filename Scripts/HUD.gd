@@ -9,7 +9,7 @@ extends CanvasLayer
 # Alt-click casts a Rift unchanneled.
 # B opens the spellbook, S the skills (spending skill points), H holds an ally where it is, P invites
 # it to the party (or lets it go), Tab steps through units taking orders, Space ends the turn, Esc or
-# right-click backs out. The cog opens Settings, the ? Help (the Guide to all this); nothing on screen
+# right-click backs out. A pad plays it all from the same input map: a tile cursor (PadControls) on the hover and click code the mouse uses. The cog opens Settings, the ? Help (the Guide to all this); nothing on screen
 # explains it otherwise. Command decides who takes orders and which of their slots. Allies left
 # without orders act on their own as the turn ends, and other sides play themselves, paced so they
 # can be followed.
@@ -25,6 +25,7 @@ extends CanvasLayer
 
 const STARPOWER_TINT := Color("#ffe48a")  # tile-pane lines about the star lattice
 const NOWHERE := Vector2i(-9999, -9999)
+const PAD_SCROLL := 240.0  # how fast the right stick scrolls a Help page, pixels a second
 const POPUP := &"hud_popup"  # a small choice panel standing over the HUD (_choose(), the strategies panel): Esc closes it
 const GOLD := Ui.GOLD
 const MUTED := Ui.MUTED
@@ -58,24 +59,28 @@ const SCROLL_EASE := 0.7  # how much faster than average the ends go, and slower
 @export var pace := 0.45  # seconds between units acting on their own
 @export var together := true  # units acting on their own all move at once, their walks shown side by side, then the turn ends
 @export var turn_clock := true  # the player has turn_seconds() to act each turn (on screen, top middle), then the turn ends
-const LEFT_REST := 3.0  # the left bar's x when it is in (hud.tscn's offset_left); _fade_left() slides it off to the left from here
-var left_shown := 1.0  # how far in the left bar is (0 gone, 1 in place)
+const TIP_GAP := 2.0  # the tip's distance from its tile and from the panels (tip_place())
+var left_shown := 1.0  # how far in the left bar's unit half is (0 faded out, 1 shown: _fade_left())
 var auto_end := true  # Settings: the turn ends by itself, after a short cancellable "Ending turn...", once no unit of the party can take another order (_check_auto_end())
 var fast_enemy := false  # Settings: the other sides' turns run HudTuning.fast_enemy_speed times as fast (speed())
 var _beat := {}  # the follow-up blows of one cause in progress: {by, skill, lines, framed}; empty: none (_on_interrupt_began())
+var beat_hold := false  # a side's resolve (a together window) has framed the view: it stays there for the beat, no hop to each unit that acts (BattleCamera.acted())
 var _ending_seq := 0
 var _ending := 0  # the auto-end countdown in progress (an id: a later one, or a cancel, drops it); 0 none
 var hand_over := true  # Settings: a unit that's spent (can't take another order this turn) hands the focus to the next that can
-var log_open := false  # the whole log shows; collapsed (the default), only its last entry
 @export_file("*.tscn") var menu_scene := "res://Scenes/entry.tscn"
 
 var command: Command
 var selected: Unit
 var slot := 0  # the selected hotbar slot of the selected unit: always set (the first, or with keep_slot the last used); past its hotbar, the band's (band())
+var prep_aim := false  # the Prep button is on: the next click on a unit or tile spends one of the selected unit's in-battle prep uses on it (F180; Battle.prepare())
 var aim := false  # an area or trap skill in the slot is aimed: tile clicks cast it (its key again, or a right click, steps back)
 var picked: Array[Unit] = []  # picking(): the foes chosen so far, by click (empty: the skill chooses; Behaviour.picks())
 var chose := ""  # the armed tile skill's choice (Behaviour.choices(): a path), asked before it aims ("": the skill chooses)
-var bar_bottom := false  # Settings: the skills bar runs along the bottom of the screen, a card each (place_bar())
+var bar_bottom := false  # the skills bar runs along the bottom of the screen, a square each (place_bar()): where bar_layout puts it now
+var bar_layout := "default"  # Settings "Skills bar": "default" (InputScheme.layout(): the input scheme and the window say), "left" or "bottom"
+var _by_key := true  # the last skill picked was by its number key (not a click or tap): the desktop's numbers in full (InputScheme.key_look())
+var _key_seen := false  # a number key was pressed this battle: a touchscreen shows the numbers, muted
 var keep_slot := false  # Settings: a unit keeps the slot it last used, rather than starting on the first
 var _last_slot: Dictionary[Unit, int] = {}  # keep_slot: each unit's last used slot
 var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing selected)
@@ -97,7 +102,7 @@ var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
-var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
+var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, taken ({lo, hi} off Energy and reserves, a siphon), notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -143,35 +148,39 @@ var _dirty := true
 var _reach_of: Unit  # whose reach `reach` holds, until something changes
 var _ways: Dictionary[Vector2i, Array] = {}  # the tiles its walk to each tile in `reach` crosses
 var _unsure: Dictionary[Vector2i, bool] = {}  # tiles a walk can't be counted on to cross (_sure_walk()), as looked up since `reach` was found
-var _note := ""  # a passing message for the hint line ("Out of reach")
+var _note := ""  # a passing message, a refusal's reason ("Out of reach"): the note under the map's middle, fading after NOTE_SECS (_tick_note())
+var _note_age := 0.0  # how long _note has shown
+const NOTE_SECS := 2.5
+var note_box: PanelContainer  # where _note shows
 var _signs := 0  # signs shown so far (_on_passive()): how interesting a unit's turn was (_act_alone())
 var _gate := false  # _replan() is judging a hover: a new guess waits out its confirm (_confirmed()); other readers (drain() for an action) don't
 var _waits := {}  # [unit, kind, key] -> {t, need}: the new guesses the hover is confirming, seconds held so far and wanted (tick_confirm())
 var _waited := {}  # the waits the current _replan() met (the rest are dropped: the hover moved on)
 var confirm_ring: ConfirmRing  # by the pointer while a wait is long enough to see
-var _mouse := Vector2.ZERO  # last pointer position, in screen (HUD) space
+var _mouse := Vector2.ZERO  # last pointer position, in screen (HUD) space (the pad cursor's tile, while it has the hover)
+var pads: PadControls  # the board from a pad or the keys: a tile cursor on the same hover and click code (PadControls)
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
+var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
 @onready var card: UnitCard = %Card
 @onready var bar: SlotColumns = %Hotbar
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
-@onready var book_button: Button = %BookButton
+@onready var book_button: IconButton = %BookButton  # the dock's book: the Spellbook
 @onready var hold_button: Button = %HoldButton
-@onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto())
-@onready var auto_party_button: Button = %AutoParty  # the whole party on auto (toggle_auto_party())
+@onready var prep_button: Button = %PrepButton
+@onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto()); lit while the party is (the leader's is the party's)
 @onready var party_button: Button = %PartyButton
-@onready var hint: Label = %Hint
 @onready var round_label: Label = %Round
-@onready var turn_label: Label = %Turn
-@onready var order_list: VBoxContainer = %Order
+@onready var order_list: HFlowContainer = %Order  # the sides in turn order, the one whose turn it is lit
 @onready var party_title: Label = %PartyTitle
 @onready var roster: VBoxContainer = %Roster
 @onready var party_panel: PanelContainer = %PartyPanel  # the party, a window of its own on the left (toggle_party_panel())
 @onready var bottom_bar: PanelContainer = %BottomBar  # where the skills bar stands when Settings moves it to the bottom of the screen (place_bar())
 @onready var log_box: RichTextLabel = %Log
+@onready var log_panel: PanelContainer = %LogPanel  # the log, a window of its own from the dock's log icon (toggle_log())
 @onready var end_button: Button = %EndTurn
 @onready var banner: Label = %Banner
 @onready var tip: PanelContainer = %Tip
@@ -181,7 +190,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "skills_bottom": false, "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -203,15 +212,22 @@ static func shade(c: Color) -> Color:
 
 func _ready() -> void:
 	add_to_group(&"hud")  # the battle camera finds it (BattleCamera)
+	pads = PadControls.new()
+	pads.hud = self
+	add_child(pads)
+	Pad.watch(self, _pad_target).changed.connect(func(_on: bool) -> void:
+		_mark()
+		_help_hint())  # the last input is a pad's (or a key's) now: the hints name its buttons
+	Pad.load_saved()
+	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
 	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
 	tight.content_margin_top = 3.0
 	tight.content_margin_bottom = 3.0
 	($Root/Left as PanelContainer).add_theme_stylebox_override(&"panel", tight)
-	for box: RichTextLabel in [log_box, %LogLine]:  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
-		var base := box.get_theme_font(&"normal_font")
-		box.add_theme_font_override(&"italics_font", Overlay.face(base, -1))
-		box.add_theme_font_override(&"bold_font", Overlay.face(base, 1))
+	var base := log_box.get_theme_font(&"normal_font")  # an amount rounded down is italic, up bold (amount_text()): slanted and emboldened faces of the log's own
+	log_box.add_theme_font_override(&"italics_font", Overlay.face(base, -1))
+	log_box.add_theme_font_override(&"bold_font", Overlay.face(base, 1))
 	clock_label = Label.new()
 	clock_label.name = &"Clock"
 	clock_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -227,6 +243,16 @@ func _ready() -> void:
 	$Root.add_child(clock_label)
 	phase_box = PhaseBox.new()
 	$Root.add_child(phase_box)
+	note_box = PanelContainer.new()
+	note_box.name = &"Note"
+	note_box.theme_type_variation = &"Tip"
+	note_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var note := Label.new()
+	note.theme_type_variation = &"Small"
+	note.add_theme_color_override(&"font_color", GOLD)
+	note_box.add_child(note)
+	note_box.hide()
+	$Root.add_child(note_box)
 	prep_uses[&"study"] = _study_line
 	for id: StringName in Prep.USES:
 		if Prep.granted(id):  # a skill's use (Surveys, Evaluates, Inquisitions) adds its own line, shown once its holder has one
@@ -254,6 +280,10 @@ func _ready() -> void:
 	battle.phase_changed.connect(_on_phase, CONNECT_DEFERRED)
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
+	battle.traveled.connect(_on_touch_walk)
+	battle.used.connect(_on_touch_use)
+	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
 	battle.traveled.connect(_on_followed_walk)
 	battle.traveled.connect(_on_beat_walk)
 	battle.attacked.connect(_on_attacked)
@@ -329,6 +359,8 @@ func _ready() -> void:
 		_log("%s Level Down %s %s%s" % [_tag(caster), "-->" if n else "-x>", _tag(t), " (-%d level%s)" % [n, Prep.s(n)] if n else ""]))
 	battle.gained_xp.connect(func(u: Unit, n: int, levels: int, from: Unit, saved: bool):
 		if known(u):  # its own side's progress only
+			var was: Array = _xp_won.get(_name(u), [0, 0, false])
+			_xp_won[_name(u)] = [was[0] + n, u.level, was[2] or levels > 0]
 			_earned.append(["XP for %s %s" % ["saving" if saved else "felling", _tag(from)],
 					"%s +%d%s" % [_tag(u), n, " (level %d)" % u.level if levels else ""]])
 			_flush_falls.call_deferred()
@@ -337,11 +369,12 @@ func _ready() -> void:
 		_watch_unit(u)
 	book_button.pressed.connect(toggle_spellbook)
 	hold_button.pressed.connect(hold)
+	prep_button.toggled.connect(func(on: bool): _arm_prep(on))
 	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
-	auto_party_button.toggled.connect(func(_on: bool): toggle_auto_party())
 	party_button.pressed.connect(toggle_party)
 	end_button.pressed.connect(_end_pressed)
 	spellbook.switched.connect(func(s: Skill): switch(spellbook.unit, s))
+	spellbook.equip_asked.connect(_on_equip_asked)
 	skills.unlocked.connect(_on_unlocked)
 	skills.raised.connect(_on_raised)
 	skills.leveled.connect(_on_leveled)
@@ -349,23 +382,22 @@ func _ready() -> void:
 	%SkillsIcon.pressed.connect(toggle_skills)
 	%PartyIcon.pressed.connect(toggle_party_panel)
 	%PartyClose.pressed.connect(toggle_party_panel)
-	%BookIcon.pressed.connect(toggle_spellbook)
 	%CogIcon.pressed.connect(toggle_settings)
 	%HelpIcon.pressed.connect(toggle_help)
 	%HelpClose.pressed.connect(_close_panels)
 	%HelpBack.pressed.connect(guide_back)
 	%Guide.meta_clicked.connect(_on_guide_link)
+	get_viewport().gui_focus_changed.connect(_on_focus)
 	settings.closed.connect(_close_panels)
 	settings.changed.connect(_on_setting)
+	var controls := get_node_or_null(^"/root/Controls")  # the input scheme (InputScheme): absent in a headless test, where it is a desktop's
+	if controls:
+		controls.changed.connect(_on_scheme)
+	get_tree().root.size_changed.connect(_relayout)
 	for k: String in SETTING_DEFAULTS:
 		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
-	%LogTitle.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			show_log(not log_open))
-	%LogLine.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			show_log(true))
-	show_log(log_open)
+	%LogIcon.pressed.connect(toggle_log)
+	%LogClose.pressed.connect(_close_panels)
 	add_to_group(&"guide")
 	show_guide(guide_page)
 	settings.get_parent().add_child(persona)
@@ -415,9 +447,6 @@ func _ready() -> void:
 func _begin() -> void:
 	if battle.phase == Battle.Phase.PREP:
 		_opening = true
-		_log("[color=#6b7180]Preparation: look the field over. Click to study up to %d all%s (your cha mod) and %d foe%s or tile%s (your wis mod), a recon level better each; Begin when ready[/color]" % [
-				battle.studies_left(command.leader, true), "y" if battle.studies_left(command.leader, true) == 1 else "ies",
-				battle.studies_left(command.leader, false), Prep.s(battle.studies_left(command.leader, false)), Prep.s(battle.studies_left(command.leader, false))])
 		_mark()
 		await prepared
 		if not is_inside_tree():
@@ -460,23 +489,30 @@ func _process(delta: float) -> void:
 		l.text = str(randi_range(1, 20))
 	if pane.visible:
 		_auto_scroll(delta)
-	if _dirty:
+	if _dirty and (pace <= 0.0 or not busy or Time.get_ticks_msec() - _refreshed_at >= BUSY_REFRESH_MS):  # another side's turn: a refresh a beat, not one a unit
 		_dirty = false
+		_refreshed_at = Time.get_ticks_msec()
 		_refresh()
-	if hover != NOWHERE and get_viewport().gui_get_hovered_control():
+	if hover != NOWHERE and pads.cell == NOWHERE and get_viewport().gui_get_hovered_control():
 		hover_cell(NOWHERE)  # the mouse went over a panel
 	var study := study_state(hover)
 	study_cursor.visible = study != &""
 	if study_cursor.visible:
 		study_cursor.modulate = Color.WHITE if study == &"open" else Color(1, 1, 1, 0.3)
-		study_cursor.position = Vector2(_mouse.x + 5, maxf(_mouse.y - 12, 0))
+		var at := _pointer()
+		study_cursor.position = Vector2(at.x + 5, maxf(at.y - 12, 0))
 	if tip.visible:
-		var room := tip.get_viewport_rect().size - tip.size
-		tip.position = Vector2(minf(_mouse.x + 10, room.x - 2), minf(_mouse.y + 10, room.y - 2))
+		tip.position = tip_place(_tile_rect(hover), tip.size, _free_rect())
+	if help.visible:  # a pad has no wheel: the right stick scrolls the page
+		var v := Input.get_axis(&"camera_up", &"camera_down")
+		if v != 0.0:
+			%Guide.get_v_scroll_bar().value += v * PAD_SCROLL * delta
 	_fade_pane(delta)
 	_tick_reset(delta)
 	_tick_auto(delta)
 	_fade_left(delta)
+	_fit_left()
+	_tick_note(delta)
 	_place_windows()
 	if pane.visible:
 		_place_pane()
@@ -486,8 +522,21 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton) and not e.is_action(&"end_turn"):
-		_cancel_auto_end()  # any key or click (End turn itself ends it now)
+	pads.note(e)
+	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
+		get_viewport().set_input_as_handled()
+		return
+	if spellbook.visible and e is InputEventJoypadButton and _book_pad(e):
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventJoypadButton and not _panel_open() and _window() == null:
+		var layered := Pad.layer_step(e)  # a face button with a trigger pulled: an order that has no button of its own (Pad.LAYER)
+		if layered != &"":
+			_layer(layered, e.pressed)
+			get_viewport().set_input_as_handled()
+			return
+	if _ending != 0 and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and not e.is_action(&"end_turn"):
+		_cancel_auto_end()  # any key, button or click (End turn itself ends it now)
 	if e is InputEventMouse:
 		_mouse = e.position
 	if e is InputEventKey and e.keycode == KEY_ALT and e.pressed != show_odds:
@@ -495,9 +544,44 @@ func _input(e: InputEvent) -> void:
 		_update_tip()
 
 
+var _trig := {}  # a trigger held down -> 1 (tapped so far: its release steps the bar), 2 (an order was given with it: it steps nothing)
+
+
+# An order of the layer (Pad.LAYER) went down or up: the keys' own handlers, Hurry read by speed() while held.
+func _layer(action: StringName, down: bool) -> void:
+	for k: StringName in _trig:
+		_trig[k] = 2
+	match action:
+		&"hold":
+			if down:
+				hold()
+		&"party":
+			if down:
+				toggle_party()
+		&"auto_battle":
+			auto_key(down)
+
+
+# A trigger (slot_prev, slot_next) moved: tapped alone it steps the Skills bar when let go; held it is the modifier of the order layer, and steps nothing.
+func _trigger(e: InputEventJoypadMotion) -> void:
+	var act := &"slot_prev" if e.is_action(&"slot_prev") else &"slot_next"
+	if e.is_pressed():
+		if not _trig.has(act):
+			_trig[act] = 1
+	elif _trig.has(act):
+		var tapped: bool = _trig[act] == 1
+		_trig.erase(act)
+		if tapped:
+			step_slot(-1 if act == &"slot_prev" else 1)
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
-	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed():
-		_end_intro()  # any key or click skips the roll
+	if e is InputEventJoypadMotion and (e.is_action(&"slot_prev") or e.is_action(&"slot_next")):
+		_trigger(e)
+		return
+	if %Initiative.visible and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton) and e.is_pressed():
+		_end_intro()  # any key, button or click skips the roll
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -528,7 +612,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo():
 		return
 	_pending.clear()  # a key press settles it: the click that was waiting is dropped
-	if e.is_action_pressed(&"cancel"):
+	if Pad.back(e):
 		cancel()
 	elif e.is_action_pressed(&"spellbook"):
 		toggle_spellbook()
@@ -540,14 +624,28 @@ func _unhandled_input(e: InputEvent) -> void:
 		hold()
 	elif e.is_action_pressed(&"party"):
 		toggle_party()
+	elif e.is_action_pressed(&"prev_unit"):  # (before next_unit: Shift+Tab is Tab too)
+		next_unit(true)
 	elif e.is_action_pressed(&"next_unit"):
 		next_unit()
+	elif e.is_action_pressed(&"confirm"):
+		pads.confirm()
+	elif e.is_action_pressed(&"slot_prev"):
+		step_slot(-1)
+	elif e.is_action_pressed(&"slot_next"):
+		step_slot(1)
+	elif e.is_action_pressed(&"log"):
+		toggle_log()
+	elif e.is_action_pressed(&"help"):
+		toggle_help()
 	elif e.is_action_pressed(&"look_over"):
 		look_over(hover)
 	else:
 		var i := _slot_key(e)
 		if i < 0:
 			return
+		_by_key = true
+		_key_seen = true
 		use_slot(i)
 	get_viewport().set_input_as_handled()
 
@@ -591,9 +689,12 @@ func deselect() -> void:
 func _set_selected(u: Unit) -> void:
 	var was := selected
 	selected = u if u and u.is_alive() else null
+	if pads:
+		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
 	aim = false
+	prep_aim = false
 	_note = ""
 	_rebuild_bar()
 	_replan()
@@ -605,6 +706,9 @@ func _set_selected(u: Unit) -> void:
 func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 	_pending.clear()
 	unfocus()
+	if aim and selected and Command.basic_strategy(armed) != null and battle.on_map(c):
+		_basic(selected, armed, c)
+		return
 	_run(intent(c, force, inspect, alt))
 
 
@@ -621,7 +725,7 @@ func press(c: Vector2i, force := false, inspect := false, alt := false, double :
 		return
 	if not waiting.is_empty():
 		click(waiting.cell, waiting.force, waiting.inspect, waiting.alt)
-	if c == NOWHERE or c == focus_cell or force or inspect or alt or battle.phase == Battle.Phase.PREP or TARGET_HOLD <= 0.0:
+	if c == NOWHERE or c == focus_cell or force or inspect or alt or battle.phase == Battle.Phase.PREP or prep_aim or TARGET_HOLD <= 0.0:
 		click(c, force, inspect, alt)
 	else:
 		_pending = {cell = c, force = force, inspect = inspect, alt = alt, wait = TARGET_HOLD}
@@ -636,11 +740,13 @@ func tick_press(delta: float) -> void:
 		click(_pending.cell, _pending.force, _pending.inspect, _pending.alt)
 
 
-# A right click: on a tile that isn't focused yet, focus it (cancelling a click waiting to target it); on
-# the focused one, or off the map, step back (cancel()).
+# A right click: with a skill aimed, it disarms it, wherever the pointer is (F61); otherwise on a tile that isn't focused
+# yet, focus it (cancelling a click waiting to target it); on the focused one, or off the map, step back (cancel()).
 func right_click(c: Vector2i) -> void:
 	_pending.clear()
-	if c != NOWHERE and c != focus_cell:
+	if (aim and armed != null) or prep_aim:
+		disarm()
+	elif c != NOWHERE and c != focus_cell:
 		focus(c)
 	else:
 		cancel()
@@ -673,6 +779,8 @@ func focused_unit() -> Unit:
 
 
 func hover_cell(c: Vector2i) -> void:
+	if battle.phase == Battle.Phase.OVER:
+		c = NOWHERE  # the end screen: no hover, no forecast on the map behind it
 	if c == hover:
 		return
 	hover = c
@@ -697,6 +805,12 @@ func use_slot(i: int) -> void:
 		_say("%s works while it's equipped: nothing to use" % s.name)
 	elif not _orders(u):
 		_refuse(u, _why_no_orders(u))
+	elif Command.basic_strategy(s) != null:
+		_pick_slot(u, i)
+		aim = not again or not aim  # a basic command: the next tile clicked is where (click())
+		_say("")  # (aimed, the reach shows where; Help says how)
+		_replan()
+		_mark()
 	elif skill_sense(u, s, view(u) if u != command.leader else null) == 0:
 		_say("Your side can't make out what %s could do there" % _name(u))
 	elif not command.slot_open(u, i):
@@ -765,7 +879,8 @@ func _works(u: Unit, i: int) -> bool:
 # ones cast or switched first, keyed with numbers after the bar's and used from there; always-on passives after, unkeyed.
 func band(u: Unit) -> Array[Skill]:
 	var all := u.traits() if u else ([] as Array[Skill])
-	var out: Array[Skill] = all.filter(func(s: Skill): return not SkillSlot.muted(s))
+	var out: Array[Skill] = command.basics(u) if command else ([] as Array[Skill])  # the basic commands, for an ally the leader could order (Command.basics())
+	out.append_array(all.filter(func(s: Skill): return not SkillSlot.muted(s)))
 	out.append_array(all.filter(func(s: Skill): return SkillSlot.muted(s)))
 	return out
 
@@ -774,6 +889,7 @@ func band(u: Unit) -> Array[Skill]:
 func _pick_slot(u: Unit, i: int) -> void:
 	if i != slot:
 		aim = false
+		prep_aim = false
 		picked.clear()
 		chose = ""
 	slot = i
@@ -823,6 +939,7 @@ func _ally_picks(u: Unit) -> int:
 # Steps back from aiming (the selected slot stays).
 func disarm() -> void:
 	aim = false
+	prep_aim = false
 	picked.clear()
 	chose = ""
 	_replan()
@@ -850,7 +967,7 @@ func cancel() -> void:
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
-	elif aiming() or picking():
+	elif aiming() or picking() or prep_aim:
 		disarm()
 	elif selected != null and selected != command.leader and command.leader.is_alive():
 		select(null)  # back to the player's own unit
@@ -883,7 +1000,7 @@ func _tick_auto(delta: float) -> void:
 func toggle_auto(u: Unit) -> void:
 	if u == null or not is_instance_valid(u) or u.faction != command.faction() or not u.is_alive():
 		return
-	if u == command.leader:
+	if u == command.leader or command.auto_party:  # a unit on auto only because the party is: the button turns the party's off
 		toggle_auto_party()
 		return
 	if command.auto_units.has(u):
@@ -942,29 +1059,56 @@ func back_to_battle() -> void:
 	view_reset_asked.emit()
 
 
-# The left bar fades out and slides off to the left while nothing is selected (nor held up for a look), and fades and slides back
-# in from the left when something is (the user, 2026-12-10). `left_shown` (0..1) is how far in it is.
+# The left bar's unit half (the card, the skills, the orders) fades out while nothing is selected (nor held up for a look), and back in
+# when something is (the user, 2026-12-10). The bar itself stays: its foot holds the turn, the turn order, End turn and the dock (w77: the
+# one bar). `left_shown` (0..1) is how far in the unit half is.
 func _fade_left(delta: float) -> void:
-	var left := $Root/Left as Control
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
 	var a := move_toward(left_shown, 1.0 if want else 0.0, (t.bar_fade_in if want else t.bar_fade_out) * delta)
 	left_shown = a
-	left.modulate.a = a  # fades by modulate; the slide moves the panel, but the camera and the windows go by where it rests (left_rect())
-	left.position.x = LEFT_REST - (left.size.x + LEFT_REST) * (1.0 - ease(a, 1.0 / maxf(t.bar_slide_ease, 0.01)))
-	left.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
+	for c: Control in unit_half():
+		c.modulate.a = a
+		c.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if want else Control.MOUSE_BEHAVIOR_DISABLED  # unseen, it takes no clicks
 	bottom_bar.modulate.a = a  # the skills bar, moved to the bottom, goes with it
 	bottom_bar.visible = bar_bottom and bar.visible and (a > 0.01 or want)  # and has nothing to stand empty for (an enemy's skills aren't shown)
 
 
-# Where the left bar stands when it is in (not mid-slide): the camera's safe rect, the corners and the windows beside it go by this.
-func left_rect() -> Rect2:
+# The left bar is as tall as the design screen (BAR_TALL), or its content if that's taller, never past the screen: on a tall screen (4:3,
+# square, a phone upright) it stays one block in the top left, not a column with an empty middle (w77). With the skills bar at the
+# bottom it is only as tall as its content (w78).
+const BAR_TALL := 264.0
+func _fit_left() -> void:
 	var left := $Root/Left as Control
-	return Rect2(Vector2(LEFT_REST, left.position.y), left.size)
+	var room := left.get_viewport_rect().size.y - 6.0
+	var tall := minf(maxf(BAR_TALL, left.get_combined_minimum_size().y), room)
+	if bar_bottom:  # the skills at the bottom: as tall as its content, the whole card unscrolled, and no gap where they stood
+		var scroll := $Root/Left/Column/CardScroll as Control
+		tall = minf(left.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y + (%Card as Control).get_combined_minimum_size().y, room)
+	if left.anchor_bottom != 0.0:
+		left.anchor_bottom = 0.0
+	if not is_equal_approx(left.offset_bottom, 3.0 + tall):
+		left.offset_bottom = 3.0 + tall
+
+
+# The left bar's parts about the selected unit, above its turn foot (_fade_left()).
+func unit_half() -> Array[Control]:
+	var col: Control = $Root/Left/Column
+	var out: Array[Control] = []
+	for c in col.get_children():
+		if c.name == &"TurnRow":
+			break
+		out.append(c)
+	return out
+
+
+# Where the left bar stands: the camera's safe rect, the corners and the windows beside it go by this.
+func left_rect() -> Rect2:
+	return ($Root/Left as Control).get_global_rect()
 
 
 # The Party window and the bottom skills bar stand beside the left panel, which is as wide as its skill columns make it, and (the bar) up
-# to the right panel.
+# to the screen's right edge.
 func _place_windows() -> void:
 	if not (party_panel.visible or bottom_bar.visible):
 		return
@@ -974,18 +1118,39 @@ func _place_windows() -> void:
 		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
 	if bottom_bar.visible:
-		var right := $Root/Right as Control
-		bottom_bar.offset_left = x
-		bottom_bar.offset_right = right.position.x - ($Root as Control).size.x - 3.0
+		_place_bottom(x)
+
+
+# The bottom skills bar: as wide as its squares' rows, centred along the bottom edge - beside the left bar (from x) while that reaches
+# down to it, else across the whole width (a tall screen, where the left bar is a block at the top).
+func _place_bottom(x: float) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
+	var h := bottom_bar.get_combined_minimum_size().y
+	var from := x if left_rect().end.y > view.y - h - 6.0 else 3.0
+	var room := view.x - 3.0 - from - pad.x
+	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
+	bottom_bar.offset_left = at
+	bottom_bar.offset_right = at + w
+	bottom_bar.offset_top = -3.0 - h
+	bottom_bar.offset_bottom = -3.0
 
 
 func hold() -> void:
 	var u := selected
 	if not u or u == command.leader or not _orders(u) or u in command.ordered:
 		return
-	command.lock(u)  # held: done for the turn, and no autopilot once it ends (Command.idle())
-	_log("%s holds" % _tag(u))
-	_mark()
+	_basic(u, Command.BASIC[1], u.cell)  # the Hold command where it stands (it was a lock: the user, 2026-12-21, basic commands replace it)
+
+
+# Gives u basic command s at c (Command.basic()): logged, disarmed, and the turn handed on as after any order.
+func _basic(u: Unit, s: Skill, c: Vector2i) -> void:
+	if not command.basic(u, s, c):
+		_refuse(u, _why_no_orders(u) if not _orders(u) else "%s can't take that order now" % _name(u))
+		return
+	_log("%s: %s" % [_tag(u), Command.basic_strategy(s).name])
+	disarm()
 	_hand_over(u)
 
 
@@ -1003,12 +1168,29 @@ func toggle_party() -> void:
 	_mark()
 
 
-# Tab: the next unit that can still take an order this turn.
-func next_unit() -> void:
+# Tab (Shift+Tab, `back`): the next (previous) unit that can still take an order this turn.
+func next_unit(back := false) -> void:
 	var pool := battle.members(command.faction()).filter(func(u: Unit): return _orders(u) and u not in command.ordered)
 	if pool.is_empty():
 		return
-	select(pool[(pool.find(selected) + 1) % pool.size()])
+	select(pool[posmod(pool.find(selected) + (-1 if back else 1), pool.size())])
+
+
+# The next (previous) slot of the selected unit's Skills bar with a skill to use, selected as its key would (a pad's triggers; the number keys' round).
+func step_slot(dir: int) -> void:
+	var u := selected
+	if not u or not hand(u) or u.hotbar.is_empty():
+		return
+	var n := u.hotbar.size()
+	var from := u.anchor(slot)
+	if from < 0:  # (a slot past the bar: the first from the start, or the last from the end)
+		from = n - 1 if dir > 0 else 0
+	for k in range(1, n):
+		var i := posmod(from + dir * k, n)
+		var s := u.hotbar[i]
+		if s != null and not s.passive:
+			use_slot(i)
+			return
 
 
 func toggle_spellbook() -> void:
@@ -1041,11 +1223,29 @@ func toggle_skills() -> void:
 
 # A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
 func _windowed() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible
+
+
+# The window that's up (a pad's focus goes into it, Pad.watch()), or null.
+func _window() -> Control:
+	for p in get_tree().get_nodes_in_group(POPUP):  # a small choice panel stands over the rest
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			return p
+	for w: Control in [persona, sheet, help, log_panel, settings, skills, spellbook, over]:
+		if is_instance_valid(w) and w.visible:
+			return w
+	return null
+
+
+# Where a pad's focus goes: the window that's up, else the Party drawer's roster (a read-out beside the card, so no window: the board's own
+# cursor and buttons stay with the pad while it is shut). Its rows take the focus; a press selects that member, as a click does.
+func _pad_target() -> Control:
+	var w := _window()
+	return w if w else (party_panel if party_panel.visible else null)
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible
 
 
 # The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
@@ -1202,8 +1402,9 @@ func _on_setting(key: String, value: Variant) -> void:
 			ally_glow = HUD.ALLY_GLOWS.get(value, ALLY_GLOW)
 		"suspicious_marks":
 			suspicious_marks = value
-		"skills_bottom":
-			place_bar(value)
+		"hotbar_layout":
+			bar_layout = String(value)
+			_relayout()
 		"keep_slot":
 			keep_slot = value
 		"hand_over":
@@ -1225,6 +1426,7 @@ func show_guide(page: StringName, back := false) -> void:
 	if not back and page != guide_page and Guide.has(guide_page) and help.visible:
 		_guide_trail.append(guide_page)
 	guide_page = page
+	_link = -1
 	%Guide.text = Guide.text(page)
 	%Guide.scroll_to_line(0)
 	var box: VBoxContainer = %GuidePages
@@ -1235,14 +1437,112 @@ func show_guide(page: StringName, back := false) -> void:
 			b.text = Guide.title(id)
 			b.toggle_mode = true
 			b.button_group = group
-			b.focus_mode = Control.FOCUS_NONE
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.theme_type_variation = &"SmallButton"
 			b.pressed.connect(show_guide.bind(id))
 			box.add_child(b)
 	for i in box.get_child_count():
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
+		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
 	%HelpBack.disabled = _guide_trail.is_empty()
+	_help_hint()
+
+
+var _link := -1  # the link of the shown page a pad has marked (Guide.links()), -1 for none
+
+
+# A button or key in Help: LB and RB (the keys help_link_prev and help_link_next, [ and ]) step through the page's links (the link is tinted, and the page
+# scrolls to it), A (Enter) follows the one marked, and the d-pad lets it go (the focus moving to the page list: _on_focus). Whether it was one of those.
+func _guide_pad(e: InputEvent) -> bool:
+	if not e.is_pressed() or e.is_echo():
+		return false
+	var back := e.is_action(&"help_link_prev") or (e is InputEventJoypadButton and e.is_action(&"prev_unit"))  # (Tab and Shift+Tab stay the focus's in Help)
+	var fwd := e.is_action(&"help_link_next") or (e is InputEventJoypadButton and e.is_action(&"next_unit"))
+	if back or fwd:
+		return step_link(-1 if back else 1)
+	if _link >= 0 and e.is_action(&"confirm"):
+		follow_link()
+		return true
+	return false
+
+
+# The Help footer: the keys (or the pad's buttons, once a pad was the last input) that step through the shown page's links; none on a page with no link.
+func _help_hint() -> void:
+	var has := not Guide.links(Guide.text(guide_page)).is_empty()
+	var step := "%s / %s" % [Pad.glyph(&"prev_unit"), Pad.glyph(&"next_unit")] if Pad.active and Pad.glyph(&"next_unit") != "" else "%s / %s" % [Pad.key(&"help_link_prev"), Pad.key(&"help_link_next")]
+	%HelpHint.text = "%s step through the links, %s follows" % [step, Pad.key(&"confirm") if Pad.active else "Enter"]
+	%HelpHint.visible = has
+
+
+# The focus moved (the d-pad into the page list): a marked link is let go.
+func _on_focus(_c: Control) -> void:
+	if _link >= 0:
+		_link = -1
+		_show_link()
+
+
+var _put := -1  # the Skills bar slot a pad has picked for the skill the spellbook shows, -1 none (A then equips by itself, as it did)
+
+
+# A pad's button in the spellbook: LB and RB pick a slot of the Skills bar (it wears a gold rim), A puts the skill shown in it (what dropping it there does),
+# B lets the slot go before it closes the book. Whether it was one of those.
+func _book_pad(e: InputEventJoypadButton) -> bool:
+	if not e.pressed or e.is_echo():
+		return false
+	var n := bar.get_child_count()
+	if (e.is_action(&"prev_unit") or e.is_action(&"next_unit")) and n > 0 and spellbook.unit == selected:
+		var dir := -1 if e.is_action(&"prev_unit") else 1
+		_put = (0 if dir > 0 else n - 1) if _put < 0 else posmod(_put + dir, n)
+		_mark_put()
+		return true
+	if _put >= 0 and e.is_action(&"confirm") and spellbook.picked:
+		var f := get_viewport().gui_get_focus_owner()
+		if f is SkillEntry and not f.lit:
+			return false  # another entry is focused: A shows it first
+		var at := _put
+		_put = -1
+		_on_dropped(at, spellbook.picked, -1)
+		return true
+	if _put >= 0 and Pad.back(e):
+		_put = -1
+		_mark_put()
+		return true
+	return false
+
+
+# The picked slot wears its rim (only while the spellbook is up).
+func _mark_put() -> void:
+	for s: SkillSlot in bar.get_children():
+		s.marked = spellbook.visible and s.index == _put
+
+
+# The next (previous) link of the Help page marked, from the start (the end) with none marked yet; wraps. Whether the page has one.
+func step_link(dir: int) -> bool:
+	var n := Guide.links(Guide.text(guide_page)).size()
+	if n == 0:
+		return false
+	_link = (0 if dir > 0 else n - 1) if _link < 0 else posmod(_link + dir, n)
+	_show_link()
+	return true
+
+
+# The page's text with the marked link tinted, scrolled to it.
+func _show_link() -> void:
+	var text := Guide.text(guide_page)
+	var all := Guide.links(text)
+	%Guide.text = Guide.marked(text, _link, Color(GOLD, 0.4))
+	if _link >= 0 and _link < all.size():
+		await get_tree().process_frame
+		%Guide.scroll_to_paragraph(all[_link].para)
+
+
+# Follows the marked link, as a click on it would.
+func follow_link() -> void:
+	var all := Guide.links(Guide.text(guide_page))
+	if _link >= 0 and _link < all.size():
+		var meta: String = all[_link].meta
+		_link = -1
+		_on_guide_link(meta)
 
 
 # Back to the page before.
@@ -1287,6 +1587,7 @@ func _close_panels() -> void:
 	skills.hide()
 	settings.hide()
 	help.hide()
+	log_panel.hide()
 	persona.hide()
 	sheet.hide()
 	party_panel.hide()
@@ -1358,16 +1659,16 @@ func _refresh_phase_box() -> void:
 
 # In preparation, a click spends a use on what's there for the battle (Battle.prepare()): Study's an ally
 # by cha, a foe or the tile by wis; then Surveys, Evaluates, Inquisitions where it has them.
-func _study(c: Vector2i) -> void:
+func _study(c: Vector2i, who: Unit) -> void:
 	var u := unit_seen(c)
 	var k: Variant = u if u else c
-	if u:
-		select(u)
-	if u == command.leader:
+	if u and battle.phase == Battle.Phase.PREP:
+		select(u)  # (in battle the unit that spends the use stays selected)
+	if u == who:
 		return
-	var spent := battle.prepare(command.leader, k)
+	var spent := battle.prepare(who, k)
 	if spent != &"":
-		_log("%s %s %s" % [_tag(command.leader), Prep.USES[spent].verb, _tag(u) if u else _seen_as(command.leader, c)])
+		_log("%s %s %s" % [_tag(who), Prep.USES[spent].verb, _tag(u) if u else _seen_as(who, c)])
 	elif battle.studied.get(command.faction(), {}).has(k):
 		_say("Already studied")
 	else:
@@ -1393,7 +1694,7 @@ func end_turn() -> void:
 # No unit of the player's side can take an order now (all tapped, out of caps, held...) or do anything with the AP it has left (nothing on its
 # bar it can pay for, no step it can walk): nothing is left to click but End turn.
 func nothing_to_order() -> bool:
-	return my_turn() and not battle.interrupter and battle.members(command.faction()).all(func(u: Unit) -> bool: return not could_spend(u))
+	return my_turn() and not battle.interrupter and (not battle.can_act(command.faction()) or battle.members(command.faction()).all(func(u: Unit) -> bool: return not could_spend(u)))
 
 
 # Whether u takes an order and has something to spend its AP on: a skill it can pay for, or a step it can walk (a walk that would reach a tile).
@@ -1457,7 +1758,7 @@ func _tick_clock(delta: float) -> void:
 	if not (settings.visible or help.visible):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
-	clock_label.text = "%d" % ceilf(shown)
+	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
 	clock_label.add_theme_color_override(&"font_color", FOE if shown <= 5.0 else Color.WHITE)
 	if clock <= 0.0:
 		_log("[color=#6b7180]Out of time[/color]")
@@ -1516,6 +1817,7 @@ func _beat_flush() -> void:
 		return
 	var lines: Array = _beat.lines
 	_beat = {}
+	beat_hold = false
 	if not lines.is_empty():
 		_log("↳ " + " · ".join(lines))
 
@@ -1527,7 +1829,8 @@ func _on_interrupt(u: Unit) -> void:
 		return  # stale: already done
 	if _my_interrupt():
 		select(u)
-		_say("%s: one free action, or End turn to pass" % _name(u))
+		if overlay:
+			overlay.float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
 
 
 # Units on the player's side: everything about them is known.
@@ -1570,23 +1873,26 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	panel.add_to_group(POPUP)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
+	var row := HBoxContainer.new()
 	var head := Label.new()
 	head.theme_type_variation = &"Title"
 	head.text = s.name
-	col.add_child(head)
-	var hint := Label.new()
-	col.add_child(hint)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(head)
+	var count := Label.new()  # chosen of the most it takes (none: each squad decides, as Help says)
+	count.theme_type_variation = &"Chip"
+	row.add_child(count)
+	col.add_child(row)
 	var boxes: Array[Button] = []
 	var tick := func() -> void:
 		var n := boxes.filter(func(x: Button) -> bool: return x.button_pressed).size()
-		hint.text = "Choose up to %d (%d chosen); none: each squad decides" % [most, n]
+		count.text = "%d/%d" % [n, most]
 		for x in boxes:
 			x.disabled = n >= most and not x.button_pressed
 	for o in options:
 		var b := Button.new()
 		b.text = o.name
 		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
 		b.toggled.connect(func(_on: bool) -> void: tick.call())
 		boxes.append(b)
 		col.add_child(b)
@@ -1599,7 +1905,6 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	tick.call()
 	var go := Button.new()
 	go.text = "Order"
-	go.focus_mode = Control.FOCUS_NONE
 	go.pressed.connect(func() -> void:
 		var ids: Array[String] = []
 		for i in boxes.size():
@@ -1613,7 +1918,6 @@ func _pick_strategies(u: Unit, s: Skill) -> PanelContainer:
 	col.add_child(go)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(panel.queue_free)
 	col.add_child(cancel)
 	panel.add_child(col)
@@ -1638,7 +1942,6 @@ func _choose(title: String, picks: Array) -> PanelContainer:
 	for pick in picks:
 		var b := Button.new()
 		b.text = pick[0]
-		b.focus_mode = Control.FOCUS_NONE
 		var act: Callable = pick[1]
 		b.pressed.connect(func() -> void:
 			panel.queue_free()
@@ -1646,7 +1949,6 @@ func _choose(title: String, picks: Array) -> PanelContainer:
 		col.add_child(b)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
-	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(panel.queue_free)
 	col.add_child(cancel)
 	panel.add_child(col)
@@ -1688,6 +1990,18 @@ func eyes() -> Unit:
 # the leader sees it. Others' sight reaches it only through skills that share what they make out
 # (Coordinate: Battle.read()). The observer itself, and with no one left to look, nothing.
 func view(u: Unit) -> Read:
+	if _views != null and _views.has(u):
+		return _views[u]
+	var r := _view(u)
+	if _views != null:
+		_views[u] = r
+	return r
+
+
+var _views: Variant = null  # unit -> its view(), while a _refresh() runs: each unit is read once a refresh, not once per readout (w67: 114 -> 45 ms a refresh with 46 units)
+
+
+func _view(u: Unit) -> Read:
 	var o := eyes()
 	if o == u:
 		o = observer()
@@ -1740,7 +2054,7 @@ func foe(u: Unit) -> bool:
 # Units the armed skill could be used on, as far as the player can tell.
 func targets() -> Array[Unit]:
 	var out: Array[Unit] = []
-	if selected and armed and not armed.on_tile():
+	if selected and armed and not armed.on_tile() and not (busy and pace > 0.0):  # (none while others act: nothing to aim, w68: 6 ms a refresh)
 		for t: Unit in battle.units.values():
 			if unit_seen(t.cell) == t and why_not(selected, armed, t) == "":
 				out.append(t)
@@ -1806,6 +2120,9 @@ func intent(c: Vector2i, force := false, inspect := false, alt := false) -> Dict
 	var t := unit_seen(c)
 	var s := armed
 	var mine := _orders(me)
+	if mine and prep_aim and prep_left(me) > 0:  # the Prep button: the click spends a use on what is there
+		it.kind = &"prep"
+		return it
 	if mine and aiming() and _slot_usable(me, slot):  # an area or trap skill: the tile
 		it.skill = s
 		it.target = c
@@ -1993,9 +2310,32 @@ func _hurt(it: Dictionary) -> Dictionary:
 		return {}
 	var odds_p := Battle.hit_chance(u, s, t, battle, view(t).believed(), u) if s.attacks() or _contests(s) else 1.0
 	var span := Prediction.read(u, d.get("lo", 0) + more.get("lo", 0), d.get("hi", 0) + more.get("hi", 0), odds_p, battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)), &"power")  # (what an Arrogant unit expects of its own blow)
+	if more.has("taken"):
+		span.taken = more.taken  # {lo, hi, siphon} off its Energy and reserves (F239): taken_split() says which pool, Overlay.taken_bands() and the unit card draw it
 	span.merge({unit = t, notes = more.get("notes", [] as Array[String]), left = battle.prediction.left(u, Prediction.kind_of(s)), by = [u, Prediction.kind_of(s)]})
 	return span
 
+
+
+# What the hovered siphon (hurt.taken) would take off each of t's pools, by where Unit.siphon() takes it: Overcharge first (no bar), then
+# Unit.siphon_order() (a drain, `energy` alone, takes Energy only): {&"energy" or a Reserve: Vector2(sure, most)} - the sure part and the
+# most it might take, as Overlay's bands on the map bar and the unit card's row both read it. {} when the hover is no siphon on t.
+func taken_split(t: Unit) -> Dictionary:
+	var out := {}
+	if hurt.is_empty() or hurt.unit != t or not hurt.has("taken"):
+		return out
+	var left := Vector2(hurt.taken.lo, hurt.taken.hi)
+	if hurt.taken.get("siphon", true):
+		left = (left - Vector2.ONE * float(t.overcharge)).max(Vector2.ZERO)
+	for fund: Variant in (t.siphon_order() if hurt.taken.get("siphon", true) else [&"energy"]):
+		if left.y <= 0.0:
+			break
+		var held := float(maxi(t.energy, 0) if fund is StringName else maxi(t.store(fund), 0))
+		var off := Vector2(minf(held, left.x), minf(held, left.y))
+		if off.y > 0.0:
+			out[fund] = off
+		left -= off
+	return out
 
 
 # Which side of its target the hovered attack would come from, when that isn't the front: {unit, side}.
@@ -2069,7 +2409,7 @@ func _show_ring() -> void:
 	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from
 	if confirm_ring.visible:
 		confirm_ring.progress = best.t / best.need
-		confirm_ring.position = _mouse + Vector2(9, -16)
+		confirm_ring.position = _pointer() + Vector2(9, -16)
 
 
 # How likely the hovered attack is to land, as the target's brackets show it: &"likely" (solid),
@@ -2110,7 +2450,7 @@ func _seen(it: Dictionary, t: Unit) -> int:
 
 
 # A refused order: the unit shakes and one word floats off it ("Too far", "Spent"); the full reason
-# stays on the hint line.
+# shows as the note (_say()).
 func _refuse(u: Unit, why: String) -> void:
 	_nag(why)
 	if not why or not u:
@@ -2154,7 +2494,10 @@ func _run(it: Dictionary) -> void:
 		battle.prediction.guess(u, Prediction.MOVE, _walk_key(u, it.get("dest", u.cell)), roundi(u.stat(&"foresight")), true)  # it acted on a hazard estimate: one of its turn's guesses spent
 	match it.kind:
 		&"study":
-			_study(it.cell)
+			_study(it.cell, command.leader)
+		&"prep":
+			_study(it.cell, u)
+			prep_aim = prep_aim and prep_left(u) > 0
 		&"disarm":
 			disarm()
 		&"pick":
@@ -2306,8 +2649,12 @@ func _on_strained(caster: Unit, skill: Skill, units: Array[Unit]) -> void:
 # u's bonds the leader makes out (Bonds.seen()), as the card and the sheet word them.
 func _ties(u: Unit) -> Array:
 	var out := []
+	var by: Dictionary = {}  # rung -> names: one line per rung ("Gets on with Fighter, Paladin and Rogue."), not one per pair
 	for p: Array in battle.bonds.seen(command.leader, u):
-		out.append(Bonds.line(p[1], _name(p[0])))
+		by[p[1]] = by.get(p[1], []) + [_name(p[0])]
+	for rung: int in by:
+		var names: Array = by[rung]
+		out.append(Bonds.line(rung, names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]))
 	return out
 
 
@@ -2433,7 +2780,7 @@ func _primary(u: Unit) -> Skill:
 # the leader's orders), works (clover), and the skill isn't disabled and can be made out.
 func _slot_usable(u: Unit, i: int) -> bool:
 	var s := _skill_in(u, i)
-	return s != null and not s.passive and command.slot_open(u, i) and _works(u, i) and s not in u.disabled \
+	return s != null and not s.passive and _open(u, i) and _works(u, i) and s not in u.disabled \
 			and skill_sense(u, s, view(u) if u != command.leader else null) > 0
 
 
@@ -2464,6 +2811,9 @@ func _approach(u: Unit, s: Skill, c: Vector2i, sure := false) -> Dictionary:
 func _move(u: Unit, c: Vector2i) -> void:
 	if c == u.cell:
 		return
+	if u != command.leader and not command.fine(u):
+		_refuse(u, "%s can't tell %s where to go (%s): only the basic commands past its bar" % [_name(command.leader), _name(u), command.basis(0, u)])
+		return
 	if battle.travel(u, c).is_empty():
 		if battle.held_by(u):
 			_refuse(u, "Held fast: breaking free takes %s movement and a %s contest" % [Skill.num(battle.escape_cost(u)), String(battle.held_by(u).skill.stat()).left(3)])
@@ -2475,6 +2825,13 @@ func _move(u: Unit, c: Vector2i) -> void:
 	_replan()
 	_mark()
 	_hand_over(u)
+
+
+const BUSY_REFRESH_MS := 100  # while units act on their own (busy), the HUD refreshes at most this often (w67: 250, a squad acting a frame each refreshed every frame; w68: a refresh of the touched units still costs ~9 ms, every frame was 15% of frames over 16.7 ms)
+var _refreshed_at := 0  # msec of the last _refresh()
+const FRAME_WORK_MS := 8.0  # AI turns run back to back in one frame until they take this long, then the rest wait for the next (_act_alone)
+var _frame_from := 0  # usec the first AI turn of the current frame began
+var _frame_no := -1  # ...and that frame (Engine.get_process_frames())
 
 
 # Units acting on their own (AI), one at a time so it can be followed; then f's turn ends.
@@ -2494,6 +2851,13 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 		await _wait(wait, battle.look_ahead)  # its opening looks, one a frame while the turn change shows
 		if not is_inside_tree():
 			return
+	var opened := Battle.allies_together() and not battle.together and units.size() > 1
+	if opened:
+		battle.together_begin(units)  # a side that isn't the player's resolves together too: its units aim from one board (Command.idle() opens the player's)
+	var grouped := battle.together and units.size() > 1  # a side's resolve is one beat: its blows one log line, the view framed once
+	var framed := false
+	if grouped:
+		_side_beat()
 	for u in units:
 		if battle.phase != Battle.Phase.TURNS or battle.turn != f:
 			break
@@ -2507,10 +2871,26 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			select(u if unit_seen(u.cell) == u else null)
 		var signs := _signs
 		last = u
-		var log := AI.act(battle, u)
+		if grouped and not framed and view(u).located():
+			framed = true
+			beat_framed.emit(u)  # the first to act: the view goes there once
+			beat_hold = not _beat.is_empty()
+		if Engine.get_process_frames() != _frame_no:
+			_frame_no = Engine.get_process_frames()
+			_frame_from = Time.get_ticks_usec()
+		var log: Array[String] = await AI.act_paced(battle, u, &"", _frame_from) if pace > 0.0 else AI.act(battle, u)  # paced: over frames, a slice each (w68)
+		if not is_inside_tree():
+			return
+		if Engine.get_process_frames() != _frame_no:  # it ran over frames: this one's AI work began as its last slice did
+			_frame_no = Engine.get_process_frames()
+			_frame_from = Pace.slice_from
 		showed = not log.is_empty() or _signs > signs
 		any = any or showed
 		_mark()
+		if pace > 0.0 and Time.get_ticks_usec() - _frame_from > FRAME_WORK_MS * 1000.0:  # this frame's turns already fill it: the next one waits a frame (w67: a squad in one frame hitched 270 ms)
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 		if pace > 0.0 and _signs > signs:  # an interesting turn: what it showed gets a moment
 			await _wait(t.sign_hold * mini(_signs - signs, t.sign_holds))
 			if not is_inside_tree():
@@ -2526,12 +2906,17 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 			if not is_inside_tree():
 				return
 			if battle.phase == Battle.Phase.TURNS and battle.turn == f and u.is_alive():
+				if grouped and _beat.is_empty():
+					_side_beat(true)  # the interrupt's own beat ended: the side's goes on
 				AI.act(battle, u)
 				_mark()
+	_beat_flush()
 	if pace > 0.0 and battle.phase == Battle.Phase.TURNS:
 		_closing = true  # the turn ends under the last walks and blows (no stare): the next turn's change waits them out (_on_turn())
 		if battle.turn == f:
-			battle.end_turn()
+			await battle.end_turn_paced()  # over frames, under the last walks and blows (w68: 50-140 ms in one with 40+ units)
+			if not is_inside_tree():
+				return
 			ended = true
 		if any:
 			await _wait(t.end_wait)
@@ -2544,6 +2929,15 @@ func _act_alone(f: Faction, units: Array[Unit], wait := 0.0) -> void:
 	_mark()
 	if not ended and battle.phase == Battle.Phase.TURNS and battle.turn == f:
 		battle.end_turn()
+	if opened:
+		battle.together_end()  # (end_turn() closed it already unless the turn moved on some other way)
+
+
+# A side's resolve opens one beat (_beat, `side`): every line its units' turns log reads as one "↳" line (_beat_flush()). framed: the view is already on it.
+func _side_beat(framed := false) -> void:
+	_beat_flush()
+	_beat = {by = null, skill = null, lines = [], framed = true, side = true}
+	beat_hold = framed
 
 
 # Waits while an interrupt is open (Battle.interrupter): the player's is theirs to act in (not busy).
@@ -2558,7 +2952,7 @@ func _interrupted() -> void:
 
 # Pace: how fast paced shows run - HURRY times while the hurry key is held, and HudTuning.fast_enemy_speed times on another side's turn with Fast enemy turns on, else 1.
 func speed() -> float:
-	var s := HURRY if Input.is_action_pressed(&"hurry") else 1.0
+	var s := HURRY if Input.is_action_pressed(&"hurry") or Pad.layer_held(&"hurry") else 1.0
 	if fast_enemy and battle.phase == Battle.Phase.TURNS and battle.turn != command.faction():
 		s *= HudTuning.current().fast_enemy_speed  # another side's turn: the hurry key held for you (Settings)
 	return s
@@ -2600,6 +2994,16 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 	_log("[color=#6b7180]Round %d · %s[/color]" % [round_no, now.name])
 	var band := _band_secs(now)
 	_transition(now, mine, band)
+	if mine and pace > 0.0:  # its units' opening looks, one a frame under the turn change, before the player can act (busy)
+		busy = true
+		while battle.look_ahead():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		battle.looks_done()
+		busy = false
+		if battle.phase != Battle.Phase.TURNS or now != battle.turn:
+			return
 	if mine:
 		command.new_turn()
 		select(command.leader)
@@ -2622,10 +3026,32 @@ func _show_spoils(won: Array[Item]) -> void:
 		old.queue_free()
 	if won.is_empty():
 		return
-	var row := UnitCard.item_row(won)
+	var row := UnitCard.item_row(won, UnitCard.CARD_ICON, true)
 	row.name = "Spoils"
 	col.add_child(row)
 	col.move_child(row, %OverText.get_index() + 1)
+
+
+# What its side's units earned this battle: "Shrike +14 XP (level 2) · Fighter +6 XP" (the three most, then a count). "" if none.
+func _gains() -> String:
+	var names: Array = _xp_won.keys()
+	names.sort_custom(func(a: String, c: String) -> bool: return _xp_won[a][0] > _xp_won[c][0])
+	var parts: Array[String] = []
+	for n: String in names.slice(0, 3):
+		parts.append("%s +%d XP%s" % [n, _xp_won[n][0], " (level %d)" % _xp_won[n][1] if _xp_won[n][2] else ""])
+	if names.size() > 3:
+		parts.append("+%d more" % (names.size() - 3))
+	return " · ".join(parts)
+
+
+# The end screen's one action is the main menu: the Primary button, focused (a pad has no pointer) once a moment has passed, so a key still being
+# mashed for End turn does not leave the screen before it is read.
+func _offer_menu() -> void:
+	%MenuButton.theme_type_variation = &"Primary"
+	if pace > 0.0:
+		await get_tree().create_timer(0.6).timeout
+	if is_inside_tree() and over.visible:
+		%MenuButton.grab_focus()
 
 
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
@@ -2635,21 +3061,50 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	var winner := battle.victor()
 	var ours := battle.won(command.faction())
 	%OverTitle.text = "Victory" if ours else "Defeat"
+	%OverTitle.add_theme_color_override(&"font_color", GOLD if ours else FOE)  # the result at a glance
 	%OverText.text = ("%s holds the field." % (command.faction().name if ours else winner.name)) if winner else "No one is left standing."
+	var gains := _gains()
+	if gains != "":
+		%OverText.text += "\n" + gains
 	var won: Array[Item] = battle.winnings(command.faction()) if ours else ([] as Array[Item])
 	if not won.is_empty():
 		Game.stash.append_array(won)
-		%OverText.text += "\nSpoils: %s" % ", ".join(won.map(func(it: Item): return it.name))
-	_show_spoils(won)
+	_show_spoils(won)  # (the icons name them: one signal, not a text list besides)
 	Save.save()  # the spoils, and the level and XP the battle gave the starter
 	_log("[color=#e8c547]%s[/color]" % %OverText.text)
+	if not won.is_empty():
+		_log("[color=#e8c547]Spoils: %s[/color]" % ", ".join(won.map(func(it: Item): return it.name)))
 	spellbook.hide()
 	select(null)
+	_clear_markers()
 	over.show()
+	_offer_menu()
 	_mark()
 	for u: Unit in battle.get_node("Units").get_children():
 		if u.is_alive():
 			u.appear(null)  # the battle's over: everyone shows as they are
+
+
+# The battle's over: nothing aimed, hovered or foreseen stays drawn behind the end screen (Overlay reads these).
+func _clear_markers() -> void:
+	aim = false
+	prep_aim = false
+	picked.clear()
+	hover = NOWHERE
+	focus_cell = NOWHERE
+	charge = NOWHERE
+	plan = {}
+	hovered = {}
+	hurt = {}
+	spend = {}
+	aspect = {}
+	reach.clear()
+	marked.clear()
+	caught.clear()
+	traps.clear()
+	suspect.clear()
+	dubious.clear()
+	suggestion = null
 
 
 # An attack roll, kept for the log line _on_used() writes next.
@@ -2673,6 +3128,12 @@ func _on_contested(caster: Unit, target: Unit, total: int, against: int) -> void
 
 
 func _on_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
+	Unit.begin_read()  # its line only reads (who of the player's side follows it: _understood()): each unit's effects found once (w68: 13 ms a use with 50 units)
+	_tell_used(caster, skill, at, dealt)
+	Unit.end_read()
+
+
+func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	if not _beat.is_empty() and not _beat.framed and at is Unit:
 		_beat.framed = true
 		beat_framed.emit(at)
@@ -2790,7 +3251,7 @@ func _on_evaluated(u: Unit, _s: Skill, d20: int, total: int) -> void:
 	_mark()
 
 
-# An attack roll or contest, the log's way: " (14 - 11)" against Defense (or the other side's roll),
+# An attack roll or contest, the log's way: " (14 vs 11)" against Defense (or the other side's roll),
 # " (14)" where the player can't make Defense out, " (nat 20)", " (critical)" (in a wider crit range), " (glance)".
 func _roll_text(roll: Dictionary, target: Unit) -> String:
 	return _roll_note(roll, target) + _friction_text(roll.get("friction", 0))
@@ -2813,9 +3274,9 @@ func _roll_note(roll: Dictionary, target: Unit) -> String:
 	return _rolls(roll.total, roll.defense + view(target).skew(target) if _defense_shows(target) else null)
 
 
-# The log's rolls: " (ours - theirs)", or " (ours)" where theirs is unknown to the player.
+# The log's rolls: " (ours vs theirs)", or " (ours)" where theirs is unknown to the player.
 func _rolls(total: int, against: Variant) -> String:
-	return " [color=#6b7180](%d%s)[/color]" % [total, " - %d" % against if against != null else ""]
+	return " [color=#6b7180](%d%s)[/color]" % [total, " vs %d" % against if against != null else ""]
 
 
 # The log's arrow from actor to target: " --> " when it lands, " -x> " when it misses or fails.
@@ -2859,10 +3320,15 @@ func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
 	_blows[u] = blow
 	if u not in _taken:
 		_taken[u] = []
-		(func() -> void:
-			_blows.erase(u)
-			_taken.erase(u)).call_deferred()
+		_forget_blow.call_deferred(u)
 	_taken[u].append(blow)
+
+
+# The frame ended: what _on_taking_hit() kept of u goes. A method, not a lambda: a deferred call on a HUD freed meanwhile (a test's teardown)
+# is dropped by the engine, where a lambda's captured self is gone ("Bad address index"). u is a Variant: it may be freed too (a key erase is safe).
+func _forget_blow(u: Variant) -> void:
+	_blows.erase(u)
+	_taken.erase(u)
 
 
 # The blows each unit is taking, until the frame ends: the log's line for a use (several blows) and a blast reads them.
@@ -2894,7 +3360,11 @@ static func amount_text(sign_: String, n: int, colour: String, rounded: int) -> 
 # The heal a unit is about to get (Unit.being_healed), for its number's face: kept (its hp is cut by what listens after this) until the frame ends.
 func _on_being_healed(u: Unit, got: Dictionary) -> void:
 	_healed[u] = got
-	(func() -> void: _healed.erase(u)).call_deferred()
+	_forget_heal.call_deferred(u)
+
+
+func _forget_heal(u: Variant) -> void:  # (a method for the same reason as _forget_blow())
+	_healed.erase(u)
 
 
 # How the n it was healed was rounded, if all of it came of its latest heal this frame (_on_being_healed()).
@@ -3098,6 +3568,14 @@ func _mark() -> void:
 
 
 func _refresh() -> void:
+	_views = {}
+	Unit.begin_read()  # a refresh only reads: each unit's effects are found once for all of it (Unit._effects()), not once a read (w68: 0.5 -> 0.04 ms a far read)
+	_refresh_all()
+	Unit.end_read()
+	_views = null
+
+
+func _refresh_all() -> void:
 	_find_reach()
 	_suggest()
 	_show_units()
@@ -3109,6 +3587,8 @@ func _refresh() -> void:
 	for c in _shown_cells():
 		var tv := tile_view(c)
 		grounds[c] = ground(c, tv)
+		if battle.phase == Battle.Phase.OVER:
+			continue  # known traps and suspicions mean nothing once it's over: they would sit behind the end screen
 		if tv.trap == true:
 			traps[c] = c in battle.snares and battle.snares[c].faction == command.faction()
 		if (tv.hint != "" or (eye and tv.net < 0 and eye.suspects(c) > 0)) and c not in dubious:  # concealed ground it suspects is more than it looks (a hidden mark too: Battle.suspicious())
@@ -3140,34 +3620,110 @@ func _refresh() -> void:
 # Draws other sides as the player's side makes them out, and notes where something is only suspected.
 # Then every unit glows by how ready it is for what the player is about (glow_of()).
 func _show_units() -> void:
-	dubious.clear()
 	if battle.phase == Battle.Phase.OVER:
+		dubious.clear()
 		return
 	var o := eyes()
 	var quiet := o != _viewer and _viewer != null and not marks.has(o)  # a first look through new eyes: noted, not popped
+	var all := _touch_all or not (busy and pace > 0.0) or o != _viewer or _touched.has(o)  # what the player is about (glows) only changes off others' turns
 	_viewer = o
 	Glossary.viewer = o  # hybrid checks in readouts read by this unit's int (Hybrid.label)
 	if o and not marks.has(o):
 		marks[o] = {}
-	for u: Unit in battle.get_node("Units").get_children():
-		if not u.is_alive():
+	var units: Array[Node] = battle.get_node("Units").get_children()
+	var whom := {}  # the units looked at again this refresh
+	var paced := busy and pace > 0.0
+	if all:
+		for u: Node in units:
+			_owed[u] = true
+		_touch_all = false
+	else:
+		_owed.merge(_touched)
+		for i in mini(SWEEP, units.size()):  # the rest a few at a time: what no signal told of (a ping, a far reveal) shows within a few refreshes
+			_sweep = (_sweep + 1) % units.size()
+			_owed[units[_sweep]] = true
+	_touched = {}
+	var from := Time.get_ticks_usec()
+	for u: Node in units:  # while others act, as many as SHOW_MS allows a refresh (the rest the next frame: _dirty); else all
+		if not _owed.has(u):
 			continue
-		if known(u):
-			u.appear(null, Perception.pale(battle, o, u) if o else 0, Perception.hp_unsure(battle, o, u) if o else false)  # an aware viewer sees its Illusion Damage as a pale segment
-			continue
-		var r := view(u)
-		u.appear(r)
-		if o:
-			_pop(u, r, marks[o], quiet)
-		u.position = battle.map.map_to_local(r.cell if r.located() else u.cell)  # a stale ping: where it was sensed
-		if r.located() and r.silhouette() and battle.pinged(command.faction()).has(u):
-			dubious[r.cell] = "sensed"  # Clairvoyance marks the tile
-		for c in r.area:
-			if battle.on_map(c):
-				dubious[c] = r.hint
-	for u: Unit in battle.get_node("Units").get_children():  # once every suspicion is noted: whether a walk is sure reads them
-		if u.is_alive() and u.visible:
+		if paced and Time.get_ticks_usec() - from > SHOW_MS * 1000.0:
+			_dirty = true
+			break
+		_owed.erase(u)
+		whom[u] = true
+		if u.is_alive():
+			_look_again(u, o, quiet)
+	if paced and _views != null:
+		for u: Node in units:  # the rest read as they were last looked at, for the rest of the refresh (sleepers, glows: w68, a read each was 11 ms)
+			if not whom.has(u) and _last_view.has(u) and not _views.has(u):
+				_views[u] = _last_view[u]
+	dubious.clear()
+	for u: Unit in units:  # every unit's suspicions as last looked at, in order
+		if u.is_alive() and _doubts.has(u):
+			dubious.merge(_doubts[u], true)
+		elif not u.is_alive():
+			_doubts.erase(u)
+			_last_view.erase(u)
+	for u: Unit in units:  # once every suspicion is noted: whether a walk is sure reads them
+		if u.is_alive() and u.visible and whom.has(u):
 			_apply_look(u, look_of(u))
+
+
+# What the player's side makes of u now, on the map: its look (appear()), a mark popping, where it shows, and the suspicions it raises (_doubts).
+func _look_again(u: Unit, o: Unit, quiet: bool) -> void:
+	if known(u):
+		u.appear(null, Perception.pale(battle, o, u) if o else 0, Perception.hp_unsure(battle, o, u) if o else false)  # an aware viewer sees its Illusion Damage as a pale segment
+		_doubts.erase(u)
+		return
+	var r := view(u)
+	_last_view[u] = r
+	u.appear(r)
+	if o:
+		_pop(u, r, marks[o], quiet)
+	u.position = battle.map.map_to_local(r.cell if r.located() else u.cell)  # a stale ping: where it was sensed
+	var doubts := {}
+	if r.located() and r.silhouette() and battle.pinged(command.faction()).has(u):
+		doubts[r.cell] = "sensed"  # Clairvoyance marks the tile
+	for c in r.area:
+		if battle.on_map(c):
+			doubts[c] = r.hint
+	_doubts[u] = doubts
+
+
+# While others act (busy), a refresh looks again only at the units something happened to (w68: every unit's read each refresh was
+# 40-70 ms with 50 units): a walk (the walker, and who stood by where it left and arrived), a use (the caster, and those within
+# TOUCH_NEAR of where it landed), and every unit as a turn changes or the eyes change.
+const SWEEP := 4  # units beyond the touched that a busy refresh looks at again, in turn
+const SHOW_MS := 2.0  # a busy refresh's time for looking at units again; those left over are looked at the next frame (_owed)
+var _owed := {}  # unit -> true: to be looked at again, as time allows
+var _last_view := {}  # unit -> its view() as last looked at (_look_again())
+const TOUCH_NEAR := 5  # tiles around a used skill's target whose units it may have changed (an area, a push)
+var _touched := {}  # unit -> true: looked at again on the next refresh
+var _touch_all := true  # ...every unit is
+var _sweep := 0
+var _doubts := {}  # unit -> {cell: hint}: what its last look put in `dubious`
+
+
+func _touch_near(c: Vector2i, r: int) -> void:
+	for u: Unit in battle.units.values():
+		if Command.tiles(u.cell, c) <= r:
+			_touched[u] = true
+
+
+func _on_touch_walk(u: Unit, from: Vector2i, _path: Array[Vector2i]) -> void:
+	_touched[u] = true
+	_touch_near(from, 1)
+	_touch_near(u.cell, 1)
+
+
+func _on_touch_use(caster: Unit, _s: Skill, at: Variant, _dealt: int) -> void:
+	_touched[caster] = true
+	if at is Unit and is_instance_valid(at):
+		_touched[at] = true
+		_touch_near(at.cell, TOUCH_NEAR)
+	elif at is Vector2i:
+		_touch_near(at, TOUCH_NEAR)
 
 
 # Once per change in what one viewer makes of a trick in plain view (Read.mark()), a mark pops over
@@ -3339,8 +3895,8 @@ func _tile_notes(c: Vector2i, r: Read) -> Array:
 	var there := unit_seen(c)
 	if u and there and there != u:
 		var extra := battle.pass_cost(u, there)
-		out.append(["%s moving through %s: %s%s MV" % [_name(u), _name(there), "+" if extra >= 0.0 else "", Skill.num(extra)],
-				FRIEND if extra < 0.0 else MUTED])
+		out.append(["Walking through %s costs %s %s movement" % [_name(there), Skill.num(absf(extra)), "less" if extra < 0.0 else "more"],
+				FRIEND if extra < 0.0 else MUTED])  # (extra: on top of the tile's own cost; below 0, a Relay's shove)
 	if u and r.cost != null:
 		var t := battle.terrain(c)
 		var own := maxf(t.enter + u.stat(&"move_cost", t.tags), 0.0)
@@ -3409,12 +3965,12 @@ static func slow_middle(u: float) -> float:
 	return u + SCROLL_EASE * sin(TAU * u) / TAU
 
 
-# The map as the HUD's corners see it: [top left, bottom right] of what's on screen of it, between the side
-# panels (a small map doesn't reach them), 3 px in.
+# The map as the HUD's corners see it: [top left, bottom right] of what's on screen of it, right of the left
+# panel (a small map doesn't reach them), 3 px in.
 func _corners() -> Array[Vector2]:
 	var view := pane.get_viewport_rect().size
 	var lo := Vector2(left_rect().end.x + 3, 3)
-	var hi := Vector2(($Root/Right as Control).get_global_rect().position.x - 3, view.y - 3)
+	var hi := view - Vector2(3, 3)
 	var map := battle.map
 	var used := map.get_used_rect()
 	var half := Vector2(map.tile_set.tile_size) / 2.0
@@ -3571,44 +4127,74 @@ func _rebuild_bar() -> void:
 	for i in n:
 		var s := SkillSlot.new()
 		s.index = i
-		s.pressed.connect(use_slot.bind(i))
+		s.pressed.connect(_click_slot.bind(i))
 		s.dropped.connect(_on_dropped)
 		s.cleared.connect(_on_cleared)
-		s.set_card(bar_bottom)
+		s.set_square(bar_bottom)
 		bar.add_child(s)
 
 
-# Moves the skills bar (its heading, the bar and the band after it) between the left panel and a horizontal bar along the bottom of
-# the screen, where each skill is a card (Settings; the user, 2026-12-08). Both are the same nodes, so nothing else changes.
+# Moves the skills bar (the bar and the band after it) between the left panel and a bar along the bottom of the screen, where each
+# skill is a square in up to three rows (Settings; the user, 2026-12-08 and 2026-12-21). Both are the same nodes, so nothing else changes.
 func place_bar(bottom: bool) -> void:
 	bar_bottom = bottom
 	var t := HudTuning.current()
 	var col: Control = $Root/Left/Column
 	var box: Container = %Box
 	var target: Control = box if bottom else col
-	for n: Control in [%BarTitle, bar, trait_bar]:
+	for n: Control in [bar, trait_bar]:
 		if n.get_parent() != target:
 			n.reparent(target, false)
 	if not bottom:
-		col.move_child(%BarTitle, 2)
-		col.move_child(bar, 3)
-		col.move_child(trait_bar, 4)
+		col.move_child(bar, 2)
+		col.move_child(trait_bar, 3)
 	else:
 		box.move_child(bar, 0)
 		box.move_child(trait_bar, 1)
 	for sc: SlotColumns in [bar, trait_bar]:
 		sc.horizontal = bottom
-		sc.card_min = t.card_min_width
-		sc.card_max = t.card_width
-		sc.card_h = t.card_height
+		sc.side = _square_side()
+		sc.side_min = t.square_min
+		sc.most_rows = t.square_rows
 		for c: SkillSlot in sc.get_children():
-			c.set_card(bottom)
+			c.set_square(bottom)
 		sc.update_minimum_size()
 		sc.queue_sort()
+	bottom_bar.anchor_right = 0.0  # (placed by hand: _place_windows())
 	bottom_bar.visible = bottom and bar.visible
 	_dirty = true
 
 
+# Where the skills bar stands now (InputScheme.layout()): the setting, and for Default the input scheme and the window; moved if that changed.
+func _relayout() -> void:
+	var win := Vector2(get_tree().root.size)
+	if win.x < 480.0 or win.y < 270.0:
+		win = Vector2(480, 270)  # a window under the design size is drawn as designed (ScreenFit): a headless run's 100x100 among them
+	var want := InputScheme.layout(bar_layout, scheme(), win) == InputScheme.BOTTOM
+	if want != bar_bottom or bottom_bar.anchor_right != 0.0 or bar.side != _square_side():
+		place_bar(want)
+
+
+# A bottom square's side: larger on a touchscreen, a fingertip's target.
+func _square_side() -> float:
+	var t := HudTuning.current()
+	return t.square_touch if scheme() == InputScheme.MOBILE else t.square
+
+
+# The input scheme now (InputScheme, the autoload Controls): a desktop's where there is none (a headless test).
+func scheme() -> StringName:
+	var controls := get_node_or_null(^"/root/Controls")
+	return controls.scheme if controls else InputScheme.DESKTOP
+
+
+func _on_scheme(_now: StringName) -> void:
+	_relayout()
+	_mark()
+
+
+# How the slots' number keys are drawn now (InputScheme.key_look()).
+func key_look() -> InputScheme.Keys:
+	return InputScheme.key_look(scheme(), _by_key, _key_seen)
 
 
 # Hotbar slots shown for u: all of them, but its clover slot (the last) only while it's lucky - unlucky,
@@ -3630,12 +4216,16 @@ func _refresh_bar() -> void:
 	bar.visible = u != null or not selected  # other sides' skills aren't the player's to see
 	_refresh_traits(u if bar.visible else null)
 	trait_bar.visible = bar.visible
-	%BarTitle.visible = bar.visible and not bar_bottom
 	var orders := u != null and _orders(u)
 	var edit := u != null and _editable(u)
 	var r := view(u) if u and u != command.leader else null
+	if not spellbook.visible:
+		_put = -1
+	var keys := key_look()
 	for slot: SkillSlot in bar.get_children():
 		var i := slot.index
+		slot.key_look = keys
+		slot.marked = _put == i
 		var s: Skill = u.hotbar[i] if u and i < u.hotbar.size() else null
 		var locked := u != null and hand(u) and u != command.leader and not command.slot_open(u, i)
 		var works := u == null or u.slot_works(i)
@@ -3662,6 +4252,29 @@ func _refresh_bar() -> void:
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
 
+# How many in-battle prep uses (the ones a skill grants, Prep.granted(): a Surveyor's Surveys) u has left, while it could still rest
+# (Unit.rest_eligible()): what the Prep button spends (F180). Gossip's are its skill's own cast (Battle.prep_use()), not these.
+func prep_left(u: Unit) -> int:
+	if u == null or battle.phase != Battle.Phase.TURNS or not u.rest_eligible():
+		return 0
+	var n := 0
+	for id: StringName in Prep.USES:
+		if Prep.granted(id) and not Prep.USES[id].get("tell", false):
+			n += battle.uses_left(u, id)
+	return n
+
+
+func _arm_prep(on: bool) -> void:
+	if on and prep_left(selected) > 0:
+		aim = false
+		picked.clear()
+		prep_aim = true
+	else:
+		prep_aim = false
+	_replan()
+	_mark()
+
+
 # The charges s has left to spend while its unit rests (the badge on its card): its preparation use's count left (Prep.use_of(): Tea Talk's
 # Gossips, a Surveyor's Surveys) while the unit could still rest, 0 otherwise (none shown).
 func _charges(u: Unit, s: Skill) -> int:
@@ -3683,20 +4296,22 @@ func _refresh_traits(u: Unit) -> void:
 		for k in list.size():
 			var t := SkillSlot.new()
 			t.trait_slot = true
-			t.set_card(bar_bottom)
+			t.set_square(bar_bottom)
 			t.pressed.connect(_use_band.bind(k))
 			trait_bar.add_child(t)
 	var r := view(u) if u and u != command.leader else null
 	var orders := u != null and _orders(u)
+	var keys := key_look()
 	for k in list.size():
 		var t: SkillSlot = trait_bar.get_child(k)
+		t.key_look = keys
 		var s := list[k]
 		var i := u.hotbar.size() + k
 		var sense := skill_sense(u, s, r)
 		var off: int = u.disabled.get(s, 0)
 		var on := u.is_on(s) if s.toggle else true
 		var usable := not u.traits_suppressed() if SkillSlot.muted(s) else \
-				(orders and sense > 0 and command.slot_open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
+				(orders and sense > 0 and _open(u, i) and off == 0 and not u.traits_suppressed() and (s.passive or u.can_afford(s)) and not (u.rest_tapped(s) or u.rest_blocks(s)))
 		t.set_state(bar.get_child_count() + k if not SkillSlot.muted(s) else -1, s, u.rank(s), s == armed and i == slot, on, usable, false, false, sense, u.mods(s).label(), u)
 		t.set_badge(_charges(u, s))
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
@@ -3709,13 +4324,19 @@ func _refresh_traits(u: Unit) -> void:
 # A click on the band's entry k (band()): used as its number key is.
 func _use_band(k: int) -> void:
 	if selected:
-		use_slot(selected.hotbar.size() + k)
+		_click_slot(selected.hotbar.size() + k)
+
+
+# A click or tap on slot i: used as its key would be, but the numbers mute (InputScheme.key_look(): hotkeys aren't expected now).
+func _click_slot(i: int) -> void:
+	_by_key = false
+	use_slot(i)
 
 
 # How much of u's skill s the player's side makes out (r: its read of u): 2 all of it (the leader's
 # own, or net 3), 1 its name (an ally's kit), 0 nothing - an unperceptive side can't use it.
 func skill_sense(u: Unit, s: Skill, r: Read) -> int:
-	if u == null or s == null or u == command.leader or s in r.skills:
+	if u == null or s == null or u == command.leader or s in Command.BASIC or s in r.skills:
 		return 2
 	return 1 if s in r.kit else 0
 
@@ -3743,6 +4364,21 @@ func _on_dropped(i: int, s: Skill, _from: int) -> void:
 		_mark()
 
 
+# A pad's accept on a spellbook entry already shown: onto the bar where it goes by itself, or off it if it is there (the drag and the right click, by hand).
+func _on_equip_asked(s: Skill) -> void:
+	var u := selected
+	if not u or u != spellbook.unit or not _editable(u):
+		return
+	var at := u.hotbar.find(s)
+	if at >= 0:
+		_on_cleared(at)
+	elif u.equip_skill(s):
+		_keep_bar(u)
+		_mark()
+	else:
+		_say("%s has no slot to take %s" % [_name(u), s.name])
+
+
 func _on_cleared(i: int) -> void:
 	if selected and _editable(selected):
 		if i == slot:
@@ -3756,85 +4392,81 @@ func _refresh_buttons() -> void:
 	var u := selected
 	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
 	hold_button.disabled = not can_hold
-	hold_button.tooltip_text = HOLD_TIP if can_hold else _why_no_hold(u)  # a greyed button says why
+	var why := _why_idle(u)  # a greyed Hold or Invite says why on hover
+	hold_button.tooltip_text = _hold_tip() if can_hold else (why if why != "" else _why_no_hold(u))
+	var prep := prep_left(u) if u and _orders(u) else 0
+	prep_button.visible = prep > 0
+	prep_button.text = "Prep %d" % prep
+	prep_button.set_pressed_no_signal(prep_aim and prep > 0)
+	prep_button.tooltip_text = "Spend one of this unit's preparation uses (Survey, Evaluate, Inquire) on a unit or tile: click it. Right click or %s steps back" % Pad.key(&"cancel")
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
-	party_button.tooltip_text = "Let %s go from your party (P)" % _name(u) if member else \
-			"Invite the selected ally to your party (P)\n%s" % (_why_no_join(u) if u else "Select an ally first")
-	hint.text = _note if _note else _hint()
-	hint.visible = hint.text != ""
-	hint.add_theme_color_override(&"font_color", GOLD if _note else MUTED)
+	party_button.tooltip_text = "Let %s go from your party (%s)" % [_name(u), Pad.key(&"party")] if member else \
+			"Invite the selected ally to your party (%s)\n%s" % [Pad.key(&"party"), why if why != "" else (_why_no_join(u) if u else "Select an ally first")]
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
+	var over := battle.phase == Battle.Phase.OVER
+	end_button.visible = not over  # nothing left to end or hand over once the battle is: the Victory panel and the log say the rest
+	auto_button.visible = not over
 	end_button.disabled = not (my_turn() or prepping)
-	end_button.tooltip_text = END_TIP if not end_button.disabled else ""  # greyed: the hint line and the turn label already say whose turn it is
+	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the lit side in the turn order says whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
-	auto_party_button.disabled = battle.phase == Battle.Phase.OVER
-	auto_party_button.set_pressed_no_signal(command.auto_party)
-	auto_party_button.text = "Auto battle: %s  (hold .)" % ("on" if command.auto_party else "off")
-	end_button.text = "Begin  (Space)" if prepping else ("Ending turn...  (Space)" if _ending != 0 else "End turn  (Space)")
+	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
+	auto_button.tooltip_text = "Auto: %s\nLeave the selected unit to its own behaviour, as any unit you don't command. The leader's is the whole party's (hold %s anywhere)" % ["your whole party plays itself" if command.auto_party else "off", held]
+	book_button.tooltip_text = Pad.hint("Spellbook", &"spellbook")
+	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
+	end_button.text = "Begin" if prepping else ("Ending..." if _ending != 0 else ("Pass" if _my_interrupt() else "End turn"))  # its key on the tooltip: beside the dock's icons there's no room
+	if prepping:
+		end_button.tooltip_text = Pad.hint("Begin", &"end_turn")
+	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]
+	%SkillsClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"skills"), Pad.key(&"cancel")]
+	%HelpClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"help"), Pad.key(&"cancel")]
+	%LogIcon.tooltip_text = "Log (%s)" % Pad.key(&"log")
+	%LogClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"log"), Pad.key(&"cancel")]
 
 
-# What's going on that the screen doesn't already show; how to play is in the Guide (Help).
-func _hint() -> String:
-	if battle.phase == Battle.Phase.OVER:
-		return "The battle is over."
-	if battle.phase == Battle.Phase.PREP:
-		return ""  # the phase box says it (_refresh_phase_box())
-	if not command.leader.is_alive():
-		return "Your leader has fallen; your allies fight on."
-	if %Initiative.visible:
-		return "Initiative: any key skips"
-	if _ending != 0:
-		return "Ending: any key cancels"
-	if busy:
-		return "%s acting..." % ("Your allies are" if battle.turn == command.faction() else battle.turn.name + " is")
-	if battle.turn != command.faction():
-		return "Waiting for %s." % battle.turn.name
-	var u := selected
-	if picking() and _orders(u):
-		var n := picks_of(u, armed)
-		return "%s: %s (click %s, its key again casts)" % [armed.name,
-				"%d of %d picked" % [picked.size(), n] if not picked.is_empty() else "its default %d" % n, "allies, then foes" if _ally_picks(u) > 0 else "foes"]
-	if not u or not hand(u) or _orders(u):
-		return ""
-	if u.asleep():
-		return "Asleep."
-	if u.stopped():
-		return _why_tapped(u) + "."
-	return ""  # not commandable (too far): the grayed hotbar and the lit commandable units say so
+# A side in the turn order (_refresh_side()): its colour and initiative total, lit while it is its turn.
+func _side_chip(f: Faction, now: bool) -> Control:
+	var chip := HBoxContainer.new()
+	chip.name = f.name
+	chip.add_theme_constant_override(&"separation", 1)
+	chip.tooltip_text = "%s%s · initiative %d" % [f.name, " (you)" if f == command.faction() else "", battle.total(f) if f in battle.rolls else 0]
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	var swatch := ColorRect.new()
+	swatch.custom_minimum_size = Vector2(5, 5)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swatch.color = shade(f.primary)
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(swatch)
+	var n := Label.new()
+	n.theme_type_variation = &"Small"
+	n.text = str(battle.total(f)) if f in battle.rolls else "-"
+	n.add_theme_color_override(&"font_color", (GOLD if f == command.faction() else Color.WHITE) if now else MUTED)
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(n)
+	chip.modulate.a = 1.0 if now else 0.55
+	return chip
 
 
 func _refresh_side() -> void:
 	round_label.text = "Round %d" % maxi(round_no, 1)
+	round_label.get_parent().visible = battle.phase != Battle.Phase.PREP  # no rounds, nor a turn order, before the roll
 	_show_objective()
-	var mine := battle.turn == command.faction() and command.leader.is_alive()
-	if battle.phase == Battle.Phase.OVER:
-		turn_label.text = "Battle over"
-		turn_label.add_theme_color_override(&"font_color", MUTED)
-	elif battle.turn:
-		turn_label.text = "Your turn" if mine else "%s's turn" % battle.turn.name
-		turn_label.add_theme_color_override(&"font_color", GOLD if mine else shade(battle.turn.primary))
 	_clear(order_list)
-	for f in battle.order:
-		var l := Label.new()
-		l.theme_type_variation = &"Muted"
-		l.text = "%s %s  %d" % ["•" if f == battle.turn else " ", f.name, battle.total(f) if f in battle.rolls else 0]
-		l.add_theme_color_override(&"font_color", shade(f.primary) if f == battle.turn else MUTED)
-		l.tooltip_text = "Initiative: the side's d20s plus its best bonus"
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		order_list.add_child(l)
+	for f in battle.order:  # the sides in turn order: a swatch of each one's colour and its initiative; whose turn it is lit, the rest dim
+		order_list.add_child(_side_chip(f, f == battle.turn and battle.phase == Battle.Phase.TURNS))
 	party_title.text = "PARTY  %d/%d  (?)" % [command.party.size(), command.party_size()]
+	var owner := get_viewport().gui_get_focus_owner()
+	var kept := owner.get_index() if owner and owner.get_parent() == roster else -1  # (a pad's focus on a row survives the rebuild)
 	_clear(roster)
 	for u in [command.leader] + command.party:
 		var b := Button.new()
 		b.icon = u.sprite.sprite_frames.get_frame_texture(&"default", 0)
 		b.expand_icon = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.y = 14
 		b.disabled = not u.is_alive()
 		var nm := MarqueeLabel.new()  # a long name scrolls instead of clipping
@@ -3861,6 +4493,8 @@ func _refresh_side() -> void:
 		hp.offset_top = -3
 		hp.offset_bottom = -2
 		roster.add_child(b)
+		if kept == b.get_index() and b.is_visible_in_tree() and not b.disabled:
+			b.grab_focus.call_deferred()
 	var help := _party_help()
 	party_title.tooltip_text = help
 	for i in command.party_size() - command.party.size():
@@ -3927,6 +4561,26 @@ func _unease_chips(u: Unit, chips: Array) -> void:
 		chips.append(["Uneasy %s" % Skill.num(snappedf(u.unease, 0.1)), FOE if u.unease >= AnxietyTuning.current().cap * 0.5 else GOLD])
 
 
+# A primed status (Unit.prime(): a Chant's next skill, a rank up) as a chip with its tags - "Primed ?? Warlock" - a glance for what the next skill
+# will be, in place of a two-letter status icon (effect_icons() leaves it out). Its own side's only: a rival's focus is not read off it.
+func _primed_chips(u: Unit, chips: Array) -> void:
+	for e: Effect in u.timed:
+		if e.stat == &"primed":
+			chips.append(["%s %s" % [e.name, " ".join(e.tags.map(func(t: StringName) -> String: return String(t).capitalize()))] if not e.tags.is_empty() else e.name, GOLD])
+
+
+# A keeper's Bond (Unit.bond_points(): its gear and skills tagged bond, F227) and its pet's loyalty rank against what their Bond lets it reach
+# (Partners.cap()), as chips on the card of a kept pair where its side knows them.
+func _bond_chips(u: Unit, chips: Array) -> void:
+	var m := u.mate()
+	if m == null:
+		return
+	if m.keeper == u:
+		chips.append(["Bond %s" % Skill.num(u.bond_points()), GOLD])
+	else:
+		chips.append(["Loyalty %d/%d" % [u.loyalty, Partners.cap(m, u)], GOLD if u.devoted else MUTED])
+
+
 func _info(u: Unit) -> Dictionary:
 	var info := {look = u.sprite.sprite_frames.get_frame_texture(&"default", 0)}
 	var chips := []
@@ -3951,6 +4605,8 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 		_burnt_chips(u, chips)
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
 		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
@@ -4005,8 +4661,10 @@ func _info(u: Unit) -> Dictionary:
 		chips.append(["Lv %d" % r.level, MUTED])  # after who it is
 	if command.ours(u):
 		_burnt_chips(u, chips)
-	if known(u):  # its own side's: how uneasy it is
+	if known(u):  # its own side's: how uneasy it is, what it is primed for
 		_unease_chips(u, chips)
+		_primed_chips(u, chips)
+		_bond_chips(u, chips)
 	for word in r.traits:
 		chips.append([word, MUTED])
 	if r.restless or (known(u) and u.restless()):  # noticed turning, or its own side knows
@@ -4048,6 +4706,8 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
 	info.hp_doubt = {pale = r.pale, unsure = r.unsure}
+	if not known(u):  # how much of it the viewer makes out, at a glance (Read.eyes()): an ally's own side needs no such signal
+		info.eyes = [r.eyes(), r.eyes_doubted()]
 	if r.judged:
 		info.judged = r.judged.card()
 	if not info.silhouette and not info.face and _defense_shows(u):  # its gear can be made out
@@ -4145,28 +4805,33 @@ func ap_front(u: Unit) -> StringName:
 
 
 func _card_rows(held: Unit) -> Dictionary:
-	if held and held != selected:
-		return _info(held)
-	if not selected:
+	var shown := held if held and held != selected else selected
+	if not shown:
 		return {}
-	var info := _info(selected)
-	if spend.is_empty():
+	var info := _info(shown)
+	var plan := spend if shown == selected else {}
+	var taken := taken_split(shown)  # a hovered siphon aimed at this card's unit: the same bands the map's bars show (Overlay.taken_bands())
+	if plan.is_empty() and taken.is_empty():
 		return info
 	var keys := {"HP": &"hp", "AP": &"ap", "MV": &"move", "EN": &"energy", "PW": &"energy"}
 	for r: Array in info.get("rows", []):
 		var key: Variant = keys.get(r[0])
 		if key == null:
-			for res in selected.held_reserves():
-				if selected.view(res).short() == r[0]:
+			for res in shown.held_reserves():
+				if shown.view(res).short() == r[0]:
 					key = res
-		if key == null or r[2] == null:
+		if key == null:
 			continue
-		if key in spend.get("unsure", []):
+		if key in taken and r.size() == 4:
+			r.append(taken[key])  # (text rows too: a foe's Energy it can't gauge gets the numbers)
+		elif r[2] == null:
+			continue
+		elif key in plan.get("unsure", []):
 			r.append("?")
-		elif spend.get(key, 0.0) > 0.0:
-			r.append(spend[key])
-			if spend.get(&"on_hit", {}).get(key, 0.0) > 0.0:
-				r.append(spend[&"on_hit"][key])  # "on hit: -N"
+		elif plan.get(key, 0.0) > 0.0:
+			r.append(plan[key])
+			if plan.get(&"on_hit", {}).get(key, 0.0) > 0.0:
+				r.append(plan[&"on_hit"][key])  # "on hit: -N"
 	return info
 
 
@@ -4198,11 +4863,11 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 	var out := []
 	var at := {}
 	for e: Effect in u.timed:
-		if only != null and e not in only:
+		if (only != null and e not in only) or e.stat == &"primed":  # a primed status is a chip on the card (_primed_chips)
 			continue
 		var a: Unit.Applied = u.timed[e]
 		var key: Variant = a.skill if a.skill else e.label()
-		var line := e.describe(a.rank) + _time_left(a)
+		var line := status_line(u, e, a)
 		if key in at:
 			out[at[key]][2] += "\n" + line
 			continue
@@ -4213,6 +4878,14 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 				(a.skill.name + "\n" if a.skill else "") + line + ("\nRolled %d" % a.roll if known_roll else ""),
 				corner])
 	return out
+
+
+# One status on u, as the viewer makes it out (Perception.details(): the one gate): its numbers and time left, else its
+# label and what it does in words ("Poison: taking damage over time"), the gist's phrase for it (Gist.effect()).
+func status_line(u: Unit, e: Effect, a: Unit.Applied) -> String:
+	if Perception.details(Glossary.viewer if is_instance_valid(Glossary.viewer) else null, u):
+		return e.describe(a.rank) + _time_left(a)
+	return "%s: %s" % [e.label(), Glossary.plain(Gist.effect(e, a.rank))]
 
 
 # A condition's two letters on its chip, with the ?? a name made up by an AI still wears ("Ja ??").
@@ -4262,6 +4935,43 @@ func _defense_line(u: Unit, shown: Variant = null) -> String:
 	return text
 
 
+# Where tile c is on the screen, as a rect in the HUD's space (the tip stands beside it).
+func _tile_rect(c: Vector2i) -> Rect2:
+	var t := battle.get_viewport().get_canvas_transform()
+	var size := Vector2(battle.map.tile_set.tile_size) * t.get_scale()
+	return Rect2(t * battle.map.to_global(battle.map.map_to_local(c)) - size / 2.0, size)
+
+
+# The part of the screen the map shows through: the viewport less the left bar. A tip stays inside it, so it never covers the bar.
+func _free_rect() -> Rect2:
+	var out: Rect2 = tip.get_viewport_rect()
+	var left := $Root/Left as Control
+	if left.visible:
+		var edge := left_rect().end.x + TIP_GAP
+		out = Rect2(edge, out.position.y, out.end.x - edge, out.size.y)
+	return out
+
+
+# Where the pointer's companions (the study cursor, the confirm ring) stand: at the pointer while it is over the hovered tile, else (a look-over,
+# a pad's cursor or focus hovered it; `_mouse` is wherever the pointer last was) at that tile's centre.
+func _pointer() -> Vector2:
+	return pointer_at(_tile_rect(hover) if hover != NOWHERE else Rect2(), _mouse)
+
+
+static func pointer_at(tile: Rect2, mouse: Vector2) -> Vector2:
+	return mouse if tile.size == Vector2.ZERO or tile.has_point(mouse) else tile.get_center()
+
+
+# Where a tip of `size` stands for the tile `at`: right of it, level with its middle; left of it if the right has no room; kept inside `free`
+# (a tile under a panel gets its tip at the panel's edge). Static: a test reads it for the rects it is given.
+static func tip_place(at: Rect2, size: Vector2, free: Rect2) -> Vector2:
+	var x := at.end.x + TIP_GAP
+	if x + size.x > free.end.x:
+		x = at.position.x - TIP_GAP - size.x
+	var y := at.get_center().y - size.y / 2.0
+	return Vector2(clampf(x, free.position.x, maxf(free.end.x - size.x, free.position.x)), clampf(y, free.position.y, maxf(free.end.y - size.y, free.position.y)))
+
+
 func _update_tip() -> void:
 	var text := "" if _panel_open() else _tip_text()
 	tip.visible = text != ""
@@ -4280,7 +4990,7 @@ func _tip_text() -> String:
 	var it := hovered if not hovered.is_empty() else intent(hover)
 	var u := unit_seen(hover)
 	if aiming() and selected:
-		return armed.name
+		return armed.name + ("\nCtrl: land on void" if not it.fall and _void_lands(selected, armed, hover) else "")
 	if not u:
 		return ""
 	var line := _unit_line(u)
@@ -4298,16 +5008,20 @@ func _tip_text() -> String:
 	return line
 
 
+# Whether the tile skill s, aimed at c, is refused for want of footing that Ctrl would grant (F103): its landing is void.
+func _void_lands(u: Unit, s: Skill, c: Vector2i) -> bool:
+	return battle.on_map(c) and s.on_tile() and not s.behaviours.all(func(b: Behaviour): return not b or b.fits_at(battle, u, c)) \
+			and s.behaviours.all(func(b: Behaviour): return not b or b.fits_at(battle, u, c, true))
+
+
 func _unit_line(u: Unit) -> String:
 	if u == command.leader:
-		return "%s\nHP %d/%d" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp)]
+		return _name(u)  # (its HP is its bar, and the card's)
 	var r := view(u)
 	var text: String = r.name if r.name else "Something"
 	if r.faction == null and r.hint:
 		text += "\n" + _sentence(r.hint)
-	if r.hp != null:
-		text += "\nHP %d/%d" % [r.hp, r.max_hp]
-	elif r.healthy != null:
+	if r.hp == null and r.healthy != null:  # (an HP it knows is its bar; only a read of it needs words)
 		text += "\n" + ("Healthy" if r.healthy else "Bloodied")
 	if not r.traits.is_empty():
 		text += "\n" + ", ".join(r.traits)
@@ -4322,6 +5036,11 @@ func _orders(u: Unit) -> bool:
 	return u != null and my_turn() and command.can_order(u)
 
 
+# Whether index i of u's bar is open to the leader's orders: Command.slot_open(), or a basic command (always, to an ally it orders).
+func _open(u: Unit, i: int) -> bool:
+	return command.slot_open(u, i) or Command.basic_strategy(_skill_in(u, i)) != null
+
+
 # The leader's and party's hotbars are the player's to arrange; other allies keep their own.
 func _editable(u: Unit) -> bool:
 	return u != null and not busy and command.ours(u)
@@ -4329,6 +5048,8 @@ func _editable(u: Unit) -> bool:
 
 func _why_locked(u: Unit = null) -> String:
 	var n := command.slots(u)
+	if u != null and not command.fine(u):
+		return "%s can give %s only the basic commands past its bar (%s)" % [_name(command.leader), _name(u), command.basis(0, u)]
 	if n == 0:
 		return "Allies only take move orders from %s (%s)" % [_name(command.leader), command.basis(0, u)]
 	return "Allies use only slot%s 1%s on %s's orders" % [Prep.s(n), "" if n == 1 else "-%d" % n, _name(command.leader)]
@@ -4396,14 +5117,17 @@ func _respec_window(u: Unit, room: int) -> void:
 	panel.name = "Respec"
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 2)
+	var head := HBoxContainer.new()
 	var title := Label.new()
 	title.theme_type_variation = &"Title"
 	title.text = "Meditate"
-	col.add_child(title)
-	var note := Label.new()
-	note.theme_type_variation = &"Muted"
-	note.text = "Move up to %d point%s: one down for each up" % [room, Prep.s(room)]
-	col.add_child(note)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var note := Label.new()  # points moved up, of the room
+	note.theme_type_variation = &"Chip"
+	note.text = "0/%d" % room
+	head.add_child(note)
+	col.add_child(head)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	var picked := {}
@@ -4415,6 +5139,7 @@ func _respec_window(u: Unit, room: int) -> void:
 			total += picked[t] - int(u.get(t))
 			moved += maxi(picked[t] - int(u.get(t)), 0)
 		shift.disabled = total != 0 or moved == 0 or moved > room
+		note.text = "%d/%d" % [moved, room]
 	for s: StringName in Skill.STAT_TAGS.values():
 		var now := int(u.get(s))
 		picked[s] = now
@@ -4709,8 +5434,12 @@ func _why_tapped(u: Unit) -> String:
 	return "Tapped: out of AP"
 
 
-const HOLD_TIP := "Keep the selected ally where it is: it won't act on its own this turn (H)"
-const END_TIP := "Allies you haven't given an order act on their own, then the turn passes (Space)"
+static func _hold_tip() -> String:
+	return "The Hold command where the selected ally stands: it keeps that ground and answers what comes at it, on its own as the turn ends and after (%s)" % Pad.key(&"hold")
+
+
+static func _end_tip() -> String:
+	return "Allies you haven't given an order act on their own, then the turn passes (%s)" % Pad.key(&"end_turn")
 
 
 # Why Hold is greyed (one line, for its tooltip).
@@ -4724,6 +5453,16 @@ func _why_no_hold(u: Unit) -> String:
 	if u in command.ordered:
 		return "%s has already been given an order" % _name(u)
 	return "%s can't take orders now" % _name(u)
+
+
+# What greys Hold (a party member) or Invite (an ally outside it) for the selected unit on the player's turn, in words for their tooltips; "" for
+# anything else (a foe, the leader, a unit Hold and Invite both fit). The leader's and no-one's reasons stay on the tooltip: said on every select they are noise.
+func _why_idle(u: Unit) -> String:
+	if u == null or u == command.leader or not u.is_alive() or not my_turn() or not _reads_as_ally(u):
+		return ""
+	if u in command.party:
+		return "" if _orders(u) and u not in command.ordered else _why_no_hold(u)
+	return "" if command.can_join(u) else _why_no_join(u)
 
 
 func _why_no_join(u: Unit) -> String:
@@ -4851,28 +5590,43 @@ func _log(text: String) -> void:
 		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
 		return
 	log_box.append_text(text + "\n")
-	%LogLine.text = text
 
 
-# The log: open, every line; collapsed, only the last entry, at the foot of the column (floating
-# numbers on the units carry the moment). A click on the line or the LOG title opens it; the title closes it.
-func show_log(open: bool) -> void:
-	log_open = open
-	log_box.visible = open
-	%LogLine.visible = not open
-	%LogGap.visible = not open
-	%LogTitle.text = "LOG ▾" if open else "LOG ▸"
+# The log icon (and its key): the whole log, a window like Help's; the floating numbers on the units carry the moment, so nothing of it
+# stands on the screen while it is shut. Its lines stay across opening and shutting.
+func toggle_log() -> void:
+	var open := not log_panel.visible
+	_close_panels()
+	log_panel.visible = open
+	_update_tip()
 
 
 func _say(text: String) -> void:
 	_note = text
+	_note_age = 0.0
 	_mark()
+
+
+# The note fades out NOTE_SECS after it was said.
+func _tick_note(delta: float) -> void:
+	if _note == "":
+		note_box.hide()
+		return
+	_note_age += delta
+	(note_box.get_child(0) as Label).text = _note
+	note_box.visible = _note_age < NOTE_SECS
+	note_box.modulate.a = clampf((NOTE_SECS - _note_age) / 0.5, 0.0, 1.0)
+	note_box.reset_size()
+	var free := _free_rect()
+	note_box.position = Vector2(free.get_center().x - note_box.size.x / 2.0, free.end.y - note_box.size.y - 3.0).round()
 
 
 # How long f's turn change shows: HudTuning.transition, or the shorter quiet_transition when nothing of f can be seen to wait for
 # (another side, none of whose units is in the player's view); with Fast enemy turns, no band at all then (0).
 func _band_secs(f: Faction) -> float:
 	var t := HudTuning.current()
+	if f != command.faction() and not battle.can_act(f):
+		return 0.0  # another side that cannot act (Battle.can_act(): all stopped or asleep) has nothing to show, seen or not
 	if _side_seen(f):
 		return t.transition
 	return 0.0 if fast_enemy else minf(t.quiet_transition, t.transition)  # Fast enemy turns: no band at all for a side nothing of which shows
@@ -4927,7 +5681,7 @@ func initiative_rows() -> Array:
 
 
 # Every die spins, then lands on its number one after another; the totals follow and the side
-# that goes first is called out. Any key or click skips it.
+# that goes first stays lit, the rest dim. Any key or click skips it.
 func _show_initiative() -> void:
 	var rows := initiative_rows()
 	_clear(%InitRows)
@@ -4974,7 +5728,6 @@ func _show_initiative() -> void:
 		line.add_child(total)
 		totals.append(total)
 		%InitRows.add_child(line)
-	%InitFoot.text = ""
 	var panel: Control = %Initiative
 	panel.modulate.a = 0.0
 	panel.show()
@@ -4991,8 +5744,7 @@ func _show_initiative() -> void:
 		for r in rows.size():
 			var bonus: int = rows[r][2]
 			totals[r].text = "= %d%s" % [rows[r][3], " (+%d)" % bonus if bonus else ""]
-		%InitFoot.text = "%s go%s first" % ["You" if rows[0][0] == command.faction() else rows[0][0].name,
-				"" if rows[0][0] == command.faction() else "es"])
+			%InitRows.get_child(r).modulate.a = 1.0 if r == 0 else 0.45)  # who goes first: the row left lit
 	_intro.tween_interval(0.9)
 	_intro.tween_property(panel, "modulate:a", 0.0, 0.25)
 	_intro.tween_callback(_end_intro)

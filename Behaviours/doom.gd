@@ -30,12 +30,7 @@ static func save_opts(c: Cast) -> Dictionary:
 # Every living unit it reaches (the caster too), nearest first.
 static func reached(c: Cast) -> Array[Unit]:
 	var r := c.impact_rank()
-	var out: Array[Unit] = []
-	for o: Unit in c.battle.units.values():
-		if o.is_alive() and unease(r, Command.tiles(o.cell, c.caster.cell)) > 0.0:
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, c.caster.cell) < Command.tiles(y.cell, c.caster.cell))
-	return out
+	return Command.nearest_first(c.battle.units.values().filter(func(o: Unit): return o.is_alive() and unease(r, Command.tiles(o.cell, c.caster.cell)) > 0.0), c.caster.cell)
 
 
 func apply(c: Cast) -> void:
@@ -82,3 +77,10 @@ func describe_as(c: Cast) -> String:
 	return ("Radiates anxiety from its caster: itself and every unit near it, friend and foe, take {r:%d} unease less a point for each tile away (none from {r:%d} tiles). " + \
 			"Each makes a %s %s save first; %s, a near miss either way takes part of it (DC %d)") % [
 			r, r, Glossary.term(&"unfair", "very difficult"), Glossary.mod(&"wis", true), Glossary.term(&"blurry"), dc(r, c.check_shift())]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Radiates"
+	p.target = "its anxiety"
+	p.add("unsettling friend and foe nearby")

@@ -61,3 +61,5 @@ description: Add a unit (an NPC, monster or champion) to Gambeson - writes Scene
    docs/todo file for its area (world.md), and add N to that file's row of the table at the bottom of todo.md.
 
 A unit's innate traits are declared through the tool: `python3 Util/unit.py trait <unit> <skill>[:rank] [--off]`, or `unit.py new --trait`; a trait never goes under `learned`, and `check` fails it.
+
+Carried (not worn) items go in through the tool: `python3 Util/unit.py new ... --pack <item>` (repeat for more; the item must exist).

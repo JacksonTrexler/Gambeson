@@ -14,12 +14,7 @@ const ROUTED_TINT := Color(0.62, 0.12, 0.5)  # dark magenta, collapsing (not the
 
 # The foes the caster can see, nearest first, up to its rank in range.
 static func nearest(b: Battle, caster: Unit, n: int) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in b.units.values():
-		if o.is_alive() and not Faction.friends(o.faction, caster.faction) and b.read(caster, o).located():
-			out.append(o)
-	out.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, caster.cell) < Command.tiles(y.cell, caster.cell))
-	return out.slice(0, n)
+	return Command.nearest_first(b.foes_seen(caster), caster.cell).slice(0, n)
 
 
 # The foes it marks toward: those its caster picked that it can still see (up to rank), else the nearest.
@@ -119,3 +114,10 @@ func describe_as(c: Cast) -> String:
 func _say(_rank: int, foes: int, tiles: int, turns: int) -> String:
 	return "Picks up to {r:%d} foe%s it can see (you choose them, else the nearest first), and marks the first {r:%d} tile%s of the line to each: the nearer half %s, the farther half %s. Each is used up by the first to enter it and lasts {t:%d turn%s}.\n%s: allies who enter regain {r:%d} dex AP and deal +{r:%d%%} damage until their turn ends.\n%s: foes who enter pay {r:%d} more movement" % [
 			foes, Prep.s(foes), tiles, Prep.s(tiles), "Charge!", "Routed!", turns, Prep.s(turns), "Charge!", tiles, tiles * 10, "Routed!", tiles]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.verb = "Marks"
+	p.target = "foes"
+	p.add("rallying allies against them")

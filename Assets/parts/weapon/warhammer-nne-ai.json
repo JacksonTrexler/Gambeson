@@ -1,0 +1,17 @@
+{
+ "title": "warhammer ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#272727",
+   "#31313a",
+   "#424242"
+  ],
+  "leather": [
+   "#1f1808"
+  ]
+ },
+ "class": "heavy"
+}

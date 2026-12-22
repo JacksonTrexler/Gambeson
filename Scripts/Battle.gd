@@ -118,6 +118,7 @@ var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviou
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
 var _casting := 0  # cast() / cast_at() calls under way: an interrupt opens once the outermost is done
+var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast (roll_attack()), passed with its action as the cast is done (Unit.animate: a flourish)
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
 var _reacting := 0  # react() calls under way: an interrupt granted in one opens after it
@@ -171,7 +172,7 @@ var _layer_ver := 0  # bumped whenever a layer is laid, lost or changes (_regist
 @export var prep := false  # the battle opens in Phase.PREP (as one started from the entry screen does: Game.starter.prep)
 var studied: Dictionary[Faction, Dictionary] = {}  # what each side read better in preparation (prepare(), an intel use): unit or tile -> recon levels more it reads it at
 var noticed: Dictionary[Unit, Dictionary] = {}  # recon a unit has gained on its own (note()): unit -> {unit or tile -> recon levels more it reads it at}
-var prepped: Dictionary[Faction, Dictionary] = {}  # what each side spent its preparation uses on (prepare(), Prep.USES): use id -> the targets
+var prepped: Dictionary[Faction, Dictionary] = {}  # what each side's units spent their preparation uses on (prepare(), Prep.USES): "use id:unit name" (_spent_key()) -> the targets
 var phase := Phase.INITIATIVE:
 	set(v):
 		if v == phase:
@@ -199,8 +200,8 @@ var turn: Faction:
 				u.channel.turns += 1
 		_to_look.clear()
 		for u in members(v):
-			if lazy_looks and not (player and player.faction == v):
-				_to_look.append(u)  # it looks over the turn change's frames (look_ahead()), else as it acts (looks_done())
+			if lazy_looks:
+				_to_look.append(u)  # it looks over the turn change's frames (look_ahead()), else as it acts (looks_done()); the player's side before the player can act (HUD._on_turn())
 			else:
 				_look_harder(u)
 			_starkind(u, false)
@@ -208,7 +209,7 @@ var turn: Faction:
 		for u in members(v):  # after the signal: poison can end a side, and with it this turn
 			_mend(u)
 
-var lazy_looks := false  # a watched battle (HUD): a side not the player's takes its opening looks (_look_harder) as the turn change shows
+var lazy_looks := false  # a watched battle (HUD): a side takes its opening looks (_look_harder) as the turn change shows (w68: the player's 23 at once were 165 ms)
 var _to_look: Array[Unit] = []  # of the side whose turn began, those yet to take them (look_ahead())
 
 var order: Array[Faction] = []  # turn order, highest initiative first
@@ -528,9 +529,9 @@ func uses_left(o: Unit, id: StringName) -> int:
 	return maxi(Prep.total(o, id) - prepped.get(o.faction, {}).get(_spent_key(o, id), []).size(), 0)
 
 
-# Where o's uses of kind `id` are kept in `prepped`: the side's, or - a use that is its holder's own (Prep.USES' `tell`: Gossip) - its own.
+# Where o's uses of kind `id` are kept in `prepped`: its own, so two Surveyors each have their count (a side's shared pool was w54's).
 func _spent_key(o: Unit, id: StringName) -> StringName:
-	return StringName("%s:%s" % [id, o.name]) if Prep.USES[id].get("tell", false) else id
+	return StringName("%s:%s" % [id, o.name])
 
 
 # Studies o may still make in preparation: allies up to its cha mod, foes and tiles up to its wis mod
@@ -1204,6 +1205,15 @@ func dexterity(side: Variant) -> int:
 	return sum
 
 
+# The living foes of u that it makes out (read(): located): the pool a "nearest foes it sees" skill picks from.
+func foes_seen(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in units.values():
+		if o.is_alive() and not Faction.friends(o.faction, u.faction) and read(u, o).located():
+			out.append(o)
+	return out
+
+
 # Living units on a side.
 func members(side: Variant) -> Array[Unit]:
 	var pool: Array = []
@@ -1216,6 +1226,58 @@ func members(side: Variant) -> Array[Unit]:
 	var out: Array[Unit] = []
 	out.assign(pool.filter(func(u): return u is Unit and u.is_alive()))
 	return out
+
+
+# The units within r tiles of `cell`, in units.values() order (dead ones too: put is_alive() in `where`, an optional Callable(Unit)
+# -> bool). Distance is Command.tiles' rounded tiles, or with `exact` the straight line (<= r), the two rules the loops it replaced
+# used. "Who is near here" goes through this, not a fresh loop (members() keeps its own pool: it adds riders inside a vehicle).
+# `r` may be a Callable(Unit) -> float instead: a reach of each unit's own (an evaluator's, a lure's), and INF for one the rule takes
+# whatever its distance (an or-clause: `x == by or near`); `where` is then asked first, so the dearer reach is read only for those it keeps.
+# `riders`: those sharing a unit's tile (inside: a stack's riders) count too, each after the one it rides: an area covers the whole stack (F230).
+func units_in(cell: Vector2i, r: Variant, where: Callable = Callable(), exact := false, riders := false) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var each: bool = r is Callable
+	for o: Unit in with_riders(units.values()) if riders else units.values():
+		if each and not where.is_null() and not where.call(o):
+			continue
+		var reach: float = r.call(o) if each else r
+		var near: bool = Vector2(o.cell).distance_to(Vector2(cell)) <= reach + 0.0001 if exact else Command.tiles(o.cell, cell) <= reach
+		if near and (each or where.is_null() or where.call(o)):
+			out.append(o)
+	return out
+
+
+# `pool` with the units sharing a tile with one of it (inside: a stack's riders, in the order they joined) after it, so an area skill's blow reaches
+# the whole stack, not only the top one that takes a single blow (F230).
+func with_riders(pool: Array) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o: Unit in pool:
+		out.append(o)
+		for m: Unit in inside.keys():
+			if m.cell == o.cell and m != o and m not in pool:
+				out.append(m)
+	return out
+
+
+# Whether a side could do anything this turn: a member that is not stopped or asleep and has AP left or a channel to hold. The HUD
+# skips the band of a side that cannot and auto-ends the player's turn on the same rule.
+func can_act(side: Variant) -> bool:
+	if _at_peace(side):
+		return false
+	return members(side).any(func(u: Unit) -> bool: return not (u.stopped() or u.asleep()) and (u.ap_left() > 0.001 or u.channel != null))
+
+
+# Whether an aloof side (Faction.aloof: the Olent camp) leaves everyone be: it has turned on no one, so its turn does nothing (Read.attitude():
+# ignore) and is not shown. The w60 sweep: an aloof camp took a band every round of the astral_envoy fight and never acted.
+func _at_peace(side: Variant) -> bool:
+	var mine := members(side)
+	if mine.is_empty() or not mine.all(func(u: Unit): return u.faction != null and u.faction.aloof):
+		return false
+	for u: Unit in mine:
+		for t: Unit in units.values():
+			if t.is_alive() and grudge(u, t):
+				return false
+	return true
 
 
 # Coin flips for a still-tied group (a shuffle when more than two).
@@ -1269,7 +1331,7 @@ func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: 
 		_picked = []
 		_chosen = ""
 	_resolving.resize(depth)
-	_done_casting(caster, done)
+	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
 	return done
@@ -1289,13 +1351,16 @@ func _commit_rest(caster: Unit, skill: Skill) -> void:
 
 # The outermost cast() or cast_at() is over: one of an interrupter's actions spent, if it was its; an
 # interrupt granted meanwhile opens.
-func _done_casting(caster: Unit, done: bool) -> void:
+func _done_casting(caster: Unit, done: bool, skill: Skill = null) -> void:
 	if _casting > 0:
 		return
 	_settle_wear()
 	UNDEAD.settle(self, caster if done else null)
+	var blow: Dictionary = _flair.get(caster, {})
+	_flair.erase(caster)
 	if done:
-		caster.animate(&"attacking")  # any skill it used: it rears up and strikes (Unit.ANIMS)
+		blow["skill"] = skill
+		caster.animate(DollLook.action(caster, skill), blow)  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars), flourished on a crit, an unlikely hit or a big rare skill
 		_spent_interrupt(caster)
 	_open_interrupt()
 
@@ -1879,6 +1944,10 @@ func roll_attack(caster: Unit, target: Unit, c: Check) -> Check.Roll:
 		caster.friction = _friction_next(v)
 	attacked.emit(caster, target, hit.d20, hit.total, hit.target)
 	attack_rolled.emit(caster, target, hit)
+	if hit.hit:  # what its sprite may flourish on: a critical, or a hit it was unlikely to land
+		var f: Dictionary = _flair.get_or_add(caster, {"crit": false, "chance": 1.0})
+		f["crit"] = f["crit"] or hit.crit
+		f["chance"] = minf(f["chance"], Check.outcomes(c)[0])
 	if hit.hit:
 		_passed(caster)
 	if hit.crit and hit.hit:
@@ -2271,8 +2340,7 @@ func reactors(subject: Unit, by: Unit = null) -> Array[Unit]:
 	for o: Unit in units.values():
 		if o != subject and o != by and o.is_alive() and o not in rest:
 			rest.append(o)
-	var at := subject.cell
-	rest.sort_custom(func(a: Unit, b: Unit): return Command.tiles(a.cell, at) < Command.tiles(b.cell, at))
+	rest = Command.nearest_first(rest, subject.cell)
 	var out: Array[Unit] = []
 	for o in [by, subject]:
 		if o and (o.is_alive() or o == subject) and o not in out:
@@ -2362,6 +2430,37 @@ func _open_interrupt() -> void:
 # The cause of the interrupt next in line ({} if none, or it has none): the HUD asks, as one ends, whether the next is part of the same beat.
 func queued_cause() -> Dictionary:
 	return _interrupts[0][6] if not _interrupts.is_empty() else {}
+
+
+# Allies resolving their orders together (F269; Settings `allies_together`, off by default): the allies' turn-end batch (Command.idle()) is one
+# window in which a fall changes nothing for the rest of it. Each fallen unit is out of the fight (is_alive() false: no one aims at it) but keeps its
+# tile, so no ally's kill opens a path or a flank for the next one to walk, whichever order they go in; the fall itself (_on_died(): its tile freed,
+# loot, XP, a side lost) comes as the window closes, at the turn's end or together_end().
+var together := false
+var _fallen_together: Array[Unit] = []
+var plans: Dictionary[Unit, Unit] = {}  # each unit of the window's batch -> the foe it aimed at before any blow landed (AI.plan()); AI.act() takes its own as it resolves
+
+
+static func allies_together() -> bool:
+	return Prefs.get_pref("allies_together", false)
+
+
+func together_begin(batch: Array[Unit] = []) -> void:
+	together = true
+	plans = AI.plan(self, batch)  # they all aim from the board as it is now
+
+
+# The window closes: each unit that fell in it falls now, in the order it did (one that was got back up meanwhile does not).
+func together_end() -> void:
+	if not together:
+		return
+	together = false
+	plans.clear()
+	var fallen := _fallen_together.duplicate()
+	_fallen_together.clear()
+	for u: Unit in fallen:
+		if is_instance_valid(u) and not u.is_alive():
+			_on_died(u)
 
 
 var _once := {}  # [unit, key] -> the turns_begun it last did that (once_a_turn())
@@ -2638,6 +2737,8 @@ func suspect(o: Unit, t: Variant, n := 1, told_of := false) -> void:
 # o has grown suspicious of t, an enemy or a tile: it tells each ally within WORD + its cha mod tiles (at least 1)
 # that's awake and doesn't suspect t yet, which grows a stack suspicious of it in turn - and doesn't
 # pass it on. The passives of t, or of whoever stands on that tile, can stop the word (Behaviour.lets_word(): Bandwagon).
+# Walks the units itself (not units_in()): each suspect() changes who is left to ask (a stack's riders grow suspicious together, a told ally no longer
+# suspects nothing), so the filter must run as it goes, on a copy of the list (units.values() is one: nothing it does can reshuffle the walk).
 func spread(o: Unit, t: Variant) -> void:
 	var who: Unit = t if t is Unit else unit_at(t)
 	var reach := maxi(WORD + o.mod(&"charisma"), 1)
@@ -2722,20 +2823,21 @@ func _hidden_from(o: Unit, t: Unit) -> int:
 	return Perception._levels(self, t.cell, t, true, o).values().reduce(func(sum, x): return sum + x, 0)
 
 
-# o looks harder at t, which fools it: d20 + its wis mod (the better of two within wis mod - lie tiles,
-# or with edge 1; the worse of two with edge -1) against t's own check, d20 + its cha mod + its lie -
-# its dissonance penalty (a less believable lie, the more it lies). The lie is its persona to its
-# allies, its trickery to its enemies, plus its clout with o's side (Unit.clout()). Meeting it, o grows a stack more suspicious of t.
+# o looks harder at t, which fools it: d20 + its Recon rank (wis mod + recon; the better of two within rank - lie tiles,
+# or with edge 1; the worse of two with edge -1) against t's own check, d20 + its lie, its Trickery rank toward o (Perception.trick_rank():
+# cha mod, trickery, clout with o's side, Conspire) - its dissonance penalty (a less believable lie, the more it lies). Meeting it,
+# o grows a stack more suspicious of t.
 # o's side of the check carries `inquire` (what adds to checks overcoming trickery: Inquisitor), t's does not. A Defiant t rolls at advantage (Bio.edge()).
 func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 	if o.has_tag(&"undead") and &"undead" in t.shows_tags and Faction.friends(o.faction, t.faction):
 		return false  # the dead take their own at their word: no check against its persona (Grave Aura)
-	var lie := roundi(t.stat(&"persona")) if o.faction == t.faction else roundi(Perception.trickery(t, Read.new(), null, self))
-	lie += t.clout(o.faction)  # standing with o's side: its word carries
-	var close := Command.tiles(o.cell, t.cell) <= o.mod(&"wisdom") - lie
+	var lie := roundi(Perception.trick_rank(t, o, self, null, false))
+	var inquiry := Perception.inquiry(t)
+	var close := Command.tiles(o.cell, t.cell) <= Perception.recon_rank(o, inquiry) - lie
 	if edge >= 0 and ProjectionSpell.of(self, t) != null:
 		edge = maxi(edge, IllusionTuning.current().vibe_edge)  # a projection and its caster give it away to a keen eye: a vibe
-	var vs := check(o, &"wisdom", t, &"charisma", {edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = [&"inquire"] + t.tags, their_tags = []})
+	var rank_bonus := roundi(Perception.recon_rank(o, inquiry) - o.mod(&"wisdom"))  # its recon, the rest of its Recon rank
+	var vs := check(o, &"wisdom", t, &"", {bonus = rank_bonus, edge = -1 if edge < 0 else (1 if edge > 0 or close else 0), their_bonus = lie - t.dissonance_penalty() - Memories.ease(o, t, lie), their_edge = Bio.edge(t, &"trickery"), tags = inquiry, their_tags = []})
 	if vs.won:
 		if lie > 0 and o.faction != t.faction:
 			Memories.learn(o, t)  # a trick seen through: a lesson, kept once it rests
@@ -2829,7 +2931,7 @@ func _wary_check(u: Unit) -> void:
 		return
 	Unit.begin_read()
 	var hyper := u.stat(&"hypervigilance") > 0.0
-	var keen := hyper or u.stat(&"wisdom") >= Difficulty.stat_at(WARY_WIS) or u.check_bonus(&"wisdom", &"offensive", WARY_TAGS) > 0
+	var keen := hyper or Perception.recon_rank(u, WARY_TAGS) >= floori((Difficulty.stat_at(WARY_WIS) - 10) / 2.0) or u.check_bonus(&"wisdom", &"offensive", WARY_TAGS) > 0
 	var low := -1
 	var reach := perception_range(u)
 	if keen:
@@ -2846,9 +2948,7 @@ func _wary_check(u: Unit) -> void:
 		return
 	var alerted: Array[Unit] = [u]
 	var near := maxi(u.mod(&"charisma"), 1)
-	for o: Unit in units.values():
-		if o != u and o.is_alive() and Faction.friends(o.faction, u.faction) and Command.tiles(u.cell, o.cell) <= near:
-			alerted.append(o)
+	alerted.append_array(units_in(u.cell, near, func(o: Unit): return o != u and o.is_alive() and Faction.friends(o.faction, u.faction)))
 	for o in alerted:
 		var n := 1 + (1 if o.faction == turn else 0)  # through the turns to come, until its next one ends (tick(): its side's turn doesn't count)
 		if not (WARY in o.timed and o.timed[WARY].turns >= n):
@@ -2905,10 +3005,10 @@ func _plain(o: Unit, t: Unit) -> int:
 	var seen := in_range(o, t)
 	if seen == 0:
 		return -1 if not _seers.is_empty() and pinged(o.faction).get(t) == t.cell else 0
-	var recon: float = o.stat(&"recon", Perception.sizing(t)) + (studied[o.faction].get(t, 0) if o.faction in studied else 0) + (noticed[o].get(t, 0) if o in noticed else 0)  # as _read() takes it
+	var recon: float = Perception.net_recon(o, Perception.sizing(t)) + (studied[o.faction].get(t, 0) if o.faction in studied else 0) + (noticed[o].get(t, 0) if o in noticed else 0)  # as _read() takes it
 	if recon < (0.0 if seen == 2 else -2.0):
 		return -1
-	if seen == 1 and (o.assumed.has(t) or (o.mod(&"wisdom") <= -3 and Perception.fronts(t)) or t.stat(&"trickery", _SHADE, o) > 0 or t.stat(&"trickery", [] as Array[StringName], o) > 0 or t.clout(o.faction) > 0):
+	if seen == 1 and (o.assumed.has(t) or (Perception.recon_rank(o) <= -3 and Perception.fronts(t)) or t.stat(&"trickery", _SHADE, o) > 0 or t.stat(&"trickery", [] as Array[StringName], o) > 0 or t.clout(o.faction) > 0):
 		return -1  # a lie or a guess the real read would take into account (Perception.unit())
 	return seen
 
@@ -2998,15 +3098,18 @@ func _inspect_first(o: Unit, near: Array[Vector2i]) -> void:
 			return
 
 
+const SURVEY_TAGS: Array[StringName] = [&"survey"]  # what its looking around asks its recon rank with
+
+
 # As its side's turn ends, o looks around (asleep, it doesn't): the nearest suspicious things within its
-# wis mod in tiles, one of them - more often than not. With wis mod 0 or less it looks only at what's
+# recon rank (wis mod + recon + insight) in tiles, one of them - more often than not. With wis mod 0 or less it looks only at what's
 # beside it, once every (1 - wis mod) turns: at 0, every turn; at -1, every other. Each turn in a row
 # it has rested widens its look by a tile, takes in one thing more and adds +1 to its checks, up to
 # its wis. Moving last with Eyes Forward, it looks ahead instead (_look_ahead()).
 func _watch(o: Unit) -> void:
 	if _look_ahead(o):
 		return
-	var m := o.mod(&"wisdom")
+	var m := roundi(Perception.recon_rank(o, SURVEY_TAGS))
 	if m <= 0:
 		o.unwatched += 1
 		if o.unwatched < 1 - m:
@@ -3020,7 +3123,7 @@ func _watch(o: Unit) -> void:
 # of them, at +rested. Its turn's end (_watch()).
 func survey(o: Unit, center: Vector2i, rested: int) -> int:
 	var r := mini(rested, roundi(o.stat(&"wisdom")))
-	var reach := maxi(o.mod(&"wisdom"), 1) + r
+	var reach := maxi(roundi(Perception.recon_rank(o, SURVEY_TAGS)), 1) + r
 	var near := suspicious(o, {}, center, reach)
 	near.sort_custom(func(x: Vector2i, y: Vector2i): return Command.tiles(center, x) < Command.tiles(center, y))
 	var n := 0
@@ -3042,11 +3145,10 @@ func _observe(o: Unit, center: Vector2i, reach: int) -> void:
 		return
 	Unit.begin_read()
 	var seen: Array = []
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(o.faction, t.faction) and Command.tiles(center, t.cell) <= reach:
-			var r := read(o, t)
-			if r.located() and r.net >= 0 and r.net < 3:
-				seen.append(t)
+	for t: Unit in units_in(center, reach, func(t: Unit): return t.is_alive() and not Faction.friends(o.faction, t.faction)):
+		var r := read(o, t)
+		if r.located() and r.net >= 0 and r.net < 3:
+			seen.append(t)
 	for c in _box(center, reach):
 		if c != o.cell and Command.tiles(center, c) <= reach and unit_at(c) == null and read(o, c).net == 0:
 			seen.append(c)
@@ -3071,7 +3173,7 @@ func search(o: Unit, cells: Array, center: Variant = null, bonus := 0) -> int:
 	return found
 
 
-# Eyes Forward: a unit ending its turn on a move looks ahead the way it went - rank + wis mod tiles on,
+# Eyes Forward: a unit ending its turn on a move looks ahead the way it went - rank + recon rank tiles on,
 # rank to either side - inspecting every tile there, in place of looking around. False if it didn't.
 func _look_ahead(o: Unit) -> bool:
 	var rank := roundi(o.stat(&"eyes_forward"))
@@ -3080,7 +3182,7 @@ func _look_ahead(o: Unit) -> bool:
 	o.striding = false
 	if rank <= 0 or not strode or dir == Vector2.ZERO:
 		return false
-	var ahead := rank + o.mod(&"wisdom")
+	var ahead := rank + Perception.recon_rank(o, SURVEY_TAGS)
 	var strip: Array[Vector2i] = []
 	var r := ceili(ahead + rank + 1.0)
 	for c in _box(o.cell, r):
@@ -3161,11 +3263,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 		&"ramut":
 			hastened[u.faction] = hastened.get(u.faction, 0) + r
 		&"eros":
-			var near: Array[Unit] = []
-			for o: Unit in units.values():
-				if o != u and o.is_alive() and o.suspects(u) > 0 and Command.tiles(o.cell, u.cell) <= r and not o.asleep() and read(o, u).located():
-					near.append(o)
-			near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
+			var near := Command.nearest_first(units_in(u.cell, r, func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and not o.asleep() and read(o, u).located()), u.cell)
 			for o: Unit in near.slice(0, r):
 				suspect(o, u, -1)
 		&"sol":
@@ -3176,8 +3274,7 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 			zones.assign(zones.filter(func(x: Zone): return not x.levels.is_empty()))
 		&"urlo":
 			var left := r
-			var near := members(u.faction).filter(func(o: Unit): return Command.tiles(o.cell, u.cell) <= r)
-			near.sort_custom(func(x: Unit, y: Unit): return Command.tiles(x.cell, u.cell) < Command.tiles(y.cell, u.cell))
+			var near := Command.nearest_first(members(u.faction).filter(func(o: Unit): return Command.tiles(o.cell, u.cell) <= r), u.cell)
 			for o: Unit in near:
 				left -= o.enchant(left)
 		&"luun":
@@ -3365,7 +3462,7 @@ static func guise(caster: Unit, skill: Skill, target: Unit, ri: int, cover := fa
 
 # Whether o is near enough to u to look at what `skill` did to it at advantage: within (wis mod - rank) tiles.
 static func is_close(o: Unit, u: Unit, skill: Skill) -> bool:
-	return Command.tiles(o.cell, u.cell) <= o.mod(&"wisdom") - u.rank(skill)
+	return Command.tiles(o.cell, u.cell) <= Perception.recon_rank(o, Perception.inquiry(u)) - u.rank(skill)
 
 
 # The chance (0-1) at least one of `eyes` sees through `skill` as caster uses it on target (investigate()):
@@ -3385,11 +3482,7 @@ static func seen_odds(caster: Unit, skill: Skill, target: Unit, eyes: Array[Unit
 
 # u's awake allies, itself among them, whose Self-evaluation reaches it: they see the rolls it makes.
 func evaluators(u: Unit) -> Array[Unit]:
-	var out: Array[Unit] = []
-	for o: Unit in units.values():
-		if o.faction == u.faction and o.is_alive() and o.evaluates() > 0 and not o.asleep() and Command.tiles(o.cell, u.cell) <= o.evaluates():  # (evaluates() first: few have it)
-			out.append(o)
-	return out
+	return units_in(u.cell, func(o: Unit) -> float: return o.evaluates(), func(o: Unit) -> bool: return o.faction == u.faction and o.is_alive() and o.evaluates() > 0 and not o.asleep())
 
 
 # A roll u just made using skill (d20, and its total), seen if one of its evaluators() is in reach.
@@ -3499,7 +3592,7 @@ func foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 
 
 # What a hit of s by u on t would take off t's Energy and reserves (tagged siphon or energy: Unit.siphon(), drain()), through its mitigation, a powered
-# unit's weakness to a siphon, and no more than it holds: {lo, hi}; {} for a skill that takes none.
+# unit's weakness to a siphon, and no more than it holds: {lo, hi, siphon}; {} for a skill that takes none.
 func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 	if not t or t == u or not s.for_foes():
 		return {}
@@ -3512,7 +3605,7 @@ func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		return {}
 	var k := (1.0 - t.mitigation(tags)) * (Unit.POWER_SIPHON if sipho and t.powered() else 1.0)
 	var held := t.siphonable(not sipho)
-	return {lo = mini(roundi(d.lo * k), held), hi = mini(roundi(d.hi * k), held)}
+	return {lo = mini(roundi(d.lo * k), held), hi = mini(roundi(d.hi * k), held), siphon = sipho}  # (siphon: it takes Overcharge and reserves too, in Unit.siphon_order(); else Energy alone: the HUD's bands)
 
 
 func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
@@ -3631,7 +3724,7 @@ func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
 	var broke := not t and expose(c, hit_tags(caster, skill), caster)
 	if broke:
 		shattered.emit(caster, c)
-	_done_casting(caster, true)  # spent on thin air: an interrupter's action all the same
+	_done_casting(caster, true, skill)  # spent on thin air: an interrupter's action all the same
 	return &"shattered" if broke else &"miss"
 
 
@@ -3661,7 +3754,7 @@ func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "",
 	_casting -= 1
 	if _casting == 0:
 		_chosen = ""
-	_done_casting(caster, done)
+	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
 	return done
@@ -3768,9 +3861,7 @@ func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
 	var blasting := cast_of(caster, skill, null, r, skill.hostile)
 	var danger: Array[Vector2i] = []
 	danger.assign(cells_near(c, blast).filter(func(at: Vector2i): return Vector2(at).distance_to(Vector2(c)) <= blast + 0.0001))
-	for o: Unit in units.values():
-		if o == caster or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(c)) > blast + 0.0001:
-			continue
+	for o: Unit in units_in(c, blast, func(o: Unit): return o != caster and o.is_alive(), true, true):
 		area_blow(blasting, o, func(w: Unit, share: float):
 			var power := maxi(t.power + roll(t.dice) * (ri if skill.dice_per_rank else 1) + (m.stat(caster.mod(t.stat, tags), &"stat_impact") if t.stat else 0) + int(requirement(caster, skill, w, r)[1]), 1) if t else 0
 			var was := w.hp
@@ -4079,6 +4170,7 @@ func linked(o: Unit) -> Array[Unit]:
 # Coordinate: caster links up with its teammates within its cha mod in tiles (at least 1) and its
 # leader, wherever it is, putting the skill's effects on each of them as on itself: they pool what they
 # make out (read()).
+# Walks the units itself (not units_in()): teammates() reads each one through the links made so far (linked()), so who counts depends on the order.
 func _link(caster: Unit, skill: Skill, r: int) -> void:
 	var near := maxi(caster.mods(skill).stat(caster.mod(&"charisma"), &"stat_range"), 1)  # its reach: stat range
 	for o: Unit in units.values():
@@ -4376,6 +4468,7 @@ func _break_free(u: Unit) -> bool:
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
 # can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
+	_lure_open()
 	var state := rng.state
 	var ground := func(c: Vector2i) -> Terrain:
 		return terrain(c) if not expected or _tile_read(u, c).net >= 0 else PLAIN
@@ -4422,6 +4515,7 @@ func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 		costs.pop_back()
 	if expected:
 		rng.state = state
+	_lure_close()
 	return {line = ln, path = path, costs = costs, blocker = blocker, bag = bag, squeezed = squeezed}
 
 
@@ -4527,6 +4621,11 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 		by = snares[c].by if c in snares and is_instance_valid(snares[c].by) else null
 		for e in t.wounds:
 			_owe_wound(out, u, e, maxi(t.wound_turns, 1), t.level, by)
+	if r.net >= 0 and not passed:
+		for l in Mirage.mirages(self, c):  # an illusion's blow as far as the walker still takes it for one (F234)
+			var share := Mirage.weight(u, c, l)
+			if share > 0.0 and l.terrain.is_trap():
+				_owe(out, &"hp", share * (l.terrain.times * l.terrain.dice.x * (l.terrain.dice.y + 1) / 2.0 + l.terrain.bonus))
 	for e in r.afflicts if not passed else ([] as Array[Effect]):  # what ordinary ground does to whoever steps on it, for its turns
 		_owe_wound(out, u, e, maxi(e.turns if e.turns else t.turns, 1), 1, null)  # (travel() puts them on at rank 1)
 	for e in r.at_end if ends else ([] as Array[Effect]):  # and to whoever ends its turn there (end_turn(): the tick takes that turn)
@@ -4615,7 +4714,9 @@ func dread(owed: Dictionary, r: Read, bad := false, passed := false, wary := fal
 # the cells it might head for by it (AI._approach()), so it and the walk read one price.
 func route(u: Unit, dest: Vector2i, ln: Array[Vector2i], price: Variant = null) -> Array[Vector2i]:
 	Unit.begin_read()  # planning only: each unit's effects are found once (Unit._effects())
+	_lure_open()
 	var out := _route(u, dest, ln, price)
+	_lure_close()
 	Unit.end_read()
 	return out
 
@@ -4791,12 +4892,41 @@ func lure_cost(u: Unit, c: Vector2i) -> float:
 	if not u:
 		return 0.0
 	var tuning := IllusionTuning.current()
-	for o: Unit in units.values():
-		if o == u or not o.is_alive() or not o.lends(&"placate") or hollow(u, o):
-			continue
-		if Command.tiles(o.cell, c) <= roundi(o.stat(&"placate")) - tuning.lure_reach_offset:
+	for pair: Array in _lure_list():  # [lure, its reach in tiles], in the units' order
+		var o: Unit = pair[0]
+		if o != u and o.is_alive() and not hollow(u, o) and Command.tiles(o.cell, c) <= pair[1] - tuning.lure_reach_offset:
 			return tuning.lure_cost
 	return 0.0
+
+
+# The units that lend placate and are alive, with their placate stat rounded, found once per search (_lure_open()/_lure_close(): walk, route,
+# reckon_reach, plan_evasion price a stride tile by tile, and nothing a lure is made of changes meanwhile: a search only reads) and found
+# afresh by each call outside one, so a lure that appears, dies or moves is never missed.
+var _lures: Variant = null  # the scope's list; null outside one (or before its first stride)
+var _lure_scopes := 0
+
+
+func _lure_list() -> Array:
+	if _lures != null:
+		return _lures
+	var out := []
+	for o: Unit in units.values():
+		if o.is_alive() and o.lends(&"placate"):
+			out.append([o, roundi(o.stat(&"placate"))])
+	if _lure_scopes > 0:
+		_lures = out
+	return out
+
+
+func _lure_open() -> void:
+	_lure_scopes += 1
+
+
+func _lure_close() -> void:
+	_lure_scopes -= 1
+	if _lure_scopes <= 0:
+		_lure_scopes = 0
+		_lures = null
 
 
 func _relay(u: Unit) -> float:
@@ -4905,7 +5035,7 @@ func spring(c: Vector2i, by: Unit) -> void:
 		revealed[c] = true
 	sprung.emit(c, by)
 	var raw := roll(t.dice) * t.times + t.bonus
-	for v in units.values().filter(func(x): return x == by or Vector2(x.cell).distance_to(Vector2(c)) <= t.blast + 0.0001):
+	for v in units_in(c, func(x: Unit) -> float: return INF if x == by else t.blast, Callable(), true):
 		var boost := 1.0 + (by.stat(&"trap_power") if v.faction != by.faction else 0.0)
 		react(&"hit", v, snares[c].by if c in snares and is_instance_valid(snares[c].by) else null)  # (no cast to swap)
 		v.hit(raw * boost, t.damage_tags)
@@ -5718,11 +5848,16 @@ func beyond_sight(c: Vector2i, eyes: Array[Unit]) -> bool:
 
 # Whether none of `eyes` would make u out were it standing on c (read(): located or not).
 func unseen_at(u: Unit, c: Vector2i, eyes: Array[Unit]) -> bool:
+	return not standing_at(u, c, func(): return eyes.any(func(o: Unit): return o != u and read(o, u).located()))
+
+
+# What `read` gives with u standing on c (its cell only, no move: nothing is triggered or paid): a forecast from a tile it has yet to walk to.
+func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 	var was := u.cell
 	u.cell = c
-	var seen := eyes.any(func(o: Unit): return o != u and read(o, u).located())
+	var out: Variant = read.call()
 	u.cell = was
-	return not seen
+	return out
 
 
 # The turn passes. A channel held since an earlier turn holds through this one only if its unit met
@@ -5735,8 +5870,18 @@ func unseen_at(u: Unit, c: Vector2i, eyes: Array[Unit]) -> bool:
 # effects on whoever is on it (Magic Stew); a sleeper with an ally beside it wakes up; then timed
 # effects count down and zones wear off, and the fallen get back up (_revive()).
 func end_turn() -> void:
+	Pace.whole(_end_turn)  # whole, at once (end_turn_paced(): over frames)
+
+
+# end_turn() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its units and its steps.
+func end_turn_paced() -> void:
+	await Pace.paced(self, _end_turn)
+
+
+func _end_turn() -> void:
 	if phase != Phase.TURNS:
 		return
+	together_end()
 	if interrupter:
 		end_interrupt()  # an interrupt still open passes as the turn ends
 	looks_done()
@@ -5775,8 +5920,10 @@ func end_turn() -> void:
 		Memories.take(self, u)  # what it makes of the ground and others in sight stays, as far as its slots go
 		if not u.idle() and posing(u):
 			_refuse(u)
+		await Pace.breathe()
 	for l in Memories.leaders(self, ending):
 		Memories.reach(self, l)  # the allies near a leader tell it of forces past its sight, now they have taken in theirs
+	await Pace.breathe()
 	for u in side:
 		_grip(u)
 		_bleed(u)
@@ -5803,11 +5950,13 @@ func end_turn() -> void:
 	for u in side:
 		if u.asleep() and side.any(func(o: Unit): return o != u and next_to(o.cell, u.cell)):
 			u.wake()
+	await Pace.breathe()
 	for u in side:
 		u.tick()
 	for u in side:
 		if u.illusion and Illusion.ILLUSORY not in u.timed:
 			_fade(u)  # its spell has run out
+	await Pace.breathe()
 	UNDEAD.settle(self)  # a Disturbed that ran out lays its undead to rest
 	for u in members(turn):
 		_siphon(u)
@@ -5834,6 +5983,7 @@ func end_turn() -> void:
 				m.turns -= 1
 				if m.turns <= 0:
 					_drop_mark(c, m)
+	await Pace.breathe()
 	_tidy_debris()
 	_borrowed(members(turn))  # and for those on borrowed time
 	Downed.end_round(members(turn))  # a round passes for the Downed
@@ -5957,10 +6107,15 @@ func engulf(u: Unit, t: Unit) -> void:
 	_climb(u, t)
 
 
-# A unit arriving from another plane (tag `planar`: a demon through a portal) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
+const PLANES: Array[StringName] = [&"astral", &"void"]  # the tags of a unit that is of another plane: it arrives planar (portitis())
+
+
+# A unit arriving from another plane (tag `planar`: a demon through a portal, or an astral or void unit that arrives mid-fight) is dazed by it (Portitis, F266): one Con save (StackTuning: very hard, blurred)
 # sets how much of its AP and dex AP is held back (a quarter per rank, 4 ranks the whole) and for how many of its turns (a share of portitis_turns, rounded up).
 # A clear pass of the save is no Portitis at all. Returns the share held back (0 to 1).
 func portitis(u: Unit) -> float:
+	if u.is_alive() and not u.has_tag(&"planar") and PLANES.any(func(p: StringName): return u.has_tag(p)):
+		u.tags.append(&"planar")  # a unit of the astral plane or the void (an Olent) that arrives mid-fight comes from another plane all the same (F268)
 	if not u.is_alive() or not u.has_tag(&"planar"):
 		return 0.0
 	var tune := StackTuning.current()
@@ -6034,9 +6189,7 @@ func pop(u: Unit) -> bool:
 	var best: Unit
 	var best_n := 0
 	var best_far := 0.0
-	for t: Unit in units.values():
-		if t == u or t.cell == u.cell or not t.is_alive() or not t.has_tag(&"stacking") or not Faction.friends(u.faction, t.faction) or Command.tiles(u.cell, t.cell) > tune.pop_reach:
-			continue
+	for t: Unit in units_in(u.cell, tune.pop_reach, func(t: Unit) -> bool: return t != u and t.cell != u.cell and t.is_alive() and t.has_tag(&"stacking") and Faction.friends(u.faction, t.faction)):
 		var n := stack_at(t.cell).size()
 		if n >= here.size() or n >= tune.height:
 			continue
@@ -6093,11 +6246,11 @@ func fog_at(c: Vector2i) -> int:
 	return rank
 
 
-# How far o perceives others in tiles: its wisdom total over 1 + the fog rank where it stands; -1 where sight isn't limited.
+# How far o perceives others in tiles: its wisdom total (+2 for each recon rank past its wis mod) over 1 + the fog rank where it stands; -1 where sight isn't limited.
 func perception_range(o: Unit) -> float:
 	if not sight:
 		return -1.0
-	return o.stat(&"wisdom") / (1.0 + fog_at(o.cell))
+	return (o.stat(&"wisdom") + 2.0 * maxf(Perception.recon_rank(o) - o.mod(&"wisdom"), 0.0)) / (1.0 + fog_at(o.cell))  # each rank past wisdom's adds two tiles, as two score points would (a recon penalty takes none away: a range under 0 would read as no limit)
 
 
 # How far t is within o's side's sight, shared across the side: 2 within half some one of its range
@@ -6212,6 +6365,7 @@ func rounds_since(since: int) -> int:
 # (walk() goes in lines). A powered Starway o knows of (as _hops()) is a free hop to its pair, and the crow-line
 # starts again there with what is left. Includes `from`.
 func reckon_reach(o: Unit, t: Unit, from: Vector2i, budget: float) -> Array[Vector2i]:
+	_lure_open()
 	var best := {from: 0.0}
 	var bags := {from: {}}
 	var grounds := {}
@@ -6256,6 +6410,7 @@ func reckon_reach(o: Unit, t: Unit, from: Vector2i, budget: float) -> Array[Vect
 			near = near or Vector2(c).distance_to(Vector2(l)) <= budget - best[l] + 0.0001
 		if near:
 			out.append(c)
+	_lure_close()
 	return out
 
 
@@ -6464,10 +6619,8 @@ func ping(u: Unit, reach: int, stacks := 1) -> void:
 		_seers.append(u)
 	var side := members(u.faction)
 	_blind_to_pings = true
-	for t: Unit in units.values():
-		if t.is_alive() and not Faction.friends(t.faction, u.faction) and Command.tiles(u.cell, t.cell) <= reach \
-				and not side.any(func(a: Unit): return read(a, t).located()):
-			ch.pings[t] = t.cell
+	for t: Unit in units_in(u.cell, reach, func(t: Unit): return t.is_alive() and not Faction.friends(t.faction, u.faction) and not side.any(func(a: Unit): return read(a, t).located())):
+		ch.pings[t] = t.cell
 	_blind_to_pings = false
 	for t in ch.pings:
 		suspect(u, ch.pings[t], stacks)
@@ -7235,9 +7388,9 @@ func _sap(u: Unit) -> void:
 		return
 	var drained := {}
 	var got := 0
-	for o: Unit in units.values():
-		if Faction.friends(o.faction, u.faction) or not o.is_alive() or Vector2(o.cell).distance_to(Vector2(u.cell)) > sap_reach(u, o) + 0.0001:
-			continue
+	for o: Unit in units_in(u.cell, func(o: Unit) -> float: return sap_reach(u, o), func(o: Unit) -> bool: return not Faction.friends(o.faction, u.faction) and o.is_alive(), true):
+		if not o.is_alive():
+			continue  # felled by what an earlier one drained (the loop used to ask as it went)
 		var off := mini(o.energy, n)
 		o.energy -= off
 		o.damage(n - off)
@@ -7538,6 +7691,13 @@ func evasion_for(u: Unit, danger: Array[Vector2i], reach := 0) -> Evasion:
 # Fills in ev's untargeted tile: the nearest one within its reach that u can stand on and pay to reach (what its AP buys, move_left(): a walk's price
 # tile by tile along the line, stride()), fewest tiles then cheapest. False: none (not reacting, held, no reach, no tile, no AP).
 func plan_evasion(ev: Evasion) -> bool:
+	_lure_open()
+	var planned := _plan_evasion(ev)
+	_lure_close()
+	return planned
+
+
+func _plan_evasion(ev: Evasion) -> bool:
 	var u := ev.unit
 	if ev.reach <= 0 or not u.is_alive() or not u.reacts() or held_by(u) or u.cell not in ev.danger:
 		return false
@@ -7965,14 +8125,10 @@ func rescued(u: Unit, by: Unit) -> void:
 
 # u's worth (Unit.xp_worth()), split in shares: one for each unit standing within XP_NEAR of it - its
 # foes as it falls, its side as it's saved - and two for k (the one who felled or saved it, if any).
-# Each share rounds, at least 1 XP. The player's starter keeps its levels for the next battle
-# (Game.level, Game.xp).
+# Each share rounds, at least 1 XP. The riders of a stack share like anyone else (units_in's `riders`).
+# The player's starter keeps its levels for the next battle (Game.level, Game.xp).
 func _share(u: Unit, k: Unit, saved: bool) -> void:
-	var near: Array[Unit] = []
-	for o: Unit in $Units.get_children():
-		if o != u and o != k and o.is_alive() and Faction.friends(o.faction, u.faction) == saved \
-				and Vector2(o.cell).distance_to(Vector2(u.cell)) <= XP_NEAR + 0.0001:
-			near.append(o)
+	var near := units_in(u.cell, XP_NEAR, func(o: Unit) -> bool: return o != u and o != k and o.is_alive() and Faction.friends(o.faction, u.faction) == saved, true, true)  # a stack's riders are in the fight: they share too
 	var shares := near.size() + (2 if k else 0)
 	if shares == 0:
 		return
@@ -8007,6 +8163,9 @@ func _drops(u: Unit) -> Array[Item]:
 
 
 func _on_died(u: Unit) -> void:
+	if together and u not in _fallen_together:
+		_fallen_together.append(u)  # it fell inside a together window: it still holds its tile till every ally has resolved (together_end())
+		return
 	if inside.has(u):
 		inside.erase(u)
 	elif unit_at(u.cell) == u:

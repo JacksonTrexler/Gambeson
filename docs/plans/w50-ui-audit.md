@@ -58,3 +58,16 @@ None added: the Esc rules (popup, Party) are small and the screens they touch ar
 
 ## Done / next
 See git log on the branch. Backlog lines are in `docs/plans/duet-backlog.md`.
+
+## Off-battle screens audit (w53-ui-screens, 2026-12-12)
+Shots `S/shot_w53/{before,after}{1080,720}/`: e1 entry, e2 party, e3/e4 settings (Gameplay, Stats), a1/a2 arena setup, b2 skills tree, b3 settings in battle, b4 help, b5 party drawer, b6 character sheet, b7 spellbook. Driver `S/drv-w53scr.gd`, `S/shoot-w53scr.sh`.
+| # | Where | What | Sev | State |
+|---|---|---|---|---|
+| 21 | `CharacterSheet.gd` | The stash (40 items in the Museum) was one column: the sheet ran off the top and bottom of the screen, its title and Close out of reach, no scroll | high | done: the stash scrolls (`StashScroll`, capped to the screen's room); test `test_sheet_fits_the_screen` |
+| 22 | `VScroll.gd` hints | The card pane's fade and chevron are top level and drew over every open window (all window shots) | med | done: hidden while a scrim (`modal_scrim`) is up |
+| 23 | `StatsView.gd` / Settings Stats tab | A tab titled Stats held a button "Stats" that revealed the numbers (two clicks for the page); the tab overflowed 1080p; empty kill/assist/heal lists ended on a bare colon | med | done: numbers open, "none yet" for an empty list |
+| 24 | Stats tab | Skill ids shown raw ("slam_jam", "strike") rather than names | low | backlog |
+| 25 | Arena setup (`ArenaScreen.gd`) | Start, Back, Add side are same-weight small buttons bottom left; no primary action; the form is a wall of controls with the same size labels | low | backlog |
+| 26 | Entry | Class row clips its last card ("Cleri") behind a `>` arrow: it is a scroller, ok; Level box reads "Level 1" while Continue says level 8 | low | left |
+| 27 | Party, Help, Spellbook, skill tree, Settings | Esc and Close present, selection highlighted (gold), no layout break at 720p | - | ok |
+Not found: a screen with no back path, or an empty list with no message beyond the Stats lines fixed above.

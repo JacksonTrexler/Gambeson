@@ -153,6 +153,7 @@ class Applied:
 @export var level := 1
 @export var xp := 0  # experience toward its next level (gain_xp(): xp_to_next())
 @export var look: Texture2D  # sprite; falls back to the role's, then the scene's
+@export var doll: Paperdoll  # a figure composed from parts (addons/paperdoll), worn over `look` (kept as its icon): it plays the same animations, and what it has equipped dresses it (Item.parts, DollLook)
 @export var tags: Array[StringName] = []  # what it is, beyond race and role (monster, undead...)
 @export var vibe := ""  # the impression it gives off ("Smouldering", "Reeking")
 @export var aura := 0  # -2 ominous .. +2 benevolent
@@ -245,11 +246,18 @@ var _inv: TreeChoice  # invert_choice(), likewise
 @export var reserves: Dictionary[Reserve, int] = {}  # extra energy types -> max (Icor: mana 12)
 
 @export_group("Equipment")
-@export var armor: Item  # sets its Defense (none: dex mod + con mod; see armor_defense())
-@export var weapon: Item  # can let its strength attacks use another stat (wielded())
+@export var armor: Item:  # sets its Defense (none: dex mod + con mod; see armor_defense())
+	set(v):
+		armor = v
+		_dress()
+@export var weapon: Item:  # can let its strength attacks use another stat (wielded())
+	set(v):
+		weapon = v
+		_dress()
 @export var trinket: Item:  # Heart Up
 	set(v):
 		trinket = v
+		_dress()
 		if banner:
 			banner.queue_redraw()  # its trim shows as a banner
 
@@ -475,6 +483,7 @@ var facing := Vector2.ZERO:  # the way it faces (a direction; zero: none yet): s
 	set(v):
 		facing = v
 		_show_heading()
+		_flip()
 var heading_seen := false  # the viewer reads which way it faces (HUD.look_of()): its glow leans that way
 var guard := false  # its shield is up (Shields Up!: Battle._guard(); hit()): it blocks what comes from its front
 var striding := false  # moving was the last thing it did this turn (Eyes Forward looks the way it faces)
@@ -652,6 +661,7 @@ var banner: Node2D  # its trinket's trim (Item.trim()) as a little banner over i
 func _init() -> void:
 	exhaustion.ease = func() -> float: return 1.0 + maxf(stat(&"stamina"), 0.0)  # Stamina: its counts / (rank + 1)
 	exhaustion.penalty = func(s: Skill) -> float: return Burnout.penalty(self, s) * wear_penalty() * groomed()  # Burnout: int skills wear harder
+	exhaustion.rank = func(s: Skill) -> int: return rank(s)
 	exhaustion.weight = func(s: Skill) -> float: return skill_stat(&"exhaust", s) if lends(&"exhaust") else 1.0  # Surge: a use counts x its rank
 
 
@@ -690,10 +700,12 @@ func _ready() -> void:
 	sprite.material = ShaderMaterial.new()
 	sprite.material.shader = DESATURATE
 	set_saturation(1.0)
+	_flip()
 	_layout_bars()
 	_show_faction()
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
+	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -1196,7 +1208,13 @@ func bar_size() -> int:
 # Whether hotbar slot i works now: every slot does but the clover slot, which needs the unit lucky,
 # and slots a level curse sealed.
 func slot_works(i: int) -> bool:
-	return i >= 0 and i < bar_size() and (i != clover() or luck > 0) and not sealed(i)
+	return i >= 0 and i < bar_size() and ((i != clover() or luck > 0) and not sealed(i) or _core_at(i))
+
+
+# Whether slot i holds a Core skill (the core tag: slot-based effects pass it by - a clover, a seal, a bonus slot's terms).
+func _core_at(i: int) -> bool:
+	var s := skill_at(i) if i < hotbar.size() else null
+	return s != null and s.tagged(&"core")
 
 
 # Its bonus slots (Cram's caster bonus slots), by hotbar index -> [type, rank]: sure slots a skill on its bar
@@ -1243,6 +1261,8 @@ func bonus_why(i: int) -> String:
 	if hotbar.any(func(x: Skill): return x and x.pillar() and x in disabled):
 		return "a pillar skill is disabled"
 	var held := skill_at(i)  # a skill spanning several slots must find every one of them fit for it
+	if held and held.tagged(&"core"):
+		return ""  # Core: no slot's terms reach it
 	if held and b[0] != &"" and not held.tagged(b[0]):
 		return "not a %s skill" % Skill.CATEGORIES.get(b[0], String(b[0])).to_lower()
 	return ""
@@ -2748,10 +2768,9 @@ func candid() -> bool:
 	return slots.any(func(x: Slot): return x.skill.passive and not x.on and equipped(x.skill) and x.skill.effects.any(func(e: Effect): return e.stat == "conspire"))
 
 
-# Reads others well enough that only trickery fools it: a positive wis mod, or a bonus to reading
-# others (insight).
+# Reads others well enough that only trickery fools it: a positive recon rank (wis mod + recon + insight).
 func insightful() -> bool:
-	return mod(&"wisdom") > 0 or stat(&"insight") > 0
+	return Perception.recon_rank(self) > 0
 
 
 # d20-style modifier: 10-11 -> 0, 12-13 -> +1, 8-9 -> -1. With a skill's tags, stand-in
@@ -3251,6 +3270,7 @@ func _set(property: StringName, value: Variant) -> bool:
 		plating.erase(property)
 	else:
 		plating[property] = value
+	_dress()
 	return true
 
 
@@ -3385,6 +3405,8 @@ func has_tag(t: StringName) -> bool:
 	for x: Slot in slots:
 		if x.rank > 0 and (t in x.skill.tags or (modded and t in mods(x.skill).tags)) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			return true  # (the tag asked before the bar: equipped() costs more than most slots are worth)
+	if t in Temperament.NAMES and Temperament.has(self, t):
+		return true  # a computed temperament (Temperament): its scores make it, nothing sets it
 	return form != &"" and t in Battle.FORMS[form][2]
 
 
@@ -4315,7 +4337,7 @@ func to_dict() -> Dictionary:
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
-		outfit = worn, lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
 
 
 # Back from to_dict() onto a unit made from its class (Battle.from_role()), before it's in the tree. A missing key keeps
@@ -4351,6 +4373,9 @@ func from_dict(d: Dictionary) -> void:
 		var it := Save.item_in(worn[slot])
 		if it and (it.slot == slot or (it.slot == "armor" and slot.begins_with(PLATE))):
 			set(slot, it)
+	var carried: Variant = d.get("pack")  # what it carries (a book, spare armor), kept for an NPC that joined too; no key: its own scene's
+	if carried is Array:
+		pack.assign(carried.map(Save.item_in).filter(func(it: Item) -> bool: return it != null))
 	var lp: Variant = d.get("lapses", {})
 	lapses_in(lp if lp is Dictionary else {})
 	var bar: Variant = d.get("bar", [])
@@ -5247,8 +5272,8 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 # have their say first (disabling: Coyote Scepter lengthens it); while it postpones (the postpone stat:
 # Coyote Charm) the disabling is held, not counting down, and lands as that ends (release()).
 func disable(s: Skill, turns: int, curse := false, by: Unit = null, src: Skill = null) -> void:
-	if slot_cost(s) == 0 and tome_of(s) == null:
-		return  # what it is can't be switched off (Starkind); only traits_suppressed() does. A tome's skill can (disable_order())
+	if (slot_cost(s) == 0 and tome_of(s) == null) or s.tagged(&"core"):
+		return  # what it is can't be switched off (Starkind; a Core skill: Marching Orders); only traits_suppressed() does. A tome's skill can (disable_order())
 	var d := {skills = pillars() if s.pillar() else [s] as Array[Skill], turns = turns, curse = curse, by = by}
 	disabling.emit(self, d)
 	for x: Skill in d.skills:
@@ -5308,7 +5333,7 @@ func disable_order() -> Array[Array]:
 	var group := func(list: Array[Skill]) -> void:
 		var fresh: Array[Skill] = []
 		for s in list:
-			if s and (slot_cost(s) > 0 or tome_of(s) != null) and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
+			if s and (slot_cost(s) > 0 or tome_of(s) != null) and not s.tagged(&"core") and s not in seen and s not in disabled and s not in postponed and rank(s) > 0:
 				seen[s] = true
 				fresh.append(s)
 		if not fresh.is_empty():
@@ -5536,19 +5561,87 @@ var _fx_epoch := -1
 var _fx_at: Variant
 var _fx_ground: Terrain
 var _fx_steady: Variant
-var _fx_bar := 0  # hotbar.hash() it was found for, checked only while _filling
+var _fx_bar := 0  # hotbar.hash() `_fx` was found for, checked only while _filling
+var _fx_old := {}  # the stretch's cache for the bar before that (a window of two: _held_fx()), and its hash
+var _fx_old_bar := 0
 static var reading := 0
 static var _epoch := 0
+static var verify_fx := false  # tests: a carried cache is checked against a fresh find, and fx_stale counts the ones that differ (_carry_fx())
+static var fx_stale := 0
+var _fx_keep: Variant  # _fx_key() as `_fx` and `_lend` were found: a later stretch whose key is the same keeps them (_carry_fx()) rather than finding them again
+var _key_epoch := -1  # the stretch _key_kept was worked out in
+var _key_kept: Array
+
+
+# Everything its effects are found from that is not itself an effect (_gather_effects(), _on_passives(), lends()): the entries' ranks and switches
+# (Slot.version), the bar, level and points, what it wears, its timed effects as they stand, its base stats. Where it stands is checked apart
+# (_held_fx()). The same key as last time means the same effects. Worked out once a stretch.
+func _fx_key() -> Array:
+	if _key_epoch == _epoch and not _filling:
+		return _key_kept
+	var k := [Slot.version, hotbar.hash(), level, skill_points, extra_slots, purchases.hash(), disabled.hash(), leaned.size(), waived.hash(), learned.hash(), innate.hash(), _role_slots.hash(), plating.hash(), respec.hash(), bio, form, strength, dexterity, constitution, intelligence, wisdom, charisma, weapon_rank(), armor, trinket, wielding()]
+	for it in [wielding(), armor, trinket]:
+		k.append(it.ranked() if it else 0)
+	for e in timed:
+		var a: Applied = timed[e]
+		k.append_array([e, a.rank, a.strength(e), a.known_to.size()])
+	_key_kept = k
+	_key_epoch = _epoch
+	return k
+
+
+# A stretch with the key the cache was found at: the effects it holds stand; the values worked out from them and the rest of the unit go.
+func _carry_fx() -> void:
+	_fx_old = {}
+	for v in _fx.keys():
+		if v != null and not is_instance_valid(v):  # (a viewer that has left the fight)
+			_fx.erase(v)
+			continue
+		var h: Dictionary = _fx[v]
+		var ps: Variant = h.vals.get(&"on_passives")
+		h.vals = {&"on_passives": ps} if ps != null else {}
+	if verify_fx:
+		_verify_fx()
+
+
+# (Tests) The carried cache against what a fresh find gives.
+func _verify_fx() -> void:
+	var was := reading
+	reading = 0  # (uncached: _effects() gathers, on_passives asks)
+	for v in _fx:
+		var h: Dictionary = _fx[v]
+		var ps: Array[Slot] = _on_passives()
+		var fresh := _gather_effects(v, ps)
+		if fresh != h.all or (v == null and ps != h.vals[&"on_passives"]):
+			fx_stale += 1
+			print("STALE effects of %s (viewer %s): %d held, %d fresh" % [name, v.name if v else "-", h.all.size(), fresh.size()])
+	reading = was
 
 
 func _held_fx(viewer: Unit) -> Dictionary:
-	if _fx_epoch != _epoch or _fx_at != cell or _fx_ground != footing or _fx_steady != steadied or (_filling and _fx_bar != hotbar.hash()):
-		_fx.clear()
+	var moved: bool = _fx_at != cell or _fx_ground != footing or _fx_steady != steadied
+	if _fx_epoch != _epoch or moved:
+		if not moved and _fx_keep != null and not _filling and _fx_keep == _fx_key():  # nothing it is made of changed since: its effects stand, what was worked out from the rest (held values) goes
+			_carry_fx()
+		else:
+			_fx = {}
+			_fx_old = {}
+			_fx_keep = null if _filling else _fx_key()
 		_fx_bar = hotbar.hash()
 		_fx_epoch = _epoch
 		_fx_at = cell
 		_fx_ground = footing
 		_fx_steady = steadied
+	elif _filling:  # the bar changes as it fills: keep what was found for the last two states of it (F25), so a state it comes back to is not found again
+		var bar := hotbar.hash()
+		if bar != _fx_bar:
+			var back: bool = bar == _fx_old_bar and not _fx_old.is_empty()
+			var left := _fx
+			_fx = _fx_old if back else {}
+			_fx_old = left
+			_fx_old_bar = _fx_bar
+			_fx_bar = bar
+			_fx_keep = null
 	var held: Variant = _fx.get(viewer)
 	if held == null:
 		var saw := false  # something here that viewer saw through (the list leaves it out)
@@ -5571,6 +5664,7 @@ func _held_fx(viewer: Unit) -> Dictionary:
 # the effects held for the stretch, which a stat asks for whole; kept for the stretch while it stands where it did (_fx_epoch's key).
 var _lend := {}
 var _lend_epoch := -1
+var _lend_keep: Variant  # _fx_key() as `_lend` was found
 var _lend_at: Variant
 var _lend_ground: Terrain
 var _lend_steady: Variant
@@ -5579,8 +5673,16 @@ var _lend_steady: Variant
 func lends(s: StringName) -> bool:
 	if reading == 0:
 		return _lends_any(s)
-	if _lend_epoch != _epoch or _lend_at != cell or _lend_ground != footing or _lend_steady != steadied:
-		_lend.clear()
+	var moved: bool = _lend_at != cell or _lend_ground != footing or _lend_steady != steadied
+	if _lend_epoch != _epoch or moved:
+		if moved or _filling or _lend_keep == null or _lend_keep != _fx_key():  # (the key is the same: what it lends is as it was)
+			_lend.clear()
+			_lend_keep = null if _filling else _fx_key()
+		elif verify_fx:
+			for k in _lend:
+				if _lend[k] != _lends_any(k):
+					fx_stale += 1
+					print("STALE lends(%s) of %s" % [k, name])
 		_lend_epoch = _epoch
 		_lend_at = cell
 		_lend_ground = footing
@@ -5757,10 +5859,10 @@ func set_alias(adjective: String, noun: String) -> void:
 func _show_look() -> void:
 	if not sprite.animation_finished.is_connected(animate):
 		sprite.animation_finished.connect(animate)  # a one-shot (a blow, a strike) over: back to waiting
-	if not look:
+	if not look and not doll:
 		return
-	var made := look.resource_path.get_basename() + ".tres"  # its poses, made into frames by Util/anim.py
-	var frames: SpriteFrames = load(made) if look.resource_path and ResourceLoader.exists(made) else null
+	var made := look.resource_path.get_basename() + ".tres" if look else ""  # its poses, made into frames by Util/anim.py
+	var frames: SpriteFrames = DollLook.frames(self) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
 	if not frames:
 		frames = SpriteFrames.new()
 		frames.add_frame(&"default", look)
@@ -5770,20 +5872,39 @@ func _show_look() -> void:
 	animate()
 
 
+# Its doll dressed anew, as what it wears changed: the same animation plays on, from the start of the new frames.
+func _dress() -> void:
+	if not doll or not is_node_ready() or not sprite.sprite_frames:
+		return
+	var was := sprite.animation
+	sprite.sprite_frames = DollLook.frames(self)
+	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
+
+
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,
-# investigating) runs once, then it waits again. Returns the animation it chose.
-func animate(state := &"waiting") -> StringName:
+# investigating) runs once, then it waits again. Returns the animation it chose. `blow` is what Battle
+# passes with an attack as it resolves (crit, chance, skill): one that earns it plays flourished (DollLook.flourish: <name>!).
+func animate(state := &"waiting", blow := {}) -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
 	var frames := sprite.sprite_frames
-	var anim: StringName = ANIMS.get(state, &"waiting")
-	for x: StringName in [anim, &"waiting", &"default"]:
-		if frames and frames.has_animation(x):
-			anim = x
-			break
+	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
+	var named: StringName = ANIMS.get(want, want)
+	if DollLook.flourish(blow):
+		named = StringName(String(named) + "!")
+	var anim := DollLook.resolve(frames, named)  # one its frames lack: the declared fallback chain (anims.json fallbacks)
+	if anim == &"":
+		return sprite.animation
 	_pace()
+	if want != state and sprite.animation in [anim, StringName(String(anim) + ".idle")]:
+		var over := not sprite.is_playing() or sprite.frame == frames.get_frame_count(anim) - 1
+		if sprite.animation == anim and over and frames.has_animation(String(anim) + ".idle"):
+			sprite.play(StringName(String(anim) + ".idle"))  # a collapse played once: its last frame held in a slow idle (downed)
+		return sprite.animation  # a held state (a collapse that played once) isn't restarted as each one-shot ends
 	if anim != sprite.animation or not sprite.is_playing() or not frames.get_animation_loop(anim):
 		sprite.play(anim)
+		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
+			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
 	return anim
 
 
@@ -5909,8 +6030,9 @@ var _sat := 1.0  # the saturation the HUD last asked for (set_saturation())
 # standing again, upright. Every observer sees it: it's what the unit looks like, not what's known of it.
 func _lie() -> void:
 	var down := dbno != null
-	sprite.rotation = DOWN_TILT * (1.0 if (cell.x + cell.y) % 2 == 0 else -1.0) if down else 0.0  # which way, by its cell
-	sprite.position.y = 3.0 if down else 0.0
+	var posed := String(animate()).begins_with("downed.")  # downed, or up again (DollLook.state): a figure with a drawn downed pose kneels
+	sprite.rotation = DOWN_TILT * (1.0 if (cell.x + cell.y) % 2 == 0 else -1.0) if down and not posed else 0.0  # which way, by its cell
+	sprite.position.y = 3.0 if down and not posed else 0.0
 	set_saturation(_sat)
 
 
@@ -6016,6 +6138,19 @@ static func reads_heading(viewer: Unit) -> bool:
 
 
 # Leans the glow toward the way it faces for a viewer who reads it (heading_seen), evenly otherwise.
+# Its sprite is drawn facing right and mirrored whole (body, weapon, handedness) once it faces past the neutral x (docs/sprite-components.md
+# section 11, "flip, don't draw twice"); straight up or down keeps the side it had.
+func _flip() -> void:
+	if sprite and absf(facing.x) > 0.01:
+		sprite.flip_h = facing.x < 0
+
+
+# Its sprite turned toward dx (a step of a walk on screen: Overlay.walk), whatever it ends up facing.
+func face_x(dx: int) -> void:
+	if sprite and dx != 0:
+		sprite.flip_h = dx < 0
+
+
 func _show_heading() -> void:
 	glow_param(&"heading", facing.normalized() * HEADING if heading_seen else Vector2.ZERO)
 

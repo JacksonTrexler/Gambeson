@@ -31,3 +31,8 @@ func terms(t: SkillTerms) -> void:
 func describe_as(c: Cast) -> String:
 	var rank := c.impact_rank()
 	return "An armor slot more, while it has at least %d%% of its Power; blows it blocks take their damage / {r:%d} off Power" % [maxi(roundi((1.0 - SHARE * rank) * 100.0), 0), rank]
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.add("wearing powered armor in a slot of its own")

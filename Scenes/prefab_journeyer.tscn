@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/unit.tscn" id="1_unit"]
+[ext_resource type="Resource" path="res://Factions/unaligned.tres" id="2_unaligned"]
+[ext_resource type="Resource" path="res://Roles/adventurer.tres" id="3_adventurer"]
+[ext_resource type="Texture2D" path="res://Units/Journeyer.png" id="4_journeyer"]
+[ext_resource type="Script" path="res://Scripts/Bio.gd" id="5_bio"]
+[ext_resource type="Resource" path="res://Skills/strike.tres" id="6_strike"]
+[ext_resource type="Script" path="res://Scripts/Slot.gd" id="7_slot"]
+[ext_resource type="Resource" path="res://Dolls/prefab_journeyer.tres" id="doll_prefab_journeyer"]
+
+[sub_resource type="Resource" id="Bio_prefab_journeyer"]
+script = ExtResource("5_bio")
+behaviour = &"brave"
+appearance = "Traveller"
+adjectives = Array[String](["Dusty"])
+text = "A prefab example: dressed in the editor from component parts (Dolls/prefab_journeyer.tres)."
+
+[sub_resource type="Resource" id="Slot_strike"]
+script = ExtResource("7_slot")
+skill = ExtResource("6_strike")
+rank = 1
+
+[node name="Prefab Journeyer" instance=ExtResource("1_unit")]
+nick = "Prefab Journeyer ??"
+faction = ExtResource("2_unaligned")
+role = ExtResource("3_adventurer")
+level = 1
+look = ExtResource("4_journeyer")
+bio = SubResource("Bio_prefab_journeyer")
+learned = Array[ExtResource("7_slot")]([SubResource("Slot_strike")])
+doll = ExtResource("doll_prefab_journeyer")

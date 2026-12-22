@@ -102,7 +102,7 @@ Follow the steps in order; each ends in something you can check.
    ```
    A new `class_name` or file needs `godot --headless --path . --import` first; a compile error hangs the run.
 
-7. **Record the calls you made** that the user didn't, for review (CLAUDE.md). The next question number
+7. **Record the calls you made** that the user didn't, for review (CLAUDE.md). Tag each call by tier (`docs/direction/autonomy.md`) in your plan's `## Calls`. Only T3 calls are questions; the todo.md entry records the rest as "built on judgement". The next question number
    N is one past the highest in use: `grep -rhoE '^- [0-9]+|\(\?[0-9]+\)' todo.md docs/todo | grep -oE '[0-9]+' | sort -n | tail -1` (questions are
    numbered across todo.md and docs/todo/*.md). Append to todo.md (its append list of questions):
    `- N <Topic> (<date>): <each call, with the choice made>.` Put the item itself, ending `(?N)`, in the
@@ -111,3 +111,5 @@ Follow the steps in order; each ends in something you can check.
 A skill that is a trait (always on, no hotbar slot) is declared explicitly: `python3 Util/skill.py new --trait` for a new one, `python3 Util/skill.py trait <id> [--off]` for an existing one; `check` fails a trait that is a toggle, hybrid or pillar. Tags on a skill and its statuses: `python3 Util/mechanic.py carry <tag> --skills --effects --inline skill:stat`; tag `cc` on anything that impairs a unit's ability to act, `shove` only where a skill's force itself moves a unit.
 
 A skill that sits on no tree because an item lends it: `skill.py new --lent` (see new-item, `item.py lend`). A tree reuses another's skills with `python3 Util/role.py include <into> <tree>` (the Student tab, new-class).
+
+Tags on an existing skill are edited through the tool: `python3 Util/skill.py tag <id> +t -t [--dry-run]` (refuses a tag the skill lacks or a bad word, then runs `check`).

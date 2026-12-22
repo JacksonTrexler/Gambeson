@@ -3,9 +3,12 @@
 [ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
 [ext_resource type="Resource" path="res://Skills/armor.tres" id="2_armor"]
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="3_skill"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="pd_part"]
+[ext_resource type="Resource" path="res://Parts/armor/mail_hauberk-ai.tres" id="pd_0"]
 
 [resource]
 script = ExtResource("1_item")
 name = "Habergeon"
 tags = Array[StringName]([&"mail", &"medium"])
 skills = Array[ExtResource("3_skill")]([ExtResource("2_armor")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0")])

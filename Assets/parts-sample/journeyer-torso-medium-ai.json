@@ -1,0 +1,29 @@
+{
+ "title": "journeyer torso ??",
+ "ai": true,
+ "slot": "torso",
+ "body": "medium",
+ "materials": {
+  "skin": [
+   "#5d5041",
+   null,
+   "#877768",
+   "#96846f"
+  ],
+  "cloth": [
+   "#4a6737",
+   "#586c42",
+   "#5e6e46"
+  ],
+  "trim": [
+   "#1f1012",
+   null
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   null
+  ]
+ },
+ "tolerance": 5
+}

@@ -15,3 +15,10 @@ The user: "good opportunity to abstract / polymorphise and compose overly concre
 10. **B (S)** `r.trigger != &"x" or r.by != holder` opens six `react()` bodies (Chaser, Final Act x2, Opportunist, Pack Hunt, Snapping Turtle): a `Reaction.by(holder, trigger)` guard; fine as it is, low payoff.
 11. **B (S)** `get_meta(&"intent")` (AI) and `get_meta(&"nature")` (Hazard), `HUNTED`, Request's `SEQ`: five untyped metas that are really unit state; typed fields or `tally` would show in the Inspector and save/load.
 12. **B (S)** The seven subclasses (Illusion's Hazard, Projection, DangerZone; SlamJam; Request; Theseus) still spell the `describe()` bridge: give the parents an `describe_as`-first shape.
+
+## Abstraction round 2 (w53-flow-and-compose)
+Fresh survey of Behaviours/*.gd and Battle.gd (180 behaviours; `for o: Unit in b.units.values()` in 11 of them), no behaviour change.
+- **Lifted:** `Command.nearest_first(units, from)` replaces the "collect, then sort_custom by Command.tiles to the caster" tail in 8 sites: Behaviours assault, aura, doom, paranoia, warcry and Battle.reactors(), the Eros and Urlo smite arms. `Battle.foes_seen(u)` (living foes u makes out) replaces the loop in warcry and assault's foe pool.
+- **Found, not lifted (each bespoke enough to stay):** pack_hunt `followers()` sorts by real distance to the foe, not tiles (a different tie rule: lifting would change its order); gank `backed()`, molothrus `fooled()`, command `pool_of()` each filter units by a different predicate and return early or by tag: a generic `units_where(pred)` would only wrap `filter`; peel and paranoia nested ally x foe loops (one ally pair test each, no shared shape).
+- **Repeated status application:** the 15 `afflict(` sites in Behaviours each pass their own effect, turns and tags; no shared shape beyond `Unit.afflict` itself. Left.
+- **Next (M):** `Battle.units_in(c, r, pred)` for "living units within r tiles of a cell" (Battle has about 20 inline copies of `Command.tiles(o.cell, c) <= r`); risk is order (units.values() is placement order, ties in the sorts above depend on it).

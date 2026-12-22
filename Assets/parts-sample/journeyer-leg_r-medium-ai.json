@@ -1,0 +1,17 @@
+{
+ "title": "journeyer leg r ??",
+ "ai": true,
+ "slot": "leg_r",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   null,
+   "#483828",
+   "#4f3b28"
+  ]
+ },
+ "tolerance": 3,
+ "seams": {
+  "knee": 3
+ }
+}

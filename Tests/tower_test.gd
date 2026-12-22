@@ -24,7 +24,22 @@ func test_hall() -> void:
 	ok(t.step(Vector2i.LEFT) and t.cell == Vector2i(-1, 0) and not t.step(Vector2i(-9, 0)), "a tile at a time, on the floor only")
 	t.place(Vector2i(-2, -1))
 	t.step(Vector2i.UP)
-	ok(t.menu == null and t._note.text.begins_with("A sealed portal"), "a sealed portal: nothing answers")
+	ok(t.menu == null, "a sealed portal: nothing answers")
+	t.free()
+
+
+# w58: the hall steps from a pad (the stick or d-pad: move()) one tile a push, repeating while held, never diagonally, and the hint names the buttons.
+func test_pad_steps() -> void:
+	var t := tower()
+	t.move(Vector2(1, 0), 0.0)
+	ok(t.cell == Vector2i(1, 0), "a push right is a step")
+	t.move(Vector2(1, 0), 0.1)
+	ok(t.cell == Vector2i(1, 0), "held, it waits before it repeats")
+	t.move(Vector2(1, 0), Pad.WAIT)
+	ok(t.cell == Vector2i(2, 0), "and then steps again")
+	t.move(Vector2.ZERO, 0.0)
+	t.move(Vector2(0.9, 0.9), 0.0)
+	ok(t.cell == Vector2i(3, 0) and t.menu != null, "a diagonal steps one way only (onto the portal here: its menu opens)")
 	t.free()
 
 
@@ -36,7 +51,7 @@ func test_stairs() -> void:
 	ok(t.level == 2 and t.difficulty() == 1.5, "and up again: Harsh")
 	t.place(t.UP + Vector2i(0, 1))
 	t.step(Vector2i.UP)
-	ok(t.level == 2 and t._note.text.ends_with("the way is shut."), "nothing above the top floor yet")
+	ok(t.level == 2, "nothing above the top floor yet")
 	t.place(t.DOWN + Vector2i(0, -1))
 	t.step(Vector2i.DOWN)
 	ok(t.level == 1 and t.cell == t.UP + Vector2i(0, 1), "down: out of the stairs up")

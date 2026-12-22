@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://Scripts/SkillWheel.gd" id="7_wheel"]
 [ext_resource type="Script" path="res://Scripts/SkillGrid.gd" id="7_grid"]
 [ext_resource type="Script" path="res://Scripts/CostButton.gd" id="7_cost"]
-[ext_resource type="Script" path="res://Scripts/GuideLink.gd" id="7_link"]
 [ext_resource type="Script" path="res://Scripts/SkillDetail.gd" id="8_detail"]
 [ext_resource type="Script" path="res://Scripts/SlotColumns.gd" id="9_cols"]
 [ext_resource type="Script" path="res://Scripts/VScroll.gd" id="10_vscroll"]
@@ -96,12 +95,6 @@ theme_override_constants/separation = 0
 visible = false
 layout_mode = 2
 
-[node name="BarTitle" type="Label" parent="Root/Left/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Muted"
-text = "SKILLS"
-
 [node name="Hotbar" type="Container" parent="Root/Left/Column"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -117,19 +110,6 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Hint" type="Label" parent="Root/Left/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Muted"
-autowrap_mode = 3
-
-[node name="BookButton" type="Button" parent="Root/Left/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Every skill this unit knows, by rank. Drag skills onto the Skills bar. (B)"
-text = "Spellbook  (B)"
-
 [node name="Orders" type="HBoxContainer" parent="Root/Left/Column"]
 layout_mode = 2
 theme_override_constants/separation = 2
@@ -140,6 +120,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "Hold"
+
+[node name="PrepButton" type="Button" parent="Root/Left/Column/Orders"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Prep"
 
 [node name="PartyButton" type="Button" parent="Root/Left/Column/Orders"]
 unique_name_in_owner = true
@@ -154,144 +143,108 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
-tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold . for the whole party)"
+tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold the Auto battle key for the whole party)"
 text = "Auto"
 
-[node name="Right" type="PanelContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -77.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-grow_horizontal = 0
-grow_vertical = 2
-
-[node name="Column" type="VBoxContainer" parent="Root/Right"]
+[node name="TurnRow" type="HBoxContainer" parent="Root/Left/Column"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="Round" type="Label" parent="Root/Right/Column"]
+[node name="Order" type="HFlowContainer" parent="Root/Left/Column/TurnRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 0
+
+[node name="Round" type="Label" parent="Root/Left/Column/TurnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
 theme_type_variation = &"Muted"
 text = "Round 1"
 
-[node name="Turn" type="Label" parent="Root/Right/Column"]
-unique_name_in_owner = true
+[node name="Dock" type="HFlowContainer" parent="Root/Left/Column"]
 layout_mode = 2
-theme_type_variation = &"Title"
+theme_override_constants/h_separation = 1
+theme_override_constants/v_separation = 0
 
-[node name="Order" type="VBoxContainer" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="Sep" type="HSeparator" parent="Root/Right/Column"]
-layout_mode = 2
-
-[node name="LogGap" type="Control" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="LogTitle" type="Label" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 0
-mouse_default_cursor_shape = 2
-theme_type_variation = &"Muted"
-text = "LOG"
-
-[node name="Log" type="RichTextLabel" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-scroll_following = true
-
-[node name="LogLine" type="RichTextLabel" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_default_cursor_shape = 2
-bbcode_enabled = true
-fit_content = true
-
-[node name="EndTurn" type="Button" parent="Root/Right/Column"]
+[node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-text = "End turn  (Space)"
-
-[node name="AutoParty" type="Button" parent="Root/Right/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-tooltip_text = "Your whole party plays itself, as any side you don't command (hold . )"
-text = "Auto battle: off"
-
-[node name="Dock" type="HBoxContainer" parent="Root/Right/Column"]
-layout_mode = 2
-theme_override_constants/separation = 2
-alignment = 2
-
-[node name="CogIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Settings"
 script = ExtResource("5_icon")
+side = 13
 glyph = "cog"
 
-[node name="HelpIcon" type="Button" parent="Root/Right/Column/Dock"]
+[node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Help: how the game is played"
 script = ExtResource("5_icon")
+side = 13
 glyph = "help"
 
-[node name="CharacterIcon" type="Button" parent="Root/Right/Column/Dock"]
+[node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Character sheet: the selected unit's items and bio"
 script = ExtResource("5_icon")
+side = 13
 glyph = "character"
 
-[node name="BookIcon" type="Button" parent="Root/Right/Column/Dock"]
+[node name="PartyIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Spellbook (B)"
-script = ExtResource("5_icon")
-glyph = "book"
-
-[node name="PartyIcon" type="Button" parent="Root/Right/Column/Dock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
-layout_mode = 2
-focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Party: who is with you, and their orders"
 script = ExtResource("5_icon")
+side = 13
 glyph = "party"
 
-[node name="SkillsIcon" type="Button" parent="Root/Right/Column/Dock"]
+[node name="SkillsIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(15, 15)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 1
 tooltip_text = "Skills: spend skill points (S)"
 script = ExtResource("5_icon")
+side = 13
+
+[node name="BookButton" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Spellbook (B)"
+script = ExtResource("5_icon")
+side = 13
+glyph = "book"
+
+[node name="LogIcon" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Log (T)"
+script = ExtResource("5_icon")
+side = 13
+glyph = "log"
+
+[node name="EndTurn" type="Button" parent="Root/Left/Column/Dock"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "End turn"
 
 [node name="PartyPanel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
@@ -479,12 +432,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="InitFoot" type="Label" parent="Root/Initiative/InitColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Muted"
-horizontal_alignment = 1
-
 [node name="Spellbook" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 visible = false
@@ -515,16 +462,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Title"
 
-[node name="BookGuide" type="Button" parent="Root/Spellbook/Column/Head"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("7_link")
-page = &"hotbar"
-
 [node name="BookClose" type="Button" parent="Root/Spellbook/Column/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
 tooltip_text = "Close (B or Esc)"
 text = "Close"
 
@@ -579,12 +519,6 @@ custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 script = ExtResource("8_detail")
 
-[node name="BookHint" type="Label" parent="Root/Spellbook/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Muted"
-autowrap_mode = 3
-
 [node name="Skills" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 visible = false
@@ -627,16 +561,9 @@ layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"Chip"
 
-[node name="SkillsGuide" type="Button" parent="Root/Skills/Scroll/Column/Head"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("7_link")
-page = &"skills"
-
 [node name="SkillsClose" type="Button" parent="Root/Skills/Scroll/Column/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
 tooltip_text = "Close (S or Esc)"
 text = "Close"
 
@@ -653,7 +580,7 @@ size_flags_vertical = 3
 
 [node name="TreeScroll" type="ScrollContainer" parent="Root/Skills/Scroll/Column/Body"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 176)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 
 [node name="Grid" type="Control" parent="Root/Skills/Scroll/Column/Body/TreeScroll"]
@@ -666,7 +593,7 @@ script = ExtResource("7_grid")
 [node name="Wheel" type="Control" parent="Root/Skills/Scroll/Column/Body"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(196, 176)
+custom_minimum_size = Vector2(196, 130)
 layout_mode = 2
 script = ExtResource("7_wheel")
 
@@ -684,7 +611,6 @@ theme_override_constants/separation = 4
 [node name="AutoSpec" type="Button" parent="Root/Skills/Scroll/Column/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
 tooltip_text = "Hold: spend its skill points by its bio's leanings, else on its class tree"
 text = "Spec Automatically"
 
@@ -692,7 +618,6 @@ text = "Spec Automatically"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 10
-focus_mode = 0
 tooltip_text = "Debug builds only: gain a level, and a skill point"
 text = "Level up (debug)"
 
@@ -732,14 +657,12 @@ text = "Help"
 [node name="HelpBack" type="Button" parent="Root/Help/Column/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
 tooltip_text = "Back to the page before"
 text = "Back"
 
 [node name="HelpClose" type="Button" parent="Root/Help/Column/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
 tooltip_text = "Close (Esc)"
 text = "Close"
 
@@ -759,6 +682,55 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 bbcode_enabled = true
+
+[node name="HelpHint" type="Label" parent="Root/Help/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Muted"
+horizontal_alignment = 2
+
+[node name="LogPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -110.0
+offset_right = 150.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/LogPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Head" type="HBoxContainer" parent="Root/LogPanel/Column"]
+layout_mode = 2
+
+[node name="LogTitle" type="Label" parent="Root/LogPanel/Column/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Log"
+
+[node name="LogClose" type="Button" parent="Root/LogPanel/Column/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Close (T or Esc)"
+text = "Close"
+
+[node name="Log" type="RichTextLabel" parent="Root/LogPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_following = true
+selection_enabled = true
 
 [node name="Over" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
@@ -798,7 +770,6 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-focus_mode = 0
 text = "Main menu"
 
 [node name="TilePane" type="PanelContainer" parent="Root"]

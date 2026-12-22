@@ -121,3 +121,10 @@ func describe_as(_c: Cast) -> String:
 	for k in kinds:
 		jobs.append("%s (%s)" % [k.label, k.job])
 	return "Calls a drone of a kind you pick onto the free tile nearest a tile, on your side: %s. One drone out at a time for each level of the area's difficulty; calling past it retires the oldest. It keeps few AP on arriving. Wears you out as four uses" % ", ".join(jobs)
+
+
+# Its part of its skill's gist (Gist.parts()).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.key(&"summon")
+	p.target = "drone"
+	p.add("of a kind it picks")

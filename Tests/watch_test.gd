@@ -23,9 +23,12 @@ func looks_of(u: Unit) -> Array:
 
 
 func test_watch() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(1, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 16  # mod 3
+	var off := effect("recon", -3, [&"trap", &"evaluate"] as Array[StringName])  # (its wis mod out of its reads of traps and units, not of its look's reach: the trap and the shape stay hints, net -2)
+	v(1).afflict(off, 9)
 	ok(TRAP in b.suspicious(v(1)), "the trap is suspicious, 4 tiles off")
 	b._watch(v(1))
 	ok(looks.is_empty(), "beyond its wis mod (3) in tiles: no look")
@@ -41,6 +44,7 @@ func test_watch() -> void:
 	calm()  # what earlier looks happened to find aside: both are suspicious again, by their hints alone
 	ok(b.survey(v(1), v(1).cell, 1) == 2, "a turn rested: one more")
 	v(1).wisdom = 10  # mod 0
+	off.amount = 0.0
 	v(1).rested_turns = 0
 	v(1).suspicion.clear()  # what it saw through, it would look at no more
 	var n := looks.size()
@@ -59,9 +63,11 @@ func test_watch() -> void:
 
 
 func test_turn_end() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(4, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 12
+	v(1).afflict(effect("recon", -1, [&"trap"] as Array[StringName]), 9)  # (its wis mod out of its trap recon: the trap stays a hint, net -2)
 	b.end_turn()
 	ok(v(1).rested_turns == 1 and looks.size() == 1 and looks[0][0] == TRAP, "its side's turn ends: it looks at the trap beside it, a turn rested")
 	b.end_turn()
@@ -138,9 +144,11 @@ func test_eyes_forward() -> void:
 
 
 func test_eyes_forward_replaces() -> void:
+	average_eyes()
 	stage(lancin, {v(1): Vector2i(6, 4), v(3): Vector2i(8, 1)})
 	var looks := looks_of(v(1))
 	v(1).wisdom = 12
+	v(1).afflict(effect("recon", -1, [&"trap"] as Array[StringName]), 9)  # (its wis mod out of its trap recon: the trap stays a hint, net -2)
 	v(1).afflict(effect("eyes_forward", 1), 9)
 	v(1).facing = Vector2(1, 0)
 	v(1).striding = true
