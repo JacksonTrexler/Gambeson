@@ -50,6 +50,21 @@ field goes as its skill moves (F282). Seeded results unchanged; one commit per f
    Tests: last_stand_test (mutation: no gate -> test_level_down, test_death fail), check_test (Battle's own Check.check count 3 -> 2,
    the third moved into stand_roll). Digests unchanged; mean 30.7 ms.
 
+## Checkpoint (end of part 1)
+- `_cast` 260 -> 256 lines (the Level Down / Death paths are one gate), `plan_landing` 60 -> 54, `_apply_legacy` 69 -> 54;
+  Battle.gd lost `_bind`, `_link`, `_level_down`, `level_floor`, `level_opts`, `level_odds`, `_death`, `death_odds` (~110 lines).
+- Skill.gd fields 107 -> 99 (prays, links, respecs, binds, sure_crit, recast_on_crit, levels_down, kills); FLAG_CEILING 107 -> 99.
+- Suite 15882 / 0 failed (1524 tests; start 15840); soak 16058 / 0; reverse 15882 / 0. combat digest 1964445086, busy_fight
+  3158950425 (both unchanged); mean AI unit turn 34.2 (base, first run) / 28.9-32.2 across folds (noise). Launch: only the known line.
+
+## Next (part 1b)
+- Smite: `god_tag`, `carry`, the `smite` step and the Eros mending path in `_cast` (`smiting.mends`) -> one behaviour (hit_tags reads
+  god_tag; blow_of reads carry).
+- `engulfs` (Coalescing contest + engulf) and `mist_only`; `disables` (Brainfog: fogged() + its save's their_bonus); `investigated`
+  (Hide family, 5 skills; AI._self_buff reads it); the drag contest; Strike chain gate (`chain`, `_chain`'s 9 stats: Stage B point 2).
+- Inline Effect-stat steps: `irradiate`, `breathless` (`_choke`), `refill` (Starblade), `lovely` (passive hooks, not skill behaviours).
+- Gist: folded phrases now come after effect phrases; a `Parts` lead slot would restore the old order if wanted.
+
 ## Calls
 - [T1] Moments named by where today's legacy steps sit (opens/effects/landed/settled), so each fold keeps its exact place in the
   order (rng and listener order unchanged).
