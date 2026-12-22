@@ -49,7 +49,7 @@ extends Resource
 	&"shackled": "shackling it", &"asphyxia": "choking it", &"sickness": "weakening it with sickness",
 	&"entrance": "entrancing it", &"shove": "shoving it", &"no_traits": "suppressing traits", &"panicked": "panicking it",
 	&"winded": "winding it", &"frail": "making it frail", &"dex_lost": "stripping its footwork", &"seal": "sealing its reserves",
-	&"healed": "preventing healing", &"humble": "humbling it", &"cinders": "leaving cinders",
+	&"healed": "preventing healing", &"cinders": "leaving cinders",
 	&"mist": "turning to mist", &"hale": "warding off executions", &"defer": "putting off death", &"postpone": "postponing curses",
 	&"overcome": "binding it in a lasting hex", &"disturbed": "disturbing the ground", &"forgotten": "fogging memory", &"fret": "unnerving it",
 	&"hp_doubt": "clouding its health", &"wary": "keeping watch", &"hypervigilance": "keeping close watch",

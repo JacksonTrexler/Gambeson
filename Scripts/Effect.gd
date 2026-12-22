@@ -73,7 +73,6 @@ extends Resource
 # move_ap / skill_ap: that much more dex (moving) / wis (skill) AP each turn (Aethendine, Ignauldron,
 # Invigorating Bracing).
 # (Strike's upgrades are a behaviour: Behaviours/strike_rider.gd, Behaviour.StrikeRider.)
-# humble: that much max HP cut (Humble; Unit.refit()).
 # shackled: the shackles bound on it (Item.binding) are locked while this lasts - a debuff, so cleansing
 # unlocks them (Behaviours/bind.gd, Battle.unshackle()).
 # affinity: tagged offensive, supportive or defensive - shifts the cost curve of skills serving that
@@ -293,7 +292,7 @@ extends Resource
 		"bleed", "grappled", "eyes_forward", "keen_eyes", "scrambled", "damage", "unmask_gain", "uncover_gain", "coordinate", "max_hp", "powered", "pulse",
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
 		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
-		"asphyxia", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
+		"asphyxia", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"hardy", "shackled", "affinity", "abandon", "self_known",
 		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
@@ -346,7 +345,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 static var _MOD := RegEx.create_from_string("\\b(str|dex|con|int|wis|cha) mod\\b")
 static var _NUM := RegEx.create_from_string("[+-]?\\d+(\\.\\d+)?%?")
 const ENDLESS := 999.0  # a command bonus this big has no limit (Quartz Ring)
-const HARMFUL := ["move_cost", "per_tile", "poison", "sleep", "ire", "bleed", "grappled", "scrambled", "sickness", "asphyxia", "humble", "cinders", "shackled", "jammed", "helpless", "fear", "entrance", "shove", "no_traits", "overcome", "disturbed", "disarm", "dex_lost", "frail", "winded"]  # more of these is worse for whoever has them
+const HARMFUL := ["move_cost", "per_tile", "poison", "sleep", "ire", "bleed", "grappled", "scrambled", "sickness", "asphyxia", "cinders", "shackled", "jammed", "helpless", "fear", "entrance", "shove", "no_traits", "overcome", "disturbed", "disarm", "dex_lost", "frail", "winded"]  # more of these is worse for whoever has them
 
 
 # "Luck: -3", "Damage taken: -40% (physical), above 85% HP", "Heal: 10% each turn", at a skill rank.
@@ -540,8 +539,6 @@ func value(rank := 1) -> String:
 		return "its attacks are made at {k:disadvantage}; one that its better die would land is a {k:glance} instead of a miss"
 	elif stat == "opening_rolls":
 		return "+%s to hit on each of its first %s attacks each time it uses a skill" % [Skill.num(x), Skill.num(x)]
-	elif stat == "humble":
-		return "%s max HP cut" % Skill.num(x)
 	elif stat == "abandon":
 		return "may skip defensive and supportive skills on its trees"
 	elif stat == "discipline":

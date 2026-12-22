@@ -3355,13 +3355,13 @@ func sap_power(n: int) -> void:
 
 # The derived-stat pipeline's last step (docs/plan-composability.md, seam 5). Its stats are its base
 # (respec_by() shifts it) under whatever effects are on it; from those, max HP: its authored base +
-# what its level brings (level_hp()) + what items and passives add (max_hp effects: Burning Blade),
-# less what Asphyxia takes (a share of base and level HP a stack) and Humble cuts, at least 1.
+# what its level brings (level_hp()) + what items, passives and curses add (max_hp effects: Burning Blade, Humble's cut),
+# less what Asphyxia takes (a share of base and level HP a stack), at least 1.
 # Starkind, its base is its max Power and levels add nothing. Run whenever any of those change.
 func refit() -> void:
 	var authored := max_energy if starkind() > 0 else max_hp - _hp_bonus
 	var grown := authored + (0 if starkind() > 0 else level_hp())
-	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - roundi(stat(&"humble")) - int(burnt.get(&"hp", 0))
+	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - int(burnt.get(&"hp", 0))
 	max_hp = maxi(grown + bonus, 1)
 	_hp_bonus = max_hp - authored
 	if hp > max_hp + over_max:

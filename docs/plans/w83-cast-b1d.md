@@ -19,6 +19,10 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
    exactly the old no-behaviour copy); chaser's `chain = true` restores `strike.behaviours`. skill.py HOOKS + chains.
    Skill.gd fields 93 -> 92 (FLAG_CEILING 92). Digests unchanged, mean 31.0 ms. Mutation: chains() false -> chaser
    test_forecast_counts_friction, test_chain_friction_and_heavy_strike fail.
+2. Humble: Effect stat `humble` -> a `max_hp` effect of minus the cut (Behaviours/humble.gd), summed in refit() with the other
+   max_hp adds. Exact: every max_hp add in content is whole (amount x an int mod), the cut is whole, no max_hp mul/scale exists, so
+   roundi(A - H) == roundi(A) - H. Effect stats 157 -> 156 (enum, HARMFUL, describe line, WordsTuning phrase). Digests unchanged,
+   mean 31.9 ms; snapshot identical. Test: sol_test.test_humble (finds the effect by its name "Humbled"); mutation: amount 0 -> fails.
 
 ## Calls
 - [T1] `chain` as a behaviour hook (`chains()`), not a tag: the brief's form, and the field's text/pricing move with it. A later
@@ -27,3 +31,5 @@ against base. Then the rule's test, a mutation, `skill.py check`, `mechanic.py c
   attack's single roll already did, and its Cast reaches aim()/apply()/dealt() (no-ops for chain.gd). Digests unchanged; this is
   the plain path's rule now covering Strike too (the old gap was an accident of `acts` being null).
 - [T0] `chain`, `chains`: code names, no ??.
+- [T1] Humble's cut is a plain negative `max_hp` (untagged, so refit's one read takes it). A later max_hp mul/scale would scale the
+  cut too: one rule for max HP. The status reads "Humbled" with max_hp's line (not "N max HP cut").
