@@ -1718,24 +1718,22 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	if not foe and skill.heals():
 		p.steps.append(mend_of(caster, skill, ri, zeal, int(req[1]), impact_of(caster)))
 	if not foe:
-		p.steps.append(&"lovely")
+		_moments(p, &"mended")  # (Lovely Caster)
 	var bl := blow_of(caster, skill, target, self, ri, foe, tags, zeal, int(req[1]), impact_of(caster), acts) if foe or not skill.dual else null
 	if bl:
 		p.steps.append(bl)
-		if foe and next_to(caster.cell, target.cell):
-			p.steps.append(&"refill")  # Starblade
+		_moments(p, &"blown")  # (Starblade)
 		_moments(p, &"struck")  # (Smite's god)
 		p.steps.append(&"dealt")  # its behaviours' dealt() (Jam)
-		if foe and caster.stat(&"irradiate") > 0.0 and &"light" in tags:
-			p.steps.append(&"irradiate")
-	if foe and &"curse" in skill.tags and caster.stat(&"breathless") > 0.0:
-		p.steps.append(&"breathless")
+		_moments(p, &"followed")  # (Irradiate)
+	_moments(p, &"closing")  # (Breathtaking)
 	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
 	_moments(p, &"settled")  # (Jugular's recast)
 	return p
 
 
-# The CastPlan.Act steps of p's behaviours at `moment` of its landing (Behaviour.moments()), in their order on the skill.
+# The CastPlan.Act steps at `moment` of p's landing: its skill's behaviours' (Behaviour.moments()), in their order on the skill,
+# then its caster's passives' (passive_moments(), Unit.hooks()).
 func _moments(p: CastPlan, moment: StringName) -> void:
 	for bh in p.skill.behaviours:
 		if moment in bh.moments(p):
@@ -1743,6 +1741,33 @@ func _moments(p: CastPlan, moment: StringName) -> void:
 			a.by = bh
 			a.moment = moment
 			p.steps.append(a)
+	if p.held == null:
+		p.held = p.caster.hooks()
+	for h in p.held:
+		if moment in h[0].passive_moments(p, h[1]):
+			var a := CastPlan.Act.new()
+			a.by = h[0]
+			a.moment = moment
+			a.rank = h[1]
+			p.steps.append(a)
+
+
+# The caster's passives on its skill landing on an ally t (Behaviour.aided(): Lovely Caster).
+func aided(caster: Unit, skill: Skill, t: Unit) -> void:
+	for h in caster.hooks():
+		h[0].aided(self, caster, h[1], skill, t)
+
+
+# The caster's passives on its melee blow landing on t for gross (Behaviour.blown(): Starblade).
+func blown(caster: Unit, t: Unit, gross: int) -> void:
+	for h in caster.hooks():
+		h[0].blown(self, caster, h[1], t, gross)
+
+
+# The caster's passives on its curse landing on t (Behaviour.cursed(): Breathtaking).
+func cursed(caster: Unit, t: Unit) -> void:
+	for h in caster.hooks():
+		h[0].cursed(self, caster, h[1], t)
 
 
 # The Afflict an effect e of skill puts on target as cast() lands it at rank r (rank impact ri): its turns, rank and scale.
@@ -1845,7 +1870,10 @@ func _apply(p: CastPlan) -> void:
 		elif step is CastPlan.Blow:
 			_apply_blow(p)
 		elif step is CastPlan.Act:
-			step.by.act(p, step.moment)
+			if step.rank > 0:
+				step.by.passive_act(p, step.moment, step.rank)
+			else:
+				step.by.act(p, step.moment)
 		else:
 			_apply_legacy(p, step)
 
@@ -1892,22 +1920,10 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 				_vanish(target, p.bag[&"sights"])
 		&"land":
 			_land(p.acts)
-		&"lovely":
-			_lovely(caster, skill, target)
-		&"refill":
-			if p.gross > 0:
-				_refill(caster, target, p.gross)
 		&"dealt":
 			if p.acts:
 				for bh in skill.behaviours:
 					bh.dealt(p.acts, p.before - target.hp)  # Jam: as much off its Focus
-		&"irradiate":
-			var glow := roundi(caster.stat(&"irradiate"))
-			if glow > 0 and p.overage > 0 and target.is_alive():
-				target.hit(mini(p.overage, glow + caster.mod(&"charisma")), [&"light"] as Array[StringName], caster)
-		&"breathless":
-			if target.is_alive() and (not p.put.is_empty() or target.hp < p.before):
-				_choke(caster, target)
 		&"settle":
 			if foe:
 				if target.hp < p.before:
@@ -2345,7 +2361,7 @@ func _blow(caster: Unit, t: Unit, n: int, tags: Array[StringName]) -> void:
 	var before := t.hp
 	t.hit(n, tags, caster)
 	if next_to(caster.cell, t.cell):
-		_refill(caster, t, n)
+		blown(caster, t, n)
 	if t.hp < before:
 		expose(t.cell, tags, caster)
 	if not t.is_alive():
@@ -2928,14 +2944,6 @@ func disenchant(t: Unit, n: int) -> int:
 			done += 1
 	t.refit()
 	return done
-
-
-# Starblade: a melee hit gives its wielder back Power - (gross damage / the target's base stat total)
-# x the weapon's refills x (1 + its enchantment) of its max, rounded by luck.
-func _refill(u: Unit, t: Unit, gross: int) -> void:
-	if u.wielding() and u.wielding().refills > 0.0:
-		var share := float(gross) / maxi(t.base_total(), 1) * u.weapon.refills * (1 + u.weapon.enchant)
-		u.grant_energy(Luck.settle(share * u.max_energy, u.luck, true))
 
 
 # Whom an automatic skill (Sing) lands on: the nearest units in range the caster can place, allies
@@ -7837,31 +7845,12 @@ func _starkind(u: Unit, ending: bool) -> void:
 		u.queue_free()
 
 
-# Breathtaking: a curse that lands gives its target a stack of Asphyxia - each 1% x the caster's
-# Breathtaking rank of its max HP gone (Applied.scale) - holding for (1 + that rank) of its turns since
-# the last, then falling a stack a turn.
-func _choke(caster: Unit, t: Unit) -> void:
-	var k := roundi(caster.stat(&"breathless"))
-	var a: Unit.Applied
-	if ASPHYXIA in t.timed:
-		a = t.timed[ASPHYXIA]
-		a.rank += 1
-	else:
-		a = t.afflict(ASPHYXIA, 1, 1)
-	a.turns = 1 + k + (1 if t.faction == turn else 0)
-	a.fades = true
-	a.scale = maxf(a.scale, k)
-	a.by = caster
-	a.since = turns_begun
-	t.refit()
-
-
 # --- Strike
 
 # A chain skill (Strike) on a foe: up to rank hits (one, with Brutal Strike's single), each rolling on
 # its own - d20 + its attack mod (and bracing) - a hit in a row, against Defense; a miss ends it. Each
-# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Effect stats)
-# shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
+# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Behaviour.StrikeRider:
+# Behaviours/strike_rider.gd, carried on the use as Volley.strike) shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
 # (the first hit + its weapon's rank + this), steady (the first this hits: no penalty, and a miss
 # doesn't end it), featured (the first this hits + cha mod, up to this), recording (the first this hits
 # try to curse the foe's leftmost skill: _record()), and its element (imbued, or Elemental Mastery:
@@ -7875,14 +7864,18 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 	var tier := skill.tier(r)
 	if not tier:
 		return 0
-	var hits := (1 if caster.stat(&"single") > 0.0 else r) + extra
+	var sr := Behaviour.StrikeRider.of(caster)  # its passives' shape of it (Brutal Strike, Strike Out...)
+	var v := use_of(caster)
+	if v:
+		v.strike = sr
+	var hits := (1 if sr.single else r) + extra
 	var m := caster.mods(skill)
-	var steady := roundi(caster.stat(&"steady"))
-	var featured := roundi(caster.stat(&"featured"))
-	var recording := roundi(caster.stat(&"recording"))
-	var decisive := caster.stat(&"decisive") > 0.0
-	var brutal := roundi(caster.stat(&"brutal"))
-	var elemental := caster.stat(&"elemental") > 0.0
+	var steady := roundi(sr.steady)
+	var featured := roundi(sr.featured)
+	var recording := roundi(sr.recording)
+	var decisive := sr.decisive
+	var brutal := roundi(sr.brutal)
+	var elemental := sr.elemental
 	var element := caster.element if caster.element else God.tag_of(caster.deity(), &"fire")
 	var imbued := caster.imbued > 0
 	var blow := tags.duplicate()
@@ -7959,10 +7952,10 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		if i < recording and t.is_alive():
 			_record(caster, t)
 	if gross > 0 and next_to(caster.cell, t.cell):
-		_refill(caster, t, gross)  # Starblade
+		blown(caster, t, gross)  # (Starblade)
 	if imbued and depth == 0:
 		caster.imbued -= 1
-	var again := roundi(caster.stat(&"restrike"))
+	var again := roundi(sr.restrike)
 	if landed >= 12 and again > 0 and depth < 3 and t.is_alive():  # Strike!: a strike, bowled
 		landed += _chain(caster, skill, t, r, tags, again - 1, depth + 1, acts, req)  # the same use: its hits pool with these (Heavy Strike)
 	if depth == 0 and landed >= PERFECT_HITS:  # three strikes in a row: a perfect game
@@ -8348,15 +8341,6 @@ func requirement(caster: Unit, skill: Skill, target: Unit, r: int) -> Array:
 # Impassioned Fighter: what its holder adds to a skill's primary mod used on a unit beside it.
 static func passion(caster: Unit, target: Unit) -> int:
 	return roundi(caster.stat(&"impassioned")) if target and target != caster and next_to(caster.cell, target.cell) else 0
-
-
-# Lovely Caster: a love skill (tagged love, or carrying it for its caster - an Eros Smite) used on an
-# adjacent ally also heals it that share of its max HP.
-func _lovely(caster: Unit, skill: Skill, t: Unit) -> void:
-	var share := caster.stat(&"lovely")
-	if share > 0.0 and t != caster and t.is_alive() and next_to(caster.cell, t.cell) and &"love" in hit_tags(caster, skill):
-		t.healed_by = caster
-		mend(t, maxi(roundi(share * t.max_hp), 1), 0)
 
 
 # How strong a skill that decays with distance (Rejuvinate: Skill.decays) lands from caster on target:

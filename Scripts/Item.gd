@@ -36,7 +36,6 @@ extends Resource
 @export_group("Weapon")
 @export var damage_tag := &""  # what its blows deal, for skills that take it (Strike): slash, pierce, blunt (Skill.weapon_tag)
 @export var attack_stats: Array[StringName] = []  # strength attacks may use the best of these instead (Rapier: dexterity)
-@export var refills := 0.0  # a melee hit gives back (gross damage / the target's base stat total) x this x (1 + enchant) of its wielder's max Energy (Power) (Starblade)
 
 @export_group("Trinket")
 @export var spent_defense := false  # adds the hearts its wearer has spent to its Defense (Heart Up)
@@ -105,8 +104,6 @@ func describe() -> String:
 	match slot:
 		"weapon":
 			lines.append("Weapon" + (": strength attacks may use %s" % " or ".join(attack_stats) if not attack_stats.is_empty() else "") + plus)
-			if refills > 0.0:
-				lines.append("A melee hit gives back Power: damage / the target's base stats x %s of max" % Skill.num(refills * (1 + enchant)))
 		"armor":
 			lines.append(_armor() + plus)
 		"trinket":

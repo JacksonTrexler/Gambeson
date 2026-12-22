@@ -36,7 +36,7 @@ func apply(c: Cast) -> void:
 	if c.foe or not aids(c.caster):
 		return
 	_smite(c.caster).heal(c.battle, c.caster, c.skill, c.target, c.caster.rank(c.skill))
-	c.battle._lovely(c.caster, c.skill, c.target)
+	c.battle.aided(c.caster, c.skill, c.target)
 
 
 func foresees() -> bool:
