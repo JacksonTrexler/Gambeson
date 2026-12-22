@@ -67,3 +67,15 @@
 ### `LibraryTuning` (group Ideas) - w83-library-ideas
 - [T0] ideas_base 1, ideas_per_wis 1, ideas_max 6, samples_base 2, samples_per_int 4, sample_noise 6, cost_weight 1, posture 4, synergy 1, depth 0.5, bar 1, trend 3, trend_min_held 10, trend_days 14, study_weight 6; `Loot/librarium_study.tres` chance 0.25.
 - [T0] `LibraryTuning.locked` false (w83-home).
+
+## Wave 83 to 85 (2026-12-22)
+
+### Code names, no `??` - w83-cast-b1d, w84-cast-b4, w84-skill-tweak
+- [T0] `chain`, `chains`, `heal_from`, `evade.gd` (exports reach, ease, stay, slack, efficiency), `save_status` (exports status, stat, rung, landing, blur, already, note, impactful, says, term, gist, gist_key), `roll_tweak` (needs, unless, rolls_rank, edge_by, bonus_rank, unspent, backed, says, gist), `jam.gd` exports `drains`, `contests`, `gives_back`, `SkillTweak` (`adds`, `tint`), `Effect.tweak`, `Unit.skill_tags()`, `skill_tint`, `tint_for`, `tweaks()`, `SkillTweak.seen`, `Cast.stags()`.
+
+### `LibraryTuning` (group Ideas) - w84-ideas-chunk
+- [T0] ideas_ms 4.0.
+
+### Skill numbers and `AiTuning` - w84-balance
+- [T0] Stun `roll_bonus` -3 (was -5); Interdict `edge` 1, AP 2 (was 3); Haluca `edge` 1, AP 3 (was 4); Shields Up! AP 2 (was 3); `AiTuning.pray_worth` 4.5 (was 3.0: a rank I prayer nets `3W - 4`).
+- [T0] Tried and reverted: `debuff_role` 1.0 (no change), `debuff_worth` 0.25 (woke Heckle and Jape, lost Igna, not Humble, Brain Drain or Haluca), `turn_blows` 2.5 (a level 1 turn is capped by the caster's HP).
