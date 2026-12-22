@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://Skills/level_down.tres" id="s_level_down"]
 [ext_resource type="Resource" path="res://Skills/death.tres" id="s_death"]
 [ext_resource type="Resource" path="res://Skills/clairvoyance.tres" id="s_clairvoyance"]
+[ext_resource type="Resource" path="res://Skills/intricacy.tres" id="s_intricacy"]
+[ext_resource type="Resource" path="res://Skills/long_night.tres" id="s_long_night"]
+[ext_resource type="Resource" path="res://Skills/complicate.tres" id="s_complicate"]
 
 [sub_resource type="Resource" id="Branch_level_down"]
 script = ExtResource("7_branch")
@@ -23,8 +26,23 @@ script = ExtResource("7_branch")
 skill = ExtResource("s_clairvoyance")
 after = Array[ExtResource("5_skill")]([ExtResource("s_pray")])
 
+[sub_resource type="Resource" id="Branch_complicate"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_complicate")
+after = Array[ExtResource("5_skill")]([ExtResource("s_pray")])
+
+[sub_resource type="Resource" id="Branch_intricacy"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_intricacy")
+after = Array[ExtResource("5_skill")]([ExtResource("s_pray")])
+
+[sub_resource type="Resource" id="Branch_long_night"]
+script = ExtResource("7_branch")
+skill = ExtResource("s_long_night")
+after = Array[ExtResource("5_skill")]([ExtResource("s_intricacy")])
+
 [resource]
 script = ExtResource("6_root")
 name = "Luun"
 tag = &"magical"
-branches = Array[ExtResource("7_branch")]([SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_clairvoyance")])
+branches = Array[ExtResource("7_branch")]([SubResource("Branch_level_down"), SubResource("Branch_death"), SubResource("Branch_clairvoyance"), SubResource("Branch_complicate"), SubResource("Branch_intricacy"), SubResource("Branch_long_night")])
