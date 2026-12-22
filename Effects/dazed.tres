@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_effect")
 stat = "ap"
-amount = -0.15
+amount = -0.1
 per_rank = true
 name = "Dazed"

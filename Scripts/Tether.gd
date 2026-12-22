@@ -5,8 +5,8 @@ extends RefCounted
 # dazed effect / trait indicating a weak connection to their undead mortal coil that an experienced summoner / quality item may mitigate or
 # remove"). One rule every summon passes through (bind(): summon_per_rank.gd and all that build on it, Pet): its weight is what its summoner
 # holds in hand, count x strength (weight()); past what the summoner bears (bears(): the summoning skill's rank, and the tether_ease stat of
-# any item, passive or status it has), each of them is Dazed for good (Effects/dazed*.tres: less AP, str and dex), a step per
-# TetherTuning.per_step over. A bonded companion (a Pet: it has a keeper) carries none and weighs nothing. A unit from another plane
+# any item, passive or status it has), each of them is Dazed for good (Effects/dazed*.tres: less AP, str and dex), deeper the
+# more of the weight it can't bear (steps()). A bonded companion (a Pet: it has a keeper) carries none and weighs nothing. A unit from another plane
 # (planar: a Summon Demon's) also comes through with Portitis (Battle.portitis(): the shock of arriving, a few turns; the tether is for good).
 
 const DAZED: Array[String] = ["res://Effects/dazed.tres", "res://Effects/dazed_str.tres", "res://Effects/dazed_dex.tres"]
@@ -60,9 +60,10 @@ static func bears(by: Unit, rank: int) -> float:
 	return rank * TetherTuning.current().ease_per_rank + by.stat(&"tether_ease")
 
 
-# Steps of Dazed for weight w over what a summoner bears (e).
+# Steps of Dazed for weight w past what a summoner bears (e): the share of the weight it can't bear, of max_steps (rounded up). A share, so a
+# summon that raises more a rank (a swarm) is Dazed as deeply at every rank, and one strong summon a summoner bears comes untethered.
 static func steps(w: float, e: float) -> int:
 	var t := TetherTuning.current()
 	if not t.enabled or w <= e:
 		return 0
-	return clampi(ceili((w - e) / t.per_step), 0, t.max_steps)
+	return clampi(ceili((w - e) / w * t.max_steps - 0.0001), 0, t.max_steps)
