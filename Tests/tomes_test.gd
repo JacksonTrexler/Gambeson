@@ -43,8 +43,9 @@ func test_tome() -> void:
 		var it := loot.roll(rng)
 		if it:
 			drops += 1
-			got[it.skills[0]] = true
-	ok(drops > 0 and drops < 80 and got.size() == 2 and got.has(summon_demon), "a Demonologist very rarely drops a tome, of a demon-summoning skill (%d in 400)" % drops)
+			if not it.skills.is_empty():  # (the Leashbell is the one drop that isn't a tome)
+				got[it.skills[0]] = true
+	ok(drops > 0 and drops < 80 and got.size() == 2 and got.has(summon_demon), "a Demonologist very rarely drops a tome, of a demon-summoning skill, or a Leashbell (%d in 400)" % drops)
 	var d: Unit = patron.instantiate()
 	b.add_child(d)
 	var dog: Unit = meadow_dog.instantiate()
