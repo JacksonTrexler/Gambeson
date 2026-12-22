@@ -15,5 +15,8 @@ A = sheet-astral-auto, V = sheet-base-sprites-void-shades-monsters-auto, R = she
 - atlas <- V item-scroll-gold: a rolled map (guess)
 - power_star (star, potion) <- A icon-star-gold (sure)
 
+## Host review (2026-12-22)
+- burning_blade and starblade kept their earlier icons: those were detailed art, not rough placeholders, and the cut gold swords read plainer. The other nine swaps and the Foliage tile land.
+
 ## Skipped
 Potions (only brown bottles; the colour-coded placeholders say which is which), the seven books (one book sprite; one look for all would lose them apart), rings and crests (one sprite each for two items), armors other than half_plate (one chestplate), blowgun, shackles, discs, badges, insignias, sigils.
