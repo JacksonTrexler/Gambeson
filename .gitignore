@@ -29,3 +29,6 @@ __pycache__/
 # Nightly reports (Util/nightly.sh)
 /reports/
 build/
+
+# UI check captures (Util/ui_check.sh)
+/.ui-check/

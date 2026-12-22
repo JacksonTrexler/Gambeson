@@ -82,7 +82,7 @@ These don't exist yet. When your mechanic fits one, build it to that shape, mark
 
 ## 6. Tools (every one has `check`)
 
-`Util/skill.py` (new, tag, cost, knob, terms, trait, modifiers, drift, check), `mechanic.py` (tag, color, property, effect, stat, carry, check), `item.py`, `unit.py`, `role.py`, `tile.py`, `parts.py`, `anim.py`, `sprites.py`, `icon.py`, `recolor.py`, `help.py`. Processes: `.claude/skills/new-*`. Sims: `Tests/sims/` (`skill_scaling`, `meta_sim`, `busy_fight`, `flow_watch`, `render_fight`, `ai_sim` + `sweep.sh`). Nightly: `Util/nightly.sh`.
+`Util/skill.py` (new, tag, cost, knob, terms, trait, modifiers, drift, check), `mechanic.py` (tag, color, property, effect, stat, carry, check), `item.py`, `unit.py`, `role.py`, `tile.py`, `parts.py`, `anim.py`, `sprites.py`, `icon.py`, `recolor.py`, `help.py`. Processes: `.claude/skills/new-*`. Sims: `Tests/sims/` (`skill_scaling`, `meta_sim`, `busy_fight`, `flow_watch`, `render_fight`, `ai_sim` + `sweep.sh`). Nightly: `Util/nightly.sh`. UI: `Util/ui_check.sh` (screenshots, a layout dump and layout facts at the eight sizes; skill `ui-check`; a look, not a data check, so no `check` subcommand).
 
 ## Keep this file fresh
 
