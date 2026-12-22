@@ -60,6 +60,7 @@ extends Resource
 	&"primed": "priming a skill", &"prime": "priming skills", &"acts_as": "turning one pool into another",
 	&"decisive": "upgrading Strike", &"brutal": "upgrading Strike", &"steady": "upgrading Strike", &"featured": "upgrading Strike",
 	&"recording": "upgrading Strike", &"restrike": "upgrading Strike", &"elemental": "upgrading Strike", &"single": "upgrading Strike",
+	&"death_sight": "reading nearby allies' deaths truly", &"foreboding": "foreboding death",
 }
 
 # The verb a skill leads with: the first of these keys it has (Gist.keys(): its tags, and what it does - damage,

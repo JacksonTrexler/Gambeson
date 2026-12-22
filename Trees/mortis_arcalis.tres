@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://Skills/skeleton.tres" id="s_skeleton"]
 [ext_resource type="Resource" path="res://Skills/grave_aura.tres" id="s_grave_aura"]
 [ext_resource type="Resource" path="res://Skills/doom.tres" id="s_doom"]
+[ext_resource type="Resource" path="res://Skills/grave_sight.tres" id="s_grave_sight"]
 
 [sub_resource type="Resource" id="Branch_skeleton"]
 script = ExtResource("2_branch")
@@ -14,6 +15,11 @@ skill = ExtResource("s_skeleton")
 [sub_resource type="Resource" id="Branch_grave_aura"]
 script = ExtResource("2_branch")
 skill = ExtResource("s_grave_aura")
+
+[sub_resource type="Resource" id="Branch_grave_sight"]
+script = ExtResource("2_branch")
+skill = ExtResource("s_grave_sight")
+after = Array[ExtResource("3_skill")]([ExtResource("s_grave_aura")])
 
 [sub_resource type="Resource" id="Branch_doom"]
 script = ExtResource("2_branch")
@@ -24,4 +30,4 @@ after = Array[ExtResource("3_skill")]([ExtResource("s_grave_aura")])
 script = ExtResource("1_skillroot")
 name = "Mortis Arcalís"
 tag = &"magical"
-branches = Array[ExtResource("2_branch")]([SubResource("Branch_skeleton"), SubResource("Branch_grave_aura"), SubResource("Branch_doom")])
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_skeleton"), SubResource("Branch_grave_aura"), SubResource("Branch_grave_sight"), SubResource("Branch_doom")])

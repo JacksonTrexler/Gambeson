@@ -123,6 +123,9 @@ var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
 var _reacting := 0  # react() calls under way: an interrupt granted in one opens after it
+var _reactor: Unit  # a unit answering a moment with a skill, out of turn (react_cast()): _acting() lets it
+var _broken: Dictionary[Unit, int] = {}  # how many times each unit has been interrupted (interrupt()): a cast whose caster's count moved meanwhile fizzles (_cast_moment())
+var _reacted_turn := {}  # [unit, skill] -> [turns_begun, times] it reacted in that turn (reacted_this_turn())
 var _settling: Unit  # falling after its interrupt (_settle())
 const INTERRUPT_AP := 99.0  # a free action: AP enough for any skill, for skill uses only
 const STAR_SLOW := 2.0  # Power back on the star lattice, x its usual resting rate: linked to a source with any Power in it...
@@ -1376,6 +1379,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var to := auto_targets(caster, skill)
 		if to.is_empty() or not caster.pay_for(skill, price_cut(caster, skill, to)):
 			return false
+		if not _cast_moment(caster, skill, target):
+			used.emit(caster, skill, target, 0)
+			return true  # interrupted as it began: spent, and nothing lands
 		for t in to:
 			cast(caster, skill, t, true)
 		return true
@@ -1424,6 +1430,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if not spreading:
 		_lucky_use(caster, skill, target)
 	caster.face(target.cell)  # aiming it turns the caster to face its target (a miss too)
+	if not spreading and not _cast_moment(caster, skill, target):
+		used.emit(caster, skill, target, 0)
+		return true  # interrupted as it began (a foe's Reflex jammed it): paid for, and nothing lands
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)  # its modifiers: per-rank and per-stat values go through them (Modifiers)
 	var ri := m.irank(r, &"rank_impact")  # its rank for what rank adds to what it does
@@ -1499,7 +1508,20 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			return true
 		engulf(caster, target)
 	var fog: Array[Array] = fogged(caster, target, ri) if foe and skill.disables else ([] as Array[Array])
-	if foe and skill.check and not skill.check.drags_to and not skill.check.suspicion:
+	var glares := foe and Glare.carries(caster, skill)  # a glare: its own dodge, save and impact in place of the check and the attack roll (Glare.gd)
+	if glares:
+		var g := Glare.resolve(self, caster, skill, target, ri, stags)
+		if g.share <= 0.0:
+			_lose_cover(caster)
+			_miss(acts)
+			_caught(caster, skill, target)
+			used.emit(caster, skill, target, 0)
+			return true
+		strength *= g.share  # how much built up: its effects' scale, and what its behaviours read
+		if acts:
+			acts.strength = strength
+			acts.bag[Glare.TAG] = g
+	if foe and skill.check and not glares and not skill.check.drags_to and not skill.check.suspicion:
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
@@ -1562,7 +1584,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	var natural := false  # a natural 20 (Jugular recasts on one)
 	var rolled: Check.Roll = null
 	var rolled_with := [0, 0, 0]  # the roll's bonus, defense and edge (a use's striking() hooks: Heavy Strike's last roll)
-	if foe and skill.attacks():
+	if foe and skill.attacks() and not glares:
 		var bonus := caster.attack_mod(skill) + skill.roll_per_rank * ri + skill.roll_bonus + int(req[0]) + zeal + caster.check_bonus(caster.attack_stat(skill), &"offensive") \
 				+ discipline_hit(caster) + caster.focus_bonus(skill)  # Focus: the last of it spent on this shot
 		rolled_with = [bonus, target.defense(tags) + guard_of(acts), edge_of(skill, acts) + int(req[2])]
@@ -2330,6 +2352,7 @@ func react_with(r: Behaviour.Reaction, holder: Unit, x: Slot) -> bool:
 		r.done.append([holder, x.skill])
 		var n: Dictionary = _reacted.get_or_add(holder, {})
 		n[x.skill] = n.get(x.skill, 0) + 1
+		_reacted_turn[[holder, x.skill]] = [turns_begun, reacted_this_turn(holder, x.skill) + 1]
 		reacted.emit(holder, x.skill, r)
 		passive(holder, x.skill, 0, &"")
 	return did
@@ -2385,6 +2408,53 @@ func first_time(u: Unit, what: StringName) -> bool:
 # How many times u's passive s has reacted this battle (Final Act: once).
 func times_reacted(u: Unit, s: Skill) -> int:
 	return _reacted.get(u, {}).get(s, 0)
+
+
+# How many times u's passive s has reacted in the turn now (turns_begun counts every side's turns): a reaction limited to so many a turn (Reflex).
+func reacted_this_turn(u: Unit, s: Skill) -> int:
+	var at: Array = _reacted_turn.get([u, s], [])
+	return at[1] if not at.is_empty() and at[0] == turns_begun else 0
+
+
+# The moment a cast begins, once it is paid for and before it lands anything: the reaction trigger &"cast" (subject and by: its caster; r.cast: the
+# cast, whose skill and target say what it is; a cast on a tile has no target). Any reaction may answer it - Reflex uses its holder's first skill on a
+# caster it notices. False when the cast is not to go on: its caster was interrupted meanwhile (interrupt(): Jam, a stun) or fell. A cast made
+# in answer to a moment (_reacting) is no moment of its own: reactions to casts go one level deep and never answer one another.
+func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
+	if _reacting > 0:
+		return true
+	var broke: int = _broken.get(caster, 0)
+	react(&"cast", caster, caster, cast_of(caster, skill, target, caster.rank(skill), skill.hostile))
+	return caster.is_alive() and _broken.get(caster, 0) == broke
+
+
+# u answers a moment out of turn by using skill s on target at once (a reaction that casts: Reflex), paid from its `pool` AP alone (&"move": its
+# dex AP; nothing from its other pools), at the price s has for it (Energy and other costs as ever). What it doesn't spend stays in the pool.
+# False, and nothing spent, when it has none of that AP, s doesn't reach target, or it can't pay. A cast made here is no moment to react to
+# (_cast_moment()). The pool lent as skill AP (or what s pays with) for the length of the cast.
+func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
+	if s == null or target == null or not u.is_alive() or not target.is_alive():
+		return false
+	var held := 0.0
+	for p in u.ap:
+		if p.only == pool:
+			held += p.amount
+	if held <= 0.0001:
+		return false
+	var kept := u.ap
+	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
+	u.ap = [lent] as Array[AP]
+	_reactor = u
+	var done := can_afford(u, s, target) and cast(u, s, target)  # (cast() says no to a target out of reach, nothing spent)
+	_reactor = null
+	u.ap = kept
+	var spent := held - lent.amount
+	for p in kept:
+		if p.only == pool:
+			var take := minf(p.amount, spent)
+			p.amount -= take
+			spent -= take
+	return done
 
 
 # The cast under way, innermost (what a hook given no cast asks about: Interject's "a hit not aimed at it").
@@ -3504,6 +3574,8 @@ func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 # `guess` >= 0: the Defense the viewer takes t to have (Read.believed(): what it makes out, a lie too, or a stand-in
 # when it can't; the AI and the HUD both pass it); a tagged Defense (rear, magical) still moves it as it moves t's own.
 static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, eyes: Unit = null) -> float:
+	if t != u and not Faction.friends(t.faction, u.faction) and Glare.carries(u, s):
+		return Glare.odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"))[0]  # a glare: past its dodge and save (no armor roll)
 	if s.check and not s.check.suspicion and t != u and not Faction.friends(t.faction, u.faction):
 		var spot: Variant = b.drag_spot(u, s, t) if b and s.drags() else null
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
@@ -3785,6 +3857,9 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 	if not caster.pay_for(skill, price_cut(caster, skill, [at] as Array[Unit])):
 		return false
 	caster.face(c)
+	if not _cast_moment(caster, skill, null):
+		used.emit(caster, skill, c, 0)
+		return true  # interrupted as it began: paid for, and nothing lands
 	_burn(caster, skill)
 	if skill.channel:
 		end_channel(caster)
@@ -4476,7 +4551,9 @@ func _break_free(u: Unit) -> bool:
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
 	var path: Array = walk(u, dest, true).path
 	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
-	return loss <= 0.0 or death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
+	if path.is_empty() or (loss <= 0.0 and CertainDeath.dread(u) <= 0):
+		return true  # (no loss: believed fatal only by one Dread convinced)
+	return death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
 
 
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
@@ -6615,6 +6692,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 	if u.rested_turns > 0:
 		u.rested_turns = 0
 		ended.append(&"watch")
+	_broken[u] = _broken.get(u, 0) + 1
 	interrupted.emit(u, ended)
 	return ended
 
@@ -7154,6 +7232,8 @@ static func persona_rank(u: Unit, s: Skill) -> int:
 
 
 func _acting(u: Unit) -> bool:
+	if u == _reactor:
+		return phase == Phase.TURNS and u.is_alive() and not u.stopped()  # answering a moment (react_cast()), whoever's turn it is
 	if interrupter:
 		return u == interrupter and phase == Phase.TURNS and u.is_alive() and not u.stopped()  # only it, until it's done
 	return phase == Phase.TURNS and (u.faction == turn or (posing(u) and u.follows.faction == turn)) and u.is_alive() and not u.stopped()

@@ -135,3 +135,5 @@
 **Place ??** (condition)  Which memory a Recall rank adds to: tiles and locales (Surveyor).
 
 **Force ??** (condition)  Which memory a Recall rank adds to: units and squads (Spy).
+
+**Dread** (condition)  Stacks of a conviction of death: each makes the unit believe its harm is worse. Past its wis mod by enough it is convinced it will die, a skull with no harm in sight, and must pass a wis check to walk. A stack fades each turn.

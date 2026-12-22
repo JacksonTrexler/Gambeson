@@ -131,3 +131,49 @@ func test_ai_ordered_check() -> void:
 	b.death._dared.clear()
 	ok(not b.travel(u, FIRE).is_empty() and balks[0] == 1, "not believed fatal: no check, it walks")
 	_rung(was)
+
+
+# Dread (w79-death-skills): stacks past its wis mod + dread_over (at least dread_floor) convince a unit it will die with no harm foreseen at all: the
+# health bar's skull, and a walk asks the wis check (a balk at the impossible rung). A wiser unit holds the same stacks off; a stack fades a turn.
+func test_dread_convinces() -> void:
+	stage(lancin, {v(1): Vector2i(4, 4), v(3): Vector2i(8, 1)})
+	var u := v(1)
+	u.wisdom = 10
+	var at := CertainDeath.dread_at(u)
+	CertainDeath.add_dread(u, floori(at))
+	ok(not b.death.stay_fatal(u), "at its mark (%d stacks of %s): not yet" % [CertainDeath.dread(u), at])
+	CertainDeath.add_dread(u, 1)
+	ok(b.flames.is_empty() and b.death.stay_loss(u) == 0.0 and b.death.stay_fatal(u), "past it, no harm in sight: a skull all the same")
+	var was := _rung(&"impossible")
+	ok(b.travel(u, Vector2i(5, 4)).is_empty() and u.cell == Vector2i(4, 4), "convinced, it balks at a plain step")
+	_rung(was)
+	u.wisdom = 20
+	ok(not b.death.stay_fatal(u), "a wiser unit holds the same stacks off (mark %s)" % CertainDeath.dread_at(u))
+	var n := CertainDeath.dread(u)
+	u.tick()
+	u.tick()
+	ok(CertainDeath.dread(u) < n, "a stack fades a turn (%d -> %d)" % [n, CertainDeath.dread(u)])
+
+
+# Grave Sight ?? (death_sight): an ally holding it, within its rank in tiles, sharpens the unit's death sight the more the nearer and the higher its
+# rank: the paranoid false skull and Dread's conviction both clear beside a rank III holder; out of reach they come back; rank I sharpens less.
+func test_sight_sharpens() -> void:
+	var sight: Skill = load("res://Skills/grave_sight.tres")
+	var o := v(2)
+	o.learned.append(slot(sight, 3)); o.sync_bar(); o.refresh()
+	stage(lancin, {v(1): FIRE, o: Vector2i(5, 5), v(3): Vector2i(8, 1)})
+	var u := v(1)
+	u.wisdom = 12
+	var loss := _fire_by(u)
+	u.hp = ceili(loss * 1.3) + 1
+	u.unease = 5.0
+	u.afflict(effect("wary", 1.0), 3)
+	var near := b.death.sight(u)
+	ok(is_equal_approx(near, RiskTuning.current().sight_per_rank * 3.0) and not b.death.stay_fatal(u), "a rank III holder a tile off: sharp (%s), no false skull" % near)
+	CertainDeath.add_dread(u, 6)
+	ok(CertainDeath.convinced(u) and not CertainDeath.convinced(u, b.death.sight(u)), "and Dread's push is cut too: 6 stacks no longer convince it")
+	b.move(o, Vector2i(1, 1))
+	ok(b.death.sight(u) == 0.0 and b.death.stay_fatal(u), "out of its reach: the skull is back")
+	b.move(o, Vector2i(5, 5))
+	o.learned.back().rank = 1; o.refresh()
+	ok(b.death.sight(u) > 0.0 and b.death.sight(u) < near, "rank I, a tile off: less sharp (%s)" % b.death.sight(u))

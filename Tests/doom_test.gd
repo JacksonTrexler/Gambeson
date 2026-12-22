@@ -71,7 +71,7 @@ func test_ai_casts_doom() -> void:
 
 
 # w55: on a calm turn (no foe in sight) AiTuning.calm_reach lets a radiating skill (Doom) still be planned for a foe its side last made out near, and not
-# with none known; a self-only readying (Dread, its Torment pricing unease a gain) needs no foe at all. 0 puts it back to a foe in sight.
+# with none known. Dread was a self-only readying; since w79-death-skills it is a glare on a target, so _radiate passes it by. 0 puts it back to a foe in sight.
 func test_calm_radiate() -> void:
 	var tune := AiTuning.current()
 	var was := tune.calm_reach
@@ -100,7 +100,7 @@ func test_calm_radiate() -> void:
 	ok(not AI._radiate(b, u, calm, log), "reach 0: a foe it last made out is not enough")
 	tune.calm_reach = 4
 	ok(AI._radiate(b, u, calm, log) and (v(2).unease > 0.0 or v(3).unease > 0.0), "a foe its side last made out within 4 tiles: Doom, calm as it is (%s)" % [log])
-	var w := v(4)  # a Torment holder with Dread alone readies with no foe known at all (the Resolute caster above would price unease at 0)
+	var w := v(4)  # a Torment holder with Dread alone: Dread needs a target now (a glare), so nothing to ready with no foe known
 	w.faction = lancin  # (it is lancin's turn)
 	w.timed.clear()
 	w.learned.clear()
@@ -110,14 +110,8 @@ func test_calm_radiate() -> void:
 	w.refresh()
 	sharp(w)
 	w.unease = 0.0
-	w.wisdom = 14
-	w.constitution = 10
 	w.energy = 99
 	b.sightings.clear()
 	w.ap[0].amount = 99.0
-	ok(AI._radiate(b, w, calm, log) and w.unease > 0.0, "a Torment holder readies with Dread: no foe known at all (%s)" % [log])
-	tune.calm_reach = 0
-	w.unease = 0.0
-	w.ap[0].amount = 99.0
-	ok(not AI._radiate(b, w, calm, log) and w.unease == 0.0, "reach 0: it does not")
+	ok(not AI._radiate(b, w, calm, log) and w.unease == 0.0, "Dread is aimed now: no self-readying with it (%s)" % [log])
 	tune.calm_reach = was
