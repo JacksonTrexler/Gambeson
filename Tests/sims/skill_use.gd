@@ -12,14 +12,14 @@ const GAP := 8
 const SKIP_ROLES := ["monster"]
 # Scenarios (docs/plans/w80-sim-maps.md): where a skill the open field can't use has a reasonable use. `focus`: skills a unit whose class
 # offers them draws first (with chance `bias` a unit's class is one that does); `hurt`: units start at 40-80% HP; `hidden`: nobody sighted at
-# the start; `rounds`; `xs`: the two sides' columns; `gods`: units holding Pray get a god.
+# the start; `rounds`; `skills`: draws a unit gets; `power`: units are Powerful (Energy is Power) and full of it; `xs`: the two sides' columns; a unit holding Pray gets a god.
 const SCENARIOS := {
 	"open": {},
 	"choke": {"focus": ["snare", "flamewall", "fogbank", "shields_up", "gank"], "xs": [3, 20], "rounds": 30},
 	"water": {"focus": ["well_up", "flamewall", "fogbank", "beastshape", "snare"], "xs": [3, 20], "rounds": 30},
 	"long": {"focus": ["pray", "humble", "beastshape", "shields_up"], "hurt": true, "rounds": 40, "bias": 0.7},
 	"fog": {"focus": ["clairvoyance", "brain_drain", "darkstone", "gank", "snare"], "hidden": true, "rounds": 30},
-	"stars": {"focus": ["starbridge", "starpanel", "starnest", "generator", "startile", "starway"], "xs": [3, 20], "rounds": 30, "bias": 0.9, "power": true},
+	"stars": {"focus": ["starbridge", "starpanel", "starnest", "generator", "startile", "starway"], "xs": [3, 20], "rounds": 30, "bias": 0.9, "power": true, "skills": 4},
 }
 
 
@@ -75,7 +75,7 @@ func _initialize() -> void:
 					if not focus.is_empty() and picker.randf() < sc.get("bias", 0.5):
 						role = aimed[picker.randi() % aimed.size()]
 					var u: Unit = f.add(s[0], role, Vector2i(s[1] + i / 5, 3 + (i % 5) * 3), "%s%d" % [s[0].name.left(1), i], 0)
-					_learn(f, u, role, skills, picker, focus, sc)
+					_learn(f, u, role, sc.get("skills", skills), picker, focus, sc)
 					if sc.get("hurt", false):
 						u.hp = maxi(1, int(u.max_hp * (0.4 + 0.4 * picker.randf())))
 			if not sc.get("hidden", false):
@@ -128,15 +128,16 @@ func _ground(f: Variant, sc_name: String, seed: int) -> void:
 		"fog":  # cover everywhere and nobody sighted: scouts, hiders, ambushes, darkness
 			for c in 150:
 				f.b.paint(Vector2i(r.randi_range(3, 20), r.randi_range(0, 19)), load("res://Terrain/%s.tres" % ("foliage" if c % 3 == 0 else "tall_grass")))
-		"stars":  # two islands over void, a lit lattice on one: Power skills can be paid for and laid
-			for x in range(9, 15):
+		"stars":  # two islands over a void gap, a lit startile on each with panes about it: Power skills can be paid for and laid
+			for x in range(10, 14):
 				for y in FIELD.y:
-					m.erase_cell(Vector2i(x, y))
-			f.b.lay_layer(Vector2i(2, 1), Battle.STARTILE)
-			f.b.starpower[Vector2i(2, 1)] = 1.0
-			f.b.charge[Vector2i(2, 1)] = Battle.STAR_CAPACITY
-			for x in range(3, 8):
-				f.b.lay_layer(Vector2i(x, 1), Battle.STARPANE)
+					f.b.paint(Vector2i(x, y), load("res://Terrain/astral_void.tres"))
+			for src: Vector2i in [Vector2i(5, 9), Vector2i(18, 9)]:
+				f.b.lay_layer(src, Battle.STARTILE)
+				f.b.starpower[src] = 1.0
+				f.b.charge[src] = Battle.STAR_CAPACITY
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					f.b.lay_layer(src + d, Battle.STARPANE)
 
 
 # Up to `count` random actives from anywhere in the role's tree (a skill's prerequisites are not asked: a held skill is the question).
@@ -149,11 +150,12 @@ func _learn(f: Variant, u: Unit, role: Resource, count: int, picker: RandomNumbe
 			pool.append(s)
 	var got := 0
 	var kept := 0
-	if sc.get("power", false):  # the Starpower passive: the reserve a Power skill is paid from
-		u.learned.append(f.slot(load("res://Skills/starpower.tres")))
+	if sc.get("power", false):  # the Powerful passive: its Energy is Power, what a Power skill is paid from (Unit.power_pool)
+		u.learned.append(f.slot(load("res://Skills/powerful.tres")))
 		kept += 1
 		u.sync_bar()
 		u.refresh()
+		u.energy = u.max_energy  # the lattice refills Power only for what stands on it
 	var first: Array[Skill] = pool.filter(func(s: Skill) -> bool: return _id(s) in focus)
 	while got < count and not pool.is_empty():
 		var s: Skill
@@ -172,3 +174,4 @@ func _learn(f: Variant, u: Unit, role: Resource, count: int, picker: RandomNumbe
 		f.roomy(u, kept)
 	u.sync_bar()
 	u.refresh()
+	u.energy = u.max_energy if sc.get("power", false) else u.energy
