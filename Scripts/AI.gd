@@ -1139,6 +1139,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var blocked := 0.0
 	var worth := 0.0  # what its behaviours count it worth besides (Behaviour.foresee() `worth`)
 	var reserves := 0.0  # the Energy and reserves a blow of its kind takes off the target (Battle.foresee() `taken`)
+	var fresh := _renewal(u, s, r, t) if b and t and not s.effects.is_empty() else 1.0  # what a cast of its effects would add to t (they renew, not stack)
 	var harms := 0.0  # harms its behaviours lay that no effect of its shows (Battle.foresee() `harms`: Humble's cap, Brain Drain's lost memories)
 	if b and t:
 		var rolls := s.attacks() and not (s.check and not s.check.suspicion)  # a plain attack roll: hit_chance() is attack_odds()'s first, so the one reckoning gives the chance and the glances
@@ -1154,7 +1155,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			dmg *= _use_ratio(b, u, s, t, r, d)  # friction on its rolls, a pool its passives make of them
 		blocked = _blocks(b, u, s, r, t, float(d.get("avg", 0.0)))
 		var more := b.foresee(u, s, t)
-		cc = _afflicting(b, u, s, r, t, more) * _renewal(u, s, r, t)
+		cc = _afflicting(b, u, s, r, t, more) * fresh
 		if not more.is_empty():
 			dmg += (more.lo + more.hi) / 2.0
 			riders = more.riders
@@ -1174,7 +1175,7 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 	var held := _held(r, t) if s.disables() else 1.0  # (a disable that waits)
 	if s.behaviours.any(func(x: Behaviour): return x.slays()):
 		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Behaviours/slay.gd odds())
-	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(_renewal(u, s, r, t) if t else 1.0, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables()) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(fresh, _debuff(b, u, s, r, t, harms) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables()) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
 			+ (_debuff(b, u, s, r, t, harms) if harms > 0.0 and s.effects.is_empty() and b and t else 0.0) \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
