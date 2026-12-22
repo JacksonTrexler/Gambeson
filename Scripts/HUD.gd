@@ -2445,7 +2445,7 @@ func risk_of(it: Dictionary, d: Dictionary) -> Dictionary:
 	var w: Dictionary = it.get("walk", {})
 	var path: Array = w.get("path", [])
 	var harm := battle.death.walk_loss(u, path) if not path.is_empty() else 0.0
-	var out := {cell = it.get("cell", path[-1] if not path.is_empty() else u.cell), death = harm > 0.0 and CertainDeath.believes(u, harm, harm, [u.name, u.cell, path[-1], "walk"])}
+	var out := {cell = it.get("cell", path[-1] if not path.is_empty() else u.cell), death = not path.is_empty() and battle.death.believes(u, harm, harm, [u.name, u.cell, path[-1], "walk"])}
 	var s: Skill = it.get("skill")
 	var t: Variant = it.get("target")
 	var success := 1.0 if harm <= 0.0 else 0.0

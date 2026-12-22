@@ -1508,7 +1508,20 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			return true
 		engulf(caster, target)
 	var fog: Array[Array] = fogged(caster, target, ri) if foe and skill.disables else ([] as Array[Array])
-	if foe and skill.check and not skill.check.drags_to and not skill.check.suspicion:
+	var glares := foe and Glare.carries(caster, skill)  # a glare: its own dodge, save and impact in place of the check and the attack roll (Glare.gd)
+	if glares:
+		var g := Glare.resolve(self, caster, skill, target, ri, stags)
+		if g.share <= 0.0:
+			_lose_cover(caster)
+			_miss(acts)
+			_caught(caster, skill, target)
+			used.emit(caster, skill, target, 0)
+			return true
+		strength *= g.share  # how much built up: its effects' scale, and what its behaviours read
+		if acts:
+			acts.strength = strength
+			acts.bag[Glare.TAG] = g
+	if foe and skill.check and not glares and not skill.check.drags_to and not skill.check.suspicion:
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
@@ -1571,7 +1584,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	var natural := false  # a natural 20 (Jugular recasts on one)
 	var rolled: Check.Roll = null
 	var rolled_with := [0, 0, 0]  # the roll's bonus, defense and edge (a use's striking() hooks: Heavy Strike's last roll)
-	if foe and skill.attacks():
+	if foe and skill.attacks() and not glares:
 		var bonus := caster.attack_mod(skill) + skill.roll_per_rank * ri + skill.roll_bonus + int(req[0]) + zeal + caster.check_bonus(caster.attack_stat(skill), &"offensive") \
 				+ discipline_hit(caster) + caster.focus_bonus(skill)  # Focus: the last of it spent on this shot
 		rolled_with = [bonus, target.defense(tags) + guard_of(acts), edge_of(skill, acts) + int(req[2])]
@@ -3561,6 +3574,8 @@ func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 # `guess` >= 0: the Defense the viewer takes t to have (Read.believed(): what it makes out, a lie too, or a stand-in
 # when it can't; the AI and the HUD both pass it); a tagged Defense (rear, magical) still moves it as it moves t's own.
 static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, eyes: Unit = null) -> float:
+	if t != u and not Faction.friends(t.faction, u.faction) and Glare.carries(u, s):
+		return Glare.odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"))[0]  # a glare: past its dodge and save (no armor roll)
 	if s.check and not s.check.suspicion and t != u and not Faction.friends(t.faction, u.faction):
 		var spot: Variant = b.drag_spot(u, s, t) if b and s.drags() else null
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
@@ -4536,7 +4551,9 @@ func _break_free(u: Unit) -> bool:
 func _dares_walk(u: Unit, dest: Vector2i) -> bool:
 	var path: Array = walk(u, dest, true).path
 	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
-	return loss <= 0.0 or death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
+	if path.is_empty() or (loss <= 0.0 and CertainDeath.dread(u) <= 0):
+		return true  # (no loss: believed fatal only by one Dread convinced)
+	return death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
 
 
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
