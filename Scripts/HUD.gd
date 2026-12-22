@@ -1075,12 +1075,16 @@ func _fade_left(delta: float) -> void:
 
 
 # The left bar is as tall as the design screen (BAR_TALL), or its content if that's taller, never past the screen: on a tall screen (4:3,
-# square, a phone upright) it stays one block in the top left, not a column with an empty middle (w77).
+# square, a phone upright) it stays one block in the top left, not a column with an empty middle (w77). With the skills bar at the
+# bottom it is only as tall as its content (w78).
 const BAR_TALL := 264.0
 func _fit_left() -> void:
 	var left := $Root/Left as Control
 	var room := left.get_viewport_rect().size.y - 6.0
 	var tall := minf(maxf(BAR_TALL, left.get_combined_minimum_size().y), room)
+	if bar_bottom:  # the skills at the bottom: as tall as its content, the whole card unscrolled, and no gap where they stood
+		var scroll := $Root/Left/Column/CardScroll as Control
+		tall = minf(left.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y + (%Card as Control).get_combined_minimum_size().y, room)
 	if left.anchor_bottom != 0.0:
 		left.anchor_bottom = 0.0
 	if not is_equal_approx(left.offset_bottom, 3.0 + tall):
@@ -4149,7 +4153,7 @@ func place_bar(bottom: bool) -> void:
 		box.move_child(trait_bar, 1)
 	for sc: SlotColumns in [bar, trait_bar]:
 		sc.horizontal = bottom
-		sc.side = t.square
+		sc.side = _square_side()
 		sc.side_min = t.square_min
 		sc.most_rows = t.square_rows
 		for c: SkillSlot in sc.get_children():
@@ -4167,8 +4171,14 @@ func _relayout() -> void:
 	if win.x < 480.0 or win.y < 270.0:
 		win = Vector2(480, 270)  # a window under the design size is drawn as designed (ScreenFit): a headless run's 100x100 among them
 	var want := InputScheme.layout(bar_layout, scheme(), win) == InputScheme.BOTTOM
-	if want != bar_bottom or bottom_bar.anchor_right != 0.0:
+	if want != bar_bottom or bottom_bar.anchor_right != 0.0 or bar.side != _square_side():
 		place_bar(want)
+
+
+# A bottom square's side: larger on a touchscreen, a fingertip's target.
+func _square_side() -> float:
+	var t := HudTuning.current()
+	return t.square_touch if scheme() == InputScheme.MOBILE else t.square
 
 
 # The input scheme now (InputScheme, the autoload Controls): a desktop's where there is none (a headless test).

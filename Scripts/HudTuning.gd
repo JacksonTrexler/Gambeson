@@ -32,6 +32,7 @@ extends Resource
 
 @export_group("Skills bar along the bottom")
 @export var square := 22.0  # a slot's side: a square icon (w78: the user, "square icons on bottom")
+@export var square_touch := 30.0  # ...on a touchscreen (the mobile scheme): a fingertip's target
 @export var square_min := 14.0  # the smallest they shrink to when three rows still don't hold them all
 @export var square_rows := 3  # rows the slots wrap into before they shrink ("stacks up to 3")
 @export var key_muted := 0.35  # the number keys' opacity muted (a click picked the skill; a touchscreen after a number key)
