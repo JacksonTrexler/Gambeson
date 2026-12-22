@@ -43,6 +43,7 @@ func test_drop() -> void:
 	Dungeon.arrive(b)
 	ok(b.rewards.has(load(LIBRANIUM)), "a Librarium battle starts with it among what winning brings")
 	lucky.prize.chance = 0.0
+	lucky.papers = null  # (its papers are their own roll: Tests/ideas_test.gd)
 	Game.dungeon = lucky
 	b.rewards = []
 	Dungeon.arrive(b)

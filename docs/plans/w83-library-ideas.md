@@ -2,7 +2,7 @@
 
 Goal: roster units suggest builds of their own at the Library desk (wis: more, int: better); the Librarium drops studies that lean ideas toward a skill tree.
 User's words (follow-up.md F286 (3)): "wis: more ideas, int: better ideas. use statistics / trends if those become available to simulate units own research. librarium drops studies / papers to boost knowledge of certain skill trees for build purposes".
-Baseline: 15937 checks, 0 failed (w83-home's last line; my run's count at the end of this file).
+Baseline: 15937 checks, 0 failed (w83-home's last line). Final: 15967 checks, 0 failed (1533 tests). Changed test: library_test.test_drop (papers nulled for its no-chance case).
 
 ## As built
 - `Scripts/Ideas.gd` (class_name Ideas): `count(wis_mod)`, `samples(int_mod)`, `studies()` ({SkillTab: n} from the stash), `tab_skills(tab)`, `for_member(i, host)` (roster member -> ideas), `offer(plan, wis, int, seed, studied, trend)`, `score(plan, studied, trend)`.
