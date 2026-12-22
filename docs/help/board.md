@@ -9,5 +9,11 @@ A unit's glow comes in four strengths: fully, in reach now; mostly, a sure walk 
 ## Odds
 The brackets on a target say how likely a hit is: solid likely, broken even, faint unlikely; wavering when you can't make out its Defense. Past your reach ring, a dashed ring shows how far a lucky roll might still carry the skill: a bright circle round a unit means your luck would round it in, a faint one that it would not.
 
+## Risk
+A unit with a positive Wisdom mod sees a small square in the corner of what it plans: its fill and hue say how likely the plan is to fail (an empty outline is safe, dots, stripes, crosshatch, solid is near hopeless), and its brightness how bad failing would be. It replaces the brackets' odds. It shows the unit's own guess, so a dull eye can misjudge it.
+
+## Certain Death
+A skull means the unit believes the plan kills it; a skull by its health bar, that staying put does. Acting toward that death takes a Wisdom check: failing, it balks, nothing happens and nothing is spent, and it can do something else. The belief can be wrong, mostly when the unit is anxious or Wary.
+
 ## Rolls
 Attacks and the other checks are a d20 plus a mod; the forecast gives the chance to hit when you can make the target out. The Checks page has each kind.
