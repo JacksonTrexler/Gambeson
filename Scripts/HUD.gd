@@ -250,6 +250,7 @@ func _ready() -> void:
 	clock_label.hide()
 	$Root.add_child(clock_label)
 	phase_box = PhaseBox.new()
+	phase_box.chose.connect(_swap_build)
 	$Root.add_child(phase_box)
 	note_box = PanelContainer.new()
 	note_box.name = &"Note"
@@ -286,6 +287,7 @@ func _ready() -> void:
 	battle.lazy_looks = pace > 0.0  # watched: a side's opening looks go over the turn change's frames (_act_alone())
 	battle.turn_changed.connect(_on_turn, CONNECT_DEFERRED)
 	battle.phase_changed.connect(_on_phase, CONNECT_DEFERRED)
+	battle.build_swapped.connect(_on_build_swapped)
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
 	battle.traveled.connect(_on_touch_walk)
@@ -1730,6 +1732,41 @@ func _refresh_phase_box() -> void:
 		for use: Callable in prep_uses.values():
 			sub.append(use.call())
 	phase_box.show_lines("Preparing" if battle.phase == Battle.Phase.PREP else "", sub)
+	_show_builds()
+
+
+# The unit whose lettered builds preparation offers: the selected one of the party, else the leader.
+func _build_unit() -> Unit:
+	var u := selected if selected in command.party else command.leader
+	return u if is_instance_valid(u) else null
+
+
+# Preparation's build letters (Builds.gd) for _build_unit(): those it has made, the one it is in lit, a letter its level can't pay greyed;
+# none for a unit with one build.
+func _show_builds() -> void:
+	var u := _build_unit()
+	if battle.phase != Battle.Phase.PREP or u == null or u.builds.is_empty():
+		phase_box.show_builds([])
+		return
+	var d := u.to_dict()
+	var all := Builds.letters(d)
+	var off := []
+	for k in Builds.made(d):
+		if not Builds.affords(all[k], u.level):
+			off.append(k)
+	var made := Builds.made(d)
+	phase_box.show_builds(made if made.size() > 1 else [], u.build, off)
+
+
+func _swap_build(k: int) -> void:
+	var u := _build_unit()
+	if u:
+		battle.swap_build(u, k)
+
+
+func _on_build_swapped(u: Unit) -> void:
+	_keep_bar(u)
+	_mark()
 
 
 # In preparation, a click spends a use on what's there for the battle (Battle.prepare()): Study's an ally

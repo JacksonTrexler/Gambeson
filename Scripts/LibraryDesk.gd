@@ -17,6 +17,7 @@ static var _screen: PackedScene  # the HUD scene's skills screen alone, packed o
 
 var plan: Unit  # the unit being planned, in the tree while the plan screen is up
 var member := -1  # the roster entry it is for
+var letter := -1  # the lettered build (Builds.gd) it is for, or -1 for a named one
 var skills: SkillTree
 var title_edit: LineEdit
 var _box: Control  # the list's, or the plan's
@@ -78,6 +79,7 @@ func _clear() -> void:
 		plan.queue_free()
 		plan = null
 	member = -1
+	letter = -1
 	if _box:
 		_box.queue_free()
 		_box = null
@@ -123,6 +125,8 @@ func show_list() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	col.add_child(scroll)
+	for i in Game.roster.size():
+		list.add_child(_letters_row(i))
 	var saved := Builds.all()
 	for i in saved.size():
 		list.add_child(_build_row(i, saved[i]))
@@ -139,6 +143,32 @@ func show_list() -> void:
 	_box = centre
 	add_child(centre)
 	(row.get_child(1) if row.get_child_count() > 1 else back).grab_focus.call_deferred()
+
+
+# A roster member's lettered builds (Builds.gd) as a row: its picture, then a button for each letter it may hold (int mod + the Library's level):
+# the letter it is in lit, a letter not made dim; pressing one plans it.
+func _letters_row(i: int) -> Control:
+	var e: Dictionary = Game.roster[i]
+	var row := HBoxContainer.new()
+	row.name = "Letters%d" % i
+	row.add_theme_constant_override(&"separation", 3)
+	var who := _member_button(i)
+	who.disabled = true
+	row.add_child(who)
+	var all := Builds.letters(e)
+	for k in Builds.slots(i):
+		var b := Button.new()
+		b.name = "Letter%d_%d" % [i, k]
+		b.text = Builds.letter(k)
+		b.toggle_mode = true
+		b.set_pressed_no_signal(k == Builds.at(e))
+		var made: bool = k < all.size() and not all[k].is_empty()
+		b.modulate.a = 1.0 if made else 0.5
+		if made and k == Builds.at(e):
+			b.add_theme_color_override(&"font_pressed_color", Ui.GOLD)
+		b.pressed.connect(open_plan.bind(i, all[k] if made else {}, k))
+		row.add_child(b)
+	return row
 
 
 # The desk's other pages and its upgrade: Bestiary, Sims (locked below the Library level that opens it), and the next level's cost in Libranium
@@ -285,10 +315,11 @@ func _first_of(b: Dictionary) -> int:
 
 # --- The plan
 
-# The plan screen for roster member i: bare, or holding build b (edited under its name).
-func open_plan(i: int, b: Dictionary = {}) -> void:
+# The plan screen for roster member i: bare, or holding build b (edited under its name; or, for lettered build k, kept as that letter).
+func open_plan(i: int, b: Dictionary = {}, k := -1) -> void:
 	_clear()
 	member = i
+	letter = k
 	_was = str(b.get("name", ""))
 	plan = Builds.plan_unit(i, b)
 	plan.hide()
@@ -312,8 +343,15 @@ func open_plan(i: int, b: Dictionary = {}) -> void:
 		box.content_margin_bottom = 1.0
 		title_edit.add_theme_stylebox_override(st, box)
 	title_edit.text = _was if _was else _next_name(plan)
+	if k >= 0:  # a letter has no name: its letter
+		title_edit.text = Builds.letter(k)
+		title_edit.editable = false
+		title_edit.custom_minimum_size.x = 28
 	bar.add_child(title_edit)
-	for pair in [["Save", save_plan], ["Reset", reset_plan]]:
+	var pairs := [["Save", save_plan], ["Reset", reset_plan]]
+	if k >= 0:
+		pairs.insert(1, ["Use", use_plan])  # saved, and the build the member is in
+	for pair in pairs:
 		var btn := Button.new()
 		btn.name = pair[0]
 		btn.text = pair[0]
@@ -355,6 +393,12 @@ func _next_name(u: Unit) -> String:
 
 # Saves the plan as a build, under the name in the box (replacing one of that name), and back to the list.
 func save_plan() -> Dictionary:
+	if letter >= 0:
+		var made := Builds.record(plan.to_dict(), Builds.letter(letter))
+		Builds.make(member, letter, made)
+		Save.save()
+		show_list()
+		return made
 	var title := title_edit.text.strip_edges()
 	if title == "":
 		title = _next_name(plan)
@@ -366,6 +410,14 @@ func save_plan() -> Dictionary:
 	Save.save()
 	show_list()
 	return b
+
+
+# The lettered plan saved and its member put in it (Builds.swap_member()). False where the member's level can't pay for it.
+func use_plan() -> bool:
+	var m := member
+	var k := letter
+	var made := save_plan()
+	return Builds.swap_member(m, k) and not made.is_empty()
 
 
 # Every purchase taken back: the member's points to spend again.

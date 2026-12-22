@@ -222,6 +222,8 @@ var leaned: Array[Skill] = []  # skills learned while an item's lent skill carri
 var _judging := false  # lapsed() is working out whether a leaned skill's prerequisites hold: nothing it reads may touch effects (they read lapsed()): _skippable() stands down
 var _bare := false  # counts() is reading prerequisites as if nothing were lent (unlock(): was a lent skill needed?)
 var purchases: Array = []  # [skill, points] for each unlock and raise, in order: a level curse takes the last back first (unranked())
+var builds: Array = []  # its lettered builds (Builds.gd), A first: a build each (the kit of skills, ranks, trees, picks and bar it takes up), {} for a letter not made; empty: just the one, as it stands
+var build := 0  # the lettered build it is in now (an index into builds); the live skills are that one's, and to_dict() writes them back into it
 var trees_granted: Array[StringName] = []  # general trees opened to it beyond its class's (grant_tree(): an adventure's reward)
 var flex_extra := 0  # flex trees it may take up beyond what its levels offer (flex_slots()): a page buying them with base stats, an adventure
 var _flex: TreeChoice  # flex_choice(), kept so the skills screen and pick() see the same choice
@@ -4363,12 +4365,17 @@ func to_dict() -> Dictionary:
 			var it := Save.item_out(get(slot))
 			if it:
 				worn[str(slot)] = it
-	return {faction = faction.resource_path if faction else "", role = role.resource_path if role else "", name = nick,
+	var out := {faction = faction.resource_path if faction else "", role = role.resource_path if role else "", name = nick,
 		level = level, xp = xp, hearts = hearts,
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
+		out.builds = builds
+		out.build = build
+		out.builds = Builds.letters(out)
+	return out
 
 
 # Back from to_dict() onto a unit made from its class (Battle.from_role()), before it's in the tree. A missing key keeps
@@ -4378,22 +4385,11 @@ func from_dict(d: Dictionary) -> void:
 	level = clampi(int(d.get("level", level)), 1, MAX_LEVEL)
 	xp = maxi(int(d.get("xp", xp)), 0)
 	hearts = maxi(int(d.get("hearts", hearts)), 0)
-	for e in d.get("learned", []):
-		var s := _skill_by_id(e.get("skill")) if e is Dictionary else null
-		if s:
-			var x := Slot.new()
-			x.skill = s
-			x.rank = maxi(int(e.get("rank", 1)), 1)
-			x.points = int(e.get("points", -1))
-			x.on = bool(e.get("on", true))
-			learned.append(x)
-	for p in d.get("purchases", []):
-		if p is Array and p.size() == 2 and _skill_by_id(p[0]):
-			purchases.append([_skill_by_id(p[0]), int(p[1])])
-	for k in d.get("trees", []):
-		trees_granted.append(StringName(str(k)))
-	for k in d.get("picked", []):
-		picked.append(str(k))
+	_take_kit(d)
+	var held: Variant = d.get("builds")
+	if held is Array and not held.is_empty():
+		builds = held.duplicate(true)
+		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
@@ -4413,6 +4409,46 @@ func from_dict(d: Dictionary) -> void:
 	if bar is Array and not bar.is_empty():
 		var skills: Array = bar.map(_skill_by_id)
 		ready.connect(func(): set_equipped(skills), CONNECT_ONE_SHOT)  # once its bar is set up
+
+
+# A kit of skills (Builds.KEYS: a saved dict's or a build's) onto what the unit has: learned with ranks, purchases, trees and picks.
+func _take_kit(d: Dictionary) -> void:
+	for e in d.get("learned", []):
+		var s := _skill_by_id(e.get("skill")) if e is Dictionary else null
+		if s:
+			var x := Slot.new()
+			x.skill = s
+			x.rank = maxi(int(e.get("rank", 1)), 1)
+			x.points = int(e.get("points", -1))
+			x.on = bool(e.get("on", true))
+			learned.append(x)
+	for p in d.get("purchases", []):
+		if p is Array and p.size() == 2 and _skill_by_id(p[0]):
+			purchases.append([_skill_by_id(p[0]), int(p[1])])
+	for k in d.get("trees", []):
+		trees_granted.append(StringName(str(k)))
+	for k in d.get("picked", []):
+		picked.append(str(k))
+
+
+# Takes up lettered build k of `all` (Builds.letters()) in place, on the live unit (Battle.swap_build(), in preparation): its own skills
+# out, the build's in, its bar set and its points what its level leaves. Nothing else of it changes.
+func take_build(all: Array, k: int) -> void:
+	builds = all.duplicate(true)
+	build = k
+	var b: Dictionary = builds[k]
+	learned.clear()
+	purchases.clear()
+	trees_granted.clear()
+	picked.clear()
+	waived.clear()
+	leaned.clear()
+	_take_kit(b)
+	skill_points = maxi(level - 1 - purchases.reduce(func(n: int, p: Array): return n + p[1], 0), 0)
+	sync_bar()
+	_arrange()
+	set_equipped(Array(b.get("bar", [])).map(_skill_by_id))
+	refit()
 
 
 static func _skill_id(s: Skill) -> String:

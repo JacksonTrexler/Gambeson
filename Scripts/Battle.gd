@@ -37,6 +37,7 @@ signal prayed(u: Unit, god: StringName, rank: int)  # pray(): u prays to its god
 signal untangled(by: Unit, of: Unit, total: int, against: int)  # inspect(): by, under Haluca, sees of's tags straight when total >= against
 signal refused(u: Unit, leader: Unit)  # a traitor in leader's party won't do as it's told, or acted on its own side's turn (_refuse())
 signal gossiped(by: Unit, of: Unit, won: bool, told: int)  # gossip(): by asked of for word; won, of told it what it recalls (told: how much was new)
+signal build_swapped(unit: Unit)  # swap_build(): the unit took up another of its lettered builds (the HUD refreshes its card and bar)
 signal doubted(by: Unit, of: Unit, total: int, against: int)  # doubt(): by grows suspicious of `of` when total >= against
 signal told(by: Unit, to: Unit, of: Variant, heard: bool)  # spread(): by told an ally it suspects `of` (a unit or a tile); heard: the word got through
 signal discovered(by: Unit, of: Variant)  # suspect(): by's first stack of suspicion of a unit or tile: something odd about it ("?")
@@ -558,6 +559,30 @@ func begin() -> void:  # an action: logged (journal), its body _act_begin()
 func _act_begin() -> void:
 	if phase == Phase.PREP:
 		phase = Phase.INITIATIVE
+
+
+# In preparation, unit u takes up another of its lettered builds (Builds.gd: the skills, ranks, trees, picks and bar of the letter k, A 0, B 1, ...).
+# An action: logged (journal), its body _act_swap_build(). False (nothing changes) after the roll, for a letter it hasn't made or whose points its level
+# can't pay, or the one it is in.
+func swap_build(u: Unit, k: int) -> bool:
+	var e := journal.open(&"swap_build", [u, k])
+	var r := _act_swap_build(u, k)
+	journal.close(e, r)
+	return r
+
+
+func _act_swap_build(u: Unit, k: int) -> bool:
+	if phase != Phase.PREP or not is_instance_valid(u) or u.builds.is_empty() or k == u.build:
+		return false
+	var d := u.to_dict()
+	var all := Builds.letters(d)
+	if k < 0 or k >= all.size() or all[k].is_empty() or not Builds.affords(all[k], u.level):
+		return false
+	u.take_build(all, k)
+	if Game.fielded.get(0) == u:
+		Game.equipped = u.get_equipped()  # the leader's bar is Game.equipped, which wins over its entry
+	build_swapped.emit(u)
+	return true
 
 
 # Uses of kind `id` (Prep.USES) o may still make in preparation: its count (Prep.total()) less those spent.

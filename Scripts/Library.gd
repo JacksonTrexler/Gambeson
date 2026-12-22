@@ -2,7 +2,8 @@ class_name Library
 extends WalkHall
 
 # The Library (the user, 2026-12-22: "2 to unlock library in home area ... its new kind of like gamut's tower"): a hall you walk, as Gamut's
-# Tower is, reached from the entry screen's Library button (until the home area it belongs to exists). Sealed until LibraryTuning.cost
+# Tower is, through the door in Home (Home.gd), which its way out comes back to. Open for now (LibraryTuning.locked off: "library will be locked
+# later but leave it open for now"); locked, it is sealed until LibraryTuning.cost
 # Libranium - a rare drop for winning the Librarium - are spent on its gate (Builds.unlock(), kept in the save). Open, its lectern
 # opens the build desk (LibraryDesk): plan a build on the skills screen, save it, load it onto a party member. All of it is
 # seen through the dust (Scenes/UI/dust.gdshader: the standard skill UI, colour-shifted and dimmed to look older).
@@ -11,7 +12,7 @@ extends WalkHall
 const SCENE := "res://Scenes/library.tscn"
 const HALF := Vector2i(6, 4)  # the hall: floor within this many tiles of the centre across and down, a wall round it
 const LECTERN := Vector2i(0, -3)  # the build desk, behind the gate while the Library is sealed
-const OUT := Vector2i(0, 4)  # the way back to the entry screen
+const OUT := Vector2i(0, 4)  # the way back, to Home
 const FLOOR := Color(0.78, 0.66, 0.5)  # the hall's stone, a warm brown
 const SHUT := Color(0.55, 0.5, 0.45)
 
@@ -54,7 +55,8 @@ func _arrive() -> void:
 func leave() -> void:
 	if travels:
 		Save.save()
-		get_tree().change_scene_to_file(ENTRY)
+		Home.back_from_library = true
+		get_tree().change_scene_to_file(Home.SCENE)
 	else:
 		place(OUT + Vector2i(0, -1))
 
