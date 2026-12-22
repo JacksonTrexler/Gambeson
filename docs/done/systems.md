@@ -649,3 +649,7 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Eye pips on the foe card, ranks on the character sheet, Glossary and help (w76-perception-signal)**. (?808)
 - [x] **Perception balance: the switches in, deceive margin 2, Hide III dex knack, Disguise Self and Personify tuned (w76-perception-balance)**. (?809)
 - [x] **Slop pass on the entry, settings, tower, party and arena screens (w77-deslop)**. (?810)
+- [x] **One bar: the right bar goes, the log is a window, full screen, whole-pixel scaling, battle-HUD deslop (w77-one-bar)**. (?811)
+- [x] **Lures found once per search, not per stride (w77-lure-hotspot)**. (?812)
+- [x] **Vanishing Act III cha knack and the conspire doc (w77-vanish-tune, w77-conspire-doc)**. (?813)
+- [x] **Input schemes, Skills bar layout Default / Left / Bottom, square bottom grid, slot numbers (w78-controls)**. (?814)

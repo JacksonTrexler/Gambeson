@@ -325,7 +325,8 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 46: the shared Settings scene and the Entry Options button, assist credit, healing and mitigation counters, scenario and difficulty win rates (?679 to ?683) | `ui_small_test.gd`, `hud_test.gd`, `stats_test.gd` |
 | — | Wave 75: fullscreen HUD space (dock left, one Auto), stat one-liners and psychopathic / anxious temperaments, Command rank / range / complexity, basic commands, Command and Marching Orders, Routine, Core, implied tags (?800 to ?802) | `hud_test.gd`, `temperament_test.gd`, `command_test.gd`, `orders_test.gd` |
 | — | Wave 76: Recon rank and Trickery rank (wisdom in the recon net, charisma in a liar's rank, deceive margin 2, Hide III dex knack), recall [place|force], eye pips and rank rows, the dirty-set cache measured and declined (?803 to ?809) | `perception_test.gd`, `recall_test.gd`, `hud_test.gd`, `persona_test.gd`, `stars_test.gd`, `sweep_test.gd` |
-| — | Wave 77 (so far): slop pass on the entry, settings, tower, party and arena screens (?810) | `tower_test.gd`, `focus_walk_test.gd` |
+| — | Wave 77: slop pass on the other screens, one bar (the right bar gone, the log a window, full screen with whole-pixel scaling), lures found per search, Vanishing Act III cha knack (?810 to ?813) | `tower_test.gd`, `focus_walk_test.gd`, `hud_test.gd`, `pace_test.gd`, `illusion_test.gd` |
+| — | Wave 78: input schemes (desktop, console, mobile), the Skills bar layout Default / Left / Bottom, square bottom grid, slot numbers (?814) | `skills_bar_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
