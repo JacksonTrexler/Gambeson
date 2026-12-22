@@ -11,8 +11,7 @@ F287–F289 answered (2026-12-21 and 2026-12-22). Part 2 hasn't arrived yet. Bui
 
 ## Cast rework (F281, F282; `docs/plans/review-cast-composition.md`)
 Order A → C → B (12-21 sheet, D1 defaults; F282: yes to the one "skill tweak" field and to deleting one-skill fields as they fold). The user's 2026-12-22 F281 answer, verbatim in follow-up.md: "b: great, c: correct if player is outta time they're outta time. try not to cause input delay as a result of rendering: if player clicks at 1 second mark, they did something at 1 second mark whether or not they are using a weaker device. *ideally* the rendering is optimized and caught up though. A that sounds fine as long as using a skill isn't too many clicks, default cast (retap / press 4 twice etc.) should use unit AI guess to targeting based on behavior of controlled unit, reduce universal exhaustion penalty for skills used this way (spam exhaustion penalty applies as usual)".
-- **w-cast-c (A has landed; in flight as `w80-cast-c`):** rendering and the turn clock never wait on a cast; an input counts at the moment it's made, whatever the device; out of time is out of time; rendering catches up.
-- **w-cast-b (after C; Stage A left it the legacy steps and the `_cast` gates, `docs/plans/w80-cast-a.md`):** about 40 bespoke behaviours fold into about 9 parameterised components plus the "skill tweak" resource (the Ring of Blue Blazes becomes data); delete one-skill fields as they fold.
+- **w-cast-b (A and C have landed; in flight as `w82-cast-b`, part 1: lifting one-off `_cast` branches into behaviours that emit plan steps; Stage A left it the legacy steps and the `_cast` gates, `docs/plans/w80-cast-a.md`):** about 40 bespoke behaviours fold into about 9 parameterised components plus the "skill tweak" resource (the Ring of Blue Blazes becomes data); delete one-skill fields as they fold.
 
 ## Wave 76 to 79 follow-ups (need nothing from the user)
 Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 to ?820): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w78-camera-bar, w77-shot-driver, w77-deslop-sizes, w78-three-rows, w77-prep-banner.
@@ -24,21 +23,18 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-plan-hotbar (?819):** arrange the hotbar by hand in a planned build.
 - **w80-death-replies (?815):** Certain Death counts foes' replies and ticking wounds, not only walk hazards.
 - **w80-stun-balance (?825):** Stun and Interdict lose to Strike at level 1 (Stun 2.40 vs 3.30; Interdict 2.86): a tuning card using the `AiTuning` knobs (`turn_blows`, `debuff_worth`) and the sims; decide whether the skills or the AI weights move.
-- **w80-hud-complexity (?828):** the HUD damage preview shows Intricacy's and Long Night's share (a forecast hook for passives on the HUD side).
-- **w80-long-night-ai (?828):** the AI values Long Night (holding out a long fight) as it does Intricacy.
-- **w80-quick-preview (?833):** the slot shows the quick cast's cost (the universal part at `Exhaustion.QUICK`).
-- **w80-undo-command (?829):** undo restores Command's `ordered` and `locked`.
-- **w80-undo-victory (?829):** the victory screen redraws on a battle-end undo, with a test.
-- **w80-library-3 (?834):** Library: a foe level knob, a chosen sim arena, bestiary details and silhouettes for the unmet.
-- **w80-hall-guard-test (?832):** a test for WalkHall's menu guard in `step` (a mutation survived).
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
 - **w80-analytics-verify (?821; host task, needs `.claude/`):** `analytics.py check` in verify.sh's tool loop.
 - **w80-fang-glyph (?822):** redraw the fang glyph in `Util/icon.py` (the weakest on `docs/agents/img/w79-icons/sheet.png`).
+- **w82-cast-b-rest (?831, ?835):** stage B parts 2-5 after part 1: a Strike rider on Volley; tagged generic stats in `Unit.hit` / `refit`; fold about 30 duplicated behaviours into about 9 components; the "skill tweak" resource and `Unit.skill_tags()` with the Ring of Blue Blazes as data (F282 approved). Then `cast_paced()` and the paced-input guards (?835).
+- **w81-never-cast-balance (?837, ?841):** skills still never cast and why: Shields Up! (AP spent before the turn-end guard), Pray at rank I, Humble and Brain Drain lose to Hex, Haluca loses to Death and Hex, Starpanel, Starnest and Generator need a Power-grid model in the AI. A balance card using the `AiTuning` knobs and the skill-use sim; decide whether the skills or the weights move.
+- **w81-xp-undo (?839):** the end screen's XP summary (`_xp_won`) counts an undone blow when the battle is won again.
+- **w81-render-budget (?836):** render_fight's AI budget (50 ms) still varies with CPU load; consider a fixed budget for that sim.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
 ## In flight (not here to launch)
-`w80-cast-c` (stage C of the cast rework: rendering and the clock never wait on a cast) and `w80-ai-zones` (AI for the still-unused skills: traps and zones, Shields Up!, Pray, Beastshape, Clairvoyance, Humble, Brain Drain; `docs/plans/w80-sim-maps.md`) are running now.
+`w82-cast-b` (stage B part 1 of the cast rework: lifting one-off `_cast` branches into behaviours that emit plan steps) is running now.
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.

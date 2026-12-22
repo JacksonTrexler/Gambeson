@@ -50,3 +50,11 @@
 
 ### `Tests/sims/skill_use.gd`, `nightly.sh` - w80-sim-maps
 - [T0] Scenario knobs: rounds (choke 20, water 30, long 40), bias 0.5 (long 0.7, stars 0.9), 6 draws on stars, map sizes and walls as in the plan; nightly: open n=6 (`ANALYTICS_N`) plus two of five maps, n=3 each (`ANALYTICS_SC_N`).
+
+## Wave 81 (2026-12-22)
+
+### `Scripts/TurnClock.gd`, `HUD` - w80-cast-c
+- [T0] `PLAY_MS` 2.0 (the presentation queue's share of a frame), `HOLD_FRAMES` 2.
+
+### `AiTuning`, behaviours - w80-ai-zones
+- [T0] debuff_role 0.5, pray_worth 3.0 (2.0 never paid Pray's 2 AP + 2 cost at rank I), zone_turns 3, zone_lane 0.5, zone_foes 3; guesses FOG_WORTH 0.5/rank, WATER_WORTH 0.5/rank, Flamewall 4.5 + wis mod, LEVEL_WORTH 1.0/level (Darkstone), FORM_WORTH 2.5, LOST 0.5.
