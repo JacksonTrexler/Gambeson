@@ -167,10 +167,13 @@ func judge(u: Unit) -> void:
 		u.timed.erase(status)
 
 
-# Each of a side's turns begins: its units' unease eases.
+# Each of a side's turns begins: its units' unease eases, then what frets them (the `fret` stat: Unnerved ??) unsettles them anew.
 func _on_turn(_was: Faction, now: Faction) -> void:
 	var t := AnxietyTuning.current()
 	for u in battle.members(now):
 		if u.unease > 0.0:
 			u.unease = maxf(u.unease - t.calm - (t.panic_calm if u.panicked() else 0.0), 0.0)
+		var fret := u.stat(&"fret")
+		if fret > 0.0:
+			unsettle(u, fret)
 		judge(u)

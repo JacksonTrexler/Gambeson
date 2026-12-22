@@ -76,7 +76,7 @@ const WORN := 0.8  # the most of a blow's worth the extra its cost has risen by 
 const CC := 0.5  # the share of a foe's next turn a cc takes when what carries it can't say (no foresee() afflicts: Brainfog, Interdict, a grip's drowning): a guess (_afflicting())
 const BLOCKS := 3  # the blows a plate is taken to block before its holder rests (_plated(): a slot that lapses part way is worth that share)
 const BLOW := 5.0  # what a foe's best blow is taken to do to it when it can't make out the foe's skills (Read.skills): a 3 AP, 1d6 + 2 strike (_afflicting())
-const ATTACK_STATS: Array[StringName] = [&"strength", &"dexterity", &"intelligence", &"wisdom", &"charisma"]  # what a foe's blows scale on, for a guess at them from its stats (_threat())
+const ATTACK_STATS: Array[StringName] = [&"strength", &"dexterity", &"intelligence", &"wisdom", &"charisma"]  # what a foe's blows scale on, for a guess at them from its stats (_blow())
 const DELAY := 0.5  # the share of a disable's worth left it when its target postpones disablings (the postpone stat: Coyote Charm): it lands as the postpone ends, and one more held adds less (_held()); a guess
 const STRUCK := 0.5  # what an HP of a blow a foe's reaction strikes it with on ending a walk beside it costs, in tiles of walking (_struck())
 const DREAD := 4.0  # what a cc certain to land costs a tile it would end a turn on, in tiles of walking (_approach(), _retreat(): _dread()); a guess
@@ -1152,7 +1152,9 @@ static func score(u: Unit, s: Skill, r: Read, b: Battle = null, t: Unit = null) 
 			var fund: Variant = u.funding(s)
 			saved = minf(share, 1.0) * (u.ap_cost(s, fund) * AP + u.cost_from(s, fund) * POINT)
 	var held := _held(r, t) if s.disables else 1.0  # (a disable that waits)
-	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((1.0 if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
+	if s.kills:
+		dmg = maxf(dmg, hp)  # Death: what it takes is all the foe has, at its odds (p: Battle.death_odds())
+	var value := minf(dmg, hp) + (KILL if dmg >= hp else 0.0) + ((maxf(1.0, _debuff(b, u, s, r, t) if b and t else 0.0) if not s.effects.is_empty() else held) if s.hostile and (not s.effects.is_empty() or s.disables) and &"cc" not in u.skill_tags(s) else 0.0) + cc * held \
 			+ (KILL if s.drags() else 0.0) + RIDER * riders + spill + worth + reserves  # into the water: the Siren's favourite
 	return p * value + saved + blocked - DEFENSE * toll - _hate(r)
 
@@ -1258,7 +1260,7 @@ static func _held(r: Read, t: Unit) -> float:
 
 # What a skill's cc takes from the foe t's next turn, in HP: the share of the turn it takes (what its behaviours foresee,
 # Battle.foresee() `afflicts`: as likely as it lands; CC where only the skill's cc tag says it is one) of what that turn
-# is worth - the most blow t reads to have against u (_threat()) - and less for the cc t already bears: none from a
+# is worth (_turn(): its best blows on u) - and less for the cc t already bears: none from a
 # unit that is stopped, a share fewer for each status bearing cc it is read to have (Unit.bearing(): what r has of its
 # effects). 0 for a skill that isn't hostile, or carries none.
 static func _afflicting(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more: Dictionary) -> float:
@@ -1267,17 +1269,29 @@ static func _afflicting(b: Battle, u: Unit, s: Skill, r: Read, t: Unit, more: Di
 		share = CC
 	if share <= 0.0 or t.stopped():
 		return 0.0
-	return share * _threat(b, u, r, t) / (1.0 + Unit.bearing(r.effects, &"cc").size())
+	return share * _turn(b, u, r, t) / (1.0 + Unit.bearing(r.effects, &"cc").size())
 
 
-# What a turn of t's is worth to it against u: the average blow of the best hostile skill it reads to have (r.skills,
+# What a whole turn of t's is worth against u: AiTuning.turn_blows of its best blow (_blow()), never more than u has left. What a cc that
+# takes the turn (_afflicting()) or a debuff that blunts it (_debuff()) is reckoned against: one blow undersold a stun (w79-ai-unused).
+static func _turn(b: Battle, u: Unit, r: Read, t: Unit) -> float:
+	return minf(_blow(b, u, r, t) * AiTuning.current().turn_blows, float(u.hp))
+
+
+# What the harmful effects a hostile skill lays (Effect.helps() < 0: Heckle's luck, Pratfall's Defense) take off t, read as r: each
+# AiTuning.debuff_worth of a turn of t's (_turn()) a turn it lasts (Skill.lasts(), up to debuff_turns). One reckoning for every debuff,
+# whatever it lowers: a guess that lets one be cast when it is the best thing in reach, or the foe a big enough threat (w79-ai-unused).
+static func _debuff(b: Battle, u: Unit, s: Skill, r: Read, t: Unit) -> float:
+	var tune := AiTuning.current()
+	var harms := s.effects.filter(func(e: Effect): return e.helps() < 0).size()
+	if harms == 0:
+		return 0.0
+	return tune.debuff_worth * _turn(b, u, r, t) * harms * clampi(s.lasts(u.rank(s), u), 1, tune.debuff_turns)
+
+
+# What a blow of t's is worth against u: the average blow of the best hostile skill it reads to have (r.skills,
 # at its hit chance on u, as it would be cast); else, from its stats if they show (the best attack stat's modifier
-# added to BLOW), else BLOW alone. Never more than u has left.
-static func _threat(b: Battle, u: Unit, r: Read, t: Unit) -> float:
-	return minf(_blow(b, u, r, t), float(u.hp))
-
-
-# _threat() with no cap at what u has left (_onslaught()).
+# added to BLOW), else BLOW alone. No cap at what u has left (_turn() caps it; _onslaught() sums it).
 static func _blow(b: Battle, u: Unit, r: Read, t: Unit) -> float:
 	var best := -1.0
 	for s: Skill in r.skills:
@@ -1870,6 +1884,8 @@ static func _flee(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 # least: only a strike worth more than this (a traitor keeping its cover: a kill).
 static func _strike(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], attacks_only := false, least := 0.0) -> bool:
 	var best := _pick(b, u, reads, attacks_only, least, _fixed(u, reads))  # (a foe it aimed at before the blows began, when the allies act together: plan())
+	if not attacks_only and _blast(b, u, reads, log, best[2] if not best.is_empty() else least):
+		return true  # an area blow beat any one-foe blow
 	if best.is_empty():
 		return false
 	var was: Read = reads[best[1]]
@@ -1922,7 +1938,60 @@ static func _pick(b: Battle, u: Unit, reads: Dictionary[Unit, Read], attacks_onl
 			func(t: Unit): return not t.is_alive() or not _foe(u, reads[t]) or _hate(reads[t]) > 0.0):
 		best = spared
 	Unit.end_read()
+	if not best.is_empty():
+		best.append(best_score)  # [skill, foe, worth]: _strike() weighs an area blow against it
 	return best
+
+
+# An area blow (a hostile skill aimed at a tile whose behaviour covers an area: Fireball, Solar, Wildfire) cast where it is worth more than
+# `least` (the best one-foe blow's worth): true if one was. One path for every area skill, however it deals its blow: aimed at each foe
+# it makes out within its reach (Battle.area_reach()), it is worth what score() makes of it on each foe in its footprint (Skill.footprint())
+# less AiTuning.friendly_fire of that on each ally in it, itself too where its footprint or its behaviours' foresee() take it in, x AiTuning.area_odds (an aim's check,
+# a dodge: a guess), less its wear as _pick() takes it. No search past those tiles (F289: 20/80; w79-ai-unused).
+static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float) -> bool:
+	var tune := AiTuning.current()
+	var best: Skill = null
+	var at := Vector2i.ZERO
+	var best_v := maxf(least, 0.0)
+	var hit: Array[Unit] = []
+	for s: Skill in u.actives:
+		if not s.hostile or not s.on_tile() or not s.behaviours.any(func(x: Behaviour): return x and x.tile_target() == &"area") or not u.can_afford(s):
+			continue
+		var reach := b.area_reach(u, s)
+		for t: Unit in reads:
+			var r: Read = reads[t]
+			if not t.is_alive() or not _foe(u, r) or not r.located() or Vector2(u.cell).distance_to(Vector2(r.cell)) > reach + 0.0001 \
+					or not s.behaviours.all(func(x: Behaviour): return not x or x.fits_at(b, u, r.cell)):
+				continue
+			var v := 0.0
+			var in_it: Array[Unit] = []
+			for c in s.footprint(b, u, r.cell):
+				var o := b.unit_at(c)
+				var ro: Read = (b.read(u, u) if o == u else reads.get(o)) if o and o.is_alive() else null
+				if ro == null:
+					continue  # nobody there it makes out
+				var w := maxf(score(u, s, ro, b, o) + _hate(ro), 0.0)
+				v += w if _foe(u, ro) else -tune.friendly_fire * w
+				in_it.append(o)
+			if u not in in_it:  # a blow its behaviours foresee on its own caster, wherever it stands (Solar's fire)
+				var own := b.foresee(u, s, u)
+				var d := minf((float(own.get("lo", 0)) + float(own.get("hi", 0))) / 2.0, float(u.hp))
+				v -= tune.friendly_fire * (d + (KILL if d >= u.hp else 0.0)) if d > 0.0 else 0.0
+			v *= tune.area_odds
+			if v > 0.0:
+				v = maxf(v - _wear(u, s, b, t, r), v * (1.0 - WORN))
+			if v > best_v:
+				best = s
+				at = r.cell
+				best_v = v
+				hit = in_it
+	if best == null or not b.cast_at(u, best, at):
+		return false
+	log.append("%s casts %s at %s" % [u.name, best.name, at])
+	for o in hit:
+		if o != u and reads.has(o):
+			reads[o] = b.read(u, o)
+	return true
 
 
 # Restless Dead ?? (Unit.restless()): the nearest living unit it sees (a foe to it: Read.dead_eye), in tiles, its
@@ -2365,7 +2434,13 @@ static func _hunt(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 
 # The skills u could give an ally a boon with (a grant or a kindly effect, not a heal's business): what _support() and Suggestion draw on.
 static func _gives(u: Unit) -> Array:
-	return u.actives.filter(func(x: Skill): return not x.hostile and (x.grants or (not x.for_foes() and not x.self_only and not x.effects.is_empty())) and not x.effects.any(func(e: Effect): return e.helps() < 0) and u.can_afford(x))
+	return u.actives.filter(func(x: Skill): return not x.hostile and (x.grants or (not x.for_foes() and not x.effects.is_empty() and (not x.self_only or _self_buff(x)))) and not x.effects.any(func(e: Effect): return e.helps() < 0) and u.can_afford(x))
+
+
+# A buff its caster lays on itself alone (Mirror Image, Bulwark): effects and nothing else, paid with skill AP, not a deception (investigated:
+# a disguise or a hide has its own reckoning). _support() casts it when a foe could strike its caster this coming turn (w79-ai-unused).
+static func _self_buff(s: Skill) -> bool:
+	return s.self_only and s.behaviours.is_empty() and not s.investigated and s.pays_with == &""
 
 
 # Support skills on allies it reads as allies (itself too, for one that reaches itself) that don't have
@@ -2380,6 +2455,10 @@ static func _support(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		var s: Skill = gives[i]
 		var e: Effect = s.grants.effects[0] if s.grants else s.effects[0]
 		var whom: Array = reads.keys() + [u]
+		if s.self_only and not s.grants:  # (_self_buff()): on itself, and only with a foe that could reach it before its next turn
+			if e in u.timed or _onslaught(b, u, reads, 2)[1] <= 0.0:  # (per turn: [0] those already in reach, [1] those a walk brings)
+				continue
+			whom = [u]
 		if u.tempered(&"flirty"):  # whom it fancies first
 			whom = whom.filter(func(o: Unit): return o != u and _fancies(u, reads[o])) + whom.filter(func(o: Unit): return o == u or not _fancies(u, reads[o]))
 		for t: Unit in whom:
@@ -2528,7 +2607,7 @@ static func _heal(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 			if not t.is_alive() or (t != u and r.attitude(u) != &"ally") or not b.in_reach(u, s, t) \
 					or not s.behaviours.all(func(x: Behaviour): return x.fits(b, u, t)):
 				continue
-			var v := (want(b, u, s, t, r) + (RESCUE if _revives(b, u, s, t) else 0.0)) * _fresh(u, s)  # a worn one is worth less than a fresh one that does as well
+			var v := (want(b, u, s, t, r) + (RESCUE if _revives(b, u, s, t) else 0.0)) * _fresh(u, s) * _fit(b, u, s, t, r)  # a worn one is worth less than a fresh one that does as well
 			if v > best_score:
 				best = t
 				how = s
@@ -2537,6 +2616,17 @@ static func _heal(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[
 		log.append("%s heals %s" % [u.name, best.name])
 		if best != u:
 			reads[best] = b.read(u, best)
+
+
+# How well a heal s from u fits t's loss (read as r): 1 - AiTuning.heal_fit + heal_fit x the share of the HP it reads t missing that s
+# would mend. A big heal on a big wound beats a small one (Megaheal over Heal), and both mend a scratch alike, so the first (cheaper) wins
+# the tie (w79-ai-unused). A loss it can't make out counts as mended.
+static func _fit(b: Battle, u: Unit, s: Skill, t: Unit, r: Read) -> float:
+	var fit := AiTuning.current().heal_fit
+	if fit <= 0.0 or r.hp == null or not r.max_hp or r.max_hp - r.hp <= 0:
+		return 1.0
+	var lost := float(r.max_hp - r.hp)
+	return 1.0 - fit + fit * minf(float(_restores(b, u, s, t).get(&"hp", 0)) / lost, 1.0)
 
 
 # What u using s on t would give back, by pool (&"hp", &"energy", a Reserve): what its behaviours declare
