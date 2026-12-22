@@ -53,6 +53,7 @@ func test_drop() -> void:
 
 # The gate: short of the cost it stays shut; the cost is spent from the stash; open stays open through the save.
 func test_unlock() -> void:
+	LibraryTuning.current().locked = true  # (the setting is off: it stands open; this is the gate it brings back)
 	var lib: Item = load(LIBRANIUM)
 	var potion: Item = load("res://Items/health_potion.tres")
 	var cost := LibraryTuning.current().cost
@@ -78,6 +79,7 @@ func test_unlock() -> void:
 	seal.step(Vector2i.UP)
 	ok(seal.menu.find_child("Unlock", true, false) != null and seal.menu.find_child("Unlock", true, false).disabled == (Builds.libranium() < cost), "sealed, the lectern is the gate")
 	seal.free()
+	LibraryTuning.current().locked = false
 
 
 func _ranks(e: Dictionary) -> Dictionary:

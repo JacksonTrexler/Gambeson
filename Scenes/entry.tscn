@@ -129,12 +129,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Party"
 
-[node name="Library" type="Button" parent="Scroll/Center/Form/More"]
+[node name="Home" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Library"
+text = "Home"
 
 [node name="Options" type="Button" parent="Scroll/Center/Form/More"]
 unique_name_in_owner = true
