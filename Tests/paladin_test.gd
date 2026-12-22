@@ -5,7 +5,7 @@ extends Test
 # the one) and a Flex (Unit.pick(), Unit.offered(), Unit.class_trees()) - and Eros's
 # skills on it: Rejuvinate (regeneration whose strength falls with distance, set as it's cast:
 # Battle.decay(), Unit.Applied.scale), Send Off (a teleport away: Battle.send()), Lovely Caster
-# (Battle._lovely()) and Impassioned Fighter (Battle.passion()).
+# (Behaviours/lovely.gd) and Impassioned Fighter (Battle.passion()).
 
 var paladin: Role = load("res://Roles/paladin.tres")
 var rejuvinate: Skill = load("res://Skills/rejuvinate.tres")

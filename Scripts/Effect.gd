@@ -64,10 +64,8 @@ extends Resource
 # sickness: as its side's turn starts, it loses that fraction of its max HP - or is cleansed of it,
 # starting the turn at full HP (Resurrection Sickness; Battle._mend()).
 # reforming: stacks toward reforming as a Starman (Battle._starkind()).
-# breathless: its curses (skills tagged curse that land, or deal damage) give their target a stack of
-# Asphyxia, each 1% x this of its max HP gone (Breathtaking; Battle._choke()).
 # asphyxia: that share of max HP gone a stack (Unit.refit()); stacks start falling after (1 + the
-# Breathtaking rank) of its turns.
+# Breathtaking rank) of its turns (Behaviours/breathless.gd).
 # brace: armor ranks added to checks (Unit.check_bonus()): its tags are the armor weights it works with
 # (none: any), `checks` the stats (mental: int, wis, cha), `kind` offensive or defensive (none: both);
 # the armor's rank x this, up to the skill's rank (the Bracing passives).
@@ -95,8 +93,6 @@ extends Resource
 # Unit.hit()).
 # cinders: rank of its rightmost hotbar slots burn: using a skill in one burns it (Cindering;
 # Unit.burning_slots()).
-# irradiate: an offensive light-damage skill's roll beating Defense deals the overage as more light
-# damage, up to this + cha mod (Irradiate; Battle.cast()).
 # check: added to its checks of `kind` (offensive, defensive; none: both), in the stats in `checks`
 # (none: any) - armor or not (Turtle Tactics: +2 a rank defensive, -1 a rank offensive; Unit.check_bonus()).
 # base_ap: that much more general AP each turn, never below 0 (Interdict: less the caster's str mod).
@@ -104,8 +100,6 @@ extends Resource
 # Unit.guard, Unit.hit()).
 # obstruct: enemies entering a tile next to it pay the larger of half its size penalty and half its con
 # mod / 10 more movement, + 25% a point of this (Obstruct; Battle.obstruction()).
-# lovely: its love skills used on an adjacent ally also heal it this share of its max HP (Lovely Caster;
-# Battle._lovely()).
 # impassioned: added to a skill's primary mod used on an adjacent unit (Impassioned Fighter;
 # Battle.passion()).
 # regen_hp: HP healed as the unit's side starts a turn, on top of regen (Rejuvinate's cha mod).
@@ -304,8 +298,8 @@ extends Resource
 		"defense", "slots", "meander", "evaluates", "embellish", "brood", "conspire", "ally_mitigate", "ire",
 		"bleed", "grappled", "eyes_forward", "keen_eyes", "scrambled", "damage", "unmask_gain", "uncover_gain", "coordinate", "max_hp", "powered", "pulse",
 		"level", "range", "rank", "opening_ap", "sap", "starkind", "sickness", "reforming", "synergy",
-		"check", "base_ap", "guard", "obstruct", "lovely", "impassioned", "regen_hp", "mist",
-		"breathless", "asphyxia", "irradiate", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
+		"check", "base_ap", "guard", "obstruct", "impassioned", "regen_hp", "mist",
+		"asphyxia", "humble", "flamecharmed", "cinders", "brace", "move_ap", "skill_ap",
 		"decisive", "single", "brutal", "steady", "featured", "recording", "restrike", "elemental", "hardy", "shackled", "affinity", "abandon", "self_known",
 		"discipline", "natural_talent", "strategy", "tactics", "command_mod", "stamina", "jammed", "focus", "overcharge", "helpless", "mindless", "drone", "hale", "defer", "tow", "winded", "foresight", "per_tile", "regain", "shove", "fear", "entrance", "unshape", "crit_range", "glancing", "opening_rolls", "no_traits", "attack_stat", "bonus_slots", "postpone", "overcome", "prep_use", "disturbed", "betrayal", "detective", "fusillade", "power_siphon", "healed", "seal", "debt", "acts_as", "pool_max", "cost_ap", "wear", "alt_bar", "cost_div", "disarm", "weapon_rank", "coordinates", "wary", "hypervigilance", "forgotten", "information", "rest_efficiency", "cost_efficiency", "exhaust", "boon", "dex_lost", "frail", "placate", "rest_move", "trained_eye", "con_ap", "movement_ap", "hp_doubt", "groom", "pet_ap", "resolve", "resolute", "leader", "respect", "panicked", "values", "transmit", "prime", "primed", "recall", "foreboding", "tether_ease", "death_sight", "fret") var stat := "luck"
 # mul: multiplies the stat after everything is added; scale: multiplies it by 1 + amount (x rank with per_rank:
@@ -347,7 +341,7 @@ const TITLES := {"mitigate": "Damage taken", "move_cost": "Move cost", "trap_pow
 		"move_ap": "Dex AP", "skill_ap": "Skill AP", "sap": "Starsap",
 		"sickness": "Resurrection Sickness", "hardy": "Hardy", "shackled": "Shackled", "affinity": "Affinity", "abandon": "Reckless", "self_known": "Self-knowledge",
 		"discipline": "Discipline", "natural_talent": "Natural Talent",
-		"check": "Checks", "base_ap": "AP", "guard": "Shields Up", "obstruct": "Obstruct", "placate": "Placate", "lovely": "Lovely Caster",
+		"check": "Checks", "base_ap": "AP", "guard": "Shields Up", "obstruct": "Obstruct", "placate": "Placate",
 		"impassioned": "Impassioned", "regen_hp": "Heal", "mist": "Mist",
 		"strategy": "Allies commanded a turn", "tactics": "Orders per ally a turn", "command_mod": "Cha mod when commanding",
 		"mindless": "Mindless Fury actions", "drone": "Drone", "hale": "Hale ??", "defer": "Borrowed Time",
@@ -523,8 +517,6 @@ func value(rank := 1) -> String:
 		return "foes it fools pay %s more movement to enter a tile within %s tiles of it (rank - 1)" % [Skill.num(IllusionTuning.current().lure_cost), Skill.num(maxf(x - IllusionTuning.current().lure_reach_offset, 0.0))]
 	elif stat == "obstruct":
 		return "foes entering a tile next to it pay the larger of half its size penalty and half its con mod / 10 more movement, +%d%%" % roundi(25.0 * x)
-	elif stat == "lovely":
-		return "its {x:love} skills used on an adjacent ally also heal it %d%% of its max HP" % roundi(x * 100.0)
 	elif stat == "impassioned":
 		return "+%s to a skill's primary mod used on an adjacent unit" % Skill.num(x)
 	elif stat == "regen_hp":
@@ -583,12 +575,8 @@ func value(rank := 1) -> String:
 		return "waiting a turn out: its next %sskill is used a rank higher, and its next %s gain%s of a reserve those pay for bring one more" % [", ".join(tags) + " " if not tags.is_empty() else "", Skill.num(x), Prep.s(x)]
 	elif stat == "primed":
 		return "its next %sskill is used a rank higher" % (", ".join(tags) + " " if not tags.is_empty() else "")
-	elif stat == "breathless":
-		return "its curses that land give a stack of Asphyxia: %s%% of max HP gone a stack, falling a stack a turn after %s turns" % [Skill.num(x), Skill.num(1.0 + x)]
 	elif stat == "asphyxia":
 		return "%s%% of max HP gone" % Skill.num(x * 100.0)
-	elif stat == "irradiate":
-		return "an offensive light attack beating Defense deals the overage as light damage too, up to %s + cha mod" % Skill.num(x)
 	elif stat == "sap":
 		return "drains %s Energy (or Power) a turn from other sides' units beside it, HP once theirs is gone, while starpower isn't full" % Skill.num(x)
 	elif stat == "starkind":

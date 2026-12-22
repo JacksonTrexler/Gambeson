@@ -3,7 +3,7 @@ extends RefCounted
 
 # A cast that has landed, resolved to data before anything of it happens (docs/plans/review-cast-composition.md, Stage A;
 # docs/plans/w80-cast-a.md): an ordered list of steps, each a component (Afflict, Mend, Blow) or a legacy step (a StringName
-# Battle._apply() runs as the old code did: Judgement's binds, Hide's investigation, Pray, Coordinate, Smite, Irradiate...).
+# Battle._apply() runs as the old code did: Judgement's binds, the use and the settling; the one-skill rules are Acts: Behaviour.moments(), passive_moments()).
 # Battle.plan_landing() builds it with no side effects (no rng draw, no state written); Battle._apply() runs it in order.
 # The forecast reads the same planners (Battle.blow_of(), mend_of()) the steps come from, so the two can't drift.
 # A step whose numbers an earlier step of the same cast can change (an effect or a behaviour lands before the damage; a hit's
@@ -29,6 +29,7 @@ var overage := 0  # what the roll beat Defense by (Irradiate)
 var natural := false  # a natural crit (Jugular)
 var before := 0  # the target's HP as it began to land
 var saved_against := 0  # a save it failed (Haluca)
+var held: Variant = null  # its caster's passives as it was planned (Unit.hooks(): [behaviour, rank]), read at the first moment
 var bag := {}  # reads taken before it lands, for a legacy step (&"eyes", &"sights")
 var steps: Array = []  # in order: Afflict, Mend, Blow, Act, or a StringName (a legacy step)
 
@@ -41,6 +42,7 @@ var gross := 0  # damage the blows dealt before mitigation
 class Act:
 	var by: Behaviour
 	var moment := &""
+	var rank := 0  # a caster's passive's (Behaviour.passive_act()) at its slot's rank; 0: the skill's own behaviour (act())
 
 
 # An effect put on the target: everything Battle._apply() sets on its Applied, worked out up front.

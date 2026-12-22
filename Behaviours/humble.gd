@@ -27,8 +27,8 @@ func apply(c: Cast) -> void:
 	a.by = c.caster
 	a.since = b.turns_begun
 	t.refit()
-	if not Faction.friends(t.faction, c.caster.faction) and c.caster.stat(&"breathless") > 0.0:
-		b._choke(c.caster, t)
+	if not Faction.friends(t.faction, c.caster.faction):
+		b.cursed(c.caster, t)  # (Breathtaking)
 
 
 # For the AI (AI._debuff()): the HP it locks out of a foe's healing (the share of its max it cuts, doubled, up to 1) a turn it lasts.

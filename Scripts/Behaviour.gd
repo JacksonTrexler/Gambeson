@@ -86,6 +86,34 @@ func act(_p: CastPlan, _moment: StringName) -> void:
 	pass
 
 
+# A caster's passive's moments in a landing of any of its skills (Battle._moments(): after the skill's own behaviours'): as
+# moments(), at `rank` (its slot's), plus &"mended" (after its heal, on an ally: Lovely Caster), &"blown" (after a melee blow:
+# Starblade), &"followed" (after its behaviours' dealt(): Irradiate) and &"closing" (just before it settles: Breathtaking). Pure.
+func passive_moments(_p: CastPlan, _rank: int) -> Array[StringName]:
+	return []
+
+
+# Its part, as a caster's passive at `rank`, of a landing at `moment` (passive_moments()).
+func passive_act(_p: CastPlan, _moment: StringName, _rank: int) -> void:
+	pass
+
+
+# The holder's skill landed on t, an ally (or itself): Lovely Caster's heal. Battle.aided() (a plan's &"mended", the Eros heal).
+func aided(_b: Battle, _holder: Unit, _rank: int, _skill: Skill, _t: Unit) -> void:
+	pass
+
+
+# A melee blow of the holder's landed on t for `gross` (before mitigation): Starblade's Power back. Battle.blown() (a plan's
+# &"blown", a Strike chain, a pooled blow).
+func blown(_b: Battle, _holder: Unit, _rank: int, _t: Unit, _gross: int) -> void:
+	pass
+
+
+# The holder's curse landed on t, a foe: Breathtaking's Asphyxia. Battle.cursed() (a plan's &"closing", Humble).
+func cursed(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> void:
+	pass
+
+
 # Whether its own contest on a foe stands in for the attack roll and the skill's landing (Level Down, Death): Battle._cast() runs
 # takes() in its place, Battle.hit_chance() forecasts odds(), and the skill contests() (no attack roll).
 func stands_in() -> bool:
