@@ -43,5 +43,11 @@ Below 30 held, also never cast: Solar, Wildfire (area: covered by the area fix),
 - [T1] the forecast's Death odds now real (was 100%): a visible but truthful change.
 - [T2][taste] self-buffs only when threatened within a walk, not every turn a foe is in sight.
 
-## Done / next
-- (in progress) see As built.
+- [T1] reading: Stun, Interdict and the debuffs are now priced right but still lose to Strike at level 1 (diag: Stun 2.40 vs Strike 3.30: its -5 roll lands 30%; Interdict 2.86 vs 3.30). A balance reading, not an AI gap; left for a tuning pass (turn_blows / debuff_worth are the knobs if the AI should lean on them more).
+- [T1] reading: Gank cast once in 92 held turns: needs an ambush to be worth it, as designed.
+
+## As built
+- Skill-use sim, 30 seeds, same draws: never cast (held > 0) 38 -> 25; of the 29 triaged (held >= 30): 6 Star skills no longer held (harness), now cast: Fireball 6, Death 15, Megaheal 1, Mirror Image 27, Heckle 1, Gank 1 (+ Wildfire 1, under the floor). Still never: Snare, Pratfall, Shields Up!, Darkstone, Stun, Jape, Interdict, Pray, Lurch, Fogbank, Beastshape, Well Up, Flamewall, Clairvoyance, Brain Drain, Humble, Haluca (17: the (b) set plus the level-1 balance reading above). Newly over the floor and never cast: Switcheroo, Flamecharm, Disturbance (untriaged). Heal 1 -> 4 casts.
+- Timing: busy_fight 10v10 n=3 unit turn mean/p95 ms, see report numbers (within noise). DIGEST moves (2139966876 -> 687409969): skills now cast (Mirror Image, area, Death, heal choice).
+- Tests: ai_tactics_test.test_prices_a_cc (a turn is turn_blows blows; _threat -> _turn), test_wear_weighs_heals_and_supports (a loss both heals mend whole: hp 95), new test_debuff_and_death_worth, test_area_blow; ai_support_test.test_heal_fits_and_self_buffs. Mutations, each failed its test: turn_blows dropped; _debuff 0; death_odds branch off; _blast off; friendly fire counted as gain; _fit off; self-buff threat gate off.
+- Diagnostic kept: Tests/sims/why_unused.gd (not in the suite).

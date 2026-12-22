@@ -44,7 +44,7 @@ func _initialize() -> void:
 			u.ap_cost(s, u.funding(s)) if u.funding(s) != null else -1.0, u.ap_for(&"skill"), u.cost_from(s, u.funding(s)) if u.funding(s) != null else -1, u.energy, u.max_energy, u.funding(s),
 			f.b.can_afford(u, s, foe, 0.0, true), f.b.in_reach(u, s, foe), f.b.skill_range(u, s, foe), s.behaviours.all(func(x: Behaviour): return x.fits(f.b, u, foe))]
 		if s.hostile:
-			line += " score=%.2f" % AI.score(u, s, r, f.b, foe)
+			line += " score=%.2f (strike %.2f, p %.2f, cc %.2f)" % [AI.score(u, s, r, f.b, foe), AI.score(u, u.actives.filter(func(x): return x.name == "Strike")[0], r, f.b, foe) if u.actives.any(func(x): return x.name == "Strike") else -1.0, Battle.hit_chance(u, s, foe, f.b), AI._afflicting(f.b, u, s, r, foe, f.b.foresee(u, s, foe))]
 		print(line)
 		f.b.used.connect(func(a: Unit, k: Skill, _t: Variant, _n: int): print("   used: %s %s" % [a.name, k.name]))
 		var log: Array[String] = AI.act(f.b, u)
