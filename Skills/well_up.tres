@@ -2,10 +2,19 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/well_up.gd" id="b_well_up"]
+[ext_resource type="Script" path="res://Behaviours/layer.gd" id="b_layer"]
+[ext_resource type="Resource" path="res://Terrain/flood.tres" id="r_flood"]
 
-[sub_resource type="Resource" id="Behaviour_well_up"]
-script = ExtResource("b_well_up")
+[sub_resource type="Resource" id="Behaviour_layer"]
+script = ExtResource("b_layer")
+terrain = ExtResource("r_flood")
+shape = &"square"
+size = 1
+falloff = 1
+term = "wells"
+says = "Floods the tile {r:$r} deep and the tiles beside it {r:$less}, for {t:$r turns}"
+verb = "Floods"
+gist = "raising water around it"
 
 [resource]
 script = ExtResource("1_skill")
@@ -15,4 +24,4 @@ ap = 3.0
 cost = 2
 radius_per_rank = 1.0
 rolls = false
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_well_up")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_layer")])
