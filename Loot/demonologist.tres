@@ -5,9 +5,13 @@
 [ext_resource type="Resource" path="res://Items/skill_tome.tres" id="2_tome"]
 [ext_resource type="Resource" path="res://Skills/summon_demon.tres" id="3_summon"]
 [ext_resource type="Resource" path="res://Skills/open_meadow_portal.tres" id="4_portal"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="6_item"]
+[ext_resource type="Resource" path="res://Items/leashbell.tres" id="7_leashbell"]
 
 [resource]
 script = ExtResource("1_loot")
 chance = 0.08
+items = Array[ExtResource("6_item")]([ExtResource("7_leashbell")])
+weights = Array[float]([1.0])
 tomes = Array[ExtResource("5_skill")]([ExtResource("3_summon"), ExtResource("4_portal")])
 tome = ExtResource("2_tome")

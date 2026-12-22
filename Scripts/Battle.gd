@@ -179,6 +179,9 @@ var noticed: Dictionary[Unit, Dictionary] = {}  # recon a unit has gained on its
 var prepped: Dictionary[Faction, Dictionary] = {}  # what each side's units spent their preparation uses on (prepare(), Prep.USES): "use id:unit name" (_spent_key()) -> the targets
 var phase := Phase.INITIATIVE:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			phase = v
+			return
 		if v == phase:
 			return
 		var was := phase
@@ -191,6 +194,9 @@ var ending_turn := false  # inside end_turn(): a side falling now doesn't pass t
 # Whose turn it is. Its units get fresh AP and movement as it starts.
 var turn: Faction:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			turn = v
+			return
 		if v == turn:
 			return
 		var was := turn
@@ -228,6 +234,8 @@ var away: Array[Departure] = []  # units that Depart: off the field for a time, 
 var inside: Dictionary[Unit, Unit] = {}  # a unit sharing another's tile (a mist: Coalescing, engulf(); a rider of a stack: ride()) -> the one in units[], which keeps the tile; a rider takes it as that one leaves, in the order they joined (stack_at())
 
 var rng := RandomNumberGenerator.new()
+var journal := Journal.new(self)  # the action log: every move and action, the seed it began from, and the snapshots undo_last() goes back to (Scripts/Journal.gd)
+var undo_for := Callable()  # (unit) -> bool: whose moves and actions keep a snapshot to take back (undo_last(): Mindpalace sets it); unset: nobody's (a snapshot is ~2 ms)
 var prediction := Prediction.new()  # who has guessed what this turn (Prediction: the HUD's forecasts and the AI's judged odds spend from it)
 var zones: Array[Zone] = []  # areas laid by skills (Darkstone's darkness)
 var revealed: Dictionary[Vector2i, bool] = {}  # sprung traps: no longer concealed
@@ -462,6 +470,7 @@ class Layer:
 
 
 func _ready() -> void:
+	journal.begin()  # what this battle began from, before the starter is used up (a replay rebuilds it)
 	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
 	used.connect(_tip_off)
 	traveled.connect(_mirror)
@@ -524,7 +533,19 @@ func _line_up(u: Unit) -> void:
 
 
 # Preparation over: the initiative roll, and the first turn.
-func begin() -> void:
+# Takes the last move or action back (Journal.undo()): the battle as it began, rng and all, so a retry rolls the same dice. Only
+# while the actions since are one unit's (u's, if given) and nobody else did anything in them (F289); false if it can't.
+func undo_last(u: Unit = null) -> bool:
+	return journal.undo(u)
+
+
+func begin() -> void:  # an action: logged (journal), its body _act_begin()
+	var e := journal.open(&"begin", [])
+	_act_begin()
+	journal.close(e)
+
+
+func _act_begin() -> void:
 	if phase == Phase.PREP:
 		phase = Phase.INITIATIVE
 
@@ -585,7 +606,14 @@ func prep_use(o: Unit, k: Variant) -> StringName:
 # harder at k - a tile, inspecting it (inspect()); a unit that fools it, doubting it (doubt()) - at advantage
 # where the use has it. Study is both for a foe or tile, intel alone for an ally. Returns the use spent, or &""
 # when none fits (none left, the same one twice, or past the preparation).
-func prepare(o: Unit, k: Variant) -> StringName:
+func prepare(o: Unit, k: Variant) -> StringName:  # an action: logged (journal), its body _act_prepare()
+	var e := journal.open(&"prepare", [o, k])
+	var r := _act_prepare(o, k)
+	journal.close(e, r)
+	return r
+
+
+func _act_prepare(o: Unit, k: Variant) -> StringName:
 	var id := prep_use(o, k)
 	if id == &"":
 		return id
@@ -623,7 +651,14 @@ func gossip_reach(o: Unit) -> int:
 # o gossips with t: a charisma check, + its Gossip rank (the Tea Talk it has, and what else adds to a `gossip` check), against gossip_rung()'s
 # DC, at `edge` (-1 in battle: leftovers are used at disadvantage). Won, t tells o what it recalls (Memories.tell()). Returns whether it did.
 # Spends nothing: the caller counts the use (prepare(), Tea Talk's cast).
-func gossip(o: Unit, t: Unit, edge := 0) -> bool:
+func gossip(o: Unit, t: Unit, edge := 0) -> bool:  # an action: logged (journal), its body _act_gossip()
+	var e := journal.open(&"gossip", [o, t, edge])
+	var r := _act_gossip(o, t, edge)
+	journal.close(e, r)
+	return r
+
+
+func _act_gossip(o: Unit, t: Unit, edge := 0) -> bool:
 	var rung := gossip_rung(o, t)
 	if rung == &"impossible" or not t.is_alive():
 		return false
@@ -1315,7 +1350,14 @@ func _flip(g: Array) -> Array:
 # while (Unit.disable_order()). An automatic skill (Sing) is used on the caster and lands on the nearest units in range
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
-func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
+func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:  # an action: logged (journal), its body _act_cast()
+	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
+	var r := _act_cast(caster, skill, target, spreading, picked, chose)
+	journal.close(e, r)
+	return r
+
+
+func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	var depth := _resolving.size()
@@ -2517,13 +2559,25 @@ static func allies_together() -> bool:
 	return Prefs.get_pref("allies_together", false)
 
 
-func together_begin(batch: Array[Unit] = []) -> void:
+func together_begin(batch: Array[Unit] = []) -> void:  # an action: logged (journal), its body _act_together_begin()
+	var e := journal.open(&"together_begin", [batch])
+	_act_together_begin(batch)
+	journal.close(e)
+
+
+func _act_together_begin(batch: Array[Unit] = []) -> void:
 	together = true
 	plans = AI.plan(self, batch)  # they all aim from the board as it is now
 
 
 # The window closes: each unit that fell in it falls now, in the order it did (one that was got back up meanwhile does not).
-func together_end() -> void:
+func together_end() -> void:  # an action: logged (journal), its body _act_together_end()
+	var e := journal.open(&"together_end", [])
+	_act_together_end()
+	journal.close(e)
+
+
+func _act_together_end() -> void:
 	if not together:
 		return
 	together = false
@@ -2627,7 +2681,13 @@ func _first_active(u: Unit) -> Skill:
 
 # The interrupter is done, or passes (the HUD's End turn, the AI with nothing to do): its free AP goes,
 # a unit held up at 0 HP falls (Final Act), and the next interrupt opens, or the turn resumes.
-func end_interrupt() -> void:
+func end_interrupt() -> void:  # an action: logged (journal), its body _act_end_interrupt()
+	var e := journal.open(&"end_interrupt", [])
+	_act_end_interrupt()
+	journal.close(e)
+
+
+func _act_end_interrupt() -> void:
 	var u := interrupter
 	if not u:
 		return
@@ -2919,7 +2979,14 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 
 
 # One opening look still owed (lazy_looks): the next unit takes it. False once none are left.
-func look_ahead() -> bool:
+func look_ahead() -> bool:  # an action: logged (journal), its body _act_look_ahead()
+	var e := journal.open(&"look_ahead", [])
+	var r := _act_look_ahead()
+	journal.close(e, r)
+	return r
+
+
+func _act_look_ahead() -> bool:
 	while not _to_look.is_empty():
 		var u: Unit = _to_look.pop_front()
 		if is_instance_valid(u) and u.is_alive() and u.faction == turn:
@@ -2930,7 +2997,13 @@ func look_ahead() -> bool:
 
 # Every opening look still owed, now: as the turn ends. u: only u's, as it acts (AI.act()): its look comes
 # as its own turn does, after those who acted before it.
-func looks_done(u: Unit = null) -> void:
+func looks_done(u: Unit = null) -> void:  # an action: logged (journal), its body _act_looks_done()
+	var e := journal.open(&"looks_done", [u])
+	_act_looks_done(u)
+	journal.close(e)
+
+
+func _act_looks_done(u: Unit = null) -> void:
 	if u:
 		if u in _to_look:
 			_to_look.erase(u)
@@ -3788,7 +3861,14 @@ func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport
 # Unrestricted-click): whoever is there takes it as an ordinary cast. If it doesn't land - nobody there, or
 # not quite in reach of what is - it's spent on thin air, as long as the tile itself was in reach
 # of a Medium target. Returns &"hit", &"miss", or &"" when it couldn't be tried at all.
-func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
+func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:  # an action: logged (journal), its body _act_attempt()
+	var e := journal.open(&"attempt", [caster, skill, c])
+	var r := _act_attempt(caster, skill, c)
+	journal.close(e, r)
+	return r
+
+
+func _act_attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
 	if not _acting(caster) or skill not in caster.actives or not skill.for_foes() or skill.behaviour(&"zone") or not on_map(c):
 		return &""
 	var t := unit_at(c)
@@ -3815,7 +3895,14 @@ func _lose_cover(u: Unit) -> void:
 # Darkstone's zone, Flamewall, Solar and Wildfire's cones, Observe, Shields Up!, Well Up); trap skills (Snare) lay a trap there (lay());
 # channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
-func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
+func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:  # an action: logged (journal), its body _act_cast_at()
+	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall])
+	var r := _act_cast_at(caster, skill, c, held, chose, fall)
+	journal.close(e, r)
+	return r
+
+
+func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	if _casting == 0:
@@ -3988,7 +4075,14 @@ func equip_ap(u: Unit, it: Item) -> float:
 
 # Puts it on u, paying equip_ap() from its general AP. False (nothing changes) if it can't - or if
 # what's in that slot is bound on (Shackles: unshackle() first).
-func equip(u: Unit, it: Item, slot := "") -> bool:
+func equip(u: Unit, it: Item, slot := "") -> bool:  # an action: logged (journal), its body _act_equip()
+	var e := journal.open(&"equip", [u, it, slot])
+	var r := _act_equip(u, it, slot)
+	journal.close(e, r)
+	return r
+
+
+func _act_equip(u: Unit, it: Item, slot := "") -> bool:
 	var there: Item = u.get(slot if slot else it.slot) if it else null
 	if not outfitting(u) or not u.can_wear(it) or (there and there.binding) or u.ap_for(&"equip") < equip_ap(u, it) - 0.0001:
 		return false
@@ -4000,7 +4094,14 @@ func equip(u: Unit, it: Item, slot := "") -> bool:
 
 
 # Takes what's in u's slot off, free. What came off, or null if it couldn't.
-func unequip(u: Unit, slot: String) -> Item:
+func unequip(u: Unit, slot: String) -> Item:  # an action: logged (journal), its body _act_unequip()
+	var e := journal.open(&"unequip", [u, slot])
+	var r := _act_unequip(u, slot)
+	journal.close(e, r)
+	return r
+
+
+func _act_unequip(u: Unit, slot: String) -> Item:
 	var it: Item = u.get(slot)
 	if not it or not outfitting(u) or it.binding:  # shackles come off through unshackle()
 		return null
@@ -4009,7 +4110,14 @@ func unequip(u: Unit, slot: String) -> Item:
 
 # After a Meditation (respec_room), u moves up to that many points from some core stats into others
 # (Unit.respec_by()), all or nothing. The room is spent either way. True if they shifted.
-func respec(u: Unit, changes: Dictionary) -> bool:
+func respec(u: Unit, changes: Dictionary) -> bool:  # an action: logged (journal), its body _act_respec()
+	var e := journal.open(&"respec", [u, changes])
+	var r := _act_respec(u, changes)
+	journal.close(e, r)
+	return r
+
+
+func _act_respec(u: Unit, changes: Dictionary) -> bool:
 	if u.respec_room <= 0:
 		return false
 	var room := u.respec_room
@@ -4037,7 +4145,14 @@ func _bind(caster: Unit, skill: Skill, t: Unit, r: int) -> void:
 # off once they're no longer locked (Shackled has run out, or been cleansed); &"pick" lockpicks them
 # (a dex check at their `picks` difficulty, their rank); &"pry" pries them apart (str, `prised`). Off,
 # its stowed trinket goes back on and the shackles fall away. True if they came off.
-func unshackle(u: Unit, how: StringName) -> bool:
+func unshackle(u: Unit, how: StringName) -> bool:  # an action: logged (journal), its body _act_unshackle()
+	var e := journal.open(&"unshackle", [u, how])
+	var r := _act_unshackle(u, how)
+	journal.close(e, r)
+	return r
+
+
+func _act_unshackle(u: Unit, how: StringName) -> bool:
 	var it := u.trinket
 	if not it or not it.binding or not _acting(u) or u.ap_for(&"equip") < it.ranked() - 0.0001:
 		return false
@@ -4068,7 +4183,14 @@ func unshackle(u: Unit, how: StringName) -> bool:
 # Uses an item, paying its AP: a consumable from the stash, used up (a Heart: an extra life for good),
 # or the one in u's trinket slot that restores something (a potion: Item.restores; restore()), which
 # empties it until the battle ends (Item.empty; refill()). False if it can't.
-func use_item(u: Unit, it: Item) -> bool:
+func use_item(u: Unit, it: Item) -> bool:  # an action: logged (journal), its body _act_use_item()
+	var e := journal.open(&"use_item", [u, it])
+	var r := _act_use_item(u, it)
+	journal.close(e, r)
+	return r
+
+
+func _act_use_item(u: Unit, it: Item) -> bool:
 	if it == null or it.readable() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
 		return false  # (a book is read: study())
 	if not u.pay(item_ap(it, u), &"equip"):
@@ -4086,7 +4208,14 @@ func use_item(u: Unit, it: Item) -> bool:
 # u reads a book (Item.readable()), paying its AP: a medium charisma check and a medium intelligence check, both rolled. Passing both, it
 # may take one change the book offers (Item.tweaks(), Unit.tweak(): the HUD asks the player, an AI unit takes Unit.fancy()); the book is
 # used up either way, the caller's to take from the stash. {} if it can't read it, else {passed, tweaks: the offer (none on a fail), cha, int: how each went}.
-func study(u: Unit, it: Item) -> Dictionary:
+func study(u: Unit, it: Item) -> Dictionary:  # an action: logged (journal), its body _act_study()
+	var e := journal.open(&"study", [u, it])
+	var r := _act_study(u, it)
+	journal.close(e, r)
+	return r
+
+
+func _act_study(u: Unit, it: Item) -> Dictionary:
 	if it == null or not it.readable() or not outfitting(u) or not u.pay(item_ap(it, u), &"equip"):
 		return {}
 	var cha := check(u, &"charisma", null, Difficulty.dc(&"medium")).won
@@ -4374,7 +4503,14 @@ func _lucky_use(caster: Unit, skill: Skill, target: Unit) -> void:
 # Walks the straight line toward `dest` (see walk()), paying movement and the same AP per step.
 # A trap it stops on springs. Ground a unit standing still passes by (Meander: Unit.passes_by())
 # does nothing to it. Held, it must break free first (_break_free()). Returns the tiles passed.
-func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
+func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:  # an action: logged (journal), its body _act_travel()
+	var e := journal.open(&"travel", [u, dest])
+	var r := _act_travel(u, dest)
+	journal.close(e, r)
+	return r
+
+
+func _act_travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 	var passed: Array[Vector2i] = []
 	if not _acting(u) or dest == u.cell or u == interrupter:  # an interrupt is skill uses, no walking
 		return passed
@@ -5961,12 +6097,16 @@ func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 # effects on whoever is on it (Magic Stew); a sleeper with an ally beside it wakes up; then timed
 # effects count down and zones wear off, and the fallen get back up (_revive()).
 func end_turn() -> void:
+	var e := journal.open(&"end_turn", [])  # an action: logged (journal)
 	Pace.whole(_end_turn)  # whole, at once (end_turn_paced(): over frames)
+	journal.close(e)
 
 
 # end_turn() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its units and its steps.
 func end_turn_paced() -> void:
+	var e := journal.open(&"end_turn", [])  # an action: logged (journal), as end_turn() (a replay plays it whole: the same turn end)
 	await Pace.paced(self, _end_turn)
+	journal.close(e)
 
 
 func _end_turn() -> void:

@@ -4938,7 +4938,7 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 		at[key] = out.size()
 		var known_roll := a.evaluated and a.roll != 0 and u.faction == command.faction()
 		var corner := str(a.roll) if known_roll else (str(a.rank) if e.per_rank and a.rank > 1 else "")  # its roll, else the rank a stacking effect has built to (Cadence)
-		out.append([a.skill.mark() if a.skill else _chip_mark(e.label()), FRIEND if e.helps() > 0 else FOE,
+		out.append([_status_mark(a.skill) if a.skill else _chip_mark(e.label()), FRIEND if e.helps() > 0 else FOE,
 				(a.skill.name + "\n" if a.skill else "") + line + ("\nRolled %d" % a.roll if known_roll else ""),
 				corner])
 	return out
@@ -4950,6 +4950,12 @@ func status_line(u: Unit, e: Effect, a: Unit.Applied) -> String:
 	if Perception.details(Glossary.viewer if is_instance_valid(Glossary.viewer) else null, u):
 		return e.describe(a.rank) + _time_left(a)
 	return "%s: %s" % [e.label(), Glossary.plain(Gist.effect(e, a.rank))]
+
+
+# A skill's status mark on a card: its art in Icons/Effects/<skill id>.png when it has any (Dread's eye), else its letters.
+func _status_mark(skill: Skill) -> Variant:
+	var p := "res://Icons/Effects/%s.png" % skill.resource_path.get_file().get_basename()
+	return load(p) if ResourceLoader.exists(p) else skill.mark()
 
 
 # A condition's two letters on its chip, with the ?? a name made up by an AI still wears ("Ja ??").
