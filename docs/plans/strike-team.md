@@ -17,3 +17,7 @@ The user, 2026-12-14: "wolf pack behavior was one example of an assault implemen
 5. **Which hits count:** only the assault's own strikes (the opening one when a team will join, and each joiner's). A lone strike with no one to join it defeats nothing.
 6. **Its tree:** General Martial after Marshal (tier 5). Or another leader tree?
 7. **Pack Hunt's key** stays `&"hunted"`, so tests and saves that read it are unchanged; other calls key by their file (`called_<file>`).
+
+## Host review (2026-12-22)
+- Merged onto main after waves 70-78; it merged cleanly. Added `gist_parts()` so the summary reads in the F285 passive form: "When it or an ally in range lands a strike, it brings in the team's strikes on that foe." (it read "Empowers itself.").
+- Under `docs/direction/autonomy.md`, calls 1-7 are T0/T1, kept as built; the knobs are on the behaviour.

@@ -73,6 +73,12 @@ func _defeat(r: Reaction, holder: Unit, rank: int) -> bool:
 	return true
 
 
+# Its part of its skill's gist (Gist.parts()): a passive's "when ..., it ..." (F285).
+func gist_parts(_c: Cast, p: Gist.Parts) -> void:
+	p.when = "it or an ally in range lands a strike"
+	p.add("bringing in the team's strikes on that foe")
+
+
 func describe(rank: int) -> String:
 	var tiles := tiles_per_rank * rank
 	return "{k:reaction|Reaction}: when it or an ally within {r:%s} tile%s lands a {k:strike} on a foe, every other ally within that range whose {k:strike} reaches the foe%s joins, each out of turn and at once, in sequence. Each {k:strike} of the assault that hits defeats 1%% of the foe's {k:physical} mitigation (Mitigation Defeated, stacking, for %d of its turns)" % [
