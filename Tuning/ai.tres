@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_ai")
+pray_worth = 4.5

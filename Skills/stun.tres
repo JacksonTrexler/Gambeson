@@ -30,4 +30,4 @@ cost = 2
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
 behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_save_status")])
-roll_bonus = -5
+roll_bonus = -3

@@ -25,7 +25,7 @@ func stunner(r := 3) -> void:
 
 func test_stun() -> void:
 	stunner()
-	ok(stun.roll_bonus == -5 and &"taps" in stun.tags, "a very difficult attack (-5), whose check taps")
+	ok(stun.roll_bonus == -3 and &"taps" in stun.tags, "a difficult attack (-3), whose check taps")
 	v(3).channel = Unit.Channel.new(metea, Vector2i(2, 2))
 	ok(b.cast(v(1), stun, v(3)), "Stun lands")
 	ok(stunned in v(3).timed and v(3).timed[stunned].rank == 3, "con 1 against DC 16: Stunned, at rank III")
