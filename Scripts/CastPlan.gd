@@ -9,6 +9,7 @@ extends RefCounted
 # A step whose numbers an earlier step of the same cast can change (an effect or a behaviour lands before the damage; a hit's
 # listeners act before the next hit) is planned here as it would land now, and planned again as it applies.
 
+var battle: Battle
 var caster: Unit
 var skill: Skill
 var target: Unit
@@ -29,12 +30,18 @@ var natural := false  # a natural crit (Jugular)
 var before := 0  # the target's HP as it began to land
 var saved_against := 0  # a save it failed (Haluca)
 var bag := {}  # reads taken before it lands, for a legacy step (&"eyes", &"sights")
-var steps: Array = []  # in order: Afflict, Mend, Blow, or a StringName (a legacy step)
+var steps: Array = []  # in order: Afflict, Mend, Blow, Act, or a StringName (a legacy step)
 
 # What applying it left (read by later steps and by the caller).
 var put: Array[Unit.Applied] = []
 var gross := 0  # damage the blows dealt before mitigation
 var known := 0  # what the caster knew of itself before it landed (Meditate)
+
+
+# A behaviour's part at a moment of the landing (Behaviour.moments(), act()): a one-skill rule as a component.
+class Act:
+	var by: Behaviour
+	var moment := &""
 
 
 # An effect put on the target: everything Battle._apply() sets on its Applied, worked out up front.

@@ -46,7 +46,6 @@ extends Resource
 @export var grapples := false  # its effects hold the foe (grappled) until it breaks free by moving away (Drown; Battle._break_free())
 @export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
 @export var links := false  # on itself: links it with its teammates within its cha mod in tiles (at least 1) and its leader, to pool what they make out (Coordinate; Battle._link())
-@export var prays := false  # prays to the caster's god, an effect by god (Pray; Battle.pray())
 @export var auto := false  # used at once, landing on the nearest units in range - allies and foes alike - no more than its rank (Sing; Battle.auto_targets())
 @export var check: SkillCheck  # used on a foe: the check it makes in place of the attack roll - a save (Haluca: wisdom), a contest (Drown's drag) - or beside it (Sing's on the suspicious); lost, it misses (Scripts/SkillCheck.gd, Battle.skill_opts())
 @export var disables := false  # a curse: with its save, the caster's luck-rounded sqrt(rank) of the foe's skill slots are switched off, right to left, for its turns; the foe adds the ranks of the skills in them to its save (Brainfog; Unit.disable_order())
@@ -440,9 +439,9 @@ func drags() -> StringName:
 	return check.drags_to if check else &""
 
 
-# Used on its user alone: self_only, except a prayer to Drael (Pray), which is on a unit within rank tiles.
+# Used on its user alone: self_only, except where a behaviour reaches others for u (Behaviour.reaches_others(): a prayer to Drael).
 func on_self(u: Unit) -> bool:
-	return self_only and not (prays and u and u.deity() == &"drael")
+	return self_only and not (u and behaviours.any(func(b: Behaviour): return b and b.reaches_others(u)))
 
 
 # Its range for a caster, before reach and size: a magnitude of its rank (reach_scale), or radius (+
@@ -698,7 +697,7 @@ func spec(u: Unit = null, rank := 1) -> Array:
 				how.append(["cost on", str(u.price(self) if u else cost)])
 		return how
 	var out := [["", Glossary.term(target())]]
-	if not self_only or prays:  # a prayer to Drael lands on a unit in range
+	if not self_only or behaviours.any(func(b: Behaviour): return b and b.reaches_others(null)):  # a prayer to Drael lands on a unit in range
 		out.append(["range", reach_markup(u.mods(self) if u else Modifiers.base(self))])
 	if u:
 		var rate := u.exhaustion.rate(self) if u.exhaustion else 1.0
@@ -804,17 +803,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				lines.append("A natural 20 casts it again at once on the same foe, free")
 		if decays > 0.0:
 			lines.append("Its strength falls %s%% a tile past the first between caster and target, set as it's cast; none paid wholly with mana" % num(decays * 100.0))
-		if prays:
-			var n := ri
-			var s := Prep.s(n)
-			lines.append("Prays to the caster's god:")
-			lines.append("Ramut: its side waits {r:%d} turn%s less for Ramut's Ire" % [n, s])
-			lines.append("Eros: up to {r:%d} unit%s within {r:%d} tile%s that can see it lose a stack of %s of it" % [n, s, n, s, Glossary.term(&"suspicion", "suspicion")])
-			lines.append("Sol: darkness within {r:%d} tile%s is gone" % [n, s])
-			lines.append("Urlo: enchants {r:%d} unenchanted item%s of allies within {r:%d} tile%s, weapons first (+1)" % [n, s, n, s])
-			lines.append("Luun: the ground within {r:%d} tile%s falls into %s for {t:%d turn%s}, concealing its side a level" % [n, s, Glossary.term(&"darkness", "darkness"), n, s])
-			lines.append("Drael: takes {r:%d} rank%s of debuffs off an ally within {r:%d} tile%s, the highest first" % [n, s, n, s])
-			lines.append("Vetruvis: the ground within {r:%d} tile%s becomes %s for {t:%d turn%s}, costing its enemies 50%% more to enter" % [n, s, Glossary.term(&"disturbed_earth", "disturbed earth"), n, s])
 		if check and check.save:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
 					" + the ranks of the skills it would lose" if disables else "", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])

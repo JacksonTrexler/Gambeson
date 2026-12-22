@@ -348,8 +348,8 @@ static func _full(b: Battle, u: Unit, posture: StringName, log: Array[String]) -
 # A self-only skill that works on the units around its caster, friend and foe (Doom) is worth casting when what its behaviours foresee()
 # (`worth`: a foe's unease a gain, its own side's and the caster's a cost, none where Resolute or a sure save keeps it off) beats what it costs
 # (AP, cost, wear) and a foe is in sight. The best of them is cast; true if one was. On a calm turn (no foe in sight; AiTuning.calm_reach) it still
-# stirs the foes its side last made out within that reach, or readies itself (Dread: unease it prices a gain). A prayer (Skill.prays) is
-# worth what its god would act on (Battle.pray_worth()), Beastshape its form (its foresee()). `spare`: the AP left as its turn ends buys
+# stirs the foes its side last made out within that reach, or readies itself (Dread: unease it prices a gain). A prayer (Behaviours/pray.gd) is
+# worth what its god would act on (its foresee(): Battle.pray_worth()), Beastshape its form (its foresee()). `spare`: the AP left as its turn ends buys
 # nothing else, so only cost and wear are weighed (w80-ai-zones).
 static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], spare := false) -> bool:
 	if spare and not u.get_meta(&"spare_radiate", false):
@@ -373,8 +373,6 @@ static func _radiate(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 		for bh: Behaviour in s.behaviours:
 			var more := bh.foresee(c)
 			value += float(more.get("worth", 0.0))
-		if s.prays:  # a prayer: what its god would do with it now (Battle.pray_worth())
-			value += AiTuning.current().pray_worth * b.pray_worth(u, c.impact_rank())
 		var fund: Variant = u.funding(s)
 		var net := value - ((0.0 if spare else u.ap_cost(s, fund) * AP) + u.cost_from(s, fund) * POINT) - _wear(u, s)
 		if not spare and net <= best_net and net + u.ap_cost(s, fund) * AP > 0.0:

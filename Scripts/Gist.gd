@@ -151,9 +151,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 			p.add(FIELDS[f])
 			if f in FIELD_KEYS:
 				p.key(FIELD_KEYS[f])
-	if s.prays:
-		p.verb = "Prays to"
-		p.target = "its god"
 	if s.rifts:
 		p.verb = "Opens"
 		p.target = "rift"
@@ -210,7 +207,7 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 const FIELDS := {
 	&"disables": "disabling skills", &"grapples": "holding it", &"levels_down": "draining its levels",
 	&"kills": "threatening to kill it outright", &"binds": "shackling it", &"engulfs": "engulfing it", &"respecs": "reshaping its stats",
-	&"prays": "blessing what is near as its god does", &"links": "linking its teammates", &"rifts": "to a demon domain", &"channel": "detonating at will",
+	&"links": "linking its teammates", &"rifts": "to a demon domain", &"channel": "detonating at will",
 	&"recast_on_crit": "striking again on a perfect roll", &"god_tag": "calling on its god", &"investigated": "drawing investigation",
 	&"studies": "dabbling in other studies",
 }

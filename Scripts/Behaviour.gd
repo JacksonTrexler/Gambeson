@@ -73,6 +73,24 @@ func apply(_c: Cast) -> void:
 	pass
 
 
+# The moments of a landing (Battle.plan_landing()) it has a part in besides apply(): each becomes a CastPlan.Act step there, and
+# act() runs as the plan applies (docs/plans/w82-cast-b.md: the one-skill rules Stage B lifts out of Battle). In plan order:
+# &"opens" before the skill's effects (Judgement's shackles), &"effects" after them (Meditate), &"landed" after the behaviours'
+# apply() (Pray, Coordinate), &"settled" last, after its `used` (Jugular's recast). p: the plan so far. Pure.
+func moments(_p: CastPlan) -> Array[StringName]:
+	return []
+
+
+# Its part of a landing at `moment` (moments()), as the plan applies: p.battle, p.caster, p.target, p.ri...
+func act(_p: CastPlan, _moment: StringName) -> void:
+	pass
+
+
+# Whether a self_only skill it serves reaches a unit in range for u (null: for some holder): Pray, to Drael (Skill.on_self()).
+func reaches_others(_u: Unit) -> bool:
+	return false
+
+
 # How many targets its caster may pick by hand, beyond the one it is aimed at (0: none). Where it is
 # more than 0 the HUD lets a click on a visible foe toggle it into Cast.picked (up to this many) while the
 # skill is selected, and Battle.cast() carries them; the behaviour reads them in apply() and, with none

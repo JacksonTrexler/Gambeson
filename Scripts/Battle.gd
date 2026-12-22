@@ -1693,6 +1693,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 # target, what the caster knew of itself) are taken here, first. docs/plans/w80-cast-a.md.
 func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, ri: int, tags: Array[StringName], zeal := 0, req: Array = [0, 0, 0, 0, 0.0], strength := 1.0, acts: Behaviour.Cast = null) -> CastPlan:
 	var p := CastPlan.new()
+	p.battle = self
 	p.caster = caster
 	p.skill = skill
 	p.target = target
@@ -1711,6 +1712,7 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
 	if foe and skill.binds:
 		p.steps.append(&"binds")  # Judgement's shackles
+	_moments(p, &"opens")
 	if skill.investigated:
 		p.bag[&"eyes"] = watchers(target)  # who saw it as it was used, before it hides
 	if hiding:
@@ -1722,13 +1724,13 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 				p.steps.append(a)
 	if skill.respecs:
 		p.steps.append(&"respecs")  # Meditate
+	_moments(p, &"effects")
 	if skill.investigated:
 		p.steps.append(&"investigated")  # Hide: its guise rolled, the eyes look into it
 	if hiding:
 		p.steps.append(&"vanish")  # those that made it out lose it
 	p.steps.append(&"land")  # its behaviours' apply()
-	if skill.prays:
-		p.steps.append(&"prays")
+	_moments(p, &"landed")  # (Pray)
 	if skill.links:
 		p.steps.append(&"links")  # Coordinate
 	if not foe and skill.heals():
@@ -1750,7 +1752,18 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
 	if foe and skill.recast_on_crit:
 		p.steps.append(&"recast")  # Jugular
+	_moments(p, &"settled")
 	return p
+
+
+# The CastPlan.Act steps of p's behaviours at `moment` of its landing (Behaviour.moments()), in their order on the skill.
+func _moments(p: CastPlan, moment: StringName) -> void:
+	for bh in p.skill.behaviours:
+		if moment in bh.moments(p):
+			var a := CastPlan.Act.new()
+			a.by = bh
+			a.moment = moment
+			p.steps.append(a)
 
 
 # The Afflict an effect e of skill puts on target as cast() lands it at rank r (rank impact ri): its turns, rank and scale.
@@ -1852,6 +1865,8 @@ func _apply(p: CastPlan) -> void:
 			target.regain(h.restores)
 		elif step is CastPlan.Blow:
 			_apply_blow(p)
+		elif step is CastPlan.Act:
+			step.by.act(p, step.moment)
 		else:
 			_apply_legacy(p, step)
 
@@ -1913,8 +1928,6 @@ func _apply_legacy(p: CastPlan, step: StringName) -> void:
 				_vanish(target, p.bag[&"sights"])
 		&"land":
 			_land(p.acts)
-		&"prays":
-			pray(caster, p.ri, target)
 		&"links":
 			_link(caster, skill, p.r)
 		&"lovely":
