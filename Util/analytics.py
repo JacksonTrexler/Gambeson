@@ -112,9 +112,9 @@ def skill_use_md(days=DAYS, min_held=MIN_HELD, rare=RARE_RATE):
     seeds = {s for a in agg.values() for s in a["seeds"]}
     out = ["## AI skill use", "",
            f"{len(agg)} skills held by the AI over {len(seeds)} seeds, {len({r['day'] for r in rows})} days (last {days}); \"held\" = unit-turns on the bar, rate = casts / held. Flags need {min_held}+ held.",
-           "", f"**Never used** ({len(never)}): held often, cast never."]
+           "", f"**Never used** ({len(never)}): held often, cast never.", ""]
     out += skill_table(never) if never else ["none"]
-    out += ["", f"**Rarely used** ({len(rarely)}): under {rare:.0%} of held turns."]
+    out += ["", f"**Rarely used** ({len(rarely)}): under {rare:.0%} of held turns.", ""]
     out += skill_table(rarely) if rarely else ["none"]
     out += ["", f"Used fine: {len(ok)}; held under {min_held} unit-turns (too few to judge): {sum(1 for a in agg.values() if a['held'] < min_held)}."]
     return out, agg
