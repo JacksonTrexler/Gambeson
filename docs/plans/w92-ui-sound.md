@@ -16,3 +16,29 @@ One generic hook (no per-button code): every Control sounds through `Feedback.fi
 - `Util/ui_check.gd` gained `focus` (each shot with the screen's first control focused).
 
 ## Calls
+- [T1] One cue per role, nine in all (hover and focus apart: a pad has no pointer, so its focus tone is louder than a mouse's incidental hover). Rate limits read from the cue's own `CueSound.cooldown`, not a second table.
+- [T1] Opt-out is a meta (`ui_silent`), checked up the parents at fire time (so a container silences its children and a node can set it after it enters the tree). Marked: `SkillSlot` (its use is the cast fill's confirm/cancel/held cues). End turn keeps its press: `turn_end` is a different, conditional sound (the clock's), layered, not a duplicate. Nothing else in the HUD is a button that fires a fill cue (fill events come from board clicks and `use_slot`).
+- [T1] "Back" is by text or node name starting back/close/cancel (every screen's way out is named so), overridable per button with meta `ui_cue`; `ui_cancel` sounds back only when a control holds focus (a board Esc sounds nothing here).
+- [T1] A tab sound on `tab_clicked` and on the shoulder action; programmatic `current_tab` changes stay silent. Sliders sound only held or focused, for the same reason (screens set values when they open).
+- [T1] The hub reorders itself to the root's last child because Godot calls `_input` on later nodes first; that is what lets LB/RB mean tabs when a tab bar shows and units otherwise. `Controls`' "hears every input first" comment is the other way round: left alone.
+- [T1] Focus ring: pale (0.96, 0.98, 1) 2 px, 1 px outside, because the old 1 px gold ring was indistinguishable from the gold selected border (Entry's side/class/scenario cards, Settings toggles). Gold stays "chosen", white is "here".
+- [T1] Neighbour dead ends: the existing `focus_walk_test` found none on Entry, Settings, Party, Arena; a new `test_halls` walks Home's bench menu, the Library's desk and gate: none either, so no neighbour edits were needed. First focus on screens with a `PadWatch` was already handled; the hub covers the rest.
+- [T0] Tuning: `UiFeel.OPEN_WAIT` 3 frames; cue volumes -14 (hover), -11 (focus), -10 (slide), -8 (error), -7 (back), -6 (toggle/tab/pick), -5 (press); cooldowns .03 to .12 s in the recipes.
+- [T2][taste] Sounds are synthesized, unheard by an ear: placeholders (like icons) until FREESOUND_API_KEY pulls real ones; each is a path swap in its cue.
+- [T3] none.
+- Needs from the host (not edited here): nothing in `Feedback.gd` / `CueSound.gd`. The Sound Lab may list `ui_*` cues for review.
+
+## Tests
+- `Tests/ui_feel_test.gd` (5 tests, 24 checks): press/toggle/back/own-cue/error/silent/hover; focus sound only after a nav press; slider burst gives one tone (ratio ctx) and the next after the cooldown; tab actions through the real input map (RB/LB, Ctrl+Tab, Ctrl+Shift+Tab) wrap past hidden tabs, do nothing with no visible bar or a silent one; hub is the root's last child and `land()` focuses the first control unless a PadWatch lands its own.
+- `Tests/focus_walk_test.gd`: `test_halls` added. No existing test changed; none saw ui_* cues.
+- Mutation spot-checks (each fails the named test, reverted): press fire removed; `silent()` always false; cooldown gate removed; tab step direction flipped.
+- Suite: 16163 checks (1587 tests) before; 16192 checks, 0 failed (1593 tests) after.
+
+## Shots
+`.ui-check/before` and `.ui-check/after` (sizes=all states=all focus, 80 captures each): both `UI-CHECK 10 errors, 585 warnings, 0 notes` (the errors are the known portrait window-size ones). Looked at entry, settings, turn, spellbook, help, sheet: the white ring reads on the gold Play button, the selected-gold cards' neighbours, the settings tab, help's list and the character sheet's buttons at every size; the HUD board itself takes no focus (the cursor is its pointer).
+UI board: no change to layout.
+
+## Undone
+- Sounds not auditioned by a person; real samples wait on the key.
+- Hover on touch is skipped; a gamepad rumble for focus is not wired (CueHaptic exists).
+- Popup menu (OptionButton list) navigation is silent; its pick sounds.
