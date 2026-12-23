@@ -3,7 +3,8 @@ class_name Builds
 # The Library's state and its builds (Game.library, kept in the save): the Library is sealed until LibraryTuning.cost Libranium are
 # spent on it, once; a build is a named plan for one class - its learned skills with ranks, purchases, trees and picks, and
 # its hotbar - taken from a unit's Unit.to_dict() and put back on a roster member of that class (a roster entry, also a
-# to_dict()) whose level can pay for it. A build is plain JSON, as a roster entry is.
+# to_dict()) whose level can pay for it. A build is plain JSON, as a roster entry is. Two lists, apart on purpose (w87): Game.library.builds is the
+# shared shelf (named, any member of the class takes one: fits()/apply); a member's letters (letters()/make()) are its own slots, swapped in battle prep.
 
 const LIBRANIUM := "res://Items/libranium.tres"
 const KEYS: Array[String] = ["learned", "purchases", "trees", "picked", "bar"]  # what of a unit's dict a build keeps, beside its class and level

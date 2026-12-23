@@ -502,18 +502,9 @@ func _refill() -> void:
 func _fill_bar() -> void:
 	plan.sync_bar()  # (what it has newly learned takes a slot)
 	var n := plan.bar_size()
-	if hotbar.get_child_count() != n:
-		for c in hotbar.get_children():
-			hotbar.remove_child(c)
-			c.queue_free()
-		for i in n:
-			var slot := SkillSlot.new()
-			slot.name = "Slot%d" % i
-			slot.set_square(true)
+	if SkillSlot.rebuild(hotbar, n, true, _on_slot_dropped, _on_slot_cleared):
+		for slot: SkillSlot in hotbar.get_children():
 			slot.custom_minimum_size = Vector2.ONE * HOTBAR
-			slot.dropped.connect(_on_slot_dropped)
-			slot.cleared.connect(_on_slot_cleared)
-			hotbar.add_child(slot)
 	for slot: SkillSlot in hotbar.get_children():
 		var i := slot.get_index()
 		var s: Skill = plan.hotbar[i] if i < plan.hotbar.size() else null

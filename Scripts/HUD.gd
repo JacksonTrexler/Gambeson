@@ -4353,20 +4353,7 @@ func _open_book() -> void:
 
 
 func _rebuild_bar() -> void:
-	var n := _bar_slots(selected if selected and hand(selected) else null)
-	if bar.get_child_count() == n:
-		return
-	for c in bar.get_children():
-		bar.remove_child(c)
-		c.queue_free()
-	for i in n:
-		var s := SkillSlot.new()
-		s.index = i
-		s.pressed.connect(_click_slot.bind(i))
-		s.dropped.connect(_on_dropped)
-		s.cleared.connect(_on_cleared)
-		s.set_square(bar_bottom)
-		bar.add_child(s)
+	SkillSlot.rebuild(bar, _bar_slots(selected if selected and hand(selected) else null), bar_bottom, _on_dropped, _on_cleared, _click_slot)
 
 
 # Moves the skills bar (the bar and the band after it) between the left panel and a bar along the bottom of the screen, where each
@@ -4584,19 +4571,9 @@ func _on_dropped(i: int, s: Skill, _from: int) -> void:
 		if i == u.clover() and battle.phase == Battle.Phase.TURNS and battle.turn != u.faction:
 			_say("A clover slot is filled on its unit's own turn")
 		elif not u.bar_place(s, i):
-			var kind: String = Skill.CATEGORIES.get(u.slot_kind(i), "")
-			if u.rank(s) == 0:
-				_say("%s doesn't know %s" % [_name(u), s.name])
-			elif s.pillar() or (u.hotbar[i] and u.hotbar[i].pillar()):
-				_say("Pillar skills keep the last slots")
-			elif u.sealed(i):
-				_say("A curse has sealed this slot")
-			elif not u.slot_works(i):
-				_say(SkillSlot.NO_LUCK)
-			elif u.slot_cost(s) > 1:
-				_say("%s takes %d slots side by side: a run of them that each fit it" % [s.name, u.slot_cost(s)])
-			elif kind:
-				_say("%s slots hold only %s skills" % [kind, kind.to_lower()])
+			var why := u.bar_refusal(s, i, _name(u))
+			if why != "":
+				_say(why)
 		_keep_bar(u)
 		_mark()
 

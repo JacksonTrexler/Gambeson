@@ -89,6 +89,24 @@ func test_ideas_study() -> void:
 	plan.free()
 
 
+# A study a unit carries (its sheet's pack) counts for its own ideas, the stash's for everyone's; none is used up.
+func test_ideas_study_carried() -> void:
+	var plan := _plan()
+	plan.free()
+	var tab: SkillTab = load(MARTIAL)
+	var study: Item = load("res://Items/study_general_martial.tres")
+	Game.roster[0].pack = [Save.item_out(study)]
+	var r := Ideas.start(0, tree.root)
+	ok(r.studied.size() == 1 and r.studied[tab] == 1, "carried: the member's own ideas lean toward the tree (%s)" % [r.studied])
+	r.owned.free()
+	ok(Ideas.studies().is_empty() and Ideas.studies([study])[tab] == 1, "the stash alone holds none; a pack's one counts when given")
+	Game.stash = [study]
+	Game.roster.append({faction = lancin.resource_path, role = FIGHTER, name = "Ode", level = 7})
+	r = Ideas.start(1, tree.root)
+	ok(r.studied[tab] == 1, "a unit carrying none reads the stash's (one, not two)")
+	r.owned.free()
+
+
 # The sims' reports (Analytics.rates(): casts per held turn): read if they are there, none without; a skill the AI casts adds to a build's score.
 func test_ideas_trend() -> void:
 	var dir := "user://ideas_test/analytics"
