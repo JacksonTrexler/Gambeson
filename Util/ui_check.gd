@@ -4,10 +4,11 @@ extends SceneTree
 # piece's region and rect, and cheap layout checks, so an agent can see and describe a UI problem without asking the user.
 # Skill: .claude/skills/ui-check/SKILL.md. Regions: docs/ui/regions.md. Needs a display (no --headless: a headless run draws
 # nothing); Util/ui_check.sh starts a virtual one on Linux. Run:
-#   Util/ui_check.sh [sizes=quick|all|wide,portrait,...] [states=quick|all|entry,turn,...] [out=DIR] [strict]
+#   Util/ui_check.sh [sizes=quick|all|wide,portrait,...] [states=quick|all|entry,turn,...] [out=DIR] [strict] [focus]
 # Writes to .ui-check/<stamp>/ (git- and Godot-ignored): <state>-<size>.png, <state>-<size>.layout.txt, sheet-<state>.png
 # (every size of one state side by side), findings.txt and report.md. Prints "UI-CHECK ..." lines, the last naming report.md.
 # strict: exit 1 on any error finding (for a nightly or a pre-merge gate).
+# focus: each shot is taken with the screen's first control focused, as a pad or the keys land on it (the focus style on every screen).
 # It never touches the player's save, settings or key binds (its own files, as Tests/run.gd).
 
 # The sizes the layout must hold up at (the user, 2026-12-21, docs/agents/answers-2026-12-21.md). ppp is device pixels per
@@ -23,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help"]
+const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -47,7 +48,7 @@ const REGIONS := [
 	["Root/Spellbook", "window:spellbook"], ["Root/Skills", "window:skills"], ["Root/Settings", "window:settings"],
 	["Root/Help", "window:help"], ["Root/LogPanel", "window:log"],
 ]
-const SCRIPT_REGIONS := {"CharacterSheet": "window:sheet", "PartyPanel": "party-panel"}  # panels the HUD makes in code, by class_name
+const SCRIPT_REGIONS := {"CharacterSheet": "window:sheet", "PartyPanel": "party-panel", "SoundLab": "sound-lab"}  # panels the HUD makes in code, by class_name
 const OVER_ON_PURPOSE := ["tip", "band", "banner", "initiative", "end-screen"]  # panels meant to sit over the HUD for a moment
 const PROSE_OK := ["window:help", "window:log", "window:spellbook", "window:skills", "tip"]  # where descriptions are the content
 
@@ -55,6 +56,7 @@ var _out := ""
 var _sizes: Array = []
 var _states: Array = []
 var _strict := false
+var _focus := false
 var _findings: Array[Dictionary] = []  # {sev, kind, size, state, region, path, what}
 var _shots := {}  # state -> [[size, Image]]
 var _hud: Node = null
@@ -74,6 +76,8 @@ func _initialize() -> void:
 			_out = a.substr(4)
 		elif a == "strict":
 			_strict = true
+		elif a == "focus":
+			_focus = true
 	_states = STATES.filter(func(s: String) -> bool: return s in _states)  # always in play order: one battle serves the rest
 	var pid := OS.get_process_id()
 	Prefs.SAVE = "user://settings_uicheck_%d.cfg" % pid
@@ -105,6 +109,9 @@ func _run() -> void:
 		_shots[state] = []
 		for size: String in _sizes:
 			await _resize(size)
+			if _focus:
+				_grab_focus()
+				await _frames(2)
 			_capture(state, size)
 		await _leave(state)
 	_write_sheets()
@@ -129,6 +136,22 @@ func _enter(state: String) -> bool:
 				await _enter("entry")
 			current_scene.get_node("%Options").pressed.emit()
 			await _frames(2)
+			return true
+		"skill_builder", "unit_builder", "scenario_builder", "ui_builder":
+			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
+			await _frames(8)
+			return current_scene != null
+		"picker", "picker_tags":  # the skill builder with a Picker open (its effects list; its tag list with a word typed)
+			change_scene_to_file("res://Scenes/Builders/skill_builder.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var field: Fields.Field = current_scene.form.fields[&"effects" if state == "picker" else &"tags"]
+			var pick: Picker = field.open_picker()
+			if state == "picker_tags":
+				pick.filter.text = "ph"
+				pick.filter.text_changed.emit("ph")
+			await _frames(30)  # the rows dress a few a frame
 			return true
 		"prep":
 			return await _battle()
@@ -161,6 +184,17 @@ func _enter(state: String) -> bool:
 			_hud.layout.toggle_window("turn")
 			await _frames(2)
 			return true
+		"sounds":  # the Sound Lab on its own scene, with a sound open; its draft kept out of the player's
+			var lab: Node = load("res://Scenes/SoundLab/sound_lab.tscn").instantiate()
+			lab.dirs = SoundLibrary.dirs()
+			lab.dirs.draft = "user://ui_check_sound_lab/"
+			change_scene_to_node(lab)
+			_hud = null
+			await _frames(5)
+			lab.open({path = "res://Assets/Audio/lock_fill.wav", name = "lock_fill", kind = &"sound", from = "audio", record = {}})
+			lab._edit({trim_start = 0.02, fade_out = 0.05, dead_zones = PackedVector2Array([Vector2(0.08, 0.1)])}, "")
+			await _frames(2)
+			return true
 		"log", "spellbook", "sheet", "help":
 			if _hud == null:
 				var ok := await _enter("turn")
@@ -172,8 +206,24 @@ func _enter(state: String) -> bool:
 	return false
 
 
+# The first control of what is up (a window of the HUD, the HUD's own bar, a screen) takes the focus, as a pad's first press would.
+func _grab_focus() -> void:
+	var up: Control = null
+	if current_scene is Control:
+		up = current_scene
+	if _hud != null and is_instance_valid(_hud) and current_scene != null and current_scene.is_ancestor_of(_hud):
+		up = _hud._pad_target() if _hud._pad_target() != null else _hud.get_node(^"Root")
+	elif current_scene != null and "settings" in current_scene and current_scene.settings.visible:
+		up = current_scene.settings
+	root.gui_release_focus()
+	Pad.focus_into(up)
+
+
 func _leave(state: String) -> void:
 	match state:
+		"picker", "picker_tags":
+			for p in get_nodes_in_group(&"picker"):
+				p.close()
 		"adjust":
 			_hud.layout.set_adjust(false)
 		"docked":
@@ -271,6 +321,8 @@ func _capture(state: String, size: String) -> void:
 
 func _walk(n: Node, depth: int, items: Array[Dictionary]) -> void:
 	for c in n.get_children():
+		if c is SubViewport:  # a picture drawn into a texture (a builder's preview): its controls aren't on this screen
+			continue
 		if (c is CanvasItem and not (c as CanvasItem).visible) or (c is CanvasLayer and not (c as CanvasLayer).visible):
 			continue
 		if c is Control:
@@ -410,7 +462,7 @@ func _cut(c: Control, r: Rect2) -> String:
 	elif c is Button and (c as Button).autowrap_mode == TextServer.AUTOWRAP_OFF:  # (a wrapping label takes a second line)
 		var b := c as Button
 		var w := _width(b, b.text)
-		var box := b.get_theme_stylebox(&"normal")
+		var box := b.get_theme_stylebox(&"disabled" if b.disabled else &"normal")  # (a disabled button wears its own, with its own margins)
 		var room := r.size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0)
 		if b.icon:
 			room -= b.icon.get_width() + b.get_theme_constant(&"h_separation")

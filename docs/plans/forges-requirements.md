@@ -1,0 +1,85 @@
+# Forges: hard requirements (read first; the host appends)
+
+Sources: the user's words (quoted, from `docs/agents/answers-2026-12-23-forges.md`, both messages) or *a host/plan reading* (italic).
+The plan: `docs/plans/forges.md`. One line each; an id is never reused.
+
+## Crucible and forges
+- R1 Home gets an option for the Crucible. User: "in home new option \"Crucible, creates content\"".
+- R2 The Crucible leads to forges that can be locked, but never in debug builds. User: "takes player to unlockable (not blocked in dev mode) forges". *What unlocks them is D1; default open.*
+- R3 Five forges, named as given, no ` ??`: Skillforge, Worldforge, Soulforge, Journeyforge, Allforge. User.
+- R4 Skillforge holds a skill editor and an icon editor. User: "skillforge (skill editor, icon editor)".
+- R5 Worldforge holds map, set piece and tile editors. User: "worldforge (map editor, setpiece editor, tile editor)".
+- R6 Soulforge edits units, persona, bio and appearance; the existing unit creator is rolled into it. User: "soulforge (unit editor incl persona, bio, appearance)", "existing unit creator is rolled into soulforge". *That means Entry's starter creation plus PR #5's unit builder; Soulforge = the user's "unitforge".*
+- R7 Journeyforge makes campaigns and ways to play. User: "journeyforge (new campaigns / ways to play)". *New win or loss rules are D3; default: not yet.*
+- R8 Allforge makes equipment and items, including armor appearance. User: "allforge (equipment and items, armor appearance)".
+- R9 Every forge works both in the editor and in-game. User: "function in editor as well as in-game". *In-game saves go to user://, editor saves to res:// under the Util tool rules.*
+- R10 The forges double as the dev tools. User: "these double as dev tools to create content".
+- R11 Content is built from composable, atomic, configurable parts. User: "composable atomic and confugurable (damage type, targeting patterns, tile, size / intensity) parts used to create skills, maps, units".
+- R12 Power players can make custom skills. User: "power players should be able to use this tool to create custom skills".
+- R13 *Each forge is tabs on one shared kit, not its own app; Try it is the one primary action.*
+
+## Kit (UI/UX)
+- R14 The forges follow best UI/UX practice. User: "use best ui/ux practices".
+- R15 Making content is fun and easy. User: "making content should be fun and easy".
+- R16 Everything works with a controller. User: "be controller friendly".
+- R17 *Undo/redo, search and filter in every list, keyboard shortcuts, drafts never lost, Try it in one press, live preview.*
+- R18 No menu text that only explains or instructs; how-to goes in docs/help. User (2026-12-21): "if there is a menu that's just a sentence of text describing what something is or how to do something, that's slop".
+- R19 *Problems show as a mark on the field plus a count; a word or two on hover, never a sentence.*
+
+## Event log (recipes)
+- R20 Every edit is recorded as an event, so content can be rebuilt or rewound. User: "have editors be able to recreate units with recorded events (think liquibase / replay rewind system)".
+- R21 An event title is short, natural and unique. User: "snappy, short, natural language unique titles so humans and agents can work with them easily".
+- R22 An event is a title plus its values. User: "\"Curly Hair\": \"Scarlet\"", "\"Temple\": \"Stone\", \"Large\"".
+- R23 *The event log is the kit's History: undo, redo, rewind and replay are one system (no second UndoRedo stack).*
+- R24 *Titles are a vocabulary: one title per kind of change, taken from field labels and atom names. The last value per title, compacted, is the resource's recipe.*
+- R25 *Replay starts from blank and applies events in order. Rewind moves a cursor to any event.*
+
+## Content and ids
+- R26 Every created resource carries a unique id that players never see. User: "under the hood created resources should have a unique id that can be used for security / utility purposes, not player visible".
+- R27 A resource made with expanded options is marked Keyed. User: "resources created with expanded options are marked: 'Keyed' for restricted sharing if such a thing is implemented later".
+- R28 *The id and the Keyed mark live in resource metadata (`metadata/gid`, `metadata/keyed`), not new Skill.gd or Item.gd fields.*
+- R29 *Player content lives in `user://content/<kind>/`; saves refer to it additively (`user:<id>`); a player file with a script outside res://Scripts, Behaviours or addons is refused.*
+- R30 Names: a person's typed name goes in as typed; a name an AI invents gets ` ??`. CLAUDE.md.
+- R31 *Forge output passes the Util tool checks; the GDScript validators match the Python ones (parity table).*
+
+## Keys and expanded options
+- R32 A player can't unlock Soulforge's options in the UI without the legendary Soulkey. User: "players in unitforge cant unlock in UI without legendary item: Soulkey".
+- R33 Every other forge has a key too. User: "keys for other forge types as well". *Names: Skillkey ??, Worldkey ??, Journeykey ??, Allkey ??.*
+- R34 Keys turn on safe dev settings for regular players. User: "basically key items enable (safe) dev settings for regular players".
+- R35 Keys are never used up; they sit in Key Items. User: "keys are *not* consumable, they sit in Key items pop".
+- R36 *One gate: an expanded option is open in a debug build, or when the player owns that forge's key. Builders mark which options are expanded.*
+- R37 *Every item goes through `Util/item.py`.*
+- R38 Stashkey lifts the stash limit for gameplay items. User: "stashkey: no storage limit for gameplay items like armors, trinkets etc."
+
+## Stash
+- R39 Home gets a Stash. User: "New home location: stash".
+- R40 The Stash has tabs, including Key Items and Quest Items. User: "stash has tabs, including \"Key Items\" and \"Quest Items\"".
+- R41 Key Items holds keys only. User: "Key items is a pun, it's only Keys".
+- R42 The store is a hashmap: O(1) lookup and tag sorting, sized for a lot of items. User: "use hashmaps / o(1) retrieval for items and enable tag sorting, players will store a *lot*".
+- R43 *It is keyed by unique id, with a tag index. The gameplay-item limit is a T0 knob (`StashTuning.limit`).*
+
+## Soulforge appearance
+- R44 Pick the animation style. User: "pick animation style". *The figure kind: pose sheet (anim.py), prefab doll or UV doll.*
+- R45 Pick the body type. User: "pick body type".
+- R46 Pick the species. User: "pick species". *Species is a Race.*
+- R47 Stout is a body type shared by short, stocky humans and dwarves. User: "a short fat/strongman human has similar proportions to a dwarf: that is stout".
+- R48 Dwarves keep regular-sized heads and count as medium. User: "dwarves use regular sized heads and for most intents and purposes are medium".
+- R49 Female dwarves get facial hair with no unlock. User: "female dwarves can take facialhair without unlocking creation options".
+- R50 Halflings and elves need an unlock. User: "halflings, elves need to unlock".
+- R51 *Facial hair is a data table (species x presentation -> free or needs unlock), read through one generic tag (`beard`) on the unit.*
+
+## Items
+- R52 The Fibrous Tonic is an uncommon drop that unlocks beards for one unit. User: "uncommon drop: fibrous tonic: unlocks beards for unit (halflingnot male)". *Read as: for units that lack them by default (halflings, units that aren't male).*
+- R53 *The tonic is used up on one unit and gives it the `beard` tag through a property, not a flag.*
+- R54 Soulkey is legendary. User. *The other keys are legendary too (taste).*
+- R55 *"Uncommon drop" means uncommon rarity, in existing humanoid loot tables. Where keys drop goes beyond the user's words: D4.*
+
+## Sound and UI
+- R56 UI buttons make a satisfying sound. User: "ui buttons should make satisfying sound".
+- R57 The Sound Lab has its own command; sliders for volume and pitch; trims, dead zones and fades; it exports sound files and Godot resources. User: first message.
+- R58 *One theme-wide hook gives every control its sound (UiFeel). Sound Lab audition buttons carry `ui_silent`.*
+- R59 CC0 sounds may be pulled through the sound asset skill. User: "feel free to pull cc0 sounds". *Waits on FREESOUND_API_KEY; agent picks are marked unreviewed.*
+
+## Process
+- R60 Builders keep dense requirement .md files as they learn things. User: "have them use .md files with dense / hard requirement information as they get it".
+- R61 Delegate proactively and self-police slop. User: "delegate proactively and self-police on slop".

@@ -10,3 +10,10 @@ extends Resource
 @export var level := 5  # the level of class units
 @export var scenes: Array[PackedScene] = []  # combatants named outright
 @export var player := false  # the player's starter joins this side (it takes the starter's faction)
+
+
+# In a few words, for a list of sides: "Lancin: 4 at lv 6, you".
+func label() -> String:
+	var named := scenes.filter(func(x: PackedScene) -> bool: return x != null).size()
+	return "%s: %d at lv %d%s%s" % [faction.name if faction else "No side", count, level,
+			", %d named" % named if named else "", ", you" if player else ""]

@@ -1,18 +1,31 @@
 extends Behaviour
 
-# Darkstone, cast on a tile: lays concealment of its `kind` on the tiles around it, rank - distance from
-# the centre levels (Battle.zone_levels()), for the skill's turns. Its rank is rank impact.
+# Darkstone, cast on a tile: lays concealment of its `kind` on the tiles of its pattern (a burst rank impact wide, a level less a
+# tile out: Scripts/Pattern.gd), rank deep at the centre, on every tile it leaves above 0, for the skill's turns. Its rank is rank
+# impact; a pattern of size -1 reaches rank impact.
 
 @export var kind := &""  # the concealment it lays (dark: Perception reads it)
+@export var pattern: Pattern  # none: SPREAD
+
+static var SPREAD := Pattern.of(&"burst", -1, 1)
 
 
 func apply_at(c: Cast, cell: Vector2i) -> void:
 	var b := c.battle
-	b.zones.append(Battle.Zone.new(kind, b.zone_levels(c.impact_rank(), cell), c.skill.turns, c.caster.faction))
+	b.zones.append(Battle.Zone.new(kind, levels(c, cell), c.skill.turns, c.caster.faction))
+
+
+# Each tile it conceals -> its depth there (rank impact less its falloff a tile out; a tile left at 0 isn't in it).
+func levels(c: Cast, cell: Vector2i) -> Dictionary[Vector2i, int]:
+	var out := (pattern if pattern else SPREAD).cells(c, cell, c.impact_rank())
+	for at: Vector2i in out.keys():
+		if out[at] <= 0:
+			out.erase(at)
+	return out
 
 
 func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
-	return c.battle.zone_levels(c.impact_rank(), cell).keys()
+	return levels(c, cell).keys()
 
 
 # Concealment its levels deep at the centre for the skill's turns: a level an HP to whoever hides in it, a guess (LEVEL_WORTH).

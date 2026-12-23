@@ -157,3 +157,10 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-13,w55-controller,sonnet,high,294307,121,1425705,ok
 2026-12-13,w55-content-and-rules,sonnet,high,266420,141,1526439,ok
 2026-12-13,w55-docs,sonnet,medium,62189,7,40486,ok
+2026-12-23,w92-builders,sonnet,high,154631,50,876131,landed
+2026-12-23,w92-sound-lab,opus,medium,188891,61,1222799,landed
+2026-12-23,w92-ui-sound,sonnet,high,236765,91,1620503,landed
+2026-12-23,w93-pattern,opus,medium,153589,51,798068,landed
+2026-12-23,w93-kit-pick,sonnet,high,165906,56,673953,landed
+2026-12-23,w92-forges-plan,opus,medium,221845,55,573182,landed
+2026-12-23,w92-forges-plan-r2,opus,medium,264322,15,315595,landed

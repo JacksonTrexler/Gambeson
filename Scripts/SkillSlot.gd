@@ -95,6 +95,7 @@ static func chip(s: Skill, th: Theme) -> Control:
 func _init() -> void:
 	custom_minimum_size = Vector2(0, ROW)
 	focus_mode = FOCUS_NONE
+	set_meta(UiFeel.SILENT, true)  # it sounds through the cast fill's cues (a commit is confirm, a cancel is cancel), not a button's
 	_marquee = MarqueeLabel.new()  # the name, when it is wider than its room even shrunk: it scrolls (_draw())
 	_marquee.visible = false
 	add_child(_marquee)

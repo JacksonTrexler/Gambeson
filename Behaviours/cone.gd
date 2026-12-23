@@ -11,12 +11,28 @@ extends Behaviour
 
 @export var degrees := 0.0  # its width at rank I
 @export var evadable := false  # whoever it lands on makes a dex check against its difficulty to dodge it: passing, none of it; failing by a quarter of the DC or less, half (Battle.evade())
+@export var pattern: Pattern  # where it lands (Scripts/Pattern.gd); none: a cone `degrees` wide, its range long, widening 15 a rank past I unless evadable
+
+var _cone: Pattern  # its own cone, made from degrees and evadable
+
+
+# Its pattern: its own, or a cone from degrees (+ 15 a rank past I, rank range, unless evadable).
+func shape() -> Pattern:
+	if pattern:
+		return pattern
+	var widen := 0.0 if evadable else 15.0
+	if _cone == null or _cone.width != degrees or _cone.widen != widen:
+		_cone = Pattern.of(&"cone")
+		_cone.width = degrees
+		_cone.widen = widen
+	return _cone
 
 
 # Its width in degrees at a rank, through its caster's modifiers m: an evadable cone's is fixed, a plain
 # one's grows 15 a rank past I (rank range).
 func width(rank: int, m: Modifiers = Modifiers.NONE) -> float:
-	return degrees if evadable else degrees + 15.0 * (m.rank(rank, &"rank_range") - 1.0)
+	var p := shape()
+	return p.width + p.widen * (m.rank(rank, &"rank_range") - 1.0)
 
 
 func apply_at(c: Cast, cell: Vector2i) -> void:
@@ -26,29 +42,20 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		_plain(c, cell)
 
 
+# Each tile it covers -> its level, from the caster toward cell, its range long.
+func area(c: Cast, cell: Vector2i) -> Dictionary[Vector2i, int]:
+	var m: Modifiers = c.mods if c.mods else Modifiers.NONE
+	return shape().cells(c, cell, c.battle.area_reach(c.caster, c.skill), m.rank(c.rank, &"rank_range"))
+
+
 func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
-	var b := c.battle
-	var from := c.caster.cell
-	var half := deg_to_rad(width(c.rank, c.mods)) / 2.0
-	var long := b.area_reach(c.caster, c.skill)
-	var aim := Vector2(cell - from).angle()
-	var out: Array[Vector2i] = []
-	var r := ceili(long)
-	for dx in range(-r, r + 1):
-		for dy in range(-r, r + 1):
-			var at := from + Vector2i(dx, dy)
-			if at != from and b.on_map(at) and b.in_cone(from, at, aim, half, long):
-				out.append(at)
-	return out
+	return area(c, cell).keys()
 
 
 func _evadable(c: Cast, cell: Vector2i) -> void:
 	var b := c.battle
 	var caster := c.caster
 	var skill := c.skill
-	var half := deg_to_rad(width(c.rank, c.mods)) / 2.0
-	var long := b.area_reach(caster, skill)
-	var aim := Vector2(cell - caster.cell).angle()
 	var ri := c.impact_rank()
 	var t := skill.tier(ri)
 	var tags := c.tags
@@ -65,35 +72,32 @@ func _evadable(c: Cast, cell: Vector2i) -> void:
 		var power := (t.power + b.roll(dice) + (c.stat_mod(caster.mod(t.stat, tags)) if t.stat else 0) + int(b.requirement(caster, skill, w, c.rank)[1])) * (2 if bane else 1)
 		hit[w] = hit.get(w, 0) + w.hit(power * share * (1.0 + caster.stat(&"damage", tags)), tags, caster)
 		b._lose_cover(w)
-	var fp := footprint(c, cell)
+	var lv := area(c, cell)
+	var fp: Array[Vector2i] = lv.keys()
 	for u: Unit in b.with_riders(b.units.values()):
-		if u == caster or not u.is_alive() or not b.in_cone(caster.cell, u.cell, aim, half, long):
+		if u == caster or not u.is_alive() or not lv.has(u.cell):
 			continue
 		b.area_blow(c, u, strike, tries, fp)
 	b._lose_cover(caster)
-	for at in b.map.get_used_cells():
-		if at != caster.cell and b.in_cone(caster.cell, at, aim, half, long):
-			b.expose(at, tags, caster)
+	for at in fp:
+		b.expose(at, tags, caster)
 	b.exploded.emit(caster, skill, cell, hit)
 
 
 func _plain(c: Cast, cell: Vector2i) -> void:
 	var b := c.battle
 	var caster := c.caster
-	var half := deg_to_rad(width(c.rank, c.mods)) / 2.0
-	var aim := Vector2(cell - caster.cell).angle()
-	var long := b.area_reach(caster, c.skill)
 	var hit := {}
 	var dice := Vector2i(c.impact_rank(), 20)  # a d20 a rank, through its caster's modifiers
 	var strike := func(w: Unit, share: float) -> void:
 		hit[w] = hit.get(w, 0) + w.hit((b.roll(dice) + roundi(caster.stat(&"wisdom"))) * share, [&"fire"] as Array[StringName], caster)  # (share: what its Evade left)
-	var fp := footprint(c, cell)
+	var lv := area(c, cell)
+	var fp: Array[Vector2i] = lv.keys()
 	for u: Unit in b.with_riders(b.units.values()):
-		if u == caster or (u.is_alive() and b.in_cone(caster.cell, u.cell, aim, half, long)):
+		if u == caster or (u.is_alive() and lv.has(u.cell)):
 			b.area_blow(c, u, strike, Callable(), fp)
-	for at in b.map.get_used_cells():
-		if at != caster.cell and b.in_cone(caster.cell, at, aim, half, long):
-			b.expose(at, [&"fire"] as Array[StringName], caster)
+	for at in fp:
+		b.expose(at, [&"fire"] as Array[StringName], caster)
 	b.exploded.emit(caster, c.skill, cell, hit)
 
 

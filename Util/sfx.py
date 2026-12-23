@@ -10,7 +10,7 @@
 A recipe (CUES) is the cue's starting point: its sounds as a tone sketch and its CueSound / CueHaptic settings. Once a cue
 exists its .tres is the truth (tune it in the Inspector); build leaves it alone without --force. The music layers (LAYERS)
 are synced loops of one length with a smpl loop chunk, listed in Tuning/feedback.tres.
-check: every cue's streams exist and are imported, every Feedback.fire(&"x") in Scripts/ and Behaviours/ has Cues/x.tres,
+check: every cue's streams exist and are imported, every Feedback.fire(&"x") in Scripts/ and Behaviours/ (and every &"ui_x" in UiFeel.gd) has Cues/x.tres,
 every music layer exists.
 """
 import argparse, math, os, random, re, struct, sys, wave
@@ -22,7 +22,8 @@ AUDIO = "Assets/Audio"
 FORBIDDEN = "Assets/Sounds"  # the user's library (untracked): never written
 STATS = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 
-# A tone sketch: a list of notes, each (start s, length s, freq Hz -> freq Hz, wave, gain, decay); wave sine, square, noise.
+# A tone sketch: a list of notes, each (start s, length s, freq Hz -> freq Hz, wave, gain, decay); wave sine, tri, square, noise, puff (noise
+# through a soft low-pass: a breath, not a hiss).
 # Settings go on the cue's CueSound (bus, volume_db, pitch_by..., cooldown, voices, pref, pick_by, pick_keys) and
 # "haptic": ms (with "haptic_gate": (key, min, max)).
 CUES = {
@@ -48,6 +49,30 @@ CUES = {
     "fizzled": dict(sounds={"fizzled": [(0, .3, 0, 0, "noise", .3, 10), (0, .2, 220, 120, "sine", .2, 10)]}, bus="SFX"),
 }
 
+# The UI family (UiFeel: every control's hover, focus, press, toggle, slider step, tab, pick, back and error): one root (A, 440 Hz) and its
+# pentatonic neighbours, a sine body with a quick overtone and a soft puff of air at the start, a short tail, no square. Hover sits well
+# under press (volume_db); a rise says on or forward, a fall says off or back.
+UI_BODY = lambda f, g=.5, d=22, n=.16: [(0, n, f, f * .985, "sine", g, d), (0, n * .6, f * 2, f * 2, "sine", g * .3, d * 1.7)]
+UI_PUFF = (0, .02, 0, 0, "puff", .22, 0)
+CUES.update({
+    "ui_hover": dict(sounds={"ui_hover": [(0, .05, 1320, 1320, "sine", .3, 70)]}, bus="UI", volume_db=-14, cooldown=0.06, voices=2),
+    "ui_focus": dict(sounds={"ui_focus": [(0, .09, 660, 655, "sine", .4, 38), (0, .05, 1320, 1320, "sine", .1, 60)]}, bus="UI", volume_db=-11, cooldown=0.05, voices=2),
+    "ui_press": dict(sounds={"ui_press": UI_BODY(440) + [UI_PUFF]}, bus="UI", volume_db=-5, cooldown=0.03, voices=3),
+    "ui_toggle": dict(sounds={"ui_toggle_off": [(0, .09, 659, 640, "sine", .45, 24), (.06, .13, 440, 430, "sine", .45, 24)],
+                              "ui_toggle_on": [(0, .09, 440, 450, "sine", .45, 24), (.06, .13, 659, 668, "sine", .45, 24)]},
+                      bus="UI", volume_db=-6, pick_by="on", cooldown=0.05, voices=2),
+    "ui_slide": dict(sounds={"ui_slide": [(0, .06, 880, 880, "sine", .4, 46), (0, .03, 1760, 1760, "sine", .08, 80)]}, bus="UI", volume_db=-10,
+                     pitch_by="ratio", by_from=0, by_to=1, pitch_from=0.75, pitch_to=1.5, cooldown=0.045, voices=1),
+    "ui_tab": dict(sounds={"ui_tab": [(0, .035, 0, 0, "puff", .3, 0), (0, .12, 587, 587, "sine", .45, 24), (.035, .1, 880, 880, "sine", .2, 30)]},
+                   bus="UI", volume_db=-6, pitch_by="step", by_from=-1, by_to=1, pitch_from=0.92, pitch_to=1.08, cooldown=0.05, voices=2),
+    "ui_pick": dict(sounds={"ui_pick": [(0, .1, 587, 587, "sine", .45, 24), (.07, .16, 880, 880, "sine", .45, 20), (.07, .1, 1760, 1760, "sine", .1, 40)]},
+                    bus="UI", volume_db=-6, cooldown=0.05, voices=2),
+    "ui_back": dict(sounds={"ui_back": [(0, .18, 587, 440, "sine", .45, 18), (0, .1, 1174, 880, "sine", .12, 30), (0, .02, 0, 0, "puff", .18, 0)]},
+                    bus="UI", volume_db=-7, cooldown=0.08, voices=2),
+    "ui_error": dict(sounds={"ui_error": [(0, .08, 247, 233, "sine", .55, 30), (.1, .12, 196, 185, "sine", .55, 26), (0, .2, 247, 185, "tri", .08, 18)]},
+                     bus="UI", volume_db=-8, cooldown=0.12, voices=1),
+})
+
 LOOP = 8.0  # seconds every music layer runs: one length, so they stay in sync (whole cycles of every partial)
 LAYERS = {  # file -> partials (freq Hz, gain), an amplitude pulse (Hz, depth)
     "music_layer_1": ([(55, .22), (82.5, .12), (110, .05)], (0.125, .2)),
@@ -66,13 +91,18 @@ def render(notes):
     out = [0.0] * n
     rnd = random.Random(7)
     for s, l, f0, f1, kind, gain, decay in notes:
-        a, m, ph = int(s * RATE), int(l * RATE), 0.0
+        a, m, ph, soft = int(s * RATE), int(l * RATE), 0.0, 0.0
         for i in range(m):
             t = i / RATE
             f = f0 + (f1 - f0) * i / max(m - 1, 1)
             ph += 2 * math.pi * f / RATE
             if kind == "noise":
                 v = rnd.uniform(-1, 1)
+            elif kind == "puff":
+                soft += 0.25 * (rnd.uniform(-1, 1) - soft)  # a one-pole low-pass: the hiss without its top
+                v = soft * 2.5
+            elif kind == "tri":
+                v = 2.0 / math.pi * math.asin(math.sin(ph))
             elif kind == "square":
                 v = 1.0 if math.sin(ph) >= 0 else -1.0
             else:
@@ -201,6 +231,8 @@ def check(_a=None):
             for n in sorted(set(fire.findall(read(p)))):
                 if not exists("Cues/%s.tres" % n):
                     problems.append('%s fires &"%s": no Cues/%s.tres (add a recipe to Util/sfx.py, then build)' % (p, n, n))
+    for n in sorted(set(re.findall(r'(?:fire\(|return )&"(ui_\w+)"', read("Scripts/UiFeel.gd")))):  # (UiFeel fires its cues through its own fire(), by name)
+        exists("Cues/%s.tres" % n) or problems.append('Scripts/UiFeel.gd names &"%s": no Cues/%s.tres (add a recipe to Util/sfx.py, then build)' % (n, n))
     for path in re.findall(r'path="res://([^"]+\.wav)"', read("Tuning/feedback.tres")):
         exists(path) or problems.append("Tuning/feedback.tres: music layer %s is missing (python3 Util/sfx.py build)" % path)
     for p in problems:
