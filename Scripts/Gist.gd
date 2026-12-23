@@ -140,9 +140,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 		p.key(t)
 	var m := u.mods(s) if u else Modifiers.base(s)
 	var ri := m.irank(rank, &"rank_impact")
-	if s.lays:
-		p.key(&"trap")
-		p.add("laying a %s" % s.lays.name.to_lower())
 	var t := s.tier(ri)
 	if t:
 		p.key(&"magic_damage" if &"magical" in s.tags else &"damage")
@@ -159,9 +156,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 			p.add(FIELDS[f])
 			if f in FIELD_KEYS:
 				p.key(FIELD_KEYS[f])
-	if s.rifts:
-		p.verb = "Opens"
-		p.target = "rift"
 	if s.grants:
 		p.key(&"buff")
 	if s.grants:
@@ -214,7 +208,7 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 # refactor candidates, cast review stage B).
 const FIELDS := {
 	&"grapples": "holding it",
-	&"rifts": "to a demon domain", &"channel": "detonating at will",
+	&"channel": "detonating at will",
 	&"studies": "dabbling in other studies",
 }
 

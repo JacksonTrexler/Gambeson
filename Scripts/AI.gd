@@ -2091,7 +2091,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 	return true
 
 
-# Ground a skill leaves on its footprint for turns (Behaviour.leaves(): Flamewall, Fogbank, Well Up, Darkstone; a trap, Skill.lays: Snare)
+# Ground a skill leaves on its footprint for turns (Behaviour.leaves(): Flamewall, Fogbank, Well Up, Darkstone; a trap: Snare)
 # laid where it is worth more than `least` (the best blow's worth): true if it was. One path for every such skill (w80-ai-zones). Its
 # candidate tiles stay few: the AiTuning.zone_foes nearest foes it makes out and the tiles of each one's approach lane (Battle.line() to the
 # nearest unit of u's side) within the skill's reach, so where lanes meet (a choke point) one footprint takes in more of them. A tile is
@@ -2102,7 +2102,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float, only: Skill = null, probe: Variant = null) -> bool:
 	var skills: Array[Skill] = []
 	for s: Skill in u.actives:
-		if (only == null or s == only) and (s.lays or s.behaviours.any(_leaving)) and not s.channel and not s.rifts and u.can_afford(s):
+		if (only == null or s == only) and s.behaviours.any(_leaving) and not s.channel and u.can_afford(s):
 			skills.append(s)
 	if skills.is_empty():
 		return false
@@ -2158,11 +2158,11 @@ static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[S
 			if tried.has(at) or not b.on_map(at) or Vector2(u.cell).distance_to(Vector2(at)) > reach + 0.0001:
 				continue
 			tried[at] = true
-			if (s.lays and (b.unit_at(at) or b.terrain(at).is_trap())) or not s.behaviours.all(func(x: Behaviour): return not x or x.fits_at(b, u, at)):
+			if not s.behaviours.all(func(x: Behaviour): return not x or x.fits_at(b, u, at)):
 				continue
-			var fp: Array[Vector2i] = [at]
-			if not s.lays:
-				fp = s.footprint(b, u, at)
+			var fp := s.footprint(b, u, at)
+			if fp.is_empty():
+				fp = [at]  # no area of its own: the tile itself (a trap)
 			var cover := {}
 			for x in fp:
 				if not held.has(x):
@@ -2217,17 +2217,8 @@ static func _leaving(x: Behaviour) -> bool:
 	return _leavers[sc]
 
 
-# What s leaves on the ground (_lay()): its behaviours' leaves(), summed; a trap (Skill.lays) one turn of its blow - its dice at the rank's times
-# and bonus, as Battle.lay() sets them, and its wounds' first tick - since it springs once. {} for neither.
-static func _leaves(b: Battle, u: Unit, s: Skill, c: Behaviour.Cast) -> Dictionary:
-	if s.lays:
-		var t := s.lays
-		var r := c.impact_rank()
-		var mod := u.mod(t.bonus_stat, u.skill_tags(s)) if t.bonus_stat else 0
-		var hit := t.times * maxi(r, 1) * t.dice.x * (t.dice.y + 1) / 2.0 + t.bonus + mod
-		for e in t.wounds:
-			hit += maxf(e.dice.x * (e.dice.y + 1) / 2.0 if e.dice != Vector2i.ZERO else e.amount, 1.0)
-		return {turns = 1, worth = maxf(hit, 1.0)}
+# What s leaves on the ground (_lay()): its behaviours' leaves(), summed (a trap's: one turn of its blow, Behaviours/trap.gd). {} for none.
+static func _leaves(_b: Battle, _u: Unit, s: Skill, c: Behaviour.Cast) -> Dictionary:
 	var out := {}
 	for x: Behaviour in s.behaviours:
 		var more := x.leaves(c) if x else {}

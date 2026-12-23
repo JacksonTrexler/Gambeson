@@ -1,6 +1,11 @@
 [gd_resource type="Resource" script_class="Skill" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/rift.gd" id="b_rift"]
+
+[sub_resource type="Resource" id="Behaviour_rift"]
+script = ExtResource("b_rift")
 
 [resource]
 script = ExtResource("1_skill")
@@ -11,5 +16,5 @@ rolls = false
 hostile = false
 min_tier = 2
 max_rank = 5
-rifts = true
 costs = "even"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_rift")])

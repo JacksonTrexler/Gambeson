@@ -77,7 +77,7 @@ func _init(s: Skill) -> void:
 		add(&"rank_impact", "check")
 	if s.check and s.check.range_penalty > 0:  # its range penalty, 1 less a rank (Drown's drag)
 		add(&"rank_impact", "range penalty")
-	for f in ["hits_per_rank", "lays"]:
+	for f in ["hits_per_rank"]:
 		if s.get(f):
 			add(&"rank_impact", f)
 	if s.heals() and not s.passive:
@@ -90,8 +90,6 @@ func _init(s: Skill) -> void:
 		add(&"rank_impact", "tiers opened")
 	if s.downed:  # Downed.gd: rounds, limit, actions x rank
 		add(&"rank_impact", "downed")
-	if s.rifts:  # Battle.open_rift(): its domain's difficulty and its count of turns
-		add(&"rank_impact", "domain")
 	if s.has_look():  # Unit.dissonance_penalty(): the rank of a practised look
 		add(&"rank_impact", "practised look")
 	if s.radius_mod:
@@ -231,10 +229,10 @@ func _derived_intensity() -> StringName:
 
 func _derived_impact() -> StringName:
 	var s := skill
-	if s.rifts or s.behaviours.any(func(b: Behaviour): return b and b.impact() == &"impactful"):
+	if s.behaviours.any(func(b: Behaviour): return b and b.impact() == &"impactful"):
 		return &"impactful"
 	# A behaviour is a rider (tame, unless it says otherwise: impact()), except one cast on a tile, which says its own in terms() (Flamewall's fire: tame).
-	if conditions or s.holds() or s.behaviours.any(func(b: Behaviour): return b and b.tile_target() == &"" and b.impact() == &"tame") or s.heals() or s.lays:
+	if conditions or s.holds() or s.behaviours.any(func(b: Behaviour): return b and b.tile_target() == &"" and b.impact() == &"tame") or s.heals():
 		return &"tame"
 	return &""
 

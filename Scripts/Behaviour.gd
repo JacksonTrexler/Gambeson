@@ -22,6 +22,7 @@ class Cast:
 	var bag := {}
 	var picked: Array[Unit] = []  # the units its caster chose by hand, when a behaviour asks for picks() (empty: it chooses itself)
 	var chose := ""  # the one of its behaviours' choices() its caster chose (Battle.cast_at(); "": the behaviour chooses, as for the AI)
+	var held := true  # a tile cast kept up by its caster's channel (a Rift held open; false: Alt-click, unchanneled - Battle.cast_at())
 	var siphoned := 0  # what its siphon damage took off the target's resources (Unit.siphon()), by the time dealt() runs
 	var mods: Modifiers  # its caster's modifiers on it (Unit.mods()): read scaled values through them
 	var tags: Array[StringName] = []  # its hit's tags (Battle.hit_tags()): modifier tags among them (Unit.skill_tags()), ambush when it ambushes (Battle.ambushes())
@@ -334,6 +335,13 @@ func apply_at(_c: Cast, _cell: Vector2i) -> void:
 	pass
 
 
+# Asked first when its tile skill is cast (Battle._cast_at()), before reach, price and fits_at(): true if it takes the cast over -
+# what it did is the cast, nothing is paid, apply_at() doesn't run (Rift used again while channeled: the channel stops). c has no
+# target; false (the default): the cast goes on as usual.
+func cast_at(_c: Cast, _cell: Vector2i) -> bool:
+	return false
+
+
 # The tiles apply_at() would cover were its skill cast on `cell` (a Battle.cast_of() with no target), for
 # the HUD's preview: who stands in them glows, and the overlay shades them. Empty: no area of its own.
 # Pure.
@@ -640,6 +648,12 @@ func recast_stops() -> bool:
 # Its skill's channel held through its holder's side's turn end (Battle.end_turn(); Clairvoyance:
 # the pings move, then the channel's rank rises).
 func held(_b: Battle, _holder: Unit) -> void:
+	pass
+
+
+# Its skill's channel stopped, however it stopped (Battle.end_channel(): recast, interrupted, the skill lost, another channel
+# begun): Rift's count starts (Battle.close_rift()).
+func unchanneled(_b: Battle, _holder: Unit) -> void:
 	pass
 
 
