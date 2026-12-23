@@ -13,7 +13,7 @@ const SCENE := "res://Scenes/home.tscn"
 const HALF := Vector2i(6, 3)  # the wagon: floor within this many tiles of the centre across and down, a wall round it
 const DOOR := Vector2i(-6, 0)  # to the Library
 const BENCH := Vector2i(6, 0)  # venture on
-const ARENA := Vector2i(0, HALF.y)  # to the Arena screen: a banner on the near side
+const ARENA := Vector2i(3, -HALF.y)  # to the Arena screen: a banner against the far wall, right of the lantern (the near side's middle is the Tavern's door, PR 8)
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
@@ -33,7 +33,7 @@ func reach() -> Vector2i:
 
 func _start() -> void:
 	map.modulate = BOARD
-	place(DOOR + Vector2i(1, 0) if back_from_library else (ARENA + Vector2i(0, -1) if back_from_arena else Vector2i.ZERO))
+	place(DOOR + Vector2i(1, 0) if back_from_library else (ARENA + Vector2i(0, 1) if back_from_arena else Vector2i.ZERO))
 	back_from_library = false
 	back_from_arena = false
 
@@ -66,7 +66,7 @@ func open_arena() -> void:
 	set_out()
 	ArenaScreen.back_to = SCENE
 	back_from_arena = true
-	_go(ArenaScreen.SCENE, ARENA + Vector2i(0, -1))
+	_go(ArenaScreen.SCENE, ARENA + Vector2i(0, 1))
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -151,7 +151,7 @@ func _draw_marks() -> void:
 	_marks.draw_colored_polygon(PackedVector2Array([flag + Vector2(-8, -10), flag + Vector2(8, -6), flag + Vector2(-8, -2)]), Color(0.62, 0.2, 0.18))
 	_marks.draw_line(flag + Vector2(-5, -8), flag + Vector2(1, -4), Ui.GOLD, 1.0)
 	_marks.draw_line(flag + Vector2(-5, -4), flag + Vector2(1, -8), Ui.GOLD, 1.0)
-	_label(font, flag + Vector2(0, -18), "Arena", Ui.GOLD)
+	_label(font, flag + Vector2(0, 16), "Arena", Ui.GOLD)  # under it: above is the wall
 	var cot := map.map_to_local(Vector2i(-HALF.x + 2, HALF.y))  # a bedroll against the side, all it holds so far
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(28, 12)), Color(0.45, 0.5, 0.58))
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(8, 12)), Color(0.8, 0.78, 0.7))

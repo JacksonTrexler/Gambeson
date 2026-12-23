@@ -38,8 +38,8 @@ func test_home() -> void:
 	go.pressed.emit()
 	ok(h.went == "res://Scenes/envoy_play.tscn" and Game.starter.name == "Brann" and Game.starter.prep, "Venture on: the saved starter, in preparation, into the picked scenario")
 	Game.starter = {}
-	h.place(Home.ARENA + Vector2i(0, -1))
-	h.step(Vector2i.DOWN)
+	h.place(Home.ARENA + Vector2i(0, 1))
+	h.step(Vector2i.UP)
 	ok(h.went == ArenaScreen.SCENE and Game.starter.name == "Brann" and ArenaScreen.back_to == Home.SCENE, "the banner: the saved starter on to the Arena screen, whose Back comes home")
 	ArenaScreen.back_to = ""
 	Home.back_from_arena = false
