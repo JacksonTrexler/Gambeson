@@ -11,11 +11,11 @@ signal dragged(cell: Vector2i)
 signal released
 
 const CELL_MIN := 10.0  # px a tile, least and most (the width decides, between)
-const CELL_MAX := 32.0
+const CELL_MAX := 24.0
 
 var locale: Locale
 var readonly := false
-var under: Texture2D
+var under: Terrain  # the ground behind it (the readonly view)
 var scatter := {}  # Vector2i -> Terrain
 var cursor := Vector2i.ZERO
 var _cell := CELL_MAX
@@ -68,7 +68,7 @@ func _draw() -> void:
 			var ch := locale.rows[y][x] if x < locale.rows[y].length() else " "
 			var t: Terrain = locale.key.get(ch)
 			if under:
-				draw_texture_rect(under, r, false)
+				_tile(under, r)
 			elif t == null:
 				draw_rect(r, Ui.MUTED.darkened(0.7))
 			if t:
@@ -82,10 +82,21 @@ func _draw() -> void:
 
 
 func _tile(t: Terrain, r: Rect2) -> void:
+	draw_texture_rect(look_of(t), r, false)
+
+
+# What a ground looks like: its art, or, for one with none, a flat colour taken from its name.
+static func look_of(t: Terrain) -> Texture2D:
 	if t.look:
-		draw_texture_rect(t.look, r, false)
-	else:
-		draw_rect(r, Color.from_hsv(float(absi(hash(t.name)) % 360) / 360.0, 0.4, 0.7))
+		return t.look
+	if not _flat.has(t.name):
+		var img := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color.from_hsv(float(absi(hash(t.name)) % 360) / 360.0, 0.4, 0.7))
+		_flat[t.name] = ImageTexture.create_from_image(img)
+	return _flat[t.name]
+
+
+static var _flat := {}  # name -> a 1x1 texture of its colour
 
 
 func _gui_input(e: InputEvent) -> void:

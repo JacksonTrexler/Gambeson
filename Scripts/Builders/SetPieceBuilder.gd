@@ -15,6 +15,7 @@ const MAX := Vector2i(24, 24)
 const SIZES: Array[Array] = [[5, "Small"], [9, "Medium"], [24, "Large"]]  # the longer side up to, and its word
 const TRIAL_MIN := Vector2i(32, 24)  # the arena Try it plays in, at least
 const TRIAL_MAX := Vector2i(48, 36)
+const SWATCH := 22.0  # px a ground's button
 const LAID_SEED := 3  # the seed the preview sows its scatter with
 
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped piece)
@@ -149,9 +150,9 @@ func _swatch(t: Terrain, group: ButtonGroup) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
-	b.custom_minimum_size = Vector2(30, 30)
+	b.custom_minimum_size = Vector2(SWATCH, SWATCH)
 	b.tooltip_text = t.name if t else "Clear"
-	b.icon = t.look if t and t.look else null
+	b.icon = RowsView.look_of(t) if t else null
 	b.expand_icon = true
 	b.text = "" if t else "x"
 	b.set_pressed_no_signal(t == brush)
@@ -252,7 +253,7 @@ static func size_word(size: Vector2i) -> String:
 func draw_preview(box: VBoxContainer) -> void:
 	var p: SetPiece = item
 	var laid := RowsView.new(p.locale, true)
-	laid.under = load("res://Terrain/grass.tres").look
+	laid.under = load("res://Terrain/grass.tres")
 	laid.scatter = sown(p)
 	laid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(laid)

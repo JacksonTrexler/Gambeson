@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "worldforge", "worldforge_piece", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -177,6 +177,39 @@ func _enter(state: String) -> bool:
 			current_scene.current.item.cost = 0
 			current_scene.current._redraw()
 			await _frames(4)
+			return true
+		"worldforge", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
+			Drafts.root = "user://forge_uicheck"
+			change_scene_to_file("res://Scenes/Forges/worldforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			if state == "worldforge":
+				var tile: TerrainBuilder = current_scene.current
+				tile.name_box.text = "Slate"
+				tile.name_box.text_changed.emit("Slate")
+				tile.canvas.set_color(Color("#c9915a"))
+				tile.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
+				tile.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
+			else:
+				current_scene.select(1)
+				await _frames(4)
+				var piece: SetPieceBuilder = current_scene.current
+				piece.name_box.text = "Temple"
+				piece.name_box.text_changed.emit("Temple")
+				piece.item.tags.assign([&"temple"])
+				piece._changed(&"tags")
+				piece._resize(Vector2i(12, 9))
+				piece.brush = load("res://Terrain/stone.tres")
+				for row in [1, 7]:
+					piece._press(Vector2i(1, row))
+					for x in range(2, 11):
+						piece._put(Vector2i(x, row))
+					piece._release()
+				piece.brush = load("res://Terrain/shrine.tres")
+				piece._press(Vector2i(6, 4))
+				piece._release()
+			await _frames(8)
 			return true
 		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
 			Drafts.root = "user://forge_uicheck"

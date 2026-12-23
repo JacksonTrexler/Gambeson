@@ -11,6 +11,7 @@ extends Builder
 const TAB := "Tile"  # (ForgeShell.tab_name)
 const NEIGHBOUR := "res://Terrain/grass.tres"  # what the swatch shows around the tile at first
 const ID_SHAPE := "^[a-z][a-z0-9_]*$"  # tile.py: the id is a file name
+const ZOOM := 4  # the canvas's zoom (a tile is 32 px: 128 on screen, leaving the preview room beside it)
 const PATCH := 3  # tiles a side of the patch Try it lays
 
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped tile)
@@ -23,8 +24,6 @@ var _came_from := ""  # the id of the tile it was copied from: it may keep that 
 func _init() -> void:
 	canvas = PixelCanvas.new()
 	canvas.history_keys = false  # the builder's history (Ctrl+Z) holds the strokes
-	canvas.zoom = 4
-	canvas.custom_minimum_size.y = 150
 	canvas.stroked.connect(_stroked)
 
 
@@ -104,6 +103,7 @@ func _load_canvas() -> void:
 		canvas.setup(img, t.tags)
 	else:
 		canvas.pixels = t.pixels
+	canvas.set_zoom(ZOOM)
 	canvas.history = history
 
 
@@ -148,13 +148,13 @@ func check() -> Array:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var t: TileDraft = item
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 6)
-	row.add_child(TileSwatch.new(t.look, neighbour.look if neighbour else null, false))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", 6)
+	row.add_child(TileSwatch.new(t.look, RowsView.look_of(neighbour) if neighbour else null, false))
 	row.add_child(TileSwatch.new(t.look, null, true))
 	box.add_child(row)
-	var pick := HBoxContainer.new()
-	pick.add_theme_constant_override(&"separation", 3)
+	var pick := HFlowContainer.new()
+	pick.add_theme_constant_override(&"h_separation", 3)
 	pick.add_child(Form.label("Beside", &"Muted"))
 	pick.add_child(_neighbour_field())
 	box.add_child(pick)

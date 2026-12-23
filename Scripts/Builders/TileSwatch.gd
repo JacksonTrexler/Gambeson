@@ -4,7 +4,7 @@ extends Control
 # Three tiles by three (TerrainBuilder's preview): the tile in the middle with a neighbour all round it, or, with `seams`, nine of the tile itself, so an
 # edge that doesn't join shows. Drawn square, a whole number of pixels a tile, nearest-filtered.
 
-const MIN := 96.0  # px a side, at least
+const MIN := 72.0  # px a side, at least
 
 var middle: Texture2D
 var around: Texture2D

@@ -55,6 +55,7 @@ func test_set_pieces_are_a_file_each_in_a_fixed_order() -> void:
 # agree; published, it is laid by its tag with its rows.
 func test_a_painted_piece_saves_and_is_laid_by_its_tag() -> void:
 	var s := await _forge()
+	ok(s.page(2) is ScenarioBuilder and s.page(2).forge_id() == &"worldforge" and s.page(2).item is ArenaSetup, "the scenario builder is still a tab of it")
 	s.select(1)
 	var bl: SetPieceBuilder = s.current
 	ok(s.tabs.get_tab_title(0) == "Tile" and s.tabs.get_tab_title(1) == "Set piece" and s.tabs.tab_count == 3, "the forge's tabs: Tile, Set piece and the scenario builder")
@@ -93,6 +94,9 @@ func test_a_painted_piece_saves_and_is_laid_by_its_tag() -> void:
 	ok(made.pieces.size() == 1 and made.pieces[0].name == "Temple" and b.terrain(at.position + Vector2i(1, 1)).name == "Stone" and b.terrain(at.position + Vector2i(2, 1)).name != "Stone", "its tag lays it, as painted")
 	var none := SetPieces.current().make(b, [&"nothing_answers"], b.rng, {bounds = Rect2i(0, 0, 40, 30)})
 	ok(none.pieces.is_empty(), "and only its tag does")
+	SetPieces.trying = bl._made()
+	var tried := SetPieces.current().make(b, [&"nothing_answers"], b.rng, {bounds = Rect2i(0, 0, 40, 30)})
+	ok(tried.pieces.size() == 1 and SetPieces.trying == null, "a piece tried out is laid once whatever its tags (Try it), then forgotten")
 	bl.item.tags.clear()
 	ok("no tags" in bl.problems(), "a piece no tag calls for is bad")
 	s.free()
