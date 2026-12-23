@@ -228,7 +228,7 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 		_ring(_center(sel.cell), b.area_reach(sel, s) * TILE, Color(GOLD, 0.6), true)
 		var c := hud.hover
 		if c != HUD.NOWHERE and hud.why_not(sel, s, c) == "":
-			if s.lays:
+			if s.behaviour(&"trap"):
 				_brackets(_rect(c, 1.5), Color(GOLD, pulse), 6.0)
 				_caltrop(c, Color(GOLD, 0.5 + 0.3 * pulse))
 			elif s.behaviour(&"observe"):  # what it would look over: wis mod (at least 1) + rank tiles around c

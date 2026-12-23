@@ -2325,7 +2325,7 @@ func why_not(u: Unit, s: Skill, target: Variant) -> String:
 		var span := battle.area_reach(u, s) if s.on_tile() else battle.skill_range(u, s)
 		if not battle.on_map(target) or Vector2(u.cell).distance_to(Vector2(target)) > span + 0.0001:
 			return "Out of reach"
-		if s.lays and (unit_seen(target) or tile_view(target).trap == true):
+		if s.behaviour(&"trap") and (unit_seen(target) or tile_view(target).trap == true):
 			return "Can't set a trap there"
 	else:
 		return "Pick a unit"
@@ -3715,7 +3715,8 @@ func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	_looks = []
 	var roll := _roll if _roll.get("caster") == caster and _roll.get("target") == at else {}
 	_roll = {}
-	if skill.lays and not known(caster):
+	var traps := skill.behaviour(&"trap") != null
+	if traps and not known(caster):
 		if unit_seen(caster.cell) == caster:
 			_log("%s is setting something up" % _tag(caster))
 		return  # where, and what, is theirs to know
@@ -3727,7 +3728,7 @@ func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	var text := "%s %s %s" % [_tag(caster), caster.skill_name(skill), Skill.roman(caster.rank(skill))]
 	if at is Unit and at != caster:
 		text += _arrow(hit) + _tag(at)
-	elif at is Vector2i and skill.lays:
+	elif at is Vector2i and traps:
 		var told: int = battle.snares[at].known.size() - 1 if at in battle.snares else 0
 		text += "%s%d, %d%s" % [_arrow(true), at.x, at.y, ", %d %s told" % [told, "ally" if told == 1 else "allies"] if told > 0 else ""]
 	elif at is Vector2i and not skill.on_tile():

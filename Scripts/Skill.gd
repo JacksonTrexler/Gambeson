@@ -38,7 +38,6 @@ extends Resource
 @export var roll_bonus := 0  # ...plus this (Jugular: -1, with roll_per_rank 1: rank - 1)
 @export var disadvantage := false  # that roll is the worse of two d20s (Jugular)
 @export var decays := 0.0  # its effects' strength falls this share a tile past the first between caster and target, set as they're put on; none paid wholly with mana (Rejuvinate: 0.05)
-@export var rifts := false  # aimed at a tile in sight within range (over walls from rank III): opens a door to a domain, kept open while its caster channels it (or not: Alt-click), its count starting once it stops; used again, the channel stops (Rift; Battle.open_rift())
 @export var grapples := false  # its effects hold the foe (grappled) until it breaks free by moving away (Drown; Battle._break_free())
 @export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
 @export var auto := false  # used at once, landing on the nearest units in range - allies and foes alike - no more than its rank (Sing; Battle.auto_targets())
@@ -80,9 +79,6 @@ extends Resource
 @export var dice_scale := &""  # its damage dice come this magnitude of its rank, times its tier's count (Wildfire: severe, 3 x rank)
 @export var bane := &""  # units carrying this tag - from what they are, wear or know (Unit.has_tag()) - dodge at impossible and are hit as a crit (Wildfire: earth)
 @export var radius_per_rank := 0.0  # range grows with rank (Darkstone: 1 + rank; Embellish, cast on a unit: rank - 1)
-
-@export_group("Trap")  # cast on a cell, lays a trap there (Snare; Battle.lay())
-@export var lays: Terrain  # the trap: its concealment and dice multiplier are per rank
 
 @export_group("Stand-in")  # passive: one stat stands in for others on skills sharing a tag with it
 @export var stand_in := &""  # Arcanist Perspective: intelligence
@@ -291,9 +287,9 @@ func foundation() -> bool:
 	return &"foundation" in tags
 
 
-# Aimed at a tile rather than a unit: area skills and trap skills.
+# Aimed at a tile rather than a unit: area skills, traps, Rift (their behaviours' tile_target()) and channels.
 func on_tile() -> bool:
-	return lays != null or channel or rifts or behaviours.any(func(b: Behaviour): return b and b.tile_target() != &"")
+	return channel or behaviours.any(func(b: Behaviour): return b and b.tile_target() != &"")
 
 
 # The tiles it would cover, cast on `cell` by `caster` (its behaviours' footprint()): who stands there
@@ -822,12 +818,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if check and check.save:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
 					"", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
-		if lays:
-			var bonus := " + %s" % Glossary.mod(lays.bonus_stat) if lays.bonus_stat else ""
-			lines.append("Sets a %s: %s {r:%d}, %dd%d x {r:%d}%s %s" % [Glossary.term(&"trap", lays.name.to_lower()), Glossary.term(&"concealment", "concealment"), lays.concealment * ri,
-					lays.dice.x, lays.dice.y, lays.times * ri, bonus, " ".join(lays.damage_tags.filter(func(t): return t != &"trap").map(func(t): return "{x:%s}" % t))])
-			if &"trap" in tags:
-				lines.append("Allies within its %s in tiles learn where it is" % Glossary.mod(&"cha"))
 		var t := tier(ri)
 		if channel:
 			lines.append("%s on a tile. Cast again for %s AP and %d cost to strike: a tile within (its side's turns since) tiles of it explodes, hitting everyone within {r:%s} tiles but the caster"
@@ -918,8 +908,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		lines.append("Only one %s can be learned" % ("Strike upgrade" if exclusive == &"strike_form" else String(exclusive)))
 	if renames:
 		lines.append("Strike becomes %s" % renames)
-	if rifts:
-		lines.append("Opens a rift on a tile in sight (over walls from {r:III}): a door both ways to a domain, an 8x8 diamond of grass with demons of its own (difficulty by rank, the caster's level). %s, it stays open while the caster keeps channeling (shown as infinite); used again, the channel stops. Its {t:%d turns} start once the channel stops, or at once if it's cast unchanneled (Alt-click); then the caster's side comes back and the domain goes" % [Glossary.term(&"channeled", "Channeled"), Battle.rift_turns(ri)])
 	if studies:
 		lines.append("Dabblings: pick up to {r:%d} of the %s on your tree" % [rank, studies])
 	if opens:

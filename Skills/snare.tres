@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_script"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="2_terrain"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="3_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/trap.gd" id="b_trap"]
 
 [sub_resource type="Resource" id="Effect_bleeding"]
 script = ExtResource("3_effect")
@@ -25,6 +27,10 @@ bonus_stat = &"dexterity"
 damage_tags = Array[StringName]([&"trap", &"pierce"])
 wounds = Array[ExtResource("3_effect")]([SubResource("Effect_bleeding")])
 
+[sub_resource type="Resource" id="Behaviour_trap"]
+script = ExtResource("b_trap")
+trap = SubResource("Terrain_snare")
+
 [resource]
 script = ExtResource("1_script")
 name = "Snare"
@@ -32,4 +38,4 @@ tags = Array[StringName]([&"trap", &"physical", &"pierce", &"dex", &"specialist"
 ap = 4.0
 cost = 2
 radius = 1.5
-lays = SubResource("Terrain_snare")
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_trap")])
