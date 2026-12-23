@@ -169,3 +169,7 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-23,w94-crucible,sonnet,high,193420,57,970101,landed
 2026-12-23,w94-validators,opus,medium,208973,92,2439206,landed
 2026-12-23,w93-docs,sonnet,medium,115389,16,167330,landed
+2026-12-23,w94-kit-shell,sonnet,high,306575,111,1572769,landed
+2026-12-23,w94-pixel,sonnet,high,234627,79,1084169,landed
+2026-12-23,w94-wire,sonnet,medium,107998,65,1072835,landed
+2026-12-23,w95-verbs-a,opus,medium,174579,70,722254,landed
