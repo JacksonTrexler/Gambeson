@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The unit builder (Scenes/Builders/unit_builder.tscn), as ./gun runs the game: ./gunit [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" build unit "$@"

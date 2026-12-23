@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The skill builder (Scenes/Builders/skill_builder.tscn), as ./gun runs the game: ./gskill [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" build skill "$@"
