@@ -197,6 +197,7 @@ func present() -> void:
 			_use(lead().history)
 		if item != lead().item:
 			item = lead().item
+		_start_at = lead()._start_at
 		if form:
 			_make_form()
 			_redraw()

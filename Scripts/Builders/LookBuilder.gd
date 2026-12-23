@@ -27,7 +27,7 @@ func expanded() -> Array[StringName]:
 # Body type: a pick of the doll's own, behind the key; a shared doll's or none shows only the name it has.
 func extend_form(f: Form) -> void:
 	var u: Unit = item
-	var box := Form.section(f, "Body")
+	var box := Form.section(f, "Body", true)
 	_body = null
 	if LookSeam.settable(u):
 		_body = Form.new(u.doll, {only = [&"body"], nested = true, at = "doll/", shown = _shown,
@@ -38,7 +38,7 @@ func extend_form(f: Form) -> void:
 			_changed(prop))
 		box.add_child(_body)
 	else:
-		box.add_child(Form.label("%s" % String(LookSeam.body_of(u)).capitalize(), &""))
+		box.add_child(Form.label(String(LookSeam.body_of(u)).capitalize(), &"Muted"))
 	box.add_child(Form.label("Facial hair: %s" % String(LookSeam.beard(u)), &"Muted"))
 	for m: Callable in LookSeam.mounts:
 		m.call(box, u, self)
