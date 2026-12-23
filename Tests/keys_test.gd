@@ -45,11 +45,13 @@ func test_tonic() -> void:
 	var tonic := key(&"fibrous_tonic")
 	ok(tonic.slot == "consumable" and tonic.rarity == "uncommon" and tonic.instils != null and &"beard" in tonic.instils.tags, "an uncommon consumable instilling a beard")
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(8, 2)})
-	var shared := v(1).bio
+	var shared := Bio.new()  # a scene's bio is one resource shared by its units
+	v(1).bio = shared
+	v(2).bio = shared
 	ok(not v(1).has_tag(&"beard") and not v(2).has_tag(&"beard"), "no beard to begin with")
 	Game.stash.assign([tonic])
 	ok(tonic.instil(v(1)) and v(1).has_tag(&"beard") and tonic not in Game.stash, "used on one unit: it has the tag, the tonic is used up")
-	ok(not v(2).has_tag(&"beard") and v(2).bio == shared and (shared == null or tonic.instils not in shared.properties), "the other unit and the shared bio are untouched")
+	ok(not v(2).has_tag(&"beard") and v(2).bio == shared and v(1).bio != shared and tonic.instils not in shared.properties, "the other unit and the shared bio are untouched")
 	Game.stash.assign([tonic])
 	ok(not tonic.instil(v(1)) and tonic in Game.stash, "a unit that has it is refused, the tonic kept")
 	var bio := Bio.new()
