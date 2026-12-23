@@ -55,7 +55,7 @@ func _arrive() -> void:
 func leave() -> void:
 	if travels:
 		Save.save()
-		Home.back_from_library = true
+		Home.come_back_from(Home.DOOR)
 		get_tree().change_scene_to_file(Home.SCENE)
 	else:
 		place(OUT + Vector2i(0, -1))

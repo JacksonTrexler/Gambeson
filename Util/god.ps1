@@ -5,7 +5,7 @@
 #   god editor                open the editor
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
-#   god build <kind>          a builder: skill, unit, scenario or ui (Scenes/Builders/)
+#   god build <kind>          a builder: skill, unit, scenario or ui (Scenes/Builders/), or crucible (the hub of the forges)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
@@ -43,8 +43,9 @@ switch ($cmd) {
     'run'    { & $godot --path $root @rest }
     'build'  {
         $kind, $more = $rest[0], @($rest | Select-Object -Skip 1)
-        if ($kind -notin 'skill', 'unit', 'scenario', 'ui') { Write-Host 'god build: skill, unit, scenario or ui' -ForegroundColor Red; exit 1 }
-        & $godot --path $root --scene "res://Scenes/Builders/${kind}_builder.tscn" @more
+        if ($kind -notin 'skill', 'unit', 'scenario', 'ui', 'crucible') { Write-Host 'god build: skill, unit, scenario, ui or crucible' -ForegroundColor Red; exit 1 }
+        $scene = if ($kind -eq 'crucible') { 'Forges/crucible' } else { "Builders/${kind}_builder" }
+        & $godot --path $root --scene "res://Scenes/$scene.tscn" @more
     }
     'sound'  { & $godot --path $root --scene res://Scenes/SoundLab/sound_lab.tscn @rest }
     'debug'  { & $godot --path $root -d @rest }

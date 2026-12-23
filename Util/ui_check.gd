@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -139,6 +139,17 @@ func _enter(state: String) -> bool:
 			return true
 		"skill_builder", "unit_builder", "scenario_builder", "ui_builder":
 			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
+			await _frames(8)
+			return current_scene != null
+		"home":  # the wagon, the walker beside the anvil
+			change_scene_to_file("res://Scenes/home.tscn")
+			await _frames(6)
+			if current_scene.has_method("features"):
+				current_scene.place(Vector2i(3, -2))  # (beside the anvil, Home.CRUCIBLE)
+			await _frames(30)  # (the camera glides to him)
+			return current_scene != null
+		"crucible":  # the hub of forges
+			change_scene_to_file("res://Scenes/Forges/crucible.tscn")
 			await _frames(8)
 			return current_scene != null
 		"picker", "picker_tags":  # the skill builder with a Picker open (its effects list; its tag list with a word typed)
