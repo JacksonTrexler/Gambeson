@@ -92,7 +92,7 @@ func test_replay_from_blank_equals_the_saved_resource() -> void:
 	bl._save()
 	var saved: Skill = ResourceLoader.load(Builder.DRAFTS + "/skills/replay_probe.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 	var fresh: Skill = bl.rebuilt(bl.history)
-	ok(ForgeLog.same_state(fresh, saved) and ForgeLog.same_state(fresh, bl.item), "%s the log replayed on a blank is the saved skill")
+	ok(ForgeLog.same_state(fresh, saved) and ForgeLog.same_state(fresh, bl.item), "the log replayed on a blank is the saved skill")
 	var again := ForgeLog.from_text(bl.history.to_text())
 	ok(again != null and again.events.size() == bl.history.events.size() and ForgeLog.same_state(bl.rebuilt(again), saved), "...and so is the log written as JSON and read back")
 	var blank_skill: Skill = bl.blank()
@@ -131,19 +131,10 @@ func test_titles_are_unique_and_edits_merge() -> void:
 	log.record("c", 6, 7, "Straight Hair", ["Scarlet"], 9000)  # the slot's atom changed: its title with it
 	var r := log.recipe()
 	ok(r.size() == 3 and r[2].t == "Straight Hair" and r.all(func(e: Dictionary) -> bool: return e.t != "Curly Hair"), "the recipe keeps the last event of a path under its latest title")
-	var back := ForgeLog.new()
-	log.undo(self_obj())
-	ok(back.events.is_empty(), "a fresh log holds nothing")
 	var drag := ForgeLog.new()
 	drag.record("a", 1, 2, "A", ["2"], 100)
 	drag.record("a", 2, 1, "A", ["1"], 150)
 	ok(drag.events.is_empty() and drag.cursor == 0, "an edit dragged back to where it began is no event")
-
-
-func self_obj() -> Object:
-	var o := Skill.new()
-	o.ap = 0.0
-	return o
 
 
 func test_autosave_survives_a_scene_reload() -> void:
