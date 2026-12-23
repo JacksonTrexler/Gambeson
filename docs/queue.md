@@ -35,14 +35,23 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
-## Forges (docs/plans/forges.md; ?874, ?875, ?876)
+## Forges (docs/plans/forges.md; ?874 to ?884)
 Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
-- **Wave 1 (w93), in flight:** w93-kit-edit (ForgeLog history, drafts, keys and pad), w93-content (`Content.gd`, player content in `user://`, gid and Keyed).
-- **Running early:** w94-crucible (Home option, hub, the Sound Lab embedded) and w94-validators (`ContentCheck`, `forge_check.gd`, parity).
-- **Wave 2 (w94):** w94-kit-shell, w94-pixel. **Wave 3 (w95):** w95-skillforge, w95-worldforge-tiles, w95-soulforge, w95-verbs-a. **Wave 4 (w96):** w96-worldforge-maps, w96-allforge, w96-keys, w96-stash. **Wave 5 (w97):** w97-scenarios, w97-soul-species, w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
+- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884).
+- **Running:** w95-skillforge, w95-worldforge-tiles, w95-soulforge, w96-keys.
+- **Stash (w96-stash):** not ours; a cloud session's card (`docs/plans/forges-requirements.md` R67); lands through the coordinator.
+- **Wave 4 (w96), still queued:** w96-worldforge-maps, w96-allforge. **Wave 5 (w97):** w97-scenarios, w97-soul-species, w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
+- **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
+- **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
+- **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
+- **w94-help-kit (?881):** a Help page for the forge kit's marks ("!" and "?"), the tab strip, Jump to a tool and Start from (`docs/help/`; `help.py check`).
+- **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
+- **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
+- **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
+- **w95-catalogue-content (?878):** `Catalogue.DIRS` reads `Content.dirs(kind)` and the builders write new arenas to `user://content/arenas` (w95-skillforge's).
 
 ## In flight (not here to launch)
-Forges wave 1: w93-kit-edit, w93-content (see Forges above).
+Forges: w95-skillforge, w95-worldforge-tiles, w95-soulforge, w96-keys (see Forges above).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.

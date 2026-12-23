@@ -340,6 +340,8 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 89 to 90: cast fill and feedback (the user's 2026-12-23 request): the reticle, the `Feedback` sound system and clock tint, `CastFill` with half-baked casts and Slapdash ??, the fill cues (?865 to ?869) | `reticle_test.gd`, `feedback_test.gd`, `cast_fill_test.gd`, `fill_cues_test.gd`, `tooling_test.gd` |
 | — | Reticle contrast, the builder screens and kit (PR #5), global UI sound and controller feel, the Sound Lab (?870 to ?873) | `reticle_test.gd`, `builders_test.gd`, `ui_feel_test.gd`, `focus_walk_test.gd`, `sound_lab_test.gd` |
 | — | The forges plan, `Pattern` and the Picker: the Crucible's hard requirements and six waves, targeting patterns as one atom, search in every kit list (?874 to ?876) | `pattern_test.gd`, `fogbank_test.gd`, `builders_test.gd` |
+| — | Forges waves 1 and 2: the kit's history and drafts, player content (`Content.gd`), the Crucible hub, `ContentCheck` and the parity table (?877 to ?880) | `forge_kit_test.gd`, `content_test.gd`, `crucible_test.gd`, `content_check_test.gd` |
+| — | Forges wave 2 to 3: the forge shell and its signals, the pixel canvas and icon editor, the kit wired to content, Trap and Rift as behaviours (?881 to ?884) | `forge_shell_test.gd`, `pixel_test.gd`, `content_check_test.gd`, `sweep_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
