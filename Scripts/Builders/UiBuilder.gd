@@ -73,6 +73,10 @@ func problems() -> PackedStringArray:
 	return PackedStringArray()
 
 
+func keeps_drafts() -> bool:
+	return false  # it edits the game's live theme and tuning: an autosave would put old values back over them
+
+
 func redraws_on(prop: StringName) -> bool:
 	return prop == &"preview"  # the theme and the knobs are live: what's drawn follows them
 

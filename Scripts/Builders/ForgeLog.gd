@@ -1,0 +1,437 @@
+class_name ForgeLog
+extends RefCounted
+
+# The forge kit's one history (docs/plans/forges.md 3.1; R20-R25): every edit is an event {t: title, v: the values shown, p: the
+# property path, b: before, a: after, at: msec}, so a thing can be undone, redone, rewound to any event, rebuilt from blank() by
+# replaying the events, and written as a recipe: the log compacted to its last event per title ("Range": "3"), a few lines a
+# person or an agent can read. There is no second undo stack: the cursor is the position, and an edit after an undo drops the tail.
+#
+#   var log := ForgeLog.new()
+#   log.record("range", 2.0, 3.0, "Range", ["3"])   # (Form.note() does this from a field's edit)
+#   log.undo(skill)   # range is 2.0 again
+#   log.replay(blank_skill)   # the same edits from nothing
+#
+# A title names one path for as long as it holds it ("Curly Hair" for a hair slot), and is unique within one log; a path whose
+# atom changes takes the new atom's title, and the recipe keeps the last event per path, so the compaction always replays true.
+# Values are held as copies (copy()): the log never shares a sub-resource with the thing being edited. A resource with a file is
+# kept by reference, in JSON by ref() (a path now; the hidden id when Content.gid() lands: the one seam).
+
+signal changed
+
+const BASE := ""  # the path of a whole-object event: Start from, a resumed draft (its before and after are state())
+
+var events: Array[Dictionary] = []
+var cursor := 0  # how many events are applied
+var titles := {}  # path -> its title now
+var _open := false  # the last event may still take a merge (no undo, redo or other path since)
+
+
+# --- Recording
+
+# Notes an edit of `path` from `before` to `after`. Edits to one path within ForgeTuning.merge_ms of each other are one event (a drag,
+# typing); one that ends where it began is no event at all. `label` is the title wanted ("" for the path as a heading); `shown` the
+# values as a person reads them; `now` the time in msec (tests pass their own).
+func record(path: String, before: Variant, after: Variant, label := "", shown: Array = [], now := -1) -> Dictionary:
+	if now < 0:
+		now = Time.get_ticks_msec()
+	var a: Variant = copy(after)
+	if _open and cursor > 0 and cursor == events.size():
+		var last := events[cursor - 1]
+		if last.p == path and path != BASE and now - int(last.at) <= ForgeTuning.current().merge_ms:
+			last.a = a
+			last.v = shown
+			last.at = now
+			last.t = _title(path, label)
+			if same(last.a, last.b):
+				events.pop_back()
+				cursor -= 1
+				_open = false
+			changed.emit()
+			return last
+	events.resize(cursor)
+	var e := {t = _title(path, label), v = shown, p = path, b = copy(before), a = a, at = now}
+	events.append(e)
+	cursor += 1
+	_open = true
+	changed.emit()
+	return e
+
+
+# The next edit is its own event, whatever came before it.
+func seal() -> void:
+	_open = false
+
+
+# A title for path: the label wanted, kept unique among the other paths' ("Range", then "Range 2" for a second path asking for it).
+func _title(path: String, label: String) -> String:
+	if label == "":
+		label = titles.get(path, path.trim_prefix("@").capitalize() if path != BASE else "Start from")
+	var want := label
+	var n := 2
+	while true:
+		var clash := false
+		for p: String in titles:
+			if p != path and titles[p] == want:
+				clash = true
+		if not clash:
+			break
+		want = "%s %d" % [label, n]
+		n += 1
+	titles[path] = want
+	return want
+
+
+# --- Moving through it
+
+func can_undo() -> bool:
+	return cursor > 0
+
+
+func can_redo() -> bool:
+	return cursor < events.size()
+
+
+# Takes back the last applied event on `o` (its `b` written through the field's setter): the event, or {}.
+func undo(o: Object) -> Dictionary:
+	if cursor == 0:
+		return {}
+	cursor -= 1
+	_open = false
+	var e := events[cursor]
+	_write(o, e.p, e.b)
+	changed.emit()
+	return e
+
+
+func redo(o: Object) -> Dictionary:
+	if cursor >= events.size():
+		return {}
+	var e := events[cursor]
+	cursor += 1
+	_open = false
+	_write(o, e.p, e.a)
+	changed.emit()
+	return e
+
+
+# Moves the cursor to `to` events applied (0: nothing; events.size(): all), undoing or redoing each between.
+func rewind(o: Object, to: int) -> void:
+	to = clampi(to, 0, events.size())
+	while cursor > to:
+		undo(o)
+	while cursor < to:
+		redo(o)
+
+
+# Applies the first `upto` events (the cursor's by default) in order to `o`, a blank(): the thing as the log built it.
+func replay(o: Object, upto := -1) -> void:
+	for i in cursor if upto < 0 else mini(upto, events.size()):
+		_write(o, events[i].p, events[i].a)
+
+
+func _write(o: Object, path: String, v: Variant) -> void:
+	if path == BASE:
+		set_state(o, v)
+	else:
+		o.set(path, copy(v))
+
+
+# --- The recipe
+
+# The applied events compacted: from the last whole-object event, the last event of each path, in the order the paths were first
+# touched. Replayed on blank() it ends where the whole log does.
+func recipe() -> Array[Dictionary]:
+	var from := 0
+	for i in cursor:
+		if events[i].p == BASE:
+			from = i
+	var last := {}
+	var order: Array[String] = []
+	for i in range(from, cursor):
+		var p: String = events[i].p
+		if p not in last:
+			order.append(p)
+		last[p] = events[i]
+	var out: Array[Dictionary] = []
+	for p in order:
+		out.append(last[p])
+	return out
+
+
+# The recipe as the file a person reads: [{t, v, a, p}] under the kind (a is the exact value, v the words).
+func recipe_text(kind: String) -> String:
+	var out := []
+	for e in recipe():
+		out.append({t = e.t, v = e.v, p = e.p, a = encode(e.a)})
+	return JSON.stringify({kind = kind, events = out}, "\t")
+
+
+# The thing a recipe's text makes: `o` (a blank()) with each event applied.
+static func apply_recipe(o: Object, text: String) -> bool:
+	var d: Variant = JSON.parse_string(text)
+	if not d is Dictionary or not d.get("events") is Array:
+		return false
+	var log := ForgeLog.new()
+	for e: Dictionary in d.events:
+		log._write(o, e.p, decode(e.a))
+	return true
+
+
+# --- Saving the whole log (the resume file, user://forge/logs/)
+
+func to_text() -> String:
+	var out := []
+	for e in events:
+		out.append({t = e.t, v = e.v, p = e.p, at = e.at, b = encode(e.b), a = encode(e.a)})
+	return JSON.stringify({cursor = cursor, events = out})
+
+
+static func from_text(text: String) -> ForgeLog:
+	var d: Variant = JSON.parse_string(text)
+	if not d is Dictionary or not d.get("events") is Array:
+		return null
+	var log := ForgeLog.new()
+	for e: Dictionary in d.events:
+		var v: Array = e.v if e.get("v") is Array else []
+		log.events.append({t = str(e.t), v = v, p = str(e.p), at = int(e.at), b = decode(e.b), a = decode(e.a)})
+		log.titles[str(e.p)] = str(e.t)
+	log.cursor = clampi(int(d.get("cursor", log.events.size())), 0, log.events.size())
+	return log
+
+
+# --- Values
+
+# The hidden id's seam: how a resource with a file is named in JSON, and found again.
+static func ref(r: Resource) -> Dictionary:
+	return {res = r.resource_path}
+
+
+static func resolve(d: Dictionary) -> Resource:
+	return load(d.res)
+
+
+static func _internal(r: Resource) -> bool:
+	return r.resource_path == "" or r.resource_path.contains("::")
+
+
+# A copy of v the log may keep: containers and the resources inside them (those with no file of their own) copied, the rest shared
+# (a dictionary's keys stay as they are: Dictionary.duplicate_deep() copies a reserve used as a key, and it is then no key of anything).
+static func copy(v: Variant) -> Variant:
+	match typeof(v):
+		TYPE_ARRAY:
+			var out: Array = v.duplicate()
+			for i in out.size():
+				out[i] = copy(out[i])
+			return out
+		TYPE_DICTIONARY:
+			var out: Dictionary = v.duplicate()
+			for k in out.keys():
+				out[k] = copy(out[k])
+			return out
+		TYPE_OBJECT:
+			if v is Resource and _internal(v):
+				return deep(v)
+	return v
+
+
+# A copy of r whatever file it has, its exported properties copied the same way.
+static func deep(r: Resource) -> Resource:
+	var c: Resource = r.duplicate()
+	for p in Form.properties(r):
+		c.set(p.name, copy(r.get(p.name)))
+	return c
+
+
+# Whether two values are the same edit-wise: numbers by value, a resource with a file by that file, one without by its exported fields.
+static func same(a: Variant, b: Variant) -> bool:
+	var ta := typeof(a)
+	var tb := typeof(b)
+	if ta != tb:
+		if (ta == TYPE_INT or ta == TYPE_FLOAT) and (tb == TYPE_INT or tb == TYPE_FLOAT):
+			return _near(float(a), float(b))
+		if (ta == TYPE_STRING or ta == TYPE_STRING_NAME) and (tb == TYPE_STRING or tb == TYPE_STRING_NAME):
+			return str(a) == str(b)
+		return false
+	match ta:
+		TYPE_FLOAT:
+			return _near(a, b)
+		TYPE_COLOR, TYPE_VECTOR2:
+			return a.is_equal_approx(b)
+		TYPE_ARRAY:
+			if a.size() != b.size():
+				return false
+			for i in a.size():
+				if not same(a[i], b[i]):
+					return false
+			return true
+		TYPE_DICTIONARY:
+			if a.size() != b.size():
+				return false
+			for k in a:
+				if not b.has(k) or not same(a[k], b[k]):
+					return false
+			return true
+		TYPE_OBJECT:
+			if a == b:
+				return true
+			if a == null or b == null or not a is Resource or not b is Resource:
+				return false
+			if not _internal(a) or not _internal(b):
+				return a.resource_path == b.resource_path
+			if a.get_script() != b.get_script() or a.get_class() != b.get_class():
+				return false
+			var props := Form.properties(a)
+			for p in props:
+				if not same(a.get(p.name), b.get(p.name)):
+					return false
+			return not props.is_empty()
+	return a == b
+
+
+# (a float written to JSON and read back may differ in its last digits)
+static func _near(a: float, b: float) -> bool:
+	return absf(a - b) <= 1e-9 * maxf(1.0, absf(a))
+
+
+# Every exported property of o as copies: the whole-object value of a Start from or a resumed draft.
+static func state(o: Object) -> Dictionary:
+	var out := {}
+	for p in Form.properties(o):
+		out[p.name] = copy(o.get(p.name))
+	return out
+
+
+static func set_state(o: Object, s: Dictionary) -> void:
+	for k in s:
+		o.set(k, copy(s[k]))
+
+
+# Whether two things have the same exported properties.
+static func same_state(a: Object, b: Object) -> bool:
+	return same(state(a), state(b))
+
+
+# v in a few words, a list of them: a pick's name, "On", "Scarlet", "Stone", "Large"; a list as its items, then "+N".
+static func shown(v: Variant) -> Array:
+	var t := ForgeTuning.current()
+	var out := []
+	match typeof(v):
+		TYPE_NIL:
+			out.append("None")
+		TYPE_BOOL:
+			out.append("On" if v else "Off")
+		TYPE_INT:
+			out.append(str(v))
+		TYPE_FLOAT:
+			out.append(str(snappedf(v, 0.01)))
+		TYPE_COLOR:
+			out.append("#" + v.to_html(v.a < 1.0))
+		TYPE_VECTOR2I, TYPE_VECTOR2:
+			out.append("%s, %s" % [snappedf(v.x, 0.01), snappedf(v.y, 0.01)])
+		TYPE_ARRAY:
+			for x in v:
+				out.append_array(shown(x))
+			if out.is_empty():
+				out.append("None")
+		TYPE_DICTIONARY:
+			for k in v:
+				out.append("%s %s" % [" ".join(shown(k)), " ".join(shown(v[k]))])
+			if out.is_empty():
+				out.append("None")
+		TYPE_OBJECT:
+			out.append(Catalogue.label_of(v) if v is Resource else Catalogue.name_of(v))
+		_:
+			out.append(str(v))
+	var cut: Array = out.slice(0, t.shown_max)
+	if out.size() > cut.size():
+		cut.append("+%d" % (out.size() - cut.size()))
+	return cut.map(func(s: String) -> String: return s if s.length() <= t.shown_len else s.left(t.shown_len - 1) + "…")
+
+
+# v as JSON-safe data: a resource with a file by ref(), one without by its class and exported fields, a typed container with its
+# types, and the kinds JSON lacks as one-key dictionaries. A float that is whole is {f}, so decode() can tell it from an int.
+static func encode(v: Variant) -> Variant:
+	match typeof(v):
+		TYPE_OBJECT:
+			if v == null or not v is Resource:
+				return null
+			if not _internal(v):
+				return ref(v)
+			var props := {}
+			for p in Form.properties(v):
+				props[p.name] = encode(v.get(p.name))
+			var sc: Script = v.get_script()
+			return {obj = v.get_class(), script = sc.resource_path if sc else "", props = props}
+		TYPE_FLOAT:
+			return {f = v} if v == floorf(v) and absf(v) < 1e15 else v
+		TYPE_STRING_NAME:
+			return {sn = String(v)}
+		TYPE_VECTOR2I:
+			return {v2i = [v.x, v.y]}
+		TYPE_VECTOR2:
+			return {v2 = [v.x, v.y]}
+		TYPE_COLOR:
+			return {col = [v.r, v.g, v.b, v.a]}
+		TYPE_ARRAY:
+			var out := (v as Array).map(encode)
+			if v.is_typed():
+				var sc: Script = v.get_typed_script()
+				return {arr = out, of = [v.get_typed_builtin(), String(v.get_typed_class_name()), sc.resource_path if sc else ""]}
+			return out
+		TYPE_DICTIONARY:
+			var pairs := []
+			for k in v:
+				pairs.append([encode(k), encode(v[k])])
+			var d := {dict = pairs}
+			if v.is_typed_key() or v.is_typed_value():
+				d.types = [_type_of(v.get_typed_key_builtin(), v.get_typed_key_class_name(), v.get_typed_key_script()),
+						_type_of(v.get_typed_value_builtin(), v.get_typed_value_class_name(), v.get_typed_value_script())]
+			return d
+	return v
+
+
+static func _type_of(builtin: int, cls: StringName, script: Variant) -> Array:
+	return [builtin, String(cls), (script as Script).resource_path if script else ""]
+
+
+static func decode(v: Variant) -> Variant:
+	if v is Array:
+		return v.map(decode)
+	if v is float:
+		return int(v) if v == floorf(v) and absf(v) < 1e15 else v
+	if not v is Dictionary:
+		return v
+	if v.has("res"):
+		return resolve(v)
+	if v.has("obj"):
+		var sc: Script = load(v.script) if v.script != "" else null
+		var r: Resource = sc.new() if sc else ClassDB.instantiate(v.obj)
+		for k: String in v.props:
+			r.set(k, decode(v.props[k]))
+		return r
+	if v.has("f"):
+		return float(v.f)
+	if v.has("sn"):
+		return StringName(v.sn)
+	if v.has("v2i"):
+		return Vector2i(int(v.v2i[0]), int(v.v2i[1]))
+	if v.has("v2"):
+		return Vector2(v.v2[0], v.v2[1])
+	if v.has("col"):
+		return Color(v.col[0], v.col[1], v.col[2], v.col[3])
+	if v.has("arr"):
+		var of: Array = v.of
+		var out := Array([], int(of[0]), StringName(of[1]), load(of[2]) if of[2] != "" else null)
+		for x in v.arr:
+			out.append(decode(x))
+		return out
+	if v.has("dict"):
+		var out := {}
+		if v.has("types"):
+			var k: Array = v.types[0]
+			var t: Array = v.types[1]
+			out = Dictionary({}, int(k[0]), StringName(k[1]), load(k[2]) if k[2] != "" else null, int(t[0]), StringName(t[1]), load(t[2]) if t[2] != "" else null)
+		for pair: Array in v.dict:
+			out[decode(pair[0])] = decode(pair[1])
+		return out
+	return null
