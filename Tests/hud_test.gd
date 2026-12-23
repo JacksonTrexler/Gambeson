@@ -2066,8 +2066,16 @@ func test_end_screen_undone() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	ok(b.phase == Battle.Phase.OVER and h.over.visible and Game.stash.size() > stashed, "the last foe fell: the end screen opens, the spoils paid (%s %s %d/%d)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), stashed])
+	var xp_won := 0
+	for n: String in h._xp_won:
+		xp_won += h._xp_won[n][0]
+	ok(xp_won > 0, "the felling credited XP (%d)" % xp_won)
 	ok(b.undo_last(a), "the blow is taken back (%s)" % [Battle.Phase.keys()[b.phase]])
 	await tree.process_frame
+	var xp_left := 0
+	for n: String in h._xp_won:
+		xp_left += h._xp_won[n][0]
+	ok(xp_left < xp_won, "?839: the undone blow's XP leaves the end screen's tally (%d -> %d)" % [xp_won, xp_left])
 	ok(b.phase == Battle.Phase.TURNS and not h.over.visible and Game.stash.size() == stashed and h.end_button.visible, "the end screen closes, the spoils go back, the battle HUD returns (%s %s %d %s)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), h.end_button.visible])
 	h.free()
 

@@ -170,6 +170,7 @@ var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
 var _paid: Array[Item] = []  # the spoils the end screen paid into the stash (taken back if the blow is undone: _close_over())
+var _xp_before: Array = []  # [entry, _xp_won as it stood before it] for the last few actions: an undo gives the tally back (_on_undone)
 var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
@@ -294,6 +295,7 @@ func _ready() -> void:
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
 	battle.journal.logged.connect(_stamp)
+	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
 	battle.mind.rewound.connect(_on_rewound)
 	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
@@ -1879,6 +1881,12 @@ func _tick_clock(delta: float) -> void:
 
 # A step of the player's side was logged (Journal.logged): it took the clock's run since the last one (entry.took), which Mindpalace gives a
 # share of back if it is taken back (_on_rewound()).
+func _keep_xp(e: Dictionary) -> void:
+	_xp_before.append([e, _xp_won.duplicate(true)])
+	if _xp_before.size() > 24:
+		_xp_before.pop_front()
+
+
 func _stamp(e: Dictionary) -> void:
 	if not clock_on:
 		return
@@ -1889,7 +1897,12 @@ func _stamp(e: Dictionary) -> void:
 
 # A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
 # unit's bars, are drawn again.
-func _on_undone(_e: Dictionary) -> void:
+func _on_undone(e: Dictionary) -> void:
+	for i in range(_xp_before.size() - 1, -1, -1):
+		if is_same(_xp_before[i][0], e):
+			_xp_won = _xp_before[i][1]  # the XP the undone action credited is taken back with it
+			_xp_before.resize(i)
+			break
 	if over.visible and battle.phase != Battle.Phase.OVER:
 		_close_over()  # the blow that ended the battle was taken back: play goes on
 	picked.clear()
