@@ -24,6 +24,7 @@ gdscript/warnings/untyped_declaration=1
 
 ScreenFit="*res://Scripts/ScreenFit.gd"
 Controls="*res://Scripts/InputScheme.gd"
+FeedbackHub="*res://Scripts/Feedback.gd"
 
 [display]
 
