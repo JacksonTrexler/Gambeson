@@ -66,7 +66,7 @@ func _ready() -> void:
 # A tab's word: its script's class without "Builder" ("SkillBuilder" -> "Skill").
 static func tab_name(script: Script) -> String:
 	var n := String(script.get_global_name()).trim_suffix("Builder")
-	return n if n != "" else script.resource_path.get_file().get_basename().trim_suffix("Builder")
+	return n if n != "" else script.resource_path.get_file().get_basename().capitalize().trim_suffix(" Builder")
 
 
 # The tab up is `i`: its builder made if it is the first time, the others hidden, the bars showing it.

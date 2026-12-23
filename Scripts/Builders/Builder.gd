@@ -186,12 +186,12 @@ func try_it() -> void:
 
 func _ready() -> void:
 	theme = Ui.theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var column := VBoxContainer.new()
 	column.name = &"Column"
 	column.add_theme_constant_override(&"separation", 3)
 	if shell:  # the shell's frame holds it, and lends it the bars
-		column.set_anchors_preset(Control.PRESET_FULL_RECT)
+		column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(column)
 		shell.lend(self)
 	else:
@@ -480,9 +480,9 @@ func _judge() -> void:
 		name_mark.tooltip_text = name_word
 		name_mark.add_theme_color_override(&"font_color", Ui.FOE if name_level == "bad" else Form.WARN)
 		Form.show_word(name_mark, name_box.has_focus())
-	badge(save_button, "Save", bad + warn)
-	badge(project_button, "Add to game", bad + warn)
-	badge(try_button, "Try it", bad + warn)
+	badge(save_button, "Save", bad)
+	badge(project_button, "Add to game", bad)
+	badge(try_button, "Try it", bad)
 	save_button.disabled = item_name().strip_edges() == ""
 	project_button.disabled = bad > 0
 	try_button.disabled = bad > 0

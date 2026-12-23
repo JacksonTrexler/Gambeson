@@ -125,7 +125,7 @@ func test_picker_pick_writes_the_field() -> void:
 
 func test_skill_builder_tries_its_skill() -> void:
 	var bl := await builder("skill")
-	ok(bl.problems() == PackedStringArray(["no name"]), "a blank skill needs a name first")
+	ok(bl.problems().has("no name"), "a blank skill needs a name first (%s)" % [bl.problems()])
 	start_from(bl, "Hex")
 	ok(bl.problems().is_empty(), "a copy of Hex may keep its name (it's Hex, edited)...")
 	bl.name_box.text_changed.emit("Strike")

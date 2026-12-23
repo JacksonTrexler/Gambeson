@@ -9,13 +9,14 @@ extends Control
 # Every tile is a Button, so UiFeel gives it its sounds and the pad and keys give it their reach: arrows or the d-pad between tiles, Enter or A
 # opens, Esc or B goes back to Home, to the anvil. Each forge's own way back returns here (its scene's `back_scene`; the Sound Lab is hosted
 # in place and closes by `closed`). How-to: docs/help/crucible.md.
-# Seam, the recent-drafts row (docs/plans/forges.md section 5): it joins under the tiles when Drafts exists (w93-kit-edit).
+# Under the tiles, the last RECENT drafts of any forge (an autosave or a saved draft, newest first), each a button: A or Enter makes it the forge's work
+# in hand and opens that forge (a saved draft takes the autosave's place; what was there stays as its .prev).
 
 const SCENE := "res://Scenes/Forges/crucible.tscn"
 const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows once it exists), icon colour; `hosted` runs inside the hub; `debug` only in a debug build
-	{id = &"skillforge", name = "Skillforge", scene = "res://Scenes/Builders/skill_builder.tscn", tint = Color("#ffa040")},
-	{id = &"worldforge", name = "Worldforge", scene = "res://Scenes/Builders/scenario_builder.tscn", tint = Color("#74c774")},
-	{id = &"soulforge", name = "Soulforge", scene = "res://Scenes/Builders/unit_builder.tscn", tint = Color("#9a9cff")},
+	{id = &"skillforge", name = "Skillforge", scene = "res://Scenes/Builders/skill_builder.tscn", tint = Color("#ffa040"), kinds = ["skill"]},
+	{id = &"worldforge", name = "Worldforge", scene = "res://Scenes/Builders/scenario_builder.tscn", tint = Color("#74c774"), kinds = ["scenario"]},
+	{id = &"soulforge", name = "Soulforge", scene = "res://Scenes/Builders/unit_builder.tscn", tint = Color("#9a9cff"), kinds = ["unit"]},
 	{id = &"journeyforge", name = "Journeyforge", scene = "res://Scenes/Forges/journeyforge.tscn", tint = Color("#74c0ff")},
 	{id = &"allforge", name = "Allforge", scene = "res://Scenes/Forges/allforge.tscn", tint = Color("#e88fd0")},
 	{id = &"sound", name = "Sound Lab", scene = "res://Scenes/SoundLab/sound_lab.tscn", tint = Color("#e8d86a"), hosted = true},
@@ -23,6 +24,7 @@ const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows onc
 ]
 const BACK_W := 44.0  # the Back button's width, and the spacer that keeps the title centred
 const TILE := Vector2(84, 84)
+const RECENT := 5  # drafts the row under the tiles lists
 const BACK_H := 33.0  # tall enough to tap (44 pt on a phone)
 const EMBER := Color(1.0, 0.5, 0.18)
 const GROUND := Color(0.085, 0.075, 0.08)  # the forge's dark
@@ -33,6 +35,7 @@ var debug := OS.is_debug_build()  # a debug build opens every forge (a test sets
 var went := ""  # the scene it left for (travels off: where it would have gone)
 var lab: Control  # the hosted Sound Lab, while it is open
 var grid: HFlowContainer
+var recent: VBoxContainer  # the recent drafts' buttons
 var _main: Control
 var _back: Button
 var _last := &""  # the tile the hosted tool opened from, taking the focus back
@@ -95,8 +98,14 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	col.add_child(grid)
+	recent = VBoxContainer.new()
+	recent.name = "Recent"
+	recent.add_theme_constant_override("separation", 2)
+	recent.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(recent)
 	col.add_child(_spring(1.2))
 	build()
+	list_recent()
 
 
 func _spring(weight: float) -> Control:
@@ -162,6 +171,70 @@ func build() -> void:
 		t.pressed.connect(open_forge.bind(f.id))
 		t.set_meta(Pad.FIRST, grid.get_child_count() == 0)
 		grid.add_child(t)
+
+
+# The last `limit` drafts, newest first: {path, kind, forge (id), auto (the autosave), at}. Only those a forge with a scene can take back.
+static func recent_drafts(limit := RECENT) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var places: Array[String] = [Drafts.dir()]
+	if DirAccess.dir_exists_absolute(Catalogue.DRAFTS):
+		for d in DirAccess.get_directories_at(Catalogue.DRAFTS):
+			places.append(Catalogue.DRAFTS + "/" + d)
+	for dir in places:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		var auto := dir == Drafts.dir()
+		for f in DirAccess.get_files_at(dir):
+			if not (f.ends_with(".tres") or f.ends_with(".tscn")) or f.contains(".tmp.") or f.contains(".prev."):
+				continue
+			var kind := f.get_basename() if auto else dir.get_file().trim_suffix("s")
+			var forge := _forge_of(kind)
+			if not forge.is_empty():
+				out.append({path = dir + "/" + f, kind = kind, forge = forge.id, auto = auto, at = FileAccess.get_modified_time(dir + "/" + f)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at or (a.at == b.at and a.path < b.path))
+	return out.slice(0, limit)
+
+
+# The forge a kind of draft belongs to (its row of FORGES), {} if none has a scene yet.
+static func _forge_of(kind: String) -> Dictionary:
+	for f in FORGES:
+		if kind in f.get("kinds", []) and ResourceLoader.exists(f.scene):
+			return f
+	return {}
+
+
+# A draft's name for its button: what it is called, else its kind.
+static func draft_name(e: Dictionary) -> String:
+	if e.path.ends_with(".tres"):
+		var r := ResourceLoader.load(e.path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		var n: String = str(r.get("name")) if r and "name" in r else ""
+		if n.strip_edges() != "":
+			return n
+	return e.path.get_file().get_basename().capitalize() if not e.auto else String(e.kind).capitalize()
+
+
+# (Re)makes the recent-drafts buttons.
+func list_recent() -> void:
+	for b in recent.get_children():
+		recent.remove_child(b)
+		b.queue_free()
+	for e in recent_drafts():
+		var b := Button.new()
+		b.text = "%s · %s" % [draft_name(e), _forge_of(e.kind).name]
+		b.clip_text = true
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.custom_minimum_size = Vector2(TILE.x * 2.0, BACK_H)
+		b.pressed.connect(resume.bind(e))
+		recent.add_child(b)
+
+
+# Makes a draft the forge's work in hand and opens the forge.
+func resume(e: Dictionary) -> void:
+	if not e.auto:
+		Drafts.retire(e.kind)
+		DirAccess.make_dir_recursive_absolute(Drafts.dir())
+		DirAccess.copy_absolute(e.path, "%s/%s.%s" % [Drafts.dir(), e.kind, e.path.get_extension()])
+	open_forge(e.forge)
 
 
 # The tile of a forge, or null.

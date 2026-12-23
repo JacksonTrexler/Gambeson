@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -148,7 +148,23 @@ func _enter(state: String) -> bool:
 				current_scene.place(Vector2i(3, -2))  # (beside the anvil, Home.CRUCIBLE)
 			await _frames(30)  # (the camera glides to him)
 			return current_scene != null
-		"crucible":  # the hub of forges
+		"forge_shell":  # the test forge (Tests/forge_shell.tscn): the skill tab up, its cost gone bad (a mark, a count)
+			change_scene_to_file("res://Tests/forge_shell.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			current_scene.select(1)
+			await _frames(4)
+			current_scene.current.item.ap = 0.0
+			current_scene.current.item.cost = 0
+			current_scene.current._redraw()
+			await _frames(4)
+			return true
+		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
+			Drafts.root = "user://forge_uicheck"
+			var sketch := Skill.new()
+			sketch.name = "Ember Hex"
+			Drafts.save("skill", sketch, ForgeLog.new())
 			change_scene_to_file("res://Scenes/Forges/crucible.tscn")
 			await _frames(8)
 			return current_scene != null

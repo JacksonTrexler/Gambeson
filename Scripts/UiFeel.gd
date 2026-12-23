@@ -22,6 +22,7 @@ const BACKS: Array[String] = ["back", "close", "cancel"]  # a button whose text 
 const OPEN_WAIT := 3  # frames a new screen has to build before its first control takes the focus
 
 static var hub: UiFeel  # the running node, or null
+static var select_down := false  # a test holds Select (Input can't be told a pad button is down)
 
 var _scheme: StringName = InputScheme.DESKTOP
 var _keys := false  # the last input was a key (not the mouse): a screen that opens lands the focus
@@ -202,7 +203,7 @@ func _input(e: InputEvent) -> void:
 
 # Whether a pad's Select is held with this press: Select with LB or RB is ForgeKeys' section step, not a tab switch.
 static func select_held(e: InputEvent) -> bool:
-	return e is InputEventJoypadButton and Input.is_joy_button_pressed(e.device, JOY_BUTTON_BACK)
+	return e is InputEventJoypadButton and (select_down or Input.is_joy_button_pressed(e.device, JOY_BUTTON_BACK))
 
 
 # Switches the nearest visible tab bar one tab (dir 1 forward, -1 back, wrapping past hidden and disabled tabs). Whether one switched.
