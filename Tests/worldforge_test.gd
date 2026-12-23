@@ -55,10 +55,10 @@ func test_set_pieces_are_a_file_each_in_a_fixed_order() -> void:
 # agree; published, it is laid by its tag with its rows.
 func test_a_painted_piece_saves_and_is_laid_by_its_tag() -> void:
 	var s := await _forge()
-	ok(s.page(2) is ScenarioBuilder and s.page(2).forge_id() == &"worldforge" and s.page(2).item is ArenaSetup, "the scenario builder is still a tab of it")
+	ok(s.page(2) is ScenarioBuilder and s.page(2).forge_id() == &"worldforge" and s.page(2).item is ArenaSetup, "the arena builder is a tab of it")
 	s.select(1)
 	var bl: SetPieceBuilder = s.current
-	ok(s.tabs.get_tab_title(0) == "Tile" and s.tabs.get_tab_title(1) == "Set piece" and s.tabs.tab_count == 3, "the forge's tabs: Tile, Set piece and the scenario builder")
+	ok(s.tabs.get_tab_title(0) == "Tile" and s.tabs.get_tab_title(1) == "Set piece" and s.tabs.tab_count == 3 and s.tabs.get_tab_title(2) == "Map", "the forge's tabs: Tile, Set piece and Map")
 	bl.name_box.text_changed.emit("Temple")
 	bl.item.tags.assign([&"temple"])
 	bl._changed(&"tags")
@@ -147,3 +147,95 @@ func test_a_tile_publishes_and_passes_the_rules() -> void:
 	ok(b.terrain(Vector2i(3, 3)) == res, "the battle paints it")
 	s.free()
 	_clean()
+
+
+# L11, the Map tab (w96-worldforge-maps): a map painted in the builder (ground, heights, an anchor) is events titled by the map, saves with its ground, and a battle of
+# it has the ground where it was painted, the heights it was given and each side where it was put, the rest of the map the one its seed always gave.
+func test_a_painted_map_plays_with_its_ground() -> void:
+	var s := await _forge()
+	s.select(2)
+	var bl: ScenarioBuilder = s.current
+	bl.name_box.text_changed.emit("Moat")
+	bl.item.seed = 9
+	bl._changed(&"seed")
+	var stone: Terrain = load("res://Terrain/stone.tres")
+	bl.brush = stone
+	bl._press(Vector2i(5, 5))
+	bl._put(Vector2i(6, 5))
+	bl._put(Vector2i(7, 5))
+	bl._release()
+	var e: Dictionary = bl.history.events[-1]
+	ok(e.t == "Moat" and e.v == ["Stone"] and e.p == "ground", "a stroke is one event titled by the map: \"Moat\": \"Stone\" (got %s %s)" % [e.t, e.v])
+	bl._use_tool(&"height")
+	bl.level = 0
+	bl._press(Vector2i(10, 10))
+	bl._release()
+	bl.level = 6
+	bl._press(Vector2i(11, 10))
+	bl._release()
+	bl._use_tool(&"anchor")
+	bl.side = 1
+	bl._press(Vector2i(20, 6))
+	ok(bl.history.events[-1].t == "Anchor" and bl.history.events[-1].p == "sides" and bl.history.events[-1].v == ["Nemes"], "an anchor is an event of its own, valued by the side")
+	var map: ArenaSetup = bl.item.copy()
+	ok(map.ground.rows[5].substr(5, 3) == "###" and map.ground.height_at(Vector2i(11, 10)) == 6 and map.sides[1].anchor == Vector2i(20, 6) and map.sides[0].anchor.x < 0, "the map holds what was painted, and only that side moved")
+	# a battle of it
+	map.size = Vector2i(32, 24)
+	Arena.chosen = null  # (a Try it elsewhere in the run may have left its map for the next arena)
+	var n: Node = load("res://Scenes/arena.tscn").instantiate()
+	n.get_node("Battle/Arena").setup = map
+	tree.root.add_child(n)
+	await tree.process_frame
+	var arena: Arena = n.get_node("Battle/Arena")
+	var battle: Battle = n.get_node("Battle")
+	ok([5, 6, 7].all(func(x: int) -> bool: return battle.terrain(Vector2i(x, 5)) == stone) and battle.terrain(Vector2i(8, 5)) != stone and battle.terrain(Vector2i(5, 6)) != stone, "the ground is laid where it was painted")
+	var plain := map.copy()
+	plain.ground = null
+	var bare := Arena.plan(plain, _seeded(9))
+	var h: Dictionary = arena.result.heights
+	ok(h[Vector2i(10, 10)] == 0 and h[Vector2i(11, 10)] == 6 and battle.heights[Vector2i(11, 10)] == 6, "its heights are the painted ones")
+	ok(h.keys().all(func(c: Vector2i) -> bool: return h[c] == bare.heights[c] or c in [Vector2i(10, 10), Vector2i(11, 10)]), "and the rest is the map its seed gives")
+	ok(arena.result.anchors[1] == Vector2i(20, 6) and arena.result.anchors[0] == bare.anchors[0], "a side stands where it was put, the other on the ring")
+	n.free()
+	# saved, rebuilt from its log
+	var path := Builder.write(bl.item, SCRATCH, "moat")
+	var back := load(path) as ArenaSetup
+	ok(back != null and back.ground.rows == map.ground.rows and back.ground.heights == map.ground.heights and back.ground.key[back.ground.rows[5][5]] == stone and back.sides[1].anchor == Vector2i(20, 6), "saved, the file holds the ground, the heights and the anchor")
+	var again: ArenaSetup = bl.rebuilt(ForgeLog.from_text(bl.history.to_text()))
+	ok(ForgeLog.same_state(again.ground, bl.item.ground) and again.sides[1].anchor == Vector2i(20, 6), "the saved log, replayed on a blank, paints the map again")
+	bl.rewind(0)
+	ok(bl.item.ground == null and bl.item.sides[1].anchor.x < 0, "rewinding to the start takes it all back, ground and all")
+	bl.rewind(bl.history.events.size())
+	ok(bl.item.ground.height_at(Vector2i(10, 10)) == 0 and bl.item.sides[1].anchor == Vector2i(20, 6), "and forward again")
+	bl._use_tool(&"ground")
+	bl.brush = stone
+	bl._fill()
+	ok(bl.item.ground.rows.size() == 24 and Array(bl.item.ground.rows).all(func(r: String) -> bool: return r == "#".repeat(32)) and bl.history.events[-1].v == ["Stone"], "Fill lays the brush on every tile, as one event")
+	s.free()
+	_clean()
+
+
+func _seeded(seed: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	return r
+
+
+# A ground's heights stand in for the noise's where it paints them (a space leaves the noise), from its corner on the map; the flood follows them.
+func test_heights_are_read_from_the_ground() -> void:
+	var s: ArenaSetup = load("res://Arenas/duel.tres").copy()
+	s.seed = 4
+	s.flood_level = 3
+	var bare := Arena.plan(s, _seeded(4))
+	var l := Locale.new()
+	l.area = Rect2i(2, 1, 3, 2)
+	l.heights = PackedStringArray(["0 6", " 9 "])
+	s.ground = l
+	var p := Arena.plan(s, _seeded(4))
+	var max_h := ArenaTuning.current().max_height
+	ok(p.heights[Vector2i(2, 1)] == 0 and p.heights[Vector2i(4, 1)] == max_h and p.heights[Vector2i(3, 2)] == max_h, "painted heights replace the noise's, from the ground's corner (a painted 9 stops at the most)")
+	ok(p.heights[Vector2i(3, 1)] == bare.heights[Vector2i(3, 2 - 1)] and p.heights[Vector2i(2, 2)] == bare.heights[Vector2i(2, 2)] and p.heights[Vector2i(5, 1)] == bare.heights[Vector2i(5, 1)], "a space, and anywhere beyond it, is the noise's")
+	ok(p.depths.get(Vector2i(2, 1), 0) == 3 and not p.depths.has(Vector2i(4, 1)), "the flood runs over the painted heights")
+	s.ground = Locale.new()
+	var empty := Arena.plan(s, _seeded(4))
+	ok(empty.heights == bare.heights and empty.anchors == bare.anchors, "a ground with nothing painted is no change")

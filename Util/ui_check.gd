@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "soulforge", "soulforge_persona", "soulforge_look", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -236,6 +236,40 @@ func _enter(state: String) -> bool:
 				piece._press(Vector2i(6, 4))
 				piece._release()
 			await _frames(8)
+		"worldforge_map":  # Worldforge's Map tab (the scene ./gscenario opens), a duel started from, a moat and a hill painted, a side moved, a flood
+			Drafts.root = "user://forge_uicheck"
+			change_scene_to_file("res://Scenes/Forges/worldforge_map.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var map: ScenarioBuilder = current_scene.current
+			for i in map.start.item_count:
+				if map.start.get_item_text(i) == "Duel":
+					map._start_from(i)
+			await _frames(4)
+			map.item.flood_level = 2
+			map._changed(&"flood_level")
+			map.brush = load("res://Terrain/stone.tres")
+			for y in [8, 15]:
+				map._press(Vector2i(6, y))
+				for x in range(7, 26):
+					map._put(Vector2i(x, y))
+				map._release()
+			map._use_tool(&"height")
+			map.level = 6
+			for y in range(10, 14):
+				map._press(Vector2i(14, y))
+				for x in range(15, 19):
+					map._put(Vector2i(x, y))
+				map._release()
+			map._use_tool(&"anchor")
+			map.side = 1
+			map._press(Vector2i(26, 11))
+			map._use_tool(&"ground")
+			await _frames(8)
+			map.form_scroll.ensure_control_visible(map.painter)
+			await _frames(4)
+			return true
 		"soulforge", "soulforge_persona", "soulforge_look":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
 			change_scene_to_file("res://Scenes/Forges/soulforge.tscn")
 			await _frames(8)

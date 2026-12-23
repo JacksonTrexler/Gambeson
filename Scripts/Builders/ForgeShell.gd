@@ -14,6 +14,7 @@ const BACK_H := 33.0  # the hosted tool's Back button: tall enough to tap
 
 @export var forge: StringName = &""  # the forge's id (skillforge...): what its expanded options ask Expanded.open()
 @export var builders: Array[Script] = []  # a Builder script a tab
+@export var first_tab := 0  # the tab up when it opens (Worldforge's Map tab for ./gscenario)
 @export_file("*.tscn") var back_scene := "res://Scenes/Forges/crucible.tscn"
 @export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
 
@@ -52,6 +53,8 @@ func _ready() -> void:
 		tabs.add_tab(tab_name(script))
 		pages.append(null)
 	tabs.visible = builders.size() > 1
+	first_tab = clampi(first_tab, 0, maxi(builders.size() - 1, 0))
+	tabs.current_tab = first_tab
 	tabs.tab_changed.connect(_on_tab)
 	column.add_child(tabs)
 	holder = Control.new()
@@ -60,7 +63,7 @@ func _ready() -> void:
 	column.add_child(holder)
 	Pad.watch(self, func() -> Control: return self)
 	if not builders.is_empty():
-		_on_tab(0)
+		_on_tab(first_tab)
 
 
 # A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status", TerrainBuilder's "Tile"), else its class without "Builder" ("SkillBuilder" -> "Skill").

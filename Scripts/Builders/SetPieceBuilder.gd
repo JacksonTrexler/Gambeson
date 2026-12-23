@@ -115,9 +115,8 @@ func extend_form(f: Form) -> void:
 	flow.add_theme_constant_override(&"v_separation", 2)
 	box.add_child(flow)
 	var group := ButtonGroup.new()
-	flow.add_child(_swatch(null, group))
-	for t in grounds():
-		flow.add_child(_swatch(t, group))
+	for t in [null] + grounds():
+		flow.add_child(swatch(t, group, func() -> void: brush = t, t == brush))
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override(&"separation", 3)
 	var l: Locale = (item as SetPiece).locale
@@ -137,7 +136,7 @@ func extend_form(f: Form) -> void:
 
 
 # Every ground a brush can lay: the game's, then the player's own.
-func grounds() -> Array[Terrain]:
+static func grounds() -> Array[Terrain]:
 	var out: Array[Terrain] = []
 	for path in Content.all(&"terrain"):
 		var t := Content.load_path(path) as Terrain
@@ -146,7 +145,8 @@ func grounds() -> Array[Terrain]:
 	return out
 
 
-func _swatch(t: Terrain, group: ButtonGroup) -> Button:
+# A ground's button in a palette (null: the one that clears), `pick` called when it is chosen. Shared with the Map tab's palette.
+static func swatch(t: Terrain, group: ButtonGroup, pick: Callable, on := false) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
@@ -155,8 +155,8 @@ func _swatch(t: Terrain, group: ButtonGroup) -> Button:
 	b.icon = RowsView.look_of(t) if t else null
 	b.expand_icon = true
 	b.text = "" if t else "x"
-	b.set_pressed_no_signal(t == brush)
-	b.pressed.connect(func() -> void: brush = t)
+	b.set_pressed_no_signal(on)
+	b.pressed.connect(pick)
 	return b
 
 
@@ -197,14 +197,14 @@ func _release() -> void:
 		return
 	_stroking = false
 	var l: Locale = (item as SetPiece).locale
-	_tidy(l)
+	tidy(l)
 	if ForgeLog.same(_before, l):
 		return
 	_record(brush.name if brush else "Clear", l)
 
 
 # The key without the characters no row uses.
-static func _tidy(l: Locale) -> void:
+static func tidy(l: Locale) -> void:
 	var used := "".join(l.rows)
 	for k in l.key.keys():
 		if not used.contains(k):
@@ -234,7 +234,7 @@ func _resize(to: Vector2i) -> void:
 		var r: String = l.rows[y] if y < l.rows.size() else ""
 		rows.append(r.left(to.x) + " ".repeat(maxi(to.x - r.length(), 0)))
 	l.rows = rows
-	_tidy(l)
+	tidy(l)
 	_before = was
 	_record(size_word(to), l)
 	painter.refit()

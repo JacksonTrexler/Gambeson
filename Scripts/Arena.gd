@@ -47,13 +47,16 @@ func _ready() -> void:
 
 # --- The generator (reusable: battle needs a Map TileMapLayer; no node of this class required)
 
-# Lays an arena's ground on `battle` from `setup`: grass at the planned heights (plan()), the pieces its modifiers call for, then the flood.
+# Lays an arena's ground on `battle` from `setup`: grass at the planned heights (plan()), the ground painted by hand over it (setup.ground), the
+# pieces its modifiers call for, then the flood.
 # Returns {heights: Dictionary[Vector2i, int], anchors: Array[Vector2i] (a side's cell each), pieces: Array[Locale], scatters: int}.
 static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerator, tuning: ArenaTuning = null) -> Dictionary:
 	tuning = tuning if tuning else ArenaTuning.current()
 	var p := plan(setup, rng, tuning)
 	for c: Vector2i in p.heights:
 		battle.paint(c, GRASS)
+	if setup.ground:
+		setup.ground.lay(battle, Rect2i(Vector2i.ZERO, setup.size))
 	var placed := SetPieces.current().make(battle, setup.modifiers, rng, {bounds = Rect2i(Vector2i.ZERO, setup.size), keep_clear = p.anchors, clear = tuning.clear})
 	battle.heights = p.heights
 	_flood(battle, setup, p.heights, tuning)
@@ -62,7 +65,8 @@ static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerat
 
 # The ground an arena will have, as data and nothing laid: heights from noise (a side's own ground kept dry), the sides' anchors and
 # the water's depth per cell (flooded()). It draws from `rng` exactly as generate() does, so a preview (the scenario builder's map) shows
-# the very heights a battle of the same seed gets. Returns {heights: Dictionary[Vector2i, int], anchors: Array[Vector2i], depths}.
+# the very heights a battle of the same seed gets. A painted ground's heights (setup.ground) take the noise's place tile by tile (the noise is drawn
+# all the same, so the rest of the map is the one the seed always gave). Returns {heights: Dictionary[Vector2i, int], anchors: Array[Vector2i], depths}.
 static func plan(setup: ArenaSetup, rng: RandomNumberGenerator, tuning: ArenaTuning = null) -> Dictionary:
 	tuning = tuning if tuning else ArenaTuning.current()
 	var anchors := anchors_for(setup, tuning)
@@ -77,6 +81,9 @@ static func plan(setup: ArenaSetup, rng: RandomNumberGenerator, tuning: ArenaTun
 			var near := anchors.any(func(a: Vector2i) -> bool: return Vector2(a).distance_to(Vector2(c)) <= tuning.clear)
 			if near:
 				h = maxi(h, setup.flood_level)  # a side stands on dry ground
+			var drawn := setup.ground.height_at(c) if setup.ground else -1
+			if drawn >= 0:
+				h = mini(drawn, tuning.max_height)  # (a painted height is the author's, dry or not)
 			heights[c] = h
 	return {heights = heights, anchors = anchors, depths = flooded(setup, heights, tuning)}
 
@@ -93,7 +100,7 @@ static func flooded(setup: ArenaSetup, heights: Dictionary[Vector2i, int], tunin
 	return out
 
 
-# Side i's anchor: its cell on a ring round the middle (two sides face each other along x).
+# Side i's anchor: the cell it was given (ArenaSide.anchor, kept on the map), else its cell on a ring round the middle (two sides face each other along x).
 static func anchors_for(setup: ArenaSetup, tuning: ArenaTuning) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var mid := Vector2(setup.size) * 0.5
@@ -101,7 +108,11 @@ static func anchors_for(setup: ArenaSetup, tuning: ArenaTuning) -> Array[Vector2
 	var n := setup.sides.size()
 	for i in n:
 		var a := PI + TAU * i / maxf(n, 1.0) if n != 1 else 0.0
-		out.append(Vector2i((mid + Vector2(cos(a) * r.x, sin(a) * r.y)).round()))
+		var at := Vector2i((mid + Vector2(cos(a) * r.x, sin(a) * r.y)).round())
+		var given := setup.sides[i].anchor
+		if given.x >= 0 and given.y >= 0:
+			at = given.clamp(Vector2i.ZERO, setup.size - Vector2i.ONE)
+		out.append(at)
 	return out
 
 

@@ -9,6 +9,7 @@ extends Resource
 @export var size := Vector2i(40, 30)
 @export var seed := 0  # 0: a fresh arena each time
 @export var flood_level := 0  # water fills every tile lower than this height (0: dry); depth = level - height
+@export var ground: Locale  # ground painted by hand (L11): its rows are laid over the grass and its heights stand in for the noise's, a tile at a time; none: all generated
 
 
 # A deep copy to edit without touching the preset.
@@ -18,6 +19,11 @@ func copy() -> ArenaSetup:
 	for side in sides:
 		s.sides.append(side.duplicate())
 	s.modifiers = modifiers.duplicate()
+	if ground:
+		s.ground = ground.duplicate()
+		s.ground.rows = ground.rows.duplicate()  # (packed arrays are shared by a duplicate)
+		s.ground.heights = ground.heights.duplicate()
+		s.ground.key = ground.key.duplicate()
 	return s
 
 

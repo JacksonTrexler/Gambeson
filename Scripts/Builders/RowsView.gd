@@ -4,7 +4,9 @@ extends Control
 # A set piece's rows as the tiles they lay (SetPieceBuilder): each character of `locale.rows` is the look of its `locale.key` terrain, a space the
 # ground left as it is. Painted with the mouse (press and drag), or from the keyboard and pad: arrows or the d-pad move the cursor, Enter or A
 # paints it. It only reports (`pressed`, `dragged`, `released`): the builder paints and records. `readonly` is the piece as laid (no cursor, no
-# input): `under` the ground behind it and `scatter` cell -> the ground sown over its tiles.
+# input): `under` the ground behind it and `scatter` cell -> the ground sown over its tiles. The Map tab shows a whole map in it: `span` the tiles across
+# and down (when the rows are fewer), `cell_min` and `cell_max` its least and most, `shade` a tile's wash (a Callable cell -> Color: heights, water), `marks` cell -> a
+# colour over a tile (a side's anchor) and `labels` cell -> a few characters on it (a painted height).
 
 signal pressed(cell: Vector2i)
 signal dragged(cell: Vector2i)
@@ -18,6 +20,12 @@ var readonly := false
 var under: Terrain  # the ground behind it (the readonly view)
 var scatter := {}  # Vector2i -> Terrain
 var cursor := Vector2i.ZERO
+var span := Vector2i.ZERO  # the tiles across and down, when it isn't the rows' footprint
+var cell_min := CELL_MIN
+var cell_max := CELL_MAX
+var shade := Callable()
+var marks := {}  # Vector2i -> Color
+var labels := {}  # Vector2i -> String
 var _cell := CELL_MAX
 var _down := false
 
@@ -34,12 +42,14 @@ func _init(l: Locale = null, view_only := false) -> void:
 
 # The tiles across and down.
 func grid() -> Vector2i:
+	if span != Vector2i.ZERO:
+		return span
 	return locale.footprint() if locale else Vector2i.ZERO
 
 
 func _fit() -> void:
 	var g := grid()
-	_cell = clampf(floorf(size.x / maxf(g.x, 1.0)), CELL_MIN, CELL_MAX) if size.x > 0.0 else CELL_MAX
+	_cell = clampf(floorf(size.x / maxf(g.x, 1.0)), cell_min, cell_max) if size.x > 0.0 else CELL_MAX
 	var want := Vector2(0, g.y * _cell)
 	if custom_minimum_size != want:
 		custom_minimum_size = want
@@ -65,7 +75,7 @@ func _draw() -> void:
 		for x in g.x:
 			var c := Vector2i(x, y)
 			var r := Rect2(Vector2(c) * _cell, Vector2(_cell, _cell))
-			var ch := locale.rows[y][x] if x < locale.rows[y].length() else " "
+			var ch := locale.rows[y][x] if y < locale.rows.size() and x < locale.rows[y].length() else " "
 			var t: Terrain = locale.key.get(ch)
 			if under:
 				_tile(under, r)
@@ -75,7 +85,13 @@ func _draw() -> void:
 				_tile(t, r)
 			elif scatter.has(c):
 				_tile(scatter[c], r)
-			if not readonly:
+			if shade.is_valid():
+				draw_rect(r, shade.call(c))
+			if marks.has(c):
+				draw_rect(r, marks[c])
+			if labels.has(c) and _cell >= 9.0:
+				draw_string(ThemeDB.fallback_font, r.position + Vector2(_cell * 0.28, _cell * 0.78), labels[c], HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
+			if not readonly and _cell >= CELL_MIN:
 				draw_rect(r, Ui.MUTED.darkened(0.3), false, 1.0)
 	if not readonly and has_focus():
 		draw_rect(Rect2(Vector2(cursor) * _cell, Vector2(_cell, _cell)), Ui.GOLD, false, 2.0)

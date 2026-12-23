@@ -390,6 +390,8 @@ static func encode(v: Variant) -> Variant:
 			return {v2i = [v.x, v.y]}
 		TYPE_VECTOR2:
 			return {v2 = [v.x, v.y]}
+		TYPE_RECT2I:
+			return {r2i = [v.position.x, v.position.y, v.size.x, v.size.y]}
 		TYPE_COLOR:
 			return {col = [v.r, v.g, v.b, v.a]}
 		TYPE_ARRAY:
@@ -441,6 +443,8 @@ static func decode(v: Variant) -> Variant:
 		return Vector2i(int(v.v2i[0]), int(v.v2i[1]))
 	if v.has("v2"):
 		return Vector2(v.v2[0], v.v2[1])
+	if v.has("r2i"):
+		return Rect2i(int(v.r2i[0]), int(v.r2i[1]), int(v.r2i[2]), int(v.r2i[3]))
 	if v.has("col"):
 		return Color(v.col[0], v.col[1], v.col[2], v.col[3])
 	if v.has("arr"):
