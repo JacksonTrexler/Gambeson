@@ -45,6 +45,7 @@ var cursor := Vector2i.ZERO  # the pad's (and the mouse's) cell
 var history := ForgeLog.new()  # the strokes (path `pixels`); a new setup() starts a fresh one
 var palette: Array[Color] = []
 var tags: Array = []
+var history_keys := true  # Ctrl+Z / Ctrl+Y (and the pad's chord) undo these strokes; off when the owner's own history holds them (a builder sharing its log)
 
 var view: View
 var scroll: ScrollContainer  # as wide as the image at this zoom, so the palette sits beside it
@@ -456,6 +457,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _history_key(action: StringName) -> bool:
+	if not history_keys:
+		return false
 	match action:
 		&"forge_undo":
 			undo()

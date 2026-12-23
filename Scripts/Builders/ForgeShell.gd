@@ -63,8 +63,11 @@ func _ready() -> void:
 		_on_tab(0)
 
 
-# A tab's word: its script's class without "Builder" ("SkillBuilder" -> "Skill").
+# A tab's word: the script's TAB const when it has one ("Tile" for TerrainBuilder), else its class without "Builder" ("SkillBuilder" -> "Skill").
 static func tab_name(script: Script) -> String:
+	var named: Variant = script.get_script_constant_map().get("TAB")
+	if named is String:
+		return named
 	var n := String(script.get_global_name()).trim_suffix("Builder")
 	return n if n != "" else script.resource_path.get_file().get_basename().capitalize().trim_suffix(" Builder")
 
