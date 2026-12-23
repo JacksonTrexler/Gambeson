@@ -37,33 +37,20 @@ extends Resource
 @export var roll_per_rank := 0  # ...plus this x rank (Gasp: rank)
 @export var roll_bonus := 0  # ...plus this (Jugular: -1, with roll_per_rank 1: rank - 1)
 @export var disadvantage := false  # that roll is the worse of two d20s (Jugular)
-@export var sure_crit := false  # a hit is a critical (Jugular)
-@export var recast_on_crit := false  # a natural 20 on its roll recasts it at once on the same foe, free (Jugular; Battle.cast())
 @export var decays := 0.0  # its effects' strength falls this share a tile past the first between caster and target, set as they're put on; none paid wholly with mana (Rejuvinate: 0.05)
-@export var engulfs := false  # used on a foe: a contest in its stat; won, the caster moves into the foe's tile, sharing it (Coalescing; Battle.engulf())
-@export var mist_only := false  # only while its caster is a mist (Vaporize), and the only kind of skill a mist can use (Coalescing)
 @export var rifts := false  # aimed at a tile in sight within range (over walls from rank III): opens a door to a domain, kept open while its caster channels it (or not: Alt-click), its count starting once it stops; used again, the channel stops (Rift; Battle.open_rift())
 @export var grapples := false  # its effects hold the foe (grappled) until it breaks free by moving away (Drown; Battle._break_free())
 @export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
-@export var links := false  # on itself: links it with its teammates within its cha mod in tiles (at least 1) and its leader, to pool what they make out (Coordinate; Battle._link())
-@export var prays := false  # prays to the caster's god, an effect by god (Pray; Battle.pray())
 @export var auto := false  # used at once, landing on the nearest units in range - allies and foes alike - no more than its rank (Sing; Battle.auto_targets())
 @export var check: SkillCheck  # used on a foe: the check it makes in place of the attack roll - a save (Haluca: wisdom), a contest (Drown's drag) - or beside it (Sing's on the suspicious); lost, it misses (Scripts/SkillCheck.gd, Battle.skill_opts())
-@export var disables := false  # a curse: with its save, the caster's luck-rounded sqrt(rank) of the foe's skill slots are switched off, right to left, for its turns; the foe adds the ranks of the skills in them to its save (Brainfog; Unit.disable_order())
 @export var tiers: Array[Tier] = []  # damage by rank; none: no damage (tagged energy: it drains Energy first - Unit.drain())
 @export var weapon_tag := false  # its damage takes its wielder's weapon's damage tag, or blunt bare-handed (Strike; Item.damage_tag, Battle.hit_tags())
-@export var levels_down := false  # rank rolls of d20 + the caster's mod in its stat, each beating the higher of the foe's average stat mod + level and its last stand; each that does takes a level off it for rank - misses turns (Level Down; Battle._level_down())
 @export var opening := false  # only as its holder's turn opens: before it moves or spends AP (Flamedance)
 @export var renames := ""  # learned, Strike goes by this name (Decisive Strike; Unit.skill_name())
 @export var exclusive := &""  # only one skill of this group can be learned (the low-tier Strike upgrades: strike_form)
 @export var waives := &""  # opens a general tree's skills up to its rank in tier without their usual needs - general (Generalist), martial (Martialist), magical (Thaumaturgist); a tree its class doesn't have, it shows, one tier lower (Unit.missing())
-@export var kills := false  # the foe's last stand, cut by how hurt it is (execute), against d20 + the caster's mod in its stat: failing, it takes 1 true damage and dies (Death; Battle._death())
-@export var god_tag := false  # its damage takes the tag of its caster's god as well (Smite; God.tag): Urlo's energy drains Energy first
-@export var carry := 0.0  # energy damage: this x (rank - 1) of what's left once the target's Energy is gone goes on to HP (Smite: 0.2)
 @export var hits_per_rank := false  # Strike III hits three times
-@export var chain := false  # each hit rolls on its own: a miss ends it, and each hit in a row is -1 to hit and damage (Strike; Battle._chain())
 @export var grants: Skill  # also puts this skill's effects on the target (Stonegift: Stoneskin)
-@export var binds: Item  # on a hit, bound onto the target in place of its trinket at the skill's rank - its weight the rank - the trinket stowed till it comes off (Judgement: Shackles; Battle._bind())
 @export var turns := 0  # how many of the target's turns put-on effects last (zones: the caster's)
 @export var turns_per_rank := 0  # ...plus this many per rank (Sola: rank turns)
 @export var turns_mod := &""  # ...plus the caster's mod in this (Haluca: charisma)
@@ -71,8 +58,6 @@ extends Resource
 @export var until_move := false  # they last until the target moves rather than standing still - with no turns set, with no limit (Hide)
 @export var self_only := false  # used on its user alone (Hide)
 @export var pays_with := &""  # the AP it draws on first, then general AP: move - paid with movement and AP (Meditate); "" skill AP
-@export var respecs := false  # its user may then move up to its rank in points between its core stats, down one for each up - as far as it knew itself before (Meditate; Battle.respec())
-@export var investigated := false  # the target rolls once (d20 + stat mod + rank), and enemies that can see it investigate against that; those who meet it aren't fooled by it (Battle.investigate())
 
 @export_group("Channel")  # cast on a tile, it channels; cast again for strike_ap and strike_cost to strike (Metea; Battle._detonate())
 @export var channel := false
@@ -348,7 +333,7 @@ func serves(posture: StringName, u: Unit = null) -> bool:
 		return posture in tags
 	match posture:
 		&"offensive":
-			return for_foes() and (attacks() or contests() or not tiers.is_empty() or Displace.draws(self) != null or disables)
+			return for_foes() and (attacks() or contests() or not tiers.is_empty() or Displace.draws(self) != null or disables())
 		&"supportive":
 			return for_allies() and (restoring(u) or not self_only and (heals() or grants != null or behaviour(&"boost") != null or behaviour(&"aura") != null or not effects.is_empty()))
 		&"defensive":
@@ -368,6 +353,30 @@ func restoring(u: Unit) -> bool:
 	c.rank = 1  # not u.rank(): a unit's rank reads its Affinity, which asks serves()
 	c.foe = false
 	return behaviours.any(func(x: Behaviour): return x != null and not x.restores(c).is_empty())
+
+
+# A deception drawing investigation: a behaviour's say (Behaviour.investigated(): Hide and its family).
+func investigated() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.investigated())
+
+
+# Switches off the foe's skills: a behaviour's say (Behaviour.disables(): Brainfog).
+func disables() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.disables())
+
+
+# Used only in mist form, and then the only kind of skill its caster can use: a behaviour's say (Behaviour.mist_form(): Coalescing).
+func mist_only() -> bool:
+	return behaviours.any(func(b: Behaviour): return b and b.mist_form())
+
+
+# An energy drain's share past the target's Energy that goes on to its HP, at rank impact ri: its behaviours' (Behaviour.carries(): Smite).
+func carry_of(ri: int) -> float:
+	var n := 0.0
+	for b in behaviours:
+		if b:
+			n += b.carries(ri)
+	return n
 
 
 # Can be used on foes: hostile skills, and dual ones.
@@ -430,19 +439,30 @@ func lasts(rank: int, u: Unit = null) -> int:
 	return turns + turns_per_rank * m.irank(rank, &"rank_impact") + (m.stat(maxi(u.mod(turns_mod), 0), &"stat_impact") if u and turns_mod else 0)
 
 
+# Whether it hits a foe one roll at a time (Strike): a behaviour's chains() (Behaviours/chain.gd; Battle._chain()).
+func chains() -> bool:
+	for b in behaviours:
+		if b and b.chains():
+			return true
+	return false
+
+
 # Contests a foe in place of an attack roll: a save, a drag, Level Down, Death.
 func contests() -> bool:
-	return (check != null and not check.suspicion) or levels_down or kills
+	return (check != null and not check.suspicion) or behaviours.any(func(b: Behaviour): return b and b.stands_in())
 
 
-# The ground tag its check drags a foe to (Drown: water), or none.
+# The ground tag it drags a foe to (Drown: water; Behaviour.drags()), or none.
 func drags() -> StringName:
-	return check.drags_to if check else &""
+	for b in behaviours:
+		if b and b.drags():
+			return b.drags()
+	return &""
 
 
-# Used on its user alone: self_only, except a prayer to Drael (Pray), which is on a unit within rank tiles.
+# Used on its user alone: self_only, except where a behaviour reaches others for u (Behaviour.reaches_others(): a prayer to Drael).
 func on_self(u: Unit) -> bool:
-	return self_only and not (prays and u and u.deity() == &"drael")
+	return self_only and not (u and behaviours.any(func(b: Behaviour): return b and b.reaches_others(u)))
 
 
 # Its range for a caster, before reach and size: a magnitude of its rank (reach_scale), or radius (+
@@ -698,7 +718,7 @@ func spec(u: Unit = null, rank := 1) -> Array:
 				how.append(["cost on", str(u.price(self) if u else cost)])
 		return how
 	var out := [["", Glossary.term(target())]]
-	if not self_only or prays:  # a prayer to Drael lands on a unit in range
+	if not self_only or behaviours.any(func(b: Behaviour): return b and b.reaches_others(null)):  # a prayer to Drael lands on a unit in range
 		out.append(["range", reach_markup(u.mods(self) if u else Modifiers.base(self))])
 	if u:
 		var rate := u.exhaustion.rate(self) if u.exhaustion else 1.0
@@ -798,37 +818,11 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			var extra := roll_per_rank * ri + roll_bonus
 			lines.append("%s%s (%s%s)" % [foe, Glossary.term(&"attack") + (" with " + Glossary.term(&"advantage") if advantage else "") + (" with " + Glossary.term(&"disadvantage") if disadvantage else ""),
 					me, (" + {r:%d}" % extra if extra > 0 else (" - {r:%d}" % -extra if extra < 0 else "")) if roll_per_rank or roll_bonus else ""])
-			if sure_crit:
-				lines.append("A hit is a %s" % Glossary.term(&"critical"))
-			if recast_on_crit:
-				lines.append("A natural 20 casts it again at once on the same foe, free")
 		if decays > 0.0:
 			lines.append("Its strength falls %s%% a tile past the first between caster and target, set as it's cast; none paid wholly with mana" % num(decays * 100.0))
-		if prays:
-			var n := ri
-			var s := Prep.s(n)
-			lines.append("Prays to the caster's god:")
-			lines.append("Ramut: its side waits {r:%d} turn%s less for Ramut's Ire" % [n, s])
-			lines.append("Eros: up to {r:%d} unit%s within {r:%d} tile%s that can see it lose a stack of %s of it" % [n, s, n, s, Glossary.term(&"suspicion", "suspicion")])
-			lines.append("Sol: darkness within {r:%d} tile%s is gone" % [n, s])
-			lines.append("Urlo: enchants {r:%d} unenchanted item%s of allies within {r:%d} tile%s, weapons first (+1)" % [n, s, n, s])
-			lines.append("Luun: the ground within {r:%d} tile%s falls into %s for {t:%d turn%s}, concealing its side a level" % [n, s, Glossary.term(&"darkness", "darkness"), n, s])
-			lines.append("Drael: takes {r:%d} rank%s of debuffs off an ally within {r:%d} tile%s, the highest first" % [n, s, n, s])
-			lines.append("Vetruvis: the ground within {r:%d} tile%s becomes %s for {t:%d turn%s}, costing its enemies 50%% more to enter" % [n, s, Glossary.term(&"disturbed_earth", "disturbed earth"), n, s])
 		if check and check.save:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
-					" + the ranks of the skills it would lose" if disables else "", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
-		if levels_down:
-			lines.append("{r:%d} %s (%s), each against the higher of the foe's {d:average stat mod} + level and its %s. Each that wins takes a level off it, for {t:%d turn%s} less one a miss"
-					% [ri, Glossary.term(&"check", "check" if ri == 1 else "checks"), me, Glossary.term(&"last_stand"), ri, Prep.s(ri)])
-		if kills:
-			lines.append("Its %s x (its HP left / {r:%d}) vs a %s (%s): failing, it takes 1 %s damage and dies"
-					% [Glossary.term(&"last_stand"), ri, Glossary.term(&"check", "check"), me, Glossary.term(&"true", "true")])
-		if disables:
-			var n := floori(sqrt(ri))
-			var up := ceili(sqrt(ri))
-			lines.append("Failing, {r:%s} of its skill slots are %s, from the right%s; its pillar skills go first, all as one slot"
-					% [str(n) if n == up else "%d (%d while lucky)" % [n, up], Glossary.term(&"disabled", "disabled"), _lasting(rank, u)])
+					"", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
 		if lays:
 			var bonus := " + %s" % Glossary.mod(lays.bonus_stat) if lays.bonus_stat else ""
 			lines.append("Sets a %s: %s {r:%d}, %dd%d x {r:%d}%s %s" % [Glossary.term(&"trap", lays.name.to_lower()), Glossary.term(&"concealment", "concealment"), lays.concealment * ri,
@@ -839,12 +833,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		if channel:
 			lines.append("%s on a tile. Cast again for %s AP and %d cost to strike: a tile within (its side's turns since) tiles of it explodes, hitting everyone within {r:%s} tiles but the caster"
 					% [Glossary.term(&"channeled", "Channels"), num(strike_ap), strike_cost, num(snappedf(blast * m.rank(rank, &"rank_range"), 0.01))])
-		if god_tag:
-			var n := ri
-			lines.append("Its damage takes its caster's god's tag, and on a hit its god adds:")
-			for g in God.all():
-				if g.smite:
-					lines.append("%s ({x:%s}): %s" % [str(g.id).capitalize(), g.tag, g.smite.describe(self, n)])
 		if t:
 			var dmg := _damage(t, m)
 			if dice_per_rank and ri > 1:
@@ -855,20 +843,13 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				dmg = "{r:%d} hits of %s" % [ri, dmg]
 			lines.append(foe + ("deals " if dual else "Deals ") + dmg)
 			if &"energy" in tags:
-				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry * (ri - 1) * 100) if carry * (ri - 1) > 0 else ""])
+				lines.append("%s: Energy (or Power) first%s" % [Glossary.term(&"drain"), ", then {r:%d%%} of the rest goes on to HP" % roundi(carry_of(ri) * 100) if carry_of(ri) > 0 else ""])
 		if grants:
 			lines.append("Gives %s for {t:%d turn%s}" % [grants.name, lasts(rank, u), Prep.s(lasts(rank, u))])
-		if binds:
-			lines.append("On a hit: %s, weight {r:%d}, take the place of its trinket. Taking them off once unlocked takes {r:%d} AP; locked, they're lockpicked (%s, DC {r:%d}) or pried apart (%s, DC {r:%d})"
-					% [binds.name, ri, ri, Glossary.term(Difficulty.word(binds.picks)), Difficulty.dc(binds.picks, ri), Glossary.term(Difficulty.word(binds.prised)), Difficulty.dc(binds.prised, ri)])
-		if chain:
-			lines.append("Attacks cease on a miss. -1 to hit and damage for each hit in a row")
 		if opening:
 			lines.append("Only as its turn opens, before it moves or spends AP")
 		if pays_with == &"move":
 			lines.append("Paid with movement and AP: its AP comes from movement first")
-		if respecs:
-			lines.append("Then move up to {r:%d} point%s from its core stats into others, a point down for each point up - no more than it already knew itself (%s)" % [ri, Prep.s(ri), Glossary.term(&"self_knowledge", "self-knowledge")])
 		if bane:
 			lines.append("Units carrying {x:%s} - from what they are, wear or know - dodge it at %s and are hit as a %s" % [bane, Glossary.term(&"impossible", "impossible"), Glossary.term(&"critical", "critical")])
 		if heals():
@@ -881,11 +862,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				lines.append("+{r:%d} HP for each wound it clears" % (per_wound * ri))
 			if restores > 0.0:
 				lines.append("Gives back {r:%s} AP" % num(restores * ri))
-		if drags():
-			lines.append("%s (%s vs %s) in place of an attack, -%d a tile it must drag the foe%s. Won: drags it to the nearest %s the caster could walk to, and both go in"
-					% [Glossary.term(&"contest"), me, Glossary.mod(check.theirs(self), true), check.range_penalty, " (less {r:%d})" % (ri - 1) if ri > 1 else "", drags()])
-		if engulfs:
-			lines.append("%s (%s vs %s) in place of an attack. Won: moves into its tile, sharing it" % [Glossary.term(&"contest"), me, Glossary.mod(stat(), true)])
 		if holds():
 			lines.append("%s it: moving away first takes 1 + %s tiles of movement and a %s" % [Glossary.term(&"held", "Holds"), me, Glossary.term(&"contest", "contest")])
 		if drowns != Vector2i.ZERO:
@@ -894,8 +870,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("%s%s comes. On a suspicious one, a %s (%s vs %s) takes a stack of %s off"
 					% [foe, ("only one " if dual else "Only one ") + Glossary.term(&"enraptured", "enraptured"), Glossary.term(&"contest", "contest"),
 					me, Glossary.mod(check.theirs(self), true), Glossary.term(&"suspicion", "suspicion")])
-		if links:
-			lines.append("Its effects go on its teammates within its %s in tiles (at least 1), and on its leader, too" % _mod(&"charisma", &"stat_range", m))
 		if auto:
 			lines.append("Used at once: lands on the nearest {r:%d} unit%s in range, allies and foes alike" % [rr, Prep.s(rr)])
 	for e in effects:
@@ -924,9 +898,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("It may go by %s" % "; ".join(names))
 		if not shows_skills.is_empty():
 			lines.append("Those it fools take it for casting %s" % ", ".join(shows_skills.map(func(x: Skill): return x.name)))
-	if investigated:
-		lines.append("A %s as it's used (%s + {r:%d}): enemies that can see it %s against that at once, with %s within their %s - {r:%d} tiles. Those who meet it aren't fooled by it"
-				% [Glossary.term(&"check", "check"), me, ri, Glossary.term(&"investigate", "investigate"), Glossary.term(&"advantage", "advantage"), Glossary.mod(&"wis", true), ri])
 	if not energy_as.is_empty():
 		lines.append("Energy paid for %s skills counts as their own resources, with the bonuses those give" %
 				" or ".join(energy_as.map(func(t): return CATEGORIES.get(t, String(t)).to_lower())))
@@ -948,8 +919,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 		lines.append("Only one %s can be learned" % ("Strike upgrade" if exclusive == &"strike_form" else String(exclusive)))
 	if renames:
 		lines.append("Strike becomes %s" % renames)
-	if mist_only:
-		lines.append("Only as a mist (Vaporize)")
 	if rifts:
 		lines.append("Opens a rift on a tile in sight (over walls from {r:III}): a door both ways to a domain, an 8x8 diamond of grass with demons of its own (difficulty by rank, the caster's level). %s, it stays open while the caster keeps channeling (shown as infinite); used again, the channel stops. Its {t:%d turns} start once the channel stops, or at once if it's cast unchanneled (Alt-click); then the caster's side comes back and the domain goes" % [Glossary.term(&"channeled", "Channeled"), Battle.rift_turns(ri)])
 	if studies:

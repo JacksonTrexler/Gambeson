@@ -19,6 +19,7 @@ stat = &"dexterity"
 
 [sub_resource type="Resource" id="Behaviour_jam"]
 script = ExtResource("b_jam")
+drains = true
 
 [resource]
 script = ExtResource("1_skill")

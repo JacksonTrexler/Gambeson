@@ -1,5 +1,5 @@
 class_name GamutsTower
-extends Node2D
+extends WalkHall
 
 # Gamut's Tower: a round hall of stone you walk, a floor for each area difficulty (Difficulty.AREA:
 # Gentle, Standard, Harsh, bottom up). A staircase up and one down face each other across a ring of
@@ -14,92 +14,32 @@ const RADIUS := 5  # the hall: floor within this many tiles of the centre, a wal
 const UP := Vector2i(0, -3)
 const DOWN := Vector2i(0, 3)
 const PORTALS: Array[Vector2i] = [Vector2i(3, 0), Vector2i(2, 2), Vector2i(-2, 2), Vector2i(-3, 0), Vector2i(-2, -2), Vector2i(2, -2)]  # the ring between the stairs, the first east
-const TILE := 32
-const STONE := Vector2i(4, 0)  # its tile in Tiles/placeholder.png
 const TINTS := {0.5: Color(0.95, 0.92, 0.84), 1.0: Color(0.74, 0.8, 0.92), 1.5: Color(0.9, 0.62, 0.6)}  # each floor's stone
 const SEALED := Color(0.55, 0.55, 0.6)
-const DARK := Color("#141218")  # beyond the walls
-const ENTRY := "res://Scenes/entry.tscn"
-const DIRS := {KEY_W: Vector2i.UP, KEY_UP: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_DOWN: Vector2i.DOWN,
-		KEY_A: Vector2i.LEFT, KEY_LEFT: Vector2i.LEFT, KEY_D: Vector2i.RIGHT, KEY_RIGHT: Vector2i.RIGHT}
 
 @export var dungeons: Array[Dungeon] = []  # behind the ring's portals in order (PORTALS); the rest stand sealed
-@export var travels := true  # entering a portal or leaving changes the scene (off for tests)
 
 static var level := 0  # the floor it's on (FLOORS), kept between visits
 
-var cell := Vector2i.ZERO  # where the walker stands
-var pace := 0.09  # seconds a step takes; 0: at once
-var menu: Control  # an open portal's menu, while it's up
 var entered: Dungeon  # the dungeon stepped into (travels off: where it would have gone)
-var map: TileMapLayer
-var walker: Sprite2D
-var _marks: Node2D
-var _astar := AStarGrid2D.new()
-var _path: Array[Vector2i] = []
-var _moving := false
-var _tween: Tween
-var _ui: CanvasLayer
-var _root: Control
 var _floor_label: Label
-var _repeat := Pad.Repeat.new()
-
-
-func _ready() -> void:
-	var back := CanvasLayer.new()
-	back.layer = -1
-	var dark := ColorRect.new()
-	dark.color = DARK
-	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	back.add_child(dark)
-	add_child(back)
-	map = TileMapLayer.new()
-	map.tile_set = _tiles()
-	add_child(map)
-	_marks = Node2D.new()
-	_marks.draw.connect(_draw_marks)
-	add_child(_marks)
-	walker = Sprite2D.new()
-	var look: Texture2D = Game.starter.role.look if Game.starter and Game.starter.get("role") else load("res://Units/Journeyer.png")
-	walker.texture = look
-	add_child(walker)
-	var cam := Camera2D.new()
-	cam.position_smoothing_enabled = true
-	walker.add_child(cam)
-	for x in range(-RADIUS - 1, RADIUS + 2):
-		for y in range(-RADIUS - 1, RADIUS + 2):
-			var c := Vector2i(x, y)
-			if walkable(c):
-				map.set_cell(c, 0, STONE, 0)
-			elif Vector2(c).length() <= RADIUS + 1.4:
-				map.set_cell(c, 0, STONE, 1)  # the wall
-	_astar.region = Rect2i(-RADIUS - 1, -RADIUS - 1, 2 * RADIUS + 3, 2 * RADIUS + 3)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.update()
-	for x in range(-RADIUS - 1, RADIUS + 2):
-		for y in range(-RADIUS - 1, RADIUS + 2):
-			var c := Vector2i(x, y)
-			_astar.set_point_solid(c, not walkable(c) or feature(c))
-	_build_ui()
-	_show_floor()
-	place(Vector2i.ZERO)
-	Pad.watch(self, func() -> Control: return menu)
-
-
-func _tiles() -> TileSet:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE, TILE)
-	var src := TileSetAtlasSource.new()
-	src.texture = load("res://Tiles/placeholder.png")
-	src.texture_region_size = Vector2i(TILE, TILE)
-	src.create_tile(STONE)
-	ts.add_source(src, 0)
-	var wall := src.create_alternative_tile(STONE)
-	src.get_tile_data(STONE, wall).modulate = Color(0.32, 0.32, 0.38)
-	return ts
 
 
 # --- The hall
+
+func reach() -> Vector2i:
+	return Vector2i(RADIUS, RADIUS)
+
+
+func _start() -> void:
+	_show_floor()
+	place(Vector2i.ZERO)
+
+
+# The wall: a ring round the floor.
+func wall_at(c: Vector2i) -> bool:
+	return Vector2(c).length() <= RADIUS + 1.4
+
 
 func difficulty() -> float:
 	return FLOORS[level]
@@ -129,66 +69,6 @@ func _show_floor() -> void:
 
 
 # --- Walking
-
-# Puts the walker on c at once.
-func place(c: Vector2i) -> void:
-	if _tween:
-		_tween.kill()
-	cell = c
-	_path.clear()
-	_moving = false
-	walker.position = map.map_to_local(c)
-
-
-# One tile in dir (arrow keys, WASD). False where there's no floor, or it's busy.
-func step(dir: Vector2i) -> bool:
-	if menu or _moving:
-		return false
-	_path.clear()
-	return _step_to(cell + dir)
-
-
-# Walks to c by the shortest way round the ring (a click). False if there's no way.
-func walk_to(c: Vector2i) -> bool:
-	if menu or not walkable(c) or c == cell:
-		return false
-	for x in [cell, c]:
-		_astar.set_point_solid(x, false)  # a portal or staircase only at either end of the walk
-	var path := _astar.get_id_path(cell, c)
-	for x in [cell, c]:
-		_astar.set_point_solid(x, feature(x))
-	if path.size() < 2:
-		return false
-	_path.assign(path.slice(1))
-	if not _moving:
-		_next()
-	return true
-
-
-func _next() -> void:
-	if not _path.is_empty() and not menu:
-		_step_to(_path.pop_front())
-
-
-func _step_to(c: Vector2i) -> bool:
-	if not walkable(c):
-		return false
-	cell = c
-	if pace <= 0.0:
-		walker.position = map.map_to_local(c)
-		_arrive()
-		if not _path.is_empty():
-			_next()
-		return true
-	_moving = true
-	_tween = create_tween()
-	_tween.tween_property(walker, ^"position", map.map_to_local(c), pace)
-	_tween.finished.connect(func() -> void:
-		_moving = false
-		_next())
-	_arrive()
-	return true
-
 
 # What stepping onto the walker's tile does: stairs climb, an open portal opens its menu, a sealed one does nothing.
 func _arrive() -> void:
@@ -221,41 +101,7 @@ func climb(n: int) -> void:
 	place(DOWN + Vector2i(0, -1) if n > 0 else UP + Vector2i(0, 1))
 
 
-# Quitting mid-tower keeps what the battles there brought (they save at their end; this is the rest).
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		Save.save()
-
-
 # --- Input
-
-func _process(delta: float) -> void:
-	if not menu:  # (the menu takes the stick for its own focus)
-		move(Input.get_vector(&"cursor_left", &"cursor_right", &"cursor_up", &"cursor_down"), delta)
-
-
-# A held direction (the stick's vector, as Input.get_vector() gives it) for `delta` seconds: a step, and again while it is held (Pad.Repeat).
-func move(dir: Vector2, delta: float) -> void:
-	var s := _repeat.tick(Pad.step_of(dir), delta)
-	if s.x != 0 and s.y != 0:
-		s = Vector2i(s.x, 0)  # the hall's steps are the four ways, as the arrow keys' are
-	if s != Vector2i.ZERO:
-		step(s)
-
-
-func _unhandled_input(e: InputEvent) -> void:
-	if menu:
-		if e.is_action_pressed(&"cancel") or e.is_action_pressed(&"ui_cancel"):
-			close_menu()
-			get_viewport().set_input_as_handled()
-		return
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		walk_to(map.local_to_map(map.get_local_mouse_position()))
-		get_viewport().set_input_as_handled()
-	elif e is InputEventKey and e.pressed and DIRS.has(e.keycode):
-		step(DIRS[e.keycode])
-		get_viewport().set_input_as_handled()
-
 
 # --- The portal's menu
 
@@ -384,15 +230,6 @@ func _para(col: VBoxContainer, text: String, heading := "", key := "") -> void:
 	col.add_child(l)
 
 
-# Back from the portal's menu, a step toward the middle of the hall.
-func close_menu() -> void:
-	if menu:
-		menu.queue_free()
-		menu = null
-		if feature(cell):
-			place(cell - Vector2i(signi(cell.x), signi(cell.y)))
-
-
 # Through the portal into d, at the floor's difficulty: the battle picks it up (Game.difficulty,
 # Game.dungeon: its rewards).
 func enter(d: Dungeon) -> void:
@@ -406,13 +243,7 @@ func enter(d: Dungeon) -> void:
 # --- Drawing
 
 func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	add_child(_ui)
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = Ui.theme()
-	_ui.add_child(_root)
+	super()
 	_floor_label = Label.new()
 	_floor_label.position = Vector2(6, 4)
 	_floor_label.theme_type_variation = &"Title"
@@ -441,7 +272,3 @@ func _stairs(c: Vector2i, text: String, font: Font) -> void:
 		_marks.draw_line(Vector2(r.position.x + 2.0 + k * 1.5, y), Vector2(r.end.x - 2.0 - k * 1.5, y), Color(0.85, 0.8, 0.7), 1.0)
 	_label(font, at + Vector2(0, -15 if c.y < 0 else 24), text, Ui.GOLD)
 
-
-func _label(font: Font, at: Vector2, text: String, col: Color) -> void:
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-	_marks.draw_string(font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, col)

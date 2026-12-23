@@ -18,6 +18,11 @@ func prayer(u: Unit, god: StringName, r: int) -> void:
 func test_domains() -> void:
 	ok(God.of(&"ramut").domains == "war, power" and God.of(&"eros").domains == "love, healing" and God.of(&"vetruvis").domains == "earth, music", "domains")
 	ok(God.tag_of(&"ramut") == &"physical" and God.tag_of(&"drael") == &"water" and God.tag_of(&"hogel", &"fire") == &"fire", "damage tags, by god (a patron has none: the fallback)")
+	# F290: the Dark school is Luun's ("dark, moon"); Garbulon keeps illusion and pain, its own tree still Dread's.
+	var names := func(g: StringName, kind: String) -> Array: return God.of(g).offers([kind]).map(func(x: SkillTab): return x.name)
+	ok(God.of(&"luun").domains == "dark, moon" and "Dark" in names.call(&"luun", "School") and "Dark" not in names.call(&"garbulon", "School"), "Luun holds the Dark school")
+	ok(God.of(&"garbulon").domains == "illusion, pain" and "Illusion" in names.call(&"garbulon", "School")
+			and God.of(&"garbulon").own.offers(load("res://Skills/dread.tres")), "Garbulon: Illusion, and Dread on its own tree")
 	var text := pray.describe(2)
 	for g in ["Ramut", "Eros", "Sol", "Urlo", "Luun", "Drael", "Vetruvis"]:
 		ok(g + ":" in text, "described: %s" % g)

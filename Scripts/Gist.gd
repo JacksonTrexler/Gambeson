@@ -151,9 +151,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 			p.add(FIELDS[f])
 			if f in FIELD_KEYS:
 				p.key(FIELD_KEYS[f])
-	if s.prays:
-		p.verb = "Prays to"
-		p.target = "its god"
 	if s.rifts:
 		p.verb = "Opens"
 		p.target = "rift"
@@ -166,7 +163,7 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 	for e: Effect in on:
 		var harms := e.helps() < 0
 		p.key(&"debuff" if harms and s.hostile and not s.self_only else &"buff")
-		if e.stat in [&"defense", &"mitigate", &"guard", &"brace"] and not harms:
+		if e.stat in [&"defense", &"mitigate", &"brace"] and not harms:
 			p.key(&"shield")
 		if e.stat == &"fear":
 			p.key(&"fear")
@@ -208,17 +205,15 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 # Skill fields that say what it does in a phrase (one-skill fields mostly: docs/plans/w70-gist.md lists them as
 # refactor candidates, cast review stage B).
 const FIELDS := {
-	&"disables": "disabling skills", &"grapples": "holding it", &"levels_down": "draining its levels",
-	&"kills": "threatening to kill it outright", &"binds": "shackling it", &"engulfs": "engulfing it", &"respecs": "reshaping its stats",
-	&"prays": "blessing what is near as its god does", &"links": "linking its teammates", &"rifts": "to a demon domain", &"channel": "detonating at will",
-	&"recast_on_crit": "striking again on a perfect roll", &"god_tag": "calling on its god", &"investigated": "drawing investigation",
+	&"grapples": "holding it",
+	&"rifts": "to a demon domain", &"channel": "detonating at will",
 	&"studies": "dabbling in other studies",
 }
 
 
 # The verb key a field adds (WordsTuning.verbs).
-const FIELD_KEYS := {&"disables": &"curse", &"grapples": &"cc", &"levels_down": &"curse", &"kills": &"execute", &"binds": &"cc",
-		&"engulfs": &"cc", &"respecs": &"buff", &"links": &"buff", &"channel": &"magic_damage"}
+const FIELD_KEYS := {&"grapples": &"cc",
+		&"channel": &"magic_damage"}
 
 
 # The word for a ratio of a change to its baseline (WordsTuning.cuts, degrees).

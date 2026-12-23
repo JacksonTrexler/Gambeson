@@ -27,3 +27,12 @@ One line per annotated tag on main (`polish-NN` after each landed duet wave): th
   - an animation manager (DollLook state and fallbacks), with UV units walking and acting in real battles from one drawn walk across four body sizes;
   - AI turns paced over frames: render_fight 1% low 4.9 -> 26.2 fps, worst frame 781 -> 129 ms, seeded results identical;
   - the Necromancer raising skeletons on its own.
+- `polish-16` 2026-12-23 4fc59b19: Waves 76-85 (?803 to ?852):
+  - one left bar, the log as a modal, deslop, full screen, hotbar layouts and control schemes (the user's 12-21 UI message);
+  - the direction system (PR 1) and tier logs; the five cloud branches; the summon tether (PR 3);
+  - risk icon and Certain Death; Glare, Dread and Grave Sight; Reflex and the cast reaction moment;
+  - the action log, snapshots, undo and replays; Mindpalace;
+  - Home, the Library (Libranium, lettered builds, bestiary, build sims, build ideas and studies);
+  - analytics and the AI using its skills (never-cast 38 -> 31), the guard-reach fix, debuff renewal;
+  - Luun and Garbulon; Intricacy, Long Night, Complicate;
+  - the cast rework: plan then apply (A), the honest turn clock (C), one-off code folded into behaviours and the skill tweak (B).

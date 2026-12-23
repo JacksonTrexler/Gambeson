@@ -1,11 +1,16 @@
 extends Test
 
-# Smite by god (Battle._smite(), the Smites on Gods/), at tier 3; Level Up (a buff easy to dispel);
+# Smite by god (Behaviours/god_rider.gd, the Smites on Gods/), at tier 3; Level Up (a buff easy to dispel);
 # and a level curse taking back the last skill purchases (Unit.unranked()).
 
 var smite: Skill = load("res://Skills/smite.tres")
 var level_up: Skill = load("res://Skills/level_up.tres")
 var paladin: Role = load("res://Roles/paladin.tres")
+
+
+# What u's god adds to a Smite that hit t at rank r, gross its damage (god_rider's act at `struck`).
+func god_hit(u: Unit, t: Unit, r: int, gross: int) -> void:
+	God.of(u.deity()).smite.hit(b, u, t, r, gross)
 
 
 # A Paladin of `god` beside v(3), sure to hit (cha mod 15), Smite at rank r.
@@ -42,11 +47,27 @@ func test_luun() -> void:
 	var u := smiter(&"luun", 1)
 	v(3).max_hp = 100
 	v(3).hp = 40
-	b._smite(u, v(3), 1, 10)
+	god_hit(u, v(3), 1, 10)
 	ok(v(3).is_alive(), "rank I: 40% left is above 5%")
 	v(3).hp = 20
-	b._smite(u, v(3), 5, 10)
+	god_hit(u, v(3), 5, 10)
 	ok(not v(3).is_alive() and v(3).slain_from == 20, "rank V: at 25% or less, it dies")
+
+
+func test_garbulon() -> void:
+	var u := smiter(&"garbulon", 1)
+	var g: Smite = God.of(&"garbulon").smite
+	v(3).max_hp = 100
+	v(3).unease = 0.0
+	god_hit(u, v(3), 1, 10)
+	var one := v(3).unease
+	v(3).unease = 0.0
+	god_hit(u, v(3), 3, 10)
+	ok(one > 0.0 and is_equal_approx(v(3).unease, 3.0 * one), "unease on hit, x rank (%s, %s)" % [one, v(3).unease])
+	v(3).unease = 0.0
+	god_hit(u, v(3), 1, 50)
+	ok(is_equal_approx(v(3).unease, one * g.unease(v(3), 1, 50) / g.unease(v(3), 1, 10)) and g.unease(v(3), 1, 50) > g.unease(v(3), 1, 10), "more for a painful blow (%s)" % v(3).unease)
+	ok("Garbulon (dark): stirs" in smite.describe(2) and "unease" in smite.describe(2).to_lower(), smite.describe(2))
 
 
 func test_sol() -> void:
@@ -91,7 +112,7 @@ func test_vetruvis() -> void:
 	var u := smiter(&"vetruvis", 2)
 	soak(v(4), 300)
 	soak(v(1), 300)
-	b._smite(u, v(3), 2, 30)
+	god_hit(u, v(3), 2, 30)
 	ok(v(4).hp == 300 - 15 or v(4).hp == 300 - 14, "a tile away: 30 / 2 (%d)" % (300 - v(4).hp))
 	ok(v(1).hp == 290, "two away, an ally too: 30 / 3 (%d)" % (300 - v(1).hp))
 	ok(u.hp == u.max_hp, "never the caster")

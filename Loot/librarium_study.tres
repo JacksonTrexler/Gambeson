@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Loot" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Loot.gd" id="1_loot"]
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="2_item"]
+[ext_resource type="Resource" path="res://Items/study_general_martial.tres" id="3_martial"]
+[ext_resource type="Resource" path="res://Items/study_general_specialist.tres" id="4_study_general_specialist"]
+[ext_resource type="Resource" path="res://Items/study_general_caster.tres" id="5_study_general_caster"]
+[ext_resource type="Resource" path="res://Items/study_general_scout.tres" id="6_study_general_scout"]
+[ext_resource type="Resource" path="res://Items/study_general_journeyman.tres" id="7_study_general_journeyman"]
+[ext_resource type="Resource" path="res://Items/study_general_dancer.tres" id="8_study_general_dancer"]
+
+[resource]
+script = ExtResource("1_loot")
+items = Array[ExtResource("2_item")]([ExtResource("3_martial"), ExtResource("4_study_general_specialist"), ExtResource("5_study_general_caster"), ExtResource("6_study_general_scout"), ExtResource("7_study_general_journeyman"), ExtResource("8_study_general_dancer")])
+chance = 0.25
+weights = Array[float]([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])

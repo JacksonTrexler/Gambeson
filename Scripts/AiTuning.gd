@@ -28,6 +28,18 @@ extends Resource
 @export var command_hurt := 0.5  # a commanded unit below this share of its HP counts as one to support: a defensive order is for them, an aggressive one for the rest
 @export var calm_reach := 4  # tiles: on a calm turn (no foe in sight) a radiating skill (Doom) is still planned when a foe its side last made out stands within this many tiles of it (AI._radiate()), and a self-only one (Dread) readies it regardless. 0: only a foe in sight triggers either
 
+@export var turn_blows := 2.0  # a foe's turn, to a cc that takes it (AI._afflicting()): this many of its best blows (AI._blow()), at most what the unit has left (F289 card w79-ai-unused; a guess: ~9 AP over a 3-4 AP strike)
+@export var debuff_worth := 0.15  # what each harmful effect a hostile skill lays takes off a foe's turn (AI._debuff()), a turn it lasts, up to debuff_turns: in the turn's worth (turn_blows). A guess
+@export var debuff_turns := 3  # the most turns of a debuff AI._debuff() counts
+@export var area_odds := 0.75  # the share of an area blow it reckons lands (AI._area(): an aim's check, a dodge, a foe that steps out): a guess
+@export var friendly_fire := 1.0  # what an ally's (or its own) HP in an area blow costs, per HP a foe's is worth (AI._area())
+@export var heal_fit := 0.5  # how much of a heal's pull goes by how much of the loss it mends (AI._heal(): a big heal on a big wound beats a small one; 0: the first that mends at all)
+
+@export var debuff_role := 0.5  # how much more a debuff is worth on a foe it reads to heal, and again on one it reads to cast (AI._role(); w80-ai-zones): a guess
+@export var pray_worth := 3.0  # HP each thing a prayer would act on now is worth (AI._radiate(), Battle.pray_worth(); w80-ai-zones): a guess
+@export var zone_turns := 3  # the most turns of a laid zone it counts on a unit standing in it (AI._lay(); w80-ai-zones)
+@export var zone_lane := 0.5  # the share of a turn in a zone it counts for a foe whose approach lane (its line to the caster's side) crosses it (AI._lay())
+@export var zone_foes := 3  # the nearest foes whose approach lanes AI._lay() aims along: its candidate tiles (cost: a footprint for each lane tile in reach)
 
 static var _current: AiTuning
 

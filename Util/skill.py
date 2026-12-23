@@ -37,8 +37,8 @@ import argparse, datetime, os, re, subprocess, sys
 from tres import (ROOT, REF, die, read, write, files, sections, ext_ids, ext_id_for, items, add_ext, free_id,
                   literal, effect_section, names, composition_problems)
 STUB = "STUB(skill.py)"
-FLAG_CEILING = 107  # (+1 2026-12-17: gist: a skill's fixed one-line summary where its data can't say it; Gist.of(] computes the rest, and check counts the fixed ones as refactor candidates (docs/plans/w70-gist.md]; +1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
-HOOKS = ("apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory")  # Behaviour's hooks: what a passive's behaviour does outside a cast (apply_at: a tile skill's cast)
+FLAG_CEILING = 92  # (-1 2026-12-22: chain -> Behaviours/chain.gd (docs/plans/w83-cast-b1d.md]; -1 2026-12-22: investigated -> Behaviours/investigated.gd (5 skills]; -1 2026-12-22: disables -> Behaviours/disable.gd; -2 2026-12-22: engulfs and mist_only -> Behaviours/engulf.gd; -2 2026-12-22: god_tag and carry -> Behaviours/god_rider.gd (docs/plans/w82-cast-b1b.md]; -8 2026-12-22: cast review Stage B folds (docs/plans/w82-cast-b.md]: prays -> Behaviours/pray.gd, links -> link.gd, respecs -> respec.gd, binds -> bind.gd, sure_crit and recast_on_crit -> critical.gd, levels_down -> level_drain.gd, kills -> slay.gd; +1 2026-12-17: gist: a skill's fixed one-line summary where its data can't say it; Gist.of(] computes the rest, and check counts the fixed ones as refactor candidates (docs/plans/w70-gist.md]; +1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
+HOOKS = ("act", "chains", "riding", "passive_act", "aided", "blown", "cursed", "takes", "won", "prevails", "apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "adds", "spared", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory")  # Behaviour's hooks: what a passive's behaviour does outside a cast (apply_at: a tile skill's cast)
 def skill_refs(secs):  # Branch sub_resource id -> skill ext id
     return {s["attrs"]["id"]: REF.search(s["props"]["skill"]).group(2)
             for s in secs if s["kind"] == "sub_resource" and "skill" in s["props"] and REF.search(s["props"]["skill"])}
@@ -192,7 +192,7 @@ def check_check_tags(problems):
                 stats.update(stat_of(e) for e in re.findall(r'preload\("res://(Effects/[\w/]+\.tres)"\)', read(ref)))
         if stats & set(TAPPING) and "taps" not in tags:
             problems.append('%s: it can tap a unit (puts on %s) but has no "taps" tag - checks carry their skill\'s tags, so what helps with checks that tap would miss it' % (p, "/".join(sorted(stats & set(TAPPING)))))
-        if re.search(r"^kills = true", text, re.M) and "execute" not in tags:
+        if "res://Behaviours/slay.gd" in text and "execute" not in tags:
             problems.append('%s: it executes (kills) but has no "execute" tag - what helps against executes would miss it' % p)
 
 
@@ -581,7 +581,7 @@ def terms_props(a, ext, subs, props):
 
 CHECK_EXT = "6_skill_check"
 CHECK_FIELDS = {"stat": "name", "against": "name", "save": "bool", "ranked": "bool", "edge": "int", "range_penalty": "int",
-                "tags": "names", "drags_to": "name", "suspicion": "bool"}  # Scripts/SkillCheck.gd
+                "tags": "names", "suspicion": "bool"}  # Scripts/SkillCheck.gd
 
 
 def check_section(kv, ext=CHECK_EXT):  # a skill's declared check (Skill.check): --check "against=wisdom save=true ranked=true"
@@ -881,6 +881,82 @@ def report(mode, *args):  # Util/terms.gd, headless: reads the skills as the gam
     return 0
 
 
+def fold(a):
+    """A one-skill Skill.gd field folds into a behaviour (cast review Stage B, docs/plans/w82-cast-b.md): Skills/<id>.tres gains
+    Behaviours/<behaviour>.gd on its behaviours (--set k=v: the behaviour's @export values, as Godot text; a res://X.tres value
+    becomes an ext_resource), the fields named by --drop go, and an ext_resource nothing references any more goes with them.
+    --replace old: a behaviour family folding into a component (docs/plans/w84-cast-b4.md): Behaviours/<old>.gd's place on the
+    skill goes to the component, with the --set exports. Data only; then check."""
+    path = os.path.join(ROOT, "Skills/%s.tres" % a.id)
+    os.path.exists(path) or die("no Skills/%s.tres" % a.id)
+    os.path.exists(os.path.join(ROOT, "Behaviours/%s.gd" % a.behaviour)) or die("no Behaviours/%s.gd: write the behaviour first" % a.behaviour)
+    lines = read("Skills/%s.tres" % a.id).split("\n")
+    sets = []
+    for kv in a.set:  # k=res://X.tres: an ext_resource for it, the value ExtResource(its id)
+        k, _, v = kv.partition("=")
+        if v.startswith("res://") and v.endswith(".tres"):
+            rid = "r_%s" % os.path.basename(v)[:-5]
+            if not any('id="%s"' % rid in l for l in lines):
+                ext = [i for i, l in enumerate(lines) if l.startswith("[ext_resource")]
+                lines.insert(ext[-1] + 1, '[ext_resource type="Resource" path="%s" id="%s"]' % (v, rid))
+            kv = '%s = ExtResource("%s")' % (k, rid)
+        elif " = " not in kv:
+            kv = "%s = %s" % (k, v)
+        sets.append(kv)
+    if a.replace:  # a behaviour folds into a component: the old one's sub_resource and script become the new one's, its exports go
+        old, sid = a.replace, "b_%s" % a.behaviour
+        text = "\n".join(lines)
+        ('Behaviours/%s.gd"' % old) in text or die("Skills/%s.tres has no %s" % (a.id, old))
+        text = re.sub(r'path="res://Behaviours/%s\.gd" id="[^"]+"' % re.escape(old), 'path="res://Behaviours/%s.gd" id="%s"' % (a.behaviour, sid), text)
+        text = re.sub(r'\[sub_resource type="Resource" id="Behaviour_%s"\]\nscript = ExtResource\("[^"]+"\)\n(?:[^\n\[]+\n)*' % re.escape(old),
+                      '[sub_resource type="Resource" id="Behaviour_%s"]\nscript = ExtResource("%s")\n%s' % (a.behaviour, sid, "".join(l + "\n" for l in sets)), text)
+        text = text.replace('SubResource("Behaviour_%s")' % old, 'SubResource("Behaviour_%s")' % a.behaviour)
+        if not text.endswith("\n"):
+            text += "\n"
+        if a.dry_run:
+            print(text)
+            return 0
+        open(path, "w").write(text)
+        print("Skills/%s.tres: %s -> %s" % (a.id, old, a.behaviour))
+        return check(a)
+    for f in a.drop:
+        hit = [i for i, l in enumerate(lines) if re.match(r"^%s = " % re.escape(f), l)]
+        hit or die("Skills/%s.tres sets no %s" % (a.id, f))
+        del lines[hit[0]]
+    text = "\n".join(lines)
+    base = re.search(r'path="res://Scripts/Behaviour\.gd" id="([^"]+)"', text)
+    bid = base.group(1) if base else "b_behaviour"
+    sid = "b_%s" % a.behaviour
+    ('id="%s"' % sid) not in text or die("Skills/%s.tres already has %s" % (a.id, a.behaviour))
+    ext = [i for i, l in enumerate(lines) if l.startswith("[ext_resource")]
+    add = ([] if base else ['[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="%s"]' % bid]) + \
+        ['[ext_resource type="Script" path="res://Behaviours/%s.gd" id="%s"]' % (a.behaviour, sid)]
+    lines[ext[-1] + 1:ext[-1] + 1] = add
+    res = lines.index("[resource]")
+    sub = ['[sub_resource type="Resource" id="Behaviour_%s"]' % a.behaviour, 'script = ExtResource("%s")' % sid] + sets + [""]
+    lines[res:res] = sub
+    res = lines.index("[resource]")
+    have = [i for i, l in enumerate(lines) if l.startswith("behaviours = ") and i > res]
+    if have:
+        lines[have[0]] = re.sub(r"\]\)\s*$", ', SubResource("Behaviour_%s")])' % a.behaviour, lines[have[0]]).replace("([, ", "([")
+    else:
+        end = max(i for i, l in enumerate(lines) if l.strip()) + 1
+        lines.insert(end, 'behaviours = Array[ExtResource("%s")]([SubResource("Behaviour_%s")])' % (bid, a.behaviour))
+    text = "\n".join(lines)
+    for s in [s for s in sections(text) if s["kind"] == "ext_resource"]:  # one only a dropped field pointed at
+        i = s["attrs"].get("id")
+        if 'ExtResource("%s")' % i not in text:
+            text = re.sub(r'^\[ext_resource [^\n]*id="%s"\]\n' % re.escape(i), "", text, flags=re.M)
+    if not text.endswith("\n"):
+        text += "\n"
+    if a.dry_run:
+        print(text)
+        return 0
+    open(path, "w").write(text)
+    print("Skills/%s.tres: + %s%s" % (a.id, a.behaviour, "".join(" - %s" % f for f in a.drop)))
+    return check(a)
+
+
 def main():
     if sys.argv[1:2] == ["tag"]:  # -tag looks like an option to argparse: read the words by hand
         rest = [x for x in sys.argv[2:] if x != "--dry-run"]
@@ -904,7 +980,7 @@ def main():
     n.add_argument("--impact", help="its unique effect beyond damage: tame or impactful (default: from its fields)")
     n.add_argument("--penalty", help="what it costs its user: minor, major, severe (default: from its fields)")
     n.add_argument("--requires", help='a contingency: "test=energy_above share=0.2 hit=2" (Scripts/Requirement.gd)')
-    n.add_argument("--check", help='its check in place of the attack roll: "against=wisdom save=true ranked=true" (Scripts/SkillCheck.gd: stat, against, save, ranked, edge, range_penalty, tags, drags_to, suspicion)')
+    n.add_argument("--check", help='its check in place of the attack roll: "against=wisdom save=true ranked=true" (Scripts/SkillCheck.gd: stat, against, save, ranked, edge, range_penalty, tags, suspicion)')
     n.add_argument("--radius", help="range before rank")
     n.add_argument("--range-per-rank", dest="radius_per_rank")
     n.add_argument("--tier", action="append", default=[], help="damage by rank: 1:1d4+strength, 3:2+1d6+direct")
@@ -954,6 +1030,13 @@ def main():
     kn.add_argument("--clear", action="store_true", help="take every knob off")
     kn.add_argument("--dry-run", action="store_true")
     sub.add_parser("knobs", help="the skills carrying a balance knob, and what they do (information)")
+    fo = sub.add_parser("fold", help="a one-skill field folds into a behaviour: fold <id> <behaviour> [--set k=v] [--drop field] (data only; then check)")
+    fo.add_argument("id")
+    fo.add_argument("behaviour")
+    fo.add_argument("--set", action="append", default=[], help="the behaviour's @export value, Godot text: item=ExtResource(\"4_shackles\")")
+    fo.add_argument("--drop", action="append", default=[], help="a Skill.gd field the behaviour takes over")
+    fo.add_argument("--replace", help="the behaviour it takes the place of (a family folding into a component): its sub_resource and script are re-pointed, its exports dropped")
+    fo.add_argument("--dry-run", action="store_true")
     mg = sub.add_parser("migrate", help="hand prices a profile reproduces exactly at every rank -> that profile")
     mg.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -973,6 +1056,8 @@ def main():
         sys.exit(report(a.cmd))
     if a.cmd == "terms":
         sys.exit(report("terms", a.id))
+    if a.cmd == "fold":
+        sys.exit(fold(a))
     sys.exit(new(a) if a.cmd == "new" else check(a))
 
 

@@ -1,0 +1,86 @@
+skill,name,held,cast,idle,units,seeds,days,rate
+starbridge,Starbridge,105,0,105,45,24,1,0.0000
+pratfall,Pratfall,105,0,105,43,24,1,0.0000
+snare,Snare,101,0,101,43,25,1,0.0000
+gank,Gank,92,0,92,30,21,1,0.0000
+starpanel,Starpanel,90,0,90,39,23,1,0.0000
+shields_up,Shields Up!,88,0,88,29,19,1,0.0000
+starnest,Starnest,86,0,86,38,20,1,0.0000
+generator,Generator,83,0,83,36,26,1,0.0000
+startile,Startile,79,0,79,35,21,1,0.0000
+starway,Starway,78,0,78,35,21,1,0.0000
+mirror_image,Mirror Image,75,0,75,32,23,1,0.0000
+darkstone,Darkstone,69,0,69,30,21,1,0.0000
+heckle,Heckle,67,0,67,29,21,1,0.0000
+jape,Jape,67,0,67,29,21,1,0.0000
+stun,Stun,66,0,66,22,16,1,0.0000
+interdict,Interdict,66,0,66,22,18,1,0.0000
+lurch,Lurch,61,0,61,20,13,1,0.0000
+pray,Pray,55,0,55,24,16,1,0.0000
+fogbank,Fogbank,53,0,53,22,16,1,0.0000
+death,Death,50,0,50,20,18,1,0.0000
+beastshape,Beastshape,47,0,47,20,18,1,0.0000
+well_up,Well Up,45,0,45,20,16,1,0.0000
+fireball,Fireball,39,0,39,18,13,1,0.0000
+humble,Humble,38,0,38,14,11,1,0.0000
+flamewall,Flamewall,37,0,37,15,12,1,0.0000
+clairvoyance,Clairvoyance,36,0,36,14,10,1,0.0000
+haluca,Haluca,36,0,36,16,11,1,0.0000
+brain_drain,Brain Drain,35,0,35,14,10,1,0.0000
+megaheal,Megaheal,30,0,30,10,9,1,0.0000
+flamecharm,Flamecharm,29,0,29,11,9,1,0.0000
+solar,Solar,27,0,27,11,8,1,0.0000
+wildfire,Wildfire,25,0,25,10,8,1,0.0000
+flamedance,Flamedance,25,0,25,9,8,1,0.0000
+meditate,Meditate,23,0,23,8,6,1,0.0000
+switcheroo,Switcheroo,23,0,23,12,9,1,0.0000
+ramuts_ire,Ramut's Ire,17,0,17,6,6,1,0.0000
+burning_bag,Burning Bag,16,0,16,8,7,1,0.0000
+coordinate,Coordinate,11,0,11,4,4,1,0.0000
+heal,Heal,36,1,35,14,12,1,0.0278
+spike,Spike,105,4,101,32,22,1,0.0381
+nadira,Nadira,47,2,45,18,15,1,0.0426
+poach,Poach,92,4,88,32,22,1,0.0435
+disturbance,Disturbance,39,2,38,15,11,1,0.0513
+level_down,Level Down,75,4,72,28,17,1,0.0533
+cindering,Cindering,36,2,34,16,11,1,0.0556
+sting,Sting,113,7,108,44,22,1,0.0619
+igna,Igna,143,9,136,54,28,1,0.0629
+terestera,Terestera,98,8,93,39,21,1,0.0816
+aetha,Aetha,68,6,64,22,16,1,0.0882
+hex,Hex,105,10,98,40,22,1,0.0952
+snatch,Snatch,52,5,47,23,18,1,0.0962
+judgement,Judgement,59,6,53,23,17,1,0.1017
+jam,Jam,89,10,83,34,21,1,0.1124
+phantasm,Phantasm,25,3,24,12,10,1,0.1200
+hitch,Hitch,86,11,75,25,19,1,0.1279
+lunaire,Lunaire,70,9,64,30,22,1,0.1286
+jugular,Jugular,91,12,81,29,22,1,0.1319
+showstopper,Showstopper,22,3,19,11,8,1,0.1364
+smite,Smite,48,7,42,17,16,1,0.1458
+ambush,Ambush,13,2,11,5,5,1,0.1538
+send_off,Send Off,25,4,21,12,12,1,0.1600
+crushing_blow,Crushing Blow,66,11,55,21,15,1,0.1667
+astera,Astera,116,20,107,49,23,1,0.1724
+brainfog,Brainfog,57,10,52,21,15,1,0.1754
+sutemi,Sutemi,98,19,80,32,20,1,0.1939
+renew,Renew,41,8,34,17,12,1,0.1951
+bludgeon,Bludgeon,122,25,99,35,22,1,0.2049
+hydera,Hydera,106,22,94,42,25,1,0.2075
+savage_swing,Savage Swing,75,16,59,23,14,1,0.2133
+dread,Dread,41,9,34,13,10,1,0.2195
+level_up,Level Up,38,12,26,16,12,1,0.3158
+sola,Sola,125,40,106,48,26,1,0.3200
+paranoia,Paranoia,50,16,42,19,16,1,0.3200
+slam_jam,Slam Jam,106,37,71,33,21,1,0.3491
+waterstrike,Waterstrike,44,16,38,16,11,1,0.3636
+numbing,Numbing,59,22,48,22,19,1,0.3729
+phantasmal_force,Phantasmal Force,75,29,57,30,20,1,0.3867
+rejuvinate,Rejuvinate,50,20,30,18,14,1,0.4000
+strike,Strike,756,346,583,291,30,1,0.4577
+invisibility,Invisibility,77,37,40,30,22,1,0.4805
+grievance,Grievance,146,76,120,52,27,1,0.5205
+stonegift,Stonegift,60,40,20,22,17,1,0.6667
+gasp,Gasp,46,57,30,17,12,1,1.2391
+juggle,Juggle,67,96,36,29,21,1,1.4328
+energy_missile,Energy Missile,33,56,13,17,13,1,1.6970

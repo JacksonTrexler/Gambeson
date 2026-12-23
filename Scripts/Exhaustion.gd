@@ -11,6 +11,9 @@ extends RefCounted
 # it costs STEP of its AP and cost more a unit (rate()). Burnout (Scripts/Burnout.gd) is the same with a
 # harsher penalty (every int skill: penalty()), and harsher still on costs paid from a reserve that burns (Mana).
 # Stamina divides the pressure by 1 + its rank (the Effect stat stamina; ease).
+# The pressure has two parts: spam() (its own uses of the skill itself) and universal() (every other skill's, by kind or any).
+# A quick cast (HUD: a selected skill used again, aimed by the unit's own guess) takes universal() at QUICK of its weight, and
+# spam() as usual: the cost of being quick is the same for repeating a skill, lighter for being busy (the user, F281).
 # A use is one payment (Unit.pay_for()): a Strike of three hits is one, a skill landing on several
 # (Sing) is one, a free recast (Jugular) none - and a channeled skill is one from its start to its
 # strike, the strike paid at the rate the channel began at (strike_rate()).
@@ -24,6 +27,7 @@ const ANY := 3  # uses of any skills before the next bites: the 4th different sk
 const MILD := 0.1  # of a skill's AP and cost more a unit of pressure, below the bite (rounded away on a cost: raise())
 const STEP := 0.5  # of a skill's AP and cost more a unit of pressure, from the bite on
 const EXHAUSTING := 4.0  # uses one use of a skill tagged exhausting counts as (Ramut's Ire)
+const QUICK := 0.5  # of the other skills' pressure (universal()) a quick cast of a skill takes; its own repeats (spam()) count in full
 const RECOVERY := 1.0  # uses of each skill it gets over as each of its side's turns ends
 
 static var on := true  # off: nothing wears anyone out (staged tests: Test.calm())
@@ -33,6 +37,7 @@ var ease := func() -> float: return 1.0  # what the pressure is divided by: 1 + 
 var penalty := func(_s: Skill) -> float: return 1.0  # what its wear on a skill is multiplied by: Burnout's (Unit sets it: Burnout.penalty())
 var weight := func(_s: Skill) -> float: return 1.0
 var rank := func(_s: Skill) -> int: return 1  # its holder's rank in a skill (Unit sets it): what a Routine skill's use is divided by (routine())  # what one use of a skill counts as: 1, or its holder's exhaust stat (Surge: x its rank; Unit sets it)
+var quick: Skill = null  # the skill being quick-cast now (HUD sets it for the length of the cast): of(), so rate(), takes its universal() at QUICK
 var begun: Dictionary[Skill, float] = {}  # what each skill's last use multiplied its costs by (a channel's strike pays the same)
 
 
@@ -126,20 +131,27 @@ func relieve_share(share: float) -> void:
 		relieve(uses[k] * clampf(share, 0.0, 1.0), k)
 
 
-# The pressure on s now, 1 where it bites: its own uses / SAME, the other skills of its kind's / IN_KIND,
-# every other skill's / ANY - divided by ease (Stamina).
-func of(s: Skill) -> float:
+# The pressure on s now, 1 where it bites: spam() + universal(), divided by ease (Stamina); a quick cast of s takes universal() at QUICK.
+# `fast`: as if it were one (the HUD's preview of what a re-tap of its slot would cost).
+func of(s: Skill, fast := false) -> float:
 	if not on:
 		return 0.0
+	var n := spam(s) + universal(s) * (QUICK if s != null and (fast or s == quick) else 1.0)
+	return n / maxf(ease.call(), 1.0) if n > 0.0 else 0.0
+
+
+# What its own uses of s add to the pressure on it, before ease: the skill repeated, / SAME.
+func spam(s: Skill) -> float:
+	return uses.get(s, 0.0) / SAME
+
+
+# What its uses of every other skill add, before ease: the others of s's kind / IN_KIND, any other skill / ANY.
+func universal(s: Skill) -> float:
 	var n := 0.0
 	for o in uses:
-		if o == s:
-			n += uses[o] / SAME
-		elif alike(s, o):
-			n += uses[o] / IN_KIND
-		else:
-			n += uses[o] / ANY
-	return n / maxf(ease.call(), 1.0) if n > 0.0 else 0.0
+		if o != s:
+			n += uses[o] / (IN_KIND if alike(s, o) else ANY)
+	return n
 
 
 # Whether s's pressure has reached the bite.

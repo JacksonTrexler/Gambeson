@@ -51,6 +51,19 @@ func test_starblade() -> void:
 			at = v(1).energy
 			break
 	ok(at > 0, "a melee hit: Power back (%d)" % at)
+	var bludgeon: Skill = load("res://Skills/bludgeon.tres")  # a plain blow (its plan's &"blown"), not Strike's chain
+	v(1).learned.append(slot(bludgeon)); v(1).sync_bar()
+	at = 0
+	for i in 30:
+		v(1).energy = 10
+		v(1).refresh()
+		var was := v(3).hp
+		var left := 10 - v(1).cost_from(bludgeon, v(1).funding(bludgeon))
+		b.cast(v(1), bludgeon, v(3))
+		if v(3).hp < was:
+			at = v(1).energy - left
+			break
+	ok(at > 0, "any melee blow: Power back (%d)" % at)
 	v(1).energy = 0
 	v(1).weapon = null
 	b.cast(v(1), strike, v(3))

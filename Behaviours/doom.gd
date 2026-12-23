@@ -39,7 +39,7 @@ func apply(c: Cast) -> void:
 	var bar := dc(c.impact_rank(), c.check_shift())
 	for o: Unit in reached(c):
 		var vs := b.check(o, t.doom_check, null, bar, save_opts(c))
-		var share := Check.blurred(c.skill.tags, vs)
+		var share := Check.blurred(c.stags(), vs)
 		b.anxiety.unsettle(o, unease(c.impact_rank(), Command.tiles(o.cell, c.caster.cell)) * share)
 
 

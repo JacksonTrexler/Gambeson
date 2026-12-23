@@ -30,6 +30,25 @@ func apply(c: Cast) -> void:
 	c.battle.shaped.emit(u, f[0], f[1])
 
 
+# For the AI's self-only pricing (AI._radiate()): unshaped, where a beast thrives, its traits (Battle.FORMS) at FORM_WORTH a turn each for
+# its rank + 1 turns, less LOST for each hostile skill it holds that the beast's mind can't use (Unit.shaped_allows()). Shaped: nothing (it
+# lapses on its own). Guesses.
+const FORM_WORTH := 2.5
+const LOST := 0.5
+
+
+func foresee(c: Cast) -> Dictionary:
+	var u := c.caster
+	if u.form or c.battle == null:
+		return {}
+	var f := c.battle.form_for(u)
+	if f.is_empty():
+		return {}
+	var traits: Array = Battle.FORMS[f[0]][2]
+	var lost := u.actives.filter(func(s: Skill) -> bool: return s.hostile and not s.chains() and &"beast" not in u.skill_tags(s) and s.behaviour(&"beastshape") == null).size()
+	return {worth = FORM_WORTH * traits.size() * (c.impact_rank() + 1) - LOST * lost}
+
+
 func impact() -> StringName:
 	return &"impactful"
 

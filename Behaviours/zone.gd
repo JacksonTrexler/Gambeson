@@ -15,6 +15,14 @@ func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
 	return c.battle.zone_levels(c.impact_rank(), cell).keys()
 
 
+# Concealment its levels deep at the centre for the skill's turns: a level an HP to whoever hides in it, a guess (LEVEL_WORTH).
+const LEVEL_WORTH := 1.0
+
+
+func leaves(c: Cast) -> Dictionary:
+	return {turns = c.skill.turns, worth = LEVEL_WORTH * c.impact_rank()}
+
+
 func tile_target() -> StringName:
 	return &"area"
 

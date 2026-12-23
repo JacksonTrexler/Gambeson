@@ -141,7 +141,7 @@ func sk(id: String) -> Skill:
 
 
 # A passive that widens its holder's crit range by a point a rank (Effect stat crit_range): what Backstab was
-# before it became a damage roll (Behaviours/backstab.gd). One skill, so a test can drop it from `learned`.
+# before it became a damage roll (Behaviours/roll_tweak.gd). One skill, so a test can drop it from `learned`.
 static var _crit_keen: Skill
 
 func crit_keen() -> Skill:

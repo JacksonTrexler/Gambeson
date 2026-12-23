@@ -264,6 +264,10 @@ def problems():
             out.append('%s: temper "%s" isn\'t one of Bio.BEHAVIOURS (%s)' % (p, pr["temper"], ", ".join(behaviours())))
         if pr.get("favours") and not exists("Gods/%s.tres" % pr["favours"]):
             out.append('%s: favours "%s" is no god (Gods/<id>.tres)' % (p, pr["favours"]))
+        if pr.get("study") and not exists("Trees/%s.tres" % pr["study"]):
+            out.append('%s: study "%s" is no tree (Trees/<id>.tres)' % (p, pr["study"]))
+        if pr.get("study") and pr.get("slot") != "consumable":
+            out.append("%s: a study is a consumable (read from the stash, never worn)" % p)
         em, sc = pr.get("emblem", ""), pr.get("scope", "")
         if bool(em) != bool(sc):
             out.append("%s: an emblem needs both emblem and scope" % p)

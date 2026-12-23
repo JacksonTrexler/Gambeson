@@ -148,5 +148,5 @@ func test_icon_ink_tints_placeholders_not_coloured_art() -> void:
 	ok(is_equal_approx(m.s, red.s * 0.25) and is_equal_approx(m.v, 0.8 * 0.7) and is_equal_approx(m.h, red.h), "mute scales saturation and value, keeps hue")
 	var mt := Skill.muted_tex(art, Skill.LOOK_UNTOGGLED).get_image()
 	ok(absf(mt.get_pixel(2, 2).s - Skill.mute(red, Skill.LOOK_UNTOGGLED).s) < 0.02 and mt.get_pixel(1, 1).s < 0.01, "a muted texture is mute() per pixel")
-	ok(not Skill.is_coloured(load("res://Icons/Skills/sanctum.png")) and Skill.is_coloured(load("res://Icons/Skills/heal.png")), "the shipped icons sort as placeholder and art")
+	ok(Skill.is_coloured(load("res://Icons/Skills/sanctum.png")) and Skill.is_coloured(load("res://Icons/Skills/heal.png")), "the shipped icons are coloured (Util/icon.py auto drew sanctum a glyph; no white initials left)")
 

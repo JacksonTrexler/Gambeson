@@ -2,10 +2,16 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/venomous_sting.gd" id="b_venomous_sting"]
+[ext_resource type="Script" path="res://Behaviours/on_hit.gd" id="b_on_hit"]
+[ext_resource type="Resource" path="res://Effects/venom.tres" id="r_venom"]
 
-[sub_resource type="Resource" id="Behaviour_venomous_sting"]
-script = ExtResource("b_venomous_sting")
+[sub_resource type="Resource" id="Behaviour_on_hit"]
+script = ExtResource("b_on_hit")
+needs = &"sting"
+status = ExtResource("r_venom")
+term = "poison, turns"
+says = "A use of a {k:$tag} skill that lands also poisons the foe: it loses $pct% of its max HP at each turn's start, for {t:$r turns}"
+gist = "envenoming its stings"
 
 [resource]
 script = ExtResource("1_skill")
@@ -13,4 +19,4 @@ name = "Venomous Sting"
 glyph = "Vs"
 passive = true
 tags = Array[StringName]([&"sting", &"offensive"])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_venomous_sting")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_on_hit")])

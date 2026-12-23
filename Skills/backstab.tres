@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/backstab.gd" id="b_backstab"]
+[ext_resource type="Script" path="res://Behaviours/roll_tweak.gd" id="b_roll_tweak"]
 
-[sub_resource type="Resource" id="Behaviour_backstab"]
-script = ExtResource("b_backstab")
+[sub_resource type="Resource" id="Behaviour_roll_tweak"]
+script = ExtResource("b_roll_tweak")
+needs = Array[StringName]([&"ambush", &"rear"])
+rolls_rank = true
+gist = "ambushing from behind"
+says = "A blow that is an {k:ambush} from its target's {k:rear|rear} takes the best of {r:$rank} draw$s of its damage dice"
 
 [resource]
 script = ExtResource("1_skill")
@@ -13,4 +17,4 @@ name = "Backstab"
 glyph = "Bs"
 passive = true
 tags = Array[StringName]([&"martial", &"directional"])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_backstab")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_roll_tweak")])

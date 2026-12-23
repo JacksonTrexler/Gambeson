@@ -1,7 +1,7 @@
 class_name Smite
 extends Resource
 
-# What a god adds to a Smite (Skill.god_tag) that hits, on the God resource (God.smite): hit() does it, describe()
+# What a god adds to a Smite (Behaviours/god_rider.gd) that hits, on the God resource (God.smite): hit() does it, describe()
 # says it, side by side, so a god adds no Battle or Skill code. The base does nothing more (Ramut). Scripts in Gods/smites/.
 
 @export var mends := false  # used on an ally, Smite heals instead (heal(): Eros)

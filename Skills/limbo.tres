@@ -2,10 +2,13 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/limbo.gd" id="b_limbo"]
+[ext_resource type="Script" path="res://Behaviours/evade.gd" id="b_evade"]
 
-[sub_resource type="Resource" id="Behaviour_limbo"]
-script = ExtResource("b_limbo")
+[sub_resource type="Resource" id="Behaviour_evade"]
+script = ExtResource("b_evade")
+reach = true
+stay = true
+slack = true
 
 [resource]
 script = ExtResource("1_skill")
@@ -13,4 +16,4 @@ name = "Limbo"
 glyph = "Lb"
 passive = true
 tags = Array[StringName]([&"martial", &"dex", &"evade"])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_limbo")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_evade")])

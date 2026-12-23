@@ -342,7 +342,7 @@ static func conspires_with(o: Unit, t: Unit) -> bool:
 # Whether `caster`, using `skill`, gives itself away to o: it presents a kit (Unit.shows_skills: Sing, a Songstress) and uses a skill outside it,
 # which isn't Subtle (the tag: it doesn't tip off the tricked), where o is a foe it fools that sees it do it. Battle._tip_off() grows suspicion.
 static func tips_off(b: Battle, o: Unit, caster: Unit, skill: Skill) -> bool:
-	if caster.shows_skills.is_empty() or skill in caster.shows_skills or skill.hostile or &"subtle" in skill.tags or Faction.friends(o.faction, caster.faction):
+	if caster.shows_skills.is_empty() or skill in caster.shows_skills or skill.hostile or &"subtle" in caster.skill_tags(skill) or Faction.friends(o.faction, caster.faction):
 		return false
 	var r := b.read(o, caster)
 	return r.deceived and r.seen
@@ -838,7 +838,7 @@ static func understands(o: Unit, caster: Unit, skill: Skill) -> bool:
 	if o == caster:
 		return true
 	var lead := o.information(&"intelligence")
-	if &"cha" in skill.tags:
+	if &"cha" in caster.skill_tags(skill):
 		lead = maxf(lead, o.information(&"charisma"))
 	return Difficulty.able(lead, UNDERSTAND)
 
@@ -971,7 +971,7 @@ const SUBTLE_CHECK := &"vibe"  # wis + cha, a hybrid check (Hybrid)
 # (the HUD asks every frame, a roll would move the rng): its odds (Battle.odds) against a number fixed for that viewer, caster and
 # skill. The caster always knows its own; any other skill is plain to everyone.
 static func noticed(viewer: Unit, caster: Unit, skill: Skill) -> bool:
-	if &"subtle" not in skill.tags or viewer == caster:
+	if viewer == caster or &"subtle" not in caster.skill_tags(skill):
 		return true
 	return Battle.luck([viewer.name, caster.name, skill.name]) < Battle.odds(viewer, SUBTLE_CHECK, null, Hybrid.dc(SUBTLE_DC, SUBTLE_CHECK), {bonus = Partners.bonded(viewer) if viewer.mate() == caster else 0})  # a pet and its keeper catch each other's (Bond)
 

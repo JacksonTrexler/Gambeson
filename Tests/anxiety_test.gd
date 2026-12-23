@@ -144,3 +144,17 @@ func test_craven_reach_grows() -> void:
 	u.unease = 4.0
 	ok(Anxiety.fear_reach(u, 3.0) > 3.0 and Anxiety.craven_hp(u, 0.8) > 0.8, "unease widens its reach and its HP line")
 	ok(AI._flee(b, u, aggressive.call(), log), "with unease on it, the same foe is within what it fears (%s)" % [log])
+
+
+# The fret stat (Unnerved ??, Phantom Pain ??'s touch): as its side's turn begins it calms, then takes its fret in unease, no check; a unit without it only calms.
+func test_fret() -> void:
+	stage(lancin, {v(1): Vector2i(1, 3), v(3): Vector2i(5, 3), v(4): Vector2i(7, 3)})
+	var u := v(3)
+	u.unease = 2.0
+	v(4).unease = 2.0
+	u.afflict(load("res://Effects/unnerved.tres"), 3)
+	b.turn = nemes
+	var t := AnxietyTuning.current()
+	ok(is_equal_approx(v(4).unease, 2.0 - t.calm), "unfretted, it calms (%s)" % v(4).unease)
+	ok(is_equal_approx(u.unease, 2.0 - t.calm + Anxiety.eased(u, 1.0, b.bonds)), "Unnerved, it frets anew (%s)" % u.unease)
+	ok("unease" in load("res://Effects/unnerved.tres").describe(1).to_lower(), load("res://Effects/unnerved.tres").describe(1))

@@ -89,6 +89,7 @@ var armed: Skill:  # the selected slot's skill (null: an empty slot, or nothing 
 		return _skill_in(u, slot) if u and hand(u) else null
 var suggest_glow := true  # Settings: show what the selected unit would prefer to do (the glow); SuggestionTuning.enabled is the designer's master switch
 var suggestion: Suggestion  # what the selected unit would prefer to do (_suggest(); drawn as a pulsing glow: Overlay._draw_suggestion())
+var _tapped := -1  # the slot the player last pressed or clicked (-1: none since this unit was selected): its next press is a quick cast (quick_cast())
 var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
 var _pending: Dictionary = {}  # a left click waiting out TARGET_HOLD: {cell, force, inspect, alt, wait} (press())
@@ -103,6 +104,10 @@ var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: 
 var spend_skill: Skill  # the skill that plan uses, if any: which AP pool it draws on first (ap_front())
 var spend := {}  # what the hovered plan would consume (drain()): drawn on the unit's own bars and card
 var hurt := {}  # what the hovered attack would take off its target, when its HP is known: {unit, lo, hi, taken ({lo, hi} off Energy and reserves, a siphon), notes, left, by} (notes: what rides on a hit, Battle.foresee(); left: the guesses its viewer has left after this one, by [viewer, kind]: Overlay's counter)
+var risk := {}  # the hovered plan's risk icon and skull, as its unit reads them (risk_of()): {cell, band, fail, severity, death}
+var skulls: Array[Unit] = []  # the player's units that believe staying put kills them (CertainDeath.stay_fatal()), as of the last refresh: a skull on the HP bar
+var skull_icon: Texture2D = preload("res://Icons/UI/skull.png")
+var _balked: Unit  # the unit that last balked (Battle.balked): an action it was set on stops there
 var aspect := {}  # the hovered attack lands on its target's &"rear" or &"flank" (Unit.side_of(), as Battle.hit_tags() reads it): {unit, side}; {} from the front or with no attack
 var show_odds := false  # Alt held: the exact chance to hit, in the tip (only when the target's Defense is known)
 var marked: Array[Unit] = []  # what the armed skill could be used on
@@ -130,9 +135,11 @@ var _intro: Tween  # the initiative roll on screen
 var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
+var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
+var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
-var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a line per use (prep_uses)
-var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its subline for phase_box ("Study: ..."), "" to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
+var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
+var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
 var study_cursor: TextureRect  # a magnifying glass by the pointer over what a click would study (study_state()): grey when it can't
 
 signal intro_done
@@ -162,6 +169,7 @@ var pads: PadControls  # the board from a pad or the keys: a tile cursor on the 
 var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
+var _paid: Array[Item] = []  # the spoils the end screen paid into the stash (taken back if the blow is undone: _close_over())
 var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
@@ -242,6 +250,7 @@ func _ready() -> void:
 	clock_label.hide()
 	$Root.add_child(clock_label)
 	phase_box = PhaseBox.new()
+	phase_box.chose.connect(_swap_build)
 	$Root.add_child(phase_box)
 	note_box = PanelContainer.new()
 	note_box.name = &"Note"
@@ -278,11 +287,15 @@ func _ready() -> void:
 	battle.lazy_looks = pace > 0.0  # watched: a side's opening looks go over the turn change's frames (_act_alone())
 	battle.turn_changed.connect(_on_turn, CONNECT_DEFERRED)
 	battle.phase_changed.connect(_on_phase, CONNECT_DEFERRED)
+	battle.build_swapped.connect(_on_build_swapped)
 	battle.traveled.connect(overlay.walk)
 	battle.traveled.connect(_mark.unbind(3))
 	battle.traveled.connect(_on_touch_walk)
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.journal.logged.connect(_stamp)
+	battle.journal.undone.connect(_on_undone)
+	battle.mind.rewound.connect(_on_rewound)
 	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
 	battle.traveled.connect(_on_followed_walk)
 	battle.traveled.connect(_on_beat_walk)
@@ -290,6 +303,7 @@ func _ready() -> void:
 	battle.attack_rolled.connect(_on_attack_rolled)
 	battle.contested.connect(_on_contested)
 	battle.used.connect(_on_used)
+	battle.cast_applied.connect(_on_cast_applied)
 	battle.sprung.connect(_on_sprung)
 	battle.fell_through.connect(func(u: Unit): _log("%s falls through the void" % _tag(u)))
 	battle.marked.connect(_on_marked)
@@ -301,14 +315,14 @@ func _ready() -> void:
 	battle.dbno_changed.connect(_on_dbno)
 	battle.held_fire.connect(func(u: Unit, ally: Unit):
 		_log("%s holds its fire: that's %s" % [_tag(u), _tag(ally)])
-		overlay.float_text(u, "Holds fire", FRIEND)
+		_float_text(u, "Holds fire", FRIEND)
 		_mark())
 	battle.borrowed.connect(func(u: Unit, how: StringName):
 		_log({&"begin": "%s is on borrowed time: its death put off %d round%s" % [_tag(u), u.deferred, Prep.s(u.deferred)],
 				&"replay": "%s relives what harmed it" % _tag(u), &"survived": "%s's borrowed time runs out, and it lives" % _tag(u),
 				&"executed": "%s's borrowed time runs out" % _tag(u)}.get(how, ""))
 		if how == &"begin":
-			overlay.float_text(u, "Borrowed Time", FRIEND)
+			_float_text(u, "Borrowed Time", FRIEND)
 		_mark())
 	battle.revived.connect(_on_revived)
 	battle.reacted.connect(func(u: Unit, s: Skill, r: Behaviour.Reaction):
@@ -424,6 +438,7 @@ func _ready() -> void:
 	battle.strained.connect(_on_strained)
 	battle.bond_shifted.connect(_on_bond_shifted)
 	battle.anxious.connect(_on_anxious)
+	battle.balked.connect(_on_balked)
 	sheet.ties = func(u: Unit) -> Array: return _ties(u)
 	battle.objective_changed.connect(func(): _dirty = true)
 	battle.unmasked.connect(_on_unmasked)
@@ -484,7 +499,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	%Scrim.visible = _windowed()
-	_tick_clock(delta)
+	_tick_clock(turn_timer.tick(Time.get_ticks_usec()))  # real time since the last frame, not delta: a frame's own lag is no one's seconds (TurnClock)
+	play_shows()
 	tick_confirm(delta)
 	tick_press(delta)
 	_hurry()
@@ -526,6 +542,8 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
+		turn_timer.stamp(Time.get_ticks_usec())  # its own time, for the clock (TurnClock): whatever the frame that handles it costs
 	pads.note(e)
 	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
@@ -564,6 +582,9 @@ func _layer(action: StringName, down: bool) -> void:
 				toggle_party()
 		&"auto_battle":
 			auto_key(down)
+		&"undo":
+			if down:
+				undo_key()
 
 
 # A trigger (slot_prev, slot_next) moved: tapped alone it steps the Skills bar when let go; held it is the modifier of the order layer, and steps nothing.
@@ -626,6 +647,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_end_pressed()
 	elif e.is_action_pressed(&"hold"):
 		hold()
+	elif e.is_action_pressed(&"undo"):
+		undo_key()
 	elif e.is_action_pressed(&"party"):
 		toggle_party()
 	elif e.is_action_pressed(&"prev_unit"):  # (before next_unit: Shift+Tab is Tab too)
@@ -697,6 +720,7 @@ func _set_selected(u: Unit) -> void:
 		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
+	_tapped = -1
 	aim = false
 	prep_aim = false
 	_note = ""
@@ -805,6 +829,8 @@ func use_slot(i: int) -> void:
 	if i < 0 or not s:
 		return
 	var again := i == slot
+	var twice := again and i == _tapped  # (a second tap of the player's own: the slot a unit starts on isn't one)
+	_tapped = i
 	if s.passive and not s.toggle and not s.hybrid:
 		_say("%s works while it's equipped: nothing to use" % s.name)
 	elif not _orders(u):
@@ -852,7 +878,9 @@ func use_slot(i: int) -> void:
 		if not u.can_afford(s):
 			_refuse(u, _short(u, s))
 		elif self_skill(u, s) and again:
-			_run(intent(u.cell))  # the second press: used
+			_quick_run(u, s, intent(u.cell))  # the second press: used
+		elif twice and (aim or not s.on_tile()) and not s.passive:
+			quick_cast()  # the second press: at the unit's own guess (Suggestion.aim_for())
 		elif s.on_tile() and not (again and aim) and not battle.choices_of(u, s).is_empty():
 			_pick_choice(u, s)
 		elif s.on_tile():
@@ -861,6 +889,48 @@ func use_slot(i: int) -> void:
 			aim = true  # a skill that takes picks: clicks on foes choose them, until its key again
 		_replan()
 		_mark()
+
+
+# The selected skill used at the target its unit would pick itself (Suggestion.aim_for(): the planner's weighing of that skill, as it reads the
+# field), for the second press of its slot, a tap again, or a pad's confirm on the unit (quick_here()). Used where it stands, with
+# the lighter universal exhaustion of a quick cast (Exhaustion.QUICK); no target worth it: a short refusal, nothing spent.
+func quick_cast() -> void:
+	var u := selected
+	var s := armed
+	if not u or not s or not hand(u) or not _slot_usable(u, slot) or self_skill(u, s):
+		return
+	var at: Variant = Suggestion.aim_for(battle, u, s, command)
+	if at == null:
+		_refuse(u, "No target for %s" % s.name)
+		return
+	aim = s.on_tile()
+	var it := intent(at if at is Vector2i else (at as Unit).cell)
+	if it.kind != &"use" or not it.ready:
+		aim = false
+		var why: String = it.get("why", "") if it.kind == &"use" else ""
+		_refuse(u, why if why != "" else "No target for %s" % s.name)
+		return
+	_quick_run(u, s, it)
+
+
+# Whether a pad's confirm on tile c is a quick cast: the cursor on the selected unit, a skill the player picked (not the slot it started on) that it doesn't use on itself.
+func quick_here(c: Vector2i) -> bool:
+	var u := selected
+	var s := armed
+	return u != null and s != null and slot == _tapped and c == u.cell and hand(u) and _orders(u) and not s.passive and not self_skill(u, s) and not picking() and _slot_usable(u, slot)
+
+
+# Whether a press of slot i (skill s) on u would be a quick cast (use_slot()'s `twice`, or a self skill's `again`): the slot is the player's
+# selected one, tapped already, and usable. The slot's exhaustion pips then show the reduced quick cost (Exhaustion.of(s, true)).
+func _quick_next(u: Unit, i: int, s: Skill) -> bool:
+	return u != null and s != null and i == slot and i == _tapped and s == armed and hand(u) and _orders(u) and not s.passive and _slot_usable(u, i)
+
+
+# Runs an intent for s as a quick cast: its unit's exhaustion takes it so for the length of the cast (Exhaustion.quick).
+func _quick_run(u: Unit, s: Skill, it: Dictionary) -> void:
+	u.exhaustion.quick = s
+	_run(it)
+	u.exhaustion.quick = null
 
 
 # The skill index i picks on u: its hotbar slot i, or past the hotbar the band's entry (band()) i - hotbar.size(); null for an
@@ -1132,17 +1202,26 @@ func _place_windows() -> void:
 func _place_bottom(x: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var pad := bottom_bar.get_theme_stylebox(&"panel").get_minimum_size()
-	var h := bottom_bar.get_combined_minimum_size().y
-	var from := x if left_rect().end.y > view.y - h - 6.0 and left_rect().get_center().x < view.x / 2.0 else 3.0
+	var h := 0.0
+	var from := 3.0
+	var w := 0.0
 	var to := view.x - 3.0
-	var turn := (%TurnPanel as Control).get_global_rect()
-	if (%TurnPanel as Control).visible and turn.end.y > view.y - h - 6.0 and turn.get_center().x > view.x / 2.0:
-		to = turn.position.x - layout.gap  # never under the turn order and End turn (bottom right)
 	var lb := left_rect()
-	if lb.get_center().x > view.x / 2.0 and lb.end.y > view.y - h - 6.0:
-		to = minf(to, lb.position.x - layout.gap)  # nor under the left bar, moved to the right (Adjust UI)
-	var room := to - from - pad.x
-	var w := maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+	for pass_ in 2:  # the rows (so the height) go by the width, which goes by where it starts, which goes by the height: settled in two passes
+		h = bottom_bar.get_combined_minimum_size().y
+		from = x if lb.end.y > view.y - h - 6.0 and lb.get_center().x < view.x / 2.0 else 3.0
+		to = view.x - 3.0
+		var turn := (%TurnPanel as Control).get_global_rect()
+		if (%TurnPanel as Control).visible and turn.end.y > view.y - h - 6.0 and turn.get_center().x > view.x / 2.0:
+			to = turn.position.x - layout.gap  # never under the turn order and End turn (bottom right)
+		if lb.get_center().x > view.x / 2.0 and lb.end.y > view.y - h - 6.0:
+			to = minf(to, lb.position.x - layout.gap)  # nor under the left bar, moved to the right (Adjust UI)
+		var room := to - from - pad.x
+		w = maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
+		for sc: SlotColumns in [bar, trait_bar]:
+			sc.fit_width = w - pad.x
+			sc.update_minimum_size()
+	h = bottom_bar.get_combined_minimum_size().y
 	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)  # centred, unless that runs under the turn panel
 	at = maxf(from, minf(at, to - w))
 	bottom_bar.offset_left = at
@@ -1648,35 +1727,69 @@ func study_state(c: Vector2i) -> StringName:
 	return &"open"
 
 
-# The line for a use a skill grants (Prep.granted()): "Surveys: 2 tiles", "none left" once spent; left out
-# for a leader with none of it. `Prep.USES`' words.
-func _use_line(id: StringName) -> String:
-	var left := battle.uses_left(command.leader, id)
+# The row for a use a skill grants (Prep.granted()): its symbol, what it is spent on and how many are left (0 greyed); left out for a
+# leader with none of it. `Prep.USES`' glyph and `of`.
+func _use_line(id: StringName) -> Array:
 	var use: Dictionary = Prep.USES[id]
 	if Prep.total(command.leader, id) <= 0:
-		return ""
-	return "%s: %s" % [use.label, "none left" if left <= 0 else "%d %s" % [left, Prep.plural(use.noun, left)]]
+		return []
+	return [{glyph = [use.glyph]}, {glyph = use.of, n = battle.uses_left(command.leader, id)}]
 
 
-# Preparation's study line for phase_box: what the leader can still study.
-func _study_line() -> String:
-	var allies := battle.studies_left(command.leader, true)
-	var others := battle.studies_left(command.leader, false)
-	var parts: Array[String] = []
-	if allies > 0:
-		parts.append("%d ally" % allies if allies == 1 else "%d allies" % allies)
-	if others > 0:
-		parts.append("%d foe or tile" % others if others == 1 else "%d foes or tiles" % others)
-	return "Study: " + (", ".join(parts) if not parts.is_empty() else "none left")
+# Preparation's study row for phase_box: the magnifier, then the allies and the foes or tiles the leader can still study (none: a grey 0).
+func _study_line() -> Array:
+	var row: Array = [{glyph = [Prep.USES[&"study"].glyph]}]
+	for id: StringName in [&"study_ally", &"study"]:
+		var n := battle.studies_left(command.leader, id == &"study_ally")
+		if n > 0:
+			row.append({glyph = Prep.USES[id].of, n = n})
+	if row.size() == 1:
+		row.append({glyph = [], n = 0})
+	return row
 
 
 # The phase box: preparing lists each use in prep_uses; other phases say nothing.
 func _refresh_phase_box() -> void:
-	var sub: Array[String] = []
+	var sub: Array = []
 	if battle.phase == Battle.Phase.PREP:
 		for use: Callable in prep_uses.values():
 			sub.append(use.call())
 	phase_box.show_lines("Preparing" if battle.phase == Battle.Phase.PREP else "", sub)
+	_show_builds()
+
+
+# The unit whose lettered builds preparation offers: the selected one of the party, else the leader.
+func _build_unit() -> Unit:
+	var u := selected if selected in command.party else command.leader
+	return u if is_instance_valid(u) else null
+
+
+# Preparation's build letters (Builds.gd) for _build_unit(): those it has made, the one it is in lit, a letter its level can't pay greyed;
+# none for a unit with one build.
+func _show_builds() -> void:
+	var u := _build_unit()
+	if battle.phase != Battle.Phase.PREP or u == null or u.builds.is_empty():
+		phase_box.show_builds([])
+		return
+	var d := u.to_dict()
+	var all := Builds.letters(d)
+	var off := []
+	for k in Builds.made(d):
+		if not Builds.affords(all[k], u.level):
+			off.append(k)
+	var made := Builds.made(d)
+	phase_box.show_builds(made if made.size() > 1 else [], u.build, off)
+
+
+func _swap_build(k: int) -> void:
+	var u := _build_unit()
+	if u:
+		battle.swap_build(u, k)
+
+
+func _on_build_swapped(u: Unit) -> void:
+	_keep_bar(u)
+	_mark()
 
 
 # In preparation, a click spends a use on what's there for the battle (Battle.prepare()): Study's an ally
@@ -1787,6 +1900,43 @@ func _tick_clock(delta: float) -> void:
 		end_turn()
 
 
+# A step of the player's side was logged (Journal.logged): it took the clock's run since the last one (entry.took), which Mindpalace gives a
+# share of back if it is taken back (_on_rewound()).
+func _stamp(e: Dictionary) -> void:
+	if not clock_on:
+		return
+	clock = maxf(clock - turn_timer.order(), 0.0)  # up to the input that gave it; its resolution and the frame drawing it aren't the player's (TurnClock)
+	e.took = maxf(_clock_at - clock, 0.0)
+	_clock_at = clock
+
+
+# A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
+# unit's bars, are drawn again.
+func _on_undone(_e: Dictionary) -> void:
+	if over.visible and battle.phase != Battle.Phase.OVER:
+		_close_over()  # the blow that ended the battle was taken back: play goes on
+	picked.clear()
+	aim = false
+	prep_aim = false
+	_touch_all = true
+	_rebuild_bar()
+	_replan()
+	_mark()
+
+
+# The clock gets back its share of the time the step took (Mindpalace.share()), no more than a turn's worth.
+func _on_rewound(u: Unit, e: Dictionary, share: float) -> void:
+	if clock_on and _directs(u):
+		clock = maxf(clock, minf(clock + e.get("took", 0.0) * share, turn_seconds()))
+	_clock_at = clock
+
+
+# The undo key: the last step taken back, if the unit that made it has an undo (Mindpalace).
+func undo_key() -> bool:
+	var u := battle.journal.undoer()
+	return my_turn() and u != null and _directs(u) and battle.mind.rewind(u)
+
+
 func my_turn() -> bool:
 	if battle.interrupter and battle.phase == Battle.Phase.TURNS:
 		return _my_interrupt()  # only the interrupter acts: the player's turn while it's theirs
@@ -1852,7 +2002,7 @@ func _on_interrupt(u: Unit) -> void:
 	if _my_interrupt():
 		select(u)
 		if overlay:
-			overlay.float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
+			_float_text(u, "Free action", GOLD)  # End turn reads Pass meanwhile (_refresh_buttons())
 
 
 # Units on the player's side: everything about them is known.
@@ -2450,21 +2600,56 @@ func odds(it: Dictionary) -> StringName:
 	return &"likely" if p >= 0.65 else (&"even" if p >= 0.35 else &"unlikely")
 
 
+# The hovered plan's risk icon (Risk.gd: F287) and skull (CertainDeath: F288), as its unit reads them: {cell (where it shows), band, fail,
+# severity, death}; {} for none. Failing a skill is missing (its chance as odds() reads it, through the unit's own blur), costing what it spent;
+# a walk fails by the harm it expects on the way, as severe as that is against its HP. A unit with no positive wis mod sees no band (Risk.shows()),
+# but any unit may believe it dies: the skull (the same belief and key as Battle.travel()'s gate, so what shows is what it will balk at).
+# An attack whose Defense can't be made out keeps its wavering brackets and gets no band.
+func risk_of(it: Dictionary, d: Dictionary) -> Dictionary:
+	var u: Unit = it.get("unit")
+	if not u or not _orders(u) or it.get("kind") not in [&"walk", &"use", &"strike_at", &"command_walk"]:
+		return {}
+	var w: Dictionary = it.get("walk", {})
+	var path: Array = w.get("path", [])
+	var harm := battle.death.walk_loss(u, path) if not path.is_empty() else 0.0
+	var out := {cell = it.get("cell", path[-1] if not path.is_empty() else u.cell), death = not path.is_empty() and battle.death.believes(u, harm, harm, [u.name, u.cell, path[-1], "walk"])}
+	var s: Skill = it.get("skill")
+	var t: Variant = it.get("target")
+	var success := 1.0 if harm <= 0.0 else 0.0
+	var severity := Risk.harm(u, harm)
+	var key: Array = [u.name, "walk", out.cell]
+	var over := 0
+	if s and (it.get("ready", false) or it.kind == &"strike_at"):
+		success = 1.0
+		severity = maxf(severity, Risk.spent(u, float(d.get(&"ap", 0.0)), float(d.get(&"energy", 0.0))))
+		if t is Unit and t != u and foe(t) and (s.attacks() or _contests(s)):
+			if not _defense_shows(t) or [u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)] in _waits or not battle.prediction.known(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t)):
+				out.erase("band")
+				return out if out.death else {}
+			success = Battle.hit_chance(u, s, t, battle, view(t).believed(), u)
+			key = [u.name, s.name, t.name, "odds"]
+			over = battle.prediction.over_for(u, Prediction.kind_of(s), Prediction.attack_key(u, s, t))
+	elif not s and path.is_empty():
+		return {}
+	out.merge(Risk.of(u, success, key, over, severity))
+	return out if out.death or out.has("band") else {}
+
+
 # Whether s rolls its declared check in place of an attack roll (Skill.check, not Sing's).
 static func _checked(s: Skill) -> bool:
 	return s.check != null and not s.check.suspicion
 
 
-# Whether s rolls a check of its own on a foe that hit_chance() forecasts: a declared one, or Level Down's.
+# Whether s rolls a check of its own on a foe that hit_chance() forecasts: a declared one, or a behaviour's (Level Down's, Death's).
 static func _contests(s: Skill) -> bool:
-	return _checked(s) or s.levels_down
+	return s.contests()
 
 
 # What the hovered investigated skill (Hide) would be seen through by, in %, to the foes the player can
 # make out beside it (Battle.seen_odds()); -1 for none: not that skill, or no one to see through it.
 func _seen(it: Dictionary, t: Unit) -> int:
 	var s: Skill = it.get("skill")
-	if it.get("kind") != &"use" or not s or not s.investigated or t == null or foe(t):
+	if it.get("kind") != &"use" or not s or not s.investigated() or t == null or foe(t):
 		return -1
 	var eyes: Array[Unit] = []
 	eyes.assign(battle.watchers(t).filter(func(o: Unit): return unit_seen(o.cell) == o))
@@ -2485,7 +2670,7 @@ func _refuse(u: Unit, why: String) -> void:
 			break
 	refused.emit(u, word)
 	if overlay:
-		overlay.float_text(u, word, FOE)
+		_float_text(u, word, FOE)
 	var tw := u.create_tween()
 	var at := u.position
 	for dx in [2.0, -2.0, 1.5, -1.0, 0.0]:
@@ -2544,7 +2729,11 @@ func _run(it: Dictionary) -> void:
 		&"use", &"strike_at":
 			var walked: bool = it.dest != u.cell
 			if walked:
+				_balked = null
 				battle.travel(u, it.dest)
+				if _balked == u:  # it balked at the walk (Certain Death): the rest of the action doesn't happen either
+					_replan()
+					return
 				command.order(u)
 			if it.kind == &"strike_at":
 				_strike_at(u, s, it.cell, walked)
@@ -2645,7 +2834,7 @@ const WARY_YELLOW := Color("#ffd23a")
 
 func _on_wary(u: Unit, alerted: Array[Unit]) -> void:
 	if unit_seen(u.cell) == u:
-		overlay.float_text(u, "_\\|/_", WARY_LIGHT)
+		_float_text(u, "_\\|/_", WARY_LIGHT)
 		for o in alerted:
 			if unit_seen(o.cell) == o:
 				overlay.flash(o, WARY_LIGHT)
@@ -2684,6 +2873,13 @@ func _ties(u: Unit) -> Array:
 func _on_anxious(u: Unit, unease: float) -> void:
 	if unit_seen(u.cell) == u and Perception.perceives(command.leader):
 		overlay.float_anxiety(u, unease)
+
+
+# A unit balked at a death it believes in (Battle.balked: CertainDeath.dares()): a skull floats off it where it is seen; no words.
+func _on_balked(u: Unit) -> void:
+	_balked = u
+	if unit_seen(u.cell) == u:
+		overlay.float_sign(u, skull_icon, "", Color.WHITE)
 
 
 # A pair's bond moved a rung (Battle.bond_shifted): where the leader makes the bond out (Bonds.seen()), an emote over each of them seen.
@@ -2836,7 +3032,11 @@ func _move(u: Unit, c: Vector2i) -> void:
 	if u != command.leader and not command.fine(u):
 		_refuse(u, "%s can't tell %s where to go (%s): only the basic commands past its bar" % [_name(command.leader), _name(u), command.basis(0, u)])
 		return
+	_balked = null
 	if battle.travel(u, c).is_empty():
+		if _balked == u:  # it balked (Certain Death): the skull it floated says so
+			_replan()
+			return
 		if battle.held_by(u):
 			_refuse(u, "Held fast: breaking free takes %s movement and a %s contest" % [Skill.num(battle.escape_cost(u)), String(battle.held_by(u).skill.stat()).left(3)])
 		else:
@@ -3031,7 +3231,9 @@ func _on_turn(_was: Faction, now: Faction) -> void:
 		select(command.leader)
 		_check_auto_end(band)  # a leader that starts out tapped (Stunned...): nothing to wait for
 		clock = turn_seconds() + (band if pace > 0.0 else 0.0)  # its clock starts once the turn change has shown
+		_clock_at = clock
 		clock_on = true
+		turn_timer.restart()
 	elif auto or now == command.faction():  # the player's down: its side fights on (autopilot())
 		if now == command.faction() and autopilot() and not command.autoed(command.leader):
 			_log("[color=#6b7180]%s: your side fights on without you[/color]" % ("Your mind is Disturbed" if battle.player.is_alive() else "You're down"))
@@ -3076,6 +3278,18 @@ func _offer_menu() -> void:
 		%MenuButton.grab_focus()
 
 
+# The end screen closes (a battle-ending blow undone): the spoils it paid out go back, the battle HUD returns.
+func _close_over() -> void:
+	over.hide()
+	for it in _paid:
+		Game.stash.erase(it)
+	if not _paid.is_empty():
+		Save.save()
+	_paid.clear()
+	_show_spoils([] as Array[Item])
+	_mark()
+
+
 func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	if now != Battle.Phase.OVER:
 		return
@@ -3091,6 +3305,7 @@ func _on_phase(_was: Battle.Phase, now: Battle.Phase) -> void:
 	var won: Array[Item] = battle.winnings(command.faction()) if ours else ([] as Array[Item])
 	if not won.is_empty():
 		Game.stash.append_array(won)
+		_paid = won.duplicate()
 	_show_spoils(won)  # (the icons name them: one signal, not a text list besides)
 	Save.save()  # the spoils, and the level and XP the battle gave the starter
 	_log("[color=#e8c547]%s[/color]" % %OverText.text)
@@ -3119,6 +3334,7 @@ func _clear_markers() -> void:
 	hovered = {}
 	hurt = {}
 	spend = {}
+	risk = {}
 	aspect = {}
 	reach.clear()
 	marked.clear()
@@ -3188,21 +3404,21 @@ func _tell_used(caster: Unit, skill: Skill, at: Variant, dealt: int) -> void:
 	if not roll.is_empty():
 		text += _roll_text(roll, at)
 		if roll.get("friction", 0) > 0 and unit_seen(caster.cell) == caster:
-			overlay.float_text(caster, "Friction -%d" % roll.friction, MUTED)
+			_float_text(caster, "Friction -%d" % roll.friction, MUTED)
 		if not roll.hit:
 			if unit_seen(at.cell) == at:
-				overlay.float_text(at, "Miss", MUTED)
+				_float_text(at, "Miss", MUTED)
 			_log(text)
 			return
 		if roll.crit and unit_seen(at.cell) == at:
-			overlay.float_text(at, "Critical!", GOLD)
+			_float_text(at, "Critical!", GOLD)
 		elif roll.get("glance", false) and unit_seen(at.cell) == at:
-			overlay.float_text(at, "Glance", MUTED)
+			_float_text(at, "Glance", MUTED)
 	if at is Unit and dealt > 0:
 		if _hp_shows(at):
 			text += " " + amount_text("-", dealt, "#ff6b5e", _taken_rounded(at, dealt))
 		elif known(caster):
-			overlay.float_text(at, "Hit!", FOE)
+			_float_text(at, "Hit!", FOE)
 	_log(text)
 	for l in looks:
 		_log("%s investigates%s%s%s" % [_tag(l[0]), _arrow(l[1] >= l[2]), _tag(at) if at is Unit else _tag(caster),
@@ -3229,7 +3445,7 @@ func _understood(caster: Unit, skill: Skill, t: Unit) -> bool:
 # them. One that perceives (Perception.perceives()) still tells t was hurt (the HP floater, as ever)
 # and roughly how: an emote over t (Perception.emote(): sick, cursed, upset).
 func _sensed(caster: Unit, skill: Skill, t: Unit, hit: bool) -> void:
-	if &"subtle" in skill.tags:
+	if &"subtle" in caster.skill_tags(skill):
 		return  # it tells itself, as a mood (_on_strained())
 	var text := "%s does something%s" % [_tag(caster), (" to " + _tag(t)) if t != caster else ""]
 	if not hit:
@@ -3314,24 +3530,24 @@ func _defense_shows(u: Unit) -> bool:
 func _on_energy(was: int, now: int, u: Unit) -> void:
 	_mark()
 	if now > was and battle.phase == Battle.Phase.TURNS and (known(u) or view(u).energy != null):
-		overlay.float_text(u, "+%d EN" % (now - was), Unit.ENERGY_COLOR)
+		_float_text(u, "+%d EN" % (now - was), Unit.ENERGY_COLOR)
 
 
 func _on_sprung(_c: Vector2i, by: Unit) -> void:
 	if unit_seen(by.cell) == by:
-		overlay.float_text(by, "Trap!", GOLD)
+		_float_text(by, "Trap!", GOLD)
 	_log("Trap --> %s" % _tag(by))
 
 
 func _on_marked(_c: Vector2i, u: Unit, m: Battle.Mark) -> void:
 	if unit_seen(u.cell) == u:
-		overlay.float_text(u, m.name, m.tint)
+		_float_text(u, m.name, m.tint)
 	_log("%s --> %s" % [m.name, _tag(u)])
 
 
 func _on_toll(u: Unit, hp: int) -> void:
 	if unit_seen(u.cell) == u and hp > 0:
-		overlay.float_text(u, "-%d (walking)" % hp, FOE)
+		_float_text(u, "-%d (walking)" % hp, FOE)
 
 
 # The blow a unit is taking (Unit.taking_hit), for its damage number's colour: kept until the frame ends.
@@ -3396,9 +3612,15 @@ func _healed_rounded(u: Unit, n: int) -> int:
 
 
 # A damage number in the colour of what the blow was made of (Tags.mark() past the broad words: a
-# fireball's in fire's), else red.
+# fireball's in fire's), else red; tinted by a tweak its dealer carries (Unit.tint_for(): the Ring of Blue Blazes' blue fire).
 func _hurt_colour(u: Unit) -> Color:
-	var t := Tags.mark(_blows[u].tags if u in _blows else [], Tags.BROAD)
+	var blow: Dictionary = _blows.get(u, {})
+	var by: Variant = blow.get(&"by")
+	if by is Unit and is_instance_valid(by):
+		var tint: Color = by.tint_for(blow.tags)
+		if tint.a > 0.0:
+			return tint
+	var t := Tags.mark(blow.get(&"tags", []), Tags.BROAD)
 	return Tags.color(t) if t else FOE
 
 
@@ -3419,10 +3641,10 @@ func _on_hp(was: int, now: int, u: Unit) -> void:
 		return
 	if now < was:
 		var blow: Variant = _blows.get(u)  # rounded as the blow it came from was, if it all came from one (Unit.hit())
-		overlay.float_text(u, "-%d" % _judged(u, was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
+		_float_text(u, "-%d" % _judged(u, was - now), _hurt_colour(u), blow.rounded if blow != null and blow.damage == was - now else 0)
 	elif now > was:
 		# (rounded as the heal was, if it was the whole of the change)
-		overlay.float_text(u, "+%d" % _judged(u, now - was), FRIEND, _healed_rounded(u, now - was))
+		_float_text(u, "+%d" % _judged(u, now - was), FRIEND, _healed_rounded(u, now - was))
 
 
 # Signs for what isn't the stat itself (null skill: Luck, Regen): their colours. Anything else takes the tag colour of its name.
@@ -3484,10 +3706,10 @@ func _on_dbno(u: Unit, how: StringName) -> void:
 		&"down":
 			var n := u.dbno.left
 			_falls.append("%s is Downed%s: %d round%s to get it above 0 HP" % [_tag(u), ", and fights on" if u.dbno.rule.acts else "", n, Prep.s(n)])
-			overlay.float_text(u, "Downed", FOE)
+			_float_text(u, "Downed", FOE)
 		&"saved":
 			_falls.append("%s is saved: no longer Downed" % _tag(u))
-			overlay.float_text(u, "Saved", FRIEND)
+			_float_text(u, "Saved", FRIEND)
 		_:
 			_falls.append("%s, Downed, dies of it: %s" % [_tag(u), DBNO_DEATHS.get(how, String(how))])
 	_flush_falls.call_deferred()
@@ -3617,6 +3839,7 @@ func _refresh_all() -> void:
 			suspect[c] = tv.hint
 	marked = targets()
 	sleepers.assign(battle.units.values().filter(func(u: Unit): return unit_seen(u.cell) == u and sleeping(u)))
+	skulls.assign(battle.members(command.faction()).filter(func(u: Unit): return u.is_alive() and battle.death.stay_fatal(u)) if battle.phase != Battle.Phase.OVER else [])
 	card.set_info(_card_info())
 	_refresh_bar()
 	_refresh_buttons()
@@ -4280,7 +4503,7 @@ func _refresh_bar() -> void:
 		slot.set_switching("" if to == null else "Energy" if to is StringName else to.name)
 		if locked:
 			slot.tooltip_text += "\n" + _why_locked(u)
-		slot.set_exhausted(u.exhaustion.of(s) if u and s and sense == 2 and not s.passive else 0.0)
+		slot.set_exhausted(u.exhaustion.of(s, _quick_next(u, i, s)) if u and s and sense == 2 and not s.passive else 0.0)  # (the selected slot shows what its re-tap would cost)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
@@ -4311,6 +4534,8 @@ func _arm_prep(on: bool) -> void:
 # The charges s has left to spend while its unit rests (the badge on its card): its preparation use's count left (Prep.use_of(): Tea Talk's
 # Gossips, a Surveyor's Surveys) while the unit could still rest, 0 otherwise (none shown).
 func _charges(u: Unit, s: Skill) -> int:
+	if u != null and s != null and Mindpalace.rewinds_by(s):
+		return battle.mind.left(u)  # the undos it has left this battle
 	if u == null or s == null or battle.phase not in [Battle.Phase.PREP, Battle.Phase.TURNS] or not u.rest_eligible():
 		return 0
 	var id := Prep.use_of(s)
@@ -4904,7 +5129,7 @@ func effect_icons(u: Unit, only: Variant = null) -> Array:
 		at[key] = out.size()
 		var known_roll := a.evaluated and a.roll != 0 and u.faction == command.faction()
 		var corner := str(a.roll) if known_roll else (str(a.rank) if e.per_rank and a.rank > 1 else "")  # its roll, else the rank a stacking effect has built to (Cadence)
-		out.append([a.skill.mark() if a.skill else _chip_mark(e.label()), FRIEND if e.helps() > 0 else FOE,
+		out.append([_status_mark(a.skill) if a.skill else _chip_mark(e.label()), FRIEND if e.helps() > 0 else FOE,
 				(a.skill.name + "\n" if a.skill else "") + line + ("\nRolled %d" % a.roll if known_roll else ""),
 				corner])
 	return out
@@ -4916,6 +5141,12 @@ func status_line(u: Unit, e: Effect, a: Unit.Applied) -> String:
 	if Perception.details(Glossary.viewer if is_instance_valid(Glossary.viewer) else null, u):
 		return e.describe(a.rank) + _time_left(a)
 	return "%s: %s" % [e.label(), Glossary.plain(Gist.effect(e, a.rank))]
+
+
+# A skill's status mark on a card: its art in Icons/Effects/<skill id>.png when it has any (Dread's eye), else its letters.
+func _status_mark(skill: Skill) -> Variant:
+	var p := "res://Icons/Effects/%s.png" % skill.resource_path.get_file().get_basename()
+	return load(p) if ResourceLoader.exists(p) else skill.mark()
 
 
 # A condition's two letters on its chip, with the ?? a name made up by an AI still wears ("Ja ??").
@@ -5554,6 +5785,7 @@ func _replan() -> void:
 	spend_skill = it.get("skill")
 	if _predicts(it):
 		_guessed(it)  # (the brackets' odds() only reads: the hover confirms the guess itself)
+	risk = risk_of(it, spend)
 	hurt = _hurt(it)
 	aspect = _aspect(it)
 	_gate = false
@@ -5615,7 +5847,51 @@ func _log(text: String) -> void:
 	if not _beat.is_empty():
 		_beat.lines.append(text)  # a beat in progress (_on_interrupt_began()): its blows read as one line
 		return
-	log_box.append_text(text + "\n")
+	_show(log_box.append_text.bind(text + "\n"))
+
+
+# Presentation (w80-cast-c; review-cast-composition.md Stage C): what the HUD draws of the battle as it happens - the floating numbers and
+# words (_float_text()), the log's lines (_log()) - plays from a queue, PLAY_MS of a frame at a time (play_shows()), so resolving never
+# waits on drawing, a burst of it is spread over frames, and it catches up. What a cast shows is held until the whole cast has applied
+# (Battle.cast_applied), then plays in the order it happened. Unwatched (pace 0: tests, sims): at once.
+const PLAY_MS := 2.0  # presentation's share of a frame while it catches up (at least one piece a frame)
+var _shows: Array[Callable] = []  # waiting to play, oldest first
+var _held_shows: Array[Callable] = []  # a cast's, until it has applied
+
+
+func _show(piece: Callable) -> void:
+	if pace <= 0.0:
+		piece.call()
+	elif battle.casting():
+		_held_shows.append(piece)
+	else:
+		_shows.append(piece)
+
+
+# The outermost cast is over (Battle.cast_applied): what it showed plays.
+func _on_cast_applied(_caster: Unit, _skill: Skill, _done: bool) -> void:
+	_shows.append_array(_held_shows)
+	_held_shows.clear()
+
+
+# Plays what waits, oldest first, for up to budget_ms (at least one piece): the number played.
+func play_shows(budget_ms := PLAY_MS) -> int:
+	var from := Time.get_ticks_usec()
+	var n := 0
+	while not _shows.is_empty() and (n == 0 or Time.get_ticks_usec() - from < budget_ms * 1000.0):
+		_shows.pop_front().call()
+		n += 1
+	return n
+
+
+# A floating number or word over u (Overlay.float_text()), as presentation (_show()).
+func _float_text(u: Unit, text: String, col: Color, rounded := 0) -> void:
+	_show(_float_now.bind(u, text, col, rounded))
+
+
+func _float_now(u: Variant, text: String, col: Color, rounded: int) -> void:
+	if is_instance_valid(u) and is_instance_valid(overlay):  # it may have gone while it waited (a summon dismissed)
+		overlay.float_text(u, text, col, rounded)
 
 
 # The log icon (and its key): the whole log, a window like Help's; the floating numbers on the units carry the moment, so nothing of it

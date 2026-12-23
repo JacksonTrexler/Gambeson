@@ -16,7 +16,7 @@ func test_aquatic() -> void:
 	ok(b._cost(v(1), plain, water) == 3.0 and b._cost(v(1), plain, shallows) == 2.0, "water costs most units 3, shallows 2")
 	v(1).tags.append(&"aquatic")
 	ok(v(1).has_tag(&"aquatic") and b._cost(v(1), plain, water) == 1.0 and b._cost(v(1), plain, shallows) == 1.0, "aquatic: 1 into either")
-	var flood: Terrain = b._flood_terrain(4)
+	var flood: Terrain = b.ranked(Battle.FLOOD, 4)
 	ok(flood.depth == 4 and b._cost(v(1), plain, flood) == 1.0 and b._cost(v(3), plain, flood) > 1.0, "a Flood drags at others, not at it")
 	ok(b._cost(v(1), water, plain) == b._cost(v(3), water, plain), "climbing out costs it what it costs anyone")
 

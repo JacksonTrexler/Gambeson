@@ -3,7 +3,7 @@ extends Test
 # The Undine (Scenes/undine.tscn): an elemental, here a demon variant - Malevolent and Abyssal, Murky,
 # Aquatic. Waterstrike; Waltz of Vapors (fog around it, kept up by using it as each turn opens:
 # Battle.waltz()); Vaporize (a mist: resistant, weak to wind, only Coalescing); Coalescing (into a foe's
-# tile, sharing it, grappling and drowning it there: Battle.engulf()); Well Up (Battle.well_up()). Its
+# tile, sharing it, grappling and drowning it there: Battle.engulf()); Well Up (Behaviours/layer.gd: a layer of Flood). Its
 # AI: AI._undine().
 
 
@@ -29,6 +29,11 @@ func test_well_up() -> void:
 	ok(b.cast_at(u, sk("well_up"), c), "Well Up III, 2 tiles off")
 	ok(b.depth(c) >= 3 and b.depth(c + Vector2i(1, 0)) >= 2 and b.depth(c + Vector2i(1, 1)) >= 2, "the tile 3 deep, those beside it 2")
 	ok(not b.cast_at(u, sk("well_up"), u.cell + Vector2i(5, 0)), "out of its range (rank)")
+	stage(nemes, {v(1): Vector2i(6, 6)})
+	var w := undine(Vector2i(5, 4))
+	var reads: Dictionary[Unit, Read] = {v(1): b.read(w, v(1))}
+	AI._undine(b, w, reads, [] as Array[String], false)
+	ok(b.depth(v(1).cell) > 0, "its AI wells up under a foe in reach (AI._wells(): a skill laying Flood)")
 
 
 func test_waltz() -> void:

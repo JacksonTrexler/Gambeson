@@ -32,7 +32,7 @@ func test_humble() -> void:
 	ok(u.max_hp == 49 and u.hp == 49, "at full HP: max HP capped 1%% lower (%d)" % u.max_hp)
 	var a: Unit.Applied = null
 	for e in u.timed:
-		if e.stat == "humble":
+		if e.name == "Humbled":  # a max_hp effect of minus the cut
 			a = u.timed[e]
 	ok(a != null and a.turns >= 4, "lasts rank x 4 x (1 - 2%%) turns: 4 (%d)" % (a.turns if a else -1))
 	u.timed.clear()

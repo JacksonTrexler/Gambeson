@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://Items/overdue_folio.tres" id="6_folio"]
 [ext_resource type="Resource" path="res://Items/marginalia.tres" id="7_marginalia"]
 [ext_resource type="Resource" path="res://Items/restricted_stacks.tres" id="8_stacks"]
+[ext_resource type="Resource" path="res://Loot/libranium.tres" id="9_prize"]
+[ext_resource type="Resource" path="res://Loot/librarium_study.tres" id="10_papers"]
 
 [resource]
 script = ExtResource("1_dungeon")
@@ -17,5 +19,7 @@ blurb = "Mazes of shelves, wound about with larger atriums, guarded by crazed sc
 goal = "Find the way out through the stacks, past what guards them, and step onto the portal."
 enemies = Array[PackedScene]([ExtResource("2_paper"), ExtResource("3_ink"), ExtResource("4_scholar")])
 rewards = Array[ExtResource("5_item")]([ExtResource("6_folio"), ExtResource("7_marginalia"), ExtResource("8_stacks")])
+prize = ExtResource("9_prize")
+papers = ExtResource("10_papers")
 reward_floors = Array[float]([0.5, 1.0, 1.5])
 color = Color(0.78, 0.55, 0.3, 1)

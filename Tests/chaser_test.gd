@@ -21,8 +21,8 @@ func _kit(rank: int) -> Array[Skill]:
 		s.cost = 0
 		row.append(s)
 		v(1).learned.append(slot(s, 3)); v(1).sync_bar()
-	row[0].chain = false
-	row[1].chain = false
+	row[0].behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
+	row[1].behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	v(1).learned.append(slot(chaser, rank)); v(1).sync_bar()
 	v(1).learned.append(slot(crit_keen(), 18)); v(1).sync_bar()
 	v(1).hotbar.assign([chaser, crit_keen()] + row)  # passives among them don't count
@@ -115,7 +115,7 @@ func test_forecast_counts_crit_loops() -> void:
 	var j: Skill = load("res://Skills/jugular.tres").duplicate()
 	j.disadvantage = false  # (a crit range to see it)
 	var k: Skill = j.duplicate()
-	k.recast_on_crit = false
+	k.behaviours = [_crits(j, true, false)]  # (its hits crit; no recast)
 	for s in [j, k]:
 		v(1).learned.append(slot(s, 1)); v(1).sync_bar()
 	v(1).refresh()
@@ -124,7 +124,7 @@ func test_forecast_counts_crit_loops() -> void:
 	var read := b.read(v(1), v(3))
 	ok(recasts > once + 0.05 and AI.score(v(1), j, read, b, v(3)) > AI.score(v(1), k, read, b, v(3)), "a skill that recasts on a crit counts its recasts: x%.2f against x%.2f" % [recasts, once])
 	var sure: Skill = k.duplicate()
-	sure.sure_crit = false
+	sure.behaviours = [_crits(j, false, false)]
 	v(1).learned.append(slot(sure, 1)); v(1).sync_bar()
 	v(1).refresh()
 	var sure_score := AI.score(v(1), k, read, b, v(3))
@@ -141,7 +141,7 @@ func test_forecast_counts_crit_loops() -> void:
 # at disadvantage (the second die shown) with Unit.friction 1, 2, ... before it; the chain over, none.
 func test_chain_friction_and_heavy_strike() -> void:
 	var row := _kit(2)
-	row[0].chain = true
+	row[0].behaviours = strike.behaviours  # a chain again
 	row[0].tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	var heavy: Skill = load("res://Skills/heavy_strike.tres")
 	v(1).learned.append(slot(heavy, 1)); v(1).sync_bar()
@@ -192,3 +192,10 @@ func test_chain_friction_and_heavy_strike() -> void:
 	ok(v(1).friction == 0, "the chain over: no friction left")
 	b.directed = Callable()
 
+
+# Jugular's criticals (Behaviours/critical.gd) with `sure` and `recast` as given.
+func _crits(j: Skill, sure: bool, recast: bool) -> Behaviour:
+	var c: Behaviour = j.behaviours[0].duplicate()
+	c.sure = sure
+	c.recast = recast
+	return c

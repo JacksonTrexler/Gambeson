@@ -222,6 +222,8 @@ var leaned: Array[Skill] = []  # skills learned while an item's lent skill carri
 var _judging := false  # lapsed() is working out whether a leaned skill's prerequisites hold: nothing it reads may touch effects (they read lapsed()): _skippable() stands down
 var _bare := false  # counts() is reading prerequisites as if nothing were lent (unlock(): was a lent skill needed?)
 var purchases: Array = []  # [skill, points] for each unlock and raise, in order: a level curse takes the last back first (unranked())
+var builds: Array = []  # its lettered builds (Builds.gd), A first: a build each (the kit of skills, ranks, trees, picks and bar it takes up), {} for a letter not made; empty: just the one, as it stands
+var build := 0  # the lettered build it is in now (an index into builds); the live skills are that one's, and to_dict() writes them back into it
 var trees_granted: Array[StringName] = []  # general trees opened to it beyond its class's (grant_tree(): an adventure's reward)
 var flex_extra := 0  # flex trees it may take up beyond what its levels offer (flex_slots()): a page buying them with base stats, an adventure
 var _flex: TreeChoice  # flex_choice(), kept so the skills screen and pick() see the same choice
@@ -231,6 +233,9 @@ var _inv: TreeChoice  # invert_choice(), likewise
 
 @export var max_hp := 10:
 	set(m):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			max_hp = m
+			return
 		max_hp = m
 		if hp > m:
 			hp = m
@@ -238,6 +243,9 @@ var _inv: TreeChoice  # invert_choice(), likewise
 			_show_bars()
 @export var max_energy := 10:
 	set(m):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			max_energy = m
+			return
 		max_energy = m
 		if energy > m:
 			energy = m
@@ -277,6 +285,9 @@ var plating: Dictionary[StringName, Item] = {}  # the armor worn in the slots it
 # Starts at 0 and fills in _ready, so bars get an initial hp_changed(0, max_hp).
 var hp := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			hp = v
+			return
 		v = clampi(v, Downed.floor_hp(self), max_hp + over_max)  # below 0 only while Downed
 		if v == hp:
 			return
@@ -406,6 +417,9 @@ func fall() -> void:
 # The default energy every unit has; reserves (mana...) are extra.
 var energy := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			energy = v
+			return
 		v = _level_to(&"energy", energy, v)
 		if v == energy:
 			return
@@ -417,6 +431,9 @@ var energy := 0:
 # Overcharge status lasts (add_overcharge(); it decays in tick()). Spent to 0, the status ends.
 var overcharge := 0:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			overcharge = v
+			return
 		v = maxi(v, 0)
 		if v == overcharge:
 			return
@@ -439,7 +456,7 @@ var blind_on: Variant = null  # a cell it walked onto this turn without seeing u
 var steadied: Variant = null  # the cell where it caught itself as glass gave way: spared that ground's effects until it moves off or a turn passes (Battle._teeter())
 var steady_turn := -1  # turns_taken when it did
 var respec_room := 0  # how far each stat may shift now, a Meditation just done (Battle.respec())
-var stowed: Item  # the trinket shackles bound on it took the place of: back on as they come off (Battle._bind())
+var stowed: Item  # the trinket shackles bound on it took the place of: back on as they come off (Behaviours/bind.gd)
 var unease := 0.0  # Anxiety: what it carries of it (Battle.anxiety); takes from its intelligence mod and its good behaviours
 var unease_checks := 0  # the composure checks it has made this fight (each makes the next harder)
 var timed: Dictionary[Effect, Applied] = {}  # effects others put on this unit
@@ -509,6 +526,9 @@ var overdriven := false  # ordered past its leader's command caps this turn, und
 var healed_by: Unit  # who last healed it since it went Downed (Battle sets it): whoever saves it gets two shares of its XP (Battle.rescued())
 var channel: Channel:  # a channeled skill it's holding (Metea; Battle.cast_at()), or a switch of what it runs on (toggle())
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			channel = v
+			return
 		var was := channel
 		channel = v
 		if was and was.switch != null and was != v:
@@ -524,7 +544,7 @@ var pulse_wait := 0  # its side's turns since it last pulsed (Regeneration Pulse
 var _hp_bonus := 0  # what its level, items and passives add to its max HP now (refit())
 var respec: Dictionary[StringName, int] = {}  # how far each base stat has been shifted from what it was born with (respec_by())
 var over_max := 0  # HP it may hold past its max for now (a Red Spinel Ring past rank 10), gone once it drops to its max
-var slain_from := 0  # the HP it had as Death took it: what revival and die-hard effects go by (Battle._death())
+var slain_from := 0  # the HP it had as Death took it: what revival and die-hard effects go by (Behaviours/slay.gd)
 var disabled: Dictionary[Skill, int] = {}  # skills switched off (Brainfog) -> its turns left: they can't be used, and passives stop working
 var disabled_by: Dictionary[Skill, Skill] = {}  # of those, what switched each off, when it said (disable() `src`): the slot shows its mark and name
 var cursed: Dictionary[Skill, bool] = {}  # of those, the ones a curse switched off (Brainfog): their slots quiver
@@ -759,7 +779,7 @@ func rank(s: Skill) -> int:
 	var r: int = kept.get(s, NO_RANK - 1)
 	if r == NO_RANK - 1:
 		r = base_rank(s) - unranked().get(s, 0)
-		r = NO_RANK if r <= 0 else r + roundi(skill_stat(&"rank", s)) + Tags.quality_rank(s.tags)
+		r = NO_RANK if r <= 0 else r + roundi(skill_stat(&"rank", s)) + Tags.quality_rank(skill_tags(s))
 		kept[s] = r
 	end_read()
 	if r == NO_RANK:
@@ -891,7 +911,7 @@ func unshape() -> void:
 
 # Whether it can use s as it is now: shaped, only Strike, beast skills (tagged beast) and Beastshape (to turn back).
 func shaped_allows(s: Skill) -> bool:
-	return not form or s.chain or &"beast" in s.tags or s.behaviour(&"beastshape") != null
+	return not form or s.chains() or &"beast" in skill_tags(s) or s.behaviour(&"beastshape") != null
 
 
 static func _haste() -> Effect:
@@ -961,6 +981,8 @@ static func rank_for(points: int, a: int, cap := 0) -> int:
 # An attribute of s for it (range, rank): what its effects add, asked with s's tags (Skill.query()),
 # and only effects that list s when they list skills.
 func skill_stat(attr: StringName, s: Skill, base := 0.0) -> float:
+	if SkillTweak.seen and not tweaks().is_empty():
+		return stat(attr, _queried(s, skill_tags(s)), null, s, base)  # (as it uses s: a tweak's tags count)
 	return stat(attr, s.query() + (mods(s).tags if emblems() else ([] as Array[StringName])), null, s, base)
 
 
@@ -978,16 +1000,87 @@ func mods(s: Skill) -> Modifiers:
 	return Modifiers.of(self, s) if s and (emblems() or SkillTerms.of(s).knobs) else Modifiers.NONE
 
 
-# s's tags as it uses s: its own, plus the tags its modifiers add (a Fire Insignia: fire).
+# s's tags as it uses s: its own, plus the tags its modifiers add (a Fire Insignia: fire), plus what every tweak it carries that
+# matches them adds (SkillTweak: the Ring of Blue Blazes' water on fire skills). Every rule that asks what a skill is asks here,
+# through whoever uses it; a read of s.tags is the skill as written (its tags line, a tree, the bar's slot types).
 func skill_tags(s: Skill) -> Array[StringName]:
 	var m := mods(s)
-	if m.tags.is_empty():
+	var tw: Array = tweaks() if SkillTweak.seen else []
+	if m.tags.is_empty() and tw.is_empty():
 		return s.tags
 	var out: Array[StringName] = s.tags.duplicate()
 	for t in m.tags:
 		if t not in out:
 			out.append(t)
+	if tw.is_empty():
+		return out
+	var q := Tags.expand(_queried(s, out))  # what the tweaks match against: as an effect's tags filter reads a skill (Skill.query())
+	for pair in tw:
+		if _tweak_hits(pair, s, q):
+			for t: StringName in pair[0].tweak.adds:
+				if t not in out:
+					out.append(t)
 	return out
+
+
+# The colour s's effects draw in for it: the first tweak it carries that matches s and tints (alpha 0: s's own colour).
+func skill_tint(s: Skill) -> Color:
+	var t: Array[StringName] = s.tags.duplicate()
+	t.append_array(mods(s).tags)
+	return tint_for(_queried(s, t), s)
+
+
+# ...or a blow's, by its tags (HUD: a damage number - the hit knows its tags, not its skill).
+func tint_for(tags: Array, s: Skill = null) -> Color:
+	if SkillTweak.seen:
+		var q: Array[StringName] = []
+		q.assign(tags)
+		q = Tags.expand(q)
+		for pair in tweaks():
+			if pair[0].tweak.tinted() and _tweak_hits(pair, s, q):
+				return pair[0].tweak.tint
+	return Color(0, 0, 0, 0)
+
+
+# tags as s is asked by for its attributes (Skill.query(): damage for a skill that deals any): a copy.
+static func _queried(s: Skill, tags: Array[StringName]) -> Array[StringName]:
+	var out := tags.duplicate()
+	if not s.tiers.is_empty() and &"damage" not in out:
+		out.append(&"damage")
+	return out
+
+
+func _tweak_hits(pair: Array, s: Skill, q: Array) -> bool:
+	var e: Effect = pair[0]
+	return (e.tags.is_empty() or e.tags.any(func(x): return x in q)) and (e.skills.is_empty() or s in e.skills) and pair[1] >= e.min_rank
+
+
+# The tweaks it carries, as [effect, rank] (its effects that hold one, wherever they come from: _gather_effects()). Kept while nothing
+# they come from changes (_tweak_key()): skill_tags() is asked in every planner's loop.
+var _tweaks: Array = []
+var _tweaks_key: Array = [null]
+var _tweaks_at: Variant  # where it stood then (a planner's step elsewhere stands on other ground)
+var _tweaks_epoch := -1  # the stretch (begin_read()) they were last checked in: within it nothing they come from changes
+
+
+func tweaks() -> Array:
+	if reading > 0 and _tweaks_epoch == _epoch and _tweaks_at == cell and not _filling:
+		return _tweaks
+	_tweaks_epoch = _epoch if reading > 0 else -1
+	_tweaks_at = cell
+	var k := _tweak_key()
+	if k != _tweaks_key:
+		_tweaks_key = k
+		_tweaks = []
+		for pair in _gather_effects(null):
+			if pair[0].tweak:
+				_tweaks.append([pair[0], pair[1]])
+	return _tweaks
+
+
+# What its tweaks are found from: its entries and switches (Slot.version), the bar, what it wears, its statuses, its ground, its make.
+func _tweak_key() -> Array:
+	return [Slot.version, hotbar.hash(), armor, trinket, wielding(), timed.hash(), footing, steadied, bio, disabled.hash(), form]
 
 
 func is_on(s: Skill) -> bool:
@@ -2171,8 +2264,8 @@ func auto_spec() -> int:
 # What auto_spec() weighs: [skill, cost, score] for each skill it could raise (can_raise()) or unlock (options()).
 # Score: PREFER_WEIGHT for each of its bio's preferences the skill meets (Skill.fits(): Bio.prefers), SPEC_WEIGHT for
 # its spec's leaning (Bio.spec). Its class's skills (Role.offered()) are always on offer; others (general trees,
-# species, knowledge) only where they meet a preference.
-func spec_options() -> Array:
+# species, knowledge) only where they meet a preference. `given` is options() already worked out (the Library's ideas make it in slices).
+func spec_options(given := {}) -> Array:
 	var pre: Array[StringName] = bio.prefers.duplicate() if bio else ([] as Array[StringName])
 	for g in (bio.favours if bio else ([] as Array[StringName])):  # the gods it holds dear: their domains too
 		var dom := God.tag_of(g)
@@ -2185,7 +2278,7 @@ func spec_options() -> Array:
 	for x in _own():
 		if can_raise(x.skill):
 			all.append([x.skill, raise_cost(x.skill)])
-	var opts := options()
+	var opts: Dictionary = given if not given.is_empty() else options()
 	for k in opts:
 		for s: Skill in opts[k]:
 			if not all.any(func(c: Array): return c[0] == s):
@@ -2320,9 +2413,9 @@ static func monster_paths() -> Dictionary:
 
 
 # Spends a skill point on one of options(), learning it at rank I: onto the hotbar's first free slot
-# that fits it, if it goes there; slots it grants join the bar. False if it can't.
-func unlock(s: Skill) -> bool:
-	if skill_points <= 0 or not options().values().any(func(list: Array): return s in list):
+# that fits it, if it goes there; slots it grants join the bar. False if it can't. `given` is options() already worked out, if it is.
+func unlock(s: Skill, given := {}) -> bool:
+	if skill_points <= 0 or not (given if not given.is_empty() else options()).values().any(func(list: Array): return s in list):
 		return false
 	var gtier := tier(s)
 	var via: Skill = _general_need(s, gtier)[1] if general_skills().has(s) and (not role or role.tier(s) < 0) else null
@@ -2843,15 +2936,15 @@ func mend_illusory(n: int) -> int:
 # A tagged attack. Mitigation applies, then net luck (mine minus the attacker's) rounds what's
 # left: up (against me) unless I'm luckier. Returns the damage taken.
 func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> int:
-	var charmed := roundi(stat(&"flamecharmed"))
-	if by and by != self and charmed > 4 and &"fire" in tags and Faction.friends(by.faction, faction):
-		heal(roundi(raw * 0.25 * (charmed - 4)))  # Flamecharmed: an ally's fire feeds it
-	var net := luck - (by.luck if by else 0)
-	var cut := mitigation(tags)
+	var mine := tags + ([&"ally"] as Array[StringName]) if by and by.faction == faction else tags  # friendly fire is tagged ally: mitigate [ally] (Conspire)
 	if by and by != self and guarding(by.cell):
-		cut = minf(cut + stat(&"guard"), 1.0)  # Shields Up!
-	if by and by.faction == faction:
-		cut = minf(cut + stat(&"ally_mitigate"), 1.0)  # friendly fire (Conspire)
+		mine = mine + ([&"guard"] as Array[StringName])  # into its raised shield: mitigate [guard] (Shields Up!)
+	if by and by != self and Faction.friends(by.faction, faction) and stat(&"heal_from", tags) > 0.0:
+		var over := stat(&"mitigate", mine) - 1.0  # heal_from: a friend's blow it resists past 100% feeds it (Flamecharmed: fire)
+		if over > 0.0:
+			heal(roundi(raw * over))
+	var net := luck - (by.luck if by else 0)
+	var cut := mitigation(mine)
 	var taken := Luck.settle(raw * (1.0 - cut), net, false)
 	if by and by != self:
 		last_hit_by = by
@@ -2904,9 +2997,10 @@ func side_of(c: Vector2i) -> StringName:
 	return &"rear" if a >= 3.0 * PI / 4.0 - 0.0001 else &"flank"
 
 
-# Shields Up! is on it and c's centre lies in its front cone - not while Jammed.
+# Shields Up! is on it (its shield up, and a timed mitigate [guard] still on it) and c's centre lies in its front cone - not while
+# Jammed. A blow from there is tagged guard for its mitigation (hit()).
 func guarding(c: Vector2i) -> bool:
-	return guard and reacts() and stat(&"guard") > 0.0 and c != cell and side_of(c) == &"front"
+	return guard and reacts() and c != cell and side_of(c) == &"front" and timed.keys().any(func(e: Effect): return e.stat == "mitigate" and &"guard" in e.tags)
 
 
 # Fraction of a hit with these tags that's blocked (additive, capped at 100%).
@@ -3073,14 +3167,15 @@ func scrambles(t: Unit) -> bool:
 # What it adds to s's attack roll: its mod in the skill's stat (Skill.stat()), or in a stat its
 # weapon lets it use instead.
 func attack_mod(s: Skill) -> int:
-	return mod(attack_stat(s), s.tags)
+	return mod(attack_stat(s), skill_tags(s))
 
 
 # The stat s's attack roll reads: its own, or a weapon's (wielded()), or the best of those and any an
 # attack_stat effect offers (checks: the stats; skills / tags: which attacks; Striking Features: cha,
 # Striking Intellect: int, on Strikes) - whichever mod is highest.
 func attack_stat(s: Skill) -> StringName:
-	var best := wielded(s.stat(), s.tags)
+	var tags := skill_tags(s)
+	var best := wielded(s.stat(), tags)
 	var t: Array[StringName] = []
 	for pair in _stat_fx(&"attack_stat", null) if reading > 0 else _effects(null):
 		var e: Effect = pair[0]
@@ -3088,11 +3183,11 @@ func attack_stat(s: Skill) -> StringName:
 			continue
 		if not e.tags.is_empty():
 			if t.is_empty():
-				t = Tags.expand(s.tags)
+				t = Tags.expand(tags)
 			if not e.tags.any(func(x): return x in t):
 				continue
 		for x in e.checks:
-			if mod(x, s.tags) > mod(best, s.tags):
+			if mod(x, tags) > mod(best, tags):
 				best = x
 	return best
 
@@ -3337,13 +3432,13 @@ func sap_power(n: int) -> void:
 
 # The derived-stat pipeline's last step (docs/plan-composability.md, seam 5). Its stats are its base
 # (respec_by() shifts it) under whatever effects are on it; from those, max HP: its authored base +
-# what its level brings (level_hp()) + what items and passives add (max_hp effects: Burning Blade),
-# less what Asphyxia takes (a share of base and level HP a stack) and Humble cuts, at least 1.
+# what its level brings (level_hp()) + what items, passives and curses add (max_hp effects: Burning Blade, Humble's cut),
+# less what Asphyxia takes (a share of base and level HP a stack), at least 1.
 # Starkind, its base is its max Power and levels add nothing. Run whenever any of those change.
 func refit() -> void:
 	var authored := max_energy if starkind() > 0 else max_hp - _hp_bonus
 	var grown := authored + (0 if starkind() > 0 else level_hp())
-	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - roundi(stat(&"humble")) - int(burnt.get(&"hp", 0))
+	var bonus := roundi(stat(&"max_hp")) - roundi(stat(&"asphyxia") * grown) - int(burnt.get(&"hp", 0))
 	max_hp = maxi(grown + bonus, 1)
 	_hp_bonus = max_hp - authored
 	if hp > max_hp + over_max:
@@ -3401,9 +3496,9 @@ func has_tag(t: StringName) -> bool:
 	for it: Item in [wielding(), armor, trinket]:
 		if it and t in it.tags:
 			return true
-	var modded := emblems()
+	var modded := emblems() or (SkillTweak.seen and not tweaks().is_empty())  # (something that adds tags to its skills)
 	for x: Slot in slots:
-		if x.rank > 0 and (t in x.skill.tags or (modded and t in mods(x.skill).tags)) and (not x.skill.passive or (x.on and equipped(x.skill))):
+		if x.rank > 0 and (t in x.skill.tags or (modded and t in skill_tags(x.skill))) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			return true  # (the tag asked before the bar: equipped() costs more than most slots are worth)
 	if t in Temperament.NAMES and Temperament.has(self, t):
 		return true  # a computed temperament (Temperament): its scores make it, nothing sets it
@@ -3414,6 +3509,19 @@ func has_tag(t: StringName) -> bool:
 # or a piece of gear that deals with a kind of status asks here; the AI asks of what it has read of a unit (bearing()).
 func afflicted(tag: StringName) -> Array[Effect]:
 	return Unit.bearing(timed.keys(), tag)
+
+
+# How much it has going on: the distinct conditions on it (Effect.conditions(): statuses by label, Haste's two effects one),
+# good and bad alike. The one count of a unit's complexity, for any rule that rewards or punishes it (Intricacy ??: Luun's).
+func complexity() -> int:
+	return Unit.complexity_of(timed.keys())
+
+
+# That count over a list the asker has (a Read's effects).
+static func complexity_of(effects: Array) -> int:
+	var typed: Array[Effect] = []
+	typed.assign(effects)
+	return Effect.conditions(typed).size()
 
 
 # Of those statuses, the ones that bear `tag` (afflicted(), over a list the asker has - a Read's effects).
@@ -3742,7 +3850,7 @@ func bond_points() -> float:
 		if &"bond" in it.tags:
 			n += it.ranked()
 	for x: Slot in slots:
-		if x.rank > 0 and &"bond" in x.skill.tags and (not x.skill.passive or (x.on and equipped(x.skill))):
+		if x.rank > 0 and &"bond" in skill_tags(x.skill) and (not x.skill.passive or (x.on and equipped(x.skill))):
 			n += x.rank
 	return n + minf(float(get_meta(&"bond_earned", 0.0)), stat(&"respect"))  # what Mutual Respect earned (Partners), held while it is known
 
@@ -3791,7 +3899,7 @@ func prime(tags: Array[StringName], gains: int) -> void:
 
 # Whether primed status e fits skill s: it names none of s's tags (its own, expanded) or one of them does.
 func _primes(e: Effect, s: Skill) -> bool:
-	return e.stat == &"primed" and (e.tags.is_empty() or e.tags.any(func(x): return x in Tags.expand(s.tags)))
+	return e.stat == &"primed" and (e.tags.is_empty() or e.tags.any(func(x): return x in Tags.expand(skill_tags(s))))
 
 
 # The ranks its primed statuses add to its use of s.
@@ -4332,12 +4440,17 @@ func to_dict() -> Dictionary:
 			var it := Save.item_out(get(slot))
 			if it:
 				worn[str(slot)] = it
-	return {faction = faction.resource_path if faction else "", role = role.resource_path if role else "", name = nick,
+	var out := {faction = faction.resource_path if faction else "", role = role.resource_path if role else "", name = nick,
 		level = level, xp = xp, hearts = hearts,
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
+		out.builds = builds
+		out.build = build
+		out.builds = Builds.letters(out)
+	return out
 
 
 # Back from to_dict() onto a unit made from its class (Battle.from_role()), before it's in the tree. A missing key keeps
@@ -4347,22 +4460,11 @@ func from_dict(d: Dictionary) -> void:
 	level = clampi(int(d.get("level", level)), 1, MAX_LEVEL)
 	xp = maxi(int(d.get("xp", xp)), 0)
 	hearts = maxi(int(d.get("hearts", hearts)), 0)
-	for e in d.get("learned", []):
-		var s := _skill_by_id(e.get("skill")) if e is Dictionary else null
-		if s:
-			var x := Slot.new()
-			x.skill = s
-			x.rank = maxi(int(e.get("rank", 1)), 1)
-			x.points = int(e.get("points", -1))
-			x.on = bool(e.get("on", true))
-			learned.append(x)
-	for p in d.get("purchases", []):
-		if p is Array and p.size() == 2 and _skill_by_id(p[0]):
-			purchases.append([_skill_by_id(p[0]), int(p[1])])
-	for k in d.get("trees", []):
-		trees_granted.append(StringName(str(k)))
-	for k in d.get("picked", []):
-		picked.append(str(k))
+	_take_kit(d)
+	var held: Variant = d.get("builds")
+	if held is Array and not held.is_empty():
+		builds = held.duplicate(true)
+		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
@@ -4382,6 +4484,46 @@ func from_dict(d: Dictionary) -> void:
 	if bar is Array and not bar.is_empty():
 		var skills: Array = bar.map(_skill_by_id)
 		ready.connect(func(): set_equipped(skills), CONNECT_ONE_SHOT)  # once its bar is set up
+
+
+# A kit of skills (Builds.KEYS: a saved dict's or a build's) onto what the unit has: learned with ranks, purchases, trees and picks.
+func _take_kit(d: Dictionary) -> void:
+	for e in d.get("learned", []):
+		var s := _skill_by_id(e.get("skill")) if e is Dictionary else null
+		if s:
+			var x := Slot.new()
+			x.skill = s
+			x.rank = maxi(int(e.get("rank", 1)), 1)
+			x.points = int(e.get("points", -1))
+			x.on = bool(e.get("on", true))
+			learned.append(x)
+	for p in d.get("purchases", []):
+		if p is Array and p.size() == 2 and _skill_by_id(p[0]):
+			purchases.append([_skill_by_id(p[0]), int(p[1])])
+	for k in d.get("trees", []):
+		trees_granted.append(StringName(str(k)))
+	for k in d.get("picked", []):
+		picked.append(str(k))
+
+
+# Takes up lettered build k of `all` (Builds.letters()) in place, on the live unit (Battle.swap_build(), in preparation): its own skills
+# out, the build's in, its bar set and its points what its level leaves. Nothing else of it changes.
+func take_build(all: Array, k: int) -> void:
+	builds = all.duplicate(true)
+	build = k
+	var b: Dictionary = builds[k]
+	learned.clear()
+	purchases.clear()
+	trees_granted.clear()
+	picked.clear()
+	waived.clear()
+	leaned.clear()
+	_take_kit(b)
+	skill_points = maxi(level - 1 - purchases.reduce(func(n: int, p: Array): return n + p[1], 0), 0)
+	sync_bar()
+	_arrange()
+	set_equipped(Array(b.get("bar", [])).map(_skill_by_id))
+	refit()
 
 
 static func _skill_id(s: Skill) -> String:
@@ -4448,7 +4590,7 @@ func _lent_count(s: Skill) -> int:
 # The name a skill goes by for it: Strike takes the name of a low-tier upgrade it has learned
 # (Decisive Strike; only while equipped, as it only works then), or its element's while imbued (Firestrike).
 func skill_name(s: Skill) -> String:
-	if not s.chain:
+	if not s.chains():
 		return s.name
 	if imbued > 0 and element:
 		return String(element).capitalize() + "strike"
@@ -4760,12 +4902,12 @@ func rest_eligible() -> bool:
 
 # Whether skill s (a `rest` one) is tapped: it has done something this turn that rules resting out. A skill without the tag never is.
 func rest_tapped(s: Skill) -> bool:
-	return &"rest" in s.tags and not rest_eligible()
+	return &"rest" in skill_tags(s) and not rest_eligible()
 
 
 # Whether it is committed to resting (a rest skill used) and s, a skill that isn't a rest one, would break it.
 func rest_blocks(s: Skill) -> bool:
-	return (resting or panicked()) and &"rest" not in s.tags
+	return (resting or panicked()) and &"rest" not in skill_tags(s)
 
 
 # Whether it is having a panic attack (the `panicked` status Anxiety.judge() puts on it): rest-locked like a committed rest, for turns on end.
@@ -5763,6 +5905,12 @@ static func begin_read() -> void:
 	reading += 1
 
 
+# Every unit's held effects and readings are found afresh (a battle restored to a snapshot: Snapshot.restore()).
+static func invalidate() -> void:
+	_epoch += 1
+	Slot.version += 1
+
+
 static func end_read() -> void:
 	reading = maxi(reading - 1, 0)
 
@@ -6127,7 +6275,7 @@ func information(lead: StringName = &"") -> float:
 func familiar_with(t: Unit) -> bool:
 	var q := Tags.expand(t.tags)
 	for x in on_passives:
-		if &"aficionado" in x.skill.tags and x.skill.effects.any(func(e: Effect): return e.tags.any(func(g: StringName): return g in q)):
+		if &"aficionado" in skill_tags(x.skill) and x.skill.effects.any(func(e: Effect): return e.tags.any(func(g: StringName): return g in q)):
 			return true
 	return false
 
@@ -6193,6 +6341,14 @@ func _show_face(text: String) -> void:
 	if _face:
 		_face.visible = text != ""
 		_face.text = text
+
+
+# Back as a snapshot had it (Snapshot.restore(), whose setters stay quiet): its bars and pose redrawn from what it holds.
+func restored() -> void:
+	if is_node_ready():
+		_show_bars()
+		if is_alive():
+			animate()
 
 
 func _show_bars() -> void:

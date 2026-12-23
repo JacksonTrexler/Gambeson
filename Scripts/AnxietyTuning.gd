@@ -23,7 +23,7 @@ extends Resource
 @export_group("Panic (the rest-lock, Anxiety.judge)")
 @export var panic_floor := 1.0  # a unit panics above the higher of its wis and con mods, but never below this much unease (a dull unit would otherwise panic at the first twinge)
 @export var panic_calm := 1.0  # extra unease a panicked unit sheds as its side's turn begins (it is resting), on top of calm
-@export var dread_gain := 1.0  # unease Dread stirs in its caster per rank (Behaviours/dread.gd)
+@export var dread_gain := 1.0  # unease Dread stirs in its caster each cast, no check (Behaviours/dread.gd: glaring works it up)
 @export var panic_worth := -4.0  # what a unit counts its own panic attack (the rest-lock) worth, in HP, as a one-off, unless a skill of its own values it otherwise (Valuation; Dread's foresee, Catharsis)
 @export_group("What it costs")
 @export var int_per_unease := 0.5  # points off its intelligence mod for each point of unease (floored: Unit.mod); depth follows from it

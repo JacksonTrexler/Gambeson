@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
 [ext_resource type="Resource" path="res://Reserves/sweet_nothings.tres" id="3_sn"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/level_drain.gd" id="b_level_drain"]
 
 [sub_resource type="Resource" id="Effect_level"]
 script = ExtResource("2_effect")
@@ -11,6 +13,9 @@ amount = -1.0
 per_rank = true
 name = "Level Down"
 ease = 2
+
+[sub_resource type="Resource" id="Behaviour_level_drain"]
+script = ExtResource("b_level_drain")
 
 [resource]
 script = ExtResource("1_skill")
@@ -21,5 +26,5 @@ glyph = "LD"
 needs = ExtResource("3_sn")
 radius_per_rank = 1.0
 radius_mod = &"charisma"
-levels_down = true
 costs = "high ap, high sweet nothings only, flat rank"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_level_drain")])

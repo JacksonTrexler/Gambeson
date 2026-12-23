@@ -48,6 +48,29 @@ func test_paced_turns_decide_alike() -> void:
 	ok(paced.log == whole.log and paced.states == whole.states, "paced: the same battle as whole turns")
 
 
+
+# A paced AI turn's planning budget (AI._out_of_time()) is its work time (Pace.work_ms()): a slow frame let by meanwhile (drawing, a weak
+# device) spends none of it, so the paced turn plans as the whole one does (w80-cast-c-fix: on wall time render_fight's Necromancer raised
+# its host in some runs and not in others).
+func test_paced_budget_is_work_time() -> void:
+	var u := v(1)
+	var t := AiTuning.current()
+	var was := [t.leader_ms, t.unit_ms]
+	t.leader_ms = 50  # (the suite runs with no budget: Tests/run.gd)
+	t.unit_ms = 50
+	var slow := 80
+	tree.process_frame.connect(func() -> void: OS.delay_msec(slow), CONNECT_ONE_SHOT)  # the frame let by takes longer than any budget
+	Pace.slice_ms = 0.0
+	var at := Time.get_ticks_msec()
+	var spent: bool = await Pace.paced(b, func() -> bool:
+		u.set_meta(&"plan_began", Pace.work_ms())
+		await Pace.breathe()
+		return AI._out_of_time(u))
+	Pace.slice_ms = Pace.SLICE_MS
+	t.leader_ms = was[0]
+	t.unit_ms = was[1]
+	ok(Time.get_ticks_msec() - at >= slow and not spent, "a %d ms frame let by: none of its budget spent (%d ms passed)" % [slow, Time.get_ticks_msec() - at])
+
 # Plays a battle (up to `max_turns`); result.broke maps each INVARIANTS entry that failed to the
 # "turn N, unit" where it first did.
 # paced: its units' turns are AI.act_paced() and its sides' turn ends Battle.end_turn_paced(); result.frames counts the frames they took.

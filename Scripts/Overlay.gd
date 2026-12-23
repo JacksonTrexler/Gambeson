@@ -108,7 +108,7 @@ func _draw() -> void:
 	if not hud.plan.is_empty():
 		_draw_plan(sel)
 	if hud.charge != HUD.NOWHERE:
-		_odds_brackets(hud.charge, hud.odds(hud.hovered), FOE if hud.foe(hud.unit_seen(hud.charge)) else FRIEND, pulse)
+		_odds_brackets(hud.charge, &"" if hud.risk.has("band") else hud.odds(hud.hovered), FOE if hud.foe(hud.unit_seen(hud.charge)) else FRIEND, pulse)
 	_gap(sel)
 	if sel and hud.aiming():
 		_draw_targeting(sel, hud.armed, pulse)
@@ -458,6 +458,12 @@ func draw_top() -> void:
 				top.draw_rect(bands[i], Color(Color.WHITE, (0.7 if i == 0 else 0.4) * (0.7 + 0.3 * sin(Time.get_ticks_msec() / 1000.0 * 6.0))))
 	_guess_counter()
 	_lives()
+	if not hud.risk.is_empty():
+		_risk_icon(hud.risk)
+	for u in hud.skulls:
+		if u.is_alive() and u.hp_bar.visible:
+			var k := RiskTuning.current().skull_size * 0.75
+			_skull(u.position + u.hp_bar.position + Vector2(-k - 1.0, (u.hp_bar.size.y - k) / 2.0), k)
 	if not hud.aspect.is_empty():  # one word over the target: it is hit from its side or behind
 		var t: Unit = hud.aspect.unit
 		var word := String(hud.aspect.side)
@@ -471,6 +477,36 @@ func draw_top() -> void:
 		for z in [["z", Vector2.ZERO, 6], ["Z", Vector2(3, -4), 8]]:
 			top.draw_string_outline(font, at + z[1], z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, z[2], 2, Color(0, 0, 0, 0.7))
 			top.draw_string(font, at + z[1], z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, z[2], col)
+
+
+# The risk icon (HUD.risk: Risk.gd, F287) in the corner of the tile it is about: its band's hue AND fill pattern (outline only up to solid,
+# so it reads with no colour), as bright as failing would be severe; the colourblind ramp under high contrast. A believed death (CertainDeath)
+# shows the skull in its place. One small square, no text.
+func _risk_icon(r: Dictionary) -> void:
+	var c: Vector2i = r.cell
+	if r.get("death", false):
+		var k := RiskTuning.current().skull_size
+		_skull(_center(c) + Vector2(TILE / 2.0 - k - 1.0, -TILE / 2.0 + 1.0), k)
+		return
+	if not r.has("band"):
+		return
+	var size := RiskTuning.current().size
+	var at := _center(c) + Vector2(TILE / 2.0 - size - 1.0, -TILE / 2.0 + 1.0)
+	var col := Risk.colour(r.band, r.severity, hud.high_contrast)
+	var box := Rect2(at, Vector2(size, size))
+	top.draw_rect(box.grow(1.0), Color(0, 0, 0, 0.75))
+	top.draw_rect(box, col, false, 1.0)
+	var px := (size - 2.0) / Risk.CELLS
+	var cells := Risk.pattern(r.band)
+	for i in cells.size():
+		if cells[i]:
+			top.draw_rect(Rect2(at + Vector2(1.0 + (i % Risk.CELLS) * px, 1.0 + floorf(i / float(Risk.CELLS)) * px), Vector2(px, px)), col)
+
+
+# Certain Death's skull (Icons/UI/skull.png), white on a black square (black is the risk ramp's last word), `k` px, its top left at `at`.
+func _skull(at: Vector2, k: float) -> void:
+	top.draw_rect(Rect2(at, Vector2(k, k)).grow(1.0), Color(0, 0, 0, 0.9))
+	top.draw_texture_rect(hud.skull_icon, Rect2(at, Vector2(k, k)), false, Color(1, 1, 1, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * 4.0)))
 
 
 # A small circle by the target's HP bar with the guesses its viewer has left, while a forecast shows (HUD.hurt): a TickCounter, so a run of

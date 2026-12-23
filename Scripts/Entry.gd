@@ -26,6 +26,7 @@ const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts
 @onready var wipe: Button = %Delete  # New game: clears the save, after a second press
 @onready var resume: Button = %Continue  # the saved starter, as it was left (Save)
 @onready var party: Button = %Party  # who goes with it (PartyPanel)
+@onready var home: Button = %Home  # Home (Home.gd), the caravan: the Library and Venture on, once there's a roster
 @onready var options: Button = %Options  # opens Settings, the panel the battle HUD's cog opens (SettingsPanel)
 @onready var settings: SettingsPanel = %Settings
 var advice := Label.new()  # what the class picked recommends from the meta (MetaAdvice.line_builds()), under the classes
@@ -51,6 +52,7 @@ func _ready() -> void:
 	resume.pressed.connect(_continue)
 	wipe.pressed.connect(_delete)
 	party.pressed.connect(open_party)
+	home.pressed.connect(open_home)
 	options.pressed.connect(func() -> void: settings.visible = not settings.visible)
 	settings.visibility_changed.connect(func() -> void: $Scroll.visible = not settings.visible)  # the form steps aside: the panel is see-through
 	Save.load_once()
@@ -126,6 +128,7 @@ func _show_save() -> void:
 	wipe.visible = not Game.hero.is_empty() or FileAccess.file_exists(Save.PATH)
 	resume.visible = not Game.hero.is_empty()
 	party.visible = not Game.roster.is_empty()  # a solo roster too: the stash is reachable between battles
+	home.visible = party.visible
 	party.text = "Party: solo" if Game.leader_party_size() <= 1 else "Party: %d of %d" % [Game.party_now().size(), Game.leader_party_size()]
 	if resume.visible:
 		resume.text = "Continue: %s, %s, level %d" % [Game.hero.name, Game.hero.role.name, Game.level]
@@ -147,8 +150,7 @@ func _delete() -> void:
 
 # The saved starter again, with its level, outfit, hearts and the stash as they were.
 func _continue() -> void:
-	Game.starter = Game.hero.duplicate()
-	Game.starter.prep = true
+	Home.set_out()
 	_enter()
 
 
@@ -190,6 +192,13 @@ func open_party() -> PartyPanel:
 			$Scroll.show())
 	add_child(p)
 	return p
+
+
+# Out of the entry screen into Home; Venture on there goes to the scenario picked here.
+func open_home() -> void:
+	Home.next_scene = scenario.value if scenario.value else next_scene
+	if next_scene:  # empty: stay (tests)
+		get_tree().change_scene_to_file(Home.SCENE)
 
 
 func _enter() -> void:
