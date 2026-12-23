@@ -23,3 +23,8 @@ Cards (`docs/queue.md`): w80-reflex-foresight, w80-tether-ai, w80-death-replies.
 - `summon_test.test_ai_prices_tether`: price ignores tether (casts at four held); `lost()` ignores bears; `lost()` drops the held term.
 - `risk_death_test.test_replies_and_wounds`: no ticking; no replies (stay); no replies (walk); no depth gate; a fresh bleed counted. (The `reply_seen` prefilter has no behaviour of its own: Exposure gates by reach, so no test.)
 - Changed existing: none (`ai_loss` tuned so `test_ai_raises_host` stands).
+
+## Results
+- Suite: 15993 checks, 0 failed (1547 tests). skill.py / mechanic.py check ok; launch log only the known "11 resources still in use".
+- Digests: busy_fight 10 n=3 1735063056 -> 1735063056 (unmoved); combat (`-- combat`, 8 battles) 1270791699 -> 94031950 (moved: units now balk at walks into believed replies, 15-24 turns against 14-22; the card's point).
+- Timing (busy_fight 10 n=3, 3 interleaved pairs, unit turn mean/p95 ms): base 28.9/63.5, 28.8/63.5, 27.7/61.3; after 28.9/63.8, 27.9/61.9, 27.8/62.4. Noise.
