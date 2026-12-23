@@ -36,6 +36,9 @@ So: prefer shared tags and one generic hook over a bespoke counter or a one-off 
 - Do not edit `todo.md`, `CLAUDE.md` or `.claude/`. In `docs/` write only your own `docs/plans/<name>.md`: your readings and calls first, then "as built". Every judgement call goes there under `## Calls`, tagged by tier (`docs/direction/autonomy.md`): `[T0]` knobs, `[T1]` readings, `[T2][taste]`, `[T3] ASK`. Only T3 reaches the user. Never stop for a T0 to T2 call: decide, log, and carry on. A mechanic given in words: follow `.claude/skills/build-from-brief`.
 - Commit early and often on your branch, one-line messages ending with a blank line and the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Commit new `.gd.uid` / `.import` files too.
 
+## Interpreted direction (the user, 2026-12-23)
+- Wherever a doc records direction a go-between interpreted from the user (a Duet/phone-chat reading, a host reading, a default taken on his behalf), write it in *italics*; his verbatim words stay plain and quoted. Italic lines are for his light later review; nobody stops to ask about them. New Tier 3 questions go on a decision sheet (`docs/agents/sheet-<date>.md`, at most 7 groups, each with a default), not new F items (`docs/direction/autonomy.md`).
+
 ## Report
 Under the word limit your prompt gives: what was built, every judgement call, tests changed, files touched, the suite's final line, commit hashes, anything undone.
 
