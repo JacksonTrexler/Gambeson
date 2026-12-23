@@ -76,6 +76,14 @@ The host appends a short section to `docs/agents/digest-<week>.md`: the `??` nam
 - Where the answer picks between two shapes, build the seam (an enum, a tag or a setting) with the default plugged in, so the answer becomes a data change.
 - Only stop when there is truly nothing left. Then report "waiting on D<n>" in one line.
 
+## Italics mark interpreted direction (the user, 2026-12-23)
+
+The user, 2026-12-23: "use italics * * for go between / human gave interpreted direction through directive for light later review (dont worry I'll take care of later light human review)".
+- Wherever a doc records direction that a go-between interpreted from the user (a Duet or phone-chat reading, a host reading, a default taken on the user's behalf), write it in *italics*.
+- The user's verbatim words stay plain and quoted.
+- Italic lines are for the user's own light later review. Nobody stops to ask about them, and silence keeps them.
+- New Tier 3 direction questions go on a decision sheet (`docs/agents/sheet-<date>.md`, at most 7 groups, each with a default), not new `F###` items. The phone chat summarizes the sheet for the user.
+
 ## Refactor signals
 
 When a mechanic needs fixed text, a one-skill field, a one-skill Effect stat, or a `Battle`/`Unit`/`HUD` branch naming one skill, it isn't composable yet. Don't ask. Build it with a `legacy` marker comment, and add one line to `docs/direction/refactor-list.md`:
