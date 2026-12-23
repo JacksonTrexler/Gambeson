@@ -104,8 +104,8 @@ func _ready() -> void:
 	_visual_tab()
 
 
-# The Visual tab, after Display (built after the other tabs' resets, so it adds its own) (the user, 2026-12-23: "configurable stat hex colors, can be tweaked in options > visual tab"): a colour
-# button per stat in the hexagon's order, each beside its icon and name, kept in Prefs (Hue.set_stat_color()) and redrawn wherever it is drawn,
+# The Visual tab, after Display and before Audio (the user, 2026-12-23: "configurable stat hex colors, can be tweaked in options > visual tab"),
+# built after the other tabs' resets so it adds its own: a colour button per stat in the hexagon's order, each beside its icon and name, kept in Prefs (Hue.set_stat_color()) and redrawn wherever it is drawn,
 # and a sample hexagon beside them that shows the choice at once. *The sample's scores, and its boosted strength, are made up to show a boost.*
 func _visual_tab() -> void:
 	var tab := VBoxContainer.new()

@@ -8,7 +8,9 @@ extends RefCounted
 #   c = Hue.paint(c, Hue.states_of(u, &"strength"))    # 3. what is on it now: each state's HueLayer, in order (boosted, cursed, ...)
 # A resource bar starts from its own colour and takes step 3 alone (bar()). The states come from what is on a unit (states_of(): a stat or
 # max HP above or below its base, a skill's rank raised or cursed down), so a new kind of boost reads without new drawing code: add its
-# state to states_of() and a HueLayer to the tuning. StatHexagon, SkillSlot and the HUD's card rows all draw through here.
+# state to states_of() and a HueLayer to the tuning. StatHexagon, SkillSlot and the HUD's card rows all draw through here, and Tags.color()
+# hands every stat word to stat_color(), so the reticle, the cast fill and the Glossary's stat words and gradients take the same hues
+# (the Feature branch merges review, 2026-12-23: one source of stat colours).
 
 const BOOSTED := &"boosted"
 const CURSED := &"cursed"
@@ -24,6 +26,14 @@ static func stat_color(s: StringName) -> Color:
 		_picked[s] = Prefs.get_pref(PREF % s, null)
 	var mine: Variant = _picked[s]
 	return mine if mine is Color else default_color(s)
+
+
+# The core stat a word names: a stat tag (str, dex...: Skill.STAT_TAGS) or the stat itself; &"" for any other word. Tags.color() asks it, so
+# every stat colour in the game (tags, the Glossary, a cast's reticle and fill) is this one.
+static func stat_of(word: StringName) -> StringName:
+	if word in Skill.STAT_TAGS:
+		return Skill.STAT_TAGS[word]
+	return word if word in StatScale.RING else &""
 
 
 static func default_color(s: StringName) -> Color:
