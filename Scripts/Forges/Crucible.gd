@@ -15,7 +15,7 @@ extends Control
 const SCENE := "res://Scenes/Forges/crucible.tscn"
 const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows once it exists), icon colour; `hosted` runs inside the hub; `debug` only in a debug build
 	{id = &"skillforge", name = "Skillforge", scene = "res://Scenes/Forges/skillforge.tscn", tint = Color("#ffa040"), kinds = ["skill", "effect"]},
-	{id = &"worldforge", name = "Worldforge", scene = "res://Scenes/Builders/scenario_builder.tscn", tint = Color("#74c774"), kinds = ["scenario"]},
+	{id = &"worldforge", name = "Worldforge", scene = "res://Scenes/Forges/worldforge.tscn", tint = Color("#74c774"), kinds = ["terrain", "setpiece", "scenario"]},
 	{id = &"soulforge", name = "Soulforge", scene = "res://Scenes/Builders/unit_builder.tscn", tint = Color("#9a9cff"), kinds = ["unit"]},
 	{id = &"journeyforge", name = "Journeyforge", scene = "res://Scenes/Forges/journeyforge.tscn", tint = Color("#74c0ff")},
 	{id = &"allforge", name = "Allforge", scene = "res://Scenes/Forges/allforge.tscn", tint = Color("#e88fd0")},

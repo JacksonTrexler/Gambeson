@@ -63,7 +63,7 @@ func _ready() -> void:
 		_on_tab(0)
 
 
-# A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status"), else its class without "Builder" ("SkillBuilder" -> "Skill").
+# A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status", TerrainBuilder's "Tile"), else its class without "Builder" ("SkillBuilder" -> "Skill").
 static func tab_name(script: Script) -> String:
 	var own: Variant = script.get_script_constant_map().get("TAB_NAME")
 	if own is String:

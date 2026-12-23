@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Builders/ForgeShell.gd" id="1_shell"]
+[ext_resource type="Script" path="res://Scripts/Builders/TerrainBuilder.gd" id="2_tile"]
+[ext_resource type="Script" path="res://Scripts/Builders/SetPieceBuilder.gd" id="3_piece"]
+[ext_resource type="Script" path="res://Scripts/Builders/ScenarioBuilder.gd" id="4_map"]
+
+[node name="Worldforge" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_shell")
+forge = &"worldforge"
+builders = Array[Script]([ExtResource("2_tile"), ExtResource("3_piece"), ExtResource("4_map")])

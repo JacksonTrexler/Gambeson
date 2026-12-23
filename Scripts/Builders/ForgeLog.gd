@@ -230,6 +230,8 @@ static func copy(v: Variant) -> Variant:
 			for k in out.keys():
 				out[k] = copy(out[k])
 			return out
+		TYPE_PACKED_STRING_ARRAY:
+			return v.duplicate()  # (packed arrays are passed by reference: a row written later must not reach the log's copy)
 		TYPE_OBJECT:
 			if v is Resource and _internal(v):
 				return deep(v)
@@ -278,6 +280,10 @@ static func same(a: Variant, b: Variant) -> bool:
 				return true
 			if a == null or b == null or not a is Resource or not b is Resource:
 				return false
+			if a is ImageTexture and b is ImageTexture:  # a drawn look: by its pixels
+				var ia: Image = a.get_image()
+				var ib: Image = b.get_image()
+				return ia != null and ib != null and ia.get_size() == ib.get_size() and ia.get_data() == ib.get_data()
 			if not _internal(a) or not _internal(b):
 				return a.resource_path == b.resource_path
 			if a.get_script() != b.get_script() or a.get_class() != b.get_class():
@@ -359,6 +365,11 @@ static func encode(v: Variant) -> Variant:
 				return null
 			if not _internal(v):
 				return ref(v)
+			if v is ImageTexture:  # a drawn look (a tile's): its pixels
+				var img: Image = v.get_image()
+				if img and img.get_format() != Image.FORMAT_RGBA8:
+					img.convert(Image.FORMAT_RGBA8)
+				return {img = Marshalls.raw_to_base64(img.get_data()), w = img.get_width(), h = img.get_height()} if img else null
 			var props := {}
 			for p in Form.properties(v):
 				props[p.name] = encode(v.get(p.name))
@@ -368,6 +379,8 @@ static func encode(v: Variant) -> Variant:
 			return {f = v} if v == floorf(v) and absf(v) < 1e15 else v
 		TYPE_STRING_NAME:
 			return {sn = String(v)}
+		TYPE_PACKED_STRING_ARRAY:
+			return {pss = Array(v)}
 		TYPE_VECTOR2I:
 			return {v2i = [v.x, v.y]}
 		TYPE_VECTOR2:
@@ -405,6 +418,10 @@ static func decode(v: Variant) -> Variant:
 		return v
 	if v.has("res"):
 		return resolve(v)
+	if v.has("img"):
+		return ImageTexture.create_from_image(Image.create_from_data(int(v.w), int(v.h), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(v.img)))
+	if v.has("pss"):
+		return PackedStringArray(v.pss)
 	if v.has("obj"):
 		var sc: Script = load(v.script) if v.script != "" else null
 		var r: Resource = sc.new() if sc else ClassDB.instantiate(v.obj)

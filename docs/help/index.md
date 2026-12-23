@@ -23,4 +23,5 @@ Pages, in menu order:
 - [Crucible](crucible.md)
 - [Skillforge](skillforge.md)
 - [Builders](builders.md)
+- [Worldforge](worldforge.md)
 - [Sounds](sounds.md)
