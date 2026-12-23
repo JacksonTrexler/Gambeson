@@ -33,6 +33,7 @@ static func _shade(kind: StringName) -> float:
 const GLASS := Color("#cfeaff")
 const PIP := 2.0  # a pip of AP or movement on a unit's bars (_pips()): its size, with one pixel between
 const PIPS := 8  # as many as fit over its bars
+const PREF_EVERY := 1.0  # s between reads of the reticle's Reduce motion pref (a file read)
 const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
@@ -52,9 +53,24 @@ var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, m
 var _fog_rect := Rect2i()
 var _fog_key := []  # the side's eyes (cells and ranges) the fog was last drawn for
 var _fog_clear: Dictionary[Vector2i, bool] = {}  # the tiles drawn clear (in sight) last time
+# The targeting reticles (Reticle; docs/plans/w89-reticle.md): the HUD sets the list, each {cell: Vector2i, fill: float 0..1,
+# colors: Array[Color], state: &"hover" | &"filling" | &"held" | &"locked" | &"invalid"}; setting it redraws.
+var reticles: Array = []:
+	set(v):
+		_note_reticles(v)
+		reticles = v
+		queue_redraw()
+var reduce_motion := false  # the Reduce motion pref (read every PREF_EVERY s): no swell, shrink or pulse on a reticle, colour changes only
+var _clock := 0.0  # s this has run: when a reticle locked is told from it
+var _locked_at: Dictionary[Vector2i, float] = {}  # cell -> _clock when its reticle locked (the flash and pulse run from it)
+var _shown: Dictionary[Vector2i, Dictionary] = {}  # cell -> its reticle in the list as set
+var _gone: Dictionary[Vector2i, Dictionary] = {}  # ...and one that left the list, kept: a cancel shrinks it as it was
+var _bursts: Array[Dictionary] = []  # commits and cancels playing: {cell, reticle, kind, age}
+var _pref_in := 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_reticles(delta)
 	queue_redraw()  # selection pulses
 	if top:
 		top.queue_redraw()
@@ -114,6 +130,7 @@ func _draw() -> void:
 		_draw_targeting(sel, hud.armed, pulse)
 	if sel and hud.picking():
 		_draw_picks(pulse)
+	_draw_reticles()
 	for c in hud.traps:
 		_caltrop(c, GOLD if hud.traps[c] else FOE)
 	for u in cmd.party:
@@ -1166,3 +1183,62 @@ func leave(u: Unit, parent: Node) -> void:
 	var fx := u.death_fx()
 	if fx:
 		SpriteFX.play_on_ghost(fx, u.sprite, parent)
+
+
+# The reticles: a diamond on each target's tile, then the commits and cancels still playing out (Reticle.parts()).
+func _draw_reticles() -> void:
+	var high := hud.high_contrast
+	for r: Dictionary in reticles:
+		_paint(r.cell, Reticle.parts(r, _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
+	for b in _bursts:
+		_paint(b.cell, Reticle.burst_parts(b.reticle, b.kind, b.age, high, reduce_motion))
+
+
+func _paint(c: Vector2i, lines: Array[Dictionary]) -> void:
+	var at := _center(c)
+	for l in lines:
+		draw_line(at + l.a, at + l.b, l.color, l.width)
+
+
+# A new list of reticles: a cell newly locked starts its flash, a cell that left is kept in _gone for a cancel.
+func _note_reticles(list: Array) -> void:
+	var prev := _shown
+	_shown = {}
+	for r: Dictionary in list:
+		var c: Vector2i = r.cell
+		_shown[c] = r
+		_gone.erase(c)
+		if r.get("state") != Reticle.LOCKED:
+			_locked_at.erase(c)
+		elif prev.get(c, {}).get("state") != Reticle.LOCKED:
+			_locked_at[c] = _clock
+	for c: Vector2i in prev:
+		if not _shown.has(c):
+			_gone[c] = prev[c]
+			_locked_at.erase(c)
+
+
+func _tick_reticles(delta: float) -> void:
+	_clock += delta
+	_pref_in -= delta
+	if _pref_in <= 0.0:
+		_pref_in = PREF_EVERY
+		reduce_motion = bool(Prefs.get_pref("reduce_motion", false))
+	for b in _bursts:
+		b.age += delta
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < Reticle.life_of(b.kind))
+
+
+# The target locked on and the order went out: its diamond swells and fades, once. colors: the skill's stat colour(s).
+func reticle_burst(cell: Vector2i, colors: Array[Color]) -> void:
+	_bursts.append({cell = cell, reticle = {cell = cell, fill = 1.0, colors = colors, state = Reticle.LOCKED}, kind = Reticle.COMMIT, age = 0.0})
+	_gone.erase(cell)
+	queue_redraw()
+
+
+# The pointer left or the arm was cancelled: its diamond shrinks and fades grey, once, as filled as it was (the lock keeps its progress elsewhere).
+func reticle_cancel(cell: Vector2i) -> void:
+	var r: Dictionary = _shown.get(cell, _gone.get(cell, {cell = cell, fill = 0.0, colors = [], state = Reticle.HOVER}))
+	_bursts.append({cell = cell, reticle = r, kind = Reticle.CANCEL, age = 0.0})
+	_gone.erase(cell)
+	queue_redraw()
