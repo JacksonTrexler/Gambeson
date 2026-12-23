@@ -149,7 +149,7 @@ func _judged(card: Dictionary) -> Control:
 	if tier == Judgement.TRIAD:
 		hex.set_triad(card.triad)
 	else:
-		hex.set_stats(card.stats)
+		hex.set_stats(card.stats, card.get("shifts", {}))
 	return hex
 
 
