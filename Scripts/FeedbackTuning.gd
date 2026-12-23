@@ -25,6 +25,11 @@ extends Resource
 @export_range(0, 3, 1) var label_grow := 1  # design px the clock's numbers grow by on a pulse (steady under Reduce motion): the warning without colour
 @export_range(0, 3, 1) var contrast_border := 1  # px High contrast adds to a tinted border
 
+@export_group("Cast fill cues")
+@export var fill_cues := {&"ready": &"lock_ready", &"committed": &"confirm", &"held": &"held", &"cancelled": &"cancel", &"invalid": &"invalid", &"half_baked": &"half_baked", &"fizzled": &"fizzled"}  # HUD.fill_event kind -> the cue it fires (FillCues); progress is lock_fill's, gated below. The cues' pitch, volume and buzz are in Cues/<name>.tres
+@export_range(0.0, 0.5, 0.01) var lock_fill_after := 0.08  # seconds into a fill before its rising tone starts: a quick pass stays silent
+@export_range(0.02, 0.5, 0.01) var lock_fill_every := 0.1  # seconds between the tone's re-fires (the fill ticks each frame; the tone doesn't)
+
 @export_group("Music")
 @export var layers: Array[AudioStream] = []  # synced loops of one length, the calmest first (MusicLayers)
 @export var layer_in := PackedFloat32Array([0.0, 0.35, 0.7])  # tension (0..1) at which each layer starts to come in; 0 or less: always in

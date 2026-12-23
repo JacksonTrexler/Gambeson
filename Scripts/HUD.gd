@@ -143,6 +143,7 @@ var _bake: Array = []  # the [target, impact] pairs of the commit firing now (_f
 var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
 var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
+var fill_cues := FillCues.new()  # the cast fill's cues (fill_event -> Feedback, FillCues)
 var clock_fx := ClockFeedback.new()  # its countdown cues, the panels' tint and the music's tension as it runs down (ClockFeedback)
 var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
 var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
@@ -305,6 +306,7 @@ func _ready() -> void:
 		Feedback.fire(&"turn_start", {side = &"ally" if Faction.friends(now, command.faction()) else &"foe"}))
 	battle.journal.logged.connect(_stamp)
 	fill.event.connect(func(kind: StringName, ctx: Dictionary) -> void: fill_event.emit(kind, ctx))
+	fill_event.connect(fill_cues.on_event)
 	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
 	battle.mind.rewound.connect(_on_rewound)

@@ -60,6 +60,7 @@ var reticles: Array = []:
 		_note_reticles(v)
 		reticles = v
 		queue_redraw()
+var reticles_on: CanvasItem  # the node the reticles were last drawn on (`top`, above the units: a test asks)
 var reduce_motion := false  # the Reduce motion pref (read every PREF_EVERY s): no swell, shrink or pulse on a reticle, colour changes only
 var _clock := 0.0  # s this has run: when a reticle locked is told from it
 var _locked_at: Dictionary[Vector2i, float] = {}  # cell -> _clock when its reticle locked (the flash and pulse run from it)
@@ -130,7 +131,6 @@ func _draw() -> void:
 		_draw_targeting(sel, hud.armed, pulse)
 	if sel and hud.picking():
 		_draw_picks(pulse)
-	_draw_reticles()
 	for c in hud.traps:
 		_caltrop(c, GOLD if hud.traps[c] else FOE)
 	for u in cmd.party:
@@ -459,6 +459,7 @@ func fog_at(c: Vector2i) -> float:
 func draw_top() -> void:
 	if not hud:
 		return
+	_draw_reticles(top)  # above the units and their bars, under the HUD's panels
 	var font := ThemeDB.fallback_font
 	var sel := hud.selected
 	if sel and sel.is_alive() and not hud.spend.is_empty():
@@ -1185,19 +1186,20 @@ func leave(u: Unit, parent: Node) -> void:
 		SpriteFX.play_on_ghost(fx, u.sprite, parent)
 
 
-# The reticles: a diamond on each target's tile, then the commits and cancels still playing out (Reticle.parts()).
-func _draw_reticles() -> void:
+# The reticles, drawn on `top` (above the units and their bars; before, under them the diamond was mostly hidden on a unit target): a diamond on each target's tile, then the commits and cancels still playing out (Reticle.parts()).
+func _draw_reticles(on: CanvasItem) -> void:
 	var high := hud.high_contrast
 	for r: Dictionary in reticles:
-		_paint(r.cell, Reticle.parts(r, _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
+		_paint(on, r.cell, Reticle.parts(r, _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
 	for b in _bursts:
-		_paint(b.cell, Reticle.burst_parts(b.reticle, b.kind, b.age, high, reduce_motion))
+		_paint(on, b.cell, Reticle.burst_parts(b.reticle, b.kind, b.age, high, reduce_motion))
 
 
-func _paint(c: Vector2i, lines: Array[Dictionary]) -> void:
+func _paint(on: CanvasItem, c: Vector2i, lines: Array[Dictionary]) -> void:
+	reticles_on = on
 	var at := _center(c)
 	for l in lines:
-		draw_line(at + l.a, at + l.b, l.color, l.width)
+		on.draw_line(at + l.a, at + l.b, l.color, l.width)
 
 
 # A new list of reticles: a cell newly locked starts its flash, a cell that left is kept in _gone for a cancel.
