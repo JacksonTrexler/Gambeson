@@ -5,6 +5,9 @@ extends Behaviour
 # rank (the skill's `blurry`; Check.aim()). Passing, it lands whole. A near miss (short by under Check.blur_band of the DC) lands as if
 # its caster had Check.NEAR_RANK and NEAR_MOD: rank 1's size and dice, no mod. A clear miss fizzles: nothing is hurt, however wide it
 # would have been. Allies in the blast are hurt as foes are (fire is no respecter).
+# - pattern: its footprint (Scripts/Pattern.gd); none: Blast's burst. Size -1 reaches its blast size (1 + ln rank).
+
+@export var pattern: Pattern
 
 
 func apply_at(c: Cast, cell: Vector2i) -> void:
@@ -33,12 +36,12 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 		var power := tier.power + b.roll(tier.dice) + mod + int(b.requirement(caster, skill, w, c.rank)[1])
 		hit[w] = hit.get(w, 0) + w.hit(power * share * (1.0 + caster.stat(&"damage", tags)), tags, caster)
 		b._lose_cover(w)
-	Blast.blow(c, cell, radius, strike)
+	Blast.blow(c, cell, radius, strike, Callable(), pattern)
 	b.exploded.emit(caster, skill, cell, hit)
 
 
 func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
-	return Blast.tiles(c.battle, cell, Blast.size(c.range_rank()))
+	return Blast.tiles(c.battle, cell, Blast.size(c.range_rank()), pattern, c.caster.cell)
 
 
 func tile_target() -> StringName:

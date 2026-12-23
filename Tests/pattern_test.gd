@@ -32,7 +32,7 @@ func footprints() -> Dictionary:
 					c.skill = s
 					c.rank = r
 					c.mods = v(1).mods(s)
-					var lv: Dictionary = beh.levels(c, at) if beh.has_method("levels") else (b.zone_levels(c.impact_rank(), at) if &"kind" in beh else {})
+					var lv: Dictionary = beh.levels(c, at) if beh.has_method("levels") else {}
 					var rows := []
 					for t: Vector2i in beh.footprint(c, at):
 						rows.append([t.x, t.y, lv.get(t, 0)])
