@@ -1,0 +1,547 @@
+@tool
+class_name UvFolk
+extends RefCounted
+
+# Folk figures (docs/sprite-components.md section 14; Assets/rigs/folk.json): people posed from a skeleton. Each frame of each animation
+# is a pose (limb angles, a lean, a bob, the head's look); skin() turns a pose on a body into UV pixels on the rig's texture layout, so
+# every piece, colour and body wears every animation. A live effect (a wince, a lean away from a hit) is a pose change laid over the frame
+# that is playing (pose_plus), skinned on the spot: the walk goes on, the body flinches. Util/folk.py is the reference: the same skin and
+# the same dressed frames, pixel for pixel (Tests/folk_test.gd). Write any float maths here as it is written there.
+
+const RIG := "folk"
+const UPPER := 16
+const SHADE := 32
+const TORSO := 64
+const REST_W := 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
+const ADD := ["x", "air", "lean", "turn"]
+const LIMBS := ["al", "ar", "ll", "lr"]
+const GLEAM := [Color("#f4f6f7"), Color("#cfe0ff")]
+# a combat style's action (anims.json uv styles) -> the folk animation that plays it
+const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
+		"off-keel": "hurt"}
+const MOVES := ["walk", "run", "ready"]  # loops with frames that lead in from standing (_in) and back to it (_out)
+
+static var _rects := {}
+
+
+static func R() -> Dictionary:
+	return UvRig.rig(RIG)
+
+
+static func is_folk(fig: Dictionary) -> bool:
+	return String(fig.get("rig", "")) == RIG and not fig.get("base")
+
+
+static func styles() -> PackedStringArray:
+	return PackedStringArray((R().get("styles", {}) as Dictionary).keys())
+
+
+static func style_of(fig: Dictionary) -> String:
+	var s := String(fig.get("style", ""))
+	return s if (R().get("styles", {}) as Dictionary).has(s) else String(R().get("default_style", "steady"))
+
+
+# letter -> Rect2i: its texels' box in the rest layout.
+static func rects() -> Dictionary:
+	if _rects.is_empty():
+		var rest: Array = R()["rest"]
+		for v in rest.size():
+			var row: String = rest[v]
+			for u in row.length():
+				var ch := row[u]
+				if ch == ".":
+					continue
+				if not _rects.has(ch):
+					_rects[ch] = Rect2i(u, v, 1, 1)
+				else:
+					_rects[ch] = (_rects[ch] as Rect2i).expand(Vector2i(u, v)).expand(Vector2i(u + 1, v + 1))
+	return _rects
+
+
+static func flags(ch: String) -> int:
+	var L: Dictionary = R()["letters"][ch]
+	return int(L["region"]) | (UPPER if L.get("upper", false) else 0) | (TORSO if L.get("torso", false) else 0)
+
+
+static func rad(a: float) -> float:
+	return a * PI / 180.0
+
+
+static func rnd(x: float) -> int:
+	return int(floor(x + 0.5))
+
+
+# ---- poses ----
+static func stand(style: String) -> Dictionary:
+	return (R()["styles"][style]["stand"] as Dictionary).duplicate(true)
+
+
+static func full(style: String, pose: Dictionary) -> Dictionary:
+	var out := stand(style)
+	out.merge(pose, true)
+	return out
+
+
+# A live effect over a pose: numbers add (x, air, lean, turn; each limb angle; head offsets), the rest (look, eyes) replace.
+static func pose_plus(pose: Dictionary, fx: Dictionary) -> Dictionary:
+	var out := pose.duplicate(true)
+	for k: String in fx:
+		var v: Variant = fx[k]
+		if k in ADD:
+			out[k] = float(out.get(k, 0)) + float(v)
+		elif k in LIMBS:
+			var base: Array = (out.get(k, [0, 0]) as Array).duplicate()
+			for i in (v as Array).size():
+				if i < base.size():
+					base[i] = float(base[i]) + float(v[i])
+			out[k] = base
+		elif k == "head":
+			var h: Array = out.get("head", [0, 0])
+			out[k] = [float(h[0]) + float(v[0]), float(h[1]) + float(v[1])]
+		else:
+			out[k] = v
+	return out
+
+
+# name -> {fps, loop, frames: [pose]}: the style's own, then what it takes from the style it is `like` (amp scales the motion).
+static func anims(style: String) -> Dictionary:
+	var S: Dictionary = R()["styles"][style]
+	var out := {}
+	if S.get("like"):
+		var base := anims(String(S["like"]))
+		var amp := float(S.get("amp", 1.0))
+		var st0 := stand(String(S["like"]))
+		var st1 := stand(style)
+		for n: String in base:
+			var a: Dictionary = (base[n] as Dictionary).duplicate()
+			a["frames"] = (base[n]["frames"] as Array).map(func(p: Dictionary) -> Dictionary: return _scaled(p, st0, st1, amp))
+			out[n] = a
+	var own: Dictionary = S.get("anims", {})
+	for n: String in own:
+		out[n] = own[n]
+	return out
+
+
+static func _scaled(p: Dictionary, st0: Dictionary, st1: Dictionary, amp: float) -> Dictionary:
+	var out := p.duplicate(true)
+	for k: String in LIMBS:
+		if p.has(k):
+			var s0: Array = st0.get(k, [0, 0])
+			var s1: Array = st1.get(k, [0, 0])
+			var v: Array = []
+			for i in (p[k] as Array).size():
+				v.append(float(s1[i]) + (float(p[k][i]) - float(s0[i])) * amp if i < 2 else p[k][i])
+			out[k] = v
+	for k: String in ["lean", "air"]:
+		if p.has(k):
+			out[k] = float(st1.get(k, 0)) + (float(p[k]) - float(st0.get(k, 0))) * amp
+	return out
+
+
+# ---- the skeleton (Util/folk.py bones) ----
+# Points are [x, y] of 64-bit floats, not Vector2 (32-bit): the same numbers as the Python reference, to the last bit.
+static func dv(a: float) -> Array:
+	var r := rad(a)
+	return [sin(r), cos(r)]
+
+
+static func add(p: Array, q: Array, k := 1.0) -> Array:
+	return [float(p[0]) + float(q[0]) * k, float(p[1]) + float(q[1]) * k]
+
+
+static func _limb(spec: Array, i: int) -> float:
+	return float(spec[i]) if spec.size() > i else 1.0
+
+
+static func _leg(P: Array, side: float, spec: Array, up: Array, rt: Array, B: Dictionary) -> Array:
+	var lw := float(B["leg"][2])
+	var gap := float(B["leg"][3])
+	var hip := add(add(P, up, -1.0), rt, side * (lw / 2.0 + gap / 2.0))
+	var knee := add(hip, dv(float(spec[0])), float(B["leg"][0]) * _limb(spec, 2))
+	var ankle := add(knee, dv(float(spec[1])), float(B["leg"][1]) * _limb(spec, 3))
+	return [hip, knee, ankle]
+
+
+# The pose on a body: [[letter, A, B, w0, w1, flags]] in draw order, and the anchors, in cell pixels.
+static func bones(body: String, pose: Dictionary) -> Array:
+	var Rg := R()
+	var B: Dictionary = Rg["bodies"][body]
+	var Ox := int(Rg["origin"][0])
+	var Oy := int(Rg["origin"][1])
+	var nl := float(B["neck"][0])
+	var nw := float(B["neck"][1])
+	var tl := float(B["torso"][0])
+	var tw0 := float(B["torso"][1])
+	var tw1 := float(B["torso"][2])
+	var bl := float(B["belt"])
+	var hl := float(B["hips"][0])
+	var hw := float(B["hips"][1])
+	var au := float(B["arm"][0])
+	var af := float(B["arm"][1])
+	var ah := float(B["arm"][2])
+	var aw := float(B["arm"][3])
+	var lw := float(B["leg"][2])
+	var fl := float(B["foot"][0])
+	var fh := float(B["foot"][1])
+	var lean := float(pose.get("lean", 0))
+	var up := [sin(rad(lean)), -cos(rad(lean))]
+	var rt := [cos(rad(lean)), sin(rad(lean))]
+	var P0 := [0.0, 0.0]
+	var lo := maxf(float(_leg(P0, -1.0, pose["ll"], up, rt, B)[2][1]), float(_leg(P0, 1.0, pose["lr"], up, rt, B)[2][1]))
+	var ground := Oy - fh + 1.0
+	var P := [Ox + float(pose.get("x", 0)), ground - lo - float(pose.get("air", 0))]
+	var belt_top := add(P, up, bl)
+	var T := add(belt_top, up, tl)
+	var N := add(T, up, nl)
+	var out: Array = []
+	var an := {}
+	var legs := {}
+	var td := float(Rg.get("toes", 1))
+	for spec: Array in [[-1.0, "ll", "i", "k", "f"], [1.0, "lr", "I", "K", "F"]]:
+		var side: float = spec[0]
+		var j := _leg(P, side, pose[spec[1]], up, rt, B)
+		var ankle: Array = j[2]
+		var heel := [float(ankle[0]) - td * 0.5, float(ankle[1]) + fh / 2.0 - 1]
+		var toe := [heel[0] + td * fl, heel[1]]
+		an["foot_" + ("l" if side < 0 else "r")] = [rnd(float(ankle[0]) - 0.5) - Ox, rnd(heel[1] + fh / 2.0 - 0.5) - Oy]
+		legs[spec[1]] = [[spec[2], j[0], j[1], lw, lw, flags(spec[2])], [spec[3], j[1], ankle, lw, lw, flags(spec[3])],
+				[spec[4], heel, toe, fh, fh, flags(spec[4])]]
+	var back: Array = pose.get("back", [])
+	var arms := {}
+	for spec: Array in [[-1.0, "al", "u", "a", "h"], [1.0, "ar", "U", "A", "H"]]:
+		var side: float = spec[0]
+		var k: String = spec[1]
+		var limb: Array = pose[k]
+		var sh := add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5)
+		var el := add(sh, dv(float(limb[0])), au * _limb(limb, 2))
+		var wr := add(el, dv(float(limb[1])), af * _limb(limb, 3))
+		var tip := add(wr, dv(float(limb[1])), ah)
+		var f := SHADE if k in back else 0
+		arms[k] = [[spec[2], sh, el, aw, aw, flags(spec[2]) | f], [spec[3], el, wr, aw, aw, flags(spec[3]) | f],
+				[spec[4], wr, tip, aw, aw, flags(spec[4]) | f]]
+		var mid := add(wr, dv(float(limb[1])), ah / 2.0)
+		an["hand_" + ("l" if side < 0 else "r")] = [int(floor(mid[0])) - Ox, int(floor(mid[1])) - Oy, 0]
+	if pose.get("w") != null:
+		var g := posmod(rnd((float(pose["w"]) - REST_W) / 22.5), 16)
+		an["hand_r"][2] = g
+		an["hand_l"][2] = g
+	for k: String in ["al", "ar"]:
+		if k in back:
+			out.append_array(arms[k])
+	out.append_array(legs["ll"])
+	out.append_array(legs["lr"])
+	out.append_array([["s", P, add(P, up, -hl), hw, hw, flags("s")], ["b", belt_top, P, tw1, tw1, flags("b")],
+			["t", T, belt_top, tw0, tw1, flags("t")], ["n", N, T, nw, nw, flags("n")]])
+	for k: String in ["al", "ar"]:
+		if not k in back:
+			out.append_array(arms[k])
+	var hd: Array = pose.get("head", [0, 0])
+	an["neck"] = [rnd(N[0]) - Ox + int(hd[0]), rnd(N[1]) - Oy + int(hd[1])]
+	if pose.get("over", false):
+		an["weapon"] = "over"
+	return [out, an]
+
+
+# {Vector2i: Vector3i (u, v, b)} in cell pixels, later bones over earlier ones, and the frame's anchors (Util/folk.py skin).
+static func skin(body: String, pose: Dictionary) -> Array:
+	var rc := rects()
+	var turn := int(pose.get("turn", 0))
+	var out := {}
+	var ba := bones(body, pose)
+	for bone: Array in ba[0]:
+		var ch: String = bone[0]
+		var A: Array = bone[1]
+		var B: Array = bone[2]
+		var w0: float = bone[3]
+		var w1: float = bone[4]
+		var fl: int = bone[5]
+		var r: Rect2i = rc[ch]
+		var axis := String(R()["letters"][ch].get("axis", "y"))
+		var ax: float = A[0]
+		var ay: float = A[1]
+		var dx: float = float(B[0]) - ax
+		var dy: float = float(B[1]) - ay
+		var L := sqrt(dx * dx + dy * dy)
+		var dix := dx / L if L > 1e-9 else 0.0
+		var diy := dy / L if L > 1e-9 else 1.0
+		var nx := diy
+		var ny := -dix
+		var wm := maxf(w0, w1) / 2.0 + 1
+		var x0 := int(floor(minf(ax, B[0]) - wm))
+		var x1 := int(ceil(maxf(ax, B[0]) + wm))
+		var y0 := int(floor(minf(ay, B[1]) - wm))
+		var y1 := int(ceil(maxf(ay, B[1]) + wm))
+		var steep := absf(dy) >= absf(dx)
+		var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
+		var mine := {}
+		if L <= 1e-9:
+			mine[Vector2i(int(floor(ax)), int(floor(ay)))] = _texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0)
+		elif steep:
+			for y in range(y0, y1 + 1):
+				var tt := (y + 0.5 - ay) / dy
+				if tt < 0 or tt > 1:
+					continue
+				var cx := ax + tt * dx
+				var w := w0 + (w1 - w0) * minf(tt, 0.9999)
+				for x in range(x0, x1 + 1):
+					var off := x + 0.5 - cx
+					if absf(off) <= w / 2.0:
+						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+		else:
+			for x in range(x0, x1 + 1):
+				var tt := (x + 0.5 - ax) / dx
+				if tt < 0 or tt > 1:
+					continue
+				var cy := ay + tt * dy
+				var w := w0 + (w1 - w0) * minf(tt, 0.9999)
+				for y in range(y0, y1 + 1):
+					var off := y + 0.5 - cy
+					if absf(off) <= w / 2.0:
+						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+		var s := 0.0
+		while s <= L:  # the centre line: a thin bone stays joined however it turns
+			var k := Vector2i(int(floor(ax + dix * s)), int(floor(ay + diy * s)))
+			if not mine.has(k):
+				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
+			s += 0.5
+		out.merge(mine, true)
+	return [out, ba[1]]
+
+
+static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: float, w0: float, w1: float, t: float, dd: float) -> Vector3i:
+	var tt := minf(maxf(t / L if L > 1e-9 else 0.0, 0.0), 0.9999)
+	var w := w0 + (w1 - w0) * tt
+	var fr := minf(maxf((dd + w / 2.0) / w, 0.0), 0.9999)
+	var u: int
+	var v: int
+	if axis == "y":
+		u = r.position.x + int(floor(fr * r.size.x))
+		v = r.position.y + int(floor(tt * r.size.y))
+	else:  # a foot: along its length runs u (toe at the far end), across it v (top row first)
+		var k := int(floor(tt * r.size.x))
+		u = r.position.x + k if axis == "x" else r.position.x + r.size.x - 1 - k
+		v = r.position.y + int(floor((1.0 - fr if dix > 0 else fr) * r.size.y * 0.9999))
+	if (fl & TORSO) != 0 and turn != 0:
+		u = clampi(u + turn, r.position.x, r.position.x + r.size.x - 1)
+	return Vector3i(u, v, fl)
+
+
+# ---- dressing ----
+# What every frame of a figure shares: its ramps, its textures recoloured, its head, eyes, hair, helmet, and its weapon per grip turn.
+static func prepare(fig: Dictionary) -> Dictionary:
+	var chosen := {}
+	for m: String in fig.get("ramps", {}):
+		chosen[m] = PartData.ramp(m, fig["ramps"][m])
+	var texs: Array = []
+	for t: String in fig.get("textures", []):
+		texs.append(PartOps.image(UvFigure.dressed(t, chosen), (load(UvFigure.res(t)) as Texture2D).get_size()))
+	var covers: String = UvFigure.part(fig["helmet"]).info().get("covers", "none") if fig.get("helmet") else "none"
+	var head := UvFigure.dressed(fig["head"], chosen) if fig.get("head") and covers != "full" else {}
+	var eye: Variant = fig.get("eyes") if fig.get("eyes") else PartData.tag_default(fig.get("tags", []), "eyes")
+	return {"chosen": chosen, "texs": texs, "head": head, "eye": eye if not head.is_empty() else null, "lids": {},
+		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
+		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
+		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {}}
+
+
+static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
+	var lids: Dictionary = ctx["lids"]
+	if not lids.has(which):
+		lids[which] = UvFigure.dressed(UvFigure.UV + "eyes/eyes-%s-ai.png" % which, ctx["chosen"])
+	return lids[which]
+
+
+static func shade(c: Color) -> Color:
+	return Color8(c.r8 * 4 / 5, c.g8 * 4 / 5, c.b8 * 4 / 5, c.a8)
+
+
+# One pose dressed: an Image (cell + 2 pad wide). sub: look, eyes, grip (more weapon turns), gleam, weapon "over" (a sub-frame's keys).
+static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}, pad := 0) -> Image:
+	var Rg := R()
+	var cell := int(Rg["cell"])
+	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
+	var sk := skin(String(fig.get("body", "medium")), pose)
+	var px: Dictionary = sk[0]
+	var fr: Dictionary = sk[1]
+	var img := Image.create_empty(cell + 2 * pad, cell, false, Image.FORMAT_RGBA8)
+	var o := O + Vector2i(pad, 0)
+	var over: bool = pose.get("over", false) or sub.get("weapon", "") == "over"
+	var grip := int(sub.get("grip", 0))
+	if fig.get("weapon") and not over:
+		_held(img, fig, ctx, fr, o, grip)
+	var hands := {}
+	var texs: Array = ctx["texs"]
+	for k: Vector2i in px:
+		var X := k.x + pad
+		var Y := k.y
+		if X < 0 or Y < 0 or X >= img.get_width() or Y >= img.get_height():
+			continue
+		var t3: Vector3i = px[k]
+		for i in range(texs.size() - 1, -1, -1):
+			var t: Image = texs[i]
+			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
+				var c := t.get_pixel(t3.x, t3.y)
+				if (t3.z & SHADE) != 0:
+					c = shade(c)
+				img.set_pixel(X, Y, c)
+				if (t3.z & 15) == UvFigure.GLOVES:
+					hands[Vector2i(X, Y)] = c
+				break
+	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
+	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
+	if not (ctx["head"] as Dictionary).is_empty():
+		UvFigure.put(img, ctx["head"], neck + Vector2i(-4, -8))
+		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
+		if which:
+			UvFigure.put(img, _eyes(ctx, String(which)), neck + Vector2i(-4, -8) + ctx["eye_at"])
+	UvFigure.put(img, ctx["hair"], neck + Vector2i(-6, -10))
+	UvFigure.put(img, ctx["helm"], neck + Vector2i(-6, -10))
+	if fig.get("weapon") and over:
+		_held(img, fig, ctx, fr, o, grip)
+		UvFigure.put(img, hands, Vector2i.ZERO)
+	if sub.get("gleam", false) or pose.get("gleam", false):
+		_gleam(img, fig, ctx, fr, o, grip)
+	return img
+
+
+static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
+	var cache: Dictionary = ctx["weapon"]
+	if not cache.has("hand"):
+		cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
+	var hand: Array = fr[String(cache["hand"])]
+	var g := posmod(int(hand[2]) + more, 16)
+	if not cache.has(g):
+		cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
+	UvFigure.put(img, cache[g], o + Vector2i(int(hand[0]), int(hand[1])))
+
+
+static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
+	var tip := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
+	if fig.get("weapon"):
+		var hand: Array = fr[String(ctx["weapon"]["hand"])]
+		var wpx: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)]
+		var far := Vector2i.ZERO
+		var best := -1
+		for k: Vector2i in wpx:
+			var l2 := k.x * k.x + k.y * k.y
+			if l2 > best or (l2 == best and (k.x > far.x or (k.x == far.x and k.y > far.y))):
+				best = l2
+				far = k
+		tip = o + Vector2i(int(hand[0]), int(hand[1])) + far
+	UvFigure.put(img, {tip: GLEAM[0], tip + Vector2i.LEFT: GLEAM[1], tip + Vector2i.RIGHT: GLEAM[1], tip + Vector2i.UP: GLEAM[1],
+		tip + Vector2i.DOWN: GLEAM[1]}, Vector2i.ZERO)
+
+
+# Every frame of the figure's style in strip order (Util/folk.py compose): a frame named in fig.fx with that live effect over it.
+static func compose(fig: Dictionary) -> Array[Image]:
+	var style := style_of(fig)
+	var ctx := prepare(fig)
+	var fx: Dictionary = fig.get("fx", {})
+	var out: Array[Image] = []
+	var i := 0
+	var A := anims(style)
+	for n: String in A:
+		for p: Dictionary in A[n]["frames"]:
+			var pose := full(style, p)
+			if fx.has(str(i)):
+				pose = pose_plus(pose, fx[str(i)])
+			out.append(frame(fig, ctx, pose))
+			i += 1
+	return out
+
+
+# ---- animation tables: the names a unit plays (unit states, the weapon's attacks, flourished ones), as sub-frames {a, k, ...} ----
+static func tables(fig: Dictionary, held: StringName) -> Dictionary:
+	var style := style_of(fig)
+	var A := anims(style)
+	var out := {}
+	for n: String in A:
+		var subs: Array = []
+		for k in (A[n]["frames"] as Array).size():
+			subs.append({"a": n, "k": k})
+		out[n] = {"fps": float(A[n].get("fps", 8)), "loop": bool(A[n].get("loop", false)), "frames": subs}
+	var states := PartData.unit_states()
+	for s: String in states:
+		var t: String = states[s].get("animation", "idle")
+		if out.has(t) and not out.has(s):
+			out[s] = out[t]
+	var uv: Dictionary = PartData.table("anims").get("uv", {})
+	var cstyles: Dictionary = uv.get("styles", {})
+	for st: String in cstyles:
+		if st.begins_with("_"):
+			continue
+		for act: String in cstyles[st]:
+			if out.has(ACT.get(act, "")):
+				out["%s.%s" % [st, act]] = out[ACT[act]]
+	var wc := PartData.weapon_class(held)
+	var fam: Array = wc.get("attacks", [])
+	var attacks: Dictionary = uv.get("attacks", {})
+	var plays := {"attacking": 0, "heavy": 1, "agile": 0}
+	for n: String in plays:
+		var at: Dictionary = attacks.get(fam[plays[n]] if fam.size() > plays[n] else "", {})
+		var name := String(ACT.get(at.get("action", ""), ""))
+		if n == "agile" and out.has("thrust"):
+			name = "thrust"
+		if not out.has(name):
+			continue
+		var a: Dictionary = (out[name] as Dictionary).duplicate()
+		a["fps"] = float(a["fps"]) * float(at.get("fps", 1.0))
+		a["loop"] = false
+		out[n] = UvDoll._flourished(a, uv.get("flourish", {})) if at.get("flourish", false) else a
+	for n: String in out.keys():
+		if (n in plays or n.contains(".") or n in ["attack", "thrust", "slam"]) and not out[n].get("loop", false):
+			out[n + "!"] = UvDoll._flourished(out[n], uv.get("flourish", {}))
+	if out.has("idle"):
+		out["default"] = {"fps": 5.0, "loop": false, "frames": [out["idle"]["frames"][0]]}
+	return out
+
+
+static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
+	var style := style_of(fig)
+	var A := anims(style)
+	var a: Dictionary = A.get(String(sub.get("a", "idle")), A.get("idle", {}))
+	var fr: Array = a.get("frames", [{}])
+	return full(style, fr[clampi(int(sub.get("k", 0)), 0, fr.size() - 1)])
+
+
+# A sub-frame dressed: its pose, with a live effect over it if one is given.
+static func sub_image(fig: Dictionary, ctx: Dictionary, sub: Dictionary, pad := 0, fx := {}) -> Image:
+	var pose := pose_of(fig, sub)
+	if not fx.is_empty():
+		pose = pose_plus(pose, fx)
+	return frame(fig, ctx, pose, sub, pad)
+
+
+static func frames(fig: Dictionary, held: StringName, pad := 0) -> SpriteFrames:
+	var ctx := prepare(fig)
+	var tex := {}
+	var f := SpriteFrames.new()
+	var all := tables(fig, held)
+	for n: String in all:
+		var a: Dictionary = all[n]
+		if n != "default":
+			f.add_animation(n)
+		f.set_animation_speed(n, float(a.get("fps", 8)))
+		f.set_animation_loop(n, bool(a.get("loop", false)) and n != "default")
+		for sub: Dictionary in a["frames"]:
+			var key := JSON.stringify(sub, "", true)
+			if not tex.has(key):
+				tex[key] = ImageTexture.create_from_image(sub_image(fig, ctx, sub, pad))
+			f.add_frame(n, tex[key])
+	return f
+
+
+# The lead-in or lead-out between two animations, if the frames have one: walk_in from standing to walking, walk_out back.
+static func lead(frames: SpriteFrames, from: StringName, to: StringName) -> StringName:
+	var f := String(from)
+	var t := String(to)
+	if t in MOVES and frames.has_animation(t + "_in") and f != t and f != t + "_in" and not f in MOVES:
+		return StringName(t + "_in")
+	if f in MOVES and frames.has_animation(f + "_out") and t != f and not t in MOVES and not t.ends_with("_in"):
+		return StringName(f + "_out")
+	return &""
+
+
+# A live effect's steps (folk.json effects): [{pose change}], and the pace they play at.
+static func effect(name: String) -> Dictionary:
+	return (R().get("effects", {}) as Dictionary).get(name, {})

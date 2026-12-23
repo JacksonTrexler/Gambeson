@@ -1,0 +1,21 @@
+{
+ "title": "bare body ??",
+ "ai": true,
+ "kind": "outfit",
+ "rig": "folk",
+ "slot": "skin",
+ "materials": {
+  "pants": [
+   "#2e241c",
+   "#43352a",
+   "#564436",
+   "#6a5544"
+  ],
+  "skin": [
+   "#5d5041",
+   "#7e7268",
+   "#877768",
+   "#96846f"
+  ]
+ }
+}

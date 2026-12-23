@@ -37,6 +37,11 @@ extends Paperdoll
 		params = v
 		emit_changed()
 
+@export var style: StringName = &"":  # a folk figure's animation style (Assets/rigs/folk.json styles: steady, nimble, heavy); empty: its spec's
+	set(v):
+		style = v
+		emit_changed()
+
 @export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: the main ones on one sheet); not saved
 	set(v):
 		preview = v
@@ -59,6 +64,9 @@ func _validate_property(property: Dictionary) -> void:
 	elif n == &"body":
 		property["hint"] = PROPERTY_HINT_ENUM
 		property["hint_string"] = ",".join(bodies())
+	elif n == &"style":
+		property["hint"] = PROPERTY_HINT_ENUM
+		property["hint_string"] = "," + ",".join(UvFolk.styles()) if rig_name() == UvFolk.RIG else ""
 	elif n == &"preview":
 		property["hint"] = PROPERTY_HINT_ENUM
 		property["hint_string"] = "," + ",".join(PackedStringArray(_names())) if figure != "" and Engine.is_editor_hint() else ""
@@ -68,7 +76,7 @@ func _validate_property(property: Dictionary) -> void:
 # The animations it plays, by name, from the tables alone (nothing composed): the Inspector's preview list.
 func _names() -> Array:
 	var r := rig_name()
-	var out: Array = (UvRig.tables(r) if r != "humanoid" else UvDoll.tables(&"unarmed")).keys()
+	var out: Array = (UvFolk.tables(spec(), &"unarmed") if r == UvFolk.RIG else UvRig.tables(r) if r != "humanoid" else UvDoll.tables(&"unarmed")).keys()
 	out.sort()
 	return out
 
@@ -97,7 +105,7 @@ func takes(p: SpritePart) -> bool:
 	var r := rig_name()
 	if is_piece(info) or info.has("rig"):
 		return String(info.get("rig", "humanoid")) == r
-	return r == "humanoid" and String(info.get("slot", p.slot)) in ["head", "hair", "helmet", "weapon"]
+	return r in ["humanoid", UvFolk.RIG] and String(info.get("slot", p.slot)) in ["head", "hair", "helmet", "weapon"]
 
 
 # Whether a sidecar is a texture piece's (a piece, or an older outfit or overlay): it stacks in its slot rather than riding an anchor.
@@ -149,6 +157,10 @@ func spec() -> Dictionary:
 	for k: String in params:
 		p[k] = params[k] if not p.has(k) or not BodyParams.spec_of(k).get("kind", "") in ["delta", "vec"] else _plus(p[k], params[k])
 	fig["params"] = p
+	if UvFolk.is_folk(fig):
+		fig["body"] = String(body)
+		if style != &"":
+			fig["style"] = String(style)
 	return fig
 
 
@@ -159,7 +171,7 @@ static func _plus(a: Variant, b: Variant) -> Variant:
 func signature() -> String:
 	var keys := dye.keys()
 	keys.sort()
-	var sig := "%s|%s|%s|%s" % [figure, body, JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
+	var sig := "%s|%s|%s|%s|%s" % [figure, body, style, JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
 	var on: Array = pieces.duplicate()
 	on.append_array(worn)
 	var paths: Array = on.filter(func(p: SpritePart) -> bool: return p != null and p.texture != null).map(func(p: SpritePart) -> String: return p.texture.resource_path)
@@ -186,6 +198,7 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.dye = dye.duplicate()
 	d.params = params.duplicate()
 	d.bare = bare.duplicate()
+	d.style = style
 	d.worn = mine
 	return d
 
@@ -200,7 +213,7 @@ const PAD := 8  # columns each side past the 32 px cell: a thrust's or a lunge's
 # The weapon class the figure holds (its weapon's sidecar class; unarmed with none): it picks the combat style and attacks.
 func held_class() -> StringName:
 	var fig := spec()
-	if UvRig.is_rig(fig) or not fig.get("weapon"):
+	if (UvRig.is_rig(fig) and not UvFolk.is_folk(fig)) or not fig.get("weapon"):
 		return &"unarmed"
 	return StringName(UvFigure.part(fig["weapon"]).info().get("class", "blade"))
 
@@ -212,6 +225,11 @@ func frames() -> SpriteFrames:
 	if figure == "":
 		return SpriteFrames.new()
 	var rigged := spec()
+	if UvFolk.is_folk(rigged):  # a folk figure: posed and skinned from its style (section 14)
+		var ff := UvFolk.frames(rigged, held_class(), PAD)
+		ff.set_meta(&"held", held_class())
+		_made[sig] = ff
+		return ff
 	if UvRig.is_rig(rigged):
 		var rf := UvRig.frames(rigged, body, PAD)
 		rf.set_meta(&"held", &"unarmed")
@@ -252,8 +270,9 @@ func images_of(name: String) -> Array[Image]:
 	if figure == "":
 		return out
 	var fig := spec()
-	var rigged := UvRig.is_rig(fig)
-	var all := UvRig.tables(UvRig.of_fig(fig)) if rigged else UvDoll.tables(held_class())
+	var folk := UvFolk.is_folk(fig)
+	var rigged := UvRig.is_rig(fig) and not folk
+	var all := UvFolk.tables(fig, held_class()) if folk else UvRig.tables(UvRig.of_fig(fig)) if rigged else UvDoll.tables(held_class())
 	var fb: Dictionary = PartData.table("anims").get("fallbacks", {})
 	var n := name
 	if not all.has(n):
@@ -264,6 +283,11 @@ func images_of(name: String) -> Array[Image]:
 	if not all.has(n):
 		return out
 	var a: Dictionary = all[n]
+	if folk:
+		var fctx := UvFolk.prepare(fig)
+		for sub: Dictionary in a["frames"]:
+			out.append(UvFolk.sub_image(fig, fctx, sub, PAD))
+		return out
 	if rigged:
 		var R := UvRig.rig(UvRig.of_fig(fig))
 		var rctx := UvRig.prepare(fig)
@@ -283,6 +307,34 @@ func images_of(name: String) -> Array[Image]:
 	return out
 
 
+# A frame of a folk figure with a live effect laid over its pose (a wince, a lean away from a hit): the animation `anim` (as frames()
+# names it) at frame `index`, re-posed by `fx` (UvFolk.pose_plus) and skinned now. Cached per (look, frame, effect). Null for other figures.
+var _live := {}
+var _live_ctx := {}
+
+
+func live_texture(anim: StringName, index: int, fx: Dictionary) -> Texture2D:
+	var fig := spec()
+	if not UvFolk.is_folk(fig):
+		return null
+	var sig := signature()
+	if _live_ctx.get("sig", "") != sig:
+		_live.clear()
+		_live_ctx = {"sig": sig, "ctx": UvFolk.prepare(fig), "all": UvFolk.tables(fig, held_class())}
+	var all: Dictionary = _live_ctx["all"]
+	var n := String(anim)
+	if not all.has(n):
+		n = "idle"
+	var subs: Array = all[n]["frames"]
+	var sub: Dictionary = subs[clampi(index, 0, subs.size() - 1)]
+	var key := "%s|%d|%s" % [n, index, JSON.stringify(fx, "", true)]
+	if not _live.has(key):
+		if _live.size() > 256:
+			_live.clear()
+		_live[key] = ImageTexture.create_from_image(UvFolk.sub_image(fig, _live_ctx["ctx"], sub, PAD, fx))
+	return _live[key]
+
+
 # How it looks standing (its default frame), composed on its own: the Tavern's thumbnails.
 func still() -> Image:
 	var imgs := images_of("default")
@@ -296,7 +348,7 @@ func to_dict() -> Dictionary:
 		cs[m] = "#" + colors[m].to_html(false)
 	var ps: Array = pieces.filter(func(p: SpritePart) -> bool: return p != null and p.resource_path != "").map(func(p: SpritePart) -> String: return p.resource_path)
 	return {"figure": figure, "body": String(body), "pieces": ps, "colors": cs, "dye": dye.duplicate(), "params": params.duplicate(),
-		"bare": Array(bare).map(func(b: StringName) -> String: return String(b))}
+		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style)}
 
 
 # A doll back from to_dict(); a piece whose file is gone is left out. Null for no figure.
@@ -324,6 +376,7 @@ static func from_dict(d: Variant) -> UvDoll:
 	for b: Variant in d.get("bare", []):
 		nb.append(StringName(str(b)))
 	doll.bare = nb
+	doll.style = StringName(String(d.get("style", "")))
 	return doll
 
 
