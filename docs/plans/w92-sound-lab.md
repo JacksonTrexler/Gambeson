@@ -36,9 +36,20 @@ Goal: `./gsound` (`Util/god sound`) opens Scenes/SoundLab/sound_lab.tscn: auditi
 - `sound_lab_test`: test_shape (trim count, zone silent, fades ramp), test_default_untouched (+ cache), test_export_round_trip (saved Cue's shaped stream == the Lab's preview == the WAV == the scene's stream; undo), test_review (manifest). 17 checks.
 - Mutations (each failed, reverted): zone gain 0.5 -> "dead zone silent"; `is_shaped()` always true -> "default shaping: the stream itself"; save_cue dropping fade_out -> "the saved Cue plays what the Lab previewed"; manifest without `_whole` -> "review set, the rest kept".
 
-## Measure
-Suite at start: 16163 checks, 0 failed (1587 tests).
+- [T1] `Util/ui_check.gd` gains a `sounds` state (last in play order: it leaves the battle; the Lab's draft kept in `user://ui_check_sound_lab/`) and the `sound-lab` region.
+- [T2][taste] Layout: top bar (title, name, last file written, Undo, Redo, Save, Export); library left (search, filter, list, review row); wave, scroll, transport (Play, time, As UI/hit/cue, streams, Loop, bus), sliders in one column, two from 560 design px of screen.
 
-## Done / next
-- [x] SoundShape, CueSound fields, Feedback variance, Lab scene and scripts, launcher, tests.
-- [ ] UI check + shots, Help page, launch log, final suite.
+## Measure
+Suite: 16163 checks, 0 failed (1587 tests) at start; 16183 checks, 0 failed (1591 tests) final.
+`sfx.py check` ok, `skill.py check` ok. `help.py check` reports "stale: checks.md" before and after this work (not mine; left).
+Launch log: only "11 resources still in use at exit". `./gsound --quit-after 180`: no errors.
+
+## Shots
+UI-CHECK `sizes=all states=sounds`: `.ui-check/sl1` (first) 1 error, 75 warnings -> `.ui-check/sl3` (final) 1 error, 75 warnings. The error is portrait `window` (the OS gave 1170x2104; known); the warnings are tap-small/text-small at landscape and portrait (the known 2x design draw, F292). Fixed between: wave bins drawn as design-px rects (thin lines vanished at 4x), the list's indent under the hidden root, previews moved onto the transport so all sliders show at four_three.
+- UI sound-lab at wide, sounds: the last slider row (Fade out) sits under the scroll at 1920x1080. Left: the column scrolls. Seen: .ui-check/sl3/sounds-wide.png
+- UI sound-lab at portrait, sounds: empty band under the sliders (the scroll fills). Left: harmless. Seen: .ui-check/sl3/sounds-portrait.png
+
+## Undone
+- Merge of PR #5's Util/god case list (waits on the host's word that it landed).
+- OGG export (no encoder). Real-ear tuning (headless). The Crucible/forge hub embedding (the Lab is ready: a Control, `closed` signal, `dirs` settable).
+- A pad shortcut for Play (pad reaches the Play button by focus).
