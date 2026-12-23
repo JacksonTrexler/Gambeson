@@ -34,6 +34,7 @@ const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file 
 func _initialize() -> void:
 	AiTuning.current().leader_ms = 0  # no wall-clock cut-offs: a cold or loaded run must decide as a warm one (AI._out_of_time())
 	AiTuning.current().unit_ms = 0
+	CastFillTuning.current().instant = true  # casts commit at once, no fill (the suite's clicks predate it; a fill test clears it: Tests/cast_fill_test.gd)
 	for f in DirAccess.get_files_at("res://Tuning"):  # every knob resource (each Tuning class's current() is this same cached instance): what a test sets goes back as the next begins (_untune())
 		if f.ends_with(".tres"):
 			var res: Resource = load("res://Tuning/" + f)

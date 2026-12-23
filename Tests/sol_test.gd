@@ -167,3 +167,21 @@ func test_solar() -> void:
 	ok(b.cast_at(u, sk("solar"), Vector2i(8, 4)), "toward a tile")
 	ok(u.hp < 300 and v(2).hp < 300 and v(3).hp < 300, "itself and those in the cone (wis mod 4 tiles)")
 	ok(v(4).hp == 300, "not off to the side")
+
+
+# Humble's cut is a knob (w86-dominance): 0 and 0 caps a hurt foe at its HP and takes none of it; the default takes 1.
+func test_humble_cut() -> void:
+	var u := caster("humble")
+	var h = sk("humble").behaviours[0]
+	soak(u, 50)
+	u.hp = 30
+	h.cut_share = 0.0
+	h.cut_min = 0
+	ok(b.cast(u, sk("humble"), u) and u.max_hp == 30 and u.hp == 30, "no cut: capped at its HP, none of it lost (%d/%d)" % [u.hp, u.max_hp])
+	h.cut_share = 0.01
+	h.cut_min = 1
+	u.timed.clear()
+	u.refit()
+	u.hp = 50
+	ok(b.cast(u, sk("humble"), u) and u.max_hp == 49 and u.hp == 49, "the default: 1 off (%d/%d)" % [u.hp, u.max_hp])
+	ok(h.describe_as(Behaviour.Cast.new()).contains("less 1%"), "described: " + h.describe_as(Behaviour.Cast.new()))

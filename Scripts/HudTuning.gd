@@ -44,6 +44,18 @@ extends Resource
 @export var guess_ring := 4.0  # radius of the circle of guesses left by a forecast, world pixels
 @export var guess_gap := 3.0  # pixels between it and the forecast's bar
 
+@export_group("Layout")
+@export_range(1, 8, 1) var section_gap := 4  # design px between the HUD's sections, and between the left bar's groups (the user, 2026-12-22: "more buffer between sections"); the player's Section spacing setting overrides it
+@export_range(0.0, 1.0, 0.05) var opacity_min := 0.4  # the lowest the UI opacity setting goes: below it panels stop reading as panels
+@export_range(2.0, 24.0, 1.0) var snap := 10.0  # design px from a screen edge or centre line within which a dragged section snaps to it (Adjust UI)
+@export_range(4.0, 40.0, 1.0) var follow := 20.0  # how fast a dragged section catches up with the pointer, per second (smooth, not glued to it)
+@export_range(0.0, 0.5, 0.01) var settle := 0.12  # s a dropped section takes to glide onto its snap
+@export_range(60, 120, 1) var bar_width := 81  # the left bar's column at its narrowest (skill names whole at the design size)
+@export_range(90, 240, 1) var bar_width_max := 160  # ...and the widest the player can drag it
+
+@export_group("Walk plan")
+@export_range(0.0, 0.6, 0.05) var dear_darken := 0.25  # how much darker the walk line and the reachable tiles draw where steps stop drawing on dex AP and start on the shared AP, at its dearer rate (the user, 2026-12-23: "movement line color shifts slightly darker, eligible movement tiles when planning get a little darker as well"; the card's MV bar is gone)
+
 static var _current: HudTuning
 
 

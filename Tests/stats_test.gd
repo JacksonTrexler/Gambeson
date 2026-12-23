@@ -112,7 +112,7 @@ func test_battle() -> void:
 		if k.begins_with("role:") or k.begins_with("unit:"):
 			ok(t[k][Stats.FIELDED] > 0, "%s was fielded" % k)
 	ok(wins > 0 and losses > 0, "both sides got a result (%d wins, %d losses)" % [wins, losses])
-	ok(s.cost_us / maxi(s.events, 1) <= StatsTuning.current().event_budget_us, "an event costs under its budget (%d us each over %d)" % [s.cost_us / maxi(s.events, 1), s.events])
+	ok(s.cost_us / maxi(s.events, 1) <= StatsTuning.current().event_budget_us * load_factor(), "an event costs under its budget (%d us each over %d)" % [s.cost_us / maxi(s.events, 1), s.events])
 	_clean()
 
 

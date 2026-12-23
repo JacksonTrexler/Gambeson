@@ -5,6 +5,17 @@ extends Behaviour
 # lands as it's used. Its rank is rank impact.
 
 
+# Tuning (T0): the HP the cap takes at once. The cap is the target's HP now less this share of its max HP (at least `cut_min`),
+# so a cast takes that much off it; 0 and 0 caps at its HP as it stands (a heal lock that takes nothing) and does nothing to a
+# foe at full HP. Set per skill in Skills/humble.tres. (w86-dominance.)
+@export_range(0.0, 0.2) var cut_share := 0.01
+@export_range(0, 10) var cut_min := 1
+
+
+func _cut_of(t: Unit) -> int:
+	return maxi(ceili(cut_share * t.max_hp), cut_min)
+
+
 func whole(_c: Cast) -> bool:
 	return true
 
@@ -13,7 +24,7 @@ func apply(c: Cast) -> void:
 	var b := c.battle
 	var t := c.target
 	var r := c.impact_rank()
-	var cap := maxi(t.hp - maxi(ceili(0.01 * t.max_hp), 1), 1)
+	var cap := maxi(t.hp - _cut_of(t), 1)
 	var cut := t.max_hp - cap
 	if cut <= 0:
 		return
@@ -36,7 +47,7 @@ func foresee(c: Cast) -> Dictionary:
 	var t := c.target
 	if t == null or c.foe == false or t.max_hp <= 0:
 		return {}
-	var cut := 1.0 - float(maxi(t.hp - maxi(ceili(0.01 * t.max_hp), 1), 1)) / t.max_hp
+	var cut := 1.0 - float(maxi(t.hp - _cut_of(t), 1)) / t.max_hp
 	return {harms = minf(2.0 * cut, 1.0) * maxi(ceili(c.impact_rank() * 4.0 * (1.0 - cut)), 1)}
 
 
@@ -50,7 +61,12 @@ func terms(t: SkillTerms) -> void:
 
 
 func describe_as(c: Cast) -> String:
-	return "Caps its max HP at its HP now less 1%%, for {r:%d} x 4 x (1 - the share cut) turns: the less it cuts, the longer" % c.impact_rank()
+	var less := ""
+	if cut_share > 0.0:
+		less = " less %s%%%%" % String.num(cut_share * 100.0, 1).trim_suffix(".0")
+	elif cut_min > 0:
+		less = " less %d" % cut_min
+	return ("Caps its max HP at its HP now" + less + ", for {r:%d} x 4 x (1 - the share cut) turns: the less it cuts, the longer") % c.impact_rank()
 
 
 # Its part of its skill's gist (Gist.parts()).

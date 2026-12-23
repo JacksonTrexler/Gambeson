@@ -113,7 +113,7 @@ func test_idle_units_do_not_wait() -> void:
 	var t := Time.get_ticks_msec()
 	await h._act_alone(nemes, [v(3), icor] as Array[Unit])
 	var took := (Time.get_ticks_msec() - t) / 1000.0
-	ok(took < 0.25, "two sleepers show nothing: one opening pause, no pause between them or at the end (%.2f s)" % took)
+	ok(took < 0.15 + 0.1 * load_factor(), "two sleepers show nothing: one opening pause, no pause between them or at the end (%.2f s)" % took)
 	h.free()
 
 
@@ -156,9 +156,10 @@ func test_greyed_reasons_on_hint() -> void:
 	h.command.ordered[v(2)] = 1
 	h.select(v(2))
 	h._refresh_buttons()
-	ok(h.hold_button.disabled and h.hold_button.tooltip_text == "%s has already been given an order" % h._name(v(2)), "Hold greyed: its tooltip says why (%s)" % h.hold_button.tooltip_text)
+	ok(h.get_node_or_null("%HoldButton") == null and h._why_idle(v(2)) == "%s has already been given an order" % h._name(v(2)),
+			"no Hold button (Hold is a basic command on the ally's own bar: the user, 2026-12-22); an ordered member's reason is still said (%s)" % h._why_idle(v(2)))
 	h.select(v(1))
-	ok(h._why_idle(v(1)) == "", "the leader's greyed Hold stays a tooltip: not said on every select")
+	ok(h._why_idle(v(1)) == "", "the leader's reasons stay on tooltips: not said on every select")
 	h.free()
 
 

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/turn_start_ally.wav" id="1_turn_start_ally"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/turn_start_foe.wav" id="2_turn_start_foe"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="3_cuesound"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="4_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="5_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("3_cuesound")
+streams = Array[AudioStream]([ExtResource("1_turn_start_ally"), ExtResource("2_turn_start_foe")])
+bus = &"UI"
+cooldown = 0.3
+pick_by = &"side"
+pick_keys = Array[StringName]([&"ally", &"foe"])
+
+[resource]
+script = ExtResource("4_cue")
+components = Array[ExtResource("5_cuecomponent")]([SubResource("Sound")])

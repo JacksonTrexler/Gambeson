@@ -3,6 +3,7 @@ extends Test
 # A cast resolves to a plan, then applies (Scripts/CastPlan.gd, Battle.plan_landing() / _apply(); docs/plans/w80-cast-a.md).
 #   test_plan_is_pure     planning every damaging, healing or afflicting active draws no roll and writes nothing
 #   test_forecast_is_plan the forecast (damage_range()) is the plan's Blow, and each landed hit falls in its span
+#   test_paced_cast       a cast over frames (Battle.cast_paced()) lands as the whole one does
 # (apply(plan) == the old resolution: the combat and busy_fight digests, and every sweep active's outcome compared once: the plan.)
 
 const BLUDGEON := preload("res://Behaviours/bludgeon.gd")
@@ -160,3 +161,32 @@ func _settled(s: Skill, t: Unit, seed: int) -> Dictionary:
 	var plain := not rolls.is_empty() and rolls[0].hit and not rolls[0].crit and not rolls[0].glance
 	ok(plain, "seed %d is a plain hit" % seed)
 	return {lo = d.lo, hi = d.hi, took = 200 - t.hp}
+
+
+# A cast over frames (Battle.cast_paced(): a frame let go between its steps, the player's orders) rolls and lands as the whole cast() does:
+# the same seed, the same rolls, HP, effects and spend. A chain (Strike), an attack (Spike), a save-less curse (Hex), a heal.
+func test_paced_cast() -> void:
+	var frames := [0]
+	var count := func() -> void: frames[0] += 1
+	tree.process_frame.connect(count)
+	for id in ["strike", "spike", "hex", "heal"]:
+		var s := _sk(id)
+		var got := []
+		for paced in [false, true]:
+			var t := _ready_for(s)
+			t.timed.clear()
+			v(1).timed.clear()
+			b._aimed.clear()
+			var rolls := []
+			var spy := func(_c, _t, d20: int, total: int, _def) -> void: rolls.append([d20, total])
+			b.attacked.connect(spy)
+			b.rng.seed = 11
+			var from: int = frames[0]
+			Pace.slice_ms = 0.0
+			var took: bool = await b.cast_paced(v(1), s, t) if paced else b.cast(v(1), s, t)
+			Pace.slice_ms = Pace.SLICE_MS
+			b.attacked.disconnect(spy)
+			got.append([took, t.hp, t.timed.size(), v(1).energy, rolls, frames[0] - from])
+		ok(got[0].slice(0, 5) == got[1].slice(0, 5), "%s: paced lands as whole (%s vs %s)" % [id, got[1], got[0]])
+		ok(got[0][5] == 0 and got[1][5] > 0, "%s: whole in one frame, paced over %d" % [id, got[1][5]])
+	tree.process_frame.disconnect(count)

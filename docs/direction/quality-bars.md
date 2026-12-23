@@ -37,9 +37,10 @@ The rule behind it is requirements' "Streamline player info": one glanceable sig
 - [ ] **One grammar.** Tag colours come from `Tags.color()`. Terms link to the Glossary (`{k:…}`). The summary line pattern is *verb, range, target, effect, object*.
 - [ ] **No refusals as sentences.** Grey it out, dim it, or show it on the map. Don't explain after the fact.
 - [ ] **No made-up chrome.** No gradients, rounded cards, drop shadows, emoji or font changes the HUD doesn't already use. Reuse HUD components (`HUD.gd`, `Overlay.gd`, the shared Settings scene) before making a new one.
-- [ ] **It fits the canvas.** 480×270 base, integer stretch, checked at 16:9 1080p and on the left bar's resting rect. Bands and names aren't cut off.
+- [ ] **It's in its zone, spaced by the scale.** Placed, grouped and padded as `ui-design.md` says: one home per control, commits apart from settings, one primary action, gaps of 1, 2, 3, 4, 6 or 8 px.
+- [ ] **It fits every size.** 480×270 base, whole-scale stretch (`ScreenFit.gd`). `Util/ui_check.sh` shows no new ERROR at the quick sizes, and none at `sizes=all` before a layout change lands. Bands and names aren't cut off.
 - [ ] **Pixel art stays pixel art.** It's built from components (`docs/sprite-components.md`) at a 24 px figure in a 32 px cell, with palette ramps from the recolor tool, and no facings. Placeholders sit at fixed paths, marked as placeholders.
-- [ ] **Before-and-after screenshots.** Any visible change gets them (the scratchpad `shoot.sh` pattern), and their paths go in the plan. The host looks at them before landing.
+- [ ] **Before-and-after screenshots.** Any visible change runs `Util/ui_check.sh` before and after (skill `ui-check`); the two count lines and the pictures' paths go in the plan. The host looks at them before landing.
 - [ ] **Animation is an action or emote.** For example, a berserker buff is a roar. No new facing or turn frames.
 
 **Slop list (never ship):**

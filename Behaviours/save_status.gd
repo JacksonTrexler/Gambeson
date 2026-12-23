@@ -82,6 +82,13 @@ func foresee(c: Cast) -> Dictionary:
 	return {harms = (1.0 - Battle.odds(c.target, stat, null, dc(c), save_opts(c))) * maxi(c.impact_rank(), 1)}
 
 
+# A rider that leaves the foe helpless (Stun) breaks its concentration as it takes (apply()): as likely as its save fails.
+func breaks(c: Cast) -> float:
+	if not landing or status == null or status.stat != "helpless" or c.target == null:
+		return 0.0
+	return 1.0 - Battle.odds(c.target, stat, null, dc(c), save_opts(c))
+
+
 func impact() -> StringName:
 	return &"impactful" if impactful else &"tame"
 

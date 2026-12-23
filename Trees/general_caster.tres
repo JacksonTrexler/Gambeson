@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://Skills/numbing.tres" id="s_numbing"]
 [ext_resource type="Resource" path="res://Skills/compel.tres" id="s_compel"]
 [ext_resource type="Resource" path="res://Skills/release.tres" id="s_release"]
+[ext_resource type="Resource" path="res://Skills/slapdash.tres" id="s_slapdash"]
 
 [sub_resource type="Resource" id="Branch_elemental_strike"]
 script = ExtResource("3_branch")
@@ -90,11 +91,16 @@ script = ExtResource("3_branch")
 skill = ExtResource("s_wake_and_rake")
 tier = 4
 
+[sub_resource type="Resource" id="Branch_slapdash"]
+script = ExtResource("3_branch")
+skill = ExtResource("s_slapdash")
+tier = 3
+
 [sub_resource type="Resource" id="Root_main"]
 script = ExtResource("2_root")
 name = "Caster"
 tag = &"magical"
-branches = Array[ExtResource("3_branch")]([SubResource("Branch_elemental_strike"), SubResource("Branch_energy_transfer"), SubResource("Branch_telepathy"), SubResource("Branch_brain_drain"), SubResource("Branch_numbing"), SubResource("Branch_record_striker"), SubResource("Branch_striking_intellect"), SubResource("Branch_drone"), SubResource("Branch_compel"), SubResource("Branch_release"), SubResource("Branch_meditative_bracing"), SubResource("Branch_invigorating_bracing"), SubResource("Branch_elemental_mastery"), SubResource("Branch_wake_and_rake")])
+branches = Array[ExtResource("3_branch")]([SubResource("Branch_elemental_strike"), SubResource("Branch_energy_transfer"), SubResource("Branch_telepathy"), SubResource("Branch_brain_drain"), SubResource("Branch_numbing"), SubResource("Branch_record_striker"), SubResource("Branch_striking_intellect"), SubResource("Branch_drone"), SubResource("Branch_compel"), SubResource("Branch_release"), SubResource("Branch_meditative_bracing"), SubResource("Branch_invigorating_bracing"), SubResource("Branch_elemental_mastery"), SubResource("Branch_wake_and_rake"), SubResource("Branch_slapdash")])
 
 [resource]
 script = ExtResource("1_tab")

@@ -72,17 +72,17 @@ func _ready() -> void:
 
 # A skill dragged out toward the hotbar (equipping it): the screen hides while the drag lasts, so the bar
 # underneath takes the drop, and comes back as it ends showing what's equipped now.
-var _aside := false
+var aside := false  # a skill is being dragged out of it (LibraryDesk keeps its plan open meanwhile)
 
 
 func _step_aside() -> void:
-	_aside = true
+	aside = true
 	hide.call_deferred()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_DRAG_END and _aside:
-		_aside = false
+	if what == NOTIFICATION_DRAG_END and aside:
+		aside = false
 		show()
 		fill(_title, can_spend)
 

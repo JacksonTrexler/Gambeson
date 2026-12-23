@@ -36,7 +36,7 @@ func test_select_and_move() -> void:
 	h.free()
 
 
-# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
+# The left card at the design size (480x270): the selected unit's HP to DF and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
 # (the user, w36); a long skill name scrolls rather than shrinking.
 func test_left_card_fits() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
@@ -44,13 +44,29 @@ func test_left_card_fits() -> void:
 	await tree.process_frame
 	var rows := h.card.rows
 	var labels: Array = rows.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).map(func(c: Node) -> String: return (c.get_child(0) as Label).text)
-	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
+	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "DF"] or (["HP", "EN", "AP", "DF"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, DF: no MV bar (the user, 2026-12-23) (%s)" % [labels])
 	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
 	var short := maxi(5 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of five
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
 	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
 	ok(needs <= room, "the whole card beside five slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	h.free()
+
+
+# No MV bar (the user, 2026-12-23): where a walk runs past the unit's dex AP onto the shared AP, at its dearer rate, the walk line and the
+# reachable tiles draw a little darker (HUD.dearer()).
+func test_dearer_steps() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 7)})
+	var h := await hud(v(1))
+	var u := v(1)
+	var cheap := u.cheap_moves()
+	ok(cheap > 0.0 and cheap < u.move_left(), "it walks some tiles on dex AP and more on the shared AP (%s of %s)" % [cheap, u.move_left()])
+	h._refresh()
+	var near: Array = h.reach.keys().filter(func(c: Vector2i) -> bool: return not h.dearer(h.reach[c]))
+	var far: Array = h.reach.keys().filter(func(c: Vector2i) -> bool: return h.dearer(h.reach[c]))
+	ok(not near.is_empty() and not far.is_empty() and near.all(func(c: Vector2i) -> bool: return h.reach[c] <= cheap + 0.0001),
+			"reachable tiles within its dex AP read cheap, the rest dearer (%d and %d)" % [near.size(), far.size()])
 	h.free()
 
 
@@ -1478,7 +1494,7 @@ func test_default_selection_and_reset_key() -> void:
 	var half: Array[Control] = h.unit_half()
 	ok(half.has(h.get_node("%Hotbar")) and not half.has(h.end_button) and half.all(func(c: Control) -> bool: return c.modulate.a < 0.01 and c.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED),
 			"with nothing selected the bar's unit half fades out and takes no clicks")
-	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays, End turn and the turn order with it (w77: the one bar)")
+	ok(left.modulate.a == 1.0 and h.left_rect() == rest and h.end_button.is_visible_in_tree(), "the bar stays; End turn and the turn order, in their own corner, stay too")
 	h.select(null)
 	h._fade_left(0.1)
 	ok(h.selected == v(1) and half[0].modulate.a > 0.0 and half[0].modulate.a < 1.0, "select(null) is the leader; the half fades back in")
@@ -2066,8 +2082,16 @@ func test_end_screen_undone() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	ok(b.phase == Battle.Phase.OVER and h.over.visible and Game.stash.size() > stashed, "the last foe fell: the end screen opens, the spoils paid (%s %s %d/%d)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), stashed])
+	var xp_won := 0
+	for n: String in h._xp_won:
+		xp_won += h._xp_won[n][0]
+	ok(xp_won > 0, "the felling credited XP (%d)" % xp_won)
 	ok(b.undo_last(a), "the blow is taken back (%s)" % [Battle.Phase.keys()[b.phase]])
 	await tree.process_frame
+	var xp_left := 0
+	for n: String in h._xp_won:
+		xp_left += h._xp_won[n][0]
+	ok(xp_left < xp_won, "?839: the undone blow's XP leaves the end screen's tally (%d -> %d)" % [xp_won, xp_left])
 	ok(b.phase == Battle.Phase.TURNS and not h.over.visible and Game.stash.size() == stashed and h.end_button.visible, "the end screen closes, the spoils go back, the battle HUD returns (%s %s %d %s)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), h.end_button.visible])
 	h.free()
 

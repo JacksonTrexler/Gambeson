@@ -10,6 +10,7 @@ extends Resource
 @export_range(0.0, 4.0, 0.05) var per_level := 1.0  # weight a summon adds for each of its levels
 @export_range(0.0, 4.0, 0.05) var per_body := 0.0  # weight a summon adds whatever its level (count alone)
 @export_range(0.0, 4.0, 0.05) var ease_per_rank := 1.25  # weight a summoner bears for each rank of the summoning skill, untethered
+@export_range(0.0, 1.0, 0.05) var ai_loss := 0.5  # the AI's price: the share of a body's worth the deepest Dazed (max_steps) takes (AI._summon(): Behaviour.tethered())
 @export_range(0, 12) var max_steps := 8  # steps of Dazed (each: Effects/dazed*.tres, per rank) for a weight it bears none of; the share it can't bear of these
 
 static var _current: TetherTuning

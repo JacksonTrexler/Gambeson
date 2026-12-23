@@ -1,0 +1,540 @@
+extends SceneTree
+
+# UI check: screenshots of key screens at the sizes the game must hold up at, a text dump of what's on screen with each
+# piece's region and rect, and cheap layout checks, so an agent can see and describe a UI problem without asking the user.
+# Skill: .claude/skills/ui-check/SKILL.md. Regions: docs/ui/regions.md. Needs a display (no --headless: a headless run draws
+# nothing); Util/ui_check.sh starts a virtual one on Linux. Run:
+#   Util/ui_check.sh [sizes=quick|all|wide,portrait,...] [states=quick|all|entry,turn,...] [out=DIR] [strict]
+# Writes to .ui-check/<stamp>/ (git- and Godot-ignored): <state>-<size>.png, <state>-<size>.layout.txt, sheet-<state>.png
+# (every size of one state side by side), findings.txt and report.md. Prints "UI-CHECK ..." lines, the last naming report.md.
+# strict: exit 1 on any error finding (for a nightly or a pre-merge gate).
+# It never touches the player's save, settings or key binds (its own files, as Tests/run.gd).
+
+# The sizes the layout must hold up at (the user, 2026-12-21, docs/agents/answers-2026-12-21.md). ppp is device pixels per
+# point (1 on a plain desktop, 2 on a Retina Mac, 3 on a phone), used only to judge tap targets and text in real sizes.
+const SIZES := {
+	ultrawide = {px = Vector2i(3440, 1440), ppp = 1.0, touch = false},
+	wide = {px = Vector2i(1920, 1080), ppp = 1.0, touch = false},
+	mac = {px = Vector2i(1512, 982), ppp = 1.0, touch = false},
+	mac_big = {px = Vector2i(2560, 1600), ppp = 2.0, touch = false},
+	four_three = {px = Vector2i(1024, 768), ppp = 1.0, touch = false},
+	square = {px = Vector2i(1080, 1080), ppp = 1.0, touch = false},
+	landscape = {px = Vector2i(2532, 1170), ppp = 3.0, touch = true},
+	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
+}
+const QUICK_SIZES := ["wide", "portrait", "four_three"]
+const STATES := ["entry", "settings", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help"]
+const QUICK_STATES := ["entry", "turn"]
+const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
+const PLAY := "res://Scenes/arena_play.tscn"
+
+# Thresholds (guesses to tune: say so in the report when one is wrong for a screen).
+const SLACK := 1.0  # design px a rect may stick out before it counts
+const TAP_MIN_PT := 44.0  # Apple's minimum touch target (Android's is 48 dp); touch sizes only
+const TEXT_MIN_PT := 8.0  # smallest text that reads on that device
+const PROSE_WORDS := 8  # a label this long outside Help, the log or a tooltip reads as a sentence (the slop rule, 2026-12-21)
+const MANY := 3  # more findings than this of one kind in one region at one size are summed into one line
+const SETTLE_FRAMES := 12  # frames after a resize or a state change before the capture
+const TURN_WAIT := 20.0  # s to wait for the player's turn (the allies' opening resolves first: queue w77-shot-driver)
+
+# Node path fragment -> region name (docs/ui/regions.md). First match wins, so the specific comes before the general.
+const REGIONS := [
+	["Root/Left/Column/CardScroll", "card"], ["Root/Left/Column/Hotbar", "hotbar"], ["Root/Left/Column/Traits", "traits"],
+	["Root/Left/Column/Orders", "orders"], ["Root/Left/Column/Dock", "dock"], ["Root/Left", "left-bar"],
+	["Root/TurnPanel", "turn-panel"], ["Root/SystemBar", "system-bar"], ["Root/BottomBar", "bottom-bar"], ["Root/PartyPanel", "party-panel"],
+	["Root/Band", "band"], ["Root/Banner", "banner"], ["Root/Initiative", "initiative"], ["Root/Objective", "objective"],
+	["Root/TilePane", "tile-pane"], ["Root/Tip", "tip"], ["Root/Over", "end-screen"],
+	["Root/Spellbook", "window:spellbook"], ["Root/Skills", "window:skills"], ["Root/Settings", "window:settings"],
+	["Root/Help", "window:help"], ["Root/LogPanel", "window:log"],
+]
+const SCRIPT_REGIONS := {"CharacterSheet": "window:sheet", "PartyPanel": "party-panel"}  # panels the HUD makes in code, by class_name
+const OVER_ON_PURPOSE := ["tip", "band", "banner", "initiative", "end-screen"]  # panels meant to sit over the HUD for a moment
+const PROSE_OK := ["window:help", "window:log", "window:spellbook", "window:skills", "tip"]  # where descriptions are the content
+
+var _out := ""
+var _sizes: Array = []
+var _states: Array = []
+var _strict := false
+var _findings: Array[Dictionary] = []  # {sev, kind, size, state, region, path, what}
+var _shots := {}  # state -> [[size, Image]]
+var _hud: Node = null
+
+
+func _initialize() -> void:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "").replace("T", "-")
+	_out = ProjectSettings.globalize_path("res://.ui-check/" + stamp)
+	_sizes = QUICK_SIZES
+	_states = QUICK_STATES
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("sizes="):
+			_sizes = _pick(a.substr(6), QUICK_SIZES, SIZES.keys())
+		elif a.begins_with("states="):
+			_states = _pick(a.substr(7), QUICK_STATES, STATES)
+		elif a.begins_with("out="):
+			_out = a.substr(4)
+		elif a == "strict":
+			_strict = true
+	_states = STATES.filter(func(s: String) -> bool: return s in _states)  # always in play order: one battle serves the rest
+	var pid := OS.get_process_id()
+	Prefs.SAVE = "user://settings_uicheck_%d.cfg" % pid
+	Save.PATH = "user://save_uicheck_%d.json" % pid
+	KeyBinds.SAVE = "user://keybinds_uicheck_%d.cfg" % pid
+	Stats.persist = false
+	DirAccess.make_dir_recursive_absolute(_out)
+	FileAccess.open(ProjectSettings.globalize_path("res://.ui-check/.gdignore"), FileAccess.WRITE)  # Godot skips the folder
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+	_run.call_deferred()
+
+
+func _pick(arg: String, quick: Array, every: Array) -> Array:
+	if arg == "quick":
+		return quick
+	if arg == "all":
+		return every
+	return Array(arg.split(",")).filter(func(s: String) -> bool:
+		if s not in every:
+			print("UI-CHECK unknown name %s (known: %s)" % [s, ", ".join(every)])
+		return s in every)
+
+
+func _run() -> void:
+	for state: String in _states:
+		if not await _enter(state):
+			_findings.append({sev = "ERROR", kind = "state", size = "-", state = state, region = "-", path = "-", what = "couldn't reach this screen; later states may be wrong"})
+			continue
+		_shots[state] = []
+		for size: String in _sizes:
+			await _resize(size)
+			_capture(state, size)
+		await _leave(state)
+	_write_sheets()
+	_write_report()
+	var errors := _findings.filter(func(f: Dictionary) -> bool: return f.sev == "ERROR").size()
+	print("UI-CHECK %d errors, %d warnings, %d notes in %d captures -> %s/report.md" % [errors,
+			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "WARN").size(),
+			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "NOTE").size(), _states.size() * _sizes.size(), _out])
+	quit(1 if _strict and errors > 0 else 0)
+
+
+# --- States: each reaches one screen from the one before (entry, then a battle that serves the rest).
+
+func _enter(state: String) -> bool:
+	match state:
+		"entry":
+			change_scene_to_file("res://Scenes/entry.tscn")
+			await _frames(5)
+			return current_scene != null
+		"settings":
+			if current_scene == null or current_scene.scene_file_path != "res://Scenes/entry.tscn":
+				await _enter("entry")
+			current_scene.get_node("%Options").pressed.emit()
+			await _frames(2)
+			return true
+		"prep":
+			return await _battle()
+		"turn":
+			if _hud == null:
+				var ok := await _battle()
+				if not ok:
+					return false
+			_hud.begin_battle()
+			var t0 := Time.get_ticks_msec()
+			var calm := 0  # frames in a row with nothing in the way: the roll can open a frame after the turn reads as the player's
+			while calm < 30 and (Time.get_ticks_msec() - t0) / 1000.0 < TURN_WAIT:
+				await process_frame
+				calm = calm + 1 if _settled() else 0
+			return _hud.my_turn()
+		"adjust":  # Adjust UI on: the gold frames, the lock lit, the bar's grip
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			_hud.layout.set_adjust(true)
+			await _frames(2)
+			return true
+		"docked":  # the turn panel dropped on the dock and opened as a window from its icon
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			_hud.layout.dock("turn")
+			_hud.layout.toggle_window("turn")
+			await _frames(2)
+			return true
+		"log", "spellbook", "sheet", "help":
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			_hud.call("toggle_" + state)
+			await _frames(2)
+			return true
+	return false
+
+
+func _leave(state: String) -> void:
+	match state:
+		"adjust":
+			_hud.layout.set_adjust(false)
+		"docked":
+			_hud.layout.undock("turn")
+		"settings":
+			current_scene.settings.visible = false
+		"log", "spellbook", "sheet", "help":
+			_hud.call("toggle_" + state)
+	await _frames(2)
+
+
+# The player's turn, with the initiative roll and the turn band gone (they would cover the HUD in every shot).
+func _settled() -> bool:
+	var root_ui: Node = _hud.get_node(^"Root")
+	return _hud.my_turn() and not (root_ui.get_node(^"Initiative") as Control).visible and not (root_ui.get_node(^"Band") as Control).visible
+
+
+func _battle() -> bool:
+	if _hud != null and is_instance_valid(_hud):
+		return true
+	load("res://Scripts/Arena.gd").chosen = load(ARENA).copy()
+	change_scene_to_file("res://Scenes/entry.tscn")
+	await _frames(5)
+	var entry := current_scene
+	entry.role.pick(entry.roles[0])
+	entry.next_scene = ""
+	entry._play()
+	change_scene_to_file(PLAY)
+	var t0 := Time.get_ticks_msec()
+	while _hud == null and Time.get_ticks_msec() - t0 < 10000:
+		await process_frame
+		_hud = get_first_node_in_group(&"hud")
+	if _hud:
+		_hud.turn_clock = false  # a long run would let the turn clock end the turn mid-check
+	await _frames(3)
+	return _hud != null
+
+
+# --- Window size and input scheme.
+
+func _resize(size: String) -> void:
+	var want: Vector2i = SIZES[size].px
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:  # the project opens full screen (w77): leave it first
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		await _frames(SETTLE_FRAMES)
+	root.size = want  # (the Window's own setter: under a virtual display with no window manager, window_set_size() alone is ignored)
+	for i in 120:  # the OS resizes when it likes: wait for the root viewport, not the request
+		if root.size == want:
+			break
+		await process_frame
+	var controls := root.get_node_or_null(^"Controls")
+	if controls:  # the scheme the size implies, faked as w78 did: a touch for mobile, a key for desktop
+		if SIZES[size].touch:
+			var touch := InputEventScreenTouch.new()
+			touch.pressed = true
+			controls._input(touch)
+		else:
+			var key := InputEventKey.new()
+			key.physical_keycode = KEY_SHIFT
+			key.pressed = true
+			controls._input(key)
+	await _frames(SETTLE_FRAMES)
+	await RenderingServer.frame_post_draw
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+# --- One capture: the picture, the layout dump and the checks.
+
+func _capture(state: String, size: String) -> void:
+	var name := "%s-%s" % [state, size]
+	var got := root.size  # what was drawn (window_get_size() can report the request before the OS grants it)
+	var want: Vector2i = SIZES[size].px
+	if got != want:
+		_findings.append({sev = "ERROR", kind = "window", size = size, state = state, region = "-", path = "-",
+				what = "the OS gave %dx%d, not %dx%d: this capture is not at size (on Linux, give Xvfb a larger screen)" % [got.x, got.y, want.x, want.y]})
+	var img := root.get_texture().get_image()
+	img.save_png("%s/%s.png" % [_out, name])
+	_shots[state].append([size, img])
+	var view := root.get_visible_rect()
+	var scale := float(got.x) / view.size.x  # device px per design px (ScreenFit's whole scale)
+	var pt := scale / float(SIZES[size].ppp)  # points per design px
+	var items: Array[Dictionary] = []
+	_walk(root, 0, items)
+	var lines := PackedStringArray(["# %s at %dx%d: design %dx%d, %.0fx, %.2f pt per design px" % [name, got.x, got.y, view.size.x, view.size.y, scale, pt]])
+	for it in items:
+		lines.append("%s%s [%s] %s %d,%d %dx%d%s" % ["  ".repeat(it.depth), it.node.name, it.node.get_class(), it.region,
+				it.rect.position.x, it.rect.position.y, it.rect.size.x, it.rect.size.y, (" \"%s\"" % it.text.left(40)) if it.text != "" else ""])
+	FileAccess.open("%s/%s.layout.txt" % [_out, name], FileAccess.WRITE).store_string("\n".join(lines) + "\n")
+	_check(items, view, pt, state, size)
+
+
+func _walk(n: Node, depth: int, items: Array[Dictionary]) -> void:
+	for c in n.get_children():
+		if (c is CanvasItem and not (c as CanvasItem).visible) or (c is CanvasLayer and not (c as CanvasLayer).visible):
+			continue
+		if c is Control:
+			var ctl := c as Control
+			var x := ctl.get_global_transform_with_canvas()
+			var rect := Rect2(x.origin, ctl.size * x.get_scale())
+			if rect.size.x >= 1.0 and rect.size.y >= 1.0 and ctl.modulate.a > 0.05:
+				items.append({node = ctl, depth = depth, rect = rect, region = _region(ctl), text = _text(ctl),
+						clip = _clip_rect(ctl), interactive = _interactive(ctl)})
+		_walk(c, depth + (1 if c is Control else 0), items)
+
+
+func _region(c: Control) -> String:
+	var p := String(c.get_path())
+	for r: Array in REGIONS:
+		if r[0] in p:
+			return r[1]
+	var a: Node = c
+	while a:
+		var sc: Script = a.get_script()
+		if sc and String(sc.get_global_name()) in SCRIPT_REGIONS:
+			return SCRIPT_REGIONS[String(sc.get_global_name())]
+		a = a.get_parent()
+	if current_scene and current_scene.is_ancestor_of(c) and _hud == null:
+		return "screen:" + current_scene.name.to_snake_case()
+	if _hud and _hud.is_ancestor_of(c):
+		return "hud"  # a HUD node no row names: add one to REGIONS and docs/ui/regions.md
+	return "map" if _hud else "screen"
+
+
+func _text(c: Control) -> String:
+	if c is Label or c is Button or c is LineEdit:
+		return c.text
+	if c is RichTextLabel:
+		return (c as RichTextLabel).get_parsed_text()
+	return ""
+
+
+func _interactive(c: Control) -> bool:
+	return c.mouse_filter != Control.MOUSE_FILTER_IGNORE and (c is BaseButton or c is Range or c is LineEdit or c is TextEdit
+			or c is ItemList or c is Tree or c is TabBar)
+
+
+# Where this control can be seen at all: the screen cut by every ancestor that clips (a scroll pane, clip_contents).
+func _clip_rect(c: Control) -> Rect2:
+	var r := root.get_visible_rect()
+	var p := c.get_parent()
+	while p:
+		if p is Control and ((p as Control).clip_contents or p is ScrollContainer):
+			var x := (p as Control).get_global_transform_with_canvas()
+			r = r.intersection(Rect2(x.origin, (p as Control).size * x.get_scale()))
+		p = p.get_parent()
+	return r
+
+
+func _note(sev: String, kind: String, it: Dictionary, state: String, size: String, what: String) -> void:
+	_findings.append({sev = sev, kind = kind, size = size, state = state, region = it.region, path = _short(it.node), what = what})
+
+
+func _short(c: Node) -> String:
+	return String(c.get_path()).replace("/root/", "")
+
+
+# --- The checks. Each is a fact with numbers, never a judgement of taste (that is the agent's, with docs/direction/quality-bars.md).
+
+func _check(items: Array[Dictionary], view: Rect2, pt: float, state: String, size: String) -> void:
+	var touch: bool = SIZES[size].touch
+	for it in items:
+		var c: Control = it.node
+		var r: Rect2 = it.rect
+		var inside_scroll: bool = it.clip != view
+		# offscreen: part of it lies past the screen's edge, and no scroll pane is meant to hide that part
+		if it.region != "map" and not inside_scroll and not view.grow(SLACK).encloses(r) and not c.top_level:
+			_note("ERROR", "offscreen", it, state, size, "rect %s sticks out of the %dx%d screen by %s" % [_r(r), view.size.x, view.size.y, _past(view, r)])
+		# spill: it sticks out of its container (the container is too small for what it holds)
+		var parent := c.get_parent() as Container
+		if parent and not (parent is ScrollContainer) and not parent.clip_contents and not c.top_level:
+			var x := parent.get_global_transform_with_canvas()
+			var pr := Rect2(x.origin, parent.size * x.get_scale())
+			if pr.size.x >= 1.0 and not pr.grow(SLACK).encloses(r):
+				_note("ERROR", "spill", it, state, size, "rect %s spills out of %s (%s) by %s" % [_r(r), parent.name, _r(pr), _past(pr, r)])
+		# text-cut: its text doesn't fit and nothing scrolls it (MarqueeLabel scrolls a cut name by design)
+		if it.text != "" and not _marquee(c):
+			var cut := _cut(c, r)
+			if cut != "":
+				_note("WARN", "text-cut", it, state, size, cut)
+		# text-small: its font, in real points on this device
+		if it.text != "":
+			var fs := c.get_theme_font_size(&"font_size") if not (c is RichTextLabel) else c.get_theme_font_size(&"normal_font_size")
+			if fs * pt < TEXT_MIN_PT:
+				_note("WARN", "text-small", it, state, size, "font %d design px is %.1f pt here (under %.0f)" % [fs, fs * pt, TEXT_MIN_PT])
+		# tap-small: a finger's target, on touch sizes
+		if touch and it.interactive:
+			var side := minf(r.size.x, r.size.y) * pt
+			if side < TAP_MIN_PT:
+				_note("WARN", "tap-small", it, state, size, "%.0fx%.0f pt to tap (under %.0f)" % [r.size.x * pt, r.size.y * pt, TAP_MIN_PT])
+		# prose: a sentence standing in a menu or the HUD (slop rule)
+		var words := _words(it.text)
+		if (c is Label or c is RichTextLabel) and it.region not in PROSE_OK and words >= PROSE_WORDS:
+			_note("NOTE", "prose", it, state, size, "%d words: \"%s\"" % [words, it.text.left(60)])
+	# overlap: two things to read or press drawn over each other (not one inside the other)
+	var readable := items.filter(func(it: Dictionary) -> bool: return it.interactive or it.text != "")
+	# covered: a panel drawn later (on top) hides part of something to read or press. Windows, the tooltip and the turn band
+	# cover the HUD on purpose.
+	for pi in items.size():
+		var p: Dictionary = items[pi]
+		if not (p.node is PanelContainer or p.node is Panel) or p.region in OVER_ON_PURPOSE or p.region.begins_with("window:"):
+			continue
+		var pr: Rect2 = p.rect.intersection(p.clip)
+		for ri in pi:
+			var it: Dictionary = items[ri]
+			if not (it.interactive or it.text != "") or it.node.is_ancestor_of(p.node) or p.node.is_ancestor_of(it.node) or _layer(it) != _layer(p):
+				continue
+			var hit: Rect2 = pr.intersection(it.rect.intersection(it.clip))
+			if hit.size.x > SLACK and hit.size.y > SLACK:
+				_note("WARN", "covered", it, state, size, "%s (%s) is drawn over it by %dx%d" % [_short(p.node), p.region, hit.size.x, hit.size.y])
+	for i in readable.size():
+		for j in range(i + 1, readable.size()):
+			var a: Dictionary = readable[i]
+			var b: Dictionary = readable[j]
+			if a.node.is_ancestor_of(b.node) or b.node.is_ancestor_of(a.node) or _layer(a) != _layer(b):
+				continue
+			var hit: Rect2 = a.rect.intersection(a.clip).intersection(b.rect.intersection(b.clip))  # only what a scroll pane lets show
+			if hit.size.x > SLACK and hit.size.y > SLACK:
+				_note("WARN", "overlap", a, state, size, "overlaps %s (%s) by %dx%d" % [_short(b.node), b.region, hit.size.x, hit.size.y])
+
+
+func _cut(c: Control, r: Rect2) -> String:
+	if c is Label:
+		var l := c as Label
+		if l.get_line_count() > l.get_visible_line_count() and l.get_visible_line_count() > 0:
+			return "shows %d of %d lines" % [l.get_visible_line_count(), l.get_line_count()]
+		if l.autowrap_mode == TextServer.AUTOWRAP_OFF and (l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+			var w := _width(l, l.text)
+			if w > r.size.x + SLACK:
+				return "text %d px wide in %d: cut" % [w, r.size.x]
+	elif c is Button and (c as Button).autowrap_mode == TextServer.AUTOWRAP_OFF:  # (a wrapping label takes a second line)
+		var b := c as Button
+		var w := _width(b, b.text)
+		var box := b.get_theme_stylebox(&"normal")
+		var room := r.size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0)
+		if b.icon:
+			room -= b.icon.get_width() + b.get_theme_constant(&"h_separation")
+		if w > room + SLACK:
+			return "label %d px wide in %d of room: %s" % [w, room, "cut" if b.clip_text else "spills"]
+	return ""
+
+
+# Words with a letter in them ("Lv 1 · 0 / 20 XP" is two).
+func _words(t: String) -> int:
+	var re := RegEx.create_from_string("[A-Za-z]{2,}")
+	return re.search_all(t).size()
+
+
+# The widest line of a text, in px, at a control's own font.
+func _width(c: Control, t: String) -> float:
+	var f := c.get_theme_font(&"font")
+	var fs := c.get_theme_font_size(&"font_size")
+	var w := 0.0
+	for line in t.split("\n"):
+		w = maxf(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	return w
+
+
+func _marquee(c: Control) -> bool:
+	var s: Script = c.get_script()
+	return s != null and s.get_global_name() == &"MarqueeLabel"
+
+
+# What a control is drawn with: its canvas layer, and the window or popup it sits in (a window drawn over the bar is no overlap).
+func _layer(it: Dictionary) -> String:
+	var p: Node = it.node
+	var top := ""
+	while p:
+		if p is CanvasLayer:
+			break
+		if p is Control and (p as Control).top_level and top == "":
+			top = str(p.get_instance_id())
+		p = p.get_parent()
+	var win: String = it.region if it.region.begins_with("window:") or it.region == "end-screen" else ""
+	return "%d|%s|%s" % [(p as CanvasLayer).layer if p else 0, win, top]
+
+
+func _r(r: Rect2) -> String:
+	return "%d,%d %dx%d" % [r.position.x, r.position.y, r.size.x, r.size.y]
+
+
+func _past(outer: Rect2, r: Rect2) -> String:
+	var sides := PackedStringArray()
+	if r.position.x < outer.position.x - SLACK:
+		sides.append("%d px left" % (outer.position.x - r.position.x))
+	if r.end.x > outer.end.x + SLACK:
+		sides.append("%d px right" % (r.end.x - outer.end.x))
+	if r.position.y < outer.position.y - SLACK:
+		sides.append("%d px above" % (outer.position.y - r.position.y))
+	if r.end.y > outer.end.y + SLACK:
+		sides.append("%d px below" % (r.end.y - outer.end.y))
+	return ", ".join(sides)
+
+
+# --- Output: a contact sheet per state, findings.txt, report.md.
+
+func _write_sheets() -> void:
+	const H := 360
+	for state: String in _shots:
+		var row: Array = _shots[state]
+		var thumbs: Array[Image] = []
+		var w := 0
+		for s: Array in row:
+			var img: Image = (s[1] as Image).duplicate()
+			img.resize(maxi(1, img.get_width() * H / img.get_height()), H, Image.INTERPOLATE_BILINEAR)
+			thumbs.append(img)
+			w += img.get_width() + 8
+		if thumbs.is_empty():
+			continue
+		var sheet := Image.create_empty(w, H, false, thumbs[0].get_format())
+		sheet.fill(Color(0.2, 0.2, 0.2))
+		var x := 0
+		for t in thumbs:
+			sheet.blit_rect(t, Rect2i(Vector2i.ZERO, t.get_size()), Vector2i(x, 0))
+			x += t.get_width() + 8
+		sheet.save_png("%s/sheet-%s.png" % [_out, state])
+
+
+func _write_report() -> void:
+	var flat := PackedStringArray()
+	for f in _findings:
+		flat.append("%s %s %s/%s %s %s: %s" % [f.sev, f.kind, f.state, f.size, f.region, f.path, f.what])
+	FileAccess.open(_out + "/findings.txt", FileAccess.WRITE).store_string("\n".join(flat) + "\n")
+	# One line per (kind, node), naming every size it shows at, worst first: what an agent reads before any picture. A kind
+	# that hits many controls of one region at one size (small taps at portrait) is one line with the count and the worst.
+	var rank := {"ERROR": 0, "WARN": 1, "NOTE": 2}
+	var by_region := {}
+	for f in _findings:
+		var rk := "%s|%s|%s|%s|%s" % [f.sev, f.kind, f.state, f.size, f.region]
+		by_region[rk] = by_region.get(rk, 0) + 1
+	var groups := {}
+	for f in _findings:
+		var rk := "%s|%s|%s|%s|%s" % [f.sev, f.kind, f.state, f.size, f.region]
+		var many: bool = by_region[rk] > MANY
+		var k := ("%s|%s|%s|*%s" % [f.sev, f.kind, f.region, f.size]) if many else ("%s|%s|%s|%s" % [f.sev, f.kind, f.region, f.path])
+		if k not in groups:
+			groups[k] = {f = f, sizes = [], states = [], n = 0, many = many}
+		if f.size not in groups[k].sizes:
+			groups[k].sizes.append(f.size)
+		if f.state not in groups[k].states:
+			groups[k].states.append(f.state)
+		groups[k].n += 1
+	var keys := groups.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		var ra: int = rank[a.get_slice("|", 0)]
+		var rb: int = rank[b.get_slice("|", 0)]
+		return ra < rb or (ra == rb and a < b))
+	var commit := []
+	OS.execute("git", ["-C", ProjectSettings.globalize_path("res://"), "rev-parse", "--short", "HEAD"], commit)
+	var md := PackedStringArray(["# UI check %s" % _out.get_file(), "",
+			"Commit %s. Sizes: %s. States: %s." % ["".join(commit).strip_edges(), ", ".join(_sizes), ", ".join(_states)], "",
+			"Pictures: `<state>-<size>.png`; all sizes of a state side by side: `sheet-<state>.png`; what's on screen as text: `<state>-<size>.layout.txt`. Every finding, one a line: `findings.txt`.", ""])
+	if keys.is_empty():
+		md.append("No findings.")
+	for k: String in keys:
+		var g: Dictionary = groups[k]
+		if g.many:
+			md.append("- **%s %s** (%s, %s) at %s: %d hits, e.g. `%s`: %s" % [g.f.sev, g.f.kind, ", ".join(g.states), g.f.region, g.f.size, g.n, g.f.path, g.f.what])
+		else:
+			md.append("- **%s %s** (%s, %s) `%s` at %s: %s" % [g.f.sev, g.f.kind, ", ".join(g.states), g.f.region, g.f.path, ", ".join(g.sizes), g.f.what])
+	FileAccess.open(_out + "/report.md", FileAccess.WRITE).store_string("\n".join(md) + "\n")

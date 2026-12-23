@@ -99,7 +99,7 @@ func _init(s: Skill) -> void:
 	if s.radius_stat:
 		add(&"stat_range", "radius_stat")
 
-	if s.chains():  # Battle._chain(): the element's bonus (imbued, Elemental Mastery) is its caster's highest mental mod
+	if s.chains():  # chain.gd chain_hits(): the element's bonus (imbued, Elemental Mastery) is its caster's highest mental mod
 		add(&"stat_impact", "element")
 	if s.tiers.any(func(t: Tier): return t.stat != &""):
 		add(&"stat_impact", "tier stat")

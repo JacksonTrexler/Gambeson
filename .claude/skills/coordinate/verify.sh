@@ -5,7 +5,7 @@ W=${1:a}; H=${0:a:h}; N=$(basename $W); L=${W:h}
 cd $W
 # import first: the skill and mechanic checks run godot scripts and want fresh .uid files and class cache after a merge
 godot --headless --path . --import > $L/import-$N.log 2>&1
-for t in skill mechanic role unit icon item tile; do
+for t in skill mechanic role unit icon item tile analytics sfx; do
   [ -f Util/$t.py ] || continue
   python3 Util/$t.py check > /dev/null 2>&1 && echo "$t check ok" || { echo "$t check FAILED"; python3 Util/$t.py check 2>&1 | tail -5; }
 done

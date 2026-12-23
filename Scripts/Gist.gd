@@ -21,10 +21,18 @@ class Parts:
 	var reach := true  # false: no range word (a summon beside its caster, a passive)
 	var when := ""  # a passive's trigger, a clause: "it lands a critical" (reads WordsTuning.when_frame); "" always on
 	var vague := 0  # phrases that only echo a stat's name (no noun or phrase for it in WordsTuning): a one-skill stat, mostly
+	var led := 0  # phrases at the front of `does` (lead())
 
 	func add(phrase: String) -> void:
 		if phrase != "" and phrase not in does:
 			does.append(phrase)
+
+	# A phrase that leads the others, before the effects' (a behaviour that is the skill's point: Coordinate's link, Level Down's
+	# drain); leads keep their own order.
+	func lead(phrase: String) -> void:
+		if phrase != "" and phrase not in does:
+			does.insert(led, phrase)
+			led += 1
 
 	func key(k: StringName) -> void:
 		if k not in keys:

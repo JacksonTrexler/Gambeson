@@ -20,6 +20,7 @@ extends Resource
 @export var wary_bias := 0.25  # while Wary (Paranoia's), the share more harm it believes
 @export var check_stat := &"wisdom"  # what it rolls to act toward a death it believes in
 @export var difficulty := &"standard"  # ...at this rung (Difficulty), flat: the F288 default
+@export var reply_seen := 10  # tiles from a tile within which the foes' replies are counted into its loss (CertainDeath.replies(): a walk's reach and a blow's)
 @export var skull_size := 9.0  # the skull's side on the map, px (Icons/UI/skull.png)
 
 @export_group("Glare")  # Glare.gd (the user, 2026-12-21/22; docs/plans/w79-death-skills.md): rungs at the caster's rank impact
