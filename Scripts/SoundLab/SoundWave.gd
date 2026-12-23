@@ -119,12 +119,10 @@ func _draw() -> void:
 	var lit := Ui.MOVE
 	for x in bins:
 		var p := _peaks[x]
-		var a := Vector2(x + 0.5, mid - p.y * mid)
-		var b := Vector2(x + 0.5, mid - p.x * mid + 1.0)
-		draw_line(a, b, dim)
+		draw_rect(Rect2(x, mid - p.y * mid, 1.0, (p.y - p.x) * mid + 1.0), dim)  # a bin a design px wide: solid at any scale
 		var g := SoundShape.gain(t_at(x + 0.5), shaping)
 		if g > 0.0:
-			draw_line(Vector2(x + 0.5, mid - p.y * mid * g), Vector2(x + 0.5, mid - p.x * mid * g + 1.0), lit)
+			draw_rect(Rect2(x, mid - p.y * mid * g, 1.0, (p.y - p.x) * mid * g + 1.0), lit)
 	draw_line(Vector2(0, mid), Vector2(w, mid), Color(Ui.MUTED, 0.2))
 	# Cut away, dead zones, fades.
 	var t0: float = shaping.trim_start

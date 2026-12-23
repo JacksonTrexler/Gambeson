@@ -13,6 +13,7 @@ const DRAFT_EVERY := 0.5  # seconds after an edit before the working cue is save
 const DEAD_ZONE := 0.05  # seconds a D-key dead zone spans, centred on the playhead
 const SWEEP := 5  # fires of a cue's preview across its pitch range...
 const SWEEP_GAP := 0.18  # ...seconds apart (or its cooldown, if longer)
+const WIDE_GRID := 560.0  # design px of screen from which the sliders sit in two columns
 const FILTERS := ["All", "Cues", "Sounds", "Unreviewed", "Kept", "Rejected"]
 const REVIEW_COLOR := {"unreviewed": Ui.GOLD, "kept": Ui.FRIEND, "rejected": Ui.FOE}
 
@@ -40,6 +41,7 @@ var _review: HBoxContainer
 var _review_info: Label
 var _status: Label
 var _body: BoxContainer
+var _grid: GridContainer
 var _rows := {}  # field -> [HSlider, SpinBox, row]
 var _player: AudioStreamPlayer
 var _playing_from := 0.0  # source seconds the preview's stream starts at
@@ -86,6 +88,7 @@ func _notification(what: int) -> void:
 # Side by side when there's width, the library over the editor when tall (portrait).
 func _layout() -> void:
 	_body.vertical = size.x < size.y
+	_grid.columns = 6 if _body.vertical or size.x >= WIDE_GRID else 3  # two columns of sliders when the editor has the width
 
 
 # --- Building the screen
@@ -114,6 +117,14 @@ func _build() -> void:
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
 	top.add_child(_name)
+	_status = Label.new()  # the last file written, or what failed
+	_status.theme_type_variation = &"Muted"
+	_status.custom_minimum_size.x = 40
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.size_flags_stretch_ratio = 0.6
+	_status.clip_text = true
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(_status)
 	_button(top, "Undo", undo_step, "Ctrl+Z")
 	_button(top, "Redo", redo_step, "Ctrl+Shift+Z")
 	_button(top, "Save", save_cue, "Ctrl+S")
@@ -126,7 +137,8 @@ func _build() -> void:
 	var lib := VBoxContainer.new()
 	lib.custom_minimum_size = Vector2(120, 60)
 	lib.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lib.size_flags_stretch_ratio = 0.4
+	lib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lib.size_flags_stretch_ratio = 0.45
 	_body.add_child(lib)
 	var find := HBoxContainer.new()
 	lib.add_child(find)
@@ -149,6 +161,7 @@ func _build() -> void:
 	_list.set_column_expand(1, false)
 	_list.set_column_custom_minimum_width(1, 22)
 	_list.select_mode = Tree.SELECT_ROW
+	_list.add_theme_constant_override("item_margin", 0)  # a flat list: no indent under the hidden root
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_selected.connect(_on_pick)
 	_list.item_activated.connect(func() -> void: _open_selected())
@@ -188,8 +201,11 @@ func _build() -> void:
 	_play = _button(transport, "Play", toggle_play, "Space")
 	_time = Label.new()
 	_time.theme_type_variation = &"Muted"
-	_time.custom_minimum_size.x = 56
+	_time.custom_minimum_size.x = 50
 	transport.add_child(_time)
+	_button(transport, "As UI", func() -> void: preview(&"ui"), "1")
+	_button(transport, "As hit", func() -> void: preview(&"hit"), "2")
+	_button(transport, "As cue", func() -> void: preview(&"cue"), "3")
 	_streams = OptionButton.new()
 	_streams.item_selected.connect(func(i: int) -> void: _pick_stream(i))
 	transport.add_child(_streams)
@@ -215,6 +231,7 @@ func _build() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ed.add_child(scroll)
 	var grid := GridContainer.new()
+	_grid = grid
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
@@ -227,18 +244,6 @@ func _build() -> void:
 	_slider(grid, "fade_in", "Fade in", 0.0, 1.0, 0.001)
 	_slider(grid, "fade_out", "Fade out", 0.0, 1.0, 0.001)
 
-	var hear := HBoxContainer.new()
-	ed.add_child(hear)
-	_button(hear, "As UI", func() -> void: preview(&"ui"), "1")
-	_button(hear, "As hit", func() -> void: preview(&"hit"), "2")
-	_button(hear, "As cue", func() -> void: preview(&"cue"), "3")
-	_status = Label.new()
-	_status.theme_type_variation = &"Muted"
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.clip_text = true
-	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hear.add_child(_status)
 
 
 func _button(parent: Node, text: String, then: Callable, keys := "") -> Button:
