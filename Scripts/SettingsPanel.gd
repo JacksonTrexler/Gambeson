@@ -10,6 +10,8 @@ signal changed(key: String, value: Variant)
 signal closed
 
 var _resets := {}  # the Reset tab: tab name -> [[control, default]] (_register_resets())
+var stat_pickers := {}  # the Visual tab: stat -> its colour button (_visual_tab())
+var preview: StatHexagon  # ...and the hexagon that shows them
 var picker: OptionButton  # the allied glow's colour
 var layout_picker: OptionButton  # where the skills bar stands: Default, Left, Bottom (InputScheme.layout())
 const LAYOUTS := ["default", "left", "bottom"]  # the "hotbar_layout" pref's values, in the picker's order
@@ -78,6 +80,66 @@ func _ready() -> void:
 	%HandOver.get_parent().add_child(glow_box)
 	%HandOver.get_parent().move_child(glow_box, %HandOver.get_index() + 1)
 	_register_resets()
+	_visual_tab()
+
+
+# The Visual tab, after Display (built after the other tabs' resets, so it adds its own) (the user, 2026-12-23: "configurable stat hex colors, can be tweaked in options > visual tab"): a colour
+# button per stat in the hexagon's order, each beside its icon and name, kept in Prefs (Hue.set_stat_color()) and redrawn wherever it is drawn,
+# and a sample hexagon beside them that shows the choice at once. *The sample's scores, and its boosted strength, are made up to show a boost.*
+func _visual_tab() -> void:
+	var tab := VBoxContainer.new()
+	tab.name = "Visual"
+	%Tabs.add_child(tab)
+	%Tabs.move_child(tab, %Tabs.get_node("Display").get_index() + 1)
+	var head := Label.new()
+	head.theme_type_variation = &"Muted"
+	head.text = "Stat colours"
+	head.tooltip_text = "The hexagon, and the fill of skills that grow with a stat"
+	head.mouse_filter = Control.MOUSE_FILTER_PASS
+	tab.add_child(head)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 6)
+	tab.add_child(body)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(list)
+	for st: StringName in StatScale.RING:
+		var row := HBoxContainer.new()
+		row.name = "%sColorRow" % String(st).capitalize()
+		row.add_theme_constant_override(&"separation", 3)
+		var pic := TextureRect.new()
+		pic.texture = StatIcons.icon(st, [], 8)
+		pic.custom_minimum_size = Vector2(8, 8)
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(pic)
+		var label := Label.new()
+		label.text = String(st).capitalize()
+		label.tooltip_text = StatScale.MEANING[st]
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var pick := ColorPickerButton.new()
+		pick.name = "%sColor" % String(st).capitalize()
+		pick.color = Hue.stat_color(st)
+		pick.edit_alpha = false
+		pick.custom_minimum_size = Vector2(28, 0)
+		pick.tooltip_text = "%s's colour" % String(st).capitalize()
+		pick.color_changed.connect(func(c: Color) -> void:
+			Hue.set_stat_color(st, null if c.is_equal_approx(Hue.default_color(st)) else c)
+			changed.emit(Hue.PREF % st, c))
+		row.add_child(pick)
+		list.add_child(row)
+		stat_pickers[st] = pick
+	preview = StatHexagon.new()
+	preview.name = "Preview"
+	preview.custom_minimum_size = Vector2(70, 56)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview.set_stats({&"strength": 17, &"dexterity": 13, &"constitution": 12, &"intelligence": 8, &"wisdom": 11, &"charisma": 15}, {&"strength": 3})
+	body.add_child(preview)
+	_resets[&"Visual"] = stat_pickers.keys().map(func(st: StringName) -> Array: return [stat_pickers[st], Hue.default_color(st)])  # Reset tab: the rainbow back
+	_show_reset()
 
 
 # A labelled picker row (the label left, the picker right, as the sliders' are) kept in Prefs under `key`: `items` shown, `values` saved
@@ -186,6 +248,9 @@ func reset_settings(tab := &"") -> StringName:
 		var c: Node = pair[0]
 		if c is KeyBinds:
 			c.reset()
+		elif c is ColorPickerButton:  # (before BaseButton, which it is too)
+			c.color = pair[1]
+			c.color_changed.emit(pair[1])
 		elif c is OptionButton:  # (before BaseButton, which it is too)
 			c.select(pair[1])
 			c.item_selected.emit(pair[1])
