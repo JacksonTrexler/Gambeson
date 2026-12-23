@@ -111,3 +111,11 @@
 ### Level Down - w88-small
 - [T0] Effect_level amount -1 to -4; costs low ap, low sweet nothings only (L5 duel 3% to 63%, L7 52%, L1 about 10%).
 - [T1] At level 1 there is nothing to drain (`lv()` floors at 1); no AI change.
+
+## Wave 89 (2026-12-23)
+
+### Feedback - w89-feedback (`docs/plans/w89-feedback.md`)
+- [T0] Clock tint: amber_at 7, red_at 3, amber #f0a830, red #e8305a (the spec); tint_rest 0.55, tint_peak 1.0, pulse_secs 0.35, pulse_steps 6, label_grow 1, contrast_border 1 (`Tuning/feedback.tres`).
+- [T0] Volumes 80 / 80 / 80 / Music 50, volume_curve 2.0 (50% = -12 dB), voices 12, jitter 0.02.
+- [T0] Music layer_in 0 / 0.35 / 0.7, layer_ramp 0.25, music_fade 1.5/s, tension_span 15 s.
+- [T0] Cues: lock_fill 0.9 to 1.3 by progress, cooldown 0.1, 1 voice; tick 0.9 to 1.3 from 7 to 1 s; haptics 20 ms on lock_ready and ticks at 3 s or less; turn_start cooldown 0.3.

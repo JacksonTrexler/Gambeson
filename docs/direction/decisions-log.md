@@ -298,3 +298,16 @@
 - [T1] Only the player's unit-target orders are paced. Tile casts, choice casts and the AI's casts stay whole (about 20 synchronous AI helpers: a coroutine cascade through AI.gd). Inputs pressed during a paced cast are held and replayed, not dropped: the user's F281 words: "if player clicks at 1 second mark, they did something at 1 second mark".
 - [T1] Level Down is weak in duels (L1 13%, L5 3%), not dominant, so the card's tune does not apply; `roll_bonus` stays 0.
 - [T1] The Gist lead applies to all five investigated.gd skills: their pre-fold gists also led with it.
+
+## Wave 89 (2026-12-23)
+
+### Feedback (w89-feedback, plan `docs/plans/w89-feedback.md`)
+- [T1] *`Feedback` is a class_name with a static API (`fire`, `set_param`); its node is the autoload `FeedbackHub`. With no node (headless tests) a cue decides but plays nothing; `Feedback.fired` records the wiring.*
+- [T1] *turn_start: one cue, two stingers picked by `ctx.side` (ally / foe). confirm: one sound pitched by the skill's stat (six pitches), not six files.*
+- [T1] *Buses: interface cues on UI, cast outcomes (half_baked, fizzled) on SFX, music on Music.*
+- [T1] *turn_end plays when the player ends the turn with time left; out of time plays out_of_time instead.*
+- [T1] *Heartbeat at the last three ticks' marks; ticks at 7, 3, 2, 1 s. The label's 1 px grow rides the pulse, steady under Reduce motion.*
+- [T1] *Music plays from the first player turn to the HUD leaving; tension = 1 - left / 15 s on the player's turn, else 0.*
+- [T1] *A cue part's Settings toggle is one generic field (`CueComponent.pref`); SettingsPanel tells Feedback of every change in `_put`.*
+- [T1] *Clock numbers in a new `FeedbackTuning`, not HudTuning (w89-reticle owns HudTuning edits this wave).*
+- [T1] *Target lock speed a picker on Gameplay (Normal 1.0, Relaxed 2.0); Reduce motion on Display; Audio a tab before Stats.*
