@@ -24,6 +24,11 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w86-humble-tuning (?855):** Humble holds 65-70% in 3v3 duels, slightly above the 55-65% target: a later number-only tuning look (AP 5 and cost 3 are the levers; `cut_share` and `cut_min` on `humble.gd` stay).
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
+- **w91-real-sounds (?867):** real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
+- **w91-volumes (?867, ?869):** tune cue volumes and the lock_fill pitch by ear (headless builds could not); numbers in `Cues/*.tres` and `Tuning/feedback.tres`.
+- **w91-visual-cues (?867):** visual `CueComponent` subclasses (a `play()` each), so a cue can flash or shake as well as sound.
+- **w91-reticle-green (?866):** a locked green reticle on grass reads weakly; a lighter outline or a ground-aware tint (`Tuning/reticle.tres`).
+- **w91-half-bake-tuning (?865):** the half-bake cost and curve look: R4 (cap 0.8, p 1.5, t 0.5) and R5 (a landed half-bake pays full cost) in `Tuning/cast_fill.tres`; number-only.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 

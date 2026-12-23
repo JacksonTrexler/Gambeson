@@ -700,3 +700,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Shared `SkillSlot.rebuild` and `Unit.bar_refusal`, render_fight without an AI budget, studies from a pack, builds kept apart (w87-tidy)**. (?860)
 - [x] **`chain.gd` owns its hit loop, `contest_rider`, `cast_paced()` for the player's orders, Level Down's roll bonus, the Gist lead (w87-cast-b-rest)**. (?861)
 - [x] **Level Down -4 levels a hit with low costs; timing mutation checks recorded (w88-small)**. (?862)
+- [x] **UI check tool: `Util/ui_check.sh`, the `ui-check` skill, `docs/ui/regions.md`; covers ?810 and ?811 (PR #2)**. (?863)
+- [x] **HUD layout pass (turn panel, system bar, no Hold button) and Adjust UI (drag, resize, opacity, spacing, panel windows, no MV bar) (PR #4)**. (?864)
+- [x] **Cast fill, half-baked casts and feedback: the plan and readings; reticle, `Feedback` sound system, `CastFill`, Slapdash ??, the fill cues (w89-reticle, w89-feedback, w89-cast-fill, w90-cast-cues)**. (?865 to ?869)
