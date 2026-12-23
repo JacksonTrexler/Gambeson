@@ -117,6 +117,8 @@ var _interrupt_left := 0  # actions the interrupter has left
 var _interrupt_chain := {}  # the use chain the interrupter's uses join (Behaviour.Volley.chain: a Chaser's chase), or empty
 var _interrupt_ap: AP  # the free AP its skill uses are paid from, taken back as it ends
 var _picked: Array[Unit] = []  # the units the outermost cast()'s caster picked by hand
+var _charge := {}  # target (Unit or cell) -> impact: the outermost cast()'s or cast_at()'s half-baked charge (HUD.fill: CastFill.impact()); empty: whole
+var _charge_by: Unit  # ...and whose cast it is (a reaction's cast inside it lands whole)
 var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviours' choices() ("": they choose)
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
@@ -1379,11 +1381,13 @@ func _flip(g: Array) -> Array:
 # while (Unit.disable_order()). An automatic skill (Sing) is used on the caster and lands on the nearest units in range
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
-func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:  # an action: logged (journal), its body _act_cast()
+# `charge`: a half-baked cast's [target, impact] pairs (HUD.fill, CastFill.impacts()): each target's payoff lands x its impact (_apply());
+# empty (the AI, a full fill): whole.
+func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:  # an action: logged (journal), its body _act_cast()
 	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
 		return mind.rewind(caster)  # not a step itself: it takes the last one back (Behaviour.rewinds())
-	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
-	var r: bool = Pace.whole(_act_cast.bind(caster, skill, target, spreading, picked, chose))  # whole, at once (cast_paced(): over frames)
+	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose] + ([charge] if not charge.is_empty() else []))
+	var r: bool = Pace.whole(_act_cast.bind(caster, skill, target, spreading, picked, chose, charge))  # whole, at once (cast_paced(): over frames)
 	journal.close(e, r)
 	return r
 
@@ -1392,22 +1396,23 @@ func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: 
 # gates and payment, the `cast` moment, the `attacked` reactions, its rolls, the plan - and the landing (_apply()) whole in one. The
 # player's orders (HUD._run(), which takes no other order meanwhile); the AI and the tests cast whole. w87-cast-b-rest: a cast's
 # work before it lands measured 5.0 ms mean, 7.8 max on the M3 (about 20 and 31 ms on the target), over a frame.
-func cast_paced(caster: Unit, skill: Skill, target: Unit, picked: Array[Unit] = [], chose := "") -> bool:
+func cast_paced(caster: Unit, skill: Skill, target: Unit, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:
 	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
 		return mind.rewind(caster)
-	var e := journal.open(&"cast", [caster, skill, target, false, picked, chose])  # (a replay plays it whole: the same cast)
-	var r: bool = await Pace.paced(self, _act_cast.bind(caster, skill, target, false, picked, chose))
+	var e := journal.open(&"cast", [caster, skill, target, false, picked, chose] + ([charge] if not charge.is_empty() else []))  # (a replay plays it whole: the same cast)
+	var r: bool = await Pace.paced(self, _act_cast.bind(caster, skill, target, false, picked, chose, charge))
 	journal.close(e, r)
 	return r
 
 
-func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
+func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	var depth := _resolving.size()
 	if _casting == 0:
 		_picked = picked
 		_chosen = chose
+		_set_charge(caster, charge)
 	_casting += 1
 	_aims.append(target)
 	var opened := _begin_use(caster, skill)
@@ -1421,6 +1426,7 @@ func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, pic
 	if _casting == 0:
 		_picked = []
 		_chosen = ""
+		_set_charge(null, [])
 	_resolving.resize(depth)
 	_done_casting(caster, done, skill)
 	if done:
@@ -1506,7 +1512,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if caster.channel and caster.channel.skill == skill and skill.behaviours.any(func(x: Behaviour): return x.recast_stops()):
 		end_channel(caster)  # used again: it stops channeling, free (Clairvoyance)
 		return true
-	var strength := decay(caster, skill, target)  # set before paying: mana spent is no decay
+	var strength := decay(caster, skill, target) * impact_for(caster, target)  # set before paying: mana spent is no decay; x a half-baked charge's impact (its effects' scale, what its behaviours read)
 	var unpaid := {}  # what its behaviours read before it's paid for (Behaviour.unpaid(): a drag's spot, while the walk is unspent)
 	for bh in skill.behaviours:
 		unpaid.merge(bh.unpaid(self, caster, skill, target))
@@ -1752,6 +1758,29 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	return p
 
 
+# The outermost cast's half-baked charge (cast()'s `charge` pairs) as _charge, for caster's casts only.
+func _set_charge(caster: Unit, charge: Array) -> void:
+	_charge.clear()
+	_charge_by = caster if not charge.is_empty() else null
+	for pair in charge:
+		_charge[pair[0]] = float(pair[1])
+
+
+# What caster's cast lands on target at, as a share of a whole one: its half-baked charge's impact (CastFill.impact()), the lowest of
+# the cast's for a target it wasn't aimed at (a swap, an area's catch); 1 for any other cast (the AI's, a reaction's inside it, a full fill).
+func impact_for(caster: Unit, target: Variant) -> float:
+	if _charge.is_empty() or caster != _charge_by:
+		return 1.0
+	if _charge.has(target):
+		return _charge[target]
+	return _charge.values().min()
+
+
+# n (damage, healing) x a half-baked impact k: at least 1 where it was more than 0 (as Modifiers.pay()).
+static func baked(n: int, k: float) -> int:
+	return n if k >= 1.0 or n <= 0 else maxi(roundi(n * k), 1)
+
+
 # The CastPlan.Act steps at `moment` of p's landing: its skill's behaviours' (Behaviour.moments()), in their order on the skill,
 # then its caster's passives' (passive_moments(), Unit.hooks()).
 func _moments(p: CastPlan, moment: StringName) -> void:
@@ -1885,7 +1914,7 @@ func _apply(p: CastPlan) -> void:
 		elif step is CastPlan.Mend:
 			var h := mend_of(caster, skill, p.ri, p.zeal, int(p.req[1]), impact_of(caster))
 			target.healed_by = caster
-			mend(target, h.hp, h.power, h.per_wound, h.rounded, h.tags)
+			mend(target, baked(h.hp, impact_for(caster, target)), h.power, h.per_wound, h.rounded, h.tags)
 			target.regain(h.restores)
 		elif step is CastPlan.Blow:
 			_apply_blow(p)
@@ -1909,7 +1938,7 @@ func _apply_blow(p: CastPlan) -> void:
 		var extra := 0
 		for d in bl.extra:
 			extra += roll(d)
-		var power := as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled)
+		var power := baked(as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled), impact_for(caster, target))
 		if p.rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
 			power = strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
 			if power <= 0:
@@ -4111,18 +4140,19 @@ func _lose_cover(u: Unit) -> void:
 # Darkstone's zone, Flamewall, Solar and Wildfire's cones, Observe, Shields Up!, Well Up); trap skills (Snare) lay a trap there (lay());
 # channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
-func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:  # an action: logged (journal), its body _act_cast_at()
-	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall])
-	var r := _act_cast_at(caster, skill, c, held, chose, fall)
+func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false, charge: Array = []) -> bool:  # an action: logged (journal), its body _act_cast_at()
+	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall] + ([charge] if not charge.is_empty() else []))
+	var r := _act_cast_at(caster, skill, c, held, chose, fall, charge)
 	journal.close(e, r)
 	return r
 
 
-func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
+func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false, charge: Array = []) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	if _casting == 0:
 		_chosen = chose
+		_set_charge(caster, charge)
 	_casting += 1
 	var opened := _begin_use(caster, skill)
 	var done := _cast_at(caster, skill, c, held, fall)
@@ -4133,6 +4163,7 @@ func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose :
 	_casting -= 1
 	if _casting == 0:
 		_chosen = ""
+		_set_charge(null, [])
 	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
