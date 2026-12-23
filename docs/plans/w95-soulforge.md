@@ -33,3 +33,16 @@ Kit seams (small, generic, listed so merges can see them): `Builder.form_target(
 ## Not done / follow-ups
 - `also`/`prefers`/`favours` are tag lists (a typed word, ContentCheck marks unknown tempers); a picker over `Bio.BEHAVIOURS` and the gods is a Fields change.
 - The Starter tab (w98), the species/beard data (w97), the dresser mount (the PR 8 card), key ownership (w96), the unit card in the preview (w98-unitcard).
+
+## As built
+- `UnitBuilder` (Unit tab; standalone `unit_builder.tscn` still works): `lead()`, `_others()`, `_resync()`, `check()` (ContentCheck "unit" on the packed scene + name taken), `write_scene(dir)`, `publish_path()`, `to_project`, `_keyed()` against `_base`, `EXPANDED`, `LABELS`, `_shown`. `PersonaBuilder` (`form_target()` = the bio, `_give()`, `foe_read()`). `LookBuilder` + `LookSeam` (`bodies body_of default_body settable beard beard_allowed mounts race_of`). `soulforge.tscn` = ForgeShell, forge `soulforge`, tabs Unit, Persona, Look.
+- `Tests/soulforge_test.gd`: 4 tests, 33 checks (publish+ContentCheck+pool+instance=; events titled by atom + recipe/whole-log replay + undo/rewind across tabs; expanded locked/open + Keyed; Look seam: body, beard, mounts, shared doll untouched). back_scene: `crucible_test` already checks every FORGES scene; one check here ties the row to the scene.
+
+## Mutation spot-checks (each failed the named test, reverted)
+nested path ignored (replay x2, body undo); adopt shares bio and doll (doll copy, body form); never Keyed (Keyed); pool not refreshed (Army.scenes); persona given with no event (event titles, replay, rewind).
+
+## Shots
+`S/shot_w95sf/before` (the old unit_builder state at 8 sizes, base 79a3ea82): `1 errors, 150 warnings`. `after` (unit_builder, forge_shell, soulforge, soulforge_persona, soulforge_look, crucible): `6 errors, 607 warnings, 24 notes`; the errors are the OS giving 1170x2104 at portrait, one per state (the same one the before had). Warnings are the builders' known classes (tap-small, text-small on the bars and tab strip). Looked at wide, four_three and portrait of persona, wide of unit, look and unit_builder: tabs over one set of bars, locks beside stats and level, the red `!` on a cleared appearance, `Timid` and `Predatory Everyman` as the foe reads it, the Look sprite and body card.
+
+## Suite
+Start 16477 checks, 0 failed (1648 tests). End 16513 checks, 0 failed (1652 tests). `unit.py check` ok (also with `metadata/gid` and `metadata/keyed` on a Scenes unit), `skill.py check` ok after `skill.py known-tags` (new `&"word"`s: beard, body, ...), `help.py check` ok, launch log only "11 resources still in use".
