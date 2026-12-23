@@ -35,12 +35,12 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
-## Forges (docs/plans/forges.md; ?874 to ?884)
+## Forges (docs/plans/forges.md; ?874 to ?888)
 Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
-- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884).
-- **Running:** w95-skillforge, w95-worldforge-tiles, w95-soulforge, w96-keys.
+- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884); w95-skillforge (?885), w95-worldforge-tiles (?886), w95-soulforge (?887), w96-keys (?888).
+- **Running:** w96-worldforge-maps, w96-allforge, w97-scenarios, w97-soul-species.
 - **Stash (w96-stash):** not ours; a cloud session's card (`docs/plans/forges-requirements.md` R67); lands through the coordinator.
-- **Wave 4 (w96), still queued:** w96-worldforge-maps, w96-allforge. **Wave 5 (w97):** w97-scenarios, w97-soul-species, w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
+- **Still queued, wave 5 (w97):** w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
 - **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
 - **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
 - **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
@@ -48,10 +48,16 @@ Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requir
 - **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
 - **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
 - **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
-- **w95-catalogue-content (?878):** `Catalogue.DIRS` reads `Content.dirs(kind)` and the builders write new arenas to `user://content/arenas` (w95-skillforge's).
+- **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the builders still write new arenas to `user://arenas` (w96-worldforge-maps's Map tab moves them to `user://content/arenas`).
+- **w96-draft-origin (?885):** a resumed draft forgets its copied-from skill (`SkillBuilder._origin` is not saved), so Keyed compares against blank; save it in the draft.
+- **w96-icon-publish (?885):** the Icon tab's PNG (`icons/skills/<id>.png`) is not published with the skill; Add to game should write both.
+- **w96-persona-pickers (?887):** `also` / `prefers` / `favours` in Persona are plain tag lists; a picker over `Bio.BEHAVIOURS` and the gods (a `Fields` change).
+- **w96-help-soulforge (?887):** `docs/help/crucible.md` and `builders.md` still describe the old unit builder; point them at Soulforge (`help.py check`).
+- **w96-tonic-battle (?888, R73):** `Battle._act_use_item` should refuse an item with `instils` (the Tonic is a between-battle item).
+- **w96-tonic-use (?888, R72):** nothing calls `Item.instil` yet; the Stash card's screen does (`docs/plans/forges-requirements.md` R67, R72, R74).
 
 ## In flight (not here to launch)
-Forges: w95-skillforge, w95-worldforge-tiles, w95-soulforge, w96-keys (see Forges above).
+Forges: w96-worldforge-maps, w96-allforge, w97-scenarios, w97-soul-species (see Forges above).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
