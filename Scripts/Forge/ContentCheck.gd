@@ -469,6 +469,25 @@ static func _root_props(ps: PackedScene) -> Dictionary:
 	return out
 
 
+# Every shipped file of these kinds (all: none given), sorted, as [kind, res path]: a scene only when it is a unit.
+# w93-content's Content.all(kind) adds the player's.
+const DIRS := {"skill": ["Skills", "tres"], "behaviour": ["Behaviours", "gd"], "unit": ["Scenes", "tscn"], "item": ["Items", "tres"],
+	"terrain": ["Terrain", "tres"], "effect": ["Effects", "tres"], "property": ["Properties", "tres"]}
+
+
+static func shipped(kinds: Array = []) -> Array:
+	var out: Array = []
+	for kind: String in (kinds if not kinds.is_empty() else DIRS.keys()):
+		var files := Array(DirAccess.get_files_at("res://" + DIRS[kind][0])).filter(func(f: String) -> bool: return f.get_extension() == DIRS[kind][1])
+		files.sort()
+		for f: String in files:
+			var path := "res://%s/%s" % [DIRS[kind][0], f]
+			var ps: Variant = load(path) if kind == "unit" else null
+			if kind != "unit" or ps == null or is_unit(ps):  # a scene that won't load is reported, whatever it was
+				out.append([kind, path])
+	return out
+
+
 # Whether a scene is a unit: its root an instance of the unit scene.
 static func is_unit(ps: PackedScene) -> bool:
 	var base := ps.get_state().get_node_instance(0) if ps and ps.get_state().get_node_count() > 0 else null
