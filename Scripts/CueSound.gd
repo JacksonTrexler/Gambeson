@@ -18,9 +18,19 @@ extends CueComponent
 @export var pitch_to := 1.0
 @export var cooldown := 0.0  # seconds before it plays again (a repeat inside is dropped)
 @export_range(1, 8, 1) var voices := 2  # of it at once; one more takes the oldest's player
+@export_range(-1.0, 0.5, 0.005) var pitch_variance := -1.0  # +- pitch each play varies by (-1: FeedbackTuning.jitter)
+
+@export_group("Shaping")  # non-destructive (SoundShape): the streams stay as they are; what plays is shaped from them, and cached
+@export var trim_start := 0.0  # seconds of the stream before this are cut
+@export var trim_end := 0.0  # ...and after this (0: its end)
+@export var fade_in := 0.0  # seconds from the trim's start to full volume
+@export var fade_out := 0.0  # seconds from full volume to silence at the trim's end
+@export var dead_zones := PackedVector2Array()  # silenced spans, (from, to) seconds of the stream
+@export var loop := false  # plays round until stopped (the Lab, a scene's player); the pool's voices take it back as for any sound
 
 var _last_at := -INF  # when it last played (Feedback.now() seconds)
 var _last_pick := -1
+var _shaped := {}  # stream -> [shaping key, its shaped AudioStreamWAV]
 
 
 # The pitch ctx puts it at, before jitter.
@@ -64,4 +74,31 @@ func play(hub: Feedback, ctx: Dictionary, now: float) -> void:
 		return
 	_last_pick = i
 	if hub:
-		hub.play_sound(self, streams[i], pitch(ctx))
+		hub.play_sound(self, shaped(streams[i]), pitch(ctx))
+
+
+# The shaping fields as SoundShape reads them.
+func shaping() -> Dictionary:
+	return {trim_start = trim_start, trim_end = trim_end, fade_in = fade_in, fade_out = fade_out, dead_zones = dead_zones, loop = loop}
+
+
+# Shaped at all (a default CueSound plays its streams as they are, never decoded).
+func is_shaped() -> bool:
+	return trim_start > 0.0 or trim_end > 0.0 or fade_in > 0.0 or fade_out > 0.0 or not dead_zones.is_empty() or loop
+
+
+# What plays for one of its streams: the stream itself, or it shaped (cached until a shaping field changes).
+func shaped(stream: AudioStream) -> AudioStream:
+	if stream == null or not is_shaped():
+		return stream
+	var key := var_to_str(shaping())
+	var hit: Array = _shaped.get(stream, [])
+	if hit.is_empty() or hit[0] != key:
+		hit = [key, SoundShape.bake(stream, shaping())]
+		_shaped[stream] = hit
+	return hit[1]
+
+
+# The +- pitch a play varies by.
+func variance() -> float:
+	return FeedbackTuning.current().jitter if pitch_variance < 0.0 else pitch_variance

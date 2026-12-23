@@ -144,7 +144,7 @@ func play_sound(by: CueSound, stream: AudioStream, pitch: float) -> void:
 	var p: AudioStreamPlayer = mine[0] if mine.size() >= by.voices else (free if free else oldest)
 	if p == null:
 		return
-	var j := FeedbackTuning.current().jitter
+	var j := by.variance()
 	p.stop()
 	p.stream = stream
 	p.bus = by.bus
