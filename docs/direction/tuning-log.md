@@ -111,3 +111,10 @@
 ### Level Down - w88-small
 - [T0] Effect_level amount -1 to -4; costs low ap, low sweet nothings only (L5 duel 3% to 63%, L7 52%, L1 about 10%).
 - [T1] At level 1 there is nothing to drain (`lv()` floors at 1); no AI change.
+
+## Wave 89 (2026-12-23)
+
+### `Tuning/reticle.tres` (`ReticleTuning`) - w89-reticle
+- [T0] diamond 22, line 1 (2 high contrast), hover_alpha 0.6, base_alpha 0.3 (held 0.55), inner_alpha 0.55, held_lighten 0.45, shadow 0.35, tick 0.15 + 0.2, trace_steps 6, dash 3 / gap 2.
+- [T0] Locked: flash 0.2 s lighten 0.8, pulse 1.2 Hz, alpha 0.25, scale 0.04. Commit 0.15 s to 125%; cancel 0.1 s to 70%, grey (0.6, 0.6, 0.62). Seen at 4x, not played.
+
