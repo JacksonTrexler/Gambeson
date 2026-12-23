@@ -134,6 +134,36 @@ func test_tether() -> void:
 	ok(fresh.size() == 2 and fresh.all(func(u: Unit): return _daze(u) == 0), "it bears them all: the new ones come untethered")
 
 
+# The AI's price counts the Dazed a summon carries (?818, w86-ai-follow; Behaviour.tethered(), Tether.lost()): none for a summoner that bears it all, more for one
+# holding more, and the Dazed it adds to the bodies already in hand; a summoner at the edge of what it holds stops raising more.
+func test_ai_prices_tether() -> void:
+	var caster := v(1)
+	caster.learned.append(slot(skeleton, 1)); caster.sync_bar()
+	roomy(caster)
+	caster.intelligence = 30  # a soft cap of 11
+	stage(lancin, {caster: Vector2i(4, 3), v(3): Vector2i(10, 3)})
+	var c := b.cast_of(caster, skeleton, null, 1, true)
+	var bh: Behaviour = skeleton.behaviours[0]
+	var first := bh.tethered(c)
+	ok(first > 0.0 and first < bh.bodies(c), "two bodies at rank I past what it bears: some of them lost to Dazed (%.2f of %d)" % [first, bh.bodies(c)])
+	caster.afflict(effect("tether_ease", 99.0), 9)
+	ok(bh.tethered(c) == 0.0, "it bears them all: nothing lost")
+	caster.timed.clear()
+	for i in 4:
+		var more := b.summon(load("res://Scenes/skeleton.tscn"), lancin, Vector2i(5 + i, 5))
+		more.raised_by = caster
+	var t := TetherTuning.current()
+	var w := Tether.weight(b, caster)
+	var own := 2.0 * Tether.steps(w + 2.0 * t.per_level, Tether.bears(caster, 1)) * t.ai_loss / t.max_steps
+	ok(bh.tethered(c) > first and bh.tethered(c) > own + 0.0001, "more in hand: the Dazed it adds to them counts too (%.2f, its own two %.2f)" % [bh.tethered(c), own])
+	caster.ap[0].amount = 99.0
+	var log: Array[String] = []
+	ok(not AI._summon(b, caster, AI._reads(b, caster), log), "four in hand, the price is past what two more are worth: no more raised (%s)" % [log])
+	TetherTuning.current().enabled = false
+	ok(bh.tethered(c) == 0.0 and AI._summon(b, caster, AI._reads(b, caster), log), "with the tether off the same cast is raised")
+	TetherTuning.current().enabled = true
+
+
 func _daze(u: Unit) -> int:
 	for e: Effect in u.timed:
 		if e.name == "Dazed":

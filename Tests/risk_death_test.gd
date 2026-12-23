@@ -177,3 +177,30 @@ func test_sight_sharpens() -> void:
 	b.move(o, Vector2i(5, 5))
 	o.learned.back().rank = 1; o.refresh()
 	ok(b.death.sight(u) > 0.0 and b.death.sight(u) < near, "rank I, a tile off: less sharp (%s)" % b.death.sight(u))
+
+
+# The belief counts what waits for it besides the ground (docs/plans/w86-ai-follow.md, ?815): the wounds ticking on it before its next turn
+# (Battle.ticking(): a bleed, poison) and the foes' replies its planner reads on the tile (Exposure.at(), only for a unit that plans replies:
+# its int mod; reply_seen only spares the reads of foes too far to matter).
+func test_replies_and_wounds() -> void:
+	stage(lancin, {v(1): Vector2i(4, 4), v(3): Vector2i(6, 4)})
+	var u := v(1)
+	u.wisdom = 30
+	u.intelligence = 14
+	u.hp = 3
+	u.max_hp = 40
+	sharp(u)
+	v(3).strength = 40
+	ok(b.death.replies(u, u.cell) > 0.0 and b.death.stay_fatal(u), "a foe beside its tile that can strike it dead: the skull (%.1f of %d HP)" % [b.death.replies(u, u.cell), u.hp])
+	ok(b.death.walk_loss(u, [Vector2i(3, 4)]) > 0.0, "and the tile it walks to is read the same")
+	u.intelligence = 8
+	ok(b.death.replies(u, u.cell) == 0.0 and not b.death.stay_fatal(u), "a dull unit plans no replies: no skull")
+	u.intelligence = 14
+	b.move(v(3), Vector2i(30, 30))
+	ok(b.death.replies(u, u.cell) == 0.0, "a foe too far to reach it is not counted")
+	var bleed := effect("bleed", 5.0)
+	u.afflict(bleed, 3)
+	u.timed[bleed].since = -1  # put on in an earlier turn: it takes this one
+	ok(is_equal_approx(b.ticking(u), 5.0) and b.death.stay_fatal(u), "a bleed due before its next turn that outlasts its HP: the skull with no foe near (%.1f)" % b.ticking(u))
+	u.timed[bleed].since = b.turns_begun
+	ok(b.ticking(u) == 0.0 and not b.death.stay_fatal(u), "one put on this turn doesn't tick yet")
