@@ -3,14 +3,19 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/layer.gd" id="b_layer"]
+[ext_resource type="Script" path="res://Scripts/Pattern.gd" id="s_pattern"]
 [ext_resource type="Resource" path="res://Terrain/flood.tres" id="r_flood"]
+
+[sub_resource type="Resource" id="Pattern_layer"]
+script = ExtResource("s_pattern")
+kind = "square"
+size = 1
+falloff = 1
 
 [sub_resource type="Resource" id="Behaviour_layer"]
 script = ExtResource("b_layer")
 terrain = ExtResource("r_flood")
-shape = &"square"
-size = 1
-falloff = 1
+pattern = SubResource("Pattern_layer")
 term = "wells"
 says = "Floods the tile {r:$r} deep and the tiles beside it {r:$less}, for {t:$r turns}"
 verb = "Floods"

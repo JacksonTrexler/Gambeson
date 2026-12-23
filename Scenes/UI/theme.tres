@@ -53,7 +53,7 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="ButtonNormal"]
 content_margin_left = 4.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
 bg_color = Color(0.137, 0.153, 0.2, 1)
@@ -69,7 +69,7 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="ButtonHover"]
 content_margin_left = 4.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
 bg_color = Color(0.18, 0.2, 0.26, 1)
@@ -85,7 +85,7 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="ButtonPressed"]
 content_margin_left = 4.0
-content_margin_top = 2.0
+content_margin_top = 3.0
 content_margin_right = 4.0
 content_margin_bottom = 1.0
 bg_color = Color(0.23, 0.255, 0.33, 1)
@@ -101,7 +101,7 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="ButtonDisabled"]
 content_margin_left = 4.0
-content_margin_top = 1.0
+content_margin_top = 2.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
 bg_color = Color(0.1, 0.11, 0.14, 1)
@@ -184,15 +184,19 @@ corner_radius_bottom_left = 1
 
 [sub_resource type="StyleBoxFlat" id="Focus"]
 draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.77, 0.28, 0.9)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+expand_margin_left = 1.0
+expand_margin_top = 1.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.96, 0.98, 1, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="Field"]
 content_margin_left = 4.0
@@ -216,11 +220,11 @@ content_margin_top = 1.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
 bg_color = Color(0.05, 0.055, 0.07, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.77, 0.28, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.96, 0.98, 1, 0.95)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -312,6 +316,7 @@ TabContainer/colors/font_unselected_color = Color(0.9, 0.91, 0.94, 1)
 TabContainer/constants/side_margin = 0
 TabContainer/font_sizes/font_size = 7
 TabContainer/styles/panel = SubResource("TabPanel")
+TabContainer/styles/tab_focus = SubResource("Focus")
 TabContainer/styles/tab_hovered = SubResource("ButtonHover")
 TabContainer/styles/tab_selected = SubResource("ButtonPressed")
 TabContainer/styles/tab_unselected = SubResource("ButtonNormal")
@@ -362,3 +367,8 @@ Primary/styles/hover = SubResource("PrimaryHover")
 Primary/styles/hover_pressed = SubResource("PrimaryPressed")
 Primary/styles/normal = SubResource("PrimaryNormal")
 Primary/styles/pressed = SubResource("PrimaryPressed")
+TabBar/styles/tab_focus = SubResource("Focus")
+HSlider/styles/focus = SubResource("Focus")
+VSlider/styles/focus = SubResource("Focus")
+ItemList/styles/focus = SubResource("Focus")
+Tree/styles/focus = SubResource("Focus")

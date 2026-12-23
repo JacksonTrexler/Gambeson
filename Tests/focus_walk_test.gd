@@ -133,3 +133,44 @@ func test_screens() -> void:
 	bad = walk(a)
 	ok(bad.is_empty(), "the Arena screen: %s" % [bad])
 	a.free()
+
+
+# The walked halls' menus (Home's bench, the Library's gate and desk): a first focus, every control reachable, no dead ends.
+func test_halls() -> void:
+	Game.hero = {faction = lancin, role = load("res://Roles/fighter.tres"), name = "Brann"}
+	Game.library = {}
+	var h: Home = load("res://Scenes/home.tscn").instantiate()
+	h.travels = false
+	tree.root.add_child(h)
+	h.pace = 0.0
+	h.place(Home.BENCH + Vector2i(-1, 0))
+	h.step(Vector2i.RIGHT)
+	await tree.process_frame
+	await tree.process_frame
+	ok(h.menu != null, "the bench opens its menu")
+	if h.menu:
+		var bad := walk(h.menu)
+		ok(bad.is_empty(), "Home's bench: %s" % [bad])
+	h.free()
+	var lib: Library = load("res://Scenes/library.tscn").instantiate()
+	lib.travels = false
+	tree.root.add_child(lib)
+	lib.pace = 0.0
+	lib.place(Library.LECTERN + Vector2i(0, 1))
+	lib.step(Vector2i.UP)
+	await tree.process_frame
+	await tree.process_frame
+	ok(lib.menu is LibraryDesk, "the lectern opens the desk")
+	if lib.menu:
+		var bad := walk(lib.menu)
+		ok(bad.is_empty(), "the Library's desk: %s" % [bad])
+	lib.close_menu()
+	LibraryTuning.current().locked = true
+	lib.open_gate()
+	await tree.process_frame
+	await tree.process_frame
+	if lib.menu:
+		var bad := walk(lib.menu)
+		ok(bad.is_empty(), "the Library's gate: %s" % [bad])
+	LibraryTuning.current().locked = false
+	lib.free()

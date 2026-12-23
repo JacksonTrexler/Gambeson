@@ -107,3 +107,5 @@
 **Glare** (check)  A gaze delivered with no attack roll: armor does not stop it landing. A target that noticed the cast may try a very hard dex dodge; then it makes a very hard save, usually wis; failing, a hard con check, blurry and wide, sets how much builds up, which armor Dampens; a clean pass is rare.
 
 **Dampens** (check)  Armor against the con check of a glare's impact: armor above its difficulty lowers it by a blurred share of the gap. Even sturdy armor usually falls a little short.
+
+**Guard ??** (check)  A blow from the front cone of a unit holding its shield up (Shields Up!). Effects tagged guard count on it.

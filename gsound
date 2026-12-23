@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The Sound Lab (Scenes/SoundLab/sound_lab.tscn), as ./gun runs the game: ./gsound [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" sound "$@"

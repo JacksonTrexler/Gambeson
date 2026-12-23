@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/invalid.wav" id="1_invalid"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="2_cuesound"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="3_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="4_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("2_cuesound")
+streams = Array[AudioStream]([ExtResource("1_invalid")])
+bus = &"UI"
+
+[resource]
+script = ExtResource("3_cue")
+components = Array[ExtResource("4_cuecomponent")]([SubResource("Sound")])

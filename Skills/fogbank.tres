@@ -3,11 +3,17 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/layer.gd" id="b_layer"]
+[ext_resource type="Script" path="res://Scripts/Pattern.gd" id="s_pattern"]
 [ext_resource type="Resource" path="res://Terrain/brainfog.tres" id="r_brainfog"]
+
+[sub_resource type="Resource" id="Pattern_layer"]
+script = ExtResource("s_pattern")
+kind = "burst"
 
 [sub_resource type="Resource" id="Behaviour_layer"]
 script = ExtResource("b_layer")
 terrain = ExtResource("r_brainfog")
+pattern = SubResource("Pattern_layer")
 term = "fogbank"
 says = "Lays Brainfog on every tile within {r:$reach} (and the caster's mod) of the target, for {t:$r turns}: whoever it meets saves ({d:con mod}, very difficult) or takes {r:$r} off its information, no lower than reading emotes"
 verb = "Shrouds"

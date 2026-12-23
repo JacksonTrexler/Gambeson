@@ -100,6 +100,7 @@ var _closing := false  # a side's turn has ended under its last walks, still sho
 var plan := {}  # the hovered move, as the selected unit expects it (Battle.walk)
 var caught: Array[Unit] = []  # the units an aimed area skill would catch at the hovered tile (_caught()): they glow fully
 var reach: Dictionary[Vector2i, float] = {}  # tiles the selected unit expects to reach, and the cost
+var cheap := 0.0  # movement points the selected unit's dex AP still buys from where it stands (dearer())
 var charge := NOWHERE  # the hovered foe a click would walk up to and use a skill on
 var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
@@ -137,9 +138,13 @@ var _intro: Tween  # the initiative roll on screen
 var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
+var fill := CastFill.new()  # the player's cast fill: targets stuck, charge kept for the turn, a commit held until full (CastFill; _tick_fill())
+var _bake: Array = []  # the [target, impact] pairs of the commit firing now (_fill_fire()): a half-baked cast's charge, for Battle.cast()
 var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
 var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
+var fill_cues := FillCues.new()  # the cast fill's cues (fill_event -> Feedback, FillCues)
+var clock_fx := ClockFeedback.new()  # its countdown cues, the panels' tint and the music's tension as it runs down (ClockFeedback)
 var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
 var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
 var study_cursor: TextureRect  # a magnifying glass by the pointer over what a click would study (study_state()): grey when it can't
@@ -148,6 +153,7 @@ signal intro_done
 signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying one word (_refuse())
 signal prepared  # preparation's over: the battle begins (begin_battle())
 signal beat_framed(at: Unit)  # a cause's follow-up blows (one beat) fall on `at`: the camera frames it (BattleCamera)
+signal fill_event(kind: StringName, ctx: Dictionary)  # the cast fill (fill: CastFill): started, progress, ready, held, committed, cancelled, invalid, half_baked, fizzled; ctx {unit, skill, target, progress...} (for the cues)
 signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
@@ -180,7 +186,6 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var bar: SlotColumns = %Hotbar
 @onready var trait_bar: SlotColumns = %Traits  # after the hotbar, greyed: what takes no slot (band(): traits, free lends); the ones cast or switched are keyed and used there
 @onready var book_button: IconButton = %BookButton  # the dock's book: the Spellbook
-@onready var hold_button: Button = %HoldButton
 @onready var prep_button: Button = %PrepButton
 @onready var auto_button: Button = %AutoButton  # the selected unit on auto (toggle_auto()); lit while the party is (the leader's is the party's)
 @onready var party_button: Button = %PartyButton
@@ -201,7 +206,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"adjust_ui": false, "ui_opacity": 100, "high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false, "reduce_motion": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -214,6 +219,7 @@ var high_contrast := false  # accessibility: brighter allied glow, heavier borde
 var suspicious_marks := false  # accessibility: every suspicious tile shows a plain ?
 var persona := PersonaPanel.new()  # Personify's active half
 var sheet := CharacterSheet.new()  # the character icon: equipment, hearts and the stash
+var layout := HudLayout.new()  # Adjust UI: where the player moved the sections, the bar's width, the spacing and the opacity
 var _personifying: Array = []  # [unit, skill] the persona panel is open for
 
 
@@ -232,7 +238,7 @@ func _ready() -> void:
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
-	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
+	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to DF, the hexagon and six skills fit a 270-high screen without a scroll
 	tight.content_margin_top = 3.0
 	tight.content_margin_bottom = 3.0
 	($Root/Left as PanelContainer).add_theme_stylebox_override(&"panel", tight)
@@ -296,7 +302,11 @@ func _ready() -> void:
 	battle.traveled.connect(_on_touch_walk)
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.turn_changed.connect(func(_was: Faction, now: Faction) -> void:
+		Feedback.fire(&"turn_start", {side = &"ally" if Faction.friends(now, command.faction()) else &"foe"}))
 	battle.journal.logged.connect(_stamp)
+	fill.event.connect(func(kind: StringName, ctx: Dictionary) -> void: fill_event.emit(kind, ctx))
+	fill_event.connect(fill_cues.on_event)
 	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
 	battle.mind.rewound.connect(_on_rewound)
@@ -386,7 +396,6 @@ func _ready() -> void:
 	for u: Unit in battle.get_node("Units").get_children():
 		_watch_unit(u)
 	book_button.pressed.connect(toggle_spellbook)
-	hold_button.pressed.connect(hold)
 	prep_button.toggled.connect(func(on: bool): _arm_prep(on))
 	auto_button.toggled.connect(func(_on: bool): toggle_auto(selected))
 	party_button.pressed.connect(toggle_party)
@@ -412,8 +421,12 @@ func _ready() -> void:
 	if controls:
 		controls.changed.connect(_on_scheme)
 	get_tree().root.size_changed.connect(_relayout)
+	add_child(layout)
+	layout.setup(self)
+	layout.adjust_changed.connect(func(on: bool) -> void: settings.show_adjust(on))  # the lock and the Settings toggle agree
 	for k: String in SETTING_DEFAULTS:
 		_on_setting(k, Prefs.get_pref(k, SETTING_DEFAULTS[k]))  # as saved (a new player's: the defaults)
+	_on_setting("section_gap", Prefs.get_pref("section_gap", HudTuning.current().section_gap))
 	%LogIcon.pressed.connect(toggle_log)
 	%LogClose.pressed.connect(_close_panels)
 	add_to_group(&"guide")
@@ -490,6 +503,7 @@ func _begin() -> void:
 
 
 func _exit_tree() -> void:
+	clock_fx.stop(clock_label)  # the panels' tint and the music go with the battle
 	if is_instance_valid(overlay):
 		overlay.hud = null  # it may draw once more before it goes
 		overlay.top.queue_free()
@@ -504,6 +518,7 @@ func _process(delta: float) -> void:
 	play_shows()
 	tick_confirm(delta)
 	tick_press(delta)
+	tick_fill(delta)
 	_hurry()
 	for l in _spinning:
 		l.text = str(randi_range(1, 20))
@@ -532,6 +547,7 @@ func _process(delta: float) -> void:
 	_tick_auto(delta)
 	_fade_left(delta)
 	_fit_left()
+	layout.place()  # (before what stands beside the sections: the windows, the pane, the objective)
 	_tick_note(delta)
 	_place_windows()
 	if pane.visible:
@@ -724,6 +740,8 @@ func _set_selected(u: Unit) -> void:
 		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
+	if selected != fill.unit:
+		fill.clear()  # (its charges stay for the turn)
 	_tapped = -1
 	aim = false
 	prep_aim = false
@@ -741,7 +759,10 @@ func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 	if aim and selected and Command.basic_strategy(armed) != null and battle.on_map(c):
 		_basic(selected, armed, c)
 		return
-	_run(intent(c, force, inspect, alt))
+	var it := intent(c, force, inspect, alt)
+	if _fill_on() and _fill_click(it, [c, force, inspect, alt]):
+		return
+	_run(it)
 
 
 # A left click or tap from the pointer: it targets after TARGET_HOLD, so a second click on the same tile
@@ -776,7 +797,9 @@ func tick_press(delta: float) -> void:
 # yet, focus it (cancelling a click waiting to target it); on the focused one, or off the map, step back (cancel()).
 func right_click(c: Vector2i) -> void:
 	_pending.clear()
-	if (aim and armed != null) or prep_aim:
+	if _fill_on() and fill.active():
+		_fill_back()
+	elif (aim and armed != null) or prep_aim:
 		disarm()
 	elif c != NOWHERE and c != focus_cell:
 		focus(c)
@@ -881,6 +904,8 @@ func use_slot(i: int) -> void:
 		_pick_slot(u, i)
 		if not u.can_afford(s):
 			_refuse(u, _short(u, s))
+		elif self_skill(u, s) and again and _fill_on():
+			_fill_recast(u, s)  # the second press: committed (held until full)
 		elif self_skill(u, s) and again:
 			_quick_run(u, s, intent(u.cell))  # the second press: used
 		elif twice and (aim or not s.on_tile()) and not s.passive:
@@ -891,6 +916,8 @@ func use_slot(i: int) -> void:
 			aim = not (again and aim)
 		elif picks_of(u, s) > 0:
 			aim = true  # a skill that takes picks: clicks on foes choose them, until its key again
+		if _fill_on() and not _panel_open() and get_tree().get_nodes_in_group(POPUP).is_empty():
+			_fill_start(u, s)  # selected: its own pick is stuck and fills (R8)
 		_replan()
 		_mark()
 
@@ -902,6 +929,9 @@ func quick_cast() -> void:
 	var u := selected
 	var s := armed
 	if not u or not s or not hand(u) or not _slot_usable(u, slot) or self_skill(u, s):
+		return
+	if _fill_on():
+		_fill_recast(u, s)  # pressed again: the stuck targets (else its own pick) commit, held until full
 		return
 	var at: Variant = Suggestion.aim_for(battle, u, s, command)
 	if at == null:
@@ -970,6 +1000,7 @@ func _pick_slot(u: Unit, i: int) -> void:
 		prep_aim = false
 		picked.clear()
 		chose = ""
+		fill.clear()
 	slot = i
 	_last_slot[u] = i
 	_note = ""
@@ -1020,6 +1051,7 @@ func disarm() -> void:
 	prep_aim = false
 	picked.clear()
 	chose = ""
+	fill.clear()
 	_replan()
 	_mark()
 
@@ -1045,6 +1077,8 @@ func cancel() -> void:
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
+	elif _fill_on() and fill.active():
+		_fill_back()  # (a pad's back too) the last stuck target let go, then the skill disarmed
 	elif aiming() or picking() or prep_aim:
 		disarm()
 	elif selected != null and selected != command.leader and command.leader.is_alive():
@@ -1138,8 +1172,8 @@ func back_to_battle() -> void:
 
 
 # The left bar's unit half (the card, the skills, the orders) fades out while nothing is selected (nor held up for a look), and back in
-# when something is (the user, 2026-12-10). The bar itself stays: its foot holds the turn, the turn order, End turn and the dock (w77: the
-# one bar). `left_shown` (0..1) is how far in the unit half is.
+# when something is (the user, 2026-12-10). The bar itself stays: its foot is the dock of windows. The turn order and End turn stand
+# apart, in the bottom right corner (TurnPanel), and Help and Settings in the top right (SystemBar): the user, 2026-12-22. `left_shown` (0..1) is how far in the unit half is.
 func _fade_left(delta: float) -> void:
 	var t := CameraTuning.current()
 	var want := selected != null or focus_cell != NOWHERE
@@ -1165,16 +1199,16 @@ func _fit_left() -> void:
 		tall = minf(left.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y + (%Card as Control).get_combined_minimum_size().y, room)
 	if left.anchor_bottom != 0.0:
 		left.anchor_bottom = 0.0
-	if not is_equal_approx(left.offset_bottom, 3.0 + tall):
-		left.offset_bottom = 3.0 + tall
+	if not is_equal_approx(left.offset_bottom, left.offset_top + tall):
+		left.offset_bottom = left.offset_top + tall  # (from wherever Adjust UI put its top)
 
 
-# The left bar's parts about the selected unit, above its turn foot (_fade_left()).
+# The left bar's parts about the selected unit, above its dock of windows (_fade_left()).
 func unit_half() -> Array[Control]:
 	var col: Control = $Root/Left/Column
 	var out: Array[Control] = []
 	for c in col.get_children():
-		if c.name == &"TurnRow":
+		if c.name == &"Dock":
 			break
 		out.append(c)
 	return out
@@ -1191,10 +1225,12 @@ func _place_windows() -> void:
 	if not (party_panel.visible or bottom_bar.visible):
 		return
 	var left := $Root/Left as Control
-	var x := left_rect().end.x + 3.0
+	var x := left_rect().end.x + layout.gap
 	if party_panel.visible:
-		party_panel.position = Vector2(x, left.position.y)
 		party_panel.size = party_panel.get_combined_minimum_size().max(Vector2(88, 0))
+		if x + party_panel.size.x > get_viewport().get_visible_rect().size.x - 3.0:  # the bar moved to the right (Adjust UI): the window opens on its left
+			x = left_rect().position.x - layout.gap - party_panel.size.x
+		party_panel.position = Vector2(x, left.position.y)
 	if bottom_bar.visible:
 		_place_bottom(x)
 
@@ -1207,16 +1243,25 @@ func _place_bottom(x: float) -> void:
 	var h := 0.0
 	var from := 3.0
 	var w := 0.0
+	var to := view.x - 3.0
+	var lb := left_rect()
 	for pass_ in 2:  # the rows (so the height) go by the width, which goes by where it starts, which goes by the height: settled in two passes
 		h = bottom_bar.get_combined_minimum_size().y
-		from = x if left_rect().end.y > view.y - h - 6.0 else 3.0
-		var room := view.x - 3.0 - from - pad.x
+		from = x if lb.end.y > view.y - h - 6.0 and lb.get_center().x < view.x / 2.0 else 3.0
+		to = view.x - 3.0
+		var turn := (%TurnPanel as Control).get_global_rect()
+		if (%TurnPanel as Control).visible and turn.end.y > view.y - h - 6.0 and turn.get_center().x > view.x / 2.0:
+			to = turn.position.x - layout.gap  # never under the turn order and End turn (bottom right)
+		if lb.get_center().x > view.x / 2.0 and lb.end.y > view.y - h - 6.0:
+			to = minf(to, lb.position.x - layout.gap)  # nor under the left bar, moved to the right (Adjust UI)
+		var room := to - from - pad.x
 		w = maxf(bar.grid_size(room).x, trait_bar.grid_size(room).x) + pad.x
 		for sc: SlotColumns in [bar, trait_bar]:
 			sc.fit_width = w - pad.x
 			sc.update_minimum_size()
 	h = bottom_bar.get_combined_minimum_size().y
-	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)
+	var at := roundf(from + (view.x - 3.0 - from - w) / 2.0)  # centred, unless that runs under the turn panel
+	at = maxf(from, minf(at, to - w))
 	bottom_bar.offset_left = at
 	bottom_bar.offset_right = at + w
 	bottom_bar.offset_top = -3.0 - h
@@ -1309,7 +1354,7 @@ func toggle_skills() -> void:
 
 # A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
 func _windowed() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible or layout.window_open()
 
 
 # The window that's up (a pad's focus goes into it, Pad.watch()), or null.
@@ -1331,7 +1376,7 @@ func _pad_target() -> Control:
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible or layout.window_open()
 
 
 # The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
@@ -1483,7 +1528,10 @@ func _on_setting(key: String, value: Variant) -> void:
 	match key:
 		"high_contrast":
 			high_contrast = value
+			clock_fx.high_contrast = value
 			_apply_contrast()
+		"reduce_motion":
+			clock_fx.reduce_motion = value
 		"ally_glow":
 			ally_glow = HUD.ALLY_GLOWS.get(value, ALLY_GLOW)
 		"suspicious_marks":
@@ -1503,6 +1551,14 @@ func _on_setting(key: String, value: Variant) -> void:
 			fast_enemy = value
 		"suggest_glow":
 			suggest_glow = value
+		"adjust_ui":
+			layout.set_adjust(bool(value))
+		"ui_opacity":
+			layout.set_opacity(int(value))
+		"section_gap":
+			layout.set_gap(int(value))
+		"layout_reset":
+			layout.reset_places()
 	_mark()
 
 
@@ -1677,6 +1733,7 @@ func _close_panels() -> void:
 	persona.hide()
 	sheet.hide()
 	party_panel.hide()
+	layout.close_window()  # a section docked as a window (Adjust UI)
 	_mark()
 	_update_tip()
 
@@ -1804,7 +1861,12 @@ func end_turn() -> void:
 		_say("")
 		_mark()
 		return
+	if clock_on and clock > 0.0:
+		Feedback.fire(&"turn_end")  # the player ended it (out of time sounds its own)
 	clock_on = false
+	_half_bake()  # a cast stuck and partly filled resolves as it is (R6)
+	if not my_turn():
+		return
 	spellbook.hide()
 	_act_alone(command.faction(), command.idle())
 
@@ -1869,17 +1931,19 @@ func turn_seconds() -> float:
 
 
 # The turn clock ticks while it's the player's turn - but not while Settings is open, nor unwatched
-# (pace 0: tests) - and ends the turn when it runs out. Shown top middle, red in its last 5 seconds.
+# (pace 0: tests) - and ends the turn when it runs out. Shown top middle; its last seconds tick and tint the panels (ClockFeedback).
 func _tick_clock(delta: float) -> void:
 	var on := turn_clock and pace > 0.0 and clock_on and my_turn()  # not before _on_turn() sets it: turns change deferred
 	clock_label.visible = on
 	if not on:
+		clock_fx.update(0.0, false, false, clock_label)
 		return
-	if not (settings.visible or help.visible or resolving):
+	var paused := settings.visible or help.visible
+	if not (paused or resolving):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
 	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
-	clock_label.add_theme_color_override(&"font_color", FOE if shown <= 5.0 else Color.WHITE)
+	clock_fx.update(shown, true, paused, clock_label)
 	if clock <= 0.0:
 		_log("[color=#6b7180]Out of time[/color]")
 		end_turn()
@@ -1894,6 +1958,8 @@ func _keep_xp(e: Dictionary) -> void:
 
 
 func _stamp(e: Dictionary) -> void:
+	if e.get("by", "") != "" and selected and e.by == String(selected.name):
+		fill.clear()  # an order of its own (a walk...) lets go of what was stuck; the charge stays
 	if not clock_on:
 		return
 	clock = maxf(clock - turn_timer.order(), 0.0)  # up to the input that gave it; its resolution and the frame drawing it aren't the player's (TurnClock)
@@ -2574,7 +2640,7 @@ func _show_ring() -> void:
 	for w in _waits.values():
 		if best.is_empty() or w.need > best.need:
 			best = w
-	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from
+	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from and overlay.reticles.is_empty()  # (one wait: the reticle shows it)
 	if confirm_ring.visible:
 		confirm_ring.progress = best.t / best.need
 		confirm_ring.position = _pointer() + Vector2(9, -16)
@@ -2739,7 +2805,7 @@ func _run(it: Dictionary) -> void:
 			var took := false
 			if why == "" or not walked:
 				if s.on_tile():
-					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false))
+					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false), _bake.duplicate())
 				elif target != null:
 					took = await _order_cast(u, s, target)
 			if took:
@@ -2753,8 +2819,9 @@ func _run(it: Dictionary) -> void:
 # An order's cast of s by u on t (_run()): watched, over frames (Battle.cast_paced(): a frame may go between its steps, w87-cast-b-rest), the
 # inputs pressed meanwhile held and given again after it; unwatched (pace 0: tests), whole. Whether it took.
 func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
-	if pace <= 0.0:
-		return battle.cast(u, s, t, false, picked, chose)
+	var bake := _bake.duplicate()
+	if pace <= 0.0 or not bake.is_empty():  # (a half-baked one too: the turn may be ending under it)
+		return battle.cast(u, s, t, false, picked, chose, bake)
 	resolving = true
 	var took: bool = await battle.cast_paced(u, s, t, picked.duplicate(), chose)
 	resolving = false
@@ -2763,6 +2830,258 @@ func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
 	for e in again:
 		Input.parse_input_event(e)
 	return took
+
+
+# --- Cast time (fill: CastFill; docs/plans/w89-cast-fill.md, cast-fill-feedback.md R1-R8)
+# No extra input: selecting a skill sticks its own pick (_fill_start()) and it fills; a click or tap on a target sticks it, and one that brings
+# the stuck count to the skill's limit commits (a one-target skill: any click on a valid target, replacing the pick); pressing the skill again
+# commits (_fill_recast()). A commit before full is held and fires when every target is (_tick_fill()); with the half_bake stat it resolves
+# at once at its charge. Right-click (or back) lets go of the last stuck target, then disarms; charge stays for the turn. The turn's end
+# resolves a cast stuck and part-filled as it is (_half_bake()). The AI never fills.
+
+# Whether the player's casts fill now: its turn, in battle, unless the suite turns it off (CastFillTuning.instant).
+func _fill_on() -> bool:
+	return not CastFillTuning.current().instant and is_instance_valid(battle) and battle.phase == Battle.Phase.TURNS and my_turn()
+
+
+# How many targets a commit of s by u takes: its picks (Battle.picks_of()), else one.
+func _fill_limit(u: Unit, s: Skill) -> int:
+	return maxi(picks_of(u, s), 1)
+
+
+static func _cell_of(x: Variant) -> Vector2i:
+	return x if x is Vector2i else (x as Unit).cell
+
+
+# s selected on u: its own pick stuck (provisional) and filling: a picking skill's defaults (Battle.defaults_of()), a self skill's caster,
+# else the target quick cast would take (Suggestion.aim_for()), when it would take it.
+func _fill_start(u: Unit, s: Skill) -> void:
+	fill.aim(u, s, _fill_limit(u, s))
+	fill.auto.clear()
+	if picks_of(u, s) > 0:
+		fill.auto.assign(battle.defaults_of(u, s))
+	elif self_skill(u, s):
+		fill.auto.append(u)
+	else:
+		var at: Variant = Suggestion.aim_for(battle, u, s, command)
+		if at == null:
+			return
+		var was := aim
+		aim = s.on_tile()
+		var it := intent(at if at is Vector2i else (at as Unit).cell)
+		aim = was
+		if it.kind == &"use" and it.ready and it.skill == s:
+			fill.auto.append(it.target)
+	_show_reticles()
+
+
+# A click's intent, with the fill on: a pick toggles a stuck target (the limit reached commits); a use sticks its target and commits
+# (held until full); an invalid one says so (and _run() refuses as before). Whether it took the click.
+func _fill_click(it: Dictionary, args: Array) -> bool:
+	var u: Unit = it.unit
+	var s: Skill = it.skill
+	if it.kind == &"pick":
+		fill.aim(u, s, _fill_limit(u, s))
+		var was := picked.size()
+		_toggle_pick(u, it.target)
+		fill.auto.clear()
+		fill.stuck.assign(picked)
+		if picked.size() < was:
+			overlay.reticle_cancel(_cell_of(it.target))
+			fill_event.emit(&"cancelled", _fill_ctx({target = it.target}))
+		elif picked.size() >= fill.limit:
+			_fill_commit(false)
+		_show_reticles()
+		return true
+	if it.kind != &"use":
+		return false
+	if not it.ready:
+		fill_event.emit(&"invalid", {unit = u, skill = s, target = it.target, why = it.why})
+		return false
+	fill.aim(u, s, _fill_limit(u, s))
+	if picks_of(u, s) == 0 or it.target != u:  # (a picking skill's caster clicked: what's stuck commits)
+		fill.auto.clear()
+		fill.stuck.clear()  # one target: the click's replaces the pick
+		fill.stick(it.target)
+	_fill_commit(false, args)
+	return true
+
+
+# The skill pressed again (its slot, key, or a pad's confirm on the unit): what's stuck (else its own pick) commits.
+func _fill_recast(u: Unit, s: Skill) -> void:
+	if fill.unit != u or fill.skill != s or not fill.active():
+		_fill_start(u, s)
+	if not fill.active():
+		_refuse(u, "No target for %s" % s.name)
+		return
+	_fill_commit(true)
+
+
+# A commit: fires now when every target is full (or, with the half_bake stat, all past the fail threshold: at its charge), else is held until.
+func _fill_commit(quick: bool, args: Array = []) -> void:
+	fill.commit = _fill_fire.bind(quick, args)
+	var t := CastFillTuning.current()
+	if fill.full() or (fill.unit.stat(&"half_bake") > 0.0 and fill.targets().all(func(x: Variant) -> bool: return fill.charge(x) >= t.fail_below)):
+		_fill_fire(quick, args)
+		return
+	if not fill.held:
+		fill.held = true
+		fill_event.emit(&"held", _fill_ctx())
+	_show_reticles()
+
+
+# The commit goes out: whole when full; else half-baked, each target at its charge's impact (CastFill.impacts(), Battle.cast()'s charge),
+# those under the threshold dropped; none left, it fizzles and nothing is paid (R5). quick: a press of the skill again (Exhaustion.quick).
+# args: the click's [cell, force, inspect, alt], to aim it as clicked.
+func _fill_fire(quick: bool, args: Array = []) -> void:
+	var u := fill.unit
+	var s := fill.skill
+	if u == null or s == null or u != selected or not _orders(u):
+		fill.clear()
+		_show_reticles()
+		return
+	var targets := fill.targets()
+	var pairs: Array = []
+	if not fill.full():
+		var imp := fill.impacts()
+		if imp.is_empty():
+			fill_event.emit(&"fizzled", _fill_ctx())
+			_log("%s's %s fizzles" % [_tag(u), s.name])
+			for x in targets:
+				overlay.reticle_cancel(_cell_of(x))
+			fill.clear()
+			_show_reticles()
+			return
+		targets = imp.keys()
+		for x in imp:
+			pairs.append([x, imp[x]])
+		fill_event.emit(&"half_baked", _fill_ctx({impacts = imp}))
+	var it := _fill_intent(u, s, targets, args)
+	fill_event.emit(&"committed", _fill_ctx())
+	var colors := CastFill.colors(s)
+	for x in targets:
+		overlay.reticle_burst(_cell_of(x), colors)
+	fill.clear()
+	_show_reticles()
+	_bake = pairs
+	if quick:
+		_quick_run(u, s, it)
+	else:
+		_run(it)
+	_bake = []
+
+
+# The intent a commit runs: a picking skill's on its caster with the targets as picks, a self skill's on its caster, a click's as clicked,
+# else at its first target.
+func _fill_intent(u: Unit, s: Skill, targets: Array, args: Array) -> Dictionary:
+	if picks_of(u, s) > 0:
+		picked.assign(targets.filter(func(x: Variant) -> bool: return x is Unit and x != u))
+		return intent(u.cell)
+	if self_skill(u, s):
+		return intent(u.cell)
+	if not args.is_empty():
+		return intent(args[0], args[1], args[2], args[3])
+	aim = s.on_tile()
+	return intent(_cell_of(targets[0]))
+
+
+# Right-click or back with something stuck: the last stuck target (else the pick) let go, its reticle shrinking; nothing left, disarmed.
+func _fill_back() -> void:
+	var was: Variant = fill.unstick()
+	if was != null:
+		overlay.reticle_cancel(_cell_of(was))
+		fill_event.emit(&"cancelled", _fill_ctx({target = was}))
+		if was is Unit:
+			picked.erase(was)
+	if not fill.active():
+		disarm()
+	_show_reticles()
+
+
+# The turn ends (clock out, End turn, auto-end) under a cast stuck and part-filled: it resolves as it is (R6), a held click as clicked.
+func _half_bake() -> void:
+	if CastFillTuning.current().instant or not fill.active() or fill.unit != selected or not _orders(fill.unit):
+		return
+	if fill.targets().all(func(x: Variant) -> bool: return fill.charge(x) <= 0.0):
+		fill.clear()  # nothing filled: nothing to bake
+		return
+	if fill.commit.is_valid():
+		fill.commit.call()
+	else:
+		_fill_fire(false)
+
+
+# Time passes on the fill (_process(); a test calls it with a span): the hovered valid target fills too while there's room, and a held
+# commit fires once full. Paused with the clock (Settings, Help, a cast resolving).
+func tick_fill(delta: float) -> void:
+	if CastFillTuning.current().instant:
+		return
+	if not _fill_on() or selected == null:
+		if not overlay.reticles.is_empty():
+			overlay.reticles = []
+		return
+	if settings.visible or help.visible or resolving:
+		return
+	if fill.unit != null and fill.unit != selected:
+		fill.clear()
+	var it := hovered
+	var h: Variant = null
+	var k: StringName = it.get("kind", &"")
+	if (k == &"pick" or (k == &"use" and it.get("ready", false))) and it.get("unit") == selected and it.get("skill") != null:
+		var s: Skill = it.skill
+		if not fill.active() and (fill.skill != s or fill.unit != selected):
+			fill.aim(selected, s, _fill_limit(selected, s))
+		if fill.skill == s and not (picks_of(selected, s) > 0 and it.target == selected):
+			h = it.target
+	fill.hover = h
+	if fill.tick(delta) and fill.commit.is_valid():
+		fill.commit.call()
+	_show_reticles()
+
+
+# The reticles Overlay draws (Overlay.reticles): each target filling or stuck, at its charge (for the hovered one, the forecast's wait
+# too when it is longer: one wait), held, locked when full; a hovered target the skill can't take, invalid. ConfirmRing hides under them.
+func _show_reticles() -> void:
+	var out: Array = []
+	if _fill_on() and fill.unit and fill.skill:
+		var colors := CastFill.colors(fill.skill)
+		var full_at := CastFillTuning.current().full_at
+		var now := fill.filling()
+		var seen := {}
+		var all: Array = now + fill.targets() + ([fill.hover] if fill.hover != null else [])
+		for x in all:
+			var c := _cell_of(x)
+			if seen.has(c):
+				continue
+			seen[c] = true
+			var k := minf(fill.charge(x), _forecast_share(x))
+			var st := &"locked" if k >= full_at else (&"held" if fill.held and x in fill.targets() else (&"filling" if x in now else &"hover"))
+			out.append({cell = c, fill = k, colors = colors, state = st})
+	var it := hovered
+	if _fill_on() and it.get("kind") == &"use" and not it.get("ready", true) and it.get("target") != null:
+		var c := _cell_of(it.target)
+		if out.all(func(r: Dictionary) -> bool: return r.cell != c):
+			out.append({cell = c, fill = 0.0, colors = [] as Array[Color], state = &"invalid"})
+	if out != overlay.reticles:
+		overlay.reticles = out
+	if not out.is_empty() and confirm_ring.visible:
+		confirm_ring.hide()
+
+
+# How far the forecast's wait on unit x has run (_waits, Prediction.confirm()): 1 with none.
+func _forecast_share(x: Variant) -> float:
+	var k := 1.0
+	if x is Unit:
+		for w in _waits:
+			if w[2] is Array and w[2].size() > 2 and w[2][2] == x:
+				k = minf(k, _waits[w].t / maxf(_waits[w].need, 0.0001))
+	return k
+
+
+func _fill_ctx(extra := {}) -> Dictionary:
+	var d := {unit = fill.unit, skill = fill.skill, targets = fill.targets(), stat = fill.skill.stat() if fill.skill else &""}
+	d.merge(extra, true)
+	return d
 
 
 # A click on a foe while picking: in or out of the picks, no more than the skill takes.
@@ -4228,8 +4547,13 @@ static func slow_middle(u: float) -> float:
 # panel (a small map doesn't reach them), 3 px in.
 func _corners() -> Array[Vector2]:
 	var view := pane.get_viewport_rect().size
-	var lo := Vector2(left_rect().end.x + 3, 3)
+	var lo := Vector2(3, 3)
 	var hi := view - Vector2(3, 3)
+	var lb := left_rect()
+	if lb.get_center().x < view.x / 2.0:  # the left bar, on the left as the HUD puts it (or the right, if Adjust UI moved it there)
+		lo.x = lb.end.x + layout.gap
+	else:
+		hi.x = lb.position.x - layout.gap
 	var map := battle.map
 	var used := map.get_used_rect()
 	var half := Vector2(map.tile_set.tile_size) / 2.0
@@ -4245,7 +4569,13 @@ func _place_pane() -> void:
 	%TileScroll.custom_minimum_size.y = minf(want, PANE_LIST)
 	pane.reset_size()
 	var at := _corners()
-	pane.position = Vector2(at[1].x - pane.size.x, at[0].y)
+	var at_x: float = at[1].x - pane.size.x
+	var y: float = at[0].y
+	for k: String in ["system", "turn"]:  # never under a section (Help and Settings above it by default; wherever Adjust UI put them)
+		var r := layout.section(k).get_global_rect()
+		if Rect2(at_x, y, pane.size.x, pane.size.y).intersects(r):
+			y = r.end.y + layout.gap
+	pane.position = Vector2(at_x, y)
 
 
 # The view moved (the camera glides, pans, or follows): the pane goes faint; still for a moment, it returns.
@@ -4628,10 +4958,7 @@ func _on_cleared(i: int) -> void:
 
 func _refresh_buttons() -> void:
 	var u := selected
-	var can_hold: bool = u != null and u != command.leader and _orders(u) and u not in command.ordered
-	hold_button.disabled = not can_hold
-	var why := _why_idle(u)  # a greyed Hold or Invite says why on hover
-	hold_button.tooltip_text = _hold_tip() if can_hold else (why if why != "" else _why_no_hold(u))
+	var why := _why_idle(u)  # a greyed Invite says why on hover (Hold is a basic command on the ally's own bar: the user, 2026-12-22)
 	var prep := prep_left(u) if u and _orders(u) else 0
 	prep_button.visible = prep > 0
 	prep_button.text = "Prep %d" % prep
@@ -4858,7 +5185,6 @@ func _info(u: Unit) -> Dictionary:
 			rows.append(["OC", "+%d" % u.overcharge, null, Unit.OVERCHARGE_COLOR])
 		rows.append(["RE", "%d/%d" % [u.endurance, u.endurance_max()], null, FOE if u.endurance <= 0 else MUTED])  # Recovery Endurance
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 		rows.append(["DF", _defense_line(u), null, MOVE_COLOR])
 		info.rows = rows
 		info.hp_doubt = {pale = Perception.pale(battle, u, u), unsure = unsure}
@@ -4939,7 +5265,6 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["PW" if u.powered() else "EN", r.energy, null, Unit.POWER_COLOR if u.powered() else Unit.ENERGY_COLOR])
 	if known(u) and command.can_order(u):  # what it has left to follow orders with
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 	if r.net >= 0:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
@@ -5051,7 +5376,7 @@ func _card_rows(held: Unit) -> Dictionary:
 	var taken := taken_split(shown)  # a hovered siphon aimed at this card's unit: the same bands the map's bars show (Overlay.taken_bands())
 	if plan.is_empty() and taken.is_empty():
 		return info
-	var keys := {"HP": &"hp", "AP": &"ap", "MV": &"move", "EN": &"energy", "PW": &"energy"}
+	var keys := {"HP": &"hp", "AP": &"ap", "EN": &"energy", "PW": &"energy"}  # (no MV bar: the walk line and the tiles show where moving gets dearer, dearer())
 	for r: Array in info.get("rows", []):
 		var key: Variant = keys.get(r[0])
 		if key == null:
@@ -5678,10 +6003,6 @@ func _why_tapped(u: Unit) -> String:
 	return "Tapped: out of AP"
 
 
-static func _hold_tip() -> String:
-	return "The Hold command where the selected ally stands: it keeps that ground and answers what comes at it, on its own as the turn ends and after (%s)" % Pad.key(&"hold")
-
-
 static func _end_tip() -> String:
 	return "Allies you haven't given an order act on their own, then the turn passes (%s)" % Pad.key(&"end_turn")
 
@@ -5745,6 +6066,7 @@ func _find_reach() -> void:
 	_unsure.clear()
 	if not u or u.move_left() <= 0.0001:
 		return
+	cheap = u.cheap_moves() - battle.escape_cost(u)
 	var far := u.move_left() + 2.0  # every step costs at least 1, and luck squeezes in one more: nothing farther is reached
 	var r := ceili(far)
 	for dx in range(-r, r + 1):
@@ -5756,6 +6078,12 @@ func _find_reach() -> void:
 			if not w.path.is_empty() and w.path[-1] == c:
 				reach[c] = w.costs.reduce(func(sum, x): return sum + x, 0.0)
 				_ways[c] = w.path
+
+
+# Whether a walk that has spent `spent` movement points has run past the selected unit's dex AP onto the shared AP, at its dearer rate:
+# drawn a little darker (Overlay: the walk line and the reachable tiles), in place of a movement bar.
+func dearer(spent: float) -> bool:
+	return spent > cheap + 0.0001
 
 
 # What hovering shows: the intent of a click on the hovered tile (intent()), its walk as `plan` and the
@@ -5805,10 +6133,12 @@ func _caught() -> Array[Unit]:
 	return out
 
 
-# Without a starter (the scene run on its own) the player leads the highest-level unit.
+# Without a starter (the scene run on its own) the player leads a unit marked its own (player_unit), else the highest-level unit.
 func _stand_in() -> Unit:
 	var best: Unit = null
 	for u: Unit in battle.units.values():
+		if u.player_unit and u.is_alive():  # the player's own, set with no starter (a builder's Try it: Arena._field())
+			return u
 		if best == null or u.level > best.level:
 			best = u
 	return best

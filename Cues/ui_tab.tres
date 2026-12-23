@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/ui_tab.wav" id="1_ui_tab"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="2_cuesound"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="3_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="4_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("2_cuesound")
+streams = Array[AudioStream]([ExtResource("1_ui_tab")])
+bus = &"UI"
+volume_db = -6.0
+by_from = -1.0
+by_to = 1.0
+pitch_from = 0.92
+pitch_to = 1.08
+cooldown = 0.05
+pitch_by = &"step"
+voices = 2
+
+[resource]
+script = ExtResource("3_cue")
+components = Array[ExtResource("4_cuecomponent")]([SubResource("Sound")])

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/ui_toggle_off.wav" id="1_ui_toggle_off"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/ui_toggle_on.wav" id="2_ui_toggle_on"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="3_cuesound"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="4_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="5_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("3_cuesound")
+streams = Array[AudioStream]([ExtResource("1_ui_toggle_off"), ExtResource("2_ui_toggle_on")])
+bus = &"UI"
+volume_db = -6.0
+cooldown = 0.05
+pick_by = &"on"
+voices = 2
+
+[resource]
+script = ExtResource("4_cue")
+components = Array[ExtResource("5_cuecomponent")]([SubResource("Sound")])

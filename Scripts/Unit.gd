@@ -5308,6 +5308,16 @@ func tiles_for(list: Array[AP]) -> float:
 	return sum
 
 
+# The movement points its dex AP still buys: the cheap ones. Past them a step draws on the shared AP at its dearer rate (MoveTuning.efficiency),
+# which the HUD shows as a darker walk line and darker reachable tiles (HUD.dearer()).
+func cheap_moves() -> float:
+	var dex: Array[AP] = []
+	for p in ap:
+		if p.only == &"move":
+			dex.append(p)
+	return tiles_for(dex)
+
+
 # What it can still walk this turn, in movement points (a plain tile is 1): what its AP buys.
 func move_left() -> float:
 	return tiles_for(ap)
