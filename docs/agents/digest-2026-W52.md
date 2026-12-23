@@ -63,3 +63,15 @@
 
 ## Wave 86 to 87 (2026-12-22)
 - [taste] `bar_refusal` lives on Unit beside `bar_place` (w87-tidy).
+
+## Waves 91 to 93 (2026-12-23)
+- [taste] Reticle: inner lines get no halo, to keep the light thin diamond; the outline alone carries contrast. Shots `scratchpad/shot_w91-reticle-contrast/{before,after,compare}.png` (w91-reticle-contrast).
+- [taste] Builders: UI builder theme row labels drop "Font" and "color" (the card and the swatch say it). UI check `.ui-check/{before,after}` (w92-builders).
+- [taste] UI sounds are synthesized placeholders, unheard, until `FREESOUND_API_KEY` pulls real ones; each is a path swap in its cue. Visible: a pale 2 px focus ring on every screen, gold stays "chosen"; shots `.ui-check/{before,after}` (w92-ui-sound).
+- [taste] Sound Lab: sample-browser library (arrows audition the row, Enter opens it, opening edits a copy, the game's cue changes only on Save) (w92-sound-lab).
+- [taste] Sound Lab: review colour is the one list signal (gold unreviewed, green kept, red rejected), the second column the kind (w92-sound-lab).
+- [taste] Sound Lab: pitch variance shows the game's jitter dimmed while unset; layout top bar / library left / wave / transport / sliders; shots `.ui-check/sl3/sounds-{wide,portrait}.png` (w92-sound-lab).
+- [taste] Forges: key names Skillkey ??, Worldkey ??, Journeykey ??, Allkey ??, all legendary; Stash tabs Gear ?? and Consumables ?? beside the user's Key Items and Quest Items (w92-forges-plan).
+- [taste] Forges: pattern kind labels "Burst ??", "Square ??", "Ring ??", "Line ??", "Wall ??", "Cone ??", "Cross ??", "Chain ??"; the Crucible mark is an anvil with a warm glow, `Ui.GOLD` label like the Library's (w92-forges-plan).
+- [taste] Pattern: kind labels "Burst ??" etc. through `Pattern.label()`, ids plain; PatternView colours (caster `Ui.MOVE` outline, aim `Ui.GOLD` outline, cells `Ui.FOE` by level, level-0 dim); shot `scratchpad/shot_w93-pattern/views.png` (w93-pattern).
+- [taste] Picker: Enter in the box takes the top row; an unmatched word is a last row "+ word". Order: pinned, recent picks (8 a scope), then the list; with a word, best score first. Recents in `user://forge_recent.json`. Enums stay OptionButtons; the "Known tags" tooltip is gone. Shots `scratchpad/uishot_after` (w93-kit-pick).

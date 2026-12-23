@@ -338,6 +338,8 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 87 to 88: Level Down -4 levels a hit with low costs (L5 duel 3% to 63%), timing mutation checks recorded (?862) | `last_stand_test.gd`, `stats_test.gd`, `autoend_test.gd`, `pace_test.gd` |
 | — | UI check tool and the HUD layout pass with Adjust UI (PRs #2 and #4; ?863, ?864) | `ui_adjust_test.gd`, `autoend_test.gd`, `hud_test.gd`, `tooling_test.gd` |
 | — | Wave 89 to 90: cast fill and feedback (the user's 2026-12-23 request): the reticle, the `Feedback` sound system and clock tint, `CastFill` with half-baked casts and Slapdash ??, the fill cues (?865 to ?869) | `reticle_test.gd`, `feedback_test.gd`, `cast_fill_test.gd`, `fill_cues_test.gd`, `tooling_test.gd` |
+| — | Reticle contrast, the builder screens and kit (PR #5), global UI sound and controller feel, the Sound Lab (?870 to ?873) | `reticle_test.gd`, `builders_test.gd`, `ui_feel_test.gd`, `focus_walk_test.gd`, `sound_lab_test.gd` |
+| — | The forges plan, `Pattern` and the Picker: the Crucible's hard requirements and six waves, targeting patterns as one atom, search in every kit list (?874 to ?876) | `pattern_test.gd`, `fogbank_test.gd`, `builders_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 

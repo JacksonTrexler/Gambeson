@@ -24,16 +24,25 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w86-humble-tuning (?855):** Humble holds 65-70% in 3v3 duels, slightly above the 55-65% target: a later number-only tuning look (AP 5 and cost 3 are the levers; `cut_share` and `cut_min` on `humble.gd` stay).
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
-- **w91-real-sounds (?867):** real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
+- **w91-real-sounds (?867, ?872):** waits on `FREESOUND_API_KEY` (the sound asset skill pulls CC0 sounds; agent picks are marked unreviewed).  real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
 - **w91-volumes (?867, ?869):** tune cue volumes and the lock_fill pitch by ear (headless builds could not); numbers in `Cues/*.tres` and `Tuning/feedback.tres`.
 - **w91-visual-cues (?867):** visual `CueComponent` subclasses (a `play()` each), so a cue can flash or shake as well as sound.
-- **w91-reticle-green (?866):** a locked green reticle on grass reads weakly; a lighter outline or a ground-aware tint (`Tuning/reticle.tres`).
 - **w91-half-bake-tuning (?865):** the half-bake cost and curve look: R4 (cap 0.8, p 1.5, t 0.5) and R5 (a landed half-bake pays full cost) in `Tuning/cast_fill.tres`; number-only.
+- **w92-sound-lab-fade (?873):** the Sound Lab's Fade out row sits under the scroll at 1080p (1920x1080); make the column fit or move the row up.
+- **w93-zone-preview (?875):** `Overlay.gd:241` previews a zone through `Battle.zone_levels`; call the behaviour's footprint (`Pattern`) instead, then `Battle.zone_levels` and `in_cone` can go.
+- **w93-star-place (?875):** `star_place.gd`'s footprint is not on `Pattern`; lift it as the other five were.
+- **w92-ui-volumes (?872):** tune the nine `ui_*` cue volumes by ear (headless builds could not); numbers in `Cues/ui_*.tres`.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
+## Forges (docs/plans/forges.md; ?874, ?875, ?876)
+Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
+- **Wave 1 (w93), in flight:** w93-kit-edit (ForgeLog history, drafts, keys and pad), w93-content (`Content.gd`, player content in `user://`, gid and Keyed).
+- **Running early:** w94-crucible (Home option, hub, the Sound Lab embedded) and w94-validators (`ContentCheck`, `forge_check.gd`, parity).
+- **Wave 2 (w94):** w94-kit-shell, w94-pixel. **Wave 3 (w95):** w95-skillforge, w95-worldforge-tiles, w95-soulforge, w95-verbs-a. **Wave 4 (w96):** w96-worldforge-maps, w96-allforge, w96-keys, w96-stash. **Wave 5 (w97):** w97-scenarios, w97-soul-species, w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
+
 ## In flight (not here to launch)
-Nothing is running now.
+Forges wave 1: w93-kit-edit, w93-content (see Forges above).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
