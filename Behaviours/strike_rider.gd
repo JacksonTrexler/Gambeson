@@ -2,7 +2,7 @@ extends Behaviour
 
 # A Strike upgrade (Brutal Strike, Brutal Mastery, Strike Out, Striking Features, Record Striker, Decisive Strike and Mastery,
 # Strike!, Elemental Mastery): what it adds to how its holder's chain skill hits (riding(): Behaviour.StrikeRider, read by
-# Battle._chain()). The numbers are a rank's, at rank impact through its holder's modifiers; the switches are on or off.
+# chain.gd chain_hits()). The numbers are a rank's, at rank impact through its holder's modifiers; the switches are on or off.
 
 @export var single := false  # one attack only (Brutal Strike)
 @export var steady := 0.0  # a rank: its first this hits take no penalty, and a miss among them doesn't end it (Strike Out)

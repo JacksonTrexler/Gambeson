@@ -27,7 +27,7 @@ func test_blast() -> void:
 	ok(Blast.tiles(b, Vector2i(4, 3), 1.0).size() == 5 and Blast.tiles(b, Vector2i(4, 3), 1.5).size() == 9, "round: a plus, then the square at 1.5")
 	ok(Check.aim(0, 12) == Check.Aim.HIT and Check.aim(-3, 12) == Check.Aim.NEAR and Check.aim(-4, 12) == Check.Aim.MISS, "hit, near (under 33% of the DC), clear miss")
 	ok(Check.aim(-1, 12, []) == Check.Aim.MISS, "unblurry: a miss is a miss")
-	ok(b._near(null, fireball, -3, 12) and not b._near(null, fireball, -4, 12) and not b._near(null, load("res://Skills/hex.tres"), -3, 12), "Battle._near: the shared near-miss path of every blurry skill's roll")
+	ok(b.near_miss(null, fireball, -3, 12) and not b.near_miss(null, fireball, -4, 12) and not b.near_miss(null, load("res://Skills/hex.tres"), -3, 12), "Battle.near_miss(): the shared near-miss path of every blurry skill's roll")
 	Check.blur_curve = 2.0
 	ok(Check.blur(0, 20) < 0.5 and Check.blur(-9, 20) == 1.0, "the blur ramp's curve is a parameter (default 1: linear)")
 	Check.blur_curve = 1.0
@@ -47,7 +47,7 @@ func test_fireball() -> void:
 	ok(fireball.describe(2).contains("ln") or fireball.describe(2).contains("blast"), fireball.describe(2))
 
 
-# Every roll of a blurry skill reads the one near-miss path (Battle._near, ?442), not only Fireball's: a drag's contest, an engulf's
+# Every roll of a blurry skill reads the one near-miss path (Battle.near_miss(), ?442), not only Fireball's: a drag's contest, an engulf's
 # contest and each blow of a Strike chain. Over seeded casts of each, blurry: a contest lost (an attack short of its Defense) by a
 # near margin still lands, a clear one doesn't; the same skill unblurry never lands a lost roll. (Table: path -> [skill, one cast]).
 func test_near_paths() -> void:

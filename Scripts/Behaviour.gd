@@ -118,10 +118,16 @@ func cursed(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> void:
 	pass
 
 
-# Whether its skill hits a foe one roll at a time (Strike: Behaviours/chain.gd): Battle._chain() in place of the one attack roll,
-# its behaviours landing with the first hit. Skill.chains().
+# Whether its skill hits a foe one roll at a time (Strike: Behaviours/chain.gd): chain_hits() in place of the one attack roll, its
+# behaviours landing with the first hit. Skill.chains().
 func chains() -> bool:
 	return false
+
+
+# Its hits on c's target at rank impact ri (req: the contingency's payoff), in place of the attack roll (chains(): Battle._cast()
+# runs it, then lands its behaviours on a hit or misses them): how many landed.
+func chain_hits(_c: Cast, _ri: int, _req: Array) -> int:
+	return 0
 
 
 # Whether its own contest on a foe stands in for the attack roll and the skill's landing (Level Down, Death): Battle._cast() runs
@@ -785,17 +791,17 @@ class Volley:
 	var impact := 0  # impact its passives add to every effect of the use, damage and healing (opening(): Harmony's First Chair)
 	var bag := {}  # scratch its passives share across the use (Heavy Strike's pools, Chaser's once)
 	var chain := {}  # shared by the use and the uses it sets off (Chaser's chases): its friction (Battle.loops()), Chaser's count
-	var strike: StrikeRider  # a chain skill's shape as it hits (Battle._chain()): set as each chain begins
+	var strike: StrikeRider  # a chain skill's shape as it hits (chain.gd chain_hits()): set as each chain begins
 
 
-# How a chain skill (Strike: Battle._chain()) hits, from its caster's passives (riding(): Brutal Strike, Strike Out, Striking
+# How a chain skill (Strike: chain.gd chain_hits()) hits, from its caster's passives (riding(): Brutal Strike, Strike Out, Striking
 # Features, Record Striker, Decisive Strike, Strike!, Elemental Mastery). Numbers sum over the passives that add them, read
 # rounded. The use carries it (Volley.strike); the AI's forecast reads the same (AI: a single attack's one roll).
 class StrikeRider:
 	var single := false  # one attack only
 	var steady := 0.0  # its first this hits: no row penalty, and a miss among them doesn't end it
 	var featured := 0.0  # its first this hits add cha mod, up to this
-	var recording := 0.0  # its first this hits try to curse the target's leftmost skill (Battle._record())
+	var recording := 0.0  # its first this hits try to curse the target's leftmost skill (chain.gd record())
 	var decisive := false  # after a critical the rest land; damage by the higher of dex and str mod
 	var brutal := 0.0  # its first hit adds its weapon's rank + this
 	var elemental := false  # it carries its caster's element; its first hit adds its highest mental mod
@@ -869,7 +875,7 @@ func striking(b: Battle, holder: Unit, rank: int, v: Volley) -> void:
 		v.dealt += adds(b, holder, rank, v.target)
 
 
-# What the holder's chain skill (Strike) hits like (sr: a StrikeRider, Battle._chain() and the AI's forecast): add to it. Pure.
+# What the holder's chain skill (Strike) hits like (sr: a StrikeRider, chain.gd chain_hits() and the AI's forecast): add to it. Pure.
 func riding(_holder: Unit, _rank: int, _sr: StrikeRider) -> void:
 	pass
 
