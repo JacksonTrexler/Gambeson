@@ -1798,6 +1798,24 @@ func bar_place(s: Skill, i: int) -> bool:
 	return true
 
 
+# Why bar_place(s, i) would refuse, in a line for `who` (their name): "" when nothing more is to be said.
+func bar_refusal(s: Skill, i: int, who: String) -> String:
+	var kind: String = Skill.CATEGORIES.get(slot_kind(i), "")
+	if rank(s) == 0:
+		return "%s doesn't know %s" % [who, s.name]
+	if s.pillar() or (hotbar[i] and hotbar[i].pillar()):
+		return "Pillar skills keep the last slots"
+	if sealed(i):
+		return "A curse has sealed this slot"
+	if not slot_works(i):
+		return SkillSlot.NO_LUCK
+	if slot_cost(s) > 1:
+		return "%s takes %d slots side by side: a run of them that each fit it" % [s.name, slot_cost(s)]
+	if kind:
+		return "%s slots hold only %s skills" % [kind, kind.to_lower()]
+	return ""
+
+
 # Unequips the skill in slot i (not a pillar). One that granted slots takes them with it, and their skills.
 func bar_clear(i: int) -> void:
 	var a := anchor(i)  # any slot of a skill spanning several clears it whole

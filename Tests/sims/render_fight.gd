@@ -5,6 +5,8 @@ extends SceneTree
 # whose Skeleton fills the field, cast by its own AI (w68), and 21 class units), every unit on the AI (the player's party on auto), at the project's window size
 # (1920 x 1080) and the HUD's own pacing. Not in the suite. It needs a display (no --headless). Run:
 #   godot --path . -s Tests/sims/render_fight.gd -- [secs=60] [seed=7] [novsync] [full]
+# The AI's planning budget is fixed at none (AiTuning leader_ms = unit_ms = 0, w87): a limit read on work time still shifts with CPU load, so a
+# run reproduces only with no limit. Its turn costs then show whole in the frame times.
 # novsync: frames run free (headroom past 60); full: fullscreen at the screen's native size.
 # Prints, over the run after the opening: frames, fps average / minimum / 1% low, frame time mean / p95 / max, the frames in which a
 # unit's AI acted (their process time is that AI turn's cost plus the frame's other work), the process and render times, and the units
@@ -30,6 +32,8 @@ func _initialize() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	if "full" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	AiTuning.current().leader_ms = 0
+	AiTuning.current().unit_ms = 0
 	_probe = load(FIELD_SCRIPT).new()
 	_probe.isolate()
 	Engine.max_fps = 0
