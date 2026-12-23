@@ -4,7 +4,6 @@ extends Control
 # The Arena's setup screen (from Entry): edits an ArenaSetup (a copy of a preset), saves it as a preset (Arenas/*.tres, else user://arenas)
 # and starts the battle. Built in code: the form is the resource's fields, nothing more.
 
-const DIRS: Array[String] = ["res://Arenas", "user://arenas"]
 @export_file("*.tscn") var next_scene := "res://Scenes/arena_play.tscn"
 @export_file("*.tscn") var entry_scene := "res://Scenes/entry.tscn"  # Back
 @export var start_preset: ArenaSetup
@@ -45,7 +44,7 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + side, 6)
 	scroll.add_child(margin)
 	margin.add_child(form)
-	form.add_child(_label("Arena", &"Display"))
+	form.add_child(Form.label("Arena", &"Display"))
 	var top := HBoxContainer.new()
 	form.add_child(top)
 	pick = OptionButton.new()
@@ -55,18 +54,18 @@ func _ready() -> void:
 	title.custom_minimum_size.x = 120
 	title.text_changed.connect(func(t: String) -> void: setup.name = t)
 	top.add_child(title)
-	top.add_child(_button("Save preset", _save))
-	var map := _section(form, "Map")
+	top.add_child(Form.button("Save preset", _save))
+	var map := Form.section(form, "Map")
 	var row := HBoxContainer.new()
 	map.add_child(row)
-	row.add_child(_label("Size"))
-	size_x = _spin(row, 12, 96, func(v: float) -> void: setup.size.x = int(v))
-	size_y = _spin(row, 12, 96, func(v: float) -> void: setup.size.y = int(v))
-	row.add_child(_label("Seed (0 random)"))
-	seed_box = _spin(row, 0, 999999, func(v: float) -> void: setup.seed = int(v))
-	row.add_child(_label("Flood level"))
-	flood = _spin(row, 0, ArenaTuning.current().max_height + ArenaTuning.current().max_depth, func(v: float) -> void: setup.flood_level = int(v))
-	var mods := _section(form, "Modifiers")
+	row.add_child(Form.label("Size"))
+	size_x = Form.spin(row, 12, 96, func(v: float) -> void: setup.size.x = int(v))
+	size_y = Form.spin(row, 12, 96, func(v: float) -> void: setup.size.y = int(v))
+	row.add_child(Form.label("Seed (0 random)"))
+	seed_box = Form.spin(row, 0, 999999, func(v: float) -> void: setup.seed = int(v))
+	row.add_child(Form.label("Flood level"))
+	flood = Form.spin(row, 0, ArenaTuning.current().max_height + ArenaTuning.current().max_depth, func(v: float) -> void: setup.flood_level = int(v))
+	var mods := Form.section(form, "Modifiers")
 	var tags := HFlowContainer.new()
 	mods.add_child(tags)
 	for t in SetPieces.current().known_tags():
@@ -79,20 +78,20 @@ func _ready() -> void:
 	extra_tags.placeholder_text = "other tags"
 	extra_tags.text_changed.connect(func(_t: String) -> void: _read_extra())
 	mods.add_child(extra_tags)
-	var sides := _section(form, "Sides")
+	var sides := Form.section(form, "Sides")
 	sides_box = VBoxContainer.new()
 	sides.add_child(sides_box)
-	var add := _button("Add side", _add_side)
+	var add := Form.button("Add side", _add_side)
 	add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	sides.add_child(add)
 	var bottom := HBoxContainer.new()  # Start is the one primary action, last on the right; Back and the note stay quiet beside it
 	form.add_child(bottom)
-	bottom.add_child(_button("Back", back))
-	note = _label("", &"Muted")
+	bottom.add_child(Form.button("Back", back))
+	note = Form.label("", &"Muted")
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bottom.add_child(note)
-	var go := _button("Start", start)
+	var go := Form.button("Start", start)
 	go.theme_type_variation = &"Primary"
 	go.set_meta(Pad.FIRST, true)  # a pad's focus starts on it
 	bottom.add_child(go)
@@ -102,55 +101,12 @@ func _ready() -> void:
 	show_setup(first)
 
 
-func _label(t: String, variation := &"") -> Label:
-	var l := Label.new()
-	l.text = t
-	l.theme_type_variation = variation
-	return l
-
-
-# A titled group of the form: a card with its heading, the box returned for its rows.
-func _section(form: Control, heading: String) -> VBoxContainer:
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"Card"
-	form.add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	card.add_child(box)
-	box.add_child(_label(heading, &"Title"))
-	return box
-
-
-func _button(t: String, f: Callable) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.pressed.connect(f)
-	return b
-
-
-func _spin(into: Control, lo: float, hi: float, f: Callable) -> SpinBox:
-	var s := SpinBox.new()
-	s.min_value = lo
-	s.max_value = hi
-	s.value_changed.connect(f)
-	into.add_child(s)
-	return s
-
-
 func _list_presets() -> void:
-	presets.clear()
+	presets = ArenaSetup.presets()
 	pick.clear()
-	for d in DIRS:
-		if not DirAccess.dir_exists_absolute(d):
-			continue
-		for f in DirAccess.get_files_at(d):
-			f = f.trim_suffix(".remap")
-			if f.ends_with(".tres"):
-				var r := load(d + "/" + f) as ArenaSetup
-				if r:
-					presets[d + "/" + f] = r
-					pick.add_item(r.name + ("" if d.begins_with("res") else " (mine)"))
-					pick.set_item_metadata(pick.item_count - 1, d + "/" + f)
+	for p: String in presets:
+		pick.add_item(presets[p].name + ("" if p.begins_with("res") else " (mine)"))
+		pick.set_item_metadata(pick.item_count - 1, p)
 
 
 func _load_preset(i: int) -> void:
@@ -214,10 +170,10 @@ func _show_sides() -> void:
 			for w in t.split(",", false):
 				side.tags.append(StringName(w.strip_edges())))
 		row.add_child(tg)
-		row.add_child(_label("x"))
-		_spin(row, 1, 40, func(v: float) -> void: side.count = int(v)).set_value_no_signal(side.count)
-		row.add_child(_label("lv"))
-		_spin(row, 1, Unit.MAX_LEVEL, func(v: float) -> void: side.level = int(v)).set_value_no_signal(side.level)
+		row.add_child(Form.label("x"))
+		Form.spin(row, 1, 40, func(v: float) -> void: side.count = int(v)).set_value_no_signal(side.count)
+		row.add_child(Form.label("lv"))
+		Form.spin(row, 1, Unit.MAX_LEVEL, func(v: float) -> void: side.level = int(v)).set_value_no_signal(side.level)
 		var pl := CheckBox.new()
 		pl.text = "You"
 		pl.button_pressed = side.player
@@ -228,7 +184,7 @@ func _show_sides() -> void:
 			if on:
 				_show_sides())
 		row.add_child(pl)
-		row.add_child(_button("Remove", func() -> void:
+		row.add_child(Form.button("Remove", func() -> void:
 			setup.sides.erase(side)
 			_show_sides()))
 
@@ -241,14 +197,9 @@ func _add_side() -> void:
 
 
 func _save() -> void:
-	var id := setup.name.to_lower().strip_edges().replace(" ", "_")
-	if id == "":
+	var path := setup.save_preset()
+	if path == "":
 		return
-	var path := "res://Arenas/%s.tres" % id
-	if ResourceSaver.save(setup, path) != OK:
-		DirAccess.make_dir_recursive_absolute("user://arenas")
-		path = "user://arenas/%s.tres" % id
-		ResourceSaver.save(setup, path)
 	note.text = "Saved " + path
 	_list_presets()
 

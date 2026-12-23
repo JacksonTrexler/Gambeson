@@ -5,6 +5,7 @@
 #   god editor                open the editor
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
+#   god build <kind>          a builder: skill, unit, scenario or ui (Scenes/Builders/)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
 # Set GODOT_BIN to use a specific Godot build (e.g. the .NET one for C#). Bash version: Util/god.
@@ -35,14 +36,19 @@ function Test-Stale {
         Where-Object { $_.FullName.Substring($root.Length) -notmatch $skip -and $_.LastWriteTime -gt $since } | Select-Object -First 1)
 }
 function Invoke-Import { & $godot --headless --path $root --import @args; if ($LASTEXITCODE -eq 0) { New-Item $stamp -ItemType File -Force | Out-Null } }
-if ($cmd -in 'run', 'debug' -and (Test-Stale)) { Write-Host 'god: re-importing (files changed since the last import)'; Invoke-Import *> $null }
+if ($cmd -in 'run', 'debug', 'build' -and (Test-Stale)) { Write-Host 'god: re-importing (files changed since the last import)'; Invoke-Import *> $null }
 
 switch ($cmd) {
     'run'    { & $godot --path $root @rest }
+    'build'  {
+        $kind, $more = $rest[0], @($rest | Select-Object -Skip 1)
+        if ($kind -notin 'skill', 'unit', 'scenario', 'ui') { Write-Host 'god build: skill, unit, scenario or ui' -ForegroundColor Red; exit 1 }
+        & $godot --path $root --scene "res://Scenes/Builders/${kind}_builder.tscn" @more
+    }
     'debug'  { & $godot --path $root -d @rest }
     'import' { Invoke-Import @rest }
     'test'   { Invoke-Import *> $null; & $godot --headless --path $root -s res://Tests/run.gd @rest }
     'editor' { Start-Process ($godot -replace '_console', '') -ArgumentList (@('-e', '--path', "`"$root`"") + $rest); exit 0 }
-    default  { Get-Content $PSCommandPath -TotalCount 10 | ForEach-Object { $_ -replace '^# ?', '' }; exit [int]($cmd -ne 'help') }
+    default  { Get-Content $PSCommandPath -TotalCount 11 | ForEach-Object { $_ -replace '^# ?', '' }; exit [int]($cmd -ne 'help') }
 }
 exit $LASTEXITCODE
