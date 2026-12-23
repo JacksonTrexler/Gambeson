@@ -47,13 +47,14 @@ func test_last_stand() -> void:
 func test_level_down() -> void:
 	stage(nemes, {v(3): Vector2i(5, 1), v(1): Vector2i(4, 1)})
 	caster(level_down, 3)
-	v(1).level = 8
+	v(1).level = 20
 	var lv := v(1).lv()
-	ok(b.cast(v(3), level_down, v(1)) and v(1).lv() == lv - 3, "three rolls, all beating it: three levels off (%d -> %d)" % [lv, v(1).lv()])
+	var per := int(-level_down.effects[0].amount)  # levels a hit takes (a number to tune: Level Down's duel at level 5, docs/plans/w88-small.md)
+	ok(b.cast(v(3), level_down, v(1)) and v(1).lv() == lv - 3 * per, "three rolls, all beating it: three hits' levels off (%d -> %d)" % [lv, v(1).lv()])
 	var a: Unit.Applied = v(1).timed[level_down.effects[0]]
 	ok(a.rank == 3 and a.turns == 3 + 0, "for rank - misses (3) turns")
 	ok(v(3).store(sn) == v(3).pools()[sn] - 1, "a Sweet Nothing paid")
-	ok(b.cleanse(v(1), 1) == 1 and v(1).lv() == lv - 1, "brittle: cleansing a rank takes two levels' worth off")
+	ok(b.cleanse(v(1), 1) == 1 and v(1).lv() == lv - per, "brittle: cleansing a rank takes two levels' worth off")
 	v(1).timed.clear()
 	v(3).charisma = 14  # mod 2, against level 40: no roll gets there
 	v(1).level = 40
