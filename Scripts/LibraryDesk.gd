@@ -484,7 +484,8 @@ func open_plan(i: int, b: Dictionary = {}, k := -1) -> void:
 	hotbar.add_theme_constant_override(&"separation", 1)
 	hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
 	hotbar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hotbar.offset_top = -HOTBAR
+	hotbar.offset_top = -HOTBAR - 5.0
+	hotbar.offset_bottom = -5.0
 	screen.add_child(hotbar)
 	skills.open(plan, plan.nick, true)
 	skills.level_button.hide()  # (the debug level-up: a plan keeps its member's level)
