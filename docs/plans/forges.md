@@ -169,7 +169,7 @@ reads at parse; `Engine.is_editor_hint()` guards `get_tree().change_scene_to_fil
 | Name | as typed, `ai = false`, no ` ??` | as typed (a person at the keyboard). An agent driving a forge passes `author = &"agent"`: `ai = true`, ` ??` on the shown name |
 | Adopting an AI-made thing | its copy keeps `ai` until the Name field is edited (editing the name is the review) | same; PR #5's adopt strips it: change that |
 | Icon | `Content.icon_path` user; a missing one is drawn (PixelCanvas default: its mark) | `Icons/<Kind>/<id>.png` (fixed path); a missing one is a placeholder from the mark, as icon.py draws it |
-| Wiring (tree, role, loot) | none (D2) | Skills: "Learned by" calls `python3 Util/skill.py wire <id> --role R | --tree T --after S` (a new text-anchored subcommand), so Roles/Trees keep the tool's formatting; items: `python3 Util/item.py` `--loot`. `ResourceSaver` never rewrites a shared Roles/Trees/Loot file (PR #5 does today: change that) |
+| Wiring (tree, role, loot) | none (D2) | Skills: "Learned by" calls `python3 Util/skill.py wire <id> --role R` or `--tree T --after S` (a new text-anchored subcommand), so Roles/Trees keep the tool's formatting; items: `python3 Util/item.py` `--loot`. `ResourceSaver` never rewrites a shared Roles/Trees/Loot file (PR #5 does today: change that) |
 | Checks | `ContentCheck` in-process | `ContentCheck`, then the touched tool's `check` (`OS.execute("python3", ["Util/<tool>.py", "check"])`), shown as a count badge |
 | Try it | change scene | `play_custom_scene` with the setup handed over in `user://forge/try.tres` |
 
