@@ -194,8 +194,10 @@ static func check_icons(out: Array, path: String, dir: String) -> void:  # a pla
 	if path.begins_with("res://"):
 		if not ResourceLoader.exists(dir + path.get_file().get_basename() + ".png"):
 			out.append(Problem.new("icon", "no icon"))
-	elif not ResourceLoader.exists(path.get_basename() + ".png"):
-		out.append(Problem.new("icon", "no icon", "warn"))
+	else:  # a player's icon is where Content puts it (icons/<kind>/<id>.png under its root), as the Icon tab writes it
+		var kind: StringName = &"skill" if dir == SKILL_ICONS else &"item"
+		if not FileAccess.file_exists(Content.icon_path(kind, path.get_file().get_basename(), true)):
+			out.append(Problem.new("icon", "no icon", "warn"))
 
 
 static func check_reachable(out: Array, path: String) -> void:

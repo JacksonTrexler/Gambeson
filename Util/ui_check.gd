@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -178,18 +178,32 @@ func _enter(state: String) -> bool:
 			current_scene.current._redraw()
 			await _frames(4)
 			return true
-		"skillforge":  # Skillforge on the Skill tab: a named skill with fire, a strong intensity, a ring zone and its status (its draft kept out of the player's)
+		"skillforge", "skillforge_status", "skillforge_icon":  # Skillforge, a skill named Ember Ring with fire, a strong intensity, a ring zone: its tab, then the Status tab on a status, the Icon tab on the skill's icon
 			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
 			change_scene_to_file("res://Scenes/Forges/skillforge.tscn")
 			await _frames(8)
 			if current_scene == null:
 				return false
 			var sb: SkillBuilder = current_scene.current
+			sb.name_box.text = "Ember Ring"
 			sb.name_box.text_changed.emit("Ember Ring")
 			sb.compose.toggle_damage(&"fire")
 			sb.compose.set_intensity(&"strong")
 			var zone := sb.compose.add_behaviour("res://Behaviours/zone.gd")
 			sb.compose.set_pattern_kind(zone, &"ring")
+			await _frames(8)
+			if state == "skillforge_status":
+				current_scene.select(1)
+				await _frames(4)
+				var fx: EffectBuilder = current_scene.current
+				fx.name_box.text = "Scorched"
+				fx.name_box.text_changed.emit("Scorched")
+				fx.set_stat("poison")
+				fx.item.amount = 0.05
+				fx._changed(&"amount")
+			elif state == "skillforge_icon":
+				current_scene.jump(sb, &"icon", &"icon")
 			await _frames(8)
 			return true
 		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)

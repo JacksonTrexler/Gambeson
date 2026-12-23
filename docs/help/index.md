@@ -21,5 +21,6 @@ Pages, in menu order:
 - [Ground](ground.md)
 - [Terms](terms.md)
 - [Crucible](crucible.md)
+- [Skillforge](skillforge.md)
 - [Builders](builders.md)
 - [Sounds](sounds.md)

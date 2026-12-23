@@ -73,6 +73,12 @@ func test_a_composed_skill_publishes_tries_and_replays() -> void:
 	ok(saved != null and saved.behaviours.size() == 1 and saved.effects[0].stat == "poison" and fire_tagged(saved), "Content finds it as user:ember_ring_test with its behaviour and status")
 	ok(ContentCheck.problems("skill", saved, path, []).all(func(p: ContentCheck.Problem) -> bool: return p.level != "bad"), "...and ContentCheck passes the file")
 	ok(Catalogue.of(&"Skill").any(func(e: Catalogue.Entry) -> bool: return e.path == path), "...and the Catalogue lists it")
+	var warned := func() -> bool: return ContentCheck.problems("skill", saved, path, []).any(func(p: ContentCheck.Problem) -> bool: return p.word == "no icon")
+	var icon_file := Content.icon_path(&"skill", "user:ember_ring_test")
+	DirAccess.make_dir_recursive_absolute(icon_file.get_base_dir())
+	var had_none: bool = warned.call()
+	Image.create_empty(8, 8, false, Image.FORMAT_RGBA8).save_png(icon_file)
+	ok(had_none and not warned.call(), "a player skill warns of no icon until the Icon tab's file (where Content keeps it) is there")
 	# Try it
 	sb.try_it()
 	var packed: PackedScene = Arena.chosen.sides[0].scenes[0]
@@ -126,16 +132,16 @@ func test_expanded_options_gate_and_key() -> void:
 	var copy := await _forge()
 	var cb: SkillBuilder = copy.current
 	for i in cb.start.item_count:
-		if cb.start.get_item_text(i) == "Hex":
+		if cb.start.get_item_text(i) == "Strike":
 			cb._start_from(i)
-	cb.name_box.text_changed.emit("Hex Copy Probe")
+	cb.name_box.text_changed.emit("Strike Copy Probe")
 	cb._save()
-	ok(not Content.is_keyed(cb.item), "a copy of a hand-priced skill is not Keyed for the price it came with")
+	ok(not Content.is_keyed(cb.item), "a copy of a hand-priced skill (Strike: 3 AP) is not Keyed for the price it came with")
 	cb.form.fields[&"ap"].write(cb.item.ap + 1.0)
 	cb._save()
 	ok(Content.is_keyed(cb.item), "...but is once the price moves off it")
 	Expanded.debug = _debug
-	for f in ["keyed_probe", "hex_copy_probe"]:
+	for f in ["keyed_probe", "strike_copy_probe"]:
 		DirAccess.remove_absolute("%s/skills/%s.tres" % [Catalogue.DRAFTS, f])
 		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Catalogue.DRAFTS, f])
 

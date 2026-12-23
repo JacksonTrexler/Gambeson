@@ -268,6 +268,8 @@ func _make_behaviours() -> void:
 		line.add_theme_constant_override(&"h_separation", 2)
 		line.add_child(Form.label(Catalogue.name_of(beh), &"Muted"))
 		for hook in beh.hooks():
+			if hook not in ContentCheck.DOES:
+				continue  # (the chips are what it does; its describing and tidying helpers stay out)
 			var chip := Button.new()
 			chip.text = hook
 			chip.flat = true
