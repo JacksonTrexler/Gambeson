@@ -24,4 +24,5 @@ Pages, in menu order:
 - [Skillforge](skillforge.md)
 - [Builders](builders.md)
 - [Worldforge](worldforge.md)
+- [Soulforge](soulforge.md)
 - [Sounds](sounds.md)

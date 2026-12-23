@@ -215,7 +215,7 @@ class Options extends Field:
 
 	func build() -> void:
 		for o: Array in k.options:
-			pick.add_item(String(o[0]).capitalize() if not k.numeric else String(o[0]))
+			pick.add_item(Fields.PICK_NONE if o[0] == "" else String(o[0]).capitalize() if not k.numeric else String(o[0]))
 			pick.set_item_metadata(pick.item_count - 1, o[1] if k.numeric else o[0])
 		pick.item_selected.connect(func(i: int) -> void:
 			var v: Variant = pick.get_item_metadata(i)

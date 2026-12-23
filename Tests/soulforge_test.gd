@@ -1,0 +1,162 @@
+extends Test
+
+# Soulforge (w95-soulforge, docs/plans/w95-soulforge.md): a ForgeShell of Unit, Persona and Look tabs on one unit and one history. A unit with a persona is
+# published as a scene of the player's, passes ContentCheck and joins Army.scenes(); every pick is an event titled by its atom and the recipe replays to
+# the same unit, across the tabs; expanded options (stats, level, a body) wait for the key and Key what they change; the Look tab asks only LookSeam.
+# One test a seam.
+
+const SOULFORGE := "res://Scenes/Forges/soulforge.tscn"
+
+var _debug := Expanded.debug
+
+
+func _forge() -> ForgeShell:
+	var s: ForgeShell = load(SOULFORGE).instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	tree.root.add_child(s)
+	await tree.process_frame
+	s.current.to_project = false  # Add to game is the player's: user://content/units
+	return s
+
+
+func _tab(s: ForgeShell, i: int) -> UnitBuilder:
+	s.select(i)
+	await tree.process_frame
+	return s.current
+
+
+func _start(bl: Builder, label: String) -> void:
+	for i in bl.start.item_count:
+		if bl.start.get_item_text(i) == label:
+			bl._start_from(i)
+			return
+
+
+func _words(a: Array) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(a)
+	return out
+
+
+# A unit made across the three tabs: a class and a stat, a persona, a look; published, it passes ContentCheck and is in the pool as an instance of unit.tscn.
+func _hob(s: ForgeShell) -> UnitBuilder:
+	var unit: UnitBuilder = s.current
+	unit.name_box.text_changed.emit("Hob Warden")
+	unit.form.fields[&"role"].write(load("res://Roles/fighter.tres"))
+	unit.form.fields[&"strength"].write(14)
+	var persona := await _tab(s, 1)
+	persona._give()
+	persona.form.fields[&"behaviour"].write(&"brave")
+	persona.form.fields[&"appearance"].write("Warden")
+	persona.form.fields[&"adjectives"].write(_words(["Weathered"]))
+	var look := await _tab(s, 2)
+	look.form.fields[&"look"].write(load("res://Units/Bellows.png"))
+	return unit
+
+
+func test_a_unit_with_a_persona_publishes_checks_and_joins_the_pool() -> void:
+	ok(load(SOULFORGE).instantiate().get("back_scene") == Crucible.SCENE and Crucible.FORGES.any(func(f: Dictionary) -> bool: return f.id == &"soulforge" and f.scene == SOULFORGE), "Soulforge is the Crucible's row, and its Back returns to the hub")
+	var s := await _forge()
+	var unit := await _hob(s)
+	var live := await _tab(s, 1)
+	ok(live.item == unit.item and live.history == unit.history, "the tabs edit one unit and one history")
+	var line: RichTextLabel = live.preview.get_node("Afoereads") if live.preview.has_node("Afoereads") else null
+	ok(line != null and line.text.contains("Brave") and line.text.contains("Weathered Warden"), "the persona line as a foe reads it, live: %s" % [line.text if line else "none"])
+	ok(unit.problems().is_empty(), "nothing is wrong with it (%s)" % [unit.check()])
+	unit._add()
+	var path := Content.user_dir(&"unit") + "/hob_warden.tscn"
+	ok(FileAccess.file_exists(path) and FileAccess.file_exists(path.get_basename() + ".recipe.json"), "Add to game publishes it to the player's content, its recipe beside it")
+	var st := (load(path) as PackedScene).get_state()
+	ok(st.get_node_instance(0) != null and st.get_node_instance(0).resource_path == "res://Scenes/unit.tscn", "written as an instance of unit.tscn")
+	ok(ContentCheck.problems("unit", load(path), path).is_empty(), "it passes ContentCheck")
+	ok(Army.scenes().any(func(p: PackedScene) -> bool: return p.resource_path == path), "and it joins Army.scenes()")
+	var u: Unit = load(path).instantiate()
+	ok(u.bio.behaviour == &"brave" and u.bio.appearance == "Warden" and u.strength == 14 and u.role.name == "Fighter" and str(u.get_meta(&"gid", "")).length() == 32, "with what it was given, and a hidden id")
+	u.free()
+	s.free()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + ".recipe.json")
+	Content.refresh()
+
+
+func test_every_pick_is_an_event_and_the_recipe_replays_to_the_same_unit() -> void:
+	var s := await _forge()
+	var unit := await _hob(s)
+	var titles: Array = unit.history.events.map(func(e: Dictionary) -> String: return e.t)
+	var temper := unit.history.events.filter(func(e: Dictionary) -> bool: return e.t == "Temper")
+	ok(temper.size() == 1 and temper[0].v == ["Brave"] and temper[0].p == "bio/behaviour", "a pick is titled by its atom: \"Temper\": \"Brave\" (%s)" % [titles])
+	for t in ["Name", "Class", "Strength", "Persona", "Appearance", "Adjectives", "Look"]:
+		ok(t in titles, "%s is an event" % t)
+	var text := unit.history.recipe_text("unit")
+	var fresh := unit.blank()
+	ForgeLog.apply_recipe(fresh, text)
+	ok(ForgeLog.same_state(fresh, unit.item), "its recipe replays on a blank to the same unit")
+	var again := unit.rebuilt(unit.history)
+	ok(ForgeLog.same_state(again, unit.item), "and so does the whole log")
+	fresh.free()
+	again.free()
+	var persona := await _tab(s, 1)
+	persona.undo()  # (the last event, the look's, from a tab that did not make it)
+	ok(unit.item.look == null and persona.history.cursor == unit.history.cursor, "undo from another tab takes back the same history")
+	persona.history.rewind(persona.item, titles.find("Persona"))
+	ok(unit.item.bio == null and unit.item.strength == 14, "rewind goes to any event: before the persona, the stat stays")
+	s.free()
+
+
+func test_expanded_options_wait_for_the_key_and_key_what_they_change() -> void:
+	Expanded.debug = false
+	var shut := await _forge()
+	var frozen: Fields.Field = shut.current.form.fields[&"strength"]
+	ok(frozen.modulate.a < 1.0 and shut.current.form.fields[&"level"].modulate.a < 1.0 and shut.current.form.fields[&"nick" if false else &"god"].modulate.a == 1.0, "stats and level are greyed behind the key, the rest is open")
+	shut.free()
+	Expanded.debug = true
+	var s := await _forge()
+	var unit: UnitBuilder = s.current
+	_start(unit, "Wolf")
+	unit.name_box.text_changed.emit("Wolf Twin")
+	ok(unit.form.fields[&"strength"].modulate.a == 1.0 and not unit._keyed(), "open in a debug build; a copy of Wolf with its own name is no more than Wolf")
+	unit.form.fields[&"level"].write(unit.item.level + 3)
+	ok(unit._keyed(), "a level off where it started is Keyed")
+	unit._add()
+	var path := Content.user_dir(&"unit") + "/wolf_twin.tscn"
+	var u: Unit = load(path).instantiate()
+	ok(Content.is_keyed(u), "and the published unit is marked Keyed")
+	u.free()
+	s.free()
+	Expanded.debug = _debug
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + ".recipe.json")
+	Content.refresh()
+
+
+func test_the_look_tab_asks_only_the_seam() -> void:
+	Expanded.debug = true
+	var human: Race = load("res://Races/human.tres")
+	var halfling: Race = load("res://Races/halfling.tres")
+	var u := Unit.new()
+	u.race = human
+	ok(LookSeam.body_of(u) == &"medium" and LookSeam.default_body(halfling) == &"small" and LookSeam.bodies() == [&"small", &"medium", &"stout", &"lanky", &"large"], "a species' body by its size; the body types by name")
+	Expanded.debug = false
+	ok(LookSeam.beard(u) == &"locked" and not LookSeam.beard_allowed(u), "facial hair is locked without a rule, a tag or the key")
+	u.tags.append(&"beard")
+	ok(LookSeam.beard(u) == &"free", "a `beard` tag opens it")
+	u.tags.clear()
+	Expanded.debug = true
+	ok(LookSeam.beard(u) == &"open", "the key opens it past the rule")
+	u.free()
+	var mounted := []
+	LookSeam.mounts.append(func(_box: Control, unit: Unit, _b: LookBuilder) -> void: mounted.append(unit))
+	var s := await _forge()
+	_start(s.current, "Prefab Duelist")
+	var look: UnitBuilder = await _tab(s, 2)
+	ok(mounted.size() >= 1 and look.item.doll.resource_path == "", "a mounted panel is called with the unit; a unit's doll is its own copy")
+	look._body.fields[&"body"].write(&"stout")
+	var ev: Dictionary = look.history.events[-1]
+	ok(look.item.doll.body == &"stout" and ev.t == "Body" and ev.v == ["Stout"] and ev.p == "doll/body", "a body is picked by name, an event \"Body\": \"Stout\" (%s)" % [ev])
+	ok(load("res://Dolls/prefab_duelist.tres").body != &"stout", "the shared doll file is not edited")
+	look.undo()
+	ok(look.item.doll.body != &"stout", "undo puts the body back")
+	LookSeam.mounts.clear()
+	Expanded.debug = _debug
+	s.free()

@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "soulforge", "soulforge_persona", "soulforge_look", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -236,6 +236,22 @@ func _enter(state: String) -> bool:
 				piece._press(Vector2i(6, 4))
 				piece._release()
 			await _frames(8)
+		"soulforge", "soulforge_persona", "soulforge_look":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
+			change_scene_to_file("res://Scenes/Forges/soulforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var unit: UnitBuilder = current_scene.current
+			for i in unit.start.item_count:
+				if unit.start.get_item_text(i) == "Wolf":
+					unit._start_from(i)
+			unit.name_box.text_changed.emit("Wolf Twin")
+			current_scene.select(1)
+			await _frames(4)
+			current_scene.current.form.fields[&"behaviour"].write(&"timid")
+			current_scene.current.form.fields[&"appearance"].write("")
+			current_scene.select(2 if state == "soulforge_look" else 1 if state == "soulforge_persona" else 0)
+			await _frames(6)
 			return true
 		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
 			Drafts.root = "user://forge_uicheck"

@@ -13,7 +13,9 @@ extends VBoxContainer
 # shown open; the rest start closed), nested (compact: no cards, for a form inside a field), labels ({prop: "Shown name"}),
 # title (a Callable (prop, value) -> the event's title, "" for the row's label: Soulforge's "Curly Hair"), expanded (props behind the
 # forge's key: a lock glyph beside each, the field greyed unless `unlocked`), jumps (tools a Cue or icon field can leave for: &"sound",
-# &"icon"; a button beside the field emits `jump`).
+# &"icon"; a button beside the field emits `jump`), at (a path prefix for the events of a form on a sub-resource: "bio/" makes "bio/behaviour",
+# which ForgeLog writes back through the unit's bio), enums ({prop: [words]}: a text property picked from those words, "" the first), shown
+# (a Callable (prop, value) -> the words an event shows, [] for the default: Soulforge's skill slots by name).
 #
 # History: a form with a ForgeLog (`log`) keeps a copy of each property as it last was, and each edit (note()) is an event in it:
 # the row's label as the title, the value in words, what it was and what it is. Undo, redo and rewind write the log's values back
@@ -151,7 +153,12 @@ func _row(into: Control, p: Dictionary, tips: Dictionary) -> void:
 	l.tooltip_text = tips.get(String(prop), "")
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(l)
-	var f := Fields.of(target, prop, p)
+	var info := p
+	if opts.get("enums", {}).has(prop):
+		info = p.duplicate()
+		info.hint = PROPERTY_HINT_ENUM
+		info.hint_string = ",".join(PackedStringArray(opts.enums[prop]))
+	var f := Fields.of(target, prop, info)
 	f.tooltip_text = l.tooltip_text
 	f.edited.connect(func() -> void:
 		note(prop)
@@ -271,10 +278,10 @@ class Lock extends Control:
 		Crucible.draw_glyph(self, &"lock", Rect2(Vector2.ZERO, size), Ui.GOLD if open else Ui.MUTED)
 
 
-# Remembers every exported property as it is now (a nested form leaves the history to the form that holds it).
+# Remembers every exported property as it is now (a nested form leaves the history to the form that holds it, unless it was given a log of its own).
 func snapshot() -> void:
 	_seen.clear()
-	if target == null or opts.get("nested", false):
+	if target == null or (opts.get("nested", false) and log == null):
 		return
 	for p in properties(target):
 		_seen[StringName(p.name)] = ForgeLog.copy(target.get(p.name))
@@ -289,7 +296,8 @@ func note(prop: StringName, now := -1) -> void:
 		return
 	if log:
 		var label: String = title_for(prop, after)
-		log.record(String(prop), _seen[prop], after, label, ForgeLog.shown(after), now)
+		var words: Array = opts.shown.call(prop, after) if opts.has("shown") else []
+		log.record(str(opts.get("at", "")) + String(prop), _seen[prop], after, label, words if not words.is_empty() else ForgeLog.shown(after), now)
 	_seen[prop] = ForgeLog.copy(after)
 
 
