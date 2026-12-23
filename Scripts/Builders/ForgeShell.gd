@@ -1,0 +1,227 @@
+class_name ForgeShell
+extends Control
+
+# One screen for a forge (docs/plans/forges.md 3, R13): a tab strip of Builders, one top bar and one bottom bar shared by them all. A forge is a
+# scene of this script with its Builder scripts listed in `builders` (a tab each, made when first shown); the bars (Start from, Name, Save, Add to
+# game; Back, Undo, Redo, status, Try it) belong to whichever tab is up, so Start from and Name follow it. LB and RB (or Ctrl+Tab) switch tabs through
+# UiFeel's tab actions, which drive the tab strip: nothing here listens for them. Select with LB or RB is ForgeKeys' section step, which UiFeel leaves alone.
+# Jump to a tool and back: a Cue field's button opens the Sound Lab over the forge (hosted, as the Crucible hosts it), an icon field's the Icon tab
+# (Scripts/Builders/IconBuilder.gd, mounted if the forge doesn't list it); the work is saved first, and the tool's Back returns to the same tab and field.
+
+const SOUND_LAB := "res://Scenes/SoundLab/sound_lab.tscn"
+const ICON_BUILDER := "res://Scripts/Builders/IconBuilder.gd"
+const BACK_H := 33.0  # the hosted tool's Back button: tall enough to tap
+
+@export var forge: StringName = &""  # the forge's id (skillforge...): what its expanded options ask Expanded.open()
+@export var builders: Array[Script] = []  # a Builder script a tab
+@export_file("*.tscn") var back_scene := "res://Scenes/Forges/crucible.tscn"
+@export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
+
+var current: Builder  # the tab that is up
+var donor: Builder  # the builder whose bars every tab shares
+var tabs: TabBar
+var pages: Array[Builder] = []  # a tab's builder, null until it is first shown
+var lab: Control  # the hosted Sound Lab, while it is open
+var column: VBoxContainer
+var holder: Control  # where the pages sit
+var _away := {}  # where a tool was left from: {tab, prop}
+var _over: Control
+
+
+func _ready() -> void:
+	theme = Ui.theme()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Ui.BACKDROP
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var margin := MarginContainer.new()
+	margin.name = &"Frame"
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 4)
+	add_child(margin)
+	column = VBoxContainer.new()
+	column.name = &"Column"
+	column.add_theme_constant_override(&"separation", 3)
+	margin.add_child(column)
+	tabs = TabBar.new()
+	tabs.name = &"Tabs"
+	for script in builders:
+		tabs.add_tab(tab_name(script))
+		pages.append(null)
+	tabs.visible = builders.size() > 1
+	tabs.tab_changed.connect(_on_tab)
+	column.add_child(tabs)
+	holder = Control.new()
+	holder.name = &"Pages"
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(holder)
+	Pad.watch(self, func() -> Control: return self)
+	if not builders.is_empty():
+		_on_tab(0)
+
+
+# A tab's word: its script's class without "Builder" ("SkillBuilder" -> "Skill").
+static func tab_name(script: Script) -> String:
+	var n := String(script.get_global_name()).trim_suffix("Builder")
+	return n if n != "" else script.resource_path.get_file().get_basename().trim_suffix("Builder")
+
+
+# The tab up is `i`: its builder made if it is the first time, the others hidden, the bars showing it.
+func _on_tab(i: int) -> void:
+	if i < 0 or i >= builders.size():
+		return
+	if current:
+		current.flush()
+	if pages[i] == null:
+		var b: Builder = builders[i].new()
+		b.shell = self
+		b.play_scene = play_scene
+		b.back_scene = back_scene
+		current = b
+		pages[i] = b
+		holder.add_child(b)
+	current = pages[i]
+	for p in pages:
+		if p:
+			p.visible = p == current
+	current.present()
+
+
+# Switches to tab i (UiFeel's shoulder buttons set the strip itself; this is for the rest).
+func select(i: int) -> void:
+	if i == tabs.current_tab:
+		_on_tab(i)
+	else:
+		tabs.current_tab = i
+
+
+# A builder came up and wants bars: the first makes them (the shell places them), the rest share them.
+func lend(b: Builder) -> void:
+	if donor == null:
+		donor = b
+		b.make_bars()
+		column.add_child(b.top)
+		column.move_child(b.top, tabs.get_index() + 1)
+		column.add_child(b.bottom)
+	else:
+		b.share(donor)
+
+
+# The builder of a tab, made if it hasn't been shown yet.
+func page(i: int) -> Builder:
+	if pages[i] == null:
+		var was := tabs.current_tab
+		select(i)
+		select(was)
+	return pages[i]
+
+
+func back() -> void:
+	for b in pages:
+		if b:
+			b.flush()
+	if lab:
+		close_lab()
+	elif not _away.is_empty() and _away.tab != tabs.current_tab:
+		_return()
+	elif back_scene and is_inside_tree():
+		get_tree().change_scene_to_file(back_scene)
+
+
+# --- A tool and back
+
+# The tools a field can leave for here: the Sound Lab, and the Icon tab when it exists.
+func tools() -> Array:
+	var out := [&"sound"]
+	if ResourceLoader.exists(ICON_BUILDER):
+		out.append(&"icon")
+	return out
+
+
+# The tab of the Icon builder, mounted if the forge doesn't list it (-1 without one).
+func icon_tab() -> int:
+	if not ResourceLoader.exists(ICON_BUILDER):
+		return -1
+	for i in builders.size():
+		if builders[i].resource_path == ICON_BUILDER:
+			return i
+	builders.append(load(ICON_BUILDER))
+	tabs.add_tab(tab_name(builders[-1]))
+	pages.append(null)
+	tabs.visible = true
+	return builders.size() - 1
+
+
+# Leaves `from`'s field `prop` for a tool; the tool's Back returns to the same tab and field (everything is saved first).
+func jump(from: Builder, tool: StringName, prop: StringName) -> void:
+	if lab or tool not in tools():
+		return
+	_away = {tab = pages.find(from), prop = prop}
+	for b in pages:
+		if b:
+			b.flush()
+	match tool:
+		&"sound":
+			_host(load(SOUND_LAB).instantiate())
+		&"icon":
+			select(icon_tab())
+
+
+# Hosts a tool over the forge, a Back button above it.
+func _host(tool: Control) -> void:
+	_over = ColorRect.new()
+	_over.name = &"Hosted"
+	_over.color = Ui.BACKDROP
+	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_over.add_child(box)
+	var out := Button.new()
+	out.name = &"Back"
+	out.text = "Back"
+	out.custom_minimum_size = Vector2(44, BACK_H)
+	out.pressed.connect(close_lab)
+	var row := HBoxContainer.new()
+	row.add_child(out)
+	box.add_child(row)
+	lab = tool
+	tool.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if tool.has_signal(&"closed"):
+		tool.connect(&"closed", close_lab)
+	box.add_child(tool)
+	column.visible = false
+	add_child(_over)
+
+
+# The hosted tool closes; the tab and field it was left from come back.
+func close_lab() -> void:
+	if lab == null:
+		return
+	lab = null
+	_over.queue_free()
+	_over = null
+	column.visible = true
+	_return()
+
+
+# Back to the tab and field a tool was left from, the focus on the field.
+func _return() -> void:
+	var at: Dictionary = _away
+	_away = {}
+	if at.is_empty():
+		return
+	select(at.tab)
+	var b := pages[at.tab]
+	var f: Control = b.form.fields.get(at.prop) if b and b.form else null
+	var c := Pad.first_focus(f) if f else null
+	if c:
+		c.grab_focus.call_deferred()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if lab and Pad.back(e):
+		get_viewport().set_input_as_handled()
+		close_lab()

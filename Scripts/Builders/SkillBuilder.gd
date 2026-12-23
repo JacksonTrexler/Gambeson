@@ -6,7 +6,7 @@ extends Builder
 # behaviour's own settings in place). The preview is the skill as a unit holding it sees it: the skills screen's own detail
 # (SkillDetail: its gist, spec chips, the full text with its terms) at the rank picked. Try it puts a unit of
 # the class picked, with the skill learned and on its bar, against foes on a small arena. Save keeps it as a draft
-# (user://builders/skills); Add to game writes Skills/<id>.tres, and with "Its class can learn it" ticked, adds it to the
+# (user://builders/skills); Add to game writes Skills/<id>.tres, and with "Teach class" ticked, adds it to the
 # class's options.
 
 const ADVENTURER := "res://Roles/adventurer.tres"
@@ -17,7 +17,6 @@ var level := 5
 var foes := 2
 var foe_side: Faction = load("res://Factions/nemes.tres")
 var teach := false  # Add to game also puts it in role's options
-static var _names := {}  # every shipped skill's shown name (lower case, ?? off) -> its file, read once
 var _came_from := ""  # the shown name of the skill it was copied from: it may keep that name only if it is that skill
 
 
@@ -50,32 +49,46 @@ func set_item_name(t: String) -> void:
 	item.name = t
 
 
+func defaults() -> Object:
+	var came := _came_from  # (blank() forgets where it came from)
+	var s := blank()
+	_came_from = came
+	return s
+
+
 func form_options() -> Dictionary:
 	return {open = [""], skip = [&"ai", &"name"]}  # its name is the top bar's
 
 
-func problems() -> PackedStringArray:
-	var out := super()
-	var s: Skill = item
-	var clash := _clash(s.name)
-	if clash != "":
-		out.append("%s is taken (%s)" % [s.name, clash])
-	if not s.passive and not s.priced() and s.ap <= 0.0 and s.cost <= 0 and not s.auto:
-		out.append("An active skill needs an AP or Energy cost")
+func forge_id() -> StringName:
+	return super() if shell and shell.forge != &"" else &"skillforge"
+
+
+func expanded() -> Array[StringName]:
+	return [&"scaling", &"no_density"]  # the balance knobs and the density waiver (the hand price joins with the cost profile, w95)
+
+
+func check_kind() -> String:
+	return "skill"
+
+
+# Other player skills' shown names (a copy of one may keep its name).
+func others() -> Array:
+	var out: Array = []
+	for path in Content.all(&"skill"):
+		if Content.is_player(path):
+			var s := Content.load_path(path) as Skill
+			if s:
+				out.append(s.name)
 	return out
 
 
-# The file of another skill shown with this name, or "".
-func _clash(shown: String) -> String:
-	var want := shown.strip_edges().trim_suffix(" ??").to_lower()
-	if want == "" or want == _came_from.to_lower():
-		return ""
-	if _names.is_empty():
-		for f in Catalogue.files("res://Skills", ".tres"):
-			var r := load("res://Skills/" + f) as Skill
-			if r:
-				_names[r.name.trim_suffix(" ??").to_lower()] = f
-	return _names.get(want, "")
+# ContentCheck's rules, except that a copy of a shipped skill may keep the name it came with (it is that skill, edited).
+func check() -> Array:
+	var out := super()
+	if _came_from != "" and ContentCheck.bare(item.name).to_lower() == ContentCheck.bare(_came_from).to_lower():
+		out = out.filter(func(p: ContentCheck.Problem) -> bool: return p.word != "name taken")
+	return out
 
 
 func draw_preview(box: VBoxContainer) -> void:
@@ -131,7 +144,7 @@ func _trial_controls(box: VBoxContainer) -> void:
 	row.add_child(_pick(&"Faction", foe_side, func(v: Variant) -> void: foe_side = v))
 	if Catalogue.source_run():
 		var learn := CheckBox.new()
-		learn.text = "Its class can learn it"
+		learn.text = "Teach class"
 		learn.button_pressed = teach
 		learn.toggled.connect(func(on: bool) -> void: teach = on)
 		t.add_child(learn)
@@ -152,7 +165,7 @@ func save_draft() -> String:
 func add_to_project() -> String:
 	var id := Catalogue.id_of(item.name)
 	if ResourceLoader.exists("res://Skills/%s.tres" % id) and _came_from.to_lower() != item.name.to_lower():
-		say("Skills/%s.tres is taken" % id)
+		say("Name taken")
 		return ""
 	var path := Builder.write(item, "res://Skills", id)
 	if path and teach and role:

@@ -11,6 +11,11 @@ extends Control
 # History and drafts (the forge kit): every edit goes into one ForgeLog (history), so Ctrl+Z / Ctrl+Y (the pad: Select with LB / RB)
 # undo and redo, and the History card rewinds to any event. What is being built is written to an autosave a moment after each edit
 # and when Try it, Back or closing leaves, and the next time the builder opens it resumes there (Drafts). The keys are ForgeKeys' (Keys.gd).
+#
+# Problems are signals (check(): ContentCheck's, one rule set): a red or amber mark beside the field, a count on Save, Add to game and Try it, and
+# Try it and Add to game wait while any is bad; the word shows on hover or focus, the status line holds only the count and the last action.
+# Expanded options (expanded(): the props behind the forge's key, Expanded.open()) are greyed behind a lock; a save with one off its default is Keyed.
+# In a ForgeShell the bars (top, bottom) are the shell's, one set for every tab (`shell`); each builder keeps only its body.
 
 const DRAFTS := Catalogue.DRAFTS
 const HISTORY_ROWS := 60  # most events the History card lists (the latest)
@@ -18,9 +23,10 @@ const HISTORY_ROWS := 60  # most events the History card lists (the latest)
 @export_file("*.tscn") var back_scene := "res://Scenes/entry.tscn"
 @export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
 
+var shell: Control  # (a ForgeShell: typed Control, since ForgeShell names Builder back) the shell hosting this builder (set before it enters the tree): the bars and the way back are shared
 var item: Object  # what's being built: a copy, never a shipped file itself, until it's saved
 var form: Form
-var start: OptionButton
+var start: StartButton
 var name_box: LineEdit
 var preview: VBoxContainer
 var note: Label
@@ -29,6 +35,11 @@ var form_scroll: ScrollContainer
 var preview_card: PanelContainer
 var try_button: Button
 var project_button: Button
+var save_button: Button
+var title_label: Label
+var name_mark: Label
+var top: Control
+var bottom: Control
 var entries: Array[Catalogue.Entry] = []
 var history := ForgeLog.new()  # every edit of item, in order (undo, redo, rewind, the recipe)
 var undo_button: Button
@@ -38,6 +49,11 @@ var history_filter: LineEdit
 var _dirty := false
 var _save_timer: Timer
 var _unsaved := false  # an edit the autosave hasn't taken yet
+var _last := ""  # the last action, as the status line says it ("Saved")
+var _found: Array = []  # check()'s problems as of the last drawing
+var _bad_was := {}  # prop -> true: the bad marks as of the drawing before (a new one sounds forge_bad, the last one going forge_good)
+var _judged := false
+var _start_at := 0  # what Start from holds for this builder
 
 
 # --- What each builder says
@@ -107,9 +123,49 @@ func draw_preview(_box: VBoxContainer) -> void:
 	pass
 
 
-# What would stop it working or saving, one short line each (shown in the status line; Try it and Save wait on none).
+# The forge this builder belongs to (the expanded options' gate, Expanded.open()); a shell that names one overrides it.
+func forge_id() -> StringName:
+	return shell.forge if shell and shell.forge != &"" else &""
+
+
+# The props behind the forge's key: greyed with a lock until Expanded.open(), and a save with one off its default is Keyed.
+func expanded() -> Array[StringName]:
+	return []
+
+
+# What ContentCheck calls what is being built ("skill", "unit"...; "" if it has no rules of its own: only a name is wanted) and the path it would be filed at
+# (user:// a player's, res:// the game's).
+func check_kind() -> String:
+	return ""
+
+
+func check_path() -> String:
+	return "%s/%s.tres" % [Content.user_dir(StringName(kind())), Catalogue.id_of(item_name())] if Content.KINDS.has(StringName(kind())) else ""
+
+
+# The shown names of other player content to stay unique against (ContentCheck.problems' `others`).
+func others() -> Array:
+	return []
+
+
+# What is wrong with it, as ContentCheck.Problem (prop, level bad or warn, a word or two): a mark beside the field, a count on the buttons. A builder
+# adds its own to the rules for what it builds.
+func check() -> Array:
+	if check_kind() != "":
+		return ContentCheck.problems(check_kind(), item, check_path(), others())
+	var out: Array = []
+	if item_name().strip_edges() == "":
+		out.append(ContentCheck.Problem.new("name", "no name"))
+	return out
+
+
+# The words of the bad problems: what Try it and Add to game wait on.
 func problems() -> PackedStringArray:
-	return PackedStringArray() if item_name().strip_edges() != "" else PackedStringArray(["Needs a name"])
+	var out := PackedStringArray()
+	for p: ContentCheck.Problem in check():
+		if p.level == "bad":
+			out.append(p.word)
+	return out
 
 
 # Saves it as a draft (user://builders/<kind>s): returns the path, or "".
@@ -131,22 +187,28 @@ func try_it() -> void:
 func _ready() -> void:
 	theme = Ui.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Ui.BACKDROP
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	var margin := MarginContainer.new()
-	margin.name = &"Frame"
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 4)
-	add_child(margin)
 	var column := VBoxContainer.new()
 	column.name = &"Column"
 	column.add_theme_constant_override(&"separation", 3)
-	margin.add_child(column)
-	column.add_child(_top_bar())
+	if shell:  # the shell's frame holds it, and lends it the bars
+		column.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(column)
+		shell.lend(self)
+	else:
+		var bg := ColorRect.new()
+		bg.color = Ui.BACKDROP
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg)
+		var margin := MarginContainer.new()
+		margin.name = &"Frame"
+		margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			margin.add_theme_constant_override("margin_" + side, 4)
+		add_child(margin)
+		margin.add_child(column)
+		make_bars()
+		column.add_child(top)
 	body = BoxContainer.new()
 	body.name = &"Body"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -181,10 +243,11 @@ func _ready() -> void:
 	side.add_child(preview)
 	_history_card(side)
 	body.add_child(preview_card)
-	column.add_child(_bottom_bar())
+	if not shell:
+		column.add_child(bottom)
+		Pad.watch(self, func() -> Control: return self)
 	resized.connect(_relayout)
 	_relayout()
-	Pad.watch(self, func() -> Control: return self)
 	ForgeKeys.register()
 	_save_timer = Timer.new()
 	_save_timer.one_shot = true
@@ -196,58 +259,92 @@ func _ready() -> void:
 	_history_changed()
 
 
+# The one that answers the bars: this builder, or the one a shell shows now.
+func me() -> Builder:
+	return shell.current if shell and shell.current else self
+
+
+# Makes the top and bottom bars (every control answers `me()`, so a shell's one set serves every tab).
+func make_bars() -> void:
+	top = _top_bar()
+	bottom = _bottom_bar()
+
+
+# Uses another builder's bars (a shell's: one top, one bottom for every tab).
+func share(from: Builder) -> void:
+	for prop in [&"top", &"bottom", &"start", &"name_box", &"name_mark", &"title_label", &"save_button", &"project_button", &"undo_button", &"redo_button", &"note", &"try_button"]:
+		set(prop, from.get(prop))
+
+
+# The bars show this builder: its title, Start from, name, history and problems (a shell calls it when a tab comes up).
+func present() -> void:
+	title_label.text = title()
+	project_button.visible = Catalogue.source_run()
+	_list_starts()
+	name_box.text = item_name()
+	_history_changed()
+	_judge()
+
+
 func _top_bar() -> Control:
-	var top := HBoxContainer.new()
-	top.name = &"Top"
-	top.add_theme_constant_override(&"separation", 3)
-	top.add_child(Form.label(title(), &"Title"))
-	start = OptionButton.new()
+	var bar := HBoxContainer.new()
+	bar.name = &"Top"
+	bar.add_theme_constant_override(&"separation", 3)
+	title_label = Form.label(title(), &"Title")
+	bar.add_child(title_label)
+	start = StartButton.new()
 	start.tooltip_text = "Start from"
 	start.custom_minimum_size.x = 70
-	start.fit_to_longest_item = false
-	start.item_selected.connect(_start_from)
-	top.add_child(start)
+	start.pressed.connect(func() -> void: me().open_starts())
+	start.item_selected.connect(func(i: int) -> void: me()._start_from(i))
+	bar.add_child(start)
 	name_box = LineEdit.new()
 	name_box.placeholder_text = "Name"
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_box.custom_minimum_size.x = 60
 	name_box.text_changed.connect(func(t: String) -> void:
-		set_item_name(t)
-		_changed(&"name"))
-	top.add_child(name_box)
-	var save_button := Form.button("Save", _save)
-	save_button.tooltip_text = "Save a draft (Ctrl+S)"
-	top.add_child(save_button)
-	project_button = Form.button("Add to game", _add)
-	project_button.tooltip_text = "Write it into the game's own folders (Ctrl+Shift+S)"
+		me().set_item_name(t)
+		me()._changed(&"name"))
+	bar.add_child(name_box)
+	name_mark = Form.label("", &"")
+	name_mark.mouse_filter = Control.MOUSE_FILTER_STOP
+	name_mark.visible = false
+	name_box.focus_entered.connect(func() -> void: Form.show_word(name_mark, true))
+	name_box.focus_exited.connect(func() -> void: Form.show_word(name_mark, false))
+	bar.add_child(name_mark)
+	save_button = Form.button("Save", func() -> void: me()._save())
+	save_button.tooltip_text = "Ctrl+S"
+	bar.add_child(save_button)
+	project_button = Form.button("Add to game", func() -> void: me()._add())
+	project_button.tooltip_text = "Ctrl+Shift+S"
 	project_button.visible = Catalogue.source_run()
-	top.add_child(project_button)
+	bar.add_child(project_button)
 	_list_starts()
-	return top
+	return bar
 
 
 func _bottom_bar() -> Control:
-	var bottom := HBoxContainer.new()
-	bottom.name = &"Bottom"  # Try it is the one primary action, last on the right; Back and the status line stay quiet beside it
-	bottom.add_theme_constant_override(&"separation", 3)
-	bottom.add_child(Form.button("Back", back))
-	undo_button = Form.button("Undo", undo)
+	var bar := HBoxContainer.new()
+	bar.name = &"Bottom"  # Try it is the one primary action, last on the right; Back and the status line stay quiet beside it
+	bar.add_theme_constant_override(&"separation", 3)
+	bar.add_child(Form.button("Back", func() -> void: me().back()))
+	undo_button = Form.button("Undo", func() -> void: me().undo())
 	undo_button.tooltip_text = "Ctrl+Z"
-	bottom.add_child(undo_button)
-	redo_button = Form.button("Redo", redo)
+	bar.add_child(undo_button)
+	redo_button = Form.button("Redo", func() -> void: me().redo())
 	redo_button.tooltip_text = "Ctrl+Y"
-	bottom.add_child(redo_button)
+	bar.add_child(redo_button)
 	note = Form.label("", &"Muted")
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.clip_text = true
-	bottom.add_child(note)
-	try_button = Form.button("Try it", _try)
+	bar.add_child(note)
+	try_button = Form.button("Try it", func() -> void: me()._try())
 	try_button.tooltip_text = "Ctrl+Enter"
 	try_button.theme_type_variation = &"Primary"
 	try_button.set_meta(Pad.FIRST, true)
-	bottom.add_child(try_button)
-	return bottom
+	bar.add_child(try_button)
+	return bar
 
 
 func _list_starts() -> void:
@@ -256,9 +353,26 @@ func _list_starts() -> void:
 	entries = starts()
 	for e in entries:
 		start.add_item(e.label)
+	start.select(clampi(_start_at, 0, start.item_count - 1))
+
+
+# The Picker over what Start from offers (the blank first, pinned).
+func open_starts() -> Picker:
+	var all: Array = []
+	var blank_entry := Catalogue.Entry.new(blank_label(), "", func() -> Variant: return null)
+	blank_entry.id = "blank"
+	blank_entry.pin = true
+	all.append(blank_entry)
+	all.append_array(entries)
+	return Picker.open(start, all, func(e: Catalogue.Entry) -> void:
+		var i := entries.find(e) + 1
+		start.select(i)
+		start.item_selected.emit(i), {scope = &"Start", current = start.get_item_text(start.selected)})
 
 
 func _start_from(i: int) -> void:
+	_start_at = i
+	start.select(i)
 	var before := ForgeLog.state(item)
 	show_item(blank() if i == 0 else adopt(entries[i - 1].get_value()))
 	_new_base(before, start.get_item_text(i))
@@ -282,6 +396,11 @@ func show_item(o: Object) -> void:
 # The form for item, as the builder lays it out (open cards kept when there was a form before).
 func _make_form() -> void:
 	var opts := form_options()
+	if not expanded().is_empty():
+		opts.expanded = expanded()
+		opts.unlocked = Expanded.open(me().forge_id())
+	if shell:
+		opts.jumps = shell.tools()
 	var scroll := 0
 	if form:
 		opts.open = form.open_headings()
@@ -291,6 +410,7 @@ func _make_form() -> void:
 	form.log = history
 	extend_form(form)
 	form.edited.connect(_changed)
+	form.jump.connect(_jump)
 	form_scroll.add_child(form)
 	if scroll > 0:
 		(func() -> void: form_scroll.scroll_vertical = scroll).call_deferred()
@@ -315,24 +435,113 @@ func _redraw() -> void:
 	for c in preview.get_children():
 		c.queue_free()
 	draw_preview(preview)
-	var bad := problems()
-	note.text = bad[0] if not bad.is_empty() else ""
-	note.add_theme_color_override(&"font_color", Ui.FOE if not bad.is_empty() else Ui.MUTED)
-	try_button.disabled = not bad.is_empty()
+	_judge()
+
+
+# Whether this builder is the one the bars show (always, outside a shell).
+func _live() -> bool:
+	return shell == null or shell.current == self
+
+
+# Checks it (check()): a mark on each field with a problem, the count on the buttons and the status line, Try it and Add to game waiting on a bad one.
+# A new bad mark sounds forge_bad, the last one going forge_good (not when it is first drawn).
+func _judge() -> void:
+	_found = check()
+	if form:
+		form.clear_marks()
+	var bad := 0
+	var warn := 0
+	var now := {}
+	var name_level := ""
+	var name_word := ""
+	for p: ContentCheck.Problem in _found:
+		if p.level == "bad":
+			bad += 1
+			now[p.prop + "/" + p.word] = true
+		else:
+			warn += 1
+		if form and form.mark(StringName(p.prop), p.level, p.word):
+			continue
+		if p.prop == "name" and name_level != "bad":
+			name_level = p.level
+			name_word = p.word
+	if _judged and _live():
+		if bad > 0 and now.keys().any(func(k: String) -> bool: return k not in _bad_was):
+			Feedback.fire(&"forge_bad")
+		elif bad == 0 and not _bad_was.is_empty():
+			Feedback.fire(&"forge_good")
+	_bad_was = now
+	_judged = true
+	if not _live():
+		return
+	name_mark.visible = name_level != ""
+	if name_level != "":
+		name_mark.set_meta(&"level", name_level)
+		name_mark.tooltip_text = name_word
+		name_mark.add_theme_color_override(&"font_color", Ui.FOE if name_level == "bad" else Form.WARN)
+		Form.show_word(name_mark, name_box.has_focus())
+	badge(save_button, "Save", bad + warn)
+	badge(project_button, "Add to game", bad + warn)
+	badge(try_button, "Try it", bad + warn)
+	save_button.disabled = item_name().strip_edges() == ""
+	project_button.disabled = bad > 0
+	try_button.disabled = bad > 0
+	_status(bad, warn)
+
+
+# A button's label with the count of problems after it.
+static func badge(b: Button, text: String, n: int) -> void:
+	b.text = text if n == 0 else "%s (%d)" % [text, n]
+
+
+# The status line: the count of problems, then the last action.
+func _status(bad: int, warn: int) -> void:
+	var parts := PackedStringArray()
+	if bad > 0:
+		parts.append("%d bad" % bad)
+	if warn > 0:
+		parts.append("%d warn" % warn)
+	if _last != "":
+		parts.append(_last)
+	note.text = "  ".join(parts)
+	note.add_theme_color_override(&"font_color", Ui.FOE if bad > 0 else Ui.MUTED)
 
 
 func say(t: String) -> void:
-	note.text = t
-	note.add_theme_color_override(&"font_color", Ui.MUTED)
+	_last = t
+	if note and _live():
+		var bad := _found.filter(func(p: ContentCheck.Problem) -> bool: return p.level == "bad").size()
+		_status(bad, _found.size() - bad)
+
+
+# Whether any expanded option is off what blank() starts it with; such a save is Keyed (R27). It stays Keyed once it is.
+func _keyed() -> bool:
+	var opened := expanded()
+	if opened.is_empty():
+		return false
+	var fresh := defaults()
+	var off := opened.any(func(prop: StringName) -> bool: return not ForgeLog.same(ForgeLog.copy(fresh.get(prop)), item.get(prop)))
+	if fresh is Node and fresh != item:
+		fresh.free()
+	if off:
+		Content.mark_keyed(item)
+	return off
+
+
+# What expanded options are compared with: a thing as blank() makes it.
+func defaults() -> Object:
+	return blank()
 
 
 func _save() -> void:
-	if not problems().is_empty():
+	if item_name().strip_edges() == "":
 		return
+	_keyed()
 	var p := save_draft()
 	if p:
 		Drafts.write_sidecars(p, kind(), item, history)
-	say("Saved " + p if p else "Couldn't save")
+		Feedback.fire(&"forge_save")
+	say("Saved" if p else "Not saved")
 	Catalogue.refresh()
 	_list_starts()
 
@@ -340,10 +549,13 @@ func _save() -> void:
 func _add() -> void:
 	if not problems().is_empty():
 		return
+	_keyed()
 	var p := add_to_project()
 	if p and not p.contains(" and "):
 		Drafts.write_sidecars(p, kind(), item, history)
-	say("Added " + p if p else "Couldn't add it to the game")
+	if p:
+		Feedback.fire(&"forge_save")
+	say("Added" if p else "Not added")
 	Catalogue.refresh()
 	_list_starts()
 
@@ -351,7 +563,19 @@ func _add() -> void:
 func _try() -> void:
 	if problems().is_empty():
 		flush()
+		Feedback.fire(&"forge_try")
 		try_it()
+
+
+# Something was placed (a tile or a pixel painted): the kit's soft click, no oftener than ForgeTuning.place_gap.
+static func placed() -> void:
+	var now := Feedback.now()
+	if now - _placed_at >= ForgeTuning.current().place_gap:
+		_placed_at = now
+		Feedback.fire(&"forge_place")
+
+
+static var _placed_at := -INF
 
 
 # Plays an arena of this setup, coming back to this builder (with the work as it was: the autosave) from the battle's menu button.
@@ -359,7 +583,7 @@ func play(setup: ArenaSetup) -> void:
 	flush()
 	Arena.chosen = setup
 	if play_scene and is_inside_tree():
-		get_tree().scene_changed.connect(_menu_back.bind(scene_file_path), CONNECT_ONE_SHOT)
+		get_tree().scene_changed.connect(_menu_back.bind(shell.scene_file_path if shell else scene_file_path), CONNECT_ONE_SHOT)
 		get_tree().change_scene_to_file(play_scene)
 
 
@@ -372,8 +596,17 @@ static func _menu_back(path: String) -> void:
 
 func back() -> void:
 	flush()
-	if back_scene and is_inside_tree():
+	if shell:
+		shell.back()
+	elif back_scene and is_inside_tree():
 		get_tree().change_scene_to_file(back_scene)
+
+
+# A field asked to leave for a tool (a Cue's Sound Lab, an icon's drawing tab): the shell hosts it and returns here.
+func _jump(tool: StringName, prop: StringName) -> void:
+	if shell:
+		flush()
+		shell.jump(self, tool, prop)
 
 
 # --- History and drafts
@@ -417,6 +650,7 @@ func new_item() -> void:
 	flush()
 	Drafts.retire(kind())
 	_use(ForgeLog.new())
+	_start_at = 0
 	start.select(0)
 	show_item(blank())
 	_history_changed()
@@ -503,8 +737,9 @@ func _history_card(into: Control) -> void:
 func _history_changed() -> void:
 	if history_list == null:
 		return
-	undo_button.disabled = not history.can_undo()
-	redo_button.disabled = not history.can_redo()
+	if _live():
+		undo_button.disabled = not history.can_undo()
+		redo_button.disabled = not history.can_redo()
 	history_list.clear()
 	var words := history_filter.text.strip_edges().to_lower()
 	history_list.add_item("Start")
@@ -524,12 +759,16 @@ func _history_changed() -> void:
 # The forge's keys (ForgeKeys, Scripts/Builders/Keys.gd): the Ctrl (Cmd) chords are heard before the focused field, so typing doesn't stop them; the rest (a bare key, a pad
 # button) only when no field took it.
 func _shortcut_input(e: InputEvent) -> void:
+	if not is_visible_in_tree():  # (a tab of a shell that isn't showing)
+		return
 	var k := e as InputEventKey
 	if k and k.is_command_or_control_pressed() and _do(ForgeKeys.action_of(e)):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	if Pad.back(e):
 		get_viewport().set_input_as_handled()
 		back()
@@ -556,7 +795,7 @@ func _do(action: StringName) -> bool:
 		&"forge_back":
 			back()
 		&"forge_search":
-			start.show_popup()
+			open_starts()
 		&"forge_section_next":
 			step_section(1)
 		&"forge_section_prev":

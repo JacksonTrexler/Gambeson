@@ -64,13 +64,17 @@ func extend_form(f: Form) -> void:
 		flow.add_child(cb)
 
 
-func problems() -> PackedStringArray:
+func forge_id() -> StringName:
+	return super() if shell and shell.forge != &"" else &"worldforge"
+
+
+func check() -> Array:
 	var out := super()
 	var s: ArenaSetup = item
 	if s.sides.size() < 2:
-		out.append("Needs two sides")
+		out.append(ContentCheck.Problem.new("sides", "two sides"))
 	elif s.sides.any(func(x: ArenaSide) -> bool: return x.faction == null):
-		out.append("Each side needs a faction")
+		out.append(ContentCheck.Problem.new("sides", "no faction"))
 	return out
 
 
@@ -83,8 +87,6 @@ func draw_preview(box: VBoxContainer) -> void:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if s.seed == 0:
-		pic.tooltip_text = "Seed 0: a new map each battle. This is one of them."
 	box.add_child(pic)
 	for side: ArenaSide in s.sides:
 		var l := Form.label(side.label(), &"")

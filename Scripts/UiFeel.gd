@@ -184,7 +184,7 @@ func _input(e: InputEvent) -> void:
 	if not e.is_pressed():
 		return
 	var dir := int(e.is_action_pressed(&"ui_tab_next", false, true)) - int(e.is_action_pressed(&"ui_tab_prev", false, true))  # (exact: Ctrl+Tab is not Ctrl+Shift+Tab)
-	if dir != 0 and step_tabs(dir):
+	if dir != 0 and not select_held(e) and step_tabs(dir):
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed(&"ui_cancel"):
@@ -198,6 +198,11 @@ func _input(e: InputEvent) -> void:
 			if get_viewport().gui_get_focus_owner() == null and land():
 				get_viewport().set_input_as_handled()
 			return
+
+
+# Whether a pad's Select is held with this press: Select with LB or RB is ForgeKeys' section step, not a tab switch.
+static func select_held(e: InputEvent) -> bool:
+	return e is InputEventJoypadButton and Input.is_joy_button_pressed(e.device, JOY_BUTTON_BACK)
 
 
 # Switches the nearest visible tab bar one tab (dir 1 forward, -1 back, wrapping past hidden and disabled tabs). Whether one switched.

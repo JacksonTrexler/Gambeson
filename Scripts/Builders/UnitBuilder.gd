@@ -29,6 +29,10 @@ func kind() -> String:
 	return "unit"
 
 
+func forge_id() -> StringName:
+	return super() if shell and shell.forge != &"" else &"soulforge"
+
+
 func starts() -> Array[Catalogue.Entry]:
 	var out: Array[Catalogue.Entry] = []
 	for e in Catalogue.of(&"Role"):
@@ -170,7 +174,7 @@ func add_to_project() -> String:
 	var id := Catalogue.id_of(item.nick)
 	var path := "res://Scenes/%s.tscn" % id
 	if ResourceLoader.exists(path) and path != _from:
-		say("Scenes/%s.tscn is taken" % id)
+		say("Name taken")
 		return ""
 	var p := packed()
 	var out := Builder.write(p, "res://Scenes", id, "tscn") if p else ""

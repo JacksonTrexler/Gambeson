@@ -125,11 +125,11 @@ func test_picker_pick_writes_the_field() -> void:
 
 func test_skill_builder_tries_its_skill() -> void:
 	var bl := await builder("skill")
-	ok(bl.problems() == PackedStringArray(["Needs a name"]), "a blank skill needs a name first")
+	ok(bl.problems() == PackedStringArray(["no name"]), "a blank skill needs a name first")
 	start_from(bl, "Hex")
 	ok(bl.problems().is_empty(), "a copy of Hex may keep its name (it's Hex, edited)...")
 	bl.name_box.text_changed.emit("Strike")
-	ok(bl.problems().size() == 1 and bl.problems()[0].begins_with("Strike is taken"), "...but not take another skill's (%s)" % [bl.problems()])
+	ok(bl.problems() == PackedStringArray(["name taken"]), "...but not take another skill's (%s)" % [bl.problems()])
 	bl.name_box.text_changed.emit("Ember Hex")
 	await tree.process_frame
 	ok(bl.problems().is_empty() and bl.item.name == "Ember Hex" and hex.name == "Hex", "...a new one is fine, and Hex itself is untouched")
@@ -231,7 +231,7 @@ func test_scenario_builder_previews_its_ground() -> void:
 	var img: Image = bl.map_image(bl.item)
 	ok(img.get_size() == Vector2i(bl.item.size), "the map preview is a pixel a tile")
 	bl.item.sides.resize(1)
-	ok("Needs two sides" in bl.problems(), "one side is not a scenario")
+	ok("two sides" in bl.problems(), "one side is not a scenario")
 	bl.free()
 
 
