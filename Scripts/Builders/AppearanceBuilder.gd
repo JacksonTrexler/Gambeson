@@ -286,7 +286,7 @@ func _make_rows() -> void:
 			for r in PartData.ramp_names(m):
 				var ramp: String = r
 				var tones := PartData.ramp(m, ramp)
-				_ramp_chips["%s:%s" % [m, ramp]] = _chip(flow, ramp, tones[tones.size() / 2] if not tones.is_empty() else Ui.GOLD, func() -> void: set_ramp(m, ramp))
+				_ramp_chips["%s:%s" % [m, ramp]] = _chip(flow, ramp, tones.back().lightened(0.35) if not tones.is_empty() else Ui.GOLD, func() -> void: set_ramp(m, ramp))
 
 
 # --- Preview

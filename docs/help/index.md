@@ -25,4 +25,5 @@ Pages, in menu order:
 - [Builders](builders.md)
 - [Worldforge](worldforge.md)
 - [Soulforge](soulforge.md)
+- [Allforge](allforge.md)
 - [Sounds](sounds.md)

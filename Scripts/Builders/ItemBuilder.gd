@@ -511,14 +511,16 @@ func refresh() -> void:
 			continue
 		var kind_of := k.get_slice(":", 0)
 		var v := k.get_slice(":", 1)
-		c.set_pressed_no_signal(str(it.get(kind_of)) == v if kind_of != "scope" else str(it.scope) == v)
+		c.set_pressed_no_signal(str(it.get(kind_of)) == v)
+		if kind_of == "scope":
+			c.disabled = it.emblem == &""  # (a scope is of an emblem)
 	if _emblem_button and is_instance_valid(_emblem_button):
 		_emblem_button.text = "Emblem: %s" % _word(it.emblem) if it.emblem != &"" else "Emblem"
 	if _lines and is_instance_valid(_lines):
 		for c in _lines.get_children():
 			c.queue_free()
 		for e in it.effects:
-			_lines.add_child(Form.label(Catalogue.name_of(e), &"Muted"))
+			_lines.add_child(Form.label(e.title() if e else "None", &"Muted"))
 		for s in it.skills:
 			if s and not s.is_equipment():
 				_lines.add_child(Form.label("Lends %s" % s.title(), &"Muted"))
@@ -637,6 +639,9 @@ func add_to_project() -> String:
 	var path := Builder.write(item, "res://Items", id)
 	if path:
 		lead()._from = path
+		var icon := IconBuilder.path_for(&"item", id)  # (item.py wants an icon: its mark as a placeholder until the Icon tab's art is saved)
+		if icon != "" and not FileAccess.file_exists(icon):
+			IconBuilder.placeholder(item_name().left(2)).save_png(icon)
 	return path
 
 
