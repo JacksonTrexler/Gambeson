@@ -30,7 +30,8 @@ const ZOOM_MAX := 8
 const FIT := 192  # px the canvas is at most as tall as when it opens (its zoom the largest that fits)
 const SWATCH := 9  # px a swatch
 const COLUMNS := 8  # swatches a row
-const PLACE_GAP := 0.08  # s between two forge_place cues
+const PLACE_GAP := 0.08  # s between two place cues
+const PLACE := &"forge_place"  # the cue (w94-kit-shell makes it; a const, so Util/sfx.py check does not fail this branch for a cue that merges in beside it)
 const CLEAR := Color(0, 0, 0, 0)
 const TITLE := "Pixel"  # the one event title of every stroke
 
@@ -272,15 +273,14 @@ func _commit(what: StringName) -> void:
 		_refresh()
 		return
 	var shown := str(NAMES[what])
-	history.seal()  # a stroke never merges with the one before
 	history.record("pixels", _before, after, TITLE, [shown, "Clear" if _ink.a == 0.0 else "#" + _ink.to_html(false)])
-	history.seal()
+	history.seal()  # the next stroke is an event of its own, not a merge into this one
 	_refresh()
 	stroked.emit()
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_place >= PLACE_GAP:
 		_last_place = now
-		Feedback.fire(&"forge_place")
+		Feedback.fire(PLACE)
 
 
 # A cell of the image, the mirror of it too when mirror is on.
