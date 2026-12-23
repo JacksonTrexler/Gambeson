@@ -496,12 +496,11 @@ func query() -> Array[StringName]:
 const RENAMED := {"symphony_bard": "harmony"}
 
 
-# The skill of Skills/<id>.tres as a save names it (a renamed id still finds it), or null for no such file.
+# The skill a save names: Skills/<id>.tres (a renamed id still finds it), or "user:<id>" for the player's own (Content), or null for no such file.
 static func by_id(id: Variant) -> Skill:
 	if not id is String or id == "":
 		return null
-	var path := "res://Skills/%s.tres" % RENAMED.get(id, id)
-	return load(path) if ResourceLoader.exists(path) else null
+	return Content.find(&"skill", RENAMED.get(id, id)) as Skill
 
 
 # Its name as the skills screen and hotbar show it: an AI's placeholder design ends with ?? (ai).
@@ -518,11 +517,11 @@ func linked_title() -> String:
 # Its icon: Icons/Skills/<its file>.png, a white placeholder the skills screen tints by state, or coloured art (is_coloured()). Until
 # art replaces the file it's a placeholder of its mark (Util/icon.py draws one); null: none, the mark's
 # drawn as text instead.
+# A player's skill's is its own PNG in the player's folder (Content.icon_path()).
 func icon() -> Texture2D:
-	var id := resource_path.get_file().get_basename()
+	var id := Content.id_of(self)
 	if id not in _icons:
-		var p := ICONS + id + ".png"
-		_icons[id] = load(p) if id and ResourceLoader.exists(p) else null
+		_icons[id] = Content.icon(&"skill", id) if id else null
 	return _icons[id]
 
 

@@ -4462,7 +4462,7 @@ func to_dict() -> Dictionary:
 		level = level, xp = xp, hearts = hearts,
 		learned = rows, purchases = bought,
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
-		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
+		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and Content.save_id(&"skill", s) != "" and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
 	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
 		out.builds = builds
@@ -4544,8 +4544,9 @@ func take_build(all: Array, k: int) -> void:
 	refit()
 
 
+# Its id as a save names it (Content: "user:<id>" for the player's own).
 static func _skill_id(s: Skill) -> String:
-	return s.resource_path.get_file().get_basename()
+	return Content.id_of(s)
 
 
 static func _skill_by_id(id: Variant) -> Skill:

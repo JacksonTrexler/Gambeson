@@ -402,13 +402,14 @@ func trim() -> Color:
 
 # Its icon: Icons/Items/<its file>.png, 32x32 in colour (Util/icon.py draws a placeholder by slot and kind; real
 # art replaces the file). A copy made at run time has no file: its name's slug finds it. null: none.
+# A player's item's is its own PNG in the player's folder (Content.icon_path()).
 func icon() -> Texture2D:
-	var id := resource_path.get_file().get_basename()
+	var id := Content.id_of(self)
 	if id == "":
 		id = name.to_lower().replace("'", "").replace(" ", "_")
 	if id not in _icons:
-		var p := ICONS + id + ".png"
-		_icons[id] = load(p) if ResourceLoader.exists(p) else (icon_of(&"skill_tome") if &"tome" in tags and id != "skill_tome" else null)
+		var tex := Content.icon(&"item", id)
+		_icons[id] = tex if tex else (icon_of(&"skill_tome") if &"tome" in tags and id != "skill_tome" else null)
 	return _icons[id]
 
 
