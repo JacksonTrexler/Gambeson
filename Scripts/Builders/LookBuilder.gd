@@ -30,6 +30,7 @@ func expanded() -> Array[StringName]:
 func extend_form(f: Form) -> void:
 	var u: Unit = item
 	var box := Form.section(f, "Figure", true)
+	f.move_child(box.get_parent().get_parent(), 0)  # (the figure's picks first, then the sprite file)
 	var race := LookSeam.race_of(u)
 	var species: Array[Dictionary] = []
 	for e in Catalogue.of(&"Race"):
