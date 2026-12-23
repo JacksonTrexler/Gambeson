@@ -275,6 +275,8 @@ func _capture(state: String, size: String) -> void:
 
 func _walk(n: Node, depth: int, items: Array[Dictionary]) -> void:
 	for c in n.get_children():
+		if c is SubViewport:  # a picture drawn into a texture (a builder's preview): its controls aren't on this screen
+			continue
 		if (c is CanvasItem and not (c as CanvasItem).visible) or (c is CanvasLayer and not (c as CanvasLayer).visible):
 			continue
 		if c is Control:
@@ -414,7 +416,7 @@ func _cut(c: Control, r: Rect2) -> String:
 	elif c is Button and (c as Button).autowrap_mode == TextServer.AUTOWRAP_OFF:  # (a wrapping label takes a second line)
 		var b := c as Button
 		var w := _width(b, b.text)
-		var box := b.get_theme_stylebox(&"normal")
+		var box := b.get_theme_stylebox(&"disabled" if b.disabled else &"normal")  # (a disabled button wears its own, with its own margins)
 		var room := r.size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0)
 		if b.icon:
 			room -= b.icon.get_width() + b.get_theme_constant(&"h_separation")
