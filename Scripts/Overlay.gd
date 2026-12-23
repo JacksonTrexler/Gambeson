@@ -62,6 +62,7 @@ var reticles: Array = []:
 		queue_redraw()
 var reticles_on: CanvasItem  # the node the reticles were last drawn on (`top`, above the units: a test asks)
 var reduce_motion := false  # the Reduce motion pref (read every PREF_EVERY s): no swell, shrink or pulse on a reticle, colour changes only
+var _ground_avg := {}  # [tile source, atlas coords] -> average Color of that tile (or null): what a reticle's halo is judged against
 var _clock := 0.0  # s this has run: when a reticle locked is told from it
 var _locked_at: Dictionary[Vector2i, float] = {}  # cell -> _clock when its reticle locked (the flash and pulse run from it)
 var _shown: Dictionary[Vector2i, Dictionary] = {}  # cell -> its reticle in the list as set
@@ -1190,9 +1191,43 @@ func leave(u: Unit, parent: Node) -> void:
 func _draw_reticles(on: CanvasItem) -> void:
 	var high := hud.high_contrast
 	for r: Dictionary in reticles:
-		_paint(on, r.cell, Reticle.parts(r, _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
+		_paint(on, r.cell, Reticle.parts(_on_ground(r), _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
 	for b in _bursts:
-		_paint(on, b.cell, Reticle.burst_parts(b.reticle, b.kind, b.age, high, reduce_motion))
+		_paint(on, b.cell, Reticle.burst_parts(_on_ground(b.reticle), b.kind, b.age, high, reduce_motion))
+
+
+# The reticle with the average colour of the tile under it as `ground`, so its halo can hold against it (Reticle.halo_for).
+func _on_ground(r: Dictionary) -> Dictionary:
+	var map := hud.battle.map
+	var src := map.get_cell_source_id(r.cell)
+	if src < 0:
+		return r
+	var key := [src, map.get_cell_atlas_coords(r.cell)]
+	if not _ground_avg.has(key):
+		_ground_avg[key] = _tile_average(map.tile_set.get_source(src), key[1])
+	var look := r.duplicate()
+	if _ground_avg[key] is Color:
+		look.ground = _ground_avg[key]
+	return look
+
+
+func _tile_average(source: TileSetSource, at: Vector2i) -> Variant:
+	var atlas := source as TileSetAtlasSource
+	if atlas == null or atlas.texture == null:
+		return null
+	var img := atlas.texture.get_image()
+	if img == null:
+		return null
+	var rect := atlas.get_tile_texture_region(at)
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var px := img.get_pixel(x, y)
+			if px.a > 0.5:
+				sum += px
+				n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n) if n > 0 else null
 
 
 func _paint(on: CanvasItem, c: Vector2i, lines: Array[Dictionary]) -> void:

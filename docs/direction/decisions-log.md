@@ -328,3 +328,7 @@
 - [T1] *lock_fill is silent once full (the chime takes over) and fires at most every `lock_fill_every` s from the listener (progress ticks every frame), so `Feedback.fired` is not flooded.*
 - [T1] *A half-baked cast plays half_baked and then the confirm (both events fire; the confirm is the commit); a fizzle plays only fizzled.*
 - [T1] *Reticles draw on `Overlay.top` (z 10, above units and their bars, below the HUD's CanvasLayer panels), not a new node; Overlay's interface is unchanged. Drawing there also puts them above the odds brackets, picks and targeting wash they already covered (they were drawn after them).*
+
+### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`)
+- [T1] *One always-on rule: a black halo under the reticle outline (white under very dark lines), strong when the stat colour and the tile's average colour are close in luminance, easing to the old `shadow` when they differ. Inner lines stay bare so the diamond stays light and thin.*
+- [T1] *The halo colour follows the line, not the ground: black under every shipped stat colour (a white halo washed them out in the first try).*

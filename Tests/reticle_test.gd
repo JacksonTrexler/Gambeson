@@ -134,3 +134,16 @@ func test_overlay_plays_bursts_once() -> void:
 	ok(o.reduce_motion, "the Reduce motion pref reaches it")
 	Prefs.put("reduce_motion", false)
 	h.free()
+
+
+func test_halo_holds_on_any_ground() -> void:
+	var tt := ReticleTuning.new()
+	var green := Color("#58c26a")
+	var on_grass := Reticle.halo_for([green], green, tt)
+	var on_dark := Reticle.halo_for([green], Color("#101018"), tt)  # far from it
+	ok(on_grass.a > on_dark.a, "the halo is stronger where line and ground are alike: %.2f on grass, %.2f on dark" % [on_grass.a, on_dark.a])
+	ok(is_equal_approx(on_grass.a, tt.halo_max) and is_equal_approx(on_dark.a, tt.shadow), "from halo_max down to the shadow floor")
+	ok(on_grass.r == 0.0, "a bright line gets a dark halo")
+	ok(Reticle.halo_for([Color("#101040")], Color("#202030"), tt).r == 1.0, "a very dark line gets a light one")
+	var lines := Reticle.parts({cell = Vector2i.ZERO, fill = 1.0, colors = [green], state = Reticle.LOCKED, ground = green}, -1.0, false, false, tt)
+	ok(lines.any(func(p: Dictionary) -> bool: return p.color.r == 0.0 and p.width > tt.line), "the locked outline sits on a halo wider than it")

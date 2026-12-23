@@ -11,6 +11,10 @@ extends Resource
 @export var line_high := 2.0  # ...with High contrast on
 @export var trace_steps := 6  # pieces an edge's coloured trace is cut into, so a two-stat gradient shows along it
 @export var shadow := 0.35  # alpha of the dark line under the outline so a white diamond reads on pale ground (0 = none)
+@export var halo_extra := 1.0  # px wider than the line the halo under the outline is (the inner lines stay bare: a light, thin diamond)
+@export var halo_max := 0.7  # alpha of the halo where the line and the ground are alike in brightness (shadow is its floor)
+@export var halo_ok := 0.25  # luminance gap (0..1) between line and ground at which the halo is down to `shadow`
+@export var halo_flip := 0.05  # a halo is white under lines whose darkest colour is under this luminance, else black
 @export var tick_from := 0.15  # the inner lines start this share of the half-diagonal out from the centre...
 @export var tick_len := 0.2  # ...a short tick this long at first (hover), growing to the corner as the fill fills
 

@@ -26,6 +26,7 @@ static func parts(r: Dictionary, age: float, high: bool, reduce: bool, t: Reticl
 	var h := t.diamond / 2.0
 	var w := t.line_high if high else t.line
 	var cols := _colors(r)
+	var halo := halo_for(cols, r.get("ground"), t)
 	var fill := clampf(float(r.get("fill", 0.0)), 0.0, 1.0)
 	var out: Array[Dictionary] = []
 	match StringName(r.get("state", HOVER)):
@@ -45,16 +46,16 @@ static func parts(r: Dictionary, age: float, high: bool, reduce: bool, t: Reticl
 				var wave := 0.5 + 0.5 * sin((age - t.flash_time) * t.pulse_rate * TAU)
 				dim = t.pulse_alpha * (1.0 - wave)
 				s = 1.0 + t.pulse_scale * wave
-			_outline(out, h, 1.0, cols, 1.0 - dim, glow, w, t, true)
-			_inner(out, h, 1.0, cols, 1.0 - dim, glow, w)
+			_outline(out, h, 1.0, cols, 1.0 - dim, glow, w, t, halo)
+			_inner(out, h, 1.0, cols, 1.0 - dim, glow, w, t)
 			_scale(out, s)
 		HOVER:
-			_outline(out, h, 1.0, [Color.WHITE], t.hover_alpha, 0.0, w, t, true)
+			_outline(out, h, 1.0, [Color.WHITE], t.hover_alpha, 0.0, w, t, halo_for([Color.WHITE], r.get("ground"), t))
 			_inner(out, h, 0.0, [Color.WHITE], t.hover_alpha, 0.0, w, t)
 		_:  # filling, held
 			var held := StringName(r.get("state")) == HELD
-			_outline(out, h, 1.0, [Color.WHITE], t.base_alpha_held if held else t.base_alpha, 0.0, w, t, true)
-			_outline(out, h, fill, cols, 1.0, t.held_lighten if held else 0.0, w, t, false)
+			_outline(out, h, 1.0, [Color.WHITE], t.base_alpha_held if held else t.base_alpha, 0.0, w, t, halo_for([Color.WHITE], r.get("ground"), t))
+			_outline(out, h, fill, cols, 1.0, t.held_lighten if held else 0.0, w, t, halo)
 			_inner(out, h, fill, cols if fill >= 1.0 else [Color.WHITE], 1.0 if fill >= 1.0 else t.inner_alpha, 0.0, w, t)
 	return out
 
@@ -100,6 +101,30 @@ static func tint(cols: Array, u: float) -> Color:
 	return (cols[i] as Color).lerp(cols[i + 1], x - i)
 
 
+# The line under a reticle so it holds on any ground: black, or white under lines darker than halo_flip (relative luminance),
+# as strong as the lines are close in luminance to the ground (halo_max at no contrast,
+# `shadow` at halo_ok or more). No ground known: the plain dark `shadow`. Alpha 0 = none.
+static func halo_for(cols: Array, ground: Variant, t: ReticleTuning) -> Color:
+	if not ground is Color:
+		return Color(0, 0, 0, t.shadow)
+	var lg := luma(ground)
+	var gap := 1.0  # the smallest luminance gap between a line colour and the ground
+	for c: Color in cols:
+		gap = minf(gap, absf(luma(c) - lg))
+	var lo := 1.0  # the darkest line colour
+	for c: Color in cols:
+		lo = minf(lo, luma(c))
+	var best := Color.BLACK if lo >= t.halo_flip else Color.WHITE
+	var need := 1.0 - clampf(gap / maxf(t.halo_ok, 0.01), 0.0, 1.0)
+	return Color(best, lerpf(t.shadow, t.halo_max, need))
+
+
+# Relative luminance (sRGB, linearised), 0 black to 1 white.
+static func luma(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+
 static func _colors(r: Dictionary) -> Array:
 	var cols: Array = r.get("colors", [])
 	return cols if not cols.is_empty() else [Color.WHITE]
@@ -120,8 +145,8 @@ static func _line(out: Array[Dictionary], a: Vector2, b: Vector2, col: Color, w:
 	out.append({a = a, b = b, color = col, width = w})
 
 
-# The outline traced clockwise from the top corner as far as fill goes, in pieces so a gradient shows. shadowed: a dark line under it.
-static func _outline(out: Array[Dictionary], h: float, fill: float, cols: Array, alpha: float, glow: float, w: float, t: ReticleTuning, shadowed: bool) -> void:
+# The outline traced clockwise from the top corner as far as fill goes, in pieces so a gradient shows. halo: a line under it (halo_for), none if its alpha is 0.
+static func _outline(out: Array[Dictionary], h: float, fill: float, cols: Array, alpha: float, glow: float, w: float, t: ReticleTuning, halo: Color) -> void:
 	for i in 4:
 		var share := clampf(fill * 4.0 - i, 0.0, 1.0)
 		if share <= 0.0:
@@ -132,8 +157,8 @@ static func _outline(out: Array[Dictionary], h: float, fill: float, cols: Array,
 		for k in n:
 			var p0 := a.lerp(b, share * k / n)
 			var p1 := a.lerp(b, share * (k + 1) / n)
-			if shadowed and t.shadow > 0.0:
-				_line(out, p0, p1, Color(0, 0, 0, t.shadow * alpha), w + 1.0)
+			if halo.a > 0.0:
+				_line(out, p0, p1, Color(halo, halo.a * alpha), w + t.halo_extra)
 			_line(out, p0, p1, _at(cols, (p0 + p1) / 2.0, h, glow, alpha), w)
 
 

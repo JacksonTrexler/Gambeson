@@ -130,3 +130,6 @@
 ### Cast fill cues - w90-cast-cues (`docs/plans/w90-cast-cues.md`; `Tuning/feedback.tres`, `Cues/*.tres`)
 - [T0] `lock_fill_after` 0.08 s (the spec's: a quick pass stays silent), `lock_fill_every` 0.1 s (the tone re-fires; same as the cue's own cooldown).
 - [T0] Pitch and volume stay as w89-feedback set them in `Cues/`: lock_fill 0.9 to 1.3 by progress at -10 dB; confirm 0.8 to 1.4 by stat; lock_ready buzz 20 ms behind Haptics. No change this wave.
+
+### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`; `Tuning/reticle.tres`)
+- [T0] `halo_extra` 1.0 px, `halo_max` 0.7 (halo alpha where line and ground are alike in luminance), `halo_ok` 0.25 (gap at which it falls to `shadow` 0.35), `halo_flip` 0.05 (white halo under lines darker than this).
