@@ -60,8 +60,6 @@ func _init() -> void:
 	back_button = Form.button("Back", back)
 	top.add_child(back_button)
 	who = Form.button("Pick", _choose)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.clip_text = true
 	top.add_child(who)
 	undo_button = Form.button("Undo", func() -> void: canvas.undo())
 	undo_button.tooltip_text = "Ctrl+Z"
@@ -85,7 +83,6 @@ func _init() -> void:
 	body.add_theme_constant_override(&"separation", 4)
 	column.add_child(body)
 	canvas = PixelCanvas.new()
-	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas.changed.connect(_changed)
 	canvas.stroked.connect(_stroked)
@@ -93,6 +90,7 @@ func _init() -> void:
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override(&"separation", 3)
 	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view = IconView.new()
 	view.follow(canvas)
 	side.add_child(view)
@@ -134,6 +132,7 @@ func _ready() -> void:
 
 func _relayout() -> void:
 	body.vertical = size.y > size.x
+	canvas.size_flags_vertical = Control.SIZE_FILL if body.vertical else Control.SIZE_EXPAND_FILL  # portrait: the canvas takes what it needs, the strokes the rest
 
 
 # --- The owner

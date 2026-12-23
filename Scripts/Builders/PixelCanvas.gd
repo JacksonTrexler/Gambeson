@@ -46,6 +46,7 @@ var palette: Array[Color] = []
 var tags: Array = []
 
 var view: View
+var scroll: ScrollContainer  # as wide as the image at this zoom, so the palette sits beside it
 var swatches: Swatches
 var _tool_buttons := {}
 var _mirror_button: Button
@@ -105,19 +106,11 @@ func _init() -> void:
 	zoomer.add_child(into)
 	bar.add_child(zoomer)
 	bar.add_child(_zoom_label)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(60, 60)
 	view = View.new()
 	view.c = self
-	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	center.add_child(view)
-	scroll.add_child(center)
+	scroll.add_child(view)
 	add_child(scroll)
 	swatches = Swatches.new()
 	swatches.c = self
@@ -373,7 +366,8 @@ func set_tool(t: StringName) -> void:
 		return
 	_stroking = false
 	tool = t
-	_tool_buttons[t].set_pressed_no_signal(true)
+	for n: StringName in _tool_buttons:
+		_tool_buttons[n].set_pressed_no_signal(n == t)
 	view.queue_redraw()
 
 
@@ -406,6 +400,7 @@ func set_zoom(z: int) -> void:
 func _apply_zoom() -> void:
 	_zoom_label.text = "%dx" % zoom
 	view.custom_minimum_size = Vector2(image.get_size() * zoom)
+	scroll.custom_minimum_size = view.custom_minimum_size + Vector2(6, 6)
 	view.queue_redraw()
 
 

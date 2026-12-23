@@ -3,8 +3,8 @@ extends Control
 
 # An icon as the game shows it (forges.md 3 "Live preview"): at 1x and 2x, then in the states the skills screen draws it in (learned, open,
 # locked), a white placeholder taking each state's ink and coloured art keeping its own colours dimmed (Skill.icon_ink(), the same call
-# the skill grid makes). `coloured` says which of the two it is (Skill.is_coloured()), and the 1x chip shows it as a dot: white, or colour.
-# Pure: hand it an Image (show()) or a PixelCanvas to follow, and a tone (a tag's colour, as the skill grid tones a tree).
+# the skill grid makes). `coloured` says which of the two it is (Skill.is_coloured()), the word under the states, Tinted or Colour.
+# Pure: hand it an Image (show_image()) or a PixelCanvas to follow, and a tone (a tag's colour, as the skill grid tones a tree).
 
 const PAD := 3
 const STATES := [  # name, the grid's ink (a tone lightened or not), brightness and opacity of coloured art
@@ -49,7 +49,7 @@ func show_image(img: Image) -> void:
 
 
 func _need(px: Vector2i) -> Vector2:
-	return Vector2(maxi(px.x * 3, 80) + PAD * 2, px.y * 2 + px.y + PAD * 3)
+	return Vector2(maxi(px.x * 3, 80) + PAD * 2, px.y * 3 + PAD * 3 + 8)
 
 
 func _draw() -> void:
@@ -59,7 +59,6 @@ func _draw() -> void:
 	var at := Vector2(PAD, PAD)
 	draw_rect(Rect2(at, px), Color(0.1, 0.11, 0.14))
 	draw_texture(texture, at)  # 1x as it is, over the dark the grid draws on
-	draw_circle(at + Vector2(px.x, 0) + Vector2(-2, 2), 1.5, Color.WHITE if not coloured else Ui.GOLD)
 	var two := at + Vector2(px.x + PAD, 0)
 	draw_rect(Rect2(two, px * 2), Color(0.1, 0.11, 0.14))
 	draw_texture_rect(texture, Rect2(two, px * 2), false)
@@ -71,3 +70,4 @@ func _draw() -> void:
 		draw_rect(box, Color(tone, 0.35 if s[0] == &"locked" else 0.8), false, 1.0)
 		Skill.draw_icon(self, texture, box, ink, s[2].x, s[2].y)
 		row.x += px.x + PAD
+	draw_string(ThemeDB.fallback_font, Vector2(PAD, size.y - 1.0), "Colour" if coloured else "Tinted", HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.SIZE_SMALL, Ui.MUTED)
