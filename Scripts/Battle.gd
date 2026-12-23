@@ -1721,6 +1721,8 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 		_moments(p, &"mended")  # (Lovely Caster)
 	var bl := blow_of(caster, skill, target, self, ri, foe, tags, zeal, int(req[1]), impact_of(caster), acts) if foe or not skill.dual else null
 	if bl:
+		if Glare.TAG in p.stags:
+			bl.mult *= strength  # a glare builds up by its share: the damage tiers scale like the effects (?817)
 		p.steps.append(bl)
 		_moments(p, &"blown")  # (Starblade)
 		_moments(p, &"struck")  # (Smite's god)
