@@ -15,7 +15,7 @@ How a person makes a new unit's look, a new piece of armor or a new monster vari
 
 ## In the game: the Tavern
 
-Home's side door leads to the Tavern. Pick who to dress at the top, a slot on the left of the grid, then a part in the grid: each is shown on
+A door in Home's back wall leads to the Tavern. Pick who to dress at the top, a slot on the left of the grid, then a part in the grid: each is shown on
 the figure as it stands. Colours sit under the grid: a swatch per ramp, the wheel for any colour (type a hex code there), `x` for the
 part's own colours. The figure plays on the left (Idle, Walk, Attack, Cast, Hurt). **Save look** keeps it in the save: the unit wears it in
 its next battle, with whatever it equips on top. In the editor the Tavern also offers new figures on each rig and **Save doll file**, which

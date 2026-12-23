@@ -3,7 +3,7 @@ extends Control
 
 # The Tavern (the user, 2026-12-23: "from home new area 'tavern' for player / dev unit creation; may select hair, head, optional helmet,
 # torso/armor etc; use menu / ux and ui best practice, each part selectable from grid, include color options / hex colorwheel colourize
-# setting"). Reached from Home's door; its Back comes home. It dresses a roster member's look (a UvDoll: Unit.to_dict keeps it as
+# setting"). Reached from a door in Home; its Back comes home. It dresses a roster member's look (a UvDoll: Unit.to_dict keeps it as
 # `figure`, Unit.from_dict puts it back on the unit in every battle): a slot list (the rig's piece slots, then head, hair, helmet,
 # weapon), a grid of what fits the slot, each shown on the figure itself, and the colours the figure shows, each a row of ramps and a
 # colour wheel with a hex field for any colour. The figure plays live beside them. What it equips in battle comes over this look.
@@ -162,6 +162,7 @@ func _build() -> void:
 	right.add_child(cl)
 	var col_scroll := ScrollContainer.new()
 	col_scroll.custom_minimum_size = Vector2(0, 52)
+	col_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # the grid and the colours share the height
 	col_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(col_scroll)
 	colours = VBoxContainer.new()
@@ -234,6 +235,8 @@ func choose_unit(i: int) -> void:
 		doll.figure = BASES[rig]
 	rig = doll.rig_name()
 	saved = doll.to_dict()
+	if status:
+		status.text = ""
 	var at := unit_pick.get_item_index(i)
 	if at >= 0 and unit_pick.selected != at:
 		unit_pick.select(at)
@@ -299,8 +302,10 @@ func show_slot(slot: String) -> void:
 	var is_piece: bool = info.get("piece", true)
 	var now := holding(slot)
 	var cur := String(doll.spec().get(slot, ""))  # an anchored slot's part as the figure shows it (its spec's own, or one picked)
-	if slot not in KEEP:
-		var none := _cell("None", null, group)
+	if slot not in KEEP:  # a piece slot left empty shows what the figure wears under it; an anchored one shows nothing there
+		var none := _cell("None" if not is_piece else "Own", null, group)
+		if is_piece:
+			none.tooltip_text = "No piece here: what it wears underneath shows"
 		none.button_pressed = now == null if is_piece else cur == ""
 		none.pressed.connect(pick.bind(slot, null))
 	for p: SpritePart in UvCatalog.options(rig, slot):
@@ -368,14 +373,18 @@ func pick(slot: String, p: SpritePart) -> void:
 func _fill_colours() -> void:
 	_clear(colours)
 	for m in UvCatalog.materials(doll.spec()):
-		var row := HBoxContainer.new()
-		row.name = m
-		colours.add_child(row)
+		var line := HBoxContainer.new()
+		line.name = m
+		colours.add_child(line)
 		var l := Label.new()
 		l.text = m.capitalize()
 		l.custom_minimum_size = Vector2(40, 0)
 		l.theme_type_variation = &"Small"
-		row.add_child(l)
+		line.add_child(l)
+		var row := HFlowContainer.new()  # swatches, the wheel and the hex field wrap rather than widen the screen
+		row.name = "Picks"
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(row)
 		for rn in PartData.ramp_names(m):
 			var tones := PartData.ramp(m, rn)
 			var sw := Button.new()
@@ -400,8 +409,26 @@ func _fill_colours() -> void:
 		for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
 				["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
 			picker.set(kv[0], kv[1])
-		wheel.color_changed.connect(func(c: Color) -> void: set_colour(m, c))
 		row.add_child(wheel)
+		var hex := LineEdit.new()  # the colour as #rrggbb, typed or pasted (Enter); the wheel and the field follow each other
+		hex.name = "Hex"
+		hex.max_length = 7
+		hex.placeholder_text = "#rrggbb"
+		hex.custom_minimum_size = Vector2(46, 0)
+		hex.theme_type_variation = &"Small"
+		hex.text = "#" + (doll.colors[m] as Color).to_html(false) if doll.colors.has(m) else ""
+		hex.tooltip_text = "Any colour as a hex code: Enter to use it"
+		hex.text_submitted.connect(func(t: String) -> void:
+			var code := t.strip_edges().trim_prefix("#")
+			if Color.html_is_valid(code) and code.length() == 6:
+				wheel.color = Color.html(code)
+				set_colour(m, wheel.color)
+			else:
+				status.text = "%s: a hex code is six digits 0-9 and a-f, like #3a7bd5" % m.capitalize())
+		wheel.color_changed.connect(func(c: Color) -> void:
+			hex.text = "#" + c.to_html(false)
+			set_colour(m, c))
+		row.add_child(hex)
 		var own := Button.new()
 		own.name = "Own"
 		own.text = "x"

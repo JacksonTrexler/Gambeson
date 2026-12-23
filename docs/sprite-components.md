@@ -281,4 +281,4 @@ Every proportion, anchor offset, animation detail and checker limit is a **named
   - The Inspector previews a UvDoll as it does a PrefabDoll.
   - A roster member's look is kept as `figure` in its `Unit.to_dict` and put back by `Unit.from_dict`.
 - **Tools for people:** `Util/figure.py` (`pieces`, `new`, `new-piece`, `template`, `wear`, `tres`, `check`); `docs/guides/custom-units.md` walks through a new unit, a new piece and a new monster variant.
-- **The Tavern** (`Scenes/tavern.tscn`, `Scripts/Tavern.gd`), through Home's side door, dresses a roster member: slot list, a grid of what fits each slot shown on the figure, colours as ramp swatches plus a colour wheel with hex. In the editor it also builds figures on other rigs and saves a doll file.
+- **The Tavern** (`Scenes/tavern.tscn`, `Scripts/Tavern.gd`), through a door in Home, dresses a roster member: slot list, a grid of what fits each slot shown on the figure, colours as ramp swatches plus a colour wheel with hex. In the editor it also builds figures on other rigs and saves a doll file.

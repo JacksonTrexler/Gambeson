@@ -12,7 +12,7 @@ const SCENE := "res://Scenes/home.tscn"
 const HALF := Vector2i(6, 3)  # the wagon: floor within this many tiles of the centre across and down, a wall round it
 const DOOR := Vector2i(-6, 0)  # to the Library
 const BENCH := Vector2i(6, 0)  # venture on
-const TAVERN := Vector2i(0, 3)  # the door out to the Tavern, in the wagon's side
+const TAVERN := Vector2i(3, -3)  # the door out to the Tavern, in the wagon's back wall right of the lantern (the near side's middle is left for the Arena)
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
@@ -32,7 +32,7 @@ func reach() -> Vector2i:
 
 func _start() -> void:
 	map.modulate = BOARD
-	place(DOOR + Vector2i(1, 0) if back_from_library else TAVERN + Vector2i(0, -1) if back_from_tavern else Vector2i.ZERO)
+	place(DOOR + Vector2i(1, 0) if back_from_library else TAVERN + Vector2i(0, 1) if back_from_tavern else Vector2i.ZERO)
 	back_from_library = false
 	back_from_tavern = false
 
@@ -60,9 +60,9 @@ func open_library() -> void:
 	_go(Library.SCENE, DOOR + Vector2i(1, 0))
 
 
-# Out the side door: the Tavern, where the party's looks are made (Tavern.gd).
+# Out the back door: the Tavern, where the party's looks are made (Tavern.gd).
 func open_tavern() -> void:
-	_go(Tavern.SCENE, TAVERN + Vector2i(0, -1))
+	_go(Tavern.SCENE, TAVERN + Vector2i(0, 1))
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -142,7 +142,7 @@ func _draw_marks() -> void:
 	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 5)), Color(0.55, 0.4, 0.26))
 	_marks.draw_line(seat + Vector2(10, -2), seat + Vector2(16, 6), Color(0.3, 0.2, 0.12), 1.0)  # the reins
 	_label(font, seat + Vector2(0, -14), "Venture on", Ui.GOLD)
-	var inn := map.map_to_local(TAVERN)  # the side door out to the Tavern, a sign over it
+	var inn := map.map_to_local(TAVERN)  # the back door out to the Tavern, a sign over it
 	_marks.draw_rect(Rect2(inn - Vector2(10, 4), Vector2(20, 12)), DEEP)
 	_marks.draw_rect(Rect2(inn - Vector2(7, 14), Vector2(14, 7)), Color(0.55, 0.4, 0.26))
 	_marks.draw_circle(inn + Vector2(0, -10.5), 2.0, LAMP)  # a tankard's foam on the sign
