@@ -27,7 +27,7 @@ const QUICK_SIZES := ["wide", "portrait", "four_three"]
 const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "soulforge", "soulforge_persona", "soulforge_look", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
-const PLAY := "res://Scenes/arena_play.tscn"
+const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
 
 # Thresholds (guesses to tune: say so in the report when one is wrong for a screen).
 const SLACK := 1.0  # design px a rect may stick out before it counts
@@ -371,7 +371,7 @@ func _battle() -> bool:
 	entry.role.pick(entry.roles[0])
 	entry.next_scene = ""
 	entry._play()
-	change_scene_to_file(PLAY)
+	load("res://Scripts/Play.gd").go(self, PLAY)
 	var t0 := Time.get_ticks_msec()
 	while _hud == null and Time.get_ticks_msec() - t0 < 10000:
 		await process_frame

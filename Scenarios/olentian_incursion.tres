@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Scenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Scenario.gd" id="1_scenario"]
+
+[resource]
+script = ExtResource("1_scenario")
+name = "Olentian Incursion"
+scene = "res://Scenes/olentian_incursion.tscn"
+objective = "Break the army, then escape through a portal."
+rank = 3

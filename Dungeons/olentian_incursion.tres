@@ -12,7 +12,7 @@
 [resource]
 script = ExtResource("1_dungeon")
 name = "Olentian Incursion"
-scene = "res://Scenes/olentian_incursion_play.tscn"
+scene = "res://Scenes/olentian_incursion.tscn"
 blurb = "Platforms of stone orbit clouds of void, where no light escapes and the pull of the dark draws the loose and the floating in. An Olent army comes through the gloom."
 goal = "Hold against the Olent army, then reach a material portal."
 enemies = Array[PackedScene]([ExtResource("2_warden"), ExtResource("3_knight"), ExtResource("4_mage")])
