@@ -207,6 +207,7 @@ func _wipe() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	Save.loaded = false
 	Drafts.wipe()
+	Drafts._remove(Content.ROOT)  # the run's player content (Tests/content_test.gd)
 
 
 # A list file: a word a line (# comments): Tests/slow.txt, Tests/risk.txt.

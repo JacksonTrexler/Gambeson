@@ -247,3 +247,15 @@ func test_keys_do_the_forge_actions() -> void:
 	key(bl, KEY_PAGEDOWN, false)
 	ok(bl.form.cards().any(func(c: Control) -> bool: return c.is_ancestor_of(bl.get_viewport().gui_get_focus_owner()) if bl.get_viewport().gui_get_focus_owner() else true), "PgDn steps the form to its next card")
 	bl.free()
+
+
+# The gid seams (R70): a ref names a file's resource by path and gid, resolve finds it unless the file now holds another thing, and a log
+# is filed under the gid once the thing has one.
+func test_gid_seams() -> void:
+	var s := load("res://Skills/kick.tres") as Skill
+	var d := ForgeLog.ref(s)
+	ok(d.gid == Content.gid(s) and ForgeLog.resolve(d) == s, "a ref carries the gid and resolves to the file's resource")
+	ok(ForgeLog.resolve({res = d.res, gid = "0".repeat(32)}) == null, "a gid the file doesn't hold resolves to nothing")
+	var fresh := Skill.new()
+	ok(Drafts.key_of(fresh, "kick") == "kick", "no gid yet: the file's id")
+	ok(Drafts.key_of(s, "kick") == Content.gid(s), "a gid: the draft is filed under it")

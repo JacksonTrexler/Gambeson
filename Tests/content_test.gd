@@ -115,3 +115,17 @@ func test_gid_kept() -> void:
 	var back: Skill = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	ok(Content.gid(back) == g and Content.is_keyed(back), "kept through save and load, Keyed too")
 	_clear()
+
+
+# A player's saved file is listed beside the shipped ones for the validators (ContentCheck.shipped(kinds, true)), and a skill it names
+# like another player's is "name taken" with no `others` given: the names come from Content.
+func test_validators_read_the_player_s_content() -> void:
+	var mine: Skill = strike.duplicate()
+	mine.name = "Zz Player Blow ??"
+	var a := _put(&"skill", "zz_a.tres", mine)
+	var b := _put(&"skill", "zz_b.tres", mine)
+	var listed: Array = ContentCheck.shipped(["skill"], true).filter(func(kp: Array) -> bool: return kp[1].begins_with("user://"))
+	var words := ContentCheck.problems("skill", Content.load_path(a), a).map(func(p: ContentCheck.Problem) -> String: return p.word)
+	ok(listed.size() == 2 and ContentCheck.shipped(["skill"]).all(func(kp: Array) -> bool: return kp[1].begins_with("res://")), "the player's skills are listed only where asked (%s)" % [listed])
+	ok("name taken" in words and b != a, "a twin among the player's own is taken by default (%s)" % [words])
+	_clear()

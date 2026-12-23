@@ -69,6 +69,7 @@ func test_picker_filters_by_name_id_and_tag() -> void:
 	ok(typed.call("ember") == ["Ember Lash", "Gust"], "a name before an id when both match")
 	ok(typed.call("fire lash") == ["Ember Lash"] and typed.call("fire nova").is_empty(), "every word must match something")
 	p.close()
+	p.free()  # close() only queues the free: a test that ends this frame would leave it on the root
 	var real: Array[Catalogue.Entry] = Catalogue.of(&"Skill")
 	real.append_array(Catalogue.behaviours())
 	var t0 := Time.get_ticks_usec()
@@ -81,6 +82,7 @@ func test_picker_filters_by_name_id_and_tag() -> void:
 	ok(real.size() >= 400 and big.rows.size() == real.size() and big.shown[0].entry.id == "hex", "every skill and behaviour is a row; Hex tops its own name (%d rows, %s)" % [real.size(), big.shown.slice(0, 3).map(func(r: Picker.Row) -> String: return r.entry.id)])
 	ok(ms < 1500.0 * load_factor(), "%d rows open and filter in %.0f ms" % [real.size(), ms])
 	big.close()
+	big.free()
 	anchor.free()
 
 
@@ -103,6 +105,8 @@ func test_picker_pick_writes_the_field() -> void:
 	var again := effects.open_picker()
 	ok(again.shown[0].entry.pin and again.shown[1].entry.path == "res://Effects/blinded.tres", "next time the recent pick comes first, after the New row")
 	again.close()
+	again.free()
+	p.free()
 	var needs: Fields.Pick = f.fields[&"needs"]
 	var reserve := needs.choices()[1]
 	needs._picked(reserve)
@@ -117,6 +121,7 @@ func test_picker_pick_writes_the_field() -> void:
 	ok(tp.shown.size() == 1 and tp.shown[0].button.text == "+ Fresh Tag", "a word nothing is called is a row of its own")
 	tp.take(0)
 	ok(&"fresh_tag" in s.tags, "...and picking it puts it on, as a tag id")
+	tp.free()
 	tags.free()
 	f.free()
 	DirAccess.remove_absolute(Picker.recent_path)

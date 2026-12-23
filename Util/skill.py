@@ -9,7 +9,7 @@
   python3 Util/skill.py new alluring --trait --tags siren ...  # a trait: always on, no hotbar slot (Unit.equipped()); declared, never inferred
   python3 Util/skill.py trait starsap [--off]   # declare an existing passive a trait (or take the declaration off)
   python3 Util/skill.py tag pet +bond -nature [--dry-run]   # edit a skill's tags (+t adds, -t takes off, a bare t adds), then check (an unknown tag is flagged: it must be one the rules read)
-  python3 Util/skill.py known-tags  # write Assets/content/known_tags.json for the game's validator (Scripts/Forge/ContentCheck.gd); check fails when stale
+  python3 Util/skill.py known-tags  # write Assets/content/known_tags.json for the game's validator (Scripts/Forge/ContentCheck.gd); a lint line when stale; the game greps the scripts live outside an export
   python3 Util/skill.py check       # cheap, plain text: run before every commit (Tests/skills_test.gd runs it too)
   python3 Util/skill.py drift       # information: hand-set AP / cost against the cost calculator's (Scripts/Pricing.gd)
   python3 Util/skill.py modifiers   # information: skills no modifier fits, and why - to parameterize (Scripts/Modifiers.gd)
@@ -154,10 +154,9 @@ def write_known(_a=None):
     return 0
 
 
-def check_known(problems):
+def known_stale():  # the JSON is for exported builds only (a source run greps the scripts live), so stale is a lint, not a problem
     p = os.path.join(ROOT, KNOWN_FILE)
-    if not os.path.exists(p) or open(p).read() != known_json():
-        problems.append("%s: stale - a tag was added or dropped since (python3 Util/skill.py known-tags)" % KNOWN_FILE)
+    return not os.path.exists(p) or open(p).read() != known_json()
 
 
 def check_tags(problems):
@@ -304,7 +303,7 @@ def check_declared(problems):
         for s in sections(read(p)):
             if s["kind"] == "resource":
                 for k in s["props"]:
-                    if k not in decl and k not in ("script", "metadata/_custom_type_script"):
+                    if k not in decl and k != "script" and not k.startswith("metadata/"):  # metadata: Content.gid() / mark_keyed(), the editor's own (item.py too)
                         problems.append("%s: sets %s, which Scripts/Skill.gd does not declare" % (p, k))
 
 
@@ -537,11 +536,13 @@ def set_gist(a):
 
 def check(_args=None):
     problems = []
-    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words, check_gists, check_known):
+    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words, check_gists):
         f(problems)
     problems.extend(composition_problems())  # SkillRoot.includes: the trees a tree is composed of (role.py check too)
     for p in problems:
         print(p)
+    if known_stale():
+        print("lint: %s is stale (a tag was added or dropped); refresh it before an export: python3 Util/skill.py known-tags" % KNOWN_FILE)
     print("skill.py check: %s" % ("%d problem%s" % (len(problems), "" if len(problems) == 1 else "s") if problems else "ok"))
     return 1 if problems else 0
 
@@ -1040,7 +1041,7 @@ def main():
     tr.add_argument("--dry-run", action="store_true")
     sub.add_parser("tag", help="edit a skill's tags: tag <id> +tag -tag [--dry-run] (then check)")
     sub.add_parser("check", help="catch the wiring pitfalls")
-    sub.add_parser("known-tags", help="write Assets/content/known_tags.json, the tags the game's validator knows (check fails when it's stale)")
+    sub.add_parser("known-tags", help="write Assets/content/known_tags.json, the tags the game's validator knows (for exports; check lints when it's stale)")
     g = sub.add_parser("gist", help="a skill's one-line gist: print the computed one, or fix it by hand where data can't say it (--clear: computed again)")
     g.add_argument("id")
     g.add_argument("text", nargs="?")
