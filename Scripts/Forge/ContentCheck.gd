@@ -483,9 +483,14 @@ static func shipped(kinds: Array = []) -> Array:
 		for f: String in files:
 			var path := "res://%s/%s" % [DIRS[kind][0], f]
 			var ps: Variant = load(path) if kind == "unit" else null
-			if kind != "unit" or ps == null or is_unit(ps):  # a scene that won't load is reported, whatever it was
+			if kind != "unit" or is_unit(ps) or (ps == null and _names_unit(path)):  # a unit that won't load is reported
 				out.append([kind, path])
 	return out
+
+
+static func _names_unit(path: String) -> bool:  # unit.py's test, on the text of a scene that won't load
+	var text := FileAccess.get_file_as_string(path)
+	return text.contains("instance=ExtResource") and text.contains(UNIT_SCENE)
 
 
 # Whether a scene is a unit: its root an instance of the unit scene.
