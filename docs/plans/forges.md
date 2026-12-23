@@ -9,6 +9,8 @@ rolled into soulforge"; "emphasis on composable atomic and confugurable (damage 
 used to create skills, maps, units"; "use best ui/ux practices power players should be able to use this tool to create custom skills";
 "making content should be fun and easy, ui buttons should make satisfying sound, be controller friendly".
 
+Hard requirements, one line each: `docs/plans/forges-requirements.md` (R1..). Read it first.
+
 Shape: **atoms** (section 1) are what already exists as data, plus the lifts (section 2) that turn hard-coded branches into data.
 **One kit** (section 3) edits any atom. **Content** (section 4) is where saves go and how the game finds them. **Crucible** (section 5)
 is the door. **Forges** (section 6) are kit screens with tabs. **Waves** (section 7) build it. **Calls** (section 8).
@@ -36,7 +38,11 @@ joins a bigger thing; "Validate" names the rule set (section 4.3). Lift ids (L#)
 | Scenario / way to play | `Entry.scenarios` dict (Entry.gd:15), `Dungeons/*.tres`, scene scripts (Meadows, Incursion, Bedlam) with `Battle.objectives` callables (Battle.gd:7633) | none | today: the hard-coded dict | name, map thumb, objective line | Journey steps (section 6) | scene exists | **L6** |
 | Unit | `Scenes/<id>.tscn` (instance of `unit.tscn`), `Army.scenes()` (Army.gd:38) | unit.py | `Catalogue.units()` | look, hexagon, HP/DF/AP/MV, gists (UnitBuilder) | armies, formations, arena sides, dungeon enemies | section 4.3 unit rules | L2, L7 |
 | Persona / bio | `Bio` (Bio.gd:81-94: behaviour, also, appearance, adjectives, properties, clout, grudges, fancies, prefers, favours, spec, divinity, text); `Properties/*.tres`; Look group on skills (Skill.gd:97-103); `PersonaPanel` | unit.py, mechanic.py property | Bio.BEHAVIOURS, SPECS, Properties, Gods | the persona line `PersonaPanel` shows, read as a foe perceives it | a unit's `bio`; a skill's Look | behaviour in BEHAVIOURS, spec in SPECS, clout keys are factions | none |
+| Species | `Races/*.tres` (`Race`: name, size, options; golem, halfling, human today) | by hand (no tool) | `Catalogue.of(&"Race")` | the doll on its default body | a unit's `race`; facial-hair rule (6.1) | `Race.body` a known body | none; dwarf, elf added (6.1) |
+| Body type | `Assets/parts/bodies.json` (small, medium, stout, lanky, large), `body_params.json`, `PrefabDoll.body`, `Util/body.py` | body.py, parts.py rig | the bodies table | the doll refit by seams | a unit's doll; `Race.body` default | known body | none |
+| Animation style | figure kinds: pose sheet (`Units/<Name>.tres` from anim.py), `Paperdoll`, `PrefabDoll`, `UvDoll`; `DollLook` resolves states; `Assets/parts/anims.json` | anim.py, paperdoll.py | the four kinds that the unit's art allows | the idle and walk loop | a unit's `doll` or sprite frames | kind has frames for every `unit_states` | none |
 | Sprite component + ramp | `Parts/<slot>/*.tres` (`SpritePart`), `Parts/sets/*.tres` (`ArmorSet`), `Dolls/*.tres`, ramps `Assets/parts/ramps.json`, runtime recolor `addons/paperdoll/part_ops.gd:200-250`, body params `body_params.gd` | parts.py, recolor.py, body.py, paperdoll.py | parts by slot, sets, ramps by material | the doll animated (PrefabDoll) on the chosen body | `Item.parts`, `ArmorSet`, a unit's doll | part check is Python + PIL (pixel tones): in-game, picks only from checked parts; new pixel art is editor-only | none |
+| Key | not yet: an `Item` with slot `key` (6.2) | item.py | stash Key Items tab | icon | opens a forge's expanded options; Stashkey lifts the stash limit | slot key, a forge tag | 6.2 |
 | Item | `Items/*.tres` (Item.gd: 58 exports), icon `Icons/Items/<id>.png`, `Loot/*.tres` | item.py, icon.py item | `Catalogue.of(&"Item")` | icon, `UnitCard` line, the doll wearing it | stash, outfit, loot tables, dungeon rewards | section 4.3 item rules | L2 |
 | Role / tree | `Roles/*.tres`, `Trees/*.tres` (`SkillTab`, `SkillRoot`) | role.py, skill.py `--tree --role` | `Catalogue.of(&"Role")` | tree view (`SkillGrid`) | a skill's place; a unit's class | role on starting screen (role.py:404), tree non-empty | L6 (role list off entry.tscn) |
 | Icon | `Icons/Skills/<id>.png` (Skill.gd:518), `Icons/Items/<id>.png` (Item.gd:403), `Icons/Effects/`, `Tiles/<id>.png`, `Units/<Name>.png` | icon.py (Python) | by owner id | 1x, 2x, tinted states (white placeholder vs coloured: `Skill.is_coloured`) | owner's fixed path | present, size | L2 (player icon path) |
@@ -65,6 +71,8 @@ Each keeps the suite green and the soak digest unchanged; AI unchanged unless me
 | L9 | Ui.gd colours repeat theme.tres and differ | Ui.gd:10-16 consts vs theme Muted | read from the theme at load (static vars); 26 `const X := Ui.Y` aliases change | low-medium | w97-ui-colours (optional) |
 | L10 | "Known tag" is a grep of the scripts | skill.py:116-126 `known_tags()`; item.py `known()` | `skill.py known-tags` writes `Assets/content/known_tags.json`; `check` fails when stale; the game's validator reads the file (an export has no script text to grep) | low | w94-validators |
 | L11 | A map can't be hand-painted data | `Arena.plan()` Arena.gd:66-82 (noise only) | `ArenaSetup.ground: Locale` (rows + key, plus `heights` rows on Locale): `plan()` takes heights from it, `generate()` lays it as SetPieces lays rows | medium (arena digest: unset ground = today) | w96-worldforge-maps |
+| L13 | The stash is a flat array scanned linearly | `Game.stash: Array[Item]` (Game.gd:17), 35 reads incl. HUD.gd:1441-1490, 3618-3640, Journal.gd:220-234, Save.gd:37-94, Entry.gd:171, Builds.gd:19-50, GamutsTower.gd:140-213, CharacterSheet, PartyPanel, Ideas | `ItemStore` (6.3): dict by gid + tag index; `Game.stash` becomes one; call sites use its API (`has`, `add`, `take`, `by_tag`, `all`) | medium (HUD, Journal replay) | w96-stash |
+| L14 | No beard part and no rule for who may wear one | `PrefabDoll` slots (prefab_doll.gd:16-52), `Paperdoll.SLOTS` (paperdoll.gd:9) | a `beard` part slot on the prefab doll (drawn after head, before helmet) and `Assets/parts/facial_hair.json` (6.1) | low | w97-soul-species |
 | L12 | Builder's work survives only in-process | Builder.gd:15 `static var kept` | autosave drafts (section 3); Try it from the editor hands the setup over through a file | low | w93-kit-edit |
 
 Not lifted here (logged, later): Battle.gd:256 a skill by path (`ramuts_ire`); the Stand-in, Energy and Look groups (Skill.gd:87-103)
@@ -99,18 +107,34 @@ shows with no forge change. Keep that: every gain below lands in the kit, never 
 
 | Bar | Mechanism | Files | Card |
 |---|---|---|---|
-| Undo / redo | `History` wraps a Godot `UndoRedo`. `Form` keeps a deep copy of each property's value; on `edited(prop)` it records old copy -> new as one action (MERGE_ENDS for drags and typing), so list and dict edits undo too and `Fields` needs no change. Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y; pad Select+LB / Select+RB. Editor plugin: the same scene-local `UndoRedo`, not EditorUndoRedoManager | new `Scripts/Builders/History.gd`; `Form.gd` | w93-kit-edit |
+| Undo / redo / rewind / replay (event log) | `ForgeLog` (section 3.1) is the History: `Form` keeps a deep copy of each property; on `edited(prop)` it appends an event (title, values, before, after; typing and drags merge into one). Undo/redo move a cursor; rewind jumps to any event; replay rebuilds from `blank()`. No Godot `UndoRedo` stack beside it. Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y; pad Select+LB / Select+RB; a log list (filterable) jumps | new `Scripts/Builders/ForgeLog.gd`; `Form.gd` | w93-kit-edit |
 | Search / filter in every list | `Picker`: a popup with a filter box (type to filter, matches name, id, tags), icon + colour chip per row, recent picks first; replaces `OptionButton` in `Fields.Pick`, `Fields.List` add, tag lists, Start from | new `Scripts/Builders/Picker.gd`; `Fields.gd` | w93-kit-pick (fields), w94-kit-shell (Start from) |
-| Keyboard and pad | `Keys`: forge actions registered at run time (`InputMap.add_action` if missing; moving them to project.godot later is one line): save Ctrl+S / Start, try Ctrl+Enter or F5 / X, search Ctrl+F or `/` / Y, undo/redo above, new Ctrl+N, next/prev tab Ctrl+Tab / LB RB, next/prev section PgDn PgUp / LT RT, back Esc / B. Focus: visible focus style (w92-ui-sound's theme), focus neighbours top->form->preview->bottom, `Pad.watch()` as today | new `Scripts/Builders/Keys.gd`; `Builder.gd` | w93-kit-edit |
+| Keyboard and pad | `Keys`: forge actions registered at run time (`InputMap.add_action` if missing; moving them to project.godot later is one line): save Ctrl+S / Start, try Ctrl+Enter or F5 / X, search Ctrl+F or `/` / Y, undo/redo above, new Ctrl+N, next/prev tab Ctrl+Tab / `ui_tab_prev` `ui_tab_next` (UiFeel's actions, LB RB), next/prev section PgDn PgUp / LT RT, back Esc / B. Focus: visible focus style (w92-ui-sound's theme), focus neighbours top->form->preview->bottom, `Pad.watch()` as today | new `Scripts/Builders/Keys.gd`; `Builder.gd` | w93-kit-edit |
 | Drafts never lost | `Drafts`: every edit (debounced 0.5 s, T0 `autosave_delay`) writes `user://forge/autosave/<kind>.tres` through a temp file + rename (Save.gd's way); opening a forge resumes it; Save names a draft in `user://forge/drafts/<kind>/`; Try it and Back autosave first. Replaces `Builder.kept` (L12). Old `user://builders` drafts are listed too | new `Scripts/Builders/Drafts.gd`; `Builder.gd`, `Catalogue.gd` (DRAFTS) | w93-kit-edit |
 | Try it in one press | as today (X / Ctrl+Enter / the gold button). In the editor: `Drafts` writes `user://forge/try.tres` (the `ArenaSetup`) and `EditorInterface.play_custom_scene(play_scene)`; the arena reads it when `Arena.chosen` is null | `Builder.gd`, `Arena.gd` (2 lines) | w97-editor |
 | Live preview | as today, plus kit previews: `PatternView` (a grid, levels shaded, rank slider), `DollView` (PrefabDoll animated), `IconView` (1x, 2x, tinted states), map thumb (`ScenarioBuilder.map_image`) | new files in `Scripts/Builders/` | per forge card |
 | Validation as signals | `problems()` returns `Problem {prop, level (bad, warn), word}`: a red or amber mark beside that field, a count badge on Save / Add to game / Try it (disabled while bad > 0); the word shows on hover/focus (two or three words, "Name taken", "No cost"); the status line shows the count and the last action ("Saved") only | `Builder.gd`, `Form.gd` (`mark(prop, level, word)`) | w94-kit-shell |
 | No instruction sentences | strip PR #5's: the Add to game tooltip "Write it into the game's own folders", `problems()` sentences ("An active skill needs an AP or Energy cost" -> "No cost"), "Couldn't add it to the game". How-to lives in `docs/help/crucible.md` and one page a forge | `Builder.gd`, `SkillBuilder.gd`; `docs/help/` | w94-kit-shell |
-| Sound | every Button/slider/tab sounds through w92-ui-sound's theme-wide hook: no kit code for clicks. The kit fires its own moments through `Feedback.fire()`: `forge_save`, `forge_try`, `forge_bad` (a field turns red), `forge_good` (the last problem clears), `forge_place` (a tile or pixel painted, throttled). Cues made in the Sound Lab (`Cues/forge_*.tres`), mapped in `Tuning/feedback.tres` | `Builder.gd`, `Cues/forge_*.tres` | w94-kit-shell |
+| Expanded options | a builder lists its expanded props (`expanded() -> Array[StringName]`); the form marks them (a key glyph) and greys them unless `Expanded.open(forge)` (6.2); a save whose expanded props differ from their defaults gets `Content.mark_keyed()` | new `Scripts/Forge/Expanded.gd`; `Builder.gd`, `Form.gd` | w94-kit-shell (seam), w96-keys (ownership) |
+| Sound | every Button/slider/tab sounds through UiFeel (`Scripts/UiFeel.gd`, wave A: a `node_added` hook; `ui_silent` / `ui_cue` metas): no kit code for clicks. The kit fires its own moments through `Feedback.fire()`: `forge_save`, `forge_try`, `forge_bad` (a field turns red), `forge_good` (the last problem clears), `forge_place` (a tile or pixel painted, throttled). Cues made in the Sound Lab (`Cues/forge_*.tres`), mapped in `Tuning/feedback.tres` | `Builder.gd`, `Cues/forge_*.tres` | w94-kit-shell |
 | Tabs | `ForgeShell`: one screen, a tab strip of Builders (LB/RB), one top bar and one bottom bar shared; Start from and Name follow the tab. A forge = a `ForgeShell` scene listing its Builder scripts | new `Scripts/Builders/ForgeShell.gd`, `Scenes/Forges/<forge>.tscn` | w94-kit-shell |
 | Jump to a tool and back | a `Cue` field's picker has a Sound Lab jump; an icon field has an Icon tab jump; the shell autosaves, opens the tool, and the tool's Back returns to the same tab and field | `ForgeShell.gd` | w94-kit-shell |
 | Pixel art | `PixelCanvas`: 32x32 (or the owner's size), pencil, fill, line, eyedrop, mirror, 1-8x zoom, palette = ramps (`Assets/parts/ramps.json`) + `Tags.color()` of the owner's tags + Ui palette; History-backed; saves PNG to the owner's fixed path (`Content.icon_path`) | new `Scripts/Builders/PixelCanvas.gd` | w94-pixel |
+
+### 3.1 ForgeLog: one system for history and recipes (R20-R25)
+
+*Reading (host, adopted): the event log is the History, so undo, redo, rewind, replay and the recipe are one thing.*
+
+| Part | Rule |
+|---|---|
+| Event | `{t: title, v: [values], p: prop path, b: before, a: after, at: msec}`; values encoded as Journal.encode does (resources by path or gid) |
+| Title | from the vocabulary: a pick's atom name ("Curly Hair", "Temple"), else the field's label (`Form.title_of`, "Range", "Body"); a list item by its own name; unique within one resource's log (a second same-kind change reuses the title: it replaces in the recipe) |
+| Values | the shown values, short ("Scarlet"; "Stone", "Large"); the raw `a` keeps the exact value |
+| Undo / redo | cursor back / forward, writing `b` / `a` through the field's setter; a new edit after undo drops the tail |
+| Rewind | set the cursor to any event (the log list) |
+| Replay | `blank()`, then each event's `a` in order: equals the saved resource (test) |
+| Recipe | the compacted log (last event per title, in first-seen order): `<file>.recipe.json` beside the published file (res:// committed, user:// beside it); the full log stays in `user://forge/logs/<gid>.json` |
+| Agents | `Util/god build <kind> --recipe <file>` replays a recipe headless and saves (*reading: lets agents and people work from titles*) |
 
 Kit rules for builders: a forge overrides Builder's virtuals and adds kit previews; it never copies a field editor, picker or bar.
 Every forge passes the UI bar (`quality-bars.md`) and `ui-design.md`: one primary action (Try it, gold, bottom right), Add to game
@@ -143,6 +167,10 @@ API: `dirs(kind)`, `all(kind) -> Array[String]` (res first, then user, sorted), 
 
 - **Ids.** A file's id is its basename. A save names shipped content as today (`"kick"`, `"res://Items/x.tres"`) and player content as
   `"user:<id>"` / its `user://content/...` path. Additive: old saves load unchanged; no save version bump *(T1, see Calls)*.
+- **Hidden unique id (R26).** `Content.gid(res)`: on first save the kit sets `metadata/gid` (32 hex, `Crypto.generate_random_bytes`, not
+  the rules rng) on a resource, or as node metadata on a unit scene's root. Never shown. The Stash, logs and recipes key on it.
+  `item.py` check's unknown-field rule allows `metadata/*`.
+- **Keyed (R27).** `Content.mark_keyed(res)` sets `metadata/keyed = true`; read by a later sharing rule only.
 - **Ids never clash.** A player id equal to a shipped id, or a shown name equal to any skill's (`skill.py check_names`), is refused at
   save with a mark on the Name field; in-game the kit offers the next free id (`ember_lash_2`) for the file.
 - **Resolve sites** (edit each to go through `Content`): Skill.gd:500-505, 521-526; Item.gd:405-410; Save.gd:58, 130-131, 167-178;
@@ -227,9 +255,68 @@ the editor, Try it in one press. Names are the user's: no ` ??`.
 |---|---|---|---|---|
 | **Skillforge** | Skill (PR #5's SkillBuilder grown: a Pattern field with `PatternView`, damage-type chips, intensity as a magnitude word with the live price, behaviour hook chips), Status (`EffectBuilder` over `Effects/`), Icon (PixelCanvas on the skill's icon) | tags, Pattern, intensity/size, Effect stats, statuses, behaviours, check, requirement, cost profile | a unit of the class picked holding it vs foes (today's) | new behaviours or stats (code) |
 | **Worldforge** | Tile (Terrain form + PixelCanvas look + swatch), Set piece (Locale rows painted from a terrain palette, tags, count, share; L5), Map (ScenarioBuilder grown: paint a ground over generated or blank, heights, anchors, flood; L11) | terrain, tags, set pieces, arena setup | stand on the tile / the piece laid in a trial arena / play the map | new objectives (D3) |
-| **Soulforge** | Unit (PR #5's UnitBuilder: stats, slots, gear, AI), Persona (Bio form: temper, also, adjectives, properties, grudges, fancies, favours, text; the persona line as a foe reads it), Look (doll composer: body type, a part per slot from `Parts/`, ramps per material via part_ops; or a sprite PNG), Starter (Entry's creation: side, class, name, look, persona; level by Entry's rule; stats locked) | Bio pieces, properties, parts, ramps, roles, factions | the unit on your side vs foes | new body types, new part art in-game (editor: parts.py) |
+| **Soulforge** | Unit (PR #5's UnitBuilder: stats, slots, gear, AI), Persona (Bio form: temper, also, adjectives, properties, grudges, fancies, favours, text; the persona line as a foe reads it), Look (species, body type, animation style, a part per slot from `Parts/`, facial hair by 6.1's rule, ramps per material via part_ops; or a sprite PNG), Starter (Entry's creation: side, class, name, look, persona; level by Entry's rule; stats locked) | Bio pieces, properties, parts, ramps, roles, factions | the unit on your side vs foes | new body types, new part art in-game (editor: parts.py) |
 | **Journeyforge** | Journey (an ordered list of steps: scenario, arena, map or dungeon; party size, start level, carried modifiers tags; rules from existing objectives only), Scenario (L6: name, scene or arena, icon, objective line) | scenarios, arenas, maps, dungeons, factions, armies, loot | plays step 1, Venture on runs the next | new win or loss conditions (D3) |
 | **Allforge** | Item (Item form by slot: armor, weapon, trinket, consumable; effects, lent skills, emblem), Appearance (the parts it shows: `Item.parts`, an `ArmorSet`, ramps; previewed on a doll wearing it), Icon (PixelCanvas) | items, effects, skills, parts, ramps, armor sets | a unit wearing it vs foes | loot tables in-game (D2) |
+
+### 6.1 Soulforge atoms: species, body, animation style, facial hair (R44-R53)
+
+| Atom | Source | Pick | Rule |
+|---|---|---|---|
+| Species | `Races/*.tres`; new `Races/dwarf.tres`, `Races/elf.tres` (the user's words: no ` ??`); `Race` gains `body` (default body type) and `beards` (facial hair default, see table) | Picker with the doll on its default body | dwarf: size 3 (medium), body `stout`, regular head (R48) |
+| Body type | `bodies.json` | small, medium, stout, lanky, large | stout is shared by humans and dwarves (R47); species gives the default, any body is pickable |
+| Animation style | the figure kinds | pose sheet, prefab doll, UV doll (only kinds with frames for this art) | a kind without a frame for every `unit_states` is greyed |
+| Facial hair | `beard` slot (L14); `Assets/parts/facial_hair.json` | parts tagged beard | the table below; else needs the unit's `beard` tag (the Fibrous Tonic) or an expanded option (Soulkey, debug) |
+
+`facial_hair.json` (species x presentation; presentation = sprite tag `masculine` / `femme` / `neutral`):
+
+| Species | masculine | femme | neutral |
+|---|---|---|---|
+| dwarf | free | free (R49) | free |
+| human | free | unlock | unlock |
+| halfling | unlock (R50) | unlock | unlock |
+| elf | unlock (R50) | unlock | unlock |
+| golem, other | unlock | unlock | unlock |
+
+*Human femme/neutral rows are readings (the user named dwarves, halflings, elves); a data edit changes them.* "Unlock" means the
+unit `has_tag(&"beard")` (from `Properties/bearded.tres`, tags `[beard]`, put on by the Tonic) or `Expanded.open(&"soulforge")`.
+
+### 6.2 Keys and expanded options (R32-R38, R54)
+
+| Item (all through `Util/item.py`) | Name | Slot | Rarity | Tags | Does |
+|---|---|---|---|---|---|
+| `soulkey` | Soulkey (user) | key | legendary | key, soulforge | opens Soulforge's expanded options |
+| `skillkey` | Skillkey ?? | key | legendary | key, skillforge | Skillforge's |
+| `worldkey` | Worldkey ?? | key | legendary | key, worldforge | Worldforge's |
+| `journeykey` | Journeykey ?? | key | legendary | key, journeyforge | Journeyforge's |
+| `allkey` | Allkey ?? | key | legendary | key, allforge | Allforge's |
+| `stashkey` | Stashkey (user) | key | legendary | key, stash | lifts `StashTuning.limit` for gameplay items |
+| `fibrous_tonic` | Fibrous Tonic (user) | consumable | uncommon | (none new) | `instils = Properties/bearded.tres` on the unit it's used on; used up |
+
+- `Item.slot` gains `key` (Item.gd:8 enum; item.py reads the enum). A key is never consumed, never worn, and only lives in Key Items.
+- Book group gains `instils: Property` (Item.gd, Book group: *T1, an Item field, not Skill.gd*); item.py's book rule becomes "book
+  fields need a consumable, and `book` unless it only instils". Used from the Stash or the Party screen on a roster entry (its `bio`),
+  so no Battle edit.
+- Tags `key`, `soulforge`, `skillforge`, `worldforge`, `journeyforge`, `allforge`, `stash`, `beard` through `mechanic.py tag` (user's
+  words: `--human`).
+- `Expanded.open(forge) -> bool`: `OS.is_debug_build()` or `Game.stash.by_tag(&"key")` holds an item tagged `forge`. Expanded options
+  by forge (v1, each a builder's `expanded()`): Soulforge: free stats and level, facial hair past the table, any body for a species;
+  Skillforge: hand price, knobs, `ai`; Worldforge: map size past `ArenaTuning` caps; Journeyforge: start level past 1; Allforge:
+  rarity legendary+, rank past 3. *Readings; T0/T1 to change.*
+- Loot: the Tonic joins the existing humanoid loot tables at an uncommon weight (`Loot/` tables of humanoid units, weight a T0 knob):
+  the user's "uncommon drop". Where keys drop is beyond his words: D4.
+
+### 6.3 Stash (R39-R43)
+
+- Home's fourth feature (a FEATURES row, L1), opening `Scenes/Stash.tscn` (`Scripts/StashPanel.gd`): tabs Gear (weapon, armor,
+  trinket), Consumables, Quest Items (tag `quest`), Key Items (slot key only); search box and tag chips filter; sort by rarity, slot,
+  rank, newest. Pad: LB/RB tabs (`ui_tab_*`), A use or equip on a roster unit, Y filter.
+- `ItemStore` (`Scripts/ItemStore.gd`, L13): `_by_gid: Dictionary` (gid -> Item), `_by_tag: Dictionary` (tag -> {gid: true}),
+  `_by_slot`; `add`, `take`, `has`, `get_gid`, `by_tag`, `by_slot`, `all`, `count_gameplay`. An item copy without a gid gets one on
+  `add`. O(1) add/take/has; a tag filter is the tag's set.
+- Limit: `StashTuning.limit` (T0, start 200 gameplay items); keys, quest items and consumables don't count; a Stashkey lifts it.
+  Over the limit a drop waits on the victory screen (no new rule: today's overflow path).
+- Save: `Save.pack()` writes the store as today's list plus each `gid`; an old save's items get gids on load (additive).
 
 **Entry rolls into Soulforge** *(host reading, T1)*: Entry's New game opens Soulforge's Starter tab; Begin (its primary) runs
 `Entry.recruit()` and `_enter()` as today. Entry keeps Continue, Party, Home, Settings. The role list Entry showed becomes the
@@ -247,59 +334,66 @@ at run time.
 
 ## 7. Build order
 
-Rules: siblings in a wave never share a file; at most one card a wave edits Battle.gd, HUD.gd, Unit.gd or AI.gd; each card keeps
-`docs/plans/<branch>.md`, runs the tools' `check`s it touched + `skill.py check`, the full suite at 0 new failures, `ui_check.sh` before
-and after any visible change. Models per `.claude/skills/coordinate/SKILL.md`. Every card reads this plan's sections it names.
+Rules: siblings in a wave never share a file; at most one card a wave edits Battle.gd, HUD.gd, Unit.gd or AI.gd (marked **bold**);
+each card reads `forges-requirements.md` first, keeps `docs/plans/<branch>.md` (dense requirement lines as it learns them: R60),
+runs the tool `check`s it touched + `skill.py check`, the full suite at 0 new failures, `ui_check.sh` before and after any visible
+change. Models per `.claude/skills/coordinate/SKILL.md`. Wave A (landing now: PR #5 + fixes, UiFeel, Sound Lab) comes first.
 
-### Wave 1 (w93): startable the moment PR #5 lands
+### Wave 1 (w93): starts when wave A lands
 
-| Branch | Model | Owns | Builds | Acceptance | Needs |
-|---|---|---|---|---|---|
-| w93-kit-edit | sonnet / high | `Scripts/Builders/Builder.gd`, `Form.gd`; new `History.gd`, `Drafts.gd`, `Keys.gd`; new `Tests/forge_kit_test.gd` | section 3: undo/redo (Form side), drafts + autosave (L12), keys and pad | test: an edit, undo, redo restores each value; an autosave survives a scene reload; a Try-it round trip resumes. UI shots at 8 sizes of `./gskill` | PR #5 |
-| w93-kit-pick | sonnet / high | `Scripts/Builders/Fields.gd`, `Catalogue.gd`; new `Picker.gd`; `Tests/builders_test.gd` | section 3: Picker with filter in Pick, List add, tags | test: filtering by name, id and tag; a pick through the Picker writes the field. Shots of an open Picker | PR #5 |
-| w93-content | opus / medium | new `Scripts/Content.gd`; `Save.gd`, `Skill.gd` (by_id, icon), `Item.gd` (icon), `Army.gd`, `ArenaSetup.gd` (DIRS), **`Unit.gd`** (4465, 4547-4552); new `Tests/content_test.gd` | section 4.1 (L2), the script-safety scan | test: a player skill saved under `user://content/skills` on a roster bar round-trips through `Save.pack()/unpack()`; a player unit is in `Army.scenes()`; its icon is found; a player file with an embedded GDScript is refused; an old save loads unchanged | PR #5 |
-| w93-pattern | opus / medium | new `Scripts/Pattern.gd`, `Scripts/Builders/PatternView.gd`; `Behaviours/layer.gd`, `zone.gd`, `cone.gd`, `fireball.gd`, `flamewall.gd`; `Scripts/Blast.gd`; `Skills/` using layer (2 files: shape -> pattern); new `Tests/pattern_test.gd` + its fixture | section 2.1 (L3); no Battle edit (zone/cone stop calling `zone_levels`/`in_cone`; Battle keeps them for other callers) | footprint fixture equal before/after, ranks I-V; `soak` digest unchanged; `skill.py check` ok | PR #5 |
-
-(The crucible card waits for wave 2 so Home and the hub land on the grown kit; four is the wave's cap.)
+| Branch | Model | Owns | Builds | Acceptance | Needs | vs first cut |
+|---|---|---|---|---|---|---|
+| w93-kit-edit | sonnet / high | `Scripts/Builders/Builder.gd`, `Form.gd`; new `ForgeLog.gd`, `Drafts.gd`, `Keys.gd`; new `Tests/forge_kit_test.gd` | 3.1 ForgeLog (history = event log, titles, rewind, replay, recipe sidecar), drafts + autosave (L12), keys and pad (`ui_tab_*`) | test: edit, undo, redo, rewind restore values; replaying a log from blank equals the saved resource; titles unique per resource; autosave survives a scene reload; Try-it round trip resumes. Shots of `./gskill` at 8 sizes | wave A | **changed** (ForgeLog replaces History) |
+| w93-kit-pick | sonnet / high | `Fields.gd`, `Catalogue.gd`; new `Picker.gd`; `Tests/builders_test.gd` | Picker with filter in Pick, List add, tags | test: filtering by name, id and tag; a pick writes the field. Shots of an open Picker | wave A | unchanged |
+| w93-content | opus / medium | new `Scripts/Content.gd`; `Save.gd`, `Skill.gd` (by_id, icon), `Item.gd` (icon), `Army.gd`, `ArenaSetup.gd` (DIRS), **`Unit.gd`** (4465, 4547-4552); `Util/item.py` (allow `metadata/*`); new `Tests/content_test.gd` | 4.1 (L2), script-safety scan, `gid()` and `mark_keyed()` (R26-R28) | test: a player skill on a roster bar round-trips through `Save`; a player unit is in `Army.scenes()`; its icon is found; an embedded-GDScript file is refused; an old save loads unchanged; a gid is set once and survives save/load; `item.py check` ok | wave A | **changed** (+ gid, Keyed) |
+| w93-pattern | opus / medium | new `Scripts/Pattern.gd`, `Scripts/Builders/PatternView.gd`; `Behaviours/layer.gd`, `zone.gd`, `cone.gd`, `fireball.gd`, `flamewall.gd`; `Scripts/Blast.gd`; the 2 skills using layer; new `Tests/pattern_test.gd` + fixture | 2.1 (L3); no Battle edit | footprint fixture equal before/after, ranks I-V; `soak` digest unchanged | wave A | unchanged |
 
 ### Wave 2 (w94)
 
 | Branch | Model | Owns | Builds | Acceptance | Needs |
 |---|---|---|---|---|---|
-| w94-crucible | sonnet / high | `Scripts/Home.gd` (L1), `Scenes/home.tscn` if needed; new `Scripts/Forges/Crucible.gd`, `Scenes/Forges/crucible.tscn`, `Scripts/CrucibleTuning.gd`, `Tuning/crucible.tres`, `gforge`; `Util/god`, `Util/god.ps1` (build crucible); `docs/help/crucible.md`; new `Tests/crucible_test.gd` | section 5 | test: walking to the Crucible cell opens the hub; a locked gate dims its tile in a release run and not in debug; B returns to Home at the Crucible cell. Shots: Home and hub at 8 sizes | w93 landed |
-| w94-kit-shell | sonnet / high | `Builder.gd`, `Form.gd` (marks), `SkillBuilder.gd` (sentences out only); new `ForgeShell.gd`, `Cues/forge_*.tres`, `Tuning/feedback.tres` rows | section 3: ForgeShell tabs, Start from -> Picker, Problem marks and badges, sounds, tool jump, strip sentences | test: a bad field marks itself and disables Try it; tabs switch with LB/RB actions. Grep: no new string in Builders with a verb sentence. Shots | w93-kit-edit, w93-kit-pick |
-| w94-validators | opus / medium | new `Scripts/Forge/ContentCheck.gd`, `Util/forge_check.gd`, `Util/parity.sh`, `Assets/content/known_tags.json`; `Util/skill.py` (known-tags + stale check); `Scripts/Behaviour.gd` (`hooks()`, L8: the "does something" rule reads it); new `Tests/content_check_test.gd` | section 4.3, L10, L8 | all shipped content: 0 problems; each rule's mutation caught in both (parity.sh table, every row); `skill.py check` ok | w93-content |
-| w94-pixel | sonnet / high | new `Scripts/Builders/PixelCanvas.gd`, `IconView.gd`, `Scripts/Builders/IconBuilder.gd`; new `Tests/pixel_test.gd` | PixelCanvas + an Icon builder tab any forge mounts (owner kind + id -> `Content.icon_path`) | test: paint, fill, undo; saved PNG at the owner's path (user and res). Shots | w93-kit-edit, w93-content |
+| w94-crucible | sonnet / high | `Scripts/Home.gd` (L1 FEATURES), `Scenes/home.tscn` if needed; new `Scripts/Forges/Crucible.gd`, `Scenes/Forges/crucible.tscn`, `Scripts/CrucibleTuning.gd`, `Tuning/crucible.tres`, `gforge`; `Util/god`, `Util/god.ps1`; the Sound Lab's audition buttons (Play, As UI, As hit, As cue) get `ui_silent` (its scene/script under `Scenes/SoundLab/`, `Scripts/SoundLab/`); `docs/help/crucible.md`; new `Tests/crucible_test.gd` | section 5 | test: the Crucible cell opens the hub; a locked gate dims its tile in release, not debug; B returns to the Crucible cell; audition presses fire no UI cue. Shots: Home and hub at 8 sizes | w93 |
+| w94-kit-shell | sonnet / high | `Builder.gd`, `Form.gd` (marks, expanded marks), `SkillBuilder.gd` (sentences out); new `ForgeShell.gd`, `Scripts/Forge/Expanded.gd` (seam: debug only, key check stubbed), `Cues/forge_*.tres`, `Tuning/feedback.tres` rows | section 3: tabs, Start from -> Picker, Problem marks, expanded-option gate and Keyed on save, sounds, tool jump | test: a bad field marks itself and disables Try it; an expanded prop is greyed in release and open in debug; a save with an expanded prop off its default is Keyed. Sentence grep clean. Shots | w93-kit-edit, w93-kit-pick, w93-content |
+| w94-validators | opus / medium | new `Scripts/Forge/ContentCheck.gd`, `Util/forge_check.gd`, `Util/parity.sh`, `Assets/content/known_tags.json`; `Util/skill.py` (known-tags + stale check); `Scripts/Behaviour.gd` (`hooks()`, L8); new `Tests/content_check_test.gd` | 4.3, L10, L8 | shipped content: 0 problems; each parity row caught by both; `skill.py check` ok | w93-content |
+| w94-pixel | sonnet / high | new `Scripts/Builders/PixelCanvas.gd`, `IconView.gd`, `IconBuilder.gd`; new `Tests/pixel_test.gd` | PixelCanvas + an Icon tab any forge mounts, edits logged through ForgeLog ("Pixel" events merged per stroke) | test: paint, fill, undo; PNG at the owner's path (user and res). Shots | w93-kit-edit, w93-content |
 
 ### Wave 3 (w95)
 
 | Branch | Model | Owns | Builds | Acceptance | Needs |
 |---|---|---|---|---|---|
-| w95-skillforge | sonnet / high | `SkillBuilder.gd`, new `EffectBuilder.gd`, `Scenes/Forges/skillforge.tscn`, `Catalogue.gd` (DIRS from Content, Cue line), `gskill`; `docs/help/skillforge.md` | Skillforge v1 (section 6) | test: a skill built from tags + a Pattern behaviour + a status publishes to user://, passes ContentCheck, and lands in Try it; `hooks()` lists cone.gd's. Shots | w94-kit-shell, w94-validators, w93-pattern, w94-pixel |
-| w95-worldforge-tiles | sonnet / high | `Scripts/SetPieces.gd`, `Tuning/setpieces.tres`, new `SetPieces/*.tres` (L5); new `TerrainBuilder.gd`, `SetPieceBuilder.gd`, `Scenes/Forges/worldforge.tscn`; `docs/help/worldforge.md` | Worldforge Tile and Set piece tabs | test: the arena digest for each `Arenas/` preset is unchanged after L5; a painted piece saves and is laid by its tag. Shots | w94-kit-shell, w94-pixel |
-| w95-soulforge | sonnet / high | `UnitBuilder.gd`, new `PersonaBuilder.gd`, `LookBuilder.gd`, `DollView.gd`, `Scenes/Forges/soulforge.tscn`, `gunit`; `docs/help/soulforge.md` | Soulforge Unit, Persona, Look tabs (Starter waits for w96-entry) | test: a unit with a composed doll and a persona publishes, passes ContentCheck, joins `Army.scenes()`. Shots | w94-kit-shell, w94-validators |
-| w95-verbs-a | opus / medium | **`Battle.gd`** (4187-4215), `AI.gd`, `HUD.gd`, `Overlay.gd`, `Gist.gd`, `SkillTerms.gd` reads of `lays`/`rifts`; `Skill.gd` (fields out, `on_tile`); `Scripts/Behaviour.gd` (`cast_at()` hook); new `Behaviours/trap.gd`, `rift.gd`; the skills that set them; `Util/skill.py` FLAG_CEILING | L4 part 1: Trap and Rift groups -> behaviours via a `cast_at()` hook | soak digest unchanged; `ai_sim` unchanged; sweep green; ceiling -2 | w93 landed |
+| w95-skillforge | sonnet / high | `SkillBuilder.gd`, new `EffectBuilder.gd`, `Scenes/Forges/skillforge.tscn`, `Catalogue.gd` (DIRS from Content, Cue line), `gskill`; `docs/help/skillforge.md` | Skillforge v1 | test: a skill from tags + a Pattern behaviour + a status publishes to user://, passes ContentCheck, lands in Try it, and its recipe replays to the same skill. Shots | w94-kit-shell, w94-validators, w93-pattern, w94-pixel |
+| w95-worldforge-tiles | sonnet / high | `Scripts/SetPieces.gd`, `Tuning/setpieces.tres`, new `SetPieces/*.tres` (L5); new `TerrainBuilder.gd`, `SetPieceBuilder.gd`, `Scenes/Forges/worldforge.tscn`; `docs/help/worldforge.md` | Tile and Set piece tabs | arena digest per `Arenas/` preset unchanged after L5; a painted piece saves and is laid by its tag ("Temple": "Stone", "Large" style events). Shots | w94-kit-shell, w94-pixel |
+| w95-soulforge | sonnet / high | `UnitBuilder.gd`, new `PersonaBuilder.gd`, `LookBuilder.gd`, `DollView.gd`, `Scenes/Forges/soulforge.tscn`, `gunit`; `docs/help/soulforge.md` | Unit, Persona, Look tabs (body type and parts; species, animation style and facial hair wait for w97-soul-species) | test: a unit with a composed doll and persona publishes, passes ContentCheck, joins `Army.scenes()`; its recipe ("Curly Hair": "Scarlet") replays to the same unit. Shots | w94-kit-shell, w94-validators |
+| w95-verbs-a | opus / medium | **`Battle.gd`** (4187-4215), `AI.gd`, `HUD.gd`, `Overlay.gd`, `Gist.gd`, `SkillTerms.gd` reads of `lays`/`rifts`; `Skill.gd`; `Scripts/Behaviour.gd` (`cast_at()` hook); new `Behaviours/trap.gd`, `rift.gd`; the skills that set them; `Util/skill.py` FLAG_CEILING | L4 part 1 | soak digest and `ai_sim` unchanged; sweep green; ceiling -2 | w94-validators |
 
 ### Wave 4 (w96)
 
 | Branch | Model | Owns | Builds | Acceptance | Needs |
 |---|---|---|---|---|---|
-| w96-worldforge-maps | sonnet / high | `Scripts/Arena.gd`, `ArenaSetup.gd`, `Locale.gd` (`heights`), `ScenarioBuilder.gd` -> `MapBuilder` tab | L11 + the Map tab | arena digest unchanged with no ground; a painted map plays with its ground. Shots | w95-worldforge-tiles |
-| w96-allforge | sonnet / high | new `ItemBuilder.gd`, `AppearanceBuilder.gd`, `Scenes/Forges/allforge.tscn`; `docs/help/allforge.md` | Allforge v1 | test: an armor item with parts and ramps publishes, a unit wears it in Try it. Shots | w95-soulforge (DollView), w94-pixel |
-| w96-scenarios | sonnet / medium | new `Scripts/Scenario.gd`, `Scenarios/*.tres`; `Scripts/Entry.gd` (list), `Scenes/entry.tscn`; `Util/role.py` (check reads the role list's new home); the seven `*_play.tscn` -> one `play.tscn` taking a map where they're identical | L6 | entry lists the same scenarios in the same order; role.py check ok; each scenario still opens (smoke test) | w93 landed |
-| w96-verbs-b | opus / medium | **`Battle.gd`**, `AI.gd`, `HUD.gd`, `Unit.gd`, `Exhaustion.gd`, `Situation.gd` reads of `channel`/`strike_*`/`blast`/`grapples`/`drowns`; `Skill.gd`; new `Behaviours/channel.gd`, `grip.gd` | L4 part 2 | as w95-verbs-a; ceiling -6 | w95-verbs-a |
+| w96-worldforge-maps | sonnet / high | `Scripts/Arena.gd`, `ArenaSetup.gd`, `Locale.gd` (`heights`), `ScenarioBuilder.gd` (the Map tab) | L11 + Map tab | arena digest unchanged with no ground; a painted map plays with its ground. Shots | w95-worldforge-tiles |
+| w96-allforge | sonnet / high | new `ItemBuilder.gd`, `AppearanceBuilder.gd`, `Scenes/Forges/allforge.tscn`; `docs/help/allforge.md` | Allforge v1 | an armor item with parts and ramps publishes; a unit wears it in Try it. Shots | w95-soulforge, w94-pixel |
+| w96-keys | sonnet / high | `Scripts/Item.gd` (slot `key`, Book `instils`), `Util/item.py` (book rule), new `Items/soulkey, skillkey, worldkey, journeykey, allkey, stashkey, fibrous_tonic.tres` + icons (item.py), `Properties/bearded.tres` and tags `key`, forge ids, `stash`, `beard` (mechanic.py: `Scripts/Glossary.gd`, `Tags.gd`), humanoid `Loot/*.tres` (Tonic only), `Scripts/Forge/Expanded.gd` (key ownership); new `Tests/keys_test.gd` | 6.2 | test: owning a forge's key opens its expanded options in release; a key is never consumed; the Tonic gives one unit `beard` and is used up; `item.py`, `mechanic.py`, `skill.py check` ok | w94-kit-shell |
+| w96-stash | opus / medium | new `Scripts/ItemStore.gd`, `Scripts/StashPanel.gd`, `Scenes/Stash.tscn`, `Scripts/StashTuning.gd`, `Tuning/stash.tres`; `Scripts/Game.gd`, `Save.gd`, `Journal.gd`, **`HUD.gd`** (1441-1490, 3618-3640), `Entry.gd` (171), `Builds.gd`, `GamutsTower.gd`, `CharacterSheet.gd`, `PartyPanel.gd`, `Ideas.gd`; `Scripts/Home.gd` (Stash row); `docs/help/stash.md`; new `Tests/stash_test.gd` | 6.3 (L13); `ItemStore` iterates (`_iter_init`) so plain `for` loops keep working | test: add/take/has by gid with 50k items under a frame budget (M3 x4); tag filter returns the tag's set; Key Items shows keys only; the limit holds until a Stashkey is owned; old saves load and gain gids; a replayed battle (Journal) using a stash item still matches. Shots | w94-crucible (Home FEATURES), w93-content |
 
 ### Wave 5 (w97)
 
 | Branch | Model | Owns | Builds | Acceptance | Needs |
 |---|---|---|---|---|---|
-| w97-journeyforge | opus / medium | new `Scripts/Journey.gd`, `JourneyBuilder.gd`, `ScenarioTab.gd` (the Scenario tab; PR #5's `ScenarioBuilder.gd` is the Map tab by then), `Scenes/Forges/journeyforge.tscn`; `Scripts/Home.gd` (Venture on runs the active journey's next step); `docs/help/journeyforge.md` | Journeyforge v1 | test: a two-step journey plays step 1, Venture on goes to step 2. Shots | w96-scenarios, w96-worldforge-maps |
-| w97-editor | sonnet / high | new `addons/forges/` (plugin.cfg, plugin.gd), `project.godot` (enable line), `Builder.gd` (editor save path, `play_custom_scene` Try it), `Arena.gd` (read `user://forge/try.tres`, 2 lines), `SkillBuilder.gd` (Learned by), `Util/skill.py` (`wire` subcommand) | section 4.2 | the plugin opens in `godot --editor` headless smoke; a skill added in the editor passes `skill.py check` with Roles untouched except by `skill.py wire` | w95-skillforge, w94-validators |
-| w97-entry-soulforge | sonnet / high | `Scripts/Entry.gd`, `Scenes/entry.tscn`, new `StarterBuilder.gd` | Starter tab; New game opens it | a new game from the Starter tab gives the same `Game` state as Entry's Play did (table test over class and side). Shots of the start flow | w95-soulforge, w96-scenarios |
-| w97-unitcard | sonnet / high | **`HUD.gd`** (5149 `_info`), `Scripts/UnitCard.gd` | L7 | card text identical in battle for every unit of a busy fight; Soulforge shows it | w95-soulforge |
+| w97-scenarios | sonnet / medium | new `Scripts/Scenario.gd`, `Scenarios/*.tres`; `Scripts/Entry.gd` (list), `Scenes/entry.tscn`; `Util/role.py` (check reads the role list's new home); the identical `*_play.tscn` -> one `play.tscn` taking a map | L6 | same scenarios in the same order; role.py check ok; each scenario opens (smoke) | w96-stash (Entry.gd) |
+| w97-soul-species | sonnet / high | `Scripts/Race.gd` (`body`, `beards`), new `Races/dwarf.tres`, `Races/elf.tres`, `Races/*.tres` (defaults); `addons/paperdoll/prefab_doll.gd` (beard slot, L14); new `Assets/parts/facial_hair.json`; `Util/parts.py` (beard slot in the spec tables); `LookBuilder.gd` (species, body, animation style, facial hair) | 6.1 | test: a femme dwarf takes a beard with no unlock; a halfling can't until it has `beard` or the Soulkey; a dwarf defaults to stout, medium; a style without frames is greyed; `parts.py check` ok. Shots | w95-soulforge, w96-keys |
+| w97-editor | sonnet / high | new `addons/forges/`, `project.godot` (enable line), `Builder.gd` (editor save, `play_custom_scene`), `Arena.gd` (`user://forge/try.tres`), `SkillBuilder.gd` (Learned by), `Util/skill.py` (`wire`), `Util/god` (`build --recipe`) | 4.2, 3.1 agent replay | plugin opens in an editor smoke run; a skill added in the editor passes `skill.py check` with Roles touched only by `skill.py wire`; `god build skill --recipe` rebuilds a skill | w95-skillforge, w94-validators |
+| w97-verbs-b | opus / medium | **`Battle.gd`**, `AI.gd`, `HUD.gd`, `Unit.gd`, `Exhaustion.gd`, `Situation.gd` reads of `channel`/`strike_*`/`blast`/`grapples`/`drowns`; `Skill.gd`; new `Behaviours/channel.gd`, `grip.gd` | L4 part 2 | as verbs-a; ceiling -6 | w95-verbs-a |
 
-Optional, any wave after 2 with a free slot: w9x-ui-colours (L9, sonnet / medium, `Ui.gd` + the alias sites).
-After wave 5: the Python checks delegate semantic rules to `forge_check.gd` (section 4.3, later).
+### Wave 6 (w98)
+
+| Branch | Model | Owns | Builds | Acceptance | Needs |
+|---|---|---|---|---|---|
+| w98-journeyforge | opus / medium | new `Scripts/Journey.gd`, `JourneyBuilder.gd`, `ScenarioTab.gd`, `Scenes/Forges/journeyforge.tscn`; `Scripts/Home.gd` (Venture on runs the active journey's next step); `docs/help/journeyforge.md` | Journeyforge v1 | a two-step journey plays step 1, then Venture on goes to step 2. Shots | w97-scenarios, w96-worldforge-maps |
+| w98-entry-soulforge | sonnet / high | `Scripts/Entry.gd`, `Scenes/entry.tscn`, new `StarterBuilder.gd` | Starter tab; New game opens it | a new game from Starter gives the same `Game` state as Entry's Play (table over class and side). Shots | w97-soul-species, w97-scenarios |
+| w98-unitcard | sonnet / high | **`HUD.gd`** (5149 `_info`), `Scripts/UnitCard.gd` | L7 | card text identical in battle for every unit of a busy fight; Soulforge shows it | w95-soulforge |
+
+Optional, any wave with a free slot and no file clash: ui-colours (L9, sonnet / medium, `Ui.gd` + the alias sites).
+After wave 6: the Python checks delegate semantic rules to `forge_check.gd` (4.3, later).
 
 ---
 
@@ -322,7 +416,24 @@ After wave 5: the Python checks delegate semantic rules to `forge_check.gd` (sec
 - [T1] Validation: one GDScript rule set the game runs; parity with Python proven by a mutation table (`Util/parity.sh`); later the
   Python checks call it.
 - [T1] Known tags ship as `Assets/content/known_tags.json` written by `skill.py`, because an exported build has no script text to grep.
-- [T1] Forge actions are registered at run time by `Keys.gd`, not in project.godot (w92-ui-sound owns that file this wave).
+- [T1] Forge actions are registered at run time by `Keys.gd`, not in project.godot; tab switching uses UiFeel's `ui_tab_prev`/`ui_tab_next`.
+- [T1] *The event log is the History (host reading, adopted): `ForgeLog` replaces the planned `History.gd` over Godot's UndoRedo; undo,
+  redo, rewind, replay and recipes are one system.*
+- [T1] Event titles come from atom names and field labels, unique per resource; the compacted log is a `<file>.recipe.json` sidecar
+  (committed for res:// content), the full log in `user://forge/logs/<gid>.json`.
+- [T1] Hidden unique id and Keyed live in resource metadata (`metadata/gid`, `metadata/keyed`), no Skill.gd or Item.gd field (the user
+  asked for the id; the field route would be the T3 one, so it isn't taken).
+- [T1] Keys are items with a new `key` slot (Item.gd enum), tagged `key` + the forge's id; one gate `Expanded.open(forge)`.
+- [T1] The Fibrous Tonic instils a property (`Properties/bearded.tres`, tag `beard`) through a new Book-group field `instils`; used up;
+  used out of battle (Stash/Party). *"halflingnot male" read as "halflings, and units that aren't male".*
+- [T1] Facial hair is `Assets/parts/facial_hair.json` (species x presentation); presentation = the sprite tags masculine/femme/neutral.
+- [T1] Species = `Race`; `Race` gains `body` and `beards`; dwarf and elf added as Races (the user's words, no ` ??`).
+- [T1] *Animation style = the figure kind (pose sheet, prefab doll, UV doll).*
+- [T1] `Game.stash` becomes an `ItemStore` (dict by gid + tag index); save stays a list plus gids (additive).
+- [T1] The Tonic drops from existing humanoid loot tables at an uncommon weight (the user's "uncommon drop").
+- [T2][taste] Key names Skillkey ??, Worldkey ??, Journeykey ??, Allkey ??; all keys legendary; Stash tab names Gear ??, Consumables ??
+  beside the user's Key Items and Quest Items.
+- [T0] `StashTuning.limit` 200; Tonic loot weight = the tables' uncommon weight; event merge window 0.6 s.
 - [T1] *Entry's starter creation becomes Soulforge's Starter tab; New game opens it (the user: "existing unit creator is rolled into
   soulforge")*.
 - [T1] *Sound Lab is a tool on the Crucible hub and a jump target, not a sixth forge (host reading in forges-context)*.
@@ -343,6 +454,12 @@ After wave 5: the Python checks delegate semantic rules to `forge_check.gd` (sec
   - Decide: separate (only Arena, Try it, journeys) / opt-in (a per-save switch) / joins.
   - Default: separate, with a `CrucibleTuning.joins_game` seam off. Unblocks shipping the forges without balance review of player
     content.
+- [T3] **D4. Where do the keys come from** (sheet-ready).
+  - What it is: the Soulkey is a legendary item, and every forge and the Stash get a key. Putting them in loot tables or rewards changes
+    what players can find, and when they get forge powers.
+  - Decide: drops (rare legendary drops in dungeon prize tables) / rewards (one per finished dungeon or milestone) / shop / not yet.
+  - Default: not yet. The keys exist (debug builds and tests can grant them); no loot table lists them until answered. Unblocks the gate
+    and Stash work with no change to loot.
 - [T3] **D3. Can players make new ways to win or lose** (sheet-ready).
   - What it is: Journeyforge v1 chains existing battles and rules. New win or loss conditions (hold a tile N turns, escort, survive N
     rounds) would be new game rules, and players could make them in Journeyforge and Worldforge.
