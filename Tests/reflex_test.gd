@@ -169,3 +169,30 @@ func test_no_chain() -> void:
 	b.cast(v(3), bolt, v(1))
 	ok(seen.size() == 1 and seen[0][0] == v(1), "one answer only: v(1)'s (%s)" % [seen.size()])
 	ok(v(1).stat(&"jammed") <= 0.0, "v(3)'s Reflex did not answer v(1)'s answer")
+
+
+# The AI weighs it (?816, w86-ai-follow): a caster that reads a Reflex holder with a Jam leftmost, in reach of the cast, with reserve to pay it, counts
+# the cast partly foiled (AI._foiled(): Behaviour.foils() on the `cast` moment, Reflex's CAST_FOIL x Jam's breaks()); nothing where it wouldn't answer.
+func test_ai_weighs_it() -> void:
+	scene()
+	var reads := AI.reads_from({v(1): b.read(v(3), v(1))})
+	ok(AI._foiled(b, v(3), bolt, v(1), reads) == 0.0, "its recon reads no skills: nothing to weigh")
+	sharp(v(3))
+	reads = AI.reads_from({v(1): b.read(v(3), v(1))})
+	var f := AI._foiled(b, v(3), bolt, v(1), reads)
+	ok(f > 0.5 and f <= (load("res://Behaviours/reflex.gd") as GDScript).CAST_FOIL + 0.0001, "read, a Jam leftmost on a Reflex holder foils the cast (%.2f)" % f)
+	ok(AI._foiled(b, v(3), strike, v(1), reads) == 0.0, "a plain blow is no caster's cast: nothing")
+	put(v(1), [strike, jam, reflex])
+	ok(AI._foiled(b, v(3), bolt, v(1), reads) == 0.0, "Strike leftmost breaks no concentration: nothing")
+	var stun: Skill = load("res://Skills/stun.tres")
+	bar(v(1), [stun])
+	put(v(1), [stun, strike, reflex])
+	ok(AI._foiled(b, v(3), bolt, v(1), reads) > 0.0, "a Stun leftmost breaks it too, as likely as its save fails")
+	put(v(1), [jam, strike, reflex])
+	for p in v(1).ap:
+		if p.only == &"move":
+			p.amount = 0.0
+	ok(AI._foiled(b, v(3), bolt, v(1), reads) == 0.0, "no reserve to pay it: nothing")
+	scene(1, Vector2i(8, 3))
+	reads = AI.reads_from({v(1): b.read(v(3), v(1))})
+	ok(AI._foiled(b, v(3), bolt, v(1), reads) == 0.0, "the caster out of Jam's reach: nothing")

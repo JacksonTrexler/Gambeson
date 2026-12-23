@@ -79,3 +79,35 @@
 ### Skill numbers and `AiTuning` - w84-balance
 - [T0] Stun `roll_bonus` -3 (was -5); Interdict `edge` 1, AP 2 (was 3); Haluca `edge` 1, AP 3 (was 4); Shields Up! AP 2 (was 3); `AiTuning.pray_worth` 4.5 (was 3.0: a rank I prayer nets `3W - 4`).
 - [T0] Tried and reverted: `debuff_role` 1.0 (no change), `debuff_worth` 0.25 (woke Heckle and Jape, lost Igna, not Humble, Brain Drain or Haluca), `turn_blows` 2.5 (a level 1 turn is capped by the caster's HP).
+
+## Wave 85 to 86 (2026-12-22)
+
+### Code names, no `??` - w85-cast-b4b
+- [T0] `layer.gd` (exports terrain, shape, size, falloff, harm, term, says, verb, gist), `on_hit.gd` (needs, status, says, term, gist), `Battle.lay_ranked`, `ranked`, `AI._wells`, `AI._added`, `AI._renewal`, `Behaviour.breaks()`, `Behaviour.tethered()`, `humble.gd` exports `cut_share` and `cut_min`.
+
+### Skill numbers - w86-dominance
+- [T0] Death `roll_bonus` 0 to -7 (L1/L5/L10 duel wins 87/92/93 to 58/62/63; AP 6, cost 6 unchanged).
+- [T0] Humble ap 1 to 5, cost 0 to 3, hand-priced (the calculator gave 1/0 because the impactful effect counts 0 points); duel wins 95/97/100 to 67/70/65. `cut_share` 0.01, `cut_min` 1 unchanged.
+
+### `AiTuning` and tuning files - w86-ai-follow
+- [T0] `CAST_FOIL` 0.7 (reflex.gd); `TetherTuning.ai_loss` 0.5 (0.7 left rank I Skeleton unraised and broke `test_ai_raises_host`); `RiskTuning.reply_seen` 10.
+
+### Tried and left - w85-ai-debuffs
+- [T0] A `harm_worth` knob (0.25) was built and removed: Brain Drain duel 40%, Humble 95%; harm price 0.15 to 0.4 took Brain Drain 47% to 12%. `more` stays at `debuff_worth`.
+
+## Wave 86 to 87 (2026-12-22)
+
+### Code names, no `??` - w87-cast-b-rest
+- [T0] `chain_hits`, `contest_rider`, `cast_paced`, `resolving`, `lead`, `RESTRIKE_AT` 12, `RESTRIKES` 3, `Test.load_factor()`, `SkillSlot.rebuild`, `Unit.bar_refusal`.
+
+### Test budgets - w86-timing-tests
+- [T0] Budgets scale by `Test.load_factor()`: ideas frame `(ms*2+3)*lf` median; fog move 1 ms x lf (median of 20); autoend idle-units under `0.15 + 0.1*lf` s; pace hurry under `min(0.4*lf, 0.55)` s.
+
+### Tried and left - w87-cast-b-rest
+- [T0] Level Down `roll_bonus` +4 (L1 8%, L5 2%) and +8 (7% / 3%) probed on copies: no help; it stays 0.
+
+## Wave 87 to 88 (2026-12-22)
+
+### Level Down - w88-small
+- [T0] Effect_level amount -1 to -4; costs low ap, low sweet nothings only (L5 duel 3% to 63%, L7 52%, L1 about 10%).
+- [T1] At level 1 there is nothing to drain (`lv()` floors at 1); no AI change.

@@ -27,7 +27,7 @@ func act(p: CastPlan, _moment: StringName) -> void:
 	var target := p.target
 	var hiding := p.skill.effects.any(func(e: Effect): return e.stat == "concealment")
 	var g := b.resolve(b.guise(p.caster, p.skill, target, p.ri, hiding and b.covered(target.cell)))  # cover (Leaves): advantage to hide
-	var seen := b._evaluate(target, p.skill, g.d20, g.total)
+	var seen := b.evaluate(target, p.skill, g.d20, g.total)
 	for a in p.put:
 		a.roll = g.total
 		a.evaluated = seen
@@ -46,7 +46,7 @@ func terms(t: SkillTerms) -> void:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("drawing investigation")
+	p.lead("drawing investigation")
 
 
 func describe_as(c: Cast) -> String:

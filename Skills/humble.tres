@@ -16,4 +16,5 @@ radius_per_rank = 1.0
 either = true
 rolls = false
 behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_humble")])
-costs = "low ap, low cost, flat rank"
+ap = 5.0
+cost = 3

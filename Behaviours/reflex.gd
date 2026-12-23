@@ -9,6 +9,7 @@ extends Behaviour
 
 const CASTING := &"magical"  # the tag that makes a cast a caster's (Situation.casting() reads the same word)
 const PER_RANK := 1  # answers a turn (a turn of any side: Battle.turns_begun) a rank
+const CAST_FOIL := 0.7  # the AI's guess: the share of a cast an answer that breaks its caster's concentration is likely to cost it (its hit is no sure thing)
 
 
 func react(r: Reaction, holder: Unit, rank: int) -> bool:
@@ -29,6 +30,29 @@ func answer(r: Reaction, holder: Unit, rank: int) -> Skill:
 		return null
 	var s := leftmost(holder)
 	return s if s != null and s.hostile and s.for_foes() and not s.on_tile() else null
+
+
+# How much of a magical cast the AI plans (r: its cast moment) this holder's answer would likely take (AI._foiled()): CAST_FOIL x the best chance a behaviour
+# of its leftmost skill breaks the caster's concentration (Behaviour.breaks(): Jam, Stun), when it would answer (answer()), the caster is within that skill's
+# reach and its reserve pays the AP. Pure.
+func foils(r: Reaction, holder: Unit, rank: int) -> float:
+	var s := answer(r, holder, rank)
+	if s == null or not r.battle.in_reach(holder, s, r.by) or reserve(holder) < holder.ap_cost(s, holder.funding(s)):
+		return 0.0
+	var c := r.battle.cast_of(holder, s, r.by, holder.rank(s), true)
+	var most := 0.0
+	for bh in s.behaviours:
+		most = maxf(most, bh.breaks(c))
+	return most * CAST_FOIL
+
+
+# The unspent dex AP u holds (its reserve: the pool react_cast() pays from).
+static func reserve(u: Unit) -> float:
+	var n := 0.0
+	for p in u.ap:
+		if p.only == &"move":
+			n += p.amount
+	return n
 
 
 # The first active on its hotbar, left to right (what the hotbar's number keys call 1), or null.

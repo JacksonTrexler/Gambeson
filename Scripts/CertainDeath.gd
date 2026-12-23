@@ -11,6 +11,8 @@ extends RefCounted
 # Dread (the user, 2026-12-22: "dread as skill and namesake stacking effect, like anxiety"; docs/plans/w79-death-skills.md): stacks of the Dread
 # status (Effects/dread.tres: foreboding x stacks, so bias() reads them) build like unease; past dread_at() (its wis mod + dread_over) the unit is
 # convinced() it will die: a skull with no harm foreseen, and every walk asks its wis check. A stack fades a turn (Applied.fades).
+# Replies and wounds (docs/plans/w86-ai-follow.md): a walk's or a stay's loss counts the wounds ticking on u before its next turn and the foes' blows the planner reads
+# (Exposure) on the tile too, not only the ground.
 # Grave Sight ?? (the death_sight stat): allies within its holder's reach read their deaths sharper (sight()): bias, error and Dread all cut.
 
 const DREAD := preload("res://Effects/dread.tres")
@@ -92,17 +94,32 @@ func sight(u: Unit) -> float:
 	return clampf(best, 0.0, t.sight_most)
 
 
-# The HP u expects to lose walking `path` (its own reads of the ground: Battle.hazard(), the forecast's one estimate), the last tile where it ends.
+# The HP u expects to lose walking `path` (its own reads of the ground: Battle.hazard(), the forecast's one estimate), the last tile where it ends,
+# and what waits for it there: the wounds ticking on it before its next turn (Battle.ticking()) and its foes' replies (replies()).
 func walk_loss(u: Unit, path: Array) -> float:
 	var sum := 0.0
 	for i in path.size():
 		sum += float(battle.hazard(u, path[i], battle.read(u, path[i]), i + 1, i == path.size() - 1).get(&"hp", 0.0))
-	return sum
+	return sum + (battle.ticking(u) + replies(u, path[-1]) if not path.is_empty() else 0.0)
 
 
-# ...and staying where it stands until its turn ends (standing in fire, on a bridge about to give way).
+# ...and staying where it stands until its turn ends (standing in fire, on a bridge about to give way), the same wounds and replies on top.
 func stay_loss(u: Unit) -> float:
-	return float(battle.hazard(u, u.cell, battle.read(u, u.cell), 0, true).get(&"hp", 0.0))
+	return float(battle.hazard(u, u.cell, battle.read(u, u.cell), 0, true).get(&"hp", 0.0)) + battle.ticking(u) + replies(u, u.cell)
+
+
+# What u expects its foes' next turn to deal it on c: the planner's own estimate (Exposure.at(): each foe it has located that could walk and
+# strike c, its best blow, as u reads it), for foes within RiskTuning.reply_seen tiles of c, and only for a unit that plans replies at all
+# (Anticipation.depth(): its int mod). Not capped at what it has left: believes() compares it to its HP.
+func replies(u: Unit, c: Vector2i) -> float:
+	if Anticipation.depth(u) <= 0:
+		return 0.0
+	var seen := RiskTuning.current().reply_seen
+	var reads: Dictionary[Unit, Read] = {}
+	for o: Unit in battle.units.values():
+		if o != u and o.is_alive() and Command.tiles(o.cell, c) <= seen:
+			reads[o] = battle.read(u, o)
+	return float(Exposure.at(Exposure.foes(battle, u, reads), c, 1).damage)
 
 
 # Whether u believes staying put kills it (the health bar's skull; Dread's conviction with no harm at all).

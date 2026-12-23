@@ -331,7 +331,7 @@ Answer: [host 2026-12-10] closed: built as ?303 (path pick; see F40, F47).
 Answer: [host 2026-12-12 default] keep as built; ?209 no (the best guess). Per F224 any number stays a knob.
 
 **Design wanted (batch):** Divinity trees for Urlo, Drael, Vetruvis, Survival, Paladin leadership flex, burn tier cap (?122, ?81); Wizard and Mage real trees (?70); Martial and Specialist roots (?15); a Life tree (?121, ?122, ?124); Merchant tree for Drone (?119); Trade Skills and Grind (?2, ?11); more Rogue, Bard, Luun, Elmon, Hogel skills; the cut-off Demon / Warlock / Dark Magic skill; Inspire, Sundering, Silent Strike, Sunder (?13); Charm (?14); Commitment to the bit; Energize and Power Transfer. Best guess: nothing is built until you design it; the Suit system (F27) is the frame for the next trees.
-Answer: ____
+Answer: *[host 2026-12-23 default] keep as built; the best guess stands.*
 
 **Smaller calls (batch):** Winded (?126), Burnout's burnt max (?121), `Unit.guard` on helpless (?127), 0-AP actions while tapped (?119), snapped forms (?140), a flank / rear rider skill (?142), unshaping skills (?126, ?153), Discipline's initiative half and the Pike (?80, ?82, ?120), clout and tempers (?91, ?93), Jam's Focus hit (?97, ?100). Best guess: leave as built.
 Answer: [host 2026-12-12 default] leave as built (the best guess).
@@ -493,13 +493,13 @@ Answer: [host 2026-12-12 default] keep the file names; "pane" and "tile" as the 
 
 **?237. Seaborn ?? and betrayal ??; `shows_boon`.** Keep the `??` markers, and is `shows_boon` the home of the shows_* look family?
 Best guess: keep the `??` until you approve each; `shows_boon` is the home.
-Answer: ____
+Answer: *[host 2026-12-23 default] keep as built; the best guess stands.*
 
 **?180. Glossary readings of Lancin, Lancela, Lancin Proper.** Builder's own reading, "delete if wrong".
-Best guess: keep. Answer: ____
+Best guess: keep. Answer: *[host 2026-12-23 default] keep.*
 
 **Names to review (batch).** `Traits Suppressed ??`, `Crit range ??`, `Glancing ??`, `Opening attacks ??`, `Attack stat ??`, `Reserve.burns ??`, `Disablings postponed ??`, `To be overcome ??`, `no_density ??`; and unmarked: `ambush_rolls`, `fusillade`, `Sally`, `starpower_generator`, `astral_void`, `power_star`, `soaks`, `held`, `wrongs`, `grudges`, `fancies`, `first_time`, `skilled`, `Trees/ramut.tres`. Best guess: all stay; the `??` ones keep their mark until you strike it.
-Answer: ____
+Answer: *[host 2026-12-23 default] the names stay as built, each keeping its ` ??` until you review it.*
 
 **F36. The `skill.py` `intensity` line (wave 18 H; see ?296).** `skill.py` wrote `intensity = &"faint"` on Juggle, a field no other skill has; the builder removed it. Fix the tool?
 Best guess: yes, a tooling card (w18-skillpy) stops it writing the field unless set.
@@ -610,7 +610,7 @@ Answer: [host 2026-12-12 default] keep as built; a favoured deity leans autospec
 **F70. Pragmatic: what do you mean? (wave 21; see ?364).** I mapped the temper `pragmatic` to the existing heal style (skip heals wasted on a nearly whole ally, weigh level). Your wider idea ("hate", aura blindness, "bad person is good") is NOT implemented; I had no definition. Does Pragmatic need more than the heal style, and what is the "bad person" rule?
 Best guess: leave as the heal style until you define it.
 Ref: `AI._heal`, `Bio.BEHAVIOURS`, `docs/plans/w21-books.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E3: no answer from the user, default holds: stays as built (the heal-style Pragmatic).*
 
 **F71. Compliant and Hungry as built (wave 21; see ?365, ?366).** Compliant: the aim of the leader it follows is worth ORDERED 4.0 (half for a foe within 2 tiles of an aimless leader); no leader, 0. Hungry: a skill tagged `siphon` or `drain` is worth + 0.5 x hit chance x min(average damage, what the target has); only in the strike pick. No lifesteal skill exists yet. No HUD sign for either.
 Best guess: keep as built.
@@ -695,7 +695,7 @@ Answer: [host 2026-12-12 default] as built; the icon is a placeholder to retune 
 **F86. New names marked ?? (wave 22; see ?375, ?377, ?373).** The tree "Starbuilding ??" (you wrote only "Astral skills"); Effect stats "Acts as ??", "Max ??", "Paid in AP ??", "Wear ??", "Second hotbar ??". Your names went in as given: Starpower, Mana Resonance, Startile, Starbridge, Starpanel, Starpower Generator, Starway, Manifest Starchitecture, Starnest, Stardust, signal, seal.
 Best guess: name the tree and stats, or keep the ?? names.
 Ref: `Trees/starbuilding.tres`, `Scripts/Effect.gd`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E2: names stay ` ??` on a review list, not questions; keep replacing first-wave placeholder art.*
 
 **F87. Debt: floor, efficiency and what pays (wave 22; see ?371, ?372).** Floor is -max where allowed (a `debt` effect or a seal bearing `debt`); gain efficiency 1 - 0.5 x debt/max read at the start of a gain, debt filled first, the part past 0 whole; fractions carry. A skill cannot pay a cost with a pool at or below 0 (only seals and effects take it negative). Your "-100% of energy means 0.5" is the same line.
 Best guess: keep.
@@ -835,7 +835,7 @@ Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test an
 Answered 2026-12-10: no change needed, ?660 (Assault's DC is the shared CheckTuning rung).
 
 **F112. Filch has no spec (wave 25; see ?403).** Your Filch line under "Rogue, specialist knave tree, martial prowess Ruffianism" is blank, so nothing was built; the Knave tree holds Snatch only. Best guess: wait for the text. Ref: `Trees/knave.tres`, `docs/plans/w25-snatch.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E3: no answer from the user, default holds: Filch waits for the text.*
 
 **F113. Ambush skill, `directional` and Backstab rank I (wave 25; see ?402).** With ambush now giving advantage by default, the Ambush skill lost its redundant `test=ambush edge=1` contingency and is a plain dex blow (1d10 a rank plus the weapon tag), adding nothing a Strike does not: what should it add? `directional` is a marker tag nothing reads: should a Glossary or HUD filter or a rule read it? Backstab rolls damage rank times, so rank I rolls once (no effect): should it be rank + 1 rolls? Best guess: keep as built until you say.
 Ref: `Skills/ambush.tres`, `Behaviours/backstab.gd`, `Behaviour.rolls`, `docs/plans/w25-ambush-base.md`.
@@ -1111,7 +1111,7 @@ Answer: [host 2026-12-12 default] keep the corrected spelling "Venomous Sting" a
 
 **F151. Sprite piece names to review (wave 32; see ?476).** The split tool named 12 pieces by sight (medium or low confidence): monster-void-shade-blue, monster-void-robed-mage-staff, monster-void-knight-sword, monster-soldier-gray-helm, monster-cultist-red-blade, monster-brawler-brown-spear, monster-archer-brown-bow, monster-void-knight-purple-shield, monster-wildling-red, weapon-wood-bow-2, item-box-gray, icon-orb-orange. Loose fragments are misc-part-1 to misc-part-6. Rename any in names.csv. Best guess: leave until you review.
 Ref: `Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/names.csv`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E2: names stay ` ??` on a review list; no per-name question.*
 
 **F152. Placeholder swaps that were guesses (wave 32; see ?479).** Skeleton, Sorcerer and Cleric took your renamed sprites. Guesses: Blinthe from unit-halfling-leather-suave, Bulwarker from monster-gray-armored-knight, Scrapper from unit-body-swordsman-gray. Keep or revert (the old drawn placeholders are in git). Best guess: keep.
 Ref: `Units/Blinthe.png`, `Units/Bulwarker.png`, `Units/Scrapper.png`, `docs/plans/w32-placeholders.md`.
@@ -1463,7 +1463,7 @@ Answer: [host 2026-12-12 default] keep as built; the hexagon size is a knob, no 
 
 **F193. The sprite review tool (wave 36; see ?569).** `sprites.py review` writes cards (review.html, review.md) and a corrections.csv for you to fill in; `sprites.py name --corrections` applies it. Cards 160 px, ordered by name (`--low-first` for the doubtful ones). Try it on the three -auto folders and say if the layout helps.
 Ref: `Util/sprites.py`, `Assets/sorted/`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E2: default holds; placeholder-art replacement continues, roughest first.*
 
 **F194. Army knobs into Tuning/army.tres (wave 36; see ?559).** pick_power, tag_weights, army_pool_power and encounter_weight sit as defaults in the ArmyTuning script, not in a `Tuning/army.tres`, so they cannot be edited in the inspector like the other Tuning resources. Move them (a follow-up card, needs nothing from you unless you want different numbers)?
 Ref: `Scripts/ArmyTuning.gd`.
@@ -1501,7 +1501,7 @@ Answer: [host 2026-12-10, from your words in F224: "parametize it, we'll test an
 
 **F202. Blinthe's own sprite (wave 37; see ?589).** Blinthe's own sprite was not found in the repo; the placeholder stands. Please point at it.
 Ref: `Units/Blinthe.png`, `docs/plans/w37-art-names.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E2: default holds: Blinthe's placeholder stands until real art arrives; keep replacing rough placeholder art.*
 
 **F203. Mercenary and Alloyed Golem rename (wave 37; see ?590).** Read 'Scrapper > Mercenary-chain-2h-sword', 'Bulwarker > Alloyed Golem' as those sprites not being a Scrapper or Bulwarker, so they were renamed and the two units went back to placeholders. Right reading, or should Scrapper and Bulwarker use them?
 Ref: `Assets/sorted/`, `docs/plans/w37-art-names.md`.
@@ -1560,7 +1560,7 @@ Answer: kill / assist credit are useful metrics, survivability, raw healing/dama
 
 **F213. Bedlam's leaders and gear (wave 39; see ?629 to ?634).** You wrote 'Lancin: Senator Erving, ' and the line broke off. Who leads Nemes (a placeholder 'Nemes Marshal ??' now), and the Olent (their strongest general by strength leads now), and should any other side join (Demons, Astral, Starmen are not in Bedlam)? What gear tiers should solo and leader generals wear (the item pool has almost no rare weapons)? Also timing: p95 unit turn 286 ms on target hardware (budget 200) and one Olent Brute turn took 4.9 s (an AI `_retreat` cost, unfixed).
 Ref: `Tuning/bedlam.tres`, `Scripts/Bedlam.gd`, `docs/plans/w39-bedlam.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E3: no answer from the user, default holds: leaders and gear stay as built (names ` ??` on the review list per E2).*
 
 Answered 2026-12-10: the Brute turn and Bedlam timing built as ?644 (p95 still over budget, F226).
 
@@ -1592,7 +1592,7 @@ Answer: [host 2026-12-12 default] keep the spelling "Subjugate" (a typo fixed: y
 
 **F219. Heel, Sic ?? and Stay ?? (wave 41, see ?650).** Your Heel note's text was empty, so Heel was built as 'ranger companions return to side' (keeps to the ranger, answers what comes within 3), with placeholders Sic ?? (focus a foe) and Stay ?? (hold post) beside it. What should Heel do, and what should the other two be called?
 Ref: `docs/plans/w41-command-skills.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E3: default holds; Heel, Sic ?? and Stay ?? fold into the Dec 21 basic commands under Command and Marching Orders.*
 
 **F220. The Nemes Marshal ?? unit (wave 41, see ?650).** Per your word the Nemes Marshal ?? unit stays unrenamed (the Marshal skill is separate from it). Note only; confirm?
 Ref: `docs/plans/w41-command-skills.md`.
@@ -1738,7 +1738,7 @@ Spell / specialist skill: Identify: unravel mysteries and concealed information 
 
 **F244. Long camp fights (wave 43, see ?667).** With the Olent camp now acting in the astral_envoy fight, camp seeds 1 to 42 take 23 to 114 turns (about 6 to 28 rounds of 4 sides). Left as the AI's pace, not a stall. Is a fight of that length fine, or should the camp's size, aggression or the turn count be tuned?
 Ref: `docs/plans/w43-stalls.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D6: the envoy fight should be long as a test of endurance builds and exhaustion, so long camp fights are accepted.* The user, 2026-12-21: "envoy fight should be pretty long as a test of endurance builds, exhaustion mechanics etc."
 
 **F245. CLAUDE.md and docs/help (wave 44, see ?672).** The Help pages in `docs/help/` double as project documentation. Should CLAUDE.md tell agents to read `docs/help/` first and keep it current when a rule changes? Builders cannot edit CLAUDE.md, so this needs you.
 Ref: `docs/plans/w44-help.md`.
@@ -1850,7 +1850,7 @@ Answer: [host 2026-12-12 default] keep the numbers as knobs; valuation reads the
 
 **F266. Portitis scope and the divinity tint (wave 48, see ?690, ?697).** Portitis only hits `summon_per_rank` summons and is helpless, not weakened; no god has a halo tint and no unit a `divinity` colour yet. Which gods get which colours, and should Probes or reforms get Portitis?
 Ref: `docs/plans/w48-stacks.md`, `docs/plans/w48-halo-transmit.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E4: build out god lore and skills next, as needed; the divinity tints ride that build-out.*
 Answered/built as ?702: Portitis now only on `planar ??` external summons (Summon Demon), weakens AP and dex AP by an extreme blurred Con check (F268).
 
 **F267. Streamlining questions and sprite scope (wave 49, see ?701, ?703, ?705).** Twelve HUD calls are open in `docs/plans/w49-streamline.md` (Q1 to Q12: orders chip, RE pips, triad percent, "SKILLS" header, turn bullet vs "Your turn", icon-only skill slots, placeholder abbreviations). For sprites: is a 24x32 cell right, should the doll be wired into `Unit.look` so players compose units live, and do small folk need their own body parts?
@@ -1868,23 +1868,23 @@ Built as (wave 51, ?715-?717, ?722): auto-end on by default (Settings "End the t
 
 **F270. Wolf names and the rough-ground pet (wave 51, see ?721).** Are "Alpha Wolf ??" and "Wolf Pup ??" right, and should rough ground call the Ranger's Wolf instead of the Mole it used to?
 Ref: `docs/plans/w51-pack-and-compose.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D6: most units see "Wolf" or "Dire Wolf"; wise or book-smart units may read a hunting role or a scientific-style name; a dumb unit on a failed read may call a big wolf "Alpha". Replaces "Alpha Wolf ??" and "Wolf Pup ??".*
 
 **F271. Primed status and wolf sprites (wave 52, see ?729, ?732).** Is "Primed ??" the right name for the boost a waiting skill (Chant) stores, and do the placeholder `WolfAlpha-ai.png` and `WolfPup-ai.png` read well enough to keep until real art arrives?
 Ref: `docs/plans/w52-compose.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D6: wolf names per F270's reading; Primed's name and the sprites stay as built until the user finishes them (also answers-2026-12-22-sheet.md E2).* The user, 2026-12-21: "F271: most units just see Wolf or Dire Wolf / wise / animal savvy units may differentiate by hunting role if it has one “flanker, initiation etc” or (faux fantasy?) scientific name if they’re book smart"
 
 **F272. Concede or flee when hopeless (wave 53, see ?737).** When a side's every member reads the fight as lost (outnumbered, no kill in reach for some rounds), should it break and flee the map or yield, ending the battle early? It changes win conditions and loot. Also, should an Auto party stop chasing out-of-reach opportunists and let the turn clock end?
 Ref: `docs/plans/w50-battle-flow.md` (round 3).
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D6: yes, hopeless units with the wherewithal surrender or flee (and answers-2026-12-22-sheet.md follow-up: surrendered units join neutral, named units only for now).* The user, 2026-12-21: "I do want units to surrender / flee if there’s no hope and they have the wherewithal / individuality to lay down their arms."
 
 **F273. Try again after defeat (wave 59, see ?789).** Should defeat offer "Try again" (restart the battle), given Save/Game and Tower floor state? Default: not built until you say. Also: an hourglass icon on the turn clock instead of "24s" (?788)?
 Ref: `docs/plans/w59-hud-flow.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E5: yes, build Try again after the cast rework, restarting from the battle's opening state, with an hourglass on the turn clock in place of "24s".* The user, 2026-12-22: "5: sure"
 
 **F274. Accept the envoy fight's length, or tune the boss or party? (wave 60, see ?790).** The envoy fight runs a median 20 rounds (max 32) and a level-1 party loses 15 of 24, because of a level-18 reviving Astral Princess; the Olent camp never acts (so camp size is no lever). Accept it, make the party stronger, or weaken the Princess (HP, revives, Requests)? Default: left as is. Links F244 and F272.
 Ref: `docs/plans/w60-pacing.md`.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D6: the fight should be long; accepted.* The user, 2026-12-21: "envoy fight should be pretty long as a test of endurance builds, exhaustion mechanics etc."
 
 **F275. Approve the sprite sample before full asset production (wave 61, see ?795 to ?799).** Look at `docs/sprite-ref/sample-review.png`. (1) Medium height 24 or 22 px? (2) Is the ramp recolor approved, and which skin ramps? (3) Is front-facing only OK for now? (4) Retire the AI-drawn `Parts/` set from w49/w59? (5) Are the duelist (`unit-duelist-sword`) and golem (`monster-golem-white`) picks right? (6) Hand-drawn diagonal slash frames? (7) The large body reads blocky; should it get hand-shaped variants? Default for all: no full asset production until you approve the sample (`docs/sprite-ref/sample-review.png`).
 Ref: `docs/plans/w61-sprite-spec.md`, `docs/plans/w61-prefab.md`, `docs/sprite-components.md`.
@@ -1923,7 +1923,7 @@ Approve the order A → C → B? Default: A then C, while B waits for F282.
 Answer: b: great, c: correct if player is outta time they're outta time. try not to cause input delay as a result of rendering: if player clicks at 1 second mark, they did something at 1 second mark whether or not they are using a weaker device. *ideally* the rendering is optimized and caught up though. A that sounds fine as long as using a skill isn't too many clicks, default cast (retap / press 4 twice etc.) should use unit AI guess to targeting based on behavior of controlled unit, reduce universal exhaustion penalty for skills used this way (spam exhaustion penalty applies as usual)
 
 **F282. Skill.gd and Effect changes for stage B.** (1) A new `Skill.gd`/Item field, "skill tweak" (retag, rank bonus, effect tint, matched by tag), replacing per-item code (a new field, per CLAUDE.md). (2) Remove one-skill fields and Effect stats as they fold into components (59 of 118 Skill fields are used by two skills or fewer). Default: neither until you say.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D1: defaults as the sheet read them: yes to the one "skill tweak" field, and to deleting one-skill fields and Effect stats as each folds, each guarded by the soak digest.* The user, 2026-12-21: "defaults honestly look pretty solid"
 
 **F283. Turn clock during a slow cast.** Pause the clock while a cast resolves, or keep it running and only not charge the player for the slow frame? Default: don't charge for the slow frame, so the clock still runs.
 Answer: cast resolution should not cause frame hangs ideally: it should be under 0.25 seconds and processing shoud not impact fornt-en
@@ -1934,7 +1934,7 @@ Answer: cast resolution should not cause frame hangs ideally: it should be under
 - a foe's: your int and your wis (you watch it);
 - training (Tactician and Strategist skills, an `information` uplift) stands in for a missing stat.
 Or should one stat alone be enough for each case (own: int; ally: cha; foe: wis)? Default: the host reading.
-Answer: ____
+Answer: *settled by answers-2026-12-21-sheet.md D2: the host reading stands, as built in wave 70.* The user, 2026-12-21: "defaults honestly look pretty solid"
 
 **F285. Skill summaries (wave 70, `docs/plans/w70-gist.md`).** Every skill now has a computed one-line summary (287 computed, 1 fixed: Ramut's Ire, 18 weak), and numbers are gated by F284's rule. Confirm:
 - (1) the new `Skill.gist` override field (fixed text, set via `skill.py gist`; the flag ceiling rose 106 → 107);
@@ -2023,11 +2023,11 @@ Host readings of the 2026-12-21 answers (wave 74, `docs/plans/w74-godot48.md`):
   - (2) Move the Dark tree from Garbulon's pool to Luun's?
   - (3) Garbulon's new focus: "illusion, pain, power", or something that doesn't overlap Ramut, such as illusion and pain only?
 - Default: hold. These are lore and naming calls, so the host changes nothing until you answer.
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E4 follow-up: option 1: Luun becomes the dark moon god of complications and takes the Dark tree; Garbulon keeps illusion and pain.* The user, 2026-12-22: "yes to both 1. for gods"
 
 **F291. Which UI bar goes? (the user, 2026-12-21: "lets decomission the left UI bar entirely / make log a modal with its own menu button, roll core buttons into left UI bar / no more right UI bar").** Your screenshot shows the *right* bar: Round, Turn, Order, LOG, Begin/End turn. Reading: the right bar goes. Its core buttons move into the left bar, and the log becomes a modal opened from a dock icon. The left bar (card, hotbar, Hold/Invite/Auto, dock) stays. Default: this reading (w77-one-bar builds it).
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E6: default, keep as built in wave 77.*
 
 **F292. Mobile portrait.** "Mobile" is read as both landscape and portrait. Portrait gets the bottom hotbar (3×N square grid) with the card above it, and landscape behaves like widescreen but with touch controls. Default: both orientations are supported, and portrait is checked by screenshot only (there's no mobile export yet).
-Answer: ____
+Answer: *settled by answers-2026-12-22-sheet.md E6: default, keep as built in wave 78.*
 

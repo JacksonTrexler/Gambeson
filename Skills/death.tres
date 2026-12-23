@@ -13,6 +13,7 @@ script = ExtResource("1_skill")
 name = "Death"
 tags = Array[StringName]([&"warlock", &"magical", &"cha", &"dark", &"execute"])
 glyph = "De"
+roll_bonus = -7
 ap = 6.0
 cost = 6
 needs = ExtResource("3_sn")

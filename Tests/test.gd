@@ -24,6 +24,22 @@ func ok(cond: bool, what: String) -> void:
 		failures.append(what)
 
 
+# How much slower this machine is right now than idle (>= 1): a fixed loop, the best of five, over its idle time (LOAD_BASE_US). Wall-clock
+# budgets in tests scale by it, so other sims running do not fail a test the code passes (the budget is still a real bound on idle).
+const LOAD_BASE_US := 1500
+
+
+func load_factor() -> float:
+	var best := 1 << 60
+	for _r in 5:
+		var t0 := Time.get_ticks_usec()
+		var d := {}
+		for i in 20000:
+			d[i % 97] = d.get(i % 97, 0) + i
+		best = mini(best, Time.get_ticks_usec() - t0)
+	return maxf(1.0, float(best) / LOAD_BASE_US)
+
+
 func v(i: int) -> Unit:
 	return b.get_node("Units/Villager%d" % i)
 

@@ -1,6 +1,6 @@
 extends Test
 
-# Hitch (Skills/hitch.tres, Behaviours/hitch.gd): 1d4 + str; a hit grapples (str + rank contest); won,
+# Hitch (Skills/hitch.tres, Behaviours/contest_rider.gd): 1d4 + str; a hit grapples (str + rank contest); won,
 # the caster's moves this turn tow the foe rank tiles the same way (tow); the grip ends with its turn.
 
 var hitch: Skill = load("res://Skills/hitch.tres")

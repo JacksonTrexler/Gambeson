@@ -2,7 +2,7 @@ extends Test
 
 # The general trees (Unit.general_trees(), Unit._general_need(): which a class gets, their tier gates,
 # Generalist / Martialist / Thaumaturgist waivers and what lapses without them, Foundations), and
-# Strike's chain and upgrades (Battle._chain()).
+# Strike's chain and upgrades (chain.gd chain_hits()).
 
 var roles := {}
 
