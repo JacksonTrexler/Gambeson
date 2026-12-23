@@ -28,6 +28,7 @@ var tier: StringName = FULL
 var stats := {}  # the stats made out, stat -> the score as judged (FULL: all six; SOME: a few)
 var triad := {}  # TRIAD: affinity -> its share of 1
 var words: Array[String] = []  # WORDS: one or two; GENERAL: one
+var shifts := {}  # stat -> how far what is on it moves that stat from its base (Hue.shift()), for the stats made out: the hexagon's boosted or cursed part
 
 
 # How well o judges `stat` in another unit: its wisdom (Unit.information(&"wisdom")) plus what its own stat lends (Insight.bonus(): the user,
@@ -82,12 +83,13 @@ static func of(o: Unit, t: Unit, seen: Dictionary, r: Read = null) -> Judgement:
 			j.words = adjectives(seen)
 		GENERAL:
 			j.words = [general(o, t, seen, r)]
+	j.shifts = shifts_of(t, j.stats)
 	return j
 
 
 # As plain data for the unit card (a dictionary compares by value, so the card is not rebuilt for the same judgement read again).
 func card() -> Dictionary:
-	return {tier = tier, stats = stats, triad = triad, words = words}
+	return {tier = tier, stats = stats, triad = triad, words = words, shifts = shifts}
 
 
 # A unit's own judgement of itself: it knows its stats whole.
@@ -96,7 +98,19 @@ static func own(u: Unit) -> Judgement:
 	j.tier = FULL
 	for s: StringName in StatScale.RING:
 		j.stats[s] = u.stat(s)
+	j.shifts = shifts_of(u, j.stats)
 	return j
+
+
+# How far what is on t moves each stat in `made` (those made out) from its base: a boost or curse a reader sees as part of reading the score
+# (*the reading of the user's "when a stat is boosted ... boosted stats pulsate / boost portion of graph should be unique"*). Unmoved stats left out.
+static func shifts_of(t: Unit, made: Dictionary) -> Dictionary:
+	var out := {}
+	for s: StringName in made:
+		var d := Hue.shift(t, s)
+		if d != 0.0:
+			out[s] = d
+	return out
 
 
 # The stats of o a middling reader judges: its own best stat and `some_span` neighbours each side on the hexagon's ring (STR DEX CON INT WIS CHA).
