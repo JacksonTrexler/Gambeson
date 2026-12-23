@@ -105,10 +105,14 @@ static func volume_db(percent: float) -> float:
 	return linear_to_db(pow(clampf(percent / 100.0, 0.0, 1.0), FeedbackTuning.current().volume_curve))
 
 
-static func volume_pref(bus: StringName) -> float:
+# A bus's volume as a new player has it (FeedbackTuning), and as the player set it.
+static func volume_default(bus: StringName) -> int:
 	var t := FeedbackTuning.current()
-	var d := {&"Master": t.master_default, &"UI": t.ui_default, &"SFX": t.sfx_default, &"Music": t.music_default}
-	return float(Prefs.get_pref(BUSES[bus], d[bus]))
+	return {&"Master": t.master_default, &"UI": t.ui_default, &"SFX": t.sfx_default, &"Music": t.music_default}[bus]
+
+
+static func volume_pref(bus: StringName) -> float:
+	return float(Prefs.get_pref(BUSES[bus], volume_default(bus)))
 
 
 static func set_volume(bus: StringName, percent: float) -> void:

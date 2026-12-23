@@ -20,6 +20,9 @@ var rate_slider: HSlider
 var adjust_box: CheckButton  # Adjust UI: drag the HUD's sections, resize the left bar (HudLayout)
 var opacity_slider: HSlider  # UI opacity, percent
 var gap_slider: HSlider  # Section spacing, design px
+var volume_sliders := {}  # the Audio tab's: bus (Feedback.BUSES) -> its slider
+var lock_picker: OptionButton  # Target lock speed: Normal or Relaxed (the "lock_speed" pref multiplies a target lock's fill speed)
+const LOCK_SPEEDS := [1.0, 2.0]  # the "lock_speed" pref's values, in the picker's order: Relaxed fills twice as fast (half the time)
 
 
 func _ready() -> void:
@@ -62,6 +65,10 @@ func _ready() -> void:
 	stats_view.name = "StatsView"
 	%Tabs.get_node("Stats").add_child(stats_view)
 	_flag(%SuspiciousMarks, "suspicious_marks", false)
+	_flag(%ReduceMotion, "reduce_motion", false)
+	_audio_tab()
+	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "Relaxed: a target locks in half the time",
+			["Normal", "Relaxed"], "lock_speed", 1.0, LOCK_SPEEDS)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
 	_flag(%AutoEnd, "auto_end", true)
@@ -94,9 +101,21 @@ func _ready() -> void:
 	_register_resets()
 
 
+# The Audio tab: a volume a bus (Feedback.BUSES: Master, UI, SFX, Music; percent), timer ticks, haptics.
+func _audio_tab() -> void:
+	var tab: Node = %Tabs.get_node("Audio")
+	var names := {&"Master": "Master volume", &"UI": "Interface", &"SFX": "Effects", &"Music": "Music"}
+	for bus: StringName in Feedback.BUSES:
+		var key: String = Feedback.BUSES[bus]
+		volume_sliders[bus] = _pad_row(tab, names[bus], "Percent", key, 0, 100, int(Feedback.volume_pref(bus)), func(_v: int) -> void: pass)
+		tab.move_child(volume_sliders[bus].get_parent(), volume_sliders.size() - 1)
+	_flag(%TimerTicks, "timer_ticks", true)
+	_flag(%Haptics, "haptics", true)
+
+
 # A labelled picker row (the label left, the picker right, as the sliders' are) kept in Prefs under `key`: `items` shown, `values` saved
 # (the items themselves when none are given).
-func _pick_row(parent: Node, id: String, text: String, tip: String, items: Array, key: String, default: String, values: Array = []) -> OptionButton:
+func _pick_row(parent: Node, id: String, text: String, tip: String, items: Array, key: String, default: Variant, values: Array = []) -> OptionButton:
 	var saved := values if values else items
 	var pick := OptionButton.new()
 	pick.name = id
@@ -166,6 +185,7 @@ func _slider(sl: HSlider, label: Label, key: String, now: int, apply: Callable) 
 
 func _put(key: String, value: Variant) -> void:
 	Prefs.put(key, value)
+	Feedback.pref_changed(key, value)  # a volume, a toggle a cue reads
 	changed.emit(key, value)
 
 
@@ -179,12 +199,16 @@ func close() -> void:
 func _register_resets() -> void:
 	var feel := CameraTuning.current()
 	_resets = {
-		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
+		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false],
+				[lock_picker, 0]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
 		&"Controls": [[keys, null], [dead_slider, float(Pad.DEAD)], [rate_slider, float(Pad.RATE)]],
 		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0], [adjust_box, false],
-				[opacity_slider, 100.0], [gap_slider, float(HudTuning.current().section_gap)]],
+				[opacity_slider, 100.0], [gap_slider, float(HudTuning.current().section_gap)], [%ReduceMotion, false]],
+		&"Audio": [[%TimerTicks, true], [%Haptics, true]],
 	}
+	for bus: StringName in volume_sliders:
+		_resets[&"Audio"].append([volume_sliders[bus], float(Feedback.volume_default(bus))])
 	%SettingsReset.pressed.connect(func() -> void: reset_settings())
 	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
 	_show_reset()

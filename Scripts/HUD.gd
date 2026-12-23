@@ -141,6 +141,7 @@ var clock_on := false  # the clock was set for this turn of the player's (_on_tu
 var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
 var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
+var clock_fx := ClockFeedback.new()  # its countdown cues, the panels' tint and the music's tension as it runs down (ClockFeedback)
 var phase_box: PhaseBox  # what the phase is for, top middle: "Preparing" and a row of symbols per use (prep_uses)
 var prep_uses: Dictionary[StringName, Callable] = {}  # preparation's uses, in order: each Callable gives its row of chips for phase_box (PhaseBox: a lead symbol, then what is left to spend on what), [] to leave it out. A new use (Survey, Evaluate, Inquire) adds itself here.
 var study_cursor: TextureRect  # a magnifying glass by the pointer over what a click would study (study_state()): grey when it can't
@@ -201,7 +202,7 @@ var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logg
 @onready var pane: PanelContainer = %TilePane
 @onready var objective: PanelContainer = %Objective
 @onready var skills: SkillTree = %Skills
-const SETTING_DEFAULTS := {"adjust_ui": false, "ui_opacity": 100, "high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false}  # the settings HUD plays by (SettingsPanel.changed)
+const SETTING_DEFAULTS := {"adjust_ui": false, "ui_opacity": 100, "high_contrast": false, "ally_glow": "Mint", "suspicious_marks": false, "hotbar_layout": "default", "keep_slot": false, "hand_over": true, "suggest_glow": true, "auto_end": true, "fast_enemy": false, "allies_together": false, "reduce_motion": false}  # the settings HUD plays by (SettingsPanel.changed)
 @onready var settings: SettingsPanel = %Settings
 @onready var help: PanelContainer = %Help  # the Help menu: the Guide pages (docs/help/*.md), apart from Settings
 var guide_page := Guide.INDEX  # the Help page shown (Guide.ids())
@@ -297,6 +298,8 @@ func _ready() -> void:
 	battle.traveled.connect(_on_touch_walk)
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
+	battle.turn_changed.connect(func(_was: Faction, now: Faction) -> void:
+		Feedback.fire(&"turn_start", {side = &"ally" if Faction.friends(now, command.faction()) else &"foe"}))
 	battle.journal.logged.connect(_stamp)
 	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
@@ -494,6 +497,7 @@ func _begin() -> void:
 
 
 func _exit_tree() -> void:
+	clock_fx.stop(clock_label)  # the panels' tint and the music go with the battle
 	if is_instance_valid(overlay):
 		overlay.hud = null  # it may draw once more before it goes
 		overlay.top.queue_free()
@@ -1499,7 +1503,10 @@ func _on_setting(key: String, value: Variant) -> void:
 	match key:
 		"high_contrast":
 			high_contrast = value
+			clock_fx.high_contrast = value
 			_apply_contrast()
+		"reduce_motion":
+			clock_fx.reduce_motion = value
 		"ally_glow":
 			ally_glow = HUD.ALLY_GLOWS.get(value, ALLY_GLOW)
 		"suspicious_marks":
@@ -1829,6 +1836,8 @@ func end_turn() -> void:
 		_say("")
 		_mark()
 		return
+	if clock_on and clock > 0.0:
+		Feedback.fire(&"turn_end")  # the player ended it (out of time sounds its own)
 	clock_on = false
 	spellbook.hide()
 	_act_alone(command.faction(), command.idle())
@@ -1894,17 +1903,19 @@ func turn_seconds() -> float:
 
 
 # The turn clock ticks while it's the player's turn - but not while Settings is open, nor unwatched
-# (pace 0: tests) - and ends the turn when it runs out. Shown top middle, red in its last 5 seconds.
+# (pace 0: tests) - and ends the turn when it runs out. Shown top middle; its last seconds tick and tint the panels (ClockFeedback).
 func _tick_clock(delta: float) -> void:
 	var on := turn_clock and pace > 0.0 and clock_on and my_turn()  # not before _on_turn() sets it: turns change deferred
 	clock_label.visible = on
 	if not on:
+		clock_fx.update(0.0, false, false, clock_label)
 		return
-	if not (settings.visible or help.visible or resolving):
+	var paused := settings.visible or help.visible
+	if not (paused or resolving):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
 	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
-	clock_label.add_theme_color_override(&"font_color", FOE if shown <= 5.0 else Color.WHITE)
+	clock_fx.update(shown, true, paused, clock_label)
 	if clock <= 0.0:
 		_log("[color=#6b7180]Out of time[/color]")
 		end_turn()
