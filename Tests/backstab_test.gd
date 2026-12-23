@@ -1,6 +1,6 @@
 extends Test
 
-# Backstab (Skills/backstab.tres, Behaviours/backstab.gd; directional): a blow that ambushes from the rear
+# Backstab (Skills/backstab.tres, Behaviours/roll_tweak.gd; directional): a blow that ambushes from the rear
 # (hit tags ambush + rear) rolls its damage dice rank times and keeps the highest (Behaviour.rolls(),
 # Battle.damage_dice()); the forecast (damage_range()) says the same.
 
@@ -10,7 +10,7 @@ var blow: Skill
 
 func setup(rank: int) -> void:
 	blow = strike.duplicate()  # one d20 blow, no chain: the best of its rolls shows in the damage
-	blow.chain = false
+	blow.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	blow.hits_per_rank = false
 	blow.tiers = [blow.tiers[0].duplicate()] as Array[Tier]
 	blow.tiers[0].dice = Vector2i(1, 20)

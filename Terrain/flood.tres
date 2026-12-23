@@ -6,6 +6,7 @@
 script = ExtResource("1_terrain")
 name = "Flood"
 tags = Array[StringName]([&"water", &"wet", &"flood"])
+depth = 1
 douses = true
 passes = true
 drag = 0.5

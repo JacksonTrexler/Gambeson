@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="Skill" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
-[ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/strike_rider.gd" id="b_strike_rider"]
 
-[sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("2_effect")
-stat = "decisive"
+[sub_resource type="Resource" id="Behaviour_strike_rider"]
+script = ExtResource("b_strike_rider")
+decisive = true
 
 [resource]
 script = ExtResource("1_skill")
@@ -15,5 +16,5 @@ tags = Array[StringName]([&"specialist"])
 renames = "Decisive Strike"
 exclusive = &"strike_form"
 max_rank = 1
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
 no_density = "a Strike form switch: on or off, nothing scales"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_strike_rider")])

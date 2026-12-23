@@ -19,7 +19,7 @@ func react(r: Reaction, holder: Unit, rank: int) -> bool:
 	for x in Battle.reactions_of(holder):
 		if left <= 0:
 			break
-		if x.skill != me and &"defensive" in x.skill.tags and r.battle.react_with(r, holder, x):
+		if x.skill != me and &"defensive" in holder.skill_tags(x.skill) and r.battle.react_with(r, holder, x):
 			left -= 1
 	r.by = holder
 	r.subject = subject

@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 			acted(picked)
 	if stick_vector() == Vector2.ZERO and edge_pan and _mouse != null and hud and not (hud.has_method("_panel_open") and hud._panel_open()):
 		if _pointer_in_window():
-			var v := edge_vec(_mouse, get_viewport_rect().size, hud_panels()) * map_gain(map_size(), get_viewport_rect().size)
+			var v := edge_vec(_mouse, get_viewport_rect().size, hud_panels() + ([bottom_bar()] if bottom_bar().size != Vector2.ZERO else [])) * map_gain(map_size(), get_viewport_rect().size)
 			if v != Vector2.ZERO:
 				pan(v * PAN * delta / zoom.x)
 	var to := target()
@@ -171,6 +171,12 @@ func hud_panels() -> Array[Rect2]:
 	return out
 
 
+# The skills bar along the bottom, while it is shown (w78: Settings' Bottom layout): its rect, else an empty one.
+func bottom_bar() -> Rect2:
+	var c := hud.get_node_or_null("%BottomBar") as Control if hud else null
+	return c.get_global_rect() if c and c.is_visible_in_tree() else Rect2()
+
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse:
 		_mouse = e.position
@@ -187,22 +193,32 @@ func accepts(at: Vector2) -> bool:
 
 # The screen between the HUD's side panels: the map is kept inside the bounds there, so it can be panned out from under them.
 func safe_rect() -> Rect2:
-	var safe := super.safe_rect()
+	return fit_panels(super.safe_rect(), hud_panels(), bottom_bar())
+
+
+# The screen `safe` less the side panels' columns and the skills bar's rows (`bar`, empty when it isn't shown: it stands along the
+# bottom, so the map's lowest row is never under it). Never an empty view (panels all but meeting: `safe` itself).
+static func fit_panels(safe: Rect2, panels: Array[Rect2], bar := Rect2()) -> Rect2:
 	var left := safe.position.x
 	var right := safe.end.x
-	for r in hud_panels():
+	var bottom := safe.end.y
+	if bar.size != Vector2.ZERO:
+		bottom = minf(bottom, bar.position.y - EDGE)
+	for r in panels:
 		if r.get_center().x < safe.get_center().x:
 			left = maxf(left, r.end.x + EDGE)
 		else:
 			right = minf(right, r.position.x - EDGE)
-	if right - left < 16.0:  # panels all but meeting: never an empty view
+	if right - left < 16.0 or bottom - safe.position.y < 16.0:
 		return safe
-	return Rect2(left, safe.position.y, right - left, safe.size.y)
+	return Rect2(left, safe.position.y, right - left, bottom - safe.position.y)
 
 
 # Is p clear of the HUD's panels and screens (so a scroll there is the camera's, not a list's)?
 func _free_of_hud(p: Vector2) -> bool:
 	if hud and hud.has_method("_panel_open") and hud._panel_open():
+		return false
+	if bottom_bar().grow(EDGE).has_point(p):
 		return false
 	for r in hud_panels():
 		if r.grow(EDGE).has_point(p):

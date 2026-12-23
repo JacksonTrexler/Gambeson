@@ -5,9 +5,10 @@
 [ext_resource type="Script" path="res://Scripts/SkillRoot.gd" id="3_skillroot"]
 [ext_resource type="Script" path="res://Scripts/SkillTab.gd" id="4_skilltab"]
 [ext_resource type="Resource" path="res://Gods/tabs/shadow.tres" id="5_shadow"]
-[ext_resource type="Resource" path="res://Gods/tabs/dark.tres" id="dark"]
+[ext_resource type="Resource" path="res://Gods/tabs/illusion.tres" id="illusion"]
 [ext_resource type="Resource" path="res://Gods/tabs/slayer.tres" id="slayer"]
 [ext_resource type="Resource" path="res://Gods/tabs/ruffianism.tres" id="ruffianism"]
+[ext_resource type="Script" path="res://Gods/smites/garbulon.gd" id="smite_script"]
 
 [sub_resource type="Resource" id="Tab_own"]
 script = ExtResource("4_skilltab")
@@ -17,10 +18,14 @@ god = &"garbulon"
 devotes = true
 roots = Array[ExtResource("3_skillroot")]([ExtResource("2_garbulon")])
 
+[sub_resource type="Resource" id="Smite_1"]
+script = ExtResource("smite_script")
+
 [resource]
 script = ExtResource("1_god")
 id = &"garbulon"
-domains = "illusion, dark, pain"
+domains = "illusion, pain"
 tag = &"dark"
 own = SubResource("Tab_own")
-pool = Array[ExtResource("4_skilltab")]([ExtResource("dark"), ExtResource("5_shadow"), ExtResource("slayer"), ExtResource("ruffianism")])
+pool = Array[ExtResource("4_skilltab")]([ExtResource("illusion"), ExtResource("5_shadow"), ExtResource("slayer"), ExtResource("ruffianism")])
+smite = SubResource("Smite_1")

@@ -13,8 +13,8 @@ static func bludgeoning(u: Unit) -> bool:
 	return (u.wielding().damage_tag if u.wielding() else &"blunt") == &"blunt"
 
 
-func bonus(c: Cast) -> int:
-	return c.battle.roll(BLUNT_DIE) if c.foe and bludgeoning(c.caster) else 0
+func bonus_dice(c: Cast) -> Vector2i:
+	return BLUNT_DIE if c.foe and bludgeoning(c.caster) else Vector2i.ZERO
 
 
 func apply(c: Cast) -> void:

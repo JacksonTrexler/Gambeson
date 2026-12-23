@@ -28,7 +28,7 @@ static func draws(s: Skill) -> Displace:
 func reach(c: Cast) -> int:
 	var n := tiles * (c.range_rank() if teleport else c.impact_rank())
 	if stat:
-		n += maxi(c.stat_mod(c.caster.mod(stat, c.caster.skill_tags(c.skill)), &"stat_range"), 0) + Battle.passion(c.caster, c.target)
+		n += maxi(c.stat_mod(c.caster.mod(stat, c.stags()), &"stat_range"), 0) + Battle.passion(c.caster, c.target)
 	return n
 
 

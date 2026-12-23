@@ -13,6 +13,7 @@ script = ExtResource("6_skill_check")
 against = &"wisdom"
 save = true
 ranked = true
+edge = 1
 
 [resource]
 script = ExtResource("1_skill")
@@ -24,4 +25,4 @@ radius_per_rank = 1.0
 turns_per_rank = 1
 turns_mod = &"charisma"
 check = SubResource("SkillCheck_1")
-costs = "very high ap, high cost, flat rank"
+costs = "high ap, high cost, flat rank"

@@ -6,6 +6,7 @@ signal turn_changed(was: Faction, now: Faction)
 signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
+signal cast_applied(caster: Unit, skill: Skill, done: bool)  # the outermost cast() / cast_at() is over, all of it applied, before any interrupt it granted opens: what it shows plays from here (HUD._show())
 signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
 signal met(by: Faction, u: Unit)  # side `by` made out foe u for the first time this battle (sighted(); Knowledge learns what it is)
 signal sprung(c: Vector2i, by: Unit)
@@ -20,7 +21,7 @@ signal evasion_moved(u: Unit, from: Vector2i, to: Vector2i)  # u moved out of an
 signal evaded(u: Unit, total: int, dc: int, share: float)  # u tried to dodge: share is how much still landed (evade())
 signal meditated(u: Unit, room: int)  # a Meditation done: u may shift each stat up to room (respec())
 signal respecced(u: Unit, changes: Dictionary)
-signal bound(by: Unit, u: Unit, it: Item)  # a binding item (Shackles) put on u in place of its trinket (_bind())
+signal bound(by: Unit, u: Unit, it: Item)  # a binding item (Shackles) put on u in place of its trinket (Behaviours/bind.gd)
 signal freed(u: Unit, how: StringName, total: int, dc: int, done: bool)  # u worked at its shackles: unlock, pick or pry (unshackle())
 signal mended(c: Vector2i, into: Terrain)  # a cracked startile finished repairing
 signal ported(u: Unit, from: Vector2i, to: Vector2i)  # a unit stepped on a powered portal (Starway) and came out at its pair
@@ -36,6 +37,7 @@ signal prayed(u: Unit, god: StringName, rank: int)  # pray(): u prays to its god
 signal untangled(by: Unit, of: Unit, total: int, against: int)  # inspect(): by, under Haluca, sees of's tags straight when total >= against
 signal refused(u: Unit, leader: Unit)  # a traitor in leader's party won't do as it's told, or acted on its own side's turn (_refuse())
 signal gossiped(by: Unit, of: Unit, won: bool, told: int)  # gossip(): by asked of for word; won, of told it what it recalls (told: how much was new)
+signal build_swapped(unit: Unit)  # swap_build(): the unit took up another of its lettered builds (the HUD refreshes its card and bar)
 signal doubted(by: Unit, of: Unit, total: int, against: int)  # doubt(): by grows suspicious of `of` when total >= against
 signal told(by: Unit, to: Unit, of: Variant, heard: bool)  # spread(): by told an ally it suspects `of` (a unit or a tile); heard: the word got through
 signal discovered(by: Unit, of: Variant)  # suspect(): by's first stack of suspicion of a unit or tile: something odd about it ("?")
@@ -61,6 +63,7 @@ signal reformed(was: Unit, now: Unit)  # a Starmote reformed into a Starman
 signal burned(u: Unit, hp: int, why: String)  # u took fire from a flame, a burning slot or a burning item
 signal perfect(u: Unit)  # 36 Strike hits in a row: u healed PERFECT_HEAL
 signal chanted(u: Unit, rank: int)  # u waited its turn out and chanted (Chant)
+signal balked(u: Unit)  # u failed its wis check to act toward a death it believes in (CertainDeath.dares()): nothing happened, nothing was paid
 signal leveled(caster: Unit, target: Unit, levels: int)  # Level Down took levels off target (0: none)
 signal shaped(u: Unit, form: StringName, element: StringName)  # u took a beast's form (Beastshape), or its own back (form "")
 signal disciplined(u: Unit, burned: int)  # u burned AP into an attack (Discipline)
@@ -99,7 +102,7 @@ const DRIVES := {&"shove": 1, &"fear": 1, &"entrance": -1}  # the Effect stats t
 const PULSE_REACH := 3  # tiles a Regeneration Pulse reaches (_pulse())
 const WORD := 4  # tiles (+ its cha mod) within which a unit tells its allies what it's grown suspicious of (spread())
 const XP_NEAR := 3.0  # tiles from a unit falling or brought back within which others get a share of its XP (_share())
-const RECAST_LIMIT := 20  # recasts on a natural 20 in a row (Jugular: "without limit for now"), a guard on a rigged rng
+const RECAST_LIMIT := 20  # recasts on a natural 20 in a row (Jugular: "without limit for now"; again()), a guard on a rigged rng
 var _recasts := 0
 var _resolving: Array[Behaviour.Cast] = []  # casts under way, innermost last: told when their target is neutralized (felled())
 var _aimed: Dictionary[Unit, Dictionary] = {}  # caster -> {target: times it used a skill on it} this battle (aimed())
@@ -118,10 +121,18 @@ var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviou
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
 var _casting := 0  # cast() / cast_at() calls under way: an interrupt opens once the outermost is done
+
+
+# A cast is under way (cast(), cast_at(), and what they set off): it hasn't applied all of itself yet (cast_applied).
+func casting() -> bool:
+	return _casting > 0
 var _flair := {}  # Unit -> {crit, chance}: its attack rolls' outcomes this cast (roll_attack()), passed with its action as the cast is done (Unit.animate: a flourish)
 var _uses: Dictionary = {}  # Unit -> Behaviour.Volley: the skill use each caster has under way (use_of())
 var _use_count := 0  # uses opened this battle: the next one's id
 var _reacting := 0  # react() calls under way: an interrupt granted in one opens after it
+var _reactor: Unit  # a unit answering a moment with a skill, out of turn (react_cast()): _acting() lets it
+var _broken: Dictionary[Unit, int] = {}  # how many times each unit has been interrupted (interrupt()): a cast whose caster's count moved meanwhile fizzles (_cast_moment())
+var _reacted_turn := {}  # [unit, skill] -> [turns_begun, times] it reacted in that turn (reacted_this_turn())
 var _settling: Unit  # falling after its interrupt (_settle())
 const INTERRUPT_AP := 99.0  # a free action: AP enough for any skill, for skill uses only
 const STAR_SLOW := 2.0  # Power back on the star lattice, x its usual resting rate: linked to a source with any Power in it...
@@ -133,9 +144,9 @@ static var STARPANE: Terrain:
 static var STARTILE: Terrain:
 	get: return load("res://Terrain/startile.tres")
 static var BRAINFOG: Terrain:
-	get: return load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank
+	get: return load("res://Terrain/brainfog.tres")  # laid by Battle.fog(), a copy per rank (ranked())
 static var FLOOD: Terrain:
-	get: return load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth
+	get: return load("res://Terrain/flood.tres")  # laid by Battle.flood(), a copy per depth (ranked(): its depth 1 x rank)
 static var STONE: Terrain:
 	get: return load("res://Terrain/stone.tres")  # an Emergency Exit's pocket
 const POCKETS := Vector2i(1000, 0)  # where pockets lie: on the map, out of reach but through their doors
@@ -175,6 +186,9 @@ var noticed: Dictionary[Unit, Dictionary] = {}  # recon a unit has gained on its
 var prepped: Dictionary[Faction, Dictionary] = {}  # what each side's units spent their preparation uses on (prepare(), Prep.USES): "use id:unit name" (_spent_key()) -> the targets
 var phase := Phase.INITIATIVE:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			phase = v
+			return
 		if v == phase:
 			return
 		var was := phase
@@ -187,6 +201,9 @@ var ending_turn := false  # inside end_turn(): a side falling now doesn't pass t
 # Whose turn it is. Its units get fresh AP and movement as it starts.
 var turn: Faction:
 	set(v):
+		if Snapshot.restoring:  # restored as it was (Snapshot.restore()): stored, nothing follows
+			turn = v
+			return
 		if v == turn:
 			return
 		var was := turn
@@ -224,6 +241,10 @@ var away: Array[Departure] = []  # units that Depart: off the field for a time, 
 var inside: Dictionary[Unit, Unit] = {}  # a unit sharing another's tile (a mist: Coalescing, engulf(); a rider of a stack: ride()) -> the one in units[], which keeps the tile; a rider takes it as that one leaves, in the order they joined (stack_at())
 
 var rng := RandomNumberGenerator.new()
+var journal := Journal.new(self)  # the action log: every move and action, the seed it began from, and the snapshots undo_last() goes back to (Scripts/Journal.gd)
+var undo_for := Callable()  # (unit) -> bool: whose moves and actions keep a snapshot to take back (undo_last()); _ready() sets mind.keeps (a unit with an undo left); unset: nobody's (a snapshot is ~2 ms)
+var mind := Mindpalace.new(self)  # Mindpalace: undo uses, the clock share back, a rung harder wis checks (Scripts/Mindpalace.gd); outside every snapshot
+var commands: Array[Command] = []  # every Command made for this battle (Command._init): a step taken back (Snapshot) brings back its orders and locks too
 var prediction := Prediction.new()  # who has guessed what this turn (Prediction: the HUD's forecasts and the AI's judged odds spend from it)
 var zones: Array[Zone] = []  # areas laid by skills (Darkstone's darkness)
 var revealed: Dictionary[Vector2i, bool] = {}  # sprung traps: no longer concealed
@@ -240,6 +261,7 @@ var hastened: Dictionary[Faction, int] = {}  # turns taken off each side's wait 
 var acted: Dictionary[Unit, int] = {}  # unit -> the turns_begun of the last turn it used a skill in (first_to_act())
 var turns_begun := 0  # sides' turns started so far this battle: when an effect was put on (Unit.Applied.since)
 var anxiety := Anxiety.new(self)  # what didn't work unsettles (Scripts/Anxiety.gd)
+var death := CertainDeath.new(self)  # Certain Death: who believes what kills it, and the wis check to act toward it (Scripts/CertainDeath.gd)
 var resolved := Resolve.new(self)  # its mirror: stacks of Resolve (Scripts/Resolve.gd)
 var bonds := Bonds.new(self)  # each pair's bond (Scripts/Bonds.gd): grows from this battle's signals; Command and Assault read it
 var partners := Partners.new(self)  # a Ranger's partner may go its own way each turn (Scripts/Partners.gd)
@@ -457,6 +479,9 @@ class Layer:
 
 
 func _ready() -> void:
+	if not undo_for.is_valid():
+		undo_for = mind.keeps  # (a replay sets its own before it readies)
+	journal.begin()  # what this battle began from, before the starter is used up (a replay rebuilds it)
 	used.connect(func(caster: Unit, skill: Skill, at: Variant, _dealt: int): Downed.acted(caster, skill, at))  # a Downed unit's uses count (Enmity)
 	used.connect(_tip_off)
 	traveled.connect(_mirror)
@@ -519,9 +544,45 @@ func _line_up(u: Unit) -> void:
 
 
 # Preparation over: the initiative roll, and the first turn.
-func begin() -> void:
+# Takes the last move or action back (Journal.undo()): the battle as it began, rng and all, so a retry rolls the same dice. Only
+# while the actions since are one unit's (u's, if given) and nobody else did anything in them (F289); false if it can't.
+func undo_last(u: Unit = null) -> bool:
+	return journal.undo(u)
+
+
+func begin() -> void:  # an action: logged (journal), its body _act_begin()
+	var e := journal.open(&"begin", [])
+	_act_begin()
+	journal.close(e)
+
+
+func _act_begin() -> void:
 	if phase == Phase.PREP:
 		phase = Phase.INITIATIVE
+
+
+# In preparation, unit u takes up another of its lettered builds (Builds.gd: the skills, ranks, trees, picks and bar of the letter k, A 0, B 1, ...).
+# An action: logged (journal), its body _act_swap_build(). False (nothing changes) after the roll, for a letter it hasn't made or whose points its level
+# can't pay, or the one it is in.
+func swap_build(u: Unit, k: int) -> bool:
+	var e := journal.open(&"swap_build", [u, k])
+	var r := _act_swap_build(u, k)
+	journal.close(e, r)
+	return r
+
+
+func _act_swap_build(u: Unit, k: int) -> bool:
+	if phase != Phase.PREP or not is_instance_valid(u) or u.builds.is_empty() or k == u.build:
+		return false
+	var d := u.to_dict()
+	var all := Builds.letters(d)
+	if k < 0 or k >= all.size() or all[k].is_empty() or not Builds.affords(all[k], u.level):
+		return false
+	u.take_build(all, k)
+	if Game.fielded.get(0) == u:
+		Game.equipped = u.get_equipped()  # the leader's bar is Game.equipped, which wins over its entry
+	build_swapped.emit(u)
+	return true
 
 
 # Uses of kind `id` (Prep.USES) o may still make in preparation: its count (Prep.total()) less those spent.
@@ -580,7 +641,14 @@ func prep_use(o: Unit, k: Variant) -> StringName:
 # harder at k - a tile, inspecting it (inspect()); a unit that fools it, doubting it (doubt()) - at advantage
 # where the use has it. Study is both for a foe or tile, intel alone for an ally. Returns the use spent, or &""
 # when none fits (none left, the same one twice, or past the preparation).
-func prepare(o: Unit, k: Variant) -> StringName:
+func prepare(o: Unit, k: Variant) -> StringName:  # an action: logged (journal), its body _act_prepare()
+	var e := journal.open(&"prepare", [o, k])
+	var r := _act_prepare(o, k)
+	journal.close(e, r)
+	return r
+
+
+func _act_prepare(o: Unit, k: Variant) -> StringName:
 	var id := prep_use(o, k)
 	if id == &"":
 		return id
@@ -618,7 +686,14 @@ func gossip_reach(o: Unit) -> int:
 # o gossips with t: a charisma check, + its Gossip rank (the Tea Talk it has, and what else adds to a `gossip` check), against gossip_rung()'s
 # DC, at `edge` (-1 in battle: leftovers are used at disadvantage). Won, t tells o what it recalls (Memories.tell()). Returns whether it did.
 # Spends nothing: the caller counts the use (prepare(), Tea Talk's cast).
-func gossip(o: Unit, t: Unit, edge := 0) -> bool:
+func gossip(o: Unit, t: Unit, edge := 0) -> bool:  # an action: logged (journal), its body _act_gossip()
+	var e := journal.open(&"gossip", [o, t, edge])
+	var r := _act_gossip(o, t, edge)
+	journal.close(e, r)
+	return r
+
+
+func _act_gossip(o: Unit, t: Unit, edge := 0) -> bool:
 	var rung := gossip_rung(o, t)
 	if rung == &"impossible" or not t.is_alive():
 		return false
@@ -1136,7 +1211,7 @@ static func skill_odds(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o 
 # The helper's options for skill's check as cast() reads them: + its rank impact (ranked), zeal beside
 # its target (passion()), its contingency's + hit and edge (requirement(), given the battle), its edge,
 # its range penalty over the tiles past the first between them (or o.tiles, a drag's), its tags with the
-# caster's skill tags on both sides, an execute's cut, and the foe's slots at stake (Brainfog: fogged()).
+# caster's skill tags on both sides, an execute's cut, and what its behaviours add to the foe's save (save_bonus(): Brainfog's slots at stake).
 static func skill_opts(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o := {}) -> Dictionary:
 	var k := skill.check
 	var r := caster.rank(skill)
@@ -1154,16 +1229,10 @@ static func skill_opts(caster: Unit, skill: Skill, t: Unit, b: Battle = null, o 
 		penalty = k.penalty(ri, 1),
 		tiles = maxi(Command.tiles(caster.cell, t.cell) - 1, 0),
 		kind = Check.Kind.SAVE if k.save else Check.Kind.CONTEST,
-		their_bonus = fogged(caster, t, ri).reduce(func(sum: int, g: Array): return sum + t.slot_weight(g), 0) if skill.disables else 0,
+		their_bonus = skill.behaviours.reduce(func(sum: int, bh: Behaviour): return sum + (bh.save_bonus(caster, t, ri) if bh else 0), 0),
 	}
 	out.merge(o, true)
 	return out
-
-
-# The slot groups of t's that caster's curse at rank impact ri would switch off (Brainfog: its
-# luck-rounded sqrt(rank), right to left; Unit.disable_order()).
-static func fogged(caster: Unit, t: Unit, ri: int) -> Array[Array]:
-	return t.disable_order().slice(0, caster.rounded(sqrt(ri)))
 
 
 func contest(sides: Array, keys: Array[Callable] = []) -> Array:
@@ -1310,7 +1379,16 @@ func _flip(g: Array) -> Array:
 # while (Unit.disable_order()). An automatic skill (Sing) is used on the caster and lands on the nearest units in range
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
-func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
+func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:  # an action: logged (journal), its body _act_cast()
+	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
+		return mind.rewind(caster)  # not a step itself: it takes the last one back (Behaviour.rewinds())
+	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
+	var r := _act_cast(caster, skill, target, spreading, picked, chose)
+	journal.close(e, r)
+	return r
+
+
+func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	var depth := _resolving.size()
@@ -1345,7 +1423,7 @@ func rest_allows(caster: Unit, skill: Skill) -> bool:
 
 # A `rest` skill used: the unit is committed to resting for the turn (it may not walk or use another skill that isn't one).
 func _commit_rest(caster: Unit, skill: Skill) -> void:
-	if &"rest" in skill.tags:
+	if &"rest" in caster.skill_tags(skill):
 		caster.resting = true
 
 
@@ -1362,6 +1440,7 @@ func _done_casting(caster: Unit, done: bool, skill: Skill = null) -> void:
 		blow["skill"] = skill
 		caster.animate(DollLook.action(caster, skill), blow)  # the action its tags pick (anims.json actions: an attack strikes, a berserker's buff roars), flourished on a crit, an unlikely hit or a big rare skill
 		_spent_interrupt(caster)
+	cast_applied.emit(caster, skill, done)
 	_open_interrupt()
 
 
@@ -1374,6 +1453,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var to := auto_targets(caster, skill)
 		if to.is_empty() or not caster.pay_for(skill, price_cut(caster, skill, to)):
 			return false
+		if not _cast_moment(caster, skill, target):
+			used.emit(caster, skill, target, 0)
+			return true  # interrupted as it began: spent, and nothing lands
 		for t in to:
 			cast(caster, skill, t, true)
 		return true
@@ -1385,7 +1467,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			return false
 		if not caster.pay_for(skill):
 			return false
-		attacked.emit(caster, target, 1, 1 + caster.attack_mod(skill), target.defense(skill.tags))  # a miss, on purpose
+		attacked.emit(caster, target, 1, 1 + caster.attack_mod(skill), target.defense(caster.skill_tags(skill)))  # a miss, on purpose
 		used.emit(caster, skill, target, 0)
 		doubt(caster.follows, caster, -1)  # a whiff: hardly suspicious
 		return true
@@ -1398,18 +1480,13 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		if _holds_fire(caster, skill, target):
 			return true
 		foe = true  # friendly fire: it took its ally for something else, and it lands as on a foe
-	var smiting: Smite = God.of(caster.deity()).smite if skill.god_tag and God.of(caster.deity()) else null
-	var mends := not foe and smiting != null and smiting.mends  # Eros's Smite heals allies
-	if not (skill.for_foes() if foe else (skill.for_allies() or mends)) or not in_reach(caster, skill, target):
+	if not (skill.for_foes() if foe else (skill.for_allies() or skill.behaviours.any(func(x: Behaviour): return x.aids(caster)))) or not in_reach(caster, skill, target):  # (Eros's Smite heals allies)
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return x.fits(self, caster, target)):
 		return false  # not a target it can be used on (Resuscitate: only the Downed)
-	var spot: Variant = drag_spot(caster, skill, target) if foe and skill.drags() else null
-	if foe and skill.drags() and spot == null:
-		return false
 	if skill.opening and not caster.idle():
 		return false  # only as its turn opens (Flamedance)
-	if (caster.stat(&"mist") > 0.0) != skill.mist_only:
+	if (caster.stat(&"mist") > 0.0) != skill.mist_only():
 		return false  # a mist only Coalesces (Vaporize)
 	if not caster.shaped_allows(skill):
 		return false  # a beast's mind (Beastshape)
@@ -1417,17 +1494,24 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		end_channel(caster)  # used again: it stops channeling, free (Clairvoyance)
 		return true
 	var strength := decay(caster, skill, target)  # set before paying: mana spent is no decay
+	var unpaid := {}  # what its behaviours read before it's paid for (Behaviour.unpaid(): a drag's spot, while the walk is unspent)
+	for bh in skill.behaviours:
+		unpaid.merge(bh.unpaid(self, caster, skill, target))
 	if not spreading and not caster.pay_for(skill, rebate(caster, skill, target, foe).x):
 		return false
 	if not spreading:
 		_lucky_use(caster, skill, target)
 	caster.face(target.cell)  # aiming it turns the caster to face its target (a miss too)
+	if not spreading and not _cast_moment(caster, skill, target):
+		used.emit(caster, skill, target, 0)
+		return true  # interrupted as it began (a foe's Reflex jammed it): paid for, and nothing lands
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)  # its modifiers: per-rank and per-stat values go through them (Modifiers)
 	var ri := m.irank(r, &"rank_impact")  # its rank for what rank adds to what it does
 	var acts: Behaviour.Cast = cast_of(caster, skill, target, r, foe) if not skill.behaviours.is_empty() else null
 	if acts:
 		acts.strength = strength
+		acts.bag.merge(unpaid)
 		_resolving.append(acts)
 		for bh in skill.behaviours:
 			bh.aim(acts)  # before any roll (Sutemi's lunge)
@@ -1444,11 +1528,6 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_resolving.append(acts)
 		if _swapped(acts, react(&"attacked", target, caster, acts)):
 			target = acts.target
-			if skill.drags():
-				spot = drag_spot(caster, skill, target)
-				if spot == null:
-					used.emit(caster, skill, target, 0)
-					return true
 	var before := target.hp
 	# Every path below that lands runs the behaviours' apply() (_land()); one that fails (a save or
 	# contest lost, a roll missed) runs their missed() instead (_miss()); a channel stopped by using
@@ -1457,47 +1536,45 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		_land(acts)  # its behaviours are the whole of it (Beastshape, Emergency Exit, an aura, Igna on an ally): no roll, effects or damage of its own
 		used.emit(caster, skill, target, before - target.hp)
 		return true
-	if mends:
-		smiting.heal(self, caster, skill, target, r)
-		_lovely(caster, skill, target)
-		_land(acts)
-		used.emit(caster, skill, target, before - target.hp)
-		return true
 	var zeal := passion(caster, target)  # Impassioned Fighter: + to the skill's primary mod, beside its target
 	var tags := acts.tags if acts else hit_tags(caster, skill, target if foe else null, self)
 	var stags := caster.skill_tags(skill)  # its own tags and its modifiers' (checks, executes)
 	var req := requirement(caster, skill, target, r)  # its contingency's payoff, met: [hit, damage, edge, turns, strength]
 	var cut := executed(target, stags, ri)  # an execute's share of the foe's defensive check
 	var saved_against := 0  # a save it failed (Haluca): what seeing through its effects must beat
-	if spot != null:
-		var vs := skill_check(caster, skill, target, {tiles = Command.tiles(target.cell, spot)})
+	for bh in (skill.behaviours if foe else []):  # its own contest first (Drown's drag, Coalescing's engulf: Behaviour.vies(); Brainfog reads its stake)
+		var vs: Check.Contest = bh.vies(acts, {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
+		if not vs:
+			continue
+		if not vs.mine:  # it can't be tried (a drag with nowhere left to go, its foe swapped): spent, and nothing lands
+			used.emit(caster, skill, target, 0)
+			return true
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
 		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
-			r = Check.NEAR_RANK  # a near miss of a blurry drag still drags, at very low rank (?442)
+			r = Check.NEAR_RANK  # a near miss of a blurry drag or engulf still lands, at very low rank (?442)
 			ri = Check.NEAR_RANK
 		elif not vs.won:
-			_lose_cover(target)
+			bh.lost(acts)  # (a drag: its foe loses cover too)
 			_lose_cover(caster)
 			_miss(acts)
 			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
-		drag(caster, target, spot, skill.drags())
-	if foe and skill.engulfs:
-		var vs := check(caster, skill.stat(), target, skill.stat(), {bonus = zeal + int(req[0]), edge = int(req[2]), tags = stags, cut = cut})
-		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
-		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
-			r = Check.NEAR_RANK  # a near miss of a blurry engulf still engulfs, at very low rank (?442)
-			ri = Check.NEAR_RANK
-		elif not vs.won:
+		bh.won(acts)
+	var glares := foe and Glare.carries(caster, skill)  # a glare: its own dodge, save and impact in place of the check and the attack roll (Glare.gd)
+	if glares:
+		var g := Glare.resolve(self, caster, skill, target, ri, stags)
+		if g.share <= 0.0:
 			_lose_cover(caster)
 			_miss(acts)
 			_caught(caster, skill, target)
 			used.emit(caster, skill, target, 0)
 			return true
-		engulf(caster, target)
-	var fog: Array[Array] = fogged(caster, target, ri) if foe and skill.disables else ([] as Array[Array])
-	if foe and skill.check and not skill.check.drags_to and not skill.check.suspicion:
+		strength *= g.share  # how much built up: its effects' scale, and what its behaviours read
+		if acts:
+			acts.strength = strength
+			acts.bag[Glare.TAG] = g
+	if foe and skill.check and not glares and not skill.drags() and not skill.check.suspicion:
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
@@ -1511,26 +1588,21 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		saved_against = mine
-	if foe and skill.levels_down:
-		if _level_down(caster, skill, target, ri, req) > 0:
+	var stand: Array = skill.behaviours.filter(func(x: Behaviour): return x.stands_in()) if foe else []
+	if not stand.is_empty():  # its own contest in place of the roll, its effects and damage (Level Down, Death: Behaviour.takes())
+		var took := 0
+		for bh: Behaviour in stand:
+			took += bh.takes(acts, ri, req)
+		if took > 0:
 			_land(acts)
 		else:
 			_miss(acts)
 			_caught(caster, skill, target)
-		used.emit(caster, skill, target, 0)
+		used.emit(caster, skill, target, acts.bag.get(&"dealt", before - target.hp))
 		return true
-	if foe and skill.kills:
-		if _death(caster, skill, target, ri, req):
-			_land(acts)
-		else:
-			_miss(acts)
-			_caught(caster, skill, target)
-		used.emit(caster, skill, target, before - target.hp)
-		return true
-	for g in fog:
-		for s: Skill in g:
-			target.disable(s, skill.lasts(r, caster) + int(req[3]) + (1 if target.faction == turn else 0), true, caster, skill)
-	if foe and skill.chain:  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
+	for bh in (skill.behaviours if foe else []):
+		bh.prevails(acts, req)  # its save failed (Brainfog's disabling)
+	if foe and skill.chains():  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
 		var landed := _chain(caster, skill, target, ri, tags, 0, 0, acts, req)
 		if acts and acts.target != target:  # a reaction took the blows in its place (Interject)
 			target = acts.target
@@ -1560,14 +1632,14 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	var natural := false  # a natural 20 (Jugular recasts on one)
 	var rolled: Check.Roll = null
 	var rolled_with := [0, 0, 0]  # the roll's bonus, defense and edge (a use's striking() hooks: Heavy Strike's last roll)
-	if foe and skill.attacks():
+	if foe and skill.attacks() and not glares:
 		var bonus := caster.attack_mod(skill) + skill.roll_per_rank * ri + skill.roll_bonus + int(req[0]) + zeal + caster.check_bonus(caster.attack_stat(skill), &"offensive") \
 				+ discipline_hit(caster) + caster.focus_bonus(skill)  # Focus: the last of it spent on this shot
 		rolled_with = [bonus, target.defense(tags) + guard_of(acts), edge_of(skill, acts) + int(req[2])]
 		var hit := roll_attack(caster, target, attack_check(caster, skill, bonus, rolled_with[1], rolled_with[2], tags))
 		overage = maxi(hit.margin(), 0)
 		natural = hit.crit  # (in crit range and a hit: Jugular's recast)
-		if skill.sure_crit and hit.hit and not hit.glance:  # Jugular: a hit is a critical (a glance stays one)
+		if hit.hit and not hit.glance and skill.behaviours.any(func(x: Behaviour): return x.crits()):  # Jugular: a hit is a critical (a glance stays one)
 			hit.crit = true
 		_evaluate(caster, skill, hit.d20, hit.total)
 		rolled = hit
@@ -1597,123 +1669,275 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				return true
 	if acts:
 		acts.hit = true
-	if foe and skill.binds:  # landed (a miss returned above): Judgement's shackles
-		_bind(caster, skill, target, ri)
-	var known := roundi(caster.stat(&"self_known"))  # what it knew of itself before this (Meditate)
-	var eyes := watchers(target) if skill.investigated else ([] as Array[Unit])
-	var sights := _sightings(target) if skill.effects.any(func(e: Effect): return e.stat == "concealment") else {}
-	var put: Array[Unit.Applied] = []
+	var plan := plan_landing(caster, skill, target, foe, r, ri, tags, zeal, req, strength, acts)  # what lands, as data: nothing has happened yet (CastPlan)
+	plan.before = before
+	plan.saved_against = saved_against
+	plan.rolled = rolled
+	plan.rolled_with = rolled_with
+	plan.overage = overage
+	plan.natural = natural
+	_apply(plan)
+	return true
+
+
+# What a cast that has landed (past its rolls, saves and contests: cast()) does, as a CastPlan, in the order it happens: its
+# legacy steps (StringNames: one-skill rules _apply() runs as before, Stage B's to lift), its effects (Afflict), its heal (Mend)
+# and its damage (Blow). Pure: no roll is drawn and nothing is written; the reads it needs that the landing changes (who saw the
+# target, what the caster knew of itself) are taken here, first. docs/plans/w80-cast-a.md.
+func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, ri: int, tags: Array[StringName], zeal := 0, req: Array = [0, 0, 0, 0, 0.0], strength := 1.0, acts: Behaviour.Cast = null) -> CastPlan:
+	var p := CastPlan.new()
+	p.battle = self
+	p.caster = caster
+	p.skill = skill
+	p.target = target
+	p.foe = foe
+	p.r = r
+	p.ri = ri
+	p.m = caster.mods(skill)
+	p.tags = tags
+	p.stags = caster.skill_tags(skill)
+	p.zeal = zeal
+	p.req = req
+	p.strength = strength
+	p.acts = acts
+	p.before = target.hp
+	var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
+	_moments(p, &"opens")  # (Judgement's shackles)
+	if hiding:
+		p.bag[&"sights"] = _sightings(target)
 	if not (skill.dual and foe):
 		for e in skill.effects + (skill.grants.effects if skill.grants else ([] as Array[Effect])):
-			if e.min_rank > (ri if e.per_rank else r):  # a tier it hasn't the rank for isn't put on (Send Off's ward)
-				continue
-			var n := e.turns if e.turns else skill.lasts(r, caster)
-			n += int(req[3]) if n > 0 else 0  # a contingency's + turns (Requirement.turns)
-			var a := target.afflict(e, n + (1 if n and target.faction == turn else 0), ri if e.per_rank else r)
-			a.total = n
+			var a := afflict_of(caster, skill, target, e, r, ri, p.m, req, strength)
+			if a:
+				p.steps.append(a)
+	_moments(p, &"effects")  # (Meditate; Hide's guise and the eyes' looks)
+	if hiding:
+		p.steps.append(&"vanish")  # those that made it out lose it
+	p.steps.append(&"land")  # its behaviours' apply()
+	_moments(p, &"landed")  # (Pray, Coordinate)
+	if not foe and skill.heals():
+		p.steps.append(mend_of(caster, skill, ri, zeal, int(req[1]), impact_of(caster)))
+	if not foe:
+		_moments(p, &"mended")  # (Lovely Caster)
+	var bl := blow_of(caster, skill, target, self, ri, foe, tags, zeal, int(req[1]), impact_of(caster), acts) if foe or not skill.dual else null
+	if bl:
+		p.steps.append(bl)
+		_moments(p, &"blown")  # (Starblade)
+		_moments(p, &"struck")  # (Smite's god)
+		p.steps.append(&"dealt")  # its behaviours' dealt() (Jam)
+		_moments(p, &"followed")  # (Irradiate)
+	_moments(p, &"closing")  # (Breathtaking)
+	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
+	_moments(p, &"settled")  # (Jugular's recast)
+	return p
+
+
+# The CastPlan.Act steps at `moment` of p's landing: its skill's behaviours' (Behaviour.moments()), in their order on the skill,
+# then its caster's passives' (passive_moments(), Unit.hooks()).
+func _moments(p: CastPlan, moment: StringName) -> void:
+	for bh in p.skill.behaviours:
+		if moment in bh.moments(p):
+			var a := CastPlan.Act.new()
+			a.by = bh
+			a.moment = moment
+			p.steps.append(a)
+	if p.held == null:
+		p.held = p.caster.hooks()
+	for h in p.held:
+		if moment in h[0].passive_moments(p, h[1]):
+			var a := CastPlan.Act.new()
+			a.by = h[0]
+			a.moment = moment
+			a.rank = h[1]
+			p.steps.append(a)
+
+
+# The caster's passives on its skill landing on an ally t (Behaviour.aided(): Lovely Caster).
+func aided(caster: Unit, skill: Skill, t: Unit) -> void:
+	for h in caster.hooks():
+		h[0].aided(self, caster, h[1], skill, t)
+
+
+# The caster's passives on its melee blow landing on t for gross (Behaviour.blown(): Starblade).
+func blown(caster: Unit, t: Unit, gross: int) -> void:
+	for h in caster.hooks():
+		h[0].blown(self, caster, h[1], t, gross)
+
+
+# The caster's passives on its curse landing on t (Behaviour.cursed(): Breathtaking).
+func cursed(caster: Unit, t: Unit) -> void:
+	for h in caster.hooks():
+		h[0].cursed(self, caster, h[1], t)
+
+
+# The Afflict an effect e of skill puts on target as cast() lands it at rank r (rank impact ri): its turns, rank and scale.
+# null: a tier it hasn't the rank for (Send Off's ward). Pure.
+func afflict_of(caster: Unit, skill: Skill, target: Unit, e: Effect, r: int, ri: int, m: Modifiers, req: Array, strength: float) -> CastPlan.Afflict:
+	if e.min_rank > (ri if e.per_rank else r):
+		return null
+	var a := CastPlan.Afflict.new()
+	a.effect = e
+	a.turns = e.turns if e.turns else skill.lasts(r, caster)
+	a.turns += int(req[3]) if a.turns > 0 else 0  # a contingency's + turns (Requirement.turns)
+	a.extra = 1 if a.turns and target.faction == turn else 0
+	a.rank = ri if e.per_rank else r
+	a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # Rejuvinate's distance, Interdict's str mod, a contingency's strength
+	return a
+
+
+# The heal skill by caster lands at rank impact ri (CastPlan.Mend): what _apply() mends and the AI's reckoning of a heal (AI._restores())
+# reads. zeal: Impassioned Fighter's + on its own stat; more: a contingency's + (requirement()); impact: its use's (impact_of(), impact_ahead()). Pure.
+static func mend_of(caster: Unit, skill: Skill, ri: int, zeal := 0, more := 0, impact := 0) -> CastPlan.Mend:
+	var h := CastPlan.Mend.new()
+	var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
+	h.hp = skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + more + impact if skill.heal_mods or skill.heal_bonus else 0
+	h.power = skill.clears(ri)
+	h.per_wound = skill.per_wound * ri
+	h.rounded = Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0
+	h.tags = caster.skill_tags(skill)
+	h.restores = skill.restores * ri
+	return h
+
+
+# One hit of skill by caster on target at rank impact ri (CastPlan.Blow): what _apply() deals and damage_range() forecasts, one
+# reckoning of both. tags: the blow's (hit_tags()); zeal: Impassioned Fighter's (passion()); more: a contingency's + damage
+# (requirement()); impact: its use's (impact_of() as it lands, impact_ahead() for a forecast); acts: its behaviours' Cast (their
+# bonus() and bonus_dice(): Spike, Bludgeon). b and target may be null (a forecast with no target: no betrayal). null: it deals none. Pure.
+static func blow_of(caster: Unit, skill: Skill, target: Unit, b: Battle, ri: int, foe: bool, tags: Array[StringName], zeal := 0, more := 0, impact := 0, acts: Behaviour.Cast = null) -> CastPlan.Blow:
+	var t := skill.tier(ri)
+	if not t:
+		return null
+	assert(t.stat == &"" or t.stat in Unit.CORE, "%s scales on unknown stat %s" % [skill.name, t.stat])
+	var stags := caster.skill_tags(skill)
+	var bl := CastPlan.Blow.new()
+	bl.power = t.power
+	bl.dice = Vector2i(t.dice.x * (ri if skill.dice_per_rank else (Difficulty.scaled(skill.dice_scale, ri) if skill.dice_scale else 1)), t.dice.y)  # a die count a rank (dice_per_rank) or on a scale (dice_scale), as Gist and Pricing say
+	bl.kept = damage_rolls(caster, tags)
+	bl.hits = ri if skill.hits_per_rank else 1
+	if t.stat:
+		bl.bonus = caster.mods(skill).stat(caster.mod(caster.wielded(t.stat, stags), stags), &"stat_impact") + caster.weapon_bonus(t.stat) + (zeal if t.stat == skill.stat() else 0)
+	bl.bonus += impact + more
+	if acts:
+		for bh in skill.behaviours:
+			bl.bonus += bh.bonus(acts)  # Spike: + rank
+			var d := bh.bonus_dice(acts)  # Bludgeon: 1d4
+			if d.x > 0:
+				bl.extra.append(d)
+	var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
+	if betrayal > 0.0 and not (foe and b and target and b._trusts(target, caster)):
+		betrayal = 0.0
+	bl.mult = 1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill)
+	bl.route = &"siphon" if &"siphon" in tags else (&"energy" if &"energy" in tags else (&"direct" if t.direct else &"hit"))
+	bl.carry = skill.carry_of(ri)
+	if b and target and target != caster:  # what passives add to a landing attack and cut from a hit (Behaviour.adds(), spared()): as resolution runs them
+		bl.world = b
+		bl.target = target
+		if skill.attacks():
+			for h in caster.hooks():
+				bl.adds += h[0].adds(b, caster, h[1], target)
+		if bl.route == &"hit":  # (direct damage, siphons and drains don't pass through hit())
+			bl.spare = target.hooks()
+	return bl
+
+
+# Runs a CastPlan (plan_landing()) in order. A Mend or Blow is planned again as it applies (an effect or behaviour landed
+# before it may have changed its caster), each hit of a Blow too (a hit's listeners act before the next).
+func _apply(p: CastPlan) -> void:
+	var caster := p.caster
+	var skill := p.skill
+	var target := p.target
+	var acts := p.acts
+	for step: Variant in p.steps:
+		if step is CastPlan.Afflict:
+			var e: Effect = step.effect
+			var a := target.afflict(e, step.turns + step.extra, step.rank)
+			a.total = step.turns
 			a.fades = skill.fades
 			a.until_move = skill.until_move
 			a.lasting = skill.holds()  # held until it breaks free
 			a.skill = skill
 			a.by = caster
 			a.since = turns_begun
-			a.roll = saved_against
-			a.scale = strength * (m.statf(maxf(caster.mod(e.by_mod), 0.0), &"stat_impact") if e.by_mod else 1.0) * (1.0 + float(req[4]))  # set as it's put on (Rejuvinate's distance, Interdict's str mod, a contingency's strength)
-			put.append(a)
+			a.roll = p.saved_against
+			a.scale = step.scale
+			p.put.append(a)
 			drive(target, e, a)  # shove, fear, entrance
-	if skill.respecs:
-		caster.respec_room = mini(ri, known)
-		meditated.emit(caster, caster.respec_room)
-	if skill.investigated:
-		var hiding := skill.effects.any(func(e: Effect): return e.stat == "concealment")
-		var g := resolve(guise(caster, skill, target, ri, hiding and covered(target.cell)))  # cover (Leaves): advantage to hide
-		var guise := g.total
-		var seen := _evaluate(target, skill, g.d20, guise)
-		for a in put:
-			a.roll = guise
-			a.evaluated = seen
-		investigate(target, skill, eyes, guise)
-		if skill.effects.any(func(e: Effect): return e.stat == "concealment"):
-			_scatter(target, guise)
-	if not sights.is_empty():
-		_vanish(target, sights)
-	_land(acts)
-	if skill.prays:
-		pray(caster, ri, target)
-	if skill.links:
-		_link(caster, skill, r)
-	if not foe and skill.heals():
-		target.healed_by = caster
-		var raw := skill.heal_raw(caster) if skill.heal_mods else 0.0  # luck's rounding of it, for the number's face (the rest is whole)
-		mend(target, skill.healing(caster) + (zeal if skill.stat() in skill.heal_mods else 0) + int(req[1]) + impact_of(caster) if skill.heal_mods or skill.heal_bonus else 0, skill.clears(ri), skill.per_wound * ri, Luck.rounded(raw, caster.rounded(raw)) if raw != 0.0 else 0, caster.skill_tags(skill))
-		target.regain(skill.restores * ri)
-	if not foe:
-		_lovely(caster, skill, target)
-	var t := skill.tier(ri) if foe or not skill.dual else null
-	if t:
-		assert(t.stat == &"" or t.stat in Unit.CORE, "%s scales on unknown stat %s" % [skill.name, t.stat])
-		var hits := ri if skill.hits_per_rank else 1
-		var gross := 0
-		var betrayal := caster.stat(&"betrayal", tags)  # more damage to a target that trusts it: it never saw it coming (Rake)
-		if betrayal > 0.0 and not (foe and _trusts(target, caster)):
-			betrayal = 0.0
-		for i in hits:
-			if not target.is_alive():
-				break
-			var bonus := m.stat(caster.mod(caster.wielded(t.stat, stags), stags), &"stat_impact") + caster.weapon_bonus(t.stat) + (zeal if t.stat == skill.stat() else 0) if t.stat else 0
-			bonus += impact_of(caster)
-			if acts:
-				for bh in skill.behaviours:
-					bonus += bh.bonus(acts)  # Spike: + rank
-			var power := maxi(roundi((t.power + damage_dice(caster, t.dice, tags) + bonus + int(req[1])) * (1.0 + caster.stat(&"damage", tags) + betrayal + discipline_damage(caster, skill))), 1)
-			power = as_rolled(power, rolled)
-			if rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
-				power = _strike_hit(caster, skill, target, rolled, power, tags, rolled_with[0], rolled_with[1], rolled_with[2])
-				if power <= 0:
-					continue
-			gross += power
-			if &"siphon" in tags:
-				var got := target.siphon(power, tags, caster)  # off its resources, never its HP
-				if acts:
-					acts.siphoned += got
-			elif &"energy" in tags:
-				target.drain(power, tags, caster, skill.carry * (ri - 1))
-			elif t.direct:
-				target.damage(power)
+		elif step is CastPlan.Mend:
+			var h := mend_of(caster, skill, p.ri, p.zeal, int(p.req[1]), impact_of(caster))
+			target.healed_by = caster
+			mend(target, h.hp, h.power, h.per_wound, h.rounded, h.tags)
+			target.regain(h.restores)
+		elif step is CastPlan.Blow:
+			_apply_blow(p)
+		elif step is CastPlan.Act:
+			if step.rank > 0:
+				step.by.passive_act(p, step.moment, step.rank)
 			else:
-				target.hit(power, tags, caster)
-		if foe and gross > 0 and next_to(caster.cell, target.cell):
-			_refill(caster, target, gross)
-		if foe and skill.god_tag and gross > 0:
-			_smite(caster, target, ri, gross)
+				step.by.act(p, step.moment)
+		else:
+			_apply_legacy(p, step)
 
-		if acts:
-			for bh in skill.behaviours:
-				bh.dealt(acts, before - target.hp)  # Jam: as much off its Focus
-		var glow := roundi(caster.stat(&"irradiate"))
-		if foe and glow > 0 and &"light" in tags and overage > 0 and target.is_alive():  # Irradiate
-			target.hit(mini(overage, glow + caster.mod(&"charisma")), [&"light"] as Array[StringName], caster)
-	if foe and &"curse" in skill.tags and caster.stat(&"breathless") > 0.0 and target.is_alive() and (not put.is_empty() or target.hp < before):
-		_choke(caster, target)
-	if foe:
-		if target.hp < before:
-			expose(target.cell, tags, caster)  # blows land on what it stands on too
-		_lose_cover(target)
-		_lose_cover(caster)
+
+# A Blow step: hit by hit, each planned as it lands (blow_of()), its dice rolled as before (behaviours' bonus dice, then the tier's).
+func _apply_blow(p: CastPlan) -> void:
+	var caster := p.caster
+	var target := p.target
+	for i in (p.ri if p.skill.hits_per_rank else 1):
 		if not target.is_alive():
-			caster.gain(&"kill", 1)  # Sweet Nothings
-	caster.striding = false
-	_tidy_debris()
-	used.emit(caster, skill, target, before - target.hp)
-	if foe and skill.hostile and target.hp < before:
-		_hurt_by(target, caster)
-		_struck(caster, skill, target)
-	if foe and natural and skill.recast_on_crit and target.is_alive() and _recasts < RECAST_LIMIT:
-		_recasts += 1  # Jugular: a natural 20 goes again, free
-		loops(caster, skill, ri)  # (friction: its recasts past the first rank roll at disadvantage, worse each time)
-		cast(caster, skill, target, true)
-		_recasts -= 1
-	return true
+			break
+		var bl := blow_of(caster, p.skill, target, self, p.ri, p.foe, p.tags, p.zeal, int(p.req[1]), impact_of(caster), p.acts)
+		var extra := 0
+		for d in bl.extra:
+			extra += roll(d)
+		var power := as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled)
+		if p.rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
+			power = _strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
+			if power <= 0:
+				continue
+		p.gross += power
+		match bl.route:
+			&"siphon":
+				var got := target.siphon(power, p.tags, caster)  # off its resources, never its HP
+				if p.acts:
+					p.acts.siphoned += got
+			&"energy":
+				target.drain(power, p.tags, caster, bl.carry)
+			&"direct":
+				target.damage(power)
+			_:
+				target.hit(power, p.tags, caster)
+
+
+# A legacy step of a CastPlan: a one-skill rule as cast() ran it (docs/plans/w80-cast-a.md lists them for Stage B).
+func _apply_legacy(p: CastPlan, step: StringName) -> void:
+	var caster := p.caster
+	var skill := p.skill
+	var target := p.target
+	var foe := p.foe
+	match step:
+		&"vanish":
+			if not p.bag[&"sights"].is_empty():
+				_vanish(target, p.bag[&"sights"])
+		&"land":
+			_land(p.acts)
+		&"dealt":
+			if p.acts:
+				for bh in skill.behaviours:
+					bh.dealt(p.acts, p.before - target.hp)  # Jam: as much off its Focus
+		&"settle":
+			if foe:
+				if target.hp < p.before:
+					expose(target.cell, p.tags, caster)  # blows land on what it stands on too
+				_lose_cover(target)
+				_lose_cover(caster)
+				if not target.is_alive():
+					caster.gain(&"kill", 1)  # Sweet Nothings
+			caster.striding = false
+			_tidy_debris()
+			used.emit(caster, skill, target, p.before - target.hp)
+			if foe and skill.hostile and target.hp < p.before:
+				_hurt_by(target, caster)
+				_struck(caster, skill, target)
 
 
 # The skill a Cast is for has landed: past its attack roll, save or contest, or on a path with none.
@@ -1737,7 +1961,8 @@ func _land(c: Behaviour.Cast, at: Variant = null) -> void:
 # caster had Check.NEAR_RANK, and its cast is marked `near`. A clear miss, or a skill that isn't blurry, is a miss. The one place blurry
 # skills' rolls (a skill check, an attack) read it; Fireball's own aim reads Check.aim() the same way.
 func _near(c: Behaviour.Cast, skill: Skill, margin: int, dc: int) -> bool:
-	if &"blurry" not in skill.tags or Check.aim(margin, dc, skill.tags) != Check.Aim.NEAR:
+	var stags := c.caster.skill_tags(skill) if c and c.caster else skill.tags
+	if &"blurry" not in stags or Check.aim(margin, dc, stags) != Check.Aim.NEAR:
 		return false
 	if c:
 		c.rank = Check.NEAR_RANK
@@ -2047,6 +2272,17 @@ const FRICTION := &"friction"  # in a use chain: [rolls free, attack rolls since
 # each attack roll past the first `rank` is at disadvantage and - 1 more for each after it (the first past them -1;
 # Unit.friction, attack_check()). The first to loop a chain sets its rolls free; another doesn't add to them.
 # A skill without the tag loops freely (Strike!'s restrikes, bounded at three). True if the chain has friction now.
+# skill by caster goes again at once on target, free, at rank impact ri (Behaviours/critical.gd: Jugular's natural 20), while
+# target stands and fewer than RECAST_LIMIT run in a row; friction makes each past the first rank worse (loops()).
+func again(caster: Unit, skill: Skill, target: Unit, ri: int) -> void:
+	if not target.is_alive() or _recasts >= RECAST_LIMIT:
+		return
+	_recasts += 1
+	loops(caster, skill, ri)
+	cast(caster, skill, target, true)
+	_recasts -= 1
+
+
 func loops(caster: Unit, skill: Skill, rank: int) -> bool:
 	var v := use_of(caster)
 	if not v or not skill or &"friction" not in caster.skill_tags(skill):
@@ -2126,7 +2362,7 @@ func _blow(caster: Unit, t: Unit, n: int, tags: Array[StringName]) -> void:
 	var before := t.hp
 	t.hit(n, tags, caster)
 	if next_to(caster.cell, t.cell):
-		_refill(caster, t, n)
+		blown(caster, t, n)
 	if t.hp < before:
 		expose(t.cell, tags, caster)
 	if not t.is_alive():
@@ -2328,6 +2564,7 @@ func react_with(r: Behaviour.Reaction, holder: Unit, x: Slot) -> bool:
 		r.done.append([holder, x.skill])
 		var n: Dictionary = _reacted.get_or_add(holder, {})
 		n[x.skill] = n.get(x.skill, 0) + 1
+		_reacted_turn[[holder, x.skill]] = [turns_begun, reacted_this_turn(holder, x.skill) + 1]
 		reacted.emit(holder, x.skill, r)
 		passive(holder, x.skill, 0, &"")
 	return did
@@ -2383,6 +2620,53 @@ func first_time(u: Unit, what: StringName) -> bool:
 # How many times u's passive s has reacted this battle (Final Act: once).
 func times_reacted(u: Unit, s: Skill) -> int:
 	return _reacted.get(u, {}).get(s, 0)
+
+
+# How many times u's passive s has reacted in the turn now (turns_begun counts every side's turns): a reaction limited to so many a turn (Reflex).
+func reacted_this_turn(u: Unit, s: Skill) -> int:
+	var at: Array = _reacted_turn.get([u, s], [])
+	return at[1] if not at.is_empty() and at[0] == turns_begun else 0
+
+
+# The moment a cast begins, once it is paid for and before it lands anything: the reaction trigger &"cast" (subject and by: its caster; r.cast: the
+# cast, whose skill and target say what it is; a cast on a tile has no target). Any reaction may answer it - Reflex uses its holder's first skill on a
+# caster it notices. False when the cast is not to go on: its caster was interrupted meanwhile (interrupt(): Jam, a stun) or fell. A cast made
+# in answer to a moment (_reacting) is no moment of its own: reactions to casts go one level deep and never answer one another.
+func _cast_moment(caster: Unit, skill: Skill, target: Unit) -> bool:
+	if _reacting > 0:
+		return true
+	var broke: int = _broken.get(caster, 0)
+	react(&"cast", caster, caster, cast_of(caster, skill, target, caster.rank(skill), skill.hostile))
+	return caster.is_alive() and _broken.get(caster, 0) == broke
+
+
+# u answers a moment out of turn by using skill s on target at once (a reaction that casts: Reflex), paid from its `pool` AP alone (&"move": its
+# dex AP; nothing from its other pools), at the price s has for it (Energy and other costs as ever). What it doesn't spend stays in the pool.
+# False, and nothing spent, when it has none of that AP, s doesn't reach target, or it can't pay. A cast made here is no moment to react to
+# (_cast_moment()). The pool lent as skill AP (or what s pays with) for the length of the cast.
+func react_cast(u: Unit, s: Skill, target: Unit, pool := &"move") -> bool:
+	if s == null or target == null or not u.is_alive() or not target.is_alive():
+		return false
+	var held := 0.0
+	for p in u.ap:
+		if p.only == pool:
+			held += p.amount
+	if held <= 0.0001:
+		return false
+	var kept := u.ap
+	var lent := AP.new(held, s.pays_with if s.pays_with else &"skill")
+	u.ap = [lent] as Array[AP]
+	_reactor = u
+	var done := can_afford(u, s, target) and cast(u, s, target)  # (cast() says no to a target out of reach, nothing spent)
+	_reactor = null
+	u.ap = kept
+	var spent := held - lent.amount
+	for p in kept:
+		if p.only == pool:
+			var take := minf(p.amount, spent)
+			p.amount -= take
+			spent -= take
+	return done
 
 
 # The cast under way, innermost (what a hook given no cast asks about: Interject's "a hit not aimed at it").
@@ -2445,13 +2729,25 @@ static func allies_together() -> bool:
 	return Prefs.get_pref("allies_together", false)
 
 
-func together_begin(batch: Array[Unit] = []) -> void:
+func together_begin(batch: Array[Unit] = []) -> void:  # an action: logged (journal), its body _act_together_begin()
+	var e := journal.open(&"together_begin", [batch])
+	_act_together_begin(batch)
+	journal.close(e)
+
+
+func _act_together_begin(batch: Array[Unit] = []) -> void:
 	together = true
 	plans = AI.plan(self, batch)  # they all aim from the board as it is now
 
 
 # The window closes: each unit that fell in it falls now, in the order it did (one that was got back up meanwhile does not).
-func together_end() -> void:
+func together_end() -> void:  # an action: logged (journal), its body _act_together_end()
+	var e := journal.open(&"together_end", [])
+	_act_together_end()
+	journal.close(e)
+
+
+func _act_together_end() -> void:
 	if not together:
 		return
 	together = false
@@ -2555,7 +2851,13 @@ func _first_active(u: Unit) -> Skill:
 
 # The interrupter is done, or passes (the HUD's End turn, the AI with nothing to do): its free AP goes,
 # a unit held up at 0 HP falls (Final Act), and the next interrupt opens, or the turn resumes.
-func end_interrupt() -> void:
+func end_interrupt() -> void:  # an action: logged (journal), its body _act_end_interrupt()
+	var e := journal.open(&"end_interrupt", [])
+	_act_end_interrupt()
+	journal.close(e)
+
+
+func _act_end_interrupt() -> void:
 	var u := interrupter
 	if not u:
 		return
@@ -2608,7 +2910,7 @@ func _spent_interrupt(u: Unit) -> void:
 
 # The tags a skill's damage carries for its caster: its own and its modifiers' (Unit.skill_tags(): a Fire
 # Insignia's fire), plus its weapon's blows (Skill.weapon_tag:
-# Strike - blunt bare-handed) and its god's (Skill.god_tag: Smite - Eros's love, Urlo's energy). Given
+# Strike - blunt bare-handed) and its behaviours' (Behaviour.blow_tags(): Smite - Eros's love, Urlo's energy). Given
 # the foe it's used on and the battle: ambush, if it ambushes (ambushes()); and flank or rear, if it comes
 # at the foe from the side or behind (Unit.side_of(): a rear attack also takes Unit.REAR_EDGE off Defense).
 static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = null) -> Array[StringName]:
@@ -2623,18 +2925,11 @@ static func hit_tags(caster: Unit, skill: Skill, foe: Unit = null, b: Battle = n
 		var blow: StringName = (caster.wielding().damage_tag if caster.wielding() else &"blunt")
 		if blow and blow not in out:
 			out.append(blow)
-	var god := God.tag_of(caster.deity())
-	if skill.god_tag and god and god not in out:
-		out.append(god)
+	for bh in skill.behaviours:
+		for t in (bh.blow_tags(caster) if bh else []):
+			if t not in out:
+				out.append(t)
 	return out
-
-
-# What a god adds to a Smite that hits (Skill.god_tag), at rank r, gross its damage before the target's
-# mitigation: its Smite (God.smite: Gods/smites/), if it has one.
-func _smite(caster: Unit, t: Unit, r: int, gross: int) -> void:
-	var god := God.of(caster.deity())
-	if god and god.smite:
-		god.smite.hit(self, caster, t, r, gross)
 
 
 # Takes up to n enchantments off t's items, weapon first, then armor and trinket: each becomes its plain
@@ -2650,14 +2945,6 @@ func disenchant(t: Unit, n: int) -> int:
 			done += 1
 	t.refit()
 	return done
-
-
-# Starblade: a melee hit gives its wielder back Power - (gross damage / the target's base stat total)
-# x the weapon's refills x (1 + its enchantment) of its max, rounded by luck.
-func _refill(u: Unit, t: Unit, gross: int) -> void:
-	if u.wielding() and u.wielding().refills > 0.0:
-		var share := float(gross) / maxi(t.base_total(), 1) * u.weapon.refills * (1 + u.weapon.enchant)
-		u.grant_energy(Luck.settle(share * u.max_energy, u.luck, true))
 
 
 # Whom an automatic skill (Sing) lands on: the nearest units in range the caster can place, allies
@@ -2847,7 +3134,14 @@ func doubt(o: Unit, t: Unit, edge := 0) -> bool:
 
 
 # One opening look still owed (lazy_looks): the next unit takes it. False once none are left.
-func look_ahead() -> bool:
+func look_ahead() -> bool:  # an action: logged (journal), its body _act_look_ahead()
+	var e := journal.open(&"look_ahead", [])
+	var r := _act_look_ahead()
+	journal.close(e, r)
+	return r
+
+
+func _act_look_ahead() -> bool:
 	while not _to_look.is_empty():
 		var u: Unit = _to_look.pop_front()
 		if is_instance_valid(u) and u.is_alive() and u.faction == turn:
@@ -2858,7 +3152,13 @@ func look_ahead() -> bool:
 
 # Every opening look still owed, now: as the turn ends. u: only u's, as it acts (AI.act()): its look comes
 # as its own turn does, after those who acted before it.
-func looks_done(u: Unit = null) -> void:
+func looks_done(u: Unit = null) -> void:  # an action: logged (journal), its body _act_looks_done()
+	var e := journal.open(&"looks_done", [u])
+	_act_looks_done(u)
+	journal.close(e)
+
+
+func _act_looks_done(u: Unit = null) -> void:
 	if u:
 		if u in _to_look:
 			_to_look.erase(u)
@@ -3292,6 +3592,46 @@ func pray(u: Unit, r: int, target: Unit = null) -> void:
 	prayed.emit(u, u.deity(), r)
 
 
+# What pray() at rank r would act on now, by u's god, for the AI (AI._radiate(): AiTuning.pray_worth each): Ramut the r turns its
+# side's Ire comes sooner; Eros the units it would calm (suspicious, seeing it); Sol the dark tiles it would clear; Urlo the items it
+# would enchant; Luun its allies the darkness would cover, with a foe in sight of it; Drael the debuff ranks it would lift off target;
+# Vetruvis the foes within r tiles. 0 with no god, or nothing to act on. Pure: one match beside pray()'s, so a new god's prayer brings its worth.
+func pray_worth(u: Unit, r: int, target: Unit = null) -> float:
+	var near := func(c: Vector2i) -> bool: return Command.tiles(u.cell, c) <= r
+	match u.deity():
+		&"ramut":
+			return float(r)
+		&"eros":
+			return float(mini(units_in(u.cell, r, func(o: Unit): return o != u and o.is_alive() and o.suspects(u) > 0 and not o.asleep() and read(o, u).located()).size(), r))
+		&"sol":
+			var n := 0
+			for z in zones:
+				if z.kind == &"dark":
+					n += z.levels.keys().filter(near).size()
+			return float(n)
+		&"urlo":
+			var n := 0
+			for o: Unit in members(u.faction):
+				if near.call(o.cell):
+					for slot in [&"weapon", &"armor", &"trinket"]:
+						var item: Item = o.get(slot)
+						n += 1 if item and not item.enchanted() and not item.honed() and item.scales() else 0  # (as Unit.enchant() picks them)
+			return float(mini(n, r))
+		&"luun":
+			var foes := units_in(u.cell, r + 6, func(o: Unit): return o.is_alive() and not Faction.friends(o.faction, u.faction))
+			return 0.0 if foes.is_empty() else float(members(u.faction).filter(func(o: Unit): return o.is_alive() and near.call(o.cell)).size())
+		&"drael":
+			var t := target if target else u
+			var n := 0
+			for e: Effect in t.timed:
+				if e.helps() < 0 and e.stat != "ire":
+					n += t.timed[e].rank
+			return float(mini(n, r))
+		&"vetruvis":
+			return float(units_in(u.cell, r, func(o: Unit): return o.is_alive() and not Faction.friends(o.faction, u.faction)).size())
+	return 0.0
+
+
 # Takes r ranks of debuffs (effects that hurt it) off t, the highest-ranked first: each loses ranks
 # until it has none left, or r runs out. Ramut's Ire isn't Drael's to lift. How many ranks came off.
 func cleanse(t: Unit, r: int) -> int:
@@ -3433,7 +3773,7 @@ func _feel(o: Unit, h: Unit) -> void:
 		return
 	for e in h.timed:
 		var a := h.timed[e]
-		if e.stat == "concealment" and a.skill and a.skill.investigated and a.roll > 0 and o not in a.known_to:
+		if e.stat == "concealment" and a.skill and a.skill.investigated() and a.roll > 0 and o not in a.known_to:
 			investigate(h, a.skill, [o] as Array[Unit], a.roll)
 			return
 
@@ -3502,11 +3842,15 @@ func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 # `guess` >= 0: the Defense the viewer takes t to have (Read.believed(): what it makes out, a lie too, or a stand-in
 # when it can't; the AI and the HUD both pass it); a tagged Defense (rear, magical) still moves it as it moves t's own.
 static func hit_chance(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -1, eyes: Unit = null) -> float:
+	if t != u and not Faction.friends(t.faction, u.faction) and Glare.carries(u, s):
+		return Glare.odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"))[0]  # a glare: past its dodge and save (no armor roll)
 	if s.check and not s.check.suspicion and t != u and not Faction.friends(t.faction, u.faction):
 		var spot: Variant = b.drag_spot(u, s, t) if b and s.drags() else null
 		return skill_odds(u, s, t, b, {tiles = Command.tiles(t.cell, spot)} if spot != null else {})
-	if s.levels_down and t != u and not Faction.friends(t.faction, u.faction):
-		return level_odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
+	if t != u and not Faction.friends(t.faction, u.faction):
+		for bh in s.behaviours:
+			if bh.stands_in():  # its own contest in place of the roll (Level Down, Death)
+				return bh.odds(u, s, t, u.mods(s).irank(u.rank(s), &"rank_impact"), b)
 	if not s.attacks():
 		return 1.0
 	return attack_odds(u, s, t, b, guess, 0, 0, -1, eyes)[0]
@@ -3549,30 +3893,30 @@ static func attack_odds(u: Unit, s: Skill, t: Unit, b: Battle = null, guess := -
 # (hit_tags(): Sally on an ambush). The HUD's forecast (HUD._hurt())
 # and the AI's score (AI.score()) both read it.
 static func damage_range(u: Unit, s: Skill, t: Unit = null, b: Battle = null) -> Dictionary:
-	var m := u.mods(s)
 	var r := u.rank(s)
-	var ri := m.irank(r, &"rank_impact")
-	var tier := s.tier(ri)
-	if not tier:
+	var ri := u.mods(s).irank(r, &"rank_impact")
+	if not s.tier(ri):
 		return {}
-	var hits := ri if s.hits_per_rank else 1
-	var count := tier.dice.x * (ri if s.dice_per_rank else (Difficulty.scaled(s.dice_scale, ri) if s.dice_scale else 1))
-	var tags := u.skill_tags(s)
-	var bonus := (m.stat(u.mod(u.wielded(tier.stat, tags), tags), &"stat_impact") + u.weapon_bonus(tier.stat)) if tier.stat else 0
-	if b and t:
-		bonus += int(b.requirement(u, s, t, r)[1])
-	if b:
-		bonus += b.impact_ahead(u, s)  # First Chair and the like: every blow of the use carries it (impact_of())
-	var blow := hit_tags(u, s, t, b) if b and t else u.skill_tags(s)
-	var more := u.stat(&"damage", blow) if b and t else 0.0  # its damage effects on the blow's tags, as cast() multiplies (Sally on an ambush)
-	var lo := maxi(roundi(maxi(tier.power + count + bonus, 1) * (1.0 + more)), 1) * hits
-	var hi := maxi(roundi(maxi(tier.power + count * tier.dice.y + bonus, 1) * (1.0 + more)), 1) * hits
-	var avg := (lo + hi) / 2.0
-	var kept := damage_rolls(u, blow) if b and t else 1  # the best of this many rolls of the dice (Backstab)
-	if kept > 1:
-		var dice := Vector2i(count, tier.dice.y)
-		avg += (best_average(dice, kept) - best_average(dice, 1)) * (1.0 + more) * hits
-	return {lo = lo, hi = hi, avg = avg}
+	var known := b != null and t != null
+	var foe := known and t != u and not Faction.friends(t.faction, u.faction)
+	var blow := hit_tags(u, s, t, b) if known else u.skill_tags(s)
+	var req: Array = b.requirement(u, s, t, r) if known else [0, 0, 0, 0, 0.0]
+	var acts: Behaviour.Cast = null
+	if known and not s.behaviours.is_empty():  # its behaviours' bonus() and bonus_dice() (Spike, Bludgeon): a Cast of the blow, as cast_of() makes but on the tags read here
+		acts = Behaviour.Cast.new()
+		acts.battle = b
+		acts.caster = u
+		acts.target = t
+		acts.meant = t
+		acts.skill = s
+		acts.rank = r
+		acts.foe = foe
+		acts.mods = u.mods(s)
+		acts.tags = blow
+	var bl := blow_of(u, s, t, b, ri, foe, blow, passion(u, t), int(req[1]), b.impact_ahead(u, s) if b else 0, acts)  # the plan's Blow: the one reckoning of a hit (CastPlan)
+	if not known:
+		bl.kept = 1  # (who it rolls against decides Backstab's rolls)
+	return {lo = bl.lo(), hi = bl.hi(), avg = bl.avg()}
 
 
 # What a hit with s by u on t would do beyond damage_range(), as its behaviours foresee it
@@ -3609,7 +3953,7 @@ func _foresee_taken(u: Unit, s: Skill, t: Unit) -> Dictionary:
 
 
 func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
-	if not t or (s.behaviours.is_empty() and not s.effects.any(func(e: Effect): return DRIVES.has(StringName(e.stat)))):
+	if not t or (not s.behaviours.any(func(x: Behaviour): return x.foresees()) and not s.effects.any(func(e: Effect): return DRIVES.has(StringName(e.stat)))):
 		return {}
 	var foe := t != u and not Faction.friends(t.faction, u.faction)
 	var c := cast_of(u, s, t, u.rank(s), foe)
@@ -3632,7 +3976,8 @@ func _foresee(u: Unit, s: Skill, t: Unit) -> Dictionary:
 		out.spill += float(f.get("spill", 0.0))
 		out.worth += float(f.get("worth", 0.0))
 		out.afflicts = minf(out.afflicts + float(f.get("afflicts", 0.0)), 1.0)
-	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 or out.worth != 0.0 else {}
+		out.harms = out.get("harms", 0.0) + float(f.get("harms", 0.0))
+	return out if out.hi > 0 or not out.notes.is_empty() or out.spill != 0.0 or out.worth != 0.0 or out.get("harms", 0.0) > 0.0 else {}
 
 
 # What f reads with u standing on c, where it could walk to, rather than where it is (foresee() from there: the AI
@@ -3712,7 +4057,14 @@ func foresee_drive(by: Unit, t: Unit, from: Vector2i, dir: int, n: int, teleport
 # Unrestricted-click): whoever is there takes it as an ordinary cast. If it doesn't land - nobody there, or
 # not quite in reach of what is - it's spent on thin air, as long as the tile itself was in reach
 # of a Medium target. Returns &"hit", &"miss", or &"" when it couldn't be tried at all.
-func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
+func attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:  # an action: logged (journal), its body _act_attempt()
+	var e := journal.open(&"attempt", [caster, skill, c])
+	var r := _act_attempt(caster, skill, c)
+	journal.close(e, r)
+	return r
+
+
+func _act_attempt(caster: Unit, skill: Skill, c: Vector2i) -> StringName:
 	if not _acting(caster) or skill not in caster.actives or not skill.for_foes() or skill.behaviour(&"zone") or not on_map(c):
 		return &""
 	var t := unit_at(c)
@@ -3739,7 +4091,14 @@ func _lose_cover(u: Unit) -> void:
 # Darkstone's zone, Flamewall, Solar and Wildfire's cones, Observe, Shields Up!, Well Up); trap skills (Snare) lay a trap there (lay());
 # channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
-func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
+func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:  # an action: logged (journal), its body _act_cast_at()
+	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall])
+	var r := _act_cast_at(caster, skill, c, held, chose, fall)
+	journal.close(e, r)
+	return r
+
+
+func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	if _casting == 0:
@@ -3763,7 +4122,7 @@ func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "",
 func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := false) -> bool:
 	if not _acting(caster) or skill not in caster.actives or not skill.on_tile() or not on_map(c):
 		return false
-	if (caster.stat(&"mist") > 0.0) != skill.mist_only:
+	if (caster.stat(&"mist") > 0.0) != skill.mist_only():
 		return false  # a mist only Coalesces (Vaporize)
 	if not caster.shaped_allows(skill):
 		return false  # a beast's mind (Beastshape)
@@ -3783,6 +4142,9 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 	if not caster.pay_for(skill, price_cut(caster, skill, [at] as Array[Unit])):
 		return false
 	caster.face(c)
+	if not _cast_moment(caster, skill, null):
+		used.emit(caster, skill, c, 0)
+		return true  # interrupted as it began: paid for, and nothing lands
 	_burn(caster, skill)
 	if skill.channel:
 		end_channel(caster)
@@ -3822,16 +4184,17 @@ func lay(u: Unit, skill: Skill, c: Vector2i) -> Snare:
 	t.vibe = plan.vibe
 	t.dice = plan.dice
 	t.times = plan.times * r
-	t.bonus = plan.bonus + (u.mod(plan.bonus_stat, skill.tags) if plan.bonus_stat else 0)
+	var stags := u.skill_tags(skill)
+	t.bonus = plan.bonus + (u.mod(plan.bonus_stat, stags) if plan.bonus_stat else 0)
 	t.damage_tags = plan.damage_tags
 	t.blast = plan.blast
 	t.reveals = plan.reveals
 	t.level = r
 	t.wounds = plan.wounds
-	t.wound_turns = maxi(r + (u.mod(plan.bonus_stat, skill.tags) if plan.bonus_stat else 0), 1)
+	t.wound_turns = maxi(r + (u.mod(plan.bonus_stat, stags) if plan.bonus_stat else 0), 1)
 	var snare := Snare.new(t, u)
 	snare.known[u] = true
-	if &"trap" in skill.tags:
+	if &"trap" in stags:
 		var word := maxf(u.mod(&"charisma"), 1.0) * (1.0 + u.stat(&"trap_word"))
 		for o in members(u.faction):
 			if roundi(Vector2(o.cell).distance_to(Vector2(u.cell))) <= word:
@@ -3909,7 +4272,14 @@ func equip_ap(u: Unit, it: Item) -> float:
 
 # Puts it on u, paying equip_ap() from its general AP. False (nothing changes) if it can't - or if
 # what's in that slot is bound on (Shackles: unshackle() first).
-func equip(u: Unit, it: Item, slot := "") -> bool:
+func equip(u: Unit, it: Item, slot := "") -> bool:  # an action: logged (journal), its body _act_equip()
+	var e := journal.open(&"equip", [u, it, slot])
+	var r := _act_equip(u, it, slot)
+	journal.close(e, r)
+	return r
+
+
+func _act_equip(u: Unit, it: Item, slot := "") -> bool:
 	var there: Item = u.get(slot if slot else it.slot) if it else null
 	if not outfitting(u) or not u.can_wear(it) or (there and there.binding) or u.ap_for(&"equip") < equip_ap(u, it) - 0.0001:
 		return false
@@ -3921,7 +4291,14 @@ func equip(u: Unit, it: Item, slot := "") -> bool:
 
 
 # Takes what's in u's slot off, free. What came off, or null if it couldn't.
-func unequip(u: Unit, slot: String) -> Item:
+func unequip(u: Unit, slot: String) -> Item:  # an action: logged (journal), its body _act_unequip()
+	var e := journal.open(&"unequip", [u, slot])
+	var r := _act_unequip(u, slot)
+	journal.close(e, r)
+	return r
+
+
+func _act_unequip(u: Unit, slot: String) -> Item:
 	var it: Item = u.get(slot)
 	if not it or not outfitting(u) or it.binding:  # shackles come off through unshackle()
 		return null
@@ -3930,7 +4307,14 @@ func unequip(u: Unit, slot: String) -> Item:
 
 # After a Meditation (respec_room), u moves up to that many points from some core stats into others
 # (Unit.respec_by()), all or nothing. The room is spent either way. True if they shifted.
-func respec(u: Unit, changes: Dictionary) -> bool:
+func respec(u: Unit, changes: Dictionary) -> bool:  # an action: logged (journal), its body _act_respec()
+	var e := journal.open(&"respec", [u, changes])
+	var r := _act_respec(u, changes)
+	journal.close(e, r)
+	return r
+
+
+func _act_respec(u: Unit, changes: Dictionary) -> bool:
 	if u.respec_room <= 0:
 		return false
 	var room := u.respec_room
@@ -3941,24 +4325,18 @@ func respec(u: Unit, changes: Dictionary) -> bool:
 	return true
 
 
-# Binds a skill's item (Judgement: Shackles) onto t at rank r, weight r, in place of its trinket - stowed
-# till they come off. Its Shackled effect (the skill's effects, r turns) is the lock.
-func _bind(caster: Unit, skill: Skill, t: Unit, r: int) -> void:
-	var it: Item = skill.binds.duplicate()
-	it.rank = r
-	it.weight = r
-	if t.trinket and not t.trinket.binding:
-		t.stowed = t.trinket
-	t.trinket = it
-	t.refit()
-	bound.emit(caster, t, it)
-
-
 # u works at its shackles on its turn, for their rank in AP whatever comes of it: &"unlock" takes them
 # off once they're no longer locked (Shackled has run out, or been cleansed); &"pick" lockpicks them
 # (a dex check at their `picks` difficulty, their rank); &"pry" pries them apart (str, `prised`). Off,
 # its stowed trinket goes back on and the shackles fall away. True if they came off.
-func unshackle(u: Unit, how: StringName) -> bool:
+func unshackle(u: Unit, how: StringName) -> bool:  # an action: logged (journal), its body _act_unshackle()
+	var e := journal.open(&"unshackle", [u, how])
+	var r := _act_unshackle(u, how)
+	journal.close(e, r)
+	return r
+
+
+func _act_unshackle(u: Unit, how: StringName) -> bool:
 	var it := u.trinket
 	if not it or not it.binding or not _acting(u) or u.ap_for(&"equip") < it.ranked() - 0.0001:
 		return false
@@ -3989,7 +4367,14 @@ func unshackle(u: Unit, how: StringName) -> bool:
 # Uses an item, paying its AP: a consumable from the stash, used up (a Heart: an extra life for good),
 # or the one in u's trinket slot that restores something (a potion: Item.restores; restore()), which
 # empties it until the battle ends (Item.empty; refill()). False if it can't.
-func use_item(u: Unit, it: Item) -> bool:
+func use_item(u: Unit, it: Item) -> bool:  # an action: logged (journal), its body _act_use_item()
+	var e := journal.open(&"use_item", [u, it])
+	var r := _act_use_item(u, it)
+	journal.close(e, r)
+	return r
+
+
+func _act_use_item(u: Unit, it: Item) -> bool:
 	if it == null or it.readable() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
 		return false  # (a book is read: study())
 	if not u.pay(item_ap(it, u), &"equip"):
@@ -4007,7 +4392,14 @@ func use_item(u: Unit, it: Item) -> bool:
 # u reads a book (Item.readable()), paying its AP: a medium charisma check and a medium intelligence check, both rolled. Passing both, it
 # may take one change the book offers (Item.tweaks(), Unit.tweak(): the HUD asks the player, an AI unit takes Unit.fancy()); the book is
 # used up either way, the caller's to take from the stash. {} if it can't read it, else {passed, tweaks: the offer (none on a fail), cha, int: how each went}.
-func study(u: Unit, it: Item) -> Dictionary:
+func study(u: Unit, it: Item) -> Dictionary:  # an action: logged (journal), its body _act_study()
+	var e := journal.open(&"study", [u, it])
+	var r := _act_study(u, it)
+	journal.close(e, r)
+	return r
+
+
+func _act_study(u: Unit, it: Item) -> Dictionary:
 	if it == null or not it.readable() or not outfitting(u) or not u.pay(item_ap(it, u), &"equip"):
 		return {}
 	var cha := check(u, &"charisma", null, Difficulty.dc(&"medium")).won
@@ -4167,25 +4559,6 @@ func linked(o: Unit) -> Array[Unit]:
 	return out
 
 
-# Coordinate: caster links up with its teammates within its cha mod in tiles (at least 1) and its
-# leader, wherever it is, putting the skill's effects on each of them as on itself: they pool what they
-# make out (read()).
-# Walks the units itself (not units_in()): teammates() reads each one through the links made so far (linked()), so who counts depends on the order.
-func _link(caster: Unit, skill: Skill, r: int) -> void:
-	var near := maxi(caster.mods(skill).stat(caster.mod(&"charisma"), &"stat_range"), 1)  # its reach: stat range
-	for o: Unit in units.values():
-		if o == caster or not o.is_alive() or not teammates(caster, o):
-			continue
-		if Command.tiles(o.cell, caster.cell) <= near or o == caster.follows:
-			for e in skill.effects:
-				var n := skill.lasts(r, caster)
-				var a := o.afflict(e, n + (1 if o.faction == turn else 0), caster.mods(skill).irank(r, &"rank_impact") if e.per_rank else r)
-				a.skill = skill
-				a.by = caster
-				a.since = turns_begun
-				drive(o, e, a)  # shove, fear, entrance
-
-
 # Each takes the other for a teammate (Command: only teammates give each other orders or share a
 # party). A persona's stance can put it on the wrong team in an ally's eyes (Read.attitude()); not
 # making out its side at all, they still trust it.
@@ -4295,9 +4668,18 @@ func _lucky_use(caster: Unit, skill: Skill, target: Unit) -> void:
 # Walks the straight line toward `dest` (see walk()), paying movement and the same AP per step.
 # A trap it stops on springs. Ground a unit standing still passes by (Meander: Unit.passes_by())
 # does nothing to it. Held, it must break free first (_break_free()). Returns the tiles passed.
-func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
+func travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:  # an action: logged (journal), its body _act_travel()
+	var e := journal.open(&"travel", [u, dest])
+	var r := _act_travel(u, dest)
+	journal.close(e, r)
+	return r
+
+
+func _act_travel(u: Unit, dest: Vector2i) -> Array[Vector2i]:
 	var passed: Array[Vector2i] = []
 	if not _acting(u) or dest == u.cell or u == interrupter:  # an interrupt is skill uses, no walking
+		return passed
+	if not _dares_walk(u, dest):  # it believes the walk kills it and balked: nothing walked, nothing paid
 		return passed
 	if held_by(u) and not _break_free(u):
 		return passed
@@ -4433,7 +4815,7 @@ func escape_cost(u: Unit) -> float:
 	var a := held_by(u)
 	if a == null:
 		return 0.0
-	return float(maxi(1 + a.by.mod(a.skill.stat(), a.skill.tags), 1)) if a.by else 1.0
+	return float(maxi(1 + a.by.mod(a.skill.stat(), a.by.skill_tags(a.skill)), 1)) if a.by else 1.0
 
 
 # Held, u tries to move away from its holder: it spends escape_cost() movement, then d20 + its mod in
@@ -4450,7 +4832,7 @@ func _break_free(u: Unit) -> bool:
 	if u.move_left() < cost - 0.0001:
 		return false
 	u.walked(0, cost)
-	var vs := check(u, s.stat(), by, s.stat(), {role = &"defensive", tags = s.tags, ties = false})  # the holder wins ties
+	var vs := check(u, s.stat(), by, s.stat(), {role = &"defensive", tags = by.skill_tags(s), ties = false})  # the holder wins ties
 	struggled.emit(u, by, vs.mine.total, vs.theirs.total)
 	if vs.won:
 		_let_go(u, s)
@@ -4467,6 +4849,16 @@ func _break_free(u: Unit) -> bool:
 # unit doesn't know is bad.
 # `expected` gives the walk as `u` sees it coming: ground it can't make out counts as plain, units it
 # can't locate aren't in the way, and the rng is left as it was (so the real walk takes this line).
+# Whether u goes ahead with walking to dest: the way it expects to go (walk() `expected`) and what it believes that costs it
+# (CertainDeath.walk_loss()); believed fatal, the wis check (CertainDeath.gate()). The player's walks and the AI's (its orders too) alike.
+func _dares_walk(u: Unit, dest: Vector2i) -> bool:
+	var path: Array = walk(u, dest, true).path
+	var loss := death.walk_loss(u, path) if not path.is_empty() else 0.0
+	if path.is_empty() or (loss <= 0.0 and CertainDeath.dread(u) <= 0):
+		return true  # (no loss: believed fatal only by one Dread convinced)
+	return death.gate(u, loss, loss, [u.name, u.cell, dest, "walk"])
+
+
 func walk(u: Unit, dest: Vector2i, expected := false) -> Dictionary:
 	_lure_open()
 	var state := rng.state
@@ -4866,7 +5258,7 @@ func hollow(u: Unit, o: Unit) -> bool:
 
 # A caster that presents a kit (Perception.tips_off()) used a skill outside it: each viewer it fools that sees it do it grows suspicious.
 func _tip_off(caster: Unit, skill: Skill, _at: Variant, _dealt: int) -> void:
-	if caster.shows_skills.is_empty() or skill.hostile or skill in caster.shows_skills or &"subtle" in skill.tags:
+	if caster.shows_skills.is_empty() or skill.hostile or skill in caster.shows_skills or &"subtle" in caster.skill_tags(skill):
 		return
 	for o: Unit in units.values():
 		if o.is_alive() and Perception.tips_off(self, o, caster, skill):
@@ -5870,12 +6262,16 @@ func standing_at(u: Unit, c: Vector2i, read: Callable) -> Variant:
 # effects on whoever is on it (Magic Stew); a sleeper with an ally beside it wakes up; then timed
 # effects count down and zones wear off, and the fallen get back up (_revive()).
 func end_turn() -> void:
+	var e := journal.open(&"end_turn", [])  # an action: logged (journal)
 	Pace.whole(_end_turn)  # whole, at once (end_turn_paced(): over frames)
+	journal.close(e)
 
 
 # end_turn() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its units and its steps.
 func end_turn_paced() -> void:
+	var e := journal.open(&"end_turn", [])  # an action: logged (journal), as end_turn() (a replay plays it whole: the same turn end)
 	await Pace.paced(self, _end_turn)
+	journal.close(e)
 
 
 func _end_turn() -> void:
@@ -6083,7 +6479,8 @@ func _grip(u: Unit) -> void:
 	var before := u.hp
 	if s.drowns != Vector2i.ZERO and u.is_alive() and submerged(u) and not u.has_tag(&"aquatic"):  # the aquatic breathe water
 		var dice := Vector2i(s.drowns.x * (by.mods(s).irank(a.rank, &"rank_impact") if s.dice_per_rank else 1), s.drowns.y)  # a die count a rank, when it says so
-		u.hit(roll(dice) + by.mod(s.stat(), s.tags), s.tags, by)
+		var stags := by.skill_tags(s)
+		u.hit(roll(dice) + by.mod(s.stat(), stags), stags, by)
 	gripped.emit(u, by, before - u.hp)
 	if u.hp < before:
 		_hurt_by(u, by)
@@ -6359,6 +6756,12 @@ func rounds_since(since: int) -> int:
 	return ceili((turns_begun - since) / float(maxi(sides.size(), 1)))
 
 
+# The round the battle is in (1 as it begins, 0 before any side's turn): the one reading of how long a fight has run, for
+# rules that grow with it (Long Night ??: Luun's).
+func round_now() -> int:
+	return rounds_since(0)
+
+
 # The tiles foe t could have reached from `from` on `budget` movement, as viewer o can reckon it:
 # ground o makes out (known_ground(); the rest plain), every step priced by stride() as t's walk would be
 # paid (its movement effects, Peel), no one standing in its way, within `budget` tiles as the crow flies
@@ -6603,6 +7006,7 @@ func interrupt(u: Unit) -> Array[StringName]:
 	if u.rested_turns > 0:
 		u.rested_turns = 0
 		ended.append(&"watch")
+	_broken[u] = _broken.get(u, 0) + 1
 	interrupted.emit(u, ended)
 	return ended
 
@@ -6740,75 +7144,65 @@ func submerged(u: Unit) -> bool:
 	return a != null and a.by != null and a.by.cell == u.cell
 
 
-# Floods c to `rank` deep for `turns` of its setter's side's turns (Well Up): a layer over what's there,
-# slowing movement and putting out fire. Laid again, it keeps the deeper and the longer.
+# Lays a ranked copy of `base` (ranked()) over c at `rank` for `turns` of its setter's side's turns (Behaviours/layer.gd: Well Up's Flood,
+# Fogbank's Brainfog; any terrain laid by rank): a layer over what's there. Laid again over a layer of the same base, it keeps the stronger
+# and the longer. Ground that douses puts out fire there. The layer laid or raised; null for rank 0 or off the map.
+func lay_ranked(c: Vector2i, base: Terrain, rank: int, turns: int, by: Unit = null) -> Layer:
+	if rank <= 0 or not on_map(c):
+		return null
+	for l: Layer in layers.get(c, []):
+		if l.rank > 0 and l.terrain.get_meta(&"ranked_from", null) == base:
+			if rank > l.rank:
+				l.rank = rank
+				l.terrain = ranked(base, rank)
+			l.turns = maxi(l.turns, turns)
+			_restack(c)
+			if base.douses:
+				douse(c)
+			return l
+	var l := lay_layer(c, ranked(base, rank), true)
+	l.rank = rank
+	l.turns = turns
+	l.faction = by.faction if by else turn
+	if base.douses:
+		douse(c)
+	return l
+
+
+# Floods c to `rank` deep (a Flood: water, slowing movement, putting out fire; drains as its setter's side ends its turns).
 func flood(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
-	if rank <= 0 or not on_map(c):
-		return
-	for l: Layer in layers.get(c, []):
-		if l.rank > 0 and &"flood" in l.terrain.tags:
-			if rank > l.rank:
-				l.rank = rank
-				l.terrain = _flood_terrain(rank)
-			l.turns = maxi(l.turns, turns)
-			_restack(c)
-			douse(c)
-			return
-	var l := lay_layer(c, _flood_terrain(rank), true)
-	l.rank = rank
-	l.turns = turns
-	l.faction = by.faction if by else turn
-	douse(c)
+	lay_ranked(c, FLOOD, rank, turns, by)
 
 
-var _floods := {}  # rank -> the Flood terrain at that depth
-
-
-func _flood_terrain(rank: int) -> Terrain:
-	if rank not in _floods:
-		var t: Terrain = FLOOD.duplicate()
-		t.depth = rank
-		t.drag = FLOOD.drag * rank
-		t.name = "Flood %s" % Skill.roman(rank)
-		_floods[rank] = t
-	return _floods[rank]
-
-
-# Lays Brainfog over c at `rank` for `turns` of its setter's side's turns (Fogbank): a layer over what's there. Laid
-# again, it keeps the stronger and the longer. Whoever it meets there (ground_afflicts()) saves or has its
-# information clouded.
+# Lays Brainfog over c at `rank`: whoever it meets there (ground_afflicts()) saves or has its information clouded.
 func fog(c: Vector2i, rank: int, turns: int, by: Unit = null) -> void:
-	if rank <= 0 or not on_map(c):
-		return
-	for l: Layer in layers.get(c, []):
-		if l.rank > 0 and &"brainfog" in l.terrain.tags:
-			if rank > l.rank:
-				l.rank = rank
-				l.terrain = _fog_terrain(rank)
-			l.turns = maxi(l.turns, turns)
-			_restack(c)
-			return
-	var l := lay_layer(c, _fog_terrain(rank), true)
-	l.rank = rank
-	l.turns = turns
-	l.faction = by.faction if by else turn
+	lay_ranked(c, BRAINFOG, rank, turns, by)
 
 
-var _fogs := {}  # rank -> the Brainfog terrain at that rank
+var _ranks := {}  # base terrain -> {rank: its copy}
 
 
-func _fog_terrain(rank: int) -> Terrain:
-	if rank not in _fogs:
-		var t: Terrain = BRAINFOG.duplicate()
-		t.level = rank  # the afflicted effects' rank and the save's difficulty
-		var fx: Array[Effect] = []
-		for e: Effect in t.afflicts:
-			var f: Effect = e.duplicate()
-			f.turns = rank  # lasts as long as the fog
-			fx.append(f)
-		t.afflicts = fx
-		_fogs[rank] = t
-	return _fogs[rank]
+# `base` at `rank`, a copy made once: its depth and drag x rank (a Flood: base depth 1, so rank deep, and named by it: "Flood III");
+# ground that afflicts gets the rank as its level (the save's difficulty and the effects' rank) and its afflictions last rank turns.
+func ranked(base: Terrain, rank: int) -> Terrain:
+	var made: Dictionary = _ranks.get_or_add(base, {})
+	if rank not in made:
+		var t: Terrain = base.duplicate()
+		t.set_meta(&"ranked_from", base)
+		t.depth = base.depth * rank
+		t.drag = base.drag * rank
+		if base.depth > 0:
+			t.name = "%s %s" % [base.name, Skill.roman(rank)]
+		if not base.afflicts.is_empty():
+			t.level = rank
+			var fx: Array[Effect] = []
+			for e: Effect in base.afflicts:
+				var f: Effect = e.duplicate()
+				f.turns = rank  # lasts as long as the layer
+				fx.append(f)
+			t.afflicts = fx
+		made[rank] = t
+	return made[rank]
 
 
 # What c's ground puts on u as it steps or lands there: its afflicts, for their turns, unless u saves
@@ -7041,10 +7435,15 @@ func mend(t: Unit, hp: int, power: int, per_wound := 0, rounded := 0, tags: Arra
 # Where a dragging skill (Drown) would take t: the nearest free ground with its tag, by how far t
 # must be dragged, that the caster could walk to (within what its AP buys); null if there's none.
 func drag_spot(caster: Unit, skill: Skill, t: Unit) -> Variant:
+	return drag_spot_to(caster, skill.drags(), t)
+
+
+# The same for ground tagged `tag` (Behaviours/drag.gd).
+func drag_spot_to(caster: Unit, tag: StringName, t: Unit) -> Variant:
 	var best: Variant = null
 	var walk := caster.move_left()
 	for c in cells_near(caster.cell, walk):
-		if skill.drags() not in terrain(c).tags or (unit_at(c) and unit_at(c) != t):
+		if tag not in terrain(c).tags or (unit_at(c) and unit_at(c) != t):
 			continue
 		if Command.tiles(caster.cell, c) > walk:
 			continue
@@ -7142,6 +7541,8 @@ static func persona_rank(u: Unit, s: Skill) -> int:
 
 
 func _acting(u: Unit) -> bool:
+	if u == _reactor:
+		return phase == Phase.TURNS and u.is_alive() and not u.stopped()  # answering a moment (react_cast()), whoever's turn it is
 	if interrupter:
 		return u == interrupter and phase == Phase.TURNS and u.is_alive() and not u.stopped()  # only it, until it's done
 	return phase == Phase.TURNS and (u.faction == turn or (posing(u) and u.follows.faction == turn)) and u.is_alive() and not u.stopped()
@@ -7437,31 +7838,12 @@ func _starkind(u: Unit, ending: bool) -> void:
 		u.queue_free()
 
 
-# Breathtaking: a curse that lands gives its target a stack of Asphyxia - each 1% x the caster's
-# Breathtaking rank of its max HP gone (Applied.scale) - holding for (1 + that rank) of its turns since
-# the last, then falling a stack a turn.
-func _choke(caster: Unit, t: Unit) -> void:
-	var k := roundi(caster.stat(&"breathless"))
-	var a: Unit.Applied
-	if ASPHYXIA in t.timed:
-		a = t.timed[ASPHYXIA]
-		a.rank += 1
-	else:
-		a = t.afflict(ASPHYXIA, 1, 1)
-	a.turns = 1 + k + (1 if t.faction == turn else 0)
-	a.fades = true
-	a.scale = maxf(a.scale, k)
-	a.by = caster
-	a.since = turns_begun
-	t.refit()
-
-
 # --- Strike
 
 # A chain skill (Strike) on a foe: up to rank hits (one, with Brutal Strike's single), each rolling on
 # its own - d20 + its attack mod (and bracing) - a hit in a row, against Defense; a miss ends it. Each
-# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Effect stats)
-# shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
+# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Behaviour.StrikeRider:
+# Behaviours/strike_rider.gd, carried on the use as Volley.strike) shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
 # (the first hit + its weapon's rank + this), steady (the first this hits: no penalty, and a miss
 # doesn't end it), featured (the first this hits + cha mod, up to this), recording (the first this hits
 # try to curse the foe's leftmost skill: _record()), and its element (imbued, or Elemental Mastery:
@@ -7475,14 +7857,18 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 	var tier := skill.tier(r)
 	if not tier:
 		return 0
-	var hits := (1 if caster.stat(&"single") > 0.0 else r) + extra
+	var sr := Behaviour.StrikeRider.of(caster)  # its passives' shape of it (Brutal Strike, Strike Out...)
+	var v := use_of(caster)
+	if v:
+		v.strike = sr
+	var hits := (1 if sr.single else r) + extra
 	var m := caster.mods(skill)
-	var steady := roundi(caster.stat(&"steady"))
-	var featured := roundi(caster.stat(&"featured"))
-	var recording := roundi(caster.stat(&"recording"))
-	var decisive := caster.stat(&"decisive") > 0.0
-	var brutal := roundi(caster.stat(&"brutal"))
-	var elemental := caster.stat(&"elemental") > 0.0
+	var steady := roundi(sr.steady)
+	var featured := roundi(sr.featured)
+	var recording := roundi(sr.recording)
+	var decisive := sr.decisive
+	var brutal := roundi(sr.brutal)
+	var elemental := sr.elemental
 	var element := caster.element if caster.element else God.tag_of(caster.deity(), &"fire")
 	var imbued := caster.imbued > 0
 	var blow := tags.duplicate()
@@ -7541,6 +7927,9 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		if acts:
 			for bh in skill.behaviours:
 				power += bh.bonus(acts)
+				var d := bh.bonus_dice(acts)  # Bludgeon (rolled after the hit's dice here, as bonus() rolled it before)
+				if d.x > 0:
+					power += roll(d)
 		if i < featured:
 			power += clampi(caster.mod(&"charisma"), 0, featured)
 		if i == 0:
@@ -7556,10 +7945,10 @@ func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName]
 		if i < recording and t.is_alive():
 			_record(caster, t)
 	if gross > 0 and next_to(caster.cell, t.cell):
-		_refill(caster, t, gross)  # Starblade
+		blown(caster, t, gross)  # (Starblade)
 	if imbued and depth == 0:
 		caster.imbued -= 1
-	var again := roundi(caster.stat(&"restrike"))
+	var again := roundi(sr.restrike)
 	if landed >= 12 and again > 0 and depth < 3 and t.is_alive():  # Strike!: a strike, bowled
 		landed += _chain(caster, skill, t, r, tags, again - 1, depth + 1, acts, req)  # the same use: its hits pool with these (Heavy Strike)
 	if depth == 0 and landed >= PERFECT_HITS:  # three strikes in a row: a perfect game
@@ -7810,7 +8199,7 @@ func _burn(u: Unit, s: Skill) -> void:
 # it, rounded up. The less it has spent this turn, the more there is to burn.
 func _discipline(u: Unit, s: Skill, foe: bool) -> void:
 	u.disciplined = 0
-	if u.stat(&"discipline") <= 0.0 or not foe or not (s.attacks() or s.chain):
+	if u.stat(&"discipline") <= 0.0 or not foe or not (s.attacks() or s.chains()):
 		return
 	var left := 0.0
 	for p in u.ap:
@@ -7848,7 +8237,7 @@ static func discipline_keen(u: Unit) -> int:
 static func discipline_damage(u: Unit, s: Skill) -> float:
 	if u.disciplined <= 0:
 		return 0.0
-	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), s.tags), s.tags), 1)
+	return discipline_points(u) * DISCIPLINE_DAMAGE * maxi(u.mod(u.wielded(s.stat(), u.skill_tags(s)), u.skill_tags(s)), 1)
 
 
 # Priming (the prime stat: Chant), as its side's turn ends with it having waited (rested) through it: each
@@ -7897,8 +8286,12 @@ func lie_low(u: Unit) -> void:
 # an execute (Death, at its rank), cut by how hurt it is: x (HP left / max HP, Unit.execute_share()) /
 # rank - and a check that executes, so check effects tagged execute add to it (Unit.check_bonus()).
 func last_stand(u: Unit, execute := 0) -> int:
-	var c := Check.check(stand_bonus(u, execute), 0, Check.Kind.LAST_STAND)
-	return resolve(c.cut(stand_share(u, execute))).total
+	return resolve(stand_roll(u, execute).cut(stand_share(u, execute))).total
+
+
+# The d20 of u's last stand (last_stand()), uncut: what a forecast enumerates (Check.totals(): Level Down's odds).
+static func stand_roll(u: Unit, execute := 0) -> Check:
+	return Check.check(stand_bonus(u, execute), 0, Check.Kind.LAST_STAND)
 
 
 # What a last stand adds to its d20 (last_stand()), and the share of it that counts.
@@ -7938,69 +8331,9 @@ func requirement(caster: Unit, skill: Skill, target: Unit, r: int) -> Array:
 
 
 
-# Level Down: rank rolls of d20 + the caster's mod, each beating the higher of the foe's average stat
-# mod + level and its last stand. Each that does takes a level off it, for as many turns (rank - misses):
-# the skill's level effect at that rank, brittle (easily cleansed).
-# `r`: its rank impact (Battle.cast()); `req`: its contingency's payoff (+ to each roll, its edge). How
-# many levels it took.
-func _level_down(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 0, 0.0]) -> int:
-	var bar := maxi(level_floor(t), last_stand(t))
-	var hits := 0
-	for i in r:
-		var roll := check(caster, skill.stat(), null, bar, level_opts(caster, skill, req))
-		contested.emit(caster, t, roll.mine.total, bar)
-		if roll.won:  # beating the bar, not meeting it
-			hits += 1
-	_lose_cover(caster)
-	_lose_cover(t)
-	if hits > 0:
-		for e in skill.effects:
-			var a := t.afflict(e, hits + (1 if t.faction == turn else 0), hits)
-			a.total = hits
-			a.skill = skill
-			a.by = caster
-			a.since = turns_begun
-	leveled.emit(caster, t, hits)
-	return hits
-
-
-
-# What Level Down's bar never falls below: t's average stat mod + its level (the rest is its last stand).
-static func level_floor(t: Unit) -> int:
-	return t.average_mod() + t.lv()
-
-
-# The helper's options for one of Level Down's rolls: its contingency's + hit and edge, the caster's skill
-# tags; a roll must beat the bar, not meet it.
-static func level_opts(caster: Unit, skill: Skill, req: Array) -> Dictionary:
-	return {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), ties = false}
-
-
-# The chance (0-1) Level Down by caster takes at least a level off t (_level_down()): the bar is one last
-# stand rolled for all `ri` rolls, so each of its totals is weighed in turn and the rolls, each its odds
-# against that bar, are independent after it. The HUD's forecast and the AI read this (hit_chance()).
-static func level_odds(caster: Unit, skill: Skill, t: Unit, ri: int, b: Battle = null) -> float:
-	var req: Array = b.requirement(caster, skill, t, caster.rank(skill)) if b else [0, 0, 0, 0, 0.0]
-	var opts := level_opts(caster, skill, req)
-	var p := 0.0
-	for f in Check.totals(Check.check(stand_bonus(t), 0, Check.Kind.LAST_STAND)):
-		var each := odds(caster, skill.stat(), null, maxi(level_floor(t), f[0]), opts)
-		p += f[1] * (1.0 - pow(1.0 - each, ri))
-	return p
-
-
 # Impassioned Fighter: what its holder adds to a skill's primary mod used on a unit beside it.
 static func passion(caster: Unit, target: Unit) -> int:
 	return roundi(caster.stat(&"impassioned")) if target and target != caster and next_to(caster.cell, target.cell) else 0
-
-
-# Lovely Caster: a love skill (tagged love, or carrying it for its caster - an Eros Smite) used on an
-# adjacent ally also heals it that share of its max HP.
-func _lovely(caster: Unit, skill: Skill, t: Unit) -> void:
-	var share := caster.stat(&"lovely")
-	if share > 0.0 and t != caster and t.is_alive() and next_to(caster.cell, t.cell) and &"love" in hit_tags(caster, skill):
-		t.healed_by = caster
-		mend(t, maxi(roundi(share * t.max_hp), 1), 0)
 
 
 # How strong a skill that decays with distance (Rejuvinate: Skill.decays) lands from caster on target:
@@ -8013,26 +8346,6 @@ func decay(caster: Unit, skill: Skill, target: Unit) -> float:
 	if fund is Reserve and (fund as Reserve).name == "Mana":
 		return 1.0
 	return maxf(1.0 - skill.decays * maxi(Command.tiles(caster.cell, target.cell) - 1, 0), 0.0)
-
-
-# Death: the foe's last stand against an execute at the skill's rank, against d20 + the caster's mod
-# (the caster wins ties). Failing, it takes 1 true damage and dies at once - keeping the HP it had for
-# revival and die-hard effects (Unit.slain_from). A heart left, it goes down as usual.
-# `r`: its rank impact (Battle.cast()); `req`: its contingency's payoff. Whether it killed.
-func _death(caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [0, 0, 0, 0, 0.0]) -> bool:
-	var vs := check(caster, skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), their_bonus = stand_bonus(t, r), cut = stand_share(t, r)})  # its last stand; the caster wins ties
-	contested.emit(caster, t, vs.mine.total, vs.theirs.total)
-	_lose_cover(caster)
-	_lose_cover(t)
-	if not vs.won:
-		return false
-	t.slain_from = t.hp
-	if not Downed.finish(t):  # one already Downed dies of it
-		t.damage(1)
-		t.slay()
-	caster.gain(&"kill", 1)
-	return true
-
 
 
 # --- Synergy
@@ -8093,7 +8406,7 @@ func _synergize(o: Unit) -> void:
 				continue
 			for e in t.timed:
 				var a: Unit.Applied = t.timed[e]
-				if a.skill and a.skill.investigated and p in a.known_to and o not in a.known_to:
+				if a.skill and a.skill.investigated() and p in a.known_to and o not in a.known_to:
 					o.noticed[t] = true
 					investigate(t, a.skill, [o] as Array[Unit], a.roll)
 					break

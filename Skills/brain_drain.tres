@@ -2,10 +2,21 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/brain_drain.gd" id="b_brain_drain"]
+[ext_resource type="Script" path="res://Behaviours/save_status.gd" id="b_save_status"]
+[ext_resource type="Resource" path="res://Effects/forgotten.tres" id="r_forgotten"]
 
-[sub_resource type="Resource" id="Behaviour_brain_drain"]
-script = ExtResource("b_brain_drain")
+[sub_resource type="Resource" id="Behaviour_save_status"]
+script = ExtResource("b_save_status")
+status = ExtResource("r_forgotten")
+stat = &"intelligence"
+rung = &"hard"
+landing = false
+blur = true
+already = "already forgetting"
+impactful = true
+gist = "draining its mind"
+gist_key = &"curse"
+says = "The target makes an {d:int mod} {k:check|Check} against {r:$dc} ($rung). Failing, it loses its {k:memories} for 1 to {t:$rank turns}, the more the further it fell short: ground it explored, foes it sighted and what it noticed are gone, then come back"
 
 [resource]
 script = ExtResource("1_skill")
@@ -14,5 +25,5 @@ glyph = "BD"
 tags = Array[StringName]([&"curse", &"magical", &"warlock", &"int"])
 costs = "high sweet nothings"
 radius_per_rank = 1.0
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_brain_drain")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_save_status")])
 rolls = false

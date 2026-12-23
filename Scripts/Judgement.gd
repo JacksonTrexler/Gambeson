@@ -119,8 +119,9 @@ static func affinity(t: Unit, seen: Dictionary) -> Dictionary:
 	for a: StringName in AFFINITIES:
 		w[a] = 0.0
 	for s: Skill in t.kit:
+		var st := t.skill_tags(s)
 		for a: StringName in AFFINITIES:
-			if AFFINITIES[a] in s.tags:
+			if AFFINITIES[a] in st:
 				w[a] += 1.0
 	if t.role:
 		for a: StringName in AFFINITIES:

@@ -76,7 +76,7 @@ func apply(c: Cast) -> void:
 	var hit := targets(c).filter(func(u: Unit): return u.is_alive() and u.faction)
 	var share := {}  # unit -> what its save let through, 0-1
 	for u: Unit in hit:
-		share[u] = Check.blurred(c.skill.tags, b.check(u, &"wisdom", null, dc(c), save_opts(c)))
+		share[u] = Check.blurred(c.stags(), b.check(u, &"wisdom", null, dc(c), save_opts(c)))
 	var rounds := c.skill.lasts(c.rank, c.caster)
 	var per := amount(c, hit.size())
 	if hit.size() == 1:

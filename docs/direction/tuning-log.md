@@ -1,0 +1,81 @@
+# Tuning log: every Tier 0 number a builder started with, grouped by tuning file (`autonomy.md`; the nightly and testing own them)
+
+## Wave 79 (2026-12-22)
+
+### `Tuning/risk.tres` (`RiskTuning`) - w79-risk-death, w79-death-skills
+- [T0] bands 0.15 / 0.35 / 0.6 / 0.85; dim 0.4; spend_weight 0.5; size 8; skull_size 9; aware_edge 1.0; blur_share 0.5; unease_bias 0.1; wary_bias 0.25; difficulty standard.
+- [T0] Glare: glare_dodge unfair, glare_save unfair, glare_save_stat wisdom, glare_impact_dc 12, glare_blur 0.75, dampen_share 1.0, dampen_most 4, dampen_sturdy_only 1.
+- [T0] Dread: dread_per_rank 2, dread_cap 12, dread_hold 1, dread_over 2, dread_floor 3, dread_worth 1.5, dread_convinced_worth 6, foreboding 0.1 per stack, dread_gain 1 (flat unease). Not sim-tuned.
+- [T0] Grave Sight: sight_per_rank 0.25, sight_most 0.9.
+
+### `Behaviours/reflex.gd` - w79-react-cast
+- [T0] PER_RANK = 1 (answers a turn per rank), CASTING = &"magical".
+
+### `Tuning/tether.tres` (`TetherTuning`) - w79-summon-tether
+- [T0] enabled, per_level 1, per_body 0, ease_per_rank 1.25, max_steps 8; Dazed ap -0.1, str -2, dex -2 per step. Set by `ai_sim.gd` scenario `tether` (squirrel swarm vs legion, rank 2/3/5 swarm wins 0.50/0.50/0.56).
+
+### `Tuning/library.tres` (`LibraryTuning`), `Loot/libranium.tres` - w79-library
+- [T0] cost 2 (the user's), drop chance 0.15, dust fade 0.55 / dim 0.74 / grain 0.05, tint (0.86, 0.74, 0.52).
+
+## Wave 79 part 2 (2026-12-22)
+
+### `Util/analytics.py`, `Tests/sims/skill_use.gd` - w79-analytics
+- [T0] MIN_HELD 30 unit-turns, RARE_RATE 2% casts per held turn, 14-day window, 8 skills per unit, 5v5, 25 rounds, 16 nightly seeds (`ANALYTICS_N`).
+
+### `Items/leashbell.tres` - w79-icons-items
+- [T0] Leashbell ??: `tether_ease` 2.0 (1.6 ranks' worth at `ease_per_rank` 1.25), rare; loot weight 1.0 in `Loot/demonologist.tres` inside its 0.08 chance.
+
+### `Snapshot`, `Journal` - w79-replay
+- [T0] `Snapshot.STATE_NODES` (Unit, PortalMark), `NODE_PROPS`, `SKIP`; `Journal.DIR`, `Journal.NEUTRAL`.
+
+### `Gods/`, `Effects/unnerved.tres`, `Skills/phantom_pain.tres` - w79-gods
+- [T0] Illusion tab colour #9e73c7; Garbulon smite unease_per_rank 0.5, pain_share 0.25, pain_unease 0.5 (rank V on a quarter-HP blow: 3 unease); `fret` 1; Phantom Pain: touch_turns 3, placate 1 per rank, range 3, cost "even".
+
+### `AiTuning` - w79-ai-unused
+- [T0] turn_blows 2.0, debuff_worth 0.15, debuff_turns 3, area_odds 0.75, friendly_fire 1.0, heal_fit 0.5.
+
+### `Effects/strained.tres` - w79-mindpalace
+- [T0] Strained: `check` -3 per rank, 1 turn (a copy of `CheckTuning.rung_dc` 3: set both); undo key Backspace.
+
+## Wave 80 (2026-12-22)
+
+### `Skills/intricacy.tres`, `long_night.tres`, `complicate.tres`, Glossary - w79-luun
+- [T0] Intricacy per_condition 1, counts_self true; Long Night rounds_per_step 2, per_step 1, least 1; Complicate fret 1, luck -1/rank, turns 2 + 1/rank, range 3 + 1/rank, "low ap"; Complexity colour #8f7fd6.
+
+### `Exhaustion` - w80-quickcast
+- [T0] `Exhaustion.QUICK` 0.5 of the universal pressure for a quick cast; spam in full.
+
+### `Tuning/library.tres` (`LibraryTuning`) - w80-library-2
+- [T0] upgrades [2] (Libranium per level past 1), sim_level 2, sim_seeds 6, sim_seeds_max 20, sim_side_max 6, sim_rounds 30, sim_field 24x14, sim_gap 8, sim_ms 25000.
+
+### `Tests/sims/skill_use.gd`, `nightly.sh` - w80-sim-maps
+- [T0] Scenario knobs: rounds (choke 20, water 30, long 40), bias 0.5 (long 0.7, stars 0.9), 6 draws on stars, map sizes and walls as in the plan; nightly: open n=6 (`ANALYTICS_N`) plus two of five maps, n=3 each (`ANALYTICS_SC_N`).
+
+## Wave 81 (2026-12-22)
+
+### `Scripts/TurnClock.gd`, `HUD` - w80-cast-c
+- [T0] `PLAY_MS` 2.0 (the presentation queue's share of a frame), `HOLD_FRAMES` 2.
+
+### `AiTuning`, behaviours - w80-ai-zones
+- [T0] debuff_role 0.5, pray_worth 3.0 (2.0 never paid Pray's 2 AP + 2 cost at rank I), zone_turns 3, zone_lane 0.5, zone_foes 3; guesses FOG_WORTH 0.5/rank, WATER_WORTH 0.5/rank, Flamewall 4.5 + wis mod, LEVEL_WORTH 1.0/level (Darkstone), FORM_WORTH 2.5, LOST 0.5.
+
+## Wave 82 to 83 (2026-12-22)
+
+### Code names, no `??` - w82-cast-b, w82-cast-b1b, w83-cast-b1c
+- [T0] `moments`, `act`, `reaches_others`, `spreads` (gone in b1b), `crits`, `forecast`, `foresees`, `again`, `stands_in`, `takes`, `odds`, `slays`, `stand_roll`, `CastPlan.Act`, `drag`, `lost`, `drags()`, `unpaid`, `drag_spot_to`, `investigated`, `disable`, `disables()`, `save_bonus`, `prevails`, `engulf`, `vies`, `won`, `mist_form`, `mist_only()`, `god_rider`, `blow_tags`, `carries`, `aids`, `carry_of`, moment `struck`, `passive_moments`, `passive_act`, `aided`, `blown`, `cursed`, moments `mended`/`blown`/`followed`/`closing`, `held`, behaviours `irradiate`, `breathless`, `lovely`, `refill`, `StrikeRider`, `riding`, `Volley.strike`, `strike_rider`.
+
+### `LibraryTuning` (group Ideas) - w83-library-ideas
+- [T0] ideas_base 1, ideas_per_wis 1, ideas_max 6, samples_base 2, samples_per_int 4, sample_noise 6, cost_weight 1, posture 4, synergy 1, depth 0.5, bar 1, trend 3, trend_min_held 10, trend_days 14, study_weight 6; `Loot/librarium_study.tres` chance 0.25.
+- [T0] `LibraryTuning.locked` false (w83-home).
+
+## Wave 83 to 85 (2026-12-22)
+
+### Code names, no `??` - w83-cast-b1d, w84-cast-b4, w84-skill-tweak
+- [T0] `chain`, `chains`, `heal_from`, `evade.gd` (exports reach, ease, stay, slack, efficiency), `save_status` (exports status, stat, rung, landing, blur, already, note, impactful, says, term, gist, gist_key), `roll_tweak` (needs, unless, rolls_rank, edge_by, bonus_rank, unspent, backed, says, gist), `jam.gd` exports `drains`, `contests`, `gives_back`, `SkillTweak` (`adds`, `tint`), `Effect.tweak`, `Unit.skill_tags()`, `skill_tint`, `tint_for`, `tweaks()`, `SkillTweak.seen`, `Cast.stags()`.
+
+### `LibraryTuning` (group Ideas) - w84-ideas-chunk
+- [T0] ideas_ms 4.0.
+
+### Skill numbers and `AiTuning` - w84-balance
+- [T0] Stun `roll_bonus` -3 (was -5); Interdict `edge` 1, AP 2 (was 3); Haluca `edge` 1, AP 3 (was 4); Shields Up! AP 2 (was 3); `AiTuning.pray_worth` 4.5 (was 3.0: a rank I prayer nets `3W - 4`).
+- [T0] Tried and reverted: `debuff_role` 1.0 (no change), `debuff_worth` 0.25 (woke Heckle and Jape, lost Igna, not Humble, Brain Drain or Haluca), `turn_blows` 2.5 (a level 1 turn is capped by the caster's HP).

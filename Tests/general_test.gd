@@ -404,5 +404,5 @@ func test_elemental() -> void:
 	v(1).learned.append(slot(sk("elemental_mastery"))); v(1).sync_bar()
 	v(1).element = &""
 	v(1).god = &"luun"
-	ok(sk("elemental_mastery") in v(1).passives and v(1).stat(&"elemental") > 0.0 and v(1).skill_name(strike) == "Strike",
+	ok(sk("elemental_mastery") in v(1).passives and Behaviour.StrikeRider.of(v(1)).elemental and v(1).skill_name(strike) == "Strike",
 			"Elemental Mastery: Strike always carries an element (its god's, else fire) without being renamed")

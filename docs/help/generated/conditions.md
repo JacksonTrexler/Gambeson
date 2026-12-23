@@ -72,6 +72,8 @@
 
 **CC** (condition)  Crowd control: a skill or status that takes from a unit's ability to act (stun, sleep, fear, entrance, a grapple, a jam, a disabled skill). Gear, skills and reactions tagged cc count on it: they make it easier or harder to deal with.
 
+**Complexity** (condition)  How much a unit has going on: the distinct statuses on it, good or bad (one condition of several effects counts once). Luun's skills reward it.
+
 **Flight** (condition)  Aloft: every step costs it 1 movement whatever the ground below, and deep water neither slows nor drowns it. Hollow Bones gives it while switched on.
 
 **Disturbed** (condition)  Its mind is scrambled: it can't be commanded and issues no commands, and takes its turn on its own, acting by its behaviour alone, whichever side it is on.
@@ -122,6 +124,8 @@
 
 **Stacking ??** (condition)  Rides other stacking units on one tile (up to the Stack tuning's height): the top one takes the blows, the next takes its place as it falls, and a hurt one may Pop off to a smaller stack.
 
+**Dazed** (condition)  A summon's thin hold on this world: less AP, strength and dexterity, the deeper the more its summoner holds in hand. A higher-rank summoning or a quality item eases it; a bonded companion has none.
+
 **Planar ??** (condition)  Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns.
 
 **Pack** (condition)  Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together.
@@ -133,3 +137,5 @@
 **Place ??** (condition)  Which memory a Recall rank adds to: tiles and locales (Surveyor).
 
 **Force ??** (condition)  Which memory a Recall rank adds to: units and squads (Spy).
+
+**Dread** (condition)  Stacks of a conviction of death: each makes the unit believe its harm is worse. Past its wis mod by enough it is convinced it will die, a skull with no harm in sight, and must pass a wis check to walk. A stack fades each turn.

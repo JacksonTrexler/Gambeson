@@ -26,6 +26,10 @@ class Cast:
 	var mods: Modifiers  # its caster's modifiers on it (Unit.mods()): read scaled values through them
 	var tags: Array[StringName] = []  # its hit's tags (Battle.hit_tags()): modifier tags among them (Unit.skill_tags()), ambush when it ambushes (Battle.ambushes())
 
+	# Its skill's tags as its caster uses it (Unit.skill_tags(): modifiers, tweaks); the skill's own with no caster (a description).
+	func stags() -> Array[StringName]:
+		return caster.skill_tags(skill) if caster else skill.tags
+
 	# Its rank for what rank adds to what it does (rank_impact) or to its reach (rank_range), through
 	# its caster's modifiers: a whole number, at least 1 (Kick's push).
 	func impact_rank() -> int:
@@ -71,6 +75,166 @@ class Cast:
 
 func apply(_c: Cast) -> void:
 	pass
+
+
+# The moments of a landing (Battle.plan_landing()) it has a part in besides apply(): each becomes a CastPlan.Act step there, and
+# act() runs as the plan applies (docs/plans/w82-cast-b.md: the one-skill rules Stage B lifts out of Battle). In plan order:
+# &"opens" before the skill's effects (Judgement's shackles), &"effects" after them (Meditate), &"landed" after the behaviours'
+# apply() (Pray, Coordinate), &"struck" after its damage, when it deals some (Smite's god), &"settled" last, after its `used` (Jugular's recast). p: the plan so far. Pure.
+func moments(_p: CastPlan) -> Array[StringName]:
+	return []
+
+
+# Its part of a landing at `moment` (moments()), as the plan applies: p.battle, p.caster, p.target, p.ri...
+func act(_p: CastPlan, _moment: StringName) -> void:
+	pass
+
+
+# A caster's passive's moments in a landing of any of its skills (Battle._moments(): after the skill's own behaviours'): as
+# moments(), at `rank` (its slot's), plus &"mended" (after its heal, on an ally: Lovely Caster), &"blown" (after a melee blow:
+# Starblade), &"followed" (after its behaviours' dealt(): Irradiate) and &"closing" (just before it settles: Breathtaking). Pure.
+func passive_moments(_p: CastPlan, _rank: int) -> Array[StringName]:
+	return []
+
+
+# Its part, as a caster's passive at `rank`, of a landing at `moment` (passive_moments()).
+func passive_act(_p: CastPlan, _moment: StringName, _rank: int) -> void:
+	pass
+
+
+# The holder's skill landed on t, an ally (or itself): Lovely Caster's heal. Battle.aided() (a plan's &"mended", the Eros heal).
+func aided(_b: Battle, _holder: Unit, _rank: int, _skill: Skill, _t: Unit) -> void:
+	pass
+
+
+# A melee blow of the holder's landed on t for `gross` (before mitigation): Starblade's Power back. Battle.blown() (a plan's
+# &"blown", a Strike chain, a pooled blow).
+func blown(_b: Battle, _holder: Unit, _rank: int, _t: Unit, _gross: int) -> void:
+	pass
+
+
+# The holder's curse landed on t, a foe: Breathtaking's Asphyxia. Battle.cursed() (a plan's &"closing", Humble).
+func cursed(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> void:
+	pass
+
+
+# Whether its skill hits a foe one roll at a time (Strike: Behaviours/chain.gd): Battle._chain() in place of the one attack roll,
+# its behaviours landing with the first hit. Skill.chains().
+func chains() -> bool:
+	return false
+
+
+# Whether its own contest on a foe stands in for the attack roll and the skill's landing (Level Down, Death): Battle._cast() runs
+# takes() in its place, Battle.hit_chance() forecasts odds(), and the skill contests() (no attack roll).
+func stands_in() -> bool:
+	return false
+
+
+# Its contest on c's target at rank impact ri (req: the contingency's payoff), in place of the attack roll: how much it took (levels,
+# a life); 0 is a miss. c.bag[&"dealt"]: what `used` reports, where not the target's HP lost.
+func takes(_c: Cast, _ri: int, _req: Array) -> int:
+	return 0
+
+
+# The chance (0-1) its contest by u with s takes t at rank impact ri (stands_in()); b may be null.
+func odds(_u: Unit, _s: Skill, _t: Unit, _ri: int, _b: Battle) -> float:
+	return 1.0
+
+
+# Whether it takes all the foe has when it lands (Death): the AI weighs it at the foe's HP.
+func slays() -> bool:
+	return false
+
+
+# Whether its foresee() may tell something (a forced move, a worth): the AI's forecasts and line-ups (Battle._foresee(),
+# AI._line_up()) skip a skill none of whose behaviours do. One that only acts at plan moments with no foresee() says false.
+func foresees() -> bool:
+	return true
+
+
+# Whether every hit its skill's attack lands is a critical (a glance stays one): Jugular (Battle._cast(), the AI's damage).
+func crits() -> bool:
+	return false
+
+
+# Its say on the AI's reckoning of a use of its own skill (AI._forecast()), at rank impact ri: Jugular's recasts (loops, grace).
+func forecast(_f: Forecast, _ri: int) -> void:
+	pass
+
+
+# Whether a self_only skill it serves reaches a unit in range for u (null: for some holder): Pray, to Drael (Skill.on_self()).
+func reaches_others(_u: Unit) -> bool:
+	return false
+
+
+# Whether a hostile skill it serves may be used on u's allies too (Eros's Smite mends: God.smite.mends): Battle._cast().
+func aids(_u: Unit) -> bool:
+	return false
+
+
+# Whether its skill is used only in mist form, and is then the only kind of skill its caster can use (Coalescing: Skill.mist_only()).
+func mist_form() -> bool:
+	return false
+
+
+# Its own contest on c's foe before the skill's check and attack roll (Coalescing's engulf): Battle._cast() runs it, o as the skill's
+# own contest takes it ({bonus, edge, tags, cut}). null: none. Won, or nearly (blurry), won() follows; lost, lost() and the cast
+# misses. A Contest with no rolls: it can't be tried (a drag with nowhere left to go): spent, nothing lands or misses.
+func vies(_c: Cast, _o: Dictionary) -> Check.Contest:
+	return null
+
+
+# Its contest (vies()) won: what it does then (the engulf, the drag).
+func won(_c: Cast) -> void:
+	pass
+
+
+# Its contest (vies()) lost, before its caster loses cover and the cast misses (a drag: its foe loses cover too).
+func lost(_c: Cast) -> void:
+	pass
+
+
+# What it reads of the cast before it's paid for (Battle._cast()), put in its Cast's bag: a drag's spot, while its caster's walk is
+# unspent. Pure.
+func unpaid(_b: Battle, _caster: Unit, _skill: Skill, _target: Unit) -> Dictionary:
+	return {}
+
+
+# The ground tag it drags a foe to (Drown: water; Skill.drags()), or none.
+func drags() -> StringName:
+	return &""
+
+
+# Whether it switches off the foe's skills (Brainfog: Skill.disables()): the AI weighs it as a disable that may wait (AI._held()).
+func disables() -> bool:
+	return false
+
+
+# What the foe t adds to its save against caster's skill at rank impact ri (Battle.skill_opts() their_bonus: Brainfog, the ranks of the
+# skills it would lose).
+func save_bonus(_caster: Unit, _t: Unit, _ri: int) -> int:
+	return 0
+
+
+# Its foe failed the skill's save or check (or it makes none), past any contest of its own, before its attack roll and the hit's
+# reactions (Battle._cast(); req: the contingency's payoff): Brainfog's disabling.
+func prevails(_c: Cast, _req: Array) -> void:
+	pass
+
+
+# Whether its skill is a deception drawing investigation (Hide: Skill.investigated()): lookers read the roll on its effects.
+func investigated() -> bool:
+	return false
+
+
+# Tags its skill's blows take for caster, besides the skill's own (Battle.hit_tags(): Smite, its god's).
+func blow_tags(_caster: Unit) -> Array[StringName]:
+	return []
+
+
+# An energy drain's share past the target's Energy that goes on to its HP, at rank impact ri (Skill.carry_of(): Smite).
+func carries(_ri: int) -> float:
+	return 0.0
 
 
 # How many targets its caster may pick by hand, beyond the one it is aimed at (0: none). Where it is
@@ -120,6 +284,11 @@ func whole(_c: Cast) -> bool:
 	return false
 
 
+# Whether the skill takes its user's last step back (Mindpalace) in place of a cast: Battle.cast() hands it to Battle.mind.rewind().
+func rewinds() -> bool:
+	return false
+
+
 # The unique effect it gives its skill in the cost calculator's terms (SkillTerms impact), where the
 # skill names none: &"tame" for doing a thing of its own, &"impactful" for a big one (Beastshape),
 # &"" for one that only carries out what its numbers say (Send Off's teleport). Pure.
@@ -138,6 +307,13 @@ func apply_at(_c: Cast, _cell: Vector2i) -> void:
 # Pure.
 func footprint(_c: Cast, _cell: Vector2i) -> Array[Vector2i]:
 	return []
+
+
+# What a tile skill it's on leaves on the ground of its footprint(), for the AI's zone path (AI._lay(): Flamewall, Fogbank, Well Up,
+# Darkstone): {turns: how many of its side's turns it lasts, worth: what it is to a unit standing in it a turn, in HP - a harm to a
+# foe of a hostile skill's caster, a help to an ally of a kindly one's (concealment)}. Empty: it leaves nothing there. Pure.
+func leaves(_c: Cast) -> Dictionary:
+	return {}
 
 
 # The skill it's on failed (Battle._miss()): its attack roll missed, its save or contest was lost (a drag,
@@ -188,6 +364,12 @@ func guard(_c: Cast) -> int:
 # Damage added to each of the cast's hits that lands (Spike: + rank).
 func bonus(_c: Cast) -> int:
 	return 0
+
+
+# Dice it adds to each hit's damage, rolled as the hit lands before the tier's own (Bludgeon: 1d4); Vector2i.ZERO: none.
+# Data, not a roll, so the forecast reads them too (CastPlan.Blow.extra, Battle.blow_of()). bonus() stays pure for the same reason.
+func bonus_dice(_c: Cast) -> Vector2i:
+	return Vector2i.ZERO
 
 
 # The cast's own target was neutralized (Battle.neutralized: downed, Downed, killed...) as it resolved,
@@ -495,8 +677,21 @@ func evading(_b: Battle, _holder: Unit, _rank: int, _ev: Evasion) -> void:
 
 # The holder is about to take damage d from a hit (Unit.taking_hit, Battle._on_taking_hit()): how much it still takes
 # (Molothrus passes some on).
-func hurt(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
+func hurt(b: Battle, holder: Unit, rank: int, d: int) -> int:
+	return spared(b, holder, rank, d)
+
+
+# The pure half of hurt(): how much of a hit of d the holder still takes, reading nothing it changes. Resolution (hurt()) and the
+# forecast (CastPlan.Blow.landed(), through Battle.blow_of()) both read it, so they agree (Long Night). A passive that moves
+# other state when hit (Molothrus) overrides hurt() alone and is not forecast.
+func spared(_b: Battle, _holder: Unit, _rank: int, d: int) -> int:
 	return d
+
+
+# The pure half of striking(): the damage the holder's each attack that lands on t adds (Intricacy). Resolution (striking(),
+# below) and the forecast (Blow.landed()) both read it. Added after the roll's crit or glance, before t's mitigation.
+func adds(_b: Battle, _holder: Unit, _rank: int, _t: Unit) -> int:
+	return 0
 
 
 # `holder` (or an illusion it raised) is about to hurt `victim` with `blow` (Unit.taking_hit, Battle._on_taking_hit()): what share
@@ -578,6 +773,27 @@ class Volley:
 	var impact := 0  # impact its passives add to every effect of the use, damage and healing (opening(): Harmony's First Chair)
 	var bag := {}  # scratch its passives share across the use (Heavy Strike's pools, Chaser's once)
 	var chain := {}  # shared by the use and the uses it sets off (Chaser's chases): its friction (Battle.loops()), Chaser's count
+	var strike: StrikeRider  # a chain skill's shape as it hits (Battle._chain()): set as each chain begins
+
+
+# How a chain skill (Strike: Battle._chain()) hits, from its caster's passives (riding(): Brutal Strike, Strike Out, Striking
+# Features, Record Striker, Decisive Strike, Strike!, Elemental Mastery). Numbers sum over the passives that add them, read
+# rounded. The use carries it (Volley.strike); the AI's forecast reads the same (AI: a single attack's one roll).
+class StrikeRider:
+	var single := false  # one attack only
+	var steady := 0.0  # its first this hits: no row penalty, and a miss among them doesn't end it
+	var featured := 0.0  # its first this hits add cha mod, up to this
+	var recording := 0.0  # its first this hits try to curse the target's leftmost skill (Battle._record())
+	var decisive := false  # after a critical the rest land; damage by the higher of dex and str mod
+	var brutal := 0.0  # its first hit adds its weapon's rank + this
+	var elemental := false  # it carries its caster's element; its first hit adds its highest mental mod
+	var restrike := 0.0  # landing 12 hits in one use, it strikes again at once with this - 1 hits more
+
+	static func of(u: Unit) -> StrikeRider:
+		var sr := StrikeRider.new()
+		for h in u.hooks():
+			h[0].riding(u, h[1], sr)
+		return sr
 
 
 # A skill use as the AI plans it (AI._use_ratio()), before it rolls: the rolls it makes on `target` and what they are
@@ -595,7 +811,7 @@ class Forecast:
 	var per := 0.0  # the damage of each that lands, average
 	var worth := -1.0
 	var flat := false  # odds() as the first roll's all through: no friction
-	var loops := 0  # follow-ups a critical may set off, at most: each the use again, free, in a chain that loops (Chaser's chases: rank; a skill's recast_on_crit: Battle.RECAST_LIMIT)
+	var loops := 0  # follow-ups a critical may set off, at most: each the use again, free, in a chain that loops (Chaser's chases: rank; Jugular's recasts, Behaviours/critical.gd: Battle.RECAST_LIMIT)
 	var grace := 0  # rolls of such a chain that run free before its friction begins (Battle.loops())
 	var rolled := -1  # a follow-up the AI is weighing, not begun: the rolls its chain has made since the critical set it off (-1: the use itself)
 
@@ -636,7 +852,13 @@ class Forecast:
 
 
 # The holder's skill use (v: a Volley), as each attack lands and once it's done: change what lands (Heavy Strike).
-func striking(_b: Battle, _holder: Unit, _rank: int, _v: Volley) -> void:
+func striking(b: Battle, holder: Unit, rank: int, v: Volley) -> void:
+	if v.stage == &"hit" and v.dealt > 0 and v.target != null:
+		v.dealt += adds(b, holder, rank, v.target)
+
+
+# What the holder's chain skill (Strike) hits like (sr: a StrikeRider, Battle._chain() and the AI's forecast): add to it. Pure.
+func riding(_holder: Unit, _rank: int, _sr: StrikeRider) -> void:
 	pass
 
 
@@ -705,7 +927,7 @@ func passed(_b: Battle, _holder: Unit, _rank: int, _u: Unit) -> void:
 # unit up, or give the holder an interrupt (Battle.grant_interrupt()).
 class Reaction:
 	var battle: Battle
-	var trigger: StringName  # &"attacked" (a hostile skill aimed at subject, before its roll), &"hit" (it landed on subject, before damage), &"crit" (by rolled a critical hit on subject: Chaser), &"fallen" (subject reached 0 HP), &"snap" (Snapping Turtle: subject, its holder, uses an offensive skill on by), &"struck" (by's hostile blow has hurt subject, who is up: Pack Hunt)
+	var trigger: StringName  # &"attacked" (a hostile skill aimed at subject, before its roll), &"hit" (it landed on subject, before damage), &"crit" (by rolled a critical hit on subject: Chaser), &"fallen" (subject reached 0 HP), &"snap" (Snapping Turtle: subject, its holder, uses an offensive skill on by), &"struck" (by's hostile blow has hurt subject, who is up: Pack Hunt), &"cast" (subject, who is also by, has begun a cast, paid for and not yet landed: cast is it, its skill and target; Battle._cast_moment(): a reaction that interrupts its caster stops it)
 	var subject: Unit
 	var by: Unit  # who brought it about: the attacker (null: nobody, a flame)
 	var cast: Cast  # the cast under way (its target is what retarget() swaps), or null

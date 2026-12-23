@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/investigated.gd" id="b_investigated"]
 
 [sub_resource type="Resource" id="Effect_concealment"]
 script = ExtResource("2_effect")
@@ -16,6 +18,9 @@ amount = 0.333
 per_mod = &"dexterity"
 min_rank = 3
 
+[sub_resource type="Resource" id="Behaviour_investigated"]
+script = ExtResource("b_investigated")
+
 [resource]
 script = ExtResource("1_skill")
 name = "Hide"
@@ -24,5 +29,5 @@ effects = Array[ExtResource("2_effect")]([SubResource("Effect_concealment"), Sub
 hostile = false
 until_move = true
 self_only = true
-investigated = true
 costs = "low ap, low cost"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_investigated")])

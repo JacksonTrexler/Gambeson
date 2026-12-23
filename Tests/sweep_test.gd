@@ -19,12 +19,13 @@ const NOT_CAST := {
 	"resuscitate": "only a Downed ally takes it (downed_test)",
 	"scout": "needs squads off screen (a Meadows) in the aimed direction (scout_test)",
 	"release": "it sends the fixtures it commands off the field for good (command_test casts it)",
+	"mindpalace": "takes its user's last step back instead of casting: nothing to undo here (mindpalace_test)",
 	"ramuts_ire": "never cast: Battle applies it as a stalled turn goes by (lure_test); applied below instead",
 }
 
 # Skills with effects whose effects the sweep casts but doesn't weigh, and why. Shrink-only.
 const EFFECTS_UNWEIGHED := {
-	"level_down": "its effects land through rank rolls of their own (Battle._level_down), for the turns they say (level_down_test)",
+	"level_down": "its effects land through rank rolls of their own (Behaviours/level_drain.gd), for the turns they say (level_down_test)",
 	"sing": "automatic: its effects land on the nearest units in range, not on its user (lure_test)",
 }
 
@@ -154,7 +155,7 @@ func _pose(s: Skill, learn := true) -> Variant:
 	u.endurance = 9  # a skill that gives Energy back mustn't burn the next one's pool away on a failed con check (RecoveryEndurance: a roll, so a skill added before it shifts who burns)
 	if s.tagged(&"power"):
 		_star_ground(s, u)
-	if s.mist_only:
+	if s.mist_only():
 		u.afflict(effect("mist", 1.0), 9)  # (Coalescing: only a mist)
 	if on is Unit and on != u:
 		sure_save_fail(u, s, on)

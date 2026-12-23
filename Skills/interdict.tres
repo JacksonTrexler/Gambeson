@@ -24,6 +24,7 @@ script = ExtResource("6_skill_check")
 against = &"strength"
 save = true
 ranked = true
+edge = 1
 
 [resource]
 script = ExtResource("1_skill")
@@ -34,4 +35,4 @@ turns = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_attack_down"), SubResource("Effect_ap")])
 lore = "A hand on the sword arm, a shoulder in the way: whatever it meant to do next, it does less of it."
 check = SubResource("SkillCheck_1")
-costs = "very high ap, very high cost, flat rank"
+costs = "high ap, very high cost, flat rank"

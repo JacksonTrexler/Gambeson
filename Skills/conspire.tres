@@ -9,9 +9,10 @@ stat = "conspire"
 amount = 1.0
 per_rank = true
 
-[sub_resource type="Resource" id="Effect_ally_mitigate"]
+[sub_resource type="Resource" id="Effect_mitigate_ally"]
 script = ExtResource("2_effect")
-stat = "ally_mitigate"
+stat = "mitigate"
+tags = Array[StringName]([&"ally"])
 amount = 0.33
 per_rank = true
 
@@ -21,4 +22,4 @@ name = "Conspire"
 passive = true
 toggle = true
 tags = Array[StringName]([&"specialist", &"cha", &"defensive"])
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_conspire"), SubResource("Effect_ally_mitigate")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_conspire"), SubResource("Effect_mitigate_ally")])

@@ -36,7 +36,6 @@ extends Resource
 @export_group("Weapon")
 @export var damage_tag := &""  # what its blows deal, for skills that take it (Strike): slash, pierce, blunt (Skill.weapon_tag)
 @export var attack_stats: Array[StringName] = []  # strength attacks may use the best of these instead (Rapier: dexterity)
-@export var refills := 0.0  # a melee hit gives back (gross damage / the target's base stat total) x this x (1 + enchant) of its wielder's max Energy (Power) (Starblade)
 
 @export_group("Trinket")
 @export var spent_defense := false  # adds the hearts its wearer has spent to its Defense (Heart Up)
@@ -50,7 +49,7 @@ extends Resource
 @export var soaks := 0.0  # a powered wearer's overflow Power (what Unit.grant_energy() can't fit) fills it: this x rank of the overflow, held up to the wearer's max Energy; used from its slot it gives all it holds back as Power (Power Star)
 @export var held := 0  # the Power it holds now (soaks): a copy carries it (soaked(), emptied())
 @export var empty := false  # used: a potion is emptied rather than used up, and fills again as the battle ends (Battle.refill())
-@export var binding := false  # put on a unit against its will (Shackles: Skill.binds): it can't be taken off for free or swapped out; while Shackled it's locked, after that taking it off costs its rank in AP (Battle.unshackle())
+@export var binding := false  # put on a unit against its will (Shackles: Behaviours/bind.gd): it can't be taken off for free or swapped out; while Shackled it's locked, after that taking it off costs its rank in AP (Battle.unshackle())
 @export var picks := &""  # it can be lockpicked off: a dex check at this difficulty, at its rank (Shackles: approachable)
 @export var prised := &""  # it can be pried apart: a str check at this difficulty, at its rank (Shackles: unfair - built not to break)
 
@@ -67,6 +66,9 @@ extends Resource
 @export_group("Knowledge")  # a consumable that adds rank to what the player knows of a place (Knowledge: Brochure, Guide, Atlas), used from the stash or in battle
 @export var charts: Array[StringName] = []  # the categories it adds rank to (Knowledge.CATEGORIES: drops, monsters, mechanics, secrets); empty: not one
 @export var place := ""  # the place it is of (a Dungeon key, Knowledge.place_of()); empty: the place it's used in. One item, any place: a drop is a copy with this set (Knowledge.chart())
+
+@export_group("Study")  # a paper the Library's thinkers read (Ideas.studies(): every one in the stash counts, none is used up)
+@export var study := &""  # the tree it is about, by its Trees/<id>.tres name (general_martial): build ideas from that tree score higher, more of them are offered (LibraryTuning.study_weight)
 
 # A Skill Tome (F189: "May be used as a Trinket or weapon, allowing unit to use skill without slotting it or learning it at equipment
 # rank"): any skill as an item. One template (Items/skill_tome.tres) with the skill and the slot as parameters: this copy lends `skill`
@@ -102,8 +104,6 @@ func describe() -> String:
 	match slot:
 		"weapon":
 			lines.append("Weapon" + (": strength attacks may use %s" % " or ".join(attack_stats) if not attack_stats.is_empty() else "") + plus)
-			if refills > 0.0:
-				lines.append("A melee hit gives back Power: damage / the target's base stats x %s of max" % Skill.num(refills * (1 + enchant)))
 		"armor":
 			lines.append(_armor() + plus)
 		"trinket":

@@ -39,12 +39,7 @@ func _ready() -> void:
 	battle = get_parent()
 	map = battle.get_node("Map")
 	tuning = LibrariumTuning.current()
-	if Game.difficulty > 0.0:  # through Gamut's Tower: its floor's difficulty and the dungeon's rewards, as the Meadows
-		battle.difficulty = Game.difficulty
-		Game.difficulty = 0.0
-	if Game.dungeon:
-		battle.rewards = Game.dungeon.rewards_at(battle.difficulty)
-		Game.dungeon = null
+	Dungeon.arrive(battle)  # through Gamut's Tower: its floor's difficulty and the dungeon's rewards (and its windfall, Libranium), as the Meadows
 	rng.seed = seed if seed else randi()
 	lay()
 	_paint()

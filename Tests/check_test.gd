@@ -1,8 +1,8 @@
 extends Test
 
-const STUN := preload("res://Behaviours/stun.gd")
+var STUN: Behaviour = (load("res://Skills/stun.tres") as Skill).behaviours[0]  # save_status.gd
 const HITCH := preload("res://Behaviours/hitch.gd")
-const SLAM_JAM := preload("res://Behaviours/slam_jam.gd")
+const SLAM_JAM := preload("res://Behaviours/jam.gd")  # Slam Jam: contests
 
 # The Check resolver (Check, Battle.resolve): the one definition of a d20 roll - attack vs Defense, a
 # natural 20, advantage, and a forced-sure hit (docs/plan-composability.md, seam 1).
@@ -138,9 +138,9 @@ func test_check_against_a_total() -> void:
 # grapple, Slam Jam's contest) are the helper's, so its odds forecast them: Stun, Hitch and Slam Jam say what a
 # hit would bring (Behaviour.foresee()) from the odds of the very roll apply() makes; an evade rolls as odds say.
 func test_dc_and_rider_forecasts() -> void:
-	for f in ["Battle.gd", "RecoveryEndurance.gd"]:  # (Battle's: the initiative d20, and the two last stands)
+	for f in ["Battle.gd", "RecoveryEndurance.gd"]:  # (Battle's: the initiative d20, and the last stand's: stand_roll())
 		var src := FileAccess.get_file_as_string("res://Scripts/" + f)
-		ok(src.count("Check.check(") == (3 if f == "Battle.gd" else 0), "%s: no DC roll builds its own Check" % f)
+		ok(src.count("Check.check(") == (2 if f == "Battle.gd" else 0), "%s: no DC roll builds its own Check" % f)
 	for f in DirAccess.get_files_at("res://Behaviours"):
 		ok("Check.check(" not in FileAccess.get_file_as_string("res://Behaviours/" + f), "%s: nor a behaviour's" % f)
 	stage(nemes, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
@@ -173,7 +173,7 @@ func test_dc_and_rider_forecasts() -> void:
 		b.interrupt(v(3))
 		c.bag.clear()
 		s.behaviours[0].apply(c)
-		held += 1 if c.bag.get(&"stunned", false) else 0
+		held += 1 if c.bag.get(&"afflicted", false) else 0
 	var p := 1.0 - Battle.odds(v(3), &"constitution", null, STUN.dc(c), STUN.save_opts(c))
 	ok(absf(held / 600.0 - p) < 0.06, "Stun lands as often as it said (%.3f vs %.3f)" % [held / 600.0, p])
 
@@ -195,13 +195,13 @@ func test_dc_and_rider_forecasts() -> void:
 		hheld += 1 if hc.bag.get(&"hitched", false) else 0
 	ok(hp > 0.2 and hp < 0.8 and absf(hheld / 2000.0 - hp) < 0.035, "Hitch holds as often as its options say (%.3f vs %.3f)" % [hheld / 2000.0, hp])
 
-	# Level Down's branch of hit_chance() alone: a foe gets level_odds() at its rank impact, an ally the plain 1.0.
+	# Level Down's branch of hit_chance() alone: a foe gets its behaviour's odds() at its rank impact, an ally the plain 1.0.
 	var ld: Skill = load("res://Skills/level_down.tres")
 	v(1).learned.append(slot(ld, 3)); v(1).sync_bar()
 	v(1).refresh()
 	var lp := Battle.hit_chance(v(1), ld, v(3), b)
-	var want := Battle.level_odds(v(1), ld, v(3), v(1).mods(ld).irank(v(1).rank(ld), &"rank_impact"), b)
-	ok(is_equal_approx(lp, want) and lp > 0.0 and lp < 1.0, "Level Down's chance is level_odds at its rank (%.3f vs %.3f)" % [lp, want])
+	var want: float = ld.behaviours[0].odds(v(1), ld, v(3), v(1).mods(ld).irank(v(1).rank(ld), &"rank_impact"), b)
+	ok(is_equal_approx(lp, want) and lp > 0.0 and lp < 1.0, "Level Down's chance is its odds() at its rank (%.3f vs %.3f)" % [lp, want])
 	ok(is_equal_approx(Battle.hit_chance(v(1), ld, v(2), b), 1.0), "an ally is not rolled against")
 
 # A declared check (Skill.check) as the helper reads it: + rank when ranked, its edge, a range penalty a
@@ -245,7 +245,7 @@ func test_glance_outcomes() -> void:
 # glances for half damage (Battle.as_rolled()), and the forecast (hit_chance(), attack_odds()) says so.
 func test_crit_range_glances() -> void:
 	var s: Skill = strike.duplicate()
-	s.chain = false
+	s.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	s.hits_per_rank = false
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	v(1).learned.append(slot(s, 1)); v(1).sync_bar()
@@ -283,10 +283,10 @@ func test_crit_range_glances() -> void:
 func test_glancing_and_opening() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	var plain: Skill = strike.duplicate()
-	plain.chain = false
+	plain.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	plain.tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	var lone: Skill = strike.duplicate()  # a Strike skill that isn't a chain (Silent Strike, Waterstrike)
-	lone.chain = false
+	lone.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	var hit := Battle.hit_tags(v(1), strike)
 	v(1).learned.append(slot(sk("glancing_strike"), 2)); v(1).sync_bar()
 	ok(&"strike" in hit and &"strike" in Battle.hit_tags(v(1), sk("waterstrike")) and &"strike" in Battle.hit_tags(v(1), sk("silent_strike")), "Strike, Waterstrike and Silent Strike attack as Strike skills (%s)" % [hit])

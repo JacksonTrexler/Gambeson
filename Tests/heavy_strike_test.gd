@@ -37,7 +37,7 @@ func test_one_blow() -> void:
 func test_strike_skills_only() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	var lone: Skill = strike.duplicate()
-	lone.chain = false
+	lone.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	var plain: Skill = lone.duplicate()
 	plain.tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	v(1).strength = 30
@@ -99,7 +99,7 @@ func test_last_roll() -> void:
 func test_forecast_pool() -> void:
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3)})
 	var lone: Skill = strike.duplicate()
-	lone.chain = false
+	lone.behaviours = []  # no chain (Behaviours/chain.gd: Strike's only behaviour)
 	var plain: Skill = lone.duplicate()
 	plain.tags = [&"physical", &"str", &"martial"] as Array[StringName]
 	v(1).strength = 30

@@ -33,3 +33,21 @@ The void has no stars. It creates gravity throughout the astral: astral platform
 The Olent are of the void (their humanoid faction; many are standard bipeds, the rest trend monstrous). In the Olentian Incursion they come through it as an army, and the players, having defended, return to the material portals lying in the void. [user 2026-12-07]
 
 In play (builder's reading, ?questions in the plan): a Void Sky tile is the open void between platforms, a Void Pit the core of a cloud; both are dark and light-swallowing (a permanent darkness over them, a gloomier map). A cloud pulls loose and floating units, and any unit without footing, a tile a turn toward it from within a radius (`Tuning/void.tres`). Platforms lie in rings around clouds, joined by causeways.
+
+## Luun
+
+The dark moon god of complications (domains: dark, moon). [user F290, 2026-12-22]
+
+His nemesis is Luun: a god who takes great joy in the complications and complexities of life. Patron of stall comps, odd-makers, and “complicated” characters. Exudes an irrational intelligence, devoid of empathy, but fully understanding of nuanced characters and situations, possibly to a fault. [user 2026-12-17]
+
+Rich exploration and exploitation of Gambeson mechanics ought to be a reward in itself, and rewarded *in* itself. [user 2026-12-17]
+
+## Ramut
+
+Ramut is a god of vengeance and impulsivity: loves cinematic, engaging combat, and despises meta / cognitive complexity, as well as cheap strategies. Spectating the combat of mortals is his lone source of entertainment, is greatly frustrated when degenerate strategy or cognitive complexity ruins the fun. While filled with hatred, has love for stories snd the deeper lives and dreams of mortals, and wants to see them brought to any conclusion that brings closure and resolution. Suffers from black-and-white thinking. Boons offered by Ramut protect and encourage roleplay components of gambeson. The game is complicated, but enjoying it shouldn’t have to be. [user 2026-12-17]
+
+Luun is his nemesis. [user 2026-12-17]
+
+## Garbulon
+
+Garbulon, illusion and dark, domain of pain. Its skills reward anxiety gain and help units build and leverage it without outright becoming incapacitated (or at least with good things happening while units have panic attacks). [user F255]

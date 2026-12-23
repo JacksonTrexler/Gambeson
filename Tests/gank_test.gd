@@ -1,6 +1,6 @@
 extends Test
 
-# Gank (Skills/gank.tres, Behaviours/gank.gd): 1d10 + str, only on a foe an ally is within rank tiles
+# Gank (Skills/gank.tres, Behaviours/roll_tweak.gd): 1d10 + str, only on a foe an ally is within rank tiles
 # of, at disadvantage unless it ambushes (Battle.ambushes()).
 
 var gank: Skill = load("res://Skills/gank.tres")

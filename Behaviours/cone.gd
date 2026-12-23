@@ -97,6 +97,15 @@ func _plain(c: Cast, cell: Vector2i) -> void:
 	b.exploded.emit(caster, c.skill, cell, hit)
 
 
+# A plain cone's blow on one unit in it, its caster too (it takes its own fire): a d20 a rank + the caster's wisdom (_plain()). The AI's
+# area reckoning reads it (AI._blast(): per unit, and on its caster); an evadable one's dice are its tier's (Battle.damage_range()).
+func foresee(c: Cast) -> Dictionary:
+	if evadable or not c.target:
+		return {}
+	var w := roundi(c.caster.stat(&"wisdom"))
+	return {lo = c.impact_rank() + w, hi = 20 * c.impact_rank() + w, notes = [] as Array[String], riders = 0.0}
+
+
 func tile_target() -> StringName:
 	return &"area"
 
@@ -133,6 +142,6 @@ func describe_as(c: Cast) -> String:
 
 # Its part of its skill's gist (Gist.parts()).
 func gist_parts(c: Cast, p: Gist.Parts) -> void:
-	p.key(&"magic_damage" if c.skill and &"magical" in c.skill.tags else &"damage")
+	p.key(&"magic_damage" if c.skill and &"magical" in c.stags() else &"damage")
 	p.target = "cone"
 	p.add("hitting everyone in it" if evadable else "burning everyone in it, the caster too")

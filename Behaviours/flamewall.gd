@@ -9,14 +9,8 @@ extends Behaviour
 func apply_at(c: Cast, cell: Vector2i) -> void:
 	var b := c.battle
 	var caster := c.caster
-	var d := Vector2i(signi(cell.x - caster.cell.x), signi(cell.y - caster.cell.y))
-	var across := Vector2i(-d.y, d.x) if d != Vector2i.ZERO else Vector2i(1, 0)
-	var tiles: Array[Vector2i] = [cell]
-	for i in range(1, c.range_rank() + 1):
-		tiles.append(cell + across * i)
-		tiles.append(cell - across * i)
-	for t in tiles:
-		if not b.on_map(t) or b.terrain(t).douses:  # no fire on water
+	for t in footprint(c, cell):
+		if b.terrain(t).douses:  # no fire on water
 			continue
 		b.flames[t] = Battle.Flame.new(caster, c.impact_rank())
 		var u := b.unit_at(t)
@@ -25,6 +19,24 @@ func apply_at(c: Cast, cell: Vector2i) -> void:
 			b.contested.emit(u, caster, vs.mine.total, vs.theirs.total)
 			if not vs.won:
 				b.flame(u, b.flames[t], "is caught in the wall")
+
+
+# The cell and rank range tiles to either side of it, across the caster's line to it.
+func footprint(c: Cast, cell: Vector2i) -> Array[Vector2i]:
+	var d := Vector2i(signi(cell.x - c.caster.cell.x), signi(cell.y - c.caster.cell.y))
+	var across := Vector2i(-d.y, d.x) if d != Vector2i.ZERO else Vector2i(1, 0)
+	var tiles: Array[Vector2i] = [cell]
+	for i in range(1, c.range_rank() + 1):
+		tiles.append(cell + across * i)
+		tiles.append(cell - across * i)
+	var out: Array[Vector2i] = []
+	out.assign(tiles.filter(func(t: Vector2i) -> bool: return c.battle.on_map(t)))
+	return out
+
+
+# Fire for rank turns: 1d8 + the caster's wis mod to whoever enters or ends a turn there (Battle.flame()).
+func leaves(c: Cast) -> Dictionary:
+	return {turns = c.impact_rank(), worth = maxf(4.5 + c.caster.mod(&"wisdom"), 1.0)}
 
 
 func tile_target() -> StringName:

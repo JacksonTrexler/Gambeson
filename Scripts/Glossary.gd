@@ -154,6 +154,7 @@ const TERMS := {
 	&"mythic": ["Mythic", &"target", "A skill of mythic power: it takes 5 Skills slots, unless it says otherwise. See rare."],
 	&"impact": ["Impact", &"target", "The intensity of an effect, usually damage dealt or amount healed. The impact mod is usually a stat mod plus bonuses; bonuses to impact can be stand-ins for or accompaniments to stat mods."],
 	&"first_chair": ["First Chair", &"target", "The first unit of a side to use a skill in a turn. Harmony gives it bonus impact on that skill."],
+	&"complexity": ["Complexity", &"condition", "How much a unit has going on: the distinct statuses on it, good or bad (one condition of several effects counts once). Luun's skills reward it."],
 	&"survey": ["Survey", &"check", "A check made to learn more about a tile, such as looking it over for what hides there. Whatever helps with such checks helps with every one of them; a use of preparation by the same name spends a Survey on a tile for intel alone."],
 	&"evaluate": ["Evaluate", &"check", "Sizing a unit up: how much of it a reader makes out, which recon counts. A use of preparation by the same name spends an Evaluation on a unit for intel alone, with no suspicion."],
 	&"inquire": ["Inquire", &"check", "A check made to overcome trickery: looking harder at a unit that fools you, or at what a skill hid. A use of preparation by the same name spends an Inquisition on a unit for suspicion alone, at advantage."],
@@ -246,6 +247,7 @@ const TERMS := {
 	&"drone": ["Drone", &"target", "A machine an Envoy's Request calls up to do one job in the fight (Probe, Jammer, Scanner, Interdictor): a summon, so what reads summons reads it, and only so many are out at once."],
 	&"unease": ["Unease", &"target", "What a unit is unsettled by: Anxiety. An effect that values it (Torment, Resolute) re-prices it in the AI's planning."],
 	&"panicked": ["Panicked", &"target", "A panic attack: the rest-lock a unit's unease past its wis and con mods brings on. An effect that values it (Catharsis) re-prices it in the AI's planning."],
+	&"dazed": ["Dazed", &"condition", "A summon's thin hold on this world: less AP, strength and dexterity, the deeper the more its summoner holds in hand. A higher-rank summoning or a quality item eases it; a bonded companion has none."],
 	&"planar": ["Planar ??", &"condition", "Arrived from another plane (a demon through a portal, an astral or void arrival): the shock of it is Portitis, which holds back its AP and dex on its first turns."],
 	&"pack": ["Pack", &"condition", "Runs with a pack: its packmates (allies of the same tag) follow up its blows with Pack Hunt, and move and strike together."],
 	&"trained": ["Trained", &"target", "Specialized training in reading a fight: it stands in for one stat a unit is short of when making out the numbers behind skills and statuses (int, an ally's cha, or wis)."],
@@ -257,6 +259,10 @@ const TERMS := {
 	&"force": ["Force ??", &"condition", "Which memory a Recall rank adds to: units and squads (Spy)."],
 	&"recon_rank": ["Recon rank", &"target", "How well a unit sees through things: its wisdom mod plus its recon. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it."],
 	&"trickery_rank": ["Trickery rank", &"target", "How convincingly a unit lies: its charisma mod plus its trickery, clout, Conspire and temper. It counts only while the unit has something to lie with, and a viewer whose recon rank is higher sees through it."],
+	&"glare": ["Glare", &"check", "A gaze delivered with no attack roll: armor does not stop it landing. A target that noticed the cast may try a very hard dex dodge; then it makes a very hard save, usually wis; failing, a hard con check, blurry and wide, sets how much builds up, which armor Dampens; a clean pass is rare."],
+	&"dampens": ["Dampens", &"check", "Armor against the con check of a glare's impact: armor above its difficulty lowers it by a blurred share of the gap. Even sturdy armor usually falls a little short."],
+	&"dread": ["Dread", &"condition", "Stacks of a conviction of death: each makes the unit believe its harm is worse. Past its wis mod by enough it is convinced it will die, a skull with no harm in sight, and must pass a wis check to walk. A stack fades each turn."],
+	&"guard": ["Guard ??", &"check", "A blow from the front cone of a unit holding its shield up (Shields Up!). Effects tagged guard count on it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],

@@ -1252,7 +1252,7 @@ func test_check_odds() -> void:
 	h.free()
 
 
-# Level Down's bar and investigating are forecast too (Battle.level_odds(), seen_odds()): brackets and Alt's
+# Level Down's bar and investigating are forecast too (Behaviours/level_drain.gd odds(), seen_odds()): brackets and Alt's
 # "N% to win" on a foe; "N% to be seen through" over the unit a hiding skill is used on, by the foes in sight.
 func test_forecast_bar_and_sight() -> void:
 	var down: Skill = load("res://Skills/level_down.tres")
@@ -2041,6 +2041,34 @@ func test_end_screen() -> void:
 	ok(row != null and not h.get_node("%OverText").text.contains("Spoils") and row.get_child(0).get_child(row.get_child(0).get_child_count() - 1) is Label, "the spoils are the icons with their names, not a text list as well")
 	var go: Button = h.get_node("%MenuButton")
 	ok(go.theme_type_variation == &"Primary" and go.has_focus(), "Main menu is the Primary button and holds the focus (a pad has no pointer)")
+	h.free()
+
+
+# Undoing the blow that ended the battle closes the end screen and the battle HUD returns; the spoils it paid go back.
+func test_end_screen_undone() -> void:
+	b.undo_for = func(_u: Unit) -> bool: return true
+	var a := v(1)
+	var t := v(3)
+	stage(lancin, {a: Vector2i(4, 3), t: Vector2i(5, 3)})
+	for u: Unit in b.get_node("Units").get_children():
+		if u != a and u != t and u.is_alive():
+			u.hp = 0
+	var rewards: Array[Item] = [load("res://Items/plate.tres")]
+	b.rewards = rewards
+	var h := await hud(a)
+	var stashed := Game.stash.size()
+	for i in 12:
+		if not t.is_alive():
+			break
+		t.hp = 1
+		a.ap[0].amount = 99.0
+		b.cast(a, strike, t)
+	await tree.process_frame
+	await tree.process_frame
+	ok(b.phase == Battle.Phase.OVER and h.over.visible and Game.stash.size() > stashed, "the last foe fell: the end screen opens, the spoils paid (%s %s %d/%d)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), stashed])
+	ok(b.undo_last(a), "the blow is taken back (%s)" % [Battle.Phase.keys()[b.phase]])
+	await tree.process_frame
+	ok(b.phase == Battle.Phase.TURNS and not h.over.visible and Game.stash.size() == stashed and h.end_button.visible, "the end screen closes, the spoils go back, the battle HUD returns (%s %s %d %s)" % [Battle.Phase.keys()[b.phase], h.over.visible, Game.stash.size(), h.end_button.visible])
 	h.free()
 
 

@@ -101,6 +101,7 @@ func _initialize() -> void:
 			Game.xp = 0
 			Game.hearts = 0
 			Game.stash = []
+			Game.library = {}
 			Game.equipped = []
 			Game.lapses = {}
 			Game.roster = []

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/investigated.gd" id="b_investigated"]
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
@@ -14,6 +16,9 @@ stat = "trickery"
 amount = 1.0
 min_rank = 2
 
+[sub_resource type="Resource" id="Behaviour_investigated"]
+script = ExtResource("b_investigated")
+
 [resource]
 script = ExtResource("1_skill")
 name = "Disguise Self"
@@ -23,5 +28,5 @@ effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("
 hostile = false
 self_only = true
 turns_per_rank = 2
-investigated = true
 costs = "low ap, high cost, flat rank"
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_investigated")])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+name = "Caster Study"
+slot = "consumable"
+rarity = "uncommon"
+study = &"general_caster"
+blurb = "A paper on the Caster tree"
