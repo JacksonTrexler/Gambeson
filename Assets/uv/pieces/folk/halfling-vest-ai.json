@@ -1,0 +1,16 @@
+{
+ "title": "halfling's vest ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-halfling-leather-suave.png",
+ "materials": {
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ]
+ }
+}

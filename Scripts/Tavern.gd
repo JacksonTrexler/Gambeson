@@ -10,8 +10,12 @@ extends Control
 # In the editor (dev) it also builds monsters on other rigs (a canine: head, tail, coat) and saves a doll file a unit scene can take.
 
 const SCENE := "res://Scenes/tavern.tscn"
-const BASES := {"humanoid": "res://Assets/uv/figures/t0-tavern-ai.json", "canine": "res://Assets/uv/figures/w1-wolf-ai.json"}
-const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["attacking", "Attack"], ["cast", "Cast"], ["hurt", "Hurt"]]
+const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "humanoid": "res://Assets/uv/figures/t0-tavern-ai.json",
+		"canine": "res://Assets/uv/figures/w1-wolf-ai.json"}
+const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
+const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
+		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
+const WINCES := [["hit_left", "Hit from the left"], ["hit_right", "Hit from the right"], ["spike", "Stepped on a spike"]]
 const SCALE := 3  # the preview's magnification
 const THUMB := 32  # a grid cell's picture: the figure's cell
 const FPS := 6.0
@@ -31,6 +35,8 @@ var _at := 0
 var preview: TextureRect
 var unit_pick: OptionButton
 var body_pick: OptionButton
+var style_pick: OptionButton
+var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
 var cats: VBoxContainer
 var grid: GridContainer
 var colours: VBoxContainer
@@ -125,9 +131,33 @@ func _build() -> void:
 	body_pick = OptionButton.new()
 	body_pick.name = "Body"
 	body_pick.item_selected.connect(func(i: int) -> void:
-		doll.body = StringName(body_pick.get_item_text(i))
+		doll.body = StringName(String(body_pick.get_item_metadata(i)))
 		_changed())
 	bodies.add_child(body_pick)
+	var styles := HBoxContainer.new()
+	styles.name = "StyleRow"
+	left.add_child(styles)
+	var sl := Label.new()
+	sl.text = "Moves"
+	sl.theme_type_variation = &"Muted"
+	styles.add_child(sl)
+	style_pick = OptionButton.new()
+	style_pick.name = "Style"
+	style_pick.tooltip_text = "How it moves: every animation in that style"
+	style_pick.item_selected.connect(func(i: int) -> void:
+		doll.style = StringName(String(style_pick.get_item_metadata(i)))
+		status.text = "Moves: %s" % style_pick.get_item_text(i)
+		_changed())
+	styles.add_child(style_pick)
+	var winces := HFlowContainer.new()
+	left.add_child(winces)
+	for w: Array in WINCES:
+		var wb := Button.new()
+		wb.text = "Flinch" if w[0] == "hit_left" else ("Mirror" if w[0] == "hit_right" else "Spike")
+		wb.tooltip_text = "%s: a live effect over the animation playing" % w[1]
+		wb.theme_type_variation = &"SmallButton"
+		wb.pressed.connect(wince.bind(w[0]))
+		winces.add_child(wb)
 	var flip := CheckButton.new()
 	flip.text = "Face left"
 	flip.toggled.connect(func(on: bool) -> void: preview.flip_h = on)
@@ -152,7 +182,7 @@ func _build() -> void:
 	right.add_child(grid_scroll)
 	grid = GridContainer.new()
 	grid.name = "Grid"
-	grid.columns = 6
+	grid.columns = 5
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid_scroll.add_child(grid)
 	right.add_child(HSeparator.new())
@@ -214,9 +244,10 @@ func _fill_units() -> void:
 		var d: Dictionary = Game.roster[i]
 		var role: Variant = load(d.get("role", "")) if ResourceLoader.exists(String(d.get("role", ""))) else null
 		unit_pick.add_item("%s%s" % [d.get("name", "?"), " (%s)" % role.name if role and "name" in role else ""], i)
+	unit_pick.add_item("New look", -1)
 	if dev:
-		var k := 0
-		for r: String in BASES:
+		var k := 1
+		for r: String in BASES.keys().slice(1):
 			unit_pick.add_item("New %s figure" % r, -1 - k)
 			k += 1
 
@@ -227,7 +258,7 @@ func _fill_units() -> void:
 func choose_unit(i: int) -> void:
 	who = maxi(i, -1)
 	var entry: Dictionary = Game.roster[i] if i >= 0 and i < Game.roster.size() else {}
-	rig = "humanoid" if i >= -1 else String(BASES.keys()[mini(-1 - i, BASES.size() - 1)])
+	rig = String(BASES.keys()[mini(maxi(-1 - i, 0), BASES.size() - 1)]) if i < 0 else "folk"
 	var d: Variant = entry.get("figure")
 	doll = UvDoll.from_dict(d) if d is Dictionary else null
 	if not doll:
@@ -240,12 +271,57 @@ func choose_unit(i: int) -> void:
 	var at := unit_pick.get_item_index(i)
 	if at >= 0 and unit_pick.selected != at:
 		unit_pick.select(at)
+	_fill_pickers()
+	_fill_slots()
+	_changed()
+
+
+# The build and style lists for its rig (folk bodies carry a title: small (halfling) ...); styles only for folk.
+func _fill_pickers() -> void:
 	body_pick.clear()
+	var titled: Dictionary = UvRig.rig(rig).get("bodies", {}) if rig == UvFolk.RIG else {}
 	for b in doll.bodies():
-		body_pick.add_item(b)
+		body_pick.add_item(String(titled.get(b, {}).get("title", b)).capitalize() if titled.has(b) else b)
+		body_pick.set_item_metadata(body_pick.item_count - 1, b)
 		if StringName(b) == doll.body:
 			body_pick.select(body_pick.item_count - 1)
-	_fill_slots()
+	style_pick.clear()
+	var folk := rig == UvFolk.RIG
+	style_pick.get_parent().visible = folk
+	if folk:
+		var cur := UvFolk.style_of(doll.spec())
+		for st in UvFolk.styles():
+			var S: Dictionary = UvFolk.R()["styles"][st]
+			style_pick.add_item(String(S.get("title", st)).capitalize())
+			style_pick.set_item_metadata(style_pick.item_count - 1, st)
+			style_pick.set_item_tooltip(style_pick.item_count - 1, String(S.get("_note", "")))
+			if st == cur:
+				style_pick.select(style_pick.item_count - 1)
+
+
+# The preset looks: folk figure specs to start from.
+static func presets() -> PackedStringArray:
+	var out := PackedStringArray()
+	if DirAccess.dir_exists_absolute(PRESETS):
+		for f in DirAccess.get_files_at(PRESETS):
+			if f.ends_with(".json"):
+				out.append(PRESETS + f)
+	return out
+
+
+# Start over from a preset: its textures, head, hair, weapon, colours, build and style; the pieces and colours picked here go.
+func use_preset(path: String) -> void:
+	var fig := UvFigure.json(path)
+	doll.figure = path
+	doll.pieces = []
+	doll.colors = {}
+	doll.dye = {}
+	var nb: Array[StringName] = []
+	doll.bare = nb
+	doll.body = StringName(String(fig.get("body", "medium")))
+	doll.style = StringName(String(fig.get("style", "")))
+	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
+	_fill_pickers()
 	_changed()
 
 
@@ -260,6 +336,17 @@ func _fill_slots() -> void:
 	_clear(cats)
 	var group := ButtonGroup.new()
 	var first := ""
+	if rig == UvFolk.RIG and not presets().is_empty():
+		var pb := Button.new()
+		pb.name = "presets"
+		pb.text = "Presets"
+		pb.tooltip_text = "Whole looks to start from"
+		pb.toggle_mode = true
+		pb.button_group = group
+		pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pb.pressed.connect(show_slot.bind("presets"))
+		cats.add_child(pb)
+		first = "presets"
 	for s: Dictionary in UvCatalog.slots(rig):
 		if UvCatalog.options(rig, s["slot"]).is_empty():
 			continue  # nothing to pick there yet
@@ -292,6 +379,19 @@ func holding(slot: String) -> SpritePart:
 # Its grid: None (where a slot may be empty), then each part that fits, shown on the figure as it is now.
 func show_slot(slot: String) -> void:
 	category = slot
+	if slot == "presets":
+		heading.text = "Presets: whole looks to start from (they replace what was picked here)"
+		_clear(grid)
+		var pg := ButtonGroup.new()
+		for path in presets():
+			var fig := UvFigure.json(path)
+			var t := UvDoll.new()
+			t.figure = path
+			var cell := t.still().get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
+			var b := _cell(String(fig.get("title", path.get_file())), ImageTexture.create_from_image(cell), pg)
+			b.button_pressed = doll.figure == path
+			b.pressed.connect(use_preset.bind(path))
+		return
 	var info: Dictionary = {}
 	for s: Dictionary in UvCatalog.slots(rig):
 		if s["slot"] == slot:
@@ -476,6 +576,24 @@ func _changed() -> void:
 	_fill_colours()
 
 
+# A live effect played over the animation once (the preview of a wince): its steps on the frame showing.
+func wince(effect: String) -> void:
+	_wince.clear()
+	var n := DollLook.resolve(doll.frames(), StringName(anim))
+	for step: Dictionary in UvFolk.effect(effect).get("steps", []):
+		var tex := doll.live_texture(n, _at, step)
+		if not tex:
+			status.text = "Live effects play on folk figures"
+			return
+		var big := tex.get_image()
+		big.resize(big.get_width() * SCALE, big.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+		_wince.append(ImageTexture.create_from_image(big))
+	status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim]
+	if not _wince.is_empty():
+		preview.texture = _wince.pop_front()
+		_tick.start()
+
+
 # The chosen animation, playing.
 func _show() -> void:
 	_frames.clear()
@@ -492,6 +610,9 @@ func _show() -> void:
 
 
 func _step() -> void:
+	if not _wince.is_empty():
+		preview.texture = _wince.pop_front()
+		return
 	if _frames.is_empty():
 		return
 	_at = (_at + 1) % _frames.size()

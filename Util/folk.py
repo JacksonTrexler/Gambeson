@@ -8,6 +8,8 @@ Live effects (a wince, a lean away from a hit) are pose changes laid over a fram
   python3 Util/folk.py compose Assets/uv/folk/figures/<f>.json [out.png]   # a figure's frames in a strip (default: next to the spec)
   python3 Util/folk.py sheet [--out docs/sprite-ref/folk.png]             # every style's animations on every body, 1x and 4x
   python3 Util/folk.py check                      # (uv.py check runs it too)
+  python3 Util/folk.py harvest-torso <unit art.png> --id <id> --box x,y,w,h --materials armor,armor2   # a torso piece from unit art
+  python3 Util/folk.py harvest-head <unit art.png> --id <id> [--box x,y,w,h]                       # a head (hair and face) from unit art
 
 A figure spec (Assets/uv/folk/figures/*.json): rig "folk", style, body, textures (bottom to top, on the folk layout), ramps (material ->
 ramp name, or "#rrggbb" for a dye), head, eyes, hair, helmet, weapon, as UV figures have; fx (optional) {frame index: pose change} to
@@ -341,7 +343,14 @@ def prepare(fig):
            "head": head, "eye": eye if head else None, "lids": {},
            "hair": uv.recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None,
            "helm": uv.recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None,
-           "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}}
+           "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3}
+    if head is not None:  # a head harvested from unit art says where the neck meets it and where its eyes sit
+        hs = uv.load(uv.side_of(fig["head"]))
+        if hs.get("joint"):
+            ctx["head_at"] = (-hs["joint"][0], -hs["joint"][1])
+        if hs.get("eye_at"):
+            ctx["eye_at"] = hs["eye_at"]
+        ctx["gap"] = int(hs.get("eye_gap", 3))
     return ctx
 
 
@@ -400,10 +409,19 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     lx, ly = uv.LOOK.get(look, (0, 0))
     nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
     if ctx["head"]:
-        uv.put(img, ctx["head"], (nx - 4, ny - 8))
+        hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
+        uv.put(img, ctx["head"], (hx, hy))
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
-        if which:
-            uv.put(img, eyes_img(fig, ctx, which), (nx - 4 + ctx["eye_at"][0], ny - 8 + ctx["eye_at"][1]))
+        if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
+            e = eyes_img(fig, ctx, which)
+            ep = e.load()
+            for yy in range(e.height):
+                for xx in range(e.width):
+                    if ep[xx, yy][3]:
+                        X = hx + ctx["eye_at"][0] + xx + (ctx["gap"] - 3 if xx >= 2 else 0)
+                        Y = hy + ctx["eye_at"][1] + yy
+                        if 0 <= X < img.width and 0 <= Y < img.height:
+                            img.putpixel((X, Y), ep[xx, yy])
     if ctx["hair"]:
         uv.put(img, ctx["hair"], (nx - 6, ny - 10))
     if ctx["helm"]:
@@ -498,6 +516,133 @@ def cmd_sheet(a):
     print("wrote", rel(out))
 
 
+# ---- harvest: pieces and heads from the existing unit art (Assets/sorted/*/unit-*.png), on the folk layout and materials ----
+def _lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def _tones(cols, n=4):
+    """colour -> tone index 0..n-1 by brightness rank (one colour: the base tone)."""
+    cs = sorted(set(cols), key=_lum)
+    if len(cs) == 1:
+        return {cs[0]: 2}
+    return {c: round(i * (n - 1) / (len(cs) - 1)) for i, c in enumerate(cs)}
+
+
+def _clusters(cols, k):
+    """k colour groups (k-means on RGB, seeded by brightness): [set of colours], largest first."""
+    cs = sorted(set(cols), key=_lum)
+    if k <= 1 or len(cs) <= 1:
+        return [set(cs)]
+    cent = [cs[round(i * (len(cs) - 1) / (k - 1))][:3] for i in range(k)]
+    for _ in range(12):
+        groups = [set() for _ in range(k)]
+        for c in cs:
+            j = min(range(k), key=lambda j: sum((c[i] - cent[j][i]) ** 2 for i in range(3)))
+            groups[j].add(c)
+        cent = [tuple(sum(c[i] for c in g) / len(g) for i in range(3)) if g else cent[j] for j, g in enumerate(groups)]
+    weight = {c: cols.count(c) for c in cs}
+    return sorted([g for g in groups if g], key=lambda g: -sum(weight[c] for c in g))
+
+
+def _ramp(m):
+    import parts
+    ramps = json.load(open(os.path.join(ROOT, "Assets/parts/ramps.json")))["materials"][m]
+    t = ramps[next(iter(ramps))]
+    return [tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) + (255,) for c in t]
+
+
+def _write_part(png, img, side):
+    import figure
+    os.makedirs(os.path.dirname(png), exist_ok=True)
+    img.save(png)
+    with open(png[:-4] + ".json", "w") as f:
+        json.dump(side, f, indent=1)
+        f.write("\n")
+    figure.tres_for(png, side)
+    print("wrote", rel(png))
+
+
+def cmd_harvest_torso(a):
+    src = Image.open(rig.path(a.png)).convert("RGBA")
+    x, y, w, h = [int(v) for v in a.box.split(",")]
+    crop = src.crop((x, y, x + w, y + h))
+    u0, v0, tw, th = rects()["t"]
+    mats = a.materials.split(",")
+    px = [crop.getpixel((int(i * w / tw), int(j * h / th))) for j in range(th) for i in range(tw)]
+    cols = [c for c in px if c[3]]
+    groups = _clusters(cols, len(mats))
+    out = Image.new("RGBA", tuple(R()["texture"]), (0, 0, 0, 0))
+    used = {}
+    for g, m in zip(groups, mats):
+        ramp = _ramp(m)
+        tn = _tones(list(g), len(ramp))
+        for k, c in enumerate(px):
+            if c[3] and c in g:
+                out.putpixel((u0 + k % tw, v0 + k // tw), ramp[tn[c]])
+                used[m] = ["#%02x%02x%02x" % r[:3] for r in ramp]
+    if a.sleeves:  # the upper arms in the torso's own edge colours
+        for ch, col in (("u", 0), ("U", tw - 1)):
+            su0, sv0, sw, sh = rects()[ch]
+            for j in range(min(sh, 2)):
+                c = out.getpixel((u0 + col, v0 + j))
+                for i in range(sw):
+                    if c[3]:
+                        out.putpixel((su0 + i, sv0 + j), c)
+    png = os.path.join(ROOT, "Assets/uv/pieces/folk/%s-ai.png" % a.id)
+    _write_part(png, out, {"title": (a.title or a.id.replace("-", " ")) + " ??", "ai": True, "kind": "piece", "rig": RIG,
+                            "slot": a.slot, "harvested": rel(rig.path(a.png)), "materials": used})
+
+
+def cmd_harvest_head(a):
+    src = Image.open(rig.path(a.png)).convert("RGBA")
+    if a.box:
+        x, y, w, h = [int(v) for v in a.box.split(",")]
+        src = src.crop((x, y, x + w, y + h))
+    W, H = src.size
+    pix = {(i, j): src.getpixel((i, j)) for j in range(H) for i in range(W) if src.getpixel((i, j))[3]}
+    # the eyes: the two darkest pixels on one row, 2 to 4 apart, in the middle of the face
+    best = None
+    for (i, j), c in pix.items():
+        for d in (3, 2, 4):
+            q = pix.get((i + d, j))
+            if q and 0 < i and i + d < W - 1 and j > 0:
+                score = _lum(c) + _lum(q)
+                if best is None or score < best[0]:
+                    best = (score, i, j, d)
+    if not best:
+        die("%s: no eyes found" % a.png)
+    _, ex, ey, ed = best
+    eyes = {(ex, ey), (ex + ed, ey)}
+    face = [pix[(i, ey)] for i in range(ex + 1, ex + ed) if (i, ey) in pix] + [pix[(i, ey + 1)] for i in range(ex, ex + ed + 1) if (i, ey + 1) in pix]
+    skin_seed = face if face else ([pix[(ex, ey + 1)]] if (ex, ey + 1) in pix else [])
+    skin = set()
+    for c in set(pix.values()):
+        if any(max(abs(c[k] - s[k]) for k in range(3)) <= a.tol for s in skin_seed):
+            skin.add(c)
+    skin_r, hair_r = _ramp("skin"), _ramp("hair")
+    hair_cols = [c for k, c in pix.items() if c not in skin and k not in eyes]
+    st, ht = _tones([c for c in pix.values() if c in skin] or [skin_r[2]]), _tones(hair_cols or [(0, 0, 0, 255)])
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hair4 = [hair_r[0]] * 4 if len(hair_r) == 1 else hair_r
+    if len(hair_r) == 1:  # one tone in the default ramp: shades of it, so a dye's four tones land on four places
+        b = hair_r[0]
+        hair4 = [tuple(max(0, min(255, int(b[k] * f))) for k in range(3)) + (255,) for f in (0.6, 0.8, 1.0, 1.2)]
+    for k, c in pix.items():
+        if k in eyes:
+            out.putpixel(k, skin_r[2])
+        elif c in skin:
+            out.putpixel(k, skin_r[st[c]])
+        else:
+            out.putpixel(k, hair4[ht[c]])
+    hx = (min(i for i, _ in pix) + max(i for i, _ in pix) + 1) // 2
+    side = {"title": (a.title or a.id.replace("-", " ")) + " ??", "ai": True, "slot": "head", "rig": RIG, "kind": "head",
+            "harvested": rel(rig.path(a.png)), "joint": [hx, H], "eye_at": [ex, ey], "eye_gap": ed,
+            "materials": {"skin": ["#%02x%02x%02x" % c[:3] for c in skin_r],
+                          "hair": ["#%02x%02x%02x" % c[:3] for c in hair4]}}
+    _write_part(os.path.join(ROOT, "Assets/uv/parts/folk/%s-head-ai.png" % a.id), out, side)
+
+
 # ---- check ----
 def px_list(img):
     return list(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata())
@@ -567,6 +712,22 @@ def main():
     s.add_argument("--scale", type=int, default=4)
     s.set_defaults(fn=cmd_sheet)
     sp.add_parser("check").set_defaults(fn=cmd_check)
+    h = sp.add_parser("harvest-torso")
+    h.add_argument("png")
+    h.add_argument("--id", required=True)
+    h.add_argument("--box", required=True)
+    h.add_argument("--materials", default="armor")
+    h.add_argument("--slot", default="torso")
+    h.add_argument("--title")
+    h.add_argument("--sleeves", action="store_true")
+    h.set_defaults(fn=cmd_harvest_torso)
+    g = sp.add_parser("harvest-head")
+    g.add_argument("png")
+    g.add_argument("--id", required=True)
+    g.add_argument("--box")
+    g.add_argument("--title")
+    g.add_argument("--tol", type=int, default=24)
+    g.set_defaults(fn=cmd_harvest_head)
     a = ap.parse_args()
     a.fn(a)
 

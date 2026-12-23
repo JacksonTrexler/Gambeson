@@ -726,6 +726,7 @@ func _ready() -> void:
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
+	taking_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -6068,6 +6069,12 @@ func _dress() -> void:
 func animate(state := &"waiting", blow := {}) -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
+	if sprite.has_meta(&"then"):  # a lead-in (or lead-out) was playing: once it is over, what it led to plays
+		var then: StringName = sprite.get_meta(&"then")
+		sprite.remove_meta(&"then")
+		if state == &"waiting" and blow.is_empty() and not sprite.is_playing() and sprite.sprite_frames.has_animation(then):
+			sprite.play(then)
+			return then
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
@@ -6083,6 +6090,11 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 			sprite.play(StringName(String(anim) + ".idle"))  # a collapse played once: its last frame held in a slow idle (downed)
 		return sprite.animation  # a held state (a collapse that played once) isn't restarted as each one-shot ends
 	if anim != sprite.animation or not sprite.is_playing() or not frames.get_animation_loop(anim):
+		var lead := UvFolk.lead(frames, sprite.animation, anim)  # a folk figure steps into a walk and settles out of it (walk_in, walk_out)
+		if lead != &"":
+			sprite.set_meta(&"then", anim)
+			sprite.play(lead)
+			return anim
 		sprite.play(anim)
 		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
 			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
@@ -6091,6 +6103,28 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 
 func _pace() -> void:
 	sprite.speed_scale = anim_pace()
+
+
+# A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
+# hit_left or hit_right (struck from that side of the screen: it winces away), flinch. Others (a hook for traps, cutscenes) may call it.
+func wince(kind: StringName) -> void:
+	if doll is UvDoll and sprite and is_node_ready():
+		FolkFx.play(sprite, DollLook.dressed(self), String(kind))
+
+
+func _winced(_u: Unit, blow: Dictionary) -> void:
+	if float(blow.get("damage", 0)) <= 0.0:
+		return
+	if &"trap" in blow.get("tags", []):
+		wince(&"spike")  # something underfoot
+		return
+	var by: Variant = blow.get("by")
+	if by is Unit and is_instance_valid(by) and by != self:
+		var dx: float = (by as Unit).global_position.x - global_position.x
+		if absf(dx) < 1.0:
+			wince(&"flinch")
+		else:  # the effects are posed facing right: a flipped sprite mirrors them
+			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right")
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.

@@ -57,8 +57,8 @@ static func reload() -> void:
 static func options(rig: String, slot: String) -> Array[SpritePart]:
 	var out: Array[SpritePart] = []
 	for e: Array in all():
-		if e[0] == rig and e[1] == slot:
-			out.append(e[2])
+		if (e[0] == rig or (rig == UvFolk.RIG and e[0] == "humanoid" and slot in PREFAB)) and e[1] == slot:
+			out.append(e[2])  # folk wear the humanoid's heads, hair, helmets and weapons: the same neck and hand anchors
 	return out
 
 
@@ -75,11 +75,17 @@ static func slots(rig: String) -> Array:
 
 # The materials a figure shows (those its textures and parts declare, that ramps.json knows): the colours the Tavern offers.
 static func materials(fig: Dictionary) -> PackedStringArray:
+	var known := PartData.materials()
+	if UvFolk.is_folk(fig):  # a folk figure offers its rig's colour slots, all of them, whatever it wears now
+		var fo := PackedStringArray()
+		for c: Dictionary in UvFolk.R().get("colors", []):
+			if String(c["material"]) in known:
+				fo.append(String(c["material"]))
+		return fo
 	var paths: Array = (fig.get("textures", []) as Array).duplicate()
 	for k: String in ["head", "hair", "helmet", "weapon", "tail", "horns"]:
 		if fig.get(k):
 			paths.append(fig[k])
-	var known := PartData.materials()
 	var out := PackedStringArray()
 	for p: String in paths:
 		for m: String in UvFigure.part(p).materials():

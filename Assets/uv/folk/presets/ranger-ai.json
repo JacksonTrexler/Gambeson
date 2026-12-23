@@ -1,0 +1,24 @@
+{
+ "title": "ranger ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "medium",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-vneck-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/gambeson-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/baldric-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/green-cap-head-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/bow-n-ai.png",
+ "ramps": {
+  "armor2": "leather",
+  "shirt": "moss",
+  "hair": "#4a3020"
+ }
+}

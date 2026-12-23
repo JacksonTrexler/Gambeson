@@ -1,0 +1,22 @@
+{
+ "title": "elven tunic ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "shirt",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-elf-bow.png",
+ "materials": {
+  "shirt": [
+   "#5e5442",
+   "#7d705a",
+   "#958770",
+   "#ad9f86"
+  ],
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ]
+ }
+}

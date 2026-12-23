@@ -1,0 +1,22 @@
+{
+ "title": "halfling rogue ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "small",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-short-ai.png",
+  "Assets/uv/pieces/folk/pants-shorts-ai.png",
+  "Assets/uv/pieces/folk/halfling-vest-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/halfling-head-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/dagger-nne-ai.png",
+ "ramps": {
+  "shirt": "linen",
+  "skin": "pale",
+  "hair": "#c89a50"
+ }
+}

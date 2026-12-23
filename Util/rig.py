@@ -389,6 +389,10 @@ def check(rep):
                         rep.err(who, "slot %s: letter %s is not in letters" % (s, ch))
         if R.get("derive") == "humanoid":
             continue
+        if R.get("derive") == "pose":  # posed from a skeleton, not derived: Util/folk.py checks it
+            import folk
+            folk.check(lambda kind, msg: rep.err(who, msg) if kind == "error" else rep.warn(who, msg))
+            continue
         for op in R.get("derive", []):
             if op["param"] not in R.get("params", {}):
                 rep.err(who, "derive param %s is not in params" % op["param"])
@@ -432,10 +436,12 @@ def check(rep):
         side = load(sp)
         if not side.get("uv") or side.get("rig", "humanoid") == "humanoid":
             continue
-        n += 1
-        who = rel(png)
         name = side["rig"]
         R = rig(name)
+        if R.get("derive") == "pose":
+            continue  # a folk strip: Util/folk.py check holds it to its poses (its blue channel carries flags over the region)
+        n += 1
+        who = rel(png)
         img = Image.open(png).convert("RGBA")
         tw, th = side["texture"]
         regs = letters_of(name)

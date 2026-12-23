@@ -13,6 +13,10 @@ How a person makes a new unit's look, a new piece of armor or a new monster vari
 - **Body and colours:** a body type (small to large), and any colour per material (cloth, metal, fur...), from a named ramp or the colour
   wheel.
 
+## Folk figures (the default for people)
+
+People are folk figures now: posed from a skeleton, so arms bend at the elbow, legs at the knee, and the torso leans (`docs/sprite-components.md` section 14). Pick a build (small, stout, medium, tall, large) and how it moves (steady, nimble, heavy); every animation follows. To change how a style moves, edit its poses in `Assets/rigs/folk.json` and run `python3 Util/folk.py bake` and `python3 Util/folk.py sheet` to look. To take a torso or head from the unit art: `python3 Util/folk.py harvest-torso` or `harvest-head`.
+
 ## In the game: the Tavern
 
 A door in Home's back wall leads to the Tavern. Pick who to dress at the top, a slot on the left of the grid, then a part in the grid: each is shown on

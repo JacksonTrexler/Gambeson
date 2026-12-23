@@ -338,10 +338,19 @@ static func prepare(fig: Dictionary) -> Dictionary:
 	var covers: String = UvFigure.part(fig["helmet"]).info().get("covers", "none") if fig.get("helmet") else "none"
 	var head := UvFigure.dressed(fig["head"], chosen) if fig.get("head") and covers != "full" else {}
 	var eye: Variant = fig.get("eyes") if fig.get("eyes") else PartData.tag_default(fig.get("tags", []), "eyes")
-	return {"chosen": chosen, "texs": texs, "head": head, "eye": eye if not head.is_empty() else null, "lids": {},
+	var ctx := {"chosen": chosen, "texs": texs, "head": head, "eye": eye if not head.is_empty() else null, "lids": {},
 		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
-		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {}}
+		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
+		"head_at": Vector2i(-4, -8), "gap": 3}
+	if not head.is_empty():  # a head harvested from unit art says where the neck meets it and where its eyes sit
+		var hs := UvFigure.part(fig["head"]).info()
+		if hs.has("joint"):
+			ctx["head_at"] = -PartData.v2(hs["joint"])
+		if hs.has("eye_at"):
+			ctx["eye_at"] = PartData.v2(hs["eye_at"])
+		ctx["gap"] = int(hs.get("eye_gap", 3))
+	return ctx
 
 
 static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
@@ -390,10 +399,15 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
 	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
 	if not (ctx["head"] as Dictionary).is_empty():
-		UvFigure.put(img, ctx["head"], neck + Vector2i(-4, -8))
+		var at: Vector2i = neck + ctx["head_at"]
+		UvFigure.put(img, ctx["head"], at)
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
-		if which:
-			UvFigure.put(img, _eyes(ctx, String(which)), neck + Vector2i(-4, -8) + ctx["eye_at"])
+		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
+			var moved := {}
+			var e := _eyes(ctx, String(which))
+			for k: Vector2i in e:
+				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0)] = e[k]
+			UvFigure.put(img, moved, at + ctx["eye_at"])
 	UvFigure.put(img, ctx["hair"], neck + Vector2i(-6, -10))
 	UvFigure.put(img, ctx["helm"], neck + Vector2i(-6, -10))
 	if fig.get("weapon") and over:

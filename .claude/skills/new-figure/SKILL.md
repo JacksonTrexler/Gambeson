@@ -15,3 +15,7 @@ Read `docs/guides/custom-units.md` and `docs/sprite-components.md` section 13 fi
 5. A monster variant: other head, tail, horns, coat or colours on the same rig. A new head or tail needs `joint` (and a head `points.crown`) in its sidecar; poses are `<stem>-<pose>-ai.png` siblings.
 6. Every name an AI makes up gets ` ??` and files get `-ai` (the tools do it unless `--human`).
 7. Run `python3 Util/uv.py check` and `python3 Util/figure.py check`; in Godot `Tests/uv_walk_test.gd` and `Tests/rig_test.gd`.
+
+## People: folk figures
+
+A new person is a folk figure (`docs/sprite-components.md` section 14): copy a preset from `Assets/uv/folk/presets/` (rig `folk`, a style, a body, textures from `Assets/uv/pieces/folk/`, a head), or dress one in the Tavern and save its doll file. New motion goes in `Assets/rigs/folk.json` as poses, then `python3 Util/folk.py bake` and `python3 Util/folk.py sheet`; a torso or head from the unit art comes from `python3 Util/folk.py harvest-torso` / `harvest-head`. `python3 Util/uv.py check` holds the strips to their poses.

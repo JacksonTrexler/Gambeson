@@ -1,0 +1,24 @@
+{
+ "title": "sellsword ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/sellsword-chain-ai.png",
+  "Assets/uv/pieces/folk/vambraces-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/spiky-brown-head-ai.png",
+ "eyes": "open",
+ "helmet": "Assets/uv/parts/humanoid/kettle-helm-ai.png",
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "ramps": {
+  "armor2": "leather",
+  "hair": "#4a2a1a"
+ }
+}

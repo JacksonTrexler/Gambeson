@@ -1,0 +1,31 @@
+{
+ "title": "brown hair head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-brown-hair.png",
+ "joint": [
+  4,
+  8
+ ],
+ "eye_at": [
+  1,
+  1
+ ],
+ "eye_gap": 3,
+ "materials": {
+  "skin": [
+   "#5d5041",
+   "#7e7268",
+   "#877768",
+   "#96846f"
+  ],
+  "hair": [
+   "#5a4242",
+   "#785858",
+   "#976f6f",
+   "#b58585"
+  ]
+ }
+}

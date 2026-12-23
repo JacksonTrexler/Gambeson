@@ -121,3 +121,24 @@ func test_lead_frames() -> void:
 	ok(UvFolk.lead(f, &"walk", &"idle") == &"walk_out", "a walk settles back to standing")
 	ok(UvFolk.lead(f, &"walk", &"walk") == &"", "a walk going on needs no lead")
 	ok(UvFolk.lead(f, &"idle", &"cast") == &"", "a cast starts at once")
+
+
+func test_unit_leads_in_and_winces() -> void:
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.doll = _doll()
+	tree.root.add_child(u)
+	ok(u.sprite.sprite_frames.has_animation("walk_in"), "a unit with a folk doll has its lead-ins")
+	u.animate(&"walk")
+	ok(u.sprite.animation == &"walk_in", "from standing it steps into the walk first (%s)" % u.sprite.animation)
+	u.sprite.stop()
+	u.animate()  # the lead-in over (animation_finished calls this)
+	ok(u.sprite.animation == &"walk", "then it walks (%s)" % u.sprite.animation)
+	u.animate()
+	ok(u.sprite.animation == &"walk_out", "and settles out of it (%s)" % u.sprite.animation)
+	u.wince(&"spike")
+	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "a wince draws over the playing frame")
+	if fx:
+		fx._process(1.0)
+	ok(u.sprite.self_modulate.a == 1.0, "and hands back when it is over")
+	u.free()

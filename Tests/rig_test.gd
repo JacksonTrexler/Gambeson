@@ -6,6 +6,7 @@ extends Test
 # the same pixels as Util/rig.py is uv_walk_test's (every figure spec, the wolves and the armoured ones among them).
 
 const BREASTPLATE := "res://Assets/uv/pieces/humanoid/breastplate-ai.tres"
+const CUIRASS := "res://Assets/uv/pieces/folk/cuirass-ai.tres"
 const GAUNTLETS := "res://Assets/uv/pieces/humanoid/gauntlets-ai.tres"
 const GREAT_HELM := "res://Assets/uv/parts/humanoid/great-helm-ai.tres"
 const W49_PLATE := "res://Parts/armor/plate_harness-ai.tres"
@@ -104,19 +105,28 @@ func test_tavern() -> void:
 	var t: Tavern = load(Tavern.SCENE).instantiate()
 	t.travels = false
 	tree.root.add_child(t)
-	ok(t.who == 0 and t.rig == "humanoid" and t.cats.has_node("torso") and t.cats.has_node("helmet"), "it dresses the leader, slot by slot")
+	ok(t.who == 0 and t.rig == "folk" and t.cats.has_node("presets") and t.cats.has_node("torso") and t.cats.has_node("helmet"), "it dresses the leader as a folk figure, slot by slot")
+	ok(t.colours.get_child_count() == 10, "ten colour slots: eyes, skin, three armour, boots, pants, shirt, hair, accessories (%d)" % t.colours.get_child_count())
 	t.show_slot("torso")
-	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("humanoid", "torso").size(), "the torso grid: None and every torso piece")
-	var plate: SpritePart = load(BREASTPLATE)
+	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("folk", "torso").size(), "the torso grid: Own and every torso piece")
+	t.show_slot("head")
+	ok(t.grid.get_child_count() >= UvCatalog.options("folk", "head").size() and UvCatalog.options("folk", "head").size() >= 10, "heads: the ones taken from the unit art and the older ones")
+	var plate: SpritePart = load(CUIRASS)
 	t.pick("torso", plate)
 	t.pick("hair", null)
-	t.set_colour("cloth", Color("#b03a2e"))
+	t.set_colour("armor", Color("#b03a2e"))
+	t.style_pick.select(1)
+	t.style_pick.item_selected.emit(1)
 	t.save_look()
 	var kept: Dictionary = Game.roster[0].get("figure", {})
-	ok(BREASTPLATE in kept.get("pieces", []) and "hair" in kept.get("bare", []) and kept.get("colors", {}).get("cloth") == "#b03a2e", "Save keeps the plate, no hair and the red cloth: %s" % kept)
+	ok(CUIRASS in kept.get("pieces", []) and "hair" in kept.get("bare", []) and kept.get("colors", {}).get("armor") == "#b03a2e" and kept.get("style") == "nimble", "Save keeps the cuirass, no hair, the red armour and the nimble style: %s" % kept)
 	t.pick("torso", null)
-	ok(t.holding("torso") == null, "None empties the slot")
+	ok(t.holding("torso") == null, "Own empties the slot")
 	t.reset_look()
 	ok(t.holding("torso") == plate, "Reset goes back to the saved look")
+	t.use_preset(Tavern.PRESETS + "dwarf-warrior-ai.json")
+	ok(t.doll.body == &"stout" and t.doll.style == &"heavy" and t.doll.pieces.is_empty(), "a preset starts over: a stout dwarf moving heavily")
+	t.wince("spike")
+	ok(not t._wince.is_empty() or t.preview.texture != null, "the flinch preview plays over the animation")
 	t.free()
 	Game.roster.assign(was)
