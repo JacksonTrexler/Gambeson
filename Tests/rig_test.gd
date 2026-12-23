@@ -1,0 +1,122 @@
+extends Test
+
+# Modular figures (docs/sprite-components.md section 13): rigs, pieces and the Tavern. Pieces stack by their rig's slot order and what a unit
+# equips dresses a UV figure (UvDoll.takes, DollLook); a canine rig plays the unit states from its own file, its head swaps, its body
+# types reshape it by seams; a look survives the save (UvDoll.to_dict, Unit.from_dict); the Tavern dresses a roster entry. Godot drawing
+# the same pixels as Util/rig.py is uv_walk_test's (every figure spec, the wolves and the armoured ones among them).
+
+const BREASTPLATE := "res://Assets/uv/pieces/humanoid/breastplate-ai.tres"
+const GAUNTLETS := "res://Assets/uv/pieces/humanoid/gauntlets-ai.tres"
+const GREAT_HELM := "res://Assets/uv/parts/humanoid/great-helm-ai.tres"
+const W49_PLATE := "res://Parts/armor/plate_harness-ai.tres"
+const PUP_HEAD := "res://Assets/uv/parts/canine/pup-head-ai.tres"
+
+
+func _same(a: Image, b: Image) -> bool:
+	return a.get_size() == b.get_size() and a.get_data() == b.get_data()
+
+
+func _opaque(img: Image) -> int:
+	var n := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a8 != 0:
+				n += 1
+	return n
+
+
+# A UV figure takes texture pieces and component parts, never the older plain parts; the older dolls the reverse. What it equips changes
+# its frames, and the plain doll it wears them over stays as it was.
+func test_equipping_dresses_a_uv_figure() -> void:
+	var doll: UvDoll = load("res://Dolls/uv_journeyer.tres")
+	var plate: SpritePart = load(BREASTPLATE)
+	var helm: SpritePart = load(GREAT_HELM)
+	var old: SpritePart = load(W49_PLATE)
+	ok(doll.takes(plate) and doll.takes(helm) and not doll.takes(old), "a UV figure takes pieces and component parts, not a w49 part")
+	var wolf: Paperdoll = load("res://Dolls/wolf.tres")
+	ok(not wolf.takes(plate) and wolf.takes(old), "the older doll the reverse")
+	var bare := doll.frames().get_frame_texture(&"walk", 0).get_image()
+	var worn: Array[SpritePart] = [old, plate, helm]
+	var dressed := doll.wearing(worn) as UvDoll
+	ok(dressed != doll and dressed.worn.size() == 2, "a copy wears the two it takes: %d" % dressed.worn.size())
+	var on := dressed.frames().get_frame_texture(&"walk", 0).get_image()
+	ok(not _same(bare, on), "the breastplate and helm change its frames")
+	ok(_same(bare, doll.frames().get_frame_texture(&"walk", 0).get_image()) and doll.signature() != dressed.signature(), "the doll itself is untouched")
+	var spec := dressed.spec()
+	ok(String(spec["helmet"]).ends_with("great-helm-ai.png") and String((spec["textures"] as Array)[-1]).ends_with("breastplate-ai.png"), "the helm takes the helmet slot, the plate stacks last: %s" % [spec["textures"]])
+	var gl: SpritePart = load(GAUNTLETS)
+	var order := UvDoll.dress(UvFigure.json(UvFigure.res(doll.figure)), [gl, plate])
+	var tex: Array = order["textures"]
+	ok(String(tex[-2]).ends_with("breastplate-ai.png") and String(tex[-1]).ends_with("gauntlets-ai.png"), "pieces stack in the rig's slot order (torso under gloves), whatever order they come in")
+
+
+# A canine figure plays the unit states from its rig file (attacking a bite, heavy a pounce, downed lying down); a swapped head changes only
+# what the head covers; a large body is longer and taller than a medium one.
+func test_canine_rig() -> void:
+	var wolf: UvDoll = load("res://Dolls/uv_wolf.tres")
+	var f := wolf.frames()
+	for n: String in ["default", "waiting", "walk", "attacking", "heavy", "agile", "hit", "cast", "downed", "defeated"]:
+		ok(f.has_animation(n) and f.get_frame_count(n) > 0, "the wolf plays %s" % n)
+	ok(f.get_frame_count(&"attacking") == UvRig.animation(UvRig.rig("canine"), "bite")["frames"].size(), "attacking plays its bite")
+	ok(wolf.held_class() == &"unarmed" and DollLook.resolve(f, &"downed.unarmed") == &"downed", "unarmed; downed.<pose> finds its own downed")
+	var pup := UvDoll.new()
+	pup.figure = wolf.figure
+	var heads: Array[SpritePart] = [load(PUP_HEAD)]
+	pup.pieces = heads
+	ok(String(pup.spec()["head"]).ends_with("pup-head-ai.png") and not _same(pup.still(), wolf.still()), "a pup head swaps onto the same body")
+	var big := UvDoll.new()
+	big.figure = wolf.figure
+	big.body = &"large"
+	ok(_opaque(big.still()) > _opaque(wolf.still()), "a large body is bigger: %d px over %d" % [_opaque(big.still()), _opaque(wolf.still())])
+	var m := UvRig.derived("Assets/uv/canine/stand-canine-ai.png", &"medium")
+	var l := UvRig.derived("Assets/uv/canine/stand-canine-ai.png", &"large")
+	var mf: Dictionary = m[1]["frames"][0]
+	var lf: Dictionary = l[1]["frames"][0]
+	ok(PartData.v2(lf["neck"]) == PartData.v2(mf["neck"]) + Vector2i(1, -2) and PartData.v2(lf["paw_f"]).y == 0, "the neck rides the longer back and the taller legs and belly; the paws stay down: %s" % [lf["neck"]])
+
+
+# A look keeps through the save: to_dict and back are the same doll (pieces, colours, bare slots, body), and a roster entry's look dresses
+# the unit made from it.
+func test_look_keeps() -> void:
+	var d := UvDoll.new()
+	d.figure = "res://Assets/uv/figures/t0-tavern-ai.json"
+	d.body = &"stout"
+	var ps: Array[SpritePart] = [load(BREASTPLATE), load(GREAT_HELM)]
+	d.pieces = ps
+	var cs: Dictionary[String, Color] = {"cloth": Color("#3a7bd5")}
+	d.colors = cs
+	var nb: Array[StringName] = [&"hair"]
+	d.bare = nb
+	var back := UvDoll.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
+	ok(back != null and back.signature() == d.signature(), "back from the save as it went in: %s" % (back.signature() if back else "null"))
+	ok(not d.spec().has("hair") and d.spec()["ramps"]["cloth"] == "#3a7bd5", "a bare slot is empty; a colour is a dye")
+	var u := Battle.from_role(lancin, load("res://Roles/fighter.tres"), "Tess")
+	u.from_dict({"name": "Tess", "level": 1, "figure": d.to_dict()})
+	ok(u.doll is UvDoll and (u.doll as UvDoll).signature() == d.signature(), "a roster entry's look dresses its unit")
+	u.free()
+
+
+# The Tavern: its slots and grids come from the rig and the pieces there are; a pick and a colour change the look; Save puts it in the
+# roster entry.
+func test_tavern() -> void:
+	var was := Game.roster.duplicate(true)
+	Game.roster.assign([{"faction": lancin.resource_path, "role": "res://Roles/fighter.tres", "name": "Brann", "level": 1}])
+	var t: Tavern = load(Tavern.SCENE).instantiate()
+	t.travels = false
+	tree.root.add_child(t)
+	ok(t.who == 0 and t.rig == "humanoid" and t.cats.has_node("torso") and t.cats.has_node("helmet"), "it dresses the leader, slot by slot")
+	t.show_slot("torso")
+	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("humanoid", "torso").size(), "the torso grid: None and every torso piece")
+	var plate: SpritePart = load(BREASTPLATE)
+	t.pick("torso", plate)
+	t.pick("hair", null)
+	t.set_colour("cloth", Color("#b03a2e"))
+	t.save_look()
+	var kept: Dictionary = Game.roster[0].get("figure", {})
+	ok(BREASTPLATE in kept.get("pieces", []) and "hair" in kept.get("bare", []) and kept.get("colors", {}).get("cloth") == "#b03a2e", "Save keeps the plate, no hair and the red cloth: %s" % kept)
+	t.pick("torso", null)
+	ok(t.holding("torso") == null, "None empties the slot")
+	t.reset_look()
+	ok(t.holding("torso") == plate, "Reset goes back to the saved look")
+	t.free()
+	Game.roster.assign(was)

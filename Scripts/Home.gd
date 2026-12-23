@@ -3,20 +3,23 @@ extends WalkHall
 
 # Home (the user, F286, 2026-12-22): "home is where a unit decides what to do next, it's a spacious, though when starting out empty caravan
 # carriage / wagon. only library and 'venture on' are home options at present." A hall you walk (WalkHall), reached from the entry screen's
-# Home button: its two features are the door to the Library (Library.gd, whose own way out comes back here) and the driver's bench, which
-# ventures on (set_out(): the saved starter into the scenario the entry screen had picked). Esc goes back to the entry screen. Later options
-# join as features; the wagon fills as the party's caravan does.
+# Home button: its features are the door to the Library (Library.gd, whose own way out comes back here), the door out to the Tavern
+# (Tavern.gd: dressing the party's looks, 2026-12-23), and the driver's bench, which ventures on (set_out(): the saved starter into the
+# scenario the entry screen had picked). Esc goes back to the entry screen. Later options join as features; the wagon fills as the party's
+# caravan does.
 
 const SCENE := "res://Scenes/home.tscn"
 const HALF := Vector2i(6, 3)  # the wagon: floor within this many tiles of the centre across and down, a wall round it
 const DOOR := Vector2i(-6, 0)  # to the Library
 const BENCH := Vector2i(6, 0)  # venture on
+const TAVERN := Vector2i(0, 3)  # the door out to the Tavern, in the wagon's side
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
 
 static var next_scene := "res://Scenes/play.tscn"  # where Venture on goes (the entry screen sets it to its scenario)
 static var back_from_library := false  # arriving from the Library: the door's side of the floor
+static var back_from_tavern := false  # arriving from the Tavern: by its door
 
 var went := ""  # the scene it left for (travels off: where it would have gone)
 
@@ -29,12 +32,13 @@ func reach() -> Vector2i:
 
 func _start() -> void:
 	map.modulate = BOARD
-	place(DOOR + Vector2i(1, 0) if back_from_library else Vector2i.ZERO)
+	place(DOOR + Vector2i(1, 0) if back_from_library else TAVERN + Vector2i(0, -1) if back_from_tavern else Vector2i.ZERO)
 	back_from_library = false
+	back_from_tavern = false
 
 
 func feature(c: Vector2i) -> bool:
-	return c == DOOR or c == BENCH
+	return c == DOOR or c == BENCH or c == TAVERN
 
 
 # --- Walking
@@ -46,11 +50,19 @@ func _arrive() -> void:
 	elif cell == BENCH:
 		_path.clear()
 		open_bench()
+	elif cell == TAVERN:
+		_path.clear()
+		open_tavern()
 
 
 # Through the door: the Library, open or sealed as its own setting says (LibraryTuning.locked).
 func open_library() -> void:
 	_go(Library.SCENE, DOOR + Vector2i(1, 0))
+
+
+# Out the side door: the Tavern, where the party's looks are made (Tavern.gd).
+func open_tavern() -> void:
+	_go(Tavern.SCENE, TAVERN + Vector2i(0, -1))
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -130,6 +142,11 @@ func _draw_marks() -> void:
 	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 5)), Color(0.55, 0.4, 0.26))
 	_marks.draw_line(seat + Vector2(10, -2), seat + Vector2(16, 6), Color(0.3, 0.2, 0.12), 1.0)  # the reins
 	_label(font, seat + Vector2(0, -14), "Venture on", Ui.GOLD)
+	var inn := map.map_to_local(TAVERN)  # the side door out to the Tavern, a sign over it
+	_marks.draw_rect(Rect2(inn - Vector2(10, 4), Vector2(20, 12)), DEEP)
+	_marks.draw_rect(Rect2(inn - Vector2(7, 14), Vector2(14, 7)), Color(0.55, 0.4, 0.26))
+	_marks.draw_circle(inn + Vector2(0, -10.5), 2.0, LAMP)  # a tankard's foam on the sign
+	_label(font, inn + Vector2(0, -18), "Tavern", Ui.GOLD)
 	var cot := map.map_to_local(Vector2i(-HALF.x + 2, HALF.y))  # a bedroll against the side, all it holds so far
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(28, 12)), Color(0.45, 0.5, 0.58))
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(8, 12)), Color(0.8, 0.78, 0.7))

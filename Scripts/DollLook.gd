@@ -18,9 +18,18 @@ static func worn(u: Unit) -> Array[SpritePart]:
 	return out
 
 
-# Its doll dressed in them, as the frames Unit plays (Paperdoll.frames()).
+# Its doll dressed in those it takes (Paperdoll.takes: a UV figure takes texture pieces and its rig's parts, the older dolls the rest).
+static func dressed(u: Unit) -> Paperdoll:
+	var mine: Array[SpritePart] = []
+	for p: SpritePart in worn(u):
+		if u.doll.takes(p):
+			mine.append(p)
+	return u.doll.wearing(mine)
+
+
+# Its doll dressed, as the frames Unit plays (Paperdoll.frames()).
 static func frames(u: Unit) -> SpriteFrames:
-	return u.doll.wearing(worn(u)).frames()
+	return dressed(u).frames()
 
 
 # The action a unit plays for a skill it used: the first of anims.json's `actions.rules` whose words all hold, else its fallback.
@@ -69,7 +78,7 @@ static func _first(table: String, key: String, u: Unit, skill: Skill = null) -> 
 # unarmed. Picks its downed pose (downed_poses: class:<c>, armed).
 static func held(u: Unit) -> StringName:
 	if u.doll is UvDoll:
-		return (u.doll as UvDoll).held_class()
+		return (dressed(u) as UvDoll).held_class()  # a weapon it equipped shows in its hand, so it plays that weapon's style
 	var w: Item = u.wielding()
 	if not w:
 		return &"unarmed"

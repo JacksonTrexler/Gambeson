@@ -1,0 +1,19 @@
+{
+ "title": "mail shirt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "torso",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ]
+ }
+}

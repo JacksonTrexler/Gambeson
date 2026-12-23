@@ -1,0 +1,17 @@
+{
+ "title": "great helm ??",
+ "ai": true,
+ "slot": "helmet",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ],
+  "eye": [
+   "#000000"
+  ]
+ },
+ "covers": "full"
+}

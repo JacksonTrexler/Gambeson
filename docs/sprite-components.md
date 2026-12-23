@@ -263,3 +263,22 @@ Every proportion, anchor offset, animation detail and checker limit is a **named
   - `Util/body.py` (`show`, `set`, `words`, `sheet`, `check`) and the vocabulary `Assets/parts/body_words.json` map region words and direction words to parameters.
   - The `body-tweak` skill turns a sentence ("neutral waist is too wide") into `body.py set` calls, then redraws `docs/sprite-ref/bodies-params.png` and runs the checks.
 - **The table of values per layer** is in `docs/plans/w71-body-params.md`.
+
+## 13. Rigs, pieces and the Tavern (w72; the user, 2026-12-23: "a player/human friendly system for custom units / more modular armor system", monster heads "swappable ... modular for variants", and the Tavern)
+
+- **A rig is a body plan in data:** `Assets/rigs/<rig>.json` (`python3 Util/rig.py show <rig>`).
+  - It names the drawing letters (each a body part and a region), the texture layout (`rest`), anchors and seams (rules on the letters, found per frame at bake), the body parameters, the derive ops that apply them at seams, body types, piece slots and their stacking order (`layers`, `slots`), the parts that ride its anchors (`anchored`, with `under` and `on`), the poses those parts take, its bases and, for non-humanoids, its animations and `plays` (attacking, heavy, agile: a beast's bite, pounce, claw).
+  - `humanoid.json` describes the UV humanoid; its bake, anchors and derivation stay the hand-written ones (`derive: "humanoid"`), so no humanoid pixel changed.
+  - `canine.json` is the first other rig: wolves, dogs, foxes. A new body plan (feline, ungulate) is a new file and drawings, not new code.
+  - A drawing for a rig starts with `rig <name>`; `frame <name> head=<pose> tail=<pose>` sets the riding parts' poses. `Util/uv.py bake` hands it to `Util/rig.py`.
+  - Godot: `addons/paperdoll/uv_rig.gd` (UvRig); UvFigure hands any non-humanoid figure to it. `Tests/uv_walk_test.gd` holds every figure spec pixel-equal to `Util/rig.py`/`Util/uv.py`.
+- **Pieces** are texture layers for one slot: `Assets/uv/pieces/<rig>/<name>-ai.png`, the rig's texture size, painting only the texels of the slot's letters (`uv.py check` fails a stray texel), with a sidecar (`kind: piece`, `rig`, `slot`, `materials`) and a SpritePart `.tres`.
+  - Humanoid slots, bottom to top: outfit, legs, torso, boots, gloves, over. Canine: coat, barding, collar. The older outfits are pieces in the outfit slot.
+  - Parts that ride anchors: on the humanoid the prefab head, hair, helmet and weapon parts; on a rig its own (`Assets/uv/parts/<rig>/`), each with a `joint` and `points` (a head's `crown` carries horns), a pose a sibling PNG `<stem>-<pose>-ai.png`.
+  - Monster heads swap: a head is a part on the neck anchor, so a pup head, a wolf head or a horned one goes on the same body (`Dolls/uv_wolf_pup.tres`).
+- **UvDoll dresses without touching the spec:** `pieces` (its own, set in the Inspector or the Tavern), `colors` (any colour per material, a dye), `dye` (ramp names), `bare` (anchored slots left empty), `body`, `params`.
+  - What a unit equips comes over that: an item's `parts` may hold pieces and parts beside its w49 parts (`python3 Util/figure.py wear <item> <pieces>`); `Paperdoll.takes` lets each kind of doll take only its own.
+  - The Inspector previews a UvDoll as it does a PrefabDoll.
+  - A roster member's look is kept as `figure` in its `Unit.to_dict` and put back by `Unit.from_dict`.
+- **Tools for people:** `Util/figure.py` (`pieces`, `new`, `new-piece`, `template`, `wear`, `tres`, `check`); `docs/guides/custom-units.md` walks through a new unit, a new piece and a new monster variant.
+- **The Tavern** (`Scenes/tavern.tscn`, `Scripts/Tavern.gd`), through Home's side door, dresses a roster member: slot list, a grid of what fits each slot shown on the figure, colours as ramp swatches plus a colour wheel with hex. In the editor it also builds figures on other rigs and saves a doll file.

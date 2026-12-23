@@ -1,0 +1,1 @@
+{"title": "wolf walk ??", "ai": true, "base": "Assets/uv/canine/walk-canine-ai.png", "textures": ["Assets/uv/pieces/canine/coat-wolf-ai.png"], "ramps": {"fur": "grey"}, "head": "Assets/uv/parts/canine/wolf-head-ai.png", "tail": "Assets/uv/parts/canine/wolf-tail-ai.png", "body": "medium"}

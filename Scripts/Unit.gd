@@ -4464,6 +4464,8 @@ func to_dict() -> Dictionary:
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and s.resource_path.begins_with("res://Skills/") and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+	if doll is UvDoll:  # its look as built (the Tavern), pieces, body and colours: it comes back with it
+		out.figure = (doll as UvDoll).to_dict()
 	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
 		out.builds = builds
 		out.build = build
@@ -4484,6 +4486,9 @@ func from_dict(d: Dictionary) -> void:
 		builds = held.duplicate(true)
 		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
+	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern (or kept from its scene's doll)
+	if made:
+		doll = made
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
 		bio = kept
