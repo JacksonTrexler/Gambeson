@@ -96,7 +96,7 @@ func test_level_down_odds() -> void:
 	v(3).refresh()
 	var p := Battle.hit_chance(v(3), level_down, v(1), b)
 	var drain = level_down.behaviours[0]
-	var each := Battle.odds(v(3), level_down.stat(), null, drain.floor_of(v(1)) + 10, drain.opts(v(3), level_down, [0, 0, 0, 0, 0.0]))
+	var each := Battle.odds(v(3), level_down.stat(), null, drain.floor_of(v(1)) + 10, drain.opts(v(3), level_down, [0, 0, 0, 0, 0.0], 3))
 	ok(p > 0.2 and p < 0.98 and each > 0.0 and each < 1.0, "neither sure nor hopeless (%.3f)" % p)
 	var took := 0
 	var n := 600
@@ -104,7 +104,7 @@ func test_level_down_odds() -> void:
 		v(1).timed.clear()
 		took += 1 if drain.take(b, v(3), level_down, v(1), 3) > 0 else 0
 	ok(absf(took / float(n) - p) < 0.07, "a cast takes a level as often as forecast (%.3f vs %.3f)" % [took / float(n), p])
-	var shared := 1.0 - pow(1.0 - Battle.odds(v(3), level_down.stat(), null, drain.floor_of(v(1)) + 10, drain.opts(v(3), level_down, [0, 0, 0, 0, 0.0])), 3)
+	var shared := 1.0 - pow(1.0 - Battle.odds(v(3), level_down.stat(), null, drain.floor_of(v(1)) + 10, drain.opts(v(3), level_down, [0, 0, 0, 0, 0.0], 3)), 3)
 	ok(absf(p - shared) > 0.01, "the one bar they share is not three bars of its mean (%.3f vs %.3f)" % [p, shared])
 
 
@@ -121,8 +121,9 @@ func test_death() -> void:
 	ok(death.describe(2).contains("x (its HP left / 2)") and death.describe(2).contains(" - 7"), death.describe(2))
 
 
-# Death's difficulty is its skill's roll_bonus (w86-dominance: -7; a duel held it 87% of the time before): the forecast and the roll read it.
-func test_death_roll_bonus() -> void:
+# A contest that stands in for the attack roll reads its skill's roll_bonus as an attack does (Death: -7, w86-dominance, a duel held
+# it 87% of the time before; Level Down, w87-cast-b-rest): the forecast and the roll read it.
+func test_stand_in_roll_bonus() -> void:
 	stage(nemes, {v(3): Vector2i(5, 1), v(1): Vector2i(4, 1)})
 	caster(death)
 	v(3).charisma = 20  # mod 5: the dice decide
@@ -133,6 +134,20 @@ func test_death_roll_bonus() -> void:
 	death.roll_bonus = 0
 	var plain := Battle.hit_chance(v(3), death, v(1), b)
 	ok(hard < plain, "the forecast follows it (%.2f < %.2f)" % [hard, plain])
+	caster(level_down, 3)
+	v(1).refresh()
+	v(1).timed.clear()
+	var drain = level_down.behaviours[0]
+	var was := level_down.roll_bonus
+	var even := Battle.hit_chance(v(3), level_down, v(1), b)
+	level_down.roll_bonus = -5
+	ok(Battle.hit_chance(v(3), level_down, v(1), b) < even, "Level Down's forecast follows it too")
+	ok(level_down.describe(3).contains(" - 5"), level_down.describe(3))
+	level_down.roll_bonus = -100
+	ok(drain.take(b, v(3), level_down, v(1), 3) == 0, "Level Down at -100: no roll takes a level")
+	level_down.roll_bonus = 100
+	ok(drain.take(b, v(3), level_down, v(1), 3) == 3, "+100: every roll does")
+	level_down.roll_bonus = was
 	var slay = death.behaviours[0]
 	var c := Behaviour.Cast.new()
 	c.battle = b
