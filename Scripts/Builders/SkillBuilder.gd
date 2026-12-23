@@ -7,7 +7,9 @@ extends Builder
 # (SkillDetail: its gist, spec chips, the full text with its terms) at the rank picked. Try it puts a unit of
 # the class picked, with the skill learned and on its bar, against foes on a small arena. Save keeps it as a draft
 # (user://builders/skills); Add to game writes Skills/<id>.tres, and with "Teach class" ticked, adds it to the
-# class's options.
+# class's options. In a game (not a run from the source) Add to game publishes it to user://content/skills/ as the player's own skill (R9).
+# The Skill tab of Skillforge: SkillCompose puts the atoms a skill is made of (damage type, intensity with its price, a pattern, behaviours with their hooks,
+# the icon) above the form as chips, each pick one ForgeLog event titled by its atom. Its hand price, balance knobs and `ai` are expanded options.
 
 const ADVENTURER := "res://Roles/adventurer.tres"
 
@@ -18,6 +20,8 @@ var foes := 2
 var foe_side: Faction = load("res://Factions/nemes.tres")
 var teach := false  # Add to game also puts it in role's options
 var _came_from := ""  # the shown name of the skill it was copied from: it may keep that name only if it is that skill
+var _origin: Skill  # that skill as it was copied: what a Keyed save is measured against (a copy keeps the options its original has)
+var compose: SkillCompose
 
 
 func kind() -> String:
@@ -30,10 +34,11 @@ func starts() -> Array[Catalogue.Entry]:
 
 func blank() -> Object:
 	var s := Skill.new()
-	s.ap = 1.0
+	s.costs = "even"  # priced by the cost calculator; a hand price is an expanded option
 	s.radius = 1.0
 	s.tags.assign([&"martial"])
 	_came_from = ""
+	_origin = null
 	return s
 
 
@@ -42,6 +47,7 @@ func adopt(o: Object) -> Object:
 	s.ai = false  # a person is making it now: its name is theirs (CLAUDE.md: ?? marks only an AI's names)
 	s.name = s.name.trim_suffix(" ??")
 	_came_from = s.name
+	_origin = ForgeLog.deep(s)
 	return s
 
 
@@ -50,6 +56,8 @@ func set_item_name(t: String) -> void:
 
 
 func defaults() -> Object:
+	if _origin:
+		return _origin
 	var came := _came_from  # (blank() forgets where it came from)
 	var s := blank()
 	_came_from = came
@@ -57,7 +65,7 @@ func defaults() -> Object:
 
 
 func form_options() -> Dictionary:
-	return {open = [""], skip = [&"ai", &"name"]}  # its name is the top bar's
+	return {open = ["", "Terms"], skip = [&"name"]}  # its name is the top bar's
 
 
 func forge_id() -> StringName:
@@ -65,7 +73,7 @@ func forge_id() -> StringName:
 
 
 func expanded() -> Array[StringName]:
-	return [&"scaling", &"no_density"]  # the balance knobs and the density waiver (the hand price joins with the cost profile, w95)
+	return [&"ap", &"cost", &"scaling", &"no_density", &"ai"]  # the hand price, the balance knobs and the density waiver, and the AI mark
 
 
 func check_kind() -> String:
@@ -75,8 +83,9 @@ func check_kind() -> String:
 # Other player skills' shown names (a copy of one may keep its name).
 func others() -> Array:
 	var out: Array = []
+	var mine := check_path()
 	for path in Content.all(&"skill"):
-		if Content.is_player(path):
+		if Content.is_player(path) and path != mine:
 			var s := Content.load_path(path) as Skill
 			if s:
 				out.append(s.name)
@@ -91,8 +100,30 @@ func check() -> Array:
 	return out
 
 
+# The atoms as chips above the form.
+func extend_form(f: Form) -> void:
+	compose = SkillCompose.new(self)
+	f.add_child(compose)
+	f.move_child(compose, 0)
+
+
+func can_add() -> bool:
+	return true  # a run from the source writes the game's folder, a game publishes the player's own
+
+
+# Its icon's owner, for the Icon tab: {kind, id, tags, mark} (the id is the player's before a skill it saves to user://), {} while it has no name.
+func icon_owner() -> Dictionary:
+	var id := Catalogue.id_of(item_name())
+	if id == "":
+		return {}
+	return {kind = &"skill", id = id if IconBuilder.source else Content.PREFIX + id, tags = (item as Skill).tags, mark = (item as Skill).mark()}
+
+
 func draw_preview(box: VBoxContainer) -> void:
 	var s: Skill = item
+	SkillTerms.forget(s)
+	if compose and is_instance_valid(compose):
+		compose.refresh()
 	var ranks := HBoxContainer.new()
 	ranks.add_theme_constant_override(&"separation", 1)
 	ranks.add_child(Form.label("Rank", &"Muted"))
@@ -118,14 +149,18 @@ func draw_preview(box: VBoxContainer) -> void:
 
 # A unit of the trial class at the trial level holding the skill at the preview rank (the preview's and Try it's).
 func holder() -> Unit:
-	var u := Battle.from_role(load("res://Factions/lancin.tres"), role, "You")
-	u.level = level
+	return holding(item, role, level, rank)
+
+
+static func holding(s: Skill, as_role: Role, at_level: int, at_rank: int) -> Unit:
+	var u := Battle.from_role(load("res://Factions/lancin.tres"), as_role, "You")
+	u.level = at_level
 	var slot := Slot.new()
-	slot.skill = item
-	slot.rank = rank
+	slot.skill = s
+	slot.rank = at_rank
 	u.learned.append(slot)
-	if (item as Skill).fits_bar():
-		u.hotbar.append(item)
+	if s.fits_bar():
+		u.hotbar.append(s)
 	return u
 
 
@@ -162,7 +197,10 @@ func save_draft() -> String:
 	return Builder.write(item, DRAFTS + "/skills", Catalogue.id_of(item.name))
 
 
+# Add to game: a run from the source writes Skills/<id>.tres (and teaches the class); a game publishes it as the player's own.
 func add_to_project() -> String:
+	if not Catalogue.source_run():
+		return publish()
 	var id := Catalogue.id_of(item.name)
 	if ResourceLoader.exists("res://Skills/%s.tres" % id) and _came_from.to_lower() != item.name.to_lower():
 		say("Name taken")
@@ -176,14 +214,32 @@ func add_to_project() -> String:
 	return path
 
 
+# Publishes it to user://content/skills/<id>.tres (a player's skill: Content finds it as "user:<id>"), after ContentCheck passes.
+func publish() -> String:
+	if not problems().is_empty():
+		return ""
+	return Builder.write(item, Content.user_dir(&"skill"), Catalogue.id_of(item.name))
+
+
+# A status put on the skill (a copy: the skill keeps its own), as one event titled by the status.
+func take_effect(e: Effect) -> void:
+	(item as Skill).effects.append(ForgeLog.deep(e))
+	form.atom(&"effects", "Status", [Catalogue.name_of(e)])
+
+
 func try_it() -> void:
-	var u := holder()
+	play(arena_for(item, role, level, rank, foes, foe_side))
+
+
+# A small arena for a skill: a unit of `as_role` holding it against `count` of a faction.
+static func arena_for(s: Skill, as_role: Role, at_level: int, at_rank: int, count: int, against: Faction) -> ArenaSetup:
+	var u := holding(s, as_role, at_level, at_rank)
 	var packed := PackedScene.new()
 	packed.pack(u)
 	u.free()
 	var them := ArenaSide.new()
-	them.faction = foe_side
-	them.count = foes
-	them.level = level
+	them.faction = against
+	them.count = count
+	them.level = at_level
 	var mine: Array[PackedScene] = [packed]
-	play(Builder.trial(mine, them))
+	return Builder.trial(mine, them)

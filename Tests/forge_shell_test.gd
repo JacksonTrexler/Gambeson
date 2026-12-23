@@ -192,7 +192,7 @@ func test_the_crucible_lists_the_last_five_drafts() -> void:
 	ok(c.recent.get_child_count() == 5 and (c.recent.get_child(0) as Button).text == "Recent Auto · Skillforge", "a button each, by name and forge (%s)" % (c.recent.get_child(0) as Button).text)
 	var saved: Dictionary = rows.filter(func(e: Dictionary) -> bool: return not e.auto)[0]
 	(c.recent.get_child(0) as Button).pressed.emit()
-	ok(c.went == "res://Scenes/Builders/skill_builder.tscn", "pressing one opens its forge (%s)" % c.went)
+	ok(c.went == "res://Scenes/Forges/skillforge.tscn", "pressing one opens its forge (%s)" % c.went)
 	c.resume(saved)
 	var now := Drafts.load_item("skill") as Skill
 	ok(now != null and now.name == (ResourceLoader.load(saved.path, "", ResourceLoader.CACHE_MODE_IGNORE) as Skill).name and FileAccess.file_exists(Drafts.dir() + "/skill.prev.tres"), "a saved draft takes the autosave's place, the old one kept as .prev (%s)" % [now.name if now else null])

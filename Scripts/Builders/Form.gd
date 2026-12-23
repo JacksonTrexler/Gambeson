@@ -293,6 +293,30 @@ func note(prop: StringName, now := -1) -> void:
 	_seen[prop] = ForgeLog.copy(after)
 
 
+# A pick made outside the form's own rows (a chip, a preview's click) as one event: prop's change since the last note, titled by the atom
+# picked ("Damage type") with the values as a person reads them. The form says it was edited, as a row's field does.
+func atom(prop: StringName, title: String, values: Array, now := -1) -> void:
+	if target == null or prop not in _seen:
+		return
+	var after: Variant = target.get(prop)
+	if not ForgeLog.same(_seen[prop], after) and log:
+		log.record(String(prop), _seen[prop], after, title, values, now)
+	_seen[prop] = ForgeLog.copy(after)
+	if prop in fields:
+		fields[prop].refresh()
+	edited.emit(prop)
+
+
+# A mark's place for a row the builder made itself (an icon row): hidden until a problem names prop. The label to put beside it.
+func mark_for(prop: StringName) -> Label:
+	var m := label("", &"")
+	m.mouse_filter = Control.MOUSE_FILTER_STOP
+	m.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	m.visible = false
+	_marks[prop] = m
+	return m
+
+
 # Records every property's change (an edit made somewhere the form can't see, as the name box's).
 func note_all(now := -1) -> void:
 	for prop: StringName in _seen.keys():

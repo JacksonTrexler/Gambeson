@@ -17,10 +17,10 @@ const BACK_H := 33.0  # the hosted tool's Back button: tall enough to tap
 @export_file("*.tscn") var back_scene := "res://Scenes/Forges/crucible.tscn"
 @export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
 
-var current: Builder  # the tab that is up
+var current: Builder  # the Builder tab that is up, or was last (a tool tab, the icon editor, is not a Builder: it asks `current` whose icon to draw)
 var donor: Builder  # the builder whose bars every tab shares
 var tabs: TabBar
-var pages: Array[Builder] = []  # a tab's builder, null until it is first shown
+var pages: Array[Control] = []  # a tab's page (a Builder, or a tool like the IconBuilder), null until it is first shown
 var lab: Control  # the hosted Sound Lab, while it is open
 var column: VBoxContainer
 var holder: Control  # where the pages sit
@@ -63,8 +63,11 @@ func _ready() -> void:
 		_on_tab(0)
 
 
-# A tab's word: its script's class without "Builder" ("SkillBuilder" -> "Skill").
+# A tab's word: its script's own (a TAB_NAME const: EffectBuilder's "Status"), else its class without "Builder" ("SkillBuilder" -> "Skill").
 static func tab_name(script: Script) -> String:
+	var own: Variant = script.get_script_constant_map().get("TAB_NAME")
+	if own is String:
+		return own
 	var n := String(script.get_global_name()).trim_suffix("Builder")
 	return n if n != "" else script.resource_path.get_file().get_basename().capitalize().trim_suffix(" Builder")
 
@@ -76,18 +79,45 @@ func _on_tab(i: int) -> void:
 	if current:
 		current.flush()
 	if pages[i] == null:
-		var b: Builder = builders[i].new()
-		b.shell = self
-		b.play_scene = play_scene
-		b.back_scene = back_scene
-		current = b
+		var b: Control = builders[i].new()
+		if b is Builder:
+			b.shell = self
+			b.play_scene = play_scene
+			b.back_scene = back_scene
+			current = b
+		else:  # a tool (the icon editor): the forge's own bars stand in for its Back
+			b.set(&"embedded", true)
 		pages[i] = b
 		holder.add_child(b)
-	current = pages[i]
+	var page := pages[i]
 	for p in pages:
 		if p:
-			p.visible = p == current
-	current.present()
+			p.visible = p == page
+	if page is Builder:
+		current = page
+		_bars(true)
+		current.present()
+	else:
+		_bars(false)
+		_open_tool(page)
+
+
+# A builder's bars are shown (Start from, Name, Save, Add to game; Undo, Redo, Try it); a tool tab has its own, so the shared top bar and the
+# bottom bar's all but Back and the status line go while one is up.
+func _bars(builder_up: bool) -> void:
+	if donor == null:
+		return
+	donor.top.visible = builder_up
+	for b: Control in [donor.undo_button, donor.redo_button, donor.try_button]:
+		b.visible = builder_up
+	donor.note.visible = builder_up
+
+
+# The tool tab comes up on the icon of what the last Builder tab is making (its Builder.icon_owner()).
+func _open_tool(page: Control) -> void:
+	var owner: Dictionary = current.icon_owner() if current else {}
+	if page.has_method(&"open") and not owner.is_empty():
+		page.call(&"open", owner.kind, owner.id, owner.tags, owner.mark)
 
 
 # Switches to tab i (UiFeel's shoulder buttons set the strip itself; this is for the rest).
@@ -111,7 +141,7 @@ func lend(b: Builder) -> void:
 
 
 # The builder of a tab, made if it hasn't been shown yet.
-func page(i: int) -> Builder:
+func page(i: int) -> Control:
 	if pages[i] == null:
 		var was := tabs.current_tab
 		select(i)
@@ -214,7 +244,7 @@ func _return() -> void:
 	if at.is_empty():
 		return
 	select(at.tab)
-	var b := pages[at.tab]
+	var b := pages[at.tab] as Builder
 	var f: Control = b.form.fields.get(at.prop) if b and b.form else null
 	var c := Pad.first_focus(f) if f else null
 	if c:
@@ -225,3 +255,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	if lab and Pad.back(e):
 		get_viewport().set_input_as_handled()
 		close_lab()
+	elif lab == null and current and pages[tabs.current_tab] != current and Pad.back(e):  # (a tool tab: B goes back to where it was left from)
+		get_viewport().set_input_as_handled()
+		back()

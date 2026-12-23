@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Builders/ForgeShell.gd" id="1_shell"]
+[ext_resource type="Script" path="res://Scripts/Builders/SkillBuilder.gd" id="2_skill"]
+[ext_resource type="Script" path="res://Scripts/Builders/EffectBuilder.gd" id="3_effect"]
+[ext_resource type="Script" path="res://Scripts/Builders/IconBuilder.gd" id="4_icon"]
+
+[node name="Skillforge" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_shell")
+forge = &"skillforge"
+builders = Array[Script]([ExtResource("2_skill"), ExtResource("3_effect"), ExtResource("4_icon")])
+back_scene = "res://Scenes/Forges/crucible.tscn"

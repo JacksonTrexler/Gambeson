@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -177,6 +177,20 @@ func _enter(state: String) -> bool:
 			current_scene.current.item.cost = 0
 			current_scene.current._redraw()
 			await _frames(4)
+			return true
+		"skillforge":  # Skillforge on the Skill tab: a named skill with fire, a strong intensity, a ring zone and its status (its draft kept out of the player's)
+			Drafts.root = "user://forge_uicheck"
+			change_scene_to_file("res://Scenes/Forges/skillforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var sb: SkillBuilder = current_scene.current
+			sb.name_box.text_changed.emit("Ember Ring")
+			sb.compose.toggle_damage(&"fire")
+			sb.compose.set_intensity(&"strong")
+			var zone := sb.compose.add_behaviour("res://Behaviours/zone.gd")
+			sb.compose.set_pattern_kind(zone, &"ring")
+			await _frames(8)
 			return true
 		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
 			Drafts.root = "user://forge_uicheck"

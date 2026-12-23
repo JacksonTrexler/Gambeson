@@ -68,7 +68,7 @@ func test_edit_undo_redo_rewind_restore_values() -> void:
 	bl.redo()
 	ok(bl.item.ap == 3.5 and &"probe" in bl.item.tags and bl.item.name == "Hex", "redo does them again, in order (%s %s %s)" % [bl.item.ap, bl.item.tags, bl.history.cursor])
 	bl.rewind(0)
-	ok(bl.item.ap == 1.0 and bl.item.name == "", "rewind 0 is the blank skill before any event (%s %s)" % [bl.item.ap, bl.item.name])
+	ok(bl.item.ap == 0.0 and bl.item.costs == "even" and bl.item.name == "", "rewind 0 is the blank skill (priced by its profile) before any event (%s %s)" % [bl.item.ap, bl.item.name])
 	bl.rewind(n)
 	ok(bl.item.name == "Probe Hex" and bl.item.ap == 3.5, "rewind to the last event is all of them")
 	bl.undo()

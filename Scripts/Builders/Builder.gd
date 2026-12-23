@@ -173,9 +173,19 @@ func save_draft() -> String:
 	return ""
 
 
-# Saves it into the game's own folders (a run from the source only): returns the path, or "".
+# Saves it into the game's own folders (a run from the source), or publishes it as the player's own content (in a game): the path, or "".
 func add_to_project() -> String:
 	return ""
+
+
+# What the Icon tab draws for this thing: {kind, id, tags, mark} as IconBuilder.open() takes them, {} for a builder with no icon (or no name yet).
+func icon_owner() -> Dictionary:
+	return {}
+
+
+# Whether Add to game does anything here: by default only a run from the source, a forge that publishes to user:// says yes.
+func can_add() -> bool:
+	return Catalogue.source_run()
 
 
 func try_it() -> void:
@@ -279,7 +289,7 @@ func share(from: Builder) -> void:
 # The bars show this builder: its title, Start from, name, history and problems (a shell calls it when a tab comes up).
 func present() -> void:
 	title_label.text = title()
-	project_button.visible = Catalogue.source_run()
+	project_button.visible = can_add()
 	_list_starts()
 	name_box.text = item_name()
 	_history_changed()
@@ -317,7 +327,7 @@ func _top_bar() -> Control:
 	bar.add_child(save_button)
 	project_button = Form.button("Add to game", func() -> void: me()._add())
 	project_button.tooltip_text = "Ctrl+Shift+S"
-	project_button.visible = Catalogue.source_run()
+	project_button.visible = can_add()
 	bar.add_child(project_button)
 	_list_starts()
 	return bar
