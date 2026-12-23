@@ -1,0 +1,170 @@
+class_name Catalogue
+extends RefCounted
+
+# What a builder can pick from, by class: the data files of each kind (Skills/, Effects/, Roles/...), the behaviour scripts,
+# the unit scenes, and the drafts saved from the builders (user://builders/<kind>). One map from a class name to where its
+# files live, so every picker (Fields.Pick, Fields.List, the builders' Start from and Open lists) reads the same answer: a
+# new kind of data needs one line here, not a picker of its own.
+
+const DRAFTS := "user://builders"
+
+# Class name -> the folders its .tres files live in (res:// first, then the builders' drafts of that kind).
+const DIRS := {
+	&"Skill": ["res://Skills", DRAFTS + "/skills"],
+	&"Effect": ["res://Effects"],
+	&"Role": ["res://Roles"],
+	&"Race": ["res://Races"],
+	&"Faction": ["res://Factions"],
+	&"Item": ["res://Items"],
+	&"Reserve": ["res://Reserves"],
+	&"Terrain": ["res://Terrain"],
+	&"Loot": ["res://Loot"],
+	&"Formation": ["res://Formations"],
+	&"Strategy": ["res://Strategies"],
+	&"Property": ["res://Properties"],
+	&"ArenaSetup": ["res://Arenas", "user://arenas"],
+}
+# Classes a picker may make a new, inline one of (a skill's own effect, tier, check; a unit's slot): small records that belong
+# to the thing holding them. The rest are shared files, picked by name.
+const INLINE: Array[StringName] = [&"Effect", &"Tier", &"Slot", &"SkillCheck", &"Requirement", &"Downed", &"Bio", &"ArenaSide",
+		&"SkillTweak", &"Behaviour"]
+const PICTURES: Array[String] = ["res://Units", "res://Icons/Skills", "res://Tiles"]  # where a Texture2D field looks
+
+static var _files := {}  # folder -> [file names], read once a run (refresh() forgets)
+
+
+# An entry a picker offers: what it's called and how to make (or load) it.
+class Entry:
+	var label := ""
+	var path := ""  # the file it loads from; "" for a new one
+	var make: Callable
+
+	func _init(l: String, p: String, m: Callable) -> void:
+		label = l
+		path = p
+		make = m
+
+	func get_value() -> Variant:
+		return make.call()
+
+
+static func refresh() -> void:
+	_files.clear()
+
+
+# The .tres files of class `cls` (by its folders), as entries named by the resource's name, else its file.
+static func of(cls: StringName) -> Array[Entry]:
+	var out: Array[Entry] = []
+	if cls == &"Behaviour":
+		return behaviours()
+	if cls == &"Texture2D":
+		return pictures()
+	if cls == &"PackedScene":
+		return units()
+	for d: String in DIRS.get(cls, []):
+		for f: String in files(d, ".tres"):
+			var p := d.path_join(f)
+			out.append(Entry.new(_label_of(p), p, func() -> Resource: return load(p)))
+	return out
+
+
+# Whether a field of this class may make a new one in place.
+static func inline(cls: StringName) -> bool:
+	return cls in INLINE
+
+
+# A new, blank one of class `cls` (a script class), or null.
+static func blank(cls: StringName) -> Variant:
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		if c.class == cls:
+			return load(c.path).new()
+	return null
+
+
+# Every behaviour script (Behaviours/*.gd), each entry making a fresh one with its settings at their defaults.
+static func behaviours() -> Array[Entry]:
+	var out: Array[Entry] = []
+	for f: String in files("res://Behaviours", ".gd"):
+		var p := "res://Behaviours/" + f
+		out.append(Entry.new(f.get_basename().capitalize(), p, func() -> Behaviour: return load(p).new()))
+	return out
+
+
+# Unit scenes: Scenes/ (Army.scenes()) and the unit builder's drafts.
+static func units() -> Array[Entry]:
+	var out: Array[Entry] = []
+	for s: PackedScene in Army.scenes():
+		out.append(Entry.new(s.resource_path.get_file().get_basename().capitalize(), s.resource_path, func() -> PackedScene: return s))
+	for f: String in files(DRAFTS + "/units", ".tscn"):
+		var p := DRAFTS + "/units/" + f
+		out.append(Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Resource: return load(p)))
+	return out
+
+
+static func pictures() -> Array[Entry]:
+	var out: Array[Entry] = []
+	for d in PICTURES:
+		for f: String in files(d, ".png"):
+			var p := d.path_join(f)
+			out.append(Entry.new("%s/%s" % [d.get_file(), f.get_basename()], p, func() -> Resource: return load(p)))
+	return out
+
+
+# The files in folder d ending in `ext` (an export's .remap stripped), sorted; [] for a folder that isn't there.
+static func files(d: String, ext: String) -> Array[String]:
+	var key := d + "|" + ext
+	if key not in _files:
+		var got: Array[String] = []
+		if DirAccess.dir_exists_absolute(d):
+			for f in DirAccess.get_files_at(d):
+				f = f.trim_suffix(".remap")
+				if f.ends_with(ext) and f not in got:
+					got.append(f)
+		got.sort()
+		_files[key] = got
+	return _files[key]
+
+
+# Tags a tag field suggests: every coloured tag word and every parent and child (Tags.gd), sorted.
+static func tags() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for t: StringName in Tags.COLOR:
+		out.append(t)
+	for k: StringName in Tags.PARENT:
+		for t: StringName in [k, Tags.PARENT[k]]:
+			if t not in out:
+				out.append(t)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return out
+
+
+# A thing's name as a picker shows it: its `name`, else its file, capitalised.
+static func name_of(r: Object) -> String:
+	if r == null:
+		return "None"
+	if "name" in r and r.get("name") is String and r.get("name") != "":
+		return r.get("name")
+	if r is Resource and r.resource_path != "" and not r.resource_path.contains("::"):
+		return r.resource_path.get_file().get_basename().capitalize()
+	if r.get_script():
+		return (r.get_script() as Script).resource_path.get_file().get_basename().capitalize()
+	return r.get_class()
+
+
+static func _label_of(p: String) -> String:
+	return p.get_file().get_basename().capitalize() + (" (draft)" if p.begins_with("user://") else "")
+
+
+# A file-safe id from a name a person typed: "Ember Lash" -> "ember_lash".
+static func id_of(text: String) -> String:
+	var out := ""
+	for ch in text.strip_edges().to_lower():
+		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	while out.contains("__"):
+		out = out.replace("__", "_")
+	return out.trim_prefix("_").trim_suffix("_")
+
+
+# Whether this run can write the project's own files (a run from the source with the editor build: res:// is the folder).
+static func source_run() -> bool:
+	return OS.has_feature("editor")
