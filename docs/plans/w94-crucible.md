@@ -25,4 +25,7 @@ Home features table (cell, label, mark, open) with Crucible third; hub + scene; 
 `S/shot_crucible/before` (home, 8 sizes: `UI-CHECK 1 errors, 0 warnings`), `after` / `after2` (home + crucible). Only error: portrait window is 1170x2104 on this Mac (OS limit). Left: portrait text-small on Back (known, F292).
 
 ## Mutation spot-checks
-(see end of file)
+each broken then reverted, each caught by crucible_test: debug bypass removed (test_lock), gate ignored (test_lock x2), back to the wrong cell (test_back x2), an audition button not silent (test_audition), the anvil row opening the Library (test_door).
+
+## Suite
+Start 16277 checks (1 failed: skills_test.test_wiring, a brood-gist lint from the base, passes on a later run). End 16295 checks, 0 failed (1617 tests). Launch log: only the known 'resources still in use'. `skill.py check` ok, `help.py check` ok. Locked tile art not looked at in a shot (the default is all open).
