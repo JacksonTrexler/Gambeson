@@ -133,3 +133,19 @@
 
 ### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`; `Tuning/reticle.tres`)
 - [T0] `halo_extra` 1.0 px, `halo_max` 0.7 (halo alpha where line and ground are alike in luminance), `halo_ok` 0.25 (gap at which it falls to `shadow` 0.35), `halo_flip` 0.05 (white halo under lines darker than this).
+
+## Wave 92 to 93 (2026-12-23)
+
+### UI feel - w92-ui-sound (`docs/plans/w92-ui-sound.md`; `Scripts/UiFeel.gd`, `Cues/ui_*.tres`)
+- [T0] `UiFeel.OPEN_WAIT` 3 frames (a screen lands focus 3 frames after it opens).
+- [T0] Cue volumes: hover -14 dB, focus -11, slide -10, error -8, back -7, toggle / tab / pick -6, press -5; cooldowns .03 to .12 s in the `Util/sfx.py` recipes; UI family root A 440 Hz, 50 to 230 ms.
+
+### Sound Lab - w92-sound-lab (`docs/plans/w92-sound-lab.md`; `Scripts/SoundShape.gd`, `Scripts/SoundLab/SoundLab.gd`)
+- [T0] `SoundShape.DECLICK` 4 ms (dead-zone edges), `SoundLab.DEAD_ZONE` 50 ms (D key), `SWEEP` 5 fires 0.18 s apart (`SWEEP_GAP`), draft saved 0.5 s after an edit, wheel zoom 1.25x, grab 4 design px.
+
+### Pattern - w93-pattern (`docs/plans/w93-pattern.md`; `Scripts/Pattern.gd`, `Scripts/Builders/PatternView.gd`)
+- [T0] PatternView 11x11 cells at 12 px, caster (2,5), aim (6,5); `Pattern.EPS` 0.0001.
+
+### Forges plan - w92-forges-plan (`docs/plans/forges.md`; seams not yet built)
+- [T0] `Home.CRUCIBLE` cell; `Drafts.autosave_delay` 0.5 s; recent drafts shown 5; PixelCanvas zoom 1 to 8; `forge_place` throttle 0.08 s.
+- [T0] `StashTuning.limit` 200; Fibrous Tonic loot weight = the tables' uncommon weight; event merge window 0.6 s.
