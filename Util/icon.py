@@ -335,6 +335,14 @@ def item_icon(iid, dry=False):
         if slot == "trinket" and trim:
             cv.rect(13, 12, 18, 13, trim)
         cv.outline()
+    elif slot == "key":  # a key in its trim: a ring bow, a shaft, two teeth
+        c = trim or GOLD
+        cv.disc(9.5, 9.5, 6, c)
+        cv.disc(9.5, 9.5, 2.5, (0, 0, 0, 0))
+        cv.rect(13, 12, 28, 15, c)
+        cv.rect(22, 16, 25, 21, c)
+        cv.rect(27, 16, 29, 19, c)
+        cv.outline()
     elif "potion" in tags or it.get("restores"):  # a flask of what it gives back
         liquid = RESTORE.get(it.get("restores", ""), trim or RESTORE["mana"])
         cv.disc(15.5, 20, 9, (200, 220, 230, 255))

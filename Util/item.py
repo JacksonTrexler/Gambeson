@@ -7,7 +7,7 @@
   python3 Util/item.py lend armor --slot armor   # lend a skill to every item of a slot (or --ids a,b): the table-driven step
   python3 Util/item.py check
 
-slot: armor, weapon, trinket or consumable (Item.slot). rarity: how often it drops and what a rank costs
+slot: armor, weapon, trinket, consumable or key (Item.slot: a key is held, never worn or used up). rarity: how often it drops and what a rank costs
   (Item.RARITY_WEIGHT, Item.RANK_COST). --enchanted / --honed: the quality tags (rank +1, never both).
 --skill: a skill lent while it's worn (Item.skills: on loan, ranked by the item; docs/plans/item-skills.md). Free by default:
   no hotbar slot, equipped while worn, a skill cast or switched used from beside the bar (?214, docs/plans/w8-bar.md).
@@ -19,6 +19,7 @@ slot: armor, weapon, trinket or consumable (Item.slot). rarity: how often it dro
 --set: any other Item field, key=value (Item.gd's @export vars: heat=1, revives=0.5, restores=hp).
   A book (consumable, tag `book`; read, not drunk: Battle.study()): --set temper=&"flirty" leans=&"love" favours=&"eros" blurb="..."
   (Bio tweaks it offers; the tool's check holds them to Bio.BEHAVIOURS and Gods/).
+  A tonic (consumable, no book tag): --set instils=bearded puts Properties/bearded.tres on the unit it is used on (Item.instil()).
 --mystery: "LEVEL:text", repeatable: a concealed fact of that depth (Mystery.gd), shown "???" until an Identify of that rank unravels it.
 --loot: adds it to Loot/<table>.tres with this weight (default 1).
 An AI-made name gets " ??" (CLAUDE.md); a name the user gave goes in with --human. The icon is drawn by
@@ -133,6 +134,10 @@ def item_tres(a):
     for kv in a.set:
         k, _, v = kv.partition("=")
         k in known_fields or die("--set %s: Item.gd has no such field" % k)
+        if k == "instils":  # a Property (Properties/<id>.tres), not a literal
+            exists("Properties/%s.tres" % v) or die("--set instils=%s: no Properties/%s.tres (python3 Util/mechanic.py property ...)" % (v, v))
+            p.append("instils = " + d.res("Resource", "res://Properties/%s.tres" % v))
+            continue
         p.append("%s = %s" % (k, literal(k, v)))
     d.props = p
     return d.text()
@@ -260,6 +265,10 @@ def problems():
         book = [pr.get(k, "") for k in ("temper", "leans", "favours")]
         if any(book) and not (pr.get("slot") == "consumable" and "book" in tags):
             out.append("%s: a book's tweaks (temper, leans, favours) need slot consumable and the book tag" % p)
+        if pr.get("instils") and pr.get("slot") != "consumable":
+            out.append("%s: instils a property when used, so it is a consumable" % p)
+        if pr.get("slot") == "key" and "key" not in tags:
+            out.append("%s: a key item carries the key tag (and what it opens: a forge id, stash)" % p)
         if pr.get("temper") and pr["temper"] not in behaviours():
             out.append('%s: temper "%s" isn\'t one of Bio.BEHAVIOURS (%s)' % (p, pr["temper"], ", ".join(behaviours())))
         if pr.get("favours") and not exists("Gods/%s.tres" % pr["favours"]):
@@ -332,7 +341,7 @@ def main():
     n.add_argument("id", help="file name: hobnail_boots -> Items/hobnail_boots.tres")
     n.add_argument("--name", help="shown name (default: from the id; gets ?? unless --human)")
     n.add_argument("--human", action="store_true", help="a person named it: no ??")
-    n.add_argument("--slot", required=True, help="armor, weapon, trinket or consumable")
+    n.add_argument("--slot", required=True, help="armor, weapon, trinket, consumable or key")
     n.add_argument("--rarity", default="common", help="common, uncommon, rare, epic, legendary, mythic")
     n.add_argument("--rank", type=int, default=1)
     n.add_argument("--tags", help="comma separated; each needs a colour (mechanic.py)")
