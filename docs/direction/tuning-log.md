@@ -105,3 +105,9 @@
 
 ### Tried and left - w87-cast-b-rest
 - [T0] Level Down `roll_bonus` +4 (L1 8%, L5 2%) and +8 (7% / 3%) probed on copies: no help; it stays 0.
+
+## Wave 87 to 88 (2026-12-22)
+
+### Level Down - w88-small
+- [T0] Effect_level amount -1 to -4; costs low ap, low sweet nothings only (L5 duel 3% to 63%, L7 52%, L1 about 10%).
+- [T1] At level 1 there is nothing to drain (`lv()` floors at 1); no AI change.

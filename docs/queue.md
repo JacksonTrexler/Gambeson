@@ -24,8 +24,6 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w86-humble-tuning (?855):** Humble holds 65-70% in 3v3 duels, slightly above the 55-65% target: a later number-only tuning look (AP 5 and cost 3 are the levers; `cut_share` and `cut_min` on `humble.gd` stay).
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
-- **w87-level-down-balance (?861):** *Level Down is weak in duels (L1 13%, L5 3%); a +4 / +8 roll bonus did not help, so the look is what a drained level is worth (effect, AP, cost): a number-only balance card.*
-- **w87-timing-mutations (?859):** *mutation-check the stats, autoend and pace timing tests (slow each and watch it fail), as ideas and sight were.*
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 

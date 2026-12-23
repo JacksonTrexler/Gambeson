@@ -699,3 +699,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Timing tests made load-robust: `Test.load_factor()`, medians (w86-timing-tests)**. (?859)
 - [x] **Shared `SkillSlot.rebuild` and `Unit.bar_refusal`, render_fight without an AI budget, studies from a pack, builds kept apart (w87-tidy)**. (?860)
 - [x] **`chain.gd` owns its hit loop, `contest_rider`, `cast_paced()` for the player's orders, Level Down's roll bonus, the Gist lead (w87-cast-b-rest)**. (?861)
+- [x] **Level Down -4 levels a hit with low costs; timing mutation checks recorded (w88-small)**. (?862)
