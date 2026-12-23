@@ -129,9 +129,14 @@ func replay(o: Object, upto := -1) -> void:
 		_write(o, events[i].p, events[i].a)
 
 
+# A path "bio/behaviour" is the property of the resource a property holds (a form on a sub-resource records under its prefix, Form option `at`).
 func _write(o: Object, path: String, v: Variant) -> void:
 	if path == BASE:
 		set_state(o, v)
+	elif path.contains("/"):
+		var held: Variant = o.get(path.get_slice("/", 0))
+		if held is Object:
+			_write(held, path.substr(path.find("/") + 1), v)
 	else:
 		o.set(path, copy(v))
 

@@ -99,6 +99,11 @@ func form_options() -> Dictionary:
 	return {}
 
 
+# What the form edits: the thing, or (a tab of a forge editing a part of one thing) a resource it holds (Soulforge's Persona: the unit's bio).
+func form_target() -> Object:
+	return item
+
+
 # Whether an edit to prop redraws the preview (the UI builder's theme edits show live without one).
 func redraws_on(_prop: StringName) -> bool:
 	return true
@@ -406,7 +411,7 @@ func _make_form() -> void:
 		opts.open = form.open_headings()
 		scroll = form_scroll.scroll_vertical
 		form.queue_free()
-	form = Form.new(item, opts)
+	form = Form.new(form_target(), opts)
 	form.log = history
 	extend_form(form)
 	form.edited.connect(_changed)

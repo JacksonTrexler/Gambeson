@@ -22,4 +22,5 @@ Pages, in menu order:
 - [Terms](terms.md)
 - [Crucible](crucible.md)
 - [Builders](builders.md)
+- [Soulforge](soulforge.md)
 - [Sounds](sounds.md)
