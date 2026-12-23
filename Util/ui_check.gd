@@ -23,7 +23,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help"]
+const STATES := ["entry", "settings", "skill_builder", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help"]
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -130,6 +130,10 @@ func _enter(state: String) -> bool:
 			current_scene.get_node("%Options").pressed.emit()
 			await _frames(2)
 			return true
+		"skill_builder", "unit_builder", "scenario_builder", "ui_builder":
+			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
+			await _frames(8)
+			return current_scene != null
 		"prep":
 			return await _battle()
 		"turn":

@@ -83,9 +83,9 @@ func draw_preview(box: VBoxContainer) -> void:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	box.add_child(pic)
 	if s.seed == 0:
-		box.add_child(Form.label("A new map each battle: one of them", &"Muted"))
+		pic.tooltip_text = "Seed 0: a new map each battle. This is one of them."
+	box.add_child(pic)
 	for side: ArenaSide in s.sides:
 		var l := Form.label(side.label(), &"")
 		l.add_theme_color_override(&"font_color", side.faction.primary if side.faction else Ui.MUTED)

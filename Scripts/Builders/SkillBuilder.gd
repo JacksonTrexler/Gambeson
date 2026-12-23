@@ -59,7 +59,7 @@ func problems() -> PackedStringArray:
 	var s: Skill = item
 	var clash := _clash(s.name)
 	if clash != "":
-		out.append("%s is taken (%s): skill names are unique" % [s.name, clash])
+		out.append("%s is taken (%s)" % [s.name, clash])
 	if not s.passive and not s.priced() and s.ap <= 0.0 and s.cost <= 0 and not s.auto:
 		out.append("An active skill needs an AP or Energy cost")
 	return out

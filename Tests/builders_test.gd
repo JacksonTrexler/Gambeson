@@ -69,6 +69,32 @@ func test_skill_builder_tries_its_skill() -> void:
 	bl.free()
 
 
+# Ctrl+S saves a draft, Ctrl+Enter tries it, even typing in the name box; a key without Ctrl does neither.
+func test_shortcuts() -> void:
+	var bl := await builder("skill")
+	start_from(bl, "Hex")
+	bl.name_box.text_changed.emit("Shortcut Probe")
+	var key := func(code: Key, ctrl := true, shift := false) -> void:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = true
+		e.ctrl_pressed = ctrl  # (and Cmd: the shortcut is Ctrl, or Cmd on a Mac)
+		e.meta_pressed = ctrl
+		e.shift_pressed = shift
+		bl._shortcut_input(e)
+	var draft := Builder.DRAFTS + "/skills/shortcut_probe.tres"
+	key.call(KEY_S, false)
+	key.call(KEY_ENTER, false)
+	ok(not FileAccess.file_exists(draft) and Arena.chosen == null, "S and Enter alone do nothing")
+	key.call(KEY_S)
+	ok(FileAccess.file_exists(draft), "Ctrl+S saves the draft")
+	DirAccess.remove_absolute(draft)
+	key.call(KEY_ENTER)
+	ok(Arena.chosen != null and Arena.chosen.sides[0].player, "Ctrl+Enter tries it")
+	Arena.chosen = null
+	bl.free()
+
+
 func test_unit_builder_saves_a_unit_scene() -> void:
 	var bl := await builder("unit")
 	start_from(bl, "Wolf")

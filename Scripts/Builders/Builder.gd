@@ -138,6 +138,7 @@ func _ready() -> void:
 	form_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	form_scroll.size_flags_stretch_ratio = 1.4
 	form_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	form_scroll.follow_focus = true  # a pad or Tab walking the form brings each field into view
 	body.add_child(form_scroll)
 	preview_card = PanelContainer.new()
 	preview_card.name = &"Preview"
@@ -146,6 +147,7 @@ func _ready() -> void:
 	preview_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pscroll := ScrollContainer.new()
 	pscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pscroll.follow_focus = true
 	preview_card.add_child(pscroll)
 	preview = VBoxContainer.new()
 	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -181,9 +183,11 @@ func _top_bar() -> Control:
 		set_item_name(t)
 		_changed(&"name"))
 	top.add_child(name_box)
-	top.add_child(Form.button("Save", _save))
+	var save_button := Form.button("Save", _save)
+	save_button.tooltip_text = "Save a draft (Ctrl+S)"
+	top.add_child(save_button)
 	project_button = Form.button("Add to game", _add)
-	project_button.tooltip_text = "Write it into the game's own folders"
+	project_button.tooltip_text = "Write it into the game's own folders (Ctrl+Shift+S)"
 	project_button.visible = Catalogue.source_run()
 	top.add_child(project_button)
 	_list_starts()
@@ -201,6 +205,7 @@ func _bottom_bar() -> Control:
 	note.clip_text = true
 	bottom.add_child(note)
 	try_button = Form.button("Try it", _try)
+	try_button.tooltip_text = "Ctrl+Enter"
 	try_button.theme_type_variation = &"Primary"
 	try_button.set_meta(Pad.FIRST, true)
 	bottom.add_child(try_button)
@@ -298,6 +303,26 @@ static func _menu_back(path: String) -> void:
 func back() -> void:
 	if back_scene and is_inside_tree():
 		get_tree().change_scene_to_file(back_scene)
+
+
+# Ctrl (Cmd on a Mac) with S saves a draft, with Shift adds it to the game; with Enter tries it. Typing in the name or a field
+# doesn't stop them (shortcut input comes before the focused control sees a key).
+func _shortcut_input(e: InputEvent) -> void:
+	var k := e as InputEventKey
+	if k == null or not k.pressed or k.echo or not k.is_command_or_control_pressed():
+		return
+	match k.keycode:
+		KEY_S:
+			if k.shift_pressed:
+				if project_button.visible:
+					_add()
+			else:
+				_save()
+		KEY_ENTER, KEY_KP_ENTER:
+			_try()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:

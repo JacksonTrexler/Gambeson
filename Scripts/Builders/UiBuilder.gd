@@ -123,10 +123,16 @@ func _fill_type() -> void:
 		_theme_row(n, func() -> Variant: return look.get_font_size(n, t), func(v: Variant) -> void: look.set_font_size(n, t, v), TYPE_INT)
 
 
+# "font_hover_pressed_color" -> "Hover pressed": the type's own name and its kind (colour, size) are on the card and the field.
+static func _short(n: String) -> String:
+	var t := n.trim_prefix("font_").trim_suffix("_color")
+	return Form.title_of(t if t not in ["", "size"] else n)
+
+
 func _theme_row(n: String, g: Callable, s: Callable, vtype: int) -> void:
 	var row := HBoxContainer.new()
-	var l := Form.label(Form.title_of(n), &"Muted")
-	l.custom_minimum_size.x = 58
+	var l := Form.label(_short(n), &"Muted")
+	l.custom_minimum_size.x = 74
 	l.clip_text = true
 	l.tooltip_text = n
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
