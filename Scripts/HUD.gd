@@ -94,6 +94,8 @@ var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
 var _pending: Dictionary = {}  # a left click waiting out TARGET_HOLD: {cell, force, inspect, alt, wait} (press())
 var busy := false  # units are acting on their own; the player waits
+var resolving := false  # an order's cast is resolving over frames (_order_cast(): Battle.cast_paced()): inputs wait for it, the clock charges nothing
+var _held: Array[InputEvent] = []  # inputs pressed while resolving, given again once it's done
 var _closing := false  # a side's turn has ended under its last walks, still showing (_act_alone())
 var plan := {}  # the hovered move, as the selected unit expects it (Battle.walk)
 var caught: Array[Unit] = []  # the units an aimed area skill would catch at the hovered tile (_caught()): they glow fully
@@ -542,6 +544,10 @@ func _process(delta: float) -> void:
 func _input(e: InputEvent) -> void:
 	if e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
 		turn_timer.stamp(Time.get_ticks_usec())  # its own time, for the clock (TurnClock): whatever the frame that handles it costs
+	if resolving and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
+		_held.append(e)  # (a press, or its release: they keep their order) given again when the cast is done
+		get_viewport().set_input_as_handled()
+		return
 	pads.note(e)
 	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
@@ -927,7 +933,7 @@ func _quick_next(u: Unit, i: int, s: Skill) -> bool:
 # Runs an intent for s as a quick cast: its unit's exhaustion takes it so for the length of the cast (Exhaustion.quick).
 func _quick_run(u: Unit, s: Skill, it: Dictionary) -> void:
 	u.exhaustion.quick = s
-	_run(it)
+	await _run(it)
 	u.exhaustion.quick = null
 
 
@@ -1869,7 +1875,7 @@ func _tick_clock(delta: float) -> void:
 	clock_label.visible = on
 	if not on:
 		return
-	if not (settings.visible or help.visible):
+	if not (settings.visible or help.visible or resolving):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
 	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
@@ -2732,13 +2738,31 @@ func _run(it: Dictionary) -> void:
 			var why := why_not(u, s, target)
 			var took := false
 			if why == "" or not walked:
-				took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false)) if s.on_tile() else (target != null and battle.cast(u, s, target, false, picked, chose))
+				if s.on_tile():
+					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false))
+				elif target != null:
+					took = await _order_cast(u, s, target)
 			if took:
 				_done(u, walked)
 				return
 			_refuse(u, why if why else "%s doesn't take" % s.name)
 			_replan()
 			_mark()
+
+
+# An order's cast of s by u on t (_run()): watched, over frames (Battle.cast_paced(): a frame may go between its steps, w87-cast-b-rest), the
+# inputs pressed meanwhile held and given again after it; unwatched (pace 0: tests), whole. Whether it took.
+func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
+	if pace <= 0.0:
+		return battle.cast(u, s, t, false, picked, chose)
+	resolving = true
+	var took: bool = await battle.cast_paced(u, s, t, picked.duplicate(), chose)
+	resolving = false
+	var again := _held.duplicate()
+	_held.clear()
+	for e in again:
+		Input.parse_input_event(e)
+	return took
 
 
 # A click on a foe while picking: in or out of the picks, no more than the skill takes.

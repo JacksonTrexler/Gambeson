@@ -1383,7 +1383,20 @@ func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: 
 	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
 		return mind.rewind(caster)  # not a step itself: it takes the last one back (Behaviour.rewinds())
 	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
-	var r := _act_cast(caster, skill, target, spreading, picked, chose)
+	var r: bool = Pace.whole(_act_cast.bind(caster, skill, target, spreading, picked, chose))  # whole, at once (cast_paced(): over frames)
+	journal.close(e, r)
+	return r
+
+
+# cast() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its steps once a slice is spent - its
+# gates and payment, the `cast` moment, the `attacked` reactions, its rolls, the plan - and the landing (_apply()) whole in one. The
+# player's orders (HUD._run(), which takes no other order meanwhile); the AI and the tests cast whole. w87-cast-b-rest: a cast's
+# work before it lands measured 5.0 ms mean, 7.8 max on the M3 (about 20 and 31 ms on the target), over a frame.
+func cast_paced(caster: Unit, skill: Skill, target: Unit, picked: Array[Unit] = [], chose := "") -> bool:
+	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
+		return mind.rewind(caster)
+	var e := journal.open(&"cast", [caster, skill, target, false, picked, chose])  # (a replay plays it whole: the same cast)
+	var r: bool = await Pace.paced(self, _act_cast.bind(caster, skill, target, false, picked, chose))
 	journal.close(e, r)
 	return r
 
@@ -1398,7 +1411,7 @@ func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, pic
 	_casting += 1
 	_aims.append(target)
 	var opened := _begin_use(caster, skill)
-	var done := _cast(caster, skill, target, spreading)
+	var done: bool = await _cast(caster, skill, target, spreading)
 	if opened:
 		_end_use(opened)
 		if done:
@@ -1502,9 +1515,11 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if not spreading:
 		_lucky_use(caster, skill, target)
 	caster.face(target.cell)  # aiming it turns the caster to face its target (a miss too)
+	await Pace.breathe()  # (cast_paced(): a frame may go between its steps; whole, never)
 	if not spreading and not _cast_moment(caster, skill, target):
 		used.emit(caster, skill, target, 0)
 		return true  # interrupted as it began (a foe's Reflex jammed it): paid for, and nothing lands
+	await Pace.breathe()
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)  # its modifiers: per-rank and per-stat values go through them (Modifiers)
 	var ri := m.irank(r, &"rank_impact")  # its rank for what rank adds to what it does
@@ -1528,6 +1543,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			_resolving.append(acts)
 		if swapped(acts, react(&"attacked", target, caster, acts)):
 			target = acts.target
+	await Pace.breathe()
 	var before := target.hp
 	# Every path below that lands runs the behaviours' apply() (_land()); one that fails (a save or
 	# contest lost, a roll missed) runs their missed() instead (_miss()); a channel stopped by using
@@ -1670,6 +1686,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				return true
 	if acts:
 		acts.hit = true
+	await Pace.breathe()
 	var plan := plan_landing(caster, skill, target, foe, r, ri, tags, zeal, req, strength, acts)  # what lands, as data: nothing has happened yet (CastPlan)
 	plan.before = before
 	plan.saved_against = saved_against
