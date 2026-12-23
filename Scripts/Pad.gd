@@ -278,7 +278,7 @@ const FIRST := &"pad_first"  # a meta on a control: it takes the pad's focus fir
 
 
 # The control that first takes a pad's focus within `root`: the one marked (meta FIRST), else the first that shows and takes focus, in tree order.
-static func first_focus(root: Control) -> Control:
+static func first_focus(root: Node) -> Control:
 	var found: Control = null
 	var all: Array[Control] = []
 	_collect(root, all)
@@ -300,7 +300,7 @@ static func _collect(n: Node, out: Array[Control]) -> void:
 
 
 # Gives a screen's first control the focus (a pad has no pointer to pick one). Whether it did.
-static func focus_into(root: Control) -> bool:
+static func focus_into(root: Node) -> bool:
 	var c := first_focus(root) if root else null
 	if c:
 		c.grab_focus()

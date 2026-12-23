@@ -10,7 +10,7 @@
 A recipe (CUES) is the cue's starting point: its sounds as a tone sketch and its CueSound / CueHaptic settings. Once a cue
 exists its .tres is the truth (tune it in the Inspector); build leaves it alone without --force. The music layers (LAYERS)
 are synced loops of one length with a smpl loop chunk, listed in Tuning/feedback.tres.
-check: every cue's streams exist and are imported, every Feedback.fire(&"x") in Scripts/ and Behaviours/ has Cues/x.tres,
+check: every cue's streams exist and are imported, every Feedback.fire(&"x") in Scripts/ and Behaviours/ (and every &"ui_x" in UiFeel.gd) has Cues/x.tres,
 every music layer exists.
 """
 import argparse, math, os, random, re, struct, sys, wave
@@ -231,6 +231,8 @@ def check(_a=None):
             for n in sorted(set(fire.findall(read(p)))):
                 if not exists("Cues/%s.tres" % n):
                     problems.append('%s fires &"%s": no Cues/%s.tres (add a recipe to Util/sfx.py, then build)' % (p, n, n))
+    for n in sorted(set(re.findall(r'(?:fire\(|return )&"(ui_\w+)"', read("Scripts/UiFeel.gd")))):  # (UiFeel fires its cues through its own fire(), by name)
+        exists("Cues/%s.tres" % n) or problems.append('Scripts/UiFeel.gd names &"%s": no Cues/%s.tres (add a recipe to Util/sfx.py, then build)' % (n, n))
     for path in re.findall(r'path="res://([^"]+\.wav)"', read("Tuning/feedback.tres")):
         exists(path) or problems.append("Tuning/feedback.tres: music layer %s is missing (python3 Util/sfx.py build)" % path)
     for p in problems:

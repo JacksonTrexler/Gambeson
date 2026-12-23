@@ -4,10 +4,11 @@ extends SceneTree
 # piece's region and rect, and cheap layout checks, so an agent can see and describe a UI problem without asking the user.
 # Skill: .claude/skills/ui-check/SKILL.md. Regions: docs/ui/regions.md. Needs a display (no --headless: a headless run draws
 # nothing); Util/ui_check.sh starts a virtual one on Linux. Run:
-#   Util/ui_check.sh [sizes=quick|all|wide,portrait,...] [states=quick|all|entry,turn,...] [out=DIR] [strict]
+#   Util/ui_check.sh [sizes=quick|all|wide,portrait,...] [states=quick|all|entry,turn,...] [out=DIR] [strict] [focus]
 # Writes to .ui-check/<stamp>/ (git- and Godot-ignored): <state>-<size>.png, <state>-<size>.layout.txt, sheet-<state>.png
 # (every size of one state side by side), findings.txt and report.md. Prints "UI-CHECK ..." lines, the last naming report.md.
 # strict: exit 1 on any error finding (for a nightly or a pre-merge gate).
+# focus: each shot is taken with the screen's first control focused, as a pad or the keys land on it (the focus style on every screen).
 # It never touches the player's save, settings or key binds (its own files, as Tests/run.gd).
 
 # The sizes the layout must hold up at (the user, 2026-12-21, docs/agents/answers-2026-12-21.md). ppp is device pixels per
@@ -55,6 +56,7 @@ var _out := ""
 var _sizes: Array = []
 var _states: Array = []
 var _strict := false
+var _focus := false
 var _findings: Array[Dictionary] = []  # {sev, kind, size, state, region, path, what}
 var _shots := {}  # state -> [[size, Image]]
 var _hud: Node = null
@@ -74,6 +76,8 @@ func _initialize() -> void:
 			_out = a.substr(4)
 		elif a == "strict":
 			_strict = true
+		elif a == "focus":
+			_focus = true
 	_states = STATES.filter(func(s: String) -> bool: return s in _states)  # always in play order: one battle serves the rest
 	var pid := OS.get_process_id()
 	Prefs.SAVE = "user://settings_uicheck_%d.cfg" % pid
@@ -105,6 +109,9 @@ func _run() -> void:
 		_shots[state] = []
 		for size: String in _sizes:
 			await _resize(size)
+			if _focus:
+				_grab_focus()
+				await _frames(2)
 			_capture(state, size)
 		await _leave(state)
 	_write_sheets()
@@ -170,6 +177,19 @@ func _enter(state: String) -> bool:
 			await _frames(2)
 			return true
 	return false
+
+
+# The first control of what is up (a window of the HUD, the HUD's own bar, a screen) takes the focus, as a pad's first press would.
+func _grab_focus() -> void:
+	var up: Control = null
+	if current_scene is Control:
+		up = current_scene
+	if _hud != null and is_instance_valid(_hud) and current_scene != null and current_scene.is_ancestor_of(_hud):
+		up = _hud._pad_target() if _hud._pad_target() != null else _hud.get_node(^"Root")
+	elif current_scene != null and "settings" in current_scene and current_scene.settings.visible:
+		up = current_scene.settings
+	root.gui_release_focus()
+	Pad.focus_into(up)
 
 
 func _leave(state: String) -> void:
