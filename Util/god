@@ -7,6 +7,7 @@
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
 #   god build <kind>          a builder: skill, unit, scenario or ui (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui)
+#   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
 # Set GODOT_BIN to use a specific Godot build (e.g. the .NET one for C#). PowerShell version: Util/god.ps1.
@@ -39,14 +40,15 @@ stale() {
         -newer "$stamp" -print -quit)" ]
 }
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
-if [[ $cmd == run || $cmd == debug || $cmd == build ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
+if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
-usage() { sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+usage() { sed -n '2,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
     run)    exec "$godot" --path "$root" "$@" ;;
     build)  kind=${1:-}; shift
             case $kind in skill|unit|scenario|ui) ;; *) echo "god build: skill, unit, scenario or ui" >&2; exit 1 ;; esac
             exec "$godot" --path "$root" --scene "res://Scenes/Builders/${kind}_builder.tscn" "$@" ;;
+    sound)  exec "$godot" --path "$root" --scene res://Scenes/SoundLab/sound_lab.tscn "$@" ;;
     debug)  exec "$godot" --path "$root" -d "$@" ;;
     import) reimport "$@" ;;
     test)   reimport >/dev/null 2>&1; exec "$godot" --headless --path "$root" -s res://Tests/run.gd "$@" ;;

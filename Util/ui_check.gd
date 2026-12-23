@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help"]
+const STATES := ["entry", "settings", "skill_builder", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -48,7 +48,7 @@ const REGIONS := [
 	["Root/Spellbook", "window:spellbook"], ["Root/Skills", "window:skills"], ["Root/Settings", "window:settings"],
 	["Root/Help", "window:help"], ["Root/LogPanel", "window:log"],
 ]
-const SCRIPT_REGIONS := {"CharacterSheet": "window:sheet", "PartyPanel": "party-panel"}  # panels the HUD makes in code, by class_name
+const SCRIPT_REGIONS := {"CharacterSheet": "window:sheet", "PartyPanel": "party-panel", "SoundLab": "sound-lab"}  # panels the HUD makes in code, by class_name
 const OVER_ON_PURPOSE := ["tip", "band", "banner", "initiative", "end-screen"]  # panels meant to sit over the HUD for a moment
 const PROSE_OK := ["window:help", "window:log", "window:spellbook", "window:skills", "tip"]  # where descriptions are the content
 
@@ -170,6 +170,17 @@ func _enter(state: String) -> bool:
 					return false
 			_hud.layout.dock("turn")
 			_hud.layout.toggle_window("turn")
+			await _frames(2)
+			return true
+		"sounds":  # the Sound Lab on its own scene, with a sound open; its draft kept out of the player's
+			var lab: Node = load("res://Scenes/SoundLab/sound_lab.tscn").instantiate()
+			lab.dirs = SoundLibrary.dirs()
+			lab.dirs.draft = "user://ui_check_sound_lab/"
+			change_scene_to_node(lab)
+			_hud = null
+			await _frames(5)
+			lab.open({path = "res://Assets/Audio/lock_fill.wav", name = "lock_fill", kind = &"sound", from = "audio", record = {}})
+			lab._edit({trim_start = 0.02, fade_out = 0.05, dead_zones = PackedVector2Array([Vector2(0.08, 0.1)])}, "")
 			await _frames(2)
 			return true
 		"log", "spellbook", "sheet", "help":
