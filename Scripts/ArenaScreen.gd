@@ -8,6 +8,8 @@ const DIRS: Array[String] = ["res://Arenas", "user://arenas"]
 @export_file("*.tscn") var next_scene := "res://Scenes/arena_play.tscn"
 @export_file("*.tscn") var entry_scene := "res://Scenes/entry.tscn"  # Back
 @export var start_preset: ArenaSetup
+const SCENE := "res://Scenes/arena_setup.tscn"
+static var back_to := ""  # where Back goes, if not the entry screen (set by who opened it: Home's banner), used up by back() or start()
 
 var setup: ArenaSetup
 var presets := {}  # file path -> ArenaSetup
@@ -255,8 +257,10 @@ func _save() -> void:
 
 # Esc or Back: the start screen again.
 func back() -> void:
-	if entry_scene:
-		get_tree().change_scene_to_file(entry_scene)
+	var to := back_to if back_to else entry_scene
+	back_to = ""
+	if to:
+		get_tree().change_scene_to_file(to)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -270,5 +274,6 @@ func start() -> void:
 		note.text = "Needs two sides"
 		return
 	Arena.chosen = setup
+	back_to = ""
 	if next_scene:
 		get_tree().change_scene_to_file(next_scene)
