@@ -1003,9 +1003,10 @@ func _field_party() -> void:
 	bonds.load_roster()  # what the party's pairs built in earlier battles (Game.bonds)
 
 
-# A level 1 unit of a class: its stats and reserves, on side f.
-static func from_role(f: Faction, role: Role, nick: String) -> Unit:
-	var u: Unit = UNIT.instantiate()
+# A level 1 unit of a class: its stats and reserves, on side f. `base`: the unit to make it of, if not a fresh one (the unit
+# builder's, instanced to be saved as a scene of its own: UnitBuilder).
+static func from_role(f: Faction, role: Role, nick: String, base: Unit = null) -> Unit:
+	var u: Unit = base if base else UNIT.instantiate()
 	u.name = nick.validate_node_name()
 	u.nick = nick
 	u.faction = f

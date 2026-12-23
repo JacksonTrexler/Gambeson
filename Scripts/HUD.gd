@@ -5791,10 +5791,12 @@ func _caught() -> Array[Unit]:
 	return out
 
 
-# Without a starter (the scene run on its own) the player leads the highest-level unit.
+# Without a starter (the scene run on its own) the player leads a unit marked its own (player_unit), else the highest-level unit.
 func _stand_in() -> Unit:
 	var best: Unit = null
 	for u: Unit in battle.units.values():
+		if u.player_unit and u.is_alive():  # the player's own, set with no starter (a builder's Try it: Arena._field())
+			return u
 		if best == null or u.level > best.level:
 			best = u
 	return best

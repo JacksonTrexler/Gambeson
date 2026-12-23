@@ -47,9 +47,23 @@ func _ready() -> void:
 
 # --- The generator (reusable: battle needs a Map TileMapLayer; no node of this class required)
 
-# Lays an arena's ground on `battle` from `setup`: grass at heights from noise, the pieces its modifiers call for, then the flood.
+# Lays an arena's ground on `battle` from `setup`: grass at the planned heights (plan()), the pieces its modifiers call for, then the flood.
 # Returns {heights: Dictionary[Vector2i, int], anchors: Array[Vector2i] (a side's cell each), pieces: Array[Locale], scatters: int}.
 static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerator, tuning: ArenaTuning = null) -> Dictionary:
+	tuning = tuning if tuning else ArenaTuning.current()
+	var p := plan(setup, rng, tuning)
+	for c: Vector2i in p.heights:
+		battle.paint(c, GRASS)
+	var placed := SetPieces.current().make(battle, setup.modifiers, rng, {bounds = Rect2i(Vector2i.ZERO, setup.size), keep_clear = p.anchors, clear = tuning.clear})
+	battle.heights = p.heights
+	_flood(battle, setup, p.heights, tuning)
+	return {heights = p.heights, anchors = p.anchors, pieces = placed.pieces, scatters = placed.scatters}
+
+
+# The ground an arena will have, as data and nothing laid: heights from noise (a side's own ground kept dry), the sides' anchors and
+# the water's depth per cell (flooded()). It draws from `rng` exactly as generate() does, so a preview (the scenario builder's map) shows
+# the very heights a battle of the same seed gets. Returns {heights: Dictionary[Vector2i, int], anchors: Array[Vector2i], depths}.
+static func plan(setup: ArenaSetup, rng: RandomNumberGenerator, tuning: ArenaTuning = null) -> Dictionary:
 	tuning = tuning if tuning else ArenaTuning.current()
 	var anchors := anchors_for(setup, tuning)
 	var noise := FastNoiseLite.new()
@@ -64,11 +78,19 @@ static func generate(battle: Battle, setup: ArenaSetup, rng: RandomNumberGenerat
 			if near:
 				h = maxi(h, setup.flood_level)  # a side stands on dry ground
 			heights[c] = h
-			battle.paint(c, GRASS)
-	var placed := SetPieces.current().make(battle, setup.modifiers, rng, {bounds = Rect2i(Vector2i.ZERO, setup.size), keep_clear = anchors, clear = tuning.clear})
-	battle.heights = heights
-	_flood(battle, setup, heights, tuning)
-	return {heights = heights, anchors = anchors, pieces = placed.pieces, scatters = placed.scatters}
+	return {heights = heights, anchors = anchors, depths = flooded(setup, heights, tuning)}
+
+
+# Water to flood_level: each tile lower than it is as deep as the gap (capped at max_depth). Only the wet tiles.
+static func flooded(setup: ArenaSetup, heights: Dictionary[Vector2i, int], tuning: ArenaTuning) -> Dictionary[Vector2i, int]:
+	var out: Dictionary[Vector2i, int] = {}
+	if setup.flood_level <= 0:
+		return out
+	for c in heights:
+		var depth := setup.flood_level - heights[c]
+		if depth > 0:
+			out[c] = mini(depth, tuning.max_depth)
+	return out
 
 
 # Side i's anchor: its cell on a ring round the middle (two sides face each other along x).
@@ -83,14 +105,11 @@ static func anchors_for(setup: ArenaSetup, tuning: ArenaTuning) -> Array[Vector2
 	return out
 
 
-# Water to flood_level: each tile lower than it gets a Flood as deep as the gap (capped).
+# Lays the water flooded() works out: a Flood on each wet tile, as deep as its gap.
 static func _flood(battle: Battle, setup: ArenaSetup, heights: Dictionary[Vector2i, int], tuning: ArenaTuning) -> void:
-	if setup.flood_level <= 0:
-		return
-	for c in heights:
-		var depth := setup.flood_level - heights[c]
-		if depth > 0:
-			battle.flood(c, mini(depth, tuning.max_depth), 0)  # 0 turns: it never drains
+	var depths := flooded(setup, heights, tuning)
+	for c in depths:
+		battle.flood(c, depths[c], 0)  # 0 turns: it never drains
 
 
 # --- Combatants
@@ -106,7 +125,8 @@ func _forward(i: int, anchors: Array[Vector2i]) -> Vector2i:
 	return Vector2i(d.normalized().round()) if d.length() > 0.0 else Vector2i.RIGHT
 
 
-# Side i's combatants, named scenes first, then the pool by tags, then class units; a line across its anchor, rows back.
+# Side i's combatants, named scenes first, then the pool by tags, then class units; a line across its anchor, rows back. A player side
+# with no starter to join it is led by its first.
 func _field(i: int, taken: Dictionary) -> Array[Unit]:
 	var side := setup.sides[i]
 	var out: Array[Unit] = []
@@ -134,6 +154,8 @@ func _field(i: int, taken: Dictionary) -> Array[Unit]:
 		var want: Vector2i = result.anchors[i] + across * ((k % 5 - 2) * tuning.gap) - fwd * (k / 5) * tuning.gap
 		_place(u, want, taken)
 		out.append(u)
+	if side.player and Game.starter.is_empty() and not out.is_empty():
+		out[0].player_unit = true  # no starter to join it (a builder's Try it): the side's first, named ones first, is the player's own and leads (HUD._stand_in())
 	return out
 
 
