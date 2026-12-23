@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -83,6 +83,7 @@ func _initialize() -> void:
 	Prefs.SAVE = "user://settings_uicheck_%d.cfg" % pid
 	Save.PATH = "user://save_uicheck_%d.json" % pid
 	KeyBinds.SAVE = "user://keybinds_uicheck_%d.cfg" % pid
+	Drafts.root = "user://forge_uicheck_%d" % pid  # (the icon editor's strokes, the builders' autosaves)
 	Stats.persist = false
 	DirAccess.make_dir_recursive_absolute(_out)
 	FileAccess.open(ProjectSettings.globalize_path("res://.ui-check/.gdignore"), FileAccess.WRITE)  # Godot skips the folder
@@ -120,6 +121,7 @@ func _run() -> void:
 	print("UI-CHECK %d errors, %d warnings, %d notes in %d captures -> %s/report.md" % [errors,
 			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "WARN").size(),
 			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "NOTE").size(), _states.size() * _sizes.size(), _out])
+	Drafts.wipe()
 	quit(1 if _strict and errors > 0 else 0)
 
 
@@ -141,6 +143,22 @@ func _enter(state: String) -> bool:
 			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
 			await _frames(8)
 			return current_scene != null
+		"icon_builder":  # the pixel editor on a skill's icon, a few strokes in (its Picker closed, its draft kept out of the player's)
+			change_scene_to_file("res://Scenes/Builders/icon_builder.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			for p in root.get_children():
+				if p is Picker:
+					p.close()
+			var icons: IconBuilder = current_scene
+			icons.open(&"skill", "mindpalace")  # (a white placeholder: 32x32, the states tint it)
+			icons.canvas.set_color(Color("#c9915a"))
+			icons.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
+			icons.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
+			icons.canvas.undo()
+			await _frames(8)
+			return true
 		"home":  # the wagon, the walker beside the anvil
 			change_scene_to_file("res://Scenes/home.tscn")
 			await _frames(6)
