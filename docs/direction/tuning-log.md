@@ -114,6 +114,12 @@
 
 ## Wave 89 (2026-12-23)
 
+### Feedback - w89-feedback (`docs/plans/w89-feedback.md`)
+- [T0] Clock tint: amber_at 7, red_at 3, amber #f0a830, red #e8305a (the spec); tint_rest 0.55, tint_peak 1.0, pulse_secs 0.35, pulse_steps 6, label_grow 1, contrast_border 1 (`Tuning/feedback.tres`).
+- [T0] Volumes 80 / 80 / 80 / Music 50, volume_curve 2.0 (50% = -12 dB), voices 12, jitter 0.02.
+- [T0] Music layer_in 0 / 0.35 / 0.7, layer_ramp 0.25, music_fade 1.5/s, tension_span 15 s.
+- [T0] Cues: lock_fill 0.9 to 1.3 by progress, cooldown 0.1, 1 voice; tick 0.9 to 1.3 from 7 to 1 s; haptics 20 ms on lock_ready and ticks at 3 s or less; turn_start cooldown 0.3.
+
 ### `Tuning/reticle.tres` (`ReticleTuning`) - w89-reticle
 - [T0] diamond 22, line 1 (2 high contrast), hover_alpha 0.6, base_alpha 0.3 (held 0.55), inner_alpha 0.55, held_lighten 0.45, shadow 0.35, tick 0.15 + 0.2, trace_steps 6, dash 3 / gap 2.
 - [T0] Locked: flash 0.2 s lighten 0.8, pulse 1.2 Hz, alpha 0.25, scale 0.04. Commit 0.15 s to 125%; cancel 0.1 s to 70%, grey (0.6, 0.6, 0.62). Seen at 4x, not played.

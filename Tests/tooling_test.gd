@@ -26,7 +26,7 @@ func test_paint_look() -> void:
 
 
 func test_checks() -> void:
-	for tool in ["tile", "role", "unit", "mechanic", "item", "sprites", "parts", "body"]:
+	for tool in ["tile", "role", "unit", "mechanic", "item", "sprites", "parts", "body", "sfx"]:
 		tool_check(tool)
 
 

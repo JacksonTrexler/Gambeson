@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FeedbackTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/FeedbackTuning.gd" id="1_tuning"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/music_layer_1.wav" id="2_layer1"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/music_layer_2.wav" id="3_layer2"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/music_layer_3.wav" id="4_layer3"]
+
+[resource]
+script = ExtResource("1_tuning")
+layers = Array[AudioStream]([ExtResource("2_layer1"), ExtResource("3_layer2"), ExtResource("4_layer3")])

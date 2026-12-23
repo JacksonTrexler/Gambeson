@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/lock_fill.wav" id="1_lock_fill"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="2_cuesound"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="3_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="4_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("2_cuesound")
+streams = Array[AudioStream]([ExtResource("1_lock_fill")])
+bus = &"UI"
+volume_db = -10.0
+by_from = 0.0
+by_to = 1.0
+pitch_from = 0.9
+pitch_to = 1.3
+cooldown = 0.1
+pitch_by = &"progress"
+voices = 1
+
+[resource]
+script = ExtResource("3_cue")
+components = Array[ExtResource("4_cuecomponent")]([SubResource("Sound")])
