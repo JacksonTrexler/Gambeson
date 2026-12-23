@@ -263,6 +263,14 @@ const TERMS := {
 	&"dampens": ["Dampens", &"check", "Armor against the con check of a glare's impact: armor above its difficulty lowers it by a blurred share of the gap. Even sturdy armor usually falls a little short."],
 	&"dread": ["Dread", &"condition", "Stacks of a conviction of death: each makes the unit believe its harm is worse. Past its wis mod by enough it is convinced it will die, a skull with no harm in sight, and must pass a wis check to walk. A stack fades each turn."],
 	&"guard": ["Guard ??", &"check", "A blow from the front cone of a unit holding its shield up (Shields Up!). Effects tagged guard count on it."],
+	&"key": ["Key", &"target", "A Key Item: held, never worn or used up. Owning one opens something, a forge's expanded options or the Stash's gameplay limit."],
+	&"soulforge": ["Soulforge", &"target", "Opens the expanded options of the Soulforge, where units are made. A key carries it."],
+	&"skillforge": ["Skillforge", &"target", "Opens the expanded options of the Skillforge, where skills are made. A key carries it."],
+	&"worldforge": ["Worldforge", &"target", "Opens the expanded options of the Worldforge, where maps, set pieces and tiles are made. A key carries it."],
+	&"journeyforge": ["Journeyforge", &"target", "Opens the expanded options of the Journeyforge, where campaigns and ways to play are made. A key carries it."],
+	&"allforge": ["Allforge", &"target", "Opens the expanded options of the Allforge, where equipment and items are made. A key carries it."],
+	&"stash": ["Stash", &"target", "Of the Stash. Its key lifts the limit on gameplay items stored there: armor, trinkets and the like."],
+	&"beard": ["Beard", &"target", "Wears facial hair, whatever its species or presentation would allow by default. The Bearded property gives it."],
 }
 
 # Terms registered while the game runs (a mod's, a test's throwaway tag): id -> [name, kind, definition],
