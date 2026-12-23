@@ -298,3 +298,13 @@
 - [T1] Only the player's unit-target orders are paced. Tile casts, choice casts and the AI's casts stay whole (about 20 synchronous AI helpers: a coroutine cascade through AI.gd). Inputs pressed during a paced cast are held and replayed, not dropped: the user's F281 words: "if player clicks at 1 second mark, they did something at 1 second mark".
 - [T1] Level Down is weak in duels (L1 13%, L5 3%), not dominant, so the card's tune does not apply; `roll_bonus` stays 0.
 - [T1] The Gist lead applies to all five investigated.gd skills: their pre-fold gists also led with it.
+
+## Wave 89 (2026-12-23)
+
+### Targeting reticle (w89-reticle, plan `docs/plans/w89-reticle.md`)
+- [T1] Two stats: a left-to-right gradient (as `{g:}` in summaries), not a hard split. -- alt: split diamond halves.
+- [T1] Lock flash and pulse run from when Overlay first sees a cell locked (`_locked_at`); the interface has no timestamp.
+- [T1] A cancel shrinks the reticle as last set, even after the list dropped it (`_gone`).
+- [T1] Reduce motion (pref `reduce_motion`, default false, read each second): no scale or pulse; fades, grey and the lock's one flash stay. *Read "colour changes only" as allowing alpha fades.*
+- [T1] A dark shadow line under the outline so white reads on pale ground (`shadow` knob; 0 drops it).
+
