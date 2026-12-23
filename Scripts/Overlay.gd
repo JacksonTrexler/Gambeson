@@ -142,10 +142,14 @@ func _suspect_mark(c: Vector2i, tint: Color, pulse: float, loud: bool, stacks :=
 func _draw_reach(sel: Unit) -> void:
 	var inside := func(c: Vector2i) -> bool: return c in hud.reach or c == sel.cell
 	var sides := [[Vector2i.UP, 0, 1], [Vector2i.RIGHT, 1, 2], [Vector2i.DOWN, 2, 3], [Vector2i.LEFT, 3, 0]]
+	var dark := HudTuning.current().dear_darken
 	for c in hud.reach:
 		var r := _rect(c)
 		var kind: StringName = hud.grounds.get(c, &"safe")
-		draw_rect(r.grow(-1), Color(HUD.GROUND[kind], _shade(kind)))
+		var col: Color = HUD.GROUND[kind]
+		if hud.dearer(hud.reach[c]):  # past its dex AP: a step costs more of the shared AP
+			col = col.darkened(dark)
+		draw_rect(r.grow(-1), Color(col, _shade(kind)))
 		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 		for s in sides:
 			if not inside.call(c + s[0]):
@@ -176,18 +180,25 @@ func _draw_suggestion(sg: Suggestion) -> void:
 func _draw_plan(sel: Unit) -> void:
 	var path: Array = hud.plan.path
 	var ln: Array = hud.plan.line
+	var costs: Array = hud.plan.get("costs", [])
+	var dear := MOVE.darkened(HudTuning.current().dear_darken)  # a step past its dex AP, on the dearer shared AP (HUD.dearer())
+	var tint: Array[Color] = []
+	var spent := 0.0
+	for i in ln.size():
+		spent += costs[i] if i < costs.size() else 0.0
+		tint.append(dear if hud.dearer(spent) else MOVE)
 	var prev := _center(sel.cell)
 	for i in ln.size():
 		var p := _center(ln[i])
 		var kept := i < path.size()
 		if kept and hud.grounds.get(ln[i], &"safe") == &"unsure":  # a step it can't count on: dashed
-			draw_dashed_line(prev, p, Color(MOVE, 0.85), 1.5, 3.0)
+			draw_dashed_line(prev, p, Color(tint[i], 0.85), 1.5, 3.0)
 		else:
-			draw_line(prev, p, Color(MOVE, 0.85) if kept else Color(FOE, 0.3), 1.5 if kept else 1.0)
+			draw_line(prev, p, Color(tint[i], 0.85) if kept else Color(FOE, 0.3), 1.5 if kept else 1.0)
 		prev = p
 	for i in ln.size():
 		var kept := i < path.size()
-		draw_circle(_center(ln[i]), 2.0 if kept else 1.5, MOVE if kept else Color(FOE, 0.45))
+		draw_circle(_center(ln[i]), 2.0 if kept else 1.5, tint[i] if kept else Color(FOE, 0.45))
 	if not path.is_empty():
 		_brackets(_rect(path[-1], 2), MOVE, 5.0)
 

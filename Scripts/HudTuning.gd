@@ -53,6 +53,9 @@ extends Resource
 @export_range(60, 120, 1) var bar_width := 81  # the left bar's column at its narrowest (skill names whole at the design size)
 @export_range(90, 240, 1) var bar_width_max := 160  # ...and the widest the player can drag it
 
+@export_group("Walk plan")
+@export_range(0.0, 0.6, 0.05) var dear_darken := 0.25  # how much darker the walk line and the reachable tiles draw where steps stop drawing on dex AP and start on the shared AP, at its dearer rate (the user, 2026-12-23: "movement line color shifts slightly darker, eligible movement tiles when planning get a little darker as well"; the card's MV bar is gone)
+
 static var _current: HudTuning
 
 

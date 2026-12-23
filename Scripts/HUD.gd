@@ -98,6 +98,7 @@ var _closing := false  # a side's turn has ended under its last walks, still sho
 var plan := {}  # the hovered move, as the selected unit expects it (Battle.walk)
 var caught: Array[Unit] = []  # the units an aimed area skill would catch at the hovered tile (_caught()): they glow fully
 var reach: Dictionary[Vector2i, float] = {}  # tiles the selected unit expects to reach, and the cost
+var cheap := 0.0  # movement points the selected unit's dex AP still buys from where it stands (dearer())
 var charge := NOWHERE  # the hovered foe a click would walk up to and use a skill on
 var hovered := {}  # what a click on the hovered tile means (intent())
 var _pain: Dictionary[Unit, float] = {}  # when (s) each unit last took damage: its party row flashes, muted (_roster_flash())
@@ -229,7 +230,7 @@ func _ready() -> void:
 	Pad.load_saved()
 	%Scrim.add_to_group(&"modal_scrim")  # VScroll's hints keep off a window
 	command = Command.new(battle, battle.player if battle.player else _stand_in())
-	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to MV, the hexagon and six skills fit a 270-high screen without a scroll
+	var tight := ($Root/Left as PanelContainer).get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat  # the left panel's top and bottom padding: tighter, so HP to DF, the hexagon and six skills fit a 270-high screen without a scroll
 	tight.content_margin_top = 3.0
 	tight.content_margin_bottom = 3.0
 	($Root/Left as PanelContainer).add_theme_stylebox_override(&"panel", tight)
@@ -1316,7 +1317,7 @@ func toggle_skills() -> void:
 
 # A window over the board is up (the Party drawer beside the card is not one): the scrim dims what is behind it.
 func _windowed() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or log_panel.visible or layout.window_open()
 
 
 # The window that's up (a pad's focus goes into it, Pad.watch()), or null.
@@ -1338,7 +1339,7 @@ func _pad_target() -> Control:
 
 
 func _panel_open() -> bool:
-	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible
+	return spellbook.visible or skills.visible or settings.visible or help.visible or persona.visible or sheet.visible or party_panel.visible or log_panel.visible or layout.window_open()
 
 
 # The Party window, on the left beside the unit panel: who is in the party, their HP and the party's orders help. Like the other
@@ -1692,6 +1693,7 @@ func _close_panels() -> void:
 	persona.hide()
 	sheet.hide()
 	party_panel.hide()
+	layout.close_window()  # a section docked as a window (Adjust UI)
 	_mark()
 	_update_tip()
 
@@ -4875,7 +4877,6 @@ func _info(u: Unit) -> Dictionary:
 			rows.append(["OC", "+%d" % u.overcharge, null, Unit.OVERCHARGE_COLOR])
 		rows.append(["RE", "%d/%d" % [u.endurance, u.endurance_max()], null, FOE if u.endurance <= 0 else MUTED])  # Recovery Endurance
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 		rows.append(["DF", _defense_line(u), null, MOVE_COLOR])
 		info.rows = rows
 		info.hp_doubt = {pale = Perception.pale(battle, u, u), unsure = unsure}
@@ -4956,7 +4957,6 @@ func _info(u: Unit) -> Dictionary:
 		rows.append(["PW" if u.powered() else "EN", r.energy, null, Unit.POWER_COLOR if u.powered() else Unit.ENERGY_COLOR])
 	if known(u) and command.can_order(u):  # what it has left to follow orders with
 		rows.append(["AP", u.ap_left() - battle.free_ap(u), u.full_ap(), AP_COLOR])  # its own: not an interrupt's free pool
-		rows.append(["MV", maxf(u.move_left(), 0.0), maxf(u.walk_range(), u.move_left()), MOVE_COLOR])  # the tiles its AP still buys (Unit.move_left()), of a fresh turn's
 	if r.net >= 0:
 		rows.append(["DF", _defense_line(u, r.defense), null, MOVE_COLOR])
 	info.rows = rows
@@ -5068,7 +5068,7 @@ func _card_rows(held: Unit) -> Dictionary:
 	var taken := taken_split(shown)  # a hovered siphon aimed at this card's unit: the same bands the map's bars show (Overlay.taken_bands())
 	if plan.is_empty() and taken.is_empty():
 		return info
-	var keys := {"HP": &"hp", "AP": &"ap", "MV": &"move", "EN": &"energy", "PW": &"energy"}
+	var keys := {"HP": &"hp", "AP": &"ap", "EN": &"energy", "PW": &"energy"}  # (no MV bar: the walk line and the tiles show where moving gets dearer, dearer())
 	for r: Array in info.get("rows", []):
 		var key: Variant = keys.get(r[0])
 		if key == null:
@@ -5758,6 +5758,7 @@ func _find_reach() -> void:
 	_unsure.clear()
 	if not u or u.move_left() <= 0.0001:
 		return
+	cheap = u.cheap_moves() - battle.escape_cost(u)
 	var far := u.move_left() + 2.0  # every step costs at least 1, and luck squeezes in one more: nothing farther is reached
 	var r := ceili(far)
 	for dx in range(-r, r + 1):
@@ -5769,6 +5770,12 @@ func _find_reach() -> void:
 			if not w.path.is_empty() and w.path[-1] == c:
 				reach[c] = w.costs.reduce(func(sum, x): return sum + x, 0.0)
 				_ways[c] = w.path
+
+
+# Whether a walk that has spent `spent` movement points has run past the selected unit's dex AP onto the shared AP, at its dearer rate:
+# drawn a little darker (Overlay: the walk line and the reachable tiles), in place of a movement bar.
+func dearer(spent: float) -> bool:
+	return spent > cheap + 0.0001
 
 
 # What hovering shows: the intent of a click on the hovered tile (intent()), its walk as `plan` and the

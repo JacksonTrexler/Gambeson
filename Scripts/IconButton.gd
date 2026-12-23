@@ -8,7 +8,7 @@ extends Button
 const BADGE := Ui.GOLD
 const INK := Ui.INK
 
-@export_enum("branch", "cog", "character", "book", "party", "help", "log", "lock") var glyph := "branch":
+@export_enum("branch", "cog", "character", "book", "party", "help", "log", "lock", "turn") var glyph := "branch":
 	set(v):
 		glyph = v
 		queue_redraw()
@@ -81,6 +81,12 @@ func _draw() -> void:
 			draw_arc(c + Vector2(0, -1.5 - lift), 2.0, PI, TAU, 8, col, 1.0)
 			draw_line(c + Vector2(-2, -1.5 - lift), c + Vector2(-2, -0.5 - (lift if on else 0.0)), col, 1.0)
 			draw_line(c + Vector2(2, -1.5 - lift), c + Vector2(2, -0.5), col, 1.0)
+		"turn":  # an hourglass: the turn order and End turn, docked as a window
+			draw_line(c + Vector2(-3, -4), c + Vector2(3, -4), col, 1.0)
+			draw_line(c + Vector2(-3, 4), c + Vector2(3, 4), col, 1.0)
+			draw_line(c + Vector2(-2.5, -4), c + Vector2(2.5, 4), col, 1.0)
+			draw_line(c + Vector2(2.5, -4), c + Vector2(-2.5, 4), col, 1.0)
+			draw_rect(Rect2(c + Vector2(-1.5, 2), Vector2(3, 1.5)), col)
 		"party":  # two heads side by side
 			for dx in [-2.6, 2.6]:
 				draw_circle(c + Vector2(dx, -2.2), 1.7, col)

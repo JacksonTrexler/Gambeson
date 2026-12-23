@@ -59,3 +59,52 @@ func test_width_opacity_spacing() -> void:
 	h.settings.reset_settings(&"Display")
 	ok(lay.width == t.bar_width and is_equal_approx(lay.opacity, 1.0) and lay.gap == t.section_gap, "Reset tab: width, opacity and spacing back")
 	h.free()
+
+
+# A section dropped on the dock becomes a window (the user, 2026-12-23): off the screen, opened from its own dock icon over the scrim,
+# shut by Esc, and back on screen when dragged off its window.
+func test_panel_becomes_a_window() -> void:
+	var h := await hud(v(1))
+	var lay: HudLayout = h.layout
+	lay.set_adjust(true)
+	var turn := lay.section("turn")
+	var icon := h.get_node("Root/Left/Column/Dock/DockTurn") as Control
+	var dock_at := (h.get_node("Root/Left/Column/Dock") as Control).get_global_rect().get_center()
+	lay.begin_drag("turn", turn.get_global_rect().get_center())
+	lay.drop(dock_at)
+	lay.place()
+	ok(lay.docked.has("turn") and not turn.visible and icon.visible and Prefs.get_pref("docked_turn", false),
+			"dropped on the dock, the turn panel leaves the screen and its icon joins the dock, kept")
+	lay.toggle_window("turn")
+	lay.place()
+	ok(turn.visible and h._windowed() and turn.get_index() == turn.get_parent().get_child_count() - 1, "its icon opens it as a window, over the scrim")
+	h.cancel()
+	lay.place()
+	ok(not turn.visible and not h._windowed(), "Esc shuts it")
+	lay.toggle_window("turn")
+	lay.begin_drag("turn", turn.get_global_rect().get_center())
+	lay.drop(Vector2(200, 100))
+	lay.place()
+	ok(not lay.docked.has("turn") and turn.visible and not icon.visible and Prefs.get_pref("docked_turn", null) == null, "dragged off its window, it is back on screen")
+	h.free()
+
+
+# A section back from a window, or from the player's place by Reset, stands where the scene puts it (its offsets kept no stale place:
+# the UI check found the turn panel 380 px above the screen).
+func test_home_again() -> void:
+	var h := await hud(v(1))
+	var lay: HudLayout = h.layout
+	var turn := lay.section("turn")
+	var was := Vector4(turn.offset_left, turn.offset_top, turn.offset_right, turn.offset_bottom)
+	lay.dock("turn")
+	lay.toggle_window("turn")
+	lay.place()
+	lay.undock("turn")
+	ok(Vector4(turn.offset_left, turn.offset_top, turn.offset_right, turn.offset_bottom) == was, "back from a window: its own offsets")
+	lay.set_adjust(true)
+	lay.begin_drag("turn", turn.get_global_rect().get_center())
+	lay.drop(Vector2(150, 100))
+	lay.place()
+	h.settings.reset_settings(&"Display")
+	ok(Vector4(turn.offset_left, turn.offset_top, turn.offset_right, turn.offset_bottom) == was, "and after Reset tab")
+	h.free()

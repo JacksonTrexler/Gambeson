@@ -36,7 +36,7 @@ func test_select_and_move() -> void:
 	h.free()
 
 
-# The left card at the design size (480x270): the selected unit's HP to MV and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
+# The left card at the design size (480x270): the selected unit's HP to DF and its hexagon show whole beside a five-slot Skills column (the menu icon row, w75, took the sixth's room at this tiny size), no scroll
 # (the user, w36); a long skill name scrolls rather than shrinking.
 func test_left_card_fits() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2)})
@@ -44,13 +44,29 @@ func test_left_card_fits() -> void:
 	await tree.process_frame
 	var rows := h.card.rows
 	var labels: Array = rows.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).map(func(c: Node) -> String: return (c.get_child(0) as Label).text)
-	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "MV"] or (["HP", "EN", "AP", "MV"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, MV (%s)" % [labels])
+	ok(labels.slice(0, 5) == ["HP", "EN", "RE", "AP", "DF"] or (["HP", "EN", "AP", "DF"] == labels.slice(0, 4)), "the card's rows: HP, EN, (RE,) AP, DF: no MV bar (the user, 2026-12-23) (%s)" % [labels])
 	ok(rows.get_children().any(func(c: Node) -> bool: return c is StatHexagon and c.tooltip_text == ""), "and the hexagon, with no hover box (its stats are on show: user 2026-12-12)")
 	var column := h.get_node("Root/Left/Column") as Control
 	var short := maxi(5 - h.get_node("%Hotbar").get_child_count(), 0)  # slots the test unit lacks of five
 	var needs := column.get_combined_minimum_size().y + short * (SkillSlot.ROW + SlotColumns.GAP)
 	var room := 270.0 - 6.0 - 6.0  # the design screen less the panel's offsets and its padding (3 and 3, HUD._ready)
 	ok(needs <= room, "the whole card beside five slots fits the screen with no scroll (%s of %s; the card %s)" % [needs, room, h.card.get_combined_minimum_size().y])
+	h.free()
+
+
+# No MV bar (the user, 2026-12-23): where a walk runs past the unit's dex AP onto the shared AP, at its dearer rate, the walk line and the
+# reachable tiles draw a little darker (HUD.dearer()).
+func test_dearer_steps() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(8, 7)})
+	var h := await hud(v(1))
+	var u := v(1)
+	var cheap := u.cheap_moves()
+	ok(cheap > 0.0 and cheap < u.move_left(), "it walks some tiles on dex AP and more on the shared AP (%s of %s)" % [cheap, u.move_left()])
+	h._refresh()
+	var near: Array = h.reach.keys().filter(func(c: Vector2i) -> bool: return not h.dearer(h.reach[c]))
+	var far: Array = h.reach.keys().filter(func(c: Vector2i) -> bool: return h.dearer(h.reach[c]))
+	ok(not near.is_empty() and not far.is_empty() and near.all(func(c: Vector2i) -> bool: return h.reach[c] <= cheap + 0.0001),
+			"reachable tiles within its dex AP read cheap, the rest dearer (%d and %d)" % [near.size(), far.size()])
 	h.free()
 
 

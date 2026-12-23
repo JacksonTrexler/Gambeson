@@ -76,6 +76,10 @@ Run `Util/ui_check.sh` and look at `sheet-turn.png` before and after. Check, in 
   places are kept by their nearest edges (`Scripts/HudLayout.gd`). **UI opacity** and **Section spacing** sit beside it.
 - So nothing may assume where a section is. Place things beside a section from its rect (`left_rect()`, `layout.section()`),
   never from a fixed number, and keep every gap at `layout.gap`.
+- A section dropped on the left bar's dock becomes a window: it leaves the screen and opens from its own dock icon over the
+  scrim (`HudLayout.DOCKABLE`: the turn panel and the system bar). Dragged off its window, it's back on screen.
+- Prefer a signal on the map to a bar on the card: the card has no MV bar; the walk line and the reachable tiles darken where
+  steps stop drawing on dex AP and cost more of the shared AP (`HUD.dearer()`, `HudTuning.dear_darken`).
 - A new top-level section: add it to `HudLayout.SECTIONS` if the player should move it, and to `PANELS` if UI opacity should fade it.
 - Style values a player might want are knobs (`HudTuning`, group Layout) with a Settings row, never literals.
 

@@ -5,6 +5,8 @@ extends Node
 # opacity and the space between sections, all kept between runs. Off by default; on from Settings > Display > Adjust UI, or the lock in
 # the left bar's corner (desktop). A dragged section follows the pointer smoothly, and on release glides onto a screen edge or centre
 # line when it is near one (HudTuning.snap). Where a section stands is kept by its nearest edges, so it stays put across window sizes.
+# A section dropped on the left bar's dock becomes a window (the user, 2026-12-23: "Panel becomes a window"): it leaves the screen and
+# opens from its own dock icon, over the scrim like the log; dragged off the dock's window in Adjust UI, it goes back on screen.
 # HUD owns one (HUD.layout) and calls place() each frame after its own layout.
 
 signal adjust_changed(on: bool)
@@ -12,6 +14,8 @@ signal adjust_changed(on: bool)
 const SECTIONS := {"left": ^"Root/Left", "turn": ^"Root/TurnPanel", "system": ^"Root/SystemBar"}  # what the player can move
 const PANELS: Array[NodePath] = [^"Root/Left", ^"Root/TurnPanel", ^"Root/SystemBar", ^"Root/Objective", ^"Root/TilePane", ^"Root/BottomBar", ^"Root/PartyPanel"]  # what UI opacity fades (windows stay solid)
 const EDGE := 3.0  # design px every section keeps from the screen's edge
+const DOCKABLE := {"turn": "turn", "system": "cog"}  # sections that can become a window, and their dock icon's glyph (the left bar holds the dock)
+const DOCK_TIPS := {"turn": "Turn order and End turn", "system": "Help and Settings"}
 
 var hud: HUD
 var adjusting := false
@@ -27,6 +31,12 @@ var _target := Vector2.ZERO  # where the pointer would put it
 var _settling := {}  # section name -> its glide onto a snap (a Tween)
 var _resize_from := Vector2.ZERO  # [pointer x, width] as a resize began; x < 0: none
 var _outlines := {}  # section name -> its gold frame while adjusting
+var docked := {}  # section name -> true: a window opened from its dock icon, not on screen
+var open := ""  # the docked section showing as a window now, or ""
+var _icons := {}  # section name -> its dock icon
+var _home := {}  # section name -> its place among Root's children (it moves above the scrim while open)
+var _defaults := {}  # section name -> its offsets as the scene has them (put back when it leaves the player's place: home())
+var dock_target: ReferenceRect  # the dock, framed while a dockable section is dragged
 
 
 func setup(h: HUD) -> void:
@@ -38,7 +48,10 @@ func setup(h: HUD) -> void:
 		var saved: Variant = Prefs.get_pref("layout_" + k, null)
 		if saved is Array and (saved as Array).size() == 4:
 			placed[k] = saved
+		if k in DOCKABLE and Prefs.get_pref("docked_" + k, false):
+			docked[k] = true
 		var s := section(k)
+		_defaults[k] = [s.offset_left, s.offset_top, s.offset_right, s.offset_bottom]
 		s.gui_input.connect(_on_input.bind(k))
 		var frame := ReferenceRect.new()  # a frame only: nothing under it is hidden
 		frame.name = "Adjust" + k.capitalize()
@@ -49,6 +62,23 @@ func setup(h: HUD) -> void:
 		frame.visible = false
 		hud.get_node(^"Root").add_child(frame)
 		_outlines[k] = frame
+	for k: String in DOCKABLE:
+		var icon := IconButton.new()
+		icon.name = "Dock" + k.capitalize()
+		icon.glyph = DOCKABLE[k]
+		icon.side = 13
+		icon.tooltip_text = DOCK_TIPS[k]
+		icon.pressed.connect(toggle_window.bind(k))
+		icon.visible = docked.has(k)
+		hud.get_node(^"Root/Left/Column/Dock").add_child(icon)
+		_icons[k] = icon
+	dock_target = ReferenceRect.new()
+	dock_target.name = "DockTarget"
+	dock_target.editor_only = false
+	dock_target.border_color = Ui.GOLD
+	dock_target.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_target.visible = false
+	hud.get_node(^"Root").add_child(dock_target)
 	lock = IconButton.new()
 	lock.name = "LayoutLock"
 	lock.glyph = "lock"
@@ -105,6 +135,12 @@ func set_gap(px: int) -> void:
 # Every section back where the HUD puts it, and the bar at its own width (Settings > Display > Reset tab).
 func reset_places() -> void:
 	placed.clear()
+	close_window()
+	docked.clear()
+	for k: String in SECTIONS:
+		home(k)
+	for k: String in _icons:
+		(_icons[k] as Control).visible = false
 	width = HudTuning.current().bar_width
 	forget()
 
@@ -113,6 +149,7 @@ func reset_places() -> void:
 static func forget() -> void:
 	for k: String in SECTIONS:
 		Prefs.put("layout_" + k, null)
+		Prefs.put("docked_" + k, null)
 	Prefs.put("bar_width", null)
 
 
@@ -127,7 +164,11 @@ func place() -> void:
 		(hud.get_node(p) as CanvasItem).self_modulate.a = opacity
 	for k: String in SECTIONS:
 		var s := section(k)
-		if k == _drag or _settling.has(k):
+		if docked.has(k):
+			s.visible = open == k or k == _drag  # off the screen; up as a window from its icon
+			if open == k and k != _drag:
+				s.position = ((view - s.size) / 2.0).round()
+		if k == _drag or _settling.has(k) or docked.has(k):
 			pass
 		elif placed.has(k):
 			s.position = position_of(placed[k], s.size, view)
@@ -136,6 +177,12 @@ func place() -> void:
 		if frame.visible:
 			frame.position = s.position - Vector2.ONE
 			frame.size = s.size + Vector2(2, 2)
+	dock_target.visible = _drag in DOCKABLE
+	if dock_target.visible:
+		var d := (hud.get_node(^"Root/Left/Column/Dock") as Control).get_global_rect().grow(2.0)
+		dock_target.position = d.position
+		dock_target.size = d.size
+		dock_target.border_width = 2.0 if over_dock(section(_drag).get_global_rect().get_center()) else 1.0
 	var left := section("left").get_global_rect()
 	lock.visible = hud.scheme() == InputScheme.DESKTOP or adjusting
 	lock.badge = 0
@@ -187,6 +234,11 @@ func drop(at: Vector2) -> void:
 	var k := _drag
 	_drag = ""
 	var s := section(k)
+	if k in DOCKABLE and over_dock(Rect2(at - _grab, s.size).get_center()):
+		dock(k)
+		return
+	if docked.has(k):  # dragged off the dock's window: back on screen
+		undock(k)
 	var view := hud.get_viewport().get_visible_rect().size
 	var t := HudTuning.current()
 	var to := snap(Rect2(at - _grab, s.size), view, t.snap)
@@ -199,6 +251,83 @@ func drop(at: Vector2) -> void:
 	glide.tween_property(s, "position", to, t.settle).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	glide.finished.connect(func() -> void: _settling.erase(k))
 	_settling[k] = glide
+
+
+# Whether a point (a dragged section's centre) is over the left bar's dock.
+func over_dock(at: Vector2) -> bool:
+	return (hud.get_node(^"Root/Left/Column/Dock") as Control).get_global_rect().grow(6.0).has_point(at)
+
+
+# Section k becomes a window opened from its dock icon (kept for the next run).
+func dock(k: String) -> void:
+	if k not in DOCKABLE:
+		return
+	docked[k] = true
+	Prefs.put("docked_" + k, true)
+	(_icons[k] as Control).visible = true
+	if open == k:
+		close_window()
+	section(k).visible = false
+
+
+func undock(k: String) -> void:
+	if open == k:
+		_lower(k)
+		open = ""
+	docked.erase(k)
+	Prefs.put("docked_" + k, null)
+	(_icons[k] as Control).visible = false
+	section(k).visible = true
+	home(k)  # where the scene puts it, until a drop places it (its window's centre was for another screen)
+
+
+# Section k back on its scene anchors and offsets: where the HUD puts it.
+func home(k: String) -> void:
+	var o: Array = _defaults.get(k, [])
+	if o.size() == 4:
+		var s := section(k)
+		s.offset_left = o[0]
+		s.offset_top = o[1]
+		s.offset_right = o[2]
+		s.offset_bottom = o[3]
+
+
+# Its dock icon: the docked section opens as a window (the others close, as any window's opening does), or shuts.
+func toggle_window(k: String) -> void:
+	if open == k:
+		close_window()
+		return
+	hud._close_panels()
+	close_window()
+	open = k
+	var root := hud.get_node(^"Root")
+	var s := section(k)
+	_home[k] = s.get_index()
+	root.move_child(s, root.get_child_count() - 1)  # above the scrim, as a window
+	s.visible = true
+	(_icons[k] as IconButton).on = true
+
+
+# The docked window shut (Esc, Close, its icon, another window opening): true if one was up.
+func close_window() -> bool:
+	if open == "":
+		return false
+	var k := open
+	open = ""
+	_lower(k)
+	section(k).visible = false
+	(_icons[k] as IconButton).on = false
+	return true
+
+
+func window_open() -> bool:
+	return open != ""
+
+
+func _lower(k: String) -> void:
+	if _home.has(k):
+		hud.get_node(^"Root").move_child(section(k), mini(_home[k], hud.get_node(^"Root").get_child_count() - 1))
+		_home.erase(k)
 
 
 func _on_grip(e: InputEvent) -> void:
