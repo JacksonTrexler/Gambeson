@@ -439,7 +439,7 @@ func lasts(rank: int, u: Unit = null) -> int:
 	return turns + turns_per_rank * m.irank(rank, &"rank_impact") + (m.stat(maxi(u.mod(turns_mod), 0), &"stat_impact") if u and turns_mod else 0)
 
 
-# Whether it hits a foe one roll at a time (Strike): a behaviour's chains() (Behaviours/chain.gd; Battle._chain()).
+# Whether it hits a foe one roll at a time (Strike): a behaviour's chains() (Behaviours/chain.gd chain_hits()).
 func chains() -> bool:
 	for b in behaviours:
 		if b and b.chains():

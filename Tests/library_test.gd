@@ -142,9 +142,15 @@ func test_desk() -> void:
 	var first: Skill = sk._first_pick()
 	sk.unlocked.emit(first)
 	ok(d.plan.base_rank(first) == 1 and d.plan.skill_points == 2 and Game.roster[0].get("learned", []).is_empty(), "buying spends the plan's points, never the member's")
+	var at_bar := d.plan.hotbar.find(first)
+	var to := 2 if at_bar != 2 else 3
+	ok(at_bar >= 0 and d.hotbar.get_child_count() == d.plan.bar_size(), "the plan screen has the plan's hotbar, the bought skill on it (%d)" % at_bar)
+	(d.hotbar.get_child(to) as SkillSlot).dropped.emit(to, first, at_bar)  # ?819: dragged to another slot by hand
+	ok(d.plan.hotbar[to] == first and (d.hotbar.get_child(to) as SkillSlot).skill == first, "dragging a slot to another moves it (%d -> %d)" % [at_bar, to])
 	d.title_edit.text = "First"
 	d.find_child("Save", true, false).pressed.emit()
 	ok(Builds.all().size() == 1 and Builds.all()[0].name == "First" and Builds.spent(Builds.all()[0]) == 1 and d.find_child("Build0", true, false) != null, "Save: a build in the list")
+	ok(Builds.all()[0].bar[to] == first.resource_path.get_file().get_basename(), "the hand-arranged hotbar is saved with the build (%s)" % [Builds.all()[0].bar])
 	d.find_child("Load1", true, false).pressed.emit()
 	ok(_ranks(Game.roster[1]).has(first.resource_path.get_file().get_basename()), "Load: onto a member")
 	l.free()

@@ -11,6 +11,7 @@ signal closed
 const TITLE := "Plan"
 const ICON := 20.0
 const FIT := 0.9  # the plan screen's scale, so its heading row stays on screen
+const HOTBAR := 22.0  # a plan hotbar slot's side
 const WIDE := 430.0  # the list's width: inside the 480 screen
 
 static var _screen: PackedScene  # the HUD scene's skills screen alone, packed once (the HUD, not this, owns its look)
@@ -20,6 +21,7 @@ var member := -1  # the roster entry it is for
 var letter := -1  # the lettered build (Builds.gd) it is for, or -1 for a named one
 var skills: SkillTree
 var title_edit: LineEdit
+var hotbar: HBoxContainer  # the plan's hotbar under the skills screen: drag a skill in, between slots, or off to clear (Unit.bar_place(), bar_clear())
 var _box: Control  # the list's, or the plan's
 var _thinking := {}  # roster member -> {run: Ideas.Run, into, mark, shown} while its ideas are being thought up
 var _was := ""  # the name of the build being edited (saving under it replaces it)
@@ -474,16 +476,54 @@ func open_plan(i: int, b: Dictionary = {}, k := -1) -> void:
 			plan.auto_spec()
 			_refill())
 	skills.visibility_changed.connect(func() -> void:
-		if not skills.visible and _box == screen:
+		if not skills.visible and not skills.aside and _box == screen:
 			show_list.call_deferred())
 	_box = screen
+	hotbar = HBoxContainer.new()
+	hotbar.name = "Hotbar"
+	hotbar.add_theme_constant_override(&"separation", 1)
+	hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
+	hotbar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hotbar.offset_top = -HOTBAR - 5.0
+	hotbar.offset_bottom = -5.0
+	screen.add_child(hotbar)
 	skills.open(plan, plan.nick, true)
 	skills.level_button.hide()  # (the debug level-up: a plan keeps its member's level)
+	_fill_bar()
 
 
 func _refill() -> void:
 	skills.fill(plan.nick, true)
 	skills.level_button.hide()
+	_fill_bar()
+
+
+# The plan's hotbar as slots (rebuilt as the plan's slots change): the build keeps its arrangement (Builds.KEYS "bar").
+func _fill_bar() -> void:
+	plan.sync_bar()  # (what it has newly learned takes a slot)
+	var n := plan.bar_size()
+	if SkillSlot.rebuild(hotbar, n, true, _on_slot_dropped, _on_slot_cleared):
+		for slot: SkillSlot in hotbar.get_children():
+			slot.custom_minimum_size = Vector2.ONE * HOTBAR
+	for slot: SkillSlot in hotbar.get_children():
+		var i := slot.get_index()
+		var s: Skill = plan.hotbar[i] if i < plan.hotbar.size() else null
+		slot.set_state(i, s, plan.rank(s) if s else 0, false, false, false, not (s and s.pillar()), false, 2, plan.mods(s).label() if s else "", plan)
+		var span: Skill = plan.skill_at(i) if not s else null
+		slot.set_cover(span, span.slots_taken() if span else 0)
+		slot.set_kind(plan.slot_kind(i), plan.slot_works(i))
+
+
+func _on_slot_dropped(i: int, s: Skill, _from: int) -> void:
+	if plan:
+		plan.bar_place(s, i)
+		_fill_bar()
+
+
+func _on_slot_cleared(i: int) -> void:
+	if plan:
+		plan.bar_clear(i)
+		_fill_bar()
 
 
 # "<Class> <n>": the first not taken.

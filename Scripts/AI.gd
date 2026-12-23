@@ -2310,6 +2310,7 @@ static func _summon(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arra
 			n += k
 			if k <= 0:
 				continue
+			value -= bh.tethered(c) * BODY  # the Dazed it carries to them and the bodies in hand (Tether.lost())
 			if bh.choices(c).is_empty():  # nothing to weigh: its bodies, at BODY each
 				value += k * BODY
 				continue
@@ -2494,7 +2495,7 @@ static func _line_up(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Arr
 
 # Each reaction moment a blow of s on t would bring that a passive of t's side u can make out (Read.skills,
 # Read.kit: an unread one it can't weigh) would be asked about - attacked, hit, and fallen when the blow's
-# average kills - as [behaviour, the Reaction, its holder, its rank], what foils() and reprisal() are asked of.
+# average kills, and the cast that begins it for a magical skill (Reflex) - as [behaviour, the Reaction, its holder, its rank], what foils() and reprisal() are asked of.
 static func _moments(b: Battle, u: Unit, s: Skill, t: Unit, reads: Dictionary[Unit, Read]) -> Array:
 	var held := []  # [holder, its slot]
 	for o: Unit in reads:
@@ -2508,6 +2509,8 @@ static func _moments(b: Battle, u: Unit, s: Skill, t: Unit, reads: Dictionary[Un
 	if held.is_empty():
 		return out
 	var moments: Array[StringName] = [&"attacked", &"hit"]
+	if &"magical" in u.skill_tags(s):
+		moments.append(&"cast")  # (a caster's cast begins before it lands: Reflex answers it, Battle._cast_moment())
 	var hp: float = maxf(reads[t].hp, 1.0) if reads[t].hp != null else GUESS_HP
 	if float(Battle.damage_range(u, s, t, b).get("avg", 0.0)) >= hp:
 		moments.append(&"fallen")

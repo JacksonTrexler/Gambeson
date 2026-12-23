@@ -252,3 +252,83 @@
 
 ### The AI's guard reach (w85-shields; `docs/plans/w85-shields.md`)
 - [T1] A guard's radius is an aim range, not a reach to act from: `AI._reach` skips guard skills rather than lowering Shields Up!'s radius 8 (`_guard` needs it to face a foe that can strike next turn). Other long-radius non-strikes (a heal, a far buff) still widen `_reach`: intended.
+
+## Wave 85 to 86 (2026-12-22)
+
+### Stage B point 4, the rest (w85-cast-b4b; `docs/plans/w85-cast-b4b.md`)
+- [T1] The layer family is two real members (fog_bank, well_up); `Behaviours/layer.gd` (shape x ranked ground payload) and `Battle.lay_ranked` / `ranked` replace `Battle.fog()` / `flood()` (kept as one-line wrappers). Flamewall (fire is `Battle.flames`) and zone (a `Battle.Zone`) lay different things by different rules: kept, not folded.
+- [T1] layer.gd's occupant rule is general (whoever stands on a laid tile meets the ground, `ground_afflicts`; was Fogbank only). Re-laying matches by base terrain (`ranked_from` meta). Footprints drop off-map tiles. Digests unchanged.
+- [T1] On-hit riders: one afflict rider (venomous_sting) and one damage-pooling rider (heavy_strike): no family. venomous_sting generalised into `on_hit.gd` (a passive's constants as data); heavy_strike kept.
+- [T1] Spawners are already a family by inheritance (`summon_per_rank`); pet has no count, cap or tether. Nothing left to fold without switches. Guard is not a layer. Behaviours 107 to 106.
+
+### Debuff renewal and the Ring (w85-ai-debuffs; `docs/plans/w85-ai-debuffs.md`)
+- [T1] Debuff valuation: no price change. The premise (the AI undervalues Humble, Brain Drain, Haluca) failed the duel evidence: pricing Brain Drain higher is worse play (harm price 0.15 to 0.4: 47% to 12%); Humble was already over-cast (92%). The lever was not the valuation.
+- [T1] A debuff is worth what a cast would add to its target: `AI._added()` (turns lasted less what the target bears; its own side's cast read with turns left, else read on it) and `AI._renewal()` (scales cc and the effects floor in `score()`); `_debuff()` sums `_added()`. Replaces `_pick`'s flat -1. Interdict casts 3.3 to 1.3 a fight; Haluca now casts (Hex is no longer recast).
+- [T1] Ring of Blue Blazes (epic trinket) is in `Loot/alabaster.tres` (the mixed table holding the other epic insignias), weight 1.
+
+### Dominance (w86-dominance; `docs/plans/w86-dominance.md`)
+- [T1] Death's roll read `req[0]` only: `Skill.roll_bonus` / `roll_per_rank` were ignored for stands_in skills. `slay.gd` takes() and odds() now add them (forecast and roll agree). No new Skill field. Level Down (`level_drain.gd`) still ignores it.
+- [T1] Humble's cap `cut_share` / `cut_min` became `@export` knobs on `humble.gd`; a cut of 0 (a pure heal lock) wins 20/12/13%, too weak, so the 1 HP cut stays and price was the lever. Resolves the T3 ask in w85-ai-debuffs (a number, so T0).
+
+### Follow-ups (w86-misc-follow; `docs/plans/w86-misc-follow.md`)
+- [T1] The battle hotbar's arrange code lives inside HUD; the Library desk reuses the shared parts (SkillSlot drag/drop, `Unit.bar_place` / `bar_clear`), not HUD.
+- [T1] A glare's decay also scales damage (strength carries both).
+- [T1] Fang redraw only on icons byte-equal to the old auto draw (none was hand art).
+
+### AI follow-ups (w86-ai-follow; `docs/plans/w86-ai-follow.md`)
+- [T1] New Behaviour hooks `breaks(c)` and `tethered(c)` (default 0, like `foils()` / `bodies()`), not Skill fields: the AI asks the behaviour, no per-skill branch.
+- [T1] Reflex foils only a skill that breaks concentration (Jam, Stun); a Strike-leftmost holder foils nothing. Only `_pick()` (single-target blows) weighs it; `_blast` and `_lay` do not (20/80).
+- [T1] Tether: a new body's level comes from the scene root's `level` (pool: its first unit); Theseus (a Monster) reads level 1 per body, so its price stays crude.
+- [T1] Replies use the unit's int-gated planner (`Anticipation.depth`): a dull unit fears only the ground. Doomed-anyway: a fatal bleed also gates walks; a flee out of foes' reach loses the replies, so fleeing works. No worse-than-staying exemption (logged for review).
+
+## Wave 86 to 87 (2026-12-22)
+
+### Timing tests (w86-timing-tests; `docs/plans/w86-timing-tests.md`)
+- [T1] Median over worst: a regression that slows every frame shows in the median; an unsliced search shows in `frames >= 5`.
+
+### Tidy (w87-tidy; `docs/plans/w87-tidy.md`)
+- [T1] A fixed render_fight budget is none: any ms limit, even on work time (`Pace.work_ms`), still moves with CPU load; 0 is the only reproducible setting, and AI turn costs now show whole in frame times.
+- [T1] A unit takes a study by carrying it (its pack, the existing carried-items list): it counts for its own ideas, the stash's for everyone's; kept, not used up. No learn-an-item mechanic exists, so "learned" is not used.
+- [T1] Named builds are a shared shelf (any member of the class, `fits`); letters are one member's own slots. Folding would drop the sharing or duplicate it per member: kept apart on purpose, no save migration.
+
+### Cast rework, the rest (w87-cast-b-rest; `docs/plans/w87-cast-b-rest.md`)
+- [T1] The hook is `chain_hits()`, not `strikes()` (that is Opportunist's). The chain's landing tail (land, miss, expose, cover, kill, striding, used, hurt_by, struck) stays in `_cast` as the stands_in() branch's does: the behaviour owns its rolls, Battle owns the landing.
+- [T1] Slam Jam's contest gate stays on `jam.gd` (a `contests` switch): it gates jam's interrupt, not a status of its own; joining contest_rider would split jam in two for no reader. contest_rider's `$contest/$rank/$s` are filled with `String.format`, as save_status's `says`.
+- [T1] `cast_paced()` is built because the card's condition holds (pre-apply 5.0 ms mean on the M3, about 20 ms on the target, over a frame). The plan step alone would save nothing (0.15 ms); the steps before it are the cost, and they pace safely between themselves: the HUD takes no order and the clock stops while one resolves.
+- [T1] Only the player's unit-target orders are paced. Tile casts, choice casts and the AI's casts stay whole (about 20 synchronous AI helpers: a coroutine cascade through AI.gd). Inputs pressed during a paced cast are held and replayed, not dropped: the user's F281 words: "if player clicks at 1 second mark, they did something at 1 second mark".
+- [T1] Level Down is weak in duels (L1 13%, L5 3%), not dominant, so the card's tune does not apply; `roll_bonus` stays 0.
+- [T1] The Gist lead applies to all five investigated.gd skills: their pre-fold gists also led with it.
+
+## Wave 89 (2026-12-23)
+
+### Feedback (w89-feedback, plan `docs/plans/w89-feedback.md`)
+- [T1] *`Feedback` is a class_name with a static API (`fire`, `set_param`); its node is the autoload `FeedbackHub`. With no node (headless tests) a cue decides but plays nothing; `Feedback.fired` records the wiring.*
+- [T1] *turn_start: one cue, two stingers picked by `ctx.side` (ally / foe). confirm: one sound pitched by the skill's stat (six pitches), not six files.*
+- [T1] *Buses: interface cues on UI, cast outcomes (half_baked, fizzled) on SFX, music on Music.*
+- [T1] *turn_end plays when the player ends the turn with time left; out of time plays out_of_time instead.*
+- [T1] *Heartbeat at the last three ticks' marks; ticks at 7, 3, 2, 1 s. The label's 1 px grow rides the pulse, steady under Reduce motion.*
+- [T1] *Music plays from the first player turn to the HUD leaving; tension = 1 - left / 15 s on the player's turn, else 0.*
+- [T1] *A cue part's Settings toggle is one generic field (`CueComponent.pref`); SettingsPanel tells Feedback of every change in `_put`.*
+- [T1] *Clock numbers in a new `FeedbackTuning`, not HudTuning (w89-reticle owns HudTuning edits this wave).*
+- [T1] *Target lock speed a picker on Gameplay (Normal 1.0, Relaxed 2.0); Reduce motion on Display; Audio a tab before Stats.*
+
+### Targeting reticle (w89-reticle, plan `docs/plans/w89-reticle.md`)
+- [T1] Two stats: a left-to-right gradient (as `{g:}` in summaries), not a hard split. -- alt: split diamond halves.
+- [T1] Lock flash and pulse run from when Overlay first sees a cell locked (`_locked_at`); the interface has no timestamp.
+- [T1] A cancel shrinks the reticle as last set, even after the list dropped it (`_gone`).
+- [T1] Reduce motion (pref `reduce_motion`, default false, read each second): no scale or pulse; fades, grey and the lock's one flash stay. *Read "colour changes only" as allowing alpha fades.*
+- [T1] A dark shadow line under the outline so white reads on pale ground (`shadow` knob; 0 drops it).
+
+
+## Wave 90 (2026-12-23)
+
+### Cast fill cues (w90-cast-cues, plan `docs/plans/w90-cast-cues.md`)
+- [T1] *One listener (`FillCues`, HUD `fill_cues`) answers `fill_event`; HUD input code fires no cue. The kind-to-cue table is data (`FeedbackTuning.fill_cues`), so a new kind or a swapped cue is a resource edit.*
+- [T1] *The lock_fill gate is seconds into the fill (charge / `CastFill.rate()` at the number filling), not charge: with three targets each fills slower, so the 0.08 s still means 0.08 s. A resumed fill (kept charge) is audible at once.*
+- [T1] *lock_fill is silent once full (the chime takes over) and fires at most every `lock_fill_every` s from the listener (progress ticks every frame), so `Feedback.fired` is not flooded.*
+- [T1] *A half-baked cast plays half_baked and then the confirm (both events fire; the confirm is the commit); a fizzle plays only fizzled.*
+- [T1] *Reticles draw on `Overlay.top` (z 10, above units and their bars, below the HUD's CanvasLayer panels), not a new node; Overlay's interface is unchanged. Drawing there also puts them above the odds brackets, picks and targeting wash they already covered (they were drawn after them).*
+
+### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`)
+- [T1] *One always-on rule: a black halo under the reticle outline (white under very dark lines), strong when the stat colour and the tile's average colour are close in luminance, easing to the old `shadow` when they differ. Inner lines stay bare so the diamond stays light and thin.*
+- [T1] *The halo colour follows the line, not the ground: black under every shipped stat colour (a white halo washed them out in the first try).*

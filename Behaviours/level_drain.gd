@@ -24,7 +24,7 @@ func take(b: Battle, caster: Unit, skill: Skill, t: Unit, r: int, req: Array = [
 	var bar := maxi(floor_of(t), b.last_stand(t))
 	var hits := 0
 	for i in r:
-		var roll := b.check(caster, skill.stat(), null, bar, opts(caster, skill, req))
+		var roll := b.check(caster, skill.stat(), null, bar, opts(caster, skill, req, r))
 		b.contested.emit(caster, t, roll.mine.total, bar)
 		if roll.won:  # beating the bar, not meeting it
 			hits += 1
@@ -46,16 +46,17 @@ static func floor_of(t: Unit) -> int:
 	return t.average_mod() + t.lv()
 
 
-# The helper's options for one of its rolls: its contingency's + hit and edge, the caster's skill tags; a roll must beat the bar.
-static func opts(caster: Unit, skill: Skill, req: Array) -> Dictionary:
-	return {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(skill), ties = false}
+# The helper's options for one of its rolls at rank impact ri: its contingency's + hit and edge, the skill's own roll bonus
+# (Skill.roll_bonus + roll_per_rank x ri, as Death's slay.gd reads it), the caster's skill tags; a roll must beat the bar.
+static func opts(caster: Unit, skill: Skill, req: Array, ri: int) -> Dictionary:
+	return {bonus = int(req[0]) + skill.roll_bonus + skill.roll_per_rank * ri, edge = int(req[2]), tags = caster.skill_tags(skill), ties = false}
 
 
 # The chance (0-1) it takes at least a level off t: the bar is one last stand rolled for all `ri` rolls, so each of its totals is
 # weighed in turn and the rolls, each its odds against that bar, are independent after it (Battle.hit_chance(): the HUD, the AI).
 func odds(u: Unit, s: Skill, t: Unit, ri: int, b: Battle) -> float:
 	var req: Array = b.requirement(u, s, t, u.rank(s)) if b else [0, 0, 0, 0, 0.0]
-	var o := opts(u, s, req)
+	var o := opts(u, s, req, ri)
 	var p := 0.0
 	for f in Check.totals(Battle.stand_roll(t)):
 		var each := Battle.odds(u, s.stat(), null, maxi(floor_of(t), f[0]), o)
@@ -72,12 +73,14 @@ func terms(t: SkillTerms) -> void:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("draining its levels")
+	p.lead("draining its levels")
 	p.key(&"curse")
 
 
 func describe_as(c: Cast) -> String:
 	var ri := c.impact_rank()
 	var me := Glossary.mod(c.skill.stat()) if c.skill else "the caster's mod in its stat"
+	if c.skill and c.skill.roll_bonus != 0:
+		me += " %s %d" % ["+" if c.skill.roll_bonus > 0 else "-", absi(c.skill.roll_bonus)]
 	return "{r:%d} %s (%s), each against the higher of the foe's {d:average stat mod} + level and its %s. Each that wins takes a level off it, for {t:%d turn%s} less one a miss" \
 			% [ri, Glossary.term(&"check", "check" if ri == 1 else "checks"), me, Glossary.term(&"last_stand"), ri, Prep.s(ri)]

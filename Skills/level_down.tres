@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Effect_level"]
 script = ExtResource("2_effect")
 stat = "level"
-amount = -1.0
+amount = -4.0
 per_rank = true
 name = "Level Down"
 ease = 2
@@ -26,5 +26,5 @@ glyph = "LD"
 needs = ExtResource("3_sn")
 radius_per_rank = 1.0
 radius_mod = &"charisma"
-costs = "high ap, high sweet nothings only, flat rank"
 behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_level_drain")])
+costs = "low ap, low sweet nothings only, flat rank"

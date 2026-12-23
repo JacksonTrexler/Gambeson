@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Cue" format=3]
+
+[ext_resource type="AudioStream" path="res://Assets/Audio/lock_ready.wav" id="1_lock_ready"]
+[ext_resource type="Script" path="res://Scripts/CueSound.gd" id="2_cuesound"]
+[ext_resource type="Script" path="res://Scripts/CueHaptic.gd" id="3_cuehaptic"]
+[ext_resource type="Script" path="res://Scripts/Cue.gd" id="4_cue"]
+[ext_resource type="Script" path="res://Scripts/CueComponent.gd" id="5_cuecomponent"]
+
+[sub_resource type="Resource" id="Sound"]
+script = ExtResource("2_cuesound")
+streams = Array[AudioStream]([ExtResource("1_lock_ready")])
+bus = &"UI"
+volume_db = -4.0
+
+[sub_resource type="Resource" id="Haptic"]
+script = ExtResource("3_cuehaptic")
+ms = 20
+pref = "haptics"
+
+[resource]
+script = ExtResource("4_cue")
+components = Array[ExtResource("5_cuecomponent")]([SubResource("Sound"), SubResource("Haptic")])

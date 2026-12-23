@@ -52,3 +52,14 @@
 - [taste] The Ideas progress mark is a thin gold strip on the Ideas button's foot, no text (w84-ideas-chunk).
 - [taste] One field for the skill tweak, `Effect.tweak`, not on Item or Skill; one pass, no chains (w84-skill-tweak).
 - [taste] The Ring of Blue Blazes' line: "Skill rank: +1 (fire); gains Water; drawn blue" (w84-skill-tweak).
+
+## Wave 85 to 86 (2026-12-22)
+- [taste] Tests for debuff pricing are two: against a blow, and no stacking (w85-ai-debuffs).
+- [taste] Plan hotbar slots are 22px squares along the screen's bottom edge (w86-misc-follow).
+- [taste] The fang glyph is two fangs under a bar; four auto icons (brood, pack_hunt, quarry, wildcaller) redrawn: `docs/agents/img/w86-fang/sheet.png` (w86-misc-follow).
+- [taste] Ring of Blue Blazes sits in Loot/alabaster with weight 1, like its other epics (w85-ai-debuffs).
+- [taste] `lost()` counts the Dazed a new summon adds to bodies already held (w86-ai-follow).
+- *Milestone `polish-16` tagged at 4bb678fd. The user's 2026-12-23 words on italics for interpreted direction are in `docs/agents/answers-2026-12-22.md`.*
+
+## Wave 86 to 87 (2026-12-22)
+- [taste] `bar_refusal` lives on Unit beside `bar_place` (w87-tidy).

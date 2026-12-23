@@ -95,7 +95,7 @@ const DISCIPLINE_HIT := 2  # to hit, a point of Discipline (discipline_points())
 const DISCIPLINE_DAMAGE := 0.1  # more damage, a point of Discipline per point of the attack's stat mod (at least 1)
 const REACTION := &"reaction"  # the tag a skill whose behaviour reacts carries (react() asks only those: Util/skill.py check)
 const PERFECT_HITS := 36  # Strike hits in a row (Strike!'s three) for a Perfect...
-const PERFECT_HEAL := 300  # ...healing this much at once, true (_chain())
+const PERFECT_HEAL := 300  # ...healing this much at once, true (Behaviours/chain.gd)
 const SLAM := 2  # blunt HP for each tile of a push stopped short by a unit or the map's edge (displace())
 const SELF_DRIVEN: Array[StringName] = [&"fear", &"entrance"]  # forced-move tags that are the unit moving itself (displace()): it faces where it goes and pays the walk in movement AP
 const DRIVES := {&"shove": 1, &"fear": 1, &"entrance": -1}  # the Effect stats that move their holder: away (1) or toward (-1) whoever put them on (drive())
@@ -117,6 +117,8 @@ var _interrupt_left := 0  # actions the interrupter has left
 var _interrupt_chain := {}  # the use chain the interrupter's uses join (Behaviour.Volley.chain: a Chaser's chase), or empty
 var _interrupt_ap: AP  # the free AP its skill uses are paid from, taken back as it ends
 var _picked: Array[Unit] = []  # the units the outermost cast()'s caster picked by hand
+var _charge := {}  # target (Unit or cell) -> impact: the outermost cast()'s or cast_at()'s half-baked charge (HUD.fill: CastFill.impact()); empty: whole
+var _charge_by: Unit  # ...and whose cast it is (a reaction's cast inside it lands whole)
 var _chosen := ""  # what the outermost cast_at()'s caster chose of its behaviours' choices() ("": they choose)
 var _wears: Array[Exhaustion.Wear] = []  # uses paid for in the cast under way, settled as the outermost is done (_settle_wear(): Behaviour.wearing())
 var _aims: Array[Unit] = []  # whom each cast() under way is aimed at, innermost last
@@ -756,6 +758,8 @@ func issue(u: Unit) -> void:
 
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
+	if _charge_by != null and blow.by == _charge_by:
+		blow.damage = baked(blow.damage, impact_for(blow.by, u))  # a half-baked cast's blow (cast()'s charge), however its skill deals it
 	_note_attack(u, blow)
 	if blow.by != null and blow.by != u and (hollow(blow.by, u) or hollow(u, blow.by)):
 		blow.damage = 0  # an illusion has no substance for one who sees through it: it can't hurt it, nor it the illusion
@@ -849,6 +853,9 @@ func _on_recovered(u: Unit, pool: Variant, n: int) -> void:
 
 
 func _on_being_healed(u: Unit, got: Dictionary) -> void:
+	var c := resolving()
+	if _charge_by != null and c != null and c.caster == _charge_by:
+		got.hp = baked(got.hp, impact_for(_charge_by, u))  # a half-baked cast's heal (cast()'s charge)
 	for o: Unit in units.values():
 		if o != u and o.is_alive():
 			for x in o.on_passives:  # (Unit.hooks(), with the skill each comes from: one that takes a cut signs it on its holder)
@@ -1380,26 +1387,42 @@ func _flip(g: Array) -> Array:
 # while (Unit.disable_order()). An automatic skill (Sing) is used on the caster and lands on the nearest units in range
 # (auto_targets()), paid once. A traitor told to turn a hostile skill on its real allies refuses, or
 # with a positive cha mod misses on purpose - and either way its leader looks harder at it.
-func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:  # an action: logged (journal), its body _act_cast()
+# `charge`: a half-baked cast's [target, impact] pairs (HUD.fill, CastFill.impacts()): each target's payoff lands x its impact (_apply());
+# empty (the AI, a full fill): whole.
+func cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:  # an action: logged (journal), its body _act_cast()
 	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
 		return mind.rewind(caster)  # not a step itself: it takes the last one back (Behaviour.rewinds())
-	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose])
-	var r := _act_cast(caster, skill, target, spreading, picked, chose)
+	var e := journal.open(&"cast", [caster, skill, target, spreading, picked, chose] + ([charge] if not charge.is_empty() else []))
+	var r: bool = Pace.whole(_act_cast.bind(caster, skill, target, spreading, picked, chose, charge))  # whole, at once (cast_paced(): over frames)
 	journal.close(e, r)
 	return r
 
 
-func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "") -> bool:
+# cast() over as many frames as it needs (Pace: a coroutine, await it): a frame let by between its steps once a slice is spent - its
+# gates and payment, the `cast` moment, the `attacked` reactions, its rolls, the plan - and the landing (_apply()) whole in one. The
+# player's orders (HUD._run(), which takes no other order meanwhile); the AI and the tests cast whole. w87-cast-b-rest: a cast's
+# work before it lands measured 5.0 ms mean, 7.8 max on the M3 (about 20 and 31 ms on the target), over a frame.
+func cast_paced(caster: Unit, skill: Skill, target: Unit, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:
+	if Mindpalace.rewinds_by(skill) and caster.is_alive() and skill in caster.actives:
+		return mind.rewind(caster)
+	var e := journal.open(&"cast", [caster, skill, target, false, picked, chose] + ([charge] if not charge.is_empty() else []))  # (a replay plays it whole: the same cast)
+	var r: bool = await Pace.paced(self, _act_cast.bind(caster, skill, target, false, picked, chose, charge))
+	journal.close(e, r)
+	return r
+
+
+func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, picked: Array[Unit] = [], chose := "", charge: Array = []) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	var depth := _resolving.size()
 	if _casting == 0:
 		_picked = picked
 		_chosen = chose
+		_set_charge(caster, charge)
 	_casting += 1
 	_aims.append(target)
 	var opened := _begin_use(caster, skill)
-	var done := _cast(caster, skill, target, spreading)
+	var done: bool = await _cast(caster, skill, target, spreading)
 	if opened:
 		_end_use(opened)
 		if done:
@@ -1409,6 +1432,7 @@ func _act_cast(caster: Unit, skill: Skill, target: Unit, spreading := false, pic
 	if _casting == 0:
 		_picked = []
 		_chosen = ""
+		_set_charge(null, [])
 	_resolving.resize(depth)
 	_done_casting(caster, done, skill)
 	if done:
@@ -1494,7 +1518,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if caster.channel and caster.channel.skill == skill and skill.behaviours.any(func(x: Behaviour): return x.recast_stops()):
 		end_channel(caster)  # used again: it stops channeling, free (Clairvoyance)
 		return true
-	var strength := decay(caster, skill, target)  # set before paying: mana spent is no decay
+	var strength := decay(caster, skill, target) * impact_for(caster, target)  # set before paying: mana spent is no decay; x a half-baked charge's impact (its effects' scale, what its behaviours read)
 	var unpaid := {}  # what its behaviours read before it's paid for (Behaviour.unpaid(): a drag's spot, while the walk is unspent)
 	for bh in skill.behaviours:
 		unpaid.merge(bh.unpaid(self, caster, skill, target))
@@ -1503,9 +1527,11 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 	if not spreading:
 		_lucky_use(caster, skill, target)
 	caster.face(target.cell)  # aiming it turns the caster to face its target (a miss too)
+	await Pace.breathe()  # (cast_paced(): a frame may go between its steps; whole, never)
 	if not spreading and not _cast_moment(caster, skill, target):
 		used.emit(caster, skill, target, 0)
 		return true  # interrupted as it began (a foe's Reflex jammed it): paid for, and nothing lands
+	await Pace.breathe()
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)  # its modifiers: per-rank and per-stat values go through them (Modifiers)
 	var ri := m.irank(r, &"rank_impact")  # its rank for what rank adds to what it does
@@ -1527,8 +1553,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			acts = cast_of(caster, skill, target, r, foe)  # the moment's cast, whose target a reaction swaps
 			acts.strength = strength
 			_resolving.append(acts)
-		if _swapped(acts, react(&"attacked", target, caster, acts)):
+		if swapped(acts, react(&"attacked", target, caster, acts)):
 			target = acts.target
+	await Pace.breathe()
 	var before := target.hp
 	# Every path below that lands runs the behaviours' apply() (_land()); one that fails (a save or
 	# contest lost, a roll missed) runs their missed() instead (_miss()); a channel stopped by using
@@ -1551,7 +1578,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			used.emit(caster, skill, target, 0)
 			return true
 		contested.emit(caster, target, vs.mine.total, vs.theirs.total)
-		if not vs.won and _near(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
+		if not vs.won and near_miss(acts, skill, vs.mine.total - vs.theirs.total, vs.theirs.total):
 			r = Check.NEAR_RANK  # a near miss of a blurry drag or engulf still lands, at very low rank (?442)
 			ri = Check.NEAR_RANK
 		elif not vs.won:
@@ -1579,7 +1606,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		var vs := skill_check(caster, skill, target)
 		var mine := vs.mine.total
 		contested.emit(caster, target, mine, vs.theirs.total)
-		if not vs.won and _near(acts, skill, mine - vs.theirs.total, vs.theirs.total):
+		if not vs.won and near_miss(acts, skill, mine - vs.theirs.total, vs.theirs.total):
 			r = Check.NEAR_RANK  # a near miss of a blurry skill lands as if cast at very low rank (F122)
 			ri = Check.NEAR_RANK
 		elif not vs.won:  # the caster wins ties
@@ -1603,17 +1630,18 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		return true
 	for bh in (skill.behaviours if foe else []):
 		bh.prevails(acts, req)  # its save failed (Brainfog's disabling)
-	if foe and skill.chains():  # Strike: a hit at a time (_chain()); its behaviours land with its first hit
-		var landed := _chain(caster, skill, target, ri, tags, 0, 0, acts, req)
-		if acts and acts.target != target:  # a reaction took the blows in its place (Interject)
+	var chain: Array = skill.behaviours.filter(func(x: Behaviour): return x.chains()) if foe else []
+	if not chain.is_empty():  # Strike: a hit at a time (Behaviour.chain_hits(): Behaviours/chain.gd); its behaviours land with its first hit
+		var landed: int = chain[0].chain_hits(acts, ri, req)
+		if acts.target != target:  # a reaction took the blows in its place (Interject)
 			target = acts.target
 			before = acts.bag.get(&"hp_before", target.hp)
 			tags = acts.tags
-		if landed > 0 and acts:
+		if landed > 0:
 			_land(acts)
 			for bh in skill.behaviours:
 				bh.dealt(acts, before - target.hp)
-		elif landed == 0:
+		else:
 			_miss(acts)
 			_caught(caster, skill, target)
 		if target.hp < before:
@@ -1642,9 +1670,9 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 		natural = hit.crit  # (in crit range and a hit: Jugular's recast)
 		if hit.hit and not hit.glance and skill.behaviours.any(func(x: Behaviour): return x.crits()):  # Jugular: a hit is a critical (a glance stays one)
 			hit.crit = true
-		_evaluate(caster, skill, hit.d20, hit.total)
+		evaluate(caster, skill, hit.d20, hit.total)
 		rolled = hit
-		if not hit.hit and _near(acts, skill, hit.margin(), hit.target):
+		if not hit.hit and near_miss(acts, skill, hit.margin(), hit.target):
 			hit.hit = true  # a near miss of a blurry skill still lands, as if cast at very low rank (F122)
 			r = Check.NEAR_RANK
 			ri = Check.NEAR_RANK
@@ -1656,7 +1684,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 			return true
 	if foe and skill.hostile and target != caster:  # hit: reactions before its damage (Interject)
 		var rh := react(&"hit", target, caster, acts)
-		if _swapped(acts, rh):
+		if swapped(acts, rh):
 			target = acts.target
 			before = target.hp
 			tags = acts.tags
@@ -1670,6 +1698,7 @@ func _cast(caster: Unit, skill: Skill, target: Unit, spreading := false) -> bool
 				return true
 	if acts:
 		acts.hit = true
+	await Pace.breathe()
 	var plan := plan_landing(caster, skill, target, foe, r, ri, tags, zeal, req, strength, acts)  # what lands, as data: nothing has happened yet (CastPlan)
 	plan.before = before
 	plan.saved_against = saved_against
@@ -1722,6 +1751,8 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 		_moments(p, &"mended")  # (Lovely Caster)
 	var bl := blow_of(caster, skill, target, self, ri, foe, tags, zeal, int(req[1]), impact_of(caster), acts) if foe or not skill.dual else null
 	if bl:
+		if Glare.TAG in p.stags:
+			bl.mult *= strength  # a glare builds up by its share: the damage tiers scale like the effects (?817)
 		p.steps.append(bl)
 		_moments(p, &"blown")  # (Starblade)
 		_moments(p, &"struck")  # (Smite's god)
@@ -1731,6 +1762,30 @@ func plan_landing(caster: Unit, skill: Skill, target: Unit, foe: bool, r: int, r
 	p.steps.append(&"settle")  # expose, cover, the kill, `used`, the hurt's reactions
 	_moments(p, &"settled")  # (Jugular's recast)
 	return p
+
+
+# The outermost cast's half-baked charge (cast()'s `charge` pairs) as _charge, for caster's casts only.
+func _set_charge(caster: Unit, charge: Array) -> void:
+	_charge.clear()
+	_charge_by = caster if not charge.is_empty() else null
+	for pair in charge:
+		_charge[pair[0]] = float(pair[1])
+
+
+# (Read where every cast's payoff passes: its effects' strength in _cast(), its blows in _on_taking_hit(), its heals in _on_being_healed().)
+# What caster's cast lands on target at, as a share of a whole one: its half-baked charge's impact (CastFill.impact()), the lowest of
+# the cast's for a target it wasn't aimed at (a swap, an area's catch); 1 for any other cast (the AI's, a reaction's inside it, a full fill).
+func impact_for(caster: Unit, target: Variant) -> float:
+	if _charge.is_empty() or caster != _charge_by:
+		return 1.0
+	if _charge.has(target):
+		return _charge[target]
+	return _charge.values().min()
+
+
+# n (damage, healing) x a half-baked impact k: at least 1 where it was more than 0 (as Modifiers.pay()).
+static func baked(n: int, k: float) -> int:
+	return n if k >= 1.0 or n <= 0 else maxi(roundi(n * k), 1)
 
 
 # The CastPlan.Act steps at `moment` of p's landing: its skill's behaviours' (Behaviour.moments()), in their order on the skill,
@@ -1892,7 +1947,7 @@ func _apply_blow(p: CastPlan) -> void:
 			extra += roll(d)
 		var power := as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled)
 		if p.rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
-			power = _strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
+			power = strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
 			if power <= 0:
 				continue
 		p.gross += power
@@ -1961,7 +2016,7 @@ func _land(c: Behaviour.Cast, at: Variant = null) -> void:
 # Whether a roll of a blurry skill that came up short (`margin` under 0 against `dc`) is only a near miss (Check.aim()): it then lands as if its
 # caster had Check.NEAR_RANK, and its cast is marked `near`. A clear miss, or a skill that isn't blurry, is a miss. The one place blurry
 # skills' rolls (a skill check, an attack) read it; Fireball's own aim reads Check.aim() the same way.
-func _near(c: Behaviour.Cast, skill: Skill, margin: int, dc: int) -> bool:
+func near_miss(c: Behaviour.Cast, skill: Skill, margin: int, dc: int) -> bool:
 	var stags := c.caster.skill_tags(skill) if c and c.caster else skill.tags
 	if &"blurry" not in stags or Check.aim(margin, dc, stags) != Check.Aim.NEAR:
 		return false
@@ -1995,7 +2050,7 @@ func _caught(caster: Unit, skill: Skill, t: Unit, felt := false) -> void:
 
 # Whether reaction r swapped its cast's target: the cast's tags are taken afresh for the new one
 # (an ambush is against whom it lands on).
-func _swapped(c: Behaviour.Cast, r: Behaviour.Reaction) -> bool:
+func swapped(c: Behaviour.Cast, r: Behaviour.Reaction) -> bool:
 	if c.target == r.subject:
 		return false
 	c.tags = hit_tags(c.caster, c.skill, c.target if c.foe else null, self)  # (as it stood: the blow's side is read before it turns)
@@ -2017,11 +2072,11 @@ func area_blow(c: Behaviour.Cast, u: Unit, strike: Callable, tries := Callable()
 	var rc := cast_of(caster, c.skill, u, c.rank, true)
 	var depth := _resolving.size()
 	_resolving.append(rc)
-	if _swapped(rc, react(&"attacked", u, caster, rc)):
+	if swapped(rc, react(&"attacked", u, caster, rc)):
 		u = rc.target
 	var share := _area_share(c, u, tries, danger)
 	if share > 0.0:
-		if _swapped(rc, react(&"hit", u, caster, rc)):
+		if swapped(rc, react(&"hit", u, caster, rc)):
 			u = rc.target
 		rc.hit = true
 	else:
@@ -2124,7 +2179,7 @@ func defaults_of(caster: Unit, skill: Skill) -> Array[Unit]:
 	return out
 
 
-# The one place an attack roll is built (cast(), _chain(), Heavy Strike's last roll; attack_odds() unrolled):
+# The one place an attack roll is built (cast(), chain.gd chain_hits(), Heavy Strike's last roll; attack_odds() unrolled):
 # d20 + bonus against defense, at edge (summed, then held to one either way), with what its roller's stats
 # say of any attack it makes: its crit range (crit_range(): Backstab, Discipline), glancing (Glancing Strike,
 # its effects asking for the strike tag: a Strike skill's attack at disadvantage, a miss whose better die would
@@ -2314,7 +2369,7 @@ func friction_ahead(u: Unit, ahead := 0) -> int:
 
 # An attack of caster's use landed on t for `dealt` (roll hit, with bonus, defense and edge): its passives'
 # striking() hooks may change what lands (Heavy Strike holds it back). What lands.
-func _strike_hit(caster: Unit, skill: Skill, t: Unit, hit: Check.Roll, dealt: int, tags: Array[StringName], bonus: int, defense: int, edge: int) -> int:
+func strike_hit(caster: Unit, skill: Skill, t: Unit, hit: Check.Roll, dealt: int, tags: Array[StringName], bonus: int, defense: int, edge: int) -> int:
 	var v := use_of(caster)
 	if not v:
 		return dealt
@@ -3827,7 +3882,7 @@ func evaluators(u: Unit) -> Array[Unit]:
 
 
 # A roll u just made using skill (d20, and its total), seen if one of its evaluators() is in reach.
-func _evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
+func evaluate(u: Unit, skill: Skill, d20: int, total: int) -> bool:
 	if evaluators(u).is_empty():
 		return false
 	evaluated.emit(u, skill, d20, total)
@@ -4092,18 +4147,19 @@ func _lose_cover(u: Unit) -> void:
 # Darkstone's zone, Flamewall, Solar and Wildfire's cones, Observe, Shields Up!, Well Up); trap skills (Snare) lay a trap there (lay());
 # channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
-func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:  # an action: logged (journal), its body _act_cast_at()
-	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall])
-	var r := _act_cast_at(caster, skill, c, held, chose, fall)
+func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false, charge: Array = []) -> bool:  # an action: logged (journal), its body _act_cast_at()
+	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall] + ([charge] if not charge.is_empty() else []))
+	var r := _act_cast_at(caster, skill, c, held, chose, fall, charge)
 	journal.close(e, r)
 	return r
 
 
-func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false) -> bool:
+func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false, charge: Array = []) -> bool:
 	if not rest_allows(caster, skill):
 		return false
 	if _casting == 0:
 		_chosen = chose
+		_set_charge(caster, charge)
 	_casting += 1
 	var opened := _begin_use(caster, skill)
 	var done := _cast_at(caster, skill, c, held, fall)
@@ -4114,6 +4170,7 @@ func _act_cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose :
 	_casting -= 1
 	if _casting == 0:
 		_chosen = ""
+		_set_charge(null, [])
 	_done_casting(caster, done, skill)
 	if done:
 		_commit_rest(caster, skill)
@@ -5036,6 +5093,17 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 	if ends and r.net >= 0 and not u.has_tag(&"floating") and not u.has_tag(&"flight") and gives_way(c):  # a bridge on its last unpowered round: it ends its walk on what is about to break over void
 		_owe(out, &"hp", float(u.hp))
 	return out
+
+
+# The HP the wounds on u will take as its turn ends, before any blow: each bleed (not one put on this turn: _bleed()) and its poison, all before mitigation, as hazard(). For
+# CertainDeath (what u believes it will lose), so a unit bleeding out sees its death coming.
+func ticking(u: Unit) -> float:
+	var out := {}
+	for e: Effect in u.timed:
+		if e.stat == "bleed" and u.timed[e].since != turns_begun:
+			_wound(out, u, e, 1, u.timed[e].rank, u.timed[e].by)
+	_owe(out, &"hp", u.stat(&"poison") * u.max_hp)
+	return float(out.get(&"hp", 0.0))
 
 
 # The medium Constitution check u weathers its circuit's at_end with on c, its options (the highest source rank the penalty: Power Siphon).
@@ -7839,150 +7907,6 @@ func _starkind(u: Unit, ending: bool) -> void:
 		u.queue_free()
 
 
-# --- Strike
-
-# A chain skill (Strike) on a foe: up to rank hits (one, with Brutal Strike's single), each rolling on
-# its own - d20 + its attack mod (and bracing) - a hit in a row, against Defense; a miss ends it. Each
-# hit landed in a row takes 1 off the rolls and damage after it. Its Strike passives (Behaviour.StrikeRider:
-# Behaviours/strike_rider.gd, carried on the use as Volley.strike) shape it: decisive (after a critical the rest land; damage by the higher of dex and str mod), brutal
-# (the first hit + its weapon's rank + this), steady (the first this hits: no penalty, and a miss
-# doesn't end it), featured (the first this hits + cha mod, up to this), recording (the first this hits
-# try to curse the foe's leftmost skill: _record()), and its element (imbued, or Elemental Mastery:
-# the element's tag, the first hit + its highest mental mod). Landing 12 hits with Strike! (restrike),
-# it strikes again at once with restrike - 1 more (up to three times: a bowling game's strikes); 36 in
-# all (PERFECT_HITS) is a Perfect: PERFECT_HEAL healed at once. How many hits landed.
-# `r` is its rank as it hits (rank_impact, through its caster's modifiers: Battle.cast()); `acts` its
-# behaviours' Cast (their guard, edge and bonus on each roll); `req` its contingency's payoff
-# (requirement(): + to hit, damage, edge).
-func _chain(caster: Unit, skill: Skill, t: Unit, r: int, tags: Array[StringName], extra := 0, depth := 0, acts: Behaviour.Cast = null, req: Array = [0, 0, 0, 0, 0.0]) -> int:
-	var tier := skill.tier(r)
-	if not tier:
-		return 0
-	var sr := Behaviour.StrikeRider.of(caster)  # its passives' shape of it (Brutal Strike, Strike Out...)
-	var v := use_of(caster)
-	if v:
-		v.strike = sr
-	var hits := (1 if sr.single else r) + extra
-	var m := caster.mods(skill)
-	var steady := roundi(sr.steady)
-	var featured := roundi(sr.featured)
-	var recording := roundi(sr.recording)
-	var decisive := sr.decisive
-	var brutal := roundi(sr.brutal)
-	var elemental := sr.elemental
-	var element := caster.element if caster.element else God.tag_of(caster.deity(), &"fire")
-	var imbued := caster.imbued > 0
-	var blow := tags.duplicate()
-	if (imbued or elemental) and element not in blow:
-		blow.append(element)
-	var mental := m.stat(maxi(maxi(caster.mod(&"intelligence"), caster.mod(&"wisdom")), caster.mod(&"charisma")), &"stat_impact")  # the element's bonus: stat impact
-	var zeal := passion(caster, t)  # Impassioned Fighter
-	var landed := 0
-	var gross := 0
-	var row := 0  # hits in a row so far
-	var sure := false
-	for i in hits:
-		if not t.is_alive():
-			break
-		if &"ambush" in blow and not ambushes(caster, t):  # spent on an earlier blow (ambushes()): this one isn't
-			blow.erase(&"ambush")
-			if acts:
-				acts.tags.erase(&"ambush")
-			req = requirement(caster, skill, t, caster.rank(skill))
-		var penalty := 0 if i < steady else row
-		var bonus := caster.attack_mod(skill) + zeal + caster.check_bonus(caster.attack_stat(skill), &"offensive") + discipline_hit(caster) + int(req[0])
-		var defense := t.defense(blow) + guard_of(acts)
-		var edge := edge_of(skill, acts) + int(req[2])
-		var hit := roll_attack(caster, t, attack_check(caster, skill, bonus - penalty, defense, edge, blow).sure(sure))
-		_evaluate(caster, skill, hit.d20, hit.total)
-		var blow_tier := tier
-		if not hit.hit and _near(acts, skill, hit.margin(), hit.target):
-			hit.hit = true  # a near miss of a blurry strike still lands, as the tier of very low rank (?442)
-			blow_tier = skill.tier(Check.NEAR_RANK) if skill.tier(Check.NEAR_RANK) else tier
-		if hit.hit and acts and skill.hostile and t != caster:  # hit: reactions before its damage (Interject)
-			var rh := react(&"hit", t, caster, acts)
-			if _swapped(acts, rh):
-				t = acts.target
-				acts.bag[&"hp_before"] = t.hp
-				blow = acts.tags.duplicate()
-				if (imbued or elemental) and element not in blow:
-					blow.append(element)
-				zeal = passion(caster, t)
-				if not hit.against(t.defense(blow) + guard_of(acts) + rh.guard).hit:
-					attacked.emit(caster, t, hit.d20, hit.total, hit.target)
-					attack_rolled.emit(caster, t, hit)
-		if not hit.hit:
-			row = 0
-			if i < steady:
-				continue
-			break
-		if hit.crit and decisive:
-			sure = true
-		var stat := blow_tier.stat
-		if decisive and stat and caster.mod(&"dexterity", tags) > caster.mod(caster.wielded(stat, tags), tags):
-			stat = &"dexterity"
-		var power := blow_tier.power + damage_dice(caster, blow_tier.dice, blow) - penalty + int(req[1])
-		if stat:
-			power += m.stat(caster.mod(caster.wielded(stat, tags), tags), &"stat_impact") + caster.weapon_bonus(stat) + (zeal if stat == skill.stat() else 0)
-		power += impact_of(caster)
-		if acts:
-			for bh in skill.behaviours:
-				power += bh.bonus(acts)
-				var d := bh.bonus_dice(acts)  # Bludgeon (rolled after the hit's dice here, as bonus() rolled it before)
-				if d.x > 0:
-					power += roll(d)
-		if i < featured:
-			power += clampi(caster.mod(&"charisma"), 0, featured)
-		if i == 0:
-			power += (brutal + (caster.wielding().ranked() + caster.weapon_rank() if caster.wielding() else 0)) if brutal > 0 else 0
-			power += mental * (int(imbued) + int(elemental))
-		var dealt := as_rolled(maxi(roundi(power * (1.0 + caster.stat(&"damage", blow) + discipline_damage(caster, skill))), 1), hit)
-		dealt = _strike_hit(caster, skill, t, hit, dealt, blow, bonus, defense, edge)  # Heavy Strike holds it back
-		if dealt > 0:
-			t.hit(dealt, blow, caster)
-		gross += dealt
-		landed += 1
-		row += 1
-		if i < recording and t.is_alive():
-			_record(caster, t)
-	if gross > 0 and next_to(caster.cell, t.cell):
-		blown(caster, t, gross)  # (Starblade)
-	if imbued and depth == 0:
-		caster.imbued -= 1
-	var again := roundi(sr.restrike)
-	if landed >= 12 and again > 0 and depth < 3 and t.is_alive():  # Strike!: a strike, bowled
-		landed += _chain(caster, skill, t, r, tags, again - 1, depth + 1, acts, req)  # the same use: its hits pool with these (Heavy Strike)
-	if depth == 0 and landed >= PERFECT_HITS:  # three strikes in a row: a perfect game
-		caster.heal(PERFECT_HEAL)
-		perfect.emit(caster)
-	return landed
-
-
-# Record Striker: the foe's wis (and bracing) against the striker's highest mental mod; failing, the
-# skill in its leftmost hotbar slot goes a rank down for its next turn (a curse).
-func _record(caster: Unit, t: Unit) -> void:
-	var first: Skill = null
-	for s in t.hotbar:
-		if s:
-			first = s
-			break
-	if not first:
-		return
-	var mind: StringName = [&"intelligence", &"wisdom", &"charisma"].reduce(func(best: StringName, x: StringName): return x if caster.mod(x) > caster.mod(best) else best, &"intelligence")
-	var vs := check(caster, mind, t, &"wisdom")
-	contested.emit(caster, t, vs.mine.total, vs.theirs.total)
-	if not vs.won:
-		return
-	var e := Effect.new()
-	e.stat = "rank"
-	e.amount = -1.0
-	e.name = "Recorded"
-	e.skills = [first] as Array[Skill]
-	var a := t.afflict(e, 1 + (1 if t.faction == turn else 0))
-	a.by = caster
-	a.since = turns_begun
-
-
 # --- Beastshape
 
 # Beasts a Druid can take the form of (Beastshape): form -> [the ground it thrives on (tile tags), the
@@ -8264,7 +8188,7 @@ func lie_low(u: Unit) -> void:
 	var eyes := watchers(u)
 	var sights := _sightings(u)
 	var g := resolve(guise(u, hide, u, ri, covered(u.cell)))
-	var seen := _evaluate(u, hide, g.d20, g.total)
+	var seen := evaluate(u, hide, g.d20, g.total)
 	for e in hide.effects:
 		var n := e.turns if e.turns else hide.lasts(r, u)
 		var a := u.afflict(e, n, ri if e.per_rank else r)
