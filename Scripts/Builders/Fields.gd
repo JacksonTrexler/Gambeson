@@ -123,6 +123,16 @@ static func _spin(lo: float, hi: float, step: float) -> SpinBox:
 	return s
 
 
+# The button that opens a Picker: its text is what is held (or "+ Add"), left-aligned and clipped to its room.
+static func _trigger(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	b.custom_minimum_size.x = 50
+	return b
+
+
 static func _small_button(text: String, tip: String, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -279,28 +289,34 @@ class Pair extends Field:
 		y.set_value_no_signal(v.y)
 
 
-# Array[StringName]: each tag a chip in its colour (Tags.color()), a click takes it off; type one and Enter puts it on.
+# Array[StringName]: each tag a chip in its colour (Tags.color()), a click takes it off; "+ tag" opens the known tags (and a word of
+# your own) to put one on.
 class TagList extends Field:
 	var chips := HFlowContainer.new()
-	var add := LineEdit.new()
+	var add := Fields._trigger("+ tag")
 
 	func build() -> void:
 		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chips.add_theme_constant_override(&"h_separation", 2)
 		chips.add_theme_constant_override(&"v_separation", 1)
 		line.add_child(chips)
-		add.placeholder_text = "+ tag"
-		add.custom_minimum_size.x = 44
-		add.tooltip_text = "Known tags: " + ", ".join(Catalogue.tags().slice(0, 60))
-		add.text_submitted.connect(func(t: String) -> void:
-			var tag := StringName(t.strip_edges().to_lower().replace(" ", "_"))
-			var arr: Array = read()
-			if tag != &"" and tag not in arr:
-				arr.append(tag)
-				write(arr)
-				refresh()
-			add.clear())
+		add.pressed.connect(open_picker)
 		line.add_child(add)
+
+	func open_picker() -> Picker:
+		var entries: Array[Catalogue.Entry] = []
+		for t in Catalogue.tags():
+			entries.append(Catalogue.word_entry(t))
+		return Picker.open(add, entries, func(e: Catalogue.Entry) -> void: put(StringName(e.id)), {scope = &"tags", new = true, skip = read()})
+
+	# Puts a tag on (a typed word as a tag id: lower case, underscores).
+	func put(word: StringName) -> void:
+		var tag := StringName(String(word).strip_edges().to_lower().replace(" ", "_"))
+		var arr: Array = read()
+		if tag != &"" and tag not in arr:
+			arr.append(tag)
+			write(arr)
+			refresh()
 
 	func refresh() -> void:
 		for c in chips.get_children():
@@ -344,40 +360,40 @@ class Words extends Field:
 # A resource of a class: picked from the files of that class (Catalogue.of()), none, or (for small records) a new one of its
 # own, opened below as a form.
 class Pick extends Field:
-	var pick := OptionButton.new()
+	var button := Fields._trigger("")
 	var open_button: Button
-	var entries: Array[Catalogue.Entry] = []
 	var below: Form = null
 
 	func build() -> void:
-		var cls: StringName = k.cls
-		pick.add_item(Fields.PICK_NONE)
-		if Catalogue.inline(cls):
-			pick.add_item("New %s" % String(cls).capitalize())
-		entries = Catalogue.of(cls)
-		for e in entries:
-			pick.add_item(e.label)
-		pick.fit_to_longest_item = false
-		pick.custom_minimum_size.x = 70
-		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pick.item_selected.connect(_picked)
-		line.add_child(pick)
-		if Catalogue.inline(cls):
+		button.custom_minimum_size.x = 70
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(open_picker)
+		line.add_child(button)
+		if Catalogue.inline(k.cls):
 			open_button = Fields._small_button("Edit", "Show its fields", _toggle)
 			line.add_child(open_button)
 
-	func _picked(i: int) -> void:
+	# None, a new one of its own (a small record), then the class's files.
+	func choices() -> Array[Catalogue.Entry]:
 		var cls: StringName = k.cls
-		var label := pick.get_item_text(i)
-		if label == Fields.PICK_NONE:
-			write(null)
-		elif label.begins_with("New ") and Catalogue.inline(cls) and i == 1:
-			write(Catalogue.blank(cls))
+		var out: Array[Catalogue.Entry] = [Catalogue.Entry.new(Fields.PICK_NONE, "", func() -> Variant: return null)]
+		if Catalogue.inline(cls):
+			out.append(Catalogue.Entry.new("New %s" % String(cls).capitalize(), "", func() -> Variant: return Catalogue.blank(cls)))
+		for e in out:
+			e.pin = true
+		out.append_array(Catalogue.of(cls))
+		return out
+
+	func open_picker() -> Picker:
+		var v: Variant = read()
+		var held: String = v.resource_path if v is Resource else ""
+		return Picker.open(button, choices(), _picked, {scope = k.cls, current = held})
+
+	func _picked(e: Catalogue.Entry) -> void:
+		var v: Variant = e.get_value()
+		write(v)
+		if v != null and e.path == "":  # a new one of its own: its fields open
 			_open(true)
-		else:
-			var at := i - (2 if Catalogue.inline(cls) else 1)
-			if at >= 0 and at < entries.size():
-				write(entries[at].get_value())
 		refresh()
 
 	func _toggle() -> void:
@@ -396,46 +412,39 @@ class Pick extends Field:
 	func refresh() -> void:
 		var v: Variant = read()
 		if v == null:
-			pick.select(0)
-			return
-		var path: String = v.resource_path if v is Resource else ""
-		for i in entries.size():
-			if entries[i].path == path and path != "":
-				pick.select(i + (2 if Catalogue.inline(k.cls) else 1))
-				return
-		# its own (inline): shown by name in the New slot
-		if Catalogue.inline(k.cls):
-			pick.set_item_text(1, Catalogue.name_of(v) + " (own)")
-			pick.select(1)
+			button.text = Fields.PICK_NONE
+		else:
+			var own: bool = not (v is Resource and v.resource_path != "" and not v.resource_path.contains("::"))
+			button.text = Catalogue.label_of(v) + (" (own)" if own and Catalogue.inline(k.cls) else "")
 
 
-# Array[Resource]: a row each (its name; Edit opens its fields; x takes it out), and an Add list (the class's files, or a new one).
+# Array[Resource]: a row each (its name; Edit opens its fields; x takes it out), and an Add button (the class's files, or a new one).
 class List extends Field:
 	var rows := VBoxContainer.new()
-	var add := OptionButton.new()
-	var entries: Array[Catalogue.Entry] = []
+	var add := Fields._trigger("+ Add")
 
 	func build() -> void:
-		var cls: StringName = k.cls
-		add.add_item("+ Add")
-		if Catalogue.inline(cls) and cls != &"Behaviour":
-			add.add_item("New %s" % String(cls).capitalize())
-		entries = Catalogue.of(cls)
-		for e in entries:
-			add.add_item(e.label)
-		add.custom_minimum_size.x = 50
-		add.item_selected.connect(_add)
+		add.pressed.connect(open_picker)
 		line.add_child(add)
 		rows.add_theme_constant_override(&"separation", 1)
 		add_child(rows)
 
-	func _add(i: int) -> void:
-		if i == 0:
-			return
+	# A new one of its own (a small record; not a behaviour, which is picked by script), then the class's files.
+	func choices() -> Array[Catalogue.Entry]:
 		var cls: StringName = k.cls
-		var news := 1 if Catalogue.inline(cls) and cls != &"Behaviour" else 0
-		var v: Variant = Catalogue.blank(cls) if i <= news else entries[i - 1 - news].get_value()
-		add.select(0)
+		var out: Array[Catalogue.Entry] = []
+		if Catalogue.inline(cls) and cls != &"Behaviour":
+			var e := Catalogue.Entry.new("New %s" % String(cls).capitalize(), "", func() -> Variant: return Catalogue.blank(cls))
+			e.pin = true
+			out.append(e)
+		out.append_array(Catalogue.of(cls))
+		return out
+
+	func open_picker() -> Picker:
+		return Picker.open(add, choices(), _add, {scope = k.cls})
+
+	func _add(e: Catalogue.Entry) -> void:
+		var v: Variant = e.get_value()
 		if v == null:
 			return
 		var arr: Array = read()
@@ -482,22 +491,14 @@ class List extends Field:
 # Dictionary[key, number or word]: a row a key (its value editable, x takes it out), and a row to add one.
 class Map extends Field:
 	var rows := VBoxContainer.new()
-	var key_pick: OptionButton
+	var key_pick: Button
 	var key_text: LineEdit
-	var entries: Array[Catalogue.Entry] = []
 
 	func build() -> void:
 		add_child(rows)
 		if k.key.type == TYPE_OBJECT:
-			key_pick = OptionButton.new()
-			key_pick.add_item("+ Add")
-			entries = Catalogue.of(k.key.cls)
-			for e in entries:
-				key_pick.add_item(e.label)
-			key_pick.item_selected.connect(func(i: int) -> void:
-				if i > 0:
-					_put(entries[i - 1].get_value())
-				key_pick.select(0))
+			key_pick = Fields._trigger("+ Add")
+			key_pick.pressed.connect(func() -> void: Picker.open(key_pick, Catalogue.of(k.key.cls), func(e: Catalogue.Entry) -> void: _put(e.get_value()), {scope = k.key.cls}))
 			line.add_child(key_pick)
 		else:
 			key_text = LineEdit.new()

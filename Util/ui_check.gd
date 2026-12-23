@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena_play.tscn"
@@ -141,6 +141,18 @@ func _enter(state: String) -> bool:
 			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
 			await _frames(8)
 			return current_scene != null
+		"picker", "picker_tags":  # the skill builder with a Picker open (its effects list; its tag list with a word typed)
+			change_scene_to_file("res://Scenes/Builders/skill_builder.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var field: Fields.Field = current_scene.form.fields[&"effects" if state == "picker" else &"tags"]
+			var pick: Picker = field.open_picker()
+			if state == "picker_tags":
+				pick.filter.text = "ph"
+				pick.filter.text_changed.emit("ph")
+			await _frames(30)  # the rows dress a few a frame
+			return true
 		"prep":
 			return await _battle()
 		"turn":
@@ -209,6 +221,9 @@ func _grab_focus() -> void:
 
 func _leave(state: String) -> void:
 	match state:
+		"picker", "picker_tags":
+			for p in get_nodes_in_group(&"picker"):
+				p.close()
 		"adjust":
 			_hud.layout.set_adjust(false)
 		"docked":

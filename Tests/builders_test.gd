@@ -47,6 +47,82 @@ func test_form_edits_in_place() -> void:
 	f.free()
 
 
+# The Picker (Scripts/Builders/Picker.gd): a word typed in its box keeps the rows whose name, id or tag has it (every word must), best
+# match first; and at the size of the real lists (375 skills, 212 behaviours) it opens and filters without a stall.
+func test_picker_filters_by_name_id_and_tag() -> void:
+	var mk := func(label: String, id: String, tags: Array) -> Catalogue.Entry:
+		var e := Catalogue.Entry.new(label, "", func() -> Variant: return label)
+		e.id = id
+		return e.set_tags(tags)
+	var all: Array[Catalogue.Entry] = [mk.call("Ember Lash", "whip_7", [&"fire"]), mk.call("Frost Nova", "nova", [&"ice"]), mk.call("Gust", "ember_wind", [&"air"])]
+	var anchor := Button.new()
+	tree.root.add_child(anchor)
+	var p := Picker.open(anchor, all, func(_e: Catalogue.Entry) -> void: pass)
+	var typed := func(text: String) -> Array:
+		p.filter.text = text
+		p.filter.text_changed.emit(text)
+		return p.shown.map(func(r: Picker.Row) -> String: return r.entry.label)
+	ok(typed.call("") == ["Ember Lash", "Frost Nova", "Gust"], "an empty box shows every row, in the list's order")
+	ok(typed.call("frost") == ["Frost Nova"], "a name's words match, any case")
+	ok(typed.call("whip_7") == ["Ember Lash"], "an id matches (a name that isn't it)")
+	ok(typed.call("ice") == ["Frost Nova"] and typed.call("AIR") == ["Gust"], "a tag matches")
+	ok(typed.call("ember") == ["Ember Lash", "Gust"], "a name before an id when both match")
+	ok(typed.call("fire lash") == ["Ember Lash"] and typed.call("fire nova").is_empty(), "every word must match something")
+	p.close()
+	var real: Array[Catalogue.Entry] = Catalogue.of(&"Skill")
+	real.append_array(Catalogue.behaviours())
+	var t0 := Time.get_ticks_usec()
+	var big := Picker.open(anchor, real, func(_e: Catalogue.Entry) -> void: pass)
+	big.filter.text = "a"
+	big.filter.text_changed.emit("a")
+	big.filter.text = "hex"
+	big.filter.text_changed.emit("hex")
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	ok(real.size() >= 400 and big.rows.size() == real.size() and big.shown[0].entry.id == "hex", "every skill and behaviour is a row; Hex tops its own name (%d rows, %s)" % [real.size(), big.shown.slice(0, 3).map(func(r: Picker.Row) -> String: return r.entry.id)])
+	ok(ms < 1500.0 * load_factor(), "%d rows open and filter in %.0f ms" % [real.size(), ms])
+	big.close()
+	anchor.free()
+
+
+# A pick writes the field through its Form (and says which), the recent pick comes first next time, a typed word makes a tag.
+func test_picker_pick_writes_the_field() -> void:
+	Picker.reset("user://picker_test_%d.json" % OS.get_process_id())
+	var s: Skill = hex.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL)
+	var f := Form.new(s, {open = [""]})
+	tree.root.add_child(f)
+	var said := []
+	f.edited.connect(func(p: StringName) -> void: said.append(p))
+	var effects: Fields.List = f.fields[&"effects"]
+	var before := s.effects.size()
+	var p := effects.open_picker()
+	p.filter.text = "blinded"
+	p.filter.text_changed.emit("blinded")
+	p.filter.text_submitted.emit("blinded")
+	ok(s.effects.size() == before + 1 and s.effects[-1].resource_path == "res://Effects/blinded.tres" and said == [&"effects"], "Enter takes the top row: the effect is on the skill, and the form says it")
+	ok(p.is_queued_for_deletion() and Picker.recent("Effect")[0] == "res://Effects/blinded.tres", "the picker closes and remembers the pick")
+	var again := effects.open_picker()
+	ok(again.shown[0].entry.pin and again.shown[1].entry.path == "res://Effects/blinded.tres", "next time the recent pick comes first, after the New row")
+	again.close()
+	var needs: Fields.Pick = f.fields[&"needs"]
+	var reserve := needs.choices()[1]
+	needs._picked(reserve)
+	ok(s.needs != null and needs.button.text == Catalogue.label_of(s.needs), "a Pick shows what it holds")
+	needs._picked(needs.choices()[0])
+	ok(s.needs == null and needs.button.text == Fields.PICK_NONE, "None clears it")
+	var tags := Fields.of(s, &"tags") as Fields.TagList
+	tree.root.add_child(tags)
+	var tp := tags.open_picker()
+	tp.filter.text = "Fresh Tag"
+	tp.filter.text_changed.emit("Fresh Tag")
+	ok(tp.shown.size() == 1 and tp.shown[0].button.text == "+ Fresh Tag", "a word nothing is called is a row of its own")
+	tp.take(0)
+	ok(&"fresh_tag" in s.tags, "...and picking it puts it on, as a tag id")
+	tags.free()
+	f.free()
+	DirAccess.remove_absolute(Picker.recent_path)
+	Picker.reset("user://forge_recent.json")
+
+
 func test_skill_builder_tries_its_skill() -> void:
 	var bl := await builder("skill")
 	ok(bl.problems() == PackedStringArray(["Needs a name"]), "a blank skill needs a name first")
