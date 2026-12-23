@@ -77,6 +77,32 @@ func apply(_c: Cast) -> void:
 	pass
 
 
+# What it fills in: its script's methods minus this base's - the hooks it overrides (apply, act, describe...) and
+# its own helpers (L8, docs/plans/forges.md). ContentCheck's "does something" rule reads it, so a player file
+# needs no source text. A method a script declares is listed once per script up its chain, so a name listed
+# more often than in this base's list is its own.
+func hooks() -> PackedStringArray:
+	return hooks_of(get_script())
+
+
+static var _base_methods := {}  # this base's method names -> how often its list has each
+
+
+static func hooks_of(s: Script) -> PackedStringArray:
+	var base := _base_methods
+	if base.is_empty():
+		for m in load("res://Scripts/Behaviour.gd").get_script_method_list():
+			base[m.name] = base.get(m.name, 0) + 1
+	var n := {}
+	for m in s.get_script_method_list() if s else []:
+		n[m.name] = n.get(m.name, 0) + 1
+	var out := PackedStringArray()
+	for k: String in n:
+		if n[k] > base.get(k, 0):
+			out.append(k)
+	return out
+
+
 # The moments of a landing (Battle.plan_landing()) it has a part in besides apply(): each becomes a CastPlan.Act step there, and
 # act() runs as the plan applies (docs/plans/w82-cast-b.md: the one-skill rules Stage B lifts out of Battle). In plan order:
 # &"opens" before the skill's effects (Judgement's shackles), &"effects" after them (Meditate), &"landed" after the behaviours'
