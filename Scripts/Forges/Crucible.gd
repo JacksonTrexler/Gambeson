@@ -22,7 +22,8 @@ const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows onc
 	{id = &"ui", name = "UI builder", scene = "res://Scenes/Builders/ui_builder.tscn", tint = Color("#b0b8cc"), debug = true},
 ]
 const BACK_W := 44.0  # the Back button's width, and the spacer that keeps the title centred
-const TILE := Vector2(80, 88)
+const TILE := Vector2(84, 84)
+const BACK_H := 33.0  # tall enough to tap (44 pt on a phone)
 const EMBER := Color(1.0, 0.5, 0.18)
 const GROUND := Color(0.085, 0.075, 0.08)  # the forge's dark
 
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_back = Button.new()
 	_back.name = "Back"
 	_back.text = "Back"
-	_back.custom_minimum_size.x = BACK_W
+	_back.custom_minimum_size = Vector2(BACK_W, BACK_H)
 	_back.pressed.connect(back)
 	head.add_child(_back)
 	var title := Label.new()
@@ -109,7 +110,7 @@ func _spring(weight: float) -> Control:
 # Sparks rising from the bottom of the screen, a few at a time.
 func _embers() -> CPUParticles2D:
 	var p := CPUParticles2D.new()
-	p.amount = 28
+	p.amount = 44
 	p.lifetime = 4.5
 	p.preprocess = 4.0
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -119,8 +120,8 @@ func _embers() -> CPUParticles2D:
 	p.gravity = Vector2(0, -3)
 	p.initial_velocity_min = 10.0
 	p.initial_velocity_max = 26.0
-	p.scale_amount_min = 0.8
-	p.scale_amount_max = 1.8
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.2
 	var fade := Gradient.new()
 	fade.colors = PackedColorArray([Color(1.0, 0.85, 0.4, 0.0), Color(1.0, 0.7, 0.3, 0.9), Color(EMBER, 0.0)])
 	fade.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
@@ -220,7 +221,7 @@ func _host(f: Dictionary) -> void:
 	var out := Button.new()
 	out.name = "Back"
 	out.text = "Back"
-	out.custom_minimum_size.x = BACK_W
+	out.custom_minimum_size = Vector2(BACK_W, BACK_H)
 	out.pressed.connect(close_lab)
 	row.add_child(out)
 	lab = (load(f.scene) as PackedScene).instantiate()
@@ -327,10 +328,10 @@ class Tile extends Button:
 
 	func _draw() -> void:
 		var hot := is_hovered() or has_focus()
-		var icon := Rect2(Vector2(size.x * 0.5 - 18.0, 10.0), Vector2(36, 36))
+		var icon := Rect2(Vector2(size.x * 0.5 - 22.0, 9.0), Vector2(44, 44))
 		if hot and not locked:
-			draw_circle(icon.get_center(), 24.0, Color(tint, 0.16))
-			draw_circle(icon.get_center(), 18.0, Color(tint, 0.14))
+			draw_circle(icon.get_center(), 30.0, Color(tint, 0.16))
+			draw_circle(icon.get_center(), 23.0, Color(tint, 0.14))
 		Crucible.draw_glyph(self, forge, icon, tint.darkened(0.55) if locked else tint)
 		var font := get_theme_font(&"font", &"Button")
 		var fs := get_theme_font_size(&"font_size", &"Button")
@@ -338,4 +339,4 @@ class Tile extends Button:
 		var ink := Ui.MUTED.darkened(0.35) if locked else (Ui.GOLD if hot else Color(0.9, 0.91, 0.94))
 		draw_string(font, Vector2((size.x - w) * 0.5, size.y - 11.0), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 4.0, fs, ink)
 		if locked:
-			Crucible.draw_glyph(self, &"lock", Rect2(icon.position + Vector2(10, 10), Vector2(26, 26)), Ui.MUTED)
+			Crucible.draw_glyph(self, &"lock", Rect2(icon.position + Vector2(9, 9), Vector2(30, 30)), Ui.MUTED)
