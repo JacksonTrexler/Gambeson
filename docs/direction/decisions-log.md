@@ -319,3 +319,12 @@
 - [T1] Reduce motion (pref `reduce_motion`, default false, read each second): no scale or pulse; fades, grey and the lock's one flash stay. *Read "colour changes only" as allowing alpha fades.*
 - [T1] A dark shadow line under the outline so white reads on pale ground (`shadow` knob; 0 drops it).
 
+
+## Wave 90 (2026-12-23)
+
+### Cast fill cues (w90-cast-cues, plan `docs/plans/w90-cast-cues.md`)
+- [T1] *One listener (`FillCues`, HUD `fill_cues`) answers `fill_event`; HUD input code fires no cue. The kind-to-cue table is data (`FeedbackTuning.fill_cues`), so a new kind or a swapped cue is a resource edit.*
+- [T1] *The lock_fill gate is seconds into the fill (charge / `CastFill.rate()` at the number filling), not charge: with three targets each fills slower, so the 0.08 s still means 0.08 s. A resumed fill (kept charge) is audible at once.*
+- [T1] *lock_fill is silent once full (the chime takes over) and fires at most every `lock_fill_every` s from the listener (progress ticks every frame), so `Feedback.fired` is not flooded.*
+- [T1] *A half-baked cast plays half_baked and then the confirm (both events fire; the confirm is the commit); a fizzle plays only fizzled.*
+- [T1] *Reticles draw on `Overlay.top` (z 10, above units and their bars, below the HUD's CanvasLayer panels), not a new node; Overlay's interface is unchanged. Drawing there also puts them above the odds brackets, picks and targeting wash they already covered (they were drawn after them).*

@@ -124,3 +124,9 @@
 - [T0] diamond 22, line 1 (2 high contrast), hover_alpha 0.6, base_alpha 0.3 (held 0.55), inner_alpha 0.55, held_lighten 0.45, shadow 0.35, tick 0.15 + 0.2, trace_steps 6, dash 3 / gap 2.
 - [T0] Locked: flash 0.2 s lighten 0.8, pulse 1.2 Hz, alpha 0.25, scale 0.04. Commit 0.15 s to 125%; cancel 0.1 s to 70%, grey (0.6, 0.6, 0.62). Seen at 4x, not played.
 
+
+## Wave 90 (2026-12-23)
+
+### Cast fill cues - w90-cast-cues (`docs/plans/w90-cast-cues.md`; `Tuning/feedback.tres`, `Cues/*.tres`)
+- [T0] `lock_fill_after` 0.08 s (the spec's: a quick pass stays silent), `lock_fill_every` 0.1 s (the tone re-fires; same as the cue's own cooldown).
+- [T0] Pitch and volume stay as w89-feedback set them in `Cues/`: lock_fill 0.9 to 1.3 by progress at -10 dB; confirm 0.8 to 1.4 by stat; lock_ready buzz 20 ms behind Haptics. No change this wave.
