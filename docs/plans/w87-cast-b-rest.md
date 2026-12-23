@@ -19,7 +19,17 @@ snapshot diffed against base).
 - Digests unchanged (94031950, 1817119192); mean turn 30.3 ms. Mutations: `row += 1` off -> general_test.test_chain fails;
   restrike gate off -> test_strike_bang fails.
 
+## 2. contest_rider
+- `Behaviours/contest_rider.gd`: a blow's caster-vs-foe contest, all data (mine, theirs, save, ties, status, turns, lasting,
+  share, key, note, says, term, gist; hooks `tried()`/`won()`). hitch.gd folded into it (`skill.py fold --replace`); snatch.gd
+  extends it (tried: a wielded weapon; won: the plunder; answered() kept). Behaviours -1.
+- Snapshot identical; digests unchanged; mean turn 29.9 ms. check_test reads `odds_of()` in place of HITCH statics.
+  Mutations: `won()` off -> snatch_test.test_disarm fails; `lasting` off -> hitch_test.test_tow fails.
+
 ## Calls
 - [T1] Hook named `chain_hits()`, not `strikes()`: `Behaviour.strikes()` is Opportunist's (a reaction's skill).
 - [T1] The chain branch's landing tail (land/miss, expose, cover, kill, striding, used, hurt_by, struck) stays in `_cast`, as the
   stands_in() branch's does: the behaviour owns its rolls, Battle owns the landing (one place for `used`).
+- [T1] Slam Jam's contest gate stays on jam.gd (`contests` switch): it gates jam's interrupt, not a status of its own; joining
+  would split jam into two behaviours for no reader.
+- [T1] contest_rider's "$contest/$rank/$s" filled with String.format("$_"), as save_status's `says`.

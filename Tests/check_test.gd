@@ -1,7 +1,6 @@
 extends Test
 
 var STUN: Behaviour = (load("res://Skills/stun.tres") as Skill).behaviours[0]  # save_status.gd
-const HITCH := preload("res://Behaviours/hitch.gd")
 const SLAM_JAM := preload("res://Behaviours/jam.gd")  # Slam Jam: contests
 
 # The Check resolver (Check, Battle.resolve): the one definition of a d20 roll - attack vs Defense, a
@@ -162,7 +161,7 @@ func test_dc_and_rider_forecasts() -> void:
 		var p := Battle.odds(v(3), &"constitution", null, STUN.dc(c), STUN.save_opts(c))
 		match pair[0]:
 			"stun": p = 1.0 - p
-			"hitch": p = Battle.odds(v(1), &"strength", v(3), HITCH.FOE_STATS, HITCH.grapple(c))
+			"hitch": p = s.behaviours[0].odds_of(c)
 			"slam_jam": p = Battle.odds(v(1), &"strength", v(3), &"constitution", SLAM_JAM.contest(c))
 		ok(note == "%s (%d%%)" % [pair[1], roundi(p * 100.0)] and more.riders == 0.0 and more.afflicts > 0.0 and more.afflicts <= p and p > 0.0 and p < 1.0, "%s: \"%s\" is the odds of its roll" % [pair[0], note])
 	var s: Skill = load("res://Skills/stun.tres")
@@ -178,7 +177,7 @@ func test_dc_and_rider_forecasts() -> void:
 	ok(absf(held / 600.0 - p) < 0.06, "Stun lands as often as it said (%.3f vs %.3f)" % [held / 600.0, p])
 
 
-	# Hitch's apply() rolls the same options foresee() weighs: it holds as often as grapple()'s odds say.
+	# Hitch's apply() rolls the same options foresee() weighs: it holds as often as contest_rider.gd's odds_of() says.
 	var hs: Skill = load("res://Skills/hitch.tres")
 	var hc := b.cast_of(v(1), hs, v(3), 4, true)
 	v(1).strength = 14
@@ -186,7 +185,7 @@ func test_dc_and_rider_forecasts() -> void:
 	v(3).dexterity = 14
 	v(1).refresh()
 	v(3).refresh()
-	var hp := Battle.odds(v(1), &"strength", v(3), HITCH.FOE_STATS, HITCH.grapple(hc))
+	var hp: float = hs.behaviours[0].odds_of(hc)
 	var hheld := 0
 	for n in 2000:
 		hc.bag.clear()
