@@ -423,6 +423,12 @@ func bodies(_c: Cast) -> int:
 	return 0
 
 
+# How many bodies' worth the tether (Tether.lost()) takes from its cast `c`'s summon, for the AI to price (AI._summon()): its new bodies' share of
+# the Dazed it would deepen, and the Dazed it adds to the ones already in hand. Pure.
+func tethered(_c: Cast) -> float:
+	return 0.0
+
+
 # The orders its cast `c` would give, for the AI to weigh (AI._command()): one {strategy: Strategy, units: Array[Unit], weight: float} for each
 # strategy it might choose (cast it with `chose` that strategy's id). Pure; none for a skill that gives no orders.
 func orders(_c: Cast) -> Array[Dictionary]:
@@ -446,6 +452,12 @@ func strides(_c: Cast) -> int:
 # lunged) - what the AI prices against the blow. Pure.
 func unguarded(_c: Cast) -> int:
 	return 0
+
+
+# The chance (0-1) its cast `c` breaks its target's concentration (Battle.interrupt(): a channel, a primed Chant, a cast at its start) as it lands,
+# for the AI to weigh a Reflex answer (Reflex.foils()). Pure.
+func breaks(_c: Cast) -> float:
+	return 0.0
 
 
 # How much of a blow the AI plans (r: the moment as it would come, r.skill this passive, r.cast the blow) its

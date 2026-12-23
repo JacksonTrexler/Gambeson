@@ -52,6 +52,11 @@ func foresee(c: Cast) -> Dictionary:
 	return {notes = ["Interrupts it, Jammed (%d%%)" % roundi(p * 100.0)] as Array[String], riders = 0.0, afflicts = p * JAMMED_TURN}
 
 
+# The chance its landing breaks the foe's concentration: its contest's odds, or sure (the blow's own hit is the caller's).
+func breaks(c: Cast) -> float:
+	return Battle.odds(c.caster, &"strength", c.target, &"constitution", contest(c)) if contests and c.target else 1.0
+
+
 func rebate(c: Cast) -> Vector2:  # on a hit only: a refund after paying
 	return Vector2(0.0, 1.0 / (c.impact_rank() + 2)) if gives_back else Vector2.ZERO
 

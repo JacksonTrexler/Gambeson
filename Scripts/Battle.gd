@@ -5037,6 +5037,17 @@ func hazard(u: Unit, c: Vector2i, r: Read, nth := 0, ends := false, tolls := tru
 	return out
 
 
+# The HP the wounds on u will take as its turn ends, before any blow: each bleed (not one put on this turn: _bleed()) and its poison, all before mitigation, as hazard(). For
+# CertainDeath (what u believes it will lose), so a unit bleeding out sees its death coming.
+func ticking(u: Unit) -> float:
+	var out := {}
+	for e: Effect in u.timed:
+		if e.stat == "bleed" and u.timed[e].since != turns_begun:
+			_wound(out, u, e, 1, u.timed[e].rank, u.timed[e].by)
+	_owe(out, &"hp", u.stat(&"poison") * u.max_hp)
+	return float(out.get(&"hp", 0.0))
+
+
 # The medium Constitution check u weathers its circuit's at_end with on c, its options (the highest source rank the penalty: Power Siphon).
 func _weather(c: Vector2i) -> Dictionary:
 	return {"penalty": signal_rank(c), "tiles": 1}
