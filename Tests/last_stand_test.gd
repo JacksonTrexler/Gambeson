@@ -118,4 +118,29 @@ func test_death() -> void:
 	v(3).refresh()
 	v(2).hp = 1  # all but dead: the execute leaves its last stand next to nothing
 	ok(b.cast(v(3), death, v(2)) and not v(2).is_alive() and v(2).reviving, "a heart left: it goes down, as with any death")
-	ok(death.describe(2).contains("x (its HP left / 2)"), death.describe(2))
+	ok(death.describe(2).contains("x (its HP left / 2)") and death.describe(2).contains(" - 7"), death.describe(2))
+
+
+# Death's difficulty is its skill's roll_bonus (w86-dominance: -7; a duel held it 87% of the time before): the forecast and the roll read it.
+func test_death_roll_bonus() -> void:
+	stage(nemes, {v(3): Vector2i(5, 1), v(1): Vector2i(4, 1)})
+	caster(death)
+	v(3).charisma = 20  # mod 5: the dice decide
+	v(3).refresh()
+	var had := death.roll_bonus
+	ok(had < 0, "Death is a hard check (roll_bonus %d)" % had)
+	var hard := Battle.hit_chance(v(3), death, v(1), b)
+	death.roll_bonus = 0
+	var plain := Battle.hit_chance(v(3), death, v(1), b)
+	ok(hard < plain, "the forecast follows it (%.2f < %.2f)" % [hard, plain])
+	var slay = death.behaviours[0]
+	var c := Behaviour.Cast.new()
+	c.battle = b
+	c.caster = v(3)
+	c.target = v(1)
+	c.skill = death
+	death.roll_bonus = -100
+	ok(slay.takes(c, 1, [0, 0, 0, 0, 0.0]) == 0 and v(1).is_alive(), "a roll_bonus of -100: the roll never takes it")
+	death.roll_bonus = 100
+	ok(slay.takes(c, 1, [0, 0, 0, 0, 0.0]) == 1 and not v(1).is_alive(), "+100: it always does")
+	death.roll_bonus = had

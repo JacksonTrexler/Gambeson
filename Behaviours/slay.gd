@@ -58,5 +58,7 @@ func gist_parts(_c: Cast, p: Gist.Parts) -> void:
 
 func describe_as(c: Cast) -> String:
 	var me := Glossary.mod(c.skill.stat()) if c.skill else "the caster's mod in its stat"
+	if c.skill and c.skill.roll_bonus != 0:
+		me += " %s %d" % ["+" if c.skill.roll_bonus > 0 else "-", absi(c.skill.roll_bonus)]
 	return "Its %s x (its HP left / {r:%d}) vs a %s (%s): failing, it takes 1 %s damage and dies" \
 			% [Glossary.term(&"last_stand"), c.impact_rank(), Glossary.term(&"check", "check"), me, Glossary.term(&"true", "true")]
