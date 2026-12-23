@@ -499,7 +499,7 @@ Answer: *[host 2026-12-23 default] keep as built; the best guess stands.*
 Best guess: keep. Answer: *[host 2026-12-23 default] keep.*
 
 **Names to review (batch).** `Traits Suppressed ??`, `Crit range ??`, `Glancing ??`, `Opening attacks ??`, `Attack stat ??`, `Reserve.burns ??`, `Disablings postponed ??`, `To be overcome ??`, `no_density ??`; and unmarked: `ambush_rolls`, `fusillade`, `Sally`, `starpower_generator`, `astral_void`, `power_star`, `soaks`, `held`, `wrongs`, `grudges`, `fancies`, `first_time`, `skilled`, `Trees/ramut.tres`. Best guess: all stay; the `??` ones keep their mark until you strike it.
-Answer: *[host 2026-12-23 default] keep as built; the best guess stands.*
+Answer: *[host 2026-12-23 default] the names stay as built, each keeping its ` ??` until you review it.*
 
 **F36. The `skill.py` `intensity` line (wave 18 H; see ?296).** `skill.py` wrote `intensity = &"faint"` on Juggle, a field no other skill has; the builder removed it. Fix the tool?
 Best guess: yes, a tooling card (w18-skillpy) stops it writing the field unless set.
