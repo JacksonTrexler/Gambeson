@@ -4470,6 +4470,7 @@ func _refresh_bar() -> void:
 		if locked:
 			slot.tooltip_text += "\n" + _why_locked(u)
 		slot.set_exhausted(u.exhaustion.of(s, _quick_next(u, i, s)) if u and s and sense == 2 and not s.passive else 0.0)  # (the selected slot shows what its re-tap would cost)
+		_hue_slot(slot, u, s, r)
 		slot.set_meta(SlotColumns.RUN, u.span(s).size() if u and s else 1)  # a skill spanning several slots is one tall button: kept in a column
 	bar.update_minimum_size()  # (what they say of themselves changes how it wraps)
 
@@ -4540,6 +4541,7 @@ func _refresh_traits(u: Unit) -> void:
 		t.set_badge(_charges(u, s))
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)
+		_hue_slot(t, u, s, r)
 		if u.traits_suppressed():
 			t.tooltip_text = "Suppressed: it does nothing while its traits are\n" + t.tooltip_text
 	trait_bar.update_minimum_size()
@@ -4555,6 +4557,17 @@ func _use_band(k: int) -> void:
 func _click_slot(i: int) -> void:
 	_by_key = false
 	use_slot(i)
+
+
+# A slot's stat fill and states (SkillSlot.set_hue()): how much of what s does u's stats bring, as the player's side foresees it from the
+# scores it makes out (the leader knows its own whole: Judgement.own(); an ally as its read judges it, r.judged; nothing judged, no fill),
+# and what is on the skill (Hue.skill_states()).
+func _hue_slot(slot: SkillSlot, u: Unit, s: Skill, r: Read) -> void:
+	if u == null or s == null:
+		slot.set_hue({}, {}, [] as Array[StringName])
+		return
+	var seen: Dictionary = Judgement.own(u).stats if u == command.leader or r == null else (r.judged.stats if r.judged else {})
+	slot.set_hue(Hue.impact(s, u.rank(s), seen), seen, Hue.skill_states(u, s))
 
 
 # How much of u's skill s the player's side makes out (r: its read of u): 2 all of it (the leader's
@@ -4832,7 +4845,7 @@ func _info(u: Unit) -> Dictionary:
 		_primed_chips(u, chips)
 		_bond_chips(u, chips)
 		var unsure := Perception.hp_unsure(battle, u, u)
-		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Unit.HP_COLOR]]  # as it makes itself out (Numbed, a suspected illusion)
+		var rows := [["HP", Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), Hue.bar(Unit.HP_COLOR, Hue.states_of(u, &"hp"))]]  # as it makes itself out (Numbed, a suspected illusion); its colour by what raises or cuts its max (Hue)
 		for r in u.held_reserves():  # what it runs on first, then a second it holds (Focus)
 			rows.append([u.view(r).short(), u.store(r), u.pools()[r], u.view(r).color])
 		if u.holds_energy(u.energy):
@@ -4916,7 +4929,7 @@ func _info(u: Unit) -> Dictionary:
 		_heart_chips(u, chips)
 	var rows := []
 	if r.hp != null:
-		rows.append(["HP", r.hp, r.max_hp, Unit.HP_COLOR])
+		rows.append(["HP", r.hp, r.max_hp, Hue.bar(Unit.HP_COLOR, Hue.states_of(u, &"hp") if not r.effects.is_empty() else [])])  # what raises or cuts its max shows once its effects are made out
 	elif r.healthy != null:
 		rows.append(["HP", "Healthy" if r.healthy else "Bloodied", null, Unit.HP_COLOR if r.healthy else FOE])
 	else:
