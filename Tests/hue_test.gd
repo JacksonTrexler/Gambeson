@@ -97,3 +97,16 @@ func test_visual_tab() -> void:
 	ok(Hue.stat_color(&"strength").is_equal_approx(Hue.default_color(&"strength")) and Prefs.get_pref(Hue.PREF % &"strength", null) == null, "Reset puts the rainbow back")
 	Hue.forget()
 	h.free()
+
+
+# One source of stat colours (the Feature branch merges review, 2026-12-23): a stat tag's colour, its full name's, and a cast's reticle all
+# come from Hue, and follow a pick in Settings > Visual.
+func test_one_source() -> void:
+	ok(Tags.color(&"dex") == Hue.stat_color(&"dexterity") and Tags.color(&"dexterity") == Hue.stat_color(&"dexterity"), "a stat tag and its full name take Hue's colour")
+	ok(CastFill.colors(strike) == ([Hue.stat_color(&"strength")] as Array[Color]), "Strike's reticle is strength's colour")
+	ok(Tags.COLOR[&"dex"] == Hue.default_color(&"dexterity"), "Tags.COLOR keeps the same default, for the tools that read it")
+	Hue.set_stat_color(&"dexterity", Color.RED)
+	ok(Tags.color(&"dex") == Color.RED, "a colour picked in Settings > Visual reaches the tag colour too")
+	Hue.set_stat_color(&"dexterity", null)
+	Hue.forget()
+	ok(Tags.color(&"fire") == Tags.COLOR[&"fire"], "other tags keep their own")
