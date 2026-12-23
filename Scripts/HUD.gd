@@ -138,6 +138,8 @@ var _intro: Tween  # the initiative roll on screen
 var _turn_show: Tween  # the turn change on screen
 var clock := 0.0  # seconds the player has left this turn (turn_clock)
 var clock_on := false  # the clock was set for this turn of the player's (_on_turn()); off once it ends
+var fill := CastFill.new()  # the player's cast fill: targets stuck, charge kept for the turn, a commit held until full (CastFill; _tick_fill())
+var _bake: Array = []  # the [target, impact] pairs of the commit firing now (_fill_fire()): a half-baked cast's charge, for Battle.cast()
 var turn_timer := TurnClock.new()  # what the clock is charged: real time, an input at its own time, never an order's resolution (TurnClock)
 var _clock_at := 0.0  # the clock as the last step was logged (or the turn began): the time a step took is what it has run down since (_stamp())
 var clock_label: Label  # the clock, top middle
@@ -149,6 +151,7 @@ signal intro_done
 signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying one word (_refuse())
 signal prepared  # preparation's over: the battle begins (begin_battle())
 signal beat_framed(at: Unit)  # a cause's follow-up blows (one beat) fall on `at`: the camera frames it (BattleCamera)
+signal fill_event(kind: StringName, ctx: Dictionary)  # the cast fill (fill: CastFill): started, progress, ready, held, committed, cancelled, invalid, half_baked, fizzled; ctx {unit, skill, target, progress...} (for the cues)
 signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
@@ -298,6 +301,7 @@ func _ready() -> void:
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
 	battle.journal.logged.connect(_stamp)
+	fill.event.connect(func(kind: StringName, ctx: Dictionary) -> void: fill_event.emit(kind, ctx))
 	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
 	battle.mind.rewound.connect(_on_rewound)
@@ -508,6 +512,7 @@ func _process(delta: float) -> void:
 	play_shows()
 	tick_confirm(delta)
 	tick_press(delta)
+	tick_fill(delta)
 	_hurry()
 	for l in _spinning:
 		l.text = str(randi_range(1, 20))
@@ -729,6 +734,8 @@ func _set_selected(u: Unit) -> void:
 		pads.follow_selection()  # (the pad's cursor goes with it)
 	if selected != was or not keep_slot:
 		slot = _last_slot.get(selected, 0) if keep_slot else 0
+	if selected != fill.unit:
+		fill.clear()  # (its charges stay for the turn)
 	_tapped = -1
 	aim = false
 	prep_aim = false
@@ -746,7 +753,10 @@ func click(c: Vector2i, force := false, inspect := false, alt := false) -> void:
 	if aim and selected and Command.basic_strategy(armed) != null and battle.on_map(c):
 		_basic(selected, armed, c)
 		return
-	_run(intent(c, force, inspect, alt))
+	var it := intent(c, force, inspect, alt)
+	if _fill_on() and _fill_click(it, [c, force, inspect, alt]):
+		return
+	_run(it)
 
 
 # A left click or tap from the pointer: it targets after TARGET_HOLD, so a second click on the same tile
@@ -781,7 +791,9 @@ func tick_press(delta: float) -> void:
 # yet, focus it (cancelling a click waiting to target it); on the focused one, or off the map, step back (cancel()).
 func right_click(c: Vector2i) -> void:
 	_pending.clear()
-	if (aim and armed != null) or prep_aim:
+	if _fill_on() and fill.active():
+		_fill_back()
+	elif (aim and armed != null) or prep_aim:
 		disarm()
 	elif c != NOWHERE and c != focus_cell:
 		focus(c)
@@ -886,6 +898,8 @@ func use_slot(i: int) -> void:
 		_pick_slot(u, i)
 		if not u.can_afford(s):
 			_refuse(u, _short(u, s))
+		elif self_skill(u, s) and again and _fill_on():
+			_fill_recast(u, s)  # the second press: committed (held until full)
 		elif self_skill(u, s) and again:
 			_quick_run(u, s, intent(u.cell))  # the second press: used
 		elif twice and (aim or not s.on_tile()) and not s.passive:
@@ -896,6 +910,8 @@ func use_slot(i: int) -> void:
 			aim = not (again and aim)
 		elif picks_of(u, s) > 0:
 			aim = true  # a skill that takes picks: clicks on foes choose them, until its key again
+		if _fill_on() and not _panel_open() and get_tree().get_nodes_in_group(POPUP).is_empty():
+			_fill_start(u, s)  # selected: its own pick is stuck and fills (R8)
 		_replan()
 		_mark()
 
@@ -907,6 +923,9 @@ func quick_cast() -> void:
 	var u := selected
 	var s := armed
 	if not u or not s or not hand(u) or not _slot_usable(u, slot) or self_skill(u, s):
+		return
+	if _fill_on():
+		_fill_recast(u, s)  # pressed again: the stuck targets (else its own pick) commit, held until full
 		return
 	var at: Variant = Suggestion.aim_for(battle, u, s, command)
 	if at == null:
@@ -975,6 +994,7 @@ func _pick_slot(u: Unit, i: int) -> void:
 		prep_aim = false
 		picked.clear()
 		chose = ""
+		fill.clear()
 	slot = i
 	_last_slot[u] = i
 	_note = ""
@@ -1025,6 +1045,7 @@ func disarm() -> void:
 	prep_aim = false
 	picked.clear()
 	chose = ""
+	fill.clear()
 	_replan()
 	_mark()
 
@@ -1050,6 +1071,8 @@ func cancel() -> void:
 		_close_panels()
 	elif focus_cell != NOWHERE:
 		unfocus()
+	elif _fill_on() and fill.active():
+		_fill_back()  # (a pad's back too) the last stuck target let go, then the skill disarmed
 	elif aiming() or picking() or prep_aim:
 		disarm()
 	elif selected != null and selected != command.leader and command.leader.is_alive():
@@ -1830,6 +1853,9 @@ func end_turn() -> void:
 		_mark()
 		return
 	clock_on = false
+	_half_bake()  # a cast stuck and partly filled resolves as it is (R6)
+	if not my_turn():
+		return
 	spellbook.hide()
 	_act_alone(command.faction(), command.idle())
 
@@ -1919,6 +1945,8 @@ func _keep_xp(e: Dictionary) -> void:
 
 
 func _stamp(e: Dictionary) -> void:
+	if e.get("by", "") != "" and selected and e.by == String(selected.name):
+		fill.clear()  # an order of its own (a walk...) lets go of what was stuck; the charge stays
 	if not clock_on:
 		return
 	clock = maxf(clock - turn_timer.order(), 0.0)  # up to the input that gave it; its resolution and the frame drawing it aren't the player's (TurnClock)
@@ -2599,7 +2627,7 @@ func _show_ring() -> void:
 	for w in _waits.values():
 		if best.is_empty() or w.need > best.need:
 			best = w
-	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from
+	confirm_ring.visible = not best.is_empty() and best.need >= PredictionTuning.current().confirm_ring_from and overlay.reticles.is_empty()  # (one wait: the reticle shows it)
 	if confirm_ring.visible:
 		confirm_ring.progress = best.t / best.need
 		confirm_ring.position = _pointer() + Vector2(9, -16)
@@ -2764,7 +2792,7 @@ func _run(it: Dictionary) -> void:
 			var took := false
 			if why == "" or not walked:
 				if s.on_tile():
-					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false))
+					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false), _bake.duplicate())
 				elif target != null:
 					took = await _order_cast(u, s, target)
 			if took:
@@ -2778,8 +2806,9 @@ func _run(it: Dictionary) -> void:
 # An order's cast of s by u on t (_run()): watched, over frames (Battle.cast_paced(): a frame may go between its steps, w87-cast-b-rest), the
 # inputs pressed meanwhile held and given again after it; unwatched (pace 0: tests), whole. Whether it took.
 func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
-	if pace <= 0.0:
-		return battle.cast(u, s, t, false, picked, chose)
+	var bake := _bake.duplicate()
+	if pace <= 0.0 or not bake.is_empty():  # (a half-baked one too: the turn may be ending under it)
+		return battle.cast(u, s, t, false, picked, chose, bake)
 	resolving = true
 	var took: bool = await battle.cast_paced(u, s, t, picked.duplicate(), chose)
 	resolving = false
@@ -2788,6 +2817,258 @@ func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
 	for e in again:
 		Input.parse_input_event(e)
 	return took
+
+
+# --- Cast time (fill: CastFill; docs/plans/w89-cast-fill.md, cast-fill-feedback.md R1-R8)
+# No extra input: selecting a skill sticks its own pick (_fill_start()) and it fills; a click or tap on a target sticks it, and one that brings
+# the stuck count to the skill's limit commits (a one-target skill: any click on a valid target, replacing the pick); pressing the skill again
+# commits (_fill_recast()). A commit before full is held and fires when every target is (_tick_fill()); with the half_bake stat it resolves
+# at once at its charge. Right-click (or back) lets go of the last stuck target, then disarms; charge stays for the turn. The turn's end
+# resolves a cast stuck and part-filled as it is (_half_bake()). The AI never fills.
+
+# Whether the player's casts fill now: its turn, in battle, unless the suite turns it off (CastFillTuning.instant).
+func _fill_on() -> bool:
+	return not CastFillTuning.current().instant and is_instance_valid(battle) and battle.phase == Battle.Phase.TURNS and my_turn()
+
+
+# How many targets a commit of s by u takes: its picks (Battle.picks_of()), else one.
+func _fill_limit(u: Unit, s: Skill) -> int:
+	return maxi(picks_of(u, s), 1)
+
+
+static func _cell_of(x: Variant) -> Vector2i:
+	return x if x is Vector2i else (x as Unit).cell
+
+
+# s selected on u: its own pick stuck (provisional) and filling: a picking skill's defaults (Battle.defaults_of()), a self skill's caster,
+# else the target quick cast would take (Suggestion.aim_for()), when it would take it.
+func _fill_start(u: Unit, s: Skill) -> void:
+	fill.aim(u, s, _fill_limit(u, s))
+	fill.auto.clear()
+	if picks_of(u, s) > 0:
+		fill.auto.assign(battle.defaults_of(u, s))
+	elif self_skill(u, s):
+		fill.auto.append(u)
+	else:
+		var at: Variant = Suggestion.aim_for(battle, u, s, command)
+		if at == null:
+			return
+		var was := aim
+		aim = s.on_tile()
+		var it := intent(at if at is Vector2i else (at as Unit).cell)
+		aim = was
+		if it.kind == &"use" and it.ready and it.skill == s:
+			fill.auto.append(it.target)
+	_show_reticles()
+
+
+# A click's intent, with the fill on: a pick toggles a stuck target (the limit reached commits); a use sticks its target and commits
+# (held until full); an invalid one says so (and _run() refuses as before). Whether it took the click.
+func _fill_click(it: Dictionary, args: Array) -> bool:
+	var u: Unit = it.unit
+	var s: Skill = it.skill
+	if it.kind == &"pick":
+		fill.aim(u, s, _fill_limit(u, s))
+		var was := picked.size()
+		_toggle_pick(u, it.target)
+		fill.auto.clear()
+		fill.stuck.assign(picked)
+		if picked.size() < was:
+			overlay.reticle_cancel(_cell_of(it.target))
+			fill_event.emit(&"cancelled", _fill_ctx({target = it.target}))
+		elif picked.size() >= fill.limit:
+			_fill_commit(false)
+		_show_reticles()
+		return true
+	if it.kind != &"use":
+		return false
+	if not it.ready:
+		fill_event.emit(&"invalid", {unit = u, skill = s, target = it.target, why = it.why})
+		return false
+	fill.aim(u, s, _fill_limit(u, s))
+	if picks_of(u, s) == 0 or it.target != u:  # (a picking skill's caster clicked: what's stuck commits)
+		fill.auto.clear()
+		fill.stuck.clear()  # one target: the click's replaces the pick
+		fill.stick(it.target)
+	_fill_commit(false, args)
+	return true
+
+
+# The skill pressed again (its slot, key, or a pad's confirm on the unit): what's stuck (else its own pick) commits.
+func _fill_recast(u: Unit, s: Skill) -> void:
+	if fill.unit != u or fill.skill != s or not fill.active():
+		_fill_start(u, s)
+	if not fill.active():
+		_refuse(u, "No target for %s" % s.name)
+		return
+	_fill_commit(true)
+
+
+# A commit: fires now when every target is full (or, with the half_bake stat, all past the fail threshold: at its charge), else is held until.
+func _fill_commit(quick: bool, args: Array = []) -> void:
+	fill.commit = _fill_fire.bind(quick, args)
+	var t := CastFillTuning.current()
+	if fill.full() or (fill.unit.stat(&"half_bake") > 0.0 and fill.targets().all(func(x: Variant) -> bool: return fill.charge(x) >= t.fail_below)):
+		_fill_fire(quick, args)
+		return
+	if not fill.held:
+		fill.held = true
+		fill_event.emit(&"held", _fill_ctx())
+	_show_reticles()
+
+
+# The commit goes out: whole when full; else half-baked, each target at its charge's impact (CastFill.impacts(), Battle.cast()'s charge),
+# those under the threshold dropped; none left, it fizzles and nothing is paid (R5). quick: a press of the skill again (Exhaustion.quick).
+# args: the click's [cell, force, inspect, alt], to aim it as clicked.
+func _fill_fire(quick: bool, args: Array = []) -> void:
+	var u := fill.unit
+	var s := fill.skill
+	if u == null or s == null or u != selected or not _orders(u):
+		fill.clear()
+		_show_reticles()
+		return
+	var targets := fill.targets()
+	var pairs: Array = []
+	if not fill.full():
+		var imp := fill.impacts()
+		if imp.is_empty():
+			fill_event.emit(&"fizzled", _fill_ctx())
+			_log("%s's %s fizzles" % [_tag(u), s.name])
+			for x in targets:
+				overlay.reticle_cancel(_cell_of(x))
+			fill.clear()
+			_show_reticles()
+			return
+		targets = imp.keys()
+		for x in imp:
+			pairs.append([x, imp[x]])
+		fill_event.emit(&"half_baked", _fill_ctx({impacts = imp}))
+	var it := _fill_intent(u, s, targets, args)
+	fill_event.emit(&"committed", _fill_ctx())
+	var colors := CastFill.colors(s)
+	for x in targets:
+		overlay.reticle_burst(_cell_of(x), colors)
+	fill.clear()
+	_show_reticles()
+	_bake = pairs
+	if quick:
+		_quick_run(u, s, it)
+	else:
+		_run(it)
+	_bake = []
+
+
+# The intent a commit runs: a picking skill's on its caster with the targets as picks, a self skill's on its caster, a click's as clicked,
+# else at its first target.
+func _fill_intent(u: Unit, s: Skill, targets: Array, args: Array) -> Dictionary:
+	if picks_of(u, s) > 0:
+		picked.assign(targets.filter(func(x: Variant) -> bool: return x is Unit and x != u))
+		return intent(u.cell)
+	if self_skill(u, s):
+		return intent(u.cell)
+	if not args.is_empty():
+		return intent(args[0], args[1], args[2], args[3])
+	aim = s.on_tile()
+	return intent(_cell_of(targets[0]))
+
+
+# Right-click or back with something stuck: the last stuck target (else the pick) let go, its reticle shrinking; nothing left, disarmed.
+func _fill_back() -> void:
+	var was: Variant = fill.unstick()
+	if was != null:
+		overlay.reticle_cancel(_cell_of(was))
+		fill_event.emit(&"cancelled", _fill_ctx({target = was}))
+		if was is Unit:
+			picked.erase(was)
+	if not fill.active():
+		disarm()
+	_show_reticles()
+
+
+# The turn ends (clock out, End turn, auto-end) under a cast stuck and part-filled: it resolves as it is (R6), a held click as clicked.
+func _half_bake() -> void:
+	if CastFillTuning.current().instant or not fill.active() or fill.unit != selected or not _orders(fill.unit):
+		return
+	if fill.targets().all(func(x: Variant) -> bool: return fill.charge(x) <= 0.0):
+		fill.clear()  # nothing filled: nothing to bake
+		return
+	if fill.commit.is_valid():
+		fill.commit.call()
+	else:
+		_fill_fire(false)
+
+
+# Time passes on the fill (_process(); a test calls it with a span): the hovered valid target fills too while there's room, and a held
+# commit fires once full. Paused with the clock (Settings, Help, a cast resolving).
+func tick_fill(delta: float) -> void:
+	if CastFillTuning.current().instant:
+		return
+	if not _fill_on() or selected == null:
+		if not overlay.reticles.is_empty():
+			overlay.reticles = []
+		return
+	if settings.visible or help.visible or resolving:
+		return
+	if fill.unit != null and fill.unit != selected:
+		fill.clear()
+	var it := hovered
+	var h: Variant = null
+	var k: StringName = it.get("kind", &"")
+	if (k == &"pick" or (k == &"use" and it.get("ready", false))) and it.get("unit") == selected and it.get("skill") != null:
+		var s: Skill = it.skill
+		if not fill.active() and (fill.skill != s or fill.unit != selected):
+			fill.aim(selected, s, _fill_limit(selected, s))
+		if fill.skill == s and not (picks_of(selected, s) > 0 and it.target == selected):
+			h = it.target
+	fill.hover = h
+	if fill.tick(delta) and fill.commit.is_valid():
+		fill.commit.call()
+	_show_reticles()
+
+
+# The reticles Overlay draws (Overlay.reticles): each target filling or stuck, at its charge (for the hovered one, the forecast's wait
+# too when it is longer: one wait), held, locked when full; a hovered target the skill can't take, invalid. ConfirmRing hides under them.
+func _show_reticles() -> void:
+	var out: Array = []
+	if _fill_on() and fill.unit and fill.skill:
+		var colors := CastFill.colors(fill.skill)
+		var full_at := CastFillTuning.current().full_at
+		var now := fill.filling()
+		var seen := {}
+		var all: Array = now + fill.targets() + ([fill.hover] if fill.hover != null else [])
+		for x in all:
+			var c := _cell_of(x)
+			if seen.has(c):
+				continue
+			seen[c] = true
+			var k := minf(fill.charge(x), _forecast_share(x))
+			var st := &"locked" if k >= full_at else (&"held" if fill.held and x in fill.targets() else (&"filling" if x in now else &"hover"))
+			out.append({cell = c, fill = k, colors = colors, state = st})
+	var it := hovered
+	if _fill_on() and it.get("kind") == &"use" and not it.get("ready", true) and it.get("target") != null:
+		var c := _cell_of(it.target)
+		if out.all(func(r: Dictionary) -> bool: return r.cell != c):
+			out.append({cell = c, fill = 0.0, colors = [] as Array[Color], state = &"invalid"})
+	if out != overlay.reticles:
+		overlay.reticles = out
+	if not out.is_empty() and confirm_ring.visible:
+		confirm_ring.hide()
+
+
+# How far the forecast's wait on unit x has run (_waits, Prediction.confirm()): 1 with none.
+func _forecast_share(x: Variant) -> float:
+	var k := 1.0
+	if x is Unit:
+		for w in _waits:
+			if w[2] is Array and w[2].size() > 2 and w[2][2] == x:
+				k = minf(k, _waits[w].t / maxf(_waits[w].need, 0.0001))
+	return k
+
+
+func _fill_ctx(extra := {}) -> Dictionary:
+	var d := {unit = fill.unit, skill = fill.skill, targets = fill.targets(), stat = fill.skill.stat() if fill.skill else &""}
+	d.merge(extra, true)
+	return d
 
 
 # A click on a foe while picking: in or out of the picks, no more than the skill takes.

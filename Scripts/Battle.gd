@@ -758,6 +758,8 @@ func issue(u: Unit) -> void:
 
 
 func _on_taking_hit(u: Unit, blow: Dictionary) -> void:
+	if _charge_by != null and blow.by == _charge_by:
+		blow.damage = baked(blow.damage, impact_for(blow.by, u))  # a half-baked cast's blow (cast()'s charge), however its skill deals it
 	_note_attack(u, blow)
 	if blow.by != null and blow.by != u and (hollow(blow.by, u) or hollow(u, blow.by)):
 		blow.damage = 0  # an illusion has no substance for one who sees through it: it can't hurt it, nor it the illusion
@@ -851,6 +853,9 @@ func _on_recovered(u: Unit, pool: Variant, n: int) -> void:
 
 
 func _on_being_healed(u: Unit, got: Dictionary) -> void:
+	var c := resolving()
+	if _charge_by != null and c != null and c.caster == _charge_by:
+		got.hp = baked(got.hp, impact_for(_charge_by, u))  # a half-baked cast's heal (cast()'s charge)
 	for o: Unit in units.values():
 		if o != u and o.is_alive():
 			for x in o.on_passives:  # (Unit.hooks(), with the skill each comes from: one that takes a cut signs it on its holder)
@@ -1766,6 +1771,7 @@ func _set_charge(caster: Unit, charge: Array) -> void:
 		_charge[pair[0]] = float(pair[1])
 
 
+# (Read where every cast's payoff passes: its effects' strength in _cast(), its blows in _on_taking_hit(), its heals in _on_being_healed().)
 # What caster's cast lands on target at, as a share of a whole one: its half-baked charge's impact (CastFill.impact()), the lowest of
 # the cast's for a target it wasn't aimed at (a swap, an area's catch); 1 for any other cast (the AI's, a reaction's inside it, a full fill).
 func impact_for(caster: Unit, target: Variant) -> float:
@@ -1914,7 +1920,7 @@ func _apply(p: CastPlan) -> void:
 		elif step is CastPlan.Mend:
 			var h := mend_of(caster, skill, p.ri, p.zeal, int(p.req[1]), impact_of(caster))
 			target.healed_by = caster
-			mend(target, baked(h.hp, impact_for(caster, target)), h.power, h.per_wound, h.rounded, h.tags)
+			mend(target, h.hp, h.power, h.per_wound, h.rounded, h.tags)
 			target.regain(h.restores)
 		elif step is CastPlan.Blow:
 			_apply_blow(p)
@@ -1938,7 +1944,7 @@ func _apply_blow(p: CastPlan) -> void:
 		var extra := 0
 		for d in bl.extra:
 			extra += roll(d)
-		var power := baked(as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled), impact_for(caster, target))
+		var power := as_rolled(bl.dealt(extra + damage_dice(caster, bl.dice, p.tags)), p.rolled)
 		if p.rolled:  # an attack that landed: the use's passives may change what lands (Heavy Strike holds it back)
 			power = strike_hit(caster, p.skill, target, p.rolled, power, p.tags, p.rolled_with[0], p.rolled_with[1], p.rolled_with[2])
 			if power <= 0:
