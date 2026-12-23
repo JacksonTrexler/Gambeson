@@ -46,7 +46,7 @@ func terms(t: SkillTerms) -> void:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("drawing investigation")
+	p.lead("drawing investigation")
 
 
 func describe_as(c: Cast) -> String:

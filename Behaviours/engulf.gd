@@ -29,7 +29,7 @@ func impact() -> StringName:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("engulfing it")
+	p.lead("engulfing it")
 	p.key(&"cc")
 
 

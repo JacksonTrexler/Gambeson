@@ -28,7 +28,7 @@ func terms(t: SkillTerms) -> void:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("reshaping its stats")
+	p.lead("reshaping its stats")
 	p.key(&"buff")
 
 
