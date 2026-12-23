@@ -393,3 +393,81 @@
 - [T1] Rows are Buttons in a ScrollContainer (not Tree or ItemList): UiFeel's cues and the focus style come free; rows are dressed lazily within 4 ms a frame.
 - [T1] The popup is a `CanvasLayer` (layer 90) with a dim backdrop, not a `Window`: stretch, theme and focus match every screen, a click outside closes.
 - [T1] Tags load lazily and only when a filter needs them, so an unfiltered open never loads 375 skills. No `Form.gd` change was needed.
+
+## Wave 93 to 95 (2026-12-23)
+
+### Kit edit (w93-kit-edit; `docs/plans/w93-kit-edit.md`)
+- [T1] Title = the row's label, one per path (`Form.title_for`); the atom title ("Curly Hair") is a `title` option a builder passes; the recipe keeps the last event per path (title-only compaction replays wrong when a path has two titles).
+- [T1] Start from is one whole-object event (path ""), undoable; a resumed draft with no readable log begins from "Start from: Draft".
+- [T1] Name edits are diffed from the form snapshot (`note_all`), so whichever field holds the name works.
+- [T1] Recipe file `<id>.recipe.json` (not `<id>.tres.recipe.json`) so `.tres` lists ignore it; written beside Save and Add to game.
+- [T1] Saved drafts stay in `<kind>s` folders; `Catalogue.DRAFTS` moved, old drafts copied once.
+- [T1] The UI builder does not autosave (it edits live game settings).
+
+### Content (w93-content; `docs/plans/w93-content.md`)
+- [T1] Skills save as `user:<id>`; items, factions, roles by `user://content/...` path; every Save load goes through `Content.load_path()` (scan first); no VERSION bump.
+- [T1] `Content.all()` lists on every call; `Army.scenes()` re-reads on `Content.stamp`, so Content never reaches into Army.
+- [T1] Scan verdicts cache by path + text md5; the scan fails closed (non-text, empty, a foreign ext path, nesting past 8, a uid that resolves elsewhere).
+- [T1] `user://arenas` stays a read dir of the arena kind and `save_preset()` still writes there; new arena saves move to `user://content/arenas` when w95 points the builders at Content.
+- [T1] Player icons at `<ROOT>/icons/<kind>/<id>.png`; a game unit's icon is `Units/<PascalCase id>.png`.
+- [T1] `res.duplicate()` copies metadata, so a runtime copy keeps its template's gid; "save as new" must `remove_meta(&"gid")`.
+- [T1] A unit's gid is on its scene root; `PackedScene.pack()` of an instantiated unit flattens it, so Soulforge writes `instance=ExtResource(unit.tscn)` text as `unit.py` does.
+- [T1] `Skill.ICONS` / `Item.ICONS` consts kept; `Save.ITEMS` removed (unused).
+
+### Crucible (w94-crucible; `docs/plans/w94-crucible.md`)
+- [T1] The hub opens the Sound Lab hosted (Back over a ground; `closed` or B / Esc returns); no lab edit beyond `ui_silent`.
+- [T1] The four builder scenes carry `back_scene = Crucible.SCENE`; the test makes every later non-hosted forge scene do the same.
+- [T1] `CrucibleTuning.locked` shuts every forge at once; `gates` words other than `open` count as unmet until D1 adds rules.
+- [T1] Home returns by `Home.come_back_from(cell)` / `Home.arrive`, replacing `back_from_library`.
+- [T1] Home labels all sit 18 px over their mark (the bench's moved up 4 px).
+- [T1] A locked tile's press is the error click (meta `ui_cue` = `ui_error`) and opens nothing; no sentence.
+
+### Validators (w94-validators; `docs/plans/w94-validators.md`)
+- [T1] `const DOES` in ContentCheck.gd is the one list of "does something" hooks; skill.py's HOOKS reads it.
+- [T1] Python `check_names` flags every skill sharing a shown name, not only the first by id.
+- [T1] known_tags.json has two lists: `skills` and `scripts`.
+- [T1] "An active has a cost" applies to player (user://) skills only: 27 shipped free actives are design.
+- [T1] A `behaviour` kind (a Script) covers skill.py check_behaviours' file side; "no skill uses it" stays file-level.
+- [T1] Rules left to Python (file-level): refs, uids, stubs, unused behaviours and icons, the field ceiling, declared fields, traits and equipment wiring, cost profiles, loot tables, Bio / unit.py sync.
+- [T1] Unit rules read the scene root's own properties (SceneState), as unit.py reads the text.
+- [T1] A terrain whose art is gone makes every resource naming it fail to load (Fogbank): forge_check reports them, Python misses them; the parity row uses Foliage.
+- [T1] `problems(..., others)` takes player skills' names until `Content.all()` lands (done in w94-wire); `shipped()` is where Content joins.
+
+### Kit shell (w94-kit-shell; `docs/plans/w94-kit-shell.md`)
+- [T1] `Builder.check()` is the one problem list; `problems()` stays a `PackedStringArray` of the bad words; warns mark and count, never block.
+- [T1] Badges count bad only; status line `N bad  M warn  <last action>`; a problem whose prop has no form row marks the name box or shows only in the count.
+- [T1] Save needs only a name (R17: drafts never lost); Add to game and Try it wait on bad. Was: Save refused while any problem.
+- [T1] SkillBuilder's `_clash` / `_names` are ContentCheck's `name taken`; a copy of a shipped skill may keep its name (`_came_from`); `others()` = player skills' names.
+- [T1] Skill expanded props are `scaling` and `no_density`; the hand price stays open until the cost profile; `ai` is not in the form.
+- [T1] A blank skill with only a name reads `density unfit` (bad): it has no effect, so Try it waits (w94-validators' rule).
+- [T1] Keyed is sticky (marks, never unmarks); a Start from that already has `scaling` set marks a copy Keyed (R27 as written).
+- [T1] `forge_id()` = the shell's `forge` or the builder's own; `Expanded.open(forge)` reads `Expanded.debug` then `owns(forge)` (a stub for w96-keys).
+- [T1] No `Tuning/feedback.tres` rows: `Feedback.fire` finds `Cues/<name>.tres` by name.
+- [T1] Jump buttons come from `Form.TOOLS` by field class and `opts.jumps`, which only a shell gives; the Icon tab is offered when `IconBuilder.gd` exists, its Back returns to the field.
+- [T1] Start from is a `StartButton` with OptionButton's calls, opening the Picker; recents kept under scope `Start`.
+- [T1] In a shell the first builder makes the top and bottom bars, the rest `share()` them; handlers go through `me()`; hidden tabs ignore keys.
+- [T1] The Sound Lab is hosted over the forge as the Crucible hosts it; the work is flushed first.
+- [T1] Recent drafts are scanned in `Crucible.recent_drafts()` (newest by file time, kinds from the FORGES rows); a resumed saved draft is copied over the autosave, the old one `Drafts.retire`d.
+
+### Pixel (w94-pixel; `docs/plans/w94-pixel.md`)
+- [T1] ForgeLog needs no new method: one generic `record`, path `pixels`, title "Pixel", shown `[tool, colour]`.
+- [T1] IconBuilder is its own Control, not a `Builder` subclass: an icon has no Try it (Save is the primary action) and Builder was being rewritten.
+- [T1] In a built game the owner's icon path is the player's folder even for a shipped id; no game code reads that override yet.
+- [T1] One event per stroke at release (before / after images), not per pixel; a 32x32 stroke is about 11 KB of JSON.
+- [T1] Eyedrop leaves no event and keeps the tool; fill is 4-way, exact colour (clear = any alpha 0); mirror applies to fill too.
+- [T1] `Feedback.fire(PLACE)` with a const, not a literal, so `sfx.py check` passes before the cue file exists.
+
+### Wire (w94-wire; `docs/plans/w94-wire.md`)
+- [T1] `Drafts.key_of` uses the gid only when the object already has one; it never mints a random key for an unsaved thing (it would orphan its autosave). `ref` always mints.
+- [T1] `resolve` tolerates a file with no stored gid and refuses only a different one.
+- [T1] The parity test runs python through `OS.execute`; it skips when `python3` is absent.
+- [T1] The wipe uses `Drafts._remove`, not a new Content method.
+- [T1] The metadata check is `startswith("metadata/")`, as item.py.
+
+### Verbs a (w95-verbs-a; `docs/plans/w95-verbs-a.md`)
+- [T1] Landing goes through `apply_at()` (Battle's one `_land()`), not a `cast_at()` that returns handled after payment: every behaviour on a skill still lands, so a forged skill can lay a trap and drop a zone at once.
+- [T1] `unchanneled()` hook instead of `end_channel()` reading `rifts`: a channel's end is an event any behaviour may answer.
+- [T1] `AI._lay`: a leaving skill with no footprint covers its own tile (the trap's old `[at]`).
+- [T1] Rift's rank impact stops at III (`Battle.rift_difficulty()` clamps at 1.5): its line names the rank it reads and the cap; `sweep_test.test_describes_as` unchanged. *Ranks IV and V add nothing (max_rank 5): a balance reading for later.*
+- [T1] A bare `trap.gd` (no Terrain) says "Sets a trap".
+- [T1] Overlay previews an area skill through its behaviours' `levels()` (zone, layer: their Pattern), falling back to `Battle.zone_levels()`.

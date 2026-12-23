@@ -149,3 +149,20 @@
 ### Forges plan - w92-forges-plan (`docs/plans/forges.md`; seams not yet built)
 - [T0] `Home.CRUCIBLE` cell; `Drafts.autosave_delay` 0.5 s; recent drafts shown 5; PixelCanvas zoom 1 to 8; `forge_place` throttle 0.08 s.
 - [T0] `StashTuning.limit` 200; Fibrous Tonic loot weight = the tables' uncommon weight; event merge window 0.6 s.
+
+## Wave 93 to 95 (2026-12-23)
+
+### Kit edit - w93-kit-edit (`docs/plans/w93-kit-edit.md`; `Tuning/forge.tres`)
+- [T0] `ForgeTuning` `autosave_delay` 0.5 s, `merge_ms` 900, `shown_max` 4, `shown_len` 24.
+
+### Content - w93-content (`docs/plans/w93-content.md`)
+- [T0] `Tests/run.gd` points `Content.ROOT` at `user://content_test_<pid>`; `content_test` removes what it writes.
+
+### Kit shell - w94-kit-shell (`docs/plans/w94-kit-shell.md`)
+- [T0] `ForgeTuning.place_gap` 0.07 s.
+
+### Pixel - w94-pixel (`docs/plans/w94-pixel.md`)
+- [T0] PixelCanvas ZOOM 1 to 8, FIT 192 px, SWATCH 9 px, COLUMNS 8, PLACE_GAP 0.08 s; `IconBuilder.HISTORY_ROWS` 40.
+
+### Verbs a - w95-verbs-a (`docs/plans/w95-verbs-a.md`)
+- [T0] `Assets/content/known_tags.json` regenerated (the `rifts` literal is gone); `Skill.gd` `FLAG_CEILING` 92 to 90.
