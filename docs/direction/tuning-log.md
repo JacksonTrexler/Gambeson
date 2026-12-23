@@ -94,3 +94,14 @@
 
 ### Tried and left - w85-ai-debuffs
 - [T0] A `harm_worth` knob (0.25) was built and removed: Brain Drain duel 40%, Humble 95%; harm price 0.15 to 0.4 took Brain Drain 47% to 12%. `more` stays at `debuff_worth`.
+
+## Wave 86 to 87 (2026-12-22)
+
+### Code names, no `??` - w87-cast-b-rest
+- [T0] `chain_hits`, `contest_rider`, `cast_paced`, `resolving`, `lead`, `RESTRIKE_AT` 12, `RESTRIKES` 3, `Test.load_factor()`, `SkillSlot.rebuild`, `Unit.bar_refusal`.
+
+### Test budgets - w86-timing-tests
+- [T0] Budgets scale by `Test.load_factor()`: ideas frame `(ms*2+3)*lf` median; fog move 1 ms x lf (median of 20); autoend idle-units under `0.15 + 0.1*lf` s; pace hurry under `min(0.4*lf, 0.55)` s.
+
+### Tried and left - w87-cast-b-rest
+- [T0] Level Down `roll_bonus` +4 (L1 8%, L5 2%) and +8 (7% / 3%) probed on copies: no help; it stays 0.

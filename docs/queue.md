@@ -1,6 +1,8 @@
 # Queue: the ready backlog for host sessions
 Wave 18 is all built (?280 to ?333), Wave 21 (?334 to ?368) and Wave 22 (?369 to ?392) and Wave 24 (?393 to ?399) and Wave 25 (?400 to ?409) and Wave 26 (?410 to ?416) and Wave 27 (?417 to ?421) and Wave 28 cards 1 to 15 and wiring (?422 to ?445) and Wave 29 (?446 to ?451) and Wave 30 (?452 to ?465) and polish rounds 2 and 3 (?466 to ?475) and Wave 32 (?476 to ?492) and Wave 33 (?493 to ?505) and Wave 34 (?509 to ?514) and Wave 35 (?515 to ?541) and Wave 36 (?546 to ?569) and Wave 37 (?570 to ?592) and Wave 38 (?593 to ?624) and Wave 39 (?625 to ?643) and Wave 40 (?644 to ?648) and Wave 41 (?649, ?650) and Wave 42 (?651 to ?664) and Wave 45 (?673 to ?678) and Wave 46 (?679 to ?683); only the follow-ups below remain. Open calls are under "Needs the user".
 
+*The remaining ready queue is small (host reading, 2026-12-22): most cards left are content-gated (Pray rank I, Phantom Pain's look, Ramut's Wrath) or wait on a measurement.*
+
 Tasks that need nothing from the user, as cards a host can launch straight into builders (`.claude/skills/coordinate/SKILL.md`).
 Maintained by the docs keeper after each merge batch: built cards removed, follow-ups that need no user input added. Date: 2026-11-24. Reconciled against the code after ?192 to ?683 (the next question is 689).
 
@@ -10,30 +12,25 @@ Before launching a wave, drop any card whose source line is now `[x]`. Built and
 F287–F289 answered (2026-12-21 and 2026-12-22). Part 2 hasn't arrived yet. Built (?815 to ?826): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w-replay, w-analytics, w-mindpalace, the AI's unused-skill fixes, the gods' build-out (cards 1, 2, 4), skill icons.
 
 ## Cast rework (F281, F282; `docs/plans/review-cast-composition.md`)
+*Complete (host reading, 2026-12-22): stages A, C and B are built (?835, ?842 to ?853, ?861). Knowingly left: AI, tile and choice casts stay whole (pace them if render_fight shows AI cast frames as the spikes), Stage B points 1 and 2 (lift the one-off `_cast` branches; the Strike rider on Volley), and threads (stage C point 4), not started.*
 Order A → C → B (12-21 sheet, D1 defaults; F282: yes to the one "skill tweak" field and to deleting one-skill fields as they fold). The user's 2026-12-22 F281 answer, verbatim in follow-up.md: "b: great, c: correct if player is outta time they're outta time. try not to cause input delay as a result of rendering: if player clicks at 1 second mark, they did something at 1 second mark whether or not they are using a weaker device. *ideally* the rendering is optimized and caught up though. A that sounds fine as long as using a skill isn't too many clicks, default cast (retap / press 4 twice etc.) should use unit AI guess to targeting based on behavior of controlled unit, reduce universal exhaustion penalty for skills used this way (spam exhaustion penalty applies as usual)".
-- **w-cast-b (A and C have landed; Stage B built as `w82-cast-b`, `w82-cast-b1b`, `w83-cast-b1c`, `w83-cast-b1d`, `w84-cast-b4`, `w84-skill-tweak`, `w85-cast-b4b`, ?842 to ?853):** left: point 1 (lift the one-off `_cast` branches) and point 2 (the Strike rider on Volley), the gates before the plan, then `cast_paced()` and the paced-input guards (?835). Point 4 is done: every family is folded or assessed kept.
 
 ## Wave 76 to 79 follow-ups (need nothing from the user)
 Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 to ?820): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w78-camera-bar, w77-shot-driver, w77-deslop-sizes, w78-three-rows, w77-prep-banner.
 - **w80-cast-reactions (?816):** other skills reacting to the `&"cast"` trigger (the hook is built, Reflex is its one user).
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
-- **w82-cast-b-rest (?831, ?835):** Stage B points 1 and 2 (above), `chain.gd` owning its hit loop and `contest_rider` (small); then `cast_paced()` and the paced-input guards (?835).
 - **w81-never-cast-balance (?837, ?841; built in part ?850, ?854, ?855):** skills still never cast: Brain Drain and Haluca (rarely have AP, reach and mana together at rank I: balance, not AI; the valuation was tried and does not help, ?854); Starpanel, Starnest and Generator need a Power-grid model in the AI.
 - **w85-pray-rank-one (?850):** Pray at rank I is a content gap: Eros, Sol, Vetruvis and Drael have nothing to act on near a level 1 caster. Needs rank I prayers for those gods (data and behaviour through the tools). Needs nothing from the user unless it changes a god's identity (then a T2/T3).
 - **w86-humble-tuning (?855):** Humble holds 65-70% in 3v3 duels, slightly above the 55-65% target: a later number-only tuning look (AP 5 and cost 3 are the levers; `cut_share` and `cut_min` on `humble.gd` stay).
-- **w86-level-down-roll (?855):** `level_drain.gd` (Level Down) still ignores `Skill.roll_bonus` as Death's `slay.gd` did; read it the same way if a duel shows Level Down dominant.
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
-- **w86-hotbar-shared (?856):** lift the battle hotbar's arrange code out of HUD into the shared part the Library desk reuses (a tidy, no behaviour change).
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
-- **w81-render-budget (?836):** render_fight's AI budget (50 ms) still varies with CPU load; consider a fixed budget for that sim.
-- **w83-studies-sheet (?846):** read a study from a unit's own sheet (studies drop only from the Librarium and count while in the stash).
-- **w83-builds-merge (?845):** fold the named-builds list (`Game.library.builds`) into the letters, or keep them apart on purpose.
-- **w83-gist-lead (?842):** a `Parts` lead slot so folded behaviours' gist phrases can sit before effect phrases.
+- **w87-level-down-balance (?861):** *Level Down is weak in duels (L1 13%, L5 3%); a +4 / +8 roll bonus did not help, so the look is what a drained level is worth (effect, AP, cost): a number-only balance card.*
+- **w87-timing-mutations (?859):** *mutation-check the stats, autoend and pace timing tests (slow each and watch it fail), as ideas and sight were.*
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
 ## In flight (not here to launch)
-`w86-timing-tests` is running now.
+Nothing is running now.
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.

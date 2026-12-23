@@ -696,3 +696,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **XP on undo, glare tiers, the fang glyph, the plan hotbar (w86-misc-follow)**. (?856)
 - [x] **Reflex foresight, the tether price, Certain Death's replies (w86-ai-follow)**. (?857)
 - [x] **verify.sh runs `analytics.py check`; milestone `polish-16`; the italics convention (?858)**. (?858)
+- [x] **Timing tests made load-robust: `Test.load_factor()`, medians (w86-timing-tests)**. (?859)
+- [x] **Shared `SkillSlot.rebuild` and `Unit.bar_refusal`, render_fight without an AI budget, studies from a pack, builds kept apart (w87-tidy)**. (?860)
+- [x] **`chain.gd` owns its hit loop, `contest_rider`, `cast_paced()` for the player's orders, Level Down's roll bonus, the Gist lead (w87-cast-b-rest)**. (?861)

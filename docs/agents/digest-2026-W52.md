@@ -60,3 +60,6 @@
 - [taste] Ring of Blue Blazes sits in Loot/alabaster with weight 1, like its other epics (w85-ai-debuffs).
 - [taste] `lost()` counts the Dazed a new summon adds to bodies already held (w86-ai-follow).
 - *Milestone `polish-16` tagged at 4bb678fd. The user's 2026-12-23 words on italics for interpreted direction are in `docs/agents/answers-2026-12-22.md`.*
+
+## Wave 86 to 87 (2026-12-22)
+- [taste] `bar_refusal` lives on Unit beside `bar_place` (w87-tidy).
