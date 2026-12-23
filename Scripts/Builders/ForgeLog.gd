@@ -203,11 +203,13 @@ static func from_text(text: String) -> ForgeLog:
 
 # The hidden id's seam: how a resource with a file is named in JSON, and found again.
 static func ref(r: Resource) -> Dictionary:
-	return {res = r.resource_path}
+	return {res = r.resource_path, gid = Content.gid(r)}
 
 
+# The file's resource, unless the file now holds another thing (a gid of its own that isn't the one named).
 static func resolve(d: Dictionary) -> Resource:
-	return load(d.res)
+	var r: Resource = load(d.res)
+	return null if r != null and d.has("gid") and r.has_meta(&"gid") and r.get_meta(&"gid") != d.gid else r
 
 
 static func _internal(r: Resource) -> bool:

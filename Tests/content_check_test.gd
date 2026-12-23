@@ -225,3 +225,21 @@ func test_terrain_effect_property_rules() -> void:
 
 func test_missing_file() -> void:
 	_caught("item", null, "won't load")
+
+
+# The known tags a source run uses are computed live from the scripts' text; skill.py's grep is the other copy. They must agree on this tree.
+func test_known_tags_live_equal_python() -> void:
+	var out := []
+	var code := OS.execute("python3", ["-c", "import sys,json; sys.path.insert(0, sys.argv[1]); import skill; print(skill.known_json(), end='')", ProjectSettings.globalize_path("res://Util")], out)
+	if code != 0:
+		ok(true, "python3 is not here (exit %d): parity is run by Util/parity.sh" % code)
+		return
+	var py: Dictionary = JSON.parse_string(out[0])
+	var live := ContentCheck._live_known()
+	var same := true
+	for k in ["skills", "scripts"]:
+		var a := Array(live[k].keys())
+		a.sort()
+		var b: Array = py[k]
+		same = same and a == b
+	ok(same and live.skills.size() > 300, "the live grep and skill.py known-tags list the same words (%d)" % live.skills.size())
