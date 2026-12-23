@@ -28,24 +28,63 @@ const DIRS := {
 # to the thing holding them. The rest are shared files, picked by name.
 const INLINE: Array[StringName] = [&"Effect", &"Tier", &"Slot", &"SkillCheck", &"Requirement", &"Downed", &"Bio", &"ArenaSide",
 		&"SkillTweak", &"Behaviour"]
+const ICON_DIRS := {"res://Skills": "res://Icons/Skills", "res://Items": "res://Icons/Items", "res://Effects": "res://Icons/Effects"}  # folder -> where its icons are
 const PICTURES: Array[String] = ["res://Units", "res://Icons/Skills", "res://Tiles"]  # where a Texture2D field looks
 
 static var _files := {}  # folder -> [file names], read once a run (refresh() forgets)
 
 
-# An entry a picker offers: what it's called and how to make (or load) it.
+# An entry a picker offers: what it's called and how to make (or load) it. `id` is its file's name (a tag entry sets its own), `tags`
+# and `picture()` are read the first time a picker asks (a file's own `tags`, its icon file), `pin` keeps a special row (None, New)
+# on top of an unfiltered list.
 class Entry:
 	var label := ""
 	var path := ""  # the file it loads from; "" for a new one
 	var make: Callable
+	var id := ""
+	var pin := false
+	var _tags: Variant = null
+	var _pic: Variant = false
 
 	func _init(l: String, p: String, m: Callable) -> void:
 		label = l
 		path = p
 		make = m
+		id = p.get_file().get_basename()
 
 	func get_value() -> Variant:
 		return make.call()
+
+	# What a recent-picks list remembers it by.
+	func key() -> String:
+		return path if path != "" else id
+
+	func set_tags(t: Array) -> Entry:
+		_tags = t
+		return self
+
+	# The tags of the resource it loads (a skill's, an item's), [] for a file with none.
+	func tags() -> Array:
+		if _tags == null:
+			_tags = []
+			if path.ends_with(".tres"):
+				var r: Variant = load(path)
+				if r is Object and "tags" in r:
+					_tags = Array(r.get("tags"))
+		return _tags
+
+	# Its icon: the picture itself for a .png, else the icon file beside the kind (Icons/Skills/<id>.png); null: none.
+	func picture() -> Texture2D:
+		if _pic is bool:
+			_pic = null
+			if path.ends_with(".png"):
+				_pic = load(path)
+			elif id != "":
+				var dir: String = ICON_DIRS.get(path.get_base_dir(), "")
+				var p := dir.path_join(id + ".png")
+				if dir != "" and ResourceLoader.exists(p):
+					_pic = load(p)
+		return _pic
 
 
 static func refresh() -> void:
@@ -149,6 +188,20 @@ static func name_of(r: Object) -> String:
 	if r.get_script():
 		return (r.get_script() as Script).resource_path.get_file().get_basename().capitalize()
 	return r.get_class()
+
+
+# What a picker's trigger shows for a value held now: a file's label, else its name.
+static func label_of(r: Object) -> String:
+	if r is Resource and r.resource_path != "" and not r.resource_path.contains("::"):
+		return _label_of(r.resource_path)
+	return name_of(r)
+
+
+# A tag (or any word) as an entry: its own id and its colour chip.
+static func word_entry(w: StringName) -> Entry:
+	var e := Entry.new(String(w), "", func() -> StringName: return w)
+	e.id = String(w)
+	return e.set_tags([w])
 
 
 static func _label_of(p: String) -> String:
