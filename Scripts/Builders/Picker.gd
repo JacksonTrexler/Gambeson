@@ -53,7 +53,7 @@ class Row extends RefCounted:
 	var rank := 0  # in the recent list (-1: not in it)
 	var at := 0  # where it came in
 	var filled := false
-	var chips := HBoxContainer.new()
+	var chips := VBoxContainer.new()
 
 
 # Opens a picker over `entries` under `anchor`; `on_pick` takes the chosen Catalogue.Entry.
@@ -137,6 +137,7 @@ static func reset(path: String) -> void:
 
 func _ready() -> void:
 	layer = LAYER
+	add_to_group(&"picker")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var ui := Control.new()
 	ui.theme = Ui.theme()
@@ -150,7 +151,6 @@ func _ready() -> void:
 			close())
 	ui.add_child(back)
 	var card := PanelContainer.new()
-	card.theme_type_variation = &"Card"
 	var vp := get_viewport().get_visible_rect().size
 	card.custom_minimum_size = Vector2(clampf(vp.x - 16, CARD_W.x, CARD_W.y), clampf(vp.y - 16, CARD_H.x, CARD_H.y))
 	ui.add_child(card)
@@ -210,7 +210,7 @@ func _row(e: Catalogue.Entry) -> Row:
 	r.id = e.id.to_lower()
 	r.box.add_theme_constant_override(&"separation", 2)
 	r.chips.add_theme_constant_override(&"separation", 1)
-	r.chips.custom_minimum_size.x = CHIPS * 4
+	r.chips.custom_minimum_size.x = 3
 	r.box.add_child(r.chips)
 	var b := r.button
 	b.text = e.label
@@ -237,7 +237,7 @@ func _fill(r: Row) -> void:
 	for c in seen:
 		var chip := ColorRect.new()
 		chip.color = c
-		chip.custom_minimum_size.x = 3
+		chip.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.chips.add_child(chip)
 	r.button.icon = e.picture()

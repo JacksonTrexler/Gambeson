@@ -27,3 +27,16 @@ No `forges-requirements.md` exists yet (R ids: none to name); the user's bars (f
 - `Scripts/Builders/Picker.gd`: `Picker.open(anchor, entries, on_pick, {scope, new, skip, current})`; `Picker.score()` is the matching rule; `recent()/remember()/reset()`.
 - `Catalogue.Entry` gains `id`, `pin`, `tags()`, `set_tags()`, `picture()`, `key()`; `Catalogue.label_of()`, `word_entry()`, `ICON_DIRS`.
 - `Fields.Pick` is a trigger Button (text = what it holds) with `choices()`/`open_picker()`; `List`, `TagList`, `Map` likewise.
+- `Util/ui_check.gd`: states `picker` (skill builder, effects list open) and `picker_tags` (tag list, "ph" typed); `_leave` closes the Picker (group `picker`).
+- Card is the theme's opaque Panel (Card variation bled the form through); chips are vertical segments in a 3 px column so names align.
+
+## Tests
+- `Tests/builders_test.gd`: +2 tests, +15 checks: `test_picker_filters_by_name_id_and_tag` (name, id, tag, word order, every-word rule; 482 real rows open+filter under a load-scaled budget), `test_picker_pick_writes_the_field` (List pick through Form, recent first, Pick/None, tag typed word). No existing test changed.
+- Mutation spot-checks (each failed the named test, reverted): tags ignored in `score` (tag + every-word checks), id match removed (name-before-id check), List `_add` not writing (Enter-takes-top-row check), `remember` removed (crash on `recent()[0]`).
+
+## Shots (UI-CHECK, sizes=all)
+- `.../scratchpad/uishot_after` (picker, picker_tags, skill_builder): 2 errors, both `window` (portrait: this Mac's screen gave 1170x2104 not 1170x2532, capture not at size), warnings are tap-small and text-small at landscape/portrait (known: 480x270 design at 2x; the existing builder shows the same), none overlap/offscreen from the Picker. Looked at wide, four_three, portrait of both states: opaque card, focused box ringed, rows aligned, chips coloured.
+- UI picker at portrait, picker: row text 7 design px is 4.7 pt, taps 11 pt high. Same theme sizes as the rest of the builder. Left: known (F292).
+
+## Undone
+- Builder's Start from (w94-kit-shell). Enum `Options` stays an OptionButton. Keyboard flow (Down from box, Up from first row, '/', Ctrl+F) is code-only, not unit-tested; checked by reading, not by a test.
