@@ -311,3 +311,11 @@
 - [T1] *A cue part's Settings toggle is one generic field (`CueComponent.pref`); SettingsPanel tells Feedback of every change in `_put`.*
 - [T1] *Clock numbers in a new `FeedbackTuning`, not HudTuning (w89-reticle owns HudTuning edits this wave).*
 - [T1] *Target lock speed a picker on Gameplay (Normal 1.0, Relaxed 2.0); Reduce motion on Display; Audio a tab before Stats.*
+
+### Targeting reticle (w89-reticle, plan `docs/plans/w89-reticle.md`)
+- [T1] Two stats: a left-to-right gradient (as `{g:}` in summaries), not a hard split. -- alt: split diamond halves.
+- [T1] Lock flash and pulse run from when Overlay first sees a cell locked (`_locked_at`); the interface has no timestamp.
+- [T1] A cancel shrinks the reticle as last set, even after the list dropped it (`_gone`).
+- [T1] Reduce motion (pref `reduce_motion`, default false, read each second): no scale or pulse; fades, grey and the lock's one flash stay. *Read "colour changes only" as allowing alpha fades.*
+- [T1] A dark shadow line under the outline so white reads on pale ground (`shadow` knob; 0 drops it).
+
