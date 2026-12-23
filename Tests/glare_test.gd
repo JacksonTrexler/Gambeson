@@ -126,3 +126,20 @@ func test_sturdy_falls_short() -> void:
 		ok(bare[2] >= 0.9 and bare[1] >= 0.5, "unarmored, rank %d: a lot builds, nearly always (%s)" % [r, rows[-1]])
 		ok(heavy[2] >= 0.7 and heavy[1] < bare[1] and heavy[1] >= 0.2, "sturdy armor, rank %d: less, yet still usually some (%s)" % [r, rows[-1]])
 	print("glare table: ", " | ".join(rows))
+
+
+# ?817: a glare's share scales a damage tier like the effects: a glared Strike lands at half its mult on a half share, a plain one unscaled.
+func test_tier_scaled() -> void:
+	stage(lancin, {v(1): Vector2i(2, 3), v(3): Vector2i(3, 3)})
+	var gaze: Skill = strike.duplicate()
+	gaze.tags = strike.tags.duplicate()
+	gaze.tags.append(Glare.TAG)
+	var mult := func(s: Skill, k: float) -> float:
+		var tags: Array[StringName] = v(1).skill_tags(s)
+		for st: Variant in b.plan_landing(v(1), s, v(3), true, 1, 1, tags, 0, [0, 0, 0, 0, 0.0], k).steps:
+			if st is CastPlan.Blow:
+				return st.mult
+		return -1.0
+	var whole: float = mult.call(gaze, 1.0)
+	ok(whole > 0.0 and is_equal_approx(mult.call(gaze, 0.5), whole * 0.5), "a glare's half share halves its damage tier (%s)" % mult.call(gaze, 0.5))
+	ok(is_equal_approx(mult.call(strike, 0.5), mult.call(strike, 1.0)), "a plain skill's tier is not scaled by strength")

@@ -44,7 +44,7 @@ func terms(t: SkillTerms) -> void:
 
 
 func gist_parts(_c: Cast, p: Gist.Parts) -> void:
-	p.add("linking its teammates")
+	p.lead("linking its teammates")
 	p.key(&"buff")
 
 

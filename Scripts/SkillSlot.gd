@@ -339,6 +339,27 @@ func set_badge(n: int) -> void:
 		queue_redraw()
 
 
+# Sizes `row` to n arrangeable slots (one per hotbar index, each wired to the given drop, clear and press handlers), rebuilding only when the
+# count differs; true if it did. The battle bar (HUD) and the Library desk's plan bar share it.
+static func rebuild(row: Control, n: int, square: bool, on_drop: Callable, on_clear: Callable, on_press := Callable()) -> bool:
+	if row.get_child_count() == n:
+		return false
+	for c in row.get_children():
+		row.remove_child(c)
+		c.queue_free()
+	for i in n:
+		var s := SkillSlot.new()
+		s.name = "Slot%d" % i
+		s.index = i
+		s.set_square(square)
+		s.dropped.connect(on_drop)
+		s.cleared.connect(on_clear)
+		if on_press.is_valid():
+			s.pressed.connect(on_press.bind(i))
+		row.add_child(s)
+	return true
+
+
 # Turns the square look on (the skills bar along the bottom) or off (the left bar's rows).
 func set_square(on: bool) -> void:
 	if on == square:

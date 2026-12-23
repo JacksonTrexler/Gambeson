@@ -67,3 +67,26 @@ static func steps(w: float, e: float) -> int:
 	if not t.enabled or w <= e:
 		return 0
 	return clampi(ceili((w - e) / w * t.max_steps - 0.0001), 0, t.max_steps)
+
+
+# For the AI's price (Behaviour.tethered()): the bodies' worth a summon of k more, each of weight `each` (scene_level()), takes: the share
+# TetherTuning.ai_loss of every body in hand, new ones included, that Dazed would add (its steps after less before, of max_steps). 0 untethered.
+static func lost(b: Battle, by: Unit, k: int, level: int, rank: int) -> float:
+	var t := TetherTuning.current()
+	var have := held(b, by).size()
+	var w := weight(b, by)
+	var e := bears(by, rank)
+	var each := maxf(level * t.per_level + t.per_body, 0.0)
+	var share := t.ai_loss / maxf(float(t.max_steps), 1.0)
+	return maxf(float(have + k) * steps(w + k * each, e) * share - float(have) * steps(w, e) * share, 0.0)
+
+
+# The level a summon of `scene` arrives at (its root's own, else a unit's default 1), read without raising one.
+static func scene_level(scene: PackedScene) -> int:
+	if scene == null:
+		return 1
+	var st := scene.get_state()
+	for i in st.get_node_property_count(0):
+		if st.get_node_property_name(0, i) == &"level":
+			return int(st.get_node_property_value(0, i))
+	return 1

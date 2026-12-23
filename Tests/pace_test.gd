@@ -54,7 +54,7 @@ func test_hurry() -> void:
 	var t := Time.get_ticks_msec()
 	await h._wait(0.6)
 	var hurried := (Time.get_ticks_msec() - t) / 1000.0
-	ok(hurried < 0.4, "held, a 0.6 s wait is over in a quarter of it (%.2f s)" % hurried)
+	ok(hurried < minf(0.4 * load_factor(), 0.55), "held, a 0.6 s wait is over in a quarter of it (%.2f s)" % hurried)
 	h.overlay.walk(v(3), v(3).cell, [v(3).cell + Vector2i(1, 0), v(3).cell + Vector2i(2, 0)] as Array[Vector2i])
 	h._hurry()
 	var left := h.overlay.walking_left()

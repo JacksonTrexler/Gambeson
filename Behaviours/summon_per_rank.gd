@@ -29,7 +29,22 @@ func count(c: Cast) -> int:
 
 # The bodies its cast adds that stay in hand (the AI prices these): none past the soft cap.
 func bodies(c: Cast) -> int:
+	return kept(c)
+
+
+# The ones that stay in hand (the cap's room, at most its count).
+func kept(c: Cast) -> int:
 	return clampi(cap(c) - in_hand(c.battle, c.caster).size(), 0, count(c)) if c.battle else count(c)
+
+
+# The bodies' worth its tether takes (Tether.lost()): each it keeps weighs as the level of the unit it raises.
+func tethered(c: Cast) -> float:
+	return Tether.lost(c.battle, c.caster, kept(c), Tether.scene_level(pool_scene(c)), c.impact_rank()) if c.battle else 0.0
+
+
+# The scene its AI price reads a level from: `scene`, or the pool's own first.
+func pool_scene(c: Cast) -> PackedScene:
+	return scene if pool == null or pool.units.is_empty() else pool.units[0]
 
 
 # How many of its summoner's own it holds in hand: its impact rank + the cast's stat mod.

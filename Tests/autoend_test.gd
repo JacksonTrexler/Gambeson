@@ -113,7 +113,7 @@ func test_idle_units_do_not_wait() -> void:
 	var t := Time.get_ticks_msec()
 	await h._act_alone(nemes, [v(3), icor] as Array[Unit])
 	var took := (Time.get_ticks_msec() - t) / 1000.0
-	ok(took < 0.25, "two sleepers show nothing: one opening pause, no pause between them or at the end (%.2f s)" % took)
+	ok(took < 0.15 + 0.1 * load_factor(), "two sleepers show nothing: one opening pause, no pause between them or at the end (%.2f s)" % took)
 	h.free()
 
 

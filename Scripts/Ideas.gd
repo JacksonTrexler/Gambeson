@@ -23,10 +23,11 @@ static func samples(int_mod: int) -> int:
 	return maxi(t.samples_base + maxi(int_mod, 0) * t.samples_per_int, 1)
 
 
-# The trees the stash holds studies of, and how many of each: {SkillTab: n}.
-static func studies() -> Dictionary:
+# The trees the stash holds studies of, and how many of each: {SkillTab: n}. `carried`: a unit's own pack (Unit.pack) too, so its study counts for
+# its ideas where the stash's count for everyone's (w87: a unit takes a study by carrying it; none is used up).
+static func studies(carried: Array = []) -> Dictionary:
 	var out := {}
-	for it: Item in Game.stash:
+	for it: Item in Game.stash + carried:
 		if it and it.study != &"" and ResourceLoader.exists("res://Trees/%s.tres" % it.study):
 			var tab: SkillTab = load("res://Trees/%s.tres" % it.study)
 			out[tab] = int(out.get(tab, 0)) + 1
@@ -172,7 +173,12 @@ static func start(i: int, host: Node, trend: Variant = null) -> Run:
 	host.add_child(plan)
 	var rates: Dictionary = trend if trend is Dictionary else Analytics.rates("res://reports/analytics", t.trend_days, t.trend_min_held)
 	var seed := hash("%s|%s|%d" % [e.get("name", ""), e.get("role", ""), int(e.get("level", 1))])
-	var r := Run.new(plan, Builds.mod(i, &"wisdom"), Builds.mod(i, &"intelligence"), seed, studies(), rates)
+	var pack: Array = []
+	for d in e.get("pack", []):
+		var it := Save.item_in(d)
+		if it:
+			pack.append(it)
+	var r := Run.new(plan, Builds.mod(i, &"wisdom"), Builds.mod(i, &"intelligence"), seed, studies(pack), rates)
 	r.owned = plan
 	return r
 

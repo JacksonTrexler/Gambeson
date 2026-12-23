@@ -130,3 +130,30 @@ func test_show_queue() -> void:
 		pass
 	ok(h.log_box.get_parsed_text().length() > lines.length() and h._shows.is_empty(), "it caught up: %d pieces played, the log has its line" % n)
 	h.free()
+
+
+# An order's cast resolving over frames (HUD._order_cast(): Battle.cast_paced()) is no one's seconds and takes no other order: the clock
+# charges nothing meanwhile, a press is held, and it is given again once the cast is done.
+func test_paced_order() -> void:
+	stage(lancin, {v(1): Vector2i(1, 2), v(3): Vector2i(2, 2)})
+	b.player = v(1)
+	var h := await hud(null, 0.45)
+	h._end_intro()
+	h.clock_on = true
+	h.clock = 30.0
+	Pace.slice_ms = 0.0
+	var took := [null]
+	var order := func() -> void: took[0] = await h._order_cast(v(1), strike, v(3))
+	order.call()
+	ok(h.resolving and took[0] == null, "mid-cast: resolving over frames")
+	var press := InputEventKey.new()
+	press.keycode = KEY_ESCAPE
+	press.pressed = true
+	h._input(press)
+	h._tick_clock(5.0)
+	ok(h._held == [press] and is_equal_approx(h.clock, 30.0), "a press held, no seconds charged (%.1f)" % h.clock)
+	while h.resolving:
+		await tree.process_frame
+	Pace.slice_ms = Pace.SLICE_MS
+	ok(took[0] == true and h._held.is_empty(), "done: it took, and the press was given again")
+	h.free()

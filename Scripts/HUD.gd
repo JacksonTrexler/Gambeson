@@ -94,6 +94,8 @@ var hover := NOWHERE
 var focus_cell := NOWHERE  # a tile (and whoever's made out on it) held up for a look: the card and the tile pane show it, whoever's selected (focus())
 var _pending: Dictionary = {}  # a left click waiting out TARGET_HOLD: {cell, force, inspect, alt, wait} (press())
 var busy := false  # units are acting on their own; the player waits
+var resolving := false  # an order's cast is resolving over frames (_order_cast(): Battle.cast_paced()): inputs wait for it, the clock charges nothing
+var _held: Array[InputEvent] = []  # inputs pressed while resolving, given again once it's done
 var _closing := false  # a side's turn has ended under its last walks, still showing (_act_alone())
 var plan := {}  # the hovered move, as the selected unit expects it (Battle.walk)
 var caught: Array[Unit] = []  # the units an aimed area skill would catch at the hovered tile (_caught()): they glow fully
@@ -171,6 +173,7 @@ var _roll := {}  # the attack roll the next used signal is for (_on_attacked())
 var _looks: Array = []  # [by, total, against, whether the player knows `against`]: investigations of the skill being used, logged after it
 var _falls: Array[String] = []  # "X falls" lines, held until the hit that did it is logged (_flush_falls())
 var _paid: Array[Item] = []  # the spoils the end screen paid into the stash (taken back if the blow is undone: _close_over())
+var _xp_before: Array = []  # [entry, _xp_won as it stood before it] for the last few actions: an undo gives the tally back (_on_undone)
 var _xp_won: Dictionary = {}  # name -> [XP its side's unit earned this battle, its level now, whether it levelled]: the end screen's "what was gained" (_on_phase())
 var _earned: Array = []  # [what it's for, "Brick +6"]: XP its side earned, logged after the falls (_flush_falls())
 
@@ -295,6 +298,7 @@ func _ready() -> void:
 	battle.used.connect(_on_touch_use)
 	battle.turn_changed.connect(func(_was: Faction, _now: Faction): _touch_all = true)
 	battle.journal.logged.connect(_stamp)
+	battle.journal.logged.connect(_keep_xp)
 	battle.journal.undone.connect(_on_undone)
 	battle.mind.rewound.connect(_on_rewound)
 	battle.get_node("Units").child_entered_tree.connect(func(n: Node): _touched[n] = true)  # a unit raised or fielded: looked at at once
@@ -545,6 +549,10 @@ func _process(delta: float) -> void:
 func _input(e: InputEvent) -> void:
 	if e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
 		turn_timer.stamp(Time.get_ticks_usec())  # its own time, for the clock (TurnClock): whatever the frame that handles it costs
+	if resolving and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
+		_held.append(e)  # (a press, or its release: they keep their order) given again when the cast is done
+		get_viewport().set_input_as_handled()
+		return
 	pads.note(e)
 	if help.visible and (e is InputEventJoypadButton or e is InputEventKey) and _guide_pad(e):
 		get_viewport().set_input_as_handled()
@@ -930,7 +938,7 @@ func _quick_next(u: Unit, i: int, s: Skill) -> bool:
 # Runs an intent for s as a quick cast: its unit's exhaustion takes it so for the length of the cast (Exhaustion.quick).
 func _quick_run(u: Unit, s: Skill, it: Dictionary) -> void:
 	u.exhaustion.quick = s
-	_run(it)
+	await _run(it)
 	u.exhaustion.quick = null
 
 
@@ -1892,7 +1900,7 @@ func _tick_clock(delta: float) -> void:
 	clock_label.visible = on
 	if not on:
 		return
-	if not (settings.visible or help.visible):
+	if not (settings.visible or help.visible or resolving):
 		clock = maxf(clock - delta, 0.0)
 	var shown := minf(clock, turn_seconds())
 	clock_label.text = "%ds" % ceilf(shown)  # seconds: a bare number reads as a score
@@ -1904,6 +1912,12 @@ func _tick_clock(delta: float) -> void:
 
 # A step of the player's side was logged (Journal.logged): it took the clock's run since the last one (entry.took), which Mindpalace gives a
 # share of back if it is taken back (_on_rewound()).
+func _keep_xp(e: Dictionary) -> void:
+	_xp_before.append([e, _xp_won.duplicate(true)])
+	if _xp_before.size() > 24:
+		_xp_before.pop_front()
+
+
 func _stamp(e: Dictionary) -> void:
 	if not clock_on:
 		return
@@ -1914,7 +1928,12 @@ func _stamp(e: Dictionary) -> void:
 
 # A step was taken back (Journal.undone: Mindpalace's skill or key): the board as it was. What the player had armed or picked, and every
 # unit's bars, are drawn again.
-func _on_undone(_e: Dictionary) -> void:
+func _on_undone(e: Dictionary) -> void:
+	for i in range(_xp_before.size() - 1, -1, -1):
+		if is_same(_xp_before[i][0], e):
+			_xp_won = _xp_before[i][1]  # the XP the undone action credited is taken back with it
+			_xp_before.resize(i)
+			break
 	if over.visible and battle.phase != Battle.Phase.OVER:
 		_close_over()  # the blow that ended the battle was taken back: play goes on
 	picked.clear()
@@ -2744,13 +2763,31 @@ func _run(it: Dictionary) -> void:
 			var why := why_not(u, s, target)
 			var took := false
 			if why == "" or not walked:
-				took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false)) if s.on_tile() else (target != null and battle.cast(u, s, target, false, picked, chose))
+				if s.on_tile():
+					took = battle.cast_at(u, s, it.cell, not it.alt, chose, it.get("fall", false))
+				elif target != null:
+					took = await _order_cast(u, s, target)
 			if took:
 				_done(u, walked)
 				return
 			_refuse(u, why if why else "%s doesn't take" % s.name)
 			_replan()
 			_mark()
+
+
+# An order's cast of s by u on t (_run()): watched, over frames (Battle.cast_paced(): a frame may go between its steps, w87-cast-b-rest), the
+# inputs pressed meanwhile held and given again after it; unwatched (pace 0: tests), whole. Whether it took.
+func _order_cast(u: Unit, s: Skill, t: Unit) -> bool:
+	if pace <= 0.0:
+		return battle.cast(u, s, t, false, picked, chose)
+	resolving = true
+	var took: bool = await battle.cast_paced(u, s, t, picked.duplicate(), chose)
+	resolving = false
+	var again := _held.duplicate()
+	_held.clear()
+	for e in again:
+		Input.parse_input_event(e)
+	return took
 
 
 # A click on a foe while picking: in or out of the picks, no more than the skill takes.
@@ -4376,20 +4413,7 @@ func _open_book() -> void:
 
 
 func _rebuild_bar() -> void:
-	var n := _bar_slots(selected if selected and hand(selected) else null)
-	if bar.get_child_count() == n:
-		return
-	for c in bar.get_children():
-		bar.remove_child(c)
-		c.queue_free()
-	for i in n:
-		var s := SkillSlot.new()
-		s.index = i
-		s.pressed.connect(_click_slot.bind(i))
-		s.dropped.connect(_on_dropped)
-		s.cleared.connect(_on_cleared)
-		s.set_square(bar_bottom)
-		bar.add_child(s)
+	SkillSlot.rebuild(bar, _bar_slots(selected if selected and hand(selected) else null), bar_bottom, _on_dropped, _on_cleared, _click_slot)
 
 
 # Moves the skills bar (the bar and the band after it) between the left panel and a bar along the bottom of the screen, where each
@@ -4607,19 +4631,9 @@ func _on_dropped(i: int, s: Skill, _from: int) -> void:
 		if i == u.clover() and battle.phase == Battle.Phase.TURNS and battle.turn != u.faction:
 			_say("A clover slot is filled on its unit's own turn")
 		elif not u.bar_place(s, i):
-			var kind: String = Skill.CATEGORIES.get(u.slot_kind(i), "")
-			if u.rank(s) == 0:
-				_say("%s doesn't know %s" % [_name(u), s.name])
-			elif s.pillar() or (u.hotbar[i] and u.hotbar[i].pillar()):
-				_say("Pillar skills keep the last slots")
-			elif u.sealed(i):
-				_say("A curse has sealed this slot")
-			elif not u.slot_works(i):
-				_say(SkillSlot.NO_LUCK)
-			elif u.slot_cost(s) > 1:
-				_say("%s takes %d slots side by side: a run of them that each fit it" % [s.name, u.slot_cost(s)])
-			elif kind:
-				_say("%s slots hold only %s skills" % [kind, kind.to_lower()])
+			var why := u.bar_refusal(s, i, _name(u))
+			if why != "":
+				_say(why)
 		_keep_bar(u)
 		_mark()
 

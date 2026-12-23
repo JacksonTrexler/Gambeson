@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="3_tier"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
-[ext_resource type="Script" path="res://Behaviours/hitch.gd" id="b_hitch"]
+[ext_resource type="Script" path="res://Behaviours/contest_rider.gd" id="b_contest_rider"]
+[ext_resource type="Resource" path="res://Effects/hitched.tres" id="r_hitched"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -11,8 +12,19 @@ rank = 1
 dice = Vector2i(1, 4)
 stat = &"strength"
 
-[sub_resource type="Resource" id="Behaviour_hitch"]
-script = ExtResource("b_hitch")
+[sub_resource type="Resource" id="Behaviour_contest_rider"]
+script = ExtResource("b_contest_rider")
+mine = &"strength"
+theirs = Array[StringName]([&"strength", &"dexterity"])
+ties = false
+status = ExtResource("r_hitched")
+turns = 1
+lasting = true
+key = &"hitched"
+note = "Holds it"
+term = "grapple"
+gist = "hooking on"
+says = "A hit grapples: a $contest, {o:str mod} + {r:$rank} vs the better of {d:str mod} and {d:dex mod}. Won, it holds the foe, and its moves this turn tow it {r:$rank} tile$s the same way. The grip ends with its turn"
 
 [resource]
 script = ExtResource("1_skill")
@@ -23,5 +35,5 @@ ap = 3.0
 cost = 1
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_hitch")])
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_contest_rider")])
 grapples = true

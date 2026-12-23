@@ -22,7 +22,7 @@ func takes(c: Cast, ri: int, req: Array) -> int:
 	var b := c.battle
 	var caster := c.caster
 	var t := c.target
-	var vs := b.check(caster, c.skill.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = caster.skill_tags(c.skill), their_bonus = Battle.stand_bonus(t, ri), cut = Battle.stand_share(t, ri)})  # its last stand; the caster wins ties
+	var vs := b.check(caster, c.skill.stat(), t, &"", {bonus = int(req[0]) + c.skill.roll_bonus + c.skill.roll_per_rank * ri, edge = int(req[2]), tags = caster.skill_tags(c.skill), their_bonus = Battle.stand_bonus(t, ri), cut = Battle.stand_share(t, ri)})  # its last stand; the caster wins ties
 	b.contested.emit(caster, t, vs.mine.total, vs.theirs.total)
 	b._lose_cover(caster)
 	b._lose_cover(t)
@@ -40,7 +40,7 @@ func takes(c: Cast, ri: int, req: Array) -> int:
 # through hit_chance()).
 func odds(u: Unit, s: Skill, t: Unit, ri: int, b: Battle) -> float:
 	var req: Array = b.requirement(u, s, t, u.rank(s)) if b else [0, 0, 0, 0, 0.0]
-	return Battle.odds(u, s.stat(), t, &"", {bonus = int(req[0]), edge = int(req[2]), tags = u.skill_tags(s), their_bonus = Battle.stand_bonus(t, ri), cut = Battle.stand_share(t, ri)})
+	return Battle.odds(u, s.stat(), t, &"", {bonus = int(req[0]) + s.roll_bonus + s.roll_per_rank * ri, edge = int(req[2]), tags = u.skill_tags(s), their_bonus = Battle.stand_bonus(t, ri), cut = Battle.stand_share(t, ri)})
 
 
 func impact() -> StringName:
@@ -58,5 +58,7 @@ func gist_parts(_c: Cast, p: Gist.Parts) -> void:
 
 func describe_as(c: Cast) -> String:
 	var me := Glossary.mod(c.skill.stat()) if c.skill else "the caster's mod in its stat"
+	if c.skill and c.skill.roll_bonus != 0:
+		me += " %s %d" % ["+" if c.skill.roll_bonus > 0 else "-", absi(c.skill.roll_bonus)]
 	return "Its %s x (its HP left / {r:%d}) vs a %s (%s): failing, it takes 1 %s damage and dies" \
 			% [Glossary.term(&"last_stand"), c.impact_rank(), Glossary.term(&"check", "check"), me, Glossary.term(&"true", "true")]
