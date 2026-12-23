@@ -332,3 +332,64 @@
 ### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`)
 - [T1] *One always-on rule: a black halo under the reticle outline (white under very dark lines), strong when the stat colour and the tile's average colour are close in luminance, easing to the old `shadow` when they differ. Inner lines stay bare so the diamond stays light and thin.*
 - [T1] *The halo colour follows the line, not the ground: black under every shipped stat colour (a white halo washed them out in the first try).*
+
+## Wave 91 to 93 (2026-12-23)
+
+### Builders (w92-builders, PR #5; `docs/plans/w92-builders.md`)
+- [T1] Shortcuts are Ctrl/Cmd+S, +Shift+S, +Enter through `Builder._shortcut_input`, not input-map actions (`project.godot` belonged to w92-ui-sound); pad shortcuts wait for actions.
+- [T1] One Help page for all four builders (`docs/help/builders.md`), listed after Terms.
+- [T1] `ui_check.gd` changes are checker fixes (a threshold or walk reading), not game changes.
+- [T1] Regenerated `docs/help/generated/checks.md` (stale on main; `help.py check` failed before the change).
+
+### UI feel (w92-ui-sound; `docs/plans/w92-ui-sound.md`)
+- [T1] One cue per role, nine in all; hover and focus apart (a pad has no pointer, so its focus tone is louder than a mouse's incidental hover). Rate limits read from the cue's own `CueSound.cooldown`, not a second table.
+- [T1] Opt-out is the meta `ui_silent`, checked up the parents at fire time. Marked: `SkillSlot` (its use is the cast fill's cues). End turn keeps its press: `turn_end` is a different, conditional sound, layered.
+- [T1] "Back" is by text or node name starting back, close or cancel, overridable per button with meta `ui_cue`; `ui_cancel` sounds back only when a control holds focus.
+- [T1] A tab sound on `tab_clicked` and on the shoulder action; programmatic `current_tab` changes stay silent. Sliders sound only held or focused, for the same reason.
+- [T1] The hub reorders itself to the root's last child because Godot calls `_input` on later nodes first; that lets LB/RB mean tabs when a tab bar shows and units otherwise. `Controls`' "hears every input first" comment is left alone.
+- [T1] Focus ring: pale 2 px, 1 px outside, because the old 1 px gold ring was indistinguishable from the gold selected border. Gold stays "chosen", white is "here".
+- [T1] No neighbour dead ends found on Entry, Settings, Party, Arena, Home's bench menu or the Library (`focus_walk_test.test_halls`): no neighbour edits.
+
+### Sound Lab (w92-sound-lab; `docs/plans/w92-sound-lab.md`)
+- [T1] *Non-destructive shaping lives on `CueSound`* (host): one shaping path `SoundShape`; the cue caches its shaped stream, so Feedback plays what the Lab previews; default shaping plays the stream untouched.
+- [T1] Dead zones are in source seconds (they stay put when the trim moves); fades run from the trim's start and to its end, linear in amplitude.
+- [T1] `loop` counts as shaping (a looping cue bakes so the WAV's loop is set). No cue in the game loops today.
+- [T1] *Export* (host): `SoundExport.write_all` writes the Cue .tres, a baked 16-bit WAV and an AudioStreamPlayer .tscn that embeds the baked stream (works at once, in both places).
+- [T1] Folders: a source run writes `res://Assets/Audio/`, `res://Cues/`, `res://Scenes/Sounds/`; an exported game `user://sounds/` and `user://cues/`; the draft in `user://sound_lab/`.
+- [T1] A baked WAV never overwrites a stream its own cue shapes (`<name>_shaped.wav`). OGG export waits on an encoder.
+- [T1] Never writes in `Assets/Sounds/` except a Keep/Reject click setting `"review"` in `manifest.json` (whole numbers written back as integers). A raw library file loads from its bytes.
+- [T1] Shortcuts read in `_input`, off while a text field has focus. Undo is Godot's UndoRedo (a drag is one gesture; opening another sound clears it). Portrait stacks the library over the editor.
+- [T1] Title "Sounds" (plain word); names typed in the Lab are the person's (no ` ??`). `ui_check.gd` gains a `sounds` state and the `sound-lab` region.
+
+### Forges plan (w92-forges-plan; `docs/plans/forges.md` section 8)
+- [T1] *Forges are `ForgeShell` scenes of Builder tabs on PR #5's kit, not five apps.*
+- [T1] Players compose rules, never author them: tags, Effect stats, behaviours, hooks and knobs stay code-owned; an unknown tag is refused (precedent `skill.py check_tags`).
+- [T1] "Targeting patterns" is a `Pattern` resource read by area behaviours, not a `Skill.gd` field (precedent: `layer.gd`'s shape and payload split). Kind ids burst, square, ring, line, wall, cone, cross, chain; layer's `disk` is `burst`, `line` is `wall`; `chain` is only a pattern kind, not `Behaviours/chain.gd`.
+- [T1] *Player content refers by `user:<id>` / `user://content/...`, beside shipped ids; old saves load unchanged; no version bump. Additive, so not a save-rule change; if the user reads it as one it joins D2.*
+- [T1] Player files with scripts outside `res://Scripts`, `Behaviours` or `addons` are refused (embedded GDScript).
+- [T1] Editing an AI-made thing keeps `ai` until its name is edited (changes PR #5's adopt).
+- [T1] Editor saves never re-serialize shared Roles, Trees or Loot with `ResourceSaver`; wiring goes through a new `skill.py wire` (changes PR #5's "Its class can learn it").
+- [T1] Validation: one GDScript rule set the game runs; parity with Python proven by a mutation table (`Util/parity.sh`); later the Python checks call it. Known tags ship as `Assets/content/known_tags.json` written by `skill.py`.
+- [T1] Forge actions are registered at run time by `Keys.gd`, not in `project.godot`; tabs use UiFeel's `ui_tab_prev` / `ui_tab_next`.
+- [T1] *The event log is the History (host reading, adopted): `ForgeLog` replaces the planned `History.gd`; undo, redo, rewind, replay and recipes are one system.* Titles come from atom names and field labels, unique per resource; the compacted log is `<file>.recipe.json`, the full log `user://forge/logs/<gid>.json`.
+- [T1] Hidden unique id and Keyed live in resource metadata (`metadata/gid`, `metadata/keyed`), no `Skill.gd` or `Item.gd` field (the field route would be the T3 one).
+- [T1] Keys are items with a new `key` slot, tagged `key` + the forge's id; one gate `Expanded.open(forge)`.
+- [T1] The Fibrous Tonic instils a property (`Properties/bearded.tres`, tag `beard`) through a new Book-group field `instils`; used up; used out of battle. *"halflingnot male" read as "halflings, and units that aren't male".* It drops from existing humanoid loot tables at the uncommon weight.
+- [T1] Facial hair is `Assets/parts/facial_hair.json` (species x presentation; presentation = the sprite tags masculine, femme, neutral). Species = `Race` (gains `body`, `beards`); dwarf and elf added as Races. *Animation style = the figure kind (pose sheet, prefab doll, UV doll).*
+- [T1] `Game.stash` becomes an `ItemStore` (dict by gid + tag index); the save stays a list plus gids (additive).
+- [T1] *Entry's starter creation becomes Soulforge's Starter tab; New game opens it.* *Sound Lab is a tool on the Crucible hub and a jump target, not a sixth forge.* `./gui` is a hub dev tool in debug builds only (*reading: the five forges don't list a UI forge*).
+- [T1] Help pages (`docs/help/crucible.md`, one a forge) are owned by the card that builds the screen (*host to confirm in the card*).
+
+### Pattern (w93-pattern; `docs/plans/w93-pattern.md`)
+- [T1] The footprint is one atom: layer's `size` and `falloff` moved into its `pattern` with `shape`.
+- [T1] Migration: Fogbank (default disk) is an explicit `burst`; Well Up was `square` (no shipped skill used `line`), carried as `square`, size 1, falloff 1.
+- [T1] All five behaviours take `@export var pattern: Pattern`; none = their built-in, so any area payload takes any pattern (.tres only).
+- [T1] Beyond the plan's fields: `widen` (cone degrees a rank past I), `levels()` trailing `wide` and `occupied` (chain's hops); `width` is cone-only; line and cone start at the caster; `from_caster` moves the centred kinds onto the caster.
+- [T1] `size` -1 means what the behaviour's rank reaches (layer rank range + radius_mod's mod, zone rank impact, cone area_reach, fireball `Blast.size`, flamewall range rank).
+- [T1] zone keeps "a tile left at 0 isn't in it"; layer keeps level-0 tiles in its footprint, as before.
+- [T1] A cone lands on units by footprint membership (was `Battle.in_cone`), its expose walks the footprint, not `map.get_used_cells()`; `Blast.blow` likewise. Same set, digest unchanged.
+
+### Picker (w93-kit-pick; `docs/plans/w93-kit-pick.md`)
+- [T1] Rows are Buttons in a ScrollContainer (not Tree or ItemList): UiFeel's cues and the focus style come free; rows are dressed lazily within 4 ms a frame.
+- [T1] The popup is a `CanvasLayer` (layer 90) with a dim backdrop, not a `Window`: stretch, theme and focus match every screen, a click outside closes.
+- [T1] Tags load lazily and only when a filter needs them, so an unfiltered open never loads 375 skills. No `Form.gd` change was needed.

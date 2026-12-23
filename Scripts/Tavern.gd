@@ -674,7 +674,7 @@ func save_doll() -> String:
 
 func leave() -> void:
 	if travels:
-		Home.back_from_tavern = true
+		Home.come_back_from(Home.TAVERN)
 		get_tree().change_scene_to_file(Home.SCENE)
 
 

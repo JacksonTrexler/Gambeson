@@ -10,15 +10,22 @@ extends VBoxContainer
 #   f.edited.connect(func(prop): preview.redraw())
 #
 # Options: only (property names in order, and "# Heading" strings starting a card: a hand-picked layout), skip, open (groups
-# shown open; the rest start closed), nested (compact: no cards, for a form inside a field), labels ({prop: "Shown name"}).
+# shown open; the rest start closed), nested (compact: no cards, for a form inside a field), labels ({prop: "Shown name"}),
+# title (a Callable (prop, value) -> the event's title, "" for the row's label: Soulforge's "Curly Hair").
+#
+# History: a form with a ForgeLog (`log`) keeps a copy of each property as it last was, and each edit (note()) is an event in it:
+# the row's label as the title, the value in words, what it was and what it is. Undo, redo and rewind write the log's values back
+# (the builder then makes the form again from the object).
 # The static helpers (label, section, button, spin) are the small pieces screens built in code share (ArenaScreen, the builders).
 
 signal edited(prop: StringName)
 
+var log: ForgeLog  # the history this form's edits go into (none: edits are only announced)
 var target: Object
 var opts := {}
 var fields: Dictionary[StringName, Fields.Field] = {}
 var groups: Dictionary[String, VBoxContainer] = {}  # heading -> its rows
+var _seen := {}  # prop -> a copy of its value as the log last knew it
 
 
 func _init(o: Object, options := {}) -> void:
@@ -28,6 +35,7 @@ func _init(o: Object, options := {}) -> void:
 	add_theme_constant_override(&"separation", 1 if opts.get("nested", false) else 3)
 	if o != null:
 		build()
+		snapshot()
 
 
 func build() -> void:
@@ -133,10 +141,66 @@ func _row(into: Control, p: Dictionary, tips: Dictionary) -> void:
 	row.add_child(l)
 	var f := Fields.of(target, prop, p)
 	f.tooltip_text = l.tooltip_text
-	f.edited.connect(func() -> void: edited.emit(prop))
+	f.edited.connect(func() -> void:
+		note(prop)
+		edited.emit(prop))
 	row.add_child(f)
 	into.add_child(row)
 	fields[prop] = f
+
+
+# Remembers every exported property as it is now (a nested form leaves the history to the form that holds it).
+func snapshot() -> void:
+	_seen.clear()
+	if target == null or opts.get("nested", false):
+		return
+	for p in properties(target):
+		_seen[StringName(p.name)] = ForgeLog.copy(target.get(p.name))
+
+
+# Records prop's change since the last note as an event (nothing if it is the same, or the form has no history or doesn't know prop).
+func note(prop: StringName, now := -1) -> void:
+	if target == null or prop not in _seen:
+		return
+	var after: Variant = target.get(prop)
+	if ForgeLog.same(_seen[prop], after):
+		return
+	if log:
+		var label: String = title_for(prop, after)
+		log.record(String(prop), _seen[prop], after, label, ForgeLog.shown(after), now)
+	_seen[prop] = ForgeLog.copy(after)
+
+
+# Records every property's change (an edit made somewhere the form can't see, as the name box's).
+func note_all(now := -1) -> void:
+	for prop: StringName in _seen.keys():
+		note(prop, now)
+
+
+# The title of prop's event: opts.title's word for it, else the row's label.
+func title_for(prop: StringName, value: Variant = null) -> String:
+	var t := ""
+	if opts.has("title"):
+		t = opts.title.call(prop, value)
+	return t if t != "" else str(opts.get("labels", {}).get(prop, title_of(prop)))
+
+
+# The headings of the cards that are open now (to make the form again as it was left).
+func open_headings() -> Array:
+	var out := []
+	for h in groups:
+		if groups[h].visible:
+			out.append(h)
+	return out
+
+
+# The cards, top to bottom, each with the button that opens it ("" heading: none).
+func cards() -> Array[Control]:
+	var out: Array[Control] = []
+	for c in get_children():
+		if c is PanelContainer:
+			out.append(c)
+	return out
 
 
 # Re-reads every field from the object (after a change made elsewhere).

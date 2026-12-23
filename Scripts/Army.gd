@@ -29,30 +29,33 @@ extends Resource
 @export var weight := 1.0  # how often a random encounter draws it, as a multiplier on its draw_weight()
 
 static var _profiles := {}  # scene key -> {strength, kind, comp, tags, faction}
-static var _scenes: Array[PackedScene] = []  # every unit scene of Scenes/ (read once), and any added since
-static var _read := false
+static var _scenes: Array[PackedScene] = []  # every unit scene of Scenes/ and the player's (Content), and any added since
+static var _added: Array[PackedScene] = []  # pool_add()'s, kept through a re-read
+static var _read := -1  # the Content.stamp it was read at: a forge publishing a unit (Content.refresh()) has it read again
 
 
-# Every scene that is a Unit (an instance of unit.tscn at its root) in Scenes/, read once.
+# Every scene that is a Unit (an instance of unit.tscn at its root) in Scenes/ and the player's units (Content), read once.
 static func scenes() -> Array[PackedScene]:
-	if not _read:
-		_read = true
-		for f in DirAccess.get_files_at("res://Scenes"):
-			f = f.trim_suffix(".remap")
-			if f.ends_with(".tscn"):
-				var s: PackedScene = load("res://Scenes/" + f)
-				var st := s.get_state()
-				if st.get_node_count() > 0 and st.get_node_instance(0) and st.get_node_instance(0).resource_path == "res://Scenes/unit.tscn":
-					_scenes.append(s)
+	if _read != Content.stamp:
+		_read = Content.stamp
+		_scenes.clear()
+		for p in Content.all(&"unit"):
+			var s := Content.load_path(p) as PackedScene
+			var st := s.get_state() if s else null
+			if st and st.get_node_count() > 0 and st.get_node_instance(0) and st.get_node_instance(0).resource_path == "res://Scenes/unit.tscn":
+				_scenes.append(s)
+		_scenes.append_array(_added)
 	return _scenes
 
 
 # A unit scene that is not in Scenes/ joins the pool (a generated unit; a test's), and leaves it.
 static func pool_add(s: PackedScene) -> void:
+	_added.append(s)
 	scenes().append(s)
 
 
 static func pool_remove(s: PackedScene) -> void:
+	_added.erase(s)
 	scenes().erase(s)
 
 

@@ -82,7 +82,7 @@ func show_item(o: Object) -> void:
 
 
 func _exit_tree() -> void:
-	if item is Node and is_instance_valid(item) and kept.get(kind()) != item:
+	if item is Node and is_instance_valid(item):
 		item.free()
 
 

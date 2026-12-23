@@ -2,11 +2,11 @@ class_name Catalogue
 extends RefCounted
 
 # What a builder can pick from, by class: the data files of each kind (Skills/, Effects/, Roles/...), the behaviour scripts,
-# the unit scenes, and the drafts saved from the builders (user://builders/<kind>). One map from a class name to where its
+# the unit scenes, and the drafts saved from the builders (user://forge/drafts/<kind>). One map from a class name to where its
 # files live, so every picker (Fields.Pick, Fields.List, the builders' Start from and Open lists) reads the same answer: a
 # new kind of data needs one line here, not a picker of its own.
 
-const DRAFTS := "user://builders"
+const DRAFTS := "user://forge/drafts"  # (drafts from user://builders are copied here once: Drafts.migrate_old())
 
 # Class name -> the folders its .tres files live in (res:// first, then the builders' drafts of that kind).
 const DIRS := {

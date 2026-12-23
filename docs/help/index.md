@@ -20,5 +20,6 @@ Pages, in menu order:
 - [Conditions](conditions.md)
 - [Ground](ground.md)
 - [Terms](terms.md)
+- [Crucible](crucible.md)
 - [Builders](builders.md)
 - [Sounds](sounds.md)

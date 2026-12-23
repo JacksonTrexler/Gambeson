@@ -37,6 +37,9 @@ func test_home() -> void:
 	Home.next_scene = "res://Scenes/envoy_play.tscn"
 	go.pressed.emit()
 	ok(h.went == "res://Scenes/envoy_play.tscn" and Game.starter.name == "Brann" and Game.starter.prep, "Venture on: the saved starter, in preparation, into the picked scenario")
+	h.place(Home.TAVERN + Home.inward(Home.TAVERN))
+	h.step(Vector2i.UP)
+	ok(h.feature(Home.TAVERN) and h.went == Tavern.SCENE, "the back door goes to the Tavern")
 	h.free()
 	var lib: Library = load("res://Scenes/library.tscn").instantiate()
 	lib.travels = false

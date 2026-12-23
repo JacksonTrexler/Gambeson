@@ -243,7 +243,7 @@ def problems():
             continue
         pr = {k: v.strip().strip("&").strip('"') for k, v in res["props"].items()}
         for k in res["props"]:
-            if k not in have and k not in ("script", "metadata/_custom_type_script"):
+            if k not in have and k != "script" and not k.startswith("metadata/"):  # metadata: Content.gid() / mark_keyed(), the editor's own
                 out.append('%s: "%s" isn\'t an Item.gd field (renamed?)' % (p, k))
         if pr.get("slot", "armor") not in slots:
             out.append('%s: slot "%s" isn\'t one of %s' % (p, pr["slot"], ", ".join(slots)))
