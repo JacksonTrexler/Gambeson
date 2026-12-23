@@ -11,9 +11,6 @@ extends Resource
 @export var flood_level := 0  # water fills every tile lower than this height (0: dry); depth = level - height
 
 
-const DIRS: Array[String] = ["res://Arenas", "user://arenas"]  # presets: the game's, then the player's own
-
-
 # A deep copy to edit without touching the preset.
 func copy() -> ArenaSetup:
 	var s: ArenaSetup = duplicate()
@@ -29,18 +26,14 @@ func id() -> String:
 	return Catalogue.id_of(name)
 
 
-# Every preset (DIRS), by path. Shared by the Arena screen and the scenario builder.
+# Every preset by path: the game's, then the player's own (Content: user://content/arenas, and the older user://arenas). Shared by
+# the Arena screen and the scenario builder.
 static func presets() -> Dictionary:
 	var out := {}
-	for d in DIRS:
-		if not DirAccess.dir_exists_absolute(d):
-			continue
-		for f in DirAccess.get_files_at(d):
-			f = f.trim_suffix(".remap")
-			if f.ends_with(".tres"):
-				var r := load(d + "/" + f) as ArenaSetup
-				if r:
-					out[d + "/" + f] = r
+	for p in Content.all(&"arena"):
+		var r := Content.load_path(p) as ArenaSetup
+		if r:
+			out[p] = r
 	return out
 
 
