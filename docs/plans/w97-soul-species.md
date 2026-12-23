@@ -6,7 +6,7 @@
 - R52/R53 the Tonic's `beard` tag (Properties/bearded.tres); `Expanded.open(&"soulforge")` = debug or the Soulkey (R36).
 - R62-R66: PR 8 (`modular-units`) not on main; never its files (`uv_*.gd`, `Util/uv.py`, `rig.py`, `figure.py`, `Assets/uv/`, `Tavern.gd`). `prefab_doll.gd`: not touched. R77: pickers are over `LookSeam`.
 - Facts: bodies.json = small, medium, stout, lanky, large. Pose sheets (`Units/<look>.tres`, anim.py) hold 5 of 13 `unit_states`; `DollLook.resolve` falls back for the rest. A scene's doll is shared: a unit owns a copy (`settable`). No beard part art or `beard` slot exists (L14 undone). Dolls/ pairs: `prefab_X.tres` and `uv_X.tres` (duelist, journeyer).
-- Start: 16532 checks (w96-keys end; origin/main 36967ba1 count read before the full run: see Suite).
+- Start: about 16654 checks (end 16690 less my 36); not run before the change.
 
 ## Files
 New: `Races/dwarf.tres`, `Races/elf.tres` (names as the user gave them, no ` ??`), `Assets/parts/facial_hair.json`, `Tests/species_test.gd`.
@@ -24,5 +24,15 @@ Grown: `Scripts/Race.gd` (`body`, `beards`), `Scripts/Builders/LookSeam.gd`, `Lo
 - [T0] none new.
 - Race lore: not written (`Race` has no text); dwarf/elf have no description.
 
-## Done / next
-(see As built)
+## As built
+- `Race.body`, `Race.beards`; `Races/dwarf.tres` (stout, size 3), `elf.tres`; `facial_hair.json`; `LookSeam`: `rule`, `presentation`, `species_id`, `beard` (tag, table, Soulkey/debug), `bearded`, `style_of`, `figure_for`, `stem_of`, `STYLES`; `LookBuilder` "Figure" card (first on the tab): Species, Body, Animation, Facial hair chips, a lock beside a greyed one. `prefab_doll.gd` untouched.
+- `Tests/species_test.gd`: 4 tests, 36 checks (table + unlocks; dwarf stout/medium; style greyed; picks as events + undo).
+- Existing tests changed: none.
+- Mutations (each failed the named test, reverted): dwarf femme row unlock (facial hair table); seam ignoring the `beard` tag (halfling with tag); dwarf `body` removed (stout, species pick); frame check dropped (pose sheet greyed).
+- UI: `S/shot_w97/after2` (8 sizes, soulforge_look from Prefab Duelist): 1 error (portrait: OS gave 1170x2104, as before), 96 warnings (tap-small, text-small at portrait/landscape, the builders' known classes), 0 notes. Looked at wide, four_three, portrait: Figure card first, chips wrap, Pose sheet greyed with a lock.
+- Suite: 16690 checks, 0 failed (1667 tests). unit.py, skill.py, parts.py check ok; launch log only "11 resources still in use".
+
+## Undone
+- No beard art or `beard` part slot (L14): the pick sets the `beard` tag and draws nothing until PR 8's figure files or art land.
+- No unit carries a presentation tag yet, so every unmarked unit is `neutral` (a data default).
+- Pose sheets are only on offer where `Units/<look>.tres` exists; nothing in the game's prefab or UV units has one.
