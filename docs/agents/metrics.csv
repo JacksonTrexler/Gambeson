@@ -164,3 +164,8 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-23,w93-kit-pick,sonnet,high,165906,56,673953,landed
 2026-12-23,w92-forges-plan,opus,medium,221845,55,573182,landed
 2026-12-23,w92-forges-plan-r2,opus,medium,264322,15,315595,landed
+2026-12-23,w93-kit-edit,sonnet,high,231751,64,1298673,landed
+2026-12-23,w93-content,opus,medium,136921,52,523461,landed
+2026-12-23,w94-crucible,sonnet,high,193420,57,970101,landed
+2026-12-23,w94-validators,opus,medium,208973,92,2439206,landed
+2026-12-23,w93-docs,sonnet,medium,115389,16,167330,landed
