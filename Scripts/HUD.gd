@@ -254,7 +254,6 @@ func _ready() -> void:
 	clock_label.add_theme_font_size_override(&"font_size", Ui.SIZE_HEADING)
 	clock_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
 	clock_label.add_theme_constant_override(&"outline_size", 3)
-	clock_label.tooltip_text = "Time left this turn: your wisdom plus half your intelligence, in seconds"
 	clock_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	clock_label.hide()
 	$Root.add_child(clock_label)
@@ -4879,7 +4878,7 @@ func _refresh_traits(u: Unit) -> void:
 		t.set_lent(u.lent_by(s) if sense == 2 else "")
 		t.set_off(off)
 		if u.traits_suppressed():
-			t.tooltip_text = "Suppressed: it does nothing while its traits are\n" + t.tooltip_text
+			t.tooltip_text = "Suppressed\n" + t.tooltip_text
 	trait_bar.update_minimum_size()
 
 
@@ -4947,24 +4946,22 @@ func _refresh_buttons() -> void:
 	prep_button.visible = prep > 0
 	prep_button.text = "Prep %d" % prep
 	prep_button.set_pressed_no_signal(prep_aim and prep > 0)
-	prep_button.tooltip_text = "Spend one of this unit's preparation uses (Survey, Evaluate, Inquire) on a unit or tile: click it. Right click or %s steps back" % Pad.key(&"cancel")
 	var member := u != null and u in command.party
 	party_button.text = "Dismiss" if member else "Invite"
 	party_button.disabled = not (u and my_turn() and (member or command.can_join(u)))
-	party_button.tooltip_text = "Let %s go from your party (%s)" % [_name(u), Pad.key(&"party")] if member else \
-			"Invite the selected ally to your party (%s)\n%s" % [Pad.key(&"party"), why if why != "" else (_why_no_join(u) if u else "Select an ally first")]
+	party_button.tooltip_text = Pad.hint(party_button.text, &"party") if member else \
+			"%s\n%s" % [Pad.hint(party_button.text, &"party"), why if why != "" else (_why_no_join(u) if u else "Select an ally first")]
 	_refresh_phase_box()
 	var prepping := battle.phase == Battle.Phase.PREP
 	var over := battle.phase == Battle.Phase.OVER
 	end_button.visible = not over  # nothing left to end or hand over once the battle is: the Victory panel and the log say the rest
 	auto_button.visible = not over
 	end_button.disabled = not (my_turn() or prepping)
-	end_button.tooltip_text = _end_tip() if not end_button.disabled else ""  # greyed: the lit side in the turn order says whose turn it is
 	var runs := battle.phase != Battle.Phase.OVER and u != null and u.faction == command.faction() and u.is_alive()
 	auto_button.disabled = not runs
 	auto_button.set_pressed_no_signal(runs and command.autoed(u))
 	var held := Pad.key(&"auto_battle")  # (the scene's tooltips don't know which key, or button, it is)
-	auto_button.tooltip_text = "Auto: %s\nLeave the selected unit to its own behaviour, as any unit you don't command. The leader's is the whole party's (hold %s anywhere)" % ["your whole party plays itself" if command.auto_party else "off", held]
+	auto_button.tooltip_text = "Party on auto  (hold %s)" % held if command.auto_party else "Auto  (hold %s: the party)" % held
 	book_button.tooltip_text = Pad.hint("Spellbook", &"spellbook")
 	end_button.theme_type_variation = &"Primary" if prepping else &""  # Begin is the screen's one main action
 	end_button.text = "Begin" if prepping else ("Ending..." if _ending != 0 else ("Pass" if _my_interrupt() else "End turn"))  # its key on the tooltip: beside the dock's icons there's no room
@@ -4973,6 +4970,7 @@ func _refresh_buttons() -> void:
 	%BookClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"spellbook"), Pad.key(&"cancel")]
 	%SkillsClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"skills"), Pad.key(&"cancel")]
 	%HelpClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"help"), Pad.key(&"cancel")]
+	end_button.tooltip_text = Pad.hint(end_button.text, &"end_turn") if not end_button.disabled else ""  # greyed: the lit side in the turn order says whose turn it is
 	%LogIcon.tooltip_text = "Log (%s)" % Pad.key(&"log")
 	%LogClose.tooltip_text = "Close (%s or %s)" % [Pad.key(&"log"), Pad.key(&"cancel")]
 
@@ -5007,7 +5005,7 @@ func _refresh_side() -> void:
 	_clear(order_list)
 	for f in battle.order:  # the sides in turn order: a swatch of each one's colour and its initiative; whose turn it is lit, the rest dim
 		order_list.add_child(_side_chip(f, f == battle.turn and battle.phase == Battle.Phase.TURNS))
-	party_title.text = "PARTY  %d/%d  (?)" % [command.party.size(), command.party_size()]
+	party_title.text = "PARTY  %d/%d" % [command.party.size(), command.party_size()]
 	var owner := get_viewport().gui_get_focus_owner()
 	var kept := owner.get_index() if owner and owner.get_parent() == roster else -1  # (a pad's focus on a row survives the rebuild)
 	_clear(roster)
@@ -5027,7 +5025,7 @@ func _refresh_side() -> void:
 		nm.offset_left = 18
 		nm.offset_right = -3
 		b.tooltip_text = "%s · HP %d/%d\n%s" % [_name(u), Perception.felt(u, u.hp), Perception.felt(u, u.max_hp), "Leader" if u == command.leader else
-				"Party member: hears orders from %s" % _tiles(command.party_reach())]
+				"Party · hears from %s" % _tiles(command.party_reach())]
 		b.pressed.connect(select.bind(u))
 		_roster_flash(b, u)
 		var hp := ProgressBar.new()
@@ -5044,14 +5042,13 @@ func _refresh_side() -> void:
 		roster.add_child(b)
 		if kept == b.get_index() and b.is_visible_in_tree() and not b.disabled:
 			b.grab_focus.call_deferred()
-	var help := _party_help()
-	party_title.tooltip_text = help
+	party_title.tooltip_text = _party_reach()  # numbers only: how the party and orders work is in Help (play.md, Your side)
 	for i in command.party_size() - command.party.size():
 		var l := Label.new()
 		l.theme_type_variation = &"Muted"
 		l.text = "  open slot"
 		l.add_theme_color_override(&"font_color", Color(MUTED, 0.75))
-		roster.add_child(l)  # (no tip: the title's, with its "(?)", says how the party works)
+		roster.add_child(l)  # (no tip: the title's has the numbers)
 
 
 # A party row's flash as its unit takes damage: a red tint, muted (HudTuning.party_flash) and slow to fade, not a blink. The row is
@@ -5070,17 +5067,11 @@ func _roster_flash(row: Control, u: Unit) -> void:
 	tint.create_tween().tween_property(tint, "color:a", 0.0, left)
 
 
-# How the party and orders work, for the party header's tooltip.
-func _party_help() -> String:
-	var leader := _name(command.leader)
+# The party header's tooltip, a readout: how far orders and the party's hearing reach, and the Skills slots a commanded ally uses.
+func _party_reach() -> String:
 	var n := command.slots()
-	return "\n".join([
-		"Your party: up to %d %s (%s's charisma)." % [command.party_size(), "ally" if command.party_size() == 1 else "allies", leader],
-		"Select an ally within %s of %s and press P to invite it; P again lets it go." % [_tiles(command.reach()), leader],
-		"Orders reach allies within %s of %s; party members hear them from %s." % [_tiles(command.reach()), leader, _tiles(command.party_reach())],
-		"Commanded allies use Skills slot%s 1%s." % [Prep.s(n), "" if n == 1 else "-%d" % n] if n > 0
-				else "Commanded allies only take move orders.",
-	])
+	return "Orders %s · party %s · %s" % [_tiles(command.reach()), _tiles(command.party_reach()),
+			"Skills slot%s 1%s" % [Prep.s(n), "" if n == 1 else "-%d" % n] if n > 0 else "move orders only"]
 
 
 static func _sentence(s: String) -> String:
@@ -5716,10 +5707,6 @@ func _why_tapped(u: Unit) -> String:
 		var names := u.timed.keys().filter(func(e: Effect): return e.stat == "helpless").map(func(e: Effect): return e.label())
 		return "%s: helpless%s" % [", ".join(names), " till healed or cleansed" if u.timed.keys().any(func(e: Effect): return e.stat == "helpless" and e.wound) else ""]
 	return "Tapped: out of AP"
-
-
-static func _end_tip() -> String:
-	return "Allies you haven't given an order act on their own, then the turn passes (%s)" % Pad.key(&"end_turn")
 
 
 # Why Hold is greyed (one line, for its tooltip).
