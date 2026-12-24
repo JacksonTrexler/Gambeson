@@ -1,6 +1,6 @@
 extends Test
 
-# Borrowed Time (Skills/borrowed_time.tres), the Wizard's Arcane root after Blink (needing 3 others):
+# Borrowed Time (Skills/borrowed_time.tres), the Wizard's Arcalís root after Blink (needing 3 others):
 # passive, defer +rank (Unit.defer(), Battle._borrowed()). On its last life, taken to 0 HP, it doesn't
 # die - once a battle - for rank of its side's rounds: its HP stops at 0 and it acts. It logs what harmed
 # it (HP lost, debuffs) over the last rank rounds; as each of its rounds ends, that is replayed in order.

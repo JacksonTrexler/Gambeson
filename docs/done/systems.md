@@ -741,3 +741,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Rank-I prayers: `Behaviours/blessing.gd` and a blessing per god (w85-pray-rank-one)**. (?908)
 - [x] **Sweep reads the real `Skill.lasts()`; six blessing mutations caught (w101-tests)**. (?909)
 - [x] **Help numbers generated from tuning, `help.py check` fails on drift; Help page list scrolls (w101-help)**. (?910)
+- [x] **Defaults answered; Wizard root renamed Arcalís (w102-defaults)**. (?911)

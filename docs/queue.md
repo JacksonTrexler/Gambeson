@@ -21,7 +21,6 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
 - **w81-never-cast-balance (?837, ?841; built ?850, ?854, ?855, ?906):** left: Starpanel, Starnest and Generator need a Power-grid model in the AI; Brain Drain is the card below (w100-brain-drain-worth).
 - **w100-brain-drain-worth (?906):** Brain Drain's AI worth from what forgetting would take (a `worth` key in its behaviour's `foresee`, as ?412 did for Grievance and Paranoia), or a stronger rank I effect (design, a T2/T3). Measure with the fog duel (`Tests/sims/duel.gd`, a 60-seed 3v3 with 60 foliage tiles): today its casts lose 8 points in fog.
-- **w100-arcalis-root (?907, C1):** rename the Wizard's root "Arcane" (`Roles/wizard.tres`, `Root_Arcane`) to Arcalís through `role.py`; the dictionary prefers it. Best guess yes.
 - **w100-deslop-party (?904):** cut `PartyPanel._advise`'s hunch tooltip ("A hunch: it does well") once the Stash card releases `CharacterSheet.gd` and `PartyPanel.gd` (forges section 7, w96-stash).
 - **w100-deslop-hud (?904):** the party header's long tooltip in `HUD.gd` (`hud_test.test_party_help` asserts it); the HUD's own deslop pass.
 - **w101-forge-load (?910):** `forge_editor_test` showed 5 failures in one full-suite run under parallel load (subprocess recipes) that pass alone (40/0); a load-sensitivity look (timeouts, shared `user://` files, or `Arena.chosen` order).
