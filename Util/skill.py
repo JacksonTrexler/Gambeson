@@ -452,8 +452,17 @@ def check_difficulty_words(problems):  # every difficulty a skill imposes or an 
                     problems.append('%s: %s "%s" is no difficulty word (Scripts/Difficulty.gd WORDS: %s)' % (p, m.group(1), m.group(2), ", ".join(LADDER_RUNGS)))
 
 
+def terms(*args):  # Util/terms.gd headless. A stale or missing class cache (a fresh worktree) makes it fail to parse and print nothing a check reads (a silent ok, or a half-read run), so one --import settles it and it runs again.
+    cmd = ["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--"] + list(args)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if "Parse Error" in r.stdout + r.stderr:
+        subprocess.run(["godot", "--headless", "--path", ROOT, "--import"], capture_output=True)
+        r = subprocess.run(cmd, capture_output=True, text=True)
+    return r
+
+
 def check_knobs(problems):  # balance knobs (Skill.scaling, the β and d tags) against what each skill scales by (SkillTerms.knob_problems()), read headless
-    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", "knobs-check"], capture_output=True, text=True)
+    r = terms("knobs-check")
     problems.extend(l for l in r.stdout.split("\n") if l.startswith("Skills/"))
 
 
@@ -502,12 +511,12 @@ def knob(a):
 
 
 def check_density(problems):  # Density's one rule (SkillTerms.density_why()) against each skill's no_density, read headless as the game does
-    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", "density-check"], capture_output=True, text=True)
+    r = terms("density-check")
     problems.extend(l for l in r.stdout.split("\n") if l.startswith("Skills/"))
 
 
 def check_gists(problems):  # each skill's gist (Gist.of()), read headless: a digit or nothing is a problem; coverage and weak ones are information
-    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", "gist-check"], capture_output=True, text=True)
+    r = terms("gist-check")
     problems.extend(l for l in r.stdout.split("\n") if l.startswith("Skills/"))
     for l in r.stdout.split("\n"):
         if l.startswith("lint: ") or l.startswith("gist: "):
@@ -925,7 +934,7 @@ def cost(a):
 
 def migrate(a):
     """Hand prices a profile reproduces exactly at every rank (Util/terms.gd infer) -> that profile."""
-    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", "infer"], capture_output=True, text=True)
+    r = terms("infer")
     kept = []
     for line in r.stdout.split("\n"):
         if "\t" not in line:
@@ -940,7 +949,7 @@ def migrate(a):
 
 
 def report(mode, *args):  # Util/terms.gd, headless: reads the skills as the game does
-    r = subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "Util/terms.gd", "--", mode] + list(args), capture_output=True, text=True)
+    r = terms(mode, *args)
     out = [l for l in r.stdout.split("\n") if l.strip() and not l.startswith("Godot Engine")]
     print("\n".join(out))
     return 0
