@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, rel
 from PIL import Image
 import rig
+import folk_face
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
@@ -367,6 +368,7 @@ def prepare(fig):
             ctx["eye_at"] = hs["eye_at"]
         ctx["gap"] = int(hs.get("eye_gap", 3))
         ctx["hair_mask"] = hair_mask(fig["head"], spec)
+    folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
     return ctx
 
 
@@ -524,9 +526,12 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     if ctx["head"]:
         hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
         if pose.get("hair"):
-            put_px(img, jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), pose["hair"], ctx["eye_at"][1]), (hx, hy))
+            jostled = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), pose["hair"], ctx["eye_at"][1])
+            put_px(img, jostled, (hx, hy))
+            put_px(img, folk_face.pixels(ctx, pose, jostled), (hx, hy))  # the face's shading (Util/folk_face.py)
         else:
             uv.put(img, ctx["head"], (hx, hy))
+            put_px(img, folk_face.pixels(ctx, pose), (hx, hy))
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
         if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
             e = eyes_img(fig, ctx, which)
@@ -542,7 +547,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         ha = ctx["hair_at"]
         put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]), (nx + ha[0], ny + ha[1]))
     if ctx["helm"]:
-        uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]))
+        hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
+        uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1])))
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:

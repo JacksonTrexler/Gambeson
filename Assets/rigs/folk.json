@@ -5516,5 +5516,680 @@
   }
  },
  "_hair": "hair (a frame's hair: [up, down, left or right, 1 or 2]): the hair's loose ends jostle that way, the further from the crown the more (1: the ends a pixel; 2: the ends two, the middle one). A unit's wind (UvDoll.wind, FolkBody.wind) blows it its way, 2 and 0 frame by frame (rustling); modifiers add to it, scale it or set it.",
- "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left."
+ "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left.",
+ "_emotes": "live effects that show a feeling (docs/folk/face.md), played as effects are (UvFolk.effect falls back to these): steps of pose changes over whatever frame plays, faces included (mouth, nose, eyes wide/squint/droopy, hat). A caller scales them by a strength (FolkFx.scaled: numbers times it; the step marked peak held longer the stronger it is). loop: plays on until stopped (sleepy).",
+ "emotes": {
+  "spooked": {
+   "fps": 12,
+   "steps": [
+    {
+     "lean": -6,
+     "x": -1,
+     "air": 1,
+     "eyes": "wide",
+     "mouth": "gasp",
+     "hair": [
+      "up",
+      2
+     ],
+     "hat": [
+      0,
+      -1
+     ],
+     "al": [
+      -15,
+      -30
+     ],
+     "ar": [
+      -20,
+      -35
+     ],
+     "peak": true
+    },
+    {
+     "lean": -5,
+     "x": -1,
+     "eyes": "wide",
+     "mouth": "open",
+     "hair": [
+      "up",
+      1
+     ],
+     "al": [
+      -10,
+      -20
+     ],
+     "ar": [
+      -12,
+      -22
+     ]
+    },
+    {
+     "lean": -3,
+     "eyes": "wide",
+     "mouth": "open",
+     "al": [
+      -5,
+      -10
+     ],
+     "ar": [
+      -6,
+      -10
+     ]
+    },
+    {
+     "lean": -1,
+     "eyes": "wide"
+    },
+    {
+     "eyes": "open"
+    }
+   ]
+  },
+  "sleepy": {
+   "fps": 3,
+   "loop": true,
+   "steps": [
+    {
+     "lean": 5,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "droopy",
+     "al": [
+      6,
+      8
+     ],
+     "ar": [
+      -6,
+      -8
+     ]
+    },
+    {
+     "lean": 5,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "droopy",
+     "al": [
+      6,
+      8
+     ],
+     "ar": [
+      -6,
+      -8
+     ]
+    },
+    {
+     "lean": 6,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "open",
+     "al": [
+      7,
+      10
+     ],
+     "ar": [
+      -6,
+      -9
+     ]
+    },
+    {
+     "lean": 7,
+     "head": [
+      1,
+      2
+     ],
+     "eyes": "closed",
+     "mouth": "open",
+     "al": [
+      8,
+      12
+     ],
+     "ar": [
+      -5,
+      -9
+     ],
+     "hair": [
+      "down",
+      1
+     ]
+    },
+    {
+     "lean": 7,
+     "head": [
+      1,
+      2
+     ],
+     "eyes": "closed",
+     "mouth": "open",
+     "al": [
+      8,
+      12
+     ],
+     "ar": [
+      -5,
+      -9
+     ]
+    },
+    {
+     "lean": 4,
+     "head": [
+      1,
+      0
+     ],
+     "eyes": "droopy",
+     "hair": [
+      "up",
+      1
+     ],
+     "al": [
+      5,
+      6
+     ],
+     "ar": [
+      -6,
+      -8
+     ]
+    }
+   ]
+  },
+  "relief": {
+   "fps": 8,
+   "steps": [
+    {
+     "lean": 2,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "closed"
+    },
+    {
+     "lean": 3,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "exhale",
+     "al": [
+      6,
+      4
+     ],
+     "ar": [
+      -6,
+      -4
+     ],
+     "hair": [
+      "down",
+      1
+     ]
+    },
+    {
+     "lean": 2,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "exhale",
+     "al": [
+      -6,
+      -8
+     ],
+     "ar": [
+      6,
+      8
+     ],
+     "peak": true
+    },
+    {
+     "lean": -1,
+     "eyes": "closed",
+     "al": [
+      -12,
+      -14
+     ],
+     "ar": [
+      10,
+      12
+     ],
+     "hair": [
+      "up",
+      1
+     ]
+    },
+    {
+     "lean": -2,
+     "head": [
+      0,
+      -1
+     ],
+     "eyes": "half",
+     "mouth": "smile",
+     "al": [
+      -6,
+      -8
+     ],
+     "ar": [
+      5,
+      6
+     ]
+    },
+    {
+     "lean": -1,
+     "mouth": "smile"
+    }
+   ]
+  },
+  "cheer": {
+   "fps": 10,
+   "steps": [
+    {
+     "lean": -1,
+     "ar": [
+      60,
+      70
+     ],
+     "eyes": "squint",
+     "mouth": "smile"
+    },
+    {
+     "lean": -2,
+     "air": 1,
+     "ar": [
+      125,
+      140
+     ],
+     "al": [
+      -15,
+      -25
+     ],
+     "eyes": "squint",
+     "mouth": "grin",
+     "hair": [
+      "up",
+      1
+     ],
+     "look": "ne",
+     "peak": true
+    },
+    {
+     "lean": -2,
+     "ar": [
+      130,
+      145
+     ],
+     "al": [
+      -20,
+      -30
+     ],
+     "eyes": "squint",
+     "mouth": "grin",
+     "hair": [
+      "down",
+      1
+     ],
+     "look": "ne"
+    },
+    {
+     "lean": -1,
+     "ar": [
+      80,
+      90
+     ],
+     "eyes": "squint",
+     "mouth": "smile"
+    },
+    {
+     "ar": [
+      30,
+      30
+     ],
+     "mouth": "smile"
+    }
+   ]
+  },
+  "headache": {
+   "fps": 8,
+   "steps": [
+    {
+     "lean": 2,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "squint",
+     "mouth": "grimace",
+     "nose": "wrinkle",
+     "ar": [
+      50,
+      110
+     ]
+    },
+    {
+     "lean": 3,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "grimace",
+     "nose": "wrinkle",
+     "ar": [
+      75,
+      190
+     ],
+     "look": "s",
+     "peak": true
+    },
+    {
+     "lean": 3,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "squint",
+     "mouth": "frown",
+     "nose": "wrinkle",
+     "ar": [
+      75,
+      190
+     ],
+     "look": "s"
+    },
+    {
+     "lean": 1,
+     "eyes": "squint",
+     "mouth": "frown",
+     "ar": [
+      50,
+      80
+     ]
+    },
+    {
+     "mouth": "frown"
+    }
+   ]
+  },
+  "fear": {
+   "fps": 10,
+   "steps": [
+    {
+     "lean": -8,
+     "x": -1,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "wide",
+     "mouth": "gasp",
+     "al": [
+      40,
+      80
+     ],
+     "ar": [
+      60,
+      110
+     ],
+     "hair": [
+      "up",
+      1
+     ],
+     "look": "w",
+     "peak": true
+    },
+    {
+     "lean": -7,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "wide",
+     "mouth": "gasp",
+     "al": [
+      42,
+      84
+     ],
+     "ar": [
+      62,
+      114
+     ],
+     "x": -1
+    },
+    {
+     "lean": -8,
+     "head": [
+      0,
+      1
+     ],
+     "eyes": "wide",
+     "mouth": "open",
+     "al": [
+      40,
+      80
+     ],
+     "ar": [
+      60,
+      110
+     ]
+    },
+    {
+     "lean": -5,
+     "eyes": "wide",
+     "mouth": "open",
+     "al": [
+      20,
+      40
+     ],
+     "ar": [
+      30,
+      55
+     ]
+    },
+    {
+     "lean": -2,
+     "eyes": "wide"
+    }
+   ]
+  },
+  "reeling": {
+   "fps": 8,
+   "steps": [
+    {
+     "lean": 6,
+     "x": 1,
+     "head": [
+      1,
+      0
+     ],
+     "eyes": "closed",
+     "mouth": "open",
+     "al": [
+      -25,
+      -30
+     ],
+     "hair": [
+      "right",
+      1
+     ]
+    },
+    {
+     "lean": -5,
+     "head": [
+      -1,
+      0
+     ],
+     "eyes": "half",
+     "mouth": "open",
+     "look": "nw",
+     "ar": [
+      25,
+      30
+     ],
+     "hair": [
+      "left",
+      2
+     ],
+     "peak": true
+    },
+    {
+     "lean": 4,
+     "x": 1,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "half",
+     "mouth": "frown",
+     "look": "ne",
+     "al": [
+      -15,
+      -20
+     ],
+     "hair": [
+      "right",
+      1
+     ]
+    },
+    {
+     "lean": -2,
+     "eyes": "half",
+     "look": "w",
+     "ar": [
+      10,
+      12
+     ]
+    },
+    {
+     "lean": 1,
+     "eyes": "half"
+    }
+   ]
+  },
+  "gratitude": {
+   "fps": 8,
+   "steps": [
+    {
+     "eyes": "half",
+     "mouth": "smile",
+     "ar": [
+      10,
+      -50
+     ]
+    },
+    {
+     "lean": 5,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "smile",
+     "ar": [
+      15,
+      -110
+     ],
+     "look": "s",
+     "peak": true
+    },
+    {
+     "lean": 6,
+     "head": [
+      1,
+      1
+     ],
+     "eyes": "closed",
+     "mouth": "smile",
+     "ar": [
+      15,
+      -110
+     ],
+     "look": "s"
+    },
+    {
+     "lean": 2,
+     "eyes": "squint",
+     "mouth": "smile",
+     "ar": [
+      10,
+      -50
+     ]
+    },
+    {
+     "mouth": "smile"
+    }
+   ]
+  },
+  "scorch": {
+   "fps": 12,
+   "steps": [
+    {
+     "air": 1,
+     "lean": -3,
+     "eyes": "squint",
+     "mouth": "grimace",
+     "nose": "wrinkle",
+     "al": [
+      -30,
+      -50
+     ],
+     "ar": [
+      30,
+      50
+     ],
+     "hair": [
+      "up",
+      2
+     ],
+     "hat": [
+      0,
+      -1
+     ],
+     "peak": true
+    },
+    {
+     "x": 1,
+     "eyes": "squint",
+     "mouth": "grimace",
+     "al": [
+      -20,
+      -35
+     ],
+     "ar": [
+      20,
+      35
+     ],
+     "hair": [
+      "up",
+      1
+     ]
+    },
+    {
+     "x": -1,
+     "eyes": "closed",
+     "mouth": "gasp",
+     "al": [
+      -25,
+      -40
+     ],
+     "ar": [
+      25,
+      40
+     ]
+    },
+    {
+     "lean": -1,
+     "eyes": "squint",
+     "mouth": "frown"
+    }
+   ]
+  }
+ }
 }
