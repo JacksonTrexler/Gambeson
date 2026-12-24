@@ -722,3 +722,7 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Worldforge's Tile and Set piece tabs, `SetPieces` from files (w95-worldforge-tiles)**. (?886)
 - [x] **Soulforge v1: Unit, Persona and Look tabs (w95-soulforge)**. (?887)
 - [x] **Forge keys, the Fibrous Tonic, key ownership (w96-keys)**. (?888)
+- [x] **Worldforge's Map tab: painted ground, heights and anchors (w96-worldforge-maps)**. (?889)
+- [x] **Allforge v1: Item, Appearance and Icon tabs (w96-allforge)**. (?890)
+- [x] **Scenarios as data, `Play` replaces the map wrappers (w97-scenarios)**. (?891)
+- [x] **Soulforge species, body, animation style and facial hair (w97-soul-species)**. (?892)

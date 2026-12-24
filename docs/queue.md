@@ -35,12 +35,13 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
-## Forges (docs/plans/forges.md; ?874 to ?888)
+## Forges (docs/plans/forges.md; ?874 to ?892)
 Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
-- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884); w95-skillforge (?885), w95-worldforge-tiles (?886), w95-soulforge (?887), w96-keys (?888).
-- **Running:** w96-worldforge-maps, w96-allforge, w97-scenarios, w97-soul-species.
+- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884); w95-skillforge (?885), w95-worldforge-tiles (?886), w95-soulforge (?887), w96-keys (?888); w96-worldforge-maps (?889), w96-allforge (?890), w97-scenarios (?891), w97-soul-species (?892).
+- **Running:** w97-editor, w97-verbs-b, w98-journeyforge.
 - **Stash (w96-stash):** not ours; a cloud session's card (`docs/plans/forges-requirements.md` R67); lands through the coordinator.
-- **Still queued, wave 5 (w97):** w97-editor, w97-verbs-b. **Wave 6 (w98):** w98-journeyforge, w98-entry-soulforge, w98-unitcard. Optional: ui-colours. See the plan for owners and acceptance.
+- **Waiting:** w98-entry-soulforge waits on PR 8. *Host reading (forges-requirements R62): the Tavern is likely the existing unit creator the user means, so Entry's start flow stays as it is until PR 8 lands, and then one card rolls the Tavern and Entry's starter creation into Soulforge together.*
+- **Next:** w98-unitcard (HUD.gd; after w97-verbs-b lands). Optional: ui-colours. See the plan for owners and acceptance.
 - **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
 - **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
 - **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
@@ -48,16 +49,23 @@ Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requir
 - **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
 - **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
 - **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
-- **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the builders still write new arenas to `user://arenas` (w96-worldforge-maps's Map tab moves them to `user://content/arenas`).
+- **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the Map tab (?889) still writes new arenas to `user://arenas` through `Builder.write`; moving them to `user://content/arenas` is open.
 - **w96-draft-origin (?885):** a resumed draft forgets its copied-from skill (`SkillBuilder._origin` is not saved), so Keyed compares against blank; save it in the draft.
 - **w96-icon-publish (?885):** the Icon tab's PNG (`icons/skills/<id>.png`) is not published with the skill; Add to game should write both.
 - **w96-persona-pickers (?887):** `also` / `prefers` / `favours` in Persona are plain tag lists; a picker over `Bio.BEHAVIOURS` and the gods (a `Fields` change).
 - **w96-help-soulforge (?887):** `docs/help/crucible.md` and `builders.md` still describe the old unit builder; point them at Soulforge (`help.py check`).
 - **w96-tonic-battle (?888, R73):** `Battle._act_use_item` should refuse an item with `instils` (the Tonic is a between-battle item).
 - **w96-tonic-use (?888, R72):** nothing calls `Item.instil` yet; the Stash card's screen does (`docs/plans/forges-requirements.md` R67, R72, R74).
-
+- **w97-beard-art (?892, L14):** no beard art or `beard` part slot yet; PR 8's side (figure files).
+- **w97-scenario-icons (?891):** no Scenario icons (`icon` is null).
+- **w97-ui-states (?889):** the `worldforge` and `worldforge_piece` ui_check states return false (fall off the `match`).
+- **w97-map-tools (?889):** the Map tab has only Fill as a bulk tool; add line, rect, brush size, anchor drag.
+- **w97-side-in-water (?889):** nothing flags a side standing in water (a painted height may put it there); a `check()` mark.
+- **w97-beard-tags (?892):** the Unit tab's free-text tags can add `beard` past the table; make the field a picker or have the seam strip it.
+- **w97-wiring-first-run (?891):** `skills_test.test_wiring` fails on a builder's first suite run in a fresh worktree and passes after (the brood gist lint line shows); investigate.
+- **w97-help-verify (?891):** `help.py` is not in `verify.sh`'s tool loop, so generated help pages go stale; add `help.py check`.
 ## In flight (not here to launch)
-Forges: w96-worldforge-maps, w96-allforge, w97-scenarios, w97-soul-species (see Forges above).
+Forges: w97-editor, w97-verbs-b, w98-journeyforge (see Forges above).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.

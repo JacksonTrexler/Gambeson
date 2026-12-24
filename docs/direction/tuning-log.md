@@ -182,3 +182,17 @@
 
 ### Keys - w96-keys (`docs/plans/w96-keys.md`)
 - [T0] Fibrous Tonic loot weight: `demonologist` and `icor` 1.0, `astral_princess` 0.4 (about 4% of a drop; `items_test.test_loot` broke at 0.5, 0.6, 0.75 and 1.0 there).
+
+## Wave 96 to 97 (2026-12-23)
+
+### Worldforge Map - w96-worldforge-maps (`docs/plans/w96-worldforge-maps.md`)
+- [T0] Map painter CELL_MIN 4, CELL_MAX 14; shade alpha 0.5 low to 0 high; anchor mark 3x3 at alpha 0.35, centre 0.9.
+
+### Allforge - w96-allforge (`docs/plans/w96-allforge.md`)
+- [T0] `ItemBuilder.FREE_RANK` 3, `MAX_RANK` 6 (chips), `PREVIEW_SCALE` 3.
+
+### Scenarios - w97-scenarios (`docs/plans/w97-scenarios.md`)
+- [T0] none new.
+
+### Species - w97-soul-species (`docs/plans/w97-soul-species.md`)
+- [T0] none new.
