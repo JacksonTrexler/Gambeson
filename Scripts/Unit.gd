@@ -6115,6 +6115,29 @@ func wince(kind: StringName) -> void:
 		FolkFx.play(sprite, DollLook.dressed(self), String(kind))
 
 
+# A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),
+# until release_pose(). Winces still play over it.
+func hold_pose(change: Dictionary) -> void:
+	if doll is UvDoll and sprite and is_node_ready():
+		FolkFx.hold(sprite, DollLook.dressed(self), change)
+
+
+func release_pose() -> void:
+	hold_pose({})
+
+
+# Its eyes (and, with turn_head, its head) toward a point: 16 ways, mirrored as its sprite is.
+func look_toward(at: Vector2, turn_head := false) -> void:
+	var d := at - global_position
+	if d.length() < 1.0:
+		release_pose()
+		return
+	if sprite and sprite.flip_h:
+		d.x = -d.x
+	var dir := posmod(roundi(rad_to_deg(atan2(-d.y, d.x)) / 22.5), 16)
+	hold_pose({"gaze": dir, "tilt": dir} if turn_head else {"gaze": dir})
+
+
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return

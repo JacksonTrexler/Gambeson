@@ -192,3 +192,21 @@ func test_heads_one_to_one() -> void:
 	var swap := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "head": dir + "smooth-face-ai.png", "hair": dir + "purple-hair-hair-ai.png"}
 	var ctx := UvFolk.prepare(swap)
 	ok(ctx["hair_at"] == -PartData.v2(UvFigure.part(swap["hair"]).info()["joint"]), "another unit's hair sits by its own head's joint")
+
+
+func test_unit_holds_a_pose_at_run_time() -> void:
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.doll = _doll()
+	tree.root.add_child(u)
+	u.animate(&"idle")
+	u.look_toward(u.global_position + Vector2(0, -40), true)
+	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx != null and int(fx.held.get("gaze", -1)) == 4 and int(fx.held.get("tilt", -1)) == 4, "it looks up, head and eyes, at run time")
+	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
+	u.wince(&"flinch")
+	if fx:
+		fx._process(1.0)
+	ok(is_instance_valid(fx) and fx.held.has("gaze") and u.sprite.self_modulate.a == 0.0, "a wince plays over it and the held look stays")
+	u.release_pose()
+	ok(u.sprite.self_modulate.a == 1.0, "let go: back to its frames")
+	u.free()

@@ -8,6 +8,7 @@ extends Sprite2D
 var host: AnimatedSprite2D
 var doll: UvDoll
 var steps: Array = []
+var held := {}  # a pose change kept on until let go (Unit.hold_pose: a gaze at a target, a tilted head, a wind in the hair); an effect lays over it
 var fps := 12.0
 var t := 0.0
 var _alpha := 1.0
@@ -34,6 +35,30 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String) -> Folk
 	return fx
 
 
+# Keeps pose change `change` on `on` (any folk pose keys: gaze, tilt, gaze_add, hair, lean, head, an arm...) frame after frame, at run
+# time, over whatever it plays, until hold(on, doll, {}) lets go. Effects still play over it.
+static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -> FolkFx:
+	if not on or not as_doll is UvDoll or not UvFolk.is_folk((as_doll as UvDoll).spec()):
+		return null
+	var fx: FolkFx = on.get_node_or_null(^"FolkFx")
+	if change.is_empty():
+		if fx:
+			fx.held = {}
+			fx._show()
+		return null
+	if not fx:
+		fx = FolkFx.new()
+		fx.name = &"FolkFx"
+		fx._alpha = on.self_modulate.a
+		on.add_child(fx)
+	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
+		fx.doll = as_doll
+	fx.host = on
+	fx.held = change.duplicate(true)
+	fx._show()
+	return fx
+
+
 func _process(delta: float) -> void:
 	t += delta * (host.speed_scale if host else 1.0)
 	_show()
@@ -41,10 +66,13 @@ func _process(delta: float) -> void:
 
 func _show() -> void:
 	var i := int(t * fps)
-	if not host or i >= steps.size():
+	if not host or (i >= steps.size() and held.is_empty()):
 		finish()
 		return
-	var tex := doll.live_texture(host.animation, host.frame, steps[i])
+	var change := held.duplicate(true)
+	if i < steps.size():
+		change = UvFolk.pose_plus(change, steps[i]) if not change.is_empty() else steps[i]
+	var tex := doll.live_texture(host.animation, host.frame, change)
 	if not tex:
 		finish()
 		return

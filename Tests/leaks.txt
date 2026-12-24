@@ -1,10 +1,23 @@
 # Nodes tests left on the root (test, class, path); Tests/run.gd appends new ones, sorted, deduped. Fix in batches, delete the line when fixed.
 allforge_test.test_an_armor_item_with_parts_and_ramps_publishes_wears_and_replays	ForgeShell	/root/Allforge
+allforge_test.test_expanded_values_gate_and_key	ForgeShell	/root/Allforge
+allforge_test.test_expanded_values_gate_and_key	ForgeShell	/root/Control1488
+allforge_test.test_expanded_values_gate_and_key	ForgeShell	/root/Control2020
+allforge_test.test_the_appearance_tab_mounts_and_shows_the_doll	ForgeShell	/root/Allforge
 bioforge_test.test_bioforge	Bioforge	/root/Bioforge
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4645
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4665
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6734
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6883
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer7030
+forge_editor_test.test_a_recipe_rebuilds_the_skill_headless	ForgeShell	/root/Skillforge
+forge_editor_test.test_add_to_game_writes_wires_checks_and_signs	ForgeShell	/root/Control26154
+forge_editor_test.test_add_to_game_writes_wires_checks_and_signs	ForgeShell	/root/Skillforge
+forge_editor_test.test_an_ai_made_skill_keeps_its_mark_until_its_name_is_edited	ForgeShell	/root/Skillforge
+forge_editor_test.test_try_it_in_the_editor_hands_the_played_scene_its_setup	ForgeShell	/root/Skillforge
 rig_test.test_tavern	Tavern	/root/Tavern
+skillforge_test.test_a_composed_skill_publishes_tries_and_replays	ForgeShell	/root/Skillforge
+skillforge_test.test_expanded_options_gate_and_key	ForgeShell	/root/Control107755
+skillforge_test.test_expanded_options_gate_and_key	ForgeShell	/root/Skillforge
+skillforge_test.test_intensity_words_and_their_price	ForgeShell	/root/Skillforge
 skillforge_test.test_the_icon_tab_draws_the_skills_icon	ForgeShell	/root/Skillforge
