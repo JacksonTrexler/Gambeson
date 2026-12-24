@@ -39,6 +39,9 @@ var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label
 var _play: Timer
+var mat_pick: OptionButton
+var mat_row: HFlowContainer
+var mat_key := "boots"
 # paint
 var paint_img: Image
 var paint_slot := "torso"
@@ -131,6 +134,7 @@ func _build() -> void:
 				body.fx = {}
 				body._dirty()))
 		fx_row.add_child(b)
+	_materials(left)
 	stage = Control.new()
 	stage.name = "Stage"
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -237,6 +241,56 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 	o.item_selected.connect(func(i: int) -> void: on.call(String(o.get_item_metadata(i))))
 	parent.add_child(o)
 	return o
+
+
+# Material tags on the previewed body (docs/folk/materials.md): pick a slot, part or colour material, tick what it's made of.
+func _materials(parent: Control) -> void:
+	var keys := PackedStringArray(["*"] + (UvFolk.R().get("slots", {}) as Dictionary).keys() + ["head", "hair", "helmet", "weapon"])
+	for c: Dictionary in UvFolk.R().get("colors", []):
+		if not String(c["material"]) in keys:
+			keys.append(String(c["material"]))
+	mat_key = "boots"
+	mat_pick = _picker(parent, "Materials", keys, func(k: String) -> void:
+		mat_key = k
+		_sync_materials())
+	mat_pick.name = "MaterialKey"
+	mat_pick.select(keys.find(mat_key))
+	mat_row = HFlowContainer.new()
+	mat_row.name = "MaterialTags"
+	parent.add_child(mat_row)
+	var names := FolkMaterials.names()
+	for t: String in names:
+		var cb := CheckBox.new()
+		cb.name = t
+		cb.text = t.capitalize()
+		cb.theme_type_variation = &"Small"
+		cb.tooltip_text = String(names[t].get("title", t))
+		cb.toggled.connect(func(on: bool) -> void: tag_material(mat_key, t, on))
+		mat_row.add_child(cb)
+
+
+# Tag `tag` on or off for key (a slot, part, colour material or *) on the previewed body.
+func tag_material(key: String, tag: String, on: bool) -> void:
+	if not body or not body.doll:
+		return
+	var mt := body.doll.material_tags.duplicate(true)
+	var ts: Array = (mt.get(key, []) as Array).duplicate()
+	if on and not tag in ts:
+		ts.append(tag)
+	elif not on:
+		ts.erase(tag)
+	if ts.is_empty():
+		mt.erase(key)
+	else:
+		mt[key] = ts
+	body.doll.material_tags = mt
+	body.doll = body.doll  # drawn anew
+
+
+func _sync_materials() -> void:
+	var ts: Array = body.doll.material_tags.get(mat_key, []) if body and body.doll else []
+	for cb: Node in mat_row.get_children():
+		(cb as CheckBox).set_pressed_no_signal(String(cb.name) in ts)
 
 
 func _doll() -> UvDoll:

@@ -223,3 +223,27 @@ func test_unit_wounds_and_wet_boots() -> void:
 	u.age_materials(3.0)
 	ok(u.live_tags().is_empty(), "the bleeding stops")
 	u.queue_free()
+
+
+func test_bioforge_materials() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	b.anim = "walk"
+	b.load_anim()
+	b.show_frame(1)
+	var was := b.body.image().get_data()
+	ok(b.mat_row.get_child_count() == FolkMaterials.names().size(), "a box for each material tag")
+	(b.mat_row.get_node("soaked") as CheckBox).button_pressed = true
+	ok(b.body.doll.material_tags.get("boots", []) == ["soaked"], "ticking soaked tags the boots (%s)" % b.body.doll.material_tags)
+	ok(b.body.image().get_data() != was, "the body shows it at once")
+	var i := -1
+	for k in b.mat_pick.item_count:
+		if String(b.mat_pick.get_item_metadata(k)) == "hair":
+			i = k
+	b.mat_pick.select(i)
+	b.mat_pick.item_selected.emit(i)
+	ok(not (b.mat_row.get_node("soaked") as CheckBox).button_pressed, "another key shows its own tags")
+	b.tag_material("boots", "soaked", false)
+	ok(b.body.doll.material_tags.is_empty() and b.body.image().get_data() == was, "untagged again: as before")
+	b.free()
