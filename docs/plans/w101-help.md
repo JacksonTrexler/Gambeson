@@ -17,3 +17,5 @@
 ## ui_check (w100-help-verify)
 - Help window at wide (480x270): 24 page buttons in a plain VBox made the window 375 px tall, ERROR offscreen x16. Fix: `GuidePages` sits in a `PagesScroll` ScrollContainer (`Scenes/UI/hud.tscn`; `%GuidePages` unchanged). After: 0 offscreen; only the OS-size error for portrait (the display gave 1170x2104) and small-text/tap warnings that predate this.
 - [T1] fixed in the scene, not by shortening the list; all four new pages list and link.
+- The scroll broke `focus_walk_test.test_hud_windows` (the focus search skips scrolled-out buttons: 9 unreachable). Fix: `HUD.show_guide` chains the page buttons' top/bottom focus neighbours by hand. [T1]
+- Full suite: start 16916/0; one run had 5 `forge_editor_test` failures (subprocess recipes under load; pass alone, 40/0).

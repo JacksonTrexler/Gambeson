@@ -1583,6 +1583,11 @@ func show_guide(page: StringName, back := false) -> void:
 			b.theme_type_variation = &"SmallButton"
 			b.pressed.connect(show_guide.bind(id))
 			box.add_child(b)
+		for i in range(1, box.get_child_count()):  # the list scrolls, and the focus search skips what is scrolled out: chain the buttons by hand
+			var above: Button = box.get_child(i - 1)
+			var here: Button = box.get_child(i)
+			above.focus_neighbor_bottom = above.get_path_to(here)
+			here.focus_neighbor_top = here.get_path_to(above)
 	for i in box.get_child_count():
 		(box.get_child(i) as Button).set_pressed_no_signal(Guide.ids()[i] == page)
 		box.get_child(i).set_meta(Pad.FIRST, Guide.ids()[i] == page)  # a pad's focus starts on the page shown
