@@ -42,3 +42,4 @@ Goal: Brain Drain's AI worth from what forgetting would really take from the foe
 - busy_fight 10 n=3: DIGEST 1735063056 -> 1735063056; unit turn mean 27.3 -> 27.2 ms, p95 68.4 -> 60.7, max 126.2 both (OVER on both runs: pre-existing, no Brain Drain drawn).
 
 ## Next
+- Suite final: 16922 checks, 0 failed (1697 tests). skill.py check ok. Nothing left on this card; a stronger rank-I effect is the design call (w-never-cast plan).
