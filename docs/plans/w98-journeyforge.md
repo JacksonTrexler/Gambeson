@@ -39,6 +39,9 @@ Mutations (each failed, reverted): Home without next_or (2 fails); carry not app
 ## Shots
 `.ui-check/after` (local): `UI-CHECK 2 errors, 135 warnings, 0 notes in 16 captures` (8 sizes x 2 states). Errors = the OS giving 1170x2104 at portrait (every forge). Warnings tap-small/text-small at landscape/portrait, the kit's classes as every forge. Looked at wide, portrait, sheet: tabs, steps rows with Up/Down/x, + Step, Journey card with the lock on Start level, preview with goals; Scenario tab with Plays/Scene, Put in journey.
 
+## Suite
+Start 16770 checks, 1 failed (1676 tests; brood lint). End 16798 checks, 0 failed (1680 tests); one earlier full run had ideas_test budget (timing) fail, passed alone and on rerun. skill.py check ok (known_tags regenerated), help.py check ok, launch log only "11 resources still in use".
+
 ## Undone
 - No saved active journey; no journey picker on Home (Try it sets the active one); no win gate between steps (D3).
 - Map scenes not offered directly in + Step (via the Scenario tab only). No shipped `Journeys/*.tres`.
