@@ -6,5 +6,5 @@
 script = ExtResource("1_scenario")
 name = "Bedlam"
 scene = "res://Scenes/bedlam.tscn"
-objective = "Be the last side standing."
+objective = "Last side standing"
 rank = 4

@@ -6,5 +6,5 @@
 script = ExtResource("1_scenario")
 name = "Astral Envoy"
 scene = "res://Scenes/astral_envoy.tscn"
-objective = "Defeat the Stellar Order."
+objective = "Defeat the Stellar Order"
 rank = 1

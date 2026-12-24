@@ -111,7 +111,7 @@ func open_bench() -> void:
 # Out on the road: the saved starter, as the entry screen's Continue sets it, into the scenario (next_scene).
 func venture() -> void:
 	set_out()
-	_go(next_scene, BENCH + inward(BENCH))
+	_go(Journey.next_or(next_scene), BENCH + inward(BENCH))  # a journey being played (Journeyforge) goes on to its next step first
 
 
 # The saved starter ready for a battle (it opens in preparation, Battle.prep), as Continue sets it.
