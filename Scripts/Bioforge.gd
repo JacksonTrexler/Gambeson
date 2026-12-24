@@ -12,8 +12,8 @@ extends Control
 const SCENE := "res://Scenes/bioforge.tscn"
 const RIG_PATH := "res://Assets/rigs/folk.json"
 const PIECES := "res://Assets/uv/pieces/folk/"
-const ZOOM := 8
-const PAINT_ZOOM := 14
+const ZOOM := 5  # the game draws at 480 x 270
+const PAINT_ZOOM := 9
 const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
 		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
@@ -21,6 +21,7 @@ const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l
 var travels := true  # off in a test: nothing is written
 var body: FolkBody
 var stage: Control
+var overlay: Control  # the joints' handles, over the body
 var style := "steady"
 var wset := ""
 var anim := "walk"
@@ -44,6 +45,7 @@ var paint_slot := "torso"
 var paint_mat := "armor"
 var paint_tone := 2
 var canvas: Control
+var paint_preview: TextureRect
 
 
 func _ready() -> void:
@@ -65,9 +67,13 @@ func _build() -> void:
 	var anim_tab := HBoxContainer.new()
 	anim_tab.name = "Animate"
 	tabs.add_child(anim_tab)
+	var left_scroll := ScrollContainer.new()
+	left_scroll.custom_minimum_size = Vector2(118, 0)
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	anim_tab.add_child(left_scroll)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(190, 0)
-	anim_tab.add_child(left)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(left)
 	style_pick = _picker(left, "Style", UvFolk.styles(), func(v: String) -> void:
 		style = v
 		load_anim())
@@ -99,6 +105,7 @@ func _build() -> void:
 		var cb := CheckBox.new()
 		cb.name = m
 		cb.text = m.capitalize()
+		cb.theme_type_variation = &"Small"
 		cb.tooltip_text = String(UvFolk.R()["modifiers"][m].get("title", m))
 		cb.toggled.connect(func(on: bool) -> void:
 			if on:
@@ -127,18 +134,27 @@ func _build() -> void:
 	stage = Control.new()
 	stage.name = "Stage"
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage.custom_minimum_size = Vector2(48 * ZOOM, 32 * ZOOM)
+	stage.custom_minimum_size = Vector2(32 * ZOOM, 32 * ZOOM)
+	stage.clip_contents = true
 	stage.gui_input.connect(_stage_input)
-	stage.draw.connect(_draw_stage)
 	anim_tab.add_child(stage)
 	body = FolkBody.new()
 	body.scale_px = ZOOM
 	body.doll = _doll()
-	body.posed.connect(stage.queue_redraw)
 	stage.add_child(body)
-	stage.resized.connect(func() -> void: body.position = stage.size / 2.0)
+	overlay = Control.new()
+	overlay.name = "Handles"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.draw.connect(_draw_stage)
+	stage.add_child(overlay)
+	body.posed.connect(overlay.queue_redraw)
+	stage.resized.connect(func() -> void:
+		body.position = Vector2(stage.size.x / 2.0, stage.size.y / 2.0)
+		overlay.queue_redraw())
 	var right_scroll := ScrollContainer.new()
-	right_scroll.custom_minimum_size = Vector2(230, 0)
+	right_scroll.custom_minimum_size = Vector2(128, 0)
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	anim_tab.add_child(right_scroll)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -151,7 +167,8 @@ func _build() -> void:
 		right.add_child(line)
 		var l := Label.new()
 		l.text = j.replace("_", " ")
-		l.custom_minimum_size = Vector2(110, 0)
+		l.custom_minimum_size = Vector2(56, 0)
+		l.clip_text = true
 		l.theme_type_variation = &"Small"
 		line.add_child(l)
 		var sb := SpinBox.new()
@@ -159,6 +176,7 @@ func _build() -> void:
 		sb.min_value = -360
 		sb.max_value = 360
 		sb.step = 0.5 if v is float else 1
+		sb.custom_minimum_size = Vector2(64, 0)
 		sb.value_changed.connect(func(x: float) -> void:
 			if body.get(j) != x:
 				body.set(j, x)
@@ -211,6 +229,8 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 	parent.add_child(l)
 	var o := OptionButton.new()
 	o.name = label
+	o.clip_text = true
+	o.custom_minimum_size = Vector2(100, 0)
 	for it in items:
 		o.add_item(it if it != "" else "(the style's own arms)")
 		o.set_item_metadata(o.item_count - 1, it)
@@ -319,9 +339,9 @@ func _draw_stage() -> void:
 	var J := body.joints()
 	for h: String in HANDLES:
 		if J.has(h):
-			stage.draw_circle(J[h] + body.position, 4.0, Ui.GOLD if h == dragging else Color(1, 1, 1, 0.6))
+			overlay.draw_circle(J[h] + body.position, 2.0, Ui.GOLD if h == dragging else Color(1, 1, 1, 0.7))
 	if J.has("neck"):
-		stage.draw_circle(J["neck"] + body.position, 3.0, Color(0.6, 0.8, 1, 0.6))
+		overlay.draw_circle(J["neck"] + body.position, 1.5, Color(0.6, 0.8, 1, 0.7))
 
 
 # ---- saving
@@ -374,7 +394,7 @@ func _build_paint(tabs: TabContainer) -> void:
 	tab.name = "Paint"
 	tabs.add_child(tab)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(190, 0)
+	left.custom_minimum_size = Vector2(118, 0)
 	tab.add_child(left)
 	_picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
 		paint_slot = v
@@ -397,6 +417,13 @@ func _build_paint(tabs: TabContainer) -> void:
 	canvas.gui_input.connect(_paint_input)
 	canvas.draw.connect(_draw_canvas)
 	tab.add_child(canvas)
+	paint_preview = TextureRect.new()
+	paint_preview.name = "Preview"
+	paint_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	paint_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paint_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	paint_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab.add_child(paint_preview)
 	paint_img = Image.create_empty(tw, th, false, Image.FORMAT_RGBA8)
 
 
@@ -457,6 +484,8 @@ func _preview_paint() -> void:
 		body._ctx["painted"] = true
 	body._cache.clear()
 	body._dirty()
+	if paint_preview:
+		paint_preview.texture = body.texture()
 
 
 # A piece file from the painting: Assets/uv/pieces/folk/<id>-ai.png, its sidecar (the tones it used) and its SpritePart.
