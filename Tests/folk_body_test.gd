@@ -204,3 +204,27 @@ func test_tavern_species_and_build() -> void:
 	ok(t.doll.species == &"" and t.doll.build.is_empty() and t.doll.spec().get("species") == "orc", "a preset brings its own species")
 	t.free()
 	Game.roster.assign(was)
+
+
+func test_feet_robes_and_the_sampler() -> void:
+	for b: String in UvFolk.R()["bodies"]:
+		var foot: Array = UvFolk.R()["bodies"][b]["foot"]
+		ok(foot.size() > 2 and int(foot[1]) == 2, "%s: a shaped foot, two rows at the heel, one at the toe" % b)
+	var long := UvFigure.json("res://Assets/uv/folk/figures/e-robe-ai.json")
+	var bare := long.duplicate()
+	bare["textures"] = (long["textures"] as Array).filter(func(t: String) -> bool: return not t.contains("robe"))
+	var p := UvFolk.full("steady", {})
+	var with_robe := UvFolk.frame(long, UvFolk.prepare(long), p).get_used_rect()
+	ok(UvFolk.prepare(long)["skirt"] == "long", "a long robe hangs a skirt")
+	var shorty := UvFigure.json("res://Assets/uv/folk/figures/f-robe-short-ai.json")
+	ok(UvFolk.prepare(shorty)["skirt"] == "short", "a short robe hangs one past the knees")
+	ok(with_robe.size.x >= UvFolk.frame(bare, UvFolk.prepare(bare), p).get_used_rect().size.x, "the skirt flares over the legs")
+	var s: FolkSampler = load(FolkSampler.SCENE).instantiate()
+	tree.root.add_child(s)
+	ok(s.units.size() == s.columns * s.rows, "the sampler builds its grid (%d)" % s.units.size())
+	var kinds := {}
+	for u: Dictionary in s.units:
+		kinds[u["fig"]["_torso"]] = true
+		ok((u["sprite"] as AnimatedSprite2D).sprite_frames.get_frame_count(&"walk") == 8, "each sample plays the composed 8-frame walk")
+	ok(kinds.size() == 4, "robe, plate, chain and gambeson all show")
+	s.free()

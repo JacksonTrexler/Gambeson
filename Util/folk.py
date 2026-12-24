@@ -29,6 +29,7 @@ import folk_face
 RIG = "folk"
 OUT = "Assets/uv/folk"
 UPPER, SHADE, TORSO = 16, 32, 64  # flag bits over the region id in a pixel's blue channel
+SKIRT = 128  # a robe's skirt hanging from the hips over the legs: dressed only by the piece that has one (prepare: skirt_i)
 REST_W = 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 ADD = ("x", "air", "lean", "turn")  # pose numbers a live effect adds to
 LIMBS = ("al", "ar", "ll", "lr")
@@ -148,7 +149,7 @@ def bones(body, pose):
     hl, hw = B["hips"]
     au, af, ah, aw = B["arm"]
     lt, ls, lw, gap = B["leg"]
-    fl, fh = B["foot"]
+    fl, fh = B["foot"][0], B["foot"][1]
     drop = float(B.get("shoulder_drop", 1))
     lean = float(pose.get("lean", 0))
     up = (math.sin(rad(lean)), -math.cos(rad(lean)))
@@ -210,7 +211,16 @@ def bones(body, pose):
         if k in back:
             out += arms[k]
     out += legs["ll"] + legs["lr"]
-    out += [("s", P, add(P, up, -hl), hw, hw, flags("s")), ("b", belt_top, P, tw1, tw1, flags("b")),
+    sk = []
+    if pose.get("skirt") in ("short", "long"):  # a robe hangs straight down from the hips: short past the knees, long to the feet
+        lg = pose["skirt"] == "long"
+        ends = [legs[k][1][2] if lg else legs[k][0][2] for k in ("ll", "lr")]
+        by = max(ends[0][1], ends[1][1]) + (-0.5 if lg else 1.5)
+        mx = (ends[0][0] + ends[1][0]) / 2.0
+        spread = abs(ends[0][0] - ends[1][0]) + lw
+        w1 = min(max(hw + (2.0 if lg else 1.0), spread), hw + (4.0 if lg else 3.0))
+        sk = [("s", P, (mx, by), hw, w1, flags("s") | SKIRT)]
+    out += [("s", P, add(P, up, -hl), hw, hw, flags("s"))] + sk + [("b", belt_top, P, tw1, tw1, flags("b")),
             ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n"))]
     for k in ("al", "ar"):
         if k not in back:
@@ -292,6 +302,12 @@ def skin(body, pose):
             if k not in mine:
                 mine[k] = texel(s, 0.0)
             s += 0.5
+        if axis != "y" and len(Bd["foot"]) > 2:  # a shaped foot: its top row only over the heel and instep, the toe one row (no flat slabs)
+            keep = int(math.ceil(tw * float(Bd["foot"][2]) / float(Bd["foot"][0])))
+            for k in list(mine):
+                u, v, _ = mine[k]
+                if v == v0 and (u - u0 if axis == "x" else u0 + tw - 1 - u) >= keep:
+                    del mine[k]
         out.update(mine)
     gy = R()["origin"][1]  # nothing below the ground row (a capped shin past a one-row foot)
     return {k: v for k, v in out.items() if k[1] < gy}, an
@@ -356,7 +372,11 @@ def prepare(fig):
            "hair": uv.recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None,
            "helm": uv.recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None,
            "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3,
-           "darker": darker(fig.get("textures", []), ramps, spec), "hair_at": (-6, -10), "helm_at": (-6, -10)}
+           "darker": darker(fig.get("textures", []), ramps, spec), "hair_at": (-6, -10), "helm_at": (-6, -10), "skirt": None, "skirt_i": -1}
+    for i, t in enumerate(fig.get("textures", [])):  # a robe's skirt: the last piece that has one
+        sl = uv.load(uv.side_of(t)).get("skirt")
+        if sl in ("short", "long"):
+            ctx["skirt"], ctx["skirt_i"] = sl, i
     for k, key in (("hair", "hair_at"), ("helmet", "helm_at")):  # a hair or helmet split from a unit's head sits by the head's own joint
         if fig.get(k):
             js = uv.load(uv.side_of(fig[k])).get("joint")
@@ -488,6 +508,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     sub = sub or {}
     cell, O = R()["cell"], R()["origin"]
     tw, th = R()["texture"]
+    if ctx.get("skirt") and not pose.get("skirt"):
+        pose = dict(pose, skirt=ctx["skirt"])  # a robe's skirt over the legs
     px, fr = skin(folk_body.body_of(fig), pose)  # its body with its build (folk_body)
     img = Image.new("RGBA", (cell + 2 * pad, cell), (0, 0, 0, 0))
     o = (O[0] + pad, O[1])
@@ -518,6 +540,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         if not (0 <= X < img.width and 0 <= Y < img.height):
             continue
         for ti in range(len(ctx["texs"]) - 1, -1, -1):
+            if b & SKIRT and ti != ctx.get("skirt_i", -1):
+                continue
             t = ctx["texs"][ti]
             if u < tw and v < th and t[u, v][3]:
                 c = t[u, v]

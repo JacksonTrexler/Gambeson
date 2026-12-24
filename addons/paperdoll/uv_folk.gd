@@ -12,6 +12,7 @@ const RIG := "folk"
 const UPPER := 16
 const SHADE := 32
 const TORSO := 64
+const SKIRT := 128  # a robe's skirt hanging from the hips over the legs: dressed only by the piece that has one (prepare: skirt_i)
 const REST_W := 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 const ADD := ["x", "air", "lean", "turn"]
 const LIMBS := ["al", "ar", "ll", "lr"]
@@ -234,7 +235,20 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 			out.append_array(arms[k])
 	out.append_array(legs["ll"])
 	out.append_array(legs["lr"])
-	out.append_array([["s", P, add(P, up, -hl), hw, hw, flags("s")], ["b", belt_top, P, tw1, tw1, flags("b")],
+	var sk: Array = []
+	if String(pose.get("skirt", "")) in ["short", "long"]:  # a robe hangs straight down from the hips: short past the knees, long to the feet
+		var lg := String(pose["skirt"]) == "long"
+		var ends: Array = []
+		for k: String in ["ll", "lr"]:
+			ends.append(legs[k][1][2] if lg else legs[k][0][2])
+		var by := maxf(float(ends[0][1]), float(ends[1][1])) + (-0.5 if lg else 1.5)
+		var mx := (float(ends[0][0]) + float(ends[1][0])) / 2.0
+		var spread := absf(float(ends[0][0]) - float(ends[1][0])) + lw
+		var w1 := minf(maxf(hw + (2.0 if lg else 1.0), spread), hw + (4.0 if lg else 3.0))
+		sk = [["s", P, [mx, by], hw, w1, flags("s") | SKIRT]]
+	out.append(["s", P, add(P, up, -hl), hw, hw, flags("s")])
+	out.append_array(sk)
+	out.append_array([["b", belt_top, P, tw1, tw1, flags("b")],
 			["t", T, belt_top, tw0, tw1, flags("t")], ["n", N, T, nw, nw, flags("n")]])
 	for k: String in ["al", "ar"]:
 		if not k in back:
@@ -312,6 +326,12 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 			if not mine.has(k):
 				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
 			s += 0.5
+		if axis != "y" and (Bd["foot"] as Array).size() > 2:  # a shaped foot: its top row only over the heel and instep, the toe one row
+			var keep := int(ceil(r.size.x * float(Bd["foot"][2]) / float(Bd["foot"][0])))
+			for k: Vector2i in mine.keys():
+				var t3: Vector3i = mine[k]
+				if t3.y == r.position.y and (t3.x - r.position.x if axis == "x" else r.position.x + r.size.x - 1 - t3.x) >= keep:
+					mine.erase(k)
 		out.merge(mine, true)
 	var gy := int(R()["origin"][1])  # nothing below the ground row (a capped shin past a one-row foot)
 	var kept := {}
@@ -356,7 +376,13 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
 		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
 		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen), "hair_at": Vector2i(-6, -10),
-		"helm_at": Vector2i(-6, -10)}
+		"helm_at": Vector2i(-6, -10), "skirt": "", "skirt_i": -1}
+	var ts: Array = fig.get("textures", [])
+	for i in ts.size():  # a robe's skirt: the last piece that has one
+		var sl := String(UvFigure.part(ts[i]).info().get("skirt", ""))
+		if sl in ["short", "long"]:
+			ctx["skirt"] = sl
+			ctx["skirt_i"] = i
 	for pair: Array in [["hair", "hair_at"], ["helmet", "helm_at"]]:  # a hair or helmet split from a unit's head sits by the head's own joint
 		if fig.get(pair[0]) and UvFigure.part(fig[pair[0]]).info().has("joint"):
 			ctx[pair[1]] = -PartData.v2(UvFigure.part(fig[pair[0]]).info()["joint"])
@@ -488,6 +514,9 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var Rg := R()
 	var cell := int(Rg["cell"])
 	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
+	if String(ctx.get("skirt", "")) != "" and not pose.get("skirt"):
+		pose = pose.duplicate()
+		pose["skirt"] = ctx["skirt"]  # a robe's skirt over the legs
 	var sk := skin(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
 	var px: Dictionary = sk[0]
 	var fr: Dictionary = sk[1]
@@ -508,6 +537,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			continue
 		var t3: Vector3i = px[k]
 		for i in range(texs.size() - 1, -1, -1):
+			if (t3.z & SKIRT) != 0 and i != int(ctx.get("skirt_i", -1)):
+				continue
 			var t: Image = texs[i]
 			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
 				var c := t.get_pixel(t3.x, t3.y)
