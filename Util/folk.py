@@ -24,6 +24,7 @@ from PIL import Image
 import rig
 import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
 import folk_materials as FM
+import folk_face
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
@@ -369,6 +370,7 @@ def prepare(fig):
             ctx["eye_at"] = hs["eye_at"]
         ctx["gap"] = int(hs.get("eye_gap", 3))
         ctx["hair_mask"] = hair_mask(fig["head"], spec)
+    folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
     return ctx
 
 
@@ -535,6 +537,9 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1])
         put_px(img, hp, (hx, hy))
         FM.claim(own, img, hp, (hx, hy), FM.HEAD, (nx, ny))
+        fp = folk_face.pixels(ctx, pose, hp)  # the face's shading (Util/folk_face.py)
+        put_px(img, fp, (hx, hy))
+        FM.claim(own, img, fp, (hx, hy), FM.HEAD, (nx, ny))
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
         if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
             e = eyes_img(fig, ctx, which)
@@ -553,9 +558,11 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         put_px(img, hp, (nx + ha[0], ny + ha[1]))
         FM.claim(own, img, hp, (nx + ha[0], ny + ha[1]), FM.HAIR, (nx, ny))
     if ctx["helm"]:
-        uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]))
+        hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
+        hpos = (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1]))
+        uv.put(img, ctx["helm"], hpos)
         if own is not None:
-            FM.claim(own, img, img_px(ctx["helm"]), (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]), FM.HELM, (nx, ny))
+            FM.claim(own, img, img_px(ctx["helm"]), hpos, FM.HELM, (nx, ny))
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:

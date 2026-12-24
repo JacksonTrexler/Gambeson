@@ -368,6 +368,7 @@ static func prepare(fig: Dictionary) -> Dictionary:
 			ctx["eye_at"] = PartData.v2(hs["eye_at"])
 		ctx["gap"] = int(hs.get("eye_gap", 3))
 		ctx["hair_mask"] = hair_mask(fig["head"])
+	UvFolkFace.prepare(fig, ctx)  # the nose and mouth shaded on the head (folk_face.gd)
 	return ctx
 
 
@@ -527,7 +528,9 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
-		stack.append([jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y), at, FolkMaterials.HEAD])
+		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y)
+		stack.append([jostled, at, FolkMaterials.HEAD])
+		stack.append([UvFolkFace.pixels(ctx, pose, jostled), at, FolkMaterials.HEAD])  # the face's shading (folk_face.gd)
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
 		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
 			var moved := {}
@@ -540,7 +543,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		var ha: Vector2i = ctx["hair_at"]
 		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y), neck + ha, FolkMaterials.HAIR])
 	if not (ctx["helm"] as Dictionary).is_empty():
-		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i), FolkMaterials.HELM])
+		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])  # hat: a jolt [dx, dy]
 	for layer: Array in stack:
 		var sq := _squashed(layer[0], layer[1], neck, tilt)
 		UvFigure.put(img, sq, Vector2i.ZERO)
@@ -846,4 +849,5 @@ static func lead(frames: SpriteFrames, from: StringName, to: StringName) -> Stri
 
 # A live effect's steps (folk.json effects): [{pose change}], and the pace they play at.
 static func effect(name: String) -> Dictionary:
-	return (R().get("effects", {}) as Dictionary).get(name, {})
+	var e: Dictionary = (R().get("effects", {}) as Dictionary).get(name, {})
+	return e if not e.is_empty() else (R().get("emotes", {}) as Dictionary).get(name, {})  # emotes: docs/folk/face.md

@@ -10,12 +10,16 @@ var doll: UvDoll
 var steps: Array = []
 var held := {}  # a pose change kept on until let go (Unit.hold_pose: a gaze at a target, a tilted head, a wind in the hair); an effect lays over it
 var fps := 12.0
+var looping := false  # an emote that plays on until stopped (sleepy): stop() ends it
+var strength := 1.0  # how strongly the playing effect plays (scaled())
+var playing := ""  # the effect's name
 var t := 0.0
 var _alpha := 1.0
 
 
-# Plays effect `name` (Assets/rigs/folk.json effects) over `host`, dressed as `doll`. Nothing for a figure that isn't folk.
-static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String) -> FolkFx:
+# Plays effect `name` (Assets/rigs/folk.json effects, or emotes) over `host`, dressed as `doll`, at `strength` (scaled(): 1 as written,
+# less a smaller wince or cheer, more a bigger one). Nothing for a figure that isn't folk.
+static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_strength := 1.0) -> FolkFx:
 	var e := UvFolk.effect(name)
 	if e.is_empty() or not on or not as_doll is UvDoll or not UvFolk.is_folk((as_doll as UvDoll).spec()):
 		return null
@@ -23,12 +27,16 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String) -> Folk
 	if not fx:
 		fx = FolkFx.new()
 		fx.name = &"FolkFx"
+		fx.use_parent_material = true  # the host's shader (its saturation, a hit's red flash) shows on it too
 		fx._alpha = on.self_modulate.a
 		on.add_child(fx)
 	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
 		fx.doll = as_doll  # one dressed doll kept: its live frames are made once
 	fx.host = on
-	fx.steps = e.get("steps", [])
+	fx.playing = name
+	fx.strength = clampf(at_strength, MIN_STRENGTH, MAX_STRENGTH)
+	fx.steps = scaled(e.get("steps", []), fx.strength)
+	fx.looping = bool(e.get("loop", false))
 	fx.fps = float(e.get("fps", 12))
 	fx.t = 0.0
 	fx._show()
@@ -49,6 +57,7 @@ static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -
 	if not fx:
 		fx = FolkFx.new()
 		fx.name = &"FolkFx"
+		fx.use_parent_material = true  # the host's shader (its saturation, a hit's red flash) shows on it too
 		fx._alpha = on.self_modulate.a
 		on.add_child(fx)
 	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
@@ -59,6 +68,50 @@ static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -
 	return fx
 
 
+const MIN_STRENGTH := 0.25
+const MAX_STRENGTH := 2.0
+
+
+# An effect's steps at a strength: its numbers (x, air, lean, turn, each limb angle, head, hat and gaze_add offsets, the hair's jostle,
+# at most 2) times it, whole pixels rounded; the step marked "peak" held a frame longer from 1.25 and two from 1.75 (a big cheer lasts).
+# Eyes, mouth, nose and look stay as written.
+static func scaled(from: Array, k: float) -> Array:
+	var out: Array = []
+	for st: Dictionary in from:
+		var c := {}
+		for key: String in st:
+			var v: Variant = st[key]
+			if key == "peak":
+				continue
+			if key == "lean":
+				c[key] = float(v) * k
+			elif key in UvFolk.ADD:
+				c[key] = roundi(float(v) * k)
+			elif key in UvFolk.LIMBS:
+				c[key] = (v as Array).map(func(a: Variant) -> float: return float(a) * k)
+			elif key in ["head", "hat", "gaze_add"]:
+				c[key] = (v as Array).map(func(a: Variant) -> int: return roundi(float(a) * k))
+			elif key == "hair":
+				var deg := clampi(roundi(float(v[1]) * k), 0, 2)
+				if deg > 0:
+					c[key] = [v[0], deg]
+			else:
+				c[key] = v
+		var n := 1 + floori(maxf(k - 0.75, 0.0) * 2.0) if st.get("peak", false) else 1
+		for i in n:
+			out.append(c)
+	return out
+
+
+# Ends a playing effect on `on` (a looping emote: sleepy), keeping what is held.
+static func stop(on: AnimatedSprite2D) -> void:
+	var fx: FolkFx = on.get_node_or_null(^"FolkFx") if on else null
+	if fx:
+		fx.steps = []
+		fx.looping = false
+		fx._show()
+
+
 func _process(delta: float) -> void:
 	t += delta * (host.speed_scale if host else 1.0)
 	_show()
@@ -66,6 +119,8 @@ func _process(delta: float) -> void:
 
 func _show() -> void:
 	var i := int(t * fps)
+	if looping and not steps.is_empty():
+		i = i % steps.size()
 	if not host or (i >= steps.size() and held.is_empty()):
 		finish()
 		return

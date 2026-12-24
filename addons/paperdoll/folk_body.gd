@@ -88,9 +88,17 @@ signal posed  # a joint changed (Bioforge redraws its handles)
 	set(v):
 		gaze = v
 		_dirty()
-@export_enum("open", "half", "closed") var eyes := "open":
+@export_enum("open", "half", "closed", "wide", "squint", "droopy") var eyes := "open":
 	set(v):
 		eyes = v
+		_dirty()
+@export_enum("own", "closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none") var mouth := "own":  # own: the head's own (docs/folk/face.md)
+	set(v):
+		mouth = v
+		_dirty()
+@export_enum("rest", "wrinkle") var nose := "rest":
+	set(v):
+		nose = v
 		_dirty()
 @export var head_offset := Vector2i.ZERO:
 	set(v):
@@ -158,7 +166,7 @@ var _cache := {}
 var _tex: Texture2D
 
 const JOINTS := ["lean", "turn", "shift_x", "air", "arm_l_upper", "arm_l_fore", "arm_r_upper", "arm_r_fore", "arm_l_behind", "arm_r_behind",
-		"leg_l_thigh", "leg_l_shin", "leg_r_thigh", "leg_r_shin", "tilt", "gaze", "eyes", "head_offset", "hair_dir", "hair_degree", "weapon_angle", "weapon_over"]
+		"leg_l_thigh", "leg_l_shin", "leg_r_thigh", "leg_r_shin", "tilt", "gaze", "eyes", "mouth", "nose", "head_offset", "hair_dir", "hair_degree", "weapon_angle", "weapon_over"]
 
 
 # Its own build overrides (FolkBuild keys), those not at their defaults.
@@ -201,6 +209,10 @@ func pose() -> Dictionary:
 		p["hair"] = [hair_dir, hair_degree]
 	if tags != null:
 		p["tags"] = tags
+	if mouth != "own":
+		p["mouth"] = mouth
+	if nose != "rest":
+		p["nose"] = nose
 	return p
 
 
@@ -226,6 +238,8 @@ func set_pose(p: Dictionary) -> void:
 	tilt = int(p.get("tilt", -1))
 	gaze = int(p.get("gaze", -1))
 	eyes = String(p.get("eyes", "open"))
+	mouth = String(p.get("mouth", "own"))
+	nose = String(p.get("nose", "rest"))
 	head_offset = PartData.v2(p.get("head", [0, 0]))
 	var h: Variant = p.get("hair")
 	hair_dir = String(h[0]) if h is Array and (h as Array).size() > 1 else "none"

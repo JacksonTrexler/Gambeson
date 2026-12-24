@@ -3691,7 +3691,9 @@ func pray_worth(u: Unit, r: int, target: Unit = null) -> float:
 # Takes r ranks of debuffs (effects that hurt it) off t, the highest-ranked first: each loses ranks
 # until it has none left, or r runs out. Ramut's Ire isn't Drael's to lift. How many ranks came off.
 func cleanse(t: Unit, r: int) -> int:
-	return _strip(t, r, -1)
+	var n := _strip(t, r, -1)
+	t.relieved(n)  # its figure sighs with relief (looks only)
+	return n
 
 
 # The same for buffs (effects that help it): Drael's Smite.

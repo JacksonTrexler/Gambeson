@@ -727,6 +727,7 @@ func _ready() -> void:
 	dbno_changed.connect(_lie.unbind(2))
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
 	taking_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
+	recovered.connect(_felt_heal)  # and sighs with relief at a heal, or thanks the healer for a big one (FolkReact)
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -5433,6 +5434,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 	if e.stat == "regain":  # instant: AP back to the pool it's tagged with, and nothing stays on
 		regain(e.amount * (at_rank if e.per_rank else 1), {&"dex": &"move", &"wis": &"skill"}.get(e.tags[0] if not e.tags.is_empty() else &"", &""))
 		return Applied.new(0, at_rank)
+	_felt(e, at_rank, turns, e not in timed)  # a folk figure cheers a buff, winces at a debuff (FolkReact): looks only
 	if e.helps() < 0:
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
@@ -5713,6 +5715,8 @@ func wake() -> void:
 	for e in timed.keys():
 		if e.stat == "sleep":
 			timed.erase(e)
+	if doll is UvDoll and sprite:
+		FolkFx.stop(sprite)  # its sleepy emote ends
 
 
 # [effect, rank, strength] for every passive (that's on), timed effect, effect of the ground it stands
@@ -6110,9 +6114,53 @@ func _pace() -> void:
 
 # A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
 # hit_left or hit_right (struck from that side of the screen: it winces away), flinch. Others (a hook for traps, cutscenes) may call it.
-func wince(kind: StringName) -> void:
+# strength: how strongly (FolkFx.scaled: 1 as written; FolkReact.strength() weighs a blow or a buff).
+func wince(kind: StringName, strength := 1.0) -> void:
 	if doll is UvDoll and sprite and is_node_ready():
-		FolkFx.play(sprite, DollLook.dressed(self), String(kind))
+		FolkFx.play(sprite, DollLook.dressed(self), String(kind), strength)
+
+
+# An emote (folk.json emotes: spooked, sleepy, relief, cheer, headache, fear, reeling, gratitude, scorch) at impact k, 0 to 1
+# (FolkReact.impact: how much what brought it on means to this unit).
+func emote(kind: StringName, k := 0.5) -> void:
+	wince(kind, FolkReact.strength(k))
+
+
+# The sprite flashes red, deeper and longer the harder the blow (k: FolkReact.impact of its damage against its max HP).
+func flash_hit(k: float) -> void:
+	if not sprite or not sprite.material is ShaderMaterial or not is_inside_tree():
+		return
+	var m := sprite.material as ShaderMaterial
+	if _flash_tw:
+		_flash_tw.kill()
+	m.set_shader_parameter(&"flash_color", FolkReact.FLASH_COLOR)
+	m.set_shader_parameter(&"flash", FolkReact.flash_depth(k))
+	_flash_tw = create_tween()
+	_flash_tw.tween_method(func(v: float): m.set_shader_parameter(&"flash", v), FolkReact.flash_depth(k), 0.0, FolkReact.flash_time(k)).set_ease(Tween.EASE_IN)
+
+
+var _flash_tw: Tween
+
+
+# Debuffs taken off it (Battle.cleanse): it closes its eyes, breathes out, rolls its shoulders and straightens (relief), more the more
+# ranks came off.
+func relieved(ranks: int) -> void:
+	if ranks > 0:
+		emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0))
+
+
+# An effect put on it (afflict()): a new buff cheers, as strongly as it changes the unit; a new debuff frightens, shakes or aches it.
+func _felt(e: Effect, rank: int, turns: int, fresh: bool) -> void:
+	if not fresh or turns <= 0 or not doll is UvDoll or not is_node_ready():
+		return
+	emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank))
+
+
+# HP back (recovered): relief, or gratitude for a big heal from someone else; the lower it was, the more it means.
+func _felt_heal(_u: Unit, pool: Variant, n: int) -> void:
+	if pool is StringName and pool == &"hp" and n > 0 and doll is UvDoll and is_node_ready():
+		var k := FolkReact.impact(n, max_hp) * (1.5 - 0.5 * clampf(float(hp) / maxf(max_hp, 1.0), 0.0, 1.0))
+		emote(FolkReact.heal_emote(k, healed_by != null and healed_by != self), clampf(k, 0.0, 1.0))
 
 
 # A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),
@@ -6209,18 +6257,25 @@ func look_toward(at: Vector2, turn_head := false) -> void:
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return
+	var k := FolkReact.impact(float(blow["damage"]), max_hp)  # how hard the blow is for it: the flash's depth, the wince's strength
+	flash_hit(k)
+	var s := FolkReact.strength(k)
 	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
 		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
 	if &"trap" in blow.get("tags", []):
-		wince(&"spike")  # something underfoot
+		wince(&"spike", s)  # something underfoot
+		return
+	var special := FolkReact.blow_emote(blow.get("tags", []), k)  # a burn, a heavy blunt blow
+	if special != &"":
+		wince(special, s)
 		return
 	var by: Variant = blow.get("by")
 	if by is Unit and is_instance_valid(by) and by != self:
 		var dx: float = (by as Unit).global_position.x - global_position.x
 		if absf(dx) < 1.0:
-			wince(&"flinch")
+			wince(&"flinch", s)
 		else:  # the effects are posed facing right: a flipped sprite mirrors them
-			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right")
+			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right", s)
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.
