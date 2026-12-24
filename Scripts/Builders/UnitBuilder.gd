@@ -148,7 +148,8 @@ func _keyed() -> bool:
 	paths.append(&"doll:body")
 	var base := _fresh()
 	ForgeLog.set_state(base, _base)
-	var off := paths.any(func(p: StringName) -> bool: return not ForgeLog.same(base.get_indexed(NodePath(p)), item.get_indexed(NodePath(p))))
+	var default_body := LookSeam.default_body(LookSeam.race_of(item))  # (a body its species has by default is no expanded option)
+	var off := paths.any(func(p: StringName) -> bool: return not ForgeLog.same(base.get_indexed(NodePath(p)), item.get_indexed(NodePath(p))) and not (p == &"doll:body" and item.get_indexed(NodePath(p)) == default_body))
 	base.free()
 	if off:
 		Content.mark_keyed(item)

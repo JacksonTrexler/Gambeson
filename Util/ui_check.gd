@@ -276,10 +276,11 @@ func _enter(state: String) -> bool:
 			if current_scene == null:
 				return false
 			var unit: UnitBuilder = current_scene.current
+			var from := "Prefab Duelist" if state == "soulforge_look" else "Wolf"  # (the Look tab: a figure with sibling styles to pick)
 			for i in unit.start.item_count:
-				if unit.start.get_item_text(i) == "Wolf":
+				if unit.start.get_item_text(i) == from:
 					unit._start_from(i)
-			unit.name_box.text_changed.emit("Wolf Twin")
+			unit.name_box.text_changed.emit("%s Twin" % from)
 			current_scene.select(1)
 			await _frames(4)
 			current_scene.current.form.fields[&"behaviour"].write(&"timid")
