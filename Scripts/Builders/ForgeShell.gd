@@ -16,7 +16,7 @@ const BACK_H := 33.0  # the hosted tool's Back button: tall enough to tap
 @export var builders: Array[Script] = []  # a Builder script a tab
 @export var first_tab := 0  # the tab up when it opens (Worldforge's Map tab for ./gscenario)
 @export_file("*.tscn") var back_scene := "res://Scenes/Forges/crucible.tscn"
-@export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
+@export_file("*.tscn") var play_scene := Scenario.ARENA_MAP
 
 var current: Builder  # the Builder tab that is up, or was last (a tool tab, the icon editor, is not a Builder: it asks `current` whose icon to draw)
 var donor: Builder  # the builder whose bars every tab shares

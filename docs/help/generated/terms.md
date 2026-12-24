@@ -165,3 +165,19 @@
 **Recon rank** (target)  How well a unit sees through things: its wisdom mod plus its recon. Every look at a hidden or lying unit, and every wisdom check on perception, goes by it.
 
 **Trickery rank** (target)  How convincingly a unit lies: its charisma mod plus its trickery, clout, Conspire and temper. It counts only while the unit has something to lie with, and a viewer whose recon rank is higher sees through it.
+
+**Key** (target)  A Key Item: held, never worn or used up. Owning one opens something, a forge's expanded options or the Stash's gameplay limit.
+
+**Soulforge** (target)  Opens the expanded options of the Soulforge, where units are made. A key carries it.
+
+**Skillforge** (target)  Opens the expanded options of the Skillforge, where skills are made. A key carries it.
+
+**Worldforge** (target)  Opens the expanded options of the Worldforge, where maps, set pieces and tiles are made. A key carries it.
+
+**Journeyforge** (target)  Opens the expanded options of the Journeyforge, where campaigns and ways to play are made. A key carries it.
+
+**Allforge** (target)  Opens the expanded options of the Allforge, where equipment and items are made. A key carries it.
+
+**Stash** (target)  Of the Stash. Its key lifts the limit on gameplay items stored there: armor, trinkets and the like.
+
+**Beard** (target)  Wears facial hair, whatever its species or presentation would allow by default. The Bearded property gives it.

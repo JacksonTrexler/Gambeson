@@ -21,7 +21,7 @@ const DRAFTS := Catalogue.DRAFTS
 const HISTORY_ROWS := 60  # most events the History card lists (the latest)
 
 @export_file("*.tscn") var back_scene := "res://Scenes/entry.tscn"
-@export_file("*.tscn") var play_scene := "res://Scenes/arena_play.tscn"
+@export_file("*.tscn") var play_scene := Scenario.ARENA_MAP  # a map: Play.go lays it with its HUD (the *_play wrappers are gone, w97-scenarios)
 
 var shell: Control  # (a ForgeShell: typed Control, since ForgeShell names Builder back) the shell hosting this builder (set before it enters the tree): the bars and the way back are shared
 var item: Object  # what's being built: a copy, never a shipped file itself, until it's saved
@@ -599,7 +599,7 @@ func play(setup: ArenaSetup) -> void:
 	Arena.chosen = setup
 	if play_scene and is_inside_tree():
 		get_tree().scene_changed.connect(_menu_back.bind(shell.scene_file_path if shell else scene_file_path), CONNECT_ONE_SHOT)
-		get_tree().change_scene_to_file(play_scene)
+		Play.go(get_tree(), play_scene)
 
 
 static func _menu_back(path: String) -> void:
