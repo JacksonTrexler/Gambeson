@@ -519,3 +519,53 @@
 - [T1] `Item.instil(target)` takes a Unit or a Bio; a Unit gets its own Bio copy and the property's tags at once (they join at `_ready` only).
 - [T1] No Stashkey consumer: the limit is the Stash card's (R67).
 - [taste] A key's `describe()` reads "Key item: opens Soulforge".
+
+## Wave 96 to 97 (2026-12-23)
+
+### Worldforge Map (w96-worldforge-maps; `docs/plans/w96-worldforge-maps.md`)
+- [T1] `ArenaSide.anchor` added (the card named `ground` only): painting anchors needs a home on the data; unset changes nothing (digest). Not a Skill.gd field.
+- [T1] A painted height is exact: the dry-anchor rule applies to noise only, so a side may be put in water by hand.
+- [T1] Painted ground is laid after grass and before modifier pieces; pieces still lay over it, `keep_clear` keeps anchors' ground free as before.
+- [T1] Painting never crops: rows grow to the cell painted, ground past the map's edge is clipped when laid; resizing the map leaves the ground as painted.
+- [T1] Painting down to nothing sets `ground` back to null, so an unpainted map is byte-identical to today's file.
+- [T1] Flood is the form's level (event "Flood level"), shown as water on the painter; no flood brush.
+- [T1] Anchor events record the whole `sides` array (path `sides`, title "Anchor"); a ground stroke is path `ground`.
+- [T1] `ForgeShell.first_tab` plus an inherited scene (`worldforge_map.tscn`) rather than a command-line argument: the shell is the one place a tab is chosen.
+- [T1] `RowsView` grown (cap 14 px a tile, 4 px least, no grid lines under 10 px) rather than a second painter; `SetPieceBuilder.grounds()` and `swatch()` static, `_tidy` to `tidy`.
+- [taste] Title "Map builder"; tools Ground / Height / Anchor / Fill / Ring; height chip `x` ("Noise") gives a tile back to the generator; event values are the brush alone.
+
+### Allforge (w96-allforge; `docs/plans/w96-allforge.md`)
+- [T1] One item, one history across Item and Appearance (Soulforge's `lead()` pattern): Appearance extends `ItemBuilder` and borrows its item and history.
+- [T1] Atoms are chips and pickers above the generic form (kept in `ItemBuilder.extend_form`): Slot, Rarity, Rank, `+ Effect`, `+ Lends`, Emblem, Scope; each one `Form.atom` event; the generic form shows only the export groups the slot uses.
+- [T1] Armor lends `Skills/armor.tres`: picking armor adds it, another slot removes it, each its own "Lends" event.
+- [T1] Expanded options are values, not props (legendary and mythic rarity, rank past 3, the key slot): the chips carry the gate (`open_to`) and `_keyed()` is overridden (Keyed when one is held that the copied-from item lacked); a copy of a shipped item with nothing moved is not Keyed.
+- [T1] The key slot is a debug build's alone, not the Allkey's: a key an item makes could carry another forge's id and open it. *The brief said "key in debug only"; the Keyed mark is set anyway.*
+- [T1] Ramps are baked from the part's source with the doll's own `PartOps.recolor` pass (no item field holds ramps); the part names its `from` and `ramps` in its sidecar and nulls the baked tones so the wearer's ramps leave them be; no builder state, so undo, resume and replay need none.
+- [T1] Ramps show only for component parts (a sidecar names materials); an armor set fills its slots at once; a slot picked again replaces its part.
+- [T1] The doll preview is the existing one (`ItemBuilder.preview_doll()`: a prefab duelist copy on the chosen body, else a Paperdoll), dressed by `DollLook.frames`; body chips are a preview's choice, no event; `preview_doll` lives on the parent (a parent naming its subclass is a compile cycle).
+- [T1] Try it puts a unit of the class picked wearing the item against foes; a consumable sits in its trinket slot.
+- [T1] Add to game: a source run writes `Items/<id>.tres` and a placeholder icon when it has none; a game publishes to `user://content/items/` after ContentCheck's bad count is 0; "name taken" is a shipped item or another player file, the last written file exempt.
+- [T1] A copy is a new thing: `adopt()` drops the ` ??` and the `gid`; Keyed stays.
+- [T1] ContentCheck unchanged (item.py's twin as before); the name rules are the builder's. Crucible row gains `kinds = ["item"]`.
+- [taste] Names "Allforge" (the user's), tabs "Item", "Appearance", "Icon"; no `./gall` (`Util/god` untouched).
+
+### Scenarios (w97-scenarios; `docs/plans/w97-scenarios.md`)
+- [T1] Roles stay on `Scenes/entry.tscn` (the Starter tab, w98-entry-soulforge, moves them); `role.py check` unchanged.
+- [T1] Order by `Scenario.rank` then name; a player's after the game's whatever its rank.
+- [T1] A start-screen choice stays a path string (`Home.next_scene`); `Scenario.by_path` finds the resource for `prepare()`.
+- [T1] `Scenario.arena` (an ArenaSetup played on `arena.tscn` through `Arena.chosen`) with no scene: the card's "or arena"; none of the six uses it.
+- [T1] Map or screen is decided by the scene (a Battle child), not a Scenario flag.
+- [T1] Touched outside the card's list: Stats.gd, Knowledge.gd (`key_of`), Home.gd, GamutsTower.gd, ArenaScreen.gd (`Play.go`), Dungeons/*.tres, ui_check.gd, render_fight.gd.
+- [T1] Objective lines are plain text, not names; scenario names are the user's.
+- [T1] Host's merge fix: the forge kit's Try it opens `Scenario.ARENA_MAP` through `Play.go`, because the `*_play.tscn` wrappers went (24a22435); help pages regenerated for the new Glossary terms.
+- [taste] No icons yet (null).
+
+### Species (w97-soul-species; `docs/plans/w97-soul-species.md`)
+- [T1] `Race.body` (empty = by size) and `Race.beards` ("free" / "unlock", empty = the table): a species a player makes needs no JSON edit. Elf: size 3, no `body` (the user named none), medium by size.
+- [T1] `facial_hair.json` rows: dwarf free x3 (R49); human masculine free, femme and neutral unlock; halfling, elf, `*` unlock x3. A species is its Race file's name. *Human femme and neutral rows are a reading of plan 6.1.*
+- [T1] Presentation = a sprite tag (`masculine`, `femme`, `neutral`) on the unit, else its UV figure's, else the table's `default` (`neutral`); an unmarked human is locked until data changes.
+- [T1] Wearing a beard = the `beard` tag, the one the Tonic's property gives; the picker ("None", "Beard") is one event "Facial hair"; no beard art exists, so it draws nothing (L14, PR 8's files).
+- [T1] The Unit tab's free-text `tags` can add `beard` past the table (as before).
+- [T1] A style is on offer when a figure of that kind exists for the unit's art and every `unit_states` resolves through `DollLook.resolve`; a pick gives the unit a copy of that doll on its body, or none for a pose sheet; one event "Animation"; greyed = disabled chip with a `Form.Lock`, no sentence (R18).
+- [T1] Species pick = event "Species"; an owned doll also gets the species' default body as a second event "Body"; the body picker stays an expanded option and `UnitBuilder._keyed` ignores a species-default body.
+- [taste] Chips in flow rows; one "Figure" card with the body row; preview lines "Dwarf, Stout" and "Bearded" only when worn.

@@ -89,3 +89,10 @@
 - [taste] Soulforge: bar title "Soulforge"; "Persona" is a one-word button that gives a unit a bio (w95-soulforge).
 - [taste] Keys: a key's description reads "Key item: opens Soulforge"; new ` ??` names "Skillkey ??", "Worldkey ??", "Journeykey ??" and "Allkey ??" (Soulkey is the user's word) (w96-keys).
 - *Host's merge call: the tab-name const is `TAB_NAME` only (`TAB` was folded into it; forges-requirements R75).*
+
+## Waves 96 to 97 (2026-12-23)
+- [taste] Map tab: title "Map builder"; tools Ground / Height / Anchor / Fill / Ring; height chip `x` ("Noise"); event values are the brush alone (w96-worldforge-maps).
+- [taste] Allforge: tabs "Item", "Appearance", "Icon"; chip words are the enum words; no `./gall` script (w96-allforge).
+- [taste] Scenarios: no icons yet (w97-scenarios).
+- [taste] Soulforge Figure card: chips for Species, Body, Animation, Facial hair; preview lines "Dwarf, Stout" and "Bearded" when worn (w97-soul-species).
+- *Host's merge call: the forge kit's Try it opens `Scenario.ARENA_MAP` through `Play.go` (24a22435).*
