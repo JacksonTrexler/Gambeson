@@ -9,13 +9,14 @@ const TORSO := "res://Assets/parts-sample/duelist-torso-medium-ai.tres"
 const SET := "res://Parts/sets/soldier-ai.tres"
 
 var _debug := Expanded.debug
+var _source := IconBuilder.source
 
 
 func _forge() -> ForgeShell:
 	var s: ForgeShell = load(FORGE).instantiate()
 	s.back_scene = ""
 	s.play_scene = ""
-	tree.root.add_child(s)
+	b.get_parent().add_child(s)  # (the test's scene frees it: nothing left on the root, Tests/leaks.txt)
 	await tree.process_frame
 	return s
 
@@ -35,6 +36,7 @@ func _diff(a: Object, b: Object) -> Array:
 func test_an_armor_item_with_parts_and_ramps_publishes_wears_and_replays() -> void:
 	ForgeTuning.current().merge_ms = 0
 	Expanded.debug = false
+	IconBuilder.source = false  # (a player's run: icons go to the player's folder, never the game's Icons/)
 	var forge := await _forge()
 	ok(forge.builders.size() == 3 and forge.tabs.get_tab_title(0) == "Item" and forge.tabs.get_tab_title(1) == "Appearance" and forge.tabs.get_tab_title(2) == "Icon", "three tabs: Item, Appearance, Icon")
 	var ib: ItemBuilder = forge.current
@@ -78,6 +80,13 @@ func test_an_armor_item_with_parts_and_ramps_publishes_wears_and_replays() -> vo
 	ok(ContentCheck.problems("item", saved, path, []).all(func(p: ContentCheck.Problem) -> bool: return p.level != "bad"), "...and ContentCheck passes the file (%s)" % [ContentCheck.problems("item", saved, path, [])])
 	ok(Catalogue.of(&"Item").any(func(e: Catalogue.Entry) -> bool: return e.path == path), "...and the Catalogue lists it")
 	ok(not Content.is_keyed(saved), "a rare rank 2 item is not Keyed")
+	var icon_file := Content.icon_path(&"item", "user:forge_probe_mail")
+	ok(FileAccess.file_exists(icon_file), "publishing writes its icon too (a placeholder, where Content keeps it)")
+	forge.jump(ib, &"icon", &"icon")  # ...and the Icon tab's art goes with it, unsaved or not
+	var tab: IconBuilder = forge.pages[forge.icon_tab()]
+	tab.canvas.image.set_pixel(0, 0, Color.RED)
+	ab.lead().publish()
+	ok(Image.load_from_file(icon_file).get_pixel(0, 0).is_equal_approx(Color.RED), "publish saves the Icon tab's drawing with the item")
 	# Try it: a unit wears it, dressed in its parts
 	ab.try_it()
 	var packed: PackedScene = Arena.chosen.sides[0].scenes[0]
@@ -92,8 +101,10 @@ func test_an_armor_item_with_parts_and_ramps_publishes_wears_and_replays() -> vo
 	ib.history.rewind(ib.item, 0)
 	ok(ib.item.parts.is_empty() and ib.item.rank == 1, "rewinding to the start undoes the parts and the atoms")
 	Expanded.debug = _debug
+	IconBuilder.source = _source
 	for f in ["forge_probe_mail"]:
 		DirAccess.remove_absolute("%s/items/%s.tres" % [Content.ROOT, f])
+		DirAccess.remove_absolute(icon_file)
 
 
 # Legendary and mythic rarity, a rank past 3 and the key slot are behind the forge's key (the key slot a debug build's alone); one held off the copy's own is Keyed.
@@ -173,3 +184,22 @@ func test_the_hub_row_and_way_back() -> void:
 	var forge: ForgeShell = load(row.scene).instantiate()
 	ok(row.scene == FORGE and row.kinds == ["item"] and forge.back_scene == Crucible.SCENE and forge.forge == &"allforge", "the row points at allforge.tscn, kinds item, back to the hub")
 	forge.free()
+
+
+# An AI-made item, set piece or tile keeps its ` ??` when it is adopted to edit, until its name is edited (CLAUDE.md: ?? marks only an AI's names).
+func test_adopting_keeps_an_ais_mark_until_the_name_is_edited() -> void:
+	var item := Item.new()
+	item.name = "Probe Thing ??"
+	var piece := SetPiece.new()
+	piece.locale = Locale.new()
+	piece.locale.name = "Probe Hut ??"
+	var tile := Terrain.new()
+	tile.name = "Probe Slate ??"
+	for row in [[ItemBuilder.new(), item, "Probe Thing ??"], [SetPieceBuilder.new(), piece, "Probe Hut ??"], [TerrainBuilder.new(), tile, "Probe Slate ??"]]:
+		var bd: Builder = row[0]
+		bd.item = bd.adopt(row[1])
+		var shown: String = row[2]
+		ok(bd.item_name() == shown, "%s: adopting keeps the ?? (%s)" % [bd.kind(), bd.item_name()])
+		bd.set_item_name(shown.trim_suffix(" ??"))
+		ok(bd.item_name() == shown.trim_suffix(" ??"), "%s: the name as a person types it has none (%s)" % [bd.kind(), bd.item_name()])
+		bd.free()

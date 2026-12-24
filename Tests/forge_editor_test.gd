@@ -35,7 +35,7 @@ func _forge() -> ForgeShell:
 	var s: ForgeShell = load(FORGE).instantiate()
 	s.back_scene = ""
 	s.play_scene = ""
-	tree.root.add_child(s)
+	b.get_parent().add_child(s)  # (the test's scene frees it: nothing left on the root, Tests/leaks.txt)
 	await tree.process_frame
 	return s
 
@@ -166,6 +166,7 @@ func test_wire_changes_only_the_lines_it_adds() -> void:
 
 
 func test_try_it_in_the_editor_hands_the_played_scene_its_setup() -> void:
+	Arena.chosen = null  # (a static an earlier test's Play.go leaves set: the order dependence of a subset run)
 	var ed := FakeEditor.new()
 	var forge := await _forge()
 	var sb: SkillBuilder = forge.current
@@ -194,6 +195,68 @@ func test_a_recipe_rebuilds_the_skill_headless() -> void:
 	var code := OS.execute(OS.get_executable_path(), args, out, true)
 	var built := ResourceLoader.load(SCRATCH + "Skills/recipe_probe.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as Skill
 	ok(code == 0 and built != null and ForgeLog.same_state(built, sb.item), "the skill it adds equals the original (exit %d, %s)" % [code, "".join(out).left(300)])
+	_clean()
+
+
+# The same for a unit made in Soulforge: `god build unit --recipe` adds Scenes/<id>.tscn as an instance of unit.tscn (R68) that equals the original; --agent
+# marks its shown name (the nick) ??, not the node's.
+func test_a_recipe_rebuilds_the_unit_headless() -> void:
+	Expanded.debug = true
+	var s: ForgeShell = load("res://Scenes/Forges/soulforge.tscn").instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	b.get_parent().add_child(s)
+	await tree.process_frame
+	var ub: UnitBuilder = s.current
+	ub.name_box.text_changed.emit("Recipe Hob")
+	ub.form.fields[&"role"].write(load("res://Roles/fighter.tres"))
+	ub.form.fields[&"strength"].write(14)
+	s.select(1)
+	await tree.process_frame
+	var persona: UnitBuilder = s.current
+	persona._give()
+	persona.form.fields[&"behaviour"].write(&"brave")
+	persona.form.fields[&"appearance"].write("Warden")
+	s.select(2)
+	await tree.process_frame
+	(s.current as UnitBuilder).form.fields[&"look"].write(load("res://Units/Bellows.png"))
+	var recipe := SCRATCH + "recipe_hob.recipe.json"
+	DirAccess.make_dir_recursive_absolute(SCRATCH)
+	Drafts.write_text(recipe, ub.history.recipe_text("unit"))
+	var res := ProjectSettings.globalize_path("res://")
+	var out := []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", "unit", "--recipe", ProjectSettings.globalize_path(recipe), "--to", ProjectSettings.globalize_path(SCRATCH)], out, true)
+	var path := SCRATCH + "Scenes/recipe_hob.tscn"
+	var built: Unit = (ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate() if FileAccess.file_exists(path) else null
+	ok(code == 0 and built != null and built.nick == "Recipe Hob" and built.strength == 14 and built.bio.behaviour == &"brave", "the unit it adds has what was picked (exit %d, %s)" % [code, "".join(out).left(300)])
+	if built:
+		ub.item.remove_meta(&"gid")
+		built.remove_meta(&"gid")
+		ok(ForgeLog.same_state(built, ub.item), "...and equals the original")
+		var st := (load(path) as PackedScene).get_state()
+		ok(st.get_node_instance(0) != null and st.get_node_instance(0).resource_path == "res://Scenes/unit.tscn", "...written as an instance of unit.tscn (R68)")
+		ok(ContentCheck.problems("unit", load(path), path).filter(func(p: ContentCheck.Problem) -> bool: return p.level == "bad").is_empty(), "...and passes ContentCheck")
+		built.free()
+	# --agent: the shown name is marked, as a person's own is not
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	code = OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", "unit", "--recipe", ProjectSettings.globalize_path(recipe), "--agent", "--to", ProjectSettings.globalize_path(SCRATCH)], out, true)
+	var agent: Unit = (ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate() if FileAccess.file_exists(path) else null
+	ok(code == 0 and agent != null and agent.nick == "Recipe Hob ??" and agent.name == &"Unit", "--agent marks the nick ??, not the node")
+	if agent:
+		agent.free()
+	_clean()
+
+
+# Every example recipe in docs/recipes/ (one a kind, saved from a real forge build) still adds its thing: the examples the Help points at stay true.
+func test_every_example_recipe_adds_its_thing() -> void:
+	var res := ProjectSettings.globalize_path("res://")
+	var to := ProjectSettings.globalize_path(SCRATCH)
+	var kinds := ["skill", "effect", "item", "terrain", "unit", "setpiece", "journey"]
+	for kind: String in kinds:
+		var out := []
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", res, "-s", "res://Util/recipe.gd", "--", kind, "--recipe", res + "docs/recipes/%s-example.json" % kind, "--to", to], out, true)
+		var said := "".join(out)
+		ok(code == 0 and said.contains("added "), "%s-example.json adds a %s (exit %d: %s)" % [kind, kind, code, said.left(200)])
 	_clean()
 
 

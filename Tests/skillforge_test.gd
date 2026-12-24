@@ -8,13 +8,14 @@ const FORGE := "res://Scenes/Forges/skillforge.tscn"
 const ZONE := "res://Behaviours/zone.gd"
 
 var _debug := Expanded.debug
+var _source := IconBuilder.source
 
 
 func _forge() -> ForgeShell:
 	var s: ForgeShell = load(FORGE).instantiate()
 	s.back_scene = ""
 	s.play_scene = ""
-	tree.root.add_child(s)
+	b.get_parent().add_child(s)  # (the test's scene frees it: nothing left on the root, Tests/leaks.txt)
 	await tree.process_frame
 	return s
 
@@ -25,6 +26,7 @@ func _titles(b: Builder) -> Array:
 
 func test_a_composed_skill_publishes_tries_and_replays() -> void:
 	ForgeTuning.current().merge_ms = 0
+	IconBuilder.source = false  # (a player's run: icons go to the player's folder, never the game's Icons/)
 	var forge := await _forge()
 	ok(forge.builders.size() == 3 and forge.tabs.get_tab_title(0) == "Skill" and forge.tabs.get_tab_title(1) == "Status" and forge.tabs.get_tab_title(2) == "Icon", "three tabs: Skill, Status, Icon (%d %s %s %s)" % [forge.builders.size(), forge.tabs.get_tab_title(0), forge.tabs.get_tab_title(1), forge.tabs.get_tab_title(2)])
 	# a status of its own, published to the player's folder
@@ -75,10 +77,13 @@ func test_a_composed_skill_publishes_tries_and_replays() -> void:
 	ok(Catalogue.of(&"Skill").any(func(e: Catalogue.Entry) -> bool: return e.path == path), "...and the Catalogue lists it")
 	var warned := func() -> bool: return ContentCheck.problems("skill", saved, path, []).any(func(p: ContentCheck.Problem) -> bool: return p.word == "no icon")
 	var icon_file := Content.icon_path(&"skill", "user:ember_ring_test")
-	DirAccess.make_dir_recursive_absolute(icon_file.get_base_dir())
-	var had_none: bool = warned.call()
-	Image.create_empty(8, 8, false, Image.FORMAT_RGBA8).save_png(icon_file)
-	ok(had_none and not warned.call(), "a player skill warns of no icon until the Icon tab's file (where Content keeps it) is there")
+	ok(FileAccess.file_exists(icon_file) and not warned.call(), "publishing writes its icon too (a placeholder, where Content keeps it): no warning")
+	# ...and the Icon tab's art goes with it, unsaved or not
+	forge.jump(sb, &"icon", &"icon")
+	var tab := forge.pages[2] as IconBuilder
+	tab.canvas.image.set_pixel(0, 0, Color.RED)
+	sb.publish()
+	ok(Image.load_from_file(icon_file).get_pixel(0, 0).is_equal_approx(Color.RED), "Add to game saves the Icon tab's drawing with the skill")
 	# Try it
 	sb.try_it()
 	var packed: PackedScene = Arena.chosen.sides[0].scenes[0]
@@ -92,6 +97,7 @@ func test_a_composed_skill_publishes_tries_and_replays() -> void:
 
 func fire_tagged(s: Skill) -> bool:
 	return &"fire" in s.tags and SkillTerms.of(s).intensity == &"strong"
+	IconBuilder.source = _source
 
 
 # The magnitude words are the rank I dice they mean (what Pricing reads back), and a higher one costs more.
@@ -142,6 +148,31 @@ func test_expanded_options_gate_and_key() -> void:
 	ok(Content.is_keyed(cb.item), "...but is once the price moves off it")
 	Expanded.debug = _debug
 	for f in ["keyed_probe", "strike_copy_probe"]:
+		DirAccess.remove_absolute("%s/skills/%s.tres" % [Catalogue.DRAFTS, f])
+		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Catalogue.DRAFTS, f])
+
+
+# A draft resumed remembers the skill it was copied from, so Keyed is still measured against that skill (the autosave's ref, Drafts.ref_path).
+func test_a_resumed_copy_remembers_its_origin() -> void:
+	Expanded.debug = true
+	Drafts.clear("skill")
+	var forge := await _forge()
+	var sb: SkillBuilder = forge.current
+	for i in sb.start.item_count:
+		if sb.start.get_item_text(i) == "Strike":
+			sb._start_from(i)
+	sb.name_box.text_changed.emit("Resume Probe")
+	sb.flush()
+	var ref := Drafts.load_ref("skill")
+	ok(ref.get("came") == "Strike" and ref.get("from") == "res://Skills/strike.tres", "the autosave keeps what it was copied from (%s)" % [ref])
+	var again := await _forge()
+	var rb: SkillBuilder = again.current
+	ok(rb.item.name == "Resume Probe" and rb._came_from == "Strike" and rb._origin != null and rb._origin.ap == strike.ap, "a resumed copy is measured against Strike (%s)" % rb._came_from)
+	rb._save()
+	ok(not Content.is_keyed(rb.item), "...so Strike's own 3 AP is not Keyed")
+	Drafts.clear("skill")
+	Expanded.debug = _debug
+	for f in ["resume_probe"]:
 		DirAccess.remove_absolute("%s/skills/%s.tres" % [Catalogue.DRAFTS, f])
 		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Catalogue.DRAFTS, f])
 

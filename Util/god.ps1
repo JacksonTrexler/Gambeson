@@ -5,7 +5,7 @@
 #   god editor                open the editor
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
-#   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain; --agent, --role R, --tree T --after S, --to <dir>)
+#   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; icon: the pixel editor on a skill picked), or crucible (the hub of the forges)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/)
 #

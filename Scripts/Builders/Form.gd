@@ -15,7 +15,8 @@ extends VBoxContainer
 # forge's key: a lock glyph beside each, the field greyed unless `unlocked`), jumps (tools a Cue or icon field can leave for: &"sound",
 # &"icon"; a button beside the field emits `jump`), at (a path prefix for the events of a form on a sub-resource: "bio/" makes "bio/behaviour",
 # which ForgeLog writes back through the unit's bio), enums ({prop: [words]}: a text property picked from those words, "" the first), shown
-# (a Callable (prop, value) -> the words an event shows, [] for the default: Soulforge's skill slots by name).
+# (a Callable (prop, value) -> the words an event shows, [] for the default: Soulforge's skill slots by name), vocab ({prop: Array[Catalogue.Entry]}:
+# a tag list that holds only those words, picked from them; one held outside is marked).
 #
 # History: a form with a ForgeLog (`log`) keeps a copy of each property as it last was, and each edit (note()) is an event in it:
 # the row's label as the title, the value in words, what it was and what it is. Undo, redo and rewind write the log's values back
@@ -160,6 +161,9 @@ func _row(into: Control, p: Dictionary, tips: Dictionary) -> void:
 		info.hint_string = ",".join(PackedStringArray(opts.enums[prop]))
 	var f := Fields.of(target, prop, info)
 	f.tooltip_text = l.tooltip_text
+	if f is Fields.TagList and opts.get("vocab", {}).has(prop):
+		f.vocab.assign(opts.vocab[prop])
+		f.refresh()
 	f.edited.connect(func() -> void:
 		note(prop)
 		edited.emit(prop))

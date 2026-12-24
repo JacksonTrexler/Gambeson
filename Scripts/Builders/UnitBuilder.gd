@@ -3,8 +3,8 @@ extends Builder
 
 # The unit builder (./gunit): a unit from blank, from any unit scene (Scenes/, a wolf, a knight) or from a class at level 1
 # (Battle.from_role()), its fields laid out as a person thinks of a unit - who it is, its stats, its skills (slots, each a skill
-# and a rank), its gear, how it acts, what it pretends to be. The preview draws it: its look, its stats on the hexagon
-# (StatHexagon, as the HUD reads them), HP, Defense, AP and move, and each skill's one-line gist. A unit is a scene, so it is
+# and a rank), its gear, how it acts, what it pretends to be. The preview draws it: the unit card
+# (UnitCard, the HUD's own, as a battle would field it: look, name, kind, bars, Defense and the stat hexagon), and each skill's one-line gist. A unit is a scene, so it is
 # saved as one, written as every unit scene is (an instance of unit.tscn and its values): a draft in user://builders/units, or
 # Scenes/<id>.tscn with Add to game, where arenas and armies find it by its tags (Army.scenes()).
 # Try it fields it on your side against foes on a small arena.
@@ -283,42 +283,10 @@ func _try() -> void:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override(&"separation", 4)
-	box.add_child(head)
-	var pic := TextureRect.new()
-	pic.texture = u.look if u.look else (u.role.look if u.role else null)
-	pic.custom_minimum_size = Vector2(32, 32)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	head.add_child(pic)
-	var who := VBoxContainer.new()
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(who)
-	who.add_child(Form.label(u.nick if u.nick else "Unnamed", &"Title"))
-	var race: Race = u.race if u.race else (u.role.race if u.role else null)
-	var kind_line := " ".join(PackedStringArray([race.name if race else "", u.role.name if u.role else ""])).strip_edges()
-	who.add_child(Form.label("Lv %d %s" % [u.lv(), kind_line if kind_line else ", ".join(u.tags)], &"Muted"))
-	if u.faction:
-		var side := Form.label(u.faction.name, &"Muted")
-		side.add_theme_color_override(&"font_color", u.faction.primary)
-		who.add_child(side)
-	var nums := HBoxContainer.new()
-	nums.add_theme_constant_override(&"separation", 6)
-	box.add_child(nums)
-	for pair: Array in [["HP", u.max_hp + u.level_hp(), Unit.HP_COLOR], ["DF", u.defense(), Ui.MOVE], ["AP", u.full_ap(), Ui.GOLD],
-			["MV", snappedf(u.walk_range(), 0.1), Ui.MOVE]]:
-		var l := Form.label("%s %s" % [pair[0], Skill.num(pair[1]) if pair[1] is float else str(pair[1])], &"")
-		l.add_theme_color_override(&"font_color", pair[2])
-		nums.add_child(l)
-	var hex := StatHexagon.new()
-	hex.custom_minimum_size = Vector2(70, 60)
-	var stats := {}
-	for k: StringName in [&"strength", &"dexterity", &"constitution", &"intelligence", &"wisdom", &"charisma"]:
-		stats[k] = u.get(k)
-	hex.set_stats(stats)
-	box.add_child(hex)
+	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()  # the HUD's own card (UnitCard.info_for): the unit as its own side makes it out, no battle
+	box.add_child(card)
+	_fielded(u)
+	card.set_info(UnitCard.info_for(u))
 	var slots: Array[Slot] = []
 	slots.append_array(u.role.innate if u.role else [])
 	slots.append_array(u.innate)
@@ -336,6 +304,14 @@ func draw_preview(box: VBoxContainer) -> void:
 				Glossary.rich(Gist.of(s.skill, s.rank))]
 		box.add_child(row)
 	_trial_controls(box)
+
+
+# The unit as a battle would field it, for the card to show (a unit outside a battle never ran _ready: no HP, Energy or AP yet). Not exported: never saved.
+func _fielded(u: Unit) -> void:
+	u.hp = u.max_hp
+	if not u.runs_on() is Reserve:
+		u.energy = u.max_energy
+	u.ap = u._pools(false)
 
 
 func _trial_controls(box: VBoxContainer) -> void:
@@ -390,7 +366,7 @@ func save_draft() -> String:
 
 # Add to game: the game's own Scenes/ in a run from the source, the player's content (user://content/units) otherwise.
 func add_to_project() -> String:
-	return write_scene("res://Scenes" if to_project else Content.user_dir(&"unit"))
+	return write_scene(ForgeEditor.root + "Scenes" if to_project else Content.user_dir(&"unit"))
 
 
 # Writes it as a unit scene into dir (an instance of unit.tscn, so Army.scenes() finds it) under a hidden id, and joins it to the pool: the path, or "".

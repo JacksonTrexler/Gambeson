@@ -1,0 +1,37 @@
+{
+	"events": [
+		{
+			"a": "Recipe Road Example",
+			"p": "name",
+			"t": "Name",
+			"v": [
+				"Recipe Road Example"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"gid": "e849c891abbcc044b25309828e88adee",
+						"res": "res://Scenarios/museum.tres"
+					},
+					{
+						"gid": "55c4fbf87dcbf9fea1e2cc145b8b3b8e",
+						"res": "res://Arenas/duel.tres"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					""
+				]
+			},
+			"p": "steps",
+			"t": "Step",
+			"v": [
+				"Duel"
+			]
+		}
+	],
+	"kind": "journey"
+}

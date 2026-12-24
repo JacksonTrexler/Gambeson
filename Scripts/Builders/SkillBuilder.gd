@@ -22,6 +22,7 @@ var teach := false  # Add to game also puts it in role's options (skill.py wire 
 var tree: Resource  # ...and on this tree (a SkillRoot or a SkillTab: Trees/) (skill.py wire --tree), beside `after` (null: not on one)
 var after: Skill
 var _came_from := ""  # the shown name of the skill it was copied from: it may keep that name only if it is that skill
+var _from_ref := ""  # the file it was copied from (the autosave keeps it: draft_ref)
 var _origin: Skill  # that skill as it was copied: what a Keyed save is measured against (a copy keeps the options its original has)
 var compose: SkillCompose
 
@@ -41,6 +42,7 @@ func blank() -> Object:
 	s.tags.assign([&"martial"])
 	_came_from = ""
 	_origin = null
+	_from_ref = ""
 	return s
 
 
@@ -49,7 +51,20 @@ func adopt(o: Object) -> Object:
 	s.name = s.name.trim_suffix(" ??")  # (an AI-made skill keeps `ai`, so its ?? shows, until its name is edited: set_item_name)
 	_came_from = s.name
 	_origin = ForgeLog.deep(s)
+	_from_ref = o.resource_path if o is Resource and not o.resource_path.contains("::") else ""
 	return s
+
+
+# The autosave keeps what it was copied from, so a resumed draft's Keyed is still measured against that skill, not blank.
+func draft_ref() -> Dictionary:
+	return {from = _from_ref, came = _came_from} if _came_from != "" else {}
+
+
+func resume_ref(ref: Dictionary) -> void:
+	_came_from = str(ref.get("came", ""))
+	_from_ref = str(ref.get("from", ""))
+	var o: Resource = load(_from_ref) if _from_ref != "" and ResourceLoader.exists(_from_ref) else null
+	_origin = ForgeLog.deep(o) if o is Skill else null
 
 
 func set_item_name(t: String) -> void:
@@ -218,12 +233,14 @@ func add_to_project() -> String:
 		return ""
 	var path := Builder.write(item, ForgeEditor.root + "Skills", id)
 	if path:
-		var icon := IconBuilder.path_for(&"skill", id)  # (skill.py check wants one: its mark as a placeholder until the Icon tab's art is saved)
-		if icon != "" and not FileAccess.file_exists(icon):
-			DirAccess.make_dir_recursive_absolute(icon.get_base_dir())
-			IconBuilder.placeholder((item as Skill).mark()).save_png(icon)
+		_publish_icon(id)
 		_wire(id)
 	return path
+
+
+# Its icon goes out with it (IconBuilder.publish_for).
+func _publish_icon(id: String) -> void:
+	IconBuilder.publish_for(shell, &"skill", id, (item as Skill).mark())
 
 
 # Where it is learned, through skill.py wire (text edits: Roles and Trees are never rewritten by a resource saver).
@@ -240,7 +257,10 @@ func _wire(id: String) -> void:
 func publish() -> String:
 	if not problems().is_empty():
 		return ""
-	return Builder.write(item, Content.user_dir(&"skill"), Catalogue.id_of(item.name))
+	var path := Builder.write(item, Content.user_dir(&"skill"), Catalogue.id_of(item.name))
+	if path:
+		_publish_icon(Catalogue.id_of(item.name))
+	return path
 
 
 # A status put on the skill (a copy: the skill keeps its own), as one event titled by the status.

@@ -6,7 +6,7 @@ extends SceneTree
 # order, then added as the forge's Add to game does: the game's own folder (or --to <dir>/), its tool's `check` after it. --agent: ai = true, ?? on
 # the shown name (CLAUDE.md). --role / --tree --after: where a skill is learned (skill.py wire). Exit 0 when it was added.
 
-var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder}
+var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder}
 
 
 func _initialize() -> void:
@@ -27,6 +27,8 @@ func _build(args: PackedStringArray) -> int:
 	if opt.has("to"):
 		ForgeEditor.root = str(opt.to).trim_suffix("/") + "/"
 		IconBuilder.res_root = ForgeEditor.root
+		TerrainBuilder.res_root = ForgeEditor.root
+		SetPieceBuilder.res_root = ForgeEditor.root
 	if not b.rebuild(FileAccess.get_file_as_string(str(opt.recipe))):
 		printerr("%s: not a recipe" % opt.recipe)
 		return 2

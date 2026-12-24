@@ -1,0 +1,73 @@
+{
+	"events": [
+		{
+			"a": "Ember Lash Example",
+			"p": "name",
+			"t": "Name",
+			"v": [
+				"Ember Lash Example"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"sn": "martial"
+					}
+				],
+				"of": [
+					21,
+					"",
+					""
+				]
+			},
+			"p": "tags",
+			"t": "Damage type",
+			"v": []
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"obj": "Resource",
+						"props": {
+							"dice": {
+								"v2i": [
+									2,
+									6
+								]
+							},
+							"direct": false,
+							"power": 0,
+							"rank": 1,
+							"stat": {
+								"sn": ""
+							}
+						},
+						"script": "res://Scripts/Tier.gd"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://Scripts/Tier.gd"
+				]
+			},
+			"p": "tiers",
+			"t": "Intensity",
+			"v": [
+				"strong",
+				"2d6"
+			]
+		},
+		{
+			"a": "example",
+			"p": "no_density",
+			"t": "No density",
+			"v": [
+				"example"
+			]
+		}
+	],
+	"kind": "skill"
+}

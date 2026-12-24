@@ -13,7 +13,7 @@ const DRAFT_EVERY := 0.5  # seconds after an edit before the working cue is save
 const DEAD_ZONE := 0.05  # seconds a D-key dead zone spans, centred on the playhead
 const SWEEP := 5  # fires of a cue's preview across its pitch range...
 const SWEEP_GAP := 0.18  # ...seconds apart (or its cooldown, if longer)
-const WIDE_GRID := 560.0  # design px of screen from which the sliders sit in two columns
+const WIDE_GRID := 440.0  # design px of screen from which the sliders sit in two columns (wide 480, mac 504, mac_big 512)
 const FILTERS := ["All", "Cues", "Sounds", "Unreviewed", "Kept", "Rejected"]
 const REVIEW_COLOR := {"unreviewed": Ui.GOLD, "kept": Ui.FRIEND, "rejected": Ui.FOE}
 

@@ -68,9 +68,8 @@ func blank() -> Object:
 
 func adopt(o: Object) -> Object:
 	var it: Item = super(o)
-	it.name = it.name.trim_suffix(" ??")  # a person is making it now (CLAUDE.md: ?? marks only an AI's names)
 	it.remove_meta(&"gid")  # a copy is a new thing: it takes a hidden id of its own
-	_came_from = it.name
+	_came_from = ContentCheck.bare(it.name)  # (an AI-made item keeps its ?? until its name is edited: CLAUDE.md)
 	_origin = ForgeLog.deep(it)
 	_from = ""
 	return it
@@ -114,7 +113,7 @@ func _taken(n: String) -> bool:
 	var id := Catalogue.id_of(n)
 	var shipped := "res://Items/%s.tres" % id
 	var up := lead()
-	if ResourceLoader.exists(shipped) and shipped != up._from and up._came_from.to_lower() != n.to_lower():
+	if ResourceLoader.exists(shipped) and shipped != up._from and up._came_from.to_lower() != ContentCheck.bare(n).to_lower():
 		return true
 	var mine := "%s/%s.tres" % [Content.user_dir(&"item"), id]
 	return FileAccess.file_exists(mine) and mine != up._from
@@ -636,12 +635,10 @@ func add_to_project() -> String:
 	if _taken(item_name()):
 		say("Name taken")
 		return ""
-	var path := Builder.write(item, "res://Items", id)
+	var path := Builder.write(item, ForgeEditor.root + "Items", id)
 	if path:
 		lead()._from = path
-		var icon := IconBuilder.path_for(&"item", id)  # (item.py wants an icon: its mark as a placeholder until the Icon tab's art is saved)
-		if icon != "" and not FileAccess.file_exists(icon):
-			IconBuilder.placeholder(item_name().left(2)).save_png(icon)
+		_publish_icon(id)
 	return path
 
 
@@ -652,5 +649,11 @@ func publish() -> String:
 	var path := Builder.write(item, Content.user_dir(&"item"), Catalogue.id_of(item_name()))
 	if path:
 		lead()._from = path
+		_publish_icon(Catalogue.id_of(item_name()))
 		Content.refresh()
 	return path
+
+
+# Its icon goes out with it: the Icon tab's art, else its mark as a placeholder (IconBuilder.publish_for).
+func _publish_icon(id: String) -> void:
+	IconBuilder.publish_for(shell, &"item", id, item_name().left(2))

@@ -236,6 +236,7 @@ func _enter(state: String) -> bool:
 				piece._press(Vector2i(6, 4))
 				piece._release()
 			await _frames(8)
+			return true
 		"worldforge_map":  # Worldforge's Map tab (the scene ./gscenario opens), a duel started from, a moat and a hill painted, a side moved, a flood
 			Drafts.root = "user://forge_uicheck"
 			change_scene_to_file("res://Scenes/Forges/worldforge_map.tscn")

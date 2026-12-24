@@ -344,6 +344,9 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Forges wave 2 to 3: the forge shell and its signals, the pixel canvas and icon editor, the kit wired to content, Trap and Rift as behaviours (?881 to ?884) | `forge_shell_test.gd`, `pixel_test.gd`, `content_check_test.gd`, `sweep_test.gd` |
 | — | Forges wave 3 and 4: Skillforge v1, Worldforge's Tile and Set piece tabs (`SetPieces` from files), Soulforge v1 (Unit, Persona, Look), the forge keys and the Fibrous Tonic (?885 to ?888) | `skillforge_test.gd`, `worldforge_test.gd`, `soulforge_test.gd`, `keys_test.gd` |
 | — | Forges wave 4 and 5: Worldforge's Map tab, Allforge v1, scenarios as data with `Play`, Soulforge species and facial hair (?889 to ?892) | `worldforge_test.gd`, `allforge_test.gd`, `scenarios_test.gd`, `species_test.gd` |
+| — | Forges wave 5 and 6: the editor plugin, `skill.py wire` and `god build --recipe`; Channel and grip as behaviours; Journeyforge (?893 to ?895) | `forge_editor_test.gd`, `sweep_test.gd`, `astral_test.gd`, `water_test.gd`, `journeyforge_test.gd` |
+| — | Forges wave 6: the unit card as `UnitCard.info_for` and in Soulforge, forge UI polish and Persona vocabularies, forge kit polish (?896 to ?898) | `unitcard_test.gd`, `soulforge_test.gd`, `allforge_test.gd`, `skillforge_test.gd` |
+| — | Forges wave 7: recipes for unit, setpiece and journey, one icon publish (?899) | `forge_editor_test.gd`, `allforge_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 
