@@ -13,6 +13,7 @@ const KINDS := {&"Skill": &"skill", &"Effect": &"effect", &"Item": &"item", &"Te
 # Class name -> the folders of a class Content has no kind for.
 const DIRS := {
 	&"Role": ["res://Roles"],
+	"SkillRoot": ["res://Trees"],
 	&"Race": ["res://Races"],
 	&"Faction": ["res://Factions"],
 	&"Reserve": ["res://Reserves"],

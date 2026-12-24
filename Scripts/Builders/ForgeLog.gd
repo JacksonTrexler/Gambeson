@@ -182,6 +182,20 @@ static func apply_recipe(o: Object, text: String) -> bool:
 	return true
 
 
+# A recipe's text as a log (its events applied, each at its own value): what a headless rebuild (Util/recipe.gd) saves beside the thing it makes.
+static func from_recipe(text: String) -> ForgeLog:
+	var d: Variant = JSON.parse_string(text)
+	if not d is Dictionary or not d.get("events") is Array:
+		return null
+	var log := ForgeLog.new()
+	for e: Dictionary in d.events:
+		var v: Array = e.v if e.get("v") is Array else []
+		log.events.append({t = str(e.t), v = v, p = str(e.p), at = 0, b = null, a = decode(e.a)})
+		log.titles[str(e.p)] = str(e.t)
+	log.cursor = log.events.size()
+	return log
+
+
 # --- Saving the whole log (the resume file, user://forge/logs/)
 
 func to_text() -> String:

@@ -9,6 +9,7 @@
   python3 Util/skill.py new alluring --trait --tags siren ...  # a trait: always on, no hotbar slot (Unit.equipped()); declared, never inferred
   python3 Util/skill.py trait starsap [--off]   # declare an existing passive a trait (or take the declaration off)
   python3 Util/skill.py tag pet +bond -nature [--dry-run]   # edit a skill's tags (+t adds, -t takes off, a bare t adds), then check (an unknown tag is flagged: it must be one the rules read)
+  python3 Util/skill.py wire kick --role fighter / --tree brawn --after punch  # an existing skill learned from a class or tree (the forges' Learned by)
   python3 Util/skill.py known-tags  # write Assets/content/known_tags.json for the game's validator (Scripts/Forge/ContentCheck.gd); a lint line when stale; the game greps the scripts live outside an export
   python3 Util/skill.py check       # cheap, plain text: run before every commit (Tests/skills_test.gd runs it too)
   python3 Util/skill.py drift       # information: hand-set AP / cost against the cost calculator's (Scripts/Pricing.gd)
@@ -765,6 +766,33 @@ def put_in_options(role, sid):
     return p, add_ext(text, '[ext_resource type="Resource" path="res://Skills/%s.tres" id="%s"]' % (sid, oid))
 
 
+def wire(a):
+    """Puts an existing skill where it is learned: --role R (Role.options) and/or --tree T (--after S, or --root). Text-anchored, as `new` does:
+    only the lines a skill adds change, so the Skillforge (editor and game) never rewrites a shared Roles/Trees file with a resource saver."""
+    sid = a.id
+    exists("Skills/%s.tres" % sid) or die("Skills/%s.tres: no such skill" % sid)
+    a.tree or a.role or die("give --role and/or --tree (with --after or --root)")
+    path = "res://Skills/%s.tres" % sid
+    out = []
+    if a.tree:
+        p = next((x for x in ("Trees/%s.tres" % a.tree, "Roles/%s.tres" % a.tree) if exists(x)), None)
+        p or die("--tree %s: no Trees/%s.tres or Roles/%s.tres" % (a.tree, a.tree, a.tree))
+        if ext_id_for(sections(read(p)), path):
+            print("%s already has %s" % (p, sid))
+        else:
+            out.append(put_on_tree(a, sid))
+    for r in filter(None, (a.role or "").split(",")):
+        r = r.strip()
+        exists("Roles/%s.tres" % r) or die("--role %s: no Roles/%s.tres" % (r, r))
+        if ext_id_for(sections(read("Roles/%s.tres" % r)), path):
+            print("Roles/%s.tres already has %s" % (r, sid))
+        else:
+            out.append(put_in_options(r, sid))
+    for p, text in out:
+        write(p, text, a.dry_run)
+    return 0
+
+
 def new(a):
     sid = a.id
     re.fullmatch(r"[a-z][a-z0-9_]*", sid) or die("the id is a file name: lower_snake (kick, second_wind)")
@@ -1035,6 +1063,16 @@ def main():
     n.add_argument("--lent", action="store_true", help="on no tree or role: an item lends it (Util/item.py new --skill), so nobody learns it")
     n.add_argument("--no-import", action="store_true")
     n.add_argument("--dry-run", action="store_true", help="print what it would write")
+    w = sub.add_parser("wire", help="put an existing skill where it is learned: wire <id> --role R and/or --tree T --after S (text edits only)")
+    w.add_argument("id")
+    w.add_argument("--role", help="Roles/<x>.tres it is offered by outright (Role.options); comma separated for several")
+    w.add_argument("--tree", help="Trees/<x>.tres or Roles/<x>.tres it goes on")
+    w.add_argument("--after", help="the skill whose branch it goes beside (and whose root)")
+    w.add_argument("--root", help="or: the root (by name) it goes at the end of")
+    w.add_argument("--prereq", help="skills to learn first, comma separated (Branch.after)")
+    w.add_argument("--needs", type=int, help="a capstone: how many of its root's other skills it needs (Branch.needs)")
+    w.add_argument("--branch-tier", type=int, help="its tier on a general tree (Branch.tier)")
+    w.add_argument("--dry-run", action="store_true")
     tr = sub.add_parser("trait", help="declare an existing passive a trait (always on, no hotbar slot), or --off")
     tr.add_argument("id")
     tr.add_argument("--off", action="store_true", help="take the declaration off: it is slotted again")
@@ -1080,6 +1118,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "ceiling":
         sys.exit(raise_ceiling(a.note))
+    if a.cmd == "wire":
+        sys.exit(wire(a))
     if a.cmd == "trait":
         sys.exit(set_trait(a))
     if a.cmd == "cost":

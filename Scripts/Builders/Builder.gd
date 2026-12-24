@@ -54,6 +54,8 @@ var _found: Array = []  # check()'s problems as of the last drawing
 var _bad_was := {}  # prop -> true: the bad marks as of the drawing before (a new one sounds forge_bad, the last one going forge_good)
 var _judged := false
 var _start_at := 0  # what Start from holds for this builder
+var author := "person"  # who is making it: an agent driving the forge passes ForgeEditor.AGENT (ai = true, ?? on the shown name); a person's name stays as typed
+var _tool_bad := 0  # what the Util tool's `check` found after the last Add to game (ForgeEditor.verify): added to the Add to game badge until the next edit
 
 
 # --- What each builder says
@@ -431,7 +433,20 @@ func _make_form() -> void:
 		(func() -> void: form_scroll.scroll_vertical = scroll).call_deferred()
 
 
+# Builds it from a recipe's text with no screen (Util/recipe.gd, `god build <kind> --recipe <file>`): blank(), then each event applied in order.
+# False if the text is not a recipe.
+func rebuild(text: String) -> bool:
+	var h := ForgeLog.from_recipe(text)
+	if h == null:
+		return false
+	item = blank()
+	h.replay(item)
+	history = h
+	return true
+
+
 func _changed(prop: StringName) -> void:
+	_tool_bad = 0
 	if form:
 		if prop == &"name":
 			form.note_all()  # (the name box: whichever field a builder keeps the name in)
@@ -496,7 +511,7 @@ func _judge() -> void:
 		name_mark.add_theme_color_override(&"font_color", Ui.FOE if name_level == "bad" else Form.WARN)
 		Form.show_word(name_mark, name_box.has_focus())
 	badge(save_button, "Save", bad)
-	badge(project_button, "Add to game", bad)
+	badge(project_button, "Add to game", bad + _tool_bad)
 	badge(try_button, "Try it", bad)
 	save_button.disabled = item_name().strip_edges() == ""
 	project_button.disabled = bad > 0
@@ -512,8 +527,8 @@ static func badge(b: Button, text: String, n: int) -> void:
 # The status line: the count of problems, then the last action.
 func _status(bad: int, warn: int) -> void:
 	var parts := PackedStringArray()
-	if bad > 0:
-		parts.append("%d bad" % bad)
+	if bad + _tool_bad > 0:
+		parts.append("%d bad" % (bad + _tool_bad))
 	if warn > 0:
 		parts.append("%d warn" % warn)
 	if _last != "":
@@ -564,15 +579,27 @@ func _save() -> void:
 func _add() -> void:
 	if not problems().is_empty():
 		return
-	_keyed()
-	var p := add_to_project()
-	if p and not p.contains(" and "):
-		Drafts.write_sidecars(p, kind(), item, history)
+	var p := add_now()
 	if p:
 		Feedback.fire(&"forge_save")
 	say("Added" if p else "Not added")
 	Catalogue.refresh()
 	_list_starts()
+	_judge()
+
+
+# Add to game with no screen (a recipe replayed headless, god build --recipe): the path written, or "". The game's own file, a source run or the
+# editor: the tool that covers it then checks the project, its problem count the badge's.
+func add_now() -> String:
+	if not problems().is_empty():
+		return ""
+	ForgeEditor.credit(item, author)
+	_keyed()
+	var p := add_to_project()
+	if p and not p.contains(" and "):
+		Drafts.write_sidecars(p, kind(), item, history)
+	_tool_bad = maxi(0, ForgeEditor.verify(kind())) if p != "" and p.begins_with(ForgeEditor.root) and Catalogue.source_run() else 0
+	return p
 
 
 func _try() -> void:
@@ -596,6 +623,8 @@ static var _placed_at := -INF
 # Plays an arena of this setup, coming back to this builder (with the work as it was: the autosave) from the battle's menu button.
 func play(setup: ArenaSetup) -> void:
 	flush()
+	if play_scene and ForgeEditor.play_try(setup, play_scene):  # (in the editor's own process: the editor plays it, the arena reads user://forge/try.tres)
+		return
 	Arena.chosen = setup
 	if play_scene and is_inside_tree():
 		get_tree().scene_changed.connect(_menu_back.bind(shell.scene_file_path if shell else scene_file_path), CONNECT_ONE_SHOT)
@@ -855,7 +884,10 @@ static func write(r: Resource, dir: String, id: String, ext := "tres") -> String
 		return ""
 	DirAccess.make_dir_recursive_absolute(dir)
 	var path := "%s/%s.%s" % [dir, id, ext]
-	return path if ResourceSaver.save(r, path) == OK else ""
+	if ResourceSaver.save(r, path) != OK:
+		return ""
+	ForgeEditor.scan(path)  # (the editor looks for it when this is its own process)
+	return path
 
 
 # A small flat arena: a player side and a foe side, for Try it.

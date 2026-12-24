@@ -40,7 +40,7 @@ window/stretch/scale_mode="integer"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/paperdoll/plugin.cfg")
+enabled=PackedStringArray("res://addons/forges/plugin.cfg", "res://addons/paperdoll/plugin.cfg")
 
 [gui]
 

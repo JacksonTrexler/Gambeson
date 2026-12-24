@@ -6,6 +6,7 @@
 #   god editor                open the editor
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
+#   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui; icon: the pixel editor on a skill picked), or crucible (the hub of the forges; ./gforge)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
 #
@@ -42,10 +43,11 @@ stale() {
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
 if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
-usage() { sed -n '2,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+usage() { sed -n '2,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
     run)    exec "$godot" --path "$root" "$@" ;;
     build)  kind=${1:-}; shift
+            case " $* " in *" --recipe "*) exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- "$kind" "$@" ;; esac   # replay a forge's recipe, Add to game, no screen
             case $kind in skill|unit|scenario|ui|icon) scene="Builders/${kind}_builder" ;; crucible) scene="Forges/crucible" ;; *) echo "god build: skill, unit, scenario, ui, icon or crucible" >&2; exit 1 ;; esac
             exec "$godot" --path "$root" --scene "res://Scenes/${scene}.tscn" "$@" ;;
     sound)  exec "$godot" --path "$root" --scene res://Scenes/SoundLab/sound_lab.tscn "$@" ;;

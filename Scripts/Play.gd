@@ -41,6 +41,8 @@ var played := ""  # the map this one laid
 
 
 func _init() -> void:  # built here, not in _ready: a test reaches the map and the HUD before the scene is in a tree, as in a wrapper
+	if ForgeEditor.has_try():  # the editor's Try it plays the map it was made on (the arena takes the setup)
+		map = ForgeEditor.try_map()
 	played = map
 	var m: Node = (load(map) as PackedScene).instantiate()
 	add_child(m)

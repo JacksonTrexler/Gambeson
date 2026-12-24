@@ -29,6 +29,8 @@ func _ready() -> void:
 	if chosen:
 		setup = chosen
 		chosen = null
+	elif ForgeEditor.has_try():  # the editor's Try it (ForgeEditor.play_try): its setup waits in user://forge/try.tres
+		setup = ForgeEditor.take_try()
 	rng.seed = setup.seed if setup.seed else randi()
 	result = generate(battle, setup, rng)
 	var taken := {}

@@ -18,7 +18,9 @@ var role: Role = load(ADVENTURER)
 var level := 5
 var foes := 2
 var foe_side: Faction = load("res://Factions/nemes.tres")
-var teach := false  # Add to game also puts it in role's options
+var teach := false  # Add to game also puts it in role's options (skill.py wire --role)
+var tree: Resource  # ...and on this tree (a SkillRoot or a SkillTab: Trees/) (skill.py wire --tree), beside `after` (null: not on one)
+var after: Skill
 var _came_from := ""  # the shown name of the skill it was copied from: it may keep that name only if it is that skill
 var _origin: Skill  # that skill as it was copied: what a Keyed save is measured against (a copy keeps the options its original has)
 var compose: SkillCompose
@@ -44,14 +46,16 @@ func blank() -> Object:
 
 func adopt(o: Object) -> Object:
 	var s: Skill = super(o)
-	s.ai = false  # a person is making it now: its name is theirs (CLAUDE.md: ?? marks only an AI's names)
-	s.name = s.name.trim_suffix(" ??")
+	s.name = s.name.trim_suffix(" ??")  # (an AI-made skill keeps `ai`, so its ?? shows, until its name is edited: set_item_name)
 	_came_from = s.name
 	_origin = ForgeLog.deep(s)
 	return s
 
 
 func set_item_name(t: String) -> void:
+	t = t.trim_suffix(" ??")
+	if t != item.name:
+		item.ai = false  # editing the name is the review (CLAUDE.md: ?? marks only an AI's names)
 	item.name = t
 
 
@@ -178,11 +182,18 @@ func _trial_controls(box: VBoxContainer) -> void:
 	Form.spin(row, 1, 8, func(v: float) -> void: foes = int(v)).set_value_no_signal(foes)
 	row.add_child(_pick(&"Faction", foe_side, func(v: Variant) -> void: foe_side = v))
 	if Catalogue.source_run():
+		var by := Form.section(box, "Learned by")
 		var learn := CheckBox.new()
-		learn.text = "Teach class"
+		learn.text = "Its class can learn it"
 		learn.button_pressed = teach
 		learn.toggled.connect(func(on: bool) -> void: teach = on)
-		t.add_child(learn)
+		by.add_child(learn)
+		var on_tree := HFlowContainer.new()
+		on_tree.add_theme_constant_override(&"h_separation", 3)
+		by.add_child(on_tree)
+		on_tree.add_child(_pick("SkillRoot", tree, func(v: Variant) -> void: tree = v))
+		on_tree.add_child(Form.label("after", &"Muted"))
+		on_tree.add_child(_pick(&"Skill", after, func(v: Variant) -> void: after = v))
 
 
 func _pick(cls: StringName, now: Object, then: Callable) -> Fields.Field:
@@ -205,13 +216,24 @@ func add_to_project() -> String:
 	if ResourceLoader.exists("res://Skills/%s.tres" % id) and _came_from.to_lower() != item.name.to_lower():
 		say("Name taken")
 		return ""
-	var path := Builder.write(item, "res://Skills", id)
-	if path and teach and role:
-		var saved: Skill = load(path)
-		if saved not in role.options:
-			role.options.append(saved)
-			ResourceSaver.save(role, role.resource_path)
+	var path := Builder.write(item, ForgeEditor.root + "Skills", id)
+	if path:
+		var icon := IconBuilder.path_for(&"skill", id)  # (skill.py check wants one: its mark as a placeholder until the Icon tab's art is saved)
+		if icon != "" and not FileAccess.file_exists(icon):
+			DirAccess.make_dir_recursive_absolute(icon.get_base_dir())
+			IconBuilder.placeholder((item as Skill).mark()).save_png(icon)
+		_wire(id)
 	return path
+
+
+# Where it is learned, through skill.py wire (text edits: Roles and Trees are never rewritten by a resource saver).
+func _wire(id: String) -> void:
+	var by_class := role.resource_path.get_file().get_basename() if teach and role else ""
+	var by_tree := tree.resource_path.get_file().get_basename() if tree and after else ""
+	if by_class == "" and by_tree == "":
+		return
+	var r := ForgeEditor.wire(id, by_class, by_tree, after.resource_path.get_file().get_basename() if after else "")
+	say("Added" if r.code == 0 else "Not wired")
 
 
 # Publishes it to user://content/skills/<id>.tres (a player's skill: Content finds it as "user:<id>"), after ContentCheck passes.
