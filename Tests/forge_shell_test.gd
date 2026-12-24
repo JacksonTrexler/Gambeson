@@ -6,7 +6,7 @@ extends Test
 # lists the last five drafts. One test a seam.
 
 const SHELL := "res://Tests/forge_shell.tscn"
-const KEPT := "user://forge_shell_test/"
+var KEPT := "user://forge_shell_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 var _debug := Expanded.debug
 
