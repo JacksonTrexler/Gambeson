@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Scenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Scenario.gd" id="1_scenario"]
+
+[resource]
+script = ExtResource("1_scenario")
+name = "Gamut's Tower"
+scene = "res://Scenes/gamuts_tower.tscn"
+objective = "Win beyond a portal"
+rank = 2

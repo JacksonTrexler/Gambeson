@@ -129,9 +129,14 @@ func replay(o: Object, upto := -1) -> void:
 		_write(o, events[i].p, events[i].a)
 
 
+# A path "bio/behaviour" is the property of the resource a property holds (a form on a sub-resource records under its prefix, Form option `at`).
 func _write(o: Object, path: String, v: Variant) -> void:
 	if path == BASE:
 		set_state(o, v)
+	elif path.contains("/"):
+		var held: Variant = o.get(path.get_slice("/", 0))
+		if held is Object:
+			_write(held, path.substr(path.find("/") + 1), v)
 	else:
 		o.set(path, copy(v))
 
@@ -177,6 +182,20 @@ static func apply_recipe(o: Object, text: String) -> bool:
 	return true
 
 
+# A recipe's text as a log (its events applied, each at its own value): what a headless rebuild (Util/recipe.gd) saves beside the thing it makes.
+static func from_recipe(text: String) -> ForgeLog:
+	var d: Variant = JSON.parse_string(text)
+	if not d is Dictionary or not d.get("events") is Array:
+		return null
+	var log := ForgeLog.new()
+	for e: Dictionary in d.events:
+		var v: Array = e.v if e.get("v") is Array else []
+		log.events.append({t = str(e.t), v = v, p = str(e.p), at = 0, b = null, a = decode(e.a)})
+		log.titles[str(e.p)] = str(e.t)
+	log.cursor = log.events.size()
+	return log
+
+
 # --- Saving the whole log (the resume file, user://forge/logs/)
 
 func to_text() -> String:
@@ -203,11 +222,13 @@ static func from_text(text: String) -> ForgeLog:
 
 # The hidden id's seam: how a resource with a file is named in JSON, and found again.
 static func ref(r: Resource) -> Dictionary:
-	return {res = r.resource_path}
+	return {res = r.resource_path, gid = Content.gid(r)}
 
 
+# The file's resource, unless the file now holds another thing (a gid of its own that isn't the one named).
 static func resolve(d: Dictionary) -> Resource:
-	return load(d.res)
+	var r: Resource = load(d.res)
+	return null if r != null and d.has("gid") and r.has_meta(&"gid") and r.get_meta(&"gid") != d.gid else r
 
 
 static func _internal(r: Resource) -> bool:
@@ -228,6 +249,8 @@ static func copy(v: Variant) -> Variant:
 			for k in out.keys():
 				out[k] = copy(out[k])
 			return out
+		TYPE_PACKED_STRING_ARRAY:
+			return v.duplicate()  # (packed arrays are passed by reference: a row written later must not reach the log's copy)
 		TYPE_OBJECT:
 			if v is Resource and _internal(v):
 				return deep(v)
@@ -276,6 +299,10 @@ static func same(a: Variant, b: Variant) -> bool:
 				return true
 			if a == null or b == null or not a is Resource or not b is Resource:
 				return false
+			if a is ImageTexture and b is ImageTexture:  # a drawn look: by its pixels
+				var ia: Image = a.get_image()
+				var ib: Image = b.get_image()
+				return ia != null and ib != null and ia.get_size() == ib.get_size() and ia.get_data() == ib.get_data()
 			if not _internal(a) or not _internal(b):
 				return a.resource_path == b.resource_path
 			if a.get_script() != b.get_script() or a.get_class() != b.get_class():
@@ -357,6 +384,11 @@ static func encode(v: Variant) -> Variant:
 				return null
 			if not _internal(v):
 				return ref(v)
+			if v is ImageTexture:  # a drawn look (a tile's): its pixels
+				var img: Image = v.get_image()
+				if img and img.get_format() != Image.FORMAT_RGBA8:
+					img.convert(Image.FORMAT_RGBA8)
+				return {img = Marshalls.raw_to_base64(img.get_data()), w = img.get_width(), h = img.get_height()} if img else null
 			var props := {}
 			for p in Form.properties(v):
 				props[p.name] = encode(v.get(p.name))
@@ -366,10 +398,14 @@ static func encode(v: Variant) -> Variant:
 			return {f = v} if v == floorf(v) and absf(v) < 1e15 else v
 		TYPE_STRING_NAME:
 			return {sn = String(v)}
+		TYPE_PACKED_STRING_ARRAY:
+			return {pss = Array(v)}
 		TYPE_VECTOR2I:
 			return {v2i = [v.x, v.y]}
 		TYPE_VECTOR2:
 			return {v2 = [v.x, v.y]}
+		TYPE_RECT2I:
+			return {r2i = [v.position.x, v.position.y, v.size.x, v.size.y]}
 		TYPE_COLOR:
 			return {col = [v.r, v.g, v.b, v.a]}
 		TYPE_ARRAY:
@@ -403,6 +439,10 @@ static func decode(v: Variant) -> Variant:
 		return v
 	if v.has("res"):
 		return resolve(v)
+	if v.has("img"):
+		return ImageTexture.create_from_image(Image.create_from_data(int(v.w), int(v.h), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(v.img)))
+	if v.has("pss"):
+		return PackedStringArray(v.pss)
 	if v.has("obj"):
 		var sc: Script = load(v.script) if v.script != "" else null
 		var r: Resource = sc.new() if sc else ClassDB.instantiate(v.obj)
@@ -417,6 +457,8 @@ static func decode(v: Variant) -> Variant:
 		return Vector2i(int(v.v2i[0]), int(v.v2i[1]))
 	if v.has("v2"):
 		return Vector2(v.v2[0], v.v2[1])
+	if v.has("r2i"):
+		return Rect2i(int(v.r2i[0]), int(v.r2i[1]), int(v.r2i[2]), int(v.r2i[3]))
 	if v.has("col"):
 		return Color(v.col[0], v.col[1], v.col[2], v.col[3])
 	if v.has("arr"):

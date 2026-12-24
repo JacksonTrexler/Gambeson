@@ -65,7 +65,7 @@ func test_metea() -> void:
 	var energy := p.energy
 	ok(b.cast_at(p, metea, Vector2i(4, 4)) and p.channel == null, "it strikes, and the channel's spent")
 	ok(v(1).hp < hp1 and v(2).hp < hp2 and v(3).hp == v(3).max_hp, "everything within rank (2) tiles takes it")
-	ok(p.energy == energy - metea.strike_cost, "for its strike cost")
+	ok(p.energy == energy - metea.behaviour(&"channel").strike_cost, "for its strike cost")
 	ok("Channels on a tile" in metea.describe(2) and "2d12" in metea.describe(2), metea.describe(2))
 
 

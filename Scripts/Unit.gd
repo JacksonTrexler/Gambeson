@@ -4817,11 +4817,13 @@ func pay_for(s: Skill, cut := 0.0) -> bool:
 # A channeled skill's strike AP and cost for it: the skill's, at the rate its channel was paid at
 # (Exhaustion.strike_rate(): channel and strike are one use), the cost rounded up.
 func strike_ap(s: Skill) -> float:
-	return s.strike_ap * exhaustion.strike_rate(s)
+	var ch: Variant = s.behaviour(&"channel")  # Behaviours/channel.gd
+	return (ch.strike_ap if ch else 0.0) * exhaustion.strike_rate(s)
 
 
 func strike_cost(s: Skill) -> int:
-	return Exhaustion.raise(s.strike_cost, exhaustion.strike_rate(s))
+	var ch: Variant = s.behaviour(&"channel")
+	return Exhaustion.raise(ch.strike_cost if ch else 0, exhaustion.strike_rate(s))
 
 
 # Whether it could pay a channeled skill's strike now.

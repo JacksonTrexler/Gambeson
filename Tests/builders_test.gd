@@ -30,7 +30,7 @@ func test_field_by_kind() -> void:
 		kinds["effect." + p.name] = Fields.kind_of(p).kind
 	ok(kinds.passive == &"bool" and kinds.ap == &"float" and kinds.max_rank == &"int" and kinds.lore == &"prose", "a bool, a number and prose each get their own editor")
 	ok(kinds.tags == &"tags" and kinds.effects == &"list" and kinds.ap_with == &"map" and kinds.needs == &"pick", "typed arrays, dictionaries and resources too: tags, a list of effects, reserve factors, a reserve")
-	ok(kinds["effect.stat"] == &"enum" and kinds.drowns == &"pair", "an enum is a choice; a Vector2i a pair")
+	ok(kinds["effect.stat"] == &"enum" and kinds["effect.dice"] == &"pair", "an enum is a choice; a Vector2i a pair")
 	ok(Fields.make(func() -> Variant: return 1, func(_v: Variant) -> void: pass, {type = TYPE_INT}) is Fields.Number, "make() returns the editor its kind names")
 
 
@@ -69,6 +69,7 @@ func test_picker_filters_by_name_id_and_tag() -> void:
 	ok(typed.call("ember") == ["Ember Lash", "Gust"], "a name before an id when both match")
 	ok(typed.call("fire lash") == ["Ember Lash"] and typed.call("fire nova").is_empty(), "every word must match something")
 	p.close()
+	p.free()  # close() only queues the free: a test that ends this frame would leave it on the root
 	var real: Array[Catalogue.Entry] = Catalogue.of(&"Skill")
 	real.append_array(Catalogue.behaviours())
 	var t0 := Time.get_ticks_usec()
@@ -81,6 +82,7 @@ func test_picker_filters_by_name_id_and_tag() -> void:
 	ok(real.size() >= 400 and big.rows.size() == real.size() and big.shown[0].entry.id == "hex", "every skill and behaviour is a row; Hex tops its own name (%d rows, %s)" % [real.size(), big.shown.slice(0, 3).map(func(r: Picker.Row) -> String: return r.entry.id)])
 	ok(ms < 1500.0 * load_factor(), "%d rows open and filter in %.0f ms" % [real.size(), ms])
 	big.close()
+	big.free()
 	anchor.free()
 
 
@@ -103,6 +105,8 @@ func test_picker_pick_writes_the_field() -> void:
 	var again := effects.open_picker()
 	ok(again.shown[0].entry.pin and again.shown[1].entry.path == "res://Effects/blinded.tres", "next time the recent pick comes first, after the New row")
 	again.close()
+	again.free()
+	p.free()
 	var needs: Fields.Pick = f.fields[&"needs"]
 	var reserve := needs.choices()[1]
 	needs._picked(reserve)
@@ -117,6 +121,7 @@ func test_picker_pick_writes_the_field() -> void:
 	ok(tp.shown.size() == 1 and tp.shown[0].button.text == "+ Fresh Tag", "a word nothing is called is a row of its own")
 	tp.take(0)
 	ok(&"fresh_tag" in s.tags, "...and picking it puts it on, as a tag id")
+	tp.free()
 	tags.free()
 	f.free()
 	DirAccess.remove_absolute(Picker.recent_path)
@@ -125,11 +130,11 @@ func test_picker_pick_writes_the_field() -> void:
 
 func test_skill_builder_tries_its_skill() -> void:
 	var bl := await builder("skill")
-	ok(bl.problems() == PackedStringArray(["Needs a name"]), "a blank skill needs a name first")
+	ok(bl.problems().has("no name"), "a blank skill needs a name first (%s)" % [bl.problems()])
 	start_from(bl, "Hex")
 	ok(bl.problems().is_empty(), "a copy of Hex may keep its name (it's Hex, edited)...")
 	bl.name_box.text_changed.emit("Strike")
-	ok(bl.problems().size() == 1 and bl.problems()[0].begins_with("Strike is taken"), "...but not take another skill's (%s)" % [bl.problems()])
+	ok(bl.problems() == PackedStringArray(["name taken"]), "...but not take another skill's (%s)" % [bl.problems()])
 	bl.name_box.text_changed.emit("Ember Hex")
 	await tree.process_frame
 	ok(bl.problems().is_empty() and bl.item.name == "Ember Hex" and hex.name == "Hex", "...a new one is fine, and Hex itself is untouched")
@@ -231,7 +236,7 @@ func test_scenario_builder_previews_its_ground() -> void:
 	var img: Image = bl.map_image(bl.item)
 	ok(img.get_size() == Vector2i(bl.item.size), "the map preview is a pixel a tile")
 	bl.item.sides.resize(1)
-	ok("Needs two sides" in bl.problems(), "one side is not a scenario")
+	ok("two sides" in bl.problems(), "one side is not a scenario")
 	bl.free()
 
 

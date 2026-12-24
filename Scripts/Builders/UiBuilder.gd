@@ -69,8 +69,8 @@ func set_item_name(t: String) -> void:
 	draft_name = t
 
 
-func problems() -> PackedStringArray:
-	return PackedStringArray()
+func check() -> Array:
+	return []
 
 
 func keeps_drafts() -> bool:

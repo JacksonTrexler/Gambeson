@@ -9,7 +9,8 @@
   python3 Util/skill.py new alluring --trait --tags siren ...  # a trait: always on, no hotbar slot (Unit.equipped()); declared, never inferred
   python3 Util/skill.py trait starsap [--off]   # declare an existing passive a trait (or take the declaration off)
   python3 Util/skill.py tag pet +bond -nature [--dry-run]   # edit a skill's tags (+t adds, -t takes off, a bare t adds), then check (an unknown tag is flagged: it must be one the rules read)
-  python3 Util/skill.py known-tags  # write Assets/content/known_tags.json for the game's validator (Scripts/Forge/ContentCheck.gd); check fails when stale
+  python3 Util/skill.py wire kick --role fighter / --tree brawn --after punch  # an existing skill learned from a class or tree (the forges' Learned by)
+  python3 Util/skill.py known-tags  # write Assets/content/known_tags.json for the game's validator (Scripts/Forge/ContentCheck.gd); a lint line when stale; the game greps the scripts live outside an export
   python3 Util/skill.py check       # cheap, plain text: run before every commit (Tests/skills_test.gd runs it too)
   python3 Util/skill.py drift       # information: hand-set AP / cost against the cost calculator's (Scripts/Pricing.gd)
   python3 Util/skill.py modifiers   # information: skills no modifier fits, and why - to parameterize (Scripts/Modifiers.gd)
@@ -38,7 +39,7 @@ import argparse, datetime, os, re, subprocess, sys
 from tres import (ROOT, REF, die, exists, read, write, files, sections, ext_ids, ext_id_for, items, add_ext, free_id,
                   literal, effect_section, names, composition_problems)
 STUB = "STUB(skill.py)"
-FLAG_CEILING = 92  # (-1 2026-12-22: chain -> Behaviours/chain.gd (docs/plans/w83-cast-b1d.md]; -1 2026-12-22: investigated -> Behaviours/investigated.gd (5 skills]; -1 2026-12-22: disables -> Behaviours/disable.gd; -2 2026-12-22: engulfs and mist_only -> Behaviours/engulf.gd; -2 2026-12-22: god_tag and carry -> Behaviours/god_rider.gd (docs/plans/w82-cast-b1b.md]; -8 2026-12-22: cast review Stage B folds (docs/plans/w82-cast-b.md]: prays -> Behaviours/pray.gd, links -> link.gd, respecs -> respec.gd, binds -> bind.gd, sure_crit and recast_on_crit -> critical.gd, levels_down -> level_drain.gd, kills -> slay.gd; +1 2026-12-17: gist: a skill's fixed one-line summary where its data can't say it; Gist.of(] computes the rest, and check counts the fixed ones as refactor candidates (docs/plans/w70-gist.md]; +1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
+FLAG_CEILING = 84  # (-6 2026-12-23: channel, strike_ap, strike_cost and blast -> Behaviours/channel.gd, grapples and drowns -> grip.gd, Metea's strike through the cast_at() hook (docs/plans/w97-verbs-b.md]; -2 2026-12-23: lays and rifts -> Behaviours/trap.gd and rift.gd through the cast_at() hook (docs/plans/w95-verbs-a.md]; -1 2026-12-22: chain -> Behaviours/chain.gd (docs/plans/w83-cast-b1d.md]; -1 2026-12-22: investigated -> Behaviours/investigated.gd (5 skills]; -1 2026-12-22: disables -> Behaviours/disable.gd; -2 2026-12-22: engulfs and mist_only -> Behaviours/engulf.gd; -2 2026-12-22: god_tag and carry -> Behaviours/god_rider.gd (docs/plans/w82-cast-b1b.md]; -8 2026-12-22: cast review Stage B folds (docs/plans/w82-cast-b.md]: prays -> Behaviours/pray.gd, links -> link.gd, respecs -> respec.gd, binds -> bind.gd, sure_crit and recast_on_crit -> critical.gd, levels_down -> level_drain.gd, kills -> slay.gd; +1 2026-12-17: gist: a skill's fixed one-line summary where its data can't say it; Gist.of(] computes the rest, and check counts the fixed ones as refactor candidates (docs/plans/w70-gist.md]; +1 2026-11-22: shows_boon: the shows_* look family (vibe, tags, names] a trait carries to the Unit; what a deceiver claims to be doing for those it fools (Read.boon], Seaborn; +1 2026-11-19: `scaling`, the Terms group's balance-knob coefficients, docs/plans/w4-knobs.md; +1 2026-11-19: `no_density`, the Terms group's declared reason a skill is ineligible for Density, docs/plans/w4-density.md; -1 2026-11-18: `inherent` went; `priced` became `costs`, the cost profile, docs/plans/w2-cost.md; -22 2026-11-15: tile skills and the self/utility block became behaviours, forced movement one Displace (docs/plans/consolidation.md, B4 and B5); -3 +1 2026-11-14: `save`, `resisted` and `drags_to` became one `check`, a SkillCheck (docs/plans/checks.md); +5 2026-11-14: the Terms group every skill shares - intensity, impact, penalty, requires, priced; -1: `pings` became Behaviours/clairvoyance.gd; -1: `cinders` was dead - its Effect does the work) @export vars on Skill.gd: new behaviour goes in Behaviours/, not a new flag (CLAUDE.md).
 def _does():  # Scripts/Forge/ContentCheck.gd DOES: a behaviour's hooks that do something (one list for both checks; Behaviour.hooks())
     m = re.search(r"const DOES := \[(.*?)\]", read("Scripts/Forge/ContentCheck.gd"), re.S) if exists("Scripts/Forge/ContentCheck.gd") else None
     return tuple(re.findall(r'"(\w+)"', m.group(1))) if m else ()
@@ -154,10 +155,9 @@ def write_known(_a=None):
     return 0
 
 
-def check_known(problems):
+def known_stale():  # the JSON is for exported builds only (a source run greps the scripts live), so stale is a lint, not a problem
     p = os.path.join(ROOT, KNOWN_FILE)
-    if not os.path.exists(p) or open(p).read() != known_json():
-        problems.append("%s: stale - a tag was added or dropped since (python3 Util/skill.py known-tags)" % KNOWN_FILE)
+    return not os.path.exists(p) or open(p).read() != known_json()
 
 
 def check_tags(problems):
@@ -304,7 +304,7 @@ def check_declared(problems):
         for s in sections(read(p)):
             if s["kind"] == "resource":
                 for k in s["props"]:
-                    if k not in decl and k not in ("script", "metadata/_custom_type_script"):
+                    if k not in decl and k != "script" and not k.startswith("metadata/"):  # metadata: Content.gid() / mark_keyed(), the editor's own (item.py too)
                         problems.append("%s: sets %s, which Scripts/Skill.gd does not declare" % (p, k))
 
 
@@ -537,11 +537,13 @@ def set_gist(a):
 
 def check(_args=None):
     problems = []
-    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words, check_gists, check_known):
+    for f in (check_refs, check_names, check_name_shape, check_reachable, check_tags, check_uids, check_behaviours, check_check_tags, check_traits, check_equipment, check_flags, check_declared, check_costs, check_stubs, check_icons, check_density, check_knobs, check_difficulty_words, check_gists):
         f(problems)
     problems.extend(composition_problems())  # SkillRoot.includes: the trees a tree is composed of (role.py check too)
     for p in problems:
         print(p)
+    if known_stale():
+        print("lint: %s is stale (a tag was added or dropped); refresh it before an export: python3 Util/skill.py known-tags" % KNOWN_FILE)
     print("skill.py check: %s" % ("%d problem%s" % (len(problems), "" if len(problems) == 1 else "s") if problems else "ok"))
     return 1 if problems else 0
 
@@ -762,6 +764,33 @@ def put_in_options(role, sid):
         if "options = " not in text:  # a class with no roots of its own (the Warlock): at the end of its resource
             text = text.rstrip("\n") + '\noptions = Array[ExtResource("%s")]([%s])\n' % (skill_ext, item)
     return p, add_ext(text, '[ext_resource type="Resource" path="res://Skills/%s.tres" id="%s"]' % (sid, oid))
+
+
+def wire(a):
+    """Puts an existing skill where it is learned: --role R (Role.options) and/or --tree T (--after S, or --root). Text-anchored, as `new` does:
+    only the lines a skill adds change, so the Skillforge (editor and game) never rewrites a shared Roles/Trees file with a resource saver."""
+    sid = a.id
+    exists("Skills/%s.tres" % sid) or die("Skills/%s.tres: no such skill" % sid)
+    a.tree or a.role or die("give --role and/or --tree (with --after or --root)")
+    path = "res://Skills/%s.tres" % sid
+    out = []
+    if a.tree:
+        p = next((x for x in ("Trees/%s.tres" % a.tree, "Roles/%s.tres" % a.tree) if exists(x)), None)
+        p or die("--tree %s: no Trees/%s.tres or Roles/%s.tres" % (a.tree, a.tree, a.tree))
+        if ext_id_for(sections(read(p)), path):
+            print("%s already has %s" % (p, sid))
+        else:
+            out.append(put_on_tree(a, sid))
+    for r in filter(None, (a.role or "").split(",")):
+        r = r.strip()
+        exists("Roles/%s.tres" % r) or die("--role %s: no Roles/%s.tres" % (r, r))
+        if ext_id_for(sections(read("Roles/%s.tres" % r)), path):
+            print("Roles/%s.tres already has %s" % (r, sid))
+        else:
+            out.append(put_in_options(r, sid))
+    for p, text in out:
+        write(p, text, a.dry_run)
+    return 0
 
 
 def new(a):
@@ -1034,13 +1063,23 @@ def main():
     n.add_argument("--lent", action="store_true", help="on no tree or role: an item lends it (Util/item.py new --skill), so nobody learns it")
     n.add_argument("--no-import", action="store_true")
     n.add_argument("--dry-run", action="store_true", help="print what it would write")
+    w = sub.add_parser("wire", help="put an existing skill where it is learned: wire <id> --role R and/or --tree T --after S (text edits only)")
+    w.add_argument("id")
+    w.add_argument("--role", help="Roles/<x>.tres it is offered by outright (Role.options); comma separated for several")
+    w.add_argument("--tree", help="Trees/<x>.tres or Roles/<x>.tres it goes on")
+    w.add_argument("--after", help="the skill whose branch it goes beside (and whose root)")
+    w.add_argument("--root", help="or: the root (by name) it goes at the end of")
+    w.add_argument("--prereq", help="skills to learn first, comma separated (Branch.after)")
+    w.add_argument("--needs", type=int, help="a capstone: how many of its root's other skills it needs (Branch.needs)")
+    w.add_argument("--branch-tier", type=int, help="its tier on a general tree (Branch.tier)")
+    w.add_argument("--dry-run", action="store_true")
     tr = sub.add_parser("trait", help="declare an existing passive a trait (always on, no hotbar slot), or --off")
     tr.add_argument("id")
     tr.add_argument("--off", action="store_true", help="take the declaration off: it is slotted again")
     tr.add_argument("--dry-run", action="store_true")
     sub.add_parser("tag", help="edit a skill's tags: tag <id> +tag -tag [--dry-run] (then check)")
     sub.add_parser("check", help="catch the wiring pitfalls")
-    sub.add_parser("known-tags", help="write Assets/content/known_tags.json, the tags the game's validator knows (check fails when it's stale)")
+    sub.add_parser("known-tags", help="write Assets/content/known_tags.json, the tags the game's validator knows (for exports; check lints when it's stale)")
     g = sub.add_parser("gist", help="a skill's one-line gist: print the computed one, or fix it by hand where data can't say it (--clear: computed again)")
     g.add_argument("id")
     g.add_argument("text", nargs="?")
@@ -1079,6 +1118,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "ceiling":
         sys.exit(raise_ceiling(a.note))
+    if a.cmd == "wire":
+        sys.exit(wire(a))
     if a.cmd == "trait":
         sys.exit(set_trait(a))
     if a.cmd == "cost":

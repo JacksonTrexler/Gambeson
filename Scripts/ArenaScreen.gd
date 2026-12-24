@@ -4,7 +4,7 @@ extends Control
 # The Arena's setup screen (from Entry): edits an ArenaSetup (a copy of a preset), saves it as a preset (Arenas/*.tres, else user://arenas)
 # and starts the battle. Built in code: the form is the resource's fields, nothing more.
 
-@export_file("*.tscn") var next_scene := "res://Scenes/arena_play.tscn"
+@export_file("*.tscn") var next_scene := Scenario.ARENA_MAP
 @export_file("*.tscn") var entry_scene := "res://Scenes/entry.tscn"  # Back
 @export var start_preset: ArenaSetup
 
@@ -222,4 +222,4 @@ func start() -> void:
 		return
 	Arena.chosen = setup
 	if next_scene:
-		get_tree().change_scene_to_file(next_scene)
+		Play.go(get_tree(), next_scene)

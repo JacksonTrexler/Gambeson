@@ -5,7 +5,8 @@
 #   god editor                open the editor
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
-#   god build <kind>          a builder: skill, unit, scenario or ui (Scenes/Builders/), or crucible (the hub of the forges)
+#   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain; --agent, --role R, --tree T --after S, --to <dir>)
+#   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; icon: the pixel editor on a skill picked), or crucible (the hub of the forges)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/)
 #
 # Everything after the command goes straight to Godot (see `godot --help`); args after ++ go to the game.
@@ -43,7 +44,8 @@ switch ($cmd) {
     'run'    { & $godot --path $root @rest }
     'build'  {
         $kind, $more = $rest[0], @($rest | Select-Object -Skip 1)
-        if ($kind -notin 'skill', 'unit', 'scenario', 'ui', 'crucible') { Write-Host 'god build: skill, unit, scenario, ui or crucible' -ForegroundColor Red; exit 1 }
+        if ($more -contains '--recipe') { & $godot --headless --path $root -s res://Util/recipe.gd -- $kind @more; exit $LASTEXITCODE }  # replay a forge's recipe, Add to game, no screen
+        if ($kind -notin 'skill', 'unit', 'scenario', 'ui', 'icon', 'crucible') { Write-Host 'god build: skill, unit, scenario, ui, icon or crucible' -ForegroundColor Red; exit 1 }
         $scene = if ($kind -eq 'crucible') { 'Forges/crucible' } else { "Builders/${kind}_builder" }
         & $godot --path $root --scene "res://Scenes/$scene.tscn" @more
     }
@@ -52,6 +54,6 @@ switch ($cmd) {
     'import' { Invoke-Import @rest }
     'test'   { Invoke-Import *> $null; & $godot --headless --path $root -s res://Tests/run.gd @rest }
     'editor' { Start-Process ($godot -replace '_console', '') -ArgumentList (@('-e', '--path', "`"$root`"") + $rest); exit 0 }
-    default  { Get-Content $PSCommandPath -TotalCount 12 | ForEach-Object { $_ -replace '^# ?', '' }; exit [int]($cmd -ne 'help') }
+    default  { Get-Content $PSCommandPath -TotalCount 13 | ForEach-Object { $_ -replace '^# ?', '' }; exit [int]($cmd -ne 'help') }
 }
 exit $LASTEXITCODE

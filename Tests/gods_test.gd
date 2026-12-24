@@ -83,7 +83,7 @@ func test_luun() -> void:
 
 func test_drael() -> void:
 	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(2, 4), v(3): Vector2i(8, 1)})
-	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).lays.wounds[0]
+	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).behaviour(&"trap").get(&"trap").wounds[0]
 	var hex: Skill = load("res://Skills/hex.tres")
 	v(2).afflict(bleed, 5, 3)
 	v(2).afflict(hex.effects[0], 5, 1)

@@ -3,7 +3,7 @@ extends Test
 # Water by depth, in unit sizes (Terrain.depth): deeper than a unit's size, it's submerged
 # (Battle.submerged()). Floods (Battle.flood()): a layer whose rank is its depth, slowing movement,
 # putting out fire, draining as its setter's side ends its turns. Grappling and drowning apart: a
-# grapple holds (Skill.grapples), and only the submerged drown (Skill.drowns; Battle._grip()). A Siren
+# grapple holds (Behaviours/grip.gd), and only the submerged drown (grip.gd's drowns; Battle._grip()). A Siren
 # too far away to lure anyone closes in (AI._out_of_song()).
 
 var drown: Skill = load("res://Skills/drown.tres")
@@ -29,7 +29,7 @@ func test_depths() -> void:
 		depths[n] = t.depth
 		ok(t.douses and &"water" in t.tags, "%s is water, and puts out fire" % t.name)
 	ok(depths["shallows"] > 0 and depths["flowing_water"] > depths["shallows"] and depths["water"] > depths["flowing_water"] and depths["pond"] > depths["flowing_water"], "Water and Pond deepest, then Flowing Water, then Shallows (%s)" % [depths])
-	ok(load("res://Skills/drown.tres").holds() and load("res://Skills/drown.tres").drowns == Vector2i(1, 12),
+	ok(load("res://Skills/drown.tres").holds() and load("res://Skills/drown.tres").behaviour(&"grip").drowns == Vector2i(1, 12),
 			"Drown: a grapple that drowns")
 
 

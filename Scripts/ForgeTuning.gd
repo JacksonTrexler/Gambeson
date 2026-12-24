@@ -6,6 +6,7 @@ extends Resource
 @export var merge_ms := 900  # edits to one field this close together (a drag, typing) are one event in the log
 @export var shown_max := 4  # most values an event shows (the rest as "+N")
 @export var shown_len := 24  # longest a shown value runs, in characters
+@export var place_gap := 0.07  # s between forge_place sounds (a tile or pixel painted: a drag is a patter, not a buzz)
 
 static var _current: ForgeTuning
 

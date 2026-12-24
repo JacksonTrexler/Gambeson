@@ -75,3 +75,24 @@
 - [taste] Forges: pattern kind labels "Burst ??", "Square ??", "Ring ??", "Line ??", "Wall ??", "Cone ??", "Cross ??", "Chain ??"; the Crucible mark is an anvil with a warm glow, `Ui.GOLD` label like the Library's (w92-forges-plan).
 - [taste] Pattern: kind labels "Burst ??" etc. through `Pattern.label()`, ids plain; PatternView colours (caster `Ui.MOVE` outline, aim `Ui.GOLD` outline, cells `Ui.FOE` by level, level-0 dim); shot `scratchpad/shot_w93-pattern/views.png` (w93-pattern).
 - [taste] Picker: Enter in the box takes the top row; an unmatched word is a last row "+ word". Order: pinned, recent picks (8 a scope), then the list; with a word, best score first. Recents in `user://forge_recent.json`. Enums stay OptionButtons; the "Known tags" tooltip is gone. Shots `scratchpad/uishot_after` (w93-kit-pick).
+
+## Waves 93 to 95 (2026-12-23)
+- [taste] Kit: pad RT / LT = next / previous section, Select+Start = New; New keeps the old work as `<kind>.prev`; Undo / Redo are bottom-bar buttons, History a closed card under the preview. Shots `scratchpad/shot_w93e/{before,after}` (w93-kit-edit).
+- [taste] Crucible: tile icons drawn in code (spark, mountains, flame, speaker, window, lock) with per-forge tints, the glow breathes and embers rise; "UI builder" a plain label (no ??); Back 33 design px tall. Shots `scratchpad/shot_crucible/{before,after,after2}` (w94-crucible).
+- [taste] Forge shell: marks "!" (bad, red) and "?" (warn, amber), the word beside it on focus and as its tooltip; the lock is the Crucible's padlock; "Try it (2)", "Save (3)" and "Add to game (3)" show the bad count; status line `N bad  M warn  <last action>`. Cues: save two rising notes, try a sweep into a ring, bad one soft low dip, good a rising ding, place a tiny tick. Shots `scratchpad/wt-w94-base/.ui-check/{before,after,after2}` (w94-kit-shell).
+- [taste] Pixel: right mouse erases; pad LB / RB step the palette; the canvas starts at the largest zoom under 192 px; the palette is a drawn grid of 9 px swatches; tool labels Pen / Fill / Line / Pick / Mirror / Grid are plain (no ??). Shots `scratchpad/shot_w94/{a,b,c,d}` (w94-pixel).
+- [taste] Snare's channel entry in SkillTerms reads `trap` (was the field name `lays`) (w95-verbs-a).
+
+## Waves 95 to 96 (2026-12-23)
+- [taste] Skillforge: chip labels are tag words as they are; pattern kind chips "Burst ??" etc. (`Pattern.KINDS`); the Status tab is named "Status" (the user's word), its class `EffectBuilder` (w95-skillforge).
+- [taste] Worldforge: size words Small up to 5, Medium up to 9, Large above; key characters `#~,sS&%@+*=o^`; tabs "Tile" and "Set piece" are the user's words; nothing invented (w95-worldforge-tiles).
+- [taste] Soulforge: bar title "Soulforge"; "Persona" is a one-word button that gives a unit a bio (w95-soulforge).
+- [taste] Keys: a key's description reads "Key item: opens Soulforge"; new ` ??` names "Skillkey ??", "Worldkey ??", "Journeykey ??" and "Allkey ??" (Soulkey is the user's word) (w96-keys).
+- *Host's merge call: the tab-name const is `TAB_NAME` only (`TAB` was folded into it; forges-requirements R75).*
+
+## Waves 96 to 97 (2026-12-23)
+- [taste] Map tab: title "Map builder"; tools Ground / Height / Anchor / Fill / Ring; height chip `x` ("Noise"); event values are the brush alone (w96-worldforge-maps).
+- [taste] Allforge: tabs "Item", "Appearance", "Icon"; chip words are the enum words; no `./gall` script (w96-allforge).
+- [taste] Scenarios: no icons yet (w97-scenarios).
+- [taste] Soulforge Figure card: chips for Species, Body, Animation, Facial hair; preview lines "Dwarf, Stout" and "Bearded" when worn (w97-soul-species).
+- *Host's merge call: the forge kit's Try it opens `Scenario.ARENA_MAP` through `Play.go` (24a22435).*

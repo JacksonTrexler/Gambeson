@@ -10,10 +10,11 @@ extends RefCounted
 # A problem's word is two or three words, shown as a mark, never a sentence (R19). No StringName literals
 # here: skill.py's known tags are every &"word" in Scripts/.
 
-const KNOWN := "res://Assets/content/known_tags.json"  # skill.py known-tags writes it; skill.py check fails it stale
+const KNOWN := "res://Assets/content/known_tags.json"  # skill.py known-tags writes it for exports; a source run computes the list live
 # What a behaviour does, in a cast or outside one: apply, dealt (after an active's damage lands) and the hooks
 # Battle and Unit call. skill.py's check_behaviours reads this list too (one list for both).
-const DOES := ["apply", "dealt", "act", "chains", "riding", "passive_act", "aided", "blown", "cursed", "takes", "won", "prevails", "apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "adds", "spared", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory"]
+const DOES := ["apply", "dealt", "act", "chains", "riding", "passive_act", "aided", "blown", "cursed", "takes", "won", "prevails", "apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "adds", "spared", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory", "gripping"]
+const FLAVOUR := ["idealism", "lawful"]  # tags only lore reads, for now (skill.py FLAVOUR)
 const TAPPING := ["helpless", "sleep"]  # Effect stats that take a unit's actions away (skill.py TAPPING)
 const NUMERALS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const SKILL_ICONS := "res://Icons/Skills/"
@@ -41,7 +42,7 @@ static var _reached := {}  # res://Skills/<id>.tres -> true: on a tree, role, it
 
 
 # Everything wrong with res, a `kind` of content at `path` (res:// shipped, user:// a player's). others: shown
-# names of player skills to keep unique against, beside the shipped ones.
+# names of player skills to keep unique against, beside the shipped ones (none given: the player's own, from Content).
 static func problems(kind: String, res: Variant, path: String, others: Array = []) -> Array:
 	var out: Array = []
 	if res == null:
@@ -103,7 +104,8 @@ static func check_names(out: Array, s: Skill, path: String, others: Array) -> vo
 		out.append(Problem.new("name", "no name"))
 		return
 	var clash: Array = _shipped_names().get(n.to_lower(), []).filter(func(p: String) -> bool: return p != path)
-	if not clash.is_empty() or others.any(func(x: String) -> bool: return bare(x).to_lower() == n.to_lower()):
+	var theirs: Array = others if not others.is_empty() else _player_names(path)
+	if not clash.is_empty() or theirs.any(func(x: String) -> bool: return bare(x).to_lower() == n.to_lower()):
 		out.append(Problem.new("name", "name taken"))
 
 
@@ -192,8 +194,10 @@ static func check_icons(out: Array, path: String, dir: String) -> void:  # a pla
 	if path.begins_with("res://"):
 		if not ResourceLoader.exists(dir + path.get_file().get_basename() + ".png"):
 			out.append(Problem.new("icon", "no icon"))
-	elif not ResourceLoader.exists(path.get_basename() + ".png"):
-		out.append(Problem.new("icon", "no icon", "warn"))
+	else:  # a player's icon is where Content puts it (icons/<kind>/<id>.png under its root), as the Icon tab writes it
+		var kind: StringName = &"skill" if dir == SKILL_ICONS else &"item"
+		if not FileAccess.file_exists(Content.icon_path(kind, path.get_file().get_basename(), true)):
+			out.append(Problem.new("icon", "no icon", "warn"))
 
 
 static func check_reachable(out: Array, path: String) -> void:
@@ -377,15 +381,58 @@ static func _tags(r: Variant, bears: bool) -> Array:
 # --- shared
 
 # The words the rules know (skill.py known-tags): "skills" for a skill's tags (scripts, class names, tags two
-# skills share, flavour), "scripts" for an item's.
+# skills share, flavour), "scripts" for an item's. Computed live from the scripts' text when it is readable (a
+# source or editor run: no list to go stale in a merge); an exported build has no .gd text and reads KNOWN.
 static func known(which: String) -> Dictionary:
 	if _known.is_empty():
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(KNOWN)) if FileAccess.file_exists(KNOWN) else null
-		for k in ["skills", "scripts"]:
-			_known[k] = {}
-			for t in (d.get(k, []) if d is Dictionary else []):
-				_known[k][t] = true
+		var live := _live_known()
+		if live.is_empty():
+			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(KNOWN)) if FileAccess.file_exists(KNOWN) else null
+			for k in ["skills", "scripts"]:
+				live[k] = {}
+				for t in (d.get(k, []) if d is Dictionary else []):
+					live[k][t] = true
+		_known = live
 	return _known[which]
+
+
+# skill.py known_tags() and script_tags(), on the text: every &"word" in Scripts/ and Behaviours/, FLAVOUR, tags
+# two or more skills share, the roles' file names. {} when no script text is there (an export).
+static func _live_known() -> Dictionary:
+	var rx := RegEx.create_from_string("&\"(\\w+)\"")
+	var scripts := {}
+	for f in _files("res://Scripts", ["gd"]) + _files("res://Behaviours", ["gd"]):
+		for m in rx.search_all(FileAccess.get_file_as_string(f)):
+			scripts[m.get_string(1)] = true
+	if scripts.is_empty():
+		return {}
+	var skills := scripts.duplicate()
+	for w in FLAVOUR:
+		skills[w] = true
+	var counts := {}
+	for f in _files("res://Skills", ["tres"]):
+		var seen := {}
+		for m in rx.search_all(FileAccess.get_file_as_string(f)):
+			seen[m.get_string(1)] = true
+		for w in seen:
+			counts[w] = counts.get(w, 0) + 1
+	for w in counts:
+		if counts[w] > 1:
+			skills[w] = true
+	for f in _files("res://Roles", ["tres"]):
+		skills[f.get_file().get_basename()] = true
+	return {skills = skills, scripts = scripts}
+
+
+# The shown names of the player's saved skills (Content.all), but the one at `path`.
+static func _player_names(path: String) -> Array:
+	var out: Array = []
+	for p in Content.all(&"skill"):
+		if p.begins_with("user://") and p != path:
+			var s := Content.load_path(p) as Skill
+			if s:
+				out.append(s.name)
+	return out
 
 
 static func bare(n: String) -> String:  # a shown name without an AI's ??
@@ -470,12 +517,12 @@ static func _root_props(ps: PackedScene) -> Dictionary:
 
 
 # Every shipped file of these kinds (all: none given), sorted, as [kind, res path]: a scene only when it is a unit.
-# w93-content's Content.all(kind) adds the player's.
+# player: the player's files too (Content.all(kind), those the scan lets load), after the shipped ones of each kind.
 const DIRS := {"skill": ["Skills", "tres"], "behaviour": ["Behaviours", "gd"], "unit": ["Scenes", "tscn"], "item": ["Items", "tres"],
 	"terrain": ["Terrain", "tres"], "effect": ["Effects", "tres"], "property": ["Properties", "tres"]}
 
 
-static func shipped(kinds: Array = []) -> Array:
+static func shipped(kinds: Array = [], player := false) -> Array:
 	var out: Array = []
 	for kind: String in (kinds if not kinds.is_empty() else DIRS.keys()):
 		var files := Array(DirAccess.get_files_at("res://" + DIRS[kind][0])).filter(func(f: String) -> bool: return f.get_extension() == DIRS[kind][1])
@@ -485,6 +532,10 @@ static func shipped(kinds: Array = []) -> Array:
 			var ps: Variant = load(path) if kind == "unit" else null
 			if kind != "unit" or is_unit(ps) or (ps == null and _names_unit(path)):  # a unit that won't load is reported
 				out.append([kind, path])
+		if player and Content.KINDS.has(StringName(kind)):
+			for path: String in Content.all(StringName(kind)):
+				if path.begins_with("user://"):
+					out.append([kind, path])
 	return out
 
 

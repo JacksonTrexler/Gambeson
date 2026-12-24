@@ -83,9 +83,9 @@ static func write_sidecars(path: String, kind: String, o: Object, history: Forge
 	write_text("%s/logs/%s.json" % [root, key_of(o, path.get_file().get_basename())], history.to_text())
 
 
-# What a thing's log is filed under: its hidden id once it has one (the seam for Content.gid(), w93-content), else the id of its file.
+# What a thing's log is filed under: its hidden id (Content.gid) once it has one, else the id of its file.
 static func key_of(o: Object, fallback: String) -> String:
-	return fallback
+	return Content.gid(o) if o != null and o.has_meta(&"gid") else fallback
 
 
 static func write_text(path: String, text: String) -> bool:
