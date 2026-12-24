@@ -718,3 +718,7 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The pixel canvas and the icon editor (w94-pixel)**. (?882)
 - [x] **Gid seams, validators on player content, live known tags (w94-wire)**. (?883)
 - [x] **Trap and Rift as behaviours; `cast_at` and `unchanneled` hooks; `FLAG_CEILING` 90 (w95-verbs-a)**. (?884)
+- [x] **Skillforge v1: atoms, Status and Icon tabs (w95-skillforge)**. (?885)
+- [x] **Worldforge's Tile and Set piece tabs, `SetPieces` from files (w95-worldforge-tiles)**. (?886)
+- [x] **Soulforge v1: Unit, Persona and Look tabs (w95-soulforge)**. (?887)
+- [x] **Forge keys, the Fibrous Tonic, key ownership (w96-keys)**. (?888)

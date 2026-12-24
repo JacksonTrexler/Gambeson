@@ -166,3 +166,19 @@
 
 ### Verbs a - w95-verbs-a (`docs/plans/w95-verbs-a.md`)
 - [T0] `Assets/content/known_tags.json` regenerated (the `rifts` literal is gone); `Skill.gd` `FLAG_CEILING` 92 to 90.
+
+## Wave 95 to 96 (2026-12-23)
+
+### Skillforge - w95-skillforge (`docs/plans/w95-skillforge.md`)
+- [T0] `SkillCompose.KIND_DEFAULTS` (a cone starts 60 degrees wide, a chain 2 hops), `ICON_PX` 24.
+- [T0] `SkillCompose.DICE` by intensity word: faint 1d4, mild 1d6, moderate 1d10, strong 2d6, intense 2d8, severe 2d12, overwhelming 4d12.
+
+### Worldforge tiles - w95-worldforge-tiles (`docs/plans/w95-worldforge-tiles.md`)
+- [T0] SetPieceBuilder MIN 2x2, MAX 24x24, START 7x7, SWATCH 22, LAID_SEED 3, trial arena 32x24 to 48x36; RowsView CELL_MIN 10, CELL_MAX 24; TerrainBuilder ZOOM 4, PATCH 3; TileSwatch MIN 72.
+- [T2 in the plan, a number] `SetPieceBuilder.SIZES`: Small up to 5, Medium up to 9, Large above.
+
+### Soulforge - w95-soulforge (`docs/plans/w95-soulforge.md`)
+- [T0] none new.
+
+### Keys - w96-keys (`docs/plans/w96-keys.md`)
+- [T0] Fibrous Tonic loot weight: `demonologist` and `icor` 1.0, `astral_princess` 0.4 (about 4% of a drop; `items_test.test_loot` broke at 0.5, 0.6, 0.75 and 1.0 there).

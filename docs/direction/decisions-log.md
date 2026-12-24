@@ -471,3 +471,51 @@
 - [T1] Rift's rank impact stops at III (`Battle.rift_difficulty()` clamps at 1.5): its line names the rank it reads and the cap; `sweep_test.test_describes_as` unchanged. *Ranks IV and V add nothing (max_rank 5): a balance reading for later.*
 - [T1] A bare `trap.gd` (no Terrain) says "Sets a trap".
 - [T1] Overlay previews an area skill through its behaviours' `levels()` (zone, layer: their Pattern), falling back to `Battle.zone_levels()`.
+
+## Wave 95 to 96 (2026-12-23)
+
+### Skillforge (w95-skillforge; `docs/plans/w95-skillforge.md`)
+- [T1] The atoms are one new file, `SkillCompose`, at the top of the Skill form, not `SkillBuilder` code: damage chips, intensity words, a Pattern block per behaviour, hook chips, an Icon button; a pick is one `Form.atom()` event (titles "Damage type", "Intensity", "Pattern", "Behaviour", "Status"), the generic form below stays reachable.
+- [T1] Intensity sets the rank I dice from a word, clears flat power, leaves `Skill.intensity` unset (SkillTerms derives the same word); the price stays live.
+- [T1] A blank skill is priced "even" (ap 0), so the hand price (ap, cost) is an expanded option; Expanded = ap, cost, scaling, no_density, ai, Keyed against the skill it was copied from (`_origin`); a resumed draft forgets its origin.
+- [T1] Add to game: a source run writes res://, a game publishes to `user://content/<kind>/` after ContentCheck's bad count is 0; `Builder.can_add()` shows the button; `others()` leaves out the skill's own file.
+- [T1] The Status tab is `EffectBuilder` (kind `effect`): a Stat Picker, "Put on skill" copies the status in, Try it puts it on foes; a published status joins `Catalogue.of(&"Effect")`.
+- [T1] `ForgeShell.pages` is `Array[Control]`: the Icon tab is an `IconBuilder` opened on `icon_owner()`; while a tool tab is up the shared top bar, Undo, Redo, Try it and the status line hide (Back stays); B goes back. A builder names its tab with a const; the host merged this and w95-worldforge-tiles' `TAB` into one, `TAB_NAME` (R75).
+- [T1] `Catalogue.KINDS` (class to content kind) reads `Content.all()`; `DIRS` keeps only classes Content has no kind for; `Pattern` joins `INLINE`; a behaviour entry's tags are its hooks.
+- [T1] `ContentCheck.check_icons` looked beside the file, not at `icons/<kind>/<id>.png`: the "no icon" warn never cleared; fixed to `Content.icon_path(kind, id, true)`.
+- [T1] `./gskill` runs `gun --scene res://Scenes/Forges/skillforge.tscn`; `Util/god` untouched (siblings edit the same line). Crucible row: scene skillforge.tscn, `kinds = ["skill", "effect"]`.
+- [taste] Chip labels are tag words as they are; tab "Status" (the user's word in the plan table), class `EffectBuilder`.
+
+### Worldforge tiles (w95-worldforge-tiles; `docs/plans/w95-worldforge-tiles.md`)
+- [T1] The two last inline set pieces (`Pillared Hall ??`, `Stacks ??`) moved to `SetPieces/pillared.tres`, `stacked.tres`: files sort after inline, so the draw order and every arena's rng use is unchanged (digest identical); the other ten stay inline.
+- [T1] The piece folder is read per `Content.stamp`; a publish calls `Content.refresh()`.
+- [T1] Try it uses a static `SetPieces.trying`, consumed by the next `make()`: ArenaSetup (w96's) carries no ground yet, and a draft would pollute the player's folder.
+- [T1] A tile's strokes are events of the builder's own log through `TileDraft`, so Undo steps form edits and strokes in one order (R23); saved files are plain Terrain.
+- [T1] A player tile keeps its look inline in the .tres (Content's scan refuses a PNG ext_resource); a source-run Add to game writes the PNG and a Terrain naming it, and needs `godot --import`.
+- [T1] Both builders show Add to game in a built game (it is publish there); `Builder.gd`'s own `source_run` visibility is left.
+- [T1] `_came_from` is the id started from or published: an edit may keep it, a new id is "name taken" if a file has it, renaming drops the gid.
+- [T1] A scatter-only shipped piece is not offered in Start from; a bare-area piece starts with blank rows of its area's size.
+- [T1] A set piece's check lives in `SetPieceBuilder` (ContentCheck has no "setpiece" kind).
+- [T1] The Scenario tab is the arena builder as it is (no tab const: its file is w96's); `Crucible` loses its direct scenario tile; `./gscenario` still opens it.
+- [taste] Size words Small up to 5, Medium up to 9, Large above; key characters `#~,sS&%@+*=o^` in order; tabs "Tile" and "Set piece" are the user's words.
+
+### Soulforge (w95-soulforge; `docs/plans/w95-soulforge.md`)
+- [T1] Three tabs, one unit, one history: Persona and Look extend `UnitBuilder`; `lead()` holds the unit, autosave and actions; the others borrow its `item` and `history`, `_resync()` re-snapshots their forms so none records an edit twice.
+- [T1] Nested event paths ("bio/behaviour", "doll/body"): `ForgeLog._write` follows `a/b`; a unit with no bio gets one by an explicit event, so undo removes it.
+- [T1] Persona line as a foe reads it = `Bio.line(unit, Read)` for a Read that makes the unit out plainly; a second line shows only when the Persona fields fool.
+- [T1] Titles by atom ("Class", "HP", "Skills", "Temper"); a StringName value shows as words; skill lists by name and rank.
+- [T1] `LookSeam` is the Look interface (`bodies`, `body_of`, `default_body`, `beard`, `mounts`); body is editable only on a doll the unit owns; the Tavern dresser is one `LookSeam.mounts` entry later.
+- [T1] Expanded = level, max_hp, max_energy, the six abilities, movement, reach, the doll's body; Keyed against `_base`, not blank, so a copy of a shipped unit is not Keyed until a lock opens and a number moves.
+- [T1] Add to game publishes to `Content.user_dir(&"unit")` in a game, `Scenes/` in a source run; the gid is kept only when overwriting the file it was opened from.
+- [T1] `bio` left the Unit tab (Persona owns it); `look`, `vibe`, `aura` left Who for Look; `doll` joins Look. `gunit` runs `gun run --scene`; `Util/god` unedited; `unit_builder.tscn` stays.
+- [T1] `adopt()` deep-copies the unit's `bio` and `doll`, shared sub-resources of the scene, or an edit would change every unit made from it.
+- [taste] "Persona" is the button that gives a unit a bio, a verb with no sentence.
+
+### Keys (w96-keys; `docs/plans/w96-keys.md`)
+- [T1] The Tonic is tagged `beard` (the table said none new): gives it the trim colour; `has_tag` reads worn items only, so no rule sees it.
+- [T1] A key's tags are the forge tag first, `key` second, so `Item.trim()` shows each key in its forge's Crucible tint. All eight tags are `--human`, kind `target`; `key` gold, `stash` and `beard` brown.
+- [T1] Humanoid tables = `astral_princess` (human), `demonologist`, `icor` (wizard); `alabaster` and `librarium_*` (golems) skipped. Keys in no table (D4's default).
+- [T1] `item.py`: `instils` is its own rule (consumable only), `--set instils=<property id>` writes an ext_resource; a slot `key` item must carry the `key` tag. `icon.py` draws a key (ring bow, shaft, teeth).
+- [T1] `Item.instil(target)` takes a Unit or a Bio; a Unit gets its own Bio copy and the property's tags at once (they join at `_ready` only).
+- [T1] No Stashkey consumer: the limit is the Stash card's (R67).
+- [taste] A key's `describe()` reads "Key item: opens Soulforge".

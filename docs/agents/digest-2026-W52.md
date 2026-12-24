@@ -82,3 +82,10 @@
 - [taste] Forge shell: marks "!" (bad, red) and "?" (warn, amber), the word beside it on focus and as its tooltip; the lock is the Crucible's padlock; "Try it (2)", "Save (3)" and "Add to game (3)" show the bad count; status line `N bad  M warn  <last action>`. Cues: save two rising notes, try a sweep into a ring, bad one soft low dip, good a rising ding, place a tiny tick. Shots `scratchpad/wt-w94-base/.ui-check/{before,after,after2}` (w94-kit-shell).
 - [taste] Pixel: right mouse erases; pad LB / RB step the palette; the canvas starts at the largest zoom under 192 px; the palette is a drawn grid of 9 px swatches; tool labels Pen / Fill / Line / Pick / Mirror / Grid are plain (no ??). Shots `scratchpad/shot_w94/{a,b,c,d}` (w94-pixel).
 - [taste] Snare's channel entry in SkillTerms reads `trap` (was the field name `lays`) (w95-verbs-a).
+
+## Waves 95 to 96 (2026-12-23)
+- [taste] Skillforge: chip labels are tag words as they are; pattern kind chips "Burst ??" etc. (`Pattern.KINDS`); the Status tab is named "Status" (the user's word), its class `EffectBuilder` (w95-skillforge).
+- [taste] Worldforge: size words Small up to 5, Medium up to 9, Large above; key characters `#~,sS&%@+*=o^`; tabs "Tile" and "Set piece" are the user's words; nothing invented (w95-worldforge-tiles).
+- [taste] Soulforge: bar title "Soulforge"; "Persona" is a one-word button that gives a unit a bio (w95-soulforge).
+- [taste] Keys: a key's description reads "Key item: opens Soulforge"; new ` ??` names "Skillkey ??", "Worldkey ??", "Journeykey ??" and "Allkey ??" (Soulkey is the user's word) (w96-keys).
+- *Host's merge call: the tab-name const is `TAB_NAME` only (`TAB` was folded into it; forges-requirements R75).*
