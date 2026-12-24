@@ -160,3 +160,36 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	LookSeam.mounts.clear()
 	Expanded.debug = _debug
 	s.free()
+
+
+# The Persona tab's tag lists hold words from their own vocabularies: a pick writes one (a temper, a god, a skill tag), a word outside is refused, and one a
+# bio holds already but the vocabulary lacks is marked.
+func test_persona_tag_lists_take_only_their_vocabulary() -> void:
+	var s := await _forge()
+	await _tab(s, 0)
+	var persona := await _tab(s, 1)
+	persona._give()
+	var bio: Bio = persona.item.bio
+	var also: Fields.TagList = persona.form.fields[&"also"]
+	var favours: Fields.TagList = persona.form.fields[&"favours"]
+	var prefers: Fields.TagList = persona.form.fields[&"prefers"]
+	var p := also.open_picker()
+	ok(p.entries.size() == Bio.BEHAVIOURS.size() and not p.allow_new, "also offers the tempers and no word of your own")
+	p.take(p.shown.map(func(r) -> String: return r.id).find("loyal"))
+	ok(bio.also == [&"loyal"], "a pick writes the temper")
+	p.free()
+	also.put(&"zesty")
+	ok(bio.also == [&"loyal"], "a word outside the tempers is refused")
+	var gods: Array[String] = []
+	gods.assign(God.all().map(func(g: God) -> String: return String(g.id)))
+	favours.put(StringName(gods[0]))
+	favours.put(&"nobody")
+	ok(bio.favours == [StringName(gods[0])], "favours takes a god's id and no other word")
+	prefers.put(&"fire")
+	prefers.put(&"offensive")
+	prefers.put(&"gibberish")
+	ok(bio.prefers == [&"fire", &"offensive"], "prefers takes a skill tag or a posture and no other word")
+	bio.also.append(&"zesty")  # (a kept unit from before the vocabulary)
+	also.refresh()
+	ok(also.chips.get_children().any(func(b: Button) -> bool: return b.text == "zesty" and b.tooltip_text.begins_with("Not a known")), "a held word outside is marked")
+	s.free()
