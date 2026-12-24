@@ -3,6 +3,7 @@ extends SceneTree
 # A held-skill duel: 3v3 of one class on the open field, side A's units each also holding one skill, side B's nothing more;
 # A and B swap columns (and so who moves first) each seed. Prints the share of fights A wins at each level. Not in the suite.
 #   godot --headless --path . -s Tests/sims/duel.gd -- skill=humble role=warlock [n=60] [levels=1,5,10] [size=3] [rounds=30] [set=ap:6,cost:4] [first=0]
+# fog=N paints N foliage and tall grass tiles (seeded) over the ground between and about the sides, and sights nobody at the start: hiders, scouts, forgetting.
 # first= is the first seed (seeds first .. first+n-1), for a second sample beside an earlier run.
 # set= overrides the held skill's own fields for this run only (a knob sweep without editing the .tres).
 # skill=none is the control (both sides equal). Levels: both sides' units level_up() N-1 times before the fight.
@@ -23,6 +24,7 @@ func _initialize() -> void:
 	var levels: Array = [1, 5, 10]
 	var sets := ""
 	var first := 0
+	var fog := 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="):
 			n = int(a.substr(2))
@@ -36,6 +38,8 @@ func _initialize() -> void:
 			role_id = a.substr(5)
 		elif a.begins_with("first="):
 			first = int(a.substr(6))
+		elif a.begins_with("fog="):
+			fog = int(a.substr(4))
 		elif a.begins_with("set="):
 			sets = a.substr(4)
 		elif a.begins_with("levels="):
@@ -58,6 +62,10 @@ func _initialize() -> void:
 			await f.open(self, seed, FIELD.x, FIELD.y)
 			var swap := seed % 2 == 1  # A takes B's column, and moves second, on odd seeds (Lancin plays first)
 			var a_side: Faction = f.nemes if swap else f.lancin
+			var lay := RandomNumberGenerator.new()
+			lay.seed = seed * 131 + 5
+			for c in fog:
+				f.b.paint(Vector2i(lay.randi_range(0, 2 + GAP + 2), lay.randi_range(0, FIELD.y - 1)), load("res://Terrain/%s.tres" % ("foliage" if c % 3 == 0 else "tall_grass")))
 			var b_side: Faction = f.lancin if swap else f.nemes
 			for s in [[f.lancin, 2], [f.nemes, 2 + GAP]]:
 				for i in size:
@@ -73,7 +81,7 @@ func _initialize() -> void:
 			for u: Unit in f.b.units.values():
 				u.suspicion.clear()
 				for t: Unit in f.b.units.values():
-					if u.faction != t.faction and Perception.cover(f.b, t) == 0:
+					if fog == 0 and u.faction != t.faction and Perception.cover(f.b, t) == 0:
 						f.b.sighted(u.faction, t, t.cell)
 			if skill:
 				f.b.used.connect(func(_u: Unit, s: Skill, _t: Variant = null, _x: Variant = null) -> void:
@@ -95,7 +103,7 @@ func _initialize() -> void:
 				b_wins += 1
 			f.close()
 			await process_frame
-		print("DUEL skill=%s%s role=%s level=%d n=%d a_wins=%d b_wins=%d draws=%d casts=%.1f" % [skill_id, (" set=" + sets) if sets != "" else "", role_id, lv, n,
+		print("DUEL skill=%s%s%s role=%s level=%d n=%d a_wins=%d b_wins=%d draws=%d casts=%.1f" % [skill_id, (" set=" + sets) if sets != "" else "", (" fog=%d" % fog) if fog else "", role_id, lv, n,
 			roundi(100.0 * a_wins / n), roundi(100.0 * b_wins / n), roundi(100.0 * (n - a_wins - b_wins) / n), float(casts[0]) / n])
 	probe.clean_up()
 	quit()

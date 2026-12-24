@@ -1470,14 +1470,13 @@ func test_debuffs_the_healer_first() -> void:
 
 
 # A debuff is worth what it takes off the foe over its lasting, on a blow's scale (docs/plans/w85-ai-debuffs.md): a harm a behaviour
-# foresees (Humble's cut, Brain Drain's lost turns) is a share (AiTuning.debuff_worth) of the foe's turn a turn it takes, so it can outbid a
-# blow that hardly lands; and one the foe already bears adds only what it would outlast (AI._added()): it renews, it does not stack.
+# foresees (Humble's cut) is a share (AiTuning.debuff_worth) of the foe's turn a turn it takes, so it can outbid a blow that hardly lands;
+# and one the foe already bears adds only what it would outlast (AI._added()): it renews, it does not stack.
 func test_a_debuff_is_priced_as_a_blow() -> void:
 	average_eyes()
 	var humble := sk("humble")
-	var drain := sk("brain_drain")
 	var strike := sk("strike")
-	for s in [humble, drain, strike]:
+	for s in [humble, strike]:
 		v(1).learned.append(slot(s))
 	v(1).sync_bar()
 	stage(lancin, {v(1): Vector2i(4, 3), v(3): Vector2i(5, 3), v(4): Vector2i(4, 4)})
@@ -1485,21 +1484,43 @@ func test_a_debuff_is_priced_as_a_blow() -> void:
 	sharp(v(1))
 	v(1).strength = 40
 	v(1).refresh()
-	soak(v(3), 40)
-	v(3).afflict(effect("defense", 60), 9)  # a blow that hardly lands
-	v(3).intelligence = 1
 	v(4).learned.append(slot(heal)); v(4).sync_bar()
 	hurt_to(soak(v(4), 40), 20)
 	v(4).afflict(effect("defense", 60), 9)
-	var blow := score(v(1), strike, v(3))
-	var drained := score(v(1), drain, v(3))
-	ok(drained > blow, "Brain Drain on a foe that saves badly beats a blow that hardly lands (%.2f > %.2f)" % [drained, blow])
 	ok(score(v(1), humble, v(4)) > score(v(1), strike, v(4)), "Humble on a hurt healer beats its blow at the Defense it wears (%.2f > %.2f)" % [score(v(1), humble, v(4)), score(v(1), strike, v(4))])
-	var more := score(v(1), drain, v(3))
+	var more := score(v(1), humble, v(4))
 	AiTuning.current().debuff_worth *= 2.0
-	var richer := score(v(1), drain, v(3))
+	var richer := score(v(1), humble, v(4))
 	AiTuning.current().debuff_worth /= 2.0
 	ok(richer > more, "a behaviour's harm is priced by the one debuff knob (%.2f > %.2f)" % [richer, more])
+
+
+# Brain Drain is worth what forgetting would take from the foe's side (Battle.forget_worth() through save_status's foresee, ?906), not a harm:
+# nothing where its side sees the caster's; each ally the foe makes out only by what it noticed on its own, AiTuning.forget_seen; and, the
+# rest of its side forgetting already (a side keeps what any member remembers, F132), each sighting none of it would still make out, forget_sighting.
+func test_forgetting_is_worth_what_it_takes() -> void:
+	average_eyes()
+	var drain := sk("brain_drain")
+	v(1).learned.append(slot(drain)); v(1).sync_bar()
+	stage(lancin, {v(1): Vector2i(4, 3), v(2): Vector2i(1, 6), v(3): Vector2i(5, 3), v(4): Vector2i(8, 6)})
+	soak(v(1), 500)
+	sharp(v(1))
+	v(1).refresh()
+	v(3).intelligence = 1  # saves badly
+	var tune := AiTuning.current()
+	var plain := score(v(1), drain, v(3))
+	ok(b.forget_worth(v(1), v(3)) == 0.0 and plain <= 0.0, "all in sight: nothing to forget, worth nothing (%.2f)" % plain)
+	v(2).afflict(effect("concealment", 9), 99)
+	ok(not b.read(v(3), v(2)).located(), "v(2) hidden from v(3)")
+	b.noticed[v(3)] = {v(2): 20}
+	ok(b.read(v(3), v(2)).located() and b.forget_worth(v(1), v(3)) == tune.forget_seen, "made out only by what it noticed: forget_seen (%.1f)" % b.forget_worth(v(1), v(3)))
+	b.sightings[v(3).faction] = {v(2): v(2).cell}
+	ok(b.forget_worth(v(1), v(3)) == tune.forget_seen, "a sighting its side still remembers: kept")
+	v(4).afflict(drain.behaviours[0].status, 9)
+	ok(b.forget_worth(v(1), v(3)) == tune.forget_seen + tune.forget_sighting, "the last of its side to remember: its sighting goes too (%.1f)" % b.forget_worth(v(1), v(3)))
+	ok(b.noticed[v(3)].get(v(2)) == 20, "reckoning it forgets nothing")
+	var worth := score(v(1), drain, v(3))
+	ok(worth > plain + tune.forget_seen, "and the cast is worth it (%.2f)" % worth)
 
 
 func test_a_debuff_does_not_stack() -> void:

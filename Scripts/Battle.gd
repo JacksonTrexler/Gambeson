@@ -825,6 +825,43 @@ func _on_forgetting(u: Unit, now: bool) -> void:
 	forgotten[u] = lost
 
 
+# What laying status e on t would take from t's side, for the AI, beyond the harm-turns a debuff reads as: HP a turn it lasts, gained by by's
+# side (Behaviour.foresee() `worth`: save_status.gd). -1.0: no reckoning of its own (the caller reads harm-turns). A status whose loss the fight
+# can count joins here: forgotten (forget_worth()).
+func status_worth(by: Unit, t: Unit, e: Effect) -> float:
+	match e.stat:
+		"forgotten":
+			return forget_worth(by, t)
+	return -1.0
+
+
+# What t forgetting now (_on_forgetting()) would take from its side's view of by's, for the AI, in HP a turn (?906): each unit of by's side t makes
+# out only by what it noticed on its own (noticed[t]), AiTuning.forget_seen; and, the rest of t's side forgetting already (F132: a side keeps what
+# any living member holds), each one of them its side keeps a sighting of and none of it makes out now, forget_sighting. Else nothing: in a fight
+# whose foes all see one another it takes nothing, and is worth nothing.
+func forget_worth(by: Unit, t: Unit) -> float:
+	if t.forgotten() or Faction.friends(t.faction, by.faction):
+		return 0.0
+	var tune := AiTuning.current()
+	var worth := 0.0
+	var ours := func(h: Variant) -> bool: return h is Unit and is_instance_valid(h) and h.is_alive() and Faction.friends(h.faction, by.faction)
+	var side := members(t.faction)
+	var last := side.all(func(o: Unit): return o == t or o.forgotten())
+	var mine: Dictionary = noticed.get(t, {})
+	var seen: Array = mine.keys().filter(func(h: Variant): return ours.call(h) and read(t, h).located())
+	if seen.is_empty() and not last:
+		return 0.0
+	noticed.erase(t)  # (read as it would be: what it noticed let go, put back below)
+	worth += tune.forget_seen * seen.filter(func(h: Unit): return not read(t, h).located()).size()
+	if last:
+		for h: Variant in sightings.get(t.faction, {}):
+			if ours.call(h) and not side.any(func(o: Unit): return read(o, h).located()):
+				worth += tune.forget_sighting
+	if not mine.is_empty():
+		noticed[t] = mine
+	return worth
+
+
 # The Locale that covers c, if the map has one there.
 func locale_at(c: Vector2i) -> Locale:
 	for l in locales:

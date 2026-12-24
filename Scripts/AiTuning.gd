@@ -37,7 +37,9 @@ extends Resource
 
 @export var debuff_role := 0.5  # how much more a debuff is worth on a foe it reads to heal, and again on one it reads to cast (AI._role(); w80-ai-zones): a guess
 @export var pray_worth := 3.0  # HP each thing a prayer would act on now is worth (AI._radiate(), Battle.pray_worth(); w80-ai-zones): a guess
-@export var zone_turns := 3  # the most turns of a laid zone it counts on a unit standing in it (AI._lay(); w80-ai-zones)
+@export var forget_seen := 2.0  # HP a turn, to the AI laying a forgetting (Brain Drain: Battle.forget_worth()), of each ally the foe makes out only by what it noticed on its own, hidden from it again (?906): a guess
+@export var forget_sighting := 2.0  # HP a turn of each ally whose last known place the foe's whole side would lose, none of it making the ally out now: it hunts blind (?906): a guess
+@export var zone_turns := 3 # the most turns of a laid zone it counts on a unit standing in it (AI._lay(); w80-ai-zones)
 @export var zone_lane := 0.5  # the share of a turn in a zone it counts for a foe whose approach lane (its line to the caster's side) crosses it (AI._lay())
 @export var zone_foes := 3  # the nearest foes whose approach lanes AI._lay() aims along: its candidate tiles (cost: a footprint for each lane tile in reach)
 
