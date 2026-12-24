@@ -187,7 +187,17 @@ def apply(img, fig, ctx, pose, sub, own):
                 out.setdefault(tagged[p][0], []).append(p)
         return out
 
-    # fabric: each row's back edge trails behind the way the body moves (pose vel, else the animation's speed), lower rows further
+    rest = R()["rest"]
+
+    def under(X, Y):
+        """May trailing fabric cover this pixel: an empty one, or the body's trunk or legs behind it (not an arm, a head or a weapon)."""
+        if not px[X, Y][3]:
+            return True
+        o = own.get((X, Y))
+        return o is not None and o[0] < HEAD and rest[o[2]][o[1]] not in "uUaAhH"
+
+    # fabric: each row's back edge trails behind the way the body moves (pose vel, else the animation's speed), lower rows further,
+    # over empty pixels and the trunk and legs behind it, in its own darker tone (its underside)
     v = float(pose["vel"]) if "vel" in pose else float(C.get("speed", {}).get(str(sub.get("a", "")), 0.0))
     if v != 0.0:
         fc = C.get("fabric", {})
@@ -215,9 +225,10 @@ def apply(img, fig, ctx, pose, sub, own):
                 c = folk.shade(ctx, px[e])
                 for s in range(1, m + 1):
                     X = e[0] + back * s
-                    if X < 0 or X >= W or px[X, y][3]:
+                    if X < 0 or X >= W or not under(X, y):
                         break
                     px[X, y] = c
+                    own[(X, y)] = own[e]
                     tagged[(X, y)] = tagged[e]
 
     for p in sorted(tagged):  # drained: the colour two thirds washed out toward its grey
@@ -225,9 +236,9 @@ def apply(img, fig, ctx, pose, sub, own):
             c = px[p]
             g = luma(c)
             px[p] = ((c[0] * 2 + g * 3) // 5, (c[1] * 2 + g * 3) // 5, (c[2] * 2 + g * 3) // 5, c[3])
-    for p in sorted(tagged):  # dirty: about one texel in five of the part grimier (stuck to the part: its own place, not the frame's)
+    for p in sorted(tagged):  # dirty: about one texel in six of the part grimier (stuck to the part: its own place, not the frame's)
         src, su, sv, tg = tagged[p]
-        if "dirty" in tg and h3(src * 7 + 1, su, sv) % 5 == 0:
+        if "dirty" in tg and h3(src * 7 + 1, su, sv) % 6 == 0:
             c = px[p]
             px[p] = (c[0] * 3 // 4, c[1] * 7 // 10, c[2] * 3 // 5, c[3])
     snap = {p: px[p] for p in tagged}
@@ -241,14 +252,14 @@ def apply(img, fig, ctx, pose, sub, own):
         c = snap[p]
         if luma(avg) - luma(c) >= 24:
             px[p] = ((c[0] + avg[0]) // 2, (c[1] + avg[1]) // 2, (c[2] + avg[2]) // 2, c[3])
-    for p in sorted(tagged):  # soaked: wet splotches (2x2 texel blobs) darker, the rest a little; damp: only some of them
+    for p in sorted(tagged):  # soaked: wet splotches (2x2 texel blobs) darker, the rest a little; damp: half the splotches, lightly
         src, su, sv, tg = tagged[p]
         if "soaked" in tg or "damp" in tg:
             w = h3(src * 7 + 2, su >> 1, sv >> 1) % 4
             c = px[p]
             if "soaked" in tg:
                 px[p] = (c[0] * 3 // 4, c[1] * 3 // 4, c[2] * 4 // 5, c[3]) if w else (c[0] * 7 // 8, c[1] * 7 // 8, c[2] * 9 // 10, c[3])
-            elif w == 0:
+            elif w <= 1:
                 px[p] = (c[0] * 7 // 8, c[1] * 7 // 8, c[2] * 9 // 10, c[3])
 
     # metallic: one glint on the part's upper edge, slid along it by the lean, turn and tilt; a softer one below and behind it
@@ -263,7 +274,7 @@ def apply(img, fig, ctx, pose, sub, own):
             if s > b:
                 best = p
         c = px[best]
-        px[best] = (c[0] + (255 - c[0]) * 3 // 5, c[1] + (255 - c[1]) * 3 // 5, c[2] + (255 - c[2]) * 3 // 5, c[3])
+        px[best] = (c[0] + (255 - c[0]) // 2, c[1] + (255 - c[1]) // 2, c[2] + (255 - c[2]) // 2, c[3])
         q = (best[0] - 1, best[1] + 1)
         if q in tagged and "metallic" in tagged[q][3]:
             c = px[q]

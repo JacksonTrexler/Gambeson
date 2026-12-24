@@ -175,16 +175,13 @@ static func _by_row(a: Vector2i, b: Vector2i) -> bool:
 	return a.y < b.y or (a.y == b.y and a.x < b.x)
 
 
-static func _by_place(a: Vector2i, b: Vector2i) -> bool:
-	return a.x < b.x or (a.x == b.x and a.y < b.y)
-
-
 static func _c(r: int, g: int, b: int, a: int) -> Color:
 	return Color8(r, g, b, a)
 
 
 # The frame's tagged pixels changed by their tags, in place (UvFolk.frame() calls it before the gleam).
 static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, own: Dictionary) -> void:
+	ctx["_own"] = own  # the last frame's owners, for a look at which part drew what (the tests, an editor)
 	var st := state(fig, ctx)
 	var C := conf()
 	var W := img.get_width()
@@ -200,7 +197,8 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 			tagged[p] = [o.x, o.y, o.z, tg]
 	if tagged.is_empty():
 		return
-	# fabric: each row's back edge trails behind the way the body moves (pose vel, else the animation's speed), lower rows further
+	# fabric: each row's back edge trails behind the way the body moves (pose vel, else the animation's speed), lower rows further,
+	# over empty pixels and the trunk and legs behind it, in its own darker tone (its underside)
 	var v := float(pose["vel"]) if pose.has("vel") else float(C.get("speed", {}).get(String(sub.get("a", "")), 0.0))
 	if v != 0.0:
 		var fc: Dictionary = C.get("fabric", {})
@@ -230,18 +228,19 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 				var c := UvFolk.shade(ctx, img.get_pixelv(e))
 				for s in range(1, m + 1):
 					var X := e.x + back * s
-					if X < 0 or X >= W or img.get_pixel(X, y).a8 != 0:
+					if X < 0 or X >= W or not _under(img, own, Vector2i(X, y)):
 						break
 					img.set_pixel(X, y, c)
+					own[Vector2i(X, y)] = own[e]
 					tagged[Vector2i(X, y)] = tagged[e]
 	for p: Vector2i in tagged:  # drained: the colour two thirds washed out toward its grey
 		if tagged[p][3].has("drained"):
 			var c := img.get_pixelv(p)
 			var g := luma(c)
 			img.set_pixelv(p, _c((c.r8 * 2 + g * 3) / 5, (c.g8 * 2 + g * 3) / 5, (c.b8 * 2 + g * 3) / 5, c.a8))
-	for p: Vector2i in tagged:  # dirty: about one texel in five of the part grimier (stuck to the part: its own place, not the frame's)
+	for p: Vector2i in tagged:  # dirty: about one texel in six of the part grimier (stuck to the part: its own place, not the frame's)
 		var t: Array = tagged[p]
-		if t[3].has("dirty") and h3(int(t[0]) * 7 + 1, t[1], t[2]) % 5 == 0:
+		if t[3].has("dirty") and h3(int(t[0]) * 7 + 1, t[1], t[2]) % 6 == 0:
 			var c := img.get_pixelv(p)
 			img.set_pixelv(p, _c(c.r8 * 3 / 4, c.g8 * 7 / 10, c.b8 * 3 / 5, c.a8))
 	var snap := {}
@@ -267,7 +266,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 		var c: Color = snap[p]
 		if luma(avg) - luma(c) >= 24:
 			img.set_pixelv(p, _c((c.r8 + avg.r8) / 2, (c.g8 + avg.g8) / 2, (c.b8 + avg.b8) / 2, c.a8))
-	for p: Vector2i in tagged:  # soaked: wet splotches (2x2 texel blobs) darker, the rest a little; damp: only some of them
+	for p: Vector2i in tagged:  # soaked: wet splotches (2x2 texel blobs) darker, the rest a little; damp: half the splotches, lightly
 		var t: Array = tagged[p]
 		var tg: Dictionary = t[3]
 		if tg.has("soaked") or tg.has("damp"):
@@ -275,7 +274,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 			var c := img.get_pixelv(p)
 			if tg.has("soaked"):
 				img.set_pixelv(p, _c(c.r8 * 3 / 4, c.g8 * 3 / 4, c.b8 * 4 / 5, c.a8) if w != 0 else _c(c.r8 * 7 / 8, c.g8 * 7 / 8, c.b8 * 9 / 10, c.a8))
-			elif w == 0:
+			elif w <= 1:
 				img.set_pixelv(p, _c(c.r8 * 7 / 8, c.g8 * 7 / 8, c.b8 * 9 / 10, c.a8))
 	# metallic: one glint on the part's upper edge, slid along it by the lean, turn and tilt; a softer one below and behind it
 	var k := UvFolk.rnd(float(pose.get("lean", 0)) / 3.0) + int(pose.get("turn", 0))
@@ -290,7 +289,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 			if -4 * p.y + k * p.x > -4 * best.y + k * best.x:
 				best = p
 		var c := img.get_pixelv(best)
-		img.set_pixelv(best, _c(c.r8 + (255 - c.r8) * 3 / 5, c.g8 + (255 - c.g8) * 3 / 5, c.b8 + (255 - c.b8) * 3 / 5, c.a8))
+		img.set_pixelv(best, _c(c.r8 + (255 - c.r8) / 2, c.g8 + (255 - c.g8) / 2, c.b8 + (255 - c.b8) / 2, c.a8))
 		var q := best + Vector2i(-1, 1)
 		if tagged.has(q) and tagged[q][3].has("metallic"):
 			c = img.get_pixelv(q)
@@ -325,6 +324,16 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					var yy := b.y + 1 + (t - line.size()) * 2
 					if yy >= 0 and yy < H:
 						img.set_pixel(b.x, yy, _c(col.r8, col.g8, col.b8, 255))
+
+
+# May trailing fabric cover this pixel: an empty one, or the body's trunk or legs behind it (not an arm, a head or a weapon).
+static func _under(img: Image, own: Dictionary, p: Vector2i) -> bool:
+	if img.get_pixelv(p).a8 == 0:
+		return true
+	if not own.has(p):
+		return false
+	var o: Vector3i = own[p]
+	return o.x < HEAD and not String(UvFolk.R()["rest"][o.z][o.y]) in ["u", "U", "a", "A", "h", "H"]
 
 
 # {src: [Vector2i] by row, then column} of the pixels tagged name.
