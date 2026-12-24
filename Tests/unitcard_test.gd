@@ -52,4 +52,4 @@ func test_soulforge_shows_the_real_card() -> void:
 	await tree.process_frame
 	var now: UnitCard = _card_of(unit)
 	ok(now != null and UnitCard.info_for(unit.item).rows.any(func(r: Array) -> bool: return r[0] == "HP" and "33" in str(r[1]) + str(r[2])), "and follows an edit (HP 33)")
-	s.queue_free()
+	s.free()
