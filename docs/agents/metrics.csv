@@ -187,3 +187,10 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-23,w97-verbs-b,opus,medium,208407,113,1694268,landed
 2026-12-23,w98-journeyforge,opus,medium,197609,63,1020593,landed
 2026-12-23,w97-docs,sonnet,medium,88063,9,81855,landed
+2026-12-23,w98-unitcard-r1,sonnet,high,0,0,0,limit-stopped
+2026-12-23,w98-unitcard,sonnet,high,125570,48,762772,landed
+2026-12-23,w98-polish-ui,sonnet,medium,117423,38,499568,limit-stopped
+2026-12-23,w98-polish-ui-r2,sonnet,medium,122060,4,218080,landed
+2026-12-23,w98-polish-kit,sonnet,medium,100941,32,447348,limit-stopped
+2026-12-23,w98-polish-kit-r2,sonnet,medium,118349,17,300674,landed
+2026-12-23,w98-docs,sonnet,medium,78278,8,64555,landed
