@@ -144,6 +144,20 @@ static func path_for(of: StringName, owner_id: String) -> String:
 	return res_root + p.trim_prefix("res://") if p.begins_with("res://") else p
 
 
+# A thing's icon goes out with it (Add to game, publish): the Icon tab's art when `shell` holds that tab on this thing (saved now, so no Save is needed
+# first), else its mark as a placeholder when there is no file yet (the tool's check wants one). Skills and items share this.
+static func publish_for(shell: ForgeShell, of: StringName, owner_id: String, mark_text: String) -> void:
+	if shell:
+		for p in shell.pages:
+			if p is IconBuilder and p.kind == of and p.id.trim_prefix(Content.PREFIX) == owner_id and p.canvas.image != null:
+				p.save()
+				return
+	var icon := path_for(of, owner_id)
+	if icon != "" and not FileAccess.file_exists(icon):
+		DirAccess.make_dir_recursive_absolute(icon.get_base_dir())
+		placeholder(mark_text).save_png(icon)
+
+
 # The icon an owner has now, as an Image: the file it saves to, else the shipped one (a built game reads it through the importer);
 # null when it has none.
 static func read(of: StringName, owner_id: String) -> Image:

@@ -238,21 +238,9 @@ func add_to_project() -> String:
 	return path
 
 
-# Its icon goes out with it: the Icon tab's art when that tab holds this skill (saved now, so Add to game needs no Save first), else the
-# mark as a placeholder when there is no file yet (skill.py check wants one).
+# Its icon goes out with it (IconBuilder.publish_for).
 func _publish_icon(id: String) -> void:
-	var tab: IconBuilder = null
-	if shell:
-		for p in shell.pages:
-			if p is IconBuilder:
-				tab = p
-	if tab and tab.kind == &"skill" and tab.id.trim_prefix(Content.PREFIX) == id and tab.canvas.image != null:
-		tab.save()
-		return
-	var icon := IconBuilder.path_for(&"skill", id)
-	if icon != "" and not FileAccess.file_exists(icon):
-		DirAccess.make_dir_recursive_absolute(icon.get_base_dir())
-		IconBuilder.placeholder((item as Skill).mark()).save_png(icon)
+	IconBuilder.publish_for(shell, &"skill", id, (item as Skill).mark())
 
 
 # Where it is learned, through skill.py wire (text edits: Roles and Trees are never rewritten by a resource saver).

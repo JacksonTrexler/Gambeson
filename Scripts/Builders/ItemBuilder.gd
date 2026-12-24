@@ -638,9 +638,7 @@ func add_to_project() -> String:
 	var path := Builder.write(item, "res://Items", id)
 	if path:
 		lead()._from = path
-		var icon := IconBuilder.path_for(&"item", id)  # (item.py wants an icon: its mark as a placeholder until the Icon tab's art is saved)
-		if icon != "" and not FileAccess.file_exists(icon):
-			IconBuilder.placeholder(item_name().left(2)).save_png(icon)
+		_publish_icon(id)
 	return path
 
 
@@ -651,5 +649,11 @@ func publish() -> String:
 	var path := Builder.write(item, Content.user_dir(&"item"), Catalogue.id_of(item_name()))
 	if path:
 		lead()._from = path
+		_publish_icon(Catalogue.id_of(item_name()))
 		Content.refresh()
 	return path
+
+
+# Its icon goes out with it: the Icon tab's art, else its mark as a placeholder (IconBuilder.publish_for).
+func _publish_icon(id: String) -> void:
+	IconBuilder.publish_for(shell, &"item", id, item_name().left(2))
