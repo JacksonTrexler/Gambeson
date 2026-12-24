@@ -2244,5 +2244,805 @@
     }
    ]
   }
+ },
+ "_weapons": "weapon arm sets (UvFolk.armed): a weapon's class picks its set (weapon_sets; a weapon's sidecar may name folk_set). A set's animation either replaces one whole (frames) or lays arms over the style's frames, frame for frame (arms: al, ar, w, over, back).",
+ "weapon_sets": {
+  "blade": "standard",
+  "dagger": "standard",
+  "axe": "standard",
+  "heavy": "heavy",
+  "polearm": "staff",
+  "staff": "staff",
+  "bow": "bow",
+  "greatsword": "greatsword"
+ },
+ "weapons": {
+  "standard": {
+   "title": "sword, one-handed axe or hammer ??",
+   "anims": {}
+  },
+  "greatsword": {
+   "title": "greatsword ??",
+   "_note": "walking it rests on the shoulder; running it is held straight up, close to the body",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "al": [
+        -16,
+        -18
+       ],
+       "w": 125,
+       "back": [
+        "al"
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        156
+       ],
+       "w": 124
+      },
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "w": 125
+      },
+      {
+       "ar": [
+        30,
+        160
+       ],
+       "w": 126
+      },
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "w": 125
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        150
+       ],
+       "w": 120
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        150
+       ],
+       "w": 120
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        12,
+        168
+       ],
+       "al": [
+        36,
+        150
+       ],
+       "w": 90,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "ar": [
+        16,
+        164
+       ],
+       "al": [
+        30,
+        140
+       ],
+       "w": 96,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "ar": [
+        16,
+        164
+       ],
+       "al": [
+        30,
+        140
+       ],
+       "w": 96,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "ar": [
+        40,
+        110
+       ],
+       "al": [
+        34,
+        100
+       ],
+       "w": 40,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "attack": {
+     "frames": [
+      {
+       "ar": [
+        -160,
+        -172
+       ],
+       "al": [
+        -150,
+        -166
+       ],
+       "w": 140,
+       "lean": -8,
+       "ll": [
+        -14,
+        -8
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "look": "ne",
+       "back": []
+      },
+      {
+       "ar": [
+        80,
+        96
+       ],
+       "al": [
+        72,
+        92
+       ],
+       "w": -16,
+       "lean": 12,
+       "lr": [
+        34,
+        12
+       ],
+       "ll": [
+        -26,
+        -38
+       ],
+       "over": true,
+       "back": []
+      },
+      {
+       "ar": [
+        40,
+        30
+       ],
+       "al": [
+        32,
+        22
+       ],
+       "w": -72,
+       "lean": 12,
+       "lr": [
+        34,
+        12
+       ],
+       "ll": [
+        -26,
+        -38
+       ],
+       "over": true,
+       "back": []
+      },
+      {
+       "ar": [
+        28,
+        150
+       ],
+       "al": [
+        -10,
+        -10
+       ],
+       "w": 120,
+       "lean": 4,
+       "lr": [
+        16,
+        6
+       ],
+       "ll": [
+        -12,
+        -14
+       ]
+      }
+     ],
+     "fps": 8
+    }
+   }
+  },
+  "heavy": {
+   "title": "two-handed axe or hammer ??",
+   "_note": "carried across the body in both hands, swung overhead",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        18,
+        78
+       ],
+       "al": [
+        -8,
+        70
+       ],
+       "w": 44,
+       "back": []
+      },
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      },
+      {
+       "ar": [
+        22,
+        82
+       ],
+       "al": [
+        -4,
+        74
+       ],
+       "w": 48,
+       "back": []
+      },
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        10,
+        120
+       ],
+       "al": [
+        20,
+        110
+       ],
+       "w": 70,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "ar": [
+        36,
+        100
+       ],
+       "al": [
+        24,
+        96
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "attack": {
+     "frames": [
+      {
+       "ar": [
+        176,
+        186
+       ],
+       "al": [
+        168,
+        180
+       ],
+       "w": 100,
+       "lean": -8,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        12,
+        8
+       ],
+       "look": "n",
+       "back": []
+      },
+      {
+       "ar": [
+        64,
+        40
+       ],
+       "al": [
+        56,
+        34
+       ],
+       "w": -40,
+       "lean": 16,
+       "lr": [
+        36,
+        4
+       ],
+       "ll": [
+        -30,
+        -40
+       ],
+       "over": true,
+       "back": []
+      },
+      {
+       "ar": [
+        40,
+        18
+       ],
+       "al": [
+        32,
+        12
+       ],
+       "w": -84,
+       "lean": 18,
+       "lr": [
+        38,
+        2
+       ],
+       "ll": [
+        -32,
+        -44
+       ],
+       "over": true,
+       "look": "s",
+       "back": []
+      },
+      {
+       "ar": [
+        20,
+        78
+       ],
+       "al": [
+        -6,
+        70
+       ],
+       "w": 46,
+       "lean": 6,
+       "lr": [
+        18,
+        6
+       ],
+       "ll": [
+        -12,
+        -16
+       ],
+       "back": []
+      }
+     ],
+     "fps": 7
+    }
+   }
+  },
+  "staff": {
+   "title": "staff ??",
+   "_note": "a walking stick on the walk; both hands while running",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 92
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        30,
+        14
+       ],
+       "w": 100
+      },
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 94
+      },
+      {
+       "ar": [
+        14,
+        2
+       ],
+       "w": 86
+      },
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 92
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        30,
+        70
+       ],
+       "al": [
+        40,
+        84
+       ],
+       "w": 30,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        50
+       ],
+       "al": [
+        30,
+        70
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        50
+       ],
+       "al": [
+        30,
+        70
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    }
+   }
+  },
+  "bow": {
+   "title": "bow ??",
+   "_note": "attack: raise from idle, draw, apex of the draw, release, back to idle",
+   "anims": {
+    "attack": {
+     "fps": 8,
+     "frames": [
+      {
+       "al": [
+        50,
+        70
+       ],
+       "ar": [
+        30,
+        60
+       ],
+       "w": 67.5,
+       "back": [],
+       "look": "e"
+      },
+      {
+       "al": [
+        82,
+        88
+       ],
+       "ar": [
+        60,
+        120
+       ],
+       "w": 67.5,
+       "lean": -2,
+       "back": [],
+       "look": "e"
+      },
+      {
+       "al": [
+        84,
+        90
+       ],
+       "ar": [
+        72,
+        150
+       ],
+       "w": 67.5,
+       "lean": -3,
+       "back": [],
+       "look": "e",
+       "eyes": "half"
+      },
+      {
+       "al": [
+        84,
+        90
+       ],
+       "ar": [
+        14,
+        -104
+       ],
+       "w": 67.5,
+       "lean": -1,
+       "back": [],
+       "look": "e"
+      },
+      {
+       "al": [
+        20,
+        10
+       ],
+       "ar": [
+        16,
+        30
+       ],
+       "w": 67.5
+      }
+     ]
+    }
+   }
+  }
+ },
+ "_modifiers": "modifiers (UvFolk.modified, a doll's modifiers): rules on a pose by who the unit is. A rule may name anims and frames; add (numbers add), scale (difference from the stand pose times the factor), set (replace). gaze_add moves the eyes only.",
+ "modifiers": {
+  "dazed": {
+   "title": "dazed or shambling ??",
+   "rules": [
+    {
+     "add": {
+      "lean": 4,
+      "head": [
+       0,
+       1
+      ]
+     },
+     "set": {
+      "w": -84,
+      "ar": [
+       4,
+       0
+      ],
+      "al": [
+       -4,
+       0
+      ],
+      "look": "s",
+      "over": false
+     }
+    }
+   ]
+  },
+  "untrained": {
+   "title": "untrained: off balance ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      1,
+      2
+     ],
+     "add": {
+      "lean": 8,
+      "ll": [
+       -10,
+       -46
+      ],
+      "gaze_add": [
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      0
+     ],
+     "add": {
+      "lean": -4
+     }
+    },
+    {
+     "anims": [
+      "walk",
+      "run"
+     ],
+     "add": {
+      "lean": 2
+     }
+    }
+   ]
+  },
+  "trained": {
+   "title": "trained: steady ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      1,
+      2
+     ],
+     "add": {
+      "lean": 2,
+      "ll": [
+       -2,
+       -10
+      ]
+     }
+    }
+   ]
+  },
+  "expert": {
+   "title": "expert: no balance lost ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "scale": {
+      "lean": 0.5,
+      "ll": 0.6,
+      "lr": 0.6
+     }
+    }
+   ]
+  },
+  "stealthy": {
+   "title": "stealthy: hangs low ??",
+   "rules": [
+    {
+     "add": {
+      "ll": [
+       16,
+       -22
+      ],
+      "lr": [
+       16,
+       -22
+      ],
+      "lean": 8,
+      "head": [
+       0,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "attentive": {
+   "title": "at attention: stands tall ??",
+   "rules": [
+    {
+     "anims": [
+      "idle"
+     ],
+     "set": {
+      "ll": [
+       -4,
+       -2
+      ],
+      "lr": [
+       4,
+       2
+      ],
+      "lean": -1
+     }
+    },
+    {
+     "add": {
+      "lean": -2
+     }
+    }
+   ]
+  }
  }
 }

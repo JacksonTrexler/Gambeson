@@ -4,3 +4,4 @@ builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer466
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6734
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6883
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer7030
+skillforge_test.test_the_icon_tab_draws_the_skills_icon	ForgeShell	/root/Skillforge

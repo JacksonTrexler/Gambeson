@@ -439,24 +439,85 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				break
 	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
 	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
+	var tilt: Variant = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
+	if tilt != null:
+		neck += _tilt_offset(int(tilt))
+	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
-		UvFigure.put(img, ctx["head"], at)
+		stack.append([ctx["head"], at])
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
-		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
+		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
 			var moved := {}
 			var e := _eyes(ctx, String(which))
+			var g := _gaze(pose)
 			for k: Vector2i in e:
-				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0)] = e[k]
-			UvFigure.put(img, moved, at + ctx["eye_at"])
-	UvFigure.put(img, ctx["hair"], neck + Vector2i(-6, -10))
-	UvFigure.put(img, ctx["helm"], neck + Vector2i(-6, -10))
+				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
+			stack.append([moved, at + ctx["eye_at"]])
+	if not (ctx["hair"] as Dictionary).is_empty():
+		stack.append([ctx["hair"], neck + Vector2i(-6, -10)])
+	if not (ctx["helm"] as Dictionary).is_empty():
+		stack.append([ctx["helm"], neck + Vector2i(-6, -10)])
+	for layer: Array in stack:
+		UvFigure.put(img, _squashed(layer[0], layer[1], neck, tilt), Vector2i.ZERO)
 	if fig.get("weapon") and over:
 		_held(img, fig, ctx, fr, o, grip)
 		UvFigure.put(img, hands, Vector2i.ZERO)
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		_gleam(img, fig, ctx, fr, o, grip)
 	return img
+
+
+# A head tilt's move: 1 px toward the way it turns on the even directions (the 8 compass points); an odd one only squashes.
+# A tilt's 1 px nudge of the whole head: on the 8 compass points toward that point; between two, toward the nearer of the 4 sides
+# (the squash then leans it the diagonal way), so all 16 tilts draw apart.
+static func _tilt_offset(d: int) -> Vector2i:
+	d = posmod(d, 16)
+	if d % 2 == 1:
+		d = d + 1 if (d + 1) % 4 == 0 else d - 1
+	var a := rad(posmod(d, 16) * 22.5)
+	return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+
+
+# A head layer's pixels placed in the cell (absolute), squashed toward a tilt: turning right, the face's left half closes up a column
+# (the features crowd the way it turns); left the mirror; up, the chin's rows close up; down, the brow's. Diagonals do both. No tilt:
+# as drawn.
+static func _squashed(px: Dictionary, at: Vector2i, neck: Vector2i, tilt: Variant) -> Dictionary:
+	var out := {}
+	var d := posmod(int(tilt), 16) if tilt != null else -1
+	if d >= 0 and d % 2 == 1:  # between two points: squashed the diagonal way (its nudge is the side's)
+		d = d + 1 if (d + 1) % 4 != 0 else d - 1
+	var a := rad(d * 22.5)
+	var hx := 0 if d < 0 else (1 if cos(a) > 0.5 else (-1 if cos(a) < -0.5 else 0))
+	var vy := 0 if d < 0 else (-1 if sin(a) > 0.5 else (1 if sin(a) < -0.5 else 0))
+	for k: Vector2i in px:
+		var p: Vector2i = k + at - neck  # neck-relative: the head's middle column is x 0, its bottom row y -1
+		if hx > 0 and p.x < -1:
+			p.x += 1
+		elif hx < 0 and p.x > 0:
+			p.x -= 1
+		if vy < 0 and p.y > -3:  # looking up: the chin closes up
+			p.y -= 1
+		elif vy > 0 and p.y < -6:  # looking down: the brow closes up
+			p.y += 1
+		out[p + neck] = px[k]
+	return out
+
+
+# The eyes' offsets [left, right] for the pose's gaze (0 to 15, as tilt) plus its gaze_add [dx, dy]: on the 8 compass points both eyes
+# move 1 px that way; between two, the left eye takes the one before and the right eye the one after (a glance).
+static func _gaze(pose: Dictionary) -> Array:
+	var extra := PartData.v2(pose.get("gaze_add", [0, 0]))
+	var g: Variant = pose.get("gaze")
+	if g == null:
+		return [extra, extra]
+	var d := posmod(int(g), 16)
+	var off := func(e: int) -> Vector2i:
+		var a := rad(posmod(e, 16) * 22.5)
+		return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+	if d % 2 == 0:
+		return [off.call(d) + extra, off.call(d) + extra]
+	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
 
 
 static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
@@ -508,7 +569,7 @@ static func compose(fig: Dictionary) -> Array[Image]:
 # ---- animation tables: the names a unit plays (unit states, the weapon's attacks, flourished ones), as sub-frames {a, k, ...} ----
 static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 	var style := style_of(fig)
-	var A := anims(style)
+	var A := armed(anims(style), weapon_set(fig, held))
 	var out := {}
 	for n: String in A:
 		var subs: Array = []
@@ -553,10 +614,81 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 
 static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var style := style_of(fig)
-	var A := anims(style)
-	var a: Dictionary = A.get(String(sub.get("a", "idle")), A.get("idle", {}))
+	var A := armed(anims(style), weapon_set(fig, StringName(String(fig.get("held", "")))))
+	var n := String(sub.get("a", "idle"))
+	var a: Dictionary = A.get(n, A.get("idle", {}))
 	var fr: Array = a.get("frames", [{}])
-	return full(style, fr[clampi(int(sub.get("k", 0)), 0, fr.size() - 1)])
+	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
+	return modified(full(style, fr[k]), fig.get("modifiers", []), n, k, stand(style))
+
+
+# ---- weapon arm sets (folk.json weapon_sets, weapons): how the arms carry each kind of weapon (a greatsword on the shoulder) ----
+# The set a figure's weapon takes: its sidecar's folk_set, else its class's (weapon_sets), else none (the style's own arms).
+static func weapon_set(fig: Dictionary, held: StringName = &"") -> String:
+	if fig.get("weapon_set"):
+		return String(fig["weapon_set"])
+	if fig.get("weapon"):
+		var info := UvFigure.part(fig["weapon"]).info()
+		if info.has("folk_set"):
+			return String(info["folk_set"])
+		held = StringName(String(info.get("class", held)))
+	return String((R().get("weapon_sets", {}) as Dictionary).get(String(held), ""))
+
+
+# A style's animations with a weapon set over them: a set's animation either replaces the whole of one (frames: a bow's draw), or
+# lays its arms (al, ar, w, over, back and any other key it names) over each frame of the style's, frame for frame (arms).
+static func armed(A: Dictionary, wset: String) -> Dictionary:
+	var W: Dictionary = (R().get("weapons", {}) as Dictionary).get(wset, {}).get("anims", {})
+	if W.is_empty():
+		return A
+	var out := A.duplicate()
+	for n: String in W:
+		var w: Dictionary = W[n]
+		if w.has("frames"):
+			out[n] = w
+		elif w.has("arms") and out.has(n):
+			var a: Dictionary = (out[n] as Dictionary).duplicate()
+			var arms: Array = w["arms"]
+			var frs: Array = []
+			var i := 0
+			for f: Dictionary in a["frames"]:
+				var g := f.duplicate(true)
+				g.merge(arms[i % arms.size()], true)
+				frs.append(g)
+				i += 1
+			a["frames"] = frs
+			out[n] = a
+	return out
+
+
+# ---- modifiers (folk.json modifiers): rules that change a pose by who the unit is (dazed, untrained, stealthy) ----
+# Each rule may name the animations (anims) and frames it applies to; then add (numbers add, as a live effect), scale (each named
+# number's difference from the stand pose times the factor, limbs per angle) and set (replace) in that order.
+static func modified(pose: Dictionary, mods: Array, anim: String, k: int, st: Dictionary) -> Dictionary:
+	var out := pose
+	var M: Dictionary = R().get("modifiers", {})
+	for m: Variant in mods:
+		for rule: Dictionary in (M.get(String(m), {}) as Dictionary).get("rules", []):
+			if rule.has("anims") and not anim in (rule["anims"] as Array):
+				continue
+			if rule.has("frames") and not k in (rule["frames"] as Array).map(func(x: Variant) -> int: return int(x)):
+				continue
+			if rule.has("add"):
+				out = pose_plus(out, rule["add"])
+			for key: String in rule.get("scale", {}):
+				var f := float(rule["scale"][key])
+				if key in LIMBS and out.has(key):
+					var v: Array = (out[key] as Array).duplicate()
+					var s0: Array = st.get(key, [0, 0])
+					for i in mini(2, v.size()):
+						v[i] = float(s0[i]) + (float(v[i]) - float(s0[i])) * f
+					out[key] = v
+				elif out.has(key):
+					out[key] = float(st.get(key, 0)) + (float(out[key]) - float(st.get(key, 0))) * f
+			if rule.has("set"):
+				out = out.duplicate(true)
+				out.merge(rule["set"], true)
+	return out
 
 
 # A sub-frame dressed: its pose, with a live effect over it if one is given.
