@@ -2317,7 +2317,7 @@ func why_not(u: Unit, s: Skill, target: Variant) -> String:
 				return b.unfit()
 		if not battle.in_reach(u, s, target):
 			return "Out of reach"
-	elif target is Vector2i and s.channel and u.channel and u.channel.skill == s:
+	elif target is Vector2i and s.channels() and u.channel and u.channel.skill == s:
 		if target not in battle.strike_tiles(u):
 			return "Out of the channel's reach: %d tile%s from where it was cast" % [u.channel.turns, Prep.s(u.channel.turns)]
 		return "" if u.can_strike(s) else "Not enough to strike: %s AP, %d Energy" % [Skill.num(u.strike_ap(s)), u.strike_cost(s)]

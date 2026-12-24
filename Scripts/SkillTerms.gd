@@ -6,7 +6,7 @@ extends RefCounted
 # its own (Behaviour.terms()). docs/plans/skill-modifiers.md.
 #
 # Four channels of scaling, each a list of what scales that way:
-#   rank_range   what rank adds to its reach: radius_per_rank, reach_scale, blast, auto; a behaviour's (Flamewall's width, Solar's cone, an aura, a teleport, Emergency Exit, Waltz)
+#   rank_range   what rank adds to its reach: radius_per_rank, reach_scale, auto; a channel's blast (channel.gd); a behaviour's (Flamewall's width, Solar's cone, an aura, a teleport, Emergency Exit, Waltz)
 #   rank_impact  what rank adds to what it does: tiers by rank, roll_per_rank, dice_per_rank, dice_scale,
 #                turns_per_rank, per_wound, restores, per-rank effects, a passive's reserve,
 #                opens and downed rule, a check's + rank and range penalty (SkillCheck)
@@ -59,8 +59,6 @@ func _init(s: Skill) -> void:
 		add(&"rank_range", "radius_per_rank")
 	if s.reach_scale:
 		add(&"rank_range", "reach_scale")
-	if s.blast > 0.0:
-		add(&"rank_range", "blast")
 	if _tiers_grow():
 		add(&"rank_impact", "tiers")
 	for f in ["roll_per_rank", "dice_per_rank", "dice_scale", "turns_per_rank", "per_wound", "restores"]:

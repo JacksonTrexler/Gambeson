@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Scripts/SkillCheck.gd" id="6_skill_check"]
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/drag.gd" id="b_drag"]
+[ext_resource type="Script" path="res://Behaviours/grip.gd" id="b_grip"]
 
 [sub_resource type="Resource" id="Effect_submerged"]
 script = ExtResource("2_effect")
@@ -21,6 +22,10 @@ range_penalty = 1
 script = ExtResource("b_drag")
 to=&"water"
 
+[sub_resource type="Resource" id="Behaviour_grip"]
+script = ExtResource("b_grip")
+drowns = Vector2i(1, 12)
+
 [resource]
 script = ExtResource("1_script")
 name = "Drown"
@@ -28,8 +33,7 @@ tags = Array[StringName]([&"physical", &"str", &"water", &"cc", &"held"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_submerged")])
 radius = 1.0
 rolls = false
-drowns = Vector2i(1, 12)
 dice_per_rank = true
 check = SubResource("SkillCheck_1")
 costs = "very high ap, flat rank"
-behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_drag")])
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_drag"), SubResource("Behaviour_grip")])
