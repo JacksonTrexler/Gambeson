@@ -3,8 +3,8 @@ extends Builder
 
 # The unit builder (./gunit): a unit from blank, from any unit scene (Scenes/, a wolf, a knight) or from a class at level 1
 # (Battle.from_role()), its fields laid out as a person thinks of a unit - who it is, its stats, its skills (slots, each a skill
-# and a rank), its gear, how it acts, what it pretends to be. The preview draws it: its look, its stats on the hexagon
-# (StatHexagon, as the HUD reads them) under the unit card (UnitCard, the HUD's own: name, kind, HP, Defense, AP and move), and each skill's one-line gist. A unit is a scene, so it is
+# and a rank), its gear, how it acts, what it pretends to be. The preview draws it: the unit card
+# (UnitCard, the HUD's own, as a battle would field it: look, name, kind, bars, Defense and the stat hexagon), and each skill's one-line gist. A unit is a scene, so it is
 # saved as one, written as every unit scene is (an instance of unit.tscn and its values): a draft in user://builders/units, or
 # Scenes/<id>.tscn with Add to game, where arenas and armies find it by its tags (Army.scenes()).
 # Try it fields it on your side against foes on a small arena.
@@ -285,14 +285,8 @@ func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
 	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()  # the HUD's own card (UnitCard.info_for): the unit as its own side makes it out, no battle
 	box.add_child(card)
+	_fielded(u)
 	card.set_info(UnitCard.info_for(u))
-	var hex := StatHexagon.new()
-	hex.custom_minimum_size = Vector2(70, 60)
-	var stats := {}
-	for k: StringName in [&"strength", &"dexterity", &"constitution", &"intelligence", &"wisdom", &"charisma"]:
-		stats[k] = u.get(k)
-	hex.set_stats(stats)
-	box.add_child(hex)
 	var slots: Array[Slot] = []
 	slots.append_array(u.role.innate if u.role else [])
 	slots.append_array(u.innate)
@@ -310,6 +304,14 @@ func draw_preview(box: VBoxContainer) -> void:
 				Glossary.rich(Gist.of(s.skill, s.rank))]
 		box.add_child(row)
 	_trial_controls(box)
+
+
+# The unit as a battle would field it, for the card to show (a unit outside a battle never ran _ready: no HP, Energy or AP yet). Not exported: never saved.
+func _fielded(u: Unit) -> void:
+	u.hp = u.max_hp
+	if not u.runs_on() is Reserve:
+		u.energy = u.max_energy
+	u.ap = u._pools(false)
 
 
 func _trial_controls(box: VBoxContainer) -> void:
