@@ -96,3 +96,8 @@
 - [taste] Scenarios: no icons yet (w97-scenarios).
 - [taste] Soulforge Figure card: chips for Species, Body, Animation, Facial hair; preview lines "Dwarf, Stout" and "Bearded" when worn (w97-soul-species).
 - *Host's merge call: the forge kit's Try it opens `Scenario.ARENA_MAP` through `Play.go` (24a22435).*
+
+## Waves 97 to 98 (2026-12-23)
+- [taste] Editor plugin screen: plain buttons, the forges' own names (w97-editor).
+- [taste] grip's gist phrase: "holding it" for a bare grip, "drowning it" with drowns (w97-verbs-b).
+- [taste] Journeyforge words: tabs "Journey", "Scenario"; "Steps", "+ Step", "Up", "Down", "x", "Party", "Start level", "Carried", "Plays", "Scene", "Put in journey"; Arena objective "Custom battle" (w98-journeyforge).
