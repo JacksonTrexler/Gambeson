@@ -19,6 +19,7 @@
  "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
  "ramps": {
   "armor2": "leather",
-  "hair": "#4a2a1a"
+  "skin": "#a09373",
+  "eye": "black"
  }
 }

@@ -28,6 +28,7 @@ UPPER, SHADE, TORSO = 16, 32, 64  # flag bits over the region id in a pixel's bl
 REST_W = 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 ADD = ("x", "air", "lean", "turn")  # pose numbers a live effect adds to
 LIMBS = ("al", "ar", "ll", "lr")
+CAPPED = "uUaAhHiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 
 
 def R():
@@ -186,12 +187,13 @@ def bones(body, pose):
         heel = (ankle[0] - td * 0.5, ankle[1] + fh / 2.0 - 1)
         toe = (heel[0] + td * fl, heel[1])
         an["foot_" + ("l" if side < 0 else "r")] = [rnd(ankle[0] - 0.5) - O[0], rnd(heel[1] + fh / 2.0 - 0.5) - O[1]]
-        legs[k] = [(th, hip, knee, lw, lw, flags(th)), (sh, knee, ankle, lw, lw, flags(sh)), (ft, heel, toe, fh, fh, flags(ft))]
+        lf = SHADE if k in set(pose.get("shade", [])) else 0  # the far leg a step darker, so the legs read as they cross
+        legs[k] = [(th, hip, knee, lw, lw, flags(th) | lf), (sh, knee, ankle, lw, lw, flags(sh) | lf), (ft, heel, toe, fh, fh, flags(ft) | lf)]
     back = set(pose.get("back", []))
     arms = {}
     for side, k, ua, fa, hd in ((-1, "al", "u", "a", "h"), (1, "ar", "U", "A", "H")):
         sh, el, wr, tip = arm(side, pose[k])
-        f = SHADE if k in back else 0
+        f = SHADE if k in back or k in set(pose.get("shade", [])) else 0
         arms[k] = [(ua, sh, el, aw, aw, flags(ua) | f), (fa, el, wr, aw, aw, flags(fa) | f), (hd, wr, tip, aw, aw, flags(hd) | f)]
         mid = add(wr, d(pose[k][1]), ah / 2.0)
         an["hand_" + ("l" if side < 0 else "r")] = [int(math.floor(mid[0])) - O[0], int(math.floor(mid[1])) - O[1], 0]
@@ -248,6 +250,7 @@ def skin(body, pose):
 
         # pixel-art skinning: a steep bone keeps whole rows (each row its width, shifted), a flat one whole columns; never rotated texels
         steep = abs(dy) >= abs(dx)
+        cap = 0.5 / L if ch in CAPPED and L > 1e-9 else 0.0
         sg = (1.0 if n[0] >= 0 else -1.0) if steep else (1.0 if n[1] >= 0 else -1.0)
         mine = {}
         if L <= 1e-9:
@@ -255,7 +258,7 @@ def skin(body, pose):
         elif steep:
             for y in range(y0, y1 + 1):
                 tt = (y + 0.5 - A[1]) / dy
-                if tt < 0 or tt > 1:
+                if tt < -cap or tt > 1 + cap:
                     continue
                 cx = A[0] + tt * dx
                 w = w0 + (w1 - w0) * min(tt, 0.9999)
@@ -266,7 +269,7 @@ def skin(body, pose):
         else:
             for x in range(x0, x1 + 1):
                 tt = (x + 0.5 - A[0]) / dx
-                if tt < 0 or tt > 1:
+                if tt < -cap or tt > 1 + cap:
                     continue
                 cy = A[1] + tt * dy
                 w = w0 + (w1 - w0) * min(tt, 0.9999)
@@ -545,6 +548,29 @@ def _clusters(cols, k):
     return sorted([g for g in groups if g], key=lambda g: -sum(weight[c] for c in g))
 
 
+def _four(cols):
+    """At most four colours (deep to light): merged by brightness if there are more. [tones], {colour: its tone}."""
+    cs = sorted(set(cols), key=_lum)
+    if len(cs) > 4:
+        cs4 = [cs[round(i * (len(cs) - 1) / 3)] for i in range(4)]
+        return cs4, {c: min(cs4, key=lambda t: abs(_lum(t) - _lum(c))) for c in cs}
+    return cs, {c: c for c in cs}
+
+
+def _slots(ts):
+    """Four tone places (deep, shadow, base, light) with the colours spread over them; one colour is the base."""
+    if len(ts) == 1:
+        return [None, None, ts[0], None]
+    out = [None] * 4
+    for i, c in enumerate(ts):
+        out[round(i * 3 / (len(ts) - 1))] = c
+    return out
+
+
+def _hexes(ts):
+    return [("#%02x%02x%02x" % c[:3]) if c else None for c in ts]
+
+
 def _ramp(m):
     import parts
     ramps = json.load(open(os.path.join(ROOT, "Assets/parts/ramps.json")))["materials"][m]
@@ -574,13 +600,12 @@ def cmd_harvest_torso(a):
     groups = _clusters(cols, len(mats))
     out = Image.new("RGBA", tuple(R()["texture"]), (0, 0, 0, 0))
     used = {}
-    for g, m in zip(groups, mats):
-        ramp = _ramp(m)
-        tn = _tones(list(g), len(ramp))
+    for g, m in zip(groups, mats):  # its own colours kept, declared as that material's tones (a dye still recolours them)
+        ts, rep = _four(list(g))
         for k, c in enumerate(px):
             if c[3] and c in g:
-                out.putpixel((u0 + k % tw, v0 + k // tw), ramp[tn[c]])
-                used[m] = ["#%02x%02x%02x" % r[:3] for r in ramp]
+                out.putpixel((u0 + k % tw, v0 + k // tw), rep[c])
+        used[m] = _hexes(_slots(ts))
     if a.sleeves:  # the upper arms in the torso's own edge colours
         for ch, col in (("u", 0), ("U", tw - 1)):
             su0, sv0, sw, sh = rects()[ch]
@@ -591,7 +616,7 @@ def cmd_harvest_torso(a):
                         out.putpixel((su0 + i, sv0 + j), c)
     png = os.path.join(ROOT, "Assets/uv/pieces/folk/%s-ai.png" % a.id)
     _write_part(png, out, {"title": (a.title or a.id.replace("-", " ")) + " ??", "ai": True, "kind": "piece", "rig": RIG,
-                            "slot": a.slot, "harvested": rel(rig.path(a.png)), "materials": used})
+                            "slot": a.slot, "harvested": rel(rig.path(a.png)), "tolerance": 2, "materials": used})
 
 
 def cmd_harvest_head(a):
@@ -606,13 +631,18 @@ def cmd_harvest_head(a):
     for (i, j), c in pix.items():
         for d in (3, 2, 4):
             q = pix.get((i + d, j))
-            if q and 0 < i and i + d < W - 1 and j > 0:
+            mids = [pix.get((i + k, j)) for k in range(1, d)]
+            if q and 0 < i and i + d < W - 1 and j >= H // 3 and all(mids) and \
+                    min(_lum(m) for m in mids) - max(_lum(c), _lum(q)) > 20:  # dark eyes with lighter skin between them
                 score = _lum(c) + _lum(q)
                 if best is None or score < best[0]:
                     best = (score, i, j, d)
-    if not best:
-        die("%s: no eyes found" % a.png)
-    _, ex, ey, ed = best
+    if a.eyes:  # where they are, when the finder can't tell eyes from dark hair: x,y of the left eye, and the gap to the right one
+        ex, ey, ed = [int(v) for v in a.eyes.split(",")]
+    elif not best:
+        die("%s: no eyes found (give --eyes x,y,gap)" % a.png)
+    else:
+        _, ex, ey, ed = best
     eyes = {(ex, ey), (ex + ed, ey)}
     face = [pix[(i, ey)] for i in range(ex + 1, ex + ed) if (i, ey) in pix] + [pix[(i, ey + 1)] for i in range(ex, ex + ed + 1) if (i, ey + 1) in pix]
     skin_seed = face if face else ([pix[(ex, ey + 1)]] if (ex, ey + 1) in pix else [])
@@ -620,26 +650,19 @@ def cmd_harvest_head(a):
     for c in set(pix.values()):
         if any(max(abs(c[k] - s[k]) for k in range(3)) <= a.tol for s in skin_seed):
             skin.add(c)
-    skin_r, hair_r = _ramp("skin"), _ramp("hair")
+    # its own colours kept (a preset looks as the unit art did), declared as the skin and hair tones so a dye still recolours them
+    skin_cols = [c for k, c in pix.items() if c in skin and k not in eyes]
     hair_cols = [c for k, c in pix.items() if c not in skin and k not in eyes]
-    st, ht = _tones([c for c in pix.values() if c in skin] or [skin_r[2]]), _tones(hair_cols or [(0, 0, 0, 255)])
+    st, srep = _four(skin_cols or [(150, 120, 100, 255)])
+    ht, hrep = _four(hair_cols or [(60, 40, 30, 255)])
+    base = st[len(st) // 2]
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    hair4 = [hair_r[0]] * 4 if len(hair_r) == 1 else hair_r
-    if len(hair_r) == 1:  # one tone in the default ramp: shades of it, so a dye's four tones land on four places
-        b = hair_r[0]
-        hair4 = [tuple(max(0, min(255, int(b[k] * f))) for k in range(3)) + (255,) for f in (0.6, 0.8, 1.0, 1.2)]
     for k, c in pix.items():
-        if k in eyes:
-            out.putpixel(k, skin_r[2])
-        elif c in skin:
-            out.putpixel(k, skin_r[st[c]])
-        else:
-            out.putpixel(k, hair4[ht[c]])
+        out.putpixel(k, base if k in eyes else (srep[c] if c in skin else hrep[c]))
     hx = (min(i for i, _ in pix) + max(i for i, _ in pix) + 1) // 2
     side = {"title": (a.title or a.id.replace("-", " ")) + " ??", "ai": True, "slot": "head", "rig": RIG, "kind": "head",
             "harvested": rel(rig.path(a.png)), "joint": [hx, H], "eye_at": [ex, ey], "eye_gap": ed,
-            "materials": {"skin": ["#%02x%02x%02x" % c[:3] for c in skin_r],
-                          "hair": ["#%02x%02x%02x" % c[:3] for c in hair4]}}
+            "tolerance": 2, "skin": "#%02x%02x%02x" % base[:3], "materials": {"skin": _hexes(_slots(st)), "hair": _hexes(_slots(ht))}}
     _write_part(os.path.join(ROOT, "Assets/uv/parts/folk/%s-head-ai.png" % a.id), out, side)
 
 
@@ -727,6 +750,7 @@ def main():
     g.add_argument("--box")
     g.add_argument("--title")
     g.add_argument("--tol", type=int, default=24)
+    g.add_argument("--eyes", help="x,y,gap: the left eye and the gap to the right one")
     g.set_defaults(fn=cmd_harvest_head)
     a = ap.parse_args()
     a.fn(a)

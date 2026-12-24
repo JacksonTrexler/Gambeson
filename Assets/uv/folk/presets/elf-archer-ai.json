@@ -16,8 +16,9 @@
  "eyes": "open",
  "weapon": "Assets/parts/weapon/bow-n-ai.png",
  "ramps": {
-  "shirt": "moss",
-  "pants": "olive",
-  "hair": "#c8a860"
+  "skin": "#96834d",
+  "eye": "black",
+  "pants": "#1f4a26",
+  "boots": "#3a2a1a"
  }
 }

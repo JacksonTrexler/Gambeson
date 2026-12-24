@@ -7,5 +7,5 @@
 script = ExtResource("1_part")
 slot = &"head"
 texture = ExtResource("2_tex")
-title = "hair spiky brown head ??"
+title = "spiky brown head ??"
 ai = true

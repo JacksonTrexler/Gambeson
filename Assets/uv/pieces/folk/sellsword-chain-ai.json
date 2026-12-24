@@ -5,18 +5,19 @@
  "rig": "folk",
  "slot": "torso",
  "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-mercenary-chain-2h-sword.png",
+ "tolerance": 2,
  "materials": {
   "armor": [
-   "#2c2f36",
-   "#4a4f59",
-   "#6b717c",
-   "#959ba5"
+   "#2b2b2b",
+   "#424242",
+   "#6d6d6d",
+   "#7d7d7d"
   ],
   "armor2": [
-   "#2a1d12",
-   "#3f2c1c",
-   "#574029",
-   "#6e5338"
+   "#c5b17c",
+   "#d6c083",
+   "#edd591",
+   "#e6e6e6"
   ]
  }
 }

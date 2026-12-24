@@ -15,6 +15,7 @@ const TORSO := 64
 const REST_W := 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 const ADD := ["x", "air", "lean", "turn"]
 const LIMBS := ["al", "ar", "ll", "lr"]
+const CAPPED := "uUaAhHiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 const GLEAM := [Color("#f4f6f7"), Color("#cfe0ff")]
 # a combat style's action (anims.json uv styles) -> the folk animation that plays it
 const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
@@ -204,8 +205,9 @@ static func bones(body: String, pose: Dictionary) -> Array:
 		var heel := [float(ankle[0]) - td * 0.5, float(ankle[1]) + fh / 2.0 - 1]
 		var toe := [heel[0] + td * fl, heel[1]]
 		an["foot_" + ("l" if side < 0 else "r")] = [rnd(float(ankle[0]) - 0.5) - Ox, rnd(heel[1] + fh / 2.0 - 0.5) - Oy]
-		legs[spec[1]] = [[spec[2], j[0], j[1], lw, lw, flags(spec[2])], [spec[3], j[1], ankle, lw, lw, flags(spec[3])],
-				[spec[4], heel, toe, fh, fh, flags(spec[4])]]
+		var lf := SHADE if spec[1] in (pose.get("shade", []) as Array) else 0  # the far leg a step darker, so the legs read as they cross
+		legs[spec[1]] = [[spec[2], j[0], j[1], lw, lw, flags(spec[2]) | lf], [spec[3], j[1], ankle, lw, lw, flags(spec[3]) | lf],
+				[spec[4], heel, toe, fh, fh, flags(spec[4]) | lf]]
 	var back: Array = pose.get("back", [])
 	var arms := {}
 	for spec: Array in [[-1.0, "al", "u", "a", "h"], [1.0, "ar", "U", "A", "H"]]:
@@ -216,7 +218,7 @@ static func bones(body: String, pose: Dictionary) -> Array:
 		var el := add(sh, dv(float(limb[0])), au * _limb(limb, 2))
 		var wr := add(el, dv(float(limb[1])), af * _limb(limb, 3))
 		var tip := add(wr, dv(float(limb[1])), ah)
-		var f := SHADE if k in back else 0
+		var f := SHADE if k in back or k in (pose.get("shade", []) as Array) else 0
 		arms[k] = [[spec[2], sh, el, aw, aw, flags(spec[2]) | f], [spec[3], el, wr, aw, aw, flags(spec[3]) | f],
 				[spec[4], wr, tip, aw, aw, flags(spec[4]) | f]]
 		var mid := add(wr, dv(float(limb[1])), ah / 2.0)
@@ -272,6 +274,7 @@ static func skin(body: String, pose: Dictionary) -> Array:
 		var y0 := int(floor(minf(ay, B[1]) - wm))
 		var y1 := int(ceil(maxf(ay, B[1]) + wm))
 		var steep := absf(dy) >= absf(dx)
+		var cap := 0.5 / L if CAPPED.contains(ch) and L > 1e-9 else 0.0
 		var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
 		var mine := {}
 		if L <= 1e-9:
@@ -279,7 +282,7 @@ static func skin(body: String, pose: Dictionary) -> Array:
 		elif steep:
 			for y in range(y0, y1 + 1):
 				var tt := (y + 0.5 - ay) / dy
-				if tt < 0 or tt > 1:
+				if tt < -cap or tt > 1 + cap:
 					continue
 				var cx := ax + tt * dx
 				var w := w0 + (w1 - w0) * minf(tt, 0.9999)
@@ -290,7 +293,7 @@ static func skin(body: String, pose: Dictionary) -> Array:
 		else:
 			for x in range(x0, x1 + 1):
 				var tt := (x + 0.5 - ax) / dx
-				if tt < 0 or tt > 1:
+				if tt < -cap or tt > 1 + cap:
 					continue
 				var cy := ay + tt * dy
 				var w := w0 + (w1 - w0) * minf(tt, 0.9999)

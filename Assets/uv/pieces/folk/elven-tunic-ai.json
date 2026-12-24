@@ -5,18 +5,19 @@
  "rig": "folk",
  "slot": "shirt",
  "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-elf-bow.png",
+ "tolerance": 2,
  "materials": {
   "shirt": [
-   "#5e5442",
-   "#7d705a",
-   "#958770",
-   "#ad9f86"
+   "#0e4c1a",
+   "#4a3a0d",
+   "#10591f",
+   "#1f5c28"
   ],
   "accessory": [
-   "#2b1c10",
-   "#40291a",
-   "#563924",
-   "#6c4a30"
+   "#74b59f",
+   null,
+   null,
+   "#a2dbd7"
   ]
  }
 }

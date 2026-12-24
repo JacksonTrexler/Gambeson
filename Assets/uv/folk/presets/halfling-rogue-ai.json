@@ -16,7 +16,7 @@
  "weapon": "Assets/parts/weapon/dagger-nne-ai.png",
  "ramps": {
   "shirt": "linen",
-  "skin": "pale",
-  "hair": "#c89a50"
+  "skin": "#8a775e",
+  "eye": "black"
  }
 }

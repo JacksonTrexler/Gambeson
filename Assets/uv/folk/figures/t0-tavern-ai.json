@@ -14,6 +14,7 @@
  "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
  "eyes": "open",
  "ramps": {
-  "hair": "#5a3a22"
+  "skin": "#917f69",
+  "eye": "black"
  }
 }
