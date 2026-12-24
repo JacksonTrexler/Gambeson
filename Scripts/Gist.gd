@@ -154,8 +154,6 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 	for f: StringName in FIELDS:
 		if s.get(f):
 			p.add(FIELDS[f])
-			if f in FIELD_KEYS:
-				p.key(FIELD_KEYS[f])
 	if s.grants:
 		p.key(&"buff")
 	if s.grants:
@@ -207,15 +205,8 @@ static func parts(s: Skill, rank := 1, u: Unit = null) -> Parts:
 # Skill fields that say what it does in a phrase (one-skill fields mostly: docs/plans/w70-gist.md lists them as
 # refactor candidates, cast review stage B).
 const FIELDS := {
-	&"grapples": "holding it",
-	&"channel": "detonating at will",
 	&"studies": "dabbling in other studies",
 }
-
-
-# The verb key a field adds (WordsTuning.verbs).
-const FIELD_KEYS := {&"grapples": &"cc",
-		&"channel": &"magic_damage"}
 
 
 # The word for a ratio of a change to its baseline (WordsTuning.cuts, degrees).

@@ -23,6 +23,7 @@ class Cast:
 	var picked: Array[Unit] = []  # the units its caster chose by hand, when a behaviour asks for picks() (empty: it chooses itself)
 	var chose := ""  # the one of its behaviours' choices() its caster chose (Battle.cast_at(); "": the behaviour chooses, as for the AI)
 	var held := true  # a tile cast kept up by its caster's channel (a Rift held open; false: Alt-click, unchanneled - Battle.cast_at())
+	var refused := false  # a behaviour's cast_at() took the cast over but couldn't do it (Metea's strike out of the channel's reach, or unpaid): the cast fails
 	var siphoned := 0  # what its siphon damage took off the target's resources (Unit.siphon()), by the time dealt() runs
 	var mods: Modifiers  # its caster's modifiers on it (Unit.mods()): read scaled values through them
 	var tags: Array[StringName] = []  # its hit's tags (Battle.hit_tags()): modifier tags among them (Unit.skill_tags()), ambush when it ambushes (Battle.ambushes())
@@ -336,8 +337,9 @@ func apply_at(_c: Cast, _cell: Vector2i) -> void:
 
 
 # Asked first when its tile skill is cast (Battle._cast_at()), before reach, price and fits_at(): true if it takes the cast over -
-# what it did is the cast, nothing is paid, apply_at() doesn't run (Rift used again while channeled: the channel stops). c has no
-# target; false (the default): the cast goes on as usual.
+# what it did is the cast, nothing is paid, apply_at() doesn't run (Rift used again while channeled: the channel stops; Metea's
+# strike). c has no target; c.refused set: it took the cast but couldn't do it, and the cast fails. False (the default): the cast
+# goes on as usual.
 func cast_at(_c: Cast, _cell: Vector2i) -> bool:
 	return false
 
@@ -648,6 +650,12 @@ func recast_stops() -> bool:
 # Its skill's channel held through its holder's side's turn end (Battle.end_turn(); Clairvoyance:
 # the pings move, then the channel's rank rises).
 func held(_b: Battle, _holder: Unit) -> void:
+	pass
+
+
+# Its skill's grip still holds u as u's side's turn ends (Battle._grip(), a: the hold, by its holder beside it): grip.gd's
+# drowning while submerged.
+func gripping(_b: Battle, _u: Unit, _by: Unit, _a: Unit.Applied) -> void:
 	pass
 
 

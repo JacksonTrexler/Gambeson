@@ -38,8 +38,6 @@ extends Resource
 @export var roll_bonus := 0  # ...plus this (Jugular: -1, with roll_per_rank 1: rank - 1)
 @export var disadvantage := false  # that roll is the worse of two d20s (Jugular)
 @export var decays := 0.0  # its effects' strength falls this share a tile past the first between caster and target, set as they're put on; none paid wholly with mana (Rejuvinate: 0.05)
-@export var grapples := false  # its effects hold the foe (grappled) until it breaks free by moving away (Drown; Battle._break_free())
-@export var drowns := Vector2i.ZERO  # each turn the foe it holds ends submerged (Battle.submerged()), these dice + the caster's mod in its stat (Drown: 1d12)
 @export var auto := false  # used at once, landing on the nearest units in range - allies and foes alike - no more than its rank (Sing; Battle.auto_targets())
 @export var check: SkillCheck  # used on a foe: the check it makes in place of the attack roll - a save (Haluca: wisdom), a contest (Drown's drag) - or beside it (Sing's on the suspicious); lost, it misses (Scripts/SkillCheck.gd, Battle.skill_opts())
 @export var tiers: Array[Tier] = []  # damage by rank; none: no damage (tagged energy: it drains Energy first - Unit.drain())
@@ -58,12 +56,7 @@ extends Resource
 @export var self_only := false  # used on its user alone (Hide)
 @export var pays_with := &""  # the AP it draws on first, then general AP: move - paid with movement and AP (Meditate); "" skill AP
 
-@export_group("Channel")  # cast on a tile, it channels; cast again for strike_ap and strike_cost to strike (Metea; Battle._detonate())
-@export var channel := false
-@export var strike_ap := 0.0
-@export var strike_cost := 0
-@export var blast := 0.0  # the explosion's radius, per rank
-@export var dice_per_rank := false  # its tier's dice rolled once per rank (Metea II: 2d12); a grip's drowning dice too (Drown)
+@export var dice_per_rank := false  # its tier's dice rolled once per rank (Metea II: 2d12); a grip's drowning dice too (Drown; Behaviours/grip.gd)
 
 @export_group("Heal")  # used on an ally (Battle.mend())
 @export var heal_mods: Array[StringName] = []  # heals the caster's mods in these, added up (First Aid: dexterity, wisdom; Renew: wisdom)...
@@ -273,9 +266,14 @@ func fits_bar() -> bool:
 
 # Its holder's build stands on it (Powerful): it's the easiest to disable, and one going takes every
 # pillar skill with it (Unit.disable()).
-# Whether its effects hold the foe until it breaks free: it grapples or drowns.
+# Whether its effects hold the foe until it breaks free: a grip (Behaviours/grip.gd: Drown, Hitch).
 func holds() -> bool:
-	return grapples or drowns != Vector2i.ZERO
+	return behaviour(&"grip") != null
+
+
+# Whether it's channeled (Behaviours/channel.gd: Metea): cast on a tile it channels there, cast again it strikes.
+func channels() -> bool:
+	return behaviour(&"channel") != null
 
 
 func pillar() -> bool:
@@ -287,9 +285,9 @@ func foundation() -> bool:
 	return &"foundation" in tags
 
 
-# Aimed at a tile rather than a unit: area skills, traps, Rift (their behaviours' tile_target()) and channels.
+# Aimed at a tile rather than a unit: area skills, traps, Rift and channels (their behaviours' tile_target()).
 func on_tile() -> bool:
-	return channel or behaviours.any(func(b: Behaviour): return b and b.tile_target() != &"")
+	return behaviours.any(func(b: Behaviour): return b and b.tile_target() != &"")
 
 
 # The tiles it would cover, cast on `cell` by `caster` (its behaviours' footprint()): who stands there
@@ -648,7 +646,7 @@ func target() -> StringName:
 		return &"self"
 	if auto:
 		return &"nearest"
-	if channel or behaviours.any(func(b: Behaviour): return b and b.tile_target() == &"area"):
+	if channels() or behaviours.any(func(b: Behaviour): return b and b.tile_target() == &"area"):  # a channel strikes an area
 		return &"area"
 	if on_tile():
 		return &"tile"
@@ -819,9 +817,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 			lines.append("%s (%s%s) vs %s%s" % [Glossary.term(&"save"), Glossary.mod(check.theirs(self), true),
 					"", Glossary.mod(check.mine(self)), " + {r:%d}" % ri if check.ranked else ""])
 		var t := tier(ri)
-		if channel:
-			lines.append("%s on a tile. Cast again for %s AP and %d cost to strike: a tile within (its side's turns since) tiles of it explodes, hitting everyone within {r:%s} tiles but the caster"
-					% [Glossary.term(&"channeled", "Channels"), num(strike_ap), strike_cost, num(snappedf(blast * m.rank(rank, &"rank_range"), 0.01))])
 		if t:
 			var dmg := _damage(t, m)
 			if dice_per_rank and ri > 1:
@@ -851,10 +846,6 @@ func markup(rank := 1, with_spec := true, u: Unit = null) -> String:
 				lines.append("+{r:%d} HP for each wound it clears" % (per_wound * ri))
 			if restores > 0.0:
 				lines.append("Gives back {r:%s} AP" % num(restores * ri))
-		if holds():
-			lines.append("%s it: moving away first takes 1 + %s tiles of movement and a %s" % [Glossary.term(&"held", "Holds"), me, Glossary.term(&"contest", "contest")])
-		if drowns != Vector2i.ZERO:
-			lines.append("%s: each turn it ends held and %s, it takes %s + %s" % [Glossary.term(&"drowning", "Drowns it"), Glossary.term(&"submerged", "submerged"), ("{r:%dd%d}" % [drowns.x * ri, drowns.y]) if dice_per_rank and ri > 1 else "%dd%d" % [drowns.x, drowns.y], me])
 		if check and check.suspicion:
 			lines.append("%s%s comes. On a suspicious one, a %s (%s vs %s) takes a stack of %s off"
 					% [foe, ("only one " if dual else "Only one ") + Glossary.term(&"enraptured", "enraptured"), Glossary.term(&"contest", "contest"),

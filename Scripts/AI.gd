@@ -2102,7 +2102,7 @@ static func _blast(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array
 static func _lay(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String], least: float, only: Skill = null, probe: Variant = null) -> bool:
 	var skills: Array[Skill] = []
 	for s: Skill in u.actives:
-		if (only == null or s == only) and s.behaviours.any(_leaving) and not s.channel and u.can_afford(s):
+		if (only == null or s == only) and s.behaviours.any(_leaving) and not s.channels() and u.can_afford(s):
 			skills.append(s)
 	if skills.is_empty():
 		return false
@@ -3167,8 +3167,8 @@ static func _spill(u: Unit, r: Read) -> float:
 # place (less its allies); not yet, it begins where foes gather within its reach - where a blast
 # would take in the most of them, a tile further out to allow for their moving.
 static func _channel(b: Battle, u: Unit, reads: Dictionary[Unit, Read], log: Array[String]) -> void:
-	for s: Skill in u.actives.filter(func(x: Skill): return x.channel):
-		var radius := s.blast * u.mods(s).rank(u.rank(s), &"rank_range")  # as Battle._detonate() reads it
+	for s: Skill in u.actives.filter(func(x: Skill): return x.channels()):
+		var radius: float = s.behaviour(&"channel").radius(u, s)  # as Battle.detonate() reads it
 
 		var striking := u.channel != null and u.channel.skill == s
 		if not striking and (u.channel != null or not u.can_afford(s)):

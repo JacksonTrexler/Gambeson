@@ -30,7 +30,7 @@ func test_field_by_kind() -> void:
 		kinds["effect." + p.name] = Fields.kind_of(p).kind
 	ok(kinds.passive == &"bool" and kinds.ap == &"float" and kinds.max_rank == &"int" and kinds.lore == &"prose", "a bool, a number and prose each get their own editor")
 	ok(kinds.tags == &"tags" and kinds.effects == &"list" and kinds.ap_with == &"map" and kinds.needs == &"pick", "typed arrays, dictionaries and resources too: tags, a list of effects, reserve factors, a reserve")
-	ok(kinds["effect.stat"] == &"enum" and kinds.drowns == &"pair", "an enum is a choice; a Vector2i a pair")
+	ok(kinds["effect.stat"] == &"enum" and kinds["effect.dice"] == &"pair", "an enum is a choice; a Vector2i a pair")
 	ok(Fields.make(func() -> Variant: return 1, func(_v: Variant) -> void: pass, {type = TYPE_INT}) is Fields.Number, "make() returns the editor its kind names")
 
 
