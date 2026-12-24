@@ -305,7 +305,7 @@ class TagList extends Field:
 		line.add_child(add)
 
 	func open_picker() -> Picker:
-		var entries: Array[Catalogue.Entry] = vocab
+		var entries: Array[Catalogue.Entry] = vocab.duplicate()
 		if vocab.is_empty():
 			for t in Catalogue.tags():
 				entries.append(Catalogue.word_entry(t))
