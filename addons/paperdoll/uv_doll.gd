@@ -47,6 +47,16 @@ extends Paperdoll
 		modifiers = v
 		emit_changed()
 
+@export var species: StringName = &"":  # a folk figure's species (folk.json species: human, dwarf, elf ...); empty: its spec's (docs/folk/body.md)
+	set(v):
+		species = v
+		emit_changed()
+
+@export var build := {}:  # a folk figure's build over its body's (arm_w, leg_w, torso_w px; arm_len, leg_len, torso_len scales: FolkBuild)
+	set(v):
+		build = v
+		emit_changed()
+
 @export_enum("none", "up", "down", "left", "right") var wind := "none":  # a folk figure's wind: its hair blown that way, strong then still, frame by frame
 	set(v):
 		wind = v
@@ -175,6 +185,12 @@ func spec() -> Dictionary:
 			fig["modifiers"] = Array(modifiers).map(func(m: StringName) -> String: return String(m))
 		if wind != "none":
 			fig["wind"] = wind
+		if species != &"":
+			fig["species"] = String(species)
+		if not build.is_empty():
+			var b: Dictionary = (fig.get("build", {}) as Dictionary).duplicate()
+			b.merge(build, true)
+			fig["build"] = b
 	return fig
 
 
@@ -186,6 +202,8 @@ func signature() -> String:
 	var keys := dye.keys()
 	keys.sort()
 	var sig := "%s|%s|%s+%s~%s|%s|%s" % [figure, body, style, wind, ",".join(PackedStringArray(Array(modifiers).map(func(m: StringName) -> String: return String(m)))), JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
+	if species != &"" or not build.is_empty():  # (only then: every other doll's signature stays as it was)
+		sig += "|sp=%s|b=%s" % [species, JSON.stringify(build, "", true)]
 	var on: Array = pieces.duplicate()
 	on.append_array(worn)
 	var paths: Array = on.filter(func(p: SpritePart) -> bool: return p != null and p.texture != null).map(func(p: SpritePart) -> String: return p.texture.resource_path)
@@ -215,6 +233,8 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.style = style
 	d.modifiers = modifiers.duplicate()
 	d.wind = wind
+	d.species = species
+	d.build = build.duplicate()
 	d.worn = mine
 	return d
 
@@ -365,7 +385,8 @@ func to_dict() -> Dictionary:
 	var ps: Array = pieces.filter(func(p: SpritePart) -> bool: return p != null and p.resource_path != "").map(func(p: SpritePart) -> String: return p.resource_path)
 	return {"figure": figure, "body": String(body), "pieces": ps, "colors": cs, "dye": dye.duplicate(), "params": params.duplicate(),
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
-		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind}
+		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind, "species": String(species),
+		"build": build.duplicate()}
 
 
 # A doll back from to_dict(); a piece whose file is gone is left out. Null for no figure.
@@ -399,6 +420,13 @@ static func from_dict(d: Variant) -> UvDoll:
 		mods.append(StringName(str(m)))
 	doll.modifiers = mods
 	doll.wind = String(d.get("wind", "")) if String(d.get("wind", "")) in ["up", "down", "left", "right"] else "none"
+	doll.species = StringName(String(d.get("species", ""))) if FolkBuild.species_names().has(String(d.get("species", ""))) else &""
+	var nbuild := {}
+	if d.get("build") is Dictionary:
+		for k: Variant in d["build"]:
+			if FolkBuild.BUILD.has(String(k)):
+				nbuild[String(k)] = int(d["build"][k]) if FolkBuild.BUILD[String(k)] is int else float(d["build"][k])
+	doll.build = nbuild
 	return doll
 
 

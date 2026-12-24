@@ -163,10 +163,11 @@ static func _leg(P: Array, side: float, spec: Array, up: Array, rt: Array, B: Di
 	return [hip, knee, ankle]
 
 
-# The pose on a body: [[letter, A, B, w0, w1, flags]] in draw order, and the anchors, in cell pixels.
-static func bones(body: String, pose: Dictionary) -> Array:
+# The pose on a body: [[letter, A, B, w0, w1, flags]] in draw order, and the anchors, in cell pixels. body: a bodies name, or a body
+# dictionary (FolkBuild.body_of: a figure's build over its body).
+static func bones(body: Variant, pose: Dictionary) -> Array:
 	var Rg := R()
-	var B: Dictionary = Rg["bodies"][body]
+	var B: Dictionary = body if body is Dictionary else Rg["bodies"][body]
 	var Ox := int(Rg["origin"][0])
 	var Oy := int(Rg["origin"][1])
 	var nl := float(B["neck"][0])
@@ -246,12 +247,12 @@ static func bones(body: String, pose: Dictionary) -> Array:
 
 
 # {Vector2i: Vector3i (u, v, b)} in cell pixels, later bones over earlier ones, and the frame's anchors (Util/folk.py skin).
-static func skin(body: String, pose: Dictionary) -> Array:
+static func skin(body: Variant, pose: Dictionary) -> Array:
 	var rc := rects()
 	var turn := int(pose.get("turn", 0))
 	var out := {}
 	var ba := bones(body, pose)
-	var Bd: Dictionary = R()["bodies"][body]
+	var Bd: Dictionary = body if body is Dictionary else R()["bodies"][body]
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
 		var A: Array = bone[1]
@@ -486,7 +487,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var Rg := R()
 	var cell := int(Rg["cell"])
 	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
-	var sk := skin(String(fig.get("body", "medium")), pose)
+	var sk := skin(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
 	var px: Dictionary = sk[0]
 	var fr: Dictionary = sk[1]
 	var img := Image.create_empty(cell + 2 * pad, cell, false, Image.FORMAT_RGBA8)
@@ -633,9 +634,12 @@ static func compose(fig: Dictionary) -> Array[Image]:
 	var out: Array[Image] = []
 	var i := 0
 	var A := anims(style)
+	var st := stand(style)
 	for n: String in A:
+		var k := 0
 		for p: Dictionary in A[n]["frames"]:
-			var pose := full(style, p)
+			var pose := FolkBuild.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+			k += 1
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
 			out.append(frame(fig, ctx, pose))
@@ -646,13 +650,14 @@ static func compose(fig: Dictionary) -> Array[Image]:
 # ---- animation tables: the names a unit plays (unit states, the weapon's attacks, flourished ones), as sub-frames {a, k, ...} ----
 static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 	var style := style_of(fig)
-	var A := armed(anims(style), weapon_set(fig, held))
+	var A := FolkIdiom.with_routines(armed(anims(style), weapon_set(fig, held)), style)  # routines: animations built from idioms
 	var out := {}
 	for n: String in A:
 		var subs: Array = []
 		for k in (A[n]["frames"] as Array).size():
 			subs.append({"a": n, "k": k})
 		out[n] = {"fps": float(A[n].get("fps", 8)), "loop": bool(A[n].get("loop", false)), "frames": subs}
+	FolkBuild.paced(out, fig)  # starting and stopping take effort by mass
 	var states := PartData.unit_states()
 	for s: String in states:
 		var t: String = states[s].get("animation", "idle")
@@ -691,12 +696,14 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 
 static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var style := style_of(fig)
-	var A := armed(anims(style), weapon_set(fig, StringName(String(fig.get("held", "")))))
+	var A := FolkIdiom.with_routines(armed(anims(style), weapon_set(fig, StringName(String(fig.get("held", ""))))), style)
 	var n := String(sub.get("a", "idle"))
 	var a: Dictionary = A.get(n, A.get("idle", {}))
 	var fr: Array = a.get("frames", [{}])
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
-	return modified(winded(full(style, fr[k]), fig.get("wind"), k), fig.get("modifiers", []), n, k, stand(style))
+	var st := stand(style)
+	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+	return modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st)
 
 
 # A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).

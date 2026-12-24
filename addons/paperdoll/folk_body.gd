@@ -121,7 +121,34 @@ signal posed  # a joint changed (Bioforge redraws its handles)
 		weapon_over = v
 		_dirty()
 
+@export_group("Build (over the doll's: FolkBuild)")
+@export_range(-2, 3) var arm_width := 0:  # pixels added to the arms' width
+	set(v):
+		arm_width = v
+		_rebuilt()
+@export_range(-2, 3) var leg_width := 0:
+	set(v):
+		leg_width = v
+		_rebuilt()
+@export_range(-3, 3) var torso_width := 0:
+	set(v):
+		torso_width = v
+		_rebuilt()
+@export_range(0.5, 1.6, 0.05) var arm_length := 1.0:  # the arm's bones times this
+	set(v):
+		arm_length = v
+		_rebuilt()
+@export_range(0.5, 1.6, 0.05) var leg_length := 1.0:
+	set(v):
+		leg_length = v
+		_rebuilt()
+@export_range(0.5, 1.6, 0.05) var torso_length := 1.0:
+	set(v):
+		torso_length = v
+		_rebuilt()
+
 var fx := {}  # a live effect over the pose (UvFolk.pose_plus), set by code
+var tags: Variant = null  # the frame's idiom tags (FolkIdiom); null: folk.json frame_tags for anim and frame_k
 var modifiers: Array = []  # folk.json modifiers laid over the pose; the doll's own come too
 var anim := "idle"  # what the modifiers' rules read as the animation, and the frame
 var frame_k := 0
@@ -132,6 +159,22 @@ var _tex: Texture2D
 
 const JOINTS := ["lean", "turn", "shift_x", "air", "arm_l_upper", "arm_l_fore", "arm_r_upper", "arm_r_fore", "arm_l_behind", "arm_r_behind",
 		"leg_l_thigh", "leg_l_shin", "leg_r_thigh", "leg_r_shin", "tilt", "gaze", "eyes", "head_offset", "hair_dir", "hair_degree", "weapon_angle", "weapon_over"]
+
+
+# Its own build overrides (FolkBuild keys), those not at their defaults.
+func build() -> Dictionary:
+	var out := {}
+	for pair: Array in [["arm_w", arm_width, 0], ["leg_w", leg_width, 0], ["torso_w", torso_width, 0], ["arm_len", arm_length, 1.0],
+			["leg_len", leg_length, 1.0], ["torso_len", torso_length, 1.0]]:
+		if pair[1] != pair[2]:
+			out[pair[0]] = pair[1]
+	return out
+
+
+func _rebuilt() -> void:
+	_ctx.erase("fig")
+	_cache.clear()
+	_dirty()
 
 
 func _dirty() -> void:
@@ -156,6 +199,8 @@ func pose() -> Dictionary:
 		p["gaze"] = gaze
 	if hair_dir != "none" and hair_degree > 0:
 		p["hair"] = [hair_dir, hair_degree]
+	if tags != null:
+		p["tags"] = tags
 	return p
 
 
@@ -187,6 +232,7 @@ func set_pose(p: Dictionary) -> void:
 	hair_degree = int(h[1]) if h is Array and (h as Array).size() > 1 else 0
 	weapon_angle = float(p.get("w", weapon_angle))
 	weapon_over = bool(p.get("over", false))
+	tags = p.get("tags")
 
 
 # The pose as it is drawn: the joints, then the modifiers (the doll's and its own), then a live effect.
@@ -195,7 +241,8 @@ func shown_pose() -> Dictionary:
 	var mods: Array = (fig.get("modifiers", []) as Array) + modifiers
 	var st := UvFolk.style_of(fig) if not fig.is_empty() else "steady"
 	var w: Variant = wind if wind != "none" else fig.get("wind")
-	var p := UvFolk.modified(UvFolk.winded(pose(), w, frame_k), mods, anim, frame_k, UvFolk.stand(st))
+	var raw := FolkBuild.posed(fig, pose(), UvFolk.stand(st), anim, frame_k) if not fig.is_empty() else pose()  # species, response
+	var p := UvFolk.modified(UvFolk.winded(raw, w, frame_k), mods, anim, frame_k, UvFolk.stand(st))
 	return UvFolk.pose_plus(p, fx) if not fx.is_empty() else p
 
 
@@ -203,7 +250,13 @@ func _fig() -> Dictionary:
 	if not doll or doll.figure == "":
 		return {}
 	if not _ctx.has("fig"):
-		_ctx["fig"] = doll.spec()
+		var f := doll.spec()
+		var b := build()
+		if not b.is_empty():
+			var fb: Dictionary = (f.get("build", {}) as Dictionary).duplicate()
+			fb.merge(b, true)
+			f["build"] = fb
+		_ctx["fig"] = f
 	return _ctx["fig"]
 
 
@@ -235,7 +288,7 @@ func joints() -> Dictionary:
 	var fig := _fig()
 	if fig.is_empty():
 		return {}
-	var b := UvFolk.bones(String(fig.get("body", "medium")), shown_pose())
+	var b := UvFolk.bones(FolkBuild.body_of(fig), shown_pose())
 	var out := {}
 	var o := _origin()
 	for bone: Array in b[0]:

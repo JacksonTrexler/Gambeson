@@ -1,0 +1,32 @@
+{
+ "title": "a dwarf built from its species ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "species": "dwarf",
+ "build": {
+  "arm_w": 1,
+  "leg_len": 1.25
+ },
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/dwarf-mail-ai.png",
+  "Assets/uv/pieces/folk/greaves-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/dwarf-beard-face-ai.png",
+ "eyes": "open",
+ "hair": "Assets/uv/parts/folk/dwarf-beard-hair-ai.png",
+ "weapon": "Assets/parts/weapon/axe-nne-ai.png",
+ "ramps": {
+  "armor": "steel",
+  "armor2": "leather",
+  "armor3": "copper",
+  "skin": "#ae9e74",
+  "eye": "black"
+ }
+}

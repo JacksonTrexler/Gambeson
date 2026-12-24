@@ -5516,5 +5516,861 @@
   }
  },
  "_hair": "hair (a frame's hair: [up, down, left or right, 1 or 2]): the hair's loose ends jostle that way, the further from the crown the more (1: the ends a pixel; 2: the ends two, the middle one). A unit's wind (UvDoll.wind, FolkBody.wind) blows it its way, 2 and 0 frame by frame (rustling); modifiers add to it, scale it or set it.",
- "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left."
+ "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left.",
+ "_species": "species (the user, 2026-12-24: \"differentiate between animation style and species / body type transforms\"): who a figure is built as, apart from how it moves (its style). body: the bodies entry it takes unless the figure names one; build: its default build overrides (docs/folk/body.md); posture: degrees added to every frame's lean; stance: degrees its legs stand apart past the pose's; stride: its leg swing (each leg angle's difference from the style's stand) times this; swing: the same for the arms; bob: its frames' air times this; head: [dx, dy] added to the head; weight: how much each part (torso, head, arms, hair) answers a frame's push (motion inertia), and mass: the effort to start and stop (lead-in and lead-out frames play slower). A figure with a species (or a weight) gets these and the secondary response; one with neither draws as before.",
+ "species": {
+  "human": {
+   "title": "human ??",
+   "body": "medium",
+   "build": {},
+   "posture": 0,
+   "stance": 0,
+   "stride": 1.0,
+   "swing": 1.0,
+   "bob": 1.0,
+   "head": [
+    0,
+    0
+   ],
+   "weight": {
+    "torso": 1.0,
+    "head": 1.0,
+    "arms": 1.0,
+    "hair": 1.0,
+    "mass": 1.0
+   }
+  },
+  "dwarf": {
+   "title": "dwarf ??",
+   "body": "stout",
+   "build": {},
+   "posture": 1,
+   "stance": 6,
+   "stride": 0.8,
+   "swing": 0.85,
+   "bob": 0.5,
+   "head": [
+    0,
+    0
+   ],
+   "weight": {
+    "torso": 1.3,
+    "head": 1.1,
+    "arms": 1.2,
+    "hair": 1.2,
+    "mass": 1.35
+   }
+  },
+  "elf": {
+   "title": "elf ??",
+   "body": "tall",
+   "build": {},
+   "posture": -1,
+   "stance": -3,
+   "stride": 1.1,
+   "swing": 0.9,
+   "bob": 1.0,
+   "head": [
+    0,
+    0
+   ],
+   "weight": {
+    "torso": 0.8,
+    "head": 0.8,
+    "arms": 0.8,
+    "hair": 1.3,
+    "mass": 0.8
+   }
+  },
+  "halfling": {
+   "title": "halfling ??",
+   "body": "small",
+   "build": {},
+   "posture": 0,
+   "stance": 2,
+   "stride": 1.0,
+   "swing": 1.15,
+   "bob": 1.0,
+   "head": [
+    0,
+    0
+   ],
+   "weight": {
+    "torso": 0.9,
+    "head": 1.0,
+    "arms": 0.9,
+    "hair": 1.2,
+    "mass": 0.85
+   }
+  },
+  "orc": {
+   "title": "orc ??",
+   "body": "large",
+   "build": {},
+   "posture": 3,
+   "stance": 8,
+   "stride": 0.9,
+   "swing": 1.1,
+   "bob": 0.7,
+   "head": [
+    1,
+    0
+   ],
+   "weight": {
+    "torso": 1.4,
+    "head": 1.2,
+    "arms": 1.3,
+    "hair": 1.0,
+    "mass": 1.4
+   }
+  }
+ },
+ "_idioms": "idioms (the user, 2026-12-24: \"composable animation idioms for common movements such as start walking, mid run etc as tags\"): building blocks a frame is made from and tagged with. Each changes the previous frame's pose, scaled by a strength: toward (a target as offsets from the style's stand pose, reached by strength 1, part way below), add (deltas times strength), scale (each number's difference from the stand times 1 + (factor - 1) x strength), set (replaced); numbers are lean, air, x, turn, head [dx, dy] and limbs [upper, lower] (al, ar, ll, lr). motion: what the frame means for the rest of the body: dir [dx, dy] of travel, velocity 0 to 1, gravity (grounded, rising, falling, landing), inertia [dx, dy] (the push loose parts feel this frame: down on a landing, forward on a stop, back on a start), hair [dir, degree] (a jostle it implies) and flags (landing, recovering, injured, dirty). frame_tags tags the styles' frames by animation and index; a frame's own tags replace them. routines: animations built from idioms at run time (FolkIdiom.build).",
+ "idioms": {
+  "start_walk": {
+   "title": "start walking ??",
+   "toward": {
+    "lean": 3,
+    "ll": [
+     -6,
+     -10
+    ],
+    "lr": [
+     10,
+     2
+    ],
+    "al": [
+     12,
+     14
+    ],
+    "ar": [
+     -12,
+     -10
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 0.3,
+    "gravity": "grounded",
+    "inertia": [
+     -1,
+     0
+    ]
+   }
+  },
+  "mid_walk": {
+   "title": "mid walk (a stride) ??",
+   "toward": {
+    "lean": 2,
+    "ll": [
+     -6,
+     -22
+    ],
+    "lr": [
+     10,
+     4
+    ],
+    "al": [
+     36,
+     50
+    ],
+    "ar": [
+     -22,
+     -8
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 0.5,
+    "gravity": "grounded",
+    "inertia": [
+     0,
+     0
+    ]
+   }
+  },
+  "mid_run": {
+   "title": "mid run ??",
+   "toward": {
+    "lean": 7,
+    "air": 1,
+    "ll": [
+     -26,
+     -44
+    ],
+    "lr": [
+     30,
+     6
+    ],
+    "al": [
+     56,
+     80
+    ],
+    "ar": [
+     -40,
+     -14
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 1.0,
+    "gravity": "rising",
+    "inertia": [
+     0,
+     0
+    ]
+   }
+  },
+  "stop": {
+   "title": "stop ??",
+   "scale": {
+    "ll": 0.3,
+    "lr": 0.3,
+    "al": 0.5,
+    "ar": 0.5,
+    "lean": 0.5
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 0.1,
+    "gravity": "grounded",
+    "inertia": [
+     1,
+     0.4
+    ]
+   }
+  },
+  "footfall": {
+   "title": "a foot touches down ??",
+   "motion": {
+    "gravity": "landing",
+    "inertia": [
+     0,
+     0.5
+    ]
+   }
+  },
+  "push_off": {
+   "title": "a foot pushes off ??",
+   "motion": {
+    "gravity": "rising",
+    "inertia": [
+     0,
+     -0.3
+    ]
+   }
+  },
+  "airborne": {
+   "title": "off the ground ??",
+   "motion": {
+    "gravity": "falling",
+    "inertia": [
+     0,
+     -0.4
+    ]
+   }
+  },
+  "crouch": {
+   "title": "crouch ??",
+   "toward": {
+    "lean": 6,
+    "air": 0,
+    "head": [
+     0,
+     1
+    ],
+    "ll": [
+     20,
+     -20
+    ],
+    "lr": [
+     14,
+     -26
+    ],
+    "al": [
+     10,
+     20
+    ],
+    "ar": [
+     -6,
+     10
+    ]
+   },
+   "motion": {
+    "velocity": 0,
+    "gravity": "grounded",
+    "inertia": [
+     0,
+     0.3
+    ]
+   }
+  },
+  "jump": {
+   "title": "jump (take off) ??",
+   "toward": {
+    "lean": 3,
+    "air": 3,
+    "head": [
+     0,
+     0
+    ],
+    "ll": [
+     18,
+     -40
+    ],
+    "lr": [
+     24,
+     -36
+    ],
+    "al": [
+     50,
+     70
+    ],
+    "ar": [
+     60,
+     80
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     -1
+    ],
+    "velocity": 0.6,
+    "gravity": "rising",
+    "inertia": [
+     0,
+     0.5
+    ],
+    "hair": [
+     "down",
+     1
+    ]
+   }
+  },
+  "fall": {
+   "title": "fall ??",
+   "add": {
+    "air": -1
+   },
+   "toward": {
+    "ll": [
+     8,
+     -6
+    ],
+    "lr": [
+     16,
+     -10
+    ],
+    "al": [
+     20,
+     30
+    ],
+    "ar": [
+     20,
+     30
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     1
+    ],
+    "velocity": 0.5,
+    "gravity": "falling",
+    "inertia": [
+     0,
+     -0.4
+    ],
+    "hair": [
+     "up",
+     1
+    ]
+   }
+  },
+  "land": {
+   "title": "land ??",
+   "toward": {
+    "lean": 6,
+    "air": 0,
+    "head": [
+     0,
+     1
+    ],
+    "ll": [
+     22,
+     -24
+    ],
+    "lr": [
+     16,
+     -28
+    ],
+    "al": [
+     0,
+     10
+    ],
+    "ar": [
+     -10,
+     0
+    ]
+   },
+   "motion": {
+    "velocity": 0.2,
+    "gravity": "landing",
+    "inertia": [
+     0,
+     1
+    ],
+    "hair": [
+     "up",
+     2
+    ],
+    "flags": [
+     "landing"
+    ]
+   }
+  },
+  "recover": {
+   "title": "recover ??",
+   "scale": {
+    "ll": 0.4,
+    "lr": 0.4,
+    "al": 0.5,
+    "ar": 0.5,
+    "lean": 0.4,
+    "head": 0.0,
+    "air": 0.0
+   },
+   "motion": {
+    "velocity": 0,
+    "gravity": "grounded",
+    "inertia": [
+     0,
+     -0.3
+    ],
+    "flags": [
+     "recovering"
+    ]
+   }
+  },
+  "lunge": {
+   "title": "lunge ??",
+   "toward": {
+    "lean": 12,
+    "x": 1,
+    "ll": [
+     -30,
+     -24
+    ],
+    "lr": [
+     40,
+     10
+    ],
+    "al": [
+     -10,
+     -10
+    ],
+    "ar": [
+     62,
+     70
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 0.8,
+    "gravity": "grounded",
+    "inertia": [
+     -0.5,
+     0
+    ]
+   }
+  },
+  "recoil": {
+   "title": "recoil ??",
+   "add": {
+    "lean": -8,
+    "x": -1,
+    "head": [
+     -1,
+     0
+    ],
+    "al": [
+     -10,
+     -16
+    ],
+    "ar": [
+     -14,
+     -20
+    ]
+   },
+   "set": {
+    "eyes": "half"
+   },
+   "motion": {
+    "dir": [
+     -1,
+     0
+    ],
+    "velocity": 0.3,
+    "gravity": "grounded",
+    "inertia": [
+     -1,
+     0
+    ],
+    "flags": [
+     "injured"
+    ]
+   }
+  },
+  "stagger": {
+   "title": "stagger ??",
+   "add": {
+    "lean": -4,
+    "ll": [
+     -8,
+     -6
+    ],
+    "lr": [
+     10,
+     -12
+    ]
+   },
+   "set": {
+    "eyes": "half"
+   },
+   "motion": {
+    "dir": [
+     -1,
+     0
+    ],
+    "velocity": 0.2,
+    "gravity": "grounded",
+    "inertia": [
+     -0.5,
+     0.3
+    ],
+    "flags": [
+     "injured"
+    ]
+   }
+  },
+  "reach": {
+   "title": "reach ??",
+   "add": {
+    "lean": 3,
+    "ar": [
+     70,
+     60
+    ]
+   },
+   "motion": {
+    "dir": [
+     1,
+     0
+    ],
+    "velocity": 0,
+    "gravity": "grounded",
+    "inertia": [
+     0.3,
+     0
+    ]
+   }
+  },
+  "turn": {
+   "title": "turn back ??",
+   "add": {
+    "turn": -1,
+    "head": [
+     -1,
+     0
+    ]
+   },
+   "set": {
+    "look": "w"
+   },
+   "motion": {
+    "dir": [
+     -1,
+     0
+    ],
+    "velocity": 0.2,
+    "gravity": "grounded",
+    "inertia": [
+     0.5,
+     0
+    ]
+   }
+  },
+  "tumble": {
+   "title": "tumble to the ground ??",
+   "add": {
+    "lean": 20,
+    "x": 1,
+    "head": [
+     0,
+     1
+    ]
+   },
+   "set": {
+    "eyes": "closed"
+   },
+   "motion": {
+    "dir": [
+     1,
+     1
+    ],
+    "velocity": 0.4,
+    "gravity": "falling",
+    "inertia": [
+     0.5,
+     1
+    ],
+    "flags": [
+     "landing",
+     "injured",
+     "dirty"
+    ]
+   }
+  }
+ },
+ "frame_tags": {
+  "walk": [
+   [
+    "mid_walk",
+    "footfall"
+   ],
+   [
+    "mid_walk"
+   ],
+   [
+    "mid_walk"
+   ],
+   [
+    "mid_walk",
+    "push_off"
+   ],
+   [
+    "mid_walk",
+    "footfall"
+   ],
+   [
+    "mid_walk"
+   ],
+   [
+    "mid_walk"
+   ],
+   [
+    "mid_walk",
+    "push_off"
+   ]
+  ],
+  "walk_in": [
+   [
+    "start_walk"
+   ]
+  ],
+  "walk_out": [
+   [
+    "stop"
+   ]
+  ],
+  "run": [
+   [
+    "mid_run",
+    [
+     "footfall",
+     1.6
+    ]
+   ],
+   [
+    "mid_run"
+   ],
+   [
+    "mid_run",
+    "push_off"
+   ],
+   [
+    "mid_run",
+    "airborne"
+   ],
+   [
+    "mid_run",
+    [
+     "footfall",
+     1.6
+    ]
+   ],
+   [
+    "mid_run"
+   ],
+   [
+    "mid_run",
+    "push_off"
+   ],
+   [
+    "mid_run",
+    "airborne"
+   ]
+  ],
+  "run_in": [
+   [
+    [
+     "start_walk",
+     1.5
+    ]
+   ],
+   [
+    "start_walk"
+   ]
+  ],
+  "run_out": [
+   [
+    [
+     "stop",
+     1.5
+    ]
+   ],
+   [
+    "stop",
+    "recover"
+   ]
+  ],
+  "dodge": [
+   [
+    "crouch"
+   ],
+   [
+    "crouch"
+   ],
+   [
+    "jump"
+   ],
+   [
+    "airborne"
+   ],
+   [
+    "fall"
+   ],
+   [
+    "land"
+   ],
+   [
+    "recover"
+   ],
+   [
+    "recover"
+   ]
+  ],
+  "hurt": [
+   [
+    "recoil"
+   ],
+   [
+    "recoil"
+   ],
+   [
+    "stagger"
+   ],
+   [
+    [
+     "stagger",
+     0.5
+    ]
+   ],
+   [
+    "recover"
+   ],
+   [
+    "recover"
+   ],
+   [],
+   []
+  ],
+  "defeated": [
+   [
+    "stagger"
+   ],
+   [
+    "stagger"
+   ],
+   [
+    "crouch"
+   ],
+   [
+    "tumble"
+   ],
+   [
+    "tumble",
+    "land"
+   ],
+   [],
+   [],
+   []
+  ]
+ },
+ "routines": {
+  "hop": {
+   "title": "a little hop ??",
+   "from": "idle",
+   "fps": 12,
+   "steps": [
+    "crouch",
+    "jump",
+    "fall",
+    "land",
+    "recover",
+    "recover:0.6"
+   ]
+  },
+  "stumble": {
+   "title": "a stumble ??",
+   "from": "walk",
+   "fps": 10,
+   "steps": [
+    "stagger",
+    "lunge:0.4",
+    "land:0.6",
+    "recover",
+    "recover:0.6"
+   ]
+  },
+  "step_back": {
+   "title": "a startled step back ??",
+   "from": "idle",
+   "fps": 12,
+   "steps": [
+    "recoil",
+    "recoil:0.5+footfall",
+    "recover",
+    "recover:0.6"
+   ]
+  },
+  "lunge_step": {
+   "title": "a lunging step ??",
+   "from": "ready",
+   "fps": 12,
+   "steps": [
+    "crouch:0.5",
+    "lunge",
+    "lunge:0.4+footfall",
+    "stop",
+    "recover"
+   ]
+  }
+ }
 }

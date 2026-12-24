@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, rel
 from PIL import Image
 import rig
+import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
@@ -136,8 +137,8 @@ def order(style):
 # ---- the skeleton ----
 def bones(body, pose):
     """The pose on a body: [(letter, A, B, w0, w1, flags)] in draw order, and the anchors. Coordinates in cell pixels (origin at the
-    rig's origin: feet stand on its row)."""
-    B = R()["bodies"][body]
+    rig's origin: feet stand on its row). body: a bodies name, or a body dict (folk_body.body_of: a figure's build over it)."""
+    B = body if isinstance(body, dict) else R()["bodies"][body]
     O = R()["origin"]
     nl, nw = B["neck"]
     tl, tw0, tw1 = B["torso"]
@@ -225,7 +226,7 @@ def skin(body, pose):
     turn = int(pose.get("turn", 0))
     out = {}
     bl, an = bones(body, pose)
-    Bd = R()["bodies"][body]
+    Bd = body if isinstance(body, dict) else R()["bodies"][body]
     for ch, A, B, w0, w1, fl in bl:
         u0, v0, tw, th = rc[ch]
         axis = R()["letters"][ch].get("axis", "y")
@@ -484,7 +485,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     sub = sub or {}
     cell, O = R()["cell"], R()["origin"]
     tw, th = R()["texture"]
-    px, fr = skin(fig.get("body", "medium"), pose)
+    px, fr = skin(folk_body.body_of(fig), pose)  # its body with its build (folk_body)
     img = Image.new("RGBA", (cell + 2 * pad, cell), (0, 0, 0, 0))
     o = (O[0] + pad, O[1])
     over = pose.get("over", False) or sub.get("weapon") == "over"
@@ -575,9 +576,10 @@ def compose(fig):
     out = []
     fx = {int(k): v for k, v in fig.get("fx", {}).items()}
     i = 0
+    st = stand(style)
     for n, a in anims(style).items():
-        for p in a["frames"]:
-            pose = full(style, p)
+        for k, p in enumerate(a["frames"]):
+            pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
             out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose))
             i += 1
     return out
@@ -855,6 +857,7 @@ def check(rep):
                     rep("warn", "%s frame %d: the body touches the cell's edge" % (rel(png), f))
                 if not full_px:
                     rep("error", "%s frame %d: empty" % (rel(png), f))
+    folk_body.check(rep)
     for p in figures():
         try:
             compose(rig.load(p))
@@ -908,6 +911,7 @@ def main():
     sh = sp.add_parser("split-head")
     sh.add_argument("id")
     sh.set_defaults(fn=cmd_split_head)
+    folk_body.add_commands(sp)
     a = ap.parse_args()
     a.fn(a)
 

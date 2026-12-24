@@ -1,0 +1,151 @@
+extends Test
+
+# Folk bodies and motion (docs/folk/body.md): a figure's build (limb thickness, lengths), its species apart from its style, animation
+# idioms as frame tags with motion data, building animations from idioms, and the loose parts' response by weight.
+
+const WANDERER := "res://Assets/uv/folk/figures/a-wanderer-ai.json"
+
+
+static func _fig(over := {}) -> Dictionary:
+	var f := UvFigure.json(WANDERER).duplicate(true)
+	f.merge(over, true)
+	return f
+
+
+func test_build_thickness() -> void:
+	var plain := _fig()
+	ok(FolkBuild.body_of(plain) == UvFolk.R()["bodies"]["medium"], "no build: the body's own numbers")
+	var pose := UvFolk.full("steady", UvFolk.anims("steady")["walk"]["frames"][0])
+	var a: Dictionary = UvFolk.skin(FolkBuild.body_of(plain), pose)[0]
+	var b: Dictionary = UvFolk.skin(FolkBuild.body_of(_fig({"build": {"arm_w": 1, "leg_w": 1}})), pose)[0]
+	ok(a != b and b.size() > a.size() + 8, "thicker arms and legs cover more pixels (%d -> %d)" % [a.size(), b.size()])
+	var B := FolkBuild.built(UvFolk.R()["bodies"]["medium"], {"leg_w": 1, "torso_len": 1.25, "arm_len": 0.7})
+	ok(int(B["leg"][2]) == 4 and int(B["hips"][1]) == 9 and int(B["torso"][0]) == 10 and int(B["arm"][0]) == 2,
+			"a build: legs a pixel wider (the hips as wide as them), a longer torso, shorter arms (%s)" % [B])
+	ok(int(FolkBuild.built(UvFolk.R()["bodies"]["small"], {"arm_w": -5})["arm"][3]) == 1, "a limb is never thinner than a pixel")
+	var img_a := UvFolk.frame(plain, UvFolk.prepare(plain), pose)
+	var thin := _fig({"build": {"arm_w": -1}})
+	ok(UvFolk.frame(thin, UvFolk.prepare(thin), pose).get_data() != img_a.get_data(), "a dressed figure shows its build")
+	var fb := FolkBody.new()
+	var d := UvDoll.new()
+	d.figure = WANDERER
+	fb.doll = d
+	var was := fb.image().get_data()
+	fb.leg_width = 1
+	ok(fb.image().get_data() != was and int(fb.build()["leg_w"]) == 1, "a FolkBody's build changes it live")
+	fb.free()
+
+
+func test_overrides_save_and_load() -> void:
+	var d := UvDoll.new()
+	d.figure = WANDERER
+	var sig0 := d.signature()
+	d.species = &"dwarf"
+	d.build = {"arm_w": 1, "torso_len": 1.1}
+	ok(d.signature() != sig0, "species and build are part of the doll's signature")
+	var spec := d.spec()
+	ok(spec.get("species") == "dwarf" and int(spec["build"]["arm_w"]) == 1, "and of its spec")
+	var back := UvDoll.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
+	ok(back.species == &"dwarf" and int(back.build["arm_w"]) == 1 and is_equal_approx(float(back.build["torso_len"]), 1.1),
+			"species and build keep through a save (%s %s)" % [back.species, back.build])
+	ok(back.signature() == d.signature(), "the same look after loading")
+	var plain := UvDoll.new()
+	plain.figure = WANDERER
+	ok(not plain.signature().contains("|sp="), "a doll without them keeps its old signature")
+
+
+func test_species_apart_from_style() -> void:
+	var st := UvFolk.stand("steady")
+	var human := _fig({"species": "human"})
+	var dwarf := _fig({"species": "dwarf", "body": null})
+	ok(FolkBuild.body_name(dwarf) == "stout" and FolkBuild.body_name(_fig({"species": "elf", "body": null})) == "tall",
+			"a species brings its body unless the figure names one")
+	var hs := FolkBuild.posed(human, st, st, "idle", 0)
+	var ds := FolkBuild.posed(dwarf, st, st, "idle", 0)
+	var spread := func(p: Dictionary) -> float: return float(p["lr"][0]) - float(p["ll"][0])
+	ok(spread.call(ds) > spread.call(hs) + 4.0, "a dwarf stands wider than a human (%.1f vs %.1f)" % [spread.call(ds), spread.call(hs)])
+	var dlean: Array = []
+	for style: String in UvFolk.styles():
+		var s2 := UvFolk.stand(style)
+		dlean.append(float(FolkBuild.posed(_fig({"species": "orc", "style": style}), s2, s2, "idle", 0).get("lean", 0)) - float(s2.get("lean", 0)))
+	ok(dlean.all(func(x: float) -> bool: return is_equal_approx(x, 3.0)), "an orc's posture is the same over every style (%s)" % [dlean])
+	var a := UvFolk.pose_of(_fig({"species": "elf", "style": "steady"}), {"a": "walk", "k": 1})
+	var b := UvFolk.pose_of(_fig({"species": "elf", "style": "heavy"}), {"a": "walk", "k": 1})
+	var c := UvFolk.pose_of(_fig({"species": "dwarf", "style": "steady"}), {"a": "walk", "k": 1})
+	ok(a != b and a != c, "style and species each change the walk on their own")
+	ok(FolkBuild.posed(_fig(), st, st) == st, "a figure with neither species nor weight: the pose as it was")
+
+
+func test_idioms_build_animations() -> void:
+	var st := UvFolk.stand("steady")
+	var frs := FolkIdiom.build(st, ["crouch", "jump", "fall", "land", "recover:0.6", "mid_walk~"], st)
+	ok(frs.size() == 6, "a hop from six idioms: six frames")
+	var m := frs.map(func(f: Dictionary) -> Dictionary: return FolkIdiom.motion_of(f))
+	ok(m.all(func(x: Dictionary) -> bool: return not (x["tags"] as Array).is_empty()), "every built frame carries its tags")
+	ok(float(frs[1]["air"]) > float(frs[0]["air"]) and String(m[1]["gravity"]) == "rising", "the jump rises off the ground")
+	ok(String(m[3]["gravity"]) == "landing" and "landing" in m[3]["flags"] and float(m[3]["inertia"][1]) > 0.5,
+			"the landing says so: gravity, flag, a downward push (%s)" % [m[3]])
+	ok("recovering" in m[4]["flags"] and is_equal_approx(float(frs[4]["tags"][0][1]), 0.6), "recover at 0.6 strength, tagged so")
+	var walked: Dictionary = FolkIdiom.build(st, ["mid_walk"], st)[0]
+	ok(float(frs[5]["ll"][0]) > float(walked["ll"][0]) and float(frs[5]["lr"][0]) < float(walked["lr"][0]), "a mirrored stride swaps the legs")
+	var half := FolkIdiom.apply(st, "crouch", 0.5, st)
+	var full_c := FolkIdiom.apply(st, "crouch", 1.0, st)
+	ok(float(half["lean"]) > float(st.get("lean", 0)) and float(half["lean"]) < float(full_c["lean"]), "strength scales an idiom")
+	var hurt := FolkIdiom.motion_of({}, "hurt", 0)
+	ok("injured" in hurt["flags"] and float(hurt["inertia"][0]) < 0, "the hurt's frames are tagged: injured, pushed back")
+	ok("dirty" in FolkIdiom.motion_of({}, "defeated", 3)["flags"], "a fall to the ground is dirty")
+	var walk0 := FolkIdiom.motion_of({}, "walk", 0)
+	ok(String(walk0["gravity"]) == "landing" and "mid_walk" in walk0["tags"], "a walk's contact frame is a footfall mid walk")
+
+
+func test_landing_tilts_head_in() -> void:
+	var st := UvFolk.stand("steady")
+	var land: Dictionary = FolkIdiom.build(st, ["crouch", "jump", "land"], st)[2]
+	var still := _fig()
+	var human := _fig({"species": "human"})
+	var p0 := FolkBuild.posed(still, land, st)
+	var p1 := FolkBuild.posed(human, land, st)
+	ok(int(p1["head"][1]) == int(p0["head"][1]) + 1, "landing: the head dips in a pixel (%s -> %s)" % [p0["head"], p1["head"]])
+	ok(p1.get("hair") is Array and String(p1["hair"][0]) == "up", "and the hair springs up")
+	var run := UvFolk.full("steady", UvFolk.anims("steady")["run"]["frames"][0])
+	var walk := UvFolk.full("steady", UvFolk.anims("steady")["walk"]["frames"][0])
+	ok(int(FolkBuild.posed(human, run, st, "run", 0).get("head", [0, 0])[1]) == int(run.get("head", [0, 0])[1]) + 1,
+			"a run's footfall dips the head")
+	ok(FolkBuild.posed(human, walk, st, "walk", 0).get("head", [0, 0]) == walk.get("head", [0, 0]), "a walk's does not: subtle")
+	var stop := FolkBuild.posed(_fig({"species": "dwarf"}), UvFolk.full("steady", UvFolk.anims("steady")["walk_out"]["frames"][0]), st, "walk_out", 0)
+	var stop0 := UvFolk.full("steady", UvFolk.anims("steady")["walk_out"]["frames"][0])
+	ok(float(stop["lean"]) > float(stop0.get("lean", 0)) + 2.0, "a heavy dwarf's torso carries on into a stop")
+
+
+func test_routines_and_effort() -> void:
+	var t := UvFolk.tables(_fig({"species": "human"}), &"blade")
+	ok(t.has("hop") and t.has("stumble") and (t["hop"]["frames"] as Array).size() == 6, "routines built from idioms play as animations")
+	var hop2 := UvFolk.pose_of(_fig(), {"a": "hop", "k": 1})
+	ok(float(hop2.get("air", 0)) >= 2.0, "a hop's second frame is in the air")
+	var light := UvFolk.tables(_fig({"species": "elf"}), &"blade")
+	var heavy := UvFolk.tables(_fig({"species": "dwarf"}), &"blade")
+	ok(float(heavy["walk_in"]["fps"]) < float(light["walk_in"]["fps"]) and is_equal_approx(float(heavy["walk"]["fps"]), float(light["walk"]["fps"])),
+			"starting takes a heavy body longer; the walk itself keeps its pace")
+
+
+func test_existing_figures_unchanged() -> void:
+	var n := 0
+	for f in DirAccess.get_files_at("res://Assets/uv/folk/figures/"):
+		if not f.ends_with(".json"):
+			continue
+		var fig := UvFigure.json("res://Assets/uv/folk/figures/" + f)
+		if fig.has("species") or fig.has("build") or fig.has("weight"):
+			continue
+		var style := UvFolk.style_of(fig)
+		var st := UvFolk.stand(style)
+		var A := UvFolk.anims(style)
+		var same := true
+		for an: String in A:
+			var k := 0
+			for p: Dictionary in A[an]["frames"]:
+				var full := UvFolk.full(style, p)
+				same = same and FolkBuild.posed(fig, full, st, an, k) == full
+				k += 1
+		ok(same and FolkBuild.body_of(fig) == UvFolk.R()["bodies"][String(fig.get("body", "medium"))], "%s: drawn as before" % f)
+		n += 1
+	ok(n >= 3, "figures without a species or build found (%d)" % n)
