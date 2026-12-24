@@ -183,3 +183,7 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-23,w97-scenarios,sonnet,medium,121426,39,729647,landed
 2026-12-23,w97-soul-species,sonnet,high,157842,53,630432,landed
 2026-12-23,w96-docs,sonnet,medium,83602,7,69912,landed
+2026-12-23,w97-editor,sonnet,high,210076,85,1089837,landed
+2026-12-23,w97-verbs-b,opus,medium,208407,113,1694268,landed
+2026-12-23,w98-journeyforge,opus,medium,197609,63,1020593,landed
+2026-12-23,w97-docs,sonnet,medium,88063,9,81855,landed
