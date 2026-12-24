@@ -55,7 +55,6 @@ func blank() -> Object:
 
 func adopt(o: Object) -> Object:
 	var t := TileDraft.of(o)
-	t.name = t.name.trim_suffix(" ??")  # a person is making it now (CLAUDE.md: ?? marks only an AI's names)
 	_came_from = Catalogue.id_of(t.name)
 	return t
 

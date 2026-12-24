@@ -70,7 +70,6 @@ func adopt(o: Object) -> Object:
 	var l := p.locale
 	if l.rows.is_empty():  # (a bare place is rows that leave the ground as it is)
 		l.rows = _empty(Vector2i(maxi(l.area.size.x, MIN.x), maxi(l.area.size.y, MIN.y))).rows
-	l.name = l.name.trim_suffix(" ??")  # a person is making it now (CLAUDE.md: ?? marks only an AI's names)
 	_came_from = Catalogue.id_of(l.name)
 	return p
 
