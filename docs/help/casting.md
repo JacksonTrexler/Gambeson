@@ -13,15 +13,15 @@ A self skill aims at your unit: press it again or click your unit. An area skill
 Click before the fill is done and the click is held: the cast goes off by itself the moment every target is full. Right-click or {cancel} lets go of the last target stuck, then puts the skill away. What has filled stays filled for the rest of the turn, so switching skills, or moving the pointer away and back, costs nothing twice. Walking the unit lets go of what is stuck; the fill stays.
 
 ## How fast
-A fill takes 0.45 seconds at a stat mod of +0, a little less for each point above (down to 0.12 s) and more for each below (up to 0.8 s). The stat is the skill's own, the one that colours its diamond; a skill of two stats takes the better. Each extra target slows them all: two fill at two thirds of the speed each, three at half. Settings > Gameplay > Target lock speed: Relaxed halves every fill.
+A fill takes <!--n:fill_base-->0.45<!--/n--> seconds at a stat mod of +0, a little less for each point above (down to <!--n:fill_floor-->0.12<!--/n--> s) and more for each below (up to <!--n:fill_cap-->0.8<!--/n--> s). The stat is the skill's own, the one that colours its diamond; a skill of two stats takes the better. Each extra target slows them all: two fill at two thirds of the speed each, three at half. Settings > Gameplay > Target lock speed: Relaxed halves every fill.
 
 ## Half-baked
 When the turn ends (the clock runs out, End turn, or the turn ends by itself) with a cast stuck and part filled, it goes off as it is, at a heavy cost to what it does. Each target counts by its own fill:
 - **Full:** the whole cast.
-- **99%:** about 78%.
-- **90%:** about 57%.
-- **75%:** about 28%.
-- **Under 50%:** nothing reaches that target.
+- **99%:** about <!--n:impact:0.99-->78<!--/n-->%.
+- **90%:** about <!--n:impact:0.9-->57<!--/n-->%.
+- **75%:** about <!--n:impact:0.75-->28<!--/n-->%.
+- **Under <!--n:fail_below-->50<!--/n-->%:** nothing reaches that target.
 
 Only what the cast does shrinks (damage, healing, how strong its effects are); its chance to hit stays. A cast that lands pays its whole cost; one that reaches no one fizzles (the log says so) and costs nothing but the time. Rank doesn't soften the penalty, so a full cast is nearly always better.
 

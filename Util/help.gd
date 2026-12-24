@@ -2,7 +2,10 @@ extends SceneTree
 
 # Writes the Help pages that are generated in game (Guide.kinds(): Checks, Conditions, Ground, Terms) as plain Markdown, so a
 # reader of docs/ sees what a player sees. Run by Util/help.py:
-#   godot --headless --path . -s Util/help.gd -- <dir>     writes <dir>/<id>.md for each generated page
+#   godot --headless --path . -s Util/help.gd -- <dir> [<pages>]
+# writes <dir>/<id>.md for each generated page; with <pages>, also <pages>/<id>.md for each hand-written page holding a figure
+# (a tuning number written as `<!--n:key-->text<!--/n-->`, which the game's Markdown drops, so a reader sees the text; fill() sets it
+# from the tuning, so the page can't drift from it: see figure() for the keys).
 
 
 func _init() -> void:
@@ -11,11 +14,62 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	for id in Guide.ids():
 		if Guide.kinds(id).is_empty():
+			if args.size() > 1:
+				var src := Guide.source(id)
+				if "<!--n:" in src:
+					write("%s/%s.md" % [args[1], id], fill(src))
 			continue
-		var f := FileAccess.open("%s/%s.md" % [dir, id], FileAccess.WRITE)
-		f.store_string(page(id))
-		f.close()
-	quit()
+		write("%s/%s.md" % [dir, id], page(id))
+	quit(_bad)
+
+
+static var _bad := 0
+
+
+static func write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+# `text` with the figure inside each <!--n:key-->...<!--/n--> set from the tuning.
+static func fill(text: String) -> String:
+	var re := RegEx.create_from_string("<!--n:([^>]*?)-->(.*?)<!--/n-->")
+	var out := ""
+	var at := 0
+	for m in re.search_all(text):
+		out += text.substr(at, m.get_start() - at) + "<!--n:%s-->%s<!--/n-->" % [m.get_string(1), figure(m.get_string(1))]
+		at = m.get_end()
+	return out + text.substr(at)
+
+
+# A figure's text from the tuning. Keys: fill_base, fill_floor, fill_cap (CastFillTuning, seconds); impact:<charge> (the percent
+# CastFill.impact lands at that charge, rounded); fail_below, opacity_min (percent); amber_at, red_at, tension_span (FeedbackTuning,
+# seconds); section_gap (HudTuning, pixels).
+static func figure(key: String) -> String:
+	var c := CastFillTuning.current()
+	var f := FeedbackTuning.current()
+	var parts := key.split(":")
+	match parts[0]:
+		"fill_base": return num(c.base)
+		"fill_floor": return num(c.floor_seconds)
+		"fill_cap": return num(c.cap_seconds)
+		"impact": return num(roundf(CastFill.impact(float(parts[1])) * 100.0))
+		"fail_below": return num(roundf(c.fail_below * 100.0))
+		"opacity_min": return num(roundf(HudTuning.current().opacity_min * 100.0))
+		"amber_at": return num(f.amber_at)
+		"red_at": return num(f.red_at)
+		"tension_span": return num(f.tension_span)
+		"section_gap": return num(HudTuning.current().section_gap)
+	printerr("help: unknown figure '%s'" % key)
+	_bad = 1
+	return "?"
+
+
+static func num(x: float) -> String:
+	var t := String.num(x, 2)
+	return t.rstrip("0").trim_suffix(".") if "." in t else t
 
 
 # One generated page as Markdown: its title, then a paragraph per term (name in bold, the definition with its links as plain words).

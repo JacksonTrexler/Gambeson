@@ -12,7 +12,7 @@ Move the battle's panels where you like. Turn it on in Settings > Display > Adju
 The party window, the skills bar along the bottom, the tile pane and the objective make room around wherever the panels stand.
 
 ## Beside it, in Display
-- **UI opacity:** 40 to 100%: fades the panels so the board shows through. Windows stay solid.
-- **Section spacing:** 1 to 8 pixels between the panels, and between the left bar's groups (4 to begin with).
+- **UI opacity:** <!--n:opacity_min-->40<!--/n--> to 100%: fades the panels so the board shows through. Windows stay solid.
+- **Section spacing:** 1 to 8 pixels between the panels, and between the left bar's groups (<!--n:section_gap-->4<!--/n--> to begin with).
 
 Reset on the Display tab puts every panel back where it began, the left bar at its own width, and the opacity and spacing as a new player has them.
