@@ -188,7 +188,7 @@ func save_draft() -> String:
 
 func add_to_project() -> String:
 	if Catalogue.source_run():
-		return Builder.write(item, "res://Effects", Catalogue.id_of(item_name()))
+		return Builder.write(item, ForgeEditor.root + "Effects", Catalogue.id_of(item_name()))
 	return publish()
 
 

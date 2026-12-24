@@ -366,7 +366,7 @@ func save_draft() -> String:
 
 # Add to game: the game's own Scenes/ in a run from the source, the player's content (user://content/units) otherwise.
 func add_to_project() -> String:
-	return write_scene("res://Scenes" if to_project else Content.user_dir(&"unit"))
+	return write_scene(ForgeEditor.root + "Scenes" if to_project else Content.user_dir(&"unit"))
 
 
 # Writes it as a unit scene into dir (an instance of unit.tscn, so Army.scenes() finds it) under a hidden id, and joins it to the pool: the path, or "".

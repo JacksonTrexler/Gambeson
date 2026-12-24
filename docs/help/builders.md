@@ -20,5 +20,17 @@ An option behind a lock glyph is an expanded option: stats and levels, a skill's
 ## Try it
 Plays the thing in a small arena and returns with the work as it was, from the battle's menu button.
 
+## Recipes
+A recipe is a thing's History kept as words: each event is a short title and its value, the last value of each title wins, and replaying it on a blank makes the same thing. Add to game writes one beside the file (`.recipe.json`).
+
+```
+"Name": "Hob Warden"
+"Class": "Fighter"
+"Curly Hair": "Scarlet"
+"Temple": "Stone", "Large"
+```
+
+`Util/god build <kind> --recipe <file>` replays one with no screen and adds the thing as Add to game does: skill, effect, item, terrain, unit, setpiece or journey. Add `--agent` and the name carries ` ??` until a person reviews it. Examples are in `docs/recipes/`.
+
 ## Pad and keyboard
 Tab, the arrow keys and the d-pad move between fields and cards. **Esc** or **B** is Back.

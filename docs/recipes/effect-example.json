@@ -1,0 +1,56 @@
+{
+	"events": [
+		{
+			"a": "Scorch Example",
+			"p": "name",
+			"t": "Name",
+			"v": [
+				"Scorch Example"
+			]
+		},
+		{
+			"a": "poison",
+			"p": "stat",
+			"t": "Stat",
+			"v": [
+				"Poison"
+			]
+		},
+		{
+			"a": 0.05,
+			"p": "amount",
+			"t": "Amount",
+			"v": [
+				"0.05"
+			]
+		},
+		{
+			"a": true,
+			"p": "per_rank",
+			"t": "Per rank",
+			"v": [
+				"On"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"sn": "fire"
+					}
+				],
+				"of": [
+					21,
+					"",
+					""
+				]
+			},
+			"p": "tags",
+			"t": "Tags",
+			"v": [
+				"fire"
+			]
+		}
+	],
+	"kind": "effect"
+}

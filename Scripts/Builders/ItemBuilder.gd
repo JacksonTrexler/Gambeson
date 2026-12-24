@@ -635,7 +635,7 @@ func add_to_project() -> String:
 	if _taken(item_name()):
 		say("Name taken")
 		return ""
-	var path := Builder.write(item, "res://Items", id)
+	var path := Builder.write(item, ForgeEditor.root + "Items", id)
 	if path:
 		lead()._from = path
 		_publish_icon(id)

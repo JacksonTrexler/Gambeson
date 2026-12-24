@@ -1,0 +1,98 @@
+{
+	"events": [
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"area": {
+						"r2i": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"heights": {
+						"pss": []
+					},
+					"key": {
+						"dict": [
+							[
+								"#",
+								{
+									"gid": "563dcdae7718310157a06694416b2cab",
+									"res": "res://Terrain/stone.tres"
+								}
+							]
+						],
+						"types": [
+							[
+								4,
+								"",
+								""
+							],
+							[
+								24,
+								"Resource",
+								"res://Scripts/Terrain.gd"
+							]
+						]
+					},
+					"name": "Temple Example",
+					"rank": 0,
+					"rows": {
+						"pss": [
+							"            ",
+							" ###        ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            ",
+							"            "
+						]
+					},
+					"tags": {
+						"arr": [],
+						"of": [
+							21,
+							"",
+							""
+						]
+					}
+				},
+				"script": "res://Scripts/Locale.gd"
+			},
+			"p": "locale",
+			"t": "Temple Example",
+			"v": [
+				"Stone",
+				"Large"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"sn": "temple"
+					}
+				],
+				"of": [
+					21,
+					"",
+					""
+				]
+			},
+			"p": "tags",
+			"t": "Tags",
+			"v": [
+				"temple"
+			]
+		}
+	],
+	"kind": "setpiece"
+}
