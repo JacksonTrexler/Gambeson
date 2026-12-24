@@ -662,10 +662,15 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="GuidePages" type="VBoxContainer" parent="Root/Help/Column/Body"]
+[node name="PagesScroll" type="ScrollContainer" parent="Root/Help/Column/Body"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="GuidePages" type="VBoxContainer" parent="Root/Help/Column/Body/PagesScroll"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 1
 
 [node name="Guide" type="RichTextLabel" parent="Root/Help/Column/Body"]
