@@ -33,13 +33,12 @@ func _ready() -> void:
 	picker = _pick_row(high.get_parent(), "AllyGlow", "Allied glow", "", HUD.ALLY_GLOWS.keys(), "ally_glow", "Mint")
 	if Prefs.get_pref("hotbar_layout", null) == null and Prefs.get_pref("skills_bottom", false):
 		Prefs.put("hotbar_layout", "bottom")  # (the old "along the bottom" toggle, kept)
-	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar",
-			"Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)
+	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar", "", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)  # what Default does: hotbar.md
 	var display: Node = high.get_parent()
 	adjust_box = CheckButton.new()
 	adjust_box.name = "AdjustUi"
 	adjust_box.text = "Adjust UI"
-	adjust_box.tooltip_text = "Drag the battle's panels where you like and resize the left bar"
+	# (how to drag and resize the panels: controls.md, Settings)
 	display.add_child(adjust_box)
 	display.move_child(adjust_box, 0)
 	_flag(adjust_box, "adjust_ui", false)
@@ -52,7 +51,7 @@ func _ready() -> void:
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
 	var pad_rows := %Tabs.get_node("Controls")
-	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent: raise it if the view drifts", "pad_dead", 5, 60, Pad.dead,
+	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent", "pad_dead", 5, 60, Pad.dead,
 			func(v: int) -> void:
 				Pad.dead = v
 				Pad.apply())
@@ -67,7 +66,7 @@ func _ready() -> void:
 	_flag(%SuspiciousMarks, "suspicious_marks", false)
 	_flag(%ReduceMotion, "reduce_motion", false)
 	_audio_tab()
-	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "Relaxed: a target locks in half the time",
+	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "",
 			["Normal", "Relaxed"], "lock_speed", 1.0, LOCK_SPEEDS)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
