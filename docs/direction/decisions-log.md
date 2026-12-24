@@ -667,3 +667,15 @@
 - [T1] Garbulon included: its prayer did nothing at any rank; Unnerved goes on foes with no save (alt: drop its blessing, one sub-resource). *His lore is still open (sheet-2026-12-23 G1); the user should confirm it fits.*
 - [T1] `on_foes` is a setting, not read off `Effect.helps()` (`fret` is not in `Effect.HARMFUL`). Urlo, Luun and Ramut get none (their prayers act at rank I). A worshipper's skill page shows only its god's blessing.
 - [T2][taste] Status names Cherished ??, Kindled ??, Grounded ??, Buoyed ?? (AI-named, awaiting review); domains: Eros regen, Sol damage, Vetruvis Defense, Drael move AP.
+
+### Test isolation - w103-forge-load (`docs/plans/w103-forge-load.md`)
+- [T1] Per-pid scratch folders in each test and `ForgeEditor.try_path()` from `Drafts.root`, over a global user-dir switch (Godot has no runtime override).
+
+### HUD deslop - w103-deslop-hud (`docs/plans/w103-deslop-hud.md`)
+- [T1] Ten tooltip cuts or moves to Help under the ?904 rule: the party header is a numbers readout, how-tos go to `play.md` and `skills.md`, dock tips one word; kept the greyed-Invite why line, key tips, turn chip, `_why_locked`.
+
+### Brain Drain worth - w103-brain-drain (`docs/plans/w103-brain-drain.md`)
+- [T1] A generic seam (`Battle.status_worth`, `forget_worth`), not a Brain Drain branch.
+- [T1] "What forgetting takes" = allies made out only through the foe's recon, plus its side's sightings when it is the last member forgetting (F132); explored, recalls and noticed tiles left out.
+- [T1] Where it reckons it replaces harm-turns (forgetting does not blunt a turn).
+- [T1] Honest worth at rank I stays 0 casts; *a stronger rank-I effect stays a design call for the user.*

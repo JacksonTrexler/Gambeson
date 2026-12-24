@@ -742,3 +742,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Sweep reads the real `Skill.lasts()`; six blessing mutations caught (w101-tests)**. (?909)
 - [x] **Help numbers generated from tuning, `help.py check` fails on drift; Help page list scrolls (w101-help)**. (?910)
 - [x] **Defaults answered; Wizard root renamed Arcalís (w102-defaults)**. (?911)
+- [x] **Per-pid test scratch folders; `ForgeEditor.try_path()` (w103-forge-load)**. (?912)
+- [x] **HUD tooltip deslop: party readout, cuts, Help moves (w103-deslop-hud)**. (?913)
+- [x] **Brain Drain worth: `Battle.status_worth` / `forget_worth`, `duel.gd` fog (w103-brain-drain)**. (?914)

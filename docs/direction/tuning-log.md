@@ -242,3 +242,12 @@
 
 ### Rank-I prayers - w85-pray-rank-one (`docs/plans/w85-pray-rank-one.md`)
 - [T0] Eros regen 0.05 a rank; Sol damage 0.1 a rank; Vetruvis Defense 1 a rank; Drael move AP 1 a rank; `turns` 1; `bless_worth` 1.0 a unit.
+
+### Brain Drain worth - w103-brain-drain
+- [T0] `AiTuning.forget_seen` 2.0 and `forget_sighting` 2.0 HP a turn (x fail odds x rank); `duel.gd` `fog=N` option.
+
+### Test isolation - w103-forge-load
+- [T0] none.
+
+### HUD deslop - w103-deslop-hud
+- [T0] none.

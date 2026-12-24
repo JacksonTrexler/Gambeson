@@ -19,11 +19,9 @@ Order A → C → B (12-21 sheet, D1 defaults; F282: yes to the one "skill tweak
 Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 to ?820): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w78-camera-bar, w77-shot-driver, w77-deslop-sizes, w78-three-rows, w77-prep-banner.
 - **w80-cast-reactions (?816):** other skills reacting to the `&"cast"` trigger (the hook is built, Reflex is its one user).
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
-- **w81-never-cast-balance (?837, ?841; built ?850, ?854, ?855, ?906):** left: Starpanel, Starnest and Generator need a Power-grid model in the AI; Brain Drain is the card below (w100-brain-drain-worth).
-- **w100-brain-drain-worth (?906):** Brain Drain's AI worth from what forgetting would take (a `worth` key in its behaviour's `foresee`, as ?412 did for Grievance and Paranoia), or a stronger rank I effect (design, a T2/T3). Measure with the fog duel (`Tests/sims/duel.gd`, a 60-seed 3v3 with 60 foliage tiles): today its casts lose 8 points in fog.
+- **w81-never-cast-balance (?837, ?841; built ?850, ?854, ?855, ?906):** left: Starpanel, Starnest and Generator need a Power-grid model in the AI; Brain Drain's worth is built (?914); its stronger rank-I effect is under Needs the user.
 - **w100-deslop-party (?904):** cut `PartyPanel._advise`'s hunch tooltip ("A hunch: it does well") once the Stash card releases `CharacterSheet.gd` and `PartyPanel.gd` (forges section 7, w96-stash).
-- **w100-deslop-hud (?904):** the party header's long tooltip in `HUD.gd` (`hud_test.test_party_help` asserts it); the HUD's own deslop pass.
-- **w101-forge-load (?910):** `forge_editor_test` showed 5 failures in one full-suite run under parallel load (subprocess recipes) that pass alone (40/0); a load-sensitivity look (timeouts, shared `user://` files, or `Arena.chosen` order).
+- **w103-forget-more (?914):** `Battle.forget_worth` leaves out explored tiles, recalls (Memories lessons) and `Unit.noticed` tiles; add them, priced by new `AiTuning` knobs, if a duel shows forgetting still undervalued (number-only).
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
 - **w91-real-sounds (?867, ?872):** waits on `FREESOUND_API_KEY` (the sound asset skill pulls CC0 sounds; agent picks are marked unreviewed).  real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
@@ -169,6 +167,7 @@ Wave 22 follow-ups (need nothing from the user; one builder each, Sonnet high; B
 - The hotbar scroll at 480x270 with six slots (w75-hud-space call 3).
 
 ## Needs the user (not queued)
+- Brain Drain (?914): *a stronger rank-I Brain Drain effect would be needed for the AI to ever cast it in small fights* (design, T2/T3).
 - Which factions despise which (`Faction.despises`, data only; it lowers Command rank): lore, the user's call.
 - Wave 37 (?570 to ?592; F195 to F204): **movement AP numbers and the pace stat (F195); the fight balance shift (F196); the AP bar (F197); the athlete numbers (F198); estimation numbers (F199); the confirm times and the AI path cap (F200); neutral numbers (F201); Blinthe's sprite (F202); the Mercenary and Alloyed Golem reading (F203); Dean and the new tags (F204)**; all built as guessed. Follow-up cards (need nothing from the user): AI path checks capped by wisdom and the stat (move guesses, Trailblazer feeding them); Glossary terms for Con AP and dex AP and Guide text for the AP bar and movement AP; Con AP refresh and rest rules; AI planning around Con AP; a soak run on the movement AP shift; Modest, Insolent, Arrogant and Bleeding heart units placed in a battle.
 - Wave 38 (?593 to ?624; F205 to F211): **tuning leftovers and earned Loyal (F205); Sprite FX (F206); the illusion spells (F207); Anticipation (F208); Illusion Damage (F209); Anxiety (F210); suggestions (F211)**; all built as guessed.
