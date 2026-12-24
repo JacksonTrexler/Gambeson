@@ -178,3 +178,8 @@ date,branch,model,effort,subagent_tokens,tool_uses,duration_ms,result
 2026-12-23,w95-soulforge,sonnet,high,290843,95,1434320,landed
 2026-12-23,w96-keys,sonnet,high,134163,51,833069,landed
 2026-12-23,w95-docs,sonnet,medium,99028,9,114125,landed
+2026-12-23,w96-worldforge-maps,sonnet,high,212808,71,1106919,landed
+2026-12-23,w96-allforge,sonnet,high,310983,98,914251,landed
+2026-12-23,w97-scenarios,sonnet,medium,121426,39,729647,landed
+2026-12-23,w97-soul-species,sonnet,high,157842,53,630432,landed
+2026-12-23,w96-docs,sonnet,medium,83602,7,69912,landed
