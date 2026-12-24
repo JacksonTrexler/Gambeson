@@ -6,5 +6,5 @@
 script = ExtResource("1_scenario")
 name = "Arena"
 scene = "res://Scenes/arena_setup.tscn"
-objective = "Set up the sides, then fight."
+objective = "Custom battle"
 rank = 5

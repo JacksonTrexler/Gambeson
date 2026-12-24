@@ -6,5 +6,5 @@
 script = ExtResource("1_scenario")
 name = "Olentian Incursion"
 scene = "res://Scenes/olentian_incursion.tscn"
-objective = "Break the army, then escape through a portal."
+objective = "Break the army, escape"
 rank = 3

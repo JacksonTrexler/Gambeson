@@ -17,7 +17,7 @@ const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows onc
 	{id = &"skillforge", name = "Skillforge", scene = "res://Scenes/Forges/skillforge.tscn", tint = Color("#ffa040"), kinds = ["skill", "effect"]},
 	{id = &"worldforge", name = "Worldforge", scene = "res://Scenes/Forges/worldforge.tscn", tint = Color("#74c774"), kinds = ["terrain", "setpiece", "scenario"]},
 	{id = &"soulforge", name = "Soulforge", scene = "res://Scenes/Forges/soulforge.tscn", tint = Color("#9a9cff"), kinds = ["unit"]},
-	{id = &"journeyforge", name = "Journeyforge", scene = "res://Scenes/Forges/journeyforge.tscn", tint = Color("#74c0ff")},
+	{id = &"journeyforge", name = "Journeyforge", scene = "res://Scenes/Forges/journeyforge.tscn", tint = Color("#74c0ff"), kinds = ["journey", "way"]},
 	{id = &"allforge", name = "Allforge", scene = "res://Scenes/Forges/allforge.tscn", tint = Color("#e88fd0"), kinds = ["item"]},
 	{id = &"sound", name = "Sound Lab", scene = "res://Scenes/SoundLab/sound_lab.tscn", tint = Color("#e8d86a"), hosted = true},
 	{id = &"ui", name = "UI builder", scene = "res://Scenes/Builders/ui_builder.tscn", tint = Color("#b0b8cc"), debug = true},

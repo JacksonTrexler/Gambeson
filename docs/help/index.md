@@ -26,4 +26,5 @@ Pages, in menu order:
 - [Worldforge](worldforge.md)
 - [Soulforge](soulforge.md)
 - [Allforge](allforge.md)
+- [Journeyforge](journeyforge.md)
 - [Sounds](sounds.md)

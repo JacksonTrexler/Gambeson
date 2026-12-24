@@ -6,5 +6,5 @@
 script = ExtResource("1_scenario")
 name = "Museum"
 scene = "res://Scenes/museum.tscn"
-objective = "Defeat every foe."
+objective = "Defeat every foe"
 rank = 0

@@ -10,7 +10,7 @@ const ARENA_MAP := "res://Scenes/arena.tscn"
 @export_file("*.tscn") var scene := ""  # a full scene (a screen, or a map Play.go wraps); empty with `arena`: the generated arena
 @export var arena: ArenaSetup  # a battle on the generated ground (Arena.chosen); needs no scene
 @export var icon: Texture2D
-@export var objective := ""  # how it is won, one plain line
+@export var objective := ""  # what wins it, in a few goal words ("Defeat every foe"), never an instruction
 @export var rank := 0  # list order, low first; ties by name
 
 
