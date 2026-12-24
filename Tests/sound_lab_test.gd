@@ -4,7 +4,7 @@ extends Test
 # plays its stream untouched; export writes a Cue that shapes the same sound the Lab previewed; Keep/Reject writes only "review".
 # Everything writes under a temp user:// folder: never in Assets/Sounds/.
 
-const TMP := "user://sound_lab_test/"
+var TMP := "user://sound_lab_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 # One second of a steady 0.5 tone (16-bit stereo at the mix rate): any shaping shows as a change in level.
