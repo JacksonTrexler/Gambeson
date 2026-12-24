@@ -203,6 +203,7 @@ func _build() -> void:
 		wind_pick.add_item("wind " + d if d != "none" else "no wind")
 	wind_pick.item_selected.connect(func(i: int) -> void: body.wind = ["none", "up", "down", "left", "right"][i])
 	right.add_child(wind_pick)
+	BioforgeFace.build(self, left, right)  # eyes, mouth and nose pickers, emotes to play (Scripts/BioforgeFace.gd)
 	stage_label = Label.new()
 	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(stage_label)
@@ -287,6 +288,7 @@ func _sync_fields() -> void:
 		(fields[j] as SpinBox).set_value_no_signal(float(body.get(j)))
 	if hair_pick:
 		hair_pick.select(["none", "up", "down", "left", "right"].find(body.hair_dir))
+	BioforgeFace.sync(self)
 	if stage_label and frame_k < poses.size():
 		var p: Dictionary = poses[frame_k]
 		stage_label.text = "%s: weight %s, %s point" % [p.get("stage", "frame %d" % (frame_k + 1)), p.get("weight", "both"), p.get("gravity", "mid")]
@@ -300,6 +302,9 @@ func _keep() -> void:
 		p.merge(bp, true)
 		if not bp.has("hair"):
 			p.erase("hair")
+		for k: String in ["mouth", "nose"]:  # the head's own face: no key
+			if not bp.has(k):
+				p.erase(k)
 	_sync_fields()
 
 

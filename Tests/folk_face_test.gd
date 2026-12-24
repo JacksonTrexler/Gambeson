@@ -162,3 +162,28 @@ func test_reactions() -> void:
 	FolkFx.stop(u.sprite)
 	ok(fx.is_queued_for_deletion(), "until stopped")
 	u.free()
+
+
+func test_bioforge_face() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	b.anim = "idle"
+	b.load_anim()
+	b.show_frame(0)
+	var plain := b.body.image().get_data()
+	var mouth := b.find_child("Mouth", true, false) as OptionButton
+	ok(mouth != null and b.find_child("Eyes", true, false) is OptionButton and b.find_child("Nose", true, false) is OptionButton, "the Animate tab picks eyes, mouth and nose")
+	mouth.select(BioforgeFace.MOUTHS.find("gasp"))
+	mouth.item_selected.emit(BioforgeFace.MOUTHS.find("gasp"))
+	ok(b.poses[0].get("mouth") == "gasp" and b.body.image().get_data() != plain, "a mouth picked shows, kept in the frame")
+	mouth.item_selected.emit(0)
+	ok(not b.poses[0].has("mouth"), "its own mouth again: no key")
+	var eyes := b.find_child("Eyes", true, false) as OptionButton
+	eyes.item_selected.emit(BioforgeFace.EYES.find("droopy"))
+	ok(b.poses[0].get("eyes") == "droopy", "eyes droopy")
+	var row := b.find_child("Emotes", true, false)
+	ok(row != null and row.get_child_count() >= 9, "an emote to play for each (%d)" % (row.get_child_count() if row else 0))
+	var steps := BioforgeFace.play(b, "spooked", 1.5)
+	ok(steps.size() > UvFolk.effect("spooked")["steps"].size() and b.body.fx.get("eyes") == "wide", "an emote plays over the pose at its strength")
+	b.free()

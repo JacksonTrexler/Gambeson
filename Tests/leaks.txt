@@ -10,6 +10,7 @@ builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer466
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6734
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6883
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer7030
+folk_face_test.test_bioforge_face	Bioforge	/root/Bioforge
 folk_face_test.test_hit_flash_and_wince_scale	Unit	/root/Bellows
 forge_editor_test.test_a_recipe_rebuilds_the_skill_headless	ForgeShell	/root/Skillforge
 forge_editor_test.test_add_to_game_writes_wires_checks_and_signs	ForgeShell	/root/Control26154
