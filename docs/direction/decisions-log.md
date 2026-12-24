@@ -631,3 +631,39 @@
 - [T1] `forge_editor_test` Try-it order dependence was the static `Arena.chosen`; the test clears it.
 - [T1] Examples `docs/recipes/<kind>-example.json` are saved from real forge builds (`history.recipe_text`); one table test replays all seven.
 - [T1] Effect, Item, Unit, Journey `add_to_project` honour `ForgeEditor.root`; Terrain and SetPiece get `res_root` set by recipe.gd.
+
+## Cloud batch (2026-12-24)
+
+### Help pages - help-today (`docs/plans/help-today.md`)
+- [T1] *Four pages, not one per system: the Audio settings and the clock warnings share a page because the tab's toggles are about the clock.*
+- [T1] *The half-baked table gives 99%, 90%, 75% and under 50% (computed from the tuning defaults: 78, 57, 28, 0), so the curve reads without the formula.*
+- [T1] *Numbers in the pages are the tuning defaults today; a tuning change wants the page touched (no generation for these).*
+- [T2][taste] Page titles "Cast time", "The reticle", "The clock and sound", "Adjust UI".
+
+### Deslop menus - claude/deslop-menus (`docs/plans/claude-deslop-menus.md`)
+- [T1] Skills screen: "Not equipped: drag it onto the Skills bar" is "Not equipped"; the Unlock / Rank tooltips are gone (they restated the button and cost square); no button at all when `can_spend` is false (was a refusal sentence), and the same for Pick and an inverted page's stat buttons.
+- [T1] Choice trees: skill names only; a guest tree's note is a chip "-1 Affinity", the free first rank a chip "First rank free" (`SkillDetail._chip`).
+- [T1] Settings tooltips cut; each is a line under a new "Settings" section in `controls.md`; Stick deadzone's tip is "Percent". Library: the Sims button's "Needs an upgrade" cut.
+- [T1] `CharacterSheet` and `PartyPanel` listed, not changed (w96-stash's Owns column); the HUD party header tooltip left for the HUD's pass (`hud_test.test_party_help`); `SkillDetail.state()`'s stub text kept (a dev marker).
+- [T3] none.
+
+### Humble - duet-humble-tuning (`docs/plans/duet-humble-tuning.md`)
+- [T1] Target read as 55-65% (w86, queue); AP 6 lands 67 / 58 / 60 at L1 / L5 / L10, L1 two over it and inside the handed card's 65-70; AP 7 not tried.
+- [T0] The duel sim joins `Tests/sims/` (not the suite, not the nightly); `set=` overrides fields in memory only.
+- [T2][taste] No names made up.
+
+### Never cast - claude/never-cast-balance (`docs/plans/never-cast-balance.md`)
+- [T1] Brain Drain: no change. Its casts lose fights even when made castable, sighted or in fog; it needs an AI worth (what forgetting would take) or a stronger rank I effect (design).
+- [T1] `cohen_up` on Haluca not kept: the same casts as the cost change with five rule tests moved; `sweep_test.test_actives`'s spelled-out `lasts()` ignores rank-impact knobs (a harness gap).
+
+### Dictionary audit - dictionary-audit (`docs/plans/dictionary-audit.md`)
+- [T1] Docs only: Burnout row and Recovery Endurance row in `g-dictionary.md`; `skills.md` "wear harder"; `plan.md` "Arcalís and Cleric spell".
+- [T2][taste] C1 rename the Wizard's root "Arcane" to Arcalís (best guess yes, not done: data); C2 "Magic" as the kind beside Martial and Specialist stays; C3 the AI-named skills await their `??` review; C4 White and Green Magic stay (the user's lore words).
+
+### Rank-I prayers - w85-pray-rank-one (`docs/plans/w85-pray-rank-one.md`)
+- [T1] One new file, `Behaviours/blessing.gd` (the brief's "Gods/ and Skills/ only" cannot hold: `ContentCheck.check_behaviours` refuses a foreign behaviour); `Battle.pray()` untouched.
+- [T1] *A blessing adds to the god's prayer at every rank, not only when the prayer has nothing to act on* (alt: gate on `Battle.pray_worth() == 0`).
+- [T1] Reach is rank range (as `aura.gd`), strength rank impact (alt: impact for both, as `Battle.pray()`).
+- [T1] Garbulon included: its prayer did nothing at any rank; Unnerved goes on foes with no save (alt: drop its blessing, one sub-resource). *His lore is still open (sheet-2026-12-23 G1); the user should confirm it fits.*
+- [T1] `on_foes` is a setting, not read off `Effect.helps()` (`fret` is not in `Effect.HARMFUL`). Urlo, Luun and Ramut get none (their prayers act at rank I). A worshipper's skill page shows only its god's blessing.
+- [T2][taste] Status names Cherished ??, Kindled ??, Grounded ??, Buoyed ?? (AI-named, awaiting review); domains: Eros regen, Sol damage, Vetruvis Defense, Drael move AP.

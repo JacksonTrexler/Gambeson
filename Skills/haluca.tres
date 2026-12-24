@@ -25,4 +25,4 @@ radius_per_rank = 1.0
 turns_per_rank = 1
 turns_mod = &"charisma"
 check = SubResource("SkillCheck_1")
-costs = "high ap, high cost, flat rank"
+costs = "high ap, moderate cost, flat rank"
