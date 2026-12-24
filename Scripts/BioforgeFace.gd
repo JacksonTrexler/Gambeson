@@ -59,18 +59,21 @@ static func play(bio: Node, name: String, k: float) -> Array:
 		steps = steps + steps
 	var gap := 1.0 / float(e.get("fps", 12))
 	var body: FolkBody = bio.body
-	var token := randi()
-	body.set_meta(&"emote", token)
-	for i in steps.size() + 1:
+	var was: Variant = bio.get_meta(&"emote") if bio.has_meta(&"emote") else null
+	if was is Tween and (was as Tween).is_valid():
+		(was as Tween).kill()
+	body.fx = steps[0] if not steps.is_empty() else {}
+	body._dirty()
+	if not bio.is_inside_tree():
+		return steps
+	var tw: Tween = bio.create_tween()  # bound to Bioforge: gone with it
+	bio.set_meta(&"emote", tw)
+	for i in range(1, steps.size() + 1):
 		var change: Dictionary = steps[i] if i < steps.size() else {}
-		var show := func() -> void:
-			if is_instance_valid(body) and body.get_meta(&"emote", 0) == token:
-				body.fx = change
-				body._dirty()
-		if i == 0:
-			show.call()
-		elif bio.is_inside_tree():
-			bio.get_tree().create_timer(gap * i).timeout.connect(show)
+		tw.tween_interval(gap)
+		tw.tween_callback(func() -> void:
+			body.fx = change
+			body._dirty())
 	return steps
 
 
