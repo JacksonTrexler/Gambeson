@@ -28,7 +28,7 @@ UPPER, SHADE, TORSO = 16, 32, 64  # flag bits over the region id in a pixel's bl
 REST_W = 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 ADD = ("x", "air", "lean", "turn")  # pose numbers a live effect adds to
 LIMBS = ("al", "ar", "ll", "lr")
-CAPPED = "uUaAhHiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
+CAPPED = "uUaAiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 
 
 def R():
@@ -145,6 +145,7 @@ def bones(body, pose):
     au, af, ah, aw = B["arm"]
     lt, ls, lw, gap = B["leg"]
     fl, fh = B["foot"]
+    drop = float(B.get("shoulder_drop", 1))
     lean = float(pose.get("lean", 0))
     up = (math.sin(rad(lean)), -math.cos(rad(lean)))
     rt = (math.cos(rad(lean)), math.sin(rad(lean)))
@@ -173,7 +174,7 @@ def bones(body, pose):
         a1, a2 = spec[0], spec[1]
         s1 = spec[2] if len(spec) > 2 else 1.0
         s2 = spec[3] if len(spec) > 3 else 1.0
-        sh = add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5)
+        sh = add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5 - drop)  # the arm's root below the shoulder row
         el = add(sh, d(a1), au * s1)
         wr = add(el, d(a2), af * s2)
         tip = add(wr, d(a2), ah)
@@ -223,6 +224,7 @@ def skin(body, pose):
     turn = int(pose.get("turn", 0))
     out = {}
     bl, an = bones(body, pose)
+    Bd = R()["bodies"][body]
     for ch, A, B, w0, w1, fl in bl:
         u0, v0, tw, th = rc[ch]
         axis = R()["letters"][ch].get("axis", "y")
@@ -251,6 +253,7 @@ def skin(body, pose):
         # pixel-art skinning: a steep bone keeps whole rows (each row its width, shifted), a flat one whole columns; never rotated texels
         steep = abs(dy) >= abs(dx)
         cap = 0.5 / L if ch in CAPPED and L > 1e-9 else 0.0
+        corner = float(Bd.get("shoulder_slope", 0)) if ch == "t" else 0.0  # the torso's top row narrower: soft shoulders
         sg = (1.0 if n[0] >= 0 else -1.0) if steep else (1.0 if n[1] >= 0 else -1.0)
         mine = {}
         if L <= 1e-9:
@@ -262,9 +265,10 @@ def skin(body, pose):
                     continue
                 cx = A[0] + tt * dx
                 w = w0 + (w1 - w0) * min(tt, 0.9999)
+                lim = w / 2.0 - (corner if tt * L < 1.0 else 0.0)
                 for x in range(x0, x1 + 1):
                     off = x + 0.5 - cx
-                    if abs(off) <= w / 2.0:
+                    if abs(off) <= lim:
                         mine[(x, y)] = texel(tt * L, off * sg)
         else:
             for x in range(x0, x1 + 1):
@@ -278,14 +282,15 @@ def skin(body, pose):
                     if abs(off) <= w / 2.0:
                         mine[(x, y)] = texel(tt * L, off * sg)
         s = 0.0
-        while s <= L:  # the centre line: a thin bone stays joined however it turns
+        while s < L:  # the centre line: a thin bone stays joined however it turns
             p = add(A, di, s)
             k = (int(math.floor(p[0])), int(math.floor(p[1])))
             if k not in mine:
                 mine[k] = texel(s, 0.0)
             s += 0.5
         out.update(mine)
-    return out, an
+    gy = R()["origin"][1]  # nothing below the ground row (a capped shin past a one-row foot)
+    return {k: v for k, v in out.items() if k[1] < gy}, an
 
 
 def frame_image(px, cell):
@@ -346,7 +351,8 @@ def prepare(fig):
            "head": head, "eye": eye if head else None, "lids": {},
            "hair": uv.recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None,
            "helm": uv.recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None,
-           "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3}
+           "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3,
+           "darker": darker(fig.get("textures", []), ramps, spec)}
     if head is not None:  # a head harvested from unit art says where the neck meets it and where its eyes sit
         hs = uv.load(uv.side_of(fig["head"]))
         if hs.get("joint"):
@@ -364,8 +370,33 @@ def eyes_img(fig, ctx, which):
     return ctx["lids"][which]
 
 
-def shade(c):
-    return ((c[0] * 4) // 5, (c[1] * 4) // 5, (c[2] * 4) // 5, c[3])
+def darker(texs_paths, ramps, spec):
+    """colour -> the next tone down of its material, as the figure's textures are recoloured (deep stays deep): a far limb's shade
+    stays on the palette. UvFolk.darker is the same."""
+    import uv
+    from recolor import ramp_of, recolor_part
+    out = {}
+    for t in texs_paths:
+        side = uv.load(uv.side_of(t))
+        mats = side.get("materials", {})
+        chosen = {m: ramp_of(m, n) for m, n in ramps.items() if m in mats}
+        for m in sorted(mats):
+            ts = mats[m]
+            idx = [i for i, c in enumerate(ts) if c]
+            if not idx:
+                continue
+            img = Image.new("RGBA", (len(idx), 1), (0, 0, 0, 0))
+            for k, i in enumerate(idx):
+                img.putpixel((k, 0), tuple(int(ts[i][q:q + 2], 16) for q in (1, 3, 5)) + (255,))
+            got = recolor_part(img, side, chosen, side.get("tolerance", spec["tolerance"])).load()
+            final = [got[k, 0] for k in range(len(idx))]
+            for k in range(len(idx)):
+                out[final[k]] = final[max(k - 1, 0)]
+    return out
+
+
+def shade(ctx, c):
+    return ctx["darker"].get(c, c)
 
 
 def frame(fig, ctx, pose, sub=None, pad=0):
@@ -403,7 +434,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
             if u < tw and v < th and t[u, v][3]:
                 c = t[u, v]
                 if b & SHADE:
-                    c = shade(c)
+                    c = shade(ctx, c)
                 img.putpixel((X, Y), c)
                 if b & 15 == 5:
                     hands.append((X, Y, c))

@@ -15,7 +15,7 @@ const TORSO := 64
 const REST_W := 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
 const ADD := ["x", "air", "lean", "turn"]
 const LIMBS := ["al", "ar", "ll", "lr"]
-const CAPPED := "uUaAhHiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
+const CAPPED := "uUaAiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 const GLEAM := [Color("#f4f6f7"), Color("#cfe0ff")]
 # a combat style's action (anims.json uv styles) -> the folk animation that plays it
 const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
@@ -184,6 +184,7 @@ static func bones(body: String, pose: Dictionary) -> Array:
 	var lw := float(B["leg"][2])
 	var fl := float(B["foot"][0])
 	var fh := float(B["foot"][1])
+	var drop := float(B.get("shoulder_drop", 1))
 	var lean := float(pose.get("lean", 0))
 	var up := [sin(rad(lean)), -cos(rad(lean))]
 	var rt := [cos(rad(lean)), sin(rad(lean))]
@@ -214,7 +215,7 @@ static func bones(body: String, pose: Dictionary) -> Array:
 		var side: float = spec[0]
 		var k: String = spec[1]
 		var limb: Array = pose[k]
-		var sh := add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5)
+		var sh := add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5 - drop)  # the arm's root below the shoulder row
 		var el := add(sh, dv(float(limb[0])), au * _limb(limb, 2))
 		var wr := add(el, dv(float(limb[1])), af * _limb(limb, 3))
 		var tip := add(wr, dv(float(limb[1])), ah)
@@ -250,6 +251,7 @@ static func skin(body: String, pose: Dictionary) -> Array:
 	var turn := int(pose.get("turn", 0))
 	var out := {}
 	var ba := bones(body, pose)
+	var Bd: Dictionary = R()["bodies"][body]
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
 		var A: Array = bone[1]
@@ -275,6 +277,7 @@ static func skin(body: String, pose: Dictionary) -> Array:
 		var y1 := int(ceil(maxf(ay, B[1]) + wm))
 		var steep := absf(dy) >= absf(dx)
 		var cap := 0.5 / L if CAPPED.contains(ch) and L > 1e-9 else 0.0
+		var corner := float(Bd.get("shoulder_slope", 0)) if ch == "t" else 0.0  # the torso's top row narrower: soft shoulders
 		var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
 		var mine := {}
 		if L <= 1e-9:
@@ -286,9 +289,10 @@ static func skin(body: String, pose: Dictionary) -> Array:
 					continue
 				var cx := ax + tt * dx
 				var w := w0 + (w1 - w0) * minf(tt, 0.9999)
+				var lim := w / 2.0 - (corner if tt * L < 1.0 else 0.0)
 				for x in range(x0, x1 + 1):
 					var off := x + 0.5 - cx
-					if absf(off) <= w / 2.0:
+					if absf(off) <= lim:
 						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
 		else:
 			for x in range(x0, x1 + 1):
@@ -302,13 +306,18 @@ static func skin(body: String, pose: Dictionary) -> Array:
 					if absf(off) <= w / 2.0:
 						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
 		var s := 0.0
-		while s <= L:  # the centre line: a thin bone stays joined however it turns
+		while s < L:  # the centre line: a thin bone stays joined however it turns
 			var k := Vector2i(int(floor(ax + dix * s)), int(floor(ay + diy * s)))
 			if not mine.has(k):
 				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
 			s += 0.5
 		out.merge(mine, true)
-	return [out, ba[1]]
+	var gy := int(R()["origin"][1])  # nothing below the ground row (a capped shin past a one-row foot)
+	var kept := {}
+	for k: Vector2i in out:
+		if k.y < gy:
+			kept[k] = out[k]
+	return [kept, ba[1]]
 
 
 static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: float, w0: float, w1: float, t: float, dd: float) -> Vector3i:
@@ -345,7 +354,7 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
 		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
-		"head_at": Vector2i(-4, -8), "gap": 3}
+		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen)}
 	if not head.is_empty():  # a head harvested from unit art says where the neck meets it and where its eyes sit
 		var hs := UvFigure.part(fig["head"]).info()
 		if hs.has("joint"):
@@ -363,8 +372,37 @@ static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
 	return lids[which]
 
 
-static func shade(c: Color) -> Color:
-	return Color8(c.r8 * 4 / 5, c.g8 * 4 / 5, c.b8 * 4 / 5, c.a8)
+# colour (rgba32) -> the next tone down of its material, as the figure's textures are recoloured (deep stays deep): a far limb's shade
+# stays on the palette. Util/folk.py darker is the same.
+static func darker(paths: Array, chosen: Dictionary) -> Dictionary:
+	var out := {}
+	for t: String in paths:
+		var p := UvFigure.part(t)
+		var mats := p.materials()
+		var mine := {}
+		for m: String in chosen:
+			if mats.has(m):
+				mine[m] = chosen[m]
+		var tol := int(p.info().get("tolerance", PartData.table("spec").get("tolerance", 1)))
+		var names: Array = mats.keys()
+		names.sort()
+		for m: String in names:
+			var px := {}
+			var k := 0
+			for c: Variant in mats[m]:
+				if c != null:
+					px[Vector2i(k, 0)] = c
+					k += 1
+			if k == 0:
+				continue
+			var got := PartOps.recolor(px, mats, mine, tol)
+			for i in k:
+				out[(got[Vector2i(i, 0)] as Color).to_rgba32()] = got[Vector2i(maxi(i - 1, 0), 0)]
+	return out
+
+
+static func shade(ctx: Dictionary, c: Color) -> Color:
+	return ctx["darker"].get(c.to_rgba32(), c)
 
 
 # One pose dressed: an Image (cell + 2 pad wide). sub: look, eyes, grip (more weapon turns), gleam, weapon "over" (a sub-frame's keys).
@@ -394,7 +432,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
 				var c := t.get_pixel(t3.x, t3.y)
 				if (t3.z & SHADE) != 0:
-					c = shade(c)
+					c = shade(ctx, c)
 				img.set_pixel(X, Y, c)
 				if (t3.z & 15) == UvFigure.GLOVES:
 					hands[Vector2i(X, Y)] = c
