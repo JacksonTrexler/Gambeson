@@ -493,8 +493,10 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var o := O + Vector2i(pad, 0)
 	var over: bool = pose.get("over", false) or sub.get("weapon", "") == "over"
 	var grip := int(sub.get("grip", 0))
+	var own: Variant = FolkMaterials.owners(fig, ctx)  # material tags (folk_materials.gd): which part drew each pixel; null untagged
+	var hown := {}
 	if fig.get("weapon") and not over:
-		_held(img, fig, ctx, fr, o, grip)
+		_held(img, fig, ctx, fr, o, grip, own)
 	var hands := {}
 	var texs: Array = ctx["texs"]
 	for k: Vector2i in px:
@@ -510,6 +512,9 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				if (t3.z & SHADE) != 0:
 					c = shade(ctx, c)
 				img.set_pixel(X, Y, c)
+				if own != null:
+					own[Vector2i(X, Y)] = Vector3i(i, t3.x, t3.y)
+					hown[Vector2i(X, Y)] = own[Vector2i(X, Y)]
 				if (t3.z & 15) == UvFigure.GLOVES:
 					hands[Vector2i(X, Y)] = c
 				break
@@ -521,7 +526,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
-		stack.append([jostle(ctx["head"], ctx.get("hair_mask", {}), pose.get("hair"), (ctx["eye_at"] as Vector2i).y), at])
+		stack.append([jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y), at, FolkMaterials.HEAD])
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
 		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
 			var moved := {}
@@ -529,17 +534,24 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var g := _gaze(pose)
 			for k: Vector2i in e:
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
-			stack.append([moved, at + ctx["eye_at"]])
+			stack.append([moved, at + ctx["eye_at"], FolkMaterials.EYES])
 	if not (ctx["hair"] as Dictionary).is_empty():
 		var ha: Vector2i = ctx["hair_at"]
-		stack.append([jostle(ctx["hair"], null, pose.get("hair"), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y), neck + ha])
+		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y), neck + ha, FolkMaterials.HAIR])
 	if not (ctx["helm"] as Dictionary).is_empty():
-		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i)])
+		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i), FolkMaterials.HELM])
 	for layer: Array in stack:
-		UvFigure.put(img, _squashed(layer[0], layer[1], neck, tilt), Vector2i.ZERO)
+		var sq := _squashed(layer[0], layer[1], neck, tilt)
+		UvFigure.put(img, sq, Vector2i.ZERO)
+		FolkMaterials.claim(own, img, sq, layer[2], neck)
 	if fig.get("weapon") and over:
-		_held(img, fig, ctx, fr, o, grip)
+		_held(img, fig, ctx, fr, o, grip, own)
 		UvFigure.put(img, hands, Vector2i.ZERO)
+		if own != null:
+			for k: Vector2i in hands:
+				own[k] = hown[k]
+	if own != null:  # material tags change their parts' pixels (folk_materials.gd)
+		FolkMaterials.apply(img, fig, ctx, pose, sub, own)
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		_gleam(img, fig, ctx, fr, o, grip)
 	return img
@@ -597,7 +609,7 @@ static func _gaze(pose: Dictionary) -> Array:
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
 
 
-static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
+static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null) -> void:
 	var cache: Dictionary = ctx["weapon"]
 	if not cache.has("hand"):
 		cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
@@ -606,6 +618,12 @@ static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, 
 	if not cache.has(g):
 		cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
 	UvFigure.put(img, cache[g], o + Vector2i(int(hand[0]), int(hand[1])))
+	if own != null:  # material tags: the weapon's pixels (FolkMaterials)
+		var at := o + Vector2i(int(hand[0]), int(hand[1]))
+		var placed := {}
+		for k: Vector2i in cache[g]:
+			placed[k + at] = true
+		FolkMaterials.claim(own, img, placed, FolkMaterials.WEAPON, Vector2i.ZERO)
 
 
 static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> void:
@@ -634,11 +652,12 @@ static func compose(fig: Dictionary) -> Array[Image]:
 	var i := 0
 	var A := anims(style)
 	for n: String in A:
-		for p: Dictionary in A[n]["frames"]:
-			var pose := full(style, p)
+		var fs: Array = A[n]["frames"]
+		for k in fs.size():
+			var pose := full(style, fs[k])
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
-			out.append(frame(fig, ctx, pose))
+			out.append(frame(fig, ctx, pose, {"a": n, "k": k}))  # a, k: the animation and frame (material tags' motion)
 			i += 1
 	return out
 
