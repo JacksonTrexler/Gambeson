@@ -197,6 +197,18 @@ func test_a_painted_map_plays_with_its_ground() -> void:
 	ok(h.keys().all(func(c: Vector2i) -> bool: return h[c] == bare.heights[c] or c in [Vector2i(10, 10), Vector2i(11, 10)]), "and the rest is the map its seed gives")
 	ok(arena.result.anchors[1] == Vector2i(20, 6) and arena.result.anchors[0] == bare.anchors[0], "a side stands where it was put, the other on the ring")
 	n.free()
+	var clip := map.copy()  # a map narrower than its ground lays only what is on it
+	clip.size = Vector2i(7, 24)
+	clip.sides[0].anchor = Vector2i(2, 12)
+	clip.sides[1].anchor = Vector2i(4, 12)
+	Arena.chosen = null
+	var small: Node = load("res://Scenes/arena.tscn").instantiate()
+	small.get_node("Battle/Arena").setup = clip
+	tree.root.add_child(small)
+	await tree.process_frame
+	var sb: Battle = small.get_node("Battle")
+	ok(sb.terrain(Vector2i(6, 5)) == stone and sb.terrain(Vector2i(7, 5)) != stone, "ground past the map's edge is not laid")
+	small.free()
 	# saved, rebuilt from its log
 	var path := Builder.write(bl.item, SCRATCH, "moat")
 	var back := load(path) as ArenaSetup

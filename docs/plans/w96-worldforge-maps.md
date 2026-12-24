@@ -31,3 +31,23 @@ Card `w96-worldforge-maps` of `docs/plans/forges.md` (2 L11; 6 Worldforge row; 7
 - [T2][taste] Event values: the brush alone ("Stone", "Height 3", "Noise", "Clear", the faction, "Ring").
 - [T0] CELL_MIN 4, CELL_MAX 14 (map painter); shade alpha 0.5 low to 0 high; anchor mark 3x3 at alpha 0.35, centre 0.9.
 - No ` ??` names: tabs, tools and chips are the user's or plain words.
+
+## Tests
+`Tests/worldforge_test.gd`: two tests added (+2 tests), one line each updated to the Map tab (`s.page(2)` text, tab titles "Tile", "Set piece", "Map"). `test_a_painted_map_plays_with_its_ground` (event titles/values, a battle of the saved copy has the ground where painted, painted heights, the rest the seed's, an anchor, ground past the map clipped, file round trip, log replay, rewind and forward, Fill) and `test_heights_are_read_from_the_ground` (corner offset, space = noise, clamp, flood over them, empty ground = no change). Suite 16654 -> 16671 checks, 1663 -> 1665 tests, 0 failed. `Tests/builders_test.gd` scenario test unchanged and green (standalone scene still runs the builder).
+Mutations (each failed the named test, reverted): plan ignores painted heights (2 tests); generate skips the ground (1); anchors ignore the given cell (1); `height_at` ignores the corner (2); stroke title not the map's (1); `Rect2i` not encoded in ForgeLog (1, the replay); ground not clipped to the map (1, after adding the clip check: it passed unnoticed first).
+
+## Acceptance
+- Digest (`S/w96-digest.gd`, as w95's: `Arena.plan()` md5 per `Arenas/` preset, piece table, known tags), before and after identical: duel 3ffc8250..., flooded_ruins 70d0e6db..., three_way b6cf8a60..., uv_legion f356c217..., pieces ab179435... (12).
+- `soak combat_test`: `30 battles: Lancin 24, Nemes 6 | turns 13-26 | digest 1155142943` before and after.
+- `tile.py check` ok, `skill.py check` ok (`known_tags.json` regenerated: +anchor, +height), `sfx.py check` ok; launch log only "11 resources still in use at exit".
+- `help.py check` fails on `docs/help/generated/terms.md` stale from w96-keys' tags, on main already: not regenerated here (a host `help.py gen` fixes it); worldforge.md itself passes.
+
+## Shots
+Before (the Scenario tab's builder, standalone state `scenario_builder`), `.ui-check/before`, 8 sizes: `UI-CHECK 1 errors, 124 warnings, 0 notes in 8 captures`. After (state `worldforge_map`), `.ui-check/after`: `1 errors, 205 warnings, 0 notes in 8 captures`. The error is the OS giving 1170x2104 at portrait (same as before). Warnings are tap-small and text-small at the touch sizes (the same classes as before; the Paint card's chips are 22 px a tap, as the Set piece tab's, so there are more of them). Looked at wide and portrait: tabs Tile / Set piece / Map, Map and Paint cards, tool row, side chips, the painter with two stone strokes, a raised block, an anchor moved, the preview beside it. First capture showed the ground palette cut by the fold and a 24 px tile (576 px tall): cell cap 14.
+
+## Undone / next
+- Painting is tile at a time; no drag of an anchor, no brush sizes, no line or rect tools (Fill only).
+- No flood brush (the level is a field). No check for a side standing in water (a painted height may put it there).
+- Resizing the map doesn't crop or pad the ground; a re-saved map keeps rows past its edge.
+- `worldforge`, `worldforge_piece` ui states report "couldn't reach" (no `return true`): w95's, left.
+- `Tests/leaks.txt` is rewritten by test runs; not committed.
