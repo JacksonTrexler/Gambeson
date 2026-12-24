@@ -212,7 +212,7 @@ func test_actives() -> void:
 		ok(held.size() == es.filter(func(e: Effect): return e.stat != "regain" and e.min_rank <= r).size(), "%s: its effects are on %s (%d of %d)" % [s.name, t.name, held.size(), es.size()])
 		for e: Effect in held:
 			var a: Unit.Applied = t.timed[e]
-			var turns := e.turns if e.turns else s.turns + s.turns_per_rank * r + (maxi(u.mod(s.turns_mod), 0) if s.turns_mod else 0)  # (Skill.lasts(), spelled out)
+			var turns := e.turns if e.turns else s.lasts(r, u)  # the game's own duration, rank-impact and stat-impact included
 			ok(a.total == turns, "%s: %s lasts %d turns, not %d" % [s.name, e.stat, a.total, turns])
 			ok(a.rank == r or not e.per_rank, "%s: %s at rank %d, not %d" % [s.name, e.stat, a.rank, r])
 		weighed += _weigh(t, held, base, func(e): return t.timed[e].rank, func(e): return t.timed[e].strength(e), s.name)
