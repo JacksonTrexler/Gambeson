@@ -144,7 +144,7 @@ func test_blessing_by_god() -> void:
 	v(1).energy = v(1).max_energy
 	var unnerved := blessing(&"garbulon")
 	var bh: Behaviour = pray.behaviours.filter(func(x: Behaviour): return x.get(&"god") == &"garbulon")[0]
-	ok(is_equal_approx(float(bh.foresee(b.cast_of(v(1), pray, v(1), 1, false)).get("worth", 0.0)), float(bh.get(&"worth"))), "the AI: worth one foe")
+	ok(is_equal_approx(float(bh.foresee(b.cast_of(v(1), pray, v(1), 1, false)).get("worth", 0.0)), float(bh.get(&"bless_worth"))), "the AI: worth one foe")
 	ok(b.cast(v(1), pray, v(1)) and unnerved in v(3).timed and unnerved not in v(4).timed and unnerved not in v(1).timed and unnerved not in v(2).timed,
 			"Garbulon: the foe beside it unnerved; the far foe, itself and its ally not")
 	v(1).timed.clear()

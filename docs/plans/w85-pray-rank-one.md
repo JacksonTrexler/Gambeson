@@ -19,7 +19,7 @@ Prays to its god, blessing nearby allies with a status of its domain (Garbulon: 
 ## 4. Building blocks
 | Part | Block | New? |
 |---|---|---|
-| verb | `Behaviours/blessing.gd`: a god-gated aura (aura.gd's afflict loop), settings `god`, `effect`, `on_foes`, `turns`, `worth` | new behaviour |
+| verb | `Behaviours/blessing.gd`: a god-gated aura (aura.gd's afflict loop), settings `god`, `effect`, `on_foes`, `turns`, `bless_worth` | new behaviour |
 | effects | inline Effects on Pray (regen, damage, defense, move_ap); `Effects/unnerved.tres` | no new stat or status |
 | reach | Pray's `radius_per_rank` (rank range) | no |
 | cost | Pray's own, hand-set, unchanged | no |
@@ -32,7 +32,7 @@ Prays to its god, blessing nearby allies with a status of its domain (Garbulon: 
 | Vetruvis defense | 1 a rank | Pray, Effect_vetruvis | Mage Armor 1 |
 | Drael move_ap | 1 a rank | Pray, Effect_drael | Aethendine 1 |
 | turns | 1 | blessing.gd | Flamedance 1 |
-| worth | 1.0 a unit (x rank for per-rank) | blessing.gd | a +1 Defense or 5% regen turn is worth less than a blow; alone at rank I it doesn't pay Pray's 4, so the AI prays when its side is bunched or the god's own prayer has something |
+| bless_worth | 1.0 a unit (x rank for per-rank) | blessing.gd | a +1 Defense or 5% regen turn is worth less than a blow; alone at rank I it doesn't pay Pray's 4, so the AI prays when its side is bunched or the god's own prayer has something |
 
 ## 6. Readings and taste
 See Calls.

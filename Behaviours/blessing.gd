@@ -10,7 +10,7 @@ extends Behaviour
 @export var effect: Effect  # what it puts on: a status of the god's domain (Eros regen, Sol damage, Vetruvis Defense, Drael move AP)
 @export var on_foes := false  # on foes within its reach rather than allies (Garbulon's Unnerved ??: unease is its gift to its enemies)
 @export_range(1, 5, 1) var turns := 1  # how many of their side's turns it lasts (precedent: Flamedance, 1)
-@export_range(0.0, 10.0, 0.1) var worth := 1.0  # the AI's worth for each unit it lands on, x rank impact for a per-rank effect, in AI.gd's HP scale (foresee(); AiTuning.pray_worth is the god's prayer's)
+@export_range(0.0, 10.0, 0.1) var bless_worth := 1.0  # the AI's worth for each unit it lands on, x rank impact for a per-rank effect, in AI.gd's HP scale (foresee(); AiTuning.pray_worth is the god's prayer's)
 
 
 func _serves(u: Unit) -> bool:
@@ -38,11 +38,11 @@ func apply(c: Cast) -> void:
 		b.drive(o, effect, a)
 
 
-# What it would land on now, for the AI (AI._radiate() sums it with the god's prayer's): `worth` a unit, x rank impact for a per-rank effect.
+# What it would land on now, for the AI (AI._radiate() sums it with the god's prayer's): `bless_worth` a unit, x rank impact for a per-rank effect.
 func foresee(c: Cast) -> Dictionary:
 	if not _serves(c.caster) or c.battle == null:
 		return {}
-	return {worth = worth * _blessed(c).size() * (c.impact_rank() if effect.per_rank else 1)}
+	return {worth = bless_worth * _blessed(c).size() * (c.impact_rank() if effect.per_rank else 1)}
 
 
 # It carries out what its effect says (SkillTerms: no impact of its own; its reach is Pray's radius_per_rank, its price Pray's own, hand-set).
