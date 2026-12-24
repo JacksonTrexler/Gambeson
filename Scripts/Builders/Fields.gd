@@ -292,6 +292,7 @@ class Pair extends Field:
 # Array[StringName]: each tag a chip in its colour (Tags.color()), a click takes it off; "+ tag" opens the known tags (and a word of
 # your own) to put one on.
 class TagList extends Field:
+	var vocab: Array[Catalogue.Entry] = []  # the words it may hold, when it is not free (a bio's tempers, gods): a pick is one of them, a held word outside is marked
 	var chips := HFlowContainer.new()
 	var add := Fields._trigger("+ tag")
 
@@ -304,29 +305,36 @@ class TagList extends Field:
 		line.add_child(add)
 
 	func open_picker() -> Picker:
-		var entries: Array[Catalogue.Entry] = []
-		for t in Catalogue.tags():
-			entries.append(Catalogue.word_entry(t))
-		return Picker.open(add, entries, func(e: Catalogue.Entry) -> void: put(StringName(e.id)), {scope = &"tags", new = true, skip = read()})
+		var entries: Array[Catalogue.Entry] = vocab
+		if vocab.is_empty():
+			for t in Catalogue.tags():
+				entries.append(Catalogue.word_entry(t))
+		return Picker.open(add, entries, func(e: Catalogue.Entry) -> void: put(StringName(e.id)), {scope = &"tags" if vocab.is_empty() else StringName("tags/" + ",".join(vocab.slice(0, 2).map(func(e: Catalogue.Entry) -> String: return e.id))), new = vocab.is_empty(), skip = read()})
+
+	# Whether word is one it may hold (any, when it has no vocabulary).
+	func allows(word: StringName) -> bool:
+		return vocab.is_empty() or vocab.any(func(e: Catalogue.Entry) -> bool: return e.id == String(word))
 
 	# Puts a tag on (a typed word as a tag id: lower case, underscores).
 	func put(word: StringName) -> void:
 		var tag := StringName(String(word).strip_edges().to_lower().replace(" ", "_"))
 		var arr: Array = read()
-		if tag != &"" and tag not in arr:
+		if tag != &"" and tag not in arr and allows(tag):
 			arr.append(tag)
 			write(arr)
 			refresh()
 
 	func refresh() -> void:
+		add.text = "+ tag" if vocab.is_empty() else "+ Add"
 		for c in chips.get_children():
 			c.queue_free()
 		for t: StringName in read():
 			var b := Button.new()
 			b.text = String(t)
 			b.flat = true
-			b.add_theme_color_override(&"font_color", Tags.color(t))
-			b.tooltip_text = "Remove %s" % t
+			var known := allows(t)
+			b.add_theme_color_override(&"font_color", Tags.color(t) if known else Ui.FOE)
+			b.tooltip_text = "Remove %s" % t if known else "Not a known word: remove %s" % t
 			b.pressed.connect(func() -> void:
 				var arr: Array = read()
 				arr.erase(t)

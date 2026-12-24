@@ -27,7 +27,27 @@ func form_target() -> Object:
 
 func form_options() -> Dictionary:
 	return {only = LAYOUT_BIO, open = ["Seems", "Temper", "Feels"], labels = BIO_LABELS, at = "bio/", shown = _shown,
-			enums = {behaviour = [""] + Bio.BEHAVIOURS, spec = [""] + Bio.SPECS}}
+			enums = {behaviour = [""] + Bio.BEHAVIOURS, spec = [""] + Bio.SPECS}, vocab = vocabularies()}
+
+
+# The words each tag list of a bio may hold (a Picker over them, nothing typed): `also` the tempers; `favours` the gods (a unit's god ids, tinted by their
+# domain tag); `prefers` what Skill.fits() reads: a skill's tags, the postures, the kinds.
+static func vocabularies() -> Dictionary:
+	var tempers: Array[Catalogue.Entry] = []
+	for w in Bio.BEHAVIOURS:
+		tempers.append(Catalogue.word_entry(w))
+	var gods: Array[Catalogue.Entry] = []
+	for g in God.all():
+		var e := Catalogue.Entry.new(String(g.id).capitalize(), "", func() -> StringName: return g.id)
+		e.id = String(g.id)
+		gods.append(e.set_tags([g.tag] if g.tag != &"" else []))
+	var leans: Array[Catalogue.Entry] = []
+	var seen: Array[StringName] = []
+	for w: StringName in Unit.POSTURES + [&"active", &"passive", &"toggle"] + Catalogue.tags():
+		if w not in seen:
+			seen.append(w)
+			leans.append(Catalogue.word_entry(w))
+	return {also = tempers, favours = gods, prefers = leans}
 
 
 func expanded() -> Array[StringName]:
