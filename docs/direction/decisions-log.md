@@ -569,3 +569,37 @@
 - [T1] A style is on offer when a figure of that kind exists for the unit's art and every `unit_states` resolves through `DollLook.resolve`; a pick gives the unit a copy of that doll on its body, or none for a pose sheet; one event "Animation"; greyed = disabled chip with a `Form.Lock`, no sentence (R18).
 - [T1] Species pick = event "Species"; an owned doll also gets the species' default body as a second event "Body"; the body picker stays an expanded option and `UnitBuilder._keyed` ignores a species-default body.
 - [taste] Chips in flow rows; one "Figure" card with the body row; preview lines "Dwarf, Stout" and "Bearded" only when worn.
+
+## Wave 97 to 98 (2026-12-23)
+
+### Editor - w97-editor (`docs/plans/w97-editor.md`)
+- [T1] The main screen does not host `crucible.tscn` in place (that needs `@tool` on every forge script and on Skill, Effect, Tier, Behaviour, plus the autoload-less statics working in the editor). It is a screen of buttons that plays each forge scene with `play_custom_scene`, where `OS.has_feature("editor")` makes it the source run it already supports; the editor scans when the played scene stops (0.5 s timer). The seam for hosted tabs is `ForgeEditor.editor()`.
+- [T1] A builder that runs in the editor's own process scans the file system on a res:// write, and Try it (`Builder.play`) calls `ForgeEditor.play_try`: setup to `user://forge/try.tres`, `play_custom_scene(Play.SCENE)`; `Arena._ready` reads it when `chosen` is null and uses it up (`take_try`).
+- [T1] `author` on Builder ("person" default, `ForgeEditor.AGENT`); `credit` in `add_now` sets `ai = true` where the thing has it, else appends ` ??` once to the name (items).
+- [T1] AI-made copy: `SkillBuilder.adopt` keeps `ai`; `set_item_name` clears `ai` when the name changes (editing the name is the review). Item, SetPiece and Terrain adopt are not changed (files outside the card).
+- [T1] `Builder.add_now()` is Add to game without a screen; the tool check (`ForgeEditor.TOOLS`) runs after a write under `ForgeEditor.root`, its count (`_tool_bad`) joins the badge and never disables the button.
+- [T1] `ForgeEditor.root` ("res://") is where Add to game writes; tests and `--to` point it elsewhere; `ForgeEditor.runner` replaces running a tool (tests).
+- [T1] Skill Add to game writes the .tres, a placeholder icon, then `ForgeEditor.wire` for "Its class can learn it" and the tree + "after" picks; no ResourceSaver on Roles or Trees. `Catalogue` offers `SkillRoot` = `Trees/*.tres`.
+- [T1] `skill.py wire <id> [--role R,..] [--tree T (--after S | --root N) ...] [--dry-run]` reuses `put_on_tree` / `put_in_options`; a skill already there is skipped with a line, exit 0.
+- [T1] `Util/recipe.gd`: `god build <kind> --recipe <file> ...` for skill, effect, item, terrain; exit 0 added, 1 not added, 2 usage. Unit is not offered (its blank is a scene).
+- [T2][taste] The plugin screen is plain buttons (the forges' own names, no `??`).
+
+### Verbs B - w97-verbs-b (`docs/plans/w97-verbs-b.md`)
+- [T1] `Cast.refused` rather than a Variant return from `cast_at()`: one generic flag any takeover can set; Rift's true-and-done is untouched.
+- [T1] The channel's start lands through `apply_at()` like every tile verb, so a forged skill can channel and drop a zone at once.
+- [T1] `channel.tile_target()` is `tile`, not `area`: `area` would put Metea in `AI._blast`'s path and change the sim; `Skill.target()` still says area through `channels()`.
+- [T1] A `gripping()` hook (one word added to `ContentCheck.DOES`, outside the card's list) rather than Battle reading `grip.drowns`: the drowning rule sits with its describe, and Hitch's bare grip has a hook so "does nothing" passes.
+- [T1] The gist phrases and keys (cc, magic_damage) moved to the behaviours' `gist_parts()`; `Gist.FIELD_KEYS` is empty.
+- [T1] `channel.gd` and `grip.gd` say `foresees()` false: true put Drown in `AI._line_up()`, reordered `Battle.units` and moved the soak digest (1155142943 to 2797412216); found by diffing per-seed AI logs.
+- [T2][taste] grip's gist phrase: "holding it" for a bare grip, "drowning it" with drowns.
+
+### Journeyforge - w98-journeyforge (`docs/plans/w98-journeyforge.md`)
+- [T1] A step is a Scenario, an ArenaSetup or a Dungeon (`Array[Resource]`); "arena preset" and "map" are both ArenaSetups; a hand-made map scene goes in as a Scenario (Scenario tab, Put in journey). No new Scenario field.
+- [T1] Venture on is not gated on winning (D3 default: no new rules); after the last step the journey ends and Venture on falls back to `Home.next_scene`.
+- [T1] The active journey is a static (`Journey.active`, `Journey.step`), not saved: a restart drops it.
+- [T1] `start_level` is a floor on `Game.level` at begin (lifts, never lowers); `party_size` cuts `Game.party` at begin; `carry` is appended to a copy of each arena step's modifiers (map scenes have no modifier seam without Battle edits).
+- [T1] Try it plays a deep copy, sets the starter out when there is a hero, and returns to the forge through `Builder._menu_back`.
+- [T1] ScenarioTab's draft kind is `way` (the Map tab's `scenario` would collide in Drafts); Crucible kinds `["journey", "way"]`.
+- [T1] Objective rule: warn "too wordy" past `GOAL_WORDS` words or ending in "."; warn "no goal" when empty; bad "nothing to play". Name rule: "name taken" against `Scenario.all()` unless copied from it.
+- [T1] `Scenario.gd`'s objective comment rewritten (it is the form row's tooltip), one line outside the card's list.
+- [T2][taste] Words: tabs "Journey", "Scenario"; "Steps", "+ Step", "Up", "Down", "x", "Party", "Start level", "Carried", "Plays", "Scene", "Put in journey"; Arena objective "Custom battle". No `??` (plain words or the user's).

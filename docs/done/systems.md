@@ -726,3 +726,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Allforge v1: Item, Appearance and Icon tabs (w96-allforge)**. (?890)
 - [x] **Scenarios as data, `Play` replaces the map wrappers (w97-scenarios)**. (?891)
 - [x] **Soulforge species, body, animation style and facial hair (w97-soul-species)**. (?892)
+- [x] **The forges in the Godot editor: plugin screen, `skill.py wire`, `god build --recipe` (w97-editor)**. (?893)
+- [x] **Channel and grip flag groups become behaviours (w97-verbs-b)**. (?894)
+- [x] **Journeyforge v1: Journey and Scenario tabs, `Home` Venture on (w98-journeyforge)**. (?895)

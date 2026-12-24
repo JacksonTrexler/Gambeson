@@ -196,3 +196,15 @@
 
 ### Species - w97-soul-species (`docs/plans/w97-soul-species.md`)
 - [T0] none new.
+
+## Wave 97 to 98 (2026-12-23)
+
+### Editor - w97-editor (`docs/plans/w97-editor.md`)
+- [T0] Watch timer 0.5 s (`screen.watch`).
+
+### Verbs B - w97-verbs-b (`docs/plans/w97-verbs-b.md`)
+- [T0] `builders_test`'s Vector2i "pair" field reads `effect.dice` now `drowns` is gone from Skill (rule unchanged).
+- [T0] `Assets/content/known_tags.json` regenerated (`grapples` literal gone, `grip` in).
+
+### Journeyforge - w98-journeyforge (`docs/plans/w98-journeyforge.md`)
+- [T0] `ScenarioTab.GOAL_WORDS` 5.
