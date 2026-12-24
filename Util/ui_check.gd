@@ -24,10 +24,10 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
-const PLAY := "res://Scenes/arena_play.tscn"
+const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
 
 # Thresholds (guesses to tune: say so in the report when one is wrong for a screen).
 const SLACK := 1.0  # design px a rect may stick out before it counts
@@ -83,6 +83,7 @@ func _initialize() -> void:
 	Prefs.SAVE = "user://settings_uicheck_%d.cfg" % pid
 	Save.PATH = "user://save_uicheck_%d.json" % pid
 	KeyBinds.SAVE = "user://keybinds_uicheck_%d.cfg" % pid
+	Drafts.root = "user://forge_uicheck_%d" % pid  # (the icon editor's strokes, the builders' autosaves)
 	Stats.persist = false
 	DirAccess.make_dir_recursive_absolute(_out)
 	FileAccess.open(ProjectSettings.globalize_path("res://.ui-check/.gdignore"), FileAccess.WRITE)  # Godot skips the folder
@@ -120,6 +121,7 @@ func _run() -> void:
 	print("UI-CHECK %d errors, %d warnings, %d notes in %d captures -> %s/report.md" % [errors,
 			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "WARN").size(),
 			_findings.filter(func(f: Dictionary) -> bool: return f.sev == "NOTE").size(), _states.size() * _sizes.size(), _out])
+	Drafts.wipe()
 	quit(1 if _strict and errors > 0 else 0)
 
 
@@ -139,6 +141,210 @@ func _enter(state: String) -> bool:
 			return true
 		"skill_builder", "unit_builder", "scenario_builder", "ui_builder":
 			change_scene_to_file("res://Scenes/Builders/%s.tscn" % state)
+			await _frames(8)
+			return current_scene != null
+		"icon_builder":  # the pixel editor on a skill's icon, a few strokes in (its Picker closed, its draft kept out of the player's)
+			change_scene_to_file("res://Scenes/Builders/icon_builder.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			for p in root.get_children():
+				if p is Picker:
+					p.close()
+			var icons: IconBuilder = current_scene
+			icons.open(&"skill", "mindpalace")  # (a white placeholder: 32x32, the states tint it)
+			icons.canvas.set_color(Color("#c9915a"))
+			icons.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
+			icons.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
+			icons.canvas.undo()
+			await _frames(8)
+			return true
+		"home":  # the wagon, the walker beside the anvil
+			change_scene_to_file("res://Scenes/home.tscn")
+			await _frames(6)
+			if current_scene.has_method("features"):
+				current_scene.place(Vector2i(3, -2))  # (beside the anvil, Home.CRUCIBLE)
+			await _frames(30)  # (the camera glides to him)
+			return current_scene != null
+		"forge_shell":  # the test forge (Tests/forge_shell.tscn): the skill tab up, its cost gone bad (a mark, a count)
+			change_scene_to_file("res://Tests/forge_shell.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			current_scene.select(1)
+			await _frames(4)
+			current_scene.current.item.ap = 0.0
+			current_scene.current.item.cost = 0
+			current_scene.current._redraw()
+			await _frames(4)
+			return true
+		"skillforge", "skillforge_status", "skillforge_icon":  # Skillforge, a skill named Ember Ring with fire, a strong intensity, a ring zone: its tab, then the Status tab on a status, the Icon tab on the skill's icon
+			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
+			change_scene_to_file("res://Scenes/Forges/skillforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var sb: SkillBuilder = current_scene.current
+			sb.name_box.text = "Ember Ring"
+			sb.name_box.text_changed.emit("Ember Ring")
+			sb.compose.toggle_damage(&"fire")
+			sb.compose.set_intensity(&"strong")
+			var zone := sb.compose.add_behaviour("res://Behaviours/zone.gd")
+			sb.compose.set_pattern_kind(zone, &"ring")
+			await _frames(8)
+			if state == "skillforge_status":
+				current_scene.select(1)
+				await _frames(4)
+				var fx: EffectBuilder = current_scene.current
+				fx.name_box.text = "Scorched"
+				fx.name_box.text_changed.emit("Scorched")
+				fx.set_stat("poison")
+				fx.item.amount = 0.05
+				fx._changed(&"amount")
+			elif state == "skillforge_icon":
+				current_scene.jump(sb, &"icon", &"icon")
+		"worldforge", "worldforge_piece":  # Worldforge: the Tile tab with a stroke and a name, or the Set piece tab with a Temple painted (drafts kept in a folder of their own)
+			Drafts.root = "user://forge_uicheck"
+			change_scene_to_file("res://Scenes/Forges/worldforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			if state == "worldforge":
+				var tile: TerrainBuilder = current_scene.current
+				tile.name_box.text = "Slate"
+				tile.name_box.text_changed.emit("Slate")
+				tile.canvas.set_color(Color("#c9915a"))
+				tile.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
+				tile.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
+			else:
+				current_scene.select(1)
+				await _frames(4)
+				var piece: SetPieceBuilder = current_scene.current
+				piece.name_box.text = "Temple"
+				piece.name_box.text_changed.emit("Temple")
+				piece.item.tags.assign([&"temple"])
+				piece._changed(&"tags")
+				piece._resize(Vector2i(12, 9))
+				piece.brush = load("res://Terrain/stone.tres")
+				for row in [1, 7]:
+					piece._press(Vector2i(1, row))
+					for x in range(2, 11):
+						piece._put(Vector2i(x, row))
+					piece._release()
+				piece.brush = load("res://Terrain/shrine.tres")
+				piece._press(Vector2i(6, 4))
+				piece._release()
+			await _frames(8)
+		"worldforge_map":  # Worldforge's Map tab (the scene ./gscenario opens), a duel started from, a moat and a hill painted, a side moved, a flood
+			Drafts.root = "user://forge_uicheck"
+			change_scene_to_file("res://Scenes/Forges/worldforge_map.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var map: ScenarioBuilder = current_scene.current
+			for i in map.start.item_count:
+				if map.start.get_item_text(i) == "Duel":
+					map._start_from(i)
+			await _frames(4)
+			map.item.flood_level = 2
+			map._changed(&"flood_level")
+			map.brush = load("res://Terrain/stone.tres")
+			for y in [8, 15]:
+				map._press(Vector2i(6, y))
+				for x in range(7, 26):
+					map._put(Vector2i(x, y))
+				map._release()
+			map._use_tool(&"height")
+			map.level = 6
+			for y in range(10, 14):
+				map._press(Vector2i(14, y))
+				for x in range(15, 19):
+					map._put(Vector2i(x, y))
+				map._release()
+			map._use_tool(&"anchor")
+			map.side = 1
+			map._press(Vector2i(26, 11))
+			map._use_tool(&"ground")
+			await _frames(8)
+			map.form_scroll.ensure_control_visible(map.painter)
+			await _frames(4)
+			return true
+		"soulforge", "soulforge_persona", "soulforge_look":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
+			change_scene_to_file("res://Scenes/Forges/soulforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var unit: UnitBuilder = current_scene.current
+			var from := "Prefab Duelist" if state == "soulforge_look" else "Wolf"  # (the Look tab: a figure with sibling styles to pick)
+			for i in unit.start.item_count:
+				if unit.start.get_item_text(i) == from:
+					unit._start_from(i)
+			unit.name_box.text_changed.emit("%s Twin" % from)
+			current_scene.select(1)
+			await _frames(4)
+			current_scene.current.form.fields[&"behaviour"].write(&"timid")
+			current_scene.current.form.fields[&"appearance"].write("")
+			current_scene.select(2 if state == "soulforge_look" else 1 if state == "soulforge_persona" else 0)
+			await _frames(6)
+			return true
+		"allforge", "allforge_look", "allforge_icon":  # Allforge, an armor item named Bronze Mail (rare, an effect, an emblem) with a torso in bronze metal: its tab, the Appearance tab, the Icon tab
+			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
+			change_scene_to_file("res://Scenes/Forges/allforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var ib: ItemBuilder = current_scene.current
+			ib.name_box.text = "Bronze Mail"
+			ib.name_box.text_changed.emit("Bronze Mail")
+			ib.set_rarity("rare")
+			ib.add_effect(ItemBuilder._blank_effect())
+			ib.set_emblem(&"rho_up")
+			current_scene.select(1)
+			await _frames(4)
+			var ab: AppearanceBuilder = current_scene.current
+			ab.set_part(&"torso", load("res://Assets/parts-sample/duelist-torso-medium-ai.tres"))
+			ab.set_ramp("metal", "bronze")
+			await _frames(6)
+			if state == "allforge":
+				current_scene.select(0)
+			elif state == "allforge_icon":
+				current_scene.jump(ab, &"icon", &"icon")
+			await _frames(6)
+			return true
+		"journeyforge", "journeyforge_scenario":  # Journeyforge, a journey named Two Roads (the Museum, then the duel arena, carrying pond): its tab, and the Scenario tab on a copy of the Museum
+			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
+			change_scene_to_file("res://Scenes/Forges/journeyforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var jb: JourneyBuilder = current_scene.current
+			jb.name_box.text = "Two Roads"
+			jb.name_box.text_changed.emit("Two Roads")
+			jb.add_step(load("res://Scenarios/museum.tres"))
+			jb.add_step(load("res://Arenas/duel.tres"))
+			(jb.item as Journey).carry.append(&"pond")
+			jb.form.note(&"carry")
+			jb._make_form()  # (the tag row shows the carried tag)
+			if state == "journeyforge_scenario":
+				current_scene.select(1)
+				await _frames(4)
+				var st: ScenarioTab = current_scene.current
+				for i in st.start.item_count:
+					if st.start.get_item_text(i) == "Museum":
+						st._start_from(i)
+				st.name_box.text = "Night Museum"
+				st.name_box.text_changed.emit("Night Museum")
+			await _frames(6)
+			return true
+		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
+			Drafts.root = "user://forge_uicheck"
+			var sketch := Skill.new()
+			sketch.name = "Ember Hex"
+			Drafts.save("skill", sketch, ForgeLog.new())
+			change_scene_to_file("res://Scenes/Forges/crucible.tscn")
 			await _frames(8)
 			return current_scene != null
 		"picker", "picker_tags":  # the skill builder with a Picker open (its effects list; its tag list with a word typed)
@@ -251,7 +457,7 @@ func _battle() -> bool:
 	entry.role.pick(entry.roles[0])
 	entry.next_scene = ""
 	entry._play()
-	change_scene_to_file(PLAY)
+	load("res://Scripts/Play.gd").go(self, PLAY)
 	var t0 := Time.get_ticks_msec()
 	while _hud == null and Time.get_ticks_msec() - t0 < 10000:
 		await process_frame

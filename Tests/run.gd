@@ -56,7 +56,9 @@ func _initialize() -> void:
 	# The same for the save file and the key binds: never the player's own, never another run's.
 	var pid := OS.get_process_id()
 	Save.PATH = "user://save_test_%d.json" % pid
+	Content.ROOT = "user://content_test_%d" % pid  # player content too (Tests/content_test.gd)
 	KeyBinds.SAVE = "user://keybinds_test_%d.cfg" % pid
+	Drafts.root = "user://forge_test_%d" % pid  # the forge kit's autosave and logs
 	Stats.persist = false  # no battle a test fights writes the stats store (stats_test turns it on at a folder of its own)
 	OS.add_logger(ScriptErrors.new())  # a test that crashes mid-way is a failed test
 	ScriptErrors.take()
@@ -204,6 +206,8 @@ func _wipe() -> void:
 	for p in [Prefs.SAVE, KeyBinds.SAVE, path, path + ".bad", path + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	Save.loaded = false
+	Drafts.wipe()
+	Drafts._remove(Content.ROOT)  # the run's player content (Tests/content_test.gd)
 
 
 # A list file: a word a line (# comments): Tests/slow.txt, Tests/risk.txt.

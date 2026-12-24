@@ -73,6 +73,22 @@ CUES.update({
                      bus="UI", volume_db=-8, cooldown=0.12, voices=1),
 })
 
+# The forge kit's moments (Builder fires them through Feedback.fire; buttons sound through UiFeel, so none of these is a click): the same root and
+# sine body as the UI family, a little longer. save: two rising notes (sealed); try: a sweep up into a bright ring (lit); bad: one soft low dip (less
+# than ui_error, which a refused press already plays); good: a rising ding (the last problem gone); place: a tiny tick, jittered (a drag is a patter).
+CUES.update({
+    "forge_save": dict(sounds={"forge_save": [(0, .12, 440, 440, "sine", .45, 20), (.08, .2, 659, 659, "sine", .45, 16), (.08, .12, 1320, 1320, "sine", .1, 36)]},
+                       bus="UI", volume_db=-6, cooldown=0.1, voices=2),
+    "forge_try": dict(sounds={"forge_try": [(0, .03, 0, 0, "puff", .3, 0), (0, .22, 330, 880, "sine", .4, 9), (.12, .22, 880, 880, "sine", .35, 14), (.12, .12, 1760, 1760, "sine", .1, 30)]},
+                      bus="UI", volume_db=-5, cooldown=0.15, voices=1),
+    "forge_bad": dict(sounds={"forge_bad": [(0, .1, 233, 208, "sine", .5, 30), (0, .04, 0, 0, "puff", .2, 0)]},
+                      bus="UI", volume_db=-10, cooldown=0.15, voices=1),
+    "forge_good": dict(sounds={"forge_good": [(0, .1, 880, 880, "sine", .4, 22), (.06, .22, 1320, 1320, "sine", .4, 14), (.06, .12, 1760, 1760, "sine", .08, 30)]},
+                       bus="UI", volume_db=-8, cooldown=0.2, voices=1),
+    "forge_place": dict(sounds={"forge_place": [(0, .025, 0, 0, "puff", .25, 0), (0, .05, 1047, 1047, "sine", .35, 60)]},
+                        bus="UI", volume_db=-14, cooldown=0.05, voices=2),
+})
+
 LOOP = 8.0  # seconds every music layer runs: one length, so they stay in sync (whole cycles of every partial)
 LAYERS = {  # file -> partials (freq Hz, gain), an amplitude pulse (Hz, depth)
     "music_layer_1": ([(55, .22), (82.5, .12), (110, .05)], (0.125, .2)),

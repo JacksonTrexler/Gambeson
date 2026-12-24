@@ -102,7 +102,7 @@ func test_snare_bleeds() -> void:
 	soak(v(1), 99)
 	Vigil.tuning().hp_max = 0.0  # isolate the bleed from natural rest healing
 	b.travel(v(1), Vector2i(2, 2))
-	var bleed: Effect = snare.lays.wounds[0]
+	var bleed: Effect = snare.behaviour(&"trap").get(&"trap").wounds[0]
 	ok(bleed in v(1).timed and v(1).timed[bleed].rank == 2 and v(1).timed[bleed].turns == 2 + 2 + 1,
 			"sprung: Bleeding, at the snare's rank, for rank (2) + dex mod (2) turns (+ this one)")
 	ok(bleed.wound and bleed.label() == "Bleeding" and bleed.value() == "1d4 + dex mod HP as each of its turns ends; a wound, healed away" and v(1).timed[bleed].by == v(3),

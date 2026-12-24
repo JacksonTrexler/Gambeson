@@ -83,3 +83,45 @@ The plan: `docs/plans/forges.md`. One line each; an id is never reused.
 ## Process
 - R60 Builders keep dense requirement .md files as they learn things. User: "have them use .md files with dense / hard requirement information as they get it".
 - R61 Delegate proactively and self-police slop. User: "delegate proactively and self-police on slop".
+
+## Overlaps with other work (coordinator, 2026-12-23; *readings, not the user's words*)
+- R62 *PR 8 (`modular-units`) is likely the "existing unit creator" the user means: its Tavern unit creator, off Home (`Scripts/Tavern.gd`). Soulforge hosts or absorbs the Tavern and never builds a second appearance editor.*
+- R63 *PR 8 owns figure rendering, rigs, body-type transforms (stout, tall, large, small as seam ops), the component animation system, colour slots and the Tavern's dressing UI. Forge cards own Race data (which species gets which body type, beard rules), the Fibrous Tonic, the key gates, and Soulforge's Look tab, which hosts or reuses the Tavern's dresser.*
+- R64 *Never edit PR 8's files: `addons/paperdoll/uv_*.gd`, `Util/uv.py`, `Util/rig.py`, `Util/figure.py`, `Assets/uv/`, `Scripts/Tavern.gd`.*
+- R65 *If PR 8 isn't on main when w95-soulforge or w97-soul-species starts, build against an interface (a body type by name; is facial hair allowed?) and keep `prefab_doll.gd` edits minimal. Build Soulforge's non-appearance parts first (persona, bio, stats, skills, event log, keys) and the appearance panel against PR 8 once it lands.*
+- R66 *Home.gd edits stay small and late. PR 7 (`claude/home-arena`, the Arena on Home) and PR 8 (the Tavern) both edit it, so merge whichever is on main first. A Home feature is one row of `Home.features()`.*
+- R67 *The Stash (forges.md 6.3, L13) is a cloud session's card that lands through the coordinator, not a forge wave. Its scope: `ItemStore`, `StashPanel`, `Scenes/Stash.tscn`, `StashTuning`, the Stash row of `Home.features()`, and the Game, Save, Journal and HUD stash reads. It starts once w93-content and w94-crucible are on main. Forge cards stay out of those files and start no other stash rewiring. w96-keys still makes the Stashkey item, and the stash reads keys by slot `key`.*
+
+## Shapes as built (what later cards and the Stash session build on)
+- R68 Content (w93-content): `Content.dirs/all/find/id_of/is_player/icon_path/refresh/gid/mark_keyed`.
+  - Player skills save as `user:<id>`, items as paths.
+  - `all()` lists fresh on every call.
+  - Player icons are read with `Image.load_from_file`.
+  - The script scan refuses embedded scripts, scripts outside the allowed folders, and uids that don't match the path.
+  - `ArenaSetup.save_preset` still writes `user://arenas`, and a `duplicate()` keeps its gid.
+  - A unit scene must be written as an `instance=` of `unit.tscn`: `PackedScene.pack()` flattens it and `Army.scenes()` then misses it.
+  - Tests point `Content.ROOT` at a per-run folder.
+- R69 Crucible (w94-crucible): `Home.features()` is a table of cell, label, mark and open, with rows for Library, Venture on and Crucible at `Home.CRUCIBLE` (3,-3).
+  - `Home.come_back_from(cell)` and `Home.arrive` replace `back_from_library`.
+  - The hub's `Crucible.FORGES` table holds id, name, scene, tint and icon, and a tile shows only when its scene exists. The Journeyforge and Allforge scene paths in it are guesses, for their cards to correct.
+  - `CrucibleTuning.open(forge, debug)` gates each forge.
+  - Every forge scene sets `back_scene` to the hub, and `crucible_test` checks that it does.
+- R70 Kit (w93-kit-edit): `ForgeLog` is the one history, titles come from `Form.note()`, and drafts live in `user://forge/autosave/` and `user://forge/drafts/<kind>s/`.
+  - The key map's class is `ForgeKeys`, because `Keys` clashes with `InputScheme.Keys`. Knobs are in `ForgeTuning` and `Tuning/forge.tres`.
+  - The gid seams are `ForgeLog.ref()/resolve()` and `Drafts.key_of()`.
+  - A unit's autosave is a `.tscn`.
+- R71 Validators (w94-validators): `ContentCheck.problems(kind, res, path, others)`.
+  - `ContentCheck.DOES` is the one hook list, and skill.py's HOOKS reads it.
+  - `Assets/content/known_tags.json` is rewritten by `skill.py known-tags`, `skill.py new`/`tag` and `mechanic.py tag`/`carry`. `skill.py check` fails while it is stale.
+  - `Util/parity.sh <scratch>` runs the 40-row mutation table.
+- R72 Keys and Tonic (w96-keys): `Item.slot` has `key`; `Item.instils: Property` (Book group); `Item.instil(unit_or_bio)` puts the property on (a Unit gets its own bio copy and the tags at once) and erases the Tonic from `Game.stash`. Nothing calls it yet: the Stash (R67) or the Party screen gets a "use on a unit" action that calls it.
+- R73 *`Battle._act_use_item` still lets a Tonic be used (wasted) in battle: a guard belongs with the Stash/Party use action.*
+- R74 `Expanded.held()` is the one read of the player's items for key ownership (`Expanded.owns(forge)`: a slot-`key` item tagged with the forge). The Stash card re-points `held()` at its `ItemStore`; keys are never erased.
+- R75 Kit as built by the forges (w95): a tab names itself with `const TAB_NAME` (one const; `TAB` was folded into it at merge). `ForgeShell.pages` is `Array[Control]` (the IconBuilder is not a Builder); `Builder.can_add()`, `Builder.form_target()`, `Form.atom()` (an atom pick as one titled event), Form options `at`/`enums`/`shown`, ForgeLog nested paths ("bio/behaviour").
+- R76 Skillforge (w95-skillforge): `SkillCompose` above the Skill form (damage chips, intensity words with the live price, a Pattern block per area behaviour, hook chips); `EffectBuilder` (Status tab); `Catalogue` reads `Content` (`KINDS`, a Cue line). Keyed is measured against the skill a draft was copied from.
+- R77 Soulforge (w95-soulforge): Unit, Persona and Look tabs share one unit and one ForgeLog (`lead()`). `LookSeam` (bodies, body_of, default_body, beard, `mounts`) is the PR 8 seam: the Tavern's dresser lands as `LookSeam.mounts.append(...)`, a mount, not a rewrite (R62-R65).
+- R78 Worldforge (w95-worldforge-tiles): `SetPieces.all()` = inline list, then `SetPieces/*.tres` by file name, then `user://content/setpieces` (arena digests unchanged); `SetPieces.trying` lays one piece in the next arena for Try it; player tile art is drawn inline in the file (a player .tres can't name a PNG).
+- R79 *Entry's start flow stays as it is until PR 8's Tavern is on main. Then one card rolls the Tavern and Entry's starter creation into Soulforge together (R6, R62); w98-entry-soulforge waits for that.*
+- R80 Editor (w97-editor): `addons/forges/` is a "Crucible" main screen that plays each forge scene with `play_custom_scene`, since the forge scripts aren't `@tool`; hosting forges in place is later work. `ForgeEditor` holds the scan, `credit` (`author`: an agent's work gets `ai = true` / ` ??`), `wire` (`skill.py wire`) and `verify` (the touched tool's check). Try it from the editor goes through `user://forge/try.tres`. `Util/god build <kind> --recipe <file> [--agent] [--role R] [--tree T --after S]` replays a recipe headless for skill, effect, item and terrain.
+- R81 Journeyforge (w98-journeyforge): a `Journey` holds steps (Scenario, ArenaSetup or Dungeon), party_size, start_level and carry tags. `Home.venture()` runs `Journey.next_or(next_scene)`. Venture on doesn't wait for a win (D3). The active journey isn't saved yet. Scenario objectives are goal words, and over 5 words or a full stop gets a "too wordy" warning.
+- R82 Verbs (w95-verbs-a, w97-verbs-b): Trap, Rift, Channel and grip are behaviours (`trap.gd`, `rift.gd`, `channel.gd`, `grip.gd`) with the hooks `cast_at()`, `apply_at()`, `unchanneled()` and `gripping()`, the last in ContentCheck's `DOES` list. `Skill.channels()` and `Skill.holds()` read them. FLAG_CEILING is 84.

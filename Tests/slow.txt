@@ -88,3 +88,5 @@ hud_test.test_check_odds
 megaheal_test.test_heal
 megaheal_test.test_megaheal
 general_test.test_category_gate
+forge_editor_test.test_a_recipe_rebuilds_the_skill_headless
+forge_editor_test.test_the_plugin_loads_in_the_editor

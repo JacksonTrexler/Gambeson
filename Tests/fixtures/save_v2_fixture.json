@@ -1,0 +1,13 @@
+{
+	"version": 2,
+	"hearts": 2,
+	"level": 4,
+	"xp": 7,
+	"hero": {"faction": "res://Factions/lancin.tres", "role": "res://Roles/adventurer.tres", "name": "Wren"},
+	"outfit": {"weapon": {"item": "res://Items/dagger.tres", "rank": 1, "enchant": 0}},
+	"stash": [{"item": "res://Items/hobnail_boots.tres", "rank": 1, "enchant": 0}, {"item": "res://Items/broadsword.tres", "rank": 3, "enchant": 0}],
+	"equipped": ["strike", "", "everyman"],
+	"roster": [{"faction": "res://Factions/lancin.tres", "role": "res://Roles/adventurer.tres", "name": "Wren", "level": 4, "bar": ["strike", "", "everyman"]}],
+	"party": [0],
+	"bonds": {}
+}

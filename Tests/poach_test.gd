@@ -95,14 +95,17 @@ func test_afford_the_cut() -> void:
 	for how in [&"auto", &"tile"]:  # the one price of an auto cast, or a cast at the foe's tile, takes the cut
 		var s: Skill = load("res://Skills/poach.tres").duplicate()
 		s.auto = how == &"auto"
-		s.channel = how == &"tile"
+		if how == &"tile":
+			var bs: Array[Behaviour] = s.behaviours.duplicate()
+			bs.append(load("res://Behaviours/channel.gd").new())  # a channel: cast on a tile
+			s.behaviours = bs
 		v(1).learned.append(slot(s, 1)); v(1).sync_bar()
 		v(1).refresh()
 		v(1).energy = 10
 		v(1).pay(v(1).ap_for(&"skill") - 2.0, &"skill")
 		v(3).hp = 150
 		b._aimed.clear()
-		ok((b.cast_at(v(1), s, v(3).cell) if s.channel else b.cast(v(1), s, v(1))) and is_equal_approx(v(1).ap_for(&"skill"), 0.0), "%s: 2 AP paid of 4" % how)
+		ok((b.cast_at(v(1), s, v(3).cell) if s.channels() else b.cast(v(1), s, v(1))) and is_equal_approx(v(1).ap_for(&"skill"), 0.0), "%s: 2 AP paid of 4" % how)
 		v(1).learned.erase(v(1).learned.back()); v(1).sync_bar()
 		v(1).refresh()
 

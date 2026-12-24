@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="4_behaviour"]
 [ext_resource type="Script" path="res://Behaviours/contest_rider.gd" id="b_contest_rider"]
 [ext_resource type="Resource" path="res://Effects/hitched.tres" id="r_hitched"]
+[ext_resource type="Script" path="res://Behaviours/grip.gd" id="b_grip"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("3_tier")
@@ -26,6 +27,9 @@ term = "grapple"
 gist = "hooking on"
 says = "A hit grapples: a $contest, {o:str mod} + {r:$rank} vs the better of {d:str mod} and {d:dex mod}. Won, it holds the foe, and its moves this turn tow it {r:$rank} tile$s the same way. The grip ends with its turn"
 
+[sub_resource type="Resource" id="Behaviour_grip"]
+script = ExtResource("b_grip")
+
 [resource]
 script = ExtResource("1_skill")
 name = "Hitch"
@@ -35,5 +39,4 @@ ap = 3.0
 cost = 1
 radius = 1.0
 tiers = Array[ExtResource("3_tier")]([SubResource("Tier_1")])
-behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_contest_rider")])
-grapples = true
+behaviours = Array[ExtResource("4_behaviour")]([SubResource("Behaviour_grip"), SubResource("Behaviour_contest_rider")])

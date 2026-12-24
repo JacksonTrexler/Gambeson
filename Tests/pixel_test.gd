@@ -1,0 +1,105 @@
+extends Test
+
+# The pixel canvas and the icon editor (Scripts/Builders/PixelCanvas.gd, IconBuilder.gd; docs/plans/w94-pixel.md): a stroke is one ForgeLog
+# event ("Pixel") so the kit's undo, redo and rewind walk it; the icon is saved at the path Content.icon_path() names for its owner (the
+# game's, a source run, in a folder of the test's own: a shipped icon is never written) and starts from the thing's icon or its placeholder.
+
+
+func canvas() -> PixelCanvas:
+	var c := PixelCanvas.new()
+	tree.root.add_child(c)
+	c.setup(null, [&"fire"])
+	return c
+
+
+func test_paint_fill_undo() -> void:
+	var c := canvas()
+	c.set_color(Color("#e0705a"))
+	c.paint_stroke(&"pencil", [Vector2i(1, 1), Vector2i(5, 1)])
+	ok(c.image.get_pixel(3, 1) == Color("#e0705a") and c.image.get_pixel(3, 2).a == 0.0, "a pencil stroke paints the cells between its points")
+	c.paint_stroke(&"pencil", [Vector2i(1, 3), Vector2i(2, 3)])
+	ok(c.history.events.size() == 2 and c.history.events[0].t == "Pixel" and c.history.events[1].t == "Pixel", "each stroke is its own event, titled Pixel, even two in a moment")
+	c.set_color(Color("#74b4e8"))
+	c.paint_stroke(&"fill", [Vector2i(20, 20)])
+	ok(c.image.get_pixel(30, 30) == Color("#74b4e8") and c.image.get_pixel(3, 1) == Color("#e0705a"), "fill takes the clear ground up to the strokes' edge")
+	ok(c.history.events.size() == 3, "a fill is one event")
+	c.undo()
+	ok(c.image.get_pixel(30, 30).a == 0.0 and c.image.get_pixel(3, 1) == Color("#e0705a"), "undo takes back the fill and no more")
+	c.redo()
+	ok(c.image.get_pixel(30, 30) == Color("#74b4e8"), "redo puts it back")
+	c.rewind(0)
+	ok(c.image.get_pixel(3, 1).a == 0.0, "rewinding to the start is the blank image")
+	c.rewind(2)
+	ok(c.image.get_pixel(3, 1) == Color("#e0705a") and c.image.get_pixel(30, 30).a == 0.0, "rewinding to an event is the image after it")
+	c.set_mirror(true)
+	c.set_color(Color.WHITE)
+	c.paint_stroke(&"pencil", [Vector2i(0, 8)])
+	ok(c.image.get_pixel(0, 8) == Color.WHITE and c.image.get_pixel(31, 8) == Color.WHITE, "mirror paints the other side too")
+	c.set_mirror(false)
+	c.paint_stroke(&"line", [Vector2i(0, 20), Vector2i(10, 24)])
+	ok(c.image.get_pixel(0, 20) == Color.WHITE and c.image.get_pixel(10, 24) == Color.WHITE and c.image.get_pixel(5, 22) == Color.WHITE, "a line runs from where it began to where it ended")
+	c.paint_stroke(&"eyedrop", [Vector2i(3, 1)])
+	ok(c.color == Color("#e0705a") and c.history.events.size() == 4, "the eyedrop takes the colour and leaves no event")
+	c.paint_stroke(&"pencil", [Vector2i(3, 1)], true)
+	ok(c.image.get_pixel(3, 1).a == 0.0, "an erasing stroke paints clear")
+	ok(c.palette[0].a == 0.0 and Tags.color(&"fire") in c.palette and Ui.GOLD in c.palette and PartData.ramp("skin", "tan")[0] in c.palette, "the palette: clear, the owner's tag colours, the UI's, the ramps")
+	c.free()
+
+
+func test_saved_at_the_owners_path() -> void:
+	var was_source := IconBuilder.source
+	var was_root := IconBuilder.res_root
+	var b := IconBuilder.new()
+	b.back_scene = ""
+	tree.root.add_child(b)
+	IconBuilder.source = false
+	b.open(&"skill", "user:pixel_probe", [&"fire"], "Px")
+	b.canvas.set_color(Color("#e0705a"))
+	b.canvas.paint_stroke(&"pencil", [Vector2i(2, 2)])
+	var path := b.save()
+	ok(path == Content.icon_path(&"skill", "user:pixel_probe") and path.begins_with(Content.ROOT) and FileAccess.file_exists(path), "a player's icon lands in the player's folder")
+	var tex := Content.icon(&"skill", "user:pixel_probe")
+	ok(tex != null and tex.get_image().get_pixel(2, 2).is_equal_approx(Color("#e0705a")), "the game reads it back by the owner's id")
+	IconBuilder.source = true
+	IconBuilder.res_root = "user://pixel_test_res/"
+	var shipped := FileAccess.get_md5("res://Icons/Skills/kick.png")
+	b.open(&"skill", "kick")
+	var first: Image = load("res://Icons/Skills/kick.png").get_image()
+	first.convert(Image.FORMAT_RGBA8)
+	ok(b.canvas.image.get_data() == first.get_data(), "it starts from the icon the thing has")
+	b.canvas.set_color(Color("#74b4e8"))
+	b.canvas.paint_stroke(&"pencil", [Vector2i(0, 0)])
+	var res_path := b.save()
+	ok(res_path == "user://pixel_test_res/Icons/Skills/kick.png" and FileAccess.file_exists(res_path), "a source run writes the game's fixed path (under the test's root)")
+	ok(Image.load_from_file(res_path).get_pixel(0, 0).is_equal_approx(Color("#74b4e8")) and FileAccess.get_md5("res://Icons/Skills/kick.png") == shipped, "the saved PNG has the stroke and the shipped icon is as it was")
+	b.free()
+	IconBuilder.source = was_source
+	IconBuilder.res_root = was_root
+	Drafts._remove("user://pixel_test_res")
+
+
+func test_placeholder_and_draft() -> void:
+	for id in ["mindpalace", "phantom_pain"]:
+		var s: Skill = load("res://Skills/%s.tres" % id)
+		var shipped := s.icon().get_image()
+		shipped.convert(Image.FORMAT_RGBA8)
+		ok(IconBuilder.placeholder(s.mark()).get_data() == shipped.get_data(), "%s: the placeholder is the one Util/icon.py draws for its mark" % id)
+	var was_source := IconBuilder.source
+	IconBuilder.source = false
+	var b := IconBuilder.new()
+	b.back_scene = ""
+	tree.root.add_child(b)
+	b.open(&"skill", "user:pixel_draft", [], "Dr")
+	ok(b.canvas.image.get_pixel(0, 0).a == 0.0 and b.canvas.palette.size() > 20, "an icon with no art starts as its placeholder")
+	b.canvas.paint_stroke(&"pencil", [Vector2i(4, 4)])
+	b.flush()
+	var again := IconBuilder.new()
+	again.back_scene = ""
+	tree.root.add_child(again)
+	again.open(&"skill", "user:pixel_draft", [], "Dr")
+	ok(again.canvas.history.events.size() == 1 and again.canvas.image.get_pixel(4, 4).a > 0.0, "the next open resumes the strokes the screen was left with")
+	again.canvas.undo()
+	ok(again.canvas.image.get_pixel(4, 4).a == 0.0, "and they still undo")
+	b.free()
+	again.free()
+	IconBuilder.source = was_source

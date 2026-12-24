@@ -4145,7 +4145,7 @@ func _lose_cover(u: Unit) -> void:
 
 # Skills cast on a cell, within area_reach(): most do what their behaviours do there (Behaviour.apply_at():
 # Darkstone's zone, Flamewall, Solar and Wildfire's cones, Observe, Shields Up!, Well Up); trap skills (Snare) lay a trap there (lay());
-# channeled skills (Metea) begin channeling there, and once begun strike where they can (_detonate()).
+# channeled skills (Metea) begin channeling there, and once begun strike where they can (detonate()).
 # A Rift is channeled unless `held` is false (Alt-click): then its count starts at once.
 func cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, chose := "", fall := false, charge: Array = []) -> bool:  # an action: logged (journal), its body _act_cast_at()
 	var e := journal.open(&"cast_at", [caster, skill, c, held, chose, fall] + ([charge] if not charge.is_empty() else []))
@@ -4184,15 +4184,10 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 		return false  # a mist only Coalesces (Vaporize)
 	if not caster.shaped_allows(skill):
 		return false  # a beast's mind (Beastshape)
-	if skill.channel and caster.channel and caster.channel.skill == skill:
-		return _detonate(caster, skill, c)
-	if skill.rifts and caster.channel and caster.channel.skill == skill:
-		return close_rift(caster)  # used again: it stops channeling, and the rift closes
+	var taking := cast_of(caster, skill, null, caster.rank(skill), skill.hostile)
+	if skill.behaviours.any(func(x: Behaviour): return x and x.cast_at(taking, c)):
+		return not taking.refused  # a behaviour took it over (Rift used again: the channel stops, and the rift's count starts; Metea strikes)
 	if Vector2(caster.cell).distance_to(Vector2(c)) > area_reach(caster, skill) + 0.0001:
-		return false
-	if skill.lays and (unit_at(c) or terrain(c).is_trap()):
-		return false
-	if skill.rifts and not can_rift(caster, skill, c):
 		return false
 	if not skill.behaviours.all(func(x: Behaviour): return not x or x.fits_at(self, caster, c, fall)):
 		return false  # not a tile it can be aimed at (a Jump onto void)
@@ -4204,16 +4199,9 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 		used.emit(caster, skill, c, 0)
 		return true  # interrupted as it began: paid for, and nothing lands
 	_burn(caster, skill)
-	if skill.channel:
-		end_channel(caster)
-		caster.channel = Unit.Channel.new(skill, c)
-		channeled.emit(caster, skill, c)
-	elif skill.rifts:
-		open_rift(caster, skill, c, held)
-	elif skill.lays:
-		lay(caster, skill, c)
-	else:
-		_land(cast_of(caster, skill, null, caster.rank(skill), skill.hostile), c)  # its behaviours' apply_at() (Flamewall, Solar, Observe...)
+	var landing := cast_of(caster, skill, null, caster.rank(skill), skill.hostile)
+	landing.held = held
+	_land(landing, c)  # its behaviours' apply_at() (Flamewall, Solar, Observe, a trap, a Rift, a channel begun...)
 	caster.striding = false
 	if fall and caster.is_alive() and not footing(caster, caster.cell):
 		caster.slay()  # it meant to land on void and did (unrestricted): it falls, as _restack() has it
@@ -4221,16 +4209,15 @@ func _cast_at(caster: Unit, skill: Skill, c: Vector2i, held := true, fall := fal
 	return true
 
 
-# A trap skill's trap, laid into the ground at c: the skill's `lays` with its concealment and dice
+# A trap skill's trap, laid into the ground at c: `plan` (Behaviours/trap.gd) with its concealment and dice
 # multiplier times the setter's rank, plus the setter's mod in its bonus stat; its wounds (Snare:
 # Bleeding) last rank + that mod turns, at least 1. The setter knows it;
 # for skills tagged trap, so do allies within its charisma mod in tiles (at least 1; trap_word
 # multiplies that: Hazard Expert), and with trap_word, allies further off get a vibe of it.
-func lay(u: Unit, skill: Skill, c: Vector2i) -> Snare:
+func lay(u: Unit, skill: Skill, c: Vector2i, plan: Terrain) -> Snare:
 	var r := u.mods(skill).irank(u.rank(skill), &"rank_impact")  # its trap's per-rank strength
 	var ground := terrain(c)
 	var t: Terrain = ground.duplicate()
-	var plan := skill.lays
 	t.name = plan.name
 	var tags: Array[StringName] = []
 	tags.assign(ground.tags + plan.tags)
@@ -4264,10 +4251,18 @@ func lay(u: Unit, skill: Skill, c: Vector2i) -> Snare:
 	return snare
 
 
-# A channeled skill (Metea) strikes, for its smaller strike AP and cost: an explosion on c, which must be
-# within (its side's turns since the channel began) tiles of where it was cast - only that tile, the turn
-# it's cast - hitting every unit within rank tiles of it but the caster. The channel ends.
-func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
+# caster begins channeling skill on c (Behaviours/channel.gd's apply_at(): Metea), ending any channel it held.
+func begin_channel(caster: Unit, skill: Skill, c: Vector2i) -> void:
+	end_channel(caster)
+	caster.channel = Unit.Channel.new(skill, c)
+	channeled.emit(caster, skill, c)
+
+
+# A channeled skill (Metea; Behaviours/channel.gd's cast_at()) strikes, for its smaller strike AP and cost: an explosion on c,
+# which must be within (its side's turns since the channel began) tiles of where it was cast - only that tile, the turn
+# it's cast - hitting every unit within `blast` tiles of it (the channel's radius at the caster's rank) but the caster.
+# The channel ends.
+func detonate(caster: Unit, skill: Skill, c: Vector2i, blast: float) -> bool:
 	var ch := caster.channel
 	if Command.tiles(ch.at, c) > ch.turns or not caster.pay_strike(skill):
 		return false
@@ -4275,7 +4270,6 @@ func _detonate(caster: Unit, skill: Skill, c: Vector2i) -> bool:
 	var r := caster.rank(skill)
 	var m := caster.mods(skill)
 	var ri := m.irank(r, &"rank_impact")
-	var blast := skill.blast * m.rank(r, &"rank_range")
 	var tags := hit_tags(caster, skill)
 	var t := skill.tier(ri)
 	var hit := {}
@@ -6532,8 +6526,8 @@ func _ire(u: Unit) -> void:
 	stalled.emit(u, rank)
 
 
-# Still held as its side's turn ends (a grapple: Drown's effects), u drowns while submerged (the
-# skill's drowns dice (x its rank when dice_per_rank) + its holder's mod in the skill's stat) -
+# Still held as its side's turn ends (a grapple: Drown's effects), its skill's behaviours' gripping() run (grip.gd: u drowns
+# while submerged, its drowns dice (x its rank when dice_per_rank) + its holder's mod in the skill's stat) -
 # and, fooled by its holder, looks harder at it. A holder that's fallen, or isn't beside it (or on its
 # tile) any more, lets go.
 func _grip(u: Unit) -> void:
@@ -6546,10 +6540,9 @@ func _grip(u: Unit) -> void:
 		_let_go(u, s)
 		return
 	var before := u.hp
-	if s.drowns != Vector2i.ZERO and u.is_alive() and submerged(u) and not u.has_tag(&"aquatic"):  # the aquatic breathe water
-		var dice := Vector2i(s.drowns.x * (by.mods(s).irank(a.rank, &"rank_impact") if s.dice_per_rank else 1), s.drowns.y)  # a die count a rank, when it says so
-		var stags := by.skill_tags(s)
-		u.hit(roll(dice) + by.mod(s.stat(), stags), stags, by)
+	for bh in s.behaviours:
+		if bh:
+			bh.gripping(self, u, by, a)  # Behaviours/grip.gd: drowning while submerged
 	gripped.emit(u, by, before - u.hp)
 	if u.hp < before:
 		_hurt_by(u, by)
@@ -7043,10 +7036,12 @@ func _on_lost_skills(u: Unit, skills: Array[Skill]) -> void:
 		end_channel(u)
 
 
-# u stops channeling whatever it was: a Rift's count starts (close_rift()).
+# u stops channeling whatever it was: its skill's behaviours hear it (Behaviour.unchanneled(): a Rift's count starts, close_rift()).
 func end_channel(u: Unit) -> void:
-	if u.channel and u.channel.skill.rifts:
-		close_rift(u)
+	if u.channel:
+		for x in u.channel.skill.behaviours:
+			if x:
+				x.unchanneled(self, u)
 	u.channel = null
 
 

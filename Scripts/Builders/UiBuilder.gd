@@ -69,8 +69,12 @@ func set_item_name(t: String) -> void:
 	draft_name = t
 
 
-func problems() -> PackedStringArray:
-	return PackedStringArray()
+func check() -> Array:
+	return []
+
+
+func keeps_drafts() -> bool:
+	return false  # it edits the game's live theme and tuning: an autosave would put old values back over them
 
 
 func redraws_on(prop: StringName) -> bool:

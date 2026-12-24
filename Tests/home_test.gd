@@ -34,9 +34,9 @@ func test_home() -> void:
 	h.step(Vector2i.RIGHT)
 	var go: Button = h.menu.find_child("Venture", true, false) if h.menu else null
 	ok(go != null and h.went == Library.SCENE, "the bench asks: Venture on")
-	Home.next_scene = "res://Scenes/envoy_play.tscn"
+	Home.next_scene = "res://Scenes/astral_envoy.tscn"
 	go.pressed.emit()
-	ok(h.went == "res://Scenes/envoy_play.tscn" and Game.starter.name == "Brann" and Game.starter.prep, "Venture on: the saved starter, in preparation, into the picked scenario")
+	ok(h.went == "res://Scenes/astral_envoy.tscn" and Game.starter.name == "Brann" and Game.starter.prep, "Venture on: the saved starter, in preparation, into the picked scenario")
 	h.free()
 	var lib: Library = load("res://Scenes/library.tscn").instantiate()
 	lib.travels = false
