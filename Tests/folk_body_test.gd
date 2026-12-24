@@ -149,3 +149,58 @@ func test_existing_figures_unchanged() -> void:
 		ok(same and FolkBuild.body_of(fig) == UvFolk.R()["bodies"][String(fig.get("body", "medium"))], "%s: drawn as before" % f)
 		n += 1
 	ok(n >= 3, "figures without a species or build found (%d)" % n)
+
+
+func test_bioforge_body_panel() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	b.anim = "walk"
+	b.load_anim()
+	ok(b.body_ui.tag_label.text.begins_with("mid walk, footfall") or b.body_ui.tag_label.text.begins_with("mid_walk, footfall"),
+			"a walk's first frame shows its tags (%s)" % b.body_ui.tag_label.text)
+	ok(b.body_ui.motion_label.text.begins_with("landing"), "and the motion they give (%s)" % b.body_ui.motion_label.text)
+	b.show_frame(2)
+	b.body_ui.add_tag("land")
+	ok("land" in b.poses[2]["tags"] and b.body_ui.motion_label.text.contains("landing"), "a tag added to a frame changes its motion")
+	b.body_ui.set_tags(null)
+	ok(not b.poses[2].has("tags"), "Default: back to folk.json frame_tags")
+	var was := b.body.image().get_data()
+	(b.body_ui.boxes["arm_w"] as SpinBox).value = 1
+	ok(int(b.body.doll.build.get("arm_w", 0)) == 1 and b.body.image().get_data() != was, "the Build boxes thicken the arms live")
+	var pick := b.body_ui.species_pick
+	for i in pick.item_count:
+		if String(pick.get_item_metadata(i)) == "dwarf":
+			pick.select(i)
+			pick.item_selected.emit(i)
+	ok(b.body.doll.species == &"dwarf" and b.body.doll.body == &"stout", "a species picked brings its body")
+	var frs := b.body_ui.build_from("crouch, jump, fall, land, recover", "hop_probe")
+	ok(frs.size() == 5 and b.poses.size() == 5 and b.frame_row.get_child_count() == 5 and b.anim == "hop_probe", "Build from idioms: a new animation to step through")
+	b.show_frame(3)
+	ok(b.body_ui.motion_label.text.begins_with("landing") and b.stage_label.text.begins_with("land"), "its landing frame says so (%s)" % b.body_ui.motion_label.text)
+	b.body_ui.save_anim()
+	ok(b.status.text.begins_with("Saved hop_probe"), "Save animation (%s)" % b.status.text)
+	b.free()
+
+
+func test_tavern_species_and_build() -> void:
+	var was := Game.roster.duplicate(true)
+	Game.roster.assign([{"faction": lancin.resource_path, "role": "res://Roles/fighter.tres", "name": "Brann", "level": 1}])
+	var t: Tavern = load(Tavern.SCENE).instantiate()
+	t.travels = false
+	tree.root.add_child(t)
+	ok(t.species_pick != null and t.species_pick.get_parent().visible and t.build_boxes.has("arm_w") and t.build_boxes.has("leg_w"),
+			"the Tavern has a species picker and arm and leg thickness")
+	for i in t.species_pick.item_count:
+		if String(t.species_pick.get_item_metadata(i)) == "elf":
+			t.species_pick.select(i)
+			t.species_pick.item_selected.emit(i)
+	(t.build_boxes["leg_w"] as SpinBox).value = 1
+	ok(t.doll.species == &"elf" and t.doll.body == &"tall" and int(t.doll.build["leg_w"]) == 1, "an elf, a little sturdier in the leg")
+	t.save_look()
+	var kept: Dictionary = Game.roster[0].get("figure", {})
+	ok(kept.get("species") == "elf" and int(kept.get("build", {}).get("leg_w", 0)) == 1, "Save keeps them (%s)" % kept)
+	t.use_preset(Tavern.PRESETS + "orc-brute-ai.json")
+	ok(t.doll.species == &"" and t.doll.build.is_empty() and t.doll.spec().get("species") == "orc", "a preset brings its own species")
+	t.free()
+	Game.roster.assign(was)

@@ -22,5 +22,6 @@
   "armor": "dark",
   "eye": "#c03020"
  },
- "hair": "Assets/uv/parts/folk/smooth-hair-ai.png"
+ "hair": "Assets/uv/parts/folk/smooth-hair-ai.png",
+ "species": "orc"
 }

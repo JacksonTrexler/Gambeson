@@ -35,6 +35,8 @@ var _at := 0
 var preview: TextureRect
 var unit_pick: OptionButton
 var body_pick: OptionButton
+var species_pick: OptionButton  # a folk figure's species and build (Scripts/FolkBuildUi.gd)
+var build_boxes := {}
 var style_pick: OptionButton
 var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
 var cats: VBoxContainer
@@ -149,6 +151,18 @@ func _build() -> void:
 		status.text = "Moves: %s" % style_pick.get_item_text(i)
 		_changed())
 	styles.add_child(style_pick)
+	var kin := HBoxContainer.new()
+	kin.name = "KinRow"
+	left.add_child(kin)
+	var kl := Label.new()
+	kl.text = "Kin"
+	kl.theme_type_variation = &"Muted"
+	kin.add_child(kl)
+	species_pick = FolkBuildUi.species_picker(func() -> UvDoll: return doll, func() -> void:
+		_fill_pickers()
+		_changed())
+	kin.add_child(species_pick)
+	build_boxes = FolkBuildUi.build_boxes(kin, func() -> UvDoll: return doll, _changed, 2)
 	var winces := HFlowContainer.new()
 	left.add_child(winces)
 	for w: Array in WINCES:
@@ -288,6 +302,11 @@ func _fill_pickers() -> void:
 	style_pick.clear()
 	var folk := rig == UvFolk.RIG
 	style_pick.get_parent().visible = folk
+	if species_pick:
+		species_pick.get_parent().visible = folk
+		if folk:
+			FolkBuildUi.sync_species(species_pick, doll)
+			FolkBuildUi.sync_boxes(build_boxes, doll)
 	if folk:
 		var cur := UvFolk.style_of(doll.spec())
 		for st in UvFolk.styles():
@@ -320,6 +339,8 @@ func use_preset(path: String) -> void:
 	doll.bare = nb
 	doll.body = StringName(String(fig.get("body", "medium")))
 	doll.style = StringName(String(fig.get("style", "")))
+	doll.species = &""  # the preset's own
+	doll.build = {}
 	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
 	_fill_pickers()
 	_changed()

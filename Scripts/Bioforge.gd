@@ -39,6 +39,7 @@ var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label
 var _play: Timer
+var body_ui: BioforgeBody  # species, build, frame tags and motion, build from idioms (Scripts/BioforgeBody.gd)
 # paint
 var paint_img: Image
 var paint_slot := "torso"
@@ -215,6 +216,7 @@ func _build() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.theme_type_variation = &"Muted"
 	right.add_child(status)
+	body_ui = BioforgeBody.new(self, left, right)
 	_play = Timer.new()
 	_play.wait_time = 0.15
 	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
@@ -290,6 +292,8 @@ func _sync_fields() -> void:
 	if stage_label and frame_k < poses.size():
 		var p: Dictionary = poses[frame_k]
 		stage_label.text = "%s: weight %s, %s point" % [p.get("stage", "frame %d" % (frame_k + 1)), p.get("weight", "both"), p.get("gravity", "mid")]
+	if body_ui:
+		body_ui.sync()
 
 
 # The body's joints back into the frame being edited (what Save writes).
