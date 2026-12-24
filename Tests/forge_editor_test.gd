@@ -166,6 +166,7 @@ func test_wire_changes_only_the_lines_it_adds() -> void:
 
 
 func test_try_it_in_the_editor_hands_the_played_scene_its_setup() -> void:
+	Arena.chosen = null  # (a static an earlier test's Play.go leaves set: the order dependence of a subset run)
 	var ed := FakeEditor.new()
 	var forge := await _forge()
 	var sb: SkillBuilder = forge.current
