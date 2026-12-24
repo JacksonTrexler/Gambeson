@@ -15,7 +15,7 @@ func _forge() -> ForgeShell:
 	var s: ForgeShell = load(FORGE).instantiate()
 	s.back_scene = ""
 	s.play_scene = ""
-	tree.root.add_child(s)
+	b.get_parent().add_child(s)  # (the test's scene frees it: nothing left on the root, Tests/leaks.txt)
 	await tree.process_frame
 	return s
 
@@ -173,3 +173,22 @@ func test_the_hub_row_and_way_back() -> void:
 	var forge: ForgeShell = load(row.scene).instantiate()
 	ok(row.scene == FORGE and row.kinds == ["item"] and forge.back_scene == Crucible.SCENE and forge.forge == &"allforge", "the row points at allforge.tscn, kinds item, back to the hub")
 	forge.free()
+
+
+# An AI-made item, set piece or tile keeps its ` ??` when it is adopted to edit, until its name is edited (CLAUDE.md: ?? marks only an AI's names).
+func test_adopting_keeps_an_ais_mark_until_the_name_is_edited() -> void:
+	var item := Item.new()
+	item.name = "Probe Thing ??"
+	var piece := SetPiece.new()
+	piece.locale = Locale.new()
+	piece.locale.name = "Probe Hut ??"
+	var tile := Terrain.new()
+	tile.name = "Probe Slate ??"
+	for row in [[ItemBuilder.new(), item, "Probe Thing ??"], [SetPieceBuilder.new(), piece, "Probe Hut ??"], [TerrainBuilder.new(), tile, "Probe Slate ??"]]:
+		var bd: Builder = row[0]
+		bd.item = bd.adopt(row[1])
+		var shown: String = row[2]
+		ok(bd.item_name() == shown, "%s: adopting keeps the ?? (%s)" % [bd.kind(), bd.item_name()])
+		bd.set_item_name(shown.trim_suffix(" ??"))
+		ok(bd.item_name() == shown.trim_suffix(" ??"), "%s: the name as a person types it has none (%s)" % [bd.kind(), bd.item_name()])
+		bd.free()

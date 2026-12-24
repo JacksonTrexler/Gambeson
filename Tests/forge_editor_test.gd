@@ -35,7 +35,7 @@ func _forge() -> ForgeShell:
 	var s: ForgeShell = load(FORGE).instantiate()
 	s.back_scene = ""
 	s.play_scene = ""
-	tree.root.add_child(s)
+	b.get_parent().add_child(s)  # (the test's scene frees it: nothing left on the root, Tests/leaks.txt)
 	await tree.process_frame
 	return s
 

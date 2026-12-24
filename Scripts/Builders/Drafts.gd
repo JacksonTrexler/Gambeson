@@ -22,6 +22,11 @@ static func item_path(kind: String) -> String:
 	return scene if FileAccess.file_exists(scene) else "%s/%s.tres" % [dir(), kind]
 
 
+# Where the autosave's "copied from" ref is: {from: the copied thing's file, came: its shown name} (a builder that measures against its source).
+static func ref_path(kind: String) -> String:
+	return "%s/%s.ref.json" % [dir(), kind]
+
+
 static func log_path(kind: String) -> String:
 	return "%s/%s.log.json" % [dir(), kind]
 
@@ -31,7 +36,7 @@ static func has(kind: String) -> bool:
 
 
 # Writes o (a Node as a scene) and its history as the autosave of `kind`: whether both were written.
-static func save(kind: String, o: Object, history: ForgeLog) -> bool:
+static func save(kind: String, o: Object, history: ForgeLog, ref: Dictionary = {}) -> bool:
 	var r: Resource = o as Resource
 	if o is Node:
 		var p := PackedScene.new()
@@ -44,6 +49,10 @@ static func save(kind: String, o: Object, history: ForgeLog) -> bool:
 	var ext := "tscn" if r is PackedScene else "tres"
 	var tmp := "%s/%s.tmp.%s" % [dir(), kind, ext]
 	if ResourceSaver.save(r, tmp) != OK:
+		return false
+	if ref.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ref_path(kind)))
+	elif not write_text(ref_path(kind), JSON.stringify(ref)):
 		return false
 	return write_text(log_path(kind), history.to_text()) and _rename(tmp, "%s/%s.%s" % [dir(), kind, ext])
 
@@ -63,8 +72,15 @@ static func load_log(kind: String) -> ForgeLog:
 	return ForgeLog.from_text(f.get_as_text()) if f else null
 
 
+# The autosave's "copied from" ref: {} if it has none.
+static func load_ref(kind: String) -> Dictionary:
+	var f := FileAccess.open(ref_path(kind), FileAccess.READ)
+	var d: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	return d if d is Dictionary else {}
+
+
 static func clear(kind: String) -> void:
-	for p in [item_path(kind), log_path(kind)]:
+	for p in [item_path(kind), log_path(kind), ref_path(kind)]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
@@ -73,6 +89,7 @@ static func retire(kind: String) -> void:
 	if has(kind):
 		_rename(item_path(kind), "%s/%s.prev.%s" % [dir(), kind, item_path(kind).get_extension()])
 		_rename(log_path(kind), "%s/%s.prev.log.json" % [dir(), kind])
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ref_path(kind)))
 
 
 # A saved thing's recipe beside it (<file>.recipe.json, next to the .tres or .tscn) and its whole log under logs/, named by the thing's id.

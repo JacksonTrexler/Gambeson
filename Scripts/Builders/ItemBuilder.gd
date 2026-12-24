@@ -68,9 +68,8 @@ func blank() -> Object:
 
 func adopt(o: Object) -> Object:
 	var it: Item = super(o)
-	it.name = it.name.trim_suffix(" ??")  # a person is making it now (CLAUDE.md: ?? marks only an AI's names)
 	it.remove_meta(&"gid")  # a copy is a new thing: it takes a hidden id of its own
-	_came_from = it.name
+	_came_from = ContentCheck.bare(it.name)  # (an AI-made item keeps its ?? until its name is edited: CLAUDE.md)
 	_origin = ForgeLog.deep(it)
 	_from = ""
 	return it
@@ -114,7 +113,7 @@ func _taken(n: String) -> bool:
 	var id := Catalogue.id_of(n)
 	var shipped := "res://Items/%s.tres" % id
 	var up := lead()
-	if ResourceLoader.exists(shipped) and shipped != up._from and up._came_from.to_lower() != n.to_lower():
+	if ResourceLoader.exists(shipped) and shipped != up._from and up._came_from.to_lower() != ContentCheck.bare(n).to_lower():
 		return true
 	var mine := "%s/%s.tres" % [Content.user_dir(&"item"), id]
 	return FileAccess.file_exists(mine) and mine != up._from
