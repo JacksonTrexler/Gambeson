@@ -3,7 +3,7 @@ extends Test
 # The Crucible (w94-crucible, docs/plans/w94-crucible.md): Home's anvil opens the hub of forges, a forge's gate dims its tile in a release build and
 # never in a debug one, every way back returns to the hub and the hub's to the anvil, and the Sound Lab's audition buttons sound only what they play.
 
-const TMP := "user://crucible_test/"
+var TMP := "user://crucible_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 func _home() -> Home:

@@ -5,7 +5,7 @@ extends Test
 # its tag; a tile drawn in the builder shares its history with its form, publishes with its look in the file, passes ContentCheck and writes the game's pair of
 # files (Terrain/<id>.tres naming Tiles/<id>.png, tile.py's rule) in a folder of the test's own. Tests/run.gd points Content.ROOT at a folder of the run's own.
 
-const SCRATCH := "user://worldforge_test_res/"
+var SCRATCH := "user://worldforge_test_res_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 func _forge() -> ForgeShell:

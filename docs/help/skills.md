@@ -1,7 +1,7 @@
 # Skills
 
 ## Points and ranks
-A skill point comes with each level. Unlocking a skill takes 1; raising one from rank r to r + 1 takes 1 + r². The button in the footer shows the cost in its square, and lights up when you can pay it.
+A skill point comes with each level. Unlocking a skill takes 1; raising one from rank r to r + 1 takes 1 + r². The button in the footer shows the cost in its square, and lights up when you can pay it. Spec Automatically spends the unit's points by its bio's leanings, else on its class tree.
 
 ## Tiers
 Skills sit in tiers, T0 (what a unit starts with) at the bottom, growing up. A skill's tier is 1 plus the skills learned before it. A skill names what it needs when it can't be learned yet.
