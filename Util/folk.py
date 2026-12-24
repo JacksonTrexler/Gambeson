@@ -23,6 +23,7 @@ from tres import ROOT, die, rel
 from PIL import Image
 import rig
 import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
+import folk_materials as FM
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
@@ -491,6 +492,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     over = pose.get("over", False) or sub.get("weapon") == "over"
     grip = int(sub.get("grip", 0))
     hands = []
+    own = FM.owners(fig, ctx)  # material tags (Util/folk_materials.py): which part drew each pixel; None (nothing kept) untagged
+    hown = {}
 
     def held():
         if "hand" not in ctx["weapon"]:
@@ -503,6 +506,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
             X, Y = o[0] + hx + x, o[1] + hy + y
             if 0 <= X < img.width and 0 <= Y < img.height:
                 img.putpixel((X, Y), c)
+                if own is not None:
+                    own[(X, Y)] = (FM.WEAPON, X, Y)
 
     if fig.get("weapon") and not over:
         held()
@@ -510,12 +515,15 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         X, Y = x + pad, y
         if not (0 <= X < img.width and 0 <= Y < img.height):
             continue
-        for t in reversed(ctx["texs"]):
+        for ti in range(len(ctx["texs"]) - 1, -1, -1):
+            t = ctx["texs"][ti]
             if u < tw and v < th and t[u, v][3]:
                 c = t[u, v]
                 if b & SHADE:
                     c = shade(ctx, c)
                 img.putpixel((X, Y), c)
+                if own is not None:
+                    own[(X, Y)] = hown[(X, Y)] = (ti, u, v)
                 if b & 15 == 5:
                     hands.append((X, Y, c))
                 break
@@ -524,10 +532,9 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
     if ctx["head"]:
         hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
-        if pose.get("hair"):
-            put_px(img, jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), pose["hair"], ctx["eye_at"][1]), (hx, hy))
-        else:
-            uv.put(img, ctx["head"], (hx, hy))
+        hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1])
+        put_px(img, hp, (hx, hy))
+        FM.claim(own, img, hp, (hx, hy), FM.HEAD, (nx, ny))
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
         if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
             e = eyes_img(fig, ctx, which)
@@ -539,15 +546,24 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                         Y = hy + ctx["eye_at"][1] + yy
                         if 0 <= X < img.width and 0 <= Y < img.height:
                             img.putpixel((X, Y), ep[xx, yy])
+                            FM.claim(own, img, [(0, 0)], (X, Y), FM.EYES, (nx, ny))
     if ctx["hair"]:
         ha = ctx["hair_at"]
-        put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]), (nx + ha[0], ny + ha[1]))
+        hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1])
+        put_px(img, hp, (nx + ha[0], ny + ha[1]))
+        FM.claim(own, img, hp, (nx + ha[0], ny + ha[1]), FM.HAIR, (nx, ny))
     if ctx["helm"]:
         uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]))
+        if own is not None:
+            FM.claim(own, img, img_px(ctx["helm"]), (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]), FM.HELM, (nx, ny))
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:
             img.putpixel((X, Y), c)
+            if own is not None:
+                own[(X, Y)] = hown[(X, Y)]
+    if own is not None:  # material tags change their parts' pixels (Util/folk_materials.py)
+        FM.apply(img, fig, ctx, pose, sub, own)
     if sub.get("gleam") or pose.get("gleam"):
         gleam(img, fig, ctx, fr, o, grip)
     return img
@@ -580,7 +596,7 @@ def compose(fig):
     for n, a in anims(style).items():
         for k, p in enumerate(a["frames"]):
             pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
-            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose))
+            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}))  # a, k: the animation and frame (material tags' motion)
             i += 1
     return out
 

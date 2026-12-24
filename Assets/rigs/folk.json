@@ -6372,5 +6372,77 @@
     "recover"
    ]
   }
+ },
+ "_materials": "material tags (docs/folk/materials.md): a piece, head, hair, helmet or weapon sidecar's material_tags, and a figure's material_tags {slot, part, colour material or *: [tag]} (a tag \"-x\" takes x away; \"dripping=#rrggbb\" drips that colour), change how its pixels look and move. Util/folk_materials.py and addons/paperdoll/folk_materials.gd draw them alike.",
+ "materials": {
+  "tags": {
+   "fabric": {
+    "title": "fabric: trails behind as it moves ??",
+    "kind": "motion"
+   },
+   "rigid": {
+    "title": "rigid: bends less (gelled hair) ??",
+    "kind": "motion"
+   },
+   "bouncy": {
+    "title": "bouncy: answers every step (curls) ??",
+    "kind": "motion"
+   },
+   "flowing": {
+    "title": "flowing: light, trails and lifts (ribbons) ??",
+    "kind": "motion"
+   },
+   "metallic": {
+    "title": "metallic: a glint that moves as it leans ??",
+    "kind": "look"
+   },
+   "dirty": {
+    "title": "dirty: rough, grimy texels ??",
+    "kind": "look"
+   },
+   "clean": {
+    "title": "clean: dark specks smoothed ??",
+    "kind": "look"
+   },
+   "drained": {
+    "title": "drained: colour washed out ??",
+    "kind": "look"
+   },
+   "soaked": {
+    "title": "soaked: dark wet splotches ??",
+    "kind": "look"
+   },
+   "damp": {
+    "title": "damp: drying, a few splotches ??",
+    "kind": "look"
+   },
+   "dripping": {
+    "title": "dripping: beads run down and fall ??",
+    "kind": "look"
+   },
+   "bleeding": {
+    "title": "bleeding: drips blood ??",
+    "kind": "look"
+   }
+  },
+  "fabric": {
+   "stretch": 0.6,
+   "max": 2
+  },
+  "speed": {
+   "walk": 1.0,
+   "walk_in": 0.5,
+   "walk_out": 0.5,
+   "run": 2.5,
+   "run_in": 1.5,
+   "run_out": 1.0,
+   "dodge": -1.5
+  },
+  "drip": {
+   "dripping": "#a9d3ee",
+   "bleeding": "#8e1b1b",
+   "drops": 2
+  },
+  "_speed": "how fast each animation moves the body (pixels a frame, + toward screen right): fabric trails the other way; a pose's vel overrides it"
  }
 }

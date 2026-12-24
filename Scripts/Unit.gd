@@ -6126,6 +6126,74 @@ func release_pose() -> void:
 	hold_pose({})
 
 
+# Material tags laid on its doll for a while at run time (docs/folk/materials.md): key (a slot, part or colour material) -> {tag: seconds
+# left}. DollLook.dressed() puts them on; they wear off (age_materials), and its frames are dressed anew as they come and go.
+var material_fx := {}
+
+
+# A part bleeds for a while: blood beads run down it and drip off (a folk figure's "bleeding" tag on that slot, part or material).
+func wound(part: StringName = &"skin", seconds := 8.0) -> void:
+	_tag_for(String(part), "bleeding", seconds)
+
+
+# Stepped in a puddle (or waded): that slot soaked, then damp as it dries, then dry again.
+func wet(slot: StringName = &"boots", seconds := 20.0) -> void:
+	_tag_for(String(slot), "soaked", seconds * 0.6)
+	_tag_for(String(slot), "damp", seconds)
+
+
+# Its live material tags as a doll takes them: key -> [tag].
+func live_tags() -> Dictionary:
+	var out := {}
+	var ks: Array = material_fx.keys()
+	ks.sort()
+	for k: String in ks:
+		var ts: Array = (material_fx[k] as Dictionary).keys()
+		ts.sort()
+		if not ts.is_empty():
+			out[k] = ts
+	return out
+
+
+# Time passes for its live tags: each wears off when its seconds run out (a clock calls it once a second while there are any).
+func age_materials(dt: float) -> void:
+	var was := live_tags()
+	for k: String in material_fx.keys():
+		var tags: Dictionary = material_fx[k]
+		for t: String in tags.keys():
+			tags[t] = float(tags[t]) - dt
+			if float(tags[t]) <= 0.0:
+				tags.erase(t)
+		if tags.is_empty():
+			material_fx.erase(k)
+	if live_tags() != was:
+		_dress()
+	var clock: Timer = get_node_or_null(^"MaterialClock")
+	if clock and material_fx.is_empty():
+		clock.stop()
+
+
+func _tag_for(key: String, tag: String, seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var was := live_tags()
+	var tags: Dictionary = material_fx.get(key, {})
+	tags[tag] = maxf(float(tags.get(tag, 0.0)), seconds)
+	material_fx[key] = tags
+	if live_tags() != was:
+		_dress()
+	if is_inside_tree():
+		var clock: Timer = get_node_or_null(^"MaterialClock")
+		if not clock:
+			clock = Timer.new()
+			clock.name = &"MaterialClock"
+			clock.wait_time = 1.0
+			clock.timeout.connect(age_materials.bind(1.0))
+			add_child(clock)
+		if clock.is_stopped():
+			clock.start()
+
+
 # Its eyes (and, with turn_head, its head) toward a point: 16 ways, mirrored as its sprite is.
 func look_toward(at: Vector2, turn_head := false) -> void:
 	var d := at - global_position
@@ -6141,6 +6209,8 @@ func look_toward(at: Vector2, turn_head := false) -> void:
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return
+	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
+		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
 	if &"trap" in blow.get("tags", []):
 		wince(&"spike")  # something underfoot
 		return

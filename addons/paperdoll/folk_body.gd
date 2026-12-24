@@ -268,11 +268,11 @@ func image() -> Image:
 	if not _ctx.has("dressed"):
 		_ctx["dressed"] = UvFolk.prepare(fig)
 	var p := shown_pose()
-	var key := JSON.stringify(p, "", true)
+	var key := "%s|%s|%d" % [JSON.stringify(p, "", true), anim, frame_k]
 	if not _cache.has(key):
 		if _cache.size() > 512:
 			_cache.clear()
-		_cache[key] = UvFolk.frame(fig, _ctx["dressed"], p, {}, UvDoll.PAD)
+		_cache[key] = UvFolk.frame(fig, _ctx["dressed"], p, {"a": anim, "k": frame_k}, UvDoll.PAD)  # a, k: material tags' motion (drips, fabric)
 	return _cache[key]
 
 

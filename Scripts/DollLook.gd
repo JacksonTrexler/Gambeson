@@ -24,7 +24,10 @@ static func dressed(u: Unit) -> Paperdoll:
 	for p: SpritePart in worn(u):
 		if u.doll.takes(p):
 			mine.append(p)
-	return u.doll.wearing(mine)
+	var d := u.doll.wearing(mine)
+	if d is UvDoll and not u.material_fx.is_empty():  # its live wounds and wetness (Unit.wound, Unit.wet)
+		d = (d as UvDoll).tagged(u.live_tags())
+	return d
 
 
 # Its doll dressed, as the frames Unit plays (Paperdoll.frames()).

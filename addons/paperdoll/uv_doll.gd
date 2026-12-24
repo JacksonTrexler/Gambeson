@@ -62,6 +62,11 @@ extends Paperdoll
 		wind = v
 		emit_changed()
 
+@export var material_tags := {}:  # a folk figure's material tags over its spec's: slot, part, colour material or "*" -> [tag] (docs/folk/materials.md)
+	set(v):
+		material_tags = v
+		emit_changed()
+
 @export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: the main ones on one sheet); not saved
 	set(v):
 		preview = v
@@ -191,6 +196,11 @@ func spec() -> Dictionary:
 			var b: Dictionary = (fig.get("build", {}) as Dictionary).duplicate()
 			b.merge(build, true)
 			fig["build"] = b
+		if not material_tags.is_empty():  # its own tags after the spec's, key by key (a "-x" takes the spec's x away)
+			var mt: Dictionary = (fig.get("material_tags", {}) as Dictionary).duplicate(true)
+			for k: Variant in material_tags:
+				mt[String(k)] = (mt.get(String(k), []) as Array) + Array(material_tags[k])
+			fig["material_tags"] = mt
 	return fig
 
 
@@ -209,6 +219,10 @@ func signature() -> String:
 	var paths: Array = on.filter(func(p: SpritePart) -> bool: return p != null and p.texture != null).map(func(p: SpritePart) -> String: return p.texture.resource_path)
 	var ck := colors.keys()
 	ck.sort()
+	if not material_tags.is_empty():
+		var mk: Array = material_tags.keys()
+		mk.sort()
+		sig += "|mt:" + ",".join(mk.map(func(k: Variant) -> String: return "%s=%s" % [k, "+".join(PackedStringArray(Array(material_tags[k]).map(func(t: Variant) -> String: return String(t))))]))
 	if not paths.is_empty() or not ck.is_empty() or not bare.is_empty():
 		sig += "|" + ",".join(paths) + "|" + ",".join(ck.map(func(k: String) -> String: return "%s=%s" % [k, colors[k].to_html(false)])) + "|" + ",".join(PackedStringArray(Array(bare).map(func(b: StringName) -> String: return String(b))))
 	return sig
@@ -235,7 +249,31 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.wind = wind
 	d.species = species
 	d.build = build.duplicate()
+	d.material_tags = material_tags.duplicate(true)
 	d.worn = mine
+	return d
+
+
+# A copy with tags added (a unit's live wounds and wetness: Unit.wound, Unit.wet), slot or material -> [tag]; itself if none.
+func tagged(more: Dictionary) -> UvDoll:
+	if more.is_empty():
+		return self
+	var d := UvDoll.new()
+	d.figure = figure
+	d.body = body
+	d.pieces = pieces.duplicate()
+	d.colors = colors.duplicate()
+	d.dye = dye.duplicate()
+	d.params = params.duplicate()
+	d.bare = bare.duplicate()
+	d.style = style
+	d.modifiers = modifiers.duplicate()
+	d.wind = wind
+	d.worn = worn.duplicate()
+	var mt := material_tags.duplicate(true)
+	for k: Variant in more:
+		mt[k] = (mt.get(k, []) as Array) + Array(more[k])
+	d.material_tags = mt
 	return d
 
 
@@ -386,7 +424,7 @@ func to_dict() -> Dictionary:
 	return {"figure": figure, "body": String(body), "pieces": ps, "colors": cs, "dye": dye.duplicate(), "params": params.duplicate(),
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
 		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind, "species": String(species),
-		"build": build.duplicate()}
+		"build": build.duplicate(), "material_tags": material_tags.duplicate(true)}
 
 
 # A doll back from to_dict(); a piece whose file is gone is left out. Null for no figure.
@@ -419,6 +457,7 @@ static func from_dict(d: Variant) -> UvDoll:
 	for m: Variant in d.get("modifiers", []):
 		mods.append(StringName(str(m)))
 	doll.modifiers = mods
+	doll.material_tags = (d.get("material_tags", {}) as Dictionary).duplicate(true) if d.get("material_tags") is Dictionary else {}
 	doll.wind = String(d.get("wind", "")) if String(d.get("wind", "")) in ["up", "down", "left", "right"] else "none"
 	doll.species = StringName(String(d.get("species", ""))) if FolkBuild.species_names().has(String(d.get("species", ""))) else &""
 	var nbuild := {}
