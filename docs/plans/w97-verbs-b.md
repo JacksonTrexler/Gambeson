@@ -23,8 +23,27 @@
 - [T1] channel.tile_target() is `tile` (not `area`): `area` would put Metea in AI._blast's area-skill path and change the sim; Skill.target() still says area for a channel through `channels()`.
 - [T1] `gripping()` hook (added to ContentCheck.DOES, one word, outside this card's file list) rather than Battle reading grip.drowns: the drowning rule sits in the behaviour with its describe, and Hitch's bare grip has a hook so the "does nothing" checks pass.
 - [T1] Gist: the field phrases ("holding it", "detonating at will") and keys (cc, magic_damage) moved to the behaviours' gist_parts(); Gist.FIELD_KEYS went (empty).
+- [T1] channel.gd and grip.gd say `foresees()` false (Behaviour's default is true): with it true, Drown joined AI._line_up()'s skills, its planning moves reordered `Battle.units` and the soak digest moved (1155142943 -> 2797412216, seed 3's Siren acting after Villager4). Found by diffing per-seed AI logs (S/w97vb/logs.gd).
+- [T2][taste] grip's gist phrase: "holding it" for a bare grip (Hitch, as the old `grapples` said), "drowning it" with drowns. Hitch's behaviours are [grip, contest_rider] so its phrase order is unchanged.
 - [T0] builders_test's Vector2i "pair" field: `drowns` gone from Skill, now `effect.dice` (rule unchanged).
 - [T0] Assets/content/known_tags.json regenerated (`grapples` literal gone, `grip` in).
 
 ## As built
-(filled after the runs)
+- Commits: 80a262c0 (fold, hooks, tests, ceiling), plan commit.
+- Combat digest (soak combat_test): 1155142943 before and after. ai_sim (sweep.sh KILL "5.0"): 27 SIM lines, identical, tether lines included (a pre-existing `fresh` on Nil script error prints in both).
+- Suite: 16770 checks / 0 failed (1676 tests) before; 16781 / 0 failed (1676 tests) after (sweep's every-behaviour checks on the two new scripts).
+- Skill snapshot (S/w97vb/snap.gd: price, AP, terms, gist, description r1-3; lines sorted): only Drown's gist, "Hinders an adjacent enemy, holding it in place." -> "..., holding it in place and drowning it." (grip's phrase; the old `drowns` had none). Terms and descriptions identical.
+- Tests changed (rule unchanged, reads moved): astral_test (strike cost via `behaviour(&"channel")`), water_test (`behaviour(&"grip").drowns`), poach_test (a channel behaviour, not `s.channel`), builders_test (pair field `effect.dice`), check_test (Hitch's contest_rider by name, not `behaviours[0]`).
+- Launch log: only "11 resources still in use at exit".
+
+## Mutation spot-checks (S/w97vb/mut.py, in a copy)
+- channel.cast_at ignores a failed strike (refused never set): astral 1 failed.
+- channel.cast_at never strikes: astral, exhaustion 6 failed.
+- channel.apply_at begins no channel: astral failed.
+- grip.gripping drowns no one: water 3 failed.
+- Skill.holds() false: water, hitch 8 failed.
+- Unit.strike_ap() 0: exhaustion 4 failed.
+- grip.foresees() true (as found): soak digest moves.
+
+## Undone
+- Util/tres.py FLOATS still lists `blast`, `strike_ap` (Terrain.blast still uses it; not this card's file).
