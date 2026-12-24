@@ -14,7 +14,7 @@
 [resource]
 script = ExtResource("1_dungeon")
 name = "Librarium"
-scene = "res://Scenes/librarium_play.tscn"
+scene = "res://Scenes/librarium.tscn"
 blurb = "Mazes of shelves, wound about with larger atriums, guarded by crazed scholars and rogue creations."
 goal = "Find the way out through the stacks, past what guards them, and step onto the portal."
 enemies = Array[PackedScene]([ExtResource("2_paper"), ExtResource("3_ink"), ExtResource("4_scholar")])

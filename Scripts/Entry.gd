@@ -10,9 +10,7 @@ const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts
 
 @export var sides: Array[Faction] = []
 @export var roles: Array[Role] = []
-@export_file("*.tscn") var next_scene := "res://Scenes/play.tscn"  # the first scenario's
-# Scenarios by name: the scene each opens (a battle with the HUD).
-@export var scenarios: Dictionary[String, String] = {"Museum": "res://Scenes/play.tscn", "Astral Envoy": "res://Scenes/envoy_play.tscn", "Gamut's Tower": "res://Scenes/gamuts_tower.tscn", "Olentian Incursion": "res://Scenes/olentian_incursion_play.tscn", "Bedlam": "res://Scenes/bedlam_play.tscn", "Arena": "res://Scenes/arena_setup.tscn"}
+@export_file("*.tscn") var next_scene := Play.MUSEUM  # the first scenario's
 @export var default_side: Faction  # Lancin
 @export var default_role: Role  # Adventurer
 @export var default_name := "Shrike"
@@ -37,8 +35,8 @@ func _ready() -> void:
 		side.add(f.name, f.icon, f)
 	for r in roles:
 		role.add(r.name if not r.race or r.race == HUMAN else "%s\n%s" % [r.name, r.race.name], r.look, r)
-	for k in scenarios:
-		scenario.add(k, null, scenarios[k])
+	for s in Scenario.all():  # Scenarios/ then the player's (Content), in their rank order
+		scenario.add(s.name, s.icon, s.path())
 	scenario.pick(next_scene)
 	side.changed.connect(_check.unbind(2))
 	role.changed.connect(_check.unbind(2))
@@ -203,4 +201,8 @@ func open_home() -> void:
 
 func _enter() -> void:
 	if next_scene:  # empty: stay (tests)
-		get_tree().change_scene_to_file(scenario.value if scenario.value else next_scene)
+		var go: String = scenario.value if scenario.value else next_scene
+		var s := Scenario.by_path(go)
+		if s:
+			s.prepare()
+		Play.go(get_tree(), go)

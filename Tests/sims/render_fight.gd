@@ -14,7 +14,7 @@ extends SceneTree
 
 const FIELD_SCRIPT := "res://Tests/sims/field.gd"
 const SETUP := "res://Arenas/uv_legion.tres"
-const PLAY := "res://Scenes/arena_play.tscn"
+const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
 const WARMUP := 2.0  # s of the battle not counted (the opening's first compositions and the turn change)
 
 var _secs := 60.0
@@ -51,7 +51,7 @@ func _run() -> void:
 	entry.role.pick(entry.roles[0])
 	entry.next_scene = ""  # stay: the arena comes next, not the scenario picked
 	entry._play()
-	change_scene_to_file(PLAY)
+	load("res://Scripts/Play.gd").go(self, PLAY)
 	var hud: Node = null
 	while hud == null:
 		await process_frame

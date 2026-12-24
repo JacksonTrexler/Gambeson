@@ -20,7 +20,7 @@ const LAMP := Color(1.0, 0.82, 0.45)
 const EMBER := Color(1.0, 0.5, 0.18)  # the Crucible's glow
 const STEEL := Color(0.62, 0.66, 0.74)
 
-static var next_scene := "res://Scenes/play.tscn"  # where Venture on goes (the entry screen sets it to its scenario)
+static var next_scene := Play.MUSEUM  # where Venture on goes (the entry screen sets it to its scenario)
 static var arrive := Vector2i.ZERO  # where the walker stands on coming in: a place that leads back here sets it (come_back_from())
 
 var went := ""  # the scene it left for (travels off: where it would have gone)
@@ -126,7 +126,7 @@ func _go(scene: String, back: Vector2i) -> void:
 	if travels:
 		Save.save()
 		arrive = back  # (the next place that leads back here sets its own: come_back_from())
-		get_tree().change_scene_to_file(scene)
+		Play.go(get_tree(), scene)
 	else:
 		close_menu()
 		place(back)
