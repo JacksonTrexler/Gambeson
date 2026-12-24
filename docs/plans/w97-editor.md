@@ -27,7 +27,8 @@ Branch `w97-editor`. Starting suite (d05c2fb6): 16770 checks, 0 failed (1676 tes
 - Existing tests that encode a rule changed: none.
 
 ## Mutation spot-checks
-(listed below when run)
+Each failed `forge_editor_test` (reverted): `credit` not setting `ai` (agent mark); `set_item_name` not clearing `ai` (name edit is the review); `take_try` not removing the file (used up); `screen.watch` scanning while playing (scan once on stop); `_wire` not called (class learns it). Real runs: `god build skill --recipe r.json --agent --role fighter` wrote a skill with `ai = true`, a placeholder icon, `skill.py check` ok after, and `git diff Roles` = +1 ext_resource line, options line extended; `godot --editor --headless --quit-after 300` loads the plugin with no script error.
 
 ## As built
-Suite, shots and commits are in the report.
+Suite 16798 checks, 0 failed (1683 tests; start 16770 / 1676). Two spawning tests (recipe rebuild, editor smoke) are in `Tests/slow.txt`. Util checks ok (skill, item, tile, unit, role, mechanic); launch log only "11 resources still in use".
+Undone: hosting forge scenes in place in the editor (needs `@tool` scripts, see Calls); Item/SetPiece/Terrain adopt still strip a literal ` ??`; unit kind for `god build --recipe`; `wire` for loot (`item.py --loot`) is item.py's own.

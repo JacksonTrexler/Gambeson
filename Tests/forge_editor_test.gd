@@ -44,6 +44,7 @@ func _clean() -> void:
 	ForgeEditor.interface = null
 	ForgeEditor.runner = Callable()
 	ForgeEditor.root = "res://"
+	IconBuilder.res_root = "res://"
 	Expanded.debug = _debug
 	_rm(SCRATCH.trim_suffix("/"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeEditor.TRY))
@@ -92,6 +93,7 @@ func test_add_to_game_writes_wires_checks_and_signs() -> void:
 	var ed := FakeEditor.new()
 	ForgeEditor.interface = ed
 	ForgeEditor.root = SCRATCH
+	IconBuilder.res_root = SCRATCH
 	var calls := []
 	ForgeEditor.runner = func(tool: String, args: Array) -> Dictionary:
 		calls.append([tool, args])
@@ -102,6 +104,7 @@ func test_add_to_game_writes_wires_checks_and_signs() -> void:
 	ok(sb.problems().is_empty(), "a named skill with a damage type and an intensity has nothing bad (%s)" % [sb.problems()])
 	var path := sb.add_now()
 	ok(path == SCRATCH + "Skills/editor_probe.tres" and FileAccess.file_exists(path) and FileAccess.file_exists(path.get_basename() + ".recipe.json"), "Add to game writes the skill under the editor's root, its recipe beside it (%s)" % path)
+	ok(FileAccess.file_exists(SCRATCH + "Icons/Skills/editor_probe.png") and Catalogue.of("SkillRoot").size() > 40, "...with a placeholder icon, and Learned by can pick a tree (%d)" % Catalogue.of("SkillRoot").size())
 	ok(not (load(path) as Skill).ai and (load(path) as Skill).name == "Editor Probe", "a person's name is as typed, no mark")
 	ok(calls[0] == ["skill", ["wire", "editor_probe", "--role", "adventurer"]], "its class learns it through skill.py wire, not a resource saver (%s)" % [calls])
 	ok(sb._tool_bad == 2 and calls.any(func(c: Array) -> bool: return c[1] == ["check"]), "the tool that covers it checks after (%s)" % [calls.map(func(c: Array) -> Array: return c[1])])
