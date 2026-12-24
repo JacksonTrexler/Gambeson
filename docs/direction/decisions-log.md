@@ -603,3 +603,31 @@
 - [T1] Objective rule: warn "too wordy" past `GOAL_WORDS` words or ending in "."; warn "no goal" when empty; bad "nothing to play". Name rule: "name taken" against `Scenario.all()` unless copied from it.
 - [T1] `Scenario.gd`'s objective comment rewritten (it is the form row's tooltip), one line outside the card's list.
 - [T2][taste] Words: tabs "Journey", "Scenario"; "Steps", "+ Step", "Up", "Down", "x", "Party", "Start level", "Carried", "Plays", "Scene", "Put in journey"; Arena objective "Custom battle". No `??` (plain words or the user's).
+
+## Wave 98 to 99 (2026-12-23)
+
+### Unit card - w98-unitcard (`docs/plans/w98-unitcard.md`)
+- [T1] The card is a scene (`unit_card.tscn`, moved verbatim from hud.tscn, `%Card` kept on the instance); Soulforge instances the same scene, so the preview is the HUD's card, not a lookalike.
+- [T1] `info_for` takes `views` (the HUD's per-refresh cache of reads) as an optional argument; a caller without one gets a fresh Lens. It takes viewer, battle and command as arguments and never reaches into HUD state.
+- [T1] Soulforge's preview replaces the head (pic, name, Lv, side, HP/DF/AP/MV) with `info_for(unit)` (no viewer, no battle); the hexagon and skill gists stay below.
+- [T1] `UnitBuilder._fielded()` sets hp, energy and ap on the unit in hand before `info_for`: a unit outside a battle never ran `_ready`, so the bars were empty; none are exported.
+- [T1] The preview card is found by type, not name (a redraw frees the old one a frame late).
+- [T1] Byte equality of card text against main is a before/after dump, not a suite test; the suite keeps a lean parity test.
+
+### UI polish - w98-polish-ui (`docs/plans/w98-polish-ui.md`)
+- [T1] `ui_check` worldforge and worldforge_piece states lacked `return true` (fell to the final `return false`); added.
+- [T1] Persona vocab: Form opt `vocab` gives `Fields.TagList` a vocabulary (picks only from it; an outside word refused by `put()`, a held one red with "Not a known word"); `open_picker` duplicates the vocab (aliasing bug found by the suite).
+- [T2][taste] Help: `builders.md` became the shared-kit page (marks, tabs, drafts and undo, keys), same name, so `index.md` is unchanged.
+
+### Kit polish - w98-polish-kit (`docs/plans/w98-polish-kit.md`)
+- [T1] Item, SetPiece and Terrain adopt keep a literal ` ??`; `set_item_name` takes the typed name as is; Item's `_came_from` is the bare name, compared bare.
+- [T1] Resume ref = `<kind>.ref.json` beside the autosave ({from, came}); `Builder.draft_ref()` / `resume_ref()` hooks (3 small edits in `Builder.gd`); `Builder.blank()` resets the origin, so the ref is restored after it.
+- [T1] Add to game and publish save the Icon tab's art when it holds this skill, else a placeholder when no file.
+- [T1] `skill.py` `terms()` runs `--import` once on a Parse Error and retries (a missing class cache made `skill.py check` read nothing).
+
+### Recipes - w99-recipes (`docs/plans/w99-recipes.md`)
+- [T1] `god build` adds `unit`, `setpiece`, `journey` (recipe.gd's table); no new code path: the builder's own `add_now`. A unit writes `<root>Scenes/<id>.tscn`, an instance of `unit.tscn`, gid and sidecar recipe; `--agent` marks the nick ` ??` (a Unit has no `ai`, and the node name cannot carry it).
+- [T1] The icon publish is lifted to `IconBuilder.publish_for(shell, kind, id, mark)`; Skill and Item both call it (Item used to write no icon in a game).
+- [T1] `forge_editor_test` Try-it order dependence was the static `Arena.chosen`; the test clears it.
+- [T1] Examples `docs/recipes/<kind>-example.json` are saved from real forge builds (`history.recipe_text`); one table test replays all seven.
+- [T1] Effect, Item, Unit, Journey `add_to_project` honour `ForgeEditor.root`; Terrain and SetPiece get `res_root` set by recipe.gd.

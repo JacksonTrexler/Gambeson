@@ -101,3 +101,8 @@
 - [taste] Editor plugin screen: plain buttons, the forges' own names (w97-editor).
 - [taste] grip's gist phrase: "holding it" for a bare grip, "drowning it" with drowns (w97-verbs-b).
 - [taste] Journeyforge words: tabs "Journey", "Scenario"; "Steps", "+ Step", "Up", "Down", "x", "Party", "Start level", "Carried", "Plays", "Scene", "Put in journey"; Arena objective "Custom battle" (w98-journeyforge).
+
+## Waves 98 to 99 (2026-12-23)
+- [taste] Unit card test file: two tests, Soulforge shows the card and info_for equals what the HUD shows (w98-unitcard).
+- [taste] Help: `builders.md` is the shared-kit page, same name (w98-polish-ui).
+- [taste] Help "Recipes" section in `builders.md`: four title lines, one `god build` line (w99-recipes).
