@@ -29,4 +29,16 @@ Goal: Brain Drain's AI worth from what forgetting would really take from the foe
 - Mutations: side rule removed (last := true) -> 2 fails; save_status back to harms only -> 2 fails. Reverted.
 - Suite start (base + my duel.gd before its fix): 16916 checks, 2 failed: forge_editor_test (sibling, load-flaky), tooling_test.test_sims_load (my duel.gd `r` clash, fixed).
 
+## Results (n=60 a cell, 1 sd at 50% ~6.5 pts; A wins % / casts a fight)
+| duel (3v3 warlocks) | ctrl | as-is (3a20f846) | worth (this) |
+|---|---|---|---|
+| open L1 | 58 / 0 | 47 / 3.3 | 57 / 0 |
+| open L5 | 50 / 0 | 32 / 4.0 | 42 / 0 |
+| open L10 | 42 / 0 | 35 / 5.3 | 53 / 0 |
+| fog=60 L1, fog=120 L1/L5/L10 | 58, 58/50/42 | same, 0 casts | same, 0 casts |
+- As-is casts lose 7 to 18 pts (open); with the honest worth it is not cast in these fights (nothing to forget: all see all; fog duels sight everyone within a turn) and holders are back at control, inside noise.
+- skill_use (6 scenarios x 10 seeds): Brain Drain 185 held / 0 cast before and after; every other row identical (Strike 3478/887, Hex 295/76, Death 212/41).
+- Trace (scratch print, fog scenario n=10): 246 reckonings, 238 worth 0 (side still remembers, nothing noticed), 8 on a foe side's last member, worth 4-6 HP a turn (two or three hidden allies' sightings) x fail odds: under Death/Hex, so not cast. [T1] Honest at rank I: it takes a turn of one foe's hunting; it is cast when that beats the blow (test), and a stronger rank-I effect stays a design call.
+- busy_fight 10 n=3: DIGEST 1735063056 -> 1735063056; unit turn mean 27.3 -> 27.2 ms, p95 68.4 -> 60.7, max 126.2 both (OVER on both runs: pre-existing, no Brain Drain drawn).
+
 ## Next
