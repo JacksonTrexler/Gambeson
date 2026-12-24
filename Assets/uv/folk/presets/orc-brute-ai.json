@@ -13,7 +13,7 @@
   "Assets/uv/pieces/folk/tassets-ai.png",
   "Assets/uv/pieces/folk/belt-ai.png"
  ],
- "head": "Assets/uv/parts/folk/smooth-head-ai.png",
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/warhammer-nne-ai.png",
  "ramps": {
@@ -21,5 +21,6 @@
   "armor2": "crimson",
   "armor": "dark",
   "eye": "#c03020"
- }
+ },
+ "hair": "Assets/uv/parts/folk/smooth-hair-ai.png"
 }

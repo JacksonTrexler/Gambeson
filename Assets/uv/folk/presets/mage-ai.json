@@ -11,7 +11,7 @@
   "Assets/uv/pieces/folk/boots-low-ai.png",
   "Assets/uv/pieces/folk/robe-ai.png"
  ],
- "head": "Assets/uv/parts/folk/purple-hair-head-ai.png",
+ "head": "Assets/uv/parts/folk/purple-hair-face-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/staff-nne-ai.png",
  "ramps": {
@@ -19,5 +19,6 @@
   "accessory": "red",
   "skin": "#827264",
   "eye": "black"
- }
+ },
+ "hair": "Assets/uv/parts/folk/purple-hair-hair-ai.png"
 }

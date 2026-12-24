@@ -354,7 +354,11 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
 		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
-		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen)}
+		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen), "hair_at": Vector2i(-6, -10),
+		"helm_at": Vector2i(-6, -10)}
+	for pair: Array in [["hair", "hair_at"], ["helmet", "helm_at"]]:  # a hair or helmet split from a unit's head sits by the head's own joint
+		if fig.get(pair[0]) and UvFigure.part(fig[pair[0]]).info().has("joint"):
+			ctx[pair[1]] = -PartData.v2(UvFigure.part(fig[pair[0]]).info()["joint"])
 	if not head.is_empty():  # a head harvested from unit art says where the neck meets it and where its eyes sit
 		var hs := UvFigure.part(fig["head"]).info()
 		if hs.has("joint"):
@@ -527,9 +531,10 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
 			stack.append([moved, at + ctx["eye_at"]])
 	if not (ctx["hair"] as Dictionary).is_empty():
-		stack.append([jostle(ctx["hair"], null, pose.get("hair"), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y + 10), neck + Vector2i(-6, -10)])
+		var ha: Vector2i = ctx["hair_at"]
+		stack.append([jostle(ctx["hair"], null, pose.get("hair"), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y), neck + ha])
 	if not (ctx["helm"] as Dictionary).is_empty():
-		stack.append([ctx["helm"], neck + Vector2i(-6, -10)])
+		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i)])
 	for layer: Array in stack:
 		UvFigure.put(img, _squashed(layer[0], layer[1], neck, tilt), Vector2i.ZERO)
 	if fig.get("weapon") and over:

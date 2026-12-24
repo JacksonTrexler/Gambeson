@@ -10,6 +10,7 @@ Live effects (a wince, a lean away from a hit) are pose changes laid over a fram
   python3 Util/folk.py check                      # (uv.py check runs it too)
   python3 Util/folk.py harvest-torso <unit art.png> --id <id> --box x,y,w,h --materials armor,armor2   # a torso piece from unit art
   python3 Util/folk.py harvest-head <unit art.png> --id <id> [--box x,y,w,h]                       # a head (hair and face) from unit art
+  python3 Util/folk.py split-head <id>            # that head as <id>-face and <id>-hair, which together are the head again
 
 A figure spec (Assets/uv/folk/figures/*.json): rig "folk", style, body, textures (bottom to top, on the folk layout), ramps (material ->
 ramp name, or "#rrggbb" for a dye), head, eyes, hair, helmet, weapon, as UV figures have; fx (optional) {frame index: pose change} to
@@ -352,7 +353,12 @@ def prepare(fig):
            "hair": uv.recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None,
            "helm": uv.recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None,
            "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3,
-           "darker": darker(fig.get("textures", []), ramps, spec)}
+           "darker": darker(fig.get("textures", []), ramps, spec), "hair_at": (-6, -10), "helm_at": (-6, -10)}
+    for k, key in (("hair", "hair_at"), ("helmet", "helm_at")):  # a hair or helmet split from a unit's head sits by the head's own joint
+        if fig.get(k):
+            js = uv.load(uv.side_of(fig[k])).get("joint")
+            if js:
+                ctx[key] = (-js[0], -js[1])
     if head is not None:  # a head harvested from unit art says where the neck meets it and where its eyes sit
         hs = uv.load(uv.side_of(fig["head"]))
         if hs.get("joint"):
@@ -533,9 +539,10 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                         if 0 <= X < img.width and 0 <= Y < img.height:
                             img.putpixel((X, Y), ep[xx, yy])
     if ctx["hair"]:
-        put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] + 10), (nx - 6, ny - 10))
+        ha = ctx["hair_at"]
+        put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]), (nx + ha[0], ny + ha[1]))
     if ctx["helm"]:
-        uv.put(img, ctx["helm"], (nx - 6, ny - 10))
+        uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]))
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:
@@ -773,6 +780,45 @@ def cmd_harvest_head(a):
     _write_part(os.path.join(ROOT, "Assets/uv/parts/folk/%s-head-ai.png" % a.id), out, side)
 
 
+def cmd_split_head(a):
+    """A harvested head split in two that put back together are the head again, pixel for pixel: <id>-face (skin, eyes, the scalp in the
+    skin's own tone where hair covered it) and <id>-hair (what crowns it, hair_mask), both by the head's joint, so another unit's hair
+    or a helmet goes on as the original sat (the user, 2026-12-23: "unit heads should be 1 to 1 with originals when you add head, hair,
+    hat/helm")."""
+    import uv, parts
+    src_png = os.path.join(ROOT, "Assets/uv/parts/folk/%s-head-ai.png" % a.id)
+    side = uv.load(uv.side_of(src_png))
+    img = Image.open(src_png).convert("RGBA")
+    W, H = img.size
+    px = img.load()
+    mask = hair_mask(rel(src_png), parts.table("spec"))
+    skin_base = tuple(int(side["skin"][q:q + 2], 16) for q in (1, 3, 5)) + (255,)
+    face = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hair = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for y in range(H):
+        for x in range(W):
+            c = px[x, y]
+            if not c[3]:
+                continue
+            if (x, y) in mask:
+                hair.putpixel((x, y), c)
+                left = any(px[i, y][3] and (i, y) not in mask for i in range(0, x))
+                right = any(px[i, y][3] and (i, y) not in mask for i in range(x + 1, W))
+                below = any(px[x, j][3] and (x, j) not in mask for j in range(y + 1, H))
+                if left and right and below:  # the scalp under the hair
+                    face.putpixel((x, y), skin_base)
+            else:
+                face.putpixel((x, y), c)
+    mats = side.get("materials", {})
+    base = {k: v for k, v in side.items() if k not in ("title", "materials")}
+    _write_part(os.path.join(ROOT, "Assets/uv/parts/folk/%s-face-ai.png" % a.id), face,
+                dict(base, title=side["title"].replace(" ??", "").replace("head", "face") + " ??", materials=mats))
+    _write_part(os.path.join(ROOT, "Assets/uv/parts/folk/%s-hair-ai.png" % a.id), hair,
+                {"title": side["title"].replace(" ??", "").replace("head", "hair") + " ??", "ai": True, "slot": "hair", "rig": RIG,
+                 "kind": "hair", "harvested": side.get("harvested"), "joint": side["joint"], "tolerance": side.get("tolerance", 2),
+                 "materials": {"hair": mats.get("hair", [])}})
+
+
 # ---- check ----
 def px_list(img):
     return list(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata())
@@ -859,6 +905,9 @@ def main():
     g.add_argument("--tol", type=int, default=24)
     g.add_argument("--eyes", help="x,y,gap: the left eye and the gap to the right one")
     g.set_defaults(fn=cmd_harvest_head)
+    sh = sp.add_parser("split-head")
+    sh.add_argument("id")
+    sh.set_defaults(fn=cmd_split_head)
     a = ap.parse_args()
     a.fn(a)
 

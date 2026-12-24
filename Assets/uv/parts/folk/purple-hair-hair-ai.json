@@ -1,0 +1,21 @@
+{
+ "title": "purple hair hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-purple-hair.png",
+ "joint": [
+  5,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#000000",
+   "#422057",
+   "#43235c",
+   "#5a514f"
+  ]
+ }
+}

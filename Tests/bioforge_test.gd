@@ -169,3 +169,26 @@ func test_hair_jostles() -> void:
 	b.hair_degree = 2
 	ok(b.pose()["hair"] == ["up", 2] and b.image().get_data() != calm, "its hair keys like any joint")
 	b.free()
+
+
+func test_heads_one_to_one() -> void:
+	var dir := "res://Assets/uv/parts/folk/"
+	var n := 0
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with("-head-ai.png"):
+			continue
+		var id := f.trim_suffix("-head-ai.png")
+		var base := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "eyes": "open"}
+		var whole := base.duplicate()
+		whole["head"] = dir + f
+		var split := base.duplicate()
+		split["head"] = dir + id + "-face-ai.png"
+		split["hair"] = dir + id + "-hair-ai.png"
+		var p := UvFolk.full("steady", {})
+		ok(UvFolk.frame(whole, UvFolk.prepare(whole), p).get_data() == UvFolk.frame(split, UvFolk.prepare(split), p).get_data(),
+				"%s: its face and its hair put back together are the unit's head, pixel for pixel" % id)
+		n += 1
+	ok(n >= 10, "every harvested head splits (%d)" % n)
+	var swap := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "head": dir + "smooth-face-ai.png", "hair": dir + "purple-hair-hair-ai.png"}
+	var ctx := UvFolk.prepare(swap)
+	ok(ctx["hair_at"] == -PartData.v2(UvFigure.part(swap["hair"]).info()["joint"]), "another unit's hair sits by its own head's joint")

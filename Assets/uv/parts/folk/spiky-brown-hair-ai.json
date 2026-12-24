@@ -1,0 +1,21 @@
+{
+ "title": "spiky brown hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-hair-spiky-brown.png",
+ "joint": [
+  4,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#7c7057",
+   null,
+   null,
+   "#877a59"
+  ]
+ }
+}

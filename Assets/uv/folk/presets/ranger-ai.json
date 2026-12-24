@@ -13,7 +13,7 @@
   "Assets/uv/pieces/folk/gloves-leather-ai.png",
   "Assets/uv/pieces/folk/baldric-ai.png"
  ],
- "head": "Assets/uv/parts/folk/green-cap-head-ai.png",
+ "head": "Assets/uv/parts/folk/green-cap-face-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/bow-n-ai.png",
  "ramps": {
@@ -21,5 +21,6 @@
   "shirt": "moss",
   "skin": "#7d6f61",
   "eye": "black"
- }
+ },
+ "hair": "Assets/uv/parts/folk/green-cap-hair-ai.png"
 }

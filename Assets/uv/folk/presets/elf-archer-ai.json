@@ -12,7 +12,7 @@
   "Assets/uv/pieces/folk/gloves-leather-ai.png",
   "Assets/uv/pieces/folk/baldric-ai.png"
  ],
- "head": "Assets/uv/parts/folk/elf-head-ai.png",
+ "head": "Assets/uv/parts/folk/elf-face-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/bow-n-ai.png",
  "ramps": {
@@ -20,5 +20,6 @@
   "eye": "black",
   "pants": "#1f4a26",
   "boots": "#3a2a1a"
- }
+ },
+ "hair": "Assets/uv/parts/folk/elf-hair-ai.png"
 }

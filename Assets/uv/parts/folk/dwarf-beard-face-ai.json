@@ -1,0 +1,33 @@
+{
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-dwarf-bearded.png",
+ "joint": [
+  4,
+  8
+ ],
+ "eye_at": [
+  3,
+  2
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#ae9e74",
+ "title": "bearded dwarf face ??",
+ "materials": {
+  "skin": [
+   "#211c11",
+   "#38301d",
+   "#ae9e74",
+   "#cdb982"
+  ],
+  "hair": [
+   "#47371c",
+   "#495254",
+   "#51595b",
+   "#75663c"
+  ]
+ }
+}

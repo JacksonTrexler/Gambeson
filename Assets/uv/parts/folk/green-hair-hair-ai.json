@@ -1,0 +1,21 @@
+{
+ "title": "green hair hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-head-green-hair.png",
+ "joint": [
+  5,
+  6
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#042b00",
+   "#043400",
+   "#043a00",
+   "#6f604d"
+  ]
+ }
+}

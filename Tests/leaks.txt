@@ -1,4 +1,5 @@
 # Nodes tests left on the root (test, class, path); Tests/run.gd appends new ones, sorted, deduped. Fix in batches, delete the line when fixed.
+allforge_test.test_an_armor_item_with_parts_and_ramps_publishes_wears_and_replays	ForgeShell	/root/Allforge
 bioforge_test.test_bioforge	Bioforge	/root/Bioforge
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4645
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4665

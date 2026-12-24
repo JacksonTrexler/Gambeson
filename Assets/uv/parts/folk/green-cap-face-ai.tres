@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpritePart" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="1_part"]
+[ext_resource type="Texture2D" path="res://Assets/uv/parts/folk/green-cap-face-ai.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_part")
+slot = &"head"
+texture = ExtResource("2_tex")
+title = "green cap face ??"
+ai = true

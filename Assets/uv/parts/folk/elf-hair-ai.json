@@ -1,0 +1,21 @@
+{
+ "title": "elf hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-elf-bow.png",
+ "joint": [
+  3,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#38301d",
+   "#11541f",
+   "#75663c",
+   "#c7ad65"
+  ]
+ }
+}
