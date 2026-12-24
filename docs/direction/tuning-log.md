@@ -222,3 +222,23 @@
 
 ### Recipes - w99-recipes (`docs/plans/w99-recipes.md`)
 - [T0] none.
+
+## Cloud batch (2026-12-24)
+
+### Help pages - help-today
+- [T0] none (the pages copy tuning defaults today).
+
+### Deslop menus - claude/deslop-menus
+- [T0] none.
+
+### Humble - duet-humble-tuning (`docs/plans/duet-humble-tuning.md`)
+- [T0] `humble.ap` 5 to 6 (+20%); cost 3 unchanged.
+
+### Never cast - claude/never-cast-balance (`docs/plans/never-cast-balance.md`)
+- [T0] `haluca.cost` 2 to 1 Energy (0.5x); AP 3 kept.
+
+### Dictionary audit - dictionary-audit
+- [T0] none.
+
+### Rank-I prayers - w85-pray-rank-one (`docs/plans/w85-pray-rank-one.md`)
+- [T0] Eros regen 0.05 a rank; Sol damage 0.1 a rank; Vetruvis Defense 1 a rank; Drael move AP 1 a rank; `turns` 1; `bless_worth` 1.0 a unit.

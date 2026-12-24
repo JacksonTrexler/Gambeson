@@ -347,6 +347,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Forges wave 5 and 6: the editor plugin, `skill.py wire` and `god build --recipe`; Channel and grip as behaviours; Journeyforge (?893 to ?895) | `forge_editor_test.gd`, `sweep_test.gd`, `astral_test.gd`, `water_test.gd`, `journeyforge_test.gd` |
 | — | Forges wave 6: the unit card as `UnitCard.info_for` and in Soulforge, forge UI polish and Persona vocabularies, forge kit polish (?896 to ?898) | `unitcard_test.gd`, `soulforge_test.gd`, `allforge_test.gd`, `skillforge_test.gd` |
 | — | Forges wave 7: recipes for unit, setpiece and journey, one icon publish (?899) | `forge_editor_test.gd`, `allforge_test.gd` |
+| — | Cloud batch: Help pages for the cast fill, reticle, clock and Adjust UI; the deslop pass; Humble AP 6; Haluca cost 1; the dictionary audit; rank-I prayers (?903 to ?908) | `hud_test.gd`, `gods_test.gd`, `sweep_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
 

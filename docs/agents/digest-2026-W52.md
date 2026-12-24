@@ -106,3 +106,7 @@
 - [taste] Unit card test file: two tests, Soulforge shows the card and info_for equals what the HUD shows (w98-unitcard).
 - [taste] Help: `builders.md` is the shared-kit page, same name (w98-polish-ui).
 - [taste] Help "Recipes" section in `builders.md`: four title lines, one `god build` line (w99-recipes).
+
+## Cloud batch (2026-12-24)
+- [taste] Help page titles "Cast time", "The reticle", "The clock and sound", "Adjust UI" (help-today).
+- [taste] Status names Cherished ??, Kindled ??, Grounded ??, Buoyed ?? and the four domain picks (w85-pray-rank-one).
