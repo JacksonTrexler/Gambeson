@@ -739,3 +739,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Haluca costs 1 Energy; Brain Drain's reading (claude/never-cast-balance)**. (?906)
 - [x] **Dictionary audit: Burnout and Recovery Endurance rows, help wording (dictionary-audit)**. (?907)
 - [x] **Rank-I prayers: `Behaviours/blessing.gd` and a blessing per god (w85-pray-rank-one)**. (?908)
+- [x] **Sweep reads the real `Skill.lasts()`; six blessing mutations caught (w101-tests)**. (?909)
+- [x] **Help numbers generated from tuning, `help.py check` fails on drift; Help page list scrolls (w101-help)**. (?910)
