@@ -1383,7 +1383,7 @@ func test_adventurer_skills_screen() -> void:
 	h.skills.pick(hex)
 	ok(h.skills.picked == hex and h.skills.detail.title_label.text == "Hex" and h.skills.detail.state_label.text == "T1", "Hex next")
 	var act: CostButton = h.skills.detail.act
-	ok(act.text == "Unlock" and act.cost == 1 and act.disabled and act.tooltip_text == "Needs 1 skill point", "no point yet (%s)" % act.text)
+	ok(act.text == "Unlock" and act.cost == 1 and act.disabled and act.tooltip_text == "", "no point yet: greyed, its square unlit, no sentence saying so (%s)" % act.text)
 	var spec: Array = h.skills.detail.spec.get_children().map(func(c: Control): return (c.get_child(0) as RichTextLabel).get_parsed_text())
 	ok(spec == ["Foe", "range 5", "4 AP", "2 cost"], "its spec as chips: target, range, AP, cost (%s)" % [spec])
 	u.skill_points = 3

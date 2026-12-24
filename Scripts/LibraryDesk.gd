@@ -294,7 +294,6 @@ func _tabs() -> HBoxContainer:
 	sims.name = "Sims"
 	sims.text = "Sims"
 	sims.disabled = not Builds.sims()
-	sims.tooltip_text = "" if Builds.sims() else "Needs an upgrade"
 	sims.pressed.connect(show_sims)
 	row.add_child(sims)
 	var cost := Builds.upgrade_cost()
