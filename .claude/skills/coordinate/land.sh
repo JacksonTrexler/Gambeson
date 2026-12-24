@@ -25,6 +25,7 @@ merge_in() {   # merge_in <src>: merge into the batch worktree, unioning appende
     for f in $CONF; do
       case $f in
         (todo.md|docs/*.md|docs/*/*.md|docs/agents/metrics.csv|Scripts/Glossary.gd|Scripts/Tags.gd) python3 $H/union.py $W/$f && git -C $W add $f ;;
+        (Assets/content/known_tags.json) git -C $W checkout -q --theirs $f && git -C $W add $f ;;  # generated: rewritten after the merges
         (*) REAL+=$f ;;
       esac
     done
@@ -39,6 +40,12 @@ for b in ${@:2}; do merge_in $b || exit 1; done
 for try in 1 2 3; do
   git -C $W fetch -q origin || { echo "STOP: fetch failed"; exit 1; }
   merge_in origin/main || exit 1
+  # a merge can add StringName literals the known-tags list (Assets/content/known_tags.json, skill.py known-tags) must hold
+  if python3 $W/Util/skill.py known-tags >/dev/null 2>&1 && [ -n "$(git -C $W status --porcelain -- Assets/content/known_tags.json)" ]; then
+    git -C $W add Assets/content/known_tags.json && git -C $W commit -q -m "known_tags.json regenerated after the merge
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && echo "known_tags.json regenerated"
+  fi
   OUT=$(caffeinate -dims $H/verify.sh $W 2>&1); echo "$OUT" | tail -12
   echo "$OUT" | grep -q " checks, 0 failed" || { echo "STOP: verify did not pass"; exit 1; }
   echo "$OUT" | grep -q "check FAILED" && { echo "STOP: a tool check failed"; echo "$OUT" | grep -A6 "check FAILED"; exit 1; }
