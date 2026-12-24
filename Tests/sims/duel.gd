@@ -3,7 +3,7 @@ extends SceneTree
 # A held-skill duel: 3v3 of one class on the open field, side A's units each also holding one skill, side B's nothing more;
 # A and B swap columns (and so who moves first) each seed. Prints the share of fights A wins at each level. Not in the suite.
 #   godot --headless --path . -s Tests/sims/duel.gd -- skill=humble role=warlock [n=60] [levels=1,5,10] [size=3] [rounds=30] [set=ap:6,cost:4] [first=0]
-# fog=N paints N foliage and tall grass tiles (seeded) over the ground between and about the sides, and sights nobody at the start: hiders, scouts, forgetting.
+# fog=N paints N foliage and tall grass tiles (seeded) over the ground between the sides, and sights nobody at the start: hiders, scouts, forgetting.
 # first= is the first seed (seeds first .. first+n-1), for a second sample beside an earlier run.
 # set= overrides the held skill's own fields for this run only (a knob sweep without editing the .tres).
 # skill=none is the control (both sides equal). Levels: both sides' units level_up() N-1 times before the fight.
@@ -65,7 +65,7 @@ func _initialize() -> void:
 			var lay := RandomNumberGenerator.new()
 			lay.seed = seed * 131 + 5
 			for c in fog:
-				f.b.paint(Vector2i(lay.randi_range(0, 2 + GAP + 2), lay.randi_range(0, FIELD.y - 1)), load("res://Terrain/%s.tres" % ("foliage" if c % 3 == 0 else "tall_grass")))
+				f.b.paint(Vector2i(lay.randi_range(3, 1 + GAP), lay.randi_range(0, FIELD.y - 1)), load("res://Terrain/%s.tres" % ("foliage" if c % 3 == 0 else "tall_grass")))
 			var b_side: Faction = f.lancin if swap else f.nemes
 			for s in [[f.lancin, 2], [f.nemes, 2 + GAP]]:
 				for i in size:
