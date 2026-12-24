@@ -87,6 +87,15 @@ func keeps_drafts() -> bool:
 	return true
 
 
+# What the autosave remembers of where the thing was copied from ({} when it was not: Drafts.ref_path), and the restoring of it on resume.
+func draft_ref() -> Dictionary:
+	return {}
+
+
+func resume_ref(_ref: Dictionary) -> void:
+	pass
+
+
 # The thing an autosave holds, as the thing to edit now (a unit saved as a scene is instanced again; the rest are used as loaded).
 func resume_item(o: Resource) -> Object:
 	return adopt(o) if o is PackedScene else o
@@ -723,6 +732,7 @@ func _resume() -> Object:
 	if h == null or not _replays_to(h, o):
 		h = ForgeLog.new()
 		h.record(ForgeLog.BASE, ForgeLog.state(o), ForgeLog.state(o), "Start from", ["Draft"])
+	resume_ref(Drafts.load_ref(kind()))  # (after _replays_to: it builds a blank(), which forgets where the thing came from)
 	_use(h)
 	return o
 
@@ -754,7 +764,7 @@ func flush() -> void:
 	if _save_timer:
 		_save_timer.stop()
 	if _unsaved and keeps_drafts() and item != null and is_instance_valid(item):
-		_unsaved = not Drafts.save(kind(), item, history)
+		_unsaved = not Drafts.save(kind(), item, history, draft_ref())
 
 
 func _notification(what: int) -> void:
