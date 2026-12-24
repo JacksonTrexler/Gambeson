@@ -208,3 +208,17 @@
 
 ### Journeyforge - w98-journeyforge (`docs/plans/w98-journeyforge.md`)
 - [T0] `ScenarioTab.GOAL_WORDS` 5.
+
+## Wave 98 to 99 (2026-12-23)
+
+### Unit card - w98-unitcard (`docs/plans/w98-unitcard.md`)
+- [T0] none.
+
+### UI polish - w98-polish-ui (`docs/plans/w98-polish-ui.md`)
+- [T0] `SoundLab.WIDE_GRID` 560 to 440 design px (wide is 480, mac 504, mac_big 512, so 560 never fired below ultrawide).
+
+### Kit polish - w98-polish-kit (`docs/plans/w98-polish-kit.md`)
+- [T0] `Util/tres.py` FLOATS drops `strike_ap`, keeps `blast`.
+
+### Recipes - w99-recipes (`docs/plans/w99-recipes.md`)
+- [T0] none.
