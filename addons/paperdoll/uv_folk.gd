@@ -394,8 +394,82 @@ static func prepare(fig: Dictionary) -> Dictionary:
 			ctx["eye_at"] = PartData.v2(hs["eye_at"])
 		ctx["gap"] = int(hs.get("eye_gap", 3))
 		ctx["hair_mask"] = hair_mask(fig["head"])
+		var still := {}
+		for k: Vector2i in ctx["hair_mask"]:
+			for y in k.y:
+				if head.has(Vector2i(k.x, y)) and not (ctx["hair_mask"] as Dictionary).has(Vector2i(k.x, y)):
+					still[k] = true
+					break
+		ctx["head_still"] = still
+	if not head.is_empty() and not (ctx["hair"] as Dictionary).is_empty() and UvFigure.part(fig["hair"]).info().has("joint"):
+		ctx["hair_split"] = true  # a hair split from this unit's head (split-head): it holds firm where the face is under it
+		ctx["hair_still"] = held_still(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i))
 	UvFolkFace.prepare(fig, ctx)  # the nose and mouth shaded on the head (folk_face.gd)
 	return ctx
+
+
+# Hair that holds still as the rest jostles: each hair pixel with a face pixel above it in its column (a beard under the face, hair over
+# the scalp). shift: the hair's place in the face's coordinates. Util/folk.py held_still.
+static func held_still(hair: Dictionary, face: Dictionary, shift: Vector2i) -> Dictionary:
+	var cols := {}
+	for k: Vector2i in face:
+		cols[k.x] = mini(int(cols.get(k.x, k.y)), k.y)
+	var out := {}
+	for k: Vector2i in hair:
+		if cols.has(k.x + shift.x) and int(cols[k.x + shift.x]) < k.y + shift.y:
+			out[k] = true
+	return out
+
+
+const LEGS := "iIkKfF"
+const TRUNK := "sbtn"
+const ARMS := "uUaAhH"
+
+
+static func letter_at(u: int, v: int) -> String:
+	var rest: Array = R()["rest"]
+	return String(rest[v])[u] if v >= 0 and v < rest.size() and u >= 0 and u < String(rest[v]).length() else "."
+
+
+# How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, a near arm 2; null for none.
+static func rank_of(ch: String, b: int) -> Variant:
+	if LEGS.contains(ch):
+		return 0
+	if TRUNK.contains(ch):
+		return 1
+	if ARMS.contains(ch):
+		return -1 if (b & SHADE) != 0 else 2
+	return null
+
+
+static func dim(c: Color) -> Color:
+	return Color8((c.r8 * 192) >> 8, (c.g8 * 192) >> 8, (c.b8 * 192) >> 8, c.a8)
+
+
+static func _yx(a: Vector2i, b: Vector2i) -> bool:
+	return a.y < b.y or (a.y == b.y and a.x < b.x)
+
+
+# Shading over the dressed body (the user, 2026-12-24: "torsos need more shading", "slight shadow shading to components right
+# underneath"): the torso's edge columns a tone down, and a faint dark line under each part on the part beneath it. Util/folk.py shaded.
+static func shaded(img: Image, ctx: Dictionary, rank: Dictionary, trunk: Dictionary) -> void:
+	var cur := {}
+	for k: Vector2i in rank:
+		cur[k] = img.get_pixelv(k)
+	var out := {}
+	var tk: Array = trunk.keys()
+	tk.sort_custom(_yx)
+	for k: Vector2i in tk:
+		if not trunk.has(k - Vector2i(1, 0)) or not trunk.has(k + Vector2i(1, 0)):
+			out[k] = shade(ctx, cur[k])
+	var rk: Array = rank.keys()
+	rk.sort_custom(_yx)
+	for k: Vector2i in rk:
+		var r := int(rank[k])
+		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
+			out[k] = dim(out.get(k, cur[k]))
+	for k: Vector2i in out:
+		img.set_pixelv(k, out[k])
 
 
 # The head drawing's hair pixels: its raw colours within tolerance of its declared hair tones, and among the colours of its top two rows
@@ -432,12 +506,13 @@ const JOSTLE := {"up": Vector2i(0, -1), "down": Vector2i(0, 1), "left": Vector2i
 # Hair pixels jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from there, the lower the
 # more; hair that stops above them moves at its top, the higher the more (a tuft bouncing). Each moves that way by degree x its depth
 # over the furthest's, rounded; a gap left inside along the way is closed. mask: which pixels are hair (null: all). Util/folk.py jostle.
-static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int) -> Dictionary:
+# fixed: hair that holds still (a beard under the face, hair over the scalp). A tuft never drops over the eyes.
+static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int, fixed: Variant = null) -> Dictionary:
 	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) <= 0 or not JOSTLE.has(String(j[0])):
 		return px
 	var deg := int(j[1])
 	var d: Vector2i = JOSTLE[String(j[0])]
-	var hair: Array = px.keys().filter(func(k: Vector2i) -> bool: return mask == null or (mask as Dictionary).has(k))
+	var hair: Array = px.keys().filter(func(k: Vector2i) -> bool: return (mask == null or (mask as Dictionary).has(k)) and not (fixed != null and (fixed as Dictionary).has(k)))
 	if hair.is_empty():
 		return px
 	hair.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
@@ -445,6 +520,7 @@ static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int) -> D
 	for k: Vector2i in hair:
 		if k.y >= eye_row:
 			depth[k] = k.y - eye_row + 1
+	var hanging := not depth.is_empty()
 	if depth.is_empty():
 		for k: Vector2i in hair:
 			depth[k] = eye_row - k.y
@@ -459,8 +535,11 @@ static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int) -> D
 	var moved := {}
 	for k: Vector2i in moving:
 		var m := floori((2 * deg * int(depth[k]) + far) / float(2 * far))
-		out[k + d * m] = px[k]
-		moved[k + d * m] = true
+		var t := k + d * m
+		if not hanging and t.y >= eye_row - 1:
+			t = k  # a tuft stays off the eyes
+		out[t] = px[k]
+		moved[t] = true
 	var fills := {}
 	for k: Vector2i in moving:  # a gap closed with the hair beside it
 		if not out.has(k) and out.has(k - d) and out.has(k + d):
@@ -526,6 +605,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var grip := int(sub.get("grip", 0))
 	var own: Variant = FolkMaterials.owners(fig, ctx)  # material tags (folk_materials.gd): which part drew each pixel; null untagged
 	var hown := {}
+	var rank := {}  # shading (shaded): how near each body pixel's part is
+	var trunk := {}  # and the torso's pixels
 	if fig.get("weapon") and not over:
 		_held(img, fig, ctx, fr, o, grip, own)
 	var hands := {}
@@ -545,6 +626,14 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				if (t3.z & SHADE) != 0:
 					c = shade(ctx, c)
 				img.set_pixel(X, Y, c)
+				var ch := letter_at(t3.x, t3.y)
+				var rk: Variant = rank_of(ch, t3.z)
+				if rk != null:
+					rank[Vector2i(X, Y)] = rk
+					if ch == "t" or ch == "b":
+						trunk[Vector2i(X, Y)] = true
+					else:
+						trunk.erase(Vector2i(X, Y))
 				if own != null:
 					own[Vector2i(X, Y)] = Vector3i(i, t3.x, t3.y)
 					hown[Vector2i(X, Y)] = own[Vector2i(X, Y)]
@@ -557,9 +646,10 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if tilt != null:
 		neck += _tilt_offset(int(tilt))
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
+	var eyes_layer: Array = []
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
-		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y)
+		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
 		stack.append([jostled, at, FolkMaterials.HEAD])
 		stack.append([UvFolkFace.pixels(ctx, pose, jostled), at, FolkMaterials.HEAD])  # the face's shading (folk_face.gd)
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
@@ -569,16 +659,29 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var g := _gaze(pose)
 			for k: Vector2i in e:
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
-			stack.append([moved, at + ctx["eye_at"], FolkMaterials.EYES])
+			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
+			if not ctx.get("hair_split", false):
+				stack.append(eyes_layer)
 	if not (ctx["hair"] as Dictionary).is_empty():
 		var ha: Vector2i = ctx["hair_at"]
-		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y), neck + ha, FolkMaterials.HAIR])
+		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR])
+	if not eyes_layer.is_empty() and ctx.get("hair_split", false):
+		stack.append(eyes_layer)  # a head split into face and hair: its eyes over its hair, as in the unit art
 	if not (ctx["helm"] as Dictionary).is_empty():
 		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])  # hat: a jolt [dx, dy]
 	for layer: Array in stack:
 		var sq := _squashed(layer[0], layer[1], neck, tilt)
 		UvFigure.put(img, sq, Vector2i.ZERO)
 		FolkMaterials.claim(own, img, sq, layer[2], neck)
+		for k: Vector2i in sq:
+			if k.x >= 0 and k.y >= 0 and k.x < img.get_width() and k.y < img.get_height():
+				rank[k] = 3
+				trunk.erase(k)
+	var inside := {}
+	for k: Vector2i in rank:
+		if k.x >= 0 and k.y >= 0 and k.x < img.get_width() and k.y < img.get_height():
+			inside[k] = rank[k]
+	shaded(img, ctx, inside, trunk)
 	if fig.get("weapon") and over:
 		_held(img, fig, ctx, fr, o, grip, own)
 		UvFigure.put(img, hands, Vector2i.ZERO)

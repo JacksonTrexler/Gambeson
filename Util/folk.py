@@ -390,6 +390,12 @@ def prepare(fig):
             ctx["eye_at"] = hs["eye_at"]
         ctx["gap"] = int(hs.get("eye_gap", 3))
         ctx["hair_mask"] = hair_mask(fig["head"], spec)
+        hpx = img_px(head)
+        ctx["head_still"] = {k for k in ctx["hair_mask"] if any((k[0], y) in hpx and (k[0], y) not in ctx["hair_mask"] for y in range(k[1]))}
+    if head is not None and ctx["hair"] is not None and uv.load(uv.side_of(fig["hair"])).get("joint"):
+        ctx["hair_split"] = True  # a hair split from this unit's head (split-head): it holds firm where the face is under it
+        ha, hd = ctx["hair_at"], ctx["head_at"]
+        ctx["hair_still"] = held_still(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]))
     folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
     return ctx
 
@@ -417,16 +423,16 @@ def hair_mask(png, spec):
 JOSTLE = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
-def jostle(px, mask, j, eye_row):
+def jostle(px, mask, j, eye_row, fixed=None):
     """Hair pixels {(x, y): colour} jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from
     there, the lower the more; hair that stops above them moves at its top, the higher the more (a tuft bouncing). Each moves that way by
     degree x its depth over the furthest's, rounded; a gap left inside along the way is closed. mask: which pixels are hair (None: all).
-    UvFolk.jostle is the same."""
+    fixed: hair that holds still (a beard under the face, hair over the scalp). A tuft never drops over the eyes. UvFolk.jostle."""
     if not j or int(j[1]) <= 0 or j[0] not in JOSTLE:
         return px
     deg = int(j[1])
     dx, dy = JOSTLE[j[0]]
-    hair = sorted([k for k in px if mask is None or k in mask], key=lambda k: (k[1], k[0]))
+    hair = sorted([k for k in px if (mask is None or k in mask) and not (fixed and k in fixed)], key=lambda k: (k[1], k[0]))
     if not hair:
         return px
     hang = [k for k in hair if k[1] >= eye_row]
@@ -443,6 +449,8 @@ def jostle(px, mask, j, eye_row):
     for k in moving:
         m = (2 * deg * depth[k] + far) // (2 * far)
         t = (k[0] + dx * m, k[1] + dy * m)
+        if not hang and t[1] >= eye_row - 1:
+            t = k  # a tuft stays off the eyes
         out[t] = px[k]
         moved.add(t)
     fills = {}
@@ -452,6 +460,101 @@ def jostle(px, mask, j, eye_row):
             fills[k] = out[b] if b in moved else out[a]
     out.update(fills)
     return out
+
+
+def tilt_offset(d):
+    """A tilt's 1 px nudge of the whole head (UvFolk._tilt_offset)."""
+    d = d % 16
+    if d % 2 == 1:
+        d = d + 1 if (d + 1) % 4 == 0 else d - 1
+    a = rad(d * 22.5)
+    return (rnd(math.cos(a)), -rnd(math.sin(a)))
+
+
+def squashed(px, at, neck, tilt):
+    """A head layer's pixels placed absolutely, squashed toward a tilt (UvFolk._squashed)."""
+    out = {}
+    d = int(tilt) % 16 if tilt is not None else -1
+    if d >= 0 and d % 2 == 1:
+        d = d + 1 if (d + 1) % 4 != 0 else d - 1
+    a = rad(d * 22.5)
+    hx = 0 if d < 0 else (1 if math.cos(a) > 0.5 else (-1 if math.cos(a) < -0.5 else 0))
+    vy = 0 if d < 0 else (-1 if math.sin(a) > 0.5 else (1 if math.sin(a) < -0.5 else 0))
+    for (kx, ky), c in px.items():
+        x, y = kx + at[0] - neck[0], ky + at[1] - neck[1]
+        if hx > 0 and x < -1:
+            x += 1
+        elif hx < 0 and x > 0:
+            x -= 1
+        if vy < 0 and y > -3:
+            y -= 1
+        elif vy > 0 and y < -6:
+            y += 1
+        out[(x + neck[0], y + neck[1])] = c
+    return out
+
+
+def gaze(pose):
+    """The eyes' offsets [left, right] for the pose's gaze and gaze_add (UvFolk._gaze)."""
+    ex = pose.get("gaze_add") or (0, 0)
+    ex = (int(ex[0]), int(ex[1]))
+    g = pose.get("gaze")
+    if g is None:
+        return [ex, ex]
+    d = int(g) % 16
+
+    def off(e):
+        a = rad((e % 16) * 22.5)
+        return (rnd(math.cos(a)) + ex[0], -rnd(math.sin(a)) + ex[1])
+    return [off(d), off(d)] if d % 2 == 0 else [off(d - 1), off(d + 1)]
+
+
+def held_still(hair_px, face_px, shift):
+    """Hair that holds still as the rest jostles: each hair pixel with a face pixel above it in its column (a beard under the face,
+    hair over the scalp). shift: the hair's place in the face's coordinates. UvFolk.held_still."""
+    cols = {}
+    for (x, y) in face_px:
+        cols[x] = min(cols.get(x, y), y)
+    return {(x, y) for (x, y) in hair_px if (x + shift[0]) in cols and cols[x + shift[0]] < y + shift[1]}
+
+
+LEGS, TRUNK, ARMS = "iIkKfF", "sbtn", "uUaAhH"
+
+
+def letter_at(u, v):
+    rest = R()["rest"]
+    return rest[v][u] if 0 <= v < len(rest) and 0 <= u < len(rest[v]) else "."
+
+
+def rank_of(ch, b):
+    """How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, a near arm 2."""
+    if ch in LEGS:
+        return 0
+    if ch in TRUNK:
+        return 1
+    if ch in ARMS:
+        return -1 if b & SHADE else 2
+    return None
+
+
+def dim(c):
+    return ((c[0] * 192) >> 8, (c[1] * 192) >> 8, (c[2] * 192) >> 8, c[3])
+
+
+def shaded(img, ctx, rank, trunk):
+    """Shading over the dressed body (the user, 2026-12-24: "torsos need more shading", "slight shadow shading to components right
+    underneath"): the torso's edge columns a tone down, and a faint dark line under each part on the part beneath it. UvFolk.shaded."""
+    cur = {k: img.getpixel(k) for k in rank}
+    out = {}
+    for (x, y) in sorted(trunk, key=lambda k: (k[1], k[0])):
+        if (x - 1, y) not in trunk or (x + 1, y) not in trunk:
+            out[(x, y)] = shade(ctx, cur[(x, y)])
+    for (x, y) in sorted(rank, key=lambda k: (k[1], k[0])):
+        r = rank[(x, y)]
+        if r < 3 and rank.get((x, y - 1), -9) > r:
+            out[(x, y)] = dim(out.get((x, y), cur[(x, y)]))
+    for k, c in out.items():
+        img.putpixel(k, c)
 
 
 def img_px(img):
@@ -518,6 +621,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     hands = []
     own = FM.owners(fig, ctx)  # material tags (Util/folk_materials.py): which part drew each pixel; None (nothing kept) untagged
     hown = {}
+    rank, trunk = {}, set()  # shading (shaded): how near each body pixel's part is, and the torso's pixels
 
     def held():
         if "hand" not in ctx["weapon"]:
@@ -548,6 +652,14 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 if b & SHADE:
                     c = shade(ctx, c)
                 img.putpixel((X, Y), c)
+                ch = letter_at(u, v)
+                rk = rank_of(ch, b)
+                if rk is not None:
+                    rank[(X, Y)] = rk
+                    if ch in "tb":
+                        trunk.add((X, Y))
+                    else:
+                        trunk.discard((X, Y))
                 if own is not None:
                     own[(X, Y)] = hown[(X, Y)] = (ti, u, v)
                 if b & 15 == 5:
@@ -556,37 +668,51 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     look = sub.get("look") or pose.get("look") or ""
     lx, ly = uv.LOOK.get(look, (0, 0))
     nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
+    tilt = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
+    if tilt is not None:
+        t0 = tilt_offset(int(tilt))
+        nx, ny = nx + t0[0], ny + t0[1]
+    stack = []  # the head's layers (pixels, top-left, owner), squashed together toward the way it tilts
+    eyes_layer = None
     if ctx["head"]:
-        hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
-        hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1])
-        put_px(img, hp, (hx, hy))
-        FM.claim(own, img, hp, (hx, hy), FM.HEAD, (nx, ny))
-        fp = folk_face.pixels(ctx, pose, hp)  # the face's shading (Util/folk_face.py)
-        put_px(img, fp, (hx, hy))
-        FM.claim(own, img, fp, (hx, hy), FM.HEAD, (nx, ny))
+        at = (nx + ctx["head_at"][0], ny + ctx["head_at"][1])
+        hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1],
+                    ctx.get("head_still"))
+        stack.append((hp, at, FM.HEAD))
+        stack.append((folk_face.pixels(ctx, pose, hp), at, FM.HEAD))  # the face's shading (Util/folk_face.py)
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
-        if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
+        if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
             e = eyes_img(fig, ctx, which)
             ep = e.load()
+            g = gaze(pose)
+            moved = {}
             for yy in range(e.height):
                 for xx in range(e.width):
                     if ep[xx, yy][3]:
-                        X = hx + ctx["eye_at"][0] + xx + (ctx["gap"] - 3 if xx >= 2 else 0)
-                        Y = hy + ctx["eye_at"][1] + yy
-                        if 0 <= X < img.width and 0 <= Y < img.height:
-                            img.putpixel((X, Y), ep[xx, yy])
-                            FM.claim(own, img, [(0, 0)], (X, Y), FM.EYES, (nx, ny))
+                        gg = g[1] if xx >= 2 else g[0]
+                        moved[(xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])] = ep[xx, yy]
+            eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
+            if not ctx.get("hair_split"):
+                stack.append(eyes_layer)
     if ctx["hair"]:
         ha = ctx["hair_at"]
-        hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1])
-        put_px(img, hp, (nx + ha[0], ny + ha[1]))
-        FM.claim(own, img, hp, (nx + ha[0], ny + ha[1]), FM.HAIR, (nx, ny))
+        hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1],
+                    ctx.get("hair_still"))
+        stack.append((hp, (nx + ha[0], ny + ha[1]), FM.HAIR))
+    if eyes_layer and ctx.get("hair_split"):
+        stack.append(eyes_layer)  # a head split into face and hair: its eyes over its hair, as in the unit art
     if ctx["helm"]:
         hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
-        hpos = (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1]))
-        uv.put(img, ctx["helm"], hpos)
-        if own is not None:
-            FM.claim(own, img, img_px(ctx["helm"]), hpos, FM.HELM, (nx, ny))
+        stack.append((img_px(ctx["helm"]), (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1])), FM.HELM))
+    for lpx, at, src in stack:
+        sq = squashed(lpx, at, (nx, ny), tilt)
+        put_px(img, sq, (0, 0))
+        FM.claim(own, img, sq, (0, 0), src, (nx, ny))
+        for k in sq:
+            if k in rank or (0 <= k[0] < img.width and 0 <= k[1] < img.height):
+                rank[k] = 3
+                trunk.discard(k)
+    shaded(img, ctx, {k: r for k, r in rank.items() if 0 <= k[0] < img.width and 0 <= k[1] < img.height}, trunk)
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:

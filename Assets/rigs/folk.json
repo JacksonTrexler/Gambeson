@@ -533,18 +533,22 @@
        "look": "e",
        "stage": "rise",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "look": "e",
        "stage": "glance",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0,
+       "tilt": 0
       },
       {
        "stage": "back",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 1
       }
      ]
     },
@@ -841,7 +845,8 @@
        "hair": [
         "up",
         2
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 8.5,
@@ -869,7 +874,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "lr": [
@@ -898,7 +904,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 8.5,
@@ -926,7 +933,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 0
       },
       {
        "ll": [
@@ -953,7 +961,8 @@
        "hair": [
         "up",
         2
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 8.5,
@@ -981,7 +990,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "ll": [
@@ -1010,7 +1020,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 8.5,
@@ -1038,7 +1049,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 0
       }
      ]
     },
@@ -1149,7 +1161,8 @@
        "look": "ne",
        "stage": "anticipation",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "ar": [
@@ -1173,7 +1186,9 @@
        "look": "ne",
        "stage": "wind-up",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 2,
+       "gaze": 0
       },
       {
        "lean": 2.0,
@@ -1202,7 +1217,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 1
       },
       {
        "ar": [
@@ -1231,7 +1247,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 9.5,
@@ -1259,7 +1276,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "ar": [
@@ -1287,7 +1305,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "lean": 6.0,
@@ -1310,7 +1329,8 @@
        "w": -1.0,
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 15
       },
       {
        "ar": [
@@ -1362,7 +1382,8 @@
        "look": "e",
        "stage": "anticipation",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "ar": [
@@ -1386,7 +1407,9 @@
        "look": "e",
        "stage": "wind-up",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 1,
+       "gaze": 0
       },
       {
        "lean": 4.0,
@@ -1444,7 +1467,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 0
       },
       {
        "lean": 12.0,
@@ -1472,7 +1496,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 0
       },
       {
        "ar": [
@@ -1500,7 +1525,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 7.5,
@@ -1601,7 +1627,9 @@
        "back": [],
        "stage": "wind-up",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 3,
+       "gaze": 2
       },
       {
        "lean": 5.0,
@@ -1630,7 +1658,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 2
       },
       {
        "ar": [
@@ -1659,7 +1688,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 13
       },
       {
        "lean": 17.0,
@@ -1689,7 +1719,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 12
       },
       {
        "ar": [
@@ -1719,7 +1750,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 13
       },
       {
        "lean": 12.0,
@@ -1804,7 +1836,8 @@
        "back": [],
        "stage": "focus",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 3
       },
       {
        "lean": -3.0,
@@ -1820,7 +1853,8 @@
        "look": "ne",
        "stage": "rise",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 3
       },
       {
        "ar": [
@@ -1836,7 +1870,8 @@
        "w": 110,
        "stage": "raised",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 2
       },
       {
        "lean": 0.5,
@@ -1860,7 +1895,8 @@
        "look": "e",
        "stage": "thrust",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 1
       },
       {
        "ar": [
@@ -1889,7 +1925,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 0
       },
       {
        "lean": 4.5,
@@ -2096,7 +2133,8 @@
        ],
        "stage": "crouch",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 13
       },
       {
        "lean": -13.0,
@@ -2127,7 +2165,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 6
       },
       {
        "x": -2,
@@ -2158,7 +2197,8 @@
        "hair": [
         "right",
         2
-       ]
+       ],
+       "tilt": 7
       },
       {
        "lean": -11.0,
@@ -2215,7 +2255,8 @@
        "hair": [
         "up",
         2
-       ]
+       ],
+       "tilt": 12
       },
       {
        "lean": -4.0,
@@ -2242,7 +2283,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 13
       },
       {
        "x": -1,
@@ -2295,7 +2337,8 @@
        "hair": [
         "right",
         2
-       ]
+       ],
+       "tilt": 6
       },
       {
        "lean": -12,
@@ -2328,7 +2371,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 7
       },
       {
        "lean": -10.0,
@@ -2360,7 +2404,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 8
       },
       {
        "lean": -8,
@@ -2384,7 +2429,8 @@
        ],
        "stage": "sway",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 9
       },
       {
        "lean": -6.0,
@@ -2783,7 +2829,8 @@
        "look": "e",
        "stage": "brace",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 15
       },
       {
        "lean": -3.5,
@@ -2809,7 +2856,8 @@
        "eyes": "half",
        "stage": "braced",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 15
       },
       {
        "ar": [
@@ -2839,7 +2887,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 7
       },
       {
        "lean": -4.0,
@@ -2974,7 +3023,8 @@
        "look": "n",
        "stage": "rise",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 3
       },
       {
        "ar": [
@@ -2991,7 +3041,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 4
       },
       {
        "lean": -2.0,
@@ -3007,7 +3058,8 @@
        "look": "n",
        "stage": "hold",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 4
       },
       {
        "ar": [
@@ -3027,7 +3079,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 3
       },
       {
        "lean": -1.0,
@@ -3081,7 +3134,8 @@
        "w": 20,
        "stage": "slump",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 4.5,
@@ -3102,7 +3156,8 @@
        "eyes": "half",
        "stage": "sway",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 13
       },
       {
        "lean": 5,
@@ -3123,7 +3178,8 @@
        "w": 18,
        "stage": "slump",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 4.0,
@@ -3165,7 +3221,8 @@
        "w": 20,
        "stage": "slump",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 3.5,
@@ -3186,7 +3243,8 @@
        "eyes": "half",
        "stage": "sway",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 13
       },
       {
        "lean": 4,
@@ -3207,7 +3265,8 @@
        "w": 22,
        "stage": "droop",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 4.0,
@@ -3275,7 +3334,8 @@
        "w": 10,
        "stage": "sag",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 13
       },
       {
        "lean": 9.0,
@@ -3300,7 +3360,8 @@
        "look": "s",
        "stage": "kneel",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 12,
@@ -3329,7 +3390,8 @@
        "hair": [
         "up",
         2
-       ]
+       ],
+       "tilt": 12
       },
       {
        "lean": 14.0,
@@ -3362,7 +3424,8 @@
        "hair": [
         "up",
         1
-       ]
+       ],
+       "tilt": 12
       },
       {
        "lean": 16,
@@ -3391,7 +3454,8 @@
        "w": -60,
        "stage": "still",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 16.0,
@@ -3420,7 +3484,8 @@
        "look": "s",
        "stage": "still",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       },
       {
        "lean": 16,
@@ -3449,7 +3514,8 @@
        "w": -60,
        "stage": "still",
        "weight": "both",
-       "gravity": "low"
+       "gravity": "low",
+       "tilt": 12
       }
      ]
     }
@@ -3571,18 +3637,22 @@
        "look": "ne",
        "stage": "rise",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "look": "ne",
        "stage": "glance",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0,
+       "tilt": 0
       },
       {
        "stage": "back",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 1
       }
      ]
     },
@@ -3910,18 +3980,22 @@
        "look": "e",
        "stage": "rise",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "look": "e",
        "stage": "glance",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0,
+       "tilt": 0
       },
       {
        "stage": "back",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 1
       }
      ]
     },
@@ -4497,7 +4571,8 @@
        "back": [],
        "stage": "anticipation",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "ar": [
@@ -4522,7 +4597,9 @@
        "back": [],
        "stage": "wind-up",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 2,
+       "gaze": 0
       },
       {
        "lean": 2.0,
@@ -4551,7 +4628,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 1
       },
       {
        "ar": [
@@ -4580,7 +4658,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 12.0,
@@ -4609,7 +4688,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "ar": [
@@ -4638,7 +4718,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "lean": 8.0,
@@ -4661,7 +4742,8 @@
        "w": -156.0,
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 15
       },
       {
        "ar": [
@@ -4870,7 +4952,8 @@
        "back": [],
        "stage": "anticipation",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "gaze": 0
       },
       {
        "ar": [
@@ -4895,7 +4978,9 @@
        "back": [],
        "stage": "wind-up",
        "weight": "both",
-       "gravity": "high"
+       "gravity": "high",
+       "tilt": 2,
+       "gaze": 0
       },
       {
        "lean": 4.0,
@@ -4924,7 +5009,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 1
       },
       {
        "ar": [
@@ -4953,7 +5039,8 @@
        "hair": [
         "left",
         2
-       ]
+       ],
+       "tilt": 15
       },
       {
        "lean": 17.0,
@@ -4983,7 +5070,8 @@
        "hair": [
         "left",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "ar": [
@@ -5013,7 +5101,8 @@
        "hair": [
         "right",
         1
-       ]
+       ],
+       "tilt": 14
       },
       {
        "lean": 12.0,
@@ -5037,7 +5126,8 @@
        "back": [],
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid"
+       "gravity": "mid",
+       "tilt": 15
       },
       {
        "ar": [
@@ -7124,5 +7214,6 @@
     }
    ]
   }
- }
+ },
+ "_head_turns": "the head turns through each animation (tilt 0 to 15, gaze 0 to 15 on its frames): a glance to the right on idle, the head forward and down on a run and a strike, up on a wind-up or a cast, away on a hurt (the user, 2026-12-24)."
 }

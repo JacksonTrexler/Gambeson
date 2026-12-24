@@ -228,3 +228,25 @@ func test_feet_robes_and_the_sampler() -> void:
 		ok((u["sprite"] as AnimatedSprite2D).sprite_frames.get_frame_count(&"walk") == 8, "each sample plays the composed 8-frame walk")
 	ok(kinds.size() == 4, "robe, plate, chain and gambeson all show")
 	s.free()
+
+
+func test_firm_heads_shading_and_head_turns() -> void:
+	var dwarf := UvFigure.json("res://Assets/uv/folk/presets/dwarf-warrior-ai.json")
+	var ctx := UvFolk.prepare(dwarf)
+	ok(ctx.get("hair_split", false) and not (ctx.get("hair_still", {}) as Dictionary).is_empty(), "a dwarf's beard under its face holds still")
+	var p := UvFolk.full("steady", {})
+	var q := p.duplicate()
+	q["hair"] = ["down", 2]
+	var a := UvFolk.frame(dwarf, ctx, p)
+	var b := UvFolk.frame(dwarf, ctx, q)
+	var moved := 0
+	for y in a.get_height():
+		for x in a.get_width():
+			if a.get_pixel(x, y) != b.get_pixel(x, y):
+				moved += 1
+	ok(moved < 12, "a jostle moves only loose strands (%d pixels)" % moved)
+	var idle: Array = UvFolk.anims("steady")["idle"]["frames"]
+	ok(idle.any(func(f: Dictionary) -> bool: return f.has("tilt")) and idle.any(func(f: Dictionary) -> bool: return f.has("gaze")), "idle glances: the eyes, then the head")
+	var run: Array = UvFolk.anims("steady")["run"]["frames"]
+	ok(run.all(func(f: Dictionary) -> bool: return f.has("tilt")), "a run carries its head forward")
+	ok(UvFolk.dim(Color8(200, 100, 40)) == Color8(150, 75, 30), "a layer's shadow darkens the part beneath by a quarter")
