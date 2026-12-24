@@ -13,7 +13,8 @@ Preferred terms for stubbing and naming (skills, schools, trees, tiles, units, d
 | Mana / Stamina | Replacement reserves: a toggle passive swaps them for Energy; Mana pays caster skills only, Stamina martial and specialist | |
 | Exhaustion | Repeating a skill costs more each use (`Scripts/Exhaustion.gd`) | fatigue, spam penalty |
 | Wear | What exhaustion does to a skill's price (AI code: `_wear`) | |
-| Burnout | Recovering Energy or HP by any means but resting wears the pool's max | |
+| Burnout | Exhaustion's harsher child: every `int` skill wears its user out by the same thresholds, a quarter harsher, and half as harsh again on a cost paid in Mana (`Scripts/Burnout.gd`) | the old meaning, now Recovery Endurance |
+| Recovery Endurance (RE) | Recovering Energy or HP by any means but resting spends it; with none left, recoveries can wear the pool's max (`Scripts/RecoveryEndurance.gd`) | Burnout (that was this rule's old name) |
 | Tapped | Derived, never stored: out of AP, at its order cap, or helpless with no permit; lifts when its cause does | stunned (a source of helpless, not a synonym) |
 | Helpless | Can't act, move, order, dodge or guard: Stunned, asleep, or Downed without a will to fight | disabled (a skill slot switched off) |
 | Downed | Down but not out: on its last life, 0 HP or below, lingers some rounds; healed above 0 it is saved | "dying", "knocked out" |
