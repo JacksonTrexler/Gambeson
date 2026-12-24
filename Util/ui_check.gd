@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -311,6 +311,32 @@ func _enter(state: String) -> bool:
 				current_scene.select(0)
 			elif state == "allforge_icon":
 				current_scene.jump(ab, &"icon", &"icon")
+			await _frames(6)
+			return true
+		"journeyforge", "journeyforge_scenario":  # Journeyforge, a journey named Two Roads (the Museum, then the duel arena, carrying pond): its tab, and the Scenario tab on a copy of the Museum
+			Drafts.root = "user://forge_uicheck"
+			Drafts.wipe()
+			change_scene_to_file("res://Scenes/Forges/journeyforge.tscn")
+			await _frames(8)
+			if current_scene == null:
+				return false
+			var jb: JourneyBuilder = current_scene.current
+			jb.name_box.text = "Two Roads"
+			jb.name_box.text_changed.emit("Two Roads")
+			jb.add_step(load("res://Scenarios/museum.tres"))
+			jb.add_step(load("res://Arenas/duel.tres"))
+			(jb.item as Journey).carry.append(&"pond")
+			jb.form.note(&"carry")
+			jb._make_form()  # (the tag row shows the carried tag)
+			if state == "journeyforge_scenario":
+				current_scene.select(1)
+				await _frames(4)
+				var st: ScenarioTab = current_scene.current
+				for i in st.start.item_count:
+					if st.start.get_item_text(i) == "Museum":
+						st._start_from(i)
+				st.name_box.text = "Night Museum"
+				st.name_box.text_changed.emit("Night Museum")
 			await _frames(6)
 			return true
 		"crucible":  # the hub of forges, with a draft or two to resume (kept in a folder of its own)
