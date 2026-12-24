@@ -47,6 +47,11 @@ extends Paperdoll
 		modifiers = v
 		emit_changed()
 
+@export_enum("none", "up", "down", "left", "right") var wind := "none":  # a folk figure's wind: its hair blown that way, strong then still, frame by frame
+	set(v):
+		wind = v
+		emit_changed()
+
 @export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: the main ones on one sheet); not saved
 	set(v):
 		preview = v
@@ -168,6 +173,8 @@ func spec() -> Dictionary:
 			fig["style"] = String(style)
 		if not modifiers.is_empty():
 			fig["modifiers"] = Array(modifiers).map(func(m: StringName) -> String: return String(m))
+		if wind != "none":
+			fig["wind"] = wind
 	return fig
 
 
@@ -178,7 +185,7 @@ static func _plus(a: Variant, b: Variant) -> Variant:
 func signature() -> String:
 	var keys := dye.keys()
 	keys.sort()
-	var sig := "%s|%s|%s+%s|%s|%s" % [figure, body, style, ",".join(PackedStringArray(Array(modifiers).map(func(m: StringName) -> String: return String(m)))), JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
+	var sig := "%s|%s|%s+%s~%s|%s|%s" % [figure, body, style, wind, ",".join(PackedStringArray(Array(modifiers).map(func(m: StringName) -> String: return String(m)))), JSON.stringify(params, "", true), ",".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, dye[k]]))]
 	var on: Array = pieces.duplicate()
 	on.append_array(worn)
 	var paths: Array = on.filter(func(p: SpritePart) -> bool: return p != null and p.texture != null).map(func(p: SpritePart) -> String: return p.texture.resource_path)
@@ -207,6 +214,7 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.bare = bare.duplicate()
 	d.style = style
 	d.modifiers = modifiers.duplicate()
+	d.wind = wind
 	d.worn = mine
 	return d
 
@@ -357,7 +365,7 @@ func to_dict() -> Dictionary:
 	var ps: Array = pieces.filter(func(p: SpritePart) -> bool: return p != null and p.resource_path != "").map(func(p: SpritePart) -> String: return p.resource_path)
 	return {"figure": figure, "body": String(body), "pieces": ps, "colors": cs, "dye": dye.duplicate(), "params": params.duplicate(),
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
-		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m))}
+		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind}
 
 
 # A doll back from to_dict(); a piece whose file is gone is left out. Null for no figure.
@@ -390,6 +398,7 @@ static func from_dict(d: Variant) -> UvDoll:
 	for m: Variant in d.get("modifiers", []):
 		mods.append(StringName(str(m)))
 	doll.modifiers = mods
+	doll.wind = String(d.get("wind", "")) if String(d.get("wind", "")) in ["up", "down", "left", "right"] else "none"
 	return doll
 
 

@@ -97,6 +97,20 @@ signal posed  # a joint changed (Bioforge redraws its handles)
 		head_offset = v
 		_dirty()
 
+@export_group("Hair")
+@export_enum("none", "up", "down", "left", "right") var hair_dir := "none":  # the way its loose ends jostle this frame
+	set(v):
+		hair_dir = v
+		_dirty()
+@export_range(0, 2) var hair_degree := 0:  # 1: the ends a pixel; 2: the ends two, the middle one
+	set(v):
+		hair_degree = v
+		_dirty()
+@export_enum("none", "up", "down", "left", "right") var wind := "none":  # blows the hair its way, strong then still, frame by frame (over hair_dir)
+	set(v):
+		wind = v
+		_dirty()
+
 @export_group("Weapon")
 @export_range(-180, 360, 0.5) var weapon_angle := 72.0:  # degrees counterclockwise from screen right
 	set(v):
@@ -117,7 +131,7 @@ var _cache := {}
 var _tex: Texture2D
 
 const JOINTS := ["lean", "turn", "shift_x", "air", "arm_l_upper", "arm_l_fore", "arm_r_upper", "arm_r_fore", "arm_l_behind", "arm_r_behind",
-		"leg_l_thigh", "leg_l_shin", "leg_r_thigh", "leg_r_shin", "tilt", "gaze", "eyes", "head_offset", "weapon_angle", "weapon_over"]
+		"leg_l_thigh", "leg_l_shin", "leg_r_thigh", "leg_r_shin", "tilt", "gaze", "eyes", "head_offset", "hair_dir", "hair_degree", "weapon_angle", "weapon_over"]
 
 
 func _dirty() -> void:
@@ -140,6 +154,8 @@ func pose() -> Dictionary:
 		p["tilt"] = tilt
 	if gaze >= 0:
 		p["gaze"] = gaze
+	if hair_dir != "none" and hair_degree > 0:
+		p["hair"] = [hair_dir, hair_degree]
 	return p
 
 
@@ -166,6 +182,9 @@ func set_pose(p: Dictionary) -> void:
 	gaze = int(p.get("gaze", -1))
 	eyes = String(p.get("eyes", "open"))
 	head_offset = PartData.v2(p.get("head", [0, 0]))
+	var h: Variant = p.get("hair")
+	hair_dir = String(h[0]) if h is Array and (h as Array).size() > 1 else "none"
+	hair_degree = int(h[1]) if h is Array and (h as Array).size() > 1 else 0
 	weapon_angle = float(p.get("w", weapon_angle))
 	weapon_over = bool(p.get("over", false))
 
@@ -175,7 +194,8 @@ func shown_pose() -> Dictionary:
 	var fig := _fig()
 	var mods: Array = (fig.get("modifiers", []) as Array) + modifiers
 	var st := UvFolk.style_of(fig) if not fig.is_empty() else "steady"
-	var p := UvFolk.modified(pose(), mods, anim, frame_k, UvFolk.stand(st))
+	var w: Variant = wind if wind != "none" else fig.get("wind")
+	var p := UvFolk.modified(UvFolk.winded(pose(), w, frame_k), mods, anim, frame_k, UvFolk.stand(st))
 	return UvFolk.pose_plus(p, fx) if not fx.is_empty() else p
 
 

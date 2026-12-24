@@ -34,6 +34,9 @@ var style_pick: OptionButton
 var set_pick: OptionButton
 var anim_pick: OptionButton
 var playing := false
+var hair_pick: OptionButton
+var wind_pick: OptionButton
+var stage_label: Label
 var _play: Timer
 # paint
 var paint_img: Image
@@ -162,6 +165,29 @@ func _build() -> void:
 				_keep())
 		line.add_child(sb)
 		fields[j] = sb
+	var hl := Label.new()
+	hl.text = "hair jostle"
+	hl.theme_type_variation = &"Small"
+	right.add_child(hl)
+	hair_pick = OptionButton.new()
+	hair_pick.name = "Hair"
+	for d: String in ["none", "up", "down", "left", "right"]:
+		hair_pick.add_item(d)
+	hair_pick.item_selected.connect(func(i: int) -> void:
+		body.hair_dir = hair_pick.get_item_text(i)
+		if body.hair_dir != "none" and body.hair_degree == 0:
+			body.hair_degree = 1
+		_keep())
+	right.add_child(hair_pick)
+	wind_pick = OptionButton.new()
+	wind_pick.name = "Wind"
+	for d: String in ["none", "up", "down", "left", "right"]:
+		wind_pick.add_item("wind " + d if d != "none" else "no wind")
+	wind_pick.item_selected.connect(func(i: int) -> void: body.wind = ["none", "up", "down", "left", "right"][i])
+	right.add_child(wind_pick)
+	stage_label = Label.new()
+	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(stage_label)
 	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Copy pose", copy_pose]]:
 		var btn := Button.new()
 		btn.text = b[0]
@@ -239,13 +265,21 @@ func show_frame(i: int) -> void:
 func _sync_fields() -> void:
 	for j: String in fields:
 		(fields[j] as SpinBox).set_value_no_signal(float(body.get(j)))
+	if hair_pick:
+		hair_pick.select(["none", "up", "down", "left", "right"].find(body.hair_dir))
+	if stage_label and frame_k < poses.size():
+		var p: Dictionary = poses[frame_k]
+		stage_label.text = "%s: weight %s, %s point" % [p.get("stage", "frame %d" % (frame_k + 1)), p.get("weight", "both"), p.get("gravity", "mid")]
 
 
 # The body's joints back into the frame being edited (what Save writes).
 func _keep() -> void:
 	if frame_k < poses.size():
 		var p: Dictionary = poses[frame_k]
-		p.merge(body.pose(), true)
+		var bp := body.pose()
+		p.merge(bp, true)
+		if not bp.has("hair"):
+			p.erase("hair")
 	_sync_fields()
 
 

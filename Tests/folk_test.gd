@@ -89,7 +89,7 @@ func test_doll_plays_styles() -> void:
 	var f := d.frames()
 	for n: String in ["idle", "walk", "walk_in", "walk_out", "run", "ready", "cast", "dodge", "flourish", "hurt", "attacking", "attacking!", "default"]:
 		ok(f.has_animation(n), "a folk doll plays %s" % n)
-	ok(f.get_frame_count("walk") == 4 and f.get_animation_loop("walk"), "its walk is 4 frames, looping")
+	ok(f.get_frame_count("walk") == 8 and f.get_animation_loop("walk"), "its walk is 8 frames, looping")
 	ok(d.held_class() == &"blade", "its sword is held: the blade's attacks play (%s)" % d.held_class())
 	var still := f.get_frame_texture("idle", 0).get_image()
 	d.style = &"heavy"

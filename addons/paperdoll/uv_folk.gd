@@ -362,7 +362,79 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		if hs.has("eye_at"):
 			ctx["eye_at"] = PartData.v2(hs["eye_at"])
 		ctx["gap"] = int(hs.get("eye_gap", 3))
+		ctx["hair_mask"] = hair_mask(fig["head"])
 	return ctx
+
+
+# The head drawing's hair pixels: its raw colours within tolerance of its declared hair tones, and among the colours of its top two rows
+# (a harvested head's hair tones also catch the jaw's outline and a collar; the hair is what crowns it). Util/folk.py hair_mask.
+static func hair_mask(path: String) -> Dictionary:
+	var p := UvFigure.part(path)
+	var tones: Array = (p.materials().get("hair", []) as Array).filter(func(t: Variant) -> bool: return t != null)
+	var tol := int(p.info().get("tolerance", PartData.table("spec").get("tolerance", 1)))
+	var out := {}
+	var raw := PartOps.pixels(p.image())
+	var ys := {}
+	for k: Vector2i in raw:
+		ys[k.y] = true
+	var rows: Array = ys.keys()
+	rows.sort()
+	var crown := {}
+	for k: Vector2i in raw:
+		if rows.size() > 0 and (k.y == rows[0] or (rows.size() > 1 and k.y == rows[1])):
+			crown[(raw[k] as Color).to_rgba32() | 0xff] = true
+	for k: Vector2i in raw:
+		var c: Color = raw[k]
+		if not crown.has(c.to_rgba32() | 0xff):
+			continue
+		for t: Color in tones:
+			if maxi(maxi(absi(c.r8 - t.r8), absi(c.g8 - t.g8)), absi(c.b8 - t.b8)) <= tol:
+				out[k] = true
+				break
+	return out
+
+
+const JOSTLE := {"up": Vector2i(0, -1), "down": Vector2i(0, 1), "left": Vector2i(-1, 0), "right": Vector2i(1, 0)}
+
+
+# Hair pixels jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from there, the lower the
+# more; hair that stops above them moves at its top, the higher the more (a tuft bouncing). Each moves that way by degree x its depth
+# over the furthest's, rounded; a gap left inside along the way is closed. mask: which pixels are hair (null: all). Util/folk.py jostle.
+static func jostle(px: Dictionary, mask: Variant, j: Variant, eye_row: int) -> Dictionary:
+	if not (j is Array) or (j as Array).size() < 2 or int(j[1]) <= 0 or not JOSTLE.has(String(j[0])):
+		return px
+	var deg := int(j[1])
+	var d: Vector2i = JOSTLE[String(j[0])]
+	var hair: Array = px.keys().filter(func(k: Vector2i) -> bool: return mask == null or (mask as Dictionary).has(k))
+	if hair.is_empty():
+		return px
+	hair.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var depth := {}
+	for k: Vector2i in hair:
+		if k.y >= eye_row:
+			depth[k] = k.y - eye_row + 1
+	if depth.is_empty():
+		for k: Vector2i in hair:
+			depth[k] = eye_row - k.y
+	var far := 1
+	for k: Vector2i in depth:
+		far = maxi(far, int(depth[k]))
+	var out := {}
+	for k: Vector2i in px:
+		if not depth.has(k):
+			out[k] = px[k]
+	var moving: Array = hair.filter(func(k: Vector2i) -> bool: return depth.has(k))
+	var moved := {}
+	for k: Vector2i in moving:
+		var m := floori((2 * deg * int(depth[k]) + far) / float(2 * far))
+		out[k + d * m] = px[k]
+		moved[k + d * m] = true
+	var fills := {}
+	for k: Vector2i in moving:  # a gap closed with the hair beside it
+		if not out.has(k) and out.has(k - d) and out.has(k + d):
+			fills[k] = out[k + d] if moved.has(k + d) else out[k - d]
+	out.merge(fills, true)
+	return out
 
 
 static func _eyes(ctx: Dictionary, which: String) -> Dictionary:
@@ -445,7 +517,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
-		stack.append([ctx["head"], at])
+		stack.append([jostle(ctx["head"], ctx.get("hair_mask", {}), pose.get("hair"), (ctx["eye_at"] as Vector2i).y), at])
 		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
 		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
 			var moved := {}
@@ -455,7 +527,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
 			stack.append([moved, at + ctx["eye_at"]])
 	if not (ctx["hair"] as Dictionary).is_empty():
-		stack.append([ctx["hair"], neck + Vector2i(-6, -10)])
+		stack.append([jostle(ctx["hair"], null, pose.get("hair"), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y + 10), neck + Vector2i(-6, -10)])
 	if not (ctx["helm"] as Dictionary).is_empty():
 		stack.append([ctx["helm"], neck + Vector2i(-6, -10)])
 	for layer: Array in stack:
@@ -619,7 +691,16 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var a: Dictionary = A.get(n, A.get("idle", {}))
 	var fr: Array = a.get("frames", [{}])
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
-	return modified(full(style, fr[k]), fig.get("modifiers", []), n, k, stand(style))
+	return modified(winded(full(style, fr[k]), fig.get("wind"), k), fig.get("modifiers", []), n, k, stand(style))
+
+
+# A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).
+static func winded(pose: Dictionary, wind: Variant, k: int) -> Dictionary:
+	if wind == null or not JOSTLE.has(String(wind)):
+		return pose
+	var out := pose.duplicate()
+	out["hair"] = [String(wind), 2 if k % 2 == 0 else 0]
+	return out
 
 
 # ---- weapon arm sets (folk.json weapon_sets, weapons): how the arms carry each kind of weapon (a greatsword on the shoulder) ----
@@ -677,7 +758,11 @@ static func modified(pose: Dictionary, mods: Array, anim: String, k: int, st: Di
 				out = pose_plus(out, rule["add"])
 			for key: String in rule.get("scale", {}):
 				var f := float(rule["scale"][key])
-				if key in LIMBS and out.has(key):
+				if key == "hair":
+					if out.get("hair") is Array:
+						out = out.duplicate()
+						out["hair"] = [out["hair"][0], clampi(rnd(float(out["hair"][1]) * f), 0, 2)]
+				elif key in LIMBS and out.has(key):
 					var v: Array = (out[key] as Array).duplicate()
 					var s0: Array = st.get(key, [0, 0])
 					for i in mini(2, v.size()):

@@ -360,7 +360,80 @@ def prepare(fig):
         if hs.get("eye_at"):
             ctx["eye_at"] = hs["eye_at"]
         ctx["gap"] = int(hs.get("eye_gap", 3))
+        ctx["hair_mask"] = hair_mask(fig["head"], spec)
     return ctx
+
+
+def hair_mask(png, spec):
+    """The head drawing's hair pixels: its raw colours within tolerance of its declared hair tones, and among the colours of its top two
+    rows (a harvested head's hair tones also catch the jaw's outline and a collar; the hair is what crowns it). UvFolk.hair_mask."""
+    import uv
+    side = uv.load(uv.side_of(png))
+    tones = [tuple(int(t[q:q + 2], 16) for q in (1, 3, 5)) for t in side.get("materials", {}).get("hair", []) if t]
+    tol = int(side.get("tolerance", spec["tolerance"]))
+    img = Image.open(uv.path(png)).convert("RGBA")
+    px = img.load()
+    rows = [y for y in range(img.height) if any(px[x, y][3] for x in range(img.width))]
+    crown = {px[x, y][:3] for y in rows[:2] for x in range(img.width) if px[x, y][3]}
+    out = set()
+    for y in range(img.height):
+        for x in range(img.width):
+            c = px[x, y]
+            if c[3] and c[:3] in crown and any(max(abs(c[i] - t[i]) for i in range(3)) <= tol for t in tones):
+                out.add((x, y))
+    return out
+
+
+JOSTLE = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+
+
+def jostle(px, mask, j, eye_row):
+    """Hair pixels {(x, y): colour} jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from
+    there, the lower the more; hair that stops above them moves at its top, the higher the more (a tuft bouncing). Each moves that way by
+    degree x its depth over the furthest's, rounded; a gap left inside along the way is closed. mask: which pixels are hair (None: all).
+    UvFolk.jostle is the same."""
+    if not j or int(j[1]) <= 0 or j[0] not in JOSTLE:
+        return px
+    deg = int(j[1])
+    dx, dy = JOSTLE[j[0]]
+    hair = sorted([k for k in px if mask is None or k in mask], key=lambda k: (k[1], k[0]))
+    if not hair:
+        return px
+    hang = [k for k in hair if k[1] >= eye_row]
+    if hang:
+        depth = {k: k[1] - eye_row + 1 for k in hang}
+    else:
+        top = min(k[1] for k in hair)
+        depth = {k: eye_row - k[1] for k in hair}
+    far = max(max(depth.values()), 1)
+    moving = [k for k in hair if k in depth]
+    ms = set(moving)
+    out = {k: c for k, c in px.items() if k not in ms}
+    moved = set()
+    for k in moving:
+        m = (2 * deg * depth[k] + far) // (2 * far)
+        t = (k[0] + dx * m, k[1] + dy * m)
+        out[t] = px[k]
+        moved.add(t)
+    fills = {}
+    for k in moving:  # a gap closed with the hair beside it
+        a, b = (k[0] - dx, k[1] - dy), (k[0] + dx, k[1] + dy)
+        if k not in out and a in out and b in out:
+            fills[k] = out[b] if b in moved else out[a]
+    out.update(fills)
+    return out
+
+
+def img_px(img):
+    p = img.load()
+    return {(x, y): p[x, y] for y in range(img.height) for x in range(img.width) if p[x, y][3]}
+
+
+def put_px(dst, px, at):
+    for (x, y), c in px.items():
+        X, Y = at[0] + x, at[1] + y
+        if 0 <= X < dst.width and 0 <= Y < dst.height:
+            dst.putpixel((X, Y), c)
 
 
 def eyes_img(fig, ctx, which):
@@ -444,7 +517,10 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
     if ctx["head"]:
         hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
-        uv.put(img, ctx["head"], (hx, hy))
+        if pose.get("hair"):
+            put_px(img, jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), pose["hair"], ctx["eye_at"][1]), (hx, hy))
+        else:
+            uv.put(img, ctx["head"], (hx, hy))
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
         if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
             e = eyes_img(fig, ctx, which)
@@ -457,7 +533,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                         if 0 <= X < img.width and 0 <= Y < img.height:
                             img.putpixel((X, Y), ep[xx, yy])
     if ctx["hair"]:
-        uv.put(img, ctx["hair"], (nx - 6, ny - 10))
+        put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] + 10), (nx - 6, ny - 10))
     if ctx["helm"]:
         uv.put(img, ctx["helm"], (nx - 6, ny - 10))
     if fig.get("weapon") and over:

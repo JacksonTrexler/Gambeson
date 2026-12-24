@@ -1,7 +1,9 @@
 # Nodes tests left on the root (test, class, path); Tests/run.gd appends new ones, sorted, deduped. Fix in batches, delete the line when fixed.
+bioforge_test.test_bioforge	Bioforge	/root/Bioforge
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4645
 builders_test.test_picker_filters_by_name_id_and_tag	Picker	/root/CanvasLayer4665
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6734
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer6883
 builders_test.test_picker_pick_writes_the_field	Picker	/root/CanvasLayer7030
+rig_test.test_tavern	Tavern	/root/Tavern
 skillforge_test.test_the_icon_tab_draws_the_skills_icon	ForgeShell	/root/Skillforge
