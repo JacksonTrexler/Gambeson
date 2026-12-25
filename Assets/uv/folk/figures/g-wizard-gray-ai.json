@@ -12,8 +12,8 @@
   "Assets/uv/pieces/folk/boots-low-ai.png",
   "Assets/uv/pieces/folk/gen-robe-classic-blue-ai.png"
  ],
- "head": "Assets/uv/parts/folk/dwarf-beard-face-ai.png",
- "hair": "Assets/uv/parts/folk/dwarf-beard-hair-ai.png",
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/staff-nne-ai.png",
  "ramps": {
@@ -35,9 +35,11 @@
   }
  },
  "_want": {
-  "head": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png",
-  "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png"
+  "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+  "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png",
+  "beard": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png"
  },
+ "beard": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png",
  "helmet": "Assets/uv/parts/folk/gen-hat-classic-blue-ai.png",
  "_garb_made": {
   "tags": {},

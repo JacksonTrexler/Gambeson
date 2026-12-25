@@ -25,6 +25,9 @@ import rig
 import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
 import folk_materials as FM
 import folk_face
+import folk_compose  # composed animations: magic casts, variants, weapon tweaks, energy (docs/folk/magic.md)
+import folk_hair  # generated hair layers and beards (Util/folk_hair.py)
+import folk_garb  # wizard hats, robes and hoods made from a figure's "garb" (docs/folk/garb.md)
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
@@ -116,7 +119,7 @@ def anims(style):
             out[n] = dict(a, frames=[scaled(p, st0, st1, amp) for p in a["frames"]])
     for n, a in S.get("anims", {}).items():
         out[n] = a
-    return out
+    return folk_compose.composed(style, out)  # the rig's composed animations after them (docs/folk/magic.md)
 
 
 def scaled(p, st0, st1, amp):
@@ -215,11 +218,14 @@ def bones(body, pose):
     sk = []
     if pose.get("skirt") in ("short", "long"):  # a robe hangs straight down from the hips: short past the knees, long to the feet
         lg = pose["skirt"] == "long"
-        ends = [legs[k][1][2] if lg else legs[k][0][2] for k in ("ll", "lr")]
-        by = max(ends[0][1], ends[1][1]) + (-0.5 if lg else 1.5)
+        shin = lg and pose.get("skirt_len") == "shin"  # a garb robe's middle length: halfway down the shins (folk_garb)
+        ends = [add(legs[k][1][1], (legs[k][1][2][0] - legs[k][1][1][0], legs[k][1][2][1] - legs[k][1][1][1]), 0.5) if shin
+                else (legs[k][1][2] if lg else legs[k][0][2]) for k in ("ll", "lr")]
+        by = max(ends[0][1], ends[1][1]) + (0.5 if shin else (-0.5 if lg else 1.5))
         mx = (ends[0][0] + ends[1][0]) / 2.0
         spread = abs(ends[0][0] - ends[1][0]) + lw
-        w1 = min(max(hw + (2.0 if lg else 1.0), spread), hw + (4.0 if lg else 3.0))
+        ex = float(pose.get("skirt_w", 0))  # a garb robe's flare: wider at the hem
+        w1 = min(max(hw + (2.0 if lg else 1.0) + ex, spread), hw + (4.0 if lg else 3.0) + ex)
         sk = [("s", P, (mx, by), hw, w1, flags("s") | SKIRT)]
     out += [("s", P, add(P, up, -hl), hw, hw, flags("s"))] + sk + [("b", belt_top, P, tw1, tw1, flags("b")),
             ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n") | SHADE)]
@@ -240,6 +246,7 @@ def skin(body, pose):
     out = {}
     bl, an = bones(body, pose)
     Bd = body if isinstance(body, dict) else R()["bodies"][body]
+    sk_tex = pose.get("skirt_tex")  # a garb robe's skirt cloth [w, h]: its pixels by whole rows up from the hem, columns from the middle
     for ch, A, B, w0, w1, fl in bl:
         u0, v0, tw, th = rc[ch]
         axis = R()["letters"][ch].get("axis", "y")
@@ -263,6 +270,10 @@ def skin(body, pose):
                 v = v0 + int(math.floor((1.0 - fr if di[0] > 0 else fr) * th * 0.9999))
             if fl & TORSO and turn:
                 u = min(max(u + turn, u0), u0 + tw - 1)
+            if fl & SKIRT and sk_tex:
+                W, H = int(sk_tex[0]), int(sk_tex[1])
+                u = min(max(W // 2 + int(math.floor(dd)), 0), W - 1)
+                v = H - 1 - min(int(math.floor((1.0 - tt) * abs(dy))), H - 1)
             return (u, v, fl)
 
         # pixel-art skinning: a steep bone keeps whole rows (each row its width, shifted), a flat one whole columns; never rotated texels
@@ -369,6 +380,7 @@ def cmd_bake(a):
 # ---- compose: a figure dressed (UvFolk.frame) ----
 def prepare(fig):
     import uv, parts
+    folk_garb.expand(fig)  # a figure's garb: its hat or hood, robe and component tags (in place)
     spec = parts.table("spec")
     ramps = fig.get("ramps", {})
     helmet = uv.load(uv.side_of(fig["helmet"])) if fig.get("helmet") else {}
@@ -388,6 +400,8 @@ def prepare(fig):
         sl = uv.load(uv.side_of(t)).get("skirt")
         if sl in ("short", "long"):
             ctx["skirt"], ctx["skirt_i"] = sl, i
+    if ctx["skirt_i"] >= 0:
+        folk_garb.skirt_of(ctx, uv.load(uv.side_of(fig["textures"][ctx["skirt_i"]])))
     for k, key in (("hair", "hair_at"), ("helmet", "helm_at")):  # a hair or helmet split from a unit's head sits by the head's own joint
         if fig.get(k):
             js = uv.load(uv.side_of(fig[k])).get("joint")
@@ -411,7 +425,9 @@ def prepare(fig):
                                        ctx["hair_still"])
     if head is not None and ctx["helm"] is not None and not uv.load(uv.side_of(fig["helmet"])).get("joint"):
         seat_helm(ctx)
+    folk_hair.prepare(fig, ctx)  # a generated hair's own layers, a beard (Util/folk_hair.py)
     folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
+    folk_garb.sway_prepare(fig, ctx)  # a garb hat's tip swung either way (helm_sway)
     return ctx
 
 
@@ -647,7 +663,9 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     cell, O = R()["cell"], R()["origin"]
     tw, th = R()["texture"]
     if ctx.get("skirt") and not pose.get("skirt"):
-        pose = dict(pose, skirt=ctx["skirt"])  # a robe's skirt over the legs
+        pose = dict(pose, skirt=ctx["skirt"], skirt_len=ctx.get("skirt_len", ""), skirt_w=ctx.get("skirt_w", 0))  # a robe's skirt over the legs
+        if "skirt_size" in ctx:
+            pose["skirt_tex"] = list(ctx["skirt_size"])
     px, fr = skin(folk_body.body_of(fig), pose)  # its body with its build (folk_body)
     img = Image.new("RGBA", (cell + 2 * pad, cell), (0, 0, 0, 0))
     o = (O[0] + pad, O[1])
@@ -685,6 +703,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     if ctx["hair"] and ctx.get("hair_parts"):
         ha = ctx["hair_at"]
         hj = FM.hair_of(fig, ctx, pose, FM.HAIR)
+        if ctx.get("hair_side"):
+            hj = folk_hair.motion(hj, ctx["hair_side"])  # its own stiffness
         eh = ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]
         core, back, front = ctx["hair_parts"]
         hparts = (dict(core), jostle(dict(back), None, hj, eh), jostle(dict(front), None, hj, eh), (nx + ha[0], ny + ha[1]))
@@ -700,13 +720,13 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         for ti in range(len(ctx["texs"]) - 1, -1, -1):
             if b & SKIRT and ti != ctx.get("skirt_i", -1):
                 continue
-            t = ctx["texs"][ti]
+            t = ctx["skirt_img"] if b & SKIRT and "skirt_img" in ctx else ctx["texs"][ti]
             if u < tw and v < th and t[u, v][3]:
                 c = t[u, v]
                 if b & SHADE:
                     c = shade(ctx, c)
                 img.putpixel((X, Y), c)
-                ch = letter_at(u, v)
+                ch = "s" if b & SKIRT else letter_at(u, v)
                 rk = rank_of(ch, b)
                 if rk is not None:
                     rank[(X, Y)] = rk
@@ -727,24 +747,11 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                     ctx.get("head_still"))
         stack.append((hp, at, FM.HEAD))
         stack.append((folk_face.pixels(ctx, pose, hp), at, FM.HEAD))  # the face's shading (Util/folk_face.py)
+        if ctx.get("beard"):
+            stack.append(folk_hair.beard_layer(ctx, pose, (nx, ny)))  # a beard on the jaw, its strands swaying
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
-        if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
-            e = eyes_img(fig, ctx, which)
-            ep = e.load()
-            g = gaze(pose)
-            moved = {}
-            for sh in ((turn > 0) - (turn < 0), 0):  # turned: the eyes 1 px that way, or where they are if that leaves the face
-                for yy in range(e.height):
-                    for xx in range(e.width):
-                        if ep[xx, yy][3]:
-                            gg = g[1] if xx >= 2 else g[0]
-                            if abs(turn) == 2 and (xx >= 2) == (turn > 0):
-                                continue  # turned far: the eye on that side is round the head, out of sight
-                            q = (xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0] + sh, yy + gg[1])
-                            if (q[0] + ctx["eye_at"][0], q[1] + ctx["eye_at"][1]) in hp:  # an eye stays on its face
-                                moved[q] = ep[xx, yy]
-                if moved:
-                    break
+        if which:  # the eye layer: placed on the face by the gaze and turn, its lids softened (Util/folk_face.py)
+            moved = folk_face.eyes(ctx, which, pose, turn, hp)
             eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
     if hparts:  # the hair's core under the eyes, its loose strands in front over them
         stack.append((hparts[0], hparts[3], FM.HAIR))
@@ -760,7 +767,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         stack.append((hp, (nx + ha[0], ny + ha[1]), FM.HAIR))
     if ctx["helm"]:
         hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
-        stack.append((img_px(ctx["helm"]), (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1])), FM.HELM))
+        hm, ho = ctx.get("helm_sway", {}).get(folk_garb.sway_of(fig, pose, sub), (ctx["helm"], (0, 0)))  # a garb hat's tip swings
+        stack.append((img_px(hm), (nx + ctx["helm_at"][0] + ho[0] + int(hat[0]), ny + ctx["helm_at"][1] + ho[1] + int(hat[1])), FM.HELM))
     for lpx, at, src in stack:
         if "helm_cut" in ctx and src != FM.HELM:  # under a seated helmet: the head, hair and eyes stop at its brim
             cut = ny + ctx["helm_cut"]
@@ -783,6 +791,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         FM.apply(img, fig, ctx, pose, sub, own)
     if sub.get("gleam") or pose.get("gleam"):
         gleam(img, fig, ctx, fr, o, grip)
+    folk_compose.energy(img, fig, ctx, fr, o, pose)  # a pose's magic energy over it (docs/folk/magic.md)
     return img
 
 
@@ -1091,6 +1100,7 @@ def check(rep):
                 if not full_px:
                     rep("error", "%s frame %d: empty" % (rel(png), f))
     folk_body.check(rep)
+    folk_compose.check(rep)
     for p in figures():
         try:
             compose(rig.load(p))

@@ -121,7 +121,7 @@ static func anims(style: String) -> Dictionary:
 	var own: Dictionary = S.get("anims", {})
 	for n: String in own:
 		out[n] = own[n]
-	return out
+	return FolkCompose.composed(style, out)  # the rig's composed animations after them (docs/folk/magic.md)
 
 
 static func _scaled(p: Dictionary, st0: Dictionary, st1: Dictionary, amp: float) -> Dictionary:
@@ -239,13 +239,20 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var sk: Array = []
 	if String(pose.get("skirt", "")) in ["short", "long"]:  # a robe hangs straight down from the hips: short past the knees, long to the feet
 		var lg := String(pose["skirt"]) == "long"
+		var shin := lg and String(pose.get("skirt_len", "")) == "shin"  # a garb robe's middle length: halfway down the shins (FolkGarb)
 		var ends: Array = []
 		for k: String in ["ll", "lr"]:
-			ends.append(legs[k][1][2] if lg else legs[k][0][2])
-		var by := maxf(float(ends[0][1]), float(ends[1][1])) + (-0.5 if lg else 1.5)
+			if shin:
+				var kn: Array = legs[k][1][1]
+				var an2: Array = legs[k][1][2]
+				ends.append(add(kn, [float(an2[0]) - float(kn[0]), float(an2[1]) - float(kn[1])], 0.5))
+			else:
+				ends.append(legs[k][1][2] if lg else legs[k][0][2])
+		var by := maxf(float(ends[0][1]), float(ends[1][1])) + (0.5 if shin else (-0.5 if lg else 1.5))
 		var mx := (float(ends[0][0]) + float(ends[1][0])) / 2.0
 		var spread := absf(float(ends[0][0]) - float(ends[1][0])) + lw
-		var w1 := minf(maxf(hw + (2.0 if lg else 1.0), spread), hw + (4.0 if lg else 3.0))
+		var ex := float(pose.get("skirt_w", 0))  # a garb robe's flare: wider at the hem
+		var w1 := minf(maxf(hw + (2.0 if lg else 1.0) + ex, spread), hw + (4.0 if lg else 3.0) + ex)
 		sk = [["s", P, [mx, by], hw, w1, flags("s") | SKIRT]]
 	out.append(["s", P, add(P, up, -hl), hw, hw, flags("s")])
 	out.append_array(sk)
@@ -268,6 +275,8 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 	var out := {}
 	var ba := bones(body, pose)
 	var Bd: Dictionary = body if body is Dictionary else R()["bodies"][body]
+	var skt: Variant = pose.get("skirt_tex")  # a garb robe's skirt cloth [w, h]: its pixels by whole rows up from the hem, columns from the middle
+	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
 		var A: Array = bone[1]
@@ -297,7 +306,7 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 		var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
 		var mine := {}
 		if L <= 1e-9:
-			mine[Vector2i(int(floor(ax)), int(floor(ay)))] = _texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0)
+			mine[Vector2i(int(floor(ax)), int(floor(ay)))] = _texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0, skv, absf(dy))
 		elif steep:
 			for y in range(y0, y1 + 1):
 				var tt := (y + 0.5 - ay) / dy
@@ -309,7 +318,7 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 				for x in range(x0, x1 + 1):
 					var off := x + 0.5 - cx
 					if absf(off) <= lim:
-						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
 		else:
 			for x in range(x0, x1 + 1):
 				var tt := (x + 0.5 - ax) / dx
@@ -320,12 +329,12 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 				for y in range(y0, y1 + 1):
 					var off := y + 0.5 - cy
 					if absf(off) <= w / 2.0:
-						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+						mine[Vector2i(x, y)] = _texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
 		var s := 0.0
 		while s < L:  # the centre line: a thin bone stays joined however it turns
 			var k := Vector2i(int(floor(ax + dix * s)), int(floor(ay + diy * s)))
 			if not mine.has(k):
-				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
+				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0, skv, absf(dy))
 			s += 0.5
 		var rr := int(Bd.get("shoulder_round", 0)) if ch == "u" or ch == "U" else 0
 		if rr > 0:  # a rounded shoulder: the upper arm's outer top texels left off (r on its top row, r - 1 on the next)
@@ -356,7 +365,8 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 	return [kept, ba[1]]
 
 
-static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: float, w0: float, w1: float, t: float, dd: float) -> Vector3i:
+static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: float, w0: float, w1: float, t: float, dd: float,
+		skv := Vector2i.ZERO, ady := 0.0) -> Vector3i:
 	var tt := minf(maxf(t / L if L > 1e-9 else 0.0, 0.0), 0.9999)
 	var w := w0 + (w1 - w0) * tt
 	var fr := minf(maxf((dd + w / 2.0) / w, 0.0), 0.9999)
@@ -371,18 +381,22 @@ static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: f
 		v = r.position.y + int(floor((1.0 - fr if dix > 0 else fr) * r.size.y * 0.9999))
 	if (fl & TORSO) != 0 and turn != 0:
 		u = clampi(u + turn, r.position.x, r.position.x + r.size.x - 1)
+	if (fl & SKIRT) != 0 and skv.x > 0:
+		u = clampi(skv.x / 2 + int(floor(dd)), 0, skv.x - 1)
+		v = skv.y - 1 - mini(int(floor((1.0 - tt) * ady)), skv.y - 1)
 	return Vector3i(u, v, fl)
 
 
 # ---- dressing ----
 # What every frame of a figure shares: its ramps, its textures recoloured, its head, eyes, hair, helmet, and its weapon per grip turn.
 static func prepare(fig: Dictionary) -> Dictionary:
+	FolkGarb.expand(fig)  # a figure's garb: its hat or hood, robe and component tags (in place)
 	var chosen := {}
 	for m: String in fig.get("ramps", {}):
 		chosen[m] = PartData.ramp(m, fig["ramps"][m])
 	var texs: Array = []
 	for t: String in fig.get("textures", []):
-		texs.append(PartOps.image(UvFigure.dressed(t, chosen), (load(UvFigure.res(t)) as Texture2D).get_size()))
+		texs.append(PartOps.image(UvFigure.dressed(t, chosen), UvFigure.part(t).texture.get_size()))
 	var covers: String = UvFigure.part(fig["helmet"]).info().get("covers", "none") if fig.get("helmet") else "none"
 	var head := UvFigure.dressed(fig["head"], chosen) if fig.get("head") and covers != "full" else {}
 	var eye: Variant = fig.get("eyes") if fig.get("eyes") else PartData.tag_default(fig.get("tags", []), "eyes")
@@ -398,6 +412,8 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		if sl in ["short", "long"]:
 			ctx["skirt"] = sl
 			ctx["skirt_i"] = i
+	if int(ctx["skirt_i"]) >= 0:
+		FolkGarb.skirt_of(ctx, UvFigure.part(ts[int(ctx["skirt_i"])]).info())
 	for pair: Array in [["hair", "hair_at"], ["helmet", "helm_at"]]:  # a hair or helmet split from a unit's head sits by the head's own joint
 		if fig.get(pair[0]) and UvFigure.part(fig[pair[0]]).info().has("joint"):
 			ctx[pair[1]] = -PartData.v2(UvFigure.part(fig[pair[0]]).info()["joint"])
@@ -422,7 +438,9 @@ static func prepare(fig: Dictionary) -> Dictionary:
 		ctx["hair_split"] = true  # a hair split from this unit's head (split-head): it holds firm where the face is under it
 		ctx["hair_still"] = held_still(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i))
 		ctx["hair_parts"] = hair_parts(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i), (ctx["eye_at"] as Vector2i).y, -(ctx["head_at"] as Vector2i).x, ctx["hair_still"])
+	FolkHair.prepare(fig, ctx)  # a generated hair's own layers, a beard (folk_hair.gd)
 	UvFolkFace.prepare(fig, ctx)  # the nose and mouth shaded on the head (folk_face.gd)
+	FolkGarb.sway_prepare(fig, ctx)  # a garb hat's tip swung either way (helm_sway)
 	return ctx
 
 
@@ -633,6 +651,38 @@ static func shade(ctx: Dictionary, c: Color) -> Color:
 	return ctx["darker"].get(c.to_rgba32(), c)
 
 
+# The head's layers for a pose, bottom to top, each [pixels, top-left, owner, name]: face, its shading, a beard, then the eyes between a
+# split hair's core and front strands (or under a whole hair), and the helm. frame() and FolkTreePose draw them alike.
+static func head_stack(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, neck: Vector2i, turn: int, hparts: Array) -> Array:
+	var stack: Array = []
+	var eyes_layer: Array = []
+	if not (ctx["head"] as Dictionary).is_empty():
+		var at: Vector2i = neck + ctx["head_at"]
+		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
+		stack.append([jostled, at, FolkMaterials.HEAD, "face"])
+		stack.append([UvFolkFace.pixels(ctx, pose, jostled), at, FolkMaterials.HEAD, "face_shade"])  # the face's shading (folk_face.gd)
+		if ctx.has("beard"):
+			stack.append(FolkHair.beard_layer(ctx, pose, neck) + ["beard"])  # a beard on the jaw, its strands swaying
+		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
+		if which:  # the eye layer: placed on the face by the gaze and turn, its lids softened (folk_face.gd)
+			var moved := UvFolkFace.eyes(ctx, String(which), pose, turn, jostled)
+			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES, "eyes"]
+	if not hparts.is_empty():  # the hair's core under the eyes, its loose strands in front over them
+		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR, "hair_core"])
+		if not eyes_layer.is_empty():
+			stack.append(eyes_layer)
+		stack.append([hparts[2], hparts[3], FolkMaterials.HAIR, "hair_front"])
+	elif not eyes_layer.is_empty():
+		stack.append(eyes_layer)
+	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
+		var ha: Vector2i = ctx["hair_at"]
+		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR, "hair"])
+	if not (ctx["helm"] as Dictionary).is_empty():
+		var hs: Array = (ctx.get("helm_sway", {}) as Dictionary).get(FolkGarb.sway_of(fig, pose, sub), [ctx["helm"], Vector2i.ZERO])  # a garb hat's tip swings
+		stack.append([hs[0], neck + (ctx["helm_at"] as Vector2i) + (hs[1] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM, "helm"])  # hat: a jolt [dx, dy]
+	return stack
+
+
 # One pose dressed: an Image (cell + 2 pad wide). sub: look, eyes, grip (more weapon turns), gleam, weapon "over" (a sub-frame's keys).
 static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}, pad := 0) -> Image:
 	var Rg := R()
@@ -641,6 +691,10 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if String(ctx.get("skirt", "")) != "" and not pose.get("skirt"):
 		pose = pose.duplicate()
 		pose["skirt"] = ctx["skirt"]  # a robe's skirt over the legs
+		pose["skirt_len"] = ctx.get("skirt_len", "")
+		pose["skirt_w"] = ctx.get("skirt_w", 0)
+		if ctx.has("skirt_size"):
+			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y]
 	var sk := skin(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
 	var px: Dictionary = sk[0]
 	var fr: Dictionary = sk[1]
@@ -663,6 +717,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
 		var ha: Vector2i = ctx["hair_at"]
 		var hj: Variant = FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR)
+		if ctx.has("hair_side"):
+			hj = FolkHair.motion(hj, ctx["hair_side"])  # its own stiffness
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
 		var parts: Array = ctx["hair_parts"]
 		hparts = [parts[0], jostle(parts[1], null, hj, eh), jostle(parts[2], null, hj, eh), neck + ha]
@@ -682,13 +738,13 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		for i in range(texs.size() - 1, -1, -1):
 			if (t3.z & SKIRT) != 0 and i != int(ctx.get("skirt_i", -1)):
 				continue
-			var t: Image = texs[i]
+			var t: Image = ctx["skirt_img"] if (t3.z & SKIRT) != 0 and ctx.has("skirt_img") else texs[i]
 			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
 				var c := t.get_pixel(t3.x, t3.y)
 				if (t3.z & SHADE) != 0:
 					c = shade(ctx, c)
 				img.set_pixel(X, Y, c)
-				var ch := letter_at(t3.x, t3.y)
+				var ch := "s" if (t3.z & SKIRT) != 0 else letter_at(t3.x, t3.y)
 				var rk: Variant = rank_of(ch, t3.z)
 				if rk != null:
 					rank[Vector2i(X, Y)] = rk
@@ -702,40 +758,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				if (t3.z & 15) == UvFigure.GLOVES:
 					hands[Vector2i(X, Y)] = c
 				break
-	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
-	var eyes_layer: Array = []
-	if not (ctx["head"] as Dictionary).is_empty():
-		var at: Vector2i = neck + ctx["head_at"]
-		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
-		stack.append([jostled, at, FolkMaterials.HEAD])
-		stack.append([UvFolkFace.pixels(ctx, pose, jostled), at, FolkMaterials.HEAD])  # the face's shading (folk_face.gd)
-		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
-		if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them, both by the gaze
-			var moved := {}
-			var e := _eyes(ctx, String(which))
-			var g := _gaze(pose)
-			for sh: int in [signi(turn), 0]:  # turned: the eyes 1 px that way, or where they are if that leaves the face
-				for k: Vector2i in e:
-					if absi(turn) == 2 and (k.x >= 2) == (turn > 0):
-						continue  # turned far: the eye on that side is round the head, out of sight
-					var q: Vector2i = k + Vector2i((int(ctx["gap"]) - 3 if k.x >= 2 else 0) + sh, 0) + (g[1] if k.x >= 2 else g[0])
-					if jostled.has(q + (ctx["eye_at"] as Vector2i)):  # an eye stays on its face
-						moved[q] = e[k]
-				if not moved.is_empty():
-					break
-			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
-	if not hparts.is_empty():  # the hair's core under the eyes, its loose strands in front over them
-		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR])
-		if not eyes_layer.is_empty():
-			stack.append(eyes_layer)
-		stack.append([hparts[2], hparts[3], FolkMaterials.HAIR])
-	elif not eyes_layer.is_empty():
-		stack.append(eyes_layer)
-	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
-		var ha: Vector2i = ctx["hair_at"]
-		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR])
-	if not (ctx["helm"] as Dictionary).is_empty():
-		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])  # hat: a jolt [dx, dy]
+	var stack := head_stack(fig, ctx, pose, sub, neck, turn, hparts)  # the head's layers [pixels, top-left, owner, name]
 	for layer: Array in stack:
 		var lpx: Dictionary = layer[0]
 		if ctx.has("helm_cut") and int(layer[2]) != FolkMaterials.HELM:  # under a seated helmet: the head, hair and eyes stop at its brim
@@ -767,6 +790,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		FolkMaterials.apply(img, fig, ctx, pose, sub, own)
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		_gleam(img, fig, ctx, fr, o, grip)
+	FolkCompose.energy(img, fig, ctx, fr, o, pose)  # a pose's magic energy over it (docs/folk/magic.md)
 	return img
 
 
@@ -969,6 +993,7 @@ static func weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 # A style's animations with a weapon set over them: a set's animation either replaces the whole of one (frames: a bow's draw), or
 # lays its arms (al, ar, w, over, back and any other key it names) over each frame of the style's, frame for frame (arms).
 static func armed(A: Dictionary, wset: String) -> Dictionary:
+	A = FolkCompose.tweaked(A, wset)  # composed animations fitted to the weapon without a set of their own (docs/folk/magic.md)
 	var W: Dictionary = (R().get("weapons", {}) as Dictionary).get(wset, {}).get("anims", {})
 	if W.is_empty():
 		return A

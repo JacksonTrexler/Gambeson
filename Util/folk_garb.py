@@ -696,7 +696,7 @@ FIGURES = {
         "hair": "Assets/uv/parts/folk/dwarf-beard-hair-ai.png", "eyes": "open", "weapon": "Assets/parts/weapon/staff-nne-ai.png",
         "ramps": {"skin": "#c8a888", "hair": "#c4c6cc", "eye": "black", "pants": "slate", "boots": "brown", "shirt": "linen"},
         "garb": {"hat": "classic-blue", "robe": "classic-blue"},
-        "_want": {"head": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png", "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png"},
+        "_want": {"head": "Assets/uv/parts/folk/smooth-face-ai.png", "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png", "beard": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png"},
     },
     "h-wizard-fire-ai": {
         "title": "fire wizard ??", "ai": True, "rig": "folk", "style": "steady", "body": "medium", "species": "human",

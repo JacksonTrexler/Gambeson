@@ -204,6 +204,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
 		var ha: Vector2i = ctx["hair_at"]
 		var hj: Variant = FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR)
+		if ctx.has("hair_side"):
+			hj = FolkHair.motion(hj, ctx["hair_side"])  # its own stiffness
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
 		var parts: Array = ctx["hair_parts"]
 		hparts = [parts[0], UvFolk.jostle(parts[1], null, hj, eh), UvFolk.jostle(parts[2], null, hj, eh), neck + ha]
@@ -256,40 +258,9 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					break
 			break
 	# the head's layers
-	var head_layers: Array = []
-	var eyes_layer := {}
-	if not (ctx["head"] as Dictionary).is_empty():
-		var at: Vector2i = neck + ctx["head_at"]
-		var jostled := UvFolk.jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
-		head_layers.append(["face", jostled, at, FolkMaterials.HEAD])
-		head_layers.append(["face_shade", UvFolkFace.pixels(ctx, pose, jostled), at, FolkMaterials.HEAD])
-		var which: Variant = sub.get("eyes") if sub.get("eyes") else (pose.get("eyes") if pose.get("eyes") else ctx["eye"])
-		if which:
-			var moved := {}
-			var e := UvFolk._eyes(ctx, String(which))
-			var g := UvFolk._gaze(pose)
-			for sh: int in [signi(turn), 0]:
-				for k: Vector2i in e:
-					if absi(turn) == 2 and (k.x >= 2) == (turn > 0):
-						continue
-					var q: Vector2i = k + Vector2i((int(ctx["gap"]) - 3 if k.x >= 2 else 0) + sh, 0) + (g[1] if k.x >= 2 else g[0])
-					if jostled.has(q + (ctx["eye_at"] as Vector2i)):
-						moved[q] = e[k]
-				if not moved.is_empty():
-					break
-			eyes_layer = {"v": ["eyes", moved, at + ctx["eye_at"], FolkMaterials.EYES]}
-	if not hparts.is_empty():
-		head_layers.append(["hair_core", hparts[0], hparts[3], FolkMaterials.HAIR])
-		if not eyes_layer.is_empty():
-			head_layers.append(eyes_layer["v"])
-		head_layers.append(["hair_front", hparts[2], hparts[3], FolkMaterials.HAIR])
-	elif not eyes_layer.is_empty():
-		head_layers.append(eyes_layer["v"])
-	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
-		var ha: Vector2i = ctx["hair_at"]
-		head_layers.append(["hair", UvFolk.jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR])
-	if not (ctx["helm"] as Dictionary).is_empty():
-		head_layers.append(["helm", ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])
+	var head_layers: Array = []  # UvFolk.head_stack's layers, renamed [name, pixels, top-left, owner]
+	for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
+		head_layers.append([hl[3], hl[0], hl[1], hl[2]])
 	var head_start := layers.size()
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]

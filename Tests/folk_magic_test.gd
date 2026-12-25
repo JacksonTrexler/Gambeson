@@ -5,8 +5,8 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 4031688407], "invoke_coalesce": [38937, 1963876233],
-	"staff_attack_charged": [404310, 4342863254], "staff_imbue_self_curse": [159402, 2430392567], "invoke_raise_held": [197208, 2292000922]}
+const PY := {"invoke_blast_charged": [441689, 4035934791], "invoke_coalesce": [38937, 1967747288],
+	"staff_attack_charged": [404310, 4350175354], "staff_imbue_self_curse": [159402, 2433844747], "invoke_raise_held": [197208, 2291943592]}
 const ARMED := {"invoke_blast_charged": true, "invoke_coalesce": false, "staff_attack_charged": true, "staff_imbue_self_curse": true,
 	"invoke_raise_held": true}
 const CASTS := ["invoke_raise", "invoke_blast", "invoke_coalesce", "staff_raise", "staff_imbue_self", "staff_imbue_other", "staff_attack",

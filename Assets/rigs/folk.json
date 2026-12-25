@@ -6355,9 +6355,15 @@
   "walk_in": [
    [
     "start_walk"
+   ],
+   [
+    "start_walk"
    ]
   ],
   "walk_out": [
+   [
+    "stop"
+   ],
    [
     "stop"
    ]
