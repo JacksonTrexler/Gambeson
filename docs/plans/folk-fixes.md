@@ -27,3 +27,9 @@
 - [T1] A generic post-hit signal (took_hit) rather than a direct call: any later reaction (Anxiety.on_hit could move to it) reads the landed blow; Unit stays decoupled.
 - [T0] MADE_MAX 64 looks, SKINS_MAX 2048 skinned poses.
 - [T1] wound() still ~200 ms: ~70% is painting pixels per frame (180 unique sub-frames, tag-dependent). Next step (undone): compose the playing animation now and the rest lazily, or on a worker thread.
+
+## Verify
+- Targeted folk rig bioforge unit: 487/20 failed at start -> 503/20 failed (all 20 stale strips: test_skin_matches_python, test_dressed_matches_python).
+- Full: 17315 checks, 21 failed = those 20 + tooling_test parts.py check (rig check's stale-strip errors). No rebake (cloud builder's).
+- rig.py/folk.py check: 13 errors = baseline stale strips. skill.py check ok. Launch: only the known resources-at-exit line.
+- Not run: ui_check for the species picker's ' ??' (3 chars in a clipped OptionButton).
