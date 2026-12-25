@@ -50,6 +50,9 @@
   "flop": 3,
   "flop_dir": "back",
   "id": "fire",
+  "kind": "wizard",
+  "lappets": 0,
+  "orphrey": 1,
   "pattern": "sigils",
   "pattern_color": "#ff9a30",
   "pattern_tags": [
@@ -62,6 +65,6 @@
   "trim_rows": 1,
   "trim_tags": []
  },
- "garb_sig": "e087b2f7",
+ "garb_sig": "64680372",
  "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
 }

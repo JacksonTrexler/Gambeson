@@ -1,0 +1,70 @@
+{
+ "title": "raised hood warlock-violet ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "hair",
+ "joint": [
+  5,
+  11
+ ],
+ "materials": {
+  "hood": [
+   "#2c2242",
+   "#3a2b54",
+   "#4a3466",
+   "#5b3d78"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "garb": {
+  "belt": "",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#382450",
+  "density": 3,
+  "folds": 3,
+  "hem": "tattered",
+  "hood": "up",
+  "hood_color": "#4a3466",
+  "hood_depth": 1,
+  "hood_peak": 2,
+  "hood_style": "cowl",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "warlock-violet",
+  "length": "ankle",
+  "mantle": "near",
+  "mantle_color": "#281a36",
+  "mantle_tags": [],
+  "pattern": "eyes",
+  "pattern_color": "#b070e0",
+  "pattern_tags": [
+   "radiating=#c080ff",
+   "shadow"
+  ],
+  "seed": 7,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#1a1020",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 2
+ },
+ "garb_sig": "56f03005",
+ "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
+}

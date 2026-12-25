@@ -1,12 +1,18 @@
 {
- "_garb": "wizard hats and robes made from a config (Util/folk_garb.py, addons/paperdoll/folk_garb.gd, docs/folk/garb.md): the choices a builder offers, and the sample configs (gen-hat-<name>, gen-robe-<name>)",
+ "_garb": "wizard, cleric and warlock garb made from a config (Util/folk_garb.py, addons/paperdoll/folk_garb.gd, docs/folk/garb.md): the choices a builder offers, the keys added to the shared tables' hat and robe defaults (keys), the circlet's defaults, the extra glyphs, and the sample configs (gen-hat-<name>, gen-robe-<name>, gen-hat-circlet-<name>)",
  "garb": {
   "patterns": [
    "none",
    "stars",
    "sigils",
    "stripes",
-   "moons"
+   "moons",
+   "sun",
+   "cross",
+   "circle",
+   "eyes",
+   "runes",
+   "mail"
   ],
   "sleeves": [
    "none",
@@ -62,6 +68,44 @@
     "flop": 4,
     "brim": 13,
     "seed": 2
+   },
+   "mitre-white-gold": {
+    "id": "mitre-white-gold",
+    "kind": "mitre",
+    "color": "#ece6d6",
+    "trim": "#e0b040",
+    "pattern": "sun",
+    "pattern_color": "#ffd860",
+    "brim": 9,
+    "tip": 8,
+    "trim_rows": 2,
+    "lappets": 3,
+    "pattern_tags": [
+     "radiating=#fff0a0",
+     "radiant"
+    ]
+   },
+   "cap-steel": {
+    "id": "cap-steel",
+    "kind": "cap",
+    "color": "#8a8e98",
+    "trim": "#5a4a3a",
+    "pattern": "mail",
+    "pattern_color": "#c8ccd4",
+    "brim": 9,
+    "tip": 3,
+    "tags": [
+     "metallic"
+    ]
+   },
+   "cap-linen": {
+    "id": "cap-linen",
+    "kind": "cap",
+    "color": "#d8ccb0",
+    "trim": "#8a6a40",
+    "pattern": "none",
+    "brim": 9,
+    "tip": 3
    }
   },
   "robes": {
@@ -114,7 +158,297 @@
     "hood": "down",
     "width": 1,
     "seed": 5
+   },
+   "cleric-white": {
+    "id": "cleric-white",
+    "color": "#e8e2d4",
+    "trim": "#e0b040",
+    "pattern": "none",
+    "pattern_color": "#e0b040",
+    "width": 0,
+    "belt": "#e0c070",
+    "belt_style": "cord",
+    "stole": "stole",
+    "stole_color": "#c89a38",
+    "symbol": "sun",
+    "symbol_color": "#fff4c0",
+    "symbol_tags": [
+     "radiating=#fff0a0",
+     "radiant"
+    ],
+    "seed": 2
+   },
+   "cleric-battle": {
+    "id": "cleric-battle",
+    "color": "#6a7488",
+    "trim": "#c8b070",
+    "pattern": "none",
+    "sleeves": "short",
+    "length": "shin",
+    "width": 1,
+    "belt": "#4a3424",
+    "stole": "tabard",
+    "stole_color": "#e4dccc",
+    "symbol": "cross",
+    "symbol_color": "#b02828",
+    "hood": "up",
+    "hood_style": "coif",
+    "hood_color": "#8a8e98",
+    "hood_tags": [
+     "-fabric",
+     "metallic"
+    ],
+    "seed": 3
+   },
+   "cleric-hooded": {
+    "id": "cleric-hooded",
+    "color": "#ddd4bc",
+    "trim": "#a07a3a",
+    "pattern": "circle",
+    "pattern_color": "#a07a3a",
+    "width": 0,
+    "hood": "up",
+    "belt": "#a07a3a",
+    "belt_style": "cord",
+    "symbol": "circle",
+    "symbol_color": "#e0b040",
+    "seed": 6
+   },
+   "warlock-violet": {
+    "id": "warlock-violet",
+    "color": "#382450",
+    "trim": "#1a1020",
+    "pattern": "eyes",
+    "pattern_color": "#b070e0",
+    "width": 2,
+    "hood": "up",
+    "hood_style": "cowl",
+    "hood_color": "#4a3466",
+    "hood_depth": 1,
+    "hood_peak": 2,
+    "hem": "tattered",
+    "mantle": "near",
+    "mantle_color": "#281a36",
+    "pattern_tags": [
+     "radiating=#c080ff",
+     "shadow"
+    ],
+    "seed": 7
+   },
+   "warlock-horned": {
+    "id": "warlock-horned",
+    "color": "#2a2a34",
+    "trim": "#7a2030",
+    "pattern": "runes",
+    "pattern_color": "#9a2434",
+    "width": 1,
+    "hood": "down",
+    "hood_color": "#1e1e26",
+    "hem": "tattered",
+    "mantle": "far",
+    "mantle_color": "#5a1824",
+    "belt": "#1a1418",
+    "pattern_tags": [
+     "arcane"
+    ],
+    "seed": 8
    }
+  },
+  "kinds": [
+   "wizard",
+   "mitre",
+   "cap"
+  ],
+  "hood_styles": [
+   "plain",
+   "coif",
+   "cowl"
+  ],
+  "stoles": [
+   "none",
+   "stole",
+   "tabard"
+  ],
+  "symbols": [
+   "none",
+   "sun",
+   "cross",
+   "circle",
+   "eye"
+  ],
+  "belt_styles": [
+   "sash",
+   "cord"
+  ],
+  "hems": [
+   "plain",
+   "tattered"
+  ],
+  "mantles": [
+   "none",
+   "near",
+   "far"
+  ],
+  "horn_curls": [
+   "back",
+   "up"
+  ],
+  "keys": {
+   "hat": {
+    "kind": "wizard",
+    "orphrey": 1,
+    "lappets": 0
+   },
+   "robe": {
+    "hood_style": "plain",
+    "hood_depth": 1,
+    "hood_peak": 0,
+    "horns": 0,
+    "horn_color": "#d8ccb0",
+    "horn_curl": "back",
+    "horn_tags": [],
+    "stole": "none",
+    "stole_color": "",
+    "stole_tags": [],
+    "symbol": "none",
+    "symbol_color": "",
+    "symbol_tags": [],
+    "belt_style": "sash",
+    "hem": "plain",
+    "mantle": "none",
+    "mantle_color": "",
+    "mantle_tags": [],
+    "folds": 3
+   },
+   "circlet": {
+    "id": "",
+    "color": "#d8b040",
+    "gem": "",
+    "horns": 0,
+    "horn_color": "#d8ccb0",
+    "horn_curl": "back",
+    "tags": [
+     "metallic"
+    ],
+    "gem_tags": [],
+    "horn_tags": [
+     "-metallic"
+    ]
+   }
+  },
+  "glyphs": {
+   "symbols": {
+    "sun": {
+     "big": [
+      "#.#.#",
+      ".###.",
+      "##+##",
+      ".###.",
+      "#.#.#"
+     ],
+     "small": [
+      ".#.",
+      "#+#",
+      ".#."
+     ]
+    },
+    "cross": {
+     "big": [
+      ".#.",
+      "###",
+      ".#.",
+      ".#."
+     ],
+     "small": [
+      ".#.",
+      "###",
+      ".#."
+     ]
+    },
+    "circle": {
+     "big": [
+      ".###.",
+      "#...#",
+      "#.+.#",
+      "#...#",
+      ".###."
+     ],
+     "small": [
+      ".#.",
+      "#.#",
+      ".#."
+     ]
+    },
+    "eye": {
+     "big": [
+      ".###.",
+      "#+-+#",
+      ".###."
+     ],
+     "small": [
+      ".#.",
+      "#-#",
+      ".#."
+     ]
+    }
+   },
+   "runes": [
+    [
+     "#.#",
+     "##.",
+     "#..",
+     "#.."
+    ],
+    [
+     ".#.",
+     "#.#",
+     ".#.",
+     "#.#"
+    ],
+    [
+     "##.",
+     "#.#",
+     "##.",
+     "#.."
+    ],
+    [
+     "#.#",
+     ".#.",
+     "#.#",
+     ".#."
+    ]
+   ]
+  },
+  "circlets": {
+   "gold-ruby": {
+    "id": "gold-ruby",
+    "color": "#d8b040",
+    "gem": "#c02838",
+    "gem_tags": [
+     "radiating=#ff4050"
+    ]
+   },
+   "iron-horned": {
+    "id": "iron-horned",
+    "color": "#6a6a78",
+    "gem": "#a040e0",
+    "horns": 4,
+    "horn_color": "#cbbc9c",
+    "horn_curl": "back",
+    "gem_tags": [
+     "radiating=#c060ff",
+     "arcane"
+    ]
+   }
+  },
+  "sample_heads": {
+   "_": "the head each sample raised hood or circlet is fitted to (gen-hat-hood-<robe>, gen-hat-circlet-<name>)",
+   "hooded": "Assets/uv/parts/folk/brown-hair-face-ai.png",
+   "cleric-battle": "Assets/uv/parts/folk/brown-hair-face-ai.png",
+   "cleric-hooded": "Assets/uv/parts/folk/smooth-face-ai.png",
+   "warlock-violet": "Assets/uv/parts/folk/smooth-face-ai.png",
+   "gold-ruby": "Assets/uv/parts/folk/smooth-face-ai.png",
+   "iron-horned": "Assets/uv/parts/folk/smooth-face-ai.png"
   }
  }
 }

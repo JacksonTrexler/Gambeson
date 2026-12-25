@@ -1,0 +1,43 @@
+{
+ "title": "robe cleric-hooded skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#b9ae9e",
+   "#cbc1ad",
+   "#ddd4bc",
+   "#efe8cb"
+  ],
+  "robe_trim": [
+   "#7c542d",
+   "#8e6634",
+   "#a07a3a",
+   "#b28f40"
+  ],
+  "robe_pattern": [
+   "#7c5430",
+   "#8e6637",
+   "#a07a3d",
+   "#b28f43"
+  ],
+  "hood": [
+   "#b9aea1",
+   "#cbc1b0",
+   "#ddd4bf",
+   "#efe8ce"
+  ],
+  "robe_belt": [
+   "#7c5433",
+   "#8e663a",
+   "#a07a40",
+   "#b28f46"
+  ],
+  "symbol": [
+   "#bc8236",
+   "#ce983b",
+   "#e0b040",
+   "#f2ca45"
+  ]
+ }
+}
