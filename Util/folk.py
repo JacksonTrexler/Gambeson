@@ -269,7 +269,7 @@ def skin(body, pose):
             if fl & SKIRT and sk_tex:
                 W, H = int(sk_tex[0]), int(sk_tex[1])
                 u = min(max(W // 2 + int(math.floor(dd)), 0), W - 1)
-                v = H - 1 - min(int(math.floor((1.0 - tt) * abs(dy))), H - 1)
+                v = H - 1 - min(int(math.floor((1.0 - tt) * abs(dy) + 1e-6)), H - 1)  # whole rows up from the hem (1e-6: 4.0 never floors to 3)
             return (u, v, fl)
 
         # pixel-art skinning: a steep bone keeps whole rows (each row its width, shifted), a flat one whole columns; never rotated texels
@@ -325,6 +325,11 @@ def skin(body, pose):
             for k in list(mine):
                 u, v, _ = mine[k]
                 if v == v0 and (u - u0 if axis == "x" else u0 + tw - 1 - u) >= keep:
+                    del mine[k]
+        if fl & SKIRT and sk_tex and len(sk_tex) > 2:  # a torn hem (folk_garb skirt_cut): its torn texels left out, what hangs behind shows
+            mine = {k: t3 for k, t3 in mine.items() if t3[1] < int(sk_tex[1]) - int(sk_tex[2 + t3[0]])}
+            for k in sorted(mine, key=lambda q: (q[1], q[0])):  # and no torn texel left hanging: in the hem rows each needs one above
+                if mine[k][1] >= int(sk_tex[1]) - 3 and (k[0], k[1] - 1) not in mine:
                     del mine[k]
         out.update(mine)
     gy = R()["origin"][1]  # nothing below the ground row (a capped shin past a one-row foot)
@@ -659,7 +664,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     if ctx.get("skirt") and not pose.get("skirt"):
         pose = dict(pose, skirt=ctx["skirt"], skirt_len=ctx.get("skirt_len", ""), skirt_w=ctx.get("skirt_w", 0))  # a robe's skirt over the legs
         if "skirt_size" in ctx:
-            pose["skirt_tex"] = list(ctx["skirt_size"])
+            pose["skirt_tex"] = list(ctx["skirt_size"]) + list(ctx.get("skirt_cut", []))  # + a torn hem's depth per column (folk_garb)
     px, fr = skin(folk_body.body_of(fig), pose)  # its body with its build (folk_body)
     img = Image.new("RGBA", (cell + 2 * pad, cell), (0, 0, 0, 0))
     o = (O[0] + pad, O[1])
@@ -808,6 +813,7 @@ def armed(A, wset):
     """A style's animations as the game plays them for a weapon set (UvFolk.armed): composed casts tweaked for it
     (folk_compose.tweaked), then the set's own animations (frames: a bow's draw) or its arms over the style's, frame for frame."""
     A = folk_compose.tweaked(A, wset)
+    wset = folk_compose.plain_set(wset)  # the gate's mark off (folk_compose.casting_set)
     out = dict(A)
     for n, w in R().get("weapons", {}).get(wset, {}).get("anims", {}).items():
         if "frames" in w:
@@ -825,7 +831,7 @@ def compose(fig, pad=0):
     fx = {int(k): v for k, v in fig.get("fx", {}).items()}
     i = 0
     st = stand(style)
-    for n, a in armed(anims(style), folk_compose.weapon_set(fig)).items():
+    for n, a in armed(anims(style), folk_compose.casting_set(fig)).items():  # only casters get the composed casts (folk_compose gate)
         for k, p in enumerate(a["frames"]):
             pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
             out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)

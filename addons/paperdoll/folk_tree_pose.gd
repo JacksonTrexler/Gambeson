@@ -24,7 +24,7 @@ const BONE := {"u": ["upper_arm_l", "shoulder_l"], "a": ["forearm_l", "elbow_l"]
 
 
 # ---- skinning one bone (UvFolk.skin's loop for a single bone; Tests/folk_tree_test.gd checks the merge equals UvFolk.skin) ----
-static func skin_bone(bone: Array, Bd: Dictionary, turn: int, skv := Vector2i.ZERO) -> Dictionary:  # skv: a garb robe's skirt cloth size (pose skirt_tex)
+static func skin_bone(bone: Array, Bd: Dictionary, turn: int, skv := Vector2i.ZERO, skt: Variant = null) -> Dictionary:  # skv: a garb robe's skirt cloth size (pose skirt_tex)
 	var rc := UvFolk.rects()
 	var ch: String = bone[0]
 	var A: Array = bone[1]
@@ -97,6 +97,16 @@ static func skin_bone(bone: Array, Bd: Dictionary, turn: int, skv := Vector2i.ZE
 			var t3: Vector3i = mine[k]
 			if t3.y == r.position.y and (t3.x - r.position.x if axis == "x" else r.position.x + r.size.x - 1 - t3.x) >= keep:
 				mine.erase(k)
+	if (fl & UvFolk.SKIRT) != 0 and skt is Array and (skt as Array).size() > 2:  # a torn hem, as UvFolk.skin leaves it out
+		for k: Vector2i in mine.keys():
+			var t3: Vector3i = mine[k]
+			if t3.y >= int(skt[1]) - int(skt[2 + t3.x]):
+				mine.erase(k)
+		var ks: Array = mine.keys()
+		ks.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+		for k: Vector2i in ks:
+			if (mine[k] as Vector3i).y >= int(skt[1]) - 3 and not mine.has(k + Vector2i(0, -1)):
+				mine.erase(k)
 	var gy := int(UvFolk.R()["origin"][1])  # nothing below the ground row
 	for k: Vector2i in mine.keys():
 		if k.y >= gy:
@@ -112,7 +122,7 @@ static func merged(body: Variant, pose: Dictionary) -> Dictionary:
 	var skt: Variant = pose.get("skirt_tex")
 	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
 	for bone: Array in UvFolk.bones(Bd, pose)[0]:
-		var mine := skin_bone(bone, Bd, int(pose.get("turn", 0)), skv)
+		var mine := skin_bone(bone, Bd, int(pose.get("turn", 0)), skv, skt)
 		if bone[0] == "n":
 			for k: Vector2i in mine.keys():
 				if out.has(k):
@@ -135,7 +145,7 @@ static func dressed_pose(ctx: Dictionary, pose: Dictionary) -> Dictionary:
 		pose["skirt_len"] = ctx.get("skirt_len", "")  # a garb robe's length, flare and skirt cloth (FolkGarb), as frame() adds them
 		pose["skirt_w"] = ctx.get("skirt_w", 0)
 		if ctx.has("skirt_size"):
-			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y]
+			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y] + (ctx.get("skirt_cut", []) as Array)
 	return pose
 
 
@@ -236,7 +246,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
-		var texels := skin_bone(bone, Bd, turn_i, skv)
+		var texels := skin_bone(bone, Bd, turn_i, skv, skt)
 		var nm: String = BONE[ch][0]
 		var node: String = BONE[ch][1]
 		if (bone[5] & UvFolk.SKIRT) != 0:

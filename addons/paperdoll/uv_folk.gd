@@ -374,6 +374,16 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 				var t3: Vector3i = mine[k]
 				if t3.y == r.position.y and (t3.x - r.position.x if axis == "x" else r.position.x + r.size.x - 1 - t3.x) >= keep:
 					mine.erase(k)
+		if (fl & SKIRT) != 0 and skt is Array and (skt as Array).size() > 2:  # a torn hem (FolkGarb skirt_cut): its torn texels left out
+			for k: Vector2i in mine.keys():
+				var t3: Vector3i = mine[k]
+				if t3.y >= int(skt[1]) - int(skt[2 + t3.x]):
+					mine.erase(k)
+			var ks: Array = mine.keys()
+			ks.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+			for k: Vector2i in ks:  # and no torn texel left hanging: in the hem rows each needs one above
+				if (mine[k] as Vector3i).y >= int(skt[1]) - 3 and not mine.has(k + Vector2i(0, -1)):
+					mine.erase(k)
 		out.merge(mine, true)
 	var gy := int(R()["origin"][1])  # nothing below the ground row (a capped shin past a one-row foot)
 	var kept := {}
@@ -401,7 +411,7 @@ static func _texel(r: Rect2i, axis: String, fl: int, turn: int, dix: float, L: f
 		u = clampi(u + turn, r.position.x, r.position.x + r.size.x - 1)
 	if (fl & SKIRT) != 0 and skv.x > 0:
 		u = clampi(skv.x / 2 + int(floor(dd)), 0, skv.x - 1)
-		v = skv.y - 1 - mini(int(floor((1.0 - tt) * ady)), skv.y - 1)
+		v = skv.y - 1 - mini(int(floor((1.0 - tt) * ady + 1e-6)), skv.y - 1)  # whole rows up from the hem (1e-6: 4.0 never floors to 3)
 	return Vector3i(u, v, fl)
 
 
@@ -708,7 +718,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		pose["skirt_len"] = ctx.get("skirt_len", "")
 		pose["skirt_w"] = ctx.get("skirt_w", 0)
 		if ctx.has("skirt_size"):
-			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y]
+			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y] + (ctx.get("skirt_cut", []) as Array)  # + a torn hem's depth per column (FolkGarb)
 	var sk := skinned(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
 	var px: Dictionary = sk[0]
 	var fr: Dictionary = sk[1]
@@ -1047,6 +1057,11 @@ static func winded(pose: Dictionary, wind: Variant, k: int) -> Dictionary:
 # ---- weapon arm sets (folk.json weapon_sets, weapons): how the arms carry each kind of weapon (a greatsword on the shoulder) ----
 # The set a figure's weapon takes: its sidecar's folk_set, else its class's (weapon_sets), else none (the style's own arms).
 static func weapon_set(fig: Dictionary, held: StringName = &"") -> String:
+	return FolkCompose.casting_set(fig, _weapon_set(fig, held))  # marked unless the figure casts: only casters get the composed casts
+
+
+# The set itself (weapon_set before the gate).
+static func _weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 	if fig.get("weapon_set"):
 		return String(fig["weapon_set"])
 	if fig.get("weapon"):
@@ -1061,6 +1076,7 @@ static func weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 # lays its arms (al, ar, w, over, back and any other key it names) over each frame of the style's, frame for frame (arms).
 static func armed(A: Dictionary, wset: String) -> Dictionary:
 	A = FolkCompose.tweaked(A, wset)  # composed animations fitted to the weapon without a set of their own (docs/folk/magic.md)
+	wset = FolkCompose.plain_set(wset)  # the gate's mark off (FolkCompose.casting_set)
 	var W: Dictionary = (R().get("weapons", {}) as Dictionary).get(wset, {}).get("anims", {})
 	if W.is_empty():
 		return A
