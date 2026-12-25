@@ -758,7 +758,7 @@ def run_godot(seed=1, samples=GODOT_SAMPLES, keep_dir=None):
         lab = {"spec": "runtime:" + m["name"].replace("-ai", ""), "style": fig.get("style", folk.R()["default_style"]), "body": folk_body.body_name(fig)}
         frames = render(fig)
         found += case_findings(lab, fig, frames)
-        py = {(f.anim, f.k): f for f in frames}
+        py = {(f.anim, f.k): f for f in render({k_: v for k_, v in fig.items() if k_ != "fx"})}  # UvFolk.frames plays no baked fx (only UvFolk.compose does), so compare without them
         pal = palette(fig)
         cell = folk.R()["cell"]
         tagged = bool(fig.get("material_tags"))
