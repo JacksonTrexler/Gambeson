@@ -4544,18 +4544,6 @@ func area_reach(caster: Unit, skill: Skill) -> float:
 	return skill.span(caster)
 
 
-# The levels an area skill of rank r lays around c: rank - distance on every tile that leaves above 0.
-func zone_levels(r: int, c: Vector2i) -> Dictionary[Vector2i, int]:
-	var levels: Dictionary[Vector2i, int] = {}
-	for x in range(c.x - r, c.x + r + 1):
-		for y in range(c.y - r, c.y + r + 1):
-			var at := Vector2i(x, y)
-			var lv := r - floori(Vector2(at).distance_to(Vector2(c)))
-			if lv > 0 and on_map(at):
-				levels[at] = lv
-	return levels
-
-
 # A tile whose terrain is still concealed (an unsprung trap).
 func hidden(c: Vector2i) -> bool:
 	return terrain(c).concealment > 0 and c not in revealed
@@ -7994,13 +7982,6 @@ func flame(u: Unit, f: Flame, why: String) -> void:
 	react(&"hit", u, by)  # a moment with no cast to swap (Behaviour.Reaction.cast is null): the ground did it
 	var n := u.hit(maxi(roll(Vector2i(1, 8)) + f.bonus, 1), [&"fire", &"environmental"] as Array[StringName], by)
 	burned.emit(u, n, why)
-
-
-# Whether `at` lies in a cone from `from`, aimed at angle `aim`, `half` radians to either side, `long`
-# tiles out (Behaviours/cone.gd: Solar, Wildfire).
-func in_cone(from: Vector2i, at: Vector2i, aim: float, half: float, long: float) -> bool:
-	var to := Vector2(at - from)
-	return to.length() <= long + 0.0001 and absf(angle_difference(aim, to.angle())) <= half + 0.0001
 
 
 # Evading (Glossary: Evadable): a dex check against dc. Passing, none of it lands (0); failing by a
