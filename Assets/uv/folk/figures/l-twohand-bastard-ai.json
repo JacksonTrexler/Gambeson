@@ -1,0 +1,25 @@
+{
+ "title": "bastard sword in both hands ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "tall",
+ "species": "elf",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/elven-tunic-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/elf-face-ai.png",
+ "hair": "Assets/uv/parts/folk/elf-hair-ai.png",
+ "weapon": "Assets/parts/weapon/bastard-sword-nne-ai.png",
+ "ramps": {
+  "skin": "#c9a98a",
+  "eye": "black",
+  "pants": "olive",
+  "boots": "brown"
+ },
+ "eyes": "open"
+}

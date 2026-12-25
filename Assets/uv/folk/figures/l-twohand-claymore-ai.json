@@ -1,0 +1,26 @@
+{
+ "title": "claymore, both hands ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gambeson-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "weapon": "Assets/parts/weapon/claymore-nne-ai.png",
+ "ramps": {
+  "skin": "#b08a6c",
+  "eye": "black",
+  "armor2": "crimson",
+  "pants": "slate",
+  "boots": "black"
+ },
+ "eyes": "open"
+}

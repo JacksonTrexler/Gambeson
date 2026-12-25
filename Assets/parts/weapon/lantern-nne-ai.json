@@ -1,0 +1,22 @@
+{
+ "title": "lantern ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#5a606b",
+   "#6c737f",
+   "#7f8794",
+   "#959daa"
+  ],
+  "trim": [
+   "#a8862c",
+   "#bf9a36",
+   "#d6b04a"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "hang"
+}

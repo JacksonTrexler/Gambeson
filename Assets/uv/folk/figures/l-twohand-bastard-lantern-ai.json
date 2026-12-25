@@ -1,0 +1,25 @@
+{
+ "title": "bastard sword in one hand, a lantern in the other ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/sellsword-chain-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "weapon": "Assets/parts/weapon/bastard-sword-nne-ai.png",
+ "offhand": "Assets/parts/weapon/lantern-nne-ai.png",
+ "ramps": {
+  "skin": "#917f69",
+  "eye": "black",
+  "armor": "steel"
+ },
+ "eyes": "open"
+}
