@@ -60,6 +60,7 @@ ARM_MERGE_MIN = 5       # ... and at least this many outline cells (an arm hangi
 ARM_HIDDEN_FRAC = 0.35  # ARM_LOST: a forearm+hand shows at most this share of its pixels' most in any frame of the case (the arm is hidden behind the torso or a prop)
 ARM_HIDDEN_MIN = 8      # ... and only where the arm shows at least this many pixels at its most (a 3 px stub has nothing to lose)
 LAYER_RUN_MIN = 3       # LAYER_POP: an arm that changes draw layer (front/back of the torso) stays there fewer frames than this: a pop, not a swing
+BASELINE = os.path.join(ROOT, "Assets/rigs/folk_qa_baseline.json")  # check --gate: counts per code per figure/animation (baseline rewrites it)
 SHEET_SCALE = 4         # contact sheet magnification
 SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
@@ -722,10 +723,70 @@ def summary(found):
     return e, w, c
 
 
+def baseline_of(found):
+    """{"errors": {"spec/style/body": {"CODE@anim": n}}, "warnings": {"spec/style/body": {"CODE": n}}}: counts of findings, no frame lists.
+    Errors are held per animation (a new break in a figure that already has others elsewhere still shows); warnings per figure."""
+    out = {"errors": defaultdict(Counter), "warnings": defaultdict(Counter)}
+    for f in found:
+        key = "%s/%s/%s" % (f["spec"], f["style"], f["body"])
+        if f["code"] in ERRORS:
+            out["errors"][key]["%s@%s" % (f["code"], f["anim"] or "-")] += 1
+        else:
+            out["warnings"][key][f["code"]] += 1
+    return {k: {a: dict(sorted(b.items())) for a, b in sorted(v.items())} for k, v in out.items()}
+
+
+def cmd_baseline(a):
+    found, _ = run()
+    b = baseline_of(found)
+    doc = {"_note": "Counts of folk_qa findings per figure (spec/style/body) at the last `folk_qa.py baseline`: errors per animation, warnings per figure. "
+           "`folk_qa.py check --gate` fails only on counts above these (docs/sprite-qa.md). Rewrite with `folk_qa.py baseline` after fixing art (the counts only go down) "
+           "or adding a figure. Default `check` set only.", "errors": b["errors"], "warnings": b["warnings"]}
+    with open(BASELINE, "w") as fh:
+        fh.write("{\n")
+        fh.write(' "_note": %s,\n' % json.dumps(doc["_note"]))
+        for i, sec in enumerate(("errors", "warnings")):
+            fh.write(' "%s": {\n' % sec)
+            fh.write(",\n".join('  %s: %s' % (json.dumps(k), json.dumps(v, separators=(",", ":"))) for k, v in doc[sec].items()))
+            fh.write("\n }%s\n" % ("," if i == 0 else ""))
+        fh.write("}\n")
+    e, w, _ = summary(found)
+    print("folk_qa baseline: %s written (%d errors, %d warnings in %d figures)" % (rel(BASELINE), e, w, len(set(b["errors"]) | set(b["warnings"]))))
+
+
+def gate(found, strict=False, base=None):
+    """The new findings: those above the baseline's count for their figure/animation/code (errors; warnings too when strict)."""
+    if base is None:
+        try:
+            base = json.load(open(BASELINE))
+        except OSError:
+            sys.exit("folk_qa: no %s; run `folk_qa.py baseline` first" % rel(BASELINE))
+    seen, new = Counter(), []
+    for f in found:
+        err = f["code"] in ERRORS
+        if not err and not strict:
+            continue
+        key = "%s/%s/%s" % (f["spec"], f["style"], f["body"])
+        sub = "%s@%s" % (f["code"], f["anim"] or "-") if err else f["code"]
+        seen[(err, key, sub)] += 1
+        if seen[(err, key, sub)] > base["errors" if err else "warnings"].get(key, {}).get(sub, 0):
+            new.append(f)
+    return new
+
+
 def cmd_check(a):
+    if a.gate and a.full:
+        sys.exit("folk_qa: the baseline covers the default set; --gate and --full don't mix")
     found, _ = run(a.full, a.only)
-    report(found)
     e, w, c = summary(found)
+    if a.gate:
+        new = gate(found, a.strict)
+        report(new)
+        ne = sum(1 for f in new if f["code"] in ERRORS)
+        print("folk_qa check --gate: %d new errors, %d new warnings%s vs the baseline (%d errors, %d warnings now)" %
+              (ne, len(new) - ne, "" if a.strict else " (warnings not gated: --strict)", e, w))
+        sys.exit(1 if new else 0)
+    report(found)
     print("folk_qa check: %d errors, %d warnings (%s)" % (e, w, ", ".join("%s %d" % kv for kv in sorted(c.items()))))
     sys.exit(1 if e else 0)
 
@@ -1133,7 +1194,20 @@ def cmd_selftest(a):
         ok = any(got[c] > clean_all[c] for c in codes)
         fails += not ok
         print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, "/".join(codes), "yes" if ok else "no", dict(got - clean_all)))
-    n = len(selftest_cases()) + len(RIG_MUTATIONS)
+    f = lambda code, anim, n=1: [dict(spec="s", style="steady", body="medium", code=code, anim=anim, k=i, msg="", xy=[]) for i in range(n)]
+    was = f("HOLE", "idle", 2) + f("CLIP", "run", 3)
+    base = baseline_of(was)
+    cases = [("gate: same findings pass", was, 0), ("gate: one more error in the same animation", was + f("HOLE", "idle"), 1),
+             ("gate: a new error in another animation", was + f("SPECK", "run"), 1), ("gate: an error in a new figure", was + [dict(f("HOLE", "idle")[0], spec="t")], 1),
+             ("gate: fewer errors pass", f("HOLE", "idle"), 0), ("gate: a new warning isn't gated", was + f("CLIP", "run"), 0)]
+    for name, got, want in cases:
+        ok = len(gate(got, False, base)) == want
+        fails += not ok
+        print("%s %-26s -> %d new (want %d)" % ("ok  " if ok else "FAIL", name, len(gate(got, False, base)), want))
+    ok = len(gate(was + f("CLIP", "run"), True, base)) == 1
+    fails += not ok
+    print("%s %-26s" % ("ok  " if ok else "FAIL", "gate: --strict counts warnings"))
+    n = len(selftest_cases()) + len(RIG_MUTATIONS) + len(cases) + 1
     print("folk_qa selftest: %d of %d mutations caught" % (n - fails, n))
     sys.exit(1 if fails else 0)
 
@@ -1145,7 +1219,11 @@ def main():
         c = sp.add_parser(n)
         c.add_argument("--full", action="store_true")
         c.add_argument("--only")
+        if n == "check":
+            c.add_argument("--gate", action="store_true", help="fail only on findings above Assets/rigs/folk_qa_baseline.json (a regression gate)")
+            c.add_argument("--strict", action="store_true", help="with --gate: warnings count too")
         c.set_defaults(fn=fn)
+    sp.add_parser("baseline").set_defaults(fn=cmd_baseline)
     s = sp.add_parser("sheet")
     s.add_argument("out")
     s.add_argument("--full", action="store_true")
