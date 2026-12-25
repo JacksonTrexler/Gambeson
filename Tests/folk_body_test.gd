@@ -191,10 +191,15 @@ func test_tavern_species_and_build() -> void:
 	tree.root.add_child(t)
 	ok(t.species_pick != null and t.species_pick.get_parent().visible and t.build_boxes.has("arm_w") and t.build_boxes.has("leg_w"),
 			"the Tavern has a species picker and arm and leg thickness")
+	var lost: Array = []
 	for i in t.species_pick.item_count:
+		var title := String(FolkBuild.R()["species"].get(String(t.species_pick.get_item_metadata(i)), {}).get("title", ""))
+		if title.ends_with(" ??") and not t.species_pick.get_item_text(i).ends_with(" ??"):
+			lost.append(t.species_pick.get_item_text(i))
 		if String(t.species_pick.get_item_metadata(i)) == "elf":
 			t.species_pick.select(i)
 			t.species_pick.item_selected.emit(i)
+	ok(lost.is_empty(), "an AI-named species keeps its ?? in the picker (lost on %s)" % [lost])
 	(t.build_boxes["leg_w"] as SpinBox).value = 1
 	ok(t.doll.species == &"elf" and t.doll.body == &"tall" and int(t.doll.build["leg_w"]) == 1, "an elf, a little sturdier in the leg")
 	t.save_look()

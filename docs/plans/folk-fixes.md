@@ -13,7 +13,7 @@
 4. [x] rig_test.test_overlays: overlay adds deep key, dicts merge (all styles/anims kept), later file wins. Mutations (merge replaces / reverse order): each fails. Cache key: no change (see Calls).
 5. [ ] Perf: live_texture parse cache, held pose stops redraw, recompose once, bounded _made.
 6. [x] Unit: new signal took_hit(u, blow) emitted in hit() after taking_hit's listeners (blow.damage final); _winced listens to it. Test folk_face_test.test_hit_flash_and_wince_scale: real u.hit with a taking_hit listener zeroing damage -> no flash/FolkFx/bleed; other checks emit took_hit. Mutation (connect back to taking_hit): fails.
-7. [ ] toes default; FolkBuildUi keeps ' ??'.
+7. [x] uv_folk.gd toes default per side like folk.py (folk.json sets toes 1, so no pixel change). FolkBuildUi species picker keeps ' ??' (capitalized before it). Test folk_body_test.test_tavern_species_and_build (one check over all species). Mutation (old line): fails.
 
 ## Calls
 - [T1] Save goes to an overlay, not folk.json: the overlay commit's design (one topic per file); folk.json's own float literals (682 like 15.0) can't survive a Godot round trip (JSON reads all numbers as floats), and the cloud builder edits folk.json.

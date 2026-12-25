@@ -201,9 +201,9 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var out: Array = []
 	var an := {}
 	var legs := {}
-	var td := float(Rg.get("toes", 1))
 	for spec: Array in [[-1.0, "ll", "i", "k", "f"], [1.0, "lr", "I", "K", "F"]]:
 		var side: float = spec[0]
+		var td := float(Rg.get("toes", side))  # Util/folk.py's default: each foot its own side
 		var j := _leg(P, side, pose[spec[1]], up, rt, B)
 		var ankle: Array = j[2]
 		var heel := [float(ankle[0]) - td * 0.5, float(ankle[1]) + fh / 2.0 - 1]
