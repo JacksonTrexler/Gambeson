@@ -115,6 +115,11 @@ func test_behaviour_rules() -> void:
 	sc.reload()
 	_caught("behaviour", sc, "says nothing")
 	_caught("behaviour", sc, "does nothing")
+	for hook in ["cast_at(_c: Behaviour.Cast, _cell: Vector2i) -> bool:\n\treturn true", "unchanneled(_b: Battle, _u: Unit) -> void:\n\tpass"]:
+		var only := GDScript.new()  # a behaviour with only a cast hook or a channel hook does something
+		only.source_code = "extends \"res://Scripts/Behaviour.gd\"\n\nfunc describe(_r: int) -> String:\n\treturn \"x\"\n\nfunc " + hook + "\n"
+		only.reload()
+		ok("does nothing" not in ContentCheck.problems("behaviour", only, "").map(func(p: ContentCheck.Problem) -> String: return p.word), "only %s: it does something" % hook.get_slice("(", 0))
 
 
 # A unit scene, edited: the edit gets the unit's own copy of what it changes, then the unit is packed as a scene of its own.
