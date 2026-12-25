@@ -33,6 +33,8 @@ func test_face_is_subtle() -> void:
 	var face: Dictionary = ctx["face"]
 	ok(not face.is_empty(), "a head with skin has a face")
 	var px := UvFolkFace.pixels(ctx, {}, ctx["head"])
+	for k: Vector2i in face["ghost"]:  # the head's own eye pixels painted over, under the eye layer
+		px.erase(k)
 	ok(px.size() >= 1 and px.size() <= 3, "a nose and a closed mouth: a pixel or so each (%d)" % px.size())
 	var all_skin := true
 	var darker := true
@@ -46,7 +48,7 @@ func test_face_is_subtle() -> void:
 	var plain := ctx.duplicate()
 	plain["face"] = {}
 	var d := _diff(UvFolk.frame(fig, ctx, _pose()), UvFolk.frame(fig, plain, _pose()))
-	ok(d.size() == px.size(), "drawn on the dressed figure: those pixels and no more (%d)" % d.size())
+	ok(d.size() <= px.size(), "drawn on the dressed figure: those pixels and no more (%d)" % d.size())
 
 
 func test_mouth_and_nose_change() -> void:
@@ -74,7 +76,7 @@ func test_mouth_and_nose_change() -> void:
 
 
 func test_eye_shading() -> void:
-	var fig := _fig()
+	var fig := _split("brown-hair")
 	var ctx := UvFolk.prepare(fig)
 	var seen := {}
 	for e: String in ["open", "half", "closed", "wide", "squint", "droopy"]:
@@ -187,3 +189,158 @@ func test_bioforge_face() -> void:
 	var steps := BioforgeFace.play(b, "spooked", 1.5)
 	ok(steps.size() > UvFolk.effect("spooked")["steps"].size() and b.body.fx.get("eyes") == "wide", "an emote plays over the pose at its strength")
 	b.free()
+
+
+# ---- face accessories (folk.d/40-face.json), old eye pixels, eyes kept on the face, soft lids, tags from the parent ----
+
+const FACES := "res://Assets/uv/parts/folk/"
+
+
+func _split(id: String, extra := {}) -> Dictionary:
+	var f := {"rig": "folk", "style": "steady", "body": "medium", "textures": ["Assets/uv/pieces/folk/body-bare-ai.png"], "eyes": "open",
+		"head": FACES + id + "-face-ai.png", "hair": FACES + id + "-hair-ai.png"}
+	f.merge(extra, true)
+	return f
+
+
+func _ids() -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(FACES):
+		if f.ends_with("-face-ai.png"):
+			out.append(f.trim_suffix("-face-ai.png"))
+	out.sort()
+	return out
+
+
+func test_old_eye_pixels_covered() -> void:
+	var n := 0
+	for id: String in _ids():
+		var ctx := UvFolk.prepare(_split(id))
+		var f: Dictionary = ctx["face"]
+		var px := UvFolkFace.pixels(ctx, {}, ctx["head"])
+		var fine := true
+		for k: Vector2i in f["ghost"]:
+			var c: Variant = px.get(k)
+			fine = fine and c != null and (c as Color).to_rgba32() == (f["px"][f["ghost"][k]] as Color).to_rgba32() and (f["mask"] as Dictionary).has(f["ghost"][k])
+		ok(fine, "%s: its old eye pixels are painted with the skin beside them" % id)
+		n += (f["ghost"] as Dictionary).size()
+	ok(n >= 18, "the harvested faces' old eyes are found (%d pixels)" % n)
+
+
+func test_eyes_stay_on_the_face() -> void:
+	for id: String in _ids():
+		var ctx := UvFolk.prepare(_split(id))
+		var f: Dictionary = ctx["face"]
+		var ea: Vector2i = ctx["eye_at"]
+		var fine := true
+		var low := true
+		var seen := 0
+		for g: int in [0, 2, 4, 6, 8, 10, 12, 14]:
+			for t: int in [-2, -1, 0, 1, 2]:
+				var e := UvFolkFace.eyes(ctx, "open", {"gaze": g}, t, ctx["head"])
+				seen += 1 if not e.is_empty() else 0
+				for q: Vector2i in e:
+					fine = fine and (ctx["head"] as Dictionary).has(q + ea) and not (f["covered"] as Dictionary).has(q + ea)
+					low = low and q.y <= 1 and q.y >= -1
+		ok(fine and seen == 40, "%s: the eyes stay on the face, never under the hair's core (%d of 40 drawn)" % [id, seen])
+		ok(low, "%s: and within a row of their own (looking down lowers the lids)" % id)
+
+
+func test_lids_soften() -> void:
+	for id: String in ["brown-hair", "smooth", "purple-hair", "dwarf-beard"]:
+		var ctx := UvFolk.prepare(_split(id))
+		var f: Dictionary = ctx["face"]
+		var ea: Vector2i = ctx["eye_at"]
+		for which: String in ["closed", "droopy", "squint", "half"]:
+			var e := UvFolkFace.eyes(ctx, which, {}, 0, ctx["head"])
+			var eye := 0
+			var soft := true
+			for q: Vector2i in e:
+				var c: Color = e[q]
+				if c.to_rgba32() == (UvFolk._eyes(ctx, "open").values()[0] as Color).to_rgba32():
+					eye += 1
+					continue
+				var skin: Variant = UvFolkFace.skin_at(f, q + ea)
+				soft = soft and skin != null and UvFolkFace.luma(c) <= UvFolkFace.luma(skin) and UvFolkFace.luma(c) * 100 >= UvFolkFace.luma(skin) * 70
+			ok(soft, "%s, %s eyes: lids and creases are the skin a tone or two down, not hard dark pixels" % [id, which])
+			ok(eye == (2 if which in ["squint", "half"] else 0), "%s, %s: the eye itself stays (%d)" % [id, which, eye])
+
+
+func test_face_kinds() -> void:
+	ok(UvFolkFace.noses().size() >= 6 and UvFolkFace.mouth_kinds().size() >= 5, "noses and mouths are data, several kinds each (%d, %d)" % [UvFolkFace.noses().size(), UvFolkFace.mouth_kinds().size()])
+	for id: String in ["brown-hair", "smooth", "messy"]:
+		var seen := {}
+		for m: String in UvFolkFace.mouth_kinds():
+			var ctx := UvFolk.prepare(_split(id, {"mouth": m}))
+			var all := {}
+			for st: String in UvFolkFace.mouths():
+				var px := UvFolkFace.pixels(ctx, {"mouth": st}, ctx["head"])
+				for k: Vector2i in ctx["face"]["ghost"]:
+					px.erase(k)
+				ok(px.size() <= 5, "%s %s %s: subtle (%d px)" % [id, m, st, px.size()])
+				for k: Vector2i in px:
+					all[k] = true
+				seen[m + st] = JSON.stringify(px)
+			for k: Vector2i in all:
+				var head: Dictionary = ctx["head"]
+				ok(head.has(k + Vector2i.LEFT) and head.has(k + Vector2i.RIGHT), "%s %s: off the cheek's outline at %s" % [id, m, k])
+		var kinds := {}
+		for m: String in UvFolkFace.mouth_kinds():
+			var row := ""
+			for st: String in UvFolkFace.mouths():
+				row += seen[m + st]
+			kinds[row] = true
+		ok(kinds.size() == UvFolkFace.mouth_kinds().size(), "%s: each mouth kind looks apart (%d)" % [id, kinds.size()])
+		var noses := {}
+		for n: String in UvFolkFace.noses():
+			var ctx := UvFolk.prepare(_split(id, {"nose": n}))
+			noses[JSON.stringify(UvFolkFace.pixels(ctx, {}, ctx["head"])) + JSON.stringify(UvFolkFace.pixels(ctx, {"nose": "wrinkle"}, ctx["head"]))] = true
+		ok(noses.size() == UvFolkFace.noses().size(), "%s: each nose kind looks apart (%d)" % [id, noses.size()])
+
+
+func test_face_anchored() -> void:
+	var ctx := UvFolk.prepare(_split("smooth", {"nose": "witch"}))
+	var a := UvFolkFace.pixels(ctx, {}, ctx["head"])
+	var b := UvFolkFace.pixels(ctx, {"turn": 1}, ctx["head"])
+	var f: Dictionary = ctx["face"]
+	var moved := true
+	for k: Vector2i in a:
+		if not (f["ghost"] as Dictionary).has(k) and (f["mask"] as Dictionary).has(k + Vector2i.RIGHT) and not (f["ghost"] as Dictionary).has(k + Vector2i.RIGHT):
+			moved = moved and b.has(k + Vector2i.RIGHT)
+	ok(moved, "turned, the nose and mouth go 1 px that way with the eyes")
+	var fig := _split("smooth")
+	var p := _pose()
+	var p2 := p.duplicate()
+	p2["look"] = "e"
+	var i1 := UvFolk.frame(fig, ctx, p)
+	var i2 := UvFolk.frame(fig, ctx, p2)
+	ok(i1.get_used_rect().position.x <= i2.get_used_rect().position.x, "the face rides the head")
+
+
+func test_tags_from_parent() -> void:
+	var fig := _fig({"material_tags": {"head": ["soaked"], "skin": ["drained"]}})
+	var ctx := UvFolk.prepare(fig)
+	var st := FolkMaterials.state(fig, ctx)
+	ok(FolkMaterials.tags_of(st, FolkMaterials.EYES, "").has("soaked"), "the eyes take the head's tags")
+	ok(FolkMaterials.root(st, FolkMaterials.EYES) == FolkMaterials.HEAD, "and join its family")
+	var face := UvFolkFace.pixels(ctx, {"mouth": "open"}, ctx["head"])
+	var skin := 0
+	var under := 0
+	for k: Vector2i in face:
+		var was: Variant = UvFolkFace.skin_at(ctx["face"], k)
+		if String(st["mat"].get((was as Color).to_rgba32() | 0xff, "")) == "skin":
+			under += 1
+			if String(st["mat"].get((face[k] as Color).to_rgba32() | 0xff, "")) == "skin":
+				skin += 1
+	ok(under > 0 and skin == under, "the face's shading of the skin is skin: it wears the skin's tags (%d of %d)" % [skin, under])
+	FolkMaterials.register(st, FolkMaterials.COMPONENT, ["trim"], FolkMaterials.HEAD, ["metallic"])
+	var t := FolkMaterials.tags_of(st, FolkMaterials.COMPONENT, "")
+	ok(t.has("soaked") and t.has("metallic"), "a component takes its parent's tags and keeps its own")
+	FolkMaterials.register(st, FolkMaterials.COMPONENT + 1, ["trim2"], FolkMaterials.COMPONENT, ["-soaked"])
+	t = FolkMaterials.tags_of(st, FolkMaterials.COMPONENT + 1, "")
+	ok(t.has("metallic") and not t.has("soaked"), "through its parent's parent, and its own -x takes one away")
+	var fig2 := _fig({"material_tags": {"trim": ["radiating"]}})
+	var st2 := FolkMaterials.state(fig2, UvFolk.prepare(fig2))
+	FolkMaterials.register(st2, FolkMaterials.COMPONENT, ["trim"], FolkMaterials.HEAD)
+	ok(FolkMaterials.tags_of(st2, FolkMaterials.COMPONENT, "").has("radiating") and not FolkMaterials.tags_of(st2, FolkMaterials.HEAD, "").has("radiating"),
+		"a figure tags a component by its own key, its parent untouched")

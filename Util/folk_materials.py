@@ -6,6 +6,14 @@ where a key is a slot (boots, shirt, over...), a part (head, hair, helmet, eyes,
 (owners/claim) and calls apply() at the end; hair_of() bends the hair's jostle. addons/paperdoll/folk_materials.gd is the same, pixel for
 pixel: only integer maths (and the same float steps), noise from a hash of a pixel's place on its part and the frame, never random.
 
+Child components take their parent's tags (the user, 2026-12-25: "child components apply tags from parent"): a part whose sidecar says
+"parent": <slot or part key> (a hat's trim piece: "helmet"; a sash: "over") takes the tags of the part that key names first, then its own
+sidecar's and its own keys' come over them (a "-x" of its own takes an inherited x away). The eyes are the head's child, and the face's
+shading (nose, mouth, softened lids) is drawn by the head and takes the skin's material, so a face accessory always wears the head's
+tags. A sidecar's "component_tags" {colour material: [tag]} tags one colour material of the part (a hat's "trim") over the part's own.
+A child joins its parent's family: one glint, one set of drips, one noise pattern for both. register() adds a component drawn as its
+own layer (owner ids from 110 up).
+
 Motion: fabric (its back edge trails behind the way the body moves, rows lower down further, to a max), rigid (hair jostles a degree
 less, fabric trails half), bouncy (a degree more, and jostles on landing and lifting frames that have none), flowing (lifts and trails a
 degree more, sags a degree less). Look: drained (desaturated), dirty (sparse grimy texels), clean (dark specks smoothed), soaked (dark wet
@@ -15,6 +23,7 @@ it and some fall off its bottom).
 import math
 
 HEAD, HAIR, HELM, EYES, WEAPON = 100, 101, 102, 103, 104  # owner ids of the layers over the body (a body texture's id is its index)
+COMPONENT = 110  # register()ed components take ids from here up
 PARTS = {HEAD: "head", HAIR: "hair", HELM: "helmet", EYES: "eyes", WEAPON: "weapon"}
 MOTION = ("rigid", "bouncy", "flowing")
 
@@ -56,7 +65,8 @@ def state(fig, ctx):
     import uv
     from recolor import ramp_of, recolor_part
     from PIL import Image
-    st = {"on": False, "fig": {}, "side": {}, "keys": {}, "mat": {}, "cache": {}}
+    st = {"on": False, "fig": {}, "side": {}, "keys": {}, "mat": {}, "cache": {}, "parent": {}, "comp": {}}
+    named = {}  # src -> the key its sidecar names as its parent
     ft = fig.get("material_tags") or {}
     st["fig"] = {k: parse(v) for k, v in ft.items()}
     st["on"] = any(len(v) > 0 for v in ft.values())
@@ -66,14 +76,23 @@ def state(fig, ctx):
         st["side"][i] = parse(side.get("material_tags", []))
         st["keys"][i] = [side["slot"]] if side.get("slot") else []
         paths.append((t, side))
+        _child(st, named, i, side)
     for src, k in ((HEAD, "head"), (HAIR, "hair"), (HELM, "helmet"), (WEAPON, "weapon")):
         st["keys"][src] = [k]
         if fig.get(k):
             side = uv.load(uv.side_of(fig[k]))
             st["side"][src] = parse(side.get("material_tags", []))
             paths.append((fig[k], side))
+            _child(st, named, src, side)
     st["keys"][EYES] = ["eyes"]
-    st["on"] = st["on"] or any(len(v) > 0 for v in st["side"].values())
+    st["parent"][EYES] = HEAD  # the eyes are the head's
+    order = list(range(len(fig.get("textures", [])))) + [HEAD, HAIR, HELM, WEAPON]
+    for src in sorted(named):
+        for o in order:
+            if o != src and named[src] in st["keys"].get(o, []):
+                st["parent"][src] = o
+                break
+    st["on"] = st["on"] or any(len(v) > 0 for v in st["side"].values()) or any(len(L) > 0 for c in st["comp"].values() for L in c.values())
     if st["on"]:  # colour -> its material, as the figure's ramps recolour each part's declared tones (first one found keeps it)
         ramps, spec = ctx["ramps"], ctx["spec"]
         for t, side in paths:
@@ -89,8 +108,44 @@ def state(fig, ctx):
                 got = recolor_part(img, side, chosen, side.get("tolerance", spec["tolerance"])).load()
                 for k in range(len(idx)):
                     st["mat"].setdefault(tuple(got[k, 0][:3]), m)
+        import folk_face  # the face's shading of the skin (nose, mouth, lids) is skin too
+        for c in sorted(k for k, m in st["mat"].items() if m == "skin"):
+            for d in (1, 2, -1):
+                st["mat"].setdefault(tuple(folk_face.shaded(c + (255,), d)[:3]), "skin")
     ctx["_mt"] = st
     return st
+
+
+def _child(st, named, src, side):
+    """A sidecar's parent key and component tags."""
+    if side.get("parent"):
+        named[src] = str(side["parent"])
+    ct = side.get("component_tags") or {}
+    if ct:
+        st["comp"][src] = {str(m): parse(v) for m, v in ct.items()}
+
+
+def register(st, src, keys, parent=None, tags=()):
+    """A component drawn as its own layer (owner src, from COMPONENT up): its figure keys, its parent's owner id and its own tags."""
+    st["keys"][src] = list(keys)
+    st["side"][src] = parse(tags)
+    if parent is not None:
+        st["parent"][src] = parent
+    st["cache"] = {}
+    st["on"] = st["on"] or len(st["side"][src]) > 0
+
+
+def lineage(st, src):
+    """[root, ..., src]: the owners whose tags a pixel of src takes, eldest first."""
+    out, s = [], src
+    while s is not None and s not in out:
+        out.insert(0, s)
+        s = st["parent"].get(s)
+    return out
+
+
+def root(st, src):
+    return lineage(st, src)[0]
 
 
 def tags_of(st, src, mat):
@@ -100,7 +155,14 @@ def tags_of(st, src, mat):
     if key in st["cache"]:
         return st["cache"][key]
     out = {}
-    lists = [st["side"].get(src, []), st["fig"].get("*", [])] + [st["fig"].get(k, []) for k in st["keys"].get(src, [])]
+    lists = []
+    for i, s in enumerate(lineage(st, src)):  # the parent's first, a child's own over them
+        lists.append(st["side"].get(s, []))
+        if i == 0:
+            lists.append(st["fig"].get("*", []))
+        lists += [st["fig"].get(k, []) for k in st["keys"].get(s, [])]
+        if mat:
+            lists.append(st["comp"].get(s, {}).get(mat, []))
     if mat:
         lists.append(st["fig"].get(mat, []))
     for L in lists:
@@ -184,7 +246,7 @@ def apply(img, fig, ctx, pose, sub, own):
         out = {}
         for p in sorted(tagged, key=lambda q: (q[1], q[0])):
             if name in tagged[p][3]:
-                out.setdefault(tagged[p][0], []).append(p)
+                out.setdefault(root(st, tagged[p][0]), []).append(p)
         return out
 
     rest = R()["rest"]
@@ -238,7 +300,7 @@ def apply(img, fig, ctx, pose, sub, own):
             px[p] = ((c[0] * 2 + g * 3) // 5, (c[1] * 2 + g * 3) // 5, (c[2] * 2 + g * 3) // 5, c[3])
     for p in sorted(tagged):  # dirty: about one texel in six of the part grimier (stuck to the part: its own place, not the frame's)
         src, su, sv, tg = tagged[p]
-        if "dirty" in tg and h3(src * 7 + 1, su, sv) % 6 == 0:
+        if "dirty" in tg and h3(root(st, src) * 7 + 1, su, sv) % 6 == 0:
             c = px[p]
             px[p] = (c[0] * 3 // 4, c[1] * 7 // 10, c[2] * 3 // 5, c[3])
     snap = {p: px[p] for p in tagged}
@@ -255,7 +317,7 @@ def apply(img, fig, ctx, pose, sub, own):
     for p in sorted(tagged):  # soaked: wet splotches (2x2 texel blobs) darker, the rest a little; damp: half the splotches, lightly
         src, su, sv, tg = tagged[p]
         if "soaked" in tg or "damp" in tg:
-            w = h3(src * 7 + 2, su >> 1, sv >> 1) % 4
+            w = h3(root(st, src) * 7 + 2, su >> 1, sv >> 1) % 4
             c = px[p]
             if "soaked" in tg:
                 px[p] = (c[0] * 3 // 4, c[1] * 3 // 4, c[2] * 4 // 5, c[3]) if w else (c[0] * 7 // 8, c[1] * 7 // 8, c[2] * 9 // 10, c[3])

@@ -1,0 +1,35 @@
+{
+ "_face": "face accessories (docs/folk/face.md): noses and mouths drawn as shading on the head's own skin, anchored to the face (they move with the head and turn with the eyes), and how eye sets' lids soften into shading. A mark is [dx, dy, depth]: depth 1 and 2 darken the skin under it (channels x depth[d] / 256), -1 lifts it (+ (255 - c) x lift / 256). Util/folk_face.py and addons/paperdoll/folk_face.gd read this.",
+ "face": {
+  "depth": {"1": 224, "2": 188},
+  "lift": 36,
+  "nose": "button",
+  "mouth": "line",
+  "state": "closed",
+  "_noses": "kind -> {state: [mark]} from the nose's spot (on the eyes' lower row, between them, a pixel toward the way it faces). lively: the mouth states with which it wrinkles by itself.",
+  "noses": {
+   "button": {"title": "button", "rest": [[0, 0, 1]], "wrinkle": [[0, 0, 1], [-1, -1, 1]]},
+   "hook": {"title": "hooked", "rest": [[0, 0, 1], [1, 1, 1]], "wrinkle": [[0, -1, 1], [0, 0, 1], [1, 1, 1]]},
+   "witch": {"title": "witch's (long, a dark tip, lively)", "rest": [[0, 0, 1], [0, 1, 1], [1, 1, 2]], "wrinkle": [[0, -1, 1], [0, 0, 1], [1, 0, 2], [-1, -1, 1]], "lively": ["gasp", "grin", "frown", "grimace"]},
+   "broad": {"title": "broad", "rest": [[-1, 0, 1], [0, 0, 1]], "wrinkle": [[-1, 0, 1], [0, 0, 1], [-1, -1, 1], [0, -1, 1]]},
+   "bulbous": {"title": "bulbous (a dark tip)", "rest": [[-1, 0, 1], [0, 0, 2]], "wrinkle": [[-1, 0, 1], [0, 0, 2], [0, -1, 1]], "lively": ["grin", "grimace"]},
+   "snub": {"title": "snub (a lit tip)", "rest": [[0, 0, -1], [-1, 0, 1]], "wrinkle": [[0, 0, -1], [-1, 0, 1], [-1, -1, 1]]},
+   "none": {"title": "none"}
+  },
+  "_mouths": "kind -> {state: [mark]} from the mouth's spot (the row under the nose, a pixel behind it). A mouth's marks only land on skin with face on both sides: never on a cheek's outline. A state a kind leaves out draws its closed marks.",
+  "mouths": {
+   "line": {"title": "line", "closed": [[0, 0, 1]], "open": [[0, 0, 2]], "gasp": [[0, 0, 2], [1, 0, 1]], "smile": [[0, 0, 1], [1, 0, 1]], "grin": [[-1, 0, 1], [0, 0, 1], [1, 0, 2]], "frown": [[0, 0, 1], [-1, 1, 1]], "exhale": [[1, 0, 2]], "grimace": [[-1, 0, 1], [0, 0, 2], [1, 0, 1]]},
+   "faint": {"title": "faint (nothing at rest)", "closed": [], "open": [[0, 0, 1]], "gasp": [[0, 0, 2]], "smile": [[1, 0, 1]], "grin": [[0, 0, 1], [1, 0, 1]], "frown": [[-1, 1, 1]], "exhale": [[1, 0, 1]], "grimace": [[0, 0, 1], [1, 0, 1]]},
+   "wide": {"title": "wide", "closed": [[-1, 0, 1], [0, 0, 1]], "open": [[-1, 0, 1], [0, 0, 2]], "gasp": [[-1, 0, 1], [0, 0, 2], [1, 0, 1]], "smile": [[-1, 0, 1], [0, 0, 1], [1, 0, 1]], "grin": [[-1, 0, 1], [0, 0, 2], [1, 0, 2]], "frown": [[-1, 1, 1], [0, 0, 1], [1, 1, 1]], "exhale": [[0, 0, 1], [1, 0, 2]], "grimace": [[-1, 0, 2], [0, 0, 2], [1, 0, 1]]},
+   "pout": {"title": "pout (small and deep, a lower lip when there is room)", "closed": [[0, 0, 2]], "open": [[0, 0, 2], [0, 1, 1]], "gasp": [[0, 0, 2], [0, 1, 2]], "smile": [[0, 0, 2], [1, 0, 1]], "grin": [[-1, 0, 1], [0, 0, 2], [1, 0, 2]], "frown": [[0, 0, 2], [-1, 1, 1]], "exhale": [[0, 0, 1], [1, 0, 2]], "grimace": [[-1, 0, 2], [0, 0, 2], [1, 0, 1]]},
+   "smirk": {"title": "smirk (to the front)", "closed": [[1, 0, 1]], "open": [[1, 0, 2]], "gasp": [[0, 0, 1], [1, 0, 2]], "smile": [[0, 0, 1], [1, 0, 2]], "grin": [[-1, 0, 1], [0, 0, 1], [1, 0, 2]], "frown": [[1, 0, 1], [0, 1, 1]], "exhale": [[1, 0, 2]], "grimace": [[0, 0, 2], [1, 0, 1]]},
+   "none": {"title": "none"}
+  },
+  "_eyes": "eye sets (Assets/uv/eyes/eyes-<name>-ai.png): a pixel in one of the set's skin tones is a lid, brow or crease, drawn as shading of the face under it: soften[tone index, darkest first] is its depth (0: the skin itself). rows: the rows an eye pixel may sit on, from the set's top row (an eye looking down loses the pixel that would fall below its own two rows: a lowered lid). Eye pixels never land under the hair's core.",
+  "eyes": {"soften": {"0": 2, "1": 1, "2": 0, "3": -1}, "rows": [-1, 1]},
+  "_ghost": "a harvested face (sidecar eye_at) keeps its unit's old eye pixels under the eye layer: those in the eye's columns, from the row above to the row below, darker than its skin by this much luma, are painted with the skin beside them so a moved eye leaves no trace",
+  "ghost": 28,
+  "_heads": "per head drawing (file name without .png): nose and mouth {at, kind, state} over the defaults (a head sidecar's own nose/mouth come over these)",
+  "heads": {}
+ }
+}
