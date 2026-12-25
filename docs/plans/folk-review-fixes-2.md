@@ -22,3 +22,20 @@
 
 ## Done / next
 - see report; full suite and sheet review below.
+
+## Tests
+- targeted `folk rig bioforge unit tavern`: a0df67e5 1064 checks, 22 failed (stale strips: 13 skin + 9 dressed `*_matches_python`); merged 1093 checks, 0 failed (after rebake). (A first merged run beside the a0df run showed 2 forge_editor failures: both runs shared user://; alone 40/0.)
+- full suite merged: 17908 checks, 0 failed (1775 tests).
+
+## Top visible problems on the new components (S/folk-qa-sheet-2.png; clean renders S/qa2/{gw1,hw1,ds,er}.png)
+1. staff_attack_charged k2-9 (every figure; e-robe, d-species, orc-brute): the energy trail is drawn as white/lavender streaks across the robe and legs, reading as scratches.
+2. g-wizard-gray hurt k0-1: head, beard and hat jump ~3 px left off the torso (the near sleeve goes with them).
+3. g-wizard-gray defeated k3-7: the hat stays full height on a sitting body, and the beard covers the face (the eyes are gone).
+4. h-wizard-fire: every cast is arcane purple; the figure has no `element`, so a fire wizard casts violet.
+5. invoke_coalesce k4-5 (h-wizard-fire, a-wanderer): the orb is drawn over the hat brim and face, and the hand is hidden in the hat.
+6. staff_imbue_self_charged k9-11: the ground ring is drawn below the feet row (cut off and BELOW_GROUND); staff shafts are 2 px below the ground in idle too.
+7. staff_raise/attack_charged k8-10: the orb or sparkle floats 1-2 px above the staff tip and clips the cell top (CLIP).
+8. staff_raise/attack_charged on large and stout (orc-brute, a-wanderer+orc, d-species): the raised arm and staff come off the shoulder (ISLAND plus JOINT_GAP t-U 1 px).
+9. d-species beard face (dwarf-beard-face/hair): it reads as a pale skull mask; in hurt k0-1 the beard/hair layer slides off the face.
+10. invoke_raise_held (sword or axe users): the orb sits at hip height while the weapon stays raised in the other hand; the near forearm is hidden (ARM_LOST).
+11. Also: h-wizard-fire's red hat, robe and beard merge (the face is a dark smudge); the wizard's staff floats beside the open hand in idle.
