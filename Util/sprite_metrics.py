@@ -109,6 +109,7 @@ def measure(img):
             while y - 1 > neck and len(legs_at(y - 1)) >= 2:
                 y -= 1
             crotch = y
+            m["leg_rows"] = h - crotch  # rows from the crotch to the feet (folk_qa LEGS_SHORT)
             r = legs_at(crotch)
             gap = (r[0][-1] + r[1][0]) / 2
             legs = [(x, yy) for x, yy in opaque if yy >= crotch and lo <= x <= hi]

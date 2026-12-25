@@ -51,12 +51,21 @@ STIFF_PX = 15           # a looping animation changing fewer pixels than this pe
 DERIVED_MAX = 0.05      # share of a frame's pixels in derived shading tones (dim x192/256 etc., on no ramp) above which DERIVED warns
 COVER_MIN = 0.85        # a torso-slot piece must paint this share of the torso ('t') texels (a harvest box that caught a strap)
 WALKS = ("walk",)       # cycles whose legs should cross once each way (NO_CROSS)
+LEGS_FRAC_MIN = 0.21    # idle k0: crotch-to-floor rows over the figure's height (weapon left out) at least this: the refs' lower quartile (median .24; Journeyer .25)
+REF_LEGS_FRAC_MIN = 0.14  # ... a reference with legs (3+ rows) at least this (their own floor: the refs' lower quartile is, by definition, under LEGS_FRAC_MIN for a quarter of them)
+LEGS_ROWS_FOUND = 3     # a reference measuring fewer leg rows than this has a robe or no legs: not judged
+ARM_CONTRAST = 30       # a forearm/hand pixel within this (max RGB channel) of the torso pixel beside it has no contrast with it
+ARM_MERGE_FRAC = 0.4    # ARM_MERGED: this share of a forearm+hand's outline (4-neighbour cells) is no-contrast torso ...
+ARM_MERGE_MIN = 5       # ... and at least this many outline cells (an arm hanging beside the torso touches it for 15-25%)
+ARM_HIDDEN_FRAC = 0.35  # ARM_LOST: a forearm+hand shows at most this share of its pixels' most in any frame of the case (the arm is hidden behind the torso or a prop)
+ARM_HIDDEN_MIN = 8      # ... and only where the arm shows at least this many pixels at its most (a 3 px stub has nothing to lose)
+LAYER_RUN_MIN = 3       # LAYER_POP: an arm that changes draw layer (front/back of the torso) stays there fewer frames than this: a pop, not a swing
 SHEET_SCALE = 4         # contact sheet magnification
 SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
 FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
-ERRORS = {"EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
-WARNS = {"FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
+ERRORS = {"LEGS_SHORT", "EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
+WARNS = {"ARM_MERGED", "ARM_LOST", "LAYER_POP", "FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
 TEXT = {
     "OVERFLOW": "pixels past the cell's side (lost at run time)", "ALPHA": "alpha other than 0 or 255",
     "ISLAND": "a part broken off the body (8-connectivity)", "SPECK": "a stray 1-2 px speck off the body",
@@ -73,6 +82,9 @@ TEXT = {
     "PART_COLOURS": "one piece shows more than 12 colours", "JITTER_TORSO": "the trunk jumps in a calm animation",
     "LIMB_PARITY": "arm and leg thickness differ", "FUSED": "the legs touch down their whole length in idle",
     "LIGHT_SIDE": "light from one side (left/right halves differ)",
+    "LEGS_SHORT": "legs short of the hand-made figures (crotch-to-floor rows over height)",
+    "ARM_MERGED": "a forearm/hand lost against a same-colour torso", "ARM_LOST": "a forearm/hand hidden (most of it) in a frame",
+    "LAYER_POP": "an arm changes draw layer (front/back) for only a frame or two in a loop",
 }
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 N4 = [(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -327,6 +339,26 @@ def row_widths(pts):
     return [len(v) for v in rows.values()]
 
 
+def leg_share(px):
+    """(leg rows, height) of a figure's pixels by sprite_metrics' crotch landmark, or None where it finds no legs."""
+    import sprite_metrics as SM
+    im = Image.new("RGBA", (max(x for x, _ in px) + 1, max(y for _, y in px) + 1), (0, 0, 0, 0))
+    for k, c in px.items():
+        im.putpixel(k, c)
+    m = SM.measure(im) or {}
+    return (m["leg_rows"], m["height"]) if m.get("leg_rows") else None
+
+
+def arm_merge(fr, ls):
+    """(no-contrast outline cells, outline cells, arm px) of the forearm+hand letters ls against the torso beside them; None: not shown."""
+    arm = {p for p, l in fr.lab.items() if l in ls}
+    if not arm:
+        return None
+    cells = [(p, (p[0] + dx, p[1] + dy)) for p in arm for dx, dy in N4 if (p[0] + dx, p[1] + dy) not in arm]
+    low = sum(1 for p, q in cells if fr.grp.get(q) == "trunk" and max(abs(a - b) for a, b in zip(fr.px[p][:3], fr.px[q][:3])) <= ARM_CONTRAST)
+    return low, len(cells), len(arm)
+
+
 # ---- the checks ----
 def frame_checks(fr, pal, robe):
     """[(code, message, [xy])] for one frame."""
@@ -424,6 +456,9 @@ def frame_checks(fr, pal, robe):
             if fused:
                 out.append(("FUSED", "no gap between the legs in %d rows" % len(rows), L + Rr))
         if fr.k == 0:
+            ls = None if robe or fr.pose.get("skirt") else leg_share({p: c for p, c in px.items() if grp[p] != "weapon"})
+            if ls and ls[0] < LEGS_FRAC_MIN * ls[1]:
+                out.append(("LEGS_SHORT", "legs %d rows of %d (%.2f; refs' lower quartile %.2f)" % (ls[0], ls[1], ls[0] / ls[1], LEGS_FRAC_MIN), []))
             arm = by.get("u", []) + by.get("a", [])  # the near arm (al, in front)
             legs = [by.get("i", []) + by.get("k", []), by.get("I", []) + by.get("K", [])]
             if arm and all(legs) and not robe:  # the thicker leg's median row (one leg may stand half behind the other)
@@ -434,6 +469,25 @@ def frame_checks(fr, pal, robe):
             s = light_side(px, by.get("t", []))  # the torso only: a head's hair sweeps to one side in the refs too
             if abs(s) > LIGHT_SIDE_MAX:
                 out.append(("LIGHT_SIDE", "torso %s edge lighter by %.2f V" % ("left" if s > 0 else "right", abs(s)), by.get("t", [])))
+    for ls, name in (("ah", "near"), ("AH", "far")):
+        am = arm_merge(fr, ls)
+        if am and am[0] >= ARM_MERGE_MIN and am[0] >= ARM_MERGE_FRAC * am[1]:
+            out.append(("ARM_MERGED", "%s forearm+hand: %d of %d outline cells are torso within %d of its colour" % (name, am[0], am[1], ARM_CONTRAST),
+                        [p for p, l in lab.items() if l in ls]))
+    return out
+
+
+def case_checks(frames):
+    """[(index in frames, code, message, [xy])] over one figure's frames together: a forearm+hand showing a third of its most."""
+    out = []
+    for ls, name in (("ah", "near"), ("AH", "far")):
+        n = [sum(1 for l in f.lab.values() if l in ls) for f in frames]
+        top = max(n, default=0)
+        if top < ARM_HIDDEN_MIN:
+            continue
+        for i, f in enumerate(frames):
+            if n[i] <= ARM_HIDDEN_FRAC * top:
+                out.append((i, "ARM_LOST", "%s forearm+hand shows %d of its %d px" % (name, n[i], top), [p for p, l in f.lab.items() if l in ls]))
     return out
 
 
@@ -489,6 +543,23 @@ def anim_checks(frames, loop):
             for j in range(1, len(frames)):
                 if abs(base[j] - base[0]) > FEET_DRIFT_PX or abs(cols[j] - cols[0]) > FOOT_SLIDE_PX:
                     out.append((j, "DRIFT", "foot_%s %+d,%+d from frame 0" % (side, cols[j] - cols[0], base[j] - base[0]), feet[j]))
+    for limb in ("al", "ar"):  # draw layer per frame: the pose's back list; a run of the other layer shorter than LAYER_RUN_MIN pops
+        seq = [limb in (f.pose.get("back") or []) for f in frames]
+        n = len(seq)
+        if n < 3 or len(set(seq)) < 2:
+            continue
+        start = next(i for i in range(n) if seq[i] != seq[i - 1]) if loop else 0  # a loop's runs wrap around the seam
+        runs, i = [], 0
+        while i < n:
+            j = i
+            while j + 1 < n and seq[(start + j + 1) % n] == seq[(start + i) % n]:
+                j += 1
+            runs.append(((start + i) % n, j - i + 1, seq[(start + i) % n]))
+            i = j + 1
+        for r, (at, ln, back) in enumerate(runs):
+            if ln < LAYER_RUN_MIN and (loop or 0 < r < len(runs) - 1):
+                out.append((at, "LAYER_POP", "%s is %s the torso for only %d frame%s (k%d-%d)" % (limb, "behind" if back else "in front of", ln, "s" * (ln > 1),
+                                                                                                 frames[at].k, frames[(at + ln - 1) % n].k), []))
     return out
 
 
@@ -615,6 +686,8 @@ def run(full=False, only=None, keep=False):
             if ref and off and (abs(off[1] - ref[1]) > HEAD_SLIDE_PX or abs(off[0] - ref[0]) > HEAD_SLIDE_X):
                 found.append(dict(lab, code="HEAD_SLIDE", sev="warn", anim=fr.anim, k=fr.k, msg="head %+g,%+g from its idle place on the torso" %
                                   (off[0] - ref[0], off[1] - ref[1]), xy=[p for p, g in fr.grp.items() if g == "head"], i=i))
+        for i, code, msg, xy in case_checks(frames):
+            found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=frames[i].anim, k=frames[i].k, msg=msg, xy=xy, i=i))
         loops = {n: a.get("loop", False) for n, a in folk.anims(fig.get("style", folk.R()["default_style"])).items()}
         for n, idx in rows.items():
             for j, code, msg, xy in anim_checks([frames[i] for i in idx], loops.get(n, False)):
@@ -800,6 +873,8 @@ def ref_checks(png):
     lw = ref_legs(px, H, W) if m.get("kind") == "figure" else None
     if m.get("arm_w") is not None and m["arm_w"] >= REF_ARM_MIN_W and lw is not None and abs(m["arm_w"] - lw) > PARITY_PX:
         out.append(("LIMB_PARITY", "arm %g leg %g" % (m["arm_w"], lw)))
+    if m.get("leg_rows", 0) >= LEGS_ROWS_FOUND and m["leg_rows"] < REF_LEGS_FRAC_MIN * m["height"]:
+        out.append(("LEGS_SHORT", "legs %d rows of %d" % (m["leg_rows"], m["height"])))
     if m.get("head_h"):
         torso = [k for k in px if m["head_h"] <= k[1] < m["head_h"] + (H - m["head_h"]) // 2]
         s = light_side(px, torso)
@@ -952,7 +1027,38 @@ def selftest_cases():
         move(g, list(g.px), 0, -1)
         return [g]
 
-    return [("pure black torso pixel", "BLACK", black), ("blade pixel under the ground", "BELOW_GROUND", below),
+    def legs_short(fs):  # the tall wanderer (clean: 5 leg rows of 22) with its legs' lowest 3 rows cut off and the figure standing on what is left
+        fig = rig.load(folk.figures()[0])
+        base = [f for f in render(dict(fig, body="tall")) if f.anim == "idle"]
+        g = clone(base[0])
+        rows = sorted({p[1] for p, l in g.lab.items() if l in "fFkK"})
+        for p in [p for p, l in g.lab.items() if l in "ikfIKF" and p[1] >= rows[-1] - 2]:
+            drop(g, p)
+        return [g], [base[0]]
+
+    def arm_merge_(fs):  # the near forearm+hand drawn in the torso's colour over the torso
+        g = clone(fs[0])
+        tc = Counter(g.px[p] for p, l in g.lab.items() if l == "t").most_common(1)[0][0]
+        arm = [p for p, l in g.lab.items() if l in "ah"]
+        move(g, arm, 4, 0)
+        for p in [p for p, l in g.lab.items() if l in "ah"]:
+            put(g, p, tc, g.lab[p])
+        return [g]
+
+    def arm_lost(fs):  # one frame where the near forearm+hand is hidden but for 2 px
+        gs = [clone(f) for f in fs]
+        keep = [p for p, l in gs[3].lab.items() if l in "ah"][:2]
+        for p in [p for p, l in gs[3].lab.items() if l in "ah" and p not in keep]:
+            drop(gs[3], p)
+        return gs
+
+    def layer_pop(fs):  # the sword arm in front of the torso for one frame of a loop that has it behind
+        gs = [clone(f) for f in fs]
+        gs[3].pose = dict(gs[3].pose, back=[])
+        return gs
+
+    return [("pure black torso pixel", "BLACK", black), ("legs cut to 2 rows", "LEGS_SHORT", legs_short), ("forearm lost on the torso", "ARM_MERGED", arm_merge_),
+            ("forearm hidden for a frame", "ARM_LOST", arm_lost), ("sword arm in front for one frame", "LAYER_POP", layer_pop), ("blade pixel under the ground", "BELOW_GROUND", below),
             ("whole figure 1 px up", "FLOAT", floating),
             ("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
             ("broken-off forearm", "ISLAND", island), ("head 2 px up off the neck", "HEAD_OFF", head_off), ("hole in the torso", "HOLE", hole),
@@ -984,6 +1090,8 @@ def codes_of(frames, pal):
     for fr in frames:
         for code, _, xy in frame_checks(fr, pal, False):
             got[code] += 1 + len(xy)
+    for _, code, _, xy in case_checks(frames):
+        got[code] += 1 + len(xy)
     by = defaultdict(list)
     for fr in frames:
         by[fr.anim].append(fr)
@@ -1001,10 +1109,15 @@ def cmd_selftest(a):
     fails = 0
     print("clean wanderer idle: %s" % (dict(clean) or "no findings"))
     for name, code, mut in selftest_cases():
-        got = codes_of(mut(frames), pal)
-        ok = got[code] > clean[code]
+        made = mut(frames)
+        base = clean
+        if isinstance(made, tuple):  # a mutation on frames of its own: (mutated, the same unmutated)
+            made, was = made
+            base = codes_of(was, pal)
+        got = codes_of(made, pal)
+        ok = got[code] > base[code]
         fails += not ok
-        print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, code, "yes" if ok else "no", dict(got - clean)))
+        print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, code, "yes" if ok else "no", dict(got - base)))
     import copy
     Rg = folk.R()
     clean_all = codes_of(render(fig), pal)
