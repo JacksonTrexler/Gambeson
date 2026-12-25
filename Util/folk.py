@@ -485,26 +485,9 @@ def tilt_offset(d):
 
 
 def squashed(px, at, neck, tilt):
-    """A head layer's pixels placed absolutely, squashed toward a tilt (UvFolk._squashed)."""
-    out = {}
-    d = int(tilt) % 16 if tilt is not None else -1
-    if d >= 0 and d % 2 == 1:
-        d = d + 1 if (d + 1) % 4 != 0 else d - 1
-    a = rad(d * 22.5)
-    hx = 0 if d < 0 else (1 if math.cos(a) > 0.5 else (-1 if math.cos(a) < -0.5 else 0))
-    vy = 0 if d < 0 else (-1 if math.sin(a) > 0.5 else (1 if math.sin(a) < -0.5 else 0))
-    for (kx, ky), c in px.items():
-        x, y = kx + at[0] - neck[0], ky + at[1] - neck[1]
-        if hx > 0 and x < -1:
-            x += 1
-        elif hx < 0 and x > 0:
-            x -= 1
-        if vy < 0 and y > -3:
-            y -= 1
-        elif vy > 0 and y < -6:
-            y += 1
-        out[(x + neck[0], y + neck[1])] = c
-    return out
+    """A head layer's pixels placed absolutely. No longer squashed toward a tilt: folding rows together lost them and broke heads apart
+    (the user, 2026-12-24: "heads are deconstructing"), so a tilt only nudges the whole head 1 px (tilt_offset) (UvFolk._squashed)."""
+    return {(kx + at[0], ky + at[1]): c for (kx, ky), c in px.items()}
 
 
 def gaze(pose):
@@ -731,7 +714,9 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 for xx in range(e.width):
                     if ep[xx, yy][3]:
                         gg = g[1] if xx >= 2 else g[0]
-                        moved[(xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])] = ep[xx, yy]
+                        q = (xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])
+                        if (q[0] + ctx["eye_at"][0], q[1] + ctx["eye_at"][1]) in hp:  # an eye stays on its face
+                            moved[q] = ep[xx, yy]
             eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
     if hparts:  # the hair's core under the eyes, its loose strands in front over them
         stack.append((hparts[0], hparts[3], FM.HAIR))

@@ -707,7 +707,9 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var e := _eyes(ctx, String(which))
 			var g := _gaze(pose)
 			for k: Vector2i in e:
-				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
+				var q: Vector2i = k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])
+				if jostled.has(q + (ctx["eye_at"] as Vector2i)):  # an eye stays on its face
+					moved[q] = e[k]
 			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
 	if not hparts.is_empty():  # the hair's core under the eyes, its loose strands in front over them
 		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR])
@@ -761,25 +763,12 @@ static func _tilt_offset(d: int) -> Vector2i:
 # A head layer's pixels placed in the cell (absolute), squashed toward a tilt: turning right, the face's left half closes up a column
 # (the features crowd the way it turns); left the mirror; up, the chin's rows close up; down, the brow's. Diagonals do both. No tilt:
 # as drawn.
-static func _squashed(px: Dictionary, at: Vector2i, neck: Vector2i, tilt: Variant) -> Dictionary:
+static func _squashed(px: Dictionary, at: Vector2i, _neck: Vector2i, _tilt: Variant) -> Dictionary:
+	# A head layer's pixels placed absolutely. No longer squashed toward a tilt: folding rows together lost them and broke heads apart,
+	# so a tilt only nudges the whole head 1 px (_tilt_offset). Util/folk.py squashed() alike.
 	var out := {}
-	var d := posmod(int(tilt), 16) if tilt != null else -1
-	if d >= 0 and d % 2 == 1:  # between two points: squashed the diagonal way (its nudge is the side's)
-		d = d + 1 if (d + 1) % 4 != 0 else d - 1
-	var a := rad(d * 22.5)
-	var hx := 0 if d < 0 else (1 if cos(a) > 0.5 else (-1 if cos(a) < -0.5 else 0))
-	var vy := 0 if d < 0 else (-1 if sin(a) > 0.5 else (1 if sin(a) < -0.5 else 0))
 	for k: Vector2i in px:
-		var p: Vector2i = k + at - neck  # neck-relative: the head's middle column is x 0, its bottom row y -1
-		if hx > 0 and p.x < -1:
-			p.x += 1
-		elif hx < 0 and p.x > 0:
-			p.x -= 1
-		if vy < 0 and p.y > -3:  # looking up: the chin closes up
-			p.y -= 1
-		elif vy > 0 and p.y < -6:  # looking down: the brow closes up
-			p.y += 1
-		out[p + neck] = px[k]
+		out[k + at] = px[k]
 	return out
 
 

@@ -247,7 +247,7 @@
    "neck": [
     2,
     2,
-    0
+    3
    ],
    "torso": [
     5,
@@ -285,7 +285,7 @@
    "neck": [
     2,
     3,
-    0
+    3
    ],
    "torso": [
     6,
@@ -323,7 +323,7 @@
    "neck": [
     2,
     2,
-    0
+    3
    ],
    "torso": [
     8,
@@ -361,7 +361,7 @@
    "neck": [
     2,
     2,
-    0
+    3
    ],
    "torso": [
     8,
@@ -399,7 +399,7 @@
    "neck": [
     2,
     3,
-    0
+    3
    ],
    "torso": [
     9,
@@ -433,7 +433,7 @@
    "shoulder_round": 2
   }
  },
- "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet'). neck [length, width, tuck]: a short neck in the skin's shadow tone between the torso's back and its collar, the head resting tuck rows down over it, so it barely shows (the user, 2026-12-24). shoulder_round: the upper arm's outer top texels left off (0 to 2), rounding the shoulder; a figure's build may set it (broad).",
+ "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet'). neck [length, width, tuck]: a short neck in the skin's shadow tone between the torso's back and its collar, the head resting tuck rows down over it, so it barely shows (the user, 2026-12-24). shoulder_round: the upper arm's outer top texels left off (0 to 2), rounding the shoulder; a figure's build may set it (broad). The head sits neck length + 1 rows down (tuck), so its cheeks rest 1 px over the torso and the neck shows only in big moves (the user, 2026-12-24).",
  "default_style": "steady",
  "_poses": "a pose: al, ar (screen-left and screen-right arm) [upper arm, forearm] in degrees from straight down, positive toward screen right; ll, lr the legs [thigh, shin] the same way (a third and fourth number shorten the halves: 0.6 is a knee raised toward the viewer); lean the torso, degrees, positive to screen right; turn shifts the torso's front a texel (-1 left, 1 right); x a shift; air lifts the feet off the ground (a hop), the lowest foot otherwise stands on it; head [dx, dy] and look (n, ne ... nw) the head; eyes open, half or closed; w the held weapon's angle (degrees counterclockwise from screen right: 90 straight up); over draws the weapon over the body; back lists the arms drawn behind the torso, shaded (al, ar); gleam glints the weapon's tip. A pose leaves out what it keeps from the style's stand pose.",
  "styles": {

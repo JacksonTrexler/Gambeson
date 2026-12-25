@@ -42,7 +42,8 @@ func test_tilt_and_gaze() -> void:
 		var q := p.duplicate()
 		q["tilt"] = d
 		seen[UvFolk.frame(fig, ctx, q).get_data()] = true
-	ok(seen.size() == 16 and not seen.has(plain), "16 head tilts, each its own drawing (%d)" % seen.size())
+	# a tilt nudges the whole head 1 px (no squash, which broke heads apart): the 16 tilts fall on 8 nudges, none the plain head
+	ok(seen.size() == 8 and not seen.has(plain), "16 head tilts give 8 whole-head nudges (%d)" % seen.size())
 	seen.clear()
 	for d in 16:
 		var q := p.duplicate()
