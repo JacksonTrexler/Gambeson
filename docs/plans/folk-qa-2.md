@@ -15,3 +15,15 @@ Branch `folk-qa-2` from `origin/folk-review-fixes`. The user, 2026-12-25: "have 
 - [T1] ARM_LOST = forearm+hand visible px <= 35% of that arm's most over all the case's frames, when the most is >= 8 px (reviewer #11: slam 1, small guard/triumph).
 - [T1] LAYER_POP = an arm's front/back (pose `back`) run shorter than 3 frames in a loop (runs wrap the seam; non-loops judge interior runs only). "Without the pose asking" read as: a 1-2 frame excursion is not a swing, whatever the frame data says.
 - [T1] `--gate`: `Assets/rigs/folk_qa_baseline.json` (19 KB, 36 figures): findings counted per figure (spec/style/body); errors per animation (`CODE@anim`), warnings per figure (`CODE`). Fails when a count is above the baseline's (new figure = all new); warnings gated only with `--strict`. Default set only (`--gate --full` refused); `--only` works. `folk_qa.py baseline` rewrites. Mutation: neck tuck 4 -> 1 in folk.json: 413 new errors.
+- [T1] `--godot`: `Util/folk_qa_dump.gd` (UvFolk.frames at UvDoll.PAD for the figure specs + 6 FolkSampler figures, seed 1) -> PNG strips; Python renders the same figs (res:// stripped), RUNTIME_DIFF vs composer crop (8 px pad), labelled checks on the sampler figures, label-free `RUNTIME_CODES` on every runtime frame lacking an identical Python twin. The runtime plays ~70 animations (weapon sets, `!` effect variants) to Python's ~21: those are only checkable this way. `!` anims: ALPHA only; material-tagged figs: no colour checks. ~25 s; sample, not full. Not in the baseline.
+- [T1] BLACK left out of RUNTIME_CODES: the labelled path reports it once a case; label-free it fired on every frame (1446).
+
+## Mutation proofs (selftest 33 of 33)
+legs cut to 2 rows (tall wanderer) -> LEGS_SHORT; near forearm moved onto the torso in its colour -> ARM_MERGED; forearm hidden but 2 px for a frame -> ARM_LOST; `back` cleared on idle k3 -> LAYER_POP; gate: same / +1 in an animation / new animation / new figure / fewer / warning-not-gated / --strict (7); runtime: identical frame 0 diffs, one pixel changed 1, a lone pixel in a runtime frame -> SPECK. Real run: folk.json medium neck tuck 4 -> 1 under `--gate`: 413 new errors (reverted).
+
+## Findings on current art (default check): LEGS_SHORT 10, ARM_MERGED 12, ARM_LOST 212, LAYER_POP 18; baseline 1226 errors, 2298 warnings. `--godot`: RUNTIME_DIFF 32 frames (e-robe idle/run/walk 35-84 px, b-wince idle k4,6 244 px, c-dwarf idle 2 px).
+Tests: `folk rig`: 334 checks, 20 failed = folk_test skin 13 + dressed 7 (pre-existing stale-strip parity; same at base).
+
+## Done / next
+- Done: 4 codes, gate + baseline, --godot, docs/sprite-qa.md, selftest.
+- Next (Duet): wire `folk_qa.py check --gate` into `uv.py check`; fix art then `folk_qa.py baseline`; investigate RUNTIME_DIFF (GDScript vs Python drift on e-robe, b-wince idle k4/k6); `--godot` into the baseline if wanted.
