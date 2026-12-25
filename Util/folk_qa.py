@@ -31,7 +31,7 @@ SPECK_MAX = 2           # a detached island this size or smaller is a SPECK; big
 HOLE_MAX = 4            # an enclosed transparent region this size or smaller, ringed by one part, is a HOLE (bigger: a real gap)
 JOINT_DETOUR = 2        # a joint's two segments may link through other opaque pixels this many steps longer than their distance
 JITTER_PX = 2           # the head may shift on its neck this many px between consecutive frames; more is JITTER_HEAD
-JERK_PX = 4             # a head move the pose asks for (neck, look, turn, tilt) bigger than this in a calm animation is JERK_HEAD
+JERK_PX = 1             # a head move the pose asks for (neck, look, turn, tilt) bigger than this in a calm animation is JERK_HEAD
 TORSO_JUMP_PX = 2       # the trunk may move this many px between consecutive frames of a calm animation (CALM); more is JITTER_TORSO
 FEET_DRIFT_PX = 0       # in a calm animation the feet's lowest row may move this much; more is DRIFT
 FOOT_SLIDE_PX = 1       # ... and a planted foot's column this much
@@ -45,18 +45,29 @@ FIG_COLOURS_MAX = 25    # distinct colours in a frame after merging near tones (
 MERGE_TOL = 14          # tones this close on every channel count as one colour for FIG_COLOURS (spec section 1's "merged (+-14)")
 TONES_MAX = 4           # tones per ramp (spec section 2)
 PART_COLOURS_MAX = 12   # distinct declared colours one piece shows in a frame (spec section 2: 12 per part)
+HEAD_SLIDE_PX = 2       # the head's chin row vs the torso's top row may differ from idle k0 by this many rows (a head sinking in)
+HEAD_SLIDE_X = 3        # ... and its centre column vs the torso top's centre by this many (lean and turns move it a little)
+STIFF_PX = 15           # a looping animation changing fewer pixels than this per frame on average is STIFF (idle runs 17-90)
+DERIVED_MAX = 0.05      # share of a frame's pixels in derived shading tones (dim x192/256 etc., on no ramp) above which DERIVED warns
+COVER_MIN = 0.85        # a torso-slot piece must paint this share of the torso ('t') texels (a harvest box that caught a strap)
+WALKS = ("walk",)       # cycles whose legs should cross once each way (NO_CROSS)
 SHEET_SCALE = 4         # contact sheet magnification
 SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
 FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
-ERRORS = {"OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
-WARNS = {"JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
+ERRORS = {"EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
+WARNS = {"FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
 TEXT = {
     "OVERFLOW": "pixels past the cell's side (lost at run time)", "ALPHA": "alpha other than 0 or 255",
     "ISLAND": "a part broken off the body (8-connectivity)", "SPECK": "a stray 1-2 px speck off the body",
     "JOINT_GAP": "upper and lower limb segments apart at the joint", "HEAD_OFF": "the head floats off the neck/torso",
     "HOLE": "a transparent hole inside one part", "OFF_RAMP": "a colour on no declared ramp (or its house shading)",
     "TONES": "a ramp with more than 4 tones", "DRIFT": "feet baseline or planted foot moves in a calm animation",
+    "EYES_DOUBLE": "eye-coloured pixels beyond the eye layer's (baked eyes showing beside moved ones)",
+    "GLEAM_OFF": "the weapon gleam drawn off the weapon", "FLOAT": "no foot on the ground row in a walk or calm frame",
+    "NO_CROSS": "the legs never cross in a walk cycle", "STIFF": "a loop barely moves", "HEAD_SLIDE": "the head sits off its idle place on the torso",
+    "BELOW_GROUND": "a weapon below the ground row", "DERIVED": "many pixels in derived (off-ramp) shading tones",
+    "BLACK": "pure #000000 pixels", "COVER": "a torso piece covers too little of the torso",
     "JITTER_HEAD": "the head jumps on its neck between frames", "JERK_HEAD": "the pose swings the head far in one frame (calm)", "CLIP": "touches the cell's edge",
     "ORPHAN": "a pixel hanging off one neighbour of another part", "COLOURS": "too many colours in the frame (merged)",
     "PART_COLOURS": "one piece shows more than 12 colours", "JITTER_TORSO": "the trunk jumps in a calm animation",
@@ -321,6 +332,7 @@ def frame_checks(fr, pal, robe):
     """[(code, message, [xy])] for one frame."""
     out = []
     px, grp, lab = fr.px, fr.grp, fr.lab
+    declared, derived = pal
     W, H = fr.img.size
     c0, c1 = PAD, PAD + fr.cell - 1
     opaque = set(px)
@@ -373,7 +385,6 @@ def frame_checks(fr, pal, robe):
         ring.discard("fx")
         if len(ring) == 1 and "weapon" not in ring:
             out.append(("HOLE", "%d px in %s" % (len(h), ring.pop()), h))
-    declared, derived = pal
     off = [p for p, c in px.items() if c[:3] not in declared and c[:3] not in derived and p not in fr.fx]
     if off:
         cols = Counter(px[p][:3] for p in off)
@@ -390,6 +401,21 @@ def frame_checks(fr, pal, robe):
     for k, cs in piece.items():
         if k != "body" and len(cs) > PART_COLOURS_MAX:
             out.append(("PART_COLOURS", "%s %d colours" % (k, len(cs)), []))
+    gl = [p for p, c in px.items() if c[:3] in {g[:3] for g in folk.GLEAM} and lab[p] not in ("weapon", "fx")]  # on a face or body
+    if gl:
+        out.append(("GLEAM_OFF", "gleam centre on %s" % lab[gl[0]], gl))
+    black = [p for p, c in px.items() if c[:3] == (0, 0, 0)]
+    if black and (fr.anim == "idle" and fr.k == 0 or any(lab[p] != "eyes" for p in black)):  # on eyes (spec allows): once a case
+        out.append(("BLACK", "%d px #000000 on %s" % (len(black), "/".join(sorted({lab[p] for p in black}))), black))
+    gy = folk.R()["origin"][1] - 1  # the ground row: feet stand on it
+    below = [p for p, g in grp.items() if g == "weapon" and p[1] > gy]
+    if below:
+        out.append(("BELOW_GROUND", "%d weapon px below row %d" % (len(below), gy), below))
+    if (fr.anim in CALM or fr.anim in WALKS) and not any(p[1] == gy for p, g in grp.items() if g != "weapon"):
+        out.append(("FLOAT", "lowest body row %d, ground %d" % (max((p[1] for p, g in grp.items() if g != "weapon"), default=-1), gy), []))
+    nd = sum(1 for p, c in px.items() if c[:3] in derived and p not in fr.fx)
+    if px and nd / len(px) > DERIVED_MAX and fr.anim == "idle" and fr.k == 0:  # house-wide, so once a case
+        out.append(("DERIVED", "%d%% of px in derived shading tones" % round(100 * nd / len(px)), [p for p, c in px.items() if c[:3] in derived]))
     if fr.anim == "idle":
         L, Rr = by.get("i", []) + by.get("k", []), by.get("I", []) + by.get("K", [])
         if L and Rr and not robe:
@@ -438,6 +464,21 @@ def anim_checks(frames, loop):
             sx, sy = sx or 0, sy or 0
             if max(abs(sx), abs(sy)) > TORSO_JUMP_PX:
                 out.append((j, "JITTER_TORSO", "trunk moved %+d,%+d from frame %d" % (sx, sy, a.k), tb))
+    if loop and len(frames) > 2:
+        ch = [len(set(frames[i].px.items()) ^ set(frames[j].px.items())) // 2 for i, j in pairs]
+        if statistics.mean(ch) < STIFF_PX:
+            out.append((0, "STIFF", "%.1f px change a frame (%s)" % (statistics.mean(ch), ",".join(map(str, ch))), []))
+    if frames[0].anim in WALKS:
+        sgn = set()
+        for f in frames:
+            L = [p for p, l in f.lab.items() if l == "k"]
+            Rr = [p for p, l in f.lab.items() if l == "K"]
+            if L and Rr:
+                d = statistics.mean(x for x, _ in L) - statistics.mean(x for x, _ in Rr)
+                if abs(d) >= 0.5:
+                    sgn.add(d > 0)
+        if len(sgn) < 2:
+            out.append((0, "NO_CROSS", "the shins keep their sides all cycle", []))
     if calm:
         for side, lt in (("l", "f"), ("r", "F")):
             feet = [[p for p, l in f.lab.items() if l == lt] for f in frames]
@@ -449,6 +490,19 @@ def anim_checks(frames, loop):
                 if abs(base[j] - base[0]) > FEET_DRIFT_PX or abs(cols[j] - cols[0]) > FOOT_SLIDE_PX:
                     out.append((j, "DRIFT", "foot_%s %+d,%+d from frame 0" % (side, cols[j] - cols[0], base[j] - base[0]), feet[j]))
     return out
+
+
+def head_offset(fr):
+    """(head bbox centre x - the visible neck's mean x (0 when the neck is hidden), chin row - torso top row), or None."""
+    head = [p for p, g in fr.grp.items() if g == "head" and fr.lab[p] != "hair"]
+    t = [p for p, l in fr.lab.items() if l == "t"]
+    if not head or not t:
+        return None
+    hb = bbox(head)
+    top = min(y for _, y in t)
+    neck = [x for (x, y), l in fr.lab.items() if l == "n"]  # the neck's visible pixels: the column the head should sit over
+    dx = (hb[0] + hb[2]) / 2.0 - statistics.mean(neck) if neck else 0.0
+    return (dx, hb[3] - top)
 
 
 def head_at(fr):
@@ -472,6 +526,17 @@ def static_checks():
         for n, ts in rs.items():
             if isinstance(ts, list) and len(ts) > TONES_MAX:
                 out.append(("TONES", "ramps.json %s.%s has %d tones" % (m, n, len(ts))))
+    import uv
+    rest = folk.R()["rest"]
+    tex = [(u, v) for v, row in enumerate(rest) for u, ch in enumerate(row) if ch == "t"]
+    for png in sorted(glob.glob(os.path.join(ROOT, "Assets/uv/pieces/folk/*-ai.png"))):
+        side = uv.load(uv.side_of(rel(png)))
+        if side.get("slot") != "torso":
+            continue
+        im = Image.open(png).convert("RGBA")
+        got = sum(1 for k in tex if k[0] < im.width and k[1] < im.height and im.getpixel(k)[3])
+        if got < COVER_MIN * len(tex):
+            out.append(("COVER", "%s paints %d of %d torso texels" % (rel(png), got, len(tex))))
     for name, B in folk.R()["bodies"].items():
         if abs(B["arm"][3] - B["leg"][2]) > PARITY_PX:
             out.append(("LIMB_PARITY", "body %s: arm width %d, leg width %d" % (name, B["arm"][3], B["leg"][2])))
@@ -537,6 +602,19 @@ def run(full=False, only=None, keep=False):
             rows[fr.anim].append(i)
             for code, msg, xy in frame_checks(fr, pal, robe):
                 found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=fr.anim, k=fr.k, msg=msg, xy=xy, i=i))
+        ref = next((head_offset(f) for f in frames if f.anim == "idle"), None)
+        f0 = next((f for f in frames if f.anim == "idle"), None)
+        ecol = {f0.px[p][:3] for p, l in f0.lab.items() if l == "eyes"} if f0 else set()
+        base = sum(1 for p, c in f0.px.items() if c[:3] in ecol and f0.lab[p] != "eyes") if f0 else 0
+        for i, fr in enumerate(frames):
+            extra = [p for p, c in fr.px.items() if c[:3] in ecol and fr.lab[p] != "eyes"]
+            if ecol and len(extra) > base and any(l == "eyes" for l in fr.lab.values()):
+                found.append(dict(lab, code="EYES_DOUBLE", sev="error", anim=fr.anim, k=fr.k, msg="%d eye-coloured px off the eye layer (idle k0: %d)" %
+                                  (len(extra), base), xy=extra, i=i))
+            off = head_offset(fr)
+            if ref and off and (abs(off[1] - ref[1]) > HEAD_SLIDE_PX or abs(off[0] - ref[0]) > HEAD_SLIDE_X):
+                found.append(dict(lab, code="HEAD_SLIDE", sev="warn", anim=fr.anim, k=fr.k, msg="head %+g,%+g from its idle place on the torso" %
+                                  (off[0] - ref[0], off[1] - ref[1]), xy=[p for p, g in fr.grp.items() if g == "head"], i=i))
         loops = {n: a.get("loop", False) for n, a in folk.anims(fig.get("style", folk.R()["default_style"])).items()}
         for n, idx in rows.items():
             for j, code, msg, xy in anim_checks([frames[i] for i in idx], loops.get(n, False)):
@@ -857,7 +935,26 @@ def selftest_cases():
         tip = max(ts, key=lambda p: p[1])
         put(g, (tip[0] - 1, tip[1] + 1), g.px[tip], "f")  # a boot pixel hanging off the fist
         return [g]
-    return [("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
+    def black(fs):
+        g = clone(fs[0])
+        put(g, next(p for p, l in g.lab.items() if l == "t"), (0, 0, 0, 255), "t")
+        return [g]
+
+    def below(fs):
+        g = clone(fs[0])
+        gy = folk.R()["origin"][1] - 1
+        tip = max((p for p in g.px if p[1] == gy), key=lambda p: p[0])
+        put(g, (tip[0], gy + 1), g.px[tip], "weapon")
+        return [g]
+
+    def floating(fs):
+        g = clone(fs[0])
+        move(g, list(g.px), 0, -1)
+        return [g]
+
+    return [("pure black torso pixel", "BLACK", black), ("blade pixel under the ground", "BELOW_GROUND", below),
+            ("whole figure 1 px up", "FLOAT", floating),
+            ("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
             ("broken-off forearm", "ISLAND", island), ("head 2 px up off the neck", "HEAD_OFF", head_off), ("hole in the torso", "HOLE", hole),
             ("3 px head jump", "JITTER_HEAD", jump), ("foot lifted in idle", "DRIFT", drift), ("past the cell", "OVERFLOW", overflow),
             ("lit from the left", "LIGHT_SIDE", light), ("legs fused", "FUSED", fuse), ("arm 4 px thick", "LIMB_PARITY", parity),

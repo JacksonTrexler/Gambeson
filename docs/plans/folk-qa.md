@@ -19,7 +19,7 @@ artifacting, breaking these into tagged components for reactive visual sprites i
 - [T1] OFF_RAMP palette includes raw recoloured-piece colours (harvested art is the user's), so it flags only colours folk's runtime invents. First pass flagged 3036 frames of journeyer-head raw tones: the heuristic, not the art.
 - [T1] JITTER_HEAD measures the head against where the pose puts it (neck anchor + look + tilt + turn); a rigid shift needs both bbox edges to move (one edge = hair jostle or occlusion). First pass flagged c-dwarf idle k6 +5 px: pose-asked (look w->e, turn -1->+1), now JERK_HEAD (warn).
 - [T1] Joints include the trunk roots (`t-u`, `t-U`, `s-i`, `s-I`): the main break found is the shoulder.
-- [T0] Knobs: SPECK_MAX 2, HOLE_MAX 4, JOINT_DETOUR 2, JITTER_PX 2, JERK_PX 4, TORSO_JUMP_PX 2, FEET_DRIFT_PX 0, FOOT_SLIDE_PX 1, PARITY_PX 2, LIGHT_SIDE_MAX 0.30, FIG_COLOURS_MAX 25, MERGE_TOL 14, TONES_MAX 4, PART_COLOURS_MAX 12.
+- [T0] Knobs: HEAD_SLIDE_PX 2, HEAD_SLIDE_X 3, STIFF_PX 15, DERIVED_MAX .05, COVER_MIN .85, SPECK_MAX 2, HOLE_MAX 4, JOINT_DETOUR 2, JITTER_PX 2, JERK_PX 1 (the reviewer's calm rule: <= 1 px/frame), TORSO_JUMP_PX 2, FEET_DRIFT_PX 0, FOOT_SLIDE_PX 1, PARITY_PX 2, LIGHT_SIDE_MAX 0.30, FIG_COLOURS_MAX 25, MERGE_TOL 14, TONES_MAX 4, PART_COLOURS_MAX 12.
 - [T1] Calibration on the refs: PARITY_PX 1 -> 2 (dwarf refs: arm 2, leg 4); FIG_COLOURS_MAX 24 -> 25 (unit-mage-green 25 merged); LIGHT_SIDE moved from half-means to an edge metric, torso only, max .30 (refs reach .29: barbarian; heads' hair sweeps .51); ref HOLE head-only, ref ORPHAN below the neck only, ref parity skipped for a 1 px sprite_metrics "arm" (a shaft); ref alpha binarised at 128.
 - [T1] ORPHAN exempts hair (messy tips are the user's style), eyes, a pommel past the fist.
 - [T2][taste] Errors: OVERFLOW ALPHA ISLAND SPECK JOINT_GAP HEAD_OFF HOLE OFF_RAMP TONES DRIFT JITTER_HEAD. Warnings: CLIP ORPHAN COLOURS PART_COLOURS JERK_HEAD JITTER_TORSO LIMB_PARITY FUSED LIGHT_SIDE.
@@ -45,7 +45,7 @@ artifacting, breaking these into tagged components for reactive visual sprites i
 | rig: idle k3 pose head [0,-4] | JERK_HEAD (the neck follows, no break) |
 | rig: large's torso/arm/shoulders on medium | JOINT_GAP 284, ISLAND 202 |
 | rig: medium neck tuck -3 | HEAD_OFF, ISLAND |
-16 of 16 caught.
+Added after the reviewer's data: pure black torso pixel -> BLACK; blade pixel under the ground -> BELOW_GROUND; whole figure 1 px up -> FLOAT. 19 of 19 caught.
 
 ## Findings on bioforge-2 @ 6f5e786a (default check: 993 errors, 521 warnings, frames)
 - JOINT_GAP 112 / ISLAND 104: stout and large bodies only; the far arm (`t-U`) leaves the shoulder in triumph, flourish, ready, cast, thrust (orc-brute, d-species, dwarf-warrior, wanderer on large/stout). Both bodies have `shoulder_slope` 1 (medium 0): likely cause (the rig mutation reproduces it on medium).
@@ -61,3 +61,8 @@ artifacting, breaking these into tagged components for reactive visual sprites i
 
 ## Next
 - Duet: fix the shoulder on stout/large, the hair-jostle holes and specks; then make `folk_qa.py check` part of `uv.py check` once it is at 0 errors (not wired now: it would fail every commit today).
+
+## Against the independent reviewer (`S/folk-review/report.md`, same commit)
+- [T1] Codes added from its "Rule YES" list: EYES_DOUBLE (err), GLEAM_OFF (err), FLOAT, NO_CROSS, STIFF, HEAD_SLIDE, BELOW_GROUND, BLACK, DERIVED, COVER (warn). DERIVED and BLACK-on-eyes report once a case (house-wide, else they flood every frame). EYES_DOUBLE counts against idle k0 (eye colours are shared with other tones).
+- Caught: #1 eyes double (EYES_DOUBLE: wanderer idle k5-7, attack k0-1, thrust k0-1, slam k1, exactly the reviewer's frames); #3 legs never cross (NO_CROSS, every walk); #4 hair specks (SPECK 219 hair); #6 idle head swing (JERK_HEAD idle k6-7); #7 walk k3/k7 feet float (FLOAT); #8 stout/large arms detach (ISLAND/JOINT_GAP t-U); #9 gleam on face (GLEAM_OFF, flourish k3); #10 torso coverage (COVER: dwarf-mail 47/56, olent-plate); #13 ready stiff (STIFF: ready on every case, 3.5-9.8 px/frame); #15 hurt head slide (HEAD_SLIDE hurt k0-1 -4); #16 debuffed sinks (HEAD_SLIDE +4); #18 blade below ground (BELOW_GROUND 408); #19 blade on row 0 (CLIP); #20 dim() off-ramp (DERIVED 8-11%); #21 pure black eyes (BLACK).
+- Not caught: #2 legs too short (a proportion: sprite_metrics' score territory); #5, #11 arms merging/hidden by same-hue torso (needs a contrast rule over the ownership map: next); #17 sword-arm layer pop in walk (pose `back` flips; next); #12, #14, #22-27 (reviewer: rule NO or taste).
