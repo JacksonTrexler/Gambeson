@@ -1,0 +1,48 @@
+{
+ "title": "raised hood hooded ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "hair",
+ "joint": [
+  3,
+  7
+ ],
+ "materials": {
+  "hood": [
+   "#2a3626",
+   "#3a4831",
+   "#4a5a3d",
+   "#5b6c49"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "garb": {
+  "belt": "",
+  "belt_tags": [],
+  "color": "#4a5a3a",
+  "density": 3,
+  "hood": "up",
+  "hood_color": "",
+  "hood_tags": [],
+  "id": "hooded",
+  "length": "shin",
+  "pattern": "stripes",
+  "pattern_color": "#3e4c30",
+  "pattern_tags": [],
+  "seed": 2,
+  "sleeves": "short",
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#c8b890",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "f08d6597",
+ "garb_head": "Assets/uv/parts/folk/brown-hair-face-ai.png",
+ "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
+}

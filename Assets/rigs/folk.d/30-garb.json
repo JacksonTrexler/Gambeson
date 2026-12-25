@@ -1,0 +1,120 @@
+{
+ "_garb": "wizard hats and robes made from a config (Util/folk_garb.py, addons/paperdoll/folk_garb.gd, docs/folk/garb.md): the choices a builder offers, and the sample configs (gen-hat-<name>, gen-robe-<name>)",
+ "garb": {
+  "patterns": [
+   "none",
+   "stars",
+   "sigils",
+   "stripes",
+   "moons"
+  ],
+  "sleeves": [
+   "none",
+   "short",
+   "long"
+  ],
+  "lengths": [
+   "knee",
+   "shin",
+   "ankle"
+  ],
+  "hoods": [
+   "none",
+   "down",
+   "up"
+  ],
+  "flop_dirs": [
+   "back",
+   "front"
+  ],
+  "hats": {
+   "classic-blue": {
+    "id": "classic-blue"
+   },
+   "classic-blue-glow": {
+    "id": "classic-blue-glow",
+    "pattern_tags": [
+     "radiating=#ffe680"
+    ]
+   },
+   "fire": {
+    "id": "fire",
+    "color": "#8e2a1c",
+    "trim": "#4a1a12",
+    "pattern": "sigils",
+    "pattern_color": "#ff9a30",
+    "density": 3,
+    "seed": 4,
+    "tip": 9,
+    "flop": 3,
+    "brim": 12,
+    "pattern_tags": [
+     "radiating=#ff9a30"
+    ]
+   },
+   "gray-tall": {
+    "id": "gray-tall",
+    "color": "#6b6e78",
+    "trim": "#3a3d48",
+    "pattern": "moons",
+    "pattern_color": "#d8dde8",
+    "tip": 11,
+    "flop": 4,
+    "brim": 13,
+    "seed": 2
+   }
+  },
+  "robes": {
+   "classic-blue": {
+    "id": "classic-blue",
+    "hood": "down",
+    "belt": "#5a3a1e"
+   },
+   "hooded": {
+    "id": "hooded",
+    "color": "#4a5a3a",
+    "trim": "#c8b890",
+    "pattern": "stripes",
+    "pattern_color": "#3e4c30",
+    "sleeves": "short",
+    "length": "shin",
+    "hood": "up",
+    "width": 0,
+    "seed": 2
+   },
+   "short": {
+    "id": "short",
+    "color": "#6a3e78",
+    "trim": "#d0c070",
+    "pattern": "moons",
+    "pattern_color": "#e8e0b0",
+    "sleeves": "none",
+    "length": "knee",
+    "width": 0,
+    "seed": 3
+   },
+   "fire": {
+    "id": "fire",
+    "color": "#9a2e1e",
+    "trim": "#4a1a12",
+    "pattern": "sigils",
+    "pattern_color": "#ff9a30",
+    "seed": 4,
+    "width": 2,
+    "belt": "#2a1a14",
+    "pattern_tags": [
+     "radiating=#ff9a30"
+    ]
+   },
+   "gray": {
+    "id": "gray",
+    "color": "#5c6070",
+    "trim": "#c0c4d0",
+    "pattern": "none",
+    "hood": "down",
+    "width": 1,
+    "seed": 5
+   }
+  }
+ }
+}

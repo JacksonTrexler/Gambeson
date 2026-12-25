@@ -1,0 +1,67 @@
+{
+ "title": "wizard hat classic-blue-glow ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#29337a",
+   "#2f418c",
+   "#35509e",
+   "#3b61b0"
+  ],
+  "hat_trim": [
+   "#c68831",
+   "#d89f36",
+   "#eab83a",
+   "#fcd33e"
+  ],
+  "hat_pattern": [
+   "#cb9b3d",
+   "#ddb343",
+   "#efcc48",
+   "#fde74d"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [
+    "radiating=#ffe680"
+   ],
+   "own": [
+    "radiating=#ffe680"
+   ]
+  }
+ },
+ "garb": {
+  "brim": 11,
+  "color": "#33509e",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 2,
+  "flop_dir": "back",
+  "id": "classic-blue-glow",
+  "pattern": "stars",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [
+   "radiating=#ffe680"
+  ],
+  "seed": 1,
+  "tags": [],
+  "tip": 8,
+  "trim": "#e8b83a",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "949607ae",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

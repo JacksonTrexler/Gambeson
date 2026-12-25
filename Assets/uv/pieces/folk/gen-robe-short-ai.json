@@ -1,0 +1,75 @@
+{
+ "title": "robe short ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#452c54",
+   "#573566",
+   "#6a3e78",
+   "#7e478a"
+  ],
+  "robe_trim": [
+   "#ac945d",
+   "#beaa66",
+   "#d0c070",
+   "#e2d77a"
+  ],
+  "robe_pattern": [
+   "#c4b795",
+   "#d6cba2",
+   "#e8e0b0",
+   "#faf5be"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "short",
+ "skirt_len": "knee",
+ "skirt_w": 0,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "",
+  "belt_tags": [],
+  "color": "#6a3e78",
+  "density": 3,
+  "hood": "none",
+  "hood_color": "",
+  "hood_tags": [],
+  "id": "short",
+  "length": "knee",
+  "pattern": "moons",
+  "pattern_color": "#e8e0b0",
+  "pattern_tags": [],
+  "seed": 3,
+  "sleeves": "none",
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#d0c070",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "70946cdc",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-short-skirt-ai.png"
+}

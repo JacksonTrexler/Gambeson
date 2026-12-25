@@ -1,0 +1,61 @@
+{
+ "title": "wizard hat gray-tall ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#4d4c54",
+   "#5d5d66",
+   "#6d6e78",
+   "#7d7f8a"
+  ],
+  "hat_trim": [
+   "#1f1e24",
+   "#2e2d36",
+   "#3c3d48",
+   "#4a4d5a"
+  ],
+  "hat_pattern": [
+   "#b9b9c4",
+   "#c9cbd6",
+   "#dadde8",
+   "#ebeffa"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [],
+   "own": []
+  }
+ },
+ "garb": {
+  "brim": 13,
+  "color": "#6b6e78",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 4,
+  "flop_dir": "back",
+  "id": "gray-tall",
+  "pattern": "moons",
+  "pattern_color": "#d8dde8",
+  "pattern_tags": [],
+  "seed": 2,
+  "tags": [],
+  "tip": 11,
+  "trim": "#3a3d48",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "7b6c2083",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

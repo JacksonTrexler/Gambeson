@@ -1,0 +1,88 @@
+{
+ "title": "robe hooded ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#2a3623",
+   "#3a482e",
+   "#4a5a3a",
+   "#5b6c46"
+  ],
+  "robe_trim": [
+   "#a49176",
+   "#b6a483",
+   "#c8b890",
+   "#dacc9d"
+  ],
+  "robe_pattern": [
+   "#1f2819",
+   "#2e3a25",
+   "#3e4c30",
+   "#4f5e3b"
+  ],
+  "hood": [
+   "#2a3626",
+   "#3a4831",
+   "#4a5a3d",
+   "#5b6c49"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "shin",
+ "skirt_w": 0,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "",
+  "belt_tags": [],
+  "color": "#4a5a3a",
+  "density": 3,
+  "hood": "up",
+  "hood_color": "",
+  "hood_tags": [],
+  "id": "hooded",
+  "length": "shin",
+  "pattern": "stripes",
+  "pattern_color": "#3e4c30",
+  "pattern_tags": [],
+  "seed": 2,
+  "sleeves": "short",
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#c8b890",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "f08d6597",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-hooded-skirt-ai.png"
+}

@@ -1,0 +1,31 @@
+{
+ "title": "robe fire skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#761717",
+   "#88211b",
+   "#9a2e1e",
+   "#ac3d21"
+  ],
+  "robe_trim": [
+   "#260a09",
+   "#38110e",
+   "#4a1a12",
+   "#5c2516"
+  ],
+  "robe_pattern": [
+   "#c96426",
+   "#db7929",
+   "#ed8f2d",
+   "#ffa830"
+  ],
+  "robe_belt": [
+   "#0a0605",
+   "#1c100d",
+   "#2e1c16",
+   "#402a1e"
+  ]
+ }
+}
