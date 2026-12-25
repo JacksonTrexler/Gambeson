@@ -1,0 +1,3501 @@
+{
+ "_about": "the berserker style (the user's word): martial_general's body but hunched, heaving and wild; its own idle, walk, ready, hurt, attack, slam and triumph, and the roar, flurry and leap signatures. The animations are mine (docs/plans/anim-berserker.md); the rest comes from martial_general.",
+ "styles": {
+  "berserker": {
+   "title": "berserker",
+   "_note": "a berserker's body language: hunched forward and heaving, the head out and the weapon hanging low; nothing is still and nothing is careful, every blow is a long wind-up and a whole-body drop",
+   "like": "martial_general",
+   "amp": 1.0,
+   "roles": [
+    "berserker"
+   ],
+   "stand": {
+    "al": [
+     -6,
+     34
+    ],
+    "ar": [
+     22,
+     46
+    ],
+    "ll": [
+     -14,
+     -9
+    ],
+    "lr": [
+     14,
+     9
+    ],
+    "w": 64,
+    "back": [
+     "ar"
+    ],
+    "shade": [
+     "ll"
+    ],
+    "lean": 0
+   },
+   "anims": {
+    "idle": {
+     "fps": 8,
+     "loop": true,
+     "frames": [
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "stage": "rest",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -17,
+        29
+       ],
+       "ar": [
+        21,
+        43
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 48,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.5,
+       "head": [
+        0,
+        0
+       ],
+       "stage": "inhale",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -24,
+        38
+       ],
+       "ar": [
+        25,
+        50
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 60,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.5,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "stage": "swell",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -20,
+        33
+       ],
+       "ar": [
+        23,
+        44
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 66,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.5,
+       "head": [
+        0,
+        1
+       ],
+       "tilt": 1,
+       "look": "e",
+       "gaze": 0,
+       "stage": "shudder",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -6,
+        14
+       ],
+       "ar": [
+        18,
+        34
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 36,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "mouth": "exhale",
+       "look": "e",
+       "gaze": 0,
+       "tilt": 1,
+       "stage": "heave",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -4,
+        10
+       ],
+       "ar": [
+        26,
+        52
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 31,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "head": [
+        0,
+        1
+       ],
+       "tilt": 2,
+       "look": "e",
+       "gaze": 0,
+       "stage": "twitch",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        22
+       ],
+       "ar": [
+        20,
+        38
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 42,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 1,
+       "stage": "glare",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -13,
+        25
+       ],
+       "ar": [
+        20,
+        41
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "head": [
+        0,
+        1
+       ],
+       "tilt": 0,
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk": {
+     "fps": 13,
+     "loop": true,
+     "frames": [
+      {
+       "al": [
+        20,
+        34
+       ],
+       "ar": [
+        18,
+        40
+       ],
+       "ll": [
+        -22,
+        -34
+       ],
+       "lr": [
+        26,
+        12
+       ],
+       "w": 30,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        12,
+        32
+       ],
+       "ar": [
+        18,
+        38
+       ],
+       "ll": [
+        -9,
+        -36
+       ],
+       "lr": [
+        36,
+        -8
+       ],
+       "w": 24,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 10,
+       "air": 0,
+       "head": [
+        0,
+        1
+       ],
+       "hair": [
+        "up",
+        2
+       ],
+       "stage": "down",
+       "weight": "r",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -2,
+        30
+       ],
+       "ar": [
+        20,
+        42
+       ],
+       "ll": [
+        26,
+        -12,
+        0.85
+       ],
+       "lr": [
+        4,
+        4
+       ],
+       "w": 36,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "stage": "passing",
+       "weight": "r",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -14,
+        30
+       ],
+       "ar": [
+        22,
+        44
+       ],
+       "ll": [
+        26,
+        8
+       ],
+       "lr": [
+        -12,
+        -6
+       ],
+       "w": 48,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 9,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "hair": [
+        "down",
+        1
+       ],
+       "stage": "up",
+       "weight": "r",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -24,
+        32
+       ],
+       "ar": [
+        24,
+        46
+       ],
+       "ll": [
+        26,
+        12
+       ],
+       "lr": [
+        -22,
+        -34
+       ],
+       "w": 56,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -16,
+        32
+       ],
+       "ar": [
+        22,
+        44
+       ],
+       "ll": [
+        36,
+        -8
+       ],
+       "lr": [
+        -9,
+        -36
+       ],
+       "w": 48,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 10,
+       "air": 0,
+       "head": [
+        0,
+        1
+       ],
+       "hair": [
+        "up",
+        2
+       ],
+       "stage": "down",
+       "weight": "l",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -2,
+        30
+       ],
+       "ar": [
+        20,
+        42
+       ],
+       "ll": [
+        4,
+        4
+       ],
+       "lr": [
+        26,
+        -12,
+        0.85
+       ],
+       "w": 38,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "stage": "passing",
+       "weight": "l",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        12,
+        30
+       ],
+       "ar": [
+        19,
+        40
+       ],
+       "ll": [
+        -12,
+        -6
+       ],
+       "lr": [
+        26,
+        8
+       ],
+       "w": 32,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 9,
+       "air": 0,
+       "head": [
+        0,
+        0
+       ],
+       "hair": [
+        "down",
+        1
+       ],
+       "stage": "up",
+       "weight": "l",
+       "gravity": "high"
+      }
+     ]
+    },
+    "ready": {
+     "fps": 10,
+     "loop": true,
+     "frames": [
+      {
+       "al": [
+        -2,
+        56
+       ],
+       "ar": [
+        -36,
+        96
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 116,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "stage": "coiled",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        1,
+        60
+       ],
+       "ar": [
+        -40,
+        100
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 120,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 1,
+       "stage": "tremble",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        4,
+        64
+       ],
+       "ar": [
+        -44,
+        104
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 124,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 2,
+       "stage": "strain",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -5,
+        52
+       ],
+       "ar": [
+        -33,
+        92
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 112,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 1,
+       "stage": "quiver",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        0,
+        58
+       ],
+       "ar": [
+        -38,
+        98
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 118,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "eyes": "half",
+       "mouth": "grimace",
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        4,
+        65
+       ],
+       "ar": [
+        -45,
+        105
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 125,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 2,
+       "mouth": "grimace",
+       "stage": "strain",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -4,
+        53
+       ],
+       "ar": [
+        -34,
+        94
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 113,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 1,
+       "stage": "quiver",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        0,
+        57
+       ],
+       "ar": [
+        -38,
+        98
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        22,
+        10
+       ],
+       "w": 117,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "tilt": 0,
+       "stage": "loose",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk_in": {
+     "fps": 10,
+     "frames": [
+      {
+       "al": [
+        -8,
+        26
+       ],
+       "ar": [
+        19,
+        40
+       ],
+       "ll": [
+        -17,
+        -12
+       ],
+       "lr": [
+        19,
+        11
+       ],
+       "w": 38,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6.5,
+       "stage": "lead in",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        8,
+        30
+       ],
+       "ar": [
+        19,
+        40
+       ],
+       "ll": [
+        -20,
+        -22
+       ],
+       "lr": [
+        24,
+        11
+       ],
+       "w": 32,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7.5,
+       "stage": "lead in",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk_out": {
+     "fps": 10,
+     "frames": [
+      {
+       "al": [
+        -4,
+        28
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -10,
+        -10
+       ],
+       "lr": [
+        12,
+        10
+       ],
+       "w": 40,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "stage": "lead out",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -9,
+        25
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -14,
+        -10
+       ],
+       "lr": [
+        15,
+        10
+       ],
+       "w": 42,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "stage": "lead out",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "ready_in": {
+     "fps": 10,
+     "frames": [
+      {
+       "al": [
+        -8.5,
+        35.2
+       ],
+       "ar": [
+        0.4,
+        59.6
+       ],
+       "ll": [
+        -18.1,
+        -10.0
+       ],
+       "lr": [
+        18.1,
+        10.0
+       ],
+       "w": 69.2,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.7,
+       "stage": "lead in",
+       "weight": "both",
+       "gravity": "mid",
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0
+      },
+      {
+       "al": [
+        -4.5,
+        48.0
+       ],
+       "ar": [
+        -22.0,
+        82.0
+       ],
+       "ll": [
+        -20.5,
+        -10.0
+       ],
+       "lr": [
+        20.5,
+        10.0
+       ],
+       "w": 98.0,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6.5,
+       "stage": "lead in",
+       "weight": "both",
+       "gravity": "mid",
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0
+      }
+     ]
+    },
+    "ready_out": {
+     "fps": 10,
+     "frames": [
+      {
+       "al": [
+        -5.5,
+        44.8
+       ],
+       "ar": [
+        -16.4,
+        76.4
+       ],
+       "ll": [
+        -19.9,
+        -10.0
+       ],
+       "lr": [
+        19.9,
+        10.0
+       ],
+       "w": 90.8,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6.3,
+       "stage": "lead out",
+       "weight": "both",
+       "gravity": "mid",
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0
+      },
+      {
+       "al": [
+        -9.5,
+        32.0
+       ],
+       "ar": [
+        6.0,
+        54.0
+       ],
+       "ll": [
+        -17.5,
+        -10.0
+       ],
+       "lr": [
+        17.5,
+        10.0
+       ],
+       "w": 62.0,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.5,
+       "stage": "lead out",
+       "weight": "both",
+       "gravity": "mid",
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0
+      }
+     ]
+    },
+    "hurt": {
+     "fps": 16,
+     "frames": [
+      {
+       "al": [
+        -30,
+        12
+       ],
+       "ar": [
+        30,
+        34
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 62,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -6,
+       "x": -0.5,
+       "head": [
+        0,
+        0
+       ],
+       "look": "nw",
+       "eyes": "closed",
+       "tilt": 4,
+       "mouth": "gasp",
+       "stage": "jolt",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -44,
+        -2
+       ],
+       "ar": [
+        38,
+        26
+       ],
+       "ll": [
+        -18,
+        -8
+       ],
+       "lr": [
+        19,
+        9
+       ],
+       "w": 72,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -11,
+       "x": -1,
+       "look": "nw",
+       "eyes": "closed",
+       "tilt": 6,
+       "mouth": "gasp",
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -42,
+        0
+       ],
+       "ar": [
+        38,
+        28
+       ],
+       "ll": [
+        -19,
+        -8
+       ],
+       "lr": [
+        20,
+        9
+       ],
+       "w": 70,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -10,
+       "x": -1,
+       "look": "n",
+       "eyes": "closed",
+       "tilt": 6,
+       "mouth": "grimace",
+       "stage": "reel",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -22,
+        16
+       ],
+       "ar": [
+        28,
+        40
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 52,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 1,
+       "x": -0.5,
+       "look": "e",
+       "eyes": "half",
+       "tilt": 3,
+       "mouth": "grimace",
+       "stage": "snap",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -3,
+        15
+       ],
+       "ar": [
+        24,
+        44
+       ],
+       "ll": [
+        -18,
+        -10
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "w": 38,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 7,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "eyes": "half",
+       "tilt": 1,
+       "mouth": "grimace",
+       "stage": "shrug",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -18,
+        30
+       ],
+       "ar": [
+        22,
+        42
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 46,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "eyes": "half",
+       "tilt": 0,
+       "stage": "roll",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -13,
+        25
+       ],
+       "ar": [
+        20,
+        41
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5.5,
+       "look": "e",
+       "gaze": 0,
+       "stage": "glare",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "attack": {
+     "fps": 20,
+     "frames": [
+      {
+       "al": [
+        -6,
+        40
+       ],
+       "ar": [
+        -44,
+        100
+       ],
+       "ll": [
+        -18,
+        -9
+       ],
+       "lr": [
+        17,
+        9
+       ],
+       "w": 112,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -4,
+       "look": "ne",
+       "gaze": 0,
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        14,
+        64
+       ],
+       "ar": [
+        -88,
+        -110
+       ],
+       "ll": [
+        -14,
+        -7
+       ],
+       "lr": [
+        19,
+        10
+       ],
+       "w": 126,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -9,
+       "look": "n",
+       "gaze": 0,
+       "tilt": 1,
+       "mouth": "open",
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -12,
+        18
+       ],
+       "ar": [
+        100.0,
+        122.0
+       ],
+       "ll": [
+        -21,
+        -22
+       ],
+       "lr": [
+        27,
+        11
+       ],
+       "w": 50,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "turn": 1,
+       "over": true,
+       "look": "e",
+       "mouth": "open",
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -36,
+        -20
+       ],
+       "ar": [
+        62,
+        82
+       ],
+       "ll": [
+        -28,
+        -38
+       ],
+       "lr": [
+        36,
+        12
+       ],
+       "w": -22,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "e",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 13,
+       "mouth": "open",
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -34,
+        -18
+       ],
+       "ar": [
+        62,
+        78
+       ],
+       "ll": [
+        -28,
+        -38
+       ],
+       "lr": [
+        36,
+        12
+       ],
+       "w": -32,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "tilt": 13,
+       "mouth": "grimace",
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -35,
+        -19
+       ],
+       "ar": [
+        60,
+        76
+       ],
+       "ll": [
+        -29,
+        -39
+       ],
+       "lr": [
+        37,
+        12
+       ],
+       "w": -34,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 13,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "tilt": 14,
+       "mouth": "grimace",
+       "stage": "bite",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -28,
+        -12
+       ],
+       "ar": [
+        52,
+        64
+       ],
+       "ll": [
+        -25,
+        -34
+       ],
+       "lr": [
+        33,
+        12
+       ],
+       "w": -26,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 11,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "tilt": 11,
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -14,
+        8
+       ],
+       "ar": [
+        38,
+        60
+       ],
+       "ll": [
+        -20,
+        -22
+       ],
+       "lr": [
+        26,
+        10
+       ],
+       "w": -8,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "x": -1,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "mouth": "exhale",
+       "stage": "heave",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        20
+       ],
+       "ar": [
+        26,
+        46
+       ],
+       "ll": [
+        -17,
+        -12
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "w": 30,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "stage": "drag",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "slam": {
+     "fps": 16,
+     "frames": [
+      {
+       "al": [
+        36,
+        96
+       ],
+       "ar": [
+        46,
+        104
+       ],
+       "ll": [
+        -22,
+        -12
+       ],
+       "lr": [
+        21,
+        11
+       ],
+       "w": 92,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 4,
+       "look": "ne",
+       "gaze": 0,
+       "stage": "gather",
+       "weight": "both",
+       "gravity": "low",
+       "turn": 0
+      },
+      {
+       "al": [
+        84,
+        126
+       ],
+       "ar": [
+        100,
+        150
+       ],
+       "ll": [
+        -16,
+        -8
+       ],
+       "lr": [
+        17,
+        9
+       ],
+       "w": 132,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -4,
+       "look": "n",
+       "gaze": 0,
+       "mouth": "open",
+       "tilt": 2,
+       "stage": "haul",
+       "weight": "both",
+       "gravity": "high",
+       "turn": 0
+      },
+      {
+       "al": [
+        100,
+        168
+       ],
+       "ar": [
+        114,
+        190
+       ],
+       "ll": [
+        -14,
+        -7
+       ],
+       "lr": [
+        16,
+        8
+       ],
+       "w": 156,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -10,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "tilt": 3,
+       "stage": "apex",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        102,
+        170
+       ],
+       "ar": [
+        116,
+        192
+       ],
+       "ll": [
+        -14,
+        -7
+       ],
+       "lr": [
+        16,
+        8
+       ],
+       "w": 160,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -10,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "tilt": 3,
+       "stage": "hang",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        80,
+        78
+       ],
+       "ar": [
+        88,
+        92
+       ],
+       "ll": [
+        -24,
+        -22
+       ],
+       "lr": [
+        28,
+        11
+       ],
+       "w": 18,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "look": "e",
+       "mouth": "open",
+       "stage": "chop",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        54,
+        42
+       ],
+       "ar": [
+        72,
+        54
+       ],
+       "ll": [
+        -32,
+        -42
+       ],
+       "lr": [
+        40,
+        12
+       ],
+       "w": -38,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 14,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "s",
+       "tilt": 14,
+       "mouth": "grimace",
+       "hair": [
+        "left",
+        2
+       ],
+       "stage": "slam",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        52,
+        38
+       ],
+       "ar": [
+        70,
+        50
+       ],
+       "ll": [
+        -33,
+        -44
+       ],
+       "lr": [
+        41,
+        12
+       ],
+       "w": -44,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 15,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "s",
+       "tilt": 14,
+       "mouth": "grimace",
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        54,
+        40
+       ],
+       "ar": [
+        72,
+        52
+       ],
+       "ll": [
+        -33,
+        -44
+       ],
+       "lr": [
+        41,
+        11
+       ],
+       "w": -44,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 14,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "s",
+       "tilt": 15,
+       "mouth": "grimace",
+       "stage": "jar",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        46,
+        36
+       ],
+       "ar": [
+        66,
+        50
+       ],
+       "ll": [
+        -28,
+        -34
+       ],
+       "lr": [
+        36,
+        12
+       ],
+       "w": -38,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "look": "e",
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "tilt": 12,
+       "mouth": "exhale",
+       "stage": "heave",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        20,
+        30
+       ],
+       "ar": [
+        38,
+        52
+       ],
+       "ll": [
+        -22,
+        -22
+       ],
+       "lr": [
+        26,
+        11
+       ],
+       "w": -24,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 9,
+       "x": -1,
+       "look": "e",
+       "gaze": 0,
+       "stage": "wrench",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -8,
+        28
+       ],
+       "ar": [
+        22,
+        44
+       ],
+       "ll": [
+        -17,
+        -11
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "w": 40,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "triumph": {
+     "fps": 11,
+     "frames": [
+      {
+       "al": [
+        -8,
+        48
+       ],
+       "ar": [
+        50,
+        90
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 70,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -1,
+       "look": "ne",
+       "tilt": 2,
+       "stage": "lift",
+       "weight": "both",
+       "gravity": "high",
+       "turn": 0
+      },
+      {
+       "al": [
+        -24,
+        58
+       ],
+       "ar": [
+        78,
+        112
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 58,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -3,
+       "look": "n",
+       "tilt": 3,
+       "turn": 1,
+       "eyes": "closed",
+       "mouth": "open",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -36,
+        74
+       ],
+       "ar": [
+        88,
+        124
+       ],
+       "ll": [
+        -19,
+        -9
+       ],
+       "lr": [
+        20,
+        9
+       ],
+       "w": 50,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -4,
+       "look": "n",
+       "tilt": 4,
+       "turn": 1,
+       "eyes": "closed",
+       "mouth": "open",
+       "stage": "roar",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -26,
+        100
+       ],
+       "ar": [
+        92,
+        128
+       ],
+       "ll": [
+        -19,
+        -9
+       ],
+       "lr": [
+        20,
+        9
+       ],
+       "w": 68,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -2,
+       "look": "n",
+       "tilt": 3,
+       "turn": 1,
+       "eyes": "closed",
+       "mouth": "open",
+       "stage": "pump",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -10,
+        122
+       ],
+       "ar": [
+        74,
+        106
+       ],
+       "ll": [
+        -22,
+        -12
+       ],
+       "lr": [
+        23,
+        12
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 4,
+       "look": "ne",
+       "tilt": 2,
+       "turn": 1,
+       "eyes": "half",
+       "mouth": "open",
+       "stage": "stomp",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -28,
+        98
+       ],
+       "ar": [
+        94,
+        130
+       ],
+       "ll": [
+        -19,
+        -9
+       ],
+       "lr": [
+        20,
+        9
+       ],
+       "w": 70,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": -2,
+       "look": "n",
+       "tilt": 3,
+       "turn": 1,
+       "eyes": "closed",
+       "mouth": "open",
+       "stage": "pump",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -10,
+        122
+       ],
+       "ar": [
+        74,
+        106
+       ],
+       "ll": [
+        -22,
+        -12
+       ],
+       "lr": [
+        23,
+        12
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 4,
+       "look": "ne",
+       "tilt": 2,
+       "turn": 1,
+       "eyes": "half",
+       "mouth": "open",
+       "stage": "stomp",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -10,
+        50
+       ],
+       "ar": [
+        66,
+        100
+       ],
+       "ll": [
+        -17,
+        -10
+       ],
+       "lr": [
+        17,
+        10
+       ],
+       "w": 64,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 2,
+       "gleam": true,
+       "look": "e",
+       "eyes": "half",
+       "mouth": "exhale",
+       "stage": "lower",
+       "weight": "both",
+       "gravity": "mid",
+       "turn": 1
+      },
+      {
+       "al": [
+        -12,
+        30
+       ],
+       "ar": [
+        40,
+        140
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 78,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 4,
+       "look": "e",
+       "turn": 1,
+       "stage": "shoulder",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "roar": {
+     "title": "berserker roar ??",
+     "fps": 10,
+     "frames": [
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -18,
+        -10
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "stage": "gather",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -18,
+        28
+       ],
+       "ar": [
+        22,
+        44
+       ],
+       "ll": [
+        -20,
+        -11
+       ],
+       "lr": [
+        20,
+        11
+       ],
+       "w": 40,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "stage": "breathe in",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -24,
+        20
+       ],
+       "ar": [
+        24,
+        40
+       ],
+       "ll": [
+        -22,
+        -12
+       ],
+       "lr": [
+        22,
+        12
+       ],
+       "w": 36,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 10,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "closed",
+       "tilt": 2,
+       "stage": "coil",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -52,
+        -30
+       ],
+       "ar": [
+        40,
+        62
+       ],
+       "ll": [
+        -19,
+        -9
+       ],
+       "lr": [
+        20,
+        9
+       ],
+       "w": 74,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 1,
+       "tilt": 4,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "turn": 1,
+       "stage": "throw back",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        -62,
+        -44
+       ],
+       "ar": [
+        42,
+        70
+       ],
+       "ll": [
+        -20,
+        -9
+       ],
+       "lr": [
+        21,
+        9
+       ],
+       "w": 80,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 1,
+       "tilt": 5,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "turn": 1,
+       "stage": "shout",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -58,
+        -40
+       ],
+       "ar": [
+        40,
+        66
+       ],
+       "ll": [
+        -20,
+        -9
+       ],
+       "lr": [
+        21,
+        9
+       ],
+       "w": 76,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 2,
+       "tilt": 5,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "turn": 1,
+       "stage": "shudder",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -62,
+        -44
+       ],
+       "ar": [
+        42,
+        70
+       ],
+       "ll": [
+        -20,
+        -9
+       ],
+       "lr": [
+        21,
+        9
+       ],
+       "w": 80,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 1,
+       "tilt": 5,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "turn": 1,
+       "stage": "shout",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -56,
+        -38
+       ],
+       "ar": [
+        41,
+        68
+       ],
+       "ll": [
+        -20,
+        -9
+       ],
+       "lr": [
+        21,
+        9
+       ],
+       "w": 78,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 2,
+       "tilt": 4,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "turn": 1,
+       "stage": "shudder",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -20,
+        26
+       ],
+       "ar": [
+        22,
+        44
+       ],
+       "ll": [
+        -19,
+        -10
+       ],
+       "lr": [
+        19,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "mouth": "exhale",
+       "look": "e",
+       "gaze": 0,
+       "stage": "heave",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        20,
+        40
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 44,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "look": "e",
+       "gaze": 0,
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "flurry": {
+     "title": "frenzied flurry ??",
+     "fps": 22,
+     "frames": [
+      {
+       "al": [
+        0,
+        44
+       ],
+       "ar": [
+        -44,
+        102
+       ],
+       "ll": [
+        -18,
+        -9
+       ],
+       "lr": [
+        17,
+        9
+       ],
+       "w": 114,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": -2,
+       "look": "ne",
+       "gaze": 0,
+       "mouth": "open",
+       "stage": "set",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -34,
+        -18
+       ],
+       "ar": [
+        66,
+        84
+       ],
+       "ll": [
+        -27,
+        -36
+       ],
+       "lr": [
+        35,
+        12
+       ],
+       "w": -20,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 11,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "e",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 12,
+       "mouth": "open",
+       "stage": "hack",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        2,
+        40
+       ],
+       "ar": [
+        -30,
+        96
+       ],
+       "ll": [
+        -22,
+        -14
+       ],
+       "lr": [
+        24,
+        11
+       ],
+       "w": 100,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 1,
+       "over": true,
+       "look": "ne",
+       "gaze": 0,
+       "mouth": "open",
+       "stage": "tear back",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -38,
+        -22
+       ],
+       "ar": [
+        70,
+        86
+       ],
+       "ll": [
+        -29,
+        -38
+       ],
+       "lr": [
+        37,
+        12
+       ],
+       "w": -8,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "e",
+       "tilt": 13,
+       "mouth": "open",
+       "stage": "hack",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -24,
+        6
+       ],
+       "ar": [
+        100,
+        112
+       ],
+       "ll": [
+        -24,
+        -26
+       ],
+       "lr": [
+        32,
+        12
+       ],
+       "w": 60,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "look": "e",
+       "mouth": "open",
+       "stage": "whirl",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -40,
+        -24
+       ],
+       "ar": [
+        72,
+        70
+       ],
+       "ll": [
+        -30,
+        -40
+       ],
+       "lr": [
+        38,
+        12
+       ],
+       "w": -2,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "e",
+       "tilt": 13,
+       "mouth": "open",
+       "stage": "sweep",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -41,
+        -25
+       ],
+       "ar": [
+        72,
+        68
+       ],
+       "ll": [
+        -30,
+        -41
+       ],
+       "lr": [
+        38,
+        12
+       ],
+       "w": -6,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 13,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "tilt": 14,
+       "hair": [
+        "left",
+        2
+       ],
+       "mouth": "grimace",
+       "stage": "sweep hold",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -30,
+        -10
+       ],
+       "ar": [
+        56,
+        62
+       ],
+       "ll": [
+        -24,
+        -30
+       ],
+       "lr": [
+        32,
+        12
+       ],
+       "w": -14,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 10,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "tilt": 11,
+       "mouth": "exhale",
+       "stage": "stumble",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -16,
+        12
+       ],
+       "ar": [
+        36,
+        56
+       ],
+       "ll": [
+        -20,
+        -22
+       ],
+       "lr": [
+        26,
+        10
+       ],
+       "w": -4,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "half",
+       "mouth": "exhale",
+       "stage": "heave",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -12,
+        24
+       ],
+       "ar": [
+        22,
+        42
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 46,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 5,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "leap": {
+     "title": "reckless leap ??",
+     "fps": 14,
+     "frames": [
+      {
+       "al": [
+        -30,
+        8
+       ],
+       "ar": [
+        10,
+        30
+       ],
+       "ll": [
+        -30,
+        -22
+       ],
+       "lr": [
+        32,
+        22
+       ],
+       "w": 24,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 9,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "mouth": "grimace",
+       "stage": "crouch",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        -40,
+        2
+       ],
+       "ar": [
+        2,
+        26
+       ],
+       "ll": [
+        -36,
+        -30
+       ],
+       "lr": [
+        38,
+        30
+       ],
+       "w": 14,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 12,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "gaze": 0,
+       "mouth": "grimace",
+       "tilt": 4,
+       "stage": "load",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        52,
+        96
+       ],
+       "ar": [
+        40,
+        92
+       ],
+       "ll": [
+        -14,
+        -22
+       ],
+       "lr": [
+        16,
+        20
+       ],
+       "w": 54,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 2,
+       "turn": 1,
+       "look": "ne",
+       "gaze": 0,
+       "mouth": "open",
+       "stage": "spring",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        72,
+        112
+       ],
+       "ar": [
+        44,
+        108
+       ],
+       "ll": [
+        -15,
+        -26,
+        0.8
+       ],
+       "lr": [
+        14,
+        22,
+        0.8
+       ],
+       "w": 58,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 8,
+       "air": 4,
+       "turn": 1,
+       "look": "n",
+       "gaze": 2,
+       "mouth": "open",
+       "tilt": 3,
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        90,
+        128
+       ],
+       "ar": [
+        44,
+        128
+       ],
+       "ll": [
+        -18,
+        -30,
+        0.7
+       ],
+       "lr": [
+        16,
+        26,
+        0.7
+       ],
+       "w": 70,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 9,
+       "air": 4,
+       "turn": 1,
+       "look": "n",
+       "gaze": 2,
+       "eyes": "closed",
+       "mouth": "open",
+       "tilt": 4,
+       "stage": "apex",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        60,
+        68
+       ],
+       "ar": [
+        60,
+        72
+       ],
+       "ll": [
+        -16,
+        -22,
+        0.8
+       ],
+       "lr": [
+        14,
+        18,
+        0.8
+       ],
+       "w": 26,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 11,
+       "air": 3,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "look": "e",
+       "mouth": "open",
+       "stage": "tip",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        44,
+        38
+       ],
+       "ar": [
+        70,
+        48
+       ],
+       "ll": [
+        -22,
+        -10
+       ],
+       "lr": [
+        26,
+        12
+       ],
+       "w": -30,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 13,
+       "air": 2,
+       "turn": 1,
+       "x": -2,
+       "over": true,
+       "look": "s",
+       "tilt": 12,
+       "mouth": "grimace",
+       "stage": "plunge",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        52,
+        38
+       ],
+       "ar": [
+        70,
+        50
+       ],
+       "ll": [
+        -34,
+        -46
+       ],
+       "lr": [
+        42,
+        12
+       ],
+       "w": -46,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 14,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "s",
+       "tilt": 14,
+       "mouth": "grimace",
+       "hair": [
+        "down",
+        1
+       ],
+       "stage": "land",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        52,
+        38
+       ],
+       "ar": [
+        70,
+        48
+       ],
+       "ll": [
+        -34,
+        -46
+       ],
+       "lr": [
+        42,
+        12
+       ],
+       "w": -50,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 15,
+       "turn": 1,
+       "x": -3,
+       "over": true,
+       "look": "s",
+       "tilt": 15,
+       "mouth": "grimace",
+       "hair": [
+        "down",
+        2
+       ],
+       "stage": "crack",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "al": [
+        26,
+        28
+       ],
+       "ar": [
+        44,
+        44
+       ],
+       "ll": [
+        -26,
+        -28
+       ],
+       "lr": [
+        32,
+        12
+       ],
+       "w": -30,
+       "back": [],
+       "shade": [
+        "ll"
+       ],
+       "lean": 10,
+       "turn": 1,
+       "x": -2,
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "eyes": "half",
+       "mouth": "exhale",
+       "tilt": 8,
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -8,
+        26
+       ],
+       "ar": [
+        22,
+        42
+       ],
+       "ll": [
+        -16,
+        -10
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 42,
+       "back": [
+        "ar"
+       ],
+       "shade": [
+        "ll"
+       ],
+       "lean": 6,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
