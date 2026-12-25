@@ -109,6 +109,8 @@ func test_tavern() -> void:
 	ok(t.colours.get_child_count() == 10, "ten colour slots: eyes, skin, three armour, boots, pants, shirt, hair, accessories (%d)" % t.colours.get_child_count())
 	var need: Vector2 = t.get_child(1).get_combined_minimum_size()  # the margin holding the screen: it must fit the 480x270 design
 	ok(need.x <= 480 and need.y <= 270, "the Tavern's least size fits 480x270 (%s)" % need)
+	ok(t.find_children("*", "ScrollContainer", true, false).filter(func(c: Node) -> bool: return "Popup" not in str(c.get_path())).all(func(c: ScrollContainer) -> bool: return c.follow_focus), "a pad walking down a list scrolls to what it focuses")
+	ok(Pad.first_focus(t) == t.cats.get_node(t.category), "a pad starts on the slot list")
 	t.show_slot("torso")
 	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("folk", "torso").size(), "the torso grid: Own and every torso piece")
 	t.show_slot("head")

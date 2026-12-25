@@ -53,6 +53,7 @@ var paint_mat := "armor"
 var paint_tone := 2
 var canvas: Control
 var paint_preview: TextureRect
+var paint_first: OptionButton  # the Paint tab's first control (a pad starts there)
 
 
 func _ready() -> void:
@@ -90,6 +91,7 @@ func _build() -> void:
 	var left_scroll := ScrollContainer.new()
 	left_scroll.custom_minimum_size = Vector2(COLUMN, 0)  # the scrollbar takes its own share: nothing under it
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.follow_focus = true  # a pad or Tab walking down brings each control into view
 	anim_tab.add_child(left_scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,6 +178,7 @@ func _build() -> void:
 	var right_scroll := ScrollContainer.new()
 	right_scroll.custom_minimum_size = Vector2(COLUMN, 0)
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_scroll.follow_focus = true
 	anim_tab.add_child(right_scroll)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -243,6 +246,25 @@ func _build() -> void:
 	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
 	add_child(_play)
 	_build_paint(tabs)
+	_wire_focus(tabs, back)
+
+
+# A pad starts in the tab's first picker, Down from the tab bar goes there (not to the nearest spin box across the screen) and Up comes back;
+# Back is one step right of the tabs.
+func _wire_focus(tabs: TabContainer, back: Button) -> void:
+	var bar := tabs.get_tab_bar()
+	var firsts: Array[Control] = [style_pick, paint_first]
+	for f in firsts:
+		f.focus_neighbor_top = f.get_path_to(bar)
+	style_pick.set_meta(Pad.FIRST, true)
+	var aim := func(i: int) -> void:
+		bar.focus_neighbor_bottom = bar.get_path_to(firsts[clampi(i, 0, firsts.size() - 1)])
+	aim.call(tabs.current_tab)
+	tabs.tab_changed.connect(aim)
+	bar.focus_neighbor_right = bar.get_path_to(back)
+	back.focus_neighbor_left = back.get_path_to(bar)
+	back.focus_neighbor_bottom = back.get_path_to(bar)
+	Pad.watch(self, func() -> Control: return self)  # the first visible control marked Pad.FIRST: the tab's first picker
 
 
 func leave() -> void:
@@ -487,9 +509,11 @@ func _build_paint(tabs: TabContainer) -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(118, 0)
 	tab.add_child(left)
-	_picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
+	paint_first = _picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
 		paint_slot = v
-		canvas.queue_redraw()).select(PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()).find(paint_slot))
+		canvas.queue_redraw())
+	paint_first.select(PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()).find(paint_slot))
+	paint_first.set_meta(Pad.FIRST, true)
 	var mats := PackedStringArray()
 	for c: Dictionary in UvFolk.R().get("colors", []):
 		mats.append(String(c["material"]))

@@ -125,6 +125,12 @@ func test_bioforge_ui() -> void:
 	key.pressed = true
 	b._unhandled_input(key)
 	ok(b.has_node("Back") and b.went == Crucible.SCENE, "Esc leaves for the Crucible, and a Back button is there")
+	var bar: TabBar = (b.get_node("Tabs") as TabContainer).get_tab_bar()
+	var scrolls := b.find_children("*", "ScrollContainer", true, false).filter(func(c: Node) -> bool: return "Popup" not in str(c.get_path()))  # not a dropdown's own
+	ok(scrolls.size() == 2 and scrolls.all(func(c: ScrollContainer) -> bool: return c.follow_focus), "a pad walking down a column scrolls to what it focuses")
+	ok(Pad.first_focus(b) == b.style_pick and bar.get_node(bar.focus_neighbor_bottom) == b.style_pick, "a pad starts in the Style picker, and Down from the tabs goes there")
+	(b.get_node("Tabs") as TabContainer).current_tab = 1
+	ok(bar.get_node(bar.focus_neighbor_bottom) == b.paint_first and Pad.first_focus(b) == b.paint_first, "on the Paint tab, to its Slot picker")
 	b.went = ""
 	(b.get_node("Back") as Button).pressed.emit()
 	ok(b.went == Crucible.SCENE, "Back too")

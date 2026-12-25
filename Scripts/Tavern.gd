@@ -110,6 +110,7 @@ func _build() -> void:
 	rows.add_child(main)
 	var left_scroll := ScrollContainer.new()  # a short screen scrolls the figure's column; the top bar and the bottom bar stay
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.follow_focus = true  # a pad or Tab walking down brings each control into view
 	main.add_child(left_scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -195,6 +196,7 @@ func _build() -> void:
 	var cat_scroll := ScrollContainer.new()
 	cat_scroll.custom_minimum_size = Vector2(SIDE, 0)
 	cat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cat_scroll.follow_focus = true
 	main.add_child(cat_scroll)
 	cats = VBoxContainer.new()
 	cats.name = "Slots"
@@ -210,6 +212,7 @@ func _build() -> void:
 	var grid_scroll := ScrollContainer.new()
 	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	grid_scroll.follow_focus = true
 	right.add_child(grid_scroll)
 	grid = HFlowContainer.new()  # as many cells to a row as fit
 	grid.name = "Grid"
@@ -224,6 +227,7 @@ func _build() -> void:
 	col_scroll.custom_minimum_size = Vector2(0, 52)
 	col_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # the grid and the colours share the height
 	col_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col_scroll.follow_focus = true
 	right.add_child(col_scroll)
 	colours = VBoxContainer.new()
 	colours.name = "Colours"
@@ -256,6 +260,7 @@ func _build() -> void:
 	save_btn.theme_type_variation = &"Primary"
 	save_btn.pressed.connect(save_look)
 	bottom.add_child(save_btn)
+	Pad.watch(self, func() -> Control: return self)  # a pad starts on the slot list (Pad.FIRST in _fill_slots)
 	_tick = Timer.new()
 	_tick.wait_time = 1.0 / FPS
 	_tick.timeout.connect(_step)
@@ -416,6 +421,7 @@ func _fill_slots() -> void:
 			first = s["slot"]
 	var want := category if category != "" and cats.has_node(category) else first
 	if want != "":
+		cats.get_node(want).set_meta(Pad.FIRST, true)
 		(cats.get_node(want) as Button).button_pressed = true
 		show_slot(want)
 		(cats.get_node(want) as Button).grab_focus.call_deferred()
