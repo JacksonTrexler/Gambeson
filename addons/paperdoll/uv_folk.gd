@@ -89,7 +89,7 @@ static var jitter := float(OS.get_environment("FOLK_JITTER"))  # a test hook: ev
 
 
 static func snap(x: float) -> float:  # then 1e-9 toward zero: an exact 0.5 or 1 lands just inside (Util/folk.py snap)
-	var q := floor((x + jitter) * SNAP + 0.5) / SNAP
+	var q := floorf((x + jitter) * SNAP + 0.5) / SNAP
 	return q - INSIDE if q > 0.0 else (q + INSIDE if q < 0.0 else q)
 
 
