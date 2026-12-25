@@ -16,7 +16,9 @@ const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (f
 const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
 		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
 const WINCES := [["hit_left", "Hit from the left"], ["hit_right", "Hit from the right"], ["spike", "Stepped on a spike"]]
-const SCALE := 3  # the preview's magnification
+const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
+const SIDE := 64  # the slot list's width
+const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
 const THUMB := 32  # a grid cell's picture: the figure's cell
 const FPS := 6.0
 const KEEP := ["head"]  # slots that always hold something (no None in their grid)
@@ -28,6 +30,7 @@ var who := 0  # the roster entry being dressed; -1 a dev figure (no roster entry
 var rig := "humanoid"
 var category := ""  # the slot whose grid shows
 var anim := "idle"
+var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
 var _at := 0
@@ -40,7 +43,8 @@ var build_boxes := {}
 var style_pick: OptionButton
 var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
 var cats: VBoxContainer
-var grid: GridContainer
+var grid: HFlowContainer
+var left_col: VBoxContainer  # the figure and what moves it: scrolls under a short screen
 var colours: VBoxContainer
 var heading: Label
 var status: Label
@@ -52,6 +56,8 @@ func _ready() -> void:
 	theme = Ui.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	resized.connect(_fit)
+	_fit()
 	_fill_units()
 	choose_unit(0 if not Game.roster.is_empty() else -1)
 
@@ -87,6 +93,9 @@ func _build() -> void:
 	top.add_child(dressing)
 	unit_pick = OptionButton.new()
 	unit_pick.name = "Unit"
+	unit_pick.fit_to_longest_item = false  # a long name clips rather than widens the bar
+	unit_pick.clip_text = true
+	unit_pick.custom_minimum_size = Vector2(60, 0)
 	unit_pick.item_selected.connect(func(i: int) -> void: choose_unit(unit_pick.get_item_id(i)))
 	top.add_child(unit_pick)
 	var back := Button.new()
@@ -99,16 +108,19 @@ func _build() -> void:
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 6)
 	rows.add_child(main)
+	var left_scroll := ScrollContainer.new()  # a short screen scrolls the figure's column; the top bar and the bottom bar stay
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	main.add_child(left_scroll)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2((THUMB + 2 * UvDoll.PAD) * SCALE, 0)
-	main.add_child(left)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(left)
+	left_col = left
 	var stage := PanelContainer.new()
 	left.add_child(stage)
 	preview = TextureRect.new()
 	preview.name = "Preview"
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	preview.custom_minimum_size = Vector2((THUMB + 2 * UvDoll.PAD) * SCALE, THUMB * SCALE)
 	stage.add_child(preview)
 	var plays := HFlowContainer.new()
 	left.add_child(plays)
@@ -162,7 +174,11 @@ func _build() -> void:
 		_fill_pickers()
 		_changed())
 	kin.add_child(species_pick)
-	build_boxes = FolkBuildUi.build_boxes(kin, func() -> UvDoll: return doll, _changed, 2)
+	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
+	build_row.columns = 2
+	build_row.name = "BuildRow"
+	left.add_child(build_row)
+	build_boxes = FolkBuildUi.build_boxes(build_row, func() -> UvDoll: return doll, _changed, 2)
 	var winces := HFlowContainer.new()
 	left.add_child(winces)
 	for w: Array in WINCES:
@@ -177,7 +193,7 @@ func _build() -> void:
 	flip.toggled.connect(func(on: bool) -> void: preview.flip_h = on)
 	left.add_child(flip)
 	var cat_scroll := ScrollContainer.new()
-	cat_scroll.custom_minimum_size = Vector2(64, 0)
+	cat_scroll.custom_minimum_size = Vector2(SIDE, 0)
 	cat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	main.add_child(cat_scroll)
 	cats = VBoxContainer.new()
@@ -189,14 +205,14 @@ func _build() -> void:
 	main.add_child(right)
 	heading = Label.new()
 	heading.theme_type_variation = &"Muted"
+	heading.clip_text = true
 	right.add_child(heading)
 	var grid_scroll := ScrollContainer.new()
 	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(grid_scroll)
-	grid = GridContainer.new()
+	grid = HFlowContainer.new()  # as many cells to a row as fit
 	grid.name = "Grid"
-	grid.columns = 5
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid_scroll.add_child(grid)
 	right.add_child(HSeparator.new())
@@ -266,6 +282,21 @@ func _fill_units() -> void:
 			k += 1
 
 
+# The preview's magnification from the room there is: the widest whole number the width and a share of the height allow, so the
+# screen holds from 480x270 up (the figure's column scrolls where it is still too tall).
+func _fit() -> void:
+	var room := (size.x - 12 - SIDE - 12 - RIGHT_MIN) / float(THUMB + 2 * UvDoll.PAD)
+	var tall := size.y * 0.4 / THUMB
+	var z := clampi(mini(floori(room), floori(tall)), ZOOMS[0], ZOOMS[1])
+	var w := (THUMB + 2 * UvDoll.PAD) * z
+	left_col.custom_minimum_size.x = w
+	preview.custom_minimum_size = Vector2(w, THUMB * z)
+	if z != zoom:
+		zoom = z
+		if doll:
+			_show()
+
+
 # ---- what is dressed
 
 # Dress roster entry i (its kept look, else a fresh one), or with i < 0 a new dev figure on the i-th rig of BASES.
@@ -304,6 +335,7 @@ func _fill_pickers() -> void:
 	style_pick.get_parent().visible = folk
 	if species_pick:
 		species_pick.get_parent().visible = folk
+		build_boxes["arm_w"].get_parent().visible = folk
 		if folk:
 			FolkBuildUi.sync_species(species_pick, doll)
 			FolkBuildUi.sync_boxes(build_boxes, doll)
@@ -607,7 +639,7 @@ func wince(effect: String) -> void:
 			status.text = "Live effects play on folk figures"
 			return
 		var big := tex.get_image()
-		big.resize(big.get_width() * SCALE, big.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+		big.resize(big.get_width() * zoom, big.get_height() * zoom, Image.INTERPOLATE_NEAREST)
 		_wince.append(ImageTexture.create_from_image(big))
 	status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim]
 	if not _wince.is_empty():
@@ -620,7 +652,7 @@ func _show() -> void:
 	_frames.clear()
 	for img in doll.images_of(anim):
 		var big := img.duplicate() as Image
-		big.resize(img.get_width() * SCALE, img.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+		big.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
 		_frames.append(ImageTexture.create_from_image(big))
 	_at = 0
 	preview.texture = _frames[0] if not _frames.is_empty() else null

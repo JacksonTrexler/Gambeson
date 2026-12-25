@@ -107,6 +107,8 @@ func test_tavern() -> void:
 	tree.root.add_child(t)
 	ok(t.who == 0 and t.rig == "folk" and t.cats.has_node("presets") and t.cats.has_node("torso") and t.cats.has_node("helmet"), "it dresses the leader as a folk figure, slot by slot")
 	ok(t.colours.get_child_count() == 10, "ten colour slots: eyes, skin, three armour, boots, pants, shirt, hair, accessories (%d)" % t.colours.get_child_count())
+	var need: Vector2 = t.get_child(1).get_combined_minimum_size()  # the margin holding the screen: it must fit the 480x270 design
+	ok(need.x <= 480 and need.y <= 270, "the Tavern's least size fits 480x270 (%s)" % need)
 	t.show_slot("torso")
 	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("folk", "torso").size(), "the torso grid: Own and every torso piece")
 	t.show_slot("head")
