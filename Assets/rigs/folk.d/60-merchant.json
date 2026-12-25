@@ -159,6 +159,34 @@
             {"lean": 3, "al": [-6, 30], "ar": [13, 51], "look": "e", "mouth": "smile", "stage": "settle", "weight": "both", "gravity": "mid"}
           ],
           "title": "grateful bow ??"
+        },
+        "walk_in": {
+          "fps": 10,
+          "frames": [
+            {"lean": 2.5, "al": [-6, 34], "ar": [13, 53], "ll": [-10, -10], "lr": [12, 6], "stage": "lead in", "weight": "both", "gravity": "mid"},
+            {"lean": 3, "al": [4, 44], "ar": [8, 42], "ll": [-8, -14], "lr": [12, 4], "stage": "lead in", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "walk_out": {
+          "fps": 10,
+          "frames": [
+            {"lean": 3, "al": [2, 40], "ar": [10, 44], "ll": [-6, -8], "lr": [10, 2], "stage": "lead out", "weight": "both", "gravity": "mid"},
+            {"lean": 2.5, "al": [-6, 32], "ar": [13, 50], "ll": [-9, -8], "lr": [11, 5], "stage": "lead out", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "ready_in": {
+          "fps": 10,
+          "frames": [
+            {"lean": 0, "al": [30, 70], "ar": [38, 96], "ll": [-12, -8], "lr": [12, 10], "mouth": "grimace", "stage": "lead in", "weight": "both", "gravity": "mid"},
+            {"lean": -2, "al": [44, 104], "ar": [54, 122], "ll": [-14, -10], "lr": [14, 11], "mouth": "grimace", "stage": "lead in", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "ready_out": {
+          "fps": 10,
+          "frames": [
+            {"lean": -1, "al": [34, 80], "ar": [40, 92], "ll": [-13, -9], "lr": [13, 10], "mouth": "frown", "stage": "lead out", "weight": "both", "gravity": "mid"},
+            {"lean": 1, "al": [8, 38], "ar": [16, 56], "ll": [-11, -8], "lr": [11, 9], "mouth": "closed", "stage": "lead out", "weight": "both", "gravity": "mid"}
+          ]
         }
       }
     }
