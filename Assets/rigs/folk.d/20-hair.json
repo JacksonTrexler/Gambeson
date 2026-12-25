@@ -1,0 +1,303 @@
+{
+ "hair_gen": {
+  "_about": "Procedural hair and beards (Util/folk_hair.py, addons/paperdoll/folk_hair.gd, docs/folk/hair.md): ramps the generator paints with (4 tones, dark to light), each style's default properties, the beard's defaults and which unit tags give a beard length, and the generated parts (python3 Util/folk_hair.py gen writes them).",
+  "ramps": {
+   "brunette": [
+    "#2b1a12",
+    "#4a2e1d",
+    "#6b4429",
+    "#8c5e3a"
+   ],
+   "chestnut": [
+    "#33200f",
+    "#57361b",
+    "#7d5129",
+    "#a0703c"
+   ],
+   "black": [
+    "#15141c",
+    "#262433",
+    "#3a3648",
+    "#555066"
+   ],
+   "gray": [
+    "#4b4a55",
+    "#76747f",
+    "#a19fa8",
+    "#cbc9cf"
+   ],
+   "white": [
+    "#8a8795",
+    "#b3b0bc",
+    "#d8d5de",
+    "#f2f0f4"
+   ],
+   "blond": [
+    "#6a4f24",
+    "#9c7838",
+    "#c6a150",
+    "#e6cc7a"
+   ],
+   "auburn": [
+    "#461b13",
+    "#73301f",
+    "#9b4829",
+    "#bf6c3d"
+   ],
+   "ginger": [
+    "#66280f",
+    "#9f461b",
+    "#cb6729",
+    "#ec9244"
+   ]
+  },
+  "styles": {
+   "straight": {
+    "crown": 1,
+    "volume": 1,
+    "length": "short",
+    "fringe": 1
+   },
+   "long": {
+    "crown": 1,
+    "volume": 1,
+    "length": "long",
+    "fringe": 1,
+    "wave": 1
+   },
+   "curly": {
+    "crown": 1,
+    "volume": 1,
+    "length": "short",
+    "fringe": 1,
+    "seg_len": 3,
+    "seg_count": 2,
+    "seg_var": 1
+   },
+   "coily": {
+    "crown": 2,
+    "volume": 2,
+    "length": "short",
+    "fringe": 1,
+    "seg_len": 2,
+    "seg_count": 3,
+    "seg_var": 1
+   },
+   "wild": {
+    "crown": 1,
+    "volume": 1,
+    "length": "short",
+    "fringe": 2,
+    "stiffness": 60,
+    "spikes": 5,
+    "spike_len": 3
+   }
+  },
+  "beard": {
+   "sway": 1
+  },
+  "beard_tags": {
+   "stubble": "stubble",
+   "beard-stubble": "stubble",
+   "beard": "short",
+   "beard-short": "short",
+   "beard-long": "long",
+   "dwarf": "long",
+   "beard-flowing": "flowing",
+   "flowing-beard": "flowing",
+   "wizard": "flowing",
+   "sage": "flowing"
+  },
+  "parts": [
+   {
+    "id": "gen-hair-wizard-gray",
+    "face": "smooth",
+    "kind": "hair",
+    "spec": {
+     "style": "long",
+     "ramp": "gray",
+     "seed": 3
+    },
+    "title": "gray wizard long hair"
+   },
+   {
+    "id": "gen-hair-brunette-wild",
+    "face": "brown-hair",
+    "kind": "hair",
+    "spec": {
+     "style": "wild",
+     "ramp": "brunette",
+     "stiffness": 50,
+     "spikes": 5,
+     "seed": 1,
+     "spike_len": 2
+    },
+    "title": "brunette wild hair"
+   },
+   {
+    "id": "gen-hair-curly-auburn",
+    "face": "halfling",
+    "kind": "hair",
+    "spec": {
+     "style": "curly",
+     "ramp": "auburn",
+     "seed": 2
+    },
+    "title": "auburn curls"
+   },
+   {
+    "id": "gen-hair-coily-black",
+    "face": "purple-hair",
+    "kind": "hair",
+    "spec": {
+     "style": "coily",
+     "ramp": "black",
+     "seed": 4
+    },
+    "title": "black coils"
+   },
+   {
+    "id": "gen-hair-straight-blond",
+    "face": "green-cap",
+    "kind": "hair",
+    "spec": {
+     "style": "straight",
+     "ramp": "blond",
+     "fringe": 0
+    },
+    "title": "short blond hair"
+   },
+   {
+    "id": "gen-hair-long-chestnut",
+    "face": "purple-hair",
+    "kind": "hair",
+    "spec": {
+     "style": "long",
+     "ramp": "chestnut",
+     "fringe": 2,
+     "seed": 5
+    },
+    "title": "long chestnut hair with bangs"
+   },
+   {
+    "id": "gen-hair-curly-shoulder-blond",
+    "face": "messy",
+    "kind": "hair",
+    "spec": {
+     "style": "curly",
+     "ramp": "blond",
+     "length": "shoulder",
+     "seed": 6,
+     "segments": [
+      {
+       "thickness": 1,
+       "bias": 0
+      },
+      {
+       "thickness": 2,
+       "bias": -1
+      },
+      {
+       "thickness": 1,
+       "bias": 1
+      }
+     ]
+    },
+    "title": "shoulder blond curls"
+   },
+   {
+    "id": "gen-hair-wild-ginger",
+    "face": "spiky-brown",
+    "kind": "hair",
+    "spec": {
+     "style": "wild",
+     "ramp": "ginger",
+     "stiffness": 90,
+     "spikes": 5,
+     "seed": 7,
+     "spike_len": 2
+    },
+    "title": "stiff ginger spikes"
+   },
+   {
+    "id": "gen-hair-wild-limp-black",
+    "face": "green-hair",
+    "kind": "hair",
+    "spec": {
+     "style": "wild",
+     "ramp": "black",
+     "stiffness": 15,
+     "spikes": 6,
+     "seed": 8
+    },
+    "title": "limp black mop"
+   },
+   {
+    "id": "gen-hair-shoulder-white",
+    "face": "dwarf-beard",
+    "kind": "hair",
+    "spec": {
+     "style": "straight",
+     "ramp": "white",
+     "length": "shoulder",
+     "seed": 9
+    },
+    "title": "white shoulder hair"
+   },
+   {
+    "id": "gen-beard-wizard-gray",
+    "face": "smooth",
+    "kind": "beard",
+    "spec": {
+     "length": "flowing",
+     "ramp": "gray",
+     "sway": 2
+    },
+    "title": "gray wizard flowing beard"
+   },
+   {
+    "id": "gen-beard-stubble-brunette",
+    "face": "brown-hair",
+    "kind": "beard",
+    "spec": {
+     "length": "stubble",
+     "ramp": "brunette"
+    },
+    "title": "brunette stubble"
+   },
+   {
+    "id": "gen-beard-short-chestnut",
+    "face": "messy",
+    "kind": "beard",
+    "spec": {
+     "length": "short",
+     "ramp": "chestnut"
+    },
+    "title": "short chestnut beard"
+   },
+   {
+    "id": "gen-beard-long-ginger",
+    "face": "spiky-brown",
+    "kind": "beard",
+    "spec": {
+     "length": "long",
+     "ramp": "ginger"
+    },
+    "title": "long ginger beard"
+   },
+   {
+    "id": "gen-beard-sage-white",
+    "face": "purple-hair",
+    "kind": "beard",
+    "spec": {
+     "ramp": "white",
+     "sway": 2
+    },
+    "title": "white sage beard (length from tags)",
+    "tags": [
+     "sage"
+    ]
+   }
+  ]
+ }
+}

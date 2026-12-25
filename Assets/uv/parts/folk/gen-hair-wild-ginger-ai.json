@@ -1,0 +1,15 @@
+{
+ "title": "stiff ginger spikes ??",
+ "face": "spiky-brown",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "wild", "ramp": "ginger", "stiffness": 90, "spikes": 5, "seed": 7, "spike_len": 2},
+ "joint": [4, 10],
+ "tolerance": 0,
+ "materials": {"hair": ["#66280f", "#9f461b", "#cb6729", "#ec9244"]},
+ "loose": {"back": [], "front": [[5,5],[7,5]]},
+ "stiff": 90
+}

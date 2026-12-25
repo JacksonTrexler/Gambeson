@@ -1,0 +1,15 @@
+{
+ "title": "limp black mop ??",
+ "face": "green-hair",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "wild", "ramp": "black", "stiffness": 15, "spikes": 6, "seed": 8},
+ "joint": [5, 12],
+ "tolerance": 0,
+ "materials": {"hair": ["#15141c", "#262433", "#3a3648", "#555066"]},
+ "loose": {"back": [], "front": [[5,7],[6,7]]},
+ "stiff": 15
+}

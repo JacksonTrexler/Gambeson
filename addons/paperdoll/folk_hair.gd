@@ -1,0 +1,770 @@
+@tool
+class_name FolkHair
+extends RefCounted
+
+# Procedural hair and beards for folk heads (docs/folk/hair.md). Util/folk_hair.py is the reference: the same spec on the same face
+# gives the same pixels here (Tests/folk_hair_test.gd). A hair is drawn for a face (its sidecar's joint and eye_at, its silhouette) from a
+# spec: a style (straight, long, curly, coily, wild), a ramp and properties (crown, volume, length, fringe, curl segments, stiffness).
+# Every pixel is in one of three layers: the core (firm on the scalp) or the loose strands behind the body ("back") or over it
+# ("front"). A beard has its base on the jaw and loose strands below the chin that sway gently sideways with the unit's motion (sway).
+# All maths is integer: a 32-bit LCG for the seeded choices, an integer ellipse for the crown, rows then columns for every scan.
+
+const PARTS := "res://Assets/uv/parts/folk/"
+const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1),
+		Vector2i(0, -1), Vector2i(1, -1)]  # 0 east, clockwise on screen (2 is down)
+const N4: Array[Vector2i] = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]
+const LENGTHS := {"short": 0, "shoulder": 3, "long": 8}  # rows the loose hair hangs past the jaw
+const BEARDS := ["none", "stubble", "short", "long", "flowing"]
+const STYLES := ["straight", "long", "curly", "coily", "wild"]
+const DROOP := {6: [5, 7], 5: [4, 4], 4: [3, 3], 7: [0, 0], 0: [1, 1]}  # a lock bending a step down: [on the back side, on the front]
+
+
+# ---- seeded choices (Util/folk_hair.py fnv, Rng) ----
+static func fnv(s: String) -> int:
+	var h := 2166136261
+	for b in s.to_utf8_buffer():
+		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	return h
+
+
+class Rng:
+	var s := 0
+
+	func _init(seed: int) -> void:
+		s = seed & 0xFFFFFFFF
+
+	func next() -> int:
+		s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
+		return s >> 16
+
+	func below(n: int) -> int:
+		return next() % n if n > 0 else 0
+
+	func spread(avg: int, v: int) -> int:
+		return avg - v + below(2 * v + 1) if v > 0 else avg
+
+
+# A 0..1 (or 0..100) property as a whole percent (1 and under count as fractions).
+static func pct(v: Variant, default: int) -> int:
+	if v == null:
+		return default
+	if float(v) <= 1.0:
+		return int(float(v) * 100.0 + 0.5)
+	return int(v)
+
+
+static func _yx(a: Vector2i, b: Vector2i) -> bool:
+	return a.y < b.y or (a.y == b.y and a.x < b.x)
+
+
+static func _xy(a: Vector2i, b: Vector2i) -> bool:
+	return a.x < b.x or (a.x == b.x and a.y < b.y)
+
+
+static func _sorted(d: Dictionary) -> Array:
+	var ks := d.keys()
+	ks.sort_custom(_yx)
+	return ks
+
+
+# ---- configuration (Assets/rigs/folk.d/20-hair.json) ----
+static func conf() -> Dictionary:
+	return UvRig.rig("folk").get("hair_gen", {})
+
+
+# A hair ramp's 4 tones (dark to light): a name in hair_gen.ramps, or "#rrggbb" (a dye).
+static func ramp(name: String) -> Array[Color]:
+	if name.begins_with("#"):
+		return PartOps.dye_ramp(Color(name))
+	var rs: Dictionary = conf().get("ramps", {})
+	var r: Array = rs.get(name, rs.get("brunette", []))
+	var out: Array[Color] = []
+	for h: String in r:
+		out.append(Color(h))
+	return out
+
+
+# A beard's length: the spec's own, else the first tag that names one (hair_gen.beard_tags), else short.
+static func beard_length(spec: Dictionary, tags: Variant) -> String:
+	if String(spec.get("length", "")) in BEARDS:
+		return String(spec["length"])
+	var bt: Dictionary = conf().get("beard_tags", {})
+	if tags is Array:
+		for t: Variant in tags:
+			if bt.has(String(t)):
+				return String(bt[String(t)])
+	return "short"
+
+
+# ---- the face ----
+static func face_of(face_px: Dictionary, side: Dictionary) -> Dictionary:
+	var lo := 1 << 30
+	var hi := -(1 << 30)
+	var top := 1 << 30
+	var bot := -(1 << 30)
+	for k: Vector2i in face_px:
+		lo = mini(lo, k.x)
+		hi = maxi(hi, k.x)
+		top = mini(top, k.y)
+		bot = maxi(bot, k.y)
+	var ey := int(side["eye_at"][1])
+	var ex := int(side["eye_at"][0])
+	var gap := int(side.get("eye_gap", 3))
+	var F := {}
+	for k: Vector2i in face_px:
+		F[k] = true
+	return {"F": F, "lo": lo, "hi": hi, "top": top, "bot": bot, "ey": ey, "nx": ex + (gap + 1) / 2}
+
+
+static func boundary(M: Dictionary) -> Array:
+	var out := []
+	for k: Vector2i in _sorted(M):
+		for d in N4:
+			if not M.has(k + d):
+				out.append(k)
+				break
+	return out
+
+
+static func bbox(M: Dictionary) -> Rect2i:
+	var x0 := 1 << 30
+	var y0 := 1 << 30
+	var x1 := -(1 << 30)
+	var y1 := -(1 << 30)
+	for k: Vector2i in M:
+		x0 = mini(x0, k.x)
+		y0 = mini(y0, k.y)
+		x1 = maxi(x1, k.x)
+		y1 = maxi(y1, k.y)
+	return Rect2i(x0, y0, x1 - x0, y1 - y0)  # position and the far corner's offset (inclusive)
+
+
+# Orphans (no 4-neighbour) dropped, pinholes (all 4 neighbours hair) filled with their upper neighbour's tone. keep: never drop.
+static func clean(T: Dictionary, keep: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Vector2i in _sorted(T):
+		var has := keep.has(k)
+		for d in N4:
+			if T.has(k + d):
+				has = true
+		if has:
+			out[k] = T[k]
+	if out.is_empty():
+		return out
+	var b := bbox(out)
+	var fills := {}
+	for y in range(b.position.y, b.position.y + b.size.y + 1):
+		for x in range(b.position.x, b.position.x + b.size.x + 1):
+			var p := Vector2i(x, y)
+			if out.has(p):
+				continue
+			var all4 := true
+			for d in N4:
+				if not out.has(p + d):
+					all4 = false
+			if all4:
+				fills[p] = out[p + Vector2i(0, -1)]
+	out.merge(fills, true)
+	return out
+
+
+# ---- hair ----
+static func defaults(spec: Dictionary) -> Dictionary:
+	var s: Dictionary = (conf().get("styles", {}).get(String(spec.get("style", "straight")), {}) as Dictionary).duplicate()
+	s.merge(spec, true)
+	return s
+
+
+static func _length(s: Dictionary) -> int:
+	return int(LENGTHS.get(String(s.get("length", "short")), 0))
+
+
+# The dome over the scalp: an integer ellipse rounding over the face, `volume` px wider each side, down to the row over the eyes; a
+# window over the forehead at the front (the hairline). Returns [dome, top row, brow row].
+static func crown(f: Dictionary, s: Dictionary) -> Array:
+	var vol := int(s.get("volume", 1))
+	var up := maxi(1, int(s.get("crown", 1)))
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var top: int = f["top"]
+	var ey: int = f["ey"]
+	var F: Dictionary = f["F"]
+	var cy := ey - 1
+	var t0 := mini(mini(top - up, cy - 2), int(f["bot"]) - (hi - lo) - 1 - up)
+	var A := hi - lo + 2 * vol + 1
+	var B := 2 * (cy - t0) + 1
+	var cx2 := lo + hi
+	var D := {}
+	for y in range(t0, cy + 1):
+		for x in range(lo - vol - 1, hi + vol + 2):
+			if (2 * x - cx2) * (2 * x - cx2) * B * B + (2 * y - 2 * cy) * (2 * y - 2 * cy) * A * A <= A * A * B * B:
+				D[Vector2i(x, y)] = true
+	for k: Vector2i in F:
+		if k.y <= cy:
+			D[k] = true
+	var fr := int(s.get("fringe", 1))
+	var cx := (lo + hi + 1) / 2
+	var win := {}
+	if fr < 2:
+		for y in range(t0, cy + 1):
+			for x in range(cx, hi + 1):
+				if F.has(Vector2i(x, y)):
+					var rows_down := cy - y
+					var reach := 1 if fr == 1 else 2
+					if x >= hi - 1 and fr == 0:
+						reach += 1
+					if rows_down < reach and not (x == cx and rows_down == reach - 1 and reach > 1):
+						win[Vector2i(x, y)] = true
+	for k: Vector2i in D:
+		if k.x > hi and k.y >= top:
+			win[k] = true
+	for k: Vector2i in win:
+		D.erase(k)
+	return [D, t0, cy]
+
+
+# The loose hair below the dome: the back of the head past the ear (short), the curtain past the jaw (shoulder, long).
+static func hang(f: Dictionary, s: Dictionary, rng: Rng) -> Dictionary:
+	var vol := int(s.get("volume", 1))
+	var L := _length(s)
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var ey: int = f["ey"]
+	var bot: int = f["bot"]
+	var F: Dictionary = f["F"]
+	var cx := (lo + hi) / 2
+	var H := {}
+	var back := lo + 1 if L == 0 else cx
+	var end := ey + 1 if L == 0 else bot + L
+	var x0 := lo - vol
+	var wave := int(s.get("wave", 1 if String(s.get("style", "")) == "long" else 0))
+	var jit := int(s.get("ends", 1))
+	for x in range(x0, back + 1):
+		var e := end
+		if x == x0 or x == back:
+			e -= 1 + (1 if L >= 6 else 0)
+		if L > 0 and jit != 0:
+			e -= rng.below(jit + 1)
+		if L == 0 and x > lo:
+			e = ey
+		for y in range(ey - 1, e + 1):
+			if F.has(Vector2i(x, y)) and x > lo + 1:
+				continue
+			var sx := 0
+			if wave != 0 and y > bot:
+				sx = -1 if ((y - bot) / 3) % 2 == 1 else 0
+			H[Vector2i(x + sx, y)] = true
+	return H
+
+
+# A curl's pixels at size s (2..5) as [dx, dy, tone]: an integer disc, its first row's left half lit, its last row and right edge shaded.
+static func clump(s: int) -> Array:
+	var out := []
+	for dy in s:
+		for dx in s:
+			if (2 * dx - (s - 1)) * (2 * dx - (s - 1)) + (2 * dy - (s - 1)) * (2 * dy - (s - 1)) <= s * s - 2 + (2 if s == 2 else 0):
+				var t := 2
+				if dy == s - 1 or (dx == s - 1 and dy >= 1):
+					t = 1
+				elif dy == 0 and dx <= (s - 1) / 2 and s >= 3:
+					t = 3
+				elif dy == 1 and dx == 0 and s >= 4:
+					t = 3
+				out.append([dx, dy, t])
+	return out
+
+
+static func _curl_order(a: Array, b: Array) -> bool:
+	for i in [5, 0, 3, 4]:  # by lower edge, column, strand, segment (index 5 holds y + size)
+		if a[i] != b[i]:
+			return a[i] < b[i]
+	return false
+
+
+# Curly and coily hair as strands of curls (Util/folk_hair.py curls). -> [[x, y, size, strand, seg, y + size]] in drawing order.
+static func curls(f: Dictionary, s: Dictionary, D: Dictionary) -> Array:
+	var st := String(s.get("style", ""))
+	var segl := maxi(2, int(s.get("seg_len", 3 if st == "curly" else 2)))
+	var vr := int(s.get("seg_var", 1))
+	var segs_spec: Array = s.get("segments", []) if s.get("segments") else []
+	var lo: int = f["lo"]
+	var ey: int = f["ey"]
+	var bot: int = f["bot"]
+	var cy := ey - 1
+	var L := _length(s)
+	var tops := {}
+	for k: Vector2i in _sorted(D):
+		if not tops.has(k.x):
+			tops[k.x] = k.y
+	var pitch := maxi(2, segl - 1)
+	var out := []
+	var xs := tops.keys()
+	xs.sort()
+	var i := 0
+	for x in range(int(xs[0]), int(xs[-1]) + 1, pitch):
+		var ps: Dictionary = segs_spec[i % segs_spec.size()] if not segs_spec.is_empty() else {}
+		var r2 := Rng.new(fnv("%d:%d:%s" % [int(ps.get("seed", s.get("seed", 0))), i, st]))
+		var bias := int(ps.get("bias", 0))
+		var th := int(ps.get("thickness", 1)) - 1
+		var back := x <= lo + 1
+		var stop := cy if not back else (ey + 1 if L == 0 else bot + L)
+		if s.has("seg_count") and back and L == 0:
+			stop = maxi(stop, int(tops[x]) + int(s["seg_count"]) * (segl - 1))
+		var n := 0
+		var cx := x - (segl - 1) / 2 + r2.below(2) - (1 if back else 0)
+		var ccy: int = int(tops[x]) - (segl - 1) / 2 + (i % 2 if st == "coily" else r2.below(2))
+		while true:
+			var sz := maxi(2, mini(5, r2.spread(segl, vr if n > 0 else 0) + th))
+			out.append([cx, ccy, sz, i, n, ccy + sz])
+			n += 1
+			ccy += maxi(1, sz - 1)
+			if back and L > 0:
+				cx += -1 if r2.below(3) == 0 else 0
+			cx += bias if n % 2 == 0 else 0
+			if ccy + sz - 1 > stop:
+				break
+		i += 1
+	out.sort_custom(_curl_order)
+	return out
+
+
+# Where a pixel of the crown's upper outline lies along it, back (-1024) over the top (0) to front (1024).
+static func arc_key(k: Vector2i, cx2: int, cy: int) -> int:
+	var dx := 2 * k.x - cx2
+	var dy := 2 * cy - 2 * k.y
+	var q := (absi(dx) * 1024) / maxi(absi(dx) + absi(dy), 1)
+	return q if dx >= 0 else -q
+
+
+# Wild hair: tapered locks rooted along the crown's upper outline, bent down by their want of stiffness (Util/folk_hair.py spikes).
+static func spikes(f: Dictionary, s: Dictionary, rng: Rng, D: Dictionary) -> Dictionary:
+	var stiff := pct(s.get("stiffness"), 60)
+	var n := maxi(1, int(s.get("spikes", 5)))
+	var cx2: int = int(f["lo"]) + int(f["hi"])
+	var cy: int = int(f["ey"]) - 1
+	var edge := []
+	for k: Vector2i in boundary(D):
+		if k.y <= cy - 1 and not D.has(k + Vector2i(0, -1)):
+			edge.append([arc_key(k, cx2, cy), k.y, k.x])
+	edge.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
+	var out := {}
+	for i in n:
+		var e: Array = edge[(2 * i + 1) * edge.size() / (2 * n)]
+		var root := Vector2i(e[2], e[1])
+		var t: int = e[0]
+		var d := 4 if t < -700 else (5 if t < -250 else (6 if t <= 300 else 7))
+		var side := -1 if t < 0 else 1
+		var ln := maxi(1, rng.spread(int(s.get("spike_len", 3)), 1))
+		var path := [[root, d]]
+		var bend := 0
+		var c := root
+		for j in ln:
+			bend += 100 - stiff
+			if bend >= 100 and DROOP.has(d):
+				bend -= 100
+				d = DROOP[d][0 if side < 0 else 1]
+			c = c + DIRS[d]
+			path.append([c, d])
+		for j in path.size():
+			var cj: Vector2i = path[j][0]
+			var dj: int = path[j][1]
+			var w := 3 if j <= 1 else (2 if ln == 1 else 1 + (2 * (ln - j) + ln - 2) / (ln - 1))
+			if w == 1 and j > 0 and DIRS[dj].x != 0 and DIRS[dj].y != 0:
+				cj = Vector2i((path[j - 1][0] as Vector2i).x, cj.y)
+			var offs: Array = [-1, 0, 1] if w >= 3 else (([-1, 0] if side < 0 else [0, 1]) if w == 2 else [0])
+			var across := dj == 0 or dj == 4
+			for o: int in offs:
+				var q := Vector2i(cj.x, cj.y + o) if across else Vector2i(cj.x + o, cj.y)
+				var tn := 2
+				if j > 0 and w >= 3 and o == offs[0]:
+					tn = 3
+				elif j > 0 and w >= 2 and o == offs[-1]:
+					tn = 1
+				if j == path.size() - 1 and j > 0:
+					tn = 2 if w > 1 else (3 if side < 0 else 2)
+				if j > 0 or not D.has(q):
+					out[q] = tn
+	return out
+
+
+# A hair part for this face: {"tones": {Vector2i: 0..3}, "layer": {Vector2i: "core"|"back"|"front"}} in the face's coordinates.
+static func hair(face_px: Dictionary, side: Dictionary, spec: Dictionary) -> Dictionary:
+	var s := defaults(spec)
+	var f := face_of(face_px, side)
+	var st := String(s.get("style", "straight"))
+	var rng := Rng.new(fnv("%s:%s:%d" % ["hair", st, int(s.get("seed", 0))]))
+	var cr := crown(f, s)
+	var D: Dictionary = cr[0]
+	var cy: int = cr[2]
+	var F: Dictionary = f["F"]
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var ey: int = f["ey"]
+	var bot: int = f["bot"]
+	var L := _length(s)
+	var curly := st == "curly" or st == "coily"
+	var H := hang(f, s, rng) if not curly else {}
+	var M := D.duplicate()
+	M.merge(H, true)
+	var layer := {}
+	for k: Vector2i in _sorted(M):
+		if k.y <= ey or (k.y <= ey + 1 and k.x <= lo + 1):
+			layer[k] = "core"
+		elif k.x <= lo - 1 and k.y <= bot + 2 and L >= 6:
+			layer[k] = "front"
+		else:
+			layer[k] = "back"
+	var T := shade_base(f, s, M, D, layer)
+	if curly:
+		for c: Array in curls(f, s, D):
+			for p: Array in clump(c[2]):
+				var k := Vector2i(int(c[0]) + int(p[0]), int(c[1]) + int(p[1]))
+				T[k] = p[2]
+				if not layer.has(k):
+					layer[k] = "core" if k.y <= ey or (k.y <= ey + 1 and k.x <= lo + 1) else "back"
+	elif st == "wild":
+		var sp := spikes(f, s, rng, D)
+		for k: Vector2i in _sorted(sp):
+			T[k] = sp[k]
+			if not layer.has(k):
+				layer[k] = "core"
+	var win := {}
+	for k: Vector2i in F:
+		if k.y <= cy and not D.has(k) and k.x > (lo + hi) / 2 - 1:
+			win[k] = true
+	var fr := int(s.get("fringe", 1))
+	var out := {}
+	for k: Vector2i in _sorted(T):
+		if win.has(k):
+			continue
+		if F.has(k) and k.y > cy and k.x > lo + 1:
+			if not (fr >= 2 and k.y == cy + 1 and st == "wild" and k.x < hi):
+				continue
+			layer[k] = "front"
+		out[k] = int(T[k]) - (1 if layer.get(k, "") == "back" and int(T[k]) > 0 else 0)
+	if fr >= 2 and st == "wild":
+		for x in range((lo + hi + 1) / 2 + 1, hi + 1, 2):
+			var p := Vector2i(x, cy)
+			if out.has(p) and F.has(p) and not out.has(p + Vector2i(0, 1)):
+				out.erase(p)
+	if fr >= 2:
+		for k: Vector2i in out:
+			if k.y == cy and lo + 1 < k.x and F.has(k):
+				layer[k] = "front"
+	out = clean(out, {})
+	var ly := {}
+	for k: Vector2i in out:
+		ly[k] = layer[k] if layer.has(k) else layer.get(k + Vector2i(0, -1), "core")
+	return {"tones": out, "layer": ly}
+
+
+static func shade_base(f: Dictionary, s: Dictionary, M: Dictionary, D: Dictionary, layer: Dictionary) -> Dictionary:
+	var T := {}
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var ey: int = f["ey"]
+	var F: Dictionary = f["F"]
+	var cx := (lo + hi) / 2
+	var tops := {}
+	var ks := _sorted(M)
+	for k: Vector2i in ks:
+		if not tops.has(k.x):
+			tops[k.x] = k.y
+	var st := String(s.get("style", "straight"))
+	var streak := posmod(int(s.get("seed", 0)), 3)
+	for k: Vector2i in ks:
+		var x := k.x
+		var y := k.y
+		var t := 2
+		var below := M.has(Vector2i(x, y + 1)) or F.has(Vector2i(x, y + 1))
+		if not below:
+			t = 1 if layer.get(k, "") == "core" else 0
+		elif not M.has(Vector2i(x - 1, y)) and not F.has(Vector2i(x - 1, y)) and y > ey:
+			t = 1
+		if y - int(tops[x]) == 1 and cx - 2 <= x and x <= cx + 1 and D.has(k) and t == 2 and st != "wild":
+			t = 3
+		if (st == "straight" or st == "long") and y > ey + 1 and posmod(x + streak, 3) == 0 and t == 2:
+			t = 1
+		T[k] = t
+	return T
+
+
+# ---- beards ----
+static func beard(face_px: Dictionary, side: Dictionary, spec: Dictionary, tags: Variant = null) -> Dictionary:
+	var s: Dictionary = (conf().get("beard", {}) as Dictionary).duplicate()
+	s.merge(spec, true)
+	var L := beard_length(s, tags)
+	var f := face_of(face_px, side)
+	var F: Dictionary = f["F"]
+	var lo: int = f["lo"]
+	var hi: int = f["hi"]
+	var ey: int = f["ey"]
+	var bot: int = f["bot"]
+	var nx: int = f["nx"]
+	var my := ey + 2
+	var T := {}
+	var layer := {}
+	if L == "none":
+		return {"tones": T, "layer": layer}
+	var jaw0 := lo + 1
+	for k: Vector2i in _sorted(F):
+		var x := k.x
+		var y := k.y
+		if L == "stubble":
+			if (y == bot or (y == bot - 1 and x >= nx)) and x > jaw0:
+				T[k] = 1
+			continue
+		if y >= my and x >= jaw0 and k != Vector2i(nx - 1, my) and k != Vector2i(nx, my):
+			T[k] = 2
+		elif y >= ey + 1 and x == jaw0:
+			T[k] = 1
+	if L != "stubble":
+		T[Vector2i(nx - 2, my)] = T.get(Vector2i(nx - 2, my), 2)
+		if F.has(Vector2i(nx + 1, my)):
+			T[Vector2i(nx + 1, my)] = 2
+		if L == "flowing":
+			T[Vector2i(nx, my)] = 1
+	var drop: int = {"stubble": 0, "short": 1, "long": 4, "flowing": 7}[L]
+	if drop > 0:
+		var w0 := nx - 3 + (1 if L == "short" else 0)
+		var w1 := hi - (1 if L == "short" else 0)
+		if L == "flowing":
+			w0 = nx - 4
+		for y in range(bot + 1, bot + drop + 1):
+			var dep := y - bot
+			var a := w0
+			var b := w1
+			if L == "long" or L == "flowing":
+				a += (dep * 2) / 3 if L == "long" else dep / 2
+				b -= dep / 3
+			for x in range(a, b + 1):
+				if dep == drop and (x == a or x == b) and b - a >= 2:
+					continue
+				T[Vector2i(x, y)] = 2
+	var out := {}
+	var mid := nx - 1
+	for k: Vector2i in _sorted(T):
+		var x := k.x
+		var y := k.y
+		var t: int = T[k]
+		if t == 2:
+			if not T.has(Vector2i(x, y + 1)) and y >= bot:
+				t = 1
+			elif y > bot and not T.has(Vector2i(x - 1, y)):
+				t = 1
+			elif y == my and x >= nx + 1:
+				t = 3
+			elif bot <= y and y <= bot + drop - 2 and x == mid:
+				t = 3
+			elif L == "flowing" and bot + 3 <= y and y <= bot + drop - 2 and x == mid + 2:
+				t = 1
+		out[k] = t
+		layer[k] = "core" if y <= bot + (1 if L in ["short", "long", "flowing"] else 0) else "front"
+	var keep := {}
+	for k: Vector2i in out:
+		if F.has(k):
+			keep[k] = true
+	out = clean(out, keep)
+	var ly := {}
+	for k: Vector2i in out:
+		ly[k] = layer.get(k, "core")
+	return {"tones": out, "layer": ly}
+
+
+# ---- motion: the loose strands sway mostly sideways (the renderer hook) ----
+# How far (px, + screen right) the loose strands' tips trail this frame: against a run's lean or a strong sideways jostle, capped by the
+# part's own "sway" (default 1, never more than 2). A pose's "sway" sets it (a wind).
+static func sway_amount(pose: Dictionary, side: Dictionary) -> int:
+	var cap := clampi(int(side.get("sway", 1)), 0, 2)
+	if cap == 0:
+		return 0
+	var a := 0
+	var lean := float(pose.get("lean", 0)) if pose.get("lean") != null else 0.0
+	if lean >= 6:
+		a -= 1
+	elif lean <= -6:
+		a += 1
+	var j: Variant = pose.get("hair")
+	if j is Array and (j as Array).size() >= 2:
+		if String(j[0]) == "left":
+			a -= 1 if int(j[1]) >= 2 else 0
+		elif String(j[0]) == "right":
+			a += 1 if int(j[1]) >= 2 else 0
+	if pose.get("sway") != null:
+		a = int(pose["sway"])
+	return clampi(a, -cap, cap)
+
+
+# A beard's (or hair's) pixels with its loose ones (ctx "loose": their set, "root": the row they hang from) trailed sideways: each by
+# round(amount x depth / deepest), so the root holds and the tip moves most; a gap left inside a row is closed. Util/folk_hair.py sway.
+static func sway(px: Dictionary, pose: Dictionary, ctx: Dictionary) -> Dictionary:
+	var loose: Dictionary = ctx.get("loose", {})
+	var a := sway_amount(pose, ctx.get("side", {}))
+	if a == 0 or loose.is_empty():
+		return px
+	var root := int(ctx.get("root", 0))
+	var ks := []
+	for k: Vector2i in px:
+		if loose.has(k):
+			ks.append(k)
+	if ks.is_empty():
+		return px
+	ks.sort_custom(_yx)
+	var far := 1
+	for k: Vector2i in ks:
+		far = maxi(far, k.y - root)
+	var out := {}
+	for k: Vector2i in px:
+		if not loose.has(k):
+			out[k] = px[k]
+	for k: Vector2i in ks:
+		var dep := maxi(k.y - root, 0)
+		var m := (2 * absi(a) * dep + far) / (2 * far)
+		out[Vector2i(k.x + (m if a > 0 else -m), k.y)] = px[k]
+	var fills := {}
+	for k: Vector2i in ks:
+		if not out.has(k) and out.has(k + Vector2i(-1, 0)) and out.has(k + Vector2i(1, 0)):
+			fills[k] = out[k + Vector2i(1, 0)] if a < 0 else out[k + Vector2i(-1, 0)]
+	out.merge(fills, true)
+	return out
+
+
+# A hair part's jostle [dir, degree] bent by its stiffness (sidecar "stiff", 0..100): >= 70 a degree less, <= 30 a degree more, 0..2.
+static func motion(j: Variant, side: Dictionary) -> Variant:
+	if not (j is Array) or (j as Array).size() < 2:
+		return j
+	var st := int(side.get("stiff", 50))
+	var deg := int(j[1]) - (1 if st >= 70 else 0) + (1 if st <= 30 else 0)
+	return [j[0], clampi(deg, 0, 2)]
+
+
+# A generated hair's [core, back, front] by its sidecar's own layers ("loose": {"back": [[x, y], ...], "front": [...]}).
+static func parts(hair_px: Dictionary, side: Dictionary) -> Array:
+	var lz: Dictionary = side.get("loose", {}) if side.get("loose") else {}
+	var back := {}
+	var front := {}
+	for p: Array in lz.get("back", []):
+		back[Vector2i(int(p[0]), int(p[1]))] = true
+	for p: Array in lz.get("front", []):
+		front[Vector2i(int(p[0]), int(p[1]))] = true
+	var core := {}
+	var b := {}
+	var fr := {}
+	for k: Vector2i in hair_px:
+		if back.has(k):
+			b[k] = hair_px[k]
+		elif front.has(k):
+			fr[k] = hair_px[k]
+		else:
+			core[k] = hair_px[k]
+	return [core, b, fr]
+
+
+# ---- a part ----
+# A generated hair or beard for this face -> [size, {Vector2i: Color}, sidecar], as Util/folk_hair.py make_part.
+static func make_part(face_px: Dictionary, face_side: Dictionary, kind: String, spec: Dictionary, tags: Variant = null) -> Array:
+	var res := beard(face_px, face_side, spec, tags) if kind == "beard" else hair(face_px, face_side, spec)
+	var tones := ramp(String(spec.get("ramp", "brunette")))
+	var T: Dictionary = res["tones"]
+	var jx := int(face_side["joint"][0])
+	var jy := int(face_side["joint"][1])
+	var size := Vector2i(1, 1)
+	var px := {}
+	var ly := {}
+	var sx := 0
+	var sy := 0
+	if not T.is_empty():
+		var b := bbox(T)
+		sx = -mini(b.position.x, 0)
+		sy = -mini(b.position.y, 0)
+		size = Vector2i(b.position.x + b.size.x + sx + 1, b.position.y + b.size.y + sy + 1)
+		for k: Vector2i in _sorted(T):
+			px[k + Vector2i(sx, sy)] = tones[int(T[k])]
+			ly[k + Vector2i(sx, sy)] = res["layer"][k]
+	var back := []
+	var front := []
+	for k: Vector2i in _sorted(ly):
+		if ly[k] == "back":
+			back.append([k.x, k.y])
+		elif ly[k] == "front":
+			front.append([k.x, k.y])
+	var hexes := []
+	for c in tones:
+		hexes.append("#" + c.to_html(false))
+	var sd := {"ai": true, "slot": kind, "rig": "folk", "kind": kind, "generated": "Util/folk_hair.py", "spec": spec,
+		"joint": [jx + sx, jy + sy], "tolerance": 0, "materials": {"hair": hexes}, "loose": {"back": back, "front": front}}
+	if kind == "beard":
+		sd["sway"] = int(spec.get("sway", conf().get("beard", {}).get("sway", 1)))
+		sd["root"] = sy + int(face_of(face_px, face_side)["bot"]) + 1
+		var bs: Dictionary = (conf().get("beard", {}) as Dictionary).duplicate()
+		bs.merge(spec, true)
+		sd["length"] = beard_length(bs, tags)
+	else:
+		sd["stiff"] = pct(defaults(spec).get("stiffness"), 50)
+	return [size, px, sd]
+
+
+# A face part's raw pixels and sidecar by its path.
+static func face(path: String) -> Array:
+	var p := UvFigure.part(path)
+	return [PartOps.pixels(p.image()), p.info()]
+
+
+# A part made on the spot from the figure's "hair_spec" or "beard_spec" for its own face, recoloured by its ramps: [pixels, sidecar].
+static func _generated(fig: Dictionary, ctx: Dictionary, key: String, kind: String) -> Array:
+	var fc := face(String(fig["head"]))
+	var mp := make_part(fc[0], fc[1], kind, fig[key], fig.get("tags", []))
+	var sd: Dictionary = mp[2]
+	var mats := {"hair": []}
+	for h: String in sd["materials"]["hair"]:
+		mats["hair"].append(Color(h))
+	var mine := {}
+	var chosen: Dictionary = ctx.get("chosen", {})
+	if chosen.has("hair"):
+		mine["hair"] = chosen["hair"]
+	return [PartOps.recolor(mp[1], mats, mine, 0), sd]
+
+
+static func _covers(fig: Dictionary) -> String:
+	return String(UvFigure.part(fig["helmet"]).info().get("covers", "none")) if fig.get("helmet") else "none"
+
+
+# The renderer hook (HOOKS.md): after UvFolk.prepare's split-hair block. A generated hair (a part whose sidecar has "loose", or the
+# figure's "hair_spec") layers by its sidecar; a figure's "beard" or "beard_spec" goes into ctx["beard"].
+static func prepare(fig: Dictionary, ctx: Dictionary) -> void:
+	if (ctx.get("head", {}) as Dictionary).is_empty():
+		return
+	var hs := {}
+	if fig.get("hair") and not (ctx.get("hair", {}) as Dictionary).is_empty():
+		hs = UvFigure.part(fig["hair"]).info()
+	elif fig.get("hair_spec") and not fig.get("hair") and _covers(fig) == "none":
+		var g := _generated(fig, ctx, "hair_spec", "hair")
+		ctx["hair"] = g[0]
+		hs = g[1]
+		ctx["hair_at"] = -Vector2i(int(hs["joint"][0]), int(hs["joint"][1]))
+	if hs.get("loose") != null and hs.has("joint"):
+		ctx["hair_split"] = true
+		ctx["hair_side"] = hs
+		ctx["hair_parts"] = parts(ctx["hair"], hs)
+	var bs := {}
+	var bpx := {}
+	if fig.get("beard"):
+		bs = UvFigure.part(fig["beard"]).info()
+		bpx = UvFigure.dressed(fig["beard"], ctx.get("chosen", {}))
+	elif fig.get("beard_spec"):
+		var g := _generated(fig, ctx, "beard_spec", "beard")
+		bpx = g[0]
+		bs = g[1]
+	if not bs.is_empty():
+		var lz: Dictionary = bs.get("loose", {}) if bs.get("loose") else {}
+		var loose := {}
+		for p: Array in lz.get("back", []) + lz.get("front", []):
+			loose[Vector2i(int(p[0]), int(p[1]))] = true
+		var js: Array = bs.get("joint", [0, 0])
+		ctx["beard"] = {"px": bpx, "side": bs, "loose": loose, "root": int(bs.get("root", 0)), "at": -Vector2i(int(js[0]), int(js[1]))}
+
+
+# The beard's layer for UvFolk.frame's head stack: [pixels swayed for this pose, top-left, owner].
+static func beard_layer(ctx: Dictionary, pose: Dictionary, neck: Vector2i) -> Array:
+	var b: Dictionary = ctx["beard"]
+	return [sway(b["px"], pose, b), neck + (b["at"] as Vector2i), FolkMaterials.HAIR]
