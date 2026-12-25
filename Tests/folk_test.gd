@@ -188,7 +188,11 @@ func test_class_style() -> void:
 	for c: Array in [["paladin", "general"], ["fighter", "brute"], ["berserker", "brute"], ["bard", "odd"], ["spin", "loop"], ["rogue", ""], ["", ""]]:
 		ok(UvFolk.style_for(c[0], rig) == c[1], "%s plays %s (%s)" % [c[0], c[1], UvFolk.style_for(c[0], rig)])
 	var st: Dictionary = UvFolk.R()["styles"]
-	var was: Variant = (st["heavy"] as Dictionary).get("roles")
+	var was := {}  # every real style's roles, held aside so only heavy claims a class while this runs (class styles list fighter, bard...)
+	for k: String in st:
+		if (st[k] as Dictionary).has("roles"):
+			was[k] = (st[k] as Dictionary)["roles"]
+			(st[k] as Dictionary).erase("roles")
 	(st["heavy"] as Dictionary)["roles"] = ["fighter"]
 	UvFolk._roled.clear()
 	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
@@ -200,10 +204,9 @@ func test_class_style() -> void:
 	u.role = load("res://Roles/bard.tres")
 	(u.doll as UvDoll).style = &""
 	ok((DollLook.dressed(u) as UvDoll).style == &"", "a class with no style keeps the figure's")
-	if was == null:
-		(st["heavy"] as Dictionary).erase("roles")
-	else:
-		(st["heavy"] as Dictionary)["roles"] = was
+	(st["heavy"] as Dictionary).erase("roles")
+	for k: String in was:
+		(st[k] as Dictionary)["roles"] = was[k]
 	UvFolk._roled.clear()
 	u.free()
 
