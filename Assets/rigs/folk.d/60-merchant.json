@@ -1,0 +1,194 @@
+{
+  "_about": "the merchant style (a non-combatant trader, 2026-12-25): relaxed, chatty hands, a paunch carried forward; its fighting reads as untrained, its idle, walk and triumph lively; the animations it does not name come from steady, a little bigger",
+  "styles": {
+    "merchant": {
+      "title": "merchant",
+      "_note": "a trader's easy bustle: belly forward, hands always talking; scuffles are untrained (eyes shut, wild swings)",
+      "like": "steady",
+      "amp": 1.1,
+      "stand": {"al": [-8, 26], "ar": [12, 50], "ll": [-11, -8], "lr": [11, 9], "w": 60, "lean": 2, "back": ["ar"], "shade": ["ll"]},
+      "roles": [],
+      "anims": {
+        "idle": {
+          "fps": 6,
+          "loop": true,
+          "frames": [
+            {"stage": "rest", "weight": "both", "gravity": "mid"},
+            {"al": [-6, 34], "ar": [20, 70], "lean": 3, "mouth": "open", "stage": "lead", "weight": "both", "gravity": "mid"},
+            {"al": [-4, 40], "ar": [32, 92], "lean": 3, "mouth": "smile", "stage": "point", "weight": "both", "gravity": "mid"},
+            {"al": [-6, 34], "ar": [26, 80], "lean": 3, "mouth": "open", "head": [0, 1], "stage": "emphasis", "weight": "both", "gravity": "mid"},
+            {"al": [14, 72], "ar": [14, 52], "lean": 2, "mouth": "grin", "head": [0, 1], "stage": "switch", "weight": "both", "gravity": "mid"},
+            {"al": [20, 90], "ar": [12, 50], "lean": 3, "mouth": "open", "look": "ne", "head": [0, 1], "stage": "aside", "weight": "both", "gravity": "mid"},
+            {"al": [-6, 32], "ar": [16, 56], "lean": 3, "mouth": "smile", "head": [0, 1], "stage": "settle", "weight": "both", "gravity": "mid"},
+            {"al": [-8, 28], "ar": [13, 51], "mouth": "closed", "stage": "back", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "walk": {
+          "fps": 16,
+          "loop": true,
+          "frames": [
+            {"ll": [-18, -30], "lr": [22, 12], "stage": "contact", "weight": "both", "gravity": "mid", "hair": ["up", 1], "al": [10.0, 54.0], "ar": [0.0, 36.0], "lean": 3.0, "w": 60},
+            {"ll": [-10.0, -42.0], "lr": [38.0, -18.0], "stage": "down", "weight": "r", "gravity": "low", "hair": ["up", 2], "air": 0, "al": [5.9, 48.7], "ar": [4.1, 41.3], "lean": 4.2, "w": 60},
+            {"ll": [24, -12, 0.85], "lr": [3, 2], "stage": "passing", "weight": "r", "gravity": "mid", "air": 0, "al": [-4.0, 36.0], "ar": [14.0, 54.0], "lean": 3.5, "w": 60},
+            {"ll": [24.0, 8.0], "lr": [-12.0, -6.0], "stage": "up", "weight": "r", "gravity": "high", "hair": ["down", 1], "air": 0, "al": [-13.9, 23.3], "ar": [23.9, 66.7], "lean": 4.2, "w": 60, "mouth": "open"},
+            {"ll": [22, 12], "lr": [-18, -30], "stage": "contact", "weight": "both", "gravity": "mid", "hair": ["up", 1], "al": [-18.0, 18.0], "ar": [28.0, 72.0], "lean": 3.0, "w": 60, "mouth": "open"},
+            {"ll": [38.0, -18.0], "lr": [-10.0, -42.0], "stage": "down", "weight": "l", "gravity": "low", "hair": ["up", 2], "air": 0, "al": [-13.9, 23.3], "ar": [23.9, 66.7], "lean": 3.4, "w": 60},
+            {"ll": [3, 2], "lr": [24, -12, 0.85], "stage": "passing", "weight": "l", "gravity": "mid", "air": 0, "al": [-4.0, 36.0], "ar": [14.0, 54.0], "lean": 2.5, "w": 60, "mouth": "smile"},
+            {"ll": [-12.0, -6.0], "lr": [24.0, 8.0], "stage": "up", "weight": "l", "gravity": "high", "hair": ["down", 1], "air": 0, "al": [5.9, 48.7], "ar": [4.1, 41.3], "lean": 3.4, "w": 60, "mouth": "smile"}
+          ]
+        },
+        "ready": {
+          "fps": 8,
+          "loop": true,
+          "frames": [
+            {"al": [50, 120], "ar": [60, 130], "lean": -3, "mouth": "grimace", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "wary", "weight": "both", "gravity": "mid"},
+            {"al": [52, 122], "ar": [64, 134], "lean": -4, "mouth": "grimace", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "flinch", "weight": "both", "gravity": "mid"},
+            {"al": [56, 126], "ar": [66, 138], "lean": -4, "mouth": "open", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "plead", "weight": "both", "gravity": "mid"},
+            {"al": [54, 124], "ar": [62, 134], "lean": -3, "mouth": "open", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "hold", "weight": "both", "gravity": "mid"},
+            {"al": [48, 118], "ar": [58, 128], "lean": -3, "mouth": "grimace", "look": "ne", "ll": [-14, -10], "lr": [14, 11], "stage": "glance", "weight": "both", "gravity": "mid"},
+            {"al": [46, 114], "ar": [56, 124], "lean": -2, "mouth": "grimace", "look": "ne", "ll": [-14, -10], "lr": [14, 11], "stage": "shrink", "weight": "both", "gravity": "mid"},
+            {"al": [48, 116], "ar": [58, 126], "lean": -3, "mouth": "gasp", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "gulp", "weight": "both", "gravity": "mid"},
+            {"al": [50, 119], "ar": [60, 129], "lean": -3, "mouth": "grimace", "look": "e", "ll": [-14, -10], "lr": [14, 11], "stage": "poised", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "hurt": {
+          "fps": 16,
+          "frames": [
+            {"lean": -8, "x": -0.5, "al": [-40, -20], "ar": [58, 40], "eyes": "closed", "mouth": "gasp", "look": "nw", "hair": ["right", 2], "tilt": 6, "w": -20, "stage": "jolt", "weight": "both", "gravity": "mid"},
+            {"lean": -14, "x": -1, "head": [0, 0], "al": [-78, -40], "ar": [80, 60], "ll": [-14, -10], "lr": [16, 12], "eyes": "closed", "mouth": "gasp", "look": "nw", "hair": ["right", 1], "tilt": 7, "w": -20, "stage": "recoil", "weight": "both", "gravity": "mid"},
+            {"lean": -12, "x": -1, "al": [70, 140], "ar": [140, 160], "ll": [-14, -10], "lr": [16, 12], "eyes": "closed", "mouth": "grimace", "look": "nw", "tilt": 8, "w": 60, "stage": "cover", "weight": "both", "gravity": "mid"},
+            {"lean": -7, "x": -1, "head": [0, 1], "al": [76, 142], "ar": [30, 150], "ll": [-14, -10], "lr": [15, 11], "eyes": "closed", "mouth": "grimace", "look": "nw", "tilt": 8, "w": 60, "stage": "cower", "weight": "both", "gravity": "mid"},
+            {"lean": -4, "x": -0.5, "al": [34, 110], "ar": [30, 100], "eyes": "half", "mouth": "open", "look": "n", "w": 30, "stage": "peek", "weight": "both", "gravity": "mid"},
+            {"lean": -2, "al": [10, 70], "ar": [30, 82], "eyes": "half", "mouth": "exhale", "w": 0, "stage": "pat", "weight": "both", "gravity": "mid"},
+            {"lean": 0, "al": [-4, 40], "ar": [16, 60], "eyes": "open", "mouth": "frown", "stage": "ease", "weight": "both", "gravity": "mid"},
+            {"mouth": "closed", "stage": "recover", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "triumph": {
+          "fps": 12,
+          "frames": [
+            {"lean": -1, "al": [-30, -20], "ar": [34, 30], "mouth": "smile", "look": "ne", "stage": "lift", "weight": "both", "gravity": "mid"},
+            {"lean": 0, "al": [-100, -140], "ar": [140, 150], "mouth": "grin", "look": "n", "stage": "raise", "weight": "both", "gravity": "mid"},
+            {"lean": 0, "air": 1, "al": [-100, -160], "ar": [140, 160], "mouth": "grin", "look": "n", "ll": [-6, -6], "lr": [6, 6], "stage": "spring", "weight": "both", "gravity": "rising"},
+            {"lean": 0, "air": 2, "al": [-100, -170], "ar": [140, 170], "mouth": "open", "look": "n", "ll": [-4, -2], "lr": [4, 3], "stage": "apex", "weight": "both", "gravity": "high"},
+            {"lean": 0, "al": [-100, -152], "ar": [140, 152], "mouth": "grin", "look": "n", "ll": [-16, -14], "lr": [16, 16], "stage": "land", "weight": "both", "gravity": "low"},
+            {"lean": 0, "head": [0, -1], "al": [-100, -158], "ar": [140, 158], "mouth": "open", "look": "n", "stage": "cheer", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "head": [0, 1], "al": [20, 90], "ar": [32, 110], "mouth": "smile", "look": "e", "stage": "rub", "weight": "both", "gravity": "mid"},
+            {"lean": 3, "al": [-2, 30], "ar": [14, 52], "mouth": "smile", "look": "e", "stage": "pose", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "attack": {
+          "fps": 14,
+          "frames": [
+            {"lean": -4, "al": [20, 80], "ar": [60, 100], "mouth": "grimace", "look": "e", "w": 20, "stage": "anticipation", "weight": "both", "gravity": "mid"},
+            {"lean": -10, "x": -1, "al": [10, 60], "ar": [-100, -140], "ll": [-16, -10], "lr": [16, 10], "eyes": "closed", "mouth": "open", "look": "ne", "tilt": 4, "w": -60, "stage": "wind-up", "weight": "both", "gravity": "high"},
+            {"lean": 4, "al": [-10, 40], "ar": [95, 110], "eyes": "closed", "mouth": "open", "look": "e", "hair": ["left", 1], "w": 30, "stage": "swing", "weight": "both", "gravity": "mid"},
+            {"lean": 14, "x": 1, "al": [-30, 10], "ar": [120, 125], "ll": [-22, -40], "lr": [28, 12], "eyes": "closed", "mouth": "grimace", "look": "e", "hair": ["left", 2], "tilt": 15, "w": 45, "stage": "strike", "weight": "both", "gravity": "low"},
+            {"lean": 16, "x": 1, "al": [-40, -5], "ar": [124, 120], "ll": [-24, -46], "lr": [30, 12], "eyes": "closed", "mouth": "grimace", "look": "e", "tilt": 15, "w": 40, "stage": "impact", "weight": "both", "gravity": "low"},
+            {"lean": 14, "x": 1, "al": [40, 100], "ar": [150, 160], "ll": [-22, -36], "lr": [28, 14], "eyes": "half", "mouth": "open", "look": "e", "hair": ["right", 1], "tilt": 15, "w": 80, "stage": "follow-through", "weight": "both", "gravity": "mid"},
+            {"lean": 8, "al": [10, 60], "ar": [70, 90], "ll": [-14, -18], "lr": [20, 10], "eyes": "open", "mouth": "open", "look": "e", "w": 10, "stage": "stumble", "weight": "both", "gravity": "mid"},
+            {"lean": 4, "al": [-4, 36], "ar": [20, 60], "mouth": "closed", "w": 60, "stage": "recover", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "defeated": {
+          "fps": 8,
+          "frames": [
+            {"lean": 2, "ll": [-16, -20], "lr": [18, 16], "al": [-30, 0], "ar": [40, 20], "eyes": "half", "mouth": "gasp", "look": "s", "w": 30, "stage": "buckle", "weight": "both", "gravity": "mid"},
+            {"lean": -8, "x": -1, "ll": [-20, -40], "lr": [24, 10], "al": [-70, -30], "ar": [40, 50], "eyes": "closed", "mouth": "open", "look": "s", "w": -10, "stage": "stumble", "weight": "both", "gravity": "mid"},
+            {"lean": 6, "ll": [-8, -50], "lr": [44, 6], "al": [100, 165], "ar": [110, 170], "eyes": "closed", "mouth": "grimace", "look": "s", "tilt": 10, "w": 90, "stage": "hands-up", "weight": "both", "gravity": "mid"},
+            {"lean": 10, "ll": [-7, -55], "lr": [50, 5], "al": [40, 110], "ar": [30, 110], "eyes": "closed", "mouth": "frown", "look": "s", "tilt": 12, "w": 40, "stage": "kneel", "weight": "both", "gravity": "low"},
+            {"lean": 14, "ll": [-6, -80], "lr": [70, 0], "al": [10, 50], "ar": [20, 40], "eyes": "closed", "mouth": "frown", "look": "s", "tilt": 12, "w": -30, "stage": "fall", "weight": "both", "gravity": "low"},
+            {"lean": 16, "ll": [-4, -88], "lr": [80, 2], "al": [4, 10], "ar": [6, 12], "head": [0, 1], "eyes": "closed", "mouth": "exhale", "look": "s", "tilt": 12, "w": -60, "stage": "fallen", "weight": "both", "gravity": "low"},
+            {"lean": 16, "ll": [-4, -88], "lr": [80, 2], "al": [2, 6], "ar": [4, 8], "head": [0, 1], "eyes": "closed", "mouth": "closed", "look": "s", "tilt": 12, "w": -60, "stage": "still", "weight": "both", "gravity": "low"},
+            {"lean": 16, "ll": [-4, -88], "lr": [80, 2], "al": [2, 6], "ar": [4, 8], "head": [0, 1], "eyes": "closed", "mouth": "closed", "look": "s", "tilt": 12, "w": -60, "stage": "still", "weight": "both", "gravity": "low"}
+          ]
+        },
+        "haggle": {
+          "fps": 10,
+          "frames": [
+            {"lean": 3, "ar": [30, 78], "mouth": "open", "stage": "lift", "weight": "both", "gravity": "mid"},
+            {"lean": 4, "ar": [22, 72], "al": [-4, 34], "mouth": "open", "head": [0, 1], "stage": "offer", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [74, 104], "ar": [22, 70], "eyes": "half", "mouth": "frown", "look": "ne", "turn": -1, "head": [0, 1], "stage": "wave", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [52, 66], "ar": [22, 68], "eyes": "half", "mouth": "frown", "look": "e", "turn": 1, "head": [0, 1], "stage": "wave", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [74, 104], "ar": [22, 70], "eyes": "half", "mouth": "frown", "look": "ne", "turn": -1, "head": [0, 1], "stage": "wave", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [52, 66], "ar": [22, 68], "eyes": "half", "mouth": "grimace", "look": "e", "turn": 1, "head": [0, 1], "stage": "wave", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [30, 84], "ar": [40, 92], "mouth": "grin", "head": [0, 1], "stage": "shrug", "weight": "both", "gravity": "mid"},
+            {"lean": 2, "al": [-4, 36], "ar": [16, 56], "mouth": "smile", "stage": "settle", "weight": "both", "gravity": "mid"}
+          ],
+          "title": "haggling wave ??"
+        },
+        "weigh": {
+          "fps": 8,
+          "loop": true,
+          "frames": [
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 0], "stage": "level", "weight": "both", "gravity": "mid", "al": [26.0, 78.0], "ar": [38.0, 84.0]},
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 0], "stage": "tip", "weight": "both", "gravity": "mid", "al": [34.5, 102.0], "ar": [29.5, 60.0]},
+            {"lean": 4, "look": "s", "mouth": "frown", "head": [0, 1], "stage": "tip", "weight": "both", "gravity": "mid", "al": [38.0, 112.0], "ar": [26.0, 50.0], "eyes": "half"},
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 1], "stage": "tip", "weight": "both", "gravity": "mid", "al": [34.5, 102.0], "ar": [29.5, 60.0]},
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 1], "stage": "level", "weight": "both", "gravity": "mid", "al": [26.0, 78.0], "ar": [38.0, 84.0]},
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 1], "stage": "tip back", "weight": "both", "gravity": "mid", "al": [17.5, 54.0], "ar": [46.5, 108.0]},
+            {"lean": 4, "look": "s", "mouth": "smile", "head": [0, 0], "stage": "tip back", "weight": "both", "gravity": "mid", "al": [14.0, 44.0], "ar": [50.0, 118.0], "eyes": "half"},
+            {"lean": 4, "look": "s", "mouth": "closed", "head": [0, 0], "stage": "tip back", "weight": "both", "gravity": "mid", "al": [17.5, 54.0], "ar": [46.5, 108.0]}
+          ],
+          "title": "weighing coins ??"
+        },
+        "beckon": {
+          "fps": 10,
+          "frames": [
+            {"lean": 3, "ar": [40, 90], "mouth": "smile", "look": "e", "stage": "lift", "weight": "both", "gravity": "mid"},
+            {"lean": 5, "ar": [60, 118], "mouth": "smile", "look": "e", "head": [0, 1], "stage": "reach", "weight": "both", "gravity": "mid"},
+            {"lean": 5, "ar": [60, 80], "mouth": "open", "look": "e", "head": [0, 1], "stage": "curl", "weight": "both", "gravity": "mid"},
+            {"lean": 5, "ar": [62, 124], "mouth": "smile", "look": "e", "head": [0, 1], "stage": "reach", "weight": "both", "gravity": "mid"},
+            {"lean": 5, "ar": [60, 78], "mouth": "open", "look": "e", "head": [0, 1], "stage": "curl", "weight": "both", "gravity": "mid"},
+            {"lean": 5, "ar": [62, 122], "mouth": "smile", "look": "e", "head": [0, 1], "stage": "reach", "weight": "both", "gravity": "mid"},
+            {"lean": 4, "ar": [58, 76], "mouth": "open", "look": "e", "head": [0, 1], "stage": "curl", "weight": "both", "gravity": "mid"},
+            {"lean": 3, "ar": [18, 52], "mouth": "smile", "look": "e", "stage": "lower", "weight": "both", "gravity": "mid"}
+          ],
+          "title": "come-here beckon ??"
+        },
+        "bow": {
+          "fps": 8,
+          "frames": [
+            {"lean": 3, "al": [20, 95], "mouth": "smile", "look": "e", "stage": "hand to chest", "weight": "both", "gravity": "mid"},
+            {"lean": 14, "al": [22, 100], "ar": [-10, -6], "head": [0, 1], "look": "s", "mouth": "smile", "stage": "dip", "weight": "both", "gravity": "mid"},
+            {"lean": 26, "al": [24, 104], "ar": [-30, -20], "head": [0, 1], "look": "s", "eyes": "closed", "mouth": "smile", "stage": "bow", "weight": "both", "gravity": "mid"},
+            {"lean": 30, "al": [24, 104], "ar": [-34, -24], "head": [0, 1], "look": "s", "eyes": "closed", "mouth": "grin", "stage": "hold", "weight": "both", "gravity": "mid"},
+            {"lean": 30, "al": [24, 104], "ar": [-34, -24], "head": [0, 1], "look": "s", "eyes": "closed", "mouth": "grin", "stage": "hold", "weight": "both", "gravity": "mid"},
+            {"lean": 16, "al": [22, 100], "ar": [-14, -8], "head": [0, 1], "look": "s", "eyes": "half", "mouth": "smile", "stage": "rise", "weight": "both", "gravity": "mid"},
+            {"lean": 6, "al": [10, 70], "ar": [8, 40], "look": "ne", "mouth": "grin", "stage": "up", "weight": "both", "gravity": "mid"},
+            {"lean": 3, "al": [-6, 30], "ar": [13, 51], "look": "e", "mouth": "smile", "stage": "settle", "weight": "both", "gravity": "mid"}
+          ],
+          "title": "grateful bow ??"
+        },
+        "walk_in": {
+          "fps": 10,
+          "frames": [
+            {"lean": 2.5, "al": [-6, 34], "ar": [13, 53], "ll": [-10, -10], "lr": [12, 6], "stage": "lead in", "weight": "both", "gravity": "mid"},
+            {"lean": 3, "al": [4, 44], "ar": [8, 42], "ll": [-8, -14], "lr": [12, 4], "stage": "lead in", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "walk_out": {
+          "fps": 10,
+          "frames": [
+            {"lean": 3, "al": [2, 40], "ar": [10, 44], "ll": [-6, -8], "lr": [10, 2], "stage": "lead out", "weight": "both", "gravity": "mid"},
+            {"lean": 2.5, "al": [-6, 32], "ar": [13, 50], "ll": [-9, -8], "lr": [11, 5], "stage": "lead out", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "ready_in": {
+          "fps": 10,
+          "frames": [
+            {"lean": 0, "al": [30, 70], "ar": [38, 96], "ll": [-12, -8], "lr": [12, 10], "mouth": "grimace", "stage": "lead in", "weight": "both", "gravity": "mid"},
+            {"lean": -2, "al": [44, 104], "ar": [54, 122], "ll": [-14, -10], "lr": [14, 11], "mouth": "grimace", "stage": "lead in", "weight": "both", "gravity": "mid"}
+          ]
+        },
+        "ready_out": {
+          "fps": 10,
+          "frames": [
+            {"lean": -1, "al": [34, 80], "ar": [40, 92], "ll": [-13, -9], "lr": [13, 10], "mouth": "frown", "stage": "lead out", "weight": "both", "gravity": "mid"},
+            {"lean": 1, "al": [8, 38], "ar": [16, 56], "ll": [-11, -8], "lr": [11, 9], "mouth": "closed", "stage": "lead out", "weight": "both", "gravity": "mid"}
+          ]
+        }
+      }
+    }
+  }
+}
