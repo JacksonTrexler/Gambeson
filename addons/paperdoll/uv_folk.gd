@@ -173,6 +173,7 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var Oy := int(Rg["origin"][1])
 	var nl := float(B["neck"][0])
 	var nw := float(B["neck"][1])
+	var tuck := int(B["neck"][2]) if (B["neck"] as Array).size() > 2 else 0  # the head rests this many rows down over the neck
 	var tl := float(B["torso"][0])
 	var tw0 := float(B["torso"][1])
 	var tw1 := float(B["torso"][2])
@@ -249,12 +250,12 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	out.append(["s", P, add(P, up, -hl), hw, hw, flags("s")])
 	out.append_array(sk)
 	out.append_array([["b", belt_top, P, tw1, tw1, flags("b")],
-			["t", T, belt_top, tw0, tw1, flags("t")], ["n", N, T, nw, nw, flags("n")]])
+			["t", T, belt_top, tw0, tw1, flags("t")], ["n", N, T, nw, nw, flags("n") | SHADE]])
 	for k: String in ["al", "ar"]:
 		if not k in back:
 			out.append_array(arms[k])
 	var hd: Array = pose.get("head", [0, 0])
-	an["neck"] = [rnd(N[0]) - Ox + int(hd[0]), rnd(N[1]) - Oy + int(hd[1])]
+	an["neck"] = [rnd(N[0]) - Ox + int(hd[0]), rnd(N[1]) - Oy + int(hd[1]) + tuck]
 	if pose.get("over", false):
 		an["weapon"] = "over"
 	return [out, an]
@@ -326,6 +327,13 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 			if not mine.has(k):
 				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
 			s += 0.5
+		if ch == "n":  # the neck sits between the torso's back and its front: the collar (the torso's top texel row) stays over it
+			var tv: int = (rc["t"] as Rect2i).position.y
+			for k: Vector2i in mine.keys():
+				if out.has(k):
+					var o3: Vector3i = out[k]
+					if letter_at(o3.x, o3.y) == "t" and o3.y == tv:
+						mine.erase(k)
 		if axis != "y" and (Bd["foot"] as Array).size() > 2:  # a shaped foot: its top row only over the heel and instep, the toe one row
 			var keep := int(ceil(r.size.x * float(Bd["foot"][2]) / float(Bd["foot"][0])))
 			for k: Vector2i in mine.keys():

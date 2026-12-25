@@ -245,8 +245,9 @@
   "small": {
    "title": "small (halfling)",
    "neck": [
-    0,
-    2
+    2,
+    2,
+    1
    ],
    "torso": [
     5,
@@ -281,8 +282,9 @@
   "stout": {
    "title": "stout (dwarf)",
    "neck": [
-    0,
-    3
+    2,
+    3,
+    1
    ],
    "torso": [
     6,
@@ -317,8 +319,9 @@
   "medium": {
    "title": "medium",
    "neck": [
-    0,
-    2
+    2,
+    2,
+    1
    ],
    "torso": [
     8,
@@ -353,8 +356,9 @@
   "tall": {
    "title": "tall (elf)",
    "neck": [
-    0,
-    2
+    2,
+    2,
+    1
    ],
    "torso": [
     8,
@@ -389,8 +393,9 @@
   "large": {
    "title": "large (orc)",
    "neck": [
-    0,
-    3
+    2,
+    3,
+    1
    ],
    "torso": [
     9,
@@ -423,7 +428,7 @@
    "shoulder_slope": 1
   }
  },
- "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet').",
+ "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet'). neck [length, width, tuck]: a short neck in the skin's shadow tone between the torso's back and its collar, the head resting tuck rows down over it, so it barely shows (the user, 2026-12-24).",
  "default_style": "steady",
  "_poses": "a pose: al, ar (screen-left and screen-right arm) [upper arm, forearm] in degrees from straight down, positive toward screen right; ll, lr the legs [thigh, shin] the same way (a third and fourth number shorten the halves: 0.6 is a knee raised toward the viewer); lean the torso, degrees, positive to screen right; turn shifts the torso's front a texel (-1 left, 1 right); x a shift; air lifts the feet off the ground (a hop), the lowest foot otherwise stands on it; head [dx, dy] and look (n, ne ... nw) the head; eyes open, half or closed; w the held weapon's angle (degrees counterclockwise from screen right: 90 straight up); over draws the weapon over the body; back lists the arms drawn behind the torso, shaded (al, ar); gleam glints the weapon's tip. A pose leaves out what it keeps from the style's stand pose.",
  "styles": {
@@ -1188,7 +1193,7 @@
        "stage": "wind-up",
        "weight": "both",
        "gravity": "high",
-       "tilt": 2,
+       "tilt": 1,
        "gaze": 0
       },
       {
@@ -1219,7 +1224,7 @@
         "left",
         1
        ],
-       "tilt": 1
+       "tilt": 0
       },
       {
        "ar": [
@@ -1278,7 +1283,7 @@
         "left",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "ar": [
@@ -1307,7 +1312,7 @@
         "right",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "lean": 6.0,
@@ -1330,8 +1335,7 @@
        "w": -1.0,
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid",
-       "tilt": 15
+       "gravity": "mid"
       },
       {
        "ar": [
@@ -1409,7 +1413,7 @@
        "stage": "wind-up",
        "weight": "both",
        "gravity": "high",
-       "tilt": 1,
+       "tilt": 0,
        "gaze": 0
       },
       {
@@ -1526,8 +1530,7 @@
        "hair": [
         "right",
         1
-       ],
-       "tilt": 15
+       ]
       },
       {
        "lean": 7.5,
@@ -1629,7 +1632,7 @@
        "stage": "wind-up",
        "weight": "both",
        "gravity": "high",
-       "tilt": 3,
+       "tilt": 2,
        "gaze": 2
       },
       {
@@ -1660,7 +1663,7 @@
         "left",
         1
        ],
-       "tilt": 2
+       "tilt": 1
       },
       {
        "ar": [
@@ -1690,7 +1693,7 @@
         "left",
         2
        ],
-       "tilt": 13
+       "tilt": 14
       },
       {
        "lean": 17.0,
@@ -1721,7 +1724,7 @@
         "left",
         1
        ],
-       "tilt": 12
+       "tilt": 13
       },
       {
        "ar": [
@@ -1752,7 +1755,7 @@
         "right",
         1
        ],
-       "tilt": 13
+       "tilt": 14
       },
       {
        "lean": 12.0,
@@ -4601,7 +4604,7 @@
        "stage": "wind-up",
        "weight": "both",
        "gravity": "high",
-       "tilt": 2,
+       "tilt": 1,
        "gaze": 0
       },
       {
@@ -4632,7 +4635,7 @@
         "left",
         1
        ],
-       "tilt": 1
+       "tilt": 0
       },
       {
        "ar": [
@@ -4692,7 +4695,7 @@
         "left",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "ar": [
@@ -4722,7 +4725,7 @@
         "right",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "lean": 8.0,
@@ -4745,8 +4748,7 @@
        "w": -156.0,
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid",
-       "tilt": 15
+       "gravity": "mid"
       },
       {
        "ar": [
@@ -4982,7 +4984,7 @@
        "stage": "wind-up",
        "weight": "both",
        "gravity": "high",
-       "tilt": 2,
+       "tilt": 1,
        "gaze": 0
       },
       {
@@ -5013,7 +5015,7 @@
         "left",
         1
        ],
-       "tilt": 1
+       "tilt": 0
       },
       {
        "ar": [
@@ -5074,7 +5076,7 @@
         "left",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "ar": [
@@ -5105,7 +5107,7 @@
         "right",
         1
        ],
-       "tilt": 14
+       "tilt": 15
       },
       {
        "lean": 12.0,
@@ -5129,8 +5131,7 @@
        "back": [],
        "stage": "recoil",
        "weight": "both",
-       "gravity": "mid",
-       "tilt": 15
+       "gravity": "mid"
       },
       {
        "ar": [

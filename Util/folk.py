@@ -143,7 +143,8 @@ def bones(body, pose):
     rig's origin: feet stand on its row). body: a bodies name, or a body dict (folk_body.body_of: a figure's build over it)."""
     B = body if isinstance(body, dict) else R()["bodies"][body]
     O = R()["origin"]
-    nl, nw = B["neck"]
+    nl, nw = B["neck"][0], B["neck"][1]
+    tuck = B["neck"][2] if len(B["neck"]) > 2 else 0  # the head rests this many rows down over the neck
     tl, tw0, tw1 = B["torso"]
     bl = B["belt"]
     hl, hw = B["hips"]
@@ -221,12 +222,12 @@ def bones(body, pose):
         w1 = min(max(hw + (2.0 if lg else 1.0), spread), hw + (4.0 if lg else 3.0))
         sk = [("s", P, (mx, by), hw, w1, flags("s") | SKIRT)]
     out += [("s", P, add(P, up, -hl), hw, hw, flags("s"))] + sk + [("b", belt_top, P, tw1, tw1, flags("b")),
-            ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n"))]
+            ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n") | SHADE)]
     for k in ("al", "ar"):
         if k not in back:
             out += arms[k]
     hx, hy = pose.get("head", [0, 0])
-    an["neck"] = [rnd(N[0]) - O[0] + int(hx), rnd(N[1]) - O[1] + int(hy)]
+    an["neck"] = [rnd(N[0]) - O[0] + int(hx), rnd(N[1]) - O[1] + int(hy) + int(tuck)]
     if pose.get("over"):
         an["weapon"] = "over"
     return out, an
@@ -302,6 +303,9 @@ def skin(body, pose):
             if k not in mine:
                 mine[k] = texel(s, 0.0)
             s += 0.5
+        if ch == "n":  # the neck sits between the torso's back and its front: the collar (the torso's top texel row) stays over it
+            tv = rc["t"][1]
+            mine = {k: t3 for k, t3 in mine.items() if not (k in out and letter_at(out[k][0], out[k][1]) == "t" and out[k][1] == tv)}
         if axis != "y" and len(Bd["foot"]) > 2:  # a shaped foot: its top row only over the heel and instep, the toe one row (no flat slabs)
             keep = int(math.ceil(tw * float(Bd["foot"][2]) / float(Bd["foot"][0])))
             for k in list(mine):
