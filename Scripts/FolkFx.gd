@@ -15,6 +15,7 @@ var strength := 1.0  # how strongly the playing effect plays (scaled())
 var playing := ""  # the effect's name
 var t := 0.0
 var _alpha := 1.0
+var _drawn := ""  # what it shows now (animation, frame, step, flip): a held pose redraws only when one changes
 
 
 # Plays effect `name` (Assets/rigs/folk.json effects, or emotes) over `host`, dressed as `doll`, at `strength` (scaled(): 1 as written,
@@ -33,6 +34,7 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_stre
 	fx.looping = bool(e.get("loop", false))
 	fx.fps = float(e.get("fps", 12))
 	fx.t = 0.0
+	fx._drawn = ""
 	fx._show()
 	return fx
 
@@ -46,6 +48,7 @@ static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -
 	if change.is_empty():
 		if fx:
 			fx.held = {}
+			fx._drawn = ""
 			fx._show()
 		return null
 	fx = _made_on(on)
@@ -53,6 +56,7 @@ static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -
 		fx.doll = as_doll
 	fx.host = on
 	fx.held = change.duplicate(true)
+	fx._drawn = ""
 	fx._show()
 	return fx
 
@@ -110,6 +114,7 @@ static func stop(on: AnimatedSprite2D) -> void:
 	if fx:
 		fx.steps = []
 		fx.looping = false
+		fx._drawn = ""
 		fx._show()
 
 
@@ -125,6 +130,9 @@ func _show() -> void:
 	if not host or (i >= steps.size() and held.is_empty()):
 		finish()
 		return
+	var drawn := "%s|%d|%d|%s" % [host.animation, host.frame, i if i < steps.size() else -1, host.flip_h]
+	if drawn == _drawn:
+		return
 	var change := held.duplicate(true)
 	if i < steps.size():
 		change = UvFolk.pose_plus(change, steps[i]) if not change.is_empty() else steps[i]
@@ -133,6 +141,7 @@ func _show() -> void:
 		finish()
 		return
 	texture = tex
+	_drawn = drawn
 	centered = host.centered
 	offset = host.offset
 	flip_h = host.flip_h

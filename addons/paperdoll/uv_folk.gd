@@ -24,6 +24,8 @@ const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish":
 const MOVES := ["walk", "run", "ready"]  # loops with frames that lead in from standing (_in) and back to it (_out)
 
 static var _rects := {}
+static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or dye changing, or another unit of the same body, skins nothing anew
+const SKINS_MAX := 2048
 
 
 static func R() -> Dictionary:
@@ -262,6 +264,16 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 
 
 # {Vector2i: Vector3i (u, v, b)} in cell pixels, later bones over earlier ones, and the frame's anchors (Util/folk.py skin).
+# skin(), kept: read only (frame() never changes what it returns). Cleared with the rig (Bioforge.forget_rig).
+static func skinned(body: Variant, pose: Dictionary) -> Array:
+	var key := JSON.stringify(body, "", true) + JSON.stringify(pose, "", true)
+	if not _skins.has(key):
+		if _skins.size() >= SKINS_MAX:
+			_skins.clear()
+		_skins[key] = skin(body, pose)
+	return _skins[key]
+
+
 static func skin(body: Variant, pose: Dictionary) -> Array:
 	var rc := rects()
 	var turn := int(pose.get("turn", 0))
@@ -641,7 +653,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if String(ctx.get("skirt", "")) != "" and not pose.get("skirt"):
 		pose = pose.duplicate()
 		pose["skirt"] = ctx["skirt"]  # a robe's skirt over the legs
-	var sk := skin(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
+	var sk := skinned(FolkBuild.body_of(fig), pose)  # its body with its build (FolkBuild)
 	var px: Dictionary = sk[0]
 	var fr: Dictionary = sk[1]
 	var img := Image.create_empty(cell + 2 * pad, cell, false, Image.FORMAT_RGBA8)

@@ -447,6 +447,7 @@ static func forget_rig() -> void:
 	UvRig._rigs.erase(UvFolk.RIG)
 	FolkIdiom._routines.clear()
 	UvFolk._rects.clear()
+	UvFolk._skins.clear()
 	UvDoll._made.clear()
 
 

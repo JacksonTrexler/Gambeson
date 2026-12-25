@@ -232,6 +232,13 @@ func test_unit_holds_a_pose_at_run_time() -> void:
 	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
 	ok(fx != null and int(fx.held.get("gaze", -1)) == 4 and int(fx.held.get("tilt", -1)) == 4, "it looks up, head and eyes, at run time")
 	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
+	if fx:
+		fx.texture = null
+		fx._process(0.0)
+		var idle := fx.texture == null
+		u.sprite.frame = (u.sprite.frame + 1) % u.sprite.sprite_frames.get_frame_count(u.sprite.animation)
+		fx._process(0.0)
+		ok(idle and fx.texture != null, "a held pose redraws only when its frame moves on")
 	u.wince(&"flinch")
 	if fx:
 		fx._process(1.0)

@@ -196,6 +196,12 @@ func test_doll_keeps_tags() -> void:
 	ok(d.still().get_data() != still.get_data(), "its frames show them")
 	var back := UvDoll.from_dict(d.to_dict())
 	ok(back.material_tags.has("*") and String(back.material_tags["boots"][0]) == "soaked", "they keep through a save")
+	var made := UvDoll._made.duplicate()
+	UvDoll._made.clear()
+	for i in UvDoll.MADE_MAX + 5:
+		UvDoll._keep("probe%d" % i, SpriteFrames.new())
+	ok(UvDoll._made.size() == UvDoll.MADE_MAX and not UvDoll._made.has("probe0") and UvDoll._made.has("probe%d" % (UvDoll.MADE_MAX + 4)), "composed looks are bounded: the oldest go")
+	UvDoll._made = made
 	var t := d.tagged({"skin": ["bleeding"]})
 	ok(t != d and t.material_tags.has("skin") and not d.material_tags.has("skin"), "tagged() is a copy with more tags")
 	d.species = &"dwarf"
@@ -211,7 +217,10 @@ func test_unit_wounds_and_wet_boots() -> void:
 	u.doll = d
 	tree.root.add_child(u)
 	var dry := u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image()
+	var dressed := [0]
+	u.sprite.sprite_frames_changed.connect(func() -> void: dressed[0] += 1)
 	u.wet(&"boots", 10.0)
+	ok(dressed[0] == 1, "dressed anew once for soaked and damp (%d)" % dressed[0])
 	var lt := u.live_tags()
 	ok(lt.has("boots") and "soaked" in lt["boots"] and "damp" in lt["boots"], "stepping in a puddle soaks the boots (%s)" % lt)
 	ok(u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image().get_data() != dry.get_data(), "the boots show it")

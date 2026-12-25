@@ -6183,13 +6183,12 @@ var material_fx := {}
 
 # A part bleeds for a while: blood beads run down it and drip off (a folk figure's "bleeding" tag on that slot, part or material).
 func wound(part: StringName = &"skin", seconds := 8.0) -> void:
-	_tag_for(String(part), "bleeding", seconds)
+	_tag_for(String(part), {"bleeding": seconds})
 
 
 # Stepped in a puddle (or waded): that slot soaked, then damp as it dries, then dry again.
 func wet(slot: StringName = &"boots", seconds := 20.0) -> void:
-	_tag_for(String(slot), "soaked", seconds * 0.6)
-	_tag_for(String(slot), "damp", seconds)
+	_tag_for(String(slot), {"soaked": seconds * 0.6, "damp": seconds})  # both at once: dressed anew once
 
 
 # Its live material tags as a doll takes them: key -> [tag].
@@ -6223,12 +6222,15 @@ func age_materials(dt: float) -> void:
 		clock.stop()
 
 
-func _tag_for(key: String, tag: String, seconds: float) -> void:
-	if seconds <= 0.0:
-		return
+# Lays tags (tag -> seconds) on key for that long (or as long as they already had), dressing its frames anew once if that changed them.
+func _tag_for(key: String, add: Dictionary) -> void:
 	var was := live_tags()
 	var tags: Dictionary = material_fx.get(key, {})
-	tags[tag] = maxf(float(tags.get(tag, 0.0)), seconds)
+	for tag: String in add:
+		if float(add[tag]) > 0.0:
+			tags[tag] = maxf(float(tags.get(tag, 0.0)), float(add[tag]))
+	if tags.is_empty():
+		return
 	material_fx[key] = tags
 	if live_tags() != was:
 		_dress()
