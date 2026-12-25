@@ -69,8 +69,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       },
       {
@@ -99,8 +99,8 @@
        ],
        "lean": 10.5,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "stage": "inhale",
        "weight": "both",
@@ -132,8 +132,8 @@
        ],
        "lean": 10.5,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "look": "e",
        "gaze": 0,
@@ -167,8 +167,8 @@
        ],
        "lean": 10.5,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "tilt": 1,
        "look": "e",
@@ -203,8 +203,8 @@
        ],
        "lean": 10,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "eyes": "half",
        "mouth": "exhale",
@@ -241,8 +241,8 @@
        ],
        "lean": 10,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "tilt": 2,
        "look": "e",
@@ -277,8 +277,8 @@
        ],
        "lean": 10,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "look": "e",
        "gaze": 0,
@@ -313,8 +313,8 @@
        ],
        "lean": 10,
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "tilt": 0,
        "stage": "settle",
@@ -938,7 +938,7 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
+        0,
         1
        ]
       },
@@ -1005,8 +1005,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       },
       {
@@ -1038,8 +1038,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -1076,8 +1076,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "look": "e",
        "gaze": 0
@@ -1182,8 +1182,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ],
        "look": "e",
        "gaze": 0
@@ -1439,8 +1439,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       },
       {
@@ -1472,8 +1472,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -1796,8 +1796,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -2163,8 +2163,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -2508,8 +2508,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       },
       {
@@ -2814,8 +2814,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -3150,8 +3150,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
@@ -3545,8 +3545,8 @@
        "weight": "both",
        "gravity": "mid",
        "head": [
-        1,
-        1
+        0,
+        0
        ]
       }
      ]
