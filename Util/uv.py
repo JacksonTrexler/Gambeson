@@ -688,7 +688,7 @@ def check(rep):
     for p in figures():
         fig = load(p)
         is_rig = rig.is_rig(fig)
-        for k in ("base", "head", "hair", "helmet", "weapon", "tail", "horns"):
+        for k in ("base", "head", "hair", "beard", "helmet", "weapon", "tail", "horns"):
             if fig.get(k) and not os.path.exists(path(fig[k])):
                 rep.err(rel(p), "%s %s is missing" % (k, fig[k]))
         for t in fig.get("textures", []):
