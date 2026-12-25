@@ -63,6 +63,9 @@ var key_look := InputScheme.Keys.FULL:  # how its number key is drawn (InputSche
 			queue_redraw()
 var badge := 0  # a count in a circle in the square's top right (set_badge(): charges left, ...); 0 none. A TickCounter: it ticks as it changes
 var sense := 2  # how much of the skill the player's side makes out (HUD.skill_sense()): 2 all, 1 its name, 0 nothing
+var impact := {}  # stat -> the share of what the skill does that stat brings, as the player's side foresees it (Hue.impact()): a fill in that stat's hue (set_hue())
+var scores := {}  # ...and the scores it foresees them by (Judgement.card().stats): a higher score, a stronger hue (Hue.level())
+var states: Array[StringName] = []  # what is on the skill (Hue.skill_states(): boosted, cursed): its fill and stripe take each state's look (Hue.paint())
 var _dragging := false
 var _marquee: MarqueeLabel
 var _tick: TickCounter  # the badge
@@ -99,6 +102,7 @@ func _init() -> void:
 	_tick = TickCounter.new()
 	add_child(_tick)
 	gui_input.connect(_on_gui_input)
+	add_to_group(Hue.GROUP)  # a stat colour changed in Settings > Visual: redrawn
 
 
 func set_state(i: int, s: Skill, r: int, is_armed: bool, is_on: bool, can_use: bool, can_edit: bool,
@@ -143,6 +147,21 @@ func set_lent(item_name: String) -> void:
 
 
 # The slot's kind on its unit (plain, clover or typed), and whether it works now.
+# The skill's stat fill and states (the user, 2026-12-23: "if a unit can predict stats > impact on skills of a perceived unit, colorize that
+# skill accordingly via gradient fill. a high strength character should have a strike skill with a brilliant orange / str color filling most of
+# it, gradient into usual styling for skill. if a skill is boosted, cursed etc it should be adaptive accordingly"). share: Hue.impact();
+# seen: the scores behind it; on: Hue.skill_states(). The fill runs from the slot's left by each stat's share, then fades into its usual look.
+func set_hue(share: Dictionary, seen: Dictionary, on: Array[StringName]) -> void:
+	if share == impact and seen == scores and on == states:
+		return
+	impact = share
+	scores = seen
+	states = on
+	if Hue.pulses(states):
+		set_process(true)
+	queue_redraw()
+
+
 func set_kind(k: StringName, does_work: bool) -> void:
 	kind = k
 	clover = k == &"clover"
@@ -186,7 +205,7 @@ func set_off(n: int, by_curse := false, is_sealed := false, src: Skill = null) -
 
 func _process(_delta: float) -> void:
 	queue_redraw()  # quivering, a switch turning, or a passive lit
-	if not (cursed or switching) and _glow() <= 0.0:
+	if not (cursed or switching or (skill and Hue.pulses(states))) and _glow() <= 0.0:
 		set_process(false)
 
 
@@ -216,8 +235,43 @@ func set_switching(to: String) -> void:
 	switching = to != ""
 	if switching:
 		tooltip_text = "Switching to %s\n%s" % [to, tooltip_text]
-	set_process(cursed or switching or _glow() > 0.0)
+	set_process(cursed or switching or _glow() > 0.0 or Hue.pulses(states))
 	queue_redraw()
+
+
+# The fill of the skill's stat shares over `area` (set_hue()): each stat's hue, as strong as its score and under the skill's states, across
+# its share of the width (by HueTuning.impact_curve), blending into the next, the last fading into the slot over HueTuning.impact_fade px. Shares under impact_floor
+# draw nothing. *Largest share first, from the left (the user named only the one-stat case).*
+func _impact_fill(area: Rect2, alpha := 1.0) -> void:
+	var tune := HueTuning.current()
+	var parts := impact.keys().filter(func(k: StringName) -> bool: return impact[k] >= tune.impact_floor)
+	if parts.is_empty():
+		return
+	parts.sort_custom(func(a: StringName, b: StringName) -> bool: return impact[a] > impact[b])
+	var t := Hue.now()
+	var x := area.position.x
+	var y0 := area.position.y
+	var y1 := area.end.y
+	var fade := minf(tune.impact_fade, area.size.x * 0.25)
+	for k in parts.size():
+		var st: StringName = parts[k]
+		var col := Color(Hue.paint(Hue.level(Hue.stat_color(st), float(scores.get(st, 10.0)) / StatHexagon.SCORE_MAX), states, t), tune.impact_alpha * alpha)
+		var w := area.size.x * pow(minf(float(impact[st]), 1.0), tune.impact_curve)
+		var last := k == parts.size() - 1
+		var solid := maxf(w - (fade if last else 0.0), 0.0)
+		draw_rect(Rect2(x, y0, solid, y1 - y0), col)
+		x += solid
+		var next := Color(col, 0.0) if last else Color(Hue.paint(Hue.level(Hue.stat_color(parts[k + 1]), float(scores.get(parts[k + 1], 10.0)) / StatHexagon.SCORE_MAX), states, t), tune.impact_alpha * alpha)
+		var band := fade if last else minf(fade, area.end.x - x)
+		if band > 0.0:
+			draw_polygon(PackedVector2Array([Vector2(x, y0), Vector2(x + band, y0), Vector2(x + band, y1), Vector2(x, y1)]), PackedColorArray([col, next, next, col]))
+			if not last:
+				x += band
+
+
+# Its stripe (tint()) under the skill's states (boosted, cursed: Hue.paint()), pulsing with a boost.
+func _stripe(s: Skill) -> Color:
+	return Hue.paint(tint(s), states, Hue.now()) if not states.is_empty() else tint(s)
 
 
 # The colour that marks its kind, or null for a plain slot.
@@ -280,7 +334,8 @@ func _draw_row() -> void:
 		draw_string(font, Vector2(16, mid + 0.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1, 1, 1, 0.35))
 		_marquee.visible = false
 		return
-	draw_rect(Rect2(12, 2, 1.5, size.y - 4), tint(skill) * Color(1, 1, 1, dim))
+	_impact_fill(Rect2(13.5, 1.0, size.x - 14.5, size.y - 2.0), dim)
+	draw_rect(Rect2(12, 2, 1.5, size.y - 4), _stripe(skill) * Color(1, 1, 1, dim))
 	var right := size.x - 3
 	var numeral := rank_mark()
 	var nw := font.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -401,7 +456,8 @@ func _draw_square() -> void:
 	elif skill and sense == 0:
 		draw_string(font, Vector2(0.0, size.y / 2.0 + 3.0), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color(1, 1, 1, 0.35))
 	elif skill:
-		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), tint(skill) * Color(1, 1, 1, dim))
+		_impact_fill(Rect2(1.0, 1.0, size.x - 2.0, size.y - 2.0), dim)
+		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.5), _stripe(skill) * Color(1, 1, 1, dim))
 		var side := minf(size.y, size.x) - 6.0
 		var at := Rect2((size.x - side) / 2.0, 2.5, side, side)
 		var tex := art()

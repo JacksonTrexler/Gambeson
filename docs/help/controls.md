@@ -26,5 +26,6 @@ The d-pad and the left stick move the focus, {pad:confirm} presses it, {pad:canc
 - **Target lock speed** (Gameplay): Relaxed locks a target in half the time.
 - **Adjust UI** (Display): drag the battle's panels where you like and drag the left bar's corner grip to widen it. **Section spacing** is the pixels between panels.
 - **Reduce motion** (Display): steady colours in place of pulses, bursts and shakes.
+- **Stat colours** (Visual): each stat's colour on the hexagon, in the fill of skills that grow with it, and on a cast's reticle. **Reset tab** puts the rainbow back.
 - **Stick deadzone** (Controls): a percent of the stick's travel that does nothing; raise it if the view drifts on its own.
 - **Timer ticks** (Audio): the turn clock's last seconds tick. **Haptics:** on a phone.

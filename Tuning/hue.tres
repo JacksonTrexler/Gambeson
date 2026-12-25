@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="HueTuning" format=3]
+
+[ext_resource type="Script" path="res://Scripts/HueLayer.gd" id="1_e3c7w"]
+[ext_resource type="Script" path="res://Scripts/HueTuning.gd" id="2_q85td"]
+
+[sub_resource type="Resource" id="Resource_4myn7"]
+script = ExtResource("1_e3c7w")
+state = &"boosted"
+saturation = 1.15
+value = 1.1
+pulse = 0.35
+pulse_hz = 1.2
+
+[sub_resource type="Resource" id="Resource_44ceg"]
+script = ExtResource("1_e3c7w")
+state = &"cursed"
+saturation = 0.45
+value = 0.75
+mix = Color(0.42, 0.25, 0.55, 0.35)
+
+[resource]
+script = ExtResource("2_q85td")
+layers = Array[ExtResource("1_e3c7w")]([SubResource("Resource_4myn7"), SubResource("Resource_44ceg")])
