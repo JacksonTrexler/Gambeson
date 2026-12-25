@@ -584,6 +584,10 @@ def shaded(img, ctx, rank, trunk):
         r = rank[(x, y)]
         if r < 3 and rank.get((x, y - 1), -9) > r:
             out[(x, y)] = dim(out.get((x, y), cur[(x, y)]))
+    for (x, y) in sorted(rank, key=lambda k: (k[1], k[0])):  # under the chin: a gap beside the body below takes the chin's shadow,
+        q = (x, y + 1)                                       # so the head sits on the torso (the user, 2026-12-25: "rough on right side")
+        if rank[(x, y)] == 3 and q not in rank and q[1] < img.height and any(rank.get((x + d, y + 1), 9) < 3 for d in (-1, 1)):
+            out[q] = dim(dim(cur[(x, y)]))
     for k, c in out.items():
         img.putpixel(k, c)
 

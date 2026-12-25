@@ -509,6 +509,10 @@ static func shaded(img: Image, ctx: Dictionary, rank: Dictionary, trunk: Diction
 		var r := int(rank[k])
 		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
 			out[k] = dim(out.get(k, cur[k]))
+	for k: Vector2i in rk:  # under the chin: a gap beside the body below takes the chin's shadow, so the head sits on the torso
+		var q := k + Vector2i(0, 1)
+		if int(rank[k]) == 3 and not rank.has(q) and q.y < img.get_height() and (int(rank.get(q - Vector2i(1, 0), 9)) < 3 or int(rank.get(q + Vector2i(1, 0), 9)) < 3):
+			out[q] = dim(dim(cur[k]))
 	for k: Vector2i in out:
 		img.set_pixelv(k, out[k])
 
