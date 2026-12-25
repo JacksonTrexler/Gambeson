@@ -746,3 +746,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **HUD tooltip deslop: party readout, cuts, Help moves (w103-deslop-hud)**. (?913)
 - [x] **Brain Drain worth: `Battle.status_worth` / `forget_worth`, `duel.gd` fog (w103-brain-drain)**. (?914)
 - [x] **Home: the Arena banner, Back comes home (PR 7, merged by the user)**. (?915)
+- [x] **Aseprite reader, arrivals imported as tagged layers (ase-import)**. (?916)

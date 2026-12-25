@@ -350,6 +350,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Cloud batch: Help pages for the cast fill, reticle, clock and Adjust UI; the deslop pass; Humble AP 6; Haluca cost 1; the dictionary audit; rank-I prayers (?903 to ?908) | `hud_test.gd`, `gods_test.gd`, `sweep_test.gd` |
 | — | Wave 103: per-pid test folders, HUD tooltip deslop, Brain Drain's worth (?912 to ?914) | `forge_editor_test.gd`, `hud_test.gd`, `ai_tactics_test.gd` |
 | — | PR 7: the Arena as a Home option, merged by the user (?915) | `Home.gd`, `ArenaScreen.gd`, `home_test.gd` |
+| — | ase-import (main); PR 15 review + fix branches for the Duet (?916, ?917) | `Util/ase.py`, `Assets/imports/`; `origin/folk-review-fixes` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
