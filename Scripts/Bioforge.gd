@@ -731,11 +731,10 @@ func save_piece(id: String) -> String:
 		var f := FileAccess.open(png.get_basename() + ".json", FileAccess.WRITE)
 		f.store_string(JSON.stringify(side, " ") + "\n")
 		f.close()
-		var part := SpritePart.new()
-		part.slot = StringName(paint_slot)
-		part.title = side["title"]
-		part.ai = true
-		part.texture = load(png) if ResourceLoader.exists(png) else ImageTexture.create_from_image(paint_img)
-		ResourceSaver.save(part, png.get_basename() + ".tres")
+		# The piece links the PNG just written (as every hand-made piece's .tres does), not a copy of its pixels: ResourceSaver would embed an
+		# image for a PNG not imported yet, and the copy would stop following the file. It loads once the editor reimports (the status says so).
+		var tres := FileAccess.open(png.get_basename() + ".tres", FileAccess.WRITE)
+		tres.store_string('[gd_resource type="Resource" script_class="SpritePart" format=3]\n\n[ext_resource type="Script" path="%s" id="1_part"]\n[ext_resource type="Texture2D" path="%s" id="2_tex"]\n\n[resource]\nscript = ExtResource("1_part")\nslot = &"%s"\ntexture = ExtResource("2_tex")\ntitle = "%s"\nai = true\n' % [(SpritePart as Script).resource_path, png, paint_slot, side["title"]])
+		tres.close()
 	status.text = "Saved %s (%s): reimport, then it shows in the Tavern's %s grid" % [png, paint_slot, paint_slot]
 	return png

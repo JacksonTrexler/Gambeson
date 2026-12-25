@@ -128,6 +128,15 @@ func test_bioforge() -> void:
 	ok(not b.paint(Vector2i(5, 13)), "a thigh texel does not")
 	ok(b.body.image().get_data() != was, "the painting shows on the body at once")
 	ok(b.save_piece("probe").ends_with("probe-ai.png"), "Save piece names its file")
+	b.travels = true
+	var probe := Bioforge.PIECES + "probe-ai"
+	b.save_piece("probe")
+	b.travels = false
+	var part_text := FileAccess.get_file_as_string(probe + ".tres")
+	ok(part_text.contains('path="%s.png"' % probe) and part_text.contains('texture = ExtResource("2_tex")') and part_text.length() < 600, "Save piece links its PNG instead of embedding the image (%d bytes)" % part_text.length())
+	ok(Image.load_from_file(ProjectSettings.globalize_path(probe + ".png")).get_used_rect().get_area() == b.paint_img.get_used_rect().get_area() and UvFigure.json(probe + ".json").get("slot") == "torso", "and writes the PNG and its sidecar")
+	for ext: String in [".png", ".json", ".tres"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(probe + ext))
 	# erase and undo; the keys and the pad paint with a cursor
 	var n := b.paint_img.get_used_rect().get_area()
 	b.begin_stroke()
