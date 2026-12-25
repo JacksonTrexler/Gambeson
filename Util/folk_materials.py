@@ -304,3 +304,35 @@ def apply(img, fig, ctx, pose, sub, own):
                     yy = b[1] + 1 + (t - len(line)) * 2
                     if 0 <= yy < H:
                         px[b[0], yy] = col + (255,)
+
+    # radiating: the part brightens toward its glow, and the pixels of other parts beside it (2 at most) catch its light on the side
+    # that faces it, the nearer the more (the user, 2026-12-24: "illuminates nearby components/parts directionally")
+    glow = group("radiating")
+    if glow:
+        rc = C.get("radiate", {})
+        near = [int(x) for x in rc.get("near", [48, 24])]
+        lit, near_d = {}, {}
+        for src, ps in sorted(glow.items()):
+            arg = tagged[ps[0]][3]["radiating"]
+            gc = colour(arg if arg.startswith("#") else rc.get("color", "#fff3a0"))
+            for p in ps:
+                lit[p] = gc
+                for dy in range(-len(near), len(near) + 1):
+                    for dx in range(-len(near), len(near) + 1):
+                        q = (p[0] + dx, p[1] + dy)
+                        d = max(abs(dx), abs(dy))
+                        if d and 0 <= q[0] < W and 0 <= q[1] < H and (q not in near_d or d < near_d[q][0]):
+                            near_d[q] = (d, gc)
+        snap = {}
+        for q, (d, gc) in sorted(near_d.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            if q in lit or not px[q][3]:
+                continue
+            k = near[d - 1]
+            c = px[q]
+            snap[q] = ((c[0] * (256 - k) + gc[0] * k) >> 8, (c[1] * (256 - k) + gc[1] * k) >> 8, (c[2] * (256 - k) + gc[2] * k) >> 8, c[3])
+        k = int(rc.get("self", 64))
+        for p, gc in sorted(lit.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            c = px[p]
+            snap[p] = ((c[0] * (256 - k) + gc[0] * k) >> 8, (c[1] * (256 - k) + gc[1] * k) >> 8, (c[2] * (256 - k) + gc[2] * k) >> 8, c[3])
+        for q, c in snap.items():
+            px[q] = c

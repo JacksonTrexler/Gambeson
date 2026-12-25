@@ -3,7 +3,7 @@
  "head": "Assets/parts-sample/journeyer-head-medium-ai.png", "eyes": "open", "hair": "Assets/parts-sample/journeyer-hair-medium-ai.png",
  "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
  "ramps": {"armor": "steel", "armor2": "leather", "armor3": "copper"},
- "material_tags": {"over": ["fabric", "dirty"], "armor3": ["metallic"], "boots": ["soaked", "dripping"], "hair": ["bouncy"],
+ "material_tags": {"over": ["fabric", "dirty"], "armor3": ["metallic"], "belt": ["radiating"], "boots": ["soaked", "dripping"], "hair": ["bouncy"],
   "shirt": ["drained"], "pants": ["clean"], "head": ["bleeding"]},
  "fx": {"9": {"vel": 2}}
 }

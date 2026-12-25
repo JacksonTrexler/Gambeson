@@ -8,7 +8,7 @@ extends RefCounted
 # and the secondary response: on a figure with a species (or a weight) each frame's push (FolkIdiom.motion_of) moves the loose parts a
 # little. A figure with none of these draws exactly as before.
 
-const BUILD := {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0}
+const BUILD := {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0, "broad": -1, "hand": 0, "foot": 0}  # broad -1: its body's shoulders
 const WEIGHTS := ["torso", "head", "arms", "hair", "mass"]
 const LIMBS := ["al", "ar", "ll", "lr"]
 
@@ -65,6 +65,13 @@ static func built(B: Dictionary, b: Dictionary) -> Dictionary:
 	out["leg"] = [maxi(1, rnd(float(B["leg"][0]) * l_len)), maxi(1, rnd(float(B["leg"][1]) * l_len)), lw2, int(B["leg"][3])]
 	out["torso"] = [maxi(1, rnd(float(B["torso"][0]) * t_len)), maxi(2, int(B["torso"][1]) + tw), maxi(2, int(B["torso"][2]) + tw)]
 	out["hips"] = [int(B["hips"][0]), int(B["hips"][1]) + 2 * (lw2 - lw)]
+	out["arm"][2] = maxi(1, int(B["arm"][2]) + int(b.get("hand", 0)))  # hand and foot sizes: pixels added to their length
+	if int(b.get("foot", 0)) != 0:
+		var ft: Array = (B["foot"] as Array).duplicate()
+		ft[0] = maxi(2, int(ft[0]) + int(b["foot"]))
+		out["foot"] = ft
+	if int(b.get("broad", -1)) >= 0:  # how round its shoulders are (0 to 2)
+		out["shoulder_round"] = clampi(int(b["broad"]), 0, 2)
 	return out
 
 

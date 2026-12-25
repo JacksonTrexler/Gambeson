@@ -28,7 +28,7 @@ func _init(owner: Bioforge, left: Control, right: Control) -> void:
 	grid.name = "Build"
 	grid.columns = 2
 	left.add_child(grid)
-	boxes = FolkBuildUi.build_boxes(grid, doll_of, refresh)
+	boxes = FolkBuildUi.build_boxes(grid, doll_of, refresh, 9)
 	var tl := Label.new()
 	tl.text = "Tags (idioms)"
 	tl.theme_type_variation = &"Muted"

@@ -247,7 +247,7 @@
    "neck": [
     2,
     2,
-    1
+    0
    ],
    "torso": [
     5,
@@ -277,14 +277,15 @@
     2
    ],
    "shoulder_drop": 1,
-   "shoulder_slope": 0
+   "shoulder_slope": 0,
+   "shoulder_round": 0
   },
   "stout": {
    "title": "stout (dwarf)",
    "neck": [
     2,
     3,
-    1
+    0
    ],
    "torso": [
     6,
@@ -314,14 +315,15 @@
     2
    ],
    "shoulder_drop": 1,
-   "shoulder_slope": 1
+   "shoulder_slope": 1,
+   "shoulder_round": 1
   },
   "medium": {
    "title": "medium",
    "neck": [
     2,
     2,
-    1
+    0
    ],
    "torso": [
     8,
@@ -351,14 +353,15 @@
     2
    ],
    "shoulder_drop": 1,
-   "shoulder_slope": 0
+   "shoulder_slope": 0,
+   "shoulder_round": 1
   },
   "tall": {
    "title": "tall (elf)",
    "neck": [
     2,
     2,
-    1
+    0
    ],
    "torso": [
     8,
@@ -388,14 +391,15 @@
     2
    ],
    "shoulder_drop": 1,
-   "shoulder_slope": 0
+   "shoulder_slope": 0,
+   "shoulder_round": 1
   },
   "large": {
    "title": "large (orc)",
    "neck": [
     2,
     3,
-    1
+    0
    ],
    "torso": [
     9,
@@ -425,10 +429,11 @@
     2
    ],
    "shoulder_drop": 1,
-   "shoulder_slope": 1
+   "shoulder_slope": 1,
+   "shoulder_round": 2
   }
  },
- "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet'). neck [length, width, tuck]: a short neck in the skin's shadow tone between the torso's back and its collar, the head resting tuck rows down over it, so it barely shows (the user, 2026-12-24).",
+ "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs'). foot [length, height, instep]: two rows over the heel and instep, the toe one row (the user, 2026-12-24: 'no flat feet'). neck [length, width, tuck]: a short neck in the skin's shadow tone between the torso's back and its collar, the head resting tuck rows down over it, so it barely shows (the user, 2026-12-24). shoulder_round: the upper arm's outer top texels left off (0 to 2), rounding the shoulder; a figure's build may set it (broad).",
  "default_style": "steady",
  "_poses": "a pose: al, ar (screen-left and screen-right arm) [upper arm, forearm] in degrees from straight down, positive toward screen right; ll, lr the legs [thigh, shin] the same way (a third and fourth number shorten the halves: 0.6 is a knee raised toward the viewer); lean the torso, degrees, positive to screen right; turn shifts the torso's front a texel (-1 left, 1 right); x a shift; air lifts the feet off the ground (a hop), the lowest foot otherwise stands on it; head [dx, dy] and look (n, ne ... nw) the head; eyes open, half or closed; w the held weapon's angle (degrees counterclockwise from screen right: 90 straight up); over draws the weapon over the body; back lists the arms drawn behind the torso, shaded (al, ar); gleam glints the weapon's tip. A pose leaves out what it keeps from the style's stand pose.",
  "styles": {
@@ -786,6 +791,22 @@
      "fps": 10,
      "frames": [
       {
+       "lean": 1.0,
+       "ar": [
+        12.0,
+        30.0
+       ],
+       "ll": [
+        -10.0,
+        -11.0
+       ],
+       "lr": [
+        12.0,
+        6.0
+       ],
+       "stage": "lead in"
+      },
+      {
        "lr": [
         12,
         4
@@ -798,7 +819,8 @@
        "ar": [
         6,
         30
-       ]
+       ],
+       "stage": "lead in"
       }
      ]
     },
@@ -818,7 +840,24 @@
        "ar": [
         10,
         36
-       ]
+       ],
+       "stage": "lead out"
+      },
+      {
+       "lean": 0.5,
+       "ar": [
+        14.0,
+        33.0
+       ],
+       "ll": [
+        -9.0,
+        -8.0
+       ],
+       "lr": [
+        11.0,
+        5.0
+       ],
+       "stage": "lead out"
       }
      ]
     },
@@ -5615,7 +5654,7 @@
   }
  },
  "_hair": "hair (a frame's hair: [up, down, left or right, 1 or 2]): the hair's loose ends jostle that way, the further from the crown the more (1: the ends a pixel; 2: the ends two, the middle one). A unit's wind (UvDoll.wind, FolkBody.wind) blows it its way, 2 and 0 frame by frame (rustling); modifiers add to it, scale it or set it.",
- "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left.",
+ "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left. Every lead-in from idle and lead-out back to it is 2 frames.",
  "_species": "species (the user, 2026-12-24: \"differentiate between animation style and species / body type transforms\"): who a figure is built as, apart from how it moves (its style). body: the bodies entry it takes unless the figure names one; build: its default build overrides (docs/folk/body.md); posture: degrees added to every frame's lean; stance: degrees its legs stand apart past the pose's; stride: its leg swing (each leg angle's difference from the style's stand) times this; swing: the same for the arms; bob: its frames' air times this; head: [dx, dy] added to the head; weight: how much each part (torso, head, arms, hair) answers a frame's push (motion inertia), and mass: the effort to start and stop (lead-in and lead-out frames play slower). A figure with a species (or a weight) gets these and the secondary response; one with neither draws as before.",
  "species": {
   "human": {
@@ -6522,6 +6561,10 @@
    "bleeding": {
     "title": "bleeding: drips blood ??",
     "kind": "look"
+   },
+   "radiating": {
+    "title": "radiating: glows, lighting the parts beside it from its side ??",
+    "kind": "look"
    }
   },
   "fabric": {
@@ -6542,7 +6585,15 @@
    "bleeding": "#8e1b1b",
    "drops": 2
   },
-  "_speed": "how fast each animation moves the body (pixels a frame, + toward screen right): fabric trails the other way; a pose's vel overrides it"
+  "_speed": "how fast each animation moves the body (pixels a frame, + toward screen right): fabric trails the other way; a pose's vel overrides it",
+  "radiate": {
+   "color": "#fff3a0",
+   "self": 64,
+   "near": [
+    48,
+    24
+   ]
+  }
  },
  "_emotes": "live effects that show a feeling (docs/folk/face.md), played as effects are (UvFolk.effect falls back to these): steps of pose changes over whatever frame plays, faces included (mouth, nose, eyes wide/squint/droopy, hat). A caller scales them by a strength (FolkFx.scaled: numbers times it; the step marked peak held longer the stronger it is). loop: plays on until stopped (sleepy).",
  "emotes": {

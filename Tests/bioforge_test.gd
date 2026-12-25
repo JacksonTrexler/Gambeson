@@ -179,14 +179,26 @@ func test_heads_one_to_one() -> void:
 			continue
 		var id := f.trim_suffix("-head-ai.png")
 		var base := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "eyes": "open"}
-		var whole := base.duplicate()
-		whole["head"] = dir + f
 		var split := base.duplicate()
 		split["head"] = dir + id + "-face-ai.png"
 		split["hair"] = dir + id + "-hair-ai.png"
+		# the files: hair laid over face is the head, pixel for pixel (in a frame, split hair is layered: loose strands behind
+		# the body and in front of the eyes, so a split head is drawn deeper than the whole one on purpose)
+		var hd := Image.load_from_file(ProjectSettings.globalize_path(dir + f))
+		var fc := Image.load_from_file(ProjectSettings.globalize_path(split["head"]))
+		var hr := Image.load_from_file(ProjectSettings.globalize_path(split["hair"]))
+		for im: Image in [hd, fc, hr]:
+			im.convert(Image.FORMAT_RGBA8)
+		var same := hd.get_size() == fc.get_size() and hd.get_size() == hr.get_size()
+		for y in hd.get_height() if same else 0:
+			for x in hd.get_width():
+				var c := hr.get_pixel(x, y) if hr.get_pixel(x, y).a8 > 0 else fc.get_pixel(x, y)
+				var w := hd.get_pixel(x, y)
+				if (c.a8 > 0) != (w.a8 > 0) or (w.a8 > 0 and c.to_rgba32() >> 8 != w.to_rgba32() >> 8):
+					same = false
+		ok(same, "%s: its face and its hair put back together are the unit's head, pixel for pixel" % id)
 		var p := UvFolk.full("steady", {})
-		ok(UvFolk.frame(whole, UvFolk.prepare(whole), p).get_data() == UvFolk.frame(split, UvFolk.prepare(split), p).get_data(),
-				"%s: its face and its hair put back together are the unit's head, pixel for pixel" % id)
+		ok(UvFolk.frame(split, UvFolk.prepare(split), p).get_used_rect().size.y > 0, "%s: split, it still draws" % id)
 		n += 1
 	ok(n >= 10, "every harvested head splits (%d)" % n)
 	var swap := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "head": dir + "smooth-face-ai.png", "hair": dir + "purple-hair-hair-ai.png"}

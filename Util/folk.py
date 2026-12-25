@@ -303,6 +303,13 @@ def skin(body, pose):
             if k not in mine:
                 mine[k] = texel(s, 0.0)
             s += 0.5
+        rr = int(Bd.get("shoulder_round", 0)) if ch in "uU" else 0
+        if rr > 0:  # a rounded shoulder: the upper arm's outer top texels left off (r on its top row, r - 1 on the next)
+            for k in list(mine):
+                u, v, _ = mine[k]
+                edge = u - u0 if ch == "u" else u0 + tw - 1 - u
+                if (v == v0 and edge < min(rr, tw - 1)) or (v == v0 + 1 and edge < min(rr - 1, tw - 1)):
+                    del mine[k]
         if ch == "n":  # the neck sits between the torso's back and its front: the collar (the torso's top texel row) stays over it
             tv = rc["t"][1]
             mine = {k: t3 for k, t3 in mine.items() if not (k in out and letter_at(out[k][0], out[k][1]) == "t" and out[k][1] == tv)}
@@ -400,6 +407,8 @@ def prepare(fig):
         ctx["hair_split"] = True  # a hair split from this unit's head (split-head): it holds firm where the face is under it
         ha, hd = ctx["hair_at"], ctx["head_at"]
         ctx["hair_still"] = held_still(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]))
+        ctx["hair_parts"] = hair_parts(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]), ctx["eye_at"][1], -hd[0],
+                                       ctx["hair_still"])
     folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
     return ctx
 
@@ -522,6 +531,24 @@ def held_still(hair_px, face_px, shift):
     return {(x, y) for (x, y) in hair_px if (x + shift[0]) in cols and cols[x + shift[0]] < y + shift[1]}
 
 
+def hair_parts(hair, face, shift, eye_row, mid, still):
+    """A split hair as (core, back, front), each {(x, y): colour} in the hair's coordinates: the core (over the scalp, above the eyes
+    and within the face's width, or held still) stays firm under the eyes; the loose strands jostle, those behind the neck's column
+    drawn under the body, the rest over the eyes (the user, 2026-12-24: "give hair core and dangly components"). UvFolk.hair_parts."""
+    xs = [x for x, _ in face]
+    lo, hi = (min(xs), max(xs)) if xs else (0, -1)
+    core, back, front = {}, {}, {}
+    for (x, y), c in hair.items():
+        fx, fy = x + shift[0], y + shift[1]
+        if (x, y) in still or (fy < eye_row and lo <= fx <= hi):
+            core[(x, y)] = c
+        elif fx < mid:
+            back[(x, y)] = c
+        else:
+            front[(x, y)] = c
+    return core, back, front
+
+
 LEGS, TRUNK, ARMS = "iIkKfF", "sbtn", "uUaAhH"
 
 
@@ -641,6 +668,23 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 if own is not None:
                     own[(X, Y)] = (FM.WEAPON, X, Y)
 
+    look = sub.get("look") or pose.get("look") or ""
+    lx, ly = uv.LOOK.get(look, (0, 0))
+    nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
+    tilt = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
+    if tilt is not None:
+        t0 = tilt_offset(int(tilt))
+        nx, ny = nx + t0[0], ny + t0[1]
+    hparts = None  # a split hair's firm core and its loose strands, behind and in front, jostled (prepare: hair_parts)
+    if ctx["hair"] and ctx.get("hair_parts"):
+        ha = ctx["hair_at"]
+        hj = FM.hair_of(fig, ctx, pose, FM.HAIR)
+        eh = ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]
+        core, back, front = ctx["hair_parts"]
+        hparts = (dict(core), jostle(dict(back), None, hj, eh), jostle(dict(front), None, hj, eh), (nx + ha[0], ny + ha[1]))
+        sq = squashed(hparts[1], hparts[3], (nx, ny), tilt)  # the strands behind: under the body and the head
+        put_px(img, sq, (0, 0))
+        FM.claim(own, img, sq, (0, 0), FM.HAIR, (nx, ny))
     if fig.get("weapon") and not over:
         held()
     for (x, y), (u, v, b) in sorted(px.items(), key=lambda kv: (kv[0][1], kv[0][0])):
@@ -669,14 +713,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 if b & 15 == 5:
                     hands.append((X, Y, c))
                 break
-    look = sub.get("look") or pose.get("look") or ""
-    lx, ly = uv.LOOK.get(look, (0, 0))
-    nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
-    tilt = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
-    if tilt is not None:
-        t0 = tilt_offset(int(tilt))
-        nx, ny = nx + t0[0], ny + t0[1]
     stack = []  # the head's layers (pixels, top-left, owner), squashed together toward the way it tilts
+    eyes_layer = None
     if ctx["head"]:
         at = (nx + ctx["head_at"][0], ny + ctx["head_at"][1])
         hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1],
@@ -694,8 +732,15 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                     if ep[xx, yy][3]:
                         gg = g[1] if xx >= 2 else g[0]
                         moved[(xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])] = ep[xx, yy]
-            stack.append((moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES))
-    if ctx["hair"]:
+            eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
+    if hparts:  # the hair's core under the eyes, its loose strands in front over them
+        stack.append((hparts[0], hparts[3], FM.HAIR))
+        if eyes_layer:
+            stack.append(eyes_layer)
+        stack.append((hparts[2], hparts[3], FM.HAIR))
+    elif eyes_layer:
+        stack.append(eyes_layer)
+    if ctx["hair"] and not hparts:
         ha = ctx["hair_at"]
         hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1],
                     ctx.get("hair_still"))

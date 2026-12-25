@@ -327,6 +327,13 @@ static func skin(body: Variant, pose: Dictionary) -> Array:
 			if not mine.has(k):
 				mine[k] = _texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
 			s += 0.5
+		var rr := int(Bd.get("shoulder_round", 0)) if ch == "u" or ch == "U" else 0
+		if rr > 0:  # a rounded shoulder: the upper arm's outer top texels left off (r on its top row, r - 1 on the next)
+			for k: Vector2i in mine.keys():
+				var t3: Vector3i = mine[k]
+				var edge := t3.x - r.position.x if ch == "u" else r.position.x + r.size.x - 1 - t3.x
+				if (t3.y == r.position.y and edge < mini(rr, r.size.x - 1)) or (t3.y == r.position.y + 1 and edge < mini(rr - 1, r.size.x - 1)):
+					mine.erase(k)
 		if ch == "n":  # the neck sits between the torso's back and its front: the collar (the torso's top texel row) stays over it
 			var tv: int = (rc["t"] as Rect2i).position.y
 			for k: Vector2i in mine.keys():
@@ -412,6 +419,7 @@ static func prepare(fig: Dictionary) -> Dictionary:
 	if not head.is_empty() and not (ctx["hair"] as Dictionary).is_empty() and UvFigure.part(fig["hair"]).info().has("joint"):
 		ctx["hair_split"] = true  # a hair split from this unit's head (split-head): it holds firm where the face is under it
 		ctx["hair_still"] = held_still(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i))
+		ctx["hair_parts"] = hair_parts(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i), (ctx["eye_at"] as Vector2i).y, -(ctx["head_at"] as Vector2i).x, ctx["hair_still"])
 	UvFolkFace.prepare(fig, ctx)  # the nose and mouth shaded on the head (folk_face.gd)
 	return ctx
 
@@ -427,6 +435,29 @@ static func held_still(hair: Dictionary, face: Dictionary, shift: Vector2i) -> D
 		if cols.has(k.x + shift.x) and int(cols[k.x + shift.x]) < k.y + shift.y:
 			out[k] = true
 	return out
+
+
+# A split hair as [core, back, front] in the hair's coordinates: the core (over the scalp, above the eyes and within the face's width, or
+# held still) stays firm under the eyes; the loose strands jostle, those behind the neck's column drawn under the body, the rest over the
+# eyes. Util/folk.py hair_parts.
+static func hair_parts(hair: Dictionary, face: Dictionary, shift: Vector2i, eye_row: int, mid: int, still: Dictionary) -> Array:
+	var lo := 1 << 30
+	var hi := -(1 << 30)
+	for k: Vector2i in face:
+		lo = mini(lo, k.x)
+		hi = maxi(hi, k.x)
+	var core := {}
+	var back := {}
+	var front := {}
+	for k: Vector2i in hair:
+		var f := k + shift
+		if still.has(k) or (f.y < eye_row and f.x >= lo and f.x <= hi):
+			core[k] = hair[k]
+		elif f.x < mid:
+			back[k] = hair[k]
+		else:
+			front[k] = hair[k]
+	return [core, back, front]
 
 
 const LEGS := "iIkKfF"
@@ -615,6 +646,21 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var hown := {}
 	var rank := {}  # shading (shaded): how near each body pixel's part is
 	var trunk := {}  # and the torso's pixels
+	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
+	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
+	var tilt: Variant = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
+	if tilt != null:
+		neck += _tilt_offset(int(tilt))
+	var hparts: Array = []  # a split hair's firm core and its loose strands, behind and in front, jostled (prepare: hair_parts)
+	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
+		var ha: Vector2i = ctx["hair_at"]
+		var hj: Variant = FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR)
+		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
+		var parts: Array = ctx["hair_parts"]
+		hparts = [parts[0], jostle(parts[1], null, hj, eh), jostle(parts[2], null, hj, eh), neck + ha]
+		var sqb := _squashed(hparts[1], hparts[3], neck, tilt)  # the strands behind: under the body and the head
+		UvFigure.put(img, sqb, Vector2i.ZERO)
+		FolkMaterials.claim(own, img, sqb, FolkMaterials.HAIR, neck)
 	if fig.get("weapon") and not over:
 		_held(img, fig, ctx, fr, o, grip, own)
 	var hands := {}
@@ -648,12 +694,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 				if (t3.z & 15) == UvFigure.GLOVES:
 					hands[Vector2i(X, Y)] = c
 				break
-	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
-	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
-	var tilt: Variant = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
-	if tilt != null:
-		neck += _tilt_offset(int(tilt))
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
+	var eyes_layer: Array = []
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
 		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
@@ -666,8 +708,15 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var g := _gaze(pose)
 			for k: Vector2i in e:
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
-			stack.append([moved, at + ctx["eye_at"], FolkMaterials.EYES])
-	if not (ctx["hair"] as Dictionary).is_empty():
+			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
+	if not hparts.is_empty():  # the hair's core under the eyes, its loose strands in front over them
+		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR])
+		if not eyes_layer.is_empty():
+			stack.append(eyes_layer)
+		stack.append([hparts[2], hparts[3], FolkMaterials.HAIR])
+	elif not eyes_layer.is_empty():
+		stack.append(eyes_layer)
+	if not (ctx["hair"] as Dictionary).is_empty() and hparts.is_empty():
 		var ha: Vector2i = ctx["hair_at"]
 		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR])
 	if not (ctx["helm"] as Dictionary).is_empty():

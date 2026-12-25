@@ -324,6 +324,49 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					var yy := b.y + 1 + (t - line.size()) * 2
 					if yy >= 0 and yy < H:
 						img.set_pixel(b.x, yy, _c(col.r8, col.g8, col.b8, 255))
+	_radiate(img, tagged, C, W, H)
+
+# radiating (FolkMaterials.apply calls it last). Util/folk_materials.py alike.
+static func _radiate(img: Image, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:
+	# radiating: the part brightens toward its glow, and the pixels of other parts beside it (2 at most) catch its light on the side
+	# that faces it, the nearer the more. Util/folk_materials.py alike.
+	var glow := _group(tagged, "radiating")
+	if not glow.is_empty():
+		var rc: Dictionary = C.get("radiate", {})
+		var near: Array = (rc.get("near", [48, 24]) as Array).map(func(x: Variant) -> int: return int(x))
+		var lit := {}
+		var near_d := {}
+		for src: int in _sorted_keys(glow):
+			var ps: Array = glow[src]
+			var arg := String(tagged[ps[0]][3]["radiating"])
+			var gc := Color(arg if arg.begins_with("#") else String(rc.get("color", "#fff3a0")))
+			for p: Vector2i in ps:
+				lit[p] = gc
+				for dy in range(-near.size(), near.size() + 1):
+					for dx in range(-near.size(), near.size() + 1):
+						var q := p + Vector2i(dx, dy)
+						var d := maxi(absi(dx), absi(dy))
+						if d > 0 and q.x >= 0 and q.y >= 0 and q.x < W and q.y < H and (not near_d.has(q) or d < int(near_d[q][0])):
+							near_d[q] = [d, gc]
+		var snap := {}
+		var qs: Array = near_d.keys()
+		qs.sort_custom(_by_row)
+		for q: Vector2i in qs:
+			if lit.has(q) or img.get_pixelv(q).a8 == 0:
+				continue
+			var k: int = near[int(near_d[q][0]) - 1]
+			var gc: Color = near_d[q][1]
+			var c := img.get_pixelv(q)
+			snap[q] = _c((c.r8 * (256 - k) + gc.r8 * k) >> 8, (c.g8 * (256 - k) + gc.g8 * k) >> 8, (c.b8 * (256 - k) + gc.b8 * k) >> 8, c.a8)
+		var ks := int(rc.get("self", 64))
+		var ls: Array = lit.keys()
+		ls.sort_custom(_by_row)
+		for p: Vector2i in ls:
+			var gc: Color = lit[p]
+			var c := img.get_pixelv(p)
+			snap[p] = _c((c.r8 * (256 - ks) + gc.r8 * ks) >> 8, (c.g8 * (256 - ks) + gc.g8 * ks) >> 8, (c.b8 * (256 - ks) + gc.b8 * ks) >> 8, c.a8)
+		for q: Vector2i in snap:
+			img.set_pixelv(q, snap[q])
 
 
 # May trailing fabric cover this pixel: an empty one, or the body's trunk or legs behind it (not an arm, a head or a weapon).

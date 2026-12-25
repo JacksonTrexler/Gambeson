@@ -72,6 +72,8 @@ static func figure(rng: RandomNumberGenerator, kind := "") -> Dictionary:
 		"_torso": kind, "_head": String(h[0]).get_file().trim_suffix("-face-ai.png")}
 	if kind == "plate":  # plate reads as metal
 		ramps["armor"] = ["steel", "dark"][rng.randi() % 2]
+	if kind == "robe":  # a robed caster's belt glows (the radiating tag)
+		fig["material_tags"] = {"belt": ["radiating"]}
 	var sp: Dictionary = (UvFolk.R().get("species", {}) as Dictionary).get(fig["species"], {})
 	fig["body"] = String(sp.get("body", "medium"))
 	if rng.randf() < 0.2:

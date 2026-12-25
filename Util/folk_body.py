@@ -22,7 +22,7 @@ import rig
 
 LIMBS = ("al", "ar", "ll", "lr")
 NUMS = ("lean", "air", "x", "turn")
-BUILD = {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0}
+BUILD = {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0, "broad": -1, "hand": 0, "foot": 0}
 WEIGHTS = ("torso", "head", "arms", "hair", "mass")
 MIRROR = {"ll": "lr", "lr": "ll", "al": "ar", "ar": "al"}
 DROP = ("stage", "weight", "gravity", "hair", "tags", "motion")  # what a built frame does not carry over from the one before
@@ -69,6 +69,13 @@ def built(B, b):
     out["leg"] = [max(1, rnd(lt * l_len)), max(1, rnd(ls * l_len)), lw2, gap]
     out["torso"] = [max(1, rnd(tl * t_len)), max(2, tw0 + tw), max(2, tw1 + tw)]
     out["hips"] = [hl, hw + 2 * (lw2 - lw)]
+    out["arm"][2] = max(1, ah + int(b.get("hand", 0)))  # hand and foot sizes: pixels added to their length
+    if int(b.get("foot", 0)):
+        ft = list(B["foot"])
+        ft[0] = max(2, ft[0] + int(b["foot"]))
+        out["foot"] = ft
+    if int(b.get("broad", -1)) >= 0:  # how round its shoulders are (0 to 2)
+        out["shoulder_round"] = max(0, min(2, int(b["broad"])))
     return out
 
 
