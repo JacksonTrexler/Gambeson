@@ -1,0 +1,25 @@
+{
+ "title": "lower armour: mail skirt, war-belt, sword frog and scabbard skirt cloth ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ],
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ }
+}
