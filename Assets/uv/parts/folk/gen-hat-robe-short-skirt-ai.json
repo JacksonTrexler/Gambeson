@@ -1,0 +1,25 @@
+{
+ "title": "robe short skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#452c54",
+   "#573566",
+   "#6a3e78",
+   "#7e478a"
+  ],
+  "robe_trim": [
+   "#ac945d",
+   "#beaa66",
+   "#d0c070",
+   "#e2d77a"
+  ],
+  "robe_pattern": [
+   "#c4b795",
+   "#d6cba2",
+   "#e8e0b0",
+   "#faf5be"
+  ]
+ }
+}

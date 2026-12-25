@@ -1,0 +1,101 @@
+{
+ "title": "robe classic-blue ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#27337a",
+   "#2d418c",
+   "#33509e",
+   "#3961b0"
+  ],
+  "robe_trim": [
+   "#c48831",
+   "#d69f36",
+   "#e8b83a",
+   "#fad33e"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "hood": [
+   "#27337d",
+   "#2d418f",
+   "#3350a1",
+   "#3961b3"
+  ],
+  "robe_belt": [
+   "#361e12",
+   "#482b18",
+   "#5a3a1e",
+   "#6c4a24"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 1,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#5a3a1e",
+  "belt_tags": [],
+  "color": "#33509e",
+  "density": 3,
+  "hood": "down",
+  "hood_color": "",
+  "hood_tags": [],
+  "id": "classic-blue",
+  "length": "ankle",
+  "pattern": "stars",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 1,
+  "sleeves": "long",
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#e8b83a",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 1
+ },
+ "garb_sig": "7b342b24",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-classic-blue-skirt-ai.png"
+}
