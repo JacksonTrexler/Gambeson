@@ -197,6 +197,11 @@ def built(name, st):
     return a
 
 
+def numbered(a):
+    """The animation with each frame's index as its "beat" (what a pulsing energy and a cast's effect tags move by)."""
+    return dict(a, frames=[dict(f, beat=i) for i, f in enumerate(a["frames"])])
+
+
 def composed(style, A):
     """The style's animations (UvFolk.anims's result) with the composed ones added after them, each then its variants. A style that
     is `like` another already has them, scaled (only names it lacks are added)."""
@@ -211,12 +216,12 @@ def composed(style, A):
         if spec.get("styles") and style not in spec["styles"]:
             continue
         base = built(name, st)
-        out[name] = base
+        out[name] = numbered(base)
         for v in spec.get("variants", []):
             vs = v if isinstance(v, list) else [v]
             n2 = name + "_" + "_".join(vs)
             if n2 not in out:
-                out[n2] = variant(base, vs, st, spec)
+                out[n2] = numbered(variant(base, vs, st, spec))
     return out
 
 
@@ -224,7 +229,7 @@ def make(style, name, names):
     """One composed animation with any variants, in any combination (one the rules don't list, made at run time: curse then charged)."""
     st = dict(R()["styles"][style]["stand"])
     spec = rules()["anims"][name]
-    return variant(built(name, st), names, st, spec)
+    return numbered(variant(built(name, st), names, st, spec))
 
 
 def anims(style):
@@ -276,7 +281,7 @@ def tweaked(A, wset):
             for op in T.get("ops", []):
                 b = apply_op(b, op, {})
             b["frames"] = [_own_tw(f, t) for f in b["frames"]]
-            out[n] = b
+            out[n] = numbered(b)
     return out
 
 
@@ -322,6 +327,53 @@ def stamp(kind, size, phase):
     return None
 
 
+def beat_of(pose, sub=None):
+    """The frame a pose is on: its tick, else the sub-frame's index, else its beat (numbered), else 0."""
+    if "tick" in pose:
+        return int(pose["tick"])
+    if sub and "k" in sub:
+        return int(sub["k"])
+    return int(pose.get("beat", 0))
+
+
+def fx_jobs(fig, pose, es):
+    """[(tag, arg, anchor, seed)]: the magic effect tags a frame lays on its casting hand or staff head: a pose's own "fx" [{at, tags}],
+    then, at the stages compose.fx names, each energy's element's tags (compose.fx.elements: a list, or {stage: list}) at its anchor."""
+    C = rules()
+    F = C.get("fx", {})
+    out = []
+    for i, f in enumerate(pose.get("fx", []) or []):
+        for t in f.get("tags", []):
+            n, _, a = str(t).partition("=")
+            out.append((n, a, f.get("at", "hand_r"), 300 + i))
+    stage = pose.get("stage", "")
+    ats = F.get("at", [])
+    if stage in F.get("stages", []):
+        seen = set()
+        for e in es:
+            at = e.get("at", "hand_l")
+            if at not in ats:
+                continue
+            el = e.get("tint") or fig.get("element") or C.get("element", "arcane")
+            tags = F.get("elements", {}).get(el, [])
+            if isinstance(tags, dict):
+                tags = tags.get(stage, [])
+            for t in tags:
+                n, _, a = str(t).partition("=")
+                if (n, at) not in seen:
+                    seen.add((n, at))
+                    out.append((n, a, at, 200 + ats.index(at)))
+    import folk_materials as FM
+    return [j for n in FM.FX for j in out if j[0] == n]
+
+
+def region(img, a, r):
+    """The drawn pixels within r (each way) of a: [(X, Y)] by row, then column."""
+    px = img.load()
+    W, H = img.size
+    return [(X, Y) for Y in range(a[1] - r, a[1] + r + 1) for X in range(a[0] - r, a[0] + r + 1) if 0 <= X < W and 0 <= Y < H and px[X, Y][3]]
+
+
 def tip_of(fig, ctx, fr, o):
     """The held weapon's farthest pixel from the hand (gleam's tip), else the right hand."""
     t = (o[0] + fr["hand_r"][0], o[1] + fr["hand_r"][1])
@@ -355,30 +407,42 @@ def anchor(fig, ctx, fr, o, at):
     return (n[0], n[1] + 7)  # body: the middle of the torso
 
 
-def energy(img, fig, ctx, fr, o, pose):
+def energy(img, fig, ctx, fr, o, pose, sub=None):
     """The pose's energy drawn over the frame (in place): each stamp's tones from the element's ramp (1 the core ... 4 the edge; a
     lower-case letter a-d only where nothing is drawn, behind the body), then every drawn pixel beside it within len(light) lit
     toward the element's light tone, the nearer the more (as radiating lights its neighbours)."""
     es = _energies(pose.get("energy"))
-    if not es:
+    if not es and not pose.get("fx"):
         return
     C = rules()
     W, H = img.size
     px = img.load()
+    tick = beat_of(pose, sub)
+    jobs = [(n, a, region(img, anchor(fig, ctx, fr, o, at), int(C.get("fx", {}).get("radius", 2))), seed)
+            for n, a, at, seed in fx_jobs(fig, pose, es)]  # the hand or staff head as drawn, before the energy goes over it
     lit = {}
     near = {}
     for e in es:
         el = e.get("tint") or fig.get("element") or C.get("element", "arcane")
         ramp = [_hex(h) for h in C.get("elements", {}).get(el, ["#ffffff", "#d0e0ff", "#8090ff", "#4040a0"])]
+        glow = _hex(C["glow"][el]) if el in C.get("glow", {}) else ramp[1]  # what it lights toward (darkness: a near-black)
         size = int(e.get("size", 1))
-        s = stamp(e.get("kind", "orb"), size, e.get("phase"))
+        kind = e.get("kind", "orb")
+        L = C.get("light", {}).get(str(size), [40, 16])
+        phase = e.get("phase")
+        if kind in C.get("pulse", {}):  # a pulsing kind: its phase from the frame, its light from its phase
+            seq = C["pulse"][kind]
+            phase = int(seq[tick % len(seq)])
+            lo = C.get("light_of", {}).get(kind, {}).get(str(phase))
+            if lo is not None:
+                L = [min(160, int(k) + 8 * max(0, size - 1)) for k in lo]
+        s = stamp(kind, size, phase)
         if not s:
             continue
         a = anchor(fig, ctx, fr, o, e.get("at", "hand_l"))
         h, w = len(s), len(s[0])
         x0 = a[0] + int(e.get("dx", 0)) - w // 2
         y0 = a[1] + int(e.get("dy", 0)) - h // 2
-        L = C.get("light", {}).get(str(size), [40, 16])
         for yy in range(h):
             row = s[yy]
             for xx in range(w):
@@ -404,7 +468,7 @@ def energy(img, fig, ctx, fr, o, pose):
                         if d and 0 <= q[0] < W and 0 <= q[1] < H:
                             k = L[d - 1]
                             if q not in near or k > near[q][0]:
-                                near[q] = (k, ramp[1])
+                                near[q] = (k, glow)
     for q in sorted(near, key=lambda p: (p[1], p[0])):
         if q in lit:
             continue
@@ -413,6 +477,10 @@ def energy(img, fig, ctx, fr, o, pose):
             continue
         k, gc = near[q]
         px[q] = ((c[0] * (256 - k) + gc[0] * k) >> 8, (c[1] * (256 - k) + gc[1] * k) >> 8, (c[2] * (256 - k) + gc[2] * k) >> 8, c[3])
+    if jobs:  # the cast's effect tags on its hand or staff head (folk_materials.fx)
+        import folk_materials as FM
+        for n, a, ps, seed in jobs:
+            FM.fx(img, n, ps, seed, a, tick)
 
 
 # ---- checks and samples ----
@@ -463,7 +531,7 @@ def rendered(fig, name, armed=True):
         bare = {kk: v for kk, v in pose.items() if kk != "energy"}  # drawn here, hook or no hook
         img = folk.frame(fig, ctx, bare, {"a": name, "k": k})
         fr = folk.skin(folk.folk_body.body_of(fig), pose)[1]
-        energy(img, fig, ctx, fr, (O[0], O[1]), pose)
+        energy(img, fig, ctx, fr, (O[0], O[1]), pose, {"a": name, "k": k})
         out.append(img)
     return out
 
@@ -478,6 +546,64 @@ def sigs():
             A = tweaked(A, weapon_set(f))
         out[n] = [sig_anim(A[n]), sum(sig_pixels(i) for i in rendered(f, n, armed))]
     return out
+FX_TAGS = ("sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom")
+FX_CASTS = (("invoke_blast_void", False, ""), ("invoke_blast_void_charged", False, ""), ("invoke_coalesce_void_held", False, ""),
+            ("staff_raise", True, "fire"), ("staff_raise_charged", True, "storm"), ("staff_chant", True, "holy"),
+            ("invoke_blast", False, "frost"), ("invoke_raise", True, "nature"), ("staff_imbue_self_curse", True, "arcane"))
+
+
+def looped(fig, name, n, energy_at=None):
+    """n frames of an animation (round its frames), armed, each with its sub-frame (a: name, k: index) and energy drawn; energy_at: an
+    energy laid on every frame (a held orb)."""
+    import folk
+    style = fig.get("style", R()["default_style"])
+    A = tweaked(anims(style), weapon_set(fig))
+    ctx = folk.prepare(fig)
+    st = folk.stand(style)
+    O = R()["origin"]
+    fs = A[name]["frames"]
+    out = []
+    for k in range(n):
+        p = dict(fs[k % len(fs)])
+        if energy_at:
+            p["energy"] = dict(energy_at)
+        pose = folk.folk_body.posed(fig, folk.full(style, p), st, name, k)
+        bare = {kk: v for kk, v in pose.items() if kk != "energy"}
+        img = folk.frame(fig, ctx, bare, {"a": name, "k": k})
+        fr = folk.skin(folk.folk_body.body_of(fig), pose)[1]
+        energy(img, fig, ctx, fr, (O[0], O[1]), pose, {"a": name, "k": k})
+        out.append(img)
+    return out
+
+
+def fx_figs():
+    """[(key, fig, anim, frames, held energy)] the effect checks draw (Tests/folk_materials_test.gd, folk_magic_test.gd alike)."""
+    base = rig.load(SIG_FIG)
+    out = []
+    for t in FX_TAGS:
+        out.append(("%s_0" % t, dict(base, material_tags={"weapon_head": [t], "hands": [t]}), "idle", 8, None))
+        out.append(("%s_1" % t, dict(base, material_tags={"boots": [t + "=#40e0a0"], "eyes": [t]}), "walk", 8, None))
+    bare = dict(base, weapon=None)
+    for z in (1, 2, 3):
+        out.append(("orb_held_%d" % z, bare, "idle", 8, {"kind": "dark_orb", "size": z, "at": "hand_r", "dx": 2, "dy": -2, "tint": "void"}))
+    for n, armed, el in FX_CASTS:
+        f = dict(base) if armed else dict(bare)
+        if el:
+            f["element"] = el
+        out.append((n + ("_" + el if el else ""), f, n, 0, None))
+    return out
+
+
+def fx_sigs():
+    out = {}
+    for key, fig, n, count, e in fx_figs():
+        if not count:
+            import folk
+            count = len(tweaked(anims(fig.get("style", "steady")), weapon_set(fig))[n]["frames"])
+        out[key] = sum(sig_pixels(i) for i in looped(fig, n, count, e))
+    return out
+
+
 def check(rep):
     C = rules()
     if not C:
@@ -589,6 +715,7 @@ def main():
     s.add_argument("--tweak", default="")
     sp.add_parser("check")
     sp.add_parser("sig")
+    sp.add_parser("fxsig")
     s2 = sp.add_parser("sample")
     s2.add_argument("--out", default="/mnt/project-files/screenshots/tavern")
     s2.add_argument("--figure", default=SIG_FIG)
@@ -605,6 +732,8 @@ def main():
         cmd_sample(a)
     elif a.cmd == "sig":
         print(json.dumps(sigs()))
+    elif a.cmd == "fxsig":
+        print(json.dumps(fx_sigs()))
     elif a.cmd == "check":
         n = [0]
 

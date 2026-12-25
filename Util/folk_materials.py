@@ -229,12 +229,15 @@ def apply(img, fig, ctx, pose, sub, own):
     px = img.load()
     W, H = img.width, img.height
     tagged = {}  # (X, Y) -> (src, su, sv, tags)
+    extra = extra_keys(st, img, own)  # "hands", "weapon_head": keys that pick pixels, not parts
     for p in sorted(own):
         src, su, sv = own[p]
         c = px[p]
         if not c[3]:
             continue
         tg = tags_of(st, src, st["mat"].get(tuple(c[:3]), ""))
+        if p in extra:
+            tg = with_keys(st, tg, extra[p])
         if tg:
             tagged[p] = (src, su, sv, tg)
     if not tagged:
@@ -397,3 +400,286 @@ def apply(img, fig, ctx, pose, sub, own):
             snap[p] = ((c[0] * (256 - k) + gc[0] * k) >> 8, (c[1] * (256 - k) + gc[1] * k) >> 8, (c[2] * (256 - k) + gc[2] * k) >> 8, c[3])
         for q, c in snap.items():
             px[q] = c
+
+    # magic effects (sparking, embers, lightning, frost, radiant, shadow, arcane, venom): drawn last, over the part and beside it
+    effects(img, fx_groups(st, tagged, own), tick)
+
+
+# ---- magic effect tags (docs/folk/materials.md "Magic effects"; Assets/rigs/folk.d/55-effects.json) ----
+FX = ("shadow", "frost", "radiant", "venom", "arcane", "embers", "sparking", "lightning")  # drawn in this order: darks first, brights last
+RUNES = (((0, 0), (1, 1)), ((0, 0), (0, 1), (1, 0)), ((0, 0), (1, 0), (1, 1)), ((1, 0), (0, 1)))  # arcane's blinking glyphs
+
+
+def _letter(o):
+    """A body pixel's place on the rest map ('h', 'H': a hand), '' for any other owner."""
+    if o[0] >= HEAD:
+        return ""
+    rest = R()["rest"]
+    if 0 <= o[2] < len(rest) and 0 <= o[1] < len(rest[o[2]]):
+        return rest[o[2]][o[1]]
+    return ""
+
+
+def extra_keys(st, img, own):
+    """{(X, Y): [key]}: the per-pixel keys a figure may tag beyond slots, parts and materials: "hands" (the body's hand texels, whoever
+    drew them) and "weapon_head" (the held weapon's pixels round its far end from the hand that grips it)."""
+    out = {}
+    px = img.load()
+    if "hands" in st["fig"]:
+        for p in sorted(own):
+            if px[p][3] and _letter(own[p]) in ("h", "H"):
+                out.setdefault(p, []).append("hands")
+    if "weapon_head" in st["fig"]:
+        wp = [p for p in sorted(own, key=lambda q: (q[1], q[0])) if own[p][0] == WEAPON and px[p][3]]
+        if wp:
+            ws = set(wp)
+            grip = [p for p in sorted(own, key=lambda q: (q[1], q[0])) if px[p][3] and _letter(own[p]) in ("h", "H")
+                    and any((p[0] + dx, p[1] + dy) in ws for dy in (-1, 0, 1) for dx in (-1, 0, 1))]
+            if grip:
+                gx, gy = sum(p[0] for p in grip) // len(grip), sum(p[1] for p in grip) // len(grip)
+            else:
+                gx, gy = wp[-1]
+            far = max(wp, key=lambda p: ((p[0] - gx) ** 2 + (p[1] - gy) ** 2, p[0], p[1]))
+            r = int(conf().get("weapon_head", 2))
+            for p in wp:
+                if max(abs(p[0] - far[0]), abs(p[1] - far[1])) <= r:
+                    out.setdefault(p, []).append("weapon_head")
+    return out
+
+
+def with_keys(st, tg, keys):
+    """A pixel's tags with the figure's lists for its extra keys laid over them."""
+    out = dict(tg)
+    for k in keys:
+        for n, a in st["fig"].get(k, []):
+            if n.startswith("-"):
+                out.pop(n[1:], None)
+            else:
+                out[n] = a
+    return out
+
+
+def fx_groups(st, tagged, own):
+    """[(name, seed, arg, [(X, Y)] by row then column)] of the magic-tagged pixels: a group per tag and part (its family's root; each
+    hand apart), the part's seed its group key."""
+    g = {}
+    for p in sorted(tagged, key=lambda q: (q[1], q[0])):
+        src, su, sv, tg = tagged[p]
+        for n in FX:
+            if n in tg:
+                l = _letter(own.get(p, (HEAD, 0, 0)))
+                key = root(st, src) * 4 + (1 if l == "h" else 2 if l == "H" else 0)
+                g.setdefault(n, {}).setdefault(key, []).append(p)
+    out = []
+    for n in FX:
+        for key in sorted(g.get(n, {})):
+            ps = g[n][key]
+            out.append((n, key, tagged[ps[0]][3][n], ps))
+    return out
+
+
+def effects(img, groups, tick):
+    for n, seed, arg, ps in groups:
+        fx(img, n, ps, seed, arg, tick)
+
+
+def _mix(c, g, k):
+    return ((c[0] * (256 - k) + g[0] * k) >> 8, (c[1] * (256 - k) + g[1] * k) >> 8, (c[2] * (256 - k) + g[2] * k) >> 8, c[3])
+
+
+def fx_tones(name, arg):
+    """([bright, main, dim], light) for a magic tag: its own colour's (tag=#rrggbb), else folk.d/55-effects.json's."""
+    E = conf().get("effects", {}).get(name, {})
+    if arg.startswith("#"):
+        m = colour(arg)
+        t = [tuple(v + (255 - v) // 2 for v in m), m, tuple(v * 5 // 8 for v in m)]
+        return t, t[int(E.get("light_tone", 1))]
+    t = [colour(h) for h in E.get("tones", ["#ffffff", "#c0c0c0", "#808080"])]
+    return t, colour(E["light"]) if "light" in E else t[1]
+
+
+def fx(img, name, ps, seed, arg, tick):
+    """One magic effect tag drawn on a part's pixels ps [(X, Y)] (by row, then column), in place: seeded by seed, moved by tick."""
+    if not ps or name not in FX:
+        return
+    E = conf().get("effects", {}).get(name, {})
+    tones, light = fx_tones(name, arg)
+    px = img.load()
+    W, H = img.size
+    pset = set(ps)
+    n = len(ps)
+    cx, cy = sum(p[0] for p in ps) // n, sum(p[1] for p in ps) // n
+    left, top = min(p[0] for p in ps), ps[0][1]
+    edge = [p for p in ps if (p[0], p[1] - 1) not in pset or (p[0] - 1, p[1]) not in pset or (p[0] + 1, p[1]) not in pset or (p[0], p[1] + 1) not in pset]
+    tops = [p for p in ps if (p[0], p[1] - 1) not in pset]
+    bottoms = [p for p in ps if (p[0], p[1] + 1) not in pset]
+    S = seed * 31
+    count = int(E.get("count", 2))
+
+    def dot(X, Y, col, k):  # a speck beside the part: drawn over empty pixels, blended k over drawn ones, never on the part itself
+        if 0 <= X < W and 0 <= Y < H and (X, Y) not in pset:
+            c = px[X, Y]
+            px[X, Y] = (col[0], col[1], col[2], 255) if not c[3] else _mix(c, col, k)
+
+    def lit(p, col, k):  # a pixel of the part tinted toward col
+        c = px[p]
+        if c[3]:
+            px[p] = _mix(c, col, k)
+
+    def shine(pts, ks, col, skip):  # the drawn pixels near pts (not in skip) pulled toward col, the nearer the more
+        best = {}
+        r = len(ks)
+        for (X, Y) in pts:
+            for dy in range(-r, r + 1):
+                for dx in range(-r, r + 1):
+                    d = max(abs(dx), abs(dy))
+                    q = (X + dx, Y + dy)
+                    if d and 0 <= q[0] < W and 0 <= q[1] < H and q not in skip and (q not in best or d < best[q]):
+                        best[q] = d
+        for q in sorted(best, key=lambda p: (p[1], p[0])):
+            c = px[q]
+            if c[3]:
+                px[q] = _mix(c, col, int(ks[best[q] - 1]))
+
+    def out(p, axis):  # the way out of the part from p (axis: along x or y only)
+        dx, dy = p[0] - cx, p[1] - cy
+        sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
+        if dx == 0 and dy == 0:
+            return (0, -1)
+        if axis:
+            return (sx, 0) if abs(dx) >= abs(dy) else (0, sy)
+        return (sx, sy)
+
+    def free(q):  # an empty pixel in the frame
+        return 0 <= q[0] < W and 0 <= q[1] < H and not px[q][3]
+
+    def pick(cands, start, to):  # the first of cands from start (round the list) whose speck, to(c), lands on an empty pixel; else None
+        for i in range(len(cands)):
+            c = cands[(start + i) % len(cands)]
+            if free(to(c)):
+                return c
+        return None
+
+    def jag(i, s):  # how far out a bolt's i-th pixel stands: 1 next to the part, then 1 or 2 by turns
+        return 1 if i == 0 else 1 + (i + s) % 2
+
+    near = [int(k) for k in E.get("near", [])]
+    if name == "sparking":  # sparks pop off the edge for a frame: one pixel out, or two (a short streak); the edge flickers
+        for j in range(count):
+            h = h3(S + 11, tick, j)
+            if h % 3 == 0:
+                continue
+            e = pick(edge, (h >> 2) % len(edge), lambda c: (c[0] + out(c, False)[0], c[1] + out(c, False)[1]))
+            if e is None:
+                continue
+            d = out(e, False)
+            lit(e, tones[0], 64)
+            if (h >> 12) & 3 == 0:
+                dot(e[0] + d[0], e[1] + d[1], tones[1], 160)
+                dot(e[0] + 2 * d[0], e[1] + 2 * d[1], tones[0], 224)
+            else:
+                dot(e[0] + d[0], e[1] + d[1], tones[0], 224)
+    elif name == "embers":  # specks rise off its top and fade over three frames (bright, orange, red), a warm flickering light beside it
+        shine(ps, [near[0] + int(E.get("flicker", 8)) * (h3(S + 10, tick, 0) % 2)] if near else [], light, pset)
+        for j in range(count):
+            t2 = tick + h3(S + 12, j, 0) % 4
+            life, cyc = t2 % 4, (t2 // 4) % 2
+            if life == 3:
+                continue
+            h = h3(S + 13, j, cyc)
+            b = pick(tops, h % len(tops), lambda c: (c[0], c[1] - 1))
+            if b is None:
+                continue
+            drift = (h >> 8) % 3 - 1
+            dot(b[0] + (drift if life >= 2 else 0), b[1] - 1 - life, tones[life], (224, 192, 128)[life])
+    elif name == "lightning":  # on some frames a jagged bolt of 2-4 px crackles out from one point of the edge and back along it, a flash
+        h = h3(S + 15, tick, 1)
+        pts = []
+        if h % 2 == 0:  # up to six tries round the edge for a bolt with room: all of it on empty pixels
+            sg = 1 if (h >> 7) & 1 else -1
+            L = 2 + (h >> 9) % 3
+            s = (h >> 11) & 1
+            for c in range(6):
+                e = edge[((h >> 2) + c * 5) % len(edge)]
+                d = out(e, True)
+                pr = (-d[1] * sg, d[0] * sg)
+                pts = [(e[0] + d[0] * jag(i, s) + pr[0] * i, e[1] + d[1] * jag(i, s) + pr[1] * i) for i in range(L)]
+                if all(free(q) for q in pts):
+                    break
+                pts = []
+        if pts:
+            shine(pts + [e], near, light, set(pts))
+            lit(e, tones[0], 128)
+            for i, q in enumerate(pts):
+                if 0 <= q[0] < W and 0 <= q[1] < H:
+                    c = tones[0] if i == len(pts) // 2 else tones[1]
+                    px[q] = (c[0], c[1], c[2], 255)
+        else:
+            lit(edge[(h >> 2) % len(edge)], tones[1], 80)  # between bolts: a crackle on the edge
+    elif name == "frost":  # a rime creeping round the edge and back over the loop, and a pale glint every other pair of frames
+        shine(ps, near, light, pset)
+        tri = min(tick % 8, 8 - tick % 8)
+        stage = 1 + tri // 2
+        for p in edge:
+            if h3(S + 16, p[0] - left, p[1] - top) % 6 < stage:
+                lit(p, tones[1], 112)
+        if tick % 4 < 2:
+            lit(edge[h3(S + 17, tick // 2, 0) % len(edge)], tones[0], 176)
+    elif name == "radiant":  # a soft gold light on it and beside it (as radiating), motes rising slowly above it
+        shine(ps, near, light, pset)
+        for p in ps:
+            lit(p, tones[1], int(E.get("self", 40)))
+        wd = max(p[0] for p in ps) - left + 3
+        for j in range(count):
+            life = (tick + h3(S + 18, j, 0) % 8) % 8
+            if life >= 6:
+                continue
+            h = h3(S + 19, j, 0)
+            dot(left - 1 + h % wd, top - 1 - life // 2, tones[1] if life < 4 else tones[2], 128 if life < 4 else 80)
+    elif name == "shadow":  # it and what's beside it darkened a little, dark wisps drifting down off its bottom
+        shine(ps, near, light, pset)
+        for p in ps:
+            lit(p, tones[2], int(E.get("self", 24)))
+        for j in range(count):
+            t2 = tick + h3(S + 20, j, 0) % 4
+            life, cyc = t2 % 4, (t2 // 4) % 2
+            if life == 3:
+                continue
+            h = h3(S + 21, j, cyc)
+            b = bottoms[h % len(bottoms)]
+            X = b[0] + ((h >> 8) % 3 - 1 if life == 2 else 0)
+            Y = b[1] + 1 + life
+            dot(X, Y, tones[life], (176, 128, 80)[life])
+            if life == 1:
+                dot(X, Y - 1, tones[2], 64)
+    elif name == "arcane":  # little runes of 2-3 pixels blink violet on it (bright a frame, fading the next), a faint violet light
+        for j in range(count):
+            t2 = tick + h3(S + 22, j, 0) % 4
+            life, cyc = t2 % 4, (t2 // 4) % 2
+            if life >= 2:
+                continue
+            h = h3(S + 23, j, cyc)
+            a = ps[(h >> 4) % n]
+            rune = [(a[0] + o[0], a[1] + o[1]) for o in RUNES[h % len(RUNES)]]
+            rune = [q for q in rune if q in pset]
+            if life == 0:
+                shine(rune, near, light, pset)
+            for q in rune:
+                lit(q, tones[0] if life == 0 else tones[1], 192 if life == 0 else 112)
+    elif name == "venom":  # a green bead runs down one of its columns and drips off, a mote rising now and then, a faint green light
+        shine(ps, near, light, pset)
+        cols = sorted({p[0] for p in ps})
+        h = h3(S + 24, 0, 0)
+        line = [p for p in ps if p[0] == cols[h % len(cols)]]
+        P = len(line) + 3
+        t = (tick + (h >> 9) % P) % P
+        if t < len(line):
+            lit(line[t], tones[1], 144)
+        else:
+            b = line[-1]
+            dot(b[0], b[1] + 1 + (t - len(line)) * 2, tones[1], 192)
+        life = (tick + h3(S + 25, 0, 0) % 8) % 8
+        if life < 4:
+            h = h3(S + 26, 0, 0)
+            b = tops[h % len(tops)]
+            dot(b[0] + (h >> 8) % 3 - 1, b[1] - 1 - life // 2, tones[0] if life < 2 else tones[2], 128)

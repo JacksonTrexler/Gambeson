@@ -1,0 +1,281 @@
+{
+ "_effects": "magic effect tags and the pulsing dark orb (docs/folk/materials.md 'Magic effects', docs/folk/magic.md 'The dark orb'): Util/folk_materials.py fx() and addons/paperdoll/folk_materials.gd draw the tags on any tagged part (a figure's material_tags, or a cast's hand or staff head: compose.fx in 50-magic.json); Util/folk_compose.py and folk_compose.gd draw the orb. Seeded and frame-driven (a pose's tick, else the frame index), whole pixels. ??",
+ "materials": {
+  "tags": {
+   "sparking": {
+    "title": "sparking: bright sparks pop off its edge ??",
+    "kind": "magic"
+   },
+   "embers": {
+    "title": "embers: crackling specks rise and fade, a warm light ??",
+    "kind": "magic"
+   },
+   "lightning": {
+    "title": "lightning: a jagged bolt crackles along it, a flash ??",
+    "kind": "magic"
+   },
+   "frost": {
+    "title": "frost: pale glints, a rime creeping its edge ??",
+    "kind": "magic"
+   },
+   "radiant": {
+    "title": "radiant: soft gold motes, a holy light ??",
+    "kind": "magic"
+   },
+   "shadow": {
+    "title": "shadow: dark wisps drift down, darkening what's beside it ??",
+    "kind": "magic"
+   },
+   "arcane": {
+    "title": "arcane: violet runes blink on it ??",
+    "kind": "magic"
+   },
+   "venom": {
+    "title": "venom: green drips and motes ??",
+    "kind": "magic"
+   }
+  },
+  "_effects": "per magic tag: tones (bright, main, dim; a tag's own =#rrggbb makes them from that colour), light (the colour it lends what's beside it; with a colour of its own: its tone light_tone), near (how much, 1 px then 2 px away, of 256), self (how much it tints its own part), count (specks at once). weapon_head: how far round the weapon's far end its head reaches. ??",
+  "effects": {
+   "sparking": {
+    "tones": [
+     "#fffbe0",
+     "#ffe070",
+     "#c09030"
+    ],
+    "count": 2
+   },
+   "embers": {
+    "tones": [
+     "#ffe27a",
+     "#ff8a2e",
+     "#b8402a"
+    ],
+    "light": "#ff9a40",
+    "near": [
+     20
+    ],
+    "flicker": 8,
+    "count": 2
+   },
+   "lightning": {
+    "tones": [
+     "#ffffff",
+     "#b8dcff",
+     "#6a9ae0"
+    ],
+    "light": "#cfe6ff",
+    "near": [
+     48,
+     20
+    ]
+   },
+   "frost": {
+    "tones": [
+     "#f4ffff",
+     "#cdeeff",
+     "#7ab8e0"
+    ],
+    "light": "#bfe8ff",
+    "near": [
+     14
+    ]
+   },
+   "radiant": {
+    "tones": [
+     "#fffbe6",
+     "#ffe08a",
+     "#c8a040"
+    ],
+    "light": "#ffe08a",
+    "near": [
+     40,
+     16
+    ],
+    "self": 40,
+    "count": 2
+   },
+   "shadow": {
+    "tones": [
+     "#4a3168",
+     "#2e1c44",
+     "#1a0f28"
+    ],
+    "light": "#100818",
+    "light_tone": 2,
+    "near": [
+     28
+    ],
+    "self": 24,
+    "count": 2
+   },
+   "arcane": {
+    "tones": [
+     "#f0dcff",
+     "#c08cff",
+     "#7a48c8"
+    ],
+    "light": "#c08cff",
+    "near": [
+     24
+    ],
+    "count": 2
+   },
+   "venom": {
+    "tones": [
+     "#d4ff9a",
+     "#7ad94a",
+     "#3a8a2a"
+    ],
+    "light": "#8ae05a",
+    "near": [
+     16
+    ]
+   }
+  },
+  "weapon_head": 2
+ },
+ "compose": {
+  "elements": {
+   "void": [
+    "#0d0714",
+    "#e0c8ff",
+    "#7c4cd0",
+    "#3c2878"
+   ]
+  },
+  "_glow": "an element whose energy darkens what's beside it instead of lighting it: the colour its light pulls toward ??",
+  "glow": {
+   "void": "#06030a"
+  },
+  "_pulse": "kinds that pulse on their own: the stamp phase for each frame of a loop (a pose's tick, else the frame index), whatever phase the energy says ??",
+  "pulse": {
+   "dark_orb": [
+    0,
+    1,
+    2,
+    3,
+    2,
+    1,
+    0,
+    0
+   ]
+  },
+  "_light_of": "a pulsing kind's light by phase (1 px away, then 2; of 256), +8 for each size over 1 ??",
+  "light_of": {
+   "dark_orb": {
+    "0": [
+     20
+    ],
+    "1": [
+     28,
+     10
+    ],
+    "2": [
+     40,
+     16
+    ],
+    "3": [
+     64,
+     28
+    ]
+   }
+  },
+  "stamps": {
+   "dark_orb1_0": [
+    ".3.",
+    "314",
+    ".4."
+   ],
+   "dark_orb1_1": [
+    "334",
+    "314",
+    "344"
+   ],
+   "dark_orb1_2": [
+    ".333.",
+    "31114",
+    "31114",
+    "31114",
+    ".444."
+   ],
+   "dark_orb1_3": [
+    ".233.",
+    "31114",
+    "31114",
+    "31114",
+    ".444."
+   ],
+   "dark_orb2_0": [
+    "..3..",
+    ".314.",
+    "31114",
+    ".314.",
+    "..4.."
+   ],
+   "dark_orb2_1": [
+    ".333.",
+    "31114",
+    "31114",
+    "31114",
+    ".444."
+   ],
+   "dark_orb2_2": [
+    "..333..",
+    ".31114.",
+    "3111114",
+    "3111114",
+    "3111114",
+    ".31114.",
+    "..444.."
+   ],
+   "dark_orb2_3": [
+    "..233..",
+    ".31114.",
+    "3111114",
+    "3111114",
+    "3111114",
+    ".31114.",
+    "..444.."
+   ],
+   "dark_orb3_0": [
+    ".333.",
+    "31114",
+    "31114",
+    "31114",
+    ".444."
+   ],
+   "dark_orb3_1": [
+    "..333..",
+    ".31114.",
+    "3111114",
+    "3111114",
+    "3111114",
+    ".31114.",
+    "..444.."
+   ],
+   "dark_orb3_2": [
+    "...333...",
+    ".3311134.",
+    ".3111114.",
+    "311111114",
+    "311111114",
+    "311111114",
+    ".3111114.",
+    ".3411144.",
+    "...444..."
+   ],
+   "dark_orb3_3": [
+    "...233...",
+    ".3311134.",
+    ".3111114.",
+    "311111114",
+    "311111114",
+    "311111114",
+    ".3111114.",
+    ".3411144.",
+    "...444..."
+   ]
+  }
+ }
+}

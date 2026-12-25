@@ -262,12 +262,15 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	var W := img.get_width()
 	var H := img.get_height()
 	var tagged := {}  # Vector2i -> [src, su, sv, tags]
+	var extra := extra_keys(st, img, own)  # "hands", "weapon_head": keys that pick pixels, not parts
 	for p: Vector2i in own:
 		var c := img.get_pixelv(p)
 		if c.a8 == 0:
 			continue
 		var o: Vector3i = own[p]
 		var tg := tags_of(st, o.x, String(st["mat"].get(c.to_rgba32() | 0xff, "")))
+		if extra.has(p):
+			tg = with_keys(st, tg, extra[p])
 		if not tg.is_empty():
 			tagged[p] = [o.x, o.y, o.z, tg]
 	if tagged.is_empty():
@@ -400,6 +403,8 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					if yy >= 0 and yy < H:
 						img.set_pixel(b.x, yy, _c(col.r8, col.g8, col.b8, 255))
 	_radiate(img, st, tagged, C, W, H)
+	# magic effects (sparking, embers, lightning, frost, radiant, shadow, arcane, venom): drawn last, over the part and beside it
+	effects(img, fx_groups(st, tagged, own), tick)
 
 # radiating (FolkMaterials.apply calls it last). Util/folk_materials.py alike.
 static func _radiate(img: Image, st: Dictionary, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:
@@ -472,3 +477,382 @@ static func _sorted_keys(d: Dictionary) -> Array:
 	var ks: Array = d.keys()
 	ks.sort()
 	return ks
+
+
+# ---- magic effect tags (docs/folk/materials.md "Magic effects"; Assets/rigs/folk.d/55-effects.json). Util/folk_materials.py alike. ----
+const FX := ["shadow", "frost", "radiant", "venom", "arcane", "embers", "sparking", "lightning"]  # drawn in this order: darks first
+const RUNES := [[Vector2i(0, 0), Vector2i(1, 1)], [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0)], [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)],
+		[Vector2i(1, 0), Vector2i(0, 1)]]  # arcane's blinking glyphs
+
+
+# A body pixel's place on the rest map ("h", "H": a hand), "" for any other owner.
+static func _letter(o: Vector3i) -> String:
+	if o.x >= HEAD:
+		return ""
+	var rest: Array = UvFolk.R()["rest"]
+	if o.z >= 0 and o.z < rest.size() and o.y >= 0 and o.y < String(rest[o.z]).length():
+		return String(rest[o.z])[o.y]
+	return ""
+
+
+# {Vector2i: [key]}: per-pixel keys beyond slots, parts and materials: "hands" (the body's hand texels) and "weapon_head" (the held
+# weapon's pixels round its far end from the hand that grips it).
+static func extra_keys(st: Dictionary, img: Image, own: Dictionary) -> Dictionary:
+	var out := {}
+	var F: Dictionary = st["fig"]
+	if not F.has("hands") and not F.has("weapon_head"):
+		return out
+	var ks: Array = own.keys()
+	ks.sort_custom(_by_row)
+	if F.has("hands"):
+		for p: Vector2i in ks:
+			if img.get_pixelv(p).a8 != 0 and _letter(own[p]) in ["h", "H"]:
+				if not out.has(p):
+					out[p] = []
+				out[p].append("hands")
+	if F.has("weapon_head"):
+		var wp: Array = []
+		var ws := {}
+		for p: Vector2i in ks:
+			if (own[p] as Vector3i).x == WEAPON and img.get_pixelv(p).a8 != 0:
+				wp.append(p)
+				ws[p] = true
+		if not wp.is_empty():
+			var n := 0
+			var sx := 0
+			var sy := 0
+			for p: Vector2i in ks:
+				if img.get_pixelv(p).a8 == 0 or not _letter(own[p]) in ["h", "H"]:
+					continue
+				var touch := false
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						touch = touch or ws.has(p + Vector2i(dx, dy))
+				if touch:
+					n += 1
+					sx += p.x
+					sy += p.y
+			var g: Vector2i = wp[wp.size() - 1]
+			if n > 0:
+				g = Vector2i(sx / n, sy / n)
+			var far: Vector2i = wp[0]
+			var best := -1
+			for p: Vector2i in wp:
+				var d2 := (p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y)
+				if d2 > best or (d2 == best and (p.x > far.x or (p.x == far.x and p.y > far.y))):
+					best = d2
+					far = p
+			var r := int(conf().get("weapon_head", 2))
+			for p: Vector2i in wp:
+				if maxi(absi(p.x - far.x), absi(p.y - far.y)) <= r:
+					if not out.has(p):
+						out[p] = []
+					out[p].append("weapon_head")
+	return out
+
+
+# A pixel's tags with the figure's lists for its extra keys laid over them.
+static func with_keys(st: Dictionary, tg: Dictionary, keys: Array) -> Dictionary:
+	var out := tg.duplicate()
+	for k: String in keys:
+		for pair: Array in (st["fig"] as Dictionary).get(k, []):
+			var n := String(pair[0])
+			if n.begins_with("-"):
+				out.erase(n.substr(1))
+			else:
+				out[n] = pair[1]
+	return out
+
+
+# [[name, seed, arg, [Vector2i] by row then column]] of the magic-tagged pixels: a group per tag and part (its family's root; each hand
+# apart), the part's seed its group key.
+static func fx_groups(st: Dictionary, tagged: Dictionary, own: Dictionary) -> Array:
+	var g := {}
+	var ks: Array = tagged.keys()
+	ks.sort_custom(_by_row)
+	for p: Vector2i in ks:
+		var t: Array = tagged[p]
+		for n: String in FX:
+			if (t[3] as Dictionary).has(n):
+				var l := _letter(own.get(p, Vector3i(HEAD, 0, 0)))
+				var key: int = root(st, int(t[0])) * 4 + (1 if l == "h" else (2 if l == "H" else 0))
+				if not g.has(n):
+					g[n] = {}
+				if not g[n].has(key):
+					g[n][key] = []
+				g[n][key].append(p)
+	var out: Array = []
+	for n: String in FX:
+		if not g.has(n):
+			continue
+		for key: int in _sorted_keys(g[n]):
+			var ps: Array = g[n][key]
+			out.append([n, key, String(tagged[ps[0]][3][n]), ps])
+	return out
+
+
+static func effects(img: Image, groups: Array, tick: int) -> void:
+	for gr: Array in groups:
+		fx(img, String(gr[0]), gr[3], int(gr[1]), String(gr[2]), tick)
+
+
+static func _mix(c: Color, g: Color, k: int) -> Color:
+	return Color8((c.r8 * (256 - k) + g.r8 * k) >> 8, (c.g8 * (256 - k) + g.g8 * k) >> 8, (c.b8 * (256 - k) + g.b8 * k) >> 8, c.a8)
+
+
+# [[bright, main, dim], light] for a magic tag: its own colour's (tag=#rrggbb), else folk.d/55-effects.json's.
+static func fx_tones(name: String, arg: String) -> Array:
+	var E: Dictionary = (conf().get("effects", {}) as Dictionary).get(name, {})
+	if arg.begins_with("#"):
+		var m := Color(arg)
+		var t: Array = [Color8(m.r8 + (255 - m.r8) / 2, m.g8 + (255 - m.g8) / 2, m.b8 + (255 - m.b8) / 2), m,
+				Color8(m.r8 * 5 / 8, m.g8 * 5 / 8, m.b8 * 5 / 8)]
+		return [t, t[int(E.get("light_tone", 1))]]
+	var tt: Array = []
+	for h: Variant in E.get("tones", ["#ffffff", "#c0c0c0", "#808080"]):
+		tt.append(Color(String(h)))
+	return [tt, Color(String(E["light"])) if E.has("light") else tt[1]]
+
+
+static func _sgn(v: int) -> int:
+	return 1 if v > 0 else (-1 if v < 0 else 0)
+
+
+# One magic effect tag drawn on a part's pixels ps [Vector2i] (by row, then column), in place: seeded by seed, moved by tick.
+static func fx(img: Image, name: String, ps: Array, seed: int, arg: String, tick: int) -> void:
+	if ps.is_empty() or not name in FX:
+		return
+	var E: Dictionary = (conf().get("effects", {}) as Dictionary).get(name, {})
+	var tl := fx_tones(name, arg)
+	var tones: Array = tl[0]
+	var light: Color = tl[1]
+	var W := img.get_width()
+	var H := img.get_height()
+	var pset := {}
+	var sx := 0
+	var sy := 0
+	var left: int = ps[0].x
+	var right: int = ps[0].x
+	for p: Vector2i in ps:
+		pset[p] = true
+		sx += p.x
+		sy += p.y
+		left = mini(left, p.x)
+		right = maxi(right, p.x)
+	var n := ps.size()
+	var cen := Vector2i(sx / n, sy / n)
+	var top: int = ps[0].y
+	var edge: Array = []
+	var tops: Array = []
+	var bottoms: Array = []
+	for p: Vector2i in ps:
+		if not pset.has(p + Vector2i.UP) or not pset.has(p + Vector2i.LEFT) or not pset.has(p + Vector2i.RIGHT) or not pset.has(p + Vector2i.DOWN):
+			edge.append(p)
+		if not pset.has(p + Vector2i.UP):
+			tops.append(p)
+		if not pset.has(p + Vector2i.DOWN):
+			bottoms.append(p)
+	var S := seed * 31
+	var count := int(E.get("count", 2))
+	var near: Array = []
+	for k: Variant in E.get("near", []):
+		near.append(int(k))
+	match name:
+		"sparking":  # sparks pop off the edge for a frame: one pixel out, or (one in four) a short streak of two; the edge flickers
+			for j in count:
+				var h := h3(S + 11, tick, j)
+				if h % 3 == 0:
+					continue
+				var e: Variant = _pick(img, edge, (h >> 2) % edge.size(), cen, 0)
+				if e == null:
+					continue
+				var d := _out(e, cen, false)
+				_lit(img, e, tones[0], 64)
+				if (h >> 12) & 3 == 0:
+					_dot(img, pset, e + d, tones[1], 160)
+					_dot(img, pset, e + d * 2, tones[0], 224)
+				else:
+					_dot(img, pset, e + d, tones[0], 224)
+		"embers":  # specks rise off its top and fade over three frames (bright, orange, red), a warm flickering light beside it
+			var ring: Array = [] if near.is_empty() else [int(near[0]) + int(E.get("flicker", 8)) * (h3(S + 10, tick, 0) % 2)]
+			_shine(img, ps, ring, light, pset)
+			for j in count:
+				var t2 := tick + h3(S + 12, j, 0) % 4
+				var life := t2 % 4
+				var cyc := (t2 / 4) % 2
+				if life == 3:
+					continue
+				var h := h3(S + 13, j, cyc)
+				var b: Variant = _pick(img, tops, h % tops.size(), cen, 1)
+				if b == null:
+					continue
+				var drift := (h >> 8) % 3 - 1
+				_dot(img, pset, Vector2i((b as Vector2i).x + (drift if life >= 2 else 0), (b as Vector2i).y - 1 - life), tones[life], [224, 192, 128][life])
+		"lightning":  # on some frames a jagged bolt of 2-4 px crackles out from one point of the edge and along it, a flash beside it
+			var h := h3(S + 15, tick, 1)
+			var pts: Array = []
+			var e: Vector2i = edge[(h >> 2) % edge.size()]
+			if h % 2 == 0:  # up to six tries round the edge for a bolt with room: all of it on empty pixels
+				var sg := 1 if (h >> 7) & 1 else -1
+				var L := 2 + (h >> 9) % 3
+				var s := (h >> 11) & 1
+				for c in 6:
+					e = edge[((h >> 2) + c * 5) % edge.size()]
+					var d := _out(e, cen, true)
+					var pr := Vector2i(-d.y * sg, d.x * sg)
+					pts = []
+					var room := true
+					for i in L:
+						var jg := 1 if i == 0 else 1 + (i + s) % 2
+						var q := e + d * jg + pr * i
+						pts.append(q)
+						room = room and _free(img, q)
+					if room:
+						break
+					pts = []
+			if not pts.is_empty():
+				var skip := {}
+				for q: Vector2i in pts:
+					skip[q] = true
+				_shine(img, pts + [e], near, light, skip)
+				_lit(img, e, tones[0], 128)
+				for i in pts.size():
+					var q: Vector2i = pts[i]
+					if q.x >= 0 and q.y >= 0 and q.x < W and q.y < H:
+						var c: Color = tones[0] if i == pts.size() / 2 else tones[1]
+						img.set_pixelv(q, Color8(c.r8, c.g8, c.b8, 255))
+			else:
+				_lit(img, edge[(h >> 2) % edge.size()], tones[1], 80)  # between bolts: a crackle on the edge
+		"frost":  # a rime creeping round the edge and back over the loop, and a pale glint every other pair of frames
+			_shine(img, ps, near, light, pset)
+			var tri := mini(tick % 8, 8 - tick % 8)
+			var stage := 1 + tri / 2
+			for p: Vector2i in edge:
+				if h3(S + 16, p.x - left, p.y - top) % 6 < stage:
+					_lit(img, p, tones[1], 112)
+			if tick % 4 < 2:
+				_lit(img, edge[h3(S + 17, tick / 2, 0) % edge.size()], tones[0], 176)
+		"radiant":  # a soft gold light on it and beside it (as radiating), motes rising slowly above it
+			_shine(img, ps, near, light, pset)
+			for p: Vector2i in ps:
+				_lit(img, p, tones[1], int(E.get("self", 40)))
+			var wd := right - left + 3
+			for j in count:
+				var life := (tick + h3(S + 18, j, 0) % 8) % 8
+				if life >= 6:
+					continue
+				var h := h3(S + 19, j, 0)
+				_dot(img, pset, Vector2i(left - 1 + h % wd, top - 1 - life / 2), tones[1] if life < 4 else tones[2], 128 if life < 4 else 80)
+		"shadow":  # it and what's beside it darkened a little, dark wisps drifting down off its bottom
+			_shine(img, ps, near, light, pset)
+			for p: Vector2i in ps:
+				_lit(img, p, tones[2], int(E.get("self", 24)))
+			for j in count:
+				var t2 := tick + h3(S + 20, j, 0) % 4
+				var life := t2 % 4
+				var cyc := (t2 / 4) % 2
+				if life == 3:
+					continue
+				var h := h3(S + 21, j, cyc)
+				var b: Vector2i = bottoms[h % bottoms.size()]
+				var q := Vector2i(b.x + ((h >> 8) % 3 - 1 if life == 2 else 0), b.y + 1 + life)
+				_dot(img, pset, q, tones[life], [176, 128, 80][life])
+				if life == 1:
+					_dot(img, pset, q + Vector2i.UP, tones[2], 64)
+		"arcane":  # little runes of 2-3 pixels blink violet on it (bright a frame, fading the next), a faint violet light
+			for j in count:
+				var t2 := tick + h3(S + 22, j, 0) % 4
+				var life := t2 % 4
+				var cyc := (t2 / 4) % 2
+				if life >= 2:
+					continue
+				var h := h3(S + 23, j, cyc)
+				var a: Vector2i = ps[(h >> 4) % n]
+				var rune: Array = []
+				for o: Vector2i in RUNES[h % RUNES.size()]:
+					if pset.has(a + o):
+						rune.append(a + o)
+				if life == 0:
+					_shine(img, rune, near, light, pset)
+				for q: Vector2i in rune:
+					_lit(img, q, tones[0] if life == 0 else tones[1], 192 if life == 0 else 112)
+		"venom":  # a green bead runs down one of its columns and drips off, a mote rising now and then, a faint green light
+			_shine(img, ps, near, light, pset)
+			var xs := {}
+			for p: Vector2i in ps:
+				xs[p.x] = true
+			var cols: Array = xs.keys()
+			cols.sort()
+			var h := h3(S + 24, 0, 0)
+			var u: int = cols[h % cols.size()]
+			var line: Array = ps.filter(func(p: Vector2i) -> bool: return p.x == u)
+			var P := line.size() + 3
+			var t := (tick + (h >> 9) % P) % P
+			if t < line.size():
+				_lit(img, line[t], tones[1], 144)
+			else:
+				var b: Vector2i = line[line.size() - 1]
+				_dot(img, pset, Vector2i(b.x, b.y + 1 + (t - line.size()) * 2), tones[1], 192)
+			var life := (tick + h3(S + 25, 0, 0) % 8) % 8
+			if life < 4:
+				var h2 := h3(S + 26, 0, 0)
+				var b: Vector2i = tops[h2 % tops.size()]
+				_dot(img, pset, Vector2i(b.x + (h2 >> 8) % 3 - 1, b.y - 1 - life / 2), tones[0] if life < 2 else tones[2], 128)
+
+
+static func _free(img: Image, q: Vector2i) -> bool:
+	return q.x >= 0 and q.y >= 0 and q.x < img.get_width() and q.y < img.get_height() and img.get_pixelv(q).a8 == 0
+
+
+# The way out of the part from p (axis: along x or y only).
+static func _out(p: Vector2i, cen: Vector2i, axis: bool) -> Vector2i:
+	var dx := p.x - cen.x
+	var dy := p.y - cen.y
+	if dx == 0 and dy == 0:
+		return Vector2i(0, -1)
+	if axis:
+		return Vector2i(_sgn(dx), 0) if absi(dx) >= absi(dy) else Vector2i(0, _sgn(dy))
+	return Vector2i(_sgn(dx), _sgn(dy))
+
+
+# The first of cands from start (round the list) whose speck lands on an empty pixel (mode 0: a step out of the part; 1: the pixel
+# above), else null.
+static func _pick(img: Image, cands: Array, start: int, cen: Vector2i, mode: int) -> Variant:
+	for i in cands.size():
+		var c: Vector2i = cands[(start + i) % cands.size()]
+		var to := c + (_out(c, cen, false) if mode == 0 else Vector2i.UP)
+		if _free(img, to):
+			return c
+	return null
+
+
+# A speck beside the part: drawn over empty pixels, blended k over drawn ones, never on the part itself.
+static func _dot(img: Image, pset: Dictionary, q: Vector2i, col: Color, k: int) -> void:
+	if q.x < 0 or q.y < 0 or q.x >= img.get_width() or q.y >= img.get_height() or pset.has(q):
+		return
+	var c := img.get_pixelv(q)
+	img.set_pixelv(q, Color8(col.r8, col.g8, col.b8, 255) if c.a8 == 0 else _mix(c, col, k))
+
+
+# A pixel of the part tinted toward col.
+static func _lit(img: Image, p: Vector2i, col: Color, k: int) -> void:
+	var c := img.get_pixelv(p)
+	if c.a8 != 0:
+		img.set_pixelv(p, _mix(c, col, k))
+
+
+# The drawn pixels near pts (not in skip) pulled toward col, the nearer the more (ks: 1 px away, then 2 ...).
+static func _shine(img: Image, pts: Array, ks: Array, col: Color, skip: Dictionary) -> void:
+	var best := {}
+	var r := ks.size()
+	for p: Vector2i in pts:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var d := maxi(absi(dx), absi(dy))
+				var q := p + Vector2i(dx, dy)
+				if d != 0 and q.x >= 0 and q.y >= 0 and q.x < img.get_width() and q.y < img.get_height() and not skip.has(q) and (not best.has(q) or d < int(best[q])):
+					best[q] = d
+	for q: Vector2i in best:
+		var c := img.get_pixelv(q)
+		if c.a8 != 0:
+			img.set_pixelv(q, _mix(c, col, int(ks[int(best[q]) - 1])))

@@ -260,3 +260,76 @@ func test_bioforge_materials() -> void:
 	b.tag_material("boots", "soaked", false)
 	ok(b.body.doll.material_tags.is_empty() and b.body.image().get_data() == was, "untagged again: as before")
 	b.free()
+
+
+# ---- magic effect tags (docs/folk/materials.md "Magic effects") ----
+const ROBE := "res://Assets/uv/folk/figures/e-robe-ai.json"
+const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
+
+
+func _robe(tags := {}) -> Dictionary:
+	var f := UvFigure.json(ROBE).duplicate(true)
+	if not tags.is_empty():
+		f["material_tags"] = tags
+	return f
+
+
+func _near(p: Vector2i, set: Dictionary, r: int) -> bool:
+	for q: Vector2i in set:
+		if maxi(absi(p.x - q.x), absi(p.y - q.y)) <= r:
+			return true
+	return false
+
+
+func test_effect_tags_stay_by_their_part_and_move() -> void:
+	ok(FolkMaterials.names().has("embers") and String(FolkMaterials.names()["embers"]["title"]).ends_with("??"), "the effect tags are named (55-effects.json)")
+	var plain: Array[Image] = []
+	for k in 8:
+		plain.append(_draw(_robe(), "idle", k)[0])
+	for tag: String in FX_TAGS:
+		var fig := _robe({"weapon_head": [tag]})
+		var head := {}
+		var frames: Array[Image] = []
+		var outside := 0
+		var most := 0
+		var total := 0
+		for k in 8:
+			var got: Array = _draw(fig, "idle", k)
+			var ctx: Dictionary = got[1]
+			frames.append(got[0])
+			head = {}
+			var own: Dictionary = ctx.get("_own", {})
+			var extra := FolkMaterials.extra_keys(FolkMaterials.state(fig, ctx), got[0], own)
+			for p: Vector2i in extra:
+				head[p] = true
+			var ch := _changed(plain[k], got[0])
+			total += ch.size()
+			most = maxi(most, ch.size())
+			for p: Vector2i in ch:
+				if not _near(p, head, 4):
+					outside += 1
+		ok(not head.is_empty() and head.size() <= 9, "%s: the staff's head picked (%d px)" % [tag, head.size()])
+		ok(outside == 0, "%s: changes only on and beside the staff's head (%d outside)" % [tag, outside])
+		ok(total > 0 and most <= 24, "%s: shows, a few pixels at a time (most %d in a frame)" % [tag, most])
+		var moving := false
+		for k in range(1, 8):
+			moving = moving or not _changed(frames[0], frames[k]).is_empty()
+		ok(moving, "%s: moves over the frames" % tag)
+		ok(_changed(frames[3], _draw(fig, "idle", 3)[0]).is_empty(), "%s: the same frame draws the same" % tag)
+
+
+func test_effect_tags_take_a_colour_and_find_hands() -> void:
+	var a: Image = _draw(_fig({"hands": ["embers"]}), "idle", 1)[0]
+	var b: Image = _draw(_fig({"hands": ["embers=#40a0ff"]}), "idle", 1)[0]
+	ok(not _changed(a, b).is_empty(), "embers=#hex draws in that colour")
+	var fig := _fig({"hands": ["arcane"]})
+	var plain: Image = _draw(_fig(), "idle", 0)[0]
+	var got: Array = _draw(fig, "idle", 0)
+	var hands := FolkMaterials.extra_keys(FolkMaterials.state(fig, got[1]), got[0], (got[1] as Dictionary)["_own"])
+	ok(hands.size() >= 2, "hands: the hand texels picked (%d)" % hands.size())
+	var off := 0
+	for p: Vector2i in _changed(plain, got[0]):
+		off += int(not _near(p, hands, 1))
+	ok(off == 0, "arcane runes blink on the hands and their light stays beside them (%d off)" % off)
+	var both: Image = _draw(_fig({"hands": ["arcane", "-arcane"]}), "idle", 0)[0]
+	ok(_changed(plain, both).is_empty(), "-arcane takes it away")

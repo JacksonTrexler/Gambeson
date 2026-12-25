@@ -196,6 +196,20 @@ static func built(name: String, st: Dictionary) -> Dictionary:
 	return a
 
 
+# The animation with each frame's index as its "beat" (what a pulsing energy and a cast's effect tags move by).
+static func numbered(a: Dictionary) -> Dictionary:
+	var b := a.duplicate()
+	var frs: Array = []
+	var i := 0
+	for f: Dictionary in a["frames"]:
+		var g := f.duplicate()
+		g["beat"] = i
+		frs.append(g)
+		i += 1
+	b["frames"] = frs
+	return b
+
+
 # The style's animations (UvFolk.anims's result) with the composed ones after them, each then its variants. A style that is `like`
 # another already has them, scaled (only names it lacks are added).
 static func composed(style: String, A: Dictionary) -> Dictionary:
@@ -211,19 +225,19 @@ static func composed(style: String, A: Dictionary) -> Dictionary:
 		if spec.get("styles") and not (spec["styles"] as Array).has(style):
 			continue
 		var base := built(name, st)
-		out[name] = base
+		out[name] = numbered(base)
 		for v: Variant in spec.get("variants", []):
 			var vs: Array = v if v is Array else [v]
 			var n2 := name + "_" + "_".join(PackedStringArray(vs))
 			if not out.has(n2):
-				out[n2] = variant(base, vs, st, spec)
+				out[n2] = numbered(variant(base, vs, st, spec))
 	return out
 
 
 # One composed animation with any variants, in any combination (one the rules don't list, made at run time: curse then charged).
 static func make(style: String, name: String, names: Array) -> Dictionary:
 	var st: Dictionary = (R()["styles"][style]["stand"] as Dictionary).duplicate(true)
-	return variant(built(name, st), names, st, rules()["anims"][name])
+	return numbered(variant(built(name, st), names, st, rules()["anims"][name]))
 
 
 # ---- weapon tweaks ----
@@ -295,7 +309,7 @@ static func tweaked(A: Dictionary, wset: String) -> Dictionary:
 		for f: Dictionary in b["frames"]:
 			own.append(_own_tw(f, t))
 		b["frames"] = own
-		out[n] = b
+		out[n] = numbered(b)
 	return out
 
 
@@ -315,6 +329,70 @@ static func stamp(kind: String, size: int, phase: Variant) -> Array:
 		if S.has(base):
 			return S[base]
 	return []
+
+
+# The frame a pose is on: its tick, else the sub-frame's index, else its beat (numbered), else 0.
+static func beat_of(pose: Dictionary, sub := {}) -> int:
+	if pose.has("tick"):
+		return int(pose["tick"])
+	if sub.has("k"):
+		return int(sub["k"])
+	return int(pose.get("beat", 0))
+
+
+static func _split(t: Variant) -> Array:
+	var s := String(t)
+	var i := s.find("=")
+	return [s if i < 0 else s.substr(0, i), "" if i < 0 else s.substr(i + 1)]
+
+
+# [[tag, arg, anchor, seed]]: the magic effect tags a frame lays on its casting hand or staff head: a pose's own "fx" [{at, tags}], then,
+# at the stages compose.fx names, each energy's element's tags (compose.fx.elements: a list, or {stage: list}) at its anchor.
+static func fx_jobs(fig: Dictionary, pose: Dictionary, es: Array) -> Array:
+	var C := rules()
+	var F: Dictionary = C.get("fx", {})
+	var out: Array = []
+	var i := 0
+	var own: Variant = pose.get("fx", [])
+	for f: Dictionary in (own if own is Array else []):
+		for t: Variant in f.get("tags", []):
+			var nt := _split(t)
+			out.append([nt[0], nt[1], String(f.get("at", "hand_r")), 300 + i])
+		i += 1
+	var stage := String(pose.get("stage", ""))
+	var ats: Array = F.get("at", [])
+	if (F.get("stages", []) as Array).has(stage):
+		var seen := {}
+		for e: Dictionary in es:
+			var at := String(e.get("at", "hand_l"))
+			if not ats.has(at):
+				continue
+			var el := String(e.get("tint", "")) if e.get("tint") else (String(fig.get("element", "")) if fig.get("element") else String(C.get("element", "arcane")))
+			var tags: Variant = (F.get("elements", {}) as Dictionary).get(el, [])
+			if tags is Dictionary:
+				tags = (tags as Dictionary).get(stage, [])
+			for t: Variant in tags:
+				var nt := _split(t)
+				var key := "%s|%s" % [nt[0], at]
+				if not seen.has(key):
+					seen[key] = true
+					out.append([nt[0], nt[1], at, 200 + ats.find(at)])
+	var sorted: Array = []
+	for n: String in FolkMaterials.FX:
+		for j: Array in out:
+			if j[0] == n:
+				sorted.append(j)
+	return sorted
+
+
+# The drawn pixels within r (each way) of a: [Vector2i] by row, then column.
+static func region(img: Image, a: Vector2i, r: int) -> Array:
+	var out: Array = []
+	for Y in range(a.y - r, a.y + r + 1):
+		for X in range(a.x - r, a.x + r + 1):
+			if X >= 0 and Y >= 0 and X < img.get_width() and Y < img.get_height() and img.get_pixel(X, Y).a8 != 0:
+				out.append(Vector2i(X, Y))
+	return out
 
 
 # The held weapon's farthest pixel from the hand (gleam's tip), else the right hand.
@@ -358,13 +436,17 @@ static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 
 # The pose's energy drawn over the frame (in place; folk_compose.energy): each stamp in the element's tones (a-d only where nothing
 # is drawn), then the drawn pixels beside it lit toward the element's light tone, the nearer the more (as radiating does).
-static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary) -> void:
+static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub := {}) -> void:
 	var es := _energies(pose.get("energy"))
-	if es.is_empty():
+	if es.is_empty() and not pose.get("fx"):
 		return
 	var C := rules()
 	var W := img.get_width()
 	var H := img.get_height()
+	var tick := beat_of(pose, sub)
+	var jobs: Array = []  # the hand or staff head as drawn, before the energy goes over it
+	for j: Array in fx_jobs(fig, pose, es):
+		jobs.append([j[0], j[1], region(img, anchor(fig, ctx, fr, o, String(j[2])), int((C.get("fx", {}) as Dictionary).get("radius", 2))), j[3]])
 	var lit := {}
 	var near := {}  # Vector2i -> [k, rgb]
 	for e: Dictionary in es:
@@ -373,8 +455,20 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var ramp: Array = []
 		for h: Variant in hexes:
 			ramp.append(_hex(String(h)))
+		var glow: Array = _hex(String(C["glow"][el])) if (C.get("glow", {}) as Dictionary).has(el) else ramp[1]  # darkness: a near-black
 		var size := int(e.get("size", 1))
-		var s := stamp(String(e.get("kind", "orb")), size, e.get("phase"))
+		var kind := String(e.get("kind", "orb"))
+		var L: Array = (C.get("light", {}) as Dictionary).get(str(size), [40, 16])
+		var phase: Variant = e.get("phase")
+		if (C.get("pulse", {}) as Dictionary).has(kind):  # a pulsing kind: its phase from the frame, its light from its phase
+			var seq: Array = C["pulse"][kind]
+			phase = int(seq[tick % seq.size()])
+			var lo: Variant = ((C.get("light_of", {}) as Dictionary).get(kind, {}) as Dictionary).get(str(phase))
+			if lo != null:
+				L = []
+				for k: Variant in lo:
+					L.append(mini(160, int(k) + 8 * maxi(0, size - 1)))
+		var s := stamp(kind, size, phase)
 		if s.is_empty():
 			continue
 		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")))
@@ -382,7 +476,6 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var w := String(s[0]).length()
 		var x0 := a.x + int(e.get("dx", 0)) - w / 2
 		var y0 := a.y + int(e.get("dy", 0)) - h / 2
-		var L: Array = (C.get("light", {}) as Dictionary).get(str(size), [40, 16])
 		for yy in h:
 			var row := String(s[yy])
 			for xx in w:
@@ -410,7 +503,7 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 						if d != 0 and q.x >= 0 and q.y >= 0 and q.x < W and q.y < H:
 							var k := int(L[d - 1])
 							if not near.has(q) or k > int(near[q][0]):
-								near[q] = [k, ramp[1]]
+								near[q] = [k, glow]
 	for q: Vector2i in near:
 		if lit.has(q):
 			continue
@@ -421,3 +514,5 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var gc: Array = near[q][1]
 		img.set_pixel(q.x, q.y, Color8((c.r8 * (256 - k) + int(gc[0]) * k) >> 8, (c.g8 * (256 - k) + int(gc[1]) * k) >> 8,
 				(c.b8 * (256 - k) + int(gc[2]) * k) >> 8, c.a8))
+	for j: Array in jobs:  # the cast's effect tags on its hand or staff head (FolkMaterials.fx)
+		FolkMaterials.fx(img, String(j[0]), j[2], int(j[3]), String(j[1]), tick)

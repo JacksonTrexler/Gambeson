@@ -1336,7 +1336,16 @@
     ],
     "variants": [
      "charged",
-     "held"
+     "held",
+     "void",
+     [
+      "void",
+      "charged"
+     ],
+     [
+      "void",
+      "held"
+     ]
     ],
     "frames": [
      {
@@ -1477,7 +1486,20 @@
       "weight": "both",
       "gravity": "mid"
      }
-    ]
+    ],
+    "variant_ops": {
+     "void": [
+      {
+       "op": "over",
+       "at": "follow",
+       "energy": {
+        "dx": 7,
+        "dy": 4,
+        "size": 2
+       }
+      }
+     ]
+    }
    },
    "invoke_blast": {
     "title": "invoke: draw a hand back (charge) and blast it out ??",
@@ -1489,7 +1511,16 @@
     ],
     "variants": [
      "charged",
-     "held"
+     "held",
+     "void",
+     [
+      "void",
+      "charged"
+     ],
+     [
+      "void",
+      "held"
+     ]
     ],
     "frames": [
      {
@@ -1676,7 +1707,19 @@
       "weight": "both",
       "gravity": "mid"
      }
-    ]
+    ],
+    "variant_ops": {
+     "void": [
+      {
+       "op": "over",
+       "at": "follow",
+       "energy": {
+        "dx": 9,
+        "size": 2
+       }
+      }
+     ]
+    }
    },
    "invoke_coalesce": {
     "title": "invoke: gather it between the hands, raise it and let it go above ??",
@@ -1688,7 +1731,16 @@
     ],
     "variants": [
      "charged",
-     "held"
+     "held",
+     "void",
+     [
+      "void",
+      "charged"
+     ],
+     [
+      "void",
+      "held"
+     ]
     ],
     "frames": [
      {
@@ -2041,7 +2093,18 @@
       "weight": "both",
       "gravity": "mid"
      }
-    ]
+    ],
+    "variant_ops": {
+     "void": [
+      {
+       "op": "over",
+       "at": "ease",
+       "energy": {
+        "dy": -9
+       }
+      }
+     ]
+    }
    },
    "staff_raise": {
     "title": "staff: raise it high (charge, flash) ??",
@@ -3302,6 +3365,19 @@
       }
      }
     ]
+   },
+   "void": {
+    "title": "void: the energy a pulsing dark orb (folk.d/55-effects.json), gathered, held and thrown; shadow wisps on the casting hand ??",
+    "ops": [
+     {
+      "op": "over",
+      "at": "*",
+      "energy": {
+       "kind": "dark_orb",
+       "tint": "void"
+      }
+     }
+    ]
    }
   },
   "tweaks": {
@@ -3390,6 +3466,67 @@
    "greatsword": "onehand",
    "bow": "onehand",
    "offhand": "offhand"
+  },
+  "fx": {
+   "_note": "a cast's effect tags (docs/folk/materials.md 'Magic effects'): at these stages, each energy at one of these anchors lays its element's tags on the drawn pixels within radius of it (the casting hand, the staff's head). A list: every stage; {stage: list}: per stage. A pose's own fx [{at, tags}] adds more. ??",
+   "stages": [
+    "gather",
+    "charge",
+    "peak",
+    "flash"
+   ],
+   "at": [
+    "hand_l",
+    "hand_r",
+    "tip"
+   ],
+   "radius": 2,
+   "elements": {
+    "arcane": [
+     "arcane"
+    ],
+    "fire": [
+     "embers"
+    ],
+    "frost": [
+     "frost"
+    ],
+    "storm": {
+     "gather": [
+      "sparking"
+     ],
+     "charge": [
+      "lightning"
+     ],
+     "peak": [
+      "lightning",
+      "sparking"
+     ],
+     "flash": [
+      "sparking"
+     ]
+    },
+    "nature": [
+     "venom"
+    ],
+    "holy": [
+     "radiant"
+    ],
+    "shadow": [
+     "shadow"
+    ],
+    "curse": [
+     "shadow",
+     "venom=#b8e070"
+    ],
+    "buff": [
+     "radiant=#ffe48a",
+     "sparking=#fff4c0"
+    ],
+    "void": [
+     "shadow"
+    ]
+   }
   }
  }
 }

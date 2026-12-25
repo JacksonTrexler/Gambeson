@@ -5,8 +5,41 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 4035934791], "invoke_coalesce": [38937, 1967747288],
-	"staff_attack_charged": [404310, 4350175354], "staff_imbue_self_curse": [159402, 2433844747], "invoke_raise_held": [197208, 2291943592]}
+const PY := {"invoke_blast_charged": [441689, 4038870830], "invoke_coalesce": [38937, 1967747288], "staff_attack_charged": [404310, 4350234164], "staff_imbue_self_curse": [159402, 2438987988], "invoke_raise_held": [197208, 2293669676]}
+# Effect tags and the dark orb (docs/folk/materials.md "Magic effects", magic.md "The dark orb"): `python3 Util/folk_compose.py fxsig`.
+const FX_PY := {
+	"sparking_0": 2486830646,
+	"sparking_1": 2398072936,
+	"embers_0": 2443438034,
+	"embers_1": 2375286876,
+	"lightning_0": 2491612394,
+	"lightning_1": 2380183422,
+	"frost_0": 2417323030,
+	"frost_1": 2388541248,
+	"radiant_0": 2450735279,
+	"radiant_1": 2385257007,
+	"shadow_0": 2437077736,
+	"shadow_1": 2387369487,
+	"arcane_0": 2414405520,
+	"arcane_1": 2369446983,
+	"venom_0": 2427191227,
+	"venom_1": 2370902283,
+	"orb_held_1": 2343655498,
+	"orb_held_2": 2473353790,
+	"orb_held_3": 2650060758,
+	"invoke_blast_void": 2278006167,
+	"invoke_blast_void_charged": 3643176383,
+	"invoke_coalesce_void_held": 1768548298,
+	"staff_raise_fire": 2394535436,
+	"staff_raise_charged_storm": 3966715545,
+	"staff_chant_holy": 2365395741,
+	"invoke_blast_frost": 2324002896,
+	"invoke_raise_nature": 2403130338,
+	"staff_imbue_self_curse_arcane": 2438987988}
+const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
+const FX_CASTS := [["invoke_blast_void", false, ""], ["invoke_blast_void_charged", false, ""], ["invoke_coalesce_void_held", false, ""],
+	["staff_raise", true, "fire"], ["staff_raise_charged", true, "storm"], ["staff_chant", true, "holy"], ["invoke_blast", false, "frost"],
+	["invoke_raise", true, "nature"], ["staff_imbue_self_curse", true, "arcane"]]
 const ARMED := {"invoke_blast_charged": true, "invoke_coalesce": false, "staff_attack_charged": true, "staff_imbue_self_curse": true,
 	"invoke_raise_held": true}
 const CASTS := ["invoke_raise", "invoke_blast", "invoke_coalesce", "staff_raise", "staff_imbue_self", "staff_imbue_other", "staff_attack",
@@ -202,3 +235,121 @@ func test_every_energy_has_its_stamp() -> void:
 					if not S.has(b) and not S.has(b + "_0"):
 						missing.append("%s %s %s" % [t, n, b])
 	ok(missing.is_empty(), "every energy, charged and tweaked too, has a stamp of its own size (%s)" % [missing])
+
+
+# n frames of an animation (round its frames), armed, each with its sub-frame and energy drawn; held: an energy on every frame.
+static func _looped(fig: Dictionary, name: String, n: int, held: Variant = null) -> Array[Image]:
+	var style := UvFolk.style_of(fig)
+	var A := FolkCompose.tweaked(_anims(style), UvFolk.weapon_set(fig))
+	var ctx := UvFolk.prepare(fig)
+	var st := UvFolk.stand(style)
+	var O := Vector2i(int(UvFolk.R()["origin"][0]), int(UvFolk.R()["origin"][1]))
+	var fs: Array = A[name]["frames"]
+	if n == 0:
+		n = fs.size()
+	var out: Array[Image] = []
+	for k in n:
+		var p: Dictionary = (fs[k % fs.size()] as Dictionary).duplicate()
+		if held != null:
+			p["energy"] = (held as Dictionary).duplicate()
+		var pose := FolkBuild.posed(fig, UvFolk.full(style, p), st, name, k)
+		var bare := pose.duplicate()
+		bare.erase("energy")
+		var sub := {"a": name, "k": k}
+		var img := UvFolk.frame(fig, ctx, bare, sub)
+		var fr: Dictionary = UvFolk.skin(FolkBuild.body_of(fig), pose)[1]
+		FolkCompose.energy(img, fig, ctx, fr, O, pose, sub)
+		out.append(img)
+	return out
+
+
+# [[key, fig, anim, frames, held energy]] as Util/folk_compose.py fx_figs().
+static func _fx_figs() -> Array:
+	var base := UvFigure.json(FIG).duplicate(true)
+	var out: Array = []
+	for t: String in FX_TAGS:
+		var a := base.duplicate(true)
+		a["material_tags"] = {"weapon_head": [t], "hands": [t]}
+		out.append(["%s_0" % t, a, "idle", 8, null])
+		var b := base.duplicate(true)
+		b["material_tags"] = {"boots": [t + "=#40e0a0"], "eyes": [t]}
+		out.append(["%s_1" % t, b, "walk", 8, null])
+	var bare := base.duplicate(true)
+	bare.erase("weapon")
+	for z in [1, 2, 3]:
+		out.append(["orb_held_%d" % z, bare, "idle", 8, {"kind": "dark_orb", "size": z, "at": "hand_r", "dx": 2, "dy": -2, "tint": "void"}])
+	for c: Array in FX_CASTS:
+		var f := (base if c[1] else bare).duplicate(true)
+		if c[2] != "":
+			f["element"] = c[2]
+		out.append([String(c[0]) + ("_" + String(c[2]) if c[2] != "" else ""), f, c[0], 0, null])
+	return out
+
+
+func test_effects_match_python() -> void:
+	for row: Array in _fx_figs():
+		var t := 0
+		for img: Image in _looped(row[1], row[2], row[3], row[4]):
+			t += _sig_pixels(img)
+		ok(t == int(FX_PY[row[0]]), "%s: effect pixels as Python draws them (%d, py %d)" % [row[0], t, FX_PY[row[0]]])
+
+
+func test_dark_orb_pulses() -> void:
+	var bare := _fig(false)
+	var held := {"kind": "dark_orb", "size": 1, "at": "hand_r", "dx": 2, "dy": -2, "tint": "void"}
+	var frs := _looped(bare, "idle", 8, held)
+	var plain := _looped(bare, "idle", 8)
+	var core := Color.html(String(FolkCompose.rules()["elements"]["void"][0])).to_rgba32()
+	var beat := Color.html(String(FolkCompose.rules()["elements"]["void"][1])).to_rgba32()
+	var cores: Array = []
+	var beats: Array = []
+	var darker: Array = []
+	for k in 8:
+		var nc := 0
+		var nb := 0
+		var nd := 0
+		var a: Image = frs[k]
+		var b: Image = plain[k]
+		for y in a.get_height():
+			for x in a.get_width():
+				var c := a.get_pixel(x, y)
+				nc += int(c.to_rgba32() == core)
+				nb += int(c.to_rgba32() == beat)
+				var o := b.get_pixel(x, y)
+				if o.a8 != 0 and c.a8 != 0 and c != o and c.r8 + c.g8 + c.b8 < o.r8 + o.g8 + o.b8 and c.to_rgba32() != core:
+					nd += 1
+		cores.append(nc)
+		beats.append(nb)
+		darker.append(nd)
+	ok(cores[0] < cores[2] and cores[2] < cores[3] + 1 and cores[3] > cores[6], "it grows and shrinks over the loop (core pixels %s)" % [cores])
+	ok(beats[3] == 1 and beats.count(0) == 7, "a bright rim pixel on the beat only (%s)" % [beats])
+	ok(darker[3] > darker[0] and darker[3] > 0, "a pulse of darkness on what's beside it, strongest on the beat (%s)" % [darker])
+	var A := _anims()
+	for n: String in ["invoke_raise", "invoke_blast", "invoke_coalesce"]:
+		var v: Dictionary = A[n + "_void"]
+		var kinds := {}
+		for f: Dictionary in v["frames"]:
+			for e: Dictionary in FolkCompose._energies(f.get("energy")):
+				kinds["%s/%s" % [e["kind"], e["tint"]]] = true
+		ok(kinds.keys() == ["dark_orb/void"], "%s_void: every energy a dark orb (%s)" % [n, kinds.keys()])
+		ok(A.has(n + "_void_charged") and A.has(n + "_void_held"), "%s_void: charged and held too" % n)
+
+
+func test_casts_lay_their_tags() -> void:
+	var F: Dictionary = FolkCompose.rules()["fx"]
+	for el: String in FolkCompose.rules()["elements"]:
+		if not el.begins_with("_"):
+			ok((F["elements"] as Dictionary).has(el), "element %s maps to effect tags" % el)
+	var fig := _fig(false)
+	fig["element"] = "fire"
+	var pose: Dictionary = _anims()["invoke_blast"]["frames"][2]
+	ok(FolkCompose.fx_jobs(fig, pose, FolkCompose._energies(pose["energy"])) == [["embers", "", "hand_r", 201]], "a fire charge: embers on the casting hand")
+	var rel: Dictionary = _anims()["invoke_blast"]["frames"][4]
+	ok(FolkCompose.fx_jobs(fig, rel, FolkCompose._energies(rel["energy"])).is_empty(), "not at the release")
+	fig["element"] = "storm"
+	var peak: Dictionary = _anims()["invoke_blast"]["frames"][3]
+	ok(FolkCompose.fx_jobs(fig, peak, FolkCompose._energies(peak["energy"])).size() == 2, "a storm's peak: lightning and sparks")
+	var own := {"stage": "lift", "fx": [{"at": "hand_l", "tags": ["venom=#ff00ff"]}]}
+	ok(FolkCompose.fx_jobs(fig, own, []) == [["venom", "#ff00ff", "hand_l", 300]], "a pose's own fx, with a colour")
+	var S := FolkCompose.tweaked(_anims(), "staff")
+	ok(int(S["invoke_blast_charged"]["frames"][12]["beat"]) == 12, "composed frames carry their beat")
