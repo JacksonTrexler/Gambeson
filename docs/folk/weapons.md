@@ -58,7 +58,7 @@ they do), so every loop keeps 8 frames and every lead 2.
 |---|---|---|---|---|---|---|
 | `twohand` | claymore, greatsword | point up and forward, hilt at the chest | on the shoulder | blade up behind the head | high guard | cleave, sweep, thrust, slam |
 | `pole` | halberd, poleaxe | upright before it | shouldered | as twohand | leveled point | chop, sweep, long thrust, slam |
-| `maul` | maul | head resting on the ground | on the shoulder | head up behind | high | everything from overhead |
+| `maul` | maul | held low before it, the head forward | on the shoulder | head up behind | high | everything from overhead |
 | `bastard` | bastard sword in two hands | as twohand | as twohand | as twohand | as twohand | the style's own blows, near hand on the hilt |
 
 - `attack` is the overhead cleave (lifted, wound up behind the head, brought over, struck forward and down with a gleam, followed through,

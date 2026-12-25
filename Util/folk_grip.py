@@ -509,10 +509,10 @@ POLE.update({
     "thrust": [H((2, 4), 22.5), H((-1, 4), 22.5), H((2, 4), 22.5), H((6, 4), 22.5, gleam=True), H((6, 4), 22.5), H((6, 5), -22.5),
                H((3, 5), 22.5), H((3, 4), 22.5)],
 })
-# the maul: its head resting on the ground before it, carried on the shoulder, every blow from overhead
+# the maul: held low before it, the head forward, carried on the shoulder, every blow from overhead
 MAUL = dict(TWOHAND)
 MAUL.update({
-    "idle": [H((3, 3), -67.5)] * 8,
+    "idle": [H((3, 3), -22.5)] * 8,
     "walk": [H((2, 3), 157.5, B), H((2, 4), 157.5, B), H((2, 3), 157.5, B), H((1, 3), 157.5, B),
              H((2, 3), 157.5, B), H((2, 4), 157.5, B), H((2, 3), 157.5, B), H((1, 3), 157.5, B)],
     "walk_in": [H((3, 3), 22.5), H((2, 3), 112.5, B)],
@@ -525,14 +525,14 @@ MAUL.update({
     "ready_out": [H((2, 3), 112.5, B), H((3, 3), -22.5)],
     "guard": [H((3, 3), 67.5), H((5, 3), 67.5), H((5, 3), 67.5), H((4, 3), 67.5), H((5, 3), 67.5), H((5, 3), 67.5), H((3, 3), 22.5),
               H((3, 3), -22.5)],
-    "hurt": [H((2, 4), -22.5), H((1, 4), 22.5), H((2, 5), -22.5), H((3, 4), -67.5), H((3, 4), -67.5), H((3, 3), -67.5), H((3, 3), -67.5),
-             H((3, 3), -67.5)],
+    "hurt": [H((2, 4), -22.5), H((1, 4), 22.5), H((2, 5), -22.5), H((3, 4), -22.5), H((3, 4), -22.5), H((3, 3), -22.5), H((3, 3), -22.5),
+             H((3, 3), -22.5)],
     "attack": [H((1, 2), 112.5, B), H((1, -6), 157.5, B), H((3, -3), 67.5), H((5, 3), -22.5), H((5, 6), -67.5), H((5, 6), -67.5),
-               H((4, 5), -67.5), H((3, 3), -67.5)],
+               H((4, 5), -67.5), H((3, 3), -22.5)],
     "slam": [H((1, 2), 112.5, B), H((1, -6), 157.5, B), H((3, -3), 67.5), H((5, 3), -22.5), H((5, 6), -67.5), H((5, 7), -67.5),
-             H((4, 6), -67.5), H((3, 3), -67.5)],
+             H((4, 6), -67.5), H((3, 3), -22.5)],
     "thrust": [H((3, 4), -22.5), H((1, 4), 22.5), H((3, 4), 22.5), H((6, 3), 22.5, gleam=True), H((6, 3), 22.5), H((5, 4), -22.5),
-               H((4, 5), -22.5), H((3, 3), -67.5)],
+               H((4, 5), -22.5), H((3, 3), -22.5)],
 })
 # the bastard sword in both hands: carried as the claymore, its blows the style's own one-handed ones with the near hand on the hilt
 CARRY = ("idle", "walk", "walk_in", "walk_out", "run", "run_in", "run_out", "ready", "ready_in", "ready_out", "guard")
