@@ -8,15 +8,20 @@ extends Behaviour
 #   pair    the cell and the startile its caster stands on, paired portals (Starway)
 #   nest    rank generators from the cell, SPACING apart, each wired to the one it grew from by a straight starpane run, star flooring
 #           laid over whatever is there by the Nexus's rules (AstralNexus.layout(): platforms, walkways, Stardust) (Starnest)
+# `pattern` (Scripts/Pattern.gd) is the footprint of a point or a line: none, the cell, or the line out to the cell (a size -1 pattern
+# reaches the cell). Bridge, pair and nest are not patterns.
 # `seal`, a seal Effect (tags [power, debt]: whichever pool is its Power, into debt), is put on the caster once a cast, held while
 # any tile it laid that cast holds (Starnest: 20% x rank of max Power).
 # Startiles it lays last rank rounds out of the signal (`lapses`).
 
 const SPAN := 12  # how far a bridge looks for its other end
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+static var POINT := Pattern.of(&"burst", 0)
+static var LINE := Pattern.of(&"line", -1)
 
 @export var shape := &"point"
 @export var layer: Terrain  # what it lays
+@export var pattern: Pattern  # the tiles of a point or a line; none: the cell, or the line to the cell
 @export var points := 1  # Power each tile seals...
 @export var share := 0.0  # ...plus this share of the pool's max, per rank (Generator: 10%)
 @export var lapses := false  # the tiles last rank rounds unpowered
@@ -73,8 +78,7 @@ func _plan(b: Battle, u: Unit, cell: Vector2i, r: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	match shape:
 		&"line":
-			for at in _line(u.cell, cell):
-				out.append(at)
+			out.append_array(_tiles(b, u, cell, r, LINE))
 		&"bridge":
 			if not b.powered_star(cell):
 				return []
@@ -101,7 +105,7 @@ func _plan(b: Battle, u: Unit, cell: Vector2i, r: int) -> Array[Vector2i]:
 				return []  # a startile it perceives
 			return [cell, here] as Array[Vector2i]
 		_:
-			out.append(cell)
+			out.append_array(_tiles(b, u, cell, r, POINT))
 	return out.filter(func(at: Vector2i): return b.on_map(at) and not b.layers.get(at, []).any(func(l: Battle.Layer): return l.terrain == layer))
 
 
@@ -144,14 +148,11 @@ func _startile(b: Battle, c: Vector2i) -> bool:
 	return b.layers.get(c, []).any(func(l: Battle.Layer): return l.terrain.source and &"star" in l.terrain.tags and l.terrain.power_rank == 0)
 
 
-# The cells from `a` (not itself) to `z` in a straight line, a step in the longer axis each.
-func _line(a: Vector2i, z: Vector2i) -> Array[Vector2i]:
+# The tiles of its pattern (or `fallback`) aimed at `cell`: a size -1 reaches the cell, the longer axis of the way to it.
+func _tiles(b: Battle, u: Unit, cell: Vector2i, r: int, fallback: Pattern) -> Array[Vector2i]:
+	var far := float(maxi(absi(cell.x - u.cell.x), absi(cell.y - u.cell.y)))
 	var out: Array[Vector2i] = []
-	var n := maxi(absi(z.x - a.x), absi(z.y - a.y))
-	for k in range(1, n + 1):
-		var at := Vector2i((Vector2(a) + Vector2(z - a) * k / n).round())
-		if at not in out:
-			out.append(at)
+	out.assign((pattern if pattern else fallback).levels(u.cell, cell, r, far, b.on_map).keys())
 	return out
 
 

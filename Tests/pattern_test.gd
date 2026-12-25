@@ -20,8 +20,10 @@ func footprints() -> Dictionary:
 			continue
 		var s: Skill = load("res://Skills/" + f)
 		for beh: Behaviour in s.behaviours:
-			if not beh.has_method("footprint") or not (beh.get_script().resource_path.get_file().get_basename() in ["layer", "zone", "cone", "fireball", "flamewall"]):
+			if not beh.has_method("footprint") or not (beh.get_script().resource_path.get_file().get_basename() in ["layer", "zone", "cone", "fireball", "flamewall", "star_place"]):
 				continue
+			if beh.get_script().resource_path.get_file() == "star_place.gd" and beh.shape not in [&"point", &"line"]:
+				continue  # a star bridge, pair or nest is not a pattern
 			var per := {}
 			for at in AIMS:
 				var ranks := {}
