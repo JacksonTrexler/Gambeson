@@ -209,7 +209,7 @@ def palette(fig):
     every colour a recoloured piece draws; uv.py check holds the pieces' own tones to their ramps) and the house shading folk derives from them (dim, the chin's dim twice, the face's two depths, the gleam)."""
     import parts, uv
     spec = parts.table("spec")
-    paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon") if fig.get(k)]
+    paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon", "offhand") if fig.get(k)]
     paths += sorted(glob.glob(os.path.join(ROOT, uv.UV, "eyes", "eyes-*-ai.png")))
     paths = [rel(p) if os.path.isabs(p) else p for p in paths]
     dk = folk.darker(paths, fig.get("ramps", {}), spec)
