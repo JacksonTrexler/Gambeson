@@ -23,7 +23,7 @@ from collections import Counter, defaultdict, deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, rel
 from PIL import Image, ImageDraw
-import folk, folk_body, folk_face, rig
+import folk, folk_body, folk_compose, folk_face, rig
 import folk_materials as FM
 
 # ---- knobs (every threshold; docs/sprite-qa.md names each) ----
@@ -106,14 +106,27 @@ HEADS = {FM.HEAD: "head", FM.HAIR: "hair", FM.HELM: "helmet", FM.EYES: "eyes"}
 
 # ---- render through folk.compose, recording owners, poses and effect pixels ----
 class Frame:
-    __slots__ = ("img", "px", "lab", "grp", "fx", "added", "pose", "anchors", "anim", "k", "cell")
+    __slots__ = ("img", "px", "lab", "grp", "fx", "added", "pose", "anchors", "anim", "k", "cell", "lit", "under")
+
+    def __init__(self):
+        self.lit, self.under = set(), {}  # a cast's energy: the pixels it lights; the labels its stamp covers
 
 
 @contextlib.contextmanager
 def recording(out, fig):
-    """folk.frame, FM.owners and FM.apply wrapped: each frame drawn is appended to out with its owners and effect pixels."""
-    f0, o0, a0 = folk.frame, FM.owners, FM.apply
+    """folk.frame, FM.owners, FM.apply and folk_compose.energy wrapped: each frame drawn is appended to out with its owners and effect pixels."""
+    f0, o0, a0, e0 = folk.frame, FM.owners, FM.apply, folk_compose.energy
     cur = {}
+    tones = {tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for el in folk_compose.rules().get("elements", {}).values() if isinstance(el, list) for h in el}
+
+    def energy(img, fig_, ctx, fr_, o, pose):
+        """A cast's energy: its stamp (element tones) is an fx layer; the pixels it lights (tinted toward its light tone) are lit."""
+        before = img.copy()
+        e0(img, fig_, ctx, fr_, o, pose)
+        b, a = before.load(), img.load()
+        ch = [(x, y) for y in range(img.height) for x in range(img.width) if a[x, y] != b[x, y]]
+        cur["stamp"] = {k for k in ch if a[k][:3] in tones}
+        cur["lit"] = set(ch) - cur["stamp"]
 
     def owners(fig_, ctx):
         cur["own"] = {}
@@ -136,15 +149,21 @@ def recording(out, fig):
         fr.img, fr.pose, fr.cell = img, p, folk.R()["cell"]
         fr.anchors = folk.skin(folk_body.body_of(fig_), p)[1]
         fr.anim, fr.k = (sub or {}).get("a", "?"), (sub or {}).get("k", 0)
-        fr.fx, fr.added = cur.get("fx", set()), cur.get("added", set())
+        stamp, fr.lit = cur.get("stamp", set()), cur.get("lit", set())
         label(fr, cur.get("own", {}))
+        fr.under = {k: fr.lab[k] for k in stamp if k in fr.lab and fr.lab[k] != "fx"}  # what a cast's energy covers (an arm holding an orb still shows)
+        fr.fx = cur.get("fx", set()) | stamp | fr.lit
+        fr.added = cur.get("added", set()) | (stamp - set(fr.under))  # sparks in the air may float free; energy over the body still joins it
+        for k in stamp:
+            if k in fr.lab:
+                fr.lab[k], fr.grp[k] = "fx", "fx"
         out.append(fr)
         return img
-    folk.frame, FM.owners, FM.apply = frame, owners, apply
+    folk.frame, FM.owners, FM.apply, folk_compose.energy = frame, owners, apply, energy
     try:
         yield
     finally:
-        folk.frame, FM.owners, FM.apply = f0, o0, a0
+        folk.frame, FM.owners, FM.apply, folk_compose.energy = f0, o0, a0, e0
 
 
 def label(fr, own):
@@ -165,11 +184,31 @@ def label(fr, own):
         fr.grp[k] = GROUP.get(lab, "head" if lab in HEADS.values() else lab)
 
 
+def armed(A, wset):
+    """The animations as the game plays them for the held weapon (UvFolk.armed): composed casts tweaked for it (FolkCompose.tweaked),
+    then the weapon set's own animations (frames) or arms over the style's, frame for frame. folk.compose bakes them unarmed."""
+    A = folk_compose.tweaked(A, wset)
+    out = dict(A)
+    for n, w in folk.R().get("weapons", {}).get(wset, {}).get("anims", {}).items():
+        if "frames" in w:
+            out[n] = w
+        elif "arms" in w and n in out:
+            out[n] = dict(out[n], frames=[dict(f, **w["arms"][i % len(w["arms"])]) for i, f in enumerate(out[n]["frames"])])
+    return out
+
+
 def render(fig, routines=False):
-    """Every frame of the figure (folk.compose), then each rig routine from its start animation's first frame."""
+    """Every frame of the figure (folk.compose, armed as the game plays it), then each rig routine from its start animation's first frame."""
     out = []
+    an0 = folk.anims
+    wset = folk_compose.weapon_set(fig)
+    folk.anims = lambda style: armed(an0(style), wset)
+    try:
+        with recording(out, fig):
+            folk.compose(fig)
+    finally:
+        folk.anims = an0
     with recording(out, fig):
-        folk.compose(fig)
         if routines:
             style = fig.get("style", folk.R()["default_style"])
             ctx = folk.prepare(fig)
@@ -431,7 +470,7 @@ def frame_checks(fr, pal, robe):
         srcs = Counter(lab[p] for p in off).most_common(3)
         out.append(("OFF_RAMP", "%d px, %d colours (%s) on %s" % (len(off), len(cols), " ".join("#%02x%02x%02x" % c for c, _ in cols.most_common(3)),
                                                                    "/".join(s for s, _ in srcs)), off))
-    n = merged_count({c[:3] for c in px.values()})
+    n = merged_count({c[:3] for p, c in px.items() if lab[p] != "fx" and p not in fr.lit})  # a cast's energy and its light carry their own tones
     if n > FIG_COLOURS_MAX:
         out.append(("COLOURS", "%d merged colours" % n, []))
     piece = defaultdict(set)
@@ -489,7 +528,7 @@ def case_checks(frames):
     """[(index in frames, code, message, [xy])] over one figure's frames together: a forearm+hand showing a third of its most."""
     out = []
     for ls, name in (("ah", "near"), ("AH", "far")):
-        n = [sum(1 for l in f.lab.values() if l in ls) for f in frames]
+        n = [sum(1 for l in f.lab.values() if l in ls) + sum(1 for l in f.under.values() if l in ls) for f in frames]  # behind an orb it holds: shown
         top = max(n, default=0)
         if top < ARM_HIDDEN_MIN:
             continue
@@ -573,8 +612,9 @@ def anim_checks(frames, loop):
 
 def head_offset(fr):
     """(head bbox centre x - the visible neck's mean x (0 when the neck is hidden), chin row - torso top row), or None."""
-    head = [p for p, g in fr.grp.items() if g == "head" and fr.lab[p] != "hair"]
-    t = [p for p, l in fr.lab.items() if l == "t"]
+    lab = {**fr.lab, **fr.under}  # under a cast's energy the head and torso are still there
+    head = [p for p, l in lab.items() if (l in HEADS.values() or GROUP.get(l) == "head") and l != "hair"]
+    t = [p for p, l in lab.items() if l == "t"]
     if not head or not t:
         return None
     hb = bbox(head)
