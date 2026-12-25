@@ -130,3 +130,21 @@ func test_tavern() -> void:
 	ok(not t._wince.is_empty() or t.preview.texture != null, "the flinch preview plays over the animation")
 	t.free()
 	Game.roster.assign(was)
+
+
+# Overlays (Assets/rigs/<rig>.d/*.json) lay over the rig by name order: a dict in both merges key by key, anything else replaces, a later
+# file over an earlier. (The derived-base cache is keyed on the parameters a body gives, so bodies alike share one: test_canine_rig.)
+func test_overlays() -> void:
+	var p := "res://Assets/rigs/folk.d/zz-test-%d.json" % OS.get_process_id()
+	var R := UvFolk.R()
+	var styles: int = (R["styles"] as Dictionary).size()
+	var anims: int = (R["styles"]["steady"].get("anims", {}) as Dictionary).size()
+	FileAccess.open(p, FileAccess.WRITE).store_string(JSON.stringify({"_about": "later", "styles": {"steady": {"_probe": [1, 2]}}}))
+	UvRig._rigs.erase(UvFolk.RIG)
+	var M := UvFolk.R()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	UvRig._rigs.erase(UvFolk.RIG)
+	ok(M["styles"]["steady"].get("_probe") == [1.0, 2.0], "an overlay adds a key deep in the rig")
+	ok((M["styles"] as Dictionary).size() == styles and (M["styles"]["steady"].get("anims", {}) as Dictionary).size() == anims, "dicts merge: every style and animation kept")
+	ok(String(M.get("_about", "")) == "later", "a later file replaces an earlier one's value (00-about, then zz-test)")
+	ok(not UvFolk.R()["styles"]["steady"].has("_probe"), "gone with its file")
