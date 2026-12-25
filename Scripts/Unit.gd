@@ -10,6 +10,7 @@ signal leveled_up(u: Unit)  # level_up(): it gained a level (its glow flashes: _
 signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags; blow.raw: before mitigation); listeners may change it (Battle: Molothrus)
 signal took_hit(u: Unit, blow: Dictionary)  # hit(): the blow as it lands, after taking_hit's listeners had their say (blow.damage final, maybe 0): reactions read this (its wince, _winced)
 signal healed_short(u: Unit, wasted: int)  # heal(): wasted HP of a heal could not land, for Illusion Damage holds that room (u.healed_by is the healer: Battle makes it suspicious)
+signal cleansed(u: Unit, ranks: int)  # Battle.cleanse(): ranks of debuffs came off it (its figure sighs with relief: _felt_relief; looks only)
 signal being_healed(u: Unit, heal: Dictionary)  # heal(): about to get heal.hp back; listeners may take a cut (Battle: Molothrus)
 signal recovered(u: Unit, pool: Variant, n: int)  # n came back to pool (&"hp", &"energy" or a Reserve) by heal(), grant_energy() or note_recovery() - never regen (Battle: RecoveryEndurance)
 signal downed(u: Unit)  # it took mortal damage with a heart left: it gets up again as the turn ends (Battle._on_downed())
@@ -729,6 +730,7 @@ func _ready() -> void:
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
 	took_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
 	recovered.connect(_felt_heal)  # and sighs with relief at a heal, or thanks the healer for a big one (FolkReact)
+	cleansed.connect(_felt_relief)  # or when debuffs are taken off it
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -6147,9 +6149,9 @@ func flash_hit(k: float) -> void:
 var _flash_tw: Tween
 
 
-# Debuffs taken off it (Battle.cleanse): it closes its eyes, breathes out, rolls its shoulders and straightens (relief), more the more
+# Debuffs taken off it (cleansed, from Battle.cleanse): it closes its eyes, breathes out, rolls its shoulders and straightens (relief), more the more
 # ranks came off.
-func relieved(ranks: int) -> void:
+func _felt_relief(_u: Unit, ranks: int) -> void:
 	if ranks > 0:
 		emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0))
 

@@ -3692,7 +3692,7 @@ func pray_worth(u: Unit, r: int, target: Unit = null) -> float:
 # until it has none left, or r runs out. Ramut's Ire isn't Drael's to lift. How many ranks came off.
 func cleanse(t: Unit, r: int) -> int:
 	var n := _strip(t, r, -1)
-	t.relieved(n)  # its figure sighs with relief (looks only)
+	t.cleansed.emit(t, n)  # its figure sighs with relief (Unit._felt_relief: looks only)
 	return n
 
 

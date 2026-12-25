@@ -18,3 +18,5 @@ Branch folk-code-3 off folk-review-fixes-3 @ 6fbe9a6f; goes to the Duet session 
 
 ## As built
 1. Tables: see Calls. Checks: folk.py bake clean; dump before == after; folk folk_qa --gate and --godot 0 RUNTIME_DIFF.
+2. Coupling: Battle.cleanse emits `Unit.cleansed(u, ranks)`; the unit connects it to `_felt_relief` (was public `relieved(ranks)`, only Battle called it; removed, replaced by the signal's handler). Same emote, same strength. Covered by folk_face_test.test_reactions ("cleansing its debuffs plays relief").
+   - [T1] Battle emits a Unit signal (like the other Battle-driven hooks); Unit.gd's `recovered.connect(_felt_heal)` is the pattern.
