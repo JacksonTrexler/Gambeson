@@ -15,6 +15,17 @@ extends Node2D
 
 signal looped
 
+# Isolated (a unit among units, Unit.live_folk): every part a child of the tree itself, in draw order, z_index 0, so the tree draws as one
+# block wherever the tree sits in the scene and two overlapping units never interleave their parts (a z_index is relative to the tree
+# only as an offset: parts of two trees at the same z would mix). The joints still move (joint(), tilt_part()); each part is placed at
+# its joint's whole-pixel nudge. The parts use the parent's material (a unit's saturation shader and red hit flash).
+@export var isolated := false
+var host: AnimatedSprite2D  # follow(): the sprite whose animation and frame it shows (a unit's, its baked frames hidden)
+var host_tables := {}  # the animations the host plays, as UvFolk.tables gives them: an animation's frame is a sub-frame to pose
+var host_pad := 8  # columns each side of the host's frames past the cell (UvDoll.PAD)
+var _host_key := ""
+var _order: Array = []
+
 var fig: Dictionary = {}
 var ctx: Dictionary = {}
 var current: Dictionary = {}  # the cut on show (FolkTreePose.cut)
@@ -43,6 +54,8 @@ func build(f: Dictionary) -> void:
 	_joints.clear()
 	_sprites.clear()
 	_cuts.clear()
+	_order = []
+	_host_key = ""
 	current = {}
 	fig = f
 	ctx = UvFolk.prepare(f)
@@ -143,8 +156,48 @@ func advance(dt: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if playing:
+	if host:
+		sync_host()
+	elif playing:
 		advance(delta)
+
+
+# Show what a sprite plays, frame for frame (a unit's AnimatedSprite2D: its timing, lead-ins, flourishes and fallbacks stay its own), as
+# live parts: the sprite's animation and frame are a sub-frame of tables (UvFolk.tables of the same figure), posed as UvFolk.frame poses
+# it, so the tree shows the baked frame's pixels; flipped as the sprite is. While a live effect (FolkFx) draws over the sprite, it hides.
+func follow(s: AnimatedSprite2D, tables: Dictionary, pad := 8) -> void:
+	isolated = true
+	use_parent_material = true
+	host = s
+	host_tables = tables
+	host_pad = pad
+	_host_key = ""
+	playing = false
+	set_process(true)
+	sync_host()
+
+
+func sync_host() -> void:
+	if not is_instance_valid(host):
+		host = null
+		return
+	var fx := host.get_node_or_null(^"FolkFx") as CanvasItem
+	var key := "%s|%d|%s|%s|%s" % [host.animation, host.frame, host.flip_h, host.offset, host.centered]
+	if key != _host_key:
+		_host_key = key
+		var fr: Array = (host_tables.get(String(host.animation), {}) as Dictionary).get("frames", [])
+		if fr.is_empty():
+			visible = false
+			return
+		var sub: Dictionary = fr[clampi(host.frame, 0, fr.size() - 1)]
+		pose(UvFolk.pose_of(fig, sub), sub)
+		var cell := int(UvFolk.R()["cell"])
+		var fw := cell + 2 * host_pad
+		var left := (-fw / 2.0 if host.centered else 0.0) + host.offset.x
+		var top := (-cell / 2.0 if host.centered else 0.0) + host.offset.y
+		scale.x = -1.0 if host.flip_h else 1.0
+		position = Vector2(left + fw - host_pad if host.flip_h else left + host_pad, top)
+	visible = not (fx != null and fx.visible)
 
 
 # The tree as one cell image: its parts put down in draw order where the nodes show them (with the nudges).
@@ -176,13 +229,14 @@ func _show() -> void:
 		var base: Vector2i = J.get(p, Vector2i.ZERO) if p != "" else Vector2i.ZERO
 		(_joints[n] as Node2D).position = Vector2(at - base + (nudges.get(n, Vector2i.ZERO) as Vector2i))
 	var seen := {}
+	var order: Array = []  # isolated: the parts shown, in draw order
 	for L: Dictionary in current["layers"]:
 		if not L.has("tex"):
 			continue
 		var nm: String = L["name"]
 		seen[nm] = true
 		var sp: Sprite2D = _sprites.get(nm)
-		var parent: Node2D = _joints[String(L["node"])]
+		var parent: Node2D = self if isolated else _joints[String(L["node"])]
 		if sp == null:
 			sp = Sprite2D.new()
 			sp.name = nm.replace(":", "_")
@@ -193,10 +247,21 @@ func _show() -> void:
 		elif sp.get_parent() != parent:
 			sp.reparent(parent, false)
 		sp.texture = L["tex"]
+		sp.visible = true
+		if isolated:
+			sp.use_parent_material = true
+			sp.offset = Vector2(L["at"] as Vector2i)
+			sp.position = Vector2(FolkTreePose.nudge_of(String(L["node"]), nudges))
+			sp.z_index = 0
+			order.append(sp)
+			continue
 		sp.offset = Vector2((L["at"] as Vector2i) - (J.get(String(L["node"]), Vector2i.ZERO) as Vector2i))
 		sp.position = Vector2.ZERO
 		sp.z_index = int(L["z"])
-		sp.visible = true
 	for nm: String in _sprites:
 		if not seen.has(nm):
 			(_sprites[nm] as Sprite2D).visible = false
+	if isolated and order != _order:  # children draw in child order: the shown parts last, in this pose's order
+		for sp: Sprite2D in order:
+			move_child(sp, -1)
+		_order = order
