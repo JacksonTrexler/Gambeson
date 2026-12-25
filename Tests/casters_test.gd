@@ -1,6 +1,6 @@
 extends Test
 
-# The Wizard and the Mage. The Wizard: flexible, its own Arcane and Transgression roots (stubs, ?70), a
+# The Wizard and the Mage. The Wizard: flexible, its own Arcalís and Transgression roots (stubs, ?70), a
 # World tab, and its Dabblings - expanded studies (Divinity, Symphony, Witchery, Mastery) that let it
 # pick other classes' trees, up to their rank, as guest trees at -1 Affinity (a Mage's school at none):
 # every other class's own tree of the kind each borrows, found as the game runs (TreeChoice.borrows).

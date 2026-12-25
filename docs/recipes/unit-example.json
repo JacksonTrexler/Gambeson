@@ -1,0 +1,176 @@
+{
+	"events": [
+		{
+			"a": "Hob Warden Example",
+			"p": "nick",
+			"t": "Name",
+			"v": [
+				"Hob Warden Example"
+			]
+		},
+		{
+			"a": {
+				"gid": "3bd02db836fc33687ca2018c1864e3b1",
+				"res": "res://Roles/fighter.tres"
+			},
+			"p": "role",
+			"t": "Class",
+			"v": [
+				"Fighter"
+			]
+		},
+		{
+			"a": 14,
+			"p": "strength",
+			"t": "Strength",
+			"v": [
+				"14"
+			]
+		},
+		{
+			"a": {
+				"obj": "Resource",
+				"props": {
+					"adjectives": {
+						"arr": [],
+						"of": [
+							4,
+							"",
+							""
+						]
+					},
+					"also": {
+						"arr": [],
+						"of": [
+							21,
+							"",
+							""
+						]
+					},
+					"appearance": "",
+					"behaviour": {
+						"sn": ""
+					},
+					"clout": {
+						"dict": [],
+						"types": [
+							[
+								24,
+								"Resource",
+								"res://Scripts/Faction.gd"
+							],
+							[
+								2,
+								"",
+								""
+							]
+						]
+					},
+					"divinity": {
+						"col": [
+							0.0,
+							0.0,
+							0.0,
+							0.0
+						]
+					},
+					"fancies": {
+						"arr": [],
+						"of": [
+							4,
+							"",
+							""
+						]
+					},
+					"favours": {
+						"arr": [],
+						"of": [
+							21,
+							"",
+							""
+						]
+					},
+					"grudges": {
+						"arr": [],
+						"of": [
+							4,
+							"",
+							""
+						]
+					},
+					"prefers": {
+						"arr": [],
+						"of": [
+							21,
+							"",
+							""
+						]
+					},
+					"properties": {
+						"arr": [],
+						"of": [
+							24,
+							"Resource",
+							"res://Scripts/Property.gd"
+						]
+					},
+					"ranks": {
+						"dict": [],
+						"types": [
+							[
+								21,
+								"",
+								""
+							],
+							[
+								2,
+								"",
+								""
+							]
+						]
+					},
+					"spec": {
+						"sn": ""
+					},
+					"text": ""
+				},
+				"script": "res://Scripts/Bio.gd"
+			},
+			"p": "bio",
+			"t": "Persona",
+			"v": [
+				"Added"
+			]
+		},
+		{
+			"a": {
+				"sn": "brave"
+			},
+			"p": "bio/behaviour",
+			"t": "Temper",
+			"v": [
+				"Brave"
+			]
+		},
+		{
+			"a": "Warden",
+			"p": "bio/appearance",
+			"t": "Appearance",
+			"v": [
+				"Warden"
+			]
+		},
+		{
+			"a": {
+				"gid": "38f67469787fb354bca7e75002327562",
+				"res": "res://Units/Bellows.png"
+			},
+			"p": "look",
+			"t": "Look",
+			"v": [
+				"Bellows"
+			]
+		}
+	],
+	"kind": "unit"
+}

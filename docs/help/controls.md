@@ -17,3 +17,15 @@ The keyboard and mouse and a game pad play the same game, and the hints on the s
 
 ## In menus
 The d-pad and the left stick move the focus, {pad:confirm} presses it, {pad:cancel} goes back (as Esc does). Every screen starts on its main button or its first list: the start screen on Play, the Party screen on Done, Settings on its tabs (left and right change them), Help on its page list, the skills screen on the tree. In a tree the d-pad steps between skills and {pad:confirm} picks one, then the Unlock button below it; in the spellbook {pad:confirm} shows a skill and again puts it on the bar (or takes it off); {pad:next_unit} and {pad:prev_unit} first pick a slot of the Skills bar (rimmed in gold), and {pad:confirm} puts the skill in that one, {pad:cancel} lets the slot go. In Help the right stick scrolls the page, {pad:next_unit} and {pad:prev_unit} step through the page's links (the marked one is tinted) and {pad:confirm} follows it. On the keyboard {key:help_link_prev} and {key:help_link_next} step through them and Enter follows the marked one. The footer of the Help window says which.
+
+## Settings
+
+- **Hard** (Gameplay): every unit, yours too, spends its own skill points.
+- **End the turn when nothing is left to order** (Gameplay): a short countdown ends it for you; any key or click stops the countdown.
+- **Allies resolve together** (Gameplay): allies acting on their own all take aim before any blow lands, so a kill opens no path for the next.
+- **Target lock speed** (Gameplay): Relaxed locks a target in half the time.
+- **Adjust UI** (Display): drag the battle's panels where you like and drag the left bar's corner grip to widen it. **Section spacing** is the pixels between panels.
+- **Reduce motion** (Display): steady colours in place of pulses, bursts and shakes.
+- **Stat colours** (Visual): each stat's colour on the hexagon, in the fill of skills that grow with it, and on a cast's reticle. **Reset tab** puts the rainbow back.
+- **Stick deadzone** (Controls): a percent of the stick's travel that does nothing; raise it if the view drifts on its own.
+- **Timer ticks** (Audio): the turn clock's last seconds tick. **Haptics:** on a phone.

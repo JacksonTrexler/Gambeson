@@ -2,32 +2,30 @@ class_name Catalogue
 extends RefCounted
 
 # What a builder can pick from, by class: the data files of each kind (Skills/, Effects/, Roles/...), the behaviour scripts,
-# the unit scenes, and the drafts saved from the builders (user://builders/<kind>). One map from a class name to where its
+# the unit scenes, and the drafts saved from the builders (user://forge/drafts/<kind>). One map from a class name to where its
 # files live, so every picker (Fields.Pick, Fields.List, the builders' Start from and Open lists) reads the same answer: a
 # new kind of data needs one line here, not a picker of its own.
 
-const DRAFTS := "user://builders"
+const DRAFTS := "user://forge/drafts"  # (drafts from user://builders are copied here once: Drafts.migrate_old())
 
-# Class name -> the folders its .tres files live in (res:// first, then the builders' drafts of that kind).
+# Class name -> the content kind (Content.KINDS) whose folders it lists: the game's, then the player's (Content.dirs(), the one source).
+const KINDS := {&"Skill": &"skill", &"Effect": &"effect", &"Item": &"item", &"Terrain": &"terrain", &"ArenaSetup": &"arena", &"Cue": &"cue"}
+# Class name -> the folders of a class Content has no kind for.
 const DIRS := {
-	&"Skill": ["res://Skills", DRAFTS + "/skills"],
-	&"Effect": ["res://Effects"],
 	&"Role": ["res://Roles"],
+	"SkillRoot": ["res://Trees"],
 	&"Race": ["res://Races"],
 	&"Faction": ["res://Factions"],
-	&"Item": ["res://Items"],
 	&"Reserve": ["res://Reserves"],
-	&"Terrain": ["res://Terrain"],
 	&"Loot": ["res://Loot"],
 	&"Formation": ["res://Formations"],
 	&"Strategy": ["res://Strategies"],
 	&"Property": ["res://Properties"],
-	&"ArenaSetup": ["res://Arenas", "user://arenas"],
 }
 # Classes a picker may make a new, inline one of (a skill's own effect, tier, check; a unit's slot): small records that belong
 # to the thing holding them. The rest are shared files, picked by name.
 const INLINE: Array[StringName] = [&"Effect", &"Tier", &"Slot", &"SkillCheck", &"Requirement", &"Downed", &"Bio", &"ArenaSide",
-		&"SkillTweak", &"Behaviour"]
+		&"SkillTweak", &"Behaviour", &"Pattern"]
 const ICON_DIRS := {"res://Skills": "res://Icons/Skills", "res://Items": "res://Icons/Items", "res://Effects": "res://Icons/Effects"}  # folder -> where its icons are
 const PICTURES: Array[String] = ["res://Units", "res://Icons/Skills", "res://Tiles"]  # where a Texture2D field looks
 
@@ -71,6 +69,8 @@ class Entry:
 				var r: Variant = load(path)
 				if r is Object and "tags" in r:
 					_tags = Array(r.get("tags"))
+			elif path.ends_with(".gd") and path.begins_with("res://Behaviours/"):
+				_tags = Array(Behaviour.hooks_of(load(path)))  # a behaviour's tags are the moments it has a part in (its hook chips)
 		return _tags
 
 	# Its icon: the picture itself for a .png, else the icon file beside the kind (Icons/Skills/<id>.png); null: none.
@@ -100,10 +100,31 @@ static func of(cls: StringName) -> Array[Entry]:
 		return pictures()
 	if cls == &"PackedScene":
 		return units()
+	for p in paths(cls):
+		out.append(Entry.new(_label_of(p), p, func() -> Resource: return Content.load_path(p)))
+	return out
+
+
+# The .tres paths of class `cls`: a Content kind's (the game's, then the player's that pass its scan, read now) and, for skills, the
+# builders' drafts; else the class's own folders.
+static func paths(cls: StringName) -> Array[String]:
+	var out: Array[String] = []
+	if KINDS.has(cls):
+		for p in Content.all(KINDS[cls]):
+			if p.ends_with(".tres"):
+				out.append(p)
+		if cls == &"Skill":
+			out.append_array(_in(DRAFTS + "/skills"))
+		return out
 	for d: String in DIRS.get(cls, []):
-		for f: String in files(d, ".tres"):
-			var p := d.path_join(f)
-			out.append(Entry.new(_label_of(p), p, func() -> Resource: return load(p)))
+		out.append_array(_in(d))
+	return out
+
+
+static func _in(d: String) -> Array[String]:
+	var out: Array[String] = []
+	for f: String in files(d, ".tres"):
+		out.append(d.path_join(f))
 	return out
 
 

@@ -6,17 +6,22 @@ extends WalkHall
 # Home button: its two features are the door to the Library (Library.gd, whose own way out comes back here) and the driver's bench, which
 # ventures on (set_out(): the saved starter into the scenario the entry screen had picked). Esc goes back to the entry screen. Later options
 # join as features; the wagon fills as the party's caravan does.
+# The features are one table (features(): cell, label, mark, open): a new option is one row, and the walking, the labels and the drawing all loop it.
+# The Crucible (the user, 2026-12-23: "in home new option \"Crucible, creates content\""): the anvil on the back wall, the door to the forges (Crucible.gd).
 
 const SCENE := "res://Scenes/home.tscn"
 const HALF := Vector2i(6, 3)  # the wagon: floor within this many tiles of the centre across and down, a wall round it
 const DOOR := Vector2i(-6, 0)  # to the Library
 const BENCH := Vector2i(6, 0)  # venture on
+const CRUCIBLE := Vector2i(3, -3)  # the forges: the back wall, beside the lantern
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
+const EMBER := Color(1.0, 0.5, 0.18)  # the Crucible's glow
+const STEEL := Color(0.62, 0.66, 0.74)
 
-static var next_scene := "res://Scenes/play.tscn"  # where Venture on goes (the entry screen sets it to its scenario)
-static var back_from_library := false  # arriving from the Library: the door's side of the floor
+static var next_scene := Play.MUSEUM  # where Venture on goes (the entry screen sets it to its scenario)
+static var arrive := Vector2i.ZERO  # where the walker stands on coming in: a place that leads back here sets it (come_back_from())
 
 var went := ""  # the scene it left for (travels off: where it would have gone)
 
@@ -29,28 +34,52 @@ func reach() -> Vector2i:
 
 func _start() -> void:
 	map.modulate = BOARD
-	place(DOOR + Vector2i(1, 0) if back_from_library else Vector2i.ZERO)
-	back_from_library = false
+	place(arrive)
+	arrive = Vector2i.ZERO
+
+
+# The options: one row each. cell: where its stands; label: its name on the wall; mark: draws it at a point (a Callable taking the tile's centre);
+# open: what stepping onto it does.
+func features() -> Array[Dictionary]:
+	return [
+		{cell = DOOR, label = "Library", mark = _mark_door, open = open_library},
+		{cell = BENCH, label = "Venture on", mark = _mark_bench, open = open_bench},
+		{cell = CRUCIBLE, label = "Crucible", mark = _mark_crucible, open = open_crucible},
+	]
 
 
 func feature(c: Vector2i) -> bool:
-	return c == DOOR or c == BENCH
+	return features().any(func(f: Dictionary) -> bool: return f.cell == c)
+
+
+# The tile just inside the wall from a feature's cell (a way back from it lands here: the wall's side only).
+static func inward(c: Vector2i) -> Vector2i:
+	return Vector2i(-signi(c.x) if absi(c.x) == HALF.x else 0, -signi(c.y) if absi(c.y) == HALF.y else 0)
+
+
+# Home is the next scene, the walker beside the feature at c (the place that led out calls this on its way back).
+static func come_back_from(c: Vector2i) -> void:
+	arrive = c + inward(c)
 
 
 # --- Walking
 
 func _arrive() -> void:
-	if cell == DOOR:
-		_path.clear()
-		open_library()
-	elif cell == BENCH:
-		_path.clear()
-		open_bench()
+	for f in features():
+		if f.cell == cell:
+			_path.clear()
+			f.open.call()
+			return
 
 
 # Through the door: the Library, open or sealed as its own setting says (LibraryTuning.locked).
 func open_library() -> void:
-	_go(Library.SCENE, DOOR + Vector2i(1, 0))
+	_go(Library.SCENE, DOOR + inward(DOOR))
+
+
+# The anvil: the Crucible's hub of forges, open or locked as its own tuning says (CrucibleTuning), whose way out comes back to this cell.
+func open_crucible() -> void:
+	_go(Crucible.SCENE, CRUCIBLE + inward(CRUCIBLE))
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -82,7 +111,7 @@ func open_bench() -> void:
 # Out on the road: the saved starter, as the entry screen's Continue sets it, into the scenario (next_scene).
 func venture() -> void:
 	set_out()
-	_go(next_scene, BENCH + Vector2i(-1, 0))
+	_go(Journey.next_or(next_scene), BENCH + inward(BENCH))  # a journey being played (Journeyforge) goes on to its next step first
 
 
 # The saved starter ready for a battle (it opens in preparation, Battle.prep), as Continue sets it.
@@ -96,7 +125,8 @@ func _go(scene: String, back: Vector2i) -> void:
 	went = scene
 	if travels:
 		Save.save()
-		get_tree().change_scene_to_file(scene)
+		arrive = back  # (the next place that leads back here sets its own: come_back_from())
+		Play.go(get_tree(), scene)
 	else:
 		close_menu()
 		place(back)
@@ -119,17 +149,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _draw_marks() -> void:
 	var font := ThemeDB.fallback_font
-	var door := map.map_to_local(DOOR)  # the Library's door, in the wagon's back wall
-	_marks.draw_rect(Rect2(door - Vector2(10, 14), Vector2(20, 28)), DEEP)
-	_marks.draw_arc(door + Vector2(0, -8), 10.0, PI, TAU, 12, Ui.GOLD, 1.0)
-	_marks.draw_rect(Rect2(door - Vector2(10, -6), Vector2(20, 8)), Color(0.5, 0.35, 0.22))
-	_marks.draw_circle(door + Vector2(5, 0), 1.5, Ui.GOLD)
-	_label(font, door + Vector2(0, -18), "Library", Ui.GOLD)
-	var seat := map.map_to_local(BENCH)  # the driver's bench, the road ahead
-	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 16)), DEEP)
-	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 5)), Color(0.55, 0.4, 0.26))
-	_marks.draw_line(seat + Vector2(10, -2), seat + Vector2(16, 6), Color(0.3, 0.2, 0.12), 1.0)  # the reins
-	_label(font, seat + Vector2(0, -14), "Venture on", Ui.GOLD)
+	for f in features():
+		var at := map.map_to_local(f.cell)
+		f.mark.call(at)
+		_label(font, at + Vector2(0, -18), f.label, Ui.GOLD)
 	var cot := map.map_to_local(Vector2i(-HALF.x + 2, HALF.y))  # a bedroll against the side, all it holds so far
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(28, 12)), Color(0.45, 0.5, 0.58))
 	_marks.draw_rect(Rect2(cot - Vector2(14, 6), Vector2(8, 12)), Color(0.8, 0.78, 0.7))
@@ -137,3 +160,27 @@ func _draw_marks() -> void:
 	_marks.draw_line(lamp + Vector2(0, -16), lamp + Vector2(0, -6), DEEP, 1.0)
 	_marks.draw_circle(lamp, 5.0, Color(LAMP, 0.25))
 	_marks.draw_rect(Rect2(lamp - Vector2(2, 4), Vector2(4, 7)), LAMP)
+
+
+func _mark_door(door: Vector2) -> void:  # the Library's door, in the wagon's back wall
+	_marks.draw_rect(Rect2(door - Vector2(10, 14), Vector2(20, 28)), DEEP)
+	_marks.draw_arc(door + Vector2(0, -8), 10.0, PI, TAU, 12, Ui.GOLD, 1.0)
+	_marks.draw_rect(Rect2(door - Vector2(10, -6), Vector2(20, 8)), Color(0.5, 0.35, 0.22))
+	_marks.draw_circle(door + Vector2(5, 0), 1.5, Ui.GOLD)
+
+
+func _mark_bench(seat: Vector2) -> void:  # the driver's bench, the road ahead
+	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 16)), DEEP)
+	_marks.draw_rect(Rect2(seat - Vector2(12, 8), Vector2(24, 5)), Color(0.55, 0.4, 0.26))
+	_marks.draw_line(seat + Vector2(10, -2), seat + Vector2(16, 6), Color(0.3, 0.2, 0.12), 1.0)  # the reins
+
+
+func _mark_crucible(at: Vector2) -> void:  # an anvil with the forge's glow on it
+	_marks.draw_circle(at + Vector2(0, -4), 15.0, Color(EMBER, 0.14))
+	_marks.draw_circle(at + Vector2(0, -4), 9.0, Color(EMBER, 0.22))
+	_marks.draw_rect(Rect2(at + Vector2(-9, 6), Vector2(18, 4)), STEEL.darkened(0.45))  # foot
+	_marks.draw_rect(Rect2(at + Vector2(-4, 0), Vector2(8, 6)), STEEL.darkened(0.25))  # waist
+	_marks.draw_rect(Rect2(at + Vector2(-11, -6), Vector2(22, 6)), STEEL)  # face
+	_marks.draw_colored_polygon(PackedVector2Array([at + Vector2(-11, -6), at + Vector2(-17, -4), at + Vector2(-11, -1)]), STEEL)  # horn
+	_marks.draw_rect(Rect2(at + Vector2(-5, -8), Vector2(10, 2)), EMBER)  # the hot iron on it
+	_marks.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(6, 1)), Color(1.0, 0.9, 0.6))

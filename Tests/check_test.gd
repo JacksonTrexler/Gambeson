@@ -161,7 +161,7 @@ func test_dc_and_rider_forecasts() -> void:
 		var p := Battle.odds(v(3), &"constitution", null, STUN.dc(c), STUN.save_opts(c))
 		match pair[0]:
 			"stun": p = 1.0 - p
-			"hitch": p = s.behaviours[0].odds_of(c)
+			"hitch": p = s.behaviour(&"contest_rider").odds_of(c)
 			"slam_jam": p = Battle.odds(v(1), &"strength", v(3), &"constitution", SLAM_JAM.contest(c))
 		ok(note == "%s (%d%%)" % [pair[1], roundi(p * 100.0)] and more.riders == 0.0 and more.afflicts > 0.0 and more.afflicts <= p and p > 0.0 and p < 1.0, "%s: \"%s\" is the odds of its roll" % [pair[0], note])
 	var s: Skill = load("res://Skills/stun.tres")
@@ -185,12 +185,12 @@ func test_dc_and_rider_forecasts() -> void:
 	v(3).dexterity = 14
 	v(1).refresh()
 	v(3).refresh()
-	var hp: float = hs.behaviours[0].odds_of(hc)
+	var hp: float = hs.behaviour(&"contest_rider").odds_of(hc)
 	var hheld := 0
 	for n in 2000:
 		hc.bag.clear()
 		v(3).timed.clear()
-		hs.behaviours[0].apply(hc)
+		hs.behaviour(&"contest_rider").apply(hc)
 		hheld += 1 if hc.bag.get(&"hitched", false) else 0
 	ok(hp > 0.2 and hp < 0.8 and absf(hheld / 2000.0 - hp) < 0.035, "Hitch holds as often as its options say (%.3f vs %.3f)" % [hheld / 2000.0, hp])
 

@@ -16,6 +16,9 @@ func test_level_and_states() -> void:
 	ok(Hue.paint(red, [Hue.BOOSTED], 0.0) != Hue.paint(red, [Hue.BOOSTED], 1.0 / (4.0 * HueTuning.current().layers[0].pulse_hz)) and Hue.pulses([Hue.BOOSTED]), "a boost pulses over time")
 	ok(not Hue.pulses([Hue.CURSED]), "a curse holds still")
 	ok(Hue.paint(red, [Hue.BOOSTED, Hue.CURSED]) != up, "the states compose: both layers apply")
+	Hue.set_still(true)
+	ok(not Hue.pulses([Hue.BOOSTED]) and Hue.paint(red, [Hue.BOOSTED], 0.0) == Hue.paint(red, [Hue.BOOSTED], 0.3), "Reduce motion: a boost holds still")
+	Hue.forget()
 
 
 func test_unit_states() -> void:

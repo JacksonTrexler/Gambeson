@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Item.gd" id="1_item"]
+[ext_resource type="Resource" path="res://Properties/bearded.tres" id="2_bearded"]
+
+[resource]
+script = ExtResource("1_item")
+name = "Fibrous Tonic"
+slot = "consumable"
+tags = Array[StringName]([&"beard"])
+rarity = "uncommon"
+instils = ExtResource("2_bearded")

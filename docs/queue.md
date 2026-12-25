@@ -19,21 +19,57 @@ Order A → C → B (12-21 sheet, D1 defaults; F282: yes to the one "skill tweak
 Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 to ?820): w-risk, w-certain-death, w-death-skills, w-react-cast, w-summon-tether, w-library phase 1, w78-camera-bar, w77-shot-driver, w77-deslop-sizes, w78-three-rows, w77-prep-banner.
 - **w80-cast-reactions (?816):** other skills reacting to the `&"cast"` trigger (the hook is built, Reflex is its one user).
 - **w80-ramut-wrath (?828):** when Ramut's Wrath is built it reads `Unit.complexity()`.
-- **w81-never-cast-balance (?837, ?841; built in part ?850, ?854, ?855):** skills still never cast: Brain Drain and Haluca (rarely have AP, reach and mana together at rank I: balance, not AI; the valuation was tried and does not help, ?854); Starpanel, Starnest and Generator need a Power-grid model in the AI.
-- **w85-pray-rank-one (?850):** Pray at rank I is a content gap: Eros, Sol, Vetruvis and Drael have nothing to act on near a level 1 caster. Needs rank I prayers for those gods (data and behaviour through the tools). Needs nothing from the user unless it changes a god's identity (then a T2/T3).
-- **w86-humble-tuning (?855):** Humble holds 65-70% in 3v3 duels, slightly above the 55-65% target: a later number-only tuning look (AP 5 and cost 3 are the levers; `cut_share` and `cut_min` on `humble.gd` stay).
+- **w81-never-cast-balance (?837, ?841; built ?850, ?854, ?855, ?906):** left: Starpanel, Starnest and Generator need a Power-grid model in the AI; Brain Drain's worth is built (?914); its stronger rank-I effect is under Needs the user.
+- **w100-deslop-party (?904):** cut `PartyPanel._advise`'s hunch tooltip ("A hunch: it does well") once the Stash card releases `CharacterSheet.gd` and `PartyPanel.gd` (forges section 7, w96-stash).
+- **w103-forget-more (?914):** `Battle.forget_worth` leaves out explored tiles, recalls (Memories lessons) and `Unit.noticed` tiles; add them, priced by new `AiTuning` knobs, if a duel shows forgetting still undervalued (number-only).
 - **w86-reflex-areas (?857):** area and tile casts (`_blast`, `_lay`) do not weigh a Reflex foil (`_foiled()`); add it if a duel shows holders of Reflex over-punishing casters.
 - **w86-layer-payloads (?853):** flamewall's fire and zone's concealment as layer.gd payload switches, only if a second layer of either kind appears.
-- **w91-real-sounds (?867):** real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
+- **w91-real-sounds (?867, ?872):** waits on `FREESOUND_API_KEY` (the sound asset skill pulls CC0 sounds; agent picks are marked unreviewed).  real sounds replace the placeholder WAVs under `Assets/Audio/`: the user's `Assets/Sounds/` sound-library pipeline promotes reviewed sounds, and a cue names its stream path (change one path; never write to `Assets/Sounds/`).
 - **w91-volumes (?867, ?869):** tune cue volumes and the lock_fill pitch by ear (headless builds could not); numbers in `Cues/*.tres` and `Tuning/feedback.tres`.
 - **w91-visual-cues (?867):** visual `CueComponent` subclasses (a `play()` each), so a cue can flash or shake as well as sound.
-- **w91-reticle-green (?866):** a locked green reticle on grass reads weakly; a lighter outline or a ground-aware tint (`Tuning/reticle.tres`).
 - **w91-half-bake-tuning (?865):** the half-bake cost and curve look: R4 (cap 0.8, p 1.5, t 0.5) and R5 (a landed half-bake pays full cost) in `Tuning/cast_fill.tres`; number-only.
+- **w92-sound-lab-fade (?873):** the Sound Lab's Fade out row sits under the scroll at 1080p (1920x1080); make the column fit or move the row up.
+- **w93-zone-preview (?875):** `Overlay.gd:241` previews a zone through `Battle.zone_levels`; call the behaviour's footprint (`Pattern`) instead, then `Battle.zone_levels` and `in_cone` can go.
+- **w93-star-place (?875):** `star_place.gd`'s footprint is not on `Pattern`; lift it as the other five were.
+- **w92-ui-volumes (?872):** tune the nine `ui_*` cue volumes by ear (headless builds could not); numbers in `Cues/ui_*.tres`.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
 
+## Forges (docs/plans/forges.md; ?874 to ?899)
+Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
+- **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884); w95-skillforge (?885), w95-worldforge-tiles (?886), w95-soulforge (?887), w96-keys (?888); w96-worldforge-maps (?889), w96-allforge (?890), w97-scenarios (?891), w97-soul-species (?892); w97-editor (?893), w97-verbs-b (?894), w98-journeyforge (?895); w98-unitcard (?896), w98-polish-ui (?897), w98-polish-kit (?898); w99-recipes (?899). Waves 1 to 6 are built.
+- **Stash (w96-stash):** not ours; a cloud session's card (`docs/plans/forges-requirements.md` R67); lands through the coordinator.
+- **Waiting:** w98-entry-soulforge and Soulforge's Look and species mount wait on the user's decision on PR 8 (R79, R83). *Entry:* w98-entry-soulforge waits on PR 8. *Host reading (forges-requirements R62): the Tavern is likely the existing unit creator the user means, so Entry's start flow stays as it is until PR 8 lands, and then one card rolls the Tavern and Entry's starter creation into Soulforge together.*
+- **Next:** Optional: ui-colours (L9), not started. `FREESOUND_API_KEY` pulls (w91-real-sounds) wait on the key. The Stash is the cloud session's (R67). See the plan for owners and acceptance.
+- **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
+- **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
+- **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
+- **w94-help-kit (?881):** a Help page for the forge kit's marks ("!" and "?"), the tab strip, Jump to a tool and Start from (`docs/help/`; `help.py check`).
+- **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
+- **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
+- **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
+- **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the Map tab (?889) still writes new arenas to `user://arenas` through `Builder.write`; moving them to `user://content/arenas` is open.
+- **w96-tonic-battle (?888, R73):** `Battle._act_use_item` should refuse an item with `instils` (the Tonic is a between-battle item).
+- **w96-tonic-use (?888, R72):** nothing calls `Item.instil` yet; the Stash card's screen does (`docs/plans/forges-requirements.md` R67, R72, R74).
+- **w97-beard-art (?892, L14):** no beard art or `beard` part slot yet; PR 8's side (figure files).
+- **w97-scenario-icons (?891):** no Scenario icons (`icon` is null).
+- **w97-map-tools (?889):** the Map tab has only Fill as a bulk tool; add line, rect, brush size, anchor drag.
+- **w97-side-in-water (?889):** nothing flags a side standing in water (a painted height may put it there); a `check()` mark.
+- **w97-beard-tags (?892):** the Unit tab's free-text tags can add `beard` past the table; make the field a picker or have the seam strip it.
+- **w97-wiring-first-run (?891):** `skills_test.test_wiring` fails on a builder's first suite run in a fresh worktree and passes after (the brood gist lint line shows); investigate.
+- **w97-help-verify (?891):** `help.py` is not in `verify.sh`'s tool loop, so generated help pages go stale; add `help.py check`.
+- **w97-editor-host (?893):** host the forges in place in the editor (needs `@tool` on every forge script and the resource classes they call; the seam is `ForgeEditor.editor()`).
+- **w97-item-loot (?893):** item loot wiring from the editor (`item.py --loot` is item.py's own; a `wire`-style call).
+- **w98-journey-save (?895):** save the active journey (`Journey.active` and `step`) in the Save file.
+- **w98-journey-picker (?895):** a journey picker on Home (Try it is the only way to set one).
+- **w98-journeys-shipped (?895):** shipped `Journeys/*.tres`.
+- **w98-ideas-flake (?895):** `ideas_test`'s timing budget flakes once in a while on a busy machine; loosen or measure by work done.
+- **w99-recipe-kinds (?899):** `god build --recipe` for scenario, map and icon (none has a recipe build yet).
+- **w99-unit-check (?899):** a test cannot write `Scenes/`; run `unit.py check` on a real `god build unit` in the verify loop.
+- **w98-card-persona (?896):** mount `UnitCard` in the Persona and Look previews (they draw their own heads).
+- **w98-item-icon (?898):** ItemBuilder's own placeholder-icon write joins the Icon-tab save through `IconBuilder.publish_for` (?899 started this).
 ## In flight (not here to launch)
-Nothing is running now.
+Forges: none running (see Forges above).
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.
@@ -131,6 +167,7 @@ Wave 22 follow-ups (need nothing from the user; one builder each, Sonnet high; B
 - The hotbar scroll at 480x270 with six slots (w75-hud-space call 3).
 
 ## Needs the user (not queued)
+- Brain Drain (?914): *a stronger rank-I Brain Drain effect would be needed for the AI to ever cast it in small fights* (design, T2/T3).
 - Which factions despise which (`Faction.despises`, data only; it lowers Command rank): lore, the user's call.
 - Wave 37 (?570 to ?592; F195 to F204): **movement AP numbers and the pace stat (F195); the fight balance shift (F196); the AP bar (F197); the athlete numbers (F198); estimation numbers (F199); the confirm times and the AI path cap (F200); neutral numbers (F201); Blinthe's sprite (F202); the Mercenary and Alloyed Golem reading (F203); Dean and the new tags (F204)**; all built as guessed. Follow-up cards (need nothing from the user): AI path checks capped by wisdom and the stat (move guesses, Trailblazer feeding them); Glossary terms for Con AP and dex AP and Guide text for the AP bar and movement AP; Con AP refresh and rest rules; AI planning around Con AP; a soak run on the movement AP shift; Modest, Insolent, Arrogant and Bleeding heart units placed in a battle.
 - Wave 38 (?593 to ?624; F205 to F211): **tuning leftovers and earned Loyal (F205); Sprite FX (F206); the illusion spells (F207); Anticipation (F208); Illusion Damage (F209); Anxiety (F210); suggestions (F211)**; all built as guessed.

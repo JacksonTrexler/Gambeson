@@ -35,13 +35,12 @@ func _ready() -> void:
 	picker = _pick_row(high.get_parent(), "AllyGlow", "Allied glow", "", HUD.ALLY_GLOWS.keys(), "ally_glow", "Mint")
 	if Prefs.get_pref("hotbar_layout", null) == null and Prefs.get_pref("skills_bottom", false):
 		Prefs.put("hotbar_layout", "bottom")  # (the old "along the bottom" toggle, kept)
-	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar",
-			"Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)
+	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar", "", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)  # what Default does: hotbar.md
 	var display: Node = high.get_parent()
 	adjust_box = CheckButton.new()
 	adjust_box.name = "AdjustUi"
 	adjust_box.text = "Adjust UI"
-	adjust_box.tooltip_text = "Drag the battle's panels where you like and resize the left bar"
+	# (how to drag and resize the panels: controls.md, Settings)
 	display.add_child(adjust_box)
 	display.move_child(adjust_box, 0)
 	_flag(adjust_box, "adjust_ui", false)
@@ -54,7 +53,7 @@ func _ready() -> void:
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
 	var pad_rows := %Tabs.get_node("Controls")
-	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent: raise it if the view drifts", "pad_dead", 5, 60, Pad.dead,
+	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent", "pad_dead", 5, 60, Pad.dead,
 			func(v: int) -> void:
 				Pad.dead = v
 				Pad.apply())
@@ -69,7 +68,7 @@ func _ready() -> void:
 	_flag(%SuspiciousMarks, "suspicious_marks", false)
 	_flag(%ReduceMotion, "reduce_motion", false)
 	_audio_tab()
-	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "Relaxed: a target locks in half the time",
+	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "",
 			["Normal", "Relaxed"], "lock_speed", 1.0, LOCK_SPEEDS)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
@@ -115,8 +114,6 @@ func _visual_tab() -> void:
 	var head := Label.new()
 	head.theme_type_variation = &"Muted"
 	head.text = "Stat colours"
-	head.tooltip_text = "The hexagon, and the fill of skills that grow with a stat"
-	head.mouse_filter = Control.MOUSE_FILTER_PASS
 	tab.add_child(head)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override(&"separation", 6)
@@ -145,7 +142,6 @@ func _visual_tab() -> void:
 		pick.color = Hue.stat_color(st)
 		pick.edit_alpha = false
 		pick.custom_minimum_size = Vector2(28, 0)
-		pick.tooltip_text = "%s's colour" % String(st).capitalize()
 		pick.color_changed.connect(func(c: Color) -> void:
 			Hue.set_stat_color(st, null if c.is_equal_approx(Hue.default_color(st)) else c)
 			changed.emit(Hue.PREF % st, c))
@@ -159,6 +155,9 @@ func _visual_tab() -> void:
 	preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	preview.set_stats({&"strength": 17, &"dexterity": 13, &"constitution": 12, &"intelligence": 8, &"wisdom": 11, &"charisma": 15}, {&"strength": 3})
 	body.add_child(preview)
+	changed.connect(func(key: String, value: Variant) -> void:
+		if key == "reduce_motion":
+			Hue.set_still(bool(value)))  # the boost pulses stop or start at once
 	_resets[&"Visual"] = stat_pickers.keys().map(func(st: StringName) -> Array: return [stat_pickers[st], Hue.default_color(st)])  # Reset tab: the rainbow back
 	_show_reset()
 

@@ -282,13 +282,14 @@ func _unchoose() -> void:
 	grid.selected_tree = null
 
 
-# "Opens its tab: Shields Up!, Obstruct...", and the Affinity its choice gives them.
+# The skills picking t opens, by name ("Shields Up!, Obstruct..."): the tab's own name is the detail's title, and the Affinity
+# its choice gives them a chip (SkillDetail.show_tree()).
 static func opens(t: SkillTab) -> String:
 	var names: Array = []
 	for r in t.roots:
 		if r:
 			names.append_array(r.skills().map(func(s: Skill): return s.title()))
-	return "Opens the %s tab: %s" % [t.title(), ", ".join(names)]
+	return ", ".join(names)
 
 
 # The tree takes the height the window has left after its heading, tabs, the pick's details and the foot, so what a skill does and its Unlock

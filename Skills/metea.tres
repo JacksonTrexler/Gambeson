@@ -2,11 +2,19 @@
 
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="1_skill"]
 [ext_resource type="Script" path="res://Scripts/Tier.gd" id="2_tier"]
+[ext_resource type="Script" path="res://Scripts/Behaviour.gd" id="b_behaviour"]
+[ext_resource type="Script" path="res://Behaviours/channel.gd" id="b_channel"]
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("2_tier")
 dice = Vector2i(1, 12)
 stat = &"intelligence"
+
+[sub_resource type="Resource" id="Behaviour_channel"]
+script = ExtResource("b_channel")
+strike_ap = 2.0
+strike_cost = 1
+blast = 1.0
 
 [resource]
 script = ExtResource("1_skill")
@@ -17,8 +25,5 @@ cost = 5
 radius = 5.0
 radius_per_rank = 1.0
 tiers = Array[ExtResource("2_tier")]([SubResource("Tier_1")])
-channel = true
-strike_ap = 2.0
-strike_cost = 1
-blast = 1.0
 dice_per_rank = true
+behaviours = Array[ExtResource("b_behaviour")]([SubResource("Behaviour_channel")])

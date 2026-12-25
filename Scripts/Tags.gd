@@ -257,6 +257,14 @@ const COLOR := {
 	&"dread": Color("#6b3fa0"),
 	&"complexity": Color("#8f7fd6"),
 	&"guard": Color("#9fb4c8"),
+	&"key": Color("#d4af37"),
+	&"soulforge": Color("#9a9cff"),
+	&"skillforge": Color("#ffa040"),
+	&"worldforge": Color("#74c774"),
+	&"journeyforge": Color("#74c0ff"),
+	&"allforge": Color("#e88fd0"),
+	&"stash": Color("#b59a78"),
+	&"beard": Color("#a0764a"),
 }
 const NEUTRAL := Color("#c9ccd4")  # a word with no colour, nor a parent with one
 

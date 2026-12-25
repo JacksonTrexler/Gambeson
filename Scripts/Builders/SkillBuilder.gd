@@ -6,8 +6,10 @@ extends Builder
 # behaviour's own settings in place). The preview is the skill as a unit holding it sees it: the skills screen's own detail
 # (SkillDetail: its gist, spec chips, the full text with its terms) at the rank picked. Try it puts a unit of
 # the class picked, with the skill learned and on its bar, against foes on a small arena. Save keeps it as a draft
-# (user://builders/skills); Add to game writes Skills/<id>.tres, and with "Its class can learn it" ticked, adds it to the
-# class's options.
+# (user://builders/skills); Add to game writes Skills/<id>.tres, and with "Teach class" ticked, adds it to the
+# class's options. In a game (not a run from the source) Add to game publishes it to user://content/skills/ as the player's own skill (R9).
+# The Skill tab of Skillforge: SkillCompose puts the atoms a skill is made of (damage type, intensity with its price, a pattern, behaviours with their hooks,
+# the icon) above the form as chips, each pick one ForgeLog event titled by its atom. Its hand price, balance knobs and `ai` are expanded options.
 
 const ADVENTURER := "res://Roles/adventurer.tres"
 
@@ -16,9 +18,13 @@ var role: Role = load(ADVENTURER)
 var level := 5
 var foes := 2
 var foe_side: Faction = load("res://Factions/nemes.tres")
-var teach := false  # Add to game also puts it in role's options
-static var _names := {}  # every shipped skill's shown name (lower case, ?? off) -> its file, read once
+var teach := false  # Add to game also puts it in role's options (skill.py wire --role)
+var tree: Resource  # ...and on this tree (a SkillRoot or a SkillTab: Trees/) (skill.py wire --tree), beside `after` (null: not on one)
+var after: Skill
 var _came_from := ""  # the shown name of the skill it was copied from: it may keep that name only if it is that skill
+var _from_ref := ""  # the file it was copied from (the autosave keeps it: draft_ref)
+var _origin: Skill  # that skill as it was copied: what a Keyed save is measured against (a copy keeps the options its original has)
+var compose: SkillCompose
 
 
 func kind() -> String:
@@ -31,55 +37,112 @@ func starts() -> Array[Catalogue.Entry]:
 
 func blank() -> Object:
 	var s := Skill.new()
-	s.ap = 1.0
+	s.costs = "even"  # priced by the cost calculator; a hand price is an expanded option
 	s.radius = 1.0
 	s.tags.assign([&"martial"])
 	_came_from = ""
+	_origin = null
+	_from_ref = ""
 	return s
 
 
 func adopt(o: Object) -> Object:
 	var s: Skill = super(o)
-	s.ai = false  # a person is making it now: its name is theirs (CLAUDE.md: ?? marks only an AI's names)
-	s.name = s.name.trim_suffix(" ??")
+	s.name = s.name.trim_suffix(" ??")  # (an AI-made skill keeps `ai`, so its ?? shows, until its name is edited: set_item_name)
 	_came_from = s.name
+	_origin = ForgeLog.deep(s)
+	_from_ref = o.resource_path if o is Resource and not o.resource_path.contains("::") else ""
 	return s
 
 
+# The autosave keeps what it was copied from, so a resumed draft's Keyed is still measured against that skill, not blank.
+func draft_ref() -> Dictionary:
+	return {from = _from_ref, came = _came_from} if _came_from != "" else {}
+
+
+func resume_ref(ref: Dictionary) -> void:
+	_came_from = str(ref.get("came", ""))
+	_from_ref = str(ref.get("from", ""))
+	var o: Resource = load(_from_ref) if _from_ref != "" and ResourceLoader.exists(_from_ref) else null
+	_origin = ForgeLog.deep(o) if o is Skill else null
+
+
 func set_item_name(t: String) -> void:
+	t = t.trim_suffix(" ??")
+	if t != item.name:
+		item.ai = false  # editing the name is the review (CLAUDE.md: ?? marks only an AI's names)
 	item.name = t
 
 
+func defaults() -> Object:
+	if _origin:
+		return _origin
+	var came := _came_from  # (blank() forgets where it came from)
+	var s := blank()
+	_came_from = came
+	return s
+
+
 func form_options() -> Dictionary:
-	return {open = [""], skip = [&"ai", &"name"]}  # its name is the top bar's
+	return {open = ["", "Terms"], skip = [&"name"]}  # its name is the top bar's
 
 
-func problems() -> PackedStringArray:
-	var out := super()
-	var s: Skill = item
-	var clash := _clash(s.name)
-	if clash != "":
-		out.append("%s is taken (%s)" % [s.name, clash])
-	if not s.passive and not s.priced() and s.ap <= 0.0 and s.cost <= 0 and not s.auto:
-		out.append("An active skill needs an AP or Energy cost")
+func forge_id() -> StringName:
+	return super() if shell and shell.forge != &"" else &"skillforge"
+
+
+func expanded() -> Array[StringName]:
+	return [&"ap", &"cost", &"scaling", &"no_density", &"ai"]  # the hand price, the balance knobs and the density waiver, and the AI mark
+
+
+func check_kind() -> String:
+	return "skill"
+
+
+# Other player skills' shown names (a copy of one may keep its name).
+func others() -> Array:
+	var out: Array = []
+	var mine := check_path()
+	for path in Content.all(&"skill"):
+		if Content.is_player(path) and path != mine:
+			var s := Content.load_path(path) as Skill
+			if s:
+				out.append(s.name)
 	return out
 
 
-# The file of another skill shown with this name, or "".
-func _clash(shown: String) -> String:
-	var want := shown.strip_edges().trim_suffix(" ??").to_lower()
-	if want == "" or want == _came_from.to_lower():
-		return ""
-	if _names.is_empty():
-		for f in Catalogue.files("res://Skills", ".tres"):
-			var r := load("res://Skills/" + f) as Skill
-			if r:
-				_names[r.name.trim_suffix(" ??").to_lower()] = f
-	return _names.get(want, "")
+# ContentCheck's rules, except that a copy of a shipped skill may keep the name it came with (it is that skill, edited).
+func check() -> Array:
+	var out := super()
+	if _came_from != "" and ContentCheck.bare(item.name).to_lower() == ContentCheck.bare(_came_from).to_lower():
+		out = out.filter(func(p: ContentCheck.Problem) -> bool: return p.word != "name taken")
+	return out
+
+
+# The atoms as chips above the form.
+func extend_form(f: Form) -> void:
+	compose = SkillCompose.new(self)
+	f.add_child(compose)
+	f.move_child(compose, 0)
+
+
+func can_add() -> bool:
+	return true  # a run from the source writes the game's folder, a game publishes the player's own
+
+
+# Its icon's owner, for the Icon tab: {kind, id, tags, mark} (the id is the player's before a skill it saves to user://), {} while it has no name.
+func icon_owner() -> Dictionary:
+	var id := Catalogue.id_of(item_name())
+	if id == "":
+		return {}
+	return {kind = &"skill", id = id if IconBuilder.source else Content.PREFIX + id, tags = (item as Skill).tags, mark = (item as Skill).mark()}
 
 
 func draw_preview(box: VBoxContainer) -> void:
 	var s: Skill = item
+	SkillTerms.forget(s)
+	if compose and is_instance_valid(compose):
+		compose.refresh()
 	var ranks := HBoxContainer.new()
 	ranks.add_theme_constant_override(&"separation", 1)
 	ranks.add_child(Form.label("Rank", &"Muted"))
@@ -105,14 +168,18 @@ func draw_preview(box: VBoxContainer) -> void:
 
 # A unit of the trial class at the trial level holding the skill at the preview rank (the preview's and Try it's).
 func holder() -> Unit:
-	var u := Battle.from_role(load("res://Factions/lancin.tres"), role, "You")
-	u.level = level
+	return holding(item, role, level, rank)
+
+
+static func holding(s: Skill, as_role: Role, at_level: int, at_rank: int) -> Unit:
+	var u := Battle.from_role(load("res://Factions/lancin.tres"), as_role, "You")
+	u.level = at_level
 	var slot := Slot.new()
-	slot.skill = item
-	slot.rank = rank
+	slot.skill = s
+	slot.rank = at_rank
 	u.learned.append(slot)
-	if (item as Skill).fits_bar():
-		u.hotbar.append(item)
+	if s.fits_bar():
+		u.hotbar.append(s)
 	return u
 
 
@@ -130,11 +197,18 @@ func _trial_controls(box: VBoxContainer) -> void:
 	Form.spin(row, 1, 8, func(v: float) -> void: foes = int(v)).set_value_no_signal(foes)
 	row.add_child(_pick(&"Faction", foe_side, func(v: Variant) -> void: foe_side = v))
 	if Catalogue.source_run():
+		var by := Form.section(box, "Learned by")
 		var learn := CheckBox.new()
 		learn.text = "Its class can learn it"
 		learn.button_pressed = teach
 		learn.toggled.connect(func(on: bool) -> void: teach = on)
-		t.add_child(learn)
+		by.add_child(learn)
+		var on_tree := HFlowContainer.new()
+		on_tree.add_theme_constant_override(&"h_separation", 3)
+		by.add_child(on_tree)
+		on_tree.add_child(_pick("SkillRoot", tree, func(v: Variant) -> void: tree = v))
+		on_tree.add_child(Form.label("after", &"Muted"))
+		on_tree.add_child(_pick(&"Skill", after, func(v: Variant) -> void: after = v))
 
 
 func _pick(cls: StringName, now: Object, then: Callable) -> Fields.Field:
@@ -149,28 +223,65 @@ func save_draft() -> String:
 	return Builder.write(item, DRAFTS + "/skills", Catalogue.id_of(item.name))
 
 
+# Add to game: a run from the source writes Skills/<id>.tres (and teaches the class); a game publishes it as the player's own.
 func add_to_project() -> String:
+	if not Catalogue.source_run():
+		return publish()
 	var id := Catalogue.id_of(item.name)
 	if ResourceLoader.exists("res://Skills/%s.tres" % id) and _came_from.to_lower() != item.name.to_lower():
-		say("Skills/%s.tres is taken" % id)
+		say("Name taken")
 		return ""
-	var path := Builder.write(item, "res://Skills", id)
-	if path and teach and role:
-		var saved: Skill = load(path)
-		if saved not in role.options:
-			role.options.append(saved)
-			ResourceSaver.save(role, role.resource_path)
+	var path := Builder.write(item, ForgeEditor.root + "Skills", id)
+	if path:
+		_publish_icon(id)
+		_wire(id)
 	return path
 
 
+# Its icon goes out with it (IconBuilder.publish_for).
+func _publish_icon(id: String) -> void:
+	IconBuilder.publish_for(shell, &"skill", id, (item as Skill).mark())
+
+
+# Where it is learned, through skill.py wire (text edits: Roles and Trees are never rewritten by a resource saver).
+func _wire(id: String) -> void:
+	var by_class := role.resource_path.get_file().get_basename() if teach and role else ""
+	var by_tree := tree.resource_path.get_file().get_basename() if tree and after else ""
+	if by_class == "" and by_tree == "":
+		return
+	var r := ForgeEditor.wire(id, by_class, by_tree, after.resource_path.get_file().get_basename() if after else "")
+	say("Added" if r.code == 0 else "Not wired")
+
+
+# Publishes it to user://content/skills/<id>.tres (a player's skill: Content finds it as "user:<id>"), after ContentCheck passes.
+func publish() -> String:
+	if not problems().is_empty():
+		return ""
+	var path := Builder.write(item, Content.user_dir(&"skill"), Catalogue.id_of(item.name))
+	if path:
+		_publish_icon(Catalogue.id_of(item.name))
+	return path
+
+
+# A status put on the skill (a copy: the skill keeps its own), as one event titled by the status.
+func take_effect(e: Effect) -> void:
+	(item as Skill).effects.append(ForgeLog.deep(e))
+	form.atom(&"effects", "Status", [Catalogue.name_of(e)])
+
+
 func try_it() -> void:
-	var u := holder()
+	play(arena_for(item, role, level, rank, foes, foe_side))
+
+
+# A small arena for a skill: a unit of `as_role` holding it against `count` of a faction.
+static func arena_for(s: Skill, as_role: Role, at_level: int, at_rank: int, count: int, against: Faction) -> ArenaSetup:
+	var u := holding(s, as_role, at_level, at_rank)
 	var packed := PackedScene.new()
 	packed.pack(u)
 	u.free()
 	var them := ArenaSide.new()
-	them.faction = foe_side
-	them.count = foes
-	them.level = level
+	them.faction = against
+	them.count = count
+	them.level = at_level
 	var mine: Array[PackedScene] = [packed]
-	play(Builder.trial(mine, them))
+	return Builder.trial(mine, them)

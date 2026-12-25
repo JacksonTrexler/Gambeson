@@ -151,7 +151,7 @@ func _draw() -> void:
 				var glow := Hue.paint(Hue.stat_color(s), [Hue.BOOSTED], t)
 				var dart := PackedVector2Array([at[(i + 5) % 6], at[i], at[(i + 1) % 6], base])
 				if Geometry2D.triangulate_polygon(dart).size() > 0:
-					draw_colored_polygon(dart, Color(glow, 0.3 + 0.25 * (0.5 + 0.5 * sin(t * TAU * _hz()))))
+					draw_colored_polygon(dart, Color(glow, 0.3 + 0.25 * Hue.wave(t, _hz())))
 			_draw_shift(c, r, i, float(values[s]), float(shifts.get(s, 0.0)), t)
 			draw_circle(at[i], 1.5, cols[i])
 		_label(font, icon_at(c, r, i), i, s, s in values, t)
@@ -180,7 +180,7 @@ func _label(font: Font, at: Vector2, i: int, stat: StringName, lit: bool, t: flo
 	var tex := StatIcons.icon(stat, [], ICON)
 	if lit and shifts.get(stat, 0.0) > 0.0:
 		var glow := Hue.paint(Hue.stat_color(stat), [Hue.BOOSTED], t)
-		var wave := 0.5 + 0.5 * sin(t * TAU * _hz())
+		var wave := Hue.wave(t, _hz())
 		draw_circle(at, ICON * 0.65, Color(glow, 0.25 + 0.35 * wave))
 	if tex:
 		draw_texture(tex, (at - Vector2.ONE * ICON / 2.0).round(), Color.WHITE if lit else Color(1, 1, 1, 0.45))

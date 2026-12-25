@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SetPiece" format=3]
+
+[ext_resource type="Script" path="res://Scripts/SetPiece.gd" id="p"]
+[ext_resource type="Script" path="res://Scripts/Locale.gd" id="l"]
+[ext_resource type="Script" path="res://Scripts/Terrain.gd" id="ts"]
+[ext_resource type="Resource" path="res://Terrain/shelf.tres" id="shelf"]
+
+[sub_resource type="Resource" id="Locale_stacked"]
+script = ExtResource("l")
+name = "Stacks ??"
+tags = Array[StringName]([&"atrium", &"stacked"])
+rows = PackedStringArray("     ", " ### ", "     ", " ### ", "     ")
+key = Dictionary[String, ExtResource("ts")]({"#": ExtResource("shelf")})
+
+[resource]
+script = ExtResource("p")
+tags = Array[StringName]([&"stacked"])
+locale = SubResource("Locale_stacked")

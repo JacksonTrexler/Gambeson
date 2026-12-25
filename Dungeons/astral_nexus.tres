@@ -11,7 +11,7 @@
 [resource]
 script = ExtResource("1_dungeon")
 name = "Astral Nexus"
-scene = "res://Scenes/astral_nexus_play.tscn"
+scene = "res://Scenes/astral_nexus.tscn"
 blurb = "A few orange generators, startiles in a broken grid around them, starpanes in most of the gaps and the astral void beyond."
 goal = "Defeat every starman."
 enemies = Array[PackedScene]([ExtResource("2_starman")])

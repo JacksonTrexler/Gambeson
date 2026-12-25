@@ -228,7 +228,7 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 		_ring(_center(sel.cell), b.area_reach(sel, s) * TILE, Color(GOLD, 0.6), true)
 		var c := hud.hover
 		if c != HUD.NOWHERE and hud.why_not(sel, s, c) == "":
-			if s.lays:
+			if s.behaviour(&"trap"):
 				_brackets(_rect(c, 1.5), Color(GOLD, pulse), 6.0)
 				_caltrop(c, Color(GOLD, 0.5 + 0.3 * pulse))
 			elif s.behaviour(&"observe"):  # what it would look over: wis mod (at least 1) + rank tiles around c
@@ -238,7 +238,7 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 				for at in s.footprint(b, sel, c):
 					draw_rect(_rect(at, 1), Color(ZONE, 0.22))
 			else:
-				var levels := b.zone_levels(sel.rank(s), c)
+				var levels := _levels(b, sel, s, c)
 				for at in levels:
 					draw_rect(_rect(at, 1), Color(ZONE, 0.18 + 0.12 * levels[at]))
 		return
@@ -248,6 +248,19 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 		_brackets(_rect(u.cell, 1.5), Color(mark, pulse), 6.0)
 		if u.cell == hud.hover:
 			draw_rect(_rect(u.cell, 1.5), Color(mark, 0.18))
+
+
+# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), else
+# Battle.zone_levels() at its rank.
+func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i, int]:
+	var out: Dictionary[Vector2i, int] = {}
+	var cast := b.cast_of(sel, s, null, sel.rank(s), s.hostile)
+	for x in s.behaviours:
+		if x and x.has_method(&"levels"):
+			var lv: Dictionary = x.call(&"levels", cast, c)
+			for at: Vector2i in lv:
+				out[at] = maxi(out.get(at, 0), lv[at])
+	return out if not out.is_empty() else b.zone_levels(sel.rank(s), c)
 
 
 # The foes picked by hand (HUD.picked): brackets and their number, of the most the skill takes.

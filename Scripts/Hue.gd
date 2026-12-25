@@ -18,6 +18,7 @@ const PREF := "stat_color_%s"  # Prefs key of a player's colour for a stat (Sett
 const GROUP := &"hue"  # nodes that draw with these colours: redrawn when a colour changes (set_stat_color())
 
 static var _picked := {}  # stat -> the player's colour, or null for none: read from Prefs once
+static var _still: Variant = null  # Settings > Display > Reduce motion: no pulse, steady colours (read from Prefs once, then kept by set_still())
 
 
 # A stat's hue: the player's (Settings > Visual) if set, else the tuning's; a stat with neither, the neutral.
@@ -52,6 +53,23 @@ static func set_stat_color(s: StringName, c: Variant) -> void:
 # Forgets what was read from Prefs (a test that points Prefs elsewhere).
 static func forget() -> void:
 	_picked.clear()
+	_still = null
+
+
+# Whether pulses are off (Reduce motion: "steady colours in place of pulses", help controls.md).
+static func still() -> bool:
+	if _still == null:
+		_still = bool(Prefs.get_pref("reduce_motion", false))
+	return _still
+
+
+static func set_still(on: bool) -> void:
+	_still = on
+
+
+# A pulse's place at time `at` (s), `hz` swings a second: 0 to 1, or the steady middle (0.5) with Reduce motion on or a negative time.
+static func wave(at: float, hz: float) -> float:
+	return 0.5 if at < 0.0 or still() else 0.5 + 0.5 * sin(at * TAU * hz)
 
 
 # c as strong as `t` (0 to 1: a score over the hexagon's rim): neutral at the floor, its full hue at 1 (the user: "the points / spikes for
@@ -74,14 +92,13 @@ static func paint(c: Color, states: Array, at := -1.0) -> Color:
 		if l.mix.a > 0.0:
 			out = Color(out.lerp(Color(l.mix, 1.0), l.mix.a), out.a)
 		if l.pulse > 0.0:
-			var wave := 0.5 if at < 0.0 else 0.5 + 0.5 * sin(at * TAU * l.pulse_hz)
-			out = Color(out.lerp(Color.WHITE, l.pulse * wave), out.a)
+			out = Color(out.lerp(Color.WHITE, l.pulse * wave(at, l.pulse_hz)), out.a)
 	return out
 
 
 # Whether any of these states pulses (a node that draws them keeps redrawing while one does).
 static func pulses(states: Array) -> bool:
-	return HueTuning.current().layers.any(func(l: HueLayer) -> bool: return l.pulse > 0.0 and l.state in states)
+	return not still() and HueTuning.current().layers.any(func(l: HueLayer) -> bool: return l.pulse > 0.0 and l.state in states)
 
 
 # The time a pulse is drawn at: now, in seconds.

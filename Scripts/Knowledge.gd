@@ -25,7 +25,7 @@ static func place_now(b: Node) -> String:
 	var k := Game.place
 	Game.place = ""
 	if k == "" and b.get_tree() and b.get_tree().current_scene:
-		k = b.get_tree().current_scene.scene_file_path.get_file().get_basename()
+		k = Play.key_of(b.get_tree().current_scene)
 	return k
 
 

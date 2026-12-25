@@ -67,19 +67,10 @@ func show_skill(u: Unit, s: Skill, can_spend: bool, offers := true) -> void:
 	state_label.text = SkillDetail.state(u, s)
 	_fill_spec(s, null if offers else u, maxi(r, 1))  # the spellbook: as u has it; the skills screen: base
 	text_label.text = Glossary.rich(s.plan if s.stub else s.tip(maxi(r, 1), null if offers else u, u, false) + (Skill.base_note(u, s) if offers and Perception.details(u) else ""))
-	act.visible = offers and not s.stub and (r == 0 or u.can_raise(s))
-	var cost := u.raise_cost(s)
-	var why := ""
-	if not can_spend:
-		why = "Only your party's skills can be chosen"
-	elif r == 0 and u.missing(s) != "":
-		why = u.missing(s)
-	elif u.skill_points < cost:
-		why = "Needs %d skill point%s" % [cost, Prep.s(cost)]
-	act.set_offer("Unlock" if r == 0 else "Rank %s" % Skill.roman(r + 1), cost)
-	act.disabled = why != ""
-	act.tooltip_text = why if why else ("Learn %s for %d point%s" % [s.name, cost, Prep.s(cost)] if r == 0
-			else "Raise %s to rank %s for %d points" % [s.name, Skill.roman(r + 1), cost])
+	act.visible = offers and can_spend and not s.stub and (r == 0 or u.can_raise(s))  # not a party member's: no button
+	act.set_offer("Unlock" if r == 0 else "Rank %s" % Skill.roman(r + 1), u.raise_cost(s))
+	act.disabled = (r == 0 and u.missing(s) != "") or u.skill_points < u.raise_cost(s)  # the state line names what it needs; the unlit square, the price
+	act.tooltip_text = ""
 
 
 # Tree t of choice c, offered to u to pick (a click on its root in the choice's box).
@@ -90,29 +81,25 @@ func show_tree(u: Unit, c: TreeChoice, t: SkillTab, can_spend: bool) -> void:
 	var why := u.pick_missing(c, t)
 	state_label.text = "T0 · " + (why if why else "%s: pick up to %d" % [c.name, u.pick_cap(c)])
 	for x in spec.get_children():
+		spec.remove_child(x)
 		x.queue_free()
-	var text := SkillTree.opens(t)
-	if c.affinity:
-		text += "\nA guest tree: its skills rank at %+d Affinity" % c.affinity
+	if c.affinity:  # a guest tree (skills.md, Tabs)
+		spec.add_child(_chip("%+d Affinity" % c.affinity))
 	if c.free:
-		text += "\nIts first skills come free, at rank I; skill points rank them up"
-	text_label.text = Glossary.rich(text)
-	act.visible = why != "Picked"
-	if not can_spend:
-		why = "Only your party's skills can be chosen"
+		spec.add_child(_chip("First rank free"))
+	text_label.text = Glossary.rich(SkillTree.opens(t))
+	act.visible = can_spend and why != "Picked"
 	act.set_offer("Pick", 0)
 	act.disabled = why != ""
-	act.tooltip_text = why if why else "Pick %s: its tab opens" % t.title()
+	act.tooltip_text = ""
 	if c.name == Unit.INVERTED:  # an inverted page: a button per stat that could pay, the choice of which the player's
 		act.visible = false
 		state_label.text = "T0 · " + (u.buy_missing(t) if u.buy_missing(t) else "Pay %d base stat for good" % Unit.FLEX_PRICE)
-		for k in (u.flex_payers(t) if u.buy_missing(t) != "Picked" else []):
+		for k in (u.flex_payers(t) if can_spend and u.buy_missing(t) != "Picked" else []):
 			var b := Button.new()
 			var v := roundi(u.get(k))
 			b.text = "%s %d>%d" % [String(k).left(3).capitalize(), v, v - Unit.FLEX_PRICE]
-			var no := "Only your party's skills can be chosen" if not can_spend else u.buy_missing(t, k)
-			b.disabled = no != ""
-			b.tooltip_text = no if no else "Pay %d %s, for good: the %s tab opens" % [Unit.FLEX_PRICE, String(k).capitalize(), t.title()]
+			b.disabled = u.buy_missing(t, k) != ""
 			b.pressed.connect(paid.emit.bind(k))
 			spec.add_child(b)
 
@@ -132,11 +119,11 @@ static func state(u: Unit, s: Skill) -> String:
 	return tier + (" · " + why if why else "")
 
 
-# Whether it's equipped (Unit.equipped()): only then does it work. Drag it onto the hotbar to equip it.
+# Whether it's equipped (Unit.equipped()): only then does it work. How to equip it is Help's (hotbar.md), not a line here.
 static func _worn(u: Unit, s: Skill) -> String:
 	if u.slot_cost(s) == 0:
 		return ""
-	return " · Equipped" if u.equipped(s) else " · Not equipped: drag it onto the Skills bar"
+	return " · Equipped" if u.equipped(s) else " · Not equipped"
 
 
 func _fill_spec(s: Skill, u: Unit = null, r := 1) -> void:
@@ -144,23 +131,28 @@ func _fill_spec(s: Skill, u: Unit = null, r := 1) -> void:
 		spec.remove_child(c)
 		c.queue_free()
 	for part in s.spec(u, r):  # as u holds it: its modifiers, its price
-		var l := RichTextLabel.new()
-		l.bbcode_enabled = true
-		l.fit_content = true
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		l.scroll_active = false
-		l.add_theme_font_size_override(&"normal_font_size", Ui.SIZE_SMALL)
-		l.text = Glossary.rich(Skill.spec_part(part))
-		l.meta_clicked.connect(_term)
-		var chip := PanelContainer.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(1, 1, 1, 0.06)
-		style.set_corner_radius_all(2)
-		style.content_margin_left = 3
-		style.content_margin_right = 3
-		chip.add_theme_stylebox_override(&"panel", style)
-		chip.add_child(l)
-		spec.add_child(chip)
+		spec.add_child(_chip(Skill.spec_part(part)))
+
+
+# A chip of the spec line: Glossary markup in a faint box.
+func _chip(markup: String) -> PanelContainer:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.scroll_active = false
+	l.add_theme_font_size_override(&"normal_font_size", Ui.SIZE_SMALL)
+	l.text = Glossary.rich(markup)
+	l.meta_clicked.connect(_term)
+	var chip := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.06)
+	style.set_corner_radius_all(2)
+	style.content_margin_left = 3
+	style.content_margin_right = 3
+	chip.add_theme_stylebox_override(&"panel", style)
+	chip.add_child(l)
+	return chip
 
 
 # A term clicked: the Guide's page for it.

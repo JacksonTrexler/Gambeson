@@ -9,11 +9,12 @@ class_name Save
 # Items go by their file (res://Items/<id>.tres) with the rank and enchant they have now: the same .tres gets
 # a copy only if either differs (Unit.enchant() copies an item). Item-lent skills come back with their items.
 # Tests point PATH at a file of their own (Tests/run.gd), as Prefs.SAVE.
+# Player content (Content: user://content/) is named beside the game's: a skill as "user:<id>", an item by its user:// path; an older
+# save has none and reads unchanged (no version bump). A player file that's gone is left out like any other.
 # Version 2 adds the roster (Game.roster: each persistent unit's Unit.to_dict(), learned skills and all) and the party
 # picked from it (Game.party); a version 1 file still loads, its hero becoming the roster's one entry (migrate()).
 
 const VERSION := 2
-const ITEMS := "res://Items/"
 
 # A script run with -s (a screenshot driver, or the test runner, which sets its own path too) is not the game: it keeps to a file of its own. (No main loop yet while a -s script loads.)
 static var PATH := "user://save_driver.json" if not Engine.get_main_loop() or Engine.get_main_loop().get_script() else "user://save.json"
@@ -52,10 +53,10 @@ static func pack() -> Dictionary:
 	return out
 
 
-# The starter's equipped set (Game.equipped, Unit.get_equipped()): each slot's skill id (Skills/<id>.tres),
+# The starter's equipped set (Game.equipped, Unit.get_equipped()): each slot's skill id (Skills/<id>.tres, or Content's "user:<id>"),
 # "" where it's empty. A file from before it has no "equipped" key: the class's default bar.
 static func _equipped_out() -> Array:
-	return Game.equipped.map(func(s): return s.resource_path.get_file().get_basename() if s is Skill and s.resource_path.begins_with("res://Skills/") else "")
+	return Game.equipped.map(func(s): return Content.save_id(&"skill", s) if s is Skill else "")
 
 
 # Back into Game.equipped, slot by slot: an id with no file is an empty slot (Unit.set_equipped() skips
@@ -72,8 +73,8 @@ static func unpack(d: Dictionary) -> void:
 	Game.hero = {}
 	var h: Variant = d.get("hero")
 	if h is Dictionary:
-		var f: Resource = load(h.get("faction", "")) if _is_path(h.get("faction")) else null
-		var r: Resource = load(h.get("role", "")) if _is_path(h.get("role")) else null
+		var f: Resource = Content.load_path(h.get("faction", "")) if _is_path(h.get("faction")) else null
+		var r: Resource = Content.load_path(h.get("role", "")) if _is_path(h.get("role")) else null
 		if f is Faction and r is Role:
 			Game.hero = {faction = f, role = r, name = str(h.get("name", "Shrike"))}
 		else:
@@ -99,7 +100,7 @@ static func unpack(d: Dictionary) -> void:
 	Game.roster = []
 	var ro: Variant = d.get("roster")
 	for e in (ro if ro is Array else []):
-		if e is Dictionary and _is_path(e.get("role")) and ResourceLoader.exists(e.role) and load(e.role) is Role:
+		if e is Dictionary and _is_path(e.get("role")) and Content.load_path(e.role) is Role:
 			Game.roster.append(e)
 		else:
 			push_warning("Save: a roster entry (%s) has no class to come back as; it is left out" % str(e).left(80))
@@ -127,8 +128,9 @@ static func migrate(d: Dictionary) -> void:
 	Game.roster.assign([h])
 
 
+# A file a save may name: the game's, or the player's content (loaded through Content.load_path(), which scans it first).
 static func _is_path(p: Variant) -> bool:
-	return p is String and p.begins_with("res://")
+	return p is String and (p.begins_with("res://") or Content.is_player(p))
 
 
 # it as {item, rank, enchant}, or {} for one with no file to come back from.
@@ -145,10 +147,10 @@ static func item_out(it: Item) -> Dictionary:
 
 # The item d names, with its saved rank and enchant, or null.
 static func item_in(d: Variant) -> Item:
-	if not d is Dictionary or not _is_path(d.get("item")) or not ResourceLoader.exists(d.item):
+	var it: Resource = Content.load_path(d.item) if d is Dictionary and _is_path(d.get("item")) else null
+	if not it:
 		push_warning("Save: an item (%s) is gone; it is left out" % str(d))
 		return null
-	var it: Resource = load(d.item)
 	if not it is Item:
 		push_warning("Save: %s is not an item; it is left out" % d.item)
 		return null
@@ -163,17 +165,15 @@ static func item_in(d: Variant) -> Item:
 	return it
 
 
-# The file an item is from: its own, or (a copy has none) the one file of that name in Items/.
+# The file an item is from: its own, or (a copy has none) the one file of that name among the items (Items/, then the player's).
 static func id(it: Item) -> String:
 	if it.resource_path:
 		return it.resource_path
 	if _ids.is_empty():
-		for f in DirAccess.get_files_at(ITEMS):
-			f = f.trim_suffix(".remap")
-			if f.ends_with(".tres"):
-				var base: Resource = load(ITEMS + f)
-				if base is Item and not _ids.has(base.name):
-					_ids[base.name] = ITEMS + f
+		for p in Content.all(&"item"):
+			var base: Resource = Content.load_path(p)
+			if base is Item and not _ids.has(base.name):
+				_ids[base.name] = p
 	return _ids.get(it.name, "")
 
 

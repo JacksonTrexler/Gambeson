@@ -960,12 +960,13 @@ func test_party_help() -> void:
 	stage(lancin, {v(1): Vector2i(1, 2), v(2): Vector2i(2, 2), v(3): Vector2i(8, 2)})
 	var h := await hud(v(1))
 	h._refresh()
-	var help: String = h.party_title.tooltip_text
-	ok("press P to invite" in help and "Orders reach allies within 1 tile" in help and "only take move orders" in help,
-			"the party header's tooltip explains the party, orders and command slots")
+	var tip: String = h.party_title.tooltip_text
+	ok(tip.begins_with("Orders ") and "party" in tip and not tip.ends_with("."), "the party header's tooltip is a numbers readout, no instruction (%s)" % tip)
+	ok(not h.party_title.text.contains("?"), "the title carries no (?) pointing at a how-to")
 	ok(h.party_title.mouse_filter != Control.MOUSE_FILTER_IGNORE, "and the header can be hovered for it")
+	ok(h.prep_button.tooltip_text == "" and h.end_button.tooltip_text == Pad.hint("End turn", &"end_turn"), "Prep says nothing on hover; End turn only names its key (%s)" % h.end_button.tooltip_text)
 	var open: Array = h.roster.get_children().filter(func(c): return c is Label)
-	ok(open.size() == 1 and open[0].tooltip_text == "", "an open party slot shows, with no tooltip of its own (the title's carries the help)")
+	ok(open.size() == 1 and open[0].tooltip_text == "", "an open party slot shows, with no tooltip of its own")
 	ok(not h.has_node("%Reach"), "the description is off the panel")
 	h.free()
 
@@ -1383,7 +1384,7 @@ func test_adventurer_skills_screen() -> void:
 	h.skills.pick(hex)
 	ok(h.skills.picked == hex and h.skills.detail.title_label.text == "Hex" and h.skills.detail.state_label.text == "T1", "Hex next")
 	var act: CostButton = h.skills.detail.act
-	ok(act.text == "Unlock" and act.cost == 1 and act.disabled and act.tooltip_text == "Needs 1 skill point", "no point yet (%s)" % act.text)
+	ok(act.text == "Unlock" and act.cost == 1 and act.disabled and act.tooltip_text == "", "no point yet: greyed, its square unlit, no sentence saying so (%s)" % act.text)
 	var spec: Array = h.skills.detail.spec.get_children().map(func(c: Control): return (c.get_child(0) as RichTextLabel).get_parsed_text())
 	ok(spec == ["Foe", "range 5", "4 AP", "2 cost"], "its spec as chips: target, range, AP, cost (%s)" % [spec])
 	u.skill_points = 3

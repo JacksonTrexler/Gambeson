@@ -1,0 +1,192 @@
+{
+	"events": [
+		{
+			"a": "Bronze Mail Example",
+			"p": "name",
+			"t": "Name",
+			"v": [
+				"Bronze Mail Example"
+			]
+		},
+		{
+			"a": "rare",
+			"p": "rarity",
+			"t": "Rarity",
+			"v": [
+				"Rare"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"gid": "b52f9de9d6ecd14c467619ab08e103dc",
+						"res": "res://Skills/armor.tres"
+					},
+					{
+						"gid": "94161f37b612963f2dac7524901a9f85",
+						"res": "res://Skills/kick.tres"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://Scripts/Skill.gd"
+				]
+			},
+			"p": "skills",
+			"t": "Lends",
+			"v": [
+				"Kick"
+			]
+		},
+		{
+			"a": {
+				"sn": "rho_up"
+			},
+			"p": "emblem",
+			"t": "Emblem",
+			"v": [
+				"ρ↑ Density"
+			]
+		},
+		{
+			"a": {
+				"sn": "insignia"
+			},
+			"p": "scope",
+			"t": "Scope",
+			"v": [
+				"Insignia"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"obj": "Resource",
+						"props": {
+							"ai": true,
+							"anchor": {
+								"v2i": [
+									0,
+									0
+								]
+							},
+							"behind": false,
+							"poses": {
+								"dict": []
+							},
+							"sidecar": {
+								"dict": [
+									[
+										"title",
+										"duelist torso ??"
+									],
+									[
+										"ai",
+										true
+									],
+									[
+										"slot",
+										"torso"
+									],
+									[
+										"body",
+										"medium"
+									],
+									[
+										"materials",
+										{
+											"dict": [
+												[
+													"leather",
+													[
+														null,
+														"#332100",
+														"#703e1e"
+													]
+												],
+												[
+													"cloth",
+													[
+														"#42392a"
+													]
+												],
+												[
+													"trim",
+													[
+														null,
+														"#262840"
+													]
+												],
+												[
+													"metal",
+													[
+														null,
+														null,
+														null
+													]
+												]
+											]
+										}
+									],
+									[
+										"tolerance",
+										{
+											"f": 5.0
+										}
+									],
+									[
+										"from",
+										"res://Assets/parts-sample/duelist-torso-medium-ai.tres"
+									],
+									[
+										"ramps",
+										{
+											"dict": [
+												[
+													"metal",
+													"bronze"
+												]
+											]
+										}
+									]
+								]
+							},
+							"slot": {
+								"sn": "torso"
+							},
+							"texture": {
+								"h": 10,
+								"img": "AAAAAAAAAABwPh7/cD4e/3A+Hv9wPh7/cD4e/3A+Hv9wPh7/AAAAAAAAAAAAAAAAAAAAAAAAAABwPh7/cD4e/0I5Kv9COSr/Qjkq/yYoQP8mKED/Qjkq/wAAAAAAAAAAAAAAAHA+Hv9wPh7/Qjkq/0c+K/9HPiv/Rz4r/yYoQP8mKED/Qjkq/wAAAAAAAAAAAAAAAHA+Hv9wPh7/Qjkq/0c+K/9HPiv/JihA/yYoQP9COSr/Qjkq/wAAAAAAAAAAAAAAAHA+Hv9COSr/Rz4r/0c+K/9HPiv/JihA/yYoQP9COSr/Pj0+/wAAAAAAAAAAAAAAAAAAAABCOSr/Rz4r/0c+K/8mKED/JihA/0I5Kv9COSr/Pj0+/wAAAAAAAAAAAAAAAAAAAABcRCj/XEQo/1xEKP9cRCj/XEQo/1xEKP9cRCj/AAAAAAAAAAAAAAAAAAAAAAAAAABcRCj/XEQo/1xEKP9cRCj/XEQo/1xEKP9cRCj/AAAAAAAAAAAAAAAAAAAAAAAAAABcRCj/XEQo/1xEKP9cRCj/XEQo/1xEKP9cRCj/AAAAAAAAAAAAAAAAAAAAAAAAAAAxIQT/MSEE/zEhBP8xIQT/MSEE/zEhBP8xIQT/AAAAAAAAAAAAAAAA",
+								"w": 12
+							},
+							"title": "duelist torso ??"
+						},
+						"script": "res://addons/paperdoll/sprite_part.gd"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					"res://addons/paperdoll/sprite_part.gd"
+				]
+			},
+			"p": "parts",
+			"t": "Metal",
+			"v": [
+				"Bronze"
+			]
+		},
+		{
+			"a": 2,
+			"p": "rank",
+			"t": "Rank",
+			"v": [
+				"II"
+			]
+		}
+	],
+	"kind": "item"
+}

@@ -13,7 +13,7 @@ const DRAFT_EVERY := 0.5  # seconds after an edit before the working cue is save
 const DEAD_ZONE := 0.05  # seconds a D-key dead zone spans, centred on the playhead
 const SWEEP := 5  # fires of a cue's preview across its pitch range...
 const SWEEP_GAP := 0.18  # ...seconds apart (or its cooldown, if longer)
-const WIDE_GRID := 560.0  # design px of screen from which the sliders sit in two columns
+const WIDE_GRID := 440.0  # design px of screen from which the sliders sit in two columns (wide 480, mac 504, mac_big 512)
 const FILTERS := ["All", "Cues", "Sounds", "Unreviewed", "Kept", "Rejected"]
 const REVIEW_COLOR := {"unreviewed": Ui.GOLD, "kept": Ui.FRIEND, "rejected": Ui.FOE}
 
@@ -198,14 +198,14 @@ func _build() -> void:
 
 	var transport := HBoxContainer.new()
 	ed.add_child(transport)
-	_play = _button(transport, "Play", toggle_play, "Space")
+	_play = _button(transport, "Play", toggle_play, "Space", true)
 	_time = Label.new()
 	_time.theme_type_variation = &"Muted"
 	_time.custom_minimum_size.x = 50
 	transport.add_child(_time)
-	_button(transport, "As UI", func() -> void: preview(&"ui"), "1")
-	_button(transport, "As hit", func() -> void: preview(&"hit"), "2")
-	_button(transport, "As cue", func() -> void: preview(&"cue"), "3")
+	_button(transport, "As UI", func() -> void: preview(&"ui"), "1", true)
+	_button(transport, "As hit", func() -> void: preview(&"hit"), "2", true)
+	_button(transport, "As cue", func() -> void: preview(&"cue"), "3", true)
 	_streams = OptionButton.new()
 	_streams.item_selected.connect(func(i: int) -> void: _pick_stream(i))
 	transport.add_child(_streams)
@@ -246,9 +246,11 @@ func _build() -> void:
 
 
 
-func _button(parent: Node, text: String, then: Callable, keys := "") -> Button:
+func _button(parent: Node, text: String, then: Callable, keys := "", silent := false) -> Button:
 	var b := Button.new()
 	b.text = text
+	if silent:
+		b.set_meta(UiFeel.SILENT, true)  # an audition: the press click would cover the sound it plays
 	if keys != "":
 		b.tooltip_text = keys
 	b.pressed.connect(then)
