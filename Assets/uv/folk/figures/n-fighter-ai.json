@@ -2,5 +2,6 @@
  "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/shirt-tunic-ai.png", "Assets/uv/pieces/folk/pants-trousers-ai.png", "Assets/uv/pieces/folk/boots-tall-ai.png", "Assets/uv/pieces/folk/cuirass-ai.png", "Assets/uv/pieces/folk/pauldrons-ai.png", "Assets/uv/pieces/folk/gauntlets-ai.png", "Assets/uv/pieces/folk/belt-ai.png"],
  "head": "Assets/uv/parts/folk/brown-hair-head-ai.png", "eyes": "open", "hair": "Assets/uv/parts/folk/brown-hair-hair-ai.png",
  "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "offhand": "Assets/parts/offhand/round_shield-nne-ai.png",
  "ramps": {"skin": "#a09373", "eye": "black"},
  "species": "human"}

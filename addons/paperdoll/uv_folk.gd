@@ -775,6 +775,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var hown := {}
 	var rank := {}  # shading (shaded): how near each body pixel's part is
 	var trunk := {}  # and the torso's pixels
+	var prop: Array = offhand_of(fig, ctx, pose) if fig.get("offhand") else []  # the off-hand prop: [pixels, hand, behind]
+	var prop_at := o + PartData.v2(fr["hand_" + String(prop[1])]) if not prop.is_empty() else Vector2i.ZERO
 	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
 	var neck := o + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
 	var tilt: Variant = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
@@ -796,6 +798,9 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		FolkMaterials.claim(own, img, sqb, FolkMaterials.HAIR, neck)
 	if fig.get("weapon") and not over:
 		_held(img, fig, ctx, fr, o, grip, own)
+	if not prop.is_empty() and prop[2]:  # its arm behind the body: the prop too
+		_prop_put(img, prop, prop_at, own)
+	var prop_hand := ("h" if prop[1] == "l" else "H") if not prop.is_empty() and not prop[2] else ""  # the hand holding a prop in front stays behind it
 	var hands := {}
 	var texs: Array = ctx["texs"]
 	var lut := _lut(ctx)
@@ -841,7 +846,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		if own != null:
 			own[at] = Vector3i(i, t3.x, t3.y)
 			hown[at] = own[at]
-		if (t3.z & 15) == UvFigure.GLOVES:
+		if (t3.z & 15) == UvFigure.GLOVES and ch != prop_hand:
 			hands[at] = c
 	var stack := head_stack(fig, ctx, pose, sub, neck, turn, hparts)  # the head's layers [pixels, top-left, owner, name]
 	for layer: Array in stack:
@@ -865,6 +870,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		if k.x >= 0 and k.y >= 0 and k.x < img.get_width() and k.y < img.get_height():
 			inside[k] = rank[k]
 	shaded(img, ctx, inside, trunk)
+	if not prop.is_empty() and not prop[2]:  # its arm in front: the prop over the body and head (a shield raised before the face), under an over weapon
+		_prop_put(img, prop, prop_at, own)
 	if fig.get("weapon") and over:
 		_held(img, fig, ctx, fr, o, grip, own)
 		UvFigure.put(img, hands, Vector2i.ZERO)
@@ -959,6 +966,44 @@ static func _gaze(pose: Dictionary) -> Array:
 	if d % 2 == 0:
 		return [off.call(d) + extra, off.call(d) + extra]
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
+
+
+# An off-hand prop's pixels relative to its grip (its sidecar's grip, else the weapon canvas's), turned g 22.5-degree steps from its
+# class's rest (Util/folk.py prop_pixels).
+static func prop_pixels(path: String, g: int, chosen: Dictionary) -> Dictionary:
+	var info := UvFigure.part(path).info()
+	var rest := String(PartData.weapon_class(StringName(String(info.get("class", "")))).get("rest", "n"))
+	var gp: Vector2i = PartData.v2(info["grip"]) if info.has("grip") else PartData.grip()
+	var src: Array = PartOps.orient_source([rest], PartOps.NAMES[(PartOps.NAMES.find(rest) + g) % 16])
+	return PartOps.move(PartOps.turns(UvFigure.dressed(path, chosen), src[1], gp), -gp)
+
+
+# The off-hand prop on this pose (rig anchored.offhand): [pixels from the hand point, hand "l" or "r", behind]. It takes the hand the weapon
+# doesn't (l without one), lies behind the body when that arm is in the frame's back, and turns with the forearm only when its sidecar says
+# turns: "forearm" (from arm_rest, the forearm angle it is drawn at). Util/folk.py offhand_of.
+static func offhand_of(fig: Dictionary, ctx: Dictionary, pose: Dictionary) -> Array:
+	if not ctx.has("offhand"):
+		var whand := "r"
+		if fig.get("weapon"):
+			whand = String(PartData.weapon_class(StringName(String(UvFigure.part(fig["weapon"]).info().get("class", "blade")))).get("hand", "r"))
+		ctx["offhand"] = {"hand": "r" if whand == "l" else "l", "side": UvFigure.part(fig["offhand"]).info()}
+	var c: Dictionary = ctx["offhand"]
+	var arm := "al" if c["hand"] == "l" else "ar"
+	var g := 0
+	if String(c["side"].get("turns", "")) == "forearm":
+		g = posmod(rnd((float(pose[arm][1]) - float(c["side"].get("arm_rest", 90))) / 22.5), 16)
+	if not c.has(g):
+		c[g] = prop_pixels(fig["offhand"], g, ctx["chosen"])
+	return [c[g], c["hand"], (pose.get("back", []) as Array).has(arm)]
+
+
+static func _prop_put(img: Image, prop: Array, at: Vector2i, own: Variant) -> void:
+	UvFigure.put(img, prop[0], at)
+	if own != null:  # material tags: the prop's pixels (FolkMaterials)
+		var placed := {}
+		for k: Vector2i in prop[0]:
+			placed[k + at] = true
+		FolkMaterials.claim(own, img, placed, FolkMaterials.OFFHAND, Vector2i.ZERO)
 
 
 static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int, own: Variant = null) -> void:

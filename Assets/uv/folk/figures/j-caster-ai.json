@@ -16,6 +16,7 @@
  "hair": "Assets/uv/parts/folk/gen-hair-curly-shoulder-blond-ai.png",
  "eyes": "open",
  "weapon": "Assets/parts/weapon/staff-nne-ai.png",
+ "offhand": "Assets/parts/offhand/tome-nne-ai.png",
  "ramps": {
   "skin": "#b08a6c",
   "hair": "#c9a45a",

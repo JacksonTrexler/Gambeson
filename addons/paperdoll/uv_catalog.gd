@@ -3,11 +3,11 @@ extends RefCounted
 
 # What there is to wear, rig by rig and slot by slot (Util/figure.py pieces lists the same): texture pieces (Assets/uv/pieces/<rig>/, and
 # the older outfits in Assets/uv/outfit), a rig's own riding parts in their rest pose (Assets/uv/parts/<rig>/), and on the humanoid the
-# prefab heads, hair, helmets and weapons. Each is a SpritePart .tres, the same a UvDoll's pieces and an item's parts hold. The Tavern
+# prefab heads, hair, helmets, weapons and off-hand props. Each is a SpritePart .tres, the same a UvDoll's pieces and an item's parts hold. The Tavern
 # builds its grids from here, so a new piece shows there once its .tres exists (python3 Util/figure.py new-piece, or tres).
 
-const DIRS := ["res://Assets/uv/pieces/", "res://Assets/uv/outfit/", "res://Assets/uv/parts/", "res://Assets/parts-sample/", "res://Assets/parts/weapon/"]
-const PREFAB := ["head", "hair", "helmet", "weapon"]  # the humanoid's slots its prefab parts fill
+const DIRS := ["res://Assets/uv/pieces/", "res://Assets/uv/outfit/", "res://Assets/uv/parts/", "res://Assets/parts-sample/", "res://Assets/parts/weapon/", "res://Assets/parts/offhand/"]
+const PREFAB := ["head", "hair", "helmet", "weapon", "offhand"]  # the humanoid's slots its prefab parts fill (folk wear them; an offhand only folk)
 static var _all: Array = []  # [rig, slot, SpritePart], read once
 
 

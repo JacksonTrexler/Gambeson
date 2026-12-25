@@ -706,6 +706,13 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 if own is not None:
                     own[(X, Y)] = (FM.WEAPON, X, Y)
 
+    prop = offhand_of(fig, ctx, pose) if fig.get("offhand") else None  # the off-hand prop: [pixels, hand, behind]
+
+    def prop_put():
+        hx, hy, _ = fr["hand_" + prop[1]]
+        put_px(img, prop[0], (o[0] + hx, o[1] + hy))
+        FM.claim(own, img, prop[0], (o[0] + hx, o[1] + hy), FM.OFFHAND, (0, 0))
+
     look = sub.get("look") or pose.get("look") or ""
     lx, ly = uv.LOOK.get(look, (0, 0))
     nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
@@ -729,6 +736,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         FM.claim(own, img, sq, (0, 0), FM.HAIR, (nx, ny))
     if fig.get("weapon") and not over:
         held()
+    if prop and prop[2]:  # its arm behind the body: the prop too
+        prop_put()
     for (x, y), (u, v, b) in sorted(px.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         X, Y = x + pad, y
         if not (0 <= X < img.width and 0 <= Y < img.height):
@@ -752,7 +761,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                         trunk.discard((X, Y))
                 if own is not None:
                     own[(X, Y)] = hown[(X, Y)] = (ti, u, v)
-                if b & 15 == 5:
+                if b & 15 == 5 and not (prop and not prop[2] and ch == ("h" if prop[1] == "l" else "H")):  # the hand holding a prop in front stays behind it
                     hands.append((X, Y, c))
                 break
     stack = []  # the head's layers (pixels, top-left, owner), squashed together toward the way it tilts
@@ -797,6 +806,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 rank[k] = 3
                 trunk.discard(k)
     shaded(img, ctx, {k: r for k, r in rank.items() if 0 <= k[0] < img.width and 0 <= k[1] < img.height}, trunk)
+    if prop and not prop[2]:  # its arm in front: the prop over the body and head (a shield raised before the face), under an over weapon
+        prop_put()
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:
@@ -811,6 +822,47 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     return img
 
 
+
+
+def prop_pixels(png, g, ramps, spec):
+    """An off-hand prop's pixels relative to its grip (its sidecar's grip, else the weapon canvas's), turned g 22.5-degree steps from
+    its class's rest (UvFolk.prop_pixels alike)."""
+    import uv, parts
+    side = uv.load(uv.side_of(png))
+    wc = parts.table("weapons")
+    rest = wc["classes"].get(side.get("class", ""), {}).get("rest", "n")
+    gx, gy = side.get("grip") or wc["grip"]
+    _, ops = uv.orient_source([rest], uv.NAMES[(uv.NAMES.index(rest) + g) % 16])
+    img = uv.recolored(png, ramps, spec)[0]
+    px = img.load()
+    out = {}
+    for y in range(img.height):
+        for x in range(img.width):
+            if px[x, y][3]:
+                dx, dy = x - gx, y - gy
+                for op in ops:
+                    dx, dy = {"h": (-dx, dy), "v": (dx, -dy), "rot": (-dx, -dy), "t": (dy, dx)}.get(op, (dx, dy))
+                out[(dx, dy)] = px[x, y]
+    return out
+
+
+def offhand_of(fig, ctx, pose):
+    """The off-hand prop on this pose (rig anchored.offhand): [pixels from the hand point, hand "l" or "r", behind]. It takes the hand
+    the weapon doesn't (l without one), lies behind the body when that arm is in the frame's back, and turns with the forearm only
+    when its sidecar says turns: "forearm" (from arm_rest, the forearm angle it is drawn at)."""
+    import uv, parts
+    c = ctx.setdefault("offhand", {})
+    if "hand" not in c:
+        whand = parts.table("weapons")["classes"].get(uv.load(uv.side_of(fig["weapon"])).get("class", "blade"), {}).get("hand", "r") if fig.get("weapon") else "r"
+        c["hand"] = "r" if whand == "l" else "l"
+        c["side"] = uv.load(uv.side_of(fig["offhand"]))
+    arm = "al" if c["hand"] == "l" else "ar"
+    g = 0
+    if c["side"].get("turns") == "forearm":
+        g = rnd((float(pose[arm][1]) - float(c["side"].get("arm_rest", 90))) / 22.5) % 16
+    if g not in c:
+        c[g] = prop_pixels(fig["offhand"], g, ctx["ramps"], ctx["spec"])
+    return [c[g], c["hand"], arm in set(pose.get("back", []))]
 
 
 def gleam(img, fig, ctx, fr, o, more):

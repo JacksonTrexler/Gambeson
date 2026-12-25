@@ -229,3 +229,65 @@ func test_wound_composes_as_it_plays() -> void:
 		same = same and f.get_frame_texture(&"cast", i).get_image().get_data() == want[i].get_data()
 	ok(same, "what it comes to play is composed before it shows, as a whole compose draws it")
 	u.free()
+
+
+# An off-hand prop (rig anchored.offhand) lands on the hand the weapon doesn't hold, its grip on that hand's anchor, and nowhere else: under
+# the body when that arm is in the frame's back, over it (and the head) otherwise. A sword leaves it the near hand (l), a bow the far (r).
+func test_offhand_at_its_hand() -> void:
+	var shield := "Assets/parts/offhand/round_shield-nne-ai.png"
+	var O := PartData.v2(UvFolk.R()["origin"])
+	for weapon: String in ["Assets/parts-sample/duelist-sword-nne-ai.png", "Assets/parts/weapon/bow-n-ai.png"]:
+		var bare := UvFigure.json(DIR + "figures/a-wanderer-ai.json").duplicate(true)
+		bare["weapon"] = weapon
+		var fig := bare.duplicate(true)
+		fig["offhand"] = shield
+		var ctx := UvFolk.prepare(fig)
+		var ctx0 := UvFolk.prepare(bare)
+		var hand := "r" if weapon.contains("bow") else "l"
+		var arm := "a" + hand
+		var A := UvFolk.anims("steady")
+		var stray := 0
+		var off := 0
+		var n := [0, 0]
+		var covered := 0
+		var over_body := 0
+		var k := 0
+		for name: String in ["idle", "walk", "run", "ready", "attack", "hurt", "dodge", "flourish", "guard"]:  # no magic energy tinting over them
+			for p: Dictionary in A.get(name, {}).get("frames", []):
+				k += 1
+				if k % 3 != 0:
+					continue
+				for behind: bool in [false, true]:
+					var pose := UvFolk.full("steady", p).duplicate(true)
+					pose.erase("over")
+					var back: Array = (pose.get("back", []) as Array).duplicate()
+					back.erase(arm)
+					if behind:
+						back.append(arm)
+					pose["back"] = back
+					var img := UvFolk.frame(fig, ctx, pose)
+					var img0 := UvFolk.frame(bare, ctx0, pose)
+					var at := O + PartData.v2(UvFolk.skinned(FolkBuild.body_of(fig), pose)[1]["hand_" + hand])
+					var prop := UvFolk.prop_pixels(shield, 0, ctx["chosen"])
+					var on := {}
+					for q: Vector2i in prop:
+						var x := q + at
+						if x.x < 0 or x.y < 0 or x.x >= img.get_width() or x.y >= img.get_height():
+							continue
+						on[x] = true
+						var got := img.get_pixelv(x).to_rgba32()
+						var under := img0.get_pixelv(x)
+						if got == (prop[q] as Color).to_rgba32():
+							if under.a8 != 0 and got != under.to_rgba32():
+								over_body += int(not behind)
+						elif behind and got == under.to_rgba32() and under.a8 != 0:
+							covered += 1
+						else:
+							off += 1
+					for y in img.get_height():
+						for x in img.get_width():
+							if not on.has(Vector2i(x, y)) and img.get_pixel(x, y) != img0.get_pixel(x, y):
+								stray += 1
+					n[int(behind)] += 1
+		ok(n[0] > 3 and n[1] > 3 and off == 0 and stray == 0, "a prop with a %s sits on hand_%s's anchor and nowhere else (%d front, %d behind frames; %d px off it, %d stray)" % [weapon.get_file(), hand, n[0], n[1], off, stray])
+		ok(covered > 0 and over_body > 0, "with a %s it goes under the body with its arm in back (%d px covered), over it in front (%d px over the body)" % [weapon.get_file(), covered, over_body])
