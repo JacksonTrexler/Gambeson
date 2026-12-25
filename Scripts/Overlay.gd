@@ -241,6 +241,8 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 				var levels := _levels(b, sel, s, c)
 				for at in levels:
 					draw_rect(_rect(at, 1), Color(ZONE, 0.18 + 0.12 * levels[at]))
+				if levels.is_empty():  # a one-tile cast with no footprint (jump, summon, guard): the tile itself
+					_brackets(_rect(c, 1.5), Color(col, pulse), 6.0)
 		return
 	_ring(_center(sel.cell), b.skill_range(sel, s) * TILE, Color(col, 0.55), true)
 	for u in hud.marked:
