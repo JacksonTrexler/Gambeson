@@ -179,6 +179,35 @@ func test_unit_leads_in_and_winces() -> void:
 	u.free()
 
 
+# A class's style (UvFolk.style_for, a style's `roles`): the most specific listed wins (further down its `like` chain), none is "".
+# DollLook.dressed: the doll's own style first, then its unit's class's, then the figure's.
+func test_class_style() -> void:
+	var rig := {"styles": {
+		"grunt": {"like": "general", "roles": ["fighter"]}, "brute": {"like": "grunt", "roles": ["fighter", "berserker"]},
+		"general": {"roles": ["fighter", "paladin"]}, "twin": {"roles": ["paladin"]}, "odd": {"roles": ["bard"]}, "loop": {"like": "loop", "roles": ["spin"]}}}
+	for c: Array in [["paladin", "general"], ["fighter", "brute"], ["berserker", "brute"], ["bard", "odd"], ["spin", "loop"], ["rogue", ""], ["", ""]]:
+		ok(UvFolk.style_for(c[0], rig) == c[1], "%s plays %s (%s)" % [c[0], c[1], UvFolk.style_for(c[0], rig)])
+	var st: Dictionary = UvFolk.R()["styles"]
+	var was: Variant = (st["heavy"] as Dictionary).get("roles")
+	(st["heavy"] as Dictionary)["roles"] = ["fighter"]
+	UvFolk._roled.clear()
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.role = load("res://Roles/fighter.tres")
+	u.doll = _doll()
+	ok((DollLook.dressed(u) as UvDoll).style == &"heavy" and (u.doll as UvDoll).style == &"", "its class's style dresses it, the doll itself untouched")
+	(u.doll as UvDoll).style = &"nimble"
+	ok((DollLook.dressed(u) as UvDoll).style == &"nimble", "a style it was given wins over its class's")
+	u.role = load("res://Roles/bard.tres")
+	(u.doll as UvDoll).style = &""
+	ok((DollLook.dressed(u) as UvDoll).style == &"", "a class with no style keeps the figure's")
+	if was == null:
+		(st["heavy"] as Dictionary).erase("roles")
+	else:
+		(st["heavy"] as Dictionary)["roles"] = was
+	UvFolk._roled.clear()
+	u.free()
+
+
 # A look made anew at run time (a wound) composes only what plays now and the rest as it comes to play (DollLook.watch), each frame as
 # a whole compose draws it: a wound shows at once, not after the figure's every frame.
 func test_wound_composes_as_it_plays() -> void:

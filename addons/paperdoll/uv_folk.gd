@@ -32,6 +32,8 @@ static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or d
 const SKINS_MAX := 2048
 static var _played := {}  # "style|weapon set" -> played(): the animations as they play
 static var _played_rig: Variant = null  # the rig dictionary _played was built from
+static var _roled := {}  # role id -> style_for()
+static var _roled_rig: Variant = null  # the rig dictionary _roled was read from
 
 
 static func R() -> Dictionary:
@@ -44,6 +46,39 @@ static func is_folk(fig: Dictionary) -> bool:
 
 static func styles() -> PackedStringArray:
 	return PackedStringArray((R().get("styles", {}) as Dictionary).keys())
+
+
+# The style that suits a class (a style's `roles`: Roles/<id>.tres ids, folk.d/60-*.json), "" for none. Several list it: the most specific wins,
+# the one furthest down its `like` chain (a fighter style `like` martial_general beats it); a tie goes to the earlier name. `rig` is the
+# folk rig to read (a test's fixture); the game's own is cached by its dictionary.
+static func style_for(role_id: String, rig: Dictionary = {}) -> String:
+	if role_id == "":
+		return ""
+	var mine := rig.is_empty()
+	if mine:
+		rig = R()
+		if _roled_rig != rig:
+			_roled.clear()
+			_roled_rig = rig
+		if _roled.has(role_id):
+			return _roled[role_id]
+	var S: Dictionary = rig.get("styles", {})
+	var best := ""
+	var deep := -1
+	for st: String in S:
+		if not role_id in (S[st] as Dictionary).get("roles", []):
+			continue
+		var d := 0
+		var at: String = st
+		while S.has(at) and String((S[at] as Dictionary).get("like", "")) != "" and d < S.size():
+			at = String((S[at] as Dictionary)["like"])
+			d += 1
+		if d > deep:
+			best = st
+			deep = d
+	if mine:
+		_roled[role_id] = best
+	return best
 
 
 static func style_of(fig: Dictionary) -> String:
