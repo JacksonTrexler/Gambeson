@@ -1,0 +1,18 @@
+{
+ "title": "white sage beard (length from tags) ??",
+ "face": "purple-hair",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"ramp": "white", "sway": 2},
+ "joint": [5, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#8a8795", "#b3b0bc", "#d8d5de", "#f2f0f4"]},
+ "loose": {"back": [], "front": [[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[3,10],[4,10],[5,10],[6,10],[7,10],[4,11],[5,11],[6,11],[7,11],[4,12],[5,12],[6,12],[7,12],[5,13],[6,13],[5,14],[6,14]]},
+ "sway": 2,
+ "root": 8,
+ "length": "flowing",
+ "tags_in": ["sage"]
+}
