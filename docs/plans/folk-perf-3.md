@@ -34,4 +34,9 @@ Branch folk-perf-3 off folk-review-fixes-2 @ 827e8e4c; goes to the Duet session 
 - step 2 (lazy on the Unit path): wound 15 ms; a later animation's first play ~11 ms (8-16 frames).
 - Pixel parity: S/perf3/dump.gd, 67 looks (10 figures plain and bled+soaked+crimson; wanderer, gray wizard, short robe x 3 styles x 5 bodies; species/build/wind/modifiers), 58549 frame hashes incl. live_texture and images_of: before == after, eager and lazy (lazy ensured in reverse order).
 
+- Final: wound 15 ms; 20 dolls first frame on the Unit path (showing idle) 350 ms (was 35.3 s eager); eager frames() 381 ms a doll, 20 dolls 9.4 s.
+- Tests: `folk rig bioforge unit tavern` 1098 checks, 0 failed; full suite 17910 checks, 0 failed (1776 tests; start 17908). uv.py, rig.py check 0 errors; folk_qa --gate 0 new; skill.py check ok (known_tags.json stale lint, pre-existing). Launch log: only "resources still in use".
+
 ## Next / undone
+- Eager compose (tools, Tavern, frames()) is still ~0.73 ms a frame x 428: head_stack (jostle's sort_custom; memo per hair jostle), FolkMaterials.apply (~0.24 ms a frame on a tagged look: tags_of key formatting per pixel), shaded's get_pixelv pass. Instrumentation patch: S/perf3/instrument.patch.
+- No background filler: an animation's first play composes its frames then (~1 ms a frame).
