@@ -62,6 +62,7 @@ ARM_MERGE_MIN = 5       # ... and at least this many outline cells (an arm hangi
 ARM_HIDDEN_FRAC = 0.35  # ARM_LOST: a forearm+hand shows at most this share of its pixels' most in any frame of the case (the arm is hidden behind the torso or a prop)
 ARM_HIDDEN_MIN = 8      # ... and only where the arm shows at least this many pixels at its most (a 3 px stub has nothing to lose)
 LAYER_RUN_MIN = 3       # LAYER_POP: an arm that changes draw layer (front/back of the torso) stays there fewer frames than this: a pop, not a swing
+W_FLICKER_DEG = 6       # W_FLICKER: a weapon angle (the pose's w) in A, B, A frames whose B is within this many degrees past the boundary of A's 22.5-degree drawing step flicks for one frame (a quarter step)
 GODOT_SAMPLES = 6       # --godot: random FolkSampler figures dumped through the game's runtime beside the repo's figure specs (seeded by --seed)
 RUNTIME_CODES = ("ALPHA", "ISLAND", "SPECK", "OFF_RAMP", "COLOURS")  # codes that need no part labels: run on the runtime's own frames
 RUNTIME_FX = "!"        # a runtime animation ending in this carries an effect (a hit flash, a slash arc: detached and recoloured on purpose): only ALPHA is checked
@@ -72,7 +73,7 @@ SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; 
 
 FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
 ERRORS = {"RUNTIME_DIFF", "LEGS_SHORT", "EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
-WARNS = {"ARM_MERGED", "ARM_LOST", "LAYER_POP", "FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
+WARNS = {"ARM_MERGED", "ARM_LOST", "LAYER_POP", "FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE", "W_FLICKER"}
 TEXT = {
     "OVERFLOW": "pixels past the cell's side (lost at run time)", "ALPHA": "alpha other than 0 or 255",
     "ISLAND": "a part broken off the body (8-connectivity)", "SPECK": "a stray 1-2 px speck off the body",
@@ -93,6 +94,7 @@ TEXT = {
     "LEGS_SHORT": "legs short of the hand-made figures (crotch-to-floor rows over height)",
     "ARM_MERGED": "a forearm/hand lost against a same-colour torso", "ARM_LOST": "a forearm/hand hidden (most of it) in a frame",
     "LAYER_POP": "an arm changes draw layer (front/back) for only a frame or two in a loop",
+    "W_FLICKER": "the weapon snaps to another 22.5-degree step for one frame (A, B, A) because w barely crosses a step boundary",
 }
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 N4 = [(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -207,7 +209,7 @@ def palette(fig):
     every colour a recoloured piece draws; uv.py check holds the pieces' own tones to their ramps) and the house shading folk derives from them (dim, the chin's dim twice, the face's two depths, the gleam)."""
     import parts, uv
     spec = parts.table("spec")
-    paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon") if fig.get(k)]
+    paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon", "offhand") if fig.get(k)]
     paths += sorted(glob.glob(os.path.join(ROOT, uv.UV, "eyes", "eyes-*-ai.png")))
     paths = [rel(p) if os.path.isabs(p) else p for p in paths]
     dk = folk.darker(paths, fig.get("ramps", {}), spec)
@@ -570,6 +572,18 @@ def anim_checks(frames, loop):
             for j in range(1, len(frames)):
                 if abs(base[j] - base[0]) > FEET_DRIFT_PX or abs(cols[j] - cols[0]) > FOOT_SLIDE_PX:
                     out.append((j, "DRIFT", "foot_%s %+d,%+d from frame 0" % (side, cols[j] - cols[0], base[j] - base[0]), feet[j]))
+    for i in range(len(frames)):  # weapon flicker: three consecutive frames (a loop's wrap the seam) drawing the weapon at step A, B, A where B's w sits just past A's boundary
+        if len(frames) < 3 or (not loop and i in (0, len(frames) - 1)):
+            continue
+        tri = [frames[i - 1], frames[i], frames[(i + 1) % len(frames)]]
+        ws = [f.pose.get("w") for f in tri]
+        if None in ws or not any(l == "weapon" for f in tri for l in f.lab.values()):
+            continue
+        u = [(float(w) - folk.REST_W) / 22.5 for w in ws]
+        st = [folk.rnd(x) for x in u]
+        if st[0] == st[2] != st[1] and (abs(u[1] - st[0]) - 0.5) * 22.5 <= W_FLICKER_DEG:
+            out.append((i, "W_FLICKER", "w %g is %.1f deg past step %+d's edge between w %g and %g (k%d-%d)" %
+                        (ws[1], (abs(u[1] - st[0]) - 0.5) * 22.5, st[0], ws[0], ws[2], tri[0].k, tri[2].k), []))
     for limb in ("al", "ar"):  # draw layer per frame: the pose's back list; a run of the other layer shorter than LAYER_RUN_MIN pops
         seq = [limb in (f.pose.get("back") or []) for f in frames]
         n = len(seq)
@@ -1228,7 +1242,13 @@ def selftest_cases():
         gs[3].pose = dict(gs[3].pose, back=[])
         return gs
 
-    return [("pure black torso pixel", "BLACK", black), ("legs cut to 2 rows", "LEGS_SHORT", legs_short), ("forearm lost on the torso", "ARM_MERGED", arm_merge_),
+    def w_flicker(fs):  # the blade at the same step for three frames but one, whose w crosses the step's edge by 1.25 degrees
+        gs = [clone(f) for f in fs]
+        for g, w in zip(gs[2:5], (66, 55, 66)):
+            g.pose = dict(g.pose, w=w)
+        return gs
+
+    return [("pure black torso pixel", "BLACK", black), ("weapon flicks one step for a frame", "W_FLICKER", w_flicker), ("legs cut to 2 rows", "LEGS_SHORT", legs_short), ("forearm lost on the torso", "ARM_MERGED", arm_merge_),
             ("forearm hidden for a frame", "ARM_LOST", arm_lost), ("sword arm in front for one frame", "LAYER_POP", layer_pop), ("blade pixel under the ground", "BELOW_GROUND", below),
             ("whole figure 1 px up", "FLOAT", floating),
             ("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
