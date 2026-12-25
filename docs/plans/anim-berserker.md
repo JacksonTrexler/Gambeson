@@ -49,4 +49,4 @@ Branch `anim-berserker` off `anim-martial`. Brief: the Duet's "create animations
 - Not fixed (same kind as inherited or by design): CLIP on large, ARM_LOST where the near arm is behind the head at the slam apex, HEAD_SLIDE on the forward strikes, BELOW_GROUND 1-3 px on small and stout slam/leap (the blade bites the ground), LEGS_SHORT idle k0 medium (steady has it).
 
 ## Tests
-(see the end of this file)
+Start: 17943 checks, 0 failed (anim-martial's final). Final: 17950 checks, 0 failed (1777 tests). Targeted `folk rig bioforge unit tavern`: 1138 checks, 0 failed (first run failed folk_test.test_dressed_matches_python until the o-berserker figure strip was re-composed after the last re-bake). folk.py check 0 errors, rig.py 0, uv.py 0; `folk_qa check --gate` 0 new; `--godot` 0 RUNTIME_DIFF. No new test (no code added). Launch log: only the known exit-time resource notes.
