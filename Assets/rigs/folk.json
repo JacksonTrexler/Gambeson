@@ -449,7 +449,7 @@
     ],
     "w": 72,
     "back": [
-     "al"
+     "ar"
     ],
     "shade": [
      "ll"
@@ -542,13 +542,14 @@
        "weight": "both",
        "gravity": "mid",
        "gaze": 0,
-       "tilt": 0
+       "tilt": 1
       },
       {
        "stage": "back",
        "weight": "both",
        "gravity": "mid",
-       "gaze": 1
+       "gaze": 0,
+       "tilt": 0
       }
      ]
     },
@@ -934,7 +935,7 @@
         "left",
         2
        ],
-       "tilt": 0
+       "tilt": 15
       },
       {
        "ll": [
@@ -1050,7 +1051,7 @@
         "left",
         2
        ],
-       "tilt": 0
+       "tilt": 15
       }
      ]
     },
@@ -3546,7 +3547,7 @@
     "w": 48,
     "lean": -1,
     "back": [
-     "al"
+     "ar"
     ],
     "shade": [
      "ll"
@@ -3646,13 +3647,14 @@
        "weight": "both",
        "gravity": "mid",
        "gaze": 0,
-       "tilt": 0
+       "tilt": 1
       },
       {
        "stage": "back",
        "weight": "both",
        "gravity": "mid",
-       "gaze": 1
+       "gaze": 0,
+       "tilt": 0
       }
      ]
     },
@@ -3904,7 +3906,7 @@
     ],
     "w": 80,
     "back": [
-     "al"
+     "ar"
     ],
     "shade": [
      "ll"
@@ -3989,13 +3991,14 @@
        "weight": "both",
        "gravity": "mid",
        "gaze": 0,
-       "tilt": 0
+       "tilt": 1
       },
       {
        "stage": "back",
        "weight": "both",
        "gravity": "mid",
-       "gaze": 1
+       "gaze": 0,
+       "tilt": 0
       }
      ]
     },
@@ -4391,7 +4394,7 @@
        ],
        "w": 125,
        "back": [
-        "al"
+        "ar"
        ]
       }
      ]
@@ -7215,5 +7218,6 @@
    ]
   }
  },
- "_head_turns": "the head turns through each animation (tilt 0 to 15, gaze 0 to 15 on its frames): a glance to the right on idle, the head forward and down on a run and a strike, up on a wind-up or a cast, away on a hurt (the user, 2026-12-24)."
+ "_head_turns": "the head turns through each animation (tilt 0 to 15, gaze 0 to 15 on its frames): a glance to the right on idle, the head forward and down on a run and a strike, up on a wind-up or a cast, away on a hurt (the user, 2026-12-24). On calm animations (idle, walk, run, ready, guard) the head moves a pixel at a time: a glance turns slightly (tilt 1), then fully (tilt 0).",
+ "_arms": "the sword arm (ar, the viewer's right) is the far one, behind the body and a tone darker; the other arm (al) in front (the user, 2026-12-24). A frame's back [] puts both in front."
 }

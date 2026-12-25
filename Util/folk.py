@@ -673,7 +673,6 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         t0 = tilt_offset(int(tilt))
         nx, ny = nx + t0[0], ny + t0[1]
     stack = []  # the head's layers (pixels, top-left, owner), squashed together toward the way it tilts
-    eyes_layer = None
     if ctx["head"]:
         at = (nx + ctx["head_at"][0], ny + ctx["head_at"][1])
         hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1],
@@ -691,16 +690,12 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                     if ep[xx, yy][3]:
                         gg = g[1] if xx >= 2 else g[0]
                         moved[(xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])] = ep[xx, yy]
-            eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
-            if not ctx.get("hair_split"):
-                stack.append(eyes_layer)
+            stack.append((moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES))
     if ctx["hair"]:
         ha = ctx["hair_at"]
         hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1],
                     ctx.get("hair_still"))
         stack.append((hp, (nx + ha[0], ny + ha[1]), FM.HAIR))
-    if eyes_layer and ctx.get("hair_split"):
-        stack.append(eyes_layer)  # a head split into face and hair: its eyes over its hair, as in the unit art
     if ctx["helm"]:
         hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
         stack.append((img_px(ctx["helm"]), (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1])), FM.HELM))

@@ -52,11 +52,11 @@ signal posed  # a joint changed (Bioforge redraws its handles)
 	set(v):
 		arm_r_fore = v
 		_dirty()
-@export var arm_l_behind := true:  # drawn behind the torso, a tone darker
+@export var arm_l_behind := false:  # drawn behind the torso, a tone darker
 	set(v):
 		arm_l_behind = v
 		_dirty()
-@export var arm_r_behind := false:
+@export var arm_r_behind := true:  # the sword arm, the far one
 	set(v):
 		arm_r_behind = v
 		_dirty()

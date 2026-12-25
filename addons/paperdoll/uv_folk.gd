@@ -646,7 +646,6 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if tilt != null:
 		neck += _tilt_offset(int(tilt))
 	var stack: Array = []  # the head's layers [pixels, top-left], squashed together toward the way it tilts
-	var eyes_layer: Array = []
 	if not (ctx["head"] as Dictionary).is_empty():
 		var at: Vector2i = neck + ctx["head_at"]
 		var jostled := jostle(ctx["head"], ctx.get("hair_mask", {}), FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HEAD), (ctx["eye_at"] as Vector2i).y, ctx.get("head_still"))
@@ -659,14 +658,10 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var g := _gaze(pose)
 			for k: Vector2i in e:
 				moved[k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])] = e[k]
-			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
-			if not ctx.get("hair_split", false):
-				stack.append(eyes_layer)
+			stack.append([moved, at + ctx["eye_at"], FolkMaterials.EYES])
 	if not (ctx["hair"] as Dictionary).is_empty():
 		var ha: Vector2i = ctx["hair_at"]
 		stack.append([jostle(ctx["hair"], null, FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR), (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y, ctx.get("hair_still")), neck + ha, FolkMaterials.HAIR])
-	if not eyes_layer.is_empty() and ctx.get("hair_split", false):
-		stack.append(eyes_layer)  # a head split into face and hair: its eyes over its hair, as in the unit art
 	if not (ctx["helm"] as Dictionary).is_empty():
 		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])  # hat: a jolt [dx, dy]
 	for layer: Array in stack:
