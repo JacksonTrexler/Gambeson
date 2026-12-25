@@ -26,6 +26,8 @@ const MOVES := ["walk", "run", "ready"]  # loops with frames that lead in from s
 static var _rects := {}
 static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or dye changing, or another unit of the same body, skins nothing anew
 const SKINS_MAX := 2048
+static var _played := {}  # "style|weapon set" -> played(): the animations as they play
+static var _played_rig: Variant = null  # the rig dictionary _played was built from
 
 
 static func R() -> Dictionary:
@@ -527,19 +529,15 @@ static func shaded(img: Image, ctx: Dictionary, rank: Dictionary, trunk: Diction
 	var cur := {}
 	for k: Vector2i in rank:
 		cur[k] = img.get_pixelv(k)
-	var out := {}
-	var tk: Array = trunk.keys()
-	tk.sort_custom(_yx)
-	for k: Vector2i in tk:
+	var out := {}  # each pixel's shade reads only the frame as dressed (cur), never another's shade: any order draws alike
+	for k: Vector2i in trunk:
 		if not trunk.has(k - Vector2i(1, 0)) or not trunk.has(k + Vector2i(1, 0)):
 			out[k] = shade(ctx, cur[k])
-	var rk: Array = rank.keys()
-	rk.sort_custom(_yx)
-	for k: Vector2i in rk:
+	for k: Vector2i in rank:
 		var r := int(rank[k])
 		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
 			out[k] = dim(out.get(k, cur[k]))
-	for k: Vector2i in rk:  # under the chin: a gap beside the body below takes the chin's shadow, so the head sits on the torso
+	for k: Vector2i in rank:  # under the chin: a gap beside the body below takes the chin's shadow, so the head sits on the torso
 		var q := k + Vector2i(0, 1)
 		if int(rank[k]) == 3 and not rank.has(q) and q.y < img.get_height() and (int(rank.get(q - Vector2i(1, 0), 9)) < 3 or int(rank.get(q + Vector2i(1, 0), 9)) < 3):
 			out[q] = dim(dim(cur[k]))
@@ -741,35 +739,51 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		_held(img, fig, ctx, fr, o, grip, own)
 	var hands := {}
 	var texs: Array = ctx["texs"]
+	var lut := _lut(ctx)
+	var skirt_i := int(ctx.get("skirt_i", -1))
+	var W := img.get_width()
+	var H := img.get_height()
 	for k: Vector2i in px:
 		var X := k.x + pad
 		var Y := k.y
-		if X < 0 or Y < 0 or X >= img.get_width() or Y >= img.get_height():
+		if X < 0 or Y < 0 or X >= W or Y >= H:
 			continue
 		var t3: Vector3i = px[k]
-		for i in range(texs.size() - 1, -1, -1):
-			if (t3.z & SKIRT) != 0 and i != int(ctx.get("skirt_i", -1)):
+		var i: int
+		var c: Color
+		var ch: String
+		if (t3.z & SKIRT) != 0:  # a robe's skirt: only its own piece, its cloth if it has one
+			if skirt_i < 0 or skirt_i >= texs.size():
 				continue
-			var t: Image = ctx["skirt_img"] if (t3.z & SKIRT) != 0 and ctx.has("skirt_img") else texs[i]
-			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
-				var c := t.get_pixel(t3.x, t3.y)
-				if (t3.z & SHADE) != 0:
-					c = shade(ctx, c)
-				img.set_pixel(X, Y, c)
-				var ch := "s" if (t3.z & SKIRT) != 0 else letter_at(t3.x, t3.y)
-				var rk: Variant = rank_of(ch, t3.z)
-				if rk != null:
-					rank[Vector2i(X, Y)] = rk
-					if ch == "t" or ch == "b":
-						trunk[Vector2i(X, Y)] = true
-					else:
-						trunk.erase(Vector2i(X, Y))
-				if own != null:
-					own[Vector2i(X, Y)] = Vector3i(i, t3.x, t3.y)
-					hown[Vector2i(X, Y)] = own[Vector2i(X, Y)]
-				if (t3.z & 15) == UvFigure.GLOVES:
-					hands[Vector2i(X, Y)] = c
-				break
+			var t: Image = ctx["skirt_img"] if ctx.has("skirt_img") else texs[skirt_i]
+			if t3.x >= t.get_width() or t3.y >= t.get_height() or t.get_pixel(t3.x, t3.y).a8 == 0:
+				continue
+			i = skirt_i
+			c = t.get_pixel(t3.x, t3.y)
+			ch = "s"
+		else:
+			var hit: Variant = lut.get(Vector2i(t3.x, t3.y))
+			if hit == null:
+				continue
+			i = hit[0]
+			c = hit[1]
+			ch = hit[2]
+		if (t3.z & SHADE) != 0:
+			c = shade(ctx, c)
+		var at := Vector2i(X, Y)
+		img.set_pixelv(at, c)
+		var rk: Variant = rank_of(ch, t3.z)
+		if rk != null:
+			rank[at] = rk
+			if ch == "t" or ch == "b":
+				trunk[at] = true
+			else:
+				trunk.erase(at)
+		if own != null:
+			own[at] = Vector3i(i, t3.x, t3.y)
+			hown[at] = own[at]
+		if (t3.z & 15) == UvFigure.GLOVES:
+			hands[at] = c
 	var stack := head_stack(fig, ctx, pose, sub, neck, turn, hparts)  # the head's layers [pixels, top-left, owner, name]
 	for layer: Array in stack:
 		var lpx: Dictionary = layer[0]
@@ -804,6 +818,28 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		_gleam(img, fig, ctx, fr, o, grip)
 	FolkCompose.energy(img, fig, ctx, fr, o, pose)  # a pose's magic energy over it (docs/folk/magic.md)
 	return img
+
+
+# texel -> [piece index, colour, rest letter]: the top piece of the figure's texture stack with a pixel there (frame()'s dressing, once a
+# look instead of once a body pixel). Kept in ctx while its stack is the same size; whoever repaints a piece in place erases "_lut".
+static func _lut(ctx: Dictionary) -> Dictionary:
+	var texs: Array = ctx["texs"]
+	if ctx.has("_lut") and int(ctx["_lut_n"]) == texs.size():
+		return ctx["_lut"]
+	var size := Vector2i.ZERO
+	for t: Image in texs:
+		size = size.max(t.get_size())
+	var out := {}
+	for v in size.y:
+		for u in size.x:
+			for i in range(texs.size() - 1, -1, -1):
+				var t: Image = texs[i]
+				if u < t.get_width() and v < t.get_height() and t.get_pixel(u, v).a8 > 0:
+					out[Vector2i(u, v)] = [i, t.get_pixel(u, v), letter_at(u, v)]
+					break
+	ctx["_lut"] = out
+	ctx["_lut_n"] = texs.size()
+	return out
 
 
 # A head tilt's move: 1 px toward the way it turns on the even directions (the 8 compass points); an odd one only squashes.
@@ -921,10 +957,24 @@ static func compose(fig: Dictionary) -> Array[Image]:
 	return out
 
 
+# A style's animations as a weapon set carries them, with the rig's routines (what tables() and pose_of() read), built once per style and
+# set: pose_of() runs once a sub-frame, and building them anew each time was most of a look's cold compose. Read only. Kept while the rig
+# dictionary is the same one (Bioforge.forget_rig drops it, so an edit builds anew).
+static func played(style: String, wset: String) -> Dictionary:
+	var Rg := R()
+	if not is_same(_played_rig, Rg):
+		_played.clear()
+		_played_rig = Rg
+	var key := style + "|" + wset
+	if not _played.has(key):
+		_played[key] = FolkIdiom.with_routines(armed(anims(style), wset), style)
+	return _played[key]
+
+
 # ---- animation tables: the names a unit plays (unit states, the weapon's attacks, flourished ones), as sub-frames {a, k, ...} ----
 static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 	var style := style_of(fig)
-	var A := FolkIdiom.with_routines(armed(anims(style), weapon_set(fig, held)), style)  # routines: animations built from idioms
+	var A := played(style, weapon_set(fig, held))  # routines: animations built from idioms
 	var out := {}
 	for n: String in A:
 		var subs: Array = []
@@ -970,7 +1020,7 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 
 static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var style := style_of(fig)
-	var A := FolkIdiom.with_routines(armed(anims(style), weapon_set(fig, StringName(String(fig.get("held", ""))))), style)
+	var A := played(style, weapon_set(fig, StringName(String(fig.get("held", "")))))
 	var n := String(sub.get("a", "idle"))
 	var a: Dictionary = A.get(n, A.get("idle", {}))
 	var fr: Array = a.get("frames", [{}])

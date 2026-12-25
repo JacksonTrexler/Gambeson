@@ -464,7 +464,7 @@ static func nudge_of(node: String, nudges: Dictionary) -> Vector2i:
 # The key poses of a figure's animation, each as UvFolk.pose_of gives it (species, build response, wind, modifiers).
 static func keys(fig: Dictionary, anim: String) -> Dictionary:
 	var style := UvFolk.style_of(fig)
-	var A := FolkIdiom.with_routines(UvFolk.armed(UvFolk.anims(style), UvFolk.weapon_set(fig, StringName(String(fig.get("held", ""))))), style)
+	var A := UvFolk.played(style, UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
 	var a: Dictionary = A.get(anim, A.get("idle", {}))
 	var out: Array = []
 	for k in (a.get("frames", [{}]) as Array).size():

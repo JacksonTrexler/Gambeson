@@ -705,6 +705,7 @@ func _preview_paint() -> void:
 	if not body._ctx.has("painted"):
 		texs.append(paint_img)
 		body._ctx["painted"] = true
+	(body._ctx["dressed"] as Dictionary).erase("_lut")  # painted in place: its texel lookup built anew (UvFolk._lut)
 	body._cache.clear()
 	body._dirty()
 	if paint_preview:
