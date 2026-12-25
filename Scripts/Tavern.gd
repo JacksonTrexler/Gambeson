@@ -20,9 +20,25 @@ const SIDE := 64  # the slot list's width
 const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
 const THUMB := 32  # a grid cell's picture: the figure's cell
 const FPS := 6.0
-const HEAD_SLOTS := ["head", "hair", "helmet"]  # their cells show the head up close
+const HEAD_SLOTS := ["head", "hair", "helmet", "beard"]  # their cells show the head up close
 const HEAD_CROP := Rect2i(8, 5, 16, 16)  # the head in the figure's cell (x from its left edge, past the padding)
 const KEEP := ["head"]  # slots that always hold something (no None in their grid)
+# Garb and generated hair (docs/folk/garb.md, docs/folk/hair.md; Jackson 2026-12-25: wizard hats and robes "with components/config",
+# "give clerics, warlocks similar treatments"): a folk figure also has a beard slot (the generated beards, or one made for its face), hair
+# made for its face, and two garb slots, hat (wizard hats, mitre, caps, circlets) and robe (the robe samples), each with its pattern and
+# colours below the grid, so a wizard, cleric or warlock is built here from components. The doll keeps them (UvDoll.garb, hair_spec,
+# beard_spec), so they survive the save.
+const GARB_SLOTS := ["hat", "robe"]
+const HAIR_STYLES := ["straight", "long", "curly", "coily", "wild"]  # FolkHair styles made for the figure's own face (hair_spec)
+const BEARD_LENGTHS := ["stubble", "short", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
+		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
+const FIGURES := "res://Assets/uv/folk/figures/%s.json"
+const GARB_PICKS := {"hat": [["kind", "kinds"], ["pattern", "patterns"], ["flop_dir", "flop_dirs"]],
+		"robe": [["pattern", "patterns"], ["sleeves", "sleeves"], ["length", "lengths"], ["hood", "hoods"], ["stole", "stoles"],
+			["symbol", "symbols"], ["belt_style", "belt_styles"], ["hem", "hems"]]}  # a garment's choices: its key, the garb overlay's list
+const GARB_COLOURS := {"hat": ["color", "trim", "pattern_color"], "robe": ["color", "trim", "pattern_color", "belt"],
+		"circlet": ["color", "gem"]}
 
 static var dev := OS.has_feature("editor")  # other rigs and doll files: a developer's tools
 var travels := true  # off in a test: Back and Save stay here, nothing is written
@@ -361,6 +377,9 @@ static func presets() -> PackedStringArray:
 		for f in DirAccess.get_files_at(PRESETS):
 			if f.ends_with(".json"):
 				out.append(PRESETS + f)
+	for n: String in FIGURE_PRESETS:
+		if FileAccess.file_exists(FIGURES % n):
+			out.append(FIGURES % n)
 	return out
 
 
@@ -377,6 +396,9 @@ func use_preset(path: String) -> void:
 	doll.style = StringName(String(fig.get("style", "")))
 	doll.species = &""  # the preset's own
 	doll.build = {}
+	doll.garb = {}  # the preset's own garb, hair and beard
+	doll.hair_spec = {}
+	doll.beard_spec = {}
 	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
 	_fill_pickers()
 	_changed()
@@ -403,9 +425,7 @@ func _fill_slots() -> void:
 		pb.pressed.connect(show_slot.bind("presets"))
 		cats.add_child(pb)
 		first = "presets"
-	for s: Dictionary in UvCatalog.slots(rig):
-		if UvCatalog.options(rig, s["slot"]).is_empty():
-			continue  # nothing to pick there yet
+	for s: Dictionary in slot_list():
 		var b := Button.new()
 		b.name = s["slot"]
 		b.text = String(s["slot"]).capitalize()
@@ -424,6 +444,21 @@ func _fill_slots() -> void:
 		(cats.get_node(want) as Button).grab_focus.call_deferred()
 
 
+# The slots to pick from: the rig's (those with something to pick), and on a folk figure the beard after the hair, then hat and robe.
+func slot_list() -> Array:
+	var out := []
+	var folk := rig == UvFolk.RIG
+	for s: Dictionary in UvCatalog.slots(rig):
+		if not UvCatalog.options(rig, s["slot"]).is_empty() or (folk and s["slot"] == "hair"):
+			out.append(s)
+		if folk and s["slot"] == "hair":
+			out.append({"slot": "beard", "title": "a beard on the jaw", "piece": false})
+	if folk:
+		out.append({"slot": "hat", "title": "a garb hat or circlet", "piece": false, "garb": true})
+		out.append({"slot": "robe", "title": "a garb robe", "piece": false, "garb": true})
+	return out
+
+
 # The part the look holds in a slot now: the piece in it, its anchored part, or null (bare, or the spec's own).
 func holding(slot: String) -> SpritePart:
 	for p: SpritePart in doll.pieces:
@@ -435,8 +470,9 @@ func holding(slot: String) -> SpritePart:
 # Its grid: None (where a slot may be empty), then each part that fits, shown on the figure as it is now.
 func show_slot(slot: String) -> void:
 	category = slot
-	if cats.has_node(slot):
-		(cats.get_node(slot) as Button).set_pressed_no_signal(true)  # the list follows, whoever asked (Randomize, a preset, a test)
+	for c: Node in cats.get_children():  # the list follows, whoever asked (Randomize, a preset, a test); without a signal the group
+		if c is Button:                  # doesn't let go of the others, so each is set
+			(c as Button).set_pressed_no_signal(String(c.name) == slot)
 	if slot == "presets":
 		heading.text = "Presets"
 		_clear(grid)
@@ -451,9 +487,12 @@ func show_slot(slot: String) -> void:
 			b.pressed.connect(use_preset.bind(path))
 		return
 	var info: Dictionary = {}
-	for s: Dictionary in UvCatalog.slots(rig):
+	for s: Dictionary in slot_list():
 		if s["slot"] == slot:
 			info = s
+	if slot in GARB_SLOTS:
+		_garb_grid(slot)
+		return
 	var title := String(info.get("title", ""))
 	heading.text = slot.capitalize() if title.to_lower() == slot else "%s: %s" % [slot.capitalize(), title]  # the title only when it says more
 	_clear(grid)
@@ -461,16 +500,27 @@ func show_slot(slot: String) -> void:
 	var is_piece: bool = info.get("piece", true)
 	var now := holding(slot)
 	var cur := String(doll.spec().get(slot, ""))  # an anchored slot's part as the figure shows it (its spec's own, or one picked)
+	var none: Button = null
 	if slot not in KEEP:  # a piece slot left empty shows what the figure wears under it; an anchored one shows nothing there
-		var none := _cell("None" if not is_piece else "Own", null, group)
+		none = _cell("None" if not is_piece else "Own", null, group)
 		if is_piece:
 			none.tooltip_text = "No piece here: what it wears underneath shows"
 		none.button_pressed = now == null if is_piece else cur == ""
 		none.pressed.connect(pick.bind(slot, null))
+	if none and slot in ["hair", "beard"]:  # None: no part and nothing made for the face
+		none.button_pressed = none.button_pressed and (doll.spec().get(slot + "_spec", {}) as Dictionary).is_empty()
 	for p: SpritePart in UvCatalog.options(rig, slot):
 		var b := _cell(p.shown() if p.title != "" else p.texture.resource_path.get_file().get_basename(), _thumb(slot, p), group)
 		b.button_pressed = now == p if is_piece else p.texture.resource_path.trim_prefix("res://") == cur
 		b.pressed.connect(pick.bind(slot, p))
+	if rig == UvFolk.RIG and slot in ["hair", "beard"]:  # made on the spot for this face, in its hair colour (FolkHair)
+		var mine: Dictionary = doll.spec().get(slot + "_spec", {}) if doll.spec().get(slot + "_spec") is Dictionary else {}
+		for v: String in (HAIR_STYLES if slot == "hair" else BEARD_LENGTHS):
+			var sp := _spec_for(slot, v)
+			var b := _cell("%s (made for this face)" % v.capitalize(), _thumb_with(slot, func(t: UvDoll) -> void: _put_spec(t, slot, sp)), group)
+			b.tooltip_text = "%s %s, made for this face" % [v.capitalize(), slot]
+			b.button_pressed = now == null and cur == "" and String(mine.get("style" if slot == "hair" else "length", "")) == v
+			b.pressed.connect(pick_spec.bind(slot, sp))
 
 
 func _cell(label: String, icon: Texture2D, group: ButtonGroup) -> Button:
@@ -493,8 +543,13 @@ func _cell(label: String, icon: Texture2D, group: ButtonGroup) -> Button:
 
 # The figure as it stands, wearing p in slot: one still frame, its cell.
 func _thumb(slot: String, p: SpritePart) -> Texture2D:
-	var t := UvDoll.from_dict(doll.to_dict())
-	_put(t, slot, p)
+	return _thumb_with(slot, func(t: UvDoll) -> void: _put(t, slot, p))
+
+
+# The figure as it stands with a change made to a copy of it (how): one still frame, its cell (the head close up for a head slot).
+func _thumb_with(slot: String, how: Callable) -> Texture2D:
+	var t := doll.copy()  # every field of the look, exactly (a copy through to_dict would drop what a save can't name)
+	how.call(t)
 	var img := t.still()
 	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
 		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
@@ -521,6 +576,13 @@ static func _put(d: UvDoll, slot: String, p: SpritePart) -> void:
 	if not p and not piece_slot:
 		b.append(StringName(slot))  # an anchored slot emptied: the spec's own part goes too
 	d.bare = b
+	if slot in ["hair", "beard"]:
+		d.set(slot + "_spec", {})  # a part picked (or none): nothing made for the face over it
+	if slot == "helmet" and p and d.rig_name() == UvFolk.RIG:  # a helmet put on: the garb's hat or circlet comes off
+		var g := d.garb.duplicate(true)
+		g["hat"] = {}
+		g["circlet"] = {}
+		d.garb = g
 
 
 func pick(slot: String, p: SpritePart) -> void:
@@ -529,11 +591,182 @@ func pick(slot: String, p: SpritePart) -> void:
 	_changed()
 
 
+# Hair or a beard made for the figure's own face (FolkHair), in its hair colour: the part in that slot goes.
+func pick_spec(slot: String, sp: Dictionary) -> void:
+	_put_spec(doll, slot, sp)
+	status.text = "%s: %s, made for this face" % [slot.capitalize(), String(sp.get("style", sp.get("length", "")))]
+	_changed()
+
+
+static func _put_spec(d: UvDoll, slot: String, sp: Dictionary) -> void:
+	_put(d, slot, null)
+	var b: Array[StringName] = []
+	for x: StringName in d.bare:
+		if x != StringName(slot):
+			b.append(x)
+	d.bare = b
+	d.set(slot + "_spec", sp.duplicate(true))  # (UvDoll.spec drops the spec's own hair or beard part for it)
+
+
+# A spec for hair style or beard length v, in the hair's colour as the figure shows it (its dye, else its own hair ramp).
+func _spec_for(slot: String, v: String) -> Dictionary:
+	var f := doll.spec()
+	var r: Variant = (f.get("ramps", {}) as Dictionary).get("hair", "")
+	var out := {"style": v} if slot == "hair" else {"length": v}
+	if v == "long" and slot == "hair":
+		out = {"style": "long", "length": "long"}
+	if r is String and r != "":
+		out["ramp"] = r
+	out["seed"] = 1
+	return out
+
+
+# ---- garb: hat and robe grids, their choices and colours
+
+# A garment's config as the figure wears it now: the doll's own, else its spec's ({} for none). kind: hat, robe or circlet.
+func garb_cfg(kind: String) -> Dictionary:
+	if doll.garb.has(kind):
+		return doll.garb[kind]
+	var g: Variant = UvFigure.json(UvFigure.res(doll.figure)).get("garb", {})
+	return (g as Dictionary).get(kind, {}) if g is Dictionary else {}
+
+
+# Wear a garment (cfg {} takes it off). A hat takes the circlet off and the other way round, and either takes off a helmet piece.
+func pick_garb(kind: String, cfg: Dictionary) -> void:
+	_put_garb(doll, kind, cfg)
+	status.text = "%s: %s" % [kind.capitalize(), String(cfg.get("id", "made here")) if not cfg.is_empty() else "none"]
+	_changed()
+
+
+static func _put_garb(d: UvDoll, kind: String, cfg: Dictionary) -> void:
+	var g := d.garb.duplicate(true)
+	g[kind] = cfg.duplicate(true)
+	if kind in ["hat", "circlet"]:
+		g["circlet" if kind == "hat" else "hat"] = {}
+		if not cfg.is_empty():
+			var keep: Array[SpritePart] = []
+			for q: SpritePart in d.pieces:
+				if q and String(q.info().get("slot", q.slot)) != "helmet":
+					keep.append(q)
+			d.pieces = keep
+	d.garb = g
+
+
+# One choice or colour of a worn garment changed (its key to value): the garment is made anew from its config.
+func set_garb(kind: String, key: String, value: Variant) -> void:
+	var cfg := garb_cfg(kind).duplicate(true)
+	if cfg.is_empty():
+		return
+	cfg[key] = value
+	_put_garb(doll, kind, cfg)
+	status.text = "%s %s: %s" % [kind.capitalize(), key.replace("_", " "), str(value)]
+	_changed()
+
+
+# The hat grid (None, each hat sample, each circlet sample) or the robe grid (None, each robe sample), on the figure itself.
+func _garb_grid(slot: String) -> void:
+	heading.text = "Hat: hats, mitres, caps and circlets" if slot == "hat" else "Robe: wizard, cleric and warlock robes"
+	_clear(grid)
+	var group := ButtonGroup.new()
+	var kinds := ["hat", "circlet"] if slot == "hat" else ["robe"]
+	var worn := ""
+	for k: String in kinds:
+		if not garb_cfg(k).is_empty():
+			worn = k
+	var none := _cell("None", null, group)
+	none.button_pressed = worn == ""
+	none.pressed.connect(func() -> void:
+		for k: String in kinds:
+			_put_garb(doll, k, {})
+		status.text = "%s: none" % slot.capitalize()
+		_changed())
+	for k: String in kinds:
+		var samples: Dictionary = FolkGarb.samples(k + "s") if FolkGarb.samples(k + "s") is Dictionary else {}
+		var names: Array = samples.keys()
+		for n: String in names:
+			var cfg: Dictionary = (samples[n] as Dictionary).duplicate(true)
+			cfg["id"] = n
+			var b := _cell("%s %s" % [n.replace("-", " ").capitalize(), k], _thumb_with(slot, func(t: UvDoll) -> void: _put_garb(t, k, cfg)), group)
+			b.tooltip_text = "%s: %s" % [k.capitalize(), n.replace("-", " ")]
+			b.button_pressed = worn == k and String(garb_cfg(k).get("id", "")) == n
+			b.pressed.connect(pick_garb.bind(k, cfg))
+
+
+# A worn garment's choices (pattern, kind, sleeves, length, hood ...) and colours (cloth, trim, pattern ...): rows over the colours.
+func _fill_garb(slot: String) -> void:
+	var kinds := ["hat", "circlet"] if slot == "hat" else ["robe"]
+	for kind: String in kinds:
+		var cfg := garb_cfg(kind)
+		if cfg.is_empty():
+			continue
+		var base: Dictionary = FolkGarb.HAT if kind == "hat" else FolkGarb.ROBE if kind == "robe" else FolkGarb.CIRCLET
+		var head := Label.new()
+		head.text = "%s: %s" % [kind.capitalize(), String(cfg.get("id", "made here")).replace("-", " ")]
+		head.theme_type_variation = &"Small"
+		colours.add_child(head)
+		var picks := HFlowContainer.new()
+		picks.name = "Garb_" + kind
+		colours.add_child(picks)
+		for pk: Array in GARB_PICKS.get(kind, []):
+			var choices: Variant = FolkGarb.samples(String(pk[1]))
+			if not choices is Array:
+				continue
+			var ob := OptionButton.new()
+			ob.name = String(pk[0])
+			ob.theme_type_variation = &"SmallButton"
+			ob.tooltip_text = String(pk[0]).replace("_", " ")
+			var now := String(cfg.get(pk[0], base.get(pk[0], "")))
+			for c: Variant in choices:
+				ob.add_item("%s: %s" % [String(pk[0]).replace("_", " ").capitalize(), String(c)])
+				ob.set_item_metadata(ob.item_count - 1, String(c))
+				if String(c) == now:
+					ob.select(ob.item_count - 1)
+			ob.item_selected.connect(func(i: int) -> void: set_garb(kind, String(pk[0]), String(ob.get_item_metadata(i))))
+			picks.add_child(ob)
+		for ck: String in GARB_COLOURS.get(kind, []):
+			var line := HBoxContainer.new()
+			line.name = "%s_%s" % [kind, ck]
+			colours.add_child(line)
+			var l := Label.new()
+			l.text = ck.replace("_color", "").replace("_", " ").capitalize()
+			l.custom_minimum_size = Vector2(40, 0)
+			l.theme_type_variation = &"Small"
+			line.add_child(l)
+			var wheel := ColorPickerButton.new()
+			wheel.name = "Custom"
+			wheel.custom_minimum_size = Vector2(18, 10)
+			wheel.edit_alpha = false
+			var v := String(cfg.get(ck, base.get(ck, "")))
+			wheel.color = Color(v) if v.begins_with("#") and Color.html_is_valid(v) else Color.GRAY
+			var picker := wheel.get_picker()
+			for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
+					["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
+				picker.set(kv[0], kv[1])
+			line.add_child(wheel)
+			var hex := LineEdit.new()
+			hex.name = "Hex"
+			hex.max_length = 7
+			hex.custom_minimum_size = Vector2(46, 0)
+			hex.theme_type_variation = &"Small"
+			hex.placeholder_text = "#"
+			hex.text = v if v.begins_with("#") else ""
+			hex.text_submitted.connect(func(t: String) -> void:
+				var code := t.strip_edges().trim_prefix("#")
+				if Color.html_is_valid(code) and code.length() == 6:
+					set_garb(kind, ck, "#" + code.to_lower())
+				else:
+					status.text = "%s: a hex code is six digits 0-9 and a-f, like #3a7bd5" % ck.capitalize())
+			wheel.popup_closed.connect(func() -> void: set_garb(kind, ck, "#" + wheel.color.to_html(false)))  # made anew once the wheel closes
+			line.add_child(hex)
+
+
 # ---- colours
 
 # A row per material the figure shows: its ramps as swatches, the colour wheel (any colour, hex) and a way back to the figure's own.
 func _fill_colours() -> void:
 	_clear(colours)
+	if category in GARB_SLOTS and rig == UvFolk.RIG:
+		_fill_garb(category)
 	for m in UvCatalog.materials(doll.spec()):
 		var line := HBoxContainer.new()
 		line.name = m
@@ -714,7 +947,7 @@ func reset_look() -> void:
 func save_look() -> void:
 	saved = doll.to_dict()
 	if who >= 0 and who < Game.roster.size():
-		Game.roster[who]["figure"] = saved
+		Game.roster[who]["figure"] = saved.duplicate(true)  # its own copy: the look here and the roster's never share a dictionary
 		if travels:
 			Save.save()
 		status.text = "Saved: %s wears it from the next battle" % Game.roster[who].get("name", "")

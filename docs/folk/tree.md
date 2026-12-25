@@ -21,7 +21,8 @@ FolkTree
     └ shoulder_l > elbow_l > wrist_l   upper_arm, forearm, hand, the weapon on the holding hand (and _r)
 ```
 
-Each joint is a `Node2D` at a whole pixel; each part a `Sprite2D` (nearest filter, integer offset) on its joint. Draw order is each
+Each joint is a `Node2D` at a whole pixel; each part a `Sprite2D` (nearest filter, integer offset) on its joint (or, isolated, on the
+tree in draw order: below). Draw order is each
 sprite's `z_index`, set per pose as `UvFolk.frame` draws: back hair strands, the weapon (unless held over), the far arm (folk.json
 `back`), legs, hips, skirt, belt, torso back, neck, torso front (collar), the near arm, the head's layers, then a weapon held over and
 the hands gripping it. The shoulder and knee are joints (pivots) with no drawing of their own; the shoulder's roundness is the upper
@@ -67,9 +68,38 @@ the tree composited is `UvFolk.frame` pixel for pixel for 8 figures (a-wanderer,
 f-robe-short, t0-tavern) in idle, walk, run, attack, cast, hurt and defeated: 0 pixels differ. The demo's capture checks the Godot nodes
 on screen against `render()`: 0 opaque pixels differ.
 
+## In battle (Unit.live_folk)
+
+A unit draws its folk figure on the tree when its export `live_folk` is on, or the project setting `gambeson/folk/live_tree` (default
+off). `Unit._live_tree()` builds a `FolkTree` (a child of the unit's sprite, under its banner) from the dressed doll (what it wears,
+its live wounds and wetness; rebuilt as the doll's signature changes) and calls `follow(sprite, UvFolk.tables(fig, held), PAD)`:
+
+- The sprite stays the clock. It plays the baked SpriteFrames as before (every rule of `Unit.animate`, lead-ins, flourishes, fallbacks,
+  `animation_finished`), with its own pixels hidden (`self_modulate.a = 0`). On `frame_changed` / `animation_changed` the tree poses the
+  sub-frame that frame was baked from (`UvFolk.pose_of`), flips with the sprite and sits on its cell, so it shows the same pixels, not
+  a frame late. While a live effect (`FolkFx`) draws over the sprite, the tree hides.
+- **Isolated:** every part is a child of the tree itself, in the pose's draw order, z_index 0 (the joints still move and nudge; each part
+  sits at its joint's whole-pixel nudge). The tree draws as one block where the unit sits, so overlapping units never interleave
+  (y-sorted units stay y-sorted). Parts use the parent material (the unit's saturation shader and hit flash).
+- `Tests/folk_wire_test.gd`: six figures (t0-tavern, both wizards, the sun cleric, both warlocks), idle and walk, both facings, composited
+  through the nodes' transforms: 0 px differ from the baked frames, bar the baked frame's see-through holes under a tattered hem
+  (HOOKS.md: the tree draws the shin there). The capture (`Util/folk_wire_capture.gd`) checks it on screen: 0 of 1024 pixels differ.
+
+The tree also draws garb robes' skirt cloth now (`skirt_tex`, `skirt_len`, `skirt_w`), so the parity test covers the garb figures.
+
+## Looks: the Tavern and the save
+
+A doll (`UvDoll`) also holds `garb` (hat, robe, circlet configs over its figure's; `{}` takes one off), `hair_spec` and `beard_spec`
+(made for its face), and a `beard` piece (slot beard rides the head like an anchored part). `to_dict` names every piece (its .tres, its
+image, or a garb:// path held in memory) and keeps those fields, so a saved look comes back whole. A doll file or a scene's sub-resource
+is its scene's (`UvDoll.own_look`): `Unit.to_dict` keeps only a look of the unit's own, so a roster entry never replaces the scene's doll.
+The Tavern offers a Beard slot (generated beards and four made for the face), hair made for the face (five styles), and Hat and Robe
+slots (every garb sample) with the garment's choices (kind, pattern, sleeves, length, hood, stole, symbol, belt, hem) and colours (cloth,
+trim, pattern, belt; a wheel and a hex field), and the garb figures as presets. `Tests/tavern_test.gd`.
+
 ## Not yet
 
 - A material tag that clears a pixel cannot be shown by an overlay (none of the figures does).
-- In-betweens are for the tree only; `UvFolk.frames` (the SpriteFrames units play) still bakes key frames.
-- z_index is relative to the tree, so two trees that overlap interleave their parts; give each tree its own z_index band (or a `CanvasGroup`, untested) or keep them apart.
-- Units in battle still use the baked `SpriteFrames`; swapping `Unit` onto `FolkTree` is a follow-up.
+- In-betweens are for the tree only: a unit on the tree shows the baked key frames (the sprite is its clock); playing in-betweens in
+  battle means driving the tree from the unit's animation instead (FolkTree.play) and moving `Unit.animate`'s timing over.
+- `live_folk` is off by default; FolkFx effects still draw baked over a hidden tree.

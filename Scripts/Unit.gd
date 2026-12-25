@@ -155,6 +155,7 @@ class Applied:
 @export var level := 1
 @export var xp := 0  # experience toward its next level (gain_xp(): xp_to_next())
 @export var look: Texture2D  # sprite; falls back to the role's, then the scene's
+@export var live_folk := false  # a folk doll drawn as a live part tree (FolkTree, docs/folk/tree.md) over its sprite, frame for frame, not its baked frames (also: project setting gambeson/folk/live_tree)
 @export var doll: Paperdoll  # a figure composed from parts (addons/paperdoll), worn over `look` (kept as its icon): it plays the same animations, and what it has equipped dresses it (Item.parts, DollLook)
 @export var tags: Array[StringName] = []  # what it is, beyond race and role (monster, undead...)
 @export var vibe := ""  # the impression it gives off ("Smouldering", "Reeking")
@@ -4470,8 +4471,8 @@ func to_dict() -> Dictionary:
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and Content.save_id(&"skill", s) != "" and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
-	if doll is UvDoll:  # its look as built (the Tavern), pieces, body and colours: it comes back with it
-		out.figure = (doll as UvDoll).to_dict()
+	if doll is UvDoll and UvDoll.own_look(doll as UvDoll):  # its look as built (the Tavern), pieces, body and colours: it comes back with it.
+		out.figure = (doll as UvDoll).to_dict()  # Not a doll file its scene holds: that stays the scene's, so a change to the file shows (folk_wire_test)
 	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
 		out.builds = builds
 		out.build = build
@@ -4492,9 +4493,9 @@ func from_dict(d: Dictionary) -> void:
 		builds = held.duplicate(true)
 		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
-	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern (or kept from its scene's doll)
-	if made:
-		doll = made
+	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern
+	if made and not (doll is UvDoll and not UvDoll.own_look(doll as UvDoll) and (doll as UvDoll).to_dict() == made.to_dict()):
+		doll = made  # (an older save kept its scene's doll file as a look: that one stays the scene's own, not a frozen copy)
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
 		bio = kept
@@ -6062,6 +6063,7 @@ func _show_look() -> void:
 		frames = SpriteFrames.new()
 		frames.add_frame(&"default", look)
 	sprite.sprite_frames = frames
+	_live_tree()
 	if frames.resource_path and not sprite.animation_looped.is_connected(_pace):
 		sprite.animation_looped.connect(_pace)  # its pace kept up as it fares (a lone base image: no need)
 	animate()
@@ -6074,7 +6076,47 @@ func _dress() -> void:
 	var was := sprite.animation
 	DollLook.watch(sprite)
 	sprite.sprite_frames = DollLook.frames(self, [was])  # what it plays composed now, the rest as they play (a wound shows at once)
+	_live_tree()
 	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
+
+
+const LIVE_SETTING := "gambeson/folk/live_tree"  # project setting: every folk unit on the live tree (default off)
+var folk_tree: FolkTree  # its live part tree while live_tree() is on (a child of its sprite, which it follows frame for frame)
+var _tree_sig := ""
+
+
+# Whether its folk figure draws as a live part tree (its export, or the project setting for every unit).
+func live_tree() -> bool:
+	return live_folk or bool(ProjectSettings.get_setting(LIVE_SETTING, false))
+
+
+# Its folk figure as a FolkTree following its sprite (the sprite plays on, every animation rule its own, its baked pixels hidden): the
+# same pixels as the baked frames (folk_wire_test), drawn as one block among the units (FolkTree.isolated). Built anew as its look changes
+# (what it wears, a wound, a soaking); gone, and the baked frames back, when the switch is off or the doll isn't folk.
+func _live_tree() -> void:
+	if not sprite:
+		return
+	var d: Paperdoll = DollLook.dressed(self) if live_tree() and doll is UvDoll else null
+	var f: Dictionary = (d as UvDoll).spec() if d else {}
+	if not d or not UvFolk.is_folk(f):
+		if folk_tree:
+			folk_tree.queue_free()
+			folk_tree = null
+			_tree_sig = ""
+			sprite.self_modulate.a = 1.0
+		return
+	var sig := (d as UvDoll).signature()
+	if not folk_tree:
+		folk_tree = FolkTree.new()
+		folk_tree.name = &"FolkTree"
+		folk_tree.isolated = true
+		sprite.add_child(folk_tree)
+		sprite.move_child(folk_tree, 0)  # under its banner and any live effect
+	if sig != _tree_sig:
+		_tree_sig = sig
+		folk_tree.build(f)
+		folk_tree.follow(sprite, UvFolk.tables(folk_tree.fig, (d as UvDoll).held_class()), UvDoll.PAD)
+	sprite.self_modulate.a = 0.0  # the baked frame stays the clock (and FolkFx's host); the tree draws it
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,

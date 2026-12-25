@@ -24,7 +24,7 @@ const BONE := {"u": ["upper_arm_l", "shoulder_l"], "a": ["forearm_l", "elbow_l"]
 
 
 # ---- skinning one bone (UvFolk.skin's loop for a single bone; Tests/folk_tree_test.gd checks the merge equals UvFolk.skin) ----
-static func skin_bone(bone: Array, Bd: Dictionary, turn: int) -> Dictionary:
+static func skin_bone(bone: Array, Bd: Dictionary, turn: int, skv := Vector2i.ZERO) -> Dictionary:  # skv: a garb robe's skirt cloth size (pose skirt_tex)
 	var rc := UvFolk.rects()
 	var ch: String = bone[0]
 	var A: Array = bone[1]
@@ -54,7 +54,7 @@ static func skin_bone(bone: Array, Bd: Dictionary, turn: int) -> Dictionary:
 	var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
 	var mine := {}
 	if L <= 1e-9:
-		mine[Vector2i(int(floor(ax)), int(floor(ay)))] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0)
+		mine[Vector2i(int(floor(ax)), int(floor(ay)))] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0, skv, absf(dy))
 	elif steep:
 		for y in range(y0, y1 + 1):
 			var tt := (y + 0.5 - ay) / dy
@@ -66,7 +66,7 @@ static func skin_bone(bone: Array, Bd: Dictionary, turn: int) -> Dictionary:
 			for x in range(x0, x1 + 1):
 				var off := x + 0.5 - cx
 				if absf(off) <= lim:
-					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
 	else:
 		for x in range(x0, x1 + 1):
 			var tt := (x + 0.5 - ax) / dx
@@ -77,12 +77,12 @@ static func skin_bone(bone: Array, Bd: Dictionary, turn: int) -> Dictionary:
 			for y in range(y0, y1 + 1):
 				var off := y + 0.5 - cy
 				if absf(off) <= w / 2.0:
-					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg)
+					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
 	var s := 0.0
 	while s < L:
 		var k := Vector2i(int(floor(ax + dix * s)), int(floor(ay + diy * s)))
 		if not mine.has(k):
-			mine[k] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0)
+			mine[k] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0, skv, absf(dy))
 		s += 0.5
 	var rr := int(Bd.get("shoulder_round", 0)) if ch == "u" or ch == "U" else 0
 	if rr > 0:
@@ -109,8 +109,10 @@ static func merged(body: Variant, pose: Dictionary) -> Dictionary:
 	var Bd: Dictionary = body if body is Dictionary else UvFolk.R()["bodies"][body]
 	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
 	var out := {}
+	var skt: Variant = pose.get("skirt_tex")
+	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
 	for bone: Array in UvFolk.bones(Bd, pose)[0]:
-		var mine := skin_bone(bone, Bd, int(pose.get("turn", 0)))
+		var mine := skin_bone(bone, Bd, int(pose.get("turn", 0)), skv)
 		if bone[0] == "n":
 			for k: Vector2i in mine.keys():
 				if out.has(k):
@@ -130,6 +132,10 @@ static func dressed_pose(ctx: Dictionary, pose: Dictionary) -> Dictionary:
 	if String(ctx.get("skirt", "")) != "" and not pose.get("skirt"):
 		pose = pose.duplicate()
 		pose["skirt"] = ctx["skirt"]
+		pose["skirt_len"] = ctx.get("skirt_len", "")  # a garb robe's length, flare and skirt cloth (FolkGarb), as frame() adds them
+		pose["skirt_w"] = ctx.get("skirt_w", 0)
+		if ctx.has("skirt_size"):
+			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y]
 	return pose
 
 
@@ -143,7 +149,7 @@ static func _dress(ctx: Dictionary, texels: Dictionary, own: Variant = null) -> 
 		for i in range(texs.size() - 1, -1, -1):
 			if (t3.z & UvFolk.SKIRT) != 0 and i != int(ctx.get("skirt_i", -1)):
 				continue
-			var t: Image = texs[i]
+			var t: Image = ctx["skirt_img"] if (t3.z & UvFolk.SKIRT) != 0 and ctx.has("skirt_img") else texs[i]  # a garb robe's skirt cloth
 			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
 				var c := t.get_pixel(t3.x, t3.y)
 				if (t3.z & UvFolk.SHADE) != 0:
@@ -226,9 +232,11 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			layers.append(wlayer)
 	# the body's parts in the skin's order
 	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
+	var skt: Variant = pose.get("skirt_tex")
+	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
 	for bone: Array in ba[0]:
 		var ch: String = bone[0]
-		var texels := skin_bone(bone, Bd, turn_i)
+		var texels := skin_bone(bone, Bd, turn_i, skv)
 		var nm: String = BONE[ch][0]
 		var node: String = BONE[ch][1]
 		if (bone[5] & UvFolk.SKIRT) != 0:
