@@ -9,7 +9,7 @@
 ## Fixes (done marks as built)
 1. [x] FolkFx: finish() renames the node (FolkFxDone), hides it, stops processing before queue_free, so play()/hold() in the same frame make a fresh one (`_made_on`). Test folk_face_test.test_reactions (wince right after stop). Mutation (no rename): fails; probe alpha stuck 0.
 2. [x] Bioforge save (save_frame, BioforgeBody.save_anim) -> Bioforge.save_rig_edit: writes only the edit into overlay Assets/rigs/folk.d/50-bioforge.json (merged with what's there), whole numbers as ints; folk.json never rewritten. forget_rig() clears UvRig._rigs, FolkIdiom._routines, UvFolk._rects, UvDoll._made. Test bioforge_test.test_bioforge asserts overlay content, folk.json unchanged, no X.0, rig reads it, python folk.strip_of bakes. Mutations (merged rig written / no int cast / no cache clear): each fails one check.
-3. [ ] uv_doll.tagged keeps species/build.
+3. [x] uv_doll: wearing() and tagged() share copy() (every look field, species and build included). Test folk_materials_test.test_doll_keeps_tags (tagged dwarf spec keeps species/build). Mutation (drop species from copy): fails.
 4. [ ] uv_rig cache key includes body; overlay merge test.
 5. [ ] Perf: live_texture parse cache, held pose stops redraw, recompose once, bounded _made.
 6. [ ] Unit wince after outcome final.

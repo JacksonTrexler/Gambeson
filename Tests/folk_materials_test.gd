@@ -198,6 +198,10 @@ func test_doll_keeps_tags() -> void:
 	ok(back.material_tags.has("*") and String(back.material_tags["boots"][0]) == "soaked", "they keep through a save")
 	var t := d.tagged({"skin": ["bleeding"]})
 	ok(t != d and t.material_tags.has("skin") and not d.material_tags.has("skin"), "tagged() is a copy with more tags")
+	d.species = &"dwarf"
+	d.build = {"arm_w": 1}
+	var ts := d.tagged({"skin": ["bleeding"]}).spec()
+	ok(String(ts.get("species", "")) == "dwarf" and int(ts.get("build", {}).get("arm_w", 0)) == 1, "a wounded dwarf stays a dwarf, its build kept (%s %s)" % [ts.get("species"), ts.get("build")])
 
 
 func test_unit_wounds_and_wet_boots() -> void:

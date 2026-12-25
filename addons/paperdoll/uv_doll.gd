@@ -236,6 +236,23 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 			mine.append(p)
 	if mine.is_empty():
 		return self
+	var d := copy()
+	d.worn = mine
+	return d
+
+
+# A copy with tags added (a unit's live wounds and wetness: Unit.wound, Unit.wet), slot or material -> [tag]; itself if none.
+func tagged(more: Dictionary) -> UvDoll:
+	if more.is_empty():
+		return self
+	var d := copy()
+	for k: Variant in more:
+		d.material_tags[k] = (d.material_tags.get(k, []) as Array) + Array(more[k])
+	return d
+
+
+# A copy of every field of its look (its preview aside): what wearing() and tagged() build on, so a new field is kept by both.
+func copy() -> UvDoll:
 	var d := UvDoll.new()
 	d.figure = figure
 	d.body = body
@@ -250,30 +267,7 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.species = species
 	d.build = build.duplicate()
 	d.material_tags = material_tags.duplicate(true)
-	d.worn = mine
-	return d
-
-
-# A copy with tags added (a unit's live wounds and wetness: Unit.wound, Unit.wet), slot or material -> [tag]; itself if none.
-func tagged(more: Dictionary) -> UvDoll:
-	if more.is_empty():
-		return self
-	var d := UvDoll.new()
-	d.figure = figure
-	d.body = body
-	d.pieces = pieces.duplicate()
-	d.colors = colors.duplicate()
-	d.dye = dye.duplicate()
-	d.params = params.duplicate()
-	d.bare = bare.duplicate()
-	d.style = style
-	d.modifiers = modifiers.duplicate()
-	d.wind = wind
 	d.worn = worn.duplicate()
-	var mt := material_tags.duplicate(true)
-	for k: Variant in more:
-		mt[k] = (mt.get(k, []) as Array) + Array(more[k])
-	d.material_tags = mt
 	return d
 
 
