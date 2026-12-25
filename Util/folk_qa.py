@@ -4,6 +4,8 @@ artifacting"). Renders folk figures through Util/folk.py's own compose (never a 
 holes, off-ramp colours, jitter, drift, clipping, limb parity, fused legs and one-sided light. Every threshold is a named knob below.
 
   python3 Util/folk_qa.py check [--full] [--only <word>]   # exit 1 on errors; warnings print; --full: every spec x style x body
+  python3 Util/folk_qa.py check --gate                     # exit 1 only on errors above Assets/rigs/folk_qa_baseline.json (baseline rewrites it)
+  python3 Util/folk_qa.py check --godot [--seed N --samples N]  # the game's runtime frames (Godot UvFolk) vs the composer, plus the label-free checks
   python3 Util/folk_qa.py report [--full] [--only <word>]  # the findings grouped by code, then spec/style/body/anim (never fails)
   python3 Util/folk_qa.py sheet <out.png> [--full] [--all] # 4x contact sheet: flagged frames boxed red, codes under them
   python3 Util/folk_qa.py refs                             # the label-free checks over the user's hand-made sprites (must pass)
@@ -60,12 +62,16 @@ ARM_MERGE_MIN = 5       # ... and at least this many outline cells (an arm hangi
 ARM_HIDDEN_FRAC = 0.35  # ARM_LOST: a forearm+hand shows at most this share of its pixels' most in any frame of the case (the arm is hidden behind the torso or a prop)
 ARM_HIDDEN_MIN = 8      # ... and only where the arm shows at least this many pixels at its most (a 3 px stub has nothing to lose)
 LAYER_RUN_MIN = 3       # LAYER_POP: an arm that changes draw layer (front/back of the torso) stays there fewer frames than this: a pop, not a swing
+GODOT_SAMPLES = 6       # --godot: random FolkSampler figures dumped through the game's runtime beside the repo's figure specs (seeded by --seed)
+RUNTIME_CODES = ("ALPHA", "ISLAND", "SPECK", "OFF_RAMP", "COLOURS")  # codes that need no part labels: run on the runtime's own frames
+RUNTIME_FX = "!"        # a runtime animation ending in this carries an effect (a hit flash, a slash arc: detached and recoloured on purpose): only ALPHA is checked
+COLOUR_CODES = ("OFF_RAMP", "COLOURS")  # ... and a figure with material tags (dirt, glow, drips recolour by design: the labelled path knows which pixels) skips these on its runtime frames
 BASELINE = os.path.join(ROOT, "Assets/rigs/folk_qa_baseline.json")  # check --gate: counts per code per figure/animation (baseline rewrites it)
 SHEET_SCALE = 4         # contact sheet magnification
 SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
 FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
-ERRORS = {"LEGS_SHORT", "EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
+ERRORS = {"RUNTIME_DIFF", "LEGS_SHORT", "EYES_DOUBLE", "GLEAM_OFF", "OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
 WARNS = {"ARM_MERGED", "ARM_LOST", "LAYER_POP", "FLOAT", "NO_CROSS", "STIFF", "HEAD_SLIDE", "BELOW_GROUND", "DERIVED", "BLACK", "COVER", "JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
 TEXT = {
     "OVERFLOW": "pixels past the cell's side (lost at run time)", "ALPHA": "alpha other than 0 or 255",
@@ -83,6 +89,7 @@ TEXT = {
     "PART_COLOURS": "one piece shows more than 12 colours", "JITTER_TORSO": "the trunk jumps in a calm animation",
     "LIMB_PARITY": "arm and leg thickness differ", "FUSED": "the legs touch down their whole length in idle",
     "LIGHT_SIDE": "light from one side (left/right halves differ)",
+    "RUNTIME_DIFF": "the game's frame (UvFolk in Godot) differs from the Python composer's, or one of them lacks it",
     "LEGS_SHORT": "legs short of the hand-made figures (crotch-to-floor rows over height)",
     "ARM_MERGED": "a forearm/hand lost against a same-colour torso", "ARM_LOST": "a forearm/hand hidden (most of it) in a frame",
     "LAYER_POP": "an arm changes draw layer (front/back) for only a frame or two in a loop",
@@ -659,6 +666,38 @@ def robed(fig):
     return any(uv.load(uv.side_of(t)).get("skirt") == "long" for t in fig.get("textures", []))
 
 
+def case_findings(lab, fig, frames):
+    """Every finding for one figure's rendered frames (the frame, animation and case checks), as run() lists them."""
+    found = []
+    pal = palette(fig)
+    robe = robed(fig)
+    rows = defaultdict(list)
+    for i, fr in enumerate(frames):
+        rows[fr.anim].append(i)
+        for code, msg, xy in frame_checks(fr, pal, robe):
+            found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=fr.anim, k=fr.k, msg=msg, xy=xy, i=i))
+    ref = next((head_offset(f) for f in frames if f.anim == "idle"), None)
+    f0 = next((f for f in frames if f.anim == "idle"), None)
+    ecol = {f0.px[p][:3] for p, l in f0.lab.items() if l == "eyes"} if f0 else set()
+    base = sum(1 for p, c in f0.px.items() if c[:3] in ecol and f0.lab[p] != "eyes") if f0 else 0
+    for i, fr in enumerate(frames):
+        extra = [p for p, c in fr.px.items() if c[:3] in ecol and fr.lab[p] != "eyes"]
+        if ecol and len(extra) > base and any(l == "eyes" for l in fr.lab.values()):
+            found.append(dict(lab, code="EYES_DOUBLE", sev="error", anim=fr.anim, k=fr.k, msg="%d eye-coloured px off the eye layer (idle k0: %d)" %
+                              (len(extra), base), xy=extra, i=i))
+        off = head_offset(fr)
+        if ref and off and (abs(off[1] - ref[1]) > HEAD_SLIDE_PX or abs(off[0] - ref[0]) > HEAD_SLIDE_X):
+            found.append(dict(lab, code="HEAD_SLIDE", sev="warn", anim=fr.anim, k=fr.k, msg="head %+g,%+g from its idle place on the torso" %
+                              (off[0] - ref[0], off[1] - ref[1]), xy=[p for p, g in fr.grp.items() if g == "head"], i=i))
+    for i, code, msg, xy in case_checks(frames):
+        found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=frames[i].anim, k=frames[i].k, msg=msg, xy=xy, i=i))
+    loops = {n: a.get("loop", False) for n, a in folk.anims(fig.get("style", folk.R()["default_style"])).items()}
+    for n, idx in rows.items():
+        for j, code, msg, xy in anim_checks([frames[i] for i in idx], loops.get(n, False)):
+            found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=n, k=frames[idx[j]].k, msg=msg, xy=xy, i=idx[j]))
+    return found
+
+
 def run(full=False, only=None, keep=False):
     """findings [{code, sev, spec, style, body, anim, k, msg, xy}] and, with keep, the frames per case."""
     found, kept = [], []
@@ -667,35 +706,84 @@ def run(full=False, only=None, keep=False):
                       "k": -1, "msg": msg, "xy": []})
     for lab, fig, routines in cases(full, only):
         frames = render(fig, routines)
-        pal = palette(fig)
-        robe = robed(fig)
-        rows = defaultdict(list)
-        for i, fr in enumerate(frames):
-            rows[fr.anim].append(i)
-            for code, msg, xy in frame_checks(fr, pal, robe):
-                found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=fr.anim, k=fr.k, msg=msg, xy=xy, i=i))
-        ref = next((head_offset(f) for f in frames if f.anim == "idle"), None)
-        f0 = next((f for f in frames if f.anim == "idle"), None)
-        ecol = {f0.px[p][:3] for p, l in f0.lab.items() if l == "eyes"} if f0 else set()
-        base = sum(1 for p, c in f0.px.items() if c[:3] in ecol and f0.lab[p] != "eyes") if f0 else 0
-        for i, fr in enumerate(frames):
-            extra = [p for p, c in fr.px.items() if c[:3] in ecol and fr.lab[p] != "eyes"]
-            if ecol and len(extra) > base and any(l == "eyes" for l in fr.lab.values()):
-                found.append(dict(lab, code="EYES_DOUBLE", sev="error", anim=fr.anim, k=fr.k, msg="%d eye-coloured px off the eye layer (idle k0: %d)" %
-                                  (len(extra), base), xy=extra, i=i))
-            off = head_offset(fr)
-            if ref and off and (abs(off[1] - ref[1]) > HEAD_SLIDE_PX or abs(off[0] - ref[0]) > HEAD_SLIDE_X):
-                found.append(dict(lab, code="HEAD_SLIDE", sev="warn", anim=fr.anim, k=fr.k, msg="head %+g,%+g from its idle place on the torso" %
-                                  (off[0] - ref[0], off[1] - ref[1]), xy=[p for p, g in fr.grp.items() if g == "head"], i=i))
-        for i, code, msg, xy in case_checks(frames):
-            found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=frames[i].anim, k=frames[i].k, msg=msg, xy=xy, i=i))
-        loops = {n: a.get("loop", False) for n, a in folk.anims(fig.get("style", folk.R()["default_style"])).items()}
-        for n, idx in rows.items():
-            for j, code, msg, xy in anim_checks([frames[i] for i in idx], loops.get(n, False)):
-                found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=n, k=frames[idx[j]].k, msg=msg, xy=xy, i=idx[j]))
+        found += case_findings(lab, fig, frames)
         if keep:
             kept.append((lab, frames))
     return found, kept
+
+
+def runtime_frame(img, anim, k, fig_cell):
+    """A label-free Frame from a runtime image (8 px pad) set in the 16 px pad canvas the checks expect: every pixel 'the body'."""
+    g = Frame()
+    g.img = Image.new("RGBA", (fig_cell + 2 * PAD, img.height), (0, 0, 0, 0))
+    g.img.paste(img, (PAD - RUNTIME_PAD, 0))
+    p = g.img.load()
+    g.px = {(x, y): p[x, y] for y in range(g.img.height) for x in range(g.img.width) if p[x, y][3]}
+    g.lab = {k_: "t" for k_ in g.px}
+    g.grp = {k_: "trunk" for k_ in g.px}
+    g.pose, g.anchors, g.anim, g.k, g.cell, g.fx, g.added = {}, {}, anim, k, fig_cell, set(), set()
+    return g
+
+
+def frame_diff(py_img, gd_img, cell):
+    """[xy in the Python canvas] where the runtime's frame (8 px pad) differs from the composer's (16 px pad) as the game would show it."""
+    want = py_img.crop((PAD - RUNTIME_PAD, 0, PAD + cell + RUNTIME_PAD, py_img.height))
+    a, b = want.load(), gd_img.load()
+    return [(x + PAD - RUNTIME_PAD, y) for y in range(gd_img.height) for x in range(gd_img.width) if (a[x, y][3] or b[x, y][3]) and a[x, y] != b[x, y]]
+
+
+def godot_dump(out, seed, samples):
+    """Run Util/folk_qa_dump.gd (UvFolk.frames at the game's pad) into out: the figures' meta."""
+    import shutil, subprocess
+    exe = shutil.which("godot")
+    if not exe:
+        sys.exit("folk_qa --godot: no `godot` on the PATH")
+    r = subprocess.run([exe, "--headless", "--path", ROOT, "-s", "Util/folk_qa_dump.gd", "--", out, str(seed), str(samples)], capture_output=True, text=True)
+    if not os.path.exists(os.path.join(out, "figs.json")):
+        sys.exit("folk_qa --godot: the dump failed (run `godot --headless --path . --import` after adding scripts)\n" + (r.stdout + r.stderr)[-1500:])
+    return json.load(open(os.path.join(out, "figs.json")))
+
+
+def run_godot(seed=1, samples=GODOT_SAMPLES, keep_dir=None):
+    """findings for the game's own frames: the repo's figure specs and `samples` random sampler figures dumped through Godot's UvFolk (the
+    runtime path, every animation it plays, weapon sets and hit flashes too), against the Python composer's (RUNTIME_DIFF), the Python
+    frames of the same figures through every check, and the label-free checks (RUNTIME_CODES) on every runtime frame."""
+    import tempfile
+    out = keep_dir or tempfile.mkdtemp(prefix="folk_qa_")
+    os.makedirs(out, exist_ok=True)
+    meta = godot_dump(out, seed, samples)
+    found = []
+    for m in meta:
+        fig = json.loads(json.dumps(m["fig"]).replace("res://", ""))
+        lab = {"spec": "runtime:" + m["name"].replace("-ai", ""), "style": fig.get("style", folk.R()["default_style"]), "body": folk_body.body_name(fig)}
+        frames = render(fig)
+        found += case_findings(lab, fig, frames)
+        py = {(f.anim, f.k): f for f in frames}
+        pal = palette(fig)
+        cell = folk.R()["cell"]
+        tagged = bool(fig.get("material_tags"))
+        for anim, n in m["anims"].items():
+            strip = Image.open(os.path.join(out, "%s__%s.png" % (m["name"], anim))).convert("RGBA")
+            w = strip.width // n
+            for k in range(n):
+                gd = strip.crop((k * w, 0, (k + 1) * w, strip.height))
+                rf = runtime_frame(gd, anim, k, cell)
+                here = dict(lab, anim=anim, k=k, i=-1)
+                p = py.get((anim, k))
+                diff = []
+                if p is not None:
+                    diff = frame_diff(p.img, gd, cell)
+                    if diff:
+                        found.append(dict(here, code="RUNTIME_DIFF", sev="error", msg="%d px differ from the Python composer's frame" % len(diff), xy=diff))
+                elif anim in {f.anim for f in frames}:
+                    found.append(dict(here, code="RUNTIME_DIFF", sev="error", msg="the runtime has frame %d of %s, the Python composer's has %d" %
+                                      (k, anim, sum(1 for f in frames if f.anim == anim)), xy=[]))
+                if p is not None and not diff:  # the Python frame, labelled, went through every check already
+                    continue
+                for code, msg, xy in frame_checks(rf, pal, False):
+                    if code in RUNTIME_CODES and not (anim.endswith(RUNTIME_FX) and code != "ALPHA") and not (tagged and code in COLOUR_CODES):
+                        found.append(dict(here, code=code, sev="error" if code in ERRORS else "warn", msg="runtime: " + msg, xy=xy))
+    return found
 
 
 def report(found, out=sys.stdout, per=6):
@@ -777,7 +865,9 @@ def gate(found, strict=False, base=None):
 def cmd_check(a):
     if a.gate and a.full:
         sys.exit("folk_qa: the baseline covers the default set; --gate and --full don't mix")
-    found, _ = run(a.full, a.only)
+    if a.godot and (a.gate or a.full or a.only):
+        sys.exit("folk_qa: --godot runs its own sample; it doesn't mix with --gate, --full or --only")
+    found = run_godot(a.seed, a.samples) if a.godot else run(a.full, a.only)[0]
     e, w, c = summary(found)
     if a.gate:
         new = gate(found, a.strict)
@@ -1204,10 +1294,22 @@ def cmd_selftest(a):
         ok = len(gate(got, False, base)) == want
         fails += not ok
         print("%s %-26s -> %d new (want %d)" % ("ok  " if ok else "FAIL", name, len(gate(got, False, base)), want))
+    r0 = frames[0]
+    gd = r0.img.crop((PAD - RUNTIME_PAD, 0, PAD + r0.cell + RUNTIME_PAD, r0.img.height))
+    gd2 = gd.copy()
+    px0 = next(k for k in r0.px if k[0] - PAD + RUNTIME_PAD < gd.width)
+    gd2.putpixel((px0[0] - PAD + RUNTIME_PAD, px0[1]), (255, 0, 255, 255))
+    gd3 = gd.copy()
+    gd3.putpixel((1, 2), (200, 200, 200, 255))  # a lone pixel in the sky of a runtime frame
+    for name, got, want in (("runtime: identical frame", frame_diff(r0.img, gd, r0.cell), 0), ("runtime: one pixel differs", frame_diff(r0.img, gd2, r0.cell), 1),
+                            ("runtime: a speck in a label-free frame", [c for c, _, _ in frame_checks(runtime_frame(gd3, "idle", 0, r0.cell), pal, False) if c == "SPECK"], 1)):
+        ok = len(got) == want
+        fails += not ok
+        print("%s %-26s -> %d (want %d)" % ("ok  " if ok else "FAIL", name, len(got), want))
     ok = len(gate(was + f("CLIP", "run"), True, base)) == 1
     fails += not ok
     print("%s %-26s" % ("ok  " if ok else "FAIL", "gate: --strict counts warnings"))
-    n = len(selftest_cases()) + len(RIG_MUTATIONS) + len(cases) + 1
+    n = len(selftest_cases()) + len(RIG_MUTATIONS) + len(cases) + 4
     print("folk_qa selftest: %d of %d mutations caught" % (n - fails, n))
     sys.exit(1 if fails else 0)
 
@@ -1222,6 +1324,9 @@ def main():
         if n == "check":
             c.add_argument("--gate", action="store_true", help="fail only on findings above Assets/rigs/folk_qa_baseline.json (a regression gate)")
             c.add_argument("--strict", action="store_true", help="with --gate: warnings count too")
+            c.add_argument("--godot", action="store_true", help="the game's runtime path: dump figures through Godot's UvFolk, compare with the Python composer, check them")
+            c.add_argument("--seed", type=int, default=1, help="with --godot: the sampler seed")
+            c.add_argument("--samples", type=int, default=GODOT_SAMPLES, help="with --godot: random sampler figures beside the repo's figures")
         c.set_defaults(fn=fn)
     sp.add_parser("baseline").set_defaults(fn=cmd_baseline)
     s = sp.add_parser("sheet")
