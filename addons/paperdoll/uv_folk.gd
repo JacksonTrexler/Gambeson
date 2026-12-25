@@ -81,6 +81,24 @@ static func rnd(x: float) -> int:
 	return int(floor(x + 0.5))
 
 
+# libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
+# other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (Util/folk.py snap).
+const SNAP := 1e6
+static var jitter := float(OS.get_environment("FOLK_JITTER"))  # a test hook: every trig result nudged by this much first
+
+
+static func snap(x: float) -> float:
+	return floor((x + jitter) * SNAP + 0.5) / SNAP
+
+
+static func sinq(r: float) -> float:
+	return snap(sin(r))
+
+
+static func cosq(r: float) -> float:
+	return snap(cos(r))
+
+
 # ---- poses ----
 static func stand(style: String) -> Dictionary:
 	return (R()["styles"][style]["stand"] as Dictionary).duplicate(true)
@@ -152,7 +170,7 @@ static func _scaled(p: Dictionary, st0: Dictionary, st1: Dictionary, amp: float)
 # Points are [x, y] of 64-bit floats, not Vector2 (32-bit): the same numbers as the Python reference, to the last bit.
 static func dv(a: float) -> Array:
 	var r := rad(a)
-	return [sin(r), cos(r)]
+	return [sinq(r), cosq(r)]
 
 
 static func add(p: Array, q: Array, k := 1.0) -> Array:
@@ -197,8 +215,8 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var fh := float(B["foot"][1])
 	var drop := float(B.get("shoulder_drop", 1))
 	var lean := float(pose.get("lean", 0))
-	var up := [sin(rad(lean)), -cos(rad(lean))]
-	var rt := [cos(rad(lean)), sin(rad(lean))]
+	var up := [sinq(rad(lean)), -cosq(rad(lean))]
+	var rt := [cosq(rad(lean)), sinq(rad(lean))]
 	var P0 := [0.0, 0.0]
 	var lo := maxf(float(_leg(P0, -1.0, pose["ll"], up, rt, B)[2][1]), float(_leg(P0, 1.0, pose["lr"], up, rt, B)[2][1]))
 	var ground := Oy - fh + 1.0
@@ -854,7 +872,7 @@ static func _tilt_offset(d: int) -> Vector2i:
 	if d % 2 == 1:
 		d = d + 1 if (d + 1) % 4 == 0 else d - 1
 	var a := rad(posmod(d, 16) * 22.5)
-	return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+	return Vector2i(rnd(cosq(a)), -rnd(sinq(a)))
 
 
 # A head layer's pixels placed in the cell (absolute), squashed toward a tilt: turning right, the face's left half closes up a column
@@ -900,7 +918,7 @@ static func _gaze(pose: Dictionary) -> Array:
 	var d := posmod(int(g), 16)
 	var off := func(e: int) -> Vector2i:
 		var a := rad(posmod(e, 16) * 22.5)
-		return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+		return Vector2i(rnd(cosq(a)), -rnd(sinq(a)))
 	if d % 2 == 0:
 		return [off.call(d) + extra, off.call(d) + extra]
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]

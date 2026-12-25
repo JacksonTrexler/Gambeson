@@ -517,7 +517,7 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 			var d := target - Vector2(float(root[0]), float(root[1]))
 			if d.length() < 0.75:
 				continue  # too near the joint to aim at: keep the eased angle
-			var ang := rad_to_deg(atan2(d.x, d.y))  # degrees from straight down, positive toward screen right (UvFolk.dv)
+			var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
 			var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
 			var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
 			while ang < lo - 180.0:

@@ -58,9 +58,28 @@ def rad(a):
     return a * math.pi / 180.0  # written out, as UvFolk does: the two runtimes round alike
 
 
+# libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
+# other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (UvFolk.snap alike).
+SNAP = 1e6
+JITTER = float(os.environ.get("FOLK_JITTER") or 0)  # a test hook: every trig result nudged by this much first (folk.py bake --jitter)
+
+
+def snap(x):
+    """A trig result on the 1e-6 grid, so last-bit noise (or JITTER) can't move it."""
+    return math.floor((x + JITTER) * SNAP + 0.5) / SNAP
+
+
+def sin(r):
+    return snap(math.sin(r))
+
+
+def cos(r):
+    return snap(math.cos(r))
+
+
 def d(a):
     r = rad(a)
-    return (math.sin(r), math.cos(r))
+    return (sin(r), cos(r))
 
 
 def add(p, q, k=1.0):
@@ -152,8 +171,8 @@ def bones(body, pose):
     fl, fh = B["foot"][0], B["foot"][1]
     drop = float(B.get("shoulder_drop", 1))
     lean = float(pose.get("lean", 0))
-    up = (math.sin(rad(lean)), -math.cos(rad(lean)))
-    rt = (math.cos(rad(lean)), math.sin(rad(lean)))
+    up = (sin(rad(lean)), -cos(rad(lean)))
+    rt = (cos(rad(lean)), sin(rad(lean)))
 
     def leg(P, side, spec):
         a1, a2 = spec[0], spec[1]
@@ -494,7 +513,7 @@ def tilt_offset(d):
     if d % 2 == 1:
         d = d + 1 if (d + 1) % 4 == 0 else d - 1
     a = rad(d * 22.5)
-    return (rnd(math.cos(a)), -rnd(math.sin(a)))
+    return (rnd(cos(a)), -rnd(sin(a)))
 
 
 def seat_helm(ctx):
@@ -529,7 +548,7 @@ def gaze(pose):
 
     def off(e):
         a = rad((e % 16) * 22.5)
-        return (rnd(math.cos(a)) + ex[0], -rnd(math.sin(a)) + ex[1])
+        return (rnd(cos(a)) + ex[0], -rnd(sin(a)) + ex[1])
     return [off(d), off(d)] if d % 2 == 0 else [off(d - 1), off(d + 1)]
 
 
@@ -1107,6 +1126,17 @@ def check(rep):
                     rep("warn", "%s frame %d: the body touches the cell's edge" % (rel(png), f))
                 if not full_px:
                     rep("error", "%s frame %d: empty" % (rel(png), f))
+    global JITTER
+    for style in ("heavy", "nimble"):  # the bake is machine-proof: trig nudged by +-1e-12 (last-bit libm noise and more) moves nothing
+        want = strip_of(style, "medium")[:2]
+        for j in (1e-12, -1e-12):
+            JITTER = j
+            try:
+                got = strip_of(style, "medium")[:2]
+            finally:
+                JITTER = 0.0
+            if got[1] != want[1] or px_list(got[0]) != px_list(want[0]):
+                rep("error", "folk %s medium: trig nudged by %g changes the bake (a float lands on a pixel edge: snap it)" % (style, j))
     folk_body.check(rep)
     folk_compose.check(rep)
     for p in figures():

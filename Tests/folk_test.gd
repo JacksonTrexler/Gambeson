@@ -46,6 +46,26 @@ func test_skin_matches_python() -> void:
 	ok(n >= 15, "baked strips found (%d: 3 styles x 5 bodies)" % n)
 
 
+# The bake is machine-proof: every trig result nudged by +-1e-12 (more than the last-bit libm difference between macOS and glibc) skins
+# every heavy and nimble frame the same (UvFolk.snap; Util/folk.py check holds the Python side).
+func test_skin_ignores_trig_noise() -> void:
+	var moved := 0
+	var n := 0
+	for style: String in ["heavy", "nimble"]:
+		var A := UvFolk.anims(style)
+		for name: String in A:
+			for p: Dictionary in A[name]["frames"]:
+				var want := UvFolk.skin("medium", UvFolk.full(style, p))
+				for j: float in [1e-12, -1e-12]:
+					UvFolk.jitter = j
+					var got := UvFolk.skin("medium", UvFolk.full(style, p))
+					UvFolk.jitter = 0.0
+					if got[0] != want[0] or _anchors(got[1]) != _anchors(want[1]):
+						moved += 1
+				n += 1
+	ok(n > 100 and moved == 0, "trig nudged by 1e-12 moves no pixel or anchor (%d of %d frames moved)" % [moved, n])
+
+
 # Anchors as text with every number an integer (the sidecar's JSON reads back as floats).
 static func _anchors(a: Dictionary) -> String:
 	var keys := a.keys()
