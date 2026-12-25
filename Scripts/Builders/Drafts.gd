@@ -4,12 +4,17 @@ extends RefCounted
 # Drafts never lost (docs/plans/forges.md 3; the forge kit): what a builder is building is written to user://forge/autosave/<kind>.tres
 # a moment after each edit (ForgeTuning.autosave_delay), through a temp file and a rename so a crash leaves the last whole one,
 # with its history beside it (<kind>.log.json). Opening a builder resumes it; Try it, Back and closing write it first. Save keeps a
-# named draft in user://forge/drafts/<kind>s (Catalogue.DRAFTS) with its recipe, and the whole log goes to user://forge/logs/<id>.json.
+# named draft in user://forge/drafts/<kind>s (Drafts.drafts(); user://builders drafts are copied there once: migrate_old()) with its recipe, and the whole log goes to user://forge/logs/<id>.json.
 # Drafts from before this lived in user://builders: migrate_old() copies them over once.
 
 static var root := "user://forge"  # (a test points it at a folder of its own)
 static var old := "user://builders"  # where the first builders kept drafts
 static var mark := "user://forge/migrated"  # exists once they were copied
+
+
+# Where the named drafts are kept: under root, so a test's own folder holds them too (a run's drafts never mix with another run's or the player's).
+static func drafts() -> String:
+	return root + "/drafts"
 
 
 static func dir() -> String:
@@ -121,7 +126,7 @@ static func _rename(from: String, to: String) -> bool:
 
 
 # Copies the old builders' drafts (old/<kind>s/*) into `to`/<kind>s, once, leaving any file already there.
-static func migrate_old(to: String = Catalogue.DRAFTS) -> void:
+static func migrate_old(to: String = Drafts.drafts()) -> void:
 	if FileAccess.file_exists(mark) or not DirAccess.dir_exists_absolute(old):
 		return
 	for sub in DirAccess.get_directories_at(old):

@@ -148,8 +148,8 @@ func test_expanded_options_gate_and_key() -> void:
 	ok(Content.is_keyed(cb.item), "...but is once the price moves off it")
 	Expanded.debug = _debug
 	for f in ["keyed_probe", "strike_copy_probe"]:
-		DirAccess.remove_absolute("%s/skills/%s.tres" % [Catalogue.DRAFTS, f])
-		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Catalogue.DRAFTS, f])
+		DirAccess.remove_absolute("%s/skills/%s.tres" % [Drafts.drafts(), f])
+		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Drafts.drafts(), f])
 
 
 # A draft resumed remembers the skill it was copied from, so Keyed is still measured against that skill (the autosave's ref, Drafts.ref_path).
@@ -173,8 +173,8 @@ func test_a_resumed_copy_remembers_its_origin() -> void:
 	Drafts.clear("skill")
 	Expanded.debug = _debug
 	for f in ["resume_probe"]:
-		DirAccess.remove_absolute("%s/skills/%s.tres" % [Catalogue.DRAFTS, f])
-		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Catalogue.DRAFTS, f])
+		DirAccess.remove_absolute("%s/skills/%s.tres" % [Drafts.drafts(), f])
+		DirAccess.remove_absolute("%s/skills/%s.recipe.json" % [Drafts.drafts(), f])
 
 
 # The Icon tab opens on the icon of what the Skill tab makes, with its tags; the forge's own top bar steps aside for it.

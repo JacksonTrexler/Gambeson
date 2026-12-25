@@ -17,7 +17,6 @@ extends Control
 # Expanded options (expanded(): the props behind the forge's key, Expanded.open()) are greyed behind a lock; a save with one off its default is Keyed.
 # In a ForgeShell the bars (top, bottom) are the shell's, one set for every tab (`shell`); each builder keeps only its body.
 
-const DRAFTS := Catalogue.DRAFTS
 const HISTORY_ROWS := 60  # most events the History card lists (the latest)
 
 @export_file("*.tscn") var back_scene := "res://Scenes/entry.tscn"

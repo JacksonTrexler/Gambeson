@@ -107,16 +107,16 @@ func test_a_save_with_an_expanded_option_off_default_is_keyed() -> void:
 	Feedback.fired.clear()
 	bl.name_box.text_changed.emit("Keyed Plain")
 	bl._save()
-	var path: String = Builder.DRAFTS + "/probes/" + Catalogue.id_of("Keyed Plain") + ".tres"
+	var path: String = Drafts.drafts() + "/probes/" + Catalogue.id_of("Keyed Plain") + ".tres"
 	var plain := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	ok(plain != null and not Content.is_keyed(plain) and _fired().has(&"forge_save"), "defaults: saved, not Keyed, forge_save sounds")
 	bl.name_box.text_changed.emit("Keyed Off")
 	bl.item.power = 2.5
 	bl._save()
-	var off := ResourceLoader.load(Builder.DRAFTS + "/probes/" + Catalogue.id_of("Keyed Off") + ".tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	var off := ResourceLoader.load(Drafts.drafts() + "/probes/" + Catalogue.id_of("Keyed Off") + ".tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 	ok(off != null and Content.is_keyed(off), "power off its default: the saved file is Keyed")
-	for f in DirAccess.get_files_at(Builder.DRAFTS + "/probes"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Builder.DRAFTS + "/probes/" + f))
+	for f in DirAccess.get_files_at(Drafts.drafts() + "/probes"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Drafts.drafts() + "/probes/" + f))
 	s.free()
 
 
@@ -179,7 +179,7 @@ func test_the_crucible_lists_the_last_five_drafts() -> void:
 	for i in 6:
 		var sk := Skill.new()
 		sk.name = "Recent %d" % i
-		made.append(Builder.write(sk, Builder.DRAFTS + "/skills", "recent_probe_%d" % i))
+		made.append(Builder.write(sk, Drafts.drafts() + "/skills", "recent_probe_%d" % i))
 	OS.delay_msec(1100)  # (a file's time is in whole seconds)
 	var auto := Skill.new()
 	auto.name = "Recent Auto"

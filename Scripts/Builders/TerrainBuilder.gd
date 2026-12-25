@@ -40,8 +40,8 @@ func starts() -> Array[Catalogue.Entry]:
 	for path in Content.all(&"terrain"):
 		if Content.is_player(path):
 			out.append(Catalogue.Entry.new(path.get_file().get_basename().capitalize() + " (yours)", path, func() -> Resource: return Content.load_path(path)))
-	for f in Catalogue.files(DRAFTS + "/terrains", ".tres"):
-		var p := DRAFTS + "/terrains/" + f
+	for f in Catalogue.files(Drafts.drafts() + "/terrains", ".tres"):
+		var p := Drafts.drafts() + "/terrains/" + f
 		out.append(Catalogue.Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Resource: return load(p)))
 	return out
 
@@ -171,7 +171,7 @@ func _neighbour_field() -> Fields.Field:
 # --- Saving
 
 func save_draft() -> String:
-	return Builder.write((item as TileDraft).made(), DRAFTS + "/terrains", Catalogue.id_of(item_name()))
+	return Builder.write((item as TileDraft).made(), Drafts.drafts() + "/terrains", Catalogue.id_of(item_name()))
 
 
 # The tile published as the player's own: its look drawn into the file (a player's file can't name art beside it), its art also at the player's icon path.

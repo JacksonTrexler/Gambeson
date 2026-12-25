@@ -186,9 +186,9 @@ func build() -> void:
 static func recent_drafts(limit := RECENT) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var places: Array[String] = [Drafts.dir()]
-	if DirAccess.dir_exists_absolute(Catalogue.DRAFTS):
-		for d in DirAccess.get_directories_at(Catalogue.DRAFTS):
-			places.append(Catalogue.DRAFTS + "/" + d)
+	if DirAccess.dir_exists_absolute(Drafts.drafts()):
+		for d in DirAccess.get_directories_at(Drafts.drafts()):
+			places.append(Drafts.drafts() + "/" + d)
 	for dir in places:
 		if not DirAccess.dir_exists_absolute(dir):
 			continue

@@ -181,7 +181,7 @@ func try_it() -> void:
 
 
 func save_draft() -> String:
-	return Builder.write(item, DRAFTS + "/ways", Catalogue.id_of(item_name()))
+	return Builder.write(item, Drafts.drafts() + "/ways", Catalogue.id_of(item_name()))
 
 
 func add_to_project() -> String:
