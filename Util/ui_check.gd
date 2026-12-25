@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -159,6 +159,36 @@ func _enter(state: String) -> bool:
 			icons.canvas.undo()
 			await _frames(8)
 			return true
+		"tavern", "tavern_presets", "tavern_hair":
+			change_scene_to_file("res://Scenes/tavern.tscn")
+			await _frames(10)
+			if current_scene == null:
+				return false
+			if state == "tavern_presets":
+				current_scene.show_slot("presets")
+			elif state == "tavern_hair":
+				current_scene.show_slot("hair")
+			await _frames(10)
+			return true
+		"bioforge", "bioforge_paint", "bioforge_painted":
+			change_scene_to_file("res://Scenes/bioforge.tscn")
+			await _frames(10)
+			if current_scene == null:
+				return false
+			current_scene.get_node("Tabs").current_tab = 0 if state == "bioforge" else 1
+			if state == "bioforge_painted":
+				current_scene.paint_tone = 1
+				for y in range(5, 12):
+					for x in range(2, 12):
+						current_scene.paint(Vector2i(x, y))
+				await _frames(4)
+				current_scene.get_node("Tabs").current_tab = 1
+			await _frames(10)
+			return true
+		"folk_sampler":
+			change_scene_to_file("res://Scenes/folk_sampler.tscn")
+			await _frames(10)
+			return current_scene != null
 		"home":  # the wagon, the walker beside the anvil
 			change_scene_to_file("res://Scenes/home.tscn")
 			await _frames(6)
