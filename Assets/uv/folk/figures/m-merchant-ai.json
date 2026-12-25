@@ -1,0 +1,4 @@
+{"title": "a plump merchant ??", "ai": true, "rig": "folk", "style": "merchant", "body": "medium",
+ "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/shirt-tunic-ai.png", "Assets/uv/pieces/folk/pants-trousers-ai.png", "Assets/uv/pieces/folk/boots-low-ai.png", "Assets/uv/pieces/folk/tabard-ai.png", "Assets/uv/pieces/folk/belt-ai.png"],
+ "ramps": {"shirt": "wine", "skin": "#c49a74"},
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png", "eyes": "open", "nose": "bulbous", "mouth": "wide"}
