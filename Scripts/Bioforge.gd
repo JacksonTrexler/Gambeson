@@ -18,7 +18,9 @@ const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
 		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
 
-var travels := true  # off in a test: nothing is written
+var travels := true  # off in a test: nothing is written, and Back stays here
+var back_scene := Crucible.SCENE  # Back, Esc or B: the Crucible it opens from
+var went := ""  # the scene it left for (travels off: where it would have gone)
 var body: FolkBody
 var stage: Control
 var overlay: Control  # the joints' handles, over the body
@@ -68,6 +70,14 @@ func _build() -> void:
 	tabs.name = "Tabs"
 	tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(tabs)
+	var back := Button.new()  # in the tab bar's free corner
+	back.name = "Back"
+	back.text = "Back"
+	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	back.offset_top = 1
+	back.pressed.connect(leave)
+	add_child(back)
 	var anim_tab := HBoxContainer.new()
 	anim_tab.name = "Animate"
 	tabs.add_child(anim_tab)
@@ -227,6 +237,18 @@ func _build() -> void:
 	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
 	add_child(_play)
 	_build_paint(tabs)
+
+
+func leave() -> void:
+	went = back_scene
+	if travels and back_scene != "" and is_inside_tree():
+		get_tree().change_scene_to_file(back_scene)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if Pad.back(e):
+		get_viewport().set_input_as_handled()
+		leave()
 
 
 func _picker(parent: Control, label: String, items: PackedStringArray, on: Callable) -> OptionButton:

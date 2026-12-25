@@ -115,6 +115,26 @@ func test_bioforge() -> void:
 	b.free()
 
 
+# The screen's own manners: a Back (and Esc or B) to the Crucible, and the Crucible has the tile that opens it.
+func test_bioforge_ui() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	var key := InputEventAction.new()
+	key.action = &"ui_cancel"
+	key.pressed = true
+	b._unhandled_input(key)
+	ok(b.has_node("Back") and b.went == Crucible.SCENE, "Esc leaves for the Crucible, and a Back button is there")
+	b.went = ""
+	(b.get_node("Back") as Button).pressed.emit()
+	ok(b.went == Crucible.SCENE, "Back too")
+	b.free()
+	var way := false
+	for f in Crucible.FORGES:
+		way = way or (f.scene == Bioforge.SCENE and f.id == &"bioforge")
+	ok(way, "the Crucible has a Bioforge tile")
+
+
 func test_eight_stages() -> void:
 	var A := UvFolk.anims("steady")
 	var walk: Array = (A["walk"]["frames"] as Array).map(func(f: Dictionary) -> String: return "%s:%s:%s" % [f["stage"], f["weight"], f["gravity"]])
