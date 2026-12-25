@@ -409,6 +409,8 @@ def prepare(fig):
         ctx["hair_still"] = held_still(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]))
         ctx["hair_parts"] = hair_parts(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]), ctx["eye_at"][1], -hd[0],
                                        ctx["hair_still"])
+    if head is not None and ctx["helm"] is not None and not uv.load(uv.side_of(fig["helmet"])).get("joint"):
+        seat_helm(ctx)
     folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
     return ctx
 
@@ -482,6 +484,21 @@ def tilt_offset(d):
         d = d + 1 if (d + 1) % 4 == 0 else d - 1
     a = rad(d * 22.5)
     return (rnd(math.cos(a)), -rnd(math.sin(a)))
+
+
+def seat_helm(ctx):
+    """A helmet (one not split from this head) seated on the head: its widest, lowest row (the brim) 1 row above the eyes, its middle
+    over the head's, and the head under it cut off above the brim (the user, 2026-12-24: helmets breaking; the crown goes under the
+    helm, a bald head under it). UvFolk._seat_helm alike."""
+    hp = img_px(ctx["helm"])
+    rows = {}
+    for (x, y) in hp:
+        rows.setdefault(y, []).append(x)
+    brim = max(sorted(rows), key=lambda y: (len(rows[y]), y))
+    cx = (min(rows[brim]) + max(rows[brim])) // 2
+    ey = ctx["head_at"][1] + ctx["eye_at"][1]
+    ctx["helm_at"] = (-cx, ey - 1 - brim)
+    ctx["helm_cut"] = ey - 1
 
 
 def squashed(px, at, neck, tilt):
@@ -658,6 +675,8 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     if tilt is not None:
         t0 = tilt_offset(int(tilt))
         nx, ny = nx + t0[0], ny + t0[1]
+    turn = max(-2, min(2, int(pose.get("turn", 0))))  # -2 to 2: the head turned toward screen left or right; at 2 the far eye is hidden
+    nx += (turn > 0) - (turn < 0)
     hparts = None  # a split hair's firm core and its loose strands, behind and in front, jostled (prepare: hair_parts)
     if ctx["hair"] and ctx.get("hair_parts"):
         ha = ctx["hair_at"]
@@ -710,13 +729,18 @@ def frame(fig, ctx, pose, sub=None, pad=0):
             ep = e.load()
             g = gaze(pose)
             moved = {}
-            for yy in range(e.height):
-                for xx in range(e.width):
-                    if ep[xx, yy][3]:
-                        gg = g[1] if xx >= 2 else g[0]
-                        q = (xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0], yy + gg[1])
-                        if (q[0] + ctx["eye_at"][0], q[1] + ctx["eye_at"][1]) in hp:  # an eye stays on its face
-                            moved[q] = ep[xx, yy]
+            for sh in ((turn > 0) - (turn < 0), 0):  # turned: the eyes 1 px that way, or where they are if that leaves the face
+                for yy in range(e.height):
+                    for xx in range(e.width):
+                        if ep[xx, yy][3]:
+                            gg = g[1] if xx >= 2 else g[0]
+                            if abs(turn) == 2 and (xx >= 2) == (turn > 0):
+                                continue  # turned far: the eye on that side is round the head, out of sight
+                            q = (xx + (ctx["gap"] - 3 if xx >= 2 else 0) + gg[0] + sh, yy + gg[1])
+                            if (q[0] + ctx["eye_at"][0], q[1] + ctx["eye_at"][1]) in hp:  # an eye stays on its face
+                                moved[q] = ep[xx, yy]
+                if moved:
+                    break
             eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
     if hparts:  # the hair's core under the eyes, its loose strands in front over them
         stack.append((hparts[0], hparts[3], FM.HAIR))
@@ -734,6 +758,9 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
         stack.append((img_px(ctx["helm"]), (nx + ctx["helm_at"][0] + int(hat[0]), ny + ctx["helm_at"][1] + int(hat[1])), FM.HELM))
     for lpx, at, src in stack:
+        if "helm_cut" in ctx and src != FM.HELM:  # under a seated helmet: the head, hair and eyes stop at its brim
+            cut = ny + ctx["helm_cut"]
+            lpx = {k: c for k, c in lpx.items() if k[1] + at[1] >= cut}
         sq = squashed(lpx, at, (nx, ny), tilt)
         put_px(img, sq, (0, 0))
         FM.claim(own, img, sq, (0, 0), src, (nx, ny))

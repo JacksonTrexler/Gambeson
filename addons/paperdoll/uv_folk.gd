@@ -416,6 +416,8 @@ static func prepare(fig: Dictionary) -> Dictionary:
 					still[k] = true
 					break
 		ctx["head_still"] = still
+	if not head.is_empty() and not (ctx["helm"] as Dictionary).is_empty() and not UvFigure.part(fig["helmet"]).info().has("joint"):
+		_seat_helm(ctx)
 	if not head.is_empty() and not (ctx["hair"] as Dictionary).is_empty() and UvFigure.part(fig["hair"]).info().has("joint"):
 		ctx["hair_split"] = true  # a hair split from this unit's head (split-head): it holds firm where the face is under it
 		ctx["hair_still"] = held_still(ctx["hair"], head, (ctx["hair_at"] as Vector2i) - (ctx["head_at"] as Vector2i))
@@ -651,6 +653,8 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	var tilt: Variant = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
 	if tilt != null:
 		neck += _tilt_offset(int(tilt))
+	var turn := clampi(int(pose.get("turn", 0)), -2, 2)  # -2 to 2: the head turned toward screen left or right; at 2 the far eye is hidden
+	neck.x += signi(turn)
 	var hparts: Array = []  # a split hair's firm core and its loose strands, behind and in front, jostled (prepare: hair_parts)
 	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
 		var ha: Vector2i = ctx["hair_at"]
@@ -706,10 +710,15 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 			var moved := {}
 			var e := _eyes(ctx, String(which))
 			var g := _gaze(pose)
-			for k: Vector2i in e:
-				var q: Vector2i = k + Vector2i(int(ctx["gap"]) - 3 if k.x >= 2 else 0, 0) + (g[1] if k.x >= 2 else g[0])
-				if jostled.has(q + (ctx["eye_at"] as Vector2i)):  # an eye stays on its face
-					moved[q] = e[k]
+			for sh: int in [signi(turn), 0]:  # turned: the eyes 1 px that way, or where they are if that leaves the face
+				for k: Vector2i in e:
+					if absi(turn) == 2 and (k.x >= 2) == (turn > 0):
+						continue  # turned far: the eye on that side is round the head, out of sight
+					var q: Vector2i = k + Vector2i((int(ctx["gap"]) - 3 if k.x >= 2 else 0) + sh, 0) + (g[1] if k.x >= 2 else g[0])
+					if jostled.has(q + (ctx["eye_at"] as Vector2i)):  # an eye stays on its face
+						moved[q] = e[k]
+				if not moved.is_empty():
+					break
 			eyes_layer = [moved, at + ctx["eye_at"], FolkMaterials.EYES]
 	if not hparts.is_empty():  # the hair's core under the eyes, its loose strands in front over them
 		stack.append([hparts[0], hparts[3], FolkMaterials.HAIR])
@@ -724,7 +733,15 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 	if not (ctx["helm"] as Dictionary).is_empty():
 		stack.append([ctx["helm"], neck + (ctx["helm_at"] as Vector2i) + PartData.v2(pose.get("hat", [0, 0])), FolkMaterials.HELM])  # hat: a jolt [dx, dy]
 	for layer: Array in stack:
-		var sq := _squashed(layer[0], layer[1], neck, tilt)
+		var lpx: Dictionary = layer[0]
+		if ctx.has("helm_cut") and int(layer[2]) != FolkMaterials.HELM:  # under a seated helmet: the head, hair and eyes stop at its brim
+			var cut: int = neck.y + int(ctx["helm_cut"])
+			var kept := {}
+			for k: Vector2i in lpx:
+				if k.y + (layer[1] as Vector2i).y >= cut:
+					kept[k] = lpx[k]
+			lpx = kept
+		var sq := _squashed(lpx, layer[1], neck, tilt)
 		UvFigure.put(img, sq, Vector2i.ZERO)
 		FolkMaterials.claim(own, img, sq, layer[2], neck)
 		for k: Vector2i in sq:
@@ -763,6 +780,27 @@ static func _tilt_offset(d: int) -> Vector2i:
 # A head layer's pixels placed in the cell (absolute), squashed toward a tilt: turning right, the face's left half closes up a column
 # (the features crowd the way it turns); left the mirror; up, the chin's rows close up; down, the brow's. Diagonals do both. No tilt:
 # as drawn.
+# A helmet (one not split from this head) seated on the head: its widest, lowest row (the brim) 1 row above the eyes, its middle over
+# the head's, and the head under it cut off above the brim. Util/folk.py seat_helm() alike.
+static func _seat_helm(ctx: Dictionary) -> void:
+	var rows := {}
+	for k: Vector2i in ctx["helm"]:
+		if not rows.has(k.y):
+			rows[k.y] = []
+		(rows[k.y] as Array).append(k.x)
+	var ys: Array = rows.keys()
+	ys.sort()
+	var brim: int = ys[0]
+	for y: int in ys:
+		if (rows[y] as Array).size() >= (rows[brim] as Array).size():
+			brim = y
+	var xs: Array = rows[brim]
+	var cx: int = (int(xs.min()) + int(xs.max())) / 2
+	var ey: int = (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y
+	ctx["helm_at"] = Vector2i(-cx, ey - 1 - brim)
+	ctx["helm_cut"] = ey - 1
+
+
 static func _squashed(px: Dictionary, at: Vector2i, _neck: Vector2i, _tilt: Variant) -> Dictionary:
 	# A head layer's pixels placed absolutely. No longer squashed toward a tilt: folding rows together lost them and broke heads apart,
 	# so a tilt only nudges the whole head 1 px (_tilt_offset). Util/folk.py squashed() alike.
