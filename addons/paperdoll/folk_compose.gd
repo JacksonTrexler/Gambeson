@@ -1,0 +1,423 @@
+@tool
+class_name FolkCompose
+extends RefCounted
+
+# Composed folk animations (docs/folk/magic.md; Util/folk_compose.py is the reference, pixel for pixel): animations built from a base
+# plus variants (extend, interject, over, loop, anim) and weapon tweaks, instead of separate sets. The rules: the rig's "compose" block
+# (Assets/rigs/folk.d/50-magic.json). composed() adds them to a style's animations (UvFolk.anims's hook), tweaked() fits them to the
+# held weapon (UvFolk.armed's hook), energy() draws a pose's energy over a frame (UvFolk.frame's hook).
+
+const LIMBS := ["al", "ar", "ll", "lr"]
+const SWAP := {"al": "ar", "ar": "al", "hand_l": "hand_r", "hand_r": "hand_l"}
+const TONES := "1234"
+const BEHIND := "abcd"
+
+
+static func R() -> Dictionary:
+	return UvFolk.R()
+
+
+static func rules() -> Dictionary:
+	return R().get("compose", {})
+
+
+static func has_rules() -> bool:
+	return not (rules().get("anims", {}) as Dictionary).is_empty()
+
+
+static func _copy(v: Variant) -> Variant:
+	if v is Dictionary:
+		return (v as Dictionary).duplicate(true)
+	if v is Array:
+		return (v as Array).duplicate(true)
+	return v
+
+
+static func _energies(e: Variant) -> Array:
+	if e == null:
+		return []
+	return e if e is Array else [e]
+
+
+# ---- frames ----
+# A written frame: its gestures merged in order, then its own keys over them.
+static func resolved(f: Dictionary) -> Dictionary:
+	var G: Dictionary = rules().get("gestures", {})
+	var out := {}
+	for g: Variant in f.get("use", []):
+		var gd: Dictionary = G.get(String(g), {})
+		for k: String in gd:
+			if not k.begins_with("_"):
+				out[k] = _copy(gd[k])
+	for k: String in f:
+		if k != "use":
+			out[k] = _copy(f[k])
+	return out
+
+
+# The frame with keys (kind, tint, phase, at ...) laid into each of its energies.
+static func _energy_merged(f: Dictionary, keys: Dictionary) -> Dictionary:
+	var es: Array = []
+	for e: Dictionary in _energies(f.get("energy")):
+		var e2 := e.duplicate(true)
+		e2.merge(keys.duplicate(true), true)
+		es.append(e2)
+	if not es.is_empty():
+		f["energy"] = es if f.get("energy") is Array else es[0]
+	return f
+
+
+# A frame from another by a delta (folk_compose.derive): use, set, add, energy_one, energy {keys}, drop, stage.
+static func derive(src: Dictionary, delta: Dictionary, st: Dictionary) -> Dictionary:
+	var out: Dictionary = src.duplicate(true)
+	var G: Dictionary = rules().get("gestures", {})
+	for g: Variant in delta.get("use", []):
+		var gd: Dictionary = G.get(String(g), {})
+		for k: String in gd:
+			if not k.begins_with("_"):
+				out[k] = _copy(gd[k])
+	var sets: Dictionary = delta.get("set", {})
+	for k: String in sets:
+		out[k] = _copy(sets[k])
+	var adds: Dictionary = delta.get("add", {})
+	for k: String in adds:
+		var v: Variant = adds[k]
+		if k == "energy":
+			var es: Array = []
+			for e: Dictionary in _energies(out.get("energy")):
+				var e2 := e.duplicate()
+				e2["size"] = clampi(int(e.get("size", 1)) + int(v), 0, 4)
+				es.append(e2)
+			if not es.is_empty():
+				out["energy"] = es if out.get("energy") is Array else es[0]
+		elif k in LIMBS:
+			var base: Array = (out.get(k, st.get(k, [0, 0])) as Array).duplicate()
+			for i in mini(base.size(), (v as Array).size()):
+				base[i] = float(base[i]) + float(v[i])
+			out[k] = base
+		elif k == "head":
+			var h: Array = out.get("head", [0, 0])
+			out[k] = [float(h[0]) + float(v[0]), float(h[1]) + float(v[1])]
+		else:
+			out[k] = float(out.get(k, 0)) + float(v)
+	if delta.get("energy_one", false) and out.get("energy") is Array and not (out["energy"] as Array).is_empty():
+		out["energy"] = out["energy"][0]  # only the first energy goes on (a flash in place of all of them)
+	if delta.get("energy") is Dictionary:
+		out = _energy_merged(out, delta["energy"])
+	for k: Variant in delta.get("drop", []):
+		out.erase(String(k))
+	if delta.has("stage"):
+		out["stage"] = delta["stage"]
+	return out
+
+
+static func _at(frames: Array, at: String, last: bool) -> int:
+	var found := -1
+	for i in frames.size():
+		if String((frames[i] as Dictionary).get("stage", "")) == at:
+			found = i
+			if not last:
+				return i
+	return found
+
+
+# One variant step on an animation {fps, loop, frames}: a new animation (the old one untouched).
+static func apply_op(anim: Dictionary, op: Dictionary, st: Dictionary) -> Dictionary:
+	var a := anim.duplicate()
+	var frs: Array = (a["frames"] as Array).duplicate()
+	var kind := String(op.get("op", "over"))
+	if kind == "anim":
+		var sets: Dictionary = op.get("set", {})
+		for k: String in sets:
+			a[k] = _copy(sets[k])
+		return a
+	if kind == "over":
+		var at: Variant = op.get("at", "*")
+		var ats: Array = at if at is Array else [at]
+		for i in frs.size():
+			if "*" in ats or ats.has((frs[i] as Dictionary).get("stage", null)):
+				frs[i] = derive(frs[i], op, st)
+	elif kind == "extend" or kind == "interject":
+		var i := _at(frs, String(op.get("at", "")), kind == "extend")
+		if i >= 0:
+			var k := i  # from: the stage whose frame the new ones are made from ("prev": the frame before)
+			if String(op.get("from", "")) == "prev":
+				k = i - 1
+			elif op.get("from"):
+				k = _at(frs, String(op["from"]), true)
+			var src: Dictionary = frs[k] if k >= 0 else frs[i]
+			var made: Array = []
+			for d: Dictionary in op.get("frames", []):
+				made.append(derive(src, d, st))
+			var j := i + 1 if kind == "extend" else i
+			frs = frs.slice(0, j) + made + frs.slice(j)
+	elif kind == "loop":
+		var i := _at(frs, String(op.get("at", "")), true)
+		if i >= 0:
+			var made: Array = []
+			for d: Dictionary in op.get("frames", []):
+				made.append(derive(frs[i], d, st))
+			frs = made
+			a["loop"] = true
+	a["frames"] = frs
+	return a
+
+
+# An animation with variants applied in order: each's own ops, then the animation's variant_ops for it.
+static func variant(anim: Dictionary, names: Array, st: Dictionary, spec := {}) -> Dictionary:
+	var V: Dictionary = rules().get("variants", {})
+	var out := anim
+	for v: Variant in names:
+		var ops: Array = ((V.get(String(v), {}) as Dictionary).get("ops", []) as Array) + \
+				((spec.get("variant_ops", {}) as Dictionary).get(String(v), []) as Array)
+		for op: Dictionary in ops:
+			out = apply_op(out, op, st)
+	return out
+
+
+# compose.anims.<name> as an animation: its frames resolved (every limb written out), marked composed, with the tweaks it allows.
+static func built(name: String, st: Dictionary) -> Dictionary:
+	var spec: Dictionary = rules()["anims"][name]
+	var frs: Array = []
+	for f: Dictionary in spec.get("frames", []):
+		var g := resolved(f)
+		for k: String in LIMBS:
+			if not g.has(k):
+				g[k] = (st.get(k, [0, 0]) as Array).duplicate()
+		frs.append(g)
+	var a := {"fps": spec.get("fps", 12), "loop": spec.get("loop", false), "composed": true,
+		"tweaks": (spec.get("tweaks", []) as Array).duplicate(), "frames": frs}
+	if spec.get("from"):  # another composed animation with variants laid in
+		a = built(String(spec["from"]), st).duplicate()
+		a = variant(a, spec.get("with", []), st, rules()["anims"][String(spec["from"])])
+		for k: String in ["fps", "loop"]:
+			if spec.has(k):
+				a[k] = spec[k]
+	return a
+
+
+# The style's animations (UvFolk.anims's result) with the composed ones after them, each then its variants. A style that is `like`
+# another already has them, scaled (only names it lacks are added).
+static func composed(style: String, A: Dictionary) -> Dictionary:
+	var C: Dictionary = rules().get("anims", {})
+	if C.is_empty():
+		return A
+	var st: Dictionary = (R()["styles"][style]["stand"] as Dictionary).duplicate(true)
+	var out := A.duplicate()
+	for name: String in C:
+		if name.begins_with("_") or out.has(name):
+			continue
+		var spec: Dictionary = C[name]
+		if spec.get("styles") and not (spec["styles"] as Array).has(style):
+			continue
+		var base := built(name, st)
+		out[name] = base
+		for v: Variant in spec.get("variants", []):
+			var vs: Array = v if v is Array else [v]
+			var n2 := name + "_" + "_".join(PackedStringArray(vs))
+			if not out.has(n2):
+				out[n2] = variant(base, vs, st, spec)
+	return out
+
+
+# One composed animation with any variants, in any combination (one the rules don't list, made at run time: curse then charged).
+static func make(style: String, name: String, names: Array) -> Dictionary:
+	var st: Dictionary = (R()["styles"][style]["stand"] as Dictionary).duplicate(true)
+	return variant(built(name, st), names, st, rules()["anims"][name])
+
+
+# ---- weapon tweaks ----
+static func tweak_of(wset: String) -> String:
+	return String((rules().get("tweak_of", {}) as Dictionary).get(wset, ""))
+
+
+static func tweak_frame(f: Dictionary, T: Dictionary) -> Dictionary:
+	var g := f.duplicate(true)
+	if T.get("swap", false):
+		var al: Variant = g.get("al")
+		var ar: Variant = g.get("ar")
+		if al == null:
+			g.erase("ar")
+		else:
+			g["ar"] = al
+		if ar == null:
+			g.erase("al")
+		else:
+			g["al"] = ar
+		var es: Array = []
+		for e: Dictionary in _energies(g.get("energy")):
+			var e2 := e.duplicate()
+			e2["at"] = SWAP.get(String(e.get("at", "")), String(e.get("at", "")))
+			es.append(e2)
+		if not es.is_empty():
+			g["energy"] = es if g.get("energy") is Array else es[0]
+	var sets: Dictionary = T.get("set", {})
+	for k: String in sets:
+		if k == "energy" and sets[k] is Dictionary:
+			g = _energy_merged(g, sets[k])
+		else:
+			g[k] = _copy(sets[k])
+	return g
+
+
+static func _own_tw(f: Dictionary, t: String) -> Dictionary:
+	var tw: Dictionary = (f.get("tw", {}) as Dictionary).get(t, {})
+	if tw.is_empty():
+		return f
+	var g := f.duplicate(true)
+	for k: String in tw:
+		if k == "energy" and tw[k] is Dictionary:
+			g = _energy_merged(g, tw[k])
+		else:
+			g[k] = _copy(tw[k])
+	return g
+
+
+# The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw.
+static func tweaked(A: Dictionary, wset: String) -> Dictionary:
+	var t := tweak_of(wset)
+	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
+	if T.is_empty():
+		return A
+	var out := A.duplicate()
+	for n: String in A:
+		var a: Dictionary = A[n]
+		if not a.get("composed", false) or not (a.get("tweaks", []) as Array).has(t):
+			continue
+		var b := a.duplicate()
+		var frs: Array = []
+		for f: Dictionary in a["frames"]:
+			frs.append(tweak_frame(f, T))
+		b["frames"] = frs
+		for op: Dictionary in T.get("ops", []):
+			b = apply_op(b, op, {})
+		var own: Array = []
+		for f: Dictionary in b["frames"]:
+			own.append(_own_tw(f, t))
+		b["frames"] = own
+		out[n] = b
+	return out
+
+
+# ---- energy ----
+static func _hex(h: String) -> Array:
+	var c := Color.html(h)
+	return [c.r8, c.g8, c.b8]
+
+
+# The stamp for a kind, size and phase: the phase's own, else the size's; a size with none drawn takes the largest below it.
+static func stamp(kind: String, size: int, phase: Variant) -> Array:
+	var S: Dictionary = rules().get("stamps", {})
+	for z in range(size, -1, -1):
+		var base := "%s%d" % [kind, z]
+		if phase != null and S.has("%s_%d" % [base, int(phase)]):
+			return S["%s_%d" % [base, int(phase)]]
+		if S.has(base):
+			return S[base]
+	return []
+
+
+# The held weapon's farthest pixel from the hand (gleam's tip), else the right hand.
+static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i) -> Vector2i:
+	var t := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
+	var w: Dictionary = ctx.get("weapon", {})
+	if fig.get("weapon") and w.has("hand"):
+		var hand: Array = fr[String(w["hand"])]
+		var wpx: Dictionary = w.get(posmod(int(hand[2]), 16), {})
+		if not wpx.is_empty():
+			var far := Vector2i.ZERO
+			var best := -1
+			for k: Vector2i in wpx:
+				var l2 := k.x * k.x + k.y * k.y
+				if l2 > best or (l2 == best and (k.x > far.x or (k.x == far.x and k.y > far.y))):
+					best = l2
+					far = k
+			t = o + Vector2i(int(hand[0]), int(hand[1])) + far
+	return t
+
+
+static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String) -> Vector2i:
+	var hl := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
+	var hr := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
+	if at == "hand_l":
+		return hl
+	if at == "hand_r":
+		return hr
+	if at == "between":
+		return Vector2i(floori((hl.x + hr.x) / 2.0), floori((hl.y + hr.y) / 2.0))
+	if at == "tip" or at == "between_tip":
+		var t := tip_of(fig, ctx, fr, o)
+		if at == "tip":
+			return t
+		return Vector2i(floori((hl.x + t.x) / 2.0), floori((hl.y + t.y) / 2.0))
+	var n := o + Vector2i(int(fr["neck"][0]), int(fr["neck"][1]))
+	if at == "head":
+		return n + Vector2i(0, -4)
+	return n + Vector2i(0, 7)  # body: the middle of the torso
+
+
+# The pose's energy drawn over the frame (in place; folk_compose.energy): each stamp in the element's tones (a-d only where nothing
+# is drawn), then the drawn pixels beside it lit toward the element's light tone, the nearer the more (as radiating does).
+static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary) -> void:
+	var es := _energies(pose.get("energy"))
+	if es.is_empty():
+		return
+	var C := rules()
+	var W := img.get_width()
+	var H := img.get_height()
+	var lit := {}
+	var near := {}  # Vector2i -> [k, rgb]
+	for e: Dictionary in es:
+		var el := String(e.get("tint", "")) if e.get("tint") else (String(fig.get("element", "")) if fig.get("element") else String(C.get("element", "arcane")))
+		var hexes: Array = (C.get("elements", {}) as Dictionary).get(el, ["#ffffff", "#d0e0ff", "#8090ff", "#4040a0"])
+		var ramp: Array = []
+		for h: Variant in hexes:
+			ramp.append(_hex(String(h)))
+		var size := int(e.get("size", 1))
+		var s := stamp(String(e.get("kind", "orb")), size, e.get("phase"))
+		if s.is_empty():
+			continue
+		var a := anchor(fig, ctx, fr, o, String(e.get("at", "hand_l")))
+		var h := s.size()
+		var w := String(s[0]).length()
+		var x0 := a.x + int(e.get("dx", 0)) - w / 2
+		var y0 := a.y + int(e.get("dy", 0)) - h / 2
+		var L: Array = (C.get("light", {}) as Dictionary).get(str(size), [40, 16])
+		for yy in h:
+			var row := String(s[yy])
+			for xx in w:
+				var ch := row[xx]
+				if ch == ".":
+					continue
+				var X := x0 + xx
+				var Y := y0 + yy
+				if X < 0 or Y < 0 or X >= W or Y >= H:
+					continue
+				var t := 0
+				if BEHIND.contains(ch):
+					if img.get_pixel(X, Y).a8 != 0:
+						continue
+					t = BEHIND.find(ch)
+				else:
+					t = TONES.find(ch)
+				var c: Array = ramp[t]
+				img.set_pixel(X, Y, Color8(c[0], c[1], c[2], 255))
+				lit[Vector2i(X, Y)] = true
+				for dy in range(-L.size(), L.size() + 1):
+					for dx in range(-L.size(), L.size() + 1):
+						var q := Vector2i(X + dx, Y + dy)
+						var d := maxi(absi(dx), absi(dy))
+						if d != 0 and q.x >= 0 and q.y >= 0 and q.x < W and q.y < H:
+							var k := int(L[d - 1])
+							if not near.has(q) or k > int(near[q][0]):
+								near[q] = [k, ramp[1]]
+	for q: Vector2i in near:
+		if lit.has(q):
+			continue
+		var c := img.get_pixel(q.x, q.y)
+		if c.a8 == 0:
+			continue
+		var k := int(near[q][0])
+		var gc: Array = near[q][1]
+		img.set_pixel(q.x, q.y, Color8((c.r8 * (256 - k) + int(gc[0]) * k) >> 8, (c.g8 * (256 - k) + int(gc[1]) * k) >> 8,
+				(c.b8 * (256 - k) + int(gc[2]) * k) >> 8, c.a8))
