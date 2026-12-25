@@ -47,7 +47,7 @@ artifacting, breaking these into tagged components for reactive visual sprites i
 | rig: medium neck tuck -3 | HEAD_OFF, ISLAND |
 Added after the reviewer's data: pure black torso pixel -> BLACK; blade pixel under the ground -> BELOW_GROUND; whole figure 1 px up -> FLOAT. 19 of 19 caught.
 
-## Findings on bioforge-2 @ 6f5e786a (default check: 993 errors, 521 warnings, frames)
+## Findings on bioforge-2 @ 6f5e786a (default check, first codes: 993 errors, 521 warnings; with the reviewer codes 1216 errors, 2056 warnings; --full first codes 5944 errors, 3937 warnings)
 - JOINT_GAP 112 / ISLAND 104: stout and large bodies only; the far arm (`t-U`) leaves the shoulder in triumph, flourish, ready, cast, thrust (orc-brute, d-species, dwarf-warrior, wanderer on large/stout). Both bodies have `shoulder_slope` 1 (medium 0): likely cause (the rig mutation reproduces it on medium).
 - HOLE 418: 416 in the head, mostly the wanderer (journeyer split hair): the hair jostle leaves transparent pixels beside the eyes (verified: steady medium run k2, (14,12) and (18,12)).
 - SPECK 254: hair 219 (jostled strands torn off: orc-brute run, mage walk/dodge, e-robe dodge), head 27 (sellsword hurt), weapon 8.
