@@ -268,8 +268,37 @@ def tweak_frame(f, T, t):
     return g
 
 
+def casts(fig, wset=None):
+    """Does the figure cast (compose.gate): its own "casts" key, else a weapon of a casting set (a staff), an element, or a caster's tag
+    (caster, mage, cleric, warlock ...). Only casters get the composed casts: the rest keep the plain set (load time)."""
+    if "casts" in fig:
+        return bool(fig["casts"])
+    G = rules().get("gate", {})
+    if (weapon_set(fig) if wset is None else wset) in G.get("sets", []) or fig.get("element"):
+        return True
+    return any(str(t) in G.get("tags", []) for t in fig.get("tags", []) or [])
+
+
+def casting_set(fig, wset=None):
+    """The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): its set, marked (compose.gate.mark) when it doesn't cast,
+    so armed (tweaked) leaves the composed casts out."""
+    w = weapon_set(fig) if wset is None else wset
+    if not rules().get("anims") or casts(fig, w):
+        return w
+    return w + rules().get("gate", {}).get("mark", "/plain")
+
+
+def plain_set(wset):
+    """A weapon set without the gate's mark (what armed looks its weapon's animations up by)."""
+    m = rules().get("gate", {}).get("mark", "/plain")
+    return wset[:-len(m)] if wset.endswith(m) else wset
+
+
 def tweaked(A, wset):
-    """The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): the rest as they are."""
+    """The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): the rest as they are. A set
+    marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out."""
+    if wset != plain_set(wset):
+        return {n: a for n, a in A.items() if not a.get("composed")}
     t = tweak_of(wset)
     T = rules().get("tweaks", {}).get(t)
     if not T:
@@ -418,7 +447,9 @@ def energy(img, fig, ctx, fr, o, pose, sub=None):
     W, H = img.size
     px = img.load()
     tick = beat_of(pose, sub)
-    jobs = [(n, a, region(img, anchor(fig, ctx, fr, o, at), int(C.get("fx", {}).get("radius", 2))), seed)
+    rad = int(C.get("fx", {}).get("radius", 2))
+    airy = set(C.get("fx", {}).get("on_energy", []))  # anchors in the air (between the hands): their tags go on the energy drawn there
+    jobs = [(n, a, None if at in airy else region(img, anchor(fig, ctx, fr, o, at), rad), seed, at)
             for n, a, at, seed in fx_jobs(fig, pose, es)]  # the hand or staff head as drawn, before the energy goes over it
     lit = {}
     near = {}
@@ -477,10 +508,10 @@ def energy(img, fig, ctx, fr, o, pose, sub=None):
             continue
         k, gc = near[q]
         px[q] = ((c[0] * (256 - k) + gc[0] * k) >> 8, (c[1] * (256 - k) + gc[1] * k) >> 8, (c[2] * (256 - k) + gc[2] * k) >> 8, c[3])
-    if jobs:  # the cast's effect tags on its hand or staff head (folk_materials.fx)
+    if jobs:  # the cast's effect tags on its hand or staff head (folk_materials.fx), or on the energy between the hands
         import folk_materials as FM
-        for n, a, ps, seed in jobs:
-            FM.fx(img, n, ps, seed, a, tick)
+        for n, a, ps, seed, at in jobs:
+            FM.fx(img, n, ps if ps is not None else region(img, anchor(fig, ctx, fr, o, at), rad), seed, a, tick)
 
 
 # ---- checks and samples ----

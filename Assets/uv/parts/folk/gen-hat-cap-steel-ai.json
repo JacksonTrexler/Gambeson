@@ -58,6 +58,7 @@
   "pattern": "mail",
   "pattern_color": "#c8ccd4",
   "pattern_tags": [],
+  "room": 8,
   "seed": 1,
   "tags": [
    "metallic"
@@ -67,6 +68,6 @@
   "trim_rows": 1,
   "trim_tags": []
  },
- "garb_sig": "e129468f",
+ "garb_sig": "b83b3052",
  "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
 }

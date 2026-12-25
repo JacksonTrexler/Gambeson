@@ -24,6 +24,10 @@
   "boots": "black",
   "shirt": "linen"
  },
+ "element": "fire",
+ "tags": [
+  "wizard"
+ ],
  "garb": {
   "hat": {
    "id": "fire",
@@ -50,7 +54,7 @@
    "width": 2,
    "belt": "#2a1a14",
    "pattern_tags": [
-    "radiating=#ff9a30"
+    "radiating=#b8482a"
    ]
   }
  },
@@ -60,7 +64,7 @@
  "helmet": "Assets/uv/parts/folk/gen-hat-fire-ai.png",
  "material_tags": {
   "robe_pattern": [
-   "radiating=#ff9a30"
+   "radiating=#b8482a"
   ],
   "hat_pattern": [
    "radiating=#ff9a30"
@@ -69,7 +73,7 @@
  "_garb_made": {
   "tags": {
    "robe_pattern": [
-    "radiating=#ff9a30"
+    "radiating=#b8482a"
    ],
    "hat_pattern": [
     "radiating=#ff9a30"

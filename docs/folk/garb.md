@@ -26,8 +26,9 @@ Both runtimes read it directly. A figure's helmet: the hat, else a raised hood, 
 | brim | 11 | brim width in pixels: its bottom row, always the widest lowest row, so `seat_helm` puts it 1 above the eyes and cuts the head above it |
 | droop | 1 | the brim's ends hang a row lower |
 | crown | 7 | the cone's base width |
-| tip | 8 | the cone's height (keep it 9 or less on a medium body: the frame is 32 px) |
-| flop, flop_dir | 2, back | the tip bends flop x 22.5 degrees toward screen left (back) or right over its upper three fifths: a round bend to a one-pixel tip (0 to 4 read best) |
+| tip | 8 | the cone's height in rows over the brim |
+| flop, flop_dir | 2, back | how far the tip bends toward screen left (back) or right: 0 straight, 1-3 bent back, 4 flopped over (a round crown, the tip dropping), 5-7 curled down behind. The cone is whole rows narrowing evenly to three pixels; the tip over them is drawn by hand per flop (`garb.glyphs.tips`), always a one-pixel point |
+| room | 8 | the most rows over the brim (the 32 px cell at pad 0, with the walk's and run's bob): a taller tip curls instead of clipping, each row over adding a flop (`tip_of`) |
 | color, trim, pattern_color | blue, gold, yellow | "#rrggbb" (a dye ramp) or a ramps.json ramp ("crimson", "trim:bronze") |
 | trim_rows | 1 | the band over the brim |
 | pattern, density, seed | stars, 3, 1 | none, stars (one plus star, single stars), sigils (3x3 marks), stripes (every 3rd row), moons (crescents) |
@@ -58,7 +59,7 @@ swings a step against the motion; the pattern holds still.
 | width | 1 | the skirt's flare: pixels wider at the hem (hook) |
 | hood, hood_color | none | down: a cowl over the shoulders; up: a part over the head that frames the face (helmet slot, with a joint, covers hair; fitted to the figure's head; used when there is no hat) |
 | belt | "" | a sash colour on the belt row |
-| color, trim, pattern, ... | as the hat | the front opening and collar in trim, a fold down the back, a hem band; stars/moons scattered on the skirt and a few on the body; sigils a band above the hem; stripes vertical |
+| color, trim, pattern, ... | as the hat | the front opening and collar in trim, a fold down the back, a hem band; stars/moons scattered on the skirt and a few on the body; sigils: one big mark (`garb.glyphs.big_sigils`, one per robe, seeded, no light tone) either side of the front opening, six columns apart, on the rows a long robe always shows; runes and holy symbols a band above the hem; stripes vertical |
 | tags, trim_tags, pattern_tags, hood_tags, belt_tags | ["fabric"], [] ... | inherited as the hat's |
 | folds | 3 | cloth detail: 1 a crease behind the opening, 2 one in front too, 3 a third opening toward the hem with a light beside it; 1+ also shades the row over the hem band |
 | hood_style, hood_depth, hood_peak | plain, 1, 0 | the raised hood: plain; coif (snug mail rings, a collar under the chin, no drape); cowl (two pixels out, a lip of hood_depth over the brow with the brow row, at 2 the cheek by the rim too, in deep shadow; a drape that wraps the neck); hood_peak rows of point at the back of the crown |
@@ -66,7 +67,7 @@ swings a step against the motion; the pattern holds still.
 | stole, stole_color, stole_tags | none | stole (two bands from the collar down the front and the skirt, a fringe at their foot) or tabard (a panel over chest, hips and skirt, back edge lit, front shadowed, a dark foot) |
 | symbol, symbol_color, symbol_tags | none | sun, cross, circle, eye: the small glyph on the chest (`symbol` material) |
 | belt_style | sash | cord: a twisted cord (strands lit every other texel), a knot in front, its end down the skirt to a tassel |
-| hem | plain | tattered: each skirt column torn 0 to 2 rows (seeded, never two deep tears side by side), its new last row in deep shadow, no hem band |
+| hem | plain | tattered: the hem torn in stepped notches (`tatters`: runs of two or three columns, each a row deeper or shallower, 0 to 2), the torn edge in shadow, no hem band. The torn texels stay in the cloth in its deepest tone, so nothing shows through; with HOOKS.md's skirt hook the skirt leaves them out (`skirt_cut`) and a hem-row pixel left with nothing above it goes too, so the notches cut the outline and the legs behind (the robe's deep tone) or the ground show: no holes, no lone pixels |
 | mantle, mantle_color, mantle_tags | none | near or far: a drape over that shoulder (the upper arm and a diagonal across the chest), torn along its lower edge |
 
 Cloth detail on every robe: the hip row under the belt in shadow (the cloth gathered), the folds above, a shadow over the hem band and the
@@ -90,9 +91,9 @@ pixel the garment's and the component's. A raised hood's sidecar carries the rob
 
 ## Samples
 - Hats: `gen-hat-classic-blue` (blue, yellow stars, yellow trim), `gen-hat-classic-blue-glow` (the same, stars radiating), `gen-hat-fire`
-  (red, glowing orange sigils), `gen-hat-gray-tall` (gray, moons, a big flop).
+  (red, glowing orange sigils; tip 9 curls one flop more), `gen-hat-gray-tall` (gray, moons, tip 11: curled down behind).
 - Robes: `gen-robe-classic-blue` (long sleeves, ankle, stars, cowl, belt), `gen-robe-hooded` (raised hood `gen-hat-hood-hooded`, short
-  sleeves, shin, stripes), `gen-robe-short` (no sleeves, knee, moons), `gen-robe-fire` (sigil band glowing), `gen-robe-gray`.
+  sleeves, shin, stripes), `gen-robe-short` (no sleeves, knee, moons), `gen-robe-fire` (two big flame sigils, a soft glow: `radiating=#b8482a`), `gen-robe-gray`.
 - Cleric and warlock robes: `gen-robe-cleric-white` (alb: white, narrow, long; a gold stole, a glowing sun on the chest, a cord belt),
   `gen-robe-cleric-battle` (slate, short sleeves, shin; a tabard with a red cross; a mail coif `gen-hat-hood-cleric-battle`),
   `gen-robe-cleric-hooded` (cream, a plain raised hood, cord belt, circles), `gen-robe-warlock-violet` (deep violet, glowing eyes, a
@@ -103,7 +104,7 @@ pixel the garment's and the component's. A raised hood's sidecar carries the rob
 - Figures: `j-cleric-sun-ai` (mitre, alb and stole, white hair and short beard made on the spot by hair_spec/beard_spec, staff, element
   holy), `j-cleric-battle-ai` (coif, tabard, short beard, warhammer as a mace), `k-warlock-violet-ai` (pale, deep cowl, staff, shadow),
   `k-warlock-horned-ai` (pale, long black hair, iron circlet with horns and a glowing gem, curse). Built only from components and tags.
-- Figures: `g-wizard-gray-ai` (classic blue hat and robe, gray hair and beard), `h-wizard-fire-ai` (fire hat and robe, brunette). Their
+- Figures: `g-wizard-gray-ai` (classic blue hat and robe, gray hair and beard, element arcane, tag wizard), `h-wizard-fire-ai` (fire hat and robe, brunette, element fire, tag wizard: its casts burn). Their
   `_want` names the generated hair/beard heads (gen-hair-wizard-gray, gen-beard-wizard-gray, gen-hair-brunette-wild) they switch to when
   those exist (`python3 Util/folk_garb.py figures`); for now they wear the dwarf-beard head dyed gray and the brown-hair head.
 

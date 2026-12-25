@@ -52,6 +52,7 @@
   "pattern": "moons",
   "pattern_color": "#d8dde8",
   "pattern_tags": [],
+  "room": 8,
   "seed": 2,
   "tags": [],
   "tip": 11,
@@ -59,6 +60,6 @@
   "trim_rows": 1,
   "trim_tags": []
  },
- "garb_sig": "7418ec39",
+ "garb_sig": "505e2a77",
  "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
 }

@@ -5,7 +5,7 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 4021846238], "invoke_coalesce": [38937, 1956991240], "staff_attack_charged": [404310, 4335506820], "staff_imbue_self_curse": [159402, 2428486282], "invoke_raise_held": [197208, 2283832844]}
+const PY := {"invoke_blast_charged": [441689, 4021846238], "invoke_coalesce": [38937, 1957717940], "staff_attack_charged": [404310, 4335506820], "staff_imbue_self_curse": [159402, 2428486282], "invoke_raise_held": [197208, 2283832844]}
 # Effect tags and the dark orb (docs/folk/materials.md "Magic effects", magic.md "The dark orb"): `python3 Util/folk_compose.py fxsig`.
 const FX_PY := {
 	"sparking_0": 2475685712,
@@ -29,13 +29,17 @@ const FX_PY := {
 	"orb_held_3": 2639021824,
 	"invoke_blast_void": 2267460799,
 	"invoke_blast_void_charged": 3626139207,
-	"invoke_coalesce_void_held": 1758711466,
+	"invoke_coalesce_void_held": 1750501327,
 	"staff_raise_fire": 2383996100,
 	"staff_raise_charged_storm": 3949981337,
 	"staff_chant_holy": 2354200029,
 	"invoke_blast_frost": 2313457528,
 	"invoke_raise_nature": 2392520774,
 	"staff_imbue_self_curse_arcane": 2428486282}
+# The walk rows once HOOKS.md's skirt hook (whole skirt rows, torn hems) is in: the robe's skirt shows every cloth row. Either passes
+# until it is merged; then fold these into FX_PY.
+const FX_PY_HOOKED := {"sparking_1": 2381869366, "embers_1": 2359318389, "lightning_1": 2364042029, "frost_1": 2372458944,
+	"radiant_1": 2369616539, "shadow_1": 2371341802, "arcane_1": 2353272057, "venom_1": 2354718828}
 const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
 const FX_CASTS := [["invoke_blast_void", false, ""], ["invoke_blast_void_charged", false, ""], ["invoke_coalesce_void_held", false, ""],
 	["staff_raise", true, "fire"], ["staff_raise_charged", true, "storm"], ["staff_chant", true, "holy"], ["invoke_blast", false, "frost"],
@@ -97,7 +101,7 @@ static func _rendered(fig: Dictionary, name: String, armed: bool) -> Array[Image
 	var style := UvFolk.style_of(fig)
 	var A := _anims(style)
 	if armed:
-		A = FolkCompose.tweaked(A, UvFolk.weapon_set(fig))
+		A = FolkCompose.tweaked(A, FolkCompose.plain_set(UvFolk.weapon_set(fig)))
 	var ctx := UvFolk.prepare(fig)
 	var st := UvFolk.stand(style)
 	var O := Vector2i(int(UvFolk.R()["origin"][0]), int(UvFolk.R()["origin"][1]))
@@ -184,7 +188,7 @@ func test_matches_python() -> void:
 		var fig := _fig(ARMED[n])
 		var A := _anims()
 		if ARMED[n]:
-			A = FolkCompose.tweaked(A, UvFolk.weapon_set(fig))
+			A = FolkCompose.tweaked(A, FolkCompose.plain_set(UvFolk.weapon_set(fig)))
 		ok(_sig_anim(A[n]) == int(PY[n][0]), "%s: frames as Python composes them (%d, py %d)" % [n, _sig_anim(A[n]), PY[n][0]])
 		var t := 0
 		for img: Image in _rendered(fig, n, ARMED[n]):
@@ -240,7 +244,7 @@ func test_every_energy_has_its_stamp() -> void:
 # n frames of an animation (round its frames), armed, each with its sub-frame and energy drawn; held: an energy on every frame.
 static func _looped(fig: Dictionary, name: String, n: int, held: Variant = null) -> Array[Image]:
 	var style := UvFolk.style_of(fig)
-	var A := FolkCompose.tweaked(_anims(style), UvFolk.weapon_set(fig))
+	var A := FolkCompose.tweaked(_anims(style), FolkCompose.plain_set(UvFolk.weapon_set(fig)))
 	var ctx := UvFolk.prepare(fig)
 	var st := UvFolk.stand(style)
 	var O := Vector2i(int(UvFolk.R()["origin"][0]), int(UvFolk.R()["origin"][1]))
@@ -291,7 +295,7 @@ func test_effects_match_python() -> void:
 		var t := 0
 		for img: Image in _looped(row[1], row[2], row[3], row[4]):
 			t += _sig_pixels(img)
-		ok(t == int(FX_PY[row[0]]), "%s: effect pixels as Python draws them (%d, py %d)" % [row[0], t, FX_PY[row[0]]])
+		ok(t == int(FX_PY[row[0]]) or t == int(FX_PY_HOOKED.get(row[0], -1)), "%s: effect pixels as Python draws them (%d, py %d)" % [row[0], t, FX_PY[row[0]]])
 
 
 func test_dark_orb_pulses() -> void:
@@ -353,3 +357,53 @@ func test_casts_lay_their_tags() -> void:
 	ok(FolkCompose.fx_jobs(fig, own, []) == [["venom", "#ff00ff", "hand_l", 300]], "a pose's own fx, with a colour")
 	var S := FolkCompose.tweaked(_anims(), "staff")
 	ok(int(S["invoke_blast_charged"]["frames"][12]["beat"]) == 12, "composed frames carry their beat")
+
+
+func test_coalesce_tags_the_spot_between_the_hands() -> void:
+	var fig := _fig(false)
+	fig["element"] = "fire"
+	var A := _anims()
+	var pose: Dictionary = A["invoke_coalesce"]["frames"][2]
+	ok(FolkCompose.fx_jobs(fig, pose, FolkCompose._energies(pose["energy"])) == [["embers", "", "between", 203]],
+			"the coalesce's charge: embers on the energy between the hands")
+	var with := _rendered(fig, "invoke_coalesce", false)
+	var F: Dictionary = FolkCompose.rules()["fx"]
+	var keep: Array = F["at"]
+	F["at"] = ["hand_l", "hand_r", "tip"]
+	var without := _rendered(fig, "invoke_coalesce", false)
+	F["at"] = keep
+	var changed := 0
+	for k in [1, 2, 3]:
+		for y in 32:
+			for x in 32:
+				if with[k].get_pixel(x, y) != without[k].get_pixel(x, y):
+					changed += 1
+	ok(changed > 0, "the spot between the hands shows its element's effect (%d pixels)" % changed)
+
+
+func test_only_casters_get_the_casts() -> void:
+	var A := _anims()
+	var n_all := 0
+	var n_cast := 0
+	for n: String in A:
+		n_all += (A[n]["frames"] as Array).size()
+		if (A[n] as Dictionary).get("composed", false):
+			n_cast += (A[n]["frames"] as Array).size()
+	var sword := {"weapon": "res://Assets/parts-sample/duelist-sword-nne-ai.png"}
+	var wset := FolkCompose.plain_set(UvFolk.weapon_set(sword))
+	ok(not FolkCompose.casts(sword, wset) and FolkCompose.casting_set(sword, wset) == wset + "/plain", "a swordsman doesn't cast: its set is marked")
+	var plain := FolkCompose.tweaked(A, FolkCompose.casting_set(sword, wset))
+	var n_plain := 0
+	for n: String in plain:
+		n_plain += (plain[n]["frames"] as Array).size()
+		ok(not (plain[n] as Dictionary).get("composed", false), "%s: no composed cast in the plain set" % n)
+	ok(n_plain == n_all - n_cast and n_plain > 0, "the plain set keeps the style's own (%d of %d frames)" % [n_plain, n_all])
+	ok(FolkCompose.plain_set(wset + "/plain") == wset, "the mark comes off for the weapon's own animations")
+	var staff := _fig(true)
+	ok(FolkCompose.casts(staff, UvFolk.weapon_set(staff)), "a staff casts")
+	for f: Dictionary in [{"tags": ["cleric"]}, {"tags": ["warlock"]}, {"element": "fire"}, {"casts": true}]:
+		ok(FolkCompose.casts(f, "") and FolkCompose.casting_set(f, "") == "", "%s casts" % [f])
+	ok(not FolkCompose.casts({"casts": false, "tags": ["mage"]}, "staff"), "its own casts key has the last word")
+	for path: String in ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai", "k-warlock-horned-ai"]:
+		var fig := UvFigure.json("res://Assets/uv/folk/figures/%s.json" % path)
+		ok(FolkCompose.casts(fig, UvFolk.weapon_set(fig)), "%s casts" % path)

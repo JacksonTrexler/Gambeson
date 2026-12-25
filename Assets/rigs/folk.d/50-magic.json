@@ -3458,6 +3458,25 @@
     }
    }
   },
+  "_gate": "who gets the composed casts (load time: 319 of a strip's 467 frames): a figure whose casts key says so, else one holding a weapon of these sets, with an element, or with one of these tags. Any other figure's weapon set carries the mark, and armed (tweaked) leaves the casts out (FolkCompose.casting_set, plain_set; HOOKS.md)",
+  "gate": {
+   "sets": [
+    "staff"
+   ],
+   "tags": [
+    "caster",
+    "mage",
+    "wizard",
+    "sorcerer",
+    "witch",
+    "cleric",
+    "priest",
+    "druid",
+    "shaman",
+    "warlock"
+   ],
+   "mark": "/plain"
+  },
   "tweak_of": {
    "_note": "a weapon set's tweak (folk.json weapon_sets name the sets) ??",
    "staff": "staff",
@@ -3478,7 +3497,12 @@
    "at": [
     "hand_l",
     "hand_r",
-    "tip"
+    "tip",
+    "between"
+   ],
+   "_on_energy": "anchors in the air: their tags go on the energy drawn there (the coalesce's spot between the hands), read after it is drawn",
+   "on_energy": [
+    "between"
    ],
    "radius": 2,
    "elements": {

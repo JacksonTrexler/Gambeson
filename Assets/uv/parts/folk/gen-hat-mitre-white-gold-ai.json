@@ -61,6 +61,7 @@
    "radiating=#fff0a0",
    "radiant"
   ],
+  "room": 8,
   "seed": 1,
   "tags": [],
   "tip": 8,
@@ -68,6 +69,6 @@
   "trim_rows": 2,
   "trim_tags": []
  },
- "garb_sig": "97a14876",
+ "garb_sig": "ea75e8e0",
  "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
 }

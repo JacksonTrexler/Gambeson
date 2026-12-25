@@ -147,7 +147,7 @@
     "width": 2,
     "belt": "#2a1a14",
     "pattern_tags": [
-     "radiating=#ff9a30"
+     "radiating=#b8482a"
     ]
    },
    "gray": {
@@ -297,7 +297,8 @@
    "hat": {
     "kind": "wizard",
     "orphrey": 1,
-    "lappets": 0
+    "lappets": 0,
+    "room": 8
    },
    "robe": {
     "hood_style": "plain",
@@ -337,6 +338,23 @@
    }
   },
   "glyphs": {
+   "_tips": "a wizard hat's tip by flop (0 to 7), drawn by hand over the cone's 3-wide top row (===), back (screen left) to the left; a tip taller than the hat's room (rows over its brim) curls instead: each row over adds a flop",
+   "tips": [
+    [".#.", ".#.", "==="],
+    ["#..", ".#.", "==="],
+    ["#...", ".##.", ".==="],
+    ["##...", "..##.", "..==="],
+    [".###..", "#..##.", "...==="],
+    ["..##..", ".#.##.", "#..==="],
+    [".###.", "#..#.", "#.==="],
+    ["..###.", ".#..#.", "#..===", "#....."]
+   ],
+   "_big_sigils": "a robe's sigil band: the same big mark (one per robe, seeded) either side of the front opening, six columns apart (# the pattern's base tone, o its shadow), on the rows of the skirt a long robe always shows",
+   "big_sigils": [
+    [".#.", "#.#", "#o#", ".#."],
+    [".#.", "#o#", "#o#", ".#."],
+    ["#.#", ".#.", "#o#", ".#."]
+   ],
    "symbols": {
     "sun": {
      "big": [

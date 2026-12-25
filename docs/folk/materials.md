@@ -17,7 +17,7 @@ What a part is made of changes how its pixels look and move, subtly. Python refe
 ## Tags
 | tag | what it does |
 |---|---|
-| fabric | each row's back edge trails behind the motion (walking right it trails left), lower rows further: `stretch x speed x depth`, up to `max`; over empty pixels and the trunk/legs behind (never arms, head, weapon), in its darker tone |
+| fabric | each row's back edge trails behind the motion (walking right it trails left), lower rows further: `stretch x speed x depth`, up to `max`, but never more than a pixel past the row above (a clean stair: no one-row sliver under a torn hem or a flare); over empty pixels and the trunk/legs behind (never arms, head, weapon), in its darker tone |
 | rigid | hair jostles a degree less; fabric trails half |
 | bouncy | hair a degree more, and jostles on landing (gravity low: up) and lifting (high: down) frames that have none; fabric x1.5 |
 | flowing | hair lifts and trails a degree more, sags (down) a degree less; fabric x1.5 and max +1 |

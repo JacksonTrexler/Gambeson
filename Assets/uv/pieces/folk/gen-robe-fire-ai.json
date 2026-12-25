@@ -48,10 +48,10 @@
    "material": "robe_pattern",
    "tags": [
     "fabric",
-    "radiating=#ff9a30"
+    "radiating=#b8482a"
    ],
    "own": [
-    "radiating=#ff9a30"
+    "radiating=#b8482a"
    ]
   },
   "belt": {
@@ -88,7 +88,7 @@
   "pattern": "sigils",
   "pattern_color": "#ff9a30",
   "pattern_tags": [
-   "radiating=#ff9a30"
+   "radiating=#b8482a"
   ],
   "seed": 4,
   "sleeves": "long",
@@ -106,7 +106,7 @@
   "trim_tags": [],
   "width": 2
  },
- "garb_sig": "b6dc92ba",
+ "garb_sig": "f38a3c6f",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-fire-skirt-ai.png"
 }

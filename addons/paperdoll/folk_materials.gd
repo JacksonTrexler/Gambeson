@@ -290,6 +290,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 			for p: Vector2i in ps:
 				if not edge.has(p.y) or (p.x < edge[p.y].x if back < 0 else p.x > edge[p.y].x):
 					edge[p.y] = p
+			var reach := {}  # each row's furthest pixel once trailed: at most one past the row above (a clean stair, no sliver)
 			for y: int in _sorted_keys(edge):
 				var e: Vector2i = edge[y]
 				var tg: Dictionary = tagged[e][3]
@@ -303,7 +304,10 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					stretch = stretch * 1.5
 					mx += 1
 				var m := mini(mx, UvFolk.rnd(stretch * absf(v) * float(y - top + 1) / float(rows)))
+				if reach.has(y - 1):
+					m = mini(m, (e.x - int(reach[y - 1]) + 1) if back < 0 else (int(reach[y - 1]) + 1 - e.x))
 				var c := UvFolk.shade(ctx, img.get_pixelv(e))
+				var got := e.x
 				for s in range(1, m + 1):
 					var X := e.x + back * s
 					if X < 0 or X >= W or not _under(img, own, Vector2i(X, y)):
@@ -311,6 +315,8 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					img.set_pixel(X, y, c)
 					own[Vector2i(X, y)] = own[e]
 					tagged[Vector2i(X, y)] = tagged[e]
+					got = X
+				reach[y] = got
 	for p: Vector2i in tagged:  # drained: the colour two thirds washed out toward its grey
 		if tagged[p][3].has("drained"):
 			var c := img.get_pixelv(p)

@@ -24,6 +24,10 @@
   "boots": "brown",
   "shirt": "linen"
  },
+ "element": "arcane",
+ "tags": [
+  "wizard"
+ ],
  "garb": {
   "hat": {
    "id": "classic-blue"

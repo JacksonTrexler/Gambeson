@@ -273,6 +273,7 @@ def apply(img, fig, ctx, pose, sub, own):
             for p in ps:
                 if p[1] not in edge or (p[0] < edge[p[1]][0] if back < 0 else p[0] > edge[p[1]][0]):
                     edge[p[1]] = p
+            reach = {}  # each row's furthest pixel once trailed: a row trails at most one past the row above (a clean stair, no sliver)
             for y in sorted(edge):
                 e = edge[y]
                 tg = tagged[e][3]
@@ -286,7 +287,10 @@ def apply(img, fig, ctx, pose, sub, own):
                     stretch = stretch * 1.5
                     mx += 1
                 m = min(mx, folk.rnd(stretch * abs(v) * float(y - top + 1) / float(rows)))
+                if y - 1 in reach:
+                    m = min(m, (e[0] - reach[y - 1] + 1) if back < 0 else (reach[y - 1] + 1 - e[0]))
                 c = folk.shade(ctx, px[e])
+                got = e[0]
                 for s in range(1, m + 1):
                     X = e[0] + back * s
                     if X < 0 or X >= W or not under(X, y):
@@ -294,6 +298,8 @@ def apply(img, fig, ctx, pose, sub, own):
                     px[X, y] = c
                     own[(X, y)] = own[e]
                     tagged[(X, y)] = tagged[e]
+                    got = X
+                reach[y] = got
 
     for p in sorted(tagged):  # drained: the colour two thirds washed out toward its grey
         if "drained" in tagged[p][3]:

@@ -47,6 +47,8 @@ ROBE = dict(ROBE, **_G["keys"]["robe"])  # + hood_style, hood_depth, hood_peak, 
 CIRCLET = dict(_G["keys"]["circlet"])
 SYMBOLS = _G["glyphs"]["symbols"]  # {name: {big, small}}: "#" light, "+" base, "o" shadow, "-" deep
 RUNES = _G["glyphs"]["runes"]
+BIG_SIGILS = _G["glyphs"]["big_sigils"]  # a robe's sigil band: two big marks
+TIPS = _G["glyphs"]["tips"]  # a wizard hat's tip by flop, drawn over the cone's 3-wide top row (cone)
 
 
 def h3(a, b, c):
@@ -236,30 +238,39 @@ def pattern_on(px, region, cfg, ts, salt):
 
 
 # ---- hat ----
+def tip_of(cfg, flop):
+    """The tip a hat draws and its height: (flop 0..7, rows). A tip taller than the hat's room (rows over its brim; the 32 px cell) curls
+    instead of clipping: each row over the room adds a flop, the height held at the room."""
+    T, f, room = max(2, cfg["tip"]), max(0, flop), max(4, cfg["room"])
+    if T > room:
+        f, T = f + (T - room), room
+    return min(f, len(TIPS) - 1), T
+
+
 def cone(cfg, flop):
-    """The hat's cone as a set of places (base row y = -1, its middle at x = 0, up is -y): discs along a spine that rises, then bends
-    flop x 22.5 degrees toward its side over its upper three fifths, each narrower, to a one-pixel tip. Whole numbers (x 256)."""
-    B, T = max(3, cfg["crown"]), max(2, cfg["tip"])
-    side = -1 if cfg["flop_dir"] == "back" else 1  # the figure faces right: back is screen left
-    bend = max(0, min(7, flop)) * 4  # in 5.625 degree steps
-    x, y = 128 + (128 if B % 2 == 0 else 0), -256 + 128
-    steps = 2 * T
-    s0 = steps * 2 // 5
+    """The hat's cone as a set of places (base row y = -1, its middle at x = 0, up is -y): whole rows narrowing evenly from the crown to
+    three pixels, then the tip drawn by hand for its flop (30-garb.json glyphs.tips: straight, bent back, flopped over with a round crown,
+    curled down behind; always a one-pixel tip), mirrored for a tip that flops to the front."""
+    B = max(3, cfg["crown"])
+    f, T = tip_of(cfg, flop)
+    rows = TIPS[f]
+    by = [j for j, r in enumerate(rows) if "=" in r][0]
+    bx = rows[by].index("=")
+    pts = [(i - bx, j - by) for j, r in enumerate(rows) for i, ch in enumerate(r) if ch == "#"]
+    nb = max(1, T + min(p[1] for p in pts))  # the cone's rows under the tip
     out = set()
-    for i in range(steps + 1):
-        r = 176 + (B * 128 - 176) * (steps - i) * (2 * steps + i) // (2 * steps * steps)
-        cx0, cx1 = (x - r) // 256 - 1, (x + r) // 256 + 1
-        cy0, cy1 = (y - r) // 256 - 1, (y + r) // 256 + 1
-        for py in range(cy0, cy1 + 1):
-            for qx in range(cx0, cx1 + 1):
-                dx, dy = qx * 256 + 128 - x, py * 256 + 128 - y
-                if dx * dx + dy * dy <= r * r and py <= -1:
-                    out.add((qx, py))
-        a = 0 if i < s0 else bend * (i - s0) // max(1, steps - s0)
-        sa = SIN[a] if a <= 16 else SIN[32 - a]
-        ca = SIN[16 - a] if a <= 16 else -SIN[a - 16]
-        x += side * (sa // 2)
-        y -= ca // 2 if ca >= 0 else -((-ca) // 2)
+    x0b = -((B - 1) // 2)
+    top = (x0b, -1)
+    for j in range(nb):
+        w = B - (B - 3) * j // (nb - 1) if nb > 1 else 3
+        x0 = x0b + (B - w) // 2
+        for x in range(x0, x0 + w):
+            out.add((x, -1 - j))
+        top = (x0, -1 - j)
+    for (dx, dy) in pts:
+        out.add((top[0] + dx, top[1] + dy))
+    if cfg["flop_dir"] != "back":  # the figure faces right: back is screen left; a front flop is the mirror image
+        out = {((1 if B % 2 == 0 else 0) - x, y) for (x, y) in out}
     return out
 
 
@@ -482,11 +493,28 @@ def hat(cfg, flop=None):
 
 # ---- robe ----
 def _tatters(seed, u):
-    """How deep a tattered hem is torn at column u: 0, 1 or 2 rows (seeded; never two 2s side by side)."""
-    d = (0, 1, 2, 1, 0, 1)[h3(seed * 7 + 3, u + 64, 11) % 6]
-    if d == 2 and u > 0 and (0, 1, 2, 1, 0, 1)[h3(seed * 7 + 3, u + 63, 11) % 6] == 2:
-        d = 1
-    return d
+    """How deep a tattered hem is torn at column u: 0, 1 or 2 rows (seeded). Neighbours differ by a row at most, so the tears are
+    notches with stepped sides: no lone strand of cloth, no deep slot."""
+    return tatters(seed)[u]
+
+
+def tatters(seed):
+    """Each skirt column's tear depth (0 to 2), seeded: runs of two or three columns, each run a row deeper or shallower than the one
+    before (turning at 0 and 2), so the torn edge reads as ragged cloth in stepped notches: no lone tooth, slot or orphan pixel."""
+    out = []
+    d = h3(seed * 7 + 3, 64, 11) % 3
+    up = d == 0 or (d == 1 and h3(seed * 7 + 3, 65, 11) % 2 == 0)
+    k = 0
+    while len(out) < SKIRT_W:
+        n = 2 + h3(seed * 7 + 3, k + 70, 11) % 2
+        out += [d] * n
+        if d == 2 or (d == 1 and not up and h3(seed * 7 + 3, k + 90, 11) % 3 == 0):
+            up = False
+        if d == 0 or (d == 1 and up and h3(seed * 7 + 3, k + 90, 11) % 3 == 0):
+            up = True
+        d += 1 if up else -1
+        k += 1
+    return out[:SKIRT_W]
 
 
 def _mantled(side, u, v, ch):
@@ -643,31 +671,34 @@ def robe_px(cfg, pal):
     if cord and bt:  # the cord's end down the skirt, a tassel at its foot
         for v in range(0, 5):
             stake((mid + 3, v), bt[3 if v == 4 else 2], "belt")
-    if tattered:  # torn: each column's last rows gone (0 to 2), its new last row in deep shadow
-        for u in range(SKIRT_W):
-            d = _tatters(cfg["seed"], u)
-            for v in range(SKIRT_H - d, SKIRT_H):
-                del sk[(u, v)]
-                for kk in scomp:
-                    scomp[kk].discard((u, v))
-            stake((u, SKIRT_H - 1 - d), rb[0], "robe")
+    torn = set()
+    if tattered:  # torn: each column's last rows torn away (0 to 2: skirt_cut, HOOKS.md), the torn edge in shadow; the torn texels stay
+        for u, d in enumerate(tatters(cfg["seed"])):  # in the cloth in its deepest tone (the underside), so without the hook nothing
+            for v in range(SKIRT_H - 1 - d, SKIRT_H):  # shows through; with it the skirt leaves them out and the legs behind (the robe's
+                stake((u, v), rb[1 if v == SKIRT_H - 1 - d else 0], "robe")  # deep tone too) or the ground show in the notches
+                torn.add((u, v))
     if cfg["pattern"] != "none":
-        fixed = scomp["stole"] | scomp["belt"]
+        fixed = scomp["stole"] | scomp["belt"] | torn
         band = {"sigils": lambda x, y: sigil(cfg["seed"], x, y), "runes": lambda x, y: rune(cfg["seed"], x, y)}
         for k2 in SYMBOLS:
             if k2 != "eye":
                 band[k2] = (lambda g: (lambda x, y: g))(SYMBOLS[k2]["small"])
         if cfg["pattern"] in band:  # a band of marks above the hem, every 5 columns from the middle
             tmp = {}
-            for k2 in range(-2, 3):
-                x, y = mid - 1 + 5 * k2, hem - 4
-                stamp(tmp, band[cfg["pattern"]](x, y), x, y, pt, 2)
+            if cfg["pattern"] == "sigils":  # sigils: the same big mark either side of the front opening, six apart, calm (no light tone)
+                g = BIG_SIGILS[h3(cfg["seed"] * 17 + 5, 64, 9) % len(BIG_SIGILS)]
+                for x in (mid - 4, mid + 2):
+                    stamp(tmp, g, x, hem - 5, pt, 2)
+            else:
+                for k2 in range(-2, 3):
+                    x, y = mid - 1 + 5 * k2, hem - 4
+                    stamp(tmp, band[cfg["pattern"]](x, y), x, y, pt, 2)
             for p in sorted(tmp, key=lambda q: (q[1], q[0])):
                 if p in sk and p not in fixed:
                     sk[p] = tmp[p]
             got = {p for p, c in sk.items() if p[1] < hem and c[:3] in (pt[2], pt[3])}
         else:
-            reg = {p for p in scomp["robe"] if 1 <= p[1] < hem - 1}
+            reg = {p for p in scomp["robe"] if 1 <= p[1] < hem - 1 and p not in fixed}
             got = pattern_on(sk, reg, dict(cfg, density=cfg["density"] * 2), pt, 3)
         scomp["pattern"] |= got
         for k in ("robe", "trim", "stole", "belt"):
@@ -1060,6 +1091,9 @@ def skirt_of(ctx, side):
     if side.get("skirt_len"):
         ctx["skirt_len"] = side["skirt_len"]
     ctx["skirt_w"] = int(side.get("skirt_w", 0))
+    g = side.get("garb")
+    if isinstance(g, dict) and g.get("hem") == "tattered" and side.get("skirt_tex"):  # a torn hem: each cloth column's torn rows
+        ctx["skirt_cut"] = tatters(int(g.get("seed", 1)))  # (HOOKS.md: the skirt leaves them out, so what hangs behind shows)
 
 
 def sway_of(fig, pose, sub):
@@ -1151,6 +1185,7 @@ FIGURES = {
         "textures": list(BASE), "head": "Assets/uv/parts/folk/dwarf-beard-face-ai.png",
         "hair": "Assets/uv/parts/folk/dwarf-beard-hair-ai.png", "eyes": "open", "weapon": "Assets/parts/weapon/staff-nne-ai.png",
         "ramps": {"skin": "#c8a888", "hair": "#c4c6cc", "eye": "black", "pants": "slate", "boots": "brown", "shirt": "linen"},
+        "element": "arcane", "tags": ["wizard"],
         "garb": {"hat": "classic-blue", "robe": "classic-blue"},
         "_want": {"head": "Assets/uv/parts/folk/smooth-face-ai.png", "hair": "Assets/uv/parts/folk/gen-hair-wizard-gray-ai.png", "beard": "Assets/uv/parts/folk/gen-beard-wizard-gray-ai.png"},
     },
@@ -1159,6 +1194,7 @@ FIGURES = {
         "textures": list(BASE), "head": "Assets/uv/parts/folk/brown-hair-face-ai.png",
         "hair": "Assets/uv/parts/folk/brown-hair-hair-ai.png", "eyes": "open", "weapon": "Assets/parts/weapon/staff-nne-ai.png",
         "ramps": {"skin": "#b08a6c", "hair": "#5a3420", "eye": "black", "pants": "umber", "boots": "black", "shirt": "linen"},
+        "element": "fire", "tags": ["wizard"],
         "garb": {"hat": "fire", "robe": "fire"},
         "_want": {"hair": "Assets/uv/parts/folk/gen-hair-brunette-wild-ai.png"},
     },

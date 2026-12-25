@@ -28,6 +28,8 @@ static var ROBE: Dictionary = _merged(FolkTables.at("garb.robe"), "robe")
 static var CIRCLET: Dictionary = _merged({}, "circlet")
 static var SYMBOLS: Dictionary = _G["glyphs"]["symbols"]
 static var RUNES: Array = _G["glyphs"]["runes"]
+static var BIG_SIGILS: Array = _G["glyphs"]["big_sigils"]  # a robe's sigil band: two big marks
+static var TIPS: Array = _G["glyphs"]["tips"]  # a wizard hat's tip by flop (cone)
 
 static var _mem := {}  # garb:// path -> SpritePart (an image and its sidecar)
 
@@ -303,29 +305,54 @@ static func pattern_on(px: Dictionary, region: Dictionary, cfg: Dictionary, ts: 
 
 
 # ---- hat ----
+# The tip a hat draws and its height: [flop 0..7, rows]. A tip taller than the hat's room curls instead of clipping (folk_garb.py tip_of).
+static func tip_of(cfg: Dictionary, flop: int) -> Array:
+	var T := maxi(2, int(cfg["tip"]))
+	var f := maxi(0, flop)
+	var room := maxi(4, int(cfg["room"]))
+	if T > room:
+		f += T - room
+		T = room
+	return [mini(f, TIPS.size() - 1), T]
+
+
+# The hat's cone (base row y = -1, middle x = 0): whole rows narrowing to three pixels, then the hand-drawn tip for its flop (folk_garb.py cone).
 static func cone(cfg: Dictionary, flop: int) -> Dictionary:
 	var B := maxi(3, int(cfg["crown"]))
-	var T := maxi(2, int(cfg["tip"]))
-	var side := -1 if cfg["flop_dir"] == "back" else 1
-	var bend := clampi(flop, 0, 7) * 4
-	var x := 128 + (128 if B % 2 == 0 else 0)
-	var y := -256 + 128
-	var steps := 2 * T
-	var s0 := steps * 2 / 5
+	var ft := tip_of(cfg, flop)
+	var T: int = ft[1]
+	var rows: Array = TIPS[ft[0]]
+	var by := 0
+	for j in rows.size():
+		if String(rows[j]).contains("="):
+			by = j
+			break
+	var bx := String(rows[by]).find("=")
+	var pts: Array[Vector2i] = []
+	var up := 0
+	for j in rows.size():
+		var r := String(rows[j])
+		for i in r.length():
+			if r[i] == "#":
+				pts.append(Vector2i(i - bx, j - by))
+				up = mini(up, j - by)
+	var nb := maxi(1, T + up)
 	var out := {}
-	for i in steps + 1:
-		var r := 176 + (B * 128 - 176) * (steps - i) * (2 * steps + i) / (2 * steps * steps)
-		for py in range(_fdiv(y - r, 256) - 1, _fdiv(y + r, 256) + 2):
-			for qx in range(_fdiv(x - r, 256) - 1, _fdiv(x + r, 256) + 2):
-				var dx := qx * 256 + 128 - x
-				var dy := py * 256 + 128 - y
-				if dx * dx + dy * dy <= r * r and py <= -1:
-					out[Vector2i(qx, py)] = true
-		var a := 0 if i < s0 else bend * (i - s0) / maxi(1, steps - s0)
-		var sa: int = SIN[a] if a <= 16 else SIN[32 - a]
-		var ca: int = SIN[16 - a] if a <= 16 else -SIN[a - 16]
-		x += side * (sa / 2)
-		y -= ca / 2
+	var x0b := -((B - 1) / 2)
+	var top := Vector2i(x0b, -1)
+	for j in nb:
+		var w := B - (B - 3) * j / (nb - 1) if nb > 1 else 3
+		var x0 := x0b + (B - w) / 2
+		for x in range(x0, x0 + w):
+			out[Vector2i(x, -1 - j)] = true
+		top = Vector2i(x0, -1 - j)
+	for d in pts:
+		out[top + d] = true
+	if cfg["flop_dir"] != "back":
+		var m := {}
+		for p: Vector2i in out:
+			m[Vector2i((1 if B % 2 == 0 else 0) - p.x, p.y)] = true
+		out = m
 	return out
 
 
@@ -635,11 +662,27 @@ static func _at(rest: Array, u: int, v: int) -> String:
 
 
 static func _tatters(seed: int, u: int) -> int:
-	var tab: Array = [0, 1, 2, 1, 0, 1]
-	var d: int = tab[h3(seed * 7 + 3, u + 64, 11) % 6]
-	if d == 2 and u > 0 and int(tab[h3(seed * 7 + 3, u + 63, 11) % 6]) == 2:
-		d = 1
-	return d
+	return int(tatters(seed)[u])
+
+
+# Each skirt column's tear depth (0 to 2), seeded: runs of two or three columns, each a row deeper or shallower than the one before
+# (turning at 0 and 2): stepped notches, no lone tooth, slot or orphan pixel (folk_garb.py tatters).
+static func tatters(seed: int) -> Array:
+	var out: Array = []
+	var d := h3(seed * 7 + 3, 64, 11) % 3
+	var up := d == 0 or (d == 1 and h3(seed * 7 + 3, 65, 11) % 2 == 0)
+	var k := 0
+	while out.size() < SKIRT_W:
+		var n := 2 + h3(seed * 7 + 3, k + 70, 11) % 2
+		for i in n:
+			out.append(d)
+		if d == 2 or (d == 1 and not up and h3(seed * 7 + 3, k + 90, 11) % 3 == 0):
+			up = false
+		if d == 0 or (d == 1 and up and h3(seed * 7 + 3, k + 90, 11) % 3 == 0):
+			up = true
+		d += 1 if up else -1
+		k += 1
+	return out.slice(0, SKIRT_W)
 
 
 static func _mantled(side: String, u: int, v: int, ch: String) -> bool:
@@ -803,16 +846,16 @@ static func robe_px(cfg: Dictionary, pal: Dictionary) -> Array:
 	if cord and bt != null:
 		for v in range(0, 5):
 			_take(sk, scomp, Vector2i(mid + 3, v), bt[3 if v == 4 else 2], "belt")
-	if tattered:
+	var torn := {}
+	if tattered:  # torn rows kept in the cloth in its deepest tone, the torn edge in shadow (skirt_cut, HOOKS.md: the skirt leaves them out)
+		var ds := tatters(seed)
 		for u in SKIRT_W:
-			var d := _tatters(seed, u)
-			for v in range(SKIRT_H - d, SKIRT_H):
-				sk.erase(Vector2i(u, v))
-				for kk: String in scomp:
-					scomp[kk].erase(Vector2i(u, v))
-			_take(sk, scomp, Vector2i(u, SKIRT_H - 1 - d), rb[0], "robe")
+			var d: int = ds[u]
+			for v in range(SKIRT_H - 1 - d, SKIRT_H):
+				_take(sk, scomp, Vector2i(u, v), rb[1 if v == SKIRT_H - 1 - d else 0], "robe")
+				torn[Vector2i(u, v)] = true
 	if cfg["pattern"] != "none":
-		var fixed := {}
+		var fixed := torn.duplicate()
 		for p: Vector2i in scomp["stole"]:
 			fixed[p] = true
 		for p: Vector2i in scomp["belt"]:
@@ -821,17 +864,20 @@ static func robe_px(cfg: Dictionary, pal: Dictionary) -> Array:
 		var got := {}
 		if kind in ["sigils", "runes"] or (SYMBOLS.has(kind) and kind != "eye"):
 			var tmp := {}
-			for k2 in range(-2, 3):
-				var x := mid - 1 + 5 * k2
-				var y := hem - 4
-				var g: Array
-				if kind == "sigils":
-					g = _sigil(seed, x, y)
-				elif kind == "runes":
-					g = _rune(seed, x, y)
-				else:
-					g = SYMBOLS[kind]["small"]
-				_stamp(tmp, g, x, y, pt, 2)
+			if kind == "sigils":  # the same big mark either side of the front opening, six apart, calm (folk_garb.py robe_px)
+				var bg: Array = BIG_SIGILS[h3(seed * 17 + 5, 64, 9) % BIG_SIGILS.size()]
+				for x: int in [mid - 4, mid + 2]:
+					_stamp(tmp, bg, x, hem - 5, pt, 2)
+			else:
+				for k2 in range(-2, 3):
+					var x := mid - 1 + 5 * k2
+					var y := hem - 4
+					var g: Array
+					if kind == "runes":
+						g = _rune(seed, x, y)
+					else:
+						g = SYMBOLS[kind]["small"]
+					_stamp(tmp, g, x, y, pt, 2)
 			for p: Vector2i in _sorted(tmp.keys()):
 				if sk.has(p) and not fixed.has(p):
 					sk[p] = tmp[p]
@@ -842,7 +888,7 @@ static func robe_px(cfg: Dictionary, pal: Dictionary) -> Array:
 		else:
 			var reg := {}
 			for p: Vector2i in scomp["robe"]:
-				if p.y >= 1 and p.y < hem - 1:
+				if p.y >= 1 and p.y < hem - 1 and not fixed.has(p):
 					reg[p] = true
 			var c2 := cfg.duplicate()
 			c2["density"] = int(cfg["density"]) * 2
@@ -1258,6 +1304,9 @@ static func skirt_of(ctx: Dictionary, side: Dictionary) -> void:
 	if side.get("skirt_len"):
 		ctx["skirt_len"] = side["skirt_len"]
 	ctx["skirt_w"] = int(side.get("skirt_w", 0))
+	var g: Variant = side.get("garb")
+	if g is Dictionary and String((g as Dictionary).get("hem", "")) == "tattered" and side.get("skirt_tex"):  # a torn hem: each column's
+		ctx["skirt_cut"] = tatters(int((g as Dictionary).get("seed", 1)))  # torn rows (HOOKS.md: the skirt leaves them out)
 
 
 static func sway_of(_fig: Dictionary, pose: Dictionary, sub: Dictionary) -> int:

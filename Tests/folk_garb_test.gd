@@ -101,7 +101,7 @@ func test_tags_inherit() -> void:
 	fig.erase("_garb_made")
 	fig.erase("material_tags")
 	FolkGarb.expand(fig)
-	ok(fig["material_tags"].get("hat_pattern", []) == ["radiating=#ff9a30"] and fig["material_tags"].get("robe_pattern", []) == ["radiating=#ff9a30"],
+	ok(fig["material_tags"].get("hat_pattern", []) == ["radiating=#ff9a30"] and fig["material_tags"].get("robe_pattern", []) == ["radiating=#b8482a"],
 			"expand puts the patterns' own tags on their colour materials (%s)" % [fig.get("material_tags")])
 	var again := fig.duplicate(true)
 	FolkGarb.expand(again)
@@ -232,10 +232,33 @@ func test_robe_detail_and_vestments() -> void:
 	ok(_diff(plain[2], folded[2]) >= 8, "folds and the hem's shadow shade the skirt cloth (%d)" % _diff(plain[2], folded[2]))
 	var torn := FolkGarb.robe({"hem": "tattered", "pattern": "none"})
 	var holes := 0
-	for x in FolkGarb.SKIRT_W:
-		if torn[2].get_pixel(x, FolkGarb.SKIRT_H - 1).a8 == 0:
-			holes += 1
-	ok(holes >= 3 and holes < FolkGarb.SKIRT_W, "a tattered hem is torn in places (%d of %d columns)" % [holes, FolkGarb.SKIRT_W])
+	for y in FolkGarb.SKIRT_H:
+		for x in FolkGarb.SKIRT_W:
+			if torn[2].get_pixel(x, y).a8 == 0:
+				holes += 1
+	ok(holes == 0, "a tattered hem's cloth keeps its torn rows (in its deepest tone), so nothing shows through without the hook (%d holes)" % holes)
+	for seed in range(1, 13):
+		var ds: Array = FolkGarb.tatters(seed)
+		var steep := 0
+		var lone := 0
+		var torn_cols := 0
+		var run := 1
+		for u in ds.size():
+			if int(ds[u]) > 0:
+				torn_cols += 1
+			if u > 0 and absi(int(ds[u]) - int(ds[u - 1])) > 1:
+				steep += 1
+			if u > 0 and int(ds[u]) == int(ds[u - 1]):
+				run += 1
+			elif u > 0:
+				if run < 2:
+					lone += 1
+				run = 1
+		ok(ds.size() == FolkGarb.SKIRT_W and steep == 0 and lone == 0 and torn_cols >= 4 and torn_cols < FolkGarb.SKIRT_W,
+				"seed %d: torn in stepped notches, two or more columns wide, a row at a time (%s)" % [seed, ds])
+	var fig := UvFigure.json("res://Assets/uv/folk/figures/k-warlock-violet-ai.json").duplicate(true)
+	var ctx := UvFolk.prepare(fig)
+	ok(ctx.get("skirt_cut", []) == FolkGarb.tatters(7), "prepare hands the skirt its torn rows (skirt_cut)")
 	var vest := FolkGarb.robe({"stole": "tabard", "symbol": "sun", "symbol_tags": ["radiating"], "mantle": "near", "belt": "#806040", "belt_style": "cord"})
 	var c: Dictionary = vest[1]["components"]
 	ok(c.has("stole") and c.has("symbol") and c.has("mantle") and c["symbol"]["tags"] == ["fabric", "radiating"], "vestment components inherit the robe's tags")
@@ -257,3 +280,30 @@ func test_clerics_and_warlocks_build_in_memory() -> void:
 		var ctx := UvFolk.prepare(mem)
 		ok(String(mem["textures"][-1]).begins_with("garb://") and String(mem.get("helmet", "")).begins_with("garb://"), "%s: made in memory" % path.get_file())
 		ok(_diff(UvFolk.frame(mem, ctx, pose, {"a": "idle", "k": 0}), want) == 0, "%s: built from its garb in memory, it is its sample figure" % path.get_file())
+
+
+func test_hat_tips_round_and_fit() -> void:
+	for tip in [4, 6, 8, 9, 10, 12, 14]:
+		for flop in 8:
+			for dir: String in ["back", "front"]:
+				var cfg := FolkGarb.norm({"tip": tip, "flop": flop, "flop_dir": dir, "pattern": "none"}, FolkGarb.HAT)
+				var cn := FolkGarb.cone(cfg, flop)
+				var top := 0
+				for p: Vector2i in cn:
+					top = mini(top, p.y)
+				var row: Array = []
+				for p: Vector2i in cn:
+					if p.y == top:
+						row.append(p)
+				var lone := 0
+				for p: Vector2i in cn:
+					var near := 0
+					for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+						if cn.has(p + d):
+							near += 1
+					if near == 0:
+						lone += 1
+				ok(top >= -int(cfg["room"]) and lone == 0 and row.size() <= 3,
+						"tip %d flop %d %s: inside the room (top %d), no lone pixel, a narrow round top (%d wide)" % [tip, flop, dir, top, row.size()])
+	var tall := FolkGarb.norm({"tip": 12, "flop": 1}, FolkGarb.HAT)
+	ok(FolkGarb.tip_of(tall, 1) == [5, 8], "a tip past the room curls: each row over adds a flop (%s)" % [FolkGarb.tip_of(tall, 1)])

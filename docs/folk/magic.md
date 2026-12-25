@@ -48,7 +48,16 @@ material effect tags (docs/folk/materials.md "Magic effects") on the pixels draw
 energy goes over them: fire embers, frost frost, storm sparks gathering then lightning at the charge, nature venom, holy radiant, shadow
 and void shadow, curse shadow and sickly venom, buff gold radiance and sparks, arcane runes. `elements.<el>` is a list (every stage) or
 `{stage: [tags]}`. A frame's own `"fx": [{"at": "hand_l", "tags": ["lightning=#ffffff"]}]` adds more at any stage. Composed frames
-carry their index as `beat`, so an effect moves frame by frame whatever plays them.
+carry their index as `beat`, so an effect moves frame by frame whatever plays them. An anchor in the air (`compose.fx.on_energy`: `between`, the
+coalesce's spot between the hands) lays its tags on the energy drawn there, read after it is drawn (there is no hand to tag).
+
+## Who gets the casts (load time)
+
+Composed casts are 319 of a strip's 467 frames, so only figures that cast get them (`compose.gate`): a figure's own `"casts": true/false`
+decides; else a weapon of a casting set (`staff`), an `element`, or a caster's tag (caster, mage, wizard, sorcerer, witch, cleric,
+priest, druid, shaman, warlock). `FolkCompose.casting_set(fig, wset)` marks anyone else's weapon set (`/plain`), `tweaked` then leaves
+the composed animations out, and `plain_set` takes the mark off for the weapon's own animations: 148 frames. HOOKS.md puts it in
+`UvFolk.weapon_set` / `folk.compose` and `armed`.
 
 ## The dark orb ??
 

@@ -287,8 +287,45 @@ static func _own_tw(f: Dictionary, t: String) -> Dictionary:
 	return g
 
 
+# Does the figure cast (compose.gate): its own "casts" key, else a weapon of a casting set (a staff), an element, or a caster's tag.
+# Only casters get the composed casts: the rest keep the plain set (load time). wset: its weapon set (UvFolk.weapon_set's).
+static func casts(fig: Dictionary, wset: String) -> bool:
+	if fig.has("casts"):
+		return bool(fig["casts"])
+	var G: Dictionary = rules().get("gate", {})
+	if (G.get("sets", []) as Array).has(wset) or fig.get("element"):
+		return true
+	var tags: Array = G.get("tags", [])
+	var own: Array = fig["tags"] if fig.get("tags") is Array else []
+	for t: Variant in own:
+		if tags.has(str(t)):
+			return true
+	return false
+
+
+# The figure's weapon set as armed takes it (UvFolk.weapon_set's hook): marked (compose.gate.mark) when it doesn't cast, so armed
+# (tweaked) leaves the composed casts out.
+static func casting_set(fig: Dictionary, wset: String) -> String:
+	if (rules().get("anims", {}) as Dictionary).is_empty() or casts(fig, wset):
+		return wset
+	return wset + String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
+
+
+# A weapon set without the gate's mark (what armed looks its weapon's animations up by).
+static func plain_set(wset: String) -> String:
+	var m := String((rules().get("gate", {}) as Dictionary).get("mark", "/plain"))
+	return wset.substr(0, wset.length() - m.length()) if wset.ends_with(m) else wset
+
+
 # The composed animations that allow it, tweaked for the held weapon's set (UvFolk.armed's hook): swap, set, ops, then each frame's tw.
+# A set marked by the gate (casting_set: the figure doesn't cast) has the composed animations left out.
 static func tweaked(A: Dictionary, wset: String) -> Dictionary:
+	if wset != plain_set(wset):
+		var kept := {}
+		for n: String in A:
+			if not (A[n] as Dictionary).get("composed", false):
+				kept[n] = A[n]
+		return kept
 	var t := tweak_of(wset)
 	var T: Dictionary = (rules().get("tweaks", {}) as Dictionary).get(t, {})
 	if T.is_empty():
@@ -444,9 +481,12 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 	var W := img.get_width()
 	var H := img.get_height()
 	var tick := beat_of(pose, sub)
+	var rad := int((C.get("fx", {}) as Dictionary).get("radius", 2))
+	var airy: Array = (C.get("fx", {}) as Dictionary).get("on_energy", [])  # anchors in the air (between the hands): tags on the energy there
 	var jobs: Array = []  # the hand or staff head as drawn, before the energy goes over it
 	for j: Array in fx_jobs(fig, pose, es):
-		jobs.append([j[0], j[1], region(img, anchor(fig, ctx, fr, o, String(j[2])), int((C.get("fx", {}) as Dictionary).get("radius", 2))), j[3]])
+		var ps: Variant = null if airy.has(String(j[2])) else region(img, anchor(fig, ctx, fr, o, String(j[2])), rad)
+		jobs.append([j[0], j[1], ps, j[3], String(j[2])])
 	var lit := {}
 	var near := {}  # Vector2i -> [k, rgb]
 	for e: Dictionary in es:
@@ -514,5 +554,6 @@ static func energy(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		var gc: Array = near[q][1]
 		img.set_pixel(q.x, q.y, Color8((c.r8 * (256 - k) + int(gc[0]) * k) >> 8, (c.g8 * (256 - k) + int(gc[1]) * k) >> 8,
 				(c.b8 * (256 - k) + int(gc[2]) * k) >> 8, c.a8))
-	for j: Array in jobs:  # the cast's effect tags on its hand or staff head (FolkMaterials.fx)
-		FolkMaterials.fx(img, String(j[0]), j[2], int(j[3]), String(j[1]), tick)
+	for j: Array in jobs:  # the cast's effect tags on its hand or staff head (FolkMaterials.fx), or on the energy between the hands
+		var ps: Variant = j[2] if j[2] != null else region(img, anchor(fig, ctx, fr, o, String(j[4])), rad)
+		FolkMaterials.fx(img, String(j[0]), ps, int(j[3]), String(j[1]), tick)
