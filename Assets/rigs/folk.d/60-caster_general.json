@@ -1,0 +1,153 @@
+{
+ "_about": "caster_general: the general base for spellcasters (the user's word); every animation is a pose list as steady's; signature anims are caster_*",
+ "styles": {
+  "caster_general": {
+   "title": "caster general",
+   "_note": "a spellcaster's carriage: upright and poised, the hands doing the work (a hand lifted to trace and shape power), the staff a rod to lean a thought on, never a weapon swung; casts compose on it as on steady (its stand pose keeps steady's arms, so the composed casts shift only by its narrower feet)",
+   "like": "steady",
+   "amp": 1.0,
+   "stand": {
+    "al": [-18, -24],
+    "ar": [18, 30],
+    "ll": [-10, -6],
+    "lr": [10, 6],
+    "w": 86,
+    "back": ["ar"],
+    "shade": ["ll"]
+   },
+   "roles": ["wizard", "mage", "sorcerer", "warlock", "cleric", "druid"],
+   "anims": {
+    "idle": {"fps": 6, "loop": true,
+     "frames": [
+      {"stage": "rest", "al": [-18, -24], "w": 86, "lean": 0, "weight": "both", "gravity": "mid"},
+      {"stage": "lift", "al": [-8, 6], "w": 86, "lean": 0, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [4, 40], "w": 86, "lean": 0, "look": "e", "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [12, 62], "w": 87, "lean": 0, "look": "e", "tilt": 1, "weight": "both", "gravity": "mid"},
+      {"stage": "linger", "al": [14, 70], "w": 87, "lean": -0.5, "look": "e", "weight": "both", "gravity": "mid"},
+      {"stage": "ease", "al": [8, 48], "w": 87, "lean": -0.5, "look": "e", "weight": "both", "gravity": "mid"},
+      {"stage": "blink", "al": [-4, 12], "w": 86, "lean": 0, "look": "e", "eyes": "closed", "weight": "both", "gravity": "mid"},
+      {"stage": "settle", "al": [-16, -18], "w": 86, "lean": 0, "weight": "both", "gravity": "mid"}
+     ]},
+    "walk": {"fps": 14, "loop": true,
+     "frames": [
+      {"stage": "contact", "weight": "both", "gravity": "mid", "ll": [-14.8, -23.6], "lr": [18.0, 9.2], "lean": 0.6, "ar": [10.8, 19.2], "w": 82.4, "al": [11.4, 69.2], "back": [], "hair": ["up", 1]},
+      {"stage": "down", "weight": "r", "gravity": "low", "ll": [-8.4, -33.2], "lr": [30.8, -14.8], "lean": 0.4, "air": 0, "ar": [13.2, 22.8], "w": 83.6, "al": [9.6, 66.8], "hair": ["up", 2]},
+      {"stage": "passing", "weight": "r", "gravity": "mid", "ll": [18.8, -9.2, 0.85], "lr": [2.8, 1.2], "lean": 0.3, "air": 0, "ar": [15.6, 26.4], "w": 84.8, "al": [7.8, 64.4], "look": "e"},
+      {"stage": "up", "weight": "r", "gravity": "high", "ll": [18.8, 6.8], "lr": [-9.2, -5.2], "lean": 0.4, "air": 1, "ar": [18.4, 30.6], "w": 86.2, "al": [5.7, 61.6], "hair": ["down", 1], "look": "e"},
+      {"stage": "contact", "weight": "both", "gravity": "mid", "ll": [17.2, 10.0], "lr": [-14.0, -24.4], "lean": 0.6, "ar": [21.2, 34.8], "w": 87.6, "al": [3.6, 58.8], "hair": ["up", 1]},
+      {"stage": "down", "weight": "l", "gravity": "low", "ll": [30.0, -14.0], "lr": [-7.6, -34.0], "lean": 0.4, "air": 0, "ar": [19.6, 32.4], "w": 86.8, "al": [4.8, 60.4], "hair": ["up", 2]},
+      {"stage": "passing", "weight": "l", "gravity": "mid", "ll": [2.0, 2.0], "lr": [19.6, -10.0, 0.85], "lean": 0.3, "air": 0, "ar": [18.0, 30.0], "w": 86.0, "al": [6.0, 62.0], "look": "e"},
+      {"stage": "up", "weight": "l", "gravity": "high", "ll": [-10.0, -4.4], "lr": [19.6, 6.0], "lean": 0.4, "air": 1, "ar": [14.4, 24.6], "w": 84.2, "al": [8.7, 65.6], "back": [], "hair": ["down", 1]}
+     ]},
+    "walk_in": {"fps": 10,
+     "frames": [
+      {"stage": "lift", "al": [-4, 20], "ar": [18, 30], "w": 86, "lean": 0.5, "ll": [-10, -8], "lr": [12, 4], "weight": "both", "gravity": "mid"},
+      {"stage": "step", "al": [2, 44], "ar": [17, 28], "w": 85, "lean": 0.8, "ll": [-6, -16], "lr": [16, 4], "weight": "both", "gravity": "mid"}
+     ]},
+    "walk_out": {"fps": 10,
+     "frames": [
+      {"stage": "slow", "al": [2, 40], "ar": [18, 30], "w": 86, "lean": 0.3, "ll": [-6, -8], "lr": [10, 4], "weight": "both", "gravity": "mid"},
+      {"stage": "halt", "al": [-8, 4], "ar": [18, 30], "w": 86, "lean": 0, "ll": [-10, -6], "lr": [10, 6], "weight": "both", "gravity": "mid"}
+     ]},
+    "ready": {"fps": 10, "loop": true,
+     "frames": [
+      {"stage": "poised", "al": [44, 100], "ar": [30, 50], "w": 88, "lean": -0.5, "ll": [-12, -7], "lr": [13, 7], "weight": "both", "gravity": "mid"},
+      {"stage": "breathe", "al": [48, 106], "ar": [30, 52], "w": 88, "lean": -0.5, "ll": [-12, -7], "lr": [13, 7], "weight": "both", "gravity": "mid"},
+      {"stage": "murmur", "al": [52, 112], "ar": [31, 54], "w": 88, "lean": 0.0, "ll": [-12, -7], "lr": [13, 7], "mouth": "open", "weight": "both", "gravity": "mid"},
+      {"stage": "murmur", "al": [54, 116], "ar": [30, 52], "w": 89, "lean": 0.0, "ll": [-12, -7], "lr": [13, 7], "mouth": "open", "weight": "both", "gravity": "mid"},
+      {"stage": "hold", "al": [52, 112], "ar": [30, 50], "w": 89, "lean": 0.0, "ll": [-12, -7], "lr": [13, 7], "mouth": "closed", "weight": "both", "gravity": "mid"},
+      {"stage": "breathe", "al": [48, 106], "ar": [30, 48], "w": 88, "lean": -0.5, "ll": [-12, -7], "lr": [13, 7], "mouth": "closed", "weight": "both", "gravity": "mid"},
+      {"stage": "blink", "al": [44, 98], "ar": [31, 47], "w": 88, "lean": -0.5, "ll": [-12, -7], "lr": [13, 7], "eyes": "half", "weight": "both", "gravity": "mid"},
+      {"stage": "poised", "al": [42, 96], "ar": [30, 49], "w": 88, "lean": -0.5, "ll": [-12, -7], "lr": [13, 7], "eyes": "open", "weight": "both", "gravity": "mid"}
+     ]},
+    "ready_in": {"fps": 10,
+     "frames": [
+      {"stage": "lift", "al": [14, 56], "ar": [24, 40], "w": 87, "lean": -0.5, "ll": [-11, -6], "lr": [11, 6], "weight": "both", "gravity": "mid"},
+      {"stage": "raise", "al": [32, 86], "ar": [28, 46], "w": 88, "lean": -0.8, "ll": [-12, -7], "lr": [12, 7], "look": "e", "weight": "both", "gravity": "mid"}
+     ]},
+    "ready_out": {"fps": 10,
+     "frames": [
+      {"stage": "lower", "al": [28, 78], "ar": [26, 42], "w": 87, "lean": -0.5, "ll": [-11, -6], "lr": [11, 6], "look": "e", "weight": "both", "gravity": "mid"},
+      {"stage": "drop", "al": [-2, 14], "ar": [20, 32], "w": 86, "lean": 0, "ll": [-10, -6], "lr": [10, 6], "weight": "both", "gravity": "mid"}
+     ]},
+    "hurt": {"fps": 18,
+     "frames": [
+      {"stage": "jolt", "lean": -6, "x": -0.5, "al": [10, 62], "ar": [26, 40], "w": 80, "look": "nw", "eyes": "closed", "tilt": 6, "weight": "both", "gravity": "mid"},
+      {"stage": "recoil", "lean": -11, "x": -1, "head": [-1, 0], "al": [24, 98], "ar": [36, 34], "w": 70, "look": "nw", "eyes": "closed", "hair": ["right", 1], "tilt": 7, "weight": "both", "gravity": "mid"},
+      {"stage": "stagger", "lean": -9, "x": -1, "al": [18, 84], "ar": [30, 36], "w": 76, "eyes": "half", "hair": ["right", 1], "tilt": 8, "ll": [-12, -4], "lr": [14, 8], "weight": "both", "gravity": "mid"},
+      {"stage": "sway", "lean": -7, "x": -1, "al": [10, 64], "ar": [26, 34], "w": 80, "eyes": "half", "tilt": 9, "weight": "both", "gravity": "mid"},
+      {"stage": "catch", "lean": -5, "x": -0.5, "al": [2, 40], "ar": [22, 32], "w": 84, "eyes": "half", "weight": "both", "gravity": "mid"},
+      {"stage": "steady", "lean": -3, "al": [-6, 14], "ar": [19, 30], "w": 85, "eyes": "half", "weight": "both", "gravity": "mid"},
+      {"stage": "ease", "lean": -1.5, "al": [-12, -6], "w": 86, "weight": "both", "gravity": "mid"},
+      {"stage": "recover", "lean": -0.5, "al": [-16, -18], "w": 86, "weight": "both", "gravity": "mid"}
+     ]},
+    "triumph": {"fps": 12,
+     "frames": [
+      {"stage": "lift", "al": [-4, 20], "ar": [22, 14], "w": 90, "look": "ne", "lean": -1, "weight": "both", "gravity": "mid"},
+      {"stage": "raise", "al": [36, 76], "ar": [34, 40], "w": 90, "look": "ne", "lean": -2, "weight": "both", "gravity": "mid"},
+      {"stage": "rise", "al": [64, 104], "ar": [40, 62], "w": 90, "look": "n", "lean": -3, "tilt": 3, "mouth": "smile", "weight": "both", "gravity": "mid"},
+      {"stage": "apex", "al": [80, 122], "ar": [44, 78], "w": 90, "look": "n", "lean": -3, "tilt": 4, "gleam": true, "mouth": "smile", "energy": {"kind": "flash", "size": 2, "at": "tip", "dy": 3}, "weight": "both", "gravity": "mid"},
+      {"stage": "hold", "al": [84, 126], "ar": [46, 82], "w": 90, "look": "n", "lean": -3, "tilt": 4, "mouth": "smile", "energy": {"kind": "orb", "size": 2, "at": "tip", "dy": 2}, "weight": "both", "gravity": "mid"},
+      {"stage": "cheer", "al": [80, 120], "ar": [44, 78], "w": 90, "look": "n", "lean": -2, "tilt": 3, "mouth": "smile", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "lower", "al": [56, 98], "ar": [40, 60], "w": 90, "look": "ne", "lean": -1, "mouth": "smile", "weight": "both", "gravity": "mid"},
+      {"stage": "pose", "al": [30, 64], "ar": [22, 12], "w": 90, "look": "ne", "lean": -0.5, "mouth": "smile", "weight": "both", "gravity": "mid"}
+     ]},
+    "cast": {"fps": 16,
+     "frames": [
+      {"stage": "gather", "al": [24, 112], "ar": [34, 52], "w": 90, "lean": -1, "eyes": "closed", "look": "n", "weight": "both", "gravity": "mid"},
+      {"stage": "focus", "al": [26, 118], "ar": [36, 60], "w": 90, "lean": -1.5, "eyes": "closed", "look": "n", "mouth": "closed", "tilt": 2, "energy": {"kind": "mote", "size": 1, "at": "hand_l"}, "weight": "both", "gravity": "mid"},
+      {"stage": "rise", "al": [40, 124], "ar": [50, 130], "w": 92, "lean": -2, "look": "ne", "ll": [-14, -8], "lr": [15, 8], "tilt": 3, "energy": {"kind": "orb", "size": 1, "at": "hand_l"}, "weight": "both", "gravity": "mid"},
+      {"stage": "raised", "al": [66, 100], "ar": [70, 150], "w": 91, "lean": -3, "look": "ne", "gaze": 3, "eyes": "squint", "ll": [-14, -11], "lr": [15, 10], "tilt": 3, "gravity": "high", "energy": {"kind": "orb", "size": 2, "at": "hand_l", "dx": 2}, "weight": "both"},
+      {"stage": "thrust", "al": [62, 78], "ar": [24, 2], "w": 90, "lean": 1, "look": "e", "ll": [-16, -16], "lr": [22, 10], "tilt": 1, "energy": {"kind": "bolt", "size": 2, "at": "hand_l"}, "weight": "both", "gravity": "mid"},
+      {"stage": "release", "al": [70, 80], "ar": [24, 2], "w": 90, "lean": 4, "look": "e", "ll": [-16, -20], "lr": [22, 10], "mouth": "exhale", "energy": {"kind": "burst", "size": 3, "at": "hand_l", "dx": 2}, "weight": "both", "gravity": "mid"},
+      {"stage": "follow", "al": [66, 84], "ar": [22, 6], "w": 90, "lean": 3, "look": "e", "ll": [-14, -14], "lr": [20, 8], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2}, "weight": "both", "gravity": "mid"},
+      {"stage": "ease", "al": [22, 50], "ar": [20, 24], "w": 87, "lean": 1, "ll": [-11, -7], "lr": [11, 6], "weight": "both", "gravity": "mid"}
+     ]},
+    "guard": {"fps": 12,
+     "frames": [
+      {"stage": "raise", "al": [30, 80], "ar": [24, 20], "w": 89, "lean": -1, "ll": [-12, -6], "lr": [13, 6], "weight": "both", "gravity": "mid"},
+      {"stage": "brace", "al": [60, 86], "ar": [24, 4], "w": 90, "lean": -2.5, "ll": [-14, -6], "lr": [16, 4], "tilt": 9, "weight": "both", "gravity": "mid"},
+      {"stage": "braced", "al": [62, 88], "ar": [24, 2], "w": 90, "lean": -3, "eyes": "half", "ll": [-15, -6], "lr": [17, 4], "tilt": 10, "energy": {"kind": "spread", "size": 1, "at": "hand_l", "dx": 3, "dy": 3}, "weight": "both", "gravity": "mid"},
+      {"stage": "flinch", "al": [62, 88], "ar": [24, 2], "w": 90, "lean": -3.5, "eyes": "half", "ll": [-15, -6], "lr": [17, 4], "tilt": 10, "energy": {"kind": "spread", "size": 2, "at": "hand_l", "dx": 3, "dy": 3}, "weight": "both", "gravity": "mid"},
+      {"stage": "hold", "al": [62, 90], "ar": [24, 2], "w": 90, "lean": -3.5, "tilt": 10, "ll": [-15, -6], "lr": [17, 4], "energy": {"kind": "spread", "size": 2, "at": "hand_l", "dx": 3, "dy": 3}, "weight": "both", "gravity": "mid"},
+      {"stage": "held", "al": [62, 88], "ar": [24, 2], "w": 90, "lean": -3, "tilt": 8, "ll": [-15, -6], "lr": [17, 4], "energy": {"kind": "spread", "size": 1, "at": "hand_l", "dx": 3, "dy": 3}, "weight": "both", "gravity": "mid"},
+      {"stage": "lower", "al": [44, 80], "ar": [24, 10], "w": 89, "lean": -2, "tilt": 3, "ll": [-12, -6], "lr": [13, 6], "weight": "both", "gravity": "mid"},
+      {"stage": "lowered", "al": [10, 40], "ar": [20, 24], "w": 87, "lean": -0.5, "ll": [-10, -6], "lr": [10, 6], "weight": "both", "gravity": "mid"}
+     ]},
+    "caster_sigil": {"title": "trace a sigil ??", "fps": 10, "loop": true,
+     "frames": [
+      {"stage": "trace", "al": [52, 96], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 0, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [49, 110], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 1, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [42, 116], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 2, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [35, 110], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 2, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [32, 96], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 1, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [35, 82], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 0, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [42, 76], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 0, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"},
+      {"stage": "trace", "al": [49, 82], "ar": [24, 4], "w": 90, "lean": -1, "eyes": "half", "gaze": 0, "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "hand_l", "dx": 2, "dy": 0}, "weight": "both", "gravity": "mid"}
+     ]},
+    "caster_channel": {"title": "channel ??", "fps": 8, "loop": true,
+     "frames": [
+      {"stage": "channel", "al": [26, 116], "ar": [18, 30], "w": 88, "lean": -1, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [26, 119], "ar": [18, 30], "w": 88, "lean": -1.5, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [27, 122], "ar": [18, 30], "w": 88, "lean": -2, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 2, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [26, 126], "ar": [18, 30], "w": 88, "lean": -2.5, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "hair": ["up", 1], "energy": {"kind": "orb", "size": 2, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [26, 124], "ar": [18, 30], "w": 88, "lean": -2.5, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "hair": ["up", 1], "energy": {"kind": "orb", "size": 2, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [26, 120], "ar": [18, 30], "w": 88, "lean": -2, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 2, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [27, 116], "ar": [18, 30], "w": 88, "lean": -1.5, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"},
+      {"stage": "channel", "al": [26, 113], "ar": [18, 30], "w": 88, "lean": -1, "look": "n", "eyes": "closed", "mouth": "closed", "ll": [-12, -6], "lr": [12, 6], "energy": {"kind": "orb", "size": 1, "at": "tip", "dx": 2, "dy": 4}, "weight": "both", "gravity": "mid"}
+     ]},
+    "caster_study": {"title": "read by staff-light ??", "fps": 6, "loop": true,
+     "frames": [
+      {"stage": "read", "al": [30, 92], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 8, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "read", "al": [31, 95], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 8, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "read", "al": [32, 98], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 9, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "turn", "al": [33, 102], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 10, "ll": [-12, -6], "lr": [12, 6], "eyes": "closed", "energy": {"kind": "orb", "size": 2, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "turn", "al": [33, 104], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 10, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 2, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "read", "al": [32, 100], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 9, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "read", "al": [31, 95], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 8, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"},
+      {"stage": "read", "al": [30, 92], "ar": [18, 30], "w": 89, "lean": 1, "tilt": 8, "ll": [-12, -6], "lr": [12, 6], "eyes": "half", "energy": {"kind": "orb", "size": 1, "at": "tip", "dy": 1}, "weight": "both", "gravity": "mid"}
+     ]}
+   }
+  }
+ }
+}
