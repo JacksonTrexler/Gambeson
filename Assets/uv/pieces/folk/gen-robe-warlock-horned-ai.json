@@ -1,0 +1,138 @@
+{
+ "title": "robe warlock-horned ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#0d0d10",
+   "#1c1c22",
+   "#2a2a34",
+   "#383946"
+  ],
+  "robe_trim": [
+   "#56172a",
+   "#681b2e",
+   "#7a2030",
+   "#8c2530"
+  ],
+  "robe_pattern": [
+   "#761c34",
+   "#882035",
+   "#9a2434",
+   "#ac2831"
+  ],
+  "hood": [
+   "#08080a",
+   "#16161c",
+   "#24242e",
+   "#323340"
+  ],
+  "robe_belt": [
+   "#0a080d",
+   "#1c161a",
+   "#2e232a",
+   "#40313a"
+  ],
+  "mantle": [
+   "#360e1b",
+   "#481320",
+   "#5a1824",
+   "#6c1d26"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 1,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric",
+    "arcane"
+   ],
+   "own": [
+    "arcane"
+   ]
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "mantle": {
+   "material": "mantle",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#1a1418",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#2a2a34",
+  "density": 3,
+  "folds": 3,
+  "hem": "tattered",
+  "hood": "down",
+  "hood_color": "#1e1e26",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "warlock-horned",
+  "length": "ankle",
+  "mantle": "far",
+  "mantle_color": "#5a1824",
+  "mantle_tags": [],
+  "pattern": "runes",
+  "pattern_color": "#9a2434",
+  "pattern_tags": [
+   "arcane"
+  ],
+  "seed": 8,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#7a2030",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 1
+ },
+ "garb_sig": "aff77d0b",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-warlock-horned-skirt-ai.png"
+}

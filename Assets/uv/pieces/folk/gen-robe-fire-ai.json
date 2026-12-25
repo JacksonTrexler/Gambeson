@@ -64,14 +64,27 @@
  },
  "garb": {
   "belt": "#2a1a14",
+  "belt_style": "sash",
   "belt_tags": [],
   "color": "#9a2e1e",
   "density": 3,
+  "folds": 3,
+  "hem": "plain",
   "hood": "none",
   "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
   "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
   "id": "fire",
   "length": "ankle",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
   "pattern": "sigils",
   "pattern_color": "#ff9a30",
   "pattern_tags": [
@@ -79,6 +92,12 @@
   ],
   "seed": 4,
   "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
   "tags": [
    "fabric"
   ],
@@ -87,7 +106,7 @@
   "trim_tags": [],
   "width": 2
  },
- "garb_sig": "cda05d0a",
+ "garb_sig": "b6dc92ba",
  "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
  "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-fire-skirt-ai.png"
 }

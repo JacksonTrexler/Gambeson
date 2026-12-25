@@ -32,7 +32,7 @@ static func _diff(a: Image, b: Image) -> int:
 func test_hats_match_python() -> void:
 	var n := 0
 	for f in DirAccess.get_files_at(HATS):
-		if not (f.begins_with("gen-hat-") and f.ends_with("-ai.json")) or f.begins_with("gen-hat-hood-") or f.begins_with("gen-hat-robe-"):
+		if not (f.begins_with("gen-hat-") and f.ends_with("-ai.json")) or f.begins_with("gen-hat-hood-") or f.begins_with("gen-hat-robe-") or f.begins_with("gen-hat-circlet-"):
 			continue
 		var side := UvFigure.json(HATS + f)
 		var got := FolkGarb.hat(side["garb"])
@@ -40,7 +40,7 @@ func test_hats_match_python() -> void:
 		ok(d == 0 and got[1]["materials"] == side["materials"] and got[1]["components"] == side["components"],
 				"%s: FolkGarb.hat makes Util/folk_garb.py's pixels and sidecar (%d differ)" % [f, d])
 		n += 1
-	ok(n >= 4, "hat samples found (%d)" % n)
+	ok(n >= 7, "hat samples found (%d)" % n)
 
 
 func test_robes_match_python() -> void:
@@ -55,10 +55,18 @@ func test_robes_match_python() -> void:
 		ok(d == 0 and ds == 0 and got[1]["materials"] == side["materials"] and got[1]["skirt"] == side["skirt"],
 				"%s: FolkGarb.robe makes the texture and skirt cloth Util/folk_garb.py does (%d, %d differ)" % [f, d, ds])
 		n += 1
-	ok(n >= 3, "robe samples found (%d)" % n)
-	var hs := UvFigure.json(HATS + "gen-hat-hood-hooded-ai.json")
-	var h := FolkGarb.hood(hs["garb"], hs["garb_head"])
-	ok(_diff(h[0], _raw(HATS + "gen-hat-hood-hooded-ai.png")) == 0 and PartData.v2(h[1]["joint"]) == PartData.v2(hs["joint"]), "a raised hood fitted to its head as Python fits it")
+	ok(n >= 8, "robe samples found (%d)" % n)
+	var nh := 0
+	for f in DirAccess.get_files_at(HATS):
+		if not (f.begins_with("gen-hat-hood-") and f.ends_with("-ai.json")):
+			continue
+		var hs := UvFigure.json(HATS + f)
+		var h := FolkGarb.hood(hs["garb"], hs["garb_head"])
+		var d := _diff(h[0], _raw(HATS + f.get_basename() + ".png"))
+		ok(d == 0 and PartData.v2(h[1]["joint"]) == PartData.v2(hs["joint"]) and h[1]["materials"] == hs["materials"],
+				"%s: a raised hood (%s) fitted to its head as Python fits it (%d differ)" % [f, hs["garb"]["hood_style"], d])
+		nh += 1
+	ok(nh >= 4, "hood samples found (plain, coif, cowl: %d)" % nh)
 
 
 func test_brim_is_widest_lowest_row() -> void:
@@ -158,3 +166,94 @@ func test_glow_lights_the_pattern_only() -> void:
 			if a.get_pixel(x, y).to_rgba32() != b.get_pixel(x, y).to_rgba32():
 				low += 1
 	ok(low == 0, "nothing below the hat changes (%d)" % low)
+
+
+func test_circlets_match_python() -> void:
+	var n := 0
+	for f in DirAccess.get_files_at(HATS):
+		if not (f.begins_with("gen-hat-circlet-") and f.ends_with("-ai.json")):
+			continue
+		var side := UvFigure.json(HATS + f)
+		var got := FolkGarb.circlet(side["garb"], side["garb_head"])
+		var d := _diff(got[0], _raw(HATS + f.get_basename() + ".png"))
+		ok(d == 0 and got[1]["components"] == side["components"] and PartData.v2(got[1]["joint"]) == PartData.v2(side["joint"]),
+				"%s: FolkGarb.circlet makes Python's circlet (%d differ)" % [f, d])
+		n += 1
+	ok(n >= 2, "circlet samples found (%d)" % n)
+
+
+func test_mitre_and_cap_brims() -> void:
+	var bad := 0
+	var flat := 0
+	var n := 0
+	for kind: String in ["mitre", "cap"]:
+		for brim in [7, 8, 9, 11]:
+			for tip in [2, 3, 4, 6, 8, 10]:
+				for rows in [1, 2]:
+					var cfg := FolkGarb.norm({"kind": kind, "brim": brim, "tip": tip, "trim_rows": rows, "pattern": "sun", "lappets": 2}, FolkGarb.HAT)
+					var px: Dictionary = FolkGarb.hat_px(cfg, FolkGarb.hat_pal(cfg))[0]
+					var rws := {}
+					for p: Vector2i in px:
+						rws[p.y] = int(rws.get(p.y, 0)) + 1
+					var best := 0
+					var top := 0
+					for y: int in rws:
+						top = mini(top, y)
+						if rws[y] > rws.get(best, 0) or (rws[y] == rws.get(best, 0) and y > best):
+							best = y
+					if best != 0 or int(rws[0]) != brim:
+						bad += 1
+					if int(rws[top]) >= int(rws.get(top + 1, 0)):
+						flat += 1
+					n += 1
+	ok(bad == 0, "a mitre's band and a cap's are their widest lowest row (seat_helm) (%d of %d bad)" % [bad, n])
+	ok(flat == 0, "their tops are round or pointed: the top row narrower than the next (%d of %d flat)" % [flat, n])
+
+
+func test_hood_styles() -> void:
+	var head := "Assets/uv/parts/folk/smooth-face-ai.png"
+	var plain := FolkGarb.hood({"hood": "up"}, head)
+	var cowl := FolkGarb.hood({"hood": "up", "hood_style": "cowl", "hood_depth": 2, "hood_peak": 2}, head)
+	var coif := FolkGarb.hood({"hood": "up", "hood_style": "coif"}, head)
+	var horned := FolkGarb.hood({"hood": "up", "hood_style": "cowl", "horns": 3}, head)
+	ok(cowl[0].get_height() > plain[0].get_height() and cowl[0].get_width() > plain[0].get_width(), "a cowl is deeper than a plain hood")
+	ok(coif[0].get_height() > plain[0].get_height() - 2 and not (coif[1].has("components")), "a coif: a mail collar, no drape")
+	ok(horned[1].has("components") and horned[1]["components"].has("horn") and horned[1]["materials"].has("horn"), "horns come through a hood as their own component")
+	var px := PartOps.pixels(horned[0])
+	var tones := {}
+	for p: Vector2i in px:
+		tones[(px[p] as Color).to_rgba32()] = true
+	ok(tones.size() >= 5, "a horned hood shades its hood and horns (%d tones)" % tones.size())
+
+
+func test_robe_detail_and_vestments() -> void:
+	var plain := FolkGarb.robe({"folds": 0, "pattern": "none"})
+	var folded := FolkGarb.robe({"folds": 3, "pattern": "none"})
+	ok(_diff(plain[2], folded[2]) >= 8, "folds and the hem's shadow shade the skirt cloth (%d)" % _diff(plain[2], folded[2]))
+	var torn := FolkGarb.robe({"hem": "tattered", "pattern": "none"})
+	var holes := 0
+	for x in FolkGarb.SKIRT_W:
+		if torn[2].get_pixel(x, FolkGarb.SKIRT_H - 1).a8 == 0:
+			holes += 1
+	ok(holes >= 3 and holes < FolkGarb.SKIRT_W, "a tattered hem is torn in places (%d of %d columns)" % [holes, FolkGarb.SKIRT_W])
+	var vest := FolkGarb.robe({"stole": "tabard", "symbol": "sun", "symbol_tags": ["radiating"], "mantle": "near", "belt": "#806040", "belt_style": "cord"})
+	var c: Dictionary = vest[1]["components"]
+	ok(c.has("stole") and c.has("symbol") and c.has("mantle") and c["symbol"]["tags"] == ["fabric", "radiating"], "vestment components inherit the robe's tags")
+
+
+func test_clerics_and_warlocks_build_in_memory() -> void:
+	for path: String in ["res://Assets/uv/folk/figures/j-cleric-sun-ai.json", "res://Assets/uv/folk/figures/j-cleric-battle-ai.json",
+			"res://Assets/uv/folk/figures/k-warlock-violet-ai.json", "res://Assets/uv/folk/figures/k-warlock-horned-ai.json"]:
+		var fig := UvFigure.json(path).duplicate(true)
+		var pose := UvFolk.full("steady", UvFolk.anims("steady")["idle"]["frames"][0])
+		var want := UvFolk.frame(fig, UvFolk.prepare(fig), pose, {"a": "idle", "k": 0})
+		var mem := UvFigure.json(path).duplicate(true)
+		mem.erase("_garb_made")
+		mem.erase("helmet")
+		mem.erase("material_tags")
+		mem["textures"] = (mem["textures"] as Array).slice(0, 4)
+		for k: String in mem["garb"]:
+			mem["garb"][k]["id"] = "not-a-sample"
+		var ctx := UvFolk.prepare(mem)
+		ok(String(mem["textures"][-1]).begins_with("garb://") and String(mem.get("helmet", "")).begins_with("garb://"), "%s: made in memory" % path.get_file())
+		ok(_diff(UvFolk.frame(mem, ctx, pose, {"a": "idle", "k": 0}), want) == 0, "%s: built from its garb in memory, it is its sample figure" % path.get_file())

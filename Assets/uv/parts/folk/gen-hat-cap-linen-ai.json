@@ -1,0 +1,64 @@
+{
+ "title": "wizard hat cap-linen ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#b6a693",
+   "#c8b9a1",
+   "#daccb0",
+   "#ece0bf"
+  ],
+  "hat_trim": [
+   "#68472f",
+   "#7a5838",
+   "#8c6a40",
+   "#9e7d48"
+  ],
+  "hat_pattern": [
+   "#cb9b3d",
+   "#ddb343",
+   "#efcc48",
+   "#fde74d"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [],
+   "own": []
+  }
+ },
+ "garb": {
+  "brim": 9,
+  "color": "#d8ccb0",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 2,
+  "flop_dir": "back",
+  "id": "cap-linen",
+  "kind": "cap",
+  "lappets": 0,
+  "orphrey": 1,
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 1,
+  "tags": [],
+  "tip": 3,
+  "trim": "#8a6a40",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "08b95d44",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}
