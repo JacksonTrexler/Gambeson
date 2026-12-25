@@ -145,6 +145,12 @@ func test_hit_flash_and_wince_scale() -> void:
 
 
 func test_reactions() -> void:
+	var stats := ""  # FolkReact's fear and shake lists name Effect stats (its stat enum is the one list of them): none may be a typo
+	for p: Dictionary in Effect.new().get_property_list():
+		if p.name == "stat":
+			stats = "," + String(p.hint_string) + ","
+	for st: String in FolkReact.AFRAID + FolkReact.SHAKEN:
+		ok(stats.contains("," + st + ","), "FolkReact names a real Effect stat: %s" % st)
 	var u := _unit()
 	var stunned: Effect = load("res://Effects/stunned.tres")
 	u.afflict(stunned, 3, 2)
