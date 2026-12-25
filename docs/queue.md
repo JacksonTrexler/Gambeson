@@ -28,9 +28,6 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w91-volumes (?867, ?869):** tune cue volumes and the lock_fill pitch by ear (headless builds could not); numbers in `Cues/*.tres` and `Tuning/feedback.tres`.
 - **w91-visual-cues (?867):** visual `CueComponent` subclasses (a `play()` each), so a cue can flash or shake as well as sound.
 - **w91-half-bake-tuning (?865):** the half-bake cost and curve look: R4 (cap 0.8, p 1.5, t 0.5) and R5 (a landed half-bake pays full cost) in `Tuning/cast_fill.tres`; number-only.
-- **w92-sound-lab-fade (?873):** the Sound Lab's Fade out row sits under the scroll at 1080p (1920x1080); make the column fit or move the row up.
-- **w93-zone-preview (?875):** `Overlay.gd:241` previews a zone through `Battle.zone_levels`; call the behaviour's footprint (`Pattern`) instead, then `Battle.zone_levels` and `in_cone` can go.
-- **w93-star-place (?875):** `star_place.gd`'s footprint is not on `Pattern`; lift it as the other five were.
 - **w92-ui-volumes (?872):** tune the nine `ui_*` cue volumes by ear (headless builds could not); numbers in `Cues/ui_*.tres`.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
@@ -43,13 +40,10 @@ Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requir
 - **Next:** Optional: ui-colours (L9), not started. `FREESOUND_API_KEY` pulls (w91-real-sounds) wait on the key. The Stash is the cloud session's (R67). See the plan for owners and acceptance.
 - **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
 - **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
-- **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
-- **w94-help-kit (?881):** a Help page for the forge kit's marks ("!" and "?"), the tab strip, Jump to a tool and Start from (`docs/help/`; `help.py check`).
 - **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
 - **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
 - **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
 - **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the Map tab (?889) still writes new arenas to `user://arenas` through `Builder.write`; moving them to `user://content/arenas` is open.
-- **w96-tonic-battle (?888, R73):** `Battle._act_use_item` should refuse an item with `instils` (the Tonic is a between-battle item).
 - **w96-tonic-use (?888, R72):** nothing calls `Item.instil` yet; the Stash card's screen does (`docs/plans/forges-requirements.md` R67, R72, R74).
 - **w97-beard-art (?892, L14):** no beard art or `beard` part slot yet; PR 8's side (figure files).
 - **w97-scenario-icons (?891):** no Scenario icons (`icon` is null).
@@ -57,7 +51,8 @@ Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requir
 - **w97-side-in-water (?889):** nothing flags a side standing in water (a painted height may put it there); a `check()` mark.
 - **w97-beard-tags (?892):** the Unit tab's free-text tags can add `beard` past the table; make the field a picker or have the seam strip it.
 - **w97-wiring-first-run (?891):** `skills_test.test_wiring` fails on a builder's first suite run in a fresh worktree and passes after (the brood gist lint line shows); investigate.
-- **w97-help-verify (?891):** `help.py` is not in `verify.sh`'s tool loop, so generated help pages go stale; add `help.py check`.
+- **w106-ui-check-states (?919):** add `ui_check` states for the targeting overlay (a tile skill with no footprint, an area skill) and the character sheet's tonic row, so the brackets and the greyed Use are seen.
+- **w106-drafts-leak (?920):** `forge_shell_test.test_the_crucible_lists_the_last_five_drafts` failed once in a full run and passes alone; find what leaves drafts in the shared `user://` (try `reverse`), and give the test its own folder like the per-pid ones.
 - **w97-editor-host (?893):** host the forges in place in the editor (needs `@tool` on every forge script and the resource classes they call; the seam is `ForgeEditor.editor()`).
 - **w97-item-loot (?893):** item loot wiring from the editor (`item.py --loot` is item.py's own; a `wire`-style call).
 - **w98-journey-save (?895):** save the active journey (`Journey.active` and `step`) in the Save file.

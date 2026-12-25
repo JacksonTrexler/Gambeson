@@ -747,3 +747,7 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Brain Drain worth: `Battle.status_worth` / `forget_worth`, `duel.gd` fog (w103-brain-drain)**. (?914)
 - [x] **Home: the Arena banner, Back comes home (PR 7, merged by the user)**. (?915)
 - [x] **Aseprite reader, arrivals imported as tagged layers (ase-import)**. (?916)
+- [x] **Folk branches for the Duet: perf (wound 1458 -> 15 ms), parity (RUNTIME_DIFF 0), shared table file (not on main)**. (?918)
+- [x] **Pattern lift: `star_place` on `Pattern`, `zone_levels` gone, the Tonic refused in battle, DOES hooks (w104-pattern-lift)**. (?919)
+- [x] **Help kit page, Crucible scrolls, Sound Lab fade guarded (w104-help-slop)**. (?920)
+- [x] **Plain ContentCheck messages; Help pages for Home and the Arena (w105-plain-words)**. (?921)

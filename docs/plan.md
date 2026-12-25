@@ -351,6 +351,10 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Wave 103: per-pid test folders, HUD tooltip deslop, Brain Drain's worth (?912 to ?914) | `forge_editor_test.gd`, `hud_test.gd`, `ai_tactics_test.gd` |
 | — | PR 7: the Arena as a Home option, merged by the user (?915) | `Home.gd`, `ArenaScreen.gd`, `home_test.gd` |
 | — | ase-import (main); PR 15 review + fix branches for the Duet (?916, ?917) | `Util/ase.py`, `Assets/imports/`; `origin/folk-review-fixes` |
+| — | Folk branches for the Duet: perf, parity, code (?918; not on main) | `origin/folk-review-fixes-3`, `origin/folk-code-3`; `folk_test`, `folk_face_test` |
+| — | Pattern lift, Tonic between battles, DOES hooks (?919) | `pattern_test.gd`, `keys_test.gd`, `content_check_test.gd` |
+| — | Help kit page, Crucible scrolls, slop sweep (?920) | `sound_lab_test.gd`, `docs/help/builders.md` |
+| — | Plain ContentCheck messages, Help for Home and Arena (?921) | `content_check_test.gd`, `docs/help/` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
