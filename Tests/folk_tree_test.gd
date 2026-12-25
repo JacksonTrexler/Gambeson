@@ -3,7 +3,8 @@ extends Test
 # The live part tree (docs/folk/tree.md): a folk figure as separate parts on joints (FolkTree, FolkTreePose). Its parts merged are the
 # baked skin, its layers composited are UvFolk.frame, in-betweens step whole pixels, and a tilt moves a part with what it carries.
 
-const FIGS := ["a-wanderer-ai", "b-wince-ai", "c-dwarf-ai", "d-species-ai", "d-materials-ai", "e-robe-ai", "f-robe-short-ai", "t0-tavern-ai"]
+const FIGS := ["a-wanderer-ai", "b-wince-ai", "c-dwarf-ai", "d-species-ai", "d-materials-ai", "e-robe-ai", "f-robe-short-ai", "t0-tavern-ai",
+	"g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai", "k-warlock-horned-ai"]
 const UPPER := ["torso_back", "torso_front", "neck", "face", "face_shade", "eyes", "hair", "hair_core", "hair_front", "hair_back",
 	"helm", "chin_shadow", "belt"]
 

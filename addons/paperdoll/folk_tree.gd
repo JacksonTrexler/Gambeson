@@ -168,13 +168,29 @@ func _process(delta: float) -> void:
 func follow(s: AnimatedSprite2D, tables: Dictionary, pad := 8) -> void:
 	isolated = true
 	use_parent_material = true
+	if is_instance_valid(host) and host != s:
+		_unhook(host)
 	host = s
+	for sig: Signal in [s.frame_changed, s.animation_changed, s.sprite_frames_changed]:  # posed the moment the sprite moves on, not a frame late
+		if not sig.is_connected(sync_host):
+			sig.connect(sync_host)
 	host_tables = tables
 	host_pad = pad
 	_host_key = ""
 	playing = false
 	set_process(true)
 	sync_host()
+
+
+func _unhook(s: AnimatedSprite2D) -> void:
+	for sig: Signal in [s.frame_changed, s.animation_changed, s.sprite_frames_changed]:
+		if sig.is_connected(sync_host):
+			sig.disconnect(sync_host)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(host) and is_queued_for_deletion():
+		_unhook(host)
 
 
 func sync_host() -> void:

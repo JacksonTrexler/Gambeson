@@ -150,6 +150,7 @@ func test_tavern_builds_a_cleric() -> void:
 	t.pick_garb("hat", mitre)
 	t.show_slot("robe")
 	ok(t.grid.get_child_count() == 1 + (FolkGarb.samples("robes") as Dictionary).size(), "robes: None and every robe sample")
+	ok(t.cats.get_children().filter(func(c: Node) -> bool: return c is Button and (c as Button).button_pressed).size() == 1, "one slot lit in the list")
 	var alb: Dictionary = (FolkGarb.samples("robes")["cleric-white"] as Dictionary).duplicate(true)
 	alb["id"] = "cleric-white"
 	t.pick_garb("robe", alb)
