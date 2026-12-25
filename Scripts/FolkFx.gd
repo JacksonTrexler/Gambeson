@@ -23,13 +23,7 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_stre
 	var e := UvFolk.effect(name)
 	if e.is_empty() or not on or not as_doll is UvDoll or not UvFolk.is_folk((as_doll as UvDoll).spec()):
 		return null
-	var fx: FolkFx = on.get_node_or_null(^"FolkFx")
-	if not fx:
-		fx = FolkFx.new()
-		fx.name = &"FolkFx"
-		fx.use_parent_material = true  # the host's shader (its saturation, a hit's red flash) shows on it too
-		fx._alpha = on.self_modulate.a
-		on.add_child(fx)
+	var fx := _made_on(on)
 	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
 		fx.doll = as_doll  # one dressed doll kept: its live frames are made once
 	fx.host = on
@@ -54,17 +48,24 @@ static func hold(on: AnimatedSprite2D, as_doll: Paperdoll, change: Dictionary) -
 			fx.held = {}
 			fx._show()
 		return null
+	fx = _made_on(on)
+	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
+		fx.doll = as_doll
+	fx.host = on
+	fx.held = change.duplicate(true)
+	fx._show()
+	return fx
+
+
+# The effect on `on`, made if it has none. One that has finished is renamed as it goes (finish()), so it is never reused.
+static func _made_on(on: AnimatedSprite2D) -> FolkFx:
+	var fx: FolkFx = on.get_node_or_null(^"FolkFx")
 	if not fx:
 		fx = FolkFx.new()
 		fx.name = &"FolkFx"
 		fx.use_parent_material = true  # the host's shader (its saturation, a hit's red flash) shows on it too
 		fx._alpha = on.self_modulate.a
 		on.add_child(fx)
-	if not fx.doll or fx.doll.signature() != (as_doll as UvDoll).signature():
-		fx.doll = as_doll
-	fx.host = on
-	fx.held = change.duplicate(true)
-	fx._show()
 	return fx
 
 
@@ -141,4 +142,7 @@ func _show() -> void:
 func finish() -> void:
 	if host:
 		host.self_modulate.a = _alpha
+	name = &"FolkFxDone"  # out of the way of the next play() this frame: a node queued for deletion would take the host's alpha with it
+	visible = false
+	set_process(false)
 	queue_free()

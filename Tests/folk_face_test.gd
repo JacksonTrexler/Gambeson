@@ -161,6 +161,12 @@ func test_reactions() -> void:
 	ok(is_instance_valid(fx) and fx.playing == "sleepy" and not fx.is_queued_for_deletion(), "sleepy plays on")
 	FolkFx.stop(u.sprite)
 	ok(fx.is_queued_for_deletion(), "until stopped")
+	u.wince(&"flinch", 1.0)  # the same frame (woken by a blow): a fresh effect, never the one on its way out
+	var fx2 := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx2 != null and fx2 != fx and not fx2.is_queued_for_deletion(), "a wince right after waking plays on a fresh effect")
+	if fx2:
+		fx2._process(5.0)
+	ok(is_equal_approx(u.sprite.self_modulate.a, 1.0), "and the unit shows again after it (alpha %.2f)" % u.sprite.self_modulate.a)
 	u.free()
 
 
