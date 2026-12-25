@@ -9,6 +9,7 @@ The Crucible is where content is made. Walk to the anvil on the back wall of Hom
 - **Allforge** makes equipment and items, and how they look worn.
 - **Journeyforge** makes journeys and the ways to play that start them.
 - **Sound Lab** auditions and shapes sounds into cues (see Sounds). It opens in place.
+- **Bioforge** poses and animates folk figures and paints armour on them. It shows only in a run from the source.
 - **UI builder** shows only in a run from the source.
 
 All of them share one kit: marks, tabs, drafts, undo and keys (see Builders). A dimmed tile with a lock is not open to you yet; a run from the source opens everything.

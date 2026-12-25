@@ -18,7 +18,8 @@ static func species_picker(doll_of: Callable, on_change: Callable) -> OptionButt
 	o.add_item("(its own)")
 	o.set_item_metadata(0, "")
 	for n in FolkBuild.species_names():
-		o.add_item(String((FolkBuild.R()["species"][n] as Dictionary).get("title", n)).replace(" ??", "").capitalize())
+		var title := String((FolkBuild.R()["species"][n] as Dictionary).get("title", n))
+		o.add_item(title.trim_suffix(" ??").capitalize() + (" ??" if title.ends_with(" ??") else ""))  # an AI-made name keeps its ?? until reviewed
 		o.set_item_metadata(o.item_count - 1, n)
 	o.item_selected.connect(func(i: int) -> void:
 		var doll: UvDoll = doll_of.call()

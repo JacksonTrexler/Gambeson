@@ -99,8 +99,24 @@ func test_bioforge() -> void:
 	b.hair_pick.select(2)
 	b.hair_pick.item_selected.emit(2)
 	ok(b.poses[2].get("hair") is Array and String(b.poses[2]["hair"][0]) == "down", "the frame's hair jostle set from the panel")
+	var base := FileAccess.get_file_as_string(Bioforge.RIG_PATH)
+	b.overlay_path = "res://Assets/rigs/folk.d/zz-test-%d.json" % OS.get_process_id()
+	b.travels = true
 	b.save_frame()
-	ok(b.status.text.begins_with("Saved walk frame 3"), "Save writes the frame (%s)" % b.status.text)
+	b.travels = false
+	var text := FileAccess.get_file_as_string(b.overlay_path)
+	var saved := UvFigure.json(b.overlay_path)
+	var fr: Variant = saved.get("styles", {}).get("steady", {}).get("anims", {}).get("walk", {}).get("frames", [null, null, null])[2]
+	ok(fr is Dictionary and fr.get("hair") is Array and String(fr["hair"][0]) == "down" and float(fr["ll"][1]) == b.body.leg_l_shin, "Save writes the frame into the overlay (%s)" % str(fr).left(120))
+	ok(not saved.has("_about") and not saved.has("letters") and FileAccess.get_file_as_string(Bioforge.RIG_PATH) == base, "only the edit: folk.json and the other overlays untouched")
+	ok(not RegEx.create_from_string("[0-9]\\.0[^0-9]").search(text), "whole numbers stay ints")
+	ok(String(UvFolk.anims("steady")["walk"]["frames"][2].get("hair", [""])[0]) == "down", "and the rig reads it at once")
+	var out := []
+	var code := OS.execute("python3", ["-c", "import sys;sys.path.insert(0,sys.argv[1]);import folk;folk.strip_of('steady','medium');print(folk.R()['styles']['steady']['anims']['walk']['frames'][2]['hair'])", ProjectSettings.globalize_path("res://Util")], out, true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.overlay_path))
+	Bioforge.forget_rig()
+	if code != -1 and code != 127:
+		ok(code == 0 and "down" in "".join(out), "Util/folk.py bakes from it: %s" % "".join(out).right(300))
 	ok(b.export_animation().ends_with("steady_walk.tres"), "Export names a Godot Animation")
 	var was := b.body.image().get_data()
 	b.paint_slot = "torso"
@@ -112,7 +128,50 @@ func test_bioforge() -> void:
 	ok(not b.paint(Vector2i(5, 13)), "a thigh texel does not")
 	ok(b.body.image().get_data() != was, "the painting shows on the body at once")
 	ok(b.save_piece("probe").ends_with("probe-ai.png"), "Save piece names its file")
+	# erase and undo; the keys and the pad paint with a cursor
+	var n := b.paint_img.get_used_rect().get_area()
+	b.begin_stroke()
+	b.paint(Vector2i(6, 3), true)
+	ok(b.paint_img.get_pixel(6, 3).a == 0, "a right-click (or the Erase toggle) clears a texel")
+	ok(b.undo_paint() and b.paint_img.get_pixel(6, 3).a > 0 and b.paint_img.get_used_rect().get_area() == n, "Undo takes the stroke back, on the same image the body draws")
+	b.paint_at = Vector2i(6, 3)
+	var key := InputEventAction.new()
+	key.action = &"ui_right"
+	key.pressed = true
+	b._paint_key(key)
+	ok(b.paint_at == Vector2i(7, 3), "an arrow or the d-pad moves the cursor")
+	key.action = &"ui_accept"
+	b.paint_erase = true
+	b._paint_key(key)
+	ok(b.paint_img.get_pixel(7, 3).a == 0 and b.undo_paint(), "Enter or A paints (Erase on: clears), a stroke Undo takes back")
 	b.free()
+
+
+# The screen's own manners: a Back (and Esc or B) to the Crucible, and the Crucible has the tile that opens it.
+func test_bioforge_ui() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	var key := InputEventAction.new()
+	key.action = &"ui_cancel"
+	key.pressed = true
+	b._unhandled_input(key)
+	ok(b.has_node("Back") and b.went == Crucible.SCENE, "Esc leaves for the Crucible, and a Back button is there")
+	ok(b.paint_preview.texture != null, "the Paint preview shows the body before the first stroke")
+	var bar: TabBar = (b.get_node("Tabs") as TabContainer).get_tab_bar()
+	var scrolls := b.find_children("*", "ScrollContainer", true, false).filter(func(c: Node) -> bool: return "Popup" not in str(c.get_path()))  # not a dropdown's own
+	ok(scrolls.size() == 2 and scrolls.all(func(c: ScrollContainer) -> bool: return c.follow_focus), "a pad walking down a column scrolls to what it focuses")
+	ok(Pad.first_focus(b) == b.style_pick and bar.get_node(bar.focus_neighbor_bottom) == b.style_pick, "a pad starts in the Style picker, and Down from the tabs goes there")
+	(b.get_node("Tabs") as TabContainer).current_tab = 1
+	ok(bar.get_node(bar.focus_neighbor_bottom) == b.paint_first and Pad.first_focus(b) == b.paint_first, "on the Paint tab, to its Slot picker")
+	b.went = ""
+	(b.get_node("Back") as Button).pressed.emit()
+	ok(b.went == Crucible.SCENE, "Back too")
+	b.free()
+	var way := false
+	for f in Crucible.FORGES:
+		way = way or (f.scene == Bioforge.SCENE and f.id == &"bioforge")
+	ok(way, "the Crucible has a Bioforge tile")
 
 
 func test_eight_stages() -> void:
@@ -216,6 +275,13 @@ func test_unit_holds_a_pose_at_run_time() -> void:
 	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
 	ok(fx != null and int(fx.held.get("gaze", -1)) == 4 and int(fx.held.get("tilt", -1)) == 4, "it looks up, head and eyes, at run time")
 	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
+	if fx:
+		fx.texture = null
+		fx._process(0.0)
+		var idle := fx.texture == null
+		u.sprite.frame = (u.sprite.frame + 1) % u.sprite.sprite_frames.get_frame_count(u.sprite.animation)
+		fx._process(0.0)
+		ok(idle and fx.texture != null, "a held pose redraws only when its frame moves on")
 	u.wince(&"flinch")
 	if fx:
 		fx._process(1.0)

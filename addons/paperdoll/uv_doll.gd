@@ -74,7 +74,7 @@ extends Paperdoll
 
 var worn: Array[SpritePart] = []  # what its unit has equipped (wearing()): over its own pieces
 
-static var _made := {}  # signature -> SpriteFrames: one composition per (figure, dye, body)
+static var _made := {}  # signature -> SpriteFrames: one composition per (figure, dye, body), the MADE_MAX most recently used (_keep)
 static var composed := 0  # frames composed since start (the cache rule's test reads it)
 
 
@@ -236,6 +236,23 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 			mine.append(p)
 	if mine.is_empty():
 		return self
+	var d := copy()
+	d.worn = mine
+	return d
+
+
+# A copy with tags added (a unit's live wounds and wetness: Unit.wound, Unit.wet), slot or material -> [tag]; itself if none.
+func tagged(more: Dictionary) -> UvDoll:
+	if more.is_empty():
+		return self
+	var d := copy()
+	for k: Variant in more:
+		d.material_tags[k] = (d.material_tags.get(k, []) as Array) + Array(more[k])
+	return d
+
+
+# A copy of every field of its look (its preview aside): what wearing() and tagged() build on, so a new field is kept by both.
+func copy() -> UvDoll:
 	var d := UvDoll.new()
 	d.figure = figure
 	d.body = body
@@ -250,30 +267,7 @@ func wearing(more: Array[SpritePart]) -> Paperdoll:
 	d.species = species
 	d.build = build.duplicate()
 	d.material_tags = material_tags.duplicate(true)
-	d.worn = mine
-	return d
-
-
-# A copy with tags added (a unit's live wounds and wetness: Unit.wound, Unit.wet), slot or material -> [tag]; itself if none.
-func tagged(more: Dictionary) -> UvDoll:
-	if more.is_empty():
-		return self
-	var d := UvDoll.new()
-	d.figure = figure
-	d.body = body
-	d.pieces = pieces.duplicate()
-	d.colors = colors.duplicate()
-	d.dye = dye.duplicate()
-	d.params = params.duplicate()
-	d.bare = bare.duplicate()
-	d.style = style
-	d.modifiers = modifiers.duplicate()
-	d.wind = wind
 	d.worn = worn.duplicate()
-	var mt := material_tags.duplicate(true)
-	for k: Variant in more:
-		mt[k] = (mt.get(k, []) as Array) + Array(more[k])
-	d.material_tags = mt
 	return d
 
 
@@ -295,20 +289,21 @@ func held_class() -> StringName:
 func frames() -> SpriteFrames:
 	var sig := signature()
 	if _made.has(sig):
-		return _made[sig]
+		var hit: SpriteFrames = _made[sig]
+		_made.erase(sig)  # most recently used last: the oldest goes first (_keep)
+		_made[sig] = hit
+		return hit
 	if figure == "":
 		return SpriteFrames.new()
 	var rigged := spec()
 	if UvFolk.is_folk(rigged):  # a folk figure: posed and skinned from its style (section 14)
 		var ff := UvFolk.frames(rigged, held_class(), PAD)
 		ff.set_meta(&"held", held_class())
-		_made[sig] = ff
-		return ff
+		return _keep(sig, ff)
 	if UvRig.is_rig(rigged):
 		var rf := UvRig.frames(rigged, body, PAD)
 		rf.set_meta(&"held", &"unarmed")
-		_made[sig] = rf
-		return rf
+		return _keep(sig, rf)
 	var uv: Dictionary = PartData.table("anims").get("uv", {})
 	var bases: Dictionary = uv.get("bases", {})
 	var fig := spec()
@@ -333,7 +328,16 @@ func frames() -> SpriteFrames:
 				composed += 1
 			f.add_frame(n, tex[key])
 	f.set_meta(&"held", held_class())
+	return _keep(sig, f)
+
+
+const MADE_MAX := 64  # looks kept composed (_made): past it the least recently used goes (live wounds and wetness make new looks all battle)
+
+
+static func _keep(sig: String, f: SpriteFrames) -> SpriteFrames:
 	_made[sig] = f
+	while _made.size() > MADE_MAX:
+		_made.erase(_made.keys()[0])
 	return f
 
 
@@ -388,13 +392,14 @@ var _live_ctx := {}
 
 
 func live_texture(anim: StringName, index: int, fx: Dictionary) -> Texture2D:
-	var fig := spec()
-	if not UvFolk.is_folk(fig):
-		return null
 	var sig := signature()
-	if _live_ctx.get("sig", "") != sig:
+	if _live_ctx.get("sig", "") != sig:  # its spec read once per look, not once a frame
 		_live.clear()
-		_live_ctx = {"sig": sig, "ctx": UvFolk.prepare(fig), "all": UvFolk.tables(fig, held_class())}
+		var f := spec()
+		_live_ctx = {"sig": sig, "fig": f, "ctx": UvFolk.prepare(f), "all": UvFolk.tables(f, held_class())} if UvFolk.is_folk(f) else {"sig": sig}
+	if not _live_ctx.has("fig"):
+		return null
+	var fig: Dictionary = _live_ctx["fig"]
 	var all: Dictionary = _live_ctx["all"]
 	var n := String(anim)
 	if not all.has(n):

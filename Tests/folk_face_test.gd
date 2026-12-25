@@ -116,7 +116,8 @@ func _unit() -> Unit:
 
 
 func _flash(u: Unit) -> float:
-	return float((u.sprite.material as ShaderMaterial).get_shader_parameter(&"flash"))
+	var v: Variant = (u.sprite.material as ShaderMaterial).get_shader_parameter(&"flash")
+	return float(v) if v != null else 0.0
 
 
 func test_hit_flash_and_wince_scale() -> void:
@@ -124,15 +125,21 @@ func test_hit_flash_and_wince_scale() -> void:
 	ok(FolkReact.flash_depth(FolkReact.impact(20, 20)) <= 1.0 and FolkReact.flash_depth(FolkReact.impact(0.5, 20)) > 0.0, "every hit shows, none past full red")
 	var u := _unit()
 	u.max_hp = 20
-	u.taking_hit.emit(u, {"damage": 1.0, "tags": [&"trap"] as Array[StringName]})
+	u.hp = 20
+	var nil := func(_v: Unit, blow: Dictionary) -> void: blow.damage = 0.0
+	u.taking_hit.connect(nil)  # a passive (a ward, Molothrus) takes the whole blow
+	u.hit(8.0, [] as Array[StringName])
+	u.taking_hit.disconnect(nil)
+	ok(_flash(u) == 0.0 and u.sprite.get_node_or_null(^"FolkFx") == null and u.live_tags().is_empty(), "a blow cut to nothing neither flashes, winces nor bleeds")
+	u.took_hit.emit(u, {"damage": 1.0, "tags": [&"trap"] as Array[StringName]})
 	var light := _flash(u)
 	var light_s := (u.sprite.get_node(^"FolkFx") as FolkFx).strength
-	u.taking_hit.emit(u, {"damage": 7.0, "tags": [&"trap"] as Array[StringName]})
+	u.took_hit.emit(u, {"damage": 7.0, "tags": [&"trap"] as Array[StringName]})
 	var hard := _flash(u)
 	var fx := u.sprite.get_node(^"FolkFx") as FolkFx
 	ok(light > 0.0 and hard > light, "the unit flashes red, deeper for the harder blow (%.2f, %.2f)" % [light, hard])
 	ok(fx.strength > light_s and fx.use_parent_material, "and winces harder (%.2f against %.2f), the flash showing over the wince" % [fx.strength, light_s])
-	u.taking_hit.emit(u, {"damage": 3.0, "tags": [&"fire"] as Array[StringName]})
+	u.took_hit.emit(u, {"damage": 3.0, "tags": [&"fire"] as Array[StringName]})
 	ok(fx.playing == "scorch", "a burn scorches (%s)" % fx.playing)
 	u.free()
 
@@ -163,6 +170,12 @@ func test_reactions() -> void:
 	ok(is_instance_valid(fx) and fx.playing == "sleepy" and not fx.is_queued_for_deletion(), "sleepy plays on")
 	FolkFx.stop(u.sprite)
 	ok(fx.is_queued_for_deletion(), "until stopped")
+	u.wince(&"flinch", 1.0)  # the same frame (woken by a blow): a fresh effect, never the one on its way out
+	var fx2 := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx2 != null and fx2 != fx and not fx2.is_queued_for_deletion(), "a wince right after waking plays on a fresh effect")
+	if fx2:
+		fx2._process(5.0)
+	ok(is_equal_approx(u.sprite.self_modulate.a, 1.0), "and the unit shows again after it (alpha %.2f)" % u.sprite.self_modulate.a)
 	u.free()
 
 
