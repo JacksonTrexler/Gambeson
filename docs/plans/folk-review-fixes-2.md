@@ -25,7 +25,7 @@
 
 ## Tests
 - targeted `folk rig bioforge unit tavern`: a0df67e5 1064 checks, 22 failed (stale strips: 13 skin + 9 dressed `*_matches_python`); merged 1093 checks, 0 failed (after rebake). (A first merged run beside the a0df run showed 2 forge_editor failures: both runs shared user://; alone 40/0.)
-- full suite merged: 17908 checks, 0 failed (1775 tests).
+- full suite: merged 17908 checks, 0 failed (1775 tests); a0df67e5 17876 checks, 23 failed (22 stale strips + tooling_test.test_checks = uv.py check on them).
 
 ## Top visible problems on the new components (S/folk-qa-sheet-2.png; clean renders S/qa2/{gw1,hw1,ds,er}.png)
 1. staff_attack_charged k2-9 (every figure; e-robe, d-species, orc-brute): the energy trail is drawn as white/lavender streaks across the robe and legs, reading as scratches.
