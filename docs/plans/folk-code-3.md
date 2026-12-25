@@ -1,0 +1,20 @@
+# folk-code-3: code-review leftovers on the folk paper-doll system
+
+Branch folk-code-3 off folk-review-fixes-3 @ 6fbe9a6f; goes to the Duet session (not main). Source: pr15-code-review/report.md.
+
+## Hard requirements / facts
+- Not one pixel changes: baked strips (`folk.py bake` leaves git clean) and runtime frames (dump of every figure x looks, 58549 lines) equal before/after.
+- Don't edit Assets/rigs/folk.json numbers or art PNGs. Don't delete uncalled look_toward/hold_pose/wet (Duet's API).
+- Rig loaders glob `Assets/rigs/*.json` (rig.py:41, uv_rig.gd:41) and `<rig>.d/` overlays: tables live in the subfolder `Assets/rigs/tables/`, which neither reads.
+- Start: 17910 checks, 0 failed. `godot --import` first in a fresh worktree (folk_qa --godot needs the class cache).
+- Pre-existing, not mine: `folk_hair.py gen` rewrites 15 gen-hair/beard PNGs and `folk_garb.py samples|figures` 10+ gen-hat PNGs vs committed (stale art); identical bytes with and without my change.
+
+## Calls
+- [T1] One file Assets/rigs/tables/folk.json (sections limbs, idiom, build, compose, face, hair, garb, materials, skin); Util/folk_tables.py (Python) and addons/paperdoll/folk_tables.gd (FolkTables) read it. GDScript `const` becomes `static var X: Type = FolkTables...` (a const cannot be read from JSON); every use site compiled unchanged.
+- [T1] JSON ints parse as floats in Godot: FolkTables.fix() makes whole floats ints; BUILD rows carry a kind (i/f) because `arm_len 1.0` must stay float (uv_doll.gd:482 tests `is int`).
+- [T1] Tables moved: LIMBS, NUMS, MIRROR, DROP, BUILD, WEIGHTS (body/idiom/build), SWAP (compose), DEPTH, LIFT, mouths (face), BioforgeFace MOUTHS/NOSES, hair DIRS/N4/LENGTHS/BEARDS/STYLES/DROOP, garb PATTERNS/SIN/glyphs/HAT/ROBE, material owner ids/COMPONENT/MOTION, UvFolk flag bits/REST_W/ADD/CAPPED/GLEAM/JOSTLE/LEGS/TRUNK/ARMS. Left: folk_compose.py NUMS (6 keys, differs from idiom's 4), TW/TH/SKIRT_W/SKIRT_H, uv_figure GLEAM (humanoid, another table), paths.
+- [T1] `@export_enum` on FolkBody mouth/nose needs literals: kept, and `folk.py check` (folk_tables.check) fails if they drift from the table (mutation: add a nose to the JSON -> check errors).
+- [T2][taste] Tests need no new file: the existing folk/rig/bioforge parity tests exercise every table; the dump diff was the proof.
+
+## As built
+1. Tables: see Calls. Checks: folk.py bake clean; dump before == after; folk folk_qa --gate and --godot 0 RUNTIME_DIFF.

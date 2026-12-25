@@ -22,10 +22,9 @@ it and some fall off its bottom).
 """
 import math
 
-HEAD, HAIR, HELM, EYES, WEAPON = 100, 101, 102, 103, 104  # owner ids of the layers over the body (a body texture's id is its index)
-COMPONENT = 110  # register()ed components take ids from here up
-PARTS = {HEAD: "head", HAIR: "hair", HELM: "helmet", EYES: "eyes", WEAPON: "weapon"}
-MOTION = ("rigid", "bouncy", "flowing")
+from folk_tables import OWNERS, COMPONENT, MOTION  # shared with FolkMaterials (Assets/rigs/tables/folk.json)
+HEAD, HAIR, HELM, EYES, WEAPON = (OWNERS[k] for k in ("head", "hair", "helmet", "eyes", "weapon"))  # owner ids of the layers over the body (a body texture's id is its index); COMPONENT: register()ed components take ids from there up
+PARTS = {v: k for k, v in OWNERS.items()}
 
 
 def R():

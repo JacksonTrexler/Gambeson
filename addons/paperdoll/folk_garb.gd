@@ -14,18 +14,14 @@ const TW := 16
 const TH := 24
 const SKIRT_W := 16
 const SKIRT_H := 12
-const PATTERNS := ["none", "stars", "sigils", "stripes", "moons"]
-const SIN := [0, 25, 50, 74, 98, 121, 142, 162, 181, 198, 213, 226, 237, 245, 251, 255, 256]
-const STAR := [".+.", "+#+", ".+."]
-const MOON := [".##", "#..", ".##"]
-const SIGILS := [[".#.", "#.#", ".#."], ["#.#", ".#.", "#.#"], ["##.", ".#.", ".##"], [".#.", ".##", "##."], [".#.", "#.#", "#.#"],
-	["#.#", "###", ".#."]]
-const HAT := {"id": "", "brim": 11, "droop": 1, "crown": 7, "tip": 8, "flop": 2, "flop_dir": "back", "color": "#33509e",
-	"trim": "#e8b83a", "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a", "density": 3, "seed": 1,
-	"tags": [], "trim_tags": [], "pattern_tags": []}
-const ROBE := {"id": "", "color": "#33509e", "trim": "#e8b83a", "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a",
-	"density": 3, "seed": 1, "sleeves": "long", "length": "ankle", "width": 1, "hood": "none", "hood_color": "", "belt": "",
-	"tags": ["fabric"], "trim_tags": [], "pattern_tags": [], "hood_tags": [], "belt_tags": []}
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_garb.py.
+static var PATTERNS: Array = FolkTables.strings("garb.patterns")
+static var SIN: Array = FolkTables.strings("garb.sin")
+static var STAR: Array = FolkTables.strings("garb.glyphs.star")
+static var MOON: Array = FolkTables.strings("garb.glyphs.moon")
+static var SIGILS: Array = FolkTables.strings("garb.glyphs.sigils")
+static var HAT: Dictionary = FolkTables.at("garb.hat")
+static var ROBE: Dictionary = FolkTables.at("garb.robe")
 
 static var _mem := {}  # garb:// path -> SpritePart (an image and its sidecar)
 

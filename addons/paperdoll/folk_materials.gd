@@ -11,13 +11,15 @@ extends RefCounted
 # the eyes are the head's; the face's shading takes the skin's material; "component_tags" {colour material: [tag]} tags one material of
 # a part; a child joins its parent's family (one glint, one set of drips, one noise pattern). register() adds a component layer.
 
-const HEAD := 100  # owner ids of the layers over the body (a body texture's id is its index)
-const HAIR := 101
-const HELM := 102
-const EYES := 103
-const WEAPON := 104
-const COMPONENT := 110  # register()ed components take ids from here up
-const MOTION := ["rigid", "bouncy", "flowing"]
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_materials.py. HEAD to WEAPON: owner ids of the layers over the body (a body
+# texture's id is its index); COMPONENT: register()ed components take ids from here up.
+static var HEAD: int = FolkTables.at("materials.owners.head")
+static var HAIR: int = FolkTables.at("materials.owners.hair")
+static var HELM: int = FolkTables.at("materials.owners.helmet")
+static var EYES: int = FolkTables.at("materials.owners.eyes")
+static var WEAPON: int = FolkTables.at("materials.owners.weapon")
+static var COMPONENT: int = FolkTables.at("materials.component")
+static var MOTION: Array = FolkTables.strings("materials.motion")
 
 
 static func conf() -> Dictionary:

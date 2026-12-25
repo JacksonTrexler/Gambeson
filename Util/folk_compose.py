@@ -28,9 +28,8 @@ import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig
 
-LIMBS = ("al", "ar", "ll", "lr")
 NUMS = ("lean", "air", "x", "turn", "tilt", "gaze")
-SWAP = {"al": "ar", "ar": "al", "hand_l": "hand_r", "hand_r": "hand_l"}
+from folk_tables import LIMBS, SWAP  # shared with FolkCompose (Assets/rigs/tables/folk.json)
 
 
 def R():

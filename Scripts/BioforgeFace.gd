@@ -5,8 +5,8 @@ extends RefCounted
 # mouth and nose (saved with the frame), and the emotes (folk.json emotes) to play over the pose at a strength, as a unit plays them.
 
 const EYES := ["open", "half", "closed", "wide", "squint", "droopy"]
-const MOUTHS := ["own", "closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none"]
-const NOSES := ["rest", "wrinkle"]
+static var MOUTHS: Array = ["own"] + FolkTables.strings("face.mouths")  # "own": the head's own; the rest are Assets/rigs/tables/folk.json (the FolkBody enums repeat them: folk.py check)
+static var NOSES: Array = FolkTables.strings("face.noses")
 
 
 static func build(bio: Node, left: Control, right: Control) -> void:

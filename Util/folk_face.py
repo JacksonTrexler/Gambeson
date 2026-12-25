@@ -14,8 +14,7 @@ shading of the face under them. addons/paperdoll/folk_face.gd is the same, pixel
 """
 from PIL import Image
 
-DEPTH = {1: 224, 2: 188}  # fallbacks for 40-face.json's depth and lift
-LIFT = 36
+from folk_tables import DEPTH, LIFT, MOUTHS  # fallbacks for 40-face.json's depth and lift; the mouth states (Assets/rigs/tables/folk.json, shared with FolkFace)
 
 
 def conf():
@@ -290,4 +289,4 @@ def mouth_kinds():
 
 def mouths():
     """The mouth states a pose may set."""
-    return ["closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none"]
+    return list(MOUTHS)

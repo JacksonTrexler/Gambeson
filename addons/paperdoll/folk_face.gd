@@ -7,9 +7,10 @@ extends RefCounted
 # "heads") "nose" / "mouth" {"at", "kind", "state"} place them. A harvested face's old eye pixels (ghosts) are painted with the skin
 # beside them so a moved eye leaves no trace. Util/folk_face.py is the same, pixel for pixel.
 
-const DEPTH := {1: 224, 2: 188}  # fallbacks for 40-face.json's depth and lift
-const LIFT := 36
-const STATES := ["closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none"]
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_face.py: DEPTH and LIFT are fallbacks for 40-face.json's depth and lift
+static var DEPTH: Dictionary = FolkTables.int_keys("face.depth")
+static var LIFT: int = FolkTables.at("face.lift")
+static var STATES: Array = FolkTables.strings("face.mouths")
 
 
 static func conf() -> Dictionary:

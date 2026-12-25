@@ -25,18 +25,14 @@ import rig
 import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
 import folk_materials as FM
 import folk_face
+import folk_tables  # constant tables shared with the GDScript runtime (Assets/rigs/tables/folk.json)
 import folk_compose  # composed animations: magic casts, variants, weapon tweaks, energy (docs/folk/magic.md)
 import folk_hair  # generated hair layers and beards (Util/folk_hair.py)
 import folk_garb  # wizard hats, robes and hoods made from a figure's "garb" (docs/folk/garb.md)
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
-UPPER, SHADE, TORSO = 16, 32, 64  # flag bits over the region id in a pixel's blue channel
-SKIRT = 128  # a robe's skirt hanging from the hips over the legs: dressed only by the piece that has one (prepare: skirt_i)
-REST_W = 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
-ADD = ("x", "air", "lean", "turn")  # pose numbers a live effect adds to
-LIMBS = ("al", "ar", "ll", "lr")
-CAPPED = "uUaAiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
+from folk_tables import UPPER, SHADE, TORSO, SKIRT, REST_W, ADD, LIMBS, CAPPED, GLEAM, JOSTLE, LEGS, TRUNK, ARMS  # shared with UvFolk (Assets/rigs/tables/folk.json): UPPER, SHADE, TORSO, SKIRT are flag bits over the region id in a pixel's blue channel (SKIRT: a robe's skirt hanging from the hips over the legs, dressed only by the piece that has one: prepare skirt_i); REST_W the angle a weapon drawing rests at (nne), grip turns count 22.5 degree steps from it; ADD the pose numbers a live effect adds to; CAPPED limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 
 
 def R():
@@ -451,7 +447,6 @@ def hair_mask(png, spec):
     return out
 
 
-JOSTLE = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
 def jostle(px, mask, j, eye_row, fixed=None):
@@ -565,7 +560,6 @@ def hair_parts(hair, face, shift, eye_row, mid, still):
     return core, back, front
 
 
-LEGS, TRUNK, ARMS = "iIkKfF", "sbtn", "uUaAhH"
 
 
 def letter_at(u, v):
@@ -795,7 +789,6 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     return img
 
 
-GLEAM = [(0xf4, 0xf6, 0xf7, 255), (0xcf, 0xe0, 0xff, 255)]
 
 
 def gleam(img, fig, ctx, fr, o, more):
@@ -1086,6 +1079,8 @@ def check(rep):
     """The rig's styles pose every animation on every body inside the cell; baked strips match the poses; figures compose."""
     Rg = R()
     cell = Rg["cell"]
+    for e in folk_tables.check():  # the literal GDScript enums against Assets/rigs/tables/folk.json
+        rep("error", e)
     for style, S in Rg["styles"].items():
         if "stand" not in S:
             rep("error", "folk style %s: no stand pose" % style)

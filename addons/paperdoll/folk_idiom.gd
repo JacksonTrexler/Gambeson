@@ -9,10 +9,11 @@ extends RefCounted
 # animation and index), so its motion comes from them (motion_of). build() makes a new animation or emote from a start pose and a short
 # list of idioms; folk.json routines are animations made that way at run time (with_routines).
 
-const LIMBS := ["al", "ar", "ll", "lr"]
-const NUMS := ["lean", "air", "x", "turn"]
-const MIRROR := {"ll": "lr", "lr": "ll", "al": "ar", "ar": "al"}
-const DROP := ["stage", "weight", "gravity", "hair", "tags", "motion"]  # what a built frame does not carry over from the one before
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_body.py. DROP: what a built frame does not carry over from the one before.
+static var LIMBS: Array = FolkTables.strings("limbs")
+static var NUMS: Array = FolkTables.strings("idiom.nums")
+static var MIRROR: Dictionary = FolkTables.at("idiom.mirror")
+static var DROP: Array = FolkTables.strings("idiom.drop")
 
 static var _routines := {}  # style -> its routines built (cleared with the rig: keyed on the rig dictionary too)
 

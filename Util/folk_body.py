@@ -20,12 +20,7 @@ import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig
 
-LIMBS = ("al", "ar", "ll", "lr")
-NUMS = ("lean", "air", "x", "turn")
-BUILD = {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0, "broad": -1, "hand": 0, "foot": 0}
-WEIGHTS = ("torso", "head", "arms", "hair", "mass")
-MIRROR = {"ll": "lr", "lr": "ll", "al": "ar", "ar": "al"}
-DROP = ("stage", "weight", "gravity", "hair", "tags", "motion")  # what a built frame does not carry over from the one before
+from folk_tables import LIMBS, NUMS, BUILD, WEIGHTS, MIRROR, DROP  # shared with FolkBuild and FolkIdiom (Assets/rigs/tables/folk.json)
 
 
 def R():

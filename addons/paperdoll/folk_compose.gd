@@ -7,8 +7,8 @@ extends RefCounted
 # (Assets/rigs/folk.d/50-magic.json). composed() adds them to a style's animations (UvFolk.anims's hook), tweaked() fits them to the
 # held weapon (UvFolk.armed's hook), energy() draws a pose's energy over a frame (UvFolk.frame's hook).
 
-const LIMBS := ["al", "ar", "ll", "lr"]
-const SWAP := {"al": "ar", "ar": "al", "hand_l": "hand_r", "hand_r": "hand_l"}
+static var LIMBS: Array = FolkTables.strings("limbs")  # Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_compose.py
+static var SWAP: Dictionary = FolkTables.at("compose.swap")
 const TONES := "1234"
 const BEHIND := "abcd"
 

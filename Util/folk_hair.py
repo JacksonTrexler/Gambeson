@@ -18,11 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PARTS = "Assets/uv/parts/folk"
-DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]  # 0 east, clockwise on screen (2 is down)
-N4 = [(0, -1), (-1, 0), (1, 0), (0, 1)]
-LENGTHS = {"short": 0, "shoulder": 3, "long": 8}  # rows the loose hair hangs past the jaw
-BEARDS = ("none", "stubble", "short", "long", "flowing")
-STYLES = ("straight", "long", "curly", "coily", "wild")
+from folk_tables import DIRS, N4, LENGTHS, BEARDS, STYLES, DROOP  # shared with FolkHair (Assets/rigs/tables/folk.json): DIRS 0 east, clockwise on screen (2 is down); LENGTHS rows the loose hair hangs past the jaw; DROOP a lock bending a step down: (on the back side, on the front)
 
 
 # ---- seeded choices (identical in FolkHair) ----
@@ -269,7 +265,6 @@ def arc_key(k, cx2, cy):
     return q if dx >= 0 else -q
 
 
-DROOP = {6: (5, 7), 5: (4, 4), 4: (3, 3), 7: (0, 0), 0: (1, 1)}  # a lock bending a step down: (on the back side, on the front)
 
 
 def spikes(f, s, rng, D):

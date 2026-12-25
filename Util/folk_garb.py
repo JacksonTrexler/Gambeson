@@ -28,24 +28,7 @@ FIGS = "Assets/uv/folk/figures"
 SHOTS = "/mnt/project-files/screenshots/tavern"
 TW, TH = 16, 24  # the folk texture
 SKIRT_W, SKIRT_H = 16, 12  # a robe's skirt cloth (HOOKS.md: the skirt reads it by whole pixels from its hem and its middle)
-PATTERNS = ("none", "stars", "sigils", "stripes", "moons")
-
-# sin of k * 5.625 degrees, x 256, k = 0..16 (a quarter turn): the hat's bend in whole numbers, the same in both runtimes
-SIN = (0, 25, 50, 74, 98, 121, 142, 162, 181, 198, 213, 226, 237, 245, 251, 255, 256)
-
-GLYPHS = {  # 3x3 marks: "#" its light tone, "+" its base tone
-    "star": [".+.", "+#+", ".+."],
-    "moon": [".##", "#..", ".##"],
-    "sigils": [[".#.", "#.#", ".#."], ["#.#", ".#.", "#.#"], ["##.", ".#.", ".##"], [".#.", ".##", "##."], [".#.", "#.#", "#.#"],
-               ["#.#", "###", ".#."]],
-}
-
-HAT = {"id": "", "brim": 11, "droop": 1, "crown": 7, "tip": 8, "flop": 2, "flop_dir": "back", "color": "#33509e",
-       "trim": "#e8b83a", "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a", "density": 3, "seed": 1,
-       "tags": [], "trim_tags": [], "pattern_tags": []}
-ROBE = {"id": "", "color": "#33509e", "trim": "#e8b83a", "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a",
-        "density": 3, "seed": 1, "sleeves": "long", "length": "ankle", "width": 1, "hood": "none", "hood_color": "", "belt": "",
-        "tags": ["fabric"], "trim_tags": [], "pattern_tags": [], "hood_tags": [], "belt_tags": []}
+from folk_tables import PATTERNS, SIN, GLYPHS, HAT, ROBE  # shared with FolkGarb (Assets/rigs/tables/folk.json): SIN is sin of k * 5.625 degrees x 256, k = 0..16 (a quarter turn), the hat's bend in whole numbers; GLYPHS are 3x3 marks, "#" its light tone, "+" its base tone
 
 
 def h3(a, b, c):

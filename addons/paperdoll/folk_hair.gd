@@ -10,13 +10,14 @@ extends RefCounted
 # All maths is integer: a 32-bit LCG for the seeded choices, an integer ellipse for the crown, rows then columns for every scan.
 
 const PARTS := "res://Assets/uv/parts/folk/"
-const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1),
-		Vector2i(0, -1), Vector2i(1, -1)]  # 0 east, clockwise on screen (2 is down)
-const N4: Array[Vector2i] = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]
-const LENGTHS := {"short": 0, "shoulder": 3, "long": 8}  # rows the loose hair hangs past the jaw
-const BEARDS := ["none", "stubble", "short", "long", "flowing"]
-const STYLES := ["straight", "long", "curly", "coily", "wild"]
-const DROOP := {6: [5, 7], 5: [4, 4], 4: [3, 3], 7: [0, 0], 0: [1, 1]}  # a lock bending a step down: [on the back side, on the front]
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_hair.py. DIRS: 0 east, clockwise on screen (2 is down); LENGTHS: rows the
+# loose hair hangs past the jaw; DROOP: a lock bending a step down: [on the back side, on the front].
+static var DIRS: Array[Vector2i] = FolkTables.vectors("hair.dirs")
+static var N4: Array[Vector2i] = FolkTables.vectors("hair.n4")
+static var LENGTHS: Dictionary = FolkTables.at("hair.lengths")
+static var BEARDS: Array = FolkTables.strings("hair.beards")
+static var STYLES: Array = FolkTables.strings("hair.styles")
+static var DROOP: Dictionary = FolkTables.int_keys("hair.droop")
 
 
 # ---- seeded choices (Util/folk_hair.py fnv, Rng) ----

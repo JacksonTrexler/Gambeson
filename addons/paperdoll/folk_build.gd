@@ -8,9 +8,10 @@ extends RefCounted
 # and the secondary response: on a figure with a species (or a weight) each frame's push (FolkIdiom.motion_of) moves the loose parts a
 # little. A figure with none of these draws exactly as before.
 
-const BUILD := {"arm_w": 0, "leg_w": 0, "torso_w": 0, "arm_len": 1.0, "leg_len": 1.0, "torso_len": 1.0, "broad": -1, "hand": 0, "foot": 0}  # broad -1: its body's shoulders
-const WEIGHTS := ["torso", "head", "arms", "hair", "mass"]
-const LIMBS := ["al", "ar", "ll", "lr"]
+# The tables below are Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk_body.py.
+static var BUILD: Dictionary = FolkTables.build()  # broad -1: its body's shoulders
+static var WEIGHTS: Array = FolkTables.strings("build.weights")
+static var LIMBS: Array = FolkTables.strings("limbs")
 
 
 static func R() -> Dictionary:

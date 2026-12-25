@@ -1,0 +1,60 @@
+{
+  "_about": "Constant tables the folk composer shares in Python (Util/folk_tables.py: folk*.py) and GDScript (addons/paperdoll/folk_tables.gd: FolkTables, read by folk*.gd and uv_folk.gd). One copy, so the two cannot drift. Not a rig (the rig loaders glob Assets/rigs/*.json, not this folder); the Python check compares it with the enums GDScript needs as literals. Integer-valued numbers read back as ints on both sides; a build default's kind (i or f) says which stay floats.",
+  "limbs": ["al", "ar", "ll", "lr"],
+  "idiom": {
+    "nums": ["lean", "air", "x", "turn"],
+    "mirror": {"ll": "lr", "lr": "ll", "al": "ar", "ar": "al"},
+    "drop": ["stage", "weight", "gravity", "hair", "tags", "motion"]
+  },
+  "build": {
+    "keys": [["arm_w", 0, "i"], ["leg_w", 0, "i"], ["torso_w", 0, "i"], ["arm_len", 1.0, "f"], ["leg_len", 1.0, "f"], ["torso_len", 1.0, "f"],
+             ["broad", -1, "i"], ["hand", 0, "i"], ["foot", 0, "i"]],
+    "weights": ["torso", "head", "arms", "hair", "mass"]
+  },
+  "compose": {
+    "swap": {"al": "ar", "ar": "al", "hand_l": "hand_r", "hand_r": "hand_l"}
+  },
+  "face": {
+    "depth": {"1": 224, "2": 188},
+    "lift": 36,
+    "mouths": ["closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none"],
+    "noses": ["rest", "wrinkle"]
+  },
+  "hair": {
+    "dirs": [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]],
+    "n4": [[0, -1], [-1, 0], [1, 0], [0, 1]],
+    "lengths": {"short": 0, "shoulder": 3, "long": 8},
+    "beards": ["none", "stubble", "short", "long", "flowing"],
+    "styles": ["straight", "long", "curly", "coily", "wild"],
+    "droop": {"6": [5, 7], "5": [4, 4], "4": [3, 3], "7": [0, 0], "0": [1, 1]}
+  },
+  "garb": {
+    "patterns": ["none", "stars", "sigils", "stripes", "moons"],
+    "sin": [0, 25, 50, 74, 98, 121, 142, 162, 181, 198, 213, 226, 237, 245, 251, 255, 256],
+    "glyphs": {
+      "star": [".+.", "+#+", ".+."],
+      "moon": [".##", "#..", ".##"],
+      "sigils": [[".#.", "#.#", ".#."], ["#.#", ".#.", "#.#"], ["##.", ".#.", ".##"], [".#.", ".##", "##."], [".#.", "#.#", "#.#"],
+                 ["#.#", "###", ".#."]]
+    },
+    "hat": {"id": "", "brim": 11, "droop": 1, "crown": 7, "tip": 8, "flop": 2, "flop_dir": "back", "color": "#33509e", "trim": "#e8b83a",
+            "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a", "density": 3, "seed": 1, "tags": [], "trim_tags": [], "pattern_tags": []},
+    "robe": {"id": "", "color": "#33509e", "trim": "#e8b83a", "trim_rows": 1, "pattern": "stars", "pattern_color": "#f4d24a", "density": 3,
+             "seed": 1, "sleeves": "long", "length": "ankle", "width": 1, "hood": "none", "hood_color": "", "belt": "",
+             "tags": ["fabric"], "trim_tags": [], "pattern_tags": [], "hood_tags": [], "belt_tags": []}
+  },
+  "materials": {
+    "owners": {"head": 100, "hair": 101, "helmet": 102, "eyes": 103, "weapon": 104},
+    "component": 110,
+    "motion": ["rigid", "bouncy", "flowing"]
+  },
+  "skin": {
+    "upper": 16, "shade": 32, "torso": 64, "skirt": 128,
+    "rest_w": 67.5,
+    "add": ["x", "air", "lean", "turn"],
+    "capped": "uUaAiIkK",
+    "gleam": ["#f4f6f7", "#cfe0ff"],
+    "jostle": {"up": [0, -1], "down": [0, 1], "left": [-1, 0], "right": [1, 0]},
+    "legs": "iIkKfF", "trunk": "sbtn", "arms": "uUaAhH"
+  }
+}

@@ -9,15 +9,19 @@ extends RefCounted
 # the same dressed frames, pixel for pixel (Tests/folk_test.gd). Write any float maths here as it is written there.
 
 const RIG := "folk"
-const UPPER := 16
-const SHADE := 32
-const TORSO := 64
-const SKIRT := 128  # a robe's skirt hanging from the hips over the legs: dressed only by the piece that has one (prepare: skirt_i)
-const REST_W := 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
-const ADD := ["x", "air", "lean", "turn"]
-const LIMBS := ["al", "ar", "ll", "lr"]
-const CAPPED := "uUaAiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
-const GLEAM := [Color("#f4f6f7"), Color("#cfe0ff")]
+# Assets/rigs/tables/folk.json (FolkTables), shared with Util/folk.py. UPPER, SHADE, TORSO, SKIRT: flag bits over the region id in a pixel's blue
+# channel (SKIRT: a robe's skirt hanging from the hips over the legs: dressed only by the piece that has one (prepare: skirt_i)); REST_W: the
+# angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it; ADD: pose numbers a live effect adds to; CAPPED: limb bones
+# run half a pixel past each joint, so a bent elbow or knee stays whole.
+static var UPPER: int = FolkTables.at("skin.upper")
+static var SHADE: int = FolkTables.at("skin.shade")
+static var TORSO: int = FolkTables.at("skin.torso")
+static var SKIRT: int = FolkTables.at("skin.skirt")
+static var REST_W: float = FolkTables.at("skin.rest_w")
+static var ADD: Array = FolkTables.strings("skin.add")
+static var LIMBS: Array = FolkTables.strings("limbs")
+static var CAPPED: String = FolkTables.at("skin.capped")
+static var GLEAM: Array = FolkTables.colors("skin.gleam")
 # a combat style's action (anims.json uv styles) -> the folk animation that plays it
 const ACT := {"thrust": "thrust", "slash": "attack", "slam": "slam", "brandish": "flourish", "triumph": "triumph", "guard": "guard",
 		"off-keel": "hurt"}
@@ -494,9 +498,9 @@ static func hair_parts(hair: Dictionary, face: Dictionary, shift: Vector2i, eye_
 	return [core, back, front]
 
 
-const LEGS := "iIkKfF"
-const TRUNK := "sbtn"
-const ARMS := "uUaAhH"
+static var LEGS: String = FolkTables.at("skin.legs")
+static var TRUNK: String = FolkTables.at("skin.trunk")
+static var ARMS: String = FolkTables.at("skin.arms")
 
 
 static func letter_at(u: int, v: int) -> String:
@@ -573,7 +577,7 @@ static func hair_mask(path: String) -> Dictionary:
 	return out
 
 
-const JOSTLE := {"up": Vector2i(0, -1), "down": Vector2i(0, 1), "left": Vector2i(-1, 0), "right": Vector2i(1, 0)}
+static var JOSTLE: Dictionary = FolkTables.vector_dict("skin.jostle")
 
 
 # Hair pixels jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from there, the lower the
