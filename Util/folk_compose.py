@@ -330,6 +330,10 @@ def weapon_set(fig):
     """The figure's weapon set (UvFolk.weapon_set): its own, its weapon's folk_set, else its weapon class's."""
     if fig.get("weapon_set"):
         return fig["weapon_set"]
+    import folk_grip
+    gs = folk_grip.weapon_set(fig)  # the set its grip in use plays (docs/folk/weapons.md)
+    if gs:
+        return gs
     if fig.get("weapon"):
         side = rig.load(rig.side_of(fig["weapon"]))
         if "folk_set" in side:  # as UvFolk.weapon_set: a sidecar's own set, even none

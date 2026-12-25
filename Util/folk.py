@@ -28,6 +28,7 @@ import folk_face
 import folk_tables  # constant tables shared with the GDScript runtime (Assets/rigs/tables/folk.json)
 import folk_compose  # composed animations: magic casts, variants, weapon tweaks, energy (docs/folk/magic.md)
 import folk_hair  # generated hair layers and beards (Util/folk_hair.py)
+import folk_grip  # grips: two hands on a weapon, the off-hand item (docs/folk/weapons.md)
 import folk_garb  # wizard hats, robes and hoods made from a figure's "garb" (docs/folk/garb.md)
 
 RIG = "folk"
@@ -786,6 +787,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
             img.putpixel((X, Y), c)
             if own is not None:
                 own[(X, Y)] = hown[(X, Y)]
+    folk_grip.offhand(img, fig, ctx, fr, o, pose, hands)  # the off-hand item in the near hand (docs/folk/weapons.md)
     if own is not None:  # material tags change their parts' pixels (Util/folk_materials.py)
         FM.apply(img, fig, ctx, pose, sub, own)
     if sub.get("gleam") or pose.get("gleam"):
@@ -834,6 +836,7 @@ def compose(fig, pad=0):
     for n, a in armed(anims(style), folk_compose.casting_set(fig)).items():  # only casters get the composed casts (folk_compose gate)
         for k, p in enumerate(a["frames"]):
             pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
+            pose = folk_grip.gripped(fig, pose)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
             out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
             i += 1
     return out

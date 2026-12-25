@@ -513,6 +513,9 @@ func show_slot(slot: String) -> void:
 		var b := _cell(p.shown() if p.title != "" else p.texture.resource_path.get_file().get_basename(), _thumb(slot, p), group)
 		b.button_pressed = now == p if is_piece else p.texture.resource_path.trim_prefix("res://") == cur
 		b.pressed.connect(pick.bind(slot, p))
+		if rig == UvFolk.RIG and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
+			b.disabled = true  # greyed out: both hands are on the weapon (docs/folk/weapons.md)
+			b.tooltip_text = "Both hands are on the weapon"
 	if rig == UvFolk.RIG and slot in ["hair", "beard"]:  # made on the spot for this face, in its hair colour (FolkHair)
 		var mine: Dictionary = doll.spec().get(slot + "_spec", {}) if doll.spec().get(slot + "_spec") is Dictionary else {}
 		for v: String in (HAIR_STYLES if slot == "hair" else BEARD_LENGTHS):
@@ -588,6 +591,11 @@ static func _put(d: UvDoll, slot: String, p: SpritePart) -> void:
 func pick(slot: String, p: SpritePart) -> void:
 	_put(doll, slot, p)
 	status.text = "%s: %s" % [slot.capitalize(), p.shown() if p else "none"]
+	if rig == UvFolk.RIG:  # two hands on a weapon and an off-hand item don't go together (docs/folk/weapons.md)
+		for s: String in FolkGrip.settled(doll.spec(), slot):
+			if s in ["weapon", "offhand"]:
+				_put(doll, s, null)
+				status.text += " (off hand cleared: both hands on the weapon)" if s == "offhand" else " (weapon cleared: it needs both hands)"
 	_changed()
 
 

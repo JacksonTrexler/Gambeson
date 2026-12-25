@@ -826,6 +826,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		if own != null:
 			for k: Vector2i in hands:
 				own[k] = hown[k]
+	FolkGrip.offhand(img, fig, ctx, fr, o, pose, hands)  # the off-hand item in the near hand (docs/folk/weapons.md)
 	if own != null:  # material tags change their parts' pixels (folk_materials.gd)
 		FolkMaterials.apply(img, fig, ctx, pose, sub, own)
 	if sub.get("gleam", false) or pose.get("gleam", false):
@@ -964,6 +965,7 @@ static func compose(fig: Dictionary, pad := 0) -> Array[Image]:
 		var k := 0
 		for p: Dictionary in A[n]["frames"]:
 			var pose := FolkBuild.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+			pose = FolkGrip.gripped(fig, pose)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
 			out.append(frame(fig, ctx, pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
@@ -1042,6 +1044,7 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
 	var st := stand(style)
 	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
 	return modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st)
 
 
@@ -1064,6 +1067,9 @@ static func weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 static func _weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 	if fig.get("weapon_set"):
 		return String(fig["weapon_set"])
+	var gs := FolkGrip.weapon_set(fig)  # the set its grip in use plays (docs/folk/weapons.md)
+	if gs != "":
+		return gs
 	if fig.get("weapon"):
 		var info := UvFigure.part(fig["weapon"]).info()
 		if info.has("folk_set"):

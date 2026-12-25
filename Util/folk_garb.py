@@ -1091,6 +1091,8 @@ def skirt_of(ctx, side):
     if side.get("skirt_len"):
         ctx["skirt_len"] = side["skirt_len"]
     ctx["skirt_w"] = int(side.get("skirt_w", 0))
+    if side.get("skirt_cut"):  # a skirt's own cut (folk_armor: a fauld stops above the knee, a tabard tail's sides): rows left out per column
+        ctx["skirt_cut"] = [int(c) for c in side["skirt_cut"]]
     g = side.get("garb")
     if isinstance(g, dict) and g.get("hem") == "tattered" and side.get("skirt_tex"):  # a torn hem: each cloth column's torn rows
         ctx["skirt_cut"] = tatters(int(g.get("seed", 1)))  # (HOOKS.md: the skirt leaves them out, so what hangs behind shows)

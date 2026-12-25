@@ -1304,6 +1304,8 @@ static func skirt_of(ctx: Dictionary, side: Dictionary) -> void:
 	if side.get("skirt_len"):
 		ctx["skirt_len"] = side["skirt_len"]
 	ctx["skirt_w"] = int(side.get("skirt_w", 0))
+	if side.get("skirt_cut") is Array:  # a skirt's own cut (FolkArmor: a fauld stops above the knee, a tabard tail's sides)
+		ctx["skirt_cut"] = (side["skirt_cut"] as Array).map(func(c: Variant) -> int: return int(c))
 	var g: Variant = side.get("garb")
 	if g is Dictionary and String((g as Dictionary).get("hem", "")) == "tattered" and side.get("skirt_tex"):  # a torn hem: each column's
 		ctx["skirt_cut"] = tatters(int((g as Dictionary).get("seed", 1)))  # torn rows (HOOKS.md: the skirt leaves them out)
