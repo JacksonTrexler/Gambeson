@@ -62,8 +62,8 @@ func test_skin_ignores_trig_noise() -> void:
 					UvFolk.jitter = 0.0
 					if got[0] != want[0] or _anchors(got[1]) != _anchors(want[1]):
 						moved += 1
-				n += 1
-	ok(n > 100 and moved == 0, "trig nudged by 1e-12 moves no pixel or anchor (%d of %d frames moved)" % [moved, n])
+					n += 1
+	ok(n > 100 and moved == 0, "trig nudged by +-1e-12 moves no pixel or anchor (%d of %d nudged frames moved)" % [moved, n])
 
 
 # Anchors as text with every number an integer (the sidecar's JSON reads back as floats).

@@ -84,11 +84,13 @@ static func rnd(x: float) -> int:
 # libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
 # other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (Util/folk.py snap).
 const SNAP := 1e6
+const INSIDE := 1e-9
 static var jitter := float(OS.get_environment("FOLK_JITTER"))  # a test hook: every trig result nudged by this much first
 
 
-static func snap(x: float) -> float:
-	return floor((x + jitter) * SNAP + 0.5) / SNAP
+static func snap(x: float) -> float:  # then 1e-9 toward zero: an exact 0.5 or 1 lands just inside (Util/folk.py snap)
+	var q := floor((x + jitter) * SNAP + 0.5) / SNAP
+	return q - INSIDE if q > 0.0 else (q + INSIDE if q < 0.0 else q)
 
 
 static func sinq(r: float) -> float:

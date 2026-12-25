@@ -61,12 +61,15 @@ def rad(a):
 # libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
 # other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (UvFolk.snap alike).
 SNAP = 1e6
+INSIDE = 1e-9
 JITTER = float(os.environ.get("FOLK_JITTER") or 0)  # a test hook: every trig result nudged by this much first (folk.py bake --jitter)
 
 
 def snap(x):
-    """A trig result on the 1e-6 grid, so last-bit noise (or JITTER) can't move it."""
-    return math.floor((x + JITTER) * SNAP + 0.5) / SNAP
+    """A trig result on the 1e-6 grid, then 1e-9 toward zero (an exact 0.5 or 1 lands just inside, the side folk_qa likes best), so
+    last-bit noise (or JITTER) can't move it."""
+    q = math.floor((x + JITTER) * SNAP + 0.5) / SNAP
+    return q - INSIDE if q > 0 else (q + INSIDE if q < 0 else q)
 
 
 def sin(r):
