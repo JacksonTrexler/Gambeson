@@ -14,6 +14,7 @@ const RIG_PATH := "res://Assets/rigs/folk.json"
 const PIECES := "res://Assets/uv/pieces/folk/"
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
+const UNDO_DEPTH := 40  # strokes Undo can take back
 const COLUMN := 150  # the Animate tab's side columns, design px
 const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
@@ -53,6 +54,9 @@ var paint_mat := "armor"
 var paint_tone := 2
 var canvas: Control
 var paint_preview: TextureRect
+var paint_erase := false  # the Erase toggle: a stroke clears texels instead
+var paint_at := Vector2i.ZERO  # the keyboard and pad's cursor on the canvas
+var _undo: Array[Image] = []  # the painting before each stroke, newest last (UNDO_DEPTH)
 var paint_first: OptionButton  # the Paint tab's first control (a pad starts there)
 
 
@@ -61,6 +65,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	load_anim()
+	_preview_paint()
 
 
 func _build() -> void:
@@ -274,7 +279,10 @@ func leave() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if Pad.back(e):
+	if e.is_action_pressed(&"ui_undo") and canvas and canvas.is_visible_in_tree():
+		get_viewport().set_input_as_handled()
+		undo_paint()
+	elif Pad.back(e):
 		get_viewport().set_input_as_handled()
 		leave()
 
@@ -520,6 +528,16 @@ func _build_paint(tabs: TabContainer) -> void:
 	_picker(left, "Material", mats, func(v: String) -> void: paint_mat = v).select(mats.find(paint_mat))
 	_picker(left, "Tone", PackedStringArray(["deep", "shadow", "base", "light"]), func(v: String) -> void:
 		paint_tone = ["deep", "shadow", "base", "light"].find(v)).select(2)
+	var erase := CheckButton.new()
+	erase.name = "Erase"
+	erase.text = "Erase"
+	erase.toggled.connect(func(on: bool) -> void: paint_erase = on)
+	left.add_child(erase)
+	var undo := Button.new()
+	undo.name = "Undo"
+	undo.text = "Undo"
+	undo.pressed.connect(undo_paint)
+	left.add_child(undo)
 	var save := Button.new()
 	save.text = "Save piece"
 	save.pressed.connect(func() -> void: save_piece("painted"))
@@ -529,8 +547,11 @@ func _build_paint(tabs: TabContainer) -> void:
 	var tw: int = UvFolk.R()["texture"][0]
 	var th: int = UvFolk.R()["texture"][1]
 	canvas.custom_minimum_size = Vector2(tw, th) * PAINT_ZOOM
+	canvas.focus_mode = Control.FOCUS_ALL  # a pad or the keys paint with a cursor (_paint_input)
 	canvas.gui_input.connect(_paint_input)
 	canvas.draw.connect(_draw_canvas)
+	canvas.focus_entered.connect(canvas.queue_redraw)
+	canvas.focus_exited.connect(canvas.queue_redraw)
 	tab.add_child(canvas)
 	paint_preview = TextureRect.new()
 	paint_preview.name = "Preview"
@@ -540,6 +561,9 @@ func _build_paint(tabs: TabContainer) -> void:
 	paint_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab.add_child(paint_preview)
 	paint_img = Image.create_empty(tw, th, false, Image.FORMAT_RGBA8)
+	tabs.tab_changed.connect(func(i: int) -> void:
+		if tabs.get_tab_control(i) == tab:
+			_preview_paint())  # the preview shows the body as soon as the tab opens
 
 
 func tone_colour() -> Color:
@@ -564,9 +588,55 @@ func paint(uv: Vector2i, erase := false) -> bool:
 
 
 func _paint_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		begin_stroke()
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and e.button_mask != 0):
 		var right: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT)
-		paint(Vector2i(e.position / PAINT_ZOOM), right)
+		paint(Vector2i(e.position / PAINT_ZOOM), right != paint_erase)
+		paint_at = Vector2i(e.position / PAINT_ZOOM)
+		canvas.grab_focus()
+	elif e.is_pressed():
+		_paint_key(e)
+
+
+# The keys and the pad: the arrows or d-pad move the cursor (at the canvas's edge they go on to the next control), Enter or A paints (Space
+# the other way round from the Erase toggle); a held key keeps painting.
+func _paint_key(e: InputEvent) -> void:
+	var dir := Vector2i.ZERO
+	for pair: Array in [[&"ui_up", Vector2i.UP], [&"ui_down", Vector2i.DOWN], [&"ui_left", Vector2i.LEFT], [&"ui_right", Vector2i.RIGHT]]:
+		if e.is_action_pressed(pair[0], true):  # held: it repeats
+			dir = pair[1]
+	if dir != Vector2i.ZERO:
+		var to := paint_at + dir
+		var tw: int = UvFolk.R()["texture"][0]
+		var th: int = UvFolk.R()["texture"][1]
+		if to.x < 0 or to.y < 0 or to.x >= tw or to.y >= th:
+			return  # off the canvas: the focus moves on
+		paint_at = to
+		canvas.queue_redraw()
+		canvas.accept_event()
+	elif e.is_action_pressed(&"ui_accept", true) or e.is_action_pressed(&"ui_select", true):
+		if not e.is_echo():
+			begin_stroke()
+		paint(paint_at, paint_erase != e.is_action(&"ui_select"))
+		canvas.accept_event()
+
+
+# Remember the painting before a stroke (Undo puts it back).
+func begin_stroke() -> void:
+	_undo.append(paint_img.duplicate() as Image)
+	if _undo.size() > UNDO_DEPTH:
+		_undo.pop_front()
+
+
+# Take back the last stroke. Whether there was one.
+func undo_paint() -> bool:
+	if _undo.is_empty():
+		return false
+	paint_img.copy_from(_undo.pop_back())  # the same image: the body's drawing holds it
+	canvas.queue_redraw()
+	_preview_paint()
+	return true
 
 
 func _draw_canvas() -> void:
@@ -579,11 +649,16 @@ func _draw_canvas() -> void:
 			if ch == ".":
 				continue
 			var mine := letters == "*" or letters.contains(ch)
-			canvas.draw_rect(r, Color(0.3, 0.32, 0.38) if mine else Color(0.18, 0.18, 0.22))
+			canvas.draw_rect(r, Color(0.2, 0.22, 0.27) if mine else Color(0.13, 0.13, 0.16))
 			var c := paint_img.get_pixel(u, v)
 			if c.a > 0:
 				canvas.draw_rect(r, c)
+				canvas.draw_rect(r.grow(-1), Color(1, 1, 1, 0.45), false)  # painted: framed
+			elif mine:
+				canvas.draw_rect(Rect2(r.get_center() - Vector2.ONE, Vector2(2, 2)), Color(1, 1, 1, 0.22))  # open to paint: dotted
 			canvas.draw_rect(r, Color(0, 0, 0, 0.35), false)
+	if canvas.has_focus():
+		canvas.draw_rect(Rect2(Vector2(paint_at) * PAINT_ZOOM, Vector2.ONE * PAINT_ZOOM), Ui.GOLD, false, 2.0)
 
 
 # The painted texture on the body, over what it wears, live.
