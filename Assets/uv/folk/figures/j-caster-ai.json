@@ -1,0 +1,35 @@
+{
+ "title": "scholar mage ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "caster_general",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-classic-blue-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "hair": "Assets/uv/parts/folk/gen-hair-curly-shoulder-blond-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/staff-nne-ai.png",
+ "offhand": "Assets/parts/weapon/tome-nne-ai.png",
+ "ramps": {
+  "skin": "#b08a6c",
+  "hair": "#c9a45a",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "brown",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "classic-blue",
+   "hood": "down",
+   "belt": "#5a3a1e"
+  }
+ }
+}

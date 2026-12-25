@@ -11,7 +11,8 @@ swords, twohanded weapons (or using 1.5 handed weapons with two hands) and offha
   two hands  a frame with "two": true has both hands on the grip: the near hand (al) is solved onto the weapon's hilt, "hilt" pixels
              from the grip toward the pommel (the weapon's sidecar, or the frame's own), on the figure's own body (gripped()).
   off-hand   an off-hand item (a lantern, a holy symbol, a buckler: slot "offhand") draws in the near hand, which takes a simple hold
-             pose (grips.offhand), over the body (a buckler over the hand too), behind it when the near arm is behind.
+             pose (grips.offhand) unless the frame says "own_hand" (it poses the near arm itself), over the body (a buckler over the
+             hand too), behind it when the near arm is behind.
 
 addons/paperdoll/folk_grip.gd (FolkGrip) does the same in Godot, pixel for pixel (Tests/folk_twohand_test.gd).
 
@@ -135,7 +136,7 @@ def hilt_at(fig, g, hilt):
     (ties: the farther, then by x, y), so the hand lands on the drawn hilt; else straight back along the weapon's turn."""
     import folk
     a = folk.rad((3 + g) * 22.5)  # the turn's compass point (PartOps.NAMES: from east, counter-clockwise)
-    tx, ty = math.cos(a), -math.sin(a)
+    tx, ty = folk.cos(a), -folk.sin(a)  # snapped trig (folk.snap): the same on every machine
     best, at = None, None
     h2 = hilt * hilt
     for x, y in weapon_px(fig["weapon"], g):
@@ -191,19 +192,19 @@ def solve(body, pose, k, target):
     vy = py - sh[1]
     D = math.sqrt(vx * vx + vy * vy)
     D = min(max(D, abs(L1 - L2) + 0.01), L1 + L2 - 0.01)
-    phi = math.atan2(vx, vy) * 180.0 / math.pi
+    phi = folk.snap(math.atan2(vx, vy)) * 180.0 / math.pi  # trig snapped (folk.snap): machine-proof
     c = min(max((L1 * L1 + D * D - L2 * L2) / (2.0 * L1 * D), -1.0), 1.0)
-    alpha = math.acos(c) * 180.0 / math.pi
+    alpha = folk.snap(math.acos(c)) * 180.0 / math.pi
     up = phi + alpha
-    y1, y2 = math.cos(folk.rad(up)), math.cos(folk.rad(phi - alpha))
+    y1, y2 = folk.cos(folk.rad(up)), folk.cos(folk.rad(phi - alpha))
     if abs(y1 - y2) * L1 < 0.5:  # as low either way: the elbow back (toward screen left)
-        if math.sin(folk.rad(phi - alpha)) < math.sin(folk.rad(up)):
+        if folk.sin(folk.rad(phi - alpha)) < folk.sin(folk.rad(up)):
             up = phi - alpha
     elif y2 > y1:  # the elbow the lower way
         up = phi - alpha
-    ex = sh[0] + L1 * math.sin(folk.rad(up))
-    ey = sh[1] + L1 * math.cos(folk.rad(up))
-    fore = math.atan2(px - ex, py - ey) * 180.0 / math.pi
+    ex = sh[0] + L1 * folk.sin(folk.rad(up))
+    ey = sh[1] + L1 * folk.cos(folk.rad(up))
+    fore = folk.snap(math.atan2(px - ex, py - ey)) * 180.0 / math.pi
     u0, f0 = _rnd(up), _rnd(fore)
     res = [u0, f0]
     h = folk.bones(body, _with(pose, k, u0, f0))[1][ARM[k][1]]
@@ -266,7 +267,7 @@ def gripped(fig, pose):
             pose = p
         u, f = solve(body, pose, "al", T)
         return _with(pose, "al", u, f)
-    if offhand_drawn(fig):
+    if offhand_drawn(fig) and not pose.get("own_hand"):  # a frame with "own_hand" poses the near arm itself: the item stays in that hand
         H = rules().get("offhand", {})
         hold = H.get("holds", {}).get(side(fig["offhand"]).get("hold", ""), H.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover)
         st = folk.stand(fig.get("style") if fig.get("style") in R()["styles"] else R()["default_style"])
@@ -630,8 +631,9 @@ def check():
         for st in folk.R()["styles"]:
             A = folk.armed(folk.anims(st), s)
             for n in list(LOOPS) + ["attack", "thrust", "slam", "guard", "hurt"] + (["sweep"] if "sweep" in ws["anims"] else []):
-                if len(A[n]["frames"]) != 8:
-                    errs.append("%s %s %s: %d frames (want 8)" % (s, st, n, len(A[n]["frames"])))
+                k = len(A[n]["frames"])  # loops 8; a blow at least 8 (a style's longer blow spreads the set's 8 arms over its frames: folk.armed)
+                if k != 8 and (n in LOOPS or k < 8):
+                    errs.append("%s %s %s: %d frames (want 8)" % (s, st, n, k))
             for n in LEADS:
                 if len(A[n]["frames"]) != 2:
                     errs.append("%s %s %s: %d frames (want 2)" % (s, st, n, len(A[n]["frames"])))

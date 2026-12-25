@@ -1,0 +1,27 @@
+{
+ "title": "coin pouch ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "cloth": [
+   "#908761",
+   "#97896e",
+   "#9a8873"
+  ],
+  "leather": [
+   "#291f02",
+   "#332100",
+   "#703e1e"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "hang"
+}

@@ -363,7 +363,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	# metallic: one glint on the part's upper edge, slid along it by the lean, turn and tilt; a softer one below and behind it
 	var k := UvFolk.rnd(float(pose.get("lean", 0)) / 3.0) + int(pose.get("turn", 0))
 	if pose.get("tilt") != null:
-		k += UvFolk.rnd(2.0 * cos(UvFolk.rad(float(posmod(int(pose["tilt"]), 16)) * 22.5)))
+		k += UvFolk.rnd(2.0 * UvFolk.cosq(UvFolk.rad(float(posmod(int(pose["tilt"]), 16)) * 22.5)))
 	k = clampi(k, -3, 3)
 	var mg := _group(st, tagged, "metallic")
 	for src: int in _sorted_keys(mg):

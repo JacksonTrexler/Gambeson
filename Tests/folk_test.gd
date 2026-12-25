@@ -46,6 +46,26 @@ func test_skin_matches_python() -> void:
 	ok(n >= 15, "baked strips found (%d: 3 styles x 5 bodies)" % n)
 
 
+# The bake is machine-proof: every trig result nudged by +-1e-12 (more than the last-bit libm difference between macOS and glibc) skins
+# every heavy and nimble frame the same (UvFolk.snap; Util/folk.py check holds the Python side).
+func test_skin_ignores_trig_noise() -> void:
+	var moved := 0
+	var n := 0
+	for style: String in ["heavy", "nimble"]:
+		var A := UvFolk.anims(style)
+		for name: String in A:
+			for p: Dictionary in A[name]["frames"]:
+				var want := UvFolk.skin("medium", UvFolk.full(style, p))
+				for j: float in [1e-12, -1e-12]:
+					UvFolk.jitter = j
+					var got := UvFolk.skin("medium", UvFolk.full(style, p))
+					UvFolk.jitter = 0.0
+					if got[0] != want[0] or _anchors(got[1]) != _anchors(want[1]):
+						moved += 1
+					n += 1
+	ok(n > 100 and moved == 0, "trig nudged by +-1e-12 moves no pixel or anchor (%d of %d nudged frames moved)" % [moved, n])
+
+
 # Anchors as text with every number an integer (the sidecar's JSON reads back as floats).
 static func _anchors(a: Dictionary) -> String:
 	var keys := a.keys()
@@ -156,6 +176,38 @@ func test_unit_leads_in_and_winces() -> void:
 	if fx:
 		fx._process(1.0)
 	ok(u.sprite.self_modulate.a == 1.0, "and hands back when it is over")
+	u.free()
+
+
+# A class's style (UvFolk.style_for, a style's `roles`): the most specific listed wins (further down its `like` chain), none is "".
+# DollLook.dressed: the doll's own style first, then its unit's class's, then the figure's.
+func test_class_style() -> void:
+	var rig := {"styles": {
+		"grunt": {"like": "general", "roles": ["fighter"]}, "brute": {"like": "grunt", "roles": ["fighter", "berserker"]},
+		"general": {"roles": ["fighter", "paladin"]}, "twin": {"roles": ["paladin"]}, "odd": {"roles": ["bard"]}, "loop": {"like": "loop", "roles": ["spin"]}}}
+	for c: Array in [["paladin", "general"], ["fighter", "brute"], ["berserker", "brute"], ["bard", "odd"], ["spin", "loop"], ["rogue", ""], ["", ""]]:
+		ok(UvFolk.style_for(c[0], rig) == c[1], "%s plays %s (%s)" % [c[0], c[1], UvFolk.style_for(c[0], rig)])
+	var st: Dictionary = UvFolk.R()["styles"]
+	var was := {}  # every real style's roles, held aside so only heavy claims a class while this runs (class styles list fighter, bard...)
+	for k: String in st:
+		if (st[k] as Dictionary).has("roles"):
+			was[k] = (st[k] as Dictionary)["roles"]
+			(st[k] as Dictionary).erase("roles")
+	(st["heavy"] as Dictionary)["roles"] = ["fighter"]
+	UvFolk._roled.clear()
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.role = load("res://Roles/fighter.tres")
+	u.doll = _doll()
+	ok((DollLook.dressed(u) as UvDoll).style == &"heavy" and (u.doll as UvDoll).style == &"", "its class's style dresses it, the doll itself untouched")
+	(u.doll as UvDoll).style = &"nimble"
+	ok((DollLook.dressed(u) as UvDoll).style == &"nimble", "a style it was given wins over its class's")
+	u.role = load("res://Roles/bard.tres")
+	(u.doll as UvDoll).style = &""
+	ok((DollLook.dressed(u) as UvDoll).style == &"", "a class with no style keeps the figure's")
+	(st["heavy"] as Dictionary).erase("roles")
+	for k: String in was:
+		(st[k] as Dictionary)["roles"] = was[k]
+	UvFolk._roled.clear()
 	u.free()
 
 

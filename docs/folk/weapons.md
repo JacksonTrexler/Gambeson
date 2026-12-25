@@ -76,6 +76,9 @@ Slot `offhand` (an anchored slot on the folk rig, so the Tavern lists it and `Uv
 (it hangs or stands as drawn), the near arm in a simple hold pose from its sidecar's `hold` (`grips.offhand.holds`: `hang` at the side,
 `grip` low before the body, `cover` held forward) plus half the frame's own swing (`follow`). Drawn over the body with the hand's fingers
 over its handle; a buckler (`cover`) over the hand; only where nothing is drawn while the near arm is behind the body.
+A frame with `"own_hand": true` poses the near arm itself (a class's signature move: the fighter's shield bash, the martial brace, the
+caster's study, the merchant's weigh): the hold pose is skipped and the item stays in the hand wherever the frame puts it. More trinkets
+drawn by hand (not from `folk_grip.py art`'s pixel maps): `round-shield` (cover), `tome` (grip), `coin-pouch` (hang), the same format.
 
 ## Hooks
 

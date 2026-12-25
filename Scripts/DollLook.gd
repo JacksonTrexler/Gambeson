@@ -27,6 +27,11 @@ static func dressed(u: Unit) -> Paperdoll:
 	var d := u.doll.wearing(mine)
 	if d is UvDoll and not u.material_fx.is_empty():  # its live wounds and wetness (Unit.wound, Unit.wet)
 		d = (d as UvDoll).tagged(u.live_tags())
+	if d is UvDoll and (d as UvDoll).style == &"" and u.role != null:  # no style of its own: its class's (UvFolk.style_for), else the figure's
+		var st := UvFolk.style_for(u.role.resource_path.get_file().get_basename())
+		if st != "" and (d as UvDoll).rig_name() == UvFolk.RIG:
+			d = (d as UvDoll).copy()
+			(d as UvDoll).style = StringName(st)
 	return d
 
 

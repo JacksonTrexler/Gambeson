@@ -335,7 +335,7 @@ def apply(img, fig, ctx, pose, sub, own):
     # metallic: one glint on the part's upper edge, slid along it by the lean, turn and tilt; a softer one below and behind it
     k = folk.rnd(float(pose.get("lean", 0)) / 3.0) + int(pose.get("turn", 0))
     if pose.get("tilt") is not None:
-        k += folk.rnd(2.0 * math.cos(folk.rad(float(int(pose["tilt"]) % 16) * 22.5)))
+        k += folk.rnd(2.0 * folk.cos(folk.rad(float(int(pose["tilt"]) % 16) * 22.5)))
     k = min(max(k, -3), 3)
     for src, ps in sorted(group("metallic").items()):
         best = ps[0]

@@ -32,6 +32,8 @@ static var _skins := {}  # body and pose (as text) -> skin(): a look's tags or d
 const SKINS_MAX := 2048
 static var _played := {}  # "style|weapon set" -> played(): the animations as they play
 static var _played_rig: Variant = null  # the rig dictionary _played was built from
+static var _roled := {}  # role id -> style_for()
+static var _roled_rig: Variant = null  # the rig dictionary _roled was read from
 
 
 static func R() -> Dictionary:
@@ -44,6 +46,39 @@ static func is_folk(fig: Dictionary) -> bool:
 
 static func styles() -> PackedStringArray:
 	return PackedStringArray((R().get("styles", {}) as Dictionary).keys())
+
+
+# The style that suits a class (a style's `roles`: Roles/<id>.tres ids, folk.d/60-*.json), "" for none. Several list it: the most specific wins,
+# the one furthest down its `like` chain (a fighter style `like` martial_general beats it); a tie goes to the earlier name. `rig` is the
+# folk rig to read (a test's fixture); the game's own is cached by its dictionary.
+static func style_for(role_id: String, rig: Dictionary = {}) -> String:
+	if role_id == "":
+		return ""
+	var mine := rig.is_empty()
+	if mine:
+		rig = R()
+		if _roled_rig != rig:
+			_roled.clear()
+			_roled_rig = rig
+		if _roled.has(role_id):
+			return _roled[role_id]
+	var S: Dictionary = rig.get("styles", {})
+	var best := ""
+	var deep := -1
+	for st: String in S:
+		if not role_id in (S[st] as Dictionary).get("roles", []):
+			continue
+		var d := 0
+		var at: String = st
+		while S.has(at) and String((S[at] as Dictionary).get("like", "")) != "" and d < S.size():
+			at = String((S[at] as Dictionary)["like"])
+			d += 1
+		if d > deep:
+			best = st
+			deep = d
+	if mine:
+		_roled[role_id] = best
+	return best
 
 
 static func style_of(fig: Dictionary) -> String:
@@ -79,6 +114,26 @@ static func rad(a: float) -> float:
 
 static func rnd(x: float) -> int:
 	return int(floor(x + 0.5))
+
+
+# libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
+# other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (Util/folk.py snap).
+const SNAP := 1e6
+const INSIDE := 1e-9
+static var jitter := float(OS.get_environment("FOLK_JITTER"))  # a test hook: every trig result nudged by this much first
+
+
+static func snap(x: float) -> float:  # then 1e-9 toward zero: an exact 0.5 or 1 lands just inside (Util/folk.py snap)
+	var q := floorf((x + jitter) * SNAP + 0.5) / SNAP
+	return q - INSIDE if q > 0.0 else (q + INSIDE if q < 0.0 else q)
+
+
+static func sinq(r: float) -> float:
+	return snap(sin(r))
+
+
+static func cosq(r: float) -> float:
+	return snap(cos(r))
 
 
 # ---- poses ----
@@ -152,7 +207,7 @@ static func _scaled(p: Dictionary, st0: Dictionary, st1: Dictionary, amp: float)
 # Points are [x, y] of 64-bit floats, not Vector2 (32-bit): the same numbers as the Python reference, to the last bit.
 static func dv(a: float) -> Array:
 	var r := rad(a)
-	return [sin(r), cos(r)]
+	return [sinq(r), cosq(r)]
 
 
 static func add(p: Array, q: Array, k := 1.0) -> Array:
@@ -197,8 +252,8 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var fh := float(B["foot"][1])
 	var drop := float(B.get("shoulder_drop", 1))
 	var lean := float(pose.get("lean", 0))
-	var up := [sin(rad(lean)), -cos(rad(lean))]
-	var rt := [cos(rad(lean)), sin(rad(lean))]
+	var up := [sinq(rad(lean)), -cosq(rad(lean))]
+	var rt := [cosq(rad(lean)), sinq(rad(lean))]
 	var P0 := [0.0, 0.0]
 	var lo := maxf(float(_leg(P0, -1.0, pose["ll"], up, rt, B)[2][1]), float(_leg(P0, 1.0, pose["lr"], up, rt, B)[2][1]))
 	var ground := Oy - fh + 1.0
@@ -865,7 +920,7 @@ static func _tilt_offset(d: int) -> Vector2i:
 	if d % 2 == 1:
 		d = d + 1 if (d + 1) % 4 == 0 else d - 1
 	var a := rad(posmod(d, 16) * 22.5)
-	return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+	return Vector2i(rnd(cosq(a)), -rnd(sinq(a)))
 
 
 # A head layer's pixels placed in the cell (absolute), squashed toward a tilt: turning right, the face's left half closes up a column
@@ -911,7 +966,7 @@ static func _gaze(pose: Dictionary) -> Array:
 	var d := posmod(int(g), 16)
 	var off := func(e: int) -> Vector2i:
 		var a := rad(posmod(e, 16) * 22.5)
-		return Vector2i(rnd(cos(a)), -rnd(sin(a)))
+		return Vector2i(rnd(cosq(a)), -rnd(sinq(a)))
 	if d % 2 == 0:
 		return [off.call(d) + extra, off.call(d) + extra]
 	return [off.call(d - 1) + extra, off.call(d + 1) + extra]
@@ -1098,7 +1153,7 @@ static func armed(A: Dictionary, wset: String) -> Dictionary:
 			var i := 0
 			for f: Dictionary in a["frames"]:
 				var g := f.duplicate(true)
-				g.merge(arms[i % arms.size()], true)
+				g.merge(arms[i % arms.size() if (a["frames"] as Array).size() == arms.size() else floori(float(i * arms.size()) / float((a["frames"] as Array).size()))], true)  # a longer or shorter blow spreads the arms over its frames (Util/folk.py armed)
 				frs.append(g)
 				i += 1
 			a["frames"] = frs

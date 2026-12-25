@@ -156,14 +156,18 @@ func test_frame_counts() -> void:
 			var A := UvFolk.armed(UvFolk.anims(st), s)
 			var bad := []
 			for n: String in ["idle", "walk", "run", "ready", "guard", "attack", "thrust", "slam", "hurt"]:
-				if (A[n]["frames"] as Array).size() != 8:
+				var k := (A[n]["frames"] as Array).size()
+				if k != 8 and (n in ["idle", "walk", "run", "ready"] or k < 8):  # a style's longer blow (a berserker's 10-frame hack) keeps its length
 					bad.append(n)
+				var arms: Array = (UvFolk.R()["weapons"][s]["anims"] as Dictionary).get(n, {}).get("arms", [])
+				if k > 8 and arms.size() == 8 and A[n]["frames"][k - 1].get("w") != arms[7].get("w", A[n]["frames"][k - 1].get("w")):
+					bad.append(n + " ends off the set's last arms")  # the set's arms spread over it, never restarted part-way
 			for n: String in leads:
 				if (A[n]["frames"] as Array).size() != 2:
 					bad.append(n)
 			if s != "bastard" and (not A.has("sweep") or (A["sweep"]["frames"] as Array).size() != 8):
 				bad.append("sweep")
-			ok(bad.is_empty(), "%s on %s: 8-frame loops and blows, 2-frame leads (%s)" % [s, st, bad])
+			ok(bad.is_empty(), "%s on %s: 8-frame loops, blows of 8 or more with the arms spread over them, 2-frame leads (%s)" % [s, st, bad])
 
 
 # The Tavern's side: the folk rig's offhand slot lists the trinkets, a doll wears one as the figure's "offhand", and its grip follows.
@@ -184,3 +188,15 @@ func test_offhand_slot_on_a_doll() -> void:
 	d.pieces = ps
 	f = d.spec()
 	ok(not FolkGrip.offhand_drawn(f) and FolkGrip.settled(f, "weapon") == ["offhand"], "with a claymore the lantern is not drawn, and the Tavern clears it")
+
+
+# A frame that poses the near arm itself ("own_hand": a class's signature move, docs/folk/weapons.md) keeps it with an off-hand item held;
+# any other frame takes the item's hold pose.
+func test_own_hand_keeps_the_near_arm() -> void:
+	var f := UvFigure.json("res://Assets/uv/folk/figures/n-fighter-ai.json").duplicate(true)
+	var p := UvFolk.full("fighter", {"al": [62, 98]})
+	var held := FolkGrip.gripped(f, p)
+	p["own_hand"] = true
+	var own := FolkGrip.gripped(f, p)
+	ok(FolkGrip.offhand_drawn(f) and own["al"] == [62, 98] and held["al"] != [62, 98],
+			"own_hand keeps the frame's near arm (%s), else the hold pose (%s)" % [own["al"], held["al"]])

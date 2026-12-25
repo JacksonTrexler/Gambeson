@@ -111,8 +111,8 @@ static func weapon_px(path: String, g: int) -> Array:
 # farther, then by x, y); else straight back along the weapon's turn.
 static func hilt_at(fig: Dictionary, g: int, hilt: int) -> Vector2i:
 	var a := UvFolk.rad((3 + g) * 22.5)
-	var tx := cos(a)
-	var ty := -sin(a)
+	var tx := UvFolk.cosq(a)  # snapped trig (UvFolk.snap): the same on every machine
+	var ty := -UvFolk.sinq(a)
 	var best: Array = []
 	var at := Vector2i.ZERO
 	var found := false
@@ -183,20 +183,20 @@ static func solve(body: Dictionary, pose: Dictionary, k: String, target: Array) 
 	var vy := py - float(sh[1])
 	var D := sqrt(vx * vx + vy * vy)
 	D = minf(maxf(D, absf(L1 - L2) + 0.01), L1 + L2 - 0.01)
-	var phi := atan2(vx, vy) * 180.0 / PI
+	var phi := UvFolk.snap(atan2(vx, vy)) * 180.0 / PI  # trig snapped (UvFolk.snap): machine-proof
 	var c := minf(maxf((L1 * L1 + D * D - L2 * L2) / (2.0 * L1 * D), -1.0), 1.0)
-	var alpha := acos(c) * 180.0 / PI
+	var alpha := UvFolk.snap(acos(c)) * 180.0 / PI
 	var up := phi + alpha
-	var y1 := cos(UvFolk.rad(up))
-	var y2 := cos(UvFolk.rad(phi - alpha))
+	var y1 := UvFolk.cosq(UvFolk.rad(up))
+	var y2 := UvFolk.cosq(UvFolk.rad(phi - alpha))
 	if absf(y1 - y2) * L1 < 0.5:  # as low either way: the elbow back (toward screen left)
-		if sin(UvFolk.rad(phi - alpha)) < sin(UvFolk.rad(up)):
+		if UvFolk.sinq(UvFolk.rad(phi - alpha)) < UvFolk.sinq(UvFolk.rad(up)):
 			up = phi - alpha
 	elif y2 > y1:  # the elbow the lower way
 		up = phi - alpha
-	var ex := float(sh[0]) + L1 * sin(UvFolk.rad(up))
-	var ey := float(sh[1]) + L1 * cos(UvFolk.rad(up))
-	var fore := atan2(px - ex, py - ey) * 180.0 / PI
+	var ex := float(sh[0]) + L1 * UvFolk.sinq(UvFolk.rad(up))
+	var ey := float(sh[1]) + L1 * UvFolk.cosq(UvFolk.rad(up))
+	var fore := UvFolk.snap(atan2(px - ex, py - ey)) * 180.0 / PI
 	var u0 := UvFolk.rnd(up)
 	var f0 := UvFolk.rnd(fore)
 	var res := [u0, f0]
@@ -261,7 +261,7 @@ static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
 			pose = p
 		var ul := solve(body, pose, "al", T)
 		return _with(pose, "al", int(ul[0]), int(ul[1]))
-	if offhand_drawn(fig):
+	if offhand_drawn(fig) and not pose.get("own_hand", false):  # a frame with "own_hand" poses the near arm itself: the item stays in that hand
 		var Hh: Dictionary = rules().get("offhand", {})
 		var hold2: Array = (Hh.get("holds", {}) as Dictionary).get(String(side(fig["offhand"]).get("hold", "")), Hh.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover)
 		var st := UvFolk.stand(UvFolk.style_of(fig))
