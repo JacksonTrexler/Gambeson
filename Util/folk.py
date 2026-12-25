@@ -817,8 +817,8 @@ def armed(A, wset):
     return out
 
 
-def compose(fig):
-    """Every frame of the figure's style armed for its weapon (armed), in strip order; a frame named in fig['fx'] with that live effect over it."""
+def compose(fig, pad=0):
+    """Every frame of the figure's style armed for its weapon (armed), in strip order; a frame named in fig['fx'] with that live effect over it. pad: columns each side past the cell (the game keeps 8: UvDoll.PAD)."""
     style = fig.get("style", R()["default_style"])
     ctx = prepare(fig)
     out = []
@@ -828,7 +828,7 @@ def compose(fig):
     for n, a in armed(anims(style), folk_compose.weapon_set(fig)).items():
         for k, p in enumerate(a["frames"]):
             pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
-            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}))  # a, k: the animation and frame (material tags' motion)
+            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
             i += 1
     return out
 
@@ -843,7 +843,7 @@ def strip(frames):
 def cmd_compose(a):
     for p in a.figures:
         out = a.out or os.path.splitext(rig.path(p))[0] + ".png"
-        strip(compose(rig.load(p))).save(out)
+        strip(compose(rig.load(p), a.pad)).save(out)
         print("wrote", rel(out))
 
 
@@ -1134,6 +1134,7 @@ def main():
     c = sp.add_parser("compose")
     c.add_argument("figures", nargs="+")
     c.add_argument("--out")
+    c.add_argument("--pad", type=int, default=0, help="columns each side past the 32 px cell (the game keeps 8)")
     c.set_defaults(fn=cmd_compose)
     s = sp.add_parser("sheet")
     s.add_argument("--out")

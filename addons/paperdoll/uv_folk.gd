@@ -942,7 +942,7 @@ static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 
 # Every frame of the figure's style armed for its weapon (armed), in strip order (Util/folk.py compose): a frame named in fig.fx with
 # that live effect over it.
-static func compose(fig: Dictionary) -> Array[Image]:
+static func compose(fig: Dictionary, pad := 0) -> Array[Image]:
 	var style := style_of(fig)
 	var ctx := prepare(fig)
 	var fx: Dictionary = fig.get("fx", {})
@@ -956,7 +956,7 @@ static func compose(fig: Dictionary) -> Array[Image]:
 			var pose := FolkBuild.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
-			out.append(frame(fig, ctx, pose, {"a": n, "k": k}))  # a, k: the animation and frame (material tags' motion)
+			out.append(frame(fig, ctx, pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
 			k += 1
 			i += 1
 	return out

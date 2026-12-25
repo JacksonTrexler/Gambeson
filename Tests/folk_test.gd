@@ -56,26 +56,41 @@ static func _anchors(a: Dictionary) -> String:
 	return out
 
 
+# The strips a pad is compared at: 0 is the committed strips (Util/folk.py bake and compose), UvDoll.PAD (what the game keeps either side
+# of the cell: a thrust's or a lunge's blade reaches past it) is rendered by `Util/folk.py compose --pad` as the test runs.
 func test_dressed_matches_python() -> void:
 	var dir := DIR + "figures/"
-	var n := 0
-	for f in DirAccess.get_files_at(dir):
-		if not f.ends_with(".json"):
-			continue
-		var want := _raw(dir + f.get_basename() + ".png")
-		var frames := UvFolk.compose(UvFigure.json(dir + f))
-		var diff := 0
-		for i in frames.size():
-			var img: Image = frames[i]
-			for y in img.get_height():
-				for x in img.get_width():
-					var a := want.get_pixel(i * img.get_width() + x, y)
-					var b := img.get_pixel(x, y)
-					if (a.a8 != 0 or b.a8 != 0) and a.to_rgba32() != b.to_rgba32():
-						diff += 1
-		ok(frames.size() * 32 == want.get_width() and diff == 0, "%s: dressed as Util/folk.py does, live effects too (%d pixels differ)" % [f, diff])
-		n += 1
-	ok(n >= 2, "folk figures found (%d)" % n)
+	var tmp := ProjectSettings.globalize_path("user://zz_folk_pad_%d.png" % OS.get_process_id())
+	for pad: int in [0, UvDoll.PAD]:
+		var n := 0
+		for f in DirAccess.get_files_at(dir):
+			if not f.ends_with(".json"):
+				continue
+			var want: Image
+			if pad == 0:
+				want = _raw(dir + f.get_basename() + ".png")
+			else:
+				var said := []
+				var code := OS.execute("python3", [ProjectSettings.globalize_path("res://Util/folk.py"), "compose", ProjectSettings.globalize_path(dir + f), "--out", tmp, "--pad", str(pad)], said, true)
+				if code != 0:
+					ok(code == -1 or code == 127, "folk.py compose --pad %d ran (%s)" % [pad, "".join(said).right(200)])
+					break
+				want = Image.load_from_file(tmp)
+				want.convert(Image.FORMAT_RGBA8)
+			var frames := UvFolk.compose(UvFigure.json(dir + f), pad)
+			var diff := 0
+			for i in frames.size():
+				var img: Image = frames[i]
+				for y in img.get_height():
+					for x in img.get_width():
+						var a := want.get_pixel(i * img.get_width() + x, y)
+						var b := img.get_pixel(x, y)
+						if (a.a8 != 0 or b.a8 != 0) and a.to_rgba32() != b.to_rgba32():
+							diff += 1
+			ok(frames.size() * (32 + 2 * pad) == want.get_width() and diff == 0, "%s at pad %d: dressed as Util/folk.py does, live effects too (%d pixels differ)" % [f, pad, diff])
+			n += 1
+		ok(n >= 2 or pad != 0, "folk figures found at pad %d (%d)" % [pad, n])
+	DirAccess.remove_absolute(tmp)
 
 
 func _doll() -> UvDoll:
