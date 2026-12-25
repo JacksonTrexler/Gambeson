@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Skillforge (Scenes/Forges/skillforge.tscn: the Skill, Status and Icon tabs), as ./gun runs the game: ./gskill [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" --scene res://Scenes/Forges/skillforge.tscn "$@"

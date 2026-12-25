@@ -111,3 +111,143 @@
 ### Level Down - w88-small
 - [T0] Effect_level amount -1 to -4; costs low ap, low sweet nothings only (L5 duel 3% to 63%, L7 52%, L1 about 10%).
 - [T1] At level 1 there is nothing to drain (`lv()` floors at 1); no AI change.
+
+## Wave 89 (2026-12-23)
+
+### Feedback - w89-feedback (`docs/plans/w89-feedback.md`)
+- [T0] Clock tint: amber_at 7, red_at 3, amber #f0a830, red #e8305a (the spec); tint_rest 0.55, tint_peak 1.0, pulse_secs 0.35, pulse_steps 6, label_grow 1, contrast_border 1 (`Tuning/feedback.tres`).
+- [T0] Volumes 80 / 80 / 80 / Music 50, volume_curve 2.0 (50% = -12 dB), voices 12, jitter 0.02.
+- [T0] Music layer_in 0 / 0.35 / 0.7, layer_ramp 0.25, music_fade 1.5/s, tension_span 15 s.
+- [T0] Cues: lock_fill 0.9 to 1.3 by progress, cooldown 0.1, 1 voice; tick 0.9 to 1.3 from 7 to 1 s; haptics 20 ms on lock_ready and ticks at 3 s or less; turn_start cooldown 0.3.
+
+### `Tuning/reticle.tres` (`ReticleTuning`) - w89-reticle
+- [T0] diamond 22, line 1 (2 high contrast), hover_alpha 0.6, base_alpha 0.3 (held 0.55), inner_alpha 0.55, held_lighten 0.45, shadow 0.35, tick 0.15 + 0.2, trace_steps 6, dash 3 / gap 2.
+- [T0] Locked: flash 0.2 s lighten 0.8, pulse 1.2 Hz, alpha 0.25, scale 0.04. Commit 0.15 s to 125%; cancel 0.1 s to 70%, grey (0.6, 0.6, 0.62). Seen at 4x, not played.
+
+
+## Wave 90 (2026-12-23)
+
+### Cast fill cues - w90-cast-cues (`docs/plans/w90-cast-cues.md`; `Tuning/feedback.tres`, `Cues/*.tres`)
+- [T0] `lock_fill_after` 0.08 s (the spec's: a quick pass stays silent), `lock_fill_every` 0.1 s (the tone re-fires; same as the cue's own cooldown).
+- [T0] Pitch and volume stay as w89-feedback set them in `Cues/`: lock_fill 0.9 to 1.3 by progress at -10 dB; confirm 0.8 to 1.4 by stat; lock_ready buzz 20 ms behind Haptics. No change this wave.
+
+### Reticle contrast - w91 (`docs/plans/w91-reticle-contrast.md`; `Tuning/reticle.tres`)
+- [T0] `halo_extra` 1.0 px, `halo_max` 0.7 (halo alpha where line and ground are alike in luminance), `halo_ok` 0.25 (gap at which it falls to `shadow` 0.35), `halo_flip` 0.05 (white halo under lines darker than this).
+
+## Wave 92 to 93 (2026-12-23)
+
+### UI feel - w92-ui-sound (`docs/plans/w92-ui-sound.md`; `Scripts/UiFeel.gd`, `Cues/ui_*.tres`)
+- [T0] `UiFeel.OPEN_WAIT` 3 frames (a screen lands focus 3 frames after it opens).
+- [T0] Cue volumes: hover -14 dB, focus -11, slide -10, error -8, back -7, toggle / tab / pick -6, press -5; cooldowns .03 to .12 s in the `Util/sfx.py` recipes; UI family root A 440 Hz, 50 to 230 ms.
+
+### Sound Lab - w92-sound-lab (`docs/plans/w92-sound-lab.md`; `Scripts/SoundShape.gd`, `Scripts/SoundLab/SoundLab.gd`)
+- [T0] `SoundShape.DECLICK` 4 ms (dead-zone edges), `SoundLab.DEAD_ZONE` 50 ms (D key), `SWEEP` 5 fires 0.18 s apart (`SWEEP_GAP`), draft saved 0.5 s after an edit, wheel zoom 1.25x, grab 4 design px.
+
+### Pattern - w93-pattern (`docs/plans/w93-pattern.md`; `Scripts/Pattern.gd`, `Scripts/Builders/PatternView.gd`)
+- [T0] PatternView 11x11 cells at 12 px, caster (2,5), aim (6,5); `Pattern.EPS` 0.0001.
+
+### Forges plan - w92-forges-plan (`docs/plans/forges.md`; seams not yet built)
+- [T0] `Home.CRUCIBLE` cell; `Drafts.autosave_delay` 0.5 s; recent drafts shown 5; PixelCanvas zoom 1 to 8; `forge_place` throttle 0.08 s.
+- [T0] `StashTuning.limit` 200; Fibrous Tonic loot weight = the tables' uncommon weight; event merge window 0.6 s.
+
+## Wave 93 to 95 (2026-12-23)
+
+### Kit edit - w93-kit-edit (`docs/plans/w93-kit-edit.md`; `Tuning/forge.tres`)
+- [T0] `ForgeTuning` `autosave_delay` 0.5 s, `merge_ms` 900, `shown_max` 4, `shown_len` 24.
+
+### Content - w93-content (`docs/plans/w93-content.md`)
+- [T0] `Tests/run.gd` points `Content.ROOT` at `user://content_test_<pid>`; `content_test` removes what it writes.
+
+### Kit shell - w94-kit-shell (`docs/plans/w94-kit-shell.md`)
+- [T0] `ForgeTuning.place_gap` 0.07 s.
+
+### Pixel - w94-pixel (`docs/plans/w94-pixel.md`)
+- [T0] PixelCanvas ZOOM 1 to 8, FIT 192 px, SWATCH 9 px, COLUMNS 8, PLACE_GAP 0.08 s; `IconBuilder.HISTORY_ROWS` 40.
+
+### Verbs a - w95-verbs-a (`docs/plans/w95-verbs-a.md`)
+- [T0] `Assets/content/known_tags.json` regenerated (the `rifts` literal is gone); `Skill.gd` `FLAG_CEILING` 92 to 90.
+
+## Wave 95 to 96 (2026-12-23)
+
+### Skillforge - w95-skillforge (`docs/plans/w95-skillforge.md`)
+- [T0] `SkillCompose.KIND_DEFAULTS` (a cone starts 60 degrees wide, a chain 2 hops), `ICON_PX` 24.
+- [T0] `SkillCompose.DICE` by intensity word: faint 1d4, mild 1d6, moderate 1d10, strong 2d6, intense 2d8, severe 2d12, overwhelming 4d12.
+
+### Worldforge tiles - w95-worldforge-tiles (`docs/plans/w95-worldforge-tiles.md`)
+- [T0] SetPieceBuilder MIN 2x2, MAX 24x24, START 7x7, SWATCH 22, LAID_SEED 3, trial arena 32x24 to 48x36; RowsView CELL_MIN 10, CELL_MAX 24; TerrainBuilder ZOOM 4, PATCH 3; TileSwatch MIN 72.
+- [T2 in the plan, a number] `SetPieceBuilder.SIZES`: Small up to 5, Medium up to 9, Large above.
+
+### Soulforge - w95-soulforge (`docs/plans/w95-soulforge.md`)
+- [T0] none new.
+
+### Keys - w96-keys (`docs/plans/w96-keys.md`)
+- [T0] Fibrous Tonic loot weight: `demonologist` and `icor` 1.0, `astral_princess` 0.4 (about 4% of a drop; `items_test.test_loot` broke at 0.5, 0.6, 0.75 and 1.0 there).
+
+## Wave 96 to 97 (2026-12-23)
+
+### Worldforge Map - w96-worldforge-maps (`docs/plans/w96-worldforge-maps.md`)
+- [T0] Map painter CELL_MIN 4, CELL_MAX 14; shade alpha 0.5 low to 0 high; anchor mark 3x3 at alpha 0.35, centre 0.9.
+
+### Allforge - w96-allforge (`docs/plans/w96-allforge.md`)
+- [T0] `ItemBuilder.FREE_RANK` 3, `MAX_RANK` 6 (chips), `PREVIEW_SCALE` 3.
+
+### Scenarios - w97-scenarios (`docs/plans/w97-scenarios.md`)
+- [T0] none new.
+
+### Species - w97-soul-species (`docs/plans/w97-soul-species.md`)
+- [T0] none new.
+
+## Wave 97 to 98 (2026-12-23)
+
+### Editor - w97-editor (`docs/plans/w97-editor.md`)
+- [T0] Watch timer 0.5 s (`screen.watch`).
+
+### Verbs B - w97-verbs-b (`docs/plans/w97-verbs-b.md`)
+- [T0] `builders_test`'s Vector2i "pair" field reads `effect.dice` now `drowns` is gone from Skill (rule unchanged).
+- [T0] `Assets/content/known_tags.json` regenerated (`grapples` literal gone, `grip` in).
+
+### Journeyforge - w98-journeyforge (`docs/plans/w98-journeyforge.md`)
+- [T0] `ScenarioTab.GOAL_WORDS` 5.
+
+## Wave 98 to 99 (2026-12-23)
+
+### Unit card - w98-unitcard (`docs/plans/w98-unitcard.md`)
+- [T0] none.
+
+### UI polish - w98-polish-ui (`docs/plans/w98-polish-ui.md`)
+- [T0] `SoundLab.WIDE_GRID` 560 to 440 design px (wide is 480, mac 504, mac_big 512, so 560 never fired below ultrawide).
+
+### Kit polish - w98-polish-kit (`docs/plans/w98-polish-kit.md`)
+- [T0] `Util/tres.py` FLOATS drops `strike_ap`, keeps `blast`.
+
+### Recipes - w99-recipes (`docs/plans/w99-recipes.md`)
+- [T0] none.
+
+## Cloud batch (2026-12-24)
+
+### Help pages - help-today
+- [T0] none (the pages copy tuning defaults today).
+
+### Deslop menus - claude/deslop-menus
+- [T0] none.
+
+### Humble - duet-humble-tuning (`docs/plans/duet-humble-tuning.md`)
+- [T0] `humble.ap` 5 to 6 (+20%); cost 3 unchanged.
+
+### Never cast - claude/never-cast-balance (`docs/plans/never-cast-balance.md`)
+- [T0] `haluca.cost` 2 to 1 Energy (0.5x); AP 3 kept.
+
+### Dictionary audit - dictionary-audit
+- [T0] none.
+
+### Rank-I prayers - w85-pray-rank-one (`docs/plans/w85-pray-rank-one.md`)
+- [T0] Eros regen 0.05 a rank; Sol damage 0.1 a rank; Vetruvis Defense 1 a rank; Drael move AP 1 a rank; `turns` 1; `bless_worth` 1.0 a unit.
+
+### Brain Drain worth - w103-brain-drain
+- [T0] `AiTuning.forget_seen` 2.0 and `forget_sighting` 2.0 HP a turn (x fail odds x rank); `duel.gd` `fog=N` option.
+
+### Test isolation - w103-forge-load
+- [T0] none.
+
+### HUD deslop - w103-deslop-hud
+- [T0] none.

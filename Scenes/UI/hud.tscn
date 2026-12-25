@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/HUD.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://Scenes/UI/theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://Scripts/UnitCard.gd" id="3_card"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/unit_card.tscn" id="3_card"]
 [ext_resource type="Script" path="res://Scripts/Spellbook.gd" id="4_book"]
 [ext_resource type="Script" path="res://Scripts/IconButton.gd" id="5_icon"]
 [ext_resource type="Script" path="res://Scripts/SkillTree.gd" id="6_tree"]
@@ -39,6 +39,7 @@ grow_vertical = 2
 
 [node name="Column" type="VBoxContainer" parent="Root/Left"]
 layout_mode = 2
+custom_minimum_size = Vector2(81, 0)
 theme_override_constants/separation = 1
 
 [node name="CardScroll" type="ScrollContainer" parent="Root/Left/Column"]
@@ -49,47 +50,9 @@ reserve = 0.0
 beside = true
 rows = true
 
-[node name="Card" type="VBoxContainer" parent="Root/Left/Column/CardScroll"]
+[node name="Card" parent="Root/Left/Column/CardScroll" instance=ExtResource("3_card")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 1
-script = ExtResource("3_card")
-
-[node name="Head" type="HBoxContainer" parent="Root/Left/Column/CardScroll/Card"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="Portrait" type="TextureRect" parent="Root/Left/Column/CardScroll/Card/Head"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Names" type="VBoxContainer" parent="Root/Left/Column/CardScroll/Card/Head"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="Name" type="Label" parent="Root/Left/Column/CardScroll/Card/Head/Names"]
-layout_mode = 2
-theme_type_variation = &"Title"
-autowrap_mode = 3
-
-[node name="Sub" type="Label" parent="Root/Left/Column/CardScroll/Card"]
-layout_mode = 2
-theme_type_variation = &"Muted"
-autowrap_mode = 3
-
-[node name="Chips" type="HFlowContainer" parent="Root/Left/Column/CardScroll/Card"]
-layout_mode = 2
-theme_override_constants/h_separation = 2
-theme_override_constants/v_separation = 2
-
-[node name="Rows" type="VBoxContainer" parent="Root/Left/Column/CardScroll/Card"]
-layout_mode = 2
-theme_override_constants/separation = 0
 
 [node name="Sep" type="HSeparator" parent="Root/Left/Column"]
 visible = false
@@ -114,13 +77,6 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="HoldButton" type="Button" parent="Root/Left/Column/Orders"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Hold"
-
 [node name="PrepButton" type="Button" parent="Root/Left/Column/Orders"]
 unique_name_in_owner = true
 visible = false
@@ -143,59 +99,19 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
-tooltip_text = "Leave the selected unit to its own behaviour, as any unit you don't command (hold the Auto battle key for the whole party)"
 text = "Auto"
-
-[node name="TurnRow" type="HBoxContainer" parent="Root/Left/Column"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="Order" type="HFlowContainer" parent="Root/Left/Column/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 3
-theme_override_constants/v_separation = 0
-
-[node name="Round" type="Label" parent="Root/Left/Column/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 1
-theme_type_variation = &"Muted"
-text = "Round 1"
 
 [node name="Dock" type="HFlowContainer" parent="Root/Left/Column"]
 layout_mode = 2
-theme_override_constants/h_separation = 1
+theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 0
-
-[node name="CogIcon" type="Button" parent="Root/Left/Column/Dock"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 1
-tooltip_text = "Settings"
-script = ExtResource("5_icon")
-side = 13
-glyph = "cog"
-
-[node name="HelpIcon" type="Button" parent="Root/Left/Column/Dock"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 1
-tooltip_text = "Help: how the game is played"
-script = ExtResource("5_icon")
-side = 13
-glyph = "help"
 
 [node name="CharacterIcon" type="Button" parent="Root/Left/Column/Dock"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 1
-tooltip_text = "Character sheet: the selected unit's items and bio"
+tooltip_text = "Character"
 script = ExtResource("5_icon")
 side = 13
 glyph = "character"
@@ -205,7 +121,7 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 1
-tooltip_text = "Party: who is with you, and their orders"
+tooltip_text = "Party"
 script = ExtResource("5_icon")
 side = 13
 glyph = "party"
@@ -215,7 +131,7 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 1
-tooltip_text = "Skills: spend skill points (S)"
+tooltip_text = "Skills (S)"
 script = ExtResource("5_icon")
 side = 13
 
@@ -239,10 +155,84 @@ script = ExtResource("5_icon")
 side = 13
 glyph = "log"
 
-[node name="EndTurn" type="Button" parent="Root/Left/Column/Dock"]
+[node name="SystemBar" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = 3.0
+grow_horizontal = 0
+
+[node name="Box" type="HBoxContainer" parent="Root/SystemBar"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="HelpIcon" type="Button" parent="Root/SystemBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Help"
+script = ExtResource("5_icon")
+side = 13
+glyph = "help"
+
+[node name="CogIcon" type="Button" parent="Root/SystemBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 1
+tooltip_text = "Settings"
+script = ExtResource("5_icon")
+side = 13
+glyph = "cog"
+
+[node name="TurnPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_top = -3.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Box" type="VBoxContainer" parent="Root/TurnPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TurnRow" type="HBoxContainer" parent="Root/TurnPanel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Order" type="HFlowContainer" parent="Root/TurnPanel/Box/TurnRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 0
+
+[node name="Round" type="Label" parent="Root/TurnPanel/Box/TurnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+theme_type_variation = &"Muted"
+text = "Round 1"
+
+[node name="EndTurn" type="Button" parent="Root/TurnPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 16)
 focus_mode = 0
 text = "End turn"
 
@@ -611,7 +601,6 @@ theme_override_constants/separation = 4
 [node name="AutoSpec" type="Button" parent="Root/Skills/Scroll/Column/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Hold: spend its skill points by its bio's leanings, else on its class tree"
 text = "Spec Automatically"
 
 [node name="LevelUp" type="Button" parent="Root/Skills/Scroll/Column/Foot"]
@@ -657,7 +646,6 @@ text = "Help"
 [node name="HelpBack" type="Button" parent="Root/Help/Column/Head"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Back to the page before"
 text = "Back"
 
 [node name="HelpClose" type="Button" parent="Root/Help/Column/Head"]
@@ -671,10 +659,15 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="GuidePages" type="VBoxContainer" parent="Root/Help/Column/Body"]
+[node name="PagesScroll" type="ScrollContainer" parent="Root/Help/Column/Body"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="GuidePages" type="VBoxContainer" parent="Root/Help/Column/Body/PagesScroll"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 1
 
 [node name="Guide" type="RichTextLabel" parent="Root/Help/Column/Body"]

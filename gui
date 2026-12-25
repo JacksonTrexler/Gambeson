@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The ui builder (Scenes/Builders/ui_builder.tscn), as ./gun runs the game: ./gui [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" build ui "$@"

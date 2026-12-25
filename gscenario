@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Worldforge's Map tab (Scenes/Forges/worldforge_map.tscn: Worldforge opened on its arena builder, ground painted by hand), as ./gun runs the game: ./gscenario [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" --scene res://Scenes/Forges/worldforge_map.tscn "$@"

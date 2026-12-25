@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Property" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Property.gd" id="1_property"]
+
+[resource]
+script = ExtResource("1_property")
+name = "Bearded"
+tags = Array[StringName]([&"beard"])
+text = "Wears a beard, whatever it was born to."

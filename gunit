@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Soulforge (Scenes/Forges/soulforge.tscn: Unit, Persona, Look), as ./gun runs the game: ./gunit [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" run --scene res://Scenes/Forges/soulforge.tscn "$@"

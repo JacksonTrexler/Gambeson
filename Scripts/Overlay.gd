@@ -33,6 +33,7 @@ static func _shade(kind: StringName) -> float:
 const GLASS := Color("#cfeaff")
 const PIP := 2.0  # a pip of AP or movement on a unit's bars (_pips()): its size, with one pixel between
 const PIPS := 8  # as many as fit over its bars
+const PREF_EVERY := 1.0  # s between reads of the reticle's Reduce motion pref (a file read)
 const DESATURATE := preload("res://Scenes/UI/desaturate.gdshader")
 
 var hud: HUD
@@ -52,9 +53,26 @@ var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, m
 var _fog_rect := Rect2i()
 var _fog_key := []  # the side's eyes (cells and ranges) the fog was last drawn for
 var _fog_clear: Dictionary[Vector2i, bool] = {}  # the tiles drawn clear (in sight) last time
+# The targeting reticles (Reticle; docs/plans/w89-reticle.md): the HUD sets the list, each {cell: Vector2i, fill: float 0..1,
+# colors: Array[Color], state: &"hover" | &"filling" | &"held" | &"locked" | &"invalid"}; setting it redraws.
+var reticles: Array = []:
+	set(v):
+		_note_reticles(v)
+		reticles = v
+		queue_redraw()
+var reticles_on: CanvasItem  # the node the reticles were last drawn on (`top`, above the units: a test asks)
+var reduce_motion := false  # the Reduce motion pref (read every PREF_EVERY s): no swell, shrink or pulse on a reticle, colour changes only
+var _ground_avg := {}  # [tile source, atlas coords] -> average Color of that tile (or null): what a reticle's halo is judged against
+var _clock := 0.0  # s this has run: when a reticle locked is told from it
+var _locked_at: Dictionary[Vector2i, float] = {}  # cell -> _clock when its reticle locked (the flash and pulse run from it)
+var _shown: Dictionary[Vector2i, Dictionary] = {}  # cell -> its reticle in the list as set
+var _gone: Dictionary[Vector2i, Dictionary] = {}  # ...and one that left the list, kept: a cancel shrinks it as it was
+var _bursts: Array[Dictionary] = []  # commits and cancels playing: {cell, reticle, kind, age}
+var _pref_in := 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_reticles(delta)
 	queue_redraw()  # selection pulses
 	if top:
 		top.queue_redraw()
@@ -142,10 +160,14 @@ func _suspect_mark(c: Vector2i, tint: Color, pulse: float, loud: bool, stacks :=
 func _draw_reach(sel: Unit) -> void:
 	var inside := func(c: Vector2i) -> bool: return c in hud.reach or c == sel.cell
 	var sides := [[Vector2i.UP, 0, 1], [Vector2i.RIGHT, 1, 2], [Vector2i.DOWN, 2, 3], [Vector2i.LEFT, 3, 0]]
+	var dark := HudTuning.current().dear_darken
 	for c in hud.reach:
 		var r := _rect(c)
 		var kind: StringName = hud.grounds.get(c, &"safe")
-		draw_rect(r.grow(-1), Color(HUD.GROUND[kind], _shade(kind)))
+		var col: Color = HUD.GROUND[kind]
+		if hud.dearer(hud.reach[c]):  # past its dex AP: a step costs more of the shared AP
+			col = col.darkened(dark)
+		draw_rect(r.grow(-1), Color(col, _shade(kind)))
 		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 		for s in sides:
 			if not inside.call(c + s[0]):
@@ -176,18 +198,25 @@ func _draw_suggestion(sg: Suggestion) -> void:
 func _draw_plan(sel: Unit) -> void:
 	var path: Array = hud.plan.path
 	var ln: Array = hud.plan.line
+	var costs: Array = hud.plan.get("costs", [])
+	var dear := MOVE.darkened(HudTuning.current().dear_darken)  # a step past its dex AP, on the dearer shared AP (HUD.dearer())
+	var tint: Array[Color] = []
+	var spent := 0.0
+	for i in ln.size():
+		spent += costs[i] if i < costs.size() else 0.0
+		tint.append(dear if hud.dearer(spent) else MOVE)
 	var prev := _center(sel.cell)
 	for i in ln.size():
 		var p := _center(ln[i])
 		var kept := i < path.size()
 		if kept and hud.grounds.get(ln[i], &"safe") == &"unsure":  # a step it can't count on: dashed
-			draw_dashed_line(prev, p, Color(MOVE, 0.85), 1.5, 3.0)
+			draw_dashed_line(prev, p, Color(tint[i], 0.85), 1.5, 3.0)
 		else:
-			draw_line(prev, p, Color(MOVE, 0.85) if kept else Color(FOE, 0.3), 1.5 if kept else 1.0)
+			draw_line(prev, p, Color(tint[i], 0.85) if kept else Color(FOE, 0.3), 1.5 if kept else 1.0)
 		prev = p
 	for i in ln.size():
 		var kept := i < path.size()
-		draw_circle(_center(ln[i]), 2.0 if kept else 1.5, MOVE if kept else Color(FOE, 0.45))
+		draw_circle(_center(ln[i]), 2.0 if kept else 1.5, tint[i] if kept else Color(FOE, 0.45))
 	if not path.is_empty():
 		_brackets(_rect(path[-1], 2), MOVE, 5.0)
 
@@ -199,7 +228,7 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 		_ring(_center(sel.cell), b.area_reach(sel, s) * TILE, Color(GOLD, 0.6), true)
 		var c := hud.hover
 		if c != HUD.NOWHERE and hud.why_not(sel, s, c) == "":
-			if s.lays:
+			if s.behaviour(&"trap"):
 				_brackets(_rect(c, 1.5), Color(GOLD, pulse), 6.0)
 				_caltrop(c, Color(GOLD, 0.5 + 0.3 * pulse))
 			elif s.behaviour(&"observe"):  # what it would look over: wis mod (at least 1) + rank tiles around c
@@ -209,7 +238,7 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 				for at in s.footprint(b, sel, c):
 					draw_rect(_rect(at, 1), Color(ZONE, 0.22))
 			else:
-				var levels := b.zone_levels(sel.rank(s), c)
+				var levels := _levels(b, sel, s, c)
 				for at in levels:
 					draw_rect(_rect(at, 1), Color(ZONE, 0.18 + 0.12 * levels[at]))
 		return
@@ -219,6 +248,19 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 		_brackets(_rect(u.cell, 1.5), Color(mark, pulse), 6.0)
 		if u.cell == hud.hover:
 			draw_rect(_rect(u.cell, 1.5), Color(mark, 0.18))
+
+
+# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), else
+# Battle.zone_levels() at its rank.
+func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i, int]:
+	var out: Dictionary[Vector2i, int] = {}
+	var cast := b.cast_of(sel, s, null, sel.rank(s), s.hostile)
+	for x in s.behaviours:
+		if x and x.has_method(&"levels"):
+			var lv: Dictionary = x.call(&"levels", cast, c)
+			for at: Vector2i in lv:
+				out[at] = maxi(out.get(at, 0), lv[at])
+	return out if not out.is_empty() else b.zone_levels(sel.rank(s), c)
 
 
 # The foes picked by hand (HUD.picked): brackets and their number, of the most the skill takes.
@@ -431,6 +473,7 @@ func fog_at(c: Vector2i) -> float:
 func draw_top() -> void:
 	if not hud:
 		return
+	_draw_reticles(top)  # above the units and their bars, under the HUD's panels
 	var font := ThemeDB.fallback_font
 	var sel := hud.selected
 	if sel and sel.is_alive() and not hud.spend.is_empty():
@@ -1155,3 +1198,97 @@ func leave(u: Unit, parent: Node) -> void:
 	var fx := u.death_fx()
 	if fx:
 		SpriteFX.play_on_ghost(fx, u.sprite, parent)
+
+
+# The reticles, drawn on `top` (above the units and their bars; before, under them the diamond was mostly hidden on a unit target): a diamond on each target's tile, then the commits and cancels still playing out (Reticle.parts()).
+func _draw_reticles(on: CanvasItem) -> void:
+	var high := hud.high_contrast
+	for r: Dictionary in reticles:
+		_paint(on, r.cell, Reticle.parts(_on_ground(r), _clock - _locked_at.get(r.cell, _clock), high, reduce_motion))
+	for b in _bursts:
+		_paint(on, b.cell, Reticle.burst_parts(_on_ground(b.reticle), b.kind, b.age, high, reduce_motion))
+
+
+# The reticle with the average colour of the tile under it as `ground`, so its halo can hold against it (Reticle.halo_for).
+func _on_ground(r: Dictionary) -> Dictionary:
+	var map := hud.battle.map
+	var src := map.get_cell_source_id(r.cell)
+	if src < 0:
+		return r
+	var key := [src, map.get_cell_atlas_coords(r.cell)]
+	if not _ground_avg.has(key):
+		_ground_avg[key] = _tile_average(map.tile_set.get_source(src), key[1])
+	var look := r.duplicate()
+	if _ground_avg[key] is Color:
+		look.ground = _ground_avg[key]
+	return look
+
+
+func _tile_average(source: TileSetSource, at: Vector2i) -> Variant:
+	var atlas := source as TileSetAtlasSource
+	if atlas == null or atlas.texture == null:
+		return null
+	var img := atlas.texture.get_image()
+	if img == null:
+		return null
+	var rect := atlas.get_tile_texture_region(at)
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var px := img.get_pixel(x, y)
+			if px.a > 0.5:
+				sum += px
+				n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n) if n > 0 else null
+
+
+func _paint(on: CanvasItem, c: Vector2i, lines: Array[Dictionary]) -> void:
+	reticles_on = on
+	var at := _center(c)
+	for l in lines:
+		on.draw_line(at + l.a, at + l.b, l.color, l.width)
+
+
+# A new list of reticles: a cell newly locked starts its flash, a cell that left is kept in _gone for a cancel.
+func _note_reticles(list: Array) -> void:
+	var prev := _shown
+	_shown = {}
+	for r: Dictionary in list:
+		var c: Vector2i = r.cell
+		_shown[c] = r
+		_gone.erase(c)
+		if r.get("state") != Reticle.LOCKED:
+			_locked_at.erase(c)
+		elif prev.get(c, {}).get("state") != Reticle.LOCKED:
+			_locked_at[c] = _clock
+	for c: Vector2i in prev:
+		if not _shown.has(c):
+			_gone[c] = prev[c]
+			_locked_at.erase(c)
+
+
+func _tick_reticles(delta: float) -> void:
+	_clock += delta
+	_pref_in -= delta
+	if _pref_in <= 0.0:
+		_pref_in = PREF_EVERY
+		reduce_motion = bool(Prefs.get_pref("reduce_motion", false))
+	for b in _bursts:
+		b.age += delta
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < Reticle.life_of(b.kind))
+
+
+# The target locked on and the order went out: its diamond swells and fades, once. colors: the skill's stat colour(s).
+func reticle_burst(cell: Vector2i, colors: Array[Color]) -> void:
+	_bursts.append({cell = cell, reticle = {cell = cell, fill = 1.0, colors = colors, state = Reticle.LOCKED}, kind = Reticle.COMMIT, age = 0.0})
+	_gone.erase(cell)
+	queue_redraw()
+
+
+# The pointer left or the arm was cancelled: its diamond shrinks and fades grey, once, as filled as it was (the lock keeps its progress elsewhere).
+func reticle_cancel(cell: Vector2i) -> void:
+	var r: Dictionary = _shown.get(cell, _gone.get(cell, {cell = cell, fill = 0.0, colors = [], state = Reticle.HOVER}))
+	_bursts.append({cell = cell, reticle = r, kind = Reticle.CANCEL, age = 0.0})
+	_gone.erase(cell)
+	queue_redraw()

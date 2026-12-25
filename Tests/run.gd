@@ -34,6 +34,7 @@ const SEGMENT_LIST := "res://Tests/segments.txt"  # "name: file file ..." (file 
 func _initialize() -> void:
 	AiTuning.current().leader_ms = 0  # no wall-clock cut-offs: a cold or loaded run must decide as a warm one (AI._out_of_time())
 	AiTuning.current().unit_ms = 0
+	CastFillTuning.current().instant = true  # casts commit at once, no fill (the suite's clicks predate it; a fill test clears it: Tests/cast_fill_test.gd)
 	for f in DirAccess.get_files_at("res://Tuning"):  # every knob resource (each Tuning class's current() is this same cached instance): what a test sets goes back as the next begins (_untune())
 		if f.ends_with(".tres"):
 			var res: Resource = load("res://Tuning/" + f)
@@ -55,7 +56,10 @@ func _initialize() -> void:
 	# The same for the save file and the key binds: never the player's own, never another run's.
 	var pid := OS.get_process_id()
 	Save.PATH = "user://save_test_%d.json" % pid
+	Content.ROOT = "user://content_test_%d" % pid  # player content too (Tests/content_test.gd)
 	KeyBinds.SAVE = "user://keybinds_test_%d.cfg" % pid
+	Drafts.root = "user://forge_test_%d" % pid  # the forge kit's autosave and logs
+	Picker.recent_path = "user://forge_recent_test_%d.json" % pid
 	Stats.persist = false  # no battle a test fights writes the stats store (stats_test turns it on at a folder of its own)
 	OS.add_logger(ScriptErrors.new())  # a test that crashes mid-way is a failed test
 	ScriptErrors.take()
@@ -203,6 +207,8 @@ func _wipe() -> void:
 	for p in [Prefs.SAVE, KeyBinds.SAVE, path, path + ".bad", path + ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	Save.loaded = false
+	Drafts.wipe()
+	Drafts._remove(Content.ROOT)  # the run's player content (Tests/content_test.gd)
 
 
 # A list file: a word a line (# comments): Tests/slow.txt, Tests/risk.txt.

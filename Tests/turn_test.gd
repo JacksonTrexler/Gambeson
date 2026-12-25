@@ -16,7 +16,7 @@ func three_sides() -> void:
 
 func test_last_unit_bleeds_out() -> void:
 	three_sides()
-	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).lays.wounds[0]
+	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).behaviour(&"trap").get(&"trap").wounds[0]
 	v(1).hp = 1
 	v(1).afflict(bleed, 5, 1)
 	var turns: Array = []

@@ -2,7 +2,8 @@ extends Test
 
 # Pray, by god (Battle.pray()): Sol burns darkness away, Urlo enchants allies' items, Luun lays
 # darkness that hides only its side, Drael takes debuff ranks off an ally (Battle.cleanse()), and
-# Vetruvis turns the ground to disturbed earth its enemies wade through (Battle.wading()).
+# Vetruvis turns the ground to disturbed earth its enemies wade through (Battle.wading()). Beside it,
+# a blessing (Behaviours/blessing.gd) for the gods whose prayer needs a thing near or does nothing yet.
 
 var pray: Skill = load("res://Skills/pray.tres")
 
@@ -83,18 +84,19 @@ func test_luun() -> void:
 
 func test_drael() -> void:
 	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(2, 4), v(3): Vector2i(8, 1)})
-	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).lays.wounds[0]
+	var bleed: Effect = (load("res://Skills/snare.tres") as Skill).behaviour(&"trap").get(&"trap").wounds[0]
 	var hex: Skill = load("res://Skills/hex.tres")
 	v(2).afflict(bleed, 5, 3)
 	v(2).afflict(hex.effects[0], 5, 1)
-	v(2).afflict(effect("luck", 2), 5, 4)  # a buff: not Drael's to lift
+	var luck := effect("luck", 2)
+	v(2).afflict(luck, 5, 4)  # a buff: not Drael's to lift
 	prayer(v(1), &"eros", 2)
 	ok(not b.cast(v(1), pray, v(2)), "to Eros: only on itself")
 	prayer(v(1), &"drael", 2)
 	ok(b.cast(v(1), pray, v(2)) and v(2).timed[bleed].rank == 1 and v(2).timed[hex.effects[0]].rank == 1, "2 ranks off the highest-ranked debuff first: Bleeding 3 -> 1")
 	prayer(v(1), &"drael", 3)
 	ok(b.cast(v(1), pray, v(2)) and bleed not in v(2).timed and hex.effects[0] not in v(2).timed, "then the rest of it, and the Hex")
-	ok(v(2).timed.size() == 1, "the buff stays")
+	ok(luck in v(2).timed and v(2).timed.keys().all(func(e: Effect): return e.helps() > 0), "the buff stays (and Drael's blessing is on)")
 	b.move(v(2), Vector2i(5, 4))
 	v(1).refresh()
 	ok(not b.cast(v(1), pray, v(2)), "range: rank (3) tiles; 4 off is too far")
@@ -111,3 +113,44 @@ func test_vetruvis() -> void:
 	ok(is_equal_approx(b.step(v(3), Vector2i(3, 4), Vector2i(4, 4)), 1.0), "outside it: as before")
 	b.end_turn()
 	ok(b.marks.is_empty(), "gone as its side's turn ends")
+
+
+func blessing(god: StringName) -> Effect:
+	return pray.behaviours.filter(func(x: Behaviour): return x.get(&"god") == god)[0].effect
+
+
+# A rank I prayer always acts (?850): Eros, Sol, Vetruvis and Drael bless their side within rank tiles, the caster too, with nothing
+# else near; the foe beside it gets nothing, nor an ally past reach.
+func test_blessing_rank_one() -> void:
+	for g: StringName in [&"eros", &"sol", &"vetruvis", &"drael"]:
+		stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(1, 5), v(3): Vector2i(2, 4)})
+		prayer(v(1), g, 1)
+		v(1).energy = v(1).max_energy
+		var e := blessing(g)
+		ok(b.cast(v(1), pray, v(1)) and e in v(1).timed and v(1).timed[e].total == 1 and v(1).timed[e].rank == 1, "%s, rank I: its blessing on itself, for 1 turn" % g)
+		ok(e in v(2).timed and e not in v(3).timed, "%s: on the ally beside it too; not on the foe" % g)
+		v(1).timed.clear()
+		v(2).timed.clear()
+	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(3, 4)})
+	prayer(v(1), &"eros", 1)
+	v(1).energy = v(1).max_energy
+	ok(b.cast(v(1), pray, v(1)) and blessing(&"eros") not in v(2).timed, "rank I reaches 1 tile: an ally 2 off, nothing")
+
+
+# Garbulon's goes on foes instead (Unnerved ??); another god's worshipper (Ramut) gets no blessing; the AI counts what it would land on.
+func test_blessing_by_god() -> void:
+	stage(lancin, {v(1): Vector2i(1, 4), v(2): Vector2i(1, 5), v(3): Vector2i(2, 4), v(4): Vector2i(6, 4)})
+	prayer(v(1), &"garbulon", 1)
+	v(1).energy = v(1).max_energy
+	var unnerved := blessing(&"garbulon")
+	var bh: Behaviour = pray.behaviours.filter(func(x: Behaviour): return x.get(&"god") == &"garbulon")[0]
+	ok(is_equal_approx(float(bh.foresee(b.cast_of(v(1), pray, v(1), 1, false)).get("worth", 0.0)), float(bh.get(&"bless_worth"))), "the AI: worth one foe")
+	ok(b.cast(v(1), pray, v(1)) and unnerved in v(3).timed and unnerved not in v(4).timed and unnerved not in v(1).timed and unnerved not in v(2).timed,
+			"Garbulon: the foe beside it unnerved; the far foe, itself and its ally not")
+	v(1).timed.clear()
+	v(2).timed.clear()
+	prayer(v(1), &"ramut", 1)
+	v(1).energy = v(1).max_energy
+	ok(b.cast(v(1), pray, v(1)) and v(1).timed.is_empty() and v(2).timed.is_empty(), "to Ramut: no blessing (its prayer acts without one)")
+	ok(pray.describe(1, v(1)).count(" also: ") == 0 and pray.describe(1).count(" also: ") == 5, "a worshipper's page says its own god's blessing; the skill's says all five")
+

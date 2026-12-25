@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The Crucible, the hub of the content forges (Scenes/Forges/crucible.tscn), as ./gun runs the game: ./gforge [Godot arguments].
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gun" build crucible "$@"

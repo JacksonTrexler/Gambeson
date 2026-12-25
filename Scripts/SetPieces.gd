@@ -9,6 +9,9 @@ extends Resource
 @export var spacing := 1  # tiles kept empty between two pieces
 
 static var _current: SetPieces
+static var trying: SetPiece  # a piece a forge is trying out: laid once, by the next make(), whatever its tags, then forgotten
+var _files: Array[SetPiece] = []  # the folders' pieces, read again when Content.stamp moves
+var _read := -1
 
 
 static func current() -> SetPieces:
@@ -17,10 +20,23 @@ static func current() -> SetPieces:
 	return _current
 
 
+# Every piece in its fixed order: the inline ones, then SetPieces/ and the player's folder, each by file name. A file that won't load, or whose
+# player scan fails (Content), is left out.
+func all() -> Array[SetPiece]:
+	if _read != Content.stamp:
+		_read = Content.stamp
+		_files.clear()
+		for path in Content.all(&"setpiece"):
+			var p := Content.load_path(path) as SetPiece
+			if p:
+				_files.append(p)
+	return pieces + _files
+
+
 # Every tag some piece answers to (the Arena setup screen's list).
 func known_tags() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for p in pieces:
+	for p in all():
 		for t in p.tags:
 			if t not in out:
 				out.append(t)
@@ -38,8 +54,14 @@ func make(battle: Battle, tags: Array, rng: RandomNumberGenerator, where := {}) 
 	var used: Array = where.get("used", [])
 	var made: Array[Locale] = []
 	var scatters := 0
-	for p in pieces:
-		if not p.tags.any(func(t: StringName) -> bool: return t in tags):
+	var on := all()
+	var tried := trying
+	trying = null
+	if tried:
+		on = on.duplicate()
+		on.append(tried)
+	for p in on:
+		if p != tried and not p.tags.any(func(t: StringName) -> bool: return t in tags):
 			continue
 		var places: Array[Locale] = []
 		if p.locale:

@@ -9,6 +9,7 @@ extends Resource
 @export var size := Vector2i(40, 30)
 @export var seed := 0  # 0: a fresh arena each time
 @export var flood_level := 0  # water fills every tile lower than this height (0: dry); depth = level - height
+@export var ground: Locale  # ground painted by hand (L11): its rows are laid over the grass and its heights stand in for the noise's, a tile at a time; none: all generated
 
 
 # A deep copy to edit without touching the preset.
@@ -18,4 +19,38 @@ func copy() -> ArenaSetup:
 	for side in sides:
 		s.sides.append(side.duplicate())
 	s.modifiers = modifiers.duplicate()
+	if ground:
+		s.ground = ground.duplicate()
+		s.ground.rows = ground.rows.duplicate()  # (packed arrays are shared by a duplicate)
+		s.ground.heights = ground.heights.duplicate()
+		s.ground.key = ground.key.duplicate()
 	return s
+
+
+# Its file name from its name: "Flooded Ruins" -> flooded_ruins.
+func id() -> String:
+	return Catalogue.id_of(name)
+
+
+# Every preset by path: the game's, then the player's own (Content: user://content/arenas, and the older user://arenas). Shared by
+# the Arena screen and the scenario builder.
+static func presets() -> Dictionary:
+	var out := {}
+	for p in Content.all(&"arena"):
+		var r := Content.load_path(p) as ArenaSetup
+		if r:
+			out[p] = r
+	return out
+
+
+# Saves it as a preset: into Arenas/ where the game's folders can be written (a run from the source), else the player's own
+# (user://arenas). Returns the path, or "" (no name, or nowhere to write).
+func save_preset() -> String:
+	if id() == "":
+		return ""
+	var path := "res://Arenas/%s.tres" % id()
+	if ResourceSaver.save(self, path) == OK:
+		return path
+	DirAccess.make_dir_recursive_absolute("user://arenas")
+	path = "user://arenas/%s.tres" % id()
+	return path if ResourceSaver.save(self, path) == OK else ""

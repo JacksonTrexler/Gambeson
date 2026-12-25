@@ -1,0 +1,12 @@
+{
+ "_note": "Facial hair by species and presentation (docs/plans/forges.md 6.1, R49-R51): free, or unlock (the unit has the beard tag, which the Fibrous Tonic gives, or the forge's key is open: LookSeam.beard). A species is its Race file's name (Races/dwarf.tres: dwarf); `*` is every other. A Race's own `beards` (free, unlock) wins for all presentations. A unit's presentation is a sprite tag (masculine, femme, neutral: its tags, else its figure's), neutral when it has none. Dwarves free for all three (the user: female dwarves take facial hair with no unlock); halflings and elves need an unlock (the user); the human femme and neutral rows and the `*` row are readings, an edit here changes them.",
+ "presentations": ["masculine", "femme", "neutral"],
+ "default": "neutral",
+ "species": {
+  "dwarf": {"masculine": "free", "femme": "free", "neutral": "free"},
+  "human": {"masculine": "free", "femme": "unlock", "neutral": "unlock"},
+  "halfling": {"masculine": "unlock", "femme": "unlock", "neutral": "unlock"},
+  "elf": {"masculine": "unlock", "femme": "unlock", "neutral": "unlock"},
+  "*": {"masculine": "unlock", "femme": "unlock", "neutral": "unlock"}
+ }
+}

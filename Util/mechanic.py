@@ -112,9 +112,15 @@ def tag(a):
     if a.color:
         set_colour(t, a.color, a.dry_run)
     test_stub(a, "The %s tag (Glossary.TERMS)" % t)
+    a.dry_run or known_tags()
     print('\nnext: put it on what carries it (skill.py --tags, tile.py --tags, unit.py --tags), and make the rules ask for '
           '&"%s" where it acts; a test that it does. The Glossary page shows it now.' % t)
     return 0
+
+
+def known_tags():  # the game's copy of the known tags (Assets/content/known_tags.json) takes the new word: skill.py check fails it stale
+    import skill
+    skill.write_known()
 
 
 def _add_name(lines, start, end, key, tag):
@@ -161,6 +167,7 @@ def carry(a):
             write(path, "\n".join(lines), a.dry_run)
             done.append(path)
     print("%s on %d file(s)" % (t, len(done)))
+    a.dry_run or known_tags()  # a tag two skills now share is known
     return 0
 
 

@@ -88,7 +88,7 @@ func test_meander_passes_by() -> void:
 	trap.afflicts = []
 	trap.dice = Vector2i(1, 6)
 	v(3).learned.append(slot(snare, 2)); v(3).sync_bar()
-	var laid := b.lay(v(3), snare, Vector2i(7, 1))
+	var laid := b.lay(v(3), snare, Vector2i(7, 1), snare.behaviour(&"trap").get(&"trap"))
 	ok(laid.terrain.level == 2, "a Snare II is level 2")
 	stage(lancin, {v(1): Vector2i(6, 1), v(3): Vector2i(9, 7)})
 	v(1).refresh()

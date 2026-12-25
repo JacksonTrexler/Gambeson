@@ -5,7 +5,7 @@ extends Resource
 # (a consumable: Battle.use_item()). Items come from drops and scenario rewards (Battle.spoils), kept
 # between battles in Game.stash.
 @export var name := ""
-@export_enum("armor", "weapon", "trinket", "consumable") var slot := "armor"
+@export_enum("armor", "weapon", "trinket", "consumable", "key") var slot := "armor"  # key: a Key Item (a forge's key, the Stashkey): never worn, never used up, held for what owning it opens (Expanded.owns())
 @export var tags: Array[StringName] = []  # what it is: cloth, enchanted...
 @export var mysteries: Array[Mystery] = []  # concealed information about it, shown as "???" until unravelled (Identify: unravel())
 @export var enchant := 0  # enchanted (Pray, to Urlo): armor +1 Defense, a weapon +1 damage to strength attacks
@@ -62,6 +62,7 @@ extends Resource
 @export var temper := &""  # a behaviour it can teach: one of Bio.BEHAVIOURS (behaviour+)
 @export var leans := &""  # a preference it can instil: a plain word of Bio.prefers, a skill tag, posture or kind (preference+)
 @export var favours := &""  # a god it can turn its reader toward: a God id (deity+)
+@export var instils: Property  # a property it puts on the unit it is used on, for good, and is used up (Fibrous Tonic: bearded; instil())
 
 @export_group("Knowledge")  # a consumable that adds rank to what the player knows of a place (Knowledge: Brochure, Guide, Atlas), used from the stash or in battle
 @export var charts: Array[StringName] = []  # the categories it adds rank to (Knowledge.CATEGORIES: drops, monsters, mechanics, secrets); empty: not one
@@ -108,6 +109,8 @@ func describe() -> String:
 			lines.append(_armor() + plus)
 		"trinket":
 			lines.append("Trinket" + plus)
+		"key":
+			lines.append("Key item: opens %s" % ", ".join(tags.filter(func(t: StringName) -> bool: return t != &"key").map(func(t: StringName) -> String: return Glossary.name_of(t))))
 		"consumable":
 			lines.append("Read: a medium charisma check and a medium intelligence check; passing both, pick one change (%s). Used up either way" % ", ".join(
 					tweaks().map(func(t: Dictionary) -> String: return t.label)) if readable() else "Used up")
@@ -247,6 +250,26 @@ func tweaks() -> Array[Dictionary]:
 		if t[1]:
 			out.append({kind = t[0], word = t[1], label = t[2] % String(t[1]).capitalize()})
 	return out
+
+
+# Used on `target` (a Unit, or a Bio: a roster entry's): puts `instils` on its properties, and the tonic is used up from the stash. A unit also
+# takes the property's tags now (they join its own at _ready) and gets a bio of its own first (a scene's is shared by every copy of it).
+# False if it instils nothing or the target has it already. The one seam to the stash is the erase below (the Stash card's ItemStore).
+func instil(target: Variant) -> bool:
+	var bio: Bio = target.bio if target is Unit else target
+	if instils == null or (bio and instils in bio.properties):
+		return false
+	if target is Unit:
+		bio = Bio.new() if bio == null else bio.duplicate()
+		for t in instils.tags:
+			if t not in target.tags:
+				target.tags.append(t)
+		target.bio = bio
+	var now := bio.properties.duplicate()  # not the shared array of the .tres this was copied from
+	now.append(instils)
+	bio.properties = now
+	Game.stash.erase(self)
+	return true
 
 
 # Whether it can be used from its slot: it restores something, isn't emptied, and (soaking) holds some.
@@ -402,13 +425,14 @@ func trim() -> Color:
 
 # Its icon: Icons/Items/<its file>.png, 32x32 in colour (Util/icon.py draws a placeholder by slot and kind; real
 # art replaces the file). A copy made at run time has no file: its name's slug finds it. null: none.
+# A player's item's is its own PNG in the player's folder (Content.icon_path()).
 func icon() -> Texture2D:
-	var id := resource_path.get_file().get_basename()
+	var id := Content.id_of(self)
 	if id == "":
 		id = name.to_lower().replace("'", "").replace(" ", "_")
 	if id not in _icons:
-		var p := ICONS + id + ".png"
-		_icons[id] = load(p) if ResourceLoader.exists(p) else (icon_of(&"skill_tome") if &"tome" in tags and id != "skill_tome" else null)
+		var tex := Content.icon(&"item", id)
+		_icons[id] = tex if tex else (icon_of(&"skill_tome") if &"tome" in tags and id != "skill_tome" else null)
 	return _icons[id]
 
 

@@ -239,11 +239,11 @@ func finish() -> void:
 	store(table, 1)
 
 
-# The scenario this battle is: the scene it was loaded from (play, bedlam_play...), else the running one.
+# The scenario this battle is: the scene it was loaded from (play, bedlam_play...; Play.key_of), else the running one.
 func scenario() -> String:
 	var path := String(battle.scene_file_path)
 	if path.is_empty() and battle.is_inside_tree() and battle.get_tree().current_scene:
-		path = battle.get_tree().current_scene.scene_file_path
+		path = Play.key_of(battle.get_tree().current_scene)  # (a Play is filed by its map's old wrapper name)
 	return path.get_file().get_basename() if path else "unknown"
 
 

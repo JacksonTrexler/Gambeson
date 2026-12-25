@@ -17,6 +17,12 @@ var glow_box: CheckButton  # the suggestion glow
 var keys: KeyBinds
 var dead_slider: HSlider  # the Controls tab's pad knobs (_pad_row())
 var rate_slider: HSlider
+var adjust_box: CheckButton  # Adjust UI: drag the HUD's sections, resize the left bar (HudLayout)
+var opacity_slider: HSlider  # UI opacity, percent
+var gap_slider: HSlider  # Section spacing, design px
+var volume_sliders := {}  # the Audio tab's: bus (Feedback.BUSES) -> its slider
+var lock_picker: OptionButton  # Target lock speed: Normal or Relaxed (the "lock_speed" pref multiplies a target lock's fill speed)
+const LOCK_SPEEDS := [1.0, 2.0]  # the "lock_speed" pref's values, in the picker's order: Relaxed fills twice as fast (half the time)
 
 
 func _ready() -> void:
@@ -27,15 +33,25 @@ func _ready() -> void:
 	picker = _pick_row(high.get_parent(), "AllyGlow", "Allied glow", "", HUD.ALLY_GLOWS.keys(), "ally_glow", "Mint")
 	if Prefs.get_pref("hotbar_layout", null) == null and Prefs.get_pref("skills_bottom", false):
 		Prefs.put("hotbar_layout", "bottom")  # (the old "along the bottom" toggle, kept)
-	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar",
-			"Default: left on a widescreen, along the bottom on a touchscreen or a narrower screen", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)
+	layout_picker = _pick_row(high.get_parent(), "HotbarLayout", "Skills bar", "", ["Default", "Left", "Bottom"], "hotbar_layout", "default", LAYOUTS)  # what Default does: hotbar.md
+	var display: Node = high.get_parent()
+	adjust_box = CheckButton.new()
+	adjust_box.name = "AdjustUi"
+	adjust_box.text = "Adjust UI"
+	# (how to drag and resize the panels: controls.md, Settings)
+	display.add_child(adjust_box)
+	display.move_child(adjust_box, 0)
+	_flag(adjust_box, "adjust_ui", false)
+	var t := HudTuning.current()
+	opacity_slider = _pad_row(display, "UI opacity", "Percent", "ui_opacity", roundi(t.opacity_min * 100.0), 100, int(Prefs.get_pref("ui_opacity", 100)), func(_v: int) -> void: pass)
+	gap_slider = _pad_row(display, "Section spacing", "Pixels between panels", "section_gap", 1, 8, int(Prefs.get_pref("section_gap", t.section_gap)), func(_v: int) -> void: pass)
 	KeyBinds.load_saved()
 	Pad.load_saved()  # (before the key binds list shows each action's button)
 	keys = KeyBinds.new()
 	keys.name = "KeyBinds"
 	%Tabs.get_node("Controls").add_child(keys)
 	var pad_rows := %Tabs.get_node("Controls")
-	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent: raise it if the view drifts", "pad_dead", 5, 60, Pad.dead,
+	dead_slider = _pad_row(pad_rows, "Stick deadzone", "Percent", "pad_dead", 5, 60, Pad.dead,
 			func(v: int) -> void:
 				Pad.dead = v
 				Pad.apply())
@@ -48,6 +64,10 @@ func _ready() -> void:
 	stats_view.name = "StatsView"
 	%Tabs.get_node("Stats").add_child(stats_view)
 	_flag(%SuspiciousMarks, "suspicious_marks", false)
+	_flag(%ReduceMotion, "reduce_motion", false)
+	_audio_tab()
+	lock_picker = _pick_row(%Hard.get_parent(), "LockSpeed", "Target lock speed", "",
+			["Normal", "Relaxed"], "lock_speed", 1.0, LOCK_SPEEDS)
 	_flag(%KeepSlot, "keep_slot", false)
 	_flag(%HandOver, "hand_over", true)
 	_flag(%AutoEnd, "auto_end", true)
@@ -80,9 +100,21 @@ func _ready() -> void:
 	_register_resets()
 
 
+# The Audio tab: a volume a bus (Feedback.BUSES: Master, UI, SFX, Music; percent), timer ticks, haptics.
+func _audio_tab() -> void:
+	var tab: Node = %Tabs.get_node("Audio")
+	var names := {&"Master": "Master volume", &"UI": "Interface", &"SFX": "Effects", &"Music": "Music"}
+	for bus: StringName in Feedback.BUSES:
+		var key: String = Feedback.BUSES[bus]
+		volume_sliders[bus] = _pad_row(tab, names[bus], "Percent", key, 0, 100, int(Feedback.volume_pref(bus)), func(_v: int) -> void: pass)
+		tab.move_child(volume_sliders[bus].get_parent(), volume_sliders.size() - 1)
+	_flag(%TimerTicks, "timer_ticks", true)
+	_flag(%Haptics, "haptics", true)
+
+
 # A labelled picker row (the label left, the picker right, as the sliders' are) kept in Prefs under `key`: `items` shown, `values` saved
 # (the items themselves when none are given).
-func _pick_row(parent: Node, id: String, text: String, tip: String, items: Array, key: String, default: String, values: Array = []) -> OptionButton:
+func _pick_row(parent: Node, id: String, text: String, tip: String, items: Array, key: String, default: Variant, values: Array = []) -> OptionButton:
 	var saved := values if values else items
 	var pick := OptionButton.new()
 	pick.name = id
@@ -152,6 +184,7 @@ func _slider(sl: HSlider, label: Label, key: String, now: int, apply: Callable) 
 
 func _put(key: String, value: Variant) -> void:
 	Prefs.put(key, value)
+	Feedback.pref_changed(key, value)  # a volume, a toggle a cue reads
 	changed.emit(key, value)
 
 
@@ -165,11 +198,16 @@ func close() -> void:
 func _register_resets() -> void:
 	var feel := CameraTuning.current()
 	_resets = {
-		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false]],
+		&"Gameplay": [[%HandOver, true], [%AutoEnd, true], [%FastEnemy, false], [%AlliesTogether, false], [glow_box, true], [%KeepSlot, false], [%AutoEquip, true], [%Hard, false],
+				[lock_picker, 0]],
 		&"Camera": [[%PanSens, float(feel.pan_default)], [%ZoomSens, float(feel.zoom_default)], [%EdgePan, true], [%MousePan, feel.mouse_pan_default]],
 		&"Controls": [[keys, null], [dead_slider, float(Pad.DEAD)], [rate_slider, float(Pad.RATE)]],
-		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0]],
+		&"Display": [[%HighContrast, false], [%SuspiciousMarks, false], [layout_picker, 0], [picker, 0], [adjust_box, false],
+				[opacity_slider, 100.0], [gap_slider, float(HudTuning.current().section_gap)], [%ReduceMotion, false]],
+		&"Audio": [[%TimerTicks, true], [%Haptics, true]],
 	}
+	for bus: StringName in volume_sliders:
+		_resets[&"Audio"].append([volume_sliders[bus], float(Feedback.volume_default(bus))])
 	%SettingsReset.pressed.connect(func() -> void: reset_settings())
 	%Tabs.tab_changed.connect(func(_i: int) -> void: _show_reset())
 	_show_reset()
@@ -193,4 +231,12 @@ func reset_settings(tab := &"") -> StringName:
 			c.button_pressed = pair[1]
 		elif c is Range:
 			c.value = pair[1]
+	if name == &"Display":
+		HudLayout.forget()
+		changed.emit("layout_reset", true)  # the panels back where the HUD puts them (HudLayout.reset_places())
 	return name
+
+
+# The lock in the HUD's corner turned Adjust UI on or off: the toggle shows it (already saved).
+func show_adjust(on: bool) -> void:
+	adjust_box.set_pressed_no_signal(on)

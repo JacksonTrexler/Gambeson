@@ -237,7 +237,7 @@ func enter(d: Dungeon) -> void:
 	Game.difficulty = difficulty()
 	Game.dungeon = d
 	if travels:
-		get_tree().change_scene_to_file(d.scene)
+		Play.go(get_tree(), d.scene)
 
 
 # --- Drawing
