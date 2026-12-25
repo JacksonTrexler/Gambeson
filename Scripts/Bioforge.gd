@@ -14,6 +14,7 @@ const RIG_PATH := "res://Assets/rigs/folk.json"
 const PIECES := "res://Assets/uv/pieces/folk/"
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
+const COLUMN := 150  # the Animate tab's side columns, design px
 const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
 		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
@@ -32,7 +33,7 @@ var poses: Array = []  # the animation's frames being edited (full poses)
 var dragging := ""
 var status: Label
 var fields := {}  # joint -> SpinBox
-var frame_row: HBoxContainer
+var frame_row: HFlowContainer
 var style_pick: OptionButton
 var set_pick: OptionButton
 var anim_pick: OptionButton
@@ -73,17 +74,22 @@ func _build() -> void:
 	var back := Button.new()  # in the tab bar's free corner
 	back.name = "Back"
 	back.text = "Back"
-	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	back.offset_top = 1
-	back.pressed.connect(leave)
+	back.theme_type_variation = &"SmallButton"
 	add_child(back)
+	var bs := back.get_combined_minimum_size()
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.offset_left = -bs.x - 3
+	back.offset_right = -3
+	back.offset_top = 2
+	back.offset_bottom = 2 + bs.y
+	back.pressed.connect(leave)
 	var anim_tab := HBoxContainer.new()
 	anim_tab.name = "Animate"
 	tabs.add_child(anim_tab)
 	var left_scroll := ScrollContainer.new()
-	left_scroll.custom_minimum_size = Vector2(118, 0)
-	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	left_scroll.custom_minimum_size = Vector2(COLUMN, 0)  # the scrollbar takes its own share: nothing under it
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	anim_tab.add_child(left_scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,7 +105,7 @@ func _build() -> void:
 		anim = v
 		load_anim())
 	anim_pick.select(maxi(0, PackedStringArray(UvFolk.anims(style).keys()).find(anim)))
-	frame_row = HBoxContainer.new()
+	frame_row = HFlowContainer.new()  # 8 frames wrap to a second row
 	frame_row.name = "Frames"
 	left.add_child(frame_row)
 	var play := CheckButton.new()
@@ -168,8 +174,8 @@ func _build() -> void:
 		body.position = Vector2(stage.size.x / 2.0, stage.size.y / 2.0)
 		overlay.queue_redraw())
 	var right_scroll := ScrollContainer.new()
-	right_scroll.custom_minimum_size = Vector2(128, 0)
-	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	right_scroll.custom_minimum_size = Vector2(COLUMN, 0)
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	anim_tab.add_child(right_scroll)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -259,7 +265,7 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 	var o := OptionButton.new()
 	o.name = label
 	o.clip_text = true
-	o.custom_minimum_size = Vector2(100, 0)
+	o.custom_minimum_size = Vector2(60, 0)
 	for it in items:
 		o.add_item(it if it != "" else "(the style's own arms)")
 		o.set_item_metadata(o.item_count - 1, it)
