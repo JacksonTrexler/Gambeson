@@ -93,11 +93,11 @@ func test_a_composed_skill_publishes_tries_and_replays() -> void:
 	# the recipe replays to the same skill
 	var again: Skill = sb.blank()
 	ok(ForgeLog.apply_recipe(again, sb.history.recipe_text("skill")) and ForgeLog.same_state(again, sb.item), "the recipe replays to the same skill (%s)" % [_diff(again, sb.item)])
+	IconBuilder.source = _source  # (the next test's icons go where it points them)
 
 
 func fire_tagged(s: Skill) -> bool:
 	return &"fire" in s.tags and SkillTerms.of(s).intensity == &"strong"
-	IconBuilder.source = _source
 
 
 # The magnitude words are the rank I dice they mean (what Pricing reads back), and a higher one costs more.
