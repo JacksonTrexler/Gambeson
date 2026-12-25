@@ -128,7 +128,50 @@ func test_bioforge() -> void:
 	ok(not b.paint(Vector2i(5, 13)), "a thigh texel does not")
 	ok(b.body.image().get_data() != was, "the painting shows on the body at once")
 	ok(b.save_piece("probe").ends_with("probe-ai.png"), "Save piece names its file")
+	# erase and undo; the keys and the pad paint with a cursor
+	var n := b.paint_img.get_used_rect().get_area()
+	b.begin_stroke()
+	b.paint(Vector2i(6, 3), true)
+	ok(b.paint_img.get_pixel(6, 3).a == 0, "a right-click (or the Erase toggle) clears a texel")
+	ok(b.undo_paint() and b.paint_img.get_pixel(6, 3).a > 0 and b.paint_img.get_used_rect().get_area() == n, "Undo takes the stroke back, on the same image the body draws")
+	b.paint_at = Vector2i(6, 3)
+	var key := InputEventAction.new()
+	key.action = &"ui_right"
+	key.pressed = true
+	b._paint_key(key)
+	ok(b.paint_at == Vector2i(7, 3), "an arrow or the d-pad moves the cursor")
+	key.action = &"ui_accept"
+	b.paint_erase = true
+	b._paint_key(key)
+	ok(b.paint_img.get_pixel(7, 3).a == 0 and b.undo_paint(), "Enter or A paints (Erase on: clears), a stroke Undo takes back")
 	b.free()
+
+
+# The screen's own manners: a Back (and Esc or B) to the Crucible, and the Crucible has the tile that opens it.
+func test_bioforge_ui() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	var key := InputEventAction.new()
+	key.action = &"ui_cancel"
+	key.pressed = true
+	b._unhandled_input(key)
+	ok(b.has_node("Back") and b.went == Crucible.SCENE, "Esc leaves for the Crucible, and a Back button is there")
+	ok(b.paint_preview.texture != null, "the Paint preview shows the body before the first stroke")
+	var bar: TabBar = (b.get_node("Tabs") as TabContainer).get_tab_bar()
+	var scrolls := b.find_children("*", "ScrollContainer", true, false).filter(func(c: Node) -> bool: return "Popup" not in str(c.get_path()))  # not a dropdown's own
+	ok(scrolls.size() == 2 and scrolls.all(func(c: ScrollContainer) -> bool: return c.follow_focus), "a pad walking down a column scrolls to what it focuses")
+	ok(Pad.first_focus(b) == b.style_pick and bar.get_node(bar.focus_neighbor_bottom) == b.style_pick, "a pad starts in the Style picker, and Down from the tabs goes there")
+	(b.get_node("Tabs") as TabContainer).current_tab = 1
+	ok(bar.get_node(bar.focus_neighbor_bottom) == b.paint_first and Pad.first_focus(b) == b.paint_first, "on the Paint tab, to its Slot picker")
+	b.went = ""
+	(b.get_node("Back") as Button).pressed.emit()
+	ok(b.went == Crucible.SCENE, "Back too")
+	b.free()
+	var way := false
+	for f in Crucible.FORGES:
+		way = way or (f.scene == Bioforge.SCENE and f.id == &"bioforge")
+	ok(way, "the Crucible has a Bioforge tile")
 
 
 func test_eight_stages() -> void:

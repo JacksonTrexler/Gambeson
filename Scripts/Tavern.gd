@@ -15,10 +15,13 @@ const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "human
 const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
 const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
 		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
-const WINCES := [["hit_left", "Hit from the left"], ["hit_right", "Hit from the right"], ["spike", "Stepped on a spike"]]
-const SCALE := 3  # the preview's magnification
+const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
+const SIDE := 64  # the slot list's width
+const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
 const THUMB := 32  # a grid cell's picture: the figure's cell
 const FPS := 6.0
+const HEAD_SLOTS := ["head", "hair", "helmet"]  # their cells show the head up close
+const HEAD_CROP := Rect2i(8, 5, 16, 16)  # the head in the figure's cell (x from its left edge, past the padding)
 const KEEP := ["head"]  # slots that always hold something (no None in their grid)
 
 static var dev := OS.has_feature("editor")  # other rigs and doll files: a developer's tools
@@ -28,6 +31,7 @@ var who := 0  # the roster entry being dressed; -1 a dev figure (no roster entry
 var rig := "humanoid"
 var category := ""  # the slot whose grid shows
 var anim := "idle"
+var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
 var _at := 0
@@ -40,7 +44,8 @@ var build_boxes := {}
 var style_pick: OptionButton
 var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
 var cats: VBoxContainer
-var grid: GridContainer
+var grid: HFlowContainer
+var left_col: VBoxContainer  # the figure and what moves it: scrolls under a short screen
 var colours: VBoxContainer
 var heading: Label
 var status: Label
@@ -52,6 +57,8 @@ func _ready() -> void:
 	theme = Ui.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	resized.connect(_fit)
+	_fit()
 	_fill_units()
 	choose_unit(0 if not Game.roster.is_empty() else -1)
 
@@ -87,6 +94,9 @@ func _build() -> void:
 	top.add_child(dressing)
 	unit_pick = OptionButton.new()
 	unit_pick.name = "Unit"
+	unit_pick.fit_to_longest_item = false  # a long name clips rather than widens the bar
+	unit_pick.clip_text = true
+	unit_pick.custom_minimum_size = Vector2(60, 0)
 	unit_pick.item_selected.connect(func(i: int) -> void: choose_unit(unit_pick.get_item_id(i)))
 	top.add_child(unit_pick)
 	var back := Button.new()
@@ -99,16 +109,20 @@ func _build() -> void:
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 6)
 	rows.add_child(main)
+	var left_scroll := ScrollContainer.new()  # a short screen scrolls the figure's column; the top bar and the bottom bar stay
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.follow_focus = true  # a pad or Tab walking down brings each control into view
+	main.add_child(left_scroll)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2((THUMB + 2 * UvDoll.PAD) * SCALE, 0)
-	main.add_child(left)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(left)
+	left_col = left
 	var stage := PanelContainer.new()
 	left.add_child(stage)
 	preview = TextureRect.new()
 	preview.name = "Preview"
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	preview.custom_minimum_size = Vector2((THUMB + 2 * UvDoll.PAD) * SCALE, THUMB * SCALE)
 	stage.add_child(preview)
 	var plays := HFlowContainer.new()
 	left.add_child(plays)
@@ -145,7 +159,6 @@ func _build() -> void:
 	styles.add_child(sl)
 	style_pick = OptionButton.new()
 	style_pick.name = "Style"
-	style_pick.tooltip_text = "How it moves: every animation in that style"
 	style_pick.item_selected.connect(func(i: int) -> void:
 		doll.style = StringName(String(style_pick.get_item_metadata(i)))
 		status.text = "Moves: %s" % style_pick.get_item_text(i)
@@ -162,23 +175,27 @@ func _build() -> void:
 		_fill_pickers()
 		_changed())
 	kin.add_child(species_pick)
-	build_boxes = FolkBuildUi.build_boxes(kin, func() -> UvDoll: return doll, _changed, 2)
+	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
+	build_row.columns = 2
+	build_row.name = "BuildRow"
+	left.add_child(build_row)
+	build_boxes = FolkBuildUi.build_boxes(build_row, func() -> UvDoll: return doll, _changed, 2)
 	var winces := HFlowContainer.new()
 	left.add_child(winces)
-	for w: Array in WINCES:
+	for e: String in UvFolk.R().get("effects", {}):  # each live effect, by its own name (the ones Bioforge lists)
 		var wb := Button.new()
-		wb.text = "Flinch" if w[0] == "hit_left" else ("Mirror" if w[0] == "hit_right" else "Spike")
-		wb.tooltip_text = "%s: a live effect over the animation playing" % w[1]
+		wb.text = e.replace("_", " ").capitalize()
 		wb.theme_type_variation = &"SmallButton"
-		wb.pressed.connect(wince.bind(w[0]))
+		wb.pressed.connect(wince.bind(e))
 		winces.add_child(wb)
 	var flip := CheckButton.new()
 	flip.text = "Face left"
 	flip.toggled.connect(func(on: bool) -> void: preview.flip_h = on)
 	left.add_child(flip)
 	var cat_scroll := ScrollContainer.new()
-	cat_scroll.custom_minimum_size = Vector2(64, 0)
+	cat_scroll.custom_minimum_size = Vector2(SIDE, 0)
 	cat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cat_scroll.follow_focus = true
 	main.add_child(cat_scroll)
 	cats = VBoxContainer.new()
 	cats.name = "Slots"
@@ -189,14 +206,15 @@ func _build() -> void:
 	main.add_child(right)
 	heading = Label.new()
 	heading.theme_type_variation = &"Muted"
+	heading.clip_text = true
 	right.add_child(heading)
 	var grid_scroll := ScrollContainer.new()
 	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	grid_scroll.follow_focus = true
 	right.add_child(grid_scroll)
-	grid = GridContainer.new()
+	grid = HFlowContainer.new()  # as many cells to a row as fit
 	grid.name = "Grid"
-	grid.columns = 5
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid_scroll.add_child(grid)
 	right.add_child(HSeparator.new())
@@ -208,6 +226,7 @@ func _build() -> void:
 	col_scroll.custom_minimum_size = Vector2(0, 52)
 	col_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # the grid and the colours share the height
 	col_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col_scroll.follow_focus = true
 	right.add_child(col_scroll)
 	colours = VBoxContainer.new()
 	colours.name = "Colours"
@@ -240,6 +259,7 @@ func _build() -> void:
 	save_btn.theme_type_variation = &"Primary"
 	save_btn.pressed.connect(save_look)
 	bottom.add_child(save_btn)
+	Pad.watch(self, func() -> Control: return self)  # a pad starts on the slot list (Pad.FIRST in _fill_slots)
 	_tick = Timer.new()
 	_tick.wait_time = 1.0 / FPS
 	_tick.timeout.connect(_step)
@@ -264,6 +284,21 @@ func _fill_units() -> void:
 		for r: String in BASES.keys().slice(1):
 			unit_pick.add_item("New %s figure" % r, -1 - k)
 			k += 1
+
+
+# The preview's magnification from the room there is: the widest whole number the width and a share of the height allow, so the
+# screen holds from 480x270 up (the figure's column scrolls where it is still too tall).
+func _fit() -> void:
+	var room := (size.x - 12 - SIDE - 12 - RIGHT_MIN) / float(THUMB + 2 * UvDoll.PAD)
+	var tall := size.y * 0.4 / THUMB
+	var z := clampi(mini(floori(room), floori(tall)), ZOOMS[0], ZOOMS[1])
+	var w := (THUMB + 2 * UvDoll.PAD) * z
+	left_col.custom_minimum_size.x = w
+	preview.custom_minimum_size = Vector2(w, THUMB * z)
+	if z != zoom:
+		zoom = z
+		if doll:
+			_show()
 
 
 # ---- what is dressed
@@ -304,6 +339,7 @@ func _fill_pickers() -> void:
 	style_pick.get_parent().visible = folk
 	if species_pick:
 		species_pick.get_parent().visible = folk
+		build_boxes["arm_w"].get_parent().visible = folk
 		if folk:
 			FolkBuildUi.sync_species(species_pick, doll)
 			FolkBuildUi.sync_boxes(build_boxes, doll)
@@ -361,7 +397,6 @@ func _fill_slots() -> void:
 		var pb := Button.new()
 		pb.name = "presets"
 		pb.text = "Presets"
-		pb.tooltip_text = "Whole looks to start from"
 		pb.toggle_mode = true
 		pb.button_group = group
 		pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -374,7 +409,6 @@ func _fill_slots() -> void:
 		var b := Button.new()
 		b.name = s["slot"]
 		b.text = String(s["slot"]).capitalize()
-		b.tooltip_text = s["title"]
 		b.toggle_mode = true
 		b.button_group = group
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -384,6 +418,7 @@ func _fill_slots() -> void:
 			first = s["slot"]
 	var want := category if category != "" and cats.has_node(category) else first
 	if want != "":
+		cats.get_node(want).set_meta(Pad.FIRST, true)
 		(cats.get_node(want) as Button).button_pressed = true
 		show_slot(want)
 		(cats.get_node(want) as Button).grab_focus.call_deferred()
@@ -400,8 +435,10 @@ func holding(slot: String) -> SpritePart:
 # Its grid: None (where a slot may be empty), then each part that fits, shown on the figure as it is now.
 func show_slot(slot: String) -> void:
 	category = slot
+	if cats.has_node(slot):
+		(cats.get_node(slot) as Button).set_pressed_no_signal(true)  # the list follows, whoever asked (Randomize, a preset, a test)
 	if slot == "presets":
-		heading.text = "Presets: whole looks to start from (they replace what was picked here)"
+		heading.text = "Presets"
 		_clear(grid)
 		var pg := ButtonGroup.new()
 		for path in presets():
@@ -417,7 +454,8 @@ func show_slot(slot: String) -> void:
 	for s: Dictionary in UvCatalog.slots(rig):
 		if s["slot"] == slot:
 			info = s
-	heading.text = "%s: %s" % [slot.capitalize(), info.get("title", "")]
+	var title := String(info.get("title", ""))
+	heading.text = slot.capitalize() if title.to_lower() == slot else "%s: %s" % [slot.capitalize(), title]  # the title only when it says more
 	_clear(grid)
 	var group := ButtonGroup.new()
 	var is_piece: bool = info.get("piece", true)
@@ -439,7 +477,6 @@ func _cell(label: String, icon: Texture2D, group: ButtonGroup) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
-	b.tooltip_text = label
 	b.custom_minimum_size = Vector2(THUMB + 4, THUMB + 4)
 	if icon:
 		b.icon = icon
@@ -459,6 +496,10 @@ func _thumb(slot: String, p: SpritePart) -> Texture2D:
 	var t := UvDoll.from_dict(doll.to_dict())
 	_put(t, slot, p)
 	var img := t.still()
+	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
+		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
+		head.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
+		return ImageTexture.create_from_image(head)
 	var cell := img.get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
 	return ImageTexture.create_from_image(cell)
 
@@ -510,7 +551,6 @@ func _fill_colours() -> void:
 			var tones := PartData.ramp(m, rn)
 			var sw := Button.new()
 			sw.name = rn
-			sw.tooltip_text = rn.capitalize()
 			sw.custom_minimum_size = Vector2(10, 10)
 			var st := StyleBoxFlat.new()
 			st.bg_color = tones[tones.size() >> 1] if not tones.is_empty() else Color.GRAY
@@ -519,10 +559,11 @@ func _fill_colours() -> void:
 			for k in ["normal", "hover", "pressed", "focus"]:
 				sw.add_theme_stylebox_override(k, st)
 			sw.pressed.connect(func() -> void: set_ramp(m, rn))
+			sw.focus_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])  # a pad has no hover: the status line names it
+			sw.mouse_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])
 			row.add_child(sw)
 		var wheel := ColorPickerButton.new()
 		wheel.name = "Custom"
-		wheel.tooltip_text = "Any colour: the wheel, or type a hex code"
 		wheel.custom_minimum_size = Vector2(18, 10)
 		wheel.edit_alpha = false
 		wheel.color = doll.colors.get(m, _shown(m))
@@ -530,15 +571,16 @@ func _fill_colours() -> void:
 		for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
 				["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
 			picker.set(kv[0], kv[1])
+		wheel.focus_entered.connect(func() -> void: status.text = "%s: any colour" % m.capitalize())
 		row.add_child(wheel)
 		var hex := LineEdit.new()  # the colour as #rrggbb, typed or pasted (Enter); the wheel and the field follow each other
 		hex.name = "Hex"
 		hex.max_length = 7
-		hex.placeholder_text = "#rrggbb"
 		hex.custom_minimum_size = Vector2(46, 0)
 		hex.theme_type_variation = &"Small"
-		hex.text = "#" + (doll.colors[m] as Color).to_html(false) if doll.colors.has(m) else ""
-		hex.tooltip_text = "Any colour as a hex code: Enter to use it"
+		hex.placeholder_text = "#"
+		if doll.colors.has(m) or doll.dye.has(m):
+			hex.text = "#" + wheel.color.to_html(false)  # the colour picked, as a code (the figure's own: nothing to show)
 		hex.text_submitted.connect(func(t: String) -> void:
 			var code := t.strip_edges().trim_prefix("#")
 			if Color.html_is_valid(code) and code.length() == 6:
@@ -552,8 +594,7 @@ func _fill_colours() -> void:
 		row.add_child(hex)
 		var own := Button.new()
 		own.name = "Own"
-		own.text = "x"
-		own.tooltip_text = "Its own colours"
+		own.text = "Own"
 		own.theme_type_variation = &"SmallButton"
 		own.pressed.connect(func() -> void: set_ramp(m, ""))
 		row.add_child(own)
@@ -607,7 +648,7 @@ func wince(effect: String) -> void:
 			status.text = "Live effects play on folk figures"
 			return
 		var big := tex.get_image()
-		big.resize(big.get_width() * SCALE, big.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+		big.resize(big.get_width() * zoom, big.get_height() * zoom, Image.INTERPOLATE_NEAREST)
 		_wince.append(ImageTexture.create_from_image(big))
 	status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim]
 	if not _wince.is_empty():
@@ -620,7 +661,7 @@ func _show() -> void:
 	_frames.clear()
 	for img in doll.images_of(anim):
 		var big := img.duplicate() as Image
-		big.resize(img.get_width() * SCALE, img.get_height() * SCALE, Image.INTERPOLATE_NEAREST)
+		big.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
 		_frames.append(ImageTexture.create_from_image(big))
 	_at = 0
 	preview.texture = _frames[0] if not _frames.is_empty() else null
