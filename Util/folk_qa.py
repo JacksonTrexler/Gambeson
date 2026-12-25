@@ -184,31 +184,11 @@ def label(fr, own):
         fr.grp[k] = GROUP.get(lab, "head" if lab in HEADS.values() else lab)
 
 
-def armed(A, wset):
-    """The animations as the game plays them for the held weapon (UvFolk.armed): composed casts tweaked for it (FolkCompose.tweaked),
-    then the weapon set's own animations (frames) or arms over the style's, frame for frame. folk.compose bakes them unarmed."""
-    A = folk_compose.tweaked(A, wset)
-    out = dict(A)
-    for n, w in folk.R().get("weapons", {}).get(wset, {}).get("anims", {}).items():
-        if "frames" in w:
-            out[n] = w
-        elif "arms" in w and n in out:
-            out[n] = dict(out[n], frames=[dict(f, **w["arms"][i % len(w["arms"])]) for i, f in enumerate(out[n]["frames"])])
-    return out
-
-
 def render(fig, routines=False):
     """Every frame of the figure (folk.compose, armed as the game plays it), then each rig routine from its start animation's first frame."""
     out = []
-    an0 = folk.anims
-    wset = folk_compose.weapon_set(fig)
-    folk.anims = lambda style: armed(an0(style), wset)
-    try:
-        with recording(out, fig):
-            folk.compose(fig)
-    finally:
-        folk.anims = an0
     with recording(out, fig):
+        folk.compose(fig)
         if routines:
             style = fig.get("style", folk.R()["default_style"])
             ctx = folk.prepare(fig)

@@ -811,15 +811,28 @@ def gleam(img, fig, ctx, fr, o, more):
             img.putpixel((X, Y), c)
 
 
+def armed(A, wset):
+    """A style's animations as the game plays them for a weapon set (UvFolk.armed): composed casts tweaked for it
+    (folk_compose.tweaked), then the set's own animations (frames: a bow's draw) or its arms over the style's, frame for frame."""
+    A = folk_compose.tweaked(A, wset)
+    out = dict(A)
+    for n, w in R().get("weapons", {}).get(wset, {}).get("anims", {}).items():
+        if "frames" in w:
+            out[n] = w
+        elif "arms" in w and n in out:
+            out[n] = dict(out[n], frames=[dict(f, **w["arms"][i % len(w["arms"])]) for i, f in enumerate(out[n]["frames"])])
+    return out
+
+
 def compose(fig):
-    """Every frame of the figure's style, in strip order; a frame named in fig['fx'] with that live effect over it."""
+    """Every frame of the figure's style armed for its weapon (armed), in strip order; a frame named in fig['fx'] with that live effect over it."""
     style = fig.get("style", R()["default_style"])
     ctx = prepare(fig)
     out = []
     fx = {int(k): v for k, v in fig.get("fx", {}).items()}
     i = 0
     st = stand(style)
-    for n, a in anims(style).items():
+    for n, a in armed(anims(style), folk_compose.weapon_set(fig)).items():
         for k, p in enumerate(a["frames"]):
             pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
             out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}))  # a, k: the animation and frame (material tags' motion)

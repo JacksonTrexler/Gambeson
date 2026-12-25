@@ -936,14 +936,15 @@ static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 		tip + Vector2i.DOWN: GLEAM[1]}, Vector2i.ZERO)
 
 
-# Every frame of the figure's style in strip order (Util/folk.py compose): a frame named in fig.fx with that live effect over it.
+# Every frame of the figure's style armed for its weapon (armed), in strip order (Util/folk.py compose): a frame named in fig.fx with
+# that live effect over it.
 static func compose(fig: Dictionary) -> Array[Image]:
 	var style := style_of(fig)
 	var ctx := prepare(fig)
 	var fx: Dictionary = fig.get("fx", {})
 	var out: Array[Image] = []
 	var i := 0
-	var A := anims(style)
+	var A := armed(anims(style), weapon_set(fig))
 	var st := stand(style)
 	for n: String in A:
 		var k := 0

@@ -299,7 +299,7 @@ def weapon_set(fig):
         return fig["weapon_set"]
     if fig.get("weapon"):
         side = rig.load(rig.side_of(fig["weapon"]))
-        if side.get("folk_set"):
+        if "folk_set" in side:  # as UvFolk.weapon_set: a sidecar's own set, even none
             return side["folk_set"]
         return R().get("weapon_sets", {}).get(side.get("class", ""), "")
     return ""
