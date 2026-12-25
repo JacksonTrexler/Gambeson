@@ -4,7 +4,7 @@ artifacting"). Renders folk figures through Util/folk.py's own compose (never a 
 holes, off-ramp colours, jitter, drift, clipping, limb parity, fused legs and one-sided light. Every threshold is a named knob below.
 
   python3 Util/folk_qa.py check [--full] [--only <word>]   # exit 1 on errors; warnings print; --full: every spec x style x body
-  python3 Util/folk_qa.py check --gate                     # exit 1 only on errors above Assets/rigs/folk_qa_baseline.json (baseline rewrites it)
+  python3 Util/folk_qa.py check --gate                     # exit 1 only on errors above Util/folk_qa_baseline.json (baseline rewrites it)
   python3 Util/folk_qa.py check --godot [--seed N --samples N]  # the game's runtime frames (Godot UvFolk) vs the composer, plus the label-free checks
   python3 Util/folk_qa.py report [--full] [--only <word>]  # the findings grouped by code, then spec/style/body/anim (never fails)
   python3 Util/folk_qa.py sheet <out.png> [--full] [--all] # 4x contact sheet: flagged frames boxed red, codes under them
@@ -66,7 +66,7 @@ GODOT_SAMPLES = 6       # --godot: random FolkSampler figures dumped through the
 RUNTIME_CODES = ("ALPHA", "ISLAND", "SPECK", "OFF_RAMP", "COLOURS")  # codes that need no part labels: run on the runtime's own frames
 RUNTIME_FX = "!"        # a runtime animation ending in this carries an effect (a hit flash, a slash arc: detached and recoloured on purpose): only ALPHA is checked
 COLOUR_CODES = ("OFF_RAMP", "COLOURS")  # ... and a figure with material tags (dirt, glow, drips recolour by design: the labelled path knows which pixels) skips these on its runtime frames
-BASELINE = os.path.join(ROOT, "Assets/rigs/folk_qa_baseline.json")  # check --gate: counts per code per figure/animation (baseline rewrites it)
+BASELINE = os.path.join(ROOT, "Util/folk_qa_baseline.json")  # check --gate: counts per code per figure/animation (baseline rewrites it)
 SHEET_SCALE = 4         # contact sheet magnification
 SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
@@ -1322,7 +1322,7 @@ def main():
         c.add_argument("--full", action="store_true")
         c.add_argument("--only")
         if n == "check":
-            c.add_argument("--gate", action="store_true", help="fail only on findings above Assets/rigs/folk_qa_baseline.json (a regression gate)")
+            c.add_argument("--gate", action="store_true", help="fail only on findings above Util/folk_qa_baseline.json (a regression gate)")
             c.add_argument("--strict", action="store_true", help="with --gate: warnings count too")
             c.add_argument("--godot", action="store_true", help="the game's runtime path: dump figures through Godot's UvFolk, compare with the Python composer, check them")
             c.add_argument("--seed", type=int, default=1, help="with --godot: the sampler seed")
