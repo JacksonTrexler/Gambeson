@@ -99,8 +99,24 @@ func test_bioforge() -> void:
 	b.hair_pick.select(2)
 	b.hair_pick.item_selected.emit(2)
 	ok(b.poses[2].get("hair") is Array and String(b.poses[2]["hair"][0]) == "down", "the frame's hair jostle set from the panel")
+	var base := FileAccess.get_file_as_string(Bioforge.RIG_PATH)
+	b.overlay_path = "res://Assets/rigs/folk.d/zz-test-%d.json" % OS.get_process_id()
+	b.travels = true
 	b.save_frame()
-	ok(b.status.text.begins_with("Saved walk frame 3"), "Save writes the frame (%s)" % b.status.text)
+	b.travels = false
+	var text := FileAccess.get_file_as_string(b.overlay_path)
+	var saved := UvFigure.json(b.overlay_path)
+	var fr: Variant = saved.get("styles", {}).get("steady", {}).get("anims", {}).get("walk", {}).get("frames", [null, null, null])[2]
+	ok(fr is Dictionary and fr.get("hair") is Array and String(fr["hair"][0]) == "down" and float(fr["ll"][1]) == b.body.leg_l_shin, "Save writes the frame into the overlay (%s)" % str(fr).left(120))
+	ok(not saved.has("_about") and not saved.has("letters") and FileAccess.get_file_as_string(Bioforge.RIG_PATH) == base, "only the edit: folk.json and the other overlays untouched")
+	ok(not RegEx.create_from_string("[0-9]\\.0[^0-9]").search(text), "whole numbers stay ints")
+	ok(String(UvFolk.anims("steady")["walk"]["frames"][2].get("hair", [""])[0]) == "down", "and the rig reads it at once")
+	var out := []
+	var code := OS.execute("python3", ["-c", "import sys;sys.path.insert(0,sys.argv[1]);import folk;folk.strip_of('steady','medium');print(folk.R()['styles']['steady']['anims']['walk']['frames'][2]['hair'])", ProjectSettings.globalize_path("res://Util")], out, true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.overlay_path))
+	Bioforge.forget_rig()
+	if code != -1 and code != 127:
+		ok(code == 0 and "down" in "".join(out), "Util/folk.py bakes from it: %s" % "".join(out).right(300))
 	ok(b.export_animation().ends_with("steady_walk.tres"), "Export names a Godot Animation")
 	var was := b.body.image().get_data()
 	b.paint_slot = "torso"

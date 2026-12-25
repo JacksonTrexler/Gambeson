@@ -149,15 +149,9 @@ func build_from(text: String, name: String) -> Array:
 	return frames
 
 
-# The frames being edited as an animation of the style in folk.json (then python3 Util/folk.py bake: a new animation is in every strip).
+# The frames being edited as an animation of the style, saved in the Bioforge overlay over folk.json (then python3 Util/folk.py bake: a new animation is in every strip).
 func save_anim() -> void:
-	var R: Dictionary = UvFolk.R().duplicate(true)
-	var S: Dictionary = R["styles"][b.style]
 	var frs: Array = b.poses.map(func(p: Dictionary) -> Dictionary: return p.duplicate(true))
-	S.get_or_add("anims", {})[b.anim] = {"fps": 12, "loop": false, "frames": frs}
 	if b.travels:
-		var f := FileAccess.open(Bioforge.RIG_PATH, FileAccess.WRITE)
-		f.store_string(JSON.stringify(R, " ", false) + "\n")
-		f.close()
-		UvRig._rigs.erase(UvFolk.RIG)
+		Bioforge.save_rig_edit({"styles": {b.style: {"anims": {b.anim: {"fps": 12, "loop": false, "frames": frs}}}}}, b.overlay_path)
 	b.status.text = "Saved %s (%d frames) into %s. Run python3 Util/folk.py bake." % [b.anim, frs.size(), b.style]

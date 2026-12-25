@@ -5,12 +5,13 @@ extends Control
 # frames do what to which body parts", "drag and drop / click rotate unit leg and knee positioning for each frame", and "a simple pixel /
 # composable part editor to craft armor for torso, arms, legs"). Pick a style, a weapon set and an animation; step its frames; drag a
 # joint's handle (elbow, wrist, knee, ankle, neck) to turn the bone above it, or type the angles; try modifiers and live effects over it;
-# save the frame into Assets/rigs/folk.json (then python3 Util/folk.py bake), or export it as a Godot Animation for an AnimationPlayer
+# save the frame into Assets/rigs/folk.d/50-bioforge.json, merged over folk.json (then python3 Util/folk.py bake), or export it as a Godot Animation for an AnimationPlayer
 # driving a FolkBody. The Paint tab paints armour texels on the folk layout, slot by slot, in the ten colour materials, live on the body.
 # Agents edit the same data: folk.json styles, weapons and modifiers (docs/sprite-components.md section 15).
 
 const SCENE := "res://Scenes/bioforge.tscn"
 const RIG_PATH := "res://Assets/rigs/folk.json"
+const OVERLAY := "res://Assets/rigs/folk.d/50-bioforge.json"  # what Save writes: the edits only, merged over folk.json (UvRig.rig)
 const PIECES := "res://Assets/uv/pieces/folk/"
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
@@ -19,6 +20,7 @@ const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l
 		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
 
 var travels := true  # off in a test: nothing is written
+var overlay_path := OVERLAY  # where Save writes (a test points it at a file of its own)
 var body: FolkBody
 var stage: Control
 var overlay: Control  # the joints' handles, over the body
@@ -410,25 +412,55 @@ func _draw_stage() -> void:
 # ---- saving
 
 func save_frame() -> void:
-	var R: Dictionary = UvFolk.R().duplicate(true)
 	var p: Dictionary = poses[frame_k].duplicate(true)
-	var target: Dictionary
+	var R := UvFolk.R()
+	var edit: Dictionary
 	if wset != "" and (R["weapons"][wset]["anims"] as Dictionary).has(anim) and (R["weapons"][wset]["anims"][anim] as Dictionary).has("frames"):
-		target = R["weapons"][wset]["anims"][anim]
+		var frs: Array = (R["weapons"][wset]["anims"][anim]["frames"] as Array).duplicate(true)
+		if frame_k < frs.size():
+			frs[frame_k] = p
+		edit = {"weapons": {wset: {"anims": {anim: {"frames": frs}}}}}
 	else:
-		var S: Dictionary = R["styles"][style]
-		if not (S.get("anims", {}) as Dictionary).has(anim):
-			S.get_or_add("anims", {})[anim] = (UvFolk.anims(style)[anim] as Dictionary).duplicate(true)
-		target = S["anims"][anim]
-	var frs: Array = target["frames"]
-	if frame_k < frs.size():
-		frs[frame_k] = p
+		var a: Dictionary = (R["styles"][style].get("anims", {}) as Dictionary).get(anim, UvFolk.anims(style)[anim]).duplicate(true)
+		if frame_k < (a["frames"] as Array).size():
+			a["frames"][frame_k] = p
+		edit = {"styles": {style: {"anims": {anim: a}}}}
 	if travels:
-		var f := FileAccess.open(RIG_PATH, FileAccess.WRITE)
-		f.store_string(JSON.stringify(R, " ", false) + "\n")
-		f.close()
-		UvRig._rigs.erase(UvFolk.RIG)
+		save_rig_edit(edit, overlay_path)
 	status.text = "Saved %s frame %d of %s. Run python3 Util/folk.py bake to refresh the reference strips." % [anim, frame_k + 1, style]
+
+
+# Lays `edit` (a piece of the rig, nested as folk.json nests it) into the overlay at `path` (folk.d/: merged over folk.json by both
+# runtimes), so folk.json itself is never rewritten; whole numbers written as ints (Godot reads every JSON number as a float, and Python's
+# image sizes and ranges want ints). Then forgets the rig and everything built from it.
+static func save_rig_edit(edit: Dictionary, path := OVERLAY) -> void:
+	var o := UvRig.merge(UvFigure.json(path), edit)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(_whole(o), " ", false) + "\n")
+	f.close()
+	forget_rig()
+
+
+# Every cache built from the folk rig: the merged rig, idiom routines, layout rects, composed dolls.
+static func forget_rig() -> void:
+	UvRig._rigs.erase(UvFolk.RIG)
+	FolkIdiom._routines.clear()
+	UvFolk._rects.clear()
+	UvDoll._made.clear()
+
+
+static func _whole(v: Variant) -> Variant:
+	if v is float and is_equal_approx(v, roundf(v)) and absf(v) < 1e15:
+		return int(roundf(v))
+	if v is Array:
+		return (v as Array).map(_whole)
+	if v is Dictionary:
+		var out := {}
+		for k: Variant in v:
+			out[k] = _whole(v[k])
+		return out
+	return v
 
 
 func export_animation() -> String:
