@@ -792,7 +792,7 @@ static func fx(img: Image, name: String, ps: Array, seed: int, arg: String, tick
 				_lit(img, line[t], tones[1], 144)
 			else:
 				var b: Vector2i = line[line.size() - 1]
-				_dot(img, pset, Vector2i(b.x, b.y + 1 + (t - line.size()) * 2), tones[1], 192)
+				_dot(img, pset, Vector2i(b.x, b.y + 1 + (t - line.size()) * 2), tones[1], 112)
 			var life := (tick + h3(S + 25, 0, 0) % 8) % 8
 			if life < 4:
 				var h2 := h3(S + 26, 0, 0)

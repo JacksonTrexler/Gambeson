@@ -677,7 +677,7 @@ def fx(img, name, ps, seed, arg, tick):
             lit(line[t], tones[1], 144)
         else:
             b = line[-1]
-            dot(b[0], b[1] + 1 + (t - len(line)) * 2, tones[1], 192)
+            dot(b[0], b[1] + 1 + (t - len(line)) * 2, tones[1], 112)
         life = (tick + h3(S + 25, 0, 0) % 8) % 8
         if life < 4:
             h = h3(S + 26, 0, 0)

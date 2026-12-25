@@ -5,7 +5,7 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 4038870830], "invoke_coalesce": [38937, 1967747288], "staff_attack_charged": [404310, 4350234164], "staff_imbue_self_curse": [159402, 2438987988], "invoke_raise_held": [197208, 2293669676]}
+const PY := {"invoke_blast_charged": [441689, 4038870830], "invoke_coalesce": [38937, 1967747288], "staff_attack_charged": [404310, 4350234164], "staff_imbue_self_curse": [159402, 2438889978], "invoke_raise_held": [197208, 2293669676]}
 # Effect tags and the dark orb (docs/folk/materials.md "Magic effects", magic.md "The dark orb"): `python3 Util/folk_compose.py fxsig`.
 const FX_PY := {
 	"sparking_0": 2486830646,
@@ -22,8 +22,8 @@ const FX_PY := {
 	"shadow_1": 2387369487,
 	"arcane_0": 2414405520,
 	"arcane_1": 2369446983,
-	"venom_0": 2427191227,
-	"venom_1": 2370902283,
+	"venom_0": 2426744257,
+	"venom_1": 2370762234,
 	"orb_held_1": 2343655498,
 	"orb_held_2": 2473353790,
 	"orb_held_3": 2650060758,
@@ -34,8 +34,8 @@ const FX_PY := {
 	"staff_raise_charged_storm": 3966715545,
 	"staff_chant_holy": 2365395741,
 	"invoke_blast_frost": 2324002896,
-	"invoke_raise_nature": 2403130338,
-	"staff_imbue_self_curse_arcane": 2438987988}
+	"invoke_raise_nature": 2402997078,
+	"staff_imbue_self_curse_arcane": 2438889978}
 const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
 const FX_CASTS := [["invoke_blast_void", false, ""], ["invoke_blast_void_charged", false, ""], ["invoke_coalesce_void_held", false, ""],
 	["staff_raise", true, "fire"], ["staff_raise_charged", true, "storm"], ["staff_chant", true, "holy"], ["invoke_blast", false, "frost"],

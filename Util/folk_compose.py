@@ -552,7 +552,7 @@ FX_CASTS = (("invoke_blast_void", False, ""), ("invoke_blast_void_charged", Fals
             ("invoke_blast", False, "frost"), ("invoke_raise", True, "nature"), ("staff_imbue_self_curse", True, "arcane"))
 
 
-def looped(fig, name, n, energy_at=None):
+def looped(fig, name, n, energy_at=None, pad=0):
     """n frames of an animation (round its frames), armed, each with its sub-frame (a: name, k: index) and energy drawn; energy_at: an
     energy laid on every frame (a held orb)."""
     import folk
@@ -569,11 +569,80 @@ def looped(fig, name, n, energy_at=None):
             p["energy"] = dict(energy_at)
         pose = folk.folk_body.posed(fig, folk.full(style, p), st, name, k)
         bare = {kk: v for kk, v in pose.items() if kk != "energy"}
-        img = folk.frame(fig, ctx, bare, {"a": name, "k": k})
+        img = folk.frame(fig, ctx, bare, {"a": name, "k": k}, pad)
         fr = folk.skin(folk.folk_body.body_of(fig), pose)[1]
-        energy(img, fig, ctx, fr, (O[0], O[1]), pose, {"a": name, "k": k})
+        energy(img, fig, ctx, fr, (O[0] + pad, O[1]), pose, {"a": name, "k": k})
         out.append(img)
     return out
+
+
+def cmd_fxsample(a):
+    """Review sheets for the effect tags and the dark orb (8x): fx-staff-head.png and fx-hand.png (a row per tag, 8 frames),
+    fx-<tag>.gif (staff head and hands side by side), fx-dark-orb.png (held at three sizes, then the void casts), fx-dark-orb-held.gif,
+    fx-dark-orb-cast.gif, fx-casts.png and fx-casts.gif (each element's cast laying its tags on the hand or staff head)."""
+    from PIL import Image, ImageDraw
+    os.makedirs(a.out, exist_ok=True)
+    base = rig.load(SIG_FIG)
+    bare = dict(base, weapon=None)
+    z, bg, lab = a.zoom, (58, 64, 78, 255), 14
+
+    def sheet(rows, path):
+        cw = max(f.width for _, r in rows for f in r)
+        ch = rows[0][1][0].height
+        w = max(len(r) for _, r in rows)
+        out = Image.new("RGBA", (w * cw * z, len(rows) * (ch * z + lab)), bg)
+        d = ImageDraw.Draw(out)
+        for j, (label, frs) in enumerate(rows):
+            y = j * (ch * z + lab)
+            d.text((4, y + 1), label + " ??", fill=(230, 230, 240, 255))
+            for i, f in enumerate(frs):
+                out.alpha_composite(f.resize((f.width * z, f.height * z), Image.NEAREST), (i * cw * z, y + lab))
+        out.save(path)
+        print("wrote", path)
+
+    def gif(cols, path, ms):
+        n = max(len(c) for c in cols)
+        frames = []
+        for k in range(n):
+            w = sum(c[0].width for c in cols) * z
+            fr = Image.new("RGBA", (w, cols[0][0].height * z), bg)
+            x = 0
+            for c in cols:
+                img = c[k % len(c)]
+                fr.alpha_composite(img.resize((img.width * z, img.height * z), Image.NEAREST), (x, 0))
+                x += img.width * z
+            frames.append(fr.convert("RGB"))
+        frames[0].save(path, save_all=True, append_images=frames[1:], duration=ms, loop=0, disposal=1)
+        print("wrote", path)
+
+    heads, hands = [], []
+    for t in FX_TAGS:
+        hd = looped(dict(base, material_tags={"weapon_head": [t]}), "idle", 8)
+        hn = looped(dict(bare, material_tags={"hands": [t]}), "idle", 8)
+        heads.append(("%s on the staff's head" % t, hd))
+        hands.append(("%s on the hands" % t, hn))
+        gif([hd, hn], os.path.join(a.out, "fx-%s.gif" % t), 125)
+    sheet(heads, os.path.join(a.out, "fx-staff-head.png"))
+    sheet(hands, os.path.join(a.out, "fx-hand.png"))
+    rows = []
+    for zz in (1, 2, 3):
+        rows.append(("dark_orb size %d held (8-frame pulse)" % zz,
+                     looped(bare, "idle", 8, {"kind": "dark_orb", "size": zz, "at": "hand_r", "dx": 2, "dy": -2, "tint": "void"}, 8)))
+    held = rows[0][1]
+    for n, f in (("invoke_blast_void", bare), ("invoke_blast_void_charged", bare), ("invoke_raise_void", bare),
+                 ("invoke_coalesce_void", bare), ("invoke_blast_void_held", base)):
+        rows.append((n, looped(f, n, len(tweaked(anims("steady"), weapon_set(f))[n]["frames"]), None, 8)))
+    sheet(rows, os.path.join(a.out, "fx-dark-orb.png"))
+    gif([held, rows[2][1]], os.path.join(a.out, "fx-dark-orb-held.gif"), 110)
+    gif([rows[3][1], rows[4][1]], os.path.join(a.out, "fx-dark-orb-cast.gif"), 90)
+    rows, cols = [], []
+    for el in ("fire", "storm", "frost", "holy", "shadow", "arcane", "nature", "curse", "buff"):
+        f = dict(base, element=el)
+        fs = looped(f, "staff_raise", 8, None, 8)
+        rows.append(("staff_raise, %s (%s)" % (el, ", ".join(rules()["fx"]["elements"][el] if isinstance(rules()["fx"]["elements"][el], list) else sorted({t for v in rules()["fx"]["elements"][el].values() for t in v}))), fs))
+        cols.append(fs)
+    sheet(rows, os.path.join(a.out, "fx-casts.png"))
+    gif(cols[:5], os.path.join(a.out, "fx-casts.gif"), 110)
 
 
 def fx_figs():
@@ -716,6 +785,9 @@ def main():
     sp.add_parser("check")
     sp.add_parser("sig")
     sp.add_parser("fxsig")
+    s3 = sp.add_parser("fxsample")
+    s3.add_argument("--out", default="/mnt/project-files/screenshots/tavern")
+    s3.add_argument("--zoom", type=int, default=8)
     s2 = sp.add_parser("sample")
     s2.add_argument("--out", default="/mnt/project-files/screenshots/tavern")
     s2.add_argument("--figure", default=SIG_FIG)
@@ -732,6 +804,8 @@ def main():
         cmd_sample(a)
     elif a.cmd == "sig":
         print(json.dumps(sigs()))
+    elif a.cmd == "fxsample":
+        cmd_fxsample(a)
     elif a.cmd == "fxsig":
         print(json.dumps(fx_sigs()))
     elif a.cmd == "check":

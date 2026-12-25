@@ -29,6 +29,32 @@ What a part is made of changes how its pixels look and move, subtly. Python refe
 | damp | half the splotches slightly darker (drying) |
 | dripping / bleeding | `drops` beads run down one of the part's own texel columns frame by frame (half-blended); half the drops then fall off the bottom (2 px a frame). Water / blood colours from `drip` |
 
+## Magic effects ??
+
+Eight tags for magic types (Jackson, 2026-12-25: "new tags for sparking, crackling ember effects, cackling lightning etc. for
+different magic types"), drawn last by `fx()` (both runtimes) on and beside the tagged part, a few whole pixels at a time, seeded by the
+part and moved by the frame (a pose's `tick`, else the frame index). Titles, tones and strengths: `Assets/rigs/folk.d/55-effects.json`
+(`materials.tags`, kind `magic`; `materials.effects`). Each takes a colour (`embers=#40a0ff`: bright, main and dim tones made from it).
+Specks only spawn where they land on empty pixels, so they leave the silhouette rather than speckle the body.
+
+| tag | what it does |
+|---|---|
+| sparking | 1-2 sparks a frame pop off the edge for one frame (a pixel out, one in four a 2-px streak); the edge pixel flickers |
+| embers | specks rise off its top over three frames (yellow, orange, red), drifting at the last; a warm light beside it that flickers |
+| lightning | every other frame or so a jagged 2-4 px bolt crackles out of one edge point and along it (white core, pale blue), with a flash on what's beside it; between bolts a crackle on the edge |
+| frost | a rime creeping round its edge and back over 8 frames, a pale glint every other pair of frames, a faint cold light |
+| radiant | a soft gold light on it and beside it (as radiating), two motes rising slowly above it |
+| shadow | it and what's beside it darkened a little, dark wisps drifting down off its bottom |
+| arcane | runes of 2-3 pixels blink violet on it (bright a frame, fading the next), a faint violet light |
+| venom | a green bead runs down one of its columns and drips off, a mote rising now and then, a faint green light |
+
+Two keys pick pixels rather than parts: `hands` (the body's hand texels, whoever drew them; each hand is its own group) and
+`weapon_head` (the held weapon's pixels within `materials.weapon_head` px of its far end from the gripping hand: a staff's head).
+`{"weapon_head": ["embers"], "hands": ["lightning"]}`. Any other key works too (`robe_pattern`, `eyes`, `weapon`, a slot...).
+
+A cast turns them on by itself: `compose.fx` (50-magic.json, docs/folk/magic.md) maps each element to its tags for the casting hand or
+staff head while it gathers, charges and peaks.
+
 Noise comes from `h3(a, b, c)` of the owning part, its texel (body) or neck-relative place (head layers) and, for drips, the frame
 index (`sub.k`, or a pose's `tick`). Never random.
 
@@ -51,6 +77,7 @@ Animate tab, left column: **Materials** picker (a key: `*`, slots, parts, colour
 previewed body (`Bioforge.tag_material(key, tag, on)`).
 
 ## Tests
-`Tests/folk_materials_test.gd` (`-- folk_materials`): untagged unchanged; each look tag changes only the boots' pixels, subtly; `-x`
+`Tests/folk_materials_test.gd` (`-- folk_materials`): each effect tag stays on and beside the staff's head, shows a few pixels at a
+time, moves and repeats; a colour and the hands key; untagged unchanged; each look tag changes only the boots' pixels, subtly; `-x`
 removes; the glint moves with tilt; drips move and fall off; rigid/bouncy/flowing degrees; fabric trails opposite motion (and
 further/less with flowing/rigid, not when still); doll tags save, sign and show; unit wound and wet dry out; Bioforge boxes.

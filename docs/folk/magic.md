@@ -8,7 +8,8 @@ implement in composition mindset not as fully separate animation sets for charge
 - Python reference: `Util/folk_compose.py`. Godot: `addons/paperdoll/folk_compose.gd` (`FolkCompose`). They match pixel for pixel
   (`Tests/folk_magic_test.gd`, numbers from `python3 Util/folk_compose.py sig`).
 - Samples: `python3 Util/folk_compose.py sample` writes `magic-<cast>.png` (8x strips) and `magic-<cast>[_<variant>].gif` (in from idle
-  and back) to `/mnt/project-files/screenshots/tavern/`.
+  and back) to `/mnt/project-files/screenshots/tavern/`; `python3 Util/folk_compose.py fxsample` the effect tags and the dark orb
+  (`fx-*.png`, `fx-*.gif`); `fxsig` the numbers `Tests/folk_magic_test.gd` checks them by.
 
 ## Making an animation
 
@@ -35,10 +36,31 @@ where nothing is drawn: behind the body), then the drawn pixels beside it are li
 
 - kinds: `mote` (sparks closing in, phased), `orb`, `flash` (star), `burst` (a blast, opening right), `flare` (a release upward),
   `bolt` (a streak sent out), `spread` (a barrier's arc), `spiral` (two streaks round the body, the far half behind; phased),
-  `aura` (a ring rising up the body; phased).
+  `aura` (a ring rising up the body; phased), `dark_orb` (pulsing by itself: The dark orb, below).
 - anchors: `hand_l`, `hand_r`, `between` (the hands' middle), `tip` (the held weapon's far end), `between_tip`, `body`, `head`.
 - colour: the energy's `tint`, else the figure's `element`, else `compose.element` (arcane). Elements: arcane, fire, frost, storm,
-  nature, holy, shadow, curse, buff.
+  nature, holy, shadow, curse, buff, void.
+
+## Effect tags on the casting hand ??
+
+`compose.fx`: at the stages it names (gather, charge, peak, flash), each energy anchored at a hand or the staff's tip lays its element's
+material effect tags (docs/folk/materials.md "Magic effects") on the pixels drawn within `radius` of that anchor, as drawn before the
+energy goes over them: fire embers, frost frost, storm sparks gathering then lightning at the charge, nature venom, holy radiant, shadow
+and void shadow, curse shadow and sickly venom, buff gold radiance and sparks, arcane runes. `elements.<el>` is a list (every stage) or
+`{stage: [tags]}`. A frame's own `"fx": [{"at": "hand_l", "tags": ["lightning=#ffffff"]}]` adds more at any stage. Composed frames
+carry their index as `beat`, so an effect moves frame by frame whatever plays them.
+
+## The dark orb ??
+
+The `dark_orb` kind (Jackson: "pulsing dark orb"; stamps in `folk.d/55-effects.json`): a near-black core in a purple and indigo rim,
+in the `void` element's tones. It pulses on its own over an 8-frame loop (`compose.pulse`: small, swelling, full, a bright rim pixel on
+the beat, back), whatever phase the energy says, by the pose's tick, else its frame (`energy(..., sub)`), else its `beat`. Its light
+pulls what's beside it toward a near-black (`compose.glow.void`), strongest on the beat (`compose.light_of`). Sizes: 1 held (3-5 px),
+2 thrown (5-7), 3 a charged throw (5-9).
+
+- Held: any frame's `"energy": {"kind": "dark_orb", "size": 1, "at": "hand_r", "dx": 2, "dy": -2, "tint": "void"}` (a warlock's idle).
+- Cast: the `void` variant on the invocations turns every energy into the orb, gathered, held and thrown (`invoke_*_void`,
+  `_void_charged`, `_void_held`); a figure with `"element": "void"` colours the rest the same way.
 
 ## Variants
 
@@ -60,6 +82,7 @@ each energy: a kind, tint, phase, offset), `energy_one` (only the first energy k
 - `charged`: 4 more charge frames (the energy growing 1 then 2 sizes, a squint, a grimace), a flash put in before the release (made from
   the frame before it), and a release one size stronger: 13 frames.
 - `held`: the charge as an 8-frame loop, to play until the cast is let go.
+- `void`: every energy the pulsing dark orb (above), the follow-through flung further.
 - `curse`: a sickly tint, hunched, eyes narrowed, a clawed hand. `buff`: a warm tint, upright, a smile, an open palm.
 
 ## Weapon tweaks
@@ -94,4 +117,5 @@ Head movement stays gentle: a `look` of 1 px at the peak at most, the eyes (`gaz
 ## Hooks
 
 Three one-line hooks (HOOKS.md) put this in the runtimes: `UvFolk.anims`/`folk.anims` return `composed(style, out)`, `UvFolk.armed`
-starts with `A = FolkCompose.tweaked(A, wset)`, and `UvFolk.frame`/`folk.frame` end with `energy(img, fig, ctx, fr, o, pose)`.
+starts with `A = FolkCompose.tweaked(A, wset)`, and `UvFolk.frame`/`folk.frame` end with `energy(img, fig, ctx, fr, o, pose)`
+(HOOKS.md asks for `sub` to be passed too, so an orb held in a style's own animation pulses by its frame).
