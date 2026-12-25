@@ -200,6 +200,7 @@ Assets/parts/anims.json                               frame tables per animation
 7. The seams don't cross diagonal runs. Each body variant equals its seam derivation, or is marked `retouched`.
 8. Every animation table names only poses, orientations, head poses and faces that exist. A weapon draws every orientation its class lists in `drawn`, and every pose a `.tres` lists has its PNG.
 9. A file name has `-ai` if and only if the sidecar has `ai`, and no file name contains `?`.
+10. Folk figures pass the artifact gate: `python3 Util/folk_qa.py check` (breaks, specks, holes, off-ramp colours, jitter, drift, clipping, limb parity, fused legs, one-sided light); codes, thresholds and fixes in `docs/sprite-qa.md`.
 
 ## 9. Open questions for the user
 

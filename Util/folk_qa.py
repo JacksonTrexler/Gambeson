@@ -267,12 +267,31 @@ def merged_count(cols, tol=MERGE_TOL):
     return len(reps)
 
 
-def edge_shift(b0, b1):
+def edge_shift(b0, b1, hid=()):
     """A rigid shift between two bboxes (x0, y0, x1, y1): per axis the smaller of the two edges' moves when both move the same way
-    (one edge moving alone is a jostle or an occlusion, not a jump)."""
-    def ax(d0, d1):
+    (one edge moving alone is a jostle or an occlusion, not a jump). hid: edge indices (0-3) covered in either frame: no shift read."""
+    def ax(i, j):
+        d0, d1 = b1[i] - b0[i], b1[j] - b0[j]
+        if i in hid and j in hid:
+            return None  # both edges covered: no reading on this axis
+        if i in hid or j in hid:  # one covered: the other edge alone
+            return d1 if i in hid else d0
         return min(d0, d1, key=abs) if (d0 > 0) == (d1 > 0) and d0 and d1 else 0
-    return ax(b1[0] - b0[0], b1[2] - b0[2]), ax(b1[1] - b0[1], b1[3] - b0[3])
+    return ax(0, 2), ax(1, 3)
+
+
+COVERS = ("arm_l", "arm_r", "weapon")  # parts that may pass in front of the head and hide one of its edges
+
+
+def hidden_edges(fr, pts):
+    """Edges (0 left, 1 top, 2 right, 3 bottom) of pts' bbox that an arm or weapon pixel touches from outside: covered, not moved."""
+    x0, y0, x1, y1 = bbox(pts)
+    out = set()
+    for i, ring in ((0, [(x0 - 1, y) for y in range(y0, y1 + 1)]), (2, [(x1 + 1, y) for y in range(y0, y1 + 1)]),
+                    (1, [(x, y0 - 1) for x in range(x0, x1 + 1)]), (3, [(x, y1 + 1) for x in range(x0, x1 + 1)])):
+        if any(fr.grp.get(q) in COVERS for q in ring):
+            out.add(i)
+    return out
 
 
 def bbox(pts):
@@ -404,10 +423,10 @@ def anim_checks(frames, loop):
         ha = [p for p, g in a.grp.items() if g == "head"]
         hb = [p for p, g in b.grp.items() if g == "head"]
         if ha and hb:
-            sx, sy = edge_shift(bbox(ha), bbox(hb))
+            sx, sy = edge_shift(bbox(ha), bbox(hb), hidden_edges(a, ha) | hidden_edges(b, hb))
             na, nb_ = head_at(a), head_at(b)
             nx, ny = nb_[0] - na[0], nb_[1] - na[1]
-            ex, ey = sx - nx, sy - ny
+            ex, ey = (0 if sx is None else sx - nx), (0 if sy is None else sy - ny)
             if max(abs(ex), abs(ey)) > JITTER_PX:
                 out.append((j, "JITTER_HEAD", "head moved %+d,%+d on its neck from frame %d" % (ex, ey, a.k), hb))
             elif calm and max(abs(nx), abs(ny)) > JERK_PX:
@@ -415,7 +434,8 @@ def anim_checks(frames, loop):
         ta = [p for p, g in a.grp.items() if g == "trunk"]
         tb = [p for p, g in b.grp.items() if g == "trunk"]
         if calm and ta and tb:
-            sx, sy = edge_shift(bbox(ta), bbox(tb))
+            sx, sy = edge_shift(bbox(ta), bbox(tb), hidden_edges(a, ta) | hidden_edges(b, tb))
+            sx, sy = sx or 0, sy or 0
             if max(abs(sx), abs(sy)) > TORSO_JUMP_PX:
                 out.append((j, "JITTER_TORSO", "trunk moved %+d,%+d from frame %d" % (sx, sy, a.k), tb))
     if calm:
