@@ -8,6 +8,7 @@ signal reserve_changed(r: Reserve, was: int, now: int)
 signal died(u: Unit)
 signal leveled_up(u: Unit)  # level_up(): it gained a level (its glow flashes: _on_leveled_up(); the HUD sizes the glow by level)
 signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags; blow.raw: before mitigation); listeners may change it (Battle: Molothrus)
+signal took_hit(u: Unit, blow: Dictionary)  # hit(): the blow as it lands, after taking_hit's listeners had their say (blow.damage final, maybe 0): reactions read this (its wince, _winced)
 signal healed_short(u: Unit, wasted: int)  # heal(): wasted HP of a heal could not land, for Illusion Damage holds that room (u.healed_by is the healer: Battle makes it suspicious)
 signal being_healed(u: Unit, heal: Dictionary)  # heal(): about to get heal.hp back; listeners may take a cut (Battle: Molothrus)
 signal recovered(u: Unit, pool: Variant, n: int)  # n came back to pool (&"hp", &"energy" or a Reserve) by heal(), grant_energy() or note_recovery() - never regen (Battle: RecoveryEndurance)
@@ -726,7 +727,7 @@ func _ready() -> void:
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
-	taking_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
+	took_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
 	recovered.connect(_felt_heal)  # and sighs with relief at a heal, or thanks the healer for a big one (FolkReact)
 	hp = max_hp
 	endurance = endurance_max()
@@ -2971,6 +2972,7 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 	var blow := {damage = taken, raw = raw, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken), illusory = 1.0 if &"illusory" in tags else 0.0, rounds = rounds if rounds > 0 else IllusionTuning.current().damage_rounds}  # rounded: how luck rounded it (its floater's face); illusory: the share that is Illusion Damage, rounds: how long
 	taking_hit.emit(self, blow)  # its battle lets its passives have their say (Molothrus passes some on)
 	taken = blow.damage
+	took_hit.emit(self, blow)  # what lands, for whatever reacts to it (a blow cut to 0 shows nothing)
 	damage(taken)
 	if taken > 0 and blow.illusory > 0.0:
 		hold_illusory(roundi(taken * clampf(blow.illusory, 0.0, 1.0)), blow.rounds, by)
