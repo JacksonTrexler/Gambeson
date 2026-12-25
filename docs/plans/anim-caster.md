@@ -23,5 +23,5 @@ idle: upright, near hand rises to trace and falls (returns to stand, so it joins
 - `check --gate` 0 new; `--godot` 0 RUNTIME_DIFF; folk.py, rig.py, uv.py check 0 errors.
 - Sheet and GIFs (4x) in the session scratchpad `classes/caster_general/` (sheet.png: every animation on j medium; sheet-<body>.png: own anims on 5 bodies; sigil, cast, channel GIFs).
 - Fixed on the sheet: aura/mote holes, near arm hidden behind the head in triumph and study (ARM_LOST 34 -> 0), head slides in guard/ready, staff-tip clip in channel and triumph.
-- Tests: folk rig bioforge unit tavern 0 failed (1131 checks); full suite: see report.
+- Tests: folk rig bioforge unit tavern 0 failed (1131 checks); full suite 17943 checks, 0 failed (1777 tests), no tests added.
 - Undone: no preview in the in-game HUD; the figure is a placeholder pick; the wiring branch reads `roles`.
