@@ -240,7 +240,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			var t3: Vector3i = texels[k]
 			rk = UvFolk.rank_of(UvFolk.letter_at(t3.x, t3.y), t3.z)
 			break
-		layers.append(_layer(nm, node, px, rk, {"trunk": ch == "t" or ch == "b", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": bown}))
+		layers.append(_layer(nm, node, px, rk, {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": bown}))
 		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
 			var collar := {}
 			for k: Vector2i in texels:

@@ -779,7 +779,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		var rk: Variant = rank_of(ch, t3.z)
 		if rk != null:
 			rank[at] = rk
-			if ch == "t" or ch == "b":
+			if ch == "t" or ch == "b" or ch == "s":  # the trunk: torso, and the pelvis and a skirt below it
 				trunk[at] = true
 			else:
 				trunk.erase(at)
@@ -820,7 +820,7 @@ static func frame(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {},
 		FolkMaterials.apply(img, fig, ctx, pose, sub, own)
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		_gleam(img, fig, ctx, fr, o, grip)
-	FolkCompose.energy(img, fig, ctx, fr, o, pose)  # a pose's magic energy over it (docs/folk/magic.md)
+	FolkCompose.energy(img, fig, ctx, fr, o, pose, sub)  # a pose's magic energy over it (docs/folk/magic.md)
 	return img
 
 

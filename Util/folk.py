@@ -724,7 +724,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
                 rk = rank_of(ch, b)
                 if rk is not None:
                     rank[(X, Y)] = rk
-                    if ch in "tb":
+                    if ch in "tbs":  # the trunk: torso, and the pelvis and a skirt below it (edge columns a tone down)
                         trunk.add((X, Y))
                     else:
                         trunk.discard((X, Y))
@@ -785,7 +785,7 @@ def frame(fig, ctx, pose, sub=None, pad=0):
         FM.apply(img, fig, ctx, pose, sub, own)
     if sub.get("gleam") or pose.get("gleam"):
         gleam(img, fig, ctx, fr, o, grip)
-    folk_compose.energy(img, fig, ctx, fr, o, pose)  # a pose's magic energy over it (docs/folk/magic.md)
+    folk_compose.energy(img, fig, ctx, fr, o, pose, sub)  # a pose's magic energy over it (docs/folk/magic.md)
     return img
 
 
