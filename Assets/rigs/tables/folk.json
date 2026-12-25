@@ -44,7 +44,7 @@
              "tags": ["fabric"], "trim_tags": [], "pattern_tags": [], "hood_tags": [], "belt_tags": []}
   },
   "materials": {
-    "owners": {"head": 100, "hair": 101, "helmet": 102, "eyes": 103, "weapon": 104},
+    "owners": {"head": 100, "hair": 101, "helmet": 102, "eyes": 103, "weapon": 104, "offhand": 105},
     "component": 110,
     "motion": ["rigid", "bouncy", "flowing"]
   },

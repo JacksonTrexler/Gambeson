@@ -23,7 +23,7 @@ it and some fall off its bottom).
 import math
 
 from folk_tables import OWNERS, COMPONENT, MOTION  # shared with FolkMaterials (Assets/rigs/tables/folk.json)
-HEAD, HAIR, HELM, EYES, WEAPON = (OWNERS[k] for k in ("head", "hair", "helmet", "eyes", "weapon"))  # owner ids of the layers over the body (a body texture's id is its index); COMPONENT: register()ed components take ids from there up
+HEAD, HAIR, HELM, EYES, WEAPON, OFFHAND = (OWNERS[k] for k in ("head", "hair", "helmet", "eyes", "weapon", "offhand"))  # owner ids of the layers over the body (a body texture's id is its index); COMPONENT: register()ed components take ids from there up
 PARTS = {v: k for k, v in OWNERS.items()}
 
 
@@ -76,7 +76,7 @@ def state(fig, ctx):
         st["keys"][i] = [side["slot"]] if side.get("slot") else []
         paths.append((t, side))
         _child(st, named, i, side)
-    for src, k in ((HEAD, "head"), (HAIR, "hair"), (HELM, "helmet"), (WEAPON, "weapon")):
+    for src, k in ((HEAD, "head"), (HAIR, "hair"), (HELM, "helmet"), (WEAPON, "weapon"), (OFFHAND, "offhand")):
         st["keys"][src] = [k]
         if fig.get(k):
             side = uv.load(uv.side_of(fig[k]))
@@ -85,7 +85,7 @@ def state(fig, ctx):
             _child(st, named, src, side)
     st["keys"][EYES] = ["eyes"]
     st["parent"][EYES] = HEAD  # the eyes are the head's
-    order = list(range(len(fig.get("textures", [])))) + [HEAD, HAIR, HELM, WEAPON]
+    order = list(range(len(fig.get("textures", [])))) + [HEAD, HAIR, HELM, WEAPON, OFFHAND]
     for src in sorted(named):
         for o in order:
             if o != src and named[src] in st["keys"].get(o, []):

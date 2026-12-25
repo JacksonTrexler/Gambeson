@@ -197,6 +197,10 @@
   "weapon": {
    "title": "a held weapon (its class picks the hand)",
    "anchor": "hand"
+  },
+  "offhand": {
+   "title": "a prop in the other hand: a shield, tome or pouch (behind the body with its arm)",
+   "anchor": "hand"
   }
  },
  "colors": [

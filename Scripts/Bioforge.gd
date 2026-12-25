@@ -308,7 +308,7 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 
 # Material tags on the previewed body (docs/folk/materials.md): pick a slot, part or colour material, tick what it's made of.
 func _materials(parent: Control) -> void:
-	var keys := PackedStringArray(["*"] + (UvFolk.R().get("slots", {}) as Dictionary).keys() + ["head", "hair", "helmet", "weapon"])
+	var keys := PackedStringArray(["*"] + (UvFolk.R().get("slots", {}) as Dictionary).keys() + ["head", "hair", "helmet", "weapon", "offhand"])
 	for c: Dictionary in UvFolk.R().get("colors", []):
 		if not String(c["material"]) in keys:
 			keys.append(String(c["material"]))

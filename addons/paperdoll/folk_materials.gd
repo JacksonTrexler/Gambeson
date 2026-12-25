@@ -18,6 +18,7 @@ static var HAIR: int = FolkTables.at("materials.owners.hair")
 static var HELM: int = FolkTables.at("materials.owners.helmet")
 static var EYES: int = FolkTables.at("materials.owners.eyes")
 static var WEAPON: int = FolkTables.at("materials.owners.weapon")
+static var OFFHAND: int = FolkTables.at("materials.owners.offhand")
 static var COMPONENT: int = FolkTables.at("materials.component")
 static var MOTION: Array = FolkTables.strings("materials.motion")
 
@@ -71,7 +72,7 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 		st["keys"][i] = [String(p.info()["slot"])] if p.info().get("slot") else []
 		parts.append(p)
 		_child(st, named, i, p.info())
-	for pair: Array in [[HEAD, "head"], [HAIR, "hair"], [HELM, "helmet"], [WEAPON, "weapon"]]:
+	for pair: Array in [[HEAD, "head"], [HAIR, "hair"], [HELM, "helmet"], [WEAPON, "weapon"], [OFFHAND, "offhand"]]:
 		st["keys"][pair[0]] = [pair[1]]
 		if fig.get(pair[1]):
 			var p := UvFigure.part(String(fig[pair[1]]))
@@ -80,7 +81,7 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 			_child(st, named, pair[0], p.info())
 	st["keys"][EYES] = ["eyes"]
 	st["parent"][EYES] = HEAD  # the eyes are the head's
-	var order: Array = range(texs.size()) + [HEAD, HAIR, HELM, WEAPON]
+	var order: Array = range(texs.size()) + [HEAD, HAIR, HELM, WEAPON, OFFHAND]
 	for src: int in _sorted_keys(named):
 		for o: int in order:
 			if o != src and (st["keys"].get(o, []) as Array).has(named[src]):

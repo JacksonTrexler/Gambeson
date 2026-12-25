@@ -120,7 +120,7 @@ func bodies() -> PackedStringArray:
 
 
 # Whether a part dresses this figure: a texture piece of its rig, a part of its rig for an anchored slot (a canine head), or on a humanoid
-# a component part for head, hair, helmet or weapon (the prefab format). An older plain part (w49 Paperdoll) never does.
+# a component part for head, hair, helmet, weapon or offhand (the prefab format). An older plain part (w49 Paperdoll) never does.
 func takes(p: SpritePart) -> bool:
 	if not p or not p.texture:
 		return false
@@ -130,7 +130,7 @@ func takes(p: SpritePart) -> bool:
 	var r := rig_name()
 	if is_piece(info) or info.has("rig"):
 		return String(info.get("rig", "humanoid")) == r
-	return r in ["humanoid", UvFolk.RIG] and String(info.get("slot", p.slot)) in ["head", "hair", "helmet", "weapon"]
+	return r in ["humanoid", UvFolk.RIG] and String(info.get("slot", p.slot)) in ["head", "hair", "helmet", "weapon", "offhand"]
 
 
 # Whether a sidecar is a texture piece's (a piece, or an older outfit or overlay): it stacks in its slot rather than riding an anchor.
