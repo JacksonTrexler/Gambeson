@@ -287,17 +287,27 @@ func held_class() -> StringName:
 
 
 func frames() -> SpriteFrames:
+	return showing([])
+
+
+# frames(), a folk figure's composed only as far as it shows: `first` (animation names) now, the rest left for later (UvFolk.frames;
+# DollLook.watch composes each as it plays). Empty: every frame composed, as frames() gives them. Other figures: frames().
+func showing(first: Array) -> SpriteFrames:
 	var sig := signature()
 	if _made.has(sig):
 		var hit: SpriteFrames = _made[sig]
 		_made.erase(sig)  # most recently used last: the oldest goes first (_keep)
 		_made[sig] = hit
+		if first.is_empty():
+			UvFolk.finish(hit)
+		for n: Variant in first:
+			UvFolk.ensure(hit, StringName(n))
 		return hit
 	if figure == "":
 		return SpriteFrames.new()
 	var rigged := spec()
 	if UvFolk.is_folk(rigged):  # a folk figure: posed and skinned from its style (section 14)
-		var ff := UvFolk.frames(rigged, held_class(), PAD)
+		var ff := UvFolk.frames(rigged, held_class(), PAD, first)
 		ff.set_meta(&"held", held_class())
 		return _keep(sig, ff)
 	if UvRig.is_rig(rigged):

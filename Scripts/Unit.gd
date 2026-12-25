@@ -6053,7 +6053,9 @@ func _show_look() -> void:
 	if not look and not doll:
 		return
 	var made := look.resource_path.get_basename() + ".tres" if look else ""  # its poses, made into frames by Util/anim.py
-	var frames: SpriteFrames = DollLook.frames(self) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
+	if doll:
+		DollLook.watch(sprite)  # a folk figure's frames composed as they play
+	var frames: SpriteFrames = DollLook.frames(self, [sprite.animation]) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
 	if not frames:
 		frames = SpriteFrames.new()
 		frames.add_frame(&"default", look)
@@ -6068,7 +6070,8 @@ func _dress() -> void:
 	if not doll or not is_node_ready() or not sprite.sprite_frames:
 		return
 	var was := sprite.animation
-	sprite.sprite_frames = DollLook.frames(self)
+	DollLook.watch(sprite)
+	sprite.sprite_frames = DollLook.frames(self, [was])  # what it plays composed now, the rest as they play (a wound shows at once)
 	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
 
 

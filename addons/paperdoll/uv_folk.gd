@@ -1121,11 +1121,22 @@ static func sub_image(fig: Dictionary, ctx: Dictionary, sub: Dictionary, pad := 
 	return frame(fig, ctx, pose, sub, pad)
 
 
-static func frames(fig: Dictionary, held: StringName, pad := 0) -> SpriteFrames:
+# Every animation the figure plays as SpriteFrames. first: the animations to compose now (and "default", the frame portraits show);
+# given, every other frame is a blank stand-in until ensure() or finish() composes it (a look made anew at run time, a wound or a
+# soaking, shows at once; the rest come as they play: DollLook.watch). Empty: all composed now. Each frame alike either way.
+static func frames(fig: Dictionary, held: StringName, pad := 0, first: Array = []) -> SpriteFrames:
 	var ctx := prepare(fig)
 	var tex := {}
 	var f := SpriteFrames.new()
 	var all := tables(fig, held)
+	var now := {}  # the sub-frames (as text) composed now: all of them without first
+	for n: Variant in first + ["default"]:
+		if all.has(String(n)):
+			for sub: Dictionary in all[String(n)]["frames"]:
+				now[JSON.stringify(sub, "", true)] = true
+	var blank: ImageTexture = null
+	var later := {}  # a sub-frame (as text) left for later -> [sub, [[animation, index]...]]
+	var keys_of := {}  # an animation -> its frames' sub-frames (as text) left for later
 	for n: String in all:
 		var a: Dictionary = all[n]
 		if n != "default":
@@ -1135,9 +1146,49 @@ static func frames(fig: Dictionary, held: StringName, pad := 0) -> SpriteFrames:
 		for sub: Dictionary in a["frames"]:
 			var key := JSON.stringify(sub, "", true)
 			if not tex.has(key):
-				tex[key] = ImageTexture.create_from_image(sub_image(fig, ctx, sub, pad))
+				if first.is_empty() or now.has(key):
+					tex[key] = ImageTexture.create_from_image(sub_image(fig, ctx, sub, pad))
+				else:
+					if blank == null:
+						blank = ImageTexture.create_from_image(Image.create_empty(int(R()["cell"]) + 2 * pad, int(R()["cell"]), false, Image.FORMAT_RGBA8))
+					tex[key] = blank
+					later[key] = [sub, []]
+			if later.has(key):
+				(later[key][1] as Array).append([n, f.get_frame_count(n)])
+				if not keys_of.has(n):
+					keys_of[n] = []
+				(keys_of[n] as Array).append(key)
 			f.add_frame(n, tex[key])
+	if not later.is_empty():
+		f.set_meta(&"folk_later", {"fig": fig, "ctx": ctx, "pad": pad, "later": later, "keys_of": keys_of})
 	return f
+
+
+# The frames of `anim` that frames() left for later, composed now (every animation sharing one gets it). Frames with none left: nothing.
+static func ensure(f: SpriteFrames, anim: StringName) -> void:
+	if f == null or not f.has_meta(&"folk_later"):
+		return
+	var m: Dictionary = f.get_meta(&"folk_later")
+	var keys: Array = (m["keys_of"] as Dictionary).get(String(anim), [])
+	if keys.is_empty():
+		return
+	var later: Dictionary = m["later"]
+	for key: String in keys:
+		if later.has(key):
+			var t := ImageTexture.create_from_image(sub_image(m["fig"], m["ctx"], later[key][0], int(m["pad"])))
+			for at: Array in later[key][1]:
+				f.set_frame(StringName(at[0]), int(at[1]), t)
+			later.erase(key)
+	(m["keys_of"] as Dictionary).erase(String(anim))
+	if later.is_empty():
+		f.remove_meta(&"folk_later")
+
+
+# Every frame left for later composed now: frames as frames() without `first` gives them.
+static func finish(f: SpriteFrames) -> void:
+	while f != null and f.has_meta(&"folk_later"):
+		var keys_of: Dictionary = f.get_meta(&"folk_later")["keys_of"]
+		ensure(f, StringName(keys_of.keys()[0]))
 
 
 # The lead-in or lead-out between two animations, if the frames have one: walk_in from standing to walking, walk_out back.

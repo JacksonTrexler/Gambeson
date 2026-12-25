@@ -142,3 +142,23 @@ func test_unit_leads_in_and_winces() -> void:
 		fx._process(1.0)
 	ok(u.sprite.self_modulate.a == 1.0, "and hands back when it is over")
 	u.free()
+
+
+# A look made anew at run time (a wound) composes only what plays now and the rest as it comes to play (DollLook.watch), each frame as
+# a whole compose draws it: a wound shows at once, not after the figure's every frame.
+func test_wound_composes_as_it_plays() -> void:
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	var d := _doll()
+	d.dye = {"armor": "#5a3b2c"}  # a look no other test made
+	u.doll = d
+	tree.root.add_child(u)
+	u.wound(&"skin", 6.0)
+	var f := u.sprite.sprite_frames
+	ok(f.has_meta(&"folk_later") and not (f.get_meta(&"folk_later")["keys_of"] as Dictionary).has(String(u.sprite.animation)), "only what plays is composed at once (%s)" % u.sprite.animation)
+	u.sprite.play(&"cast")
+	var want := (DollLook.dressed(u) as UvDoll).images_of("cast")
+	var same := want.size() == f.get_frame_count(&"cast")
+	for i in want.size():
+		same = same and f.get_frame_texture(&"cast", i).get_image().get_data() == want[i].get_data()
+	ok(same, "what it comes to play is composed before it shows, as a whole compose draws it")
+	u.free()

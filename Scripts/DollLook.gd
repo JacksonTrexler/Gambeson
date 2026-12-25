@@ -30,9 +30,23 @@ static func dressed(u: Unit) -> Paperdoll:
 	return d
 
 
-# Its doll dressed, as the frames Unit plays (Paperdoll.frames()).
-static func frames(u: Unit) -> SpriteFrames:
-	return dressed(u).frames()
+# Its doll dressed, as the frames Unit plays (Paperdoll.frames()). showing: the animations it shows now; given, a folk figure composes
+# only those (and its portrait frame) now and the rest as they play (UvDoll.showing; the sprite showing them is watch()ed).
+static func frames(u: Unit, showing: Array = []) -> SpriteFrames:
+	var d := dressed(u)
+	return (d as UvDoll).showing(showing) if d is UvDoll and not showing.is_empty() else d.frames()
+
+
+# A sprite whose frames may hold frames left for later (UvFolk.frames first): whatever it comes to play is composed before it shows.
+static func watch(s: AnimatedSprite2D) -> void:
+	if not s.has_meta(&"watched"):
+		s.set_meta(&"watched", true)
+		s.animation_changed.connect(_shown.bind(s))
+		s.sprite_frames_changed.connect(_shown.bind(s))
+
+
+static func _shown(s: AnimatedSprite2D) -> void:
+	UvFolk.ensure(s.sprite_frames, s.animation)
 
 
 # The action a unit plays for a skill it used: the first of anims.json's `actions.rules` whose words all hold, else its fallback.
