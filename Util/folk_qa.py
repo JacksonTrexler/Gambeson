@@ -46,7 +46,7 @@ MERGE_TOL = 14          # tones this close on every channel count as one colour 
 TONES_MAX = 4           # tones per ramp (spec section 2)
 PART_COLOURS_MAX = 12   # distinct declared colours one piece shows in a frame (spec section 2: 12 per part)
 SHEET_SCALE = 4         # contact sheet magnification
-SHEET_MAX_ROWS = 400    # rows on one sheet (an animation of one case is a row)
+SHEET_MAX_ROWS = 80     # rows on one sheet (an animation of one case is a row; the most flagged first)
 
 FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
 ERRORS = {"OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
@@ -339,7 +339,8 @@ def frame_checks(fr, pal, robe):
                 continue
             d = min(cheb(p, q) for p in A for q in B)
             if d > 1 and not linked(A, B, opaque, d + JOINT_DETOUR):
-                out.append(("JOINT_GAP", "%s-%s %d px apart" % (a, b, d - 1), A + B))
+                near = [p for p in A if min(cheb(p, q) for q in B) <= d + 1] + [q for q in B if min(cheb(p, q) for p in A) <= d + 1]
+                out.append(("JOINT_GAP", "%s-%s %d px apart" % (a, b, d - 1), near))
     head = [p for p, g in grp.items() if g == "head"]
     body = [p for p, g in grp.items() if g not in ("head", "weapon")]
     if head and body:
@@ -588,12 +589,17 @@ def sheet(found, kept, out, everything=False):
             hit = any(flags.get((lab["spec"], lab["style"], lab["body"], i)) for i in idx)
             if hit or everything:
                 rows.append((lab, n, idx, frames))
+    weight = lambda r: -sum(10 if f["sev"] == "error" else 1 for i in r[2] for f in flags.get((r[0]["spec"], r[0]["style"], r[0]["body"], i), []))
+    rows.sort(key=weight)
+    if len(rows) > SHEET_MAX_ROWS:
+        print("sheet: the %d most flagged of %d rows (--only narrows it)" % (SHEET_MAX_ROWS, len(rows)))
     rows = rows[:SHEET_MAX_ROWS]
+    x0 = PAD - RUNTIME_PAD  # each frame shown as the game keeps it: the cell and its runtime pad, the pad greyed
     if not rows:
         rows_n, cols = 1, 1
     else:
         rows_n, cols = len(rows), max(len(r[2]) for r in rows)
-    cw = (32 + 2 * PAD) * sc
+    cw = (32 + 2 * RUNTIME_PAD + 2) * sc
     rh = 32 * sc + 24
     img = Image.new("RGBA", (220 + cols * (cw + 4), 4 + rows_n * rh), (40, 40, 44, 255))
     dr = ImageDraw.Draw(img)
@@ -607,7 +613,7 @@ def sheet(found, kept, out, everything=False):
             x = 220 + c * (cw + 4)
             g = Image.new("RGBA", fr.img.size, (90, 143, 60, 255))
             gp = g.load()
-            for xx in list(range(PAD)) + list(range(PAD + fr.cell, fr.img.width)):
+            for xx in list(range(PAD)) + list(range(PAD + fr.cell, fr.img.width)):  # past the cell
                 for yy in range(fr.img.height):
                     gp[xx, yy] = (70, 70, 74, 255)  # past the cell
             g.alpha_composite(fr.img)
@@ -618,6 +624,7 @@ def sheet(found, kept, out, everything=False):
                     if 0 <= p[0] < g.width and 0 <= p[1] < g.height:
                         q = gp[p]
                         gp[p] = (min(255, q[0] // 2 + 128), q[1] // 2, q[2] // 2, 255) if f["sev"] == "error" else (min(255, q[0] // 2 + 120), min(255, q[1] // 2 + 100), q[2] // 3, 255)
+            g = g.crop((x0 - 1, 0, x0 + fr.cell + 2 * RUNTIME_PAD + 1, fr.img.height))  # 1 px past the pad either side shows OVERFLOW
             img.paste(g.resize((cw, 32 * sc), Image.NEAREST), (x, y))
             if fl:
                 err = any(f["sev"] == "error" for f in fl)
@@ -782,7 +789,7 @@ def selftest_cases():
     def jump(fs):
         gs = [clone(f) for f in fs]
         g = gs[3]
-        move(g, [p for p, gg in g.grp.items() if gg == "head"], 0, -3)
+        move(g, [p for p, gg in g.grp.items() if gg == "head"], 3, 0)  # 3 px sideways on one frame, the neck still
         return gs
 
     def drift(fs):
@@ -792,8 +799,8 @@ def selftest_cases():
 
     def overflow(fs):
         g = clone(fs[0])
-        put(g, (PAD - 1, 20), (0x58, 0x6c, 0x42, 255), "h")
-        put(g, (PAD, 20), (0x58, 0x6c, 0x42, 255), "h")
+        c = next(iter(g.px.values()))
+        put(g, (PAD - RUNTIME_PAD - 1, 20), c, "weapon")  # a blade tip a pixel past the runtime pad
         return [g]
 
     def light(fs):
@@ -801,7 +808,7 @@ def selftest_cases():
         for p, l in list(g.lab.items()):
             if l == "t" and p[0] < statistics.mean(q[0] for q, ll in g.lab.items() if ll == "t"):
                 c = g.px[p]
-                put(g, p, (min(255, c[0] + 70), min(255, c[1] + 70), min(255, c[2] + 70), 255), "t")
+                put(g, p, (min(255, c[0] + 110), min(255, c[1] + 110), min(255, c[2] + 110), 255), "t")
         return [g]
 
     def fuse(fs):
@@ -828,22 +835,44 @@ def selftest_cases():
         g = clone(fs[0])
         ts = [p for p, l in g.lab.items() if l == "h"]
         tip = max(ts, key=lambda p: p[1])
-        put(g, (tip[0] - 1, tip[1] + 1), (0x42, 0x39, 0x2a, 255), "hair")
+        put(g, (tip[0] - 1, tip[1] + 1), g.px[tip], "f")  # a boot pixel hanging off the fist
         return [g]
     return [("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
             ("broken-off forearm", "ISLAND", island), ("head 2 px up off the neck", "HEAD_OFF", head_off), ("hole in the torso", "HOLE", hole),
             ("3 px head jump", "JITTER_HEAD", jump), ("foot lifted in idle", "DRIFT", drift), ("past the cell", "OVERFLOW", overflow),
             ("lit from the left", "LIGHT_SIDE", light), ("legs fused", "FUSED", fuse), ("arm 4 px thick", "LIMB_PARITY", parity),
-            ("orphan hair pixel", "ORPHAN", orphan)]
+            ("orphan boot pixel", "ORPHAN", orphan)]
+
+
+def _head_up(Rg):
+    Rg["styles"]["steady"]["anims"]["idle"]["frames"][3]["head"] = [0, -4]
+
+
+def _broad(Rg):  # the large body's shoulders on the medium body: its far arm lifts off the torso (as large's does in triumph)
+    Rg["bodies"]["medium"].update({k: Rg["bodies"]["large"][k] for k in ("torso", "arm", "shoulder_drop", "shoulder_slope")})
+
+
+def _long_neck(Rg):
+    Rg["bodies"]["medium"]["neck"] = [2, 2, -3]
+
+
+RIG_MUTATIONS = [("rig: idle k3 head 4 px up", ["JERK_HEAD", "HEAD_OFF"], _head_up),
+                 ("rig: large shoulders on medium", ["JOINT_GAP", "ISLAND"], _broad),
+                 ("rig: medium head untucked 3", ["HEAD_OFF", "ISLAND", "JOINT_GAP"], _long_neck)]
 
 
 def codes_of(frames, pal):
+    """Counter of code -> findings plus flagged pixels (so one more pixel on an already flagged frame still counts)."""
     got = Counter()
     for fr in frames:
-        for code, _, _ in frame_checks(fr, pal, False):
-            got[code] += 1
-    for _, code, _, _ in anim_checks(frames, True):
-        got[code] += 1
+        for code, _, xy in frame_checks(fr, pal, False):
+            got[code] += 1 + len(xy)
+    by = defaultdict(list)
+    for fr in frames:
+        by[fr.anim].append(fr)
+    for fs in by.values():
+        for _, code, _, xy in anim_checks(fs, True):
+            got[code] += 1 + len(xy)
     return got
 
 
@@ -859,7 +888,23 @@ def cmd_selftest(a):
         ok = got[code] > clean[code]
         fails += not ok
         print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, code, "yes" if ok else "no", dict(got - clean)))
-    print("folk_qa selftest: %d of %d mutations caught" % (len(selftest_cases()) - fails, len(selftest_cases())))
+    import copy
+    Rg = folk.R()
+    clean_all = codes_of(render(fig), pal)
+    print("clean wanderer, every animation: %s" % dict(clean_all))
+    for name, codes, edit in RIG_MUTATIONS:  # the rig itself broken in memory (the cached folk.json), the idle re-rendered
+        keep = copy.deepcopy(Rg)
+        try:
+            edit(Rg)
+            got = codes_of(render(fig), pal)
+        finally:
+            Rg.clear()
+            Rg.update(keep)
+        ok = any(got[c] > clean_all[c] for c in codes)
+        fails += not ok
+        print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, "/".join(codes), "yes" if ok else "no", dict(got - clean_all)))
+    n = len(selftest_cases()) + len(RIG_MUTATIONS)
+    print("folk_qa selftest: %d of %d mutations caught" % (n - fails, n))
     sys.exit(1 if fails else 0)
 
 
