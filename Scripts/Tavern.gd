@@ -15,12 +15,13 @@ const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "human
 const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
 const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
 		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
-const WINCES := [["hit_left", "Hit from the left"], ["hit_right", "Hit from the right"], ["spike", "Stepped on a spike"]]
 const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
 const SIDE := 64  # the slot list's width
 const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
 const THUMB := 32  # a grid cell's picture: the figure's cell
 const FPS := 6.0
+const HEAD_SLOTS := ["head", "hair", "helmet"]  # their cells show the head up close
+const HEAD_CROP := Rect2i(8, 5, 16, 16)  # the head in the figure's cell (x from its left edge, past the padding)
 const KEEP := ["head"]  # slots that always hold something (no None in their grid)
 
 static var dev := OS.has_feature("editor")  # other rigs and doll files: a developer's tools
@@ -158,7 +159,6 @@ func _build() -> void:
 	styles.add_child(sl)
 	style_pick = OptionButton.new()
 	style_pick.name = "Style"
-	style_pick.tooltip_text = "How it moves: every animation in that style"
 	style_pick.item_selected.connect(func(i: int) -> void:
 		doll.style = StringName(String(style_pick.get_item_metadata(i)))
 		status.text = "Moves: %s" % style_pick.get_item_text(i)
@@ -182,12 +182,11 @@ func _build() -> void:
 	build_boxes = FolkBuildUi.build_boxes(build_row, func() -> UvDoll: return doll, _changed, 2)
 	var winces := HFlowContainer.new()
 	left.add_child(winces)
-	for w: Array in WINCES:
+	for e: String in UvFolk.R().get("effects", {}):  # each live effect, by its own name (the ones Bioforge lists)
 		var wb := Button.new()
-		wb.text = "Flinch" if w[0] == "hit_left" else ("Mirror" if w[0] == "hit_right" else "Spike")
-		wb.tooltip_text = "%s: a live effect over the animation playing" % w[1]
+		wb.text = e.replace("_", " ").capitalize()
 		wb.theme_type_variation = &"SmallButton"
-		wb.pressed.connect(wince.bind(w[0]))
+		wb.pressed.connect(wince.bind(e))
 		winces.add_child(wb)
 	var flip := CheckButton.new()
 	flip.text = "Face left"
@@ -398,7 +397,6 @@ func _fill_slots() -> void:
 		var pb := Button.new()
 		pb.name = "presets"
 		pb.text = "Presets"
-		pb.tooltip_text = "Whole looks to start from"
 		pb.toggle_mode = true
 		pb.button_group = group
 		pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -411,7 +409,6 @@ func _fill_slots() -> void:
 		var b := Button.new()
 		b.name = s["slot"]
 		b.text = String(s["slot"]).capitalize()
-		b.tooltip_text = s["title"]
 		b.toggle_mode = true
 		b.button_group = group
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -438,8 +435,10 @@ func holding(slot: String) -> SpritePart:
 # Its grid: None (where a slot may be empty), then each part that fits, shown on the figure as it is now.
 func show_slot(slot: String) -> void:
 	category = slot
+	if cats.has_node(slot):
+		(cats.get_node(slot) as Button).set_pressed_no_signal(true)  # the list follows, whoever asked (Randomize, a preset, a test)
 	if slot == "presets":
-		heading.text = "Presets: whole looks to start from (they replace what was picked here)"
+		heading.text = "Presets"
 		_clear(grid)
 		var pg := ButtonGroup.new()
 		for path in presets():
@@ -455,7 +454,8 @@ func show_slot(slot: String) -> void:
 	for s: Dictionary in UvCatalog.slots(rig):
 		if s["slot"] == slot:
 			info = s
-	heading.text = "%s: %s" % [slot.capitalize(), info.get("title", "")]
+	var title := String(info.get("title", ""))
+	heading.text = slot.capitalize() if title.to_lower() == slot else "%s: %s" % [slot.capitalize(), title]  # the title only when it says more
 	_clear(grid)
 	var group := ButtonGroup.new()
 	var is_piece: bool = info.get("piece", true)
@@ -477,7 +477,6 @@ func _cell(label: String, icon: Texture2D, group: ButtonGroup) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
-	b.tooltip_text = label
 	b.custom_minimum_size = Vector2(THUMB + 4, THUMB + 4)
 	if icon:
 		b.icon = icon
@@ -497,6 +496,10 @@ func _thumb(slot: String, p: SpritePart) -> Texture2D:
 	var t := UvDoll.from_dict(doll.to_dict())
 	_put(t, slot, p)
 	var img := t.still()
+	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
+		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
+		head.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
+		return ImageTexture.create_from_image(head)
 	var cell := img.get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
 	return ImageTexture.create_from_image(cell)
 
@@ -548,7 +551,6 @@ func _fill_colours() -> void:
 			var tones := PartData.ramp(m, rn)
 			var sw := Button.new()
 			sw.name = rn
-			sw.tooltip_text = rn.capitalize()
 			sw.custom_minimum_size = Vector2(10, 10)
 			var st := StyleBoxFlat.new()
 			st.bg_color = tones[tones.size() >> 1] if not tones.is_empty() else Color.GRAY
@@ -557,10 +559,11 @@ func _fill_colours() -> void:
 			for k in ["normal", "hover", "pressed", "focus"]:
 				sw.add_theme_stylebox_override(k, st)
 			sw.pressed.connect(func() -> void: set_ramp(m, rn))
+			sw.focus_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])  # a pad has no hover: the status line names it
+			sw.mouse_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])
 			row.add_child(sw)
 		var wheel := ColorPickerButton.new()
 		wheel.name = "Custom"
-		wheel.tooltip_text = "Any colour: the wheel, or type a hex code"
 		wheel.custom_minimum_size = Vector2(18, 10)
 		wheel.edit_alpha = false
 		wheel.color = doll.colors.get(m, _shown(m))
@@ -568,15 +571,16 @@ func _fill_colours() -> void:
 		for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
 				["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
 			picker.set(kv[0], kv[1])
+		wheel.focus_entered.connect(func() -> void: status.text = "%s: any colour" % m.capitalize())
 		row.add_child(wheel)
 		var hex := LineEdit.new()  # the colour as #rrggbb, typed or pasted (Enter); the wheel and the field follow each other
 		hex.name = "Hex"
 		hex.max_length = 7
-		hex.placeholder_text = "#rrggbb"
 		hex.custom_minimum_size = Vector2(46, 0)
 		hex.theme_type_variation = &"Small"
-		hex.text = "#" + (doll.colors[m] as Color).to_html(false) if doll.colors.has(m) else ""
-		hex.tooltip_text = "Any colour as a hex code: Enter to use it"
+		hex.placeholder_text = "#"
+		if doll.colors.has(m) or doll.dye.has(m):
+			hex.text = "#" + wheel.color.to_html(false)  # the colour picked, as a code (the figure's own: nothing to show)
 		hex.text_submitted.connect(func(t: String) -> void:
 			var code := t.strip_edges().trim_prefix("#")
 			if Color.html_is_valid(code) and code.length() == 6:
@@ -590,8 +594,7 @@ func _fill_colours() -> void:
 		row.add_child(hex)
 		var own := Button.new()
 		own.name = "Own"
-		own.text = "x"
-		own.tooltip_text = "Its own colours"
+		own.text = "Own"
 		own.theme_type_variation = &"SmallButton"
 		own.pressed.connect(func() -> void: set_ramp(m, ""))
 		row.add_child(own)
