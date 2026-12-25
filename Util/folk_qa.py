@@ -1,0 +1,889 @@
+#!/usr/bin/env python3
+"""Folk figure artifact gate (docs/sprite-qa.md; the user, 2026-12-25: "have delegates double check work to catch breaks and
+artifacting"). Renders folk figures through Util/folk.py's own compose (never a copy of it) and flags, per frame, breaks, specks,
+holes, off-ramp colours, jitter, drift, clipping, limb parity, fused legs and one-sided light. Every threshold is a named knob below.
+
+  python3 Util/folk_qa.py check [--full] [--only <word>]   # exit 1 on errors; warnings print; --full: every spec x style x body
+  python3 Util/folk_qa.py report [--full] [--only <word>]  # the findings grouped by code, then spec/style/body/anim (never fails)
+  python3 Util/folk_qa.py sheet <out.png> [--full] [--all] # 4x contact sheet: flagged frames boxed red, codes under them
+  python3 Util/folk_qa.py refs                             # the label-free checks over the user's hand-made sprites (must pass)
+  python3 Util/folk_qa.py selftest                         # each check fires on a mutated frame and not on the clean one
+
+What it renders (default): every preset and figure spec in its own style/body/species, the bare wanderer (first figure) on every
+style x body and every species, and every rig routine on it. --full: every spec on every style x body, routines included.
+Part labels come from the composer itself: folk_materials.owners is asked to record which part drew each pixel (body texels name
+their rest-layout letter), and pixels a material tag changed (drips, glow, dirt) are exempt from the colour and island checks.
+Plain python3 plus PIL.
+"""
+import argparse, contextlib, glob, json, os, statistics, sys
+from collections import Counter, defaultdict, deque
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tres import ROOT, rel
+from PIL import Image, ImageDraw
+import folk, folk_body, folk_face, rig
+import folk_materials as FM
+
+# ---- knobs (every threshold; docs/sprite-qa.md names each) ----
+PAD = 16                # columns rendered either side of the cell, to see what a frame loses past its runtime pad (OVERFLOW)
+RUNTIME_PAD = 8         # columns the game keeps either side of the cell (UvDoll.PAD, addons/paperdoll/uv_doll.gd): past them is lost
+SPECK_MAX = 2           # a detached island this size or smaller is a SPECK; bigger is an ISLAND (a broken-off part)
+HOLE_MAX = 4            # an enclosed transparent region this size or smaller, ringed by one part, is a HOLE (bigger: a real gap)
+JOINT_DETOUR = 2        # a joint's two segments may link through other opaque pixels this many steps longer than their distance
+JITTER_PX = 2           # the head may shift on its neck this many px between consecutive frames; more is JITTER_HEAD
+JERK_PX = 4             # a head move the pose asks for (neck, look, turn, tilt) bigger than this in a calm animation is JERK_HEAD
+TORSO_JUMP_PX = 2       # the trunk may move this many px between consecutive frames of a calm animation (CALM); more is JITTER_TORSO
+FEET_DRIFT_PX = 0       # in a calm animation the feet's lowest row may move this much; more is DRIFT
+FOOT_SLIDE_PX = 1       # ... and a planted foot's column this much
+CALM = ("idle", "ready", "guard", "debuffed")  # animations that stand in place (feet planted, small breathing motion)
+PARITY_PX = 2           # an arm and a leg's thickness (median row width) may differ by this; more is LIMB_PARITY (refs: dwarf arm 2, leg 4)
+REF_ARM_MIN_W = 2       # a reference "arm" thinner than this is a shaft or string sprite_metrics counted (held weapons count): no parity
+LIGHT_SIDE_MAX = 0.30   # torso: mean over rows of V(left edge) - V(right edge); beyond is LIGHT_SIDE (the refs reach .29: held loosely)
+LIGHT_MIN_W = 3         # rows narrower than this (edge to edge, px) don't count toward LIGHT_SIDE
+REF_ALPHA = 128         # a reference pixel at this alpha or more is opaque (the sheet cutter left soft edges on some)
+FIG_COLOURS_MAX = 25    # distinct colours in a frame after merging near tones (spec section 2 says 24; the refs reach 25: unit-mage-green)
+MERGE_TOL = 14          # tones this close on every channel count as one colour for FIG_COLOURS (spec section 1's "merged (+-14)")
+TONES_MAX = 4           # tones per ramp (spec section 2)
+PART_COLOURS_MAX = 12   # distinct declared colours one piece shows in a frame (spec section 2: 12 per part)
+SHEET_SCALE = 4         # contact sheet magnification
+SHEET_MAX_ROWS = 400    # rows on one sheet (an animation of one case is a row)
+
+FX_SOLID = False        # pixels a material tag recoloured count toward connectivity (True: also those it added, i.e. drips)
+ERRORS = {"OVERFLOW", "ALPHA", "ISLAND", "SPECK", "JOINT_GAP", "HEAD_OFF", "HOLE", "OFF_RAMP", "TONES", "DRIFT", "JITTER_HEAD"}
+WARNS = {"JERK_HEAD", "CLIP", "ORPHAN", "COLOURS", "PART_COLOURS", "JITTER_TORSO", "LIMB_PARITY", "FUSED", "LIGHT_SIDE"}
+TEXT = {
+    "OVERFLOW": "pixels past the cell's side (lost at run time)", "ALPHA": "alpha other than 0 or 255",
+    "ISLAND": "a part broken off the body (8-connectivity)", "SPECK": "a stray 1-2 px speck off the body",
+    "JOINT_GAP": "upper and lower limb segments apart at the joint", "HEAD_OFF": "the head floats off the neck/torso",
+    "HOLE": "a transparent hole inside one part", "OFF_RAMP": "a colour on no declared ramp (or its house shading)",
+    "TONES": "a ramp with more than 4 tones", "DRIFT": "feet baseline or planted foot moves in a calm animation",
+    "JITTER_HEAD": "the head jumps on its neck between frames", "JERK_HEAD": "the pose swings the head far in one frame (calm)", "CLIP": "touches the cell's edge",
+    "ORPHAN": "a pixel hanging off one neighbour of another part", "COLOURS": "too many colours in the frame (merged)",
+    "PART_COLOURS": "one piece shows more than 12 colours", "JITTER_TORSO": "the trunk jumps in a calm animation",
+    "LIMB_PARITY": "arm and leg thickness differ", "FUSED": "the legs touch down their whole length in idle",
+    "LIGHT_SIDE": "light from one side (left/right halves differ)",
+}
+N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
+N4 = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+GROUP = {}  # rest letter -> part group
+for _g, _ls in (("trunk", "ntbs"), ("arm_l", "uah"), ("arm_r", "UAH"), ("leg_l", "ikf"), ("leg_r", "IKF")):
+    for _c in _ls:
+        GROUP[_c] = _g
+CHAINS = ["tuah", "tUAH", "sikf", "sIKF"]  # trunk then limb segments root to tip: each consecutive pair is a joint
+HEADS = {FM.HEAD: "head", FM.HAIR: "hair", FM.HELM: "helmet", FM.EYES: "eyes"}
+
+
+# ---- render through folk.compose, recording owners, poses and effect pixels ----
+class Frame:
+    __slots__ = ("img", "px", "lab", "grp", "fx", "added", "pose", "anchors", "anim", "k", "cell")
+
+
+@contextlib.contextmanager
+def recording(out, fig):
+    """folk.frame, FM.owners and FM.apply wrapped: each frame drawn is appended to out with its owners and effect pixels."""
+    f0, o0, a0 = folk.frame, FM.owners, FM.apply
+    cur = {}
+
+    def owners(fig_, ctx):
+        cur["own"] = {}
+        return cur["own"]
+
+    def apply(img, fig_, ctx, pose, sub, own):
+        before = img.copy()
+        a0(img, fig_, ctx, pose, sub, own)
+        b, a = before.load(), img.load()
+        cur["added"] = {(x, y) for y in range(img.height) for x in range(img.width) if a[x, y][3] and not b[x, y][3]}
+        cur["fx"] = cur["added"] | {k for k in own if 0 <= k[0] < img.width and 0 <= k[1] < img.height and b[k] != a[k]}
+
+    def frame(fig_, ctx, pose, sub=None, pad=0):
+        cur.clear()
+        img = f0(fig_, ctx, pose, sub, PAD)
+        fr = Frame()
+        p = dict(pose)
+        if ctx.get("skirt") and not p.get("skirt"):
+            p["skirt"] = ctx["skirt"]
+        fr.img, fr.pose, fr.cell = img, p, folk.R()["cell"]
+        fr.anchors = folk.skin(folk_body.body_of(fig_), p)[1]
+        fr.anim, fr.k = (sub or {}).get("a", "?"), (sub or {}).get("k", 0)
+        fr.fx, fr.added = cur.get("fx", set()), cur.get("added", set())
+        label(fr, cur.get("own", {}))
+        out.append(fr)
+        return img
+    folk.frame, FM.owners, FM.apply = frame, owners, apply
+    try:
+        yield
+    finally:
+        folk.frame, FM.owners, FM.apply = f0, o0, a0
+
+
+def label(fr, own):
+    """fr.px {xy: rgba} opaque pixels; fr.lab {xy: letter or layer name or 'fx'}; fr.grp {xy: part group}."""
+    p = fr.img.load()
+    W, H = fr.img.size
+    fr.px = {(x, y): p[x, y] for y in range(H) for x in range(W) if p[x, y][3]}
+    fr.lab, fr.grp = {}, {}
+    for k in fr.px:
+        o = own.get(k)
+        if o is None:
+            lab = "fx"
+        elif o[0] < FM.HEAD:
+            lab = folk.letter_at(o[1], o[2])
+        else:
+            lab = HEADS.get(o[0], "weapon")
+        fr.lab[k] = lab
+        fr.grp[k] = GROUP.get(lab, "head" if lab in HEADS.values() else lab)
+
+
+def render(fig, routines=False):
+    """Every frame of the figure (folk.compose), then each rig routine from its start animation's first frame."""
+    out = []
+    with recording(out, fig):
+        folk.compose(fig)
+        if routines:
+            style = fig.get("style", folk.R()["default_style"])
+            ctx = folk.prepare(fig)
+            st = folk.stand(style)
+            A = folk.anims(style)
+            for n, ro in folk.R().get("routines", {}).items():
+                start = folk.full(style, A[ro["from"]]["frames"][0]) if ro.get("from") in A else st
+                for k, pz in enumerate(folk_body.build(start, ro["steps"], st)):
+                    pz = {q: v for q, v in pz.items() if not q.startswith("_")}
+                    folk.frame(fig, ctx, folk_body.posed(fig, folk.full(style, pz), st, "routine:" + n, k), {"a": "routine:" + n, "k": k})
+    return out
+
+
+def palette(fig):
+    """(declared, derived): the figure's declared tones (every piece's materials as its ramps recolour them: folk.darker's table, and
+    every colour a recoloured piece draws; uv.py check holds the pieces' own tones to their ramps) and the house shading folk derives from them (dim, the chin's dim twice, the face's two depths, the gleam)."""
+    import parts, uv
+    spec = parts.table("spec")
+    paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon") if fig.get(k)]
+    paths += sorted(glob.glob(os.path.join(ROOT, uv.UV, "eyes", "eyes-*-ai.png")))
+    paths = [rel(p) if os.path.isabs(p) else p for p in paths]
+    dk = folk.darker(paths, fig.get("ramps", {}), spec)
+    declared = {c[:3] for c in list(dk) + list(dk.values())}
+    for p in paths:  # what each piece draws as recoloured: raw art kept as drawn (a harvested head's own tones) is the art's, not folk's
+        declared |= {c[:3] for c in uv.recolored(p, fig.get("ramps", {}), spec)[0].getdata() if c[3]}
+    fns = [lambda c: folk.dim(c + (255,))[:3], lambda c: folk_face.shaded(c + (255,), 1)[:3], lambda c: folk_face.shaded(c + (255,), 2)[:3]]
+    derived, level = set(), set(declared)
+    for _ in range(3):  # the chin's dim twice over a face shade is three deep
+        level = {f(c) for c in level for f in fns}
+        derived |= level
+    derived |= {c[:3] for c in folk.GLEAM}
+    return declared, derived - declared
+
+
+# ---- geometry helpers ----
+def components(pts):
+    """8-connected components of a set of points, largest first."""
+    pts, seen, out = set(pts), set(), []
+    for s in pts:
+        if s in seen:
+            continue
+        comp, q = [], [s]
+        seen.add(s)
+        while q:
+            x, y = q.pop()
+            comp.append((x, y))
+            for dx, dy in N8:
+                n = (x + dx, y + dy)
+                if n in pts and n not in seen:
+                    seen.add(n)
+                    q.append(n)
+        out.append(comp)
+    return sorted(out, key=len, reverse=True)
+
+
+def holes(opaque, W, H):
+    """Transparent 4-connected regions that don't reach the image's border."""
+    outside, q = set(), deque()
+    for x in range(W):
+        for y in (0, H - 1):
+            if (x, y) not in opaque:
+                q.append((x, y))
+    for y in range(H):
+        for x in (0, W - 1):
+            if (x, y) not in opaque:
+                q.append((x, y))
+    outside.update(q)
+    while q:
+        x, y = q.popleft()
+        for dx, dy in N4:
+            n = (x + dx, y + dy)
+            if 0 <= n[0] < W and 0 <= n[1] < H and n not in opaque and n not in outside:
+                outside.add(n)
+                q.append(n)
+    inner = {(x, y) for y in range(H) for x in range(W) if (x, y) not in opaque and (x, y) not in outside}
+    out, seen = [], set()
+    for s in inner:
+        if s in seen:
+            continue
+        comp, q = [], [s]
+        seen.add(s)
+        while q:
+            x, y = q.pop()
+            comp.append((x, y))
+            for dx, dy in N4:
+                n = (x + dx, y + dy)
+                if n in inner and n not in seen:
+                    seen.add(n)
+                    q.append(n)
+        out.append(comp)
+    return out
+
+
+def cheb(a, b):
+    return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
+
+
+def linked(A, B, opaque, limit):
+    """Is there an 8-path from A to B through opaque pixels of at most limit steps?"""
+    B = set(B)
+    dist = {p: 0 for p in A}
+    q = deque(A)
+    while q:
+        p = q.popleft()
+        if p in B:
+            return True
+        if dist[p] >= limit:
+            continue
+        for dx, dy in N8:
+            n = (p[0] + dx, p[1] + dy)
+            if n in opaque and n not in dist:
+                dist[n] = dist[p] + 1
+                q.append(n)
+    return False
+
+
+def value(c):
+    return max(c[0], c[1], c[2]) / 255.0
+
+
+def merged_count(cols, tol=MERGE_TOL):
+    reps = []
+    for c in sorted(cols, key=lambda c: (c[0] + c[1] + c[2], c)):
+        if not any(max(abs(c[i] - r[i]) for i in range(3)) <= tol for r in reps):
+            reps.append(c)
+    return len(reps)
+
+
+def edge_shift(b0, b1):
+    """A rigid shift between two bboxes (x0, y0, x1, y1): per axis the smaller of the two edges' moves when both move the same way
+    (one edge moving alone is a jostle or an occlusion, not a jump)."""
+    def ax(d0, d1):
+        return min(d0, d1, key=abs) if (d0 > 0) == (d1 > 0) and d0 and d1 else 0
+    return ax(b1[0] - b0[0], b1[2] - b0[2]), ax(b1[1] - b0[1], b1[3] - b0[3])
+
+
+def bbox(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def light_side(px, pts):
+    """Mean over rows of V at the row's left edge minus V at its right edge (spec section 2: shadow on both outer edges; light from
+    one side lights one edge every row). Positive: lit from the left."""
+    rows = defaultdict(list)
+    for x, y in pts:
+        rows[y].append(x)
+    d = [value(px[(min(xs), y)]) - value(px[(max(xs), y)]) for y, xs in rows.items() if max(xs) - min(xs) >= LIGHT_MIN_W]
+    return statistics.mean(d) if d else 0.0
+
+
+def row_widths(pts):
+    rows = defaultdict(list)
+    for x, y in pts:
+        rows[y].append(x)
+    return [len(v) for v in rows.values()]
+
+
+# ---- the checks ----
+def frame_checks(fr, pal, robe):
+    """[(code, message, [xy])] for one frame."""
+    out = []
+    px, grp, lab = fr.px, fr.grp, fr.lab
+    W, H = fr.img.size
+    c0, c1 = PAD, PAD + fr.cell - 1
+    opaque = set(px)
+    over = [k for k in px if k[0] < c0 - RUNTIME_PAD or k[0] > c1 + RUNTIME_PAD]
+    if over:
+        out.append(("OVERFLOW", "%d px of %s past the runtime pad" % (len(over), "/".join(sorted({lab[k] for k in over}))), over))
+    edge = [k for k in px if k[1] == 0 or (grp[k] != "weapon" and (k[0] <= c0 or k[0] >= c1)) or k[0] in (c0 - RUNTIME_PAD, c1 + RUNTIME_PAD)]
+    if edge:
+        out.append(("CLIP", "%d px of %s on the cell edge (a weapon: the pad's; any: the top row)" % (len(edge), "/".join(sorted({lab[k] for k in edge}))), edge))
+    alpha = [k for k, c in px.items() if c[3] != 255]
+    if alpha:
+        out.append(("ALPHA", "%d px" % len(alpha), alpha))
+    solid = opaque if FX_SOLID else opaque - fr.added  # pixels a material tag added (drips) may fall free
+    comps = components(solid)
+    for comp in comps[1:]:
+        parts = Counter(lab[p] for p in comp).most_common(2)
+        what = "/".join(p for p, _ in parts)
+        out.append(("SPECK" if len(comp) <= SPECK_MAX else "ISLAND", "%d px of %s" % (len(comp), what), comp))
+    for p in solid:
+        if lab[p] in ("fx", "eyes", "hair"):  # hair: strand tips hang off one pixel on purpose (the refs' messy heads do)
+            continue
+        nb = [n for n in ((p[0] + dx, p[1] + dy) for dx, dy in N8) if n in opaque]
+        if len(nb) != 1:
+            continue
+        pair = {lab[p], lab[nb[0]]}
+        if grp[nb[0]] != grp[p] and grp[nb[0]] != "fx" and not (pair & {"weapon"} and pair & {"h", "H"}):  # a pommel past the fist
+            out.append(("ORPHAN", "%s pixel on %s" % (lab[p], lab[nb[0]]), [p]))
+    by = defaultdict(list)
+    for p, l in lab.items():
+        by[l].append(p)
+    for ch in CHAINS:
+        for a, b in zip(ch, ch[1:]):
+            A, B = by.get(a), by.get(b)
+            if not A or not B:
+                continue
+            d = min(cheb(p, q) for p in A for q in B)
+            if d > 1 and not linked(A, B, opaque, d + JOINT_DETOUR):
+                out.append(("JOINT_GAP", "%s-%s %d px apart" % (a, b, d - 1), A + B))
+    head = [p for p, g in grp.items() if g == "head"]
+    body = [p for p, g in grp.items() if g not in ("head", "weapon")]
+    if head and body:
+        hs = set(head)
+        if not any((p[0] + dx, p[1] + dy) in hs for p in body for dx, dy in N8):
+            out.append(("HEAD_OFF", "head not touching the body", head))
+    for h in holes(opaque, W, H):
+        if len(h) > HOLE_MAX:
+            continue
+        ring = {grp[n] for p in h for n in ((p[0] + dx, p[1] + dy) for dx, dy in N4) if n in px}
+        ring.discard("fx")
+        if len(ring) == 1 and "weapon" not in ring:
+            out.append(("HOLE", "%d px in %s" % (len(h), ring.pop()), h))
+    declared, derived = pal
+    off = [p for p, c in px.items() if c[:3] not in declared and c[:3] not in derived and p not in fr.fx]
+    if off:
+        cols = Counter(px[p][:3] for p in off)
+        srcs = Counter(lab[p] for p in off).most_common(3)
+        out.append(("OFF_RAMP", "%d px, %d colours (%s) on %s" % (len(off), len(cols), " ".join("#%02x%02x%02x" % c for c, _ in cols.most_common(3)),
+                                                                   "/".join(s for s, _ in srcs)), off))
+    n = merged_count({c[:3] for c in px.values()})
+    if n > FIG_COLOURS_MAX:
+        out.append(("COLOURS", "%d merged colours" % n, []))
+    piece = defaultdict(set)
+    for p, c in px.items():
+        if c[:3] in declared:
+            piece[lab[p] if lab[p] in HEADS.values() or lab[p] in ("weapon", "fx") else "body"].add(c[:3])
+    for k, cs in piece.items():
+        if k != "body" and len(cs) > PART_COLOURS_MAX:
+            out.append(("PART_COLOURS", "%s %d colours" % (k, len(cs)), []))
+    if fr.anim == "idle":
+        L, Rr = by.get("i", []) + by.get("k", []), by.get("I", []) + by.get("K", [])
+        if L and Rr and not robe:
+            rows = {y for _, y in L} & {y for _, y in Rr}
+            fused = bool(rows) and all(min(x for x, y in Rr if y == r) - max(x for x, y in L if y == r) <= 1 for r in rows)
+            if fused:
+                out.append(("FUSED", "no gap between the legs in %d rows" % len(rows), L + Rr))
+        if fr.k == 0:
+            arm = by.get("u", []) + by.get("a", [])  # the near arm (al, in front)
+            legs = [by.get("i", []) + by.get("k", []), by.get("I", []) + by.get("K", [])]
+            if arm and all(legs) and not robe:  # the thicker leg's median row (one leg may stand half behind the other)
+                aw, lw = statistics.median(row_widths(arm)), max(statistics.median(row_widths(L)) for L in legs)
+                leg = legs[0] + legs[1]
+                if abs(aw - lw) > PARITY_PX:
+                    out.append(("LIMB_PARITY", "arm %g px, leg %g px" % (aw, lw), arm + leg))
+            s = light_side(px, by.get("t", []))  # the torso only: a head's hair sweeps to one side in the refs too
+            if abs(s) > LIGHT_SIDE_MAX:
+                out.append(("LIGHT_SIDE", "torso %s edge lighter by %.2f V" % ("left" if s > 0 else "right", abs(s)), by.get("t", [])))
+    return out
+
+
+def anim_checks(frames, loop):
+    """[(index in frames, code, message, [xy])] across one animation's consecutive frames."""
+    out = []
+    pairs = list(zip(range(len(frames) - 1), range(1, len(frames))))
+    if loop and len(frames) > 2:
+        pairs.append((len(frames) - 1, 0))
+    calm = frames[0].anim in CALM
+    for i, j in pairs:
+        a, b = frames[i], frames[j]
+        ha = [p for p, g in a.grp.items() if g == "head"]
+        hb = [p for p, g in b.grp.items() if g == "head"]
+        if ha and hb:
+            sx, sy = edge_shift(bbox(ha), bbox(hb))
+            na, nb_ = head_at(a), head_at(b)
+            nx, ny = nb_[0] - na[0], nb_[1] - na[1]
+            ex, ey = sx - nx, sy - ny
+            if max(abs(ex), abs(ey)) > JITTER_PX:
+                out.append((j, "JITTER_HEAD", "head moved %+d,%+d on its neck from frame %d" % (ex, ey, a.k), hb))
+            elif calm and max(abs(nx), abs(ny)) > JERK_PX:
+                out.append((j, "JERK_HEAD", "the pose moves the head %+d,%+d from frame %d (neck, look, turn, tilt)" % (nx, ny, a.k), hb))
+        ta = [p for p, g in a.grp.items() if g == "trunk"]
+        tb = [p for p, g in b.grp.items() if g == "trunk"]
+        if calm and ta and tb:
+            sx, sy = edge_shift(bbox(ta), bbox(tb))
+            if max(abs(sx), abs(sy)) > TORSO_JUMP_PX:
+                out.append((j, "JITTER_TORSO", "trunk moved %+d,%+d from frame %d" % (sx, sy, a.k), tb))
+    if calm:
+        for side, lt in (("l", "f"), ("r", "F")):
+            feet = [[p for p, l in f.lab.items() if l == lt] for f in frames]
+            if not all(feet):
+                continue
+            base = [max(y for _, y in ft) for ft in feet]
+            cols = [statistics.median(x for x, _ in ft) for ft in feet]
+            for j in range(1, len(frames)):
+                if abs(base[j] - base[0]) > FEET_DRIFT_PX or abs(cols[j] - cols[0]) > FOOT_SLIDE_PX:
+                    out.append((j, "DRIFT", "foot_%s %+d,%+d from frame 0" % (side, cols[j] - cols[0], base[j] - base[0]), feet[j]))
+    return out
+
+
+def head_at(fr):
+    """Where the pose puts the head's joint: the neck anchor plus its look, tilt and turn nudges, as folk.frame places it."""
+    import uv
+    x, y = fr.anchors["neck"]
+    lx, ly = uv.LOOK.get(fr.pose.get("look") or "", (0, 0))
+    x, y = x + lx, y + ly
+    if fr.pose.get("tilt") is not None:
+        t = folk.tilt_offset(int(fr.pose["tilt"]))
+        x, y = x + t[0], y + t[1]
+    turn = int(fr.pose.get("turn", 0))
+    return (x + (turn > 0) - (turn < 0), y)
+
+
+def static_checks():
+    """[(code, message)] on the data alone: ramp tone counts; each body's arm and leg widths."""
+    import parts
+    out = []
+    for m, rs in parts.table("ramps")["materials"].items():
+        for n, ts in rs.items():
+            if isinstance(ts, list) and len(ts) > TONES_MAX:
+                out.append(("TONES", "ramps.json %s.%s has %d tones" % (m, n, len(ts))))
+    for name, B in folk.R()["bodies"].items():
+        if abs(B["arm"][3] - B["leg"][2]) > PARITY_PX:
+            out.append(("LIMB_PARITY", "body %s: arm width %d, leg width %d" % (name, B["arm"][3], B["leg"][2])))
+    for name, S in folk.R().get("species", {}).items():
+        B = folk_body.body_of({"species": name})
+        if abs(B["arm"][3] - B["leg"][2]) > PARITY_PX:
+            out.append(("LIMB_PARITY", "species %s: arm width %d, leg width %d" % (name, B["arm"][3], B["leg"][2])))
+    return out
+
+
+# ---- the run ----
+def specs():
+    pre = sorted(glob.glob(os.path.join(ROOT, folk.OUT, "presets", "*.json")))
+    return pre + folk.figures()
+
+
+def cases(full=False, only=None):
+    """[(label dict, fig, routines?)]."""
+    Rg = folk.R()
+    out = []
+    for p in specs():
+        fig = rig.load(p)
+        name = os.path.basename(p)[:-5].replace("-ai", "")
+        if full:
+            for st in Rg["styles"]:
+                for b in Rg["bodies"]:
+                    out.append(({"spec": name, "style": st, "body": b}, dict(fig, style=st, body=b), True))
+        else:
+            out.append(({"spec": name, "style": fig.get("style", Rg["default_style"]), "body": folk_body.body_name(fig)}, fig, False))
+    if not full and folk.figures():
+        base = rig.load(folk.figures()[0])
+        name = os.path.basename(folk.figures()[0])[:-5].replace("-ai", "")
+        for st in Rg["styles"]:
+            for b in Rg["bodies"]:
+                out.append(({"spec": name, "style": st, "body": b}, dict(base, style=st, body=b), st == Rg["default_style"] and b == "medium"))
+        for sp in Rg.get("species", {}):
+            f = dict(base, species=sp)
+            f.pop("body", None)
+            out.append(({"spec": name + "+" + sp, "style": f.get("style", Rg["default_style"]), "body": folk_body.body_name(f)}, f, False))
+    if only:
+        out = [c for c in out if any(only in str(v) for v in c[0].values())]
+    return out
+
+
+def robed(fig):
+    """A long robe's skirt hides the legs (no leg checks)."""
+    import uv
+    return any(uv.load(uv.side_of(t)).get("skirt") == "long" for t in fig.get("textures", []))
+
+
+def run(full=False, only=None, keep=False):
+    """findings [{code, sev, spec, style, body, anim, k, msg, xy}] and, with keep, the frames per case."""
+    found, kept = [], []
+    for code, msg in static_checks():
+        found.append({"code": code, "sev": "error" if code in ERRORS else "warn", "spec": "(data)", "style": "", "body": "", "anim": "",
+                      "k": -1, "msg": msg, "xy": []})
+    for lab, fig, routines in cases(full, only):
+        frames = render(fig, routines)
+        pal = palette(fig)
+        robe = robed(fig)
+        rows = defaultdict(list)
+        for i, fr in enumerate(frames):
+            rows[fr.anim].append(i)
+            for code, msg, xy in frame_checks(fr, pal, robe):
+                found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=fr.anim, k=fr.k, msg=msg, xy=xy, i=i))
+        loops = {n: a.get("loop", False) for n, a in folk.anims(fig.get("style", folk.R()["default_style"])).items()}
+        for n, idx in rows.items():
+            for j, code, msg, xy in anim_checks([frames[i] for i in idx], loops.get(n, False)):
+                found.append(dict(lab, code=code, sev="error" if code in ERRORS else "warn", anim=n, k=frames[idx[j]].k, msg=msg, xy=xy, i=idx[j]))
+        if keep:
+            kept.append((lab, frames))
+    return found, kept
+
+
+def report(found, out=sys.stdout, per=6):
+    by = defaultdict(list)
+    for f in found:
+        by[f["code"]].append(f)
+    for code in sorted(by, key=lambda c: (c not in ERRORS, c)):
+        fs = by[code]
+        print("%s %s: %d frames - %s" % ("error" if code in ERRORS else "warn ", code, len(fs), TEXT[code]), file=out)
+        grp = defaultdict(list)
+        for f in fs:
+            grp[(f["spec"], f["style"], f["body"], f["anim"])].append(f)
+        for n, (key, g) in enumerate(sorted(grp.items(), key=lambda kv: -len(kv[1]))):
+            if n >= per:
+                print("    ... %d more groups" % (len(grp) - per), file=out)
+                break
+            ks = sorted({f["k"] for f in g if f["k"] >= 0})
+            print("    %s %s %s %s%s: %s" % (key + ((" k" + ",".join(map(str, ks))) if ks else "",) + (g[0]["msg"],)), file=out)
+
+
+def summary(found):
+    c = Counter(f["code"] for f in found)
+    e = sum(v for k, v in c.items() if k in ERRORS)
+    w = sum(v for k, v in c.items() if k not in ERRORS)
+    return e, w, c
+
+
+def cmd_check(a):
+    found, _ = run(a.full, a.only)
+    report(found)
+    e, w, c = summary(found)
+    print("folk_qa check: %d errors, %d warnings (%s)" % (e, w, ", ".join("%s %d" % kv for kv in sorted(c.items()))))
+    sys.exit(1 if e else 0)
+
+
+def cmd_report(a):
+    found, _ = run(a.full, a.only)
+    report(found, per=1000)
+    e, w, _ = summary(found)
+    print("folk_qa report: %d errors, %d warnings" % (e, w))
+
+
+def cmd_sheet(a):
+    found, kept = run(a.full, a.only, keep=True)
+    sheet(found, kept, a.out, a.all)
+    report(found)
+    e, w, _ = summary(found)
+    print("folk_qa sheet: %d errors, %d warnings" % (e, w))
+
+
+def sheet(found, kept, out, everything=False):
+    sc = SHEET_SCALE
+    flags = defaultdict(list)
+    for f in found:
+        if "i" in f:
+            flags[(f["spec"], f["style"], f["body"], f["i"])].append(f)
+    rows = []
+    for lab, frames in kept:
+        anims = defaultdict(list)
+        for i, fr in enumerate(frames):
+            anims[fr.anim].append(i)
+        for n, idx in anims.items():
+            hit = any(flags.get((lab["spec"], lab["style"], lab["body"], i)) for i in idx)
+            if hit or everything:
+                rows.append((lab, n, idx, frames))
+    rows = rows[:SHEET_MAX_ROWS]
+    if not rows:
+        rows_n, cols = 1, 1
+    else:
+        rows_n, cols = len(rows), max(len(r[2]) for r in rows)
+    cw = (32 + 2 * PAD) * sc
+    rh = 32 * sc + 24
+    img = Image.new("RGBA", (220 + cols * (cw + 4), 4 + rows_n * rh), (40, 40, 44, 255))
+    dr = ImageDraw.Draw(img)
+    if not rows:
+        dr.text((4, 4), "no findings", fill=(230, 230, 230, 255))
+    for r, (lab, n, idx, frames) in enumerate(rows):
+        y = 4 + r * rh
+        dr.text((4, y + 4), "%s\n%s %s\n%s" % (lab["spec"], lab["style"], lab["body"], n), fill=(230, 230, 230, 255))
+        for c, i in enumerate(idx):
+            fr = frames[i]
+            x = 220 + c * (cw + 4)
+            g = Image.new("RGBA", fr.img.size, (90, 143, 60, 255))
+            gp = g.load()
+            for xx in list(range(PAD)) + list(range(PAD + fr.cell, fr.img.width)):
+                for yy in range(fr.img.height):
+                    gp[xx, yy] = (70, 70, 74, 255)  # past the cell
+            g.alpha_composite(fr.img)
+            fl = flags.get((lab["spec"], lab["style"], lab["body"], i), [])
+            gp = g.load()
+            for f in fl:  # the flagged pixels tinted
+                for p in f["xy"][:400]:
+                    if 0 <= p[0] < g.width and 0 <= p[1] < g.height:
+                        q = gp[p]
+                        gp[p] = (min(255, q[0] // 2 + 128), q[1] // 2, q[2] // 2, 255) if f["sev"] == "error" else (min(255, q[0] // 2 + 120), min(255, q[1] // 2 + 100), q[2] // 3, 255)
+            img.paste(g.resize((cw, 32 * sc), Image.NEAREST), (x, y))
+            if fl:
+                err = any(f["sev"] == "error" for f in fl)
+                dr.rectangle((x - 2, y - 2, x + cw + 1, y + 32 * sc + 1), outline=(230, 40, 40, 255) if err else (240, 200, 40, 255), width=2)
+                codes = sorted({f["code"] for f in fl})
+                dr.text((x, y + 32 * sc + 2), " ".join(codes)[:34], fill=(255, 120, 120, 255) if err else (240, 210, 90, 255))
+            dr.text((x + 2, y + 2), str(fr.k), fill=(255, 255, 255, 255))
+    img.save(out)
+    print("wrote", out, "(%d rows)" % len(rows))
+
+
+# ---- the references: label-free versions over the user's own sprites ----
+def ref_legs(px, h, w):
+    """The legs' median run width over the rows, from the feet up, that show two runs inside the hip span (sprite_metrics' crotch
+    rule), the bottom 2 rows (feet) left out; None: no legs found (a robe, a monster)."""
+    import sprite_metrics as SM
+    rows = defaultdict(list)
+    for x, y in px:
+        rows[y].append(x)
+    cx = round(statistics.median(x for x, _ in px))
+    hip = SM.core(sorted(rows.get(int(h * 0.6), [])), cx) or [cx, cx]
+    lo, hi = hip[0] - 2, hip[-1] + 2
+    ws, y = [], h - 1
+    while y > h * 0.4:
+        rs = SM.runs(sorted(x for x in rows.get(y, []) if lo <= x <= hi))
+        if len(rs) < 2:
+            if ws or y < h - 3:
+                break
+        elif y < h - 2:
+            ws += [len(r) for r in rs]
+        y -= 1
+    return statistics.median(ws) if ws else None
+
+
+def ref_checks(png):
+    """[(code, message)] for one hand-made sprite, the label-free versions: islands and specks; holes in the head (above sprite_metrics'
+    neck: a pinhole elsewhere may sit between two parts of one colour family, which a sprite without labels can't tell apart); orphan
+    pixels below the head (hair tips hang off one pixel by design); merged colours; arm vs leg thickness; light from one side on the
+    torso. Not checked here: off-ramp (no declared ramps), jitter and drift (one frame), fused legs (a robe looks the same)."""
+    import sprite_metrics as SM
+    from recolor import families
+    img = Image.open(png).convert("RGBA")
+    p = img.load()
+    bb = img.getbbox()
+    out = []
+    if any(0 < p[x, y][3] < 255 for y in range(img.height) for x in range(img.width)):
+        out.append(("alpha", "soft edges (binarised at %d; not a finding: the sheet cutter's)" % REF_ALPHA))
+    img = img.crop(bb)
+    for y in range(img.height):  # binarised
+        for x in range(img.width):
+            c = img.getpixel((x, y))
+            img.putpixel((x, y), c[:3] + (255,) if c[3] >= REF_ALPHA else (0, 0, 0, 0))
+    W, H = img.size
+    p = img.load()
+    px = {(x, y): p[x, y] for y in range(H) for x in range(W) if p[x, y][3]}
+    comps = components(set(px))
+    for comp in comps[1:]:
+        out.append(("SPECK" if len(comp) <= SPECK_MAX else "ISLAND", "%d px at %s" % (len(comp), comp[0])))
+    tone = families(img, 5, set())[1]
+    fam = {k: tone.get(c[:3], ("eye", 0))[0] for k, c in px.items()}
+    m = SM.measure(img) or {}
+    neck = m.get("head_h") if m.get("kind") == "figure" else H
+    for h in holes(set(px), W, H):
+        if len(h) <= HOLE_MAX and neck and all(q[1] < neck for q in h):
+            ring = {fam[n] for q in h for n in ((q[0] + dx, q[1] + dy) for dx, dy in N4) if n in px}
+            if len(ring) == 1:
+                out.append(("HOLE", "%d px at %s" % (len(h), h[0])))
+    for k in px:
+        nb = [n for n in ((k[0] + dx, k[1] + dy) for dx, dy in N8) if n in px]
+        if len(nb) == 1 and fam[nb[0]] != fam[k] and neck is not None and k[1] >= neck:
+            out.append(("ORPHAN", "at %s" % (k,)))
+    n = merged_count({c[:3] for c in px.values()})
+    if n > FIG_COLOURS_MAX:
+        out.append(("COLOURS", "%d merged colours" % n))
+    lw = ref_legs(px, H, W) if m.get("kind") == "figure" else None
+    if m.get("arm_w") is not None and m["arm_w"] >= REF_ARM_MIN_W and lw is not None and abs(m["arm_w"] - lw) > PARITY_PX:
+        out.append(("LIMB_PARITY", "arm %g leg %g" % (m["arm_w"], lw)))
+    if m.get("head_h"):
+        torso = [k for k in px if m["head_h"] <= k[1] < m["head_h"] + (H - m["head_h"]) // 2]
+        s = light_side(px, torso)
+        if abs(s) > LIGHT_SIDE_MAX:
+            out.append(("LIGHT_SIDE", "torso by %.2f" % s))
+    return out
+
+
+def cmd_refs(a):
+    import sprite_metrics as SM
+    bad = 0
+    worst = Counter()
+    for png in SM.refs():
+        fs = [f for f in ref_checks(png) if f[0] in ERRORS or (a.warn and f[0] in WARNS)]
+        for f in fs:
+            worst[f[0]] += 1
+        if fs:
+            bad += 1
+            print("%s: %s" % (rel(png), "; ".join("%s %s" % f for f in fs)))
+    n = len(SM.refs())
+    print("folk_qa refs: %d of %d hand-made sprites pass%s" % (n - bad, n, (" (" + ", ".join("%s %d" % kv for kv in worst.items()) + ")") if worst else ""))
+    sys.exit(1 if bad and not a.warn else 0)
+
+
+# ---- selftest: each check fires on a mutation and not on the clean frame ----
+def selftest_cases():
+    """(name, code, mutate(frames) -> frames to check): each copies the clean wanderer idle frames and breaks one thing."""
+    import copy
+
+    def clone(fr):
+        g = Frame()
+        g.img = fr.img.copy()
+        g.pose, g.anchors, g.anim, g.k, g.cell, g.fx, g.added = fr.pose, fr.anchors, fr.anim, fr.k, fr.cell, set(fr.fx), set(fr.added)
+        g.px, g.lab, g.grp = dict(fr.px), dict(fr.lab), dict(fr.grp)
+        return g
+
+    def put(g, k, c, lab):
+        g.px[k], g.lab[k], g.grp[k] = c, lab, GROUP.get(lab, "head" if lab in HEADS.values() else lab)
+        g.img.putpixel(k, c)
+
+    def drop(g, k):
+        g.px.pop(k, None), g.lab.pop(k, None), g.grp.pop(k, None)
+        g.img.putpixel(k, (0, 0, 0, 0))
+
+    def move(g, pts, dx, dy):
+        cols = {k: (g.px[k], g.lab[k]) for k in pts}
+        for k in pts:
+            drop(g, k)
+        for (x, y), (c, l) in cols.items():
+            put(g, (x + dx, y + dy), c, l)
+
+    def speck(fs):
+        g = clone(fs[0])
+        put(g, (PAD + 2, 3), fs[0].px[next(iter(fs[0].px))], "t")
+        return [g]
+
+    def offramp(fs):
+        g = clone(fs[0])
+        k = next(p for p, l in g.lab.items() if l == "t")
+        put(g, k, (255, 0, 255, 255), "t")
+        return [g]
+
+    def joint(fs):  # the forearm and hand moved 2 px away from the upper arm, out into the air
+        g = clone(fs[0])
+        move(g, [p for p, l in g.lab.items() if l in "ah"], -3, 2)
+        return [g]
+
+    def island(fs):
+        g = clone(fs[0])
+        move(g, [p for p, l in g.lab.items() if l in "ah"], -5, 0)
+        return [g]
+
+    def head_off(fs):
+        g = clone(fs[0])
+        move(g, [p for p, gg in g.grp.items() if gg == "head"], 0, -2)
+        return [g]
+
+    def hole(fs):
+        g = clone(fs[0])
+        ts = [p for p, l in g.lab.items() if l == "t"]
+        k = next(p for p in sorted(ts) if all((p[0] + dx, p[1] + dy) in g.lab and g.lab[(p[0] + dx, p[1] + dy)] == "t" for dx, dy in N8))
+        drop(g, k)
+        return [g]
+
+    def jump(fs):
+        gs = [clone(f) for f in fs]
+        g = gs[3]
+        move(g, [p for p, gg in g.grp.items() if gg == "head"], 0, -3)
+        return gs
+
+    def drift(fs):
+        gs = [clone(f) for f in fs]
+        move(gs[4], [p for p, l in gs[4].lab.items() if l == "f"], 0, -1)
+        return gs
+
+    def overflow(fs):
+        g = clone(fs[0])
+        put(g, (PAD - 1, 20), (0x58, 0x6c, 0x42, 255), "h")
+        put(g, (PAD, 20), (0x58, 0x6c, 0x42, 255), "h")
+        return [g]
+
+    def light(fs):
+        g = clone(fs[0])
+        for p, l in list(g.lab.items()):
+            if l == "t" and p[0] < statistics.mean(q[0] for q, ll in g.lab.items() if ll == "t"):
+                c = g.px[p]
+                put(g, p, (min(255, c[0] + 70), min(255, c[1] + 70), min(255, c[2] + 70), 255), "t")
+        return [g]
+
+    def fuse(fs):
+        g = clone(fs[0])
+        L = [p for p, l in g.lab.items() if l in "ik"]
+        Rr = [p for p, l in g.lab.items() if l in "IK"]
+        for y in {p[1] for p in L} & {p[1] for p in Rr}:
+            x0 = max(x for x, yy in L if yy == y)
+            x1 = min(x for x, yy in Rr if yy == y)
+            for x in range(x0 + 1, x1):
+                put(g, (x, y), g.px[(x0, y)], g.lab[(x0, y)])
+        return [g]
+
+    def parity(fs):
+        g = clone(fs[0])
+        for p in [p for p, l in g.lab.items() if l in "ua"]:
+            for d in (1, 2, 3):
+                q = (p[0] - d, p[1])
+                if q not in g.px:
+                    put(g, q, g.px[p], g.lab[p])
+        return [g]
+
+    def orphan(fs):
+        g = clone(fs[0])
+        ts = [p for p, l in g.lab.items() if l == "h"]
+        tip = max(ts, key=lambda p: p[1])
+        put(g, (tip[0] - 1, tip[1] + 1), (0x42, 0x39, 0x2a, 255), "hair")
+        return [g]
+    return [("speck", "SPECK", speck), ("off-ramp pixel", "OFF_RAMP", offramp), ("joint gap", "JOINT_GAP", joint),
+            ("broken-off forearm", "ISLAND", island), ("head 2 px up off the neck", "HEAD_OFF", head_off), ("hole in the torso", "HOLE", hole),
+            ("3 px head jump", "JITTER_HEAD", jump), ("foot lifted in idle", "DRIFT", drift), ("past the cell", "OVERFLOW", overflow),
+            ("lit from the left", "LIGHT_SIDE", light), ("legs fused", "FUSED", fuse), ("arm 4 px thick", "LIMB_PARITY", parity),
+            ("orphan hair pixel", "ORPHAN", orphan)]
+
+
+def codes_of(frames, pal):
+    got = Counter()
+    for fr in frames:
+        for code, _, _ in frame_checks(fr, pal, False):
+            got[code] += 1
+    for _, code, _, _ in anim_checks(frames, True):
+        got[code] += 1
+    return got
+
+
+def cmd_selftest(a):
+    fig = rig.load(folk.figures()[0])
+    frames = [f for f in render(fig) if f.anim == "idle"]
+    pal = palette(fig)
+    clean = codes_of(frames, pal)
+    fails = 0
+    print("clean wanderer idle: %s" % (dict(clean) or "no findings"))
+    for name, code, mut in selftest_cases():
+        got = codes_of(mut(frames), pal)
+        ok = got[code] > clean[code]
+        fails += not ok
+        print("%s %-26s -> %s fires: %s (now %s)" % ("ok  " if ok else "FAIL", name, code, "yes" if ok else "no", dict(got - clean)))
+    print("folk_qa selftest: %d of %d mutations caught" % (len(selftest_cases()) - fails, len(selftest_cases())))
+    sys.exit(1 if fails else 0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    for n, fn in (("check", cmd_check), ("report", cmd_report)):
+        c = sp.add_parser(n)
+        c.add_argument("--full", action="store_true")
+        c.add_argument("--only")
+        c.set_defaults(fn=fn)
+    s = sp.add_parser("sheet")
+    s.add_argument("out")
+    s.add_argument("--full", action="store_true")
+    s.add_argument("--only")
+    s.add_argument("--all", action="store_true", help="clean animations too")
+    s.set_defaults(fn=cmd_sheet)
+    r = sp.add_parser("refs")
+    r.add_argument("--warn", action="store_true", help="warnings too")
+    r.set_defaults(fn=cmd_refs)
+    sp.add_parser("selftest").set_defaults(fn=cmd_selftest)
+    a = ap.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()
