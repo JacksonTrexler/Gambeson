@@ -1,0 +1,61 @@
+{
+ "title": "lower armour: mail skirt, war-belt, sword frog and scabbard ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ],
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ },
+ "component_tags": {
+  "armor": [
+   "metallic"
+  ]
+ },
+ "armor": {
+  "layer": "composite",
+  "layers": [
+   "Assets/uv/pieces/folk/mail-skirt-ai.png",
+   "Assets/uv/pieces/folk/war-belt-ai.png",
+   "Assets/uv/pieces/folk/sword-frog-ai.png"
+  ],
+  "cloth": "Assets/uv/parts/folk/gen-lower-sergeant-cloth-ai.png"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/gen-lower-sergeant-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  12
+ ]
+}

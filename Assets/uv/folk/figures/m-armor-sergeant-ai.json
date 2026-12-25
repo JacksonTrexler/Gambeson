@@ -1,0 +1,37 @@
+{
+ "title": "mail sergeant ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/mail-shirt-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/gen-lower-sergeant-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "eyes": "open",
+ "helmet": "Assets/uv/parts/humanoid/kettle-helm-ai.png",
+ "weapon": "Assets/parts/weapon/axe-nne-ai.png",
+ "ramps": {
+  "armor": "steel",
+  "armor2": "leather",
+  "armor3": "gilt",
+  "accessory": "leather",
+  "skin": "#a07c62",
+  "eye": "black"
+ },
+ "armor": {
+  "lower": [
+   "mail-skirt",
+   "war-belt",
+   "sword-frog"
+  ],
+  "_": "Util/folk_armor.py figures: the lower layers composed into Assets/uv/pieces/folk/gen-lower-sergeant-ai.png"
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "title": "war-belt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "accessory",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ },
+ "armor": {
+  "layer": "over",
+  "cloth": "Assets/uv/parts/folk/armor-war-belt-cloth-ai.png",
+  "_": "a broad leather belt, a brass buckle in front (texel 8, which every body shows), a pouch on the front hip: its lit side, its shadowed side, a brass stud, a dark bottom. Over a skirt the pouch hangs on the cloth"
+ }
+}
