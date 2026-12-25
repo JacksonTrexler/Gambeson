@@ -4464,8 +4464,8 @@ func use_item(u: Unit, it: Item) -> bool:  # an action: logged (journal), its bo
 
 
 func _act_use_item(u: Unit, it: Item) -> bool:
-	if it == null or it.readable() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
-		return false  # (a book is read: study())
+	if it == null or it.readable() or it.between_battles() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
+		return false  # (a book is read: study(); a tonic is for between battles: Item.instil())
 	if not u.pay(item_ap(it, u), &"equip"):
 		return false
 	Knowledge.use_chart(it, where)  # a chart adds rank to what's known of its place

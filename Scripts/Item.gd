@@ -272,6 +272,12 @@ func instil(target: Variant) -> bool:
 	return true
 
 
+# Whether it is for between battles only (a Fibrous Tonic: it instils a property for good): Battle.use_item() refuses it and the
+# sheet's Use button leaves it out in a fight.
+func between_battles() -> bool:
+	return instils != null
+
+
 # Whether it can be used from its slot: it restores something, isn't emptied, and (soaking) holds some.
 func usable() -> bool:
 	return restores != &"" and not empty and (soaks <= 0.0 or held > 0)

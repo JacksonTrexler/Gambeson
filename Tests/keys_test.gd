@@ -50,6 +50,7 @@ func test_tonic() -> void:
 	v(2).bio = shared
 	ok(not v(1).has_tag(&"beard") and not v(2).has_tag(&"beard"), "no beard to begin with")
 	Game.stash.assign([tonic])
+	ok(tonic.between_battles() and not b.use_item(v(1), tonic) and tonic in Game.stash and not v(1).has_tag(&"beard"), "in a battle the tonic is refused (it is for between battles), kept in the stash")
 	ok(tonic.instil(v(1)) and v(1).has_tag(&"beard") and tonic not in Game.stash, "used on one unit: it has the tag, the tonic is used up")
 	ok(not v(2).has_tag(&"beard") and v(2).bio == shared and v(1).bio != shared and tonic.instils not in shared.properties, "the other unit and the shared bio are untouched")
 	Game.stash.assign([tonic])
