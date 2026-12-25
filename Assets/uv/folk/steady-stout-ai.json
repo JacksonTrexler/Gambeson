@@ -273,7 +273,7 @@
     131
    ]
   },
-  "invoke_raise": {
+  "rising_cut": {
    "fps": 12,
    "loop": false,
    "frames": [
@@ -287,8 +287,8 @@
     139
    ]
   },
-  "invoke_raise_charged": {
-   "fps": 12,
+  "guard_high": {
+   "fps": 10,
    "loop": false,
    "frames": [
     140,
@@ -298,32 +298,32 @@
     144,
     145,
     146,
-    147,
+    147
+   ]
+  },
+  "invoke_raise": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     148,
     149,
     150,
     151,
-    152
-   ]
-  },
-  "invoke_raise_held": {
-   "fps": 10,
-   "loop": true,
-   "frames": [
+    152,
     153,
     154,
-    155,
+    155
+   ]
+  },
+  "invoke_raise_charged": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     156,
     157,
     158,
     159,
-    160
-   ]
-  },
-  "invoke_blast": {
-   "fps": 14,
-   "loop": false,
-   "frames": [
+    160,
     161,
     162,
     163,
@@ -334,9 +334,9 @@
     168
    ]
   },
-  "invoke_blast_charged": {
-   "fps": 14,
-   "loop": false,
+  "invoke_raise_held": {
+   "fps": 10,
+   "loop": true,
    "frames": [
     169,
     170,
@@ -345,32 +345,32 @@
     173,
     174,
     175,
-    176,
+    176
+   ]
+  },
+  "invoke_blast": {
+   "fps": 14,
+   "loop": false,
+   "frames": [
     177,
     178,
     179,
     180,
-    181
-   ]
-  },
-  "invoke_blast_held": {
-   "fps": 10,
-   "loop": true,
-   "frames": [
+    181,
     182,
     183,
-    184,
+    184
+   ]
+  },
+  "invoke_blast_charged": {
+   "fps": 14,
+   "loop": false,
+   "frames": [
     185,
     186,
     187,
     188,
-    189
-   ]
-  },
-  "invoke_coalesce": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    189,
     190,
     191,
     192,
@@ -381,9 +381,9 @@
     197
    ]
   },
-  "invoke_coalesce_charged": {
-   "fps": 12,
-   "loop": false,
+  "invoke_blast_held": {
+   "fps": 10,
+   "loop": true,
    "frames": [
     198,
     199,
@@ -392,32 +392,32 @@
     202,
     203,
     204,
-    205,
+    205
+   ]
+  },
+  "invoke_coalesce": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     206,
     207,
     208,
     209,
-    210
-   ]
-  },
-  "invoke_coalesce_held": {
-   "fps": 10,
-   "loop": true,
-   "frames": [
+    210,
     211,
     212,
-    213,
+    213
+   ]
+  },
+  "invoke_coalesce_charged": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     214,
     215,
     216,
     217,
-    218
-   ]
-  },
-  "staff_raise": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    218,
     219,
     220,
     221,
@@ -428,9 +428,9 @@
     226
    ]
   },
-  "staff_raise_charged": {
-   "fps": 12,
-   "loop": false,
+  "invoke_coalesce_held": {
+   "fps": 10,
+   "loop": true,
    "frames": [
     227,
     228,
@@ -439,32 +439,32 @@
     231,
     232,
     233,
-    234,
+    234
+   ]
+  },
+  "staff_raise": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     235,
     236,
     237,
     238,
-    239
-   ]
-  },
-  "staff_chant": {
-   "fps": 8,
-   "loop": true,
-   "frames": [
+    239,
     240,
     241,
-    242,
+    242
+   ]
+  },
+  "staff_raise_charged": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     243,
     244,
     245,
     246,
-    247
-   ]
-  },
-  "staff_imbue_self": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    247,
     248,
     249,
     250,
@@ -475,9 +475,9 @@
     255
    ]
   },
-  "staff_imbue_self_curse": {
-   "fps": 12,
-   "loop": false,
+  "staff_chant": {
+   "fps": 8,
+   "loop": true,
    "frames": [
     256,
     257,
@@ -489,7 +489,7 @@
     263
    ]
   },
-  "staff_imbue_self_buff": {
+  "staff_imbue_self": {
    "fps": 12,
    "loop": false,
    "frames": [
@@ -503,7 +503,7 @@
     271
    ]
   },
-  "staff_imbue_self_charged": {
+  "staff_imbue_self_curse": {
    "fps": 12,
    "loop": false,
    "frames": [
@@ -514,32 +514,32 @@
     276,
     277,
     278,
-    279,
+    279
+   ]
+  },
+  "staff_imbue_self_buff": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     280,
     281,
     282,
     283,
-    284
+    284,
+    285,
+    286,
+    287
    ]
   },
-  "staff_imbue_other": {
+  "staff_imbue_self_charged": {
    "fps": 12,
    "loop": false,
    "frames": [
-    285,
-    286,
-    287,
     288,
     289,
     290,
     291,
-    292
-   ]
-  },
-  "staff_imbue_other_curse": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    292,
     293,
     294,
     295,
@@ -550,7 +550,7 @@
     300
    ]
   },
-  "staff_imbue_other_buff": {
+  "staff_imbue_other": {
    "fps": 12,
    "loop": false,
    "frames": [
@@ -564,7 +564,7 @@
     308
    ]
   },
-  "staff_imbue_other_charged": {
+  "staff_imbue_other_curse": {
    "fps": 12,
    "loop": false,
    "frames": [
@@ -575,32 +575,32 @@
     313,
     314,
     315,
-    316,
+    316
+   ]
+  },
+  "staff_imbue_other_buff": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     317,
     318,
     319,
     320,
-    321
+    321,
+    322,
+    323,
+    324
    ]
   },
-  "staff_attack": {
+  "staff_imbue_other_charged": {
    "fps": 12,
    "loop": false,
    "frames": [
-    322,
-    323,
-    324,
     325,
     326,
     327,
     328,
-    329
-   ]
-  },
-  "staff_attack_charged": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    329,
     330,
     331,
     332,
@@ -608,32 +608,32 @@
     334,
     335,
     336,
-    337,
+    337
+   ]
+  },
+  "staff_attack": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     338,
     339,
     340,
     341,
-    342
+    342,
+    343,
+    344,
+    345
    ]
   },
-  "staff_barrier": {
+  "staff_attack_charged": {
    "fps": 12,
    "loop": false,
    "frames": [
-    343,
-    344,
-    345,
     346,
     347,
     348,
     349,
-    350
-   ]
-  },
-  "staff_barrier_charged": {
-   "fps": 12,
-   "loop": false,
-   "frames": [
+    350,
     351,
     352,
     353,
@@ -641,12 +641,40 @@
     355,
     356,
     357,
-    358,
+    358
+   ]
+  },
+  "staff_barrier": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
     359,
     360,
     361,
     362,
-    363
+    363,
+    364,
+    365,
+    366
+   ]
+  },
+  "staff_barrier_charged": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    367,
+    368,
+    369,
+    370,
+    371,
+    372,
+    373,
+    374,
+    375,
+    376,
+    377,
+    378,
+    379
    ]
   }
  },
@@ -3830,6 +3858,406 @@
     2,
     -10
    ]
+  },
+  {
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    4,
+    -1
+   ],
+   "hand_l": [
+    -4,
+    -7,
+    6
+   ],
+   "hand_r": [
+    1,
+    -8,
+    6
+   ],
+   "neck": [
+    0,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -1
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "hand_l": [
+    -4,
+    -7,
+    6
+   ],
+   "hand_r": [
+    2,
+    -8,
+    6
+   ],
+   "neck": [
+    1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -3,
+    -2
+   ],
+   "foot_r": [
+    4,
+    0
+   ],
+   "hand_l": [
+    4,
+    -12,
+    14
+   ],
+   "hand_r": [
+    9,
+    -11,
+    14
+   ],
+   "neck": [
+    4,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -4
+   ],
+   "foot_r": [
+    3,
+    -1
+   ],
+   "hand_l": [
+    4,
+    -14,
+    14
+   ],
+   "hand_r": [
+    8,
+    -12,
+    14
+   ],
+   "neck": [
+    4,
+    -13
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -3
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "hand_l": [
+    4,
+    -13,
+    14
+   ],
+   "hand_r": [
+    8,
+    -11,
+    14
+   ],
+   "neck": [
+    4,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    -3
+   ],
+   "foot_r": [
+    1,
+    -1
+   ],
+   "hand_l": [
+    3,
+    -13,
+    14
+   ],
+   "hand_r": [
+    8,
+    -11,
+    14
+   ],
+   "neck": [
+    4,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    -2
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "hand_l": [
+    2,
+    -12,
+    14
+   ],
+   "hand_r": [
+    7,
+    -11,
+    14
+   ],
+   "neck": [
+    2,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    -1
+   ],
+   "foot_r": [
+    3,
+    0
+   ],
+   "hand_l": [
+    1,
+    -11,
+    15
+   ],
+   "hand_r": [
+    5,
+    -10,
+    15
+   ],
+   "neck": [
+    1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -1
+   ],
+   "foot_r": [
+    2,
+    0
+   ],
+   "hand_l": [
+    0,
+    -11,
+    15
+   ],
+   "hand_r": [
+    5,
+    -10,
+    15
+   ],
+   "neck": [
+    1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    -1
+   ],
+   "foot_r": [
+    2,
+    0
+   ],
+   "hand_l": [
+    0,
+    -12,
+    0
+   ],
+   "hand_r": [
+    6,
+    -11,
+    0
+   ],
+   "neck": [
+    0,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "hand_l": [
+    0,
+    -12,
+    1
+   ],
+   "hand_r": [
+    6,
+    -12,
+    1
+   ],
+   "neck": [
+    -1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "hand_l": [
+    0,
+    -12,
+    1
+   ],
+   "hand_r": [
+    6,
+    -12,
+    1
+   ],
+   "neck": [
+    -1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "hand_l": [
+    0,
+    -12,
+    1
+   ],
+   "hand_r": [
+    6,
+    -12,
+    1
+   ],
+   "neck": [
+    -1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -5,
+    0
+   ],
+   "foot_r": [
+    2,
+    -1
+   ],
+   "hand_l": [
+    0,
+    -12,
+    1
+   ],
+   "hand_r": [
+    6,
+    -12,
+    1
+   ],
+   "neck": [
+    -1,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -1
+   ],
+   "foot_r": [
+    2,
+    0
+   ],
+   "hand_l": [
+    0,
+    -12,
+    0
+   ],
+   "hand_r": [
+    6,
+    -11,
+    0
+   ],
+   "neck": [
+    0,
+    -12
+   ],
+   "weapon": "over"
+  },
+  {
+   "foot_l": [
+    -4,
+    -1
+   ],
+   "foot_r": [
+    2,
+    0
+   ],
+   "hand_l": [
+    0,
+    -11,
+    15
+   ],
+   "hand_r": [
+    5,
+    -10,
+    15
+   ],
+   "neck": [
+    1,
+    -12
+   ],
+   "weapon": "over"
   },
   {
    "foot_l": [
