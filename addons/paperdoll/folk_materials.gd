@@ -7,12 +7,16 @@ extends RefCounted
 # "-x" takes x away; "dripping=#rrggbb" drips that colour. UvFolk.frame() records which part drew each pixel (owners, claim) and calls
 # apply() at the end; hair_of() bends the hair's jostle. Util/folk_materials.py is the same, pixel for pixel (integer maths, the same
 # float steps, noise from a hash of a pixel's place on its part and the frame).
+# Child components take their parent's tags: a sidecar's "parent": <slot or part key> takes that part's tags first, its own over them;
+# the eyes are the head's; the face's shading takes the skin's material; "component_tags" {colour material: [tag]} tags one material of
+# a part; a child joins its parent's family (one glint, one set of drips, one noise pattern). register() adds a component layer.
 
 const HEAD := 100  # owner ids of the layers over the body (a body texture's id is its index)
 const HAIR := 101
 const HELM := 102
 const EYES := 103
 const WEAPON := 104
+const COMPONENT := 110  # register()ed components take ids from here up
 const MOTION := ["rigid", "bouncy", "flowing"]
 
 
@@ -49,7 +53,8 @@ static func parse(tags: Variant) -> Array:
 static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 	if ctx.has("_mt"):
 		return ctx["_mt"]
-	var st := {"on": false, "fig": {}, "side": {}, "keys": {}, "mat": {}, "cache": {}}
+	var st := {"on": false, "fig": {}, "side": {}, "keys": {}, "mat": {}, "cache": {}, "parent": {}, "comp": {}}
+	var named := {}  # src -> the key its sidecar names as its parent
 	var ft: Variant = fig.get("material_tags", {})
 	if ft is Dictionary:
 		for k: Variant in ft:
@@ -63,16 +68,29 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 		st["side"][i] = parse(p.info().get("material_tags", []))
 		st["keys"][i] = [String(p.info()["slot"])] if p.info().get("slot") else []
 		parts.append(p)
+		_child(st, named, i, p.info())
 	for pair: Array in [[HEAD, "head"], [HAIR, "hair"], [HELM, "helmet"], [WEAPON, "weapon"]]:
 		st["keys"][pair[0]] = [pair[1]]
 		if fig.get(pair[1]):
 			var p := UvFigure.part(String(fig[pair[1]]))
 			st["side"][pair[0]] = parse(p.info().get("material_tags", []))
 			parts.append(p)
+			_child(st, named, pair[0], p.info())
 	st["keys"][EYES] = ["eyes"]
+	st["parent"][EYES] = HEAD  # the eyes are the head's
+	var order: Array = range(texs.size()) + [HEAD, HAIR, HELM, WEAPON]
+	for src: int in _sorted_keys(named):
+		for o: int in order:
+			if o != src and (st["keys"].get(o, []) as Array).has(named[src]):
+				st["parent"][src] = o
+				break
 	for s: Variant in st["side"]:
 		if not (st["side"][s] as Array).is_empty():
 			st["on"] = true
+	for s: Variant in st["comp"]:
+		for m: Variant in st["comp"][s]:
+			if not (st["comp"][s][m] as Array).is_empty():
+				st["on"] = true
 	if st["on"]:  # colour -> its material, as the figure's ramps recolour each part's declared tones (the first found keeps it)
 		var chosen: Dictionary = ctx.get("chosen", {})
 		for p: SpritePart in parts:
@@ -98,8 +116,55 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 					var key := (got[Vector2i(i, 0)] as Color).to_rgba32() | 0xff
 					if not (st["mat"] as Dictionary).has(key):
 						st["mat"][key] = m
+		var skins: Array = []  # the face's shading of the skin (nose, mouth, lids) is skin too
+		for key: int in st["mat"]:
+			if st["mat"][key] == "skin":
+				skins.append(key)
+		skins.sort()
+		for key: int in skins:
+			for d: int in [1, 2, -1]:
+				var sk := UvFolkFace.shaded(Color.hex(key), d).to_rgba32() | 0xff
+				if not (st["mat"] as Dictionary).has(sk):
+					st["mat"][sk] = "skin"
 	ctx["_mt"] = st
 	return st
+
+
+# A sidecar's parent key and component tags.
+static func _child(st: Dictionary, named: Dictionary, src: int, side: Dictionary) -> void:
+	if side.get("parent"):
+		named[src] = String(side["parent"])
+	var ct: Variant = side.get("component_tags", {})
+	if ct is Dictionary and not (ct as Dictionary).is_empty():
+		var c := {}
+		for m: Variant in ct:
+			c[String(m)] = parse(ct[m])
+		st["comp"][src] = c
+
+
+# A component drawn as its own layer (owner src, from COMPONENT up): its figure keys, its parent's owner id (-1: none), its own tags.
+static func register(st: Dictionary, src: int, keys: Array, parent: int = -1, tags: Array = []) -> void:
+	st["keys"][src] = keys.duplicate()
+	st["side"][src] = parse(tags)
+	if parent >= 0:
+		st["parent"][src] = parent
+	st["cache"] = {}
+	if not (st["side"][src] as Array).is_empty():
+		st["on"] = true
+
+
+# [root, ..., src]: the owners whose tags a pixel of src takes, eldest first.
+static func lineage(st: Dictionary, src: int) -> Array:
+	var out: Array = []
+	var s: Variant = src
+	while s != null and not out.has(s):
+		out.push_front(s)
+		s = (st["parent"] as Dictionary).get(s)
+	return out
+
+
+static func root(st: Dictionary, src: int) -> int:
+	return lineage(st, src)[0]
 
 
 # {name: arg} for a pixel drawn by owner src in colour material mat: its sidecar's, then the figure's for *, its slot or part, its
@@ -110,9 +175,17 @@ static func tags_of(st: Dictionary, src: int, mat: String) -> Dictionary:
 		return st["cache"][key]
 	var out := {}
 	var fg: Dictionary = st["fig"]
-	var lists: Array = [st["side"].get(src, []), fg.get("*", [])]
-	for k: String in st["keys"].get(src, []):
-		lists.append(fg.get(k, []))
+	var lists: Array = []
+	var line := lineage(st, src)
+	for i in line.size():  # the parent's first, a child's own over them
+		var s: int = line[i]
+		lists.append(st["side"].get(s, []))
+		if i == 0:
+			lists.append(fg.get("*", []))
+		for k: String in st["keys"].get(s, []):
+			lists.append(fg.get(k, []))
+		if mat != "":
+			lists.append((st["comp"].get(s, {}) as Dictionary).get(mat, []))
 	if mat != "":
 		lists.append(fg.get(mat, []))
 	for L: Array in lists:
@@ -203,7 +276,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	if v != 0.0:
 		var fc: Dictionary = C.get("fabric", {})
 		var back := -1 if v > 0 else 1
-		var groups := _group(tagged, "fabric")
+		var groups := _group(st, tagged, "fabric")
 		for src: int in _sorted_keys(groups):
 			var ps: Array = groups[src]
 			var top: int = ps[0].y
@@ -240,7 +313,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 			img.set_pixelv(p, _c((c.r8 * 2 + g * 3) / 5, (c.g8 * 2 + g * 3) / 5, (c.b8 * 2 + g * 3) / 5, c.a8))
 	for p: Vector2i in tagged:  # dirty: about one texel in six of the part grimier (stuck to the part: its own place, not the frame's)
 		var t: Array = tagged[p]
-		if t[3].has("dirty") and h3(int(t[0]) * 7 + 1, t[1], t[2]) % 6 == 0:
+		if t[3].has("dirty") and h3(root(st, int(t[0])) * 7 + 1, t[1], t[2]) % 6 == 0:
 			var c := img.get_pixelv(p)
 			img.set_pixelv(p, _c(c.r8 * 3 / 4, c.g8 * 7 / 10, c.b8 * 3 / 5, c.a8))
 	var snap := {}
@@ -270,7 +343,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 		var t: Array = tagged[p]
 		var tg: Dictionary = t[3]
 		if tg.has("soaked") or tg.has("damp"):
-			var w := h3(int(t[0]) * 7 + 2, int(t[1]) >> 1, int(t[2]) >> 1) % 4
+			var w := h3(root(st, int(t[0])) * 7 + 2, int(t[1]) >> 1, int(t[2]) >> 1) % 4
 			var c := img.get_pixelv(p)
 			if tg.has("soaked"):
 				img.set_pixelv(p, _c(c.r8 * 3 / 4, c.g8 * 3 / 4, c.b8 * 4 / 5, c.a8) if w != 0 else _c(c.r8 * 7 / 8, c.g8 * 7 / 8, c.b8 * 9 / 10, c.a8))
@@ -281,7 +354,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	if pose.get("tilt") != null:
 		k += UvFolk.rnd(2.0 * cos(UvFolk.rad(float(posmod(int(pose["tilt"]), 16)) * 22.5)))
 	k = clampi(k, -3, 3)
-	var mg := _group(tagged, "metallic")
+	var mg := _group(st, tagged, "metallic")
 	for src: int in _sorted_keys(mg):
 		var ps: Array = mg[src]
 		var best: Vector2i = ps[0]
@@ -298,7 +371,7 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	var tick := int(pose["tick"]) if pose.has("tick") else int(sub.get("k", 0))
 	var dc: Dictionary = C.get("drip", {})
 	for pair: Array in [[3, "dripping"], [4, "bleeding"]]:
-		var gs := _group(tagged, pair[1])
+		var gs := _group(st, tagged, pair[1])
 		for src: int in _sorted_keys(gs):
 			var ps: Array = gs[src]
 			var arg := String(tagged[ps[0]][3][pair[1]])
@@ -324,13 +397,13 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 					var yy := b.y + 1 + (t - line.size()) * 2
 					if yy >= 0 and yy < H:
 						img.set_pixel(b.x, yy, _c(col.r8, col.g8, col.b8, 255))
-	_radiate(img, tagged, C, W, H)
+	_radiate(img, st, tagged, C, W, H)
 
 # radiating (FolkMaterials.apply calls it last). Util/folk_materials.py alike.
-static func _radiate(img: Image, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:
+static func _radiate(img: Image, st: Dictionary, tagged: Dictionary, C: Dictionary, W: int, H: int) -> void:
 	# radiating: the part brightens toward its glow, and the pixels of other parts beside it (2 at most) catch its light on the side
 	# that faces it, the nearer the more. Util/folk_materials.py alike.
-	var glow := _group(tagged, "radiating")
+	var glow := _group(st, tagged, "radiating")
 	if not glow.is_empty():
 		var rc: Dictionary = C.get("radiate", {})
 		var near: Array = (rc.get("near", [48, 24]) as Array).map(func(x: Variant) -> int: return int(x))
@@ -380,11 +453,11 @@ static func _under(img: Image, own: Dictionary, p: Vector2i) -> bool:
 
 
 # {src: [Vector2i] by row, then column} of the pixels tagged name.
-static func _group(tagged: Dictionary, name: String) -> Dictionary:
+static func _group(st: Dictionary, tagged: Dictionary, name: String) -> Dictionary:
 	var out := {}
 	for p: Vector2i in tagged:
 		if tagged[p][3].has(name):
-			var s: int = tagged[p][0]
+			var s: int = root(st, int(tagged[p][0]))
 			if not out.has(s):
 				out[s] = []
 			out[s].append(p)
