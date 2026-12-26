@@ -164,7 +164,6 @@ func test_autosave_survives_a_scene_reload() -> void:
 	Drafts.root = Drafts.root + "_old"
 	var old_dir := Drafts.root + "/old"
 	Drafts.old = old_dir
-	Drafts.mark = Drafts.root + "/migrated"
 	DirAccess.make_dir_recursive_absolute(old_dir + "/skills")
 	FileAccess.open(old_dir + "/skills/legacy.tres", FileAccess.WRITE).store_string("x")
 	Drafts.migrate_old(Drafts.root + "/new")
@@ -172,7 +171,6 @@ func test_autosave_survives_a_scene_reload() -> void:
 	Drafts.wipe()
 	Drafts.root = Drafts.root.trim_suffix("_old")
 	Drafts.old = "user://builders"
-	Drafts.mark = "user://forge/migrated"
 
 
 func test_try_it_round_trip_resumes() -> void:

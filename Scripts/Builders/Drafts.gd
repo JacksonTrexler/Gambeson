@@ -9,12 +9,16 @@ extends RefCounted
 
 static var root := "user://forge"  # (a test points it at a folder of its own)
 static var old := "user://builders"  # where the first builders kept drafts
-static var mark := "user://forge/migrated"  # exists once they were copied
 
 
 # Where the named drafts are kept: under root, so a test's own folder holds them too (a run's drafts never mix with another run's or the player's).
 static func drafts() -> String:
 	return root + "/drafts"
+
+
+# The file that exists once the old drafts were copied: under root too, so a test's own folder holds its own mark.
+static func mark() -> String:
+	return root + "/migrated"
 
 
 static func dir() -> String:
@@ -127,7 +131,7 @@ static func _rename(from: String, to: String) -> bool:
 
 # Copies the old builders' drafts (old/<kind>s/*) into `to`/<kind>s, once, leaving any file already there.
 static func migrate_old(to: String = Drafts.drafts()) -> void:
-	if FileAccess.file_exists(mark) or not DirAccess.dir_exists_absolute(old):
+	if FileAccess.file_exists(mark()) or not DirAccess.dir_exists_absolute(old):
 		return
 	for sub in DirAccess.get_directories_at(old):
 		DirAccess.make_dir_recursive_absolute("%s/%s" % [to, sub])
@@ -135,7 +139,7 @@ static func migrate_old(to: String = Drafts.drafts()) -> void:
 			var dest := "%s/%s/%s" % [to, sub, f]
 			if not FileAccess.file_exists(dest):
 				DirAccess.copy_absolute("%s/%s/%s" % [old, sub, f], dest)
-	write_text(mark, "migrated")
+	write_text(mark(), "migrated")
 	Catalogue.refresh()
 
 
