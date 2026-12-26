@@ -573,12 +573,12 @@ static func letter_at(u: int, v: int) -> String:
 	return String(rest[v])[u] if v >= 0 and v < rest.size() and u >= 0 and u < String(rest[v]).length() else "."
 
 
-# How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, a near arm 2; null for none.
+# How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, the belt 1.5, a near arm 2; null for none.
 static func rank_of(ch: String, b: int) -> Variant:
 	if LEGS.contains(ch):
 		return 0
-	if ch == "b" and (b & SKIRT) == 0:  # the belt sits a step out from the trunk: the piece below it takes its shadow. Util/folk.py alike.
-		return 2
+	if ch == "b" and (b & SKIRT) == 0:  # the belt sits a step out from the trunk: the piece below it takes its shadow, yet under a near
+		return 1.5                      # arm, which still shades it. Util/folk.py alike.
 	if TRUNK.contains(ch):
 		return 1
 	if ARMS.contains(ch):
@@ -605,12 +605,12 @@ static func shaded(img: Image, ctx: Dictionary, rank: Dictionary, trunk: Diction
 		if not trunk.has(k - Vector2i(1, 0)) or not trunk.has(k + Vector2i(1, 0)):
 			out[k] = shade(ctx, cur[k])
 	for k: Vector2i in rank:
-		var r := int(rank[k])
-		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
+		var r := float(rank[k])
+		if r < 3 and float(rank.get(k - Vector2i(0, 1), -9)) > r:
 			out[k] = dim(out.get(k, cur[k]))
 	for k: Vector2i in rank:  # under the chin: a gap beside the body below takes the chin's shadow, so the head sits on the torso
 		var q := k + Vector2i(0, 1)
-		if int(rank[k]) == 3 and not rank.has(q) and q.y < img.get_height() and (int(rank.get(q - Vector2i(1, 0), 9)) < 3 or int(rank.get(q + Vector2i(1, 0), 9)) < 3):
+		if float(rank[k]) == 3 and not rank.has(q) and q.y < img.get_height() and (float(rank.get(q - Vector2i(1, 0), 9)) < 3 or float(rank.get(q + Vector2i(1, 0), 9)) < 3):
 			out[q] = dim(dim(cur[k]))
 	for k: Vector2i in out:
 		img.set_pixelv(k, out[k])

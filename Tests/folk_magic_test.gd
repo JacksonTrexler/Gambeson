@@ -5,25 +5,25 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 3940580508], "invoke_coalesce": [38937, 1944381195], "staff_attack_charged": [404310, 4326171220], "staff_imbue_self_curse": [159402, 2384218379], "invoke_raise_held": [197208, 2283136812]}
+const PY := {"invoke_blast_charged": [441689, 3940352688], "invoke_coalesce": [38937, 1944381195], "staff_attack_charged": [404310, 4326087070], "staff_imbue_self_curse": [159402, 2384129129], "invoke_raise_held": [197208, 2283136812]}
 # Effect tags and the dark orb (docs/folk/materials.md "Magic effects", magic.md "The dark orb"): `python3 Util/folk_compose.py fxsig`.
 const FX_PY := {
 	"sparking_0": 2469984237,
-	"sparking_1": 2311257539,
+	"sparking_1": 2311164719,
 	"embers_0": 2421301149,
-	"embers_1": 2293500525,
+	"embers_1": 2293407705,
 	"lightning_0": 2490580551,
-	"lightning_1": 2302195944,
+	"lightning_1": 2302103124,
 	"frost_0": 2390134480,
-	"frost_1": 2306797935,
+	"frost_1": 2306705115,
 	"radiant_0": 2454392918,
-	"radiant_1": 2307763351,
+	"radiant_1": 2307670531,
 	"shadow_0": 2417437306,
-	"shadow_1": 2311078105,
+	"shadow_1": 2310985285,
 	"arcane_0": 2383993448,
-	"arcane_1": 2285413556,
+	"arcane_1": 2285320736,
 	"venom_0": 2401796333,
-	"venom_1": 2288912846,
+	"venom_1": 2288820026,
 	"orb_held_1": 2324198920,
 	"orb_held_2": 2456095612,
 	"orb_held_3": 2633047440,
@@ -34,12 +34,12 @@ const FX_PY := {
 	"staff_raise_charged_storm": 3949663396,
 	"staff_chant_holy": 2323550332,
 	"invoke_blast_frost": 2283343565,
-	"invoke_raise_nature": 2350288257,
-	"staff_imbue_self_curse_arcane": 2384218379}
+	"invoke_raise_nature": 2350134687,
+	"staff_imbue_self_curse_arcane": 2384129129}
 # The walk rows once HOOKS.md's skirt hook (whole skirt rows, torn hems) is in: the robe's skirt shows every cloth row. Either passes
 # until it is merged; then fold these into FX_PY.
-const FX_PY_HOOKED := {"sparking_1": 2311257539, "embers_1": 2293500525, "lightning_1": 2302195944, "frost_1": 2306797935,
-	"radiant_1": 2307763351, "shadow_1": 2311078105, "arcane_1": 2285413556, "venom_1": 2288912846}
+const FX_PY_HOOKED := {"sparking_1": 2311164719, "embers_1": 2293407705, "lightning_1": 2302103124, "frost_1": 2306705115,
+	"radiant_1": 2307670531, "shadow_1": 2310985285, "arcane_1": 2285320736, "venom_1": 2288820026}
 const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
 const FX_CASTS := [["invoke_blast_void", false, ""], ["invoke_blast_void_charged", false, ""], ["invoke_coalesce_void_held", false, ""],
 	["staff_raise", true, "fire"], ["staff_raise_charged", true, "storm"], ["staff_chant", true, "holy"], ["invoke_blast", false, "frost"],

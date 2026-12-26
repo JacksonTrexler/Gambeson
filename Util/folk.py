@@ -608,11 +608,11 @@ def letter_at(u, v):
 
 
 def rank_of(ch, b):
-    """How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, a near arm 2."""
+    """How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, the belt 1.5, a near arm 2."""
     if ch in LEGS:
         return 0
-    if ch == "b" and not b & SKIRT:  # the belt sits a step out from the trunk: the piece below it takes its shadow (the user, 2026-12-26)
-        return 2
+    if ch == "b" and not b & SKIRT:  # the belt sits a step out from the trunk: the piece below it takes its shadow (the user, 2026-12-26),
+        return 1.5                     # yet under a near arm, which still shades it (review-7)
     if ch in TRUNK:
         return 1
     if ch in ARMS:

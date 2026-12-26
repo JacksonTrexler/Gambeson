@@ -388,7 +388,7 @@ static func _moved(px: Dictionary, at: Vector2i) -> Dictionary:
 static func _top_body(layers: Array, k: Vector2i) -> int:
 	for i in range(layers.size() - 1, -1, -1):
 		var L: Dictionary = layers[i]
-		if L.get("rank") != null and int(L["rank"]) < 3 and (L["px"] as Dictionary).has(k):
+		if L.get("rank") != null and float(L["rank"]) < 3 and (L["px"] as Dictionary).has(k):
 			return i
 	return -1
 
@@ -409,7 +409,7 @@ static func shading(ctx: Dictionary, layers: Array) -> Dictionary:
 		for k: Vector2i in L["px"]:
 			if k.x < 0 or k.y < 0 or k.x >= cell or k.y >= cell:
 				continue
-			rank[k] = int(L["rank"])
+			rank[k] = float(L["rank"])
 			owner[k] = L["name"]
 			cur[k] = L["px"][k]
 			if L.get("trunk", false):
@@ -425,13 +425,13 @@ static func shading(ctx: Dictionary, layers: Array) -> Dictionary:
 	var rk: Array = rank.keys()
 	rk.sort_custom(UvFolk._yx)
 	for k: Vector2i in rk:
-		var r := int(rank[k])
-		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
+		var r := float(rank[k])
+		if r < 3 and float(rank.get(k - Vector2i(0, 1), -9)) > r:
 			out[k] = UvFolk.dim(out.get(k, cur[k]))
 	var chin := {}
 	for k: Vector2i in rk:
 		var q := k + Vector2i(0, 1)
-		if int(rank[k]) == 3 and not rank.has(q) and q.y < cell and (int(rank.get(q - Vector2i(1, 0), 9)) < 3 or int(rank.get(q + Vector2i(1, 0), 9)) < 3):
+		if float(rank[k]) == 3 and not rank.has(q) and q.y < cell and (float(rank.get(q - Vector2i(1, 0), 9)) < 3 or float(rank.get(q + Vector2i(1, 0), 9)) < 3):
 			out[q] = UvFolk.dim(UvFolk.dim(cur[k]))
 			chin[q] = true
 	var by := {}
