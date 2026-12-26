@@ -1,0 +1,622 @@
+{
+ "_about": "poses learned from the user's hand-drawn two-hander (Assets/imports/Wander2HanderSwing, Wander2HanderGuard) by Util/pose_from_art.py fit, retimed 11 -> 8 and 2 -> 8 (docs/plans/folk-swing-idiom.md)",
+ "styles": {
+  "steady": {
+   "anims": {
+    "rising_cut": {
+     "title": "rising cut ??",
+     "source": "Assets/imports/Wander2HanderSwing",
+     "fps": 12,
+     "frames": [
+      {
+       "over": true,
+       "back": [],
+       "lean": -2,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        23,
+        20
+       ],
+       "al": [
+        12,
+        12
+       ],
+       "ar": [
+        -31,
+        -32
+       ],
+       "w": -149,
+       "look": "e",
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -3,
+       "x": 1,
+       "ll": [
+        -30,
+        -28
+       ],
+       "lr": [
+        5,
+        5
+       ],
+       "al": [
+        6,
+        6
+       ],
+       "ar": [
+        -36,
+        -36
+       ],
+       "w": -147,
+       "look": "e",
+       "stage": "wind-up",
+       "weight": "r",
+       "gravity": "low"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 4,
+       "x": 3,
+       "ll": [
+        -37,
+        -35
+       ],
+       "lr": [
+        -14,
+        -12
+       ],
+       "al": [
+        77,
+        77
+       ],
+       "ar": [
+        -43,
+        91
+       ],
+       "w": 33,
+       "look": "e",
+       "stage": "swing",
+       "weight": "r",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 15,
+       "x": 2,
+       "air": 1,
+       "ll": [
+        -39,
+        -37
+       ],
+       "lr": [
+        -14,
+        -12
+       ],
+       "al": [
+        73,
+        73
+       ],
+       "ar": [
+        -80,
+        90
+       ],
+       "w": 22,
+       "look": "e",
+       "stage": "strike",
+       "weight": "none",
+       "gravity": "high",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 10
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 15,
+       "x": 2,
+       "ll": [
+        -39,
+        -37
+       ],
+       "lr": [
+        -14,
+        -12
+       ],
+       "al": [
+        73,
+        73
+       ],
+       "ar": [
+        -80,
+        90
+       ],
+       "w": 22,
+       "look": "e",
+       "stage": "impact",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 10
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 18,
+       "x": 1,
+       "ll": [
+        -39,
+        -37
+       ],
+       "lr": [
+        -14,
+        -12
+       ],
+       "al": [
+        72,
+        72
+       ],
+       "ar": [
+        -33,
+        125
+       ],
+       "w": 20,
+       "look": "e",
+       "stage": "follow-through",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "right",
+        1
+       ],
+       "tilt": 12
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 6,
+       "x": 1,
+       "ll": [
+        -32,
+        -30
+       ],
+       "lr": [
+        -4,
+        -4
+       ],
+       "al": [
+        78,
+        78
+       ],
+       "ar": [
+        -46,
+        95
+       ],
+       "w": 33,
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 8,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        14,
+        12
+       ],
+       "al": [
+        64,
+        64
+       ],
+       "ar": [
+        -68,
+        68
+       ],
+       "w": 48,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "guard_high": {
+     "title": "high guard ??",
+     "source": "Assets/imports/Wander2HanderGuard",
+     "fps": 10,
+     "frames": [
+      {
+       "over": true,
+       "back": [],
+       "lean": 5,
+       "ll": [
+        -14,
+        -12
+       ],
+       "lr": [
+        5,
+        5
+       ],
+       "al": [
+        65,
+        65
+       ],
+       "ar": [
+        -63,
+        66
+       ],
+       "w": 45,
+       "look": "e",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -1.0,
+       "ll": [
+        -19,
+        -17
+       ],
+       "lr": [
+        -6,
+        8
+       ],
+       "al": [
+        78,
+        78
+       ],
+       "ar": [
+        -36,
+        95
+       ],
+       "w": 73.2,
+       "look": "e",
+       "stage": "brace",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -5,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        -14,
+        10
+       ],
+       "al": [
+        87,
+        87
+       ],
+       "ar": [
+        -18,
+        115
+       ],
+       "w": 92,
+       "look": "e",
+       "stage": "braced",
+       "weight": "both",
+       "gravity": "mid",
+       "eyes": "half"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -6,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        -14,
+        10
+       ],
+       "al": [
+        87,
+        87
+       ],
+       "ar": [
+        -18,
+        115
+       ],
+       "w": 92,
+       "look": "e",
+       "stage": "flinch",
+       "weight": "both",
+       "gravity": "mid",
+       "eyes": "half",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -5,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        -14,
+        10
+       ],
+       "al": [
+        87,
+        87
+       ],
+       "ar": [
+        -18,
+        115
+       ],
+       "w": 92,
+       "look": "e",
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": -5,
+       "ll": [
+        -23,
+        -20
+       ],
+       "lr": [
+        -14,
+        10
+       ],
+       "al": [
+        87,
+        87
+       ],
+       "ar": [
+        -18,
+        115
+       ],
+       "w": 92,
+       "look": "e",
+       "stage": "held",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 0.0,
+       "ll": [
+        -18,
+        -16
+       ],
+       "lr": [
+        -4,
+        8
+       ],
+       "al": [
+        76,
+        76
+       ],
+       "ar": [
+        -40,
+        90
+       ],
+       "w": 68.5,
+       "look": "e",
+       "stage": "lower",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "over": true,
+       "back": [],
+       "lean": 5,
+       "ll": [
+        -14,
+        -12
+       ],
+       "lr": [
+        5,
+        5
+       ],
+       "al": [
+        65,
+        65
+       ],
+       "ar": [
+        -63,
+        66
+       ],
+       "w": 45,
+       "look": "e",
+       "stage": "lowered",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "idioms": {
+  "trail_low": {
+   "title": "sword trailing low ??",
+   "toward": {
+    "lean": -2,
+    "al": [
+     32,
+     34
+    ],
+    "ar": [
+     -49,
+     -62
+    ]
+   },
+   "set": {
+    "w": -149,
+    "over": true,
+    "back": []
+   },
+   "motion": {
+    "dir": [
+     0,
+     0
+    ],
+    "velocity": 0,
+    "gravity": "grounded",
+    "inertia": [
+     -0.3,
+     0
+    ]
+   }
+  },
+  "upcut": {
+   "title": "upward cut ??",
+   "toward": {
+    "lean": 4,
+    "al": [
+     97,
+     99
+    ],
+    "ar": [
+     -61,
+     61
+    ]
+   },
+   "set": {
+    "w": 33,
+    "over": true,
+    "back": []
+   },
+   "motion": {
+    "dir": [
+     1,
+     -1
+    ],
+    "velocity": 0.9,
+    "gravity": "grounded",
+    "inertia": [
+     -0.8,
+     0
+    ],
+    "hair": [
+     "left",
+     2
+    ]
+   }
+  },
+  "hold_high": {
+   "title": "two hands held high ??",
+   "toward": {
+    "lean": 8,
+    "al": [
+     84,
+     86
+    ],
+    "ar": [
+     -86,
+     38
+    ]
+   },
+   "set": {
+    "w": 48,
+    "over": true,
+    "back": []
+   },
+   "motion": {
+    "velocity": 0,
+    "gravity": "grounded",
+    "inertia": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "frame_tags": {
+  "rising_cut": [
+   [
+    "trail_low"
+   ],
+   [
+    "trail_low",
+    "push_off"
+   ],
+   [
+    "upcut"
+   ],
+   [
+    "upcut",
+    "airborne"
+   ],
+   [
+    "lunge",
+    "footfall"
+   ],
+   [
+    "lunge"
+   ],
+   [
+    "recover"
+   ],
+   [
+    "hold_high",
+    "recover"
+   ]
+  ],
+  "guard_high": [
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ],
+   [
+    "hold_high"
+   ]
+  ]
+ }
+}

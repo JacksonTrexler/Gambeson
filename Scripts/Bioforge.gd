@@ -5,20 +5,26 @@ extends Control
 # frames do what to which body parts", "drag and drop / click rotate unit leg and knee positioning for each frame", and "a simple pixel /
 # composable part editor to craft armor for torso, arms, legs"). Pick a style, a weapon set and an animation; step its frames; drag a
 # joint's handle (elbow, wrist, knee, ankle, neck) to turn the bone above it, or type the angles; try modifiers and live effects over it;
-# save the frame into Assets/rigs/folk.json (then python3 Util/folk.py bake), or export it as a Godot Animation for an AnimationPlayer
+# save the frame into Assets/rigs/folk.d/50-bioforge.json, merged over folk.json (then python3 Util/folk.py bake), or export it as a Godot Animation for an AnimationPlayer
 # driving a FolkBody. The Paint tab paints armour texels on the folk layout, slot by slot, in the ten colour materials, live on the body.
 # Agents edit the same data: folk.json styles, weapons and modifiers (docs/sprite-components.md section 15).
 
 const SCENE := "res://Scenes/bioforge.tscn"
 const RIG_PATH := "res://Assets/rigs/folk.json"
+const OVERLAY := "res://Assets/rigs/folk.d/50-bioforge.json"  # what Save writes: the edits only, merged over folk.json (UvRig.rig)
 const PIECES := "res://Assets/uv/pieces/folk/"
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
+const UNDO_DEPTH := 40  # strokes Undo can take back
+const COLUMN := 150  # the Animate tab's side columns, design px
 const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
 		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
 		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
 
-var travels := true  # off in a test: nothing is written
+var travels := true  # off in a test: nothing is written, and Back stays here
+var back_scene := Crucible.SCENE  # Back, Esc or B: the Crucible it opens from
+var went := ""  # the scene it left for (travels off: where it would have gone)
+var overlay_path := OVERLAY  # where Save writes (a test points it at a file of its own)
 var body: FolkBody
 var stage: Control
 var overlay: Control  # the joints' handles, over the body
@@ -30,7 +36,7 @@ var poses: Array = []  # the animation's frames being edited (full poses)
 var dragging := ""
 var status: Label
 var fields := {}  # joint -> SpinBox
-var frame_row: HBoxContainer
+var frame_row: HFlowContainer
 var style_pick: OptionButton
 var set_pick: OptionButton
 var anim_pick: OptionButton
@@ -39,6 +45,10 @@ var hair_pick: OptionButton
 var wind_pick: OptionButton
 var stage_label: Label
 var _play: Timer
+var body_ui: BioforgeBody  # species, build, frame tags and motion, build from idioms (Scripts/BioforgeBody.gd)
+var mat_pick: OptionButton
+var mat_row: HFlowContainer
+var mat_key := "boots"
 # paint
 var paint_img: Image
 var paint_slot := "torso"
@@ -46,6 +56,10 @@ var paint_mat := "armor"
 var paint_tone := 2
 var canvas: Control
 var paint_preview: TextureRect
+var paint_erase := false  # the Erase toggle: a stroke clears texels instead
+var paint_at := Vector2i.ZERO  # the keyboard and pad's cursor on the canvas
+var _undo: Array[Image] = []  # the painting before each stroke, newest last (UNDO_DEPTH)
+var paint_first: OptionButton  # the Paint tab's first control (a pad starts there)
 
 
 func _ready() -> void:
@@ -53,6 +67,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	load_anim()
+	_preview_paint()
 
 
 func _build() -> void:
@@ -64,12 +79,26 @@ func _build() -> void:
 	tabs.name = "Tabs"
 	tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(tabs)
+	var back := Button.new()  # in the tab bar's free corner
+	back.name = "Back"
+	back.text = "Back"
+	back.theme_type_variation = &"SmallButton"
+	add_child(back)
+	var bs := back.get_combined_minimum_size()
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.offset_left = -bs.x - 3
+	back.offset_right = -3
+	back.offset_top = 2
+	back.offset_bottom = 2 + bs.y
+	back.pressed.connect(leave)
 	var anim_tab := HBoxContainer.new()
 	anim_tab.name = "Animate"
 	tabs.add_child(anim_tab)
 	var left_scroll := ScrollContainer.new()
-	left_scroll.custom_minimum_size = Vector2(118, 0)
-	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	left_scroll.custom_minimum_size = Vector2(COLUMN, 0)  # the scrollbar takes its own share: nothing under it
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.follow_focus = true  # a pad or Tab walking down brings each control into view
 	anim_tab.add_child(left_scroll)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -85,7 +114,7 @@ func _build() -> void:
 		anim = v
 		load_anim())
 	anim_pick.select(maxi(0, PackedStringArray(UvFolk.anims(style).keys()).find(anim)))
-	frame_row = HBoxContainer.new()
+	frame_row = HFlowContainer.new()  # 8 frames wrap to a second row
 	frame_row.name = "Frames"
 	left.add_child(frame_row)
 	var play := CheckButton.new()
@@ -131,6 +160,7 @@ func _build() -> void:
 				body.fx = {}
 				body._dirty()))
 		fx_row.add_child(b)
+	_materials(left)
 	stage = Control.new()
 	stage.name = "Stage"
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -153,8 +183,9 @@ func _build() -> void:
 		body.position = Vector2(stage.size.x / 2.0, stage.size.y / 2.0)
 		overlay.queue_redraw())
 	var right_scroll := ScrollContainer.new()
-	right_scroll.custom_minimum_size = Vector2(128, 0)
-	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	right_scroll.custom_minimum_size = Vector2(COLUMN, 0)
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_scroll.follow_focus = true
 	anim_tab.add_child(right_scroll)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -203,6 +234,7 @@ func _build() -> void:
 		wind_pick.add_item("wind " + d if d != "none" else "no wind")
 	wind_pick.item_selected.connect(func(i: int) -> void: body.wind = ["none", "up", "down", "left", "right"][i])
 	right.add_child(wind_pick)
+	BioforgeFace.build(self, left, right)  # eyes, mouth and nose pickers, emotes to play (Scripts/BioforgeFace.gd)
 	stage_label = Label.new()
 	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(stage_label)
@@ -215,11 +247,46 @@ func _build() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.theme_type_variation = &"Muted"
 	right.add_child(status)
+	body_ui = BioforgeBody.new(self, left, right)
 	_play = Timer.new()
 	_play.wait_time = 0.15
 	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
 	add_child(_play)
 	_build_paint(tabs)
+	_wire_focus(tabs, back)
+
+
+# A pad starts in the tab's first picker, Down from the tab bar goes there (not to the nearest spin box across the screen) and Up comes back;
+# Back is one step right of the tabs.
+func _wire_focus(tabs: TabContainer, back: Button) -> void:
+	var bar := tabs.get_tab_bar()
+	var firsts: Array[Control] = [style_pick, paint_first]
+	for f in firsts:
+		f.focus_neighbor_top = f.get_path_to(bar)
+	style_pick.set_meta(Pad.FIRST, true)
+	var aim := func(i: int) -> void:
+		bar.focus_neighbor_bottom = bar.get_path_to(firsts[clampi(i, 0, firsts.size() - 1)])
+	aim.call(tabs.current_tab)
+	tabs.tab_changed.connect(aim)
+	bar.focus_neighbor_right = bar.get_path_to(back)
+	back.focus_neighbor_left = back.get_path_to(bar)
+	back.focus_neighbor_bottom = back.get_path_to(bar)
+	Pad.watch(self, func() -> Control: return self)  # the first visible control marked Pad.FIRST: the tab's first picker
+
+
+func leave() -> void:
+	went = back_scene
+	if travels and back_scene != "" and is_inside_tree():
+		get_tree().change_scene_to_file(back_scene)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed(&"ui_undo") and canvas and canvas.is_visible_in_tree():
+		get_viewport().set_input_as_handled()
+		undo_paint()
+	elif Pad.back(e):
+		get_viewport().set_input_as_handled()
+		leave()
 
 
 func _picker(parent: Control, label: String, items: PackedStringArray, on: Callable) -> OptionButton:
@@ -230,13 +297,63 @@ func _picker(parent: Control, label: String, items: PackedStringArray, on: Calla
 	var o := OptionButton.new()
 	o.name = label
 	o.clip_text = true
-	o.custom_minimum_size = Vector2(100, 0)
+	o.custom_minimum_size = Vector2(60, 0)
 	for it in items:
 		o.add_item(it if it != "" else "(the style's own arms)")
 		o.set_item_metadata(o.item_count - 1, it)
 	o.item_selected.connect(func(i: int) -> void: on.call(String(o.get_item_metadata(i))))
 	parent.add_child(o)
 	return o
+
+
+# Material tags on the previewed body (docs/folk/materials.md): pick a slot, part or colour material, tick what it's made of.
+func _materials(parent: Control) -> void:
+	var keys := PackedStringArray(["*"] + (UvFolk.R().get("slots", {}) as Dictionary).keys() + ["head", "hair", "helmet", "weapon"])
+	for c: Dictionary in UvFolk.R().get("colors", []):
+		if not String(c["material"]) in keys:
+			keys.append(String(c["material"]))
+	mat_key = "boots"
+	mat_pick = _picker(parent, "Materials", keys, func(k: String) -> void:
+		mat_key = k
+		_sync_materials())
+	mat_pick.name = "MaterialKey"
+	mat_pick.select(keys.find(mat_key))
+	mat_row = HFlowContainer.new()
+	mat_row.name = "MaterialTags"
+	parent.add_child(mat_row)
+	var names := FolkMaterials.names()
+	for t: String in names:
+		var cb := CheckBox.new()
+		cb.name = t
+		cb.text = t.capitalize()
+		cb.theme_type_variation = &"Small"
+		cb.tooltip_text = String(names[t].get("title", t))
+		cb.toggled.connect(func(on: bool) -> void: tag_material(mat_key, t, on))
+		mat_row.add_child(cb)
+
+
+# Tag `tag` on or off for key (a slot, part, colour material or *) on the previewed body.
+func tag_material(key: String, tag: String, on: bool) -> void:
+	if not body or not body.doll:
+		return
+	var mt := body.doll.material_tags.duplicate(true)
+	var ts: Array = (mt.get(key, []) as Array).duplicate()
+	if on and not tag in ts:
+		ts.append(tag)
+	elif not on:
+		ts.erase(tag)
+	if ts.is_empty():
+		mt.erase(key)
+	else:
+		mt[key] = ts
+	body.doll.material_tags = mt
+	body.doll = body.doll  # drawn anew
+
+
+func _sync_materials() -> void:
+	var ts: Array = body.doll.material_tags.get(mat_key, []) if body and body.doll else []
+	for cb: Node in mat_row.get_children():
+		(cb as CheckBox).set_pressed_no_signal(String(cb.name) in ts)
 
 
 func _doll() -> UvDoll:
@@ -287,9 +404,12 @@ func _sync_fields() -> void:
 		(fields[j] as SpinBox).set_value_no_signal(float(body.get(j)))
 	if hair_pick:
 		hair_pick.select(["none", "up", "down", "left", "right"].find(body.hair_dir))
+	BioforgeFace.sync(self)
 	if stage_label and frame_k < poses.size():
 		var p: Dictionary = poses[frame_k]
 		stage_label.text = "%s: weight %s, %s point" % [p.get("stage", "frame %d" % (frame_k + 1)), p.get("weight", "both"), p.get("gravity", "mid")]
+	if body_ui:
+		body_ui.sync()
 
 
 # The body's joints back into the frame being edited (what Save writes).
@@ -300,6 +420,9 @@ func _keep() -> void:
 		p.merge(bp, true)
 		if not bp.has("hair"):
 			p.erase("hair")
+		for k: String in ["mouth", "nose"]:  # the head's own face: no key
+			if not bp.has(k):
+				p.erase(k)
 	_sync_fields()
 
 
@@ -347,25 +470,56 @@ func _draw_stage() -> void:
 # ---- saving
 
 func save_frame() -> void:
-	var R: Dictionary = UvFolk.R().duplicate(true)
 	var p: Dictionary = poses[frame_k].duplicate(true)
-	var target: Dictionary
+	var R := UvFolk.R()
+	var edit: Dictionary
 	if wset != "" and (R["weapons"][wset]["anims"] as Dictionary).has(anim) and (R["weapons"][wset]["anims"][anim] as Dictionary).has("frames"):
-		target = R["weapons"][wset]["anims"][anim]
+		var frs: Array = (R["weapons"][wset]["anims"][anim]["frames"] as Array).duplicate(true)
+		if frame_k < frs.size():
+			frs[frame_k] = p
+		edit = {"weapons": {wset: {"anims": {anim: {"frames": frs}}}}}
 	else:
-		var S: Dictionary = R["styles"][style]
-		if not (S.get("anims", {}) as Dictionary).has(anim):
-			S.get_or_add("anims", {})[anim] = (UvFolk.anims(style)[anim] as Dictionary).duplicate(true)
-		target = S["anims"][anim]
-	var frs: Array = target["frames"]
-	if frame_k < frs.size():
-		frs[frame_k] = p
+		var a: Dictionary = (R["styles"][style].get("anims", {}) as Dictionary).get(anim, UvFolk.anims(style)[anim]).duplicate(true)
+		if frame_k < (a["frames"] as Array).size():
+			a["frames"][frame_k] = p
+		edit = {"styles": {style: {"anims": {anim: a}}}}
 	if travels:
-		var f := FileAccess.open(RIG_PATH, FileAccess.WRITE)
-		f.store_string(JSON.stringify(R, " ", false) + "\n")
-		f.close()
-		UvRig._rigs.erase(UvFolk.RIG)
+		save_rig_edit(edit, overlay_path)
 	status.text = "Saved %s frame %d of %s. Run python3 Util/folk.py bake to refresh the reference strips." % [anim, frame_k + 1, style]
+
+
+# Lays `edit` (a piece of the rig, nested as folk.json nests it) into the overlay at `path` (folk.d/: merged over folk.json by both
+# runtimes), so folk.json itself is never rewritten; whole numbers written as ints (Godot reads every JSON number as a float, and Python's
+# image sizes and ranges want ints). Then forgets the rig and everything built from it.
+static func save_rig_edit(edit: Dictionary, path := OVERLAY) -> void:
+	var o := UvRig.merge(UvFigure.json(path), edit)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(_whole(o), " ", false) + "\n")
+	f.close()
+	forget_rig()
+
+
+# Every cache built from the folk rig: the merged rig, idiom routines, layout rects, composed dolls.
+static func forget_rig() -> void:
+	UvRig._rigs.erase(UvFolk.RIG)
+	FolkIdiom._routines.clear()
+	UvFolk._rects.clear()
+	UvFolk._skins.clear()
+	UvDoll._made.clear()
+
+
+static func _whole(v: Variant) -> Variant:
+	if v is float and is_equal_approx(v, roundf(v)) and absf(v) < 1e15:
+		return int(roundf(v))
+	if v is Array:
+		return (v as Array).map(_whole)
+	if v is Dictionary:
+		var out := {}
+		for k: Variant in v:
+			out[k] = _whole(v[k])
+		return out
+	return v
 
 
 func export_animation() -> String:
@@ -396,15 +550,27 @@ func _build_paint(tabs: TabContainer) -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(118, 0)
 	tab.add_child(left)
-	_picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
+	paint_first = _picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
 		paint_slot = v
-		canvas.queue_redraw()).select(PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()).find(paint_slot))
+		canvas.queue_redraw())
+	paint_first.select(PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()).find(paint_slot))
+	paint_first.set_meta(Pad.FIRST, true)
 	var mats := PackedStringArray()
 	for c: Dictionary in UvFolk.R().get("colors", []):
 		mats.append(String(c["material"]))
 	_picker(left, "Material", mats, func(v: String) -> void: paint_mat = v).select(mats.find(paint_mat))
 	_picker(left, "Tone", PackedStringArray(["deep", "shadow", "base", "light"]), func(v: String) -> void:
 		paint_tone = ["deep", "shadow", "base", "light"].find(v)).select(2)
+	var erase := CheckButton.new()
+	erase.name = "Erase"
+	erase.text = "Erase"
+	erase.toggled.connect(func(on: bool) -> void: paint_erase = on)
+	left.add_child(erase)
+	var undo := Button.new()
+	undo.name = "Undo"
+	undo.text = "Undo"
+	undo.pressed.connect(undo_paint)
+	left.add_child(undo)
 	var save := Button.new()
 	save.text = "Save piece"
 	save.pressed.connect(func() -> void: save_piece("painted"))
@@ -414,8 +580,11 @@ func _build_paint(tabs: TabContainer) -> void:
 	var tw: int = UvFolk.R()["texture"][0]
 	var th: int = UvFolk.R()["texture"][1]
 	canvas.custom_minimum_size = Vector2(tw, th) * PAINT_ZOOM
+	canvas.focus_mode = Control.FOCUS_ALL  # a pad or the keys paint with a cursor (_paint_input)
 	canvas.gui_input.connect(_paint_input)
 	canvas.draw.connect(_draw_canvas)
+	canvas.focus_entered.connect(canvas.queue_redraw)
+	canvas.focus_exited.connect(canvas.queue_redraw)
 	tab.add_child(canvas)
 	paint_preview = TextureRect.new()
 	paint_preview.name = "Preview"
@@ -425,6 +594,9 @@ func _build_paint(tabs: TabContainer) -> void:
 	paint_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab.add_child(paint_preview)
 	paint_img = Image.create_empty(tw, th, false, Image.FORMAT_RGBA8)
+	tabs.tab_changed.connect(func(i: int) -> void:
+		if tabs.get_tab_control(i) == tab:
+			_preview_paint())  # the preview shows the body as soon as the tab opens
 
 
 func tone_colour() -> Color:
@@ -449,9 +621,55 @@ func paint(uv: Vector2i, erase := false) -> bool:
 
 
 func _paint_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		begin_stroke()
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and e.button_mask != 0):
 		var right: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT)
-		paint(Vector2i(e.position / PAINT_ZOOM), right)
+		paint(Vector2i(e.position / PAINT_ZOOM), right != paint_erase)
+		paint_at = Vector2i(e.position / PAINT_ZOOM)
+		canvas.grab_focus()
+	elif e.is_pressed():
+		_paint_key(e)
+
+
+# The keys and the pad: the arrows or d-pad move the cursor (at the canvas's edge they go on to the next control), Enter or A paints (Space
+# the other way round from the Erase toggle); a held key keeps painting.
+func _paint_key(e: InputEvent) -> void:
+	var dir := Vector2i.ZERO
+	for pair: Array in [[&"ui_up", Vector2i.UP], [&"ui_down", Vector2i.DOWN], [&"ui_left", Vector2i.LEFT], [&"ui_right", Vector2i.RIGHT]]:
+		if e.is_action_pressed(pair[0], true):  # held: it repeats
+			dir = pair[1]
+	if dir != Vector2i.ZERO:
+		var to := paint_at + dir
+		var tw: int = UvFolk.R()["texture"][0]
+		var th: int = UvFolk.R()["texture"][1]
+		if to.x < 0 or to.y < 0 or to.x >= tw or to.y >= th:
+			return  # off the canvas: the focus moves on
+		paint_at = to
+		canvas.queue_redraw()
+		canvas.accept_event()
+	elif e.is_action_pressed(&"ui_accept", true) or e.is_action_pressed(&"ui_select", true):
+		if not e.is_echo():
+			begin_stroke()
+		paint(paint_at, paint_erase != e.is_action(&"ui_select"))
+		canvas.accept_event()
+
+
+# Remember the painting before a stroke (Undo puts it back).
+func begin_stroke() -> void:
+	_undo.append(paint_img.duplicate() as Image)
+	if _undo.size() > UNDO_DEPTH:
+		_undo.pop_front()
+
+
+# Take back the last stroke. Whether there was one.
+func undo_paint() -> bool:
+	if _undo.is_empty():
+		return false
+	paint_img.copy_from(_undo.pop_back())  # the same image: the body's drawing holds it
+	canvas.queue_redraw()
+	_preview_paint()
+	return true
 
 
 func _draw_canvas() -> void:
@@ -464,11 +682,16 @@ func _draw_canvas() -> void:
 			if ch == ".":
 				continue
 			var mine := letters == "*" or letters.contains(ch)
-			canvas.draw_rect(r, Color(0.3, 0.32, 0.38) if mine else Color(0.18, 0.18, 0.22))
+			canvas.draw_rect(r, Color(0.2, 0.22, 0.27) if mine else Color(0.13, 0.13, 0.16))
 			var c := paint_img.get_pixel(u, v)
 			if c.a > 0:
 				canvas.draw_rect(r, c)
+				canvas.draw_rect(r.grow(-1), Color(1, 1, 1, 0.45), false)  # painted: framed
+			elif mine:
+				canvas.draw_rect(Rect2(r.get_center() - Vector2.ONE, Vector2(2, 2)), Color(1, 1, 1, 0.22))  # open to paint: dotted
 			canvas.draw_rect(r, Color(0, 0, 0, 0.35), false)
+	if canvas.has_focus():
+		canvas.draw_rect(Rect2(Vector2(paint_at) * PAINT_ZOOM, Vector2.ONE * PAINT_ZOOM), Ui.GOLD, false, 2.0)
 
 
 # The painted texture on the body, over what it wears, live.
@@ -482,6 +705,7 @@ func _preview_paint() -> void:
 	if not body._ctx.has("painted"):
 		texs.append(paint_img)
 		body._ctx["painted"] = true
+	(body._ctx["dressed"] as Dictionary).erase("_lut")  # painted in place: its texel lookup built anew (UvFolk._lut)
 	body._cache.clear()
 	body._dirty()
 	if paint_preview:
@@ -507,11 +731,10 @@ func save_piece(id: String) -> String:
 		var f := FileAccess.open(png.get_basename() + ".json", FileAccess.WRITE)
 		f.store_string(JSON.stringify(side, " ") + "\n")
 		f.close()
-		var part := SpritePart.new()
-		part.slot = StringName(paint_slot)
-		part.title = side["title"]
-		part.ai = true
-		part.texture = load(png) if ResourceLoader.exists(png) else ImageTexture.create_from_image(paint_img)
-		ResourceSaver.save(part, png.get_basename() + ".tres")
+		# The piece links the PNG just written (as every hand-made piece's .tres does), not a copy of its pixels: ResourceSaver would embed an
+		# image for a PNG not imported yet, and the copy would stop following the file. It loads once the editor reimports (the status says so).
+		var tres := FileAccess.open(png.get_basename() + ".tres", FileAccess.WRITE)
+		tres.store_string('[gd_resource type="Resource" script_class="SpritePart" format=3]\n\n[ext_resource type="Script" path="%s" id="1_part"]\n[ext_resource type="Texture2D" path="%s" id="2_tex"]\n\n[resource]\nscript = ExtResource("1_part")\nslot = &"%s"\ntexture = ExtResource("2_tex")\ntitle = "%s"\nai = true\n' % [(SpritePart as Script).resource_path, png, paint_slot, side["title"]])
+		tres.close()
 	status.text = "Saved %s (%s): reimport, then it shows in the Tavern's %s grid" % [png, paint_slot, paint_slot]
 	return png

@@ -1,0 +1,7572 @@
+{
+ "_about": "Two-handed weapon sets and grips (docs/folk/weapons.md; Util/folk_grip.py build writes the weapons from its tables). ??",
+ "grips": {
+  "_note": "docs/folk/weapons.md. A weapon's sidecar grip (one, two, hand_half) and grip_sets win; else its class's grip here, or its set's. offhand: the near hand's hold pose for an off-hand item (al [upper, fore], plus follow x the frame's own swing), the turn it is drawn at.",
+  "classes": {
+   "blade": "one",
+   "dagger": "one",
+   "axe": "one",
+   "heavy": "two",
+   "polearm": "two",
+   "staff": "one",
+   "bow": "two",
+   "unarmed": "one",
+   "tome": "one",
+   "shield": "one"
+  },
+  "sets": {
+   "greatsword": "two",
+   "heavy": "two",
+   "bow": "two",
+   "twohand": "two",
+   "pole": "two",
+   "maul": "two",
+   "bastard": "two",
+   "standard": "one",
+   "staff": "one",
+   "offhand": "one"
+  },
+  "offhand": {
+   "hold": [
+    6,
+    64
+   ],
+   "holds": {
+    "hang": [
+     -14,
+     30
+    ],
+    "grip": [
+     -10,
+     40
+    ],
+    "cover": [
+     24,
+     70
+    ]
+   },
+   "follow": 0.5,
+   "turn": 0
+  }
+ },
+ "anchored": {
+  "offhand": {
+   "title": "an off-hand trinket in the near hand (lantern, holy symbol, buckler) ??",
+   "anchor": "hand"
+  }
+ },
+ "weapons": {
+  "twohand": {
+   "title": "two-handed sword (claymore, greatsword) ??",
+   "_note": "both hands on the grip: two frames' near hand is solved onto the hilt (docs/folk/weapons.md)",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        59,
+        -73
+       ],
+       "al": [
+        40,
+        75
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        45,
+        -56
+       ],
+       "al": [
+        48,
+        53
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        45,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        59,
+        -70
+       ],
+       "al": [
+        42,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -74
+       ],
+       "al": [
+        48,
+        70
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -57
+       ],
+       "al": [
+        43,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -71
+       ],
+       "al": [
+        41,
+        74
+       ]
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -88,
+        46
+       ],
+       "al": [
+        36,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        58,
+        -71
+       ],
+       "al": [
+        35,
+        67
+       ]
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        38,
+        66
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -86,
+        47
+       ],
+       "al": [
+        38,
+        59
+       ]
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -8,
+        -138
+       ],
+       "al": [
+        34,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -141
+       ],
+       "al": [
+        30,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -13,
+        -144
+       ],
+       "al": [
+        29,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -142
+       ],
+       "al": [
+        30,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -2,
+        -131
+       ],
+       "al": [
+        32,
+        50
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -3,
+        -134
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -4,
+        -136
+       ],
+       "al": [
+        27,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -6,
+        -137
+       ],
+       "al": [
+        26,
+        58
+       ]
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        56,
+        -89
+       ],
+       "al": [
+        13,
+        35
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -14,
+        -128
+       ],
+       "al": [
+        27,
+        48
+       ]
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -9,
+        -125
+       ],
+       "al": [
+        25,
+        59
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        69,
+        -79
+       ],
+       "al": [
+        14,
+        41
+       ]
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -72,
+        49
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -72,
+        49
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      }
+     ]
+    },
+    "ready_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        34,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -67,
+        51
+       ],
+       "al": [
+        25,
+        61
+       ]
+      }
+     ]
+    },
+    "ready_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -64,
+        52
+       ],
+       "al": [
+        28,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -87,
+        46
+       ],
+       "al": [
+        32,
+        73
+       ]
+      }
+     ]
+    },
+    "guard": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -79,
+        52
+       ],
+       "al": [
+        40,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -32,
+        95
+       ],
+       "al": [
+        68,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -57,
+        96
+       ],
+       "al": [
+        60,
+        89
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -49,
+        71
+       ],
+       "al": [
+        54,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        63,
+        88
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        63,
+        88
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        70
+       ],
+       "al": [
+        47,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -64
+       ],
+       "al": [
+        26,
+        72
+       ]
+      }
+     ]
+    },
+    "hurt": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        44,
+        -71
+       ],
+       "al": [
+        14,
+        63
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        20,
+        -58
+       ],
+       "al": [
+        32,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        20,
+        -42
+       ],
+       "al": [
+        13,
+        48
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -50
+       ],
+       "al": [
+        24,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        51,
+        -49
+       ],
+       "al": [
+        32,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        70,
+        -55
+       ],
+       "al": [
+        36,
+        70
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        68,
+        -60
+       ],
+       "al": [
+        31,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -64
+       ],
+       "al": [
+        26,
+        72
+       ]
+      }
+     ]
+    },
+    "attack": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        0,
+        -116
+       ],
+       "al": [
+        27,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -5
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -40,
+        -162
+       ],
+       "al": [
+        86,
+        96
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -4
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -113,
+        141
+       ],
+       "al": [
+        23,
+        117
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "ar": [
+        -48,
+        86
+       ],
+       "al": [
+        -1,
+        113
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        4
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -43,
+        74
+       ],
+       "al": [
+        77,
+        108
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -38,
+        42
+       ],
+       "al": [
+        39,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -56,
+        43
+       ],
+       "al": [
+        -35,
+        77
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        64,
+        -51
+       ],
+       "al": [
+        -13,
+        35
+       ]
+      }
+     ]
+    },
+    "thrust": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        38,
+        -64
+       ],
+       "al": [
+        -5,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        0,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        6,
+        -71
+       ],
+       "al": [
+        -35,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        66,
+        -55
+       ],
+       "al": [
+        22,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "ar": [
+        -28,
+        101
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -28,
+        101
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -56,
+        87
+       ],
+       "al": [
+        41,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -76,
+        48
+       ],
+       "al": [
+        25,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        34,
+        68
+       ]
+      }
+     ]
+    },
+    "slam": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        0,
+        -116
+       ],
+       "al": [
+        27,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -6
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -121,
+        174
+       ],
+       "al": [
+        78,
+        117
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -92,
+        144
+       ],
+       "al": [
+        8,
+        100
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -39,
+        96
+       ],
+       "al": [
+        0,
+        107
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -28,
+        58
+       ],
+       "al": [
+        53,
+        91
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        7
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -19,
+        45
+       ],
+       "al": [
+        43,
+        84
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -43,
+        40
+       ],
+       "al": [
+        29,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -57
+       ],
+       "al": [
+        -14,
+        29
+       ]
+      }
+     ]
+    },
+    "cast": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "flourish": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "dodge": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "triumph": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "debuffed": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "defeated": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "rising_cut": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "guard_high": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "sweep": {
+     "fps": 20,
+     "frames": [
+      {
+       "lean": -2,
+       "ll": [
+        -11.0,
+        -7.0
+       ],
+       "lr": [
+        14.0,
+        9.0
+       ],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid",
+       "look": "e",
+       "gaze": 0,
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        29,
+        72
+       ],
+       "ar": [
+        67,
+        -61
+       ]
+      },
+      {
+       "lean": -6,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high",
+       "turn": -1,
+       "tilt": 1,
+       "two": true,
+       "hold": [
+        0,
+        4
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        29,
+        67
+       ],
+       "ar": [
+        10,
+        -68
+       ]
+      },
+      {
+       "lean": 2,
+       "ll": [
+        -17.0,
+        -21.0
+       ],
+       "lr": [
+        24.0,
+        11.0
+       ],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 0,
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        21,
+        61
+       ],
+       "ar": [
+        -76,
+        42
+       ]
+      },
+      {
+       "lean": 9,
+       "lr": [
+        32,
+        12
+       ],
+       "ll": [
+        -24,
+        -36
+       ],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "al": [
+        46,
+        66
+       ],
+       "ar": [
+        -45,
+        87
+       ]
+      },
+      {
+       "lean": 9,
+       "ll": [
+        -23.0,
+        -35.0
+       ],
+       "lr": [
+        31.0,
+        12.0
+       ],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        5,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        46,
+        65
+       ],
+       "ar": [
+        -34,
+        63
+       ]
+      },
+      {
+       "lean": 8,
+       "lr": [
+        30,
+        12
+       ],
+       "ll": [
+        -22,
+        -34
+       ],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ],
+       "two": true,
+       "hold": [
+        3,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        33,
+        60
+       ],
+       "ar": [
+        -47,
+        33
+       ]
+      },
+      {
+       "lean": 5,
+       "ll": [
+        -16.0,
+        -24.0
+       ],
+       "lr": [
+        22.0,
+        9.0
+       ],
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        17,
+        48
+       ],
+       "ar": [
+        50,
+        -47
+       ]
+      },
+      {
+       "lean": 2,
+       "lr": [
+        14,
+        6
+       ],
+       "ll": [
+        -10,
+        -14
+       ],
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        33,
+        60
+       ],
+       "ar": [
+        -74,
+        41
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "pole": {
+   "title": "halberd or poleaxe ??",
+   "_note": "both hands on the grip: two frames' near hand is solved onto the hilt (docs/folk/weapons.md)",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        -12,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        -12,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        -12,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        37
+       ],
+       "al": [
+        -5,
+        32
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        37
+       ],
+       "al": [
+        -5,
+        32
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        37
+       ],
+       "al": [
+        -5,
+        32
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        -12,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        -12,
+        41
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        9,
+        -113
+       ],
+       "al": [
+        36,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        9,
+        -113
+       ],
+       "al": [
+        36,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        4,
+        -122
+       ],
+       "al": [
+        34,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        4,
+        -122
+       ],
+       "al": [
+        34,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        8,
+        -115
+       ],
+       "al": [
+        32,
+        50
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        8,
+        -115
+       ],
+       "al": [
+        32,
+        50
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        3,
+        -123
+       ],
+       "al": [
+        31,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        3,
+        -123
+       ],
+       "al": [
+        31,
+        54
+       ]
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        38,
+        -97
+       ],
+       "al": [
+        4,
+        36
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        3,
+        -122
+       ],
+       "al": [
+        33,
+        51
+       ]
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        6,
+        -121
+       ],
+       "al": [
+        26,
+        59
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        43
+       ],
+       "al": [
+        -12,
+        40
+       ]
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -8,
+        -138
+       ],
+       "al": [
+        34,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -141
+       ],
+       "al": [
+        30,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -13,
+        -144
+       ],
+       "al": [
+        29,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -142
+       ],
+       "al": [
+        30,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -2,
+        -131
+       ],
+       "al": [
+        32,
+        50
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -3,
+        -134
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -4,
+        -136
+       ],
+       "al": [
+        27,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -6,
+        -137
+       ],
+       "al": [
+        26,
+        58
+       ]
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        56,
+        -89
+       ],
+       "al": [
+        13,
+        35
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -14,
+        -128
+       ],
+       "al": [
+        27,
+        48
+       ]
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -9,
+        -125
+       ],
+       "al": [
+        25,
+        59
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        69,
+        -79
+       ],
+       "al": [
+        14,
+        41
+       ]
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        41,
+        -71
+       ],
+       "al": [
+        -93,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        41,
+        -71
+       ],
+       "al": [
+        -93,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        32,
+        -61
+       ],
+       "al": [
+        -77,
+        48
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        32,
+        -61
+       ],
+       "al": [
+        -77,
+        48
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        32,
+        -61
+       ],
+       "al": [
+        -77,
+        48
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        42,
+        -70
+       ],
+       "al": [
+        -92,
+        53
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        42,
+        -70
+       ],
+       "al": [
+        -92,
+        53
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        42,
+        -70
+       ],
+       "al": [
+        -92,
+        53
+       ]
+      }
+     ]
+    },
+    "ready_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        64,
+        -51
+       ],
+       "al": [
+        -13,
+        35
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        43,
+        -68
+       ],
+       "al": [
+        -88,
+        56
+       ]
+      }
+     ]
+    },
+    "ready_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        45,
+        -66
+       ],
+       "al": [
+        -85,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -71,
+        43
+       ],
+       "al": [
+        -12,
+        39
+       ]
+      }
+     ]
+    },
+    "guard": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -69
+       ],
+       "al": [
+        19,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -60,
+        95
+       ],
+       "al": [
+        35,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -57,
+        96
+       ],
+       "al": [
+        37,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -84,
+        61
+       ],
+       "al": [
+        31,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        39,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        39,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -91,
+        56
+       ],
+       "al": [
+        27,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        54,
+        -55
+       ],
+       "al": [
+        -25,
+        37
+       ]
+      }
+     ]
+    },
+    "hurt": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        24,
+        -79
+       ],
+       "al": [
+        4,
+        26
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        12,
+        -90
+       ],
+       "al": [
+        23,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        5,
+        -79
+       ],
+       "al": [
+        -6,
+        22
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        32,
+        -39
+       ],
+       "al": [
+        -9,
+        22
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        38,
+        -39
+       ],
+       "al": [
+        -12,
+        28
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        57,
+        -48
+       ],
+       "al": [
+        -22,
+        41
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        56,
+        -52
+       ],
+       "al": [
+        -24,
+        39
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        54,
+        -56
+       ],
+       "al": [
+        -25,
+        37
+       ]
+      }
+     ]
+    },
+    "attack": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        0,
+        -116
+       ],
+       "al": [
+        27,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -5
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -40,
+        -162
+       ],
+       "al": [
+        86,
+        96
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -4
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -113,
+        141
+       ],
+       "al": [
+        23,
+        117
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "ar": [
+        -48,
+        86
+       ],
+       "al": [
+        -1,
+        113
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        4
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -43,
+        74
+       ],
+       "al": [
+        77,
+        108
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -38,
+        42
+       ],
+       "al": [
+        39,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -56,
+        43
+       ],
+       "al": [
+        -35,
+        77
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        64,
+        -51
+       ],
+       "al": [
+        -13,
+        35
+       ]
+      }
+     ]
+    },
+    "thrust": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        38,
+        -64
+       ],
+       "al": [
+        -36,
+        31
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        -1,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -13,
+        -70
+       ],
+       "al": [
+        7,
+        -46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        47,
+        -68
+       ],
+       "al": [
+        -32,
+        31
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "ar": [
+        -29,
+        86
+       ],
+       "al": [
+        20,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -29,
+        86
+       ],
+       "al": [
+        20,
+        46
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -26,
+        73
+       ],
+       "al": [
+        7,
+        85
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        48,
+        -53
+       ],
+       "al": [
+        -7,
+        19
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -51
+       ],
+       "al": [
+        -13,
+        35
+       ]
+      }
+     ]
+    },
+    "slam": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        0,
+        -116
+       ],
+       "al": [
+        27,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -6
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -121,
+        174
+       ],
+       "al": [
+        78,
+        117
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -92,
+        144
+       ],
+       "al": [
+        8,
+        100
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -39,
+        96
+       ],
+       "al": [
+        0,
+        107
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -28,
+        58
+       ],
+       "al": [
+        53,
+        91
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        7
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -19,
+        45
+       ],
+       "al": [
+        43,
+        84
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -43,
+        40
+       ],
+       "al": [
+        29,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -57
+       ],
+       "al": [
+        -14,
+        29
+       ]
+      }
+     ]
+    },
+    "cast": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "flourish": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "dodge": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "triumph": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "debuffed": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "defeated": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "rising_cut": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "guard_high": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "sweep": {
+     "fps": 20,
+     "frames": [
+      {
+       "lean": -2,
+       "ll": [
+        -11.0,
+        -7.0
+       ],
+       "lr": [
+        14.0,
+        9.0
+       ],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid",
+       "look": "e",
+       "gaze": 0,
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        8,
+        39
+       ],
+       "ar": [
+        49,
+        -88
+       ]
+      },
+      {
+       "lean": -6,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high",
+       "turn": -1,
+       "tilt": 1,
+       "two": true,
+       "hold": [
+        0,
+        4
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        76,
+        81
+       ],
+       "ar": [
+        -2,
+        -129
+       ]
+      },
+      {
+       "lean": 2,
+       "ll": [
+        -17.0,
+        -21.0
+       ],
+       "lr": [
+        24.0,
+        11.0
+       ],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 0,
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        -16,
+        40
+       ],
+       "ar": [
+        -76,
+        42
+       ]
+      },
+      {
+       "lean": 9,
+       "lr": [
+        32,
+        12
+       ],
+       "ll": [
+        -24,
+        -36
+       ],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "al": [
+        22,
+        49
+       ],
+       "ar": [
+        -21,
+        83
+       ]
+      },
+      {
+       "lean": 9,
+       "ll": [
+        -23.0,
+        -35.0
+       ],
+       "lr": [
+        31.0,
+        12.0
+       ],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        5,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        -4,
+        84
+       ],
+       "ar": [
+        -34,
+        63
+       ]
+      },
+      {
+       "lean": 8,
+       "lr": [
+        30,
+        12
+       ],
+       "ll": [
+        -22,
+        -34
+       ],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ],
+       "two": true,
+       "hold": [
+        3,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        23,
+        111
+       ],
+       "ar": [
+        -47,
+        33
+       ]
+      },
+      {
+       "lean": 5,
+       "ll": [
+        -16.0,
+        -24.0
+       ],
+       "lr": [
+        22.0,
+        9.0
+       ],
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        -5,
+        22
+       ],
+       "ar": [
+        50,
+        -47
+       ]
+      },
+      {
+       "lean": 2,
+       "lr": [
+        14,
+        6
+       ],
+       "ll": [
+        -10,
+        -14
+       ],
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        4,
+        34
+       ],
+       "ar": [
+        34,
+        -99
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "maul": {
+   "title": "two-handed maul ??",
+   "_note": "both hands on the grip: two frames' near hand is solved onto the hilt (docs/folk/weapons.md)",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        21,
+        103
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        59,
+        -73
+       ],
+       "al": [
+        53,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        34,
+        -77
+       ],
+       "al": [
+        39,
+        70
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        38,
+        -96
+       ],
+       "al": [
+        46,
+        81
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        36,
+        -83
+       ],
+       "al": [
+        42,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -74
+       ],
+       "al": [
+        51,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        35,
+        -78
+       ],
+       "al": [
+        38,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        60,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        37,
+        -85
+       ],
+       "al": [
+        41,
+        74
+       ]
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -88,
+        46
+       ],
+       "al": [
+        21,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        58,
+        -71
+       ],
+       "al": [
+        35,
+        67
+       ]
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        38,
+        66
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -86,
+        47
+       ],
+       "al": [
+        20,
+        102
+       ]
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -74
+       ],
+       "al": [
+        43,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -91
+       ],
+       "al": [
+        30,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        71,
+        -74
+       ],
+       "al": [
+        40,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -93
+       ],
+       "al": [
+        28,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -74
+       ],
+       "al": [
+        43,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -91
+       ],
+       "al": [
+        30,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        71,
+        -74
+       ],
+       "al": [
+        40,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -93
+       ],
+       "al": [
+        28,
+        65
+       ]
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        76,
+        -59
+       ],
+       "al": [
+        14,
+        70
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        44,
+        -86
+       ],
+       "al": [
+        36,
+        59
+       ]
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        48,
+        -81
+       ],
+       "al": [
+        39,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -89,
+        46
+       ],
+       "al": [
+        19,
+        102
+       ]
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -83
+       ],
+       "al": [
+        30,
+        64
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -83
+       ],
+       "al": [
+        30,
+        64
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -72
+       ],
+       "al": [
+        39,
+        47
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -72
+       ],
+       "al": [
+        39,
+        47
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        40,
+        -72
+       ],
+       "al": [
+        39,
+        47
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        47,
+        -82
+       ],
+       "al": [
+        31,
+        64
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        47,
+        -82
+       ],
+       "al": [
+        31,
+        64
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        47,
+        -82
+       ],
+       "al": [
+        31,
+        64
+       ]
+      }
+     ]
+    },
+    "ready_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        13,
+        100
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        50,
+        -79
+       ],
+       "al": [
+        35,
+        62
+       ]
+      }
+     ]
+    },
+    "ready_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        52,
+        -76
+       ],
+       "al": [
+        38,
+        61
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -87,
+        46
+       ],
+       "al": [
+        18,
+        101
+       ]
+      }
+     ]
+    },
+    "guard": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        66,
+        -62
+       ],
+       "al": [
+        23,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -52,
+        70
+       ],
+       "al": [
+        54,
+        59
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -86,
+        60
+       ],
+       "al": [
+        38,
+        76
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        57
+       ],
+       "al": [
+        42,
+        63
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -84,
+        61
+       ],
+       "al": [
+        40,
+        76
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -84,
+        61
+       ],
+       "al": [
+        40,
+        76
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        68,
+        -60
+       ],
+       "al": [
+        8,
+        77
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -64
+       ],
+       "al": [
+        5,
+        105
+       ]
+      }
+     ]
+    },
+    "hurt": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        36,
+        -59
+       ],
+       "al": [
+        -14,
+        92
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        20,
+        -58
+       ],
+       "al": [
+        -22,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        20,
+        -42
+       ],
+       "al": [
+        -13,
+        81
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -50
+       ],
+       "al": [
+        0,
+        95
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        51,
+        -49
+       ],
+       "al": [
+        5,
+        93
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        70,
+        -55
+       ],
+       "al": [
+        13,
+        106
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        68,
+        -60
+       ],
+       "al": [
+        9,
+        106
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -64
+       ],
+       "al": [
+        5,
+        106
+       ]
+      }
+     ]
+    },
+    "attack": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        27,
+        -96
+       ],
+       "al": [
+        33,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -6
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -121,
+        175
+       ],
+       "al": [
+        113,
+        140
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -97,
+        137
+       ],
+       "al": [
+        61,
+        129
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -48,
+        86
+       ],
+       "al": [
+        54,
+        82
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -52,
+        52
+       ],
+       "al": [
+        43,
+        78
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -51,
+        53
+       ],
+       "al": [
+        45,
+        77
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -56,
+        43
+       ],
+       "al": [
+        44,
+        75
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        13,
+        100
+       ]
+      }
+     ]
+    },
+    "thrust": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        55,
+        -53
+       ],
+       "al": [
+        5,
+        92
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        24,
+        -68
+       ],
+       "al": [
+        -19,
+        61
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        66,
+        -55
+       ],
+       "al": [
+        22,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "ar": [
+        -28,
+        101
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        3
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -28,
+        101
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        4
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -52,
+        75
+       ],
+       "al": [
+        41,
+        79
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -61,
+        42
+       ],
+       "al": [
+        27,
+        65
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        13,
+        101
+       ]
+      }
+     ]
+    },
+    "slam": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        1,
+        2
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        27,
+        -96
+       ],
+       "al": [
+        33,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        -6
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -121,
+        174
+       ],
+       "al": [
+        113,
+        140
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        -3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -92,
+        144
+       ],
+       "al": [
+        51,
+        131
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -39,
+        96
+       ],
+       "al": [
+        51,
+        80
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -55,
+        59
+       ],
+       "al": [
+        45,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        7
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -46,
+        49
+       ],
+       "al": [
+        34,
+        68
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        6
+       ],
+       "w": -67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -43,
+        40
+       ],
+       "al": [
+        36,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        71,
+        -64
+       ],
+       "al": [
+        5,
+        98
+       ]
+      }
+     ]
+    },
+    "cast": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "flourish": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "dodge": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "triumph": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "debuffed": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "defeated": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "rising_cut": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "guard_high": {
+     "arms": [
+      {
+       "two": true,
+       "back": [
+        "ar"
+       ]
+      }
+     ]
+    },
+    "sweep": {
+     "fps": 20,
+     "frames": [
+      {
+       "lean": -2,
+       "ll": [
+        -11.0,
+        -7.0
+       ],
+       "lr": [
+        14.0,
+        9.0
+       ],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid",
+       "look": "e",
+       "gaze": 0,
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        25,
+        64
+       ],
+       "ar": [
+        67,
+        -61
+       ]
+      },
+      {
+       "lean": -6,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high",
+       "turn": -1,
+       "tilt": 1,
+       "two": true,
+       "hold": [
+        0,
+        4
+       ],
+       "w": 157.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        29,
+        67
+       ],
+       "ar": [
+        10,
+        -68
+       ]
+      },
+      {
+       "lean": 2,
+       "ll": [
+        -17.0,
+        -21.0
+       ],
+       "lr": [
+        24.0,
+        11.0
+       ],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 0,
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        21,
+        61
+       ],
+       "ar": [
+        -76,
+        42
+       ]
+      },
+      {
+       "lean": 9,
+       "lr": [
+        32,
+        12
+       ],
+       "ll": [
+        -24,
+        -36
+       ],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        6,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "gleam": true,
+       "al": [
+        46,
+        66
+       ],
+       "ar": [
+        -45,
+        87
+       ]
+      },
+      {
+       "lean": 9,
+       "ll": [
+        -23.0,
+        -35.0
+       ],
+       "lr": [
+        31.0,
+        12.0
+       ],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ],
+       "tilt": 15,
+       "two": true,
+       "hold": [
+        5,
+        5
+       ],
+       "w": -22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        46,
+        65
+       ],
+       "ar": [
+        -34,
+        63
+       ]
+      },
+      {
+       "lean": 8,
+       "lr": [
+        30,
+        12
+       ],
+       "ll": [
+        -22,
+        -34
+       ],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ],
+       "two": true,
+       "hold": [
+        3,
+        6
+       ],
+       "w": -45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        37,
+        67
+       ],
+       "ar": [
+        -47,
+        33
+       ]
+      },
+      {
+       "lean": 5,
+       "ll": [
+        -16.0,
+        -24.0
+       ],
+       "lr": [
+        22.0,
+        9.0
+       ],
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        17,
+        48
+       ],
+       "ar": [
+        50,
+        -47
+       ]
+      },
+      {
+       "lean": 2,
+       "lr": [
+        14,
+        6
+       ],
+       "ll": [
+        -10,
+        -14
+       ],
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid",
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "al": [
+        32,
+        52
+       ],
+       "ar": [
+        -74,
+        41
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "bastard": {
+   "title": "bastard sword in both hands ??",
+   "_note": "carried as the claymore; its blows are the style's own with the near hand on the hilt",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        4
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -69,
+        44
+       ],
+       "al": [
+        29,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -85,
+        48
+       ],
+       "al": [
+        35,
+        74
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        59,
+        -73
+       ],
+       "al": [
+        40,
+        75
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        45,
+        -56
+       ],
+       "al": [
+        48,
+        53
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        45,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        59,
+        -70
+       ],
+       "al": [
+        42,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -74
+       ],
+       "al": [
+        48,
+        70
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        46,
+        -57
+       ],
+       "al": [
+        43,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        44,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 135,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -71
+       ],
+       "al": [
+        41,
+        74
+       ]
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -88,
+        46
+       ],
+       "al": [
+        36,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        58,
+        -71
+       ],
+       "al": [
+        35,
+        67
+       ]
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        60,
+        -69
+       ],
+       "al": [
+        38,
+        66
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -86,
+        47
+       ],
+       "al": [
+        38,
+        59
+       ]
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -8,
+        -138
+       ],
+       "al": [
+        34,
+        51
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -141
+       ],
+       "al": [
+        30,
+        56
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -13,
+        -144
+       ],
+       "al": [
+        29,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -11,
+        -142
+       ],
+       "al": [
+        30,
+        57
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -2,
+        -131
+       ],
+       "al": [
+        32,
+        50
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        4
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -3,
+        -134
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -4,
+        -136
+       ],
+       "al": [
+        27,
+        58
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        1,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -6,
+        -137
+       ],
+       "al": [
+        26,
+        58
+       ]
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        56,
+        -89
+       ],
+       "al": [
+        13,
+        35
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -14,
+        -128
+       ],
+       "al": [
+        27,
+        48
+       ]
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        2,
+        3
+       ],
+       "w": 112.5,
+       "over": false,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -9,
+        -125
+       ],
+       "al": [
+        25,
+        59
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 67.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        69,
+        -79
+       ],
+       "al": [
+        14,
+        41
+       ]
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -72,
+        49
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -72,
+        49
+       ],
+       "al": [
+        29,
+        55
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        5
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -59,
+        42
+       ],
+       "al": [
+        19,
+        54
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -70,
+        50
+       ],
+       "al": [
+        22,
+        62
+       ]
+      }
+     ]
+    },
+    "ready_in": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        78,
+        -56
+       ],
+       "al": [
+        34,
+        67
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -67,
+        51
+       ],
+       "al": [
+        25,
+        61
+       ]
+      }
+     ]
+    },
+    "ready_out": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        4
+       ],
+       "w": 22.5,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -64,
+        52
+       ],
+       "al": [
+        28,
+        60
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -87,
+        46
+       ],
+       "al": [
+        32,
+        73
+       ]
+      }
+     ]
+    },
+    "guard": {
+     "arms": [
+      {
+       "two": true,
+       "hold": [
+        4,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -79,
+        52
+       ],
+       "al": [
+        40,
+        72
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -32,
+        95
+       ],
+       "al": [
+        68,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -57,
+        96
+       ],
+       "al": [
+        60,
+        89
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -49,
+        71
+       ],
+       "al": [
+        54,
+        71
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        63,
+        88
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        6,
+        2
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        97
+       ],
+       "al": [
+        63,
+        88
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        5,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        -54,
+        70
+       ],
+       "al": [
+        47,
+        74
+       ]
+      },
+      {
+       "two": true,
+       "hold": [
+        3,
+        3
+       ],
+       "w": 45,
+       "over": true,
+       "back": [
+        "ar"
+       ],
+       "ar": [
+        65,
+        -64
+       ],
+       "al": [
+        26,
+        72
+       ]
+      }
+     ]
+    },
+    "attack": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "thrust": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "slam": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "cast": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "flourish": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "dodge": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "hurt": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "triumph": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "debuffed": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "defeated": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "rising_cut": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    },
+    "guard_high": {
+     "arms": [
+      {
+       "two": true
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "title": "robe fire ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#761717",
+   "#88211b",
+   "#9a2e1e",
+   "#ac3d21"
+  ],
+  "robe_trim": [
+   "#260a09",
+   "#38110e",
+   "#4a1a12",
+   "#5c2516"
+  ],
+  "robe_pattern": [
+   "#c96426",
+   "#db7929",
+   "#ed8f2d",
+   "#ffa830"
+  ],
+  "robe_belt": [
+   "#0a0605",
+   "#1c100d",
+   "#2e1c16",
+   "#402a1e"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 2,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric",
+    "radiating=#b8482a"
+   ],
+   "own": [
+    "radiating=#b8482a"
+   ]
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#2a1a14",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#9a2e1e",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "none",
+  "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "fire",
+  "length": "ankle",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "sigils",
+  "pattern_color": "#ff9a30",
+  "pattern_tags": [
+   "radiating=#b8482a"
+  ],
+  "seed": 4,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#4a1a12",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 2
+ },
+ "garb_sig": "f38a3c6f",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-fire-skirt-ai.png"
+}

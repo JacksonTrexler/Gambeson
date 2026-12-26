@@ -1,0 +1,15 @@
+{
+ "title": "black coils ??",
+ "face": "purple-hair",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "coily", "ramp": "black", "seed": 4},
+ "joint": [6, 10],
+ "tolerance": 0,
+ "materials": {"hair": ["#15141c", "#262433", "#3a3648", "#555066"]},
+ "loose": {"back": [], "front": []},
+ "stiff": 50
+}

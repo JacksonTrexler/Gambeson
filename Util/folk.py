@@ -22,14 +22,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, rel
 from PIL import Image
 import rig
+import folk_body  # builds, species, idioms and the secondary response (docs/folk/body.md)
+import folk_materials as FM
+import folk_face
+import folk_tables  # constant tables shared with the GDScript runtime (Assets/rigs/tables/folk.json)
+import folk_compose  # composed animations: magic casts, variants, weapon tweaks, energy (docs/folk/magic.md)
+import folk_hair  # generated hair layers and beards (Util/folk_hair.py)
+import folk_grip  # grips: two hands on a weapon, the off-hand item (docs/folk/weapons.md)
+import folk_garb  # wizard hats, robes and hoods made from a figure's "garb" (docs/folk/garb.md)
 
 RIG = "folk"
 OUT = "Assets/uv/folk"
-UPPER, SHADE, TORSO = 16, 32, 64  # flag bits over the region id in a pixel's blue channel
-REST_W = 67.5  # the angle a weapon drawing rests at (nne): grip turns count 22.5 degree steps from it
-ADD = ("x", "air", "lean", "turn")  # pose numbers a live effect adds to
-LIMBS = ("al", "ar", "ll", "lr")
-CAPPED = "uUaAiIkK"  # limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
+from folk_tables import UPPER, SHADE, TORSO, SKIRT, REST_W, ADD, LIMBS, CAPPED, GLEAM, JOSTLE, LEGS, TRUNK, ARMS  # shared with UvFolk (Assets/rigs/tables/folk.json): UPPER, SHADE, TORSO, SKIRT are flag bits over the region id in a pixel's blue channel (SKIRT: a robe's skirt hanging from the hips over the legs, dressed only by the piece that has one: prepare skirt_i); REST_W the angle a weapon drawing rests at (nne), grip turns count 22.5 degree steps from it; ADD the pose numbers a live effect adds to; CAPPED limb bones run half a pixel past each joint, so a bent elbow or knee stays whole
 
 
 def R():
@@ -55,9 +59,31 @@ def rad(a):
     return a * math.pi / 180.0  # written out, as UvFolk does: the two runtimes round alike
 
 
+# libm (sin, cos, atan2) may differ in the last bit between machines (macOS vs glibc), and a pixel edge an ulp away then floors the
+# other way; +, -, *, / and sqrt are exact IEEE everywhere. So every trig result goes onto a 1e-6 grid before use (UvFolk.snap alike).
+SNAP = 1e6
+INSIDE = 1e-9
+JITTER = float(os.environ.get("FOLK_JITTER") or 0)  # a test hook: every trig result nudged by this much first (folk.py bake --jitter)
+
+
+def snap(x):
+    """A trig result on the 1e-6 grid, then 1e-9 toward zero (an exact 0.5 or 1 lands just inside, the side folk_qa likes best), so
+    last-bit noise (or JITTER) can't move it."""
+    q = math.floor((x + JITTER) * SNAP + 0.5) / SNAP
+    return q - INSIDE if q > 0 else (q + INSIDE if q < 0 else q)
+
+
+def sin(r):
+    return snap(math.sin(r))
+
+
+def cos(r):
+    return snap(math.cos(r))
+
+
 def d(a):
     r = rad(a)
-    return (math.sin(r), math.cos(r))
+    return (sin(r), cos(r))
 
 
 def add(p, q, k=1.0):
@@ -112,7 +138,7 @@ def anims(style):
             out[n] = dict(a, frames=[scaled(p, st0, st1, amp) for p in a["frames"]])
     for n, a in S.get("anims", {}).items():
         out[n] = a
-    return out
+    return folk_compose.composed(style, out)  # the rig's composed animations after them (docs/folk/magic.md)
 
 
 def scaled(p, st0, st1, amp):
@@ -136,20 +162,21 @@ def order(style):
 # ---- the skeleton ----
 def bones(body, pose):
     """The pose on a body: [(letter, A, B, w0, w1, flags)] in draw order, and the anchors. Coordinates in cell pixels (origin at the
-    rig's origin: feet stand on its row)."""
-    B = R()["bodies"][body]
+    rig's origin: feet stand on its row). body: a bodies name, or a body dict (folk_body.body_of: a figure's build over it)."""
+    B = body if isinstance(body, dict) else R()["bodies"][body]
     O = R()["origin"]
-    nl, nw = B["neck"]
+    nl, nw = B["neck"][0], B["neck"][1]
+    tuck = B["neck"][2] if len(B["neck"]) > 2 else 0  # the head rests this many rows down over the neck
     tl, tw0, tw1 = B["torso"]
     bl = B["belt"]
     hl, hw = B["hips"]
     au, af, ah, aw = B["arm"]
     lt, ls, lw, gap = B["leg"]
-    fl, fh = B["foot"]
+    fl, fh = B["foot"][0], B["foot"][1]
     drop = float(B.get("shoulder_drop", 1))
     lean = float(pose.get("lean", 0))
-    up = (math.sin(rad(lean)), -math.cos(rad(lean)))
-    rt = (math.cos(rad(lean)), math.sin(rad(lean)))
+    up = (sin(rad(lean)), -cos(rad(lean)))
+    rt = (cos(rad(lean)), sin(rad(lean)))
 
     def leg(P, side, spec):
         a1, a2 = spec[0], spec[1]
@@ -207,13 +234,25 @@ def bones(body, pose):
         if k in back:
             out += arms[k]
     out += legs["ll"] + legs["lr"]
-    out += [("s", P, add(P, up, -hl), hw, hw, flags("s")), ("b", belt_top, P, tw1, tw1, flags("b")),
-            ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n"))]
+    sk = []
+    if pose.get("skirt") in ("short", "long"):  # a robe hangs straight down from the hips: short past the knees, long to the feet
+        lg = pose["skirt"] == "long"
+        shin = lg and pose.get("skirt_len") == "shin"  # a garb robe's middle length: halfway down the shins (folk_garb)
+        ends = [add(legs[k][1][1], (legs[k][1][2][0] - legs[k][1][1][0], legs[k][1][2][1] - legs[k][1][1][1]), 0.5) if shin
+                else (legs[k][1][2] if lg else legs[k][0][2]) for k in ("ll", "lr")]
+        by = max(ends[0][1], ends[1][1]) + (0.5 if shin else (-0.5 if lg else 1.5))
+        mx = (ends[0][0] + ends[1][0]) / 2.0
+        spread = abs(ends[0][0] - ends[1][0]) + lw
+        ex = float(pose.get("skirt_w", 0))  # a garb robe's flare: wider at the hem
+        w1 = min(max(hw + (2.0 if lg else 1.0) + ex, spread), hw + (4.0 if lg else 3.0) + ex)
+        sk = [("s", P, (mx, by), hw, w1, flags("s") | SKIRT)]
+    out += [("s", P, add(P, up, -hl), hw, hw, flags("s"))] + sk + [("b", belt_top, P, tw1, tw1, flags("b")),
+            ("t", T, belt_top, tw0, tw1, flags("t")), ("n", N, T, nw, nw, flags("n") | SHADE)]
     for k in ("al", "ar"):
         if k not in back:
             out += arms[k]
     hx, hy = pose.get("head", [0, 0])
-    an["neck"] = [rnd(N[0]) - O[0] + int(hx), rnd(N[1]) - O[1] + int(hy)]
+    an["neck"] = [rnd(N[0]) - O[0] + int(hx), rnd(N[1]) - O[1] + int(hy) + int(tuck)]
     if pose.get("over"):
         an["weapon"] = "over"
     return out, an
@@ -225,7 +264,8 @@ def skin(body, pose):
     turn = int(pose.get("turn", 0))
     out = {}
     bl, an = bones(body, pose)
-    Bd = R()["bodies"][body]
+    Bd = body if isinstance(body, dict) else R()["bodies"][body]
+    sk_tex = pose.get("skirt_tex")  # a garb robe's skirt cloth [w, h]: its pixels by whole rows up from the hem, columns from the middle
     for ch, A, B, w0, w1, fl in bl:
         u0, v0, tw, th = rc[ch]
         axis = R()["letters"][ch].get("axis", "y")
@@ -249,6 +289,10 @@ def skin(body, pose):
                 v = v0 + int(math.floor((1.0 - fr if di[0] > 0 else fr) * th * 0.9999))
             if fl & TORSO and turn:
                 u = min(max(u + turn, u0), u0 + tw - 1)
+            if fl & SKIRT and sk_tex:
+                W, H = int(sk_tex[0]), int(sk_tex[1])
+                u = min(max(W // 2 + int(math.floor(dd)), 0), W - 1)
+                v = H - 1 - min(int(math.floor((1.0 - tt) * abs(dy) + 1e-6)), H - 1)  # whole rows up from the hem (1e-6: 4.0 never floors to 3)
             return (u, v, fl)
 
         # pixel-art skinning: a steep bone keeps whole rows (each row its width, shifted), a flat one whole columns; never rotated texels
@@ -289,6 +333,27 @@ def skin(body, pose):
             if k not in mine:
                 mine[k] = texel(s, 0.0)
             s += 0.5
+        rr = int(Bd.get("shoulder_round", 0)) if ch in "uU" else 0
+        if rr > 0:  # a rounded shoulder: the upper arm's outer top texels left off (r on its top row, r - 1 on the next)
+            for k in list(mine):
+                u, v, _ = mine[k]
+                edge = u - u0 if ch == "u" else u0 + tw - 1 - u
+                if (v == v0 and edge < min(rr, tw - 1)) or (v == v0 + 1 and edge < min(rr - 1, tw - 1)):
+                    del mine[k]
+        if ch == "n":  # the neck sits between the torso's back and its front: the collar (the torso's top texel row) stays over it
+            tv = rc["t"][1]
+            mine = {k: t3 for k, t3 in mine.items() if not (k in out and letter_at(out[k][0], out[k][1]) == "t" and out[k][1] == tv)}
+        if axis != "y" and len(Bd["foot"]) > 2:  # a shaped foot: its top row only over the heel and instep, the toe one row (no flat slabs)
+            keep = int(math.ceil(tw * float(Bd["foot"][2]) / float(Bd["foot"][0])))
+            for k in list(mine):
+                u, v, _ = mine[k]
+                if v == v0 and (u - u0 if axis == "x" else u0 + tw - 1 - u) >= keep:
+                    del mine[k]
+        if fl & SKIRT and sk_tex and len(sk_tex) > 2:  # a torn hem (folk_garb skirt_cut): its torn texels left out, what hangs behind shows
+            mine = {k: t3 for k, t3 in mine.items() if t3[1] < int(sk_tex[1]) - int(sk_tex[2 + t3[0]])}
+            for k in sorted(mine, key=lambda q: (q[1], q[0])):  # and no torn texel left hanging: in the hem rows each needs one above
+                if mine[k][1] >= int(sk_tex[1]) - 3 and (k[0], k[1] - 1) not in mine:
+                    del mine[k]
         out.update(mine)
     gy = R()["origin"][1]  # nothing below the ground row (a capped shin past a one-row foot)
     return {k: v for k, v in out.items() if k[1] < gy}, an
@@ -339,6 +404,7 @@ def cmd_bake(a):
 # ---- compose: a figure dressed (UvFolk.frame) ----
 def prepare(fig):
     import uv, parts
+    folk_garb.expand(fig)  # a figure's garb: its hat or hood, robe and component tags (in place)
     spec = parts.table("spec")
     ramps = fig.get("ramps", {})
     helmet = uv.load(uv.side_of(fig["helmet"])) if fig.get("helmet") else {}
@@ -353,7 +419,13 @@ def prepare(fig):
            "hair": uv.recolored(fig["hair"], ramps, spec)[0] if fig.get("hair") and covers == "none" else None,
            "helm": uv.recolored(fig["helmet"], ramps, spec)[0] if fig.get("helmet") else None,
            "eye_at": parts.table("bodies")["bodies"]["medium"]["eyes"]["at"][0], "weapon": {}, "head_at": (-4, -8), "gap": 3,
-           "darker": darker(fig.get("textures", []), ramps, spec), "hair_at": (-6, -10), "helm_at": (-6, -10)}
+           "darker": darker(fig.get("textures", []), ramps, spec), "hair_at": (-6, -10), "helm_at": (-6, -10), "skirt": None, "skirt_i": -1}
+    for i, t in enumerate(fig.get("textures", [])):  # a robe's skirt: the last piece that has one
+        sl = uv.load(uv.side_of(t)).get("skirt")
+        if sl in ("short", "long"):
+            ctx["skirt"], ctx["skirt_i"] = sl, i
+    if ctx["skirt_i"] >= 0:
+        folk_garb.skirt_of(ctx, uv.load(uv.side_of(fig["textures"][ctx["skirt_i"]])))
     for k, key in (("hair", "hair_at"), ("helmet", "helm_at")):  # a hair or helmet split from a unit's head sits by the head's own joint
         if fig.get(k):
             js = uv.load(uv.side_of(fig[k])).get("joint")
@@ -367,6 +439,19 @@ def prepare(fig):
             ctx["eye_at"] = hs["eye_at"]
         ctx["gap"] = int(hs.get("eye_gap", 3))
         ctx["hair_mask"] = hair_mask(fig["head"], spec)
+        hpx = img_px(head)
+        ctx["head_still"] = {k for k in ctx["hair_mask"] if any((k[0], y) in hpx and (k[0], y) not in ctx["hair_mask"] for y in range(k[1]))}
+    if head is not None and ctx["hair"] is not None and uv.load(uv.side_of(fig["hair"])).get("joint"):
+        ctx["hair_split"] = True  # a hair split from this unit's head (split-head): it holds firm where the face is under it
+        ha, hd = ctx["hair_at"], ctx["head_at"]
+        ctx["hair_still"] = held_still(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]))
+        ctx["hair_parts"] = hair_parts(img_px(ctx["hair"]), img_px(head), (ha[0] - hd[0], ha[1] - hd[1]), ctx["eye_at"][1], -hd[0],
+                                       ctx["hair_still"])
+    if head is not None and ctx["helm"] is not None and not uv.load(uv.side_of(fig["helmet"])).get("joint"):
+        seat_helm(ctx)
+    folk_hair.prepare(fig, ctx)  # a generated hair's own layers, a beard (Util/folk_hair.py)
+    folk_face.prepare(fig, ctx)  # the nose and mouth shaded on the head (Util/folk_face.py)
+    folk_garb.sway_prepare(fig, ctx)  # a garb hat's tip swung either way (helm_sway)
     return ctx
 
 
@@ -390,19 +475,18 @@ def hair_mask(png, spec):
     return out
 
 
-JOSTLE = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
-def jostle(px, mask, j, eye_row):
+def jostle(px, mask, j, eye_row, fixed=None):
     """Hair pixels {(x, y): colour} jostled j = [direction, 1 or 2]. Hair that hangs past the eyes (rows from eye_row down) swings from
     there, the lower the more; hair that stops above them moves at its top, the higher the more (a tuft bouncing). Each moves that way by
     degree x its depth over the furthest's, rounded; a gap left inside along the way is closed. mask: which pixels are hair (None: all).
-    UvFolk.jostle is the same."""
+    fixed: hair that holds still (a beard under the face, hair over the scalp). A tuft never drops over the eyes. UvFolk.jostle."""
     if not j or int(j[1]) <= 0 or j[0] not in JOSTLE:
         return px
     deg = int(j[1])
     dx, dy = JOSTLE[j[0]]
-    hair = sorted([k for k in px if mask is None or k in mask], key=lambda k: (k[1], k[0]))
+    hair = sorted([k for k in px if (mask is None or k in mask) and not (fixed and k in fixed)], key=lambda k: (k[1], k[0]))
     if not hair:
         return px
     hang = [k for k in hair if k[1] >= eye_row]
@@ -419,6 +503,8 @@ def jostle(px, mask, j, eye_row):
     for k in moving:
         m = (2 * deg * depth[k] + far) // (2 * far)
         t = (k[0] + dx * m, k[1] + dy * m)
+        if not hang and t[1] >= eye_row - 1:
+            t = k  # a tuft stays off the eyes
         out[t] = px[k]
         moved.add(t)
     fills = {}
@@ -428,6 +514,122 @@ def jostle(px, mask, j, eye_row):
             fills[k] = out[b] if b in moved else out[a]
     out.update(fills)
     return out
+
+
+def tilt_offset(d):
+    """A tilt's 1 px nudge of the whole head (UvFolk._tilt_offset)."""
+    d = d % 16
+    if d % 2 == 1:
+        d = d + 1 if (d + 1) % 4 == 0 else d - 1
+    a = rad(d * 22.5)
+    return (rnd(cos(a)), -rnd(sin(a)))
+
+
+def seat_helm(ctx):
+    """A helmet (one not split from this head) seated on the head: its widest, lowest row (the brim) 1 row above the eyes, its middle
+    over the head's, and the head under it cut off above the brim (the user, 2026-12-24: helmets breaking; the crown goes under the
+    helm, a bald head under it). UvFolk._seat_helm alike."""
+    hp = img_px(ctx["helm"])
+    rows = {}
+    for (x, y) in hp:
+        rows.setdefault(y, []).append(x)
+    brim = max(sorted(rows), key=lambda y: (len(rows[y]), y))
+    cx = (min(rows[brim]) + max(rows[brim])) // 2
+    ey = ctx["head_at"][1] + ctx["eye_at"][1]
+    ctx["helm_at"] = (-cx, ey - 1 - brim)
+    ctx["helm_cut"] = ey - 1
+
+
+def squashed(px, at, neck, tilt):
+    """A head layer's pixels placed absolutely. No longer squashed toward a tilt: folding rows together lost them and broke heads apart
+    (the user, 2026-12-24: "heads are deconstructing"), so a tilt only nudges the whole head 1 px (tilt_offset) (UvFolk._squashed)."""
+    return {(kx + at[0], ky + at[1]): c for (kx, ky), c in px.items()}
+
+
+def gaze(pose):
+    """The eyes' offsets [left, right] for the pose's gaze and gaze_add (UvFolk._gaze)."""
+    ex = pose.get("gaze_add") or (0, 0)
+    ex = (int(ex[0]), int(ex[1]))
+    g = pose.get("gaze")
+    if g is None:
+        return [ex, ex]
+    d = int(g) % 16
+
+    def off(e):
+        a = rad((e % 16) * 22.5)
+        return (rnd(cos(a)) + ex[0], -rnd(sin(a)) + ex[1])
+    return [off(d), off(d)] if d % 2 == 0 else [off(d - 1), off(d + 1)]
+
+
+def held_still(hair_px, face_px, shift):
+    """Hair that holds still as the rest jostles: each hair pixel with a face pixel above it in its column (a beard under the face,
+    hair over the scalp). shift: the hair's place in the face's coordinates. UvFolk.held_still."""
+    cols = {}
+    for (x, y) in face_px:
+        cols[x] = min(cols.get(x, y), y)
+    return {(x, y) for (x, y) in hair_px if (x + shift[0]) in cols and cols[x + shift[0]] < y + shift[1]}
+
+
+def hair_parts(hair, face, shift, eye_row, mid, still):
+    """A split hair as (core, back, front), each {(x, y): colour} in the hair's coordinates: the core (over the scalp, above the eyes
+    and within the face's width, or held still) stays firm under the eyes; the loose strands jostle, those behind the neck's column
+    drawn under the body, the rest over the eyes (the user, 2026-12-24: "give hair core and dangly components"). UvFolk.hair_parts."""
+    xs = [x for x, _ in face]
+    lo, hi = (min(xs), max(xs)) if xs else (0, -1)
+    core, back, front = {}, {}, {}
+    for (x, y), c in hair.items():
+        fx, fy = x + shift[0], y + shift[1]
+        if (x, y) in still or (fy < eye_row and lo <= fx <= hi):
+            core[(x, y)] = c
+        elif fx < mid:
+            back[(x, y)] = c
+        else:
+            front[(x, y)] = c
+    return core, back, front
+
+
+
+
+def letter_at(u, v):
+    rest = R()["rest"]
+    return rest[v][u] if 0 <= v < len(rest) and 0 <= u < len(rest[v]) else "."
+
+
+def rank_of(ch, b):
+    """How near the viewer a body pixel's part is: a far arm -1, legs 0, the trunk (and a robe's skirt) 1, a near arm 2."""
+    if ch in LEGS:
+        return 0
+    if ch == "b" and not b & SKIRT:  # the belt sits a step out from the trunk: the piece below it takes its shadow (the user, 2026-12-26)
+        return 2
+    if ch in TRUNK:
+        return 1
+    if ch in ARMS:
+        return -1 if b & SHADE else 2
+    return None
+
+
+def dim(c):
+    return ((c[0] * 192) >> 8, (c[1] * 192) >> 8, (c[2] * 192) >> 8, c[3])
+
+
+def shaded(img, ctx, rank, trunk):
+    """Shading over the dressed body (the user, 2026-12-24: "torsos need more shading", "slight shadow shading to components right
+    underneath"): the torso's edge columns a tone down, and a faint dark line under each part on the part beneath it. UvFolk.shaded."""
+    cur = {k: img.getpixel(k) for k in rank}
+    out = {}
+    for (x, y) in sorted(trunk, key=lambda k: (k[1], k[0])):
+        if (x - 1, y) not in trunk or (x + 1, y) not in trunk:
+            out[(x, y)] = shade(ctx, cur[(x, y)])
+    for (x, y) in sorted(rank, key=lambda k: (k[1], k[0])):
+        r = rank[(x, y)]
+        if r < 3 and rank.get((x, y - 1), -9) > r:
+            out[(x, y)] = dim(out.get((x, y), cur[(x, y)]))
+    for (x, y) in sorted(rank, key=lambda k: (k[1], k[0])):  # under the chin: a gap beside the body below takes the chin's shadow,
+        q = (x, y + 1)                                       # so the head sits on the torso (the user, 2026-12-25: "rough on right side")
+        if rank[(x, y)] == 3 and q not in rank and q[1] < img.height and any(rank.get((x + d, y + 1), 9) < 3 for d in (-1, 1)):
+            out[q] = dim(dim(cur[(x, y)]))
+    for k, c in out.items():
+        img.putpixel(k, c)
 
 
 def img_px(img):
@@ -484,12 +686,19 @@ def frame(fig, ctx, pose, sub=None, pad=0):
     sub = sub or {}
     cell, O = R()["cell"], R()["origin"]
     tw, th = R()["texture"]
-    px, fr = skin(fig.get("body", "medium"), pose)
+    if ctx.get("skirt") and not pose.get("skirt"):
+        pose = dict(pose, skirt=ctx["skirt"], skirt_len=ctx.get("skirt_len", ""), skirt_w=ctx.get("skirt_w", 0))  # a robe's skirt over the legs
+        if "skirt_size" in ctx:
+            pose["skirt_tex"] = list(ctx["skirt_size"]) + list(ctx.get("skirt_cut", []))  # + a torn hem's depth per column (folk_garb)
+    px, fr = skin(folk_body.body_of(fig), pose)  # its body with its build (folk_body)
     img = Image.new("RGBA", (cell + 2 * pad, cell), (0, 0, 0, 0))
     o = (O[0] + pad, O[1])
     over = pose.get("over", False) or sub.get("weapon") == "over"
     grip = int(sub.get("grip", 0))
     hands = []
+    own = FM.owners(fig, ctx)  # material tags (Util/folk_materials.py): which part drew each pixel; None (nothing kept) untagged
+    hown = {}
+    rank, trunk = {}, set()  # shading (shaded): how near each body pixel's part is, and the torso's pixels
 
     def held():
         if "hand" not in ctx["weapon"]:
@@ -502,57 +711,115 @@ def frame(fig, ctx, pose, sub=None, pad=0):
             X, Y = o[0] + hx + x, o[1] + hy + y
             if 0 <= X < img.width and 0 <= Y < img.height:
                 img.putpixel((X, Y), c)
+                if own is not None:
+                    own[(X, Y)] = (FM.WEAPON, X, Y)
 
+    look = sub.get("look") or pose.get("look") or ""
+    lx, ly = uv.LOOK.get(look, (0, 0))
+    nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
+    tilt = pose.get("tilt")  # 0 to 15 (22.5 degrees each, 0 to screen right, counterclockwise): the head turns that way
+    if tilt is not None:
+        t0 = tilt_offset(int(tilt))
+        nx, ny = nx + t0[0], ny + t0[1]
+    turn = max(-2, min(2, int(pose.get("turn", 0))))  # -2 to 2: the head turned toward screen left or right; at 2 the far eye is hidden
+    nx += (turn > 0) - (turn < 0)
+    hparts = None  # a split hair's firm core and its loose strands, behind and in front, jostled (prepare: hair_parts)
+    if ctx["hair"] and ctx.get("hair_parts"):
+        ha = ctx["hair_at"]
+        hj = FM.hair_of(fig, ctx, pose, FM.HAIR)
+        if ctx.get("hair_side"):
+            hj = folk_hair.motion(hj, ctx["hair_side"])  # its own stiffness
+        eh = ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]
+        core, back, front = ctx["hair_parts"]
+        hparts = (dict(core), jostle(dict(back), None, hj, eh), jostle(dict(front), None, hj, eh), (nx + ha[0], ny + ha[1]))
+        sq = squashed(hparts[1], hparts[3], (nx, ny), tilt)  # the strands behind: under the body and the head
+        put_px(img, sq, (0, 0))
+        FM.claim(own, img, sq, (0, 0), FM.HAIR, (nx, ny))
     if fig.get("weapon") and not over:
         held()
     for (x, y), (u, v, b) in sorted(px.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         X, Y = x + pad, y
         if not (0 <= X < img.width and 0 <= Y < img.height):
             continue
-        for t in reversed(ctx["texs"]):
+        for ti in range(len(ctx["texs"]) - 1, -1, -1):
+            if b & SKIRT and ti != ctx.get("skirt_i", -1):
+                continue
+            t = ctx["skirt_img"] if b & SKIRT and "skirt_img" in ctx else ctx["texs"][ti]
             if u < tw and v < th and t[u, v][3]:
                 c = t[u, v]
                 if b & SHADE:
                     c = shade(ctx, c)
                 img.putpixel((X, Y), c)
+                ch = "s" if b & SKIRT else letter_at(u, v)
+                rk = rank_of(ch, b)
+                if rk is not None:
+                    rank[(X, Y)] = rk
+                    if ch in "tbs":  # the trunk: torso, and the pelvis and a skirt below it (edge columns a tone down)
+                        trunk.add((X, Y))
+                    else:
+                        trunk.discard((X, Y))
+                if own is not None:
+                    own[(X, Y)] = hown[(X, Y)] = (ti, u, v)
                 if b & 15 == 5:
                     hands.append((X, Y, c))
                 break
-    look = sub.get("look") or pose.get("look") or ""
-    lx, ly = uv.LOOK.get(look, (0, 0))
-    nx, ny = o[0] + fr["neck"][0] + lx, o[1] + fr["neck"][1] + ly
+    stack = []  # the head's layers (pixels, top-left, owner), squashed together toward the way it tilts
+    eyes_layer = None
     if ctx["head"]:
-        hx, hy = nx + ctx["head_at"][0], ny + ctx["head_at"][1]
-        if pose.get("hair"):
-            put_px(img, jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), pose["hair"], ctx["eye_at"][1]), (hx, hy))
-        else:
-            uv.put(img, ctx["head"], (hx, hy))
+        at = (nx + ctx["head_at"][0], ny + ctx["head_at"][1])
+        hp = jostle(img_px(ctx["head"]), ctx.get("hair_mask", set()), FM.hair_of(fig, ctx, pose, FM.HEAD), ctx["eye_at"][1],
+                    ctx.get("head_still"))
+        stack.append((hp, at, FM.HEAD))
+        stack.append((folk_face.pixels(ctx, pose, hp), at, FM.HEAD))  # the face's shading (Util/folk_face.py)
+        if ctx.get("beard"):
+            stack.append(folk_hair.beard_layer(ctx, pose, (nx, ny)))  # a beard on the jaw, its strands swaying
         which = sub.get("eyes") or pose.get("eyes") or ctx["eye"]
-        if which:  # the eye layer's two eyes, the right one moved to the head's own gap between them
-            e = eyes_img(fig, ctx, which)
-            ep = e.load()
-            for yy in range(e.height):
-                for xx in range(e.width):
-                    if ep[xx, yy][3]:
-                        X = hx + ctx["eye_at"][0] + xx + (ctx["gap"] - 3 if xx >= 2 else 0)
-                        Y = hy + ctx["eye_at"][1] + yy
-                        if 0 <= X < img.width and 0 <= Y < img.height:
-                            img.putpixel((X, Y), ep[xx, yy])
-    if ctx["hair"]:
+        if which:  # the eye layer: placed on the face by the gaze and turn, its lids softened (Util/folk_face.py)
+            moved = folk_face.eyes(ctx, which, pose, turn, hp)
+            eyes_layer = (moved, (at[0] + ctx["eye_at"][0], at[1] + ctx["eye_at"][1]), FM.EYES)
+    if hparts:  # the hair's core under the eyes, its loose strands in front over them
+        stack.append((hparts[0], hparts[3], FM.HAIR))
+        if eyes_layer:
+            stack.append(eyes_layer)
+        stack.append((hparts[2], hparts[3], FM.HAIR))
+    elif eyes_layer:
+        stack.append(eyes_layer)
+    if ctx["hair"] and not hparts:
         ha = ctx["hair_at"]
-        put_px(img, jostle(img_px(ctx["hair"]), None, pose.get("hair"), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1]), (nx + ha[0], ny + ha[1]))
+        hp = jostle(img_px(ctx["hair"]), None, FM.hair_of(fig, ctx, pose, FM.HAIR), ctx["head_at"][1] + ctx["eye_at"][1] - ha[1],
+                    ctx.get("hair_still"))
+        stack.append((hp, (nx + ha[0], ny + ha[1]), FM.HAIR))
     if ctx["helm"]:
-        uv.put(img, ctx["helm"], (nx + ctx["helm_at"][0], ny + ctx["helm_at"][1]))
+        hat = pose.get("hat") or (0, 0)  # a jolt of the helmet or hat, [dx, dy] (a spooked jump)
+        hm, ho = ctx.get("helm_sway", {}).get(folk_garb.sway_of(fig, pose, sub), (ctx["helm"], (0, 0)))  # a garb hat's tip swings
+        stack.append((img_px(hm), (nx + ctx["helm_at"][0] + ho[0] + int(hat[0]), ny + ctx["helm_at"][1] + ho[1] + int(hat[1])), FM.HELM))
+    for lpx, at, src in stack:
+        if "helm_cut" in ctx and src != FM.HELM:  # under a seated helmet: the head, hair and eyes stop at its brim
+            cut = ny + ctx["helm_cut"]
+            lpx = {k: c for k, c in lpx.items() if k[1] + at[1] >= cut}
+        sq = squashed(lpx, at, (nx, ny), tilt)
+        put_px(img, sq, (0, 0))
+        FM.claim(own, img, sq, (0, 0), src, (nx, ny))
+        for k in sq:
+            if k in rank or (0 <= k[0] < img.width and 0 <= k[1] < img.height):
+                rank[k] = 3
+                trunk.discard(k)
+    shaded(img, ctx, {k: r for k, r in rank.items() if 0 <= k[0] < img.width and 0 <= k[1] < img.height}, trunk)
     if fig.get("weapon") and over:
         held()
         for X, Y, c in hands:
             img.putpixel((X, Y), c)
+            if own is not None:
+                own[(X, Y)] = hown[(X, Y)]
+    folk_grip.offhand(img, fig, ctx, fr, o, pose, hands)  # the off-hand item in the near hand (docs/folk/weapons.md)
+    if own is not None:  # material tags change their parts' pixels (Util/folk_materials.py)
+        FM.apply(img, fig, ctx, pose, sub, own)
     if sub.get("gleam") or pose.get("gleam"):
         gleam(img, fig, ctx, fr, o, grip)
+    folk_compose.energy(img, fig, ctx, fr, o, pose, sub)  # a pose's magic energy over it (docs/folk/magic.md)
     return img
 
 
-GLEAM = [(0xf4, 0xf6, 0xf7, 255), (0xcf, 0xe0, 0xff, 255)]
 
 
 def gleam(img, fig, ctx, fr, o, more):
@@ -568,17 +835,34 @@ def gleam(img, fig, ctx, fr, o, more):
             img.putpixel((X, Y), c)
 
 
-def compose(fig):
-    """Every frame of the figure's style, in strip order; a frame named in fig['fx'] with that live effect over it."""
+def armed(A, wset):
+    """A style's animations as the game plays them for a weapon set (UvFolk.armed): composed casts tweaked for it
+    (folk_compose.tweaked), then the set's own animations (frames: a bow's draw) or its arms over the style's, frame for frame."""
+    A = folk_compose.tweaked(A, wset)
+    wset = folk_compose.plain_set(wset)  # the gate's mark off (folk_compose.casting_set)
+    out = dict(A)
+    for n, w in R().get("weapons", {}).get(wset, {}).get("anims", {}).items():
+        if "frames" in w:
+            out[n] = w
+        elif "arms" in w and n in out:
+            fs, arms = out[n]["frames"], w["arms"]  # frame for frame; a style's longer or shorter blow spreads the arms over its frames
+            out[n] = dict(out[n], frames=[dict(f, **arms[i % len(arms) if len(fs) == len(arms) else i * len(arms) // len(fs)]) for i, f in enumerate(fs)])
+    return out
+
+
+def compose(fig, pad=0):
+    """Every frame of the figure's style armed for its weapon (armed), in strip order; a frame named in fig['fx'] with that live effect over it. pad: columns each side past the cell (the game keeps 8: UvDoll.PAD)."""
     style = fig.get("style", R()["default_style"])
     ctx = prepare(fig)
     out = []
     fx = {int(k): v for k, v in fig.get("fx", {}).items()}
     i = 0
-    for n, a in anims(style).items():
-        for p in a["frames"]:
-            pose = full(style, p)
-            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose))
+    st = stand(style)
+    for n, a in armed(anims(style), folk_compose.casting_set(fig)).items():  # only casters get the composed casts (folk_compose gate)
+        for k, p in enumerate(a["frames"]):
+            pose = folk_body.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (folk_body)
+            pose = folk_grip.gripped(fig, pose)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
+            out.append(frame(fig, ctx, pose_plus(pose, fx[i]) if i in fx else pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
             i += 1
     return out
 
@@ -593,7 +877,7 @@ def strip(frames):
 def cmd_compose(a):
     for p in a.figures:
         out = a.out or os.path.splitext(rig.path(p))[0] + ".png"
-        strip(compose(rig.load(p))).save(out)
+        strip(compose(rig.load(p), a.pad)).save(out)
         print("wrote", rel(out))
 
 
@@ -829,6 +1113,8 @@ def check(rep):
     """The rig's styles pose every animation on every body inside the cell; baked strips match the poses; figures compose."""
     Rg = R()
     cell = Rg["cell"]
+    for e in folk_tables.check():  # the literal GDScript enums against Assets/rigs/tables/folk.json
+        rep("error", e)
     for style, S in Rg["styles"].items():
         if "stand" not in S:
             rep("error", "folk style %s: no stand pose" % style)
@@ -855,6 +1141,19 @@ def check(rep):
                     rep("warn", "%s frame %d: the body touches the cell's edge" % (rel(png), f))
                 if not full_px:
                     rep("error", "%s frame %d: empty" % (rel(png), f))
+    global JITTER
+    for style in ("heavy", "nimble"):  # the bake is machine-proof: trig nudged by +-1e-12 (last-bit libm noise and more) moves nothing
+        want = strip_of(style, "medium")[:2]
+        for j in (1e-12, -1e-12):
+            JITTER = j
+            try:
+                got = strip_of(style, "medium")[:2]
+            finally:
+                JITTER = 0.0
+            if got[1] != want[1] or px_list(got[0]) != px_list(want[0]):
+                rep("error", "folk %s medium: trig nudged by %g changes the bake (a float lands on a pixel edge: snap it)" % (style, j))
+    folk_body.check(rep)
+    folk_compose.check(rep)
     for p in figures():
         try:
             compose(rig.load(p))
@@ -880,6 +1179,7 @@ def main():
     c = sp.add_parser("compose")
     c.add_argument("figures", nargs="+")
     c.add_argument("--out")
+    c.add_argument("--pad", type=int, default=0, help="columns each side past the 32 px cell (the game keeps 8)")
     c.set_defaults(fn=cmd_compose)
     s = sp.add_parser("sheet")
     s.add_argument("--out")
@@ -908,6 +1208,7 @@ def main():
     sh = sp.add_parser("split-head")
     sh.add_argument("id")
     sh.set_defaults(fn=cmd_split_head)
+    folk_body.add_commands(sp)
     a = ap.parse_args()
     a.fn(a)
 

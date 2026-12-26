@@ -19,5 +19,6 @@
   "skin": "#8a775e",
   "eye": "black"
  },
- "hair": "Assets/uv/parts/folk/halfling-hair-ai.png"
+ "hair": "Assets/uv/parts/folk/halfling-hair-ai.png",
+ "species": "halfling"
 }

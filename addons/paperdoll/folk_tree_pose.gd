@@ -1,0 +1,594 @@
+@tool
+class_name FolkTreePose
+extends RefCounted
+
+# The live part tree's maths (docs/folk/tree.md), apart from any node: a folk pose cut into separate parts, each a drawing of its own
+# pixels hung on a joint, and the in-betweens between key poses at whole-pixel steps. FolkTree (folk_tree.gd) shows a cut as Sprite2D
+# nodes; render() composites the same layers on the CPU (the parity check against UvFolk.frame, Tests/folk_tree_test.gd).
+#
+# A cut: {"layers": [{name, node, z, px: {Vector2i (cell pixel): Color}}] in draw order, "joints": {node: Vector2i (cell pixel)}}.
+# Each part is skinned alone, as UvFolk.skin skins it inside the whole body (skin_bone is that loop for one bone), so a part keeps the
+# pixels the parts over it hide: a limb that swings out from behind the torso is whole. Parts never rotate smoothly: a lean or a limb
+# angle is a new drawing sheared by rows (or columns, for a flat bone) as the baked skin does it; a tilt moves a part and the parts it
+# carries by whole pixels.
+
+const PARENT := {"pelvis": "", "hip_l": "pelvis", "knee_l": "hip_l", "ankle_l": "knee_l", "hip_r": "pelvis", "knee_r": "hip_r",
+	"ankle_r": "knee_r", "torso": "pelvis", "neck": "torso", "head": "neck", "shoulder_l": "torso", "elbow_l": "shoulder_l",
+	"wrist_l": "elbow_l", "shoulder_r": "torso", "elbow_r": "shoulder_r", "wrist_r": "elbow_r"}
+# bone letter -> [part name, the joint it hangs on]
+const BONE := {"u": ["upper_arm_l", "shoulder_l"], "a": ["forearm_l", "elbow_l"], "h": ["hand_l", "wrist_l"],
+	"U": ["upper_arm_r", "shoulder_r"], "A": ["forearm_r", "elbow_r"], "H": ["hand_r", "wrist_r"],
+	"i": ["thigh_l", "hip_l"], "k": ["shin_l", "knee_l"], "f": ["foot_l", "ankle_l"],
+	"I": ["thigh_r", "hip_r"], "K": ["shin_r", "knee_r"], "F": ["foot_r", "ankle_r"],
+	"s": ["hips", "pelvis"], "b": ["belt", "pelvis"], "t": ["torso_back", "torso"], "n": ["neck", "neck"]}
+
+
+# ---- skinning one bone (UvFolk.skin's loop for a single bone; Tests/folk_tree_test.gd checks the merge equals UvFolk.skin) ----
+static func skin_bone(bone: Array, Bd: Dictionary, turn: int, skv := Vector2i.ZERO, skt: Variant = null) -> Dictionary:  # skv: a garb robe's skirt cloth size (pose skirt_tex)
+	var rc := UvFolk.rects()
+	var ch: String = bone[0]
+	var A: Array = bone[1]
+	var B: Array = bone[2]
+	var w0: float = bone[3]
+	var w1: float = bone[4]
+	var fl: int = bone[5]
+	var r: Rect2i = rc[ch]
+	var axis := String(UvFolk.R()["letters"][ch].get("axis", "y"))
+	var ax: float = A[0]
+	var ay: float = A[1]
+	var dx: float = float(B[0]) - ax
+	var dy: float = float(B[1]) - ay
+	var L := sqrt(dx * dx + dy * dy)
+	var dix := dx / L if L > 1e-9 else 0.0
+	var diy := dy / L if L > 1e-9 else 1.0
+	var nx := diy
+	var ny := -dix
+	var wm := maxf(w0, w1) / 2.0 + 1
+	var x0 := int(floor(minf(ax, B[0]) - wm))
+	var x1 := int(ceil(maxf(ax, B[0]) + wm))
+	var y0 := int(floor(minf(ay, B[1]) - wm))
+	var y1 := int(ceil(maxf(ay, B[1]) + wm))
+	var steep := absf(dy) >= absf(dx)
+	var cap := 0.5 / L if UvFolk.CAPPED.contains(ch) and L > 1e-9 else 0.0
+	var corner := float(Bd.get("shoulder_slope", 0)) if ch == "t" else 0.0
+	var sg := (1.0 if nx >= 0 else -1.0) if steep else (1.0 if ny >= 0 else -1.0)
+	var mine := {}
+	if L <= 1e-9:
+		mine[Vector2i(int(floor(ax)), int(floor(ay)))] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, 0.0, 0.0, skv, absf(dy))
+	elif steep:
+		for y in range(y0, y1 + 1):
+			var tt := (y + 0.5 - ay) / dy
+			if tt < -cap or tt > 1 + cap:
+				continue
+			var cx := ax + tt * dx
+			var w := w0 + (w1 - w0) * minf(tt, 0.9999)
+			var lim := w / 2.0 - (corner if tt * L < 1.0 else 0.0)
+			for x in range(x0, x1 + 1):
+				var off := x + 0.5 - cx
+				if absf(off) <= lim:
+					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
+	else:
+		for x in range(x0, x1 + 1):
+			var tt := (x + 0.5 - ax) / dx
+			if tt < -cap or tt > 1 + cap:
+				continue
+			var cy := ay + tt * dy
+			var w := w0 + (w1 - w0) * minf(tt, 0.9999)
+			for y in range(y0, y1 + 1):
+				var off := y + 0.5 - cy
+				if absf(off) <= w / 2.0:
+					mine[Vector2i(x, y)] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, tt * L, off * sg, skv, absf(dy))
+	var s := 0.0
+	while s < L:
+		var k := Vector2i(int(floor(ax + dix * s)), int(floor(ay + diy * s)))
+		if not mine.has(k):
+			mine[k] = UvFolk._texel(r, axis, fl, turn, dix, L, w0, w1, s, 0.0, skv, absf(dy))
+		s += 0.5
+	var rr := int(Bd.get("shoulder_round", 0)) if ch == "u" or ch == "U" else 0
+	if rr > 0:
+		for k: Vector2i in mine.keys():
+			var t3: Vector3i = mine[k]
+			var edge := t3.x - r.position.x if ch == "u" else r.position.x + r.size.x - 1 - t3.x
+			if (t3.y == r.position.y and edge < mini(rr, r.size.x - 1)) or (t3.y == r.position.y + 1 and edge < mini(rr - 1, r.size.x - 1)):
+				mine.erase(k)
+	if axis != "y" and (Bd["foot"] as Array).size() > 2:
+		var keep := int(ceil(r.size.x * float(Bd["foot"][2]) / float(Bd["foot"][0])))
+		for k: Vector2i in mine.keys():
+			var t3: Vector3i = mine[k]
+			if t3.y == r.position.y and (t3.x - r.position.x if axis == "x" else r.position.x + r.size.x - 1 - t3.x) >= keep:
+				mine.erase(k)
+	if (fl & UvFolk.SKIRT) != 0 and skt is Array and (skt as Array).size() > 2:  # a torn hem, as UvFolk.skin leaves it out
+		for k: Vector2i in mine.keys():
+			var t3: Vector3i = mine[k]
+			if t3.y >= int(skt[1]) - int(skt[2 + t3.x]):
+				mine.erase(k)
+		var ks: Array = mine.keys()
+		ks.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+		for k: Vector2i in ks:
+			if (mine[k] as Vector3i).y >= int(skt[1]) - 3 and not mine.has(k + Vector2i(0, -1)):
+				mine.erase(k)
+	var gy := int(UvFolk.R()["origin"][1])  # nothing below the ground row
+	for k: Vector2i in mine.keys():
+		if k.y >= gy:
+			mine.erase(k)
+	return mine
+
+
+# The whole body merged from the parts as UvFolk.skin merges them (the neck under the torso's collar row): for the drift check.
+static func merged(body: Variant, pose: Dictionary) -> Dictionary:
+	var Bd: Dictionary = body if body is Dictionary else UvFolk.R()["bodies"][body]
+	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
+	var out := {}
+	var skt: Variant = pose.get("skirt_tex")
+	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
+	for bone: Array in UvFolk.bones(Bd, pose)[0]:
+		var mine := skin_bone(bone, Bd, int(pose.get("turn", 0)), skv, skt)
+		if bone[0] == "n":
+			for k: Vector2i in mine.keys():
+				if out.has(k):
+					var o3: Vector3i = out[k]
+					if UvFolk.letter_at(o3.x, o3.y) == "t" and o3.y == tv:
+						mine.erase(k)
+		out.merge(mine, true)
+	return out
+
+
+static func _fl(p: Array) -> Vector2i:
+	return Vector2i(int(floor(float(p[0]))), int(floor(float(p[1]))))
+
+
+# The pose as the figure draws it (a robe's skirt over the legs, as UvFolk.frame adds it).
+static func dressed_pose(ctx: Dictionary, pose: Dictionary) -> Dictionary:
+	if String(ctx.get("skirt", "")) != "" and not pose.get("skirt"):
+		pose = pose.duplicate()
+		pose["skirt"] = ctx["skirt"]
+		pose["skirt_len"] = ctx.get("skirt_len", "")  # a garb robe's length, flare and skirt cloth (FolkGarb), as frame() adds them
+		pose["skirt_w"] = ctx.get("skirt_w", 0)
+		if ctx.has("skirt_size"):
+			pose["skirt_tex"] = [ctx["skirt_size"].x, ctx["skirt_size"].y] + (ctx.get("skirt_cut", []) as Array)
+	return pose
+
+
+# Texels -> colours through the figure's texture stack, top piece first (UvFolk.frame's dressing). own: each pixel's owner for the
+# material tags (the piece's index and the texel), filled when given.
+static func _dress(ctx: Dictionary, texels: Dictionary, own: Variant = null) -> Dictionary:
+	var texs: Array = ctx["texs"]
+	var out := {}
+	for k: Vector2i in texels:
+		var t3: Vector3i = texels[k]
+		for i in range(texs.size() - 1, -1, -1):
+			if (t3.z & UvFolk.SKIRT) != 0 and i != int(ctx.get("skirt_i", -1)):
+				continue
+			var t: Image = ctx["skirt_img"] if (t3.z & UvFolk.SKIRT) != 0 and ctx.has("skirt_img") else texs[i]  # a garb robe's skirt cloth
+			if t3.x < t.get_width() and t3.y < t.get_height() and t.get_pixel(t3.x, t3.y).a8 > 0:
+				var c := t.get_pixel(t3.x, t3.y)
+				if (t3.z & UvFolk.SHADE) != 0:
+					c = UvFolk.shade(ctx, c)
+				out[k] = c
+				if own != null:
+					own[k] = Vector3i(i, t3.x, t3.y)
+				break
+	return out
+
+
+static func _layer(name: String, node: String, px: Dictionary, rank: Variant = null, extra := {}) -> Dictionary:
+	var L := {"name": name, "node": node, "px": px, "rank": rank}
+	L.merge(extra)
+	return L
+
+
+# One pose cut into parts. pose: a full folk pose (UvFolk.pose_of); sub: look, eyes, grip, gleam, weapon (as UvFolk.frame takes).
+static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -> Dictionary:
+	var Rg := UvFolk.R()
+	var O := Vector2i(int(Rg["origin"][0]), int(Rg["origin"][1]))
+	pose = dressed_pose(ctx, pose)
+	var Bd := FolkBuild.body_of(fig)
+	var ba := UvFolk.bones(Bd, pose)
+	var fr: Dictionary = ba[1]
+	var turn_i := int(pose.get("turn", 0))
+	var layers: Array = []
+	var joints := {}
+	# the joints, from the bones' float ends (each the pixel it falls in)
+	for bone: Array in ba[0]:
+		var ch: String = bone[0]
+		match ch:
+			"s":
+				if (bone[5] & UvFolk.SKIRT) == 0:
+					joints["pelvis"] = _fl(bone[1])
+			"b": joints["torso"] = _fl(bone[1])
+			"n": joints["neck"] = _fl(bone[2])
+			"u": joints["shoulder_l"] = _fl(bone[1]); joints["elbow_l"] = _fl(bone[2])
+			"a": joints["wrist_l"] = _fl(bone[2])
+			"U": joints["shoulder_r"] = _fl(bone[1]); joints["elbow_r"] = _fl(bone[2])
+			"A": joints["wrist_r"] = _fl(bone[2])
+			"i": joints["hip_l"] = _fl(bone[1]); joints["knee_l"] = _fl(bone[2])
+			"k": joints["ankle_l"] = _fl(bone[2])
+			"I": joints["hip_r"] = _fl(bone[1]); joints["knee_r"] = _fl(bone[2])
+			"K": joints["ankle_r"] = _fl(bone[2])
+	var over: bool = pose.get("over", false) or sub.get("weapon", "") == "over"
+	var grip := int(sub.get("grip", 0))
+	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
+	var neck := O + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
+	var tilt: Variant = pose.get("tilt")
+	if tilt != null:
+		neck += UvFolk._tilt_offset(int(tilt))
+	var turn := clampi(turn_i, -2, 2)
+	neck.x += signi(turn)
+	joints["head"] = neck
+	# the hair's strands behind the body
+	var hparts: Array = []
+	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
+		var ha: Vector2i = ctx["hair_at"]
+		var hj: Variant = FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR)
+		if ctx.has("hair_side"):
+			hj = FolkHair.motion(hj, ctx["hair_side"])  # its own stiffness
+		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
+		var parts: Array = ctx["hair_parts"]
+		hparts = [parts[0], UvFolk.jostle(parts[1], null, hj, eh), UvFolk.jostle(parts[2], null, hj, eh), neck + ha]
+		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
+	# the weapon, under the body unless held over it
+	var wlayer := {}
+	if fig.get("weapon"):
+		var cache: Dictionary = ctx["weapon"]
+		if not cache.has("hand"):
+			cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
+		var hand: Array = fr[String(cache["hand"])]
+		var g := posmod(int(hand[2]) + grip, 16)
+		if not cache.has(g):
+			cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
+		var side := String(cache["hand"]).substr(5)
+		wlayer = _layer("weapon", "wrist_" + side, _moved(cache[g], O + Vector2i(int(hand[0]), int(hand[1]))), null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO})
+		if not over:
+			layers.append(wlayer)
+	# the body's parts in the skin's order
+	var tv: int = (UvFolk.rects()["t"] as Rect2i).position.y
+	var skt: Variant = pose.get("skirt_tex")
+	var skv := Vector2i(int(skt[0]), int(skt[1])) if skt is Array else Vector2i.ZERO
+	for bone: Array in ba[0]:
+		var ch: String = bone[0]
+		var texels := skin_bone(bone, Bd, turn_i, skv, skt)
+		var nm: String = BONE[ch][0]
+		var node: String = BONE[ch][1]
+		if (bone[5] & UvFolk.SKIRT) != 0:
+			nm = "skirt"
+		var bown := {}
+		var px := _dress(ctx, texels, bown)
+		var rk: Variant = null
+		for k: Vector2i in texels:
+			var t3: Vector3i = texels[k]
+			rk = UvFolk.rank_of(UvFolk.letter_at(t3.x, t3.y), t3.z)
+			break
+		layers.append(_layer(nm, node, px, rk, {"trunk": ch == "t" or ch == "b" or ch == "s", "gloves": (bone[5] & 15) == UvFigure.GLOVES, "own": bown}))
+		if ch == "t":  # the torso sandwich: its collar (top texel row) goes over the neck
+			var collar := {}
+			for k: Vector2i in texels:
+				if (texels[k] as Vector3i).y == tv and px.has(k):
+					collar[k] = px[k]
+			layers.append(_layer("torso_front", "torso", collar, rk, {"trunk": true, "own": bown}))
+	# move the collar over the neck: it was put right after the torso's back
+	for i in layers.size():
+		if layers[i]["name"] == "torso_front":
+			var c: Dictionary = layers[i]
+			layers.remove_at(i)
+			for j in layers.size():
+				if layers[j]["name"] == "neck":
+					layers.insert(j + 1, c)
+					break
+			break
+	# the head's layers
+	var head_layers: Array = []  # UvFolk.head_stack's layers, renamed [name, pixels, top-left, owner]
+	for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
+		head_layers.append([hl[3], hl[0], hl[1], hl[2]])
+	var head_start := layers.size()
+	for hl: Array in head_layers:
+		var lpx: Dictionary = hl[1]
+		if ctx.has("helm_cut") and hl[0] != "helm":  # under a seated helmet: the head, hair and eyes stop at its brim
+			var cutr: int = neck.y + int(ctx["helm_cut"])
+			var kept := {}
+			for k: Vector2i in lpx:
+				if k.y + (hl[2] as Vector2i).y >= cutr:
+					kept[k] = lpx[k]
+			lpx = kept
+		layers.append(_layer(hl[0], "head", _moved(lpx, hl[2]), 3, {"src": hl[3], "ref": neck}))
+	# shading: the torso's edge columns and each part's faint line on the part beneath, as overlays on the part they darken
+	var shade := shading(ctx, layers)
+	var placed: Array = []
+	for i in layers.size():
+		if i == head_start:
+			if shade.has("chin"):
+				placed.append(_layer("chin_shadow", "head", shade["chin"]))
+		placed.append(layers[i])
+		var nm: String = layers[i]["name"]
+		if shade.has(nm) and nm != "chin":
+			placed.append(_layer(nm + ":shade", layers[i]["node"], shade[nm]))
+	if head_start >= layers.size() and shade.has("chin"):
+		placed.append(_layer("chin_shadow", "head", shade["chin"]))
+	if not wlayer.is_empty() and over:
+		placed.append(wlayer)
+		for i in layers.size():  # the hands grip the weapon: their pixels on top (unshaded, as UvFolk.frame puts them back)
+			var L: Dictionary = layers[i]
+			if L.get("gloves", false):
+				var top := {}
+				for k: Vector2i in L["px"]:
+					if _top_body(layers, k) == i:
+						top[k] = L["px"][k]
+				placed.append(_layer(String(L["name"]) + ":grip", L["node"], top, null, {"own": L["own"]}))
+	if FolkMaterials.owners(fig, ctx) != null:  # material tags: what they change over the whole, on the part that shows there
+		placed.append_array(_materials(fig, ctx, pose, sub, placed))
+	if sub.get("gleam", false) or pose.get("gleam", false):
+		placed.append(_layer("gleam", "wrist_r", _gleam(fig, ctx, fr, O, grip)))
+	for i in placed.size():
+		placed[i]["z"] = i
+	return {"layers": placed, "joints": joints, "pose": pose}
+
+
+# The material tags' changes (FolkMaterials.apply over the composite, with each pixel's owner as UvFolk.frame records it), as overlay
+# layers on top, one per joint of the part that shows under each changed pixel. A pixel a tag clears stays (an overlay cannot clear).
+static func _materials(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, placed: Array) -> Array:
+	var cell := int(UvFolk.R()["cell"])
+	var img := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+	var own := {}
+	var node_at := {}
+	for L: Dictionary in placed:
+		UvFigure.put(img, L["px"], Vector2i.ZERO)
+		var nm := String(L["name"])
+		if nm.ends_with(":shade") or nm == "chin_shadow":
+			continue
+		for k: Vector2i in L["px"]:
+			if k.x < 0 or k.y < 0 or k.x >= cell or k.y >= cell:
+				continue
+			node_at[k] = L["node"]
+			if L.has("own"):
+				if (L["own"] as Dictionary).has(k):
+					own[k] = L["own"][k]
+			elif L.has("src"):
+				var ref: Vector2i = L["ref"]
+				own[k] = Vector3i(int(L["src"]), k.x - ref.x, k.y - ref.y)
+	var before := img.duplicate() as Image
+	FolkMaterials.apply(img, fig, ctx, pose, sub, own)
+	var by := {}
+	for y in cell:
+		for x in cell:
+			var c := img.get_pixel(x, y)
+			if c.a8 > 0 and c.to_rgba32() != before.get_pixel(x, y).to_rgba32():
+				var nd := String(node_at.get(Vector2i(x, y), _nearest(node_at, Vector2i(x, y))))
+				if not by.has(nd):
+					by[nd] = {}
+				by[nd][Vector2i(x, y)] = c
+	var out: Array = []
+	var nodes: Array = by.keys()
+	nodes.sort()
+	for nd: String in nodes:
+		out.append(_layer("materials@" + nd, nd, by[nd]))
+	return out
+
+
+# The joint of the drawn pixel nearest k (a material's drip or a fabric's sway beside the part it came from).
+static func _nearest(node_at: Dictionary, k: Vector2i) -> String:
+	var best := 1 << 30
+	var out := "pelvis"
+	var ks: Array = node_at.keys()
+	ks.sort_custom(UvFolk._yx)
+	for q: Vector2i in ks:
+		var d := absi(q.x - k.x) + absi(q.y - k.y)
+		if d < best:
+			best = d
+			out = node_at[q]
+	return out
+
+
+static func _moved(px: Dictionary, at: Vector2i) -> Dictionary:
+	var out := {}
+	for k: Vector2i in px:
+		out[k + at] = px[k]
+	return out
+
+
+# The index of the topmost body part (a layer with a rank under 3) that draws pixel k, or -1.
+static func _top_body(layers: Array, k: Vector2i) -> int:
+	for i in range(layers.size() - 1, -1, -1):
+		var L: Dictionary = layers[i]
+		if L.get("rank") != null and int(L["rank"]) < 3 and (L["px"] as Dictionary).has(k):
+			return i
+	return -1
+
+
+# UvFolk.shaded over the composite: {layer name: {pixel: Color}} for the pixels each part's overlay darkens, and "chin" for the chin's
+# shadow in the gap below it.
+static func shading(ctx: Dictionary, layers: Array) -> Dictionary:
+	var cell := int(UvFolk.R()["cell"])
+	var rank := {}
+	var owner := {}
+	var cur := {}
+	var trunk := {}
+	for L: Dictionary in layers:
+		if L.get("rank") == null:
+			for k: Vector2i in L["px"]:
+				cur[k] = L["px"][k]
+			continue
+		for k: Vector2i in L["px"]:
+			if k.x < 0 or k.y < 0 or k.x >= cell or k.y >= cell:
+				continue
+			rank[k] = int(L["rank"])
+			owner[k] = L["name"]
+			cur[k] = L["px"][k]
+			if L.get("trunk", false):
+				trunk[k] = true
+			else:
+				trunk.erase(k)
+	var out := {}
+	var tk: Array = trunk.keys()
+	tk.sort_custom(UvFolk._yx)
+	for k: Vector2i in tk:
+		if not trunk.has(k - Vector2i(1, 0)) or not trunk.has(k + Vector2i(1, 0)):
+			out[k] = UvFolk.shade(ctx, cur[k])
+	var rk: Array = rank.keys()
+	rk.sort_custom(UvFolk._yx)
+	for k: Vector2i in rk:
+		var r := int(rank[k])
+		if r < 3 and int(rank.get(k - Vector2i(0, 1), -9)) > r:
+			out[k] = UvFolk.dim(out.get(k, cur[k]))
+	var chin := {}
+	for k: Vector2i in rk:
+		var q := k + Vector2i(0, 1)
+		if int(rank[k]) == 3 and not rank.has(q) and q.y < cell and (int(rank.get(q - Vector2i(1, 0), 9)) < 3 or int(rank.get(q + Vector2i(1, 0), 9)) < 3):
+			out[q] = UvFolk.dim(UvFolk.dim(cur[k]))
+			chin[q] = true
+	var by := {}
+	for k: Vector2i in out:
+		var nm: String = "chin" if chin.has(k) else String(owner[k])
+		if not by.has(nm):
+			by[nm] = {}
+		by[nm][k] = out[k]
+	return by
+
+
+static func _gleam(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, more: int) -> Dictionary:
+	var tip := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
+	if fig.get("weapon"):
+		var hand: Array = fr[String(ctx["weapon"]["hand"])]
+		var wpx: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)]
+		var far := Vector2i.ZERO
+		var best := -1
+		for k: Vector2i in wpx:
+			var l2 := k.x * k.x + k.y * k.y
+			if l2 > best or (l2 == best and (k.x > far.x or (k.x == far.x and k.y > far.y))):
+				best = l2
+				far = k
+		tip = o + Vector2i(int(hand[0]), int(hand[1])) + far
+	return {tip: UvFolk.GLEAM[0], tip + Vector2i.LEFT: UvFolk.GLEAM[1], tip + Vector2i.RIGHT: UvFolk.GLEAM[1],
+		tip + Vector2i.UP: UvFolk.GLEAM[1], tip + Vector2i.DOWN: UvFolk.GLEAM[1]}
+
+
+# A cut's layers put down in order into one cell image, each moved by its joint's nudge and its parents' (whole pixels).
+static func render(c: Dictionary, nudges := {}) -> Image:
+	var cell := int(UvFolk.R()["cell"])
+	var img := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+	for L: Dictionary in c["layers"]:
+		UvFigure.put(img, L["px"], nudge_of(String(L["node"]), nudges))
+	return img
+
+
+# A joint's whole-pixel nudge with every nudge of the joints that carry it.
+static func nudge_of(node: String, nudges: Dictionary) -> Vector2i:
+	var d := Vector2i.ZERO
+	while node != "":
+		d += nudges.get(node, Vector2i.ZERO) as Vector2i
+		node = String(PARENT.get(node, ""))
+	return d
+
+
+# ---- in-betweens ----
+# The key poses of a figure's animation, each as UvFolk.pose_of gives it (species, build response, wind, modifiers).
+static func keys(fig: Dictionary, anim: String) -> Dictionary:
+	var style := UvFolk.style_of(fig)
+	var A := UvFolk.played(style, UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
+	var a: Dictionary = A.get(anim, A.get("idle", {}))
+	var out: Array = []
+	for k in (a.get("frames", [{}]) as Array).size():
+		out.append(UvFolk.pose_of(fig, {"a": anim, "k": k}))
+	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "poses": out}
+
+
+static func _lerp(a: float, b: float, t: float) -> float:
+	return a + (b - a) * t
+
+
+# The pose t of the way (0 < t < 1) from key pose a to b, at whole-pixel steps: each elbow, wrist, knee and ankle moves along the
+# whole-pixel path from where it is in a to where it is in b (relative to the joint above it), and the bone points at that pixel, so a
+# limb steps a pixel at a time and never wobbles back; held keys (look, eyes, the head's turn and tilt, hair) keep a's drawing until b.
+static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	if t <= 0.0:
+		return a
+	if t >= 1.0:
+		return b
+	var out := a.duplicate(true)
+	for k: String in b:
+		if not out.has(k):
+			out[k] = b[k]
+	for k: String in ["lean", "w"]:
+		if a.has(k) and b.has(k) and a[k] != null and b[k] != null:
+			out[k] = _lerp(float(a[k]), float(b[k]), t)
+	for k: String in ["x", "air"]:
+		out[k] = float(UvFolk.rnd(_lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)))
+	for k: String in UvFolk.LIMBS:
+		var va: Array = a.get(k, [0, 0])
+		var vb: Array = b.get(k, [0, 0])
+		var v: Array = []
+		for i in maxi(va.size(), vb.size()):
+			var x0 := float(va[i]) if i < va.size() else (1.0 if i >= 2 else 0.0)
+			var x1 := float(vb[i]) if i < vb.size() else (1.0 if i >= 2 else 0.0)
+			v.append(_lerp(x0, x1, t))
+		out[k] = v
+	# the joints at whole-pixel steps
+	var Bd := FolkBuild.body_of(fig)
+	var JA := _chain_joints(Bd, a)
+	var JB := _chain_joints(Bd, b)
+	for k: String in ["ll", "lr", "al", "ar"]:  # legs first: they set the ground, which carries the arms
+		for step in 2:
+			var JI := _chain_joints(Bd, out)
+			var root: Array = JI[k][step]
+			var pa: Vector2i = _fl(JA[k][step + 1]) - _fl(JA[k][step])
+			var pb: Vector2i = _fl(JB[k][step + 1]) - _fl(JB[k][step])
+			var want := Vector2(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t)))
+			var target := Vector2(_fl(root)) + want + Vector2(0.5, 0.5)
+			var d := target - Vector2(float(root[0]), float(root[1]))
+			if d.length() < 0.75:
+				continue  # too near the joint to aim at: keep the eased angle
+			var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
+			var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
+			var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
+			while ang < lo - 180.0:
+				ang += 360.0
+			while ang > hi + 180.0:
+				ang -= 360.0
+			var v: Array = (out[k] as Array).duplicate()
+			v[step] = clampf(ang, lo, hi)
+			out[k] = v
+	return out
+
+
+# Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
+static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
+	var out := {}
+	for bone: Array in UvFolk.bones(Bd, pose)[0]:
+		match String(bone[0]):
+			"u": out["al"] = [bone[1], bone[2], null]
+			"a": out["al"][2] = bone[2]
+			"U": out["ar"] = [bone[1], bone[2], null]
+			"A": out["ar"][2] = bone[2]
+			"i": out["ll"] = [bone[1], bone[2], null]
+			"k": out["ll"][2] = bone[2]
+			"I": out["lr"] = [bone[1], bone[2], null]
+			"K": out["lr"][2] = bone[2]
+	return out
+
+
+# An animation as n poses: its key poses with in-betweens, n per loop (or from first to last key for one that does not loop). When n
+# is a multiple of the key count (or the keys a multiple of n) every key pose is drawn as it is.
+static func timeline(fig: Dictionary, anim: String, n: int) -> Array:
+	var K := keys(fig, anim)
+	var P: Array = K["poses"]
+	var N := P.size()
+	var out: Array = []
+	if N <= 1:
+		return P.duplicate()
+	n = maxi(n, 2)
+	var loop: bool = K["loop"]
+	var span := N if loop else N - 1
+	var den := n if loop else n - 1
+	for i in n:
+		var num := i * span
+		var ka := num / den
+		var rem := num % den
+		var kb := (ka + 1) % N if loop else mini(ka + 1, N - 1)
+		out.append(inbetween(fig, P[ka], P[kb], float(rem) / float(den)) if rem != 0 else P[ka % N])
+	return out
+
+
+# How many frames an animation takes at a frame rate: the key poses' own length of time (keys / their fps), never fewer than 2.
+static func frames_at(fig: Dictionary, anim: String, fps: float) -> int:
+	var K := keys(fig, anim)
+	var N: int = (K["poses"] as Array).size()
+	var span := N if K["loop"] else N - 1
+	return maxi(2, UvFolk.rnd(span * fps / float(K["fps"])) + (0 if K["loop"] else 1))

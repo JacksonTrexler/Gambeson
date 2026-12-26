@@ -22,5 +22,6 @@
   "skin": "#7d6f61",
   "eye": "black"
  },
- "hair": "Assets/uv/parts/folk/green-cap-hair-ai.png"
+ "hair": "Assets/uv/parts/folk/green-cap-hair-ai.png",
+ "species": "human"
 }

@@ -24,12 +24,34 @@ static func dressed(u: Unit) -> Paperdoll:
 	for p: SpritePart in worn(u):
 		if u.doll.takes(p):
 			mine.append(p)
-	return u.doll.wearing(mine)
+	var d := u.doll.wearing(mine)
+	if d is UvDoll and not u.material_fx.is_empty():  # its live wounds and wetness (Unit.wound, Unit.wet)
+		d = (d as UvDoll).tagged(u.live_tags())
+	if d is UvDoll and (d as UvDoll).style == &"" and u.role != null:  # no style of its own: its class's (UvFolk.style_for), else the figure's
+		var st := UvFolk.style_for(u.role.resource_path.get_file().get_basename())
+		if st != "" and (d as UvDoll).rig_name() == UvFolk.RIG:
+			d = (d as UvDoll).copy()
+			(d as UvDoll).style = StringName(st)
+	return d
 
 
-# Its doll dressed, as the frames Unit plays (Paperdoll.frames()).
-static func frames(u: Unit) -> SpriteFrames:
-	return dressed(u).frames()
+# Its doll dressed, as the frames Unit plays (Paperdoll.frames()). showing: the animations it shows now; given, a folk figure composes
+# only those (and its portrait frame) now and the rest as they play (UvDoll.showing; the sprite showing them is watch()ed).
+static func frames(u: Unit, showing: Array = []) -> SpriteFrames:
+	var d := dressed(u)
+	return (d as UvDoll).showing(showing) if d is UvDoll and not showing.is_empty() else d.frames()
+
+
+# A sprite whose frames may hold frames left for later (UvFolk.frames first): whatever it comes to play is composed before it shows.
+static func watch(s: AnimatedSprite2D) -> void:
+	if not s.has_meta(&"watched"):
+		s.set_meta(&"watched", true)
+		s.animation_changed.connect(_shown.bind(s))
+		s.sprite_frames_changed.connect(_shown.bind(s))
+
+
+static func _shown(s: AnimatedSprite2D) -> void:
+	UvFolk.ensure(s.sprite_frames, s.animation)
 
 
 # The action a unit plays for a skill it used: the first of anims.json's `actions.rules` whose words all hold, else its fallback.

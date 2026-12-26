@@ -1,0 +1,9 @@
+{
+ "armor": {
+  "_": "Lower armour ?? (docs/folk/armor.md, Util/folk_armor.py, FolkArmor): pelvis pieces with skirt cloths. bases hang as a skirt of their own; overlays only on a skirt, composed (FolkArmor.compose / held). order: the layer order compose expects, bottom first",
+  "bases": ["fauld", "mail-skirt", "gambeson-skirt", "tabard-tail"],
+  "overlays": ["tasset-plates", "war-belt", "sword-frog"],
+  "order": ["mail-skirt", "gambeson-skirt", "fauld", "tasset-plates", "tabard-tail", "war-belt", "sword-frog"],
+  "figures": {"knight": ["fauld", "tasset-plates"], "sergeant": ["mail-skirt", "war-belt", "sword-frog"], "footman": ["gambeson-skirt", "tabard-tail"]}
+ }
+}

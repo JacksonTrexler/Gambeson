@@ -1,0 +1,31 @@
+{
+ "title": "robe hooded skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#2a3623",
+   "#3a482e",
+   "#4a5a3a",
+   "#5b6c46"
+  ],
+  "robe_trim": [
+   "#a49176",
+   "#b6a483",
+   "#c8b890",
+   "#dacc9d"
+  ],
+  "robe_pattern": [
+   "#1f2819",
+   "#2e3a25",
+   "#3e4c30",
+   "#4f5e3b"
+  ],
+  "hood": [
+   "#2a3626",
+   "#3a4831",
+   "#4a5a3d",
+   "#5b6c49"
+  ]
+ }
+}

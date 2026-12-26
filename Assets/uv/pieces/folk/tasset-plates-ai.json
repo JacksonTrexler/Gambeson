@@ -1,0 +1,23 @@
+{
+ "title": "tasset plates ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "legs",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "armor": {
+  "layer": "over",
+  "cloth": "Assets/uv/parts/folk/armor-tasset-plates-cloth-ai.png",
+  "_": "two plates hung from the fauld over the thighs, a dark gap between (cloth column 7), each lit along its top, the back plate's edge by the gap in shadow. Over a fauld or any skirt; alone, on the hips"
+ }
+}

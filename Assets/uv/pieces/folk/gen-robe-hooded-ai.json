@@ -1,0 +1,107 @@
+{
+ "title": "robe hooded ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#2a3623",
+   "#3a482e",
+   "#4a5a3a",
+   "#5b6c46"
+  ],
+  "robe_trim": [
+   "#a49176",
+   "#b6a483",
+   "#c8b890",
+   "#dacc9d"
+  ],
+  "robe_pattern": [
+   "#1f2819",
+   "#2e3a25",
+   "#3e4c30",
+   "#4f5e3b"
+  ],
+  "hood": [
+   "#2a3626",
+   "#3a4831",
+   "#4a5a3d",
+   "#5b6c49"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "shin",
+ "skirt_w": 0,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#4a5a3a",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "up",
+  "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "hooded",
+  "length": "shin",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "stripes",
+  "pattern_color": "#3e4c30",
+  "pattern_tags": [],
+  "seed": 2,
+  "sleeves": "short",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#c8b890",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "fd275b5e",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-hooded-skirt-ai.png"
+}

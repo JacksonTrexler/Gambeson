@@ -1,0 +1,50 @@
+{
+ "title": "plate fauld ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "accessory",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "armor": {
+  "layer": "base",
+  "cloth": "Assets/uv/parts/folk/armor-fauld-cloth-ai.png",
+  "_": "two lames under the waist lame: the waist lame on the belt row, lit, with two gilt rivets; a dark line; the second lame's lit top row and its body. Stops above the knee"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/armor-fauld-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  12
+ ],
+ "_skirt": "folk_armor: hangs from the hips by its cloth, read whole rows up from the hem; skirt_cut leaves the rows under its cut out (HOOKS.md)"
+}

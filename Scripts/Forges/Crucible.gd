@@ -19,6 +19,7 @@ const FORGES: Array[Dictionary] = [  # id, shown name, scene (the tile shows onc
 	{id = &"soulforge", name = "Soulforge", scene = "res://Scenes/Forges/soulforge.tscn", tint = Color("#9a9cff"), kinds = ["unit"]},
 	{id = &"journeyforge", name = "Journeyforge", scene = "res://Scenes/Forges/journeyforge.tscn", tint = Color("#74c0ff"), kinds = ["journey", "way"]},
 	{id = &"allforge", name = "Allforge", scene = "res://Scenes/Forges/allforge.tscn", tint = Color("#e88fd0"), kinds = ["item"]},
+	{id = &"bioforge", name = "Bioforge", scene = "res://Scenes/bioforge.tscn", tint = Color("#7fd6c2"), debug = true},
 	{id = &"sound", name = "Sound Lab", scene = "res://Scenes/SoundLab/sound_lab.tscn", tint = Color("#e8d86a"), hosted = true},
 	{id = &"ui", name = "UI builder", scene = "res://Scenes/Builders/ui_builder.tscn", tint = Color("#b0b8cc"), debug = true},
 ]
@@ -372,6 +373,13 @@ static func draw_glyph(c: CanvasItem, id: StringName, r: Rect2, col: Color) -> v
 			c.draw_colored_polygon(pts.call([Vector2(6, 5), Vector2(26, 5), Vector2(26, 15), Vector2(16, 28), Vector2(6, 15)]), col)
 			c.draw_line(at.call(16, 8), at.call(16, 22), pale, w)
 			c.draw_line(at.call(10, 13), at.call(22, 13), pale, w)
+		&"bioforge":  # a figure with its joints marked
+			c.draw_circle(at.call(16, 6), 3.5 * k.x, col)
+			c.draw_polyline(pts.call([Vector2(6, 15), Vector2(11, 12), Vector2(21, 12), Vector2(26, 17)]), col, w)
+			c.draw_line(at.call(16, 10), at.call(16, 19), col, w * 1.3)
+			c.draw_polyline(pts.call([Vector2(10, 29), Vector2(13, 24), Vector2(16, 19), Vector2(20, 24), Vector2(23, 29)]), col, w)
+			for j: Vector2 in [Vector2(11, 12), Vector2(21, 12), Vector2(13, 24), Vector2(20, 24)]:
+				c.draw_circle(at.call(j.x, j.y), 2.0 * k.x, pale)
 		&"sound":  # a speaker and its waves
 			c.draw_colored_polygon(pts.call([Vector2(4, 12), Vector2(10, 12), Vector2(17, 6), Vector2(17, 26), Vector2(10, 20), Vector2(4, 20)]), col)
 			c.draw_arc(at.call(18, 16), 6.0 * k.x, -0.9, 0.9, 8, pale, w * 0.8)

@@ -1,0 +1,15 @@
+{
+ "title": "short blond hair ??",
+ "face": "green-cap",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "straight", "ramp": "blond", "fringe": 0},
+ "joint": [4, 10],
+ "tolerance": 0,
+ "materials": {"hair": ["#6a4f24", "#9c7838", "#c6a150", "#e6cc7a"]},
+ "loose": {"back": [], "front": []},
+ "stiff": 50
+}

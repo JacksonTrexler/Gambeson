@@ -1,0 +1,67 @@
+{
+ "title": "raised hood cleric-hooded ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "hair",
+ "joint": [
+  4,
+  8
+ ],
+ "materials": {
+  "hood": [
+   "#b9aea1",
+   "#cbc1b0",
+   "#ddd4bf",
+   "#efe8ce"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "garb": {
+  "belt": "#a07a3a",
+  "belt_style": "cord",
+  "belt_tags": [],
+  "color": "#ddd4bc",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "up",
+  "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "cleric-hooded",
+  "length": "ankle",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "circle",
+  "pattern_color": "#a07a3a",
+  "pattern_tags": [],
+  "seed": 6,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "circle",
+  "symbol_color": "#e0b040",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#a07a3a",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "d55a249a",
+ "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
+}

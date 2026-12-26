@@ -1,0 +1,15 @@
+{
+ "title": "auburn curls ??",
+ "face": "halfling",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "curly", "ramp": "auburn", "seed": 2},
+ "joint": [5, 10],
+ "tolerance": 0,
+ "materials": {"hair": ["#461b13", "#73301f", "#9b4829", "#bf6c3d"]},
+ "loose": {"back": [], "front": []},
+ "stiff": 50
+}

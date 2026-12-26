@@ -1,0 +1,44 @@
+{
+ "title": "gambeson skirt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "legs",
+ "materials": {
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "armor": {
+  "layer": "base",
+  "cloth": "Assets/uv/parts/folk/armor-gambeson-skirt-cloth-ai.png",
+  "_": "quilted: stitch lines down at cloth columns 5 and 10 and across every fourth row, each quilt's top-left corner lit, the hem a tone darker; stops a row above a robe's knee hem"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/armor-gambeson-skirt-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  12
+ ],
+ "_skirt": "folk_armor: hangs from the hips by its cloth, read whole rows up from the hem; skirt_cut leaves the rows under its cut out (HOOKS.md)"
+}

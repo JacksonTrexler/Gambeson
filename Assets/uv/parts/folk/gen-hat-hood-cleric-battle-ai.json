@@ -1,0 +1,70 @@
+{
+ "title": "raised hood cleric-battle ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "hair",
+ "joint": [
+  3,
+  7
+ ],
+ "materials": {
+  "hood": [
+   "#6a6b74",
+   "#7a7d86",
+   "#8a8e98",
+   "#9aa0aa"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "garb": {
+  "belt": "#4a3424",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#6a7488",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "up",
+  "hood_color": "#8a8e98",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "coif",
+  "hood_tags": [
+   "-fabric",
+   "metallic"
+  ],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "cleric-battle",
+  "length": "shin",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 3,
+  "sleeves": "short",
+  "stole": "tabard",
+  "stole_color": "#e4dccc",
+  "stole_tags": [],
+  "symbol": "cross",
+  "symbol_color": "#b02828",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#c8b070",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 1
+ },
+ "garb_sig": "20751b67",
+ "garb_head": "Assets/uv/parts/folk/brown-hair-face-ai.png",
+ "_garb": "Util/folk_garb.py hood: the robe's hood, up, fitted to garb_head; it takes the robe's tags, then its own"
+}

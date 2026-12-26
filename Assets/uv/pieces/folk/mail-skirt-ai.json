@@ -1,0 +1,44 @@
+{
+ "title": "mail skirt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "legs",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "armor": {
+  "layer": "base",
+  "cloth": "Assets/uv/parts/folk/armor-mail-skirt-cloth-ai.png",
+  "_": "fine mail: a checker of the two middle tones (as the mail shirt), its hem row a tone darker"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/armor-mail-skirt-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  12
+ ],
+ "_skirt": "folk_armor: hangs from the hips by its cloth, read whole rows up from the hem; skirt_cut leaves the rows under its cut out (HOOKS.md)"
+}
