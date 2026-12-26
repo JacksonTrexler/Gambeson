@@ -20,5 +20,10 @@ Merge origin/folk-classes-5 (d93da90d) into a branch off origin/bioforge-2. Goes
 - [T1] folk_magic_test PY/FX_PY from folk_compose.py sig/fxsig (snap moved the digests; Godot equals Python).
 
 ## Done
+- Merge 81508f2d. Conflicts: 25 generated PNGs (strips, figures, sprite-ref: took bioforge-2's, rebaked) and Tests/folk_magic_test.gd (digests regenerated). Code merged clean; our offhand removed by hand.
+- FOLK_JITTER +-1e-12 bake + compose + folk_grip build: git clean. uv/rig/folk/parts/skill/folk_grip check 0 errors. folk_qa selftest 34/34, gate ok (baseline 2667 errors / 12675 warnings), --godot 0 RUNTIME_DIFF.
+- Suite: bioforge-2 alone 18418 checks, 47 failed (parity, this Mac's libm vs their bake + a parts.py warn); merged 18519 checks, 0 failed (1812 tests). folk rig bioforge unit tavern 1706/0.
+- Look: S/classes/carry6/{n-fighter-ai-bash,i-martial-ai-brace,j-caster-ai-caster_study,m-merchant-ai-weigh}.png (5 bodies x prop/no-prop at 4x, zoom-*): props at the hand, near arm moves as in the no-prop row.
 
 ## Next
+- Duet: review own_hand and the arm spread (calls above); other class signatures that pose the near arm (haggle, guard on fighter) could take own_hand too.
