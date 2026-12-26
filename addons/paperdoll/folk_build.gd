@@ -173,8 +173,6 @@ static func responded(pose: Dictionary, M: Dictionary, W: Dictionary) -> Diction
 	return out
 
 
-# A frame of the figure's style as its body moves it: its species' transforms, then the response to the frame's motion
-# (Util/folk_body.py posed). A figure with no species and no weight: the pose as it is.
 const POSTURE_LEAN := 4  # degrees of lean per posture step
 
 
@@ -187,10 +185,15 @@ static func postured(fig: Dictionary, pose: Dictionary) -> Dictionary:
 	var out := pose.duplicate()
 	out["lean"] = float(pose.get("lean", 0)) + dp * POSTURE_LEAN
 	var h: Array = pose.get("head", [0, 0])
-	out["head"] = [int(h[0]) + dp, int(h[1])]
+	var hx := int(h[0]) + dp
+	if dp < 0:  # back: never past 1 px behind the neck (the frames' own furthest), or a head leaning away from a hit floats off it
+		hx = maxi(hx, mini(int(h[0]), -1))
+	out["head"] = [hx, int(h[1])]
 	return out
 
 
+# A frame of the figure's style as its body moves it: its posture, its species' transforms, then the response to the frame's motion
+# (Util/folk_body.py posed). A figure with no species and no weight: the pose as it is.
 static func posed(fig: Dictionary, pose: Dictionary, st: Dictionary, anim := "", k := 0) -> Dictionary:
 	pose = postured(fig, pose)
 	var S := species_of(fig)

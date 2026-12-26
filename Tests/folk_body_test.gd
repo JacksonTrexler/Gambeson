@@ -76,6 +76,17 @@ func test_species_apart_from_style() -> void:
 	ok(FolkBuild.posed(_fig(), st, st) == st, "a figure with neither species nor weight: the pose as it was")
 
 
+# The build's posture (Bioforge slider): each step from 1 leans the trunk and moves the head 1 px, but leaning back never puts the head past
+# 1 px behind the neck, where a frame already recoiling (hurt) would float it off the body (review-7).
+func test_build_posture() -> void:
+	var p := {"head": [-1, 0], "lean": -12.0}
+	var fwd := FolkBuild.postured(_fig({"build": {"posture": 3}}), p)
+	ok(is_equal_approx(float(fwd["lean"]), -12.0 + 2 * FolkBuild.POSTURE_LEAN) and int(fwd["head"][0]) == 1, "posture 3: two steps forward (%s)" % [fwd])
+	var back := FolkBuild.postured(_fig({"build": {"posture": -1}}), p)
+	ok(is_equal_approx(float(back["lean"]), -12.0 - 2 * FolkBuild.POSTURE_LEAN) and int(back["head"][0]) == -1, "posture -1: leans back, the head stays on the neck (%s)" % [back])
+	ok(FolkBuild.postured(_fig(), p) == p, "posture 1 (the default): the pose as it was")
+
+
 func test_idioms_build_animations() -> void:
 	var st := UvFolk.stand("steady")
 	var frs := FolkIdiom.build(st, ["crouch", "jump", "fall", "land", "recover:0.6", "mid_walk~"], st)

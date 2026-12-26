@@ -224,7 +224,10 @@ def postured(fig, pose):
     out = dict(pose)
     out["lean"] = float(pose.get("lean", 0)) + dp * POSTURE_LEAN
     h = pose.get("head", [0, 0])
-    out["head"] = [int(h[0]) + dp, int(h[1])]
+    hx = int(h[0]) + dp
+    if dp < 0:  # back: never past 1 px behind the neck (the frames' own furthest), or a head leaning away from a hit floats off it (review-7)
+        hx = max(hx, min(int(h[0]), -1))
+    out["head"] = [hx, int(h[1])]
     return out
 
 
