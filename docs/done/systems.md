@@ -751,3 +751,6 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Pattern lift: `star_place` on `Pattern`, `zone_levels` gone, the Tonic refused in battle, DOES hooks (w104-pattern-lift)**. (?919)
 - [x] **Help kit page, Crucible scrolls, Sound Lab fade guarded (w104-help-slop)**. (?920)
 - [x] **Plain ContentCheck messages; Help pages for Home and the Arena (w105-plain-words)**. (?921)
+- [x] **ui_check aim and tonic states, per-run drafts folder, reverse-order leak fixed (w106-checks)**. (?922)
+- [x] **folk-stable-4: trig snapped so the bake matches across machines (Duet; not on main)**. (?923)
+- [x] **Folk class animation styles: eight, with signatures, `own_hand`, props as trinkets (Duet; not on main)**. (?924)
