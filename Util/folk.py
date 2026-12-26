@@ -73,6 +73,18 @@ def snap(x):
     return q - INSIDE if q > 0 else (q + INSIDE if q < 0 else q)
 
 
+def save_png(img, png):
+    """Write img unless the file there already holds the same pixels: zlib builds encode alike pixels to different bytes, so a rebake
+    on another machine would otherwise churn every strip in git (review-7)."""
+    try:
+        with Image.open(png) as old:
+            if old.size == img.size and old.convert(img.mode).tobytes() == img.tobytes():
+                return
+    except (OSError, ValueError):
+        pass
+    img.save(png)
+
+
 def sin(r):
     return snap(math.sin(r))
 
@@ -392,7 +404,7 @@ def cmd_bake(a):
         for body in R()["bodies"]:
             img, anchors, table, frames = strip_of(style, body)
             png = os.path.join(ROOT, OUT, "%s-%s-ai.png" % (style, body))
-            img.save(png)
+            save_png(img, png)
             side = {"title": "folk %s %s ??" % (style, body), "ai": True, "uv": True, "rig": RIG, "style": style, "body": body,
                     "cell": R()["cell"], "origin": R()["origin"], "texture": R()["texture"], "animations": table, "frames": anchors}
             with open(png[:-4] + ".json", "w") as f:
@@ -877,7 +889,7 @@ def strip(frames):
 def cmd_compose(a):
     for p in a.figures:
         out = a.out or os.path.splitext(rig.path(p))[0] + ".png"
-        strip(compose(rig.load(p), a.pad)).save(out)
+        save_png(strip(compose(rig.load(p), a.pad)), out)
         print("wrote", rel(out))
 
 
@@ -979,7 +991,7 @@ def _ramp(m):
 def _write_part(png, img, side):
     import figure
     os.makedirs(os.path.dirname(png), exist_ok=True)
-    img.save(png)
+    save_png(img, png)
     with open(png[:-4] + ".json", "w") as f:
         json.dump(side, f, indent=1)
         f.write("\n")

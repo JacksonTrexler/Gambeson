@@ -347,7 +347,7 @@ def cmd_figures(_a=None):
         with open(p, "w") as f:
             json.dump(fig, f, indent=1)
             f.write("\n")
-        folk.strip(folk.compose(fig)).save(os.path.splitext(p)[0] + ".png")
+        folk.save_png(folk.strip(folk.compose(fig)), os.path.splitext(p)[0] + ".png")
         print("wrote", os.path.relpath(p, ROOT))
 
 
