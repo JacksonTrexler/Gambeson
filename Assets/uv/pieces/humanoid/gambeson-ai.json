@@ -1,0 +1,19 @@
+{
+ "title": "padded gambeson ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "torso",
+ "materials": {
+  "cloth": [
+   "#908761",
+   "#97896e",
+   "#9a8873"
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ]
+ }
+}

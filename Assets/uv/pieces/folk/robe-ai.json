@@ -1,0 +1,21 @@
+{
+ "title": "robe ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ],
+  "shirt": [
+   "#3e3a30",
+   "#564e3f",
+   "#6e6250",
+   "#85785f"
+  ]
+ }
+}

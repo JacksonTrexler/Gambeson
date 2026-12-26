@@ -22,14 +22,14 @@ import argparse, glob, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tres import ROOT, die, rel
 from PIL import Image, ImageDraw, ImageFont
-import parts
+import parts, rig
 from recolor import ramp_of, recolor_part
 
 UV = "Assets/uv"
-REGIONS = {1: "skin", 2: "cloth", 3: "leather", 4: "boots", 5: "gloves"}
+# the humanoid rig (Assets/rigs/humanoid.json): its regions, and a drawing's letters with the region each letter's pixels carry
+REGIONS = rig.regions_of("humanoid")
 GLOVES = 5
-# a drawing's letters: the part it is, and the region its pixels carry
-LETTERS = {"n": 1, "t": 2, "b": 3, "s": 2, "L": 1, "R": 1, "h": 5, "H": 5, "l": 2, "r": 2, "k": 2, "K": 2, "f": 4, "F": 4}
+LETTERS = rig.letters_of("humanoid")
 NAMES = parts.ORIENTS  # compass, 22.5 degrees apart from east, counter-clockwise (PartOps.NAMES)
 GRIP = (12, 12)
 GROUND = (90, 143, 60, 255)
@@ -122,6 +122,8 @@ def anchors(L):
 
 
 def cmd_bake(a):
+    if rig.is_rig_drawing(a.txt):  # another body plan (`rig canine`): Util/rig.py bakes it by its rig file
+        return rig.bake(a.txt)
     rest, frames = parse_drawing(a.txt)
     R = letters(rest["rows"], 0)  # rest rows are texture rows v
     cell, origin = 32, (16, 30)
@@ -442,6 +444,8 @@ def look_at(fig, fr, f, look=None):
 
 def compose(fig, look=None):
     """A figure's frames: [Image (cell x cell)]. `look` (n, ne, ... nw) turns every frame's head 1 px that way (UvFigure.compose)."""
+    if rig.is_rig(fig):  # another body plan: Util/rig.py composes it (UvRig)
+        return rig.compose(fig, look)
     spec = parts.table("spec")
     base, frames, _, side = derived(fig["base"], fig.get("body", "medium"), fig.get("tags", []), fig.get("params"))  # its body parameters
     side = dict(side, frames=frames)
@@ -664,15 +668,33 @@ def check(rep):
             want, frames, lost, _ = derived(side["derived_from"], side["body"])
             if lost or list(want.getdata()) != list(img.getdata()) or frames != side["frames"]:
                 rep.err(who, "differs from the seam derivation of %s (python3 Util/uv.py derive, or mark it \"retouched\": true)" % side["derived_from"])
+    n_rig = rig.check(rep)
+    for png in sorted(glob.glob(os.path.join(ROOT, UV, "pieces", "*", "*.png"))):
+        if not os.path.exists(side_of(png)):
+            rep.err(rel(png), "no sidecar")
+            continue
+        side = load(side_of(png))
+        if ("-ai" in os.path.basename(png)) != bool(side.get("ai")):
+            rep.err(rel(png), "-ai in the name if and only if the sidecar says ai")
+        rig.check_piece(rep, png, side)
+        check_tones(rep, png, side, spec)
+    for png in sorted(glob.glob(os.path.join(ROOT, UV, "parts", "*", "*.png"))):
+        if not os.path.exists(side_of(png)):
+            rep.err(rel(png), "no sidecar")
+            continue
+        side = load(side_of(png))
+        rig.check_ridden(rep, png, side)
+        check_tones(rep, png, side, spec)
     for p in figures():
         fig = load(p)
-        for k in ("base", "head", "hair", "helmet", "weapon"):
+        is_rig = rig.is_rig(fig)
+        for k in ("base", "head", "hair", "helmet", "weapon", "tail", "horns"):
             if fig.get(k) and not os.path.exists(path(fig[k])):
                 rep.err(rel(p), "%s %s is missing" % (k, fig[k]))
         for t in fig.get("textures", []):
             if not os.path.exists(path(t)):
                 rep.err(rel(p), "texture %s is missing" % t)
-        eye = fig.get("eyes") or parts.tag_default(fig.get("tags", []), "eyes")
+        eye = None if is_rig else fig.get("eyes") or parts.tag_default(fig.get("tags", []), "eyes")
         if eye and not os.path.exists(path("%s/eyes/eyes-%s-ai.png" % (UV, eye))):
             rep.err(rel(p), "no eyes %s" % eye)
         for t in fig.get("tags", []):
@@ -687,11 +709,32 @@ def check(rep):
         ref = os.path.splitext(p)[0] + ".png"
         if os.path.exists(ref) and list(strip(compose(fig)).getdata()) != list(Image.open(ref).convert("RGBA").getdata()):
             rep.err(rel(ref), "is stale: python3 Util/uv.py compose %s" % rel(p))
-        check_height(rep, rel(p), fig.get("body", "medium"), fig.get("tags", []), fig.get("params"))
+        if is_rig:
+            name = rig.rig_of_fig(fig)
+            if fig.get("body", "medium") not in rig.rig(name).get("bodies", {}):
+                rep.err(rel(p), "body %s is not one of %s's (%s)" % (fig.get("body"), name, ", ".join(rig.rig(name).get("bodies", {}))))
+            _, _, lost, _ = rig.derived(fig["base"], fig.get("body", "medium"), fig.get("params"))
+            if lost:
+                rep.err(rel(p), "%d pixels leave the cell on its body" % lost)
+        else:
+            check_height(rep, rel(p), fig.get("body", "medium"), fig.get("tags", []), fig.get("params"))
     for b, v in parts.table("bodies")["bodies"].items():
         if v["cell"] == 32:
             check_height(rep, "body " + b, b, [], None)
-    return len(bases)
+    return len(bases) + n_rig
+
+
+def check_tones(rep, png, side, spec):
+    """Every opaque pixel is a tone of a material the sidecar declares (so ramps and dyes recolor it), alpha 0 or 255."""
+    who = rel(png)
+    tones = [parts.rgb(t) for ts in side.get("materials", {}).values() for t in ts if t]
+    tol = side.get("tolerance", spec["tolerance"])
+    img = Image.open(png).convert("RGBA")
+    for c in set(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata()):
+        if c[3] not in (0, 255):
+            rep.err(who, "alpha %d (0 or 255 only)" % c[3])
+        elif c[3] and not any(max(abs(p - q) for p, q in zip(c[:3], t)) <= tol for t in tones):
+            rep.err(who, "%s is no tone of a declared material" % parts.hexc(c))
 
 
 HEAD_H = {"std": 8, "small": 6}

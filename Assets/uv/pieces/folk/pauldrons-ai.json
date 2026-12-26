@@ -1,0 +1,21 @@
+{
+ "title": "pauldrons ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "arms",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "title": "low boots ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "boots",
+ "materials": {
+  "boots": [
+   "#241a12",
+   "#36271b",
+   "#4a3626",
+   "#5e4632"
+  ]
+ }
+}

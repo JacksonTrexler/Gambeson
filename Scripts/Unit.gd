@@ -726,6 +726,7 @@ func _ready() -> void:
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
+	taking_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -4464,6 +4465,8 @@ func to_dict() -> Dictionary:
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and Content.save_id(&"skill", s) != "" and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
+	if doll is UvDoll:  # its look as built (the Tavern), pieces, body and colours: it comes back with it
+		out.figure = (doll as UvDoll).to_dict()
 	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
 		out.builds = builds
 		out.build = build
@@ -4484,6 +4487,9 @@ func from_dict(d: Dictionary) -> void:
 		builds = held.duplicate(true)
 		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
+	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern (or kept from its scene's doll)
+	if made:
+		doll = made
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
 		bio = kept
@@ -6066,6 +6072,12 @@ func _dress() -> void:
 func animate(state := &"waiting", blow := {}) -> StringName:
 	if not sprite:
 		return &""  # not in a scene yet (a unit built in code)
+	if sprite.has_meta(&"then"):  # a lead-in (or lead-out) was playing: once it is over, what it led to plays
+		var then: StringName = sprite.get_meta(&"then")
+		sprite.remove_meta(&"then")
+		if state == &"waiting" and blow.is_empty() and not sprite.is_playing() and sprite.sprite_frames.has_animation(then):
+			sprite.play(then)
+			return then
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
@@ -6081,6 +6093,11 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 			sprite.play(StringName(String(anim) + ".idle"))  # a collapse played once: its last frame held in a slow idle (downed)
 		return sprite.animation  # a held state (a collapse that played once) isn't restarted as each one-shot ends
 	if anim != sprite.animation or not sprite.is_playing() or not frames.get_animation_loop(anim):
+		var lead := UvFolk.lead(frames, sprite.animation, anim)  # a folk figure steps into a walk and settles out of it (walk_in, walk_out)
+		if lead != &"":
+			sprite.set_meta(&"then", anim)
+			sprite.play(lead)
+			return anim
 		sprite.play(anim)
 		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
 			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
@@ -6089,6 +6106,51 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 
 func _pace() -> void:
 	sprite.speed_scale = anim_pace()
+
+
+# A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
+# hit_left or hit_right (struck from that side of the screen: it winces away), flinch. Others (a hook for traps, cutscenes) may call it.
+func wince(kind: StringName) -> void:
+	if doll is UvDoll and sprite and is_node_ready():
+		FolkFx.play(sprite, DollLook.dressed(self), String(kind))
+
+
+# A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),
+# until release_pose(). Winces still play over it.
+func hold_pose(change: Dictionary) -> void:
+	if doll is UvDoll and sprite and is_node_ready():
+		FolkFx.hold(sprite, DollLook.dressed(self), change)
+
+
+func release_pose() -> void:
+	hold_pose({})
+
+
+# Its eyes (and, with turn_head, its head) toward a point: 16 ways, mirrored as its sprite is.
+func look_toward(at: Vector2, turn_head := false) -> void:
+	var d := at - global_position
+	if d.length() < 1.0:
+		release_pose()
+		return
+	if sprite and sprite.flip_h:
+		d.x = -d.x
+	var dir := posmod(roundi(rad_to_deg(atan2(-d.y, d.x)) / 22.5), 16)
+	hold_pose({"gaze": dir, "tilt": dir} if turn_head else {"gaze": dir})
+
+
+func _winced(_u: Unit, blow: Dictionary) -> void:
+	if float(blow.get("damage", 0)) <= 0.0:
+		return
+	if &"trap" in blow.get("tags", []):
+		wince(&"spike")  # something underfoot
+		return
+	var by: Variant = blow.get("by")
+	if by is Unit and is_instance_valid(by) and by != self:
+		var dx: float = (by as Unit).global_position.x - global_position.x
+		if absf(dx) < 1.0:
+			wince(&"flinch")
+		else:  # the effects are posed facing right: a flipped sprite mirrors them
+			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right")
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.

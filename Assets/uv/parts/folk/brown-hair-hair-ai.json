@@ -1,0 +1,21 @@
+{
+ "title": "brown hair hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-brown-hair.png",
+ "joint": [
+  4,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#2a1d00",
+   "#332100",
+   "#3b2600",
+   "#594d3e"
+  ]
+ }
+}

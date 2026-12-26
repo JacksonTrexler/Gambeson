@@ -1,0 +1,19 @@
+{
+ "title": "wolf tail up ??",
+ "ai": true,
+ "slot": "tail",
+ "rig": "canine",
+ "pose": "up",
+ "materials": {
+  "fur": [
+   "#333741",
+   "#656b78",
+   "#9aa0ab",
+   "#d1d1d1"
+  ]
+ },
+ "joint": [
+  5,
+  3
+ ]
+}

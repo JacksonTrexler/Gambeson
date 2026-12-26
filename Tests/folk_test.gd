@@ -1,0 +1,144 @@
+extends Test
+
+# Folk figures (docs/sprite-components.md section 14): Godot skins every pose of every style on every body pixel for pixel as Util/folk.py
+# does (the baked strips), dresses figures the same (live effects included), and a unit's doll plays them: styles, lead-ins, live winces.
+
+const DIR := "res://Assets/uv/folk/"
+
+
+static func _raw(res_path: String) -> Image:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(res_path))
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+func test_skin_matches_python() -> void:
+	var n := 0
+	for f in DirAccess.get_files_at(DIR):
+		if not f.ends_with("-ai.json"):
+			continue
+		var side := UvFigure.json(DIR + f)
+		var want := _raw(DIR + f.get_basename() + ".png")
+		var style := String(side["style"])
+		var body := String(side["body"])
+		var cell := int(side["cell"])
+		var A := UvFolk.anims(style)
+		var i := 0
+		var diff := 0
+		var bad_anchor := 0
+		for name: String in A:
+			for p: Dictionary in A[name]["frames"]:
+				var sk := UvFolk.skin(body, UvFolk.full(style, p))
+				var px: Dictionary = sk[0]
+				for y in cell:
+					for x in cell:
+						var w := want.get_pixel(i * cell + x, y)
+						var k := Vector2i(x, y)
+						if px.has(k) != (w.a8 != 0):
+							diff += 1
+						elif px.has(k) and Vector3i(w.r8, w.g8, w.b8) != px[k]:
+							diff += 1
+				if _anchors(sk[1]) != _anchors(side["frames"][i]):
+					bad_anchor += 1
+				i += 1
+		ok(diff == 0 and bad_anchor == 0, "%s: Godot skins it as Util/folk.py did (%d pixels, %d anchors differ)" % [f, diff, bad_anchor])
+		n += 1
+	ok(n >= 15, "baked strips found (%d: 3 styles x 5 bodies)" % n)
+
+
+# Anchors as text with every number an integer (the sidecar's JSON reads back as floats).
+static func _anchors(a: Dictionary) -> String:
+	var keys := a.keys()
+	keys.sort()
+	var out := ""
+	for k: String in keys:
+		out += k + "=" + (",".join((a[k] as Array).map(func(x: Variant) -> String: return str(int(x)))) if a[k] is Array else str(a[k])) + ";"
+	return out
+
+
+func test_dressed_matches_python() -> void:
+	var dir := DIR + "figures/"
+	var n := 0
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".json"):
+			continue
+		var want := _raw(dir + f.get_basename() + ".png")
+		var frames := UvFolk.compose(UvFigure.json(dir + f))
+		var diff := 0
+		for i in frames.size():
+			var img: Image = frames[i]
+			for y in img.get_height():
+				for x in img.get_width():
+					var a := want.get_pixel(i * img.get_width() + x, y)
+					var b := img.get_pixel(x, y)
+					if (a.a8 != 0 or b.a8 != 0) and a.to_rgba32() != b.to_rgba32():
+						diff += 1
+		ok(frames.size() * 32 == want.get_width() and diff == 0, "%s: dressed as Util/folk.py does, live effects too (%d pixels differ)" % [f, diff])
+		n += 1
+	ok(n >= 2, "folk figures found (%d)" % n)
+
+
+func _doll() -> UvDoll:
+	var d := UvDoll.new()
+	d.figure = DIR + "figures/a-wanderer-ai.json"
+	return d
+
+
+func test_doll_plays_styles() -> void:
+	var d := _doll()
+	var f := d.frames()
+	for n: String in ["idle", "walk", "walk_in", "walk_out", "run", "ready", "cast", "dodge", "flourish", "hurt", "attacking", "attacking!", "default"]:
+		ok(f.has_animation(n), "a folk doll plays %s" % n)
+	ok(f.get_frame_count("walk") == 8 and f.get_animation_loop("walk"), "its walk is 8 frames, looping")
+	ok(d.held_class() == &"blade", "its sword is held: the blade's attacks play (%s)" % d.held_class())
+	var still := f.get_frame_texture("idle", 0).get_image()
+	d.style = &"heavy"
+	var heavy := d.frames().get_frame_texture("walk", 0).get_image()
+	d.style = &"steady"
+	ok(heavy.get_data() != d.frames().get_frame_texture("walk", 0).get_image().get_data(), "another style walks another way")
+	d.body = &"stout"
+	ok(d.frames().get_frame_texture("idle", 0).get_image().get_data() != still.get_data(), "a stout body is another shape")
+	var back := UvDoll.from_dict(d.to_dict())
+	ok(back.style == &"steady" and back.body == &"stout", "its style and body keep through a save")
+
+
+func test_live_effects() -> void:
+	var d := _doll()
+	var f := d.frames()
+	var plain := f.get_frame_texture("walk", 1).get_image()
+	var fx: Dictionary = UvFolk.effect("spike")["steps"][0]
+	var winced := d.live_texture(&"walk", 1, fx)
+	ok(winced != null and winced.get_image().get_data() != plain.get_data(), "a wince re-poses the walking frame")
+	ok(d.live_texture(&"walk", 1, {}).get_image().get_data() == plain.get_data(), "no effect: the frame as the walk drew it")
+	ok(d.live_texture(&"walk", 1, fx) == winced, "a live frame is made once and kept")
+	for e: String in ["spike", "hit_left", "hit_right", "flinch"]:
+		ok(not UvFolk.effect(e).get("steps", []).is_empty(), "the %s effect has steps" % e)
+
+
+func test_lead_frames() -> void:
+	var f := _doll().frames()
+	ok(UvFolk.lead(f, &"idle", &"walk") == &"walk_in", "from standing a walk leads in")
+	ok(UvFolk.lead(f, &"walk", &"idle") == &"walk_out", "a walk settles back to standing")
+	ok(UvFolk.lead(f, &"walk", &"walk") == &"", "a walk going on needs no lead")
+	ok(UvFolk.lead(f, &"idle", &"cast") == &"", "a cast starts at once")
+
+
+func test_unit_leads_in_and_winces() -> void:
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.doll = _doll()
+	tree.root.add_child(u)
+	ok(u.sprite.sprite_frames.has_animation("walk_in"), "a unit with a folk doll has its lead-ins")
+	u.animate(&"walk")
+	ok(u.sprite.animation == &"walk_in", "from standing it steps into the walk first (%s)" % u.sprite.animation)
+	u.sprite.stop()
+	u.animate()  # the lead-in over (animation_finished calls this)
+	ok(u.sprite.animation == &"walk", "then it walks (%s)" % u.sprite.animation)
+	u.animate()
+	ok(u.sprite.animation == &"walk_out", "and settles out of it (%s)" % u.sprite.animation)
+	u.wince(&"spike")
+	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "a wince draws over the playing frame")
+	if fx:
+		fx._process(1.0)
+	ok(u.sprite.self_modulate.a == 1.0, "and hands back when it is over")
+	u.free()

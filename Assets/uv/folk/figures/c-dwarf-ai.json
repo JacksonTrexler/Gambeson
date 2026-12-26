@@ -1,0 +1,43 @@
+{
+ "title": "a dwarf flinching ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "heavy",
+ "body": "stout",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/dwarf-mail-ai.png",
+  "Assets/uv/pieces/folk/greaves-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/dwarf-beard-head-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/axe-nne-ai.png",
+ "ramps": {
+  "armor": "steel",
+  "armor2": "leather",
+  "armor3": "copper",
+  "skin": "#ae9e74",
+  "eye": "black"
+ },
+ "fx": {
+  "5": {
+   "lean": -8,
+   "x": -1,
+   "look": "w",
+   "eyes": "closed",
+   "turn": -1,
+   "ar": [
+    20,
+    30
+   ]
+  },
+  "1": {
+   "eyes": "half"
+  }
+ }
+}

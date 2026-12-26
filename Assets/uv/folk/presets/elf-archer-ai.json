@@ -1,0 +1,25 @@
+{
+ "title": "elf archer ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "tall",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/elven-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/baldric-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/elf-face-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/bow-n-ai.png",
+ "ramps": {
+  "skin": "#96834d",
+  "eye": "black",
+  "pants": "#1f4a26",
+  "boots": "#3a2a1a"
+ },
+ "hair": "Assets/uv/parts/folk/elf-hair-ai.png"
+}

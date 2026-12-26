@@ -1,0 +1,29 @@
+{
+ "title": "knight ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/cuirass-ai.png",
+  "Assets/uv/pieces/folk/arm-plate-ai.png",
+  "Assets/uv/pieces/folk/leg-plate-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png",
+  "Assets/uv/pieces/folk/tabard-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "eyes": "open",
+ "helmet": "Assets/uv/parts/humanoid/great-helm-ai.png",
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "ramps": {
+  "armor": "steel",
+  "armor2": "navy",
+  "armor3": "gilt",
+  "skin": "#917f69",
+  "eye": "black"
+ }
+}

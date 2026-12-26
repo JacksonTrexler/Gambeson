@@ -1,0 +1,33 @@
+{
+ "title": "elf head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-elf-bow.png",
+ "joint": [
+  3,
+  8
+ ],
+ "eye_at": [
+  3,
+  2
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#96834d",
+ "materials": {
+  "skin": [
+   "#211c11",
+   "#5b4f30",
+   "#96834d",
+   "#d6ba6d"
+  ],
+  "hair": [
+   "#38301d",
+   "#11541f",
+   "#75663c",
+   "#c7ad65"
+  ]
+ }
+}

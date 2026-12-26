@@ -1,0 +1,21 @@
+{
+ "title": "mail shirt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ],
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ]
+ }
+}

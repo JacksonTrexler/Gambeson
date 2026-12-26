@@ -59,6 +59,11 @@ func layers() -> Array[SpritePart]:
 	return out
 
 
+# Whether a part dresses this figure (DollLook.frames asks before wearing()): any but a UV figure's (a texture piece, or a part of a rig).
+func takes(p: SpritePart) -> bool:
+	return p != null and not UvDoll.is_piece(p.info()) and not p.info().has("rig")
+
+
 # This figure wearing more parts (a copy; the original is untouched): theirs beat its own for a slot, accessories stack,
 # and a slot they fill is no longer bare.
 func wearing(more: Array[SpritePart]) -> Paperdoll:

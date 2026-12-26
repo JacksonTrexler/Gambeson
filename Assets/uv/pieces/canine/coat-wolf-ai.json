@@ -1,0 +1,15 @@
+{
+ "title": "wolf coat ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "canine",
+ "slot": "coat",
+ "materials": {
+  "fur": [
+   "#333741",
+   "#656b78",
+   "#9aa0ab",
+   "#d1d1d1"
+  ]
+ }
+}

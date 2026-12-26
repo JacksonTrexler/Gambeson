@@ -1,0 +1,24 @@
+{
+ "title": "brigandine ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "torso",
+ "materials": {
+  "cloth": [
+   "#5a1a22",
+   "#6d2530",
+   "#7a2e3a"
+  ],
+  "metal": [
+   "#272727",
+   "#31313a",
+   "#424242"
+  ],
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ]
+ }
+}

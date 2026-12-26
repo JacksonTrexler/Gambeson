@@ -7,10 +7,11 @@
 [ext_resource type="Resource" path="res://Parts/armor/mail_hauberk-ai.tres" id="pd_0"]
 [ext_resource type="Resource" path="res://Parts/legs/chausses_mail-ai.tres" id="pd_1"]
 [ext_resource type="Resource" path="res://Parts/boots/boots_plate-ai.tres" id="pd_2"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/brigandine-ai.tres" id="uv_0"]
 
 [resource]
 script = ExtResource("1_item")
 name = "Brigandine"
 tags = Array[StringName]([&"metal", &"heavy"])
 skills = Array[ExtResource("3_skill")]([ExtResource("2_armor")])
-parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("pd_1"), ExtResource("pd_2")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("pd_1"), ExtResource("pd_2"), ExtResource("uv_0")])

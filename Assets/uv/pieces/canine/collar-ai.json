@@ -1,0 +1,19 @@
+{
+ "title": "collar ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "canine",
+ "slot": "collar",
+ "materials": {
+  "leather": [
+   "#2d0f12",
+   "#3d161b",
+   "#4d1d23"
+  ],
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ]
+ }
+}

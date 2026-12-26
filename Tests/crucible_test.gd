@@ -32,8 +32,8 @@ func _back(e := &"ui_cancel") -> InputEventAction:
 func test_door() -> void:
 	var h := _home()
 	var cells: Array = h.features().map(func(f: Dictionary) -> Vector2i: return f.cell)
-	ok(cells.size() == 4 and Home.CRUCIBLE in cells and Home.ARENA in cells and cells.all(h.feature) and h.features().all(func(f: Dictionary) -> bool: return f.label != "" and f.mark.is_valid() and f.open.is_valid()),
-			"one table: the Library, the bench, the anvil, the Arena's banner (%s)" % [cells])
+	ok(cells.size() == 5 and Home.CRUCIBLE in cells and Home.TAVERN in cells and Home.ARENA in cells and cells.all(h.feature) and h.features().all(func(f: Dictionary) -> bool: return f.label != "" and f.mark.is_valid() and f.open.is_valid()),
+			"one table: the Library, the bench, the anvil, the Arena's banner, the Tavern's door (%s)" % [cells])
 	h.place(Home.CRUCIBLE + Home.inward(Home.CRUCIBLE))
 	h.step(-Home.inward(Home.CRUCIBLE))
 	ok(h.went == Crucible.SCENE, "the anvil opens the Crucible (%s)" % h.went)

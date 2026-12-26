@@ -2,6 +2,8 @@
  "title": "tall boots ??",
  "ai": true,
  "kind": "overlay",
+ "rig": "humanoid",
+ "slot": "boots",
  "regions": [
   "boots"
  ],

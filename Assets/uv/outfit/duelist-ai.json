@@ -2,6 +2,8 @@
  "title": "duelist armor ??",
  "ai": true,
  "kind": "outfit",
+ "rig": "humanoid",
+ "slot": "outfit",
  "materials": {
   "metal": [
    "#272727",

@@ -1,0 +1,18 @@
+{
+ "title": "scholar's robe ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "over",
+ "materials": {
+  "cloth": [
+   "#3b2f52",
+   "#4a3d63",
+   "#55486f"
+  ],
+  "trim": [
+   "#1c1630",
+   "#5a3f8c"
+  ]
+ }
+}

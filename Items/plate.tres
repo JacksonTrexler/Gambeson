@@ -9,10 +9,15 @@
 [ext_resource type="Resource" path="res://Parts/boots/boots_plate-ai.tres" id="pd_2"]
 [ext_resource type="Resource" path="res://Parts/gloves/gauntlets_steel-ai.tres" id="pd_3"]
 [ext_resource type="Resource" path="res://Parts/helmet/helm_open-ai.tres" id="pd_4"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/breastplate-ai.tres" id="uv_0"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/greaves-ai.tres" id="uv_1"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/sabatons-ai.tres" id="uv_2"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/gauntlets-ai.tres" id="uv_3"]
+[ext_resource type="Resource" path="res://Assets/uv/parts/humanoid/great-helm-ai.tres" id="uv_4"]
 
 [resource]
 script = ExtResource("1_item")
 name = "Plate"
 tags = Array[StringName]([&"metal", &"heavy"])
 skills = Array[ExtResource("3_skill")]([ExtResource("2_armor")])
-parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("pd_1"), ExtResource("pd_2"), ExtResource("pd_3"), ExtResource("pd_4")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("pd_1"), ExtResource("pd_2"), ExtResource("pd_3"), ExtResource("pd_4"), ExtResource("uv_0"), ExtResource("uv_1"), ExtResource("uv_2"), ExtResource("uv_3"), ExtResource("uv_4")])

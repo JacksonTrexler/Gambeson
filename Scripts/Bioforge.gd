@@ -1,0 +1,517 @@
+class_name Bioforge
+extends Control
+
+# Bioforge (the user, 2026-12-23: "create a gambeson unit frame/animation editor so devs/agents/animators can specify which movement
+# frames do what to which body parts", "drag and drop / click rotate unit leg and knee positioning for each frame", and "a simple pixel /
+# composable part editor to craft armor for torso, arms, legs"). Pick a style, a weapon set and an animation; step its frames; drag a
+# joint's handle (elbow, wrist, knee, ankle, neck) to turn the bone above it, or type the angles; try modifiers and live effects over it;
+# save the frame into Assets/rigs/folk.json (then python3 Util/folk.py bake), or export it as a Godot Animation for an AnimationPlayer
+# driving a FolkBody. The Paint tab paints armour texels on the folk layout, slot by slot, in the ten colour materials, live on the body.
+# Agents edit the same data: folk.json styles, weapons and modifiers (docs/sprite-components.md section 15).
+
+const SCENE := "res://Scenes/bioforge.tscn"
+const RIG_PATH := "res://Assets/rigs/folk.json"
+const PIECES := "res://Assets/uv/pieces/folk/"
+const ZOOM := 5  # the game draws at 480 x 270
+const PAINT_ZOOM := 9
+const HANDLES := {"elbow_l": ["shoulder_l", "arm_l_upper"], "wrist_l": ["elbow_l", "arm_l_fore"], "elbow_r": ["shoulder_r", "arm_r_upper"],
+		"wrist_r": ["elbow_r", "arm_r_fore"], "knee_l": ["hip_l", "leg_l_thigh"], "ankle_l": ["knee_l", "leg_l_shin"],
+		"knee_r": ["hip_r", "leg_r_thigh"], "ankle_r": ["knee_r", "leg_r_shin"]}
+
+var travels := true  # off in a test: nothing is written
+var body: FolkBody
+var stage: Control
+var overlay: Control  # the joints' handles, over the body
+var style := "steady"
+var wset := ""
+var anim := "walk"
+var frame_k := 0
+var poses: Array = []  # the animation's frames being edited (full poses)
+var dragging := ""
+var status: Label
+var fields := {}  # joint -> SpinBox
+var frame_row: HBoxContainer
+var style_pick: OptionButton
+var set_pick: OptionButton
+var anim_pick: OptionButton
+var playing := false
+var hair_pick: OptionButton
+var wind_pick: OptionButton
+var stage_label: Label
+var _play: Timer
+# paint
+var paint_img: Image
+var paint_slot := "torso"
+var paint_mat := "armor"
+var paint_tone := 2
+var canvas: Control
+var paint_preview: TextureRect
+
+
+func _ready() -> void:
+	theme = Ui.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
+	load_anim()
+
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = Ui.BACKDROP
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var tabs := TabContainer.new()
+	tabs.name = "Tabs"
+	tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(tabs)
+	var anim_tab := HBoxContainer.new()
+	anim_tab.name = "Animate"
+	tabs.add_child(anim_tab)
+	var left_scroll := ScrollContainer.new()
+	left_scroll.custom_minimum_size = Vector2(118, 0)
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	anim_tab.add_child(left_scroll)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(left)
+	style_pick = _picker(left, "Style", UvFolk.styles(), func(v: String) -> void:
+		style = v
+		load_anim())
+	var sets := PackedStringArray([""] + (UvFolk.R().get("weapons", {}) as Dictionary).keys())
+	set_pick = _picker(left, "Weapon", sets, func(v: String) -> void:
+		wset = v
+		load_anim())
+	anim_pick = _picker(left, "Animation", PackedStringArray(UvFolk.anims(style).keys()), func(v: String) -> void:
+		anim = v
+		load_anim())
+	anim_pick.select(maxi(0, PackedStringArray(UvFolk.anims(style).keys()).find(anim)))
+	frame_row = HBoxContainer.new()
+	frame_row.name = "Frames"
+	left.add_child(frame_row)
+	var play := CheckButton.new()
+	play.text = "Play"
+	play.toggled.connect(func(on: bool) -> void:
+		playing = on
+		if on:
+			_play.start()
+		else:
+			_play.stop())
+	left.add_child(play)
+	var ml := Label.new()
+	ml.text = "Modifiers"
+	ml.theme_type_variation = &"Muted"
+	left.add_child(ml)
+	for m: String in UvFolk.R().get("modifiers", {}):
+		var cb := CheckBox.new()
+		cb.name = m
+		cb.text = m.capitalize()
+		cb.theme_type_variation = &"Small"
+		cb.tooltip_text = String(UvFolk.R()["modifiers"][m].get("title", m))
+		cb.toggled.connect(func(on: bool) -> void:
+			if on:
+				body.modifiers.append(m)
+			else:
+				body.modifiers.erase(m)
+			body._dirty())
+		left.add_child(cb)
+	var fl := Label.new()
+	fl.text = "Live effects"
+	fl.theme_type_variation = &"Muted"
+	left.add_child(fl)
+	var fx_row := HFlowContainer.new()
+	left.add_child(fx_row)
+	for e: String in UvFolk.R().get("effects", {}):
+		var b := Button.new()
+		b.text = e.replace("_", " ").capitalize()
+		b.theme_type_variation = &"SmallButton"
+		b.pressed.connect(func() -> void:
+			body.fx = UvFolk.effect(e).get("steps", [{}])[0]
+			body._dirty()
+			get_tree().create_timer(0.4).timeout.connect(func() -> void:
+				body.fx = {}
+				body._dirty()))
+		fx_row.add_child(b)
+	stage = Control.new()
+	stage.name = "Stage"
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.custom_minimum_size = Vector2(32 * ZOOM, 32 * ZOOM)
+	stage.clip_contents = true
+	stage.gui_input.connect(_stage_input)
+	anim_tab.add_child(stage)
+	body = FolkBody.new()
+	body.scale_px = ZOOM
+	body.doll = _doll()
+	stage.add_child(body)
+	overlay = Control.new()
+	overlay.name = "Handles"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.draw.connect(_draw_stage)
+	stage.add_child(overlay)
+	body.posed.connect(overlay.queue_redraw)
+	stage.resized.connect(func() -> void:
+		body.position = Vector2(stage.size.x / 2.0, stage.size.y / 2.0)
+		overlay.queue_redraw())
+	var right_scroll := ScrollContainer.new()
+	right_scroll.custom_minimum_size = Vector2(128, 0)
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	anim_tab.add_child(right_scroll)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.add_child(right)
+	for j: String in FolkBody.JOINTS:
+		var v: Variant = body.get(j)
+		if not (v is float or v is int):
+			continue
+		var line := HBoxContainer.new()
+		right.add_child(line)
+		var l := Label.new()
+		l.text = j.replace("_", " ")
+		l.custom_minimum_size = Vector2(56, 0)
+		l.clip_text = true
+		l.theme_type_variation = &"Small"
+		line.add_child(l)
+		var sb := SpinBox.new()
+		sb.name = j
+		sb.min_value = -360
+		sb.max_value = 360
+		sb.step = 0.5 if v is float else 1
+		sb.custom_minimum_size = Vector2(64, 0)
+		sb.value_changed.connect(func(x: float) -> void:
+			if body.get(j) != x:
+				body.set(j, x)
+				_keep())
+		line.add_child(sb)
+		fields[j] = sb
+	var hl := Label.new()
+	hl.text = "hair jostle"
+	hl.theme_type_variation = &"Small"
+	right.add_child(hl)
+	hair_pick = OptionButton.new()
+	hair_pick.name = "Hair"
+	for d: String in ["none", "up", "down", "left", "right"]:
+		hair_pick.add_item(d)
+	hair_pick.item_selected.connect(func(i: int) -> void:
+		body.hair_dir = hair_pick.get_item_text(i)
+		if body.hair_dir != "none" and body.hair_degree == 0:
+			body.hair_degree = 1
+		_keep())
+	right.add_child(hair_pick)
+	wind_pick = OptionButton.new()
+	wind_pick.name = "Wind"
+	for d: String in ["none", "up", "down", "left", "right"]:
+		wind_pick.add_item("wind " + d if d != "none" else "no wind")
+	wind_pick.item_selected.connect(func(i: int) -> void: body.wind = ["none", "up", "down", "left", "right"][i])
+	right.add_child(wind_pick)
+	stage_label = Label.new()
+	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(stage_label)
+	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Copy pose", copy_pose]]:
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.pressed.connect(b[1])
+		right.add_child(btn)
+	status = Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.theme_type_variation = &"Muted"
+	right.add_child(status)
+	_play = Timer.new()
+	_play.wait_time = 0.15
+	_play.timeout.connect(func() -> void: show_frame((frame_k + 1) % maxi(1, poses.size())))
+	add_child(_play)
+	_build_paint(tabs)
+
+
+func _picker(parent: Control, label: String, items: PackedStringArray, on: Callable) -> OptionButton:
+	var l := Label.new()
+	l.text = label
+	l.theme_type_variation = &"Muted"
+	parent.add_child(l)
+	var o := OptionButton.new()
+	o.name = label
+	o.clip_text = true
+	o.custom_minimum_size = Vector2(100, 0)
+	for it in items:
+		o.add_item(it if it != "" else "(the style's own arms)")
+		o.set_item_metadata(o.item_count - 1, it)
+	o.item_selected.connect(func(i: int) -> void: on.call(String(o.get_item_metadata(i))))
+	parent.add_child(o)
+	return o
+
+
+func _doll() -> UvDoll:
+	var d := UvDoll.new()
+	d.figure = "res://Assets/uv/folk/figures/a-wanderer-ai.json"
+	return d
+
+
+# ---- the animation being edited
+
+func load_anim() -> void:
+	var A := UvFolk.armed(UvFolk.anims(style), wset)
+	if not A.has(anim):
+		anim = "idle"
+	poses = (A[anim]["frames"] as Array).map(func(p: Dictionary) -> Dictionary: return UvFolk.full(style, p))
+	if body:
+		body.anim = anim
+	_clear(frame_row)
+	for i in poses.size():
+		var b := Button.new()
+		b.text = str(i + 1)
+		b.toggle_mode = true
+		b.theme_type_variation = &"SmallButton"
+		b.pressed.connect(show_frame.bind(i))
+		frame_row.add_child(b)
+	show_frame(0)
+
+
+static func _clear(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+func show_frame(i: int) -> void:
+	frame_k = clampi(i, 0, maxi(0, poses.size() - 1))
+	if poses.is_empty():
+		return
+	body.frame_k = frame_k
+	body.set_pose(poses[frame_k])
+	for k in frame_row.get_child_count():
+		(frame_row.get_child(k) as Button).button_pressed = k == frame_k
+	_sync_fields()
+
+
+func _sync_fields() -> void:
+	for j: String in fields:
+		(fields[j] as SpinBox).set_value_no_signal(float(body.get(j)))
+	if hair_pick:
+		hair_pick.select(["none", "up", "down", "left", "right"].find(body.hair_dir))
+	if stage_label and frame_k < poses.size():
+		var p: Dictionary = poses[frame_k]
+		stage_label.text = "%s: weight %s, %s point" % [p.get("stage", "frame %d" % (frame_k + 1)), p.get("weight", "both"), p.get("gravity", "mid")]
+
+
+# The body's joints back into the frame being edited (what Save writes).
+func _keep() -> void:
+	if frame_k < poses.size():
+		var p: Dictionary = poses[frame_k]
+		var bp := body.pose()
+		p.merge(bp, true)
+		if not bp.has("hair"):
+			p.erase("hair")
+	_sync_fields()
+
+
+# ---- dragging joints: a handle turns the bone that ends at it, toward the pointer
+
+func _stage_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		dragging = handle_at(e.position) if e.pressed else ""
+	elif e is InputEventMouseMotion and dragging != "":
+		drag_to(dragging, e.position)
+
+
+func handle_at(p: Vector2) -> String:
+	var J := body.joints()
+	var best := ""
+	var near := 8.0 * ZOOM / 4.0
+	for h: String in HANDLES:
+		if J.has(h) and (J[h] + body.position).distance_to(p) < near:
+			near = (J[h] + body.position).distance_to(p)
+			best = h
+	return best
+
+
+# Turn the bone above handle h so it points at p (stage coordinates): its angle from straight down, positive toward screen right.
+func drag_to(h: String, p: Vector2) -> void:
+	var J := body.joints()
+	var root: Vector2 = J[HANDLES[h][0]] + body.position
+	var d := p - root
+	if d.length() < 1.0:
+		return
+	body.set(HANDLES[h][1], snappedf(rad_to_deg(atan2(d.x, d.y)), 0.5))
+	_keep()
+	status.text = "%s: %.1f" % [HANDLES[h][1].replace("_", " "), body.get(HANDLES[h][1])]
+
+
+func _draw_stage() -> void:
+	var J := body.joints()
+	for h: String in HANDLES:
+		if J.has(h):
+			overlay.draw_circle(J[h] + body.position, 2.0, Ui.GOLD if h == dragging else Color(1, 1, 1, 0.7))
+	if J.has("neck"):
+		overlay.draw_circle(J["neck"] + body.position, 1.5, Color(0.6, 0.8, 1, 0.7))
+
+
+# ---- saving
+
+func save_frame() -> void:
+	var R: Dictionary = UvFolk.R().duplicate(true)
+	var p: Dictionary = poses[frame_k].duplicate(true)
+	var target: Dictionary
+	if wset != "" and (R["weapons"][wset]["anims"] as Dictionary).has(anim) and (R["weapons"][wset]["anims"][anim] as Dictionary).has("frames"):
+		target = R["weapons"][wset]["anims"][anim]
+	else:
+		var S: Dictionary = R["styles"][style]
+		if not (S.get("anims", {}) as Dictionary).has(anim):
+			S.get_or_add("anims", {})[anim] = (UvFolk.anims(style)[anim] as Dictionary).duplicate(true)
+		target = S["anims"][anim]
+	var frs: Array = target["frames"]
+	if frame_k < frs.size():
+		frs[frame_k] = p
+	if travels:
+		var f := FileAccess.open(RIG_PATH, FileAccess.WRITE)
+		f.store_string(JSON.stringify(R, " ", false) + "\n")
+		f.close()
+		UvRig._rigs.erase(UvFolk.RIG)
+	status.text = "Saved %s frame %d of %s. Run python3 Util/folk.py bake to refresh the reference strips." % [anim, frame_k + 1, style]
+
+
+func export_animation() -> String:
+	var fig := body._fig().duplicate()
+	fig["style"] = style
+	if wset != "":
+		fig["weapon_set"] = wset
+	var res := FolkBody.to_animation(fig, anim)
+	var path := "res://Animations/folk/%s_%s%s.tres" % [style, (wset + "_") if wset != "" else "", anim]
+	if travels:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		ResourceSaver.save(res, path)
+	status.text = "Exported %s (an AnimationPlayer keys a FolkBody's joints with it)" % path
+	return path
+
+
+func copy_pose() -> void:
+	DisplayServer.clipboard_set(JSON.stringify(body.pose()))
+	status.text = "Pose copied as folk.json frame JSON"
+
+
+# ---- paint: armour on the folk layout
+
+func _build_paint(tabs: TabContainer) -> void:
+	var tab := HBoxContainer.new()
+	tab.name = "Paint"
+	tabs.add_child(tab)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(118, 0)
+	tab.add_child(left)
+	_picker(left, "Slot", PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()), func(v: String) -> void:
+		paint_slot = v
+		canvas.queue_redraw()).select(PackedStringArray((UvFolk.R()["slots"] as Dictionary).keys()).find(paint_slot))
+	var mats := PackedStringArray()
+	for c: Dictionary in UvFolk.R().get("colors", []):
+		mats.append(String(c["material"]))
+	_picker(left, "Material", mats, func(v: String) -> void: paint_mat = v).select(mats.find(paint_mat))
+	_picker(left, "Tone", PackedStringArray(["deep", "shadow", "base", "light"]), func(v: String) -> void:
+		paint_tone = ["deep", "shadow", "base", "light"].find(v)).select(2)
+	var save := Button.new()
+	save.text = "Save piece"
+	save.pressed.connect(func() -> void: save_piece("painted"))
+	left.add_child(save)
+	canvas = Control.new()
+	canvas.name = "Canvas"
+	var tw: int = UvFolk.R()["texture"][0]
+	var th: int = UvFolk.R()["texture"][1]
+	canvas.custom_minimum_size = Vector2(tw, th) * PAINT_ZOOM
+	canvas.gui_input.connect(_paint_input)
+	canvas.draw.connect(_draw_canvas)
+	tab.add_child(canvas)
+	paint_preview = TextureRect.new()
+	paint_preview.name = "Preview"
+	paint_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	paint_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paint_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	paint_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab.add_child(paint_preview)
+	paint_img = Image.create_empty(tw, th, false, Image.FORMAT_RGBA8)
+
+
+func tone_colour() -> Color:
+	var names := PartData.ramp_names(paint_mat)
+	var t := PartData.ramp(paint_mat, names[0]) if not names.is_empty() else []
+	return t[clampi(paint_tone, 0, t.size() - 1)] if not t.is_empty() else Color.MAGENTA
+
+
+# Paint (left) or clear (right) texel uv, if the slot may paint it.
+func paint(uv: Vector2i, erase := false) -> bool:
+	var rest: Array = UvFolk.R()["rest"]
+	if uv.y < 0 or uv.y >= rest.size() or uv.x < 0 or uv.x >= String(rest[uv.y]).length():
+		return false
+	var ch := String(rest[uv.y])[uv.x]
+	var letters := String(UvFolk.R()["slots"][paint_slot]["letters"])
+	if ch == "." or (letters != "*" and not letters.contains(ch)):
+		return false
+	paint_img.set_pixelv(uv, Color(0, 0, 0, 0) if erase else tone_colour())
+	canvas.queue_redraw()
+	_preview_paint()
+	return true
+
+
+func _paint_input(e: InputEvent) -> void:
+	if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and e.button_mask != 0):
+		var right: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT)
+		paint(Vector2i(e.position / PAINT_ZOOM), right)
+
+
+func _draw_canvas() -> void:
+	var rest: Array = UvFolk.R()["rest"]
+	var letters := String(UvFolk.R()["slots"][paint_slot]["letters"])
+	for v in rest.size():
+		for u in String(rest[v]).length():
+			var ch := String(rest[v])[u]
+			var r := Rect2(Vector2(u, v) * PAINT_ZOOM, Vector2.ONE * PAINT_ZOOM)
+			if ch == ".":
+				continue
+			var mine := letters == "*" or letters.contains(ch)
+			canvas.draw_rect(r, Color(0.3, 0.32, 0.38) if mine else Color(0.18, 0.18, 0.22))
+			var c := paint_img.get_pixel(u, v)
+			if c.a > 0:
+				canvas.draw_rect(r, c)
+			canvas.draw_rect(r, Color(0, 0, 0, 0.35), false)
+
+
+# The painted texture on the body, over what it wears, live.
+func _preview_paint() -> void:
+	if not body.doll:
+		return
+	var fig := body._fig()
+	if not body._ctx.has("dressed"):
+		body._ctx["dressed"] = UvFolk.prepare(fig)
+	var texs: Array = body._ctx["dressed"]["texs"]
+	if not body._ctx.has("painted"):
+		texs.append(paint_img)
+		body._ctx["painted"] = true
+	body._cache.clear()
+	body._dirty()
+	if paint_preview:
+		paint_preview.texture = body.texture()
+
+
+# A piece file from the painting: Assets/uv/pieces/folk/<id>-ai.png, its sidecar (the tones it used) and its SpritePart.
+func save_piece(id: String) -> String:
+	var used := {}
+	for y in paint_img.get_height():
+		for x in paint_img.get_width():
+			var c := paint_img.get_pixel(x, y)
+			if c.a > 0:
+				for c2: Dictionary in UvFolk.R().get("colors", []):
+					var m := String(c2["material"])
+					var names := PartData.ramp_names(m)
+					if not names.is_empty() and c in PartData.ramp(m, names[0]):
+						used[m] = PartData.ramp(m, names[0]).map(func(t: Color) -> String: return "#" + t.to_html(false))
+	var png := PIECES + id + "-ai.png"
+	var side := {"title": id.replace("-", " ") + " ??", "ai": true, "kind": "piece", "rig": UvFolk.RIG, "slot": paint_slot, "materials": used}
+	if travels:
+		paint_img.save_png(png)
+		var f := FileAccess.open(png.get_basename() + ".json", FileAccess.WRITE)
+		f.store_string(JSON.stringify(side, " ") + "\n")
+		f.close()
+		var part := SpritePart.new()
+		part.slot = StringName(paint_slot)
+		part.title = side["title"]
+		part.ai = true
+		part.texture = load(png) if ResourceLoader.exists(png) else ImageTexture.create_from_image(paint_img)
+		ResourceSaver.save(part, png.get_basename() + ".tres")
+	status.text = "Saved %s (%s): reimport, then it shows in the Tavern's %s grid" % [png, paint_slot, paint_slot]
+	return png

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="pd_part"]
 [ext_resource type="Resource" path="res://Parts/accessory/staff_ember-ai.tres" id="pd_0"]
+[ext_resource type="Resource" path="res://Assets/parts/weapon/staff-nne-ai.tres" id="uv_0"]
 
 [sub_resource type="Resource" id="Effect_reach"]
 script = ExtResource("2_effect")
@@ -18,4 +19,4 @@ slot = "weapon"
 damage_tag = &"blunt"
 tags = Array[StringName]([&"wood", &"magical"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_reach")])
-parts = Array[ExtResource("pd_part")]([ExtResource("pd_0")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("uv_0")])

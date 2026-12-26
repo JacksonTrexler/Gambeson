@@ -5,10 +5,11 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="3_skill"]
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="pd_part"]
 [ext_resource type="Resource" path="res://Parts/armor/tunic_cloth-ai.tres" id="pd_0"]
+[ext_resource type="Resource" path="res://Assets/uv/pieces/humanoid/gambeson-ai.tres" id="uv_0"]
 
 [resource]
 script = ExtResource("1_item")
 name = "Gambeson"
 tags = Array[StringName]([&"light", &"cloth", &"padded"])
 skills = Array[ExtResource("3_skill")]([ExtResource("2_armor")])
-parts = Array[ExtResource("pd_part")]([ExtResource("pd_0")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("uv_0")])

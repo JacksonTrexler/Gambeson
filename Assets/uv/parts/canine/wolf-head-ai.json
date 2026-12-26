@@ -1,0 +1,28 @@
+{
+ "title": "wolf head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "canine",
+ "pose": "rest",
+ "materials": {
+  "fur": [
+   "#333741",
+   "#656b78",
+   "#9aa0ab",
+   "#d1d1d1"
+  ],
+  "eye": [
+   "#f0b030"
+  ]
+ },
+ "joint": [
+  2,
+  5
+ ],
+ "points": {
+  "crown": [
+   3,
+   1
+  ]
+ }
+}

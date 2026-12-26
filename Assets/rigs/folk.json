@@ -1,0 +1,5520 @@
+{
+ "_note": "The folk rig (docs/sprite-components.md section 14): a person posed from a skeleton, not drawn frame by frame. Each frame of each animation is a pose (joint angles, a lean, a bob); Util/folk.py and addons/paperdoll/uv_folk.gd skin it, pixel for pixel, into UV pixels that name texels of this layout (rest), so every piece, colour and body wears every animation. Limbs have upper and lower halves (upper arm, forearm, hand; thigh, shin, foot), so armour can cover some or all of an arm or leg. Bodies set the bone lengths and widths (a dwarf is stout, an elf tall). Styles are whole animation sets (a soldier's steady walk, a rogue's light step, a brute's heavy stride). Live effects (a wince, a lean away from a hit) are pose changes laid over whatever frame is playing.",
+ "title": "folk",
+ "kind": "biped",
+ "facing": "right",
+ "toes": 1,
+ "derive": "pose",
+ "cell": 32,
+ "origin": [
+  16,
+  30
+ ],
+ "texture": [
+  16,
+  24
+ ],
+ "regions": {
+  "1": "skin",
+  "2": "shirt",
+  "3": "belt",
+  "4": "boots",
+  "5": "gloves",
+  "6": "pants"
+ },
+ "letters": {
+  "n": {
+   "region": 1,
+   "part": "neck",
+   "upper": true
+  },
+  "t": {
+   "region": 2,
+   "part": "torso",
+   "upper": true,
+   "torso": true
+  },
+  "b": {
+   "region": 3,
+   "part": "belt",
+   "upper": true,
+   "torso": true
+  },
+  "s": {
+   "region": 6,
+   "part": "hips"
+  },
+  "u": {
+   "region": 2,
+   "part": "upper arm (screen left)",
+   "upper": true
+  },
+  "U": {
+   "region": 2,
+   "part": "upper arm (screen right)",
+   "upper": true
+  },
+  "a": {
+   "region": 2,
+   "part": "forearm (screen left)",
+   "upper": true
+  },
+  "A": {
+   "region": 2,
+   "part": "forearm (screen right)",
+   "upper": true
+  },
+  "h": {
+   "region": 5,
+   "part": "hand (screen left)",
+   "upper": true
+  },
+  "H": {
+   "region": 5,
+   "part": "hand (screen right)",
+   "upper": true
+  },
+  "i": {
+   "region": 6,
+   "part": "thigh (screen left)"
+  },
+  "I": {
+   "region": 6,
+   "part": "thigh (screen right)"
+  },
+  "k": {
+   "region": 6,
+   "part": "shin (screen left)"
+  },
+  "K": {
+   "region": 6,
+   "part": "shin (screen right)"
+  },
+  "f": {
+   "region": 4,
+   "part": "foot (screen left: toe to the left)",
+   "axis": "-x"
+  },
+  "F": {
+   "region": 4,
+   "part": "foot (screen right: toe to the right)",
+   "axis": "x"
+  }
+ },
+ "rest": [
+  "......nnnn......",
+  ".uuuttttttttUUU.",
+  ".uuuttttttttUUU.",
+  ".uuuttttttttUUU.",
+  ".uuuttttttttUUU.",
+  ".aaattttttttAAA.",
+  ".aaattttttttAAA.",
+  ".aaattttttttAAA.",
+  ".aaabbbbbbbbAAA.",
+  ".hhhssssssssHHH.",
+  ".hhhssssssssHHH.",
+  "....iiiiIIII....",
+  "....iiiiIIII....",
+  "....iiiiIIII....",
+  "....iiiiIIII....",
+  "....iiiiIIII....",
+  "....kkkkKKKK....",
+  "....kkkkKKKK....",
+  "....kkkkKKKK....",
+  "....kkkkKKKK....",
+  "....kkkkKKKK....",
+  ".ffffff..FFFFFF.",
+  ".ffffff..FFFFFF.",
+  "................"
+ ],
+ "layers": [
+  "skin",
+  "shirt",
+  "pants",
+  "boots",
+  "legs",
+  "torso",
+  "arms",
+  "gloves",
+  "accessory",
+  "over"
+ ],
+ "slots": {
+  "skin": {
+   "title": "the bare body",
+   "letters": "*"
+  },
+  "shirt": {
+   "title": "shirt and sleeves",
+   "letters": "ntbuUaA"
+  },
+  "pants": {
+   "title": "pants",
+   "letters": "siIkK"
+  },
+  "boots": {
+   "title": "boots (tall ones reach the shins)",
+   "letters": "fFkK"
+  },
+  "legs": {
+   "title": "leg armour: hips, thighs, shins (any of them)",
+   "letters": "siIkK"
+  },
+  "torso": {
+   "title": "body armour: torso, belt, shoulders",
+   "letters": "ntbuU"
+  },
+  "arms": {
+   "title": "arm armour: upper arms, forearms (any of them)",
+   "letters": "uUaA"
+  },
+  "gloves": {
+   "title": "gloves and gauntlets (long ones reach the forearms)",
+   "letters": "hHaA"
+  },
+  "accessory": {
+   "title": "belts, sashes, pouches, collars",
+   "letters": "ntbs"
+  },
+  "over": {
+   "title": "robes, tabards, cloaks: over the rest",
+   "letters": "*"
+  }
+ },
+ "anchored": {
+  "head": {
+   "title": "a head (eyes ride it)",
+   "anchor": "neck"
+  },
+  "hair": {
+   "title": "hair",
+   "anchor": "neck"
+  },
+  "helmet": {
+   "title": "a helmet (covers: none, hair or full)",
+   "anchor": "neck"
+  },
+  "weapon": {
+   "title": "a held weapon (its class picks the hand)",
+   "anchor": "hand"
+  }
+ },
+ "colors": [
+  {
+   "material": "eye",
+   "title": "eyes"
+  },
+  {
+   "material": "skin",
+   "title": "skin"
+  },
+  {
+   "material": "armor",
+   "title": "armour primary"
+  },
+  {
+   "material": "armor2",
+   "title": "armour secondary"
+  },
+  {
+   "material": "armor3",
+   "title": "armour tertiary"
+  },
+  {
+   "material": "boots",
+   "title": "boots"
+  },
+  {
+   "material": "pants",
+   "title": "pants"
+  },
+  {
+   "material": "shirt",
+   "title": "shirt"
+  },
+  {
+   "material": "hair",
+   "title": "hair"
+  },
+  {
+   "material": "accessory",
+   "title": "accessories"
+  }
+ ],
+ "bodies": {
+  "small": {
+   "title": "small (halfling)",
+   "neck": [
+    0,
+    2
+   ],
+   "torso": [
+    5,
+    6,
+    5
+   ],
+   "belt": 1,
+   "hips": [
+    2,
+    5
+   ],
+   "arm": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "leg": [
+    2,
+    2,
+    2,
+    1
+   ],
+   "foot": [
+    3,
+    1
+   ],
+   "shoulder_drop": 1,
+   "shoulder_slope": 0
+  },
+  "stout": {
+   "title": "stout (dwarf)",
+   "neck": [
+    0,
+    3
+   ],
+   "torso": [
+    6,
+    8,
+    8
+   ],
+   "belt": 1,
+   "hips": [
+    2,
+    9
+   ],
+   "arm": [
+    3,
+    2,
+    2,
+    4
+   ],
+   "leg": [
+    2,
+    3,
+    4,
+    1
+   ],
+   "foot": [
+    4,
+    1
+   ],
+   "shoulder_drop": 1,
+   "shoulder_slope": 1
+  },
+  "medium": {
+   "title": "medium",
+   "neck": [
+    0,
+    2
+   ],
+   "torso": [
+    8,
+    6,
+    6
+   ],
+   "belt": 1,
+   "hips": [
+    3,
+    7
+   ],
+   "arm": [
+    3,
+    3,
+    2,
+    3
+   ],
+   "leg": [
+    2,
+    3,
+    3,
+    1
+   ],
+   "foot": [
+    4,
+    1
+   ],
+   "shoulder_drop": 1,
+   "shoulder_slope": 0
+  },
+  "tall": {
+   "title": "tall (elf)",
+   "neck": [
+    0,
+    2
+   ],
+   "torso": [
+    8,
+    5,
+    5
+   ],
+   "belt": 1,
+   "hips": [
+    3,
+    7
+   ],
+   "arm": [
+    3,
+    4,
+    2,
+    3
+   ],
+   "leg": [
+    3,
+    3,
+    3,
+    1
+   ],
+   "foot": [
+    4,
+    1
+   ],
+   "shoulder_drop": 1,
+   "shoulder_slope": 0
+  },
+  "large": {
+   "title": "large (orc)",
+   "neck": [
+    0,
+    3
+   ],
+   "torso": [
+    9,
+    8,
+    8
+   ],
+   "belt": 1,
+   "hips": [
+    3,
+    9
+   ],
+   "arm": [
+    4,
+    4,
+    2,
+    4
+   ],
+   "leg": [
+    3,
+    4,
+    4,
+    1
+   ],
+   "foot": [
+    4,
+    1
+   ],
+   "shoulder_drop": 1,
+   "shoulder_slope": 1
+  }
+ },
+ "_bodies": "each body: neck [length, width]; torso [length, width at the shoulders, width at the waist]; belt length; hips [length, width]; arm [upper arm, forearm, hand, width]; leg [thigh, shin, width, gap between the legs]; foot [length, height]; shoulder_drop: rows the arm's root sits below the shoulder row (the head wider than the shoulders, as the unit art has it); shoulder_slope: texels off each end of the torso's top row. Measured on the unit art (Units/Journeyer.png for medium; the dwarf, elf and halfling sprites): neck to crotch 11 rows, crotch to floor 6, an A-stance 1 px apart at the crotch, hands at the belt. A pose's angles are the same on every body. hips [length, width]: the hem below the belt, drawn over the legs; long and wide enough to cover the thighs' tops (the user, 2026-12-23: 'torso should be large enough to cover top of legs').",
+ "default_style": "steady",
+ "_poses": "a pose: al, ar (screen-left and screen-right arm) [upper arm, forearm] in degrees from straight down, positive toward screen right; ll, lr the legs [thigh, shin] the same way (a third and fourth number shorten the halves: 0.6 is a knee raised toward the viewer); lean the torso, degrees, positive to screen right; turn shifts the torso's front a texel (-1 left, 1 right); x a shift; air lifts the feet off the ground (a hop), the lowest foot otherwise stands on it; head [dx, dy] and look (n, ne ... nw) the head; eyes open, half or closed; w the held weapon's angle (degrees counterclockwise from screen right: 90 straight up); over draws the weapon over the body; back lists the arms drawn behind the torso, shaded (al, ar); gleam glints the weapon's tip. A pose leaves out what it keeps from the style's stand pose.",
+ "styles": {
+  "steady": {
+   "title": "steady ??",
+   "_note": "a soldier's measured gait: upright, weapon kept up, small bob",
+   "stand": {
+    "al": [
+     -20,
+     -22
+    ],
+    "ar": [
+     18,
+     30
+    ],
+    "ll": [
+     -12,
+     -8
+    ],
+    "lr": [
+     12,
+     8
+    ],
+    "w": 72,
+    "back": [
+     "al"
+    ],
+    "shade": [
+     "ll"
+    ]
+   },
+   "anims": {
+    "idle": {
+     "fps": 6,
+     "loop": true,
+     "frames": [
+      {
+       "stage": "rest",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -13.5,
+        -11.0
+       ],
+       "ar": [
+        15.0,
+        36.0
+       ],
+       "stage": "shift",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        12,
+        42
+       ],
+       "al": [
+        -7,
+        0
+       ],
+       "stage": "shifted",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -13.5,
+        -11.0
+       ],
+       "ar": [
+        11.5,
+        41.0
+       ],
+       "head": [
+        0,
+        1
+       ],
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "head": [
+        0,
+        1
+       ],
+       "ar": [
+        11,
+        40
+       ],
+       "stage": "dip",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        14.5,
+        35.0
+       ],
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "look": "e",
+       "stage": "glance",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "back",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk": {
+     "fps": 16,
+     "loop": true,
+     "frames": [
+      {
+       "lr": [
+        22,
+        12
+       ],
+       "ll": [
+        -18,
+        -30
+       ],
+       "ar": [
+        -4,
+        22
+       ],
+       "al": [
+        16,
+        28
+       ],
+       "lean": 2,
+       "w": 62,
+       "back": [],
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 1.5,
+       "air": 0,
+       "al": [
+        8.0,
+        17.0
+       ],
+       "ar": [
+        2.0,
+        27.0
+       ],
+       "ll": [
+        -10.0,
+        -42.0
+       ],
+       "lr": [
+        38.0,
+        -18.0
+       ],
+       "w": 65.0,
+       "stage": "down",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lr": [
+        3,
+        2
+       ],
+       "ll": [
+        24,
+        -12,
+        0.85
+       ],
+       "ar": [
+        8,
+        32
+       ],
+       "al": [
+        0,
+        6
+       ],
+       "lean": 1,
+       "w": 68,
+       "air": 0,
+       "stage": "passing",
+       "weight": "r",
+       "gravity": "mid"
+      },
+      {
+       "lean": 1.5,
+       "air": 1,
+       "al": [
+        -10.0,
+        -6.0
+       ],
+       "ar": [
+        15.0,
+        42.0
+       ],
+       "ll": [
+        24.0,
+        8.0
+       ],
+       "lr": [
+        -12.0,
+        -6.0
+       ],
+       "w": 73.0,
+       "stage": "up",
+       "weight": "r",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      },
+      {
+       "ll": [
+        22,
+        12
+       ],
+       "lr": [
+        -18,
+        -30
+       ],
+       "ar": [
+        22,
+        52
+       ],
+       "al": [
+        -20,
+        -18
+       ],
+       "lean": 2,
+       "w": 78,
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 1.5,
+       "air": 0,
+       "al": [
+        -15.0,
+        -13.0
+       ],
+       "ar": [
+        18.0,
+        46.0
+       ],
+       "ll": [
+        38.0,
+        -18.0
+       ],
+       "lr": [
+        -10.0,
+        -42.0
+       ],
+       "w": 75.0,
+       "stage": "down",
+       "weight": "l",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "ll": [
+        3,
+        2
+       ],
+       "lr": [
+        24,
+        -12,
+        0.85
+       ],
+       "ar": [
+        14,
+        40
+       ],
+       "al": [
+        -10,
+        -8
+       ],
+       "lean": 1,
+       "w": 72,
+       "air": 0,
+       "stage": "passing",
+       "weight": "l",
+       "gravity": "mid"
+      },
+      {
+       "lean": 1.5,
+       "air": 1,
+       "al": [
+        3.0,
+        10.0
+       ],
+       "ar": [
+        5.0,
+        31.0
+       ],
+       "ll": [
+        -12.0,
+        -6.0
+       ],
+       "lr": [
+        24.0,
+        8.0
+       ],
+       "w": 67.0,
+       "back": [],
+       "stage": "up",
+       "weight": "l",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      }
+     ]
+    },
+    "walk_in": {
+     "fps": 10,
+     "frames": [
+      {
+       "lr": [
+        12,
+        4
+       ],
+       "ll": [
+        -8,
+        -14
+       ],
+       "lean": 2,
+       "ar": [
+        6,
+        30
+       ]
+      }
+     ]
+    },
+    "walk_out": {
+     "fps": 10,
+     "frames": [
+      {
+       "lr": [
+        10,
+        2
+       ],
+       "ll": [
+        -6,
+        -8
+       ],
+       "lean": 1,
+       "ar": [
+        10,
+        36
+       ]
+      }
+     ]
+    },
+    "run": {
+     "fps": 22,
+     "loop": true,
+     "frames": [
+      {
+       "lr": [
+        38,
+        22
+       ],
+       "ll": [
+        -30,
+        -58
+       ],
+       "ar": [
+        -24,
+        40
+       ],
+       "al": [
+        34,
+        76
+       ],
+       "lean": 9,
+       "w": 40,
+       "stage": "contact",
+       "weight": "r",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lean": 8.5,
+       "air": 0,
+       "al": [
+        21.0,
+        53.0
+       ],
+       "ar": [
+        -11.0,
+        51.0
+       ],
+       "ll": [
+        -22.0,
+        -70.0
+       ],
+       "lr": [
+        52.0,
+        -14.0
+       ],
+       "w": 44.0,
+       "stage": "down",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lr": [
+        8,
+        -6
+       ],
+       "ll": [
+        44,
+        -24,
+        0.8
+       ],
+       "air": 1,
+       "ar": [
+        2,
+        62
+       ],
+       "al": [
+        8,
+        30
+       ],
+       "lean": 8,
+       "w": 48,
+       "stage": "passing",
+       "weight": "r",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "lean": 8.5,
+       "air": 2,
+       "al": [
+        -9.0,
+        19.0
+       ],
+       "ar": [
+        21.0,
+        74.0
+       ],
+       "ll": [
+        40.0,
+        18.0
+       ],
+       "lr": [
+        -24.0,
+        -40.0
+       ],
+       "w": 52.0,
+       "stage": "flight",
+       "weight": "none",
+       "gravity": "high",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "ll": [
+        38,
+        22
+       ],
+       "lr": [
+        -30,
+        -58
+       ],
+       "ar": [
+        40,
+        86
+       ],
+       "al": [
+        -26,
+        8
+       ],
+       "lean": 9,
+       "w": 56,
+       "stage": "contact",
+       "weight": "l",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lean": 8.5,
+       "air": 0,
+       "al": [
+        -16.0,
+        14.0
+       ],
+       "ar": [
+        28.0,
+        75.0
+       ],
+       "ll": [
+        52.0,
+        -14.0
+       ],
+       "lr": [
+        -22.0,
+        -70.0
+       ],
+       "w": 52.0,
+       "stage": "down",
+       "weight": "l",
+       "gravity": "low",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "ll": [
+        8,
+        -6
+       ],
+       "lr": [
+        44,
+        -24,
+        0.8
+       ],
+       "air": 1,
+       "ar": [
+        16,
+        64
+       ],
+       "al": [
+        -6,
+        20
+       ],
+       "lean": 8,
+       "w": 48,
+       "stage": "passing",
+       "weight": "l",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "lean": 8.5,
+       "air": 2,
+       "al": [
+        14.0,
+        48.0
+       ],
+       "ar": [
+        -4.0,
+        52.0
+       ],
+       "ll": [
+        -24.0,
+        -40.0
+       ],
+       "lr": [
+        40.0,
+        18.0
+       ],
+       "w": 44.0,
+       "stage": "flight",
+       "weight": "none",
+       "gravity": "high",
+       "hair": [
+        "left",
+        2
+       ]
+      }
+     ]
+    },
+    "run_in": {
+     "fps": 12,
+     "frames": [
+      {
+       "lr": [
+        16,
+        6
+       ],
+       "ll": [
+        -12,
+        -24
+       ],
+       "lean": 4,
+       "ar": [
+        4,
+        44
+       ],
+       "w": 56
+      },
+      {
+       "lr": [
+        28,
+        14
+       ],
+       "ll": [
+        -22,
+        -44
+       ],
+       "lean": 7,
+       "ar": [
+        -10,
+        40
+       ],
+       "al": [
+        20,
+        50
+       ],
+       "w": 46
+      }
+     ]
+    },
+    "run_out": {
+     "fps": 12,
+     "frames": [
+      {
+       "lr": [
+        34,
+        24
+       ],
+       "ll": [
+        -20,
+        -30
+       ],
+       "lean": -2,
+       "ar": [
+        30,
+        60
+       ],
+       "al": [
+        -14,
+        10
+       ],
+       "w": 60
+      },
+      {
+       "lr": [
+        16,
+        8
+       ],
+       "ll": [
+        -8,
+        -12
+       ],
+       "lean": 1,
+       "ar": [
+        16,
+        44
+       ],
+       "w": 68
+      }
+     ]
+    },
+    "attack": {
+     "fps": 20,
+     "frames": [
+      {
+       "lean": -3.0,
+       "al": [
+        2.0,
+        14.0
+       ],
+       "ar": [
+        -66.0,
+        111.0
+       ],
+       "ll": [
+        -11.0,
+        -7.0
+       ],
+       "lr": [
+        14.0,
+        9.0
+       ],
+       "w": 106.0,
+       "look": "ne",
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        -150,
+        -168
+       ],
+       "al": [
+        24,
+        50
+       ],
+       "lean": -6,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        16,
+        10
+       ],
+       "w": 140,
+       "look": "ne",
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 2.0,
+       "al": [
+        -3.0,
+        16.0
+       ],
+       "ar": [
+        141.0,
+        144.0
+       ],
+       "ll": [
+        -17.0,
+        -21.0
+       ],
+       "lr": [
+        24.0,
+        11.0
+       ],
+       "w": 65.0,
+       "over": true,
+       "look": "e",
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        72,
+        96
+       ],
+       "al": [
+        -30,
+        -18
+       ],
+       "lean": 10,
+       "lr": [
+        32,
+        12
+       ],
+       "ll": [
+        -24,
+        -36
+       ],
+       "w": -10,
+       "over": true,
+       "look": "e",
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "lean": 9.5,
+       "al": [
+        -26.0,
+        -14.0
+       ],
+       "ar": [
+        53.0,
+        71.0
+       ],
+       "ll": [
+        -23.0,
+        -35.0
+       ],
+       "lr": [
+        31.0,
+        12.0
+       ],
+       "w": -36.0,
+       "over": true,
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        34,
+        46
+       ],
+       "al": [
+        -22,
+        -10
+       ],
+       "lean": 9,
+       "lr": [
+        30,
+        12
+       ],
+       "ll": [
+        -22,
+        -34
+       ],
+       "w": -62,
+       "over": true,
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": 6.0,
+       "al": [
+        -16.0,
+        -7.0
+       ],
+       "ar": [
+        25.0,
+        43.0
+       ],
+       "ll": [
+        -16.0,
+        -24.0
+       ],
+       "lr": [
+        22.0,
+        9.0
+       ],
+       "w": -1.0,
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        16,
+        40
+       ],
+       "al": [
+        -10,
+        -4
+       ],
+       "lean": 3,
+       "lr": [
+        14,
+        6
+       ],
+       "ll": [
+        -10,
+        -14
+       ],
+       "w": 60,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "thrust": {
+     "fps": 20,
+     "frames": [
+      {
+       "lean": -2.0,
+       "al": [
+        0.0,
+        19.0
+       ],
+       "ar": [
+        -6.0,
+        44.0
+       ],
+       "ll": [
+        -13.0,
+        -9.0
+       ],
+       "lr": [
+        13.0,
+        13.0
+       ],
+       "w": 38.0,
+       "look": "e",
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        -30,
+        58
+       ],
+       "al": [
+        20,
+        60
+       ],
+       "lean": -4,
+       "ll": [
+        -14,
+        -10
+       ],
+       "lr": [
+        14,
+        18
+       ],
+       "w": 4,
+       "look": "e",
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 4.0,
+       "al": [
+        -8.0,
+        16.0
+       ],
+       "ar": [
+        24.0,
+        73.0
+       ],
+       "ll": [
+        -24.0,
+        -28.0
+       ],
+       "lr": [
+        27.0,
+        18.0
+       ],
+       "w": 2.0,
+       "over": true,
+       "look": "e",
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        78,
+        88
+       ],
+       "al": [
+        -36,
+        -28
+       ],
+       "lean": 12,
+       "lr": [
+        40,
+        18
+       ],
+       "ll": [
+        -34,
+        -46
+       ],
+       "w": 0,
+       "over": true,
+       "look": "e",
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "lean": 12.0,
+       "al": [
+        -34.0,
+        -26.0
+       ],
+       "ar": [
+        76.0,
+        86.0
+       ],
+       "ll": [
+        -34.0,
+        -46.0
+       ],
+       "lr": [
+        40.0,
+        18.0
+       ],
+       "w": -3.0,
+       "over": true,
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        74,
+        84
+       ],
+       "al": [
+        -32,
+        -24
+       ],
+       "lean": 12,
+       "lr": [
+        40,
+        18
+       ],
+       "ll": [
+        -34,
+        -46
+       ],
+       "w": -6,
+       "over": true,
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": 7.5,
+       "al": [
+        -21.0,
+        -12.0
+       ],
+       "ar": [
+        47.0,
+        67.0
+       ],
+       "ll": [
+        -22.0,
+        -30.0
+       ],
+       "lr": [
+        27.0,
+        13.0
+       ],
+       "w": 17.0,
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        20,
+        50
+       ],
+       "al": [
+        -10,
+        0
+       ],
+       "lean": 3,
+       "lr": [
+        14,
+        8
+       ],
+       "ll": [
+        -10,
+        -14
+       ],
+       "w": 40,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "slam": {
+     "fps": 18,
+     "frames": [
+      {
+       "lean": -3.0,
+       "al": [
+        65.0,
+        -106.0
+       ],
+       "ar": [
+        97.0,
+        108.0
+       ],
+       "ll": [
+        -10.0,
+        -7.0
+       ],
+       "lr": [
+        11.0,
+        7.0
+       ],
+       "w": 86.0,
+       "look": "n",
+       "back": [],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        176,
+        186
+       ],
+       "al": [
+        150,
+        170
+       ],
+       "lean": -6,
+       "ll": [
+        -8,
+        -6
+       ],
+       "lr": [
+        10,
+        6
+       ],
+       "w": 100,
+       "look": "n",
+       "back": [],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 5.0,
+       "al": [
+        95.0,
+        100.0
+       ],
+       "ar": [
+        119.0,
+        113.0
+       ],
+       "ll": [
+        -19.0,
+        -23.0
+       ],
+       "lr": [
+        23.0,
+        5.0
+       ],
+       "w": 27.0,
+       "over": true,
+       "back": [],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        62,
+        40
+       ],
+       "al": [
+        40,
+        30
+       ],
+       "lean": 16,
+       "lr": [
+        36,
+        4
+       ],
+       "ll": [
+        -30,
+        -40
+       ],
+       "w": -46,
+       "over": true,
+       "back": [],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "lean": 17.0,
+       "al": [
+        32.0,
+        22.0
+       ],
+       "ar": [
+        51.0,
+        30.0
+       ],
+       "ll": [
+        -31.0,
+        -42.0
+       ],
+       "lr": [
+        37.0,
+        3.0
+       ],
+       "w": -64.0,
+       "over": true,
+       "look": "s",
+       "back": [],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        40,
+        20
+       ],
+       "al": [
+        24,
+        14
+       ],
+       "lean": 18,
+       "lr": [
+        38,
+        2
+       ],
+       "ll": [
+        -32,
+        -44
+       ],
+       "w": -82,
+       "over": true,
+       "look": "s",
+       "back": [],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": 12.0,
+       "al": [
+        9.0,
+        7.0
+       ],
+       "ar": [
+        30.0,
+        28.0
+       ],
+       "ll": [
+        -22.0,
+        -30.0
+       ],
+       "lr": [
+        28.0,
+        4.0
+       ],
+       "w": -21.0,
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        20,
+        36
+       ],
+       "al": [
+        -6,
+        0
+       ],
+       "lean": 6,
+       "lr": [
+        18,
+        6
+       ],
+       "ll": [
+        -12,
+        -16
+       ],
+       "w": 40,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "cast": {
+     "fps": 16,
+     "frames": [
+      {
+       "lean": -1.0,
+       "al": [
+        3.0,
+        48.0
+       ],
+       "ar": [
+        7.0,
+        -41.0
+       ],
+       "look": "n",
+       "eyes": "closed",
+       "back": [],
+       "stage": "gather",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        26,
+        118
+       ],
+       "ar": [
+        -4,
+        -112
+       ],
+       "lean": -2,
+       "look": "n",
+       "eyes": "closed",
+       "back": [],
+       "stage": "focus",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -3.0,
+       "al": [
+        -7.0,
+        -153.0
+       ],
+       "ar": [
+        60.0,
+        -156.0
+       ],
+       "w": 91.0,
+       "look": "ne",
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        124,
+        160
+       ],
+       "al": [
+        -40,
+        -64
+       ],
+       "lean": -4,
+       "look": "ne",
+       "w": 110,
+       "stage": "raised",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 0.5,
+       "al": [
+        -43.0,
+        -71.0
+       ],
+       "ar": [
+        110.0,
+        130.0
+       ],
+       "ll": [
+        -13.0,
+        -14.0
+       ],
+       "lr": [
+        16.0,
+        8.0
+       ],
+       "w": 65.0,
+       "look": "e",
+       "stage": "thrust",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        96,
+        100
+       ],
+       "al": [
+        -46,
+        -78
+       ],
+       "lean": 5,
+       "lr": [
+        20,
+        8
+       ],
+       "ll": [
+        -14,
+        -20
+       ],
+       "w": 20,
+       "gleam": true,
+       "look": "e",
+       "stage": "release",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 4.5,
+       "al": [
+        -38.0,
+        -64.0
+       ],
+       "ar": [
+        88.0,
+        96.0
+       ],
+       "ll": [
+        -12.0,
+        -18.0
+       ],
+       "lr": [
+        18.0,
+        7.0
+       ],
+       "w": 25.0,
+       "stage": "ease",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        80,
+        92
+       ],
+       "al": [
+        -30,
+        -50
+       ],
+       "lean": 4,
+       "lr": [
+        16,
+        6
+       ],
+       "ll": [
+        -10,
+        -16
+       ],
+       "w": 30,
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "flourish": {
+     "fps": 18,
+     "frames": [
+      {
+       "lean": -1.0,
+       "ar": [
+        52.0,
+        85.0
+       ],
+       "w": 81.0,
+       "look": "ne",
+       "stage": "lift",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        86,
+        140
+       ],
+       "lean": -2,
+       "w": 90,
+       "look": "ne",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -3.0,
+       "ar": [
+        107.0,
+        155.0
+       ],
+       "w": 135.0,
+       "look": "n",
+       "stage": "spin",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "ar": [
+        128,
+        170
+       ],
+       "lean": -4,
+       "w": 180,
+       "gleam": true,
+       "look": "n",
+       "stage": "overhead",
+       "weight": "both",
+       "gravity": "high",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": -3.0,
+       "ar": [
+        116.0,
+        144.0
+       ],
+       "w": -135.0,
+       "stage": "spin back",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        104,
+        118
+       ],
+       "lean": -2,
+       "w": 270,
+       "stage": "around",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -1.0,
+       "ar": [
+        62.0,
+        89.0
+       ],
+       "w": -5.0,
+       "look": "e",
+       "stage": "fold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        20,
+        60
+       ],
+       "lean": 0,
+       "w": 80,
+       "look": "e",
+       "stage": "present",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "dodge": {
+     "fps": 22,
+     "frames": [
+      {
+       "lean": -5.0,
+       "al": [
+        -20.0,
+        -11.0
+       ],
+       "ar": [
+        24.0,
+        50.0
+       ],
+       "ll": [
+        -21.0,
+        0.0
+       ],
+       "lr": [
+        19.0,
+        -3.0
+       ],
+       "stage": "tense",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ll": [
+        -30,
+        8
+       ],
+       "lr": [
+        26,
+        -14
+       ],
+       "lean": -10,
+       "ar": [
+        30,
+        70
+       ],
+       "al": [
+        -20,
+        0
+       ],
+       "stage": "crouch",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": -13.0,
+       "air": 1.0,
+       "x": -1.0,
+       "al": [
+        -35.0,
+        -15.0
+       ],
+       "ar": [
+        37.0,
+        80.0
+       ],
+       "ll": [
+        -22.0,
+        24.0,
+        0.9
+       ],
+       "lr": [
+        21.0,
+        18.0,
+        0.85
+       ],
+       "look": "e",
+       "stage": "spring",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "x": -2,
+       "air": 2,
+       "ll": [
+        -14,
+        40,
+        0.8
+       ],
+       "lr": [
+        16,
+        50,
+        0.7
+       ],
+       "lean": -16,
+       "ar": [
+        44,
+        90
+       ],
+       "al": [
+        -50,
+        -30
+       ],
+       "look": "e",
+       "stage": "airborne",
+       "weight": "both",
+       "gravity": "high",
+       "hair": [
+        "right",
+        2
+       ]
+      },
+      {
+       "lean": -11.0,
+       "air": 1.0,
+       "x": -2.5,
+       "al": [
+        -37.0,
+        -19.0
+       ],
+       "ar": [
+        35.0,
+        77.0
+       ],
+       "ll": [
+        -23.0,
+        23.0,
+        0.9
+       ],
+       "lr": [
+        22.0,
+        19.0,
+        0.85
+       ],
+       "stage": "drop",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "x": -3,
+       "ll": [
+        -32,
+        6
+       ],
+       "lr": [
+        28,
+        -12
+       ],
+       "lean": -6,
+       "ar": [
+        26,
+        64
+       ],
+       "al": [
+        -24,
+        -8
+       ],
+       "stage": "land",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lean": -4.0,
+       "x": -2.0,
+       "al": [
+        -22.0,
+        -15.0
+       ],
+       "ar": [
+        22.0,
+        47.0
+       ],
+       "ll": [
+        -21.0,
+        1.0
+       ],
+       "lr": [
+        19.0,
+        -4.0
+       ],
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "x": -1,
+       "ll": [
+        -10,
+        -4
+       ],
+       "lr": [
+        10,
+        4
+       ],
+       "lean": -2,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "hurt": {
+     "fps": 18,
+     "frames": [
+      {
+       "lean": -6.0,
+       "x": -0.5,
+       "al": [
+        -30.0,
+        -23.0
+       ],
+       "ar": [
+        31.0,
+        27.0
+       ],
+       "ll": [
+        -12.0,
+        -6.0
+       ],
+       "lr": [
+        14.0,
+        8.0
+       ],
+       "head": [
+        0,
+        0
+       ],
+       "look": "nw",
+       "eyes": "closed",
+       "stage": "jolt",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        2
+       ]
+      },
+      {
+       "lean": -12,
+       "x": -1,
+       "head": [
+        -1,
+        0
+       ],
+       "look": "nw",
+       "eyes": "closed",
+       "al": [
+        -40,
+        -24
+       ],
+       "ar": [
+        44,
+        24
+       ],
+       "ll": [
+        -12,
+        -4
+       ],
+       "lr": [
+        16,
+        8
+       ],
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": -10.0,
+       "x": -1.0,
+       "al": [
+        -33.0,
+        -19.0
+       ],
+       "ar": [
+        37.0,
+        24.0
+       ],
+       "ll": [
+        -11.0,
+        -4.0
+       ],
+       "lr": [
+        14.0,
+        7.0
+       ],
+       "head": [
+        0,
+        0
+       ],
+       "eyes": "half",
+       "stage": "stagger",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": -8,
+       "x": -1,
+       "eyes": "half",
+       "al": [
+        -26,
+        -14
+       ],
+       "ar": [
+        30,
+        24
+       ],
+       "ll": [
+        -10,
+        -4
+       ],
+       "lr": [
+        12,
+        6
+       ],
+       "stage": "sway",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -6.0,
+       "x": -0.5,
+       "al": [
+        -23.0,
+        -18.0
+       ],
+       "ar": [
+        24.0,
+        27.0
+       ],
+       "ll": [
+        -11.0,
+        -6.0
+       ],
+       "lr": [
+        12.0,
+        7.0
+       ],
+       "eyes": "half",
+       "stage": "catch",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -4,
+       "eyes": "half",
+       "ar": [
+        18,
+        30
+       ],
+       "stage": "steady",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -2.5,
+       "ar": [
+        18.0,
+        30.0
+       ],
+       "stage": "ease",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -1,
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "ready": {
+     "fps": 10,
+     "loop": true,
+     "frames": [
+      {
+       "ll": [
+        -24,
+        -6
+       ],
+       "lr": [
+        26,
+        4
+       ],
+       "lean": 6,
+       "ar": [
+        42,
+        108
+       ],
+       "al": [
+        18,
+        64
+       ],
+       "w": 33,
+       "look": "e",
+       "back": [],
+       "stage": "poised",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 6.5,
+       "al": [
+        18.0,
+        65.0
+       ],
+       "ar": [
+        43.0,
+        109.0
+       ],
+       "ll": [
+        -25.0,
+        -5.0
+       ],
+       "lr": [
+        27.0,
+        3.0
+       ],
+       "w": 33.0,
+       "look": "e",
+       "back": [],
+       "stage": "breathe",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ll": [
+        -26,
+        -4
+       ],
+       "lr": [
+        28,
+        2
+       ],
+       "lean": 7,
+       "ar": [
+        44,
+        110
+       ],
+       "al": [
+        18,
+        66
+       ],
+       "w": 33,
+       "look": "e",
+       "back": [],
+       "stage": "coil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 7.0,
+       "al": [
+        19.0,
+        66.0
+       ],
+       "ar": [
+        44.0,
+        111.0
+       ],
+       "ll": [
+        -26.5,
+        -3.5
+       ],
+       "lr": [
+        28.5,
+        1.5
+       ],
+       "w": 33.0,
+       "look": "e",
+       "back": [],
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ll": [
+        -27,
+        -3
+       ],
+       "lr": [
+        29,
+        1
+       ],
+       "lean": 7,
+       "ar": [
+        44,
+        112
+       ],
+       "al": [
+        20,
+        66
+       ],
+       "w": 33,
+       "look": "e",
+       "back": [],
+       "stage": "coil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 6.5,
+       "al": [
+        19.5,
+        65.5
+       ],
+       "ar": [
+        43.5,
+        110.5
+       ],
+       "ll": [
+        -26.0,
+        -4.0
+       ],
+       "lr": [
+        28.0,
+        2.0
+       ],
+       "w": 33.0,
+       "look": "e",
+       "back": [],
+       "stage": "breathe",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ll": [
+        -25,
+        -5
+       ],
+       "lr": [
+        27,
+        3
+       ],
+       "lean": 6,
+       "ar": [
+        43,
+        109
+       ],
+       "al": [
+        19,
+        65
+       ],
+       "w": 33,
+       "look": "e",
+       "back": [],
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 6.0,
+       "al": [
+        18.5,
+        64.5
+       ],
+       "ar": [
+        42.5,
+        108.5
+       ],
+       "ll": [
+        -24.5,
+        -5.5
+       ],
+       "lr": [
+        26.5,
+        3.5
+       ],
+       "w": 33.0,
+       "look": "e",
+       "back": [],
+       "stage": "poised",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "ready_in": {
+     "fps": 10,
+     "frames": [
+      {
+       "ll": [
+        -12,
+        -4
+       ],
+       "lr": [
+        14,
+        4
+       ],
+       "lean": 3,
+       "ar": [
+        26,
+        70
+       ],
+       "al": [
+        6,
+        30
+       ],
+       "w": 52
+      },
+      {
+       "ll": [
+        -20,
+        -6
+       ],
+       "lr": [
+        22,
+        4
+       ],
+       "lean": 5,
+       "ar": [
+        36,
+        96
+       ],
+       "al": [
+        14,
+        52
+       ],
+       "w": 40,
+       "back": []
+      }
+     ]
+    },
+    "ready_out": {
+     "fps": 10,
+     "frames": [
+      {
+       "ll": [
+        -16,
+        -6
+       ],
+       "lr": [
+        18,
+        4
+       ],
+       "lean": 4,
+       "ar": [
+        30,
+        80
+       ],
+       "al": [
+        8,
+        36
+       ],
+       "w": 48
+      },
+      {
+       "ll": [
+        -8,
+        -4
+       ],
+       "lr": [
+        10,
+        4
+       ],
+       "lean": 1,
+       "ar": [
+        16,
+        50
+       ],
+       "w": 64
+      }
+     ]
+    },
+    "guard": {
+     "fps": 12,
+     "frames": [
+      {
+       "lean": -1.5,
+       "al": [
+        5.0,
+        49.0
+       ],
+       "ar": [
+        34.0,
+        90.0
+       ],
+       "ll": [
+        -14.0,
+        -7.0
+       ],
+       "lr": [
+        15.0,
+        6.0
+       ],
+       "w": 120.0,
+       "back": [],
+       "look": "e",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        50,
+        150
+       ],
+       "al": [
+        30,
+        120
+       ],
+       "lean": -3,
+       "w": 168,
+       "back": [],
+       "ll": [
+        -16,
+        -6
+       ],
+       "lr": [
+        18,
+        4
+       ],
+       "look": "e",
+       "stage": "brace",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -3.5,
+       "al": [
+        31.0,
+        121.0
+       ],
+       "ar": [
+        51.0,
+        151.0
+       ],
+       "ll": [
+        -17.0,
+        -6.0
+       ],
+       "lr": [
+        19.0,
+        4.0
+       ],
+       "w": 169.0,
+       "back": [],
+       "look": "e",
+       "eyes": "half",
+       "stage": "braced",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        52,
+        152
+       ],
+       "al": [
+        32,
+        122
+       ],
+       "lean": -4,
+       "w": 170,
+       "back": [],
+       "ll": [
+        -18,
+        -6
+       ],
+       "lr": [
+        20,
+        4
+       ],
+       "look": "e",
+       "eyes": "half",
+       "stage": "flinch",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": -4.0,
+       "al": [
+        32.0,
+        122.0
+       ],
+       "ar": [
+        52.0,
+        152.0
+       ],
+       "ll": [
+        -18.0,
+        -6.0
+       ],
+       "lr": [
+        20.0,
+        4.0
+       ],
+       "w": 170.0,
+       "back": [],
+       "look": "e",
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        52,
+        152
+       ],
+       "al": [
+        32,
+        122
+       ],
+       "lean": -4,
+       "w": 170,
+       "back": [],
+       "ll": [
+        -18,
+        -6
+       ],
+       "lr": [
+        20,
+        4
+       ],
+       "look": "e",
+       "stage": "held",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -2.5,
+       "al": [
+        21.0,
+        91.0
+       ],
+       "ar": [
+        46.0,
+        136.0
+       ],
+       "ll": [
+        -14.0,
+        -5.0
+       ],
+       "lr": [
+        16.0,
+        4.0
+       ],
+       "w": 145.0,
+       "stage": "lower",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        40,
+        120
+       ],
+       "al": [
+        10,
+        60
+       ],
+       "lean": -1,
+       "w": 120,
+       "ll": [
+        -10,
+        -4
+       ],
+       "lr": [
+        12,
+        4
+       ],
+       "stage": "lowered",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "triumph": {
+     "fps": 12,
+     "frames": [
+      {
+       "ar": [
+        59.0,
+        90.0
+       ],
+       "w": 81.0,
+       "look": "ne",
+       "stage": "lift",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        100,
+        150
+       ],
+       "w": 90,
+       "look": "ne",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": -1.0,
+       "ar": [
+        130.0,
+        164.0
+       ],
+       "w": 90.0,
+       "look": "n",
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        160,
+        178
+       ],
+       "w": 90,
+       "gleam": true,
+       "look": "n",
+       "lean": -2,
+       "stage": "apex",
+       "weight": "both",
+       "gravity": "high",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": -2.0,
+       "al": [
+        -20.0,
+        -31.0
+       ],
+       "ar": [
+        161.0,
+        179.0
+       ],
+       "w": 90.0,
+       "look": "n",
+       "stage": "hold",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        162,
+        180
+       ],
+       "w": 90,
+       "look": "n",
+       "lean": -2,
+       "al": [
+        -20,
+        -40
+       ],
+       "stage": "cheer",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": -1.0,
+       "al": [
+        -20.0,
+        -31.0
+       ],
+       "ar": [
+        156.0,
+        175.0
+       ],
+       "w": 90.0,
+       "look": "ne",
+       "stage": "lower",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        150,
+        170
+       ],
+       "w": 90,
+       "look": "ne",
+       "stage": "pose",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "debuffed": {
+     "fps": 6,
+     "loop": true,
+     "frames": [
+      {
+       "lean": 4,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "ar": [
+        4,
+        10
+       ],
+       "al": [
+        -4,
+        0
+       ],
+       "w": 20,
+       "stage": "slump",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 4.5,
+       "al": [
+        -4.0,
+        0.0
+       ],
+       "ar": [
+        4.0,
+        9.0
+       ],
+       "w": 19.0,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "stage": "sway",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 5,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "ar": [
+        4,
+        8
+       ],
+       "al": [
+        -4,
+        0
+       ],
+       "w": 18,
+       "stage": "slump",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 4.0,
+       "al": [
+        -4.0,
+        0.0
+       ],
+       "ar": [
+        4.0,
+        9.0
+       ],
+       "w": 19.0,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "closed",
+       "stage": "blink",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 3,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "closed",
+       "ar": [
+        4,
+        10
+       ],
+       "al": [
+        -4,
+        0
+       ],
+       "w": 20,
+       "stage": "slump",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 3.5,
+       "al": [
+        -4.0,
+        0.0
+       ],
+       "ar": [
+        4.0,
+        11.0
+       ],
+       "w": 21.0,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "stage": "sway",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 4,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "ar": [
+        4,
+        12
+       ],
+       "al": [
+        -4,
+        0
+       ],
+       "w": 22,
+       "stage": "droop",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 4.0,
+       "al": [
+        -4.0,
+        0.0
+       ],
+       "ar": [
+        4.0,
+        11.0
+       ],
+       "w": 21.0,
+       "head": [
+        0,
+        1
+       ],
+       "look": "s",
+       "eyes": "half",
+       "stage": "lift",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "defeated": {
+     "fps": 10,
+     "frames": [
+      {
+       "lean": 3.0,
+       "ar": [
+        14.0,
+        25.0
+       ],
+       "ll": [
+        -10.0,
+        -19.0
+       ],
+       "lr": [
+        21.0,
+        9.0
+       ],
+       "w": 41.0,
+       "eyes": "half",
+       "look": "s",
+       "stage": "buckle",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 6,
+       "ll": [
+        -8,
+        -30
+       ],
+       "lr": [
+        30,
+        10
+       ],
+       "eyes": "half",
+       "look": "s",
+       "ar": [
+        10,
+        20
+       ],
+       "w": 10,
+       "stage": "sag",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "lean": 9.0,
+       "al": [
+        -11.0,
+        -9.0
+       ],
+       "ar": [
+        8.0,
+        15.0
+       ],
+       "ll": [
+        -7.0,
+        -55.0
+       ],
+       "lr": [
+        50.0,
+        5.0
+       ],
+       "w": -15.0,
+       "eyes": "closed",
+       "look": "s",
+       "stage": "kneel",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 12,
+       "ll": [
+        -6,
+        -80
+       ],
+       "lr": [
+        70,
+        0
+       ],
+       "eyes": "closed",
+       "look": "s",
+       "ar": [
+        6,
+        10
+       ],
+       "al": [
+        -2,
+        4
+       ],
+       "w": -40,
+       "stage": "fall",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lean": 14.0,
+       "al": [
+        -1.0,
+        3.0
+       ],
+       "ar": [
+        4.0,
+        7.0
+       ],
+       "ll": [
+        -5.0,
+        -84.0
+       ],
+       "lr": [
+        75.0,
+        1.0
+       ],
+       "w": -50.0,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "closed",
+       "look": "s",
+       "stage": "fallen",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 16,
+       "ll": [
+        -4,
+        -88
+       ],
+       "lr": [
+        80,
+        2
+       ],
+       "eyes": "closed",
+       "look": "s",
+       "head": [
+        0,
+        1
+       ],
+       "ar": [
+        2,
+        4
+       ],
+       "al": [
+        0,
+        2
+       ],
+       "w": -60,
+       "stage": "still",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 16.0,
+       "al": [
+        0.0,
+        2.0
+       ],
+       "ar": [
+        2.0,
+        4.0
+       ],
+       "ll": [
+        -4.0,
+        -88.0
+       ],
+       "lr": [
+        80.0,
+        2.0
+       ],
+       "w": -60.0,
+       "head": [
+        0,
+        1
+       ],
+       "eyes": "closed",
+       "look": "s",
+       "stage": "still",
+       "weight": "both",
+       "gravity": "low"
+      },
+      {
+       "lean": 16,
+       "ll": [
+        -4,
+        -88
+       ],
+       "lr": [
+        80,
+        2
+       ],
+       "eyes": "closed",
+       "look": "s",
+       "head": [
+        0,
+        1
+       ],
+       "ar": [
+        2,
+        4
+       ],
+       "al": [
+        0,
+        2
+       ],
+       "w": -60,
+       "stage": "still",
+       "weight": "both",
+       "gravity": "low"
+      }
+     ]
+    }
+   }
+  },
+  "nimble": {
+   "title": "nimble ??",
+   "_note": "a skirmisher's light step: weight on the back foot, springy, bigger swings",
+   "like": "steady",
+   "amp": 1.25,
+   "stand": {
+    "al": [
+     -20,
+     -10
+    ],
+    "ar": [
+     22,
+     50
+    ],
+    "ll": [
+     -14,
+     -8
+    ],
+    "lr": [
+     14,
+     6
+    ],
+    "w": 48,
+    "lean": -1,
+    "back": [
+     "al"
+    ],
+    "shade": [
+     "ll"
+    ]
+   },
+   "anims": {
+    "idle": {
+     "fps": 8,
+     "loop": true,
+     "frames": [
+      {
+       "stage": "rest",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "air": 0.0,
+       "ll": [
+        -11.5,
+        -5.5
+       ],
+       "lr": [
+        12.5,
+        3.5
+       ],
+       "stage": "shift",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ll": [
+        -9,
+        -3
+       ],
+       "lr": [
+        11,
+        1
+       ],
+       "air": 0,
+       "stage": "shifted",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "air": 0.0,
+       "ar": [
+        22.0,
+        58.0
+       ],
+       "ll": [
+        -11.5,
+        -5.5
+       ],
+       "lr": [
+        12.5,
+        3.5
+       ],
+       "head": [
+        0,
+        1
+       ],
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "head": [
+        0,
+        1
+       ],
+       "ar": [
+        22,
+        66
+       ],
+       "stage": "dip",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        22.0,
+        58.0
+       ],
+       "head": [
+        0,
+        1
+       ],
+       "look": "ne",
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "look": "ne",
+       "stage": "glance",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "back",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk": {
+     "fps": 18,
+     "loop": true,
+     "frames": [
+      {
+       "lr": [
+        26,
+        14
+       ],
+       "ll": [
+        -20,
+        -36
+       ],
+       "ar": [
+        6,
+        44
+       ],
+       "al": [
+        12,
+        40
+       ],
+       "lean": 3,
+       "w": 44,
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 2.5,
+       "air": 0,
+       "al": [
+        3.0,
+        27.0
+       ],
+       "ar": [
+        12.0,
+        51.0
+       ],
+       "ll": [
+        -12.0,
+        -48.0
+       ],
+       "lr": [
+        42.0,
+        -16.0
+       ],
+       "w": 46.0,
+       "stage": "down",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lr": [
+        4,
+        0
+       ],
+       "ll": [
+        30,
+        -20,
+        0.8
+       ],
+       "air": 0,
+       "ar": [
+        18,
+        58
+       ],
+       "al": [
+        -6,
+        14
+       ],
+       "lean": 2,
+       "w": 48,
+       "stage": "passing",
+       "weight": "r",
+       "gravity": "mid"
+      },
+      {
+       "lean": 2.5,
+       "air": 1,
+       "al": [
+        -13.0,
+        9.0
+       ],
+       "ar": [
+        26.0,
+        68.0
+       ],
+       "ll": [
+        28.0,
+        10.0
+       ],
+       "lr": [
+        -12.0,
+        -6.0
+       ],
+       "w": 50.0,
+       "stage": "up",
+       "weight": "r",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      },
+      {
+       "ll": [
+        26,
+        14
+       ],
+       "lr": [
+        -20,
+        -36
+       ],
+       "ar": [
+        34,
+        78
+       ],
+       "al": [
+        -20,
+        4
+       ],
+       "lean": 3,
+       "w": 52,
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 2.5,
+       "air": 0,
+       "al": [
+        -16.0,
+        7.0
+       ],
+       "ar": [
+        29.0,
+        71.0
+       ],
+       "ll": [
+        42.0,
+        -16.0
+       ],
+       "lr": [
+        -12.0,
+        -48.0
+       ],
+       "w": 50.0,
+       "stage": "down",
+       "weight": "l",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "ll": [
+        4,
+        0
+       ],
+       "lr": [
+        30,
+        -20,
+        0.8
+       ],
+       "air": 0,
+       "ar": [
+        24,
+        64
+       ],
+       "al": [
+        -12,
+        10
+       ],
+       "lean": 2,
+       "w": 48,
+       "stage": "passing",
+       "weight": "l",
+       "gravity": "mid"
+      },
+      {
+       "lean": 2.5,
+       "air": 1,
+       "al": [
+        0.0,
+        25.0
+       ],
+       "ar": [
+        15.0,
+        54.0
+       ],
+       "ll": [
+        -12.0,
+        -6.0
+       ],
+       "lr": [
+        28.0,
+        10.0
+       ],
+       "w": 46.0,
+       "stage": "up",
+       "weight": "l",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "heavy": {
+   "title": "heavy ??",
+   "_note": "a brute's planted stride: wide stance, arms held out, a sway from foot to foot",
+   "like": "steady",
+   "amp": 0.8,
+   "stand": {
+    "al": [
+     -24,
+     -22
+    ],
+    "ar": [
+     22,
+     24
+    ],
+    "ll": [
+     -16,
+     -10
+    ],
+    "lr": [
+     16,
+     10
+    ],
+    "w": 80,
+    "back": [
+     "al"
+    ],
+    "shade": [
+     "ll"
+    ]
+   },
+   "anims": {
+    "idle": {
+     "fps": 4,
+     "loop": true,
+     "frames": [
+      {
+       "stage": "rest",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -20.5,
+        -15.0
+       ],
+       "ar": [
+        20.5,
+        28.0
+       ],
+       "stage": "shift",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -17,
+        -8
+       ],
+       "ar": [
+        19,
+        32
+       ],
+       "stage": "shifted",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        -20.5,
+        -15.0
+       ],
+       "ar": [
+        20.5,
+        28.0
+       ],
+       "head": [
+        0,
+        1
+       ],
+       "stage": "settle",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "head": [
+        0,
+        1
+       ],
+       "stage": "dip",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "head": [
+        0,
+        1
+       ],
+       "look": "e",
+       "stage": "rise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "look": "e",
+       "stage": "glance",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "back",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
+    "walk": {
+     "fps": 14,
+     "loop": true,
+     "frames": [
+      {
+       "lr": [
+        24,
+        14
+       ],
+       "ll": [
+        -16,
+        -24
+       ],
+       "ar": [
+        8,
+        20
+       ],
+       "al": [
+        -6,
+        4
+       ],
+       "lean": 4,
+       "w": 74,
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": 0.5,
+       "air": 0,
+       "al": [
+        -12.0,
+        -3.0
+       ],
+       "ar": [
+        13.0,
+        25.0
+       ],
+       "ll": [
+        -8.0,
+        -36.0
+       ],
+       "lr": [
+        40.0,
+        -16.0
+       ],
+       "w": 77.0,
+       "stage": "down",
+       "weight": "r",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "lr": [
+        12,
+        8
+       ],
+       "ll": [
+        22,
+        -4,
+        0.8
+       ],
+       "ar": [
+        18,
+        30
+       ],
+       "al": [
+        -18,
+        -10
+       ],
+       "lean": -3,
+       "w": 80,
+       "air": 0,
+       "stage": "passing",
+       "weight": "r",
+       "gravity": "mid"
+      },
+      {
+       "lean": -3.5,
+       "air": 1,
+       "al": [
+        -21.0,
+        -12.0
+       ],
+       "ar": [
+        23.0,
+        35.0
+       ],
+       "ll": [
+        22.0,
+        6.0
+       ],
+       "lr": [
+        -12.0,
+        -6.0
+       ],
+       "w": 82.0,
+       "stage": "up",
+       "weight": "r",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      },
+      {
+       "ll": [
+        20,
+        10
+       ],
+       "lr": [
+        -12,
+        -20
+       ],
+       "ar": [
+        28,
+        40
+       ],
+       "al": [
+        -24,
+        -14
+       ],
+       "lean": -4,
+       "w": 84,
+       "stage": "contact",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "up",
+        1
+       ]
+      },
+      {
+       "lean": -0.5,
+       "air": 0,
+       "al": [
+        -20.0,
+        -11.0
+       ],
+       "ar": [
+        24.0,
+        35.0
+       ],
+       "ll": [
+        36.0,
+        -20.0
+       ],
+       "lr": [
+        -4.0,
+        -32.0
+       ],
+       "w": 82.0,
+       "stage": "down",
+       "weight": "l",
+       "gravity": "low",
+       "hair": [
+        "up",
+        2
+       ]
+      },
+      {
+       "ll": [
+        -6,
+        -4
+       ],
+       "lr": [
+        26,
+        -2,
+        0.8
+       ],
+       "ar": [
+        20,
+        30
+       ],
+       "al": [
+        -16,
+        -8
+       ],
+       "lean": 3,
+       "w": 80,
+       "air": 0,
+       "stage": "passing",
+       "weight": "l",
+       "gravity": "mid"
+      },
+      {
+       "lean": 3.5,
+       "air": 1,
+       "al": [
+        -11.0,
+        -2.0
+       ],
+       "ar": [
+        14.0,
+        25.0
+       ],
+       "ll": [
+        -12.0,
+        -6.0
+       ],
+       "lr": [
+        26.0,
+        10.0
+       ],
+       "w": 77.0,
+       "stage": "up",
+       "weight": "l",
+       "gravity": "high",
+       "hair": [
+        "down",
+        1
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "_effects": "live effects (UvDoll.live_texture, DollLook.wince): steps of pose changes laid over whatever frame is playing, at fps. hit_left: struck from the screen-left side (it winces away, to the right); hit_right the mirror; spike: something underfoot (a hidden spike: it jerks up, eyes shut); flinch: struck from the front or by nothing seen.",
+ "effects": {
+  "spike": {
+   "fps": 12,
+   "steps": [
+    {
+     "air": 1,
+     "head": [
+      0,
+      -1
+     ],
+     "look": "n",
+     "eyes": "closed",
+     "lean": -2,
+     "al": [
+      -25,
+      -40
+     ],
+     "ar": [
+      -15,
+      -25
+     ]
+    },
+    {
+     "head": [
+      0,
+      -1
+     ],
+     "look": "n",
+     "eyes": "closed",
+     "al": [
+      -12,
+      -20
+     ],
+     "ar": [
+      -8,
+      -12
+     ]
+    },
+    {
+     "eyes": "half"
+    }
+   ]
+  },
+  "hit_left": {
+   "fps": 12,
+   "steps": [
+    {
+     "lean": 8,
+     "x": 1,
+     "look": "e",
+     "eyes": "closed",
+     "turn": 1,
+     "al": [
+      -20,
+      -30
+     ]
+    },
+    {
+     "lean": 5,
+     "look": "e",
+     "eyes": "half",
+     "turn": 1,
+     "al": [
+      -10,
+      -14
+     ]
+    },
+    {
+     "lean": 2,
+     "eyes": "half"
+    }
+   ]
+  },
+  "hit_right": {
+   "fps": 12,
+   "steps": [
+    {
+     "lean": -8,
+     "x": -1,
+     "look": "w",
+     "eyes": "closed",
+     "turn": -1,
+     "ar": [
+      20,
+      30
+     ]
+    },
+    {
+     "lean": -5,
+     "look": "w",
+     "eyes": "half",
+     "turn": -1,
+     "ar": [
+      10,
+      14
+     ]
+    },
+    {
+     "lean": -2,
+     "eyes": "half"
+    }
+   ]
+  },
+  "flinch": {
+   "fps": 12,
+   "steps": [
+    {
+     "lean": -6,
+     "head": [
+      0,
+      1
+     ],
+     "look": "s",
+     "eyes": "closed",
+     "al": [
+      -10,
+      -20
+     ],
+     "ar": [
+      10,
+      20
+     ]
+    },
+    {
+     "lean": -3,
+     "eyes": "half"
+    },
+    {
+     "eyes": "half"
+    }
+   ]
+  }
+ },
+ "_weapons": "weapon arm sets (UvFolk.armed): a weapon's class picks its set (weapon_sets; a weapon's sidecar may name folk_set). A set's animation either replaces one whole (frames) or lays arms over the style's frames, frame for frame (arms: al, ar, w, over, back).",
+ "weapon_sets": {
+  "blade": "standard",
+  "dagger": "standard",
+  "axe": "standard",
+  "heavy": "heavy",
+  "polearm": "staff",
+  "staff": "staff",
+  "bow": "bow",
+  "greatsword": "greatsword"
+ },
+ "weapons": {
+  "standard": {
+   "title": "sword, one-handed axe or hammer ??",
+   "anims": {}
+  },
+  "greatsword": {
+   "title": "greatsword ??",
+   "_note": "walking it rests on the shoulder; running it is held straight up, close to the body",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "al": [
+        -16,
+        -18
+       ],
+       "w": 125,
+       "back": [
+        "al"
+       ]
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        156
+       ],
+       "w": 124
+      },
+      {
+       "ar": [
+        27.0,
+        157.0
+       ],
+       "w": 124.5
+      },
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "w": 125
+      },
+      {
+       "ar": [
+        29.0,
+        159.0
+       ],
+       "w": 125.5
+      },
+      {
+       "ar": [
+        30,
+        160
+       ],
+       "w": 126
+      },
+      {
+       "ar": [
+        29.0,
+        159.0
+       ],
+       "w": 125.5
+      },
+      {
+       "ar": [
+        28,
+        158
+       ],
+       "w": 125
+      },
+      {
+       "ar": [
+        27.0,
+        157.0
+       ],
+       "w": 124.5
+      }
+     ]
+    },
+    "walk_in": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        150
+       ],
+       "w": 120
+      }
+     ]
+    },
+    "walk_out": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        150
+       ],
+       "w": 120
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        12,
+        168
+       ],
+       "al": [
+        36,
+        150
+       ],
+       "w": 90,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "ar": [
+        16,
+        164
+       ],
+       "al": [
+        30,
+        140
+       ],
+       "w": 96,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "ar": [
+        16,
+        164
+       ],
+       "al": [
+        30,
+        140
+       ],
+       "w": 96,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "ar": [
+        40,
+        110
+       ],
+       "al": [
+        34,
+        100
+       ],
+       "w": 40,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "attack": {
+     "frames": [
+      {
+       "lean": -4.0,
+       "al": [
+        -85.0,
+        -94.0
+       ],
+       "ar": [
+        -71.0,
+        109.0
+       ],
+       "ll": [
+        -13.0,
+        -8.0
+       ],
+       "lr": [
+        15.0,
+        9.0
+       ],
+       "w": 106.0,
+       "look": "ne",
+       "back": [],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        -160,
+        -172
+       ],
+       "al": [
+        -150,
+        -166
+       ],
+       "w": 140,
+       "lean": -8,
+       "ll": [
+        -14,
+        -8
+       ],
+       "lr": [
+        18,
+        10
+       ],
+       "look": "ne",
+       "back": [],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 2.0,
+       "al": [
+        141.0,
+        143.0
+       ],
+       "ar": [
+        140.0,
+        142.0
+       ],
+       "ll": [
+        -20.0,
+        -23.0
+       ],
+       "lr": [
+        26.0,
+        11.0
+       ],
+       "w": 62.0,
+       "over": true,
+       "back": [],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        80,
+        96
+       ],
+       "al": [
+        72,
+        92
+       ],
+       "w": -16,
+       "lean": 12,
+       "lr": [
+        34,
+        12
+       ],
+       "ll": [
+        -26,
+        -38
+       ],
+       "over": true,
+       "back": [],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "lean": 12.0,
+       "al": [
+        52.0,
+        57.0
+       ],
+       "ar": [
+        60.0,
+        63.0
+       ],
+       "ll": [
+        -26.0,
+        -38.0
+       ],
+       "lr": [
+        34.0,
+        12.0
+       ],
+       "w": -44.0,
+       "over": true,
+       "back": [],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        40,
+        30
+       ],
+       "al": [
+        32,
+        22
+       ],
+       "w": -72,
+       "lean": 12,
+       "lr": [
+        34,
+        12
+       ],
+       "ll": [
+        -26,
+        -38
+       ],
+       "over": true,
+       "back": [],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": 8.0,
+       "al": [
+        11.0,
+        6.0
+       ],
+       "ar": [
+        34.0,
+        90.0
+       ],
+       "ll": [
+        -19.0,
+        -26.0
+       ],
+       "lr": [
+        25.0,
+        9.0
+       ],
+       "w": -156.0,
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        28,
+        150
+       ],
+       "al": [
+        -10,
+        -10
+       ],
+       "w": 120,
+       "lean": 4,
+       "lr": [
+        16,
+        6
+       ],
+       "ll": [
+        -12,
+        -14
+       ],
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ],
+     "fps": 16
+    }
+   }
+  },
+  "heavy": {
+   "title": "two-handed axe or hammer ??",
+   "_note": "carried across the body in both hands, swung overhead",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        18,
+        78
+       ],
+       "al": [
+        -8,
+        70
+       ],
+       "w": 44,
+       "back": []
+      },
+      {
+       "al": [
+        -7.0,
+        71.0
+       ],
+       "ar": [
+        19.0,
+        79.0
+       ],
+       "w": 45.0,
+       "back": []
+      },
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      },
+      {
+       "al": [
+        -5.0,
+        73.0
+       ],
+       "ar": [
+        21.0,
+        81.0
+       ],
+       "w": 47.0,
+       "back": []
+      },
+      {
+       "ar": [
+        22,
+        82
+       ],
+       "al": [
+        -4,
+        74
+       ],
+       "w": 48,
+       "back": []
+      },
+      {
+       "al": [
+        -5.0,
+        73.0
+       ],
+       "ar": [
+        21.0,
+        81.0
+       ],
+       "w": 47.0,
+       "back": []
+      },
+      {
+       "ar": [
+        20,
+        80
+       ],
+       "al": [
+        -6,
+        72
+       ],
+       "w": 46,
+       "back": []
+      },
+      {
+       "al": [
+        -7.0,
+        71.0
+       ],
+       "ar": [
+        19.0,
+        79.0
+       ],
+       "w": 45.0,
+       "back": []
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        10,
+        120
+       ],
+       "al": [
+        20,
+        110
+       ],
+       "w": 70,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "ready": {
+     "arms": [
+      {
+       "ar": [
+        36,
+        100
+       ],
+       "al": [
+        24,
+        96
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "attack": {
+     "frames": [
+      {
+       "lean": -4.0,
+       "al": [
+        -106.0,
+        -101.0
+       ],
+       "ar": [
+        97.0,
+        108.0
+       ],
+       "ll": [
+        -11.0,
+        -7.0
+       ],
+       "lr": [
+        12.0,
+        8.0
+       ],
+       "w": 86.0,
+       "look": "n",
+       "back": [],
+       "stage": "anticipation",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        176,
+        186
+       ],
+       "al": [
+        168,
+        180
+       ],
+       "w": 100,
+       "lean": -8,
+       "ll": [
+        -10,
+        -6
+       ],
+       "lr": [
+        12,
+        8
+       ],
+       "look": "n",
+       "back": [],
+       "stage": "wind-up",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "lean": 4.0,
+       "al": [
+        112.0,
+        107.0
+       ],
+       "ar": [
+        120.0,
+        113.0
+       ],
+       "ll": [
+        -20.0,
+        -23.0
+       ],
+       "lr": [
+        24.0,
+        6.0
+       ],
+       "w": 30.0,
+       "over": true,
+       "back": [],
+       "stage": "swing",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        64,
+        40
+       ],
+       "al": [
+        56,
+        34
+       ],
+       "w": -40,
+       "lean": 16,
+       "lr": [
+        36,
+        4
+       ],
+       "ll": [
+        -30,
+        -40
+       ],
+       "over": true,
+       "back": [],
+       "stage": "strike",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        2
+       ]
+      },
+      {
+       "lean": 17.0,
+       "al": [
+        44.0,
+        23.0
+       ],
+       "ar": [
+        52.0,
+        29.0
+       ],
+       "ll": [
+        -31.0,
+        -42.0
+       ],
+       "lr": [
+        37.0,
+        3.0
+       ],
+       "w": -62.0,
+       "over": true,
+       "look": "s",
+       "back": [],
+       "stage": "impact",
+       "weight": "both",
+       "gravity": "low",
+       "hair": [
+        "left",
+        1
+       ]
+      },
+      {
+       "ar": [
+        40,
+        18
+       ],
+       "al": [
+        32,
+        12
+       ],
+       "w": -84,
+       "lean": 18,
+       "lr": [
+        38,
+        2
+       ],
+       "ll": [
+        -32,
+        -44
+       ],
+       "over": true,
+       "look": "s",
+       "back": [],
+       "stage": "follow-through",
+       "weight": "both",
+       "gravity": "mid",
+       "hair": [
+        "right",
+        1
+       ]
+      },
+      {
+       "lean": 12.0,
+       "al": [
+        13.0,
+        41.0
+       ],
+       "ar": [
+        30.0,
+        48.0
+       ],
+       "ll": [
+        -22.0,
+        -30.0
+       ],
+       "lr": [
+        28.0,
+        4.0
+       ],
+       "w": -19.0,
+       "back": [],
+       "stage": "recoil",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "ar": [
+        20,
+        78
+       ],
+       "al": [
+        -6,
+        70
+       ],
+       "w": 46,
+       "lean": 6,
+       "lr": [
+        18,
+        6
+       ],
+       "ll": [
+        -12,
+        -16
+       ],
+       "back": [],
+       "stage": "recover",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ],
+     "fps": 14
+    }
+   }
+  },
+  "staff": {
+   "title": "staff ??",
+   "_note": "a walking stick on the walk; both hands while running",
+   "anims": {
+    "idle": {
+     "arms": [
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 92
+      }
+     ]
+    },
+    "walk": {
+     "arms": [
+      {
+       "ar": [
+        30,
+        14
+       ],
+       "w": 100
+      },
+      {
+       "ar": [
+        26.0,
+        11.0
+       ],
+       "w": 97.0
+      },
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 94
+      },
+      {
+       "ar": [
+        18.0,
+        5.0
+       ],
+       "w": 90.0
+      },
+      {
+       "ar": [
+        14,
+        2
+       ],
+       "w": 86
+      },
+      {
+       "ar": [
+        18.0,
+        5.0
+       ],
+       "w": 89.0
+      },
+      {
+       "ar": [
+        22,
+        8
+       ],
+       "w": 92
+      },
+      {
+       "ar": [
+        26.0,
+        11.0
+       ],
+       "w": 96.0
+      }
+     ]
+    },
+    "run": {
+     "arms": [
+      {
+       "ar": [
+        30,
+        70
+       ],
+       "al": [
+        40,
+        84
+       ],
+       "w": 30,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_in": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        50
+       ],
+       "al": [
+        30,
+        70
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    },
+    "run_out": {
+     "arms": [
+      {
+       "ar": [
+        26,
+        50
+       ],
+       "al": [
+        30,
+        70
+       ],
+       "w": 50,
+       "over": true,
+       "back": []
+      }
+     ]
+    }
+   }
+  },
+  "bow": {
+   "title": "bow ??",
+   "_note": "attack: raise from idle, draw, apex of the draw, release, back to idle",
+   "anims": {
+    "attack": {
+     "fps": 14,
+     "frames": [
+      {
+       "al": [
+        34,
+        50
+       ],
+       "ar": [
+        24,
+        44
+       ],
+       "w": 67.5,
+       "back": [],
+       "look": "e",
+       "stage": "raise",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        64,
+        80
+       ],
+       "ar": [
+        40,
+        76
+       ],
+       "w": 67.5,
+       "back": [],
+       "look": "e",
+       "stage": "raised",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        82,
+        88
+       ],
+       "ar": [
+        60,
+        120
+       ],
+       "w": 67.5,
+       "lean": -1,
+       "back": [],
+       "look": "e",
+       "stage": "draw",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        84,
+        90
+       ],
+       "ar": [
+        68,
+        140
+       ],
+       "w": 67.5,
+       "lean": -2,
+       "back": [],
+       "look": "e",
+       "stage": "drawing",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        84,
+        90
+       ],
+       "ar": [
+        72,
+        150
+       ],
+       "w": 67.5,
+       "lean": -3,
+       "back": [],
+       "look": "e",
+       "eyes": "half",
+       "stage": "apex",
+       "weight": "both",
+       "gravity": "high"
+      },
+      {
+       "al": [
+        84,
+        90
+       ],
+       "ar": [
+        40,
+        -150
+       ],
+       "w": 67.5,
+       "lean": -2,
+       "back": [],
+       "look": "e",
+       "hair": [
+        "left",
+        1
+       ],
+       "stage": "initial release",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        80,
+        88
+       ],
+       "ar": [
+        14,
+        -104
+       ],
+       "w": 67.5,
+       "lean": -1,
+       "back": [],
+       "look": "e",
+       "stage": "full release",
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "al": [
+        20,
+        10
+       ],
+       "ar": [
+        16,
+        30
+       ],
+       "w": 67.5,
+       "stage": "return",
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "_modifiers": "modifiers (UvFolk.modified, a doll's modifiers): rules on a pose by who the unit is. A rule may name anims and frames; add (numbers add), scale (difference from the stand pose times the factor), set (replace). gaze_add moves the eyes only.",
+ "modifiers": {
+  "dazed": {
+   "title": "dazed or shambling ??",
+   "rules": [
+    {
+     "add": {
+      "lean": 4,
+      "head": [
+       0,
+       1
+      ]
+     },
+     "set": {
+      "w": -84,
+      "ar": [
+       4,
+       0
+      ],
+      "al": [
+       -4,
+       0
+      ],
+      "look": "s",
+      "over": false
+     },
+     "scale": {
+      "hair": 0.5
+     }
+    }
+   ]
+  },
+  "untrained": {
+   "title": "untrained: off balance ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "add": {
+      "lean": 8,
+      "ll": [
+       -10,
+       -46
+      ],
+      "gaze_add": [
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      0,
+      1
+     ],
+     "add": {
+      "lean": -4
+     }
+    },
+    {
+     "anims": [
+      "walk",
+      "run"
+     ],
+     "add": {
+      "lean": 2
+     }
+    }
+   ]
+  },
+  "trained": {
+   "title": "trained: steady ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "frames": [
+      3,
+      4
+     ],
+     "add": {
+      "lean": 2,
+      "ll": [
+       -2,
+       -10
+      ]
+     }
+    }
+   ]
+  },
+  "expert": {
+   "title": "expert: no balance lost ??",
+   "rules": [
+    {
+     "anims": [
+      "attack",
+      "thrust",
+      "slam"
+     ],
+     "scale": {
+      "lean": 0.5,
+      "ll": 0.6,
+      "lr": 0.6
+     }
+    }
+   ]
+  },
+  "stealthy": {
+   "title": "stealthy: hangs low ??",
+   "rules": [
+    {
+     "add": {
+      "ll": [
+       16,
+       -22
+      ],
+      "lr": [
+       16,
+       -22
+      ],
+      "lean": 8,
+      "head": [
+       0,
+       1
+      ]
+     },
+     "scale": {
+      "hair": 0.5
+     }
+    }
+   ]
+  },
+  "attentive": {
+   "title": "at attention: stands tall ??",
+   "rules": [
+    {
+     "anims": [
+      "idle"
+     ],
+     "set": {
+      "ll": [
+       -4,
+       -2
+      ],
+      "lr": [
+       4,
+       2
+      ],
+      "lean": -1
+     }
+    },
+    {
+     "add": {
+      "lean": -2
+     }
+    }
+   ]
+  }
+ },
+ "_hair": "hair (a frame's hair: [up, down, left or right, 1 or 2]): the hair's loose ends jostle that way, the further from the crown the more (1: the ends a pixel; 2: the ends two, the middle one). A unit's wind (UvDoll.wind, FolkBody.wind) blows it its way, 2 and 0 frame by frame (rustling); modifiers add to it, scale it or set it.",
+ "_stages": "every main animation is 8 stages (stage), each saying where the weight is (weight: l, r, both, none) and the high or low moment (gravity). Walks and runs: contact, down, passing, up (flight on a run), right foot then left."
+}

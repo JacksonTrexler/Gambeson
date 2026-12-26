@@ -1,0 +1,23 @@
+{
+ "title": "dark plate ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-olent-knight-sword.png",
+ "tolerance": 2,
+ "materials": {
+  "armor": [
+   "#100d52",
+   null,
+   null,
+   "#291840"
+  ],
+  "armor2": [
+   null,
+   null,
+   "#30002d",
+   null
+  ]
+ }
+}

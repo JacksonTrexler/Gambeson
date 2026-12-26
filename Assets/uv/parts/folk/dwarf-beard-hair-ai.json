@@ -1,0 +1,21 @@
+{
+ "title": "bearded dwarf hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-dwarf-bearded.png",
+ "joint": [
+  4,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#47371c",
+   "#495254",
+   "#51595b",
+   "#75663c"
+  ]
+ }
+}

@@ -2,6 +2,8 @@
  "title": "Journeyer clothes ??",
  "ai": true,
  "kind": "outfit",
+ "rig": "humanoid",
+ "slot": "outfit",
  "materials": {
   "skin": [
    "#5d5041",

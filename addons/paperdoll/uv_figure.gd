@@ -80,6 +80,8 @@ static func weapon(path: String, grip: int, chosen: Dictionary) -> Array:
 
 # `look` (n, ne, ... nw) turns every frame's head 1 px that way; empty keeps the figure's own.
 static func compose(fig: Dictionary, look_to := "") -> Array[Image]:
+	if UvRig.is_rig(fig):  # another body plan (a canine): its rig file says how (section 13)
+		return UvRig.compose(fig)
 	var ctx := prepare(fig)
 	var b := derived(fig["base"], StringName(fig.get("body", "medium")), fig.get("tags", []), fig.get("params", {}))
 	var out: Array[Image] = []
@@ -91,6 +93,8 @@ static func compose(fig: Dictionary, look_to := "") -> Array[Image]:
 # What every frame of a figure shares, dressed once: the chosen ramps, the outfit textures, the head, eyes, hair and helmet pixels, and its
 # weapon per grip turn (filled as frames ask). A UvDoll prepares a figure once for all its animations.
 static func prepare(fig: Dictionary) -> Dictionary:
+	if UvRig.is_rig(fig):
+		return UvRig.prepare(fig)
 	var chosen := {}
 	for m: String in fig.get("ramps", {}):
 		chosen[m] = PartData.ramp(m, fig["ramps"][m])
@@ -113,6 +117,8 @@ static func prepare(fig: Dictionary) -> Dictionary:
 # eyes (open, half, closed) swaps the eye layer for this frame (downed, dying); gleam marks the held weapon's tip (or the hand) with a glint
 # (the flourish). `pad` widens the image by that many columns each side (a thrust's blade past the cell), the figure where it was.
 static func frame(fig: Dictionary, ctx: Dictionary, b: Array, f: int, sub := {}, look_to := "", pad := 0) -> Image:
+	if ctx.has("rig"):
+		return UvRig.frame(fig, ctx, b, f, sub, pad)
 	var side: Dictionary = b[1]
 	var cell := int(side["cell"])
 	var o := PartData.v2(side["origin"]) + Vector2i(int(sub.get("dx", 0)) + pad, int(sub.get("dy", 0)))
@@ -187,6 +193,8 @@ const MERGE := ["leg_l", "leg_r", "neck", "hips", "waist", "chest", "arm_l", "ar
 # reads differs from medium. Cached by the parameters it reads: duplicates and every animation share one derivation.
 static func derived(base_path: String, body: StringName, tags: Array = [], override := {}) -> Array:
 	var side := json(res(base_path).get_basename() + ".json")
+	if String(side.get("rig", "humanoid")) != "humanoid":
+		return UvRig.derived(base_path, body, override)
 	var R := BodyParams.relevant(BodyParams.compose(body, tags, override), String(side.get("anim", "")))
 	var key := base_path + "|" + JSON.stringify(R, "", true)
 	if _bases.has(key):

@@ -1,0 +1,23 @@
+{
+ "title": "sellsword's chain ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-mercenary-chain-2h-sword.png",
+ "tolerance": 2,
+ "materials": {
+  "armor": [
+   "#2b2b2b",
+   "#424242",
+   "#6d6d6d",
+   "#7d7d7d"
+  ],
+  "armor2": [
+   "#c5b17c",
+   "#d6c083",
+   "#edd591",
+   "#e6e6e6"
+  ]
+ }
+}

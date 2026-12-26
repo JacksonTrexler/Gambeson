@@ -1,0 +1,212 @@
+extends Test
+
+# Folk animation at run time (docs/sprite-components.md section 15): a FolkBody poses from its joints (AnimationPlayer keys them), weapon
+# sets carry each weapon their way, modifiers change poses by who the unit is, heads tilt and eyes look 16 ways, and Bioforge drags joints,
+# saves frames and paints armour.
+
+const WANDERER := "res://Assets/uv/folk/figures/a-wanderer-ai.json"
+
+
+func _doll() -> UvDoll:
+	var d := UvDoll.new()
+	d.figure = WANDERER
+	return d
+
+
+func test_body_poses_live() -> void:
+	var b := FolkBody.new()
+	b.doll = _doll()
+	var a := b.image().get_data()
+	b.arm_r_upper = 120.0
+	ok(b.image().get_data() != a, "a joint moved redraws the body")
+	b.arm_r_upper = 18.0
+	ok(b.image().get_data() == a, "back again: the same frame, kept")
+	var J := b.joints()
+	ok(J.has("elbow_l") and J.has("knee_r") and J.has("neck"), "its joints have screen places (Bioforge's handles)")
+	var fig := b._fig()
+	var anim := FolkBody.to_animation(fig, "walk")
+	ok(anim.get_track_count() == FolkBody.JOINTS.size() and is_equal_approx(anim.length, 8 / 16.0), "a style's walk as a Godot Animation: a track per joint")
+	var back := FolkBody.from_animation(anim)
+	var want := UvFolk.full("steady", UvFolk.anims("steady")["walk"]["frames"][2])
+	ok(back.size() == 8 and is_equal_approx(float(back[2]["al"][0]), float(want["al"][0])) and is_equal_approx(float(back[2]["lr"][1]), float(want["lr"][1])), "and back: the same poses")
+	b.free()
+
+
+func test_tilt_and_gaze() -> void:
+	var fig := UvFigure.json(WANDERER)
+	var ctx := UvFolk.prepare(fig)
+	var p := UvFolk.full("steady", {})
+	var plain := UvFolk.frame(fig, ctx, p).get_data()
+	var seen := {}
+	for d in 16:
+		var q := p.duplicate()
+		q["tilt"] = d
+		seen[UvFolk.frame(fig, ctx, q).get_data()] = true
+	ok(seen.size() == 16 and not seen.has(plain), "16 head tilts, each its own drawing (%d)" % seen.size())
+	seen.clear()
+	for d in 16:
+		var q := p.duplicate()
+		q["gaze"] = d
+		seen[UvFolk.frame(fig, ctx, q).get_data()] = true
+	ok(seen.size() >= 14, "16 gazes, the eyes alone (%d distinct: bangs can hide an upward glance)" % seen.size())
+
+
+func test_weapon_sets_and_modifiers() -> void:
+	var fig := UvFigure.json(WANDERER)
+	fig["weapon_set"] = "greatsword"
+	var walk := UvFolk.pose_of(fig, {"a": "walk", "k": 0})
+	ok(float(walk["w"]) > 110.0, "a greatsword rests on the shoulder on the walk (%s)" % walk["w"])
+	var run := UvFolk.pose_of(fig, {"a": "run", "k": 0})
+	ok(is_equal_approx(float(run["w"]), 90.0) and run.get("over", false), "and is held straight up, close, on the run")
+	fig["weapon_set"] = "bow"
+	var A := UvFolk.armed(UvFolk.anims("steady"), "bow")
+	var stages: Array = (A["attack"]["frames"] as Array).map(func(f: Dictionary) -> String: return String(f.get("stage", "")))
+	ok(stages == ["raise", "raised", "draw", "drawing", "apex", "initial release", "full release", "return"], "a bow's attack: raise, draw, apex, release, back (%s)" % [stages])
+	fig["weapon_set"] = "staff"
+	ok(not UvFolk.pose_of(fig, {"a": "run", "k": 1}).get("back", ["al"]).has("al"), "a staff in both hands on the run")
+	fig.erase("weapon_set")
+	var base := UvFolk.pose_of(fig, {"a": "attack", "k": 3})
+	fig["modifiers"] = ["untrained"]
+	var raw := UvFolk.pose_of(fig, {"a": "attack", "k": 3})
+	ok(float(raw["ll"][1]) < float(base["ll"][1]) - 30 and PartData.v2(raw.get("gaze_add")) == Vector2i(0, 1), "untrained: the back leg comes up and the eyes drop a pixel")
+	fig["modifiers"] = ["expert"]
+	ok(absf(float(UvFolk.pose_of(fig, {"a": "attack", "k": 3})["lean"])) < absf(float(base["lean"])), "expert: less lean, no balance lost")
+	fig["modifiers"] = ["dazed"]
+	ok(float(UvFolk.pose_of(fig, {"a": "walk", "k": 0})["w"]) < -60, "dazed: the weapon held as low as it goes")
+	var d := _doll()
+	var m: Array[StringName] = [&"stealthy"]
+	d.modifiers = m
+	var tall := _doll().frames().get_frame_texture("idle", 0).get_image().get_used_rect()
+	var low := d.frames().get_frame_texture("idle", 0).get_image().get_used_rect()
+	ok(low.position.y > tall.position.y, "stealthy: it hangs low (%d below)" % (low.position.y - tall.position.y))
+	ok(UvDoll.from_dict(d.to_dict()).modifiers == m, "its modifiers keep through a save")
+
+
+func test_bioforge() -> void:
+	var b: Bioforge = load(Bioforge.SCENE).instantiate()
+	b.travels = false
+	tree.root.add_child(b)
+	b.anim = "walk"
+	b.load_anim()
+	ok(b.poses.size() == 8 and b.frame_row.get_child_count() == 8, "a walk: 8 frames to step")
+	b.show_frame(2)
+	var before := float(b.body.leg_l_shin)
+	var J := b.body.joints()
+	b.drag_to("ankle_l", J["knee_l"] + b.body.position + Vector2(20, 5))
+	ok(not is_equal_approx(b.body.leg_l_shin, before) and float(b.poses[2]["ll"][1]) == b.body.leg_l_shin, "dragging the ankle turns the shin, kept in the frame")
+	ok(b.stage_label.text.begins_with("passing: weight r"), "each frame says its stage, where the weight is and its high or low point (%s)" % b.stage_label.text)
+	b.hair_pick.select(2)
+	b.hair_pick.item_selected.emit(2)
+	ok(b.poses[2].get("hair") is Array and String(b.poses[2]["hair"][0]) == "down", "the frame's hair jostle set from the panel")
+	b.save_frame()
+	ok(b.status.text.begins_with("Saved walk frame 3"), "Save writes the frame (%s)" % b.status.text)
+	ok(b.export_animation().ends_with("steady_walk.tres"), "Export names a Godot Animation")
+	var was := b.body.image().get_data()
+	b.paint_slot = "torso"
+	b.paint_mat = "armor3"
+	ok(b.paint(Vector2i(6, 3)), "a torso texel paints in the torso slot")
+	for v in range(1, 8):
+		for u in [7, 8, 10, 11]:
+			b.paint(Vector2i(u, v))
+	ok(not b.paint(Vector2i(5, 13)), "a thigh texel does not")
+	ok(b.body.image().get_data() != was, "the painting shows on the body at once")
+	ok(b.save_piece("probe").ends_with("probe-ai.png"), "Save piece names its file")
+	b.free()
+
+
+func test_eight_stages() -> void:
+	var A := UvFolk.anims("steady")
+	var walk: Array = (A["walk"]["frames"] as Array).map(func(f: Dictionary) -> String: return "%s:%s:%s" % [f["stage"], f["weight"], f["gravity"]])
+	ok(walk == ["contact:both:mid", "down:r:low", "passing:r:mid", "up:r:high", "contact:both:mid", "down:l:low", "passing:l:mid", "up:l:high"],
+			"a walk is 8 stages, saying where the weight is and the high and low moments (%s)" % [walk])
+	var run: Array = (A["run"]["frames"] as Array).map(func(f: Dictionary) -> String: return String(f["stage"]))
+	ok(run.count("flight") == 2 and A["run"]["frames"][3]["weight"] == "none", "a run leaves the ground at its flight")
+	for n: String in ["idle", "attack", "cast", "dodge", "hurt", "flourish", "ready", "guard", "triumph", "debuffed", "defeated"]:
+		ok((A[n]["frames"] as Array).size() == 8 and (A[n]["frames"] as Array).all(func(f: Dictionary) -> bool: return f.has("stage")), "%s: 8 named stages" % n)
+	var hw: Array = A["walk"]["frames"][0]["hair"]
+	var hr: Array = A["run"]["frames"][0]["hair"]
+	ok(hw[0] == "up" and int(hw[1]) == 1 and hr[0] == "up" and int(hr[1]) == 2, "a foot touching down jostles the hair up")
+	var fig := UvFigure.json(WANDERER)
+	var ctx := UvFolk.prepare(fig)
+	var low := UvFolk.frame(fig, ctx, UvFolk.full("steady", A["walk"]["frames"][1])).get_used_rect()
+	var high := UvFolk.frame(fig, ctx, UvFolk.full("steady", A["walk"]["frames"][3])).get_used_rect()
+	ok(low.position.y > high.position.y, "the down is lower than the up (%d px)" % (low.position.y - high.position.y))
+
+
+func test_hair_jostles() -> void:
+	var fig := UvFigure.json(WANDERER)
+	var ctx := UvFolk.prepare(fig)
+	ok(not (ctx.get("hair_mask", {}) as Dictionary).is_empty(), "the harvested head knows its hair pixels")
+	var p := UvFolk.full("steady", {})
+	var seen := {UvFolk.frame(fig, ctx, p).get_data(): true}
+	for d: String in ["up", "down", "left", "right"]:
+		for g in [1, 2]:
+			var q := p.duplicate()
+			q["hair"] = [d, g]
+			seen[UvFolk.frame(fig, ctx, q).get_data()] = true
+	ok(seen.size() == 9, "4 directions x 2 degrees of jostle, each its own drawing (%d)" % seen.size())
+	var px := {Vector2i(0, 0): Color.RED, Vector2i(0, 1): Color.RED, Vector2i(0, 2): Color.RED, Vector2i(0, 3): Color.BLUE}
+	var j := UvFolk.jostle(px, null, ["down", 2], 1)
+	ok(j.has(Vector2i(0, 5)) and j.has(Vector2i(0, 0)) and j.has(Vector2i(0, 2)), "jostled down the hanging ends move furthest, no gap left inside (%s)" % [j.keys()])
+	var u := UvFolk.jostle(px, null, ["up", 2], 1)
+	ok(not u.has(Vector2i(0, 3)) and u.has(Vector2i(0, 0)), "jostled up the hanging ends lift, the scalp stays")
+	var tuft := UvFolk.jostle({Vector2i(0, 0): Color.RED, Vector2i(0, 1): Color.RED, Vector2i(0, 2): Color.TAN}, {Vector2i(0, 0): true, Vector2i(0, 1): true}, ["up", 1], 4)
+	ok(tuft.get(Vector2i(0, -1)) == Color.RED and tuft.get(Vector2i(0, 1)) == Color.RED and tuft.get(Vector2i(0, 2)) == Color.TAN, "short hair bounces at its top, the brow under it kept (%s)" % [tuft])
+	fig["wind"] = "left"
+	var w0 := UvFolk.pose_of(fig, {"a": "idle", "k": 0})
+	var w1 := UvFolk.pose_of(fig, {"a": "idle", "k": 1})
+	ok(w0["hair"] == ["left", 2] and w1["hair"] == ["left", 0], "a wind from the right: left 2, then 0, frame by frame (rustling)")
+	fig.erase("wind")
+	fig["modifiers"] = ["stealthy"]
+	ok(int(UvFolk.pose_of(fig, {"a": "run", "k": 0})["hair"][1]) == 1, "a modifier scales the jostle (stealthy: half)")
+	var b := FolkBody.new()
+	b.doll = _doll()
+	var calm := b.image().get_data()
+	b.wind = "left"
+	ok(b.image().get_data() != calm, "a FolkBody's wind blows its hair at once")
+	b.wind = "none"
+	b.hair_dir = "up"
+	b.hair_degree = 2
+	ok(b.pose()["hair"] == ["up", 2] and b.image().get_data() != calm, "its hair keys like any joint")
+	b.free()
+
+
+func test_heads_one_to_one() -> void:
+	var dir := "res://Assets/uv/parts/folk/"
+	var n := 0
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with("-head-ai.png"):
+			continue
+		var id := f.trim_suffix("-head-ai.png")
+		var base := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "eyes": "open"}
+		var whole := base.duplicate()
+		whole["head"] = dir + f
+		var split := base.duplicate()
+		split["head"] = dir + id + "-face-ai.png"
+		split["hair"] = dir + id + "-hair-ai.png"
+		var p := UvFolk.full("steady", {})
+		ok(UvFolk.frame(whole, UvFolk.prepare(whole), p).get_data() == UvFolk.frame(split, UvFolk.prepare(split), p).get_data(),
+				"%s: its face and its hair put back together are the unit's head, pixel for pixel" % id)
+		n += 1
+	ok(n >= 10, "every harvested head splits (%d)" % n)
+	var swap := {"rig": "folk", "style": "steady", "body": "medium", "textures": [], "head": dir + "smooth-face-ai.png", "hair": dir + "purple-hair-hair-ai.png"}
+	var ctx := UvFolk.prepare(swap)
+	ok(ctx["hair_at"] == -PartData.v2(UvFigure.part(swap["hair"]).info()["joint"]), "another unit's hair sits by its own head's joint")
+
+
+func test_unit_holds_a_pose_at_run_time() -> void:
+	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
+	u.doll = _doll()
+	tree.root.add_child(u)
+	u.animate(&"idle")
+	u.look_toward(u.global_position + Vector2(0, -40), true)
+	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
+	ok(fx != null and int(fx.held.get("gaze", -1)) == 4 and int(fx.held.get("tilt", -1)) == 4, "it looks up, head and eyes, at run time")
+	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
+	u.wince(&"flinch")
+	if fx:
+		fx._process(1.0)
+	ok(is_instance_valid(fx) and fx.held.has("gaze") and u.sprite.self_modulate.a == 0.0, "a wince plays over it and the held look stays")
+	u.release_pose()
+	ok(u.sprite.self_modulate.a == 1.0, "let go: back to its frames")
+	u.free()
