@@ -361,7 +361,7 @@ func _taken(path: String) -> bool:
 
 func save_draft() -> String:
 	var p := packed()
-	return Builder.write(p, DRAFTS + "/units", Catalogue.id_of(item.nick), "tscn") if p else ""
+	return Builder.write(p, Drafts.drafts() + "/units", Catalogue.id_of(item.nick), "tscn") if p else ""
 
 
 # Add to game: the game's own Scenes/ in a run from the source, the player's content (user://content/units) otherwise.

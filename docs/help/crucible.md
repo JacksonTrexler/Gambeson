@@ -14,6 +14,8 @@ The Crucible is where content is made. Walk to the anvil on the back wall of Hom
 
 All of them share one kit: marks, tabs, drafts, undo and keys (see Builders). A dimmed tile with a lock is not open to you yet; a run from the source opens everything.
 
+## Recent drafts
+Under the tiles are the last five drafts of any forge, newest first, each named with its forge. Press one to open that forge on it.
 ## In the editor
 The Crucible plugin (`addons/forges`) adds a Crucible screen to the Godot editor. It plays the forges there and saves into the project's own folders, then has the file system scan them. An agent's work through it is marked with ??.
 

@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "log", "spellbook", "sheet", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -60,6 +60,9 @@ var _focus := false
 var _findings: Array[Dictionary] = []  # {sev, kind, size, state, region, path, what}
 var _shots := {}  # state -> [[size, Image]]
 var _hud: Node = null
+var _aimed: Array[Skill] = []  # the leader's hotbar before an aim state set a slot
+var _aim_at: Vector2i = HUD.NOWHERE  # the tile the mouse rests on in an aim state
+var _stash: Array[Item] = []  # Game.stash before the sheet_tonic state added to it
 
 
 func _initialize() -> void:
@@ -110,11 +113,14 @@ func _run() -> void:
 		_shots[state] = []
 		for size: String in _sizes:
 			await _resize(size)
+			if _aim_at != HUD.NOWHERE:
+				await _point()  # (the view moved with the size)
 			if _focus:
 				_grab_focus()
 				await _frames(2)
 			_capture(state, size)
 		await _leave(state)
+		_aim_at = HUD.NOWHERE
 	_write_sheets()
 	_write_report()
 	var errors := _findings.filter(func(f: Dictionary) -> bool: return f.sev == "ERROR").size()
@@ -421,6 +427,39 @@ func _enter(state: String) -> bool:
 			_hud.layout.toggle_window("turn")
 			await _frames(2)
 			return true
+		"aim_tile", "aim_area":  # the leader's skill armed and aimed at a tile in reach: Hop (a tile, no footprint: the tile gets brackets), Fireball (its footprint)
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			var me: Unit = _hud.command.leader
+			var skill: Skill = load("res://Skills/%s.tres" % ("hop" if state == "aim_tile" else "fireball"))
+			_aimed = me.hotbar.duplicate()
+			me.hotbar[1] = skill
+			_hud.select(me)
+			_hud.slot = 1
+			_hud.aim = true
+			var at: Vector2i = HUD.NOWHERE
+			for r in range(2, 6):  # the nearest tile the skill takes, so its mark is on the map
+				for d in [Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
+					if at == HUD.NOWHERE and _hud.battle.on_map(me.cell + d) and _hud.why_not(me, skill, me.cell + d) == "":
+						at = me.cell + d
+			_aim_at = at
+			_hud.view_reset_asked.emit()  # (the camera gliding back from the last size would shift the tile under the pointer)
+			await _frames(40)
+			await _point()
+			return at != HUD.NOWHERE and _hud.hover == at
+		"sheet_tonic":  # the character sheet in battle, a Fibrous Tonic (instils: between battles only) in the stash beside a Libranium (Use or Read): no Use on the tonic
+			if _hud == null:
+				var ok := await _enter("turn")
+				if not ok:
+					return false
+			_stash = Game.stash.duplicate()
+			Game.stash.append(load("res://Items/fibrous_tonic.tres"))
+			Game.stash.append(load("res://Items/libranium.tres"))
+			_hud.toggle_sheet()
+			await _frames(2)
+			return true
 		"sounds":  # the Sound Lab on its own scene, with a sound open; its draft kept out of the player's
 			var lab: Node = load("res://Scenes/SoundLab/sound_lab.tscn").instantiate()
 			lab.dirs = SoundLibrary.dirs()
@@ -467,6 +506,13 @@ func _leave(state: String) -> void:
 			_hud.layout.undock("turn")
 		"settings":
 			current_scene.settings.visible = false
+		"aim_tile", "aim_area":
+			_hud.aim = false
+			_hud.hover_cell(HUD.NOWHERE)
+			_hud.command.leader.hotbar = _aimed
+		"sheet_tonic":
+			_hud.toggle_sheet()
+			Game.stash = _stash
 		"log", "spellbook", "sheet", "help":
 			_hud.call("toggle_" + state)
 	await _frames(2)
@@ -524,6 +570,23 @@ func _resize(size: String) -> void:
 			controls._input(key)
 	await _frames(SETTLE_FRAMES)
 	await RenderingServer.frame_post_draw
+
+
+# The mouse on _aim_at, as a player's: a hover set by hand is cleared when the pointer sits over a panel (HUD._process).
+func _point() -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = _hud.pads.screen_of(_aim_at) * Vector2(root.size) / root.get_visible_rect().size  # (window pixels)
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await _frames(3)
+	var from: Vector2 = _hud.pads.screen_of(_aim_at)
+	for i in 60:  # the view still settling after a resize moves the tile: the pointer follows it
+		await process_frame
+		if _hud.pads.screen_of(_aim_at).distance_to(from) < 0.5:
+			break
+		from = _hud.pads.screen_of(_aim_at)
+		motion.position = from * Vector2(root.size) / root.get_visible_rect().size
+		Input.parse_input_event(motion)
 
 
 func _frames(n: int) -> void:

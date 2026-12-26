@@ -9,7 +9,6 @@ extends RefCounted
 # Nothing here reads an autoload or EditorInterface at parse: the editor's is found by name at run time, so an exported game parses it too.
 
 const TOOLS := {"skill": "skill", "effect": "mechanic", "item": "item", "terrain": "tile", "unit": "unit"}  # a builder's kind -> the Util tool whose `check` covers it
-const TRY := "user://forge/try.tres"  # the ArenaSetup Try it hands the editor's played scene (ArenaSetup.meta `play_scene`: the map)
 const AGENT := "agent"  # the author an agent driving a forge passes: ai = true, ?? on the shown name
 const REVIEW := " ??"
 
@@ -91,14 +90,19 @@ static func problems_in(out: String) -> int:
 
 # --- Try it in the editor
 
-# Hands the editor a setup to play: writes it to TRY (with the map it is played on) and has the editor play `scene` (Play.SCENE). False outside the editor.
+# Where the ArenaSetup Try it hands the editor's played scene waits (ArenaSetup.meta `play_scene`: the map), user://forge/try.tres: in the drafts folder, which a test run points at a folder of its own (Tests/run.gd).
+static func try_path() -> String:
+	return Drafts.root.path_join("try.tres")
+
+
+# Hands the editor a setup to play: writes it to try_path() (with the map it is played on) and has the editor play `scene` (Play.SCENE). False outside the editor.
 static func play_try(setup: ArenaSetup, map: String, scene := Play.SCENE) -> bool:
 	var e := editor()
 	if e == null:
 		return false
 	setup.set_meta("play_scene", map)
-	DirAccess.make_dir_recursive_absolute(TRY.get_base_dir())
-	if ResourceSaver.save(setup, TRY) != OK:
+	DirAccess.make_dir_recursive_absolute(try_path().get_base_dir())
+	if ResourceSaver.save(setup, try_path()) != OK:
 		return false
 	e.play_custom_scene(scene)
 	return true
@@ -106,7 +110,7 @@ static func play_try(setup: ArenaSetup, map: String, scene := Play.SCENE) -> boo
 
 # Whether an editor's Try it is waiting for the next arena (never in an exported game).
 static func has_try() -> bool:
-	return OS.has_feature("editor") and FileAccess.file_exists(TRY)
+	return OS.has_feature("editor") and FileAccess.file_exists(try_path())
 
 
 # The map the waiting setup is played on (the arena map unless it names one).
@@ -118,9 +122,9 @@ static func try_map() -> String:
 # The waiting setup, used up (a later play of an arena is its own again).
 static func take_try() -> ArenaSetup:
 	var s := _read_try()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TRY))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(try_path()))
 	return s
 
 
 static func _read_try() -> ArenaSetup:
-	return ResourceLoader.load(TRY, "", ResourceLoader.CACHE_MODE_IGNORE) as ArenaSetup if has_try() else null
+	return ResourceLoader.load(try_path(), "", ResourceLoader.CACHE_MODE_IGNORE) as ArenaSetup if has_try() else null

@@ -624,7 +624,7 @@ func try_it() -> void:
 
 
 func save_draft() -> String:
-	return Builder.write(item, DRAFTS + "/items", Catalogue.id_of(item_name()))
+	return Builder.write(item, Drafts.drafts() + "/items", Catalogue.id_of(item_name()))
 
 
 # Add to game: a run from the source writes Items/<id>.tres; a game publishes it as the player's own.

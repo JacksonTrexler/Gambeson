@@ -825,6 +825,43 @@ func _on_forgetting(u: Unit, now: bool) -> void:
 	forgotten[u] = lost
 
 
+# What laying status e on t would take from t's side, for the AI, beyond the harm-turns a debuff reads as: HP a turn it lasts, gained by by's
+# side (Behaviour.foresee() `worth`: save_status.gd). -1.0: no reckoning of its own (the caller reads harm-turns). A status whose loss the fight
+# can count joins here: forgotten (forget_worth()).
+func status_worth(by: Unit, t: Unit, e: Effect) -> float:
+	match e.stat:
+		"forgotten":
+			return forget_worth(by, t)
+	return -1.0
+
+
+# What t forgetting now (_on_forgetting()) would take from its side's view of by's, for the AI, in HP a turn (?906): each unit of by's side t makes
+# out only by what it noticed on its own (noticed[t]), AiTuning.forget_seen; and, the rest of t's side forgetting already (F132: a side keeps what
+# any living member holds), each one of them its side keeps a sighting of and none of it makes out now, forget_sighting. Else nothing: in a fight
+# whose foes all see one another it takes nothing, and is worth nothing.
+func forget_worth(by: Unit, t: Unit) -> float:
+	if t.forgotten() or Faction.friends(t.faction, by.faction):
+		return 0.0
+	var tune := AiTuning.current()
+	var worth := 0.0
+	var ours := func(h: Variant) -> bool: return h is Unit and is_instance_valid(h) and h.is_alive() and Faction.friends(h.faction, by.faction)
+	var side := members(t.faction)
+	var last := side.all(func(o: Unit): return o == t or o.forgotten())
+	var mine: Dictionary = noticed.get(t, {})
+	var seen: Array = mine.keys().filter(func(h: Variant): return ours.call(h) and read(t, h).located())
+	if seen.is_empty() and not last:
+		return 0.0
+	noticed.erase(t)  # (read as it would be: what it noticed let go, put back below)
+	worth += tune.forget_seen * seen.filter(func(h: Unit): return not read(t, h).located()).size()
+	if last:
+		for h: Variant in sightings.get(t.faction, {}):
+			if ours.call(h) and not side.any(func(o: Unit): return read(o, h).located()):
+				worth += tune.forget_sighting
+	if not mine.is_empty():
+		noticed[t] = mine
+	return worth
+
+
 # The Locale that covers c, if the map has one there.
 func locale_at(c: Vector2i) -> Locale:
 	for l in locales:
@@ -4429,8 +4466,8 @@ func use_item(u: Unit, it: Item) -> bool:  # an action: logged (journal), its bo
 
 
 func _act_use_item(u: Unit, it: Item) -> bool:
-	if it == null or it.readable() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
-		return false  # (a book is read: study())
+	if it == null or it.readable() or it.between_battles() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
+		return false  # (a book is read: study(); a tonic is for between battles: Item.instil())
 	if not u.pay(item_ap(it, u), &"equip"):
 		return false
 	Knowledge.use_chart(it, where)  # a chart adds rank to what's known of its place
@@ -4507,18 +4544,6 @@ func winnings(f: Faction) -> Array[Item]:
 # How far from the caster an area skill can be centred: radius + radius_per_rank x rank.
 func area_reach(caster: Unit, skill: Skill) -> float:
 	return skill.span(caster)
-
-
-# The levels an area skill of rank r lays around c: rank - distance on every tile that leaves above 0.
-func zone_levels(r: int, c: Vector2i) -> Dictionary[Vector2i, int]:
-	var levels: Dictionary[Vector2i, int] = {}
-	for x in range(c.x - r, c.x + r + 1):
-		for y in range(c.y - r, c.y + r + 1):
-			var at := Vector2i(x, y)
-			var lv := r - floori(Vector2(at).distance_to(Vector2(c)))
-			if lv > 0 and on_map(at):
-				levels[at] = lv
-	return levels
 
 
 # A tile whose terrain is still concealed (an unsprung trap).
@@ -7959,13 +7984,6 @@ func flame(u: Unit, f: Flame, why: String) -> void:
 	react(&"hit", u, by)  # a moment with no cast to swap (Behaviour.Reaction.cast is null): the ground did it
 	var n := u.hit(maxi(roll(Vector2i(1, 8)) + f.bonus, 1), [&"fire", &"environmental"] as Array[StringName], by)
 	burned.emit(u, n, why)
-
-
-# Whether `at` lies in a cone from `from`, aimed at angle `aim`, `half` radians to either side, `long`
-# tiles out (Behaviours/cone.gd: Solar, Wildfire).
-func in_cone(from: Vector2i, at: Vector2i, aim: float, half: float, long: float) -> bool:
-	var to := Vector2(at - from)
-	return to.length() <= long + 0.0001 and absf(angle_difference(aim, to.angle())) <= half + 0.0001
 
 
 # Evading (Glossary: Evadable): a dex check against dc. Passing, none of it lands (0); failing by a

@@ -3,7 +3,7 @@ extends Test
 # Statistics (Scripts/Stats.gd): a table that stays one size however many events, buckets by patch and week, and a battle's signals
 # landing in the right counters, wins and losses by side.
 
-const DIR := "user://stats_test"
+var DIR := "user://stats_test_%d" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 func _clean() -> void:

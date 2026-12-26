@@ -11,6 +11,8 @@ Pages, in menu order:
 
 - [Playing](play.md)
 - [Controls](controls.md)
+- [Home](home.md)
+- [Arena](arena.md)
 - [Skills](skills.md)
 - [The Skills bar](hotbar.md)
 - [Cast time](casting.md)

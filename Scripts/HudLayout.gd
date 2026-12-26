@@ -15,7 +15,7 @@ const SECTIONS := {"left": ^"Root/Left", "turn": ^"Root/TurnPanel", "system": ^"
 const PANELS: Array[NodePath] = [^"Root/Left", ^"Root/TurnPanel", ^"Root/SystemBar", ^"Root/Objective", ^"Root/TilePane", ^"Root/BottomBar", ^"Root/PartyPanel"]  # what UI opacity fades (windows stay solid)
 const EDGE := 3.0  # design px every section keeps from the screen's edge
 const DOCKABLE := {"turn": "turn", "system": "cog"}  # sections that can become a window, and their dock icon's glyph (the left bar holds the dock)
-const DOCK_TIPS := {"turn": "Turn order and End turn", "system": "Help and Settings"}
+const DOCK_TIPS := {"turn": "Turn order", "system": "Help, Settings"}
 
 var hud: HUD
 var adjusting := false

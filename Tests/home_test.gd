@@ -26,7 +26,7 @@ func test_home() -> void:
 	Game.library = {}
 	Game.stash = []
 	var h := _home()
-	ok(h.feature(Home.DOOR) and h.feature(Home.BENCH) and h.cell == Vector2i.ZERO, "two features, the walker in the middle")
+	ok(h.feature(Home.DOOR) and h.feature(Home.BENCH) and h.feature(Home.ARENA) and h.cell == Vector2i.ZERO, "its features, the walker in the middle")
 	h.place(Home.DOOR + Vector2i(1, 0))
 	h.step(Vector2i.LEFT)
 	ok(h.went == Library.SCENE, "the door goes to the Library")
@@ -40,6 +40,11 @@ func test_home() -> void:
 	h.place(Home.TAVERN + Home.inward(Home.TAVERN))
 	h.step(Vector2i.UP)
 	ok(h.feature(Home.TAVERN) and h.went == Tavern.SCENE, "the back door goes to the Tavern")
+	Game.starter = {}
+	h.place(Home.ARENA + Vector2i(0, 1))
+	h.step(Vector2i.UP)
+	ok(h.went == ArenaScreen.SCENE and Game.starter.name == "Brann" and ArenaScreen.back_to == Home.SCENE, "the Arena's banner: the saved starter on to the Arena screen, whose Back comes home")
+	ArenaScreen.back_to = ""
 	h.free()
 	var lib: Library = load("res://Scenes/library.tscn").instantiate()
 	lib.travels = false

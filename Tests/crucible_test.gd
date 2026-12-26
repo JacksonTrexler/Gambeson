@@ -3,7 +3,7 @@ extends Test
 # The Crucible (w94-crucible, docs/plans/w94-crucible.md): Home's anvil opens the hub of forges, a forge's gate dims its tile in a release build and
 # never in a debug one, every way back returns to the hub and the hub's to the anvil, and the Sound Lab's audition buttons sound only what they play.
 
-const TMP := "user://crucible_test/"
+var TMP := "user://crucible_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 func _home() -> Home:
@@ -32,8 +32,8 @@ func _back(e := &"ui_cancel") -> InputEventAction:
 func test_door() -> void:
 	var h := _home()
 	var cells: Array = h.features().map(func(f: Dictionary) -> Vector2i: return f.cell)
-	ok(cells.size() == 4 and Home.CRUCIBLE in cells and Home.TAVERN in cells and cells.all(h.feature) and h.features().all(func(f: Dictionary) -> bool: return f.label != "" and f.mark.is_valid() and f.open.is_valid()),
-			"one table: the Library, the bench, the anvil, the Tavern's door (%s)" % [cells])
+	ok(cells.size() == 5 and Home.CRUCIBLE in cells and Home.TAVERN in cells and Home.ARENA in cells and cells.all(h.feature) and h.features().all(func(f: Dictionary) -> bool: return f.label != "" and f.mark.is_valid() and f.open.is_valid()),
+			"one table: the Library, the bench, the anvil, the Arena's banner, the Tavern's door (%s)" % [cells])
 	h.place(Home.CRUCIBLE + Home.inward(Home.CRUCIBLE))
 	h.step(-Home.inward(Home.CRUCIBLE))
 	ok(h.went == Crucible.SCENE, "the anvil opens the Crucible (%s)" % h.went)
