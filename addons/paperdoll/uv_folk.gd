@@ -577,6 +577,8 @@ static func letter_at(u: int, v: int) -> String:
 static func rank_of(ch: String, b: int) -> Variant:
 	if LEGS.contains(ch):
 		return 0
+	if ch == "b" and (b & SKIRT) == 0:  # the belt sits a step out from the trunk: the piece below it takes its shadow. Util/folk.py alike.
+		return 2
 	if TRUNK.contains(ch):
 		return 1
 	if ARMS.contains(ch):

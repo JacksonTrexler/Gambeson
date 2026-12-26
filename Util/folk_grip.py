@@ -288,6 +288,9 @@ def offhand(img, fig, ctx, fr, o, pose, hands):
     if "px" not in oh:
         oh["px"] = uv.weapon_pixels(fig["offhand"], int(rules().get("offhand", {}).get("turn", 0)), ctx["ramps"], ctx["spec"])[0]
     hx, hy = o[0] + fr["hand_l"][0], o[1] + fr["hand_l"][1]
+    if len(allowed(fig)) == 2:  # beside a hand-and-a-half weapon: the item's own nudge (the user, 2026-12-26: the lantern 1 px right and down)
+        nh = side(fig["offhand"]).get("nudge_half", [0, 0])
+        hx, hy = hx + int(nh[0]), hy + int(nh[1])
     behind = "al" in pose.get("back", [])
     for (x, y), c in sorted(oh["px"].items(), key=lambda kv: (kv[0][1], kv[0][0])):
         X, Y = hx + x, hy + y
@@ -374,7 +377,7 @@ PARTS = {
                  {"nne": CLAYMORE_NNE, "ne": CLAYMORE_NE}),
     "halberd": ("halberd ??", "weapon", "polearm", {"grip": "two", "hilt": 5, "grip_sets": {"two": "pole"}}, {"nne": HALBERD_NNE}),
     "maul": ("maul ??", "weapon", "heavy", {"grip": "two", "hilt": 3, "grip_sets": {"two": "maul"}}, {"nne": MAUL_NNE}),
-    "lantern": ("lantern ??", "offhand", "tome", {"rig": "folk", "hold": "hang"}, {"nne": LANTERN}),
+    "lantern": ("lantern ??", "offhand", "tome", {"rig": "folk", "hold": "hang", "nudge_half": [1, 1]}, {"nne": LANTERN}),
     "holy-symbol": ("holy symbol ??", "offhand", "tome", {"rig": "folk", "hold": "grip"}, {"nne": SYMBOL}),
     "buckler": ("buckler ??", "offhand", "shield", {"rig": "folk", "hold": "cover"}, {"nne": BUCKLER}),
 }

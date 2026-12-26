@@ -1,0 +1,20 @@
+{
+ "title": "robe long skirt cloth ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "shirt": [
+   "#3e3a30",
+   "#564e3f",
+   "#6e6250",
+   "#85785f"
+  ],
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ]
+ },
+ "_made": "Util/folk_garb.py robe() cloth, its tones snapped to the piece's own ramps (the user, 2026-12-26: robe bottoms a little plain)"
+}

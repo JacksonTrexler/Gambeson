@@ -8,7 +8,7 @@
   },
   "build": {
     "keys": [["arm_w", 0, "i"], ["leg_w", 0, "i"], ["torso_w", 0, "i"], ["arm_len", 1.0, "f"], ["leg_len", 1.0, "f"], ["torso_len", 1.0, "f"],
-             ["broad", -1, "i"], ["hand", 0, "i"], ["foot", 0, "i"]],
+             ["broad", -1, "i"], ["hand", 0, "i"], ["foot", 0, "i"], ["posture", 1, "i"]],
     "weights": ["torso", "head", "arms", "hair", "mass"]
   },
   "compose": {

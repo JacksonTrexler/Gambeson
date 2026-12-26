@@ -175,7 +175,24 @@ static func responded(pose: Dictionary, M: Dictionary, W: Dictionary) -> Diction
 
 # A frame of the figure's style as its body moves it: its species' transforms, then the response to the frame's motion
 # (Util/folk_body.py posed). A figure with no species and no weight: the pose as it is.
+const POSTURE_LEAN := 4  # degrees of lean per posture step
+
+
+# The figure's posture (build "posture": -1 a little too far back, 0 upright, 1 the usual 1 px forward hunch, 2 and 3 more): each step from 1
+# leans the trunk and puts the head 1 px forward or back. Util/folk_body.py postured().
+static func postured(fig: Dictionary, pose: Dictionary) -> Dictionary:
+	var dp := int(build_of(fig).get("posture", 1)) - 1
+	if dp == 0:
+		return pose
+	var out := pose.duplicate()
+	out["lean"] = float(pose.get("lean", 0)) + dp * POSTURE_LEAN
+	var h: Array = pose.get("head", [0, 0])
+	out["head"] = [int(h[0]) + dp, int(h[1])]
+	return out
+
+
 static func posed(fig: Dictionary, pose: Dictionary, st: Dictionary, anim := "", k := 0) -> Dictionary:
+	pose = postured(fig, pose)
 	var S := species_of(fig)
 	var W := weights_of(fig)
 	if S.is_empty() and W.is_empty():

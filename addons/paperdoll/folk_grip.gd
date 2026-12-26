@@ -280,6 +280,8 @@ static func offhand(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary
 		ctx["offhand"] = UvFigure.weapon(String(fig["offhand"]), int((rules().get("offhand", {}) as Dictionary).get("turn", 0)), ctx["chosen"])[0]
 	var px: Dictionary = ctx["offhand"]
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
+	if allowed(fig).size() == 2:  # beside a hand-and-a-half weapon: the item's own nudge (Util/folk_grip.py alike)
+		at += PartData.v2(side(fig["offhand"]).get("nudge_half", [0, 0]))
 	var behind := "al" in (pose.get("back", []) as Array)
 	for k: Vector2i in px:
 		var p := k + at

@@ -212,9 +212,26 @@ def responded(pose, M, W):
     return out
 
 
+POSTURE_LEAN = 4  # degrees of lean per posture step
+
+
+def postured(fig, pose):
+    """The figure's posture (build "posture": -1 a little too far back, 0 upright, 1 the usual 1 px forward hunch, 2 and 3 more): each
+    step from 1 leans the trunk and puts the head 1 px forward or back (the user, 2026-12-26: a Bioforge posture slider). FolkBuild.postured."""
+    dp = int(build_of(fig).get("posture", 1)) - 1
+    if dp == 0:
+        return pose
+    out = dict(pose)
+    out["lean"] = float(pose.get("lean", 0)) + dp * POSTURE_LEAN
+    h = pose.get("head", [0, 0])
+    out["head"] = [int(h[0]) + dp, int(h[1])]
+    return out
+
+
 def posed(fig, pose, st, anim="", k=0):
     """A frame of the figure's style as its body moves it: its species' transforms, then the response to the frame's motion. A figure
     with no species and no weight: the pose as it is."""
+    pose = postured(fig, pose)
     S = species_of(fig)
     W = weights_of(fig)
     if not S and W is None:

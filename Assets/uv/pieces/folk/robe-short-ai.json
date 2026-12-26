@@ -22,5 +22,7 @@
  "material_tags": [
   "fabric"
  ],
- "_skirt": "a skirt hangs from the hips over the legs (Util/folk.py bones): short past the knees, long over most of the feet"
+ "_skirt": "a skirt hangs from the hips over the legs (Util/folk.py bones): short past the knees, long over most of the feet",
+ "skirt_tex": "Assets/uv/parts/folk/robe-short-skirt-ai.png",
+ "skirt_w": 1
 }

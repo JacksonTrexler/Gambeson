@@ -18,5 +18,9 @@
  },
  "class": "tome",
  "rig": "folk",
- "hold": "hang"
+ "hold": "hang",
+ "nudge_half": [
+  1,
+  1
+ ]
 }
