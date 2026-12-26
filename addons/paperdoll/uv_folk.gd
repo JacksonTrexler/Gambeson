@@ -259,8 +259,11 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var ground := Oy - fh + 1.0
 	var P := [Ox + float(pose.get("x", 0)), ground - lo - float(pose.get("air", 0))]
 	var belt_top := add(P, up, bl)
-	var T := add(belt_top, up, tl)
-	var N := add(T, up, nl)
+	var hunch := float(pose.get("hunch", 0))  # a posture's lean of the trunk alone, above the belt (legs and hips keep the frame's lean)
+	var up2: Array = [sinq(rad(lean + hunch)), -cosq(rad(lean + hunch))] if hunch != 0.0 else up
+	var rt2: Array = [cosq(rad(lean + hunch)), sinq(rad(lean + hunch))] if hunch != 0.0 else rt
+	var T := add(belt_top, up2, tl)
+	var N := add(T, up2, nl)
 	var out: Array = []
 	var an := {}
 	var legs := {}
@@ -281,7 +284,7 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 		var side: float = spec[0]
 		var k: String = spec[1]
 		var limb: Array = pose[k]
-		var sh := add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5 - drop)  # the arm's root below the shoulder row
+		var sh := add(add(T, rt2, side * (tw0 / 2.0 + aw / 2.0 - 1)), up2, -0.5 - drop)  # the arm's root below the shoulder row
 		var el := add(sh, dv(float(limb[0])), au * _limb(limb, 2))
 		var wr := add(el, dv(float(limb[1])), af * _limb(limb, 3))
 		var tip := add(wr, dv(float(limb[1])), ah)

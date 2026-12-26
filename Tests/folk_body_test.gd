@@ -81,9 +81,9 @@ func test_species_apart_from_style() -> void:
 func test_build_posture() -> void:
 	var p := {"head": [-1, 0], "lean": -12.0}
 	var fwd := FolkBuild.postured(_fig({"build": {"posture": 3}}), p)
-	ok(is_equal_approx(float(fwd["lean"]), -12.0 + 2 * FolkBuild.POSTURE_LEAN) and int(fwd["head"][0]) == 1, "posture 3: two steps forward (%s)" % [fwd])
+	ok(is_equal_approx(float(fwd["hunch"]), 2 * FolkBuild.POSTURE_LEAN) and is_equal_approx(float(fwd["lean"]), -12.0) and int(fwd["head"][0]) == 1, "posture 3: the trunk two steps forward, the legs' lean as it was (%s)" % [fwd])
 	var back := FolkBuild.postured(_fig({"build": {"posture": -1}}), p)
-	ok(is_equal_approx(float(back["lean"]), -12.0 - 2 * FolkBuild.POSTURE_LEAN) and int(back["head"][0]) == -1, "posture -1: leans back, the head stays on the neck (%s)" % [back])
+	ok(is_equal_approx(float(back["hunch"]), -2 * FolkBuild.POSTURE_LEAN) and is_equal_approx(float(back["lean"]), -12.0) and int(back["head"][0]) == -1, "posture -1: the trunk leans back, the head stays on the neck (%s)" % [back])
 	ok(FolkBuild.postured(_fig(), p) == p, "posture 1 (the default): the pose as it was")
 
 

@@ -205,8 +205,11 @@ def bones(body, pose):
     ground = O[1] - fh + 1  # an ankle's y when its foot's bottom row is the ground row above the origin
     P = (O[0] + float(pose.get("x", 0)), ground - lo - float(pose.get("air", 0)))
     belt_top = add(P, up, bl)
-    T = add(belt_top, up, tl)
-    N = add(T, up, nl)
+    hunch = float(pose.get("hunch", 0))  # a posture's lean of the trunk alone, above the belt (legs and hips keep the frame's lean)
+    up2 = (sin(rad(lean + hunch)), -cos(rad(lean + hunch))) if hunch else up
+    rt2 = (cos(rad(lean + hunch)), sin(rad(lean + hunch))) if hunch else rt
+    T = add(belt_top, up2, tl)
+    N = add(T, up2, nl)
     out = []
     an = {}
 
@@ -214,7 +217,7 @@ def bones(body, pose):
         a1, a2 = spec[0], spec[1]
         s1 = spec[2] if len(spec) > 2 else 1.0
         s2 = spec[3] if len(spec) > 3 else 1.0
-        sh = add(add(T, rt, side * (tw0 / 2.0 + aw / 2.0 - 1)), up, -0.5 - drop)  # the arm's root below the shoulder row
+        sh = add(add(T, rt2, side * (tw0 / 2.0 + aw / 2.0 - 1)), up2, -0.5 - drop)  # the arm's root below the shoulder row
         el = add(sh, d(a1), au * s1)
         wr = add(el, d(a2), af * s2)
         tip = add(wr, d(a2), ah)

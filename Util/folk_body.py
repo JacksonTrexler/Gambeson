@@ -222,7 +222,7 @@ def postured(fig, pose):
     if dp == 0:
         return pose
     out = dict(pose)
-    out["lean"] = float(pose.get("lean", 0)) + dp * POSTURE_LEAN
+    out["hunch"] = float(pose.get("hunch", 0)) + dp * POSTURE_LEAN  # the trunk alone (review-7 F4: leaning every limb opened joint gaps)
     h = pose.get("head", [0, 0])
     hx = int(h[0]) + dp
     if dp < 0:  # back: never past 1 px behind the neck (the frames' own furthest), or a head leaning away from a hit floats off it (review-7)
