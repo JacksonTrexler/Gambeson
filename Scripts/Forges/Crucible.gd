@@ -92,18 +92,27 @@ func _ready() -> void:
 	var balance := Control.new()
 	balance.custom_minimum_size.x = BACK_W
 	head.add_child(balance)
-	col.add_child(_spring(0.8))
+	var scroll := ScrollContainer.new()  # the tiles and drafts scroll under the title when a short screen can't hold them (Back stays in view)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	col.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	body.add_child(_spring(0.8))
 	grid = HFlowContainer.new()
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	col.add_child(grid)
+	body.add_child(grid)
 	recent = VBoxContainer.new()
 	recent.name = "Recent"
 	recent.add_theme_constant_override("separation", 2)
 	recent.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(recent)
-	col.add_child(_spring(1.2))
+	body.add_child(recent)
+	body.add_child(_spring(1.2))
 	build()
 	list_recent()
 
@@ -177,9 +186,9 @@ func build() -> void:
 static func recent_drafts(limit := RECENT) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var places: Array[String] = [Drafts.dir()]
-	if DirAccess.dir_exists_absolute(Catalogue.DRAFTS):
-		for d in DirAccess.get_directories_at(Catalogue.DRAFTS):
-			places.append(Catalogue.DRAFTS + "/" + d)
+	if DirAccess.dir_exists_absolute(Drafts.drafts()):
+		for d in DirAccess.get_directories_at(Drafts.drafts()):
+			places.append(Drafts.drafts() + "/" + d)
 	for dir in places:
 		if not DirAccess.dir_exists_absolute(dir):
 			continue

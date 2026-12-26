@@ -163,7 +163,7 @@ func test_shortcuts() -> void:
 		e.meta_pressed = ctrl
 		e.shift_pressed = shift
 		bl._shortcut_input(e)
-	var draft := Builder.DRAFTS + "/skills/shortcut_probe.tres"
+	var draft := Drafts.drafts() + "/skills/shortcut_probe.tres"
 	key.call(KEY_S, false)
 	key.call(KEY_ENTER, false)
 	ok(not FileAccess.file_exists(draft) and Arena.chosen == null, "S and Enter alone do nothing")

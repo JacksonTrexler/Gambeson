@@ -116,7 +116,7 @@ after = Array[ExtResource("7_skill")]([ExtResource("s_spellweave")])
 
 [sub_resource type="Resource" id="Root_Arcane"]
 script = ExtResource("8_root")
-name = "Arcane"
+name = "Arcalís"
 tag = &"magical"
 branches = Array[ExtResource("9_branch")]([SubResource("Branch_arcana"), SubResource("Branch_dispel"), SubResource("Branch_blink"), SubResource("Branch_borrowed_time"), SubResource("Branch_spellweave"), SubResource("Branch_counterspell"), SubResource("Branch_emergency_exit"), SubResource("Branch_clairvoyance"), SubResource("Branch_magic_slot"), SubResource("Branch_mana_resonance"), SubResource("Branch_fireball")])
 

@@ -241,6 +241,8 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 				var levels := _levels(b, sel, s, c)
 				for at in levels:
 					draw_rect(_rect(at, 1), Color(ZONE, 0.18 + 0.12 * levels[at]))
+				if levels.is_empty():  # a one-tile cast with no footprint (jump, summon, guard): the tile itself
+					_brackets(_rect(c, 1.5), Color(col, pulse), 6.0)
 		return
 	_ring(_center(sel.cell), b.skill_range(sel, s) * TILE, Color(col, 0.55), true)
 	for u in hud.marked:
@@ -250,8 +252,8 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 			draw_rect(_rect(u.cell, 1.5), Color(mark, 0.18))
 
 
-# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), else
-# Battle.zone_levels() at its rank.
+# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), and
+# level 1 on any other tile of its footprint (Skill.footprint(): fireball, flamewall, a star tile placed).
 func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i, int]:
 	var out: Dictionary[Vector2i, int] = {}
 	var cast := b.cast_of(sel, s, null, sel.rank(s), s.hostile)
@@ -260,7 +262,10 @@ func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i
 			var lv: Dictionary = x.call(&"levels", cast, c)
 			for at: Vector2i in lv:
 				out[at] = maxi(out.get(at, 0), lv[at])
-	return out if not out.is_empty() else b.zone_levels(sel.rank(s), c)
+	for at in s.footprint(b, sel, c):
+		if at not in out:
+			out[at] = 1
+	return out
 
 
 # The foes picked by hand (HUD.picked): brackets and their number, of the most the skill takes.

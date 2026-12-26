@@ -59,6 +59,7 @@ func _initialize() -> void:
 	Content.ROOT = "user://content_test_%d" % pid  # player content too (Tests/content_test.gd)
 	KeyBinds.SAVE = "user://keybinds_test_%d.cfg" % pid
 	Drafts.root = "user://forge_test_%d" % pid  # the forge kit's autosave and logs
+	Picker.recent_path = "user://forge_recent_test_%d.json" % pid
 	Stats.persist = false  # no battle a test fights writes the stats store (stats_test turns it on at a folder of its own)
 	OS.add_logger(ScriptErrors.new())  # a test that crashes mid-way is a failed test
 	ScriptErrors.take()

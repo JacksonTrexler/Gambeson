@@ -81,9 +81,9 @@ func levels(from: Vector2i, at: Vector2i, rank: int, reach: float, on_map := Cal
 				out[o + across * i] = rank - falloff * i
 				out[o - across * i] = rank - falloff * i
 		&"line":
-			var dir := Vector2(at - from).normalized() if at != from else Vector2(1, 0)
+			var step := Vector2(at - from) / maxf(maxi(absi(at.x - from.x), absi(at.y - from.y)), 1)  # a tile a step along the longer axis
 			for i in range(1, k + 1):
-				var t := from + Vector2i((dir * i).round())
+				var t := from + Vector2i((step * i).round())
 				if not out.has(t):
 					out[t] = rank - falloff * (i - 1)
 		&"cone":
@@ -149,7 +149,7 @@ func describe(rank: int) -> String:
 		&"wall": "along a line {r:%d} to either side of the tile" % n,
 		&"square": "on the tiles within {r:%d} of the tile either way" % n,
 		&"ring": "on the tiles {r:%d} out from the tile" % n,
-		&"line": "along a line {r:%d} long from the caster toward the tile" % n,
+		&"line": "along a line {r:%d} tiles long from the caster toward the tile" % n,
 		&"cone": "in a {r:%d} degree cone {r:%d} long from the caster" % [roundi(width + widen * (rank - 1)), n],
 		&"cross": "on the tile and {r:%d} out from it in each straight line" % n,
 		&"chain": "on the unit and up to {r:%d} more, each the nearest within {r:%d} of the last" % [hops, n],

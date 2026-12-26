@@ -4,7 +4,7 @@ extends Test
 # plays its stream untouched; export writes a Cue that shapes the same sound the Lab previewed; Keep/Reject writes only "review".
 # Everything writes under a temp user:// folder: never in Assets/Sounds/.
 
-const TMP := "user://sound_lab_test/"
+var TMP := "user://sound_lab_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 
 # One second of a steady 0.5 tone (16-bit stereo at the mix rate): any shaping shows as a change in level.
@@ -104,4 +104,21 @@ func test_review() -> void:
 	var back := SoundLibrary.read_manifest(d.manifest)
 	ok(back[0].review == "kept" and not back[1].has("review") and text.contains("1234") and not text.contains("1234.0") and text.contains("0.5"),
 			"review set, the rest kept: %s" % text.replace("\n", " "))
+	clean()
+
+
+# The sliders sit in two columns at the design widths of the desktop sizes (wide 480, mac 504, mac_big 512), so the last row (Fade out) stays in
+# view at 1920x1080 (?873); a narrow, landscape-shaped screen keeps one column.
+func test_sliders_two_columns_on_desktop_widths() -> void:
+	var lab: SoundLab = load("res://Scenes/SoundLab/sound_lab.tscn").instantiate()
+	lab.dirs = dirs()
+	tree.root.add_child(lab)
+	for w in [480.0, 504.0, 512.0]:
+		lab.size = Vector2(w, 270)
+		lab._layout()
+		ok(lab._grid.columns == 6, "two columns of sliders at %d design px" % w)
+	lab.size = Vector2(300, 200)
+	lab._layout()
+	ok(lab._grid.columns == 3, "one column when narrow")
+	lab.free()
 	clean()

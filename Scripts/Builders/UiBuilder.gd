@@ -34,10 +34,10 @@ func starts() -> Array[Catalogue.Entry]:
 		ResourceLoader.load(SHIPPED_THEME, "", ResourceLoader.CACHE_MODE_REPLACE)
 		ResourceLoader.load(SHIPPED_HUD, "", ResourceLoader.CACHE_MODE_REPLACE)
 		return HudTuning.current())]
-	for f in Catalogue.files(DRAFTS + "/ui", ".tres"):
+	for f in Catalogue.files(Drafts.drafts() + "/ui", ".tres"):
 		if f.ends_with("_hud.tres"):
 			continue
-		var p := DRAFTS + "/ui/" + f
+		var p := Drafts.drafts() + "/ui/" + f
 		out.append(Catalogue.Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Object:
 			_copy_into(load(p) as Theme, Ui.theme())
 			var hud_p := p.trim_suffix(".tres") + "_hud.tres"
@@ -274,9 +274,9 @@ func gallery() -> Control:
 
 func save_draft() -> String:
 	var id := Catalogue.id_of(draft_name) if draft_name.strip_edges() else "my_look"
-	var p := Builder.write(look.duplicate(), DRAFTS + "/ui", id)
+	var p := Builder.write(look.duplicate(), Drafts.drafts() + "/ui", id)
 	if p:
-		Builder.write(HudTuning.current().duplicate(), DRAFTS + "/ui", id + "_hud")
+		Builder.write(HudTuning.current().duplicate(), Drafts.drafts() + "/ui", id + "_hud")
 	return p
 
 

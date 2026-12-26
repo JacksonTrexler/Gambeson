@@ -10,7 +10,8 @@ extends Behaviour
 # - blur: turns 1 to rank, the more the further it fell short (Check.blur() of the margin); off: rank turns.
 # - already: not for a target already holding the status's stat; the reason shown ("" allows it).
 # - note: the AI's forecast note for a rider ("Stuns it"), its odds after it; "" gives none. Off `landing`, the AI reads one
-#   harm a turn for up to rank turns, as likely as the check fails (AI._debuff()).
+#   harm a turn for up to rank turns, as likely as the check fails (AI._debuff()), or, on a foe, what the status takes that the fight
+#   can count (Battle.status_worth(): Brain Drain's memories, ?906) a turn instead.
 # - says: its describe line, "$dc", "$rank", "$s" (plural of rank) and "$rung" (the rung's term) filled in.
 # A status that leaves the target stopped breaks its attention too (Battle.interrupt(): a channel, hiding, a guard...).
 
@@ -79,7 +80,9 @@ func foresee(c: Cast) -> Dictionary:
 		return {notes = ["%s (%d%%)" % [note, roundi(p * 100.0)]] as Array[String], riders = 0.0, afflicts = p}  # all of its next turn
 	if c.target == null or not fits(c.battle, c.caster, c.target):
 		return {}
-	return {harms = (1.0 - Battle.odds(c.target, stat, null, dc(c), save_opts(c))) * maxi(c.impact_rank(), 1)}
+	var p := (1.0 - Battle.odds(c.target, stat, null, dc(c), save_opts(c))) * maxi(c.impact_rank(), 1)  # (its turns: rank, at most)
+	var w := c.battle.status_worth(c.caster, c.target, status) if status and c.foe else -1.0  # what the status takes that the fight can count (Brain Drain's memories)
+	return {harms = p} if w < 0.0 else {worth = p * w}
 
 
 # A rider that leaves the foe helpless (Stun) breaks its concentration as it takes (apply()): as likely as its save fails.

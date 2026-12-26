@@ -6,7 +6,7 @@ extends Test
 # headless. One test a seam; the editor itself is a stand-in (ForgeEditor.interface), the plugin loading is a smoke run.
 
 const FORGE := "res://Scenes/Forges/skillforge.tscn"
-const SCRATCH := "user://forge_editor_test/"
+var SCRATCH := "user://forge_editor_test_%d/" % OS.get_process_id()  # (a folder per run: concurrent suites share user://)
 
 var _debug := Expanded.debug
 
@@ -47,7 +47,7 @@ func _clean() -> void:
 	IconBuilder.res_root = "res://"
 	Expanded.debug = _debug
 	_rm(SCRATCH.trim_suffix("/"))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeEditor.TRY))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeEditor.try_path()))
 
 
 func _rm(path: String) -> void:

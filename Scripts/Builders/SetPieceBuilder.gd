@@ -42,8 +42,8 @@ func starts() -> Array[Catalogue.Entry]:
 			var e := Catalogue.Entry.new(p.locale.name, p.resource_path if not p.resource_path.contains("::") else "", func() -> Resource: return p)
 			e.id = Catalogue.id_of(p.locale.name)
 			out.append(e)
-	for f in Catalogue.files(DRAFTS + "/setpieces", ".tres"):
-		var path := DRAFTS + "/setpieces/" + f
+	for f in Catalogue.files(Drafts.drafts() + "/setpieces", ".tres"):
+		var path := Drafts.drafts() + "/setpieces/" + f
 		out.append(Catalogue.Entry.new(f.get_basename().capitalize() + " (draft)", path, func() -> Resource: return load(path)))
 	return out
 
@@ -314,7 +314,7 @@ func check() -> Array:
 # --- Saving
 
 func save_draft() -> String:
-	return Builder.write(_made(), DRAFTS + "/setpieces", Catalogue.id_of(item_name()))
+	return Builder.write(_made(), Drafts.drafts() + "/setpieces", Catalogue.id_of(item_name()))
 
 
 # The piece as a file holds it: its place called what the piece is, by the piece's tags when it has none of its own.
