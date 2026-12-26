@@ -5,41 +5,41 @@ extends Test
 # Util/folk_compose.py sig`; rerun it and update PY when the rules in Assets/rigs/folk.d/50-magic.json change on purpose).
 
 const FIG := "res://Assets/uv/folk/figures/e-robe-ai.json"
-const PY := {"invoke_blast_charged": [441689, 4014672394], "invoke_coalesce": [38937, 1980079541], "staff_attack_charged": [404310, 4389053122], "staff_imbue_self_curse": [159402, 2411547984], "invoke_raise_held": [197208, 2327955260]}
+const PY := {"invoke_blast_charged": [441689, 3940580508], "invoke_coalesce": [38937, 1944381195], "staff_attack_charged": [404310, 4326171220], "staff_imbue_self_curse": [159402, 2384218379], "invoke_raise_held": [197208, 2283136812]}
 # Effect tags and the dark orb (docs/folk/materials.md "Magic effects", magic.md "The dark orb"): `python3 Util/folk_compose.py fxsig`.
 const FX_PY := {
-	"sparking_0": 2477302769,
-	"sparking_1": 2344443873,
-	"embers_0": 2435205280,
-	"embers_1": 2324604768,
-	"lightning_0": 2497751382,
-	"lightning_1": 2334789582,
-	"frost_0": 2409107350,
-	"frost_1": 2338737341,
-	"radiant_0": 2442721906,
-	"radiant_1": 2336014618,
-	"shadow_0": 2428820496,
-	"shadow_1": 2341765269,
-	"arcane_0": 2405812865,
-	"arcane_1": 2318144283,
-	"venom_0": 2416530249,
-	"venom_1": 2320594943,
-	"orb_held_1": 2335482264,
-	"orb_held_2": 2467378956,
-	"orb_held_3": 2644191924,
-	"invoke_blast_void": 2284123000,
-	"invoke_blast_void_charged": 3653134683,
-	"invoke_coalesce_void_held": 1803884719,
-	"staff_raise_fire": 2414669726,
-	"staff_raise_charged_storm": 4013422520,
-	"staff_chant_holy": 2335077852,
-	"invoke_blast_frost": 2330154331,
-	"invoke_raise_nature": 2387996273,
-	"staff_imbue_self_curse_arcane": 2411547984}
+	"sparking_0": 2469984237,
+	"sparking_1": 2311257539,
+	"embers_0": 2421301149,
+	"embers_1": 2293500525,
+	"lightning_0": 2490580551,
+	"lightning_1": 2302195944,
+	"frost_0": 2390134480,
+	"frost_1": 2306797935,
+	"radiant_0": 2454392918,
+	"radiant_1": 2307763351,
+	"shadow_0": 2417437306,
+	"shadow_1": 2311078105,
+	"arcane_0": 2383993448,
+	"arcane_1": 2285413556,
+	"venom_0": 2401796333,
+	"venom_1": 2288912846,
+	"orb_held_1": 2324198920,
+	"orb_held_2": 2456095612,
+	"orb_held_3": 2633047440,
+	"invoke_blast_void": 2237312234,
+	"invoke_blast_void_charged": 3578257121,
+	"invoke_coalesce_void_held": 1759066271,
+	"staff_raise_fire": 2378872884,
+	"staff_raise_charged_storm": 3949663396,
+	"staff_chant_holy": 2323550332,
+	"invoke_blast_frost": 2283343565,
+	"invoke_raise_nature": 2350288257,
+	"staff_imbue_self_curse_arcane": 2384218379}
 # The walk rows once HOOKS.md's skirt hook (whole skirt rows, torn hems) is in: the robe's skirt shows every cloth row. Either passes
 # until it is merged; then fold these into FX_PY.
-const FX_PY_HOOKED := {"sparking_1": 2381869366, "embers_1": 2359318389, "lightning_1": 2364042029, "frost_1": 2372458944,
-	"radiant_1": 2369616539, "shadow_1": 2371341802, "arcane_1": 2353272057, "venom_1": 2354718828}
+const FX_PY_HOOKED := {"sparking_1": 2311257539, "embers_1": 2293500525, "lightning_1": 2302195944, "frost_1": 2306797935,
+	"radiant_1": 2307763351, "shadow_1": 2311078105, "arcane_1": 2285413556, "venom_1": 2288912846}
 const FX_TAGS := ["sparking", "embers", "lightning", "frost", "radiant", "shadow", "arcane", "venom"]
 const FX_CASTS := [["invoke_blast_void", false, ""], ["invoke_blast_void_charged", false, ""], ["invoke_coalesce_void_held", false, ""],
 	["staff_raise", true, "fire"], ["staff_raise_charged", true, "storm"], ["staff_chant", true, "holy"], ["invoke_blast", false, "frost"],
