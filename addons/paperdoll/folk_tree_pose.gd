@@ -777,27 +777,59 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 		var kept: Array = out[k]
 		if _step_joint(Bd, out, a, b, JA, JB, k, 1, t):
 			continue
-		var knee: Vector2i = _fl(_chain_joints(Bd, out)[k][1])  # the far joint can't reach its pixel from here: the upper bone turned
-		for i in range(1, 25):  # within the middle joint's own pixel, the nearest degree from which it can (a foot lifted a pixel)
-			var v: Array = kept.duplicate()
-			v[0] = float(kept[0]) + float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
-			var trial := out.duplicate()
-			trial[k] = v
-			if _fl(_chain_joints(Bd, trial)[k][1]) != knee:
+		var C: Array = _chain_joints(Bd, out)[k]  # the far joint can't reach its pixel from here: the upper bone turned, within the middle
+		var knee: Vector2i = _fl(C[1])  # joint's own pixel, the nearest degree from which it can (a foot lifted a pixel); a bone is its
+		var L1 := Vector2(float(C[1][0]) - float(C[0][0]), float(C[1][1]) - float(C[0][1])).length()  # root plus its direction times its
+		var L2 := Vector2(float(C[2][0]) - float(C[1][0]), float(C[2][1]) - float(C[1][1])).length()  # length (UvFolk._leg, _arm)
+		var pa: Vector2i = _fl(JA[k][2])
+		var pb: Vector2i = _fl(JB[k][2])
+		var tgt := Vector2i(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t)))
+		var l0 := float(kept[1])
+		var done := false
+		for i in range(1, 25):
+			var u := float(kept[0]) + float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
+			var kn := UvFolk.add(C[0], UvFolk.dv(u), L1)
+			if _fl(kn) != knee:
 				continue
-			if _step_joint(Bd, trial, a, b, JA, JB, k, 1, t):
-				out[k] = trial[k]
+			for j in 41:
+				var l := l0 + float((j + 1) / 2) * (1.0 if j % 2 == 1 else -1.0)
+				if _fl(UvFolk.add(kn, UvFolk.dv(l), L2)) != tgt:
+					continue
+				var v: Array = kept.duplicate()
+				v[0] = u
+				v[1] = l
+				var trial := out.duplicate()
+				trial[k] = v
+				var JT: Array = _chain_joints(Bd, trial)[k]
+				if _fl(JT[1]) == knee and _fl(JT[2]) == tgt:
+					out[k] = v
+					done = true
 				break
-	var pinned := float(_chain_joints(Bd, out)["ll"][0][1])  # the pin kept as an offset from the ground's height, so a live effect over
+			if done:
+				break
+	var JO := _chain_joints(Bd, out)
+	var pinned := float(JO["ll"][0][1])  # the pin kept as an offset from the ground's height, so a live effect over
 	out.erase("body_y")  # the in-between (an emote's air, a knee bend: pose_plus) moves it as it moves a key (review-11)
 	out["body_dy"] = pinned - float(_chain_joints(Bd, out)["ll"][0][1])
 	var ha := _head_px(Bd, a)  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
 	var hb := _head_px(Bd, b)  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
-	var off := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t))) - _head_px(Bd, out)
+	var hw := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t)))
+	var off := hw - _head_px(Bd, out)
 	if off != Vector2i.ZERO:
 		var hd: Array = out.get("head", [0, 0])
 		out["head"] = [int(hd[0]) + off.x, int(hd[1]) + off.y]
+	if hw == ha and _px_same(JO, JA) and float(out.get("lean", 0)) == float(a.get("lean", 0)) and out.get("w") == a.get("w"):
+		return a  # every joint where a has it: a's own pose, so the tree reuses a's cut (the sub-pixel floats made each step a new cut)
 	return out
+
+
+# Whether two poses' limbs (_chain_joints) have every joint on the same pixel.
+static func _px_same(A: Dictionary, B: Dictionary) -> bool:
+	for k: String in A:
+		for j in 3:
+			if _fl(A[k][j]) != _fl(B[k][j]):
+				return false
+	return true
 
 
 # Where cut puts a pose's head (the neck anchor with its look, tilt and turn), cell px.
@@ -842,9 +874,9 @@ static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dicti
 	while ang > hi + 180.0:
 		ang -= 360.0
 	var box := Rect2i(Vector2i(mini(pa.x, pb.x), mini(pa.y, pb.y)) - _fl(root), (pa - pb).abs())
-	out[k] = _aim(Bd, out, k, step, want, clampf(ang, lo, hi), lo, hi, box)
-	var J: Array = _chain_joints(Bd, out)[k]
-	return _fl(J[step + 1]) - _fl(J[step]) == want
+	var res := _aim(Bd, out, JI[k], k, step, want, clampf(ang, lo, hi), lo, hi, box)
+	out[k] = res[0]
+	return res[1]
 
 
 # The body t of the way from its height in key a to key b, to the sub-pixel, pinned (body_y): from the ground the legs' new angles put
@@ -855,34 +887,56 @@ static func _settle(Bd: Dictionary, out: Dictionary, JA: Dictionary, JB: Diction
 	out["body_y"] = _lerp(float(JA["ll"][0][1]), float(JB["ll"][0][1]), t) - float(J["ll"][0][1])
 
 
-# A limb's angle at step (0 the upper bone, 1 the lower) that puts its joint on the pixel want (from the joint above it): the aimed
+# A limb's angle at step (0 the upper bone, 1 the lower) that puts its joint on the pixel want (from the joint above it), and whether
+# it does ([angles, landed]; J: the limb's joints as the pose has them): the aimed
 # angle when it lands there, else the nearest whole degree to the eased one that does (a bone aimed at a pixel's middle can fall short
 # of it and land a pixel back: the in-between then went back the way it came, review-11), else the nearest it comes, never past
 # either key's pixel when it can help it (box: the pixels between them).
-static func _aim(Bd: Dictionary, pose: Dictionary, k: String, step: int, want: Vector2i, aimed: float, lo: float, hi: float, box: Rect2i) -> Array:
+static func _aim(Bd: Dictionary, pose: Dictionary, J: Array, k: String, step: int, want: Vector2i, aimed: float, lo: float, hi: float, box: Rect2i) -> Array:
 	var v: Array = (pose[k] as Array).duplicate()
-	var eased := float(v[step])
+	var root: Array = J[step]
+	var L := Vector2(float(J[step + 1][0]) - float(root[0]), float(J[step + 1][1]) - float(root[1])).length()
+	var ang := _aim_by(root, L, float(v[step]), want, aimed, lo, hi, box, func(a: float) -> Vector2i: return _fl(UvFolk.add(root, UvFolk.dv(a), L)))
+	v[step] = ang
 	var trial := pose.duplicate()
+	trial[k] = v
+	var JR: Array = _chain_joints(Bd, trial)[k]
+	var mv := _fl(UvFolk.add(root, UvFolk.dv(ang), L)) - _fl(root)
+	if _fl(JR[step + 1]) - _fl(JR[step]) == mv:
+		return [v, mv == want]  # the bone as its root plus direction times length (cheap) drew where the rig draws it
+	v[step] = _aim_by(root, L, float(pose[k][step]), want, aimed, lo, hi, box, func(a: float) -> Vector2i:  # it didn't (a pixel's edge
+		var q: Array = (pose[k] as Array).duplicate()  # between the two ways of reckoning): every trial through the rig
+		q[step] = a
+		var tp := pose.duplicate()
+		tp[k] = q
+		var JT: Array = _chain_joints(Bd, tp)[k]
+		return _fl(JT[step + 1]) - _fl(JT[step]) + _fl(root))
+	var tr2 := pose.duplicate()
+	tr2[k] = v
+	var J2: Array = _chain_joints(Bd, tr2)[k]
+	return [v, _fl(J2[step + 1]) - _fl(J2[step]) == want]
+
+
+# The angle _aim takes: the aimed one when it lands on want, else the nearest whole degree to the eased one that does, else the nearest
+# miss (outside the box between the keys' pixels the worse). at(angle): where the joint lands, cell px.
+static func _aim_by(root: Array, L: float, eased: float, want: Vector2i, aimed: float, lo: float, hi: float, box: Rect2i, at: Callable) -> float:
 	var best := aimed
 	var best_d := 1 << 20
+	var r0 := _fl(root)
 	for i in 41:
 		var ang := aimed if i == 0 else eased + float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
 		if ang < lo or ang > hi:
 			continue
-		v[step] = ang
-		trial[k] = v
-		var J: Array = _chain_joints(Bd, trial)[k]
-		var rel: Vector2i = _fl(J[step + 1]) - _fl(J[step])
+		var rel: Vector2i = (at.call(ang) as Vector2i) - r0
 		var off: Vector2i = rel - want
 		if off == Vector2i.ZERO:
-			return v.duplicate()
+			return ang
 		var outside := maxi(maxi(box.position.x - rel.x, rel.x - box.end.x), 0) + maxi(maxi(box.position.y - rel.y, rel.y - box.end.y), 0)
 		var dd := outside * 64 + maxi(absi(off.x), absi(off.y))  # past either key's pixel is the worse miss (it goes back after)
 		if dd < best_d:
 			best_d = dd
 			best = ang
-	v[step] = best
-	return v
+	return best
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
