@@ -24,3 +24,4 @@ skillforge_test.test_expanded_options_gate_and_key	ForgeShell	/root/Control10775
 skillforge_test.test_expanded_options_gate_and_key	ForgeShell	/root/Skillforge
 skillforge_test.test_intensity_words_and_their_price	ForgeShell	/root/Skillforge
 skillforge_test.test_the_icon_tab_draws_the_skills_icon	ForgeShell	/root/Skillforge
+soulforge_test.test_the_stage_plays_a_copy_of_the_unit_anew_as_it_changes	ForgeShell	/root/Soulforge
