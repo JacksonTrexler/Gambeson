@@ -4,7 +4,7 @@ Wave 18 is all built (?280 to ?333), Wave 21 (?334 to ?368) and Wave 22 (?369 to
 *The remaining ready queue is small (host reading, 2026-12-22): most cards left are content-gated (Pray rank I, Phantom Pain's look, Ramut's Wrath) or wait on a measurement.*
 
 Tasks that need nothing from the user, as cards a host can launch straight into builders (`.claude/skills/coordinate/SKILL.md`).
-Maintained by the docs keeper after each merge batch: built cards removed, follow-ups that need no user input added. Date: 2026-11-24. Reconciled against the code after ?192 to ?683 (the next question is 689).
+Maintained by the docs keeper after each merge batch: built cards removed, follow-ups that need no user input added. Date: 2026-11-24. Reconciled against the code after ?192 to ?683 (the next question is 946).
 
 Before launching a wave, drop any card whose source line is now `[x]`. Built and gone: Wave 18 cards A to J (HScroll, the camera, the leak list, the Nexus circuit and Power Siphon, flex trees and Scout, the astral void with Hop, Floaty and the starmen tempers, the Jester with its inverted page and Jovia, fog of war, the Monster class, Thesis of Theseus, ?280 to ?306) and its follow-ups w18-skillpy, w18-ai-siphon, w18-hud-also, w18-fog-ai, w18-flex-ai, w18-fog-frozen, w18-monster-ai, w18-undead-rank, w18-picker-es and w18-flip-test (?307 to ?326), and the wave 20 follow-ups w20-siphon-gain, w20-hud-foe-also, w20-fog-seen and w20-fog-effects (?327 to ?333), Waves 15 and 16 cards A to E and Ire (tempers, herds and ranks, tile suspicion priced, the crowd stare, the Astral Nexus, the test audit, Ambush as the first roll, Ramut's Ire, ?264 to ?270), Wave 14 (the cheaper museum, far reads, Detective observing and tile word, the AI waylaying with Ambush and its visual check, Opportunist shared Energy, ?259 to ?263), Wave 13 (the investigation layer rebuilt, calm followers and the 200 ms budget, the looser tests, ?255 to ?258), Wave 12 (the AI pricing Opportunist's cost and weighing it in `_line_up` and `_retreat`, the warm-read speedups, ?253, ?254), Wave 11 (the AI turn cost cast in part, the icon check, the AI weighing Opportunist, ?250 to ?252), Wave 10 (the AI turn cost per-read floor in part, Opportunist, shows_boon and Restless Dead on the unit, typing the 27 declarations, ?245 to ?248), Wave 9 cards 1 to 7 (the behaviour rule, Disturbed, undead and Restless Dead, Grave Aura, icon states, the Siren trait, the typing pilot, ?235 to ?240) and the follow-ups built (Utumno third pass, Deathlust log and plate slot, the band row test and 16:9 columns, the Party button and pack loot, the AI turn cost in part, ?241 to ?244); the user's third batch (answers-2026-11-20c) is all built (?226 to ?231 and the follow-ups: First Chair forecast, prep tests, a `pack` unit, the Skeleton sim, the `AI.LOST` retune, rounding on heals and the log, party outfits, ?232 to ?234), Wave 8 cards 1 to 4 (party size without the floor, unique names and ?? on tags, free lends and the band, coloured icons) and the follow-ups w8-layout and w8-ai1 built (a wider multi-slot slot, a column break off spans, Deathlust's float and pricing, plate tolls, crit loops in the forecast, a defensive cc read), Wave 7 cards A to H (passive signage, widescreen and verbiage, facing and level in the glow, studies UX, preparation uses, the Bard skills, utumno art), Wave 6 (equipment links, multi-slot skills, the Party, the audit), Wave 2 (traits, facing, glance, Striking Features and Intellect, cost profiles, parameterized skills), traits, facing by move or aim, glance and its skills, test stubs Option A, the Meadows HUD tally, edge-pan, the cheaper unseen summon, allies' retreat tie-break, the AI findings from the sim (hunt-still, Poach, the line-up test), the AI casts Skeleton, Interject's and Snapping Turtle's bonus, the near hunt sim, Deathlust (its AI unwear), the big sims, the dictionary and glossary, unbounded maps, AI walks, the AI sim and tuning, forced moves, Warcry's preview, Guide rings, AI tuning, path foresight, the checks tail, equip follow-ups, tooling guards, AI support 2, param rest, save follow-ups, AI prices, search clues and the older cards. Run cards in parallel only where "Collides with" says none.
 
@@ -28,9 +28,6 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 - **w91-volumes (?867, ?869):** tune cue volumes and the lock_fill pitch by ear (headless builds could not); numbers in `Cues/*.tres` and `Tuning/feedback.tres`.
 - **w91-visual-cues (?867):** visual `CueComponent` subclasses (a `play()` each), so a cue can flash or shake as well as sound.
 - **w91-half-bake-tuning (?865):** the half-bake cost and curve look: R4 (cap 0.8, p 1.5, t 0.5) and R5 (a landed half-bake pays full cost) in `Tuning/cast_fill.tres`; number-only.
-- **w92-sound-lab-fade (?873):** the Sound Lab's Fade out row sits under the scroll at 1080p (1920x1080); make the column fit or move the row up.
-- **w93-zone-preview (?875):** `Overlay.gd:241` previews a zone through `Battle.zone_levels`; call the behaviour's footprint (`Pattern`) instead, then `Battle.zone_levels` and `in_cone` can go.
-- **w93-star-place (?875):** `star_place.gd`'s footprint is not on `Pattern`; lift it as the other five were.
 - **w92-ui-volumes (?872):** tune the nine `ui_*` cue volumes by ear (headless builds could not); numbers in `Cues/ui_*.tres`.
 - **w80-phantom-look (?824):** a Garbulon-specific look for Phantom Pain ?? (it reuses Blinthe's cherub).
 - The user's per-unit dirty list was measured and declined (1-3% gain against about 100 mutation sites in Scripts and about 850 in Tests). The key cache stays; see the plan.
@@ -39,17 +36,14 @@ Waves 76 to 78 are built (?803 to ?814) and the Wave 79 builds with them (?815 t
 Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requirements.md`. Built: w93-pattern (?875), w93-kit-pick (?876), PR #5's builders (?871), UiFeel (?872), the Sound Lab (?873). Asks D1 to D4 are on `docs/agents/sheet-2026-12-23b.md` (C1 to C4); every default is a built seam, so no card waits on them.
 - **Built:** w93 (w93-kit-edit ?877, w93-content ?878); w94 (w94-crucible ?879, w94-validators ?880, w94-kit-shell ?881, w94-pixel ?882, w94-wire ?883); w95-verbs-a (?884); w95-skillforge (?885), w95-worldforge-tiles (?886), w95-soulforge (?887), w96-keys (?888); w96-worldforge-maps (?889), w96-allforge (?890), w97-scenarios (?891), w97-soul-species (?892); w97-editor (?893), w97-verbs-b (?894), w98-journeyforge (?895); w98-unitcard (?896), w98-polish-ui (?897), w98-polish-kit (?898); w99-recipes (?899). Waves 1 to 6 are built.
 - **Stash (w96-stash):** not ours; a cloud session's card (`docs/plans/forges-requirements.md` R67); lands through the coordinator.
-- **Waiting:** w98-entry-soulforge and Soulforge's Look and species mount wait on the user's decision on PR 8 (R79, R83). *Entry:* w98-entry-soulforge waits on PR 8. *Host reading (forges-requirements R62): the Tavern is likely the existing unit creator the user means, so Entry's start flow stays as it is until PR 8 lands, and then one card rolls the Tavern and Entry's starter creation into Soulforge together.*
+- **Waiting:** nothing: w98-entry-soulforge is built as ws3-starter (?934) and the Tavern half as ws3-roster (?933); PR 8 is on main. Soulforge 2 and the tile parts have their own section below (?927 to ?939).
 - **Next:** Optional: ui-colours (L9), not started. `FREESOUND_API_KEY` pulls (w91-real-sounds) wait on the key. The Stash is the cloud session's (R67). See the plan for owners and acceptance.
 - **w95-rift-ranks (?884):** Rift ranks IV and V add nothing (`Battle.rift_difficulty()` clamps at rank III, max_rank 5); a balance look: raise the clamp or cut max_rank (number-only).
 - **w95-aisim-tether (?884):** rerun the `ai_sim` tether lines after the Trap and Rift fold (not rerun; the base log has a `grudge.tres` load error on main too).
-- **w95-does-hooks (?884):** add `cast_at` and `unchanneled` to `ContentCheck.DOES` when a behaviour has only those.
-- **w94-help-kit (?881):** a Help page for the forge kit's marks ("!" and "?"), the tab strip, Jump to a tool and Start from (`docs/help/`; `help.py check`).
 - **w94-place-calls (?881):** `forge_place` calls from the paint cards (`Builder.placed()` is the entry); check the Icon tab against the real `IconBuilder` (?882).
 - **w94-export-tags (?880):** confirm `Assets/content/known_tags.json` is exported once an export preset exists.
 - **w94-icon-reimport (?882):** a res:// icon save needs `god import` before the editor sees it; a note or a hook in `IconBuilder.saved`.
 - **w95-catalogue-content (?878):** `Catalogue.KINDS` reads `Content.all()` now (?885); the Map tab (?889) still writes new arenas to `user://arenas` through `Builder.write`; moving them to `user://content/arenas` is open.
-- **w96-tonic-battle (?888, R73):** `Battle._act_use_item` should refuse an item with `instils` (the Tonic is a between-battle item).
 - **w96-tonic-use (?888, R72):** nothing calls `Item.instil` yet; the Stash card's screen does (`docs/plans/forges-requirements.md` R67, R72, R74).
 - **w97-beard-art (?892, L14):** no beard art or `beard` part slot yet; PR 8's side (figure files).
 - **w97-scenario-icons (?891):** no Scenario icons (`icon` is null).
@@ -57,19 +51,40 @@ Plan and 61 hard requirements: `docs/plans/forges.md`, `docs/plans/forges-requir
 - **w97-side-in-water (?889):** nothing flags a side standing in water (a painted height may put it there); a `check()` mark.
 - **w97-beard-tags (?892):** the Unit tab's free-text tags can add `beard` past the table; make the field a picker or have the seam strip it.
 - **w97-wiring-first-run (?891):** `skills_test.test_wiring` fails on a builder's first suite run in a fresh worktree and passes after (the brood gist lint line shows); investigate.
-- **w97-help-verify (?891):** `help.py` is not in `verify.sh`'s tool loop, so generated help pages go stale; add `help.py check`.
 - **w97-editor-host (?893):** host the forges in place in the editor (needs `@tool` on every forge script and the resource classes they call; the seam is `ForgeEditor.editor()`).
 - **w97-item-loot (?893):** item loot wiring from the editor (`item.py --loot` is item.py's own; a `wire`-style call).
-- **w98-journey-save (?895):** save the active journey (`Journey.active` and `step`) in the Save file.
-- **w98-journey-picker (?895):** a journey picker on Home (Try it is the only way to set one).
-- **w98-journeys-shipped (?895):** shipped `Journeys/*.tres`.
-- **w98-ideas-flake (?895):** `ideas_test`'s timing budget flakes once in a while on a busy machine; loosen or measure by work done.
 - **w99-recipe-kinds (?899):** `god build --recipe` for scenario, map and icon (none has a recipe build yet).
 - **w99-unit-check (?899):** a test cannot write `Scenes/`; run `unit.py check` on a real `god build unit` in the verify loop.
 - **w98-card-persona (?896):** mount `UnitCard` in the Persona and Look previews (they draw their own heads).
 - **w98-item-icon (?898):** ItemBuilder's own placeholder-icon write joins the Icon-tab save through `IconBuilder.publish_for` (?899 started this).
+## Soulforge 2 and tile parts (specs `docs/plans/soulforge-2.md`, `docs/plans/tileparts.md`; ?927 to ?945; need nothing from the user)
+Built (2026-12-27): ws1-soulops (?929), ws1-stage (?930), ws2-unitverbs (?931), ws2-dress (?932), ws3-roster (?933), ws3-starter (?934); wt1-parts (?935), wt1-dualgrid (?936), wt1-verbs (?937), wt2-tileforge (?938), wt2-tileqa (?939); wt2-dress (?940), wt2b-art (?941), wt3-worldops (?942), wt3-scenario (?943), wt4-journeys (?944), wt4-share (?945). The Tier 3 asks are on `docs/agents/sheet-2026-12-27.md`; each default is in force, so no card waits on them.
+- **In flight (leave):** `wt3-painter-preview` (painters draw through the composer) and `wt4-scale` (Meadows chunks and dungeon scenes on the Ground layer; a big-map soak timing line).
+- **wt3-painter-preview** (after wt3-worldops, sonnet / high): painters draw through the composer (an offscreen compose API on `GroundLayer`) at painter scale; `RowsView.gd` drawing only; ui_check on `worldforge_map` and `worldforge_piece`.
+- **wt4-scale** (wave 4, sonnet / high): Meadows chunks and dungeon scenes on the Ground layer; a big-map soak timing line (`Tests/sims/busy_fight`); budgets in the plan's section 3 at x4.
+- **ws-swap-folk-put (?932, ?929):** swap `SoulOps._folk_put/_folk_spec/_folk_garb` to the Duet's `UvDoll` setters when A2 lands, and adopt `SoulDresser ??` as `FolkDresser` (A1).
+- **ws-verify-hold (?932):** verify `hold` (`FolkItems.fits`, halfling staff, orc holy symbol, off-hand two-hander `no_room`) once PR 18 lands; its test row is unverified until then.
+- **ws-party-ui-check (?933):** a Party-screen `ui_check` state, so the new "Soulforge ??" button is seen.
+- **ws-grey-gray-chips (?929):** the colour chips list both Grey and Gray; fold the duplicate.
+- **ws-chip-helper (?937):** the chip helper is duplicated in `TerrainBuilder` and `LookBuilder` (and `StarterBuilder` extends the latter); lift it to `Form`.
+- **ws-unit-new-say (?929):** `unit.py new --say` forwarding to `god build unit` (the spec lists it; not built).
+- **ws-form-rows (?931):** Form rows for look, vibe, aura and the grudge-like fields on the Unit tab (words only today).
+- **wt-first-compose (?935, ?936):** the first-ever compose on a machine (about 253 ms M3, about 1 s at target): prewarm at boot or ship the atlas cache.
+- **wt-mask-variants (?936):** 16 fixed masks per edge give a lone low cell the same silhouette everywhere; mask variants (with `tile_qa`).
+- **wt-art-parts (?935, ?937, ?938):** `prop`, `drawn` and decal `sprites` parts are schema only; the strokes as a part, per-part sliders, glow pulse frames in the views; more shipped looks (pond, flowing water).
+- **wt-recipe-size (?937):** a derived `look` would drop the base64 icon from art recipes (about 12 KB for six lines now).
+- **wt-contrast-pairs (?939):** four CONTRAST warnings are baselined, not fixed (rough and stone near-identical luma).
+- **wt4-home-journeys-label (?944):** the Journeys label sits at the very bottom edge of the wide Home view; check its placement (`ui_check home`).
+- **wt-zone-shading (?941):** the zone shading on olentian_incursion is per-cell Overlay squares; shape it with the masks.
+- **wt-bramble-1x (?941):** bramble reads weakly at 1x (and the altar is small); retune its parts.
+- **wt-bundle-folder (?945):** a folder form of the world bundle (file only today, D5).
+- **wt-help-worldforge (?942, ?943, ?944, ?945):** help pages for Journeyforge journeys (picker, saved journey, `god build journey`) and the Share menu (`docs/help/worldforge.md`, `journeyforge.md`: Stamp tool, shapes, brush, `god map`/`god piece`, scenario verbs); skip what `wt3-painter-preview` already covers.
+- **wt-map-holes (?941):** cells with no tile (incursion pit centres) stay black squares; fill or draw them.
+- **wt-known-tags (?945):** `skill.py known-tags` after the merge (known_tags.json is stale).
+- **Duet's (not ours):** the folk live-tree cold-start cost (a first `Unit` build in the stage is 17.5 ms M3, fine; the Duet's cost in PR 18 is theirs to measure).
+
 ## In flight (not here to launch)
-Forges: none running (see Forges above).
+Forges: none running (see Forges above). `wt3-painter-preview` and `wt4-scale` are running (see Soulforge 2 and tile parts above); leave them.
 Wave 21 follow-ups (need nothing from the user; cards for builders, AI.gd and Unit.gd areas):
 Class authoring: no card, `Util/role.py` already does it (new, tree, tab, include, god).
 Built 2026-11-29 (?400 to ?403): w25-enmity-docs, w25-starpower-regen, w25-ambush-base, w25-snatch.

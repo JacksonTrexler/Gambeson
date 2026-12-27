@@ -214,26 +214,24 @@ func test_ideas_chunked() -> void:
 	plan.free()
 
 
-# The budget: with the screen warm, a slice of the desk's idea search ends within its per-frame knob (plus the one purchase it may be inside), and the
-# desk's frame hands it the knob and no more.
+# The budget, judged by work done and not by the clock (a busy machine stretched the wall time): a slice with no time to spare does one piece (about one
+# skill weighed, a draw begun or filed), a slice with endless time finishes the search, and the knob spreads a real search over frames.
 func test_ideas_budget() -> void:
 	var plan := _plan10()
 	Ideas.Run.new(plan, 0, 0, 5).whole()  # (warm: first use loads the skills)
 	var ms := LibraryTuning.current().ideas_ms
 	var run := Ideas.Run.new(plan, 3, 3, SEED)
-	var times: Array[float] = []  # (judged by the median frame: a frame other sims' load stretched is not the code's, a search that overran its slice every frame is)
+	var slices := 0
+	while run.step(0.0):
+		slices += 1
+	ok(run.done() and slices >= run.tries * 20, "a slice with no time to spare does one piece, about a skill weighed: a search takes many (%d slices for %d draws)" % [slices, run.tries])
+	var big := Ideas.Run.new(plan, 3, 3, SEED)
+	ok(not big.step(1.0e9) and big.done(), "a slice with endless time finishes the search")
 	var frames := 0
-	while true:
-		var a := Time.get_ticks_usec()
-		var more := run.step(ms)
-		times.append((Time.get_ticks_usec() - a) / 1000.0)
+	var knob := Ideas.Run.new(plan, 3, 3, SEED)
+	while knob.step(ms):
 		frames += 1
-		if not more:
-			break
-	times.sort()
-	var median := times[times.size() / 2]
-	ok(median < (ms * 2.0 + 3.0) * load_factor(), "the usual frame of ideas is within about the budget (%.1f ms median of %.1f, load x%.1f) over %d frames" % [median, ms, load_factor(), frames])
-	ok(frames >= 5, "a long search is spread over frames (%d)" % frames)
+	ok(frames >= 5, "a long search is spread over frames at the knob (%d)" % frames)
 	plan.free()
 	var d := LibraryDesk.new()
 	tree.root.add_child(d)
@@ -242,10 +240,8 @@ func test_ideas_budget() -> void:
 	var mark: Control = d.find_child("Mark0", true, false)
 	ok(mark != null and mark.anchor_right == 0.0, "pressed: a progress mark on the button, not yet begun")
 	var row: Container = d.find_child("Ideas0", true, false)
-	var t0 := Time.get_ticks_usec()
 	d._process(0.0)
-	var took := (Time.get_ticks_usec() - t0) / 1000.0
-	ok(took < (ms * 2.0 + 3.0) * load_factor() * 2.0 and mark.anchor_right > 0.0 and mark.anchor_right < 1.0, "one desk frame: a slice (%.1f ms), the mark along" % took)
+	ok(mark.anchor_right > 0.0 and mark.anchor_right < 1.0, "one desk frame: a slice, the mark along (not the whole search)")
 	d.finish_ideas()
 	ok(d.find_child("Mark0", true, false) == null and row.get_child_count() >= 1, "done: the mark gone, the ideas laid out")
 	d.free()

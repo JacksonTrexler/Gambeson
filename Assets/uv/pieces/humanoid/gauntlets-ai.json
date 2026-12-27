@@ -1,0 +1,14 @@
+{
+ "title": "gauntlets ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "gloves",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ]
+ }
+}

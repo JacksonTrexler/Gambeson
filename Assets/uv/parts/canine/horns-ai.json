@@ -1,0 +1,18 @@
+{
+ "title": "horns ??",
+ "ai": true,
+ "slot": "horns",
+ "rig": "canine",
+ "pose": "rest",
+ "materials": {
+  "metal": [
+   "#5e5748",
+   "#7a705d",
+   "#8d8269"
+  ]
+ },
+ "joint": [
+  0,
+  3
+ ]
+}

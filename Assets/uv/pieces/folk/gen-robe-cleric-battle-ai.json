@@ -1,0 +1,152 @@
+{
+ "title": "robe cleric-battle ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#4e5364",
+   "#5c6376",
+   "#6a7488",
+   "#78859a"
+  ],
+  "robe_trim": [
+   "#a4875c",
+   "#b69b66",
+   "#c8b070",
+   "#dac67a"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "hood": [
+   "#6a6b74",
+   "#7a7d86",
+   "#8a8e98",
+   "#9aa0aa"
+  ],
+  "robe_belt": [
+   "#261813",
+   "#38261b",
+   "#4a3424",
+   "#5c442d"
+  ],
+  "stole": [
+   "#c0b7ac",
+   "#d2c9bc",
+   "#e4dccc",
+   "#f6efdc"
+  ],
+  "symbol": [
+   "#8c202e",
+   "#9e242c",
+   "#b02828",
+   "#c2362c"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "shin",
+ "skirt_w": 1,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "metallic"
+   ],
+   "own": [
+    "-fabric",
+    "metallic"
+   ]
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "stole": {
+   "material": "stole",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "symbol": {
+   "material": "symbol",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#4a3424",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#6a7488",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "up",
+  "hood_color": "#8a8e98",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "coif",
+  "hood_tags": [
+   "-fabric",
+   "metallic"
+  ],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "cleric-battle",
+  "length": "shin",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "none",
+  "pattern_color": "#f4d24a",
+  "pattern_tags": [],
+  "seed": 3,
+  "sleeves": "short",
+  "stole": "tabard",
+  "stole_color": "#e4dccc",
+  "stole_tags": [],
+  "symbol": "cross",
+  "symbol_color": "#b02828",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#c8b070",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 1
+ },
+ "garb_sig": "20751b67",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-cleric-battle-skirt-ai.png"
+}

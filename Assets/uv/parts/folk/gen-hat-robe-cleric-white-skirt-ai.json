@@ -1,0 +1,43 @@
+{
+ "title": "robe cleric-white skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#c4bdb3",
+   "#d6cfc4",
+   "#e8e2d4",
+   "#faf5e4"
+  ],
+  "robe_trim": [
+   "#bc8236",
+   "#ce983b",
+   "#e0b040",
+   "#f2ca45"
+  ],
+  "robe_pattern": [
+   "#bc8239",
+   "#ce983e",
+   "#e0b043",
+   "#f2ca48"
+  ],
+  "robe_belt": [
+   "#bc955e",
+   "#ceaa67",
+   "#e0c070",
+   "#f2d779"
+  ],
+  "stole": [
+   "#a46f2e",
+   "#b68433",
+   "#c89a38",
+   "#dab23d"
+  ],
+  "symbol": [
+   "#c9ba98",
+   "#dbcea5",
+   "#ede3b3",
+   "#fff8c0"
+  ]
+ }
+}

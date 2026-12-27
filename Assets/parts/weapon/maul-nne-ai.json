@@ -1,0 +1,29 @@
+{
+ "title": "maul ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#5a606b",
+   "#6c737f",
+   "#7f8794",
+   "#959daa"
+  ],
+  "leather": [
+   "#3a2b1c",
+   "#4a3724"
+  ],
+  "trim": [
+   "#5e4a22",
+   "#75602c",
+   "#8c7434"
+  ]
+ },
+ "class": "heavy",
+ "grip": "two",
+ "hilt": 3,
+ "grip_sets": {
+  "two": "maul"
+ }
+}

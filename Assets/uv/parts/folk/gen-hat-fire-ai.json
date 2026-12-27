@@ -1,0 +1,71 @@
+{
+ "title": "wizard hat fire ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#6c1516",
+   "#7e1e18",
+   "#902a1c",
+   "#a23820"
+  ],
+  "hat_trim": [
+   "#280a09",
+   "#3a110e",
+   "#4c1a12",
+   "#5e2516"
+  ],
+  "hat_pattern": [
+   "#cb6426",
+   "#dd7929",
+   "#ef8f2d",
+   "#fda830"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [
+    "radiating=#ff9a30"
+   ],
+   "own": [
+    "radiating=#ff9a30"
+   ]
+  }
+ },
+ "garb": {
+  "brim": 12,
+  "color": "#8e2a1c",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 3,
+  "flop_dir": "back",
+  "id": "fire",
+  "kind": "wizard",
+  "lappets": 0,
+  "orphrey": 1,
+  "pattern": "sigils",
+  "pattern_color": "#ff9a30",
+  "pattern_tags": [
+   "radiating=#ff9a30"
+  ],
+  "room": 8,
+  "seed": 4,
+  "tags": [],
+  "tip": 9,
+  "trim": "#4a1a12",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "d3b7d965",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

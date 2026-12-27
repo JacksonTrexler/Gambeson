@@ -6,7 +6,7 @@ placed in a battle.
       --behaviour timid --appearance Bard --adjectives Charming,Rotten --properties rotting \\
       --clout lancin=2,nemes=1 --skill bandwagon:3 --skill molothrus:2 --stats "cha=18,wis=12" \\
       [--trait alluring:4] [--bio "A line or two."] [--prefers fire,passive] [--spec training] [--tags monster] [--vibe "Smouldering"] [--aura -1] [--tends loyal] \\
-      [--strategy weakest] [--pack life_by_the_gavel] [--intention "Purge evil"] [--hp 30] [--energy 12] [--look Doebour | --color "#b07acc"] \\
+      [--strategy weakest] [--pack life_by_the_gavel] [--intention "Purge evil"] [--hp 30] [--energy 12] [--look Doebour | --color "#b07acc"] [--doll knight] \\
       [--into museum --at 5,3 [--side nemes]] [--dry-run]
   python3 Util/unit.py trait siren alluring[:4] [--off]   # a unit's innate trait: always on, no slot (declared, never inferred)
   python3 Util/unit.py faction blinthe --name "Blinthe's Own" --color "#b07acc" [--allies lancin] [--human] \\
@@ -110,6 +110,10 @@ def unit_tscn(a, sprite):
         p.append("level = %d" % a.level)
     if sprite:
         p.append("look = " + d.res("Texture2D", "res://Units/%s.png" % sprite))
+    if getattr(a, "doll", None):  # a figure it plays instead (Dolls/<x>.tres: Util/figure.py new --doll, or the Tavern's Save doll file)
+        dp = a.doll if a.doll.startswith("Dolls/") else "Dolls/%s.tres" % a.doll.removesuffix(".tres")
+        exists(dp) or die("--doll %s: no %s (python3 Util/figure.py new <id> ... --doll)" % (a.doll, dp))
+        p.append("doll = " + d.res("Resource", "res://" + dp))
     if a.tags:
         p.append("tags = " + names(a.tags))
     if a.vibe:
@@ -455,6 +459,7 @@ def main():
     n.add_argument("--set", action="append", default=[], help="any other Unit field: key=value")
     n.add_argument("--look", help="an existing sprite: Units/<Look>.png")
     n.add_argument("--color", help="a placeholder sprite in this colour")
+    n.add_argument("--doll", help="Dolls/<x>.tres, a composed figure it plays (Util/figure.py new --doll; the Tavern's Save doll file): its look stays its icon")
     n.add_argument("--into", help="a battle scene to place it in (museum, meadows)")
     n.add_argument("--at", help="x,y: its cell there")
     n.add_argument("--side", help="its side there (default --faction)")

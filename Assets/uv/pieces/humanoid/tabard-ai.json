@@ -1,0 +1,14 @@
+{
+ "title": "tabard ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "over",
+ "materials": {
+  "cloth": [
+   "#5a1a22",
+   "#6d2530",
+   "#7a2e3a"
+  ]
+ }
+}

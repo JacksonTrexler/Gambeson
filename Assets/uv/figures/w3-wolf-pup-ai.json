@@ -1,0 +1,1 @@
+{"title": "wolf pup ??", "ai": true, "base": "Assets/uv/canine/stand-canine-ai.png", "textures": ["Assets/uv/pieces/canine/coat-wolf-ai.png"], "ramps": {"fur": "tan"}, "head": "Assets/uv/parts/canine/pup-head-ai.png", "tail": "Assets/uv/parts/canine/wolf-tail-ai.png", "body": "small"}

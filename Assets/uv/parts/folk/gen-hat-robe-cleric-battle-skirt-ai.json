@@ -1,0 +1,49 @@
+{
+ "title": "robe cleric-battle skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#4e5364",
+   "#5c6376",
+   "#6a7488",
+   "#78859a"
+  ],
+  "robe_trim": [
+   "#a4875c",
+   "#b69b66",
+   "#c8b070",
+   "#dac67a"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "hood": [
+   "#6a6b74",
+   "#7a7d86",
+   "#8a8e98",
+   "#9aa0aa"
+  ],
+  "robe_belt": [
+   "#261813",
+   "#38261b",
+   "#4a3424",
+   "#5c442d"
+  ],
+  "stole": [
+   "#c0b7ac",
+   "#d2c9bc",
+   "#e4dccc",
+   "#f6efdc"
+  ],
+  "symbol": [
+   "#8c202e",
+   "#9e242c",
+   "#b02828",
+   "#c2362c"
+  ]
+ }
+}

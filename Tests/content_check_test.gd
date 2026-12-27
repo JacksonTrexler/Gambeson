@@ -70,7 +70,7 @@ func test_skill_rules() -> void:
 	_caught("skill", s, "unknown tag", kick)
 	s = _skill("kick")
 	s.tags = _words(s.tags + [&"Kick ??"])
-	_caught("skill", s, "bad tag id", kick)
+	_caught("skill", s, "tag id is not lower_snake", kick)
 	s = _skill("kick")
 	var own: Array[Behaviour] = s.behaviours.duplicate()
 	own.append(Behaviour.new())  # not a res://Behaviours script
@@ -84,7 +84,7 @@ func test_skill_rules() -> void:
 	_caught("skill", _without(r[0], "execute"), "needs execute", r[1])
 	s = _skill("wildfire")
 	s.difficulty = &"zz_impossible"
-	_caught("skill", s, "bad difficulty", "res://Skills/wildfire.tres")
+	_caught("skill", s, "difficulty is not a known word", "res://Skills/wildfire.tres")
 	s = _skill("kick")
 	s.tags = _words(s.tags + [&"enchanted", &"honed"])
 	_caught("skill", s, "enchanted and honed", kick)
@@ -95,16 +95,16 @@ func test_skill_rules() -> void:
 	_caught("skill", s, "no cost", "user://content/skills/free_strike.tres")  # a player's active needs a price
 	r = _first(func(x: Skill) -> bool: return x.no_density != "")
 	r[0].no_density = ""
-	_caught("skill", r[0], "density unfit", r[1])
+	_caught("skill", r[0], "no_density note missing", r[1])
 	s = _skill("kick")
 	s.no_density = "zz"
-	_caught("skill", s, "density fits", kick)
+	_caught("skill", s, "no_density note not needed", kick)
 	s = _skill("kick")
 	s.scaling = {&"range": 1.0}  # 1 does nothing
-	_caught("skill", s, "knob misfit", kick)
+	_caught("skill", s, "scaling or β/d tag with nothing to tune", kick)
 	s = _skill("kick")
 	s.gist = "Kicks for 3"
-	_caught("skill", s, "bad gist", kick)
+	_caught("skill", s, "gist is empty or has a number", kick)
 	_caught("skill", _skill("kick"), "no icon", "res://Skills/zz_kick_copy.tres")
 	_caught("skill", _skill("kick"), "unreachable", "res://Skills/zz_kick_copy.tres")
 
@@ -115,6 +115,11 @@ func test_behaviour_rules() -> void:
 	sc.reload()
 	_caught("behaviour", sc, "says nothing")
 	_caught("behaviour", sc, "does nothing")
+	for hook in ["cast_at(_c: Behaviour.Cast, _cell: Vector2i) -> bool:\n\treturn true", "unchanneled(_b: Battle, _u: Unit) -> void:\n\tpass"]:
+		var only := GDScript.new()  # a behaviour with only a cast hook or a channel hook does something
+		only.source_code = "extends \"res://Scripts/Behaviour.gd\"\n\nfunc describe(_r: int) -> String:\n\treturn \"x\"\n\nfunc " + hook + "\n"
+		only.reload()
+		ok("does nothing" not in ContentCheck.problems("behaviour", only, "").map(func(p: ContentCheck.Problem) -> String: return p.word), "only %s: it does something" % hook.get_slice("(", 0))
 
 
 # A unit scene, edited: the edit gets the unit's own copy of what it changes, then the unit is packed as a scene of its own.
@@ -137,7 +142,7 @@ func test_unit_rules() -> void:
 	_caught("unit", _unit(id, func(u: Unit) -> void: u.bio.spec = &"zz_lazy"), "unknown spec")
 	_caught("unit", _unit(id, func(u: Unit) -> void: u.look = null), "no look")
 	_caught("unit", _unit(id, func(u: Unit) -> void: u.faction = null), "no faction")
-	_caught("unit", _unit(id, func(u: Unit) -> void: u.bio.clout = {Faction.new(): 1}), "bad clout")
+	_caught("unit", _unit(id, func(u: Unit) -> void: u.bio.clout = {Faction.new(): 1}), "clout key is not a faction")
 	_caught("unit", _unit(id, func(u: Unit) -> void:
 		u.level = 1
 		u.extra_slots = 0
@@ -154,10 +159,10 @@ func _item(id: String) -> Item:
 func test_item_rules() -> void:
 	var it := _item("gambeson")
 	it.slot = "zz_hat"
-	_caught("item", it, "bad slot")
+	_caught("item", it, "slot is not a known slot")
 	it = _item("gambeson")
 	it.rarity = "zz_unique"
-	_caught("item", it, "bad rarity")
+	_caught("item", it, "rarity is not a known rarity")
 	it.tags = _words([&"zz_unheard"])
 	_caught("item", it, "unknown tag")
 	it.tags = _words([&"enchanted", &"honed"])
@@ -173,18 +178,18 @@ func test_item_rules() -> void:
 	_caught("item", it, "not consumable")
 	it = _item("gambeson")
 	it.emblem = &"fire"
-	_caught("item", it, "emblem half")
+	_caught("item", it, "emblem and scope need each other")
 	it.emblem = &"zz_glyph"
 	it.scope = &"zz_all"
-	_caught("item", it, "bad emblem")
-	_caught("item", it, "bad scope")
+	_caught("item", it, "emblem is not a symbol or colour tag")
+	_caught("item", it, "scope is not a known scope")
 	it = _item("gambeson")
 	var lent: Array[Skill] = [Skill.new()]  # no Skills/ file
 	it.skills = lent
 	_caught("item", it, "not a skill")
 	it = _item("gambeson")
 	it.optional = [load("res://Skills/kick.tres")]
-	_caught("item", it, "optional unlent")
+	_caught("item", it, "optional skill is not lent")
 	it.optional = it.skills.duplicate()
 	_caught("item", it, "optional equipment")
 	var trait_skill: Skill = _first(func(x: Skill) -> bool: return x.tags.has(&"trait"))[0]
@@ -198,7 +203,7 @@ func test_item_rules() -> void:
 	_caught("item", it, "no equipment")
 	it = _item("gambeson")
 	it.picks = &"zz_tricky"
-	_caught("item", it, "bad difficulty")
+	_caught("item", it, "difficulty is not a known word")
 	_caught("item", _item("gambeson"), "no icon", "res://Items/zz_none.tres")
 
 
@@ -207,20 +212,20 @@ func test_terrain_effect_property_rules() -> void:
 	var art := PlaceholderTexture2D.new()
 	art.set_path_cache("res://Tiles/zz_none.png")  # named as a file that is not there, as a broken look loads
 	t.look = art
-	_caught("terrain", t, "look missing")
+	_caught("terrain", t, "look file not found")
 	t.tags = _words([&"zz_uncoloured"])
-	_caught("terrain", t, "no colour")
+	_caught("terrain", t, "tag has no colour")
 	var e := (load("res://Effects/blinded.tres") as Effect).duplicate(true)
 	e.stat = "zz_luckier"
-	_caught("effect", e, "bad stat")
+	_caught("effect", e, "stat is not an Effect stat")
 	e.stat = "luck"
 	e.bears = _words([&"Blind ??"])
-	_caught("effect", e, "bad tag id")
+	_caught("effect", e, "tag id is not lower_snake")
 	var p := Property.new()
 	_caught("property", p, "does nothing")
 	p.effects = [e.duplicate()]
 	p.effects[0].stat = "zz_luckier"
-	_caught("property", p, "bad stat")
+	_caught("property", p, "stat is not an Effect stat")
 
 
 func test_missing_file() -> void:

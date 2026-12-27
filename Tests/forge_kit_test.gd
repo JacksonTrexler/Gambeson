@@ -90,19 +90,19 @@ func test_replay_from_blank_equals_the_saved_resource() -> void:
 	bl.form.fields[&"effects"].write(Array(bl.item.effects).slice(0, 1))
 	bl.form.fields[&"lore"].write("a note")
 	bl._save()
-	var saved: Skill = ResourceLoader.load(Builder.DRAFTS + "/skills/replay_probe.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	var saved: Skill = ResourceLoader.load(Drafts.drafts() + "/skills/replay_probe.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 	var fresh: Skill = bl.rebuilt(bl.history)
 	ok(ForgeLog.same_state(fresh, saved) and ForgeLog.same_state(fresh, bl.item), "the log replayed on a blank is the saved skill")
 	var again := ForgeLog.from_text(bl.history.to_text())
 	ok(again != null and again.events.size() == bl.history.events.size() and ForgeLog.same_state(bl.rebuilt(again), saved), "...and so is the log written as JSON and read back")
 	var blank_skill: Skill = bl.blank()
-	var recipe_file := FileAccess.open(Builder.DRAFTS + "/skills/replay_probe.recipe.json", FileAccess.READ)
+	var recipe_file := FileAccess.open(Drafts.drafts() + "/skills/replay_probe.recipe.json", FileAccess.READ)
 	var text := recipe_file.get_as_text() if recipe_file else ""
 	ok(ForgeLog.apply_recipe(blank_skill, text) and ForgeLog.same_state(blank_skill, saved), "...and so is the recipe file beside it (the log compacted)")
 	var d: Dictionary = JSON.parse_string(text)
 	ok(d.events.size() < bl.history.events.size() + 1 and d.events.all(func(e: Dictionary) -> bool: return e.t != "" and e.v is Array and e.has("a")), "the recipe is a title and its values a line")
 	for f in ["replay_probe.tres", "replay_probe.recipe.json"]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Builder.DRAFTS + "/skills/" + f))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Drafts.drafts() + "/skills/" + f))
 	bl.free()
 	var ub := await builder("unit")  # a unit is a scene: replay on a blank unit
 	start_from(ub, "Wolf")
@@ -164,7 +164,6 @@ func test_autosave_survives_a_scene_reload() -> void:
 	Drafts.root = Drafts.root + "_old"
 	var old_dir := Drafts.root + "/old"
 	Drafts.old = old_dir
-	Drafts.mark = Drafts.root + "/migrated"
 	DirAccess.make_dir_recursive_absolute(old_dir + "/skills")
 	FileAccess.open(old_dir + "/skills/legacy.tres", FileAccess.WRITE).store_string("x")
 	Drafts.migrate_old(Drafts.root + "/new")
@@ -172,7 +171,6 @@ func test_autosave_survives_a_scene_reload() -> void:
 	Drafts.wipe()
 	Drafts.root = Drafts.root.trim_suffix("_old")
 	Drafts.old = "user://builders"
-	Drafts.mark = "user://forge/migrated"
 
 
 func test_try_it_round_trip_resumes() -> void:

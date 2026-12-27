@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://Scripts/Skill.gd" id="4_skill"]
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="pd_part"]
 [ext_resource type="Resource" path="res://Parts/accessory/blade_steel-ai.tres" id="pd_0"]
+[ext_resource type="Resource" path="res://Assets/parts-sample/duelist-sword-nne-ai.tres" id="uv_0"]
 
 [sub_resource type="Resource" id="Effect_reach"]
 script = ExtResource("2_effect")
@@ -27,4 +28,4 @@ slot = "weapon"
 damage_tag = &"slash"
 tags = Array[StringName]([&"blade", &"martial"])
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_reach"), SubResource("Effect_strike")])
-parts = Array[ExtResource("pd_part")]([ExtResource("pd_0")])
+parts = Array[ExtResource("pd_part")]([ExtResource("pd_0"), ExtResource("uv_0")])

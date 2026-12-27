@@ -1,0 +1,21 @@
+{
+ "title": "smooth hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-smooth.png",
+ "joint": [
+  5,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#5a5234",
+   "#685c2e",
+   "#646464",
+   "#777777"
+  ]
+ }
+}

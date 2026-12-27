@@ -1,0 +1,50 @@
+{
+ "title": "tabard tail ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ],
+  "tabard": [
+   "#4a1418",
+   "#6e1e22",
+   "#922a2c",
+   "#b03a36"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "armor": {
+  "layer": "base",
+  "cloth": "Assets/uv/parts/folk/armor-tabard-tail-cloth-ai.png",
+  "_": "a cloth panel four columns wide hanging from the belt between the legs: its back edge lit, its front edge in shadow, a gilt band over a dark foot. The legs show either side"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/armor-tabard-tail-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  0,
+  0,
+  0,
+  0,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12
+ ],
+ "_skirt": "folk_armor: hangs from the hips by its cloth, read whole rows up from the hem; skirt_cut leaves the rows under its cut out (HOOKS.md)"
+}

@@ -1,0 +1,23 @@
+{
+ "title": "dwarven mail ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-body-dwarf-bearded.png",
+ "tolerance": 2,
+ "materials": {
+  "armor": [
+   "#38301d",
+   "#606060",
+   "#636363",
+   "#6f6f6f"
+  ],
+  "armor2": [
+   null,
+   null,
+   "#cdb982",
+   null
+  ]
+ }
+}

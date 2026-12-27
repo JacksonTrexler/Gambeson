@@ -1,0 +1,33 @@
+{
+ "title": "spiky brown head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-hair-spiky-brown.png",
+ "joint": [
+  4,
+  8
+ ],
+ "eye_at": [
+  4,
+  4
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#a09373",
+ "materials": {
+  "skin": [
+   "#3d1512",
+   "#41211c",
+   "#a09373",
+   "#c2b182"
+  ],
+  "hair": [
+   "#7c7057",
+   null,
+   null,
+   "#877a59"
+  ]
+ }
+}

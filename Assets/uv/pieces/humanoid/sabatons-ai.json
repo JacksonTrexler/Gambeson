@@ -1,0 +1,14 @@
+{
+ "title": "sabatons ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "humanoid",
+ "slot": "boots",
+ "materials": {
+  "metal": [
+   "#3e3e3e",
+   "#5d5d5d",
+   "#6a6a6a"
+  ]
+ }
+}

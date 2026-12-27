@@ -86,7 +86,7 @@ func test_every_pick_is_an_event_and_the_recipe_replays_to_the_same_unit() -> vo
 	var titles: Array = unit.history.events.map(func(e: Dictionary) -> String: return e.t)
 	var temper := unit.history.events.filter(func(e: Dictionary) -> bool: return e.t == "Temper")
 	ok(temper.size() == 1 and temper[0].v == ["Brave"] and temper[0].p == "bio/behaviour", "a pick is titled by its atom: \"Temper\": \"Brave\" (%s)" % [titles])
-	for t in ["Name", "Class", "Strength", "Persona", "Appearance", "Adjectives", "Look"]:
+	for t in ["Name", "Class", "Strength", "Persona", "Appearance", "Adjective Weathered", "Look"]:
 		ok(t in titles, "%s is an event" % t)
 	var text := unit.history.recipe_text("unit")
 	var fresh := unit.blank()
@@ -146,20 +146,66 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	ok(LookSeam.beard(u) == &"open", "the key opens it past the rule")
 	u.free()
 	var mounted := []
-	LookSeam.mounts.append(func(_box: Control, unit: Unit, _b: LookBuilder) -> void: mounted.append(unit))
+	var probe := func(_box: Control, unit: Unit, _b: LookBuilder) -> void: mounted.append(unit)
+	LookSeam.mounts.append(probe)
 	var s := await _forge()
 	_start(s.current, "Prefab Duelist")
 	var look: UnitBuilder = await _tab(s, 2)
 	ok(mounted.size() >= 1 and look.item.doll.resource_path == "", "a mounted panel is called with the unit; a unit's doll is its own copy")
-	look._body.fields[&"body"].write(&"stout")
+	look.form.find_child("Body", true, false).find_child("Stout", true, false).pressed.emit()  # (the Body chips: the body verb)
 	var ev: Dictionary = look.history.events[-1]
 	ok(look.item.doll.body == &"stout" and ev.t == "Body" and ev.v == ["Stout"] and ev.p == "doll/body", "a body is picked by name, an event \"Body\": \"Stout\" (%s)" % [ev])
 	ok(load("res://Dolls/prefab_duelist.tres").body != &"stout", "the shared doll file is not edited")
 	look.undo()
 	ok(look.item.doll.body != &"stout", "undo puts the body back")
-	LookSeam.mounts.clear()
+	LookSeam.mounts.erase(probe)  # (only its own: the dresser's mount stays)
 	Expanded.debug = _debug
 	s.free()
+
+
+func _stage(b: UnitBuilder) -> UnitStage:
+	for c in b.preview.get_children():
+		if c is UnitStage and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+# The stage (UnitStage ??): a copy of the edited folk dwarf plays its real animations (baked, then on the live part tree); rebuilt as the body changes, the edited unit never in the tree.
+func test_the_stage_plays_a_copy_of_the_unit_anew_as_it_changes() -> void:
+	Expanded.debug = true
+	var live: Variant = ProjectSettings.get_setting("gambeson/folk/live_tree", false)
+	for on in [false, true]:
+		ProjectSettings.set_setting("gambeson/folk/live_tree", on)
+		var s := await _forge()
+		_start(s.current, "Prefab Duelist")
+		var look: UnitBuilder = await _tab(s, 2)
+		for pick in [["Species", "Dwarf"], ["Figure", "Folk"]]:
+			look.form.find_child(pick[0], true, false).find_child(pick[1], true, false).pressed.emit()
+			look = await _tab(s, 2)
+		(look as LookBuilder).say_verb(&"figure", ["folk", "dwarf-warrior"])  # (the Presets chip: a folk dwarf)
+		await tree.process_frame
+		await tree.process_frame
+		var st := _stage(look)
+		st.build()
+		var first := st.unit
+		ok(first != null and first != look.item and not look.item.is_inside_tree() and first.is_inside_tree() and first.doll.body == &"stout" and (first.folk_tree != null) == on, "the stage plays a copy of the folk dwarf (live tree %s); the edited unit is never in the tree" % on)
+		(look as LookBuilder).say_verb(&"body", ["medium"])
+		await tree.process_frame
+		await tree.process_frame
+		st = _stage(look)
+		st.build()
+		ok(st.unit != first and st.unit.doll.body == &"medium" and not look.item.is_inside_tree(), "after a body change the stage's unit is a new instance with the new body")
+		st.pick(&"walk")
+		var seen := {st.unit.sprite.frame: true}
+		var t := 0.0
+		while t < 0.5:
+			await tree.process_frame
+			t += tree.root.get_process_delta_time()
+			seen[st.unit.sprite.frame] = true
+		ok(st.unit.sprite.animation.begins_with("walk") and seen.size() > 1, "animate(walk) plays the walk and its frames advance (%s, %s)" % [st.unit.sprite.animation, seen.keys()])
+		s.free()
+	ProjectSettings.set_setting("gambeson/folk/live_tree", live)
+	Expanded.debug = _debug
 
 
 # The Persona tab's tag lists hold words from their own vocabularies: a pick writes one (a temper, a god, a skill tag), a word outside is refused, and one a
@@ -193,3 +239,222 @@ func test_persona_tag_lists_take_only_their_vocabulary() -> void:
 	also.refresh()
 	ok(also.chips.get_children().any(func(b: Button) -> bool: return b.text == "zesty" and b.tooltip_text.begins_with("Not a known")), "a held word outside is marked")
 	s.free()
+
+
+# Roster mode (ws3-roster, R6, R79): a party member opened from the Party screen (or Home's Tavern door) is dressed in Soulforge by words, Save writes
+# what changed into its roster entry (the rest kept: its bar), the forge goes Back where it came from, and the next battle fields it wearing the look.
+func test_roster_mode_dresses_a_member_who_fights_in_it() -> void:
+	var was := [Game.roster.duplicate(true), Game.party.duplicate(), Game.hero.duplicate(), Game.level]
+	Game.level = 8  # (room for two in the party)
+	var cleric := "res://Roles/cleric.tres"
+	Game.hero = {faction = lancin, role = load("res://Roles/fighter.tres"), name = "Brann"}
+	Game.roster.assign([{faction = lancin.resource_path, role = "res://Roles/fighter.tres", name = "Brann", level = 1},
+			{faction = lancin.resource_path, role = cleric, name = "Dag", level = 2, bar = ["strike"]}])
+	Game.party.assign([0, 1])
+	var party := PartyPanel.new()
+	party.travels = false
+	tree.root.add_child(party)
+	var press: Button = party.find_child("Soulforge1", true, false)
+	press.pressed.emit()
+	ok(press.text == "Soulforge ??" and party.went == UnitBuilder.SOULFORGE, "the Party screen's row opens Soulforge")
+	party.free()
+	UnitBuilder.open_roster(null, 1, WalkHall.ENTRY)  # (what that press does, travelling)
+	var s := await _forge()
+	ok(s.back_scene == WalkHall.ENTRY and ForgeShell.back_to == "" and UnitBuilder.roster_next == -1, "Back goes where it came from")
+	s.back_scene = ""
+	var unit: UnitBuilder = s.current
+	ok(unit.member == 1 and unit.item.nick == "Dag" and unit.item.role.resource_path == cleric and not unit.project_button.visible, "on the member, as a battle fields it (no Add to game)")
+	var look: LookBuilder = await _tab(s, 2)
+	for line in ["figure folk", "hair curly ember", "garb robe cleric-white", "wear boots boots-tall-ai"]:
+		var pw := Ops.parse(line)
+		ok(look.say_verb(pw[0], pw[1]).ok, line)
+	var dressed: Dictionary = (look.item.doll as UvDoll).to_dict()
+	ok(not Game.roster[1].has("figure"), "nothing reaches the roster unsaved")
+	unit.save_button.pressed.emit()
+	ok(Game.roster[1].get("figure") == dressed and Game.roster[1].bar == ["strike"] and int(Game.roster[1].level) == 2, "Save: the look into its entry, the rest kept")
+	ok(not Game.roster[0].has("figure"), "the other members untouched")
+	s.free()
+	b.player = b.starter(Game.hero)
+	b.get_node("Units").add_child(b.player)
+	b.move(b.player, b.free_near(b.player.cell))
+	b._field_party()
+	var f: Unit = Game.fielded.get(1)
+	ok(f != null and f.doll is UvDoll and (f.doll as UvDoll).to_dict() == dressed and (f.doll as UvDoll).garb.get("robe", {}).get("id") == "cleric-white", "the next battle fields it wearing it")
+	Game.fielded = {}
+	Game.roster.assign(was[0])
+	Game.party.assign(was[1])
+	Game.hero = was[2]
+	Game.level = was[3]
+
+
+func _item(o: OptionButton, text: String) -> int:
+	for i in o.item_count:
+		if o.get_item_text(i).begins_with(text):
+			return i
+	return -1
+
+
+# The Tavern and Soulforge's roster mode save the same `figure` for the same picks (one save format: Unit.from_dict reads either).
+func test_tavern_and_soulforge_save_the_same_figure() -> void:
+	var was := Game.roster.duplicate(true)
+	var entry := {faction = lancin.resource_path, role = "res://Roles/fighter.tres", name = "Brann", level = 1}
+	Game.roster.assign([entry.duplicate(true)])
+	var t: Tavern = load(Tavern.SCENE).instantiate()
+	t.travels = false
+	tree.root.add_child(t)
+	t.species_pick.select(_item(t.species_pick, "Human"))
+	t.species_pick.item_selected.emit(t.species_pick.selected)  # (Kin: Human, as Soulforge's figure takes the unit's Race)
+	t.pick_spec("hair", t._spec_for("hair", "curly"))
+	var alb: Dictionary = (FolkGarb.samples("robes")["cleric-white"] as Dictionary).duplicate(true)
+	alb["id"] = "cleric-white"
+	t.pick_garb("robe", alb)
+	t.pick("boots", load("res://Assets/uv/pieces/folk/boots-tall-ai.tres"))
+	t.save_look()
+	var tavern: Dictionary = Game.roster[0].figure
+	t.free()
+	Game.roster.assign([entry.duplicate(true)])
+	var s := await _forge()
+	ok((s.current as UnitBuilder).edit_roster(0) and s.current.member == 0, "roster mode on the member")
+	var look: LookBuilder = await _tab(s, 2)
+	for line in ["figure folk", "hair curly", "garb robe cleric-white", "wear boots boots-tall-ai"]:
+		var pw := Ops.parse(line)
+		look.say_verb(pw[0], pw[1])
+	look.save_button.pressed.emit()
+	var kept := func(d: Variant) -> Variant: return JSON.parse_string(JSON.stringify(d))  # (as the save keeps them: whole numbers or not)
+	ok(kept.call(Game.roster[0].get("figure")) == kept.call(tavern), "the same figure dict (%s vs %s)" % [Game.roster[0].get("figure"), tavern])
+	s.free()
+	Game.roster.assign(was)
+
+
+# --- The Starter tab (ws3-starter, R79): a new game's starter made in Soulforge, begun with Starter.begin
+
+const LANCIN := "res://Factions/lancin.tres"
+const NEMES := "res://Factions/nemes.tres"
+
+
+func _game_state() -> Dictionary:
+	return {starter = Game.starter.duplicate(), hero = Game.hero.duplicate(), outfit = Game.outfit.duplicate(), level = Game.level, xp = Game.xp, hearts = Game.hearts,
+			equipped = Game.equipped.duplicate(), roster = Game.roster.duplicate(true), party = Game.party.duplicate(), stash = Game.stash.duplicate()}
+
+
+# Entry's Play as it was before Starter.begin was lifted out of it: the oracle the Starter tab is held to.
+func _old_play(f: Faction, r: Role, nick: String, lv: int, roles: Array) -> void:
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+	Game.starter = {faction = f, role = r, name = nick, prep = true}
+	Game.hero = {faction = f, role = r, name = nick}
+	Game.outfit = r.outfit()
+	Game.hearts = 0
+	Game.level = clampi(lv, 1, Unit.MAX_LEVEL)
+	Game.xp = 0
+	Game.equipped = []
+	var recruit := func(fc: Faction, rl: Role, n: String, worn: Dictionary) -> Dictionary:
+		var out := {}
+		for slot in worn:
+			out[slot] = Save.item_out(worn[slot])
+		return {faction = fc.resource_path, role = rl.resource_path, name = n, level = Game.level, outfit = out}
+	Game.roster.assign([recruit.call(f, r, nick, Game.outfit)])
+	for x: Role in roles:
+		if x != r:
+			Game.roster.append(recruit.call(f, x, x.name, x.outfit()))
+	Game.party.assign(range(Game.roster.size()))
+	Game.party = Game.party_now()
+	var ring: Item = load("res://Items/red_spinel_ring.tres")
+	if not Game.stash.any(func(it: Item): return it == ring):
+		Game.stash.append(ring)
+
+
+func _chip(b: UnitBuilder, row: String, label: String) -> void:
+	var r := b.form.find_child(row, true, false)
+	var c: Button = r.find_child(label, true, false) if r else null
+	ok(c != null and not c.disabled, "the %s row has a %s chip" % [row, label])
+	if c:
+		c.pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+
+
+func _begin(st: StarterBuilder) -> void:
+	var b: Array = st.preview.find_children("*", "Button", true, false).filter(func(c: Button) -> bool: return c.text == "Begin" and not c.is_queued_for_deletion())
+	ok(b.size() == 1 and not b[0].disabled, "Begin is on the tab")
+	if not b.is_empty():
+		b[0].pressed.emit()
+
+
+func _starter_tab(s: ForgeShell) -> StarterBuilder:
+	s.select(s.builders.find(StarterBuilder))
+	await tree.process_frame
+	return s.current
+
+
+# Begin from the Starter tab gives the Game that Entry's Play gave for the same picks (three classes, both sides); the same words, said as a recipe,
+# begin the same Game, a figure and a temper included; the tab edits a unit of its own and keeps no draft.
+func test_the_starter_tab_begins_the_game_entry_played_and_a_words_recipe_begins_it_too() -> void:
+	var lineup := Starter.lineup()
+	var roles: Array = lineup.roles
+	var s := await _forge()
+	var st := await _starter_tab(s)
+	st.enters = false
+	ok(st is StarterBuilder and st.lead() == st and not st.keeps_drafts() and st.item != s.pages[0].item, "the Starter tab holds a unit of its own, apart from the Unit tab's")
+	ok(st.item.role == lineup.role and st.item.nick == lineup.name and st.item.faction == lineup.side, "it starts on the entry screen's defaults")
+	for pick in [["fighter", LANCIN, 1], ["cleric", NEMES, 3], ["rogue", LANCIN, 7], ["bard", NEMES, 2], ["warlock", LANCIN, 5], ["druid", NEMES, 20]]:
+		var r: Role = load("res://Roles/%s.tres" % pick[0])
+		var f: Faction = load(pick[1])
+		_old_play(f, r, "Hob %s" % pick[0], pick[2], roles)
+		var want := _game_state()
+		Game.reset()
+		Game.roster = []
+		Game.party = []
+		await _chip(st, "Side", f.name)
+		await _chip(st, "Class", r.name)
+		st.name_box.text_changed.emit("Hob %s" % pick[0])
+		st.form.find_child("Level", true, false).get_child(1).value = pick[2]
+		await tree.process_frame
+		await tree.process_frame
+		_begin(st)
+		ok(_game_state() == want, "%s on %s at level %d: Begin leaves Game as Entry's Play did" % [pick[0], f.name, pick[2]])
+		ok(st.history.events.any(func(e: Dictionary) -> bool: return e.get("verb") == &"class"), "a pick is a verb's event")
+	# the same words as a recipe, a dwarf cleric with a folk figure and a temper: the tab's chips and the recipe begin one Game
+	var says := ["side nemes", "class cleric", "name Brin Ash", "level 4", "species dwarf", "figure folk", "style class", "temper brave"]
+	for pw in says:
+		var w := Ops.parse(pw)
+		await _verb_chip_or_say(st, w)
+	Game.reset()
+	await tree.process_frame
+	await tree.process_frame
+	_begin(st)
+	var by_tab := _game_state()
+	var fig: Dictionary = by_tab.roster[0].get("figure", {})
+	ok(not fig.is_empty() and str(fig.get("species")) == "dwarf" and by_tab.roster[0].get("bio", {}).get("behaviour") == "brave" and by_tab.level == 4, "the starter's figure and temper ride in its roster entry")
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+	var rb := StarterBuilder.new()
+	ok(rb.rebuild(JSON.stringify({kind = "starter", say = says})) and rb.refused.is_empty(), "the words recipe replays")
+	Starter.begin(rb.item, rb.item.level)
+	ok(_game_state() == by_tab, "and begins the same Game as the Starter tab's picks")
+	rb.item.free()
+	rb.free()
+	for refused in ["class mage", "side nowhere", "level 21", "stat str 9", "learn heal"]:  # (not a lineup class, not a side, not a level, no verb)
+		var rr := StarterBuilder.new()
+		var ok_: bool = rr.rebuild(JSON.stringify({kind = "starter", say = [refused]}))
+		ok(ok_ and rr.refused.size() == 1, "%s is refused (%s)" % [refused, rr.refused.map(func(r: Dictionary) -> String: return str(r.why))])
+		rr.item.free()
+		rr.free()
+	var was := tree.current_scene
+	var opened := Starter.open(tree)
+	ok(opened.current is StarterBuilder and opened.back_scene == Starter.ENTRY, "Entry's New game opens Soulforge on the Starter tab, Back to Entry")
+	tree.current_scene = was
+	opened.free()
+	s.free()
+	Game.reset()
+	Game.roster = []
+	Game.party = []
+
+
+# Says a line through the tab's own control where it has one (a chip, the name box), else as the tab says a verb.
+func _verb_chip_or_say(st: StarterBuilder, w: Array) -> void:
+	var r := st.say_verb(w[0], w[1])
+	ok(r.ok, "%s %s" % [w[0], " ".join(PackedStringArray(w[1]))])
+	await tree.process_frame

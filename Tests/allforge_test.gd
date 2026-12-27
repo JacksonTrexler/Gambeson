@@ -150,8 +150,8 @@ func test_expanded_values_gate_and_key() -> void:
 	ok(not Content.is_keyed(fb.item), "a copy of a shipped item, nothing moved, is not Keyed")
 	Expanded.debug = _debug
 	for f in ["keyed_item_probe", "gambeson_copy_probe", "gambeson_plain_probe"]:
-		DirAccess.remove_absolute("%s/items/%s.tres" % [Catalogue.DRAFTS, f])
-		DirAccess.remove_absolute("%s/items/%s.recipe.json" % [Catalogue.DRAFTS, f])
+		DirAccess.remove_absolute("%s/items/%s.tres" % [Drafts.drafts(), f])
+		DirAccess.remove_absolute("%s/items/%s.recipe.json" % [Drafts.drafts(), f])
 
 
 # The tab's seam for PR 8: a mount puts a panel in the Appearance tab's body, as LookSeam.mounts does the Look tab's; the doll is the existing one.

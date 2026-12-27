@@ -1,0 +1,987 @@
+class_name Tavern
+extends Control
+
+# The Tavern (the user, 2026-12-23: "from home new area 'tavern' for player / dev unit creation; may select hair, head, optional helmet,
+# torso/armor etc; use menu / ux and ui best practice, each part selectable from grid, include color options / hex colorwheel colourize
+# setting"). Reached from a door in Home; its Back comes home. It dresses a roster member's look (a UvDoll: Unit.to_dict keeps it as
+# `figure`, Unit.from_dict puts it back on the unit in every battle): a slot list (the rig's piece slots, then head, hair, helmet,
+# weapon), a grid of what fits the slot, each shown on the figure itself, and the colours the figure shows, each a row of ramps and a
+# colour wheel with a hex field for any colour. The figure plays live beside them. What it equips in battle comes over this look.
+# In the editor (dev) it also builds monsters on other rigs (a canine: head, tail, coat) and saves a doll file a unit scene can take.
+
+const SCENE := "res://Scenes/tavern.tscn"
+const BASES := {"folk": "res://Assets/uv/folk/figures/t0-tavern-ai.json", "humanoid": "res://Assets/uv/figures/t0-tavern-ai.json",
+		"canine": "res://Assets/uv/figures/w1-wolf-ai.json"}
+const PRESETS := "res://Assets/uv/folk/presets/"  # whole looks to start from (folk figure specs), drawn after the unit art
+const ANIMS := [["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["attacking", "Attack"], ["cast", "Cast"], ["flourish", "Flourish"],
+		["dodge", "Dodge"], ["hurt", "Hurt"], ["ready", "Ready"]]
+const ZOOMS := [2, 4]  # the preview's magnification, from the least to the most (fitted to the screen: _fit)
+const SIDE := 64  # the slot list's width
+const RIGHT_MIN := 190  # the grid and colours need at least this much beside the figure
+const THUMB := 32  # a grid cell's picture: the figure's cell
+const FPS := 6.0
+const HEAD_SLOTS := ["head", "hair", "helmet", "beard"]  # their cells show the head up close
+const HEAD_CROP := Rect2i(8, 5, 16, 16)  # the head in the figure's cell (x from its left edge, past the padding)
+const KEEP := ["head"]  # slots that always hold something (no None in their grid)
+# Garb and generated hair (docs/folk/garb.md, docs/folk/hair.md; Jackson 2026-12-25: wizard hats and robes "with components/config",
+# "give clerics, warlocks similar treatments"): a folk figure also has a beard slot (the generated beards, or one made for its face), hair
+# made for its face, and two garb slots, hat (wizard hats, mitre, caps, circlets) and robe (the robe samples), each with its pattern and
+# colours below the grid, so a wizard, cleric or warlock is built here from components. The doll keeps them (UvDoll.garb, hair_spec,
+# beard_spec), so they survive the save.
+const GARB_SLOTS := ["hat", "robe"]
+const HAIR_STYLES := ["straight", "long", "curly", "coily", "wild"]  # FolkHair styles made for the figure's own face (hair_spec)
+const BEARD_LENGTHS := ["stubble", "short", "long", "flowing"]  # FolkHair beard lengths made for its face (beard_spec)
+const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
+		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
+const FIGURES := "res://Assets/uv/folk/figures/%s.json"
+const GARB_PICKS := {"hat": [["kind", "kinds"], ["pattern", "patterns"], ["flop_dir", "flop_dirs"]],
+		"robe": [["pattern", "patterns"], ["sleeves", "sleeves"], ["length", "lengths"], ["hood", "hoods"], ["stole", "stoles"],
+			["symbol", "symbols"], ["belt_style", "belt_styles"], ["hem", "hems"]]}  # a garment's choices: its key, the garb overlay's list
+const GARB_COLOURS := {"hat": ["color", "trim", "pattern_color"], "robe": ["color", "trim", "pattern_color", "belt"],
+		"circlet": ["color", "gem"]}
+
+static var dev := OS.has_feature("editor")  # other rigs and doll files: a developer's tools
+var travels := true  # off in a test: Back and Save stay here, nothing is written
+var doll: UvDoll
+var who := 0  # the roster entry being dressed; -1 a dev figure (no roster entry)
+var rig := "humanoid"
+var category := ""  # the slot whose grid shows
+var anim := "idle"
+var zoom := 2  # the preview's magnification now
+var saved := {}  # the look as last saved (Reset goes back to it)
+var _frames: Array[ImageTexture] = []
+var _at := 0
+
+var preview: TextureRect
+var unit_pick: OptionButton
+var body_pick: OptionButton
+var species_pick: OptionButton  # a folk figure's species and build (Scripts/FolkBuildUi.gd)
+var build_boxes := {}
+var style_pick: OptionButton
+var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
+var cats: VBoxContainer
+var grid: HFlowContainer
+var left_col: VBoxContainer  # the figure and what moves it: scrolls under a short screen
+var colours: VBoxContainer
+var heading: Label
+var status: Label
+var _tick: Timer
+var _redraw: Timer  # a colour drag redraws once it rests, not at every step
+
+
+func _ready() -> void:
+	theme = Ui.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
+	resized.connect(_fit)
+	_fit()
+	_fill_units()
+	choose_unit(0 if not Game.roster.is_empty() else -1)
+
+
+# ---- the screen
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = Ui.BACKDROP
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 6)
+	add_child(margin)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 4)
+	margin.add_child(rows)
+	# the top bar: where we are, who is being dressed, the way out
+	var top := HBoxContainer.new()
+	rows.add_child(top)
+	var title := Label.new()
+	title.text = "Tavern"
+	title.theme_type_variation = &"Title"
+	top.add_child(title)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	var dressing := Label.new()
+	dressing.text = "Dressing"
+	dressing.theme_type_variation = &"Muted"
+	top.add_child(dressing)
+	unit_pick = OptionButton.new()
+	unit_pick.name = "Unit"
+	unit_pick.fit_to_longest_item = false  # a long name clips rather than widens the bar
+	unit_pick.clip_text = true
+	unit_pick.custom_minimum_size = Vector2(60, 0)
+	unit_pick.item_selected.connect(func(i: int) -> void: choose_unit(unit_pick.get_item_id(i)))
+	top.add_child(unit_pick)
+	var back := Button.new()
+	back.name = "Back"
+	back.text = "Back"
+	back.pressed.connect(leave)
+	top.add_child(back)
+	# the middle: the figure, the slots, the grid and colours
+	var main := HBoxContainer.new()
+	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_theme_constant_override("separation", 6)
+	rows.add_child(main)
+	var left_scroll := ScrollContainer.new()  # a short screen scrolls the figure's column; the top bar and the bottom bar stay
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.follow_focus = true  # a pad or Tab walking down brings each control into view
+	main.add_child(left_scroll)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(left)
+	left_col = left
+	var stage := PanelContainer.new()
+	left.add_child(stage)
+	preview = TextureRect.new()
+	preview.name = "Preview"
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage.add_child(preview)
+	var plays := HFlowContainer.new()
+	left.add_child(plays)
+	var group := ButtonGroup.new()
+	for a: Array in ANIMS:
+		var b := Button.new()
+		b.text = a[1]
+		b.toggle_mode = true
+		b.button_group = group
+		b.theme_type_variation = &"SmallButton"
+		b.button_pressed = a[0] == anim
+		b.pressed.connect(func() -> void:
+			anim = a[0]
+			_show())
+		plays.add_child(b)
+	var bodies := HBoxContainer.new()
+	left.add_child(bodies)
+	var bl := Label.new()
+	bl.text = "Build"
+	bl.theme_type_variation = &"Muted"
+	bodies.add_child(bl)
+	body_pick = OptionButton.new()
+	body_pick.name = "Body"
+	body_pick.item_selected.connect(func(i: int) -> void:
+		doll.body = StringName(String(body_pick.get_item_metadata(i)))
+		_changed())
+	bodies.add_child(body_pick)
+	var styles := HBoxContainer.new()
+	styles.name = "StyleRow"
+	left.add_child(styles)
+	var sl := Label.new()
+	sl.text = "Moves"
+	sl.theme_type_variation = &"Muted"
+	styles.add_child(sl)
+	style_pick = OptionButton.new()
+	style_pick.name = "Style"
+	style_pick.item_selected.connect(func(i: int) -> void:
+		doll.style = StringName(String(style_pick.get_item_metadata(i)))
+		status.text = "Moves: %s" % style_pick.get_item_text(i)
+		_changed())
+	styles.add_child(style_pick)
+	var kin := HBoxContainer.new()
+	kin.name = "KinRow"
+	left.add_child(kin)
+	var kl := Label.new()
+	kl.text = "Kin"
+	kl.theme_type_variation = &"Muted"
+	kin.add_child(kl)
+	species_pick = FolkBuildUi.species_picker(func() -> UvDoll: return doll, func() -> void:
+		_fill_pickers()
+		_changed())
+	kin.add_child(species_pick)
+	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
+	build_row.columns = 2
+	build_row.name = "BuildRow"
+	left.add_child(build_row)
+	build_boxes = FolkBuildUi.build_boxes(build_row, func() -> UvDoll: return doll, _changed, 2)
+	var winces := HFlowContainer.new()
+	left.add_child(winces)
+	for e: String in UvFolk.R().get("effects", {}):  # each live effect, by its own name (the ones Bioforge lists)
+		var wb := Button.new()
+		wb.text = e.replace("_", " ").capitalize()
+		wb.theme_type_variation = &"SmallButton"
+		wb.pressed.connect(wince.bind(e))
+		winces.add_child(wb)
+	var flip := CheckButton.new()
+	flip.text = "Face left"
+	flip.toggled.connect(func(on: bool) -> void: preview.flip_h = on)
+	left.add_child(flip)
+	var cat_scroll := ScrollContainer.new()
+	cat_scroll.custom_minimum_size = Vector2(SIDE, 0)
+	cat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cat_scroll.follow_focus = true
+	main.add_child(cat_scroll)
+	cats = VBoxContainer.new()
+	cats.name = "Slots"
+	cats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cat_scroll.add_child(cats)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main.add_child(right)
+	heading = Label.new()
+	heading.theme_type_variation = &"Muted"
+	heading.clip_text = true
+	right.add_child(heading)
+	var grid_scroll := ScrollContainer.new()
+	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	grid_scroll.follow_focus = true
+	right.add_child(grid_scroll)
+	grid = HFlowContainer.new()  # as many cells to a row as fit
+	grid.name = "Grid"
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_scroll.add_child(grid)
+	right.add_child(HSeparator.new())
+	var cl := Label.new()
+	cl.text = "Colours"
+	cl.theme_type_variation = &"Muted"
+	right.add_child(cl)
+	var col_scroll := ScrollContainer.new()
+	col_scroll.custom_minimum_size = Vector2(0, 52)
+	col_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # the grid and the colours share the height
+	col_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col_scroll.follow_focus = true
+	right.add_child(col_scroll)
+	colours = VBoxContainer.new()
+	colours.name = "Colours"
+	colours.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_scroll.add_child(colours)
+	# the bottom bar: what happened, and what to do with the look
+	var bottom := HBoxContainer.new()
+	rows.add_child(bottom)
+	status = Label.new()
+	status.theme_type_variation = &"Muted"
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.clip_text = true
+	bottom.add_child(status)
+	for b: Array in [["Randomize", "Random", randomize_look], ["Reset", "Reset", reset_look]]:
+		var btn := Button.new()
+		btn.name = b[0]
+		btn.text = b[1]
+		btn.pressed.connect(b[2])
+		bottom.add_child(btn)
+	if dev:
+		var doll_btn := Button.new()
+		doll_btn.name = "SaveDoll"
+		doll_btn.text = "Save doll file"
+		doll_btn.tooltip_text = "Writes res://Dolls/tavern_*.tres: a unit scene takes it as its doll (Util/unit.py new --doll)"
+		doll_btn.pressed.connect(save_doll)
+		bottom.add_child(doll_btn)
+	var save_btn := Button.new()
+	save_btn.name = "Save"
+	save_btn.text = "Save look"
+	save_btn.theme_type_variation = &"Primary"
+	save_btn.pressed.connect(save_look)
+	bottom.add_child(save_btn)
+	Pad.watch(self, func() -> Control: return self)  # a pad starts on the slot list (Pad.FIRST in _fill_slots)
+	_tick = Timer.new()
+	_tick.wait_time = 1.0 / FPS
+	_tick.timeout.connect(_step)
+	add_child(_tick)
+	_redraw = Timer.new()
+	_redraw.one_shot = true
+	_redraw.wait_time = 0.12
+	_redraw.timeout.connect(_show)
+	add_child(_redraw)
+
+
+# Who can be dressed: the roster, leader first; in the editor, new figures on each rig too.
+func _fill_units() -> void:
+	unit_pick.clear()
+	for i in Game.roster.size():
+		var d: Dictionary = Game.roster[i]
+		var role: Variant = load(d.get("role", "")) if ResourceLoader.exists(String(d.get("role", ""))) else null
+		unit_pick.add_item("%s%s" % [d.get("name", "?"), " (%s)" % role.name if role and "name" in role else ""], i)
+	unit_pick.add_item("New look", -1)
+	if dev:
+		var k := 1
+		for r: String in BASES.keys().slice(1):
+			unit_pick.add_item("New %s figure" % r, -1 - k)
+			k += 1
+
+
+# The preview's magnification from the room there is: the widest whole number the width and a share of the height allow, so the
+# screen holds from 480x270 up (the figure's column scrolls where it is still too tall).
+func _fit() -> void:
+	var room := (size.x - 12 - SIDE - 12 - RIGHT_MIN) / float(THUMB + 2 * UvDoll.PAD)
+	var tall := size.y * 0.4 / THUMB
+	var z := clampi(mini(floori(room), floori(tall)), ZOOMS[0], ZOOMS[1])
+	var w := (THUMB + 2 * UvDoll.PAD) * z
+	left_col.custom_minimum_size.x = w
+	preview.custom_minimum_size = Vector2(w, THUMB * z)
+	if z != zoom:
+		zoom = z
+		if doll:
+			_show()
+
+
+# ---- what is dressed
+
+# Dress roster entry i (its kept look, else a fresh one), or with i < 0 a new dev figure on the i-th rig of BASES.
+func choose_unit(i: int) -> void:
+	who = maxi(i, -1)
+	var entry: Dictionary = Game.roster[i] if i >= 0 and i < Game.roster.size() else {}
+	rig = String(BASES.keys()[mini(maxi(-1 - i, 0), BASES.size() - 1)]) if i < 0 else "folk"
+	var d: Variant = entry.get("figure")
+	doll = UvDoll.from_dict(d) if d is Dictionary else null
+	if not doll:
+		doll = UvDoll.new()
+		doll.figure = BASES[rig]
+	rig = doll.rig_name()
+	saved = doll.to_dict()
+	if status:
+		status.text = ""
+	var at := unit_pick.get_item_index(i)
+	if at >= 0 and unit_pick.selected != at:
+		unit_pick.select(at)
+	_fill_pickers()
+	_fill_slots()
+	_changed()
+
+
+# The build and style lists for its rig (folk bodies carry a title: small (halfling) ...); styles only for folk.
+func _fill_pickers() -> void:
+	body_pick.clear()
+	var titled: Dictionary = UvRig.rig(rig).get("bodies", {}) if rig == UvFolk.RIG else {}
+	for b in doll.bodies():
+		body_pick.add_item(String(titled.get(b, {}).get("title", b)).capitalize() if titled.has(b) else b)
+		body_pick.set_item_metadata(body_pick.item_count - 1, b)
+		if StringName(b) == doll.body:
+			body_pick.select(body_pick.item_count - 1)
+	style_pick.clear()
+	var folk := rig == UvFolk.RIG
+	style_pick.get_parent().visible = folk
+	if species_pick:
+		species_pick.get_parent().visible = folk
+		build_boxes["arm_w"].get_parent().visible = folk
+		if folk:
+			FolkBuildUi.sync_species(species_pick, doll)
+			FolkBuildUi.sync_boxes(build_boxes, doll)
+	if folk:
+		var cur := UvFolk.style_of(doll.spec())
+		for st in UvFolk.styles():
+			var S: Dictionary = UvFolk.R()["styles"][st]
+			style_pick.add_item(String(S.get("title", st)).capitalize())
+			style_pick.set_item_metadata(style_pick.item_count - 1, st)
+			style_pick.set_item_tooltip(style_pick.item_count - 1, String(S.get("_note", "")))
+			if st == cur:
+				style_pick.select(style_pick.item_count - 1)
+
+
+# The preset looks: folk figure specs to start from.
+static func presets() -> PackedStringArray:
+	var out := PackedStringArray()
+	if DirAccess.dir_exists_absolute(PRESETS):
+		for f in DirAccess.get_files_at(PRESETS):
+			if f.ends_with(".json"):
+				out.append(PRESETS + f)
+	for n: String in FIGURE_PRESETS:
+		if FileAccess.file_exists(FIGURES % n):
+			out.append(FIGURES % n)
+	return out
+
+
+# Start over from a preset: its textures, head, hair, weapon, colours, build and style; the pieces and colours picked here go.
+func use_preset(path: String) -> void:
+	var fig := UvFigure.json(path)
+	doll.figure = path
+	doll.pieces = []
+	doll.colors = {}
+	doll.dye = {}
+	var nb: Array[StringName] = []
+	doll.bare = nb
+	doll.body = StringName(String(fig.get("body", "medium")))
+	doll.style = StringName(String(fig.get("style", "")))
+	doll.species = &""  # the preset's own
+	doll.build = {}
+	doll.garb = {}  # the preset's own garb, hair and beard
+	doll.hair_spec = {}
+	doll.beard_spec = {}
+	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
+	_fill_pickers()
+	_changed()
+
+
+# A container emptied now (its old children gone at once, so new ones keep their names).
+static func _clear(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+func _fill_slots() -> void:
+	_clear(cats)
+	var group := ButtonGroup.new()
+	var first := ""
+	if rig == UvFolk.RIG and not presets().is_empty():
+		var pb := Button.new()
+		pb.name = "presets"
+		pb.text = "Presets"
+		pb.toggle_mode = true
+		pb.button_group = group
+		pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pb.pressed.connect(show_slot.bind("presets"))
+		cats.add_child(pb)
+		first = "presets"
+	for s: Dictionary in slot_list():
+		var b := Button.new()
+		b.name = s["slot"]
+		b.text = String(s["slot"]).capitalize()
+		b.toggle_mode = true
+		b.button_group = group
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(show_slot.bind(s["slot"]))
+		cats.add_child(b)
+		if first == "":
+			first = s["slot"]
+	var want := category if category != "" and cats.has_node(category) else first
+	if want != "":
+		cats.get_node(want).set_meta(Pad.FIRST, true)
+		(cats.get_node(want) as Button).button_pressed = true
+		show_slot(want)
+		(cats.get_node(want) as Button).grab_focus.call_deferred()
+
+
+# The slots to pick from: the rig's (those with something to pick), and on a folk figure the beard after the hair, then hat and robe.
+func slot_list() -> Array:
+	var out := []
+	var folk := rig == UvFolk.RIG
+	for s: Dictionary in UvCatalog.slots(rig):
+		if not UvCatalog.options(rig, s["slot"]).is_empty() or (folk and s["slot"] == "hair"):
+			out.append(s)
+		if folk and s["slot"] == "hair":
+			out.append({"slot": "beard", "title": "a beard on the jaw", "piece": false})
+	if folk:
+		out.append({"slot": "hat", "title": "a garb hat or circlet", "piece": false, "garb": true})
+		out.append({"slot": "robe", "title": "a garb robe", "piece": false, "garb": true})
+	return out
+
+
+# The part the look holds in a slot now: the piece in it, its anchored part, or null (bare, or the spec's own).
+func holding(slot: String) -> SpritePart:
+	for p: SpritePart in doll.pieces:
+		if p and String(p.info().get("slot", p.slot)) == slot:
+			return p
+	return null
+
+
+# Its grid: None (where a slot may be empty), then each part that fits, shown on the figure as it is now.
+func show_slot(slot: String) -> void:
+	category = slot
+	for c: Node in cats.get_children():  # the list follows, whoever asked (Randomize, a preset, a test); without a signal the group
+		if c is Button:                  # doesn't let go of the others, so each is set
+			(c as Button).set_pressed_no_signal(String(c.name) == slot)
+	if slot == "presets":
+		heading.text = "Presets"
+		_clear(grid)
+		var pg := ButtonGroup.new()
+		for path in presets():
+			var fig := UvFigure.json(path)
+			var t := UvDoll.new()
+			t.figure = path
+			var cell := t.still().get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
+			var b := _cell(String(fig.get("title", path.get_file())), ImageTexture.create_from_image(cell), pg)
+			b.button_pressed = doll.figure == path
+			b.pressed.connect(use_preset.bind(path))
+		return
+	var info: Dictionary = {}
+	for s: Dictionary in slot_list():
+		if s["slot"] == slot:
+			info = s
+	if slot in GARB_SLOTS:
+		_garb_grid(slot)
+		return
+	var title := String(info.get("title", ""))
+	heading.text = slot.capitalize() if title.to_lower() == slot else "%s: %s" % [slot.capitalize(), title]  # the title only when it says more
+	_clear(grid)
+	var group := ButtonGroup.new()
+	var is_piece: bool = info.get("piece", true)
+	var now := holding(slot)
+	var cur := String(doll.spec().get(slot, ""))  # an anchored slot's part as the figure shows it (its spec's own, or one picked)
+	var none: Button = null
+	if slot not in KEEP:  # a piece slot left empty shows what the figure wears under it; an anchored one shows nothing there
+		none = _cell("None" if not is_piece else "Own", null, group)
+		if is_piece:
+			none.tooltip_text = "No piece here: what it wears underneath shows"
+		none.button_pressed = now == null if is_piece else cur == ""
+		none.pressed.connect(pick.bind(slot, null))
+	if none and slot in ["hair", "beard"]:  # None: no part and nothing made for the face
+		none.button_pressed = none.button_pressed and (doll.spec().get(slot + "_spec", {}) as Dictionary).is_empty()
+	for p: SpritePart in UvCatalog.options(rig, slot):
+		var b := _cell(p.shown() if p.title != "" else p.texture.resource_path.get_file().get_basename(), _thumb(slot, p), group)
+		b.button_pressed = now == p if is_piece else p.texture.resource_path.trim_prefix("res://") == cur
+		b.pressed.connect(pick.bind(slot, p))
+		if rig == UvFolk.RIG and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
+			b.disabled = true  # greyed out: both hands are on the weapon (docs/folk/weapons.md)
+			b.tooltip_text = "Both hands are on the weapon"
+	if rig == UvFolk.RIG and slot in ["hair", "beard"]:  # made on the spot for this face, in its hair colour (FolkHair)
+		var mine: Dictionary = doll.spec().get(slot + "_spec", {}) if doll.spec().get(slot + "_spec") is Dictionary else {}
+		for v: String in (HAIR_STYLES if slot == "hair" else BEARD_LENGTHS):
+			var sp := _spec_for(slot, v)
+			var b := _cell("%s (made for this face)" % v.capitalize(), _thumb_with(slot, func(t: UvDoll) -> void: _put_spec(t, slot, sp)), group)
+			b.tooltip_text = "%s %s, made for this face" % [v.capitalize(), slot]
+			b.button_pressed = now == null and cur == "" and String(mine.get("style" if slot == "hair" else "length", "")) == v
+			b.pressed.connect(pick_spec.bind(slot, sp))
+
+
+func _cell(label: String, icon: Texture2D, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.custom_minimum_size = Vector2(THUMB + 4, THUMB + 4)
+	if icon:
+		b.icon = icon
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon = false
+	else:
+		b.text = label
+		b.theme_type_variation = &"SmallButton"
+	b.focus_entered.connect(func() -> void: status.text = label)
+	b.mouse_entered.connect(func() -> void: status.text = label)
+	grid.add_child(b)
+	return b
+
+
+# The figure as it stands, wearing p in slot: one still frame, its cell.
+func _thumb(slot: String, p: SpritePart) -> Texture2D:
+	return _thumb_with(slot, func(t: UvDoll) -> void: _put(t, slot, p))
+
+
+# The figure as it stands with a change made to a copy of it (how): one still frame, its cell (the head close up for a head slot).
+func _thumb_with(slot: String, how: Callable) -> Texture2D:
+	var t := doll.copy()  # every field of the look, exactly (a copy through to_dict would drop what a save can't name)
+	how.call(t)
+	var img := t.still()
+	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
+		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
+		head.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
+		return ImageTexture.create_from_image(head)
+	var cell := img.get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
+	return ImageTexture.create_from_image(cell)
+
+
+# Put part p in a doll's slot (null: empty it): a piece replaces the one in its slot; an anchored part replaces its slot's and unbares it.
+static func _put(d: UvDoll, slot: String, p: SpritePart) -> void:
+	var keep: Array[SpritePart] = []
+	for q: SpritePart in d.pieces:
+		if q and String(q.info().get("slot", q.slot)) != slot:
+			keep.append(q)
+	if p:
+		keep.append(p)
+	d.pieces = keep
+	var b: Array[StringName] = []
+	for x: StringName in d.bare:
+		if x != StringName(slot):
+			b.append(x)
+	var piece_slot := (UvRig.rig(d.rig_name()).get("slots", {}) as Dictionary).has(slot)
+	if not p and not piece_slot:
+		b.append(StringName(slot))  # an anchored slot emptied: the spec's own part goes too
+	d.bare = b
+	if slot in ["hair", "beard"]:
+		d.set(slot + "_spec", {})  # a part picked (or none): nothing made for the face over it
+	if slot == "helmet" and p and d.rig_name() == UvFolk.RIG:  # a helmet put on: the garb's hat or circlet comes off
+		var g := d.garb.duplicate(true)
+		g["hat"] = {}
+		g["circlet"] = {}
+		d.garb = g
+
+
+func pick(slot: String, p: SpritePart) -> void:
+	_put(doll, slot, p)
+	status.text = "%s: %s" % [slot.capitalize(), p.shown() if p else "none"]
+	if rig == UvFolk.RIG:  # two hands on a weapon and an off-hand item don't go together (docs/folk/weapons.md)
+		for s: String in FolkGrip.settled(doll.spec(), slot):
+			if s in ["weapon", "offhand"]:
+				_put(doll, s, null)
+				status.text += " (off hand cleared: both hands on the weapon)" if s == "offhand" else " (weapon cleared: it needs both hands)"
+	_changed()
+
+
+# Hair or a beard made for the figure's own face (FolkHair), in its hair colour: the part in that slot goes.
+func pick_spec(slot: String, sp: Dictionary) -> void:
+	_put_spec(doll, slot, sp)
+	status.text = "%s: %s, made for this face" % [slot.capitalize(), String(sp.get("style", sp.get("length", "")))]
+	_changed()
+
+
+static func _put_spec(d: UvDoll, slot: String, sp: Dictionary) -> void:
+	_put(d, slot, null)
+	var b: Array[StringName] = []
+	for x: StringName in d.bare:
+		if x != StringName(slot):
+			b.append(x)
+	d.bare = b
+	d.set(slot + "_spec", sp.duplicate(true))  # (UvDoll.spec drops the spec's own hair or beard part for it)
+
+
+# A spec for hair style or beard length v, in the hair's colour as the figure shows it (its dye, else its own hair ramp).
+func _spec_for(slot: String, v: String) -> Dictionary:
+	var f := doll.spec()
+	var r: Variant = (f.get("ramps", {}) as Dictionary).get("hair", "")
+	var out := {"style": v} if slot == "hair" else {"length": v}
+	if v == "long" and slot == "hair":
+		out = {"style": "long", "length": "long"}
+	if r is String and r != "":
+		out["ramp"] = r
+	out["seed"] = 1
+	return out
+
+
+# ---- garb: hat and robe grids, their choices and colours
+
+# A garment's config as the figure wears it now: the doll's own, else its spec's ({} for none). kind: hat, robe or circlet.
+func garb_cfg(kind: String) -> Dictionary:
+	if doll.garb.has(kind):
+		return doll.garb[kind]
+	var g: Variant = UvFigure.json(UvFigure.res(doll.figure)).get("garb", {})
+	return (g as Dictionary).get(kind, {}) if g is Dictionary else {}
+
+
+# Wear a garment (cfg {} takes it off). A hat takes the circlet off and the other way round, and either takes off a helmet piece.
+func pick_garb(kind: String, cfg: Dictionary) -> void:
+	_put_garb(doll, kind, cfg)
+	status.text = "%s: %s" % [kind.capitalize(), String(cfg.get("id", "made here")) if not cfg.is_empty() else "none"]
+	_changed()
+
+
+static func _put_garb(d: UvDoll, kind: String, cfg: Dictionary) -> void:
+	var g := d.garb.duplicate(true)
+	g[kind] = cfg.duplicate(true)
+	if kind in ["hat", "circlet"]:
+		g["circlet" if kind == "hat" else "hat"] = {}
+		if not cfg.is_empty():
+			var keep: Array[SpritePart] = []
+			for q: SpritePart in d.pieces:
+				if q and String(q.info().get("slot", q.slot)) != "helmet":
+					keep.append(q)
+			d.pieces = keep
+	d.garb = g
+
+
+# One choice or colour of a worn garment changed (its key to value): the garment is made anew from its config.
+func set_garb(kind: String, key: String, value: Variant) -> void:
+	var cfg := garb_cfg(kind).duplicate(true)
+	if cfg.is_empty():
+		return
+	cfg[key] = value
+	_put_garb(doll, kind, cfg)
+	status.text = "%s %s: %s" % [kind.capitalize(), key.replace("_", " "), str(value)]
+	_changed()
+
+
+# The hat grid (None, each hat sample, each circlet sample) or the robe grid (None, each robe sample), on the figure itself.
+func _garb_grid(slot: String) -> void:
+	heading.text = "Hat: hats, mitres, caps and circlets" if slot == "hat" else "Robe: wizard, cleric and warlock robes"
+	_clear(grid)
+	var group := ButtonGroup.new()
+	var kinds := ["hat", "circlet"] if slot == "hat" else ["robe"]
+	var worn := ""
+	for k: String in kinds:
+		if not garb_cfg(k).is_empty():
+			worn = k
+	var none := _cell("None", null, group)
+	none.button_pressed = worn == ""
+	none.pressed.connect(func() -> void:
+		for k: String in kinds:
+			_put_garb(doll, k, {})
+		status.text = "%s: none" % slot.capitalize()
+		_changed())
+	for k: String in kinds:
+		var samples: Dictionary = FolkGarb.samples(k + "s") if FolkGarb.samples(k + "s") is Dictionary else {}
+		var names: Array = samples.keys()
+		for n: String in names:
+			var cfg: Dictionary = (samples[n] as Dictionary).duplicate(true)
+			cfg["id"] = n
+			var b := _cell("%s %s" % [n.replace("-", " ").capitalize(), k], _thumb_with(slot, func(t: UvDoll) -> void: _put_garb(t, k, cfg)), group)
+			b.tooltip_text = "%s: %s" % [k.capitalize(), n.replace("-", " ")]
+			b.button_pressed = worn == k and String(garb_cfg(k).get("id", "")) == n
+			b.pressed.connect(pick_garb.bind(k, cfg))
+
+
+# A worn garment's choices (pattern, kind, sleeves, length, hood ...) and colours (cloth, trim, pattern ...): rows over the colours.
+func _fill_garb(slot: String) -> void:
+	var kinds := ["hat", "circlet"] if slot == "hat" else ["robe"]
+	for kind: String in kinds:
+		var cfg := garb_cfg(kind)
+		if cfg.is_empty():
+			continue
+		var base: Dictionary = FolkGarb.HAT if kind == "hat" else FolkGarb.ROBE if kind == "robe" else FolkGarb.CIRCLET
+		var head := Label.new()
+		head.text = "%s: %s" % [kind.capitalize(), String(cfg.get("id", "made here")).replace("-", " ")]
+		head.theme_type_variation = &"Small"
+		colours.add_child(head)
+		var picks := HFlowContainer.new()
+		picks.name = "Garb_" + kind
+		colours.add_child(picks)
+		for pk: Array in GARB_PICKS.get(kind, []):
+			var choices: Variant = FolkGarb.samples(String(pk[1]))
+			if not choices is Array:
+				continue
+			var ob := OptionButton.new()
+			ob.name = String(pk[0])
+			ob.theme_type_variation = &"SmallButton"
+			ob.tooltip_text = String(pk[0]).replace("_", " ")
+			var now := String(cfg.get(pk[0], base.get(pk[0], "")))
+			for c: Variant in choices:
+				ob.add_item("%s: %s" % [String(pk[0]).replace("_", " ").capitalize(), String(c)])
+				ob.set_item_metadata(ob.item_count - 1, String(c))
+				if String(c) == now:
+					ob.select(ob.item_count - 1)
+			ob.item_selected.connect(func(i: int) -> void: set_garb(kind, String(pk[0]), String(ob.get_item_metadata(i))))
+			picks.add_child(ob)
+		for ck: String in GARB_COLOURS.get(kind, []):
+			var line := HBoxContainer.new()
+			line.name = "%s_%s" % [kind, ck]
+			colours.add_child(line)
+			var l := Label.new()
+			l.text = ck.replace("_color", "").replace("_", " ").capitalize()
+			l.custom_minimum_size = Vector2(40, 0)
+			l.theme_type_variation = &"Small"
+			line.add_child(l)
+			var wheel := ColorPickerButton.new()
+			wheel.name = "Custom"
+			wheel.custom_minimum_size = Vector2(18, 10)
+			wheel.edit_alpha = false
+			var v := String(cfg.get(ck, base.get(ck, "")))
+			wheel.color = Color(v) if v.begins_with("#") and Color.html_is_valid(v) else Color.GRAY
+			var picker := wheel.get_picker()
+			for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
+					["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
+				picker.set(kv[0], kv[1])
+			line.add_child(wheel)
+			var hex := LineEdit.new()
+			hex.name = "Hex"
+			hex.max_length = 7
+			hex.custom_minimum_size = Vector2(46, 0)
+			hex.theme_type_variation = &"Small"
+			hex.placeholder_text = "#"
+			hex.text = v if v.begins_with("#") else ""
+			hex.text_submitted.connect(func(t: String) -> void:
+				var code := t.strip_edges().trim_prefix("#")
+				if Color.html_is_valid(code) and code.length() == 6:
+					set_garb(kind, ck, "#" + code.to_lower())
+				else:
+					status.text = "%s: a hex code is six digits 0-9 and a-f, like #3a7bd5" % ck.capitalize())
+			wheel.popup_closed.connect(func() -> void: set_garb(kind, ck, "#" + wheel.color.to_html(false)))  # made anew once the wheel closes
+			line.add_child(hex)
+
+
+# ---- colours
+
+# A row per material the figure shows: its ramps as swatches, the colour wheel (any colour, hex) and a way back to the figure's own.
+func _fill_colours() -> void:
+	_clear(colours)
+	if category in GARB_SLOTS and rig == UvFolk.RIG:
+		_fill_garb(category)
+	for m in UvCatalog.materials(doll.spec()):
+		var line := HBoxContainer.new()
+		line.name = m
+		colours.add_child(line)
+		var l := Label.new()
+		l.text = m.capitalize()
+		l.custom_minimum_size = Vector2(40, 0)
+		l.theme_type_variation = &"Small"
+		line.add_child(l)
+		var row := HFlowContainer.new()  # swatches, the wheel and the hex field wrap rather than widen the screen
+		row.name = "Picks"
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(row)
+		for rn in PartData.ramp_names(m):
+			var tones := PartData.ramp(m, rn)
+			var sw := Button.new()
+			sw.name = rn
+			sw.custom_minimum_size = Vector2(10, 10)
+			var st := StyleBoxFlat.new()
+			st.bg_color = tones[tones.size() >> 1] if not tones.is_empty() else Color.GRAY
+			st.border_color = Ui.GOLD if String(doll.dye.get(m, "")) == rn else Color(0, 0, 0, 0.6)
+			st.set_border_width_all(1)
+			for k in ["normal", "hover", "pressed", "focus"]:
+				sw.add_theme_stylebox_override(k, st)
+			sw.pressed.connect(func() -> void: set_ramp(m, rn))
+			sw.focus_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])  # a pad has no hover: the status line names it
+			sw.mouse_entered.connect(func() -> void: status.text = "%s: %s" % [m.capitalize(), rn])
+			row.add_child(sw)
+		var wheel := ColorPickerButton.new()
+		wheel.name = "Custom"
+		wheel.custom_minimum_size = Vector2(18, 10)
+		wheel.edit_alpha = false
+		wheel.color = doll.colors.get(m, _shown(m))
+		var picker := wheel.get_picker()
+		for kv: Array in [["picker_shape", ColorPicker.SHAPE_HSV_WHEEL], ["presets_visible", false], ["can_add_swatches", false],
+				["sampler_visible", false], ["color_modes_visible", false], ["sliders_visible", false], ["hex_visible", true], ["edit_alpha", false]]:
+			picker.set(kv[0], kv[1])
+		wheel.focus_entered.connect(func() -> void: status.text = "%s: any colour" % m.capitalize())
+		row.add_child(wheel)
+		var hex := LineEdit.new()  # the colour as #rrggbb, typed or pasted (Enter); the wheel and the field follow each other
+		hex.name = "Hex"
+		hex.max_length = 7
+		hex.custom_minimum_size = Vector2(46, 0)
+		hex.theme_type_variation = &"Small"
+		hex.placeholder_text = "#"
+		if doll.colors.has(m) or doll.dye.has(m):
+			hex.text = "#" + wheel.color.to_html(false)  # the colour picked, as a code (the figure's own: nothing to show)
+		hex.text_submitted.connect(func(t: String) -> void:
+			var code := t.strip_edges().trim_prefix("#")
+			if Color.html_is_valid(code) and code.length() == 6:
+				wheel.color = Color.html(code)
+				set_colour(m, wheel.color)
+			else:
+				status.text = "%s: a hex code is six digits 0-9 and a-f, like #3a7bd5" % m.capitalize())
+		wheel.color_changed.connect(func(c: Color) -> void:
+			hex.text = "#" + c.to_html(false)
+			set_colour(m, c))
+		row.add_child(hex)
+		var own := Button.new()
+		own.name = "Own"
+		own.text = "Own"
+		own.theme_type_variation = &"SmallButton"
+		own.pressed.connect(func() -> void: set_ramp(m, ""))
+		row.add_child(own)
+
+
+# A material's middle tone as the figure shows it now (the wheel opens on it).
+func _shown(m: String) -> Color:
+	var r: Variant = doll.spec().get("ramps", {}).get(m)
+	if r is String and r != "":
+		var t := PartData.ramp(m, r)
+		if not t.is_empty():
+			return t[t.size() >> 1]
+	return Color.GRAY
+
+
+# A named ramp for a material ("" back to its own colours).
+func set_ramp(m: String, ramp: String) -> void:
+	doll.colors.erase(m)
+	if ramp == "":
+		doll.dye.erase(m)
+	else:
+		doll.dye[m] = ramp
+	status.text = "%s: %s" % [m.capitalize(), ramp if ramp else "its own"]
+	_changed()
+
+
+# Any colour for a material: a dye (PartOps.dye_ramp), redrawn once the wheel rests.
+func set_colour(m: String, c: Color) -> void:
+	doll.dye.erase(m)
+	doll.colors[m] = c
+	status.text = "%s: #%s" % [m.capitalize(), c.to_html(false)]
+	_redraw.start()
+
+
+# ---- drawing
+
+func _changed() -> void:
+	_show()
+	if grid and category != "":
+		show_slot(category)
+	_fill_colours()
+
+
+# A live effect played over the animation once (the preview of a wince): its steps on the frame showing.
+func wince(effect: String) -> void:
+	_wince.clear()
+	var n := DollLook.resolve(doll.frames(), StringName(anim))
+	for step: Dictionary in UvFolk.effect(effect).get("steps", []):
+		var tex := doll.live_texture(n, _at, step)
+		if not tex:
+			status.text = "Live effects play on folk figures"
+			return
+		var big := tex.get_image()
+		big.resize(big.get_width() * zoom, big.get_height() * zoom, Image.INTERPOLATE_NEAREST)
+		_wince.append(ImageTexture.create_from_image(big))
+	status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim]
+	if not _wince.is_empty():
+		preview.texture = _wince.pop_front()
+		_tick.start()
+
+
+# The chosen animation, playing.
+func _show() -> void:
+	_frames.clear()
+	for img in doll.images_of(anim):
+		var big := img.duplicate() as Image
+		big.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
+		_frames.append(ImageTexture.create_from_image(big))
+	_at = 0
+	preview.texture = _frames[0] if not _frames.is_empty() else null
+	if is_inside_tree() and _frames.size() > 1:
+		_tick.start()
+	else:
+		_tick.stop()
+
+
+func _step() -> void:
+	if not _wince.is_empty():
+		preview.texture = _wince.pop_front()
+		return
+	if _frames.is_empty():
+		return
+	_at = (_at + 1) % _frames.size()
+	preview.texture = _frames[_at]
+
+
+# ---- the look's fate
+
+func randomize_look() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for s: Dictionary in UvCatalog.slots(rig):
+		var opts := UvCatalog.options(rig, s["slot"])
+		if opts.is_empty():
+			continue
+		var none := 0 if String(s["slot"]) in KEEP else 1
+		var k := rng.randi_range(0, opts.size() - 1 + none)
+		_put(doll, s["slot"], opts[k] if k < opts.size() else null)
+	doll.colors.clear()
+	for m in UvCatalog.materials(doll.spec()):
+		var names := PartData.ramp_names(m)
+		if not names.is_empty() and rng.randf() < 0.7:
+			doll.dye[m] = names[rng.randi_range(0, names.size() - 1)]
+	status.text = "A new look"
+	_changed()
+
+
+func reset_look() -> void:
+	var d := UvDoll.from_dict(saved)
+	if d:
+		doll = d
+	status.text = "Back to the saved look"
+	_changed()
+
+
+# Into its roster entry (Unit.from_dict dresses it so in every battle), and the save.
+func save_look() -> void:
+	saved = doll.to_dict()
+	if who >= 0 and who < Game.roster.size():
+		Game.roster[who]["figure"] = saved.duplicate(true)  # its own copy: the look here and the roster's never share a dictionary
+		if travels:
+			Save.save()
+		status.text = "Saved: %s wears it from the next battle" % Game.roster[who].get("name", "")
+	else:
+		status.text = "A dev figure has no roster entry: Save doll file keeps it"
+
+
+# A doll file (res://Dolls/tavern_<n>.tres), only in the editor: a unit scene takes it (python3 Util/unit.py new <id> --doll ...).
+func save_doll() -> String:
+	var n := 1
+	while ResourceLoader.exists("res://Dolls/tavern_%d.tres" % n):
+		n += 1
+	var path := "res://Dolls/tavern_%d.tres" % n
+	var d := UvDoll.from_dict(doll.to_dict())
+	var err := ResourceSaver.save(d, path) if travels else OK
+	status.text = "Wrote %s" % path if err == OK else "Couldn't write %s (%s)" % [path, error_string(err)]
+	return path
+
+
+func leave() -> void:
+	if travels:
+		Home.come_back_from(Home.TAVERN)
+		get_tree().change_scene_to_file(Home.SCENE)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed(&"cancel") or e.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		leave()

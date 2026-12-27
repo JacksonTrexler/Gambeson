@@ -6,8 +6,12 @@ shader_type canvas_item;
 // COLOR comes in already holding the texture times the node's modulate: sampling the texture again
 // would square every colour, darkening the sprite.
 uniform float saturation : hint_range(0.0, 1.0) = 1.0;
+// A hit's flash (Unit.flash_hit(), FolkReact): the sprite tinted this far toward flash_color, deeper the harder the blow; 0 none.
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 flash_color : source_color = vec4(0.9, 0.08, 0.06, 1.0);
 
 void fragment() {
 	float grey = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
 	COLOR.rgb = mix(vec3(grey), COLOR.rgb, saturation);
+	COLOR.rgb = mix(COLOR.rgb, flash_color.rgb * max(grey, 0.35) * 2.2, flash);
 }

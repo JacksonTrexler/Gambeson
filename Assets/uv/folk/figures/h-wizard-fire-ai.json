@@ -1,0 +1,85 @@
+{
+ "title": "fire wizard ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-fire-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-face-ai.png",
+ "hair": "Assets/uv/parts/folk/gen-hair-brunette-wild-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/staff-nne-ai.png",
+ "ramps": {
+  "skin": "#b08a6c",
+  "hair": "#5a3420",
+  "eye": "black",
+  "pants": "umber",
+  "boots": "black",
+  "shirt": "linen"
+ },
+ "element": "fire",
+ "tags": [
+  "wizard"
+ ],
+ "garb": {
+  "hat": {
+   "id": "fire",
+   "color": "#8e2a1c",
+   "trim": "#4a1a12",
+   "pattern": "sigils",
+   "pattern_color": "#ff9a30",
+   "density": 3,
+   "seed": 4,
+   "tip": 9,
+   "flop": 3,
+   "brim": 12,
+   "pattern_tags": [
+    "radiating=#ff9a30"
+   ]
+  },
+  "robe": {
+   "id": "fire",
+   "color": "#9a2e1e",
+   "trim": "#4a1a12",
+   "pattern": "sigils",
+   "pattern_color": "#ff9a30",
+   "seed": 4,
+   "width": 2,
+   "belt": "#2a1a14",
+   "pattern_tags": [
+    "radiating=#b8482a"
+   ]
+  }
+ },
+ "_want": {
+  "hair": "Assets/uv/parts/folk/gen-hair-brunette-wild-ai.png"
+ },
+ "helmet": "Assets/uv/parts/folk/gen-hat-fire-ai.png",
+ "material_tags": {
+  "robe_pattern": [
+   "radiating=#b8482a"
+  ],
+  "hat_pattern": [
+   "radiating=#ff9a30"
+  ]
+ },
+ "_garb_made": {
+  "tags": {
+   "robe_pattern": [
+    "radiating=#b8482a"
+   ],
+   "hat_pattern": [
+    "radiating=#ff9a30"
+   ]
+  },
+  "robe": "Assets/uv/pieces/folk/gen-robe-fire-ai.png",
+  "helmet": "Assets/uv/parts/folk/gen-hat-fire-ai.png"
+ }
+}

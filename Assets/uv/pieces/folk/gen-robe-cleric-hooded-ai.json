@@ -1,0 +1,133 @@
+{
+ "title": "robe cleric-hooded ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#b9ae9e",
+   "#cbc1ad",
+   "#ddd4bc",
+   "#efe8cb"
+  ],
+  "robe_trim": [
+   "#7c542d",
+   "#8e6634",
+   "#a07a3a",
+   "#b28f40"
+  ],
+  "robe_pattern": [
+   "#7c5430",
+   "#8e6637",
+   "#a07a3d",
+   "#b28f43"
+  ],
+  "hood": [
+   "#b9aea1",
+   "#cbc1b0",
+   "#ddd4bf",
+   "#efe8ce"
+  ],
+  "robe_belt": [
+   "#7c5433",
+   "#8e663a",
+   "#a07a40",
+   "#b28f46"
+  ],
+  "symbol": [
+   "#bc8236",
+   "#ce983b",
+   "#e0b040",
+   "#f2ca45"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 0,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "belt": {
+   "material": "robe_belt",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "symbol": {
+   "material": "symbol",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "#a07a3a",
+  "belt_style": "cord",
+  "belt_tags": [],
+  "color": "#ddd4bc",
+  "density": 3,
+  "folds": 3,
+  "hem": "plain",
+  "hood": "up",
+  "hood_color": "",
+  "hood_depth": 1,
+  "hood_peak": 0,
+  "hood_style": "plain",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "cleric-hooded",
+  "length": "ankle",
+  "mantle": "none",
+  "mantle_color": "",
+  "mantle_tags": [],
+  "pattern": "circle",
+  "pattern_color": "#a07a3a",
+  "pattern_tags": [],
+  "seed": 6,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "circle",
+  "symbol_color": "#e0b040",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#a07a3a",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 0
+ },
+ "garb_sig": "d55a249a",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-cleric-hooded-skirt-ai.png"
+}

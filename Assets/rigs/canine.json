@@ -1,0 +1,120 @@
+{
+ "_note": "A four-legged body plan in profile, facing right (figures face one side and flip). Wolves, dogs, foxes and jackals share it: their differences are the head, tail, coat texture, dyes and body parameters. Drawings are lettered like the humanoid's (Util/uv.py bake reads `rig canine` at the top of a drawing); anchors, seams and the body derivation come from this file, so a new body plan is a new file, not new code.",
+ "title": "canine",
+ "kind": "quadruped",
+ "facing": "right",
+ "cell": 32,
+ "origin": [16, 30],
+ "grid": {"w": 24, "x0": -12, "frame_h": 18},
+ "texture": [24, 18],
+ "regions": {"1": "fur", "2": "belly", "3": "paw", "4": "ruff"},
+ "letters": {
+  "n": {"region": 4, "part": "neck"},
+  "c": {"region": 4, "part": "chest"},
+  "B": {"region": 1, "part": "back"},
+  "u": {"region": 2, "part": "belly"},
+  "h": {"region": 1, "part": "haunch"},
+  "f": {"region": 1, "part": "foreleg (near)"},
+  "g": {"region": 1, "part": "foreleg (far)"},
+  "j": {"region": 1, "part": "hind leg (near)"},
+  "k": {"region": 1, "part": "hind leg (far)"},
+  "p": {"region": 3, "part": "fore paw (near)"},
+  "q": {"region": 3, "part": "fore paw (far)"},
+  "P": {"region": 3, "part": "hind paw (near)"},
+  "Q": {"region": 3, "part": "hind paw (far)"}
+ },
+ "rest": [
+  "........................",
+  "........................",
+  "........................",
+  "........................",
+  "...................nn...",
+  "..................nnn...",
+  "...hhBBBBBBBBBBBBcnnn...",
+  "..hhhBBBBBBBBBBBBccn....",
+  "..hhhBBBBBBBBBBBBccc....",
+  "..hhhuuuuuuuuuuuuccc....",
+  "...hhuuuuuuuuuuuucc.....",
+  "...jj.kk........ff.gg...",
+  "...jj.kk........ff.gg...",
+  "...jj.kk........ff.gg...",
+  "...jj.kk........ff.gg...",
+  "...jj.kk........ff.gg...",
+  "...jj.kk........ff.gg...",
+  "...PPPQQQ.......ppqqq..."
+ ],
+ "anchors": {
+  "neck": {"of": "n", "y": "top", "x": "front", "_": "where the head's joint sits"},
+  "tail": {"of": "h", "y": "top", "x": "back", "_": "where the tail's joint sits"},
+  "back": {"of": "B", "y": "top", "x": "mid", "_": "a saddle or a rider"},
+  "paw_f": {"of": "p", "y": "bottom", "x": "mid"},
+  "paw_h": {"of": "P", "y": "bottom", "x": "mid"}
+ },
+ "seams": {
+  "barrel": {"of": "B", "x": "mid", "_": "body_len repeats or drops the columns here"},
+  "leg": {"of": "fj", "y": "top", "_": "leg_h repeats or drops the rows here: everything above rises"},
+  "girth": {"of": "u", "y": "top", "_": "girth repeats or drops the rows here"}
+ },
+ "params": {
+  "body_len": {"doc": "columns added (or removed) mid-back: a longer or shorter body", "min": -5, "max": 5},
+  "leg_h": {"doc": "rows added (or removed) at the top of the legs: taller or shorter legs", "min": -3, "max": 3},
+  "girth": {"doc": "rows added (or removed) at the top of the belly: a deeper or slighter body", "min": -2, "max": 3}
+ },
+ "derive": [
+  {"param": "leg_h", "axis": "y", "at": "leg", "away": -1},
+  {"param": "girth", "axis": "y", "at": "girth", "away": -1},
+  {"param": "body_len", "axis": "x", "at": "barrel", "away": 1}
+ ],
+ "bodies": {
+  "small": {"body_len": -4, "leg_h": -2, "girth": -1},
+  "medium": {},
+  "large": {"body_len": 1, "leg_h": 1, "girth": 1}
+ },
+ "layers": ["coat", "barding", "collar"],
+ "slots": {
+  "coat": {"title": "the coat under everything", "letters": "*"},
+  "barding": {"title": "barding or a blanket over back, belly and chest", "letters": "Bucnh"},
+  "collar": {"title": "a collar or a mane", "letters": "n"}
+ },
+ "anchored": {
+  "tail": {"title": "a tail", "anchor": "tail", "under": true},
+  "head": {"title": "a head (its eye is drawn in it)", "anchor": "neck"},
+  "horns": {"title": "horns, antlers or a crest", "on": "head", "point": "crown"}
+ },
+ "poses": {
+  "head": ["rest", "bite", "howl", "low"],
+  "tail": ["rest", "up", "down"]
+ },
+ "bases": {"stand": "Assets/uv/canine/stand-canine-ai.png", "walk": "Assets/uv/canine/walk-canine-ai.png"},
+ "_animations": "Unit states (anims.json unit_states) find their animation here by name: waiting plays idle, attacking attack, hit hurt and so on. plays names what attacking, heavy and agile play (a beast's attack families: bite, pounce, claw); an action (roar, alert) plays its own name if it is here. A sub-frame: base, f (a frame's name), dx, dy (the whole figure), head [dx, dy] (the head and what rides it), poses {head, tail} over the frame's own.",
+ "plays": {"attacking": "bite", "heavy": "pounce", "agile": "claw"},
+ "animations": {
+  "idle": {"fps": 3, "loop": true, "frames": [
+   {"base": "stand", "f": "stand"},
+   {"base": "stand", "f": "stand", "head": [0, 1]},
+   {"base": "stand", "f": "stand"},
+   {"base": "stand", "f": "stand", "poses": {"tail": "up"}}]},
+  "walk": {"fps": 6, "loop": true, "frames": [
+   {"base": "walk", "f": "walk1"}, {"base": "walk", "f": "walk2"}, {"base": "walk", "f": "walk3"}, {"base": "walk", "f": "walk4"}]},
+  "bite": {"fps": 8, "loop": false, "frames": [
+   {"base": "stand", "f": "crouch"}, {"base": "stand", "f": "lunge"}, {"base": "stand", "f": "lunge", "dx": 1}, {"base": "stand", "f": "lunge"}, {"base": "stand", "f": "stand"}]},
+  "pounce": {"fps": 8, "loop": false, "frames": [
+   {"base": "stand", "f": "crouch"}, {"base": "stand", "f": "crouch", "dy": 1}, {"base": "stand", "f": "pounce", "dx": 1}, {"base": "stand", "f": "pounce", "dx": 2, "dy": -1}, {"base": "stand", "f": "lunge", "dx": 2}, {"base": "stand", "f": "stand"}]},
+  "claw": {"fps": 8, "loop": false, "frames": [
+   {"base": "stand", "f": "crouch"}, {"base": "stand", "f": "claw"}, {"base": "stand", "f": "claw", "dx": 1}, {"base": "stand", "f": "stand"}]},
+  "howl": {"fps": 4, "loop": false, "frames": [
+   {"base": "stand", "f": "howl", "poses": {"head": "rest"}}, {"base": "stand", "f": "howl"}, {"base": "stand", "f": "howl", "head": [0, -1]}, {"base": "stand", "f": "howl"}, {"base": "stand", "f": "stand"}]},
+  "hurt": {"fps": 6, "loop": false, "frames": [
+   {"base": "stand", "f": "recoil", "dx": -1}, {"base": "stand", "f": "recoil"}, {"base": "stand", "f": "stand"}]},
+  "debuffed": {"fps": 2, "loop": true, "frames": [
+   {"base": "stand", "f": "stand", "poses": {"head": "low", "tail": "down"}}, {"base": "stand", "f": "stand", "head": [0, 1], "poses": {"head": "low", "tail": "down"}}]},
+  "downed": {"fps": 1.5, "loop": true, "frames": [
+   {"base": "stand", "f": "lie"}, {"base": "stand", "f": "lie", "head": [0, 1]}]},
+  "defeated": {"fps": 6, "loop": false, "frames": [
+   {"base": "stand", "f": "recoil"}, {"base": "stand", "f": "lie"}, {"base": "stand", "f": "collapse"}]},
+  "cast": {"like": "howl"},
+  "roar": {"like": "howl"},
+  "alert": {"fps": 6, "loop": false, "frames": [
+   {"base": "stand", "f": "stand", "poses": {"tail": "up"}}, {"base": "stand", "f": "stand", "head": [0, -1], "poses": {"tail": "up"}}, {"base": "stand", "f": "stand"}]}
+ }
+}

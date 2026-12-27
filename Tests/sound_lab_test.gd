@@ -105,3 +105,20 @@ func test_review() -> void:
 	ok(back[0].review == "kept" and not back[1].has("review") and text.contains("1234") and not text.contains("1234.0") and text.contains("0.5"),
 			"review set, the rest kept: %s" % text.replace("\n", " "))
 	clean()
+
+
+# The sliders sit in two columns at the design widths of the desktop sizes (wide 480, mac 504, mac_big 512), so the last row (Fade out) stays in
+# view at 1920x1080 (?873); a narrow, landscape-shaped screen keeps one column.
+func test_sliders_two_columns_on_desktop_widths() -> void:
+	var lab: SoundLab = load("res://Scenes/SoundLab/sound_lab.tscn").instantiate()
+	lab.dirs = dirs()
+	tree.root.add_child(lab)
+	for w in [480.0, 504.0, 512.0]:
+		lab.size = Vector2(w, 270)
+		lab._layout()
+		ok(lab._grid.columns == 6, "two columns of sliders at %d design px" % w)
+	lab.size = Vector2(300, 200)
+	lab._layout()
+	ok(lab._grid.columns == 3, "one column when narrow")
+	lab.free()
+	clean()

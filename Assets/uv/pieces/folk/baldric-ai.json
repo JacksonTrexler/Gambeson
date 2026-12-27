@@ -1,0 +1,15 @@
+{
+ "title": "baldric and belt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "accessory",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ]
+ }
+}

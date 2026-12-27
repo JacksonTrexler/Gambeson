@@ -1,0 +1,21 @@
+{
+ "title": "green cap hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-green-cap.png",
+ "joint": [
+  4,
+  8
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#4b4937",
+   "#38681b",
+   "#4c7035",
+   "#708039"
+  ]
+ }
+}

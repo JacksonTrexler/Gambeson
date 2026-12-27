@@ -2,11 +2,9 @@ class_name Catalogue
 extends RefCounted
 
 # What a builder can pick from, by class: the data files of each kind (Skills/, Effects/, Roles/...), the behaviour scripts,
-# the unit scenes, and the drafts saved from the builders (user://forge/drafts/<kind>). One map from a class name to where its
+# the unit scenes, and the drafts saved from the builders (Drafts.drafts(): user://forge/drafts/<kind>). One map from a class name to where its
 # files live, so every picker (Fields.Pick, Fields.List, the builders' Start from and Open lists) reads the same answer: a
 # new kind of data needs one line here, not a picker of its own.
-
-const DRAFTS := "user://forge/drafts"  # (drafts from user://builders are copied here once: Drafts.migrate_old())
 
 # Class name -> the content kind (Content.KINDS) whose folders it lists: the game's, then the player's (Content.dirs(), the one source).
 const KINDS := {&"Skill": &"skill", &"Effect": &"effect", &"Item": &"item", &"Terrain": &"terrain", &"ArenaSetup": &"arena", &"Cue": &"cue"}
@@ -114,7 +112,7 @@ static func paths(cls: StringName) -> Array[String]:
 			if p.ends_with(".tres"):
 				out.append(p)
 		if cls == &"Skill":
-			out.append_array(_in(DRAFTS + "/skills"))
+			out.append_array(_in(Drafts.drafts() + "/skills"))
 		return out
 	for d: String in DIRS.get(cls, []):
 		out.append_array(_in(d))
@@ -155,8 +153,8 @@ static func units() -> Array[Entry]:
 	var out: Array[Entry] = []
 	for s: PackedScene in Army.scenes():
 		out.append(Entry.new(s.resource_path.get_file().get_basename().capitalize(), s.resource_path, func() -> PackedScene: return s))
-	for f: String in files(DRAFTS + "/units", ".tscn"):
-		var p := DRAFTS + "/units/" + f
+	for f: String in files(Drafts.drafts() + "/units", ".tscn"):
+		var p := Drafts.drafts() + "/units/" + f
 		out.append(Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Resource: return load(p)))
 	return out
 

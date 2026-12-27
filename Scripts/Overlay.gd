@@ -49,6 +49,10 @@ var _dice := RandomNumberGenerator.new()  # spinning dice, kept off the global R
 var fog: Sprite2D  # the fog of war (fog_of_war()): a pixel a tile over the map's used rect, above this, below the units
 var _fog_img: Image
 var memory: TileMapLayer  # the explored ground out of sight, frozen to the look last seen (fog_of_war()): a copy of the map's cells, over it
+var memory_ground: TileMapLayer  # ...and of the Ground layer's display cells (Battle.ground), clipped to the frozen cells (_memory_clip)
+var memory_over: TileMapLayer  # ...and of its Over layer's (a Flood as last seen), over memory_ground in the same clip
+var _memory_clip: FogMask.Clip  # lays the frozen cells, soft-edged (FogMask.lay); memory_ground, its child, shows only inside them (clip_children)
+var _frozen: Dictionary[Vector2i, bool] = {}  # cells frozen onto memory / memory_ground
 var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, marks}: its ground effects as last seen, drawn while it's out of sight (_freeze())
 var _fog_rect := Rect2i()
 var _fog_key := []  # the side's eyes (cells and ranges) the fog was last drawn for
@@ -241,6 +245,8 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 				var levels := _levels(b, sel, s, c)
 				for at in levels:
 					draw_rect(_rect(at, 1), Color(ZONE, 0.18 + 0.12 * levels[at]))
+				if levels.is_empty():  # a one-tile cast with no footprint (jump, summon, guard): the tile itself
+					_brackets(_rect(c, 1.5), Color(col, pulse), 6.0)
 		return
 	_ring(_center(sel.cell), b.skill_range(sel, s) * TILE, Color(col, 0.55), true)
 	for u in hud.marked:
@@ -250,8 +256,8 @@ func _draw_targeting(sel: Unit, s: Skill, pulse: float) -> void:
 			draw_rect(_rect(u.cell, 1.5), Color(mark, 0.18))
 
 
-# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), else
-# Battle.zone_levels() at its rank.
+# The levels an area skill would lay about c, for its preview: its behaviours' own (levels(): zone, layer - their Pattern), and
+# level 1 on any other tile of its footprint (Skill.footprint(): fireball, flamewall, a star tile placed).
 func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i, int]:
 	var out: Dictionary[Vector2i, int] = {}
 	var cast := b.cast_of(sel, s, null, sel.rank(s), s.hostile)
@@ -260,7 +266,10 @@ func _levels(b: Battle, sel: Unit, s: Skill, c: Vector2i) -> Dictionary[Vector2i
 			var lv: Dictionary = x.call(&"levels", cast, c)
 			for at: Vector2i in lv:
 				out[at] = maxi(out.get(at, 0), lv[at])
-	return out if not out.is_empty() else b.zone_levels(sel.rank(s), c)
+	for at in s.footprint(b, sel, c):
+		if at not in out:
+			out[at] = 1
+	return out
 
 
 # The foes picked by hand (HUD.picked): brackets and their number, of the most the skill takes.
@@ -370,6 +379,8 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	if not b.sight or f == null:
 		if fog:
 			fog.hide()
+		if b.ground:
+			b.ground.show_only(null)
 		return
 	var key := []
 	for a in b.members(f):
@@ -385,6 +396,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		fog.centered = false
 		fog.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		fog.scale = Vector2(TILE, TILE)
+		fog.material = FogMask.material(0)  # each cell's shade blended into its neighbours' by the ground's edge masks: no square edge (wt2b-art)
 		get_parent().add_child(fog)
 		get_parent().move_child(fog, get_index() + 1)
 	fog.show()
@@ -399,6 +411,26 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		get_parent().add_child(memory)
 		get_parent().move_child(memory, get_index())
 	memory.position = b.map.position
+	if b.ground and memory_ground == null:
+		_memory_clip = FogMask.Clip.new(&"MemoryClip")  # the frozen cells with the ground's soft edge (FogMask.lay), as the fog and Over's sight clip
+		memory_ground = TileMapLayer.new()
+		memory_ground.name = &"MemoryGround"
+		memory_ground.tile_set = b.ground.tile_set
+		memory_ground.texture_filter = b.ground.texture_filter
+		memory_ground.material = memory.material
+		memory_ground.position = Vector2.ZERO  # (the clip sits on the dual grid, as the Ground layer does)
+		_memory_clip.add_child(memory_ground)
+		memory_over = TileMapLayer.new()
+		memory_over.name = &"MemoryOver"
+		memory_over.tile_set = b.ground.tile_set
+		memory_over.texture_filter = b.ground.texture_filter
+		memory_over.material = memory.material
+		memory_over.position = Vector2.ZERO
+		_memory_clip.add_child(memory_over)
+		get_parent().add_child(_memory_clip)
+		get_parent().move_child(_memory_clip, get_index())
+	if _memory_clip:
+		_memory_clip.position = b.map.position + b.ground.position
 	var seen: Dictionary = b.explored.get(f, {})
 	if rect != _fog_rect or _fog_img == null:
 		_fog_rect = rect
@@ -409,6 +441,10 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		_fog_clear.clear()
 		memory.clear()
 		_ghost.clear()
+		_frozen.clear()
+		if memory_ground:
+			memory_ground.clear()
+			memory_over.clear()
 		for c: Vector2i in seen:
 			if not now.has(c):
 				_freeze(b, c)
@@ -421,8 +457,14 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		if not _fog_clear.has(c):
 			memory.erase_cell(c)
 			_ghost.erase(c)
+			_thaw(c)
 	_fog_clear = now
+	if b.ground:
+		b.ground.show_only(now)
+	if _memory_clip:
+		FogMask.lay(_memory_clip, rect, _frozen)
 	fog.position = b.map.position + Vector2(rect.position) * TILE
+	(fog.material as ShaderMaterial).set_shader_parameter(&"origin", rect.position)
 	if fog.texture is ImageTexture and Vector2i(fog.texture.get_size()) == _fog_img.get_size():
 		fog.texture.update(_fog_img)
 	else:
@@ -442,10 +484,33 @@ func _freeze(b: Battle, c: Vector2i) -> void:
 	if not ls.is_empty() or not ms.is_empty():
 		_ghost[c] = {"layers": ls, "trodden": b.unit_at(c) != null, "marks": ms}
 	var src := b.map.get_cell_source_id(c)
-	if src < 0:
+	if src < 0 or (b.ground and b.ground.look_of(c)):  # ground with art: its memory is the Ground layer's (below)
 		memory.erase_cell(c)
 	else:
 		memory.set_cell(c, src, b.map.get_cell_atlas_coords(c), b.map.get_cell_alternative_tile(c))
+	if memory_ground:  # the 4 display cells touching c, as they look now; the clip shows only c's quarter of each
+		_frozen[c] = true
+		for t in GroundLayer.TOUCH:
+			var d := c + t
+			if b.ground.get_cell_source_id(d) < 0:
+				memory_ground.erase_cell(d)
+			else:
+				memory_ground.set_cell(d, b.ground.get_cell_source_id(d), b.ground.get_cell_atlas_coords(d))
+			if b.ground.over_layer.get_cell_source_id(d) < 0:
+				memory_over.erase_cell(d)
+			else:
+				memory_over.set_cell(d, b.ground.over_layer.get_cell_source_id(d), b.ground.over_layer.get_cell_atlas_coords(d), b.ground.over_layer.get_cell_alternative_tile(d))
+
+
+# c back in sight: off the Ground memory, and a display cell none of whose corners stay frozen is let go.
+func _thaw(c: Vector2i) -> void:
+	if not _frozen.erase(c):
+		return
+	for t in GroundLayer.TOUCH:
+		var d := c + t
+		if GroundLayer.CORNERS.all(func(k: Vector2i) -> bool: return not _frozen.has(d + k)):
+			memory_ground.erase_cell(d)
+			memory_over.erase_cell(d)
 
 
 # Whether c is drawn live: in sight, or no fog. Out of it, only its _ghost shows.
@@ -732,7 +797,7 @@ func _debris(c: Vector2i) -> void:
 # The star lattice (Battle.panes, Battle.starpower): a faint pane on each tile, a line to each lattice
 # neighbour side-on, and on each source a star that brightens as it fills.
 func _lattice(b: Battle, pulse: float) -> void:
-	for c in b.panes:
+	for c in b.panes if b.ground == null else []:  # (with the Ground layer a starpane shows as its art: no square over it)
 		draw_rect(_rect(c, 5), Color(STAR, 0.08))
 		draw_rect(_rect(c, 5), Color(STAR, 0.3), false, 1.0)
 	for c in b.panes.keys() + b.starpower.keys():
@@ -798,6 +863,8 @@ static func height_shade(h: int) -> Color:
 
 func _heights(b: Battle) -> void:
 	var t := LookTuning.current()
+	if not t.overlay_heights and b.ground != null:  # the Ground layer has heights baked: wash, shades and rims on the dual grid (wt2-dress)
+		return
 	for c: Vector2i in b.heights:
 		if not _sighted(c):
 			continue
@@ -819,22 +886,29 @@ func _layers(b: Battle) -> void:
 		if _sighted(c):
 			_stack(c, b.layers[c], b.unit_at(c) != null)
 	for c in _ghost:
-		_stack(c, _ghost[c].layers, _ghost[c].trodden)
+		_stack(c, _ghost[c].layers, _ghost[c].trodden, true)
 
 
-func _stack(c: Vector2i, st: Array, trodden: bool) -> void:
+func _stack(c: Vector2i, st: Array, trodden: bool, ghost := false) -> void:
+	var over := hud and hud.battle and hud.battle.ground and (not ghost or memory_over)  # layers with art: the Ground layer's Over draws them (wt2-dress)
 	for i in range(st.size() - 1, -1, -1):
 		var l: Battle.Layer = st[i]
 		var t := l.terrain
-		if t.look:  # a layer with art of its own shows it (a generator)
-			draw_texture_rect(t.look, _rect(c, 0), false)
+		var drawn: bool = t.art != null and over  # its art (leaves, glass, star tiles) is on Over: only its state is drawn here
+		if drawn:
+			pass
 		elif &"flood" in t.tags:  # water laid over a tile (Well Up, an Arena's flood): bluer the deeper (rank)
 			draw_rect(_rect(c, 0), Color(FLOOD, minf(0.25 + 0.1 * l.rank, 0.75)))
+		elif t.look:  # a layer with art of its own shows it (a generator)
+			draw_texture_rect(t.look, _rect(c, 0), false)
 		if t.pane or t.source:
 			continue
 		if t.regrows and l.repair_goal > 0:  # Stardust regrowing: rounds done of its signal distance
 			draw_arc(_center(c), 5.0, -PI / 2, -PI / 2 + TAU * float(l.repairing) / l.repair_goal, 24, Color(STARPOWER, 0.9), 1.5)
-		if t.unstable:
+		if drawn:
+			if t.repairs_into != "" and l.repair_goal > 0:  # a cracked startile mending: how far it's come (its cracks are in its art)
+				draw_arc(_center(c), 5.0, -PI / 2, -PI / 2 + TAU * float(l.repairing) / l.repair_goal, 24, Color(STARPOWER, 0.9), 1.5)
+		elif t.unstable:
 			_glass(c, l)
 		elif t.obscures:
 			_leaves(c, trodden)

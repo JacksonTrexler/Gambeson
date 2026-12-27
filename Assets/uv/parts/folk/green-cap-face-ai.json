@@ -1,0 +1,33 @@
+{
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-green-cap.png",
+ "joint": [
+  4,
+  8
+ ],
+ "eye_at": [
+  3,
+  4
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#7d6f61",
+ "title": "green cap face ??",
+ "materials": {
+  "skin": [
+   "#0c1e30",
+   "#74675a",
+   "#7d6f61",
+   "#877768"
+  ],
+  "hair": [
+   "#4b4937",
+   "#38681b",
+   "#4c7035",
+   "#708039"
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+{"title": "a berserker ??", "ai": true, "rig": "folk", "style": "berserker", "body": "medium",
+ "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/pants-trousers-ai.png", "Assets/uv/pieces/folk/boots-low-ai.png", "Assets/uv/pieces/folk/baldric-ai.png", "Assets/uv/pieces/folk/belt-ai.png", "Assets/uv/pieces/folk/vambraces-ai.png"],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png", "eyes": "open", "hair": "Assets/uv/parts/folk/brown-hair-hair-ai.png",
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "ramps": {"armor2": "leather", "skin": "#b0865f", "eye": "black"},
+ "species": "human"}

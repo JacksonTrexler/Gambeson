@@ -89,7 +89,10 @@ func _process(delta: float) -> void:
 			acted(picked)
 	if stick_vector() == Vector2.ZERO and edge_pan and _mouse != null and hud and not (hud.has_method("_panel_open") and hud._panel_open()):
 		if _pointer_in_window():
-			var v := edge_vec(_mouse, get_viewport_rect().size, hud_panels() + ([bottom_bar()] if bottom_bar().size != Vector2.ZERO else [])) * map_gain(map_size(), get_viewport_rect().size)
+			var clear := hud_panels()  # (typed: edge_vec() takes Array[Rect2], and a typed array plus a plain one is a plain one)
+			if bottom_bar().size != Vector2.ZERO:
+				clear.append(bottom_bar())
+			var v := edge_vec(_mouse, get_viewport_rect().size, clear) * map_gain(map_size(), get_viewport_rect().size)
 			if v != Vector2.ZERO:
 				pan(v * PAN * delta / zoom.x)
 	var to := target()

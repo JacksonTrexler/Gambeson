@@ -1,0 +1,33 @@
+{
+ "title": "purple hair head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-purple-hair.png",
+ "joint": [
+  5,
+  8
+ ],
+ "eye_at": [
+  4,
+  5
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#827264",
+ "materials": {
+  "skin": [
+   "#655b59",
+   "#695f5c",
+   "#827264",
+   "#877768"
+  ],
+  "hair": [
+   "#000000",
+   "#422057",
+   "#43235c",
+   "#5a514f"
+  ]
+ }
+}

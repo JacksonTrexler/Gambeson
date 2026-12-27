@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UvDoll" format=3]
+
+[ext_resource type="Script" path="res://addons/paperdoll/uv_doll.gd" id="1_doll"]
+[ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="2_part"]
+[ext_resource type="Resource" path="res://Assets/uv/parts/canine/pup-head-ai.tres" id="3_head"]
+
+[resource]
+script = ExtResource("1_doll")
+figure = "res://Assets/uv/figures/w1-wolf-ai.json"
+body = &"small"
+pieces = Array[ExtResource("2_part")]([ExtResource("3_head")])
+dye = {
+"fur": "tan"
+}

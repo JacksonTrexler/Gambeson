@@ -17,7 +17,6 @@ extends Control
 # Expanded options (expanded(): the props behind the forge's key, Expanded.open()) are greyed behind a lock; a save with one off its default is Keyed.
 # In a ForgeShell the bars (top, bottom) are the shell's, one set for every tab (`shell`); each builder keeps only its body.
 
-const DRAFTS := Catalogue.DRAFTS
 const HISTORY_ROWS := 60  # most events the History card lists (the latest)
 
 @export_file("*.tscn") var back_scene := "res://Scenes/entry.tscn"
@@ -42,6 +41,7 @@ var top: Control
 var bottom: Control
 var entries: Array[Catalogue.Entry] = []
 var history := ForgeLog.new()  # every edit of item, in order (undo, redo, rewind, the recipe)
+var refused: Array[Dictionary] = []  # the words a rebuild's recipe said that its verbs refused ({line, why, near})
 var undo_button: Button
 var redo_button: Button
 var history_list: ItemList
@@ -444,7 +444,21 @@ func _make_form() -> void:
 
 # Builds it from a recipe's text with no screen (Util/recipe.gd, `god build <kind> --recipe <file>`): blank(), then each event applied in order.
 # False if the text is not a recipe.
+# A recipe with words (a verb's `say` line, a words recipe) goes through ops_for(): gates checked, each refusal in `refused` ({line, why, near}).
 func rebuild(text: String) -> bool:
+	refused.clear()
+	if ForgeLog.says(text):
+		var fresh := blank()
+		var h := ForgeLog.new()
+		var ops := ops_for(fresh, h)
+		if ops == null or not ForgeLog.apply_recipe(fresh, text, ops):
+			if fresh is Node:
+				fresh.free()
+			return false
+		item = fresh
+		history = h
+		refused.assign(ops.refused)
+		return true
 	var h := ForgeLog.from_recipe(text)
 	if h == null:
 		return false
@@ -452,6 +466,25 @@ func rebuild(text: String) -> bool:
 	h.replay(item)
 	history = h
 	return true
+
+
+# Opens a recipe's text in the forge as the thing and its history (a tile god tile made, opened in the Tile tab): undo, redo, rewind and the
+# History card walk its events. False, and nothing changed, if it is not a recipe.
+func open_recipe(text: String) -> bool:
+	var old := history
+	if not rebuild(text):
+		return false
+	if old.changed.is_connected(_history_changed):
+		old.changed.disconnect(_history_changed)
+	_use(history)
+	show_item(item)
+	_history_changed()
+	return true
+
+
+# The verbs on o recording into h (Ops: Scripts/Forge/Ops.gd), or null for a builder with none yet.
+func ops_for(_o: Object, _h: ForgeLog) -> Ops:
+	return null
 
 
 func _changed(prop: StringName) -> void:

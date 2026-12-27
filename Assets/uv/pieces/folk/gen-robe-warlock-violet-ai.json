@@ -1,0 +1,128 @@
+{
+ "title": "robe warlock-violet ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "robe": [
+   "#1c142c",
+   "#291c3e",
+   "#382450",
+   "#482c62"
+  ],
+  "robe_trim": [
+   "#08050a",
+   "#160e1c",
+   "#25172e",
+   "#362040"
+  ],
+  "robe_pattern": [
+   "#875ebc",
+   "#9b67ce",
+   "#b070e0",
+   "#c679f2"
+  ],
+  "hood": [
+   "#2c2242",
+   "#3a2b54",
+   "#4a3466",
+   "#5b3d78"
+  ],
+  "mantle": [
+   "#0c0912",
+   "#1a1124",
+   "#281a36",
+   "#382348"
+  ]
+ },
+ "material_tags": [
+  "fabric"
+ ],
+ "skirt": "long",
+ "skirt_len": "ankle",
+ "skirt_w": 2,
+ "components": {
+  "trim": {
+   "material": "robe_trim",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "robe_pattern",
+   "tags": [
+    "fabric",
+    "radiating=#c080ff",
+    "shadow"
+   ],
+   "own": [
+    "radiating=#c080ff",
+    "shadow"
+   ]
+  },
+  "hood": {
+   "material": "hood",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  },
+  "mantle": {
+   "material": "mantle",
+   "tags": [
+    "fabric"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "belt": "",
+  "belt_style": "sash",
+  "belt_tags": [],
+  "color": "#382450",
+  "density": 3,
+  "folds": 3,
+  "hem": "tattered",
+  "hood": "up",
+  "hood_color": "#4a3466",
+  "hood_depth": 1,
+  "hood_peak": 2,
+  "hood_style": "cowl",
+  "hood_tags": [],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [],
+  "horns": 0,
+  "id": "warlock-violet",
+  "length": "ankle",
+  "mantle": "near",
+  "mantle_color": "#281a36",
+  "mantle_tags": [],
+  "pattern": "eyes",
+  "pattern_color": "#b070e0",
+  "pattern_tags": [
+   "radiating=#c080ff",
+   "shadow"
+  ],
+  "seed": 7,
+  "sleeves": "long",
+  "stole": "none",
+  "stole_color": "",
+  "stole_tags": [],
+  "symbol": "none",
+  "symbol_color": "",
+  "symbol_tags": [],
+  "tags": [
+   "fabric"
+  ],
+  "trim": "#1a1020",
+  "trim_rows": 1,
+  "trim_tags": [],
+  "width": 2
+ },
+ "garb_sig": "56f03005",
+ "_garb": "Util/folk_garb.py robe: made from \"garb\"; skirt_len, skirt_w and skirt_tex (its skirt cloth) go with HOOKS.md's skirt",
+ "skirt_tex": "Assets/uv/parts/folk/gen-hat-robe-warlock-violet-skirt-ai.png"
+}

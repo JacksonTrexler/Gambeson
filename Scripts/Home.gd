@@ -8,12 +8,18 @@ extends WalkHall
 # join as features; the wagon fills as the party's caravan does.
 # The features are one table (features(): cell, label, mark, open): a new option is one row, and the walking, the labels and the drawing all loop it.
 # The Crucible (the user, 2026-12-23: "in home new option \"Crucible, creates content\""): the anvil on the back wall, the door to the forges (Crucible.gd).
+# The Tavern (the user, 2026-12-23: "from home new area \"tavern\" for player / dev unit creation"): the back door left of the lantern (Tavern.gd).
+# The Arena (the user, 2026-12-23: "arena as home option"): the banner on the back wall, the saved starter and its party on to the Arena screen
+# (its presets, the scenario builder's among them), whose Back comes home again (ArenaScreen.back_to).
 
 const SCENE := "res://Scenes/home.tscn"
 const HALF := Vector2i(6, 3)  # the wagon: floor within this many tiles of the centre across and down, a wall round it
 const DOOR := Vector2i(-6, 0)  # to the Library
 const BENCH := Vector2i(6, 0)  # venture on
 const CRUCIBLE := Vector2i(3, -3)  # the forges: the back wall, beside the lantern
+const ARENA := Vector2i(-3, -3)  # the Arena screen: the back wall, the lantern's other side
+const TAVERN := Vector2i(-5, -3)  # the door out to the Tavern: the back wall, past the Arena's banner
+const NOTICES := Vector2i(3, 3)  # the journeys: a noticeboard on the front wall (pick a way to play, Venture on plays it)
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
@@ -45,6 +51,9 @@ func features() -> Array[Dictionary]:
 		{cell = DOOR, label = "Library", mark = _mark_door, open = open_library},
 		{cell = BENCH, label = "Venture on", mark = _mark_bench, open = open_bench},
 		{cell = CRUCIBLE, label = "Crucible", mark = _mark_crucible, open = open_crucible},
+		{cell = TAVERN, label = "Tavern", mark = _mark_tavern, open = open_soulforge},
+		{cell = ARENA, label = "Arena", mark = _mark_arena, open = open_arena},
+		{cell = NOTICES, label = "Journeys", mark = _mark_notices, open = open_journeys},
 	]
 
 
@@ -80,6 +89,63 @@ func open_library() -> void:
 # The anvil: the Crucible's hub of forges, open or locked as its own tuning says (CrucibleTuning), whose way out comes back to this cell.
 func open_crucible() -> void:
 	_go(Crucible.SCENE, CRUCIBLE + inward(CRUCIBLE))
+
+
+# Out the back door: the Tavern, where the party's looks are made (Tavern.gd), whose way out comes back to this cell.
+func open_tavern() -> void:
+	_go(Tavern.SCENE, TAVERN + inward(TAVERN))
+
+
+# The Tavern's door (D1, docs/plans/ws3-roster.md): Soulforge on the party, the leader first (UnitBuilder roster mode), whose Back comes back to this cell.
+# The Tavern screen stays a dev tool (open_tavern(), and from Soulforge's Look tab).
+func open_soulforge() -> void:
+	if travels:  # (a test only notes where it would go)
+		UnitBuilder.open_roster(null, 0, SCENE)
+	_go(UnitBuilder.SOULFORGE, TAVERN + inward(TAVERN))
+# The banner: the saved starter (and its party) ready, on to the Arena screen, whose Back comes back to this cell.
+func open_arena() -> void:
+	set_out()
+	ArenaScreen.back_to = SCENE
+	_go(ArenaScreen.SCENE, ARENA + inward(ARENA))
+
+
+# The noticeboard's panel (wt4-journeys): a button per journey (the game's, then the player's), the one picked marked; a pick is the active
+# journey at step 1 (Journey.start()), which Venture on plays and the save keeps; Off drops it. Back to the wagon.
+func open_journeys() -> void:
+	close_menu()
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	centre.add_child(panel)
+	var col := VBoxContainer.new()
+	panel.add_child(col)
+	for j in Journey.all():
+		var b := Button.new()
+		b.name = "Journey_" + Catalogue.id_of(j.name)
+		b.text = ("> " if Journey.active and Journey.active.resource_path == j.resource_path else "") + j.name
+		b.pressed.connect(pick_journey.bind(j))
+		col.add_child(b)
+	var off := Button.new()
+	off.name = "Off"
+	off.text = "No journey"
+	off.pressed.connect(pick_journey.bind(null))
+	col.add_child(off)
+	var no := Button.new()
+	no.name = "Back"
+	no.text = "Back"
+	no.pressed.connect(close_menu)
+	col.add_child(no)
+	menu = centre
+	_root.add_child(centre)
+	(col.get_child(0) as Button).grab_focus.call_deferred()
+
+
+func pick_journey(j: Journey) -> void:
+	if j:
+		j.start()
+	else:
+		Journey.unpack(null)
+	close_menu()
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -184,3 +250,21 @@ func _mark_crucible(at: Vector2) -> void:  # an anvil with the forge's glow on i
 	_marks.draw_colored_polygon(PackedVector2Array([at + Vector2(-11, -6), at + Vector2(-17, -4), at + Vector2(-11, -1)]), STEEL)  # horn
 	_marks.draw_rect(Rect2(at + Vector2(-5, -8), Vector2(10, 2)), EMBER)  # the hot iron on it
 	_marks.draw_rect(Rect2(at + Vector2(-3, -9), Vector2(6, 1)), Color(1.0, 0.9, 0.6))
+
+
+func _mark_tavern(inn: Vector2) -> void:  # the back door out to the Tavern, a sign over it
+	_marks.draw_rect(Rect2(inn - Vector2(10, 4), Vector2(20, 12)), DEEP)
+	_marks.draw_rect(Rect2(inn - Vector2(7, 14), Vector2(14, 7)), Color(0.55, 0.4, 0.26))
+	_marks.draw_circle(inn + Vector2(0, -10.5), 2.0, LAMP)  # a tankard's foam on the sign
+func _mark_notices(at: Vector2) -> void:  # a board with two pinned notes
+	_marks.draw_rect(Rect2(at - Vector2(11, 9), Vector2(22, 16)), DEEP)
+	_marks.draw_rect(Rect2(at - Vector2(8, 6), Vector2(7, 9)), Color(0.85, 0.8, 0.65))
+	_marks.draw_rect(Rect2(at + Vector2(1, -4), Vector2(7, 8)), Color(0.8, 0.74, 0.58))
+	_marks.draw_line(at + Vector2(0, 7), at + Vector2(0, 11), DEEP, 1.0)
+
+
+func _mark_arena(flag: Vector2) -> void:  # a pennant on a pole, two crossed blades on it
+	_marks.draw_line(flag + Vector2(-8, 8), flag + Vector2(-8, -10), DEEP, 1.0)
+	_marks.draw_colored_polygon(PackedVector2Array([flag + Vector2(-8, -10), flag + Vector2(8, -6), flag + Vector2(-8, -2)]), Color(0.62, 0.2, 0.18))
+	_marks.draw_line(flag + Vector2(-5, -8), flag + Vector2(1, -4), Ui.GOLD, 1.0)
+	_marks.draw_line(flag + Vector2(-5, -4), flag + Vector2(1, -8), Ui.GOLD, 1.0)

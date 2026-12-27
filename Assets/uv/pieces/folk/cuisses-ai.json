@@ -1,0 +1,15 @@
+{
+ "title": "cuisses ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "legs",
+ "materials": {
+  "armor": [
+   "#2c2f36",
+   "#4a4f59",
+   "#6b717c",
+   "#959ba5"
+  ]
+ }
+}

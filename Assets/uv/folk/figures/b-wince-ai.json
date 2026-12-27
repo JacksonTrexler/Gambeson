@@ -1,0 +1,6 @@
+{"title": "a mailed soldier wincing ??", "ai": true, "rig": "folk", "style": "heavy", "body": "stout",
+ "textures": ["Assets/uv/pieces/folk/body-bare-ai.png", "Assets/uv/pieces/folk/shirt-tunic-ai.png", "Assets/uv/pieces/folk/pants-trousers-ai.png", "Assets/uv/pieces/folk/boots-tall-ai.png", "Assets/uv/pieces/folk/mail-shirt-ai.png", "Assets/uv/pieces/folk/greaves-ai.png", "Assets/uv/pieces/folk/gauntlets-ai.png", "Assets/uv/pieces/folk/belt-ai.png"],
+ "ramps": {"armor": "bronze", "armor3": "#80c0ff", "shirt": "wine", "skin": "umber"},
+ "head": "Assets/parts-sample/journeyer-head-medium-ai.png", "eyes": "open", "helmet": "Assets/uv/parts/humanoid/kettle-helm-ai.png",
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "fx": {"4": {"air": 1, "head": [0, -1], "look": "n", "eyes": "closed", "lean": -2, "al": [-25, -40], "ar": [-15, -25]}, "6": {"lean": 8, "x": 1, "look": "e", "eyes": "closed", "turn": 1}}}

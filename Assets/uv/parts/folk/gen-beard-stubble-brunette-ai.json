@@ -1,0 +1,17 @@
+{
+ "title": "brunette stubble ??",
+ "face": "brown-hair",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"length": "stubble", "ramp": "brunette"},
+ "joint": [4, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#2b1a12", "#4a2e1d", "#6b4429", "#8c5e3a"]},
+ "loose": {"back": [], "front": []},
+ "sway": 1,
+ "root": 8,
+ "length": "stubble"
+}

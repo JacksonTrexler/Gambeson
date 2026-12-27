@@ -2,14 +2,29 @@
 
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="2_effect"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/turf.tres" id="turf"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/blades.tres" id="blades"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_soft.tres" id="edge_soft"]
+[ext_resource type="Texture2D" path="res://Tiles/tall_grass.png" id="tall_grass"]
 
 [sub_resource type="Resource" id="Effect_cover"]
 script = ExtResource("2_effect")
 stat = "concealment"
 
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("turf"), ExtResource("blades")])
+edge = ExtResource("edge_soft")
+priority = 3
+variation = 16
+
 [resource]
 script = ExtResource("1_terrain")
 name = "Tall grass"
+look = ExtResource("tall_grass")
+art = SubResource("TileLook_art")
 tags = Array[StringName]([&"grass", &"shrubbery", &"tall"])
 enter = 2
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_cover")])

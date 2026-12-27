@@ -1,0 +1,18 @@
+{
+ "title": "saddle blanket ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "canine",
+ "slot": "barding",
+ "materials": {
+  "cloth": [
+   "#623031",
+   "#673b42",
+   "#683f4b"
+  ],
+  "trim": [
+   "#4a3418",
+   "#8a6a2c"
+  ]
+ }
+}

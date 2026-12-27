@@ -107,7 +107,7 @@ func open(u: Unit, editable: bool, r: Read = null) -> void:
 		l.mouse_filter = MOUSE_FILTER_PASS
 		l.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(l)
-		if editable and it.slot == "consumable" and (not between or it.hearts > 0):
+		if editable and it.slot == "consumable" and not it.between_battles() and (not between or it.hearts > 0):
 			row.add_child(_button(("Read" if it.readable() or it.is_chart() else "Use") + _ap(it), func() -> void: used_up.emit(unit, it)))
 		elif editable and u.can_wear(it):
 			row.add_child(_button("Equip" + _ap(it), func() -> void: equipped.emit(unit, it, "")))

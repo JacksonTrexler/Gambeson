@@ -13,7 +13,7 @@ extends RefCounted
 const KNOWN := "res://Assets/content/known_tags.json"  # skill.py known-tags writes it for exports; a source run computes the list live
 # What a behaviour does, in a cast or outside one: apply, dealt (after an active's damage lands) and the hooks
 # Battle and Unit call. skill.py's check_behaviours reads this list too (one list for both).
-const DOES := ["apply", "dealt", "act", "chains", "riding", "passive_act", "aided", "blown", "cursed", "takes", "won", "prevails", "apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "adds", "spared", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory", "gripping"]
+const DOES := ["apply", "dealt", "act", "chains", "riding", "passive_act", "aided", "blown", "cursed", "takes", "won", "prevails", "apply_at", "lets_word", "hurt", "healing", "affinity", "command_mod", "ordered", "step_cost", "aim", "edge", "guard", "bonus", "felled", "held", "refunds", "unguarded", "foresee", "reprisal", "revives", "strides", "react", "neutralized", "wearing", "striking", "adds", "spared", "armor", "summon_ap", "armor_slot", "slot_works", "slot_defense", "slot_blocked", "slot_toll", "disabling", "slain", "slots_taken", "opening", "passed", "rolls", "evading", "docking", "illusory", "gripping", "cast_at", "unchanneled"]
 const FLAVOUR := ["idealism", "lawful"]  # tags only lore reads, for now (skill.py FLAVOUR)
 const TAPPING := ["helpless", "sleep"]  # Effect stats that take a unit's actions away (skill.py TAPPING)
 const NUMERALS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -158,7 +158,7 @@ static func check_difficulty_words(out: Array, r: Object, fields: Array) -> void
 	for f: String in fields:
 		var w := String(r.get(f))
 		if w != "" and Difficulty.word(w) == StringName():
-			out.append(Problem.new(f, "bad difficulty"))
+			out.append(Problem.new(f, "difficulty is not a known word"))
 
 
 static func check_qualities(out: Array, r: Object) -> void:  # mechanic.py / item.py: enchanted and honed exclude each other
@@ -173,21 +173,21 @@ static func check_cost(out: Array, s: Skill) -> void:  # SkillBuilder's rule: an
 
 static func check_knobs(out: Array, s: Skill) -> void:  # SkillTerms.knob_problems(), as terms.gd knobs-check
 	if not SkillTerms.of(s).knob_problems(s).is_empty():
-		out.append(Problem.new("scaling", "knob misfit"))
+		out.append(Problem.new("scaling", "scaling or β/d tag with nothing to tune"))
 
 
 static func check_density(out: Array, s: Skill) -> void:  # SkillTerms.density_why() against no_density, as terms.gd density-check
 	var why := SkillTerms.of(s).density_why()
 	if why != "" and s.no_density == "":
-		out.append(Problem.new("no_density", "density unfit"))
+		out.append(Problem.new("no_density", "no_density note missing"))
 	elif s.no_density != "" and why == "":
-		out.append(Problem.new("no_density", "density fits"))
+		out.append(Problem.new("no_density", "no_density note not needed"))
 
 
 static func check_gists(out: Array, s: Skill) -> void:  # Gist.of() says something, without digits, as terms.gd gist-check
 	var said := Glossary.plain(Gist.of(s))
 	if said.strip_edges() == "" or RegEx.create_from_string("\\d").search(said):
-		out.append(Problem.new("gist", "bad gist"))
+		out.append(Problem.new("gist", "gist is empty or has a number"))
 
 
 static func check_icons(out: Array, path: String, dir: String) -> void:  # a player's may wait for art: a warning
@@ -250,7 +250,7 @@ static func check_bio(out: Array, p: Dictionary, bio: Bio) -> void:
 		out.append(Problem.new("spec", "unknown spec"))
 	for f in bio.clout:
 		if not (f is Faction and _is_content(f.resource_path, "Factions")):
-			out.append(Problem.new("clout", "bad clout"))
+			out.append(Problem.new("clout", "clout key is not a faction"))
 
 
 static func check_slot_room(out: Array, p: Dictionary) -> void:  # what it learned fits its slots, traits aside, unless a class sets them
@@ -268,9 +268,9 @@ static func check_slot_room(out: Array, p: Dictionary) -> void:  # what it learn
 
 static func _item(out: Array, it: Item, path: String) -> void:
 	if not String(it.slot) in _enum(it, "slot"):
-		out.append(Problem.new("slot", "bad slot"))
+		out.append(Problem.new("slot", "slot is not a known slot"))
 	if not String(it.rarity) in _enum(it, "rarity"):
-		out.append(Problem.new("rarity", "bad rarity"))
+		out.append(Problem.new("rarity", "rarity is not a known rarity"))
 	for t in it.tags:
 		if not known("scripts").has(String(t)):
 			out.append(Problem.new("tags", "unknown tag"))
@@ -303,11 +303,11 @@ static func check_study(out: Array, it: Item) -> void:
 
 static func check_emblem(out: Array, it: Item) -> void:
 	if (it.emblem == StringName()) != (it.scope == StringName()):
-		out.append(Problem.new("scope" if it.emblem else "emblem", "emblem half"))
+		out.append(Problem.new("scope" if it.emblem else "emblem", "emblem and scope need each other"))
 	if it.emblem and it.emblem not in Modifiers.SYMBOLS and not Tags.coloured(it.emblem):
-		out.append(Problem.new("emblem", "bad emblem"))
+		out.append(Problem.new("emblem", "emblem is not a symbol or colour tag"))
 	if it.scope and it.scope not in Modifiers.SCOPES:
-		out.append(Problem.new("scope", "bad scope"))
+		out.append(Problem.new("scope", "scope is not a known scope"))
 
 
 # What it lends: skills, optional ones among them and never equipment or traits, and armor lends an equipment
@@ -318,7 +318,7 @@ static func check_lent(out: Array, it: Item) -> void:
 			out.append(Problem.new("skills", "not a skill"))
 	for s in it.optional:
 		if s not in it.skills:
-			out.append(Problem.new("optional", "optional unlent"))
+			out.append(Problem.new("optional", "optional skill is not lent"))
 		elif s and s.tags.has(StringName("equipment")):
 			out.append(Problem.new("optional", "optional equipment"))
 		elif s and s.tags.has(StringName("trait")):
@@ -331,7 +331,7 @@ static func check_lent(out: Array, it: Item) -> void:
 
 static func check_look(out: Array, t: Terrain) -> void:
 	if t.look and t.look.resource_path != "" and not ResourceLoader.exists(t.look.resource_path):
-		out.append(Problem.new("look", "look missing"))
+		out.append(Problem.new("look", "look file not found"))
 
 
 static func check_does(out: Array, p: Property) -> void:
@@ -342,7 +342,7 @@ static func check_does(out: Array, p: Property) -> void:
 static func check_stats(out: Array, effects: Array) -> void:
 	for e in effects:
 		if e and not e.stat in _enum(e, "stat"):
-			out.append(Problem.new("stat", "bad stat"))
+			out.append(Problem.new("stat", "stat is not an Effect stat"))
 			return
 
 
@@ -353,7 +353,7 @@ static func check_tag_ids(out: Array, r: Variant) -> void:
 	var snake := RegEx.create_from_string("^[a-z][a-z0-9_]*$")
 	for t in _tags(r, true):
 		if not snake.search(String(t)):
-			out.append(Problem.new("tags", "bad tag id"))
+			out.append(Problem.new("tags", "tag id is not lower_snake"))
 			return
 
 
@@ -361,7 +361,7 @@ static func check_colours(out: Array, r: Variant) -> void:
 	var word := RegEx.create_from_string("^\\w+$")
 	for t in _tags(r, false):
 		if word.search(String(t)) and not Tags.coloured(t):
-			out.append(Problem.new("tags", "no colour"))
+			out.append(Problem.new("tags", "tag has no colour"))
 			return
 
 

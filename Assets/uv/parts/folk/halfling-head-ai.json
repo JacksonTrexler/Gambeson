@@ -1,0 +1,33 @@
+{
+ "title": "halfling head ??",
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-halfling-leather-suave.png",
+ "joint": [
+  4,
+  7
+ ],
+ "eye_at": [
+  3,
+  3
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#8a775e",
+ "materials": {
+  "skin": [
+   "#7e6c55",
+   null,
+   null,
+   "#8a775e"
+  ],
+  "hair": [
+   "#41392a",
+   "#bfac77",
+   "#cfba80",
+   "#e3cb8a"
+  ]
+ }
+}

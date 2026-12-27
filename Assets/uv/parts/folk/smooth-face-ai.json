@@ -1,0 +1,33 @@
+{
+ "ai": true,
+ "slot": "head",
+ "rig": "folk",
+ "kind": "head",
+ "harvested": "Assets/sorted/sheet-astral-auto/unit-head-smooth.png",
+ "joint": [
+  5,
+  8
+ ],
+ "eye_at": [
+  4,
+  4
+ ],
+ "eye_gap": 3,
+ "tolerance": 2,
+ "skin": "#ceb775",
+ "title": "smooth face ??",
+ "materials": {
+  "skin": [
+   "#302a07",
+   "#b7a36c",
+   "#ceb775",
+   "#d6bd78"
+  ],
+  "hair": [
+   "#5a5234",
+   "#685c2e",
+   "#646464",
+   "#777777"
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "title": "padded gambeson ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "torso",
+ "materials": {
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ]
+ }
+}

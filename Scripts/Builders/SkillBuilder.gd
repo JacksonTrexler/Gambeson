@@ -220,7 +220,7 @@ func _pick(cls: StringName, now: Object, then: Callable) -> Fields.Field:
 
 
 func save_draft() -> String:
-	return Builder.write(item, DRAFTS + "/skills", Catalogue.id_of(item.name))
+	return Builder.write(item, Drafts.drafts() + "/skills", Catalogue.id_of(item.name))
 
 
 # Add to game: a run from the source writes Skills/<id>.tres (and teaches the class); a game publishes it as the player's own.

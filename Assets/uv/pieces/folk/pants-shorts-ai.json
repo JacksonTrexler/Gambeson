@@ -1,0 +1,15 @@
+{
+ "title": "breeches ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "pants",
+ "materials": {
+  "pants": [
+   "#2e241c",
+   "#43352a",
+   "#564436",
+   "#6a5544"
+  ]
+ }
+}

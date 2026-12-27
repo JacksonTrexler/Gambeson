@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://Scripts/Bio.gd" id="4_bio"]
 [ext_resource type="Resource" path="res://Skills/strike.tres" id="5_strike"]
 [ext_resource type="Script" path="res://Scripts/Slot.gd" id="6_slot"]
+[ext_resource type="Resource" path="res://Dolls/uv_wolf_pup.tres" id="doll_uv_wolf_pup"]
 
 [sub_resource type="Resource" id="Bio_wolf_pup"]
 script = ExtResource("4_bio")
@@ -24,6 +25,7 @@ nick = "Wolf Pup ??"
 faction = ExtResource("2_unaligned")
 level = 1
 look = ExtResource("3_wolf")
+doll = ExtResource("doll_uv_wolf_pup")
 tags = Array[StringName]([&"beast", &"pack"])
 bio = SubResource("Bio_wolf_pup")
 learned = Array[ExtResource("6_slot")]([SubResource("Slot_strike")])

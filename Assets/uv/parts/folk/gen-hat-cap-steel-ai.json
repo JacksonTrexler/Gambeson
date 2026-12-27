@@ -1,0 +1,73 @@
+{
+ "title": "wizard hat cap-steel ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#6c6b74",
+   "#7c7d86",
+   "#8c8e98",
+   "#9ca0aa"
+  ],
+  "hat_trim": [
+   "#382a23",
+   "#4a3a2e",
+   "#5c4a3a",
+   "#6e5b46"
+  ],
+  "hat_pattern": [
+   "#a8a8b0",
+   "#b9bac2",
+   "#caccd4",
+   "#dbdee6"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [
+    "metallic"
+   ],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [
+    "metallic"
+   ],
+   "own": []
+  }
+ },
+ "garb": {
+  "brim": 9,
+  "color": "#8a8e98",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 2,
+  "flop_dir": "back",
+  "id": "cap-steel",
+  "kind": "cap",
+  "lappets": 0,
+  "orphrey": 1,
+  "pattern": "mail",
+  "pattern_color": "#c8ccd4",
+  "pattern_tags": [],
+  "room": 8,
+  "seed": 1,
+  "tags": [
+   "metallic"
+  ],
+  "tip": 3,
+  "trim": "#5a4a3a",
+  "trim_rows": 1,
+  "trim_tags": []
+ },
+ "garb_sig": "b83b3052",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

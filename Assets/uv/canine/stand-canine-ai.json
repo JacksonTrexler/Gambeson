@@ -1,0 +1,308 @@
+{
+ "title": "stand canine ??",
+ "ai": true,
+ "uv": true,
+ "rig": "canine",
+ "anim": "stand",
+ "body": "medium",
+ "drawn": "Assets/uv/canine/stand-canine-ai.txt",
+ "cell": 32,
+ "origin": [
+  16,
+  30
+ ],
+ "texture": [
+  24,
+  18
+ ],
+ "regions": {
+  "1": "fur",
+  "2": "belly",
+  "3": "paw",
+  "4": "ruff"
+ },
+ "fps": 6,
+ "frames": [
+  {
+   "name": "stand",
+   "neck": [
+    8,
+    -13
+   ],
+   "tail": [
+    -9,
+    -11
+   ],
+   "back": [
+    -1,
+    -11
+   ],
+   "paw_f": [
+    5,
+    0
+   ],
+   "paw_h": [
+    -8,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": -6,
+    "girth": -8
+   }
+  },
+  {
+   "name": "crouch",
+   "neck": [
+    8,
+    -11
+   ],
+   "tail": [
+    -9,
+    -9
+   ],
+   "back": [
+    -1,
+    -9
+   ],
+   "paw_f": [
+    6,
+    0
+   ],
+   "paw_h": [
+    -9,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": -4,
+    "girth": -6
+   },
+   "poses": {
+    "head": "low"
+   }
+  },
+  {
+   "name": "lunge",
+   "neck": [
+    9,
+    -12
+   ],
+   "tail": [
+    -8,
+    -10
+   ],
+   "back": [
+    0,
+    -10
+   ],
+   "paw_f": [
+    8,
+    0
+   ],
+   "paw_h": [
+    -11,
+    0
+   ],
+   "seams": {
+    "barrel": -1,
+    "leg": -5,
+    "girth": -7
+   },
+   "poses": {
+    "head": "bite"
+   }
+  },
+  {
+   "name": "pounce",
+   "neck": [
+    8,
+    -16
+   ],
+   "tail": [
+    -9,
+    -14
+   ],
+   "back": [
+    -1,
+    -14
+   ],
+   "paw_f": [
+    9,
+    -5
+   ],
+   "paw_h": [
+    -11,
+    -4
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": -9,
+    "girth": -11
+   },
+   "poses": {
+    "head": "bite",
+    "tail": "up"
+   }
+  },
+  {
+   "name": "claw",
+   "neck": [
+    8,
+    -13
+   ],
+   "tail": [
+    -9,
+    -11
+   ],
+   "back": [
+    -1,
+    -11
+   ],
+   "paw_f": [
+    10,
+    -3
+   ],
+   "paw_h": [
+    -8,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": -6,
+    "girth": -8
+   },
+   "poses": {
+    "head": "low"
+   }
+  },
+  {
+   "name": "howl",
+   "neck": [
+    8,
+    -13
+   ],
+   "tail": [
+    -9,
+    -8
+   ],
+   "back": [
+    3,
+    -11
+   ],
+   "paw_f": [
+    5,
+    0
+   ],
+   "paw_h": [
+    -2,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": -6,
+    "girth": -8
+   },
+   "poses": {
+    "head": "howl",
+    "tail": "down"
+   }
+  },
+  {
+   "name": "recoil",
+   "neck": [
+    7,
+    -14
+   ],
+   "tail": [
+    -10,
+    -12
+   ],
+   "back": [
+    -2,
+    -12
+   ],
+   "paw_f": [
+    6,
+    0
+   ],
+   "paw_h": [
+    -9,
+    0
+   ],
+   "seams": {
+    "barrel": -3,
+    "leg": -7,
+    "girth": -9
+   },
+   "poses": {
+    "head": "low",
+    "tail": "down"
+   }
+  },
+  {
+   "name": "lie",
+   "neck": [
+    8,
+    -8
+   ],
+   "tail": [
+    -9,
+    -6
+   ],
+   "back": [
+    -1,
+    -6
+   ],
+   "paw_f": [
+    10,
+    0
+   ],
+   "paw_h": [
+    -5,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": 0,
+    "girth": -3
+   },
+   "poses": {
+    "head": "low",
+    "tail": "down"
+   }
+  },
+  {
+   "name": "collapse",
+   "neck": [
+    8,
+    -7
+   ],
+   "tail": [
+    -9,
+    -5
+   ],
+   "back": [
+    -1,
+    -5
+   ],
+   "paw_f": [
+    11,
+    0
+   ],
+   "paw_h": [
+    -12,
+    0
+   ],
+   "seams": {
+    "barrel": -2,
+    "leg": 0,
+    "girth": -2
+   },
+   "poses": {
+    "head": "low",
+    "tail": "down"
+   }
+  }
+ ]
+}

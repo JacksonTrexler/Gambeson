@@ -1,0 +1,17 @@
+{
+ "title": "long ginger beard ??",
+ "face": "spiky-brown",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"length": "long", "ramp": "ginger"},
+ "joint": [4, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#66280f", "#9f461b", "#cb6729", "#ec9244"]},
+ "loose": {"back": [], "front": [[4,9],[5,9],[6,9],[7,9],[5,10],[6,10],[5,11],[6,11]]},
+ "sway": 1,
+ "root": 8,
+ "length": "long"
+}

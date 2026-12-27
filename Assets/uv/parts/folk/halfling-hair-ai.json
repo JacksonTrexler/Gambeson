@@ -1,0 +1,21 @@
+{
+ "title": "halfling hair ??",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "harvested": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/unit-halfling-leather-suave.png",
+ "joint": [
+  4,
+  7
+ ],
+ "tolerance": 2,
+ "materials": {
+  "hair": [
+   "#41392a",
+   "#bfac77",
+   "#cfba80",
+   "#e3cb8a"
+  ]
+ }
+}

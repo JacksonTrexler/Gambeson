@@ -1,0 +1,25 @@
+{
+ "title": "lower armour: gambeson skirt, tabard tail skirt cloth ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ],
+  "tabard": [
+   "#4a1418",
+   "#6e1e22",
+   "#922a2c",
+   "#b03a36"
+  ]
+ }
+}

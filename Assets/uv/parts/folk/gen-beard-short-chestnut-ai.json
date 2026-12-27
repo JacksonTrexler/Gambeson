@@ -1,0 +1,17 @@
+{
+ "title": "short chestnut beard ??",
+ "face": "messy",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"length": "short", "ramp": "chestnut"},
+ "joint": [4, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#33200f", "#57361b", "#7d5129", "#a0703c"]},
+ "loose": {"back": [], "front": []},
+ "sway": 1,
+ "root": 8,
+ "length": "short"
+}

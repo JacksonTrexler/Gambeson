@@ -1,0 +1,20 @@
+{
+ "title": "holy symbol ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3a2b1c",
+   "#4a3724"
+  ],
+  "trim": [
+   "#5e4a22",
+   "#75602c",
+   "#8c7434"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "grip"
+}

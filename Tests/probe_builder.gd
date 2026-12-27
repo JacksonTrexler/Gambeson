@@ -20,4 +20,4 @@ func keeps_drafts() -> bool:
 
 
 func save_draft() -> String:
-	return Builder.write(item, DRAFTS + "/probes", Catalogue.id_of(item_name()))
+	return Builder.write(item, Drafts.drafts() + "/probes", Catalogue.id_of(item_name()))

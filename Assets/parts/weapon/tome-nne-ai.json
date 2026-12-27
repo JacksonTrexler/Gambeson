@@ -1,0 +1,20 @@
+{
+ "title": "tome ??",
+ "ai": true,
+ "slot": "offhand",
+ "body": "medium",
+ "materials": {
+  "trim": [
+   "#44090f",
+   "#8d263e"
+  ],
+  "cloth": [
+   "#6e6551",
+   "#7f7560",
+   "#8c826b"
+  ]
+ },
+ "class": "tome",
+ "rig": "folk",
+ "hold": "grip"
+}

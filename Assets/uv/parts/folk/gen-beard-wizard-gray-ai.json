@@ -1,0 +1,17 @@
+{
+ "title": "gray wizard flowing beard ??",
+ "face": "smooth",
+ "ai": true,
+ "slot": "beard",
+ "rig": "folk",
+ "kind": "beard",
+ "generated": "Util/folk_hair.py",
+ "spec": {"length": "flowing", "ramp": "gray", "sway": 2},
+ "joint": [5, 8],
+ "tolerance": 0,
+ "materials": {"hair": ["#4b4a55", "#76747f", "#a19fa8", "#cbc9cf"]},
+ "loose": {"back": [], "front": [[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[3,10],[4,10],[5,10],[6,10],[7,10],[4,11],[5,11],[6,11],[7,11],[4,12],[5,12],[6,12],[7,12],[5,13],[6,13],[5,14],[6,14]]},
+ "sway": 2,
+ "root": 8,
+ "length": "flowing"
+}

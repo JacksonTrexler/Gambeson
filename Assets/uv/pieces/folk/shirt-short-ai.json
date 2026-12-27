@@ -1,0 +1,15 @@
+{
+ "title": "short-sleeved shirt ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "shirt",
+ "materials": {
+  "shirt": [
+   "#3e3a30",
+   "#564e3f",
+   "#6e6250",
+   "#85785f"
+  ]
+ }
+}

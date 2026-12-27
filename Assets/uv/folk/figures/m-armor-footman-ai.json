@@ -1,0 +1,35 @@
+{
+ "title": "gambeson footman ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gambeson-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png",
+  "Assets/uv/pieces/folk/gen-lower-footman-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/warhammer-nne-ai.png",
+ "ramps": {
+  "armor2": "#a08a62",
+  "armor3": "gilt",
+  "accessory": "leather",
+  "skin": "#c09a78",
+  "hair": "#5a3420",
+  "eye": "black"
+ },
+ "armor": {
+  "lower": [
+   "gambeson-skirt",
+   "tabard-tail"
+  ],
+  "_": "Util/folk_armor.py figures: the lower layers composed into Assets/uv/pieces/folk/gen-lower-footman-ai.png"
+ }
+}

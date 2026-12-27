@@ -6,6 +6,7 @@ signal turn_changed(was: Faction, now: Faction)
 signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
+signal painted(c: Vector2i)  # paint() changed c's ground, or its layers changed (_restack()): the Ground layer recomposes around it
 signal cast_applied(caster: Unit, skill: Skill, done: bool)  # the outermost cast() / cast_at() is over, all of it applied, before any interrupt it granted opens: what it shows plays from here (HUD._show())
 signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
 signal met(by: Faction, u: Unit)  # side `by` made out foe u for the first time this battle (sighted(); Knowledge learns what it is)
@@ -283,6 +284,8 @@ var _seen_by: Unit
 var _seen_at: Vector2i
 var _concealed_tiles: Array = []  # [source, atlas coords, alternative] of the map's concealed tiles, after a first entry marking them looked for (_maybe_hidden())
 var _views: Dictionary[Vector2i, Terrain] = {}  # terrain() of a stacked cell, until its stack changes
+var _lit: Dictionary[Vector2i, int] = {}  # cells whose ground or layers carry the light tag -> the light they shed (Terrain.level, at least 1): _relight()
+var light_zone: Zone  # their glare (Perception's light kind), radiated from _lit (radiate()); in zones while it covers a cell
 @export var stacked: Array[TileStack] = []  # layers the scene lays at the start, bottom-up (leaves, glass...)
 var marks: Dictionary[Vector2i, Array] = {}  # cell -> the Marks laid on it, oldest first (lay_mark()): one-use tile effects, disturbed earth
 var objectives: Array[Callable] = []  # what a map asks of the player's side besides the last foe standing: each takes the side's Faction and returns its status text ("" for none; lines split on \n). The HUD's objective panel lists them (Meadows adds its kill tally)
@@ -526,6 +529,10 @@ func _ready() -> void:
 		where = Knowledge.place_now(self)
 		Knowledge.watch(self, where)  # what the player's side finds out of this place (Scripts/Knowledge.gd)
 	Stats.watch(self)  # statistics (Scripts/Stats.gd): listens from here on, writes a week's bucket when the battle ends
+	_light_scene()
+	if GroundLayer.wanted():
+		ground = GroundLayer.over(map, heights, layers)
+		painted.connect(ground.repaint)
 	if prep:
 		phase = Phase.PREP  # held there till begin()
 	else:
@@ -791,6 +798,7 @@ var tile_ranks: Dictionary[Vector2i, int] = {}  # per-tile rank overrides over t
 var projections: Array[Unit] = []  # the images a Projection spell has raised (ProjectionSpell.of(): asked by every read, so not a walk of the units)
 @export var hazard_nature: Terrain  # what a Hazard spell's images are shown as here (the biome's, tileset's or battle's own default); none: a Pitfall (IllusionTuning.hazard_fallback)
 var heights: Dictionary[Vector2i, int] = {}  # ground height by tile where a generator made one (Arena): shown by the Overlay, no rule reads it yet
+var ground: GroundLayer  # the dual-grid display of ground with art, over the map (Scripts/Tiles/GroundLayer.gd): made at _ready where drawn
 @export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 
@@ -3728,7 +3736,9 @@ func pray_worth(u: Unit, r: int, target: Unit = null) -> float:
 # Takes r ranks of debuffs (effects that hurt it) off t, the highest-ranked first: each loses ranks
 # until it has none left, or r runs out. Ramut's Ire isn't Drael's to lift. How many ranks came off.
 func cleanse(t: Unit, r: int) -> int:
-	return _strip(t, r, -1)
+	var n := _strip(t, r, -1)
+	t.cleansed.emit(t, n)  # its figure sighs with relief (Unit._felt_relief: looks only)
+	return n
 
 
 # The same for buffs (effects that help it): Drael's Smite.
@@ -4464,8 +4474,8 @@ func use_item(u: Unit, it: Item) -> bool:  # an action: logged (journal), its bo
 
 
 func _act_use_item(u: Unit, it: Item) -> bool:
-	if it == null or it.readable() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
-		return false  # (a book is read: study())
+	if it == null or it.readable() or it.between_battles() or not outfitting(u) or not (it.slot == "consumable" or (it == u.trinket and it.usable())):
+		return false  # (a book is read: study(); a tonic is for between battles: Item.instil())
 	if not u.pay(item_ap(it, u), &"equip"):
 		return false
 	Knowledge.use_chart(it, where)  # a chart adds rank to what's known of its place
@@ -4542,18 +4552,6 @@ func winnings(f: Faction) -> Array[Item]:
 # How far from the caster an area skill can be centred: radius + radius_per_rank x rank.
 func area_reach(caster: Unit, skill: Skill) -> float:
 	return skill.span(caster)
-
-
-# The levels an area skill of rank r lays around c: rank - distance on every tile that leaves above 0.
-func zone_levels(r: int, c: Vector2i) -> Dictionary[Vector2i, int]:
-	var levels: Dictionary[Vector2i, int] = {}
-	for x in range(c.x - r, c.x + r + 1):
-		for y in range(c.y - r, c.y + r + 1):
-			var at := Vector2i(x, y)
-			var lv := r - floori(Vector2(at).distance_to(Vector2(c)))
-			if lv > 0 and on_map(at):
-				levels[at] = lv
-	return levels
 
 
 # A tile whose terrain is still concealed (an unsprung trap).
@@ -5679,6 +5677,56 @@ func terrain(c: Vector2i) -> Terrain:
 	return _views[c]
 
 
+# --- Light from the ground (docs/plans/wt2-dress.md; tileparts 2.3: one tag drives visuals and rules)
+# Ground whose view carries the light tag (a Glow ?? part implies it; a layer may lay it) sheds glare: a light Zone (Perception's light
+# concealment kind: "a glare that hurts to look at") of its Terrain.level (at least 1), radiated as signal is (radiate(): a level a tile
+# less each tile out). It is the ground's, no side's: it never wears off, and goes when the ground does. The Ground layer draws the
+# same tag as a glow (tiles.d/20-dress.json). No shipped map has light ground.
+
+# c's ground or layers changed: its light is looked at again, and the glare redrawn only when it changed.
+func _relight(c: Vector2i) -> void:
+	var t := terrain(c)
+	var p := maxi(t.level, 1) if &"light" in t.tags else 0
+	if p == _lit.get(c, 0):
+		return
+	if p > 0:
+		_lit[c] = p
+	else:
+		_lit.erase(c)
+	if light_zone == null:
+		light_zone = Zone.new(&"light", {} as Dictionary[Vector2i, int], 1 << 30, null)
+	var levels: Dictionary[Vector2i, int] = {}
+	var field := radiate(_lit)
+	for at: Vector2i in field:
+		if field[at][0] > 0 and on_map(at):
+			levels[at] = field[at][0]
+	light_zone.levels = levels
+	if levels.is_empty():
+		zones.erase(light_zone)
+	elif light_zone not in zones:
+		zones.append(light_zone)
+
+
+# The map as its scene painted it: light ground found once, by the tiles that carry a light terrain (no whole-map loop), and any layer's.
+func _light_scene() -> void:
+	var ts := map.tile_set
+	for n in ts.get_source_count() if ts else 0:
+		var id := ts.get_source_id(n)
+		var src := ts.get_source(id) as TileSetAtlasSource
+		if src == null:
+			continue
+		for i in src.get_tiles_count():
+			var at := src.get_tile_id(i)
+			for k in src.get_alternative_tiles_count(at):
+				var alt := src.get_alternative_tile_id(at, k)
+				var t: Terrain = src.get_tile_data(at, alt).get_custom_data("terrain")
+				if t != null and &"light" in t.tags:
+					for c in map.get_used_cells_by_id(id, at, alt):
+						_relight(c)
+	for c in layers:
+		_relight(c)
+
+
 # The tile beneath every layer: a trap laid in it, else what the map paints.
 func ground_of(c: Vector2i) -> Terrain:
 	if c in snares:
@@ -5831,6 +5879,8 @@ func _compose(c: Vector2i) -> Terrain:
 # unit changed" hook: breaking, lifting, laying, mending); standing on void without floating or flying, it falls.
 func _restack(c: Vector2i) -> void:
 	_views.erase(c)
+	_relight(c)
+	painted.emit(c)
 	var u := unit_at(c)
 	if u:
 		u.footing = terrain(c)
@@ -6978,6 +7028,12 @@ static func rift_difficulty(rank: int) -> float:
 # Paints terrain t onto c: a tile of the map's tile set that carries it, made at run time if there's
 # none - from its own art (Terrain.look), else the placeholder tinted.
 func paint(c: Vector2i, t: Terrain, tint := Color.WHITE) -> void:
+	_paint_cell(c, t, tint)
+	_relight(c)
+	painted.emit(c)
+
+
+func _paint_cell(c: Vector2i, t: Terrain, tint: Color) -> void:
 	screens = screens or &"brush" in t.tags
 	var ts := map.tile_set
 	for n in ts.get_source_count():
@@ -7994,13 +8050,6 @@ func flame(u: Unit, f: Flame, why: String) -> void:
 	react(&"hit", u, by)  # a moment with no cast to swap (Behaviour.Reaction.cast is null): the ground did it
 	var n := u.hit(maxi(roll(Vector2i(1, 8)) + f.bonus, 1), [&"fire", &"environmental"] as Array[StringName], by)
 	burned.emit(u, n, why)
-
-
-# Whether `at` lies in a cone from `from`, aimed at angle `aim`, `half` radians to either side, `long`
-# tiles out (Behaviours/cone.gd: Solar, Wildfire).
-func in_cone(from: Vector2i, at: Vector2i, aim: float, half: float, long: float) -> bool:
-	var to := Vector2(at - from)
-	return to.length() <= long + 0.0001 and absf(angle_difference(aim, to.angle())) <= half + 0.0001
 
 
 # Evading (Glossary: Evadable): a dex check against dc. Passing, none of it lands (0); failing by a

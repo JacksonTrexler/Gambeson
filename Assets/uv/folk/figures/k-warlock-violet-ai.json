@@ -1,0 +1,70 @@
+{
+ "title": "violet warlock ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-warlock-violet-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "element": "shadow",
+ "weapon": "Assets/parts/weapon/staff-nne-ai.png",
+ "tags": [
+  "warlock"
+ ],
+ "ramps": {
+  "skin": "#c8b8b4",
+  "hair": "#2a2030",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "black",
+  "shirt": "linen"
+ },
+ "garb": {
+  "robe": {
+   "id": "warlock-violet",
+   "color": "#382450",
+   "trim": "#1a1020",
+   "pattern": "eyes",
+   "pattern_color": "#b070e0",
+   "width": 2,
+   "hood": "up",
+   "hood_style": "cowl",
+   "hood_color": "#4a3466",
+   "hood_depth": 1,
+   "hood_peak": 2,
+   "hem": "tattered",
+   "mantle": "near",
+   "mantle_color": "#281a36",
+   "pattern_tags": [
+    "radiating=#c080ff",
+    "shadow"
+   ],
+   "seed": 7
+  }
+ },
+ "helmet": "Assets/uv/parts/folk/gen-hat-hood-warlock-violet-ai.png",
+ "material_tags": {
+  "robe_pattern": [
+   "radiating=#c080ff",
+   "shadow"
+  ]
+ },
+ "_garb_made": {
+  "tags": {
+   "robe_pattern": [
+    "radiating=#c080ff",
+    "shadow"
+   ]
+  },
+  "robe": "Assets/uv/pieces/folk/gen-robe-warlock-violet-ai.png",
+  "helmet": "Assets/uv/parts/folk/gen-hat-hood-warlock-violet-ai.png"
+ }
+}
