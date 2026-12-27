@@ -279,7 +279,8 @@ static func smear(fig: Dictionary, prev: Dictionary, cut: Dictionary, part: Stri
 		var ang := a0 + da * t
 		var rr := r
 		while rr >= r * float(SMEAR_BAND[degree]) - 0.01:
-			var q := Vector2i((piv + Vector2.from_angle(ang) * rr + Vector2(0.5, 0.5)).floor())
+			var v := piv + Vector2.from_angle(ang) * rr  # snapped before rounding: a pixel edge an ulp away (libm) never flips (UvFolk.snap)
+			var q := Vector2i(UvFolk.rnd(UvFolk.snap(v.x)), UvFolk.rnd(UvFolk.snap(v.y)))
 			if not drawn.has(q):
 				var k := (rr - r * float(SMEAR_BAND[degree])) / maxf(r * (1.0 - float(SMEAR_BAND[degree])), 0.01)  # 0 inner .. 1 tip
 				var al8 := float(SMEAR_ALPHA[degree]) * (1.0 if k > 0.66 else (0.7 if k > 0.33 else 0.45))  # three whole steps, no gradient
