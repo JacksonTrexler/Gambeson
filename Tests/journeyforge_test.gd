@@ -113,7 +113,7 @@ func test_a_scenario_publishes_and_goes_in_the_journey() -> void:
 	(st.item as Scenario).objective = "Defeat every foe"
 	st.form.note(&"objective")
 	ok(st.problems().is_empty() and st.check().is_empty(), "goal words, a scene: nothing marked (%s)" % [st.check().map(func(q: ContentCheck.Problem) -> String: return q.word)])
-	ok(st.history.events.any(func(e: Dictionary) -> bool: return e.t == "Scene" and e.v == ["Museum"]), "the scene pick is an event")
+	ok(st.history.events.any(func(e: Dictionary) -> bool: return e.t == "Map" and e.v == ["Museum"]), "the map pick is an event")
 	var shipped := Scenario.all().filter(func(s: Scenario) -> bool: return not Content.is_player(s))
 	var wordy := shipped.filter(func(s: Scenario) -> bool: return s.objective.split(" ", false).size() > ScenarioTab.GOAL_WORDS or s.objective.ends_with("."))
 	ok(shipped.size() >= 6 and wordy.is_empty(), "the shipped objectives are goal words (%s)" % [wordy.map(func(s: Scenario) -> String: return s.objective)])
@@ -133,3 +133,69 @@ func test_the_hub_row_and_way_back() -> void:
 	var forge: ForgeShell = load(row.scene).instantiate()
 	ok(row.scene == FORGE and row.kinds == ["journey", "way"] and forge.back_scene == Crucible.SCENE and forge.forge == &"journeyforge", "the row points at journeyforge.tscn, its kinds, back to the hub")
 	forge.free()
+
+
+# wt3-scenario (ScenarioOps, docs/plans/wt3-scenario.md): a scenario on a painted map made by the Scenario tab's controls and the same one said in words
+# (what `god build scenario --say` replays) are one Scenario with one recipe, and it plays from Journeyforge: Try it hands the painted arena on.
+const SAID := ["name Hold Fast", "map moat_test", "unside nemes", "side olent 3 7", "side lancin 5 4 you", "goal Hold the shrine", "objective 12,8", "objective 3,3", "unobjective 3,3"]
+
+
+func test_a_scenario_on_a_painted_map_plays_and_words_make_the_same_one() -> void:
+	ForgeTuning.current().merge_ms = 0
+	var dir := Content.user_dir(&"arena")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var moat := (load("res://Arenas/duel.tres") as ArenaSetup).copy()
+	moat.name = "Moat Test"
+	moat.ground = Locale.new()
+	moat.ground.rows = PackedStringArray(["     ", "  ###"])
+	moat.ground.key = {"#": load("res://Terrain/stone.tres")}
+	ResourceSaver.save(moat, dir + "/moat_test.tres")
+	Content.refresh()
+	var forge := await _forge()
+	forge.select(1)
+	var st: ScenarioTab = forge.current
+	st.name_box.text_changed.emit("Hold Fast")
+	ok(st.say_verb(&"map", ["moat_test"]).ok and (st.item as Scenario).arena.ground.rows == moat.ground.rows and (st.item as Scenario).scene == "", "the Map pick copies the painted arena")
+	ok((st.item as Scenario).arena.resource_path == "", "...a copy: the preset is as it was")
+	st.say_verb(&"unside", ["nemes"])
+	st.say_verb(&"side", ["olent", "3", "7"])
+	st.say_verb(&"side", ["lancin", "5", "4", "you"])
+	(st.item as Scenario).objective = "Hold the shrine"
+	st.form.note(&"objective")
+	st.mark_cell(Vector2i(12, 8))
+	st.mark_cell(Vector2i(3, 3))
+	st.mark_cell(Vector2i(3, 3))
+	var sides := (st.item as Scenario).arena.sides
+	ok(sides.size() == 2 and sides[1].faction.name == "Olent" and sides[1].count == 3 and sides[0].level == 4 and sides[0].player and (st.item as Scenario).marks == [Vector2i(12, 8)], "sides, goal and marks are set (%s)" % [sides.map(func(x: ArenaSide) -> String: return x.label())])
+	var tab_lines := st.history.events.filter(func(e: Dictionary) -> bool: return e.has("verb")).map(func(e: Dictionary) -> String: return "%s %s" % [e.verb, " ".join(PackedStringArray(e.w))])
+	var made := ScenarioTab.new()
+	ok(made.rebuild(JSON.stringify({kind = "way", say = SAID})) and made.refused.is_empty(), "the words are all taken (%s)" % [made.refused])
+	ok(ForgeLog.same_state(made.item, st.item), "the words make the same Scenario as the clicks")
+	var rebuilt_lines := made.history.events.filter(func(e: Dictionary) -> bool: return e.has("verb")).map(func(e: Dictionary) -> String: return "%s %s" % [e.verb, " ".join(PackedStringArray(e.w))])
+	ok(rebuilt_lines == tab_lines and tab_lines.size() >= 7, "...and the same lines (%s)" % [tab_lines])
+	ok(made.history.recipe_text("way") == st.history.recipe_text("way"), "...and the same recipe")
+	made.free()
+	st.put_in_journey()
+	var jb: JourneyBuilder = forge.page(0)
+	jb.name_box.text_changed.emit("Moat Road")
+	jb.try_it()
+	ok(jb.tried == Scenario.ARENA_MAP and Arena.chosen != null and Arena.chosen.ground.rows == moat.ground.rows and Arena.chosen.sides.size() == 2 and Journey.active.steps[0].marks == [Vector2i(12, 8)] and Journey.active.steps[0].objective == "Hold the shrine",
+			"Journeyforge plays it: the painted arena handed on, its marks and goal kept on the step (%s)" % jb.tried)
+	DirAccess.remove_absolute(dir + "/moat_test.tres")
+	Content.refresh()
+	_done(forge)
+
+
+# A refusal is words and the nearest ones; a side needs an arena, a mark a map and a cell on it; a scene is a map too (marks on it, no sides).
+func test_scenario_verbs_refuse_with_words() -> void:
+	var s := Scenario.new()
+	var ops := ScenarioOps.new(s, ForgeLog.new())
+	ok(ops.run(&"side", ["lancin"]).why == &"no_room" and ops.run(&"objective", ["1,1"]).why == &"no_room", "no map: no side, no mark")
+	var r := ops.run(&"map", ["duell"])
+	ok(not r.ok and r.why == &"bad_word" and "duel" in r.near, "an unknown map: the nearest (%s)" % [r.near])
+	ops.say("map duel")
+	ok(ops.run(&"objective", ["99,99"]).why == &"bad_word" and ops.run(&"side", ["nemez"]).near.has("nemes") and ops.run(&"unobjective", ["1,1"]).why == &"bad_word", "off the map, an unknown faction and an unmarked cell are refused")
+	ops.say("map museum")
+	ok(ops.run(&"side", ["lancin"]).why == &"no_room" and ops.run(&"objective", ["5,5"]).ok and s.marks == [Vector2i(5, 5)] and s.arena == null, "a scene takes marks, not sides")
+	ops.say("map duel")
+	ok(s.marks.is_empty(), "a new map takes the old one's marks away")

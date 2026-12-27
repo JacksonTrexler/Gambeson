@@ -9,10 +9,11 @@ extends SceneTree
 # forge's verbs with the gates a player meets (a source run is a debug build: open). --from <scene>: start from that unit. Each refused line prints
 # as `line: why (near words)` and nothing is added (exit 1). `-- <kind> --words [verb]`: the verbs, or what each of a verb's words may be (god soul words).
 # kind `starter`: the words make a new game's starter (StarterOps) and Begin starts it (Starter.begin: Game, the save), no scene entered.
+# kind `scenario`: the Journeyforge Scenario tab (ScenarioOps: map, side, unside, goal, objective, unobjective, name); `god build scenario --say "map duel" --say "goal Hold the shrine"`.
 # Tiles (TileOps, docs/plans/tileparts.md 2.2): kind `tile` is terrain; `-- tile <name> <words...> [--on-step W] [--on-turn-end W]` (god tile) says
 # TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
 
-var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder}
+var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder, "scenario": ScenarioTab}
 
 
 func _initialize() -> void:
@@ -50,6 +51,7 @@ func _build(args: PackedStringArray) -> int:
 		IconBuilder.res_root = ForgeEditor.root
 		TerrainBuilder.res_root = ForgeEditor.root
 		SetPieceBuilder.res_root = ForgeEditor.root
+		ScenarioTab.res_root = ForgeEditor.root
 	var text := FileAccess.get_file_as_string(str(opt.recipe)) if opt.has("recipe") else JSON.stringify({kind = kind, say = says})
 	if opt.has("from"):  # a unit to start from (its whole state the first event, as the forge's Start from), then the words
 		var from: Variant = load(str(opt.from))
