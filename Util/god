@@ -13,6 +13,7 @@
 #   god tile words [verb]     the Tile tab's verbs, or what each of a verb's words may be
 #   god map Moat paint stone 3,4-8,4 stamp shrine 10,2 [--agent] [--to <dir>]  a map said in verbs (WorldOps: paint line rect fill height stamp anchor size)
 #   god piece Hut tags hut paint stone 0,0-4,0 [--agent] [--to <dir>]  a set piece the same way; god map|piece words [verb]: the verbs, or a verb's words
+#   god build scenario --say "map duel" [--say "side nemes 4 6" --say "goal Hold the shrine" --say "objective 12,8"]  a scenario in words (ScenarioOps), then Add to game; god scenario words [verb]
 #   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui; icon: the pixel editor on a skill picked), or crucible (the hub of the forges; ./gforge)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
@@ -48,7 +49,7 @@ stale() {
         -newer "$stamp" -print -quit)" ]
 }
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
-if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile || $cmd == map || $cmd == piece ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
+if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile || $cmd == map || $cmd == piece || $cmd == scenario ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
 usage() { sed -n '2,21s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
@@ -65,6 +66,8 @@ case $cmd in
     map|piece) if [ "${1:-}" = words ]; then shift; exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- "$cmd" --words ${1:+"$1"}; fi
             [ -n "${1:-}" ] || { echo "god $cmd <name> <verb words...> [--agent] [--to dir]" >&2; exit 1; }
             exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- "$cmd" "$@" ;;
+    scenario) [ "${1:-}" = words ] || { echo "god scenario words [verb]  (to build one: god build scenario --say \"map duel\")" >&2; exit 1; }; shift
+            exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- scenario --words ${1:+"$1"} ;;
     sound)  exec "$godot" --path "$root" --scene res://Scenes/SoundLab/sound_lab.tscn "$@" ;;
     debug)  exec "$godot" --path "$root" -d "$@" ;;
     import) reimport "$@" ;;
