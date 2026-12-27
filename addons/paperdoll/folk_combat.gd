@@ -1,0 +1,525 @@
+@tool
+class_name FolkCombat
+extends RefCounted
+
+# Combat motion on the live tree, all composition and tags (docs/folk/combat.md; Jackson, 2026-12-27: "for consecutive light / heavy
+# attacks animation should combo e.g. down swing, then independent upswing > either transitions back to idle"; "inserted flourish on
+# animations for crits or uncommon skill activation (smear dagger spin, point sword forward, some cast weapons already specified) relevant
+# items should glint (sword, orb etc) or gleam (tome, symbol etc.) briefly as well"; "alert / paranoid units should hold their weapons
+# higher, relaxed/drowsy units should hold their weapons more relaxed / use modifiers if a unit is drowsy and paranoid, they'd hold their
+# weapons somewhere in between"; "float animation style, legs hanging in air knees slightly bent ^ starmen use this"; "use composition /
+# tags heavily"). Data: Assets/rigs/folk.d/74-combat.json (combat, items.more_tags, the hold and float modifiers).
+#
+# - Combos: played() gains <act>_combo for each attack action (with_combos: the action's wind-up to follow-through swung the other way,
+#   led in from where the attack settles and out to it); tables() gains <name>.combo (and .combo!) for every attack a unit plays; Unit.animate
+#   asks combo() which to play (each second attack within the window).
+# - Flourishes: tables()' <name>! inserts a segment chosen by the main item's tags (flourish.rules: spin, point, heft, raise), its frames
+#   sub-frame keys (grip, smear, shine, set: a named pose laid on by before_grip), and shine() draws the glint or gleam on each item
+#   tagged so (items.more_tags, shine_rules: tagged_entry).
+# - Holds: stance() raises or lowers what each hand holds in the loops by the figure's modifiers' levels, added (combat.hold).
+# - Float: floated() hovers the figure (modifier float), legs hanging, a slow bob; its moves drift.
+
+const MIRROR_W_LOW := -112.5  # the lowest a mirrored weapon points (degrees from forward)
+const MIRROR_KEYS := ["ar"]  # the arm that swings the weapon is mirrored in a follow-up; the near arm keeps its balance
+
+
+static func C() -> Dictionary:
+	return UvFolk.R().get("combat", {})
+
+
+# ---- item tags (FolkItems.entry's hook) ----
+# An item's entry with the tags the overlay adds: its id's more_tags, then one shine tag by shine_rules if it has neither glint nor gleam.
+static func tagged_entry(e: Dictionary) -> Dictionary:
+	var IR := FolkItems.rules()
+	var more: Array = (IR.get("more_tags", {}) as Dictionary).get(String(e.get("id", "")), [])
+	var rules: Array = IR.get("shine_rules", [])
+	if more.is_empty() and rules.is_empty():
+		return e
+	var t: Array = (e.get("tags", []) as Array).duplicate()
+	for w: Variant in more:
+		if not t.has(String(w)):
+			t.append(String(w))
+	if not t.has("glint") and not t.has("gleam"):
+		for r: Array in rules:
+			if (r[0] as Array).all(func(x: Variant) -> bool: return t.has(String(x))):
+				t.append(String(r[1]))
+				break
+	var out := e.duplicate()
+	out["tags"] = t
+	return out
+
+
+# ---- combos ----
+# Animations with each attack action's follow-up added (<act>_combo), for played().
+static func with_combos(A: Dictionary) -> Dictionary:
+	var acts: Array = (C().get("combo", {}) as Dictionary).get("acts", [])
+	if acts.is_empty():
+		return A
+	var out := A.duplicate()
+	for act: Variant in acts:
+		var n := String(act)
+		if out.has(n) and not out.has(n + "_combo"):
+			out[n + "_combo"] = follow(out[n])
+	return out
+
+
+static func _wrap(a: float) -> float:
+	var x := fmod(a + 180.0, 360.0)
+	if x <= 0.0:
+		x += 360.0
+	return x - 180.0
+
+
+# A limb's angles swung the other way: up for down about the forward line (an angle from straight down a becomes 180 - a).
+static func mirrored_limb(v: Array) -> Array:
+	var out := v.duplicate()
+	for i in mini(2, v.size()):
+		out[i] = _wrap(180.0 - float(v[i]))
+	return out
+
+
+# A frame swung the other way: the weapon arm's angles, the weapon's angle and a two-handed hold's rows, everything else as it was.
+static func mirrored(f: Dictionary) -> Dictionary:
+	var g := f.duplicate(true)
+	for k: String in MIRROR_KEYS:
+		if g.has(k):
+			g[k] = mirrored_limb(g[k])
+	if g.get("w") != null:
+		g["w"] = maxf(-float(g["w"]), MIRROR_W_LOW)  # a blade swung low trails back, not down through the ground
+	if g.get("hold") is Array:
+		g["hold"] = [g["hold"][0], -int(g["hold"][1])]
+	return g
+
+
+# Halfway between two frames (limbs, lean, the weapon's angle), a's other keys.
+static func between(a: Dictionary, b: Dictionary) -> Dictionary:
+	var g := a.duplicate(true)
+	for k: String in UvFolk.LIMBS:
+		if a.has(k) and b.has(k):
+			var v: Array = (a[k] as Array).duplicate()
+			for i in mini(2, mini(v.size(), (b[k] as Array).size())):
+				v[i] = (float(a[k][i]) + float(b[k][i])) / 2.0
+			g[k] = v
+	for k: String in ["lean", "w"]:
+		if a.get(k) != null and b.get(k) != null:
+			g[k] = (float(a[k]) + float(b[k])) / 2.0
+	return g
+
+
+static func _stage(F: Array, names: Array, dflt: int) -> int:
+	for i in F.size():
+		if String((F[i] as Dictionary).get("stage", "")) in names:
+			return i
+	return clampi(dflt, 0, F.size() - 1)
+
+
+# An attack's follow-up: led in from where the attack settles (halfway to the swing's start), its wind-up to follow-through swung the
+# other way (a down swing's follow-up an up swing; a thrust's from high), then its own lead-out: halfway back, and the attack's last
+# frame (as it settles toward idle). As many frames as the attack has when it has the usual eight.
+static func follow(a: Dictionary) -> Dictionary:
+	var F: Array = a.get("frames", [])
+	var n := F.size()
+	if n < 4:
+		return a.duplicate(true)
+	var wu := _stage(F, ["wind-up"], 1)
+	var ft := _stage(F, ["follow-through"], n - 3)
+	if ft <= wu:
+		ft = mini(n - 2, wu + 3)
+	var last: Dictionary = F[n - 1]
+	var core: Array = []
+	for i in range(wu, ft + 1):
+		core.append(mirrored(F[i]))
+	var lead := between(last, core[0])
+	for k: String in ["ll", "lr", "lean"]:
+		if (F[0] as Dictionary).has(k):
+			lead[k] = F[0][k]
+	lead["stage"] = "anticipation"
+	var settle := between(core[-1], last)
+	settle["stage"] = "recoil"
+	settle.erase("gleam")
+	var out := a.duplicate()
+	out["frames"] = [lead] + core + [settle, last.duplicate(true)]
+	out["loop"] = false
+	out["title"] = String(a.get("title", "attack")).trim_suffix(" ??") + ": the follow-up ??"
+	return out
+
+
+# Which animation an attack plays (Unit.animate): each second attack within the window of the one before plays its follow-up
+# (<name>.combo; DollLook.resolve falls back to the name itself where there is none). state: the unit's own {at, n}; now: msec.
+static func combo(state: Dictionary, named: StringName, now: int) -> StringName:
+	var CB: Dictionary = C().get("combo", {})
+	if not (CB.get("plays", []) as Array).has(String(named)):
+		return named
+	var within := state.has("at") and now - int(state["at"]) <= int(CB.get("window_ms", 2500))
+	state["n"] = int(state.get("n", 0)) + 1 if within else 0
+	state["at"] = now
+	return StringName(String(named) + ".combo") if int(state["n"]) % 2 == 1 else named
+
+
+# ---- tables (UvFolk.tables' hook) ----
+# The attacks a unit plays with their follow-ups (<name>.combo, .combo!) and every flourished one (<name>!) made anew by the tags' kind;
+# cast! for a figure that casts.
+static func tables(out: Dictionary, fig: Dictionary, held: StringName) -> void:
+	if C().is_empty():
+		return
+	var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, held))
+	var uv: Dictionary = PartData.table("anims").get("uv", {})
+	var attacks: Dictionary = uv.get("attacks", {})
+	var fam: Array = PartData.weapon_class(held).get("attacks", [])
+	var plays := {"attacking": 0, "heavy": 1, "agile": 0}
+	var base := {}  # play -> its unflourished table
+	var flour := {}  # plays whose family's attack is a flourished one (cleave, chop)
+	for n: String in plays:
+		var at: Dictionary = attacks.get(fam[plays[n]] if fam.size() > plays[n] else "", {})
+		var name := String(UvFolk.ACT.get(at.get("action", ""), ""))
+		if n == "agile" and out.has("thrust"):
+			name = "thrust"
+		if not out.has(n):
+			continue
+		if not out.has(name):  # no weapon family (a preview, a bare figure): the play as it is
+			base[n] = out[n]
+			continue
+		var b: Dictionary = (out[name] as Dictionary).duplicate()
+		b["fps"] = float(b["fps"]) * float(at.get("fps", 1.0))
+		b["loop"] = false
+		base[n] = b
+		if at.get("flourish", false):
+			flour[n] = true
+	for n: String in ["attack", "thrust", "slam"]:
+		if out.has(n):
+			base[n] = out[n]
+	for n: String in out.keys():
+		if n.ends_with("!") and not base.has(n.trim_suffix("!")) and out.has(n.trim_suffix("!")):
+			out[n] = flourished(out[n.trim_suffix("!")], fig, A, false)
+	for n: String in base:
+		var b: Dictionary = base[n]
+		var fl := flourished(b, fig, A, false)
+		out[n] = fl if flour.has(n) else b
+		out[n + "!"] = fl
+		var subs: Array = b["frames"]
+		var act := String((subs[0] as Dictionary).get("a", "")) if not subs.is_empty() else ""
+		if A.has(act + "_combo"):
+			var csubs: Array = []
+			for k in (A[act + "_combo"]["frames"] as Array).size():
+				csubs.append({"a": act + "_combo", "k": k})
+			var c := {"fps": float(b["fps"]), "loop": false, "frames": csubs}
+			var cf := flourished(c, fig, A, false)
+			out[n + ".combo"] = cf if flour.has(n) else c
+			out[n + ".combo!"] = cf
+	if out.has("cast"):
+		out["cast!"] = flourished(out["cast"], fig, A, true)
+
+
+# The flourish kind for a figure: the first rule whose tags its main item has all (an empty hand: the bare tags); a cast's by any focus.
+static func kind_of(fig: Dictionary, cast := false) -> String:
+	var FL: Dictionary = C().get("flourish", {})
+	if cast and FolkItems.focus(fig):
+		return String(FL.get("cast", "raise"))
+	var t := FolkItems.tags(FolkItems.main_of(fig))
+	if FolkItems.main_of(fig) == "" and FolkItems.has(FolkItems.off_of(fig), "focus"):
+		t = FolkItems.tags(FolkItems.off_of(fig))
+	for r: Array in FL.get("rules", []):
+		if (r[0] as Array).all(func(x: Variant) -> bool: return t.has(String(x))):
+			return String(r[1])
+	return "heft"
+
+
+# An animation table with the tags' flourish inserted: after the first frame whose stage is one of the kind's at (else the second), its
+# frames over that frame's sub-frame (grip adds; anything else replaces), or a composed cast's frames at the kind's stages (from).
+static func flourished(a: Dictionary, fig: Dictionary, A: Dictionary, cast: bool) -> Dictionary:
+	var subs: Array = a.get("frames", [])
+	if subs.is_empty():
+		return a
+	var FL: Dictionary = C().get("flourish", {})
+	var K: Dictionary = (FL.get("kinds", {}) as Dictionary).get(kind_of(fig, cast), {})
+	if K.is_empty():
+		return a
+	var at := mini(1, subs.size() - 1)
+	for i in subs.size():
+		if _sub_stage(A, subs[i]) in (K.get("at", []) as Array):
+			at = i
+			break
+	var seg: Array = []
+	var kf: Array = K.get("frames", [])
+	if K.has("from"):
+		var src := ""
+		for c: Variant in K["from"]:
+			if A.has(String(c)):
+				src = String(c)
+				break
+		if src != "":
+			var fr: Array = A[src]["frames"]
+			for k in fr.size():
+				if String((fr[k] as Dictionary).get("stage", "")) in (K.get("stages", []) as Array):
+					seg.append({"a": src, "k": k})
+			for i in seg.size():  # the shine runs over the cast's frames
+				var f: Dictionary = kf[mini(i, kf.size() - 1)] if not kf.is_empty() else {}
+				(seg[i] as Dictionary).merge(f, true)
+			for i in range(seg.size(), kf.size()):  # and holds on its last for the rest
+				var s: Dictionary = (seg[-1] as Dictionary).duplicate() if not seg.is_empty() else {}
+				s.merge(kf[i], true)
+				if not s.is_empty():
+					seg.append(s)
+		if seg.is_empty():
+			kf = K.get("else", kf)
+	if seg.is_empty():
+		var s0: Dictionary = subs[at]
+		for f: Dictionary in kf:
+			var s := s0.duplicate()
+			for key: String in f:
+				if key == "grip":
+					s["grip"] = int(s.get("grip", 0)) + int(f["grip"])
+				else:
+					s[key] = f[key]
+			seg.append(s)
+	var b := a.duplicate()
+	b["frames"] = subs.slice(0, at + 1) + seg + subs.slice(at + 1)
+	b["loop"] = false
+	return b
+
+
+static func _sub_stage(A: Dictionary, sub: Dictionary) -> String:
+	var fr: Array = (A.get(String(sub.get("a", "")), {}) as Dictionary).get("frames", [])
+	var k := int(sub.get("k", 0))
+	return String((fr[k] as Dictionary).get("stage", "")) if k >= 0 and k < fr.size() else ""
+
+
+# ---- poses (UvFolk.pose_of's hooks) ----
+# Before the grip solve: a flourish's named pose (sub "set"), then the main hand's hold by state.
+static func before_grip(fig: Dictionary, p: Dictionary, sub: Dictionary, anim: String) -> Dictionary:
+	if sub.get("set"):
+		p = set_pose(fig, p, String(sub["set"]))
+	return stance(fig, p, anim, "main")
+
+
+# After everything else: the off hand's hold by state, then the float.
+static func after(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dictionary:
+	return floated(fig, stance(fig, p, anim, "off"), anim, k)
+
+
+# A flourish's named pose (flourish.poses) over a pose: its keys replace (null takes one away; "hand": the arm holding the focus).
+static func set_pose(fig: Dictionary, p: Dictionary, nm: String) -> Dictionary:
+	var P: Dictionary = (C().get("flourish", {}) as Dictionary).get("poses", {}).get(nm, {})
+	if P.is_empty():
+		return p
+	var out := p.duplicate(true)
+	for k: String in P:
+		if P[k] == null:
+			out.erase(k)
+		elif k == "hand":
+			var arm := "al" if not FolkItems.has(FolkItems.main_of(fig), "focus") and FolkItems.has(FolkItems.off_of(fig), "focus") else "ar"
+			var v: Array = (P[k] as Array).duplicate()
+			v.append_array((out.get(arm, [0, 0]) as Array).slice(2))
+			out[arm] = v
+			if arm == "al":
+				out["own_hand"] = true  # the near arm posed by the flourish: the off hand's hold stays off it
+		else:
+			out[k] = P[k]
+	return out
+
+
+# The figure's hold level: its modifiers' levels added (combat.hold.levels), -3 to 3.
+static func level(fig: Dictionary) -> int:
+	var L: Dictionary = (C().get("hold", {}) as Dictionary).get("levels", {})
+	var s := 0
+	for m: Variant in fig.get("modifiers", []):
+		s += int(L.get(String(m), 0))
+	return clampi(s, -3, 3)
+
+
+# What a hand holds carried higher (alert, paranoid) or lower and slack (relaxed, drowsy) in the loops, by the level: the arm's angles
+# and the weapon's angle step per level; a two-handed hold moves its rows (the grip solve puts both hands there). which: main or off.
+static func stance(fig: Dictionary, p: Dictionary, anim: String, which: String) -> Dictionary:
+	var H: Dictionary = C().get("hold", {})
+	var lv := level(fig)
+	if lv == 0 or not (H.get("anims", []) as Array).has(anim) or p.get("planted", false) or p.get("plant"):
+		return p
+	var D: Dictionary = H.get("up" if lv > 0 else "down", {})
+	var m := absi(lv)
+	var da: Array = D.get("arm", [0, 0])
+	var slack := clampf(1.0 - float(D.get("slack", 0.0)) * m, 0.0, 1.0)  # lowered: each arm angle that much nearer hanging straight
+	var out := p.duplicate()
+	if which == "main":
+		if p.get("two", false) and p.get("hold") is Array:
+			out["hold"] = [p["hold"][0], int(p["hold"][1]) + int(D.get("rows", 0)) * m]
+		elif p.has("ar"):
+			out["ar"] = _limb_plus(p["ar"], da, m) if lv > 0 else _limb_times(p["ar"], slack)
+		if p.get("w") != null:
+			out["w"] = float(p["w"]) + float(D.get("w", 0)) * m
+		if lv < 0:
+			out["lean"] = float(p.get("lean", 0)) + float(D.get("lean", 0)) * m
+	elif not p.get("two", false) and p.has("al") and not p.get("own_hand", false):
+		out["al"] = _limb_plus(p["al"], da, m) if lv > 0 else _limb_times(p["al"], slack)
+	return out
+
+
+static func _limb_times(v: Array, f: float) -> Array:
+	var out := v.duplicate()
+	for i in mini(2, v.size()):
+		out[i] = float(v[i]) * f
+	return out
+
+
+static func _limb_plus(v: Array, d: Array, m: int) -> Array:
+	var out := v.duplicate()
+	for i in mini(2, v.size()):
+		out[i] = float(v[i]) + float(d[i]) * m
+	return out
+
+
+static func floats(fig: Dictionary) -> bool:
+	return (fig.get("modifiers", []) as Array).has("float") or bool(fig.get("float", false))
+
+
+# The float style: air px off the ground with a slow bob (8 phases over the animation's frames), the legs hanging, knees a little bent,
+# swaying; in the moves they trail and the body leans in. Nothing while it falls or lies.
+static func floated(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dictionary:
+	if not floats(fig):
+		return p
+	var F: Dictionary = C().get("float", {})
+	for s: Variant in F.get("skip", []):
+		if anim.begins_with(String(s)):
+			return p
+	var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
+	var n := maxi(1, ((A.get(anim, {}) as Dictionary).get("frames", [{}]) as Array).size())
+	var ph := (k * 8) / n % 8
+	var bob: Array = F.get("bob", [0])
+	var sway: Array = F.get("sway", [0])
+	var D: Dictionary = F.get("drift", {})
+	var drift := (D.get("anims", []) as Array).has(anim)
+	var legs: Dictionary = D.get("legs", {}) if drift else F.get("legs", {})
+	var out := p.duplicate()
+	for leg: String in ["ll", "lr"]:
+		if legs.has(leg):
+			var v: Array = (legs[leg] as Array).duplicate()
+			var sw := float(sway[ph % sway.size()]) * (1.0 if leg == "ll" else -1.0)
+			out[leg] = [float(v[0]) + sw, float(v[1]) + sw]
+	out["air"] = float(p.get("air", 0)) + float(F.get("air", 3)) + float(bob[ph % bob.size()])
+	if drift:
+		out["lean"] = float(p.get("lean", 0)) + float(D.get("lean", 0))
+	return out
+
+
+# ---- the glint and the gleam (FolkTreePose.cut's hook) ----
+# A flourish frame's shine (sub "shine": its phase) on every hand item tagged glint or gleam, as overlay layers on the item's wrist.
+static func shine(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, sub: Dictionary, placed: Array) -> Array:
+	if sub.get("shine") == null:
+		return []
+	var ph := int(sub["shine"])
+	var S: Dictionary = C().get("shine", {})
+	var drawn := {}
+	for L: Dictionary in placed:
+		for q: Vector2i in L["px"]:
+			drawn[q] = true
+	var out: Array = []
+	for L: Dictionary in placed:
+		if not L.has("item"):
+			continue
+		var item := String(L["item"])
+		var path := FolkItems.main_of(fig) if item == "main" else FolkItems.off_of(fig)
+		var kind := "glint" if FolkItems.has(path, "glint") else ("gleam" if FolkItems.has(path, "gleam") else "")
+		var px: Dictionary = L["px"]
+		if kind == "" or px.is_empty():
+			continue
+		var hk := String(ctx["weapon"].get("hand", FolkItems.main_hand(fig))) if item == "main" and ctx.has("weapon") else "hand_l"
+		var hand := o + Vector2i(int(fr[hk][0]), int(fr[hk][1]))
+		var tipv: Variant = FolkItems.tip_of_hand(fig, hk) if FolkItems.upright(path) else null  # a tip offset holds only while the item stands as drawn
+		var got := glint(px, hand, tipv, ph, S) if kind == "glint" else gleam(px, drawn, ph, S)
+		if not got.is_empty():
+			out.append(FolkTreePose._layer("shine@" + item, String(L["node"]), got))
+	return out
+
+
+static func _sorted(px: Dictionary) -> Array:
+	var ks: Array = px.keys()
+	ks.sort()
+	return ks
+
+
+# A glint: a highlight run up the item from the hand to its tip in phases 0 and 1, then a star at the tip (2); an item with a tip offset
+# (an orb's glass) catches it on the glass: a highlight beside the middle, then at it, then the star.
+static func glint(px: Dictionary, hand: Vector2i, tipv: Variant, ph: int, S: Dictionary) -> Dictionary:
+	var cols: Array = S.get("glint", ["#ffffff", "#cfe0ff"])
+	var c0 := Color(String(cols[0]))
+	var c1 := Color(String(cols[1]))
+	var ks := _sorted(px)
+	var tip := hand
+	var best := -1
+	if tipv is Vector2i:
+		tip = hand + (tipv as Vector2i)
+	else:
+		for q: Vector2i in ks:
+			var d := (q - hand).length_squared()
+			if d > best:
+				best = d
+				tip = q
+	if ph >= 2:
+		return {tip: c0, tip + Vector2i.LEFT: c1, tip + Vector2i.RIGHT: c1, tip + Vector2i.UP: c1, tip + Vector2i.DOWN: c1}
+	var want: Vector2 = (Vector2(tip) + Vector2(-1, -1)) if tipv is Vector2i and ph == 0 else (Vector2(hand).lerp(Vector2(tip), (ph + 1) / 3.0))
+	if tipv is Vector2i and ph == 1:
+		want = Vector2(tip)
+	var at := tip
+	var bd := INF
+	for q: Vector2i in ks:
+		var d := Vector2(q).distance_squared_to(want)
+		if d < bd - 1e-6:
+			bd = d
+			at = q
+	return {at: c0}
+
+
+# A gleam: a soft halo round the item where nothing else is drawn (three steps of opacity over the phases) and, at its height, a catch of
+# light on the item's top pixel.
+static func gleam(px: Dictionary, drawn: Dictionary, ph: int, S: Dictionary) -> Dictionary:
+	var cols: Array = S.get("gleam", ["#fffbe0", "#ffe9a0"])
+	var halo: Array = S.get("halo", [0.35, 0.7, 0.35])
+	var a := float(halo[clampi(ph, 0, halo.size() - 1)])
+	var c1 := Color(String(cols[1]))
+	c1.a = a
+	var out := {}
+	var ks := _sorted(px)
+	for q: Vector2i in ks:
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var r := q + d
+			if not px.has(r) and not drawn.has(r):
+				out[r] = c1
+	if ph == 1 and not ks.is_empty():
+		var top: Vector2i = ks[0]
+		for q: Vector2i in ks:
+			if q.y < top.y or (q.y == top.y and q.x < top.x):
+				top = q
+		out[top] = Color(String(cols[0]))
+	return out
+
+
+# ---- the tree's smear (FolkTree.pose's hook) ----
+# The fast parts for a drawing: the figure's own, plus the main item at the sub-frame's smear degree (a flourish's spin).
+static func fast(parts: Dictionary, sub: Dictionary) -> Dictionary:
+	if int(sub.get("smear", 0)) <= 0:
+		return parts
+	var out := parts.duplicate()
+	out["main"] = maxi(int(out.get("main", 0)), int(sub["smear"]))
+	return out
+
+
+# ---- a unit's live effects as hold modifiers (DollLook.dressed's hook) ----
+# The modifiers a unit's effects put on its doll (combat.hold.effects: wary alert, unnerved paranoid ...), added to the doll's own.
+static func dressed(u: Object, d: Object) -> Object:
+	if not d is UvDoll or not "timed" in u:
+		return d
+	var E: Dictionary = (C().get("hold", {}) as Dictionary).get("effects", {})
+	if E.is_empty():
+		return d
+	var add: Array[StringName] = []
+	for e: Variant in (u.get("timed") as Dictionary).keys():
+		if e is Resource:
+			var id := (e as Resource).resource_path.get_file().get_basename()
+			var m := StringName(String(E.get(id, "")))
+			if m != &"" and not (d as UvDoll).modifiers.has(m) and not add.has(m):
+				add.append(m)
+	if add.is_empty():
+		return d
+	var c := (d as UvDoll).copy()
+	for m: StringName in add:
+		c.modifiers.append(m)
+	return c

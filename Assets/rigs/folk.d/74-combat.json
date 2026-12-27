@@ -1,0 +1,65 @@
+{
+ "_combat": "combat motion by composition and tags (docs/folk/combat.md; addons/paperdoll/folk_combat.gd): combos (a second attack within the window plays the first one's follow-up, the swing mirrored and its own lead-out to idle), flourish inserts chosen by the main item's tags with a glint or gleam on the items that have those tags, the weapon held higher or lower by state modifiers (blended by adding their levels), and the float style. Runtime only (the live tree and the timing track); knee bend is a build key in both runtimes (FolkBuild.postured). ??",
+ "combat": {
+  "combo": {
+   "_note": "Unit.animate: an attack (plays) within window_ms of the last one plays <name>.combo (each second one), the action's follow-up <action>_combo: its wind-up to follow-through swung the other way (arms mirrored up for down, the weapon's angle too), led in from where the attack settles and out to it in its own frames ??",
+   "plays": ["attacking", "heavy", "agile", "attack", "thrust", "slam"],
+   "acts": ["attack", "thrust", "slam"],
+   "window_ms": 2500
+  },
+  "flourish": {
+   "_note": "<name>! (a crit, an unlikely hit, a rare skill: DollLook.flourish): a segment inserted after the first frame whose stage is in the kind's at, chosen by the main item's tags (the first rule whose tags it has all; cast! by any focus in either hand). Frame keys: grip adds turns to the item, smear draws fast_motion on the main item at that degree, shine is the glint or gleam phase on every item that has the tag, set lays a named pose (poses; hand: the arm holding the focus). A kind with from reuses those composed casts' frames at its stages (the cast flourishes already in the tables) ??",
+   "rules": [[["focus", "upright"], "raise"], [["staff"], "raise"], [["light"], "spin"], [["blade"], "point"], [["point"], "point"], [[], "heft"]],
+   "cast": "raise",
+   "kinds": {
+    "spin": {"title": "the dagger spun in the hand with a smear, then a glint ??", "at": ["wind-up", "anticipation"], "frames": [{"grip": 4, "smear": 2}, {"grip": 8, "smear": 2}, {"grip": 12, "smear": 2}, {"grip": 16, "smear": 2, "shine": 0}, {"shine": 1}, {"shine": 2}]},
+    "point": {"title": "the point brought level at the foe and held, glinting ??", "at": ["follow-through", "impact", "strike"], "frames": [{"set": "point_in"}, {"set": "point", "shine": 0}, {"set": "point", "shine": 1}, {"set": "point", "shine": 2}, {"set": "point"}]},
+    "heft": {"title": "held high at the top of the swing, glinting ??", "at": ["wind-up", "anticipation"], "frames": [{"shine": 0}, {"shine": 1}, {"shine": 2}]},
+    "raise": {"title": "the focus raised, its cast's peak and flash, glinting or gleaming ??", "at": ["wind-up", "anticipation", "charge", "gather"], "from": ["staff_raise", "invoke_raise", "cleric_bless", "invoke_coalesce"], "stages": ["peak", "flash"], "frames": [{"shine": 0}, {"shine": 1}, {"shine": 2}], "else": [{"set": "raise", "shine": 0}, {"set": "raise", "shine": 1}, {"set": "raise", "shine": 2}]}
+   },
+   "poses": {
+    "point_in": {"ar": [70, 84], "w": 22.5, "over": true, "look": "e", "hold": null},
+    "point": {"ar": [86, 90], "w": 0, "over": true, "look": "e", "tilt": 1, "hold": null},
+    "raise": {"hand": [168, 176], "w": 90, "look": "ne", "gaze": 2}
+   }
+  },
+  "shine": {
+   "_note": "drawn on an item during a flourish (sub shine: phase): glint (metal, crystal) a highlight run up the item to a star at its tip (or across an orb's glass); gleam (a tome, a holy symbol) a soft halo round it, only where nothing else is drawn, with a catch of light at its top. Whole pixels, three steps of opacity ??",
+   "glint": ["#ffffff", "#cfe0ff"],
+   "gleam": ["#fffbe0", "#ffe9a0"],
+   "halo": [0.35, 0.7, 0.35]
+  },
+  "hold": {
+   "_note": "state modifiers on how a held item (or a bare fist) is carried in the loops: each modifier's level adds (alert 1, paranoid 2 raise it; relaxed -1, drowsy -2 lower it, slack), so drowsy and paranoid land in between. Per level up: the arm's [upper, fore] degrees added, the weapon's angle, a two-handed hold's rows; down: each arm angle a share (slack) nearer hanging straight, the weapon's angle, the rows, a little lean. effects: a unit's live effects that put a modifier on its doll (DollLook.dressed) ??",
+   "levels": {"alert": 1, "paranoid": 2, "relaxed": -1, "drowsy": -2},
+   "anims": ["idle", "walk", "run", "ready", "waiting", "guard", "walk_in", "walk_out", "run_in", "run_out", "ready_in", "ready_out"],
+   "up": {"arm": [12, 26], "w": 10, "rows": -1},
+   "down": {"slack": 0.25, "w": -15, "rows": 1, "lean": 0.5},
+   "effects": {"wary": "alert", "unnerved": "paranoid", "panicked": "paranoid", "winded": "relaxed", "dazed": "drowsy"}
+  },
+  "float": {
+   "_note": "the float style (modifier float; starmen): hovering air px off the ground with a slow bob (8 phases over each animation), legs hanging with the knees a little bent, swaying a degree or two; in the moves the legs trail (drift) and it leans in. Not while it falls or lies (skip) ??",
+   "air": 3,
+   "bob": [0, 0, 1, 1, 1, 1, 0, 0],
+   "legs": {"ll": [2, -10], "lr": [9, -4]},
+   "sway": [0, 1, 2, 1, 0, -1, -2, -1],
+   "drift": {"anims": ["walk", "run", "walk_in", "walk_out", "run_in", "run_out"], "legs": {"ll": [-6, -16], "lr": [0, -11]}, "lean": 3},
+   "skip": ["defeated", "downed", "dodge"]
+  },
+  "knee": {
+   "_note": "knee bend (build knee 0 to 3, and posture past the usual 1 px hunch): degrees each step turns the thighs forward and the shins back (FolkBuild.postured; Util/folk_body.py postured). Kept here for reference: the numbers live in the code (KNEE_STEP 12, KNEE_POSTURE 10) ??"
+  }
+ },
+ "items": {
+  "_more_tags": "tags the catalogue's items take besides their own (FolkCombat.tagged_entry): by id, then shine_rules for one with neither glint nor gleam (the first whose tags it has all) ??",
+  "more_tags": {"orb": ["glint", "crystal"], "wand": ["glint"], "staff": ["gleam"], "lantern": ["gleam"], "holy-symbol": ["gleam"], "tome": ["gleam"]},
+  "shine_rules": [[["reads"], "gleam"], [["held_up"], "gleam"], [["blade"], "glint"], [["point"], "glint"], [["heavy"], "glint"], [["blunt"], "glint"], [["reach"], "glint"], [["shield"], "glint"]]
+ },
+ "modifiers": {
+  "alert": {"title": "alert: holds its weapon up ??", "rules": []},
+  "paranoid": {"title": "paranoid: weapon high, ready ??", "rules": []},
+  "relaxed": {"title": "relaxed: weapon low ??", "rules": []},
+  "drowsy": {"title": "drowsy: weapon slack, hanging ??", "rules": []},
+  "float": {"title": "floats: hovers, legs hanging (starmen) ??", "rules": []}
+ }
+}

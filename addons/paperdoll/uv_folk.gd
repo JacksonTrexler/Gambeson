@@ -1045,7 +1045,7 @@ static func played(style: String, wset: String) -> Dictionary:
 		_played_rig = Rg
 	var key := style + "|" + wset
 	if not _played.has(key):
-		_played[key] = FolkIdiom.with_routines(armed(anims(style), wset), style)
+		_played[key] = FolkCombat.with_combos(FolkIdiom.with_routines(armed(anims(style), wset), style))  # each attack's follow-up (docs/folk/combat.md)
 	return _played[key]
 
 
@@ -1091,6 +1091,7 @@ static func tables(fig: Dictionary, held: StringName) -> Dictionary:
 	for n: String in out.keys():
 		if (n in plays or n.contains(".") or n in ["attack", "thrust", "slam"]) and not out[n].get("loop", false):
 			out[n + "!"] = UvDoll._flourished(out[n], uv.get("flourish", {}))
+	FolkCombat.tables(out, fig, held)  # combos and the tags' flourishes (docs/folk/combat.md)
 	if out.has("idle"):
 		out["default"] = {"fps": 5.0, "loop": false, "frames": [out["idle"]["frames"][0]]}
 	return out
@@ -1105,9 +1106,10 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var k := clampi(int(sub.get("k", 0)), 0, fr.size() - 1)
 	var st := stand(style)
 	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
+	p = FolkCombat.before_grip(fig, p, sub, n)  # a flourish's pose, the weapon held by state (docs/folk/combat.md)
 	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
 	p = FolkItems.held(fig, p, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
-	return modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st)
+	return FolkCombat.after(fig, modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st), n, k)  # the off hand by state, the float
 
 
 # A wind (up, down, left or right) over a pose: the hair blown its way, strongly and then not at all, frame by frame (rustling).

@@ -32,7 +32,7 @@ static func dressed(u: Unit) -> Paperdoll:
 		if st != "" and (d as UvDoll).rig_name() == UvFolk.RIG:
 			d = (d as UvDoll).copy()
 			(d as UvDoll).style = StringName(st)
-	return d
+	return FolkCombat.dressed(u, d)  # its live effects as hold modifiers (wary: alert ...; docs/folk/combat.md)
 
 
 # Its doll dressed, as the frames Unit plays (Paperdoll.frames()). showing: the animations it shows now; given, a folk figure composes

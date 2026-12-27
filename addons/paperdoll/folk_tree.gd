@@ -130,17 +130,21 @@ func pose(p: Dictionary, sub := {}) -> void:
 	var prev := current
 	current = _cuts[key]
 	_show()
-	if not (fast_parts.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
-		_motion(prev)
+	var fp := FolkCombat.fast(fast_parts, sub)  # a flourish's spin smears the main item, tagged or not (docs/folk/combat.md)
+	if not (fp.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
+		_motion(prev, fp)
+	elif fp.is_empty() and _smear:
+		smear_px = {}
+		_smear.visible = false
 
 
 # The runtime motion tags on the new drawing (docs/folk/runtime.md): fast_motion's smear on the parts that moved fast since the last one
 # (FolkRuntime.smear; nothing when they didn't), after_image's ghosts of the tagged parts where they were the last few drawings (each
 # fainter, at the place the tree was then: a unit's ghosts trail it across the field), shown only while they differ from now.
-func _motion(prev: Dictionary) -> void:
+func _motion(prev: Dictionary, fp: Dictionary) -> void:
 	smear_px = {}
-	for part: String in fast_parts:
-		var sm := FolkRuntime.smear(fig, prev, current, part, int(fast_parts[part]))
+	for part: String in fp:
+		var sm := FolkRuntime.smear(fig, prev, current, part, int(fp[part]))
 		for k: Vector2i in sm:
 			if not smear_px.has(k) or (smear_px[k] as Color).a < (sm[k] as Color).a:
 				smear_px[k] = sm[k]

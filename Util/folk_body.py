@@ -215,10 +215,29 @@ def responded(pose, M, W):
 POSTURE_LEAN = 4  # degrees of lean per posture step
 
 
+KNEE_STEP = 12  # degrees each knee step (build "knee") turns the thighs forward and the shins back (FolkBuild.KNEE_STEP)
+KNEE_POSTURE = 10  # and each posture step past the usual hunch (docs/folk/combat.md)
+
+
+def kneed(pose, b):
+    """Both knees bent by b degrees: each thigh turned forward and each shin back (FolkBuild.kneed)."""
+    if b == 0:
+        return pose
+    out = dict(pose)
+    for k in ("ll", "lr"):
+        if k in out:
+            v = list(out[k])
+            v[0] = float(v[0]) + b
+            v[1] = float(v[1]) - b
+            out[k] = v
+    return out
+
+
 def postured(fig, pose):
     """The figure's posture (build "posture": -1 a little too far back, 0 upright, 1 the usual 1 px forward hunch, 2 and 3 more): each
     step from 1 leans the trunk and puts the head 1 px forward or back (the user, 2026-12-26: a Bioforge posture slider). FolkBuild.postured."""
     dp = int(build_of(fig).get("posture", 1)) - 1
+    pose = kneed(pose, int(build_of(fig).get("knee", 0)) * KNEE_STEP + max(0, dp) * KNEE_POSTURE)
     if dp == 0:
         return pose
     out = dict(pose)

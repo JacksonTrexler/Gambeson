@@ -6136,6 +6136,7 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 	var frames := sprite.sprite_frames
 	var want := DollLook.state(self, state)  # how it fares at rest (downed, dazed); an action of its own (a roar) plays as itself
 	var named: StringName = ANIMS.get(want, want)
+	named = FolkCombat.combo(_combo, named, Time.get_ticks_msec())  # a second attack soon after: its follow-up (docs/folk/combat.md)
 	if DollLook.flourish(blow):
 		named = StringName(String(named) + "!")
 	var anim := DollLook.resolve(frames, named)  # one its frames lack: the declared fallback chain (anims.json fallbacks)
@@ -6157,6 +6158,9 @@ func animate(state := &"waiting", blow := {}) -> StringName:
 		if frames.get_animation_loop(anim) and frames.get_frame_count(anim) > 2:
 			sprite.frame = posmod(hash(name), frames.get_frame_count(anim))  # a loop (twitchy) starts at the unit's own frame: duplicates don't jitter as one
 	return anim
+
+
+var _combo := {}  # FolkCombat.combo: when it last attacked and how many in a row
 
 
 func _pace() -> void:

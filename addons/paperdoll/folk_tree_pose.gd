@@ -322,6 +322,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append_array(_part_tags(fig, ctx, pose, sub, placed))
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		placed.append(_layer("gleam", "wrist_r", _gleam(fig, ctx, fr, O, grip)))
+	if sub.get("shine") != null:  # a flourish's glint or gleam on the items tagged so (docs/folk/combat.md)
+		placed.append_array(FolkCombat.shine(fig, ctx, fr, O, sub, placed))
 	if pose.get("energy") or pose.get("fx"):  # a pose's magic energy (FolkCompose.energy over the whole), on the parts nearest it
 		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
 	for i in placed.size():

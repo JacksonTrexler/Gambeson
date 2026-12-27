@@ -174,12 +174,15 @@ static func responded(pose: Dictionary, M: Dictionary, W: Dictionary) -> Diction
 
 
 const POSTURE_LEAN := 4  # degrees of lean per posture step
+const KNEE_STEP := 12  # degrees each knee step (build "knee") turns the thighs forward and the shins back
+const KNEE_POSTURE := 10  # and each posture step past the usual hunch (a hunched figure bends its knees: docs/folk/combat.md)
 
 
 # The figure's posture (build "posture": -1 a little too far back, 0 upright, 1 the usual 1 px forward hunch, 2 and 3 more): each step from 1
 # leans the trunk and puts the head 1 px forward or back. Util/folk_body.py postured().
 static func postured(fig: Dictionary, pose: Dictionary) -> Dictionary:
 	var dp := int(build_of(fig).get("posture", 1)) - 1
+	pose = kneed(pose, int(build_of(fig).get("knee", 0)) * KNEE_STEP + maxi(0, dp) * KNEE_POSTURE)
 	if dp == 0:
 		return pose
 	var out := pose.duplicate()
@@ -189,6 +192,21 @@ static func postured(fig: Dictionary, pose: Dictionary) -> Dictionary:
 	if dp < 0:  # back: never past 1 px behind the neck (the frames' own furthest), or a head leaning away from a hit floats off it
 		hx = maxi(hx, mini(int(h[0]), -1))
 	out["head"] = [hx, int(h[1])]
+	return out
+
+
+# Both knees bent by b degrees (Util/folk_body.py kneed): each thigh turned forward and each shin back, so the knee comes forward and
+# the foot stays under it; the body sinks as the legs shorten (UvFolk.bones stands the lower foot on the ground).
+static func kneed(pose: Dictionary, b: int) -> Dictionary:
+	if b == 0:
+		return pose
+	var out := pose.duplicate()
+	for k: String in ["ll", "lr"]:
+		if out.has(k):
+			var v: Array = (out[k] as Array).duplicate()
+			v[0] = float(v[0]) + b
+			v[1] = float(v[1]) - b
+			out[k] = v
 	return out
 
 

@@ -43,7 +43,7 @@ static func entry(path: Variant) -> Dictionary:
 		_entries.clear()
 		_entries_rig = UvFolk.R()
 	if not _entries.has(p):
-		_entries[p] = _entry(p)
+		_entries[p] = FolkCombat.tagged_entry(_entry(p))  # glint, gleam ... (docs/folk/combat.md)
 	return _entries[p]
 
 
