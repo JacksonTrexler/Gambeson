@@ -41,6 +41,7 @@ var top: Control
 var bottom: Control
 var entries: Array[Catalogue.Entry] = []
 var history := ForgeLog.new()  # every edit of item, in order (undo, redo, rewind, the recipe)
+var refused: Array[Dictionary] = []  # the words a rebuild's recipe said that its verbs refused ({line, why, near})
 var undo_button: Button
 var redo_button: Button
 var history_list: ItemList
@@ -443,7 +444,21 @@ func _make_form() -> void:
 
 # Builds it from a recipe's text with no screen (Util/recipe.gd, `god build <kind> --recipe <file>`): blank(), then each event applied in order.
 # False if the text is not a recipe.
+# A recipe with words (a verb's `say` line, a words recipe) goes through ops_for(): gates checked, each refusal in `refused` ({line, why, near}).
 func rebuild(text: String) -> bool:
+	refused.clear()
+	if ForgeLog.says(text):
+		var fresh := blank()
+		var h := ForgeLog.new()
+		var ops := ops_for(fresh, h)
+		if ops == null or not ForgeLog.apply_recipe(fresh, text, ops):
+			if fresh is Node:
+				fresh.free()
+			return false
+		item = fresh
+		history = h
+		refused.assign(ops.refused)
+		return true
 	var h := ForgeLog.from_recipe(text)
 	if h == null:
 		return false
@@ -451,6 +466,11 @@ func rebuild(text: String) -> bool:
 	h.replay(item)
 	history = h
 	return true
+
+
+# The verbs on o recording into h (Ops: Scripts/Forge/Ops.gd), or null for a builder with none yet.
+func ops_for(_o: Object, _h: ForgeLog) -> Ops:
+	return null
 
 
 func _changed(prop: StringName) -> void:

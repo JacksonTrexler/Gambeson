@@ -120,7 +120,35 @@ func set_item_name(t: String) -> void:
 
 
 func form_options() -> Dictionary:
-	return {only = LAYOUT, open = ["Who", "Stats", "Skills"], labels = LABELS, shown = _shown}
+	return {only = LAYOUT, open = ["Who", "Stats", "Skills"], labels = LABELS, shown = _shown, ops = OPS, via = _via}
+
+
+const OPS := {&"title": &"epithet", &"faction": &"side", &"role": &"class"}  # rows a verb owns (SoulOps): their edits are the verb's
+
+
+# The unit's verbs, on the unit and history every tab shares.
+func ops() -> SoulOps:
+	return ops_for(lead().item, lead().history)
+
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	var s := SoulOps.new(o, h)
+	s.stem = LookSeam.stem_of(lead()._from)
+	return s
+
+
+# A verb said from a control (a chip, a row a verb owns): the result; every tab's form then knows the unit as it is.
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	var o := ops()
+	return verb_done(o.run_value(verb, value))
+
+
+func verb_done(r: Dictionary) -> Dictionary:
+	if r.ok and not r.events.is_empty():
+		if form:
+			form.snapshot()
+		_changed(StringName(r.events[0].p.get_slice("/", 0)))
+	return r
 
 
 # A skill list as its skills by name and rank ("Ember Hex II"), a word as a person says it ("Power Hungry"), as a recipe line reads it; the rest as the kit shows it.

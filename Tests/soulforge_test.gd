@@ -151,7 +151,7 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	_start(s.current, "Prefab Duelist")
 	var look: UnitBuilder = await _tab(s, 2)
 	ok(mounted.size() >= 1 and look.item.doll.resource_path == "", "a mounted panel is called with the unit; a unit's doll is its own copy")
-	look._body.fields[&"body"].write(&"stout")
+	look.form.find_child("Body", true, false).find_child("Stout", true, false).pressed.emit()  # (the Body chips: the body verb)
 	var ev: Dictionary = look.history.events[-1]
 	ok(look.item.doll.body == &"stout" and ev.t == "Body" and ev.v == ["Stout"] and ev.p == "doll/body", "a body is picked by name, an event \"Body\": \"Stout\" (%s)" % [ev])
 	ok(load("res://Dolls/prefab_duelist.tres").body != &"stout", "the shared doll file is not edited")
