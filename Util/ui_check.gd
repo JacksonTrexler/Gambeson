@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -307,13 +307,13 @@ func _enter(state: String) -> bool:
 			map.form_scroll.ensure_control_visible(map.painter)
 			await _frames(4)
 			return true
-		"soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
+		"soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
 			change_scene_to_file("res://Scenes/Forges/soulforge.tscn")
 			await _frames(8)
 			if current_scene == null:
 				return false
 			var unit: UnitBuilder = current_scene.current
-			var from := "Prefab Duelist" if state in ["soulforge_look", "soulforge_stage"] else "Wolf"  # (the Look tab: a figure with sibling styles to pick)
+			var from := "Prefab Duelist" if state in ["soulforge_look", "soulforge_stage", "soulforge_dress"] else "Wolf"  # (the Look tab: a figure with sibling styles to pick)
 			for i in unit.start.item_count:
 				if unit.start.get_item_text(i) == from:
 					unit._start_from(i)
@@ -322,7 +322,7 @@ func _enter(state: String) -> bool:
 			await _frames(4)
 			current_scene.current.form.fields[&"behaviour"].write(&"timid")
 			current_scene.current.form.fields[&"appearance"].write("")
-			current_scene.select(2 if state in ["soulforge_look", "soulforge_stage"] else 1 if state == "soulforge_persona" else 0)
+			current_scene.select(2 if state in ["soulforge_look", "soulforge_stage", "soulforge_dress"] else 1 if state == "soulforge_persona" else 0)
 			await _frames(6)
 			if state == "soulforge_stage":  # a folk dwarf (the Tavern's dwarf warrior), the stage walking
 				var look: UnitBuilder = current_scene.current
@@ -339,6 +339,26 @@ func _enter(state: String) -> bool:
 					if c is UnitStage and not c.is_queued_for_deletion():
 						c.pick(StringName(OS.get_environment("STAGE_ANIM")) if OS.has_environment("STAGE_ANIM") else &"walk")  # (STAGE_ANIM=attacking: the other shots)
 				await _frames(10)
+			if state == "soulforge_dress":  # a dressed folk dwarf cleric (words, as the dresser says them), the dresser on its robe, the stage walking
+				var look: LookBuilder = current_scene.current
+				for line in ["class cleric", "species dwarf", "figure folk", "style class", "garb robe cleric-white", "garb robe cleric-white sleeves long",
+						"garb hat mitre-white-gold", "hair curly ember", "wear boots boots-tall-ai"]:
+					var pw := Ops.parse(line)
+					look.say_verb(pw[0], pw[1])
+				await _frames(6)
+				look = current_scene.current
+				look.set_meta(&"dress_slot", "robe")
+				look._make_form()
+				await _frames(8)
+				for c in look.preview.get_children():
+					if c is UnitStage and not c.is_queued_for_deletion():
+						c.pick(&"walk")
+				await _frames(10)
+				look = current_scene.current
+				var dr: Control = look.form.find_child("Dresser", true, false)
+				if dr:  # (its card's heading at the top)
+					look.form_scroll.scroll_vertical += int(dr.get_parent().get_parent().global_position.y - look.form_scroll.global_position.y)
+				await _frames(3)
 			return true
 		"allforge", "allforge_look", "allforge_icon":  # Allforge, an armor item named Bronze Mail (rare, an effect, an emblem) with a torso in bronze metal: its tab, the Appearance tab, the Icon tab
 			Drafts.root = "user://forge_uicheck"
@@ -779,7 +799,7 @@ func _cut(c: Control, r: Rect2) -> String:
 		var w := _width(b, b.text)
 		var box := b.get_theme_stylebox(&"disabled" if b.disabled else &"normal")  # (a disabled button wears its own, with its own margins)
 		var room := r.size.x - (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box else 0.0)
-		if b.icon:
+		if b.icon and b.vertical_icon_alignment == VERTICAL_ALIGNMENT_CENTER:  # (an icon above or below the text takes no width from it)
 			room -= b.icon.get_width() + b.get_theme_constant(&"h_separation")
 		if w > room + SLACK:
 			return "label %d px wide in %d of room: %s" % [w, room, "cut" if b.clip_text else "spills"]
