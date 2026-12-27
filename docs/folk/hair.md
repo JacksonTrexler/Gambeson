@@ -76,6 +76,13 @@ beard-flowing: flowing; dwarf, beard-long: long; beard, beard-short: short; stub
   unit-head-hair-dark-brown, unit-sm-head-sandy, unit-sm-head-white-hair, unit-body-white-hair, unit-body-pink-hair, and the humanoid
   `Assets/parts-sample/duelist-hair-medium*-ai` / `journeyer-hair-medium-ai`.
 
+## On the live tree: facing and dangle
+
+docs/folk/facing.md: every hair layer is column-remapped per facing (compressed on the far side, widened on the near side, a profile a
+column longer at the back; a left facing the mirror), loose strands dangle more down their chain (`FolkFacing.dangle`: the far ends
+travel further than the root), and curls are thrown further at a higher motion intensity (`FolkFacing.sway_curls`). The baked
+renderers keep the jostle and sway above.
+
 ## Determinism
 
 A 32-bit LCG (`x * 1664525 + 1013904223`, the top 16 bits) seeded by FNV-1a of a string naming the style and seed; every scan rows then

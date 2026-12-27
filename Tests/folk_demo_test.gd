@@ -151,7 +151,9 @@ func test_energetic_idle_and_curls() -> void:
 				m = mini(m, k.x)
 		return m
 	ok(shift.call(back0, top) == shift.call(back2, top), "the top curl holds")
-	ok(shift.call(back2, bottom) - shift.call(back0, bottom) == 2, "the lowest curl swings 2 px")
+	var mid: int = (top + bottom) / 2
+	var sw_low: int = shift.call(back2, bottom) - shift.call(back0, bottom)
+	ok(sw_low >= 2 and sw_low > shift.call(back2, mid) - shift.call(back0, mid), "the lowest curl swings furthest, 2 px or more (%d: it dangles, docs/folk/facing.md)" % sw_low)
 	ok(back0.size() - back2.size() <= 2 and back2.size() - back0.size() <= 2, "each curl moves whole (no pixels lost: %d vs %d)" % [back0.size(), back2.size()])
 	var sides := {}
 	for k in 8:

@@ -61,6 +61,8 @@ var preview: TextureRect
 var unit_pick: OptionButton
 var body_pick: OptionButton
 var species_pick: OptionButton  # a folk figure's species and build (Scripts/FolkBuildUi.gd)
+var ears_pick: OptionButton  # its ears' type and length (FolkBuildUi.ears_picker)
+var ear_len: SpinBox
 var build_boxes := {}
 var style_pick: OptionButton
 var _wince: Array[ImageTexture] = []  # a live effect's frames, shown over the animation once
@@ -202,6 +204,10 @@ func _build() -> void:
 		_fill_pickers()
 		_changed())
 	kin.add_child(species_pick)
+	var er := FolkBuildUi.ears_picker(func() -> UvDoll: return doll, _changed)  # the ears (docs/folk/facing.md)
+	left.add_child(er[0])
+	ears_pick = er[1]
+	ear_len = er[2]
 	var build_row := GridContainer.new()  # a label and its box, a row each: narrow
 	build_row.columns = 2
 	build_row.name = "BuildRow"
@@ -367,9 +373,13 @@ func _fill_pickers() -> void:
 	if species_pick:
 		species_pick.get_parent().visible = folk
 		build_boxes["arm_w"].get_parent().visible = folk
+		if ears_pick:
+			ears_pick.get_parent().visible = folk
 		if folk:
 			FolkBuildUi.sync_species(species_pick, doll)
 			FolkBuildUi.sync_boxes(build_boxes, doll)
+			if ears_pick:
+				FolkBuildUi.sync_ears(ears_pick, ear_len, doll)
 	if folk:
 		var cur := UvFolk.style_of(doll.spec())
 		for st in UvFolk.styles():
@@ -414,6 +424,7 @@ func use_preset(path: String) -> void:
 	doll.garb = {}  # the preset's own garb, hair and beard
 	doll.hair_spec = {}
 	doll.beard_spec = {}
+	doll.ears = {}
 	status.text = "Started from %s" % String(fig.get("title", path.get_file()))
 	_fill_pickers()
 	_changed()

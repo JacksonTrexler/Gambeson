@@ -341,6 +341,8 @@ static func circlet(fig: Dictionary, ctx: Dictionary, pose: Dictionary, turn: in
 	var x1: int = int(xs[-1]) + 1
 	# where the front is and how the head faces
 	var fc := e.x + (int(ctx["gap"]) + 1) / 2 + signi(turn) + (signi(turn) if absi(turn) == 2 else 0)
+	if ctx.has("front_x"):  # the facing model's nose line (folk_facing.gd)
+		fc = int(ctx["front_x"])
 	var dir := -1
 	if pose.get("tilt") != null:
 		dir = posmod(int(pose["tilt"]), 16)

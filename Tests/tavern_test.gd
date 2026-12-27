@@ -29,6 +29,7 @@ func _full_doll() -> UvDoll:
 	d.species = &"elf"
 	d.build = {"arm_w": 1, "torso_len": 1.25}
 	d.style = &"nimble"
+	d.ears = {"type": "long", "length": 3}  # its ears over its kin's (docs/folk/facing.md)
 	return d
 
 
@@ -45,6 +46,7 @@ func test_saved_doll_keeps_every_piece() -> void:
 	ok(JSON.stringify(e.spec(), "", true) == JSON.stringify(f, "", true), "the same figure after the save: beard, hair, skirt, robe, tags, species, build")
 	ok(e.species == &"elf" and int(e.build["arm_w"]) == 1 and is_equal_approx(float(e.build["torso_len"]), 1.25), "species and build survive")
 	ok(e.material_tags.get("robe") == ["soaked"] and e.style == &"nimble", "material tags and style survive")
+	ok(e.ears == {"type": "long", "length": 3} and f.get("ears") == {"type": "long", "length": 3}, "its ears survive and reach the figure")
 	ok(UvFolk.sub_image(e.spec(), UvFolk.prepare(e.spec()), {"a": "idle", "k": 0}, 8).get_data()
 			== UvFolk.sub_image(f, UvFolk.prepare(f), {"a": "idle", "k": 0}, 8).get_data(), "it draws the same pixels after the save")
 

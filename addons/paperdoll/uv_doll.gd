@@ -82,6 +82,11 @@ extends Paperdoll
 		beard_spec = v
 		emit_changed()
 
+@export var ears := {}:  # a folk figure's ears over its kin's (FolkFacing: type round, small, large, pointy, long, none; length for pointy and long)
+	set(v):
+		ears = v
+		emit_changed()
+
 @export var preview: StringName = &"":  # the Inspector's live preview: this animation, playing (empty: the main ones on one sheet); not saved
 	set(v):
 		preview = v
@@ -233,6 +238,8 @@ func spec() -> Dictionary:
 		if not beard_spec.is_empty():
 			fig["beard_spec"] = beard_spec.duplicate(true)
 			fig.erase("beard")
+		if not ears.is_empty():
+			fig["ears"] = ears.duplicate(true)
 		if not material_tags.is_empty():  # its own tags after the spec's, key by key (a "-x" takes the spec's x away)
 			var mt: Dictionary = (fig.get("material_tags", {}) as Dictionary).duplicate(true)
 			for k: Variant in material_tags:
@@ -266,6 +273,8 @@ func signature() -> String:
 	ck.sort()
 	if not garb.is_empty() or not hair_spec.is_empty() or not beard_spec.is_empty():  # (only then: every other doll's signature stays as it was)
 		sig += "|g=%s|hs=%s|bs=%s" % [JSON.stringify(garb, "", true), JSON.stringify(hair_spec, "", true), JSON.stringify(beard_spec, "", true)]
+	if not ears.is_empty():  # (only then: every other doll's signature stays as it was)
+		sig += "|ears=%s" % JSON.stringify(ears, "", true)
 	if not material_tags.is_empty():
 		var mk: Array = material_tags.keys()
 		mk.sort()
@@ -317,6 +326,7 @@ func copy() -> UvDoll:
 	d.garb = garb.duplicate(true)
 	d.hair_spec = hair_spec.duplicate(true)
 	d.beard_spec = beard_spec.duplicate(true)
+	d.ears = ears.duplicate(true)
 	d.worn = worn.duplicate()
 	return d
 
@@ -492,7 +502,7 @@ func to_dict() -> Dictionary:
 		"bare": Array(bare).map(func(b: StringName) -> String: return String(b)), "style": String(style),
 		"modifiers": Array(modifiers).map(func(m: StringName) -> String: return String(m)), "wind": wind, "species": String(species),
 		"build": build.duplicate(), "material_tags": material_tags.duplicate(true)}
-	for k: String in ["garb", "hair_spec", "beard_spec"]:  # (only when set: an older save reads the same)
+	for k: String in ["garb", "hair_spec", "beard_spec", "ears"]:  # (only when set: an older save reads the same)
 		if not (get(k) as Dictionary).is_empty():
 			out[k] = (get(k) as Dictionary).duplicate(true)
 	return out
@@ -592,7 +602,7 @@ static func from_dict(d: Variant) -> UvDoll:
 			if FolkBuild.BUILD.has(String(k)):
 				nbuild[String(k)] = int(d["build"][k]) if FolkBuild.BUILD[String(k)] is int else float(d["build"][k])
 	doll.build = nbuild
-	for k: String in ["garb", "hair_spec", "beard_spec"]:
+	for k: String in ["garb", "hair_spec", "beard_spec", "ears"]:
 		if d.get(k) is Dictionary:
 			doll.set(k, UvDoll._ints(d[k]))
 	return doll

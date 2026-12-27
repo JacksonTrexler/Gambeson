@@ -1,0 +1,110 @@
+# Folk heads: facing, ears, the head on the neck, dangling hair, looking around ??
+
+One model for how a folk head turns, on the live part tree (docs/folk/runtime.md, tree.md). Jackson, 2026-12-27: "eye anchor too loose,
+they should largely stay in the same face location / not slide around too much unless face profile direction shifts", "right now unit
+faces aren't cohesive in rotation adjustments: when a unit looks left, to front, to right, to side profile, where is unit eye positioned?
+how much of face is visible? is hair / facial accessories rotating and transforming (expanding and contracting, not just translating?)",
+"subtle ears ... pointy options for elves, fairies etc with config for length", "head on neck: less translation", "hair can be more
+dangly / less rigid", "emote: looking around calmly, ordinarily, and frantically", "curl segments would be thrown around more at higher
+intensities".
+
+- Code: `addons/paperdoll/folk_facing.gd` (`FolkFacing`), called from `FolkTreePose.cut` (the head's layers and the hair behind the body)
+  and `FolkTreePose.head_shift` (the soft clamp). Data: `Assets/rigs/folk.d/79-facing.json` (`facing`: steps, ears, head_soft, dangle;
+  `emotes`: look_calm, look_ordinary, look_frantic).
+- Runtime only. `FolkFacing.enabled` (on) gives the tree this head; off, the tree draws the old head exactly as `UvFolk.frame` and the
+  Python reference do (the parity tests, `folk_tree_test`, `folk_wire_test`, switch it off while they compare).
+- Tests: `Tests/folk_facing_test.gd`. Samples: `godot --headless --path . -s Util/folk_facing_capture.gd -- /tmp/fcap`, then
+  `python3 Util/folk_facing_samples.py /tmp/fcap` (8x `facing-strip.png`, `facing-sweep.gif`, `look-around.gif`, `hair-dangle.gif` in
+  screenshots/tavern).
+
+## Facings
+
+A pose's `facing` runs -4 .. 4: -4 left profile, -3 strong 3/4 left, -2 3/4 left, -1 slight left, 0 front, 1 slight right, 2 3/4 right,
+3 strong 3/4 right, 4 right profile. Right is the way the unit faces (a unit facing left is flipped whole). The heads are drawn at 3/4
+right, so **2 is the drawing as it is**; a pose without `facing` reads its old `turn` as facing 2 + turn (turn 1 is 3, turn 2 the
+profile, turn -2 the front), so old animations keep their look. A negative facing is its positive one mirrored about the head's middle
+(the head looking back over its shoulder); the gaze, tilt, look and the hair's push are mirrored first, so they stay on screen as asked.
+
+Per facing (`facing.steps`, moves from where the head draws each at facing 2, smooth face columns from the head's middle):
+
+| facing | near eye | far eye | nose | mouth | far eye shows | head |
+|---|---|---|---|---|---|---|
+| 0 front | -2 | +2 | 0 | 0 | whole: both eyes centred | |
+| 1 slight | -2 | +2 | +1 | 0 | whole | |
+| 2 3/4 | -1 | +2 | +1 | 0 | whole (the drawing) | |
+| 3 3/4+ | 0 | +2 | +2 | +1 | its top pixel: the nose's bridge over the rest | |
+| 4 profile | +1 | round the head | +3 | +2 | hidden: one eye | the skull a column longer at the back, a nose pixel past the front |
+
+What moves with the layout and nothing else: the eyes, their lids and brow creases, the nose and mouth shading, bags, dirt, blood from
+the brow, nose and mouth, a wrapped circlet's front (its gem on the nose's line). Each facing's face is a view of the head made once a
+look (`FolkFacing.view`, cached in ctx): the head drawing with its old eye pixels painted over, remapped, its skin and hair masks with it.
+
+### Eyes anchored
+
+- Each eye sits on its socket. The gaze moves the eye itself at most a pixel (lids and brows stay), never off its skin, never toward the
+  back of a strong facing (|facing| >= 3) unless the pose says `gaze_free`; a narrowed far eye doesn't glance. Looking up tucks the eye
+  under the brow, looking down under the lid (its own rows, as before).
+- No more retrying: the old eye layer, when hair covered the spot, tried the eyes without the gaze, then at rest (a jump). Now an eye
+  under the hair stays where it is and the hair covers it.
+- Tilt and look move the whole head (soft-clamped, below), so the eyes stay put on the face. Holding a facing through idle and walk, the
+  eyes never move on the face (tested).
+
+## Shapes that turn: column remaps
+
+The head drawing, the hair (core, front, back), a whole hair, a beard and a helmet or hat are remapped column by column about the head's
+middle (`FolkFacing.remap_free`, `face_map`): knots at the head's back edge, the near eye, the nose's line, the far eye and the front
+edge, each moved as the facing's layout moves it, straight between them in whole columns. The far side compresses and the near side
+widens; hair beside an eye stays beside it (so a facing never puts hair over an eye the drawing showed); lone specks are dropped. The
+face drawing keeps each row's own outline (a head is round from every side) while its shading and features move round it. Hair and hats
+change silhouette (a profile's hair a column longer at the back). A wrapped circlet is drawn for the facing (its front on the nose).
+
+## Ears
+
+A figure's `"ears"`: a type name or `{"type": ..., "length": n}`; else its species' (`facing.ears.species`: elf pointy 2, fairy long 4,
+orc pointy 1, goblin long 3, gnome pointy 1, dwarf large, starman none, the rest round). Types: round, small, large, pointy (a tip up and
+back, 45 degrees), long (a shallower, longer tip), none; length 0..5 for the tip. Colours are the face's own skin a tone up and down (lit
+rim, shaded hollow, shaded lobe).
+
+- Front: both ears out at the sides, each rooted on the head's edge column (drawn under the face, the overlap that keeps it attached).
+- Slight (1): the near ear out at the side; the far one squished, two pixels behind the cheek.
+- 3/4 (2, the default): the near ear on the head's back side (rim lit, hollow shaded, its top a pixel past the back), the far one a
+  squished pixel behind the face and the hair.
+- 3/4+ (3): the near ear further in; no far ear. Profile (4): the near ear whole, at the middle of the head.
+- Round ears go under the hair; pointy and long ears through it (the ear over the hair's core, the tip over everything but a helmet).
+- A helmet that covers anything (`covers` other than none, or `ears_covered`) or a garb hood hides them; a circlet or a hat that covers
+  nothing leaves them. The ears and the face are always one connected piece (tested for every facing and type).
+- Tavern (under Kin) and Bioforge (Body panel): an **Ears** picker (its kin's, or a type) and the tip's length; `UvDoll.ears` keeps it
+  in the save.
+
+## The head on the neck
+
+The head's whole offset on the neck (the pose's `head`, its look and its tilt together) is soft-clamped per axis (`facing.head_soft`,
+|offset| -> drawn: x 0 1 1 2 2, y 0 1 2 2 2 3): pushed further it moves less, easing to its limit. A turn turns the face round the head
+instead of sliding the head a pixel. `FolkTreePose.head_shift` and the smoothness checker (`Util/folk_smooth.gd`) use the same rule.
+
+## Hair that dangles
+
+- Loose hair (the back and front strands) jostles with its stiffness falling off down the chain (`FolkFacing.dangle`): each pixel moves
+  round(degree x t x (1 + dangle% x t)), t its depth over the deepest's (`facing.dangle.percent`, 60): the root holds, the far ends
+  travel further. Every row stays drawn (gaps along the push are closed).
+- Curls (`FolkFacing.sway_curls`): the sway by lean and the hair's push, plus `facing.dangle.throw` pixels at motion intensity 2 and 3,
+  the lower curls furthest. Intensity 0..3 (`FolkFacing.intensity`): a pose's own `intensity`, else its lean (>= 6), the hair's push
+  (degree 2), air, and its motion's speed (velocity >= 0.5).
+
+## Looking around (79-facing.json emotes)
+
+| emote | fps | what it does |
+|---|---|---|
+| look_calm | 3 | 3/4, a slow turn to the front with a glance, a look back over the shoulder, back round to 3/4+, holding each look |
+| look_ordinary | 5 | 3/4 to the profile and back across to 3/4 left and home, held a beat at each end (intensity 1) |
+| look_frantic | 10 | wide-eyed, jerking between profiles on both sides, small head jerks, the hair flung (intensity 3) |
+
+Played as any emote (`FolkFx`, `Unit.emote`, Bioforge's emote buttons); `facing` passes through the effect's scaling unchanged.
+
+## Not yet
+
+- The left facings are mirrors of the right ones (lighting flips with them); the head art has no drawn back of the head.
+- Hair is remapped, not redrawn per facing: a 3/4 curtain on the back side becomes a curtain on the far side when mirrored, but a front
+  view does not grow hair on the second side.
+- A 1-px-wide eye can't move a pupil inside it: a glance moves the eye a pixel or not at all.
+- The baked renderers and the Python reference draw the old head (turn slides it, no ears).

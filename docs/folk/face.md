@@ -3,6 +3,10 @@
 Subtle faces on folk figures, emotes that show a feeling, and reactions a unit plays as strongly as what happened means to it.
 Eyes as parameters (lid, squint, bags), the newer emotes (intimidate, doze, sleep ...), injuries and the wrapped circlet: faces.md.
 
+On the live tree the head turns by one facing model (docs/folk/facing.md): the eyes, lids, nose, mouth and marks all move with the
+facing's layout, the gaze moves an eye at most a pixel, and an eye under the hair is covered where it is instead of retried elsewhere
+(the `eyes()` retries below are the baked renderers' and the Python reference's). Ears: facing.md.
+
 ## Face accessories: nose and mouth (shading on the skin)
 
 - `Util/folk_face.py` (reference) and `addons/paperdoll/folk_face.gd` (`UvFolkFace`) draw the same pixels; `Tests/folk_test.gd`

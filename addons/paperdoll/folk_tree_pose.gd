@@ -207,17 +207,17 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			"K": joints["ankle_r"] = _fl(bone[2])
 	var over: bool = pose.get("over", false) or sub.get("weapon", "") == "over"
 	var grip := int(sub.get("grip", 0))
-	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", ""))
-	var neck := O + PartData.v2(fr["neck"]) + (UvFigure.look(look) if look != "" else Vector2i.ZERO)
-	var tilt: Variant = pose.get("tilt")
-	if tilt != null:
-		neck += UvFolk._tilt_offset(int(tilt))
+	var neck := O + PartData.v2(fr["neck"]) + head_shift(pose, sub)  # a look, a tilt (and, the old head, a turn): soft-clamped on the neck
 	var turn := clampi(turn_i, -2, 2)
-	neck.x += signi(turn)
 	joints["head"] = neck
+	var faced := {}  # the head as its facing shows it (folk_facing.gd): its hair behind the body and its layers
+	if FolkFacing.enabled:
+		faced = FolkFacing.build(fig, ctx, pose, sub, neck)
+		if not (faced["back"] as Dictionary).is_empty():
+			layers.append(_layer("hair_back", "head", faced["back"], null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the hair's strands behind the body
 	var hparts: Array = []
-	if not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
+	if faced.is_empty() and not (ctx["hair"] as Dictionary).is_empty() and ctx.has("hair_parts"):
 		var ha: Vector2i = ctx["hair_at"]
 		var hj: Variant = FolkMaterials.hair_of(fig, ctx, pose, FolkMaterials.HAIR)
 		if ctx.has("hair_side"):
@@ -282,9 +282,12 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 			break
 	# the head's layers
 	var head_layers: Array = []  # UvFolk.head_stack's layers, renamed [name, pixels, top-left, owner]
-	for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
-		head_layers.append([hl[3], hl[0], hl[1], hl[2]])
-	FolkFaces.head_layers(fig, ctx, pose, turn, head_layers)  # eyes' bags, dirt, the face's blood; a wrapped circlet (folk_faces.gd)
+	if not faced.is_empty():
+		head_layers = faced["layers"]
+	else:
+		for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
+			head_layers.append([hl[3], hl[0], hl[1], hl[2]])
+		FolkFaces.head_layers(fig, ctx, pose, turn, head_layers)  # eyes' bags, dirt, the face's blood; a wrapped circlet (folk_faces.gd)
 	var head_start := layers.size()
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]
@@ -805,13 +808,21 @@ static func _turn(a: float, b: float, t: float) -> float:
 	return a + wrapf(b - a, -180.0, 180.0) * t
 
 
-# The head's whole-pixel shift from its anchor for a look, a tilt and a turn (as cut() places the head).
+# The head's whole-pixel shift from its anchor (the neck plus the pose's "head") for a look and a tilt, as cut() places the head. With the
+# facing model (FolkFacing.enabled; Jackson, 2026-12-27: "head on neck: less translation: curve final movement / force equal less
+# translation towards boundaries") the head's whole offset on the neck (its "head", look and tilt together) is soft-clamped per axis
+# (FolkFacing.soft: a bigger push moves it less, easing to its limit) and a turn moves the face round the head instead of the head; the old
+# head (parity) adds them as they come and moves a turned head a pixel.
 static func head_shift(pose: Dictionary, sub: Dictionary) -> Vector2i:
 	var look := String(sub.get("look", "")) if sub.get("look", "") else String(pose.get("look", "") if pose.get("look", "") else "")
 	var d := UvFigure.look(look) if look != "" else Vector2i.ZERO
 	var tilt: Variant = pose.get("tilt")
 	if tilt != null:
 		d += UvFolk._tilt_offset(int(tilt))
+	if FolkFacing.enabled:
+		var hd: Array = pose.get("head", [0, 0]) if pose.get("head") is Array else [0, 0]
+		var raw := Vector2i(int(hd[0]), int(hd[1]))
+		return FolkFacing.soft2(raw + d) - raw
 	d.x += signi(clampi(int(pose.get("turn", 0)), -2, 2))
 	return d
 

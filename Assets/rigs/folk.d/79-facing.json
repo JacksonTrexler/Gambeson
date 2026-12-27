@@ -1,0 +1,402 @@
+{
+ "_facing": "the head's facing (docs/folk/facing.md; Jackson, 2026-12-27: \"eye anchor too loose ... unit faces aren't cohesive in rotation adjustments\"): facing -4 (left profile) .. 0 (front) .. 4 (right profile); 2 is the drawn 3/4 (turn 0), so a pose's old turn t reads as facing 2 + t. steps: per facing 0..4 (a negative facing is its mirror) the features' columns as moves from where the head draws them at facing 2: near (the screen-left eye), far (the other), nose, mouth; far_mode full, narrow (its top pixel: the nose's bridge over the rest) or hidden (round the head); back and front move the head's back and front edge knots (back -1: the skull a pixel longer in profile); bump: a nose pixel past the face's front edge (profile). ears: types (round, small, large, pointy, long, none) as [rows, side width, tip slope], species defaults, the length a pointy or long ear takes. head_soft: the head's whole-pixel offset on the neck per axis (|offset| -> drawn), easing toward the limit. dangle: loose hair's extra travel at the tip in percent (stiffness falls off down the chain); curls thrown further at motion intensity 2 and 3.",
+ "facing": {
+  "default": 2,
+  "steps": {
+   "0": {
+    "near": -1,
+    "far": 0,
+    "nose": -1,
+    "mouth": 0,
+    "far_mode": "full",
+    "back": 0,
+    "front": 0
+   },
+   "1": {
+    "near": -1,
+    "far": 0,
+    "nose": 0,
+    "mouth": 0,
+    "far_mode": "full",
+    "back": 0,
+    "front": 0
+   },
+   "2": {
+    "near": 0,
+    "far": 0,
+    "nose": 0,
+    "mouth": 0,
+    "far_mode": "full",
+    "back": 0,
+    "front": 0
+   },
+   "3": {
+    "near": 1,
+    "far": 0,
+    "nose": 1,
+    "mouth": 1,
+    "far_mode": "narrow",
+    "back": 0,
+    "front": 0
+   },
+   "4": {
+    "near": 2,
+    "far": 1,
+    "nose": 2,
+    "mouth": 2,
+    "far_mode": "hidden",
+    "back": -1,
+    "front": 0,
+    "bump": true
+   }
+  },
+  "ears": {
+   "types": {
+    "round": {
+     "rows": 2,
+     "side": 2,
+     "tip": 0
+    },
+    "small": {
+     "rows": 1,
+     "side": 1,
+     "tip": 0
+    },
+    "large": {
+     "rows": 3,
+     "side": 2,
+     "tip": 0
+    },
+    "pointy": {
+     "rows": 2,
+     "side": 2,
+     "tip": 1,
+     "length": 2
+    },
+    "long": {
+     "rows": 2,
+     "side": 2,
+     "tip": 2,
+     "length": 4
+    },
+    "none": {
+     "rows": 0,
+     "side": 0,
+     "tip": 0
+    }
+   },
+   "species": {
+    "human": "round",
+    "elf": "pointy",
+    "fairy": "long",
+    "orc": "pointy",
+    "goblin": "long",
+    "halfling": "round",
+    "dwarf": "large",
+    "gnome": "pointy",
+    "starman": "none"
+   },
+   "species_length": {
+    "elf": 2,
+    "fairy": 4,
+    "orc": 1,
+    "goblin": 3,
+    "gnome": 1
+   },
+   "default": "round",
+   "max_length": 5
+  },
+  "head_soft": {
+   "x": [
+    0,
+    1,
+    1,
+    2,
+    2
+   ],
+   "y": [
+    0,
+    1,
+    2,
+    2,
+    2,
+    3
+   ]
+  },
+  "dangle": {
+   "percent": 60,
+   "throw": [
+    0,
+    0,
+    1,
+    2
+   ]
+  }
+ },
+ "emotes": {
+  "look_calm": {
+   "fps": 3,
+   "loop": true,
+   "steps": [
+    {
+     "facing": 2
+    },
+    {
+     "facing": 2
+    },
+    {
+     "facing": 2,
+     "gaze": 2
+    },
+    {
+     "facing": 1,
+     "gaze": 2
+    },
+    {
+     "facing": 0
+    },
+    {
+     "facing": 0
+    },
+    {
+     "facing": 0
+    },
+    {
+     "facing": -1,
+     "gaze": 6
+    },
+    {
+     "facing": -1,
+     "gaze": 6
+    },
+    {
+     "facing": 0
+    },
+    {
+     "facing": 1
+    },
+    {
+     "facing": 2
+    },
+    {
+     "facing": 3,
+     "gaze": 0
+    },
+    {
+     "facing": 3,
+     "gaze": 0
+    },
+    {
+     "facing": 3,
+     "gaze": 0
+    },
+    {
+     "facing": 2
+    }
+   ]
+  },
+  "look_ordinary": {
+   "fps": 5,
+   "loop": true,
+   "steps": [
+    {
+     "facing": 2,
+     "intensity": 1
+    },
+    {
+     "facing": 2,
+     "intensity": 1
+    },
+    {
+     "facing": 3,
+     "gaze": 0,
+     "intensity": 1
+    },
+    {
+     "facing": 4,
+     "gaze": 0,
+     "intensity": 1
+    },
+    {
+     "facing": 4,
+     "gaze": 0,
+     "intensity": 1
+    },
+    {
+     "facing": 3,
+     "intensity": 1
+    },
+    {
+     "facing": 1,
+     "intensity": 1
+    },
+    {
+     "facing": 0,
+     "intensity": 1
+    },
+    {
+     "facing": -1,
+     "gaze": 8,
+     "intensity": 1
+    },
+    {
+     "facing": -2,
+     "gaze": 8,
+     "intensity": 1
+    },
+    {
+     "facing": -2,
+     "gaze": 8,
+     "intensity": 1
+    },
+    {
+     "facing": -1,
+     "intensity": 1
+    },
+    {
+     "facing": 0,
+     "gaze": 4,
+     "intensity": 1
+    },
+    {
+     "facing": 1,
+     "intensity": 1
+    },
+    {
+     "facing": 2,
+     "intensity": 1
+    }
+   ]
+  },
+  "look_frantic": {
+   "fps": 10,
+   "loop": true,
+   "steps": [
+    {
+     "facing": 2,
+     "eyes": "wide",
+     "head": [
+      0,
+      -1
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 4,
+     "eyes": "wide",
+     "gaze": 0,
+     "head": [
+      1,
+      0
+     ],
+     "hair": [
+      "left",
+      1
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 4,
+     "eyes": "wide",
+     "gaze": 0,
+     "intensity": 3
+    },
+    {
+     "facing": 0,
+     "eyes": "wide",
+     "head": [
+      0,
+      -1
+     ],
+     "hair": [
+      "right",
+      1
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": -3,
+     "eyes": "wide",
+     "gaze": 8,
+     "head": [
+      -1,
+      0
+     ],
+     "hair": [
+      "right",
+      2
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": -3,
+     "eyes": "wide",
+     "gaze": 8,
+     "intensity": 3
+    },
+    {
+     "facing": -4,
+     "eyes": "wide",
+     "gaze": 8,
+     "hair": [
+      "right",
+      1
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 1,
+     "eyes": "wide",
+     "head": [
+      0,
+      -1
+     ],
+     "hair": [
+      "left",
+      2
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 3,
+     "eyes": "wide",
+     "gaze": 2,
+     "hair": [
+      "left",
+      1
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 3,
+     "eyes": "wide",
+     "gaze": 2,
+     "intensity": 3
+    },
+    {
+     "facing": -1,
+     "eyes": "wide",
+     "gaze": 6,
+     "head": [
+      0,
+      -1
+     ],
+     "hair": [
+      "right",
+      2
+     ],
+     "intensity": 3
+    },
+    {
+     "facing": 2,
+     "eyes": "wide",
+     "head": [
+      1,
+      0
+     ],
+     "intensity": 3
+    }
+   ]
+  }
+ }
+}

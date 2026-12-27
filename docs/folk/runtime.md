@@ -130,6 +130,11 @@ Combos, flourish inserts with a glint or gleam, holds by state, knee bend and th
 Eyes as parameters, emotes on the tree (intimidate, doze, sleep, the reels by hit direction), dirt and blood, and the circlet wrapped
 round the head: docs/folk/faces.md.
 
+## Facing, ears, the head on the neck
+
+Facings from left profile to right profile with a face layout each, ears by kin or choice, the head soft-clamped on the neck, hair that
+dangles down its chain, look-around emotes: docs/folk/facing.md.
+
 ## The dark demo
 
 Lighting part tags (light, glow, aura, radius, power, flicker), the death knight with the imported shadow greatsword, starmen, the

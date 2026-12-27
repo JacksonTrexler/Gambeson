@@ -190,6 +190,10 @@ static func _shift(pose: Dictionary, sub: Dictionary) -> Vector2i:
 	var d := UvFigure.look(look) if look != "" else Vector2i.ZERO
 	if pose.get("tilt") != null:
 		d += UvFolk._tilt_offset(int(pose["tilt"]))
+	if FolkFacing.enabled:  # the head soft-clamped on the neck (its "head", look and tilt together); a turn turns the face, not the head
+		var hd: Array = pose.get("head", [0, 0]) if pose.get("head") is Array else [0, 0]
+		var raw := Vector2i(int(hd[0]), int(hd[1]))
+		return Vector2i(FolkFacing.soft(raw.x + d.x, "x"), FolkFacing.soft(raw.y + d.y, "y")) - raw
 	d.x += signi(clampi(int(pose.get("turn", 0)), -2, 2))
 	return d
 

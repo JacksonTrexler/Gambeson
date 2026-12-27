@@ -77,6 +77,8 @@ static func torn_holes(u: Unit, flip: bool) -> Dictionary:
 
 
 func test_live_tree_matches_baked_frames() -> void:
+	FolkFacing.enabled = false  # the baked frames draw the old head: the facing model (folk_facing.gd) is the live tree's own
+	FolkTree.forget()
 	var lines: Array = []
 	var total := 0
 	var frames := 0
@@ -106,6 +108,8 @@ func test_live_tree_matches_baked_frames() -> void:
 				total += bad
 				lines.append("%s %s%s: %d px differ" % [fn, an, " flipped" if flip else "", bad])
 		u.free()
+	FolkFacing.enabled = true
+	FolkTree.forget()
 	print("  live tree vs baked:\n    " + "\n    ".join(lines) + "\n    (and %d px where the baked frame is see-through under a tattered hem, which the tree fills)" % torn)
 	ok(total == 0 and frames > 40, "the live tree shows the baked frames' pixels, idle and walk, both ways (%d px differ over %d frames)" % [total, frames])
 

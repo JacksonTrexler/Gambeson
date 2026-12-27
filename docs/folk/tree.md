@@ -48,8 +48,8 @@ Cell: 32 x 32 with its top-left at the node's origin, ground row y 30.
 ## Tilts without smooth rotation
 
 Nothing rotates smoothly. A limb angle or a lean is a new drawing of that part, skinned the way the baked renderer skins it (whole rows
-sheared along a steep bone, whole columns along a flat one), cached per pose. A head turn (-2..2) shifts the torso's texels, moves the
-head a pixel and at 2 hides the far eye; a head tilt (0..15) nudges the head a pixel (`UvFolk._tilt_offset`); `tilt_part` moves any
+sheared along a steep bone, whole columns along a flat one), cached per pose. A head turn (-2..2) shifts the torso's texels and turns the face round the head
+(docs/folk/facing.md: facing 2 + turn; the old head, with `FolkFacing.enabled` off, moved a pixel and at 2 hid the far eye); a head tilt (0..15) nudges the head a pixel (`UvFolk._tilt_offset`); `tilt_part` moves any
 joint and its parts by whole pixels.
 
 ## In-betweens at whole-pixel steps

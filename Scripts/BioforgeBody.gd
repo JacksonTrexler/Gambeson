@@ -7,6 +7,8 @@ extends RefCounted
 
 var b: Bioforge
 var species_pick: OptionButton
+var ears_pick: OptionButton
+var ear_len: SpinBox
 var boxes := {}
 var tag_label: Label
 var motion_label: Label
@@ -24,6 +26,10 @@ func _init(owner: Bioforge, left: Control, right: Control) -> void:
 	var doll_of := func() -> UvDoll: return b.body.doll
 	species_pick = FolkBuildUi.species_picker(doll_of, refresh)
 	left.add_child(species_pick)
+	var er := FolkBuildUi.ears_picker(doll_of, refresh)  # the ears (docs/folk/facing.md)
+	left.add_child(er[0])
+	ears_pick = er[1]
+	ear_len = er[2]
 	var grid := GridContainer.new()
 	grid.name = "Build"
 	grid.columns = 2
@@ -83,6 +89,7 @@ func _init(owner: Bioforge, left: Control, right: Control) -> void:
 func refresh() -> void:
 	b.body.doll = b.body.doll
 	FolkBuildUi.sync_species(species_pick, b.body.doll)
+	FolkBuildUi.sync_ears(ears_pick, ear_len, b.body.doll)
 	FolkBuildUi.sync_boxes(boxes, b.body.doll)
 	b.overlay.queue_redraw()
 
