@@ -9,6 +9,7 @@ extends RefCounted
 
 const PARTS := "res://Assets/tiles/parts"
 const EFFECTS := "res://Effects"
+const NOT_A_COLOUR := Color(0.123, 0.456, 0.789, 0.0123)  # Color.from_string's answer for a name it doesn't know
 
 
 static func table() -> Dictionary:
@@ -24,10 +25,16 @@ static func adjectives() -> Dictionary:
 	return table().get("adjectives", {})
 
 
+# The named starting points the Tile tab's Start from offers: name -> the lines said (recipes in the words table).
+static func recipes() -> Dictionary:
+	var r: Variant = table().get("recipes", {})
+	return r if r is Dictionary else {}
+
+
 # The verb lines a bare word stands for ("green": ["tint green"], "glowy": ["glow 1"]), or [] when it names nothing.
 static func line(word: String) -> PackedStringArray:
 	var w := word.to_lower()
-	if ramp(w) != &"":
+	if table_ramp(w) != &"":
 		return PackedStringArray(["tint " + w])
 	if adjectives().has(w):
 		return PackedStringArray(adjectives()[w])
@@ -38,6 +45,8 @@ static func line(word: String) -> PackedStringArray:
 		return PackedStringArray(["%s %s" % ["ground" if p.kind == &"ground" else ("edge" if p.kind == &"edge" else "part"), p.id]])
 	if effect(w):
 		return PackedStringArray(["while_on " + w])
+	if ramp(w) != &"":  # (last: a Godot colour name never takes a word the game already means)
+		return PackedStringArray(["tint " + w])
 	return PackedStringArray()
 
 
@@ -52,8 +61,22 @@ static func vocabulary() -> PackedStringArray:
 
 # --- Colours
 
-# A colour word, a ramp's own name ("plant.moss") or a hex ("#5a8a3a", dyed by TileCompose) as the ramp a look's slot names; &"" for none.
+# A colour word, a ramp's own name ("plant.moss"), a hex ("#5a8a3a") or any colour name Godot knows ("purple": its hex), dyed by TileCompose
+# as the ramp a look's slot names; &"" for none. The table's words win (table_ramp).
 static func ramp(w: String) -> StringName:
+	var r := table_ramp(w)
+	if r != &"":
+		return r
+	if w.begins_with("#"):
+		return &""
+	var c := Color.from_string(w, NOT_A_COLOUR)  # (a bare hex-looking word like "bad" is a word, not a colour: only names here)
+	if c != NOT_A_COLOUR and not Color.html_is_valid(w):
+		return StringName("#" + c.to_html(false))
+	return &""
+
+
+# The table's colour words, a ramp's own name or a #rrggbb hex.
+static func table_ramp(w: String) -> StringName:
 	if colours().has(w):
 		return StringName(colours()[w])
 	if TileCompose.ramps().has(w):
