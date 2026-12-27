@@ -272,6 +272,9 @@ func _enter(state: String) -> bool:
 				piece.brush = load("res://Terrain/shrine.tres")
 				piece._press(Vector2i(6, 4))
 				piece._release()
+				piece.say_words("paint stone 9,4-10,5")  # (the Words box: a stroke said)
+				await _frames(4)
+				piece.form_scroll.ensure_control_visible(piece.painter)  # (the painter, blended ground with a faint grid)
 			await _frames(8)
 			return true
 		"worldforge_map":  # Worldforge's Map tab (the scene ./gscenario opens), a duel started from, a moat and a hill painted, a side moved, a flood

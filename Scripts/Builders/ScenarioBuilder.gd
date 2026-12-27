@@ -27,6 +27,8 @@ var side := 0  # whose anchor the anchor tool places
 var stamp: SetPiece  # what the stamp tool lays
 var stroke := WorldStroke.new()  # the gesture under way, its shape and brush size
 var painter: RowsView
+var _words_note := ""  # what the Words box last refused, with the nearest words
+var _words_label: Label
 static var res_root := "res://"  # where Add to game writes Arenas/ (god map --to points it at a folder of its own)
 var _plan := {}  # Arena.plan() of the map as it is, for the painter's wash and marks
 var _bare := Locale.new()  # what the painter holds while the map has no ground of its own
@@ -137,6 +139,7 @@ func extend_form(f: Form) -> void:
 				s.modifiers.erase(t)
 			_changed(&"modifiers"))
 		flow.add_child(cb)
+	_words_label = WordsBox.card(f, 2, "paint stone 3,4-8,4", say_words, _words_note)
 
 
 func _flow() -> HFlowContainer:
@@ -310,6 +313,19 @@ func set_item_name(t: String) -> void:
 
 func say_verb(verb: StringName, words: Array) -> Dictionary:
 	return verb_done(ops().run(verb, words))
+
+
+# The Words box: a line said (verbs, as god map takes them); what it refused stays in the box's note with the nearest words.
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	_words_note = WordsBox.note_of(o)
+	if _words_label:
+		_words_label.text = _words_note
+		_words_label.visible = _words_note != ""
+	return r
 
 
 func _via(verb: StringName, value: Variant) -> Dictionary:

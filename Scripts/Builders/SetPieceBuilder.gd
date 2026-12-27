@@ -26,6 +26,8 @@ var tool := &"ground"  # ground (the brush, by its shape) or stamp
 var stamp: SetPiece  # what the stamp lays
 var stroke := WorldStroke.new()  # the gesture under way, its shape and brush size
 var painter: RowsView
+var _words_note := ""  # what the Words box last refused, with the nearest words
+var _words_label: Label
 var _palettes := {}  # tool -> its palette
 var _spins: Array = []  # the size row's across and down
 var _came_from := ""  # the id of the piece it was copied from
@@ -155,6 +157,7 @@ func extend_form(f: Form) -> void:
 	painter.dragged.connect(_put)
 	painter.released.connect(_release)
 	box.add_child(painter)
+	_words_label = WordsBox.card(f, 1, "paint stone 0,0-4,0", say_words, _words_note)
 
 
 # Every ground a brush can lay: the game's, then the player's own.
@@ -231,6 +234,19 @@ func set_item_name(t: String) -> void:
 
 func say_verb(verb: StringName, words: Array) -> Dictionary:
 	return verb_done(ops().run(verb, words))
+
+
+# The Words box: a line said (verbs, as god piece takes them); what it refused stays in the box's note with the nearest words.
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	_words_note = WordsBox.note_of(o)
+	if _words_label:
+		_words_label.text = _words_note
+		_words_label.visible = _words_note != ""
+	return r
 
 
 func _via(verb: StringName, value: Variant) -> Dictionary:
