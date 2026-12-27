@@ -20,6 +20,8 @@ static var _lattice := {}
 static var _macro := {}
 static var _masks := {}
 static var _mask_images := {}
+static var _halos := {}  # (edges, masks) -> halo marks (compose_frames)
+static var _props := {}  # look key | corner -> prop marks (prop_marks)
 static var _full := {}  # look key / window / variant / frame -> Image: a field's cells recompose from these by native blits
 
 
@@ -413,6 +415,27 @@ static func props(px: PackedByteArray, corners: Array) -> void:
 						_set_px(px, x, y, c[2])
 
 
+# A corner's props as marks for compose_frames ([px index, colour, 0], its quadrant only), cached by look key and corner: props() for one look.
+static func prop_marks(look: TileLook, key: String, k: int) -> Array:
+	var ck := "%s|%d" % [key, k]
+	if not _props.has(ck):
+		var out := []
+		var has := false
+		for p in look.parts:
+			has = has or p.kind == &"prop"
+		if has:
+			var pp := PackedByteArray()
+			pp.resize(TILE * TILE * 4)
+			var cs: Array = [null, null, null, null]
+			cs[k] = look
+			props(pp, cs)
+			for i in TILE * TILE:
+				if pp[i * 4 + 3]:
+					out.append([i, [pp[i * 4], pp[i * 4 + 1], pp[i * 4 + 2]], 0])
+		_props[ck] = out
+	return _props[ck]
+
+
 static func has_props(corners: Array) -> bool:
 	for lk: TileLook in corners:
 		if lk:
@@ -487,35 +510,39 @@ static func compose_frames(corners: Array, window: Vector2i, variant: int, heigh
 	var haloed := false
 	for n in present.size() - 1:
 		haloed = haloed or present[n].edge_part().halo > 0
-	var owner := PackedInt32Array()
-	if haloed:
-		owner.resize(TILE * TILE)
-		owner.fill(-1)
 	var masks_at: Array[Image] = []
+	var all_bits := []
 	for n in present.size():
-		var lk: TileLook = present[n]
 		var bits := 15
 		if n > 0 or open:
 			bits = 0
 			for k in 4:
 				if ck[k] >= n:
 					bits |= 1 << k
-		masks_at.append(mask_image_v(lk.edge_part(), bits, mv))
-		if haloed:
-			var m: PackedByteArray = masks_v(lk.edge_part(), mv)[bits]
-			for i in TILE * TILE:
-				if m[i]:
-					owner[i] = n
+		all_bits.append(bits)
+		masks_at.append(mask_image_v(present[n].edge_part(), bits, mv))
 	var marks := []  # [px index, colour, weight]: halo blends (weight > 0), then prop px (weight 0: set), the same every frame
 	if haloed:
-		halo_marks(owner, present, marks)
-	if has_props(corners):
-		var pp := PackedByteArray()
-		pp.resize(TILE * TILE * 4)
-		props(pp, corners)
-		for i in TILE * TILE:
-			if pp[i * 4 + 3]:
-				marks.append([i, [pp[i * 4], pp[i * 4 + 1], pp[i * 4 + 2]], 0])
+		var hk := [mv]  # the halo px depend only on each look's edge and mask: cached by those
+		for n in present.size():
+			var e: TilePart = present[n].edge_part()
+			hk.append_array([e.id, e.noise_seed, e.rough, e.lumps, e.min_island, e.halo, e.colour, all_bits[n]])
+		if not _halos.has(hk):
+			var owner := PackedInt32Array()
+			owner.resize(TILE * TILE)
+			owner.fill(-1)
+			for n in present.size():
+				var m: PackedByteArray = masks_v(present[n].edge_part(), mv)[all_bits[n]]
+				for i in TILE * TILE:
+					if m[i]:
+						owner[i] = n
+			var hm := []
+			halo_marks(owner, present, hm)
+			_halos[hk] = hm
+		marks.append_array(_halos[hk])
+	for k in 4:
+		if ck[k] >= 0:
+			marks.append_array(prop_marks(present[ck[k]], keys[ck[k]], k))
 	var cp: TilePart = null
 	if not present.is_empty() and heights != 0 and heights != 15:
 		cp = TilePart.new()

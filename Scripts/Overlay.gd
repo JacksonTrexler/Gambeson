@@ -797,7 +797,7 @@ func _debris(c: Vector2i) -> void:
 # The star lattice (Battle.panes, Battle.starpower): a faint pane on each tile, a line to each lattice
 # neighbour side-on, and on each source a star that brightens as it fills.
 func _lattice(b: Battle, pulse: float) -> void:
-	for c in b.panes:
+	for c in b.panes if b.ground == null else []:  # (with the Ground layer a starpane shows as its art: no square over it)
 		draw_rect(_rect(c, 5), Color(STAR, 0.08))
 		draw_rect(_rect(c, 5), Color(STAR, 0.3), false, 1.0)
 	for c in b.panes.keys() + b.starpower.keys():
