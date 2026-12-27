@@ -2,7 +2,7 @@ class_name GroundLayer
 extends TileMapLayer
 
 # The Ground ?? layer (docs/plans/tileparts.md 2.4, 2.5, 3; docs/plans/wt1-dualgrid.md): a display-only dual grid half a tile
-# up and left of the map, drawn just over it and under everything else. Display cell d's four corners are world cells
+# up and left of the map, the map's child: drawn just over it and under everything else. Display cell d's four corners are world cells
 # d-(1,1), d-(0,1), d-(1,0), d (TL TR BL BR); the terrains with art there (Terrain.art) blend by priority through their edge
 # masks (TileCompose.compose_open), so every boundary falls on a cell edge and a unit's own tile reads as its terrain.
 # A corner with no art stays see-through: the map's own tile shows there, exactly as before.
@@ -64,9 +64,9 @@ func setup(m: TileMapLayer, h: Dictionary) -> void:
 		load_cache()
 	tile_set = _tileset()
 	texture_filter = m.texture_filter
-	position = m.position - Vector2(m.tile_set.tile_size) / 2.0
-	if get_parent() == null and m.get_parent():
-		m.add_sibling(self)
+	position = -Vector2(m.tile_set.tile_size) / 2.0
+	if get_parent() == null:
+		m.add_child(self)  # the map's child: drawn over it and under whatever comes after it (the Overlay, the units), wherever that's put
 	if shades == null:
 		shades = _child(&"Shades", Vector2.ZERO)
 		rims = _child(&"Rims", Vector2.ZERO)

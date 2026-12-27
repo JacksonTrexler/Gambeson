@@ -419,7 +419,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		memory_ground.tile_set = b.ground.tile_set
 		memory_ground.texture_filter = b.ground.texture_filter
 		memory_ground.material = memory.material
-		memory_ground.position = b.ground.position - b.map.position
+		memory_ground.position = b.ground.position  # (relative to the map: the clip sits where the map does)
 		_memory_clip.add_child(memory_ground)
 		get_parent().add_child(_memory_clip)
 		get_parent().move_child(_memory_clip, get_index())
