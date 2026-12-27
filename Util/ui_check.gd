@@ -326,15 +326,14 @@ func _enter(state: String) -> bool:
 			await _frames(6)
 			if state == "soulforge_stage":  # a folk dwarf (the Tavern's dwarf warrior), the stage walking
 				var look: UnitBuilder = current_scene.current
-				for pick in [["Species", "Dwarf"], ["Animation", "UV doll"]]:
+				for pick in [["Species", "Dwarf"], ["Figure", "Folk"]]:
 					look.form.find_child(pick[0], true, false).find_child(pick[1], true, false).pressed.emit()
 					current_scene.select(0)
 					await _frames(3)
 					current_scene.select(2)
 					await _frames(4)
 					look = current_scene.current
-				look.item.doll.figure = Tavern.PRESETS + "dwarf-warrior-ai.json"
-				look._changed(&"doll")
+				(look as LookBuilder).say_verb(&"figure", ["folk", "dwarf-warrior"])  # (the Presets chip's words)
 				await _frames(12)
 				for c in look.preview.get_children():
 					if c is UnitStage and not c.is_queued_for_deletion():

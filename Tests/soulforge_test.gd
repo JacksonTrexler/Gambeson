@@ -178,18 +178,17 @@ func test_the_stage_plays_a_copy_of_the_unit_anew_as_it_changes() -> void:
 		var s := await _forge()
 		_start(s.current, "Prefab Duelist")
 		var look: UnitBuilder = await _tab(s, 2)
-		for pick in [["Species", "Dwarf"], ["Animation", "UV doll"]]:
+		for pick in [["Species", "Dwarf"], ["Figure", "Folk"]]:
 			look.form.find_child(pick[0], true, false).find_child(pick[1], true, false).pressed.emit()
 			look = await _tab(s, 2)
-		look.item.doll.figure = Tavern.PRESETS + "dwarf-warrior-ai.json"  # (the dresser's own start: a folk dwarf)
-		look._changed(&"doll")
+		(look as LookBuilder).say_verb(&"figure", ["folk", "dwarf-warrior"])  # (the Presets chip: a folk dwarf)
 		await tree.process_frame
 		await tree.process_frame
 		var st := _stage(look)
 		st.build()
 		var first := st.unit
 		ok(first != null and first != look.item and not look.item.is_inside_tree() and first.is_inside_tree() and first.doll.body == &"stout" and (first.folk_tree != null) == on, "the stage plays a copy of the folk dwarf (live tree %s); the edited unit is never in the tree" % on)
-		look._body.fields[&"body"].write(&"medium")
+		(look as LookBuilder).say_verb(&"body", ["medium"])
 		await tree.process_frame
 		await tree.process_frame
 		st = _stage(look)

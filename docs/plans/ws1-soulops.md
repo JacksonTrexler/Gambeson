@@ -20,7 +20,26 @@ recipes), Form.gd (ops/via option), LookSeam.gd (unlock, folk_body), LookBuilder
 UnitBuilder.gd (ops for title/faction/role; ops_for), Builder.gd (rebuild runs say through ops_for), Util/recipe.gd (--say), Util/god (soul words), help.
 
 ## Calls
-(see below, filled as built)
+- [T1] *Ops is an instance (`SoulOps.new(target, log)`), not the spec's statics: GDScript statics aren't virtual, so a base `run` couldn't reach a subclass's verbs.* Contract documented atop `Scripts/Forge/Ops.gd`.
+- [T1] Verbs plan writes without touching the target (`plan() -> {why, writes}`); the base applies, skips unchanged paths, records one `ForgeLog.group` event; `can()` = the plan's refusal (greys chips).
+- [T1] Host's TileOps needs built in the base, generic: `expand(line)` hook before parse; `bad_word` + `near` (Ops.nearest: prefix, then String.similarity); optional `problems` (check()).
+- [T1] A verb event keeps p/b/a (first write) and adds `verb`, `w`, `k` (slot key: "tint robe"), `g` (all writes) when several; recipe compaction keys verb events by `k` and, when any verb is in the log, keeps event order (a later verb may rewrite some paths); plain logs keep the old first-touch order.
+- [T1] `apply_recipe(o, text, ops)`: a `say` goes through the verb when given Ops (gates), else paths written exactly (old recipes, plain path replay); `Builder.rebuild` uses `ops_for()` only for a recipe with words.
+- [T1] `tint` takes a colour slot (UvCatalog.materials -> doll/dye, clearing doll/colors for it) or a worn garment (hat/robe -> garb.color, cloth ramps; circlet metal): "tint robe crimson" works as the spec says; a garment the figure doesn't wear is `no_room`.
+- [T1] `figure folk [preset]`: Tavern.BASES.folk or a Tavern.presets() look by its title as one word ("battle-cleric") or file stem; its species and body follow the unit's Race (Race is the species authority).
+- [T1] `beard <len>` sets the `beard` tag and, on a folk figure, `doll/beard_spec` via `Tavern._put_spec` on a copy (legacy shim `SoulOps._folk_spec`, Duet A2); the copy's changed fields are the writes. Hair ramp as the Tavern's `_spec_for` reads it.
+- [T1] Old figure-kind chips moved under "Figure" (title "Figure") per spec; Facial hair chips are None + lengths. Tests updated to the new rule (below).
+- [T1] Class, Side, Epithet rows routed through verbs (Form `ops`/`via`) now (one line in UnitBuilder.form_options), proving the seam; nick stays the name box's (the `name` verb writes nick only).
+- [T1] `body` on a non-settable figure: the muted label stays (no chips with a lock: nothing unlocks it).
+- [T0] Ops.NEAR_MAX 4, NEAR_MIN 0.34; build spin ranges from FolkBuildUi.KEYS.
+- [T2][taste] Look order Figure (Species, Body, Figure, Style, Facial hair), Build, Colours, Presets (the last three closed cards, folk only); recipe titles for keyed verbs "Tint Robe", "Build Arms".
+
+## Tests
+- new Tests/soulops_test.gd (3): words == Look chips (state + scene text, ids aside); gates for words (halfling locked/Soulkey, femme human/dwarf beard, recipe `say` gated, bad_word near); one verb one undo step + `say` recipe line.
+- updated: soulforge_test (body via the Body chip, was the old body Form), species_test (row "Figure" for "Animation"; species+body one event; beard "Short"; 3 undos).
+- Mutations (each failed its test, then reverted): see Done.
 
 ## Done / next
-- start: suite baseline running.
+- baseline (clean base worktree): 18613 checks, 0 failed (1820 tests).
+- commits: Ops/SoulOps/ForgeLog/Look; CLI + help. Merged origin/main (ws1-stage) clean.
+- ui_check soulforge_look 8 sizes before/after: same findings classes (known window error at ultrawide/portrait; portrait small text/taps); more chip hits.
