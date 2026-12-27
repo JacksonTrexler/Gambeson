@@ -38,17 +38,19 @@ BUSY_GRAD = 22.0          # mean luma step between neighbouring pixels over this
 REPEAT_MAX = 0.80         # luma autocorrelation of an 8x8 field at any lag but a whole macro period over this: a visible repeat (REPEAT)
 REPEAT_FIELD = 8          # tiles across the repeat field
 REPEAT_STEP = 2           # sample every n-th px when correlating
+SIGIL_GROUNDS = ("grass", "stone", "astral_void")  # the grounds every power sigil is judged on (busy, dark, light enough)
 HEIGHT_FREE = True        # OFFRAMP leaves cliff rim/shadow out: heights aren't drawn by the check
 BASELINE = os.path.join(ROOT, "Util/tile_qa_baseline.json")
 SHEET_SCALE = 4
 DUMP = "Util/tile_qa_dump.gd"
 
-ERRORS = {"SEAM", "SPECK", "OFFRAMP", "TAGS", "PARITY", "TRAP"}
+ERRORS = {"SEAM", "SPECK", "OFFRAMP", "TAGS", "PARITY", "TRAP", "SIGIL"}
 WARNS = {"CONTRAST", "BUSY", "REPEAT"}
 TEXT = {"SEAM": "masks or macro windows step at a shared edge", "SPECK": "a 1-3 px patch in a transition field",
         "CONTRAST": "two terrains too close in luma to read at a border", "BUSY": "too much luma variance for a figure to read on",
         "REPEAT": "the field repeats visibly", "OFFRAMP": "a colour in no declared ramp", "TAGS": "a part's tag or a dresser tag is unmatched",
-        "PARITY": "TileCompose differs from the reference", "TRAP": "a concealed terrain draws differently from its looks_like"}
+        "PARITY": "TileCompose differs from the reference", "TRAP": "a concealed terrain draws differently from its looks_like",
+        "SIGIL": "a power sigil's word, sign or shape is unmatched (helpful and harmful must differ in shape)"}
 
 
 # ---------- helpers ----------
@@ -303,6 +305,58 @@ def check_dresser(dress, part_ids):
     return [finding("TAGS", "dresser", "dresser tag %s -> part %s: no such part" % (t, p)) for t, ps in dress.items() for p in ps if p not in part_ids]
 
 
+def sigil_table():  # (sigils {key: word}, helpful words, harmful words, dresser): tiles.d/25-sigils.json (wt5-powerlook)
+    return tf.K.get("sigils", {}), list(tf.K.get("sigil_helpful", [])), list(tf.K.get("sigil_harmful", [])), dresser()
+
+
+def check_sigil_words(sigils, helpful, harmful, dress):
+    """SIGIL: every word has a dresser entry, a '+' key maps to a helpful word and a '-' key to a harmful one, and no part or
+    pattern serves both sides (shape, not only colour, tells them apart)."""
+    out = []
+    for k, w in sigils.items():
+        side = helpful if k.endswith("+") else harmful
+        w in side or out.append(finding("SIGIL", "sigils", "%s -> %s: not a %s word" % (k, w, "helpful" if k.endswith("+") else "harmful")))
+    for w in helpful + harmful:
+        w in dress or out.append(finding("SIGIL", "sigils", "word %s has no dresser part" % w))
+    shape = lambda ws: {(pid, tf.load_part("res://Assets/tiles/parts/%s.tres" % pid)["pattern"]) for w in ws for pid in dress.get(w, [])
+                        if os.path.exists(os.path.join(ROOT, "Assets/tiles/parts/%s.tres" % pid))}
+    good, bad = shape(helpful), shape(harmful)
+    for g in good:
+        for b in bad:
+            if g[0] == b[0] or g[1] == b[1] or tf.K.get("props", {}).get(g[1]) == tf.K.get("props", {}).get(b[1]):
+                out.append(finding("SIGIL", "sigils", "helpful %s and harmful %s share a shape" % (g[0], b[0])))
+    return out
+
+
+def check_sigil_look(word, rows, ground, plain, dressed):
+    """A sigil prop's pattern (rows) has no stray 1-3 px patch (SPECK); dressed over `ground` it stays under BUSY and its px
+    differ from the ground beneath by CONTRAST_MIN mean luma (CONTRAST: it must read)."""
+    tid = "%s+%s" % (ground, word)
+    pad = [[0] * (max(map(len, rows)) + 2)] + [[0] + [1 if ch in "0123" else 0 for ch in r.ljust(max(map(len, rows)), ".")] + [0] for r in rows] + [[0] * (max(map(len, rows)) + 2)]
+    out = [finding("SPECK", tid, "sigil pattern: a %d px patch at %s" % (n, at)) for n, at in patches(pad, SPECK_MIN)]
+    out += check_busy(tid, dressed) or []
+    diff = [(luma(plain[y][x]), luma(dressed[y][x])) for y in range(T) for x in range(T) if plain[y][x] != dressed[y][x]]
+    if diff:
+        d = abs(sum(b for _, b in diff) / len(diff) - sum(a for a, _ in diff) / len(diff))
+        if d < CONTRAST_MIN:
+            out.append(finding("CONTRAST", tid, "sigil px differ from the ground by %.1f mean luma (under %d)" % (d, CONTRAST_MIN), [("tile",)]))
+    else:
+        out.append(finding("SIGIL", tid, "draws nothing over %s" % ground))
+    return out
+
+
+def check_sigils(L):
+    sigils, helpful, harmful, dress = sigil_table()
+    out = check_sigil_words(sigils, helpful, harmful, dress)
+    for w in helpful + harmful:
+        for pid in dress.get(w, []):
+            rows = tf.K.get("props", {}).get(tf.load_part("res://Assets/tiles/parts/%s.tres" % pid)["pattern"], [])
+            for g in SIGIL_GROUNDS:
+                if g in L:
+                    out += check_sigil_look(w, rows, g, tf.icon(L[g]), tf.icon(tf.dress(L[g], [w])))
+    return out
+
+
 def concealed():  # [(terrain id, looks_like word)] for every terrain that hides as another
     out = []
     for p in sorted(glob.glob(os.path.join(ROOT, "Terrain/*.tres"))):
@@ -354,6 +408,7 @@ def run(only=None):
     found += check_contrast([(a, means[a], b, means[b]) for i, a in enumerate(ts) for b in ts[i + 1:] if not only or a in only or b in only])
     if not only:
         found += check_dresser(dresser(), {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres"))})
+        found += check_sigils(L)
         nm = names()
         for tid, word in concealed():
             found += check_trap(tid, word, L, nm)
@@ -610,6 +665,15 @@ def selftest_cases(L):
     cases.append(("a colour in no ramp", "OFFRAMP", off, lambda: check_offramp("grass", lk, seen)))
     cases.append(("a part tag the terrain lacks", "TAGS", lambda: check_tags("wet_rock", L["wet_rock"], []), lambda: check_tags("wet_rock", L["wet_rock"], terrain_tags("wet_rock"))))
     cases.append(("a dresser tag with no part", "TAGS", lambda: check_dresser({"wet": ["no_such_part"]}, {"sheen"}), lambda: check_dresser({"wet": ["sheen"]}, {"sheen"})))
+    sg, hp, hm, dr = sigil_table()
+    cases.append(("a helpful sigil shaped like a harmful one", "SIGIL", lambda: check_sigil_words(sg, hp, hm, dict(dr, heal=dr["damage"])), lambda: check_sigil_words(sg, hp, hm, dr)))
+    cases.append(("a '+' key naming a harmful word", "SIGIL", lambda: check_sigil_words(dict(sg, **{"regen+": "damage"}), hp, hm, dr), lambda: check_sigil_words(sg, hp, hm, dr)))
+    plain = tf.icon(lk)
+    heal = tf.icon(tf.dress(lk, ["heal"]))
+    rows = tf.K["props"]["sigil_plus"]
+    cases.append(("a sigil pattern with a stray pixel", "SPECK", lambda: check_sigil_look("heal", rows + ["", "...3..."], "grass", plain, heal), lambda: check_sigil_look("heal", rows, "grass", plain, heal)))
+    faint = [[(tuple(min(255, v + 2) for v in plain[y][x][:3]) + (255,)) if plain[y][x] != heal[y][x] else c for x, c in enumerate(r)] for y, r in enumerate(plain)]
+    cases.append(("a sigil the ground's own tone", "CONTRAST", lambda: check_sigil_look("heal", rows, "grass", plain, faint), lambda: check_sigil_look("heal", rows, "grass", plain, heal)))
     nm = {"Grass": "grass", "Stone": "stone"}
     cases.append(("a trap whose art isn't its looks_like's", "TRAP", lambda: check_trap("water", "Grass", L, nm), lambda: check_trap("grass", "Grass", L, nm)))
     cases.append(("a looks_like naming nothing", "TRAP", lambda: check_trap("trap", "Nothing", L, nm), lambda: check_trap("trap", "Grass", L, nm)))
