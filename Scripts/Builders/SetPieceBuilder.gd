@@ -278,25 +278,17 @@ func _press(cell: Vector2i) -> void:
 		if stamp:
 			say_verb(&"stamp", [WorldOps.piece_id(stamp), "%d,%d" % [cell.x, cell.y]])
 		return
-	stroke.begin(item, &"ground", WorldOps.word_of(brush), cell)
-	_shown()
+	stroke.begin(item, &"ground", WorldOps.word_of(brush), cell, painter, brush)
 
 
 func _put(cell: Vector2i) -> void:
 	if stroke.active:
-		stroke.reach(item, cell)
-		_shown()
+		stroke.reach(item, cell, painter, brush)
 
 
 func _release() -> void:
 	if stroke.active:
-		verb_done(stroke.finish(item, history))
-
-
-func _shown() -> void:
-	if painter:
-		painter.locale = (item as SetPiece).locale
-		painter.queue_redraw()
+		verb_done(stroke.finish(item, history, painter))
 
 
 func _resize(to: Vector2i) -> void:

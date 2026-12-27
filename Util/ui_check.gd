@@ -305,7 +305,9 @@ func _enter(state: String) -> bool:
 				map._release()
 			map._use_tool(&"anchor")
 			map.side = 1
-			map._press(Vector2i(26, 11))
+			map._press(Vector2i(26, 11))  # (an anchor is dragged: press, drag, release)
+			map._put(Vector2i(27, 12))
+			map._release()
 			map._use_tool(&"stamp")  # (a set piece stamped: WorldOps' stamp verb)
 			map.stamp = WorldOps.piece_of("shrine")
 			map._press(Vector2i(3, 17))
