@@ -28,7 +28,7 @@ Forms: Unit tab `OPS` adds learned, level, max_hp, the stats ("stat str": verb p
 
 ## Done
 - baseline (clean base): 18646 checks, 0 failed (1827 tests).
-- final: see report (soulforge_test titles updated: "Adjectives" -> "Adjective Weathered", the verb's title; "Strength" kept via the stat verb's title).
+- final: 18659 checks, 0 failed (1828 tests). soulforge_test titles updated: "Adjectives" -> "Adjective Weathered" (the verb's title); Strength kept by the stat verb's title.
 - ui_check soulforge + soulforge_persona wide/portrait before/after: identical findings (3 known window errors, 191 warnings); shots S/uic-ws2u/{before,after}.
 - `god build unit --say` (output below), unit.py check ok, skill.py check ok (known_tags stale note is pre-existing).
 ```
