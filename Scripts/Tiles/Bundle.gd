@@ -313,7 +313,7 @@ static func _vet_ext(l: String, targets: Dictionary) -> Variant:
 	var p := _attr(l, "path")
 	var type := _attr(l, "type")
 	if ".." in p:
-		return {why = "names %s" % p.c_escape()}
+		return {why = "has a .. path (%s)" % p.c_escape()}
 	if p.begins_with(LINK):
 		if not targets.has(p):
 			return {why = "names %s, which isn't in it" % p.c_escape()}

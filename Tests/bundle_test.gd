@@ -136,7 +136,7 @@ func test_unsafe_bundles_refused() -> void:
 	_refused(_spoil(good, 0, head, embed), "holds a GDScript", "an embedded script")
 	_refused(_spoil(good, 0, "res://Scripts/Scenario.gd", "res://Util/recipe.gd"), "names the script", "a script outside the game's folders")
 	_refused(_spoil(good, 0, "res://Scripts/Scenario.gd", "res://Scripts/Battle.gd"), "names the script", "a game script that is no Resource class")
-	_refused(_spoil(good, 0, "bundle://arena/bundle_field", "bundle://arena/../bundle_field"), "names bundle://arena/../", "a .. path")
+	_refused(_spoil(good, 0, "bundle://arena/bundle_field", "bundle://arena/../bundle_field"), "has a .. path", "a .. path")
 	var bad_id: Dictionary = good.duplicate(true)
 	bad_id.files[1].id = "../evil"
 	_refused(bad_id, "bad id", "a .. id")
