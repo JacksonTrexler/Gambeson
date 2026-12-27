@@ -1,0 +1,76 @@
+extends Test
+
+# wt2-dress (docs/plans/wt2-dress.md; tileparts 2.3, 2.5): one tag drives visuals and rules. A tile made wet mid-battle (a Flood laid on
+# it) is dressed with Sheen by the tag dresser; the Flood itself draws on the Over layer through the masks, animated as TileSet frames
+# (nothing per frame on the CPU); ground carrying `light` sheds glare (a light Zone) and stops when the ground goes.
+
+
+func arena() -> Dictionary:
+	var s: ArenaSetup = load("res://Arenas/duel.tres").copy()
+	s.seed = 9
+	var n: Node = load("res://Scenes/arena.tscn").instantiate()
+	n.get_node("Battle/Arena").setup = s
+	tree.root.add_child(n)
+	await tree.process_frame
+	return {node = n, battle = n.get_node("Battle")}
+
+
+func _grass_cell(b: Battle) -> Vector2i:  # a cell with grass and no layers all around it
+	var grass: Terrain = load("res://Terrain/grass.tres")
+	for c: Vector2i in b.map.get_used_cells():
+		var all := true
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				all = all and b.terrain(c + Vector2i(dx, dy)) == grass
+		if all:
+			return c
+	return Vector2i(-99, -99)
+
+
+func test_wet_mid_battle_sheen_and_over() -> void:
+	var a := await arena()
+	var b: Battle = a.battle
+	var g := GroundLayer.over(b.map, b.heights, b.layers)
+	b.painted.connect(g.repaint)
+	var c := _grass_cell(b)
+	var dry := g.look_of(c)
+	var sheen := func(lk: TileLook) -> bool: return lk.parts.any(func(p: TilePart) -> bool: return p.id == &"sheen")
+	var before := g.signature(c)
+	b.flood(c, 2, 3)
+	g.flush()
+	var wet := g.look_of(c)
+	var src := g.over_layer.get_cell_source_id(c)
+	var at := g.over_layer.get_cell_atlas_coords(c)
+	var frames := (g.tile_set.get_source(src) as TileSetAtlasSource).get_tile_animation_frames_count(at) if src >= 0 else 0
+	var ripple: TilePart = load("res://Assets/tiles/parts/ripple.tres")
+	ok(c.x > -99 and not sheen.call(dry) and sheen.call(wet) and g.signature(c) != before, "grass flooded mid-battle is wet: the dresser adds Sheen and its display cells recompose")
+	var drawn := 0
+	for t in GroundLayer.TOUCH:
+		drawn += 1 if g.over_layer.get_cell_source_id(c + t) >= 0 else 0
+	ok(drawn == 4 and frames == ripple.frames and not g.is_processing() and not g.has_method("_process"), "the Flood draws on Over's 4 display cells around it, %d frames played by the TileSet (no _process: no CPU a frame)" % frames)
+	var shallow := TileCompose.full(load("res://Terrain/flood.tres").art).get_pixel(5, 5)
+	var mid: Color = GroundLayer._pages[GroundLayer._sources.find(src)].get_pixel(at.x * 32 + 31, at.y * 32 + 31)  # c's centre: the BR corner of display cell c
+	ok(absf(mid.a - minf(LookTuning.current().over_alpha + LookTuning.current().over_step, LookTuning.current().over_max)) < 0.01 and shallow.a == 1.0, "a rank 2 Flood is drawn at its depth's alpha (%.2f)" % mid.a)
+	for l in b.layers[c].duplicate():
+		b._lift(c, l, &"test")
+	g.flush()
+	ok(not sheen.call(g.look_of(c)) and g.signature(c) == before and g.over_layer.get_cell_source_id(c) < 0, "drained, it dries: no Sheen, no Over, the same tile as before")
+	a.node.free()
+
+
+func test_light_ground_sheds_glare() -> void:
+	var a := await arena()
+	var b: Battle = a.battle
+	var c := _grass_cell(b)
+	var lit: Terrain = load("res://Terrain/grass.tres").duplicate()
+	lit.tags = lit.tags.duplicate()
+	lit.tags.append(&"light")
+	lit.level = 2
+	ok(b.light_zone == null or b.light_zone not in b.zones, "no shipped ground sheds light here")
+	b.paint(c, lit)
+	var lv: Dictionary = Perception._levels(b, c)
+	ok(b.light_zone in b.zones and b.light_zone.levels.get(c) == 2 and b.light_zone.levels.get(c + Vector2i.RIGHT) == 1 and not b.light_zone.levels.has(c + Vector2i(2, 0)) and lv.get(&"light") == 2,
+		"light ground (level 2) sheds glare: Perception's light kind 2 on it, 1 a tile out, none past")
+	b.paint(c, load("res://Terrain/grass.tres"))
+	ok(b.light_zone not in b.zones, "painted over, the glare goes with it")
+	a.node.free()

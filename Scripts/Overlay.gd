@@ -50,6 +50,7 @@ var fog: Sprite2D  # the fog of war (fog_of_war()): a pixel a tile over the map'
 var _fog_img: Image
 var memory: TileMapLayer  # the explored ground out of sight, frozen to the look last seen (fog_of_war()): a copy of the map's cells, over it
 var memory_ground: TileMapLayer  # ...and of the Ground layer's display cells (Battle.ground), clipped to the frozen cells (_memory_clip)
+var memory_over: TileMapLayer  # ...and of its Over layer's (a Flood as last seen), over memory_ground in the same clip
 var _memory_clip: Node2D  # draws the frozen cells' squares; memory_ground, its child, shows only inside them (clip_children)
 var _frozen: Dictionary[Vector2i, bool] = {}  # cells frozen onto memory / memory_ground
 var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, marks}: its ground effects as last seen, drawn while it's out of sight (_freeze())
@@ -421,6 +422,13 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		memory_ground.material = memory.material
 		memory_ground.position = b.ground.position  # (relative to the map: the clip sits where the map does)
 		_memory_clip.add_child(memory_ground)
+		memory_over = TileMapLayer.new()
+		memory_over.name = &"MemoryOver"
+		memory_over.tile_set = b.ground.tile_set
+		memory_over.texture_filter = b.ground.texture_filter
+		memory_over.material = memory.material
+		memory_over.position = b.ground.position
+		_memory_clip.add_child(memory_over)
 		get_parent().add_child(_memory_clip)
 		get_parent().move_child(_memory_clip, get_index())
 	if _memory_clip:
@@ -438,6 +446,7 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		_frozen.clear()
 		if memory_ground:
 			memory_ground.clear()
+			memory_over.clear()
 		for c: Vector2i in seen:
 			if not now.has(c):
 				_freeze(b, c)
@@ -486,6 +495,10 @@ func _freeze(b: Battle, c: Vector2i) -> void:
 				memory_ground.erase_cell(d)
 			else:
 				memory_ground.set_cell(d, b.ground.get_cell_source_id(d), b.ground.get_cell_atlas_coords(d))
+			if b.ground.over_layer.get_cell_source_id(d) < 0:
+				memory_over.erase_cell(d)
+			else:
+				memory_over.set_cell(d, b.ground.over_layer.get_cell_source_id(d), b.ground.over_layer.get_cell_atlas_coords(d))
 
 
 # c back in sight: off the Ground memory, and a display cell none of whose corners stay frozen is let go.
@@ -496,6 +509,7 @@ func _thaw(c: Vector2i) -> void:
 		var d := c + t
 		if GroundLayer.CORNERS.all(func(k: Vector2i) -> bool: return not _frozen.has(d + k)):
 			memory_ground.erase_cell(d)
+			memory_over.erase_cell(d)
 
 
 # Whether c is drawn live: in sight, or no fog. Out of it, only its _ghost shows.
@@ -848,13 +862,14 @@ static func height_shade(h: int) -> Color:
 
 func _heights(b: Battle) -> void:
 	var t := LookTuning.current()
-	var baked := not t.overlay_heights and b.ground != null  # the Ground layer has the wash as a static layer and art ground's cliffs as rims
-	for c: Vector2i in b.ground.plain if baked else b.heights:
+	if not t.overlay_heights and b.ground != null:  # the Ground layer has heights baked: wash, shades and rims on the dual grid (wt2-dress)
+		return
+	for c: Vector2i in b.heights:
 		if not _sighted(c):
 			continue
 		var h := b.heights[c]
 		var wash := height_shade(h)
-		if wash.a > 0.0 and not baked:
+		if wash.a > 0.0:
 			draw_rect(_rect(c, 0), wash)
 		for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:  # a cliff: a line along an edge that drops
 			var drop: int = h - b.heights.get(c + side, h)
@@ -870,17 +885,20 @@ func _layers(b: Battle) -> void:
 		if _sighted(c):
 			_stack(c, b.layers[c], b.unit_at(c) != null)
 	for c in _ghost:
-		_stack(c, _ghost[c].layers, _ghost[c].trodden)
+		_stack(c, _ghost[c].layers, _ghost[c].trodden, true)
 
 
-func _stack(c: Vector2i, st: Array, trodden: bool) -> void:
+func _stack(c: Vector2i, st: Array, trodden: bool, ghost := false) -> void:
+	var over := hud and hud.battle and hud.battle.ground and (not ghost or memory_over)  # layers with art: the Ground layer's Over draws them (wt2-dress)
 	for i in range(st.size() - 1, -1, -1):
 		var l: Battle.Layer = st[i]
 		var t := l.terrain
-		if t.look:  # a layer with art of its own shows it (a generator)
-			draw_texture_rect(t.look, _rect(c, 0), false)
+		if t.art and over:
+			pass
 		elif &"flood" in t.tags:  # water laid over a tile (Well Up, an Arena's flood): bluer the deeper (rank)
 			draw_rect(_rect(c, 0), Color(FLOOD, minf(0.25 + 0.1 * l.rank, 0.75)))
+		elif t.look:  # a layer with art of its own shows it (a generator)
+			draw_texture_rect(t.look, _rect(c, 0), false)
 		if t.pane or t.source:
 			continue
 		if t.regrows and l.repair_goal > 0:  # Stardust regrowing: rounds done of its signal distance

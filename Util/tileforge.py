@@ -307,6 +307,60 @@ def masks(e):  # 16 masks, bits TL=1 TR=2 BL=4 BR=8; px sampled at x / (T - 1) s
     return out
 
 
+def masks_v(e, mv):  # mask variant mv (0: masks()): a second noise inside, weighted by a bump 0 on the border; TileCompose.masks_v
+    if mv <= 0:
+        return masks(e)
+    key = (e["id"], e["noise_seed"], e["rough"], e["lumps"], e["min_island"], "v", mv)
+    if key in _MASKS:
+        return _MASKS[key]
+    vary = float(K.get("mask_vary", 0.2))
+    n = e["lumps"]
+    vs = e["noise_seed"] + 7919 * mv
+    out = []
+    for bits in range(16):
+        tl, tr, bl, br = [(bits >> i) & 1 for i in range(4)]
+        m = [[0] * T for _ in range(T)]
+        for y in range(T):
+            v = y / (T - 1)
+            for x in range(T):
+                u = x / (T - 1)
+                f = (tl * (1.0 - u) + tr * u) * (1.0 - v) + (bl * (1.0 - u) + br * u) * v
+                f += (noise(e["noise_seed"], n, u * n, v * n) - 0.5) * e["rough"] * 2.0
+                f += (noise(vs, n, u * n, v * n) - 0.5) * vary * 2.0 * (16.0 * u * (1.0 - u) * v * (1.0 - v))
+                m[y][x] = 1 if snap(f) >= 0.5 else 0
+        out.append(despeckle(m, max(e["min_island"], int(K.get("mask_min_island", 0)))))
+    _MASKS[key] = out
+    return out
+
+
+def mask_variants():
+    return max(1, int(K.get("mask_variants", 1)))
+
+
+def dress(look, tags):  # the tag dresser (tiles.d/20-dress.json "dress"): TileCompose.dress, op for op
+    table = K.get("dress", {})
+    have = {t for p in look["parts"] + [look["edge"]] for t in p["tags"]}
+    ids = {p["id"] for p in look["parts"]}
+    add = []
+    for t in tags:
+        if t not in table or t in have:
+            continue
+        for pid in table[t]:
+            p = load_part("res://Assets/tiles/parts/%s.tres" % pid)
+            if p["id"] not in ids:
+                ids.add(p["id"])
+                add.append(p)
+    if not add:
+        return look
+    parts = list(look["parts"]) + [p for p in add if p["kind"] != "glow"]
+    glows = [p for p in parts if p["kind"] == "glow"]
+    parts = [p for p in parts if p["kind"] != "glow"] + glows + [p for p in add if p["kind"] == "glow"]
+    d = dict(look)
+    d["parts"] = parts
+    d["key"] = "%s|%s|%s" % (",".join(p["id"] for p in parts), look["edge"]["id"], ",".join("%s=%s" % (s, look["ramps"][s]) for s in sorted(look["ramps"])))
+    return d
+
+
 def despeckle(m, least):  # flip every 4-connected patch under `least` px that doesn't touch the border (the border is shared)
     seen = [[False] * T for _ in range(T)]
     flips = []
@@ -363,6 +417,7 @@ DECAL = {  # generator -> [(dx, dy, tone)]: tone indexes the decal's own ramp (0
     "dot": [(0, 0, 2), (1, 0, 3), (0, 1, 2), (1, 1, 1), (0, 2, 0), (1, 2, 0)],
     "tuft": [(0, 0, 3), (-1, 1, 2), (1, 1, 2), (0, 1, 2), (-2, 0, 3), (2, 0, 3), (0, 2, 1)],
     "crack": [(0, 0, 0), (1, 1, 0), (2, 1, 0), (3, 2, 0), (1, 0, 2), (3, 1, 2)],
+    "flake": [(1, 0, 2), (0, 1, 2), (1, 1, 3), (2, 1, 2), (1, 2, 2), (3, 3, 1), (-1, -1, 1)],  # frost: a small rime star (wt2-dress)
 }
 
 
@@ -432,25 +487,25 @@ def order_key(look):
     return (look["priority"], look["key"])
 
 
-def compose(corners, window=(0, 0), variant=0, heights=0, frame=0):  # dual-grid display tile; corners TL, TR, BL, BR (None: nothing)
+def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dual-grid display tile; corners TL, TR, BL, BR (None: nothing)
     present = sorted({lk["key"]: lk for lk in corners if lk}.values(), key=order_key)
     out = [[(0, 0, 0, 0)] * T for _ in range(T)]
     for n, lk in enumerate(present):
         bits = 15 if n == 0 else sum(1 << k for k in range(4) if corners[k] and order_key(corners[k]) >= order_key(lk))
         src = full(lk, window, variant, frame)
-        m = masks(lk["edge"])[bits]
+        m = masks_v(lk["edge"], mv)[bits]
         for y in range(T):
             for x in range(T):
                 if m[y][x]:
                     out[y][x] = src[y][x]
     if present and heights not in (0, 15):
         top = present[-1]
-        cliff(out, top["edge"], next((p for p in top["parts"] if p["kind"] == "cliff"), PART_DEF), heights)
+        cliff(out, top["edge"], next((p for p in top["parts"] if p["kind"] == "cliff"), PART_DEF), heights, mv)
     return out
 
 
-def cliff(px, edge, c, hb):  # a lit rim on the high side, a shadow on the low side below the drop (the prototype's, top-down)
-    hm = masks(edge)[hb]
+def cliff(px, edge, c, hb, mv=0):  # a lit rim on the high side, a shadow on the low side below the drop (the prototype's, top-down)
+    hm = masks_v(edge, mv)[hb]
     rim, sh, face = c["rim"], c["shadow"], c["face"]
     src = [row[:] for row in px]
     for y in range(T):
@@ -484,6 +539,37 @@ def ref_sheet(look, base):  # 4x4 full windows | 16 transitions over base (bits 
     return sheet
 
 
+def masks_sheet():  # every edge part's 16 masks per variant (rows), white inside: Assets/tiles/ref/_masks.png
+    edges = [load_part("res://" + os.path.relpath(p, ROOT)) for p in sorted(glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres")))]
+    edges = [e for e in edges if e["kind"] == "edge"]
+    V = mask_variants()
+    sh = Image.new("RGBA", (16 * T, len(edges) * V * T))
+    for i, e in enumerate(edges):
+        for v in range(V):
+            for b, m in enumerate(masks_v(e, v)):
+                sh.paste(image([[(255, 255, 255, 255) if q else (0, 0, 0, 255) for q in row] for row in m]), (b * T, (i * V + v) * T))
+    return sh
+
+
+DRESS_BASE = "grass"
+
+
+def dress_sheet(L):  # the dresser on grass, one row per dressed tag: its frames (Assets/tiles/ref/_dress.png); TileCompose.dress
+    base = L.get(DRESS_BASE)
+    tags = sorted(K.get("dress", {}))
+    rows = []
+    for t in tags:
+        d = dress(base, [t])
+        n = max([p["frames"] for p in d["parts"] if p["kind"] == "liquid"] + [p["pulse_frames"] for p in d["parts"] if p["kind"] == "glow"] + [1])
+        rows.append([image(full(d, (1, 2), 1, f)) for f in range(n)])
+    W = max([len(r) for r in rows] + [1])
+    sh = Image.new("RGBA", (W * T, max(len(rows), 1) * T))
+    for j, r in enumerate(rows):
+        for f, im in enumerate(r):
+            sh.paste(im, (f * T, j * T))
+    return sh
+
+
 def base_for(lk, all_looks):  # what a look's transitions sit over in its sheet: grass, or water for grass itself
     return all_looks.get("water" if lk["terrain"] == "grass" else "grass") or lk
 
@@ -497,6 +583,10 @@ def render(only=()):
         image(full(lk)).save(os.path.join(ROOT, "Tiles/%s.png" % tid))
         ref_sheet(lk, base_for(lk, L)).save(os.path.join(ROOT, REF_DIR, "%s.png" % tid))
         print("wrote Tiles/%s.png, %s/%s.png" % (tid, REF_DIR, tid))
+    if not only:
+        masks_sheet().save(os.path.join(ROOT, REF_DIR, "_masks.png"))
+        dress_sheet(L).save(os.path.join(ROOT, REF_DIR, "_dress.png"))
+        print("wrote %s/_masks.png, %s/_dress.png" % (REF_DIR, REF_DIR))
     return 0
 
 
@@ -536,6 +626,14 @@ def check(quiet=False):
             continue
         icon_ok or problems.append("Tiles/%s.png: not what its art draws (python3 Util/tileforge.py render %s)" % (tid, tid))
         ref_ok or problems.append("%s/%s.png: stale (python3 Util/tileforge.py render %s)" % (REF_DIR, tid, tid))
+    for name, make in (("_masks", masks_sheet), ("_dress", lambda: dress_sheet(L))):
+        f = os.path.join(ROOT, REF_DIR, name + ".png")
+        if not os.path.exists(f) or not same(Image.open(f), make()):
+            problems.append("%s/%s.png: stale (python3 Util/tileforge.py render)" % (REF_DIR, name))
+    for t, pids in K.get("dress", {}).items():
+        for pid in pids:
+            os.path.exists(os.path.join(ROOT, "Assets/tiles/parts/%s.tres" % pid)) or problems.append(
+                "tiles.d dress: %s -> part %s has no Assets/tiles/parts file" % (t, pid))
     for p in sorted(glob.glob(os.path.join(ROOT, "Assets/tiles/parts/*.tres"))):
         part = load_part("res://" + os.path.relpath(p, ROOT))
         part["id"] == os.path.basename(p)[:-5] or problems.append("%s: id %r isn't its file name" % (os.path.relpath(p, ROOT), part["id"]))
@@ -545,6 +643,10 @@ def check(quiet=False):
         if part["kind"] == "edge":
             n = seam_steps(masks(part))
             n == 0 or problems.append("%s: masks step at %d shared edge px (want 0)" % (os.path.relpath(p, ROOT), n))
+            for v in range(1, mask_variants()):  # a variant's border is variant 0's: any two meet with no step
+                ms0, mv = masks(part), masks_v(part, v)
+                n = sum(ms0[b][y][x] != mv[b][y][x] for b in range(16) for y in range(T) for x in range(T) if x in (0, T - 1) or y in (0, T - 1))
+                n == 0 or problems.append("%s: mask variant %d differs from variant 0 at %d border px (want 0)" % (os.path.relpath(p, ROOT), v, n))
     for p in problems:
         print(p)
     if not quiet:
