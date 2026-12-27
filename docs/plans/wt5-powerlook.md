@@ -39,8 +39,20 @@ The user, 2026-12-27: "continue work on tileforge"; earlier "use tile creator to
 ## Shots
 - Crops: S/powerlook/crops_3x.png (sheet), crop_<terrain>_on_<ground>_1x.png (shrine, energizing_shrine, stew, brainfog on grass, stone, astral_void); sigils_4x.png every sigil on 7 grounds.
 
-## As built
-- Card 1 done (see Files).
+## Card 2 (queue follow-ups)
+- wt-bramble-1x (?941): bramble ground on a new ramp `plant.briar` (dark olive-brown, mean luma 55 vs grass 92), thorns density 6 -> 8. tile_qa warnings 141 -> 131 (one new pair, bramble+shelf 12.2; baseline left as is). [T2][taste] ramp tones. Sheets: S/powerlook/bramble_before.png, bramble_after.png.
+- ws-grey-gray-chips (?929): TileOps.words_for(tint) gives one chip a ramp, its first word (Grey; yellow/sandy fold into tan the same way); every word still said. [T1] fold in the chip list, not the words table (TileWords/10-words stay: a player may type either).
+- Sigil parts are not offered as Parts chips (TileOps.words_for(part)): a picked sigil could lie about the tile. [T1]
+- ws-chip-helper (?937): `Form.chips(into, title, entries)` ({label, on, pick, ok?, icon?}); TerrainBuilder and LookBuilder (so StarterBuilder) call it. [T1] every chip sits in a cell (LookBuilder's shape) so a lock can sit beside it.
+- wt-map-preview (?946): ScenarioBuilder.draw_preview makes a view-only RowsView (`Map`: composer, plan wash via _shade, anchors from painter.marks, cell 2-8 px) each redraw; `map_image` kept for the Scenario tab's marks picture. [T1] remade each redraw: Builder._redraw frees the preview box's children; tiles come from the shared atlas.
+- wt-map-holes (?941): not done (a hole is a pit: what it should show is a look call; left for a later card).
 
-## Next
-- Card 2 queue follow-ups.
+## Tests changed
+- Tests/tilecompose_test.gd: + test_power_sigils_by_effect_sign.
+- Tests/tileops_test.gd: the ramp-chip check also wants no Gray chip and no sigil part chip (mutations: dedupe off -> fails; sigil filter off -> fails).
+- Tests/builders_test.gd: test_scenario_builder_previews_its_ground also wants the composed `Map` view (the pixel-image line kept, renamed: the Scenario tab's marks).
+- Util/tile_qa.py selftest: 18 -> 22 cases (SIGIL x2, sigil SPECK, sigil CONTRAST).
+
+## UI
+- ui_check states=turn,worldforge,worldforge_map,soulforge_look (quick sizes): before 5 errors / 481 warnings (S/powerlook/ui-before), after 5 errors / 475 (S/powerlook/ui-after; map preview fix rechecked in S/powerlook/ui-after-map: 2 errors / 150). Errors are the Mac `window` size errors, same both sides. LOOKED at worldforge_map wide: the right preview is the blended ground with anchors and the shrine's plus.
+- dress_test.test_flooded_load_budget (75 ms) fails on this machine at base 3fa28bbd too (78-109 ms; S/wt5-powerlook-base): load, not this branch.
