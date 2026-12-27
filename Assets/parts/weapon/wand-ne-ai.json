@@ -1,0 +1,26 @@
+{
+ "title": "wand ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "leather": [
+   "#3d3428",
+   "#483828",
+   "#4f3b28"
+  ],
+  "trim": [
+   "#5e4a22",
+   "#75602c",
+   "#8c7434"
+  ],
+  "accessory": [
+   "#3a2f6e",
+   "#5b4aa8",
+   "#8f7fe0",
+   "#e6e0ff"
+  ]
+ },
+ "class": "dagger",
+ "pose": "ne"
+}

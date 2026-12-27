@@ -41,51 +41,60 @@ def _pts(spec):
 WAND = _pts([(14, {11: "1"}), (13, {11: "2"}), (12, {12: "2"}), (11, {12: "3"}), (10, {12: "2"}), (9, {13: "3"}), (8, {13: "B"}),
              (7, {13: "L"}), (6, {14: "H"}), (5, {14: "M"})])
 # The orb: a 5 px glass ball resting in the palm (the hand at 12,12), lit from the top left, a brass cradle under it.
-ORB = _pts([(7, {11: "M", 12: "L", 13: "M"}),
+WAND_NE = _pts([(13, {11: "1"}), (12, {12: "2"}), (11, {13: "3"}), (10, {14: "2"}), (9, {15: "B"}), (8, {16: "L"}), (7, {17: "H"})])
+ORB = _pts([(12, {12: "T"}), (7, {11: "M", 12: "L", 13: "M"}),
             (8, {10: "M", 11: "L", 12: "H", 13: "L", 14: "D"}),
             (9, {10: "M", 11: "L", 12: "L", 13: "M", 14: "D"}),
             (10, {10: "D", 11: "M", 12: "M", 13: "M", 14: "D"}),
             (11, {11: "t", 12: "D", 13: "t"})])
 
 PARTS = {
-    "wand": ("wand ??", "weapon", "dagger", {}, WAND),
-    "orb": ("orb ??", "offhand", "tome", {"rig": "folk", "hold": "present"}, ORB),
+    "wand": ("wand ??", "weapon", "dagger", {}, {"nne": WAND, "ne": WAND_NE}),
+    "orb": ("orb ??", "offhand", "tome", {"rig": "folk", "hold": "present"}, {"nne": ORB}),
 }
 
 TRES = """[gd_resource type="Resource" script_class="SpritePart" format=3]
 
 [ext_resource type="Script" path="res://addons/paperdoll/sprite_part.gd" id="1_part"]
 [ext_resource type="Texture2D" path="res://{png}" id="2_tex"]
-
+{extra}
 [resource]
 script = ExtResource("1_part")
 slot = &"{slot}"
 texture = ExtResource("2_tex")
 title = "{title}"
 ai = true
-"""
+{poses}"""
 
 
 def cmd_art():
     from PIL import Image
-    for name, (title, slot, cls, extra, pts) in PARTS.items():
-        stem = os.path.join(ART_DIR, "%s-nne-ai" % name)
-        img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
-        mats = {}
-        for (x, y), c in sorted(pts.items()):
-            h = KEY[c]
-            img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
-            m, tones = MATS[c]
-            mats[m] = tones
-        img.save(os.path.join(ROOT, stem + ".png"))
-        side = {"title": title, "ai": True, "slot": slot, "body": "medium", "materials": mats, "class": cls}
-        side.update(extra)
-        with open(os.path.join(ROOT, stem + ".json"), "w") as f:
-            json.dump(side, f, indent=1)
-            f.write("\n")
-        with open(os.path.join(ROOT, stem + ".tres"), "w") as f:
-            f.write(TRES.format(png=stem + ".png", slot=slot, title=title))
-        print("wrote", stem + ".png")
+    for name, (title, slot, cls, extra, drawn) in PARTS.items():
+        for orient, pts in drawn.items():
+            stem = os.path.join(ART_DIR, "%s-%s-ai" % (name, orient))
+            img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+            mats = {}
+            for (x, y), c in sorted(pts.items()):
+                h = KEY[c]
+                img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
+                m, tones = MATS[c]
+                mats[m] = tones
+            img.save(os.path.join(ROOT, stem + ".png"))
+            side = {"title": title, "ai": True, "slot": slot, "body": "medium", "materials": mats, "class": cls}
+            side.update(extra)
+            if orient != "nne":
+                side["pose"] = orient
+            with open(os.path.join(ROOT, stem + ".json"), "w") as f:
+                json.dump(side, f, indent=1)
+                f.write("\n")
+            print("wrote", stem + ".png")
+        rest = os.path.join(ART_DIR, "%s-nne-ai" % name)
+        others = [o for o in drawn if o != "nne"]
+        ext = "".join('[ext_resource type="Texture2D" path="res://%s-%s-ai.png" id="%d_%s"]\n' % (os.path.join(ART_DIR, name), o, 3 + i, o)
+                      for i, o in enumerate(others))
+        poses = ("poses = {\n" + ",\n".join('&"%s": ExtResource("%d_%s")' % (o, 3 + i, o) for i, o in enumerate(others)) + "\n}\n") if others else ""
+        with open(os.path.join(ROOT, rest + ".tres"), "w") as f:
+            f.write(TRES.format(png=rest + ".png", extra=ext, slot=slot, title=title, poses=poses))
 
 
 W = "Assets/parts/weapon/"

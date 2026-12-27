@@ -104,6 +104,8 @@ func test_export_sheet_matches_render() -> void:
 	var b: Bioforge = load(Bioforge.SCENE).instantiate()
 	b.travels = false
 	tree.root.add_child(b)
+	b.use_figure("res://Assets/uv/folk/runtime/u-orc-tiara-ai.json")
+	ok(String(b.body.doll.figure).ends_with("u-orc-tiara-ai.json") and b.body.image() != null, "Bioforge poses the orc preset")
 	b.export_sheet(fig)
 	ok(b.last_sheet != null and b.last_sheet.get_width() >= cell * 4 and b.last_sheet.get_height() == cell * Bioforge.SHEET_ANIMS.size(), "Bioforge's Export sheet button: a row per animation")
 	b.free()
@@ -270,6 +272,18 @@ func test_the_orc() -> void:
 		ok(worst == 1, "the orc's %s: one piece, nothing detached, in-betweens and all (most pieces in a frame: %d)" % [an, worst])
 		ok(held and wings, "the orc's %s: the sword and the orb in its hands, a wing at each heel" % an)
 	ok(FolkCompose.casts(orc, UvFolk._weapon_set(orc)), "it casts: the orb is a focus")
+	var lit := false
+	var K := FolkTreePose.table_keys(orc, "invoke_raise")
+	for f: Array in K["keys"]:
+		var c := FolkTreePose.cut(orc, ctx, f[0], f[1])
+		var orb: Dictionary = _layer(c, "offhand").get("px", {})
+		for L: Dictionary in c["layers"]:
+			if String(L["name"]).begins_with("energy@"):
+				for k: Vector2i in L["px"]:
+					for o: Vector2i in orb:
+						if (k - o).length_squared() <= 4:
+							lit = true
+	ok(lit, "its cast gathers the energy at the orb (the orb's tip in the casting hand)")
 
 
 # Tag inheritance: a parent part's tags reach its children (the arm's its hand and what the hand holds) unless marked parent_only ("!").
@@ -401,7 +415,7 @@ func test_zz_capture() -> void:
 		ok(true, "no capture asked")
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	var jobs := [["orc", "u-orc-tiara-ai", ["idle", "walk", "attack", "cast"]], ["rogue-symbol-wand", "u-rogue-symbol-wand-ai", ["idle", "walk", "attack", "invoke_raise"]],
+	var jobs := [["orc", "u-orc-tiara-ai", ["idle", "walk", "attack", "cast", "invoke_raise"]], ["rogue-symbol-wand", "u-rogue-symbol-wand-ai", ["idle", "walk", "attack", "invoke_raise"]],
 		["halfling-staff", "u-halfling-staff-ai", ["idle", "walk", "attack"]],
 		["orc-cleric-symbol", "u-orc-cleric-symbol-ai", ["idle", "walk", "cast"]]]
 	var t := FolkTree.new()

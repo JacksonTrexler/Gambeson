@@ -1,0 +1,129 @@
+# Folk runtime composition ??
+
+Folk units are composed at run time, not baked (Jackson, 2026-12-27: "basically no baked frames at this point in time: composition unit
+animation system using tags and component parts ... manipulate sprites at runtime for now"; "we're moving away from baked frames at this
+point: for arms and weapons too. if a halfling rogue wants to use a staff that needs to be possible, same with an orc using a holy symbol";
+"dont toss baking system exports as png /spritesheet are a 'nice to have'"). His bar stays: whole-pixel steps, parts firmly attached.
+
+- Code: `addons/paperdoll/folk_runtime.gd` (`FolkRuntime`: the timing track, the export, part tags, the motion tags),
+  `addons/paperdoll/folk_items.gd` (`FolkItems`: the hand items), the live tree `addons/paperdoll/folk_tree.gd` / `folk_tree_pose.gd`
+  (docs/folk/tree.md).
+- Data: `Assets/rigs/folk.d/72-items.json` (the item catalogue, written by `python3 Util/folk_items.py build`); art by
+  `python3 Util/folk_items.py art` (wand, orb) and `attach` (winged boots); the tiara is a garb circlet sample (`garb.circlets.tiara`).
+- Looks only the runtime draws: `Assets/uv/folk/runtime/*.json` (the acceptance orc, the symbol-and-wand rogue, the halfling with a staff,
+  the orc cleric with a holy symbol). They have no Python strip (the Python reference draws the old items as before); the Tavern lists
+  them under Presets.
+- Tests: `Tests/folk_runtime_test.gd`. Samples: `FOLK_CAPTURE=/tmp/cap godot --headless --path . -s Tests/run.gd -- folk_runtime`, then
+  `python3 Util/folk_runtime_samples.py /tmp/cap` (8x `runtime-*.png` strips and `runtime-*.gif` in screenshots/tavern).
+
+## How a unit is composed
+
+1. **The figure** (a spec: textures, head, hair, garb, species, build, `weapon`, `offhand`, `part_tags` ...) is prepared once
+   (`UvFolk.prepare`) and shared by every tree of that look (`FolkTree._shared`).
+2. **The tree** (`FolkTree.build`): joints as `Node2D`s nested as the body is, parts as `Sprite2D`s. A pose is cut into parts
+   (`FolkTreePose.cut`): every bone skinned alone, the head's layers, the hand items, attachments, shading, material and part-tag overlays,
+   magic energy; each cut is made once per pose and kept.
+3. **The clock.** In battle a unit's `AnimatedSprite2D` plays a *timing track* (`FolkRuntime.clock`): the animations, frame counts, rates
+   and loops `UvFolk.tables` gives, every frame one shared blank texture. Nothing is composed for it, so `Unit.animate` keeps every rule of
+   when and what (lead-ins, flourishes, fallbacks, `animation_finished`). The tree (`follow`) poses the track's key frame and, between it
+   and the next, the in-between its `frame_progress` has reached at `inbetween_fps` (24): each joint walks the whole-pixel path between
+   the keys (`FolkTreePose.inbetween`). A key frame shows exactly what the baked frame would. The track's "default" frame carries the
+   tree's drawing (portraits); a key frame's blank gets the tree's drawing the first time it shows (what reads the sprite's texture: a
+   ghost as it falls, a stack's echo).
+   Previews (Tavern, sampler) play the tree on its own timeline (`FolkTree.play`: any name a unit plays, `repeat` for one-shots).
+   Bioforge's `FolkBody` draws through the tree's cut.
+4. **Live effects** (`FolkFx`: a wince, an emote, a held gaze) are a pose change the tree lays over what it plays (`FolkTree.set_fx`),
+   in-betweens and all; FolkFx draws nothing itself on a tree.
+5. **Fallback.** The project setting `gambeson/folk/live_tree` is on by default; off, units bake their SpriteFrames as before
+   (`UvFolk.frames`), turning it off at run time re-dresses the unit baked.
+
+## Export (baking kept as a tool)
+
+`FolkRuntime.sheet(fig, anims, fps, pad)`: one row per animation, its frames (in-betweens included) from the tree's `render()`;
+`save_sheet` / `write_sheet` write the PNG and its layout (`<name>.json`: anims and frame counts, cell, pad, fps). Bioforge: **Export
+sheet** (idle, walk, run, attack, cast at 16 fps, to `user://exports/`). `FolkRuntime.frames_of(fig, anim, fps)` gives the frames.
+
+## Hand items: any item in either hand
+
+`weapon` is the main (far, right) hand's item and `offhand` the near (left) hand's, whatever slot the part was made for. The catalogue
+(`items.catalogue`) gives each item its part, **tags** and grip points:
+
+| tag | means |
+|---|---|
+| one_hand, two_hand, hand_half | how many hands it takes (a two-handed item can't go in the off hand; nothing beside a two-handed main) |
+| light, heavy, blade, blunt, point | how it swings (presets) |
+| reach | a long shaft |
+| focus | it casts: a figure holding one in either hand gets the composed casts (`FolkCompose.casts`) |
+| held_up | held up before the body: in the off hand the `present` hold; in the main hand carried before it in the loops (`items.carry`) |
+| upright | drawn as it stands (a symbol, an orb, a tome), never swung with the hand's weapon angle |
+| hang, shield | the off hand's `hang` and `cover` holds |
+| bow, staff, reads | as the old classes (a bow in the near hand; a staff's set; a tome's pages) |
+
+Grip points: the art's grip pixel (12, 12) is the hand; `tip` an offset from the hand where a focus's energy starts (the orb's glass);
+`slide` a shaft the hand may slide along. A part the catalogue doesn't list takes tags from its sidecar (`items.classes`, its grip,
+its hold).
+
+- **Arms come from tags, not a set per weapon.** The main item's weapon set is the old per-weapon set chosen by its tags (`items.presets`:
+  upright none, bow, two_hand+reach pole, two_hand+heavy maul, two_hand twohand, hand_half bastard, staff, heavy, one_hand standard). The
+  old weapons keep their sets exactly (the test checks every one); a new item asks for its preset (`"preset": "auto"`). The off hand's
+  hold comes from its sidecar's `hold`, else its tags (`items.holds`: shield cover, hang hang, held_up present, upright grip, reach grip,
+  a weapon guard); a held_up main item is carried before the body. The grip solve (`FolkGrip.gripped`: both hands on a two-hander, a
+  planted weapon) runs as before.
+- **Drawing** (`FolkTreePose.cut`): the main item at the main hand (the near hand for a bow), turned with the hand's weapon angle unless
+  upright; the off item at the near hand at its rest turn (`items.off_turn` more for one that isn't upright), the fingers round its handle,
+  under everything while that arm is behind. Items keep their pixel size (pixel art doesn't scale): an item drawn for a taller body (its
+  sidecar's `body`) with `slide` is slid along its shaft on a shorter one, so a halfling's staff rests on the ground instead of sinking
+  through it; on its own body it draws as it always did.
+- **Either hand in the Tavern**: both hand grids offer every item; one put in the other hand is the part with meta `folk_hand`
+  (`UvDoll.slot_of`), saved as `path#hand=weapon`.
+- New items: **wand** (a light pointed focus: stabs like a dagger, casts) and **orb** (an upright held_up focus, its energy at the glass).
+
+## Attachments
+
+A texture piece's sidecar `"attach": [{part, joint, at}]` hangs a small part on a joint (both sides for `ankle`, `knee`, `wrist`,
+`elbow`, `hip`, `shoulder`): the near one over its limb, the far one behind the far limb; it moves with the joint. The winged boots
+(`boots-winged-ai`: the tall boots' texels and a feathered `boot-wing-ai` at each heel). Only the tree draws them.
+
+## Part tags and inheritance
+
+A figure's `"part_tags": {part: [tag]}` puts tags on the tree's parts: a joint (`pelvis`, `torso`, `neck`, `head`, `shoulder_l`,
+`elbow_l`, `wrist_l`, `hip_l`, `knee_l`, `ankle_l` and `_r`), an item (`main`, `off`), or an alias (`unit`, `body`, `arm_r`, `hand_l`,
+`leg_r`, `foot_l`, `weapon`, `offhand` ...).
+
+**The rule:** a parent part's tags apply to all its children (the joint tree, and an item is the child of the wrist that holds it: a tag on
+the arm reaches the forearm, the hand and the sword), unless the tag is marked **parent_only** by a trailing `!` (`"embers!"`), which keeps
+it on that part alone. A child's `-tag` takes it away from that child and its own children. `FolkRuntime.part_tags(fig)` gives every
+part's tags after inheritance.
+
+Material and effect tags (docs/folk/materials.md) among them are drawn per group of parts with the same tags (`FolkMaterials.apply` as if
+the figure tagged `*` with them, over those parts' pixels: overlay layers `ptags@<joint>`); the motion tags below read them too. The older
+`material_tags` (slot, part, colour keys) work as before.
+
+## Motion tags
+
+- **fast_motion=degree** (0..3, default from the tag's argument): while a tagged part moves fast between two drawn frames (its tip 3 px
+  or more, or 30 degrees or more round its pivot), the wedge its tip swept is drawn as a smear: from its reach in to 85 %, 60 % or 35 %
+  of it (degree 1, 2, 3), in its brightest colour at three whole steps of opacity, only where nothing is drawn now, whole pixels
+  (`FolkRuntime.smear`; a sprite `fast_motion` on the tree). Nothing at rest or on slow frames.
+- **after_image=count:fade** (default 3:50): ghost copies of the tagged parts where they were the last `count` drawings, each `fade` %
+  as opaque as the one before (stepped), at the place the tree was then (`top_level` sprites: a unit dashing across the field leaves
+  them behind), behind the parts; a ghost shows only while it trails (the parts' middle 2 px or more from it, or the tree moved 2 px).
+- `FolkTree.render_fx()` composites the ghosts, the parts and the smear (the samples); `render()` stays the parts alone.
+
+The orc preset tags its sword arm `["fast_motion=2", "after_image=3:45"]` (inherited by the hand and the sword).
+
+## The acceptance look
+
+"A small, hunchback orc with pink eyes, a tiara, purple curly hair, a sword and an orb, full plate, winged boots": in the Tavern, Kin
+orc, Build small, Posture 3, hair made for the face (curly) in purple, eye colour pink, Hat grid: the tiara circlet, Weapon: the
+duelist sword, Off hand: the orb, torso/arms/legs: cuirass, pauldrons, gauntlets, cuisses, greaves, Boots: winged boots. Saved as
+`Assets/uv/folk/runtime/u-orc-tiara-ai.json` (a preset). `test_the_orc` builds it through the Tavern and plays the preset's idle,
+walk, attack and cast on the tree, in-betweens and all, as one connected drawing every frame.
+
+## Not yet
+
+- The Python reference doesn't draw items in the other hand, attachments, part tags or the motion tags (runtime only); the baked
+  fallback (`UvFolk.frame`) draws upright items upright but not attachments or part tags.
+- Items don't scale with the body (pixel art): long ones slide; a short body's dagger is the same dagger.
+- The off hand turns an item that isn't upright by a fixed step; it doesn't swing it (no off-hand attacks yet).
+- Bioforge's Animate tab edits poses and exports sheets; building a look (slots, colours) is the Tavern's.

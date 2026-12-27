@@ -68,10 +68,12 @@ the tree composited is `UvFolk.frame` pixel for pixel for 8 figures (a-wanderer,
 f-robe-short, t0-tavern) in idle, walk, run, attack, cast, hurt and defeated: 0 pixels differ. The demo's capture checks the Godot nodes
 on screen against `render()`: 0 opaque pixels differ.
 
-## In battle (Unit.live_folk)
+## In battle (now the default: docs/folk/runtime.md)
 
-A unit draws its folk figure on the tree when its export `live_folk` is on, or the project setting `gambeson/folk/live_tree` (default
-off). `Unit._live_tree()` builds a `FolkTree` (a child of the unit's sprite, under its banner) from the dressed doll (what it wears,
+Every folk unit draws on the tree now (the project setting `gambeson/folk/live_tree` is on by default; its export `live_folk` forces it).
+Its sprite plays a timing track (`FolkRuntime.clock`: nothing baked), and the tree draws in-betweens between the track's key frames by its
+progress (`inbetween_fps`, 24); live effects are pose changes on the tree (`set_fx`). What follows is how the tree follows the sprite; the
+old wording "the baked SpriteFrames" now reads "the timing track" (off, the fallback, it is the baked frames again). `Unit._live_tree()` builds a `FolkTree` (a child of the unit's sprite, under its banner) from the dressed doll (what it wears,
 its live wounds and wetness; rebuilt as the doll's signature changes) and calls `follow(sprite, UvFolk.tables(fig, held), PAD)`:
 
 - The sprite stays the clock. It plays the baked SpriteFrames as before (every rule of `Unit.animate`, lead-ins, flourishes, fallbacks,
@@ -97,9 +99,13 @@ The Tavern offers a Beard slot (generated beards and four made for the face), ha
 slots (every garb sample) with the garment's choices (kind, pattern, sleeves, length, hood, stole, symbol, belt, hem) and colours (cloth,
 trim, pattern, belt; a wheel and a hex field), and the garb figures as presets. `Tests/tavern_test.gd`.
 
+## Also on the tree now (docs/folk/runtime.md)
+
+The off-hand item (its own layer on the near wrist, the fingers round its handle), magic energy (`energy@<joint>` overlays), any item in
+either hand, attachments (`attach:<part>@<joint>`), part tags (`ptags@<joint>`), and the motion tags' smear and ghosts (sprites
+`fast_motion`, `after_image_<n>`). `play()` takes any name a unit plays; `finished` fires at a one-shot's end (`repeat` loops it);
+`render_fx()` adds the motion tags to `render()`.
+
 ## Not yet
 
 - A material tag that clears a pixel cannot be shown by an overlay (none of the figures does).
-- In-betweens are for the tree only: a unit on the tree shows the baked key frames (the sprite is its clock); playing in-betweens in
-  battle means driving the tree from the unit's animation instead (FolkTree.play) and moving `Unit.animate`'s timing over.
-- `live_folk` is off by default; FolkFx effects still draw baked over a hidden tree.

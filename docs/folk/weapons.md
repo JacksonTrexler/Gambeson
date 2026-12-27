@@ -1,5 +1,9 @@
 # Folk weapons: grips, two hands, off-hand trinkets ??
 
+Now any item goes in either hand, chosen and moved by its tags (docs/folk/runtime.md "Hand items"): the weapon sets below are the tag
+presets the main item's tags pick (`items.presets`), and the off-hand holds below are what the item's sidecar or tags pick
+(`items.holds`, two more: `present`, a held-up focus before the chest, and `guard`, a weapon in the off hand). Wand and orb are new.
+
 Jackson, 2026-12-25: "would love to see animation sets for two handers / bastard swords, twohanded weapons (or using 1.5 handed weapons
 with two hands) and offhanded trinkets are mutually exclusive". His bar: a hand pixel animation look, 8-frame loops, 2-frame leads in and
 out of idle, gentle head movement in attacks (a tilt of about 1 px), the sword arm the far arm (viewer right) behind the torso.
@@ -81,6 +85,12 @@ caster's study, the merchant's weigh): the hold pose is skipped and the item sta
 drawn by hand (not from `folk_grip.py art`'s pixel maps): `round-shield` (cover), `tome` (grip), `coin-pouch` (hang), the same format.
 
 A frame's `plant` rests the weapon on the ground (point, head or butt down; `grips.plant`): docs/folk/tome.md.
+
+## Either hand (runtime)
+
+`FolkItems.fits` adds to `fits`: no two-handed item in the off hand. The Tavern's hand grids offer every item (`FolkItems.options`); one
+put in the other hand keeps its hand through a save (`path#hand=weapon`). An item drawn for a taller body slides along its shaft on a
+shorter one (`slide`). The live tree draws both hands; the Python reference draws the old ones as before.
 
 ## Hooks
 

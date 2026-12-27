@@ -106,6 +106,13 @@ func _build() -> void:
 	style_pick = _picker(left, "Style", UvFolk.styles(), func(v: String) -> void:
 		style = v
 		load_anim())
+	var figs := Tavern.presets()  # the look it poses: any preset (the runtime looks too: the orc with a sword and an orb)
+	var fig_names := PackedStringArray(["wanderer"])
+	for f: String in figs:
+		fig_names.append(f.get_file().get_basename().trim_suffix("-ai"))
+	_picker(left, "Figure", fig_names, func(v: String) -> void:
+		var i := fig_names.find(v)
+		use_figure("" if i <= 0 else figs[i - 1]))
 	var sets := PackedStringArray([""] + (UvFolk.R().get("weapons", {}) as Dictionary).keys())
 	set_pick = _picker(left, "Weapon", sets, func(v: String) -> void:
 		wset = v
@@ -354,6 +361,18 @@ func _sync_materials() -> void:
 	var ts: Array = body.doll.material_tags.get(mat_key, []) if body and body.doll else []
 	for cb: Node in mat_row.get_children():
 		(cb as CheckBox).set_pressed_no_signal(String(cb.name) in ts)
+
+
+# Pose and export another look (a preset's figure; "" the wanderer): its style is taken up too.
+func use_figure(path: String) -> void:
+	var d := _doll()
+	if path != "":
+		d.figure = path
+		var st := String(UvFigure.json(path).get("style", ""))
+		if st != "" and UvFolk.styles().has(st):
+			style = st
+	body.doll = d
+	load_anim()
 
 
 func _doll() -> UvDoll:
