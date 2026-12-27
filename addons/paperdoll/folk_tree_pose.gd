@@ -318,6 +318,8 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	_offhand(fig, ctx, fr, O, pose, layers, placed)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
 	if FolkMaterials.owners(fig, ctx) != null:  # material tags: what they change over the whole, on the part that shows there
 		placed.append_array(_materials(fig, ctx, pose, sub, placed))
+	if fig.get("part_tags"):  # tags on the tree's parts, inherited by their children (docs/folk/runtime.md)
+		placed.append_array(_part_tags(fig, ctx, pose, sub, placed))
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		placed.append(_layer("gleam", "wrist_r", _gleam(fig, ctx, fr, O, grip)))
 	if pose.get("energy") or pose.get("fx"):  # a pose's magic energy (FolkCompose.energy over the whole), on the parts nearest it
@@ -424,7 +426,7 @@ static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector
 	if FolkGrip.allowed(fig).size() == 2:
 		at += PartData.v2(FolkGrip.side(fig["offhand"]).get("nudge_half", [0, 0]))
 	var px := slid(fig["offhand"], _moved(ctx[key], at), FolkItems.off_turn(fig), at, fig)
-	var L := _layer("offhand", "wrist_l", px, null, {"item": "off"})
+	var L := _layer("offhand", "wrist_l", px, null, {"item": "off", "src": FolkMaterials.WEAPON, "ref": at, "no_own": true})
 	if "al" in (pose.get("back", []) as Array):
 		placed.insert(0, L)  # only where nothing else is drawn
 		return
@@ -493,7 +495,7 @@ static func _materials(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: 
 			if L.has("own"):
 				if (L["own"] as Dictionary).has(k):
 					own[k] = L["own"][k]
-			elif L.has("src"):
+			elif L.has("src") and not L.get("no_own", false):  # (the off-hand item owns nothing here, as in UvFolk.frame; part tags own it)
 				var ref: Vector2i = L["ref"]
 				own[k] = Vector3i(int(L["src"]), k.x - ref.x, k.y - ref.y)
 	var before := img.duplicate() as Image
@@ -514,6 +516,89 @@ static func _materials(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: 
 	for nd: String in nodes:
 		out.append(_layer("materials@" + nd, nd, by[nd]))
 	return out
+
+
+# The part tags' material and effect tags (FolkRuntime.part_tags, inherited), each group of parts that resolves to the same tags drawn
+# by FolkMaterials.apply as if the figure tagged "*" with them, over those parts' pixels alone: overlay layers "ptags@<joint>".
+static func _part_tags(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: Dictionary, placed: Array) -> Array:
+	var T := FolkRuntime.part_tags(fig)
+	if T.is_empty():
+		return []
+	var known := FolkMaterials.names()
+	var groups := {}  # tag list (as text) -> [tags, {part: true}]
+	for part: String in T:
+		var tl: Array = []
+		var ks: Array = (T[part] as Dictionary).keys()
+		ks.sort()
+		for nm: String in ks:
+			if known.has(nm):
+				tl.append(FolkRuntime.tag_text(nm, String(T[part][nm])))
+		if tl.is_empty():
+			continue
+		var key := ",".join(PackedStringArray(tl))
+		if not groups.has(key):
+			groups[key] = [tl, {}]
+		groups[key][1][part] = true
+	if groups.is_empty():
+		return []
+	var cell := int(UvFolk.R()["cell"])
+	var base := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+	var node_at := {}
+	var part_at := {}
+	var own_all := {}
+	for L: Dictionary in placed:
+		UvFigure.put(base, L["px"], Vector2i.ZERO)
+		var nm := String(L["name"])
+		if nm.ends_with(":shade") or nm == "chin_shadow" or nm.begins_with("materials@"):
+			continue
+		for k: Vector2i in L["px"]:
+			if k.x < 0 or k.y < 0 or k.x >= cell or k.y >= cell:
+				continue
+			node_at[k] = L["node"]
+			part_at[k] = FolkRuntime.layer_part(L)
+			if L.has("own") and (L["own"] as Dictionary).has(k):
+				own_all[k] = L["own"][k]
+			elif L.has("src"):
+				var ref: Vector2i = L["ref"]
+				own_all[k] = Vector3i(int(L["src"]), k.x - ref.x, k.y - ref.y)
+			else:
+				own_all.erase(k)
+	if not ctx.has("_ptags"):
+		ctx["_ptags"] = {}
+	var out := {}
+	var gk: Array = groups.keys()
+	gk.sort()
+	for key: String in gk:
+		var parts: Dictionary = groups[key][1]
+		var own := {}
+		for k: Vector2i in own_all:
+			if parts.has(part_at.get(k, "")):
+				own[k] = own_all[k]
+		if own.is_empty():
+			continue
+		if not (ctx["_ptags"] as Dictionary).has(key):  # a figure tagged "*" with these, its own material state
+			var f2 := fig.duplicate()
+			f2["material_tags"] = {"*": groups[key][0]}
+			var c2 := ctx.duplicate()
+			c2.erase("_mt")
+			ctx["_ptags"][key] = [f2, c2]
+		var img := base.duplicate() as Image
+		FolkMaterials.apply(img, ctx["_ptags"][key][0], ctx["_ptags"][key][1], pose, sub, own)
+		for y in cell:
+			for x in cell:
+				var c := img.get_pixel(x, y)
+				if c.a8 > 0 and c.to_rgba32() != base.get_pixel(x, y).to_rgba32():
+					var k2 := Vector2i(x, y)
+					var nd := String(node_at[k2]) if node_at.has(k2) else _nearest(node_at, k2)
+					if not out.has(nd):
+						out[nd] = {}
+					out[nd][k2] = c
+	var res: Array = []
+	var nodes: Array = out.keys()
+	nodes.sort()
+	for nd: String in nodes:
+		res.append(_layer("ptags@" + nd, nd, out[nd]))
+	return res
 
 
 # The joint of the drawn pixel nearest k (a material's drip or a fabric's sway beside the part it came from).

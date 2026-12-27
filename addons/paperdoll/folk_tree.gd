@@ -40,6 +40,12 @@ var fx := {}  # a live effect's pose change laid over what it shows (FolkFx on a
 var table := {}  # play(): the animation playing, as FolkTreePose.table_keys gives it
 var _poses := {}  # follow(): a sub-frame (as text) -> its key pose (UvFolk.pose_of), once a look
 var _sig := ""  # the figure as text: trees of one look share their cuts (_shared)
+var fast_parts := {}  # fast_motion: tag part -> its degree (FolkRuntime.tagged), from the figure's part_tags
+var ghost_parts := {}  # after_image: tag part -> "count:fade"
+var smear_px := {}  # fast_motion's smear on show ({} when nothing moved fast): cell pixel -> Color
+var ghosts: Array = []  # after_image's history, newest last: [Image, Transform2D]
+var _smear: Sprite2D
+var _ghost_sprites: Array[Sprite2D] = []
 static var _shared := {}  # figure text -> {pose key -> cut}: every unit of a look poses each drawing once
 const SHARED_MAX := 64
 var playing := false
@@ -74,6 +80,12 @@ func build(f: Dictionary) -> void:
 		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
+	fast_parts = FolkRuntime.tagged(f, "fast_motion")
+	ghost_parts = FolkRuntime.tagged(f, "after_image")
+	smear_px = {}
+	ghosts = []
+	_smear = null
+	_ghost_sprites.clear()
 	var names: Array = FolkTreePose.PARENT.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _depth(a) < _depth(b) or (_depth(a) == _depth(b) and a < b))
 	for n: String in names:
@@ -115,8 +127,107 @@ func pose(p: Dictionary, sub := {}) -> void:
 		for L: Dictionary in c["layers"]:
 			_texture(L)
 		_cuts[key] = c
+	var prev := current
 	current = _cuts[key]
 	_show()
+	if not (fast_parts.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
+		_motion(prev)
+
+
+# The runtime motion tags on the new drawing (docs/folk/runtime.md): fast_motion's smear on the parts that moved fast since the last one
+# (FolkRuntime.smear; nothing when they didn't), after_image's ghosts of the tagged parts where they were the last few drawings (each
+# fainter, at the place the tree was then: a unit's ghosts trail it across the field), shown only while they differ from now.
+func _motion(prev: Dictionary) -> void:
+	smear_px = {}
+	for part: String in fast_parts:
+		var sm := FolkRuntime.smear(fig, prev, current, part, int(fast_parts[part]))
+		for k: Vector2i in sm:
+			if not smear_px.has(k) or (smear_px[k] as Color).a < (sm[k] as Color).a:
+				smear_px[k] = sm[k]
+	if smear_px.is_empty():
+		if _smear:
+			_smear.visible = false
+	else:
+		if not _smear:
+			_smear = Sprite2D.new()
+			_smear.name = "fast_motion"
+			_smear.centered = false
+			_smear.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_smear.use_parent_material = true
+			add_child(_smear)
+		var lo := Vector2i(1 << 20, 1 << 20)
+		var hi := -lo
+		for k: Vector2i in smear_px:
+			lo = lo.min(k)
+			hi = hi.max(k)
+		var img := Image.create_empty(hi.x - lo.x + 1, hi.y - lo.y + 1, false, Image.FORMAT_RGBA8)
+		for k: Vector2i in smear_px:
+			img.set_pixelv(k - lo, smear_px[k])
+		_smear.texture = ImageTexture.create_from_image(img)
+		_smear.offset = Vector2(lo)
+		_smear.z_index = 4096 if not isolated else 0
+		_smear.visible = true
+		move_child(_smear, -1)
+	if ghost_parts.is_empty():
+		return
+	var conf := FolkRuntime.ghost_conf(String(ghost_parts.values()[0]))
+	var parts := {}
+	for part: String in ghost_parts:
+		parts[part] = true
+	var now := FolkRuntime.ghost_image(current, parts)
+	ghosts.append([now, global_transform if is_inside_tree() else transform])
+	while ghosts.size() > int(conf.x) + 1:
+		ghosts.pop_front()
+	while _ghost_sprites.size() < int(conf.x):
+		var g := Sprite2D.new()
+		g.name = "after_image_%d" % _ghost_sprites.size()
+		g.centered = false
+		g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		g.top_level = true
+		g.visible = false
+		add_child(g)
+		_ghost_sprites.append(g)
+	var tr: Transform2D = ghosts[-1][1]
+	for i in _ghost_sprites.size():
+		var g := _ghost_sprites[i]
+		var at := ghosts.size() - 2 - i
+		if at < 0 or not FolkRuntime.trails(ghosts[at][0], now, (ghosts[at][1] as Transform2D).origin.distance_to(tr.origin)):
+			g.visible = false
+			continue
+		g.texture = ImageTexture.create_from_image(ghosts[at][0])
+		g.global_transform = ghosts[at][1] if is_inside_tree() else ghosts[at][1]
+		g.modulate = Color(1, 1, 1, snappedf(pow(conf.y / 100.0, i + 1), 0.05))
+		g.z_index = -1 if not isolated else 0
+		g.visible = true
+		move_child(g, 0)  # behind the parts
+
+
+# Which ghosts show now: [Image, opacity] oldest first (render_fx, the tests).
+func ghosts_shown() -> Array:
+	var out: Array = []
+	for i in range(_ghost_sprites.size() - 1, -1, -1):
+		var g := _ghost_sprites[i]
+		if g.visible and g.texture:
+			out.append([g.texture.get_image(), g.modulate.a])
+	return out
+
+
+# The tree as one cell image with its motion tags drawn: the ghosts (oldest first, at their opacity, in the cell), the parts, the smear.
+func render_fx() -> Image:
+	var img := Image.create_empty(int(UvFolk.R()["cell"]), int(UvFolk.R()["cell"]), false, Image.FORMAT_RGBA8)
+	for g: Array in ghosts_shown():
+		var gi: Image = g[0]
+		for y in gi.get_height():
+			for x in gi.get_width():
+				var c := gi.get_pixel(x, y)
+				if c.a8 > 0:
+					img.set_pixel(x, y, img.get_pixel(x, y).blend(Color(c.r, c.g, c.b, c.a * float(g[1]))))
+	var top := render()
+	img.blend_rect(top, Rect2i(Vector2i.ZERO, top.get_size()), Vector2i.ZERO)
+	for k: Vector2i in smear_px:
+		if k.x >= 0 and k.y >= 0 and k.x < img.get_width() and k.y < img.get_height():
+			img.set_pixelv(k, img.get_pixelv(k).blend(smear_px[k]))
+	return img
 
 
 # A whole-pixel tilt on a joint, carried by the parts it holds (a head nudged back in a run, a shoulder dropped): kept over every pose.

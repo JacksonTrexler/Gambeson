@@ -272,6 +272,128 @@ func test_the_orc() -> void:
 	ok(FolkCompose.casts(orc, UvFolk._weapon_set(orc)), "it casts: the orb is a focus")
 
 
+# Tag inheritance: a parent part's tags reach its children (the arm's its hand and what the hand holds) unless marked parent_only ("!").
+func test_tag_inheritance() -> void:
+	var rogue := _fig("u-rogue-symbol-wand-ai")
+	rogue["part_tags"] = {"arm_r": ["drained"], "off": ["embers=#40a0ff"]}
+	var T := FolkRuntime.part_tags(rogue)
+	ok(T.has("shoulder_r") and T.has("elbow_r") and T.has("wrist_r") and T.has("main") and not T.has("wrist_l") and not T.has("torso"),
+			"a tag on the arm reaches the forearm, the hand and the wand it holds, nothing else (%s)" % [T.keys()])
+	ok(T.has("off") and not T.has("wrist_l"), "a tag on the off-hand item stays on it (an item has no children)")
+	var only := rogue.duplicate()
+	only["part_tags"] = {"arm_r": ["drained!"]}
+	var T2 := FolkRuntime.part_tags(only)
+	ok(T2.keys() == ["shoulder_r"], "parent_only: the arm alone (%s)" % [T2.keys()])
+	var minus := rogue.duplicate()
+	minus["part_tags"] = {"arm_r": ["drained"], "main": ["-drained"]}
+	ok(not FolkRuntime.part_tags(minus).has("main") and FolkRuntime.part_tags(minus).has("wrist_r"), "a child's -tag takes it away from it")
+	var unit := rogue.duplicate()
+	unit["part_tags"] = {"unit": ["after_image"]}
+	ok(FolkRuntime.part_tags(unit).size() == FolkTreePose.PARENT.size() + 2, "a tag on the unit reaches every part and both items")
+	# drawn: drained greys every pixel of the parts it's on
+	var plain := _cut(_fig("u-rogue-symbol-wand-ai"), "attack", 3)
+	var c := _cut(rogue, "attack", 3)
+	var c2 := _cut(only, "attack", 3)
+	var nodes := {}
+	for L: Dictionary in c["layers"]:
+		if String(L["name"]).begins_with("ptags@"):
+			nodes[String(L["node"])] = (L["px"] as Dictionary).size()
+	var nodes2 := {}
+	for L: Dictionary in c2["layers"]:
+		if String(L["name"]).begins_with("ptags@"):
+			nodes2[String(L["node"])] = true
+	ok(nodes.has("wrist_r") and nodes.has("elbow_r") and nodes.has("shoulder_r"), "drawn: the arm, the forearm and the hand with the wand change (%s)" % [nodes])
+	ok(nodes2.has("shoulder_r") and not nodes2.has("wrist_r") and not nodes2.has("elbow_r"), "drawn parent_only: only the upper arm (%s)" % [nodes2.keys()])
+	ok(_layer(plain, "ptags@wrist_r").is_empty(), "untagged: nothing")
+	var wl: Dictionary = _layer(c, "ptags@wrist_r").get("px", {})
+	var on := 0
+	var all := 0
+	for k: Vector2i in _layer(plain, "weapon")["px"]:
+		if FolkTreePose._top_body(plain["layers"], k) < 0:
+			all += 1
+			on += 1 if wl.has(k) else 0
+	ok(all > 0 and on * 10 >= all * 6, "the wand's own pixels take the arm's tag (%d of %d greyed)" % [on, all])
+
+
+# The runtime motion tags: fast_motion smears a part only while it moves fast; after_image's ghosts trail it only while it moves.
+func test_motion_tags() -> void:
+	var orc := _fig("u-orc-tiara-ai")
+	ok(FolkRuntime.tagged(orc, "fast_motion").has("main") and FolkRuntime.tagged(orc, "after_image").has("wrist_r"), "the orc's arm tags reach its sword and hand")
+	var t := FolkTree.new()
+	tree.root.add_child(t)
+	t.build(orc)
+	var counts := {}
+	for an: String in ["idle", "walk", "attack"]:
+		t.play(an, 16.0)
+		var sm := 0
+		var gh := 0
+		var shapes := true
+		for i in t.frame_count() + 1:
+			t._i = i % t.frame_count()
+			t._pose_frame(t._frames[t._i])
+			if not t.smear_px.is_empty():
+				sm += 1
+				var drawn := FolkTreePose.render(t.current)
+				for k: Vector2i in t.smear_px:
+					var inside := k.x >= 0 and k.y >= 0 and k.x < 32 and k.y < 32
+					if (t.smear_px[k] as Color).a >= 1.0 or (inside and drawn.get_pixelv(k).a8 > 0 and not _part_has(t.current, k)):
+						shapes = false
+			if not t.ghosts_shown().is_empty():
+				gh += 1
+		counts[an] = [sm, gh]
+		if an == "attack":
+			ok(shapes, "the smear lies beside the sword, never over the figure, faint")
+	ok(counts["idle"][0] == 0 and counts["idle"][1] == 0, "idle: no smear, no ghosts (%s)" % [counts["idle"]])
+	ok(counts["attack"][0] > 0 and counts["attack"][1] > 0, "attack: the swing smears and leaves ghosts (%s)" % [counts["attack"]])
+	print("  motion tags (frames with a smear, with ghosts): %s" % [counts])
+	var none := orc.duplicate()
+	none["part_tags"] = {"arm_r": ["fast_motion=0"]}
+	t.build(none)
+	t.play("attack", 16.0)
+	var any := false
+	for i in t.frame_count():
+		t._i = i
+		t._pose_frame(t._frames[i])
+		any = any or not t.smear_px.is_empty()
+	ok(not any, "degree 0: no smear")
+	var d3 := orc.duplicate()
+	d3["part_tags"] = {"arm_r": ["fast_motion=3"]}
+	ok(_most_smear(d3) > _most_smear(orc), "degree 3 smears more of the sweep than 2 (%d against %d)" % [_most_smear(d3), _most_smear(orc)])
+	var dash := orc.duplicate()
+	dash["part_tags"] = {"unit": ["after_image=2:50"]}
+	t.build(dash)
+	t.play("idle", 16.0)
+	t.position = Vector2(0, 0)
+	t._pose_frame(t._frames[1])
+	t.position = Vector2(6, 0)
+	t._pose_frame(t._frames[2])
+	t.position = Vector2(12, 0)
+	t._pose_frame(t._frames[3])
+	ok(t.ghosts_shown().size() == 2, "a unit tagged after_image moving across the field: its ghosts trail it (%d)" % t.ghosts_shown().size())
+	t.free()
+
+
+# Whether a pixel is drawn by the smeared parts themselves (the smear may lie over the arm that swings, never over the rest).
+static func _part_has(c: Dictionary, k: Vector2i) -> bool:
+	for L: Dictionary in c["layers"]:
+		if (L["px"] as Dictionary).has(k) and FolkRuntime.layer_part(L) in ["main", "wrist_r", "elbow_r", "shoulder_r"]:
+			return true
+	return false
+
+
+static func _most_smear(fig: Dictionary) -> int:
+	var t := FolkTree.new()
+	t.build(fig)
+	t.play("attack", 16.0)
+	var best := 0
+	for i in t.frame_count():
+		t._i = i
+		t._pose_frame(t._frames[i])
+		best = maxi(best, t.smear_px.size())
+	t.free()
+	return best
+
+
 # ---- samples (FOLK_CAPTURE=<dir>) ----
 func test_zz_capture() -> void:
 	var dir := OS.get_environment("FOLK_CAPTURE")
@@ -282,10 +404,18 @@ func test_zz_capture() -> void:
 	var jobs := [["orc", "u-orc-tiara-ai", ["idle", "walk", "attack", "cast"]], ["rogue-symbol-wand", "u-rogue-symbol-wand-ai", ["idle", "walk", "attack", "invoke_raise"]],
 		["halfling-staff", "u-halfling-staff-ai", ["idle", "walk", "attack"]],
 		["orc-cleric-symbol", "u-orc-cleric-symbol-ai", ["idle", "walk", "cast"]]]
+	var t := FolkTree.new()
+	tree.root.add_child(t)
 	for j: Array in jobs:
 		var fig := _fig(j[1])
+		t.build(fig)
 		for an: String in j[2]:
-			var fr := FolkRuntime.frames_of(fig, an, 16.0)
-			for i in fr.size():
-				fr[i].save_png("%s/%s__%s__%02d.png" % [dir, j[0], an, i])
+			t.play(an, 16.0)
+			var n := t.frame_count()
+			for i in n + 1:  # a frame more than the loop: the first one's motion tags see the last one
+				t._i = i % n
+				t._pose_frame(t._frames[t._i])
+				if i > 0 or n == 1:
+					t.render_fx().save_png("%s/%s__%s__%02d.png" % [dir, j[0], an, t._i])
+	t.free()
 	ok(true, "captured")

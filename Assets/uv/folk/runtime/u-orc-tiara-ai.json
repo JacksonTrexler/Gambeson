@@ -46,5 +46,11 @@
     "radiating=#ff70b0"
    ]
   }
+ },
+ "part_tags": {
+  "arm_r": [
+   "fast_motion=2",
+   "after_image=3:45"
+  ]
  }
 }
