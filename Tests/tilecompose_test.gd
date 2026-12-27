@@ -87,6 +87,7 @@ func test_parity_with_tileforge() -> void:
 
 func test_terrain_without_art_unchanged() -> void:
 	var bare := 0
+	var loaded: Array[String] = []
 	for f in DirAccess.get_files_at("res://Terrain"):
 		if not f.ends_with(".tres"):
 			continue
@@ -94,7 +95,9 @@ func test_terrain_without_art_unchanged() -> void:
 		if FileAccess.get_file_as_string("res://Terrain/" + f).contains("TileLook"):
 			continue
 		bare += 1
-		ok(t.art == null, "%s: no art in its file, none loaded" % f)
+		if t.art != null:
+			loaded.append(f)
+	ok(loaded.is_empty(), "no art in its file, none loaded (%s)" % ", ".join(loaded))
 	var pond: Terrain = load("res://Terrain/pond.tres")
 	var sources := b.map.tile_set.get_source_count()
 	b.paint(Vector2i(2, 2), pond)

@@ -19,6 +19,8 @@ static var _ramps := {}
 static var _lattice := {}
 static var _macro := {}
 static var _masks := {}
+static var _mask_images := {}
+static var _full := {}  # look key / window / variant / frame -> Image: a field's cells recompose from these by native blits
 
 
 # ---- data ----
@@ -359,8 +361,7 @@ static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heigh
 			by_key[lk.key()] = lk
 	var present: Array = by_key.values()
 	present.sort_custom(_before)
-	var out := PackedByteArray()
-	out.resize(TILE * TILE * 4)
+	var out := Image.create_empty(TILE, TILE, false, Image.FORMAT_RGBA8)
 	for n in present.size():
 		var lk: TileLook = present[n]
 		var bits := 15
@@ -369,12 +370,7 @@ static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heigh
 			for k in 4:
 				if corners[k] and not _before(corners[k], lk):
 					bits |= 1 << k
-		var src := full_bytes(lk, window, variant, frame)
-		var m: PackedByteArray = masks(lk.edge_part())[bits]
-		for i in TILE * TILE:
-			if m[i]:
-				for ch in 4:
-					out[i * 4 + ch] = src[i * 4 + ch]
+		out.blit_rect_mask(full(lk, window, variant, frame), mask_image(lk.edge_part(), bits), Rect2i(0, 0, TILE, TILE), Vector2i.ZERO)
 	if not present.is_empty() and heights != 0 and heights != 15:
 		var top: TileLook = present[present.size() - 1]
 		var c := TilePart.new()
@@ -382,8 +378,10 @@ static func compose(corners: Array, window := Vector2i.ZERO, variant := 0, heigh
 			if p.kind == &"cliff":
 				c = p
 				break
-		cliff(out, top.edge_part(), c, heights)
-	return Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, out)
+		var px := out.get_data()
+		cliff(px, top.edge_part(), c, heights)
+		out.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+	return out
 
 
 # A lit rim on the high side, a shadow on the low side below the drop (top-down, 2.5).
@@ -408,14 +406,30 @@ static func cliff(px: PackedByteArray, edge: TilePart, c: TilePart, hb: int) -> 
 						px[i + ch] = int(src[i + ch] * c.shadow)
 
 
-# One look filling a whole tile (all four corners the same).
+# One look filling a whole tile (all four corners the same). Cached: treat the Image as read-only (duplicate() to draw on it).
 static func full(look: TileLook, window := Vector2i.ZERO, variant := 0, frame := 0) -> Image:
-	return Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
+	var k := "%s/%s/%d/%d" % [look.key(), win_of(look, window), variant, frame]
+	if not _full.has(k):
+		_full[k] = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
+	return _full[k]
+
+
+# A mask as an image for Image.blit_rect_mask: alpha 255 inside, 0 outside.
+static func mask_image(edge: TilePart, bits: int) -> Image:
+	var k := "%s/%d/%s/%d/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits]
+	if not _mask_images.has(k):
+		var m: PackedByteArray = masks(edge)[bits]
+		var px := PackedByteArray()
+		px.resize(TILE * TILE * 4)
+		for i in TILE * TILE:
+			px[i * 4 + 3] = 255 * m[i]
+		_mask_images[k] = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+	return _mask_images[k]
 
 
 # Its 1x icon, Terrain.look's picture: the full tile at window 0, variant 0, frame 0.
 static func icon(look: TileLook) -> ImageTexture:
-	return ImageTexture.create_from_image(full(look))
+	return ImageTexture.create_from_image(full(look).duplicate())
 
 
 # Frames in its animation loop (1: still).
