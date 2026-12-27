@@ -211,3 +211,20 @@ func test_power_sigils_by_effect_sign() -> void:
 	var hidden := GroundLayer.look_for(trap)
 	ok(bad.is_empty() and &"sigil_plus" in ids.call(shrine) and ids.call(hidden).all(func(i: StringName) -> bool: return not String(i).begins_with("sigil")),
 		"sigils by effect sign: %s; the shrine shows its plus, a concealed trap none" % ("; ".join(bad) if bad else "all %d rows" % rows.size()))
+
+
+# The Ground page of Help (TileHelp): a legend of every sigil, shape and side from the table, and a line a tile with effects that
+# names its effect and the shape of its mark (Util/help.py check keeps docs/help/generated/ground.md to it).
+func test_help_lists_sigils_and_powered_tiles() -> void:
+	var all := TileHelp.entries()
+	var text := " ".join(all.map(func(e: Array) -> String: return "%s %s" % [e[0], e[2]]))
+	var k := TileCompose.knobs()
+	var missing: Array = []
+	for w: String in k.sigil_helpful + k.sigil_harmful:
+		if "%s = %s" % [k.sigil_shape[w], w] not in text:
+			missing.append(w)
+	var shrine := all.filter(func(e: Array) -> bool: return e[0] == "Shrine")
+	var stew := all.filter(func(e: Array) -> bool: return e[0] == "Magic Stew")
+	ok(missing.is_empty() and "Bottom-right, cream" in text and "Bottom-left, red" in text, "the legend gives every sigil's shape and word, helpful bottom-right cream, harmful bottom-left red (missing %s)" % [missing])
+	ok(shrine.size() == 1 and "Heal" in shrine[0][2] and "mark: plus" in shrine[0][2] and "mark: plus, X" in stew[0][2] and all.any(func(e: Array) -> bool: return e[0] == "Foliage" and "mark" not in e[2]),
+		"a tile's line names its effect and its marks, none for the quiet: %s" % [shrine])
