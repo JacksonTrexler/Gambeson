@@ -21,7 +21,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+								"gid": "282cc704cc816ee9555d5676e6478cbf",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -64,7 +64,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+										"gid": "282cc704cc816ee9555d5676e6478cbf",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -115,7 +115,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+								"gid": "282cc704cc816ee9555d5676e6478cbf",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -167,7 +167,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+										"gid": "282cc704cc816ee9555d5676e6478cbf",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -227,7 +227,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+								"gid": "282cc704cc816ee9555d5676e6478cbf",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -383,7 +383,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+										"gid": "282cc704cc816ee9555d5676e6478cbf",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -562,7 +562,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+								"gid": "282cc704cc816ee9555d5676e6478cbf",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -670,7 +670,7 @@
 								"script": "res://Scripts/Tiles/TilePart.gd"
 							},
 							{
-								"gid": "081b22f260bcfed84641f4e48b47723e",
+								"gid": "6ad0f7234e3e7d0ed475989ec71466d1",
 								"res": "res://Assets/tiles/parts/gleam.tres"
 							}
 						],
@@ -722,7 +722,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+										"gid": "282cc704cc816ee9555d5676e6478cbf",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -830,7 +830,7 @@
 										"script": "res://Scripts/Tiles/TilePart.gd"
 									},
 									{
-										"gid": "081b22f260bcfed84641f4e48b47723e",
+										"gid": "6ad0f7234e3e7d0ed475989ec71466d1",
 										"res": "res://Assets/tiles/parts/gleam.tres"
 									}
 								],
@@ -890,7 +890,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+								"gid": "282cc704cc816ee9555d5676e6478cbf",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -998,11 +998,11 @@
 								"script": "res://Scripts/Tiles/TilePart.gd"
 							},
 							{
-								"gid": "081b22f260bcfed84641f4e48b47723e",
+								"gid": "6ad0f7234e3e7d0ed475989ec71466d1",
 								"res": "res://Assets/tiles/parts/gleam.tres"
 							},
 							{
-								"gid": "414f41d11357a1715122080b5fbfcd3c",
+								"gid": "e065f7ddf4c4323baaf55e0c1b020318",
 								"res": "res://Assets/tiles/parts/stardrift.tres"
 							}
 						],
@@ -1054,7 +1054,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "b3cc9b238f83f37ba6c018e58aae2c5a",
+										"gid": "282cc704cc816ee9555d5676e6478cbf",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -1162,11 +1162,11 @@
 										"script": "res://Scripts/Tiles/TilePart.gd"
 									},
 									{
-										"gid": "081b22f260bcfed84641f4e48b47723e",
+										"gid": "6ad0f7234e3e7d0ed475989ec71466d1",
 										"res": "res://Assets/tiles/parts/gleam.tres"
 									},
 									{
-										"gid": "414f41d11357a1715122080b5fbfcd3c",
+										"gid": "e065f7ddf4c4323baaf55e0c1b020318",
 										"res": "res://Assets/tiles/parts/stardrift.tres"
 									}
 								],
@@ -1227,99 +1227,8 @@
 			"a": {
 				"arr": [
 					{
-						"obj": "Resource",
-						"props": {
-							"above_hp": {
-								"f": 0.0
-							},
-							"amount": {
-								"f": 1.0
-							},
-							"arc": false,
-							"armored": false,
-							"bears": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"by_mod": {
-								"sn": ""
-							},
-							"checks": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"dice": {
-								"v2i": [
-									0,
-									0
-								]
-							},
-							"dice_mod": {
-								"sn": ""
-							},
-							"ease": 1,
-							"first_use": false,
-							"kind": {
-								"sn": ""
-							},
-							"min_rank": 0,
-							"name": "Off Balance",
-							"only_on": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"op": "add",
-							"per": 10,
-							"per_mod": {
-								"sn": ""
-							},
-							"per_rank": true,
-							"per_stat": {
-								"sn": ""
-							},
-							"rested": false,
-							"skills": {
-								"arr": [],
-								"of": [
-									24,
-									"Resource",
-									"res://Scripts/Skill.gd"
-								]
-							},
-							"stat": "defense",
-							"tags": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"turns": 0,
-							"tweak": null,
-							"unless_on": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"wound": false
-						},
-						"script": "res://Scripts/Effect.gd"
+						"gid": "add72229d486df510aad210eac5b2dc6",
+						"res": "res://Effects/protect.tres"
 					}
 				],
 				"of": [
@@ -1328,12 +1237,12 @@
 					"res://Scripts/Effect.gd"
 				]
 			},
-			"k": "on_turn_end off_balance",
+			"k": "on_turn_end protect",
 			"p": "at_end",
-			"say": "on_turn_end off_balance 1",
-			"t": "On turn end Off Balance",
+			"say": "on_turn_end protect",
+			"t": "On turn end Protect",
 			"v": [
-				"Off Balance"
+				"Protect"
 			]
 		}
 	],

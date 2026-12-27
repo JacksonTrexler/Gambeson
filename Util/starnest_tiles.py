@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Starnest demo's seven powered tiles as a labelled sheet (docs/folk/demo.md): each a 3 x 2 field drawn by tileforge.compose (the
-Python reference TileCompose is held to), its word, its name and what a unit ending its turn on it gets (the effect file's
+Python reference TileCompose is held to), dressed with its power sigil, its word, its name and what a unit ending its turn on it gets (the effect file's
 id, or an inline effect's stat and amount).
 
   python3 Util/starnest_tiles.py [out.png]   (default /mnt/project-files/screenshots/tavern/starnest-tiles.png, 3x)
@@ -53,7 +53,7 @@ def main():
     d = ImageDraw.Draw(sheet)
     for i, (word, tid) in enumerate(TILES):
         x0 = GAP + i * (PANEL[0] + GAP)
-        lk = looks[tid]
+        lk = tf.dress(looks[tid], [word])  # its power sigil (wt5-powerlook: the game picks it from the effect's sign, TileCompose.power_words)
         for ty in range(PANEL[1] // 32):
             for tx in range(PANEL[0] // 32):
                 px = tf.compose([lk, lk, lk, lk], (tx % tf.MACRO, ty % tf.MACRO), (tx * 3 + ty * 5 + i) % 4)

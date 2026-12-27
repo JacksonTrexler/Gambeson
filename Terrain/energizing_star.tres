@@ -8,7 +8,7 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="5_a74d6"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/gleam.tres" id="6_0spm2"]
 [ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="7_fhmxk"]
-[ext_resource type="Resource" path="res://Effects/charge_ap.tres" id="8_mfrkx"]
+[ext_resource type="Resource" path="res://Effects/energize.tres" id="8_mfrkx"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="9_lektw"]
 
 [sub_resource type="Resource" id="Resource_jg2xc"]
@@ -25,4 +25,4 @@ name = "Energizing Star ??"
 art = SubResource("Resource_jg2xc")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_ch5vr")]([ExtResource("8_mfrkx")])
-metadata/gid = "de54f3422a49f820560817a6850b1803"
+metadata/gid = "43fec3b7e503d42a705cde214a38939d"

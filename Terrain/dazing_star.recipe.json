@@ -21,7 +21,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "08c88811ae2d432516658b76ab708d04",
+								"gid": "857dac6121cb77491391a738a20756f0",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -64,7 +64,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "08c88811ae2d432516658b76ab708d04",
+										"gid": "857dac6121cb77491391a738a20756f0",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -115,7 +115,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "08c88811ae2d432516658b76ab708d04",
+								"gid": "857dac6121cb77491391a738a20756f0",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -167,7 +167,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "08c88811ae2d432516658b76ab708d04",
+										"gid": "857dac6121cb77491391a738a20756f0",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -227,11 +227,11 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "08c88811ae2d432516658b76ab708d04",
+								"gid": "857dac6121cb77491391a738a20756f0",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+								"gid": "933b411ad7f8f28cecffd94668339c8e",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							}
 						],
@@ -283,11 +283,11 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "08c88811ae2d432516658b76ab708d04",
+										"gid": "857dac6121cb77491391a738a20756f0",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+										"gid": "933b411ad7f8f28cecffd94668339c8e",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									}
 								],
@@ -362,15 +362,15 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "08c88811ae2d432516658b76ab708d04",
+								"gid": "857dac6121cb77491391a738a20756f0",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+								"gid": "933b411ad7f8f28cecffd94668339c8e",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							},
 							{
-								"gid": "d23bf937d5de31c6a00e1bcfc57d5a5f",
+								"gid": "747ce9e2bca1833f6af43b6b7225483c",
 								"res": "res://Assets/tiles/parts/stardrift.tres"
 							}
 						],
@@ -422,15 +422,15 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "08c88811ae2d432516658b76ab708d04",
+										"gid": "857dac6121cb77491391a738a20756f0",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+										"gid": "933b411ad7f8f28cecffd94668339c8e",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									},
 									{
-										"gid": "d23bf937d5de31c6a00e1bcfc57d5a5f",
+										"gid": "747ce9e2bca1833f6af43b6b7225483c",
 										"res": "res://Assets/tiles/parts/stardrift.tres"
 									}
 								],
@@ -490,19 +490,19 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "08c88811ae2d432516658b76ab708d04",
+								"gid": "857dac6121cb77491391a738a20756f0",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+								"gid": "933b411ad7f8f28cecffd94668339c8e",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							},
 							{
-								"gid": "d23bf937d5de31c6a00e1bcfc57d5a5f",
+								"gid": "747ce9e2bca1833f6af43b6b7225483c",
 								"res": "res://Assets/tiles/parts/stardrift.tres"
 							},
 							{
-								"gid": "d33391a1a6bc88f39263ec43b846a322",
+								"gid": "29467a79aa89dde664b7f99349e300be",
 								"res": "res://Assets/tiles/parts/simmer.tres"
 							}
 						],
@@ -554,19 +554,19 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "08c88811ae2d432516658b76ab708d04",
+										"gid": "857dac6121cb77491391a738a20756f0",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "7ce7a69bb90ba99a127b0827080dd4b5",
+										"gid": "933b411ad7f8f28cecffd94668339c8e",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									},
 									{
-										"gid": "d23bf937d5de31c6a00e1bcfc57d5a5f",
+										"gid": "747ce9e2bca1833f6af43b6b7225483c",
 										"res": "res://Assets/tiles/parts/stardrift.tres"
 									},
 									{
-										"gid": "d33391a1a6bc88f39263ec43b846a322",
+										"gid": "29467a79aa89dde664b7f99349e300be",
 										"res": "res://Assets/tiles/parts/simmer.tres"
 									}
 								],
@@ -627,7 +627,7 @@
 			"a": {
 				"arr": [
 					{
-						"gid": "fe27c30a567fb8b16dea05d762222c6f",
+						"gid": "9773b0312e8b89a8643309ea7265ab21",
 						"res": "res://Effects/dazed.tres"
 					}
 				],

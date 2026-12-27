@@ -282,9 +282,10 @@ func test_scene_stands_on_a_starnest() -> void:
 
 
 # "use tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage": made with
-# `Util/god tile ... --agent`; each carries its effect at turn end and lies under its unit.
+# `Util/god tile <Name> <look words> --on-turn-end <word> --agent` with the seven words themselves (wt5-powerwords); each carries its
+# effect at turn end, shows its power sigil (wt5-powerlook) and lies under its unit.
 func test_seven_powered_tiles() -> void:
-	var want := {"heal": "regen", "empower": "damage", "protect": "defense", "energize": "regain", "debuff": "check", "daze": "ap", "damage": "poison"}
+	var want := {"heal": "heal", "empower": "empower", "protect": "protect", "energize": "energize", "debuff": "debuff", "daze": "dazed", "damage": "venom"}
 	var demo: FolkDemoDark = load(FolkDemoDark.SCENE).instantiate()
 	demo.manual = true
 	tree.root.add_child(demo)
@@ -294,7 +295,10 @@ func test_seven_powered_tiles() -> void:
 		ok(t != null and t.name.ends_with(" ??"), "%s: %s exists, credited to an agent (%s)" % [w, path, t.name if t else "none"])
 		if t == null:
 			continue
-		ok(t.at_end.size() == 1 and t.at_end[0].stat == want[w], "%s: its turn-end effect is %s (%s)" % [w, want[w], t.at_end.map(func(e: Effect) -> String: return e.stat)])
+		ok(t.at_end.size() == 1 and t.at_end[0].resource_path == "res://Effects/%s.tres" % want[w], "%s: its turn-end effect is Effects/%s (%s)" % [w, want[w],
+			t.at_end.map(func(e: Effect) -> String: return e.resource_path)])
+		ok((t.at_end[0].helps() > 0) == (w in ["heal", "empower", "protect", "energize"]), "%s: helps or harms as its word says" % w)
+		ok(TileCompose.power_words(t) == [StringName(w)], "%s: its power sigil is %s (%s)" % [w, w, TileCompose.power_words(t)])
 		ok(t.art != null and t.art.parts.any(func(p: TilePart) -> bool: return p and String(p.id) == "starfloor"), "%s: drawn on the star floor" % w)
 		ok(not FolkDemoDark.tile_light(t).is_empty(), "%s: it glows, so it lights the units on it" % w)
 		ok(FileAccess.file_exists(path.get_basename() + ".recipe.json"), "%s: its recipe beside it (the words that made it)" % w)
@@ -302,8 +306,6 @@ func test_seven_powered_tiles() -> void:
 		ok(demo.cells[demo.units[nm]["cell"]] == t, "%s: %s stands on it" % [w, nm])
 	ok(Color(String(FolkDemoDark.tile_light(load("res://Terrain/healing_star.tres"))["color"])).g > Color(String(FolkDemoDark.tile_light(load("res://Terrain/searing_star.tres"))["color"])).g,
 		"a tile's light takes its own colour (the healing star's greener than the searing star's)")
-	var regen: Effect = (load("res://Terrain/healing_star.tres") as Terrain).at_end[0]
-	ok(is_equal_approx(regen.amount, 0.05), "heal: 5% of max health a turn (%s)" % regen.amount)
 	demo.free()
 
 

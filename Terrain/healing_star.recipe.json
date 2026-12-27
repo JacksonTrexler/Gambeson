@@ -21,7 +21,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+								"gid": "937885d4e8cdfb614b829a1441fefa2e",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -64,7 +64,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+										"gid": "937885d4e8cdfb614b829a1441fefa2e",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -115,7 +115,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+								"gid": "937885d4e8cdfb614b829a1441fefa2e",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -167,7 +167,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+										"gid": "937885d4e8cdfb614b829a1441fefa2e",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -227,11 +227,11 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+								"gid": "937885d4e8cdfb614b829a1441fefa2e",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "ec410b13710fd3947824417b96643550",
+								"gid": "f2caae46369ac15a3c22c97f96e2496d",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							}
 						],
@@ -283,11 +283,11 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+										"gid": "937885d4e8cdfb614b829a1441fefa2e",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "ec410b13710fd3947824417b96643550",
+										"gid": "f2caae46369ac15a3c22c97f96e2496d",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									}
 								],
@@ -362,15 +362,15 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+								"gid": "937885d4e8cdfb614b829a1441fefa2e",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "ec410b13710fd3947824417b96643550",
+								"gid": "f2caae46369ac15a3c22c97f96e2496d",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							},
 							{
-								"gid": "90ead3f9cb863bf4f0ed8b324ba54a60",
+								"gid": "bfd2f04c06f9b57c7ac0b17297c8715d",
 								"res": "res://Assets/tiles/parts/starmotes.tres"
 							}
 						],
@@ -422,15 +422,15 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "39c7aeaaf3408abd06a102b66585b2fb",
+										"gid": "937885d4e8cdfb614b829a1441fefa2e",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "ec410b13710fd3947824417b96643550",
+										"gid": "f2caae46369ac15a3c22c97f96e2496d",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									},
 									{
-										"gid": "90ead3f9cb863bf4f0ed8b324ba54a60",
+										"gid": "bfd2f04c06f9b57c7ac0b17297c8715d",
 										"res": "res://Assets/tiles/parts/starmotes.tres"
 									}
 								],
@@ -491,97 +491,8 @@
 			"a": {
 				"arr": [
 					{
-						"obj": "Resource",
-						"props": {
-							"above_hp": {
-								"f": 0.0
-							},
-							"amount": 0.05,
-							"arc": false,
-							"armored": false,
-							"bears": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"by_mod": {
-								"sn": ""
-							},
-							"checks": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"dice": {
-								"v2i": [
-									0,
-									0
-								]
-							},
-							"dice_mod": {
-								"sn": ""
-							},
-							"ease": 1,
-							"first_use": false,
-							"kind": {
-								"sn": ""
-							},
-							"min_rank": 0,
-							"name": "",
-							"only_on": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"op": "add",
-							"per": 10,
-							"per_mod": {
-								"sn": ""
-							},
-							"per_rank": false,
-							"per_stat": {
-								"sn": ""
-							},
-							"rested": false,
-							"skills": {
-								"arr": [],
-								"of": [
-									24,
-									"Resource",
-									"res://Scripts/Skill.gd"
-								]
-							},
-							"stat": "regen",
-							"tags": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"turns": 0,
-							"tweak": null,
-							"unless_on": {
-								"arr": [],
-								"of": [
-									21,
-									"",
-									""
-								]
-							},
-							"wound": false
-						},
-						"script": "res://Scripts/Effect.gd"
+						"gid": "f17bcb6cf2f87d7b05e012e5bcb0135c",
+						"res": "res://Effects/heal.tres"
 					}
 				],
 				"of": [
@@ -590,12 +501,12 @@
 					"res://Scripts/Effect.gd"
 				]
 			},
-			"k": "on_turn_end regen",
+			"k": "on_turn_end heal",
 			"p": "at_end",
-			"say": "on_turn_end regen 0.05",
-			"t": "On turn end Regen",
+			"say": "on_turn_end heal",
+			"t": "On turn end Heal",
 			"v": [
-				"Regen"
+				"Heal"
 			]
 		}
 	],

@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/gleam.tres" id="4_e5w0o"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="5_pnc0k"]
 [ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="6_qxb15"]
-[ext_resource type="Resource" path="res://Effects/charge.tres" id="7_ksiet"]
+[ext_resource type="Resource" path="res://Effects/empower.tres" id="7_ksiet"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="8_e573i"]
 
 [sub_resource type="Resource" id="Resource_bxrxa"]
@@ -33,4 +33,4 @@ name = "Empowering Star ??"
 art = SubResource("Resource_gvp7i")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_wq44m")]([ExtResource("7_ksiet")])
-metadata/gid = "b613f65bf7c24c2ec3ff4e7ad4bbad86"
+metadata/gid = "e6f408391b111dadab659614311cf187"

@@ -21,7 +21,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "d28846af5b6a8fcc8b10754599cecd63",
+								"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -64,7 +64,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "d28846af5b6a8fcc8b10754599cecd63",
+										"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -115,7 +115,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "d28846af5b6a8fcc8b10754599cecd63",
+								"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -167,7 +167,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "d28846af5b6a8fcc8b10754599cecd63",
+										"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -227,11 +227,11 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "d28846af5b6a8fcc8b10754599cecd63",
+								"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "398192414a56e23df2058906bd0b32a6",
+								"gid": "ab175c249d870577d4222363845d9856",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							}
 						],
@@ -283,11 +283,11 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "d28846af5b6a8fcc8b10754599cecd63",
+										"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "398192414a56e23df2058906bd0b32a6",
+										"gid": "ab175c249d870577d4222363845d9856",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									}
 								],
@@ -362,15 +362,15 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "d28846af5b6a8fcc8b10754599cecd63",
+								"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "398192414a56e23df2058906bd0b32a6",
+								"gid": "ab175c249d870577d4222363845d9856",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							},
 							{
-								"gid": "7e26f88acf08cb8d4a41777dc62e8653",
+								"gid": "08ea87123b188965b7e08addadd38f04",
 								"res": "res://Assets/tiles/parts/bubbles.tres"
 							}
 						],
@@ -428,19 +428,19 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "d28846af5b6a8fcc8b10754599cecd63",
+								"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
-								"gid": "398192414a56e23df2058906bd0b32a6",
+								"gid": "ab175c249d870577d4222363845d9856",
 								"res": "res://Assets/tiles/parts/glow.tres"
 							},
 							{
-								"gid": "7e26f88acf08cb8d4a41777dc62e8653",
+								"gid": "08ea87123b188965b7e08addadd38f04",
 								"res": "res://Assets/tiles/parts/bubbles.tres"
 							},
 							{
-								"gid": "0888d27ff08dec7080c72613b3e9b534",
+								"gid": "adb3b836ba7b14d44462b45159d01d38",
 								"res": "res://Assets/tiles/parts/simmer.tres"
 							}
 						],
@@ -492,19 +492,19 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "d28846af5b6a8fcc8b10754599cecd63",
+										"gid": "6d09a7b8ed8b6d20c99ff043bf91f8b2",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
-										"gid": "398192414a56e23df2058906bd0b32a6",
+										"gid": "ab175c249d870577d4222363845d9856",
 										"res": "res://Assets/tiles/parts/glow.tres"
 									},
 									{
-										"gid": "7e26f88acf08cb8d4a41777dc62e8653",
+										"gid": "08ea87123b188965b7e08addadd38f04",
 										"res": "res://Assets/tiles/parts/bubbles.tres"
 									},
 									{
-										"gid": "0888d27ff08dec7080c72613b3e9b534",
+										"gid": "adb3b836ba7b14d44462b45159d01d38",
 										"res": "res://Assets/tiles/parts/simmer.tres"
 									}
 								],
@@ -565,8 +565,8 @@
 			"a": {
 				"arr": [
 					{
-						"gid": "acea7b70667b53ce2143e0019e21b6a4",
-						"res": "res://Effects/strained.tres"
+						"gid": "e42475f89cb4ccf99591b63c184a7f07",
+						"res": "res://Effects/debuff.tres"
 					}
 				],
 				"of": [
@@ -575,12 +575,12 @@
 					"res://Scripts/Effect.gd"
 				]
 			},
-			"k": "on_turn_end strained",
+			"k": "on_turn_end debuff",
 			"p": "at_end",
-			"say": "on_turn_end strained",
-			"t": "On turn end Strained",
+			"say": "on_turn_end debuff",
+			"t": "On turn end Debuff",
 			"v": [
-				"Strained ??"
+				"Debuff"
 			]
 		}
 	],

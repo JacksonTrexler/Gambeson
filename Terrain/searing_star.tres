@@ -25,4 +25,4 @@ name = "Searing Star ??"
 art = SubResource("Resource_ctyyr")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_mmmd0")]([ExtResource("8_8nwnm")])
-metadata/gid = "5a258fb2153c0e5a2ba7ae95df7de26f"
+metadata/gid = "936c43b2298392a005f7f9a6111e984b"

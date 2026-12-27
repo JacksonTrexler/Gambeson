@@ -53,25 +53,21 @@ map material. Units stand on cells (`FOOT`: a frame's top-left 6 px above its ce
 
 ## Powered star tiles (the tile creator)
 
-Made with the tile creator's one verb layer, as an agent: `Util/god tile "<Name> ??" starfloor <ramp> <glow> <parts> --on-turn-end <effect>
---agent` (`--say "on_turn_end <stat> <amount>"` for an inline one), saved where it saves them (`Terrain/<id>.tres` with its
-`.recipe.json`, `Tiles/<id>.png`; `python3 Util/tileforge.py render <id>` for `Assets/tiles/ref/`). Each lies under a unit, on its cell
-and the one in front of it (`powered_cells`), and the unit shows what it does (`SHOWS`):
+Made with the tile creator's one verb layer, as an agent, with the seven words themselves (wt5-powerwords, merged from main):
+`Util/god tile "<Name> ??" starfloor <ramp> <glow> <parts> --on-turn-end <word> --agent`, saved where it saves them
+(`Terrain/<id>.tres` with its `.recipe.json`, `Tiles/<id>.png`; `python3 Util/tileforge.py render <id>` for `Assets/tiles/ref/`). The
+Ground layer dresses each with its power sigil (wt5-powerlook: picked from the effect's sign; helpful bottom-right, harmful bottom-left).
+Each lies under a unit, on its cell and the one in front of it (`powered_cells`), and the unit shows what it does (`SHOWS`):
 
-| word | tile | look words | turn-end effect | unit, what it shows |
+| word | tile | look words | turn-end effect (`--on-turn-end <word>`) | unit, what it shows |
 |---|---|---|---|---|
-| heal | Healing Star ?? | `plant.moss glowy starmotes` | inline `regen 0.05` (5 % of max health) | paladin: a green aura |
-| empower | Empowering Star ?? | `shrine.gold bright gleam starmotes` | `charge` (Charge!: damage +10 %) | barbarian: a gold aura, the axe `radiating` |
-| protect | Warding Star ?? | `liquid.deep bright gleam stardrift` | inline `defense 1` | fighter: a blue aura |
-| energize | Energizing Star ?? | `liquid.pond glowy starmotes gleam` | `charge_ap` (regain 1 AP) | wizard: `energetic`, the free hand `sparking` |
-| debuff | Withering Star ?? | `star.dust glowy bubbles simmer` | `strained` (checks -3) | random 1: the `exhausted` emote |
-| daze | Dazing Star ?? | `star.way glowy stardrift simmer` | `dazed` (AP -10 %) | random 2: the `squint` emote |
-| damage | Searing Star ?? | `cloth.crimson glowy spikes cracks` | `venom` (poison 4 % a turn) | random 3: wounds (dirt 2, blood 2, blood_mouth 1), `hit_front` twice a loop |
-
-The words heal, empower, protect, energize, debuff and daze are not tile words yet (the Mac's wt5-powerwords is adding them, with effects
-of those names, on main; it had not landed when these were made), and `damage` alone resolves to Charge! (a damage buff): so each
-names an existing effect file or an inline stat instead, as above. When those words land, `god tile Heal ... --on-turn-end heal` can
-replace them.
+| heal | Healing Star ?? | `plant.moss glowy starmotes` | `heal` (regen 10 %) | paladin: a green aura |
+| empower | Empowering Star ?? | `shrine.gold bright gleam starmotes` | `empower` (damage +15 %) | barbarian: a gold aura, the axe `radiating` |
+| protect | Warding Star ?? | `liquid.deep bright gleam stardrift` | `protect` (mitigate +20 %) | fighter: a blue aura |
+| energize | Energizing Star ?? | `liquid.pond glowy starmotes gleam` | `energize` (AP +10 %) | wizard: `energetic`, the free hand `sparking` |
+| debuff | Withering Star ?? | `star.dust glowy bubbles simmer` | `debuff` (damage -15 %) | random 1: the `exhausted` emote |
+| daze | Dazing Star ?? | `star.way glowy stardrift simmer` | `daze` → `dazed` (AP -10 %) | random 2: the `squint` emote |
+| damage | Searing Star ?? | `cloth.crimson glowy spikes cracks` | `damage` → `venom` (poison 4 % a turn) | random 3: wounds (dirt 2, blood 2, blood_mouth 1), `hit_front` twice a loop |
 
 Notes from making them: a hex tint (`#rrggbb`) and the glow verb both tripped `tile_qa` OFFRAMP (no shipped tile used a glow before):
 the glow's wash and its halos blend a pixel toward the glow colour more than once. `tile_qa.glow_mix` now counts a colour on the line

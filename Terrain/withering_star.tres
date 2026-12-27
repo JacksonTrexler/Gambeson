@@ -8,7 +8,7 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/bubbles.tres" id="5_11g3j"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/simmer.tres" id="6_0lwiq"]
 [ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="7_to0kc"]
-[ext_resource type="Resource" path="res://Effects/strained.tres" id="8_1vfnk"]
+[ext_resource type="Resource" path="res://Effects/debuff.tres" id="8_1vfnk"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="9_ybvib"]
 
 [sub_resource type="Resource" id="Resource_ry745"]
@@ -25,4 +25,4 @@ name = "Withering Star ??"
 art = SubResource("Resource_ry745")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_mb7mb")]([ExtResource("8_1vfnk")])
-metadata/gid = "80213472775359ff1a6219967952da54"
+metadata/gid = "380e331584a23dc302b69e936149caef"

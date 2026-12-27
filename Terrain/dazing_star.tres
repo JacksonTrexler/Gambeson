@@ -25,4 +25,4 @@ name = "Dazing Star ??"
 art = SubResource("Resource_js8u6")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_wggoe")]([ExtResource("8_mnq81")])
-metadata/gid = "018d66bfb840ffed6c51c961a1a3fa87"
+metadata/gid = "051d9aa7a7ff8a6b8540449ad4b81b1c"

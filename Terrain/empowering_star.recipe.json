@@ -21,7 +21,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+								"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -64,7 +64,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+										"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -115,7 +115,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+								"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							}
 						],
@@ -167,7 +167,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+										"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									}
 								],
@@ -227,7 +227,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+								"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -383,7 +383,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+										"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -562,7 +562,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+								"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -670,7 +670,7 @@
 								"script": "res://Scripts/Tiles/TilePart.gd"
 							},
 							{
-								"gid": "42d5da865fcbd97986e6b87e5b8abc59",
+								"gid": "dcc928a51732a26fc524a16e3dd6e21b",
 								"res": "res://Assets/tiles/parts/gleam.tres"
 							}
 						],
@@ -722,7 +722,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+										"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -830,7 +830,7 @@
 										"script": "res://Scripts/Tiles/TilePart.gd"
 									},
 									{
-										"gid": "42d5da865fcbd97986e6b87e5b8abc59",
+										"gid": "dcc928a51732a26fc524a16e3dd6e21b",
 										"res": "res://Assets/tiles/parts/gleam.tres"
 									}
 								],
@@ -890,7 +890,7 @@
 					"parts": {
 						"arr": [
 							{
-								"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+								"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 								"res": "res://Assets/tiles/parts/starfloor.tres"
 							},
 							{
@@ -998,11 +998,11 @@
 								"script": "res://Scripts/Tiles/TilePart.gd"
 							},
 							{
-								"gid": "42d5da865fcbd97986e6b87e5b8abc59",
+								"gid": "dcc928a51732a26fc524a16e3dd6e21b",
 								"res": "res://Assets/tiles/parts/gleam.tres"
 							},
 							{
-								"gid": "248fe0cd2ac8115bc8be3132af36df1a",
+								"gid": "733a34d55315ab87e570beb5a0e88692",
 								"res": "res://Assets/tiles/parts/starmotes.tres"
 							}
 						],
@@ -1054,7 +1054,7 @@
 							"parts": {
 								"arr": [
 									{
-										"gid": "4aac24fc2aa7bdbd7fe9489e89289efa",
+										"gid": "961f1ad445f6ef32392d8df0c267c7a3",
 										"res": "res://Assets/tiles/parts/starfloor.tres"
 									},
 									{
@@ -1162,11 +1162,11 @@
 										"script": "res://Scripts/Tiles/TilePart.gd"
 									},
 									{
-										"gid": "42d5da865fcbd97986e6b87e5b8abc59",
+										"gid": "dcc928a51732a26fc524a16e3dd6e21b",
 										"res": "res://Assets/tiles/parts/gleam.tres"
 									},
 									{
-										"gid": "248fe0cd2ac8115bc8be3132af36df1a",
+										"gid": "733a34d55315ab87e570beb5a0e88692",
 										"res": "res://Assets/tiles/parts/starmotes.tres"
 									}
 								],
@@ -1227,8 +1227,8 @@
 			"a": {
 				"arr": [
 					{
-						"gid": "9763ae1f451bd8b2f9e04ad97792b5e2",
-						"res": "res://Effects/charge.tres"
+						"gid": "2c60835b75974f04ba051b4216bf586c",
+						"res": "res://Effects/empower.tres"
 					}
 				],
 				"of": [
@@ -1237,12 +1237,12 @@
 					"res://Scripts/Effect.gd"
 				]
 			},
-			"k": "on_turn_end charge",
+			"k": "on_turn_end empower",
 			"p": "at_end",
-			"say": "on_turn_end charge",
-			"t": "On turn end Charge",
+			"say": "on_turn_end empower",
+			"t": "On turn end Empower",
 			"v": [
-				"Charge!"
+				"Empower"
 			]
 		}
 	],

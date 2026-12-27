@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://Assets/tiles/parts/glow.tres" id="4_xvi25"]
 [ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="5_i8x0c"]
 [ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="6_d5fre"]
-[ext_resource type="Script" path="res://Scripts/Skill.gd" id="7_qbhn6"]
+[ext_resource type="Resource" path="res://Effects/heal.tres" id="7_qbhn6"]
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="8_myvmp"]
 
 [sub_resource type="Resource" id="Resource_54vhs"]
@@ -17,16 +17,11 @@ ramps = Dictionary[StringName, StringName]({
 &"ground": &"plant.moss"
 })
 
-[sub_resource type="Resource" id="Resource_3nbmk"]
-script = ExtResource("1_5r61r")
-stat = "regen"
-amount = 0.05
-
 [resource]
 look = ExtResource("look_1")
 script = ExtResource("8_myvmp")
 name = "Healing Star ??"
 art = SubResource("Resource_54vhs")
 tags = Array[StringName]([&"light"])
-at_end = Array[ExtResource("1_5r61r")]([SubResource("Resource_3nbmk")])
-metadata/gid = "6bb1d66d80c179c81901bbb7dd49d33e"
+at_end = Array[ExtResource("1_5r61r")]([ExtResource("7_qbhn6")])
+metadata/gid = "7f6947d3055b66aaae4aca709478de78"
