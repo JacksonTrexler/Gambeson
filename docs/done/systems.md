@@ -778,3 +778,4 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **Meadows chunks and the first-ever compose on the Ground layer; the busy-fight timing line (wt4-scale)**. (?947)
 - [x] **The tile verbs know heal, empower, protect, energize, debuff, daze, damage (wt5-powerwords)**. (?948)
 - [x] **Power sigils on powered tiles, bramble on the briar ramp, one Grey chip, `Form.chips`, the Map tab's composed preview (wt5-powerlook)**. (?949)
+- [x] **Load budgets best of 3 scaled by the machine load; the Ground Help page lists powered tiles and the sigil legend (wt6-tilehelp)**. (?950)
