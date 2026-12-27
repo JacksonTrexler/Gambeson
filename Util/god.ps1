@@ -54,6 +54,7 @@ switch ($cmd) {
         if ($rest[0] -eq 'words') { & $godot --headless --path $root -s res://Util/recipe.gd -- terrain --words @($rest | Select-Object -Skip 1); exit $LASTEXITCODE }
         & $godot --headless --path $root -s res://Util/recipe.gd -- tile @rest; exit $LASTEXITCODE
     }
+    'bundle' { & $godot --headless --path $root -s res://Util/recipe.gd -- bundle @rest; exit $LASTEXITCODE }  # wt4-share: Bundle.cli
     'sound'  { & $godot --path $root --scene res://Scenes/SoundLab/sound_lab.tscn @rest }
     'debug'  { & $godot --path $root -d @rest }
     'import' { Invoke-Import @rest }

@@ -22,6 +22,10 @@ func _initialize() -> void:
 
 func _build(args: PackedStringArray) -> int:
 	var kind := args[0] if args.size() > 0 else ""
+	# --- wt4-share: `god bundle export <journey|scenario|map> <id> [--to dir]` | `god bundle import <file>` (Bundle.cli, the Share menu's calls)
+	if kind == "bundle":
+		return Bundle.cli(args.slice(1))
+	# --- end wt4-share
 	var said: Array = []  # god tile's name and words, before its first --flag
 	if kind == "tile":
 		kind = "terrain"
