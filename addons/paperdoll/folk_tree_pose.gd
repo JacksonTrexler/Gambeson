@@ -763,6 +763,8 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 		for i in maxi(va.size(), vb.size()):
 			var x0 := float(va[i]) if i < va.size() else (1.0 if i >= 2 else 0.0)
 			var x1 := float(vb[i]) if i < vb.size() else (1.0 if i >= 2 else 0.0)
+			if i < 2:
+				x1 = _near(x0, x1)
 			v.append(_lerp(x0, x1, t))
 		out[k] = v
 	# the joints at whole-pixel steps
@@ -773,7 +775,32 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 	for k: String in ["ll", "lr", "al", "ar"]:
 		for step in 2:
 			_step_joint(Bd, out, a, b, JA, JB, k, step, t)
+	var ha := _head_px(Bd, a)  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
+	var hb := _head_px(Bd, b)  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
+	var off := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t))) - _head_px(Bd, out)
+	if off != Vector2i.ZERO:
+		var hd: Array = out.get("head", [0, 0])
+		out["head"] = [int(hd[0]) + off.x, int(hd[1]) + off.y]
 	return out
+
+
+# Where cut puts a pose's head (the neck anchor with its look, tilt and turn), cell px.
+static func _head_px(Bd: Dictionary, pose: Dictionary) -> Vector2i:
+	var n: Array = UvFolk.bones(Bd, pose)[1]["neck"]
+	var h := Vector2i(int(n[0]), int(n[1]))
+	var look := String(pose.get("look", "")) if pose.get("look") else ""
+	if look != "":
+		h += UvFigure.look(look)
+	if pose.get("tilt") != null:
+		h += UvFolk._tilt_offset(int(pose["tilt"]))
+	h.x += signi(clampi(int(pose.get("turn", 0)), -2, 2))
+	return h
+
+
+# Angle b (degrees) as the same direction nearest a: limbs turn the short way round between keys (review-11: 168 to -68 swept 236
+# degrees through the other side, the elbow and hand swinging out and back for a frame).
+static func _near(a: float, b: float) -> float:
+	return a + wrapf(b - a, -180.0, 180.0)
 
 
 # One joint of an in-between (inbetween) on the whole pixel it reaches t of the way from key a to key b.
@@ -789,8 +816,10 @@ static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dicti
 	var d := target - Vector2(float(root[0]), float(root[1]))
 	if d.length() < 0.75:
 		return  # too near the joint to aim at: keep the eased angle
-	var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
-	var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
+	var a0 := float(a[k][step])
+	var b0 := _near(a0, float(b[k][step]))
+	var lo := minf(a0, b0) - 25.0
+	var hi := maxf(a0, b0) + 25.0
 	var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
 	while ang < lo - 180.0:
 		ang += 360.0
@@ -804,8 +833,8 @@ static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dicti
 # it a fraction higher or lower than either key, and its floor rose a pixel and fell back (review-11). The hips stand for it.
 static func _settle(Bd: Dictionary, out: Dictionary, JA: Dictionary, JB: Dictionary, t: float) -> void:
 	out["body_y"] = 0.0
-	var off := float(_chain_joints(Bd, out)["ll"][0][1])
-	out["body_y"] = _lerp(float(JA["ll"][0][1]), float(JB["ll"][0][1]), t) - off
+	var J := _chain_joints(Bd, out)
+	out["body_y"] = _lerp(float(JA["ll"][0][1]), float(JB["ll"][0][1]), t) - float(J["ll"][0][1])
 
 
 # A limb's angle at step (0 the upper bone, 1 the lower) that puts its joint on the pixel want (from the joint above it): the aimed

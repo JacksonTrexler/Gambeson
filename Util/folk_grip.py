@@ -197,7 +197,7 @@ def solve(body, pose, k, target):
     alpha = folk.snap(math.acos(c)) * 180.0 / math.pi
     up = phi + alpha
     y1, y2 = folk.cos(folk.rad(up)), folk.cos(folk.rad(phi - alpha))
-    if abs(y1 - y2) * L1 < 0.5:  # as low either way: the elbow back (toward screen left)
+    if abs(y1 - y2) * L1 < float(rules().get("elbow_tie", 0.5)):  # as low either way: the elbow back (toward screen left)
         if folk.sin(folk.rad(phi - alpha)) < folk.sin(folk.rad(up)):
             up = phi - alpha
     elif y2 > y1:  # the elbow the lower way
@@ -647,12 +647,13 @@ def sets():
 
 
 GRIPS = {
-    "_note": "docs/folk/weapons.md. A weapon's sidecar grip (one, two, hand_half) and grip_sets win; else its class's grip here, or its set's. offhand: the near hand's hold pose for an off-hand item (al [upper, fore], plus follow x the frame's own swing), the turn it is drawn at.",
+    "_note": "docs/folk/weapons.md. A weapon's sidecar grip (one, two, hand_half) and grip_sets win; else its class's grip here, or its set's. offhand: the near hand's hold pose for an off-hand item (al [upper, fore], plus follow x the frame's own swing), the turn it is drawn at. elbow_tie: an arm solved to a hand (two-handed grips) bends its elbow the lower way, unless the two ways are within this many px of as low: then back (a hand held near below the shoulder otherwise flipped the elbow front and back key to key as the walk bobbed).",
     "classes": {"blade": "one", "dagger": "one", "axe": "one", "heavy": "two", "polearm": "two", "staff": "one", "bow": "two",
                 "unarmed": "one", "tome": "one", "shield": "one"},
     "sets": {"greatsword": "two", "heavy": "two", "bow": "two", "twohand": "two", "pole": "two", "maul": "two", "bastard": "two",
              "standard": "one", "staff": "one", "offhand": "one"},
     "offhand": {"hold": [6, 64], "holds": {"hang": [-14, 30], "grip": [-10, 40], "cover": [24, 70]}, "follow": 0.5, "turn": 0},
+    "elbow_tie": 1.5,
 }
 
 

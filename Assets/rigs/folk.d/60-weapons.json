@@ -1,7 +1,7 @@
 {
  "_about": "Two-handed weapon sets and grips (docs/folk/weapons.md; Util/folk_grip.py build writes the weapons from its tables). ??",
  "grips": {
-  "_note": "docs/folk/weapons.md. A weapon's sidecar grip (one, two, hand_half) and grip_sets win; else its class's grip here, or its set's. offhand: the near hand's hold pose for an off-hand item (al [upper, fore], plus follow x the frame's own swing), the turn it is drawn at.",
+  "_note": "docs/folk/weapons.md. A weapon's sidecar grip (one, two, hand_half) and grip_sets win; else its class's grip here, or its set's. offhand: the near hand's hold pose for an off-hand item (al [upper, fore], plus follow x the frame's own swing), the turn it is drawn at. elbow_tie: an arm solved to a hand (two-handed grips) bends its elbow the lower way, unless the two ways are within this many px of as low: then back (a hand held near below the shoulder otherwise flipped the elbow front and back key to key as the walk bobbed).",
   "classes": {
    "blade": "one",
    "dagger": "one",
@@ -47,7 +47,8 @@
    },
    "follow": 0.5,
    "turn": 0
-  }
+  },
+  "elbow_tie": 1.5
  },
  "anchored": {
   "offhand": {

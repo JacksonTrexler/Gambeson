@@ -189,7 +189,7 @@ static func solve(body: Dictionary, pose: Dictionary, k: String, target: Array) 
 	var up := phi + alpha
 	var y1 := UvFolk.cosq(UvFolk.rad(up))
 	var y2 := UvFolk.cosq(UvFolk.rad(phi - alpha))
-	if absf(y1 - y2) * L1 < 0.5:  # as low either way: the elbow back (toward screen left)
+	if absf(y1 - y2) * L1 < float(rules().get("elbow_tie", 0.5)):  # as low either way (grips.elbow_tie px): the elbow back (toward screen left)
 		if UvFolk.sinq(UvFolk.rad(phi - alpha)) < UvFolk.sinq(UvFolk.rad(up)):
 			up = phi - alpha
 	elif y2 > y1:  # the elbow the lower way
