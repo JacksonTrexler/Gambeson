@@ -15,7 +15,8 @@ const POSE_KEYS := {"lean": ["lean"], "turn": ["turn"], "shift_x": ["x"], "air":
 		"arm_r_upper": ["ar", 0], "arm_r_fore": ["ar", 1], "leg_l_thigh": ["ll", 0], "leg_l_shin": ["ll", 1], "leg_r_thigh": ["lr", 0],
 		"leg_r_shin": ["lr", 1], "tilt": ["tilt"], "gaze": ["gaze"], "eyes": ["eyes"], "mouth": ["mouth"], "nose": ["nose"],
 		"weapon_angle": ["w"], "weapon_over": ["over"], "hair": ["hair"], "tags": ["tags"]}
-const UNSET := {"tilt": -1, "gaze": -1, "mouth": "own", "nose": "rest", "hair": null, "tags": null}  # a pose without the key reads as this
+const UNSET := {"tilt": -1, "gaze": -1, "mouth": "own", "nose": "rest", "hair": null, "tags": null}  # written as no key at all
+const DEFAULT := {"lean": 0.0, "turn": 0, "shift_x": 0.0, "air": 0.0, "eyes": "open", "weapon_over": false}  # what a pose without the key means
 const CLEAR := Color(0, 0, 0, 0)
 
 var style := "steady"
@@ -104,7 +105,7 @@ func _get(property: StringName) -> Variant:
 	var s := String(property)
 	if s.begins_with("pose:"):
 		var parts := s.split(":")
-		return joint(int(parts[1]), parts[2])
+		return raw(int(parts[1]), parts[2])
 	if s.begins_with("px:"):
 		var parts := s.split(":")
 		return paint.get_pixel(int(parts[1]), int(parts[2]))
@@ -125,14 +126,21 @@ func _set(property: StringName, value: Variant) -> bool:
 	return false
 
 
+# Joint j of frame k as it reads (a missing key: what it means).
 func joint(k: int, j: String) -> Variant:
+	var v: Variant = raw(k, j)
+	return v if v != null else UNSET.get(j, DEFAULT.get(j))
+
+
+# Joint j of frame k as the frame holds it: null when it has no such key (the path's value: an undo puts the key's absence back).
+func raw(k: int, j: String) -> Variant:
 	if k < 0 or k >= poses.size() or not POSE_KEYS.has(j):
 		return null
 	var p: Dictionary = poses[k]
 	var spec: Array = POSE_KEYS[j]
 	if spec.size() == 2:
 		return float((p.get(spec[0], [0, 0]) as Array)[spec[1]])
-	return p.get(spec[0], UNSET.get(j))
+	return p.get(spec[0])
 
 
 func set_joint(k: int, j: String, v: Variant) -> void:
@@ -144,7 +152,7 @@ func set_joint(k: int, j: String, v: Variant) -> void:
 		var limb: Array = (p.get(spec[0], [0, 0]) as Array).duplicate()
 		limb[spec[1]] = float(v)
 		p[spec[0]] = limb
-	elif UNSET.has(j) and ForgeLog.same(v, UNSET[j]):
+	elif v == null or (UNSET.has(j) and ForgeLog.same(v, UNSET[j])):
 		p.erase(spec[0])
 	else:
 		p[spec[0]] = ForgeLog.copy(v)

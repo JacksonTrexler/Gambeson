@@ -13,6 +13,7 @@ const SCENE := "res://Scenes/bioforge.tscn"
 const RIG_PATH := "res://Assets/rigs/folk.json"
 const OVERLAY := "res://Assets/rigs/folk.d/50-bioforge.json"  # what Save writes: the edits only, merged over folk.json (UvRig.rig)
 const PIECES := "res://Assets/uv/pieces/folk/"
+const ZERO := ["lean", "turn", "x", "air"]  # pose keys a frame may leave out, meaning 0
 const RECIPE := "user://builders/bioforge.recipe.json"  # the session's lines, written at each Save frame
 const ZOOM := 5  # the game draws at 480 x 270
 const PAINT_ZOOM := 9
@@ -543,7 +544,11 @@ func _show(k: int) -> void:
 		return
 	k = clampi(k, 0, poses.size() - 1)
 	body.frame_k = k
-	body.set_pose(poses[k])
+	var p: Dictionary = (poses[k] as Dictionary).duplicate()
+	for z: String in ZERO:  # a frame without them has none (set_pose keeps what the last frame had)
+		if not p.has(z):
+			p[z] = 0
+	body.set_pose(p)
 	for i in frame_row.get_child_count():
 		(frame_row.get_child(i) as Button).set_pressed_no_signal(i == k)
 	_sync_fields()
