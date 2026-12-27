@@ -156,6 +156,103 @@ func test_bioforge() -> void:
 	b.free()
 
 
+# Bioforge on verbs (BioOps, docs/plans/review-12.md): each control and its line make the same frames, overlay and pixels; Undo takes the
+# line back and Redo gives it again; a drag is one event, said as its last angle; a recipe of the session replays to the same overlay; a
+# word that names nothing changes nothing and offers the nearest.
+func test_controls_and_lines_are_one() -> void:
+	var said: Bioforge = load(Bioforge.SCENE).instantiate()
+	var used: Bioforge = load(Bioforge.SCENE).instantiate()
+	for b: Bioforge in [said, used]:
+		b.travels = false
+		tree.root.add_child(b)
+		b.paint_slot = "torso"
+		b.paint_mat = "armor3"
+	var pick := func(o: OptionButton, v: String) -> void:
+		for i in o.item_count:
+			if str(o.get_item_metadata(i)) == v or o.get_item_text(i) == v:
+				o.select(i)
+				o.item_selected.emit(i)
+				return
+	var state := func(b: Bioforge) -> Array:
+		return [b.doc.view, b.doc.edits(), b.doc.paint.get_data(), b.doc.modifiers, b.doc.material_tags, b.doc.wind, b.body.pose()]
+	var mod: String = UvFolk.R()["modifiers"].keys()[0]
+	var rows := [
+		["anim run", func(b: Bioforge) -> void: pick.call(b.anim_pick, "run")],
+		["frame 3", func(b: Bioforge) -> void: (b.frame_row.get_child(2) as Button).pressed.emit()],
+		["angle leg_l_shin 30", func(b: Bioforge) -> void: (b.fields["leg_l_shin"] as SpinBox).value = 30],
+		["eyes wide", func(b: Bioforge) -> void: pick.call(b.find_child("Eyes", true, false), "wide")],
+		["hair down", func(b: Bioforge) -> void: pick.call(b.hair_pick, "down")],
+		["wind left", func(b: Bioforge) -> void: pick.call(b.wind_pick, "wind left")],
+		["modifier %s on" % mod, func(b: Bioforge) -> void: (b.find_child(mod, true, false) as CheckBox).button_pressed = true],
+		["material boots soaked on", func(b: Bioforge) -> void: (b.mat_row.get_node("soaked") as CheckBox).button_pressed = true],
+		["tags land", func(b: Bioforge) -> void: b.body_ui.set_tags(["land"])],
+		["paint torso armor3 base 6,3", func(b: Bioforge) -> void: b.paint(Vector2i(6, 3))],
+		["erase torso 6,3", func(b: Bioforge) -> void: b.paint(Vector2i(6, 3), true)],
+		["weapon none", func(b: Bioforge) -> void: pick.call(b.set_pick, "")],
+		["style %s" % UvFolk.styles()[1], func(b: Bioforge) -> void: pick.call(b.style_pick, UvFolk.styles()[1])],
+	]
+	var bad := []
+	for row: Array in rows:
+		var before: Array = state.call(said)
+		var n := said.ops.log.cursor
+		var r := said.say(row[0])
+		(row[1] as Callable).call(used)
+		var same := ForgeLog.same(state.call(said), state.call(used))
+		var changed := not ForgeLog.same(state.call(said), before)
+		var one := said.ops.log.cursor == n + 1 and used.ops.log.cursor == said.ops.log.cursor
+		said.undo()
+		var back := ForgeLog.same(state.call(said), before)
+		said.redo()
+		var again := ForgeLog.same(state.call(said), state.call(used))
+		if not (r.ok and same and (changed or row[0] == "weapon none") and one and back and again):
+			bad.append("%s: ok %s, same %s, changed %s, one event %s, undo %s, redo %s" % [row[0], r.ok, same, changed, one, back, again])
+	ok(bad.is_empty(), "each control says its line: the same frames, overlay and pixels, one undo step each (%s)" % "; ".join(bad))
+	# a drag: its moves live, one event, said as its last angle
+	used.say("anim walk")
+	var J := used.body.joints()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = J["ankle_l"] + used.body.position
+	var n0 := used.ops.log.cursor
+	used._stage_input(press)
+	for k in 5:
+		var m := InputEventMouseMotion.new()
+		m.position = J["knee_l"] + used.body.position + Vector2(4 * k + 3, 6)
+		used._stage_input(m)
+	var live: Variant = used.doc.joint(0, "leg_l_shin")
+	var up := press.duplicate() as InputEventMouseButton
+	up.pressed = false
+	used._stage_input(up)
+	var e: Dictionary = used.ops.log.events[used.ops.log.cursor - 1]
+	ok(used.ops.log.cursor == n0 + 1 and ForgeLog.line_of(e) == "angle leg_l_shin %s" % live and ForgeLog.same(used.doc.joint(0, "leg_l_shin"), live),
+			"a drag of five moves is one event, said as its last angle (%s)" % ForgeLog.line_of(e))
+	var stroke_n := used.ops.log.cursor
+	used.begin_stroke()
+	for u in [7, 8, 10]:
+		used.paint(Vector2i(u, 3))
+	used.paint(Vector2i(5, 13))  # a thigh texel: not the torso's
+	used._end_live()
+	ok(used.ops.log.cursor == stroke_n + 1 and ForgeLog.line_of(used.ops.log.events[stroke_n]).ends_with("7,3 8,3 10,3"), "a stroke is one event, its texels in one line")
+	# the session's recipe replays to the same overlay and painting, headless
+	var doc := BioDoc.new()
+	ok(ForgeLog.apply_recipe(doc, used.ops.log.recipe_text("bioforge"), BioOps.new(doc, ForgeLog.new())) and ForgeLog.same(doc.edits(), used.doc.edits())
+			and doc.paint.get_data() == used.doc.paint.get_data() and not doc.edits().is_empty(), "the recipe replays to the overlay Save writes, and the painting")
+	# a word that names nothing
+	var n := used.ops.log.cursor
+	var was: Array = state.call(used)
+	var r1 := used.ops.say("anim wlk")
+	var r2 := used.ops.say("bnd knee_l 5")
+	var r3 := used.ops.say("bend kne_l 5")
+	ok(not r1.ok and "walk" in r1.near and not r2.ok and "bend" in r2.near and not r3.ok and "knee_l" in r3.near and used.ops.log.cursor == n
+			and ForgeLog.same(state.call(used), was), "a word that names nothing changes nothing and offers the nearest (%s; %s; %s)" % [r1.near, r2.near, r3.near])
+	var a0 := float(used.doc.joint(used.frame_k, "lean"))
+	ok(used.say("alert relaxed").ok and used.ops.log.cursor == n + 1 and is_equal_approx(float(used.doc.joint(used.frame_k, "lean")), a0 + BioOps.MOODS.alert.lean + BioOps.MOODS.relaxed.lean),
+			"adjectives are one nudge, their offsets added")
+	said.free()
+	used.free()
+
+
 # The screen's own manners: a Back (and Esc or B) to the Crucible, and the Crucible has the tile that opens it.
 func test_bioforge_ui() -> void:
 	var b: Bioforge = load(Bioforge.SCENE).instantiate()
