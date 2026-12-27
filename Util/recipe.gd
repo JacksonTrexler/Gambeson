@@ -8,6 +8,8 @@ extends SceneTree
 # Words (Ops, docs/plans/soulforge-2.md 2.1): `--say "species dwarf"` (repeatable) instead of --recipe, or a recipe with `say` lines, goes through the
 # forge's verbs with the gates a player meets (a source run is a debug build: open). --from <scene>: start from that unit. Each refused line prints
 # as `line: why (near words)` and nothing is added (exit 1). `-- <kind> --words [verb]`: the verbs, or what each of a verb's words may be (god soul words).
+# Tiles (TileOps, docs/plans/tileparts.md 2.2): kind `tile` is terrain; `-- tile <name> <words...> [--on-step W] [--on-turn-end W]` (god tile) says
+# TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
 
 var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder}
 
@@ -18,6 +20,16 @@ func _initialize() -> void:
 
 func _build(args: PackedStringArray) -> int:
 	var kind := args[0] if args.size() > 0 else ""
+	var said: Array = []  # god tile's name and words, before its first --flag
+	if kind == "tile":
+		kind = "terrain"
+		var rest := PackedStringArray([kind])
+		var i := 1
+		while i < args.size() and not args[i].begins_with("--"):
+			said.append(args[i])
+			i += 1
+		rest.append_array(args.slice(i))
+		args = rest
 	if kind not in builders:
 		printerr("god build <kind> --recipe <file>: kind is one of %s" % [builders.keys()])
 		return 2
@@ -26,6 +38,8 @@ func _build(args: PackedStringArray) -> int:
 	if opt.has("words"):
 		return _words(b, str(opt.words) if opt.words is String else "")
 	var says: Array = opt.get("say", [])
+	if not said.is_empty() or opt.has("on-step") or opt.has("on-turn-end"):
+		says = Array(TileOps.lines_for(str(said[0]) if not said.is_empty() else "", said.slice(1), str(opt.get("on-step", "")), str(opt.get("on-turn-end", "")))) + says
 	if says.is_empty() and (not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe))):
 		printerr("god build %s --recipe <file> | --say \"<verb> <words>\": no such recipe" % kind)
 		return 2

@@ -7,6 +7,7 @@ optionally a tile carrying it in a scene's tile set, ready to paint in the edito
       [--at-end "stat=regen amount=0.1"] [--set exit=1] [--set depth=2] [--scene museum] [--human] [--dry-run]
   python3 Util/tile.py part turf --kind ground --name Turf --tags grass --slot ground=plant.turf --set cuts=0.3,0.62,0.78 [--human]
   python3 Util/tile.py art grass --parts turf,tufts [--edge edge_soft] [--priority 3] [--ramp ground=plant.moss] [--variation 16]
+  python3 Util/tile.py new bog --words "green wet glowy" [--on-turn-end poison] [--on-step W] [--human]   (through `Util/god tile`: TileOps)
   python3 Util/tile.py check
 
 Tile parts (docs/plans/tileparts.md): `part` writes Assets/tiles/parts/<id>.tres (TilePart.gd's fields are its vocabulary);
@@ -77,6 +78,8 @@ def new(a):
     re.fullmatch(r"[a-z][a-z0-9_]*", tid) or die("the id is a file name: lower_snake (sand, hot_coals)")
     exists("Terrain/%s.tres" % tid) and die("Terrain/%s.tres exists" % tid)
     a.name = a.name or tid.replace("_", " ").title()
+    if a.words:  # said in words: the Tile tab's verbs through god tile (TileOps), the one process people and agents share
+        return words(a)
     out = [("Terrain/%s.tres" % tid, terrain_tres(a))]
     if a.scene:
         p, text, n = add_to_scene(a.scene, tid)
@@ -97,6 +100,19 @@ def new(a):
     print("\nnext: a test (Tests/<id>_test.gd: b.paint(c, load(\"res://Terrain/%s.tres\")), then what it does to a unit on it),"
           " the Glossary if it brings a new word, then `python3 Util/tile.py check` and the tests (.claude/skills/new-tile)" % tid)
     return check()
+
+
+def words(a):
+    import os, subprocess
+    re.sub(r"[^a-z0-9]+", "_", a.name.lower()).strip("_") == a.id or die("--words: the name must make the id (%s -> %s)" % (a.name, a.id))
+    cmd = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "god"), "tile", a.name] + a.words.split()
+    cmd += ["--on-turn-end", a.on_turn_end] if a.on_turn_end else []
+    cmd += ["--on-step", a.on_step] if a.on_step else []
+    cmd += [] if a.human else ["--agent"]
+    if a.dry_run:
+        print(" ".join(cmd))
+        return 0
+    return subprocess.call(cmd)
 
 
 PART = "res://Scripts/Tiles/TilePart.gd"
@@ -253,6 +269,9 @@ def main():
     n.add_argument("--color", default="#8a8f7a", help="the placeholder's colour")
     n.add_argument("--glyph", help="up to 2 letters on the placeholder (default: its name's first two)")
     n.add_argument("--scene", help="also a tile carrying it in Scenes/<scene>.tscn's tile set (museum, meadows)")
+    n.add_argument("--words", help="the tile said in words, through god tile (TileOps): \"green wet glowy\"; the other look flags are then unused")
+    n.add_argument("--on-turn-end", dest="on_turn_end", help="with --words: an effect put on whoever ends a turn on it (poison: venom)")
+    n.add_argument("--on-step", dest="on_step", help="with --words: an effect put on whoever steps on it")
     n.add_argument("--dry-run", action="store_true")
     pp = sub.add_parser("part", help="a tile part: Assets/tiles/parts/<id>.tres")
     pp.add_argument("id")
