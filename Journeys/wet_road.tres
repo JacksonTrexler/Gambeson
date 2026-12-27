@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Journey" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Journey.gd" id="1_jb163"]
+[ext_resource type="Resource" path="res://Arenas/duel.tres" id="2_iwpy2"]
+[ext_resource type="Resource" path="res://Arenas/flooded_ruins.tres" id="3_k2s7q"]
+[ext_resource type="Resource" path="res://Scenarios/bedlam.tres" id="4_lnvvx"]
+
+[resource]
+script = ExtResource("1_jb163")
+name = "Wet Road ??"
+steps = Array[Resource]([ExtResource("2_iwpy2"), ExtResource("3_k2s7q"), ExtResource("4_lnvvx")])
+party_size = 3
+carry = Array[StringName]([&"pond"])

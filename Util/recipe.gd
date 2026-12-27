@@ -10,6 +10,7 @@ extends SceneTree
 # as `line: why (near words)` and nothing is added (exit 1). `-- <kind> --words [verb]`: the verbs, or what each of a verb's words may be (god soul words).
 # kind `starter`: the words make a new game's starter (StarterOps) and Begin starts it (Starter.begin: Game, the save), no scene entered.
 # kind `scenario`: the Journeyforge Scenario tab (ScenarioOps: map, side, unside, goal, objective, unobjective, name); `god build scenario --say "map duel" --say "goal Hold the shrine"`.
+# kind `journey`: the Journey tab (JourneyOps: name, step, unstep, move, party, level, carry); `god build journey --say "step museum" --say "step duel" --say "party 3"`.
 # Tiles (TileOps, docs/plans/tileparts.md 2.2): kind `tile` is terrain; `-- tile <name> <words...> [--on-step W] [--on-turn-end W]` (god tile) says
 # TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
 
