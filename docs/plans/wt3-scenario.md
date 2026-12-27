@@ -23,3 +23,7 @@ new Scripts/Tiles/ScenarioOps.gd; Scripts/Builders/ScenarioTab.gd (verbs: Map pi
 ## As built
 - Test: journeyforge_test +test_a_scenario_on_a_painted_map_plays_and_words_make_the_same_one (clicks == words: state, verb lines, recipe text; Try it from Journeyforge hands the painted arena on with its step's marks and goal) and +test_scenario_verbs_refuse_with_words. Mutations (each failed, reverted): map not clearing marks; mark bounds off.
 - CLI: `god build scenario --say "name Hold Fast" --say "map flooded_ruins" --say "side olent 3 7" --say "goal Hold the shrine" --say "objective 12,8" --to <dir> --agent` -> added hold_fast.tres ("Hold Fast ??", marks [(12,8)]); `map duell` -> `map duell: bad_word (duel)`.
+- UI journeyforge + journeyforge_scenario, 8 sizes, before/after: 2 errors both (the portrait capture window), warnings 135 -> 137 (the Words box: text-small portrait, the known pattern). Wide shot looked at: Plays/Map, Words, Scenario cards; the Sides and Marks cards show on an arena scenario (not a ui_check state: not looked at).
+- Suite: start 18798 checks, 1 failed (skills_test brood gist lint, not mine); final 18811 checks, 0 failed (1845 tests). skill.py/tile.py check ok.
+## Undone
+- Arena-scenario Sides/Marks cards not eyeballed; no ui_check state for them. Marks carry no rule (D3). Scene maps' sides are not editable.
