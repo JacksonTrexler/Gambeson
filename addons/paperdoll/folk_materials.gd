@@ -128,6 +128,11 @@ static func state(fig: Dictionary, ctx: Dictionary) -> Dictionary:
 				var sk := UvFolkFace.shaded(Color.hex(key), d).to_rgba32() | 0xff
 				if not (st["mat"] as Dictionary).has(sk):
 					st["mat"][sk] = "skin"
+			for tb: String in ["nose_depth", "mouth_depth"]:  # the nose's and the mouth's own depths
+				for d: int in range(1, (UvFolkFace.conf().get(tb, {}) as Dictionary).size() + 1):
+					var sk := UvFolkFace.shaded(Color.hex(key), d, tb).to_rgba32() | 0xff
+					if not (st["mat"] as Dictionary).has(sk):
+						st["mat"][sk] = "skin"
 	ctx["_mt"] = st
 	return st
 

@@ -17,7 +17,7 @@
   "face": {
     "depth": {"1": 224, "2": 188},
     "lift": 36,
-    "mouths": ["closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "none"],
+    "mouths": ["closed", "open", "gasp", "smile", "grin", "frown", "exhale", "grimace", "scream", "none"],
     "noses": ["rest", "wrinkle"]
   },
   "hair": {

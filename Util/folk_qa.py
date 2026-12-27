@@ -206,7 +206,7 @@ def render(fig, routines=False):
 
 def palette(fig):
     """(declared, derived): the figure's declared tones (every piece's materials as its ramps recolour them: folk.darker's table, and
-    every colour a recoloured piece draws; uv.py check holds the pieces' own tones to their ramps) and the house shading folk derives from them (dim, the chin's dim twice, the face's two depths, the gleam)."""
+    every colour a recoloured piece draws; uv.py check holds the pieces' own tones to their ramps) and the house shading folk derives from them (dim, the chin's dim twice, the face's two depths and the nose's and mouth's own, the gleam)."""
     import parts, uv
     spec = parts.table("spec")
     paths = list(fig.get("textures", [])) + [fig[k] for k in ("head", "hair", "helmet", "weapon", "offhand") if fig.get(k)]
@@ -220,6 +220,9 @@ def palette(fig):
     for p in paths:  # what each piece draws as recoloured: raw art kept as drawn (a harvested head's own tones) is the art's, not folk's
         declared |= {c[:3] for c in uv.recolored(p, fig.get("ramps", {}), spec)[0].getdata() if c[3]}
     fns = [lambda c: folk.dim(c + (255,))[:3], lambda c: folk_face.shaded(c + (255,), 1)[:3], lambda c: folk_face.shaded(c + (255,), 2)[:3]]
+    for tb in ("nose_depth", "mouth_depth"):  # the nose's and the mouth's own depths (folk.d/76-faces.json)
+        for d in sorted(int(k) for k in folk_face.conf().get(tb, {})):
+            fns.append(lambda c, d=d, tb=tb: folk_face.shaded(c + (255,), d, tb)[:3])
     derived, level = set(), set(declared)
     for _ in range(3):  # the chin's dim twice over a face shade is three deep
         level = {f(c) for c in level for f in fns}

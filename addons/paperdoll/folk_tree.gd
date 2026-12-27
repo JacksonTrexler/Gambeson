@@ -32,6 +32,7 @@ var ctx: Dictionary = {}
 var current: Dictionary = {}  # the cut on show (FolkTreePose.cut)
 var nudges: Dictionary = {}  # joint -> Vector2i: whole-pixel tilts laid over every pose (tilt_part)
 var held: Dictionary = {}  # pose keys laid over every pose (hold): a head turned to look, a tilt
+var injury: Dictionary = {}  # its injuries as pose keys laid over every pose (injure: dirt, blood, blood_nose, blood_mouth; folk_faces.gd)
 var anim := ""
 var fps := 12.0
 var repeat := false  # play(): a one-shot plays over and over (a preview)
@@ -119,6 +120,9 @@ func pose(p: Dictionary, sub := {}) -> void:
 	if not held.is_empty():
 		p = p.duplicate(true)
 		p.merge(held, true)
+	if not injury.is_empty():
+		p = p.duplicate(true)
+		p.merge(injury, true)
 	var key := JSON.stringify([p, sub], "", true)
 	if not _cuts.has(key):
 		if _cuts.size() >= 4096:
@@ -247,6 +251,18 @@ func tilt_part(n: String, d: Vector2i) -> void:
 # Pose keys kept over every pose (look: turn -2..2, tilt 0..15, gaze), as Unit.hold_pose keeps them on a unit. {} lets go.
 func hold(change: Dictionary) -> void:
 	held = change.duplicate(true)
+
+
+# Its injuries shown over every pose from now on ({} heals them all): dirt 0..3, blood 0..3, blood_nose, blood_mouth (folk_faces.gd).
+func injure(keys: Dictionary) -> void:
+	if keys == injury:
+		return
+	injury = keys.duplicate(true)
+	_host_key = ""
+	if host:
+		sync_host()
+	elif not _frames.is_empty():
+		_pose_frame(_frames[_i])
 
 
 # Play an animation at a frame rate: its key poses with whole-pixel in-betweens, as many frames as the rate fits in the keys' time. Any

@@ -111,6 +111,9 @@ def state(fig, ctx):
         for c in sorted(k for k, m in st["mat"].items() if m == "skin"):
             for d in (1, 2, -1):
                 st["mat"].setdefault(tuple(folk_face.shaded(c + (255,), d)[:3]), "skin")
+            for tb in ("nose_depth", "mouth_depth"):  # the nose's and the mouth's own depths
+                for d in range(1, len(folk_face.conf().get(tb, {})) + 1):
+                    st["mat"].setdefault(tuple(folk_face.shaded(c + (255,), d, tb)[:3]), "skin")
     ctx["_mt"] = st
     return st
 

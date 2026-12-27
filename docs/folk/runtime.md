@@ -124,6 +124,11 @@ walk, attack and cast on the tree, in-betweens and all, as one connected drawing
 
 Combos, flourish inserts with a glint or gleam, holds by state, knee bend and the float style: docs/folk/combat.md.
 
+## Faces, emotes, injuries
+
+Eyes as parameters, emotes on the tree (intimidate, doze, sleep, the reels by hit direction), dirt and blood, and the circlet wrapped
+round the head: docs/folk/faces.md.
+
 ## Not yet
 
 - The Python reference doesn't draw items in the other hand, attachments, part tags or the motion tags (runtime only); the baked

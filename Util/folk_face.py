@@ -22,10 +22,15 @@ def conf():
     return folk.R().get("face", {})
 
 
-def shaded(c, depth):
-    """c darkened by depth 1 or 2 (channels x depth / 256), kept (0), or lifted toward white (-1). Integer maths, as Godot does it."""
+def shaded(c, depth, table=None):
+    """c darkened by depth 1 or 2 (channels x depth / 256), kept (0), or lifted toward white (-1). Integer maths, as Godot does it.
+    table: a feature's own depths (nose_depth, mouth_depth), else depth."""
     d = int(depth)
     C = conf()
+    if table and d > 0 and table in C:
+        tb = C[table]
+        kk = int(tb.get(str(d), tb.get(str(len(tb)), 188)))
+        return (c[0] * kk // 256, c[1] * kk // 256, c[2] * kk // 256, c[3])
     if d == 0:
         return (c[0], c[1], c[2], c[3])
     if d < 0:
@@ -190,7 +195,7 @@ def pixels(ctx, pose, head_px=None):
             continue
         if k in mouth and not ((k[0] - 1, k[1]) in px and (k[0] + 1, k[1]) in px):
             continue  # a mouth stays off the cheeks' outline
-        out[k] = shaded(c, depth[k])
+        out[k] = shaded(c, depth[k], "mouth_depth" if k in mouth else "nose_depth")
     return out
 
 
