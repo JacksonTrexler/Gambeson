@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"altar"
+name = "Altar ??"
+kind = &"prop"
+slots = Dictionary[StringName, StringName]({&"prop": &"stone.pale"})
+pattern = &"altar"
+noise_seed = 193

@@ -1,9 +1,25 @@
 [gd_resource type="Resource" script_class="Terrain" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/flagstone.tres" id="flagstone"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/sheen.tres" id="sheen"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
+[ext_resource type="Texture2D" path="res://Tiles/wet_rock.png" id="wet_rock"]
+
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("flagstone"), ExtResource("sheen")])
+edge = ExtResource("edge_hard")
+ramps = Dictionary[StringName, StringName]({&"ground": &"stone.wet"})
+priority = 4
+variation = 16
 
 [resource]
 script = ExtResource("1_terrain")
 name = "Wet Rock"
+look = ExtResource("wet_rock")
+art = SubResource("TileLook_art")
 enter = 2
 tags = Array[StringName]([&"rock", &"wet", &"stone"])

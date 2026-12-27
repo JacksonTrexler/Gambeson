@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://Scripts/Builders/UnitBuilder.gd" id="2_unit"]
 [ext_resource type="Script" path="res://Scripts/Builders/PersonaBuilder.gd" id="3_persona"]
 [ext_resource type="Script" path="res://Scripts/Builders/LookBuilder.gd" id="4_look"]
+[ext_resource type="Script" path="res://Scripts/Builders/StarterBuilder.gd" id="5_starter"]
 
 [node name="Soulforge" type="Control"]
 layout_mode = 3
@@ -14,4 +15,4 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_shell")
 forge = &"soulforge"
-builders = Array[Script]([ExtResource("2_unit"), ExtResource("3_persona"), ExtResource("4_look")])
+builders = Array[Script]([ExtResource("2_unit"), ExtResource("3_persona"), ExtResource("4_look"), ExtResource("5_starter")])

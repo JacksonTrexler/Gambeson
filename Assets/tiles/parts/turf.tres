@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"turf"
+name = "Turf ??"
+kind = &"ground"
+tags = Array[StringName]([&"grass"])
+slots = Dictionary[StringName, StringName]({&"ground": &"plant.turf"})
+noise_seed = 11
+scale = 8
+octaves = 2
+cuts = Array[float]([0.27, 0.66, 0.8])

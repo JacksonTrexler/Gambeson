@@ -1,12 +1,11 @@
 extends Control
 
-# Start screen: pick a side, a starter class, a scenario, a name and the level it starts at (a skill
+# Start screen (New game opens Soulforge's Starter tab: StarterBuilder; this form is the quick start): pick a side, a starter class, a scenario, a name and the level it starts at (a skill
 # point a level past the first, Battle.starter()); Play (or Enter) opens the battle
 # with that starter. It starts on the demo's defaults, so Enter alone starts the demo: the name box shows the
 # default name muted (its placeholder) and uses it until something else is typed.
 
 const HUMAN := preload("res://Races/human.tres")
-const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts with one in the stash
 
 @export var sides: Array[Faction] = []
 @export var roles: Array[Role] = []
@@ -27,10 +26,12 @@ const RING := preload("res://Items/red_spinel_ring.tres")  # every player starts
 @onready var home: Button = %Home  # Home (Home.gd), the caravan: the Library and Venture on, once there's a roster
 @onready var options: Button = %Options  # opens Settings, the panel the battle HUD's cog opens (SettingsPanel)
 @onready var settings: SettingsPanel = %Settings
+var has_save := false  # a save to lose: New game asks first
 var advice := Label.new()  # what the class picked recommends from the meta (MetaAdvice.line_builds()), under the classes
 
 
 func _ready() -> void:
+	GroundLayer.prewarm(get_tree())  # the Ground layer's composer warms while the screen idles (wt4-scale)
 	for f in sides:
 		side.add(f.name, f.icon, f)
 	for r in roles:
@@ -123,7 +124,8 @@ func chosen_name() -> String:
 # Continue is offered when there's a saved starter: "Shrike, Adventurer, level 3".
 func _show_save() -> void:
 	wipe.text = "New game"
-	wipe.visible = not Game.hero.is_empty() or FileAccess.file_exists(Save.PATH)
+	has_save = not Game.hero.is_empty() or FileAccess.file_exists(Save.PATH)
+	wipe.visible = true  # New game: Soulforge's Starter tab
 	resume.visible = not Game.hero.is_empty()
 	party.visible = not Game.roster.is_empty()  # a solo roster too: the stash is reachable between battles
 	home.visible = party.visible
@@ -137,11 +139,15 @@ func _notification(what: int) -> void:
 		Save.save()
 
 
-# Delete save: the first press asks ("Sure?"), the second clears the save and Game (a new game).
+# New game: with a save to lose the first press asks ("Sure?") and the second clears the save and Game; then Soulforge's Starter tab opens (the
+# starter is made there, Starter.begin); a first run goes straight in.
 func _delete() -> void:
-	if wipe.text.begins_with("Sure"):
+	if wipe.text.begins_with("Sure") or not has_save:
 		Save.erase()
 		_show_save()
+		if next_scene:  # empty: stay (tests)
+			Starter.scenario = scenario.value if scenario.value else next_scene
+			Starter.open(get_tree())
 	else:
 		wipe.text = "Sure?"
 
@@ -153,31 +159,10 @@ func _continue() -> void:
 
 
 func _play() -> void:
-	Game.starter = {faction = side.value, role = role.value, name = chosen_name(), prep = true}  # it opens with a look round (Battle.prep)
-	Game.hero = {faction = side.value, role = role.value, name = chosen_name()}
-	Game.outfit = role.value.outfit()  # a new starter, in its class's starting items
-	Game.hearts = 0
-	Game.level = clampi(roundi(level.value), 1, Unit.MAX_LEVEL)  # a new starter starts over, at the level picked
-	Game.xp = 0
-	Game.equipped = []  # its class's default bar
-	Game.roster.assign([recruit(side.value, role.value, chosen_name(), Game.outfit)])  # it leads; one of each other class may go with it, as new as it
-	for r in roles:
-		if r != role.value:
-			Game.roster.append(recruit(side.value, r, r.name, r.outfit()))
-	Game.party.assign(range(Game.roster.size()))
-	Game.party = Game.party_now()  # the first that fit
-	if not Game.stash.any(func(it: Item): return it == RING):
-		Game.stash.append(RING)  # the player's own trinket: a life once a battle
-	Save.save()
+	var u := Battle.from_role(side.value, role.value, chosen_name())
+	Starter.begin(u, roundi(level.value), roles)  # the same Begin as Soulforge's Starter tab
+	u.free()
 	_enter()
-
-
-# A new roster entry (Unit.to_dict()'s shape): a unit of class r at the level picked, in what it's given.
-func recruit(f: Faction, r: Role, nick: String, worn: Dictionary) -> Dictionary:
-	var out := {}
-	for slot in worn:
-		out[slot] = Save.item_out(worn[slot])
-	return {faction = f.resource_path, role = r.resource_path, name = nick, level = Game.level, outfit = out}
 
 
 # The Party screen over this one; the button's count follows it.
@@ -199,10 +184,15 @@ func open_home() -> void:
 		get_tree().change_scene_to_file(Home.SCENE)
 
 
+# A journey on (picked at Home, kept by the save) goes on at its next step: that step's scene, or "" with none (the journey over).
+func journey_scene() -> String:
+	return Journey.next_or("") if Journey.active else ""
+
+
 func _enter() -> void:
 	if next_scene:  # empty: stay (tests)
-		var go: String = scenario.value if scenario.value else next_scene
-		var s := Scenario.by_path(go)
-		if s:
-			s.prepare()
-		Play.go(get_tree(), go)
+		var step := journey_scene()
+		if step != "":
+			Play.go(get_tree(), step)
+			return
+		Starter.enter(get_tree(), scenario.value if scenario.value else next_scene)

@@ -13,7 +13,15 @@ Each step is won by its own objectives; journeys add no new rules.
 **Try it** begins the journey: step 1 opens. After it, Home's **Venture on** plays the next step; after the last, Venture on goes back to the scenario picked on the start screen.
 
 ## Scenario
-A way to play as the start screen lists it: its name, the **Scene** it plays (a map, or a screen like the arena setup; Arena means it plays its **Arena** setup on generated ground), an **Icon** and its **Objective**. An objective is a few goal words ("Defeat every foe"); a sentence is marked.
+A way to play as the start screen lists it: its name, the **Map** it plays (an arena, such as one painted in Worldforge's Map tab, or a map scene like the Museum), its **Sides**, an **Icon** and its **Objective**. An objective is a few goal words ("Defeat every foe"); a sentence is marked.
+
+Every control says a verb, so a click and a line of words make the same scenario and the same recipe. The **Words** box, and `god build scenario --say "..."`, take them (`god scenario words` lists them):
+- `map duel` picks an arena (a copy: the preset is left alone) or a map scene (`museum`); a new map clears the marks.
+- `side olent 3 7` adds or changes a side: faction, how many, what level; `side lancin 5 4 you` makes it yours. `unside olent` takes it away. Only an arena has sides.
+- `goal Hold the shrine` sets the goal words. `name Hold Fast` sets the name.
+- `objective 12,8` marks a cell, and `unobjective 12,8` takes the mark off. On an arena, press a cell of the picture to mark or unmark it. A mark is drawn on the map and carries no rule yet: nothing wins or loses by it.
+
+A word that names nothing is refused with the nearest ones.
 
 **Put in journey** adds the scenario, as it is now, as the Journey tab's next step. **Try it** plays it.
 

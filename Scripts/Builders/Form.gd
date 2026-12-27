@@ -16,7 +16,9 @@ extends VBoxContainer
 # &"icon"; a button beside the field emits `jump`), at (a path prefix for the events of a form on a sub-resource: "bio/" makes "bio/behaviour",
 # which ForgeLog writes back through the unit's bio), enums ({prop: [words]}: a text property picked from those words, "" the first), shown
 # (a Callable (prop, value) -> the words an event shows, [] for the default: Soulforge's skill slots by name), vocab ({prop: Array[Catalogue.Entry]}:
-# a tag list that holds only those words, picked from them; one held outside is marked).
+# a tag list that holds only those words, picked from them; one held outside is marked), ops ({prop: verb}: a property a verb owns; its edit is
+# put back and said through `via`, a Callable (verb: StringName, value: Variant) -> Ops.run's result, so its title, gate and event are the verb's:
+# Soulforge's Class row is the `class` verb).
 #
 # History: a form with a ForgeLog (`log`) keeps a copy of each property as it last was, and each edit (note()) is an event in it:
 # the row's label as the title, the value in words, what it was and what it is. Undo, redo and rewind write the log's values back
@@ -297,6 +299,13 @@ func note(prop: StringName, now := -1) -> void:
 		return
 	var after: Variant = target.get(prop)
 	if ForgeLog.same(_seen[prop], after):
+		return
+	if opts.get("ops", {}).has(prop) and opts.has("via"):
+		target.set(prop, ForgeLog.copy(_seen[prop]))
+		opts.via.call(opts.ops[prop], after)
+		snapshot()  # (a verb may write more than this row)
+		if prop in fields:
+			fields[prop].refresh()
 		return
 	if log:
 		var label: String = title_for(prop, after)
