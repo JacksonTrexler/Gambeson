@@ -43,6 +43,8 @@ static func credit(r: Object, author: String) -> void:
 		r.set("ai", true)
 	elif r is Unit:  # (a unit's shown name is its nick: the node's own can't carry the ??)
 		r.nick = r.nick.strip_edges() + REVIEW if not r.nick.ends_with("??") else r.nick
+	elif r is SetPiece and r.locale:  # (a set piece's shown name is its place's)
+		credit(r.locale, author)
 	elif "name" in r and not str(r.get("name")).ends_with("??"):
 		r.set("name", str(r.get("name")).strip_edges() + REVIEW)
 

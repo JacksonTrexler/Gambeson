@@ -113,11 +113,11 @@ func _settled(l: Locale) -> Variant:
 
 # --- Words
 
-# A line holding several verbs is each of them ("paint stone 3,4 stamp shrine 10,2"); a verb that takes every word left (name, tags) is its line.
+# A line holding several verbs is each of them ("tags hut paint stone 3,4 stamp shrine 10,2"); a name is every word after it, whatever they are.
 func expand(line: String) -> PackedStringArray:
 	var ws := line.strip_edges().split(" ", false)
 	var table := verbs()
-	if ws.is_empty() or not table.has(StringName(ws[0].to_lower())) or table[StringName(ws[0].to_lower())].get("min", 1) == 0:
+	if ws.is_empty() or not table.has(StringName(ws[0].to_lower())) or ws[0].to_lower() == "name":
 		return PackedStringArray([line])
 	var out := PackedStringArray()
 	var cur := PackedStringArray()
