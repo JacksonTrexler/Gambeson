@@ -779,3 +779,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **The tile verbs know heal, empower, protect, energize, debuff, daze, damage (wt5-powerwords)**. (?948)
 - [x] **Power sigils on powered tiles, bramble on the briar ramp, one Grey chip, `Form.chips`, the Map tab's composed preview (wt5-powerlook)**. (?949)
 - [x] **Load budgets best of 3 scaled by the machine load; the Ground Help page lists powered tiles and the sigil legend (wt6-tilehelp)**. (?950)
+- [x] **Map tools: outline, brush 1 to 5, anchor drag, the ghost preview, the side-in-water warn, the worldforge and journeyforge Help (wt7-maptools)**. (?951)
+- [x] **Art parts at parity: drawn, decal and prop parts, the part sliders as verbs, pond and flowing water, the contrast ramps (wt7-tileparts)**. (?952)

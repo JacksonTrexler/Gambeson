@@ -370,6 +370,7 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | wt3-painter-preview and wt4-scale: painters draw the composed ground; Meadows chunks streamed, the idle prewarm (?946, ?947) | `painter_test.gd`, `groundlayer_test.gd` |
 | — | wt5: the tile verbs know the power words; powered tiles show a sigil by effect sign, the Map tab preview composed (?948, ?949) | `tileops_test.gd`, `tilecompose_test.gd`, `builders_test.gd` |
 | — | wt6: load budgets best of 3 scaled by the machine load; the Ground Help page lists powered tiles and the sigil legend (?950) | `dress_test.gd`, `groundlayer_test.gd`, `tilecompose_test.gd` |
+| — | wt7: map tools (outline, brush 5, anchor drag, the ghost, side in water) with the worldforge Help; drawn, decal and prop parts, the part sliders, pond and flowing water, the contrast ramps (?951, ?952) | `worldops_test.gd`, `worldforge_test.gd`, `tilecompose_test.gd`, `tileops_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
