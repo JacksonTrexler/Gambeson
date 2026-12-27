@@ -5,8 +5,8 @@ extends Test
 # (nothing per frame on the CPU); ground carrying `light` sheds glare (a light Zone) and stops when the ground goes.
 
 
-func arena() -> Dictionary:
-	var s: ArenaSetup = load("res://Arenas/duel.tres").copy()
+func arena(preset := "duel") -> Dictionary:
+	var s: ArenaSetup = load("res://Arenas/%s.tres" % preset).copy()
 	s.seed = 9
 	var n: Node = load("res://Scenes/arena.tscn").instantiate()
 	n.get_node("Battle/Arena").setup = s
@@ -33,28 +33,38 @@ func test_wet_mid_battle_sheen_and_over() -> void:
 	var g := GroundLayer.over(b.map, b.heights, b.layers)
 	b.painted.connect(g.repaint)
 	var c := _grass_cell(b)
-	var dry := g.look_of(c)
 	var sheen := func(lk: TileLook) -> bool: return lk.parts.any(func(p: TilePart) -> bool: return p.id == &"sheen")
+	var dry := g.look_of(c)
 	var before := g.signature(c)
+	var soak: Terrain = load("res://Terrain/flood.tres").duplicate()  # a wet layer with no art of its own (a soaking)
+	soak.art = null
+	soak.look = null
+	var l := b.lay_layer(c, soak)
+	g.flush()
+	ok(c.x > -99 and not sheen.call(dry) and sheen.call(g.look_of(c)) and g.signature(c) != before, "grass made wet mid-battle (a wet layer laid on it) is dressed with Sheen and its display cells recompose")
+	b._lift(c, l, &"test")
+	g.flush()
+	ok(not sheen.call(g.look_of(c)) and g.signature(c) == before, "dried, it is the same tile as before")
 	b.flood(c, 2, 3)
 	g.flush()
-	var wet := g.look_of(c)
 	var src := g.over_layer.get_cell_source_id(c)
 	var at := g.over_layer.get_cell_atlas_coords(c)
 	var frames := (g.tile_set.get_source(src) as TileSetAtlasSource).get_tile_animation_frames_count(at) if src >= 0 else 0
 	var ripple: TilePart = load("res://Assets/tiles/parts/ripple.tres")
-	ok(c.x > -99 and not sheen.call(dry) and sheen.call(wet) and g.signature(c) != before, "grass flooded mid-battle is wet: the dresser adds Sheen and its display cells recompose")
 	var drawn := 0
 	for t in GroundLayer.TOUCH:
 		drawn += 1 if g.over_layer.get_cell_source_id(c + t) >= 0 else 0
-	ok(drawn == 4 and frames == ripple.frames and not g.is_processing() and not g.has_method("_process"), "the Flood draws on Over's 4 display cells around it, %d frames played by the TileSet (no _process: no CPU a frame)" % frames)
-	var shallow := TileCompose.full(load("res://Terrain/flood.tres").art).get_pixel(5, 5)
-	var mid: Color = GroundLayer._pages[GroundLayer._sources.find(src)].get_pixel(at.x * 32 + 31, at.y * 32 + 31)  # c's centre: the BR corner of display cell c
-	ok(absf(mid.a - minf(LookTuning.current().over_alpha + LookTuning.current().over_step, LookTuning.current().over_max)) < 0.01 and shallow.a == 1.0, "a rank 2 Flood is drawn at its depth's alpha (%.2f)" % mid.a)
-	for l in b.layers[c].duplicate():
-		b._lift(c, l, &"test")
+	ok(drawn == 4 and frames == ripple.frames and not g.is_processing() and not g.has_method("_process"), "a Flood draws on Over's 4 display cells around it, %d frames played by the TileSet (no _process: no CPU a frame)" % frames)
+	ok(not sheen.call(g.look_of(c)), "under a Flood (art of its own, already wet: Ripple) the ground isn't dressed twice")
+	var alt := g.over_layer.get_cell_alternative_tile(c)
+	var mod := (g.tile_set.get_source(src) as TileSetAtlasSource).get_tile_data(at, alt).modulate.a if src >= 0 else -1.0
+	var lt := LookTuning.current()
+	var want := roundi(minf(lt.over_alpha + lt.over_step, lt.over_max) * 32) / 32.0
+	ok(absf(mod - want) < 0.001, "a rank 2 Flood alone is drawn at its depth's alpha (%.3f, want %.3f)" % [mod, want])
+	for k in b.layers[c].duplicate():
+		b._lift(c, k, &"test")
 	g.flush()
-	ok(not sheen.call(g.look_of(c)) and g.signature(c) == before and g.over_layer.get_cell_source_id(c) < 0, "drained, it dries: no Sheen, no Over, the same tile as before")
+	ok(g.over_layer.get_cell_source_id(c) < 0 and g.signature(c) == before, "drained: no Over, the same ground")
 	a.node.free()
 
 
@@ -73,4 +83,26 @@ func test_light_ground_sheds_glare() -> void:
 		"light ground (level 2) sheds glare: Perception's light kind 2 on it, 1 a tile out, none past")
 	b.paint(c, load("res://Terrain/grass.tres"))
 	ok(b.light_zone not in b.zones, "painted over, the glare goes with it")
+	a.node.free()
+
+
+# The flooded 40x30 arena (heights, ruins, a third of it under water) composes its Ground, Over, wash and rims inside the load budget
+# (groundlayer_test's, on the M3; the composer's caches warm, as after a run's first battle).
+func test_flooded_load_budget() -> void:
+	var a := await arena("flooded_ruins")
+	var b: Battle = a.battle
+	GroundLayer.disk = false
+	GroundLayer.forget()
+	var g := GroundLayer.over(b.map, b.heights, b.layers)  # warms the composer
+	g.free()
+	GroundLayer.forget()
+	var t0 := Time.get_ticks_usec()
+	g = GroundLayer.over(b.map, b.heights, b.layers)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var water := g.over_layer.get_used_cells().size()
+	print("    flooded_ruins 40x30: %d signatures, %d Over cells, composing %.1f ms" % [GroundLayer.slots(), water, ms])
+	g.free()
+	GroundLayer.forget()
+	GroundLayer.disk = true
+	ok(water > 100 and ms < 75.0, "a flooded 40x30 arena composes in %.1f ms (budget 75 ms on the M3), %d Over cells" % [ms, water])
 	a.node.free()

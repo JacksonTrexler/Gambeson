@@ -379,6 +379,8 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 	if not b.sight or f == null:
 		if fog:
 			fog.hide()
+		if b.ground:
+			b.ground.show_only(null)
 		return
 	var key := []
 	for a in b.members(f):
@@ -461,6 +463,8 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 			_ghost.erase(c)
 			_thaw(c)
 	_fog_clear = now
+	if b.ground:
+		b.ground.show_only(now)
 	if _memory_clip:
 		_memory_clip.queue_redraw()
 	fog.position = b.map.position + Vector2(rect.position) * TILE
@@ -498,7 +502,7 @@ func _freeze(b: Battle, c: Vector2i) -> void:
 			if b.ground.over_layer.get_cell_source_id(d) < 0:
 				memory_over.erase_cell(d)
 			else:
-				memory_over.set_cell(d, b.ground.over_layer.get_cell_source_id(d), b.ground.over_layer.get_cell_atlas_coords(d))
+				memory_over.set_cell(d, b.ground.over_layer.get_cell_source_id(d), b.ground.over_layer.get_cell_atlas_coords(d), b.ground.over_layer.get_cell_alternative_tile(d))
 
 
 # c back in sight: off the Ground memory, and a display cell none of whose corners stay frozen is let go.

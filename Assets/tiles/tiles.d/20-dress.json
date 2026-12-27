@@ -1,7 +1,7 @@
 {
   "_doc": "The tag dresser (docs/plans/tileparts.md 2.3; docs/plans/wt2-dress.md): tag -> parts (Assets/tiles/parts ids) drawn on any tile whose view carries the tag, at run time too (a tile flooded mid-battle is wet: Sheen). A part whose tag the look already carries, or that it has, is skipped. mask_variants / mask_vary: the dual-grid masks' inside reshaped by cell hash (border fixed), so a lone cell's silhouette varies; mask_min_island: a variant's despeckle (holes and specks under it, off the border, filled). Read by TileCompose and Util/tileforge.py.",
   "ai": true,
-  "mask_variants": 3,
+  "mask_variants": 2,
   "mask_vary": 0.22,
   "mask_min_island": 16,
   "dress": {
