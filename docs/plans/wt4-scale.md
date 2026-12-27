@@ -33,7 +33,10 @@
 - Tests: groundlayer_test.test_chunks_stream_seamless (Meadows chunks streamed 1 cell a slice equal one whole compose; mutation: queue() marking only the cell and not its 4 display cells -> 73 of 3757 cells differ, fails; reverted). No existing test changed.
 - Suite: start 18810+ (wt2b final 18811 checks, 0 failed); final 18897 checks, 0 failed (1857 tests); first run 18897, 1 failed (dress_test no-_process rule, fixed by the Drain child); soak 371 checks, 0 failed. tile.py, skill.py checks ok (known_tags stale, pre-existing).
 
+- Review fix (host): prewarm no longer hitches. Before: worst frame 44 ms | 175 (one edge's 16 masks, 42 ms; a macro noise band, 6 ms; a stale start time). Now: noise in 4-row bands, masks one at a time (`TileCompose.mask_one`, `put_masks`; `masks_v` is 16 of them, same pixels), terrains loaded a file a step, a step 3.7 ms at most; most work in one frame 6.3 ms here | 25 on target (was 44 | 175); the prewarm waits while the current scene is not ready or is under 30 frames old (a scene change or battle load). Total prewarm 4.3 s of work over ~510 frames (was 2.8 s); first-ever load after it 123 ms | 493 (cold numbers above unchanged: 664 | 2658, composing 47 | 186, disk 23 | 90).
+- Merged origin/main (wt3-painter-preview 12696ff9) cleanly; its GroundLayer helpers kept.
+
 ## Undone / next
-- First-ever load is still 480 ms on the target until the prewarm ends (or the first battle writes the atlas); a shipped atlas rejected (see Calls). Prewarm could pause during a battle's own load.
+- First-ever load is still ~490 ms on the target until the prewarm ends (or the first battle writes the atlas); a shipped atlas rejected (see Calls).
 - The prewarm does not draw the GPU's first page upload (about 70 ms of the remaining 120).
 - A cell the party can see while still queued shows the map's plain tile for a frame or two.
