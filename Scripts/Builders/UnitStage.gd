@@ -82,6 +82,9 @@ func build() -> void:
 		return
 	unit = p.instantiate()
 	_view.add_child(unit)
+	for c in unit.get_children():
+		if c is Control:
+			c.visible = false  # (its bars: the card says as much)
 	unit.position = Vector2.ZERO
 	builds += 1
 	_built_ms = Time.get_ticks_msec()
