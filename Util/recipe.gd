@@ -5,6 +5,9 @@ extends SceneTree
 # The recipe is what a forge writes beside a saved thing (<file>.recipe.json: titles with their values). The thing is blank() with each event applied in
 # order, then added as the forge's Add to game does: the game's own folder (or --to <dir>/), its tool's `check` after it. --agent: ai = true, ?? on
 # the shown name (CLAUDE.md). --role / --tree --after: where a skill is learned (skill.py wire). Exit 0 when it was added.
+# Words (Ops, docs/plans/soulforge-2.md 2.1): `--say "species dwarf"` (repeatable) instead of --recipe, or a recipe with `say` lines, goes through the
+# forge's verbs with the gates a player meets (a source run is a debug build: open). --from <scene>: start from that unit. Each refused line prints
+# as `line: why (near words)` and nothing is added (exit 1). `-- <kind> --words [verb]`: the verbs, or what each of a verb's words may be (god soul words).
 
 var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder}
 
@@ -19,19 +22,41 @@ func _build(args: PackedStringArray) -> int:
 		printerr("god build <kind> --recipe <file>: kind is one of %s" % [builders.keys()])
 		return 2
 	var opt := _options(args)
-	if not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe)):
-		printerr("god build %s --recipe <file>: no such recipe" % kind)
-		return 2
 	var b: Builder = builders[kind].new()
+	if opt.has("words"):
+		return _words(b, str(opt.words) if opt.words is String else "")
+	var says: Array = opt.get("say", [])
+	if says.is_empty() and (not opt.has("recipe") or not FileAccess.file_exists(str(opt.recipe))):
+		printerr("god build %s --recipe <file> | --say \"<verb> <words>\": no such recipe" % kind)
+		return 2
 	b.author = ForgeEditor.AGENT if opt.has("agent") else "person"
 	if opt.has("to"):
 		ForgeEditor.root = str(opt.to).trim_suffix("/") + "/"
 		IconBuilder.res_root = ForgeEditor.root
 		TerrainBuilder.res_root = ForgeEditor.root
 		SetPieceBuilder.res_root = ForgeEditor.root
-	if not b.rebuild(FileAccess.get_file_as_string(str(opt.recipe))):
-		printerr("%s: not a recipe" % opt.recipe)
+	var text := FileAccess.get_file_as_string(str(opt.recipe)) if opt.has("recipe") else JSON.stringify({kind = kind, say = says})
+	if opt.has("from"):  # a unit to start from (its whole state the first event, as the forge's Start from), then the words
+		var from: Variant = load(str(opt.from))
+		if from == null:
+			printerr("%s: no such scene" % opt.from)
+			return 2
+		b.item = b.adopt(from)
+		b.history = ForgeLog.new()
+		b.history.record(ForgeLog.BASE, {}, ForgeLog.state(b.item), "Start from", [str(opt.from).get_file()])
+		b.history.seal()
+		var ops := b.ops_for(b.item, b.history)
+		if ops == null or not ForgeLog.apply_recipe(b.item, text, ops):
+			printerr("%s: not a recipe" % kind)
+			return 2
+		b.refused.assign(ops.refused)
+	elif not b.rebuild(text):
+		printerr("%s: not a recipe" % opt.get("recipe", "--say"))
 		return 2
+	if not b.refused.is_empty():
+		for r: Dictionary in b.refused:
+			printerr("%s: %s%s" % [r.line, r.why, " (%s)" % ", ".join(r.near) if not r.near.is_empty() else ""])
+		return 1
 	if kind == "skill":  # where it is learned: the builder's Learned by, through skill.py wire
 		var sb := b as SkillBuilder
 		if opt.has("role"):
@@ -49,13 +74,38 @@ func _build(args: PackedStringArray) -> int:
 	return 0
 
 
-# `--name value` pairs, and bare `--flag`s as true.
+# The verbs a builder's Ops has (one a line: the verb, its words, what it does), or what each word of `verb` may be now, on a blank.
+func _words(b: Builder, verb: String) -> int:
+	var o := b.ops_for(b.blank(), null)
+	if o == null:
+		printerr("no verbs for this kind yet")
+		return 2
+	var table := o.verbs()
+	if verb == "":
+		for v: StringName in table:
+			print("%s %s: %s" % [v, " ".join(PackedStringArray(table[v].args)), table[v].get("doc", "")])
+		return 0
+	if not table.has(StringName(verb)):
+		printerr("%s: unknown (%s)" % [verb, ", ".join(Ops.nearest(verb, PackedStringArray(table.keys())))])
+		return 1
+	var args: Array = table[StringName(verb)].args
+	for i in args.size():
+		print("%s: %s" % [args[i], " ".join(o.words_for(StringName(verb), i))])
+	return 0
+
+
+# `--name value` pairs, and bare `--flag`s as true; `--say` may repeat (a list).
 func _options(args: PackedStringArray) -> Dictionary:
 	var out := {}
 	var i := 1
 	while i < args.size():
 		var key := args[i].trim_prefix("--")
-		if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+		if key == "say" and i + 1 < args.size():
+			if not out.has("say"):
+				out["say"] = []
+			out["say"].append(args[i + 1])
+			i += 2
+		elif i + 1 < args.size() and not args[i + 1].begins_with("--"):
 			out[key] = args[i + 1]
 			i += 2
 		else:

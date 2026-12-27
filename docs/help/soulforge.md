@@ -12,11 +12,18 @@ Soulforge makes units. Open it from the Crucible, or run `./gunit` (`Util/god ru
 - Beside the form, the persona line shows as it is, as a foe that makes it out reads it, and as a foe it fools reads it. A unit with a bio needs a look, a side, a temper and an appearance.
 
 ## Look
-- Its sprite and figure, its impression (vibe, aura), its body type by name (a figure of its own: behind the Soulkey) and whether facial hair is allowed (its species' rule, a `beard` tag, the Soulkey).
-- Dressing the figure is the Tavern's work, not Soulforge's.
+- Figure: its species, its body type (its species' own is free; any other is behind the Soulkey), the kind of figure (pose sheet, prefab doll, UV doll or a folk figure), a folk figure's style (from its class, or steady, nimble, heavy and the class styles) and its facial hair by length.
+- Halflings and elves need an unlock: the Soulkey, a class born to the species (the paladin's halfling), or the species' name as a tag on the unit (`Assets/parts/species.json`). Facial hair follows its species' rule and presentation, a `beard` tag, or the Soulkey.
+- A folk figure also has Build (arms, legs, torso and the rest of its proportions), Colours (each colour slot, and the robe or hat it wears) and Presets (whole looks to start from).
+- A greyed choice with a lock beside it is one the unit can't take yet. Dressing a figure piece by piece is still the Tavern's work.
+
+## Words
+Every pick in the Look tab, and the Class, Side and Epithet rows, is a verb: a line of words such as `species dwarf`, `figure folk battle-cleric`, `style class`, `build arms 1`, `tint robe crimson`, `beard short`, `name Brin Ash`. The same words build a unit with no screen, with the same locks a player meets (open in a run from the source):
+- `Util/god build unit --say "class cleric" --say "species dwarf"` (or `--recipe <file>` holding `{"kind": "unit", "say": [...]}`; `--from <scene>` starts from a unit). A word that names nothing is refused with the nearest words, `species dwarff: bad_word (dwarf)`, and nothing is added.
+- `Util/god soul words` lists the verbs; `Util/god soul words tint` lists what each word may be.
 
 ## Events and recipes
-Every pick is an event with a short title and its value ("Class": "Fighter", "Temper": "Brave", "Body": "Stout"). Undo, Redo and the History card move through them, and any event can be gone back to. Add to game writes the unit's recipe beside it (`<id>.recipe.json`): the last event of each title. Replaying a recipe on a blank unit makes the same unit.
+Every pick is an event with a short title and its value ("Class": "Fighter", "Temper": "Brave", "Body": "Stout"); a verb's is one event however much it changes (a species sets the figure's species and body too), and its recipe line is its words (`"say": "species dwarf"`). Undo, Redo and the History card move through them, and any event can be gone back to. Add to game writes the unit's recipe beside it (`<id>.recipe.json`): the last event of each title. Replaying a recipe on a blank unit makes the same unit.
 
 ## Add to game
 A player's unit is published to `user://content/units` once nothing is marked bad (a count shows on the button). A run from the source writes `Scenes/` instead. A published unit joins the armies and arenas by its tags, and shows under Start from.
