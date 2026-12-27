@@ -1,0 +1,130 @@
+{
+  "_doc": "Powered tiles read at a glance (docs/plans/wt5-powerlook.md). TileCompose.power_words(terrain): each effect in its effects, afflicts, at_end (not one whose stat is in `sigil_quiet`: the ground's own look says it) gives a word by the first key of `sigils` it matches: '<effect tag><sign>', then '<stat><sign>', then '<sign>' (sign: '+' if Effect.helps() > 0, else '-'). At most one helpful word and one harmful word a tile, the first of each. The words join the tile's view tags, so the tag dresser (`dress`, merged with 20-dress.json) draws their sigil prop. Helpful sigils sit bottom-right and harmful bottom-left, and the two sets never share a shape (colour-blind safe: tile.py check). A terrain tagged with the word itself gets the sigil too. AI-made.",
+  "ai": true,
+  "sigil_quiet": [
+    "concealment",
+    "cover"
+  ],
+  "sigils": {
+    "regen+": "heal",
+    "heal+": "heal",
+    "hp+": "heal",
+    "mitigate+": "protect",
+    "defense+": "protect",
+    "ap+": "energize",
+    "dex_ap+": "energize",
+    "power_siphon+": "energize",
+    "+": "empower",
+    "regen-": "damage",
+    "poison-": "damage",
+    "bleed-": "damage",
+    "cinders-": "damage",
+    "ap-": "daze",
+    "dex_ap-": "daze",
+    "sleep-": "daze",
+    "information-": "daze",
+    "scrambled-": "daze",
+    "entrance-": "daze",
+    "-": "debuff"
+  },
+  "sigil_helpful": [
+    "heal",
+    "protect",
+    "energize",
+    "empower"
+  ],
+  "sigil_harmful": [
+    "damage",
+    "daze",
+    "debuff"
+  ],
+  "dress": {
+    "heal": [
+      "sigil_plus"
+    ],
+    "protect": [
+      "sigil_shield"
+    ],
+    "energize": [
+      "sigil_spark"
+    ],
+    "empower": [
+      "sigil_chevron"
+    ],
+    "damage": [
+      "sigil_spike"
+    ],
+    "daze": [
+      "sigil_zed"
+    ],
+    "debuff": [
+      "sigil_down"
+    ]
+  },
+  "props": {
+    "sigil_plus": [
+      "..0000..",
+      "..0330..",
+      "00033000",
+      "03333330",
+      "03333330",
+      "00033000",
+      "..0330..",
+      "..0000.."
+    ],
+    "sigil_shield": [
+      "0000000",
+      "0333330",
+      "0332330",
+      "0333330",
+      ".03330.",
+      "..030..",
+      "...0..."
+    ],
+    "sigil_spark": [
+      "...000",
+      "..0330",
+      ".0330.",
+      "033330",
+      ".0330.",
+      "0330..",
+      "000..."
+    ],
+    "sigil_chevron": [
+      "...0...",
+      "..030..",
+      ".03330.",
+      "0330330",
+      "030.030",
+      "00...00"
+    ],
+    "sigil_spike": [
+      "00...00",
+      "030.030",
+      ".03030.",
+      "..030..",
+      ".03030.",
+      "030.030",
+      "00...00"
+    ],
+    "sigil_zed": [
+      "0000000",
+      "0333330",
+      "0000330",
+      "..0330.",
+      ".0330..",
+      "0330000",
+      "0333330",
+      "0000000"
+    ],
+    "sigil_down": [
+      "..000..",
+      "..030..",
+      "..030..",
+      "0003000",
+      ".03330.",
+      "..030..",
+      "...0..."
+    ]
+  }
+}

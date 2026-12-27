@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"sigil_zed"
+name = "Daze sigil ??"
+kind = &"prop"
+slots = Dictionary[StringName, StringName]({&"prop": &"sigil.bane"})
+pattern = &"sigil_zed"
+offset = Vector2i(-9, 9)
+noise_seed = 406

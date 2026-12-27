@@ -153,7 +153,10 @@ func test_a_tile_of_parts_alone_publishes_replays_and_tries() -> void:
 	var card := cards.find_child("Card pebbles", true, false)
 	ok(card != null and card.find_child("Remove", true, false) != null and cards.find_child("Card flagstone", true, false).find_child("Remove", true, false) == null, "a part has Remove, the ground does not")
 	var colour := bl.form.find_child("Colour", true, false).find_child("Grey", true, false) as Button
-	ok(colour != null and colour.icon != null, "a ramp chip carries its tones")
+	var row := bl.form.find_child("Colour", true, false)
+	var parts_row := bl.form.find_child("Parts", true, false)
+	ok(colour != null and colour.icon != null and row.find_child("Gray", true, false) == null and parts_row.find_children("Mend sigil*", "", true, false).is_empty() and parts_row.find_children("Pebbles*", "", true, false).size() > 0,
+		"a ramp chip carries its tones, one chip a ramp (Grey, no Gray); no power sigil to pick (the dresser draws those)")
 	var views := bl.preview.find_child("Views", true, false)
 	ok(views != null and views.get_child_count() == 4, "the field, island, inlet and 1x views are in the preview")
 	var field: TileField = views.get_child(0)
@@ -207,3 +210,17 @@ func test_start_from_a_recipe_says_its_words() -> void:
 	ok(t.name == "Glowing Bog ??" and t.art != null and &"wet" in t.tags and t.at_end.size() == 1, "it is the tile its words say (%s)" % t.name)
 	ok(bl.history.events.all(func(e: Dictionary) -> bool: return e.has("verb")) and bl.history.events.size() >= 4, "its history is the verbs, undoable one at a time")
 	sb[0].free()
+
+
+# The seven power words (wt5-powerwords): each says an effect on a turn-end line and finds the one meant, by file, stem (daze: dazed) or the table's alias
+# (damage: venom, not the damage stat's buff Charge!); a word that hurts lands on an effect that does, and each describes itself for the tooltip and Help.
+func test_the_power_words_find_their_effects() -> void:
+	var want := {heal = "heal", empower = "empower", protect = "protect", energize = "energize", debuff = "debuff", daze = "dazed", damage = "venom", poison = "venom"}
+	var hurts := ["debuff", "daze", "damage", "poison"]
+	for w: String in want:
+		var t := Terrain.new()
+		var r := TileOps.new(t, ForgeLog.new()).say("on_turn_end " + w)
+		var e: Effect = t.at_end[0] if r.ok and t.at_end.size() == 1 else null
+		ok(e != null and e.resource_path == "res://Effects/%s.tres" % want[w], "%s says Effects/%s.tres (%s)" % [w, want[w], e.resource_path if e else r])
+		if e:
+			ok((e.helps() < 0) == (w in hurts) and e.describe().length() > 3 and not e.describe().contains("{"), "%s %s: %s" % [w, "hurts" if w in hurts else "helps", e.describe()])

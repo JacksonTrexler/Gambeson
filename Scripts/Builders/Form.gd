@@ -385,6 +385,42 @@ static func label(t: String, variation := &"") -> Label:
 	return l
 
 
+# A row of choices under a title (the verb builders' chips: Tile, Look, Starter): each entry {label, on, pick, ok?, icon?} a toggle,
+# pressed when `on`, saying `pick` when pressed; one with `ok` false is greyed with a lock beside it; `icon` beside its word (a ramp's tones).
+static func chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
+	var row := HBoxContainer.new()
+	row.name = title
+	row.add_theme_constant_override(&"separation", 3)
+	var l := label(title, &"Muted")
+	l.custom_minimum_size.x = 58
+	l.clip_text = true
+	row.add_child(l)
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override(&"h_separation", 2)
+	flow.add_theme_constant_override(&"v_separation", 1)
+	row.add_child(flow)
+	for e in entries:
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override(&"separation", 1)
+		var b := Button.new()
+		b.name = String(e.label).validate_node_name()
+		b.text = e.label
+		b.toggle_mode = true
+		b.icon = e.get("icon")
+		b.button_pressed = e.on
+		cell.add_child(b)
+		if e.get("ok", true):
+			b.pressed.connect(e.pick)
+		else:
+			freeze(b)
+			var lock := Lock.new()
+			lock.name = &"Lock"
+			cell.add_child(lock)
+		flow.add_child(cell)
+	into.add_child(row)
+
+
 # A titled group: a card with its heading (a button that opens and closes it when `open` is given), the box returned for its
 # rows. An empty heading makes a card with no heading.
 static func section(into: Control, heading: String, open: Variant = null) -> VBoxContainer:

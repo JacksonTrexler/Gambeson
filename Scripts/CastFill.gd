@@ -62,11 +62,11 @@ static func stats_of(s: Skill) -> Array[StringName]:
 	return out
 
 
-# Its reticle's colours: each stat's tag colour (Tags.color(): str red, wis teal...), two for a two-stat skill.
+# Its reticle's colours: each stat's colour (Hue.stat_color(): the hexagon's, Settings > Visual), two for a two-stat skill.
 static func colors(s: Skill) -> Array[Color]:
 	var out: Array[Color] = []
 	for x in stats_of(s):
-		out.append(Tags.color(Skill.STAT_TAGS.find_key(x) if Skill.STAT_TAGS.find_key(x) != null else x))
+		out.append(Hue.stat_color(x))
 	return out
 
 

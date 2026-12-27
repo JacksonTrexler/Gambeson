@@ -234,7 +234,10 @@ func test_scenario_builder_previews_its_ground() -> void:
 	var bl := await builder("scenario")
 	start_from(bl, "Duel")
 	var img: Image = bl.map_image(bl.item)
-	ok(img.get_size() == Vector2i(bl.item.size), "the map preview is a pixel a tile")
+	ok(img.get_size() == Vector2i(bl.item.size), "the map image (the Scenario tab's marks) is a pixel a tile")
+	bl.draw_preview(bl.preview)
+	var mini := bl.preview.find_child("Map", true, false) as RowsView
+	ok(mini != null and mini.readonly and mini.span == bl.item.size and mini.under != null, "the map preview is the composed ground, view-only, the map's size")
 	bl.item.sides.resize(1)
 	ok("two sides" in bl.problems(), "one side is not a scenario")
 	bl.free()

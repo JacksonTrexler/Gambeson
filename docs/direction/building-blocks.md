@@ -29,6 +29,7 @@ Never: a `Battle._cast` branch naming a skill, a `stat(&"x")` read for a one-ski
 - **Exhaustion:** `Scripts/Exhaustion.gd`. Repeated use wears; the `Wear` payload is editable.
 - **Perception:** `Scripts/Perception.gd`. What a unit knows about another: `unit()` reads, `vague()`, `kind_noun()` for dim units, `blur_of()` for blurred odds, `skew_read()`. The HUD shows only what the controlled unit perceives.
 - **Tile stacks:** `Scripts/TileStack.gd`, `Terrain.gd`. Layers can mask, react to damage tags (flammable, windswept), mend and lapse. A new ground effect is a layer, not a parallel dictionary.
+- **Stat and bar colours:** `Scripts/Hue.gd` (the user, 2026-12-23: "use composable system for adaptive stat / resource bar coloring"). Three steps: a stat's hue (`stat_color()`: Settings > Visual, else `Tuning/hue.tres`), its strength by score (`level()`), then each state on it (`paint()` with `states_of()` / `skill_states()`: boosted, cursed). A state is a `HueLayer` entry in the tuning, so a new one needs no drawing code. `StatHexagon`, `SkillSlot` (the stat fill, `Hue.impact()`) and the card's HP bar draw through it; give any new stat-coloured or adaptive bar the same path, not a colour of its own.
 - **Pacing:** `Scripts/Pace.gd`. Coroutine slicing with a `whole()` twin for tests.
 - **Determinism:** one `Battle.rng`. Never use `randi()` or `pick_random()` in rules. The soak digest guards it.
 
@@ -58,7 +59,7 @@ Moments to hook (from `Scripts/Behaviour.gd`, 79 hooks; the common ones): `apply
 
 ## 4. Tuning resources (where numbers live)
 
-Pattern: `Scripts/<Name>Tuning.gd` (`class_name`, commented `@export`s) plus `Tuning/<name>.tres`. There are 44 today: ai, anim, anticipation, anxiety, ap, area, arena, army, astral, bedlam, camera, camera_feel, check, death_fx, drone, forecast, hud, illusion, judgement, knowledge, librarium, locale, look, memory, meta_advice, move, neutral, pack, partner, prediction, rest, scout, setpieces, social, spawn, stack, stats, strategy, suggestion, swarm, temper, void.
+Pattern: `Scripts/<Name>Tuning.gd` (`class_name`, commented `@export`s) plus `Tuning/<name>.tres`. There are 44 today: ai, anim, anticipation, anxiety, ap, area, arena, army, astral, bedlam, camera, camera_feel, check, death_fx, drone, forecast, hud, hue, illusion, judgement, knowledge, librarium, locale, look, memory, meta_advice, move, neutral, pack, partner, prediction, rest, scout, setpieces, social, spawn, stack, stats, strategy, suggestion, swarm, temper, void.
 - Add a knob to the tuning file of the system it belongs to. Make a new tuning file only for a new system.
 - Each `@export` gets a comment covering what it does, its unit, which function reads it, and the user's words if they gave the idea.
 - Tests restore tuning between runs (`_untune()`), so a test may set knobs freely.
