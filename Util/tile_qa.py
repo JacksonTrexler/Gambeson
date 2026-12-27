@@ -284,7 +284,7 @@ def terrain_tags(tid):
     return re.findall(r'&"([^"]+)"', m.group(1)) if m else []
 
 
-def dresser():  # {tag: [part ids]} from tiles.json's merged `dresser` (tiles.d/20-dress.json), if the dresser is there yet
+def dresser():  # {tag: [part ids]}: the merged knobs' `dress` table (tiles.d/20-dress.json, wt2-dress: "dress": {tag: [part ids]}); `dresser` also read
     d = tf.K.get("dresser") or tf.K.get("dress") or {}
     d = d.get("tags", d) if isinstance(d, dict) else {}
     return {t: ([v] if isinstance(v, str) else list(v)) for t, v in d.items() if not t.startswith("_") and isinstance(v, (str, list))}
