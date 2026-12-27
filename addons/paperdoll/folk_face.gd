@@ -226,6 +226,15 @@ static func lid_depths(ctx: Dictionary, which: String) -> Dictionary:
 	return out
 
 
+# An eye set's height in rows, read once (per cut it read the texture back: slow on a GPU, and null on the dummy renderer after a while).
+static var _rows := {}
+static func _set_rows(which: String) -> int:
+	if not _rows.has(which):
+		var img := UvFigure.part(UvFigure.UV + "eyes/eyes-%s-ai.png" % which).image()
+		_rows[which] = img.get_height() if img else 2
+	return _rows[which]
+
+
 # The eye layer {Vector2i: Color} from the eyes' spot (eye_at): the set's two eyes, the right one moved to the head's own gap, both by
 # the gaze, and 1 px the way the head is turned (at 2 the far eye is round the head). hp: the head as drawn this frame.
 static func eyes(ctx: Dictionary, which: String, pose: Dictionary, turn: int, hp: Dictionary) -> Dictionary:
@@ -249,7 +258,7 @@ static func eyes(ctx: Dictionary, which: String, pose: Dictionary, turn: int, hp
 				break
 		return moved
 	var lid: Dictionary = made["lid"] if not made.is_empty() else lid_depths(ctx, which)
-	var eh := 2 if not made.is_empty() else UvFigure.part(UvFigure.UV + "eyes/eyes-%s-ai.png" % which).image().get_height()  # the set's own rows
+	var eh := 2 if not made.is_empty() else _set_rows(which)  # the set's own rows
 	var rows: Array = (conf().get("eyes", {}) as Dictionary).get("rows", [-1, 1])
 	var lo := int(rows[0])
 	var hi := int(rows[1])
