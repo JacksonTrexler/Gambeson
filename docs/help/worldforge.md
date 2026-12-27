@@ -4,6 +4,9 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 
 ## Tile
 - **Start from** any tile there is, or blank. The form is the tile's own fields, grouped as in its script: what it costs to enter, its tags, its effects, its trap and its layer.
+- **Words** takes a tile said in plain words: "green wet glowy" tints the ground green, makes it wet (with a sheen) and makes it glow. A colour word picks a ramp (green, brown, grey, blue, teal...), a describing word stands for a few changes (glowy, rocky, mossy, rough, sticky...), and a tag, a part or an effect works by its own name. A word it doesn't know is refused, with the nearest words it does know.
+- **Parts** builds the look from parts: **Ground** (Loam, Turf, Flagstone), **Colour**, **Parts** drawn over it (Pebbles, Tufts, Sheen, Ripple), **Glow** 0 to 3 (a glowing tile is also light), **Edge** (how it meets lower ground) and **Tags**. **On step** and **On turn end** pick an effect put on whoever steps on it or ends a turn on it.
+- Each chip, the name and the Words box make one event each, so undo takes back one change at a time, whichever way it was made.
 - **Look** is the tile's 32x32 art. **Pen**, **Fill**, **Line** and **Pick** work as in the icon editor; **B**, **G**, **L** and **I** are their keys. A stroke is one event, "Pixel".
 - The preview is a 3x3 swatch with the tile among a neighbour (**Beside** picks which) and beside itself, so an edge that doesn't join shows.
 - **Try it** lays a small patch of it in an arena and plays there.
@@ -23,6 +26,13 @@ Worldforge makes ground: a kind of tile, the set pieces that lay it, and whole m
 - The map shows each tile's height (darker is lower), water in blue, each side's anchor as a square in its colour, and on the Height tool the painted heights as digits. Painted heights are exact: they ignore the dry ground a side usually stands on, and the flood runs over them.
 - A stroke is one event titled by the map, with the brush: "Moat": "Stone". An anchor is "Anchor": a faction. Pieces your tags call for still lay over painted ground.
 - **Try it** plays the map. **Save** keeps it as your own arena (the Arena screen lists it); **Add to game** writes `Arenas/<id>.tres` in a run from the source.
+
+## Words from the command line
+- `god tile Bog green wet glowy --on-turn-end poison` makes the same tile the Tile tab makes from the same picks, with the same recipe: one event per word. Poison is found by what it does, so it is Venom.
+- `--on-step` puts an effect on whoever steps on it; `--agent` marks it AI-made (?? after its name); `--to <folder>` writes there instead of the game's folders.
+- `god tile words` lists the verbs (name, ground, part, tint, glow, edge, over, cost, exit, tag, on_step, on_turn_end, while_on, save); `god tile words tint` lists what one may say.
+- `god build tile --say "tint #5a8a3a" --say "part pebbles"` says verb lines one at a time. `python3 Util/tile.py new bog --words "green wet glowy"` goes the same way.
+- A refused word prints as `word: bad_word (nearest words)`, and nothing is added. Start from a tile made this way opens its recipe, so undo walks its words back.
 
 ## Saving
 - **Save** keeps a draft. **Add to game** writes the game's own files in a run from the source (a tile as `Terrain/<id>.tres` and `Tiles/<id>.png`, a piece as `SetPieces/<id>.tres`, a map as `Arenas/<id>.tres`), and in a released game publishes to your user folder (`content/terrain`, `content/setpieces`), where the arena setup lists a piece's tags.

@@ -468,6 +468,20 @@ func rebuild(text: String) -> bool:
 	return true
 
 
+# Opens a recipe's text in the forge as the thing and its history (a tile god tile made, opened in the Tile tab): undo, redo, rewind and the
+# History card walk its events. False, and nothing changed, if it is not a recipe.
+func open_recipe(text: String) -> bool:
+	var old := history
+	if not rebuild(text):
+		return false
+	if old.changed.is_connected(_history_changed):
+		old.changed.disconnect(_history_changed)
+	_use(history)
+	show_item(item)
+	_history_changed()
+	return true
+
+
 # The verbs on o recording into h (Ops: Scripts/Forge/Ops.gd), or null for a builder with none yet.
 func ops_for(_o: Object, _h: ForgeLog) -> Ops:
 	return null

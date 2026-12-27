@@ -8,6 +8,8 @@
 #   god test                  import, then run every Tests/*_test.gd headless
 #   god build unit --say "species dwarf" [--say ...] [--from <scene>]  words through the forge's verbs, then Add to game (refusals: line: why)
 #   god soul words [verb]     Soulforge's verbs, or what each of a verb's words may be (the menu an agent reads)
+#   god tile Bog green wet glowy [--on-turn-end poison] [--on-step W] [--agent] [--to <dir>]  a tile said in words (TileOps), then Add to game
+#   god tile words [verb]     the Tile tab's verbs, or what each of a verb's words may be
 #   god build <kind> --recipe <file>  replay a recipe headless and add the thing to the game (skill, effect, item, terrain, unit, setpiece, journey; --agent, --role R, --tree T --after S, --to <dir>)
 #   god build <kind>          a builder: skill, unit, scenario, ui or icon (Scenes/Builders/; ./gskill ./gunit ./gscenario ./gui; icon: the pixel editor on a skill picked), or crucible (the hub of the forges; ./gforge)
 #   god sound                 the Sound Lab: audition, shape, review and export sounds (Scenes/SoundLab/; ./gsound)
@@ -43,9 +45,9 @@ stale() {
         -newer "$stamp" -print -quit)" ]
 }
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
-if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
+if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
-usage() { sed -n '2,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+usage() { sed -n '2,18s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
     run)    exec "$godot" --path "$root" "$@" ;;
     build)  kind=${1:-}; shift
@@ -54,6 +56,9 @@ case $cmd in
             exec "$godot" --path "$root" --scene "res://Scenes/${scene}.tscn" "$@" ;;
     soul)   [ "${1:-}" = words ] || { echo "god soul words [verb]" >&2; exit 1; }; shift
             exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- unit --words ${1:+"$1"} ;;
+    tile)   if [ "${1:-}" = words ]; then shift; exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- terrain --words ${1:+"$1"}; fi
+            [ -n "${1:-}" ] || { echo "god tile <name> <words...> [--on-turn-end W] [--on-step W] [--agent] [--to dir]" >&2; exit 1; }
+            exec "$godot" --headless --path "$root" -s res://Util/recipe.gd -- tile "$@" ;;
     sound)  exec "$godot" --path "$root" --scene res://Scenes/SoundLab/sound_lab.tscn "$@" ;;
     debug)  exec "$godot" --path "$root" -d "$@" ;;
     import) reimport "$@" ;;

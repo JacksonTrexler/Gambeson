@@ -82,6 +82,8 @@ func test_gates_hold_for_words() -> void:
 	ok(u.race.name == "Human", "a recipe's `say` meets the same lock (its path's value is not written past it)")
 	r = ops.say("species dwarff")
 	ok(r.why == &"bad_word" and "dwarf" in r.near, "a word that names nothing is refused with the nearest (%s)" % [r.near])
+	r = ops.say("species qqzx")
+	ok(r.why == &"bad_word" and not r.near.is_empty() and r.near.size() <= Ops.NEAR_MAX, "nothing near: some allowed words anyway (%s)" % [r.near])
 	Game.stash.assign([load("res://Items/soulkey.tres")])
 	ok(ops.say("species halfling").ok and u.race.name == "Halfling", "the Soulkey opens it")
 	Game.stash.clear()
@@ -110,6 +112,82 @@ func test_one_verb_is_one_undo_step() -> void:
 	ok(line.get("say") == "species dwarf", "its recipe line is the words (%s)" % [line])
 	u.free()
 	Expanded.debug = _debug
+
+
+# --- ws2-unitverbs (SoulOps_unit.gd): a unit's skills, stats, temper and persona, by words or in the Unit and Persona forms.
+
+const WORDS_UNIT := ["name Hob", "class cleric", "learn strike", "learn heal 2", "learn kick", "temper brave", "adjective beautiful", "adjective horrific",
+		"property aquatic", "clout nemes 1", "appearance warden", "look bellows"]
+
+
+func test_unit_words_and_the_unit_and_persona_forms_make_the_same_unit() -> void:
+	Expanded.debug = false
+	Game.stash.clear()
+	var said := UnitBuilder.new()
+	ok(said.rebuild(JSON.stringify({kind = "unit", say = WORDS_UNIT})) and said.refused.is_empty(), "a words recipe for a full unit replays with nothing refused (%s)" % [said.refused])
+	var s: ForgeShell = load(SOULFORGE).instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	tree.root.add_child(s)
+	await tree.process_frame
+	var unit: UnitBuilder = s.current
+	unit.item.nick = "Hob"  # (the name verb's, as the box would set it)
+	unit.form.snapshot()
+	unit.form.fields[&"role"].write(load("res://Roles/cleric.tres"))
+	var slots: Array[Slot] = []
+	for w: Array in [["strike", 1], ["heal", 2], ["kick", 1]]:
+		var sl := Slot.new()
+		sl.skill = load("res://Skills/%s.tres" % w[0])
+		sl.rank = w[1]
+		slots.append(sl)
+	unit.form.fields[&"learned"].write(slots)
+	ok(unit.history.events[-1].get("verb") == &"learn" and unit.history.events.filter(func(e: Dictionary) -> bool: return e.get("verb") == &"learn").size() == 3, "the Skills row says the learn verb, a line a skill")
+	s.select(1)
+	await tree.process_frame
+	var persona: UnitBuilder = s.current
+	persona._give()
+	persona.form.fields[&"behaviour"].write(&"brave")
+	persona.form.fields[&"appearance"].write("Warden")
+	persona.form.fields[&"adjectives"].write(Array(["Beautiful", "Horrific"], TYPE_STRING, &"", null))
+	var props: Array[Property] = [load("res://Properties/aquatic.tres")]
+	persona.form.fields[&"properties"].write(props)
+	var clout: Dictionary[Faction, int] = {load("res://Factions/nemes.tres"): 1}
+	persona.form.fields[&"clout"].write(clout)
+	s.select(2)
+	await tree.process_frame
+	s.current.form.fields[&"look"].write(load("res://Units/Bellows.png"))
+	var u: Unit = unit.item
+	ok(ForgeLog.same_state(said.item, u), "the same unit, said or made in the forms")
+	said.item.name = u.name
+	ok(_text(said.item, "user://soulops_c.tscn") == _text(u, "user://soulops_d.tscn"), "and the same scene text")
+	ok(u.bio.also.is_empty() and u.bio.adjectives == ["Beautiful", "Horrific"] and u.learned[1].rank == 2 and u.bio.clout.size() == 1, "a class, three skills (one at rank II), a temper, two adjectives, a property, a clout")
+	ok(said.problems().is_empty() and ContentCheck.problems("unit", _pack(said.item), "user://x.tscn").is_empty(), "ContentCheck passes on it (%s)" % [said.check()])
+	# list verbs take away, and name nothing they don't know
+	var ops := SoulOps.new(u, unit.history)
+	ok(ops.say("adjective -horrific").ok and u.bio.adjectives == ["Beautiful"] and ops.say("forget strike").ok and u.learned.size() == 2, "a leading - and forget take away")
+	var r := ops.say("learn stirke")
+	ok(r.why == &"bad_word" and "strike" in r.near, "a skill that is none is refused with the nearest (%s)" % [r.near])
+	ok(ops.say("adjective -rotting").why == &"bad_word" and ops.say("temper brav").why == &"bad_word", "so is a word not held, a temper that is none")
+	# expanded verbs wait for the key and Key what they change
+	var lock := SoulOps.new(u, ForgeLog.new())
+	ok(lock.say("stat str 9").why == &"locked" and lock.say("level 5").why == &"locked" and lock.say("hp 30").why == &"locked" and u.strength == 5, "stat, level and hp are locked in a release build")
+	ok(lock.say("learn acceptance 9").why == &"locked" and lock.say("learn acceptance 1").ok, "a rank past the skill's cap too")
+	Game.stash.assign([load("res://Items/soulkey.tres")])
+	var keyed := UnitBuilder.new()
+	ok(keyed.rebuild(JSON.stringify({kind = "unit", say = ["stat str 9", "level 3", "hp 30"]})) and keyed.refused.is_empty() and keyed.item.strength == 9 and keyed.item.level == 3 and keyed.item.max_hp == 30, "the Soulkey opens them")
+	ok(keyed._keyed() and Content.is_keyed(keyed.item), "and what they changed is Keyed")
+	Game.stash.clear()
+	for b in [said, keyed]:
+		b.item.free()
+		b.free()
+	s.free()
+	Expanded.debug = _debug
+
+
+func _pack(u: Unit) -> PackedScene:
+	var p := PackedScene.new()
+	p.pack(u)
+	return p
 
 
 # ws2-dress (docs/plans/ws2-dress.md): wear, hair and garb said as words, and the same picks pressed in the Look tab's dresser (its cells, a

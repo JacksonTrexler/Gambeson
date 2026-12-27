@@ -40,6 +40,7 @@ func verbs() -> Dictionary:
 		&"beard": {args = ["length"], title = "Facial hair", doc = "facial hair, by length"},
 	}
 	t.merge(DRESS)  # wave 2: what a figure wears and holds
+	t.merge(SoulOpsUnit.verbs())  # the unit's persona and skill verbs (SoulOps_unit.gd)
 	return t
 
 
@@ -91,7 +92,7 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["none"]) + PackedStringArray(Tavern.BEARD_LENGTHS)
 		&"wear", &"hair", &"garb", &"hold":
 			return _dress_words(verb, arg, said)
-	return PackedStringArray()
+	return SoulOpsUnit.words_for(self, verb, arg, said)
 
 
 func shown(verb: StringName, word: String) -> String:
@@ -115,10 +116,12 @@ func shown(verb: StringName, word: String) -> String:
 		&"build":
 			var k := _build_key(word)
 			return str(k[1]) if not k.is_empty() else word
-	return word.capitalize()
+	return SoulOpsUnit.shown(self, verb, word) if SoulOpsUnit.owns(verb) else word.capitalize()
 
 
 func words_of(verb: StringName, value: Variant) -> Array:
+	if SoulOpsUnit.owns(verb):
+		return SoulOpsUnit.words_of(verb, value)
 	if value == null:
 		return ["none"]
 	if value is Resource:
@@ -195,7 +198,7 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return _garb(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "", str(words[3]) if words.size() > 3 else "")
 		&"hold":
 			return _hold(w0, str(words[1]).to_lower())
-	return {why = &"unknown"}
+	return SoulOpsUnit.plan(self, verb, words)
 
 
 # The base's plan, then a plan's own slot key when it gives one (a garb key-value line: "garb robe sleeves").

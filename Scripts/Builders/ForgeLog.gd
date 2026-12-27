@@ -82,6 +82,42 @@ func group(title: String, verb: StringName, words: Array, writes: Array, shown: 
 	return e
 
 
+# Folds the last event into the one before it when both are one verb's slot said within ForgeTuning.merge_ms (a name typed a key at a time
+# through its verb): one undo step, as record() merges a drag; back where it began, no event. Opt-in: the caller says when typing is typing.
+func fold_last() -> void:
+	if cursor < 2 or cursor != events.size():
+		return
+	var a := events[cursor - 2]
+	var b := events[cursor - 1]
+	if not a.has("verb") or not b.has("verb") or a.k != b.k or int(b.at) - int(a.at) > ForgeTuning.current().merge_ms:
+		return
+	var befores := {}
+	for w: Array in (a.g if a.has("g") else [[a.p, a.b, a.a]]):
+		befores[w[0]] = w[1]
+	var writes: Array = b.g if b.has("g") else [[b.p, b.b, b.a]]
+	for w: Array in writes:
+		if befores.has(w[0]):
+			w[1] = befores[w[0]]
+	for w: Array in (a.g if a.has("g") else [[a.p, a.b, a.a]]):
+		if not writes.any(func(x: Array) -> bool: return x[0] == w[0]):
+			writes.append(w)
+	writes = writes.filter(func(x: Array) -> bool: return not same(x[1], x[2]))
+	events.remove_at(cursor - 2)
+	cursor -= 1
+	if writes.is_empty():
+		events.pop_back()
+		cursor -= 1
+		changed.emit()
+		return
+	b.p = writes[0][0]
+	b.b = writes[0][1]
+	b.a = writes[0][2]
+	b.erase("g")
+	if writes.size() > 1:
+		b.g = writes
+	changed.emit()
+
+
 # A verb event's line as said: "species dwarf".
 static func line_of(e: Dictionary) -> String:
 	return " ".join(PackedStringArray([String(e.verb)] + Array(e.get("w", []))))

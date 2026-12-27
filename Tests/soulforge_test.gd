@@ -86,7 +86,7 @@ func test_every_pick_is_an_event_and_the_recipe_replays_to_the_same_unit() -> vo
 	var titles: Array = unit.history.events.map(func(e: Dictionary) -> String: return e.t)
 	var temper := unit.history.events.filter(func(e: Dictionary) -> bool: return e.t == "Temper")
 	ok(temper.size() == 1 and temper[0].v == ["Brave"] and temper[0].p == "bio/behaviour", "a pick is titled by its atom: \"Temper\": \"Brave\" (%s)" % [titles])
-	for t in ["Name", "Class", "Strength", "Persona", "Appearance", "Adjectives", "Look"]:
+	for t in ["Name", "Class", "Strength", "Persona", "Appearance", "Adjective Weathered", "Look"]:
 		ok(t in titles, "%s is an event" % t)
 	var text := unit.history.recipe_text("unit")
 	var fresh := unit.blank()
