@@ -262,6 +262,8 @@ def C(stage, tw=None, **k):
             g = {"al": copy.deepcopy(f["al"]), "ar": copy.deepcopy(f["ar"]), "w": f.get("w", 86), "back": ["ar"], "over": f.get("over", False)}
             if t == "onehand":  # a mace or hammer stays down at the side while the near hand lifts the symbol
                 g.update({"ar": copy.deepcopy(SIDE), "w": 86})
+            if t == "tome":  # the near hand holds the open tome where the tweak sets it (folk_tome TWEAKS.tome)
+                del g["al"]
             e = f.get("energy")
             if isinstance(e, dict):  # the energy back where the frame put it (the tweak swapped its hand and pushed it out); its size kept, so a charge still grows
                 g["energy"] = {"at": e.get("at", "hand_l"), "dx": e.get("dx", 0), "dy": e.get("dy", 0)}
@@ -310,7 +312,17 @@ FIST_UP = HIGH  # bare hands: the fist raised up and out, clear of the face (rai
 def SMITE_TW(ar, w):
     """Smiting with a weapon: raised behind the head and brought down (a bare fist goes up and out instead), drawn as the untweaked frame."""
     d = {"ar": list(ar), "w": w}
-    return {"staff": dict(d), "onehand": dict(d)}
+    return {"staff": dict(d), "onehand": dict(d), "tome": dict(d)}
+
+
+def SMITE_KEYS():
+    """A smite is a weapon swing, so a two-handed weapon (plant, half: folk_tome) swings it as a one-handed weapon does, not planted on the
+    ground, and a tome's reader (tome) keeps the tome at the chest, its weapon swung (review-9: planted, the smite lit the ground; with a
+    tome, the bare fist's frames hid the mace behind the head and lit the face)."""
+    with open(os.path.join(ROOT, "Assets/rigs/folk.d/50-magic.json")) as f:
+        oh = json.load(f)["compose"]["tweaks"]["onehand"]
+    keys = {k: copy.deepcopy(oh[k]) for k in ("swap", "set", "ops") if k in oh}
+    return {"plant": dict(keys), "half": copy.deepcopy(keys), "tome": {"ops": []}}
 
 CASTS = {
     "cleric_pray": {
@@ -376,7 +388,8 @@ CASTS = {
             C("settle", lean=0, tw={"staff": {}, "onehand": {}})]},
     "cleric_smite": {
         "title": "smite: the weapon (or fist) raised, lit, and brought down ??", "fps": 14,
-        "variants": ["charged"], "charged_ops": [{"op": "over", "at": "follow", "add": {"energy": -1}}], "tweaks": T2,
+        "variants": ["charged"], "charged_ops": [{"op": "over", "at": "follow", "add": {"energy": -1}}], "tweaks": T2 + ["tome"],
+        "tweak_keys": SMITE_KEYS(),
         "frames": [
             C("lift", ar=[40, 120], w=110, lean=-1, look="ne", tw=SMITE_TW([40, 120], 110)),
             C("gather", ar=FIST_UP, w=180, lean=-2, gravity="high", energy={"kind": "mote", "size": 1, "at": "tip"}, ll=[-10, -5], lr=[13, 8],
