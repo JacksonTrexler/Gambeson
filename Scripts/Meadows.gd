@@ -102,13 +102,17 @@ func _generate(k: Vector2i) -> void:
 	if k in _chunks:
 		return
 	_chunks[k] = true
+	var laid: Array[Vector2i] = []
 	for x in CHUNK:
 		for y in CHUNK:
 			var c := k * CHUNK + Vector2i(x, y)
+			laid.append(c)
 			var g := ground_at(c)
 			var t: Array = TILES[g]
 			map.set_cell(c, t[2] if t.size() > 2 else 0, t[0], t[1])
 			battle.screens = battle.screens or g in BRUSH
+	if battle.ground:
+		battle.ground.queue(laid)  # drawn over the next frames (the ground's own; a chunk's cells and the 4 display cells round each)
 	var lake: Variant = lake_of(k)
 	if lake != null and not lake.found:
 		_found(lake)

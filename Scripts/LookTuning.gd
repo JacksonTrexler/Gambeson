@@ -26,6 +26,7 @@ extends Resource
 @export var ground_variants := 2  # decal picks a display cell draws from by its hash (more: less repeat, more tiles to compose)
 @export var ground_seed := 0  # mixed into the variation hash (never Battle.rng)
 @export var ground_glow_fps := 4.0  # frames a second of a glow's pulse (a liquid plays at its part's own fps)
+@export var ground_slice_ms := 3.0  # ms of each frame the Ground layer spends composing cells laid out of band (GroundLayer.queue(): the Meadows' chunks) or warming the composer at idle (GroundLayer.prewarm()); the rest waits for the next frame
 @export var over_alpha := 0.6  # a layer with art (Flood) drawn on the Over layer: its alpha at depth 1 (docs/plans/wt2-dress.md)
 @export var over_step := 0.1  # ...more per depth past 1 (a Flood's rank: deeper reads bluer)
 @export var over_max := 0.85  # ...at most
