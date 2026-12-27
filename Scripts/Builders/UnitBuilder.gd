@@ -123,7 +123,9 @@ func form_options() -> Dictionary:
 	return {only = LAYOUT, open = ["Who", "Stats", "Skills"], labels = LABELS, shown = _shown, ops = OPS, via = _via}
 
 
-const OPS := {&"title": &"epithet", &"faction": &"side", &"role": &"class"}  # rows a verb owns (SoulOps): their edits are the verb's
+const OPS := {&"title": &"epithet", &"faction": &"side", &"role": &"class", &"learned": &"learn", &"level": &"level", &"max_hp": &"hp", &"max_energy": &"stat energy",
+		&"strength": &"stat str", &"dexterity": &"stat dex", &"constitution": &"stat con", &"intelligence": &"stat int", &"wisdom": &"stat wis", &"charisma": &"stat cha",
+		&"movement": &"stat mov", &"reach": &"stat reach"}  # rows a verb owns (SoulOps, SoulOps_unit): their edits are the verb's ("stat str": the verb and the words before the value)
 
 
 # The unit's verbs, on the unit and history every tab shares.
@@ -140,7 +142,19 @@ func ops_for(o: Object, h: ForgeLog) -> Ops:
 # A verb said from a control (a chip, a row a verb owns): the result; every tab's form then knows the unit as it is.
 func _via(verb: StringName, value: Variant) -> Dictionary:
 	var o := ops()
-	return verb_done(o.run_value(verb, value))
+	var said := String(verb).split(" ")
+	var v := StringName(said[0])
+	if not (value is Array or value is Dictionary):
+		return verb_done(o.run(v, Array(said.slice(1)) + o.words_of(v, value)))
+	var all := {ok = true, why = &"", events = [], near = PackedStringArray(), problems = []}  # a list says what it holds now: the verbs that make it so
+	for l: Array in SoulOpsUnit.lines(o, v, value):
+		var r := o.run(l[0], l[1])
+		all.events.append_array(r.events)
+		if not r.ok and all.ok:
+			all.ok = false
+			all.why = r.why
+			all.near = r.near
+	return verb_done(all)
 
 
 func verb_done(r: Dictionary) -> Dictionary:
@@ -148,6 +162,10 @@ func verb_done(r: Dictionary) -> Dictionary:
 		if form:
 			form.snapshot()
 		_changed(StringName(r.events[0].p.get_slice("/", 0)))
+		for t: UnitBuilder in [lead()] + lead()._others():  # (a verb may have given or changed its bio: a persona form holds the one it had)
+			if t.form and t.form_target() != t.form.target:
+				t._make_form()
+				t._redraw()
 	return r
 
 
