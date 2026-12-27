@@ -153,7 +153,10 @@ func test_a_tile_of_parts_alone_publishes_replays_and_tries() -> void:
 	var card := cards.find_child("Card pebbles", true, false)
 	ok(card != null and card.find_child("Remove", true, false) != null and cards.find_child("Card flagstone", true, false).find_child("Remove", true, false) == null, "a part has Remove, the ground does not")
 	var colour := bl.form.find_child("Colour", true, false).find_child("Grey", true, false) as Button
-	ok(colour != null and colour.icon != null, "a ramp chip carries its tones")
+	var row := bl.form.find_child("Colour", true, false)
+	var parts_row := bl.form.find_child("Parts", true, false)
+	ok(colour != null and colour.icon != null and row.find_child("Gray", true, false) == null and parts_row.find_children("Mend sigil*", "", true, false).is_empty() and parts_row.find_children("Pebbles*", "", true, false).size() > 0,
+		"a ramp chip carries its tones, one chip a ramp (Grey, no Gray); no power sigil to pick (the dresser draws those)")
 	var views := bl.preview.find_child("Views", true, false)
 	ok(views != null and views.get_child_count() == 4, "the field, island, inlet and 1x views are in the preview")
 	var field: TileField = views.get_child(0)
