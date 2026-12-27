@@ -129,14 +129,7 @@ func _chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
-	var pic := TextureRect.new()
-	pic.name = &"Sprite"
-	pic.texture = sprite_of(u)
-	pic.custom_minimum_size = Vector2(64, 64)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	box.add_child(pic)
+	UnitStage.mount(box, u)
 	box.add_child(Form.label(u.nick if u.nick != "" else "Unnamed", &"Title"))
 	var race := LookSeam.race_of(u)
 	box.add_child(Form.label("%s, %s" % [race.name if race else "No species", String(LookSeam.body_of(u)).capitalize()], &"Muted"))

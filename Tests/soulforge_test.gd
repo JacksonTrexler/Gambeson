@@ -162,6 +162,52 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	s.free()
 
 
+func _stage(b: UnitBuilder) -> UnitStage:
+	for c in b.preview.get_children():
+		if c is UnitStage and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+# The stage (UnitStage ??): a copy of the edited folk dwarf plays its real animations (baked, then on the live part tree); rebuilt as the body changes, the edited unit never in the tree.
+func test_the_stage_plays_a_copy_of_the_unit_anew_as_it_changes() -> void:
+	Expanded.debug = true
+	var live: Variant = ProjectSettings.get_setting("gambeson/folk/live_tree", false)
+	for on in [false, true]:
+		ProjectSettings.set_setting("gambeson/folk/live_tree", on)
+		var s := await _forge()
+		_start(s.current, "Prefab Duelist")
+		var look: UnitBuilder = await _tab(s, 2)
+		for pick in [["Species", "Dwarf"], ["Animation", "UV doll"]]:
+			look.form.find_child(pick[0], true, false).find_child(pick[1], true, false).pressed.emit()
+			look = await _tab(s, 2)
+		look.item.doll.figure = Tavern.PRESETS + "dwarf-warrior-ai.json"  # (the dresser's own start: a folk dwarf)
+		look._changed(&"doll")
+		await tree.process_frame
+		await tree.process_frame
+		var st := _stage(look)
+		st.build()
+		var first := st.unit
+		ok(first != null and first != look.item and not look.item.is_inside_tree() and first.is_inside_tree() and first.doll.body == &"stout" and (first.folk_tree != null) == on, "the stage plays a copy of the folk dwarf (live tree %s); the edited unit is never in the tree" % on)
+		look._body.fields[&"body"].write(&"medium")
+		await tree.process_frame
+		await tree.process_frame
+		st = _stage(look)
+		st.build()
+		ok(st.unit != first and st.unit.doll.body == &"medium" and not look.item.is_inside_tree(), "after a body change the stage's unit is a new instance with the new body")
+		st.pick(&"walk")
+		var seen := {st.unit.sprite.frame: true}
+		var t := 0.0
+		while t < 0.5:
+			await tree.process_frame
+			t += tree.root.get_process_delta_time()
+			seen[st.unit.sprite.frame] = true
+		ok(st.unit.sprite.animation.begins_with("walk") and seen.size() > 1, "animate(walk) plays the walk and its frames advance (%s, %s)" % [st.unit.sprite.animation, seen.keys()])
+		s.free()
+	ProjectSettings.set_setting("gambeson/folk/live_tree", live)
+	Expanded.debug = _debug
+
+
 # The Persona tab's tag lists hold words from their own vocabularies: a pick writes one (a temper, a god, a skill tag), a word outside is refused, and one a
 # bio holds already but the vocabulary lacks is marked.
 func test_persona_tag_lists_take_only_their_vocabulary() -> void:
