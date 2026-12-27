@@ -1,0 +1,4 @@
+{
+ "_note": "Which species a unit may be made (docs/plans/soulforge-2.md 2.4, R50): free, or unlock (the unit carries the species' id as a tag, it's its class's own species (Role.race: the paladin's halfling), or the forge's key is open: LookSeam.unlock). A species is its Race file's name (Races/dwarf.tres: dwarf); `*` is every other (the golem; a folk species with no Race, as orc, is look-only and open only with the key). Halflings and elves need an unlock (the user); the `*` row is a reading, an edit here changes it.",
+ "species": {"human": "free", "dwarf": "free", "halfling": "unlock", "elf": "unlock", "*": "unlock"}
+}

@@ -1,0 +1,112 @@
+extends Test
+
+# Soulforge's verbs (SoulOps over Ops, docs/plans/soulforge-2.md 2.1; docs/plans/ws1-soulops.md). One test a seam: words said (god build's path)
+# and the same picks pressed in the forge make the same unit; the verbs' gates hold for words as for chips, a recipe's `say` included; one verb
+# is one undo step whatever it writes.
+
+const SOULFORGE := "res://Scenes/Forges/soulforge.tscn"
+const WORDS := ["class cleric", "species dwarf", "figure folk battle-cleric", "style class", "build arms 1", "tint robe crimson", "beard short"]
+
+var _debug := Expanded.debug
+
+
+func _chip(look: UnitBuilder, row: String, word: String) -> Button:
+	var r := look.form.find_child(row, true, false)
+	return r.find_child(word, true, false) if r else null
+
+
+func _press(s: ForgeShell, row: String, word: String) -> void:
+	s.select(2)
+	await tree.process_frame
+	var b := _chip(s.current, row, word)
+	ok(b != null and not b.disabled, "the %s chip %s is there and open" % [row, word])
+	if b:
+		b.pressed.emit()
+	await tree.process_frame
+
+
+# The unit as a scene's text, its hidden id and the ids a save makes up aside.
+func _text(u: Unit, file: String) -> String:
+	var p := PackedScene.new()
+	p.pack(u)
+	ResourceSaver.save(p, file)
+	var t := FileAccess.get_file_as_string(file)
+	DirAccess.remove_absolute(file)
+	var ids := RegEx.create_from_string("(uid|unique_id|id)=(\"[^\"]*\"|\\d+)|(Ext|Sub)Resource\\(\"[^\"]*\"\\)")
+	return ids.sub("\n".join(Array(t.split("\n")).filter(func(l: String) -> bool: return not l.contains("gid"))), "", true)
+
+
+func test_words_and_the_look_tab_make_the_same_unit() -> void:
+	Expanded.debug = false
+	Game.stash.clear()
+	var said := UnitBuilder.new()
+	ok(said.rebuild(JSON.stringify({kind = "unit", say = WORDS})) and said.refused.is_empty(), "a words recipe replays with nothing refused (%s)" % [said.refused])
+	var s: ForgeShell = load(SOULFORGE).instantiate()
+	s.back_scene = ""
+	s.play_scene = ""
+	tree.root.add_child(s)
+	await tree.process_frame
+	var unit: UnitBuilder = s.current
+	unit.form.fields[&"role"].write(load("res://Roles/cleric.tres"))  # (the Class row: the class verb)
+	ok(unit.history.events[-1].get("verb") == &"class", "the Class row says the class verb")
+	await _press(s, "Species", "Dwarf")
+	await _press(s, "Figure", "Folk")
+	await _press(s, "Preset", "battle cleric ??")
+	await _press(s, "Style", "From class (Cleric)")
+	s.select(2)
+	await tree.process_frame
+	(s.current.form.find_child("arms", true, false).get_child(1) as SpinBox).value = 1
+	await tree.process_frame
+	await _press(s, "Robe", "Crimson")
+	await _press(s, "Facial hair", "Short")
+	var u: Unit = unit.item
+	ok(ForgeLog.same_state(said.item, u), "the same unit, said or pressed")
+	ok(_text(said.item, "user://soulops_a.tscn") == _text(u, "user://soulops_b.tscn"), "and the same scene text")
+	ok(u.doll is UvDoll and u.doll.species == &"dwarf" and u.doll.body == &"stout" and u.doll.garb["robe"]["color"] == "crimson" and u.doll.beard_spec.get("length") == "short", "a stout dwarf cleric figure in a crimson robe with a short beard")
+	said.item.free()
+	said.free()
+	s.free()
+	Expanded.debug = _debug
+
+
+func test_gates_hold_for_words() -> void:
+	Expanded.debug = false
+	Game.stash.clear()
+	var u := Unit.new()
+	u.race = load("res://Races/human.tres")
+	var ops := SoulOps.new(u, ForgeLog.new())
+	var r := ops.say("species halfling")
+	ok(not r.ok and r.why == &"locked" and u.race.name == "Human" and ops.log.events.is_empty(), "a halfling is locked in a release build, nothing recorded")
+	var text := JSON.stringify({kind = "unit", events = [{t = "Species", say = "species halfling", p = "race", a = ForgeLog.encode(load("res://Races/halfling.tres")), v = ["Halfling"]}]})
+	ForgeLog.apply_recipe(u, text, SoulOps.new(u))
+	ok(u.race.name == "Human", "a recipe's `say` meets the same lock (its path's value is not written past it)")
+	r = ops.say("species dwarff")
+	ok(r.why == &"bad_word" and "dwarf" in r.near, "a word that names nothing is refused with the nearest (%s)" % [r.near])
+	Game.stash.assign([load("res://Items/soulkey.tres")])
+	ok(ops.say("species halfling").ok and u.race.name == "Halfling", "the Soulkey opens it")
+	Game.stash.clear()
+	u.race = load("res://Races/human.tres")
+	u.tags.assign([&"femme"])
+	ok(ops.say("beard short").why == &"locked" and not u.has_tag(&"beard"), "a femme human's beard is locked")
+	u.race = load("res://Races/dwarf.tres")
+	ok(ops.say("beard short").ok and u.has_tag(&"beard"), "a femme dwarf's is free")
+	u.free()
+	Expanded.debug = _debug
+
+
+func test_one_verb_is_one_undo_step() -> void:
+	Expanded.debug = true
+	var u := Unit.new()
+	var log := ForgeLog.new()
+	var ops := SoulOps.new(u, log)
+	ops.say("figure folk")
+	var n := log.events.size()
+	ok(ops.say("species dwarf").events.size() == 1 and log.events.size() == n + 1, "species dwarf is one event")
+	ok(u.race.name == "Dwarf" and u.doll.species == &"dwarf" and u.doll.body == &"stout", "race, the figure's species and body")
+	log.undo(u)
+	ok(u.race == null and u.doll.species == &"" and u.doll.body == &"medium", "one undo puts all three back")
+	log.redo(u)
+	var line: Dictionary = JSON.parse_string(log.recipe_text("unit")).events[-1]
+	ok(line.get("say") == "species dwarf", "its recipe line is the words (%s)" % [line])
+	u.free()
+	Expanded.debug = _debug

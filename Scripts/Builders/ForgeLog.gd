@@ -15,10 +15,15 @@ extends RefCounted
 # atom changes takes the new atom's title, and the recipe keeps the last event per path, so the compaction always replays true.
 # Values are held as copies (copy()): the log never shares a sub-resource with the thing being edited. A resource with a file is
 # kept by reference, in JSON by ref() (a path now; the hidden id when Content.gid() lands: the one seam).
+#
+# Verbs (Ops, Scripts/Forge/Ops.gd): a verb's event also carries `verb` (the word), `w` (its words as said) and `k` (its slot key: "tint robe"),
+# and, when it wrote more than one path, `g` ([[path, before, after], ...], one undo step: group()). Its recipe line is a `say` ("species dwarf"):
+# apply_recipe() runs it through the verb (gates checked) when given an Ops, else writes its paths exactly, as for any other event.
 
 signal changed
 
 const BASE := ""  # the path of a whole-object event: Start from, a resumed draft (its before and after are state())
+const VERB := ">"  # a verb's slot key in titles (">tint robe"), never a property path
 
 var events: Array[Dictionary] = []
 var cursor := 0  # how many events are applied
@@ -55,6 +60,31 @@ func record(path: String, before: Variant, after: Variant, label := "", shown: A
 	_open = true
 	changed.emit()
 	return e
+
+
+# A verb's change as one event (Ops.run): `writes` the [path, before, after] it made, in order; one undo step, one recipe line. `key` names its
+# slot for the recipe ("tint robe": the last tint of the robe is kept, the hair's too); `shown` the values in words.
+func group(title: String, verb: StringName, words: Array, writes: Array, shown: Array = [], key := "", now := -1) -> Dictionary:
+	if now < 0:
+		now = Time.get_ticks_msec()
+	if key == "":
+		key = String(verb)
+	events.resize(cursor)
+	var first: Array = writes[0]
+	var e := {t = _title(VERB + key, title), v = shown, p = first[0], b = copy(first[1]), a = copy(first[2]), at = now,
+			verb = verb, w = words.map(func(x: Variant) -> String: return str(x)), k = key}
+	if writes.size() > 1:
+		e.g = writes.map(func(x: Array) -> Array: return [x[0], copy(x[1]), copy(x[2])])
+	events.append(e)
+	cursor += 1
+	_open = false
+	changed.emit()
+	return e
+
+
+# A verb event's line as said: "species dwarf".
+static func line_of(e: Dictionary) -> String:
+	return " ".join(PackedStringArray([String(e.verb)] + Array(e.get("w", []))))
 
 
 # The next edit is its own event, whatever came before it.
@@ -98,7 +128,7 @@ func undo(o: Object) -> Dictionary:
 	cursor -= 1
 	_open = false
 	var e := events[cursor]
-	_write(o, e.p, e.b)
+	_apply(o, e, true)
 	changed.emit()
 	return e
 
@@ -109,7 +139,7 @@ func redo(o: Object) -> Dictionary:
 	var e := events[cursor]
 	cursor += 1
 	_open = false
-	_write(o, e.p, e.a)
+	_apply(o, e, false)
 	changed.emit()
 	return e
 
@@ -126,19 +156,45 @@ func rewind(o: Object, to: int) -> void:
 # Applies the first `upto` events (the cursor's by default) in order to `o`, a blank(): the thing as the log built it.
 func replay(o: Object, upto := -1) -> void:
 	for i in cursor if upto < 0 else mini(upto, events.size()):
-		_write(o, events[i].p, events[i].a)
+		_apply(o, events[i], false)
+
+
+# An event's values on o: its after (or, going back, its before), every path of a verb's group (backwards when going back).
+func _apply(o: Object, e: Dictionary, back: bool) -> void:
+	if not e.has("g"):
+		_write(o, e.p, e.b if back else e.a)
+		return
+	var g: Array = e.g.duplicate()
+	if back:
+		g.reverse()
+	for w: Array in g:
+		_write(o, w[0], w[1] if back else w[2])
 
 
 # A path "bio/behaviour" is the property of the resource a property holds (a form on a sub-resource records under its prefix, Form option `at`).
 func _write(o: Object, path: String, v: Variant) -> void:
+	write(o, path, v)
+
+
+static func write(o: Object, path: String, v: Variant) -> void:
 	if path == BASE:
 		set_state(o, v)
 	elif path.contains("/"):
 		var held: Variant = o.get(path.get_slice("/", 0))
 		if held is Object:
-			_write(held, path.substr(path.find("/") + 1), v)
+			write(held, path.substr(path.find("/") + 1), v)
 	else:
 		o.set(path, copy(v))
+
+
+# What path holds on o now (write()'s reverse; null when a resource on the way is missing).
+static func read(o: Object, path: String) -> Variant:
+	if path == BASE:
+		return state(o)
+	if path.contains("/"):
+		var held: Variant = o.get(path.get_slice("/", 0))
+		return read(held, path.substr(path.find("/") + 1)) if held is Object else null
+	return o.get(path)
 
 
 # --- The recipe
@@ -147,39 +203,82 @@ func _write(o: Object, path: String, v: Variant) -> void:
 # touched. Replayed on blank() it ends where the whole log does.
 func recipe() -> Array[Dictionary]:
 	var from := 0
+	var verbs := false
 	for i in cursor:
-		if events[i].p == BASE:
+		if events[i].p == BASE and not events[i].has("verb"):
 			from = i
 	var last := {}
 	var order: Array[String] = []
 	for i in range(from, cursor):
-		var p: String = events[i].p
+		var p := _slot(events[i])
+		verbs = verbs or events[i].has("verb")
 		if p not in last:
 			order.append(p)
-		last[p] = events[i]
+		last[p] = i
+	var kept: Array = order.map(func(p: String) -> int: return last[p])
+	if verbs:  # (a verb writes several paths, and a later one may write some of them again: the kept events go in the order they were made)
+		kept.sort()
 	var out: Array[Dictionary] = []
-	for p in order:
-		out.append(last[p])
+	for i: int in kept:
+		out.append(events[i])
 	return out
+
+
+# What a recipe keeps one of: a path, or a verb's slot ("tint robe").
+static func _slot(e: Dictionary) -> String:
+	return VERB + str(e.k) if e.has("verb") else str(e.p)
 
 
 # The recipe as the file a person reads: [{t, v, a, p}] under the kind (a is the exact value, v the words).
 func recipe_text(kind: String) -> String:
 	var out := []
 	for e in recipe():
-		out.append({t = e.t, v = e.v, p = e.p, a = encode(e.a)})
+		var r := {t = e.t, v = e.v, p = e.p, a = encode(e.a)}
+		if e.has("verb"):
+			r.say = line_of(e)
+			r.k = e.k
+			if e.has("g"):
+				r.g = e.g.map(func(x: Array) -> Array: return [x[0], encode(x[2])])
+		out.append(r)
 	return JSON.stringify({kind = kind, events = out}, "\t")
 
 
-# The thing a recipe's text makes: `o` (a blank()) with each event applied.
-static func apply_recipe(o: Object, text: String) -> bool:
+# The thing a recipe's text makes: `o` (a blank()) with each event applied. Given `ops` (an Ops on o), a `say` line goes through its verb, gates
+# and all, and so does a words recipe's top-level `say` list ({"kind": "unit", "say": ["class cleric", "species dwarf"]}); refusals land in
+# ops.refused and the rest still apply. Without one, a verb event's paths are written as recorded (exact) and a words recipe can't be read.
+# Into ops.log, when it has one, go the plain events too, so the log rebuilt is the recipe.
+static func apply_recipe(o: Object, text: String, ops: Ops = null) -> bool:
 	var d: Variant = JSON.parse_string(text)
-	if not d is Dictionary or not d.get("events") is Array:
+	if not d is Dictionary or not (d.get("events") is Array or d.get("say") is Array):
 		return false
-	var log := ForgeLog.new()
-	for e: Dictionary in d.events:
-		log._write(o, e.p, decode(e.a))
+	if d.get("say") is Array and not d.get("events") is Array and ops == null:
+		return false
+	var log := ops.log if ops and ops.log else null
+	for e: Dictionary in d.get("events", []):
+		if e.has("say") and ops:
+			ops.say(str(e.say))
+			continue
+		var writes: Array = e.g if e.get("g") is Array else [[e.p, e.a]]
+		for w: Array in writes:
+			var after: Variant = decode(w[1])
+			if log:
+				log.record(str(w[0]), copy(read(o, str(w[0]))), after, str(e.get("t", "")), e.v if e.get("v") is Array else [])
+				log.seal()
+			write(o, str(w[0]), after)
+	if ops:
+		for line: Variant in d.get("say", []):
+			ops.say(str(line))
 	return true
+
+
+# Whether a recipe's text has words to say (a verb's line or a words recipe): it then needs its forge's Ops to replay (Builder.rebuild).
+static func says(text: String) -> bool:
+	var d: Variant = JSON.parse_string(text)
+	if not d is Dictionary:
+		return false
+	if d.get("say") is Array:
+		return true
+	return d.get("events") is Array and (d.events as Array).any(func(e: Variant) -> bool: return e is Dictionary and e.has("say"))
 
 
 # A recipe's text as a log (its events applied, each at its own value): what a headless rebuild (Util/recipe.gd) saves beside the thing it makes.
@@ -190,8 +289,16 @@ static func from_recipe(text: String) -> ForgeLog:
 	var log := ForgeLog.new()
 	for e: Dictionary in d.events:
 		var v: Array = e.v if e.get("v") is Array else []
-		log.events.append({t = str(e.t), v = v, p = str(e.p), at = 0, b = null, a = decode(e.a)})
-		log.titles[str(e.p)] = str(e.t)
+		var ev := {t = str(e.t), v = v, p = str(e.p), at = 0, b = null, a = decode(e.a)}
+		if e.has("say"):
+			var pw := Ops.parse(str(e.say))
+			ev.verb = pw[0]
+			ev.w = pw[1]
+			ev.k = str(e.get("k", pw[0]))
+			if e.get("g") is Array:
+				ev.g = (e.g as Array).map(func(x: Array) -> Array: return [str(x[0]), null, decode(x[1])])
+		log.events.append(ev)
+		log.titles[_slot(ev)] = str(e.t)
 	log.cursor = log.events.size()
 	return log
 
@@ -201,7 +308,14 @@ static func from_recipe(text: String) -> ForgeLog:
 func to_text() -> String:
 	var out := []
 	for e in events:
-		out.append({t = e.t, v = e.v, p = e.p, at = e.at, b = encode(e.b), a = encode(e.a)})
+		var r := {t = e.t, v = e.v, p = e.p, at = e.at, b = encode(e.b), a = encode(e.a)}
+		if e.has("verb"):
+			r.verb = String(e.verb)
+			r.w = e.w
+			r.k = e.k
+			if e.has("g"):
+				r.g = e.g.map(func(x: Array) -> Array: return [x[0], encode(x[1]), encode(x[2])])
+		out.append(r)
 	return JSON.stringify({cursor = cursor, events = out})
 
 
@@ -212,8 +326,15 @@ static func from_text(text: String) -> ForgeLog:
 	var log := ForgeLog.new()
 	for e: Dictionary in d.events:
 		var v: Array = e.v if e.get("v") is Array else []
-		log.events.append({t = str(e.t), v = v, p = str(e.p), at = int(e.at), b = decode(e.b), a = decode(e.a)})
-		log.titles[str(e.p)] = str(e.t)
+		var ev := {t = str(e.t), v = v, p = str(e.p), at = int(e.at), b = decode(e.b), a = decode(e.a)}
+		if e.has("verb"):
+			ev.verb = StringName(e.verb)
+			ev.w = e.w
+			ev.k = str(e.k)
+			if e.get("g") is Array:
+				ev.g = (e.g as Array).map(func(x: Array) -> Array: return [str(x[0]), decode(x[1]), decode(x[2])])
+		log.events.append(ev)
+		log.titles[_slot(ev)] = str(e.t)
 	log.cursor = clampi(int(d.get("cursor", log.events.size())), 0, log.events.size())
 	return log
 
