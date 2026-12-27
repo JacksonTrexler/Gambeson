@@ -11,3 +11,4 @@ Start: suite 19032 checks.
 
 ## As built
 1. wt-stamp-ghost: done. Mutation (hover forgets to clear) fails the table test.
+2. wt-help-part-sliders: done. Two lines in docs/help/worldforge.md (Tile): part kinds (decal/prop/drawn), the five sliders as `part <part> <setting> <value>`. `help.py check` ok; verbs run (`part foam alpha 70`).
