@@ -776,3 +776,5 @@ Plan and calls: `docs/plans/skill-modifiers.md`. `modifiers_test` (10 tests). (?
 - [x] **World bundles: export and import as one `.gworld` file (wt4-share)**. (?945)
 - [x] **The painters draw the composed ground (wt3-painter-preview)**. (?946)
 - [x] **Meadows chunks and the first-ever compose on the Ground layer; the busy-fight timing line (wt4-scale)**. (?947)
+- [x] **The tile verbs know heal, empower, protect, energize, debuff, daze, damage (wt5-powerwords)**. (?948)
+- [x] **Power sigils on powered tiles, bramble on the briar ramp, one Grey chip, `Form.chips`, the Map tab's composed preview (wt5-powerlook)**. (?949)
