@@ -5,9 +5,13 @@ extends Control
 # (Game.party) - the leader always, the rest while there's room (Game.leader_party_size()). Done closes it; the
 # choice is saved. Each member has an Outfit button: the stash screen (CharacterSheet) on that roster member, who puts on
 # and takes off what's in the stash (Game.stash) and uses a Heart, saved through its roster entry (Game.roster) - the
-# leader's too, which also keeps what it has on (Game.outfit), its bar and hearts as a battle does.
+# leader's too, which also keeps what it has on (Game.outfit), its bar and hearts as a battle does. Its Soulforge button opens Soulforge on that member
+# (UnitBuilder roster mode: look, persona, name), whose Back comes back to the entry screen.
 
 signal closed
+
+var travels := true  # off in a test: the Soulforge button only says where it would go (`went`)
+var went := ""
 
 var boxes: Array[CheckBox] = []
 var count: Label
@@ -40,7 +44,7 @@ func _ready() -> void:
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(count)
 	var grid := GridContainer.new()
-	grid.columns = 4  # a member's box and its Outfit button, two members to a row
+	grid.columns = 4  # a member's box and its buttons (Outfit, Soulforge), two members to a row
 	var scroll := VScroll.wrap(grid)  # the roster grows with the classes: it scrolls where the screen is short
 	col.add_child(scroll)
 	var picked := Game.party_now()
@@ -55,11 +59,18 @@ func _ready() -> void:
 		box.toggled.connect(_toggled.unbind(1))
 		grid.add_child(box)
 		boxes.append(box)
+		var acts := HBoxContainer.new()
 		var wear := Button.new()
 		wear.name = "Outfit%d" % i
 		wear.text = "Outfit"
 		wear.pressed.connect(outfit.bind(i))
-		grid.add_child(wear)
+		acts.add_child(wear)
+		var forge := Button.new()
+		forge.name = "Soulforge%d" % i
+		forge.text = "Soulforge ??"
+		forge.pressed.connect(soulforge.bind(i))
+		acts.add_child(forge)
+		grid.add_child(acts)
 	_advise(col, count)
 	var names := Game.roster.map(func(d: Dictionary): return str(d.get("name", "?")))
 	for row: String in Bonds.roster_lines(Game.bonds, names):  # the ties kept between battles (Game.bonds)
@@ -151,6 +162,14 @@ func _done() -> void:
 	Save.save()
 	closed.emit()
 	queue_free()
+
+
+# Soulforge on roster entry i (the party's choice saved first), its Back coming to the entry screen.
+func soulforge(i: int) -> void:
+	Save.save()
+	went = UnitBuilder.SOULFORGE
+	if travels and is_inside_tree():
+		UnitBuilder.open_roster(get_tree(), i, WalkHall.ENTRY)
 
 
 # Opens the stash screen on roster entry i: a unit of its class made from the entry (as a battle fields it), in the tree

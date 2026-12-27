@@ -2,17 +2,18 @@ class_name SetPieceBuilder
 extends Builder
 
 # Worldforge's Set piece tab (R5; docs/plans/w95-worldforge-tiles.md): a SetPiece from blank or from any there is: the tags that call for it, how many (count), a
-# Locale painted from a palette of the game's ground (and the player's own tiles), and ground scattered over `share` of its tiles. A stroke of the
-# brush is one event titled by the piece, the ground and the size: "Temple": "Stone", "Large". The preview is the piece as it lays, over grass,
+# Locale painted from a palette of the game's ground (and the player's own tiles), and ground scattered over `share` of its tiles. Every control says a
+# WorldOps verb (docs/plans/tileparts.md 2.2: the tab is a skin; `god piece` says the same lines): a stroke of the brush (or a line, a box, a fill, a
+# stamp of another piece) is one event titled by the piece, the ground and the size: "Temple": "Stone", "Large". The preview is the piece as it lays, over grass,
 # its scatter sown. Save keeps a draft; Add to game writes SetPieces/<id>.tres in a run from the source and publishes to user://content/setpieces in a
 # built game, where SetPieces.all() finds it. Try it lays it in a small arena. How-to: docs/help/worldforge.md.
 
 const TAB_NAME := "Set piece"  # (ForgeShell.tab_name)
-const CHARS := "#~,sS&%@+*=o^"  # the key characters a ground takes, in order (a space leaves the tile as it is)
+const CHARS := WorldOps.CHARS  # the key characters a ground takes, in order (a space leaves the tile as it is)
 const START := Vector2i(7, 7)  # a blank piece's tiles across and down
-const MIN := Vector2i(2, 2)
-const MAX := Vector2i(24, 24)
-const SIZES: Array[Array] = [[5, "Small"], [9, "Medium"], [24, "Large"]]  # the longer side up to, and its word
+const MIN := WorldOps.PIECE_MIN
+const MAX := WorldOps.PIECE_MAX
+const TOOLS: Array[Array] = [[&"ground", "Ground"], [&"stamp", "Stamp"]]
 const TRIAL_MIN := Vector2i(32, 24)  # the arena Try it plays in, at least
 const TRIAL_MAX := Vector2i(48, 36)
 const SWATCH := 22.0  # px a ground's button
@@ -21,9 +22,14 @@ const LAID_SEED := 3  # the seed the preview sows its scatter with
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped piece)
 
 var brush: Terrain  # what the brush lays (none: it clears)
+var tool := &"ground"  # ground (the brush, by its shape) or stamp
+var stamp: SetPiece  # what the stamp lays
+var stroke := WorldStroke.new()  # the gesture under way, its shape and brush size
 var painter: RowsView
-var _before: Locale  # the locale as the stroke began
-var _stroking := false
+var _words_note := ""  # what the Words box last refused, with the nearest words
+var _words_label: Label
+var _palettes := {}  # tool -> its palette
+var _spins: Array = []  # the size row's across and down
 var _came_from := ""  # the id of the piece it was copied from
 
 
@@ -86,18 +92,13 @@ func item_name() -> String:
 	return p.locale.name if p and p.locale else ""
 
 
-func set_item_name(t: String) -> void:
-	if item and (item as SetPiece).locale:
-		(item as SetPiece).locale.name = t
-
-
 func forge_id() -> StringName:
 	return super() if shell and shell.forge != &"" else &"worldforge"
 
 
 func form_options() -> Dictionary:
 	return {only = ["# Called by", &"tags", &"count", "# Scatter", &"terrain", &"share"], open = ["Called by", "Scatter"],
-			labels = {terrain = "Ground"},
+			labels = {terrain = "Ground"}, ops = {tags = &"tags"}, via = _via,
 			title = func(prop: StringName, value: Variant) -> String: return item_name() if prop == &"locale" and item_name() != "" else ""}
 
 
@@ -113,9 +114,31 @@ func extend_form(f: Form) -> void:
 	flow.add_theme_constant_override(&"h_separation", 2)
 	flow.add_theme_constant_override(&"v_separation", 2)
 	box.add_child(flow)
+	var tools := ButtonGroup.new()
+	var tool_row := HFlowContainer.new()
+	tool_row.add_theme_constant_override(&"h_separation", 2)
+	for t in TOOLS:
+		var b := chip(t[1], "", tools, t[0] == tool, func() -> void: _use_tool(t[0]))
+		b.custom_minimum_size.x = 0.0
+		tool_row.add_child(b)
+	box.add_child(tool_row)
+	box.move_child(tool_row, 0)
 	var group := ButtonGroup.new()
 	for t in [null] + grounds():
 		flow.add_child(swatch(t, group, func() -> void: brush = t, t == brush))
+	var shapes := stroke.controls(chip)
+	box.add_child(shapes)
+	var pieces := ButtonGroup.new()
+	var stamps := HFlowContainer.new()
+	stamps.add_theme_constant_override(&"h_separation", 2)
+	for p in SetPieces.current().all():
+		if p.locale and p.locale.name != "":
+			var b := chip(p.locale.name, "", pieces, p == stamp, func() -> void: stamp = p)
+			b.custom_minimum_size.x = 0.0
+			stamps.add_child(b)
+	box.add_child(stamps)
+	_palettes = {ground = [flow, shapes], stamp = [stamps]}
+	_show_palette()
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override(&"separation", 3)
 	var l: Locale = (item as SetPiece).locale
@@ -123,15 +146,18 @@ func extend_form(f: Form) -> void:
 	size_row.add_child(Form.label("Size", &"Muted"))
 	var across := Form.spin(size_row, MIN.x, MAX.x, func(v: float) -> void: _resize(Vector2i(int(v), (item as SetPiece).locale.footprint().y)))
 	across.set_value_no_signal(now.x)
+	_spins = [across]
 	size_row.add_child(Form.label("by", &"Muted"))
 	var down := Form.spin(size_row, MIN.y, MAX.y, func(v: float) -> void: _resize(Vector2i((item as SetPiece).locale.footprint().x, int(v))))
 	down.set_value_no_signal(now.y)
+	_spins.append(down)
 	box.add_child(size_row)
 	painter = RowsView.new(l)
 	painter.pressed.connect(_press)
 	painter.dragged.connect(_put)
 	painter.released.connect(_release)
 	box.add_child(painter)
+	_words_label = WordsBox.card(f, 1, "paint stone 0,0-4,0", say_words, _words_note)
 
 
 # Every ground a brush can lay: the game's, then the player's own.
@@ -159,92 +185,137 @@ static func swatch(t: Terrain, group: ButtonGroup, pick: Callable, on := false) 
 	return b
 
 
-# --- Painting
+# A toggle in a palette row (shared with the Map tab).
+static func chip(text: String, tip: String, group: ButtonGroup, on: bool, pick: Callable) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.text = text
+	b.tooltip_text = tip
+	b.custom_minimum_size = Vector2(SWATCH, SWATCH)
+	b.set_pressed_no_signal(on)
+	b.pressed.connect(pick)
+	return b
+
+
+func _use_tool(t: StringName) -> void:
+	tool = t
+	_show_palette()
+
+
+func _show_palette() -> void:
+	for t in _palettes:
+		for c: Control in _palettes[t]:
+			c.visible = t == tool
+
+
+# --- Verbs (WorldOps): every control says one
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	return WorldOps.new(o, h)
+
+
+func ops() -> WorldOps:
+	return ops_for(item, history)
+
+
+# The name box says the name verb; typing a key at a time folds into one event (ForgeLog.fold_last).
+func set_item_name(t: String) -> void:
+	if item == null or (item as SetPiece).locale == null or t == item_name():
+		return
+	if history == null:
+		(item as SetPiece).locale.name = t
+		return
+	if ops().run(&"name", Array(t.split(" ", false))).ok and not history.events.is_empty():
+		history.fold_last()
+	if form:
+		form.snapshot()
+
+
+func say_verb(verb: StringName, words: Array) -> Dictionary:
+	return verb_done(ops().run(verb, words))
+
+
+# The Words box: a line said (verbs, as god piece takes them); what it refused stays in the box's note with the nearest words.
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	_words_note = WordsBox.note_of(o)
+	if _words_label:
+		_words_label.text = _words_note
+		_words_label.visible = _words_note != ""
+	return r
+
+
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	return verb_done(ops().run_value(verb, value))
+
+
+# A verb's event made: the forms, the painter and the preview as the piece is now.
+func verb_done(r: Dictionary) -> Dictionary:
+	if r.get("ok", false) and not r.events.is_empty():
+		if form:
+			form.snapshot()  # (the form's copy of the piece is the verb's now)
+		placed()
+		_autosave_soon()
+		_redraw()
+	if painter:
+		painter.locale = (item as SetPiece).locale
+		painter.refit()
+	if _spins.size() == 2 and is_instance_valid(_spins[0]):  # (a size said elsewhere: a recipe, the words, an undo of the verb)
+		var fp := (item as SetPiece).locale.footprint()
+		_spins[0].set_value_no_signal(fp.x)
+		_spins[1].set_value_no_signal(fp.y)
+	return r
+
+
+# --- Painting: the painter's gestures, each said as a verb
 
 func _press(cell: Vector2i) -> void:
-	_before = ForgeLog.copy((item as SetPiece).locale)
-	_stroking = true
-	_put(cell)
+	if tool == &"stamp":
+		if stamp:
+			say_verb(&"stamp", [WorldOps.piece_id(stamp), "%d,%d" % [cell.x, cell.y]])
+		return
+	stroke.begin(item, &"ground", WorldOps.word_of(brush), cell)
+	_shown()
 
 
 func _put(cell: Vector2i) -> void:
-	var l: Locale = (item as SetPiece).locale
-	if not _stroking or cell.y >= l.rows.size() or cell.x >= l.rows[cell.y].length():
-		return
-	var ch := " " if brush == null else key_for(l, brush)
-	if ch == "":
-		return
-	var row := l.rows[cell.y]
-	l.rows[cell.y] = row.left(cell.x) + ch + row.substr(cell.x + 1)
-	painter.queue_redraw()
-
-
-# The key character of `t` in `l` (made when it has none: the first of CHARS no ground has), or "" when there is none left.
-static func key_for(l: Locale, t: Terrain) -> String:
-	for k in l.key:
-		if l.key[k] == t:
-			return k
-	for ch in CHARS:
-		if not l.key.has(ch):
-			l.key[ch] = t
-			return ch
-	return ""
+	if stroke.active:
+		stroke.reach(item, cell)
+		_shown()
 
 
 func _release() -> void:
-	if not _stroking:
-		return
-	_stroking = false
-	var l: Locale = (item as SetPiece).locale
-	tidy(l)
-	if ForgeLog.same(_before, l):
-		return
-	_record(brush.name if brush else "Clear", l)
+	if stroke.active:
+		verb_done(stroke.finish(item, history))
 
 
-# The key without the characters no row uses.
-static func tidy(l: Locale) -> void:
-	var used := "".join(l.rows)
-	for k in l.key.keys():
-		if not used.contains(k):
-			l.key.erase(k)
-
-
-# The edit as one event: the piece's name for its title, the ground and the size for its values.
-func _record(what: String, l: Locale) -> void:
-	history.seal()
-	history.record("locale", _before, l, item_name() if item_name() != "" else "Piece", [what, size_word(l.footprint())])
-	history.seal()
-	form.snapshot()  # (the form's copy of the locale is the stroke's now)
-	placed()
-	_autosave_soon()
-	_redraw()
+func _shown() -> void:
+	if painter:
+		painter.locale = (item as SetPiece).locale
+		painter.queue_redraw()
 
 
 func _resize(to: Vector2i) -> void:
-	var l: Locale = (item as SetPiece).locale
-	var from := l.footprint()
 	to = to.clamp(MIN, MAX)
-	if to == from:
-		return
-	var was: Locale = ForgeLog.copy(l)
-	var rows := PackedStringArray()
-	for y in to.y:
-		var r: String = l.rows[y] if y < l.rows.size() else ""
-		rows.append(r.left(to.x) + " ".repeat(maxi(to.x - r.length(), 0)))
-	l.rows = rows
-	tidy(l)
-	_before = was
-	_record(size_word(to), l)
-	painter.refit()
+	if to != (item as SetPiece).locale.footprint():
+		say_verb(&"size", [str(to.x), str(to.y)])
 
 
-# "Small", "Medium" or "Large": how big a piece of this size is called.
+# The key character of `t` in `l` (WorldOps.key_for).
+static func key_for(l: Locale, t: Terrain) -> String:
+	return WorldOps.key_for(l, t)
+
+
+static func tidy(l: Locale) -> void:
+	WorldOps.tidy(l)
+
+
 static func size_word(size: Vector2i) -> String:
-	for s in SIZES:
-		if maxi(size.x, size.y) <= int(s[0]):
-			return s[1]
-	return SIZES[-1][1]
+	return WorldOps.size_word(size)
 
 
 # --- The preview: the piece as it lays

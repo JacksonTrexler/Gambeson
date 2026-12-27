@@ -13,7 +13,11 @@ extends Builder
 # unit and the same history (lead(): the first tab holds the unit; the others borrow its item, history and bars' actions), so one recipe holds
 # every pick, each titled by its atom ("Class": "Fighter", "Temper": "Brave"). Add to game publishes to user://content/units (the player's, after
 # ContentCheck) and, in a run from the source, writes Scenes/; stats and level are expanded options (behind the Soulkey, open in a debug build).
+# Roster mode (R6, R79; docs/plans/ws3-roster.md): edit_roster(i) edits party member Game.roster[i] (its class and Unit.from_dict, as a battle fields it),
+# and Save writes what changed back into that entry (Unit.to_dict, the Tavern's `figure` key) and the save. Home's Tavern door and the Party screen open it
+# (open_roster()); Start from lists the party first ("Party: Brann"), so any member can be picked from any Soulforge.
 
+const SOULFORGE := "res://Scenes/Forges/soulforge.tscn"
 const BLANK := preload("res://Scenes/Builders/blank_unit.tscn")  # unit.tscn and nothing more, as a scene that instances it (see _fresh())
 const LAYOUT := [
 	"# Who", &"title", &"faction", &"role", &"race", &"level", &"tags", &"god",
@@ -34,6 +38,10 @@ var foe_side: Faction = load("res://Factions/nemes.tres")
 var _from := ""  # the scene file it started from: Add to game may write over that one only
 var _gid := ""  # the hidden id of the published unit it started from (kept when it is written over that one, a new one else)
 var _base := {}  # the unit's state as it started (Start from, a resumed draft): what an expanded option is compared with (Keyed)
+var member := -1  # roster mode: the party member (Game.roster index) being edited; -1 otherwise (the lead tab's)
+var _member_was := {}  # roster mode: the member's to_dict() as it was opened or last saved (Save writes back only what changed since)
+
+static var roster_next := -1  # the party member the next Soulforge opens on (open_roster()); taken by the first tab as it starts
 
 
 func kind() -> String:
@@ -58,13 +66,15 @@ func _others() -> Array[UnitBuilder]:
 	var out: Array[UnitBuilder] = []
 	if shell:
 		for p: Variant in shell.pages:
-			if p is UnitBuilder and p != self:
+			if p is UnitBuilder and p != self and p.lead() == lead():  # (the Starter tab holds a unit of its own)
 				out.append(p)
 	return out
 
 
 func starts() -> Array[Catalogue.Entry]:
 	var out: Array[Catalogue.Entry] = []
+	for i in Game.roster.size():  # the party first: picking one edits that member (roster mode)
+		out.append(Catalogue.Entry.new("Party: " + str(Game.roster[i].get("name", "?")), "", func() -> Variant: return null))
 	for e in Catalogue.of(&"Role"):
 		var r: Role = load(e.path)
 		out.append(Catalogue.Entry.new("Class: " + r.name, "", func() -> Unit: return Battle.from_role(load("res://Factions/lancin.tres"), r, r.name, _fresh())))
@@ -103,6 +113,10 @@ func _start_from(i: int) -> void:
 		lead()._start_from(i)  # (its show_item hands the new unit to the other tabs)
 		_start_at = i
 		return
+	if i >= 1 and i <= Game.roster.size():
+		edit_roster(i - 1)
+		return
+	member = -1  # anything else: the forge's own work again, not a party member
 	if i == 0:
 		_from = ""
 		_gid = ""
@@ -120,7 +134,53 @@ func set_item_name(t: String) -> void:
 
 
 func form_options() -> Dictionary:
-	return {only = LAYOUT, open = ["Who", "Stats", "Skills"], labels = LABELS, shown = _shown}
+	return {only = LAYOUT, open = ["Who", "Stats", "Skills"], labels = LABELS, shown = _shown, ops = OPS, via = _via}
+
+
+const OPS := {&"title": &"epithet", &"faction": &"side", &"role": &"class", &"learned": &"learn", &"level": &"level", &"max_hp": &"hp", &"max_energy": &"stat energy",
+		&"strength": &"stat str", &"dexterity": &"stat dex", &"constitution": &"stat con", &"intelligence": &"stat int", &"wisdom": &"stat wis", &"charisma": &"stat cha",
+		&"movement": &"stat mov", &"reach": &"stat reach"}  # rows a verb owns (SoulOps, SoulOps_unit): their edits are the verb's ("stat str": the verb and the words before the value)
+
+
+# The unit's verbs, on the unit and history every tab shares.
+func ops() -> SoulOps:
+	return ops_for(lead().item, lead().history)
+
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	var s := SoulOps.new(o, h)
+	s.stem = LookSeam.stem_of(lead()._from)
+	return s
+
+
+# A verb said from a control (a chip, a row a verb owns): the result; every tab's form then knows the unit as it is.
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	var o := ops()
+	var said := String(verb).split(" ")
+	var v := StringName(said[0])
+	if not (value is Array or value is Dictionary):
+		return verb_done(o.run(v, Array(said.slice(1)) + o.words_of(v, value)))
+	var all := {ok = true, why = &"", events = [], near = PackedStringArray(), problems = []}  # a list says what it holds now: the verbs that make it so
+	for l: Array in SoulOpsUnit.lines(o, v, value):
+		var r := o.run(l[0], l[1])
+		all.events.append_array(r.events)
+		if not r.ok and all.ok:
+			all.ok = false
+			all.why = r.why
+			all.near = r.near
+	return verb_done(all)
+
+
+func verb_done(r: Dictionary) -> Dictionary:
+	if r.ok and not r.events.is_empty():
+		if form:
+			form.snapshot()
+		_changed(StringName(r.events[0].p.get_slice("/", 0)))
+		for t: UnitBuilder in [lead()] + lead()._others():  # (a verb may have given or changed its bio: a persona form holds the one it had)
+			if t.form and t.form_target() != t.form.target:
+				t._make_form()
+				t._redraw()
+	return r
 
 
 # A skill list as its skills by name and rank ("Ember Hex II"), a word as a person says it ("Power Hungry"), as a recipe line reads it; the rest as the kit shows it.
@@ -178,7 +238,7 @@ func _exit_tree() -> void:
 # --- The tabs share one unit and one history
 
 func keeps_drafts() -> bool:
-	return lead() == self
+	return lead() == self and member < 0  # (a party member is kept in the roster, never in the forge's draft)
 
 
 func resume_item(o: Resource) -> Object:
@@ -186,6 +246,12 @@ func resume_item(o: Resource) -> Object:
 
 
 func _resume() -> Object:
+	if lead() == self and roster_next >= 0:
+		var i := roster_next
+		roster_next = -1
+		var u := _member(i)
+		if u:
+			return u
 	if lead() == self:
 		return super()
 	_use(lead().history)
@@ -203,7 +269,7 @@ func present() -> void:
 			_make_form()
 			_redraw()
 	super()
-	project_button.visible = true  # a unit is published in a run from the game too (Add to game: user://content/units)
+	project_button.visible = lead().member < 0  # a unit is published in a run from the game too (Add to game: user://content/units); a party member is saved to the roster
 
 
 func _autosave_soon() -> void:
@@ -261,10 +327,82 @@ func new_item() -> void:
 
 
 func _save() -> void:
-	if lead() == self:
-		super()
-	else:
+	if lead() != self:
 		lead()._save()
+	elif member >= 0:
+		var done := save_member()
+		if done:
+			Feedback.fire(&"forge_save")
+		say("Saved" if done else "Not saved")
+	else:
+		super()
+
+
+# --- Roster mode: a party member (Game.roster[i])
+
+# Soulforge opens on party member i, its Back going to `from` (Home's Tavern door, the Party screen).
+static func open_roster(tree: SceneTree, i: int, from: String) -> void:
+	roster_next = i
+	ForgeShell.back_to = from
+	if tree:
+		tree.change_scene_to_file(SOULFORGE)
+
+
+# Edits party member i from now on: the unit as a battle fields it, a fresh history begun from it. False when there is no such member.
+func edit_roster(i: int) -> bool:
+	if lead() != self:
+		return lead().edit_roster(i)
+	flush()
+	var u := _member(i)
+	if u == null:
+		return false
+	show_item(u)
+	_history_changed()
+	me().present()  # (the bars: Start from on the member, no Add to game)
+	return true
+
+
+# Party member i as a unit (its class at level 1, then Unit.from_dict, as Battle._field_party makes it), with a history that starts at it; null for none.
+func _member(i: int) -> Unit:
+	if i < 0 or i >= Game.roster.size() or not ResourceLoader.exists(str(Game.roster[i].get("role", ""))):
+		return null
+	var d: Dictionary = Game.roster[i]
+	var f: Faction = load(d.faction) if ResourceLoader.exists(str(d.get("faction", ""))) else load("res://Factions/lancin.tres")
+	var u := Battle.from_role(f, load(d.role), str(d.get("name", "")), _fresh())
+	u.from_dict(d)
+	member = i
+	_from = ""
+	_gid = ""
+	_member_was = u.to_dict()
+	_start_at = i + 1
+	var h := ForgeLog.new()
+	h.record(ForgeLog.BASE, ForgeLog.state(u), ForgeLog.state(u), "Start from", ["Party: " + u.nick])
+	_use(h)
+	return u
+
+
+# Save in roster mode: what changed since it was opened (or last saved) written into its roster entry (Unit.to_dict(): a look as the Tavern's
+# `figure`), the rest of the entry as it was (its bar, anything the forge doesn't edit); the leader's name, class and side are the hero's too. The save.
+func save_member() -> bool:
+	if lead() != self:
+		return lead().save_member()
+	if member < 0 or member >= Game.roster.size() or not item is Unit:
+		return false
+	var now := (item as Unit).to_dict()
+	var d: Dictionary = Game.roster[member].duplicate(true)
+	for k: Variant in now.keys() + _member_was.keys():
+		if not now.has(k):
+			d.erase(k)
+		elif not _member_was.has(k) or now[k] != _member_was[k]:
+			d[k] = now[k]
+	Game.roster[member] = d
+	_member_was = now
+	if member == 0 and not Game.hero.is_empty():  # (Battle.starter() fields the leader from the hero)
+		Game.hero.name = (item as Unit).nick
+		Game.hero.role = (item as Unit).role
+		Game.hero.faction = (item as Unit).faction
+	Save.save()
+	return true
 
 
 func _add() -> void:
@@ -283,6 +421,7 @@ func _try() -> void:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
+	UnitStage.mount(box, u)
 	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()  # the HUD's own card (UnitCard.info_for): the unit as its own side makes it out, no battle
 	box.add_child(card)
 	_fielded(u)
@@ -304,6 +443,11 @@ func draw_preview(box: VBoxContainer) -> void:
 				Glossary.rich(Gist.of(s.skill, s.rank))]
 		box.add_child(row)
 	_trial_controls(box)
+	if OS.is_debug_build() and shell:  # the Tavern screen, a dev tool now (Home's door opens roster mode): its random look, doll files and other rigs
+		box.add_child(Form.button("Tavern", func() -> void:
+			flush()
+			if is_inside_tree():
+				get_tree().change_scene_to_file(Tavern.SCENE)))
 
 
 # The unit as a battle would field it, for the card to show (a unit outside a battle never ran _ready: no HP, Energy or AP yet). Not exported: never saved.

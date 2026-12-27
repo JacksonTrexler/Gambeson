@@ -1,9 +1,25 @@
 [gd_resource type="Resource" script_class="Terrain" format=3]
 
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/loam.tres" id="loam"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/thorns.tres" id="thorns"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_soft.tres" id="edge_soft"]
+[ext_resource type="Texture2D" path="res://Tiles/bramble.png" id="bramble"]
+
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("loam"), ExtResource("thorns")])
+edge = ExtResource("edge_soft")
+ramps = Dictionary[StringName, StringName]({&"ground": &"plant.moss"})
+priority = 4
+variation = 16
 
 [resource]
 script = ExtResource("1_terrain")
 name = "Bramble"
+look = ExtResource("bramble")
+art = SubResource("TileLook_art")
 exit = 1
 tags = Array[StringName]([&"bramble", &"sticky", &"shrubbery"])

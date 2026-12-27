@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"frost"
+name = "Frost ??"
+kind = &"decal"
+tags = Array[StringName]([&"ice"])
+slots = Dictionary[StringName, StringName]({&"frost": &"ice.frost"})
+generator = &"flake"
+density = 5
+noise_seed = 71

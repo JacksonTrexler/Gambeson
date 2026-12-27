@@ -37,8 +37,11 @@ func blank() -> Object:
 	return Journey.new()
 
 
+const OPS := {&"party_size": &"party", &"start_level": &"level", &"carry": &"carry"}  # rows a verb owns (JourneyOps): their edits are the verb's
+
+
 func form_options() -> Dictionary:
-	return {only = LAYOUT, open = ["Journey"], labels = LABELS}
+	return {only = LAYOUT, open = ["Journey"], labels = LABELS, ops = OPS, via = _via}
 
 
 func expanded() -> Array[StringName]:
@@ -82,29 +85,23 @@ func open_steps() -> Picker:
 func add_step(r: Resource) -> void:
 	if r == null:
 		return
-	var j: Journey = item
+	var word := JourneyOps.word_of(r)
+	if word != "":
+		say_verb(&"step", [word])
+		return
+	var j: Journey = item  # (an inline step, Put in journey's copy: no word says it)
 	j.steps.append(r)
 	_steps_event("Step", [Journey.step_name(r)])
 
 
 func move_step(i: int, by: int) -> void:
-	var j: Journey = item
-	var to := i + by
-	if i < 0 or i >= j.steps.size() or to < 0 or to >= j.steps.size():
-		return
-	var r := j.steps[i]
-	j.steps.remove_at(i)
-	j.steps.insert(to, r)
-	_steps_event("Move step", [Journey.step_name(r), str(to + 1)])
+	var n := (item as Journey).steps.size()
+	if i >= 0 and i < n and i + by >= 0 and i + by < n:
+		say_verb(&"move", [i + 1, i + by + 1])
 
 
 func remove_step(i: int) -> void:
-	var j: Journey = item
-	if i < 0 or i >= j.steps.size():
-		return
-	var r := j.steps[i]
-	j.steps.remove_at(i)
-	_steps_event("Remove step", [Journey.step_name(r)])
+	say_verb(&"unstep", [i + 1])
 
 
 func _steps_event(title_word: String, values: Array) -> void:
@@ -112,6 +109,59 @@ func _steps_event(title_word: String, values: Array) -> void:
 	form.atom(&"steps", title_word, values)
 	history.seal()
 	_list_steps()
+
+
+# --- Verbs
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	return JourneyOps.new(o, h)
+
+
+func ops() -> JourneyOps:
+	return ops_for(item, history)
+
+
+# The name box says the name verb; typing a key at a time folds into one event.
+func set_item_name(t: String) -> void:
+	if item == null or t == item_name():
+		return
+	if history == null:
+		item.name = t
+		return
+	if ops().run(&"name", Array(t.split(" ", false))).ok and not history.events.is_empty():
+		history.fold_last()
+	if form:
+		form.snapshot()
+
+
+# Says a verb from a control: its one event, then the form and preview as the journey is now.
+func say_verb(verb: StringName, words: Array) -> Dictionary:
+	history.seal()
+	var r := verb_done(ops().run(verb, words))
+	history.seal()
+	return r
+
+
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	return verb_done(ops().run_value(verb, value))
+
+
+func verb_done(r: Dictionary) -> Dictionary:
+	if r.ok and not r.events.is_empty():
+		if form:
+			form.snapshot()
+		_changed(StringName(r.events[0].p.get_slice("/", 0)))
+		_list_steps()
+	return r
+
+
+# The Words box is the Scenario tab's; here a line said is `say_words` (an agent's `god build journey --say`).
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	return r
 
 
 func extend_form(f: Form) -> void:

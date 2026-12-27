@@ -9,6 +9,8 @@ extends RefCounted
 # body, so mounting it is one line (LookSeam.mounts.append(...)), not a rewrite of the tab.
 
 const BODIES := "res://Assets/parts/bodies.json"
+const SPECIES := "res://Assets/parts/species.json"
+const FOLK_BODY := {&"lanky": &"tall"}  # bodies.json's word -> the folk rig's (R83); a Race's `body` keeps bodies.json's words
 const FACIAL := "res://Assets/parts/facial_hair.json"
 const DOLLS := "res://Dolls/"
 const STYLES := {&"pose": "Pose sheet", &"prefab": "Prefab doll", &"uv": "UV doll"}  # animation styles: the figure kinds, as Util/anim.py, PrefabDoll and UvDoll make them
@@ -103,6 +105,45 @@ static func beard_allowed(u: Unit) -> bool:
 # Whether it wears one: the `beard` tag (Properties/bearded.tres puts it on too).
 static func bearded(u: Unit) -> bool:
 	return u.has_tag(&"beard")
+
+
+# --- Unlocks (soulforge-2 2.4): one gate for every gated verb
+
+# Whether a unit may take `id` of `kind` (&"species": a Race file name; &"beard": any length): &"free" (the table says so, the unit carries the
+# id as a tag, or it's its class's own species), &"open" (past that, behind the Soulkey or in a debug build) or &"locked".
+static func unlock(u: Unit, kind: StringName, id: StringName) -> StringName:
+	if kind == &"beard":
+		return beard(u)
+	if kind == &"species":
+		var rows: Dictionary = _json(SPECIES).get("species", {})
+		var native: StringName = species_id(u.role.race) if u.role and u.role.race else &""
+		if str(rows.get(String(id), rows.get("*", "unlock"))) == "free" or u.has_tag(id) or id == native:
+			return &"free"
+	return &"open" if Expanded.open(&"soulforge") else &"locked"
+
+
+static func _json(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	var d: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	return d if d is Dictionary else {}
+
+
+# A body word as a doll takes it: a folk (UV) doll says tall where bodies.json says lanky (R83), and the other way round.
+static func body_for(doll: Resource, b: StringName) -> StringName:
+	if doll is UvDoll:
+		var has := (doll as UvDoll).bodies()
+		if String(b) in has:
+			return b
+		for k: StringName in FOLK_BODY:
+			if b == k and String(FOLK_BODY[k]) in has:
+				return FOLK_BODY[k]
+			if b == FOLK_BODY[k] and String(k) in has:
+				return k
+		return b
+	for k: StringName in FOLK_BODY:
+		if b == FOLK_BODY[k]:
+			return k
+	return b
 
 
 # --- Animation styles (R44): the figure kinds a unit's art has frames for

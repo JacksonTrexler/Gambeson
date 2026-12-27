@@ -225,7 +225,7 @@ func test_hud() -> void:
 
 
 func test_entry_prepares() -> void:
-	ok(load("res://Scripts/Entry.gd").source_code.contains("prep = true"), "a battle from the entry screen opens in preparation")
+	ok(load("res://Scripts/Starter.gd").source_code.contains("prep = true"), "a battle from the entry screen opens in preparation")
 
 
 # The top box carries a line for each use a skill grants, once its holder has one, counted down as they're spent.

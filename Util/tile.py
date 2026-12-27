@@ -5,7 +5,14 @@ optionally a tile carrying it in a scene's tile set, ready to paint in the edito
   python3 Util/tile.py new sand --tags sand,loose,rough --enter 2 --color "#d8c48a" [--glyph Sa] \\
       [--effect "stat=movement amount=-1"] [--afflicts "stat=luck amount=-1 name=Sandblind" --turns 2] \\
       [--at-end "stat=regen amount=0.1"] [--set exit=1] [--set depth=2] [--scene museum] [--human] [--dry-run]
+  python3 Util/tile.py part turf --kind ground --name Turf --tags grass --slot ground=plant.turf --set cuts=0.3,0.62,0.78 [--human]
+  python3 Util/tile.py art grass --parts turf,tufts [--edge edge_soft] [--priority 3] [--ramp ground=plant.moss] [--variation 16] [--alpha 1]
+  python3 Util/tile.py new bog --words "green wet glowy" [--on-turn-end poison] [--on-step W] [--human]   (through `Util/god tile`: TileOps)
   python3 Util/tile.py check
+
+Tile parts (docs/plans/tileparts.md): `part` writes Assets/tiles/parts/<id>.tres (TilePart.gd's fields are its vocabulary);
+`art` gives a terrain a TileLook from parts, merges the parts' tags into its tags, and renders its 1x icon (Tiles/<id>.png, its
+look) and reference sheet through Util/tileforge.py. A terrain without `art` keeps its look and path exactly.
 
 Terrain.gd's fields are the vocabulary: --set key=value sets any of them (concealment, looks_like, dice,
 damage_tags, passes, drag, brittle...). Effects use Effect.gd's stats ("stat=mitigate amount=0.5 tags=fire").
@@ -15,7 +22,7 @@ name a person gave.
 """
 import argparse, re, sys
 
-from tres import Doc, ai_name, die, exists, files, import_project, literal, read, readers, sections, typed, write, add_ext, free_id
+from tres import Doc, ai_name, die, exists, files, import_project, literal, read, readers, sections, typed, write, add_ext, free_id, ext_id_for
 import icon
 
 TERRAIN = "res://Scripts/Terrain.gd"
@@ -71,6 +78,8 @@ def new(a):
     re.fullmatch(r"[a-z][a-z0-9_]*", tid) or die("the id is a file name: lower_snake (sand, hot_coals)")
     exists("Terrain/%s.tres" % tid) and die("Terrain/%s.tres exists" % tid)
     a.name = a.name or tid.replace("_", " ").title()
+    if a.words:  # said in words: the Tile tab's verbs through god tile (TileOps), the one process people and agents share
+        return words(a)
     out = [("Terrain/%s.tres" % tid, terrain_tres(a))]
     if a.scene:
         p, text, n = add_to_scene(a.scene, tid)
@@ -93,8 +102,142 @@ def new(a):
     return check()
 
 
+def words(a):
+    import os, subprocess
+    re.sub(r"[^a-z0-9]+", "_", a.name.lower()).strip("_") == a.id or die("--words: the name must make the id (%s -> %s)" % (a.name, a.id))
+    cmd = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "god"), "tile", a.name] + a.words.split()
+    cmd += ["--on-turn-end", a.on_turn_end] if a.on_turn_end else []
+    cmd += ["--on-step", a.on_step] if a.on_step else []
+    cmd += [] if a.human else ["--agent"]
+    if a.dry_run:
+        print(" ".join(cmd))
+        return 0
+    return subprocess.call(cmd)
+
+
+PART = "res://Scripts/Tiles/TilePart.gd"
+LOOK = "res://Scripts/Tiles/TileLook.gd"
+
+
+def part(a):
+    import tileforge as tf
+    re.fullmatch(r"[a-z][a-z0-9_]*", a.id) or die("the id is a file name: lower_snake (turf, edge_soft)")
+    a.kind in tf.PART_KINDS or die("--kind %s: one of %s" % (a.kind, ", ".join(tf.PART_KINDS)))
+    p = "Assets/tiles/parts/%s.tres" % a.id
+    d = Doc('[gd_resource type="Resource" script_class="TilePart" format=3]')
+    d.props = ["script = " + d.res("Script", PART), 'id = &"%s"' % a.id,
+               'name = "%s"' % ai_name(a.name or a.id.replace("_", " ").capitalize(), a.human), 'kind = &"%s"' % a.kind]
+    if a.tags:
+        d.props.append("tags = Array[StringName]([%s])" % ", ".join('&"%s"' % t.strip() for t in a.tags.split(",")))
+    if a.slot:
+        pairs = [kv.partition("=") for kv in a.slot]
+        for k, _, v in pairs:
+            v in tf.RAMPS or die("--slot %s=%s: no such ramp (%s)" % (k, v, ", ".join(sorted(tf.RAMPS))))
+        d.props.append("slots = Dictionary[StringName, StringName]({%s})" % ", ".join('&"%s": &"%s"' % (k, v) for k, _, v in pairs))
+    for kv in a.set:
+        k, _, v = kv.partition("=")
+        k in tf.PART_DEF or die("--set %s: TilePart.gd has no such field (%s)" % (k, ", ".join(sorted(tf.PART_DEF))))
+        was = tf.PART_DEF[k]
+        if isinstance(was, list):
+            d.props.append("%s = Array[float]([%s])" % (k, ", ".join(repr(float(x)) for x in v.split(","))))
+        elif isinstance(was, bool):
+            d.props.append("%s = %s" % (k, "true" if v in ("1", "true") else "false"))
+        elif isinstance(was, int):
+            d.props.append("%s = %d" % (k, int(v)))
+        elif isinstance(was, float):
+            d.props.append("%s = %r" % (k, float(v)))
+        elif isinstance(was, tuple):
+            c = v.lstrip("#")
+            d.props.append("%s = Color(%s)" % (k, ", ".join("%.8g" % (int(c[i:i + 2], 16) / 255.0) for i in (0, 2, 4)) + ", 1"))
+        else:
+            d.props.append('%s = &"%s"' % (k, v))
+    write(p, d.text(), a.dry_run)  # a .tres needs no import
+    return 0
+
+
+def art(a):
+    import tileforge as tf
+    p = "Terrain/%s.tres" % a.id
+    exists(p) or die("no %s" % p)
+    ids = [x.strip() for x in a.parts.split(",") if x.strip()]
+    for i in ids + [a.edge]:
+        exists("Assets/tiles/parts/%s.tres" % i) or die("no part %s (python3 Util/tile.py part %s --kind ...)" % (i, i))
+    kinds = [tf.load_part("res://Assets/tiles/parts/%s.tres" % i)["kind"] for i in ids]
+    kinds.count("ground") == 1 or die("--parts: exactly one ground part (%s)" % ", ".join("%s:%s" % x for x in zip(ids, kinds)))
+    tf.load_part("res://Assets/tiles/parts/%s.tres" % a.edge)["kind"] == "edge" or die("--edge %s: not an edge part" % a.edge)
+    text = read(p)
+    text = re.sub(r'\[sub_resource type="Resource" id="TileLook_art"\]\n(?:.+\n)*\n', "", text)  # a re-run replaces its art
+    text = re.sub(r'^(art|look) = .*\n', "", text, flags=re.M)
+
+    def ext(t, kind, path):
+        secs = sections(t)
+        rid = ext_id_for(secs, path)
+        if rid:
+            return t, rid
+        rid = free_id(secs, re.sub(r"\W", "_", path.split("/")[-1].split(".")[0]))
+        return add_ext(t, '[ext_resource type="%s" path="%s" id="%s"]' % (kind, path, rid)), rid
+
+    text, part_s = ext(text, "Script", PART)
+    text, look_s = ext(text, "Script", LOOK)
+    refs = []
+    for i in ids:
+        text, rid = ext(text, "Resource", "res://Assets/tiles/parts/%s.tres" % i)
+        refs.append(rid)
+    text, edge = ext(text, "Resource", "res://Assets/tiles/parts/%s.tres" % a.edge)
+    text, icon_id = ext(text, "Texture2D", "res://Tiles/%s.png" % a.id)
+    lines = ['script = ExtResource("%s")' % look_s,
+             "parts = Array[ExtResource(\"%s\")]([%s])" % (part_s, ", ".join('ExtResource("%s")' % r for r in refs)),
+             'edge = ExtResource("%s")' % edge]
+    if a.ramp:
+        pairs = [kv.partition("=") for kv in a.ramp]
+        for k, _, v in pairs:
+            v in tf.RAMPS or die("--ramp %s=%s: no such ramp" % (k, v))
+        lines.append("ramps = Dictionary[StringName, StringName]({%s})" % ", ".join('&"%s": &"%s"' % (k, v) for k, _, v in pairs))
+    lines += ["priority = %d" % a.priority, "variation = %d" % a.variation]
+    if a.alpha != 1.0:
+        lines.append("alpha = %s" % a.alpha)
+    text = text.replace("\n[resource]\n", '\n[sub_resource type="Resource" id="TileLook_art"]\n%s\n\n[resource]\n' % "\n".join(lines), 1)
+    text = re.sub(r'^(script = ExtResource\("[^"]+"\)\nname = .*\n)', r'\1look = ExtResource("%s")\nart = SubResource("TileLook_art")\n' % icon_id, text, flags=re.M)
+    implied = []
+    for i in ids + [a.edge]:
+        implied += [t for t in tf.load_part("res://Assets/tiles/parts/%s.tres" % i)["tags"] if t not in implied]
+    m = re.search(r"^tags = Array\[StringName\]\(\[(.*)\]\)$", text, re.M)
+    have = re.findall(r'&"([^"]+)"', m.group(1)) if m else []
+    add = [t for t in implied if t not in have]
+    if add:  # a part's tags merge into its terrain's (2.3): visuals and rules read one word
+        new = "tags = Array[StringName]([%s])" % ", ".join('&"%s"' % t for t in have + add)
+        text = text.replace(m.group(0), new) if m else text.rstrip("\n") + "\n" + new + "\n"
+        print("%s: tags + %s (implied by its parts)" % (p, ", ".join(add)))
+    write(p, text, a.dry_run)
+    if a.dry_run:
+        return 0
+    tf._PARTS.clear()
+    tf.render({a.id})
+    import_project()
+    return 0
+
+
+def art_problems():
+    import tileforge as tf
+    out = []
+    for tid, lk in tf.looks().items():
+        tags = re.search(r"^tags = Array\[StringName\]\(\[(.*)\]\)$", read("Terrain/%s.tres" % tid), re.M)
+        have = re.findall(r'&"([^"]+)"', tags.group(1)) if tags else []
+        for pt in lk["parts"] + [lk["edge"]]:
+            for t in pt["tags"]:
+                t in have or out.append("Terrain/%s.tres: part %s implies tag %s, missing from its tags (python3 Util/tile.py art %s ...)" % (tid, pt["id"], t, tid))
+    return out
+
+
 def check(_a=None):
     problems = []
+    if any("art = SubResource" in read(p) for p in files("Terrain", ".tres")):
+        import tileforge as tf
+        problems += art_problems()
+        if tf.check(quiet=True):
+            problems.append("tileforge check: problems above (python3 Util/tileforge.py check)")
+        import tile_qa as tq  # the artifact gate (docs/tile-qa.md): findings above Util/tile_qa_baseline.json
+        problems += ["tile_qa %s %s: %s (python3 Util/tile_qa.py sheet out.png)" % (f["code"], f["terrain"], f["msg"]) for f in tq.gate(tq.run())]
     for p in files("Terrain", ".tres"):
         tid = p[len("Terrain/"):-5]
         text = read(p)
@@ -130,10 +273,31 @@ def main():
     n.add_argument("--color", default="#8a8f7a", help="the placeholder's colour")
     n.add_argument("--glyph", help="up to 2 letters on the placeholder (default: its name's first two)")
     n.add_argument("--scene", help="also a tile carrying it in Scenes/<scene>.tscn's tile set (museum, meadows)")
+    n.add_argument("--words", help="the tile said in words, through god tile (TileOps): \"green wet glowy\"; the other look flags are then unused")
+    n.add_argument("--on-turn-end", dest="on_turn_end", help="with --words: an effect put on whoever ends a turn on it (poison: venom)")
+    n.add_argument("--on-step", dest="on_step", help="with --words: an effect put on whoever steps on it")
     n.add_argument("--dry-run", action="store_true")
-    sub.add_parser("check", help="every terrain's art is there and imported")
+    pp = sub.add_parser("part", help="a tile part: Assets/tiles/parts/<id>.tres")
+    pp.add_argument("id")
+    pp.add_argument("--kind", required=True)
+    pp.add_argument("--name", help="shown name (gets ?? unless --human)")
+    pp.add_argument("--human", action="store_true")
+    pp.add_argument("--tags", help="tags it implies on its terrain: wet, light")
+    pp.add_argument("--slot", action="append", default=[], help="material slot=ramp: ground=plant.turf")
+    pp.add_argument("--set", action="append", default=[], help="any TilePart field: key=value (cuts=0.3,0.6,0.8)")
+    pp.add_argument("--dry-run", action="store_true")
+    ar = sub.add_parser("art", help="a terrain's look from parts (Terrain.art), its icon and reference sheet")
+    ar.add_argument("id")
+    ar.add_argument("--parts", required=True, help="bottom-up, exactly one ground: turf,tufts")
+    ar.add_argument("--edge", default="edge_soft")
+    ar.add_argument("--ramp", action="append", default=[], help="slot=ramp over the parts' own: ground=liquid.deep")
+    ar.add_argument("--priority", type=int, default=0, help="higher draws over lower at a transition")
+    ar.add_argument("--variation", type=int, default=16, help="macro windows used, 1-16")
+    ar.add_argument("--alpha", type=float, default=1.0, help="laid as a layer, how opaque it draws over the ground (fog 0.5, glass 0.6)")
+    ar.add_argument("--dry-run", action="store_true")
+    sub.add_parser("check", help="every terrain's art is there and imported; art draws what its parts say")
     a = ap.parse_args()
-    sys.exit(new(a) if a.cmd == "new" else check(a))
+    sys.exit({"new": new, "part": part, "art": art, "check": check}[a.cmd](a))
 
 
 if __name__ == "__main__":
