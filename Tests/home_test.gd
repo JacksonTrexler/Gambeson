@@ -39,7 +39,7 @@ func test_home() -> void:
 	ok(h.went == "res://Scenes/astral_envoy.tscn" and Game.starter.name == "Brann" and Game.starter.prep, "Venture on: the saved starter, in preparation, into the picked scenario")
 	h.place(Home.TAVERN + Home.inward(Home.TAVERN))
 	h.step(Vector2i.UP)
-	ok(h.feature(Home.TAVERN) and h.went == Tavern.SCENE, "the back door goes to the Tavern")
+	ok(h.feature(Home.TAVERN) and h.went == UnitBuilder.SOULFORGE, "the Tavern's door opens Soulforge on the party (D1)")
 	Game.starter = {}
 	h.place(Home.ARENA + Vector2i(0, 1))
 	h.step(Vector2i.UP)

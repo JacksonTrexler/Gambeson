@@ -7,6 +7,7 @@
 #   god import                re-import assets / class_name cache after editing outside the editor
 #   god test                  import, then run every Tests/*_test.gd headless
 #   god build unit --say "species dwarf" [--say ...] [--from <scene>]  words through the forge's verbs, then Add to game (refusals: line: why)
+#   god build starter --say "class cleric" [--say ...]  a new game's starter in words (Soulforge's Starter tab, Begin): Game and the save, no scene
 #   god soul words [verb]     Soulforge's verbs, or what each of a verb's words may be (the menu an agent reads)
 #   god tile Bog green wet glowy [--on-turn-end poison] [--on-step W] [--agent] [--to <dir>]  a tile said in words (TileOps), then Add to game
 #   god tile words [verb]     the Tile tab's verbs, or what each of a verb's words may be
@@ -47,7 +48,7 @@ stale() {
 reimport() { "$godot" --headless --path "$root" --import "$@" && touch "$stamp"; }
 if [[ $cmd == run || $cmd == debug || $cmd == build || $cmd == sound || $cmd == soul || $cmd == tile ]] && stale; then echo "god: re-importing (files changed since the last import)" >&2; reimport >/dev/null 2>&1; fi
 
-usage() { sed -n '2,18s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+usage() { sed -n '2,19s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 case $cmd in
     run)    exec "$godot" --path "$root" "$@" ;;
     build)  kind=${1:-}; shift

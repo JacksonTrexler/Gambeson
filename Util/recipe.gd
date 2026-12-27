@@ -8,10 +8,11 @@ extends SceneTree
 # Words (Ops, docs/plans/soulforge-2.md 2.1): `--say "species dwarf"` (repeatable) instead of --recipe, or a recipe with `say` lines, goes through the
 # forge's verbs with the gates a player meets (a source run is a debug build: open). --from <scene>: start from that unit. Each refused line prints
 # as `line: why (near words)` and nothing is added (exit 1). `-- <kind> --words [verb]`: the verbs, or what each of a verb's words may be (god soul words).
+# kind `starter`: the words make a new game's starter (StarterOps) and Begin starts it (Starter.begin: Game, the save), no scene entered.
 # Tiles (TileOps, docs/plans/tileparts.md 2.2): kind `tile` is terrain; `-- tile <name> <words...> [--on-step W] [--on-turn-end W]` (god tile) says
 # TileOps.lines_for() of them: "name Bog", "green wet glowy", "on_turn_end poison".
 
-var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder}
+var builders := {"skill": SkillBuilder, "effect": EffectBuilder, "item": ItemBuilder, "terrain": TerrainBuilder, "unit": UnitBuilder, "setpiece": SetPieceBuilder, "journey": JourneyBuilder, "starter": StarterBuilder}
 
 
 func _initialize() -> void:
@@ -79,6 +80,11 @@ func _build(args: PackedStringArray) -> int:
 		if opt.has("tree") and opt.has("after"):
 			sb.tree = load("res://Trees/%s.tres" % opt.tree) if ResourceLoader.exists("res://Trees/%s.tres" % opt.tree) else load("res://Roles/%s.tres" % opt.tree)
 			sb.after = load("res://Skills/%s.tres" % opt.after)
+	if kind == "starter":  # a new game, as Soulforge's Begin starts one (Game and the save; no scene is entered)
+		Starter.begin(b.item, b.item.level)
+		print("started %s, %s, level %d" % [b.item.nick, b.item.role.name, b.item.level])
+		b.free()
+		return 0
 	var path := b.add_now()
 	if path == "":
 		printerr("not added: %s" % [", ".join(b.problems()) if not b.problems().is_empty() else "name taken or not writable"])

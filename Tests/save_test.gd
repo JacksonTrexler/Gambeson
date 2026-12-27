@@ -258,13 +258,13 @@ func test_new_game() -> void:
 	Game.dungeon = Dungeon.new()
 	var e := _entry()
 	var wipe: Button = e.get_node("%Delete")
-	ok(wipe.visible, "a save to delete: the button shows")
+	ok(wipe.visible, "New game shows (it asks first while there is a save)")
 	wipe.pressed.emit()
 	ok(FileAccess.file_exists(Save.PATH) and not Game.hero.is_empty(), "the first press only asks")
 	wipe.pressed.emit()
 	ok(not FileAccess.file_exists(Save.PATH) and Game.hero.is_empty() and Game.stash.is_empty() and Game.outfit.is_empty(), "the second clears the file and Game")
 	ok(Game.level == 1 and Game.xp == 0 and Game.hearts == 0 and Game.dungeon == null, "level, xp, hearts, dungeon back to the start")
-	ok(not wipe.visible and not e.get_node("%Continue").visible, "nothing left to continue or delete")
+	ok(wipe.visible and wipe.text == "New game" and not e.get_node("%Continue").visible, "nothing left to continue; New game stays, a first run's way into Soulforge's Starter tab (no scene entered here)")
 	e.free()
 
 
