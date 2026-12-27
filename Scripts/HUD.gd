@@ -154,6 +154,7 @@ signal refused(u: Unit, word: String)  # a click refused: the unit shook, saying
 signal prepared  # preparation's over: the battle begins (begin_battle())
 signal beat_framed(at: Unit)  # a cause's follow-up blows (one beat) fall on `at`: the camera frames it (BattleCamera)
 signal fill_event(kind: StringName, ctx: Dictionary)  # the cast fill (fill: CastFill): started, progress, ready, held, committed, cancelled, invalid, half_baked, fizzled; ctx {unit, skill, target, progress...} (for the cues)
+signal ui_hidden_changed(hidden: bool)  # hide_ui() / show_ui(): the panels, hover boxes, cursor and overlay text are off (or back)
 signal view_reset_asked  # the reset key's short press (or a long one, after closing everything): the camera goes back to the battle view (BattleCamera.reset_view())
 var _opening := false  # preparation and the opening roll under way: the first turn waits for _begin()
 var round_no := 0
@@ -512,6 +513,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	tick_ui(delta)
 	%Scrim.visible = _windowed()
 	_tick_clock(turn_timer.tick(Time.get_ticks_usec()))  # real time since the last frame, not delta: a frame's own lag is no one's seconds (TurnClock)
 	play_shows()
@@ -556,7 +558,69 @@ func _process(delta: float) -> void:
 		_place_objective()
 
 
+# The UI's off switch (the user, 2026-12-27: "hotkey to turn off UI, it returns by itself 30 seconds later unless it is hard pressed
+# twice"). hide_ui() takes the HUD, hover boxes, the cursor and the overlay's text away for `seconds` (HudTuning.ui_hide_seconds), or
+# for good with 0 (sticky: only the hide_ui action brings it back). The same, scripted: captures call it directly.
+var ui_hidden := false
+var _ui_t := 0.0  # the HUD's own clock (tick_ui), so a test can run it
+var _ui_back := 0.0  # when the UI returns by itself (0: never)
+var _ui_last := -100.0  # when hide_ui was last pressed
+
+
+func hide_ui(seconds := -1.0) -> void:
+	if seconds < 0.0:
+		seconds = HudTuning.current().ui_hide_seconds
+	_ui_back = _ui_t + seconds if seconds > 0.0 else 0.0
+	_set_ui(true)
+
+
+func show_ui() -> void:
+	_set_ui(false)
+
+
+func _set_ui(hidden: bool) -> void:
+	if hidden != ui_hidden:
+		ui_hidden = hidden
+		visible = not hidden
+		if is_instance_valid(overlay):
+			overlay.visible = not hidden
+			overlay.top.visible = not hidden
+		ui_hidden_changed.emit(hidden)
+
+
+func tick_ui(delta: float) -> void:
+	_ui_t += delta
+	if ui_hidden and _ui_back > 0.0 and _ui_t >= _ui_back:
+		show_ui()
+
+
+# The hide_ui action, and any press while the UI is hidden. True: the event is spent. A choice panel (POPUP) or Settings
+# (a rebind may be waiting for this very key) being open: the key does nothing, so nothing hides mid-choice.
+func ui_key(e: InputEvent) -> bool:
+	var press: bool = e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton)
+	if not press:
+		return false
+	var mine: bool = e.is_action(&"hide_ui")
+	if ui_hidden:
+		if _ui_back == 0.0 and not mine:
+			return false  # hidden for good: the game goes on unseen
+		if mine and _ui_back > 0.0 and _ui_t - _ui_last <= HudTuning.current().ui_double_press:
+			_ui_back = 0.0  # pressed twice: it stays hidden until pressed again
+			_ui_last = -100.0
+		else:
+			show_ui()
+		return true
+	if not mine or settings.visible or _window() in get_tree().get_nodes_in_group(POPUP):
+		return false
+	_ui_last = _ui_t
+	hide_ui()
+	return true
+
+
 func _input(e: InputEvent) -> void:
+	if ui_key(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
 		turn_timer.stamp(Time.get_ticks_usec())  # its own time, for the clock (TurnClock): whatever the frame that handles it costs
 	if resolving and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton):
