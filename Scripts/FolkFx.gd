@@ -11,6 +11,7 @@ var steps: Array = []
 var held := {}  # a pose change kept on until let go (Unit.hold_pose: a gaze at a target, a tilted head, a wind in the hair); an effect lays over it
 var fps := 12.0
 var looping := false  # an emote that plays on until stopped (sleepy): stop() ends it
+var loop_from := 0  # a looping emote's first looped step (after scaled()): sleep plays its doze once, then breathes between its last two
 var strength := 1.0  # how strongly the playing effect plays (scaled())
 var playing := ""  # the effect's name
 var t := 0.0
@@ -32,6 +33,7 @@ static func play(on: AnimatedSprite2D, as_doll: Paperdoll, name: String, at_stre
 	fx.strength = clampf(at_strength, MIN_STRENGTH, MAX_STRENGTH)
 	fx.steps = scaled(e.get("steps", []), fx.strength)
 	fx.looping = bool(e.get("loop", false))
+	fx.loop_from = scaled_index(e.get("steps", []), int(e.get("loop_from", 0)), fx.strength)
 	fx.fps = float(e.get("fps", 12))
 	fx.t = 0.0
 	fx._drawn = ""
@@ -108,6 +110,14 @@ static func scaled(from: Array, k: float) -> Array:
 	return out
 
 
+# Where original step n falls among an effect's steps scaled at k (its peaks held longer: scaled()).
+static func scaled_index(from: Array, n: int, k: float) -> int:
+	var at := 0
+	for j in mini(n, from.size()):
+		at += 1 + floori(maxf(clampf(k, MIN_STRENGTH, MAX_STRENGTH) - 0.75, 0.0) * 2.0) if (from[j] as Dictionary).get("peak", false) else 1
+	return at
+
+
 # Ends a playing effect on `on` (a looping emote: sleepy), keeping what is held.
 static func stop(on: AnimatedSprite2D) -> void:
 	var fx: FolkFx = on.get_node_or_null(^"FolkFx") if on else null
@@ -125,8 +135,9 @@ func _process(delta: float) -> void:
 
 func _show() -> void:
 	var i := int(t * fps)
-	if looping and not steps.is_empty():
-		i = i % steps.size()
+	if looping and not steps.is_empty() and i >= steps.size():
+		var lf := clampi(loop_from, 0, steps.size() - 1)
+		i = lf + (i - lf) % (steps.size() - lf)
 	if not host or (i >= steps.size() and held.is_empty()):
 		finish()
 		return

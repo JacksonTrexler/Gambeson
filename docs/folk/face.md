@@ -1,6 +1,7 @@
 # Folk faces, emotes and reactions ??
 
 Subtle faces on folk figures, emotes that show a feeling, and reactions a unit plays as strongly as what happened means to it.
+Eyes as parameters (lid, squint, bags), the newer emotes (intimidate, doze, sleep ...), injuries and the wrapped circlet: faces.md.
 
 ## Face accessories: nose and mouth (shading on the skin)
 

@@ -120,6 +120,11 @@ duelist sword, Off hand: the orb, torso/arms/legs: cuirass, pauldrons, gauntlets
 `Assets/uv/folk/runtime/u-orc-tiara-ai.json` (a preset). `test_the_orc` builds it through the Tavern and plays the preset's idle,
 walk, attack and cast on the tree, in-betweens and all, as one connected drawing every frame.
 
+## Faces, emotes, injuries
+
+Eyes as parameters, emotes on the tree (intimidate, doze, sleep, the reels by hit direction), dirt and blood, and the circlet wrapped
+round the head: docs/folk/faces.md.
+
 ## Not yet
 
 - The Python reference doesn't draw items in the other hand, attachments, part tags or the motion tags (runtime only); the baked

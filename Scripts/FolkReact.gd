@@ -57,7 +57,14 @@ static func effect_emote(e: Effect) -> StringName:
 	if e.stat in SHAKEN:
 		return &"reeling"
 	if e.stat == "sleep":
-		return &"sleepy"
+		return &"sleep"  # the doze held, breathing (folk.d/76-faces.json); Unit.wake() stops it
+	var nm := String(e.name).to_lower()  # by its name (76-faces.json faces.emotes_by_effect): blinded squints, exhaustion slumps
+	var by: Dictionary = (UvFolk.R().get("faces", {}) as Dictionary).get("emotes_by_effect", {})
+	var ks: Array = by.keys()
+	ks.sort()
+	for w: String in ks:
+		if nm.contains(w):
+			return StringName(by[w])
 	return &"headache"
 
 

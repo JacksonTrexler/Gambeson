@@ -281,6 +281,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	var head_layers: Array = []  # UvFolk.head_stack's layers, renamed [name, pixels, top-left, owner]
 	for hl: Array in UvFolk.head_stack(fig, ctx, pose, sub, neck, turn, hparts):
 		head_layers.append([hl[3], hl[0], hl[1], hl[2]])
+	FolkFaces.head_layers(fig, ctx, pose, turn, head_layers)  # eyes' bags, dirt, the face's blood; a wrapped circlet (folk_faces.gd)
 	var head_start := layers.size()
 	for hl: Array in head_layers:
 		var lpx: Dictionary = hl[1]
@@ -324,6 +325,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		placed.append(_layer("gleam", "wrist_r", _gleam(fig, ctx, fr, O, grip)))
 	if pose.get("energy") or pose.get("fx"):  # a pose's magic energy (FolkCompose.energy over the whole), on the parts nearest it
 		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
+	FolkFaces.body_layers(fig, ctx, pose, placed)  # blood running on bare skin (folk_faces.gd)
 	for i in placed.size():
 		placed[i]["z"] = i
 	return {"layers": placed, "joints": joints, "pose": pose}

@@ -6117,6 +6117,7 @@ func _live_tree() -> void:
 	if sig != _tree_sig:
 		_tree_sig = sig
 		folk_tree.build(f)
+		folk_tree.injury = injury.duplicate()  # (kept over a new look)
 		folk_tree.follow(sprite, UvFolk.tables(folk_tree.fig, (d as UvDoll).held_class()), UvDoll.PAD)
 	sprite.self_modulate.a = 0.0  # the sprite plays the timing track (FolkRuntime.clock) and hosts FolkFx; the tree draws it
 
@@ -6209,6 +6210,8 @@ func _felt(e: Effect, rank: int, turns: int, fresh: bool) -> void:
 
 # HP back (recovered): relief, or gratitude for a big heal from someone else; the lower it was, the more it means.
 func _felt_heal(_u: Unit, pool: Variant, n: int) -> void:
+	if pool is StringName and pool == &"hp" and n > 0 and not injury.is_empty():
+		_injured(injury, hp, true)  # healing washes the blood off and the face cleaner
 	if pool is StringName and pool == &"hp" and n > 0 and doll is UvDoll and is_node_ready():
 		var k := FolkReact.impact(n, max_hp) * (1.5 - 0.5 * clampf(float(hp) / maxf(max_hp, 1.0), 0.0, 1.0))
 		emote(FolkReact.heal_emote(k, healed_by != null and healed_by != self), clampf(k, 0.0, 1.0))
@@ -6312,6 +6315,7 @@ func _winced(_u: Unit, blow: Dictionary) -> void:
 		return
 	var k := FolkReact.impact(float(blow["damage"]), max_hp)  # how hard the blow is for it: the flash's depth, the wince's strength
 	flash_hit(k)
+	_injured(FolkFaces.blow_injury(injury, blow.get("tags", []), k), hp - float(blow["damage"]))
 	var s := FolkReact.strength(k)
 	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
 		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
@@ -6327,8 +6331,28 @@ func _winced(_u: Unit, blow: Dictionary) -> void:
 		var dx: float = (by as Unit).global_position.x - global_position.x
 		if absf(dx) < 1.0:
 			wince(&"flinch", s)
-		else:  # the effects are posed facing right: a flipped sprite mirrors them
-			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right", s)
+		else:  # the effects are posed facing right (a flipped sprite mirrors them): from behind it reels forward, from the front back
+			wince(&"hit_back" if (dx < 0.0) != sprite.flip_h else &"hit_front", s)
+
+
+# Its injuries as its folk figure shows them (folk_faces.gd): blood from physical blows (FolkFaces.blow_injury), a bloody nose from blunt
+# ones, a bloody mouth from heavy ones, and its face dirtier the more of its health is gone. Healed to three quarters, the blood goes.
+var injury := {}
+
+
+func _injured(keys: Dictionary, now_hp: float, healed := false) -> void:
+	var out := keys.duplicate()
+	if healed and now_hp * 4.0 >= max_hp * 3.0:
+		for b: String in ["blood", "blood_nose", "blood_mouth"]:
+			out.erase(b)
+	var d := FolkFaces.dirt_level(now_hp, max_hp)
+	if d > 0:
+		out["dirt"] = d
+	else:
+		out.erase("dirt")
+	injury = out
+	if folk_tree:
+		folk_tree.injure(injury)
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.
