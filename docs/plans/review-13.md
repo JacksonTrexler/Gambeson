@@ -87,7 +87,7 @@ the merges: 19400 checks, 0 failed (1913 tests).
 - Tool checks uv, rig, folk, parts, folk_grip, folk_tables, folk_cleric, folk_tome: 0 errors; tile ok; skill ok (known_tags.json refreshed).
 - folk_qa: gate 0 new (3025 errors baseline); --godot 0 RUNTIME_DIFF; selftest 34/34.
 - Regenerate twice (S/review10/regen.sh) and FOLK_JITTER +-1e-12 bake+compose: git clean.
-- Full suite: 19408 checks, 0 failed (1915 tests). Targeted folk/runtime/combat/bioforge: 0 failed.
+- Full suite: 19408 checks, 0 failed (1915 tests); `reverse folk` 1912 checks, 0 failed; launch log: only the known resources line.
 
 ## For the Duet
 - The budget trades lateness for frame time: under constant emotes most unit-frames wait (80 % at 20 units). Real fights emote less
@@ -99,4 +99,4 @@ the merges: 19400 checks, 0 failed (1913 tests).
 - The warm-up of a fight of distinct looks now takes longer (40 looks: >20 s to finish warming) but never spikes: a prewarm of each
   look's idle/walk keys at load (sliced) would shorten it.
 - docs/folk/tree.md wants the cache and budget (FolkLive), the in-between memo; docs/folk/bioforge (or forges docs) the new verbs.
-- Battle units still don't turn the live tree on by default (Unit.live_folk / gambeson/folk/live_tree): this card is ready for when they do.
+- Folk units play on the live tree by default (FolkRuntime.live), so the budget is on in battles; the suite sets it to 0 (Tests/run.gd).
