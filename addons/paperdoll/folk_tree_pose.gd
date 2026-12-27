@@ -788,6 +788,9 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 			if _step_joint(Bd, trial, a, b, JA, JB, k, 1, t):
 				out[k] = trial[k]
 				break
+	var pinned := float(_chain_joints(Bd, out)["ll"][0][1])  # the pin kept as an offset from the ground's height, so a live effect over
+	out.erase("body_y")  # the in-between (an emote's air, a knee bend: pose_plus) moves it as it moves a key (review-11)
+	out["body_dy"] = pinned - float(_chain_joints(Bd, out)["ll"][0][1])
 	var ha := _head_px(Bd, a)  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
 	var hb := _head_px(Bd, b)  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
 	var off := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t))) - _head_px(Bd, out)
