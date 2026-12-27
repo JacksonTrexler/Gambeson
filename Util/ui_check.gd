@@ -312,6 +312,10 @@ func _enter(state: String) -> bool:
 			map.stamp = WorldOps.piece_of("shrine")
 			map._press(Vector2i(3, 17))
 			map._use_tool(&"ground")
+			map.stroke.shape = &"outline"  # (a gesture left under way: its ghost over the ground, before release)
+			map.stroke.size = 2
+			map._press(Vector2i(20, 2))
+			map._put(Vector2i(29, 6))
 			await _frames(8)
 			map.form_scroll.ensure_control_visible(map.painter)
 			await _frames(4)

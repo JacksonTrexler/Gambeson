@@ -24,3 +24,13 @@ User, 2026-12-27: "players can use tiles to create their own setpieces, maps, sc
 - [T1] Water is a warn, not a bad: a painted height is the author's choice and the battle plays.
 - [T2][taste] Ghost over the live ground replaces painting the real ground mid-gesture: cheaper (no recompose per drag), and shows height digits and anchors too.
 - [T0] Ghost tint: the ground's own look at 0.7 alpha with a gold 1px edge.
+
+## Card 3 wt-help-worldforge (as built)
+- `docs/help/worldforge.md`: Outline, brush 1-5, ghost, anchor drag, side-in-water mark, the new words. Share section already covered (wt4-share): skipped.
+- `docs/help/journeyforge.md`: Start from, saved journeys, the Journey verbs (step, unstep, move, party, level, carry) and `god build journey`.
+- help.py check ok; tile.py, skill.py check ok; `known-tags` was stale on main: refreshed (+2 lines).
+
+## Checks
+- Mutations (each failed its test, reverted): outline border (edge row) -> border check; BRUSH_MAX 3 -> 6 failures; water check off -> 1; ghost off -> 9.
+- Existing tests updated: `worldforge_test.test_a_painted_map_plays_with_its_ground`, `worldops_test.test_god_map...` (an anchor is dragged: `_release`), `Util/ui_check.gd` (anchor drag; a ghost left under way in the map shot).
+- ui_check (wide, portrait, four_three; worldforge_map, worldforge_piece): before 2 errors / 252 warnings, after 2 / 264. The 2 errors are the machine's (portrait window 1170x2104 not 2532). The 12 more warnings are tap-small on the 3 new chips (Outline, 4, 5) at 4 captures, the same class every chip row has.
