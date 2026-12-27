@@ -56,6 +56,7 @@ static func vocabulary() -> PackedStringArray:
 	out.append_array(PackedStringArray(table().get("tag_chips", [])))
 	out.append_array(part_ids())
 	out.append_array(effect_ids())
+	out.append_array(PackedStringArray(effect_aliases().keys()))
 	return out
 
 
@@ -146,23 +147,46 @@ static func effect_ids() -> PackedStringArray:
 	return out
 
 
-# An effect by its file name, its shown name, then its Effect stat ("venom", "Venom", "poison": Effects/venom.tres), or null.
+# The effect a word names, most exact first: its file name, a declared alias (`effects` in the words table: "damage" is venom, since the stat
+# "damage" is a buff), its shown name, the same word's stem ("daze" is Dazed; the shortest file that shares it), then an Effect stat
+# ("poison" is venom's). The stat is last and loosest: it says what an effect changes, not whether it helps. Null for none.
 static func effect(w: String) -> Effect:
 	var id := Catalogue.id_of(w)
 	if id == "":
 		return null
-	if ResourceLoader.exists("%s/%s.tres" % [EFFECTS, id]):
-		return load("%s/%s.tres" % [EFFECTS, id])
+	var alias := str(effect_aliases().get(id, ""))
+	for pick: String in [id, alias]:
+		if pick != "" and ResourceLoader.exists("%s/%s.tres" % [EFFECTS, pick]):
+			return load("%s/%s.tres" % [EFFECTS, pick])
 	var all: Array[Effect] = []
-	for f in effect_ids():
+	for f in effect_ids():  # (shortest id first: "dazed" before "dazed_dex")
 		all.append(load("%s/%s.tres" % [EFFECTS, f]))
+	all.sort_custom(func(a: Effect, b: Effect) -> bool: return a.resource_path.length() < b.resource_path.length())
 	for e in all:
 		if Catalogue.id_of(ContentCheck.bare(e.name)) == id:
+			return e
+	var st := stem(id)
+	for e in all:
+		if stem(e.resource_path.get_file().get_basename()) == st or stem(Catalogue.id_of(ContentCheck.bare(e.name))) == st:
 			return e
 	for e in all:
 		if e.stat == id:
 			return e
 	return null
+
+
+# word -> effect file id: what the table says a word means when its stat would say the opposite (words.effects).
+static func effect_aliases() -> Dictionary:
+	var a: Variant = table().get("effects", {})
+	return a if a is Dictionary else {}
+
+
+# A word without its ending ("daze", "dazed" and "dazing" are "daz"), so a verb and its status meet.
+static func stem(id: String) -> String:
+	for suffix: String in ["ing", "ed", "es", "e", "s", "d"]:
+		if id.ends_with(suffix) and id.length() - suffix.length() >= 3:
+			return id.trim_suffix(suffix)
+	return id
 
 
 # The Effect stats there are (Effect.stat's enum): what an inline effect may say ("regen 0.1").
