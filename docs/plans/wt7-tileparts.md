@@ -32,7 +32,7 @@ Branch `wt7-tileparts` off a4628792. Spec `docs/plans/tileparts.md` (2.1 parts, 
 
 - 961f37b7 parts: drawn strokes, decal sprites (one-off at a spot at density 0), scattered props, tunes (size, shift, alpha, offset, density) in TileCompose and tileforge.py at 0 px; `TilePart.token()` in keys; `tile.py part --stroke/--sprite`; pond and flowing water; `ref/parts.png` probe (7 rows) + `tilecompose_test.test_part_tunes_match_tileforge`.
 - 8a1a0eb5 verbs: `part <part> density|scale|offset|shift|alpha <v>` (TileOps.TUNE), Tile tab steppers per part card, `tileops_test.test_part_sliders_are_verbs` (6 rows, refusals, stepper == line); tile_qa see-through blends.
-- card 2/3 commit: variant-hash test; contrast ramps and baseline.
+- 63d054fd card 2/3: variant-hash test; contrast ramps and baseline. Suite 18980 checks, 0 failed; tile_qa --gate and --godot clean; tile, skill, mechanic check ok; launch log clean.
 - Mutations (each failed, reverted): GD sprite luma /200000 + stroke offset dropped (557 px shipped, 450/90/396 probe); `key_words` dropped (recipe lines collapse); token() always the id (key equal to file's).
 - ui_check worldforge, 8 sizes, before/after: errors 1 = 1 (the Mac portrait window size, env); +20 warnings, all tap-small/text-small on touch sizes for the new steppers and labels, the same kinds every chip there already has.
 
