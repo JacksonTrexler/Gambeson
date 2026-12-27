@@ -207,3 +207,17 @@ func test_start_from_a_recipe_says_its_words() -> void:
 	ok(t.name == "Glowing Bog ??" and t.art != null and &"wet" in t.tags and t.at_end.size() == 1, "it is the tile its words say (%s)" % t.name)
 	ok(bl.history.events.all(func(e: Dictionary) -> bool: return e.has("verb")) and bl.history.events.size() >= 4, "its history is the verbs, undoable one at a time")
 	sb[0].free()
+
+
+# The seven power words (wt5-powerwords): each says an effect on a turn-end line and finds the one meant, by file, stem (daze: dazed) or the table's alias
+# (damage: venom, not the damage stat's buff Charge!); a word that hurts lands on an effect that does, and each describes itself for the tooltip and Help.
+func test_the_power_words_find_their_effects() -> void:
+	var want := {heal = "heal", empower = "empower", protect = "protect", energize = "energize", debuff = "debuff", daze = "dazed", damage = "venom", poison = "venom"}
+	var hurts := ["debuff", "daze", "damage", "poison"]
+	for w: String in want:
+		var t := Terrain.new()
+		var r := TileOps.new(t, ForgeLog.new()).say("on_turn_end " + w)
+		var e: Effect = t.at_end[0] if r.ok and t.at_end.size() == 1 else null
+		ok(e != null and e.resource_path == "res://Effects/%s.tres" % want[w], "%s says Effects/%s.tres (%s)" % [w, want[w], e.resource_path if e else r])
+		if e:
+			ok((e.helps() < 0) == (w in hurts) and e.describe().length() > 3 and not e.describe().contains("{"), "%s %s: %s" % [w, "hurts" if w in hurts else "helps", e.describe()])
