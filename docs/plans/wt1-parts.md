@@ -31,8 +31,18 @@
 - [T2][taste] Part names as the spec: Turf ??, Loam ??, Flagstone ??, Ripple ??, Pebbles ??, Tufts ??, Sheen ??, Glow ??, Soft edge ??, Hard edge ??.
 - [T0] priorities water 0, shallows 1, rough 2, grass 3, wet_rock 4, stone 5; edge_soft rough 0.22 lumps 4; edge_hard rough 0.1 lumps 4; min_island 3; macro 4; turf cuts .27/.66/.8.
 
-## Done
-- Seed skeleton; tileforge.py reference; tile.py part/art/check; 10 parts; art on 6 terrains; field and sheet looked at.
+- [T1] TileCompose caches full tiles per (look key, window, variant, frame) and blits masks with Image.blit_rect_mask (same pixels; 500 composes 470 -> 27 ms on M3). Cached Images are read-only (icon() duplicates).
+- [T1] TileLook gained `edge_part()` (edge or edge_soft) and `key()` sorts slots as Strings; seed signatures unchanged.
 
-## Next
-- TileCompose.gd port; Tests/tilecompose_test.gd (mask seams, parity, no-art unchanged) + mutation spot-checks; jitter run; sheet at 4x looked at; suite.
+## As built
+- Seed bcad06e9; reference b7cb9136; runtime + test acb97e17; speed 550b9a57.
+- Tests/tilecompose_test.gd: masks seam (0 step px, both edges, 0 empty / 15 full); parity (icon + 16 windows + 16 transitions + 16 height masks + frames per look: 0 px); no-art terrains load no art and paint with no source of their own.
+- Mutation spot-checks: mask sampling (x+0.5)/T -> seam fails (6/8 px) and parity fails; decal offset 3->4 -> parity fails (1916 px); art default TileLook.new() -> no-art fails.
+- Platform: TILE_JITTER=+-1e-12 tileforge check ok (0 px changed).
+- Sheet S/shot_wt1-parts/sheet.png (x4) and field/field1x looked at: no seams, no specks, no visible repeat; grass calmed so figures read; ripple streaks a little regular.
+- Suite: start 18613 checks, 0 failed (1820 tests); final 18619 checks, 0 failed (1823 tests). soak combat + cast_plan 0 failed. tile.py, tileforge, skill.py checks ok (known_tags staleness pre-existing, folk names).
+
+## Undone / next
+- First use builds macros + masks in ~200 ms on M3 (~800 ms target): the spec's user://cache/tiles by look hash is wt1-dualgrid's (or a follow-up).
+- prop, drawn and decal `sprites` are schema only (refused in shipped looks by tileforge check); tile_qa (wt2) checks beyond seams/parity.
+- Pond, flowing water and the other terrains keep their old art.
