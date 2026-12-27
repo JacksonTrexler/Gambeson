@@ -49,6 +49,9 @@ var _dice := RandomNumberGenerator.new()  # spinning dice, kept off the global R
 var fog: Sprite2D  # the fog of war (fog_of_war()): a pixel a tile over the map's used rect, above this, below the units
 var _fog_img: Image
 var memory: TileMapLayer  # the explored ground out of sight, frozen to the look last seen (fog_of_war()): a copy of the map's cells, over it
+var memory_ground: TileMapLayer  # ...and of the Ground layer's display cells (Battle.ground), clipped to the frozen cells (_memory_clip)
+var _memory_clip: Node2D  # draws the frozen cells' squares; memory_ground, its child, shows only inside them (clip_children)
+var _frozen: Dictionary[Vector2i, bool] = {}  # cells frozen onto memory / memory_ground
 var _ghost: Dictionary[Vector2i, Dictionary] = {}  # cell -> {layers, trodden, marks}: its ground effects as last seen, drawn while it's out of sight (_freeze())
 var _fog_rect := Rect2i()
 var _fog_key := []  # the side's eyes (cells and ranges) the fog was last drawn for
@@ -404,6 +407,24 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		get_parent().add_child(memory)
 		get_parent().move_child(memory, get_index())
 	memory.position = b.map.position
+	if b.ground and memory_ground == null:
+		_memory_clip = Node2D.new()
+		_memory_clip.name = &"MemoryClip"
+		_memory_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		_memory_clip.draw.connect(func() -> void:
+			for c in _frozen:
+				_memory_clip.draw_rect(Rect2(Vector2(c) * TILE, Vector2(TILE, TILE)), Color.WHITE))
+		memory_ground = TileMapLayer.new()
+		memory_ground.name = &"MemoryGround"
+		memory_ground.tile_set = b.ground.tile_set
+		memory_ground.texture_filter = b.ground.texture_filter
+		memory_ground.material = memory.material
+		memory_ground.position = b.ground.position  # (relative to the map: the clip sits where the map does)
+		_memory_clip.add_child(memory_ground)
+		get_parent().add_child(_memory_clip)
+		get_parent().move_child(_memory_clip, get_index())
+	if _memory_clip:
+		_memory_clip.position = b.map.position
 	var seen: Dictionary = b.explored.get(f, {})
 	if rect != _fog_rect or _fog_img == null:
 		_fog_rect = rect
@@ -414,6 +435,9 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		_fog_clear.clear()
 		memory.clear()
 		_ghost.clear()
+		_frozen.clear()
+		if memory_ground:
+			memory_ground.clear()
 		for c: Vector2i in seen:
 			if not now.has(c):
 				_freeze(b, c)
@@ -426,7 +450,10 @@ func fog_of_war(b: Battle, f: Faction) -> void:
 		if not _fog_clear.has(c):
 			memory.erase_cell(c)
 			_ghost.erase(c)
+			_thaw(c)
 	_fog_clear = now
+	if _memory_clip:
+		_memory_clip.queue_redraw()
 	fog.position = b.map.position + Vector2(rect.position) * TILE
 	if fog.texture is ImageTexture and Vector2i(fog.texture.get_size()) == _fog_img.get_size():
 		fog.texture.update(_fog_img)
@@ -447,10 +474,28 @@ func _freeze(b: Battle, c: Vector2i) -> void:
 	if not ls.is_empty() or not ms.is_empty():
 		_ghost[c] = {"layers": ls, "trodden": b.unit_at(c) != null, "marks": ms}
 	var src := b.map.get_cell_source_id(c)
-	if src < 0:
+	if src < 0 or (b.ground and b.ground.look_of(c)):  # ground with art: its memory is the Ground layer's (below)
 		memory.erase_cell(c)
 	else:
 		memory.set_cell(c, src, b.map.get_cell_atlas_coords(c), b.map.get_cell_alternative_tile(c))
+	if memory_ground:  # the 4 display cells touching c, as they look now; the clip shows only c's quarter of each
+		_frozen[c] = true
+		for t in GroundLayer.TOUCH:
+			var d := c + t
+			if b.ground.get_cell_source_id(d) < 0:
+				memory_ground.erase_cell(d)
+			else:
+				memory_ground.set_cell(d, b.ground.get_cell_source_id(d), b.ground.get_cell_atlas_coords(d))
+
+
+# c back in sight: off the Ground memory, and a display cell none of whose corners stay frozen is let go.
+func _thaw(c: Vector2i) -> void:
+	if not _frozen.erase(c):
+		return
+	for t in GroundLayer.TOUCH:
+		var d := c + t
+		if GroundLayer.CORNERS.all(func(k: Vector2i) -> bool: return not _frozen.has(d + k)):
+			memory_ground.erase_cell(d)
 
 
 # Whether c is drawn live: in sight, or no fog. Out of it, only its _ghost shows.
@@ -803,12 +848,13 @@ static func height_shade(h: int) -> Color:
 
 func _heights(b: Battle) -> void:
 	var t := LookTuning.current()
-	for c: Vector2i in b.heights:
+	var baked := not t.overlay_heights and b.ground != null  # the Ground layer has the wash as a static layer and art ground's cliffs as rims
+	for c: Vector2i in b.ground.plain if baked else b.heights:
 		if not _sighted(c):
 			continue
 		var h := b.heights[c]
 		var wash := height_shade(h)
-		if wash.a > 0.0:
+		if wash.a > 0.0 and not baked:
 			draw_rect(_rect(c, 0), wash)
 		for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:  # a cliff: a line along an edge that drops
 			var drop: int = h - b.heights.get(c + side, h)

@@ -6,6 +6,7 @@ signal turn_changed(was: Faction, now: Faction)
 signal initiative_rolled(rolls: Dictionary[Faction, Array])
 signal traveled(u: Unit, from: Vector2i, path: Array[Vector2i])
 signal used(caster: Unit, skill: Skill, at: Variant, dealt: int)  # at: the target Unit, or a cell
+signal painted(c: Vector2i)  # paint() changed c's ground (the Ground layer recomposes around it)
 signal cast_applied(caster: Unit, skill: Skill, done: bool)  # the outermost cast() / cast_at() is over, all of it applied, before any interrupt it granted opens: what it shows plays from here (HUD._show())
 signal scried(by: Unit, reach: int)  # by reached out to sense foes within reach tiles (ping(): Clairvoyance): squads off screen there explode (Meadows)
 signal met(by: Faction, u: Unit)  # side `by` made out foe u for the first time this battle (sighted(); Knowledge learns what it is)
@@ -526,6 +527,9 @@ func _ready() -> void:
 		where = Knowledge.place_now(self)
 		Knowledge.watch(self, where)  # what the player's side finds out of this place (Scripts/Knowledge.gd)
 	Stats.watch(self)  # statistics (Scripts/Stats.gd): listens from here on, writes a week's bucket when the battle ends
+	if GroundLayer.wanted():
+		ground = GroundLayer.over(map, heights)
+		painted.connect(ground.repaint)
 	if prep:
 		phase = Phase.PREP  # held there till begin()
 	else:
@@ -791,6 +795,7 @@ var tile_ranks: Dictionary[Vector2i, int] = {}  # per-tile rank overrides over t
 var projections: Array[Unit] = []  # the images a Projection spell has raised (ProjectionSpell.of(): asked by every read, so not a walk of the units)
 @export var hazard_nature: Terrain  # what a Hazard spell's images are shown as here (the biome's, tileset's or battle's own default); none: a Pitfall (IllusionTuning.hazard_fallback)
 var heights: Dictionary[Vector2i, int] = {}  # ground height by tile where a generator made one (Arena): shown by the Overlay, no rule reads it yet
+var ground: GroundLayer  # the dual-grid display of ground with art, over the map (Scripts/Tiles/GroundLayer.gd): made at _ready where drawn
 @export var locales: Array[Locale] = []  # the set pieces of this map units may remember as places (Locale; Memories.take())
 var forgotten: Dictionary[Unit, Dictionary] = {}  # unit -> {store: what it let go of} (the side's goes with the last of its members to forget)
 
@@ -6968,6 +6973,11 @@ static func rift_difficulty(rank: int) -> float:
 # Paints terrain t onto c: a tile of the map's tile set that carries it, made at run time if there's
 # none - from its own art (Terrain.look), else the placeholder tinted.
 func paint(c: Vector2i, t: Terrain, tint := Color.WHITE) -> void:
+	_paint_cell(c, t, tint)
+	painted.emit(c)
+
+
+func _paint_cell(c: Vector2i, t: Terrain, tint: Color) -> void:
 	screens = screens or &"brush" in t.tags
 	var ts := map.tile_set
 	for n in ts.get_source_count():
