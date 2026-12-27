@@ -16,3 +16,6 @@ Goal: (1) robust load budgets, (2) tile powers + sigil legend in generated Help,
 - [T1] Entry kind label "tile". [T2][taste] "mark:" wording; no instruction sentences.
 - Test: tilecompose_test.test_help_lists_sigils_and_powered_tiles (mutation: shape table heal plus -> cross fails it). `help.py check`, tile/skill/mechanic check ok.
 - UI: Help window shows the same paragraph list; ui_check state `help` opens the index page, so no layout change to compare.
+
+## Card 3: the tooltip
+- The tile pane (HUD._show_pane / _tile_effects, hover or focus) is the only tile hover/inspect: no tooltip_text on tiles. Driver S/driver-wt6.gd painted shrine, stew, brainfog, generator, focused each, dumped %TileLines and screenshot (S/shot_wt6/tile_*.png): each effect group once (Shrine: "Beneficial", "Heal: 10% each turn"; Stew: Heal, Poison, Sleep, Haste each once with turns and "at turn end"; Brainfog, Generator likewise). No duplicate box: no code change.
