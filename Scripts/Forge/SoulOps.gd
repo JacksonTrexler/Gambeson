@@ -28,7 +28,7 @@ func verbs() -> Dictionary:
 		&"build": {args = ["part", "amount"], key = 1, title = "Build", doc = "a folk figure's proportions"},
 		&"tint": {args = ["material", "colour"], key = 1, title = "Tint", doc = "a colour slot or garment"},
 		&"beard": {args = ["length"], title = "Facial hair", doc = "facial hair, by length"},
-	}
+	}.merged(SoulOpsUnit.verbs())  # the unit's persona and skill verbs (SoulOps_unit.gd)
 
 
 func unit() -> Unit:
@@ -77,7 +77,7 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["own"]) + PartData.ramp_names(GARMENTS.get(m, m))
 		&"beard":
 			return PackedStringArray(["none"]) + PackedStringArray(Tavern.BEARD_LENGTHS)
-	return PackedStringArray()
+	return SoulOpsUnit.words_for(self, verb, arg, said)
 
 
 func shown(verb: StringName, word: String) -> String:
@@ -101,10 +101,12 @@ func shown(verb: StringName, word: String) -> String:
 		&"build":
 			var k := _build_key(word)
 			return str(k[1]) if not k.is_empty() else word
-	return word.capitalize()
+	return SoulOpsUnit.shown(self, verb, word) if SoulOpsUnit.owns(verb) else word.capitalize()
 
 
 func words_of(verb: StringName, value: Variant) -> Array:
+	if SoulOpsUnit.owns(verb):
+		return SoulOpsUnit.words_of(verb, value)
 	if value == null:
 		return ["none"]
 	if value is Resource:
@@ -173,7 +175,7 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return _tint(w0, str(words[1]).to_lower())
 		&"beard":
 			return _beard(w0)
-	return {why = &"unknown"}
+	return SoulOpsUnit.plan(self, verb, words)
 
 
 func _species(w: String) -> Dictionary:
