@@ -1,0 +1,3886 @@
+{
+ "_about": "the cleric's signature casts (Util/folk_cleric.py build writes it; docs/folk/cleric.md): composed animations for the cleric style alone, each 8 frames (lift, gather: in from idle; ease, settle: out to it) with charged variants. ??",
+ "compose": {
+  "anims": {
+   "cleric_pray": {
+    "title": "pray: down on one knee, the hands together (a weapon planted at the side), a soft light on them ??",
+    "fps": 8,
+    "variants": [
+     "charged",
+     "held"
+    ],
+    "tweaks": [
+     "staff",
+     "onehand"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "al": [
+       20,
+       56
+      ],
+      "ar": [
+       -30,
+       30
+      ],
+      "w": 90,
+      "lean": 1,
+      "eyes": "half",
+      "tilt": 12,
+      "ll": [
+       -9,
+       -24
+      ],
+      "lr": [
+       26,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         22,
+         8
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         22,
+         8
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "gather",
+      "lean": 2,
+      "eyes": "closed",
+      "tilt": 12,
+      "gravity": "low",
+      "al": [
+       30,
+       60
+      ],
+      "ar": [
+       -60,
+       20
+      ],
+      "w": 90,
+      "over": true,
+      "ll": [
+       -7,
+       -55
+      ],
+      "lr": [
+       50,
+       5
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "charge",
+      "lean": 2,
+      "eyes": "closed",
+      "mouth": "open",
+      "tilt": 12,
+      "gravity": "low",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "between",
+       "dx": 1
+      },
+      "al": [
+       30,
+       60
+      ],
+      "ar": [
+       -60,
+       20
+      ],
+      "w": 90,
+      "over": true,
+      "ll": [
+       -7,
+       -55
+      ],
+      "lr": [
+       50,
+       5
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "peak",
+      "lean": 2,
+      "eyes": "closed",
+      "mouth": "closed",
+      "tilt": 12,
+      "gravity": "low",
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "between",
+       "dx": 1
+      },
+      "al": [
+       30,
+       60
+      ],
+      "ar": [
+       -60,
+       20
+      ],
+      "w": 90,
+      "over": true,
+      "ll": [
+       -7,
+       -55
+      ],
+      "lr": [
+       50,
+       5
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 1
+        }
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 1
+        }
+       }
+      }
+     },
+     {
+      "stage": "release",
+      "lean": 1.5,
+      "eyes": "closed",
+      "mouth": "open",
+      "gravity": "low",
+      "energy": {
+       "kind": "orb",
+       "size": 2,
+       "at": "between",
+       "dx": 1
+      },
+      "al": [
+       30,
+       60
+      ],
+      "ar": [
+       -60,
+       20
+      ],
+      "w": 90,
+      "over": true,
+      "ll": [
+       -7,
+       -55
+      ],
+      "lr": [
+       50,
+       5
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 2,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 2,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "follow",
+      "lean": 1.5,
+      "eyes": "half",
+      "mouth": "closed",
+      "look": "n",
+      "gravity": "low",
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 1,
+        "at": "between",
+        "dx": 1
+       }
+      ],
+      "al": [
+       30,
+       60
+      ],
+      "ar": [
+       -60,
+       20
+      ],
+      "w": 90,
+      "over": true,
+      "ll": [
+       -7,
+       -55
+      ],
+      "lr": [
+       50,
+       5
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         24,
+         2
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 1
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "ease",
+      "al": [
+       20,
+       56
+      ],
+      "ar": [
+       -30,
+       30
+      ],
+      "w": 90,
+      "lean": 1,
+      "eyes": "half",
+      "ll": [
+       -9,
+       -24
+      ],
+      "lr": [
+       26,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "tw": {
+       "staff": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         22,
+         8
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         12,
+         64
+        ],
+        "ar": [
+         22,
+         8
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "settle",
+      "lean": 0,
+      "ll": [
+       -10,
+       -7
+      ],
+      "lr": [
+       11,
+       6
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   },
+   "cleric_bless": {
+    "title": "bless: the hand (staff, symbol) raised, then held out: light falls on the one before it ??",
+    "fps": 10,
+    "variants": [
+     "charged"
+    ],
+    "tweaks": [
+     "staff",
+     "onehand"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "ar": [
+       50,
+       110
+      ],
+      "lean": -0.5,
+      "eyes": "half",
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         50,
+         110
+        ],
+        "w": 100,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         30,
+         52
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "gather",
+      "ar": [
+       90,
+       150
+      ],
+      "lean": -1,
+      "look": "ne",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "hand_r"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         60,
+         120
+        ],
+        "w": 92,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip"
+        }
+       },
+       "onehand": {
+        "al": [
+         120,
+         150
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 1,
+         "dy": -3
+        }
+       }
+      }
+     },
+     {
+      "stage": "charge",
+      "ar": [
+       105,
+       160
+      ],
+      "lean": -1.5,
+      "gaze": 2,
+      "mouth": "open",
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "hand_r",
+       "dy": -1
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         75,
+         140
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dy": 2
+        }
+       },
+       "onehand": {
+        "al": [
+         165,
+         165
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 0,
+         "dy": -4
+        }
+       }
+      }
+     },
+     {
+      "stage": "peak",
+      "ar": [
+       105,
+       160
+      ],
+      "lean": -1.5,
+      "gaze": 2,
+      "eyes": "half",
+      "energy": {
+       "kind": "flash",
+       "size": 1,
+       "at": "hand_r",
+       "dy": -1
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         75,
+         140
+        ],
+        "w": 90,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dy": 2
+        }
+       },
+       "onehand": {
+        "al": [
+         165,
+         165
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 0,
+         "dy": -4
+        }
+       }
+      }
+     },
+     {
+      "stage": "release",
+      "ar": [
+       80,
+       80
+      ],
+      "lean": 1,
+      "mouth": "closed",
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 1
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 6,
+        "dy": -2,
+        "phase": 1
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 8,
+        "dy": 1,
+        "phase": 2
+       }
+      ],
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         80,
+         80
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "tip"
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 1,
+          "dy": 1,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 3,
+          "dy": 4,
+          "phase": 2
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 2
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 6,
+          "dy": -2,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 8,
+          "dy": 1,
+          "phase": 2
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "follow",
+      "ar": [
+       80,
+       80
+      ],
+      "lean": 1,
+      "eyes": "half",
+      "mouth": "smile",
+      "energy": [
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 6,
+        "dy": 1,
+        "phase": 1
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 8,
+        "dy": 4,
+        "phase": 2
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 10,
+        "dy": 1,
+        "phase": 3
+       }
+      ],
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         80,
+         80
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 0,
+          "dy": 3,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 2,
+          "dy": 6,
+          "phase": 2
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 4,
+          "dy": 3,
+          "phase": 3
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 6,
+          "dy": 1,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 8,
+          "dy": 4,
+          "phase": 2
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 10,
+          "dy": 1,
+          "phase": 3
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "ease",
+      "ar": [
+       46,
+       60
+      ],
+      "lean": 0.5,
+      "mouth": "smile",
+      "energy": [
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 8,
+        "dy": 3,
+        "phase": 1
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 10,
+        "dy": 6,
+        "phase": 2
+       }
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         46,
+         60
+        ],
+        "w": 70,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 2,
+          "dy": 5,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "tip",
+          "dx": 4,
+          "dy": 8,
+          "phase": 2
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 8,
+          "dy": 3,
+          "phase": 1
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 10,
+          "dy": 6,
+          "phase": 2
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "settle",
+      "lean": 0,
+      "ar": [
+       22,
+       36
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         22,
+         36
+        ],
+        "w": 84,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   },
+   "cleric_heal": {
+    "title": "heal: the hands laid out before it, a gentle gold light ??",
+    "fps": 10,
+    "variants": [
+     "charged",
+     "held"
+    ],
+    "tweaks": [
+     "staff",
+     "onehand"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "al": [
+       30,
+       52
+      ],
+      "ar": [
+       40,
+       50
+      ],
+      "lean": 1,
+      "eyes": "half",
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         30,
+         52
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "gather",
+      "al": [
+       55,
+       55
+      ],
+      "ar": [
+       60,
+       60
+      ],
+      "lean": 2,
+      "eyes": "half",
+      "ll": [
+       -12,
+       -10
+      ],
+      "lr": [
+       14,
+       8
+      ],
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "between",
+       "dx": 2,
+       "tint": "buff"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 2
+        }
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 2
+        }
+       }
+      }
+     },
+     {
+      "stage": "charge",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       70,
+       70
+      ],
+      "lean": 3,
+      "eyes": "closed",
+      "mouth": "closed",
+      "ll": [
+       -13,
+       -14
+      ],
+      "lr": [
+       16,
+       8
+      ],
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "between",
+       "dx": 2,
+       "tint": "buff"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3
+        }
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3
+        }
+       }
+      }
+     },
+     {
+      "stage": "peak",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       70,
+       70
+      ],
+      "lean": 3,
+      "eyes": "closed",
+      "ll": [
+       -13,
+       -14
+      ],
+      "lr": [
+       16,
+       8
+      ],
+      "energy": {
+       "kind": "orb",
+       "size": 2,
+       "at": "between",
+       "dx": 2,
+       "tint": "buff"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3
+        }
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 3
+        }
+       }
+      }
+     },
+     {
+      "stage": "release",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       70,
+       70
+      ],
+      "lean": 3,
+      "eyes": "half",
+      "mouth": "smile",
+      "ll": [
+       -13,
+       -14
+      ],
+      "lr": [
+       16,
+       8
+      ],
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 2,
+        "at": "between",
+        "dx": 3,
+        "tint": "buff"
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "between",
+        "dx": 6,
+        "dy": -4,
+        "tint": "buff",
+        "phase": 1
+       }
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 2,
+          "at": "hand_l",
+          "dx": 4,
+          "tint": "buff"
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 7,
+          "dy": -4,
+          "tint": "buff",
+          "phase": 1
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 2,
+          "at": "hand_l",
+          "dx": 4,
+          "tint": "buff"
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 7,
+          "dy": -4,
+          "tint": "buff",
+          "phase": 1
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "follow",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       70,
+       70
+      ],
+      "lean": 2.5,
+      "eyes": "half",
+      "mouth": "smile",
+      "ll": [
+       -13,
+       -14
+      ],
+      "lr": [
+       16,
+       8
+      ],
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 1,
+        "at": "between",
+        "dx": 4,
+        "tint": "buff"
+       },
+       {
+        "kind": "mote",
+        "size": 1,
+        "at": "between",
+        "dx": 7,
+        "dy": -6,
+        "tint": "buff",
+        "phase": 3
+       }
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 5,
+          "tint": "buff"
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 8,
+          "dy": -6,
+          "tint": "buff",
+          "phase": 3
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "orb",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 5,
+          "tint": "buff"
+         },
+         {
+          "kind": "mote",
+          "size": 1,
+          "at": "hand_l",
+          "dx": 8,
+          "dy": -6,
+          "tint": "buff",
+          "phase": 3
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "ease",
+      "al": [
+       55,
+       55
+      ],
+      "ar": [
+       40,
+       50
+      ],
+      "lean": 1,
+      "mouth": "smile",
+      "ll": [
+       -11,
+       -8
+      ],
+      "lr": [
+       12,
+       7
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "settle",
+      "lean": 0,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   },
+   "cleric_smite": {
+    "title": "smite: the weapon (or fist) raised, lit, and brought down ??",
+    "fps": 14,
+    "variants": [
+     "charged"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "ar": [
+       40,
+       120
+      ],
+      "w": 110,
+      "lean": -1,
+      "look": "ne",
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "gather",
+      "ar": [
+       130,
+       -140
+      ],
+      "w": 180,
+      "lean": -2,
+      "gravity": "high",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "tip"
+      },
+      "ll": [
+       -10,
+       -5
+      ],
+      "lr": [
+       13,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "charge",
+      "ar": [
+       125,
+       -135
+      ],
+      "w": 180,
+      "lean": -2,
+      "eyes": "squint",
+      "mouth": "closed",
+      "gravity": "high",
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "tip"
+      },
+      "ll": [
+       -10,
+       -5
+      ],
+      "lr": [
+       13,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "peak",
+      "ar": [
+       125,
+       -135
+      ],
+      "w": 180,
+      "lean": -2.5,
+      "eyes": "squint",
+      "gravity": "high",
+      "energy": {
+       "kind": "flash",
+       "size": 2,
+       "at": "tip"
+      },
+      "ll": [
+       -10,
+       -5
+      ],
+      "lr": [
+       13,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "release",
+      "ar": [
+       66,
+       80
+      ],
+      "w": -10,
+      "lean": 4,
+      "mouth": "exhale",
+      "tilt": 0,
+      "gravity": "low",
+      "hair": [
+       "left",
+       1
+      ],
+      "energy": {
+       "kind": "flash",
+       "size": 1,
+       "at": "tip",
+       "dx": -2
+      },
+      "ll": [
+       -17,
+       -24
+      ],
+      "lr": [
+       22,
+       9
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "follow",
+      "ar": [
+       56,
+       70
+      ],
+      "w": -36,
+      "lean": 4,
+      "tilt": 0,
+      "gravity": "low",
+      "energy": {
+       "kind": "burst",
+       "size": 1,
+       "at": "tip",
+       "dx": -2
+      },
+      "ll": [
+       -17,
+       -24
+      ],
+      "lr": [
+       22,
+       9
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "ease",
+      "ar": [
+       30,
+       46
+      ],
+      "w": 20,
+      "lean": 1.5,
+      "ll": [
+       -12,
+       -12
+      ],
+      "lr": [
+       15,
+       7
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "settle",
+      "ar": [
+       20,
+       34
+      ],
+      "w": 70,
+      "lean": 0.5,
+      "ll": [
+       -10,
+       -8
+      ],
+      "lr": [
+       11,
+       6
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      },
+      {
+       "op": "over",
+       "at": "follow",
+       "add": {
+        "energy": -1
+       }
+      }
+     ]
+    }
+   },
+   "cleric_curse": {
+    "title": "curse: a dark rite: the hand drawn back, a shadow gathered, then cast out at the foe ??",
+    "fps": 10,
+    "variants": [
+     "charged"
+    ],
+    "tweaks": [
+     "staff",
+     "onehand"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "al": [
+       -10,
+       10
+      ],
+      "lean": 1,
+      "eyes": "half",
+      "mouth": "frown",
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         -10,
+         10
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         -10,
+         10
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "gather",
+      "al": [
+       -24,
+       -60
+      ],
+      "lean": 1.5,
+      "eyes": "half",
+      "mouth": "frown",
+      "look": "e",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "hand_l",
+       "tint": "shadow"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         -24,
+         -60
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 0,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         -24,
+         -60
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 0,
+         "dy": 0
+        }
+       }
+      }
+     },
+     {
+      "stage": "charge",
+      "al": [
+       -30,
+       -80
+      ],
+      "lean": 2.5,
+      "eyes": "squint",
+      "mouth": "closed",
+      "look": "e",
+      "gravity": "low",
+      "energy": {
+       "kind": "dark_orb",
+       "size": 1,
+       "at": "hand_l",
+       "dx": -1,
+       "tint": "void"
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         -30,
+         -80
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": -1,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         -30,
+         -80
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": -1,
+         "dy": 0
+        }
+       }
+      }
+     },
+     {
+      "stage": "peak",
+      "al": [
+       -30,
+       -80
+      ],
+      "lean": 2.5,
+      "eyes": "squint",
+      "mouth": "frown",
+      "look": "e",
+      "gravity": "low",
+      "energy": {
+       "kind": "dark_orb",
+       "size": 2,
+       "at": "hand_l",
+       "dx": -1,
+       "tint": "void"
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         -30,
+         -80
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": -1,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         -30,
+         -80
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": -1,
+         "dy": 0
+        }
+       }
+      }
+     },
+     {
+      "stage": "release",
+      "al": [
+       75,
+       75
+      ],
+      "lean": 3.5,
+      "eyes": "squint",
+      "mouth": "grimace",
+      "look": "e",
+      "energy": {
+       "kind": "dark_orb",
+       "size": 2,
+       "at": "hand_l",
+       "dx": 7,
+       "tint": "void"
+      },
+      "fx": [
+       {
+        "at": "hand_l",
+        "tags": [
+         "shadow"
+        ]
+       }
+      ],
+      "ll": [
+       -15,
+       -18
+      ],
+      "lr": [
+       19,
+       9
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 7,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 7,
+         "dy": 0
+        }
+       }
+      }
+     },
+     {
+      "stage": "follow",
+      "al": [
+       75,
+       75
+      ],
+      "lean": 3.5,
+      "eyes": "squint",
+      "mouth": "grimace",
+      "look": "e",
+      "energy": {
+       "kind": "dark_orb",
+       "size": 1,
+       "at": "hand_l",
+       "dx": 11,
+       "tint": "void"
+      },
+      "fx": [
+       {
+        "at": "hand_l",
+        "tags": [
+         "shadow"
+        ]
+       }
+      ],
+      "ll": [
+       -15,
+       -18
+      ],
+      "lr": [
+       19,
+       9
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         75,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 11,
+         "dy": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 11,
+         "dy": 0
+        }
+       }
+      }
+     },
+     {
+      "stage": "ease",
+      "al": [
+       55,
+       55
+      ],
+      "lean": 1.5,
+      "eyes": "half",
+      "mouth": "frown",
+      "fx": [
+       {
+        "at": "hand_l",
+        "tags": [
+         "shadow"
+        ]
+       }
+      ],
+      "ll": [
+       -12,
+       -10
+      ],
+      "lr": [
+       13,
+       7
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "settle",
+      "lean": 0.5,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   },
+   "cleric_ward": {
+    "title": "ward (sanctuary): the staff (or weapon, or hand) planted, a ring of light rising round it ??",
+    "fps": 10,
+    "variants": [
+     "charged"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "ar": [
+       52,
+       64
+      ],
+      "w": 91,
+      "lean": -0.5,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "gather",
+      "ar": [
+       62,
+       84
+      ],
+      "w": 90,
+      "lean": -1,
+      "gravity": "high",
+      "eyes": "half",
+      "weight": "both",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     },
+     {
+      "stage": "charge",
+      "al": [
+       55,
+       55
+      ],
+      "ar": [
+       24,
+       2
+      ],
+      "w": 90,
+      "lean": 0.5,
+      "eyes": "closed",
+      "mouth": "closed",
+      "gravity": "low",
+      "hair": [
+       "down",
+       1
+      ],
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "tip"
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true
+     },
+     {
+      "stage": "peak",
+      "al": [
+       55,
+       55
+      ],
+      "ar": [
+       24,
+       2
+      ],
+      "w": 90,
+      "lean": 0.5,
+      "eyes": "closed",
+      "gravity": "low",
+      "energy": [
+       {
+        "kind": "flash",
+        "size": 1,
+        "at": "tip"
+       },
+       {
+        "kind": "halo",
+        "size": 1,
+        "at": "body",
+        "phase": 0
+       }
+      ],
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "own_hand": true
+     },
+     {
+      "stage": "release",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       24,
+       2
+      ],
+      "w": 90,
+      "lean": 0.5,
+      "eyes": "half",
+      "mouth": "open",
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 1,
+        "at": "tip"
+       },
+       {
+        "kind": "halo",
+        "size": 2,
+        "at": "body",
+        "phase": 1
+       }
+      ],
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true
+     },
+     {
+      "stage": "follow",
+      "al": [
+       75,
+       75
+      ],
+      "ar": [
+       24,
+       2
+      ],
+      "w": 90,
+      "lean": 0.5,
+      "eyes": "half",
+      "mouth": "closed",
+      "energy": [
+       {
+        "kind": "orb",
+        "size": 1,
+        "at": "tip"
+       },
+       {
+        "kind": "halo",
+        "size": 3,
+        "at": "body",
+        "phase": 2
+       }
+      ],
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true
+     },
+     {
+      "stage": "ease",
+      "al": [
+       55,
+       55
+      ],
+      "ar": [
+       24,
+       4
+      ],
+      "w": 90,
+      "lean": 0,
+      "energy": {
+       "kind": "halo",
+       "size": 2,
+       "at": "body",
+       "phase": 3
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       12,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true
+     },
+     {
+      "stage": "settle",
+      "ar": [
+       20,
+       26
+      ],
+      "w": 88,
+      "lean": 0,
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ]
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   },
+   "cleric_turn": {
+    "title": "turn undead: the hand (staff, symbol) thrust out at the foe, a blinding flash ??",
+    "fps": 12,
+    "variants": [
+     "charged"
+    ],
+    "tweaks": [
+     "staff",
+     "onehand"
+    ],
+    "frames": [
+     {
+      "stage": "lift",
+      "ar": [
+       30,
+       70
+      ],
+      "lean": 0,
+      "look": "e",
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         30,
+         70
+        ],
+        "w": 80,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         30,
+         52
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     },
+     {
+      "stage": "gather",
+      "ar": [
+       40,
+       120
+      ],
+      "lean": -1,
+      "look": "e",
+      "eyes": "half",
+      "energy": {
+       "kind": "mote",
+       "size": 1,
+       "at": "hand_r"
+      },
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         -20,
+         60
+        ],
+        "w": 70,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip"
+        }
+       },
+       "onehand": {
+        "al": [
+         20,
+         70
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l"
+        }
+       }
+      }
+     },
+     {
+      "stage": "charge",
+      "ar": [
+       105,
+       160
+      ],
+      "lean": -1.5,
+      "look": "e",
+      "eyes": "squint",
+      "mouth": "closed",
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "hand_r"
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       13,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         -30,
+         64
+        ],
+        "w": 67.5,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip"
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l"
+        }
+       }
+      }
+     },
+     {
+      "stage": "peak",
+      "ar": [
+       105,
+       160
+      ],
+      "lean": -2,
+      "look": "e",
+      "eyes": "squint",
+      "energy": {
+       "kind": "orb",
+       "size": 2,
+       "at": "hand_r"
+      },
+      "ll": [
+       -12,
+       -8
+      ],
+      "lr": [
+       13,
+       8
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         -30,
+         64
+        ],
+        "w": 67.5,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip"
+        }
+       },
+       "onehand": {
+        "al": [
+         10,
+         75
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l"
+        }
+       }
+      }
+     },
+     {
+      "stage": "release",
+      "ar": [
+       80,
+       80
+      ],
+      "lean": 3,
+      "look": "e",
+      "eyes": "squint",
+      "mouth": "open",
+      "energy": {
+       "kind": "flash",
+       "size": 3,
+       "at": "hand_r",
+       "dx": 2
+      },
+      "ll": [
+       -17,
+       -22
+      ],
+      "lr": [
+       21,
+       9
+      ],
+      "hair": [
+       "left",
+       1
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         80,
+         80
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "flash",
+          "size": 3,
+          "at": "tip",
+          "dx": 1
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "flash",
+          "size": 3,
+          "at": "hand_l",
+          "dx": 5
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "follow",
+      "ar": [
+       80,
+       80
+      ],
+      "lean": 3,
+      "look": "e",
+      "eyes": "squint",
+      "mouth": "open",
+      "energy": {
+       "kind": "burst",
+       "size": 2,
+       "at": "hand_r",
+       "dx": 2
+      },
+      "ll": [
+       -17,
+       -22
+      ],
+      "lr": [
+       21,
+       9
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         80,
+         80
+        ],
+        "w": 45,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "burst",
+          "size": 2,
+          "at": "tip",
+          "dx": 2
+         }
+        ]
+       },
+       "onehand": {
+        "al": [
+         55,
+         55
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": [
+         {
+          "kind": "burst",
+          "size": 2,
+          "at": "hand_l",
+          "dx": 6
+         }
+        ]
+       }
+      }
+     },
+     {
+      "stage": "ease",
+      "ar": [
+       50,
+       60
+      ],
+      "lean": 1.5,
+      "energy": {
+       "kind": "orb",
+       "size": 1,
+       "at": "hand_r",
+       "dx": 1
+      },
+      "ll": [
+       -13,
+       -12
+      ],
+      "lr": [
+       15,
+       7
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         50,
+         60
+        ],
+        "w": 67.5,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "tip",
+         "dx": 0
+        }
+       },
+       "onehand": {
+        "al": [
+         45,
+         45
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false,
+        "energy": {
+         "at": "hand_l",
+         "dx": 2
+        }
+       }
+      }
+     },
+     {
+      "stage": "settle",
+      "lean": 0.5,
+      "ll": [
+       -10,
+       -7
+      ],
+      "lr": [
+       11,
+       6
+      ],
+      "weight": "both",
+      "gravity": "mid",
+      "own_hand": true,
+      "al": [
+       10,
+       50
+      ],
+      "ar": [
+       18,
+       30
+      ],
+      "w": 86,
+      "tw": {
+       "staff": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       },
+       "onehand": {
+        "al": [
+         10,
+         50
+        ],
+        "ar": [
+         18,
+         30
+        ],
+        "w": 86,
+        "back": [
+         "ar"
+        ],
+        "over": false
+       }
+      }
+     }
+    ],
+    "styles": [
+     "cleric"
+    ],
+    "variant_ops": {
+     "charged": [
+      {
+       "op": "over",
+       "at": "flash",
+       "set": {
+        "eyes": "squint"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "stamps": {
+   "_note_halo": "halo<size>_<phase>: the aura without its back arc (Util/folk_cleric.py halos) ??",
+   "halo1_0": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...2.............",
+    "....233333332....",
+    ".................",
+    "................."
+   ],
+   "halo1_1": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...2.............",
+    "....233333332....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo1_2": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...2.............",
+    "....233333332....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo1_3": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...2.............",
+    "....233333332....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo2_0": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "............1....",
+    "...1........3....",
+    "...3.............",
+    "..2..............",
+    "..222.......222..",
+    "....222222222....",
+    "................."
+   ],
+   "halo2_1": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...1.............",
+    "...3........1....",
+    "............3....",
+    "..2..............",
+    "..222.......222..",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo2_2": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "............1....",
+    "...1........3....",
+    "...3.............",
+    "..2..............",
+    "..222.......222..",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo2_3": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "...1.............",
+    "...3........1....",
+    "............3....",
+    "..2..............",
+    "..222.......222..",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo3_0": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".............1...",
+    "..1..........3...",
+    "..3..............",
+    ".2...............",
+    ".222.........222.",
+    "....222222222....",
+    "................."
+   ],
+   "halo3_1": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "..1..............",
+    "..3..........1...",
+    ".............3...",
+    ".2...............",
+    ".222.........222.",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo3_2": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".............1...",
+    "..1..........3...",
+    "..3..............",
+    ".2...............",
+    ".222.........222.",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ],
+   "halo3_3": [
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "..1..............",
+    "..3..........1...",
+    ".............3...",
+    ".2...............",
+    ".222.........222.",
+    "....222222222....",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    ".................",
+    "................."
+   ]
+  }
+ }
+}
