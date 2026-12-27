@@ -105,15 +105,21 @@ func begin() -> void:
 		Starter.enter(get_tree(), Starter.scenario if Starter.scenario != "" else Play.MUSEUM)
 
 
+func present() -> void:
+	super()
+	project_button.visible = false  # (a starter is no content to add: Begin is its end)
+
+
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
-	UnitStage.mount(box, u)
-	box.add_child(Form.label(u.nick if u.nick != "" else "Unnamed", &"Title"))
-	box.add_child(Form.label("%s, level %d" % [u.role.name if u.role else "No class", u.level], &"Muted"))
-	var go := Button.new()
-	go.name = "Begin"
+	if name_box.text != u.nick and not name_box.has_focus():
+		name_box.text = u.nick  # (a name said as a verb)
+	var go := Button.new()  # first: it stays in view under a tall stage
 	go.text = "Begin"
 	go.theme_type_variation = &"Primary"
 	go.disabled = u.role == null
 	go.pressed.connect(begin)
 	box.add_child(go)
+	UnitStage.mount(box, u)
+	box.add_child(Form.label(u.nick if u.nick != "" else "Unnamed", &"Title"))
+	box.add_child(Form.label("%s, level %d" % [u.role.name if u.role else "No class", u.level], &"Muted"))
