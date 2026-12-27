@@ -210,26 +210,34 @@ func test_doll_keeps_tags() -> void:
 	ok(String(ts.get("species", "")) == "dwarf" and int(ts.get("build", {}).get("arm_w", 0)) == 1, "a wounded dwarf stays a dwarf, its build kept (%s %s)" % [ts.get("species"), ts.get("build")])
 
 
+# What the unit shows: its live tree's drawing (the default), else its baked idle frame (review-9: the test read the sprite's frames,
+# a blank timing track on the live tree, and passed only when an earlier test had left a baked unit's state behind).
+static func _shown(u: Unit) -> Image:
+	if u.folk_tree:
+		return u.folk_tree.render()
+	return u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image()
+
+
 func test_unit_wounds_and_wet_boots() -> void:
 	var u: Unit = (load("res://Scenes/bellows.tscn") as PackedScene).instantiate()
 	var d := UvDoll.new()
 	d.figure = FIG
 	u.doll = d
 	tree.root.add_child(u)
-	var dry := u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image()
+	var dry := _shown(u)
 	var dressed := [0]
 	u.sprite.sprite_frames_changed.connect(func() -> void: dressed[0] += 1)
 	u.wet(&"boots", 10.0)
 	ok(dressed[0] == 1, "dressed anew once for soaked and damp (%d)" % dressed[0])
 	var lt := u.live_tags()
 	ok(lt.has("boots") and "soaked" in lt["boots"] and "damp" in lt["boots"], "stepping in a puddle soaks the boots (%s)" % lt)
-	ok(u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image().get_data() != dry.get_data(), "the boots show it")
+	ok(_shown(u).get_data() != dry.get_data(), "the boots show it")
 	u.age_materials(7.0)
 	lt = u.live_tags()
 	ok(lt.has("boots") and not "soaked" in lt["boots"] and "damp" in lt["boots"], "then they're damp as they dry (%s)" % lt)
 	u.age_materials(4.0)
 	ok(u.live_tags().is_empty(), "then dry")
-	ok(u.sprite.sprite_frames.get_frame_texture("idle", 0).get_image().get_data() == dry.get_data(), "and look as before")
+	ok(_shown(u).get_data() == dry.get_data(), "and look as before")
 	u.wound(&"head", 3.0)
 	ok(u.live_tags().get("head", []) == ["bleeding"], "a wound bleeds")
 	ok(u.get_node_or_null(^"MaterialClock") is Timer, "a clock wears its tags off")

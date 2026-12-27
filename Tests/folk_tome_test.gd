@@ -147,6 +147,19 @@ func test_planted_on_the_ground() -> void:
 	ok(not last.has("planted") and bool(last.get("two", false)), "the cast's lead out takes the halberd back up in both hands, to its guard")
 
 
+# A smite is a weapon swing (review-9): a two-hander is swung, not planted (planted, its light lit the ground), and a tome's reader
+# raises the weapon behind the head at the peak as a mace does (the bare fist's frames hid the mace behind the head and lit the face).
+func test_smite_swings_the_weapon() -> void:
+	var mace := _poses(_fig("r-cleric-field-ai"), "cleric_smite")
+	for fn: String in ["j-cleric-battle-ai", "s-cleric-bastard-ai", "s-tome-cleric-ai"]:
+		var ps := _poses(_fig(fn), "cleric_smite")
+		var planted := 0
+		for p: Dictionary in ps:
+			planted += 1 if bool(p.get("planted", false)) else 0
+		ok(planted == 0 and ps[3]["ar"] == mace[3]["ar"] and is_equal_approx(float(ps[3]["w"]), float(mace[3]["w"])),
+				"%s smites as the mace does (planted %d, peak ar %s w %s)" % [fn, planted, ps[3]["ar"], ps[3]["w"]])
+
+
 func test_hands_together_on_the_hilt() -> void:
 	var fig := _fig("s-cleric-bastard-ai")
 	for n: String in ["cleric_pray", "cleric_pray_held"]:

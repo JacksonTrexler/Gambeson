@@ -469,7 +469,8 @@ def _png(pts, path):
     for (x, y), c in pts.items():
         h = KEY[c]
         img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
-    img.save(path)
+    import folk
+    folk.save_png(img, path)  # unchanged pixels: the file left as it is (no re-encode churn)
 
 
 TRES = """[gd_resource type="Resource" script_class="SpritePart" format=3]

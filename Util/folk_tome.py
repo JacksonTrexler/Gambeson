@@ -54,6 +54,7 @@ PAGES = {
 
 
 def art():
+    import folk
     from PIL import Image
     for n, pts in PAGES.items():
         img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
@@ -61,7 +62,7 @@ def art():
             h = KEY[c]
             img.putpixel((12 + x, 12 + y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
         stem = os.path.join(ART, "tome-page-%s-ai" % n)
-        img.save(os.path.join(ROOT, stem + ".png"))
+        folk.save_png(img, os.path.join(ROOT, stem + ".png"))  # unchanged pixels: the file left as it is
         side = {"title": "tome, %s ??" % ("open" if n == "open" else "a page turning"), "ai": True, "slot": "offhand", "body": "medium",
                 "pose": n, "class": "tome", "rig": "folk", "hold": "grip", "materials": {"paper": PAGE, "trim": COVER}}
         _json(stem + ".json", side)

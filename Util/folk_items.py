@@ -16,6 +16,8 @@ import json
 import os
 import sys
 
+import folk
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART_DIR = "Assets/parts/weapon"
 OVERLAY = "Assets/rigs/folk.d/72-items.json"
@@ -79,7 +81,7 @@ def cmd_art():
                 img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
                 m, tones = MATS[c]
                 mats[m] = tones
-            img.save(os.path.join(ROOT, stem + ".png"))
+            folk.save_png(img, os.path.join(ROOT, stem + ".png"))  # unchanged pixels: the file left as it is
             side = {"title": title, "ai": True, "slot": slot, "body": "medium", "materials": mats, "class": cls}
             side.update(extra)
             if orient != "nne":
@@ -165,7 +167,7 @@ def cmd_attach():
         h = key[c]
         img.putpixel((x, y), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
     stem = os.path.join(ATTACH_DIR, "boot-wing-ai")
-    img.save(os.path.join(ROOT, stem + ".png"))
+    folk.save_png(img, os.path.join(ROOT, stem + ".png"))
     with open(os.path.join(ROOT, stem + ".json"), "w") as f:
         json.dump({"title": "boot wing ??", "ai": True, "kind": "part", "rig": "folk", "materials": {"accessory": FEATHER},
                    "joint": [2, 2]}, f, indent=1)

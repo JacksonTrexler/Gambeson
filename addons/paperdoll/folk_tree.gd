@@ -52,6 +52,8 @@ var playing := false
 var _joints := {}  # joint name -> Node2D
 var _sprites := {}  # layer name -> Sprite2D
 var _cuts := {}  # pose key -> cut, with each layer's texture
+var _shown_isolated := false  # isolated as the parts on show were laid out (pose skips a drawing already on show)
+var _inbs := {}  # [key frame, next key frame, step, steps] as text -> the in-between pose (shared by a look, as _cuts)
 var _frames: Array = []
 var _i := 0
 var _t := 0.0
@@ -77,9 +79,10 @@ func build(f: Dictionary) -> void:
 	if not _shared.has(_sig):
 		if _shared.size() >= SHARED_MAX:
 			_shared.clear()
-		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}}
+		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
+	_inbs = _shared[_sig]["inbs"]
 	fast_parts = FolkRuntime.tagged(f, "fast_motion")
 	ghost_parts = FolkRuntime.tagged(f, "after_image")
 	smear_px = {}
@@ -129,6 +132,8 @@ func pose(p: Dictionary, sub := {}) -> void:
 		_cuts[key] = c
 	var prev := current
 	current = _cuts[key]
+	if is_same(prev, current) and _shown_isolated == isolated:
+		return  # the same drawing (an in-between that hasn't reached the next whole pixel): nothing on show changes
 	_show()
 	if not (fast_parts.is_empty() and ghost_parts.is_empty()) and not is_same(prev, current):
 		_motion(prev)
@@ -388,7 +393,7 @@ func sync_host() -> void:
 		if step > 0:
 			var q := _key_pose(fr[j])
 			if q != p:
-				p = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps))
+				p = _inbetween(fr[i], fr[j], p, q, step, steps)
 		pose(UvFolk.pose_plus(p, fx) if not fx.is_empty() else p, sub)
 		if step == 0 and fx.is_empty():
 			_fill_clock(i)
@@ -399,6 +404,16 @@ func sync_host() -> void:
 		scale.x = -1.0 if host.flip_h else 1.0
 		position = Vector2(left + fw - host_pad if host.flip_h else left + host_pad, top)
 	visible = true
+
+
+# FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
+func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, step: int, steps: int) -> Dictionary:
+	var k := JSON.stringify([si, sj, step, steps], "", true)
+	if not _inbs.has(k):
+		if _inbs.size() >= 4096:
+			_inbs.clear()
+		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps))
+	return _inbs[k]
 
 
 func _key_pose(sub: Dictionary) -> Dictionary:
@@ -445,6 +460,7 @@ func _texture(L: Dictionary) -> void:
 
 
 func _show() -> void:
+	_shown_isolated = isolated
 	var J: Dictionary = current["joints"]
 	for n: String in _joints:
 		var p := String(FolkTreePose.PARENT[n])
