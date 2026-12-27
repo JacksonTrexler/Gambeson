@@ -724,6 +724,8 @@ static func stroke(tool: StringName, value: String, shape: StringName, cells: Ar
 	var brush: Array = [BRUSH, str(size)] if size > 1 else []
 	if tool == &"anchor":
 		return [&"anchor", [value, _cw(z)]]
+	if tool == &"stamp":  # (a piece's id, laid from the cell)
+		return [&"stamp", [value, _cw(z)]]
 	if tool == &"height":
 		match shape:
 			&"line":

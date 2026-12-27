@@ -12,6 +12,7 @@ extends Control
 signal pressed(cell: Vector2i)
 signal dragged(cell: Vector2i)
 signal released
+signal hovered(cell: Vector2i)  # the pointer over a tile with no button down; (-1, -1) when it leaves (a stamp's ghost)
 
 const CELL_MIN := 10.0  # px a tile, least and most (the width decides, between)
 const CELL_MAX := 24.0
@@ -265,6 +266,8 @@ func _gui_input(e: InputEvent) -> void:
 			cursor = c
 			dragged.emit(c)
 			queue_redraw()
+	elif e is InputEventMouseMotion:
+		hovered.emit(cell_at((e as InputEventMouseMotion).position))
 	elif e.is_action_pressed(&"ui_accept"):
 		pressed.emit(cursor)
 		released.emit()
@@ -284,3 +287,5 @@ func _gui_input(e: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
 		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT and not readonly:
+		hovered.emit(Vector2i(-1, -1))

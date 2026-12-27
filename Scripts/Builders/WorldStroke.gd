@@ -5,7 +5,8 @@ extends RefCounted
 # other (docs/plans/tileparts.md 2.2: the UI is a skin). While the gesture runs the thing is untouched: the tiles the verb would lay are a ghost on the
 # painter (WorldOps.ghost); released, the verb is said once into the history: one event, one undo step, one recipe line.
 # `shape`: brush (every tile dragged over), line, rect or outline (the press and the last tile are its ends) or fill (the patch round the press); `size`
-# the brush, 1 to WorldOps.BRUSH_MAX. The anchor tool drags a side's start (press, drag, release) the same way.
+# the brush, 1 to WorldOps.BRUSH_MAX. The anchor tool drags a side's start (press, drag, release) the same way; a stamp is one cell (its gesture is the click,
+# its ghost `hover`, under the pointer before it).
 
 const SHAPES: Array[Array] = [[&"brush", "Brush"], [&"line", "Line"], [&"rect", "Rect"], [&"outline", "Outline"], [&"fill", "Fill"]]
 
@@ -17,7 +18,7 @@ var _tool := &"ground"
 var _value := ""
 
 
-# A gesture from `at`: `tool` ground, height or anchor, `value` the word it lays (a ground's id, clear, a height, noise; an anchor's side number).
+# A gesture from `at`: `tool` ground, height, anchor or stamp, `value` the word it lays (a ground's id, clear, a height, noise; an anchor's side number).
 func begin(item: Object, tool: StringName, value: String, at: Vector2i, painter: RowsView = null, look: Terrain = null) -> void:
 	_tool = tool
 	_value = value
@@ -49,6 +50,18 @@ func ghost(item: Object) -> Array[Vector2i]:
 	if not active or s.is_empty():
 		return []
 	return WorldOps.new(item).ghost(s[0], s[1])
+
+
+# A stamp before its click: the piece `value` laid from `at` shown as a ghost under the pointer (`at` off the ground, or no value: it goes).
+func hover(item: Object, value: String, at: Vector2i, painter: RowsView) -> void:
+	if painter == null:
+		return
+	painter.ghost.clear()
+	if value != "" and at.x >= 0:
+		painter.ghost.assign(WorldOps.new(item).ghost(&"stamp", [value, WorldOps._cw(at)]))
+	painter.ghost_look = null
+	painter.ghost_text = ""
+	painter.queue_redraw()
 
 
 # The gesture shown on the painter as a ghost over the ground (`look` the ground it lays, none: a wash); cleared when there is none under way.

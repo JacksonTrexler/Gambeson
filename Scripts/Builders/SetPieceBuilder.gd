@@ -156,6 +156,7 @@ func extend_form(f: Form) -> void:
 	painter.pressed.connect(_press)
 	painter.dragged.connect(_put)
 	painter.released.connect(_release)
+	painter.hovered.connect(_hover)
 	box.add_child(painter)
 	_words_label = WordsBox.card(f, 1, "paint stone 0,0-4,0", say_words, _words_note)
 
@@ -200,6 +201,7 @@ static func chip(text: String, tip: String, group: ButtonGroup, on: bool, pick: 
 
 func _use_tool(t: StringName) -> void:
 	tool = t
+	stroke.hover(item, "", Vector2i(-1, -1), painter)  # (a stamp's ghost goes)
 	_show_palette()
 
 
@@ -279,6 +281,11 @@ func _press(cell: Vector2i) -> void:
 			say_verb(&"stamp", [WorldOps.piece_id(stamp), "%d,%d" % [cell.x, cell.y]])
 		return
 	stroke.begin(item, &"ground", WorldOps.word_of(brush), cell, painter, brush)
+
+
+# The stamp's ghost under the pointer (no button down); gone with the ground tool or when the pointer leaves.
+func _hover(cell: Vector2i) -> void:
+	stroke.hover(item, WorldOps.piece_id(stamp) if stamp and tool == &"stamp" else "", cell, painter)
 
 
 func _put(cell: Vector2i) -> void:
