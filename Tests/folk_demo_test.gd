@@ -197,10 +197,24 @@ func test_lighting_reaches_neighbours() -> void:
 		{"name": "villager", "at": vil.position, "lights": vil.current.get("lights", [])}])
 	ok(not (R["villager"] as Array).is_empty() and (R["villager"] as Array).all(func(r: Array) -> bool: return r[0] == "starman" and float(r[2]) > 0.0),
 		"the starman's light reaches the villager beside it (%s)" % [R["villager"]])
-	var amb := Color(String(FolkLight.C().get("ambient", "#303452")))
+	var amb := FolkLight.unit_ambient()
 	var img := vil.render()
 	var lit := FolkLight.shade(img, vil.position, L, amb)
 	var dark := FolkLight.shade(img, vil.position, [], amb)
+	var raw := 0.0
+	var night := 0.0
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a8 > 0:
+				raw += img.get_pixel(x, y).get_luminance()
+				night += dark.get_pixel(x, y).get_luminance()
+	ok(night >= raw * 0.4, "a unit outside every light still reads, as by moonlight (%.0f %% of its colours; the user: \"unlit units should still be fairly visible\")" % (100.0 * night / maxf(raw, 0.01)))
+	var grey := Image.create_empty(9, 9, false, Image.FORMAT_RGBA8)
+	grey.fill(Color(0.4, 0.4, 0.4))
+	var violet := [{"at": Vector2(4.5, 4.5), "color": "#a070ff", "radius": 20, "power": 80}]
+	var tinted := FolkLight.shade(grey, Vector2.ZERO, violet, amb, {}, 0, 0, -2, int(FolkLight.C().get("tint", 0))).get_pixel(4, 4)
+	var plain := FolkLight.shade(grey, Vector2.ZERO, violet, amb, {}, 0, 0, -2, 0).get_pixel(4, 4)
+	ok(tinted.b - tinted.g > plain.b - plain.g + 0.02, "a pool carries its light's own hue (tint), not only the ground's colours brighter")
 	var near := 0.0
 	var far := 0.0
 	var nn := 0

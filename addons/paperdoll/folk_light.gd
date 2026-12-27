@@ -227,6 +227,11 @@ static func flicker(level: int, t: int, seed := 0) -> int:
 # ---- the shading maths (the shader's, on the CPU) ----
 # The light reaching point p (world px; its pixel's middle is used) from lights [{at: Vector2 world, color, radius, power}] (power
 # already flickered), as a colour (ambient included), plus the strongest light's direction (from p toward it) for the rim.
+# The night on units outside every light (light.unit_ambient; else the map's ambient): moonlit, still read.
+static func unit_ambient() -> Color:
+	return Color(String(C().get("unit_ambient", C().get("ambient", "#303452"))))
+
+
 static func level(lights: Array, p: Vector2, ambient: Color) -> Color:
 	var q := p.floor() + Vector2(0.5, 0.5)
 	var c := Vector3(ambient.r, ambient.g, ambient.b)
@@ -256,14 +261,16 @@ static func _rgb(l: Dictionary, k: float) -> Vector3:
 
 
 # A unit's drawing shaded as the shader shades it: img (its cell) drawn with its top-left at `at` (world px), glowing pixels
-# (glow_px: {Vector2i: true}) full-bright, the rest lit directionally (rim, back: percent).
-static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_px := {}, rim := -1, back := -1, self_id := -2) -> Image:
+# (glow_px: {Vector2i: true}) full-bright, the rest lit directionally (rim, back: percent); tint: percent of each light's colour added
+# (light.unit_tint; the map's material takes light.tint).
+static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_px := {}, rim := -1, back := -1, self_id := -2, tint := -1) -> Image:
 	var share := float(C().get("self", 35)) / 100.0
 	var most := float(C().get("most", 140)) / 100.0
 	var R := int(C().get("rim", 70)) if rim < 0 else rim
 	var B := int(C().get("back", 30)) if back < 0 else back
 	var boost := float(C().get("glow_boost", 125)) / 100.0
 	var bands := float(C().get("bands", 4))
+	var share_hue := float(C().get("unit_tint", 0) if tint < 0 else tint) / 100.0  # a share of each light's own colour added (the shader's tint; percent)
 	var out := img.duplicate() as Image
 	var W := img.get_width()
 	var H := img.get_height()
@@ -277,6 +284,7 @@ static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_p
 				continue
 			var q := at + Vector2(x + 0.5, y + 0.5)
 			var L := Vector3(ambient.r, ambient.g, ambient.b)
+			var hue := Vector3.ZERO
 			for l: Dictionary in lights:
 				var k := _k(l, q, bands)
 				if k == 0.0:
@@ -294,13 +302,16 @@ static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_p
 				elif far:
 					k *= 1.0 - B / 100.0
 				L += _rgb(l, k)
+				if k > 0.0:
+					hue += _rgb(l, k) * share_hue
 			var M: Dictionary = C().get("moon", {})
 			if not M.is_empty():
 				var md: Array = M.get("dir", [-1, -1])
 				if _empty(img, Vector2i(x + int(md[0]), y + int(md[1]))):
 					var mc := Color(String(M.get("color", "#000000")))
 					L += Vector3(mc.r, mc.g, mc.b)
-			out.set_pixel(x, y, Color(clampf(c.r * clampf(L.x, 0.0, most), 0, 1), clampf(c.g * clampf(L.y, 0.0, most), 0, 1), clampf(c.b * clampf(L.z, 0.0, most), 0, 1), c.a))
+			out.set_pixel(x, y, Color(clampf(c.r * clampf(L.x, 0.0, most) + minf(hue.x, most) * c.a, 0, 1),
+					clampf(c.g * clampf(L.y, 0.0, most) + minf(hue.y, most) * c.a, 0, 1), clampf(c.b * clampf(L.z, 0.0, most) + minf(hue.z, most) * c.a, 0, 1), c.a))
 	return out
 
 

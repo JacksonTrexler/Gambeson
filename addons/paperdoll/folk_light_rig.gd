@@ -9,7 +9,8 @@ extends Node
 const SHADER := preload("res://addons/paperdoll/shaders/folk_lit.gdshader")
 const MAX := 32
 
-@export var ambient := Color("#2a2c48")
+@export var ambient := Color("#2a2c48")  # the night on the map
+@export var unit_ambient := Color("#2a2c48")  # on the units' lit parts (light.unit_ambient, else the map's): moonlit, not black
 @export var flicker_fps := 8.0
 var map_mat := ShaderMaterial.new()
 var unit_mat := ShaderMaterial.new()
@@ -25,6 +26,7 @@ func _init() -> void:
 	var C := FolkLight.C()
 	if C.has("ambient"):
 		ambient = Color(String(C["ambient"]))
+	unit_ambient = FolkLight.unit_ambient() if C.has("unit_ambient") or C.has("ambient") else ambient
 	for m: ShaderMaterial in [map_mat, unit_mat, glow_mat]:
 		m.shader = SHADER
 		m.set_shader_parameter("bands", float(C.get("bands", 4)))
@@ -41,6 +43,8 @@ func _init() -> void:
 	unit_mat.set_shader_parameter("rim", float(C.get("rim", 70)) / 100.0)
 	unit_mat.set_shader_parameter("back", float(C.get("back", 30)) / 100.0)
 	glow_mat.set_shader_parameter("glow", true)
+	map_mat.set_shader_parameter("tint", float(C.get("tint", 0)) / 100.0)
+	unit_mat.set_shader_parameter("tint", float(C.get("unit_tint", 0)) / 100.0)
 
 
 # A tree lit by this rig: call before build() (or re-pose it after).
@@ -109,7 +113,7 @@ func update() -> void:
 			mats.append(t.lit_material)
 			mats.append(t.glow_material)
 	for m: ShaderMaterial in mats:
-		m.set_shader_parameter("ambient", ambient)
+		m.set_shader_parameter("ambient", ambient if m == map_mat else unit_ambient)
 		m.set_shader_parameter("light_count", L.size())
 		m.set_shader_parameter("light_a", A)
 		m.set_shader_parameter("light_b", B)

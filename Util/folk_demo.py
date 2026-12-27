@@ -298,7 +298,10 @@ LIGHT = {
     "aura": [55, 25],
     "glow_boost": 125,
     "bands": 4,
-    "ambient": "#303452",
+    "ambient": "#383d5e",  # the night on the map (review-11: lifted from #303452, the user: "tone down darkness ... slightly")
+    "unit_ambient": "#7a84b0",  # the night on units outside every light: moonlit, still read (the user: "unlit units should still be fairly visible, as if at night")
+    "tint": 10,  # percent of a light's own colour added over the map it lights (else a pool is only the ground brighter: warm light on grass read green, violet barely showed)
+    "unit_tint": 0,  # the same on units (their own colours already carry a light's hue; more washes them out)
     "gain": 170,
     "self": 30,
     "most": 140,
