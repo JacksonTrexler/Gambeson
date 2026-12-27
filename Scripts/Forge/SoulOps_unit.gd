@@ -269,7 +269,7 @@ static func _number(o: SoulOps, verb: StringName, field: StringName, w: String, 
 	if not Expanded.open(&"soulforge"):
 		return o.refuse(&"locked")
 	var n: Variant = float(w) if field == &"reach" else int(w)
-	return {writes = [[String(field), n]], shown = [w]}
+	return {writes = [[String(field), n]], shown = [w], title = String(field).capitalize().replace("_", " ") if key != "" else ""}  # (a stat is titled by its name: "Strength")
 
 
 # Writes onto the unit's bio, a blank one first when it has none (the Persona button's event, in the same group).
