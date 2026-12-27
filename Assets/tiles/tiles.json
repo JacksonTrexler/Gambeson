@@ -1,0 +1,5 @@
+{
+  "_doc": "Tile parts knobs (docs/plans/tileparts.md); tiles.d/*.json merge over this by name order. Read by Util/tileforge.py and TileCompose.",
+  "tile": 32,
+  "macro": 4
+}

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"ripple"
+name = "Ripple ??"
+kind = &"liquid"
+tags = Array[StringName]([&"water"])
+noise_seed = 41
+frames = 7
+fps = 6.0
+angle = 45
+period = 16
+width = 2
+strength = 0.45

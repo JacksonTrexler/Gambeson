@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"flagstone"
+name = "Flagstone ??"
+kind = &"ground"
+tags = Array[StringName]([&"stone"])
+slots = Dictionary[StringName, StringName]({&"ground": &"stone.grey"})
+noise_seed = 37
+scale = 4
+octaves = 3
+gain = 0.6
+cuts = Array[float]([0.3, 0.55, 0.75])

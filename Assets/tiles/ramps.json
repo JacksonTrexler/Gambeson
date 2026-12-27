@@ -1,0 +1,62 @@
+{
+  "_doc": "Tile ramp families, 4 tones dark to light (docs/plans/tileparts.md 2.1): a part slot or a look names one as family.name. Folk's Assets/parts/ramps.json families resolve too (metal.steel); a clash takes these. AI-made, in the look of the user's craggy bend and ocean samples.",
+  "ai": true,
+  "materials": {
+    "plant": {
+      "turf": [
+        "#3b5730",
+        "#496b38",
+        "#567b41",
+        "#729752"
+      ],
+      "moss": [
+        "#2e4228",
+        "#3f5a33",
+        "#56753e",
+        "#76944e"
+      ]
+    },
+    "ground": {
+      "loam": [
+        "#663931",
+        "#8f563b",
+        "#a9704b",
+        "#c99a6e"
+      ],
+      "sand": [
+        "#8f563b",
+        "#c08a5e",
+        "#d9a87a",
+        "#eec39a"
+      ]
+    },
+    "stone": {
+      "grey": [
+        "#4a4855",
+        "#5f5d6a",
+        "#706e7b",
+        "#94929e"
+      ],
+      "wet": [
+        "#28303e",
+        "#3a4558",
+        "#55657e",
+        "#8ea4c2"
+      ]
+    },
+    "liquid": {
+      "deep": [
+        "#6660d8",
+        "#706ae1",
+        "#7f82e8",
+        "#b2dbf4"
+      ],
+      "shallow": [
+        "#7ea0e0",
+        "#86aee8",
+        "#98c0ee",
+        "#dcf2fa"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"edge_soft"
+name = "Soft edge ??"
+kind = &"edge"
+noise_seed = 99
+rough = 0.22
+lumps = 4
+min_island = 3
