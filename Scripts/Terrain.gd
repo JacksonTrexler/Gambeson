@@ -5,6 +5,7 @@ extends Resource
 # as plain ground: entering costs 1 unless a terrain says otherwise.
 @export var name := ""
 @export var look: Texture2D  # its own tile art (Tiles/<id>.png, a placeholder until art replaces the file): painted where no tile set source carries it (Battle.paint())
+@export var art: TileLook  # its art as parts (docs/plans/tileparts.md): look is then its 1x icon; unset, today's path exactly
 @export var enter := 1  # movement to step onto it
 @export var exit := 0  # extra movement to step off it (sticky ground)
 @export var tags: Array[StringName] = []  # beneficial / detrimental, rough, sticky, trap, water, wet...

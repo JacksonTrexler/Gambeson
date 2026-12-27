@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"fronds"
+name = "Fronds ??"
+kind = &"decal"
+slots = Dictionary[StringName, StringName]({&"plant": &"plant.tall"})
+generator = &"leaf"
+density = 9
+noise_seed = 137

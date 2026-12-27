@@ -7,11 +7,15 @@ extends Builder
 # The strokes and the form's edits are one history (a TileDraft takes `pixels` as a field). Save keeps a draft; Add to game writes Terrain/<id>.tres
 # and Tiles/<id>.png in a run from the source, and publishes to user://content/terrain (the look drawn in the file) in a built game. Try it lays
 # a patch of it in a small arena (SetPieces.trying) and plays there. How-to: docs/help/worldforge.md.
+# Verbs (TileOps, docs/plans/tileparts.md 2.2): the Words box, the Parts card's chips and pickers, the name box and the Enter/Exit rows say
+# TileOps' verbs, the same lines `god tile` says, so a tile made either way is the same tile with the same recipe. The canvas's strokes and
+# the form's other rows (trap, layer, concealment, the lists) still write through the history as fields.
 
 const TAB_NAME := "Tile"  # (ForgeShell.tab_name)
 const NEIGHBOUR := "res://Terrain/grass.tres"  # what the swatch shows around the tile at first
 const ID_SHAPE := "^[a-z][a-z0-9_]*$"  # tile.py: the id is a file name
 const ZOOM := 4  # the canvas's zoom (a tile is 32 px: 128 on screen, leaving the preview room beside it)
+const RECIPE := "recipe:"  # a Start from entry's path that is words to say (TileWords.recipes), not a file
 const PATCH := 3  # tiles a side of the patch Try it lays
 
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped tile)
@@ -19,6 +23,8 @@ static var res_root := "res://"  # where "res://" paths are written (a test poin
 var canvas: PixelCanvas
 var neighbour: Terrain = load(NEIGHBOUR)
 var _came_from := ""  # the id of the tile it was copied from: it may keep that id only if it is that tile
+var _words_note := ""  # what the Words box last refused, with the nearest words
+var _words_label: Label
 
 
 func _init() -> void:
@@ -40,10 +46,39 @@ func starts() -> Array[Catalogue.Entry]:
 	for path in Content.all(&"terrain"):
 		if Content.is_player(path):
 			out.append(Catalogue.Entry.new(path.get_file().get_basename().capitalize() + " (yours)", path, func() -> Resource: return Content.load_path(path)))
+	for r: String in TileWords.recipes():  # (words to start from: said through the verbs, so the recipe is its history)
+		out.append(Catalogue.Entry.new(r + " (recipe)", RECIPE + r, Callable()))
 	for f in Catalogue.files(Drafts.drafts() + "/terrains", ".tres"):
 		var p := Drafts.drafts() + "/terrains/" + f
 		out.append(Catalogue.Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Resource: return load(p)))
 	return out
+
+
+# Start from a tile whose recipe has words beside it (god tile's <id>.recipe.json) opens that recipe: its events are the history (the work
+# before stays as the autosave's .prev, as New does), so undo walks its words back.
+func _start_from(i: int) -> void:
+	var path := str(entries[i - 1].path) if i > 0 else ""
+	if path.begins_with(RECIPE):
+		flush()
+		Drafts.retire(kind())
+		_start_at = i
+		start.select(i)
+		if open_recipe(JSON.stringify({kind = "terrain", say = TileWords.recipes()[path.trim_prefix(RECIPE)]})):
+			_came_from = ""
+			say("Opened a recipe")
+		return
+	var rp := path.get_basename() + ".recipe.json"
+	var text := FileAccess.get_file_as_string(rp) if path != "" and FileAccess.file_exists(rp) else ""
+	if text == "" or not ForgeLog.says(text):
+		super(i)
+		return
+	flush()
+	Drafts.retire(kind())
+	_start_at = i
+	start.select(i)
+	if open_recipe(text):
+		_came_from = path.get_file().get_basename()
+		say("Opened its recipe")
 
 
 func blank() -> Object:
@@ -74,8 +109,67 @@ func forge_id() -> StringName:
 	return super() if shell and shell.forge != &"" else &"worldforge"
 
 
+const OPS := {&"enter": &"cost", &"exit": &"exit"}  # rows a verb owns (TileOps): their edits are the verb's
+
+
 func form_options() -> Dictionary:
-	return {skip = [&"look", &"name"], open = [""]}  # its look is the Look card, its name the top bar's
+	return {skip = [&"look", &"name", &"art"], open = [""], ops = OPS, via = _via}  # its look is the Look card, its art the Parts card, its name the top bar's
+
+
+# --- Verbs
+
+func ops_for(o: Object, h: ForgeLog) -> Ops:
+	return TileOps.new(o, h)
+
+
+func ops() -> TileOps:
+	return ops_for(item, history)
+
+
+# The name box says the name verb; typing a key at a time folds into one event (ForgeLog.fold_last).
+func set_item_name(t: String) -> void:
+	if item == null or t == item_name():
+		return
+	if history == null:
+		item.name = t
+		return
+	if ops().run(&"name", Array(t.split(" ", false))).ok and not history.events.is_empty():
+		history.fold_last()
+	if form:
+		form.snapshot()
+
+
+# Says a verb from a control (a chip, a picker, a row a verb owns): its one event, then the forms, canvas and preview as the tile is now.
+func say_verb(verb: StringName, words: Array) -> Dictionary:
+	return verb_done(ops().run(verb, words))
+
+
+func _via(verb: StringName, value: Variant) -> Dictionary:
+	return verb_done(ops().run_value(verb, value))
+
+
+func verb_done(r: Dictionary) -> Dictionary:
+	if r.ok and not r.events.is_empty():
+		if form:
+			form.snapshot()
+		_load_canvas()
+		_changed(StringName(r.events[0].p.get_slice("/", 0)))
+		_make_form.call_deferred()
+	return r
+
+
+# The Words box: a line said (words or verbs, as god tile takes them); what it refused stays in the box's note with the nearest words.
+func say_words(text: String) -> Dictionary:
+	var o := ops()
+	var r := o.say(text)
+	if not r.events.is_empty():
+		verb_done({ok = true, events = r.events})
+	_words_note = "  ".join(PackedStringArray(o.refused.map(func(x: Dictionary) -> String:
+		return "%s? %s" % [x.line, " ".join(x.near)])))
+	if _words_label:
+		_words_label.text = _words_note
+		_words_label.visible = _words_note != ""
+	return r
 
 
 func present() -> void:
@@ -107,11 +201,164 @@ func _load_canvas() -> void:
 
 
 func extend_form(f: Form) -> void:
+	_parts_card(f)
 	var card := Form.section(f, "Look")
-	f.move_child(card.get_parent().get_parent(), 0)
+	f.move_child(card.get_parent().get_parent(), 2)
 	if canvas.get_parent():
 		canvas.get_parent().remove_child(canvas)
 	card.add_child(canvas)
+
+
+# The Words box and the Parts card (first in the form): each control says a verb.
+func _parts_card(f: Form) -> void:
+	var o := ops()
+	var t: Terrain = item
+	var words := Form.section(f, "Words")
+	f.move_child(words.get_parent().get_parent(), 0)
+	var row := HBoxContainer.new()
+	row.name = "Words"
+	var box := LineEdit.new()
+	box.name = "Say"
+	box.placeholder_text = "green wet glowy"
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.text_submitted.connect(func(text: String) -> void:
+		if say_words(text).ok:
+			box.text = "")
+	row.add_child(box)
+	var go := Button.new()
+	go.name = "Go"
+	go.text = "Say"
+	go.pressed.connect(func() -> void: box.text_submitted.emit(box.text))
+	row.add_child(go)
+	words.add_child(row)
+	_words_label = Form.label(_words_note, &"Muted")
+	_words_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_words_label.visible = _words_note != ""
+	words.add_child(_words_label)
+	var parts := Form.section(f, "Parts")
+	f.move_child(parts.get_parent().get_parent(), 1)
+	var lk := t.art
+	var ground := lk.ground() if lk else null
+	var on_parts := (lk.parts if lk else []).map(func(p: TilePart) -> String: return String(p.id) if p else "")
+	var glow := 0
+	for p in (lk.parts if lk else []):
+		if p and p.kind == &"glow":
+			glow = p.glow_level
+			on_parts.append("glow")  # (any level: the chip says glow 1)
+	_cards(parts, lk)
+	_verb_chips(parts, "Ground", o, &"ground", func(w: String) -> bool: return ground != null and String(ground.id) == w)
+	_verb_chips(parts, "Colour", o, &"tint", func(w: String) -> bool: return lk != null and lk.ramps.get(&"ground", &"") == TileWords.ramp(w))
+	_toggle_chips(parts, "Parts", o, &"part", &"unpart", func(w: String) -> bool: return w in on_parts)
+	_verb_chips(parts, "Glow", o, &"glow", func(w: String) -> bool: return int(w) == glow)
+	_verb_chips(parts, "Edge", o, &"edge", func(w: String) -> bool: return lk != null and lk.edge != null and String(lk.edge.id) == "edge_" + w)
+	_toggle_chips(parts, "Tags", o, &"tag", &"untag", func(w: String) -> bool: return StringName(w) in t.tags)
+	_picker(parts, "On step", o, &"on_step")
+	_picker(parts, "On turn end", o, &"on_turn_end")
+
+
+# The look's parts as cards: a thumbnail (the ground with just that part on it), its name and, but for the ground (swapped by the Ground chips), a
+# remove button that says `unpart`. A card is a view of the look; every change is a verb, so a card press is the line `god tile` says.
+func _cards(into: Control, lk: TileLook) -> void:
+	if lk == null or lk.ground() == null:
+		return
+	var flow := HFlowContainer.new()
+	flow.name = "Cards"
+	flow.add_theme_constant_override(&"h_separation", 4)
+	flow.add_theme_constant_override(&"v_separation", 4)
+	for p in lk.parts:
+		if p == null:
+			continue
+		var card := PanelContainer.new()
+		card.name = "Card " + String(p.id).validate_node_name()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 3)
+		card.add_child(row)
+		var pic := TextureRect.new()
+		pic.name = "Thumb"
+		pic.texture = TileField.thumb(lk, p)
+		pic.custom_minimum_size = Vector2(36, 36)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(pic)
+		row.add_child(Form.label(p.name, &"Muted"))
+		if p.kind != &"ground":
+			var x := Button.new()
+			x.name = "Remove"
+			x.text = "x"
+			x.pressed.connect(say_verb.bind(&"unpart", [String(p.id)]))
+			row.add_child(x)
+		flow.add_child(card)
+	into.add_child(flow)
+
+
+func _verb_chips(into: Control, title: String, o: TileOps, verb: StringName, on: Callable) -> void:
+	var entries: Array[Dictionary] = []
+	for w in o.words_for(verb, 0):
+		var e := {label = o.shown(verb, w), on = on.call(w), pick = say_verb.bind(verb, [w])}
+		if verb == &"tint":  # (a ramp chip: its tones beside the word)
+			e.icon = TileField.swatch(TileWords.ramp(w))
+		entries.append(e)
+	_chips(into, title, entries)
+
+
+# Chips that say `verb` when off and `undo` when on (a part, a tag).
+func _toggle_chips(into: Control, title: String, o: TileOps, verb: StringName, undo: StringName, on: Callable) -> void:
+	var entries: Array[Dictionary] = []
+	for w in o.words_for(verb, 0):
+		var is_on: bool = on.call(w)
+		entries.append({label = o.shown(verb, w), on = is_on, pick = say_verb.bind(undo if is_on else verb, [w])})
+	_chips(into, title, entries)
+
+
+# A row of toggles under a title (LookBuilder's shape): each says its verb when pressed.
+func _chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
+	var row := HBoxContainer.new()
+	row.name = title
+	row.add_theme_constant_override(&"separation", 3)
+	var l := Form.label(title, &"Muted")
+	l.custom_minimum_size.x = 58
+	l.clip_text = true
+	row.add_child(l)
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override(&"h_separation", 2)
+	flow.add_theme_constant_override(&"v_separation", 1)
+	row.add_child(flow)
+	for e in entries:
+		var b := Button.new()
+		b.name = String(e.label).validate_node_name()
+		b.text = e.label
+		b.toggle_mode = true
+		b.icon = e.get("icon")
+		b.button_pressed = e.on
+		b.pressed.connect(e.pick)
+		flow.add_child(b)
+	into.add_child(row)
+
+
+# An effect picker: the effects there are by name; picking one says verb with its id (the Effects list rows still take one away).
+func _picker(into: Control, title: String, o: TileOps, verb: StringName) -> void:
+	var row := HBoxContainer.new()
+	row.name = title
+	row.add_theme_constant_override(&"separation", 3)
+	var l := Form.label(title, &"Muted")
+	l.custom_minimum_size.x = 58
+	l.clip_text = true
+	row.add_child(l)
+	var pick := OptionButton.new()
+	pick.name = "Pick"
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.add_item("Add", 0)
+	var ids := o.words_for(verb, 0)
+	for i in ids.size():
+		pick.add_item(o.shown(verb, ids[i]), i + 1)
+		pick.set_item_metadata(i + 1, ids[i])
+	pick.item_selected.connect(func(i: int) -> void:
+		if i > 0:
+			say_verb(verb, [pick.get_item_metadata(i)]))
+	row.add_child(pick)
+	into.add_child(row)
 
 
 func _after_history() -> void:
@@ -157,6 +404,13 @@ func draw_preview(box: VBoxContainer) -> void:
 	pick.add_child(Form.label("Beside", &"Muted"))
 	pick.add_child(_neighbour_field())
 	box.add_child(pick)
+	var views := HFlowContainer.new()
+	views.name = "Views"
+	views.add_theme_constant_override(&"h_separation", 6)
+	views.add_theme_constant_override(&"v_separation", 4)
+	for v: StringName in [TileField.FIELD, TileField.ISLAND, TileField.INLET, TileField.ONE]:
+		views.add_child(TileField.new(v, t, neighbour))
+	box.add_child(views)
 
 
 func _neighbour_field() -> Fields.Field:
@@ -222,6 +476,8 @@ func add_to_project() -> String:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
+	if history:
+		Drafts.write_sidecars(path, kind(), item, history)  # (its recipe beside it: add_now skips a path that names two files)
 	return path + " and " + art
 
 

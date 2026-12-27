@@ -6,7 +6,8 @@ extends Control
 # paints it. It only reports (`pressed`, `dragged`, `released`): the builder paints and records. `readonly` is the piece as laid (no cursor, no
 # input): `under` the ground behind it and `scatter` cell -> the ground sown over its tiles. The Map tab shows a whole map in it: `span` the tiles across
 # and down (when the rows are fewer), `cell_min` and `cell_max` its least and most, `shade` a tile's wash (a Callable cell -> Color: heights, water), `marks` cell -> a
-# colour over a tile (a side's anchor) and `labels` cell -> a few characters on it (a painted height).
+# colour over a tile (a side's anchor) and `labels` cell -> a few characters on it (a painted height). Ground with art is drawn composed, blended
+# through the dual grid as a battle shows it (GroundLayer.tile_of); a stroke recomposes only the display cells touching the tiles it changed.
 
 signal pressed(cell: Vector2i)
 signal dragged(cell: Vector2i)
@@ -14,6 +15,7 @@ signal released
 
 const CELL_MIN := 10.0  # px a tile, least and most (the width decides, between)
 const CELL_MAX := 24.0
+const GRID := Color(0, 0, 0, 0.16)  # the edit grid over the ground: faint
 
 var locale: Locale
 var readonly := false
@@ -26,14 +28,24 @@ var cell_max := CELL_MAX
 var shade := Callable()
 var marks := {}  # Vector2i -> Color
 var labels := {}  # Vector2i -> String
+var origin := Vector2i.ZERO  # the world cell of its first tile: the ground's variation by position (a battle's own, for a patch of one)
+var last_ms := 0.0  # what the last draw took, composing included (a test reads)
+var composed := 0  # display cells the last draw recomposed (a test reads)
 var _cell := CELL_MAX
 var _down := false
+var _composing := true  # the ground layer knob: off, the painter draws a flat tile a cell as before
+var _synced := Vector2i(-1, -1)
+var _eff: Array = []  # the terrain each tile shows, row by row (Terrain or null)
+var _tiles: Array = []  # display cell (a row of grid.x + 1) -> [atlas texture, region], or null
+var _looks := {}  # Terrain -> its TileLook (GroundLayer.look_for)
+var _wash: ImageTexture
+var _gl: GroundLayer  # a layer with no map: it composes (tile_of) into the shared atlas
 
 
 func _init(l: Locale = null, view_only := false) -> void:
 	locale = l
 	readonly = view_only
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # (composed 32 px tiles drawn smaller)
 	focus_mode = Control.FOCUS_NONE if view_only else Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if view_only else Control.MOUSE_FILTER_STOP
 	resized.connect(_fit)
@@ -70,35 +82,138 @@ func cell_at(p: Vector2) -> Vector2i:
 func _draw() -> void:
 	if locale == null:
 		return
+	var t0 := Time.get_ticks_usec()
 	var g := grid()
-	for y in g.y:
+	_sync()
+	var bounds := Rect2(Vector2.ZERO, Vector2(g) * _cell)
+	for y in g.y:  # what no composed tile covers: ground with no art, or none at all
 		for x in g.x:
-			var c := Vector2i(x, y)
-			var r := Rect2(Vector2(c) * _cell, Vector2(_cell, _cell))
-			var ch := locale.rows[y][x] if y < locale.rows.size() and x < locale.rows[y].length() else " "
-			var t: Terrain = locale.key.get(ch)
-			if under:
-				_tile(under, r)
-			elif t == null:
-				draw_rect(r, Ui.MUTED.darkened(0.7))
-			if t:
-				_tile(t, r)
-			elif scatter.has(c):
-				_tile(scatter[c], r)
-			if shade.is_valid():
-				draw_rect(r, shade.call(c))
-			if marks.has(c):
-				draw_rect(r, marks[c])
-			if labels.has(c) and _cell >= 9.0:
-				draw_string(ThemeDB.fallback_font, r.position + Vector2(_cell * 0.28, _cell * 0.78), labels[c], HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
-			if not readonly and _cell >= CELL_MIN:
-				draw_rect(r, Ui.MUTED.darkened(0.3), false, 1.0)
+			var t: Terrain = _eff[y * g.x + x]
+			if t == null:
+				draw_rect(Rect2(Vector2(x, y) * _cell, Vector2(_cell, _cell)), Ui.MUTED.darkened(0.7))
+			elif not _composing or _look_of(t) == null:
+				_tile(t, Rect2(Vector2(x, y) * _cell, Vector2(_cell, _cell)))
+	if _composing:  # the blended ground, as a battle draws it: display cell d is the tile half a cell up and left of cell d
+		var w := g.x + 1
+		for y in g.y + 1:
+			for x in w:
+				var at: Variant = _tiles[y * w + x]
+				if at == null:
+					continue
+				var r := Rect2((Vector2(x, y) - Vector2(0.5, 0.5)) * _cell, Vector2(_cell, _cell)).intersection(bounds)
+				var src: Rect2 = at[1]
+				var k := src.size.x / _cell
+				var from := (r.position - (Vector2(x, y) - Vector2(0.5, 0.5)) * _cell) * k
+				draw_texture_rect_region(at[0], r, Rect2(src.position + from, r.size * k))
+	if shade.is_valid():  # the wash (heights, water): a pixel a tile, drawn smoothed so it follows the ground and never squares it
+		var wash := Image.create_empty(g.x, g.y, false, Image.FORMAT_RGBA8)
+		for y in g.y:
+			for x in g.x:
+				wash.set_pixel(x, y, shade.call(Vector2i(x, y)))
+		_wash = ImageTexture.create_from_image(wash)  # (kept: the draw command outlives this call)
+		draw_texture_rect(_wash, bounds, false)
+	for c: Vector2i in marks:
+		draw_rect(Rect2(Vector2(c) * _cell, Vector2(_cell, _cell)), marks[c])
+	if _cell >= 9.0:
+		for c: Vector2i in labels:
+			draw_string(ThemeDB.fallback_font, Vector2(c) * _cell + Vector2(_cell * 0.28, _cell * 0.78), labels[c], HORIZONTAL_ALIGNMENT_LEFT, -1, int(_cell * 0.7), Color.WHITE)
+	if not readonly and _cell >= CELL_MIN:  # the cells to edit, one faint line each (the ground itself has none)
+		var lines := PackedVector2Array()
+		for x in g.x + 1:
+			lines.append(Vector2(x, 0) * _cell)
+			lines.append(Vector2(x, g.y) * _cell)
+		for y in g.y + 1:
+			lines.append(Vector2(0, y) * _cell)
+			lines.append(Vector2(g.x, y) * _cell)
+		draw_multiline(lines, GRID, 1.0)
 	if not readonly and has_focus():
 		draw_rect(Rect2(Vector2(cursor) * _cell, Vector2(_cell, _cell)), Ui.GOLD, false, 2.0)
+	last_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
 func _tile(t: Terrain, r: Rect2) -> void:
 	draw_texture_rect(look_of(t), r, false)
+
+
+# --- The composed ground (GroundLayer.tile_of: the same tiles, signatures and atlas a battle draws, so the painter reads as the ground it makes)
+
+# What a tile shows: its key's terrain, else the scatter's, else the ground behind it.
+func _terrain_at(c: Vector2i) -> Terrain:
+	var y := c.y
+	var ch := locale.rows[y][c.x] if y < locale.rows.size() and c.x < locale.rows[y].length() else " "
+	var t: Terrain = locale.key.get(ch)
+	if t == null:
+		t = scatter.get(c)
+	return t if t else under
+
+
+# Brings the composed tiles to what the rows are: only the display cells touching a tile that changed since the last draw are recomposed
+# (the whole grid when it was never composed, or its size changed).
+func _sync() -> void:
+	var g := grid()
+	_composing = LookTuning.current().ground_layer
+	var fresh := g != _synced or _eff.size() != g.x * g.y
+	var pend := {}
+	if fresh:
+		_synced = g
+		_eff.resize(g.x * g.y)
+		_tiles.clear()
+		_tiles.resize((g.x + 1) * (g.y + 1))
+		_tiles.fill(null)
+	for y in g.y:
+		for x in g.x:
+			var t := _terrain_at(Vector2i(x, y))
+			if t != _eff[y * g.x + x] or fresh:
+				_eff[y * g.x + x] = t
+				if not fresh:
+					for o in GroundLayer.TOUCH:
+						pend[Vector2i(x, y) + o] = true
+	composed = 0
+	if not _composing:
+		return
+	if fresh:
+		for y in g.y + 1:
+			for x in g.x + 1:
+				pend[Vector2i(x, y)] = true
+	if _gl == null:
+		_gl = GroundLayer.new()
+	var w := g.x + 1
+	for d: Vector2i in pend:
+		var looks := _corners(d)
+		_tiles[d.y * w + d.x] = _gl.tile_of(looks, d + origin) if looks.any(func(l: Variant) -> bool: return l != null) else null
+		composed += 1
+
+
+# The looks at display cell d's four corners (TL TR BL BR), the edge's tiles carried on past it.
+func _corners(d: Vector2i) -> Array:
+	var g := grid()
+	var out := []
+	for o in GroundLayer.CORNERS:
+		var c: Vector2i = (d + o).clamp(Vector2i.ZERO, g - Vector2i.ONE)
+		out.append(_look_of(_eff[c.y * g.x + c.x]))
+	return out
+
+
+func _look_of(t: Terrain) -> TileLook:
+	if t == null:
+		return null
+	if not _looks.has(t):
+		_looks[t] = GroundLayer.look_for(t)
+	return _looks[t]
+
+
+# The signature of the tile a battle's Ground layer would lay at display cell d (offset by `origin`): a test reads it.
+func signature(d: Vector2i) -> String:
+	_sync()
+	if _gl == null:
+		_gl = GroundLayer.new()
+	return _gl.signature_of(_corners(d), d + origin)
+
+
+func _exit_tree() -> void:
+	if _gl:
+		_gl.free()
+		_gl = null
 
 
 # What a ground looks like: its art, or, for one with none, a flat colour taken from its name.

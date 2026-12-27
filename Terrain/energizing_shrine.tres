@@ -3,15 +3,29 @@
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
 [ext_resource type="Texture2D" path="res://Tiles/energizing_shrine.png" id="2_energizing_shrine"]
 [ext_resource type="Script" path="res://Scripts/Effect.gd" id="3_effect"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/flagstone.tres" id="flagstone"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/altar.tres" id="altar"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
 
 [sub_resource type="Resource" id="Effect_effects_1"]
 script = ExtResource("3_effect")
 stat = "ap"
 amount = 0.2
 
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("flagstone"), ExtResource("altar")])
+edge = ExtResource("edge_hard")
+ramps = Dictionary[StringName, StringName]({&"prop": &"shrine.gold"})
+priority = 5
+variation = 16
+
 [resource]
 script = ExtResource("1_terrain")
 name = "Energizing shrine"
 look = ExtResource("2_energizing_shrine")
+art = SubResource("TileLook_art")
 tags = Array[StringName]([&"beneficial", &"shrine", &"stone"])
 effects = Array[ExtResource("3_effect")]([SubResource("Effect_effects_1")])

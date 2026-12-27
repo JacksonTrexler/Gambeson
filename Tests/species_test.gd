@@ -96,13 +96,13 @@ func test_a_style_without_frames_is_greyed() -> void:
 	_start(look, "Prefab Duelist")
 	look = await _look_of(look)
 	ok(LookSeam.figure_for(look.item, &"uv", "duelist") != null and LookSeam.figure_for(look.item, &"uv", "nobody") == null, "a UV doll for this art exists when Dolls/uv_duelist.tres does")
-	ok(not _chip(look, "Animation", "Prefab doll").disabled and not _chip(look, "Animation", "UV doll").disabled, "prefab (its own) and UV (its sibling) are on offer")
-	ok(_locked(look, "Animation", "Pose sheet"), "a pose sheet with no frames for this art is greyed, a lock beside it")
+	ok(not _chip(look, "Figure", "Prefab doll").disabled and not _chip(look, "Figure", "UV doll").disabled, "prefab (its own) and UV (its sibling) are on offer")
+	ok(_locked(look, "Figure", "Pose sheet"), "a pose sheet with no frames for this art is greyed, a lock beside it")
 	look.shell.free()
 	var other := await _look()
 	_start(other, "Demonologist")
 	other = await _look_of(other)
-	ok(_locked(other, "Animation", "UV doll"), "a unit with no UV sibling can't take the UV doll")
+	ok(_locked(other, "Figure", "UV doll"), "a unit with no UV sibling can't take the UV doll")
 	other.shell.free()
 	Expanded.debug = _debug
 
@@ -126,22 +126,22 @@ func test_a_pick_is_an_event_titled_by_its_atom() -> void:
 	_chip(look, "Species", "Dwarf").pressed.emit()
 	await tree.process_frame
 	var ev: Array = look.history.events.slice(before)
-	ok(ev.map(func(e: Dictionary) -> String: return e.t) == ["Species", "Body"] and ev[0].v == ["Dwarf"] and ev[1].v == ["Stout"], "Species: Dwarf, then the body it has by default: Body: Stout (%s)" % [ev])
+	ok(ev.size() == 1 and ev[0].t == "Species" and ev[0].v == ["Dwarf"] and ev[0].g.map(func(w: Array) -> String: return w[0]) == ["race", "doll/body"], "Species: Dwarf, with the body it has by default, one event (the species verb) (%s)" % [ev])
 	ok(look.item.race.name == "Dwarf" and look.item.doll.body == &"stout" and not look.lead()._keyed(), "the unit is a dwarf on a stout figure, and that default body is not Keyed")
 	look = await _look_of(look)
-	_chip(look, "Animation", "UV doll").pressed.emit()
+	_chip(look, "Figure", "UV doll").pressed.emit()
 	await tree.process_frame
-	ev = look.history.events.slice(before + 2)
-	ok(ev.size() == 1 and ev[0].t == "Animation" and ev[0].v == ["UV doll"] and look.item.doll is UvDoll and look.item.doll.body == &"stout", "Animation: UV doll, on the body it had")
+	ev = look.history.events.slice(before + 1)
+	ok(ev.size() == 1 and ev[0].t == "Figure" and ev[0].v == ["UV doll"] and look.item.doll is UvDoll and look.item.doll.body == &"stout", "Figure: UV doll, on the body it had")
 	look = await _look_of(look)
-	ok(LookSeam.style_of(look.item) == &"uv" and _chip(look, "Animation", "UV doll").button_pressed, "the chip shows it")
-	_chip(look, "Facial hair", "Beard").pressed.emit()
+	ok(LookSeam.style_of(look.item) == &"uv" and _chip(look, "Figure", "UV doll").button_pressed, "the chip shows it")
+	_chip(look, "Facial hair", "Short").pressed.emit()
 	await tree.process_frame
-	ok(look.history.events[-1].t == "Facial hair" and look.history.events[-1].v == ["Beard"] and LookSeam.bearded(look.item), "Facial hair: Beard (a dwarf, no unlock)")
-	for i in 4:
+	ok(look.history.events[-1].t == "Facial hair" and look.history.events[-1].v == ["Short"] and LookSeam.bearded(look.item), "Facial hair: Short (a dwarf, no unlock)")
+	for i in 3:
 		look.undo()
 	ok(look.item.race != load("res://Races/dwarf.tres") and look.item.doll is PrefabDoll and not LookSeam.bearded(look.item), "undo puts the beard, style, body and species back")
 	look = await _look_of(look)
-	ok(_locked(look, "Facial hair", "Beard") == not LookSeam.beard_allowed(look.item), "a unit that can't wear one has the Beard chip greyed")
+	ok(_locked(look, "Facial hair", "Short") == not LookSeam.beard_allowed(look.item), "a unit that can't wear one has the beard chips greyed")
 	shell.free()
 	Expanded.debug = _debug

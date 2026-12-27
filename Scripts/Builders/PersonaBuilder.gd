@@ -13,6 +13,8 @@ const LAYOUT_BIO := [
 	"# Feels", &"grudges", &"fancies", &"favours", &"text",
 	"# Leans", &"prefers", &"spec", &"divinity", &"clout",
 ]
+const OPS_BIO := {&"behaviour": &"temper", &"also": &"also", &"adjectives": &"adjective", &"properties": &"property", &"clout": &"clout", &"grudges": &"grudge",
+		&"fancies": &"fancy", &"appearance": &"appearance"}  # rows a verb owns (SoulOps_unit): their edits are the verb's
 const BIO_LABELS := {&"behaviour": "Temper", &"also": "Also", &"favours": "Favours", &"spec": "Spends", &"prefers": "Prefers", &"divinity": "Halo", &"clout": "Standing"}
 
 
@@ -26,7 +28,7 @@ func form_target() -> Object:
 
 
 func form_options() -> Dictionary:
-	return {only = LAYOUT_BIO, open = ["Seems", "Temper", "Feels"], labels = BIO_LABELS, at = "bio/", shown = _shown,
+	return {only = LAYOUT_BIO, open = ["Seems", "Temper", "Feels"], labels = BIO_LABELS, at = "bio/", shown = _shown, ops = OPS_BIO, via = _via,
 			enums = {behaviour = [""] + Bio.BEHAVIOURS, spec = [""] + Bio.SPECS}, vocab = vocabularies()}
 
 
