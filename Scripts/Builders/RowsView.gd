@@ -38,6 +38,7 @@ var _synced := Vector2i(-1, -1)
 var _eff: Array = []  # the terrain each tile shows, row by row (Terrain or null)
 var _tiles: Array = []  # display cell (a row of grid.x + 1) -> [atlas texture, region], or null
 var _looks := {}  # Terrain -> its TileLook (GroundLayer.look_for)
+var _wash: ImageTexture
 var _gl: GroundLayer  # a layer with no map: it composes (tile_of) into the shared atlas
 
 
@@ -104,12 +105,13 @@ func _draw() -> void:
 				var k := src.size.x / _cell
 				var from := (r.position - (Vector2(x, y) - Vector2(0.5, 0.5)) * _cell) * k
 				draw_texture_rect_region(at[0], r, Rect2(src.position + from, r.size * k))
-	if shade.is_valid():
+	if shade.is_valid():  # the wash (heights, water): a pixel a tile, drawn smoothed so it follows the ground and never squares it
+		var wash := Image.create_empty(g.x, g.y, false, Image.FORMAT_RGBA8)
 		for y in g.y:
 			for x in g.x:
-				var col: Color = shade.call(Vector2i(x, y))
-				if col.a > 0.0:
-					draw_rect(Rect2(Vector2(x, y) * _cell, Vector2(_cell, _cell)), col)
+				wash.set_pixel(x, y, shade.call(Vector2i(x, y)))
+		_wash = ImageTexture.create_from_image(wash)  # (kept: the draw command outlives this call)
+		draw_texture_rect(_wash, bounds, false)
 	for c: Vector2i in marks:
 		draw_rect(Rect2(Vector2(c) * _cell, Vector2(_cell, _cell)), marks[c])
 	if _cell >= 9.0:
