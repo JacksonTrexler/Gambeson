@@ -183,6 +183,15 @@ func open_home() -> void:
 		get_tree().change_scene_to_file(Home.SCENE)
 
 
+# A journey on (picked at Home, kept by the save) goes on at its next step: that step's scene, or "" with none (the journey over).
+func journey_scene() -> String:
+	return Journey.next_or("") if Journey.active else ""
+
+
 func _enter() -> void:
 	if next_scene:  # empty: stay (tests)
+		var step := journey_scene()
+		if step != "":
+			Play.go(get_tree(), step)
+			return
 		Starter.enter(get_tree(), scenario.value if scenario.value else next_scene)

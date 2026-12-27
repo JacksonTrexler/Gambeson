@@ -199,3 +199,80 @@ func test_scenario_verbs_refuse_with_words() -> void:
 	ok(ops.run(&"side", ["lancin"]).why == &"no_room" and ops.run(&"objective", ["5,5"]).ok and s.marks == [Vector2i(5, 5)] and s.arena == null, "a scene takes marks, not sides")
 	ops.say("map duel")
 	ok(s.marks.is_empty(), "a new map takes the old one's marks away")
+
+
+# wt4-journeys: pick a journey on Home's board, play step 1 (Venture on, a headless win), save, forget, load: Continue lands on step 2; the last step
+# ends it. The shipped journey is on the list; a saved journey whose file is gone is dropped.
+func test_a_picked_journey_is_saved_and_continue_resumes_it() -> void:
+	Game.hero = {faction = lancin, role = load("res://Roles/fighter.tres"), name = "Brann"}
+	var h: Home = load(Home.SCENE).instantiate()
+	h.travels = false
+	tree.root.add_child(h)
+	h.pace = 0.0
+	var all := Journey.all()
+	var wet := all.filter(func(j: Journey) -> bool: return j.resource_path == "res://Journeys/wet_road.tres")
+	ok(wet.size() == 1 and wet[0].name.ends_with(" ??") and wet[0].steps.size() == 3, "the shipped journey is listed, its name made up (??)")
+	ok(h.feature(Home.NOTICES) and h.feature(Home.TAVERN), "Home has the Journeys board (and the Tavern's row as it was)")
+	h.place(Home.NOTICES + Home.inward(Home.NOTICES))
+	h.step(Vector2i.DOWN)
+	var b: Button = h.menu.find_child("Journey_wet_road", true, false) if h.menu else null
+	ok(b != null, "the board lists it")
+	b.pressed.emit()
+	ok(Journey.active == wet[0] and Journey.step == 0 and h.menu == null, "a pick takes it up at step 1")
+	h.venture()  # step 1 played (a headless win: the next thing is Home again)
+	ok(h.went == Scenario.ARENA_MAP and Arena.chosen.name == (load(DUEL) as ArenaSetup).name and Journey.step == 1, "Venture on: step 1")
+	Save.save()
+	Journey.active = null
+	Journey.step = 0
+	ok(Save.load_game() and Journey.active == wet[0] and Journey.step == 1, "the save keeps the journey and its next step")
+	var e: Control = load("res://Scenes/entry.tscn").instantiate()
+	Arena.chosen = null
+	ok(e.journey_scene() == Scenario.ARENA_MAP and Arena.chosen.name == (load("res://Arenas/flooded_ruins.tres") as ArenaSetup).name, "Continue lands on step 2")
+	e.free()
+	Journey.step = 3
+	Save.save()
+	Journey.step = 0
+	Save.load_game()
+	ok(Journey.active == null, "a journey past its last step is not kept")
+	var d := Save.pack()
+	d.journey = {path = "res://Journeys/gone.tres", step = 1}
+	Save.unpack(d)
+	ok(Journey.active == null, "a journey whose file is gone is dropped")
+	Journey.active = null
+	Journey.step = 0
+	Arena.chosen = null
+	h.free()
+
+
+# JourneyOps: the Journey tab's buttons and the same journey in words are one Journey with one recipe; refusals name the nearest words.
+const SAID_JOURNEY := ["name Two Roads", "step duel", "step museum", "step bedlam", "move 3 1", "unstep 2", "party 3", "level 2", "carry pond shrine"]
+
+
+func test_journey_words_make_the_same_journey_as_the_tab() -> void:
+	ForgeTuning.current().merge_ms = 0
+	var forge := await _forge()
+	var jb: JourneyBuilder = forge.current
+	jb.name_box.text_changed.emit("Two Roads")
+	jb.add_step(load(DUEL))
+	jb.add_step(load(MUSEUM))
+	jb.add_step(load("res://Scenarios/bedlam.tres"))
+	jb.move_step(2, -2)
+	jb.remove_step(1)
+	(jb.item as Journey).party_size = 3
+	jb.form.note(&"party_size")
+	(jb.item as Journey).start_level = 2
+	jb.form.note(&"start_level")
+	(jb.item as Journey).carry.assign([&"pond", &"shrine"])
+	jb.form.note(&"carry")
+	var said := Journey.new()
+	var h := ForgeLog.new()
+	var ops := JourneyOps.new(said, h)
+	for l in SAID_JOURNEY:
+		ok(ops.say(l).ok, "says: " + l)
+	ok(ForgeLog.same_state(said, jb.item), "clicks and words are one journey (%s)" % [(said.steps.map(func(r: Resource) -> String: return Journey.step_name(r)))])
+	ok(h.recipe_text("journey") == jb.history.recipe_text("journey"), "...with one recipe")
+	var r := ops.say("step musem")
+	ok(not r.ok and r.why == &"bad_word" and "museum" in r.near, "a misspelt step names the nearest (%s)" % [r.near])
+	ok(not ops.say("party 99").ok and not ops.say("unstep 9").ok and not ops.say("sprint").ok, "out of range and unknown verbs are refused")
+	ok(said.steps.size() == 2 and said.party_size == 3, "a refusal changes nothing")
+	_done(forge)

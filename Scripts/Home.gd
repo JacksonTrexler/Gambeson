@@ -19,6 +19,7 @@ const BENCH := Vector2i(6, 0)  # venture on
 const CRUCIBLE := Vector2i(3, -3)  # the forges: the back wall, beside the lantern
 const ARENA := Vector2i(-3, -3)  # the Arena screen: the back wall, the lantern's other side
 const TAVERN := Vector2i(-5, -3)  # the door out to the Tavern: the back wall, past the Arena's banner
+const NOTICES := Vector2i(3, 3)  # the journeys: a noticeboard on the front wall (pick a way to play, Venture on plays it)
 const BOARD := Color(0.74, 0.58, 0.4)  # the floor's planks
 const DEEP := Color(0.36, 0.24, 0.15)
 const LAMP := Color(1.0, 0.82, 0.45)
@@ -52,6 +53,7 @@ func features() -> Array[Dictionary]:
 		{cell = CRUCIBLE, label = "Crucible", mark = _mark_crucible, open = open_crucible},
 		{cell = TAVERN, label = "Tavern", mark = _mark_tavern, open = open_soulforge},
 		{cell = ARENA, label = "Arena", mark = _mark_arena, open = open_arena},
+		{cell = NOTICES, label = "Journeys", mark = _mark_notices, open = open_journeys},
 	]
 
 
@@ -105,6 +107,45 @@ func open_arena() -> void:
 	set_out()
 	ArenaScreen.back_to = SCENE
 	_go(ArenaScreen.SCENE, ARENA + inward(ARENA))
+
+
+# The noticeboard's panel (wt4-journeys): a button per journey (the game's, then the player's), the one picked marked; a pick is the active
+# journey at step 1 (Journey.start()), which Venture on plays and the save keeps; Off drops it. Back to the wagon.
+func open_journeys() -> void:
+	close_menu()
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	centre.add_child(panel)
+	var col := VBoxContainer.new()
+	panel.add_child(col)
+	for j in Journey.all():
+		var b := Button.new()
+		b.name = "Journey_" + Catalogue.id_of(j.name)
+		b.text = ("> " if Journey.active and Journey.active.resource_path == j.resource_path else "") + j.name
+		b.pressed.connect(pick_journey.bind(j))
+		col.add_child(b)
+	var off := Button.new()
+	off.name = "Off"
+	off.text = "No journey"
+	off.pressed.connect(pick_journey.bind(null))
+	col.add_child(off)
+	var no := Button.new()
+	no.name = "Back"
+	no.text = "Back"
+	no.pressed.connect(close_menu)
+	col.add_child(no)
+	menu = centre
+	_root.add_child(centre)
+	(col.get_child(0) as Button).grab_focus.call_deferred()
+
+
+func pick_journey(j: Journey) -> void:
+	if j:
+		j.start()
+	else:
+		Journey.unpack(null)
+	close_menu()
 
 
 # The bench's panel: Venture on, or back to the wagon.
@@ -215,6 +256,13 @@ func _mark_tavern(inn: Vector2) -> void:  # the back door out to the Tavern, a s
 	_marks.draw_rect(Rect2(inn - Vector2(10, 4), Vector2(20, 12)), DEEP)
 	_marks.draw_rect(Rect2(inn - Vector2(7, 14), Vector2(14, 7)), Color(0.55, 0.4, 0.26))
 	_marks.draw_circle(inn + Vector2(0, -10.5), 2.0, LAMP)  # a tankard's foam on the sign
+func _mark_notices(at: Vector2) -> void:  # a board with two pinned notes
+	_marks.draw_rect(Rect2(at - Vector2(11, 9), Vector2(22, 16)), DEEP)
+	_marks.draw_rect(Rect2(at - Vector2(8, 6), Vector2(7, 9)), Color(0.85, 0.8, 0.65))
+	_marks.draw_rect(Rect2(at + Vector2(1, -4), Vector2(7, 8)), Color(0.8, 0.74, 0.58))
+	_marks.draw_line(at + Vector2(0, 7), at + Vector2(0, 11), DEEP, 1.0)
+
+
 func _mark_arena(flag: Vector2) -> void:  # a pennant on a pole, two crossed blades on it
 	_marks.draw_line(flag + Vector2(-8, 8), flag + Vector2(-8, -10), DEEP, 1.0)
 	_marks.draw_colored_polygon(PackedVector2Array([flag + Vector2(-8, -10), flag + Vector2(8, -6), flag + Vector2(-8, -2)]), Color(0.62, 0.2, 0.18))
