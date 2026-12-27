@@ -1805,6 +1805,242 @@
       }
      ]
     },
+    "cast": {
+     "fps": 14,
+     "frames": [
+      {
+       "stage": "gather",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        40,
+        120
+       ],
+       "w": 100,
+       "lean": -0.5,
+       "eyes": "half",
+       "energy": {
+        "kind": "mote",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 1
+       },
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "focus",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        55,
+        125
+       ],
+       "w": 96,
+       "lean": -1,
+       "eyes": "closed",
+       "mouth": "closed",
+       "energy": {
+        "kind": "orb",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 1,
+        "dy": -1
+       },
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "rise",
+       "own_hand": true,
+       "al": [
+        12,
+        64
+       ],
+       "ar": [
+        75,
+        140
+       ],
+       "w": 92,
+       "lean": -1.5,
+       "gaze": 2,
+       "mouth": "closed",
+       "gravity": "high",
+       "energy": {
+        "kind": "orb",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 1,
+        "dy": -1
+       },
+       "ll": [
+        -12,
+        -8
+       ],
+       "lr": [
+        12,
+        8
+       ],
+       "weight": "both"
+      },
+      {
+       "stage": "raised",
+       "own_hand": true,
+       "al": [
+        12,
+        64
+       ],
+       "ar": [
+        75,
+        140
+       ],
+       "w": 92,
+       "lean": -1.5,
+       "gaze": 2,
+       "eyes": "squint",
+       "gravity": "high",
+       "energy": {
+        "kind": "flash",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 1,
+        "dy": -1
+       },
+       "ll": [
+        -12,
+        -8
+       ],
+       "lr": [
+        12,
+        8
+       ],
+       "weight": "both"
+      },
+      {
+       "stage": "thrust",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        40,
+        100
+       ],
+       "w": 60,
+       "lean": 2,
+       "eyes": "squint",
+       "mouth": "open",
+       "energy": {
+        "kind": "bolt",
+        "size": 2,
+        "at": "hand_r",
+        "dx": 5
+       },
+       "ll": [
+        -15,
+        -18
+       ],
+       "lr": [
+        19,
+        9
+       ],
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "release",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        40,
+        100
+       ],
+       "w": 60,
+       "lean": 2.5,
+       "mouth": "exhale",
+       "energy": {
+        "kind": "burst",
+        "size": 2,
+        "at": "hand_r",
+        "dx": 5
+       },
+       "ll": [
+        -15,
+        -18
+       ],
+       "lr": [
+        19,
+        9
+       ],
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "follow",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        34,
+        80
+       ],
+       "w": 70,
+       "lean": 1.5,
+       "energy": {
+        "kind": "orb",
+        "size": 1,
+        "at": "hand_r",
+        "dx": 3
+       },
+       "ll": [
+        -12,
+        -12
+       ],
+       "lr": [
+        14,
+        8
+       ],
+       "weight": "both",
+       "gravity": "mid"
+      },
+      {
+       "stage": "ease",
+       "own_hand": true,
+       "al": [
+        10,
+        50
+       ],
+       "ar": [
+        22,
+        36
+       ],
+       "w": 84,
+       "lean": 0.5,
+       "ll": [
+        -10,
+        -7
+       ],
+       "lr": [
+        11,
+        6
+       ],
+       "weight": "both",
+       "gravity": "mid"
+      }
+     ]
+    },
     "guard": {
      "fps": 12,
      "frames": [

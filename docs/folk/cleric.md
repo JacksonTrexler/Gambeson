@@ -32,6 +32,7 @@ measured: lean 0, the weight even, the near hand resting on the holy symbol at t
 | attack | 8 | the mace or hammer lifted behind the head and brought down in one measured blow, a gleam |
 | thrust | 8 | a staff jab: drawn back at the hip, jabbed out level |
 | guard | 8 | the symbol (or an open hand) held out as a ward, a radiant arc before it |
+| cast | 8 | the far hand raised, the light gathered in it and sent out (kept clear of the head and torso: the live part tree draws no energy) |
 
 A weapon set's own arms still win where it has them (the staff set's idle and walk, the heavy set's idle, walk, ready and attack).
 

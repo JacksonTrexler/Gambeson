@@ -178,6 +178,23 @@ STYLE_ANIMS = {
         F("withdraw", own_hand=True, al=R0, ar=[40, 64], w=10, lean=2.5, ll=[-16, -18], lr=[20, 10]),
         F("recoil", own_hand=True, al=R0, ar=[26, 50], w=40, lean=1, ll=[-12, -10], lr=[14, 7]),
         F("recover", own_hand=True, al=R0, ar=[20, 34], w=74, lean=0.5, ll=[-10, -7], lr=[11, 6])]},
+    # cast: the far hand raised, the light gathered in it, then sent out at the foe; the near hand on the symbol. The light stays clear of
+    # the head and torso (the live part tree draws no energy: Tests/folk_tree_test.gd's parity holds)
+    "cast": lambda: {"fps": 14, "frames": [
+        F("gather", own_hand=True, al=R0, ar=[40, 120], w=100, lean=-0.5, eyes="half", energy={"kind": "mote", "size": 1, "at": "hand_r", "dx": 1}),
+        F("focus", own_hand=True, al=R0, ar=[55, 125], w=96, lean=-1, eyes="closed", mouth="closed",
+          energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}),
+        F("rise", own_hand=True, al=RU, ar=[75, 140], w=92, lean=-1.5, gaze=2, mouth="closed", gravity="high",
+          energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}, **SET),
+        F("raised", own_hand=True, al=RU, ar=[75, 140], w=92, lean=-1.5, gaze=2, eyes="squint", gravity="high",
+          energy={"kind": "flash", "size": 1, "at": "hand_r", "dx": 1, "dy": -1}, **SET),
+        F("thrust", own_hand=True, al=R0, ar=[40, 100], w=60, lean=2, eyes="squint", mouth="open",
+          energy={"kind": "bolt", "size": 2, "at": "hand_r", "dx": 5}, ll=[-15, -18], lr=[19, 9]),
+        F("release", own_hand=True, al=R0, ar=[40, 100], w=60, lean=2.5, mouth="exhale",
+          energy={"kind": "burst", "size": 2, "at": "hand_r", "dx": 5}, ll=[-15, -18], lr=[19, 9]),
+        F("follow", own_hand=True, al=R0, ar=[34, 80], w=70, lean=1.5, energy={"kind": "orb", "size": 1, "at": "hand_r", "dx": 3},
+          ll=[-12, -12], lr=[14, 8]),
+        F("ease", own_hand=True, al=R0, ar=[22, 36], w=84, lean=0.5, ll=[-10, -7], lr=[11, 6])]},
     # guard: the holy symbol (or an open hand) thrust out as a ward, a radiant arc before it, the weapon drawn in at the side
     "guard": lambda: {"fps": 12, "frames": [
         F("raise", own_hand=True, al=[40, 52], ar=[22, 20], w=88, lean=-0.5, ll=[-11, -6], lr=[12, 6]),
@@ -267,6 +284,15 @@ PRAY = {"al": [30, 60], "ar": [-60, 20], "w": 90, "over": True}  # the hands tog
 T2 = ["staff", "onehand"]
 
 
+# a prayer kept up: murmured (the mouth moving), the light on the hands breathing, the bowed head lifting a pixel and bowing again
+PRAY_HELD = {"op": "loop", "at": "charge", "frames": [
+    {"set": {"mouth": "closed", "tilt": 12, "energy": {"kind": "orb", "size": s, "at": "between", "dx": 1}}} if i < 4 else
+    {"set": {"mouth": "closed", "energy": {"kind": "orb", "size": s, "at": "between", "dx": 1}}, "drop": ["tilt"]}
+    for i, s in enumerate([1, 1, 2, 2, 2, 2, 1, 1])]}
+for _i, _m in ((1, "open"), (3, "open"), (5, "open")):
+    PRAY_HELD["frames"][_i]["set"]["mouth"] = _m
+
+
 def CURSE_TW(al=None):
     """The curse with a weapon: as bare-handed (the near hand does the rite), but a symbol in that hand kept under the chin."""
     return {"staff": {}, "onehand": ({"al": list(al)} if al else {})}
@@ -282,12 +308,12 @@ def PRAY_TW(energy, ar=(24, 2)):
 CASTS = {
     "cleric_pray": {
         "title": "pray: down on one knee, the hands together (a weapon planted at the side), a soft light on them ??", "fps": 8,
-        "variants": ["charged", "held"], "tweaks": T2,
+        "variants": ["charged", "held"], "tweaks": T2, "held_ops": [PRAY_HELD],
         "frames": [
             C("lift", al=[20, 56], ar=[-30, 30], w=90, lean=1, eyes="half", tilt=12, **HALF, tw=PRAY_TW(None, [22, 8])),
             C("gather", lean=2, eyes="closed", tilt=12, gravity="low", **PRAY, **KNEEL, tw=PRAY_TW(None)),
             C("charge", lean=2, eyes="closed", mouth="open", tilt=12, gravity="low", energy={"kind": "mote", "size": 1, "at": "between", "dx": 1},
-              **PRAY, **KNEEL, tw=PRAY_TW([{"kind": "mote", "size": 1, "at": "hand_l", "dx": 1}])),
+              **PRAY, **KNEEL, tw=PRAY_TW({"at": "hand_l", "dx": 1})),
             C("peak", lean=2, eyes="closed", mouth="closed", tilt=12, gravity="low", energy={"kind": "orb", "size": 1, "at": "between", "dx": 1},
               **PRAY, **KNEEL, tw=PRAY_TW({"at": "hand_l", "dx": 1})),
             C("release", lean=1.5, eyes="closed", mouth="open", gravity="low", energy={"kind": "orb", "size": 2, "at": "between", "dx": 1},
@@ -425,6 +451,8 @@ def casts():
         a["styles"] = ["cleric"]
         if "charged" in a.get("variants", []):  # the flash before the release squinted against the light (the stock flash opens the eyes wide)
             a.setdefault("variant_ops", {})["charged"] = [{"op": "over", "at": "flash", "set": {"eyes": "squint"}}] + a.pop("charged_ops", [])
+        if "held_ops" in a:  # its own held loop in place of the stock one
+            a.setdefault("variant_ops", {})["held"] = a.pop("held_ops")
         A[n] = a
     return {"_about": "the cleric's signature casts (Util/folk_cleric.py build writes it; docs/folk/cleric.md): composed animations for the "
                       "cleric style alone, each 8 frames (lift, gather: in from idle; ease, settle: out to it) with charged variants. ??",
@@ -477,7 +505,7 @@ def art():
 
 # ---- checks and samples ----
 SIGNATURE = tuple(CASTS)
-STYLE_NAMES = ("idle", "walk", "ready", "hurt", "triumph", "defeated", "attack", "thrust", "guard")
+STYLE_NAMES = ("idle", "walk", "ready", "hurt", "triumph", "defeated", "attack", "thrust", "guard", "cast")
 LEADS = ("walk_in", "walk_out", "ready_in", "ready_out")
 
 

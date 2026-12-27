@@ -179,14 +179,10 @@
          "ar"
         ],
         "over": false,
-        "energy": [
-         {
-          "kind": "mote",
-          "size": 1,
-          "at": "hand_l",
-          "dx": 1
-         }
-        ]
+        "energy": {
+         "at": "hand_l",
+         "dx": 1
+        }
        },
        "onehand": {
         "al": [
@@ -202,14 +198,10 @@
          "ar"
         ],
         "over": false,
-        "energy": [
-         {
-          "kind": "mote",
-          "size": 1,
-          "at": "hand_l",
-          "dx": 1
-         }
-        ]
+        "energy": {
+         "at": "hand_l",
+         "dx": 1
+        }
        }
       }
      },
@@ -577,6 +569,118 @@
        "set": {
         "eyes": "squint"
        }
+      }
+     ],
+     "held": [
+      {
+       "op": "loop",
+       "at": "charge",
+       "frames": [
+        {
+         "set": {
+          "mouth": "closed",
+          "tilt": 12,
+          "energy": {
+           "kind": "orb",
+           "size": 1,
+           "at": "between",
+           "dx": 1
+          }
+         }
+        },
+        {
+         "set": {
+          "mouth": "open",
+          "tilt": 12,
+          "energy": {
+           "kind": "orb",
+           "size": 1,
+           "at": "between",
+           "dx": 1
+          }
+         }
+        },
+        {
+         "set": {
+          "mouth": "closed",
+          "tilt": 12,
+          "energy": {
+           "kind": "orb",
+           "size": 2,
+           "at": "between",
+           "dx": 1
+          }
+         }
+        },
+        {
+         "set": {
+          "mouth": "open",
+          "tilt": 12,
+          "energy": {
+           "kind": "orb",
+           "size": 2,
+           "at": "between",
+           "dx": 1
+          }
+         }
+        },
+        {
+         "set": {
+          "mouth": "closed",
+          "energy": {
+           "kind": "orb",
+           "size": 2,
+           "at": "between",
+           "dx": 1
+          }
+         },
+         "drop": [
+          "tilt"
+         ]
+        },
+        {
+         "set": {
+          "mouth": "open",
+          "energy": {
+           "kind": "orb",
+           "size": 2,
+           "at": "between",
+           "dx": 1
+          }
+         },
+         "drop": [
+          "tilt"
+         ]
+        },
+        {
+         "set": {
+          "mouth": "closed",
+          "energy": {
+           "kind": "orb",
+           "size": 1,
+           "at": "between",
+           "dx": 1
+          }
+         },
+         "drop": [
+          "tilt"
+         ]
+        },
+        {
+         "set": {
+          "mouth": "closed",
+          "energy": {
+           "kind": "orb",
+           "size": 1,
+           "at": "between",
+           "dx": 1
+          }
+         },
+         "drop": [
+          "tilt"
+         ]
+        }
+       ]
       }
      ]
     }

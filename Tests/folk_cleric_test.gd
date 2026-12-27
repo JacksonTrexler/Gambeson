@@ -8,7 +8,7 @@ extends Test
 
 const DIR := "res://Assets/uv/folk/figures/"
 const FIGS := ["j-cleric-sun-ai", "j-cleric-battle-ai", "r-cleric-field-ai"]
-const STYLE := ["idle", "walk", "ready", "hurt", "triumph", "defeated", "attack", "thrust", "guard"]
+const STYLE := ["idle", "walk", "ready", "hurt", "triumph", "defeated", "attack", "thrust", "guard", "cast"]
 const LEADS := ["walk_in", "walk_out", "ready_in", "ready_out"]
 const CASTS := ["cleric_pray", "cleric_bless", "cleric_heal", "cleric_smite", "cleric_curse", "cleric_ward", "cleric_turn"]
 const HELD := ["cleric_pray", "cleric_heal"]
