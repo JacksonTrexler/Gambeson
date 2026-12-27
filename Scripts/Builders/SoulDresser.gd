@@ -160,6 +160,8 @@ func _cell(label: String, verb: StringName, words: Array) -> void:
 	var on: bool = plan.why == &""
 	for w: Array in plan.get("writes", []):
 		on = on and ForgeLog.same(ForgeLog.read(_scratch, w[0]), w[1])
+	if verb == &"garb" and words[1] not in ["none", "own"]:  # a sample worn with its choices changed is still that sample
+		on = String(SoulOps._worn(_scratch.doll, _ops._garb_kind(_scratch.doll, words[0], words[1])).get("id", "")) == words[1]
 	b.button_pressed = on
 	if plan.why != &"":
 		b.disabled = true
@@ -229,12 +231,13 @@ func _garb_picks(s: String) -> void:
 # A colour row: its title, a wheel and a hex box; `on` takes "#rrggbb" once the wheel closes or a hex is entered (the Look tab's tint uses it too).
 static func wheel(title: String, now: String, on: Callable) -> HBoxContainer:
 	var line := HBoxContainer.new()
-	line.name = title
+	line.name = title if title != "" else "Any"
 	line.add_theme_constant_override(&"separation", 3)
-	var l := Form.label(title, &"Muted")
-	l.custom_minimum_size.x = 58
-	l.clip_text = true
-	line.add_child(l)
+	if title != "":
+		var l := Form.label(title, &"Muted")
+		l.custom_minimum_size.x = 58
+		l.clip_text = true
+		line.add_child(l)
 	var w := ColorPickerButton.new()
 	w.name = &"Wheel"
 	w.custom_minimum_size = Vector2(18, 10)

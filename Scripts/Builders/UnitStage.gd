@@ -8,10 +8,10 @@ extends VBoxContainer
 
 const SHOWN := [[&"waiting", "Idle"], [&"walk", "Walk"], [&"attacking", "Attack"], [&"cast", "Cast"], [&"hit", "Hurt"]]
 const CYCLE_S := 1.6  # s each animation plays while cycling
-const VIEW := 64  # px, the viewport (shown at `scale`: the largest whole number that fits the panel, at least MIN_SCALE)
+const VIEW := 48  # px, the viewport: the figure's cell and its reach each side (UvDoll.PAD) (shown at `zoom`: the largest whole number that fits the panel, at least MIN_SCALE)
 const MIN_SCALE := 2
 const MAX_SCALE := 8
-const BELOW := 64  # px kept under the figure in the panel for its chips and the lines below (the scale fits the rest)
+const BELOW := 20  # px kept under the figure in the panel for its chips (the lines below may scroll)
 
 static var _built_ms := -100000  # when a stage last built
 
