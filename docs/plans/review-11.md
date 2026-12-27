@@ -35,8 +35,8 @@ Branch `review-11` off origin/folk-demo @ 4b67fcdc (PR 19 with the Duet's f09348
 
 ## Task B: jitter (S/review11/jit.gd per animation, blip.gd in the scene)
 Probe: 8 demo figures x 13 animations at 24 fps, joints from the cut per frame; flags a joint axis that isn't monotone between two keys.
-2689 flags before (2159 reversals) -> 566 (16 reversals, the rest >2 px moves between keys the keys make). Scene probe (one 8 s loop, 12
-units, a joint leaving and coming straight back within 1-2 frames): 1515 blips -> 419 (most left: the energetic idle's beats, the float's
+2689 flags before (2159 reversals) -> 559 (11 reversals; the rest >2 px moves between keys the keys make). Scene probe (one 8 s loop, 12
+units, a joint leaving and coming straight back within 1-2 frames): 1515 blips -> 408 (most left: the energetic idle's beats, the float's
 bob and sway: keys).
 
 Causes and fixes (folk_tree_pose.gd unless named):
@@ -86,5 +86,29 @@ _settle off -> 101 fail; (before all fixes: 180 of 1215 with only the slots fix)
 - [T1] elbow_tie changes 7 composed figures' pixels: their elbows were flipping key to key (the brief: pixels unchanged where nothing was
   wrong).
 
+- Cost: the solver searches (whole degrees, a bone reckoned as root + direction x length, the rig checking the pick once); an in-between
+  that draws as key a returns a. Cold in-between 0.91 -> 1.56 ms (S/review11/bench.gd, 2974 in-betweens); cached per look (_inbs).
+
 ## Checks
-(filled below as run)
+- Tool checks: uv, rig, folk, parts, folk_grip, folk_tables, folk_cleric, folk_tome 0 errors; tile ok; skill ok.
+- folk_qa: gate 0 new (3025 errors baseline); --godot 0 RUNTIME_DIFF; selftest 34/34.
+- Regenerate twice: clean; FOLK_JITTER=+-1e-12 bake+compose: clean.
+- Targeted `folk runtime combat faces demo tavern bioforge soul anim unit`: 2442 checks, 0 failed (206 tests).
+- Perf (S/review10/perf_driver.gd 20 1 20 20 0; this Mac loaded by Steam and Spotlight, so base run beside it): last 4 s 6.90 ms
+  (base 6.91), p95 8.93 (8.78); first 3 s 19.5 (base 14.2: more in-between work cold, 1382 cuts vs 1242). review-10's 0.96 not
+  reproducible under this load.
+
+## Look (S/review11/)
+- dark-before.png / dark-after.png (frame 62, 3x), dark-cmp.png, dark-cmp-west.png (rogue, barbarian lifted), dark-cmp-star.png.
+- jitter-before.gif / jitter-after.gif (death knight walk+attack, barbarian walk+attack, rogue attack+combo, paladin walk+cast; 6x).
+  Strips strip-dk-4x.png (the death knight's greatsword flipped front/back in the walk; steady after), strip-attack-3x.png (the axe's
+  overhead key now drawn).
+- demo.gif (960x540, 24 fps, 8 s loop).
+
+## For the Duet
+- docs/folk/demo.md "The shading" wants the new knobs (unit_ambient, tint, unit_tint) and the hue term; docs/folk/tree.md the in-between
+  rules (slots, absolute targets, body pin as body_dy, b-only keys wait, shortest arc, head path); weapons.md grips.elbow_tie.
+- The 8 spans the test allows (arms the solver can't reach within +-25 degrees: lunge_step, invoke_raise elbows, rising_cut, nimble
+  defeated's foot): keys or a wider clamp.
+- The energetic idle and the float still blip by their keys (fighter 137, starmen bob): by design or smoother keys.
+- Battle units' lit materials (demo only) and the combo window's real time (no fast-forward exists yet) unchanged.
