@@ -754,8 +754,8 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 			out[k] = _lerp(float(a[k]), float(b[k]), t)
 	if a.has("hunch") or b.has("hunch"):
 		out["hunch"] = _lerp(float(a.get("hunch", 0)), float(b.get("hunch", 0)), t)
-	for k: String in ["x", "air"]:  # air: the hover (FolkCombat's float); the body's height is pinned below (_settle)
-		out[k] = float(UvFolk.rnd(_lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)))
+	for k: String in ["x", "air"]:  # to the sub-pixel: the body's whole-pixel step falls where its own path crosses it, with the lean's turn
+		out[k] = _lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)  # of the hips (rounded first, a hip stepped back for a frame); air: _settle
 	for k: String in UvFolk.LIMBS:
 		var va: Array = a.get(k, [0, 0])
 		var vb: Array = b.get(k, [0, 0])
@@ -773,8 +773,21 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 	var JB := _chain_joints(Bd, b)
 	_settle(Bd, out, JA, JB, t)
 	for k: String in ["ll", "lr", "al", "ar"]:
-		for step in 2:
-			_step_joint(Bd, out, a, b, JA, JB, k, step, t)
+		_step_joint(Bd, out, a, b, JA, JB, k, 0, t)
+		var kept: Array = out[k]
+		if _step_joint(Bd, out, a, b, JA, JB, k, 1, t):
+			continue
+		var knee: Vector2i = _fl(_chain_joints(Bd, out)[k][1])  # the far joint can't reach its pixel from here: the upper bone turned
+		for i in range(1, 25):  # within the middle joint's own pixel, the nearest degree from which it can (a foot lifted a pixel)
+			var v: Array = kept.duplicate()
+			v[0] = float(kept[0]) + float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
+			var trial := out.duplicate()
+			trial[k] = v
+			if _fl(_chain_joints(Bd, trial)[k][1]) != knee:
+				continue
+			if _step_joint(Bd, trial, a, b, JA, JB, k, 1, t):
+				out[k] = trial[k]
+				break
 	var ha := _head_px(Bd, a)  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
 	var hb := _head_px(Bd, b)  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
 	var off := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t))) - _head_px(Bd, out)
@@ -804,18 +817,18 @@ static func _near(a: float, b: float) -> float:
 
 
 # One joint of an in-between (inbetween) on the whole pixel it reaches t of the way from key a to key b.
-static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dictionary, JA: Dictionary, JB: Dictionary, k: String, step: int, t: float) -> void:
+static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dictionary, JA: Dictionary, JB: Dictionary, k: String, step: int, t: float) -> bool:
 	var JI := _chain_joints(Bd, out)
 	var root: Array = JI[k][step]
 	var pa: Vector2i = _fl(JA[k][step + 1])  # where the joint is in each key (cell px): the in-between steps from one to the other
 	var pb: Vector2i = _fl(JB[k][step + 1])  # (from the joint above, its rounding and an early step added to the bone's: went back)
 	var want := Vector2i(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t))) - _fl(root)
 	if _fl(JI[k][step + 1]) - _fl(root) == want:
-		return  # the eased angle already lands on the pixel wanted: kept (aiming at the pixel's middle instead fell short of it)
+		return true  # the eased angle already lands on the pixel wanted: kept (aiming at the pixel's middle instead fell short of it)
 	var target := Vector2(_fl(root) + want) + Vector2(0.5, 0.5)
 	var d := target - Vector2(float(root[0]), float(root[1]))
 	if d.length() < 0.75:
-		return  # too near the joint to aim at: keep the eased angle
+		return true  # too near the joint to aim at: keep the eased angle
 	var a0 := float(a[k][step])
 	var b0 := _near(a0, float(b[k][step]))
 	var lo := minf(a0, b0) - 25.0
@@ -827,6 +840,8 @@ static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dicti
 		ang -= 360.0
 	var box := Rect2i(Vector2i(mini(pa.x, pb.x), mini(pa.y, pb.y)) - _fl(root), (pa - pb).abs())
 	out[k] = _aim(Bd, out, k, step, want, clampf(ang, lo, hi), lo, hi, box)
+	var J: Array = _chain_joints(Bd, out)[k]
+	return _fl(J[step + 1]) - _fl(J[step]) == want
 
 
 # The body t of the way from its height in key a to key b, to the sub-pixel, pinned (body_y): from the ground the legs' new angles put

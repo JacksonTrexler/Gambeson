@@ -102,6 +102,80 @@ func test_inbetweens_step_whole_pixels() -> void:
 	ok(FolkTreePose.frames_at(fig, "walk", 24.0) == UvFolk.rnd(N * 24.0 / float(K["fps"])), "frames at a rate: the keys' own length of time")
 
 
+# No in-between goes back the way it came (review-11, the user: "animations are somewhat jittery / moving briefly in directions they
+# probably aren't meant to"): for each style and the demo's figures (two-handers, a float, the energetic idle), every animation at 24
+# frames a second, each joint (hips, knees, ankles, shoulders, elbows, wrists, the head) moves one way along each axis from a key to the
+# next. A limb whose keys turn it 90 degrees or more swings on an arc and may turn back on itself: the keys say so.
+func test_inbetweens_never_turn_back() -> void:
+	var figs: Array = []
+	for st: String in ["steady", "nimble", "heavy"]:
+		var f := _fig("a-wanderer-ai")
+		f["style"] = st
+		figs.append(f)
+	for n: String in ["u-death-knight-ai", "u-starman-ai", "u-barbarian-greataxe-ai", "u-fighter-curly-ai", "u-rogue-hooded-ai", "u-wizard-classic-ai"]:
+		figs.append(UvFigure.json("res://Assets/uv/folk/runtime/%s.json" % n))
+	var bad: Array = []
+	var segs := 0
+	for fig: Dictionary in figs:
+		var Bd := FolkBuild.body_of(fig)
+		var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
+		for an: String in A:
+			var K := FolkTreePose.keys(fig, an)
+			var P: Array = K["poses"]
+			if P.size() < 2:
+				continue
+			var n := FolkTreePose.frames_at(fig, an, 24.0)
+			var T := FolkTreePose.timeline(fig, an, n)
+			var S := FolkTreePose.slots(P.size(), n, K["loop"])
+			var J: Array = []
+			for p: Dictionary in T:
+				var c := FolkTreePose._chain_joints(Bd, p)
+				var d := {"head": FolkTreePose._head_px(Bd, p)}
+				for k: String in c:
+					for j in 3:
+						d["%s%d" % [k, j]] = FolkTreePose._fl(c[k][j])
+				J.append(d)
+			var i := 0
+			while i < S.size():
+				var e := i + 1
+				while e < S.size() and float(S[e][2]) > 0.0:
+					e += 1
+				if e >= S.size() and not K["loop"]:
+					break
+				var ka: Dictionary = P[S[i][0]]
+				var kb: Dictionary = P[S[e % S.size()][0]] if e < S.size() else P[0]
+				if e - i >= 2:
+					segs += 1
+					for jn: String in J[i]:
+						var limb := jn.substr(0, 2)
+						if limb in UvFolk.LIMBS and _arc(ka, kb, limb):
+							continue
+						for ax in 2:
+							var seq: Array = []
+							for f in range(i, e + 1):
+								seq.append((J[f % J.size()][jn] as Vector2i)[ax])
+							var up := false
+							var dn := false
+							for f in range(1, seq.size()):
+								up = up or seq[f] > seq[f - 1]
+								dn = dn or seq[f] < seq[f - 1]
+							if up and dn:
+								bad.append("%s %s %s.%s %s" % [fig.get("style", fig.get("name", "")), an, jn, "xy"[ax], str(seq)])
+				i = e
+	if not bad.is_empty():
+		print("  turned back:\n    " + "\n    ".join(bad.slice(0, 12)))
+	ok(segs > 1000 and bad.size() <= 8, "in-betweens never turn back: %d of %d key-to-key spans (allowed 8: arms the solver cannot reach, docs/plans/review-11.md)" % [bad.size(), segs])
+
+
+static func _arc(a: Dictionary, b: Dictionary, limb: String) -> bool:
+	var va: Array = a.get(limb, [0, 0])
+	var vb: Array = b.get(limb, [0, 0])
+	for j in 2:
+		if absf(wrapf(float(vb[j]) - float(va[j]), -180.0, 180.0)) >= 90.0:
+			return true
+	return false
+
+
 func test_tilt_moves_a_part_and_what_it_carries() -> void:
 	var fig := _fig("a-wanderer-ai")
 	var ctx := UvFolk.prepare(fig)
