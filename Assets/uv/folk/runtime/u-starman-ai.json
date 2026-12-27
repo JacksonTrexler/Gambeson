@@ -47,9 +47,9 @@
  },
  "part_tags": {
   "unit": [
-   "light!=#d8e0ff",
-   "light_radius=46",
-   "light_power=95",
+   "light!=#e8e0c0",
+   "light_radius=60",
+   "light_power=90",
    "flicker=1"
   ],
   "hair": [

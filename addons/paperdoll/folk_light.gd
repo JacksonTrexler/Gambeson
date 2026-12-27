@@ -104,8 +104,11 @@ static func specs(fig: Dictionary) -> Dictionary:
 # The part a cut layer counts as for lighting: a head layer named in the figure's tags, else its item or joint.
 static func _part_of(L: Dictionary, S: Dictionary) -> String:
 	var nm := String(L["name"])
-	if String(L.get("node", "")) == "head" and S.has(nm):
-		return nm
+	if String(L.get("node", "")) == "head":
+		if S.has(nm):
+			return nm
+		if nm.begins_with("hair") and S.has("hair"):  # "hair" names every layer of it (its core, the strands behind and in front)
+			return "hair"
 	return FolkRuntime.layer_part(L)
 
 

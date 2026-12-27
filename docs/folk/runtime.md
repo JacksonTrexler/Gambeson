@@ -129,6 +129,11 @@ Combos, flourish inserts with a glint or gleam, holds by state, knee bend and th
 Eyes as parameters, emotes on the tree (intimidate, doze, sleep, the reels by hit direction), dirt and blood, and the circlet wrapped
 round the head: docs/folk/faces.md.
 
+## The dark demo
+
+Lighting part tags (light, glow, aura, radius, power, flicker), the death knight with the imported shadow greatsword, starmen, the
+energetic idle and swaying curls, the randomized party, a dark scene and its GIF: docs/folk/demo.md.
+
 ## Not yet
 
 - The Python reference doesn't draw items in the other hand, attachments, part tags or the motion tags (runtime only); the baked
