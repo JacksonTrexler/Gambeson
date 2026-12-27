@@ -12,9 +12,9 @@
  "tolerance": 2,
  "materials": {
   "hair": [
+   "#3d1512",
+   "#41211c",
    "#7c7057",
-   null,
-   null,
    "#877a59"
   ]
  }

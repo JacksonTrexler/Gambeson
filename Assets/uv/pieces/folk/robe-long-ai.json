@@ -1,0 +1,29 @@
+{
+ "title": "long robe ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "accessory": [
+   "#2b1c10",
+   "#40291a",
+   "#563924",
+   "#6c4a30"
+  ],
+  "shirt": [
+   "#3e3a30",
+   "#564e3f",
+   "#6e6250",
+   "#85785f"
+  ]
+ },
+ "skirt": "long",
+ "material_tags": [
+  "fabric"
+ ],
+ "_skirt": "a skirt hangs from the hips over the legs (Util/folk.py bones): short past the knees, long over most of the feet",
+ "skirt_tex": "Assets/uv/parts/folk/robe-long-skirt-ai.png",
+ "skirt_w": 1,
+ "skirt_len": "ankle"
+}

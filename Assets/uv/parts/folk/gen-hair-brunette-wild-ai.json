@@ -1,0 +1,15 @@
+{
+ "title": "brunette wild hair ??",
+ "face": "brown-hair",
+ "ai": true,
+ "slot": "hair",
+ "rig": "folk",
+ "kind": "hair",
+ "generated": "Util/folk_hair.py",
+ "spec": {"style": "wild", "ramp": "brunette", "stiffness": 50, "spikes": 5, "seed": 1, "spike_len": 2},
+ "joint": [4, 11],
+ "tolerance": 0,
+ "materials": {"hair": ["#2b1a12", "#4a2e1d", "#6b4429", "#8c5e3a"]},
+ "loose": {"back": [], "front": [[4,5],[5,5]]},
+ "stiff": 50
+}

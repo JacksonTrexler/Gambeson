@@ -1,0 +1,60 @@
+{
+ "title": "circlet gold-ruby ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "joint": [
+  3,
+  7
+ ],
+ "materials": {
+  "circlet": [
+   "#b68235",
+   "#c8983b",
+   "#dab040",
+   "#ecca45"
+  ],
+  "circlet_gem": [
+   "#9e213e",
+   "#b0243c",
+   "#c22838",
+   "#d42c32"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "components": {
+  "gem": {
+   "material": "circlet_gem",
+   "tags": [
+    "metallic",
+    "radiating=#ff4050"
+   ],
+   "own": [
+    "radiating=#ff4050"
+   ]
+  }
+ },
+ "garb": {
+  "color": "#d8b040",
+  "gem": "#c02838",
+  "gem_tags": [
+   "radiating=#ff4050"
+  ],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [
+   "-metallic"
+  ],
+  "horns": 0,
+  "id": "gold-ruby",
+  "tags": [
+   "metallic"
+  ]
+ },
+ "garb_sig": "ce321637",
+ "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "_garb": "Util/folk_garb.py circlet: fitted to garb_head; its gem and horns take its tags, then their own"
+}

@@ -1,0 +1,66 @@
+{
+ "title": "lower armour: gambeson skirt, tabard tail ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "over",
+ "materials": {
+  "armor2": [
+   "#2a1d12",
+   "#3f2c1c",
+   "#574029",
+   "#6e5338"
+  ],
+  "armor3": [
+   "#4a3810",
+   "#74581a",
+   "#9c7a28",
+   "#c4a040"
+  ],
+  "tabard": [
+   "#4a1418",
+   "#6e1e22",
+   "#922a2c",
+   "#b03a36"
+  ]
+ },
+ "component_tags": {
+  "armor2": [
+   "fabric"
+  ],
+  "armor3": [
+   "fabric"
+  ],
+  "tabard": [
+   "fabric"
+  ]
+ },
+ "armor": {
+  "layer": "composite",
+  "layers": [
+   "Assets/uv/pieces/folk/gambeson-skirt-ai.png",
+   "Assets/uv/pieces/folk/tabard-tail-ai.png"
+  ],
+  "cloth": "Assets/uv/parts/folk/gen-lower-footman-cloth-ai.png"
+ },
+ "skirt": "short",
+ "skirt_tex": "Assets/uv/parts/folk/gen-lower-footman-cloth-ai.png",
+ "skirt_cut": [
+  12,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  12
+ ]
+}

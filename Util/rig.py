@@ -45,8 +45,24 @@ def rig(name):
     if name not in _rigs:
         p = os.path.join(ROOT, RIGS, name + ".json")
         os.path.exists(p) or die("no rig %s (%s)" % (name, ", ".join(names())))
-        _rigs[name] = load(p)
+        r = load(p)
+        d = os.path.join(ROOT, RIGS, name + ".d")  # overlays: <rig>.d/*.json merged in by name order (dicts merge, anything else replaces)
+        if os.path.isdir(d):
+            for f in sorted(os.listdir(d)):
+                if f.endswith(".json"):
+                    merge(r, load(os.path.join(d, f)))
+        _rigs[name] = r
     return _rigs[name]
+
+
+def merge(dst, src):
+    """src laid over dst in place: a dict key that is a dict in both merges, any other replaces (UvRig.merge)."""
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            merge(dst[k], v)
+        else:
+            dst[k] = v
+    return dst
 
 
 def letters_of(name):

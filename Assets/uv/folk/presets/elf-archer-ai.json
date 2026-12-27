@@ -21,5 +21,6 @@
   "pants": "#1f4a26",
   "boots": "#3a2a1a"
  },
- "hair": "Assets/uv/parts/folk/elf-hair-ai.png"
+ "hair": "Assets/uv/parts/folk/elf-hair-ai.png",
+ "species": "elf"
 }

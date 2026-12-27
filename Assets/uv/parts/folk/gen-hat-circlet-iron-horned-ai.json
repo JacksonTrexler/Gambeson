@@ -1,0 +1,76 @@
+{
+ "title": "circlet iron-horned ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "joint": [
+  6,
+  11
+ ],
+ "materials": {
+  "circlet": [
+   "#4c4a54",
+   "#5c5a66",
+   "#6c6a78",
+   "#7c7b8a"
+  ],
+  "circlet_gem": [
+   "#7736bc",
+   "#8b3bce",
+   "#a240e0",
+   "#ba45f2"
+  ],
+  "horn": [
+   "#a99681",
+   "#bba98e",
+   "#cdbc9c",
+   "#dfd0aa"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "components": {
+  "gem": {
+   "material": "circlet_gem",
+   "tags": [
+    "metallic",
+    "radiating=#c060ff",
+    "arcane"
+   ],
+   "own": [
+    "radiating=#c060ff",
+    "arcane"
+   ]
+  },
+  "horn": {
+   "material": "horn",
+   "tags": [],
+   "own": [
+    "-metallic"
+   ]
+  }
+ },
+ "garb": {
+  "color": "#6a6a78",
+  "gem": "#a040e0",
+  "gem_tags": [
+   "radiating=#c060ff",
+   "arcane"
+  ],
+  "horn_color": "#cbbc9c",
+  "horn_curl": "back",
+  "horn_tags": [
+   "-metallic"
+  ],
+  "horns": 4,
+  "id": "iron-horned",
+  "tags": [
+   "metallic"
+  ]
+ },
+ "garb_sig": "b57b727d",
+ "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "_garb": "Util/folk_garb.py circlet: fitted to garb_head; its gem and horns take its tags, then their own"
+}

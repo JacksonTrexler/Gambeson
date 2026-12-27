@@ -9,7 +9,7 @@
   8
  ],
  "eye_at": [
-  3,
+  0,
   2
  ],
  "eye_gap": 3,
@@ -29,5 +29,6 @@
    "#75663c",
    "#c7ad65"
   ]
- }
+ },
+ "_flipped": "mirrored to face right (the user, 2026-12-24)"
 }

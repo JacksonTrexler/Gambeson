@@ -107,8 +107,16 @@ func test_tavern() -> void:
 	tree.root.add_child(t)
 	ok(t.who == 0 and t.rig == "folk" and t.cats.has_node("presets") and t.cats.has_node("torso") and t.cats.has_node("helmet"), "it dresses the leader as a folk figure, slot by slot")
 	ok(t.colours.get_child_count() == 10, "ten colour slots: eyes, skin, three armour, boots, pants, shirt, hair, accessories (%d)" % t.colours.get_child_count())
+	var need: Vector2 = t.get_child(1).get_combined_minimum_size()  # the margin holding the screen: it must fit the 480x270 design
+	ok(need.x <= 480 and need.y <= 270, "the Tavern's least size fits 480x270 (%s)" % need)
+	ok(t.find_children("*", "ScrollContainer", true, false).filter(func(c: Node) -> bool: return "Popup" not in str(c.get_path())).all(func(c: ScrollContainer) -> bool: return c.follow_focus), "a pad walking down a list scrolls to what it focuses")
+	ok(Pad.first_focus(t) == t.cats.get_node(t.category), "a pad starts on the slot list")
 	t.show_slot("torso")
 	ok(t.grid.get_child_count() >= 1 + UvCatalog.options("folk", "torso").size(), "the torso grid: Own and every torso piece")
+	t.show_slot("hair")
+	ok(t.heading.text == "Hair" and (t.cats.get_node("hair") as Button).button_pressed, "a slot's heading is its name once, and the list follows the grid")
+	var hair: SpritePart = UvCatalog.options("folk", "hair")[0]
+	ok(t._thumb("hair", hair).get_size() == Vector2(Tavern.THUMB, Tavern.THUMB) and t._thumb("hair", hair).get_image().get_data() != t._thumb("shirt", null).get_image().get_data(), "a hair cell is the head close up, not the figure shrunk")
 	t.show_slot("head")
 	ok(t.grid.get_child_count() >= UvCatalog.options("folk", "head").size() and UvCatalog.options("folk", "head").size() >= 10, "heads: the ones taken from the unit art and the older ones")
 	var plate: SpritePart = load(CUIRASS)
@@ -130,3 +138,21 @@ func test_tavern() -> void:
 	ok(not t._wince.is_empty() or t.preview.texture != null, "the flinch preview plays over the animation")
 	t.free()
 	Game.roster.assign(was)
+
+
+# Overlays (Assets/rigs/<rig>.d/*.json) lay over the rig by name order: a dict in both merges key by key, anything else replaces, a later
+# file over an earlier. (The derived-base cache is keyed on the parameters a body gives, so bodies alike share one: test_canine_rig.)
+func test_overlays() -> void:
+	var p := "res://Assets/rigs/folk.d/zz-test-%d.json" % OS.get_process_id()
+	var R := UvFolk.R()
+	var styles: int = (R["styles"] as Dictionary).size()
+	var anims: int = (R["styles"]["steady"].get("anims", {}) as Dictionary).size()
+	FileAccess.open(p, FileAccess.WRITE).store_string(JSON.stringify({"_about": "later", "styles": {"steady": {"_probe": [1, 2]}}}))
+	UvRig._rigs.erase(UvFolk.RIG)
+	var M := UvFolk.R()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	UvRig._rigs.erase(UvFolk.RIG)
+	ok(M["styles"]["steady"].get("_probe") == [1.0, 2.0], "an overlay adds a key deep in the rig")
+	ok((M["styles"] as Dictionary).size() == styles and (M["styles"]["steady"].get("anims", {}) as Dictionary).size() == anims, "dicts merge: every style and animation kept")
+	ok(String(M.get("_about", "")) == "later", "a later file replaces an earlier one's value (00-about, then zz-test)")
+	ok(not UvFolk.R()["styles"]["steady"].has("_probe"), "gone with its file")

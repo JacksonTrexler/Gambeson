@@ -1,0 +1,24 @@
+{
+ "title": "axe and buckler ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/brigandine-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/brown-hair-head-ai.png",
+ "weapon": "Assets/parts/weapon/axe-nne-ai.png",
+ "offhand": "Assets/parts/weapon/buckler-nne-ai.png",
+ "ramps": {
+  "skin": "#c09070",
+  "eye": "black",
+  "armor2": "navy"
+ },
+ "eyes": "open"
+}

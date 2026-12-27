@@ -42,6 +42,8 @@ static func res(p: String) -> String:
 
 
 static func part(path: String) -> SpritePart:
+	if path.begins_with("garb://"):  # a hat, robe or hood made from a figure's garb, held in memory (FolkGarb)
+		return FolkGarb.part(path)
 	var p := SpritePart.new()
 	p.texture = load(res(path))
 	return p

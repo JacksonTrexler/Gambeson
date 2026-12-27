@@ -8,7 +8,9 @@ signal reserve_changed(r: Reserve, was: int, now: int)
 signal died(u: Unit)
 signal leveled_up(u: Unit)  # level_up(): it gained a level (its glow flashes: _on_leveled_up(); the HUD sizes the glow by level)
 signal taking_hit(u: Unit, blow: Dictionary)  # hit(): about to take blow.damage (from blow.by, tagged blow.tags; blow.raw: before mitigation); listeners may change it (Battle: Molothrus)
+signal took_hit(u: Unit, blow: Dictionary)  # hit(): the blow as it lands, after taking_hit's listeners had their say (blow.damage final, maybe 0): reactions read this (its wince, _winced)
 signal healed_short(u: Unit, wasted: int)  # heal(): wasted HP of a heal could not land, for Illusion Damage holds that room (u.healed_by is the healer: Battle makes it suspicious)
+signal cleansed(u: Unit, ranks: int)  # Battle.cleanse(): ranks of debuffs came off it (its figure sighs with relief: _felt_relief; looks only)
 signal being_healed(u: Unit, heal: Dictionary)  # heal(): about to get heal.hp back; listeners may take a cut (Battle: Molothrus)
 signal recovered(u: Unit, pool: Variant, n: int)  # n came back to pool (&"hp", &"energy" or a Reserve) by heal(), grant_energy() or note_recovery() - never regen (Battle: RecoveryEndurance)
 signal downed(u: Unit)  # it took mortal damage with a heart left: it gets up again as the turn ends (Battle._on_downed())
@@ -153,6 +155,7 @@ class Applied:
 @export var level := 1
 @export var xp := 0  # experience toward its next level (gain_xp(): xp_to_next())
 @export var look: Texture2D  # sprite; falls back to the role's, then the scene's
+@export var live_folk := false  # a folk doll drawn as a live part tree (FolkTree, docs/folk/tree.md) over its sprite, frame for frame, not its baked frames (also: project setting gambeson/folk/live_tree)
 @export var doll: Paperdoll  # a figure composed from parts (addons/paperdoll), worn over `look` (kept as its icon): it plays the same animations, and what it has equipped dresses it (Item.parts, DollLook)
 @export var tags: Array[StringName] = []  # what it is, beyond race and role (monster, undead...)
 @export var vibe := ""  # the impression it gives off ("Smouldering", "Reeking")
@@ -726,7 +729,9 @@ func _ready() -> void:
 	refit()
 	dbno_changed.connect(_lie.unbind(2))
 	died.connect(animate.bind(&"defeated").unbind(1))  # its fall plays as it fades (Overlay.fade)
-	taking_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
+	took_hit.connect(_winced)  # a folk figure flinches from a blow as it goes on with what it was doing (FolkFx)
+	recovered.connect(_felt_heal)  # and sighs with relief at a heal, or thanks the healer for a big one (FolkReact)
+	cleansed.connect(_felt_relief)  # or when debuffs are taken off it
 	hp = max_hp
 	endurance = endurance_max()
 	_one_replacer()
@@ -2970,6 +2975,7 @@ func hit(raw: float, tags: Array[StringName], by: Unit = null, rounds := 0) -> i
 	var blow := {damage = taken, raw = raw, by = by, tags = tags, rounded = Luck.rounded(raw * (1.0 - cut), taken), illusory = 1.0 if &"illusory" in tags else 0.0, rounds = rounds if rounds > 0 else IllusionTuning.current().damage_rounds}  # rounded: how luck rounded it (its floater's face); illusory: the share that is Illusion Damage, rounds: how long
 	taking_hit.emit(self, blow)  # its battle lets its passives have their say (Molothrus passes some on)
 	taken = blow.damage
+	took_hit.emit(self, blow)  # what lands, for whatever reacts to it (a blow cut to 0 shows nothing)
 	damage(taken)
 	if taken > 0 and blow.illusory > 0.0:
 		hold_illusory(roundi(taken * clampf(blow.illusory, 0.0, 1.0)), blow.rounds, by)
@@ -4465,8 +4471,8 @@ func to_dict() -> Dictionary:
 		trees = trees_granted.map(func(k: StringName): return str(k)), picked = picked.duplicate(),
 		bar = get_equipped().map(func(s: Skill): return _skill_id(s) if s and Content.save_id(&"skill", s) != "" and not _skill_id(s) in gone else ""),
 		outfit = worn, pack = pack.map(Save.item_out).filter(func(d: Dictionary) -> bool: return not d.is_empty()), lapses = lapses_out(), flex_extra = flex_extra, bio = bio.kept() if bio else {}}
-	if doll is UvDoll:  # its look as built (the Tavern), pieces, body and colours: it comes back with it
-		out.figure = (doll as UvDoll).to_dict()
+	if doll is UvDoll and UvDoll.own_look(doll as UvDoll):  # its look as built (the Tavern), pieces, body and colours: it comes back with it.
+		out.figure = (doll as UvDoll).to_dict()  # Not a doll file its scene holds: that stays the scene's, so a change to the file shows (folk_wire_test)
 	if not builds.is_empty():  # the lettered builds, the one it is in as it stands now
 		out.builds = builds
 		out.build = build
@@ -4487,9 +4493,9 @@ func from_dict(d: Dictionary) -> void:
 		builds = held.duplicate(true)
 		build = clampi(int(d.get("build", 0)), 0, builds.size() - 1)
 	flex_extra = maxi(int(d.get("flex_extra", 0)), 0)
-	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern (or kept from its scene's doll)
-	if made:
-		doll = made
+	var made := UvDoll.from_dict(d.get("figure"))  # a look built in the Tavern
+	if made and not (doll is UvDoll and not UvDoll.own_look(doll as UvDoll) and (doll as UvDoll).to_dict() == made.to_dict()):
+		doll = made  # (an older save kept its scene's doll file as a look: that one stays the scene's own, not a frozen copy)
 	var kept := Bio.from_kept(d.get("bio"))  # what its books changed (Bio.tweaked())
 	if kept:
 		bio = kept
@@ -5433,6 +5439,7 @@ func afflict(e: Effect, turns: int, at_rank := 1, source: Variant = null) -> App
 	if e.stat == "regain":  # instant: AP back to the pool it's tagged with, and nothing stays on
 		regain(e.amount * (at_rank if e.per_rank else 1), {&"dex": &"move", &"wis": &"skill"}.get(e.tags[0] if not e.tags.is_empty() else &"", &""))
 		return Applied.new(0, at_rank)
+	_felt(e, at_rank, turns, e not in timed)  # a folk figure cheers a buff, winces at a debuff (FolkReact): looks only
 	if e.helps() < 0:
 		_log_harm({effect = e, turns = turns, rank = at_rank})
 	var r := maxi(at_rank, timed[e].rank) if e in timed else at_rank
@@ -5713,6 +5720,8 @@ func wake() -> void:
 	for e in timed.keys():
 		if e.stat == "sleep":
 			timed.erase(e)
+	if doll is UvDoll and sprite:
+		FolkFx.stop(sprite)  # its sleepy emote ends
 
 
 # [effect, rank, strength] for every passive (that's on), timed effect, effect of the ground it stands
@@ -6047,11 +6056,14 @@ func _show_look() -> void:
 	if not look and not doll:
 		return
 	var made := look.resource_path.get_basename() + ".tres" if look else ""  # its poses, made into frames by Util/anim.py
-	var frames: SpriteFrames = DollLook.frames(self) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
+	if doll:
+		DollLook.watch(sprite)  # a folk figure's frames composed as they play
+	var frames: SpriteFrames = DollLook.frames(self, [sprite.animation]) if doll else load(made) if look.resource_path and ResourceLoader.exists(made) else null
 	if not frames:
 		frames = SpriteFrames.new()
 		frames.add_frame(&"default", look)
 	sprite.sprite_frames = frames
+	_live_tree()
 	if frames.resource_path and not sprite.animation_looped.is_connected(_pace):
 		sprite.animation_looped.connect(_pace)  # its pace kept up as it fares (a lone base image: no need)
 	animate()
@@ -6062,8 +6074,49 @@ func _dress() -> void:
 	if not doll or not is_node_ready() or not sprite.sprite_frames:
 		return
 	var was := sprite.animation
-	sprite.sprite_frames = DollLook.frames(self)
+	DollLook.watch(sprite)
+	sprite.sprite_frames = DollLook.frames(self, [was])  # what it plays composed now, the rest as they play (a wound shows at once)
+	_live_tree()
 	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
+
+
+const LIVE_SETTING := "gambeson/folk/live_tree"  # project setting: every folk unit on the live tree (default off)
+var folk_tree: FolkTree  # its live part tree while live_tree() is on (a child of its sprite, which it follows frame for frame)
+var _tree_sig := ""
+
+
+# Whether its folk figure draws as a live part tree (its export, or the project setting for every unit).
+func live_tree() -> bool:
+	return live_folk or bool(ProjectSettings.get_setting(LIVE_SETTING, false))
+
+
+# Its folk figure as a FolkTree following its sprite (the sprite plays on, every animation rule its own, its baked pixels hidden): the
+# same pixels as the baked frames (folk_wire_test), drawn as one block among the units (FolkTree.isolated). Built anew as its look changes
+# (what it wears, a wound, a soaking); gone, and the baked frames back, when the switch is off or the doll isn't folk.
+func _live_tree() -> void:
+	if not sprite:
+		return
+	var d: Paperdoll = DollLook.dressed(self) if live_tree() and doll is UvDoll else null
+	var f: Dictionary = (d as UvDoll).spec() if d else {}
+	if not d or not UvFolk.is_folk(f):
+		if folk_tree:
+			folk_tree.queue_free()
+			folk_tree = null
+			_tree_sig = ""
+			sprite.self_modulate.a = 1.0
+		return
+	var sig := (d as UvDoll).signature()
+	if not folk_tree:
+		folk_tree = FolkTree.new()
+		folk_tree.name = &"FolkTree"
+		folk_tree.isolated = true
+		sprite.add_child(folk_tree)
+		sprite.move_child(folk_tree, 0)  # under its banner and any live effect
+	if sig != _tree_sig:
+		_tree_sig = sig
+		folk_tree.build(f)
+		folk_tree.follow(sprite, UvFolk.tables(folk_tree.fig, (d as UvDoll).held_class()), UvDoll.PAD)
+	sprite.self_modulate.a = 0.0  # the baked frame stays the clock (and FolkFx's host); the tree draws it
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,
@@ -6110,9 +6163,53 @@ func _pace() -> void:
 
 # A live effect laid over whatever its sprite plays (folk figures: Assets/rigs/folk.json effects): spike (it jerks up, eyes shut),
 # hit_left or hit_right (struck from that side of the screen: it winces away), flinch. Others (a hook for traps, cutscenes) may call it.
-func wince(kind: StringName) -> void:
+# strength: how strongly (FolkFx.scaled: 1 as written; FolkReact.strength() weighs a blow or a buff).
+func wince(kind: StringName, strength := 1.0) -> void:
 	if doll is UvDoll and sprite and is_node_ready():
-		FolkFx.play(sprite, DollLook.dressed(self), String(kind))
+		FolkFx.play(sprite, DollLook.dressed(self), String(kind), strength)
+
+
+# An emote (folk.json emotes: spooked, sleepy, relief, cheer, headache, fear, reeling, gratitude, scorch) at impact k, 0 to 1
+# (FolkReact.impact: how much what brought it on means to this unit).
+func emote(kind: StringName, k := 0.5) -> void:
+	wince(kind, FolkReact.strength(k))
+
+
+# The sprite flashes red, deeper and longer the harder the blow (k: FolkReact.impact of its damage against its max HP).
+func flash_hit(k: float) -> void:
+	if not sprite or not sprite.material is ShaderMaterial or not is_inside_tree():
+		return
+	var m := sprite.material as ShaderMaterial
+	if _flash_tw:
+		_flash_tw.kill()
+	m.set_shader_parameter(&"flash_color", FolkReact.FLASH_COLOR)
+	m.set_shader_parameter(&"flash", FolkReact.flash_depth(k))
+	_flash_tw = create_tween()
+	_flash_tw.tween_method(func(v: float): m.set_shader_parameter(&"flash", v), FolkReact.flash_depth(k), 0.0, FolkReact.flash_time(k)).set_ease(Tween.EASE_IN)
+
+
+var _flash_tw: Tween
+
+
+# Debuffs taken off it (cleansed, from Battle.cleanse): it closes its eyes, breathes out, rolls its shoulders and straightens (relief), more the more
+# ranks came off.
+func _felt_relief(_u: Unit, ranks: int) -> void:
+	if ranks > 0:
+		emote(&"relief", clampf(0.35 + 0.15 * ranks, 0.0, 1.0))
+
+
+# An effect put on it (afflict()): a new buff cheers, as strongly as it changes the unit; a new debuff frightens, shakes or aches it.
+func _felt(e: Effect, rank: int, turns: int, fresh: bool) -> void:
+	if not fresh or turns <= 0 or not doll is UvDoll or not is_node_ready():
+		return
+	emote(FolkReact.effect_emote(e), FolkReact.effect_impact(self, e, rank))
+
+
+# HP back (recovered): relief, or gratitude for a big heal from someone else; the lower it was, the more it means.
+func _felt_heal(_u: Unit, pool: Variant, n: int) -> void:
+	if pool is StringName and pool == &"hp" and n > 0 and doll is UvDoll and is_node_ready():
+		var k := FolkReact.impact(n, max_hp) * (1.5 - 0.5 * clampf(float(hp) / maxf(max_hp, 1.0), 0.0, 1.0))
+		emote(FolkReact.heal_emote(k, healed_by != null and healed_by != self), clampf(k, 0.0, 1.0))
 
 
 # A pose change kept on a folk figure at run time over whatever it plays (any folk pose keys: gaze, tilt, gaze_add, hair, lean...),
@@ -6124,6 +6221,76 @@ func hold_pose(change: Dictionary) -> void:
 
 func release_pose() -> void:
 	hold_pose({})
+
+
+# Material tags laid on its doll for a while at run time (docs/folk/materials.md): key (a slot, part or colour material) -> {tag: seconds
+# left}. DollLook.dressed() puts them on; they wear off (age_materials), and its frames are dressed anew as they come and go.
+var material_fx := {}
+
+
+# A part bleeds for a while: blood beads run down it and drip off (a folk figure's "bleeding" tag on that slot, part or material).
+func wound(part: StringName = &"skin", seconds := 8.0) -> void:
+	_tag_for(String(part), {"bleeding": seconds})
+
+
+# Stepped in a puddle (or waded): that slot soaked, then damp as it dries, then dry again.
+func wet(slot: StringName = &"boots", seconds := 20.0) -> void:
+	_tag_for(String(slot), {"soaked": seconds * 0.6, "damp": seconds})  # both at once: dressed anew once
+
+
+# Its live material tags as a doll takes them: key -> [tag].
+func live_tags() -> Dictionary:
+	var out := {}
+	var ks: Array = material_fx.keys()
+	ks.sort()
+	for k: String in ks:
+		var ts: Array = (material_fx[k] as Dictionary).keys()
+		ts.sort()
+		if not ts.is_empty():
+			out[k] = ts
+	return out
+
+
+# Time passes for its live tags: each wears off when its seconds run out (a clock calls it once a second while there are any).
+func age_materials(dt: float) -> void:
+	var was := live_tags()
+	for k: String in material_fx.keys():
+		var tags: Dictionary = material_fx[k]
+		for t: String in tags.keys():
+			tags[t] = float(tags[t]) - dt
+			if float(tags[t]) <= 0.0:
+				tags.erase(t)
+		if tags.is_empty():
+			material_fx.erase(k)
+	if live_tags() != was:
+		_dress()
+	var clock: Timer = get_node_or_null(^"MaterialClock")
+	if clock and material_fx.is_empty():
+		clock.stop()
+
+
+# Lays tags (tag -> seconds) on key for that long (or as long as they already had), dressing its frames anew once if that changed them.
+func _tag_for(key: String, add: Dictionary) -> void:
+	var was := live_tags()
+	var tags: Dictionary = material_fx.get(key, {})
+	for tag: String in add:
+		if float(add[tag]) > 0.0:
+			tags[tag] = maxf(float(tags.get(tag, 0.0)), float(add[tag]))
+	if tags.is_empty():
+		return
+	material_fx[key] = tags
+	if live_tags() != was:
+		_dress()
+	if is_inside_tree():
+		var clock: Timer = get_node_or_null(^"MaterialClock")
+		if not clock:
+			clock = Timer.new()
+			clock.name = &"MaterialClock"
+			clock.wait_time = 1.0
+			clock.timeout.connect(age_materials.bind(1.0))
+			add_child(clock)
+		if clock.is_stopped():
+			clock.start()
 
 
 # Its eyes (and, with turn_head, its head) toward a point: 16 ways, mirrored as its sprite is.
@@ -6141,16 +6308,25 @@ func look_toward(at: Vector2, turn_head := false) -> void:
 func _winced(_u: Unit, blow: Dictionary) -> void:
 	if float(blow.get("damage", 0)) <= 0.0:
 		return
+	var k := FolkReact.impact(float(blow["damage"]), max_hp)  # how hard the blow is for it: the flash's depth, the wince's strength
+	flash_hit(k)
+	var s := FolkReact.strength(k)
+	if float(blow.get("damage", 0)) >= max_hp * 0.25 and doll is UvDoll:
+		wound(&"skin", 6.0)  # a heavy blow (a quarter of its health or more) draws blood for a while
 	if &"trap" in blow.get("tags", []):
-		wince(&"spike")  # something underfoot
+		wince(&"spike", s)  # something underfoot
+		return
+	var special := FolkReact.blow_emote(blow.get("tags", []), k)  # a burn, a heavy blunt blow
+	if special != &"":
+		wince(special, s)
 		return
 	var by: Variant = blow.get("by")
 	if by is Unit and is_instance_valid(by) and by != self:
 		var dx: float = (by as Unit).global_position.x - global_position.x
 		if absf(dx) < 1.0:
-			wince(&"flinch")
+			wince(&"flinch", s)
 		else:  # the effects are posed facing right: a flipped sprite mirrors them
-			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right")
+			wince(&"hit_left" if (dx < 0.0) != sprite.flip_h else &"hit_right", s)
 
 
 # Its animations' speed: ANIM_PACE of each of its moods, multiplied.

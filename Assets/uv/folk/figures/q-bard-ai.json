@@ -1,0 +1,31 @@
+{
+ "title": "bard ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "bard",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-tall-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/tabard-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/messy-face-ai.png",
+ "eyes": "open",
+ "hair": "Assets/uv/parts/folk/gen-hair-curly-auburn-ai.png",
+ "weapon": "Assets/parts/weapon/dagger-nne-ai.png",
+ "ramps": {
+  "shirt": "sky",
+  "skin": "tan",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "brown",
+  "armor2": "crimson",
+  "armor3": "gilt",
+  "accessory": "red"
+ }
+}

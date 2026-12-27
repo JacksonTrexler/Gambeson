@@ -14,8 +14,26 @@ static var _bases := {}  # "<base>|<parameters>" -> [Image, sidecar]: each deriv
 
 static func rig(name: String) -> Dictionary:
 	if not _rigs.has(name):
-		_rigs[name] = UvFigure.json(DIR + name + ".json")
+		var r := UvFigure.json(DIR + name + ".json")
+		var d := DIR + name + ".d/"  # overlays: <rig>.d/*.json merged in by name order (dicts merge, anything else replaces)
+		if DirAccess.dir_exists_absolute(d):
+			var fs := Array(DirAccess.get_files_at(d))
+			fs.sort()
+			for f: String in fs:
+				if f.ends_with(".json"):
+					merge(r, UvFigure.json(d + f))
+		_rigs[name] = r
 	return _rigs[name]
+
+
+# src laid over dst in place: a dict key that is a dict in both merges, any other replaces. Util/rig.py merge().
+static func merge(dst: Dictionary, src: Dictionary) -> Dictionary:
+	for k: Variant in src:
+		if src[k] is Dictionary and dst.get(k) is Dictionary:
+			merge(dst[k], src[k])
+		else:
+			dst[k] = src[k]
+	return dst
 
 
 static func names() -> PackedStringArray:

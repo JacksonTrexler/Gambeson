@@ -20,5 +20,6 @@
   "skin": "#827264",
   "eye": "black"
  },
- "hair": "Assets/uv/parts/folk/purple-hair-hair-ai.png"
+ "hair": "Assets/uv/parts/folk/purple-hair-hair-ai.png",
+ "species": "human"
 }

@@ -1,0 +1,74 @@
+{
+ "title": "wizard hat mitre-white-gold ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "materials": {
+  "hat": [
+   "#cac1b6",
+   "#dcd3c6",
+   "#eee6d6",
+   "#fcf9e6"
+  ],
+  "hat_trim": [
+   "#be8236",
+   "#d0983b",
+   "#e2b040",
+   "#f4ca45"
+  ],
+  "hat_pattern": [
+   "#cb9a4c",
+   "#ddb153",
+   "#efc959",
+   "#fde360"
+  ]
+ },
+ "material_tags": [],
+ "components": {
+  "trim": {
+   "material": "hat_trim",
+   "tags": [],
+   "own": []
+  },
+  "pattern": {
+   "material": "hat_pattern",
+   "tags": [
+    "radiating=#fff0a0",
+    "radiant"
+   ],
+   "own": [
+    "radiating=#fff0a0",
+    "radiant"
+   ]
+  }
+ },
+ "garb": {
+  "brim": 9,
+  "color": "#ece6d6",
+  "crown": 7,
+  "density": 3,
+  "droop": 1,
+  "flop": 2,
+  "flop_dir": "back",
+  "id": "mitre-white-gold",
+  "kind": "mitre",
+  "lappets": 3,
+  "orphrey": 1,
+  "pattern": "sun",
+  "pattern_color": "#ffd860",
+  "pattern_tags": [
+   "radiating=#fff0a0",
+   "radiant"
+  ],
+  "room": 8,
+  "seed": 1,
+  "tags": [],
+  "tip": 8,
+  "trim": "#e0b040",
+  "trim_rows": 2,
+  "trim_tags": []
+ },
+ "garb_sig": "ea75e8e0",
+ "_garb": "Util/folk_garb.py hat: made from \"garb\"; its brim is its widest, lowest row (seat_helm); sway: FolkGarb.sway (HOOKS.md)"
+}

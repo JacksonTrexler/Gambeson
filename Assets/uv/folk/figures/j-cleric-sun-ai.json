@@ -1,0 +1,103 @@
+{
+ "title": "sun cleric ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gen-robe-cleric-white-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "element": "holy",
+ "weapon": "Assets/parts/weapon/staff-nne-ai.png",
+ "tags": [
+  "cleric",
+  "beard"
+ ],
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "white",
+  "length": "shoulder",
+  "seed": 4
+ },
+ "beard_spec": {
+  "length": "short",
+  "ramp": "white"
+ },
+ "ramps": {
+  "skin": "#d0a888",
+  "hair": "#e8e8ec",
+  "eye": "black",
+  "pants": "umber",
+  "boots": "brown",
+  "shirt": "linen"
+ },
+ "garb": {
+  "hat": {
+   "id": "mitre-white-gold",
+   "kind": "mitre",
+   "color": "#ece6d6",
+   "trim": "#e0b040",
+   "pattern": "sun",
+   "pattern_color": "#ffd860",
+   "brim": 9,
+   "tip": 8,
+   "trim_rows": 2,
+   "lappets": 3,
+   "pattern_tags": [
+    "radiating=#fff0a0",
+    "radiant"
+   ]
+  },
+  "robe": {
+   "id": "cleric-white",
+   "color": "#e8e2d4",
+   "trim": "#e0b040",
+   "pattern": "none",
+   "pattern_color": "#e0b040",
+   "width": 0,
+   "belt": "#e0c070",
+   "belt_style": "cord",
+   "stole": "stole",
+   "stole_color": "#c89a38",
+   "symbol": "sun",
+   "symbol_color": "#fff4c0",
+   "symbol_tags": [
+    "radiating=#fff0a0",
+    "radiant"
+   ],
+   "seed": 2
+  }
+ },
+ "helmet": "Assets/uv/parts/folk/gen-hat-mitre-white-gold-ai.png",
+ "material_tags": {
+  "symbol": [
+   "radiating=#fff0a0",
+   "radiant"
+  ],
+  "hat_pattern": [
+   "radiating=#fff0a0",
+   "radiant"
+  ]
+ },
+ "_garb_made": {
+  "tags": {
+   "symbol": [
+    "radiating=#fff0a0",
+    "radiant"
+   ],
+   "hat_pattern": [
+    "radiating=#fff0a0",
+    "radiant"
+   ]
+  },
+  "robe": "Assets/uv/pieces/folk/gen-robe-cleric-white-ai.png",
+  "helmet": "Assets/uv/parts/folk/gen-hat-mitre-white-gold-ai.png"
+ }
+}

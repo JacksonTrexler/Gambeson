@@ -1,0 +1,39 @@
+{
+ "title": "rogue ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "rogue",
+ "body": "medium",
+ "species": "human",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair": "Assets/uv/parts/folk/smooth-hair-ai.png",
+ "weapon": "Assets/parts/weapon/dagger-nne-ai.png",
+ "ramps": {
+  "shirt": "moss",
+  "skin": "#9a7d64",
+  "eye": "black",
+  "pants": "slate",
+  "boots": "black"
+ },
+ "garb": {
+  "robe": {
+   "id": "hooded",
+   "hood": "up",
+   "length": "knee",
+   "sleeves": "short",
+   "color": "#3a3a44",
+   "trim": "#6a5a3a",
+   "pattern": "none",
+   "width": 0
+  }
+ }
+}

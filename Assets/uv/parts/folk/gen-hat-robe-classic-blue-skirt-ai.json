@@ -1,0 +1,37 @@
+{
+ "title": "robe classic-blue skirt ??",
+ "ai": true,
+ "kind": "part",
+ "materials": {
+  "robe": [
+   "#27337a",
+   "#2d418c",
+   "#33509e",
+   "#3961b0"
+  ],
+  "robe_trim": [
+   "#c48831",
+   "#d69f36",
+   "#e8b83a",
+   "#fad33e"
+  ],
+  "robe_pattern": [
+   "#c99b3d",
+   "#dbb343",
+   "#edcc48",
+   "#ffe74d"
+  ],
+  "hood": [
+   "#27337d",
+   "#2d418f",
+   "#3350a1",
+   "#3961b3"
+  ],
+  "robe_belt": [
+   "#361e12",
+   "#482b18",
+   "#5a3a1e",
+   "#6c4a24"
+  ]
+ }
+}
