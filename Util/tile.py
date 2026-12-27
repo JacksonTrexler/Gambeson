@@ -6,7 +6,7 @@ optionally a tile carrying it in a scene's tile set, ready to paint in the edito
       [--effect "stat=movement amount=-1"] [--afflicts "stat=luck amount=-1 name=Sandblind" --turns 2] \\
       [--at-end "stat=regen amount=0.1"] [--set exit=1] [--set depth=2] [--scene museum] [--human] [--dry-run]
   python3 Util/tile.py part turf --kind ground --name Turf --tags grass --slot ground=plant.turf --set cuts=0.3,0.62,0.78 [--human]
-  python3 Util/tile.py art grass --parts turf,tufts [--edge edge_soft] [--priority 3] [--ramp ground=plant.moss] [--variation 16]
+  python3 Util/tile.py art grass --parts turf,tufts [--edge edge_soft] [--priority 3] [--ramp ground=plant.moss] [--variation 16] [--alpha 1]
   python3 Util/tile.py new bog --words "green wet glowy" [--on-turn-end poison] [--on-step W] [--human]   (through `Util/god tile`: TileOps)
   python3 Util/tile.py check
 
@@ -194,6 +194,8 @@ def art(a):
             v in tf.RAMPS or die("--ramp %s=%s: no such ramp" % (k, v))
         lines.append("ramps = Dictionary[StringName, StringName]({%s})" % ", ".join('&"%s": &"%s"' % (k, v) for k, _, v in pairs))
     lines += ["priority = %d" % a.priority, "variation = %d" % a.variation]
+    if a.alpha != 1.0:
+        lines.append("alpha = %s" % a.alpha)
     text = text.replace("\n[resource]\n", '\n[sub_resource type="Resource" id="TileLook_art"]\n%s\n\n[resource]\n' % "\n".join(lines), 1)
     text = re.sub(r'^(script = ExtResource\("[^"]+"\)\nname = .*\n)', r'\1look = ExtResource("%s")\nart = SubResource("TileLook_art")\n' % icon_id, text, flags=re.M)
     implied = []
@@ -291,6 +293,7 @@ def main():
     ar.add_argument("--ramp", action="append", default=[], help="slot=ramp over the parts' own: ground=liquid.deep")
     ar.add_argument("--priority", type=int, default=0, help="higher draws over lower at a transition")
     ar.add_argument("--variation", type=int, default=16, help="macro windows used, 1-16")
+    ar.add_argument("--alpha", type=float, default=1.0, help="laid as a layer, how opaque it draws over the ground (fog 0.5, glass 0.6)")
     ar.add_argument("--dry-run", action="store_true")
     sub.add_parser("check", help="every terrain's art is there and imported; art draws what its parts say")
     a = ap.parse_args()

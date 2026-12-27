@@ -68,7 +68,7 @@ func test_parity_with_tileforge() -> void:
 		var lk: TileLook = L[id]
 		var base: TileLook = L.get("water" if id == "grass" else "grass", lk)
 		var ref := _png(REF % id)
-		var n := _differ(_png("res://Tiles/%s.png" % id), TileCompose.full(lk))
+		var n := _differ(_png("res://Tiles/%s.png" % id), TileCompose.icon_image(lk))
 		for i in 16:
 			var w := Vector2i(i % 4, i / 4)
 			var corners := []
@@ -125,23 +125,17 @@ func test_variants_and_dresser_parity() -> void:
 
 
 func test_terrain_without_art_unchanged() -> void:
-	var bare := 0
-	var loaded: Array[String] = []
+	var bare: Array[String] = []  # wt2b-art: every shipped terrain composes from parts (no old square tile left beside the blended ground)
 	for f in DirAccess.get_files_at("res://Terrain"):
-		if not f.ends_with(".tres"):
-			continue
-		var t: Terrain = load("res://Terrain/" + f)
-		if FileAccess.get_file_as_string("res://Terrain/" + f).contains("TileLook"):
-			continue
-		bare += 1
-		if t.art != null:
-			loaded.append(f)
-	ok(loaded.is_empty(), "no art in its file, none loaded (%s)" % ", ".join(loaded))
-	var pond: Terrain = load("res://Terrain/pond.tres")
+		if f.ends_with(".tres") and (load("res://Terrain/" + f) as Terrain).art == null:
+			bare.append(f)
+	ok(bare.is_empty(), "every shipped terrain has art (%s)" % ", ".join(bare))
+	var plain := Terrain.new()  # a player's or a test's terrain with no art and no look
+	plain.name = "Bare"
 	var sources := b.map.tile_set.get_source_count()
-	b.paint(Vector2i(2, 2), pond)
-	ok(bare > 20 and b.ground_of(Vector2i(2, 2)) == pond and b.map.tile_set.get_source_count() == sources,
-		"a terrain without art paints as before: the placeholder tinted, no source of its own (%d bare terrains)" % bare)
+	b.paint(Vector2i(2, 2), plain)
+	ok(plain.art == null and b.ground_of(Vector2i(2, 2)) == plain and b.map.tile_set.get_source_count() == sources,
+		"a terrain without art paints as before: the placeholder tinted, no source of its own")
 
 
 # Glow (wt2-tileforge): no shipped look glows, so Assets/tiles/ref/glow.png (tileforge.py render) is its reference: Glow at levels 1-3 over frames 0-2, and

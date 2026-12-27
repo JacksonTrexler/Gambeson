@@ -257,6 +257,16 @@ const DECAL := {  # generator -> [dx, dy, tone]: tone indexes the decal's own ra
 	&"tuft": [[0, 0, 3], [-1, 1, 2], [1, 1, 2], [0, 1, 2], [-2, 0, 3], [2, 0, 3], [0, 2, 1]],
 	&"crack": [[0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 2, 0], [1, 0, 2], [3, 1, 2]],
 	&"flake": [[1, 0, 2], [0, 1, 2], [1, 1, 3], [2, 1, 2], [1, 2, 2], [3, 3, 1], [-1, -1, 1]],  # frost: a small rime star (wt2-dress)
+	# wt2b-art (dx -2..3, dy -3..5 keep every mark inside the tile)
+	&"blade": [[0, -3, 3], [0, -2, 3], [0, -1, 2], [0, 0, 2], [0, 1, 2], [0, 2, 1], [0, 3, 1], [-1, -1, 3], [-1, 0, 2], [-2, -2, 3],
+		[-1, 2, 1], [1, 0, 3], [1, 1, 2], [2, -1, 3], [1, 3, 1], [-1, 3, 0], [1, 4, 0], [0, 4, 0]],  # tall grass: three leaning blades
+	&"reed": [[0, -3, 0], [0, -2, 0], [0, -1, 2], [0, 0, 2], [0, 1, 1], [0, 2, 1], [0, 3, 1], [2, -2, 0], [2, -1, 0], [2, 0, 3],
+		[2, 1, 2], [2, 2, 1], [2, 3, 1], [1, 4, 1], [-1, 1, 3], [-1, 2, 2], [-2, 0, 3], [3, 4, 1]],  # two stalks with dark heads, a leaf
+	&"leaf": [[1, -1, 2], [0, 0, 2], [1, 0, 3], [2, 0, 2], [0, 1, 3], [1, 1, 2], [2, 1, 1], [-1, 1, 2], [0, 2, 1], [1, 2, 0]],  # a fallen leaf
+	&"thorn": [[-2, 0, 0], [-1, 0, 1], [0, 1, 1], [1, 1, 0], [2, 2, 1], [3, 2, 0], [0, -1, 0], [1, -2, 1], [1, -3, 0], [0, 2, 0],
+		[-1, 3, 1], [-2, 4, 0], [-1, -1, 3], [2, 1, 3], [0, 3, 3], [1, -1, 2]],  # a tangle of stems, pale thorns
+	&"star": [[0, 0, 3], [1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [2, 0, 1], [-2, 0, 1], [0, 2, 1], [0, -2, 1]],  # a four-point sparkle
+	&"bubble": [[0, -1, 3], [1, -1, 3], [-1, 0, 3], [2, 0, 1], [-1, 1, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]],  # a ring lit top-left
 }
 
 
@@ -277,7 +287,7 @@ static func _get_px(px: PackedByteArray, x: int, y: int) -> Array:
 static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int) -> void:
 	assert(not part.slots.is_empty(), "decal %s: no slot" % part.id)
 	var r := ramp(part, part.slots.keys()[0], look)
-	assert(DECAL.has(part.generator), "decal %s: generator %s (dot, tuft, crack)" % [part.id, part.generator])
+	assert(DECAL.has(part.generator), "decal %s: generator %s (%s)" % [part.id, part.generator, ", ".join(DECAL.keys())])
 	var shape: Array = DECAL.get(part.generator, [])
 	var w := window.x + window.y * macro_size()
 	var n := h4(part.noise_seed, variant, w, 0) % (part.density + 1)
@@ -364,6 +374,74 @@ static func full_bytes(look: TileLook, window := Vector2i.ZERO, variant := 0, fr
 	return px
 
 
+# A prop's px as [dx, dy, [r, g, b]] from its world cell's centre: tiles.json "props" rows ("." clear, 0-3 tones of its first slot's ramp).
+static func prop_cells(part: TilePart, look: TileLook) -> Array:
+	assert(not part.slots.is_empty(), "prop %s: no slot" % part.id)
+	var rows: Array = knobs().get("props", {}).get(String(part.pattern), [])
+	assert(not rows.is_empty(), "prop %s: pattern %s not in tiles.json props" % [part.id, part.pattern])
+	var r := ramp(part, part.slots.keys()[0], look)
+	var W := 0
+	for row: String in rows:
+		W = maxi(W, row.length())
+	var out := []
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			var ch := row.unicode_at(x) - 48
+			if ch >= 0 and ch <= 3:
+				out.append([x - W / 2 + part.offset.x, y - rows.size() / 2 + part.offset.y, r[mini(ch, r.size() - 1)]])
+	return out
+
+
+# Each corner's props in its own quadrant, centred on its world cell (the display tile's corner k): never past its edges (tileforge.props).
+static func props(px: PackedByteArray, corners: Array) -> void:
+	var h := TILE / 2
+	for k in 4:
+		var lk: TileLook = corners[k]
+		if lk == null:
+			continue
+		var cx := (k & 1) * TILE
+		var cy := (k >> 1) * TILE
+		var x0 := (k & 1) * h
+		var y0 := (k >> 1) * h
+		for p in lk.parts:
+			if p.kind == &"prop":
+				for c: Array in prop_cells(p, lk):
+					var x: int = cx + c[0]
+					var y: int = cy + c[1]
+					if x >= x0 and x < x0 + h and y >= y0 and y < y0 + h:
+						_set_px(px, x, y, c[2])
+
+
+static func has_props(corners: Array) -> bool:
+	for lk: TileLook in corners:
+		if lk:
+			for p in lk.parts:
+				if p.kind == &"prop":
+					return true
+	return false
+
+
+# A look whose edge has a halo glows on its own px touching a higher look's (8 neighbours, clamped at the tile's edge, whose px equal
+# the next tile's: seamless). owner: per px the index in `present` drawn there (-1: none). Appends [px index, colour, weight]. tileforge.halo.
+static func halo_marks(owner: PackedInt32Array, present: Array, out: Array) -> void:
+	for y in TILE:
+		for x in TILE:
+			var o := owner[y * TILE + x]
+			if o < 0:
+				continue
+			var e: TilePart = present[o].edge_part()
+			if e.halo <= 0:
+				continue
+			var near := false
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if owner[clampi(y + dy, 0, TILE - 1) * TILE + clampi(x + dx, 0, TILE - 1)] > o:
+						near = true
+			if near:
+				out.append([y * TILE + x, [e.colour.r8, e.colour.g8, e.colour.b8], e.halo])
+
+
 static func _before(a: TileLook, b: TileLook) -> bool:  # draw order: (priority, key)
 	return a.priority < b.priority or a.priority == b.priority and a.key() < b.key()
 
@@ -381,33 +459,93 @@ static func compose_open(corners: Array, window := Vector2i.ZERO, variant := 0, 
 
 
 static func _compose(corners: Array, window: Vector2i, variant: int, heights: int, frame: int, open: bool, mv := 0) -> Image:
+	return compose_frames(corners, window, variant, heights, [frame], open, mv)[0]
+
+
+# _compose for several animation frames at once: the order, masks, halo px and prop px are worked out once, then each frame is
+# its looks' full tiles blitted through them (GroundLayer composes every frame of an animated signature).
+# corner_keys: each corner look's key() when the caller keeps them (GroundLayer, for a layer's life), else asked here.
+static func compose_frames(corners: Array, window: Vector2i, variant: int, heights: int, frame_list: Array, open: bool, mv := 0, corner_keys := []) -> Array[Image]:
 	var by_key := {}
-	for lk: TileLook in corners:
+	var ks := []
+	for k in 4:
+		var lk: TileLook = corners[k]
+		ks.append((corner_keys[k] if not corner_keys.is_empty() else lk.key()) if lk else "")
 		if lk:
-			by_key[lk.key()] = lk
-	var present: Array = by_key.values()
-	present.sort_custom(_before)
-	var out := Image.create_empty(TILE, TILE, false, Image.FORMAT_RGBA8)
+			by_key[ks[k]] = lk
+	var keys: Array = by_key.keys()
+	keys.sort_custom(func(x: String, y: String) -> bool:
+		return by_key[x].priority < by_key[y].priority or by_key[x].priority == by_key[y].priority and x < y)
+	var present: Array = keys.map(func(k: String) -> TileLook: return by_key[k])
+	var rank := {}
+	for n in keys.size():
+		rank[keys[n]] = n
+	var ck := []  # each corner's index in present (-1: none)
+	for k in 4:
+		ck.append(rank[ks[k]] if corners[k] else -1)
+	var haloed := false
+	for n in present.size() - 1:
+		haloed = haloed or present[n].edge_part().halo > 0
+	var owner := PackedInt32Array()
+	if haloed:
+		owner.resize(TILE * TILE)
+		owner.fill(-1)
+	var masks_at: Array[Image] = []
 	for n in present.size():
 		var lk: TileLook = present[n]
 		var bits := 15
 		if n > 0 or open:
 			bits = 0
 			for k in 4:
-				if corners[k] and not _before(corners[k], lk):
+				if ck[k] >= n:
 					bits |= 1 << k
-		out.blit_rect_mask(full(lk, window, variant, frame), mask_image_v(lk.edge_part(), bits, mv), Rect2i(0, 0, TILE, TILE), Vector2i.ZERO)
+		masks_at.append(mask_image_v(lk.edge_part(), bits, mv))
+		if haloed:
+			var m: PackedByteArray = masks_v(lk.edge_part(), mv)[bits]
+			for i in TILE * TILE:
+				if m[i]:
+					owner[i] = n
+	var marks := []  # [px index, colour, weight]: halo blends (weight > 0), then prop px (weight 0: set), the same every frame
+	if haloed:
+		halo_marks(owner, present, marks)
+	if has_props(corners):
+		var pp := PackedByteArray()
+		pp.resize(TILE * TILE * 4)
+		props(pp, corners)
+		for i in TILE * TILE:
+			if pp[i * 4 + 3]:
+				marks.append([i, [pp[i * 4], pp[i * 4 + 1], pp[i * 4 + 2]], 0])
+	var cp: TilePart = null
 	if not present.is_empty() and heights != 0 and heights != 15:
-		var top: TileLook = present[present.size() - 1]
-		var c := TilePart.new()
-		for p in top.parts:
+		cp = TilePart.new()
+		for p in present[present.size() - 1].parts:
 			if p.kind == &"cliff":
-				c = p
+				cp = p
 				break
-		var px := out.get_data()
-		cliff(px, top.edge_part(), c, heights, mv)
-		out.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
-	return out
+	var pre := []
+	for n in present.size():
+		pre.append(full_prefix(present[n], keys[n], window, variant))
+	var outs: Array[Image] = []
+	for frame: int in frame_list:
+		var out := Image.create_empty(TILE, TILE, false, Image.FORMAT_RGBA8)
+		for n in present.size():
+			out.blit_rect_mask(full_at(present[n], pre[n], window, variant, frame), masks_at[n], Rect2i(0, 0, TILE, TILE), Vector2i.ZERO)
+		if not marks.is_empty() or cp:
+			var px := out.get_data()
+			if not marks.is_empty():
+				var src := px.duplicate()
+				for mk: Array in marks:
+					var i: int = mk[0] * 4
+					var c: Array = mk[1] if mk[2] == 0 else _blend([src[i], src[i + 1], src[i + 2]], mk[1], mk[2])
+					px[i] = c[0]
+					px[i + 1] = c[1]
+					px[i + 2] = c[2]
+					px[i + 3] = 255
+			if cp:
+				cliff(px, present[present.size() - 1].edge_part(), cp, heights, mv)
+			out.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+		outs.append(out)
+	return outs
 
 
 # A lit rim on the high side, a shadow on the low side below the drop (top-down, 2.5).
@@ -469,15 +607,26 @@ static func cliff_of(look: TileLook) -> TilePart:
 
 # One look filling a whole tile (all four corners the same). Cached: treat the Image as read-only (duplicate() to draw on it).
 static func full(look: TileLook, window := Vector2i.ZERO, variant := 0, frame := 0) -> Image:
-	var k := "%s/%s/%d/%d" % [look.key(), win_of(look, window), variant, frame]
-	if not _full.has(k):
-		_full[k] = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
-	return _full[k]
+	return full_at(look, full_prefix(look, look.key(), window, variant), window, variant, frame)
+
+
+# full()'s cache key less the frame, for a look whose key() is in hand (compose_frames asks once for all its frames).
+static func full_prefix(look: TileLook, key: String, window: Vector2i, variant: int) -> String:
+	return "%s/%s/%d/" % [key, win_of(look, window), variant]
+
+
+static func full_at(look: TileLook, prefix: String, window: Vector2i, variant: int, frame: int) -> Image:
+	var k := prefix + str(frame)
+	var img: Image = _full.get(k)
+	if img == null:
+		img = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
+		_full[k] = img
+	return img
 
 
 # A mask as an image for Image.blit_rect_mask: alpha 255 inside, 0 outside.
 static func mask_image(edge: TilePart, bits: int) -> Image:
-	var k := "%s/%d/%s/%d/%d/%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits]
+	var k := [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits, 0]
 	if not _mask_images.has(k):
 		var m: PackedByteArray = masks(edge)[bits]
 		var px := PackedByteArray()
@@ -490,7 +639,22 @@ static func mask_image(edge: TilePart, bits: int) -> Image:
 
 # Its 1x icon, Terrain.look's picture: the full tile at window 0, variant 0, frame 0.
 static func icon(look: TileLook) -> ImageTexture:
-	return ImageTexture.create_from_image(full(look).duplicate())
+	return ImageTexture.create_from_image(icon_image(look))
+
+
+# The icon's picture: the full tile with its props centred (tileforge.icon).
+static func icon_image(look: TileLook) -> Image:
+	var img: Image = full(look).duplicate()
+	var px := img.get_data()
+	for p in look.parts:
+		if p.kind == &"prop":
+			for c: Array in prop_cells(p, look):
+				var x: int = TILE / 2 + c[0]
+				var y: int = TILE / 2 + c[1]
+				if x >= 0 and x < TILE and y >= 0 and y < TILE:
+					_set_px(px, x, y, c[2])
+	img.set_data(TILE, TILE, false, Image.FORMAT_RGBA8, px)
+	return img
 
 
 # Frames in its animation loop (1: still).
@@ -542,7 +706,7 @@ static func masks_v(edge: TilePart, mv: int) -> Array[PackedByteArray]:
 static func mask_image_v(edge: TilePart, bits: int, mv: int) -> Image:
 	if mv <= 0:
 		return mask_image(edge, bits)
-	var k := "%s/%d/%s/%d/%d/%d/v%d" % [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits, mv]
+	var k := [edge.id, edge.noise_seed, edge.rough, edge.lumps, edge.min_island, bits, mv]  # (an Array hashes faster than a formatted key)
 	if not _mask_images.has(k):
 		var m: PackedByteArray = masks_v(edge, mv)[bits]
 		var px := PackedByteArray()

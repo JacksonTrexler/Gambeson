@@ -69,8 +69,7 @@ func test_repaint_touches_four() -> void:
 		want.append(c + t)
 	want.sort()
 	ok(g.touched == 4 and changed == want, "painting stone into grass recomposes its 4 display cells only (%d touched, %d changed)" % [g.touched, changed.size()])
-	var plain: Terrain = load("res://Terrain/trap.tres").duplicate()  # a terrain with no art that looks like nothing
-	plain.looks_like = &""
+	var plain := Terrain.new()  # a terrain with no art that looks like nothing
 	for d in g.get_used_cells():
 		b.paint(d, plain)
 	g.flush()

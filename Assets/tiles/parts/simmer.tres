@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"simmer"
+name = "Simmer ??"
+kind = &"liquid"
+angle = 45
+period = 16
+width = 2
+strength = 0.3
+frames = 8
+fps = 3.0
+noise_seed = 179

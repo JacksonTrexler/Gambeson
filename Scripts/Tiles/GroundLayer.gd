@@ -52,6 +52,7 @@ var _looks := {}  # world cell -> look_of(), for one flush (each is a corner of 
 var _overs := {}  # world cell -> over_of(), likewise
 var _queued := false
 var _fp := {}  # TileLook -> its fingerprint, for this layer's life
+var _keys := {}  # TileLook -> its key(), likewise
 
 
 # Whether battles draw it: the knob, and a screen to draw on (headless test runs never compose; a test calls setup() itself).
@@ -251,6 +252,15 @@ func _sig(looks: Array, d: Vector2i) -> Array:  # [ground signature, window, var
 	return ["%s|%d,%d|%d|%d" % ["/".join(parts), window.x, window.y, variant, mv], window, variant, 0, mv]
 
 
+# A look's key() (TileLook.key), kept for this layer's life as its fingerprint is ("" for none).
+func _key(lk: Variant) -> String:
+	if lk == null:
+		return ""
+	if not _keys.has(lk):
+		_keys[lk] = (lk as TileLook).key()
+	return _keys[lk]
+
+
 # A look's identity for the cache: its key plus every setting of its parts (an edited part draws anew).
 func _fingerprint(lk: TileLook) -> String:
 	if not _fp.has(lk):
@@ -277,10 +287,7 @@ func _slot(sig: String, looks: Array, window: Vector2i, variant: int, mv := 0) -
 				if p.kind == &"liquid" and p.frames > 1:
 					fps = p.fps
 	n = mini(n, PAGE)
-	var frames: Array[Image] = []
-	for f in n:
-		frames.append(TileCompose.compose_open(looks, window, variant, 0, f, mv))
-	_slots[sig] = _put(frames, fps)
+	_slots[sig] = _put(TileCompose.compose_frames(looks, window, variant, 0, range(n), true, mv, looks.map(_key)), fps)
 	return _slots[sig]
 
 
@@ -366,13 +373,17 @@ func _wash_slot(dh: int) -> Array:  # a whole cell at one level
 	return _slots[sig]
 
 
-# What world cell c's layers draw on Over: [the top layer with art's look, its alpha by depth (a Flood's rank)], or [] for none.
+# What world cell c's layers draw on Over: [the top layer with art's look, its alpha], or [] for none. Water (a Flood: depth) goes by its
+# rank; any other layer by its look's alpha (fog thin, glass clear, leaves whole). An illusion draws as what it shows, for every viewer,
+# as Overlay drew its look before it had art (wt2b-art); a concealed layer doesn't.
 func over_of(c: Vector2i) -> Array:
 	for l in stacks.get(c, []):
 		var t: Terrain = l.terrain
-		if t.art and t.concealment <= 0 and &"illusion" not in t.tags:
+		if t.art and t.concealment <= 0:
 			var lt := LookTuning.current()
-			return [t.art, minf(lt.over_alpha + lt.over_step * maxi(l.rank - 1, 0), lt.over_max)]
+			if t.depth > 0:
+				return [t.art, minf(lt.over_alpha + lt.over_step * maxi(l.rank - 1, 0), lt.over_max)]
+			return [t.art, t.art.alpha]
 	return []
 
 
@@ -412,28 +423,16 @@ func _over_slot(d: Vector2i) -> Variant:
 		for k in 4:
 			if not cs[k].is_empty():
 				by[parts[k]] = cs[k][0]
-		var order: Array = by.keys()
-		order.sort_custom(func(x: String, y: String) -> bool: return TileCompose._before(by[x], by[y]))
 		var frames := 1
 		var fps := LookTuning.current().ground_glow_fps
-		for key: String in order:
-			var lk: TileLook = by[key]
+		for lk: TileLook in by.values():
 			frames = maxi(frames, TileCompose.frames(lk))
 			for p in lk.parts:
 				if p.kind == &"liquid" and p.frames > 1:
 					fps = p.fps
 		frames = mini(frames, PAGE)
-		var T := TileCompose.TILE
-		var imgs: Array[Image] = []
-		for f in frames:
-			var out := Image.create_empty(T, T, false, Image.FORMAT_RGBA8)
-			for i in order.size():
-				var bits := 0
-				for k in 4:
-					if not cs[k].is_empty() and order.find(parts[k]) >= i:
-						bits |= 1 << k
-				out.blit_rect_mask(TileCompose.full(by[order[i]], window, 0, f), TileCompose.mask_image_v(by[order[i]].edge_part(), bits, mv), Rect2i(0, 0, T, T), Vector2i.ZERO)
-			imgs.append(out)
+		var looks := cs.map(func(o: Array) -> Variant: return null if o.is_empty() else o[0])  # (props too: a generator's pylon on its own cell)
+		var imgs := TileCompose.compose_frames(looks, window, 0, 0, range(frames), true, mv, looks.map(_key))
 		_slots[sig] = _put(imgs, fps)
 	var at: Array = _slots[sig]
 	return [at[0], at[1], _alt(at[0], at[1], roundi(a / n * 32.0))]

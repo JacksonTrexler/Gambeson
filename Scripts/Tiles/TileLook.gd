@@ -10,6 +10,7 @@ extends Resource
 @export var ramps: Dictionary[StringName, StringName] = {}  # slot -> ramp, over the parts' own ("ground": "plant.moss"); a tint is one entry
 @export var priority := 0  # at a transition, higher draws over lower (liquids low, raised stone high)
 @export var variation := 16  # macro windows used, 1-16: fewer repeats sooner (1: every cell the same)
+@export var alpha := 1.0  # laid as a layer (GroundLayer's Over), how opaque it draws over the ground beneath (fog, glass: less); water goes by depth instead (LookTuning over_*)
 
 
 const EDGE_DEFAULT := "res://Assets/tiles/parts/edge_soft.tres"

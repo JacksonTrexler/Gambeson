@@ -25,14 +25,16 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 @export var rough := 0.22  # how far edge noise pushes the boundary (0: straight marching-squares lines)
 @export var lumps := 4  # edge noise lattice cells across a tile (a power of two; more: smaller lumps)
 @export var min_island := 3  # despeckle: a patch smaller than this many px, inside a mask and off its border, flips
+@export var halo := 0  # 0-256: a look with this edge glows in `colour` by this weight on its own px touching higher ground (a void's rim; 1 px, seamless)
 
 @export_group("Decal")  # small marks scattered by hash, kept off the cell's edges (pebbles, tufts, cracks)
-@export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line)
+@export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line), flake, blade, reed, leaf, thorn, star, bubble
 @export var density := 3  # up to this many a tile (the hash picks 0..density)
 @export var sprites: Array[Texture2D] = []  # hand-drawn marks used instead of the generator (not drawn by the reference yet)
 
 @export_group("Prop")  # one centred object, visual only unless its tags carry a rule
-@export var sprite: Texture2D  # its picture
+@export var sprite: Texture2D  # its picture (not drawn by the reference yet: use pattern)
+@export var pattern := &""  # a pattern in tiles.json "props" (rows of ramp tones 0-3, "." clear), in its first slot's ramp; centred on the world cell, never past its edges
 @export var offset := Vector2i.ZERO  # px from the tile's centre
 
 @export_group("Sheen")  # wet gloss: the ground's own tones pushed one lighter along diagonal streaks (also a liquid's streaks)
@@ -43,7 +45,7 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 
 @export_group("Glow")  # emissive specks with a soft halo, pulsing over a few frames (baked; no lights)
 @export var glow_level := 1  # 1-3: how many specks and how bright the halo
-@export var colour := Color8(240, 230, 150)  # the speck and halo colour
+@export var colour := Color8(240, 230, 150)  # the speck and halo colour (an edge part: its halo's)
 @export var pulse_frames := 3  # frames in a pulse (2-4)
 
 @export_group("Liquid")  # animated water, lava or ooze: the ground's tones with streaks moving frame to frame (ocean.gif: 7 frames)

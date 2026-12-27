@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"edge_void"
+name = "Void edge ??"
+kind = &"edge"
+rough = 0.25
+lumps = 4
+min_island = 3
+halo = 150
+colour = Color(0.70588235, 0.54901961, 1, 1)
+noise_seed = 191

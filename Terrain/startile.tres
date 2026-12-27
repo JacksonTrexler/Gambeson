@@ -2,10 +2,25 @@
 
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
 [ext_resource type="Resource" path="res://Terrain/cracked_startile.tres" id="2_cracked"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="starfloor"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starmotes.tres" id="starmotes"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_hard.tres" id="edge_hard"]
+[ext_resource type="Texture2D" path="res://Tiles/startile.png" id="startile"]
+
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("starmotes")])
+edge = ExtResource("edge_hard")
+priority = 5
+variation = 16
 
 [resource]
 script = ExtResource("1_terrain")
 name = "Startile"
+look = ExtResource("startile")
+art = SubResource("TileLook_art")
 tags = Array[StringName]([&"star"])
 passes = true
 brittle = true

@@ -418,13 +418,23 @@ DECAL = {  # generator -> [(dx, dy, tone)]: tone indexes the decal's own ramp (0
     "tuft": [(0, 0, 3), (-1, 1, 2), (1, 1, 2), (0, 1, 2), (-2, 0, 3), (2, 0, 3), (0, 2, 1)],
     "crack": [(0, 0, 0), (1, 1, 0), (2, 1, 0), (3, 2, 0), (1, 0, 2), (3, 1, 2)],
     "flake": [(1, 0, 2), (0, 1, 2), (1, 1, 3), (2, 1, 2), (1, 2, 2), (3, 3, 1), (-1, -1, 1)],  # frost: a small rime star (wt2-dress)
+    # wt2b-art (dx -2..3, dy -3..5 keep every mark inside the tile)
+    "blade": [(0, -3, 3), (0, -2, 3), (0, -1, 2), (0, 0, 2), (0, 1, 2), (0, 2, 1), (0, 3, 1), (-1, -1, 3), (-1, 0, 2), (-2, -2, 3),
+              (-1, 2, 1), (1, 0, 3), (1, 1, 2), (2, -1, 3), (1, 3, 1), (-1, 3, 0), (1, 4, 0), (0, 4, 0)],  # tall grass: three leaning blades
+    "reed": [(0, -3, 0), (0, -2, 0), (0, -1, 2), (0, 0, 2), (0, 1, 1), (0, 2, 1), (0, 3, 1), (2, -2, 0), (2, -1, 0), (2, 0, 3),
+             (2, 1, 2), (2, 2, 1), (2, 3, 1), (1, 4, 1), (-1, 1, 3), (-1, 2, 2), (-2, 0, 3), (3, 4, 1)],  # two stalks with dark heads, a leaf
+    "leaf": [(1, -1, 2), (0, 0, 2), (1, 0, 3), (2, 0, 2), (0, 1, 3), (1, 1, 2), (2, 1, 1), (-1, 1, 2), (0, 2, 1), (1, 2, 0)],  # a fallen leaf
+    "thorn": [(-2, 0, 0), (-1, 0, 1), (0, 1, 1), (1, 1, 0), (2, 2, 1), (3, 2, 0), (0, -1, 0), (1, -2, 1), (1, -3, 0), (0, 2, 0),
+              (-1, 3, 1), (-2, 4, 0), (-1, -1, 3), (2, 1, 3), (0, 3, 3), (1, -1, 2)],  # a tangle of stems, pale thorns
+    "star": [(0, 0, 3), (1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (2, 0, 1), (-2, 0, 1), (0, 2, 1), (0, -2, 1)],  # a four-point sparkle
+    "bubble": [(0, -1, 3), (1, -1, 3), (-1, 0, 3), (2, 0, 1), (-1, 1, 2), (2, 1, 0), (0, 2, 1), (1, 2, 0)],  # a ring lit top-left
 }
 
 
 def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey
     part["slots"] or die("decal %s: no slot" % part["id"])
     r = ramp(part, next(iter(part["slots"])), look)
-    shape = DECAL.get(part["generator"]) or die("decal %s: generator %r (dot, tuft, crack)" % (part["id"], part["generator"]))
+    shape = DECAL.get(part["generator"]) or die("decal %s: generator %r (%s)" % (part["id"], part["generator"], ", ".join(DECAL)))
     w = window[0] + window[1] * MACRO
     n = h32(part["noise_seed"], variant, w, 0) % (part["density"] + 1)
     for k in range(n):
@@ -495,6 +505,52 @@ def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile
     return px
 
 
+def prop_cells(part, look):  # a prop's px as (dx, dy, rgba) from its world cell's centre: tiles.json "props" rows, tones of its first slot's ramp
+    part["slots"] or die("prop %s: no slot" % part["id"])
+    rows = K.get("props", {}).get(part["pattern"]) or die("prop %s: pattern %r not in tiles.json props" % (part["id"], part["pattern"]))
+    r = ramp(part, next(iter(part["slots"])), look)
+    off = part["offset"] if isinstance(part["offset"], tuple) else (0, 0)
+    W, H = max(len(row) for row in rows), len(rows)
+    return [(x - W // 2 + off[0], y - H // 2 + off[1], r[min(int(ch), len(r) - 1)] + (255,))
+            for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in "0123"]
+
+
+def props(px, corners):  # each corner's props in its own quadrant, centred on its world cell (the display tile's corner k): never past its edges
+    h = T // 2
+    for k, lk in enumerate(corners):
+        if not lk:
+            continue
+        cx, cy = (k & 1) * T, (k >> 1) * T
+        x0, y0 = (k & 1) * h, (k >> 1) * h
+        for p in lk["parts"]:
+            if p["kind"] == "prop":
+                for dx, dy, c in prop_cells(p, lk):
+                    if x0 <= cx + dx < x0 + h and y0 <= cy + dy < y0 + h:
+                        px[cy + dy][cx + dx] = c
+
+
+def icon(look):  # its 1x tile (Terrain.look): the full tile at window 0 with its props centred
+    px = [row[:] for row in full(look)]
+    for p in look["parts"]:
+        if p["kind"] == "prop":
+            for dx, dy, c in prop_cells(p, look):
+                if 0 <= T // 2 + dx < T and 0 <= T // 2 + dy < T:
+                    px[T // 2 + dy][T // 2 + dx] = c
+    return px
+
+
+def halo(px, owner, present):  # a look whose edge has a halo glows on its own px touching a higher look's (8 neighbours, clamped: seamless)
+    src = [row[:] for row in px]
+    for y in range(T):
+        for x in range(T):
+            o = owner[y][x]
+            if o < 0 or not present[o]["edge"]["halo"]:
+                continue
+            e = present[o]["edge"]
+            if any(owner[min(max(y + dy, 0), T - 1)][min(max(x + dx, 0), T - 1)] > o for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                px[y][x] = blend(src[y][x], e["colour"], e["halo"])
+
+
 def order_key(look):
     return (look["priority"], look["key"])
 
@@ -502,6 +558,7 @@ def order_key(look):
 def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dual-grid display tile; corners TL, TR, BL, BR (None: nothing)
     present = sorted({lk["key"]: lk for lk in corners if lk}.values(), key=order_key)
     out = [[(0, 0, 0, 0)] * T for _ in range(T)]
+    owner = [[-1] * T for _ in range(T)]
     for n, lk in enumerate(present):
         bits = 15 if n == 0 else sum(1 << k for k in range(4) if corners[k] and order_key(corners[k]) >= order_key(lk))
         src = full(lk, window, variant, frame)
@@ -510,6 +567,10 @@ def compose(corners, window=(0, 0), variant=0, heights=0, frame=0, mv=0):  # dua
             for x in range(T):
                 if m[y][x]:
                     out[y][x] = src[y][x]
+                    owner[y][x] = n
+    if any(lk["edge"]["halo"] for lk in present[:-1]):
+        halo(out, owner, present)
+    props(out, corners)
     if present and heights not in (0, 15):
         top = present[-1]
         cliff(out, top["edge"], next((p for p in top["parts"] if p["kind"] == "cliff"), PART_DEF), heights, mv)
@@ -612,7 +673,7 @@ def render(only=()):
     for tid, lk in L.items():
         if only and tid not in only:
             continue
-        image(full(lk)).save(os.path.join(ROOT, "Tiles/%s.png" % tid))
+        image(icon(lk)).save(os.path.join(ROOT, "Tiles/%s.png" % tid))
         ref_sheet(lk, base_for(lk, L)).save(os.path.join(ROOT, REF_DIR, "%s.png" % tid))
         print("wrote Tiles/%s.png, %s/%s.png" % (tid, REF_DIR, tid))
     if not only:
@@ -648,10 +709,10 @@ def check(quiet=False):
         if lk["edge"]["kind"] != "edge":
             problems.append("Terrain/%s.tres: art's edge %s is a %s part" % (tid, lk["edge"]["id"], lk["edge"]["kind"]))
         for p in lk["parts"]:
-            p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or problems.append(
+            (p["kind"] in ("ground", "edge", "decal", "sheen", "glow", "liquid") or p["kind"] == "prop" and p["pattern"]) or problems.append(
                 "Terrain/%s.tres: part %s: kind %s isn't drawn by the reference yet" % (tid, p["id"], p["kind"]))
         try:
-            icon_ok = same(Image.open(os.path.join(ROOT, "Tiles/%s.png" % tid)), image(full(lk)))
+            icon_ok = same(Image.open(os.path.join(ROOT, "Tiles/%s.png" % tid)), image(icon(lk)))
             ref_ok = same(Image.open(os.path.join(ROOT, REF_DIR, "%s.png" % tid)), ref_sheet(lk, base_for(lk, L)))
         except FileNotFoundError as e:
             problems.append("Terrain/%s.tres: %s missing (python3 Util/tileforge.py render %s)" % (tid, os.path.relpath(e.filename, ROOT), tid))

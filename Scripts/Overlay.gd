@@ -897,7 +897,8 @@ func _stack(c: Vector2i, st: Array, trodden: bool, ghost := false) -> void:
 	for i in range(st.size() - 1, -1, -1):
 		var l: Battle.Layer = st[i]
 		var t := l.terrain
-		if t.art and over:
+		var drawn: bool = t.art != null and over  # its art (leaves, glass, star tiles) is on Over: only its state is drawn here
+		if drawn:
 			pass
 		elif &"flood" in t.tags:  # water laid over a tile (Well Up, an Arena's flood): bluer the deeper (rank)
 			draw_rect(_rect(c, 0), Color(FLOOD, minf(0.25 + 0.1 * l.rank, 0.75)))
@@ -907,7 +908,10 @@ func _stack(c: Vector2i, st: Array, trodden: bool, ghost := false) -> void:
 			continue
 		if t.regrows and l.repair_goal > 0:  # Stardust regrowing: rounds done of its signal distance
 			draw_arc(_center(c), 5.0, -PI / 2, -PI / 2 + TAU * float(l.repairing) / l.repair_goal, 24, Color(STARPOWER, 0.9), 1.5)
-		if t.unstable:
+		if drawn:
+			if t.repairs_into != "" and l.repair_goal > 0:  # a cracked startile mending: how far it's come (its cracks are in its art)
+				draw_arc(_center(c), 5.0, -PI / 2, -PI / 2 + TAU * float(l.repairing) / l.repair_goal, 24, Color(STARPOWER, 0.9), 1.5)
+		elif t.unstable:
 			_glass(c, l)
 		elif t.obscures:
 			_leaves(c, trodden)

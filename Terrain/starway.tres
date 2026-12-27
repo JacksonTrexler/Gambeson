@@ -2,11 +2,25 @@
 
 [ext_resource type="Script" path="res://Scripts/Terrain.gd" id="1_terrain"]
 [ext_resource type="Texture2D" path="res://Tiles/starway.png" id="2_starway"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="TilePart"]
+[ext_resource type="Script" path="res://Scripts/Tiles/TileLook.gd" id="TileLook"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/starfloor.tres" id="starfloor"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/stardrift.tres" id="stardrift"]
+[ext_resource type="Resource" path="res://Assets/tiles/parts/edge_soft.tres" id="edge_soft"]
+
+[sub_resource type="Resource" id="TileLook_art"]
+script = ExtResource("TileLook")
+parts = Array[ExtResource("TilePart")]([ExtResource("starfloor"), ExtResource("stardrift")])
+edge = ExtResource("edge_soft")
+ramps = Dictionary[StringName, StringName]({&"ground": &"star.way"})
+priority = 6
+variation = 16
 
 [resource]
 script = ExtResource("1_terrain")
 name = "Starway"
 look = ExtResource("2_starway")
+art = SubResource("TileLook_art")
 tags = Array[StringName]([&"star", &"portal"])
 passes = true
 brittle = true
