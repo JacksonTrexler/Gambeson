@@ -96,7 +96,7 @@ func sync() -> void:
 	var tags := FolkIdiom.tags_of(p, b.anim, b.frame_k)
 	var words := tags.map(func(t: Variant) -> String:
 		var ts := FolkIdiom.tag(t)
-		return String(ts[0]) if float(ts[1]) == 1.0 else "%s %.2g" % [ts[0], ts[1]])
+		return String(ts[0]) if float(ts[1]) == 1.0 else "%s %s" % [ts[0], snappedf(float(ts[1]), 0.01)])  # (Godot's % has no %g)
 	tag_label.text = (", ".join(PackedStringArray(words)) if not words.is_empty() else "(none)") + ("" if own else " (frame_tags)")
 	var m := FolkIdiom.motion_of(p, b.anim, b.frame_k)
 	motion_label.text = "%s, speed %.1f, push %+.1f %+.1f%s" % [m["gravity"], float(m["velocity"]), float(m["inertia"][0]),
