@@ -582,6 +582,7 @@ func _set_ui(hidden: bool) -> void:
 	if hidden != ui_hidden:
 		ui_hidden = hidden
 		visible = not hidden
+		get_viewport().set_canvas_cull_mask_bit(1, not hidden)  # unit bars and glows (Unit.UI_LAYER)
 		if is_instance_valid(overlay):
 			overlay.visible = not hidden
 			overlay.top.visible = not hidden
