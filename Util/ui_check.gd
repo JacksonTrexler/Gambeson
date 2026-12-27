@@ -250,6 +250,7 @@ func _enter(state: String) -> bool:
 				var tile: TerrainBuilder = current_scene.current
 				tile.name_box.text = "Slate"
 				tile.name_box.text_changed.emit("Slate")
+				tile.say_words("green wet glowy pebbly")  # (a look of parts: the cards, the ramp chips and the views)
 				tile.canvas.set_color(Color("#c9915a"))
 				tile.canvas.paint_stroke(&"line", [Vector2i(3, 3), Vector2i(26, 12)])
 				tile.canvas.paint_stroke(&"pencil", [Vector2i(5, 24), Vector2i(12, 24), Vector2i(12, 28)])
