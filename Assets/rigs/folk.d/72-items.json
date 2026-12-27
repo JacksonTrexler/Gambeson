@@ -50,7 +50,8 @@
     "part": "Assets/parts/weapon/claymore-nne-ai.png",
     "tags": [
      "two_hand",
-     "blade"
+     "blade",
+     "greatsword"
     ]
    },
    "halberd": {

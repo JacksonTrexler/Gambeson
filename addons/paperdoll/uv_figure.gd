@@ -44,8 +44,11 @@ static func res(p: String) -> String:
 static func part(path: String) -> SpritePart:
 	if path.begins_with("garb://"):  # a hat, robe or hood made from a figure's garb, held in memory (FolkGarb)
 		return FolkGarb.part(path)
+	var r: Resource = load(res(path)) if ResourceLoader.exists(res(path)) else null
+	if r is SpritePart:  # a part saved as its own resource (.tres, as UvDoll.part_path names a dressed doll's parts)
+		return r
 	var p := SpritePart.new()
-	p.texture = load(res(path))
+	p.texture = r as Texture2D
 	return p
 
 

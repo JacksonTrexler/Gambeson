@@ -108,7 +108,7 @@ CATALOGUE = {
     "mace": {"part": W + "mace-nne-ai.png", "tags": ["one_hand", "blunt"]},
     "warhammer": {"part": W + "warhammer-nne-ai.png", "tags": ["one_hand", "heavy"]},
     "bastard-sword": {"part": W + "bastard-sword-nne-ai.png", "tags": ["hand_half", "blade"]},
-    "claymore": {"part": W + "claymore-nne-ai.png", "tags": ["two_hand", "blade"]},
+    "claymore": {"part": W + "claymore-nne-ai.png", "tags": ["two_hand", "blade", "greatsword"]},
     "halberd": {"part": W + "halberd-nne-ai.png", "tags": ["two_hand", "reach"], "slide": True},
     "maul": {"part": W + "maul-nne-ai.png", "tags": ["two_hand", "heavy"]},
     "staff": {"part": W + "staff-nne-ai.png", "tags": ["one_hand", "reach", "staff", "focus"], "slide": True},

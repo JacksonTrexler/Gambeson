@@ -27,7 +27,10 @@ static func rules() -> Dictionary:
 
 
 static func _rel(path: Variant) -> String:
-	return String(path).trim_prefix("res://").get_slice("#", 0) if path != null else ""
+	var r := String(path).trim_prefix("res://").get_slice("#", 0) if path != null else ""
+	if r.ends_with(".tres") and FileAccess.file_exists("res://" + r.get_basename() + ".png"):
+		r = r.get_basename() + ".png"  # a part saved as a resource (UvDoll.part_path) is the catalogue's picture of the same name
+	return r
 
 
 # The catalogue's entry for a part (its id added as "id"), else one made from its sidecar: {tags, tip?, slide?, preset?}.
