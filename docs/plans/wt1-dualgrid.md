@@ -33,7 +33,7 @@
 
 ## As built
 - Commits: 100b3f86 (layer, atlas, disk cache, cliffs/wash layers, Overlay, tests), 98855ab2 (map child fix), this plan.
-- Suite: start (base 50a37111) 18625 checks, 0 failed (1824 tests); final 18629 checks, 0 failed (1827 tests). Targeted ground tile terrain overlay battle: 344 checks, 0 failed. tile.py, tileforge, skill.py checks ok (known_tags staleness pre-existing). Launch log clean (only 'resources still in use').
+- Suite: start (base 50a37111) 18625 checks, 0 failed (1824 tests); final 18629 checks, 0 failed (1827 tests); after merging origin/main 18650 checks, 0 failed (1830 tests). Targeted ground tile terrain overlay battle: 344 checks, 0 failed. tile.py, tileforge, skill.py checks ok (known_tags staleness pre-existing). Launch log clean (only 'resources still in use').
 - Perf (M3, 40x30 duel arena seed 9, 1271 display cells, 295 signatures): composing all 36 ms; fresh run with the atlas on disk 22 ms (0 composed); warm 21 ms; the very first run on a machine with no disk cache 253 ms (TileCompose builds macro textures and masks: wt1-parts' ~200 ms). In game: flooded_ruins 1257 cells, 207 new signatures composed in 29 ms. Per frame: 0 (static TileMapLayers; Overlay's heights loop now plain cells only).
 - Tests/groundlayer_test.gd: trap shows looks_like (4 signatures unchanged); repaint touches 4 display cells and changes exactly those, no-art ground empties the layer; load budget (fresh run from disk and composing, each < 75 ms).
 - Mutation spot-checks: looks_like branch off -> trap test fails; repaint adds a 5th cell -> fails (5 touched); atlas lookup off -> budget fails (272 ms from disk).
