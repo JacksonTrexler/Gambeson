@@ -52,14 +52,15 @@ const SHARED_MAX := 64
 static var _cut_total := 0  # cuts all looks keep (FolkLive.cuts_all_max)
 static var _use := 0  # a clock of drawings shown: each cut keeps when it last showed ("used"), the least recent go first
 # The frame's budget for cold work (FolkLive.cut_budget_ms): a new pose cut, an in-between solved. Past it a unit following its sprite
-# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame; one that has waited cut_wait_frames takes the
-# frame's one slot past the budget.
+# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame; one that has waited cut_wait_frames goes first.
 static var _b_frame := -1
 static var _b_spent := 0  # usec of cold work this frame
 static var _b_count := 0
-static var _b_over := false  # the frame's slot past the budget taken
+static var _b_avg := 1500.0  # usec: a cold job's running mean (one is let in while it should still fit)
+static var _b_starve := -9  # the last frame a drawing that had waited cut_wait_frames was refused: the next slot is such a one's
 var _waited := 0  # frames this tree's wanted drawing has waited on the budget
 var _wait_frame := -1
+var _fb := ""  # the key whose drawing an in-between waiting last tried to show
 var _denied := ""  # the host key whose drawing waits (sync_host: a retry while the budget's still spent costs nothing)
 var playing := false
 var lit_material: Material  # lighting (folk_light.gd): the lit parts' material (FolkLightRig sets it), the glowing parts' (glow_material)
@@ -127,28 +128,27 @@ static func _drop_all() -> void:
 	_cut_total = 0
 
 
-# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first always, then while the frame's spent less than the budget; past
-# it, one drawing a frame that has waited cut_wait_frames.
+# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first job always, then each that should still fit (the jobs' running
+# mean); while a drawing has waited cut_wait_frames, only such a one (no unit starves behind the others' new drawings).
 static func _budget_ok(waited: int) -> bool:
-	var ms := float(FolkLive.of(&"cut_budget_ms"))
-	if ms <= 0.0:
-		return true
-	_b_tick()
-	if _b_count == 0 or _b_spent < int(ms * 1000.0):
-		return true
-	if not _b_over and waited >= int(FolkLive.of(&"cut_wait_frames")):
-		_b_over = true
-		return true
-	return false
+	if not _budget_open(waited):
+		return false
+	if waited >= int(FolkLive.of(&"cut_wait_frames")):
+		_b_starve = -9
+	return true
 
 
-# Whether _budget_ok would let it (taking nothing).
+# Whether _budget_ok would let it (taking nothing; a starving drawing refused says so, for the next slot).
 static func _budget_open(waited: int) -> bool:
 	var ms := float(FolkLive.of(&"cut_budget_ms"))
 	if ms <= 0.0:
 		return true
 	_b_tick()
-	return _b_count == 0 or _b_spent < int(ms * 1000.0) or (not _b_over and waited >= int(FolkLive.of(&"cut_wait_frames")))
+	var starving := waited >= int(FolkLive.of(&"cut_wait_frames"))
+	var ok := (starving or Engine.get_process_frames() - _b_starve > 1) and (_b_count == 0 or _b_spent + int(_b_avg) <= int(ms * 1000.0))
+	if not ok and starving:
+		_b_starve = Engine.get_process_frames()
+	return ok
 
 
 static func _b_tick() -> void:
@@ -157,13 +157,14 @@ static func _b_tick() -> void:
 		_b_frame = f
 		_b_spent = 0
 		_b_count = 0
-		_b_over = false
 
 
 static func _spent(t0: int) -> void:
 	_b_tick()
-	_b_spent += Time.get_ticks_usec() - t0
+	var dt := Time.get_ticks_usec() - t0
+	_b_spent += dt
 	_b_count += 1
+	_b_avg = lerpf(_b_avg, float(dt), 0.1)
 
 
 # A look's cuts past FolkLive.cuts_max (or all looks' past cuts_all_max): the least recently shown half of them dropped.
@@ -522,12 +523,15 @@ func sync_host() -> void:
 			_host_key = key
 			_waited = 0
 			_denied = ""
+			_fb = ""
 			if step == 0 and fx.is_empty():
 				_fill_clock(i)
 		else:  # past the frame's budget: an in-between shows its key while it waits (if drawn), else what's on show stays
 			_denied = key
 			_wait_tick()
-			if step > 0 and FolkLive.of(&"inbetweens_wait"):
+			var fb := "%s|%d|%d|%d" % [an, i, fx.hash(), injury.hash()]
+			if step > 0 and fb != _fb and FolkLive.of(&"inbetweens_wait"):
+				_fb = fb  # (tried once a key: what it shows doesn't change while it waits)
 				_put(_merged(UvFolk.pose_plus(kp, fx) if not fx.is_empty() else kp), sub, true, true)
 		var cell := int(UvFolk.R()["cell"])
 		var fw := cell + 2 * host_pad

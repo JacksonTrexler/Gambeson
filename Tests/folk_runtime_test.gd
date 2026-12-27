@@ -46,7 +46,7 @@ static func _held(c: Dictionary, item: String, hand_layer: String) -> bool:
 
 
 # The frame's budget for cold work (FolkLive.cut_budget_ms): past it a unit keeps what it shows (an in-between its key, when drawn) and
-# draws it on a later frame; one that has waited cut_wait_frames takes the frame's one cut past the budget; no budget draws all at once.
+# draws it on a later frame, one that has waited cut_wait_frames first; no budget draws all at once.
 func test_cold_cuts_wait_on_the_budget() -> void:
 	FolkTree.forget()
 	var us: Array = []
@@ -60,7 +60,7 @@ func test_cold_cuts_wait_on_the_budget() -> void:
 		us.append(u)
 	var L := FolkLive.current()
 	L.cut_budget_ms = 0.001  # the frame's first cut alone fits
-	L.cut_wait_frames = 1
+	L.cut_wait_frames = 2
 	var frame := func() -> void:  # a new frame (the suite runs within one)
 		FolkTree._b_frame = -1
 		for u: Unit in us:
@@ -74,12 +74,13 @@ func test_cold_cuts_wait_on_the_budget() -> void:
 	var moved: Array = range(4).filter(func(i: int) -> bool: return not is_same(us[i].folk_tree.current, was[i]))
 	ok(moved == [0], "one cold cut a frame past the budget: the first unit drawn, the rest keep their drawing (%s)" % [moved])
 	var waits: Array = []
-	for f in 4:
+	for f in 7:  # the first unit asks a new drawing every frame; the others, waiting, go first once they've waited cut_wait_frames
 		frame.call()
+		us[0].sprite.frame = [4, 5, 6, 7, 1, 2, 0][f]
 		for u: Unit in us:
 			u.folk_tree.sync_host()
-		waits.append(us.filter(func(u: Unit) -> bool: return u.folk_tree._waited > 0).size())
-	ok(waits == [1, 0, 0, 0], "the rest drawn on later frames: the frame's first, and one that has waited takes the frame's one slot past the budget (waiting %s)" % [waits])
+		waits.append(us.slice(1).filter(func(u: Unit) -> bool: return u.folk_tree._waited > 0).size())
+	ok(waits[-1] == 0, "the others drawn on later frames, though the first keeps asking: a unit that has waited goes first (waiting %s)" % [waits])
 	var cur: Dictionary = us[1].folk_tree.current
 	us[1].sprite.frame_progress = 0.6
 	frame.call()

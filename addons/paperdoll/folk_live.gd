@@ -7,8 +7,8 @@ extends Resource
 # past this frame's budget waits, the unit showing what it showed, so the first seconds of a fight and every new wound or emote spread
 # over frames instead of spiking one (docs/folk/tree.md).
 
-@export var cut_budget_ms := 2.0  # cold cuts a frame may take, all trees together, in ms on this machine (0: no budget, every pose cut at once). The first cut of a frame always goes
-@export var cut_wait_frames := 8  # frames a cold pose waits before it may take the frame's one cut past the budget
+@export var cut_budget_ms := 3.0  # cold cuts a frame may take, all trees together, in ms on this machine (0: no budget, every pose cut at once). The first cut of a frame always goes
+@export var cut_wait_frames := 8  # frames a cold pose waits before it goes first (the others' cold work waits until it is drawn)
 @export var inbetweens_wait := true  # past the budget, a cold in-between shows its key frame (when that is drawn already) rather than the last drawing
 @export var cuts_max := 1536  # cuts a look keeps (each a texture per part); past it the least recently shown half goes
 @export var cuts_all_max := 12000  # cuts all looks keep together; past it every look drops its older half
