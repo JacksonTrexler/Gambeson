@@ -95,6 +95,8 @@ func setup(m: TileMapLayer, h: Dictionary, st: Dictionary = {}) -> void:
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		rims.material = add
+	for l in [wash, rims, over_layer]:
+		l.tile_set = tile_set  # (the shared atlas may have started over since they were made)
 	for c in m.get_used_cells():
 		for t in TOUCH:
 			_pending[c + t] = true
