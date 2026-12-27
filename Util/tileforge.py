@@ -452,6 +452,8 @@ DECAL = {  # generator -> [(dx, dy, tone)]: tone indexes the decal's own ramp (0
     "thorn": [(-2, 0, 0), (-1, 0, 1), (0, 1, 1), (1, 1, 0), (2, 2, 1), (3, 2, 0), (0, -1, 0), (1, -2, 1), (1, -3, 0), (0, 2, 0),
               (-1, 3, 1), (-2, 4, 0), (-1, -1, 3), (2, 1, 3), (0, 3, 3), (1, -1, 2)],  # a tangle of stems, pale thorns
     "star": [(0, 0, 3), (1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (2, 0, 1), (-2, 0, 1), (0, 2, 1), (0, -2, 1)],  # a four-point sparkle
+    "pin": [(0, 0, 2)],  # wt9-starsky: one px, a faint star (a shape no wider than a px scatters over the whole tile)
+    "glint": [(0, 0, 3), (-1, -1, 1), (1, -1, 1), (-1, 1, 1), (1, 1, 1)],  # a star that twinkles: a diagonal cross, never a plus (the heal sigil's shape)
     "bubble": [(0, -1, 3), (1, -1, 3), (-1, 0, 3), (2, 0, 1), (-1, 1, 2), (2, 1, 0), (0, 2, 1), (1, 2, 0)],  # a ring lit top-left
 }
 
@@ -477,7 +479,7 @@ def sprite_cells(path, n):  # TileCompose.sprite_cells: a sprite as [dx, dy, ton
     return _SPRITES[(path, n)]
 
 
-def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey; density 0: one at the centre
+def decals(px, part, look, window, variant, frame=0):  # in its own (first) slot's ramp, so a look's "ground" tint leaves pebbles grey; density 0: one at the centre
     part["slots"] or die("decal %s: no slot" % part["id"])
     r = ramp(part, next(iter(part["slots"])), look)
     top = len(r) - 1
@@ -486,19 +488,26 @@ def decals(px, part, look, window, variant):  # in its own (first) slot's ramp, 
     n = 1 if part["density"] <= 0 else h32(part["noise_seed"], variant, w, 0) % (part["density"] + 1)
     s = min(max(part["size"], 1), 3)
     wt = weight(part)
+    pf = max(1, part["pulse_frames"])
     for k in range(n):
         h = h32(part["noise_seed"], variant, w, k + 1)
         shape = sprite_cells(part["sprites"][h % len(part["sprites"])], len(r)) if part["sprites"] else DECAL[part["generator"]]
-        ox = 3 + h % (T - 8)
-        oy = 3 + (h >> 8) % (T - 8)
+        ext = max([max(abs(dx), abs(dy)) for dx, dy, _ in shape] + [0])  # how far the shape reaches: under 2 scatters nearer the tile's edge
+        m = 3 if ext >= 2 else 1 + ext * s
+        ox = 3 + h % (T - 8) if ext >= 2 else m + h % (T - 2 * m)
+        oy = 3 + (h >> 8) % (T - 8) if ext >= 2 else m + (h >> 8) % (T - 2 * m)
         flip = (h >> 16) & 1
         if part["density"] <= 0:
             ox, oy, flip = T // 2, T // 2, 0
         ox += part["offset"][0]
         oy += part["offset"][1]
+        tw = 0  # a twinkler's tone this frame: -1, 0, +1, 0 round its loop, at the mark's own phase
+        if k < part["twinkle"] and pf > 1:
+            t = (frame + (h >> 20)) % pf
+            tw = min(t, pf - t) - 1
         for dx, dy, tone in shape:
-            x = ox + (-dx if flip else dx) * s + (3 if flip else 0)
-            mark(px, x, oy + dy * s, r[min(max(tone + part["shift"], 0), top)], wt, s)
+            x = ox + (-dx if flip else dx) * s + (3 if flip and ext >= 2 else 0)
+            mark(px, x, oy + dy * s, r[min(max(tone + part["shift"] + tw, 0), top)], wt, s)
 
 
 def strokes(px, part, look, window, variant):  # TileCompose.strokes: polylines "tone x,y x,y ..." (+ offset), a pen `size` wide; density n: n of them by hash
@@ -579,6 +588,11 @@ def win_of(look, window):  # variation < 16 folds the macro windows onto fewer
     return (i % MACRO, i // MACRO)
 
 
+def look_frames(look):  # TileCompose.frames: frames in the look's loop (1: still); a liquid's, a glow's pulse, a twinkling decal's
+    return max([p["frames"] for p in look["parts"] if p["kind"] == "liquid"] +
+               [p["pulse_frames"] for p in look["parts"] if p["kind"] == "glow" or p["kind"] == "decal" and p["twinkle"] > 0] + [1])
+
+
 def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile -> rows of RGBA
     window = win_of(look, window)
     g = next((p for p in look["parts"] if p["kind"] == "ground"), None) or die("look %s: no ground part" % look["key"])
@@ -593,7 +607,7 @@ def full(look, window=(0, 0), variant=0, frame=0):  # one look over a whole tile
     px = [[r[min(max(k + sh, 0), top)] + (255,) for k in row] for row in tones]
     for p in look["parts"]:
         if p["kind"] == "decal":
-            decals(px, p, look, window, variant)
+            decals(px, p, look, window, variant, frame)
         elif p["kind"] == "drawn":
             strokes(px, p, look, window, variant)
         elif p["kind"] == "glow":
@@ -725,8 +739,7 @@ def image(px):
 
 # ---------- reference sheets ----------
 def ref_sheet(look, base):  # 4x4 full windows | 16 transitions over base (bits = index) | 16 height masks | animation frames
-    frames = max([p["frames"] for p in look["parts"] if p["kind"] == "liquid"] +
-                 [p["pulse_frames"] for p in look["parts"] if p["kind"] == "glow"] + [1])
+    frames = look_frames(look)
     W = MACRO * T
     sheet = Image.new("RGBA", (3 * W + frames * T, W))
     for i in range(16):
@@ -760,7 +773,7 @@ def dress_sheet(L):  # the dresser on grass, one row per dressed tag: its frames
     rows = []
     for t in tags:
         d = dress(base, [t])
-        n = max([p["frames"] for p in d["parts"] if p["kind"] == "liquid"] + [p["pulse_frames"] for p in d["parts"] if p["kind"] == "glow"] + [1])
+        n = look_frames(d)
         rows.append([image(full(d, (1, 2), 1, f)) for f in range(n)])
     W = max([len(r) for r in rows] + [1])
     sh = Image.new("RGBA", (W * T, max(len(rows), 1) * T))

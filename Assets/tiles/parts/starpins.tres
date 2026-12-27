@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TilePart" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tiles/TilePart.gd" id="1_tilepart"]
+
+[resource]
+script = ExtResource("1_tilepart")
+id = &"starpins"
+name = "Star pins ??"
+kind = &"decal"
+slots = Dictionary[StringName, StringName]({&"star": &"star.cool"})
+generator = &"pin"
+density = 4
+alpha = 0.7
+noise_seed = 223

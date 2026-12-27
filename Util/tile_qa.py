@@ -269,7 +269,7 @@ def declared(look):
 
 def colours_of(look, windows=MACRO * MACRO, variants=4):
     seen = {}
-    frames = max([p["frames"] for p in look["parts"] if p["kind"] == "liquid"] + [p["pulse_frames"] for p in look["parts"] if p["kind"] == "glow"] + [1])
+    frames = tf.look_frames(look)
     for w in range(windows):
         for v in range(variants):
             for f in range(frames):

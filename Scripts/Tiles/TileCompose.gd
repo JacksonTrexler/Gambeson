@@ -291,6 +291,8 @@ const DECAL := {  # generator -> [dx, dy, tone]: tone indexes the decal's own ra
 	&"thorn": [[-2, 0, 0], [-1, 0, 1], [0, 1, 1], [1, 1, 0], [2, 2, 1], [3, 2, 0], [0, -1, 0], [1, -2, 1], [1, -3, 0], [0, 2, 0],
 		[-1, 3, 1], [-2, 4, 0], [-1, -1, 3], [2, 1, 3], [0, 3, 3], [1, -1, 2]],  # a tangle of stems, pale thorns
 	&"star": [[0, 0, 3], [1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [2, 0, 1], [-2, 0, 1], [0, 2, 1], [0, -2, 1]],  # a four-point sparkle
+	&"pin": [[0, 0, 2]],  # wt9-starsky: one px, a faint star (a shape no wider than a px scatters over the whole tile)
+	&"glint": [[0, 0, 3], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]],  # a star that twinkles: a diagonal cross, never a plus (the heal sigil's shape)
 	&"bubble": [[0, -1, 3], [1, -1, 3], [-1, 0, 3], [2, 0, 1], [-1, 1, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]],  # a ring lit top-left
 }
 
@@ -343,7 +345,7 @@ static func sprite_cells(tex: Texture2D, n: int) -> Array:
 
 # Scattered marks by hash, kept off the cell's edges, in the decal's own (first) slot's ramp. density 0: one at the tile's centre + offset.
 # A decal with sprites draws one of them (by hash) instead of its generator.
-static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int) -> void:
+static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: Vector2i, variant: int, frame := 0) -> void:
 	assert(not part.slots.is_empty(), "decal %s: no slot" % part.id)
 	var r := ramp(part, part.slots.keys()[0], look)
 	var top := r.size() - 1
@@ -352,11 +354,16 @@ static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: 
 	var n := 1 if part.density <= 0 else h4(part.noise_seed, variant, w, 0) % (part.density + 1)
 	var s := clampi(part.size, 1, 3)
 	var wt := part.weight()
+	var pf := maxi(1, part.pulse_frames)
 	for k in n:
 		var h := h4(part.noise_seed, variant, w, k + 1)
 		var shape: Array = sprite_cells(part.sprites[h % part.sprites.size()], r.size()) if not part.sprites.is_empty() else DECAL.get(part.generator, [])
-		var ox := 3 + h % (TILE - 8)
-		var oy := 3 + (h >> 8) % (TILE - 8)
+		var ext := 0  # how far the shape reaches from its spot: under 2 scatters nearer the tile's edge (its marks never cross it), a wider one keeps 3 px off
+		for d: Array in shape:
+			ext = maxi(ext, maxi(absi(d[0]), absi(d[1])))
+		var m := 3 if ext >= 2 else 1 + ext * s
+		var ox := 3 + h % (TILE - 8) if ext >= 2 else m + h % (TILE - 2 * m)
+		var oy := 3 + (h >> 8) % (TILE - 8) if ext >= 2 else m + (h >> 8) % (TILE - 2 * m)
 		var flip := (h >> 16) & 1
 		if part.density <= 0:
 			ox = TILE / 2
@@ -364,9 +371,13 @@ static func decals(px: PackedByteArray, part: TilePart, look: TileLook, window: 
 			flip = 0
 		ox += part.offset.x
 		oy += part.offset.y
+		var tw := 0  # a twinkler's tone this frame: -1, 0, +1, 0 round its loop, at the mark's own phase
+		if k < part.twinkle and pf > 1:
+			var t := (frame + (h >> 20)) % pf
+			tw = mini(t, pf - t) - 1
 		for d: Array in shape:
-			var x: int = ox + (-d[0] if flip else d[0]) * s + (3 if flip else 0)
-			_mark(px, x, oy + d[1] * s, r[clampi(d[2] + part.shift, 0, top)], wt, s)
+			var x: int = ox + (-d[0] if flip else d[0]) * s + (3 if flip and ext >= 2 else 0)
+			_mark(px, x, oy + d[1] * s, r[clampi(d[2] + part.shift + tw, 0, top)], wt, s)
 
 
 # A drawn part's strokes: polylines "tone x,y x,y ..." in tile px (+ offset), a pen `size` wide, in its first slot's ramp. density 0: every
@@ -486,7 +497,7 @@ static func full_bytes(look: TileLook, window := Vector2i.ZERO, variant := 0, fr
 		px[i * 4 + 3] = 255
 	for p in look.parts:
 		if p.kind == &"decal":
-			decals(px, p, look, window, variant)
+			decals(px, p, look, window, variant, frame)
 		elif p.kind == &"drawn":
 			strokes(px, p, look, window, variant)
 		elif p.kind == &"glow":
@@ -791,7 +802,7 @@ static func full_prefix(look: TileLook, key: String, window: Vector2i, variant: 
 
 
 static func full_at(look: TileLook, prefix: String, window: Vector2i, variant: int, frame: int) -> Image:
-	var k := prefix + str(frame)
+	var k := prefix + str(frame if frame == 0 or look.animated() else 0)  # a still look is one image in every frame
 	var img: Image = _full.get(k)
 	if img == null:
 		img = Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, full_bytes(look, window, variant, frame))
@@ -842,7 +853,7 @@ static func frames(look: TileLook) -> int:
 	for p in look.parts:
 		if p.kind == &"liquid":
 			n = maxi(n, p.frames)
-		elif p.kind == &"glow":
+		elif p.animated():  # a glow's pulse, a twinkling decal's loop
 			n = maxi(n, p.pulse_frames)
 	return n
 

@@ -28,9 +28,10 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 @export var halo := 0  # 0-256: a look with this edge glows in `colour` by this weight on its own px touching higher ground (a void's rim; 1 px, seamless)
 
 @export_group("Decal")  # small marks scattered by hash, kept off the cell's edges (pebbles, tufts, cracks)
-@export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line), flake, blade, reed, leaf, thorn, star, bubble
+@export var generator := &"dot"  # dot (a pebble with its shadow), tuft (a blade fan), crack (a short dark line), flake, blade, reed, leaf, thorn, star, bubble, pin (one px), glint (a diagonal cross)
 @export var density := 0  # 0: one mark at the tile's centre (+ offset); n: up to n a tile, the hash picks 0..n (a prop: up to n in each quarter of its cell; drawn: n of its strokes)
 @export var sprites: Array[Texture2D] = []  # hand-drawn marks used instead of the generator, the hash picks one; drawn in its ramp by luma (tintable)
+@export var twinkle := 0  # 0: steady; n: the first n marks of a tile twinkle (a tone down, level, up, level over pulse_frames frames at fps, each at its own phase): TileSet frames, nothing a frame
 
 @export_group("Prop")  # one centred object, visual only unless its tags carry a rule
 @export var sprite: Texture2D  # its picture instead of a pattern, drawn in its first slot's ramp by luma (tintable)
@@ -46,11 +47,11 @@ const KINDS: Array[StringName] = [&"ground", &"edge", &"decal", &"prop", &"sheen
 @export_group("Glow")  # emissive specks with a soft halo, pulsing over a few frames (baked; no lights)
 @export var glow_level := 1  # 1-3: how many specks and how bright the halo
 @export var colour := Color8(240, 230, 150)  # the speck and halo colour (an edge part: its halo's)
-@export var pulse_frames := 3  # frames in a pulse (2-4)
+@export var pulse_frames := 3  # frames in a pulse (2-4; a twinkling decal's loop too)
 
 @export_group("Liquid")  # animated water, lava or ooze: the ground's tones with streaks moving frame to frame (ocean.gif: 7 frames)
 @export var frames := 7  # frames in its loop
-@export var fps := 6.0  # frames a second when played as tile animation
+@export var fps := 6.0  # frames a second when played as tile animation (a twinkling decal's too)
 
 @export_group("Cliff")  # the face at a height drop: a lit rim on the high side, a shadow below (south and east, 2.5)
 @export var rim := 40  # added to each channel of the high side's edge px
@@ -85,4 +86,4 @@ func weight() -> int:
 
 
 func animated() -> bool:
-	return kind == &"liquid" and frames > 1 or kind == &"glow" and pulse_frames > 1
+	return kind == &"liquid" and frames > 1 or kind == &"glow" and pulse_frames > 1 or kind == &"decal" and twinkle > 0 and pulse_frames > 1
