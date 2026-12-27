@@ -426,9 +426,9 @@ func _wear(slot: String, w: String) -> Dictionary:
 	var folk_rig := doll.rig_name() == UvFolk.RIG
 	if p and folk_rig and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, UvDoll.part_path(p).trim_prefix("res://")):
 		return refuse(&"no_room")  # both hands on the weapon (docs/folk/weapons.md; the Tavern greys it)
-	var c: UvDoll = ForgeLog.deep(doll)
+	var c := doll.copy()
 	_folk_put(c, slot, p)
-	if folk_rig:  # a two-handed weapon put on lets go of the off hand (FolkGrip.settled, the Tavern's rule)
+	if folk_rig and slot in ["weapon", "offhand"]:  # a two-handed weapon put on lets go of the off hand (FolkGrip.settled, the Tavern's rule)
 		for s: String in FolkGrip.settled(c.spec(), slot):
 			if s in ["weapon", "offhand"]:
 				_folk_put(c, s, null)
@@ -443,7 +443,7 @@ func _hair(style: String, ramp: String) -> Dictionary:
 		return refuse(&"bad_word", &"hair", 0, style)
 	if ramp != "" and ramp not in PartData.ramp_names("hair"):
 		return refuse(&"bad_word", &"hair", 1, ramp, [style])
-	var c: UvDoll = ForgeLog.deep(d)
+	var c := d.copy()
 	if style == "none":
 		if ramp != "":
 			return refuse(&"bad_word", &"hair", 1, ramp, [style])
@@ -506,7 +506,7 @@ func _garb(slot: String, sample: String, key: String, value: String) -> Dictiona
 	if not GARB_KINDS.has(slot):
 		return refuse(&"bad_word", &"garb", 0, slot)
 	var kind := _garb_kind(d, slot, sample)
-	var c: UvDoll = ForgeLog.deep(d)
+	var c := d.copy()
 	if sample == "none":
 		if key != "":
 			return refuse(&"bad_word", &"garb", 2, key, [slot, sample])
@@ -571,7 +571,7 @@ func _hold(hand: String, w: String) -> Dictionary:
 			return refuse(&"bad_word", &"hold", 1, w, [hand])
 		if not fi.fits(d.spec(), slot, UvDoll.part_path(p).trim_prefix("res://")):
 			return refuse(&"no_room")  # a two-hander in the off hand, or beside one (FolkItems.fits)
-	var c: UvDoll = ForgeLog.deep(d)
+	var c := d.copy()
 	_folk_put(c, slot, fi.in_hand(p, slot) if p else null)
 	return {writes = _doll_writes(d, c), shown = [p.shown() if p else "None"]}
 

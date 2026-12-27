@@ -146,7 +146,8 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	ok(LookSeam.beard(u) == &"open", "the key opens it past the rule")
 	u.free()
 	var mounted := []
-	LookSeam.mounts.append(func(_box: Control, unit: Unit, _b: LookBuilder) -> void: mounted.append(unit))
+	var probe := func(_box: Control, unit: Unit, _b: LookBuilder) -> void: mounted.append(unit)
+	LookSeam.mounts.append(probe)
 	var s := await _forge()
 	_start(s.current, "Prefab Duelist")
 	var look: UnitBuilder = await _tab(s, 2)
@@ -157,7 +158,7 @@ func test_the_look_tab_asks_only_the_seam() -> void:
 	ok(load("res://Dolls/prefab_duelist.tres").body != &"stout", "the shared doll file is not edited")
 	look.undo()
 	ok(look.item.doll.body != &"stout", "undo puts the body back")
-	LookSeam.mounts.clear()
+	LookSeam.mounts.erase(probe)  # (only its own: the dresser's mount stays)
 	Expanded.debug = _debug
 	s.free()
 

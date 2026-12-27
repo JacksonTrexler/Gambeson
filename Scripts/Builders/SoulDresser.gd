@@ -14,6 +14,9 @@ const THUMB := 32  # a grid cell's picture: the figure's cell
 const HEAD_SLOTS := ["head", "hair", "helmet", "hat"]  # their cells show the head up close
 const HEAD_CROP := Rect2i(8, 5, 16, 16)  # the head in the figure's cell
 const HANDS := {"main": "Main hand", "off": "Off hand"}  # hold's hands as slot chips (with FolkItems)
+const THUMBS_KEPT := 256  # thumbnails kept by the look they show (a pick redraws the grid: most of its looks were drawn before)
+
+static var _thumbs := {}  # the look a thumbnail shows (its doll's to_dict, and the crop) -> its texture
 
 var doll_of: Callable  # () -> UvDoll: the doll as it is now
 var apply: Callable  # (verb: StringName, words: Array) -> bool: makes every change
@@ -45,8 +48,11 @@ static func make(doll_of: Callable, apply: Callable) -> SoulDresser:
 	d.picks = VBoxContainer.new()
 	d.picks.name = &"Picks"
 	d.add_child(d.picks)
-	d.sync(doll_of.call())
 	return d
+
+
+func _ready() -> void:
+	sync(doll_of.call())
 
 
 # The Look tab's mount (LookSeam.mounts): a dresser for the unit's own UV doll, its picks the builder's verbs; the slot shown stays across redraws.
@@ -54,8 +60,8 @@ static func mount(box: Control, u: Unit, b: UnitBuilder) -> void:
 	if not u.doll is UvDoll:
 		return
 	var d := make(func() -> UvDoll: return u.doll, func(verb: StringName, words: Array) -> bool: return b.say_verb(verb, words).ok)
+	d.slot = str(b.get_meta(&"dress_slot", ""))
 	box.add_child(d)
-	d.show_slot(str(b.get_meta(&"dress_slot", d.slot)))
 	d.slot_shown.connect(func(s: String) -> void: b.set_meta(&"dress_slot", s))
 
 
@@ -165,18 +171,25 @@ func _cell(label: String, verb: StringName, words: Array) -> void:
 
 # The figure with a plan's writes on a copy of the doll: the cell (or the head, for a head slot) as a picture.
 func _thumb(plan: Dictionary) -> Texture2D:
-	var d: UvDoll = ForgeLog.deep(_scratch.doll)
+	var d := (_scratch.doll as UvDoll).copy()
 	for w: Array in plan.get("writes", []):
 		if String(w[0]).begins_with("doll/"):
 			d.set(String(w[0]).trim_prefix("doll/"), w[1])
+	var head := slot in HEAD_SLOTS
+	var key := JSON.stringify([d.to_dict(), head])
+	if _thumbs.has(key):
+		return _thumbs[key]
 	var img := d.still()
 	if img == null or img.is_empty():
 		return null
 	var cell := img.get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
-	if slot in HEAD_SLOTS:
+	if head:
 		cell = cell.get_region(HEAD_CROP)
 		cell.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
-	return ImageTexture.create_from_image(cell)
+	if _thumbs.size() >= THUMBS_KEPT:
+		_thumbs.erase(_thumbs.keys()[0])
+	_thumbs[key] = ImageTexture.create_from_image(cell)
+	return _thumbs[key]
 
 
 # A worn garment's choices (a pick each) and colours (a wheel and hex each), each said as `garb <slot> <sample> <key> <value>`.
