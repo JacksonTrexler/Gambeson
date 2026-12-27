@@ -23,4 +23,5 @@
 
 ## As built
 - `selftest`: 18 of 18 (11 check mutations incl. two each for SEAM/TAGS/TRAP, PARITY 1 px, 6 gate cases). `check`: 0 errors, 4 CONTRAST warnings; `--gate` 0 new; `--godot` PARITY 0 (6 looks). ~3 s each.
-- Sheet S/shot_wt2-tileqa/sheet.png (2176x6048) looked at: grass, rough? rows read; flags are the 4 CONTRAST boxes only; fields have no specks or seams; stone/grass border reads despite the luma flag (real only for rough+stone, near-identical luma).
+- Sheet S/shot_wt2-tileqa/sheet.png (2176x6048) looked at (grass, stone, wet_rock rows read closely): flags are the 4 CONTRAST boxes only; fields have no specks or seams; stone/grass border reads despite the luma flag (real only for rough+stone, near-identical luma).
+- Suite: 18669 checks, 0 failed (1833 tests) (start = same tree minus new tools; no test files touched). tile.py, skill.py checks ok.
