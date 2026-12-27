@@ -45,6 +45,55 @@ static func _held(c: Dictionary, item: String, hand_layer: String) -> bool:
 	return false
 
 
+# The frame's budget for cold work (FolkLive.cut_budget_ms): past it a unit keeps what it shows (an in-between its key, when drawn) and
+# draws it on a later frame; one that has waited cut_wait_frames takes the frame's one cut past the budget; no budget draws all at once.
+func test_cold_cuts_wait_on_the_budget() -> void:
+	FolkTree.forget()
+	var us: Array = []
+	for i in 4:
+		var u := Battle.from_role(lancin, load("res://Roles/fighter.tres"), "Folk%d" % i)
+		var d := UvDoll.new()
+		d.figure = FF % ["t0-tavern-ai", "a-wanderer-ai", "t0-tavern-ai", "a-wanderer-ai"][i]
+		d.material_tags = {"*": ["dirty"]} if i >= 2 else {}  # four looks: nothing shared
+		u.doll = d
+		tree.root.add_child(u)
+		us.append(u)
+	var L := FolkLive.current()
+	L.cut_budget_ms = 0.001  # the frame's first cut alone fits
+	L.cut_wait_frames = 1
+	var frame := func() -> void:  # a new frame (the suite runs within one)
+		FolkTree._b_frame = -1
+		for u: Unit in us:
+			u.folk_tree._wait_frame = -1
+	frame.call()
+	var was: Array = us.map(func(u: Unit) -> Dictionary: return u.folk_tree.current)
+	for u: Unit in us:
+		u.sprite.play(&"walk")
+		u.sprite.frame = 3
+		u.folk_tree.sync_host()
+	var moved: Array = range(4).filter(func(i: int) -> bool: return not is_same(us[i].folk_tree.current, was[i]))
+	ok(moved == [0], "one cold cut a frame past the budget: the first unit drawn, the rest keep their drawing (%s)" % [moved])
+	var waits: Array = []
+	for f in 4:
+		frame.call()
+		for u: Unit in us:
+			u.folk_tree.sync_host()
+		waits.append(us.filter(func(u: Unit) -> bool: return u.folk_tree._waited > 0).size())
+	ok(waits == [1, 0, 0, 0], "the rest drawn on later frames: the frame's first, and one that has waited takes the frame's one slot past the budget (waiting %s)" % [waits])
+	var cur: Dictionary = us[1].folk_tree.current
+	us[1].sprite.frame_progress = 0.6
+	frame.call()
+	us[0].sprite.frame = 5
+	us[0].folk_tree.sync_host()  # spends the frame
+	us[1].folk_tree.sync_host()
+	var key3: Dictionary = us[1].folk_tree.current
+	ok(is_same(key3, cur), "a cold in-between past the budget shows its key while it waits")
+	L.cut_budget_ms = 0
+	for u: Unit in us:
+		u.sprite.frame = 1
+		u.folk_tree.sync_host()
+	ok(us.all(func(u: Unit) -> bool: return u.folk_tree._waited == 0), "no budget: every unit draws at once")
+
 func test_live_by_default_timing_track() -> void:
 	ok(FolkRuntime.live(), "folk units play on the live tree by default (gambeson/folk/live_tree)")
 	var fig := UvFigure.json(FF % "t0-tavern-ai")

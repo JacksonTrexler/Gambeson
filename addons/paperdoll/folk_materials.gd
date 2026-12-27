@@ -268,12 +268,23 @@ static func apply(img: Image, fig: Dictionary, ctx: Dictionary, pose: Dictionary
 	var H := img.get_height()
 	var tagged := {}  # Vector2i -> [src, su, sv, tags]
 	var extra := extra_keys(st, img, own)  # "hands", "weapon_head": keys that pick pixels, not parts
+	if not st.has("tags_by"):
+		st["tags_by"] = {}
+	var by: Dictionary = st["tags_by"]  # Vector2i(src, colour) -> tags_of (the colour names the material): no text made per pixel
+	var mats: Dictionary = st["mat"]
 	for p: Vector2i in own:
 		var c := img.get_pixelv(p)
 		if c.a8 == 0:
 			continue
 		var o: Vector3i = own[p]
-		var tg := tags_of(st, o.x, String(st["mat"].get(c.to_rgba32() | 0xff, "")))
+		var rgba := c.to_rgba32() | 0xff
+		var bk := Vector2i(o.x, rgba)
+		var tg: Dictionary
+		if by.has(bk):
+			tg = by[bk]
+		else:
+			tg = tags_of(st, o.x, String(mats.get(rgba, "")))
+			by[bk] = tg
 		if extra.has(p):
 			tg = with_keys(st, tg, extra[p])
 		if not tg.is_empty():

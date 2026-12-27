@@ -52,12 +52,15 @@ const SHARED_MAX := 64
 static var _cut_total := 0  # cuts all looks keep (FolkLive.cuts_all_max)
 static var _use := 0  # a clock of drawings shown: each cut keeps when it last showed ("used"), the least recent go first
 # The frame's budget for cold work (FolkLive.cut_budget_ms): a new pose cut, an in-between solved. Past it a unit following its sprite
-# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame, at most cut_wait_frames late.
+# keeps what it shows (an in-between its key, if that's drawn) and tries again next frame; one that has waited cut_wait_frames takes the
+# frame's one slot past the budget.
 static var _b_frame := -1
 static var _b_spent := 0  # usec of cold work this frame
 static var _b_count := 0
+static var _b_over := false  # the frame's slot past the budget taken
 var _waited := 0  # frames this tree's wanted drawing has waited on the budget
 var _wait_frame := -1
+var _denied := ""  # the host key whose drawing waits (sync_host: a retry while the budget's still spent costs nothing)
 var playing := false
 var lit_material: Material  # lighting (folk_light.gd): the lit parts' material (FolkLightRig sets it), the glowing parts' (glow_material)
 var glow_material: Material
@@ -124,14 +127,28 @@ static func _drop_all() -> void:
 	_cut_total = 0
 
 
-# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first always, then while the frame's spent less than the budget, or
-# once its drawing has waited cut_wait_frames.
+# May a unit do cold work now (FolkLive.cut_budget_ms): the frame's first always, then while the frame's spent less than the budget; past
+# it, one drawing a frame that has waited cut_wait_frames.
 static func _budget_ok(waited: int) -> bool:
 	var ms := float(FolkLive.of(&"cut_budget_ms"))
 	if ms <= 0.0:
 		return true
 	_b_tick()
-	return _b_count == 0 or _b_spent < int(ms * 1000.0) or waited >= int(FolkLive.of(&"cut_wait_frames"))
+	if _b_count == 0 or _b_spent < int(ms * 1000.0):
+		return true
+	if not _b_over and waited >= int(FolkLive.of(&"cut_wait_frames")):
+		_b_over = true
+		return true
+	return false
+
+
+# Whether _budget_ok would let it (taking nothing).
+static func _budget_open(waited: int) -> bool:
+	var ms := float(FolkLive.of(&"cut_budget_ms"))
+	if ms <= 0.0:
+		return true
+	_b_tick()
+	return _b_count == 0 or _b_spent < int(ms * 1000.0) or (not _b_over and waited >= int(FolkLive.of(&"cut_wait_frames")))
 
 
 static func _b_tick() -> void:
@@ -140,6 +157,7 @@ static func _b_tick() -> void:
 		_b_frame = f
 		_b_spent = 0
 		_b_count = 0
+		_b_over = false
 
 
 static func _spent(t0: int) -> void:
@@ -489,7 +507,9 @@ func sync_host() -> void:
 	if j < 0:
 		step = 0
 	var key := "%s|%d|%d/%d|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash()]
-	if key != _host_key:
+	if key == _denied and key != _host_key and not _budget_open(_waited):
+		_wait_tick()
+	elif key != _host_key:
 		var sub: Dictionary = fr[i]
 		var kp := _key_pose(sub)
 		var p: Variant = kp
@@ -501,12 +521,12 @@ func sync_host() -> void:
 		if shown:
 			_host_key = key
 			_waited = 0
+			_denied = ""
 			if step == 0 and fx.is_empty():
 				_fill_clock(i)
 		else:  # past the frame's budget: an in-between shows its key while it waits (if drawn), else what's on show stays
-			if Engine.get_process_frames() != _wait_frame:
-				_wait_frame = Engine.get_process_frames()
-				_waited += 1
+			_denied = key
+			_wait_tick()
 			if step > 0 and FolkLive.of(&"inbetweens_wait"):
 				_put(_merged(UvFolk.pose_plus(kp, fx) if not fx.is_empty() else kp), sub, true, true)
 		var cell := int(UvFolk.R()["cell"])
@@ -516,6 +536,12 @@ func sync_host() -> void:
 		scale.x = -1.0 if host.flip_h else 1.0
 		position = Vector2(left + fw - host_pad if host.flip_h else left + host_pad, top)
 	visible = true
+
+
+func _wait_tick() -> void:
+	if Engine.get_process_frames() != _wait_frame:
+		_wait_frame = Engine.get_process_frames()
+		_waited += 1
 
 
 # FolkTreePose.inbetween of two key poses, once a look (the joints' whole-pixel solve is the costly part of a frame that's drawn already).
