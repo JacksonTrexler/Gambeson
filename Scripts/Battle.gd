@@ -5707,24 +5707,24 @@ func _relight(c: Vector2i) -> void:
 		zones.append(light_zone)
 
 
-# The map as its scene painted it: light ground found once (only when its tile set holds a light terrain at all: no cell scan otherwise).
+# The map as its scene painted it: light ground found once, by the tiles that carry a light terrain (no whole-map loop), and any layer's.
 func _light_scene() -> void:
 	var ts := map.tile_set
-	var any := false
 	for n in ts.get_source_count() if ts else 0:
-		var src := ts.get_source(ts.get_source_id(n)) as TileSetAtlasSource
+		var id := ts.get_source_id(n)
+		var src := ts.get_source(id) as TileSetAtlasSource
 		if src == null:
 			continue
 		for i in src.get_tiles_count():
 			var at := src.get_tile_id(i)
-			for alt in src.get_alternative_tiles_count(at):
-				var t: Terrain = src.get_tile_data(at, src.get_alternative_tile_id(at, alt)).get_custom_data("terrain")
-				any = any or (t != null and &"light" in t.tags)
+			for k in src.get_alternative_tiles_count(at):
+				var alt := src.get_alternative_tile_id(at, k)
+				var t: Terrain = src.get_tile_data(at, alt).get_custom_data("terrain")
+				if t != null and &"light" in t.tags:
+					for c in map.get_used_cells_by_id(id, at, alt):
+						_relight(c)
 	for c in layers:
-		any = any or &"light" in terrain(c).tags
-	if any:
-		for c in map.get_used_cells():
-			_relight(c)
+		_relight(c)
 
 
 # The tile beneath every layer: a trap laid in it, else what the map paints.
