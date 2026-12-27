@@ -133,14 +133,25 @@ static func noise(seed: int, cells: int, gx: float, gy: float) -> float:
 
 # ---- parts ----
 # The ground part's periodic macro texture: a tone index per px, P x P (P = TILE * MACRO).
+static func macro_key(g: TilePart) -> String:
+	return "%s/%d/%d/%d/%s/%s" % [g.id, g.noise_seed, g.scale, g.octaves, g.gain, g.cuts]
+
+
 static func macro_tones(g: TilePart) -> PackedByteArray:
-	var key := "%s/%d/%d/%d/%s/%s" % [g.id, g.noise_seed, g.scale, g.octaves, g.gain, g.cuts]
+	var key := macro_key(g)
 	if _macro.has(key):
 		return _macro[key]
-	var P := TILE * macro_size()
 	var out := PackedByteArray()
-	out.resize(P * P)
-	for y in P:
+	out.resize(TILE * macro_size() * TILE * macro_size())
+	macro_rows(g, out, 0, TILE * macro_size())
+	_macro[key] = out
+	return out
+
+
+# Rows y0 up to y1 of g's macro tones into out (P x P bytes): macro_tones() in one go, GroundLayer.prewarm() in bands (put_macro() keeps it).
+static func macro_rows(g: TilePart, out: PackedByteArray, y0: int, y1: int) -> void:
+	var P := TILE * macro_size()
+	for y in range(y0, y1):
 		for x in P:
 			var v := 0.0
 			var amp := 1.0
@@ -157,8 +168,10 @@ static func macro_tones(g: TilePart) -> PackedByteArray:
 				if v >= c:
 					k += 1
 			out[y * P + x] = k
-	_macro[key] = out
-	return out
+
+
+static func put_macro(g: TilePart, out: PackedByteArray) -> void:
+	_macro[macro_key(g)] = out
 
 
 # The 16 dual-grid masks of an edge profile, bits TL=1 TR=2 BL=4 BR=8, each TILE*TILE bytes (1 inside). A px samples

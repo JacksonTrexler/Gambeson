@@ -136,13 +136,36 @@ func repaint(c: Vector2i) -> void:
 		flush.call_deferred()
 
 
-# Recomposes every pending display cell now.
-func flush() -> void:
+# Cells whose ground was laid out of band (the Meadows' chunks as they stream in; docs/plans/wt4-scale.md): their 4 display cells each
+# compose over the next frames, ground_slice_ms of each, so a chunk never holds a frame (tileparts 3: under 30 ms a chunk on the target).
+func queue(cells: Array) -> void:
+	for c: Vector2i in cells:
+		for t in TOUCH:
+			_pending[c + t] = true
+	set_process(true)
+
+
+func _process(_dt: float) -> void:
+	if _pending.is_empty():
+		set_process(false)
+		return
+	flush(LookTuning.current().ground_slice_ms)
+
+
+# Recomposes every pending display cell now; with `budget` (ms), as many as fit in it (at least one), the rest left pending (queue()'s).
+func flush(budget := 0.0) -> void:
 	_queued = false
-	touched = _pending.size()
+	var t0 := Time.get_ticks_usec()
+	var todo: Array = _pending.keys()
+	var done := 0
+	touched = todo.size()
 	composed = 0
 	var lt := LookTuning.current()
-	for d in _pending:
+	for d in todo:
+		if budget > 0.0 and done > 0 and (Time.get_ticks_usec() - t0) / 1000.0 > budget:
+			break
+		done += 1
+		_pending.erase(d)
 		var looks := []
 		var any := false
 		for k in 4:
@@ -167,7 +190,6 @@ func flush() -> void:
 			_lay(wash, d, hl[0])
 			_lay(rims, d, hl[1])
 		_lay(over_layer, d, _over_slot(d))
-	_pending.clear()
 	_looks.clear()
 	_overs.clear()
 	_upload()
@@ -569,6 +591,82 @@ static func forget() -> void:
 	_used = 0
 	_saved = -1
 	_named.clear()
+
+
+# Warms the composer's caches while the game idles: what a first-ever battle's compose (the atlas not yet on disk) spends nearly all its
+# time on is each look's macro noise, its whole-tile image at each macro window and variant (and animation frame), and each edge's masks;
+# a signature's own compose is then native blits. Each shipped terrain with art in turn, grass first, ground_slice_ms of a frame at a time.
+# The atlas itself is not composed here (which signatures a map needs is its own), so a battle composes in a few ms a thousand cells.
+static var warmed := false  # prewarm() has begun
+static var warmed_done := false  # ...and finished
+static var warm_steps := 0  # the last prewarm()'s steps (a test reads)
+
+static func prewarm(tree: SceneTree, budget_ms := -1.0) -> void:
+	if warmed or not wanted():
+		return
+	warmed = true
+	warmed_done = false
+	warm_steps = 0
+	var slice := budget_ms if budget_ms >= 0.0 else LookTuning.current().ground_slice_ms
+	var lt := LookTuning.current()
+	var M := TileCompose.macro_size()
+	var from := Time.get_ticks_usec()
+	await tree.process_frame  # (the work starts next frame: the screen that asked draws first)
+	var shipped := _shipped()
+	var base: TileLook = null
+	var grass := named(&"Grass")
+	if grass and grass.art:
+		base = TileCompose.dress(grass.art, grass.tags)
+	shipped.sort_custom(func(a: Terrain, b: Terrain): return (a.name != &"Grass") < (b.name != &"Grass"))
+	var done := {}  # look key -> true: terrains share looks
+	for t: Terrain in shipped:
+		var lk := TileCompose.dress(t.art, t.tags)
+		if done.has(lk.key()):
+			continue
+		done[lk.key()] = true
+		var steps: Array[Callable] = []
+		var g := lk.ground()
+		if not TileCompose._macro.has(TileCompose.macro_key(g)):  # its noise in bands of rows: one look's is 50 ms whole
+			var P := TileCompose.TILE * M
+			var out := PackedByteArray()
+			out.resize(P * P)
+			for y in range(0, P, 16):
+				steps.append(TileCompose.macro_rows.bind(g, out, y, mini(y + 16, P)))
+			steps.append(TileCompose.put_macro.bind(g, out))
+		for f in mini(TileCompose.frames(lk), PAGE):
+			for w in M * M:
+				for v in maxi(1, lt.ground_variants):
+					steps.append(TileCompose.full.bind(lk, Vector2i(w % M, w / M), v, f))
+		for mv in TileCompose.mask_variants():
+			for bits in 16:
+				steps.append(TileCompose.mask_image_v.bind(lk.edge_part(), bits, mv))
+		if base and lk != base and (lk.edge_part().halo > 0 or TileCompose.has_props([lk])):  # halo and prop marks, per corner pattern against grass
+			for mv in TileCompose.mask_variants():
+				for bits in range(1, 15):
+					var cs := []
+					for k in 4:
+						cs.append(lk if bits & (1 << k) else base)
+					steps.append(TileCompose.compose_frames.bind(cs, Vector2i.ZERO, 0, 0, [0], true, mv, cs.map(func(x: TileLook): return x.key())))
+		for st in steps:
+			st.call()
+			warm_steps += 1
+			if (Time.get_ticks_usec() - from) / 1000.0 > slice:
+				await tree.process_frame
+				from = Time.get_ticks_usec()
+	warmed_done = true
+
+
+# The shipped terrains with art, in a fixed order.
+static func _shipped() -> Array[Terrain]:
+	named(&"")  # (fills _named)
+	var out: Array[Terrain] = []
+	var names := _named.keys()
+	names.sort()
+	for n in names:
+		var t: Terrain = _named[n]
+		if t.art:
+			out.append(t)
+	return out
 
 
 # How many signatures the shared atlas holds.
