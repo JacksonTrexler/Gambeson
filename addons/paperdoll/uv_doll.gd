@@ -165,7 +165,7 @@ static func dress(fig: Dictionary, on: Array) -> Dictionary:
 		if not p or not p.texture:
 			continue
 		var info := p.info()
-		var slot := String(info.get("slot", p.slot))
+		var slot := slot_of(p)
 		var path := p.texture.resource_path.trim_prefix("res://")
 		if is_piece(info):
 			stack.append([order.find(slot), stack.size(), path])
@@ -500,7 +500,24 @@ func to_dict() -> Dictionary:
 
 # How a save names a part: its .tres, else its image's file (a part made in code over a file), else the garb:// path of a garb part held
 # in memory (FolkGarb); "" for one with nothing to name it by.
+# The slot a part fills on this doll: its own, or the hand it was put in (meta folk_hand: either hand takes any item, FolkItems.in_hand).
+static func slot_of(p: SpritePart) -> String:
+	if p and p.has_meta(&"folk_hand"):
+		return String(p.get_meta(&"folk_hand"))
+	return String(p.info().get("slot", p.slot)) if p else ""
+
+
 static func part_path(p: SpritePart) -> String:
+	if p and p.has_meta(&"folk_hand"):  # held in the other hand: its path and the hand ("...#hand=weapon"), so a save keeps it
+		var q := p.duplicate() as SpritePart
+		q.remove_meta(&"folk_hand")
+		q.resource_path = ""
+		var base := p.resource_path if p.resource_path != "" and not p.resource_path.contains("::") else _part_path(q)
+		return base + "#hand=" + String(p.get_meta(&"folk_hand")) if base != "" else ""
+	return _part_path(p)
+
+
+static func _part_path(p: SpritePart) -> String:
 	if not p or not p.texture:
 		return ""
 	if p.resource_path != "" and not p.resource_path.contains("::"):
@@ -515,6 +532,9 @@ static func part_path(p: SpritePart) -> String:
 
 # A part back from part_path(): a .tres, an image (with its sidecar, as UvFigure.part reads it) or a garb:// part still held. Null if gone.
 static func part_at(path: String) -> SpritePart:
+	if path.contains("#hand="):  # a part held in the other hand (part_path)
+		var base := part_at(path.get_slice("#", 0))
+		return FolkItems.in_hand(base, path.get_slice("#hand=", 1)) if base else null
 	if path.begins_with("garb://"):
 		return FolkGarb._mem.get(path)
 	if not ResourceLoader.exists(path):

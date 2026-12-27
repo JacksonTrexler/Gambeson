@@ -489,7 +489,7 @@ static func prepare(fig: Dictionary) -> Dictionary:
 	var ctx := {"chosen": chosen, "texs": texs, "head": head, "eye": eye if not head.is_empty() else null, "lids": {},
 		"hair": UvFigure.dressed(fig["hair"], chosen) if fig.get("hair") and covers == "none" else {},
 		"helm": UvFigure.dressed(fig["helmet"], chosen) if fig.get("helmet") else {},
-		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {},
+		"eye_at": PartData.v2(PartData.table("bodies")["bodies"]["medium"]["eyes"]["at"][0]), "weapon": {"hand": FolkItems.main_hand(fig)} if fig.get("weapon") else {},
 		"head_at": Vector2i(-4, -8), "gap": 3, "darker": darker(fig.get("textures", []), chosen), "hair_at": Vector2i(-6, -10),
 		"helm_at": Vector2i(-6, -10), "skirt": "", "skirt_i": -1}
 	var ts: Array = fig.get("textures", [])
@@ -982,7 +982,7 @@ static func _held(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary, 
 	if not cache.has("hand"):
 		cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
 	var hand: Array = fr[String(cache["hand"])]
-	var g := posmod(int(hand[2]) + more, 16)
+	var g := 0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16)  # a symbol or an orb in the main hand stays upright
 	if not cache.has(g):
 		cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
 	UvFigure.put(img, cache[g], o + Vector2i(int(hand[0]), int(hand[1])))
@@ -998,7 +998,7 @@ static func _gleam(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary,
 	var tip := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	if fig.get("weapon"):
 		var hand: Array = fr[String(ctx["weapon"]["hand"])]
-		var wpx: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)]
+		var wpx: Dictionary = ctx["weapon"].get(0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16), {})
 		var far := Vector2i.ZERO
 		var best := -1
 		for k: Vector2i in wpx:
@@ -1026,6 +1026,7 @@ static func compose(fig: Dictionary, pad := 0) -> Array[Image]:
 		for p: Dictionary in A[n]["frames"]:
 			var pose := FolkBuild.posed(fig, full(style, p), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
 			pose = FolkGrip.gripped(fig, pose)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
+			pose = FolkItems.held(fig, pose, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
 			if fx.has(str(i)):
 				pose = pose_plus(pose, fx[str(i)])
 			out.append(frame(fig, ctx, pose, {"a": n, "k": k}, pad))  # a, k: the animation and frame (material tags' motion)
@@ -1105,6 +1106,7 @@ static func pose_of(fig: Dictionary, sub: Dictionary) -> Dictionary:
 	var st := stand(style)
 	var p := FolkBuild.posed(fig, full(style, fr[k]), st, n, k)  # its species and the response to the frame's motion (FolkBuild)
 	p = FolkGrip.gripped(fig, p)  # both hands on a two-handed weapon, or the off-hand item held (docs/folk/weapons.md)
+	p = FolkItems.held(fig, p, n)  # the hand items' tags on the arms (docs/folk/runtime.md)
 	return modified(winded(p, fig.get("wind"), k), fig.get("modifiers", []), n, k, st)
 
 
@@ -1130,6 +1132,9 @@ static func _weapon_set(fig: Dictionary, held: StringName = &"") -> String:
 	var gs := FolkGrip.weapon_set(fig)  # the set its grip in use plays (docs/folk/weapons.md)
 	if gs != "":
 		return gs
+	var ip: Variant = FolkItems.preset(fig)  # a catalogue item's set by its tags (docs/folk/runtime.md)
+	if ip != null:
+		return String(ip)
 	if fig.get("weapon"):
 		var info := UvFigure.part(fig["weapon"]).info()
 		if info.has("folk_set"):

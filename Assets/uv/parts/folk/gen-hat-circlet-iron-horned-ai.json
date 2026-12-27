@@ -66,11 +66,12 @@
   ],
   "horns": 4,
   "id": "iron-horned",
+  "peak": 0,
   "tags": [
    "metallic"
   ]
  },
- "garb_sig": "b57b727d",
+ "garb_sig": "929be832",
  "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
  "_garb": "Util/folk_garb.py circlet: fitted to garb_head; its gem and horns take its tags, then their own"
 }

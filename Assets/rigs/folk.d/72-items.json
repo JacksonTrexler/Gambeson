@@ -1,0 +1,335 @@
+{
+ "items": {
+  "_about": "Hand items: any item in either hand (docs/folk/runtime.md; python3 Util/folk_items.py build writes this). ??",
+  "catalogue": {
+   "duelist-sword": {
+    "part": "Assets/parts-sample/duelist-sword-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blade"
+    ]
+   },
+   "dagger": {
+    "part": "Assets/parts/weapon/dagger-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "blade",
+     "point"
+    ]
+   },
+   "axe": {
+    "part": "Assets/parts/weapon/axe-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blade"
+    ]
+   },
+   "mace": {
+    "part": "Assets/parts/weapon/mace-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "blunt"
+    ]
+   },
+   "warhammer": {
+    "part": "Assets/parts/weapon/warhammer-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "heavy"
+    ]
+   },
+   "bastard-sword": {
+    "part": "Assets/parts/weapon/bastard-sword-nne-ai.png",
+    "tags": [
+     "hand_half",
+     "blade"
+    ]
+   },
+   "claymore": {
+    "part": "Assets/parts/weapon/claymore-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "blade"
+    ]
+   },
+   "halberd": {
+    "part": "Assets/parts/weapon/halberd-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "reach"
+    ],
+    "slide": true
+   },
+   "maul": {
+    "part": "Assets/parts/weapon/maul-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "heavy"
+    ]
+   },
+   "staff": {
+    "part": "Assets/parts/weapon/staff-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "reach",
+     "staff",
+     "focus"
+    ],
+    "slide": true
+   },
+   "bow": {
+    "part": "Assets/parts/weapon/bow-n-ai.png",
+    "tags": [
+     "two_hand",
+     "bow"
+    ]
+   },
+   "holy-symbol": {
+    "part": "Assets/parts/weapon/holy-symbol-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "upright"
+    ]
+   },
+   "tome": {
+    "part": "Assets/parts/weapon/tome-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "upright",
+     "reads"
+    ]
+   },
+   "lantern": {
+    "part": "Assets/parts/weapon/lantern-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "hang",
+     "upright"
+    ]
+   },
+   "coin-pouch": {
+    "part": "Assets/parts/weapon/coin-pouch-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "hang",
+     "upright"
+    ]
+   },
+   "buckler": {
+    "part": "Assets/parts/weapon/buckler-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright"
+    ]
+   },
+   "round-shield": {
+    "part": "Assets/parts/weapon/round-shield-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "shield",
+     "upright"
+    ]
+   },
+   "wand": {
+    "part": "Assets/parts/weapon/wand-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "light",
+     "point",
+     "focus"
+    ],
+    "preset": "auto"
+   },
+   "orb": {
+    "part": "Assets/parts/weapon/orb-nne-ai.png",
+    "tags": [
+     "one_hand",
+     "focus",
+     "held_up",
+     "upright"
+    ],
+    "tip": [
+     0,
+     -3
+    ],
+    "preset": "auto"
+   }
+  },
+  "_presets": "tag presets: the first rule whose tags the main-hand item all has names its weapon set (the old per-weapon sets); an upright item (a symbol, an orb, a tome) takes none: the style's own arms",
+  "presets": [
+   [
+    [
+     "upright"
+    ],
+    ""
+   ],
+   [
+    [
+     "bow"
+    ],
+    "bow"
+   ],
+   [
+    [
+     "two_hand",
+     "reach"
+    ],
+    "pole"
+   ],
+   [
+    [
+     "two_hand",
+     "heavy"
+    ],
+    "maul"
+   ],
+   [
+    [
+     "two_hand"
+    ],
+    "twohand"
+   ],
+   [
+    [
+     "hand_half"
+    ],
+    "bastard"
+   ],
+   [
+    [
+     "staff"
+    ],
+    "staff"
+   ],
+   [
+    [
+     "heavy"
+    ],
+    "heavy"
+   ],
+   [
+    [
+     "one_hand"
+    ],
+    "standard"
+   ]
+  ],
+  "_classes": "tags of a part the catalogue doesn't list, from its sidecar's class (then its grip and hold add theirs)",
+  "classes": {
+   "blade": [
+    "one_hand",
+    "blade"
+   ],
+   "dagger": [
+    "one_hand",
+    "light",
+    "blade",
+    "point"
+   ],
+   "axe": [
+    "one_hand",
+    "blade"
+   ],
+   "heavy": [
+    "one_hand",
+    "heavy"
+   ],
+   "polearm": [
+    "two_hand",
+    "reach"
+   ],
+   "staff": [
+    "one_hand",
+    "reach",
+    "staff",
+    "focus"
+   ],
+   "bow": [
+    "two_hand",
+    "bow"
+   ],
+   "tome": [
+    "one_hand",
+    "upright"
+   ],
+   "shield": [
+    "one_hand",
+    "shield",
+    "upright"
+   ],
+   "unarmed": [
+    "one_hand"
+   ]
+  },
+  "_holds": "the off hand's hold by its item's tags (the first that matches; grips.offhand.holds has the arm angles); a sidecar's own hold wins",
+  "holds": [
+   [
+    "shield",
+    "cover"
+   ],
+   [
+    "hang",
+    "hang"
+   ],
+   [
+    "held_up",
+    "present"
+   ],
+   [
+    "upright",
+    "grip"
+   ],
+   [
+    "reach",
+    "grip"
+   ],
+   [
+    "one_hand",
+    "guard"
+   ]
+  ],
+  "_carry": "a held_up item in the main hand: carried before the body (the far arm at this hold plus half the frame's swing) in these animations",
+  "carry": {
+   "anims": [
+    "idle",
+    "walk",
+    "run",
+    "ready",
+    "waiting",
+    "walk_in",
+    "walk_out",
+    "run_in",
+    "run_out",
+    "ready_in",
+    "ready_out"
+   ],
+   "hold": [
+    12,
+    96
+   ],
+   "follow": 0.5
+  },
+  "_off_turn": "an off-hand item that isn't upright (a dagger, a wand) points this many 22.5 degree turns from its rest (forward and up)",
+  "off_turn": 1,
+  "gate": "focus"
+ },
+ "grips": {
+  "offhand": {
+   "holds": {
+    "present": [
+     20,
+     64
+    ],
+    "guard": [
+     -4,
+     56
+    ]
+   }
+  }
+ }
+}

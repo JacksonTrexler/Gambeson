@@ -1,0 +1,50 @@
+{
+ "title": "small hunchback orc with a tiara, a sword and an orb ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "species": "orc",
+ "body": "small",
+ "build": {
+  "posture": 3
+ },
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-winged-ai.png",
+  "Assets/uv/pieces/folk/cuirass-ai.png",
+  "Assets/uv/pieces/folk/pauldrons-ai.png",
+  "Assets/uv/pieces/folk/cuisses-ai.png",
+  "Assets/uv/pieces/folk/greaves-ai.png",
+  "Assets/uv/pieces/folk/gauntlets-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "curly",
+  "ramp": "#8a44c0",
+  "seed": 3
+ },
+ "weapon": "Assets/parts-sample/duelist-sword-nne-ai.png",
+ "offhand": "Assets/parts/weapon/orb-nne-ai.png",
+ "element": "arcane",
+ "ramps": {
+  "skin": "#5f8a4a",
+  "eye": "#f070b8",
+  "hair": "#8a44c0",
+  "armor": "steel",
+  "pants": "slate",
+  "boots": "brown"
+ },
+ "garb": {
+  "circlet": {
+   "id": "tiara",
+   "color": "#e0c058",
+   "gem": "#e04890",
+   "peak": 3,
+   "gem_tags": [
+    "radiating=#ff70b0"
+   ]
+  }
+ }
+}

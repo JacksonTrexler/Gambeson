@@ -1,0 +1,17 @@
+{
+ "title": "boot wing ??",
+ "ai": true,
+ "kind": "part",
+ "rig": "folk",
+ "materials": {
+  "accessory": [
+   "#9c9cae",
+   "#c8c8d6",
+   "#eeeef6"
+  ]
+ },
+ "joint": [
+  2,
+  2
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "title": "winged boots ??",
+ "ai": true,
+ "kind": "piece",
+ "rig": "folk",
+ "slot": "boots",
+ "materials": {
+  "boots": [
+   "#241a12",
+   "#36271b",
+   "#4a3626",
+   "#5e4632"
+  ]
+ },
+ "attach": [
+  {
+   "part": "Assets/uv/parts/folk/boot-wing-ai.png",
+   "joint": "ankle",
+   "at": [
+    -1,
+    -1
+   ],
+   "_": "a wing at each heel: the near one over the leg, the far one behind"
+  }
+ ]
+}

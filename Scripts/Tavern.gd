@@ -34,6 +34,7 @@ const BEARD_LENGTHS := ["stubble", "short", "long", "flowing"]  # FolkHair beard
 const FIGURE_PRESETS := ["g-wizard-gray-ai", "h-wizard-fire-ai", "j-cleric-sun-ai", "j-cleric-battle-ai", "k-warlock-violet-ai",
 		"k-warlock-horned-ai"]  # whole garb figures to start from, after the presets
 const FIGURES := "res://Assets/uv/folk/figures/%s.json"
+const RUNTIME := "res://Assets/uv/folk/runtime/"  # looks only the live part tree draws (docs/folk/runtime.md: items in the other hand, wings at the heels)
 const GARB_PICKS := {"hat": [["kind", "kinds"], ["pattern", "patterns"], ["flop_dir", "flop_dirs"]],
 		"robe": [["pattern", "patterns"], ["sleeves", "sleeves"], ["length", "lengths"], ["hood", "hoods"], ["stole", "stoles"],
 			["symbol", "symbols"], ["belt_style", "belt_styles"], ["hem", "hems"]]}  # a garment's choices: its key, the garb overlay's list
@@ -390,6 +391,10 @@ static func presets() -> PackedStringArray:
 	for n: String in FIGURE_PRESETS:
 		if FileAccess.file_exists(FIGURES % n):
 			out.append(FIGURES % n)
+	if FolkRuntime.live() and DirAccess.dir_exists_absolute(RUNTIME):
+		for f in DirAccess.get_files_at(RUNTIME):
+			if f.ends_with(".json"):
+				out.append(RUNTIME + f)
 	return out
 
 
@@ -472,7 +477,7 @@ func slot_list() -> Array:
 # The part the look holds in a slot now: the piece in it, its anchored part, or null (bare, or the spec's own).
 func holding(slot: String) -> SpritePart:
 	for p: SpritePart in doll.pieces:
-		if p and String(p.info().get("slot", p.slot)) == slot:
+		if p and UvDoll.slot_of(p) == slot:
 			return p
 	return null
 
@@ -519,13 +524,14 @@ func show_slot(slot: String) -> void:
 		none.pressed.connect(pick.bind(slot, null))
 	if none and slot in ["hair", "beard"]:  # None: no part and nothing made for the face
 		none.button_pressed = none.button_pressed and (doll.spec().get(slot + "_spec", {}) as Dictionary).is_empty()
-	for p: SpritePart in UvCatalog.options(rig, slot):
+	var hands := rig == UvFolk.RIG and slot in [FolkItems.MAIN, FolkItems.OFF]
+	for p: SpritePart in (FolkItems.options(rig) if hands else UvCatalog.options(rig, slot)):  # a hand: any item (docs/folk/runtime.md)
 		var b := _cell(p.shown() if p.title != "" else p.texture.resource_path.get_file().get_basename(), _thumb(slot, p), group)
 		b.button_pressed = now == p if is_piece else p.texture.resource_path.trim_prefix("res://") == cur
 		b.pressed.connect(pick.bind(slot, p))
-		if rig == UvFolk.RIG and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
-			b.disabled = true  # greyed out: both hands are on the weapon (docs/folk/weapons.md)
-			b.tooltip_text = "Both hands are on the weapon"
+		if hands and not FolkItems.fits(doll.spec(), slot, p.texture.resource_path.trim_prefix("res://")):
+			b.disabled = true  # greyed out: both hands are on the weapon, or a two-handed item can't go in the off hand (docs/folk/weapons.md)
+			b.tooltip_text = "Both hands are on the weapon" if slot == FolkItems.OFF and not FolkGrip.offhand_free(doll.spec()) else "It needs both hands"
 	if rig == UvFolk.RIG and slot in ["hair", "beard"]:  # made on the spot for this face, in its hair colour (FolkHair)
 		var mine: Dictionary = doll.spec().get(slot + "_spec", {}) if doll.spec().get(slot + "_spec") is Dictionary else {}
 		for v: String in (HAIR_STYLES if slot == "hair" else BEARD_LENGTHS):
@@ -582,8 +588,10 @@ static func _still(d: UvDoll) -> Image:
 static func _put(d: UvDoll, slot: String, p: SpritePart) -> void:
 	var keep: Array[SpritePart] = []
 	for q: SpritePart in d.pieces:
-		if q and String(q.info().get("slot", q.slot)) != slot:
+		if q and UvDoll.slot_of(q) != slot:
 			keep.append(q)
+	if p and slot in [FolkItems.MAIN, FolkItems.OFF] and d.rig_name() == UvFolk.RIG:
+		p = FolkItems.in_hand(p, slot)  # either hand takes any item (docs/folk/runtime.md)
 	if p:
 		keep.append(p)
 	d.pieces = keep

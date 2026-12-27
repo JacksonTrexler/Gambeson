@@ -228,16 +228,17 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the weapon, under the body unless held over it
 	var wlayer := {}
-	if fig.get("weapon"):
+	if fig.get("weapon"):  # the main hand's item (docs/folk/runtime.md: any item, either hand)
 		var cache: Dictionary = ctx["weapon"]
 		if not cache.has("hand"):
-			cache["hand"] = UvFigure.weapon(fig["weapon"], 0, ctx["chosen"])[1]
+			cache["hand"] = FolkItems.main_hand(fig)
 		var hand: Array = fr[String(cache["hand"])]
-		var g := posmod(int(hand[2]) + grip, 16)
+		var g := 0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + grip, 16)  # a symbol, an orb, a tome held upright
 		if not cache.has(g):
 			cache[g] = UvFigure.weapon(fig["weapon"], g, ctx["chosen"])[0]
 		var side := String(cache["hand"]).substr(5)
-		wlayer = _layer("weapon", "wrist_" + side, _moved(cache[g], O + Vector2i(int(hand[0]), int(hand[1]))), null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO})
+		var wpx := slid(fig["weapon"], _moved(cache[g], O + Vector2i(int(hand[0]), int(hand[1]))), g, O + Vector2i(int(hand[0]), int(hand[1])), fig)
+		wlayer = _layer("weapon", "wrist_" + side, wpx, null, {"src": FolkMaterials.WEAPON, "ref": Vector2i.ZERO, "item": "main"})
 		if not over:
 			layers.append(wlayer)
 	# the body's parts in the skin's order
@@ -265,6 +266,7 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 				if (texels[k] as Vector3i).y == tv and px.has(k):
 					collar[k] = px[k]
 			layers.append(_layer("torso_front", "torso", collar, rk, {"trunk": true, "own": bown}))
+	_attach(fig, ctx, joints, layers)  # small parts riding a joint (a wing at each heel of winged boots)
 	# move the collar over the neck: it was put right after the torso's back
 	for i in layers.size():
 		if layers[i]["name"] == "torso_front":
@@ -313,13 +315,163 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 					if _top_body(layers, k) == i:
 						top[k] = L["px"][k]
 				placed.append(_layer(String(L["name"]) + ":grip", L["node"], top, null, {"own": L["own"]}))
+	_offhand(fig, ctx, fr, O, pose, layers, placed)  # the near hand's item (as FolkGrip.offhand draws it in UvFolk.frame)
 	if FolkMaterials.owners(fig, ctx) != null:  # material tags: what they change over the whole, on the part that shows there
 		placed.append_array(_materials(fig, ctx, pose, sub, placed))
 	if sub.get("gleam", false) or pose.get("gleam", false):
 		placed.append(_layer("gleam", "wrist_r", _gleam(fig, ctx, fr, O, grip)))
+	if pose.get("energy") or pose.get("fx"):  # a pose's magic energy (FolkCompose.energy over the whole), on the parts nearest it
+		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
 	for i in placed.size():
 		placed[i]["z"] = i
 	return {"layers": placed, "joints": joints, "pose": pose}
+
+
+# Attachments (docs/folk/runtime.md): a texture piece's sidecar "attach": [{part, joint, at}] puts the part (its own "joint" pixel)
+# at that joint plus at, on that joint, so it moves with it: joint "ankle", "knee", "wrist", "elbow", "hip" or "shoulder" means both
+# sides (the near one, _r, over its limb; the far one, _l, behind the far limb), or a side's own joint name (ankle_l) or head/torso/pelvis.
+# Only the live tree draws them (the baked frames have no place for a part past the body's texels).
+static func _attach(fig: Dictionary, ctx: Dictionary, joints: Dictionary, layers: Array) -> void:
+	if not ctx.has("_attach"):
+		var list: Array = []
+		for t: String in fig.get("textures", []):
+			for a: Dictionary in UvFigure.part(t).info().get("attach", []):
+				var px := UvFigure.dressed(String(a["part"]), ctx["chosen"])
+				var j := PartData.v2(UvFigure.part(String(a["part"])).info().get("joint", [0, 0]))
+				var names: Array = [String(a["joint"])]
+				if String(a["joint"]) in ["ankle", "knee", "wrist", "elbow", "hip", "shoulder"]:
+					names = [String(a["joint"]) + "_l", String(a["joint"]) + "_r"]
+				for n: String in names:
+					list.append({"name": "attach:%s@%s" % [String(a["part"]).get_file().get_basename(), n], "joint": n, "px": px, "at": PartData.v2(a.get("at", [0, 0])) - j})
+		ctx["_attach"] = list
+	for a: Dictionary in ctx["_attach"]:
+		var n := String(a["joint"])
+		if not joints.has(n):
+			continue
+		var L := _layer(String(a["name"]), n, _moved(a["px"], (joints[n] as Vector2i) + (a["at"] as Vector2i)))
+		var limb := {"ankle_l": "foot_l", "knee_l": "shin_l", "hip_l": "thigh_l", "wrist_l": "hand_l", "elbow_l": "forearm_l", "shoulder_l": "upper_arm_l",
+			"ankle_r": "foot_r", "knee_r": "shin_r", "hip_r": "thigh_r", "wrist_r": "hand_r", "elbow_r": "forearm_r", "shoulder_r": "upper_arm_r"}
+		var at := layers.size()
+		var far := n.ends_with("_l")
+		for i in layers.size():  # the far side's under its whole limb, the near side's over its limb's last part
+			var nm := String(layers[i]["name"])
+			if far and nm == String(limb.get(n, "")).replace("foot", "thigh").replace("shin", "thigh").replace("hand", "upper_arm").replace("forearm", "upper_arm"):
+				at = i
+				break
+			if not far and nm == String(limb.get(n, "")):
+				at = i + 1
+		layers.insert(at, L)
+
+
+# An item's pixels (placed in the cell) slid toward its far end, a pixel at a time, until none is below the ground row, when its lowest
+# went two or more rows under it on a body shorter than the one it was drawn for (its sidecar's "body": a staff on a halfling, the hand
+# lower down the shaft); only while the hand still holds the item (one of its pixels within a pixel of the hand). Items without "slide"
+# in the catalogue, and any on a body as tall as theirs, as drawn (a medium staff's butt goes into the ground as it always has).
+static func slid(path: Variant, px: Dictionary, g: int, hand: Vector2i, fig: Dictionary = {}) -> Dictionary:
+	if px.is_empty() or not FolkItems.entry(path).get("slide", false) or fig.is_empty():
+		return px
+	var drawn: Dictionary = (UvFolk.R()["bodies"] as Dictionary).get(String(FolkGrip.side(FolkItems._rel(path)).get("body", "medium")), {})
+	if drawn.is_empty() or _height(FolkBuild.body_of(fig)) >= _height(drawn):
+		return px
+	var gy := int(UvFolk.R()["origin"][1])
+	var low := -999
+	for k: Vector2i in px:
+		low = maxi(low, k.y)
+	if low <= gy + 1:
+		return px
+	var far := Vector2i.ZERO  # the item's far end above the hand: the direction the hand slides it
+	var best := -1
+	for k: Vector2i in px:
+		var q := k - hand
+		if q.y < 0 and q.x * q.x + q.y * q.y > best:
+			best = q.x * q.x + q.y * q.y
+			far = q
+	if best <= 0:
+		return px
+	var tx := float(far.x) / sqrt(float(best))
+	var ty := float(far.y) / sqrt(float(best))
+	for n in range(1, 13):
+		var d := Vector2i(UvFolk.rnd(tx * n), UvFolk.rnd(ty * n))
+		if low + d.y > gy:
+			continue
+		var held := false
+		for k: Vector2i in px:
+			var q := k + d - hand
+			if absi(q.x) <= 1 and absi(q.y) <= 1:
+				held = true
+				break
+		if not held:
+			return px
+		return _moved(px, d)
+	return px
+
+
+static func _height(B: Dictionary) -> float:
+	return float(B["leg"][0]) + float(B["leg"][1]) + float(B["torso"][0]) + float(B["neck"][0])
+
+
+# The off hand's item as a layer on the near wrist, drawn as FolkGrip.offhand draws it: at its turn (FolkItems.off_turn), over the body
+# with the near hand's fingers round its handle (a shield covers the hand); under everything (only where nothing is drawn) while the near
+# arm is behind. layers: the body and head layers (for the fingers); placed: the layers so far, added to.
+static func _offhand(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, layers: Array, placed: Array) -> void:
+	if not FolkGrip.offhand_drawn(fig):
+		return
+	var page := String((FolkGrip.side(fig["offhand"]).get("pages", {}) as Dictionary).get(String(pose.get("book", "")), ""))  # an open tome's page
+	var key := "offhand:" + page if page != "" else "offhand"
+	if not ctx.has(key):
+		ctx[key] = UvFigure.weapon(page if page != "" else String(fig["offhand"]), FolkItems.off_turn(fig), ctx["chosen"])[0]
+	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
+	if FolkGrip.allowed(fig).size() == 2:
+		at += PartData.v2(FolkGrip.side(fig["offhand"]).get("nudge_half", [0, 0]))
+	var px := slid(fig["offhand"], _moved(ctx[key], at), FolkItems.off_turn(fig), at, fig)
+	var L := _layer("offhand", "wrist_l", px, null, {"item": "off"})
+	if "al" in (pose.get("back", []) as Array):
+		placed.insert(0, L)  # only where nothing else is drawn
+		return
+	placed.append(L)
+	if FolkItems.hold_name(fig["offhand"]) == "cover":
+		return
+	for i in layers.size():  # the near hand's fingers round its handle (the hands' pixels on top, as UvFolk.frame puts them back)
+		var H: Dictionary = layers[i]
+		if not H.get("gloves", false):
+			continue
+		var top := {}
+		for k: Vector2i in H["px"]:
+			if absi(k.x - at.x) <= 2 and absi(k.y - at.y) <= 2 and _top_body(layers, k) == i:
+				top[k] = H["px"][k]
+		if not top.is_empty():
+			placed.append(_layer(String(H["name"]) + ":fingers", H["node"], top, null, {"own": H["own"]}))
+
+
+# A pose's energy (FolkCompose.energy over the composite: its stamps and the light it throws on what's beside it) as overlay layers, one
+# per joint of the part nearest each changed pixel.
+static func _energy(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, pose: Dictionary, sub: Dictionary, placed: Array) -> Array:
+	var cell := int(UvFolk.R()["cell"])
+	var img := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+	var node_at := {}
+	for L: Dictionary in placed:
+		UvFigure.put(img, L["px"], Vector2i.ZERO)
+		for k: Vector2i in L["px"]:
+			if k.x >= 0 and k.y >= 0 and k.x < cell and k.y < cell:
+				node_at[k] = L["node"]
+	var before := img.duplicate() as Image
+	FolkCompose.energy(img, fig, ctx, fr, o, pose, sub)
+	var by := {}
+	for y in cell:
+		for x in cell:
+			var c := img.get_pixel(x, y)
+			if c.a8 > 0 and c.to_rgba32() != before.get_pixel(x, y).to_rgba32():
+				var k2 := Vector2i(x, y)
+				var nd := String(node_at[k2]) if node_at.has(k2) else (_nearest(node_at, k2) if not node_at.is_empty() else "pelvis")
+				if not by.has(nd):
+					by[nd] = {}
+				by[nd][Vector2i(x, y)] = c
+	var out: Array = []
+	var nodes: Array = by.keys()
+	nodes.sort()
+	for nd: String in nodes:
+		out.append(_layer("energy@" + nd, nd, by[nd]))
+	return out
 
 
 # The material tags' changes (FolkMaterials.apply over the composite, with each pixel's owner as UvFolk.frame records it), as overlay
@@ -351,7 +503,8 @@ static func _materials(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub: 
 		for x in cell:
 			var c := img.get_pixel(x, y)
 			if c.a8 > 0 and c.to_rgba32() != before.get_pixel(x, y).to_rgba32():
-				var nd := String(node_at.get(Vector2i(x, y), _nearest(node_at, Vector2i(x, y))))
+				var k2 := Vector2i(x, y)
+				var nd := String(node_at[k2]) if node_at.has(k2) else _nearest(node_at, k2)
 				if not by.has(nd):
 					by[nd] = {}
 				by[nd][Vector2i(x, y)] = c
@@ -447,7 +600,7 @@ static func _gleam(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 	var tip := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
 	if fig.get("weapon"):
 		var hand: Array = fr[String(ctx["weapon"]["hand"])]
-		var wpx: Dictionary = ctx["weapon"][posmod(int(hand[2]) + more, 16)]
+		var wpx: Dictionary = ctx["weapon"].get(0 if FolkItems.upright(fig["weapon"]) else posmod(int(hand[2]) + more, 16), {})
 		var far := Vector2i.ZERO
 		var best := -1
 		for k: Vector2i in wpx:

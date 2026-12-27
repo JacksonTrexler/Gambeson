@@ -331,7 +331,7 @@ static func gripped(fig: Dictionary, pose: Dictionary) -> Dictionary:
 		return _with(pose, "al", int(ul[0]), int(ul[1]))
 	if offhand_drawn(fig) and not pose.get("own_hand", false):  # a frame with "own_hand" poses the near arm itself: the item stays in that hand
 		var Hh: Dictionary = rules().get("offhand", {})
-		var hold2: Array = (Hh.get("holds", {}) as Dictionary).get(String(side(fig["offhand"]).get("hold", "")), Hh.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover)
+		var hold2: Array = (Hh.get("holds", {}) as Dictionary).get(FolkItems.hold_name(fig["offhand"]), Hh.get("hold", [6, 64]))  # its sidecar's hold (hang, grip, cover), else its tags' (FolkItems)
 		var st := UvFolk.stand(UvFolk.style_of(fig))
 		var sway := (float(pose["al"][0]) - float(st["al"][0])) * float(Hh.get("follow", 0.5))
 		return _with(pose, "al", UvFolk.rnd(float(hold2[0]) + sway), UvFolk.rnd(float(hold2[1]) + sway))
@@ -347,7 +347,7 @@ static func offhand(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary
 	var page := String((side(fig["offhand"]).get("pages", {}) as Dictionary).get(String(pose.get("book", "")), ""))  # an open tome's page (docs/folk/tome.md)
 	var key := "offhand:" + page if page != "" else "offhand"
 	if not ctx.has(key):
-		ctx[key] = UvFigure.weapon(page if page != "" else String(fig["offhand"]), int((rules().get("offhand", {}) as Dictionary).get("turn", 0)), ctx["chosen"])[0]
+		ctx[key] = UvFigure.weapon(page if page != "" else String(fig["offhand"]), FolkItems.off_turn(fig), ctx["chosen"])[0]
 	var px: Dictionary = ctx[key]
 	var at := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	if allowed(fig).size() == 2:  # beside a hand-and-a-half weapon: the item's own nudge (Util/folk_grip.py alike)
@@ -358,7 +358,7 @@ static func offhand(img: Image, fig: Dictionary, ctx: Dictionary, fr: Dictionary
 		if p.x >= 0 and p.y >= 0 and p.x < img.get_width() and p.y < img.get_height():
 			if not (behind and img.get_pixelv(p).a8 != 0):
 				img.set_pixelv(p, px[k])
-	if behind or String(side(fig["offhand"]).get("hold", "")) == "cover":
+	if behind or FolkItems.hold_name(fig["offhand"]) == "cover":
 		return
 	for k: Vector2i in hands:  # the near hand's fingers round its handle
 		if absi(k.x - at.x) <= 2 and absi(k.y - at.y) <= 2:

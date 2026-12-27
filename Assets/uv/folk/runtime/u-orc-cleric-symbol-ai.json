@@ -1,0 +1,31 @@
+{
+ "title": "orc cleric with a holy symbol ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "cleric",
+ "body": "large",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/brigandine-ai.png",
+  "Assets/uv/pieces/folk/pauldrons-ai.png",
+  "Assets/uv/pieces/folk/tassets-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "weapon": "Assets/parts/weapon/holy-symbol-nne-ai.png",
+ "ramps": {
+  "skin": "#5f8a4a",
+  "armor2": "crimson",
+  "armor": "dark",
+  "eye": "#c03020"
+ },
+ "hair": "Assets/uv/parts/folk/smooth-hair-ai.png",
+ "species": "orc",
+ "element": "holy",
+ "tags": [
+  "cleric"
+ ]
+}

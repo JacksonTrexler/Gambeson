@@ -953,9 +953,21 @@ def circlet_px(head_px, eye_at, cfg, pal):
         out[(x, cy)] = ts[t] + (255,)
         comp["circlet"].add((x, cy))
         comp["horn"].discard((x, cy))
+    pk = int(cfg.get("peak", 0))  # a tiara's peak (docs/folk/runtime.md): a raised point over the brow's middle, its gem set in it
+    cx = (x0 + x1) // 2
+    if pk > 0:
+        pts = [((cx - 1, cy - 1), 2), ((cx, cy - 1), 3), ((cx + 1, cy - 1), 1)]
+        if pk >= 2:
+            pts.append(((cx, cy - 2), 3))
+        if pk >= 3:
+            pts += [((cx, cy - 3), 3), ((cx - 3, cy - 1), 2), ((cx + 3, cy - 1), 1)]
+        for p, t in pts:
+            out[p] = ts[t] + (255,)
+            comp["circlet"].add(p)
+            comp["horn"].discard(p)
     if cfg["gem"]:
         g = pal["circlet_gem"]
-        for p, t in (((x1 - 1, cy), 2), ((x1 - 1, cy - 1), 3)):
+        for p, t in ((((cx, cy - 1), 2), ((cx, cy), 3)) if pk > 0 else (((x1 - 1, cy), 2), ((x1 - 1, cy - 1), 3))):
             out[p] = g[t] + (255,)
             comp["gem"].add(p)
             comp["circlet"].discard(p)

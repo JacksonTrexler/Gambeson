@@ -181,7 +181,8 @@ func test_reactions() -> void:
 	ok(fx2 != null and fx2 != fx and not fx2.is_queued_for_deletion(), "a wince right after waking plays on a fresh effect")
 	if fx2:
 		fx2._process(5.0)
-	ok(is_equal_approx(u.sprite.self_modulate.a, 1.0), "and the unit shows again after it (alpha %.2f)" % u.sprite.self_modulate.a)
+	var shows := u.folk_tree.visible and u.folk_tree.fx.is_empty() if u.folk_tree else is_equal_approx(u.sprite.self_modulate.a, 1.0)  # on the live tree the tree draws it
+	ok(shows, "and the unit shows again after it (alpha %.2f)" % u.sprite.self_modulate.a)
 	u.free()
 
 

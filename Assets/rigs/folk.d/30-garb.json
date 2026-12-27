@@ -334,7 +334,8 @@
     "gem_tags": [],
     "horn_tags": [
      "-metallic"
-    ]
+    ],
+    "peak": 0
    }
   },
   "glyphs": {
@@ -446,6 +447,15 @@
      "radiating=#ff4050"
     ]
    },
+   "tiara": {
+    "id": "tiara",
+    "color": "#e0c058",
+    "gem": "#e04890",
+    "peak": 3,
+    "gem_tags": [
+     "radiating=#ff70b0"
+    ]
+   },
    "iron-horned": {
     "id": "iron-horned",
     "color": "#6a6a78",
@@ -466,7 +476,8 @@
    "cleric-hooded": "Assets/uv/parts/folk/smooth-face-ai.png",
    "warlock-violet": "Assets/uv/parts/folk/smooth-face-ai.png",
    "gold-ruby": "Assets/uv/parts/folk/smooth-face-ai.png",
-   "iron-horned": "Assets/uv/parts/folk/smooth-face-ai.png"
+   "iron-horned": "Assets/uv/parts/folk/smooth-face-ai.png",
+   "tiara": "Assets/uv/parts/folk/smooth-face-ai.png"
   }
  }
 }

@@ -307,6 +307,8 @@ static func _own_tw(f: Dictionary, t: Variant) -> Dictionary:
 static func casts(fig: Dictionary, wset: String) -> bool:
 	if fig.has("casts"):
 		return bool(fig["casts"])
+	if FolkItems.focus(fig):  # a focus in either hand (a wand, an orb, a symbol, a staff: docs/folk/runtime.md)
+		return true
 	var G: Dictionary = rules().get("gate", {})
 	if (G.get("sets", []) as Array).has(wset) or fig.get("element"):
 		return true
@@ -549,10 +551,9 @@ static func tip_of(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i
 static func anchor(fig: Dictionary, ctx: Dictionary, fr: Dictionary, o: Vector2i, at: String) -> Vector2i:
 	var hl := o + Vector2i(int(fr["hand_l"][0]), int(fr["hand_l"][1]))
 	var hr := o + Vector2i(int(fr["hand_r"][0]), int(fr["hand_r"][1]))
-	if at == "hand_l":
-		return hl
-	if at == "hand_r":
-		return hr
+	if at == "hand_l" or at == "hand_r":
+		var tp: Variant = FolkItems.tip_of_hand(fig, at)  # a focus with a tip of its own (an orb's glass): its energy there
+		return (hl if at == "hand_l" else hr) + (tp if tp != null else Vector2i.ZERO)
 	if at == "between":
 		return Vector2i(floori((hl.x + hr.x) / 2.0), floori((hl.y + hr.y) / 2.0))
 	if at == "tip" or at == "between_tip":

@@ -1156,9 +1156,22 @@ static func circlet_px(head: Dictionary, eye_at: Vector2i, cfg: Dictionary, pal:
 		out[Vector2i(x, cy)] = _col(ts[t])
 		comp["circlet"][Vector2i(x, cy)] = true
 		comp["horn"].erase(Vector2i(x, cy))
+	var pk := int(cfg.get("peak", 0))  # a tiara's peak (docs/folk/runtime.md): a raised point over the brow's middle, its gem set in it
+	var cx := floori((x0 + x1) / 2.0)
+	if pk > 0:
+		var pts: Array = [[Vector2i(cx - 1, cy - 1), 2], [Vector2i(cx, cy - 1), 3], [Vector2i(cx + 1, cy - 1), 1]]
+		if pk >= 2:
+			pts.append([Vector2i(cx, cy - 2), 3])
+		if pk >= 3:
+			pts.append_array([[Vector2i(cx, cy - 3), 3], [Vector2i(cx - 3, cy - 1), 2], [Vector2i(cx + 3, cy - 1), 1]])
+		for pt: Array in pts:
+			out[pt[0]] = _col(ts[pt[1]])
+			comp["circlet"][pt[0]] = true
+			comp["horn"].erase(pt[0])
 	if cfg["gem"] != "":
 		var g: Array = pal["circlet_gem"]
-		for pt: Array in [[Vector2i(x1 - 1, cy), 2], [Vector2i(x1 - 1, cy - 1), 3]]:
+		var gems: Array = [[Vector2i(cx, cy - 1), 2], [Vector2i(cx, cy), 3]] if pk > 0 else [[Vector2i(x1 - 1, cy), 2], [Vector2i(x1 - 1, cy - 1), 3]]
+		for pt: Array in gems:
 			out[pt[0]] = _col(g[pt[1]])
 			comp["gem"][pt[0]] = true
 			comp["circlet"].erase(pt[0])

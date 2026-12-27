@@ -1,0 +1,61 @@
+{
+ "title": "circlet tiara ??",
+ "ai": true,
+ "slot": "helmet",
+ "kind": "part",
+ "covers": "none",
+ "joint": [
+  3,
+  9
+ ],
+ "materials": {
+  "circlet": [
+   "#be924a",
+   "#d0a851",
+   "#e2c058",
+   "#f4d95f"
+  ],
+  "circlet_gem": [
+   "#be3d8a",
+   "#d0428e",
+   "#e24890",
+   "#f44e91"
+  ]
+ },
+ "material_tags": [
+  "metallic"
+ ],
+ "components": {
+  "gem": {
+   "material": "circlet_gem",
+   "tags": [
+    "metallic",
+    "radiating=#ff70b0"
+   ],
+   "own": [
+    "radiating=#ff70b0"
+   ]
+  }
+ },
+ "garb": {
+  "color": "#e0c058",
+  "gem": "#e04890",
+  "gem_tags": [
+   "radiating=#ff70b0"
+  ],
+  "horn_color": "#d8ccb0",
+  "horn_curl": "back",
+  "horn_tags": [
+   "-metallic"
+  ],
+  "horns": 0,
+  "id": "tiara",
+  "peak": 3,
+  "tags": [
+   "metallic"
+  ]
+ },
+ "garb_sig": "9412dc7a",
+ "garb_head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "_garb": "Util/folk_garb.py circlet: fitted to garb_head; its gem and horns take its tags, then their own"
+}
