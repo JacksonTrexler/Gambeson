@@ -50,6 +50,10 @@ var anim := "idle"
 var zoom := 2  # the preview's magnification now
 var saved := {}  # the look as last saved (Reset goes back to it)
 var _frames: Array[ImageTexture] = []
+var live: FolkTree  # a folk look plays here on its live part tree (FolkRuntime.live()), its own clock: in-betweens, nothing baked
+var _live_sig := ""
+var _fx_steps: Array = []  # a live effect's steps still to play over the tree (wince)
+const LIVE_FPS := 16.0  # the live preview's frame rate: the key poses' time, filled with whole-pixel in-betweens
 var _at := 0
 
 var preview: TextureRect
@@ -140,6 +144,12 @@ func _build() -> void:
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage.add_child(preview)
+	live = FolkTree.new()
+	live.name = "Live"
+	live.repeat = true
+	live.visible = false
+	preview.add_child(live)
+	preview.resized.connect(_place_live)
 	var plays := HFlowContainer.new()
 	left.add_child(plays)
 	var group := ButtonGroup.new()
@@ -481,7 +491,7 @@ func show_slot(slot: String) -> void:
 			var fig := UvFigure.json(path)
 			var t := UvDoll.new()
 			t.figure = path
-			var cell := t.still().get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
+			var cell := _still(t).get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
 			var b := _cell(String(fig.get("title", path.get_file())), ImageTexture.create_from_image(cell), pg)
 			b.button_pressed = doll.figure == path
 			b.pressed.connect(use_preset.bind(path))
@@ -553,13 +563,19 @@ func _thumb(slot: String, p: SpritePart) -> Texture2D:
 func _thumb_with(slot: String, how: Callable) -> Texture2D:
 	var t := doll.copy()  # every field of the look, exactly (a copy through to_dict would drop what a save can't name)
 	how.call(t)
-	var img := t.still()
+	var img := _still(t)
 	if slot in HEAD_SLOTS:  # what is chosen is the head: its crop, twice the size, not a whole figure shrunk
 		var head := img.get_region(Rect2i(UvDoll.PAD + HEAD_CROP.position.x, HEAD_CROP.position.y, HEAD_CROP.size.x, HEAD_CROP.size.y))
 		head.resize(THUMB, THUMB, Image.INTERPOLATE_NEAREST)
 		return ImageTexture.create_from_image(head)
 	var cell := img.get_region(Rect2i(UvDoll.PAD, 0, THUMB, THUMB))
 	return ImageTexture.create_from_image(cell)
+
+
+# A look standing still: a folk figure as its live tree draws it (FolkRuntime.still; items in either hand and all), else its baked frame.
+static func _still(d: UvDoll) -> Image:
+	var f := d.spec()
+	return FolkRuntime.still(f, UvDoll.PAD) if UvFolk.is_folk(f) and FolkRuntime.live() else d.still()
 
 
 # Put part p in a doll's slot (null: empty it): a piece replaces the one in its slot; an anchored part replaces its slot's and unbares it.
@@ -882,6 +898,12 @@ func _changed() -> void:
 # A live effect played over the animation once (the preview of a wince): its steps on the frame showing.
 func wince(effect: String) -> void:
 	_wince.clear()
+	if live_shown():  # on the live tree: the steps laid over what it plays, one a tick (FolkTree.set_fx)
+		_fx_steps = (UvFolk.effect(effect).get("steps", []) as Array).duplicate(true)
+		status.text = "%s, over the %s" % [effect.replace("_", " ").capitalize(), anim] if not _fx_steps.is_empty() else "Live effects play on folk figures"
+		if not _fx_steps.is_empty():
+			_tick.start()
+		return
 	var n := DollLook.resolve(doll.frames(), StringName(anim))
 	for step: Dictionary in UvFolk.effect(effect).get("steps", []):
 		var tex := doll.live_texture(n, _at, step)
@@ -897,9 +919,37 @@ func wince(effect: String) -> void:
 		_tick.start()
 
 
-# The chosen animation, playing.
+# Whether the look plays on the live tree (a folk figure, the live setting on).
+func live_shown() -> bool:
+	return live != null and live.visible
+
+
+func _place_live() -> void:
+	if live:
+		live.scale = Vector2(zoom, zoom)
+		var cell := float(THUMB)
+		live.position = ((preview.size - Vector2(cell, cell) * zoom) / 2.0).floor()
+
+
+# The chosen animation, playing: a folk look on its live part tree, any other baked frame by frame.
 func _show() -> void:
 	_frames.clear()
+	var spec := doll.spec() if doll else {}
+	if live and UvFolk.is_folk(spec) and FolkRuntime.live():
+		var sig := doll.signature()
+		if sig != _live_sig:
+			_live_sig = sig
+			live.build(spec)
+		live.play(anim, LIVE_FPS)
+		live.visible = true
+		_place_live()
+		preview.texture = null
+		_tick.stop()
+		return
+	if live:
+		live.visible = false
+		live.playing = false
+		live.set_process(false)
 	for img in doll.images_of(anim):
 		var big := img.duplicate() as Image
 		big.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
@@ -913,6 +963,11 @@ func _show() -> void:
 
 
 func _step() -> void:
+	if live_shown():
+		live.set_fx(_fx_steps.pop_front() if not _fx_steps.is_empty() else {})
+		if live.fx.is_empty():
+			_tick.stop()
+		return
 	if not _wince.is_empty():
 		preview.texture = _wince.pop_front()
 		return

@@ -238,7 +238,7 @@ func _build() -> void:
 	stage_label = Label.new()
 	stage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(stage_label)
-	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Copy pose", copy_pose]]:
+	for b: Array in [["Save frame", save_frame], ["Export animation", export_animation], ["Export sheet", export_sheet], ["Copy pose", copy_pose]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.pressed.connect(b[1])
@@ -507,6 +507,8 @@ static func forget_rig() -> void:
 	UvFolk._rects.clear()
 	UvFolk._skins.clear()
 	UvDoll._made.clear()
+	FolkTree.forget()
+	FolkRuntime.forget()
 
 
 static func _whole(v: Variant) -> Variant:
@@ -533,6 +535,29 @@ func export_animation() -> String:
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 		ResourceSaver.save(res, path)
 	status.text = "Exported %s (an AnimationPlayer keys a FolkBody's joints with it)" % path
+	return path
+
+
+const SHEET_ANIMS := ["idle", "walk", "run", "attack", "cast"]
+const SHEET_FPS := 16.0
+var last_sheet: Image  # the last export_sheet()'s image
+
+
+# The previewed figure exported as a PNG sheet (FolkRuntime.save_sheet: a row per animation, from the live tree's render(), in-betweens at
+# SHEET_FPS) with its layout beside it (<name>.json). Runtime composition plays the unit; this keeps the sheet as an export.
+func export_sheet(fig: Dictionary = {}) -> String:
+	if fig.is_empty():
+		fig = body._fig().duplicate()
+		fig["style"] = style
+		if wset != "":
+			fig["weapon_set"] = wset
+	var name := String(fig.get("title", "figure")).trim_suffix(" ??").to_snake_case().replace(" ", "_")
+	var path := "user://exports/%s_%s-sheet.png" % [name if name != "" else "figure", style]
+	last_sheet = FolkRuntime.sheet(fig, SHEET_ANIMS, SHEET_FPS)
+	if travels:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+		FolkRuntime.write_sheet(last_sheet, path)
+	status.text = "Exported %s (%d x %d)" % [ProjectSettings.globalize_path(path), last_sheet.get_width(), last_sheet.get_height()]
 	return path
 
 

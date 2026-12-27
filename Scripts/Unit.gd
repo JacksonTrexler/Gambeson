@@ -6080,14 +6080,14 @@ func _dress() -> void:
 	animate(was if sprite.sprite_frames.has_animation(was) else &"waiting")
 
 
-const LIVE_SETTING := "gambeson/folk/live_tree"  # project setting: every folk unit on the live tree (default off)
+const LIVE_SETTING := FolkRuntime.SETTING  # project setting: every folk unit on the live tree (default on; off: baked frames, the fallback)
 var folk_tree: FolkTree  # its live part tree while live_tree() is on (a child of its sprite, which it follows frame for frame)
 var _tree_sig := ""
 
 
 # Whether its folk figure draws as a live part tree (its export, or the project setting for every unit).
 func live_tree() -> bool:
-	return live_folk or bool(ProjectSettings.get_setting(LIVE_SETTING, false))
+	return live_folk or FolkRuntime.live()
 
 
 # Its folk figure as a FolkTree following its sprite (the sprite plays on, every animation rule its own, its baked pixels hidden): the
@@ -6104,6 +6104,8 @@ func _live_tree() -> void:
 			folk_tree = null
 			_tree_sig = ""
 			sprite.self_modulate.a = 1.0
+			if FolkRuntime.is_clock(sprite.sprite_frames):  # it played a timing track: its frames baked now (the fallback)
+				_dress()
 		return
 	var sig := (d as UvDoll).signature()
 	if not folk_tree:
@@ -6116,7 +6118,7 @@ func _live_tree() -> void:
 		_tree_sig = sig
 		folk_tree.build(f)
 		folk_tree.follow(sprite, UvFolk.tables(folk_tree.fig, (d as UvDoll).held_class()), UvDoll.PAD)
-	sprite.self_modulate.a = 0.0  # the baked frame stays the clock (and FolkFx's host); the tree draws it
+	sprite.self_modulate.a = 0.0  # the sprite plays the timing track (FolkRuntime.clock) and hosts FolkFx; the tree draws it
 
 
 # Plays the animation for `state` (ANIMS) at the pace its moods set: a one-shot (attacking, hit,

@@ -135,7 +135,7 @@ func test_tavern() -> void:
 	t.use_preset(Tavern.PRESETS + "dwarf-warrior-ai.json")
 	ok(t.doll.body == &"stout" and t.doll.style == &"heavy" and t.doll.pieces.is_empty(), "a preset starts over: a stout dwarf moving heavily")
 	t.wince("spike")
-	ok(not t._wince.is_empty() or t.preview.texture != null, "the flinch preview plays over the animation")
+	ok(not t._wince.is_empty() or t.preview.texture != null or (t.live_shown() and not t._fx_steps.is_empty()), "the flinch preview plays over the animation")
 	t.free()
 	Game.roster.assign(was)
 

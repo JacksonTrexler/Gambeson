@@ -39,6 +39,8 @@ static func dressed(u: Unit) -> Paperdoll:
 # only those (and its portrait frame) now and the rest as they play (UvDoll.showing; the sprite showing them is watch()ed).
 static func frames(u: Unit, showing: Array = []) -> SpriteFrames:
 	var d := dressed(u)
+	if d is UvDoll and u.live_tree() and UvFolk.is_folk((d as UvDoll).spec()):  # on the live tree: a timing track, nothing baked (FolkRuntime)
+		return FolkRuntime.clock((d as UvDoll).spec(), (d as UvDoll).held_class(), UvDoll.PAD)
 	return (d as UvDoll).showing(showing) if d is UvDoll and not showing.is_empty() else d.frames()
 
 

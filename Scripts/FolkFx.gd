@@ -136,6 +136,12 @@ func _show() -> void:
 	var change := held.duplicate(true)
 	if i < steps.size():
 		change = UvFolk.pose_plus(change, steps[i]) if not change.is_empty() else steps[i]
+	var tree := _tree()
+	if tree:  # a unit on the live tree: the effect is a pose change the tree lays over what it plays (in-betweens and all); nothing drawn here
+		tree.set_fx(change)
+		texture = null
+		_drawn = drawn
+		return
 	var tex := doll.live_texture(host.animation, host.frame, change)
 	if not tex:
 		finish()
@@ -148,7 +154,16 @@ func _show() -> void:
 	host.self_modulate.a = 0.0
 
 
+# The live part tree drawing the host (Unit.folk_tree), if any.
+func _tree() -> FolkTree:
+	var t := host.get_node_or_null(^"FolkTree") as FolkTree if host else null
+	return t if t and t.host == host else null
+
+
 func finish() -> void:
+	var tree := _tree()
+	if tree:
+		tree.set_fx({})
 	if host:
 		host.self_modulate.a = _alpha
 	name = &"FolkFxDone"  # out of the way of the next play() this frame: a node queued for deletion would take the host's alpha with it

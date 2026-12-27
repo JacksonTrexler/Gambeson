@@ -283,18 +283,24 @@ func test_unit_holds_a_pose_at_run_time() -> void:
 	u.look_toward(u.global_position + Vector2(0, -40), true)
 	var fx := u.sprite.get_node_or_null(^"FolkFx") as FolkFx
 	ok(fx != null and int(fx.held.get("gaze", -1)) == 4 and int(fx.held.get("tilt", -1)) == 4, "it looks up, head and eyes, at run time")
-	ok(fx != null and fx.texture != null and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
-	if fx:
+	var live := u.folk_tree != null  # on the live tree (the default, docs/folk/runtime.md) the tree poses the held look itself
+	ok(fx != null and (fx.texture != null if not live else int(u.folk_tree.fx.get("gaze", -1)) == 4) and u.sprite.self_modulate.a == 0.0, "drawn over what it plays")
+	if fx and not live:
 		fx.texture = null
 		fx._process(0.0)
 		var idle := fx.texture == null
 		u.sprite.frame = (u.sprite.frame + 1) % u.sprite.sprite_frames.get_frame_count(u.sprite.animation)
 		fx._process(0.0)
 		ok(idle and fx.texture != null, "a held pose redraws only when its frame moves on")
+	elif fx:
+		var was: Dictionary = u.folk_tree.current
+		u.sprite.frame = (u.sprite.frame + 1) % u.sprite.sprite_frames.get_frame_count(u.sprite.animation)
+		u.folk_tree.sync_host()
+		ok(u.folk_tree.current != was and int(u.folk_tree.current["pose"].get("gaze", -1)) == 4, "the tree keeps the held look as its frame moves on")
 	u.wince(&"flinch")
 	if fx:
 		fx._process(1.0)
 	ok(is_instance_valid(fx) and fx.held.has("gaze") and u.sprite.self_modulate.a == 0.0, "a wince plays over it and the held look stays")
 	u.release_pose()
-	ok(u.sprite.self_modulate.a == 1.0, "let go: back to its frames")
+	ok(u.sprite.self_modulate.a == (0.0 if live else 1.0) and (not live or u.folk_tree.fx.is_empty()), "let go: back to its frames")
 	u.free()

@@ -14,6 +14,7 @@ extends Node2D
 # drawn with its top-left at this node's origin (32 x 32, the ground row at y 30, the body's middle at x 16).
 
 signal looped
+signal finished  # play(): a one-shot reached its last frame
 
 # Isolated (a unit among units, Unit.live_folk): every part a child of the tree itself, in draw order, z_index 0, so the tree draws as one
 # block wherever the tree sits in the scene and two overlapping units never interleave their parts (a z_index is relative to the tree
@@ -33,6 +34,14 @@ var nudges: Dictionary = {}  # joint -> Vector2i: whole-pixel tilts laid over ev
 var held: Dictionary = {}  # pose keys laid over every pose (hold): a head turned to look, a tilt
 var anim := ""
 var fps := 12.0
+var repeat := false  # play(): a one-shot plays over and over (a preview)
+var inbetween_fps := 24.0  # follow(): frames a second the tree draws, in-betweens at whole-pixel steps between the host's key frames (0: keys only)
+var fx := {}  # a live effect's pose change laid over what it shows (FolkFx on a tree's host: a wince, an emote, a held gaze)
+var table := {}  # play(): the animation playing, as FolkTreePose.table_keys gives it
+var _poses := {}  # follow(): a sub-frame (as text) -> its key pose (UvFolk.pose_of), once a look
+var _sig := ""  # the figure as text: trees of one look share their cuts (_shared)
+static var _shared := {}  # figure text -> {pose key -> cut}: every unit of a look poses each drawing once
+const SHARED_MAX := 64
 var playing := false
 var _joints := {}  # joint name -> Node2D
 var _sprites := {}  # layer name -> Sprite2D
@@ -53,12 +62,18 @@ func build(f: Dictionary) -> void:
 		c.free()
 	_joints.clear()
 	_sprites.clear()
-	_cuts.clear()
 	_order = []
 	_host_key = ""
+	_poses = {}
 	current = {}
 	fig = f
-	ctx = UvFolk.prepare(f)
+	_sig = JSON.stringify(f, "", true)
+	if not _shared.has(_sig):
+		if _shared.size() >= SHARED_MAX:
+			_shared.clear()
+		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}}
+	ctx = _shared[_sig]["ctx"]
+	_cuts = _shared[_sig]["cuts"]
 	var names: Array = FolkTreePose.PARENT.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _depth(a) < _depth(b) or (_depth(a) == _depth(b) and a < b))
 	for n: String in names:
@@ -68,6 +83,11 @@ func build(f: Dictionary) -> void:
 		(self if p == "" else _joints[p] as Node).add_child(j)
 		_joints[n] = j
 	pose(UvFolk.pose_of(fig, {"a": "idle", "k": 0}))
+
+
+# Every shared drawing dropped (the rig changed: Bioforge.forget_rig).
+static func forget() -> void:
+	_shared.clear()
 
 
 static func _depth(n: String) -> int:
@@ -89,6 +109,8 @@ func pose(p: Dictionary, sub := {}) -> void:
 		p.merge(held, true)
 	var key := JSON.stringify([p, sub], "", true)
 	if not _cuts.has(key):
+		if _cuts.size() >= 4096:
+			_cuts.clear()
 		var c := FolkTreePose.cut(fig, ctx, p, sub)
 		for L: Dictionary in c["layers"]:
 			_texture(L)
@@ -112,21 +134,46 @@ func hold(change: Dictionary) -> void:
 	held = change.duplicate(true)
 
 
-# Play an animation at a frame rate: its key poses with whole-pixel in-betweens, as many frames as the rate fits in the keys' time.
+# Play an animation at a frame rate: its key poses with whole-pixel in-betweens, as many frames as the rate fits in the keys' time. Any
+# name a unit plays (UvFolk.tables: "attacking", "attack!", "staff.cast", a style's own) or its stem (FolkTreePose.table_keys).
 func play(a: String, rate := 12.0) -> void:
-	play_frames(a, FolkTreePose.frames_at(fig, a, rate), rate)
+	table = FolkTreePose.table_keys(fig, a)
+	play_frames(a, FolkTreePose.table_frames_at(table, rate), rate)
 
 
 # Play an animation as exactly n frames, shown rate frames a second.
 func play_frames(a: String, n: int, rate := 12.0) -> void:
+	if table.is_empty() or anim != a:
+		table = FolkTreePose.table_keys(fig, a)
 	anim = a
 	fps = rate
-	_frames = FolkTreePose.timeline(fig, a, n)
+	_frames = FolkTreePose.table_timeline(fig, table, n)
 	_i = 0
 	_t = 0.0
 	playing = true
 	set_process(true)
-	pose(_frames[0])
+	_pose_frame(_frames[0])
+
+
+# Whether the animation playing loops (a one-shot stops on its last frame and says so: finished).
+func loops() -> bool:
+	return bool(table.get("loop", true))
+
+
+func _pose_frame(f: Array) -> void:
+	pose(UvFolk.pose_plus(f[0], fx) if not fx.is_empty() else f[0], f[1])
+
+
+# A live effect's pose change over what it shows ({} lets go): FolkFx plays on a tree this way.
+func set_fx(change: Dictionary) -> void:
+	if change == fx:
+		return
+	fx = change.duplicate(true)
+	_host_key = ""
+	if host:
+		sync_host()
+	elif not _frames.is_empty():
+		_pose_frame(_frames[_i])
 
 
 func frame_count() -> int:
@@ -148,11 +195,16 @@ func advance(dt: float) -> void:
 		_t -= step
 		_i += 1
 		if _i >= _frames.size():
+			if not loops() and not repeat:
+				_i = _frames.size() - 1
+				playing = false
+				finished.emit()
+				break
 			_i = 0
 			looped.emit()
 		moved = true
 	if moved:
-		pose(_frames[_i])
+		_pose_frame(_frames[_i])
 
 
 func _process(delta: float) -> void:
@@ -193,27 +245,71 @@ func _exit_tree() -> void:
 		_unhook(host)
 
 
+# The host's key frame (its animation and frame), and between it and the next one the in-between its progress has reached, at
+# inbetween_fps: a walk of 8 keys at 8 fps draws 24 frames a second, each joint a pixel at a time (FolkTreePose.inbetween). The host
+# keeps every rule of when and what (Unit.animate); the tree draws how. A key frame shows exactly what the baked frame would.
 func sync_host() -> void:
 	if not is_instance_valid(host):
 		host = null
 		return
-	var fx := host.get_node_or_null(^"FolkFx") as CanvasItem
-	var key := "%s|%d|%s|%s|%s" % [host.animation, host.frame, host.flip_h, host.offset, host.centered]
+	var an := String(host.animation)
+	var fr: Array = (host_tables.get(an, {}) as Dictionary).get("frames", [])
+	if fr.is_empty():
+		visible = false
+		return
+	var i := clampi(host.frame, 0, fr.size() - 1)
+	var steps := 1
+	var step := 0
+	var j := -1
+	if inbetween_fps > 0.0 and host.is_playing() and host.sprite_frames and host.sprite_frames.has_animation(host.animation):
+		var rate := host.sprite_frames.get_animation_speed(host.animation) * absf(host.get_playing_speed())
+		if rate > 0.0:
+			steps = maxi(1, roundi(inbetween_fps / rate))
+			step = clampi(floori(host.frame_progress * steps), 0, steps - 1)
+		j = i + 1 if i + 1 < fr.size() else (0 if bool((host_tables[an] as Dictionary).get("loop", false)) else -1)
+	if j < 0:
+		step = 0
+	var key := "%s|%d|%d/%d|%s|%s|%s|%s" % [an, i, step, steps, host.flip_h, host.offset, host.centered, fx.hash()]
 	if key != _host_key:
 		_host_key = key
-		var fr: Array = (host_tables.get(String(host.animation), {}) as Dictionary).get("frames", [])
-		if fr.is_empty():
-			visible = false
-			return
-		var sub: Dictionary = fr[clampi(host.frame, 0, fr.size() - 1)]
-		pose(UvFolk.pose_of(fig, sub), sub)
+		var sub: Dictionary = fr[i]
+		var p := _key_pose(sub)
+		if step > 0:
+			var q := _key_pose(fr[j])
+			if q != p:
+				p = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps))
+		pose(UvFolk.pose_plus(p, fx) if not fx.is_empty() else p, sub)
+		if step == 0 and fx.is_empty():
+			_fill_clock(i)
 		var cell := int(UvFolk.R()["cell"])
 		var fw := cell + 2 * host_pad
 		var left := (-fw / 2.0 if host.centered else 0.0) + host.offset.x
 		var top := (-cell / 2.0 if host.centered else 0.0) + host.offset.y
 		scale.x = -1.0 if host.flip_h else 1.0
 		position = Vector2(left + fw - host_pad if host.flip_h else left + host_pad, top)
-	visible = not (fx != null and fx.visible)
+	visible = true
+
+
+func _key_pose(sub: Dictionary) -> Dictionary:
+	var k := JSON.stringify(sub, "", true)
+	if not _poses.has(k):
+		_poses[k] = UvFolk.pose_of(fig, sub)
+	return _poses[k]
+
+
+# A timing track's blank frame (FolkRuntime.clock) given this key frame's drawing once, for what reads the sprite's texture (a portrait,
+# a ghost of it as it falls, a stack's echo): the tree still draws; the sprite stays hidden.
+func _fill_clock(i: int) -> void:
+	var sf := host.sprite_frames
+	if not sf or not sf.has_animation(host.animation) or i >= sf.get_frame_count(host.animation):
+		return
+	var t := sf.get_frame_texture(host.animation, i)
+	if t == null or not t.has_meta(&"folk_blank"):
+		return
+	var cell := int(UvFolk.R()["cell"])
+	var img := Image.create_empty(cell + 2 * host_pad, cell, false, Image.FORMAT_RGBA8)
+	img.blit_rect(render(), Rect2i(0, 0, cell, cell), Vector2i(host_pad, 0))
+	sf.set_frame(host.animation, i, ImageTexture.create_from_image(img), sf.get_frame_duration(host.animation, i))
 
 
 # The tree as one cell image: its parts put down in draw order where the nodes show them (with the nudges).

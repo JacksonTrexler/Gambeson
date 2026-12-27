@@ -241,7 +241,8 @@ func test_feet_robes_and_the_sampler() -> void:
 	var kinds := {}
 	for u: Dictionary in s.units:
 		kinds[u["fig"]["_torso"]] = true
-		ok((u["sprite"] as AnimatedSprite2D).sprite_frames.get_frame_count(&"walk") == 8, "each sample plays the composed 8-frame walk")
+		var t := u["sprite"] as FolkTree  # on the live tree now (docs/folk/runtime.md): its walk's 8 key poses, in-betweens between them
+		ok(t != null and (FolkTreePose.table_keys(t.fig, "walk")["keys"] as Array).size() == 8 and t.frame_count() >= 2, "each sample plays the composed 8-frame walk")
 	ok(kinds.size() == 4, "robe, plate, chain and gambeson all show")
 	s.free()
 

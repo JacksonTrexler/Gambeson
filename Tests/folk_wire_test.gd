@@ -94,7 +94,8 @@ func test_live_tree_matches_baked_frames() -> void:
 				for i in u.sprite.sprite_frames.get_frame_count(n):
 					u.sprite.frame = i
 					u.folk_tree.sync_host()
-					var baked := u.sprite.sprite_frames.get_frame_texture(n, i).get_image()
+					var sub: Dictionary = (u.folk_tree.host_tables[String(n)] as Dictionary)["frames"][i]  # the sprite plays a timing track now
+					var baked := UvFolk.sub_image(u.folk_tree.fig, UvFolk.prepare(u.folk_tree.fig), sub, UvDoll.PAD)  # (FolkRuntime.clock): bake it here
 					baked.convert(Image.FORMAT_RGBA8)
 					if flip:
 						baked.flip_x()  # the sprite flips it as it draws
@@ -126,8 +127,9 @@ func test_parts_draw_as_one_block() -> void:
 
 
 func test_switch_off_and_on() -> void:
+	ProjectSettings.set_setting(Unit.LIVE_SETTING, false)  # the live tree is the default now (docs/folk/runtime.md): off is the fallback
 	var u := _unit("t0-tavern-ai", false)
-	ok(u.folk_tree == null and u.sprite.self_modulate.a == 1.0, "off: the baked frames as before")
+	ok(u.folk_tree == null and u.sprite.self_modulate.a == 1.0 and not FolkRuntime.is_clock(u.sprite.sprite_frames), "off: the baked frames as before")
 	u.live_folk = true
 	u._live_tree()
 	ok(u.folk_tree != null, "on at run time")
@@ -136,10 +138,9 @@ func test_switch_off_and_on() -> void:
 	ok(u._tree_sig != sig, "a wound dresses the tree anew")
 	u.live_folk = false
 	u._live_tree()
-	ok(u.folk_tree == null and u.sprite.self_modulate.a == 1.0, "off again: the tree gone, the baked frame shown")
-	ProjectSettings.set_setting(Unit.LIVE_SETTING, true)
+	ok(u.folk_tree == null and u.sprite.self_modulate.a == 1.0 and not FolkRuntime.is_clock(u.sprite.sprite_frames), "off again: the tree gone, the baked frame shown")
+	ProjectSettings.set_setting(Unit.LIVE_SETTING, null)
 	var v := _unit("t0-tavern-ai", false)
-	ok(v.folk_tree != null, "the project setting puts every folk unit on the tree")
-	ProjectSettings.set_setting(Unit.LIVE_SETTING, false)
+	ok(v.folk_tree != null and FolkRuntime.is_clock(v.sprite.sprite_frames), "by default every folk unit is on the tree, its sprite a timing track")
 	u.free()
 	v.free()

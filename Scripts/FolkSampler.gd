@@ -4,12 +4,13 @@ extends Control
 # A sampler of folk figures made by the composed system, as the game plays them (the user, 2026-12-24: "want to see sprites /
 # animation samples made using composed system"): random heads (each harvested unit head as its face and hair, a helmet now and
 # then), random torsos (robe, plate, chain, gambeson), species and colours, each built into SpriteFrames at run time from poses
-# (UvFolk.frames) and played by an AnimatedSprite2D. A seed picks them, so a sample can be shown again. Dev tool: no game rule reads it.
+# and played as live part trees (FolkTree, docs/folk/runtime.md; baked SpriteFrames when gambeson/folk/live_tree is off). A seed picks them, so a sample can be shown again. Dev tool: no game rule reads it.
 
 const SCENE := "res://Scenes/folk_sampler.tscn"
 const PARTS := "res://Assets/uv/parts/folk/"
 const P := "res://Assets/uv/pieces/folk/"
 const SCALE := 2
+const FPS := 16.0  # the live trees' frame rate: the key poses' time, filled with in-betweens
 const TORSOS := {
 	"robe": [["robe-long", "shirt-tunic"], ["robe-short", "shirt-tunic", "belt"]],
 	"plate": [["cuirass", "pauldrons", "cuisses", "greaves", "gauntlets"], ["cuirass", "tassets", "leg-plate", "vambraces"]],
@@ -96,15 +97,26 @@ func build() -> void:
 			var node := Control.new()
 			node.position = Vector2(4 + c * (cw - 18), 2 + r * ch)
 			add_child(node)
-			var spr := AnimatedSprite2D.new()
-			spr.sprite_frames = UvFolk.frames(fig, &"blade", UvDoll.PAD)
-			spr.scale = Vector2(SCALE, SCALE)
-			spr.centered = false
-			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			var a: StringName = anims[r % anims.size()]
-			spr.play(a if spr.sprite_frames.has_animation(a) else &"idle")
-			spr.sprite_frames.set_animation_loop(spr.animation, true)
-			node.add_child(spr)
+			var spr: Node2D
+			if FolkRuntime.live():  # its live part tree on its own clock (in-betweens at whole-pixel steps), nothing baked
+				var t := FolkTree.new()
+				t.repeat = true
+				node.add_child(t)
+				t.build(fig)
+				t.play(String(a), FPS)
+				t.position = Vector2(UvDoll.PAD, 0) * SCALE
+				spr = t
+			else:  # the baked fallback (gambeson/folk/live_tree off)
+				var s := AnimatedSprite2D.new()
+				s.sprite_frames = UvFolk.frames(fig, &"blade", UvDoll.PAD)
+				s.centered = false
+				s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				s.play(a if s.sprite_frames.has_animation(a) else &"idle")
+				s.sprite_frames.set_animation_loop(s.animation, true)
+				node.add_child(s)
+				spr = s
+			spr.scale = Vector2(SCALE, SCALE)
 			var l := Label.new()
 			l.text = "%s %s" % [fig["species"], fig["_torso"]]
 			l.theme_type_variation = &"Small"

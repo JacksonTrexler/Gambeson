@@ -564,6 +564,60 @@ static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
 	return out
 
 
+# The key poses of any animation a unit plays (UvFolk.tables: a unit state such as "attacking", a flourished "attack!", an action
+# "staff.cast", or a style's own animation), each [pose, sub] with its sub-frame (look, eyes, grip, gleam ...). An unknown name falls
+# back as DollLook.resolve does (its stem, then idle).
+static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionary:
+	var T: Dictionary = tables if not tables.is_empty() else UvFolk.tables(fig, StringName(String(fig.get("held", ""))))
+	var n := name
+	var chain: Array = [n]
+	if n.ends_with("!"):
+		chain.append(n.trim_suffix("!"))
+	while n.contains("."):
+		n = n.substr(0, n.rfind("."))
+		chain.append(n)
+	chain += ["waiting", "idle", "default"]
+	var a: Dictionary = {}
+	for x: String in chain:
+		if T.has(x):
+			a = T[x]
+			break
+	var subs: Array = a.get("frames", [{"a": "idle", "k": 0}])
+	var out: Array = []
+	for sub: Dictionary in subs:
+		out.append([UvFolk.pose_of(fig, sub), sub])
+	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "keys": out}
+
+
+# A table animation (table_keys) as n frames [pose, sub]: key frames exactly, in-betweens at whole-pixel steps (inbetween) between
+# neighbouring keys, each with the earlier key's sub-frame. Two identical neighbours (a held frame) stay as they are.
+static func table_timeline(fig: Dictionary, K: Dictionary, n: int) -> Array:
+	var P: Array = K["keys"]
+	var N := P.size()
+	if N <= 1:
+		return P.duplicate()
+	n = maxi(n, 2)
+	var loop: bool = K["loop"]
+	var span := N if loop else N - 1
+	var den := n if loop else n - 1
+	var out: Array = []
+	for i in n:
+		var num := i * span
+		var ka := num / den
+		var rem := num % den
+		var kb := (ka + 1) % N if loop else mini(ka + 1, N - 1)
+		var a: Array = P[ka % N]
+		out.append([inbetween(fig, a[0], P[kb][0], float(rem) / float(den)), a[1]] if rem != 0 and a[0] != P[kb][0] else a)
+	return out
+
+
+# How many frames a table animation takes at a frame rate (frames_at for table_keys).
+static func table_frames_at(K: Dictionary, fps: float) -> int:
+	var N: int = (K["keys"] as Array).size()
+	var span := N if K["loop"] else N - 1
+	return maxi(2 if N > 1 else 1, UvFolk.rnd(span * fps / maxf(float(K["fps"]), 0.01)) + (0 if K["loop"] else 1))
+
+
 # An animation as n poses: its key poses with in-betweens, n per loop (or from first to last key for one that does not loop). When n
 # is a multiple of the key count (or the keys a multiple of n) every key pose is drawn as it is.
 static func timeline(fig: Dictionary, anim: String, n: int) -> Array:
