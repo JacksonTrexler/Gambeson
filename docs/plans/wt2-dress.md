@@ -44,6 +44,12 @@
 - ui_check prep,turn before (main a74c01ed, S/uic-dress-before) and after (S/uic-dress-after): same findings (portrait window error is the OS size; tap/text-small portrait F292).
 - tile_qa check --gate: 0 new errors (dresser read; a missing dress part fires TAGS); CONTRAST warns flood+shallows (never meet: flood is a layer) and the known rough+stone (ramps untouched).
 
+## Square-artifact diagnosis (host review of S/shot_wt2-dress/fr-noui.png)
+- fr-noui.png was taken at 05:54, 2 min before 96f0fe33. Its lime/tan/brown squares were whole ground tiles drawn by Wash/Rims/Over: the capture driver calls GroundLayer.forget() then setup() on the live layer, and those children kept the old TileSet, so new atlas coords were looked up in the old atlas. Fixed in 96f0fe33 (setup re-points them); dress_test now checks that the children follow a restarted atlas (mutation: fails). The game itself makes a new layer each battle, so it never hit this.
+- Same camera, main (a74c01ed) vs branch: S/shot_wt2-dress/diag/cmp.png. Main has square flood and square height-wash blocks; the branch blends both.
+- Each layer toggled off in turn: diag/toggles.png (no Ground, no Wash, no Rims, no Over, no Fog, map only). Squares left on the branch: "Re" (reeds, no `art`: old TileSet tile with glyph; giving it art is a separate card) and the fog of war's per-cell edge (as on main). Wash/Rims/Over add no squares.
+- Final full frames looked at: diag/final-noui-s.png (flooded_ruins), diag/final-duel-noui-s.png.
+
 ## Undone / next
 - Dressed parts on ground with no art (no look to dress). Sheen from a layer in never-seen ground still shows faintly (ground layer isn't sight-clipped).
 - First-ever compose (no disk cache) 347-456 ms M3: masks_v/macro in GDScript; prewarm or ship the cache.

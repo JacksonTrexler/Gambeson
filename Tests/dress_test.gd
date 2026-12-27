@@ -101,6 +101,10 @@ func test_flooded_load_budget() -> void:
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	var water := g.over_layer.get_used_cells().size()
 	print("    flooded_ruins 40x30: %d signatures, %d Over cells, composing %.1f ms" % [GroundLayer.slots(), water, ms])
+	GroundLayer.forget()  # the atlas starts over under a live layer (a capture, or the slot cap): its child layers must follow it
+	g.setup(b.map, b.heights, b.layers)
+	var same := [g.wash, g.rims, g.over_layer].all(func(l: TileMapLayer) -> bool: return l.tile_set == g.tile_set)
+	ok(same, "after the atlas starts over, Wash, Rims and Over draw from the new atlas (a stale one drew whole ground tiles as squares)")
 	g.free()
 	GroundLayer.forget()
 	GroundLayer.disk = true
