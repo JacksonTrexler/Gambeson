@@ -19,7 +19,7 @@ Soulforge makes units. Open it from the Crucible, or run `./gunit` (`Util/god ru
 
 ## Words
 Every pick in the Look tab, and the Class, Side and Epithet rows, is a verb: a line of words such as `species dwarf`, `figure folk battle-cleric`, `style class`, `build arms 1`, `tint robe crimson`, `beard short`, `name Brin Ash`. The same words build a unit with no screen, with the same locks a player meets (open in a run from the source):
-- `Util/god build unit --say "class cleric" --say "species dwarf"` (or `--recipe <file>` holding `{"kind": "unit", "say": [...]}`; `--from <scene>` starts from a unit). A word that names nothing is refused with the nearest words, `species dwarff: bad_word (dwarf)`, and nothing is added.
+- `Util/god build unit --say "class cleric" --say "species dwarf"` (or `--recipe <file>`, a recipe whose `say` list holds the lines; `--from <scene>` starts from a unit). A word that names nothing is refused with the nearest words, `species dwarff: bad_word (dwarf)`, and nothing is added.
 - `Util/god soul words` lists the verbs; `Util/god soul words tint` lists what each word may be.
 
 ## Events and recipes
