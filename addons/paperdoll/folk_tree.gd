@@ -57,6 +57,7 @@ var _sprites := {}  # layer name -> Sprite2D
 var _cuts := {}  # pose key -> cut, with each layer's texture
 var _shown_isolated := false  # isolated as the parts on show were laid out (pose skips a drawing already on show)
 var _inbs := {}  # [key frame, next key frame, step, steps] as text -> the in-between pose (shared by a look, as _cuts)
+var _keyj := {}  # key pose -> its limb joints and head pixel, for its in-betweens (FolkTreePose.inbetween's memo; shared by a look)
 var _frames: Array = []
 var _i := 0
 var _t := 0.0
@@ -82,10 +83,11 @@ func build(f: Dictionary) -> void:
 	if not _shared.has(_sig):
 		if _shared.size() >= SHARED_MAX:
 			_shared.clear()
-		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}}
+		_shared[_sig] = {"ctx": UvFolk.prepare(f), "cuts": {}, "inbs": {}, "keyj": {}}
 	ctx = _shared[_sig]["ctx"]
 	_cuts = _shared[_sig]["cuts"]
 	_inbs = _shared[_sig]["inbs"]
+	_keyj = _shared[_sig]["keyj"]
 	fast_parts = FolkRuntime.tagged(f, "fast_motion")
 	ghost_parts = FolkRuntime.tagged(f, "after_image")
 	smear_px = {}
@@ -439,7 +441,7 @@ func _inbetween(si: Dictionary, sj: Dictionary, p: Dictionary, q: Dictionary, st
 	if not _inbs.has(k):
 		if _inbs.size() >= 4096:
 			_inbs.clear()
-		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps))
+		_inbs[k] = FolkTreePose.inbetween(fig, p, q, float(step) / float(steps), _keyj)
 	return _inbs[k]
 
 

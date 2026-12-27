@@ -16,6 +16,7 @@ const PARENT := {"pelvis": "", "hip_l": "pelvis", "knee_l": "hip_l", "ankle_l": 
 	"ankle_r": "knee_r", "torso": "pelvis", "neck": "torso", "head": "neck", "shoulder_l": "torso", "elbow_l": "shoulder_l",
 	"wrist_l": "elbow_l", "shoulder_r": "torso", "elbow_r": "shoulder_r", "wrist_r": "elbow_r"}
 # bone letter -> [part name, the joint it hangs on]
+const KEY_MEMO_MAX := 1024  # key poses a look keeps the joints of for its in-betweens (inbetween's memo)
 const BONE := {"u": ["upper_arm_l", "shoulder_l"], "a": ["forearm_l", "elbow_l"], "h": ["hand_l", "wrist_l"],
 	"U": ["upper_arm_r", "shoulder_r"], "A": ["forearm_r", "elbow_r"], "H": ["hand_r", "wrist_r"],
 	"i": ["thigh_l", "hip_l"], "k": ["shin_l", "knee_l"], "f": ["foot_l", "ankle_l"],
@@ -743,7 +744,9 @@ static func _lerp(a: float, b: float, t: float) -> float:
 # The pose t of the way (0 < t < 1) from key pose a to b, at whole-pixel steps: each elbow, wrist, knee and ankle moves along the
 # whole-pixel path from where it is in a to where it is in b (relative to the joint above it), and the bone points at that pixel, so a
 # limb steps a pixel at a time and never wobbles back; held keys (look, eyes, the head's turn and tilt, hair) keep a's drawing until b.
-static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+# memo: a look's own dictionary (FolkTree's, shared by its trees) keeping each key pose's limb joints and head pixel between calls (the
+# in-betweens of one span, and the spans either side of a key, solve from the same two keys).
+static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float, memo := {}) -> Dictionary:
 	if t <= 0.0:
 		return a
 	if t >= 1.0:
@@ -769,15 +772,20 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 		out[k] = v
 	# the joints at whole-pixel steps
 	var Bd := FolkBuild.body_of(fig)
-	var JA := _chain_joints(Bd, a)
-	var JB := _chain_joints(Bd, b)
+	var KA := _key_joints(Bd, a, memo)
+	var KB := _key_joints(Bd, b, memo)
+	var JA: Dictionary = KA[0]
+	var JB: Dictionary = KB[0]
 	_settle(Bd, out, JA, JB, t)
+	var cur := [null]  # the limbs' joints as out has them now (_chain_joints of out), kept while out stays as it is
 	for k: String in ["ll", "lr", "al", "ar"]:
-		_step_joint(Bd, out, a, b, JA, JB, k, 0, t)
+		_step_joint(Bd, out, a, b, JA, JB, k, 0, t, cur)
 		var kept: Array = out[k]
-		if _step_joint(Bd, out, a, b, JA, JB, k, 1, t):
+		if _step_joint(Bd, out, a, b, JA, JB, k, 1, t, cur):
 			continue
-		var C: Array = _chain_joints(Bd, out)[k]  # the far joint can't reach its pixel from here: the upper bone turned, within the middle
+		if cur[0] == null:
+			cur[0] = _chain_joints(Bd, out)
+		var C: Array = cur[0][k]  # the far joint can't reach its pixel from here: the upper bone turned, within the middle
 		var knee: Vector2i = _fl(C[1])  # joint's own pixel, the nearest degree from which it can (a foot lifted a pixel); a bone is its
 		var L1 := Vector2(float(C[1][0]) - float(C[0][0]), float(C[1][1]) - float(C[0][1])).length()  # root plus its direction times its
 		var L2 := Vector2(float(C[2][0]) - float(C[1][0]), float(C[2][1]) - float(C[1][1])).length()  # length (UvFolk._leg, _arm)
@@ -800,21 +808,24 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 				v[1] = l
 				var trial := out.duplicate()
 				trial[k] = v
-				var JT: Array = _chain_joints(Bd, trial)[k]
+				var JF := _chain_joints(Bd, trial)
+				var JT: Array = JF[k]
 				if _fl(JT[1]) == knee and _fl(JT[2]) == tgt:
 					out[k] = v
+					cur[0] = JF
 					done = true
 				break
 			if done:
 				break
-	var JO := _chain_joints(Bd, out)
+	var JO: Dictionary = cur[0] if cur[0] != null else _chain_joints(Bd, out)
 	var pinned := float(JO["ll"][0][1])  # the pin kept as an offset from the ground's height, so a live effect over
 	out.erase("body_y")  # the in-between (an emote's air, a knee bend: pose_plus) moves it as it moves a key (review-11)
-	out["body_dy"] = pinned - float(_chain_joints(Bd, out)["ll"][0][1])
-	var ha := _head_px(Bd, a)  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
-	var hb := _head_px(Bd, b)  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
+	var bo := UvFolk.bones(Bd, out)
+	out["body_dy"] = pinned - float(_chain_of(bo[0])["ll"][0][1])
+	var ha: Vector2i = KA[1]  # the head on the pixel t of the way: it keeps a's look and tilt till b, but rides the body as it moves
+	var hb: Vector2i = KB[1]  # (review-11: a's look offset on a body halfway to b's put the head a pixel past both, then back)
 	var hw := Vector2i(UvFolk.rnd(_lerp(ha.x, hb.x, t)), UvFolk.rnd(_lerp(ha.y, hb.y, t)))
-	var off := hw - _head_px(Bd, out)
+	var off := hw - _head_px(Bd, out)  # (with body_dy: its bones again)
 	if off != Vector2i.ZERO:
 		var hd: Array = out.get("head", [0, 0])
 		out["head"] = [int(hd[0]) + off.x, int(hd[1]) + off.y]
@@ -834,7 +845,12 @@ static func _px_same(A: Dictionary, B: Dictionary) -> bool:
 
 # Where cut puts a pose's head (the neck anchor with its look, tilt and turn), cell px.
 static func _head_px(Bd: Dictionary, pose: Dictionary) -> Vector2i:
-	var n: Array = UvFolk.bones(Bd, pose)[1]["neck"]
+	return _head_at(UvFolk.bones(Bd, pose)[1], pose)
+
+
+# _head_px from the pose's bones already made (UvFolk.bones' frame).
+static func _head_at(fr: Dictionary, pose: Dictionary) -> Vector2i:
+	var n: Array = fr["neck"]
 	var h := Vector2i(int(n[0]), int(n[1]))
 	var look := String(pose.get("look", "")) if pose.get("look") else ""
 	if look != "":
@@ -852,8 +868,11 @@ static func _near(a: float, b: float) -> float:
 
 
 # One joint of an in-between (inbetween) on the whole pixel it reaches t of the way from key a to key b.
-static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dictionary, JA: Dictionary, JB: Dictionary, k: String, step: int, t: float) -> bool:
-	var JI := _chain_joints(Bd, out)
+# cur: [the limbs' joints as out has them, or null]: read when set, set to out's after the joint moves.
+static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dictionary, JA: Dictionary, JB: Dictionary, k: String, step: int, t: float, cur := [null]) -> bool:
+	if cur[0] == null:
+		cur[0] = _chain_joints(Bd, out)
+	var JI: Dictionary = cur[0]
 	var root: Array = JI[k][step]
 	var pa: Vector2i = _fl(JA[k][step + 1])  # where the joint is in each key (cell px): the in-between steps from one to the other
 	var pb: Vector2i = _fl(JB[k][step + 1])  # (from the joint above, its rounding and an early step added to the bone's: went back)
@@ -876,6 +895,7 @@ static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dicti
 	var box := Rect2i(Vector2i(mini(pa.x, pb.x), mini(pa.y, pb.y)) - _fl(root), (pa - pb).abs())
 	var res := _aim(Bd, out, JI[k], k, step, want, clampf(ang, lo, hi), lo, hi, box)
 	out[k] = res[0]
+	cur[0] = res[2]
 	return res[1]
 
 
@@ -900,10 +920,11 @@ static func _aim(Bd: Dictionary, pose: Dictionary, J: Array, k: String, step: in
 	v[step] = ang
 	var trial := pose.duplicate()
 	trial[k] = v
-	var JR: Array = _chain_joints(Bd, trial)[k]
+	var JF := _chain_joints(Bd, trial)
+	var JR: Array = JF[k]
 	var mv := _fl(UvFolk.add(root, UvFolk.dv(ang), L)) - _fl(root)
 	if _fl(JR[step + 1]) - _fl(JR[step]) == mv:
-		return [v, mv == want]  # the bone as its root plus direction times length (cheap) drew where the rig draws it
+		return [v, mv == want, JF]  # the bone as its root plus direction times length (cheap) drew where the rig draws it
 	v[step] = _aim_by(root, L, float(pose[k][step]), want, aimed, lo, hi, box, func(a: float) -> Vector2i:  # it didn't (a pixel's edge
 		var q: Array = (pose[k] as Array).duplicate()  # between the two ways of reckoning): every trial through the rig
 		q[step] = a
@@ -913,8 +934,9 @@ static func _aim(Bd: Dictionary, pose: Dictionary, J: Array, k: String, step: in
 		return _fl(JT[step + 1]) - _fl(JT[step]) + _fl(root))
 	var tr2 := pose.duplicate()
 	tr2[k] = v
-	var J2: Array = _chain_joints(Bd, tr2)[k]
-	return [v, _fl(J2[step + 1]) - _fl(J2[step]) == want]
+	var JF2 := _chain_joints(Bd, tr2)
+	var J2: Array = JF2[k]
+	return [v, _fl(J2[step + 1]) - _fl(J2[step]) == want, JF2]
 
 
 # The angle _aim takes: the aimed one when it lands on want, else the nearest whole degree to the eased one that does, else the nearest
@@ -941,8 +963,28 @@ static func _aim_by(root: Array, L: float, eased: float, want: Vector2i, aimed: 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
 static func _chain_joints(Bd: Dictionary, pose: Dictionary) -> Dictionary:
+	return _chain_of(UvFolk.bones(Bd, pose)[0])
+
+
+# A key pose's limb joints and head pixel ([_chain_joints, _head_px]), kept in memo (by the pose's content).
+static func _key_joints(Bd: Dictionary, pose: Dictionary, memo: Dictionary) -> Array:
+	var h := pose.hash()
+	var m: Variant = memo.get(h)
+	if m != null and (is_same(m[0], pose) or m[0] == pose):
+		return [m[1], m[2]]
+	var ba := UvFolk.bones(Bd, pose)
+	var J := _chain_of(ba[0])
+	var hp := _head_at(ba[1], pose)
+	if memo.size() >= KEY_MEMO_MAX:
+		memo.clear()
+	memo[h] = [pose, J, hp]
+	return [J, hp]
+
+
+# _chain_joints from bones already made (UvFolk.bones' first).
+static func _chain_of(bones: Array) -> Dictionary:
 	var out := {}
-	for bone: Array in UvFolk.bones(Bd, pose)[0]:
+	for bone: Array in bones:
 		match String(bone[0]):
 			"u": out["al"] = [bone[1], bone[2], null]
 			"a": out["al"][2] = bone[2]
