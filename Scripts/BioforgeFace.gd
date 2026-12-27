@@ -22,9 +22,7 @@ static func build(bio: Node, left: Control, right: Control) -> void:
 			o.add_item(it if it != "own" else "mouth: its own")
 		var key: String = row[2]
 		var items: Array = row[1]
-		o.item_selected.connect(func(i: int) -> void:
-			bio.body.set(key, items[i])
-			bio._keep())
+		o.item_selected.connect(func(i: int) -> void: bio.say("%s %s" % [key, items[i]]))  # the eyes, mouth and nose verbs (BioOps)
 		right.add_child(o)
 	var el := Label.new()
 	el.text = "Emotes"
@@ -46,7 +44,7 @@ static func build(bio: Node, left: Control, right: Control) -> void:
 		b.name = e
 		b.text = e.capitalize()
 		b.theme_type_variation = &"SmallButton"
-		b.pressed.connect(func() -> void: play(bio, e, strength.value))
+		b.pressed.connect(func() -> void: bio.say("emote %s %s" % [e, strength.value]))
 		row.add_child(b)
 
 
