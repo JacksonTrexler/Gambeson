@@ -26,9 +26,10 @@ new Scripts/Starter.gd, Scripts/Builders/StarterBuilder.gd, Scripts/Forge/SoulOp
 
 ## Tests
 - `soulforge_test.test_the_starter_tab_begins_the_game_entry_played_and_a_words_recipe_begins_it_too`: oracle `_old_play` (Entry's old Play) vs the tab's chips, name box, level spin, Begin over 6 (class, side, level) rows (3+ classes x both sides); words recipe == tab picks incl. folk dwarf figure + temper; refusals (class mage, side nowhere, level 21, stat, learn); `Starter.open`.
-- updated `save_test.test_new_game` (New game stays visible after the clear).
+- updated `prep_test.test_entry_prepares` (reads Starter.gd: Begin sets prep), `save_test.test_new_game` (New game stays visible after the clear).
 - Mutations (failed, reverted): figure dropped from roster[0] -> fails; lineup filter on class removed -> "class mage is refused" fails.
 
 ## Done
 - baseline (bf105745): 18702 checks, 0 failed (1835 tests).
+- final (merged origin/main wt2-tileqa): 18752 checks, 0 failed (1836 tests); launch log clean; unit.py, skill.py check ok.
 - ui_check entry + soulforge_starter, 8 sizes: only the known `window` errors (portrait), shots S/uic-ws3/{before,after,after2}; looked at wide/portrait; Begin moved up after the first look.
