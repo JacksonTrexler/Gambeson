@@ -9,6 +9,10 @@ extends UnitBuilder
 
 const LAYOUT_LOOK := ["# Sprite", &"look", &"doll", "# Impression", &"vibe", &"aura"]
 
+
+static func _static_init() -> void:
+	LookSeam.mounts.append(SoulDresser.mount)  # the dresser (soulforge-2 2.3: FolkDresser once the Duet's A1 lands, the same make())
+
 func lead() -> UnitBuilder:
 	var first: Variant = shell.pages[0] if shell and not shell.pages.is_empty() else null
 	return first if first is UnitBuilder and first != self else self
@@ -48,9 +52,16 @@ func extend_form(f: Form) -> void:
 		for m in o.words_for(&"tint", 0):
 			var cur := str(d.dye.get(m, "own")) if m not in SoulOps.GARMENTS else str(d.garb.get(m, {}).get("color", "own"))
 			_chips(colours, m.capitalize(), _entries(o, &"tint", [m], func(w: String) -> bool: return w == cur))
+			var any := SoulDresser.wheel("", cur, func(v: String) -> void: say_verb(&"tint", [m, v]))  # any colour: `tint <m> #rrggbb`
+			colours.get_child(-1).get_child(1).add_child(any)
 		_verb_chips(Form.section(f, "Presets", false), "Preset", o, &"figure", func(w: String) -> bool: return d.figure == SoulOps._presets().get(w, ""), ["folk"])
+	var dress := Form.section(f, "Dress", true)  # the mounts' card (the dresser); gone when none puts anything in it
 	for m: Callable in LookSeam.mounts:
-		m.call(box, u, self)
+		m.call(dress, u, self)
+	if dress.get_child_count() == 0:
+		var card := dress.get_parent().get_parent()
+		card.get_parent().remove_child(card)
+		card.queue_free()
 
 
 # A verb's chips: one per word its next argument may be (after `said`), on when `on` says so, greyed when the verb would refuse it.

@@ -14,11 +14,12 @@ Soulforge makes units. Open it from the Crucible, or run `./gunit` (`Util/god ru
 ## Look
 - Figure: its species, its body type (its species' own is free; any other is behind the Soulkey), the kind of figure (pose sheet, prefab doll, UV doll or a folk figure), a folk figure's style (from its class, or steady, nimble, heavy and the class styles) and its facial hair by length.
 - Halflings and elves need an unlock: the Soulkey, a class born to the species (the paladin's halfling), or the species' name as a tag on the unit (`Assets/parts/species.json`). Facial hair follows its species' rule and presentation, a `beard` tag, or the Soulkey.
-- A folk figure also has Build (arms, legs, torso and the rest of its proportions), Colours (each colour slot, and the robe or hat it wears) and Presets (whole looks to start from).
-- A greyed choice with a lock beside it is one the unit can't take yet. Dressing a figure piece by piece is still the Tavern's work.
+- A folk figure also has Build (arms, legs, torso and the rest of its proportions), Colours (each colour slot, and the robe or hat it wears: its ramps, or any colour by the wheel or a hex code) and Presets (whole looks to start from).
+- Dress: a UV or folk figure's slots, each with its choices drawn on the figure (pieces, hair made for its face, hats and robes); a worn hat or robe shows its own choices and colours below.
+- A greyed choice with a lock beside it is one the unit can't take yet.
 
 ## Words
-Every pick in the Look tab, and the Class, Side and Epithet rows, is a verb: a line of words such as `species dwarf`, `figure folk battle-cleric`, `style class`, `build arms 1`, `tint robe crimson`, `beard short`, `name Brin Ash`. The same words build a unit with no screen, with the same locks a player meets (open in a run from the source):
+Every pick in the Look tab, and the Class, Side and Epithet rows, is a verb: a line of words such as `species dwarf`, `figure folk battle-cleric`, `style class`, `build arms 1`, `tint robe crimson`, `tint hair #3a7bd5`, `beard short`, `wear boots boots-tall-ai`, `hair curly ember`, `garb robe cleric-white`, `garb robe cleric-white sleeves long`, `name Brin Ash`. `hold main staff` puts any item in either hand once the game has hand items; until then it is refused `no_room`. The same words build a unit with no screen, with the same locks a player meets (open in a run from the source):
 - `Util/god build unit --say "class cleric" --say "species dwarf"` (or `--recipe <file>`, a recipe whose `say` list holds the lines; `--from <scene>` starts from a unit). A word that names nothing is refused with the nearest words, `species dwarff: bad_word (dwarf)`, and nothing is added.
 - `Util/god soul words` lists the verbs; `Util/god soul words tint` lists what each word may be.
 
