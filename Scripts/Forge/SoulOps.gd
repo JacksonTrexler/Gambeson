@@ -12,11 +12,21 @@ extends Ops
 const KINDS := {&"pose": "Pose sheet", &"prefab": "Prefab doll", &"uv": "UV doll", &"folk": "Folk"}  # figure kinds (LookSeam.STYLES and the folk rig)
 const GARMENTS := {"hat": "cloth", "robe": "cloth", "circlet": "metal"}  # a garment's colour and the material its ramps come from (FolkGarb's palette)
 
+# Wave 2 (ws2-dress): what a figure wears and holds. `garb` keys a key-value line by the key too ("garb robe sleeves"), so a recipe keeps each.
+const DRESS := {
+	&"wear": {args = ["slot", "piece"], key = 1, title = "Wear", doc = "a piece in a slot"},
+	&"hair": {args = ["style", "ramp"], min = 1, title = "Hair", doc = "hair made for its face"},
+	&"garb": {args = ["garment", "sample", "key", "value"], min = 2, key = 1, title = "Garb", doc = "a hat or robe, its choices"},
+	&"hold": {args = ["hand", "item"], key = 1, title = "Hold", doc = "an item in either hand"},
+}
+const HANDS := {"main": "weapon", "off": "offhand"}  # hold's hand words -> the figure's hand slots (FolkItems.MAIN, OFF)
+const GARB_KINDS := {"hat": ["hat", "circlet"], "robe": ["robe"]}  # a garb slot's garment kinds (the Tavern's hat grid holds circlets too)
+
 var stem := ""  # the art a unit's scene file is named after (LookSeam.stem_of): where a prefab or UV sibling figure is found
 
 
 func verbs() -> Dictionary:
-	return {
+	var t := {
 		&"name": {args = ["name"], rest = true, title = "Name", doc = "what it is called"},
 		&"epithet": {args = ["epithet"], rest = true, title = "Epithet", doc = "the words after its name"},
 		&"side": {args = ["faction"], title = "Side", doc = "the faction it fights for"},
@@ -29,6 +39,8 @@ func verbs() -> Dictionary:
 		&"tint": {args = ["material", "colour"], key = 1, title = "Tint", doc = "a colour slot or garment"},
 		&"beard": {args = ["length"], title = "Facial hair", doc = "facial hair, by length"},
 	}
+	t.merge(DRESS)  # wave 2: what a figure wears and holds
+	return t
 
 
 func unit() -> Unit:
@@ -77,6 +89,8 @@ func words_for(verb: StringName, arg: int, said: Array = []) -> PackedStringArra
 			return PackedStringArray(["own"]) + PartData.ramp_names(GARMENTS.get(m, m))
 		&"beard":
 			return PackedStringArray(["none"]) + PackedStringArray(Tavern.BEARD_LENGTHS)
+		&"wear", &"hair", &"garb", &"hold":
+			return _dress_words(verb, arg, said)
 	return PackedStringArray()
 
 
@@ -173,7 +187,23 @@ func plan(verb: StringName, words: Array) -> Dictionary:
 			return _tint(w0, str(words[1]).to_lower())
 		&"beard":
 			return _beard(w0)
+		&"wear":
+			return _wear(w0, str(words[1]).to_lower())
+		&"hair":
+			return _hair(w0, str(words[1]).to_lower() if words.size() > 1 else "")
+		&"garb":
+			return _garb(w0, str(words[1]).to_lower(), str(words[2]).to_lower() if words.size() > 2 else "", str(words[3]) if words.size() > 3 else "")
+		&"hold":
+			return _hold(w0, str(words[1]).to_lower())
 	return {why = &"unknown"}
+
+
+# The base's plan, then a plan's own slot key when it gives one (a garb key-value line: "garb robe sleeves").
+func _plan(verb: StringName, words: Array) -> Dictionary:
+	var p := super(verb, words)
+	if p.get("why", &"") == &"" and p.has("slot_key"):
+		p.key = p.slot_key
+	return p
 
 
 func _species(w: String) -> Dictionary:
@@ -288,19 +318,275 @@ func _beard(length: String) -> Dictionary:
 			if hr is String and hr != "":
 				sp["ramp"] = hr
 			_folk_spec(c, "beard", sp)
-		for prop in ["pieces", "bare", "beard_spec", "hair_spec", "garb"]:
-			if not ForgeLog.same(d.get(prop), c.get(prop)):
-				writes.append(["doll/" + prop, c.get(prop)])
+		writes.append_array(_doll_writes(d, c))
 	return {writes = writes, shown = [length.capitalize()]}
 
 
-# legacy: UvDoll.put / put_spec (Duet A2). The Tavern's doll mutators, called on a copy (calling, not editing it); the copy's fields become the writes.
+# --- Dress (wave 2): pieces, hair, garb and hand items, each made on a copy of the doll by the Tavern's own mutators (the legacy shim below);
+# the copy's changed fields are the writes, so the doll itself only changes through Ops.run.
+
+func _dress_words(verb: StringName, arg: int, said: Array) -> PackedStringArray:
+	var d: Variant = unit().doll
+	if not d is UvDoll:
+		return PackedStringArray()
+	var w0 := str(said[0]).to_lower() if said.size() > 0 else ""
+	match verb:
+		&"wear":
+			if arg == 0:
+				return _wear_slots(d)
+			var out := PackedStringArray() if w0 in Tavern.KEEP else PackedStringArray(["none"])
+			for p: SpritePart in UvCatalog.options((d as UvDoll).rig_name(), w0):
+				out.append(_stem(p))
+			return out
+		&"hair":
+			return (PackedStringArray(["none"]) + PackedStringArray(Tavern.HAIR_STYLES)) if arg == 0 else PartData.ramp_names("hair")
+		&"garb":
+			if folk() == null or (arg > 0 and not GARB_KINDS.has(w0)):
+				return PackedStringArray() if arg > 0 else PackedStringArray(GARB_KINDS.keys()) if folk() else PackedStringArray()
+			if arg == 0:
+				return PackedStringArray(GARB_KINDS.keys())
+			if arg == 1:
+				var out := PackedStringArray(["none"])
+				if _own_garb(d, w0) != "":
+					out.append("own")
+				for k: String in GARB_KINDS[w0]:
+					out.append_array(PackedStringArray(_samples(k).keys()))
+				return out
+			var kind := _garb_kind(d, w0, str(said[1]).to_lower())
+			if arg == 2:
+				return PackedStringArray(_garb_picks(kind).keys()) + PackedStringArray(Tavern.GARB_COLOURS.get(kind, []))
+			var key := str(said[2]).to_lower() if said.size() > 2 else ""
+			if _garb_picks(kind).has(key):
+				return PackedStringArray(_garb_picks(kind)[key].map(func(x: Variant) -> String: return str(x)))
+			return PartData.ramp_names(GARMENTS.get(kind, "cloth"))
+		&"hold":
+			var fi: Variant = folk_items()
+			if fi == null or folk() == null:
+				return PackedStringArray()
+			if arg == 0:
+				return PackedStringArray(HANDS.keys())
+			var out := PackedStringArray(["none"])
+			for p: SpritePart in fi.options(UvFolk.RIG):  # (by the catalogue's id: "staff", "orb")
+				var id := str(fi.entry(UvDoll.part_path(p)).get("id", _stem(p)))
+				if id not in out:
+					out.append(id)
+			return out
+	return PackedStringArray()
+
+
+# The slots a piece may be worn in: the rig's, those with something to wear (Tavern.slot_list's rule; hair and beard made for the face are `hair`/`beard`).
+func _wear_slots(d: UvDoll) -> PackedStringArray:
+	var out := PackedStringArray()
+	for s: Dictionary in UvCatalog.slots(d.rig_name()):
+		if not UvCatalog.options(d.rig_name(), s["slot"]).is_empty():
+			out.append(String(s["slot"]))
+	return out
+
+
+# A part's word: the file it is saved as (UvDoll.part_path), without its folder and extension.
+static func _stem(p: SpritePart) -> String:
+	return UvDoll.part_path(p).get_file().get_basename()
+
+
+# The part a word names among parts: its file stem, its shown name, then a tag it carries (its sidecar's, or FolkItems' when given).
+static func _part_of(parts: Array, w: String, fi: Variant = null) -> SpritePart:
+	var id := Catalogue.id_of(w)
+	for p: SpritePart in parts:
+		var names := [_stem(p), p.shown().replace("??", "")] + ([str(fi.entry(UvDoll.part_path(p)).get("id", ""))] if fi else [])
+		if _stem(p) == w or (id != "" and names.any(func(n: String) -> bool: return Catalogue.id_of(n) == id)):
+			return p
+	for p: SpritePart in parts:
+		var tags: Array = fi.tags(UvDoll.part_path(p)) if fi else p.info().get("tags", [])
+		if w in tags:
+			return p
+	return null
+
+
+# The doll's fields that differ on its changed copy c, as writes.
+static func _doll_writes(d: UvDoll, c: UvDoll) -> Array:
+	var out := []
+	for prop in ["pieces", "bare", "beard_spec", "hair_spec", "garb"]:
+		if not ForgeLog.same(d.get(prop), c.get(prop)):
+			out.append(["doll/" + prop, c.get(prop)])
+	return out
+
+
+func _wear(slot: String, w: String) -> Dictionary:
+	var d: Variant = unit().doll
+	if not d is UvDoll:
+		return refuse(&"no_room")
+	var doll := d as UvDoll
+	if slot not in _wear_slots(doll):
+		return refuse(&"bad_word", &"wear", 0, slot)
+	var p: SpritePart = null
+	if w != "none" or slot in Tavern.KEEP:
+		p = _part_of(UvCatalog.options(doll.rig_name(), slot), w)
+		if p == null:
+			return refuse(&"bad_word", &"wear", 1, w, [slot])
+	var folk_rig := doll.rig_name() == UvFolk.RIG
+	if p and folk_rig and slot == "offhand" and not FolkGrip.fits(doll.spec(), slot, UvDoll.part_path(p).trim_prefix("res://")):
+		return refuse(&"no_room")  # both hands on the weapon (docs/folk/weapons.md; the Tavern greys it)
+	var c: UvDoll = ForgeLog.deep(doll)
+	_folk_put(c, slot, p)
+	if folk_rig:  # a two-handed weapon put on lets go of the off hand (FolkGrip.settled, the Tavern's rule)
+		for s: String in FolkGrip.settled(c.spec(), slot):
+			if s in ["weapon", "offhand"]:
+				_folk_put(c, s, null)
+	return {writes = _doll_writes(doll, c), shown = [p.shown() if p else "None"]}
+
+
+func _hair(style: String, ramp: String) -> Dictionary:
+	var d := folk()
+	if d == null:
+		return refuse(&"no_room")
+	if style != "none" and style not in Tavern.HAIR_STYLES:
+		return refuse(&"bad_word", &"hair", 0, style)
+	if ramp != "" and ramp not in PartData.ramp_names("hair"):
+		return refuse(&"bad_word", &"hair", 1, ramp, [style])
+	var c: UvDoll = ForgeLog.deep(d)
+	if style == "none":
+		if ramp != "":
+			return refuse(&"bad_word", &"hair", 1, ramp, [style])
+		_folk_put(c, "hair", null)
+	else:  # (the Tavern's spec for a style: long hair is long; the hair's colour as the figure shows it unless one is said)
+		var sp := {"style": "long", "length": "long"} if style == "long" else {"style": style}
+		var hr: Variant = ramp if ramp != "" else (d.spec().get("ramps", {}) as Dictionary).get("hair", "")
+		if hr is String and hr != "":
+			sp["ramp"] = hr
+		sp["seed"] = 1
+		_folk_spec(c, "hair", sp)
+	return {writes = _doll_writes(d, c), shown = [style.capitalize()] + ([ramp.capitalize()] if ramp != "" else [])}
+
+
+func _samples(kind: String) -> Dictionary:
+	var s: Variant = FolkGarb.samples(kind + "s")
+	return s if s is Dictionary else {}
+
+
+# A garb kind's choices: the Tavern's picks (key -> FolkGarb list) as {key: [words]}.
+static func _garb_picks(kind: String) -> Dictionary:
+	var out := {}
+	for pk: Array in Tavern.GARB_PICKS.get(kind, []):
+		var c: Variant = FolkGarb.samples(String(pk[1]))
+		if c is Array:
+			out[String(pk[0])] = c
+	return out
+
+
+# The kind of garment a garb slot's sample word is (a circlet sample on the hat slot is a circlet); for none/own, what is worn there now.
+func _garb_kind(d: UvDoll, slot: String, sample: String) -> String:
+	for k: String in GARB_KINDS.get(slot, []):
+		if _samples(k).has(sample):
+			return k
+	if sample == "own":
+		return _own_garb(d, slot)
+	for k: String in GARB_KINDS.get(slot, []):
+		if not _worn(d, k).is_empty():
+			return k
+	return String(GARB_KINDS.get(slot, [""])[0])
+
+
+# The kind of garment the figure's own spec wears in a garb slot ("" for none).
+func _own_garb(d: UvDoll, slot: String) -> String:
+	for k: String in GARB_KINDS.get(slot, []):
+		if not (_spec_garb(d).get(k, {}) as Dictionary).is_empty():
+			return k
+	return ""
+
+
+# A garment as the figure wears it: the doll's own, else its spec's ({} for none) (Tavern.garb_cfg's reading).
+static func _worn(d: UvDoll, kind: String) -> Dictionary:
+	return d.garb[kind] if d.garb.has(kind) else _spec_garb(d).get(kind, {})
+
+
+func _garb(slot: String, sample: String, key: String, value: String) -> Dictionary:
+	var d := folk()
+	if d == null:
+		return refuse(&"no_room")
+	if not GARB_KINDS.has(slot):
+		return refuse(&"bad_word", &"garb", 0, slot)
+	var kind := _garb_kind(d, slot, sample)
+	var c: UvDoll = ForgeLog.deep(d)
+	if sample == "none":
+		if key != "":
+			return refuse(&"bad_word", &"garb", 2, key, [slot, sample])
+		for k: String in GARB_KINDS[slot]:
+			_folk_garb(c, k, {})
+		return {writes = _doll_writes(d, c), shown = ["None"]}
+	var cfg := {}
+	if sample == "own":
+		if kind == "":
+			return refuse(&"no_room")
+		cfg = UvDoll._ints(_spec_garb(d)[kind])
+	elif _samples(kind).has(sample):
+		cfg = UvDoll._ints(_samples(kind)[sample])  # (whole numbers whole, as a save reads them back: UvDoll.from_dict)
+		cfg["id"] = sample
+	else:
+		return refuse(&"bad_word", &"garb", 1, sample, [slot])
+	var out := {shown = [sample.replace("-", " ").capitalize()]}
+	if key != "":  # one choice or colour of that garment, on it as worn when it is the one said, else on it fresh
+		var worn := _worn(d, kind)
+		if not worn.is_empty() and String(worn.get("id", "")) == String(cfg.get("id", "")):
+			cfg = worn.duplicate(true)
+		var picks := _garb_picks(kind)
+		if picks.has(key):
+			if value not in picks[key].map(func(x: Variant) -> String: return str(x)):
+				return refuse(&"bad_word", &"garb", 3, value, [slot, sample, key])
+		elif key in Tavern.GARB_COLOURS.get(kind, []):
+			var hex := value.begins_with("#") and value.length() == 7 and Color.html_is_valid(value)
+			value = value.to_lower()
+			if not hex and value not in PartData.ramp_names(GARMENTS.get(kind, "cloth")):
+				return refuse(&"bad_word", &"garb", 3, value, [slot, sample, key])
+		else:
+			return refuse(&"bad_word", &"garb", 2, key, [slot, sample])
+		cfg[key] = value
+		out.slot_key = "garb %s %s" % [slot, key]
+		out.title = "Garb %s %s" % [slot.capitalize(), key.replace("_", " ").capitalize()]
+		out.shown = [value]
+	_folk_garb(c, kind, cfg)
+	out.writes = _doll_writes(d, c)
+	return out
+
+
+# FolkItems (PR 18: any item in either hand) when the game has it, else null: looked up by name so this compiles before it lands.
+static func folk_items() -> Script:
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		if c.get("class") == &"FolkItems":
+			return load(String(c["path"]))
+	return null
+
+
+func _hold(hand: String, w: String) -> Dictionary:
+	var fi: Variant = folk_items()
+	var d := folk()
+	if fi == null or d == null:
+		return refuse(&"no_room")  # (no hand items before PR 18; a doll that isn't folk has no hands to hold with)
+	if not HANDS.has(hand):
+		return refuse(&"bad_word", &"hold", 0, hand)
+	var slot: String = HANDS[hand]
+	var p: SpritePart = null
+	if w != "none":
+		p = _part_of(fi.options(UvFolk.RIG), w, fi)
+		if p == null:
+			return refuse(&"bad_word", &"hold", 1, w, [hand])
+		if not fi.fits(d.spec(), slot, UvDoll.part_path(p).trim_prefix("res://")):
+			return refuse(&"no_room")  # a two-hander in the off hand, or beside one (FolkItems.fits)
+	var c: UvDoll = ForgeLog.deep(d)
+	_folk_put(c, slot, fi.in_hand(p, slot) if p else null)
+	return {writes = _doll_writes(d, c), shown = [p.shown() if p else "None"]}
+
+
+# legacy: UvDoll.put / put_spec / put_garb (Duet A2). The Tavern's doll mutators, called on a copy (calling, not editing it); the copy's fields become the writes.
 static func _folk_put(d: UvDoll, slot: String, p: SpritePart) -> void:
 	Tavern._put(d, slot, p)
 
 
 static func _folk_spec(d: UvDoll, slot: String, sp: Dictionary) -> void:
 	Tavern._put_spec(d, slot, sp)
+
+
+static func _folk_garb(d: UvDoll, kind: String, cfg: Dictionary) -> void:
+	Tavern._put_garb(d, kind, cfg)
 
 
 # --- Tables

@@ -8,7 +8,10 @@ extends VBoxContainer
 
 const SHOWN := [[&"waiting", "Idle"], [&"walk", "Walk"], [&"attacking", "Attack"], [&"cast", "Cast"], [&"hit", "Hurt"]]
 const CYCLE_S := 1.6  # s each animation plays while cycling
-const VIEW := 64  # px, the viewport (shown at 2x)
+const VIEW := 64  # px, the viewport (shown at `scale`: the largest whole number that fits the panel, at least MIN_SCALE)
+const MIN_SCALE := 2
+const MAX_SCALE := 8
+const BELOW := 64  # px kept under the figure in the panel for its chips and the lines below (the scale fits the rest)
 
 static var _built_ms := -100000  # when a stage last built
 
@@ -18,7 +21,9 @@ var builds := 0
 var anim: StringName = &"waiting"
 var cycling := true
 var build_ms := 0.0  # how long the last build took
+var zoom := MIN_SCALE  # the whole-number scale shown now (fit)
 var _view: SubViewport
+var _holder: SubViewportContainer
 var _wait := Timer.new()
 var _cycle := Timer.new()
 var _i := 0
@@ -34,18 +39,18 @@ static func mount(box: Control, u: Unit) -> UnitStage:
 
 func _ready() -> void:
 	var holder := SubViewportContainer.new()
+	_holder = holder
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(VIEW, VIEW) * 2
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view = SubViewport.new()
-	_view.size = Vector2i(VIEW, VIEW) * 2
 	_view.transparent_bg = true
 	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	_view.canvas_transform = Transform2D(0.0, Vector2(2, 2), 0.0, Vector2(VIEW, VIEW))  # 2x, the origin at the middle
 	holder.add_child(_view)
 	add_child(holder)
+	_zoom_to(MIN_SCALE)
+	resized.connect(fit)
 	var row := HFlowContainer.new()
 	row.name = &"Anims"
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -115,3 +120,23 @@ func pick(a: StringName) -> void:
 func _next() -> void:
 	_i = (_i + 1) % SHOWN.size()
 	play(SHOWN[_i][0])
+
+
+# The largest whole-number scale (MIN_SCALE..MAX_SCALE) at which the view fits the stage's width and its panel's height less BELOW.
+func fit() -> void:
+	var room := Vector2(size.x, INF)
+	var scroll := get_parent()
+	while scroll and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
+	if scroll:
+		room.y = (scroll as Control).size.y - BELOW
+	var z := clampi(int(floor(minf(room.x, room.y) / VIEW)), MIN_SCALE, MAX_SCALE)
+	if z != zoom:
+		_zoom_to(z)
+
+
+func _zoom_to(z: int) -> void:
+	zoom = z
+	_holder.custom_minimum_size = Vector2(VIEW, VIEW) * z
+	_view.size = Vector2i(VIEW, VIEW) * z
+	_view.canvas_transform = Transform2D(0.0, Vector2(z, z), 0.0, Vector2(VIEW, VIEW) * z / 2.0)  # the origin at the middle
