@@ -63,16 +63,22 @@ func record(path: String, before: Variant, after: Variant, label := "", shown: A
 
 
 # A verb's change as one event (Ops.run): `writes` the [path, before, after] it made, in order; one undo step, one recipe line. `key` names its
-# slot for the recipe ("tint robe": the last tint of the robe is kept, the hair's too); `shown` the values in words.
-func group(title: String, verb: StringName, words: Array, writes: Array, shown: Array = [], key := "", now := -1) -> Dictionary:
+# slot for the recipe ("tint robe": the last tint of the robe is kept, the hair's too); `shown` the values in words. `each`: every saying is a
+# recipe line of its own (a paint stroke: strokes add up, the last isn't the whole); `shared`: the title is used as given, several slots may hold
+# it (every stroke of a map is titled by the map, both sides' anchors "Anchor").
+func group(title: String, verb: StringName, words: Array, writes: Array, shown: Array = [], key := "", now := -1, each := false, shared := false) -> Dictionary:
 	if now < 0:
 		now = Time.get_ticks_msec()
 	if key == "":
 		key = String(verb)
 	events.resize(cursor)
 	var first: Array = writes[0]
-	var e := {t = _title(VERB + key, title), v = shown, p = first[0], b = copy(first[1]), a = copy(first[2]), at = now,
+	var e := {t = title if shared or each else _title(VERB + key, title), v = shown, p = first[0], b = copy(first[1]), a = copy(first[2]), at = now,
 			verb = verb, w = words.map(func(x: Variant) -> String: return str(x)), k = key}
+	if each:
+		e.each = true
+	if shared or each:
+		e.shared = true
 	if writes.size() > 1:
 		e.g = writes.map(func(x: Array) -> Array: return [x[0], copy(x[1]), copy(x[2])])
 	events.append(e)
@@ -246,7 +252,7 @@ func recipe() -> Array[Dictionary]:
 	var last := {}
 	var order: Array[String] = []
 	for i in range(from, cursor):
-		var p := _slot(events[i])
+		var p := _slot(events[i]) if not events[i].get("each", false) else "#%d" % i
 		verbs = verbs or events[i].has("verb")
 		if p not in last:
 			order.append(p)
@@ -280,6 +286,7 @@ func recipe_text(kind: String) -> String:
 		if e.has("verb"):
 			r.say = line_of(e)
 			r.k = e.k
+			_flags_to(e, r)
 			if e.has("g"):  # (an image a verb derived, a tile's icon, is kept once, in the last event that wrote it: the earlier ones' are regenerated on replay)
 				r.g = e.g.filter(func(x: Array) -> bool: return not x[2] is ImageTexture or last_image.get(x[0]) == i).map(func(x: Array) -> Array: return [x[0], encode(x[2])])
 		out.append(r)
@@ -338,10 +345,12 @@ static func from_recipe(text: String) -> ForgeLog:
 			ev.verb = pw[0]
 			ev.w = pw[1]
 			ev.k = str(e.get("k", pw[0]))
+			_flags_to(e, ev)
 			if e.get("g") is Array:
 				ev.g = (e.g as Array).map(func(x: Array) -> Array: return [str(x[0]), null, decode(x[1])])
 		log.events.append(ev)
-		log.titles[_slot(ev)] = str(e.t)
+		if not ev.has("shared"):
+			log.titles[_slot(ev)] = str(e.t)
 	log.cursor = log.events.size()
 	return log
 
@@ -356,6 +365,7 @@ func to_text() -> String:
 			r.verb = String(e.verb)
 			r.w = e.w
 			r.k = e.k
+			_flags_to(e, r)
 			if e.has("g"):
 				r.g = e.g.map(func(x: Array) -> Array: return [x[0], encode(x[1]), encode(x[2])])
 		out.append(r)
@@ -374,12 +384,21 @@ static func from_text(text: String) -> ForgeLog:
 			ev.verb = StringName(e.verb)
 			ev.w = e.w
 			ev.k = str(e.k)
+			_flags_to(e, ev)
 			if e.get("g") is Array:
 				ev.g = (e.g as Array).map(func(x: Array) -> Array: return [str(x[0]), decode(x[1]), decode(x[2])])
 		log.events.append(ev)
-		log.titles[_slot(ev)] = str(e.t)
+		if not ev.has("shared"):
+			log.titles[_slot(ev)] = str(e.t)
 	log.cursor = clampi(int(d.get("cursor", log.events.size())), 0, log.events.size())
 	return log
+
+
+# A verb event's group() flags (each, shared) carried from one form of it to another (the log, its file, the recipe).
+static func _flags_to(from: Dictionary, to: Dictionary) -> void:
+	for f in ["each", "shared"]:
+		if from.get(f, false):
+			to[f] = true
 
 
 # --- Values

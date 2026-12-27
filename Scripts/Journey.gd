@@ -33,14 +33,52 @@ static func step_goal(r: Resource) -> String:
 	return ""
 
 
-# Begins it: the active journey, the starter lifted to start_level, the party cut to party_size; step 1 made ready. Its scene's path ("" with no steps).
-func begin() -> String:
+# Every journey there is: the game's (Journeys/), then the player's, by name.
+static func all() -> Array[Journey]:
+	var out: Array[Journey] = []
+	for p in Content.all(&"journey"):
+		var j := Content.load_path(p) as Journey
+		if j and j.name and not j.steps.is_empty():
+			out.append(j)
+	out.sort_custom(func(a: Journey, b: Journey) -> bool:
+		var pa := Content.is_player(a)
+		var pb := Content.is_player(b)
+		return pb if pa != pb else a.name < b.name)
+	return out
+
+
+# Takes it up without playing: the active journey at step 1, the starter lifted to start_level, the party cut to party_size (the Home picker's pick).
+func start() -> void:
 	active = self
 	step = 0
 	Game.level = maxi(Game.level, start_level)
 	if party_size > 0:
 		Game.party = Game.party_now().slice(0, party_size)
+
+
+# Begins it: start(), then step 1 made ready. Its scene's path ("" with no steps).
+func begin() -> String:
+	start()
 	return next_or("")
+
+
+# The active journey as the save keeps it ({path, step}: the step Venture on runs next), or {} when none is on a file (a Try it copy has none).
+static func pack() -> Dictionary:
+	if active == null or active.resource_path == "":
+		return {}
+	return {path = active.resource_path, step = step}
+
+
+# Back from the save: the journey on that file at that step; none if the file is gone or the step is past the end.
+static func unpack(d: Variant) -> void:
+	active = null
+	step = 0
+	if not d is Dictionary or not d.get("path") is String or not (d.path.begins_with("res://") or Content.is_player(d.path)):
+		return
+	var j := Content.load_path(d.path) as Journey
+	if j and int(d.get("step", 0)) < j.steps.size():
+		active = j
+		step = maxi(int(d.get("step", 0)), 0)
 
 
 # The active journey's next step made ready (an arena's setup handed on, a dungeon entered) and its scene's path; with none left, the journey is

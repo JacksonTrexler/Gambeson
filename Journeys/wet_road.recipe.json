@@ -1,0 +1,76 @@
+{
+	"events": [
+		{
+			"a": "Wet Road",
+			"k": "name",
+			"p": "name",
+			"say": "name Wet Road",
+			"t": "Name",
+			"v": [
+				"Wet Road"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"gid": "755cfce291be9fa6044cbeda282a6f10",
+						"res": "res://Arenas/duel.tres"
+					},
+					{
+						"gid": "58ab5ce2cc2020bd685f2ac452a5f41d",
+						"res": "res://Arenas/flooded_ruins.tres"
+					},
+					{
+						"gid": "347b99376948e1dbe6d42eff7e45e924",
+						"res": "res://Scenarios/bedlam.tres"
+					}
+				],
+				"of": [
+					24,
+					"Resource",
+					""
+				]
+			},
+			"k": "step",
+			"p": "steps",
+			"say": "step bedlam",
+			"t": "Step",
+			"v": [
+				"Bedlam"
+			]
+		},
+		{
+			"a": 3,
+			"k": "party",
+			"p": "party_size",
+			"say": "party 3",
+			"t": "Party",
+			"v": [
+				"3"
+			]
+		},
+		{
+			"a": {
+				"arr": [
+					{
+						"sn": "pond"
+					}
+				],
+				"of": [
+					21,
+					"",
+					""
+				]
+			},
+			"k": "carry",
+			"p": "carry",
+			"say": "carry pond",
+			"t": "Carried",
+			"v": [
+				"pond"
+			]
+		}
+	],
+	"kind": "journey"
+}

@@ -29,6 +29,7 @@ var column: VBoxContainer
 var holder: Control  # where the pages sit
 var _away := {}  # where a tool was left from: {tab, prop}
 var _over: Control
+var share: MenuButton  # the Worldforge's Share menu (Bundle: Export, Import...), on the shared top bar
 
 
 func _ready() -> void:
@@ -141,11 +142,71 @@ func lend(b: Builder) -> void:
 	if donor == null:
 		donor = b
 		b.make_bars()
+		if forge == Bundle.FORGE:
+			_share_menu(b.top)
 		column.add_child(b.top)
 		column.move_child(b.top, tabs.get_index() + 1)
 		column.add_child(b.bottom)
 	else:
 		b.share(donor)
+
+
+# Share (wt4-share, D5 a file only): Export writes the tab's published thing and what it depends on as a bundle in Bundle.OUT; Import... reads one
+# back into the player's content (Bundle.import_bundle: untrusted, scanned, all or nothing). The same calls as `god bundle`.
+func _share_menu(bar: Control) -> void:
+	share = MenuButton.new()
+	share.name = &"Share"
+	share.text = "Share"
+	share.flat = false
+	share.tooltip_text = "Export or import a world bundle"
+	var pop := share.get_popup()
+	pop.add_item("Export", 0)
+	pop.add_item("Import…", 1)
+	pop.id_pressed.connect(func(id: int) -> void:
+		if id == 0:
+			export_current()
+		else:
+			open_import())
+	bar.add_child(share)
+
+
+# Exports the thing the tab up shows, as published. The bundle's path, or "" (the status line says why).
+func export_current() -> String:
+	var r := Bundle.root_of(current) if current else {}
+	if r.is_empty():
+		_tell("Not published yet")
+		return ""
+	var out := Bundle.export_bundle(r.kind, r.id)
+	_tell("Exported: %s" % ProjectSettings.globalize_path(out.path) if out.ok else "Not exported: %s" % out.why)
+	return str(out.get("path", ""))
+
+
+func open_import() -> void:
+	var d := FileDialog.new()
+	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	d.access = FileDialog.ACCESS_FILESYSTEM
+	d.filters = PackedStringArray(["*.%s" % Bundle.EXT])
+	DirAccess.make_dir_recursive_absolute(Bundle.OUT)
+	d.current_dir = ProjectSettings.globalize_path(Bundle.OUT)
+	d.file_selected.connect(func(p: String) -> void:
+		import_from(p)
+		d.queue_free())
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered_ratio(0.8)
+
+
+func import_from(path: String) -> Dictionary:
+	var r := Bundle.import_bundle(path)
+	if r.ok and current:
+		current.present()  # Start from lists the new things
+	_tell("Imported: %s" % str(r.root.id).trim_prefix(Content.PREFIX) if r.ok else "Not imported: %s" % r.why)
+	return r
+
+
+func _tell(t: String) -> void:
+	if current:
+		current.say(t)
 
 
 # The builder of a tab, made if it hasn't been shown yet.
