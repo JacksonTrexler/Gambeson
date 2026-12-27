@@ -748,14 +748,13 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 		return a
 	if t >= 1.0:
 		return b
-	var out := a.duplicate(true)
-	for k: String in b:
-		if not out.has(k):
-			out[k] = b[k]
-	for k: String in ["lean", "w"]:
+	var out := a.duplicate(true)  # a key only b has (a turn, a tilt, the hair's bounce) waits for b as the rest of a's held keys do
+	for k: String in ["lean", "w"]:  # (review-11: taken from b at once, a head turned and tilted for one frame, then went back)
 		if a.has(k) and b.has(k) and a[k] != null and b[k] != null:
 			out[k] = _lerp(float(a[k]), float(b[k]), t)
-	for k: String in ["x", "air"]:
+	if a.has("hunch") or b.has("hunch"):
+		out["hunch"] = _lerp(float(a.get("hunch", 0)), float(b.get("hunch", 0)), t)
+	for k: String in ["x", "air"]:  # air: the hover (FolkCombat's float); the body's height is pinned below (_settle)
 		out[k] = float(UvFolk.rnd(_lerp(float(a.get(k, 0)), float(b.get(k, 0)), t)))
 	for k: String in UvFolk.LIMBS:
 		var va: Array = a.get(k, [0, 0])
@@ -770,28 +769,73 @@ static func inbetween(fig: Dictionary, a: Dictionary, b: Dictionary, t: float) -
 	var Bd := FolkBuild.body_of(fig)
 	var JA := _chain_joints(Bd, a)
 	var JB := _chain_joints(Bd, b)
-	for k: String in ["ll", "lr", "al", "ar"]:  # legs first: they set the ground, which carries the arms
+	_settle(Bd, out, JA, JB, t)
+	for k: String in ["ll", "lr", "al", "ar"]:
 		for step in 2:
-			var JI := _chain_joints(Bd, out)
-			var root: Array = JI[k][step]
-			var pa: Vector2i = _fl(JA[k][step + 1]) - _fl(JA[k][step])
-			var pb: Vector2i = _fl(JB[k][step + 1]) - _fl(JB[k][step])
-			var want := Vector2(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t)))
-			var target := Vector2(_fl(root)) + want + Vector2(0.5, 0.5)
-			var d := target - Vector2(float(root[0]), float(root[1]))
-			if d.length() < 0.75:
-				continue  # too near the joint to aim at: keep the eased angle
-			var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
-			var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
-			var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
-			while ang < lo - 180.0:
-				ang += 360.0
-			while ang > hi + 180.0:
-				ang -= 360.0
-			var v: Array = (out[k] as Array).duplicate()
-			v[step] = clampf(ang, lo, hi)
-			out[k] = v
+			_step_joint(Bd, out, a, b, JA, JB, k, step, t)
 	return out
+
+
+# One joint of an in-between (inbetween) on the whole pixel it reaches t of the way from key a to key b.
+static func _step_joint(Bd: Dictionary, out: Dictionary, a: Dictionary, b: Dictionary, JA: Dictionary, JB: Dictionary, k: String, step: int, t: float) -> void:
+	var JI := _chain_joints(Bd, out)
+	var root: Array = JI[k][step]
+	var pa: Vector2i = _fl(JA[k][step + 1])  # where the joint is in each key (cell px): the in-between steps from one to the other
+	var pb: Vector2i = _fl(JB[k][step + 1])  # (from the joint above, its rounding and an early step added to the bone's: went back)
+	var want := Vector2i(UvFolk.rnd(_lerp(pa.x, pb.x, t)), UvFolk.rnd(_lerp(pa.y, pb.y, t))) - _fl(root)
+	if _fl(JI[k][step + 1]) - _fl(root) == want:
+		return  # the eased angle already lands on the pixel wanted: kept (aiming at the pixel's middle instead fell short of it)
+	var target := Vector2(_fl(root) + want) + Vector2(0.5, 0.5)
+	var d := target - Vector2(float(root[0]), float(root[1]))
+	if d.length() < 0.75:
+		return  # too near the joint to aim at: keep the eased angle
+	var lo := minf(float(a[k][step]), float(b[k][step])) - 25.0
+	var hi := maxf(float(a[k][step]), float(b[k][step])) + 25.0
+	var ang := rad_to_deg(UvFolk.snap(atan2(d.x, d.y)))  # degrees from straight down, positive toward screen right (UvFolk.dv)
+	while ang < lo - 180.0:
+		ang += 360.0
+	while ang > hi + 180.0:
+		ang -= 360.0
+	var box := Rect2i(Vector2i(mini(pa.x, pb.x), mini(pa.y, pb.y)) - _fl(root), (pa - pb).abs())
+	out[k] = _aim(Bd, out, k, step, want, clampf(ang, lo, hi), lo, hi, box)
+
+
+# The body t of the way from its height in key a to key b, to the sub-pixel, pinned (body_y): from the ground the legs' new angles put
+# it a fraction higher or lower than either key, and its floor rose a pixel and fell back (review-11). The hips stand for it.
+static func _settle(Bd: Dictionary, out: Dictionary, JA: Dictionary, JB: Dictionary, t: float) -> void:
+	out["body_y"] = 0.0
+	var off := float(_chain_joints(Bd, out)["ll"][0][1])
+	out["body_y"] = _lerp(float(JA["ll"][0][1]), float(JB["ll"][0][1]), t) - off
+
+
+# A limb's angle at step (0 the upper bone, 1 the lower) that puts its joint on the pixel want (from the joint above it): the aimed
+# angle when it lands there, else the nearest whole degree to the eased one that does (a bone aimed at a pixel's middle can fall short
+# of it and land a pixel back: the in-between then went back the way it came, review-11), else the nearest it comes, never past
+# either key's pixel when it can help it (box: the pixels between them).
+static func _aim(Bd: Dictionary, pose: Dictionary, k: String, step: int, want: Vector2i, aimed: float, lo: float, hi: float, box: Rect2i) -> Array:
+	var v: Array = (pose[k] as Array).duplicate()
+	var eased := float(v[step])
+	var trial := pose.duplicate()
+	var best := aimed
+	var best_d := 1 << 20
+	for i in 41:
+		var ang := aimed if i == 0 else eased + float((i + 1) / 2) * (1.0 if i % 2 == 1 else -1.0)
+		if ang < lo or ang > hi:
+			continue
+		v[step] = ang
+		trial[k] = v
+		var J: Array = _chain_joints(Bd, trial)[k]
+		var rel: Vector2i = _fl(J[step + 1]) - _fl(J[step])
+		var off: Vector2i = rel - want
+		if off == Vector2i.ZERO:
+			return v.duplicate()
+		var outside := maxi(maxi(box.position.x - rel.x, rel.x - box.end.x), 0) + maxi(maxi(box.position.y - rel.y, rel.y - box.end.y), 0)
+		var dd := outside * 64 + maxi(absi(off.x), absi(off.y))  # past either key's pixel is the worse miss (it goes back after)
+		if dd < best_d:
+			best_d = dd
+			best = ang
+	v[step] = best
+	return v
 
 
 # Each limb's joints [root, middle, end] in cell pixels (floats) for a pose: arms shoulder, elbow, wrist; legs hip, knee, ankle.
@@ -835,25 +879,43 @@ static func table_keys(fig: Dictionary, name: String, tables := {}) -> Dictionar
 	return {"fps": float(a.get("fps", 8)), "loop": bool(a.get("loop", false)), "keys": out}
 
 
-# A table animation (table_keys) as n frames [pose, sub]: key frames exactly, in-betweens at whole-pixel steps (inbetween) between
-# neighbouring keys, each with the earlier key's sub-frame. Two identical neighbours (a held frame) stay as they are.
+# A table animation (table_keys) as n frames [pose, sub]: every key pose on a frame of its own (slots), in-betweens at whole-pixel steps
+# (inbetween) between neighbouring keys, each with the earlier key's sub-frame. Two identical neighbours (a held frame) stay as they are.
 static func table_timeline(fig: Dictionary, K: Dictionary, n: int) -> Array:
 	var P: Array = K["keys"]
 	var N := P.size()
 	if N <= 1:
 		return P.duplicate()
+	var out: Array = []
+	for s: Array in slots(N, n, K["loop"]):
+		var a: Array = P[s[0]]
+		var b: Array = P[s[1]]
+		out.append([inbetween(fig, a[0], b[0], s[2]), a[1]] if s[2] > 0.0 and a[0] != b[0] else a)
+	return out
+
+
+# Which key each of n frames shows: [key, next key, t] (t 0: the key itself). Key k falls on frame round(k x n / keys) (the last of a
+# one-shot on the last frame), so every key is drawn exactly when there are frames enough (review-11: frames spread evenly in key time
+# put nearly every frame of an 8-key attack at 9 frames between two keys, so the keys themselves never showed), and the frames between
+# two keys step evenly from one to the next. Fewer frames than keys: a frame shows the latest key that falls on it.
+static func slots(N: int, n: int, loop: bool) -> Array:
 	n = maxi(n, 2)
-	var loop: bool = K["loop"]
 	var span := N if loop else N - 1
 	var den := n if loop else n - 1
+	var start: Array = []
+	for k in span + 1:
+		start.append(UvFolk.rnd(float(k * den) / float(span)) if k < span else den)
 	var out: Array = []
+	var k := 0
 	for i in n:
-		var num := i * span
-		var ka := num / den
-		var rem := num % den
-		var kb := (ka + 1) % N if loop else mini(ka + 1, N - 1)
-		var a: Array = P[ka % N]
-		out.append([inbetween(fig, a[0], P[kb][0], float(rem) / float(den)), a[1]] if rem != 0 and a[0] != P[kb][0] else a)
+		if not loop and i == den:
+			out.append([N - 1, N - 1, 0.0])  # a one-shot ends on its last key
+			continue
+		while k + 1 < span and int(start[k + 1]) <= i:
+			k += 1
+		var kb := (k + 1) % N if loop else mini(k + 1, N - 1)
+		var len := int(start[k + 1]) - int(start[k])
+		out.append([k, kb, float(i - int(start[k])) / float(len) if len > 0 else 0.0])
 	return out
 
 
@@ -869,20 +931,11 @@ static func table_frames_at(K: Dictionary, fps: float) -> int:
 static func timeline(fig: Dictionary, anim: String, n: int) -> Array:
 	var K := keys(fig, anim)
 	var P: Array = K["poses"]
-	var N := P.size()
-	var out: Array = []
-	if N <= 1:
+	if P.size() <= 1:
 		return P.duplicate()
-	n = maxi(n, 2)
-	var loop: bool = K["loop"]
-	var span := N if loop else N - 1
-	var den := n if loop else n - 1
-	for i in n:
-		var num := i * span
-		var ka := num / den
-		var rem := num % den
-		var kb := (ka + 1) % N if loop else mini(ka + 1, N - 1)
-		out.append(inbetween(fig, P[ka], P[kb], float(rem) / float(den)) if rem != 0 else P[ka % N])
+	var out: Array = []
+	for s: Array in slots(P.size(), n, K["loop"]):
+		out.append(inbetween(fig, P[s[0]], P[s[1]], s[2]) if s[2] > 0.0 else P[s[0]])
 	return out
 
 

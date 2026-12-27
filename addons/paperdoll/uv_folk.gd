@@ -258,6 +258,8 @@ static func bones(body: Variant, pose: Dictionary) -> Array:
 	var lo := maxf(float(_leg(P0, -1.0, pose["ll"], up, rt, B)[2][1]), float(_leg(P0, 1.0, pose["lr"], up, rt, B)[2][1]))
 	var ground := Oy - fh + 1.0
 	var P := [Ox + float(pose.get("x", 0)), ground - lo - float(pose.get("air", 0))]
+	if pose.has("body_y"):  # the body's height pinned (cell px): a live in-between's (FolkTreePose.inbetween), never a key's
+		P[1] = float(pose["body_y"])
 	var belt_top := add(P, up, bl)
 	var hunch := float(pose.get("hunch", 0))  # a posture's lean of the trunk alone, above the belt (legs and hips keep the frame's lean)
 	var up2: Array = [sinq(rad(lean + hunch)), -cosq(rad(lean + hunch))] if hunch != 0.0 else up
