@@ -1,0 +1,65 @@
+{
+ "title": "starman, floating, radiant ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "steady",
+ "species": "human",
+ "body": "small",
+ "modifiers": [
+  "float"
+ ],
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/pants-shorts-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "wild",
+  "stiffness": 100,
+  "spikes": 5,
+  "spike_len": 3,
+  "ramp": "#ffe680",
+  "seed": 1
+ },
+ "ramps": {
+  "skin": "#9aaee8",
+  "eye": "#ffd040",
+  "hair": "#ffe680",
+  "pants": "#3a4080"
+ },
+ "garb": {
+  "robe": {
+   "id": "short",
+   "color": "#2a3070",
+   "trim": "#ffe680",
+   "pattern": "stars",
+   "pattern_color": "#ffe680",
+   "sleeves": "short",
+   "width": 0,
+   "seed": 3
+  }
+ },
+ "material_tags": {
+  "robe_pattern": [
+   "radiating=#ffe680"
+  ]
+ },
+ "part_tags": {
+  "unit": [
+   "light!=#d8e0ff",
+   "light_radius=46",
+   "light_power=95",
+   "flicker=1"
+  ],
+  "hair": [
+   "glow=#ffe680",
+   "aura=#ffe680",
+   "light_radius=24",
+   "light_power=60"
+  ],
+  "eyes": [
+   "glow=#ffd040"
+  ]
+ }
+}

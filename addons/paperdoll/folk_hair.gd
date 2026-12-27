@@ -630,6 +630,38 @@ static func sway(px: Dictionary, pose: Dictionary, ctx: Dictionary) -> Dictionar
 	return out
 
 
+# A hair's loose strands (one layer's pixels, in the hair's coordinates) swayed sideways curl by curl (Jackson, 2026-12-27: "bouncy,
+# long curly hair (3:4 curl segments that sway)"): the strands' rows counted from the first loose row in bands of the curl's height
+# (side "seg": seg_len - 1, the rows one curl steps down), and every pixel of a band moved by round(amount x band / last band), so the
+# top curl holds, each curl below moves whole and the lowest swings furthest; the amount from sway_amount (a pose's sway, a run's
+# lean, a strong jostle) capped by the side's "sway". A gap left inside a row is closed. Live tree only (the baked frames don't sway hair).
+static func sway_curls(px: Dictionary, pose: Dictionary, side: Dictionary) -> Dictionary:
+	var a := sway_amount(pose, side)
+	if a == 0 or px.is_empty():
+		return px
+	var seg := maxi(1, int(side.get("seg", 2)))
+	var top := 1 << 20
+	var bottom := -(1 << 20)
+	for k: Vector2i in px:
+		top = mini(top, k.y)
+		bottom = maxi(bottom, k.y)
+	var last := maxi(1, (bottom - top) / seg)
+	var out := {}
+	var ks: Array = px.keys()
+	ks.sort_custom(_yx)
+	for k: Vector2i in ks:
+		var band := (k.y - top) / seg
+		var m := (2 * absi(a) * band + last) / (2 * last)
+		out[Vector2i(k.x + (m if a > 0 else -m), k.y)] = px[k]
+	var fills := {}
+	for k: Vector2i in out:
+		var r := k + Vector2i(1, 0)
+		if not out.has(r) and out.has(r + Vector2i(1, 0)) and px.has(r):
+			fills[r] = out[k]
+	out.merge(fills, false)
+	return out
+
+
 # A hair part's jostle [dir, degree] bent by its stiffness (sidecar "stiff", 0..100): >= 70 a degree less, <= 30 a degree more, 0..2.
 static func motion(j: Variant, side: Dictionary) -> Variant:
 	if not (j is Array) or (j as Array).size() < 2:
@@ -702,6 +734,11 @@ static func make_part(face_px: Dictionary, face_side: Dictionary, kind: String, 
 		sd["length"] = beard_length(bs, tags)
 	else:
 		sd["stiff"] = pct(defaults(spec).get("stiffness"), 50)
+		if spec.get("sway") != null:  # loose strands that sway with the motion, curl by curl (sway_curls; runtime only)
+			sd["sway"] = clampi(int(spec["sway"]), 0, 2)
+			var ds := defaults(spec)
+			var st := String(ds.get("style", ""))
+			sd["seg"] = maxi(1, int(ds.get("seg_len", 3 if st == "curly" else 2)) - 1) if st == "curly" or st == "coily" else 2
 	return [size, px, sd]
 
 

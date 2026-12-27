@@ -50,6 +50,8 @@ var _ghost_sprites: Array[Sprite2D] = []
 static var _shared := {}  # figure text -> {pose key -> cut}: every unit of a look poses each drawing once
 const SHARED_MAX := 64
 var playing := false
+var lit_material: Material  # lighting (folk_light.gd): the lit parts' material (FolkLightRig sets it), the glowing parts' (glow_material)
+var glow_material: Material
 var _joints := {}  # joint name -> Node2D
 var _sprites := {}  # layer name -> Sprite2D
 var _cuts := {}  # pose key -> cut, with each layer's texture
@@ -117,6 +119,11 @@ func joint(n: String) -> Node2D:
 
 # Show one pose. sub: look, eyes, grip, gleam, weapon (as UvFolk.frame's sub-frame keys).
 func pose(p: Dictionary, sub := {}) -> void:
+	var own: Variant = fig.get("pose_keys")  # the figure's own face and stance keys under every pose (a gaunt knight's sunken eyes: lid, bags); an emote's win
+	if own is Dictionary and not (own as Dictionary).is_empty():
+		var q: Dictionary = (own as Dictionary).duplicate(true)
+		q.merge(p, true)
+		p = q
 	if not held.is_empty():
 		p = p.duplicate(true)
 		p.merge(held, true)
@@ -448,6 +455,21 @@ func render() -> Image:
 	return FolkTreePose.render(current, nudges)
 
 
+# The lights its parts give off now (lighting tags, folk_light.gd): [{part, at (Vector2, world px), color, radius, power, flicker}].
+func lights() -> Array:
+	var out: Array = []
+	for l: Dictionary in current.get("lights", []):
+		var w := l.duplicate()
+		var at: Vector2 = l["at"]
+		var part := String(l.get("part", ""))
+		var nd := part if nudges.has(part) else ""
+		if nd != "":
+			at += Vector2(nudges[nd] as Vector2i)
+		w["at"] = global_transform * at
+		out.append(w)
+	return out
+
+
 func _texture(L: Dictionary) -> void:
 	var px: Dictionary = L["px"]
 	if px.is_empty():
@@ -491,6 +513,8 @@ func _show() -> void:
 			sp.reparent(parent, false)
 		sp.texture = L["tex"]
 		sp.visible = true
+		if lit_material and not isolated:
+			sp.material = glow_material if L.get("glow", false) and glow_material else lit_material
 		if isolated:
 			sp.use_parent_material = true
 			sp.offset = Vector2(L["at"] as Vector2i)

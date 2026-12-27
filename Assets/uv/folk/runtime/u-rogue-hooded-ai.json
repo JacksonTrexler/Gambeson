@@ -1,0 +1,53 @@
+{
+ "title": "rogue: hood up, a dagger in each hand ??",
+ "ai": true,
+ "rig": "folk",
+ "style": "nimble",
+ "body": "medium",
+ "species": "elf",
+ "textures": [
+  "Assets/uv/pieces/folk/body-bare-ai.png",
+  "Assets/uv/pieces/folk/shirt-tunic-ai.png",
+  "Assets/uv/pieces/folk/pants-trousers-ai.png",
+  "Assets/uv/pieces/folk/boots-low-ai.png",
+  "Assets/uv/pieces/folk/gloves-leather-ai.png",
+  "Assets/uv/pieces/folk/belt-ai.png"
+ ],
+ "head": "Assets/uv/parts/folk/smooth-face-ai.png",
+ "eyes": "open",
+ "hair_spec": {
+  "style": "straight",
+  "ramp": "#2a1a10",
+  "seed": 3
+ },
+ "weapon": "Assets/parts/weapon/dagger-nne-ai.png",
+ "offhand": "Assets/parts/weapon/dagger-nne-ai.png",
+ "ramps": {
+  "shirt": "moss",
+  "skin": "#c8a080",
+  "eye": "#40a040",
+  "pants": "slate",
+  "boots": "black"
+ },
+ "garb": {
+  "robe": {
+   "id": "hooded",
+   "hood": "up",
+   "length": "knee",
+   "sleeves": "short",
+   "color": "#2e2e3a",
+   "trim": "#5a4a30",
+   "pattern": "none",
+   "width": 0
+  }
+ },
+ "modifiers": [
+  "paranoid"
+ ],
+ "part_tags": {
+  "arm_r": [
+   "fast_motion=3",
+   "after_image=3:45"
+  ]
+ }
+}

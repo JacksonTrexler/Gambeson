@@ -225,6 +225,9 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 		var eh := (ctx["head_at"] as Vector2i).y + (ctx["eye_at"] as Vector2i).y - ha.y
 		var parts: Array = ctx["hair_parts"]
 		hparts = [parts[0], UvFolk.jostle(parts[1], null, hj, eh), UvFolk.jostle(parts[2], null, hj, eh), neck + ha]
+		if ctx.has("hair_side") and int((ctx["hair_side"] as Dictionary).get("sway", 0)) > 0:  # curls swaying with the motion (FolkHair.sway_curls)
+			hparts[1] = FolkHair.sway_curls(hparts[1], pose, ctx["hair_side"])
+			hparts[2] = FolkHair.sway_curls(hparts[2], pose, ctx["hair_side"])
 		layers.append(_layer("hair_back", "head", _moved(hparts[1], hparts[3]), null, {"src": FolkMaterials.HAIR, "ref": neck}))
 	# the weapon, under the body unless held over it
 	var wlayer := {}
@@ -328,9 +331,10 @@ static func cut(fig: Dictionary, ctx: Dictionary, pose: Dictionary, sub := {}) -
 	if pose.get("energy") or pose.get("fx"):  # a pose's magic energy (FolkCompose.energy over the whole), on the parts nearest it
 		placed.append_array(_energy(fig, ctx, fr, O, pose, sub, placed))
 	FolkFaces.body_layers(fig, ctx, pose, placed)  # blood running on bare skin (folk_faces.gd)
+	var lights: Array = FolkLight.cut_hook(fig, placed) if fig.get("part_tags") or fig.get("material_tags") else []  # lighting tags: glowing layers, auras, lights (folk_light.gd)
 	for i in placed.size():
 		placed[i]["z"] = i
-	return {"layers": placed, "joints": joints, "pose": pose}
+	return {"layers": placed, "joints": joints, "pose": pose, "lights": lights}
 
 
 # Attachments (docs/folk/runtime.md): a texture piece's sidecar "attach": [{part, joint, at}] puts the part (its own "joint" pixel)

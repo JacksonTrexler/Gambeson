@@ -1,0 +1,34 @@
+{
+ "title": "shadow greatsword (from the void-shades dark sword) ??",
+ "ai": true,
+ "slot": "weapon",
+ "body": "medium",
+ "materials": {
+  "metal": [
+   "#1c1c1c",
+   "#1f1920",
+   "#201a21",
+   "#2d272e",
+   "#2e282f"
+  ],
+  "trim": [
+   "#352e36",
+   "#383838"
+  ],
+  "leather": [
+   "#6b6b6b",
+   "#7d7d7d"
+  ],
+  "accessory": [
+   "#2a0f2e"
+  ]
+ },
+ "class": "blade",
+ "grip": "two",
+ "hilt": 2,
+ "grip_sets": {
+  "two": "twohand"
+ },
+ "source": "Assets/sorted/sheet-base-sprites-void-shades-monsters-auto/weapon-dark-sword.png",
+ "pose": "ne"
+}

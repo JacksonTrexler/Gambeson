@@ -1,0 +1,445 @@
+{
+ "items": {
+  "catalogue": {
+   "shadow-greatsword": {
+    "part": "Assets/parts/weapon/shadow-greatsword-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "blade",
+     "point"
+    ]
+   },
+   "greataxe": {
+    "part": "Assets/parts/weapon/greataxe-nne-ai.png",
+    "tags": [
+     "two_hand",
+     "heavy",
+     "blade"
+    ]
+   }
+  },
+  "more_tags": {
+   "shadow-greatsword": [
+    "glint"
+   ],
+   "greataxe": [
+    "glint"
+   ]
+  }
+ },
+ "combat": {
+  "energetic": {
+   "_note": "the energetic idle (modifier energetic): a bounce on the beat (air), the weight shifting foot to foot (x, lean), the knees dipping on the low beats, the arms a beat behind, the hair's loose strands swaying the other way (sway) and bouncing (hair up/down). In the idle and ready loops only ??",
+   "anims": [
+    "idle",
+    "ready",
+    "waiting"
+   ],
+   "air": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    0
+   ],
+   "x": [
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    -1,
+    -1
+   ],
+   "lean": [
+    0,
+    1,
+    2,
+    1,
+    0,
+    -1,
+    -2,
+    -1
+   ],
+   "knee": [
+    8,
+    0,
+    0,
+    8,
+    8,
+    0,
+    0,
+    8
+   ],
+   "arms": [
+    0,
+    -6,
+    -10,
+    -6,
+    0,
+    6,
+    10,
+    6
+   ],
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "sway": [
+    0,
+    -1,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    1
+   ],
+   "hair": [
+    [
+     "down",
+     1
+    ],
+    null,
+    [
+     "up",
+     1
+    ],
+    null,
+    [
+     "down",
+     1
+    ],
+    null,
+    [
+     "up",
+     1
+    ],
+    null
+   ]
+  }
+ },
+ "modifiers": {
+  "energetic": {
+   "title": "energetic: a bouncy idle ??",
+   "rules": []
+  }
+ },
+ "light": {
+  "_note": "lighting tags (docs/folk/demo.md, FolkLight): what each tag emits from the part it's on: colour, radius (px), power (percent of full; negative darkens), flicker (0..3), whether the part itself shines (glow: drawn full-bright, not darkened by the night) and whether it wears an aura (a halo round it). light_radius, light_power, flicker on the same part override. ??",
+  "tags": {
+   "light": {
+    "color": "#ffe6b0",
+    "radius": 28,
+    "power": 80
+   },
+   "glow": {
+    "color": "#ffffff",
+    "radius": 20,
+    "power": 60,
+    "glow": true
+   },
+   "emissive": {
+    "color": "#ffffff",
+    "radius": 20,
+    "power": 60,
+    "glow": true
+   },
+   "aura": {
+    "color": "#a060ff",
+    "radius": 18,
+    "power": 45,
+    "aura": true
+   },
+   "radiating": {
+    "color": "#fff3a0",
+    "radius": 26,
+    "power": 80,
+    "glow": true
+   },
+   "radiant": {
+    "color": "#ffd860",
+    "radius": 34,
+    "power": 100,
+    "glow": true,
+    "flicker": 1
+   },
+   "embers": {
+    "color": "#ff8a30",
+    "radius": 28,
+    "power": 90,
+    "glow": true,
+    "flicker": 2
+   },
+   "frost": {
+    "color": "#a0d8ff",
+    "radius": 22,
+    "power": 60,
+    "glow": true
+   },
+   "arcane": {
+    "color": "#a070ff",
+    "radius": 26,
+    "power": 80,
+    "glow": true,
+    "flicker": 1
+   },
+   "lightning": {
+    "color": "#c8e0ff",
+    "radius": 30,
+    "power": 90,
+    "glow": true,
+    "flicker": 3
+   },
+   "venom": {
+    "color": "#70e060",
+    "radius": 20,
+    "power": 55,
+    "glow": true
+   },
+   "sparking": {
+    "color": "#ffe070",
+    "radius": 20,
+    "power": 60,
+    "glow": true,
+    "flicker": 3
+   },
+   "shadow": {
+    "color": "#000000",
+    "radius": 18,
+    "power": -45
+   }
+  },
+  "flicker": [
+   [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   [
+    100,
+    96,
+    100,
+    92,
+    100,
+    96,
+    104,
+    100
+   ],
+   [
+    100,
+    84,
+    108,
+    92,
+    76,
+    104,
+    88,
+    100
+   ],
+   [
+    100,
+    40,
+    120,
+    70,
+    30,
+    110,
+    60,
+    90
+   ]
+  ],
+  "aura": [
+   55,
+   25
+  ],
+  "glow_boost": 125,
+  "bands": 4,
+  "ambient": "#303452",
+  "gain": 170,
+  "self": 30,
+  "most": 140,
+  "moon": {
+   "color": "#3c4a78",
+   "dir": [
+    -1,
+    -1
+   ]
+  },
+  "rim": 70,
+  "back": 30,
+  "max": 32
+ },
+ "demo": {
+  "party": {
+   "species": [
+    "human",
+    "orc",
+    "halfling",
+    "dwarf",
+    "elf"
+   ],
+   "bodies": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "styles": [
+    "steady",
+    "nimble",
+    "heavy"
+   ],
+   "skins": [
+    "#f0c8a0",
+    "#c49a74",
+    "#8a5a3a",
+    "#5f8a4a",
+    "#b0b8c8",
+    "#e0b090"
+   ],
+   "hair_styles": [
+    "straight",
+    "long",
+    "curly",
+    "coily",
+    "wild"
+   ],
+   "hair_colours": [
+    "#2a1a10",
+    "#6a4a2a",
+    "#c0a060",
+    "#a03020",
+    "#e0e0e8",
+    "#8a44c0",
+    "#306090"
+   ],
+   "eye_colours": [
+    "black",
+    "#3060c0",
+    "#40a040",
+    "#c08020",
+    "#f070b8"
+   ],
+   "outfits": [
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-low-ai.png",
+     "Assets/uv/pieces/folk/belt-ai.png"
+    ],
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-winged-ai.png",
+     "Assets/uv/pieces/folk/cuirass-ai.png",
+     "Assets/uv/pieces/folk/gauntlets-ai.png"
+    ],
+    [
+     "Assets/uv/pieces/folk/body-bare-ai.png",
+     "Assets/uv/pieces/folk/pants-trousers-ai.png",
+     "Assets/uv/pieces/folk/boots-low-ai.png",
+     "Assets/uv/pieces/folk/cuirass-ai.png",
+     "Assets/uv/pieces/folk/pauldrons-ai.png",
+     "Assets/uv/pieces/folk/cuisses-ai.png",
+     "Assets/uv/pieces/folk/greaves-ai.png",
+     "Assets/uv/pieces/folk/gauntlets-ai.png"
+    ]
+   ],
+   "ramps": {
+    "pants": [
+     "slate",
+     "brown"
+    ],
+    "boots": [
+     "brown",
+     "black"
+    ],
+    "armor": [
+     "steel",
+     "bronze"
+    ]
+   },
+   "mains": [
+    "duelist-sword",
+    "dagger",
+    "axe",
+    "mace",
+    "warhammer",
+    "bastard-sword",
+    "claymore",
+    "halberd",
+    "maul",
+    "staff",
+    "wand",
+    "greataxe",
+    "holy-symbol",
+    "orb"
+   ],
+   "offs": [
+    "",
+    "",
+    "buckler",
+    "round-shield",
+    "lantern",
+    "holy-symbol",
+    "tome",
+    "orb",
+    "dagger",
+    "wand"
+   ],
+   "glows": [
+    "",
+    "",
+    "radiant",
+    "embers",
+    "arcane",
+    "frost",
+    "lightning"
+   ],
+   "moods": [
+    "",
+    "",
+    "alert",
+    "relaxed",
+    "energetic"
+   ]
+  }
+ }
+}

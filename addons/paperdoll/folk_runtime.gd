@@ -212,7 +212,7 @@ static func _part_px(cut: Dictionary, parts: Dictionary) -> Dictionary:
 	var px := {}
 	for L: Dictionary in cut["layers"]:
 		var nm := String(L["name"])
-		if nm.begins_with("energy@") or nm == "gleam" or nm.begins_with("ptags@") or nm.begins_with("materials@") or nm.begins_with("shine@"):
+		if nm.begins_with("energy@") or nm == "gleam" or nm.begins_with("ptags@") or nm.begins_with("materials@") or nm.begins_with("shine@") or nm.begins_with("aura@"):
 			continue
 		if parts.has(layer_part(L)):
 			for k: Vector2i in L["px"]:

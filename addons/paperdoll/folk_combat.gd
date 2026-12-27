@@ -292,9 +292,9 @@ static func before_grip(fig: Dictionary, p: Dictionary, sub: Dictionary, anim: S
 	return stance(fig, p, anim, "main")
 
 
-# After everything else: the off hand's hold by state, then the float.
+# After everything else: the off hand's hold by state, then the float, then the energetic idle's bounce.
 static func after(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dictionary:
-	return floated(fig, stance(fig, p, anim, "off"), anim, k)
+	return energized(fig, floated(fig, stance(fig, p, anim, "off"), anim, k), anim, k)
 
 
 # A flourish's named pose (flourish.poses) over a pose: its keys replace (null takes one away; "hand": the arm holding the focus).
@@ -397,6 +397,52 @@ static func floated(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dic
 	out["air"] = float(p.get("air", 0)) + float(F.get("air", 3)) + float(bob[ph % bob.size()])
 	if drift:
 		out["lean"] = float(p.get("lean", 0)) + float(D.get("lean", 0))
+	return out
+
+
+static func energetic(fig: Dictionary) -> bool:
+	return (fig.get("modifiers", []) as Array).has("energetic") or bool(fig.get("energetic", false))
+
+
+# The energetic idle (modifier energetic, combat.energetic in 78-demo.json; docs/folk/demo.md): in the idle loops, 8 phases over the
+# animation: a 1 px bounce on the up beats (air), the weight shifting foot to foot (x, lean), both knees dipping on the low beats
+# (FolkBuild.kneed: the lower foot stays on the ground, so the body sinks), the arms swinging a beat behind (not on a two-handed grip:
+# the grip solve has placed both hands), the head bobbing, and the hair's loose strands swaying the other way (pose sway) and bouncing.
+static func energized(fig: Dictionary, p: Dictionary, anim: String, k: int) -> Dictionary:
+	if not energetic(fig):
+		return p
+	var E: Dictionary = C().get("energetic", {})
+	if not (E.get("anims", []) as Array).has(anim) or floats(fig):
+		return p
+	var A := UvFolk.played(UvFolk.style_of(fig), UvFolk.weapon_set(fig, StringName(String(fig.get("held", "")))))
+	var n := maxi(1, ((A.get(anim, {}) as Dictionary).get("frames", [{}]) as Array).size())
+	var ph := (k * 8) / n % 8
+	var out := FolkBuild.kneed(p, int((E.get("knee", [0]) as Array)[ph % (E.get("knee", [0]) as Array).size()]))
+	var at := func(key: String) -> Variant:
+		var l: Array = E.get(key, [])
+		return l[ph % l.size()] if not l.is_empty() else null
+	out["air"] = float(p.get("air", 0)) + float(at.call("air") if at.call("air") != null else 0)
+	out["x"] = float(p.get("x", 0)) + float(at.call("x") if at.call("x") != null else 0)
+	out["lean"] = float(p.get("lean", 0)) + float(at.call("lean") if at.call("lean") != null else 0)
+	var sw: Variant = at.call("arms")
+	if sw != null and not p.get("two", false):
+		for arm: String in ["al", "ar"]:
+			if out.has(arm):
+				var v: Array = (out[arm] as Array).duplicate()
+				var d := float(sw) * (1.0 if arm == "al" else -1.0)
+				v[0] = float(v[0]) + d
+				v[1] = float(v[1]) + d / 2.0
+				out[arm] = v
+	var hd: Variant = at.call("head")
+	if hd is Array:
+		var h: Array = p.get("head", [0, 0])
+		out["head"] = [int(h[0]) + int(hd[0]), int(h[1]) + int(hd[1])]
+	var sy: Variant = at.call("sway")
+	if sy != null and p.get("sway") == null:
+		out["sway"] = int(sy)
+	var hj: Variant = at.call("hair")
+	if hj is Array and p.get("hair") == null:
+		out["hair"] = hj
 	return out
 
 
