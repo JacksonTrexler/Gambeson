@@ -51,7 +51,7 @@ func extend_form(f: Form) -> void:
 		var colours := Form.section(f, "Colours", false)
 		for m in o.words_for(&"tint", 0):
 			var cur := str(d.dye.get(m, "own")) if m not in SoulOps.GARMENTS else str(d.garb.get(m, {}).get("color", "own"))
-			_chips(colours, m.capitalize(), _entries(o, &"tint", [m], func(w: String) -> bool: return w == cur))
+			Form.chips(colours, m.capitalize(), _entries(o, &"tint", [m], func(w: String) -> bool: return w == cur))
 			var any := SoulDresser.wheel("", cur, func(v: String) -> void: say_verb(&"tint", [m, v]))  # any colour: `tint <m> #rrggbb`
 			colours.get_child(-1).get_child(1).add_child(any)
 		_verb_chips(Form.section(f, "Presets", false), "Preset", o, &"figure", func(w: String) -> bool: return d.figure == SoulOps._presets().get(w, ""), ["folk"])
@@ -66,7 +66,7 @@ func extend_form(f: Form) -> void:
 
 # A verb's chips: one per word its next argument may be (after `said`), on when `on` says so, greyed when the verb would refuse it.
 func _verb_chips(into: Control, title: String, o: SoulOps, verb: StringName, on: Callable, said: Array = []) -> void:
-	_chips(into, title, _entries(o, verb, said, on))
+	Form.chips(into, title, _entries(o, verb, said, on))
 
 
 func _entries(o: SoulOps, verb: StringName, said: Array, on: Callable) -> Array[Dictionary]:
@@ -102,40 +102,6 @@ func say_verb(verb: StringName, words: Array) -> Dictionary:
 	var r := verb_done(ops().run(verb, words))
 	_make_form.call_deferred()
 	return r
-
-
-# A row of choices under a title: each a toggle (`on` the current one); one with `ok` false is greyed with a lock beside it.
-func _chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
-	var row := HBoxContainer.new()
-	row.name = title
-	row.add_theme_constant_override(&"separation", 3)
-	var l := Form.label(title, &"Muted")
-	l.custom_minimum_size.x = 58
-	l.clip_text = true
-	row.add_child(l)
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override(&"h_separation", 2)
-	flow.add_theme_constant_override(&"v_separation", 1)
-	row.add_child(flow)
-	for e in entries:
-		var cell := HBoxContainer.new()
-		cell.add_theme_constant_override(&"separation", 1)
-		var b := Button.new()
-		b.name = String(e.label)
-		b.text = e.label
-		b.toggle_mode = true
-		b.button_pressed = e.on
-		cell.add_child(b)
-		if e.ok:
-			b.pressed.connect(e.pick)
-		else:
-			Form.freeze(b)
-			var lock := Form.Lock.new()
-			lock.name = &"Lock"
-			cell.add_child(lock)
-		flow.add_child(cell)
-	into.add_child(row)
 
 
 func draw_preview(box: VBoxContainer) -> void:
