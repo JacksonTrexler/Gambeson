@@ -283,6 +283,7 @@ func _try() -> void:
 
 func draw_preview(box: VBoxContainer) -> void:
 	var u: Unit = item
+	UnitStage.mount(box, u)
 	var card: UnitCard = load("res://Scenes/UI/unit_card.tscn").instantiate()  # the HUD's own card (UnitCard.info_for): the unit as its own side makes it out, no battle
 	box.add_child(card)
 	_fielded(u)
