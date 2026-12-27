@@ -51,6 +51,24 @@ func starts() -> Array[Catalogue.Entry]:
 	return out
 
 
+# Start from a tile whose recipe has words beside it (god tile's <id>.recipe.json) opens that recipe: its events are the history (the work
+# before stays as the autosave's .prev, as New does), so undo walks its words back.
+func _start_from(i: int) -> void:
+	var path := str(entries[i - 1].path) if i > 0 else ""
+	var rp := path.get_basename() + ".recipe.json"
+	var text := FileAccess.get_file_as_string(rp) if path != "" and FileAccess.file_exists(rp) else ""
+	if text == "" or not ForgeLog.says(text):
+		super(i)
+		return
+	flush()
+	Drafts.retire(kind())
+	_start_at = i
+	start.select(i)
+	if open_recipe(text):
+		_came_from = path.get_file().get_basename()
+		say("Opened its recipe")
+
+
 func blank() -> Object:
 	_came_from = ""
 	var t := TileDraft.new()
