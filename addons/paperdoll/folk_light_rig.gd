@@ -38,6 +38,8 @@ func _init() -> void:
 		var md: Array = M.get("dir", [-1, -1])
 		unit_mat.set_shader_parameter("moon", Color(String(M.get("color", "#000000"))))
 		unit_mat.set_shader_parameter("moon_dir", Vector2(float(md[0]), float(md[1])))
+	map_mat.set_shader_parameter("tint", float(C.get("pool_tint", 0)) / 100.0)
+	unit_mat.set_shader_parameter("tint", float(C.get("unit_tint", 0)) / 100.0)
 	unit_mat.set_shader_parameter("rim", float(C.get("rim", 70)) / 100.0)
 	unit_mat.set_shader_parameter("back", float(C.get("back", 30)) / 100.0)
 	glow_mat.set_shader_parameter("glow", true)

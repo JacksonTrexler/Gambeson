@@ -298,8 +298,16 @@ LIGHT = {
     "aura": [55, 25],
     "glow_boost": 125,
     "bands": 4,
-    "ambient": "#303452",
-    "gain": 170,
+    "_night": "ambient: the night's own light, every lit pixel times it before any light (a moonlit night: unlit units read clearly); "
+              "pool_tint / unit_tint: percent of each light's own colour (times its stepped strength) added over the map / units, so a "
+              "pool reads as its light's colour, not the ground's brightened; tile_light: the light a glowing tile gives off (its glow "
+              "level steps radius and power; colour its ground's ramp lightened by lift percent), generator: a generator's. ??",
+    "ambient": "#6a7096",
+    "pool_tint": 14,
+    "unit_tint": 6,
+    "tile_light": {"radius": 20, "radius_step": 6, "power": 35, "power_step": 10, "lift": 20, "flicker": 1},
+    "generator": {"color": "#ff9a48", "radius": 44, "power": 80, "flicker": 2},
+    "gain": 125,
     "self": 30,
     "most": 140,
     "moon": {"color": "#3c4a78", "dir": [-1, -1]},

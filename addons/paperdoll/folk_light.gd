@@ -257,8 +257,9 @@ static func _rgb(l: Dictionary, k: float) -> Vector3:
 
 # A unit's drawing shaded as the shader shades it: img (its cell) drawn with its top-left at `at` (world px), glowing pixels
 # (glow_px: {Vector2i: true}) full-bright, the rest lit directionally (rim, back: percent).
-static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_px := {}, rim := -1, back := -1, self_id := -2) -> Image:
+static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_px := {}, rim := -1, back := -1, self_id := -2, tint := -1) -> Image:
 	var share := float(C().get("self", 35)) / 100.0
+	var tn := float(int(C().get("unit_tint", 0)) if tint < 0 else tint) / 100.0
 	var most := float(C().get("most", 140)) / 100.0
 	var R := int(C().get("rim", 70)) if rim < 0 else rim
 	var B := int(C().get("back", 30)) if back < 0 else back
@@ -277,6 +278,7 @@ static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_p
 				continue
 			var q := at + Vector2(x + 0.5, y + 0.5)
 			var L := Vector3(ambient.r, ambient.g, ambient.b)
+			var T := Vector3.ZERO
 			for l: Dictionary in lights:
 				var k := _k(l, q, bands)
 				if k == 0.0:
@@ -291,16 +293,18 @@ static func shade(img: Image, at: Vector2, lights: Array, ambient: Color, glow_p
 				var far := st != Vector2i.ZERO and not edge and _empty(img, away)
 				if edge:
 					k *= 1.0 + R / 100.0
-				elif far:
+				elif far and R > 0:  # (the shader's back, as its rim, on units only)
 					k *= 1.0 - B / 100.0
 				L += _rgb(l, k)
+				if k > 0.0:
+					T += _rgb(l, k)
 			var M: Dictionary = C().get("moon", {})
-			if not M.is_empty():
+			if not M.is_empty() and R > 0:  # (the shader's moon lights units' edges only: rim > 0)
 				var md: Array = M.get("dir", [-1, -1])
 				if _empty(img, Vector2i(x + int(md[0]), y + int(md[1]))):
 					var mc := Color(String(M.get("color", "#000000")))
 					L += Vector3(mc.r, mc.g, mc.b)
-			out.set_pixel(x, y, Color(clampf(c.r * clampf(L.x, 0.0, most), 0, 1), clampf(c.g * clampf(L.y, 0.0, most), 0, 1), clampf(c.b * clampf(L.z, 0.0, most), 0, 1), c.a))
+			out.set_pixel(x, y, Color(minf(c.r * clampf(L.x, 0.0, most) + T.x * tn, 1.0), minf(c.g * clampf(L.y, 0.0, most) + T.y * tn, 1.0), minf(c.b * clampf(L.z, 0.0, most) + T.z * tn, 1.0), c.a))
 	return out
 
 

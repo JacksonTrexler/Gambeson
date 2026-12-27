@@ -23,7 +23,7 @@ glow_level = 2
 script = ExtResource("6_pydd7")
 parts = Array[ExtResource("2_ghn2e")]([ExtResource("3_c2avf"), SubResource("Resource_fby7g"), ExtResource("4_kgfw2"), ExtResource("5_7flhj")])
 ramps = Dictionary[StringName, StringName]({
-&"ground": &"star.pane"
+&"ground": &"liquid.deep"
 })
 
 [sub_resource type="Resource" id="Resource_ghcqp"]
@@ -39,4 +39,4 @@ name = "Warding Star ??"
 art = SubResource("Resource_drujy")
 tags = Array[StringName]([&"light"])
 at_end = Array[ExtResource("1_hsydp")]([SubResource("Resource_ghcqp")])
-metadata/gid = "e044be2c5e0e03927fb9c6e18ba0b75c"
+metadata/gid = "b0412b7dc27236c101a269051e289fde"

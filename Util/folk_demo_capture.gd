@@ -1,16 +1,17 @@
 extends SceneTree
 
-# Captures the dark demo (docs/folk/demo.md, Scenes/folk_demo_dark.tscn) as Godot draws it, lights and all. Needs a display (xvfb):
+# Captures the Starnest demo (docs/folk/demo.md, Scenes/folk_demo_dark.tscn) as Godot draws it, lights and all. Needs a display (xvfb):
 #   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 480x270 -s Util/folk_demo_capture.gd
 # Steps the scene by hand at 24 fps (the trees draw their in-betweens) for one 8 s loop, saves each 480 x 270 frame to /tmp/folk-demo/, then (ffmpeg) the GIF at 3x and
-# close-ups at 6x, nearest-neighbour, and a 3x still, to /mnt/project-files/screenshots/tavern/demo-*.
+# close-ups at 4x, nearest-neighbour, and a 3x still, to /mnt/project-files/screenshots/tavern/starnest-*. The GIF is written at exactly
+# 24 fps (ffmpeg keeps each frame's time in centiseconds from its timestamp: delays of 4 and 5 cs, 8.0 s a loop).
 
 const OUT := "/mnt/project-files/screenshots/tavern/"
 const TMP := "/tmp/folk-demo/"
 const FPS := 24
 const SECONDS := 8.0
 # close-ups: name -> [x, y, w, h] in game px, scale
-const CROPS := {"deathknight": [[212, 0, 80, 64], 6], "starmen": [[160, 84, 160, 90], 4], "fighter-hair": [[346, 150, 72, 56], 6]}
+const CROPS := {"nest": [[168, 16, 144, 160], 4], "west": [[0, 72, 144, 160], 4], "east": [[320, 72, 160, 160], 4]}
 
 
 func _initialize() -> void:
@@ -38,15 +39,15 @@ func _run() -> void:
 			img.resize(480, 270, Image.INTERPOLATE_NEAREST)
 		img.save_png("%s%04d.png" % [TMP, i])
 	print("DEMO frames ", n, " size ", root.get_texture().get_image().get_size())
-	_gif("demo-dark", "scale=1440:810:flags=neighbor")
+	_gif("starnest-demo", "scale=1440:810:flags=neighbor")
 	for nm: String in CROPS:
 		var r: Array = CROPS[nm][0]
 		var s := int(CROPS[nm][1])
-		_gif("demo-" + nm, "crop=%d:%d:%d:%d,scale=%d:%d:flags=neighbor" % [r[2], r[3], r[0], r[1], r[2] * s, r[3] * s])
+		_gif("starnest-" + nm, "crop=%d:%d:%d:%d,scale=%d:%d:flags=neighbor" % [r[2], r[3], r[0], r[1], r[2] * s, r[3] * s])
 	var still := Image.load_from_file(TMP + "%04d.png" % 62)
 	still.resize(1440, 810, Image.INTERPOLATE_NEAREST)
-	still.save_png(OUT + "demo-dark.png")
-	print("DEMO still ", OUT + "demo-dark.png")
+	still.save_png(OUT + "starnest-demo.png")
+	print("DEMO still ", OUT + "starnest-demo.png")
 	quit()
 
 

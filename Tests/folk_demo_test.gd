@@ -187,8 +187,8 @@ func test_lighting_reaches_neighbours() -> void:
 	tree.root.add_child(vil)
 	star.build(_fig("u-starman-ai"))
 	vil.build(_fig("u-villager-tired-ai"))
-	star.position = Vector2(176, 104)
-	vil.position = Vector2(224, 114)
+	star.position = Vector2(192, 122)  # (as the demo stands them: the starman on the cell beside the nest)
+	vil.position = Vector2(224, 124)
 	var L := star.lights()
 	ok(L.size() >= 2, "the starman's tags give off light: its body and its glowing crown (%d)" % L.size())
 	ok(_layer(star.current, "hair").get("glow", false) or _layer(star.current, "hair_front").get("glow", false) or _layer(star.current, "hair_back").get("glow", false),
@@ -249,5 +249,102 @@ func test_demo_scene_runs() -> void:
 	ok(drawn, "each a live tree drawn with the lighting's materials")
 	ok(demo.rig.lights_now().size() >= 8, "lights from the units and the nest (%d)" % demo.rig.lights_now().size())
 	ok(not (demo.units["villager"]["tree"] as FolkTree).fx.is_empty(), "the villager dozes (an emote on its tree)")
-	ok(demo.map.get_used_cells().size() == 15 * 9, "a whole map under them")
+	ok(demo.map.get_used_cells().size() == FolkDemoDark.CELLS.x * FolkDemoDark.CELLS.y, "a whole map under them")
+	ok(not (demo.units["random_2"]["tree"] as FolkTree).fx.is_empty() and not (demo.units["random_1"]["tree"] as FolkTree).fx.is_empty(),
+		"the dazed squints and the drained droops (emotes from the tiles they stand on)")
+	ok(not (demo.units["random_3"]["tree"] as FolkTree).injury.is_empty(), "the one on the searing tile is wounded")
 	demo.free()
+
+
+# Jackson, 2026-12-27: "use gambeson starnest scenario: its in space, uses star tiles". The map is a Starnest laid by the Nexus's own rules.
+func test_scene_stands_on_a_starnest() -> void:
+	var m := FolkDemoDark.space_map()
+	var count := func(t: Terrain) -> int: return m.values().filter(func(x: Terrain) -> bool: return x == t).size()
+	ok(count.call(AstralNexus.GENERATOR) == 3, "three generators: the nest's and the two it grew (%d)" % count.call(AstralNexus.GENERATOR))
+	ok(m[FolkDemoDark.NEST_CELL] == AstralNexus.GENERATOR, "the villager's nest sits on the first generator")
+	ok(count.call(Battle.STARTILE) >= 30 and count.call(Battle.STARPANE) >= 3, "startile platforms and starpane wires (%d, %d)" %
+		[count.call(Battle.STARTILE), count.call(Battle.STARPANE)])
+	var space: Terrain = load("res://Terrain/astral_void.tres")
+	ok(count.call(space) > m.size() / 3, "void round it (%d of %d cells)" % [count.call(space), m.size()])
+	for c: Vector2i in AstralNexus.diamond(FolkDemoDark.NEST_CELL + Vector2i(6, 0), AstralNexus.PLATFORM, func(_c: Vector2i) -> bool: return true):
+		ok(m[c] != space, "the east generator's platform is floor (%s)" % c)
+	ok(JSON.stringify(FolkDemoDark.space_map().keys()) == JSON.stringify(m.keys()) and FolkDemoDark.space_map().values() == m.values(), "the same map every run")
+	var demo: FolkDemoDark = load(FolkDemoDark.SCENE).instantiate()
+	demo.manual = true
+	tree.root.add_child(demo)
+	var off := 0
+	for nm: String in demo.units:
+		if nm != "villager" and not nm.begins_with("starman"):  # (the starmen float; the villager sits in its nest)
+			off += 1 if demo.cells[demo.units[nm]["cell"]] == space else 0
+	ok(off == 0, "every unit stands on star floor (%d over the void)" % off)
+	ok(demo.rig.statics.size() >= 1 + 2 + 7, "the nest, the two open generators and the seven glowing tiles give off light (%d)" % demo.rig.statics.size())
+	demo.free()
+
+
+# "use tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage": made with
+# `Util/god tile ... --agent`; each carries its effect at turn end and lies under its unit.
+func test_seven_powered_tiles() -> void:
+	var want := {"heal": "regen", "empower": "damage", "protect": "defense", "energize": "regain", "debuff": "check", "daze": "ap", "damage": "poison"}
+	var demo: FolkDemoDark = load(FolkDemoDark.SCENE).instantiate()
+	demo.manual = true
+	tree.root.add_child(demo)
+	for w: String in FolkDemoDark.POWERED:
+		var path := String(FolkDemoDark.POWERED[w][0])
+		var t: Terrain = load(path)
+		ok(t != null and t.name.ends_with(" ??"), "%s: %s exists, credited to an agent (%s)" % [w, path, t.name if t else "none"])
+		if t == null:
+			continue
+		ok(t.at_end.size() == 1 and t.at_end[0].stat == want[w], "%s: its turn-end effect is %s (%s)" % [w, want[w], t.at_end.map(func(e: Effect) -> String: return e.stat)])
+		ok(t.art != null and t.art.parts.any(func(p: TilePart) -> bool: return p and String(p.id) == "starfloor"), "%s: drawn on the star floor" % w)
+		ok(not FolkDemoDark.tile_light(t).is_empty(), "%s: it glows, so it lights the units on it" % w)
+		ok(FileAccess.file_exists(path.get_basename() + ".recipe.json"), "%s: its recipe beside it (the words that made it)" % w)
+		var nm := String(FolkDemoDark.POWERED[w][1])
+		ok(demo.cells[demo.units[nm]["cell"]] == t, "%s: %s stands on it" % [w, nm])
+	ok(Color(String(FolkDemoDark.tile_light(load("res://Terrain/healing_star.tres"))["color"])).g > Color(String(FolkDemoDark.tile_light(load("res://Terrain/searing_star.tres"))["color"])).g,
+		"a tile's light takes its own colour (the healing star's greener than the searing star's)")
+	var regen: Effect = (load("res://Terrain/healing_star.tres") as Terrain).at_end[0]
+	ok(is_equal_approx(regen.amount, 0.05), "heal: 5% of max health a turn (%s)" % regen.amount)
+	demo.free()
+
+
+# "tone down darkness in demoscene slightly, unlit units should still be fairly visible, as if at night": light.ambient is the knob.
+func test_night_is_moonlit() -> void:
+	var amb := Color(String(FolkLight.C()["ambient"]))
+	var old := Color("#303452")  # the first dark demo's night
+	var sum := 0.0
+	var sum_old := 0.0
+	var n := 0
+	for p: String in ["u-rogue-hooded-ai", "u-barbarian-greataxe-ai", "u-paladin-ai", "u-death-knight-ai", "u-villager-tired-ai"]:
+		var t := FolkTree.new()
+		tree.root.add_child(t)
+		t.build(_fig(p))
+		var img := t.render()
+		var lit := FolkLight.shade(img, Vector2.ZERO, [], amb, FolkLight.glow_px(t.current))
+		var dim := FolkLight.shade(img, Vector2.ZERO, [], old, FolkLight.glow_px(t.current))
+		for y in img.get_height():
+			for x in img.get_width():
+				if img.get_pixel(x, y).a8 > 0:
+					sum += lit.get_pixel(x, y).get_luminance()
+					sum_old += dim.get_pixel(x, y).get_luminance()
+					n += 1
+		t.free()
+	var avg := sum / maxi(n, 1)
+	ok(avg > 0.17, "unlit units read clearly by moonlight: average brightness %.3f (the old night's %.3f)" % [avg, sum_old / maxi(n, 1)])
+	ok(avg < 0.45, "and it is still night (%.3f)" % avg)
+
+
+# "light pools should take a share of the light's own colour": pool_tint adds each light's colour over the lit ground, so a warm light on
+# green ground reads warm, not greener.
+func test_pools_take_their_lights_colour() -> void:
+	var img := Image.create_empty(9, 1, false, Image.FORMAT_RGBA8)
+	img.fill(Color8(70, 120, 60))  # grass
+	var l := {"at": Vector2(0.5, 0.5), "color": "#ffb040", "radius": 30, "power": 100}
+	var amb := Color(String(FolkLight.C()["ambient"]))
+	var plain := FolkLight.shade(img, Vector2.ZERO, [l], amb, {}, 0, 0, -2, 0)
+	var tinted := FolkLight.shade(img, Vector2.ZERO, [l], amb, {}, 0, 0, -2, int(FolkLight.C()["pool_tint"]))
+	var p := plain.get_pixel(0, 0)
+	var q := tinted.get_pixel(0, 0)
+	ok(int(FolkLight.C()["pool_tint"]) > 0 and q.r - p.r > q.b - p.b and q.r > p.r, "the pool's centre leans to the light's own colour (%s -> %s)" % [p, q])
+	ok(tinted.get_pixel(8, 0).is_equal_approx(plain.get_pixel(8, 0)) or tinted.get_pixel(8, 0).r >= plain.get_pixel(8, 0).r, "and fades with it")
+	var unit := FolkLight.shade(img, Vector2.ZERO, [], amb, {}, 0, 0, -2, int(FolkLight.C()["pool_tint"]))
+	ok(unit.get_pixel(0, 0).is_equal_approx(FolkLight.shade(img, Vector2.ZERO, [], amb, {}, 0, 0, -2, 0).get_pixel(0, 0)), "no light, no tint")

@@ -1,4 +1,4 @@
-# Folk dark demo: lighting tags, the death knight, starmen, parties ??
+# Folk Starnest demo: lighting tags, the death knight, starmen, parties, powered star tiles ??
 
 All runtime composition (docs/folk/runtime.md): every unit is a live `FolkTree`, posed by tags and modifiers, lit by its own part tags.
 Jackson, 2026-12-27:
@@ -12,13 +12,19 @@ Jackson, 2026-12-27:
 - "fighter should have an energetic idle animation and bouncy, long curly hair (3:4 curl segments that sway)"
 - "share gif of the demo scene"; "use composition / tags heavily"
 
+Jackson, 2026-12-27 (later): "use gambeson starnest scenario: its in space, uses star tiles / work with mac session to learn more, use
+tile creator to spin up a few powered tiles: heal, empower, protect, energize, / negative: debuff, daze, damage / tone down darkness in
+demoscene slightly, unlit units should still be fairly visible, as if at night."
+
 **Staging.** The sentence about who protects whom reads two ways; the scene stages it as: the two starmen float beside the star nest,
 guarding the tired villager dozing in it; the classic party comes in from the west, the randomized party (led by the energetic fighter)
 from the east; the gaunt death knight watches from the dark above the nest.
 
 - Scene: `Scenes/folk_demo_dark.tscn` (`Scripts/FolkDemoDark.gd`). Capture: `Util/folk_demo_capture.gd` (needs xvfb, see its header):
-  `demo-dark.gif` (3x, 24 fps, one 8 s loop), `demo-dark.png`, close-ups `demo-deathknight.gif`, `demo-starmen.gif`,
-  `demo-fighter-hair.gif` (4 to 6x) in screenshots/tavern.
+  `starnest-demo.gif` (3x, exactly 24 fps: 192 frames over 8.0 s, ffmpeg's 4 and 5 cs delays), `starnest-demo.png`, close-ups
+  `starnest-nest.gif`, `starnest-west.gif`, `starnest-east.gif` (4x) in screenshots/tavern; `python3 Util/starnest_tiles.py` the
+  labelled sheet of the seven powered tiles, `starnest-tiles.png` (drawn by `tileforge.compose`, the Python reference of the battles'
+  Ground layer). (The first dark-meadow captures, `demo-*`, are kept as they were.)
 - Code: `addons/paperdoll/folk_light.gd` (`FolkLight`: lighting tags, the cut's lights and auras, the shading maths on the CPU),
   `addons/paperdoll/folk_light_rig.gd` (`FolkLightRig`: gathers the lights each frame, feeds the shader),
   `addons/paperdoll/shaders/folk_lit.gdshader`, `addons/paperdoll/folk_party.gd` (`FolkParty`: the randomized party),
@@ -30,6 +36,62 @@ from the east; the gaunt death knight watches from the dark above the nest.
   `u-paladin-ai`, `u-rogue-hooded-ai`, `u-barbarian-greataxe-ai`, `u-fighter-curly-ai`.
 - Tests: `Tests/folk_demo_test.gd`. Quick look at one figure: `godot --headless --path . -s Util/folk_demo_peek.gd -- <fig> <anim> <fps>
   <out.png>`.
+
+## The Starnest map
+
+There is no Starnest scenario: Starnest is the top skill of the Starbuilding tree (`Skills/starnest.tres`, `Behaviours/star_place.gd`
+`_nest`), which grows generators from the cell it's cast on, SPACING (6) apart, each wired by a straight starpane run to the one it grew
+from, and lays the star flooring by the Astral Nexus's rules. `FolkDemoDark.space_map()` does exactly that on a 16 x 10 map: cast on
+`NEST_CELL` (7, 4), two generators grown west and east (`GROWN`), a starpane spur north (`SPUR`, the death knight's perch), laid by
+`AstralNexus.layout()` (startile platforms PLATFORM 2 round each generator, starpanes, walkways, Stardust; its rng seeded `MAP_SEED`),
+the Astral Nexus's void (`Terrain/astral_void.tres`) everywhere else. The villager's nest sits on the first generator; the starmen float
+on the cells beside it; the classic party stands on the west generator's platform, the randomized party (with the fighter) on the east's.
+
+It is drawn as a battle draws its ground: a logic `TileMapLayer` whose tiles carry their `Terrain` (custom data `terrain`) under a
+`GroundLayer` (the dual grid of each terrain's `TileLook`, composed once into the shared atlas; not in headless runs), both with the rig's
+map material. Units stand on cells (`FOOT`: a frame's top-left 6 px above its cell's).
+
+## Powered star tiles (the tile creator)
+
+Made with the tile creator's one verb layer, as an agent: `Util/god tile "<Name> ??" starfloor <ramp> <glow> <parts> --on-turn-end <effect>
+--agent` (`--say "on_turn_end <stat> <amount>"` for an inline one), saved where it saves them (`Terrain/<id>.tres` with its
+`.recipe.json`, `Tiles/<id>.png`; `python3 Util/tileforge.py render <id>` for `Assets/tiles/ref/`). Each lies under a unit, on its cell
+and the one in front of it (`powered_cells`), and the unit shows what it does (`SHOWS`):
+
+| word | tile | look words | turn-end effect | unit, what it shows |
+|---|---|---|---|---|
+| heal | Healing Star ?? | `plant.moss glowy starmotes` | inline `regen 0.05` (5 % of max health) | paladin: a green aura |
+| empower | Empowering Star ?? | `shrine.gold bright gleam starmotes` | `charge` (Charge!: damage +10 %) | barbarian: a gold aura, the axe `radiating` |
+| protect | Warding Star ?? | `liquid.deep bright gleam stardrift` | inline `defense 1` | fighter: a blue aura |
+| energize | Energizing Star ?? | `liquid.pond glowy starmotes gleam` | `charge_ap` (regain 1 AP) | wizard: `energetic`, the free hand `sparking` |
+| debuff | Withering Star ?? | `star.dust glowy bubbles simmer` | `strained` (checks -3) | random 1: the `exhausted` emote |
+| daze | Dazing Star ?? | `star.way glowy stardrift simmer` | `dazed` (AP -10 %) | random 2: the `squint` emote |
+| damage | Searing Star ?? | `cloth.crimson glowy spikes cracks` | `venom` (poison 4 % a turn) | random 3: wounds (dirt 2, blood 2, blood_mouth 1), `hit_front` twice a loop |
+
+The words heal, empower, protect, energize, debuff and daze are not tile words yet (the Mac's wt5-powerwords is adding them, with effects
+of those names, on main; it had not landed when these were made), and `damage` alone resolves to Charge! (a damage buff): so each
+names an existing effect file or an inline stat instead, as above. When those words land, `god tile Heal ... --on-turn-end heal` can
+replace them.
+
+Notes from making them: a hex tint (`#rrggbb`) and the glow verb both tripped `tile_qa` OFFRAMP (no shipped tile used a glow before):
+the glow's wash and its halos blend a pixel toward the glow colour more than once. `tile_qa.glow_mix` now counts a colour on the line
+from a ramp tone (or a point between two, where a sheen lifted it) to the glow colour, within `GLOW_SLACK` (4) a channel, as declared.
+Tints are named ramps (they pass); parts that imply `water`/`wet` (ripple, current) or `ice` (frost) were left off so the tiles don't
+take those rules; very light ramps (`star.pale`, `liquid.shallow`) burn out under their own light at night.
+
+## The night: ambient, pools in their light's colour, tiles that light
+
+`light` in `78-demo.json` (written by `python3 Util/folk_demo.py build`, `_night` there):
+
+- `ambient` (`#6a7096`, was `#303452`): every lit pixel times it before any light: a moonlit night, unlit units read clearly
+  (`test_night_is_moonlit`: their average brightness over 0.17, under 0.45). `gain` 125 (was 170) keeps the pools from blowing out on it.
+- `pool_tint` (14 %) on the map, `unit_tint` (6 %) on units: each light's colour times its stepped strength times the share, added over
+  the lit pixel (shader uniform `tint`; `FolkLight.shade(..., tint)` the same on the CPU): a warm pool on green ground reads warm, not
+  greener. The map path (rim 0) takes no moon and no back on the CPU either, as the shader.
+- `tile_light` (radius 20 + 6 a glow level, power 35 + 10 a level, colour its ground ramp's three-quarter tone lightened `lift` 20 %,
+  flicker 1) and `generator` (`#ff9a48`, 44, 80, flicker 2): `FolkDemoDark.tile_light(terrain)`, the lights a glowing tile and a generator
+  give off, added as the rig's statics (the nest's own light stands for the generator under it). The starmen's body light is 46 px now
+  (was 60), so the nest's middle isn't one lavender blur.
 
 ## Lighting as part tags
 
@@ -107,6 +169,12 @@ static light. The villager (`u-villager-tired-ai`: `drowsy`, bags 1) plays the `
   the weapon arm. `FolkParty.problems(fig)` names anything invalid; the test runs 50 seeds. The scene's seed is `party_seed` (7).
 
 ## Not yet
+
+- The glowing tiles' specks are drawn on the map material, so the night darkens them like the ground (only their light shows how they
+  glow); a tile's glow could take the glow material as the nest's motes do.
+- The powered tiles' looks differ by ramp, sheen and decal only: the creator has no swirl, shield or spark part yet (daze, protect and
+  energize read by colour and their unit's show more than by their pattern).
+- Starpane wires between generators SPACING apart are mostly covered by the platforms (one or two panes a wire on this small map).
 
 - The lighting is the demo's rig: battle units (`Unit`, isolated trees with the unit's own shader) don't take the lit materials yet.
 - Light doesn't cast shadows (a unit between a light and another doesn't block it); rim tests a part's own texture, so internal part

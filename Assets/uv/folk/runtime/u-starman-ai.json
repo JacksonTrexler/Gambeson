@@ -48,7 +48,7 @@
  "part_tags": {
   "unit": [
    "light!=#e8e0c0",
-   "light_radius=60",
+   "light_radius=46",
    "light_power=90",
    "flicker=1"
   ],

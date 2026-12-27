@@ -3,7 +3,8 @@
 // floored), never smooth. rim > 0 (units): a pixel whose neighbour toward the light is empty (an edge facing it) takes rim more, one
 // whose neighbour away from it is empty takes back less: light from the side reads as light from the side. glow: drawn full-bright,
 // times glow_boost (a part that shines). f is squared (a bright core, a faint rim) and every power times gain. moon: units' edges
-// facing moon_dir take its colour (silhouettes read in the dark). FolkLight.shade is the same maths on the CPU.
+// facing moon_dir take its colour (silhouettes read in the dark). tint: each light's colour times its k, times tint, added over (a pool
+// takes its light's colour, not only the ground's brightened). FolkLight.shade is the same maths on the CPU.
 shader_type canvas_item;
 
 const int MAX_LIGHTS = 32;
@@ -22,6 +23,7 @@ uniform float glow_boost = 1.25;
 uniform float gain = 1.0;  // every light's power times this
 uniform vec4 moon : source_color = vec4(0.0, 0.0, 0.0, 1.0);  // a faint light from far away (units only): their edges facing it
 uniform vec2 moon_dir = vec2(-1.0, -1.0);  // whole-pixel step toward the moon
+uniform float tint = 0.0;  // a share of each light's own colour added over the lit pixel (light.pool_tint on the map, unit_tint on units): a pool reads as its light's colour, not the ground's
 
 varying vec2 world;
 varying float flip;
@@ -38,6 +40,7 @@ void fragment() {
 	} else {
 		vec2 q = floor(world) + vec2(0.5);
 		vec3 L = ambient.rgb;
+		vec3 T = vec3(0.0);
 		for (int i = 0; i < MAX_LIGHTS; i++) {
 			if (i >= light_count) {
 				break;
@@ -69,6 +72,7 @@ void fragment() {
 				}
 			}
 			L += k < 0.0 ? vec3(k) : light_b[i].rgb * k;
+			T += k > 0.0 ? light_b[i].rgb * k : vec3(0.0);
 		}
 		if (rim > 0.0) {
 			vec2 mu = UV + vec2(moon_dir.x * flip, moon_dir.y) * TEXTURE_PIXEL_SIZE;
@@ -77,6 +81,6 @@ void fragment() {
 				L += moon.rgb;
 			}
 		}
-		COLOR = vec4(c.rgb * clamp(L, vec3(0.0), vec3(most)), c.a);
+		COLOR = vec4(min(c.rgb * clamp(L, vec3(0.0), vec3(most)) + T * tint, vec3(1.0)), c.a);
 	}
 }
