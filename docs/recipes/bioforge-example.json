@@ -1,0 +1,13 @@
+{
+	"kind": "bioforge",
+	"say": [
+		"style steady",
+		"anim walk",
+		"frame 3",
+		"bend knee_l 20",
+		"eyes wide",
+		"frame 5",
+		"alert",
+		"hair up 2"
+	]
+}
