@@ -37,9 +37,18 @@ UnitBuilder.gd (ops for title/faction/role; ops_for), Builder.gd (rebuild runs s
 ## Tests
 - new Tests/soulops_test.gd (3): words == Look chips (state + scene text, ids aside); gates for words (halfling locked/Soulkey, femme human/dwarf beard, recipe `say` gated, bad_word near); one verb one undo step + `say` recipe line.
 - updated: soulforge_test (body via the Body chip, was the old body Form), species_test (row "Figure" for "Animation"; species+body one event; beard "Short"; 3 undos).
-- Mutations (each failed its test, then reverted): see Done.
+- Mutations (each failed its test, then reverted): species gate bypassed -> 2 fails in gates test; group recorded per write -> 2 fails in undo test; `say` ignored on replay -> recipe-lock check fails.
+- also updated: ws1-stage's stage test and ui_check `soulforge_stage` (row "Figure"/"Folk", preset and body via `say_verb`, was a direct doll write / the old body Form).
 
 ## Done / next
-- baseline (clean base worktree): 18613 checks, 0 failed (1820 tests).
+- baseline (clean base worktree): 18613 checks, 0 failed (1820 tests). Final (after merging ws1-stage): 18640 checks, 0 failed (1824 tests).
 - commits: Ops/SoulOps/ForgeLog/Look; CLI + help. Merged origin/main (ws1-stage) clean.
 - ui_check soulforge_look 8 sizes before/after: same findings classes (known window error at ultrawide/portrait; portrait small text/taps); more chip hits.
+- ui_check soulforge_stage wide+portrait: folk rows (Style incl. class styles, Orc ?? when open) render; only the known portrait findings. Shots: S/uic-soulops/{before,after,stage}/.
+- CLI checked: `god soul words`, `god soul words tint`, `god build unit --say ... --to S/soulcli` (added, recipe in words), a bad word refused `species dwarff: bad_word (dwarf)`.
+- unit.py check ok, skill.py check ok, launch log clean; glossary_test caught a `{` in help (fixed).
+
+## Undone / for later cards
+- `--from` on recipe.gd is untested by a test (manual only). Form `ops` routes Class/Side/Epithet only; Persona/stats are ws2-unitverbs.
+- Colours: ramps only (wheel/hex in the UI is ws2-dress; `tint <slot> #rrggbb` works by words). `wear/hair/garb/hold` are ws2-dress.
+- unit.py `new --say` forwarding not done (spec lists it under the CLI; not in this card's Files).
