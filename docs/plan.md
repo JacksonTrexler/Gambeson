@@ -356,7 +356,8 @@ Answers to ?4, ?7, ?9, ?17, ?22, then ?23 to ?44 unblocked these. They're in `do
 | — | Help kit page, Crucible scrolls, slop sweep (?920) | `sound_lab_test.gd`, `docs/help/builders.md` |
 | — | Plain ContentCheck messages, Help for Home and Arena (?921) | `content_check_test.gd`, `docs/help/` |
 | — | w106-checks: ui_check aim and tonic states, per-run drafts, reverse leak (?922) | `ui_check`, `forge_shell_test.gd`, `skillforge_test.gd` |
-| — | folk-stable-4, folk class animation styles (?923, ?924; not on main) | `origin/folk-stable-4`, `origin/folk-classes-6`; `folk_test`, `folk_twohand_test` |
+| — | folk-stable-4, folk class animation styles (?923, ?924; on main with PR 15) | `origin/folk-stable-4`, `origin/folk-classes-6`; `folk_test`, `folk_twohand_test` |
+| — | w107-small: per-run drafts mark, ideas budget by work done (?925) | `Drafts.gd`, `ideas_test.gd`, `forge_kit_test.gd` |
 | — | Cloud batch follow-ups: sweep reads `Skill.lasts()`, blessing mutations, Help numbers from tuning and a scrolling page list (?909, ?910) | `sweep_test.gd`, `gods_test.gd`, `glossary_test.gd`, `focus_walk_test.gd` |
 | — | HUD polish, Exhaustion explains the cast refusal (?386, ?387) | `hud_test.gd` |
 | — | Reach across a Starway, AI leaves a lapsing bridge (?388, ?389) | `starbuilding_test.gd`, `hud_test.gd` |
