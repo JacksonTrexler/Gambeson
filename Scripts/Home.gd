@@ -50,7 +50,7 @@ func features() -> Array[Dictionary]:
 		{cell = DOOR, label = "Library", mark = _mark_door, open = open_library},
 		{cell = BENCH, label = "Venture on", mark = _mark_bench, open = open_bench},
 		{cell = CRUCIBLE, label = "Crucible", mark = _mark_crucible, open = open_crucible},
-		{cell = TAVERN, label = "Tavern", mark = _mark_tavern, open = open_tavern},
+		{cell = TAVERN, label = "Tavern", mark = _mark_tavern, open = open_soulforge},
 		{cell = ARENA, label = "Arena", mark = _mark_arena, open = open_arena},
 	]
 
@@ -92,6 +92,14 @@ func open_crucible() -> void:
 # Out the back door: the Tavern, where the party's looks are made (Tavern.gd), whose way out comes back to this cell.
 func open_tavern() -> void:
 	_go(Tavern.SCENE, TAVERN + inward(TAVERN))
+
+
+# The Tavern's door (D1, docs/plans/ws3-roster.md): Soulforge on the party, the leader first (UnitBuilder roster mode), whose Back comes back to this cell.
+# The Tavern screen stays a dev tool (open_tavern(), and from Soulforge's Look tab).
+func open_soulforge() -> void:
+	if travels:  # (a test only notes where it would go)
+		UnitBuilder.open_roster(null, 0, SCENE)
+	_go(UnitBuilder.SOULFORGE, TAVERN + inward(TAVERN))
 # The banner: the saved starter (and its party) ready, on to the Arena screen, whose Back comes back to this cell.
 func open_arena() -> void:
 	set_out()

@@ -24,7 +24,7 @@ const SIZES := {
 	portrait = {px = Vector2i(1170, 2532), ppp = 3.0, touch = true},
 }
 const QUICK_SIZES := ["wide", "portrait", "four_three"]
-const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_starter", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds"]  # sounds: the Sound Lab (last: it leaves the battle)
+const STATES := ["entry", "settings", "skill_builder", "icon_builder", "picker", "picker_tags", "unit_builder", "scenario_builder", "ui_builder", "forge_shell", "skillforge", "skillforge_status", "skillforge_icon", "worldforge", "worldforge_piece", "worldforge_map", "soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress", "soulforge_roster", "allforge", "allforge_look", "allforge_icon", "journeyforge", "journeyforge_scenario", "home", "tavern", "tavern_presets", "tavern_hair", "bioforge", "bioforge_paint", "bioforge_painted", "folk_sampler", "crucible", "prep", "turn", "adjust", "docked", "aim_tile", "aim_area", "log", "spellbook", "sheet", "sheet_tonic", "help", "sounds", "soulforge_starter"]  # sounds: the Sound Lab (last: it leaves the battle)
 const QUICK_STATES := ["entry", "turn"]
 const ARENA := "res://Arenas/duel.tres"  # a small battle: the HUD, not the load, is what's looked at
 const PLAY := "res://Scenes/arena.tscn"  # the map Play.go lays
@@ -307,6 +307,22 @@ func _enter(state: String) -> bool:
 			await _frames(8)
 			map.form_scroll.ensure_control_visible(map.painter)
 			await _frames(4)
+			return true
+		"soulforge_roster":  # roster mode (Home's Tavern door): party member Dag, a cleric, dressed by words on the Look tab
+			Game.roster.assign([{faction = "res://Factions/lancin.tres", role = "res://Roles/fighter.tres", name = "Brann", level = 1},
+					{faction = "res://Factions/lancin.tres", role = "res://Roles/cleric.tres", name = "Dag", level = 2}])
+			UnitBuilder.open_roster(null, 1, "res://Scenes/home.tscn")
+			change_scene_to_file(UnitBuilder.SOULFORGE)
+			await _frames(8)
+			if current_scene == null:
+				return false
+			current_scene.select(2)
+			await _frames(6)
+			var dag: LookBuilder = current_scene.current
+			for line in ["figure folk", "garb robe cleric-white", "hair curly ember", "wear boots boots-tall-ai"]:
+				var pw := Ops.parse(line)
+				dag.say_verb(pw[0], pw[1])
+			await _frames(12)
 			return true
 		"soulforge", "soulforge_persona", "soulforge_look", "soulforge_stage", "soulforge_dress":  # Soulforge, a unit begun from Wolf with a persona and a bad mark, the tab asked for up
 			change_scene_to_file("res://Scenes/Forges/soulforge.tscn")
