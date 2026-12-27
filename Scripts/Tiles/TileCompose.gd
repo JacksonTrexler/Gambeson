@@ -301,13 +301,26 @@ static func glow(px: PackedByteArray, part: TilePart, window: Vector2i, variant:
 	var f := frame % pf
 	var w := mini(48 + 32 * part.glow_level + 24 * mini(f, pf - f), 256)
 	var wi := window.x + window.y * macro_size()
+	var wash := 24 * part.glow_level + (w - 48 - 32 * part.glow_level) / 6  # the whole tile a touch lighter, so it reads at 1x
+	for i in TILE * TILE:
+		var c := _blend(_get_px(px, i % TILE, i / TILE), col, wash)
+		_set_px(px, i % TILE, i / TILE, c)
 	for k in 2 * part.glow_level:
 		var h := h4(part.noise_seed, variant, wi, 100 + k)
 		var x := 2 + h % (TILE - 4)
 		var y := 2 + (h >> 8) % (TILE - 4)
-		for nb: Vector2i in [Vector2i(x + 1, y), Vector2i(x - 1, y), Vector2i(x, y + 1), Vector2i(x, y - 1)]:
-			_set_px(px, nb.x, nb.y, _blend(_get_px(px, nb.x, nb.y), col, w / 2))
-		_set_px(px, x, y, _blend(_get_px(px, x, y), col, w))
+		glow_halo(px, x, y, col, w)
+
+
+# One speck's halo (it has to read at 1x): a diamond four px out, each ring weaker (4/5 down to 1/5 of the weight w), the speck itself brightest.
+static func glow_halo(px: PackedByteArray, x: int, y: int, col: Array, w: int) -> void:
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var d := absi(dx) + absi(dy)
+			if d == 0 or d > 4 or x + dx < 0 or x + dx >= TILE or y + dy < 0 or y + dy >= TILE:
+				continue
+			_set_px(px, x + dx, y + dy, _blend(_get_px(px, x + dx, y + dy), col, w * (5 - d) / 5))
+	_set_px(px, x, y, _blend(_get_px(px, x, y), col, mini(w + 64, 256)))
 
 
 # ---- compose ----

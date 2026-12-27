@@ -268,13 +268,20 @@ static func _slot(e: Dictionary) -> String:
 # The recipe as the file a person reads: [{t, v, a, p}] under the kind (a is the exact value, v the words).
 func recipe_text(kind: String) -> String:
 	var out := []
-	for e in recipe():
+	var kept := recipe()
+	var last_image := {}  # path -> the last event that wrote a drawn image to it
+	for i in kept.size():
+		for w: Array in (kept[i].g if kept[i].has("g") else []):
+			if w[2] is ImageTexture:
+				last_image[w[0]] = i
+	for i in kept.size():
+		var e := kept[i]
 		var r := {t = e.t, v = e.v, p = e.p, a = encode(e.a)}
 		if e.has("verb"):
 			r.say = line_of(e)
 			r.k = e.k
-			if e.has("g"):
-				r.g = e.g.map(func(x: Array) -> Array: return [x[0], encode(x[2])])
+			if e.has("g"):  # (an image a verb derived, a tile's icon, is kept once, in the last event that wrote it: the earlier ones' are regenerated on replay)
+				r.g = e.g.filter(func(x: Array) -> bool: return not x[2] is ImageTexture or last_image.get(x[0]) == i).map(func(x: Array) -> Array: return [x[0], encode(x[2])])
 		out.append(r)
 	return JSON.stringify({kind = kind, events = out}, "\t")
 

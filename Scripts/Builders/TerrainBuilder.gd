@@ -15,6 +15,7 @@ const TAB_NAME := "Tile"  # (ForgeShell.tab_name)
 const NEIGHBOUR := "res://Terrain/grass.tres"  # what the swatch shows around the tile at first
 const ID_SHAPE := "^[a-z][a-z0-9_]*$"  # tile.py: the id is a file name
 const ZOOM := 4  # the canvas's zoom (a tile is 32 px: 128 on screen, leaving the preview room beside it)
+const RECIPE := "recipe:"  # a Start from entry's path that is words to say (TileWords.recipes), not a file
 const PATCH := 3  # tiles a side of the patch Try it lays
 
 static var res_root := "res://"  # where "res://" paths are written (a test points it at a folder of its own: never a shipped tile)
@@ -45,6 +46,8 @@ func starts() -> Array[Catalogue.Entry]:
 	for path in Content.all(&"terrain"):
 		if Content.is_player(path):
 			out.append(Catalogue.Entry.new(path.get_file().get_basename().capitalize() + " (yours)", path, func() -> Resource: return Content.load_path(path)))
+	for r: String in TileWords.recipes():  # (words to start from: said through the verbs, so the recipe is its history)
+		out.append(Catalogue.Entry.new(r + " (recipe)", RECIPE + r, Callable()))
 	for f in Catalogue.files(Drafts.drafts() + "/terrains", ".tres"):
 		var p := Drafts.drafts() + "/terrains/" + f
 		out.append(Catalogue.Entry.new(f.get_basename().capitalize() + " (draft)", p, func() -> Resource: return load(p)))
@@ -55,6 +58,15 @@ func starts() -> Array[Catalogue.Entry]:
 # before stays as the autosave's .prev, as New does), so undo walks its words back.
 func _start_from(i: int) -> void:
 	var path := str(entries[i - 1].path) if i > 0 else ""
+	if path.begins_with(RECIPE):
+		flush()
+		Drafts.retire(kind())
+		_start_at = i
+		start.select(i)
+		if open_recipe(JSON.stringify({kind = "terrain", say = TileWords.recipes()[path.trim_prefix(RECIPE)]})):
+			_came_from = ""
+			say("Opened a recipe")
+		return
 	var rp := path.get_basename() + ".recipe.json"
 	var text := FileAccess.get_file_as_string(rp) if path != "" and FileAccess.file_exists(rp) else ""
 	if text == "" or not ForgeLog.says(text):
@@ -232,6 +244,8 @@ func _parts_card(f: Form) -> void:
 	for p in (lk.parts if lk else []):
 		if p and p.kind == &"glow":
 			glow = p.glow_level
+			on_parts.append("glow")  # (any level: the chip says glow 1)
+	_cards(parts, lk)
 	_verb_chips(parts, "Ground", o, &"ground", func(w: String) -> bool: return ground != null and String(ground.id) == w)
 	_verb_chips(parts, "Colour", o, &"tint", func(w: String) -> bool: return lk != null and lk.ramps.get(&"ground", &"") == TileWords.ramp(w))
 	_toggle_chips(parts, "Parts", o, &"part", &"unpart", func(w: String) -> bool: return w in on_parts)
@@ -242,10 +256,49 @@ func _parts_card(f: Form) -> void:
 	_picker(parts, "On turn end", o, &"on_turn_end")
 
 
+# The look's parts as cards: a thumbnail (the ground with just that part on it), its name and, but for the ground (swapped by the Ground chips), a
+# remove button that says `unpart`. A card is a view of the look; every change is a verb, so a card press is the line `god tile` says.
+func _cards(into: Control, lk: TileLook) -> void:
+	if lk == null or lk.ground() == null:
+		return
+	var flow := HFlowContainer.new()
+	flow.name = "Cards"
+	flow.add_theme_constant_override(&"h_separation", 4)
+	flow.add_theme_constant_override(&"v_separation", 4)
+	for p in lk.parts:
+		if p == null:
+			continue
+		var card := PanelContainer.new()
+		card.name = "Card " + String(p.id).validate_node_name()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 3)
+		card.add_child(row)
+		var pic := TextureRect.new()
+		pic.name = "Thumb"
+		pic.texture = TileField.thumb(lk, p)
+		pic.custom_minimum_size = Vector2(36, 36)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(pic)
+		row.add_child(Form.label(p.name, &"Muted"))
+		if p.kind != &"ground":
+			var x := Button.new()
+			x.name = "Remove"
+			x.text = "x"
+			x.pressed.connect(say_verb.bind(&"unpart", [String(p.id)]))
+			row.add_child(x)
+		flow.add_child(card)
+	into.add_child(flow)
+
+
 func _verb_chips(into: Control, title: String, o: TileOps, verb: StringName, on: Callable) -> void:
 	var entries: Array[Dictionary] = []
 	for w in o.words_for(verb, 0):
-		entries.append({label = o.shown(verb, w), on = on.call(w), pick = say_verb.bind(verb, [w])})
+		var e := {label = o.shown(verb, w), on = on.call(w), pick = say_verb.bind(verb, [w])}
+		if verb == &"tint":  # (a ramp chip: its tones beside the word)
+			e.icon = TileField.swatch(TileWords.ramp(w))
+		entries.append(e)
 	_chips(into, title, entries)
 
 
@@ -277,6 +330,7 @@ func _chips(into: Control, title: String, entries: Array[Dictionary]) -> void:
 		b.name = String(e.label).validate_node_name()
 		b.text = e.label
 		b.toggle_mode = true
+		b.icon = e.get("icon")
 		b.button_pressed = e.on
 		b.pressed.connect(e.pick)
 		flow.add_child(b)
@@ -350,6 +404,13 @@ func draw_preview(box: VBoxContainer) -> void:
 	pick.add_child(Form.label("Beside", &"Muted"))
 	pick.add_child(_neighbour_field())
 	box.add_child(pick)
+	var views := HFlowContainer.new()
+	views.name = "Views"
+	views.add_theme_constant_override(&"h_separation", 6)
+	views.add_theme_constant_override(&"v_separation", 4)
+	for v: StringName in [TileField.FIELD, TileField.ISLAND, TileField.INLET, TileField.ONE]:
+		views.add_child(TileField.new(v, t, neighbour))
+	box.add_child(views)
 
 
 func _neighbour_field() -> Fields.Field:
